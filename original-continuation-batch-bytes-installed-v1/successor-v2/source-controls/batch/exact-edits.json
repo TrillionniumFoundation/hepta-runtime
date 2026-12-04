@@ -1,0 +1,14 @@
+{
+  "before_git": "239c0e6c71e94974a66307523dfd175dadc2aaff",
+  "edits": [
+    {
+      "before": "    selected.__dict__.update(original.__dict__)\n    for name, value in list(selected.__dict__.items()):",
+      "after": "    selected.__dict__.update(original.__dict__)\n    # CPython creates this cache when a completed pipe object is finalized.\n    # Own a fresh registry before the exact namespace snapshot; never share\n    # the original module's cache. Only the ignored-warning version marker\n    # may be retained, and its identity and shape are checked at context exit.\n    selected.__dict__[\"__warningregistry__\"] = {}\n    for name, value in list(selected.__dict__.items()):"
+    },
+    {
+      "before": "                        \"selected module namespace changed: \" + name)\n                for key, (fn, code, defaults, keyword, annotations) in functions[name].items():",
+      "after": "                        \"selected module namespace changed: \" + name)\n                registry = module.__dict__[\"__warningregistry__\"]\n                require(type(registry) is dict and (not registry or\n                        (set(registry) == {\"version\"} and type(registry[\"version\"]) is int\n                         and registry[\"version\"] >= 0)),\n                        \"selected warning registry changed: \" + name)\n                for key, (fn, code, defaults, keyword, annotations) in functions[name].items():"
+    }
+  ],
+  "whole_inverse_equal": true
+}

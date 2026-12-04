@@ -1,0 +1,32 @@
+test_actual_original_pipe_lifetime_has_owned_namespace (test_warning_namespace.WarningRegistryControls.test_actual_original_pipe_lifetime_has_owned_namespace) ... FAIL
+test_actual_wide_pipe_lifetime_has_owned_namespace (test_warning_namespace.WarningRegistryControls.test_actual_wide_pipe_lifetime_has_owned_namespace) ... ERROR
+
+======================================================================
+ERROR: test_actual_wide_pipe_lifetime_has_owned_namespace (test_warning_namespace.WarningRegistryControls.test_actual_wide_pipe_lifetime_has_owned_namespace)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/scratch/a0c846c577cc/runtime-batch-namespace-fix-v1/test_warning_namespace.py", line 57, in test_actual_wide_pipe_lifetime_has_owned_namespace
+    self.pipe_lifetime("compare_batch_write_wide_retained")
+  File "/workspace/scratch/a0c846c577cc/runtime-batch-namespace-fix-v1/test_warning_namespace.py", line 32, in pipe_lifetime
+    exec(compile(
+  File "/workspace/scratch/a0c846c577cc/runtime-batch-namespace-fix-v1/original/tests/hia_native/compare_batch_write_wide_retained.py", line 1, in <module>
+    # Copyright 2026 Muvon Un Limited
+                     ^^^^^^^^^^
+NameError: name 'subprocess' is not defined. Did you forget to import 'subprocess'
+
+======================================================================
+FAIL: test_actual_original_pipe_lifetime_has_owned_namespace (test_warning_namespace.WarningRegistryControls.test_actual_original_pipe_lifetime_has_owned_namespace)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/scratch/a0c846c577cc/runtime-batch-namespace-fix-v1/test_warning_namespace.py", line 54, in test_actual_original_pipe_lifetime_has_owned_namespace
+    self.pipe_lifetime("compare_batch_write_original")
+  File "/workspace/scratch/a0c846c577cc/runtime-batch-namespace-fix-v1/test_warning_namespace.py", line 45, in pipe_lifetime
+    self.assertEqual(set(module.__dict__) - set(namespace), set())
+AssertionError: Items in the first set but not the second:
+'__warningregistry__'
+continuation restoration also refused: batch explicit profile: selected module namespace changed: compare_batch_write_original
+
+----------------------------------------------------------------------
+Ran 2 tests in 0.698s
+
+FAILED (failures=1, errors=1)

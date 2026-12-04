@@ -1,0 +1,58 @@
+{
+  "actual_tests_run_by_this_reviewer": false,
+  "after": {
+    "bytes": 34909,
+    "git_blob": "d2e9a5f5816ee5011ff7507b4ede29b45ee5253e",
+    "sha256": "ebd95d9b1ea9ddfaff4d8b38bf78aeba30124d9c931b2e2af0f1f813244a2710"
+  },
+  "before": {
+    "bytes": 32298,
+    "git_blob": "1804528303feda792317e6fd66eb585e91381bc3",
+    "sha256": "41769919081f48c4e37d207b89811545e7888b5455023fa64d55fa784b7d3a5f"
+  },
+  "exact_edits": [
+    {
+      "after": "from contextlib import ExitStack, contextmanager\n",
+      "before": "from contextlib import ExitStack\n"
+    },
+    {
+      "after": "@contextmanager\ndef bind_filesystem_original_callback(qualification, filesystem_record, view_record):\n    \"\"\"Connect the two held record owners for the original filesystem caller.\"\"\"\n    adapter = sys.modules.get(filesystem.MODULE)\n    require(adapter is not None and qualification.record_check is view_record\n            and filesystem_record is not view_record,\n            \"combined filesystem/view callback owners are missing\")\n    original = adapter.execute_original\n    active = True\n\n    def owned():\n        require(active and sys.modules.get(filesystem.MODULE) is adapter\n                and adapter.execute_original is execute\n                and qualification.record_check is view_record,\n                \"combined filesystem/view callback ownership changed\")\n        rust = sys.modules.get(\"compare_hia_runtime_rust\")\n        require(rust is None or rust.record_check is view_record,\n                \"combined original filesystem caller alias changed\")\n\n    def execute(source, output, report, rustc, callback, completed):\n        owned()\n        # The admitted view wrapper delegates filesystem commands to this\n        # exact filesystem owner. Unknown callbacks still reach the original\n        # filesystem allowlist unchanged and are refused by that owner.\n        selected_callback = filesystem_record if callback is view_record else callback\n        try:\n            result = original(source, output, report, rustc, selected_callback, completed)\n        except BaseException as primary:\n            try:\n                owned()\n            except BaseException as secondary:\n                BaseException.add_note(primary, \"Filesystem callback ownership: \" + repr(secondary))\n            raise\n        owned()\n        return result\n\n    adapter.execute_original = execute\n    primary = None\n    try:\n        owned()\n        yield\n    except BaseException as error:\n        primary = error\n        raise\n    finally:\n        failure = None\n        try:\n            owned()\n        except BaseException as error:\n            failure = error\n        if adapter.execute_original is execute:\n            adapter.execute_original = original\n        active = False\n        if failure is not None:\n            if primary is None:\n                raise failure\n            BaseException.add_note(primary, \"Filesystem callback restoration: \" + repr(failure))\n\n\nclass FilesystemBinding:\n",
+      "before": "class FilesystemBinding:\n"
+    },
+    {
+      "after": "            if self.view_fixture_profile:\n                filesystem_record = self.pipeline.q.record_check\n                binding.enter_context(view_selection.bind(self.pipeline.q))\n                binding.enter_context(bind_filesystem_original_callback(\n                    self.pipeline.q, filesystem_record, self.pipeline.q.record_check))\n",
+      "before": "            if self.view_fixture_profile:\n                binding.enter_context(view_selection.bind(self.pipeline.q))\n"
+    }
+  ],
+  "frozen_profiles": {
+    "hia_native_filesystem_hex_profile.py": {
+      "bytes": 34281,
+      "git_blob": "bb489cce7476362a8c999c2c5c1cb777b7ea65f7",
+      "sha256": "becd7fd76ac8fa918f4e57fbeaec9eb92db3b331667821a36ec82f6bb877fcc0"
+    },
+    "hia_native_view_fixture_profile.py": {
+      "bytes": 28908,
+      "git_blob": "f0c14eb1f92dfa561ab63853679bb40a7954023f",
+      "sha256": "978ac248a7caaa6247faeb7859ada9023674d45ef1cbe70c794bf682d954caef"
+    }
+  },
+  "native_qualification_granted": false,
+  "old_failure_preserved": true,
+  "reviewed_boundary": [
+    "Original FS A\u2192B is held after Selection.bind; unchanged view B\u2192C delegates every non-view command to held B.",
+    "Only identity-equal held C is translated to B for the existing FS execute_original adapter. All other callbacks reach the unchanged original A/B allowlist.",
+    "Module identity, adapter function, q.record_check and loaded r.record_check are checked before and after execution. Escaped call after exit rejects.",
+    "The extra adapter is removed before view and filesystem bindings exit; previous aliases/complete source guards remain those original contexts.",
+    "Both secondary ownership/refinalization exceptions use unbound BaseException.add_note; the primary exception object and traceback continue.",
+    "All original workload source, record arguments, 180-second limits, report projection and original evidence readers remain unchanged."
+  ],
+  "root_actual_v2_controls_pending_at_review": true,
+  "schema": "hepta.runtime.independent-filesystem-view-callback-review.v1",
+  "status": "SOURCE_GO",
+  "tests": {
+    "bytes": 10889,
+    "git_blob": "23504db70297105b53cc7a151ce2caeb75a43ece",
+    "sha256": "39073ec5f3598f036658cd9dbd54a571bd7b4d8f468cd78e48bd926223a9abc2"
+  },
+  "whole_forward_inverse_equal": true
+}
