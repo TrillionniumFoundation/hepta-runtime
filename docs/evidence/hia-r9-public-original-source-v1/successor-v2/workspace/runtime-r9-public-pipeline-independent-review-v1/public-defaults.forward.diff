@@ -1,0 +1,41 @@
+--- public.before.py
++++ public.after.py
+@@ -34,6 +34,16 @@
+ }
+ CASE = "test_view_regex_search_public_evidence.py"
+ RECEIPT = "original-continuation/view-public-pipeline.json"
++FUNCTION_KEYWORDS = {
++    "native_binding": {"native": None, "literal": None, "regex": None},
++    "native_fixture_evidence": {"create": False, "native": None, "literal": None, "regex": None},
++    "wrapper": None,
++    "shared_workdir_evidence": None,
++    "bind_replay_reconstruction": None,
++    "finish": None,
++    "retained_original": None,
++    "execute_original": None,
++}
+ 
+ 
+ def require(value, message):
+@@ -149,8 +159,12 @@
+             function = self.original if name == "native_binding" else getattr(self.module, name, None)
+             require(type(function) is types.FunctionType
+                     and function.__globals__ is self.module.__dict__
++                    and function.__name__ == name and function.__module__ == MODULE
++                    and function.__closure__ is None and function.__defaults__ is None
+                     and same_code(function.__code__, code),
+                     "another original pipeline function changed: " + name)
++            same(function.__kwdefaults__, FUNCTION_KEYWORDS[name],
++                 "original pipeline function defaults changed: " + name)
+         if self._active:
+             require(self.wrapper.__code__ is self._wrapper_code,
+                     "selected public binding code changed")
+@@ -166,6 +180,8 @@
+                     "public pipeline was imported from another source")
+             self.module = module
+             self._functions = compiled_functions(raw, module.__file__)
++            require(set(self._functions) == set(FUNCTION_KEYWORDS),
++                    "original function signature domain differs")
+             self.original = module.native_binding
+             self._namespace = dict(module.__dict__)
+             self._verify_owner()
