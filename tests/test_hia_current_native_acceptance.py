@@ -6,10 +6,15 @@ import importlib.util
 import json
 import os
 from pathlib import Path
+import py_compile
+import signal
 import struct
 import subprocess
 import sys
 import tempfile
+import threading
+import time
+import types
 import unittest
 
 
@@ -186,16 +191,232 @@ class OwnedControlTests(unittest.TestCase):
         self.assertEqual(row["stderr"], consumer.pin(b"e"))
         self.assertEqual(row["exit_code"], 0)
         self.assertFalse(row["automatic_retry"])
+        self.assertTrue(row["output_finalized"])
+        self.assertEqual(row["owner"]["closure_proof"], "waitpid_echild")
 
     def test_deadline_is_failure_and_original_child_is_reaped(self):
-        with self.assertRaises(subprocess.TimeoutExpired):
-            consumer.capture_owned([sys.executable, "-I", "-B", "-c", "import time;time.sleep(10)"],
+        command = [sys.executable, "-I", "-B", "-c", "import time;time.sleep(10)"]
+        with self.assertRaises(subprocess.TimeoutExpired) as caught:
+            consumer.capture_owned(command,
                 self.root, "deadline", cwd=self.root, env=dict(os.environ), timeout=0.1)
+        self.assertEqual(caught.exception.cmd, command)
         row = json.loads((self.root / "deadline.command.json").read_bytes())
         self.assertTrue(row["timed_out"])
         self.assertNotEqual(row["exit_code"], 0)
         with self.assertRaises(ChildProcessError):
             os.waitpid(row["pid"], os.WNOHANG)
+
+    def descendant_command(self, *, detach=False, ignore_term=False, leader_wait=False):
+        # The ready pipe makes the leader wait for the actual descendant's
+        # signal disposition, identity file and output before exiting.
+        code = """import json,os,signal,sys,time
+from pathlib import Path
+read,write=os.pipe()
+child=os.fork()
+if not child:
+    os.close(read)
+    if sys.argv[1]=='True':
+        os.setsid()
+        if os.fork():
+            os._exit(0)
+    def terminal(number, frame):
+        os.write(1,b'child terminal stdout\\n')
+        os.write(2,b'child terminal stderr\\n')
+        os._exit(0)
+    signal.signal(signal.SIGTERM, signal.SIG_IGN if sys.argv[2]=='True' else terminal)
+    pid=os.getpid()
+    raw=Path('/proc/%d/stat'%pid).read_text()
+    fields=raw[raw.rfind(')')+2:].split()
+    Path('descendant.json').write_text(json.dumps({'pid':pid,'start_time_ticks':int(fields[19])}))
+    os.write(1,b'child ready\\n')
+    os.write(write,b'1')
+    os.close(write)
+    while True:
+        time.sleep(1)
+os.close(write)
+os.read(read,1)
+os.close(read)
+if sys.argv[3]=='True':
+    time.sleep(30)
+os._exit(0)
+"""
+        return [sys.executable, "-I", "-B", "-c", code,
+                str(detach), str(ignore_term), str(leader_wait)]
+
+    def assert_owned_tree_closed(self, label):
+        row = json.loads((self.root / (label + ".command.json")).read_bytes())
+        owned = row["owner"]
+        self.assertTrue(row["output_finalized"])
+        self.assertEqual(row["owner_exit_code"], 0)
+        self.assertTrue(owned["owned_tree_empty"])
+        self.assertEqual(owned["closure_proof"], "waitpid_echild")
+        identity = json.loads((self.root / "descendant.json").read_bytes())
+        path = Path(f"/proc/{identity['pid']}/stat")
+        if path.exists():
+            raw = path.read_text()
+            self.assertNotEqual(int(raw[raw.rfind(")") + 2:].split()[19]),
+                                identity["start_time_ticks"])
+        with self.assertRaises(ChildProcessError):
+            os.waitpid(row["owner_pid"], os.WNOHANG)
+        for sent in owned["signals"]:
+            self.assertEqual(sent["delivery"], "pidfd")
+            self.assertEqual(sent["identity"]["parent_pid"], row["owner_pid"])
+        for name in ("stdout", "stderr"):
+            self.assertEqual(row[name], consumer.pin((self.root / (label + "." + name)).read_bytes()))
+        return row
+
+    def test_zero_leader_with_live_child_is_rejected_after_final_output_and_closure(self):
+        unrelated = subprocess.Popen([sys.executable, "-I", "-B", "-c", "import time;time.sleep(30)"])
+        try:
+            with self.assertRaisesRegex(ValueError, "left local descendants"):
+                consumer.capture_owned(self.descendant_command(), self.root, "leaked",
+                    cwd=self.root, env=dict(os.environ), timeout=15)
+            row = self.assert_owned_tree_closed("leaked")
+            self.assertEqual(row["exit_code"], 0)
+            self.assertTrue(row["owner"]["descendants_after_leader_exit"])
+            self.assertEqual((self.root / "leaked.stdout").read_bytes(),
+                             b"child ready\nchild terminal stdout\n")
+            self.assertEqual((self.root / "leaked.stderr").read_bytes(), b"child terminal stderr\n")
+            self.assertIsNone(unrelated.poll())
+        finally:
+            if unrelated.poll() is None:
+                unrelated.kill()
+            unrelated.wait(timeout=5)
+
+    def test_double_fork_setsid_term_ignorer_is_killed_and_reaped_without_pass(self):
+        with self.assertRaisesRegex(ValueError, "left local descendants"):
+            consumer.capture_owned(self.descendant_command(detach=True, ignore_term=True),
+                self.root, "escaped", cwd=self.root, env=dict(os.environ), timeout=25)
+        row = self.assert_owned_tree_closed("escaped")
+        self.assertEqual(row["exit_code"], 0)
+        self.assertIn(signal.SIGKILL, [sent["signal"] for sent in row["owner"]["signals"]])
+        self.assertGreaterEqual(row["owner"]["reaped_descendants"], 2)
+
+    def test_timeout_reaps_actual_leader_and_escaped_descendants(self):
+        with self.assertRaises(subprocess.TimeoutExpired):
+            consumer.capture_owned(self.descendant_command(detach=True, leader_wait=True),
+                self.root, "tree-timeout", cwd=self.root, env=dict(os.environ), timeout=0.5)
+        row = self.assert_owned_tree_closed("tree-timeout")
+        self.assertTrue(row["timed_out"])
+        self.assertTrue(row["owner"]["cancelled"])
+        self.assertNotEqual(row["exit_code"], 0)
+
+    def test_controller_interruption_reaps_actual_descendant_tree(self):
+        stop = threading.Event()
+        def interrupt_after_fork():
+            deadline = time.monotonic() + 5
+            while not stop.wait(0.01) and time.monotonic() < deadline:
+                if (self.root / "descendant.json").exists():
+                    os.kill(os.getpid(), signal.SIGINT)
+                    return
+        def interrupted(number, frame):
+            raise KeyboardInterrupt("original controller interruption")
+        previous = signal.signal(signal.SIGINT, interrupted)
+        interrupter = threading.Thread(target=interrupt_after_fork)
+        interrupter.start()
+        try:
+            with self.assertRaisesRegex(KeyboardInterrupt, "original controller interruption"):
+                consumer.capture_owned(self.descendant_command(detach=True, leader_wait=True),
+                    self.root, "interrupted", cwd=self.root, env=dict(os.environ), timeout=10)
+        finally:
+            stop.set()
+            interrupter.join(timeout=5)
+            signal.signal(signal.SIGINT, previous)
+        row = self.assert_owned_tree_closed("interrupted")
+        self.assertFalse(row["timed_out"])
+        self.assertTrue(row["owner"]["cancelled"])
+        self.assertEqual(row["error"]["type"], "KeyboardInterrupt")
+
+    def test_large_binary_stdin_and_early_nonzero_exit_keep_original_semantics(self):
+        packet = bytes(range(256)) * 1024
+        row = consumer.capture_owned([sys.executable, "-I", "-B", "-c",
+            "import sys;sys.stdout.buffer.write(sys.stdin.buffer.read())"],
+            self.root, "binary", cwd=self.root, env=dict(os.environ), timeout=10, packet=packet)
+        self.assertEqual(row["stdin"], consumer.pin(packet))
+        self.assertEqual(row["stdout"], consumer.pin(packet))
+        with self.assertRaisesRegex(ValueError, "early failed"):
+            consumer.capture_owned([sys.executable, "-I", "-B", "-c",
+                "import os;os.write(2,b'original error');os._exit(7)"],
+                self.root, "early", cwd=self.root, env=dict(os.environ), timeout=10, packet=packet)
+        row = json.loads((self.root / "early.command.json").read_bytes())
+        self.assertEqual(row["exit_code"], 7)
+        self.assertEqual(row["stdin"], consumer.pin(packet))
+        self.assertEqual(row["stderr"], consumer.pin(b"original error"))
+        self.assertTrue(row["output_finalized"])
+
+    def test_command_that_joins_its_children_passes_without_forced_cleanup(self):
+        code = "import os,time;pid=os.fork();time.sleep(0.02);os._exit(0) if not pid else os.waitpid(pid,0)"
+        row = consumer.capture_owned([sys.executable, "-I", "-B", "-c", code],
+            self.root, "joined", cwd=self.root, env=dict(os.environ), timeout=10)
+        self.assertEqual(row["exit_code"], 0)
+        self.assertTrue(row["output_finalized"])
+        self.assertFalse(row["owner"]["descendants_after_leader_exit"])
+        self.assertEqual(row["owner"]["signals"], [])
+
+    def test_owner_executes_admitted_buffer_despite_source_replacement_and_valid_old_cache(self):
+        selected = self.root / "selected_consumer.py"
+        marker = self.root / "unadmitted-code-executed"
+        admitted = PATH.read_bytes()
+        poison = ("from pathlib import Path\nPath(" + repr(str(marker))
+                  + ").write_text('unadmitted')\n").encode()
+        poison += b"#" + b" " * (len(admitted) - len(poison) - 1)
+        stamp = 1700000000
+        selected.write_bytes(poison)
+        os.utime(selected, (stamp, stamp))
+        cache = Path(py_compile.compile(str(selected), doraise=True,
+            invalidation_mode=py_compile.PycInvalidationMode.TIMESTAMP))
+        selected.write_bytes(admitted)
+        os.utime(selected, (stamp, stamp))
+        self.assertEqual(struct.unpack("<II", cache.read_bytes()[8:16]), (stamp, len(admitted)))
+        # A real import proves that the same-size/timestamp cache is poisonous.
+        subprocess.run([sys.executable, "-I", "-B", "-c",
+            "import importlib.util,sys;s=importlib.util.spec_from_file_location('old',sys.argv[1]);"
+            "m=importlib.util.module_from_spec(s);s.loader.exec_module(m)", str(selected)],
+            check=True, timeout=5)
+        self.assertTrue(marker.exists())
+        marker.unlink()
+        frozen = types.ModuleType("admitted_consumer")
+        frozen.__file__ = str(selected)
+        exec(compile(admitted, str(selected), "exec", dont_inherit=True), frozen.__dict__)
+        for label, source_bytes in (("old-cache", admitted), ("replaced-source", poison)):
+            selected.write_bytes(source_bytes)
+            os.utime(selected, (stamp, stamp))
+            row = frozen.capture_owned([sys.executable, "-I", "-B", "-c", "print('admitted')"],
+                self.root, label, cwd=self.root, env=dict(os.environ), timeout=10)
+            self.assertEqual(row["exit_code"], 0)
+            self.assertTrue(row["output_finalized"])
+            self.assertEqual(row["stdout"], consumer.pin(b"admitted\n"))
+            self.assertFalse(marker.exists())
+
+    def test_unavailable_pidfd_refuses_before_starting_any_command(self):
+        harness = """import errno,sys
+namespace={'__name__':'pidfd_probe'}
+exec(compile(sys.argv[1],'<admitted-owner>','exec',dont_inherit=True),namespace)
+def unavailable(*args):
+    raise OSError(errno.ENOSYS,'pidfd unavailable in this kernel')
+namespace['os'].pidfd_open=unavailable
+raise SystemExit(namespace['_owned_command_main'](int(sys.argv[2]),int(sys.argv[3]),sys.argv[4:]))
+"""
+        read, write = os.pipe()
+        try:
+            with tempfile.TemporaryFile() as receipt:
+                process = subprocess.run([sys.executable, "-I", "-B", "-c", harness,
+                    consumer._OWNED_COMMAND_PROGRAM, str(read), str(receipt.fileno()),
+                    sys.executable, "-I", "-B", "-c",
+                    "from pathlib import Path;Path('should-not-launch').touch()"],
+                    cwd=self.root, pass_fds=(read, receipt.fileno()), stdin=subprocess.DEVNULL,
+                    capture_output=True, timeout=5)
+                receipt.seek(0)
+                owned = json.load(receipt)
+            self.assertEqual(process.returncode, 1)
+            self.assertFalse(owned["pidfd_ready"])
+            self.assertIsNone(owned["leader"])
+            self.assertTrue(owned["owned_tree_empty"])
+            self.assertEqual(owned["closure_proof"], "waitpid_echild")
+            self.assertFalse((self.root / "should-not-launch").exists())
+        finally:
+            os.close(read)
+            os.close(write)
 
     def test_only_exact_private_native_job_can_be_observed_or_cancelled(self):
         config = {"hosts": {consumer.HOST: {"remote_state_dir": str(self.root / "owner")}}}
