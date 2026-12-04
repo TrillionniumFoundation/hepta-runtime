@@ -80,6 +80,7 @@ fn ids_are_valid_and_unique() {
 #[test]
 fn fingerprint_binds_stdin_and_resource_limits() {
 	let mut base = ProcessStartParams {
+		hia_environment_profile: None,
 		host: "rog".into(),
 		executable: "/usr/bin/printf".into(),
 		args: vec!["ok".into()],
@@ -449,6 +450,7 @@ fn tool_schema_advertises_required_idempotency_key() {
 #[test]
 fn starts_without_stable_idempotency_are_denied_before_external_effects() {
 	let mut params = ProcessStartParams {
+		hia_environment_profile: None,
 		host: "rog".into(),
 		executable: "/usr/bin/printf".into(),
 		args: vec!["ok".into()],
@@ -476,6 +478,7 @@ fn starts_without_stable_idempotency_are_denied_before_external_effects() {
 #[test]
 fn full_request_binding_changes_with_resource_limits() {
 	let mut base = ProcessStartParams {
+		hia_environment_profile: None,
 		host: "rog".into(),
 		executable: "/usr/bin/printf".into(),
 		args: vec!["ok".into()],

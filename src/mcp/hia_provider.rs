@@ -43,6 +43,14 @@ pub struct HiaWorkerProfile {
 	pub timeout_seconds: u64,
 	#[serde(default = "default_memory")]
 	pub memory_max_bytes: u64,
+	/// Explicit selection is part of the durable profile and process binding.
+	/// An omitted field retains the original inherited-environment identity.
+	#[serde(
+		default,
+		skip_serializing_if = "Option::is_none",
+		deserialize_with = "super::runtime::jobs::deserialize_hia_environment_profile"
+	)]
+	pub hia_environment_profile: Option<super::runtime::jobs::HiaEnvironmentProfile>,
 }
 
 fn default_timeout() -> u64 {
@@ -66,6 +74,12 @@ pub(super) fn validate_profile(config: &RuntimeConfig) -> Result<()> {
 	let host = config.host(&profile.host)?;
 	if host.platform != Platform::Linux || !host.allow_execute || !host.allow_write {
 		bail!("HIA worker requires an executing, writable configured Linux host");
+	}
+	if profile.hia_environment_profile.is_some()
+		&& (host.native_jobs.is_none()
+			|| host.execution_mode != super::runtime::config::ExecutionMode::Operator)
+	{
+		bail!("explicit HIA environment requires a configured native operator host");
 	}
 	if ![
 		&profile.worker_sha256,
@@ -493,6 +507,7 @@ fn assemble_request(
 				transport_arguments_sha256,
 			),
 		]),
+		hia_environment_profile: profile.hia_environment_profile,
 		stdin: Some(stdin),
 		timeout_seconds: Some(profile.timeout_seconds),
 		idempotency_key: Some(key),

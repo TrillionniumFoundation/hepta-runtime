@@ -49,6 +49,7 @@ pub async fn shell_start(params: ShellStartParams) -> Result<String> {
 		bail!("shell source must not contain NUL and is limited to 64 KiB");
 	}
 	start_job(ProcessStartParams {
+		hia_environment_profile: None,
 		host: params.host,
 		executable: params.shell.unwrap_or_else(|| "/bin/sh".into()),
 		args: vec!["-c".into(), params.command],

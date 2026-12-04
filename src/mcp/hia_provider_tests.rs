@@ -5,6 +5,107 @@
 
 use super::*;
 
+fn explicit_environment_config() -> RuntimeConfig {
+	let mut value = serde_json::to_value(config()).unwrap();
+	let mut roles = serde_json::Map::new();
+	for (field, role) in [
+		("entry", "hia-job-entry"),
+		("submit", "hia-job-submit"),
+		("observation", "hia-job-observation"),
+		("cancel", "hia-job-cancel"),
+		("launcher", "hia-job-launch"),
+	] {
+		roles.insert(
+			field.into(),
+			json!({"executable":format!("/installed/{role}"),"sha256":"a".repeat(64)}),
+		);
+	}
+	value["hosts"]["worker"]["execution_mode"] = json!("operator");
+	value["hosts"]["worker"]["native_jobs"] = Value::Object(roles);
+	value["hia_worker"]["hia_environment_profile"] = json!("explicit-request-v1");
+	serde_json::from_value(value).unwrap()
+}
+
+#[test]
+fn explicit_environment_profile_binds_worker_and_process_identities() {
+	let original = prepare_request(
+		&config(),
+		"hia_artifact",
+		artifact_request("input"),
+		Path::new("/controller"),
+	)
+	.unwrap();
+	let selected = prepare_request(
+		&explicit_environment_config(),
+		"hia_artifact",
+		artifact_request("input"),
+		Path::new("/controller"),
+	)
+	.unwrap();
+	let repeat = prepare_request(
+		&explicit_environment_config(),
+		"hia_artifact",
+		artifact_request("input"),
+		Path::new("/controller"),
+	)
+	.unwrap();
+	assert_eq!(
+		original.params.idempotency_key,
+		selected.params.idempotency_key
+	);
+	assert_eq!(
+		selected.params.idempotency_key,
+		repeat.params.idempotency_key
+	);
+	assert_eq!(selected.params.stdin, repeat.params.stdin);
+	assert_eq!(selected.params.env, original.params.env);
+	assert_eq!(
+		selected.params.hia_environment_profile,
+		Some(super::super::runtime::jobs::HiaEnvironmentProfile::ExplicitRequestV1)
+	);
+	assert_ne!(
+		original.worker.profile_sha256,
+		selected.worker.profile_sha256
+	);
+	assert_ne!(
+		original.worker.request_sha256,
+		selected.worker.request_sha256
+	);
+	assert_ne!(
+		super::super::runtime::jobs::request_digest(&original.params).unwrap(),
+		super::super::runtime::jobs::request_digest(&selected.params).unwrap()
+	);
+	let mut changed = selected.params.clone();
+	changed.hia_environment_profile = None;
+	assert_ne!(
+		super::super::runtime::jobs::request_digest(&changed).unwrap(),
+		super::super::runtime::jobs::request_digest(&selected.params).unwrap()
+	);
+}
+
+#[test]
+fn explicit_environment_profile_rejects_null_unknown_and_host_fallback() {
+	for invalid in [
+		Value::Null,
+		json!(false),
+		json!(0),
+		json!("inherit-v1"),
+		json!({}),
+	] {
+		let mut value = serde_json::to_value(config()).unwrap();
+		value["hia_worker"]["hia_environment_profile"] = invalid;
+		assert!(serde_json::from_value::<RuntimeConfig>(value).is_err());
+	}
+	let mut selected = explicit_environment_config();
+	assert!(validate_profile(&selected).is_ok());
+	selected.hosts.get_mut("worker").unwrap().native_jobs = None;
+	assert!(validate_profile(&selected).is_err());
+	let mut selected = explicit_environment_config();
+	selected.hosts.get_mut("worker").unwrap().execution_mode =
+		super::super::runtime::config::ExecutionMode::Isolated;
+	assert!(validate_profile(&selected).is_err());
+}
+
 fn config() -> RuntimeConfig {
 	serde_json::from_value(json!({
 		"state_dir":"/controller/state", "hosts":{"worker":{
