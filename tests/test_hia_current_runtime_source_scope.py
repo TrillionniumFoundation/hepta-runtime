@@ -90,6 +90,24 @@ class SourceScopeControls(unittest.TestCase):
         self.assertEqual(value.verify(), value.binding)
         self.assertFalse(value.binding["whole_runtime_physical_inventory"])
 
+    def test_last_metadata_window_same_bytes_replacement_is_rejected(self):
+        original = self.fixture.metadata
+        calls = []
+        def metadata(root, expected):
+            result = original(root, expected)
+            calls.append(True)
+            if len(calls) == 2:
+                target = self.fixture.root / "Cargo.lock"
+                replacement = self.fixture.root.parent / "same-bytes-cargo"
+                replacement.write_bytes(target.read_bytes())
+                replacement.chmod(0o644)
+                os.replace(replacement, target)
+            return result
+        with mock.patch.object(scope, "metadata", metadata):
+            with self.assertRaisesRegex(scope.ScopeError, "changed"):
+                self.capture()
+        self.assertEqual(len(calls), 2)
+
     def test_unselected_content_is_never_opened(self):
         real_os_open, real_io_open = os.open, io.open
         attempted = []

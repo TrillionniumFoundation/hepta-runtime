@@ -262,7 +262,9 @@ def _snapshot(root, expected):
         files[name] = row
         if name.startswith("tests/") or name in {"deploy/" + item for item in DEPLOY_MODULES}:
             sources[name.rsplit("/", 1)[-1]] = raw
+    require(metadata(root, expected) == (identity, entries, listing), "Runtime Git metadata changed during capture")
     # Seal every path again after the final full read, including early files.
+    # The final Git metadata call precedes this physical path observation.
     for name in SELECTED_PATHS:
         descriptors = _parent(root, name, directories)
         try:
@@ -271,7 +273,6 @@ def _snapshot(root, expected):
         finally:
             for descriptor in reversed(descriptors):
                 os.close(descriptor)
-    require(metadata(root, expected) == (identity, entries, listing), "Runtime Git metadata changed during capture")
     for name, raw in sources.items():
         validate_program(name, raw)
     binding = {"schema": SCHEMA, "profile": PROFILE, "identity": identity,

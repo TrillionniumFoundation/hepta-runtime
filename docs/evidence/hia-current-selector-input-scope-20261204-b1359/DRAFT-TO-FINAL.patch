@@ -1,0 +1,119 @@
+--- reviewed-draft/hia_common_candidate.py
++++ final/hia_common_candidate.py
+@@ -70,6 +70,19 @@
+ 
+ 
+ def current_git(root, *arguments):
++    # This path can inspect the Git object graph and the two named committed
++    # documents. It cannot refresh the index or read arbitrary worktree inputs.
++    metadata = (arguments == ("rev-parse", "HEAD")
++                or (len(arguments) == 2 and arguments[0] == "rev-parse"
++                    and type(arguments[1]) is str and arguments[1].endswith("^{tree}")
++                    and pin(arguments[1][:-7]))
++                or (len(arguments) == 4 and arguments[:3] == ("ls-tree", "-r", "-z")
++                    and pin(arguments[3])))
++    document = (len(arguments) == 2 and arguments[0] == "show"
++                and type(arguments[1]) is str and ":" in arguments[1]
++                and pin(arguments[1].split(":", 1)[0])
++                and arguments[1].split(":", 1)[1] in (CONTRACT_PATH, CATALOG_PATH))
++    require(metadata or document, "current Git command is outside metadata and selected documents")
+     environment = dict(os.environ, GIT_NO_LAZY_FETCH="1", GIT_OPTIONAL_LOCKS="0",
+                        GIT_NO_REPLACE_OBJECTS="1", GIT_CONFIG_NOSYSTEM="1",
+                        GIT_CONFIG_GLOBAL="/dev/null")
+@@ -160,6 +173,39 @@
+             os.close(descriptor)
+ 
+ 
++def current_recheck(root, physical, directories):
++    """Close the double-read observation with current no-follow path identities.
++
++    The portable binding deliberately omits these host-specific stamps. They
++    remain mandatory within each select/verify observation; this is not a lock.
++    """
++    for name in CURRENT_RUNTIME_PATHS:
++        target = root / name
++        descriptors = []
++        try:
++            descriptors.append(os.open("/", os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW | os.O_CLOEXEC))
++            prefix = Path("/")
++            for component in (None, *target.parts[1:-1]):
++                if component is not None:
++                    descriptors.append(os.open(component, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW | os.O_CLOEXEC,
++                                               dir_fd=descriptors[-1]))
++                    prefix = prefix / component
++                value = current_stamp(os.fstat(descriptors[-1]))
++                observed = value if prefix == root or prefix.is_relative_to(root) else value[:5]
++                require(directories.get(str(prefix)) == observed,
++                        "selected Runtime input ancestor changed before final physical observation")
++            parent = descriptors[-1]
++            descriptor = os.open(target.name, os.O_RDONLY | os.O_NONBLOCK | os.O_NOFOLLOW | os.O_CLOEXEC,
++                                 dir_fd=parent)
++            descriptors.append(descriptor)
++            require(physical[name] == current_stamp(os.fstat(descriptor))
++                    == current_stamp(os.stat(target.name, dir_fd=parent, follow_symlinks=False)),
++                    "selected Runtime input changed before final physical observation")
++        finally:
++            for descriptor in reversed(descriptors):
++                os.close(descriptor)
++
++
+ def capture_current_runtime_inputs(root, expected):
+     root = Path(root)
+     require(root.is_absolute() and root.resolve(strict=True) == root,
+@@ -181,6 +227,7 @@
+                 "selected Runtime input changed before capture completed")
+     require(current_metadata(root, expected) == (observed, entries, listing),
+             "Runtime Git metadata changed during selected-input capture")
++    current_recheck(root, physical, directories)
+     binding = {"schema": CURRENT_RUNTIME_SCOPE, "runtime_source": observed,
+                "physical_scope": "current_selector_two_documents_and_catalog_only",
+                "whole_runtime_physical_inventory": False,
+@@ -313,6 +360,8 @@
+         scoped_runtime = declared["schema"] == CURRENT_TUPLE_SCHEMA
+         runtime_capture = None
+         if scoped_runtime:
++            require(Path(args.runtime_source).is_absolute() and Path(args.runtime_source) == root,
++                    "canonical Runtime input root required for current selection")
+             runtime_capture = capture_current_runtime_inputs(root, args.expected_runtime_source)
+             report["runtime_source_scope"] = runtime_capture[0]
+             report["runtime_source"] = runtime_capture[0]["runtime_source"]
+@@ -329,7 +378,8 @@
+         report["historical_references"] = value["historical_references"]
+         catalog = (runtime_capture[1][CATALOG_PATH] if scoped_runtime
+                    else (root / CATALOG_PATH).read_bytes())
+-        require(catalog == git(root, "show", args.expected_runtime_source + ":" + CATALOG_PATH),
++        catalog_git = current_git if scoped_runtime else git
++        require(catalog == catalog_git(root, "show", args.expected_runtime_source + ":" + CATALOG_PATH),
+                 "Runtime catalog differs from the selected commit")
+         report["runtime_catalog_sha256"] = sha(catalog)
+         distribution = selected["bootstrap_distribution"]
+@@ -379,9 +429,20 @@
+     scoped_runtime = declared["schema"] == CURRENT_TUPLE_SCHEMA
+     runtime_capture = None
+     if scoped_runtime:
++        require(Path(args.runtime_source).is_absolute() and Path(args.runtime_source) == runtime_root,
++                "canonical Runtime input root required for current verification")
+         runtime_capture = capture_current_runtime_inputs(runtime_root, expected_runtime)
+         require(runtime_capture[0] == admission.get("runtime_source_scope"),
+                 "current Runtime input scope differs from tuple admission")
++        require(sha(runtime_capture[1][CONTRACT_PATH]) == admission.get("tuple_contract_sha256"),
++                "current tuple changed after selection")
++        # Recompute every v2 selection, including manual historical selections.
++        # A removed profile field cannot turn a current admission into v1.
++        require(type(expected_source) is dict and type(expected_distribution) is dict,
++                "current admission selection is incomplete")
++        require(select_tuple(declared, admission.get("trigger_event"),
++                             expected_source.get("commit"), expected_distribution.get("commit")) == selected,
++                "current admission selection differs from its committed tuple and trigger")
+         runtime = runtime_capture[0]["runtime_source"]
+     else:
+         require("distribution_profile" not in selected and "runtime_source_scope" not in admission,
+@@ -391,7 +452,7 @@
+     if "distribution_profile" in selected:
+         require(scoped_runtime, "current profile requires explicit Runtime inputs")
+         raw = runtime_capture[1][CONTRACT_PATH]
+-        require(raw == git(args.runtime_source, "show", runtime["commit"] + ":" + CONTRACT_PATH)
++        require(raw == current_git(args.runtime_source, "show", runtime["commit"] + ":" + CONTRACT_PATH)
+                 and sha(raw) == admission["tuple_contract_sha256"],
+                 "current tuple changed after selection")
+         require(select_tuple(contract(raw), "push", "", "") == selected,

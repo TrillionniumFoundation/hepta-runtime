@@ -1,0 +1,199 @@
+test_file_descriptors_close_after_success_and_refusal (__main__.CurrentSelectorControls.test_file_descriptors_close_after_success_and_refusal) ... ok
+test_v1_cannot_accept_injected_current_scope (__main__.CurrentSelectorControls.test_v1_cannot_accept_injected_current_scope) ... ok
+test_v1_dirty_tracked_source_still_rejected (__main__.CurrentSelectorControls.test_v1_dirty_tracked_source_still_rejected) ... ok
+test_v1_select_and_verify_keep_original_identity_status (__main__.CurrentSelectorControls.test_v1_select_and_verify_keep_original_identity_status) ... ok
+test_v2_current_git_refuses_unknown_commands_before_process (__main__.CurrentSelectorControls.test_v2_current_git_refuses_unknown_commands_before_process) ... 
+  test_v2_current_git_refuses_unknown_commands_before_process (__main__.CurrentSelectorControls.test_v2_current_git_refuses_unknown_commands_before_process) (arguments=('status', '--porcelain')) ... FAIL
+  test_v2_current_git_refuses_unknown_commands_before_process (__main__.CurrentSelectorControls.test_v2_current_git_refuses_unknown_commands_before_process) (arguments=('diff',)) ... FAIL
+  test_v2_current_git_refuses_unknown_commands_before_process (__main__.CurrentSelectorControls.test_v2_current_git_refuses_unknown_commands_before_process) (arguments=('show', '09b5502b5741317e15646392406237b1195a8289:tests/unselected_runtime_sentinel.py')) ... FAIL
+  test_v2_current_git_refuses_unknown_commands_before_process (__main__.CurrentSelectorControls.test_v2_current_git_refuses_unknown_commands_before_process) (arguments=('show', 'HEAD:.github/hia-common-source-tuple.json')) ... FAIL
+  test_v2_current_git_refuses_unknown_commands_before_process (__main__.CurrentSelectorControls.test_v2_current_git_refuses_unknown_commands_before_process) (arguments=('ls-tree', '-r', '-z', 'HEAD')) ... FAIL
+test_v2_current_input_unknown_path_refuses_before_open (__main__.CurrentSelectorControls.test_v2_current_input_unknown_path_refuses_before_open) ... ok
+test_v2_current_manual_exact_pair_remains_current (__main__.CurrentSelectorControls.test_v2_current_manual_exact_pair_remains_current) ... ok
+test_v2_deleted_profile_cannot_downgrade_selection (__main__.CurrentSelectorControls.test_v2_deleted_profile_cannot_downgrade_selection) ... FAIL
+test_v2_dirty_unselected_source_never_read (__main__.CurrentSelectorControls.test_v2_dirty_unselected_source_never_read) ... ok
+test_v2_executed_selector_bytes_are_checked (__main__.CurrentSelectorControls.test_v2_executed_selector_bytes_are_checked) ... ok
+test_v2_fresh_script_ignores_valid_timestamp_bytecode (__main__.CurrentSelectorControls.test_v2_fresh_script_ignores_valid_timestamp_bytecode) ... ok
+test_v2_missing_scope_refuses_without_legacy_fallback (__main__.CurrentSelectorControls.test_v2_missing_scope_refuses_without_legacy_fallback) ... ok
+test_v2_never_calls_runtime_legacy_identity (__main__.CurrentSelectorControls.test_v2_never_calls_runtime_legacy_identity) ... ok
+test_v2_root_symlink_argument_is_rejected (__main__.CurrentSelectorControls.test_v2_root_symlink_argument_is_rejected) ... FAIL
+test_v2_runtime_git_calls_only_metadata_or_two_selected_objects (__main__.CurrentSelectorControls.test_v2_runtime_git_calls_only_metadata_or_two_selected_objects) ... ERROR
+test_v2_same_bytes_physical_copy_has_same_portable_binding (__main__.CurrentSelectorControls.test_v2_same_bytes_physical_copy_has_same_portable_binding) ... ok
+test_v2_select_and_verify_actual_git_metadata (__main__.CurrentSelectorControls.test_v2_select_and_verify_actual_git_metadata) ... ok
+test_v2_selected_hardlink_is_rejected (__main__.CurrentSelectorControls.test_v2_selected_hardlink_is_rejected) ... ok
+test_v2_selected_missing_is_rejected (__main__.CurrentSelectorControls.test_v2_selected_missing_is_rejected) ... ok
+test_v2_selected_mode_is_rejected (__main__.CurrentSelectorControls.test_v2_selected_mode_is_rejected) ... ok
+test_v2_selected_symlink_is_rejected (__main__.CurrentSelectorControls.test_v2_selected_symlink_is_rejected) ... ok
+test_v2_selected_tamper_is_rejected (__main__.CurrentSelectorControls.test_v2_selected_tamper_is_rejected) ... ok
+test_v2_terminal_recheck_detects_last_read_mutating_earlier_file (__main__.CurrentSelectorControls.test_v2_terminal_recheck_detects_last_read_mutating_earlier_file) ... FAIL
+test_v2_terminal_recheck_detects_metadata_window_replacement (__main__.CurrentSelectorControls.test_v2_terminal_recheck_detects_metadata_window_replacement) ... FAIL
+test_v2_unknown_contract_field_is_rejected (__main__.CurrentSelectorControls.test_v2_unknown_contract_field_is_rejected) ... ok
+test_v2_unknown_trigger_cannot_reclassify_admission (__main__.CurrentSelectorControls.test_v2_unknown_trigger_cannot_reclassify_admission) ... FAIL
+
+======================================================================
+ERROR: test_v2_runtime_git_calls_only_metadata_or_two_selected_objects (__main__.CurrentSelectorControls.test_v2_runtime_git_calls_only_metadata_or_two_selected_objects)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/hia-root-continuation-b1359-v2/current-selector-source/.github/scripts/test_hia_common_candidate_current_scope.py", line 424, in test_v2_runtime_git_calls_only_metadata_or_two_selected_objects
+    _, path, _ = self.selected()
+                 ^^^^^^^^^^^^^^^
+  File "/home/hia-root-continuation-b1359-v2/current-selector-source/.github/scripts/test_hia_common_candidate_current_scope.py", line 199, in selected
+    status, report, path, environment = self.select()
+                                        ^^^^^^^^^^^^^
+  File "/home/hia-root-continuation-b1359-v2/current-selector-source/.github/scripts/test_hia_common_candidate_current_scope.py", line 186, in select
+    status = module.select(args)
+             ^^^^^^^^^^^^^^^^^^^
+  File "/tmp/current-selector-finite-yd5p90gm/R/.github/scripts/hia_common_candidate.py", line 332, in select
+    require(catalog == git(root, "show", args.expected_runtime_source + ":" + CATALOG_PATH),
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/current-selector-finite-yd5p90gm/R/.github/scripts/hia_common_candidate.py", line 51, in git
+    return subprocess.check_output(
+           ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/hia-root-continuation-b1359-v2/current-selector-source/.github/scripts/test_hia_common_candidate_current_scope.py", line 419, in run
+    self.assertEqual(kwargs["env"]["GIT_NO_LAZY_FETCH"], "1")
+                     ~~~~~~^^^^^^^
+KeyError: 'env'
+
+======================================================================
+FAIL: test_v2_current_git_refuses_unknown_commands_before_process (__main__.CurrentSelectorControls.test_v2_current_git_refuses_unknown_commands_before_process) (arguments=('status', '--porcelain'))
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/hia-root-continuation-b1359-v2/current-selector-source/.github/scripts/test_hia_common_candidate_current_scope.py", line 435, in test_v2_current_git_refuses_unknown_commands_before_process
+    self.module.current_git(self.r["root"], *arguments)
+  File "/tmp/current-selector-finite-8ms2dwvt/R/.github/scripts/hia_common_candidate.py", line 76, in current_git
+    return subprocess.check_output(
+           ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/unittest/mock.py", line 1139, in __call__
+    return self._mock_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/unittest/mock.py", line 1143, in _mock_call
+    return self._execute_mock_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/unittest/mock.py", line 1198, in _execute_mock_call
+    raise effect
+AssertionError: process
+
+======================================================================
+FAIL: test_v2_current_git_refuses_unknown_commands_before_process (__main__.CurrentSelectorControls.test_v2_current_git_refuses_unknown_commands_before_process) (arguments=('diff',))
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/hia-root-continuation-b1359-v2/current-selector-source/.github/scripts/test_hia_common_candidate_current_scope.py", line 435, in test_v2_current_git_refuses_unknown_commands_before_process
+    self.module.current_git(self.r["root"], *arguments)
+  File "/tmp/current-selector-finite-8ms2dwvt/R/.github/scripts/hia_common_candidate.py", line 76, in current_git
+    return subprocess.check_output(
+           ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/unittest/mock.py", line 1139, in __call__
+    return self._mock_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/unittest/mock.py", line 1143, in _mock_call
+    return self._execute_mock_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/unittest/mock.py", line 1198, in _execute_mock_call
+    raise effect
+AssertionError: process
+
+======================================================================
+FAIL: test_v2_current_git_refuses_unknown_commands_before_process (__main__.CurrentSelectorControls.test_v2_current_git_refuses_unknown_commands_before_process) (arguments=('show', '09b5502b5741317e15646392406237b1195a8289:tests/unselected_runtime_sentinel.py'))
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/hia-root-continuation-b1359-v2/current-selector-source/.github/scripts/test_hia_common_candidate_current_scope.py", line 435, in test_v2_current_git_refuses_unknown_commands_before_process
+    self.module.current_git(self.r["root"], *arguments)
+  File "/tmp/current-selector-finite-8ms2dwvt/R/.github/scripts/hia_common_candidate.py", line 76, in current_git
+    return subprocess.check_output(
+           ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/unittest/mock.py", line 1139, in __call__
+    return self._mock_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/unittest/mock.py", line 1143, in _mock_call
+    return self._execute_mock_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/unittest/mock.py", line 1198, in _execute_mock_call
+    raise effect
+AssertionError: process
+
+======================================================================
+FAIL: test_v2_current_git_refuses_unknown_commands_before_process (__main__.CurrentSelectorControls.test_v2_current_git_refuses_unknown_commands_before_process) (arguments=('show', 'HEAD:.github/hia-common-source-tuple.json'))
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/hia-root-continuation-b1359-v2/current-selector-source/.github/scripts/test_hia_common_candidate_current_scope.py", line 435, in test_v2_current_git_refuses_unknown_commands_before_process
+    self.module.current_git(self.r["root"], *arguments)
+  File "/tmp/current-selector-finite-8ms2dwvt/R/.github/scripts/hia_common_candidate.py", line 76, in current_git
+    return subprocess.check_output(
+           ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/unittest/mock.py", line 1139, in __call__
+    return self._mock_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/unittest/mock.py", line 1143, in _mock_call
+    return self._execute_mock_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/unittest/mock.py", line 1198, in _execute_mock_call
+    raise effect
+AssertionError: process
+
+======================================================================
+FAIL: test_v2_current_git_refuses_unknown_commands_before_process (__main__.CurrentSelectorControls.test_v2_current_git_refuses_unknown_commands_before_process) (arguments=('ls-tree', '-r', '-z', 'HEAD'))
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/hia-root-continuation-b1359-v2/current-selector-source/.github/scripts/test_hia_common_candidate_current_scope.py", line 435, in test_v2_current_git_refuses_unknown_commands_before_process
+    self.module.current_git(self.r["root"], *arguments)
+  File "/tmp/current-selector-finite-8ms2dwvt/R/.github/scripts/hia_common_candidate.py", line 76, in current_git
+    return subprocess.check_output(
+           ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/unittest/mock.py", line 1139, in __call__
+    return self._mock_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/unittest/mock.py", line 1143, in _mock_call
+    return self._execute_mock_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/unittest/mock.py", line 1198, in _execute_mock_call
+    raise effect
+AssertionError: process
+
+======================================================================
+FAIL: test_v2_deleted_profile_cannot_downgrade_selection (__main__.CurrentSelectorControls.test_v2_deleted_profile_cannot_downgrade_selection)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/hia-root-continuation-b1359-v2/current-selector-source/.github/scripts/test_hia_common_candidate_current_scope.py", line 264, in test_v2_deleted_profile_cannot_downgrade_selection
+    with self.assertRaisesRegex(ValueError, "selection"):
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: ValueError not raised
+
+======================================================================
+FAIL: test_v2_root_symlink_argument_is_rejected (__main__.CurrentSelectorControls.test_v2_root_symlink_argument_is_rejected)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/hia-root-continuation-b1359-v2/current-selector-source/.github/scripts/test_hia_common_candidate_current_scope.py", line 331, in test_v2_root_symlink_argument_is_rejected
+    self.assertEqual(status, 1, report)
+AssertionError: 0 != 1 : {'blockers': [], 'current_native_candidate': {'bytes': 337, 'path': '.github/hia-current-native-candidate.json', 'sha256': '65f8e0814c85ddddcd6e649e691caa99cf64732ce435a201e7e37e5183309665'}, 'historical_references': [], 'installed_acceptance': {'bootstrap_distribution': {'commit': '364ffe9ff667de646c6ec26c100260786a3a4a64', 'parent': '7b55543209cd59d25765382c59e8a6dae6463a43', 'tree': '2f761f1e36a910bcd2f32cce96e9c1cecd684711'}, 'hepta_source': {'catalog_sha256': 'd3670c57b583dbf5672b8f402aee232adf3627e3dfa90c5b944cbc7c41fbd65f', 'commit': '7b55543209cd59d25765382c59e8a6dae6463a43', 'tree': '231a2ac6208b36eb2b4bcd0f6718980f7be1941c'}, 'installed_image_sha256': None, 'report_sha256': None, 'runtime_source': {'commit': '09b5502b5741317e15646392406237b1195a8289', 'tree': 'cfa69ad53dc07873f14668b9a4740b2bbf9075eb'}, 'status': 'NOT_RUN'}, 'qualification_executed': False, 'runtime_catalog_sha256': 'd3670c57b583dbf5672b8f402aee232adf3627e3dfa90c5b944cbc7c41fbd65f', 'runtime_source': {'commit': '09b5502b5741317e15646392406237b1195a8289', 'tree': 'cfa69ad53dc07873f14668b9a4740b2bbf9075eb'}, 'runtime_source_scope': {'complete_git_tree_metadata': {'listing': {'bytes': 451, 'sha256': 'dd9439e49fcd9f673ba3b802840908057b0e2e0f40032118f07134bfdaebcf63'}, 'tracked_entries': 5}, 'files': {'.github/hia-common-source-tuple.json': {'bytes': 572, 'git_blob': '530a032a296de7063a7db0089f49aa525666426f', 'git_mode': '100644', 'sha256': '61e263bdac851b02f1747117c06dd8eed0b9ac0743947e43490395436a22bab7'}, '.github/hia-current-native-candidate.json': {'bytes': 337, 'git_blob': 'a5f52dade162a73a707f66af3bda32e599745894', 'git_mode': '100644', 'sha256': '65f8e0814c85ddddcd6e649e691caa99cf64732ce435a201e7e37e5183309665'}, '.github/scripts/hia_common_candidate.py': {'bytes': 24098, 'git_blob': '37695687d9e43c37db909859cfaa46d80f58c92e', 'git_mode': '100644', 'sha256': 'b0869b632d51d4ec542594b9228ff65d0d02ae180cb00bd83bb387677c852c16'}, 'src/mcp/hia_tool_catalog.json': {'bytes': 38, 'git_blob': '8e2ec5a89886797a94a03c38fb30540a8105f6c8', 'git_mode': '100644', 'sha256': 'd3670c57b583dbf5672b8f402aee232adf3627e3dfa90c5b944cbc7c41fbd65f'}}, 'physical_scope': 'current_selector_two_documents_and_catalog_only', 'runtime_source': {'commit': '09b5502b5741317e15646392406237b1195a8289', 'tree': 'cfa69ad53dc07873f14668b9a4740b2bbf9075eb'}, 'schema': 'hepta.runtime.current-selector-input-scope.v1', 'whole_runtime_physical_inventory': False}, 'schema': 'hepta.runtime.common-native-tuple-admission.v1', 'selection': {'bootstrap_distribution': {'commit': '364ffe9ff667de646c6ec26c100260786a3a4a64', 'parent': '7b55543209cd59d25765382c59e8a6dae6463a43', 'tree': '2f761f1e36a910bcd2f32cce96e9c1cecd684711'}, 'classification': 'current_candidate', 'distribution_profile': 'committed-seven-roots-thirteen-delivery-v1', 'hepta_source': {'catalog_sha256': 'd3670c57b583dbf5672b8f402aee232adf3627e3dfa90c5b944cbc7c41fbd65f', 'commit': '7b55543209cd59d25765382c59e8a6dae6463a43', 'tree': '231a2ac6208b36eb2b4bcd0f6718980f7be1941c'}}, 'status': 'ADMITTED', 'trigger_event': 'push', 'tuple_contract_sha256': '61e263bdac851b02f1747117c06dd8eed0b9ac0743947e43490395436a22bab7'}
+
+======================================================================
+FAIL: test_v2_terminal_recheck_detects_last_read_mutating_earlier_file (__main__.CurrentSelectorControls.test_v2_terminal_recheck_detects_last_read_mutating_earlier_file)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/hia-root-continuation-b1359-v2/current-selector-source/.github/scripts/test_hia_common_candidate_current_scope.py", line 352, in test_v2_terminal_recheck_detects_last_read_mutating_earlier_file
+    with self.assertRaisesRegex(ValueError, "changed|physical"):
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: ValueError not raised
+
+======================================================================
+FAIL: test_v2_terminal_recheck_detects_metadata_window_replacement (__main__.CurrentSelectorControls.test_v2_terminal_recheck_detects_metadata_window_replacement)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/hia-root-continuation-b1359-v2/current-selector-source/.github/scripts/test_hia_common_candidate_current_scope.py", line 370, in test_v2_terminal_recheck_detects_metadata_window_replacement
+    with self.assertRaisesRegex(ValueError, "changed|physical"):
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: ValueError not raised
+
+======================================================================
+FAIL: test_v2_unknown_trigger_cannot_reclassify_admission (__main__.CurrentSelectorControls.test_v2_unknown_trigger_cannot_reclassify_admission)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/hia-root-continuation-b1359-v2/current-selector-source/.github/scripts/test_hia_common_candidate_current_scope.py", line 271, in test_v2_unknown_trigger_cannot_reclassify_admission
+    with self.assertRaisesRegex(ValueError, "trigger"):
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: ValueError not raised
+
+----------------------------------------------------------------------
+Ran 26 tests in 1.480s
+
+FAILED (failures=10, errors=1)
