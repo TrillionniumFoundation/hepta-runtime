@@ -1,0 +1,298 @@
+# Read-only diagnosis of the v1 native intent under its audit inode lock.
+def inspect_intent(s:readbuf,o:mutbuf,w:mutbuf) -> u32:
+    if length(w)<16384 or length(o)<128 or length(s)!=128:
+        return REFUSE
+    phase=get(w,0)
+    result=get(w,8)
+    if phase==0:
+        if read_input(s,0)!=REQUEST:
+            return REFUSE
+        at=8
+        while at<128:
+            if read_input(s,at)!=0:
+                return REFUSE
+            at=at+8
+        name_audit(w,256)
+        name_sink(w,272)
+        name_active(w,384)
+        name_reservation(w,2688)
+        name_key(w,2704)
+        return effect(o,w,1,107,0,0,0,0,0)
+    if phase==1:
+        if result>4294967295:
+            return REFUSE
+        put(w,24,result)
+        return descriptor_stat(o,w,2,3,944)
+    if phase==2:
+        if result!=0 or safe_directory(w,944)==False:
+            return REFUSE
+        return effect(o,w,3,257,3,256,720896,0,12)
+    if phase==3:
+        if bad_fd(result):
+            return REFUSE
+        put(w,32,result)
+        return descriptor_stat(o,w,4,result,512)
+    if phase==4:
+        if result!=0 or safe_directory(w,512)==False:
+            return REFUSE
+        return effect(o,w,5,257,get(w,32),272,657408,0,12)
+    if phase==5:
+        if bad_fd(result):
+            return REFUSE
+        put(w,40,result)
+        return effect(o,w,6,73,result,6,0,0,0)
+    if phase==6:
+        if result==NEG4:
+            return effect(o,w,6,73,get(w,40),6,0,0,0)
+        if result!=0:
+            return REFUSE
+        return descriptor_stat(o,w,7,get(w,40),656)
+    if phase==7:
+        if result!=0 or safe_regular(w,656)==False or get(w,704)>=SIGN:
+            return REFUSE
+        put(w,48,get(w,704))
+        return named_stat(o,w,8,get(w,32),272)
+    if phase==8:
+        if result!=0 or same_stat(w,656,944)==False:
+            return REFUSE
+        return effect(o,w,9,262,get(w,32),384,MARKER_STAT,256,60)
+    if phase==9:
+        if result==NEG2:
+            return inspect_finish(o,w,NO_ACTIVE)
+        if result!=0:
+            return REFUSE
+        put(w,MARKER_PRESENT,1)
+        if valid_marker(w,MARKER_STAT)==False:
+            return inspect_finish(o,w,INVALID_MARKER)
+        if get(w,MARKER_STAT+16)!=2:
+            return inspect_finish(o,w,ORPHAN)
+        return effect(o,w,10,257,get(w,32),384,657408,0,12)
+    if phase==10:
+        if bad_fd(result):
+            return REFUSE
+        put(w,80,result)
+        return descriptor_stat(o,w,11,result,944)
+    if phase==11:
+        if result!=0 or same_stat(w,MARKER_STAT,944)==False:
+            return REFUSE
+        return begin_read(o,w,get(w,80),HEADER,0,128,12)
+    if phase==12:
+        if valid_header(w)==False:
+            return inspect_finish(o,w,INVALID_MARKER)
+        return directory_next(o,w)
+    if phase>=20 and phase<30:
+        return inspect_directory(o,w,phase)
+    if phase>=30 and phase<40:
+        return inspect_stream(o,w,phase)
+    if phase>=50 and phase<60:
+        return inspect_recheck(o,w,phase)
+    if phase==60:
+        return read_progress(o,w,phase)
+    return REFUSE
+
+def valid_marker(w:mutbuf,at:u64) -> bool:
+    mode=get(w,at+24)&4294967295
+    return mode&61440==32768 and mode&511==384 and get(w,at+24)>>32==get(w,24) and get(w,at+48)==128
+
+def valid_header(w:mutbuf) -> bool:
+    return get(w,HEADER)==JOURNAL and get(w,HEADER+8)==get(w,656) and get(w,HEADER+16)==get(w,664) and get(w,HEADER+24)<=get(w,48) and get(w,HEADER+32)>0 and get(w,HEADER+40)>0 and get(w,HEADER+40)<=2147483647 and get(w,HEADER+48)>0 and get(w,J_LENGTH)>0 and get(w,J_LENGTH)<=512 and lowerhex(w,HEADER+64,64)
+
+def directory_next(o:mutbuf,w:mutbuf) -> u32:
+    return effect(o,w,20,217,get(w,32),DIR_BUFFER,4096,0,12)
+
+def inspect_directory(o:mutbuf,w:mutbuf,phase:u64) -> u32:
+    result=get(w,8)
+    if phase==20:
+        if result==NEG4:
+            return directory_next(o,w)
+        if result>4096:
+            return REFUSE
+        if result==0:
+            if get(w,FOUND_NAMES)!=1 or get(w,FOUND_MARKERS)!=1:
+                return inspect_finish(o,w,ORPHAN)
+            return named_stat(o,w,21,get(w,32),RESERVATION_NAME)
+        seen=get(w,DIR_BYTES)+result
+        if seen>DIR_LIMIT:
+            return inspect_finish(o,w,SCAN_LIMIT)
+        put(w,DIR_BYTES,seen)
+        status=directory_entries(w,result)
+        if status!=0:
+            return inspect_finish(o,w,status)
+        return directory_next(o,w)
+    if phase==21:
+        if result!=0 or same_stat(w,MARKER_STAT,944)==False:
+            return REFUSE
+        return start_stream_scan(o,w)
+    return REFUSE
+
+def directory_entries(w:mutbuf,size:u64) -> u64:
+    index=0
+    while index<size:
+        if size-index<24:
+            return REFUSE
+        start=DIR_BUFFER+index
+        record=get(w,start+16)&65535
+        if record<24 or record&7!=0 or record>size-index:
+            return REFUSE
+        if get(w,start)==get(w,MARKER_STAT+8):
+            name=start+19
+            limit=start+record
+            end=name
+            while end<limit and byte(w,end)!=0:
+                end=end+1
+            if end==limit:
+                return REFUSE
+            if end-name==18 and same_bytes(w,name,384,18):
+                markers=get(w,FOUND_MARKERS)+1
+                put(w,FOUND_MARKERS,markers)
+                if markers!=1:
+                    return ORPHAN
+            else:
+                indexes=get(w,FOUND_NAMES)+1
+                if indexes!=1 or qualify_name(w,name,end-name)==False:
+                    return ORPHAN
+                put(w,FOUND_NAMES,indexes)
+        index=index+record
+    return 0
+
+def qualify_name(w:mutbuf,start:u64,size:u64) -> bool:
+    if size<88 or size>215 or same_bytes(w,start,2688,12)==False:
+        return False
+    host_size=size-87
+    if name_ok(w,start+12,host_size)==False:
+        return False
+    key=start+13+host_size
+    if byte(w,key-1)!=46 or same_bytes(w,key,2704,10)==False or lowerhex(w,key+10,64)==False:
+        return False
+    index=0
+    while index<size:
+        store(w,RESERVATION_NAME+index,byte(w,start+index))
+        index=index+1
+    store(w,RESERVATION_NAME+size,0)
+    put(w,HOST_SIZE,host_size)
+    return True
+
+def same_bytes(w:mutbuf,first:u64,second:u64,count:u64) -> bool:
+    i=0
+    while i<count:
+        if byte(w,first+i)!=byte(w,second+i):
+            return False
+        i=i+1
+    return True
+
+# Reconstruct the v1 writer's exact row from its reserved time/PID and host.
+def expected_row(w:mutbuf) -> u64:
+    at=row_start(w,JSON)
+    at=digits(w,at,get(w,HEADER+48),10)
+    at=row_host(w,at)
+    i=0
+    while i<get(w,HOST_SIZE):
+        store(w,at,byte(w,RESERVATION_NAME+12+i))
+        at=at+1
+        i=i+1
+    at=row_subject(w,at)
+    at=digits(w,at,get(w,HEADER+32),16)
+    store(w,at,45)
+    at=digits(w,at+1,get(w,HEADER+40),16)
+    at=row_end(w,at)
+    return at-JSON
+
+def digits(w:mutbuf,at:u64,value:u64,base:u64) -> u64:
+    count=0
+    while value!=0 or count==0:
+        digit=value%base
+        if digit<10:
+            store(w,2800+count,48+digit)
+        else:
+            store(w,2800+count,87+digit)
+        count=count+1
+        value=value//base
+    while count>0:
+        count=count-1
+        store(w,at,byte(w,2800+count))
+        at=at+1
+    return at
+
+def start_stream_scan(o:mutbuf,w:mutbuf) -> u32:
+    if expected_row(w)!=get(w,J_LENGTH):
+        return inspect_finish(o,w,INVALID_MARKER)
+    offset=get(w,HEADER+24)
+    if get(w,48)-offset>STREAM_LIMIT:
+        return inspect_finish(o,w,SCAN_LIMIT)
+    put(w,SCAN_OFFSET,offset)
+    put(w,J_MATCH,1)
+    if offset==0:
+        return scan_stream_next(o,w)
+    return begin_read(o,w,get(w,40),J_READ,offset-1,1,31)
+
+def scan_stream_next(o:mutbuf,w:mutbuf) -> u32:
+    at=get(w,SCAN_OFFSET)
+    if at<get(w,48):
+        return begin_read(o,w,get(w,40),J_READ,at,window(get(w,48)-at),32)
+    partial=get(w,J_LINE)
+    if partial!=0:
+        if get(w,J_FOUND)!=0 or get(w,J_MATCH)==0 or partial>=get(w,J_LENGTH):
+            return inspect_finish(o,w,ROW_MISMATCH)
+        return inspect_finish(o,w,ROW_PREFIX)
+    if get(w,J_FOUND)!=0:
+        return inspect_finish(o,w,ROW_COMPLETE)
+    return inspect_finish(o,w,ROW_NOT_STARTED)
+
+def inspect_stream(o:mutbuf,w:mutbuf,phase:u64) -> u32:
+    if phase==31:
+        if byte(w,J_READ)!=10:
+            return inspect_finish(o,w,ROW_MISMATCH)
+        return scan_stream_next(o,w)
+    if phase==32:
+        if journal_scan(w,get(w,96))==False:
+            return inspect_finish(o,w,ROW_MISMATCH)
+        put(w,SCAN_OFFSET,get(w,SCAN_OFFSET)+get(w,96))
+        return scan_stream_next(o,w)
+    return REFUSE
+
+# The read-only answer is valid only for the same still-named objects.
+def inspect_finish(o:mutbuf,w:mutbuf,status:u64) -> u32:
+    if status==REFUSE:
+        return REFUSE
+    put(w,RESULT,status)
+    return named_stat(o,w,50,get(w,32),272)
+
+def inspect_recheck(o:mutbuf,w:mutbuf,phase:u64) -> u32:
+    result=get(w,8)
+    if phase==50:
+        if result!=0 or same_stat(w,656,944)==False:
+            return REFUSE
+        return named_stat(o,w,51,3,256)
+    if phase==51:
+        if result!=0 or same_stat(w,512,944)==False:
+            return REFUSE
+        return named_stat(o,w,52,get(w,32),384)
+    if phase==52:
+        if get(w,MARKER_PRESENT)==0 and result==NEG2:
+            return inspect_report(o,w)
+        if get(w,MARKER_PRESENT)!=0 and result==0 and same_stat(w,MARKER_STAT,944):
+            return inspect_report(o,w)
+    return REFUSE
+
+def same_stat(w:mutbuf,a:u64,b:u64) -> bool:
+    return same_identity(w,a,b) and get(w,a+16)==get(w,b+16) and get(w,a+24)==get(w,b+24) and get(w,a+48)==get(w,b+48) and get(w,a+88)==get(w,b+88) and get(w,a+96)==get(w,b+96) and get(w,a+104)==get(w,b+104) and get(w,a+112)==get(w,b+112)
+
+def inspect_report(o:mutbuf,w:mutbuf) -> u32:
+    status=get(w,RESULT)
+    put(o,0,RESPONSE)
+    put(o,8,status)
+    put(o,16,get(w,656))
+    put(o,24,get(w,664))
+    put(o,32,get(w,48))
+    put(o,40,get(w,MARKER_STAT))
+    put(o,48,get(w,MARKER_STAT+8))
+    put(o,56,get(w,MARKER_STAT+16))
+    put(o,64,get(w,HEADER+24))
+    put(o,72,get(w,HEADER+32))
+    put(o,80,get(w,HEADER+40))
+    put(o,88,get(w,HEADER+48))
+    put(o,96,get(w,J_LENGTH))
+    put(o,104,get(w,J_LINE))
+    put(o,112,get(w,DIR_BYTES))
+    put(o,120,0)
+    return status
