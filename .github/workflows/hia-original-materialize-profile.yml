@@ -1,0 +1,64 @@
+name: Exact original source materialization profile
+
+on:
+  push:
+    branches: [evidence/hia-original-materialize-profile-20261204-b1359]
+
+permissions:
+  contents: read
+
+jobs:
+  profile:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Checkout the frozen diagnostic observer
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          path: observer
+          persist-credentials: false
+          sparse-checkout: |
+            .github/scripts
+      - name: Checkout the exact original Runtime input with original sparse domains
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          path: runtime
+          ref: 0a7727ea05da105dc13269b87c437d8f38c682f3
+          persist-credentials: false
+          sparse-checkout: |
+            native
+            scripts
+            authoring
+            runtime_support
+            src
+            vendor
+            tests/hia_native
+            tests/oracles
+            .github
+
+            tests
+            qualification
+            asm
+      - name: Profile only the complete unchanged historical source materializer
+        run: |
+          umask 022
+          python3 -I -B observer/.github/scripts/profile_hia_original_materialize.py \
+            --source "$GITHUB_WORKSPACE/runtime" \
+            --output "$RUNNER_TEMP/original-materialize-profile"
+      - name: Preserve complete profile, original reader output and ownership
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: original-materialize-profile-${{ github.sha }}-${{ github.run_id }}
+          path: |
+            ${{ runner.temp }}/original-materialize-profile/PROFILE.json
+            ${{ runner.temp }}/original-materialize-profile/RESULT.json
+            ${{ runner.temp }}/original-materialize-profile/SOURCE.json
+            ${{ runner.temp }}/original-materialize-profile/original-materialize.pstats
+            ${{ runner.temp }}/original-materialize-profile/original-materialize.stdout
+            ${{ runner.temp }}/original-materialize-profile/original-materialize.stderr
+            ${{ runner.temp }}/original-materialize-profile/qualification.preparation-evidence/
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 14
+          compression-level: 6

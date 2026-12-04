@@ -1,0 +1,15 @@
+The first local observer-only control run stopped on the directory-refusal
+control: fdopen raised IsADirectoryError before the intended regular-file
+validation. No original materializer, native compiler, MCP or model ran. The
+ordinary-byte and symlink-refusal controls before it completed.
+
+Traceback (most recent call last):
+  File "<stdin>", line 13, in <module>
+  File "/workspace/scratch/b1359c98bba6/runtime-original-materialize-profile-v1/.github/scripts/profile_hia_original_materialize.py", line 49, in read
+    with os.fdopen(os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_CLOEXEC
+  File "<frozen os>", line 1067, in fdopen
+IsADirectoryError: [Errno 21] Is a directory: 3
+
+The observer now fstats and validates the opened descriptor before constructing
+its stream, and closes that descriptor in an explicit finally block. This
+changes only the new diagnostic reader, not either retained product source.
