@@ -1,0 +1,49 @@
+--- a/qualified-author-metadata
++++ b/qualified-author-metadata
+@@ -30,7 +30,7 @@
+ import time
+ import traceback
+ 
+-INPUT = None  # Replaced only by the complete frozen D20 input before execution.
++INPUT = None  # Replaced only by the complete frozen qualified successor input before execution.
+ MAP = ".github/scripts/hia_runtime_fusion_source_relation.json"
+ READER = ".github/scripts/hia_native_prepare.py"
+ TEST = ".github/scripts/test_hia_native_prepare.py"
+@@ -183,8 +183,8 @@
+     parser.add_argument("--product", type=Path, required=True)
+     parser.add_argument("--output", type=Path, required=True)
+     args = parser.parse_args()
+-    require(isinstance(INPUT, dict) and INPUT.get("schema") == "hepta.runtime.r9-d20-final-relation-author-input.v1",
+-            "complete frozen D20 source input is required; a template is not executable qualification")
++    require(isinstance(INPUT, dict) and INPUT.get("schema") == "hepta.runtime.r9-final-relation-author-input.v1",
++            "complete frozen qualified successor source input is required; a template is not executable qualification")
+     require(sys.flags.isolated and sys.dont_write_bytecode and not sys.flags.optimize,
+             "isolated unoptimized observer required")
+     require(platform.system() == "Linux", "original pidfd controls require Linux")
+@@ -195,7 +195,7 @@
+     output.mkdir(mode=0o700)
+     start = time.monotonic()
+     deadline = start + 300
+-    result = {"schema": "hepta.runtime.r9-d20-final-source-relation-controls.v1",
++    result = {"schema": "hepta.runtime.r9-final-source-relation-controls.v1",
+               "status": "HOLD", "input": INPUT,
+               "observer_outer_seconds": 300, "observer_module_seconds": 60,
+               "original_temporary_observer_byte_identity_claimed": False,
+@@ -316,7 +316,7 @@
+                     "product full Git bytes/mode differ: " + name)
+             put(source / name, raw, replace=(source / name).exists())
+             overlay_names.add(name)
+-        require(len(overlay_names) == 27, "exact reviewed R8 product, eight race fixes, new ledger and D20 tuple product paths required")
++        require(len(overlay_names) == 27, "exact reviewed R8 product, eight race fixes, new ledger and qualified successor tuple product paths required")
+         rows, unchanged = {}, []
+         for compared in INPUT["native_comparison"]:
+             name = compared["path"]
+@@ -545,7 +545,7 @@
+         if path.is_file():
+             raw, mode = read(path)
+             members[path.name] = dict(pin(raw), mode=mode, text=raw.decode())
+-    packet = encoded({"schema": "hepta.runtime.r9-d20-final-relation-complete-packet.v1",
++    packet = encoded({"schema": "hepta.runtime.r9-final-relation-complete-packet.v1",
+                       "report": result, "derived": derived, "files": members})
+     put(output / "complete-packet.json", packet)
+     chunks = [packet[index:index + 32768] for index in range(0, len(packet), 32768)]
