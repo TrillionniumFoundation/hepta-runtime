@@ -4,7 +4,7 @@
 //! Request ownership, installation binding and hostile-report regressions.
 
 use super::*;
-+
+
 fn explicit_environment_config() -> RuntimeConfig {
 	let mut value = serde_json::to_value(config()).unwrap();
 	let mut roles = serde_json::Map::new();
