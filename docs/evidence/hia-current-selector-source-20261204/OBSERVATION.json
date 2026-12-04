@@ -1,0 +1,102 @@
+{
+  "schema": "hepta.runtime.current-native-selector-source-checkpoint.v1",
+  "scope": "Complete source/catalog check; no native or installed qualification",
+  "runtime_child": {
+    "commit": "d7498afe6257cdd4f70a0eaf382f8f442e77d526",
+    "tree": "c8adf235f449e7dee1be086ab6abdc12c145c117",
+    "sole_parent": "902be9991f200ffe6b6d3d6a6f8394954c08fbc6",
+    "pull_request": 375
+  },
+  "hepta": {
+    "catalog_sha256": "bc2f7371ba118e25a99b76f4cd81ac99417e061ab4cf21c75f51ebc13efd7b26",
+    "commit": "2a03549ad6e9a6bf616a182b3888d10bdb2e134b",
+    "tree": "b18e30cf14f211b24b94ae4122ca40c3ac5132d8"
+  },
+  "original_job_id": "1a24052c60c-e37d-8a6b",
+  "original_request_digest": "f501232e04fca347da3ea7f5bc09d48c5da70b64969d85f5e34abd9268abe6cf",
+  "original_request_fingerprint": 17654430694828188000,
+  "public_request_projection": {
+    "executable": "/usr/bin/python3",
+    "args": [
+      "-I",
+      "-B",
+      "-c",
+      "import ast,hashlib,json,re,sys\nraw=sys.stdin.buffer.read(1048577)\nassert len(raw)<=1048576 and not sys.stdin.buffer.read(1)\ndata=json.loads(raw)\nassert data['schema']=='hepta.runtime.current-candidate-source-preflight.v1'\nsource=data['source'].encode()\nscope={'hashlib':hashlib,'json':json,'re':re}\nmodule=ast.parse(source)\nnames={'require','pin','read_json','candidate','catalogs'}\nnodes=[node for node in module.body if isinstance(node,ast.FunctionDef) and node.name in names or isinstance(node,ast.Assign) and any(isinstance(t,ast.Name) and t.id in {'SCHEMA','PROFILE','HIA_TOOLS'} for t in node.targets)]\nassert len(nodes)==8\nassert not any(isinstance(n,(ast.Import,ast.ImportFrom)) for node in nodes for n in ast.walk(node))\nexec(compile(ast.Module(body=nodes,type_ignores=[]),'<original-runtime902-source-selector>','exec'),scope)\nold=data['old_selector'];new=data['new_selector']\nassert hashlib.sha256(old.encode()).hexdigest()=='e08191544536ff1e0c87ff20baac3c8123de48657dc1b8239b604aa246281d37'\nassert new==old.replace('b0dd70ffeb9faf3190257f13b1ecac966e357c10',data['expected_hepta']).replace('8039ff62c9faa32389578313c3dedf38d4759100',data['expected_tree'])\nselected=scope['candidate'](scope['read_json'](new))\nassert selected['commit']==data['expected_hepta'] and selected['tree']==data['expected_tree']\ncatalogs=scope['catalogs'](selected,*[data[k].encode() for k in ('hepta_catalog','runtime_catalog','deployment_catalog')])\nassert selected['catalog_sha256']=='bc2f7371ba118e25a99b76f4cd81ac99417e061ab4cf21c75f51ebc13efd7b26'\nprint(json.dumps({'schema':'hepta.runtime.current-candidate-source-preflight-result.v1','passed':True,'runtime_parent':data['runtime_parent'],'selected':selected,'catalogs':catalogs,'input':scope['pin'](raw),'source':scope['pin'](source),'old_selector':scope['pin'](old.encode()),'new_selector':scope['pin'](new.encode()),'selector_shape_and_complete_catalog_only':True,'native_images_executed':0,'business_requests_replayed':0,'whole_candidate_or_release_qualified':False},sort_keys=True))\n"
+    ],
+    "stdin_file": "INPUT.json",
+    "stdin_sha256": "693c3406a7b1c646503cd1205459ef2eb3ee90cfa007825bd28f3372932574a8",
+    "timeout_seconds": 20,
+    "cpu_quota_percent": 25,
+    "memory_max_bytes": 134217728,
+    "nice": 10,
+    "idempotency_key": "hia-runtime2a-source-selector-preflight-20261204-b1359-v1"
+  },
+  "original_remote_terminal": {
+    "at_unix_ms": 1796375497369,
+    "audit_recorded": true,
+    "automatic_retry": false,
+    "cancelled": false,
+    "exit_code": 0,
+    "job_id": "1a24052c60c-e37d-8a6b",
+    "launch_nonce": "c07fb33d43d6c6a467a7218ba9f06558",
+    "log_bytes": {
+      "stderr": {
+        "seen": 0,
+        "stored": 0
+      },
+      "stdout": {
+        "seen": 1461,
+        "stored": 1461
+      }
+    },
+    "log_errors": {
+      "stderr": null,
+      "stdout": null
+    },
+    "log_synced": {
+      "stderr": true,
+      "stdout": true
+    },
+    "log_truncated": {
+      "stderr": false,
+      "stdout": false
+    },
+    "output_complete": true,
+    "output_durable": true,
+    "state": "succeeded",
+    "terminal_publication_confirmed": true,
+    "terminal_publication_protocol": 1,
+    "timed_out": false
+  },
+  "original_complete_stdout": {
+    "bytes_hex": "7b22627573696e6573735f72657175657374735f7265706c61796564223a20302c2022636174616c6f6773223a207b226465706c6f796d656e74223a207b226279746573223a203233333035392c2022736861323536223a202232323761333766356437333133336239386665633339386139643666316234366130663961646234633235633536363464323535343062646264333439386432227d2c20226e6174697665223a207b226279746573223a203233333936352c2022736861323536223a202262633266373337316261313138653235613939623736663463643831616339393431376530363161623463663231633735663531656263313365666437623236227d2c202272756e74696d65223a207b226279746573223a203233333936352c2022736861323536223a202262633266373337316261313138653235613939623736663463643831616339393431376530363161623463663231633735663531656263313365666437623236227d2c2022746f6f6c73223a205b226869615f61646f7074222c20226869615f6172746966616374222c20226869615f63616e646964617465222c20226869615f636f6e74657874222c20226869615f6465736372696265222c20226869615f656d6974222c20226869615f6576616c75617465222c20226869615f696e7370656374222c20226869615f72656164222c20226869615f726f6c6c6261636b222c20226869615f766572696679225d7d2c2022696e707574223a207b226279746573223a203737393337392c2022736861323536223a202236393363333430366137623163363436353033636431323035343539656632656233656539306366613030373832356264323866333337323933323537346138227d2c20226e61746976655f696d616765735f6578656375746564223a20302c20226e65775f73656c6563746f72223a207b226279746573223a203337352c2022736861323536223a202233613336623432386664363665343437303163396538626336623631353663623063333637343233323531616231616462353137303461363066343764313335227d2c20226f6c645f73656c6563746f72223a207b226279746573223a203337352c2022736861323536223a202265303831393135343435333666663165306338376666323062616163336338313233646534383635376463316238323339623630346161323436323831643337227d2c2022706173736564223a20747275652c202272756e74696d655f706172656e74223a202239303262653939393166323030666665366236643364366136663833393439353463303866626336222c2022736368656d61223a202268657074612e72756e74696d652e63757272656e742d63616e6469646174652d736f757263652d707265666c696768742d726573756c742e7631222c202273656c6563746564223a207b22636174616c6f675f736861323536223a202262633266373337316261313138653235613939623736663463643831616339393431376530363161623463663231633735663531656263313365666437623236222c2022636f6d6d6974223a202232613033353439616436653961366266363136613138326233383838643130626462326531333462222c202274726565223a202262313865333063663134663231316232346239346165343132326361343063336163353133326438227d2c202273656c6563746f725f73686170655f616e645f636f6d706c6574655f636174616c6f675f6f6e6c79223a20747275652c2022736f75726365223a207b226279746573223a2031363234302c2022736861323536223a202234383966623738613138643736633134623831626334303438333139623837383463386232376265333963346263326438613230313764383133633232626230227d2c202277686f6c655f63616e6469646174655f6f725f72656c656173655f7175616c6966696564223a2066616c73657d0a",
+    "eof": true,
+    "next_offset": 1461,
+    "offset": 0,
+    "size": 1461,
+    "text": "{\"business_requests_replayed\": 0, \"catalogs\": {\"deployment\": {\"bytes\": 233059, \"sha256\": \"227a37f5d73133b98fec398a9d6f1b46a0f9adb4c25c5664d25540bdbd3498d2\"}, \"native\": {\"bytes\": 233965, \"sha256\": \"bc2f7371ba118e25a99b76f4cd81ac99417e061ab4cf21c75f51ebc13efd7b26\"}, \"runtime\": {\"bytes\": 233965, \"sha256\": \"bc2f7371ba118e25a99b76f4cd81ac99417e061ab4cf21c75f51ebc13efd7b26\"}, \"tools\": [\"hia_adopt\", \"hia_artifact\", \"hia_candidate\", \"hia_context\", \"hia_describe\", \"hia_emit\", \"hia_evaluate\", \"hia_inspect\", \"hia_read\", \"hia_rollback\", \"hia_verify\"]}, \"input\": {\"bytes\": 779379, \"sha256\": \"693c3406a7b1c646503cd1205459ef2eb3ee90cfa007825bd28f3372932574a8\"}, \"native_images_executed\": 0, \"new_selector\": {\"bytes\": 375, \"sha256\": \"3a36b428fd66e44701c9e8bc6b6156cb0c367423251ab1adb51704a60f47d135\"}, \"old_selector\": {\"bytes\": 375, \"sha256\": \"e08191544536ff1e0c87ff20baac3c8123de48657dc1b8239b604aa246281d37\"}, \"passed\": true, \"runtime_parent\": \"902be9991f200ffe6b6d3d6a6f8394954c08fbc6\", \"schema\": \"hepta.runtime.current-candidate-source-preflight-result.v1\", \"selected\": {\"catalog_sha256\": \"bc2f7371ba118e25a99b76f4cd81ac99417e061ab4cf21c75f51ebc13efd7b26\", \"commit\": \"2a03549ad6e9a6bf616a182b3888d10bdb2e134b\", \"tree\": \"b18e30cf14f211b24b94ae4122ca40c3ac5132d8\"}, \"selector_shape_and_complete_catalog_only\": true, \"source\": {\"bytes\": 16240, \"sha256\": \"489fb78a18d76c14b81bc4048319b8784c8b27be39c4bc2d8a2017d813c22bb0\"}, \"whole_candidate_or_release_qualified\": false}\n"
+  },
+  "original_complete_stderr": {
+    "bytes_hex": "",
+    "eof": true,
+    "next_offset": 0,
+    "offset": 0,
+    "size": 0,
+    "text": ""
+  },
+  "source_delta_readback": {
+    "root_tree": "c8adf235f449e7dee1be086ab6abdc12c145c117",
+    "parent_tree": "73ed520e12c32584397cd129117b16eeec951dc4",
+    "root_entries": 34,
+    "unchanged_root_entries": 33,
+    "github_entries": 450,
+    "unchanged_github_entries": 449,
+    "exact_changed_file": ".github/hia-current-native-candidate.json",
+    "new_blob": "8481c5f160be3dcdb519f16f86f63374d1303a9d"
+  },
+  "private_host_and_transport_fields_not_published": true,
+  "public_projection_is_not_the_complete_private_launch_response": true,
+  "no_business_requests_replayed": true,
+  "no_native_images_executed": true,
+  "whole_candidate_or_release_qualified": false
+}
