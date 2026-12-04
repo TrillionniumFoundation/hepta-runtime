@@ -17,6 +17,7 @@ import math
 import os
 import re
 import urllib.error
+import urllib.parse
 import urllib.request
 from pathlib import Path
 from typing import Any
@@ -194,7 +195,7 @@ def render(data: dict[str, Any], result: dict[str, Any]) -> str:
         lines += ["", "## Live repository and CI observations", "",
                   "These API observations do not replace original gate artifacts. "
                   "A green job alone cannot close an integrated gate.", "",
-                  "| Repository | Main | Candidate PR head | Observation |",
+                  "| Repository | Main | Candidate head | Observation |",
                   "| --- | --- | --- | --- |"]
         for name, snapshot in data["github_snapshot"].items():
             lines.append(f"| {cell(name)} | {cell(snapshot.get('main_head', 'UNKNOWN'))} | "
@@ -259,20 +260,43 @@ def refresh_github(data: dict[str, Any], fetch=github_json) -> dict[str, Any]:
         repo = track.get("repository")
         require(repo in {"Hepta", "hepta-runtime"} and repo not in snapshots,
                 "unknown or duplicate tracked repository")
-        number, run_ids = track.get("candidate_pr"), track.get("run_ids")
-        require(type(number) is int and number > 0, "candidate PR number is invalid")
+        has_pr, has_ref = "candidate_pr" in track, "candidate_ref" in track
+        require(has_pr != has_ref, "exactly one candidate PR or branch ref is required")
+        number, reference, run_ids = track.get("candidate_pr"), track.get("candidate_ref"), track.get("run_ids")
+        if has_pr:
+            require(type(number) is int and number > 0, "candidate PR number is invalid")
+        else:
+            require(isinstance(reference, str) and reference.startswith("refs/heads/")
+                    and not reference.endswith(("/", "."))
+                    and ".." not in reference and "@{" not in reference
+                    and not any(ord(c) < 33 or ord(c) == 127 or c in "~^:?*[\\" for c in reference)
+                    and all(part and not part.startswith(".") and not part.endswith(".lock")
+                            for part in reference.split("/")), "candidate branch ref is invalid")
         require(type(run_ids) is list and len(run_ids) <= 4 and len(set(run_ids)) == len(run_ids)
                 and all(type(item) is int and item > 0 for item in run_ids), "run IDs are invalid")
         base = f"/repos/TrillionniumFoundation/{repo}"
-        snapshot = {"complete": False, "candidate_pr": number, "runs": []}
+        selector = {"candidate_pr": number} if has_pr else {"candidate_ref": reference}
+        snapshot = {"complete": False, **selector, "runs": []}
         snapshots[repo] = snapshot
         try:
             main = fetch(base + "/commits/main")
-            pr = fetch(base + f"/pulls/{number}")
-            for sha in (main["sha"], pr["head"]["sha"]):
-                require(isinstance(sha, str) and COMMIT.fullmatch(sha), "GitHub returned an invalid commit")
-            snapshot.update(main_head=main["sha"], main_tree=main["commit"]["tree"]["sha"],
-                            candidate_head=pr["head"]["sha"], candidate_base=pr["base"]["sha"])
+            if has_ref:
+                candidate = fetch(base + "/git/ref/" + urllib.parse.quote(reference[len("refs/"):], safe="/"))
+                require(type(candidate) is dict and candidate.get("ref") == reference,
+                        "GitHub returned a different branch ref")
+                target = candidate.get("object")
+                require(type(target) is dict and target.get("type") == "commit",
+                        "GitHub branch ref does not identify a commit")
+                for sha in (main["sha"], target.get("sha")):
+                    require(isinstance(sha, str) and COMMIT.fullmatch(sha), "GitHub returned an invalid commit")
+                snapshot.update(main_head=main["sha"], main_tree=main["commit"]["tree"]["sha"],
+                                candidate_head=target["sha"])
+            else:
+                pr = fetch(base + f"/pulls/{number}")
+                for sha in (main["sha"], pr["head"]["sha"]):
+                    require(isinstance(sha, str) and COMMIT.fullmatch(sha), "GitHub returned an invalid commit")
+                snapshot.update(main_head=main["sha"], main_tree=main["commit"]["tree"]["sha"],
+                                candidate_head=pr["head"]["sha"], candidate_base=pr["base"]["sha"])
             for run_id in run_ids:
                 run = fetch(base + f"/actions/runs/{run_id}")
                 require(run["id"] == run_id, "GitHub returned a different run")
