@@ -1,0 +1,457 @@
+def diagnostics(s:readbuf, o:mutbuf, w:mutbuf) -> u32:
+    if length(s) >= 8 and load(s, 0) == CLI_REQUEST:
+        return cli(s, o, w)
+    if length(s) < HEADER or load(s, 0) != REQUEST or load(s, 56) > 64:
+        return INVALID
+    mode = load(s, 8)
+    if length(w) < WORK:
+        return CAPACITY
+    initial_literals(w)
+    if mode == 2:
+        if valid_error(s) == False:
+            return INVALID
+        end = diagnostic_error(s, w)
+    else:
+        if mode == 3:
+            if length(s) > HEADER + ARG_MAX:
+                return INVALID
+            p = literal(w, option_error(w, A_PORT), J_BAD_INT)
+            end = python_repr(s, w, p, HEADER, length(s) - HEADER, False)
+        else:
+            if valid_report(s, mode) == False:
+                return INVALID
+            if mode == 0:
+                end = show(s, w)
+            else:
+                end = report(s, w)
+    end = emit_byte(w, end, 10)
+    size = end - BEGIN
+    if length(o) < size:
+        return CAPACITY
+    copy_range(o, w, 0, BEGIN, size)
+    return size
+
+def valid_error(s:readbuf) -> bool:
+    kind = load(s, 48)
+    peer_size = load(s, 16)
+    path_size = load(s, 24)
+    if length(s) > HEADER + ERROR_MAX or kind > 10 or peer_size > ARG_MAX or path_size > ARG_MAX:
+        return False
+    if (kind != 3 and path_size != 0) or (peer_size != 0 and load(s, 56) != 0):
+        return False
+    appended = peer_size + path_size
+    if appended > length(s) - HEADER:
+        return False
+    text_size = length(s) - HEADER - appended
+    if kind < 3:
+        return text_size <= 262144
+    if kind >= 4 and kind <= 9:
+        return text_size == 0
+    return True
+
+
+def valid_report(s:readbuf, mode:u64) -> bool:
+    count = load(s, 16)
+    attempts = load(s, 24)
+    selected = load(s, 32)
+    if mode > 1 or count == 0 or count > 16 or attempts > count:
+        return False
+    if mode == 0 and (attempts != 0 or selected != 0 or duration(load(s, 40)) == False):
+        return False
+    if mode == 1 and ((selected != 0 and selected != attempts) or load(s, 48) > 1):
+        return False
+    observations = HEADER + count * ROW
+    if length(s) != observations + attempts * OBS:
+        return False
+    i = 0
+    while i < count:
+        row = HEADER + i * ROW
+        family = load(s, row + 16)
+        if load(s, row) > 3 or (family != 4 and family != 6) or duration(load(s, row + 8)) == False:
+            return False
+        if i < attempts and valid_observation(s, observations + i * OBS, selected == i + 1) == False:
+            return False
+        i = i + 1
+    return True
+
+def valid_observation(s:readbuf, obs:u64, connected:bool) -> bool:
+    return load(s, obs + 8) == choose(connected, 1, 0) and load(s, obs + 16) <= 1 and load(s, obs + 32) <= 5 and load(s, obs + 48) == 0 and load(s, obs + 56) <= 253 and load(s, obs + 344) <= 64 and load(s, obs + 440) <= 64
+
+def duration(bits:u64) -> bool:
+    return bits >= MIN_DURATION and bits <= MAX_DURATION
+
+def show(s:readbuf, w:mutbuf) -> u64:
+    p = emit_byte(w, BEGIN, 123)
+    p = literal(w, p, J_ENDPOINTS)
+    p = endpoints(s, w, p, load(s, 16), False)
+    p = peer(s, w, p)
+    p = literal(w, literal(w, p, J_SEP), J_PRIORITY)
+    p = literal(w, p, J_PRIORITIES)
+    p = literal(w, literal(w, p, J_SEP), J_TOTAL_TIMEOUT)
+    p = decimal_float(w, p, load(s, 40))
+    return emit_byte(w, p, 125)
+
+def report(s:readbuf, w:mutbuf) -> u64:
+    p = emit_byte(w, BEGIN, 123)
+    p = literal(w, p, J_ATTEMPTS)
+    p = endpoints(s, w, p, load(s, 24), True)
+    p = literal(w, literal(w, p, J_SEP), J_ELAPSED_MS)
+    p = milliseconds(w, p, load(s, 40))
+    selected = load(s, 32)
+    if selected == 0:
+        p = literal(w, literal(w, p, J_SEP), J_ERROR)
+        p = literal(w, p, choose(load(s, 48) == 1, J_DEADLINE, J_NO_ENDPOINT))
+    p = peer(s, w, p)
+    p = literal(w, literal(w, p, J_SEP), J_SELECTED)
+    if selected == 0:
+        p = literal(w, p, J_NULL)
+    else:
+        i = selected - 1
+        p = endpoint(s, w, p, HEADER + i * ROW, HEADER + load(s, 16) * ROW + i * OBS)
+    return emit_byte(w, p, 125)
+
+def diagnostic_error(s:readbuf, w:mutbuf) -> u64:
+    p = literal(w, emit_byte(w, BEGIN, 123), J_ERROR)
+    p = emit_byte(w, p, 34)
+    kind = load(s, 48)
+    path_size = load(s, 24)
+    peer_size = load(s, 16)
+    path_start = length(s) - peer_size - path_size
+    if kind == 1:
+        p = literal(w, p, J_DUPLICATE)
+    if kind == 2 or kind == 3:
+        p = errno_prefix(w, p, load(s, 32))
+    if kind >= 4 and kind <= 9:
+        p = literal(w, p, admission_error(kind))
+    else:
+        p = text_body(s, w, p, HEADER, path_start - HEADER, False)
+    if kind == 3:
+        p = literal(w, p, J_PATH_SEPARATOR)
+        p = python_repr(s, w, p, path_start, path_size, True)
+    p = peer_label(w, emit_byte(w, p, 34))
+    p = emit_byte(w, p, 34)
+    if peer_size == 0:
+        p = filesystem_text(s, w, p, 64, load(s, 56))
+    else:
+        p = filesystem_text(s, w, p, length(s) - peer_size, peer_size)
+    return emit_byte(w, emit_byte(w, p, 34), 125)
+
+def admission_error(kind:u64) -> u64:
+    if kind == 4:
+        return J_FILE_REGULAR
+    if kind == 5:
+        return J_FILE_OWNER
+    if kind == 6:
+        return J_FILE_SIZE
+    if kind == 7:
+        return J_FILE_CHANGED
+    if kind == 8:
+        return J_PEER_NAME
+    return J_PORT_RANGE
+
+def peer(s:readbuf, w:mutbuf, p:u64) -> u64:
+    return quote(s, w, peer_label(w, p), 64, load(s, 56), False)
+
+def peer_label(w:mutbuf, p:u64) -> u64:
+    return literal(w, literal(w, p, J_SEP), J_PEER)
+
+def endpoints(s:readbuf, w:mutbuf, p:u64, count:u64, observed:bool) -> u64:
+    p = emit_byte(w, p, 91)
+    i = 0
+    while i < count:
+        if i != 0:
+            p = literal(w, p, J_SEP)
+        at = choose(observed, HEADER + load(s, 16) * ROW + i * OBS, 0)
+        p = endpoint(s, w, p, HEADER + i * ROW, at)
+        i = i + 1
+    return emit_byte(w, p, 93)
+
+# The observable keys follow json.dumps(sort_keys=True)'s order.
+def endpoint(s:readbuf, w:mutbuf, p:u64, row:u64, obs:u64) -> u64:
+    family = load(s, row + 16)
+    flags = load(s, row + 32)
+    p = literal(w, emit_byte(w, p, 123), J_ADDRESS)
+    p = address(s, w, p, row + 40, family)
+    p = literal(w, literal(w, p, J_SEP), J_CHECK_SSH_BANNER)
+    p = literal(w, p, choose((flags & 4) != 0, J_TRUE, J_FALSE))
+    if obs != 0:
+        p = elapsed_failure(s, w, p, obs)
+    p = literal(w, literal(w, p, J_SEP), J_INTERFACE)
+    size = terminated(s, row + 72, 64)
+    if size == 0:
+        p = literal(w, p, J_NULL)
+    else:
+        p = quote(s, w, p, row + 72, size, False)
+    if obs != 0:
+        p = literal(w, literal(w, p, J_SEP), J_INTERFACE_BOUND)
+        p = literal(w, p, choose(load(s, obs + 16) != 0, J_TRUE, J_FALSE))
+    p = literal(w, literal(w, p, J_SEP), J_INTERFACE_POLICY)
+    p = literal(w, p, choose((flags & 2) != 0, J_REQUIRED, J_BEST_EFFORT))
+    connected = obs != 0 and load(s, obs + 8) != 0
+    if obs != 0:
+        p = warning_local(s, w, p, obs, family, connected)
+    p = literal(w, literal(w, p, J_SEP), J_PORT)
+    p = number(w, p, load(s, row + 24), 10)
+    if connected:
+        p = literal(w, literal(w, p, J_SEP), J_REMOTE_ADDRESS)
+        p = socket_address(s, w, p, obs + 416, family)
+    p = literal(w, literal(w, p, J_SEP), J_SOURCE)
+    if (flags & 1) != 0:
+        p = address(s, w, p, row + 56, family)
+    else:
+        p = literal(w, p, J_NULL)
+    if obs != 0:
+        p = banner_status(s, w, p, obs, connected)
+    p = literal(w, literal(w, p, J_SEP), J_TIMEOUT)
+    p = decimal_float(w, p, load(s, row + 8))
+    p = literal(w, literal(w, p, J_SEP), J_TRANSPORT)
+    p = literal(w, p, transport(load(s, row)))
+    return emit_byte(w, p, 125)
+
+def elapsed_failure(s:readbuf, w:mutbuf, p:u64, obs:u64) -> u64:
+    p = literal(w, literal(w, p, J_SEP), J_ELAPSED_MS)
+    p = milliseconds(w, p, load(s, obs))
+    if load(s, obs + 8) == 0:
+        eno = load(s, obs + 24)
+        p = literal(w, literal(w, p, J_SEP), J_ERRNO)
+        if eno == 0:
+            p = literal(w, p, J_NULL)
+        else:
+            p = number(w, p, eno, 10)
+        p = literal(w, literal(w, p, J_SEP), J_ERROR)
+        p = error_value(s, w, p, eno, load(s, obs + 32), obs + 512)
+    return p
+
+def warning_local(s:readbuf, w:mutbuf, p:u64, obs:u64, family:u64, connected:bool) -> u64:
+    if load(s, obs + 40) != 0:
+        p = literal(w, literal(w, p, J_SEP), J_INTERFACE_WARNING)
+        p = error_value(s, w, p, load(s, obs + 40), 0, obs + 640)
+    if connected:
+        p = literal(w, literal(w, p, J_SEP), J_LOCAL_ADDRESS)
+        p = socket_address(s, w, p, obs + 320, family)
+    return p
+
+def banner_status(s:readbuf, w:mutbuf, p:u64, obs:u64, connected:bool) -> u64:
+    size = load(s, obs + 56)
+    if size != 0:
+        p = literal(w, literal(w, p, J_SEP), J_SSH_BANNER)
+        p = quote(s, w, p, obs + 64, size, True)
+    p = literal(w, literal(w, p, J_SEP), J_STATUS)
+    return literal(w, p, choose(connected, J_CONNECTED, J_FAILED))
+
+def error_value(s:readbuf, w:mutbuf, p:u64, eno:u64, kind:u64, at:u64) -> u64:
+    p = emit_byte(w, p, 34)
+    if eno != 0:
+        p = errno_prefix(w, p, eno)
+    if kind == 0:
+        p = text_body(s, w, p, at, terminated(s, at, 128), False)
+    else:
+        p = literal(w, p, error_literal(kind))
+    return emit_byte(w, p, 34)
+
+def errno_prefix(w:mutbuf, p:u64, eno:u64) -> u64:
+    p = literal(w, p, J_ERRNO_PREFIX)
+    p = number(w, p, eno, 10)
+    return literal(w, p, J_ERRNO_MIDDLE)
+
+def error_literal(kind:u64) -> u64:
+    if kind == 1:
+        return J_CLOSED
+    if kind == 2:
+        return J_BAD_BANNER
+    if kind == 3:
+        return J_BANNER_LIMIT
+    if kind == 4:
+        return J_TIMEOUT_TEXT
+    return J_BANNER_TIMEOUT
+
+def transport(index:u64) -> u64:
+    if index == 0:
+        return J_USB
+    if index == 1:
+        return J_ETH
+    return choose(index == 2, J_WIFI, J_TAIL)
+
+def socket_address(s:readbuf, w:mutbuf, p:u64, at:u64, family:u64) -> u64:
+    p = emit_byte(w, p, 91)
+    p = quote(s, w, p, at + 32, load(s, at + 24), False)
+    p = number(w, literal(w, p, J_SEP), load(s, at), 10)
+    if family == 6:
+        p = number(w, literal(w, p, J_SEP), load(s, at + 8), 10)
+        p = number(w, literal(w, p, J_SEP), load(s, at + 16), 10)
+    return emit_byte(w, p, 93)
+
+def address(s:readbuf, w:mutbuf, p:u64, at:u64, family:u64) -> u64:
+    p = emit_byte(w, p, 34)
+    if family == 4:
+        p = ipv4(s, w, p, at)
+    else:
+        if load(s, at) == 0 and (load(s, at + 8) & 4294967295) == 4294901760:
+            p = ipv4(s, w, literal(w, p, J_MAPPED), at + 12)
+        else:
+            p = ipv6(s, w, p, at)
+    return emit_byte(w, p, 34)
+
+def ipv4(s:readbuf, w:mutbuf, p:u64, at:u64) -> u64:
+    i = 0
+    while i < 4:
+        if i != 0:
+            p = emit_byte(w, p, 46)
+        p = number(w, p, byte(s, at + i), 10)
+        i = i + 1
+    return p
+
+def ipv6(s:readbuf, w:mutbuf, p:u64, at:u64) -> u64:
+    compressed = zero_run(s, at)
+    gap = compressed >> 8
+    width = compressed & 255
+    i = 0
+    while i < 8:
+        if i == gap:
+            p = emit_byte(w, emit_byte(w, p, 58), 58)
+            i = i + width
+        else:
+            if i != 0 and i != gap + width:
+                p = emit_byte(w, p, 58)
+            p = number(w, p, group(s, at + i * 2), 16)
+            i = i + 1
+    return p
+
+def group(s:readbuf, at:u64) -> u64:
+    return (byte(s, at) << 8) | byte(s, at + 1)
+
+def zero_run(s:readbuf, at:u64) -> u64:
+    best = 8
+    longest = 1
+    i = 0
+    while i < 8:
+        start = i
+        while i < 8 and group(s, at + i * 2) == 0:
+            i = i + 1
+        if i - start > longest:
+            best = start
+            longest = i - start
+        i = i + 1
+    return (best << 8) | longest
+
+def decimal_float(w:mutbuf, p:u64, bits:u64) -> u64:
+    size = float_text(w, bits)
+    copy_range(w, w, p, 6144, size)
+    return p + size
+
+def milliseconds(w:mutbuf, p:u64, ns:u64) -> u64:
+    us = ns // 1000
+    rounding = ns % 1000
+    us = us + choose(rounding > 500 or (rounding == 500 and (us & 1) != 0), 1, 0)
+    p = number(w, p, us // 1000, 10)
+    p = emit_byte(w, p, 46)
+    fraction = us % 1000
+    p = emit_byte(w, p, 48 + fraction // 100)
+    if fraction % 100 != 0:
+        p = emit_byte(w, p, 48 + (fraction // 10) % 10)
+        if fraction % 10 != 0:
+            p = emit_byte(w, p, 48 + fraction % 10)
+    return p
+
+def number(w:mutbuf, p:u64, value:u64, base:u64) -> u64:
+    divisor = 1
+    while value // base >= divisor:
+        divisor = divisor * base
+    while divisor != 0:
+        p = emit_byte(w, p, hex_digit(value // divisor))
+        value = value % divisor
+        divisor = divisor // base
+    return p
+
+def hex_digit(n:u64) -> u64:
+    return choose(n < 10, 48 + n, 87 + n)
+
+def terminated(s:readbuf, at:u64, limit:u64) -> u64:
+    i = 0
+    while i < limit and byte(s, at + i) != 0:
+        i = i + 1
+    return i
+
+def quote(s:readbuf, w:mutbuf, p:u64, at:u64, n:u64, banner:bool) -> u64:
+    p = text_body(s, w, emit_byte(w, p, 34), at, n, banner)
+    return emit_byte(w, p, 34)
+
+def text_body(s:readbuf, w:mutbuf, p:u64, at:u64, n:u64, banner:bool) -> u64:
+    end = at + n
+    while at < end:
+        c = byte(s, at)
+        if c < 128:
+            p = ascii_byte(w, p, c)
+            at = at + 1
+        else:
+            if banner:
+                p = emit_byte(w, emit_byte(w, emit_byte(w, p, 92), 92), 120)
+                p = emit_byte(w, emit_byte(w, p, hex_digit(c >> 4)), hex_digit(c & 15))
+                at = at + 1
+            else:
+                decoded = codepoint(s, at, end)
+                p = unicode_json(w, p, decoded >> 3)
+                at = at + (decoded & 7)
+    return p
+
+def ascii_byte(w:mutbuf, p:u64, c:u64) -> u64:
+    if c == 34 or c == 92:
+        return emit_byte(w, emit_byte(w, p, 92), c)
+    if c >= 32 and c < 127:
+        return emit_byte(w, p, c)
+    esc = short_escape(c)
+    if esc != 0:
+        return emit_byte(w, emit_byte(w, p, 92), esc)
+    return unicode_json(w, p, c)
+
+def short_escape(c:u64) -> u64:
+    if c == 8:
+        return 98
+    if c == 9:
+        return 116
+    if c == 10:
+        return 110
+    if c == 12:
+        return 102
+    return choose(c == 13, 114, 0)
+
+def codepoint(s:readbuf, at:u64, end:u64) -> u64:
+    first = byte(s, at)
+    n = choose(first < 224, 2, choose(first < 240, 3, 4))
+    if first < 194 or first > 244 or at + n > end:
+        return (first << 3) | 1
+    cp = first & (127 >> n)
+    i = 1
+    while i < n:
+        c = byte(s, at + i)
+        if (c & 192) != 128:
+            return (first << 3) | 1
+        cp = (cp << 6) | (c & 63)
+        i = i + 1
+    min = choose(n == 2, 128, choose(n == 3, 2048, 65536))
+    if cp < min or cp > 1114111:
+        return (first << 3) | 1
+    return (cp << 3) | n
+
+def unicode_json(w:mutbuf, p:u64, cp:u64) -> u64:
+    if cp < 65536:
+        return hex_quad(w, p, cp)
+    value = cp - 65536
+    p = hex_quad(w, p, 55296 + (value >> 10))
+    return hex_quad(w, p, 56320 + (value & 1023))
+
+def hex_quad(w:mutbuf, p:u64, cp:u64) -> u64:
+    p = emit_byte(w, emit_byte(w, p, 92), 117)
+    p = emit_byte(w, p, hex_digit(cp >> 12))
+    p = emit_byte(w, p, hex_digit((cp >> 8) & 15))
+    p = emit_byte(w, p, hex_digit((cp >> 4) & 15))
+    return emit_byte(w, p, hex_digit(cp & 15))
+
+def literal(w:mutbuf, p:u64, token:u64) -> u64:
+    n = token & 65535
+    copy_range(w, w, p, TABLE + (token >> 16), n)
+    return p + n
+
+def emit_byte(w:mutbuf, p:u64, c:u64) -> u64:
+    store(w, p, c)
+    return p + 1

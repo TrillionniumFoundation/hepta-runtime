@@ -46,7 +46,7 @@ def convert_plan(original, inventory, peer, path):
 def native_command(args, original, inventory, peer, plan):
     if args.raw_native:
         return [str(args.capsule), "--inventory", str(inventory), "--peer", peer]
-    return [str(args.capsule), str(convert_plan(original, inventory, peer, plan))]
+    return [str(args.capsule), f"--native-typed-plan={convert_plan(original, inventory, peer, plan)}"]
 
 
 def run(argv, output, env=None):

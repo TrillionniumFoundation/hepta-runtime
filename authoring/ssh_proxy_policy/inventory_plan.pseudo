@@ -1,47 +1,59 @@
-def project_inventory(s:readbuf, o:mutbuf, w:mutbuf) -> u32:
+def project_inventory(s:readbuf, o:mutbuf, w:mutbuf) -> u64:
     size = load(s, 24)
     port = load(s, 16)
-    if valid_peer(s, size) == False or (port != NONE and (port == 0 or port > 65535)) or get(w, NODE) != OBJECT:
-        return INVALID
+    if valid_peer(s, size) == False:
+        return reject(w, E_PEER_NAME, 0, 0)
+    if port != NONE and (port == 0 or port > 65535):
+        return reject(w, E_PORT, 0, 0)
+    if get(w, NODE) != OBJECT:
+        return reject(w, E_OBJECT, ROOT_KIND, 0)
     version = field(w, NODE, 7, K_VERSION, 0)
     peers = field(w, NODE, 5, K_PEERS, 0)
     defaults = field(w, NODE, 8, K_TIMEOUTS, 0)
     timeout = field(w, NODE, 13, K_TOTAL1, K_TOTAL2)
     banner = field(w, NODE, 16, K_BANNER1, K_BANNER2)
     if degree(w, NODE) != present(version) + present(peers) + present(defaults) + present(timeout) + present(banner):
-        return INVALID
-    if version == 0 or peers == 0 or port_number(s, w, version) != 1 or get(w, peers) != OBJECT:
+        return reject(w, E_UNKNOWN_KEYS, ROOT_KIND, NODE)
+    if version == 0 or port_number(s, w, version) != 1:
+        return reject(w, E_VERSION, 0, 0)
+    if peers == 0 or get(w, peers) != OBJECT:
+        return reject(w, E_UNKNOWN_PEER, 0, 0)
+    spec = find_peer(s, w, peers, size)
+    if spec == 0:
+        return reject(w, E_UNKNOWN_PEER, 0, 0)
+    if load_defaults(s, w, defaults) == 0:
         return INVALID
     total = DEFAULT_TOTAL
     if timeout != 0:
         total = timeout_bits(s, w, timeout)
         if total == NONE:
-            return INVALID
+            return reject(w, timeout_error(s, w, timeout), TOTAL_KIND, 0)
     check = TRUE
     if banner != 0:
         check = get(w, banner)
         if check != TRUE and check != FALSE:
-            return INVALID
-    if load_defaults(s, w, defaults) == 0:
-        return INVALID
-    spec = find_peer(s, w, peers, size)
-    if spec == 0 or get(w, spec) != OBJECT or degree(w, spec) != 1:
-        return INVALID
+            return reject(w, E_BOOL, ROOT_KIND, 0)
+    if get(w, spec) != OBJECT:
+        return reject(w, E_OBJECT, PEER_KIND, 0)
     rows = field(w, spec, 9, K_ENDPOINT, 115)
+    if degree(w, spec) != present(rows):
+        return reject(w, E_UNKNOWN_KEYS, PEER_KIND, spec)
     if rows == 0 or get(w, rows) != ARRAY:
-        return INVALID
+        return reject(w, E_ENDPOINTS, 0, 0)
     return project_rows(s, o, w, rows, port, check, total)
 
-def project_rows(s:readbuf, o:mutbuf, w:mutbuf, rows:u64, port:u64, check:u64, total:u64) -> u32:
+def project_rows(s:readbuf, o:mutbuf, w:mutbuf, rows:u64, port:u64, check:u64, total:u64) -> u64:
     count = degree(w, rows)
     if count == 0 or count > 16:
-        return INVALID
+        return reject(w, E_ENDPOINTS, 0, 0)
     at = TMP_PLAN + 32
     row = get(w, rows + CHILD)
+    i = 0
     while row != 0:
-        if project_row(s, w, row, at, port, check) == 0:
+        if project_row(s, w, row, at, port, check, ENDPOINT_KIND + i) == 0:
             return INVALID
         at = at + 136
+        i = i + 1
         row = get(w, row + NEXT)
     if length(o) < at - TMP_PLAN:
         return CAPACITY
@@ -52,9 +64,9 @@ def project_rows(s:readbuf, o:mutbuf, w:mutbuf, rows:u64, port:u64, check:u64, t
     copy_range(o, w, 0, TMP_PLAN, at - TMP_PLAN)
     return at - TMP_PLAN
 
-def project_row(s:readbuf, w:mutbuf, row:u64, at:u64, override:u64, check:u64) -> u64:
+def project_row(s:readbuf, w:mutbuf, row:u64, at:u64, override:u64, check:u64, owner:u64) -> u64:
     if get(w, row) != OBJECT:
-        return 0
+        return fail(w, E_OBJECT, owner, 0)
     transport = field(w, row, 9, K_TRANSPOR, 116)
     port = field(w, row, 4, K_PORT, 0)
     timeout = field(w, row, 7, K_TIMEOUT, 0)
@@ -64,71 +76,74 @@ def project_row(s:readbuf, w:mutbuf, row:u64, at:u64, override:u64, check:u64) -
     interface = field(w, row, 9, K_INTER1, 101)
     policy = field(w, row, 16, K_INTER1, K_POLICY2)
     if degree(w, row) != present(transport) + present(port) + present(timeout) + present(banner) + present(addr) + present(source) + present(interface) + present(policy):
-        return 0
-    if transport == 0 or get(w, transport) != STRING or addr == 0:
-        return 0
+        return fail(w, E_UNKNOWN_KEYS, owner, row)
+    if transport == 0 or get(w, transport) != STRING:
+        return fail(w, E_TRANSPORT, owner, 0)
     tier = tier_id(w, get(w, transport + VALUE), get(w, transport + SIZE))
     if tier == NONE:
-        return 0
+        return fail(w, E_TRANSPORT, owner, 0)
     fill_range(w, at, 136, 0)
-    if project_options(s, w, at, tier, port, timeout, banner, override, check) == 0:
+    if project_addresses(w, at, addr, source, interface, policy, owner) == 0:
         return 0
-    return project_addresses(w, at, addr, source, interface, policy)
+    return project_options(s, w, at, tier, port, timeout, banner, override, check, owner)
 
-def project_options(s:readbuf, w:mutbuf, at:u64, tier:u64, port:u64, timeout:u64, banner:u64, override:u64, check:u64) -> u64:
+def project_options(s:readbuf, w:mutbuf, at:u64, tier:u64, port:u64, timeout:u64, banner:u64, override:u64, check:u64, owner:u64) -> u64:
     selected = 22
     if port != 0:
         selected = port_number(s, w, port)
         if selected == NONE:
-            return 0
+            return fail(w, E_PORT, 0, 0)
+    if banner != 0:
+        check = get(w, banner)
+        if check != TRUE and check != FALSE:
+            return fail(w, E_BOOL, owner, 0)
     duration = get(w, TMP_END + tier * 8)
     if timeout != 0:
         duration = timeout_bits(s, w, timeout)
         if duration == NONE:
-            return 0
-    if banner != 0:
-        check = get(w, banner)
-        if check != TRUE and check != FALSE:
-            return 0
+            return fail(w, timeout_error(s, w, timeout), owner, 0)
     put(w, at, tier)
     put(w, at + 8, duration)
     put(w, at + 24, choose(override == NONE, selected, override))
-    put(w, at + 32, choose(check == TRUE, 4, 0))
+    put(w, at + 32, get(w, at + 32) | choose(check == TRUE, 4, 0))
     return 1
 
-def project_addresses(w:mutbuf, at:u64, addr:u64, source:u64, interface:u64, policy:u64) -> u64:
+def project_addresses(w:mutbuf, at:u64, addr:u64, source:u64, interface:u64, policy:u64, owner:u64) -> u64:
     family = address(w, addr, at + 40)
-    if family == 0:
-        return 0
-    flags = get(w, at + 32)
+    if family < 4:
+        return fail(w, E_IP_TYPE + family, owner, 0)
+    flags = 0
     scope = family == 6 and scoped(w, at + 40)
     if source != 0:
-        if address(w, source, at + 56) != family:
-            return 0
-        flags = flags | 1
+        source_family = address(w, source, at + 56)
+        if source_family < 4:
+            return fail(w, E_IP_TYPE + source_family, owner, 1)
+        if source_family != family:
+            return fail(w, E_FAMILY, owner, 0)
+        flags = 1
         scope = scope or (family == 6 and scoped(w, at + 56))
+    length = 0
+    if interface != 0 and get(w, interface) != NULL:
+        if get(w, interface) != STRING:
+            return fail(w, E_INTERFACE, owner, 0)
+        length = get(w, interface + SIZE)
+        start = get(w, interface + VALUE)
+        if interface_name(w, start, length) == False:
+            return fail(w, E_INTERFACE, owner, 0)
+        copy_range(w, w, at + 72, start, length)
     required = True
     if policy != 0:
         if get(w, policy) != STRING:
-            return 0
+            return fail(w, E_POLICY, owner, 0)
         start = get(w, policy + VALUE)
         size = get(w, policy + SIZE)
         if size == 11 and text_word(w, start, 8, P_BEST1) and text_word(w, start + 8, 3, P_BEST2):
             required = False
         else:
             if size != 8 or text_word(w, start, 8, P_REQUIRED) == False:
-                return 0
-    length = 0
-    if interface != 0 and get(w, interface) != NULL:
-        if get(w, interface) != STRING:
-            return 0
-        length = get(w, interface + SIZE)
-        start = get(w, interface + VALUE)
-        if interface_name(w, start, length) == False:
-            return 0
-        copy_range(w, w, at + 72, start, length)
+                return fail(w, E_POLICY, owner, 0)
     if scope and (required == False or length == 0):
-        return 0
+        return fail(w, E_SCOPE, owner, 0)
     put(w, at + 16, family)
     put(w, at + 32, flags | choose(required, 2, 0))
     return 1
@@ -141,16 +156,46 @@ def load_defaults(s:readbuf, w:mutbuf, defaults:u64) -> u64:
     if defaults == 0:
         return 1
     if get(w, defaults) != OBJECT:
-        return 0
+        return fail(w, E_OBJECT, DEFAULTS_KIND, 0)
+    node = get(w, defaults + CHILD)
+    while node != 0:
+        if tier_id(w, get(w, node + KEY), get(w, node + KEYLEN)) == NONE:
+            return fail(w, E_UNKNOWN_KEYS, DEFAULTS_KIND, defaults)
+        node = get(w, node + NEXT)
     node = get(w, defaults + CHILD)
     while node != 0:
         tier = tier_id(w, get(w, node + KEY), get(w, node + KEYLEN))
         bits = timeout_bits(s, w, node)
-        if tier == NONE or bits == NONE:
-            return 0
+        if bits == NONE:
+            return fail(w, timeout_error(s, w, node), DEFAULTS_KIND, node)
         put(w, TMP_END + tier * 8, bits)
         node = get(w, node + NEXT)
     return 1
+
+def timeout_error(s:readbuf, w:mutbuf, node:u64) -> u64:
+    t = get(w, node)
+    if t == NUMBER and timeout_integer_overflows(s, w, node):
+        return E_INTEGER_OVERFLOW
+    return choose(t == NUMBER or t == NONFINITE, E_TIMEOUT_RANGE, E_TIMEOUT_TYPE)
+
+def timeout_integer_overflows(s:readbuf, w:mutbuf, node:u64) -> bool:
+    start = get(w, node + VALUE)
+    end = start + get(w, node + SIZE)
+    start = start + choose(byte(s, start) == 45, 1, 0)
+    if end - start < INTEGER_FLOAT_DIGITS or decimal_integer(s, start, end) == False:
+        return False
+    if end - start > INTEGER_FLOAT_DIGITS:
+        return True
+    initial_errors(w)
+    error_literal(w, ERR_BUFFER, E_INTEGER_FLOAT_BOUND)
+    i = 0
+    while i < end - start:
+        actual = byte(s, start + i)
+        bound = byte(w, ERR_BUFFER + i)
+        if actual != bound:
+            return actual > bound
+        i = i + 1
+    return True
 
 def tier_id(w:mutbuf, start:u64, size:u64) -> u64:
     if size == 4 and text_word(w, start, 4, T_USB):
@@ -273,24 +318,30 @@ def positive_timeout_integer(value:u64) -> u64:
         cursor = cursor >> 1
     return ((1023 + power) << 52) | ((value - (1 << power)) << (52 - power))
 
+# Return family on success, or a classified address rejection (0..2).
 def address(w:mutbuf, node:u64, out:u64) -> u64:
-    if get(w, node) != STRING:
+    if node == 0 or get(w, node) != STRING:
         return 0
     start = get(w, node + VALUE)
     size = get(w, node + SIZE)
-    if size == 0 or size > 45:
-        return 0
     end = start + size
     pos = start
+    v6 = False
     while pos < end:
-        if byte(w, pos) == 58:
-            if ipv6(w, start, end, out):
-                return choose(unicast6(w, out), 6, 0)
+        c = byte(w, pos)
+        if c == 37:
             return 0
+        v6 = v6 or c == 58
         pos = pos + 1
-    if ipv4(w, start, end, out):
-        return choose(unicast4(w, out), 4, 0)
-    return 0
+    if size == 0 or size > 45:
+        return 1
+    if v6:
+        if ipv6(w, start, end, out):
+            return choose(unicast6(w, out), 6, 2)
+    else:
+        if ipv4(w, start, end, out):
+            return choose(unicast4(w, out), 4, 2)
+    return 1
 
 def ipv4(w:mutbuf, pos:u64, end:u64, out:u64) -> bool:
     octet = 0

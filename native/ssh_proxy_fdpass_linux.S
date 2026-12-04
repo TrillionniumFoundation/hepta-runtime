@@ -17,4 +17,11 @@ hepta_ssh_proxy_policy:
 hepta_ssh_proxy_inventory:
 .incbin "ssh_proxy_inventory.image.bin"
 .size hepta_ssh_proxy_inventory, .-hepta_ssh_proxy_inventory
+.p2align 4
+.global hepta_ssh_proxy_diagnostics
+.hidden hepta_ssh_proxy_diagnostics
+.type hepta_ssh_proxy_diagnostics,@function
+hepta_ssh_proxy_diagnostics:
+.incbin "ssh_proxy_diagnostics.image.bin"
+.size hepta_ssh_proxy_diagnostics, .-hepta_ssh_proxy_diagnostics
 .section .note.GNU-stack,"",@progbits

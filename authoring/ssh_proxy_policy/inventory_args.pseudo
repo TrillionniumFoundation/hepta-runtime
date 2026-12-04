@@ -1,0 +1,30 @@
+# Port and peer arrive as opaque argv bytes, never as C-parsed values.
+def argument(s:readbuf, o:mutbuf, w:mutbuf, operation:u64) -> u32:
+    if operation == 4:
+        if length(s) != HEADER:
+            return INVALID
+        value = choose(valid_peer(s, load(s, 24)), 1, 0)
+    else:
+        initial_decimal_zeroes(w)
+        value = port_argument(s, w, HEADER, length(s))
+        if value == NONE:
+            return INVALID
+    if length(o) < 16:
+        return CAPACITY
+    put(o, 0, ARG_REPLY)
+    put(o, 8, value)
+    return 16
+
+def filesystem_codepoint(s:readbuf, pos:u64, end:u64) -> u64:
+    first = byte(s, pos)
+    if first < 128:
+        return (first << 3) | 1
+    width = utf8_width(s, pos, first)
+    if width == 0 or pos + width > end:
+        return (1114112 << 3) | 1
+    value = first & (127 >> width)
+    i = 1
+    while i < width:
+        value = (value << 6) | (byte(s, pos + i) & 63)
+        i = i + 1
+    return (value << 3) | width

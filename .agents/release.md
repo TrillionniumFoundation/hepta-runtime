@@ -73,6 +73,21 @@ witnesses and real MCP/SSH campaign retain their original checks and deadlines.
 These helper/hosted-Worker checks do not qualify a whole native Worker or an
 installed running image; those require their own exact-source execution records.
 
+Current historical preparation supplies the original inode reader with its
+complete 1,539-source input. The current catalog relation reproduces all source
+bytes before the private copy restores the retained binding and public builder.
+Only the explicitly reviewed catalog validator and SSH native source tuples are
+omitted from that historical copy; their full current identities remain in the
+source inventory. Unknown members, mixed tuples, changed modes and changed
+reference bytes are refused. The migration target follows the independently
+reviewed main source, while a separate two-file relation supplies the old
+migration reader with its exact original inputs. These mappings preserve the
+original readers, assertions and budgets and do not qualify current products.
+The provider and runtime configuration reference relation also restores three
+complete preimages required by the frozen 131-path reference authority. The
+unchanged deepest reader still checks its entire original reference domain;
+the current provider and configuration remain subject to current Rust tests.
+
 
 The post-cold language and MCP consumers derive their exact installed tool
 inventory from the selected source's cold-source-bootstrap recipe and its full

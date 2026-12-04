@@ -1,0 +1,231 @@
+# Projection uses the same failure path for silent and reporting operations.
+def fail(w:mutbuf, code:u64, aux:u64, object:u64) -> u64:
+    put(w, ERROR_CODE, code)
+    put(w, ERROR_AUX, aux)
+    put(w, ERROR_OBJ, object)
+    return 0
+
+def reject(w:mutbuf, code:u64, aux:u64, object:u64) -> u64:
+    fail(w, code, aux, object)
+    return INVALID
+
+def fail_item(w:mutbuf, code:u64, at:u64) -> u64:
+    fail(w, code, at, 0)
+    return NONE
+
+def config_reply(s:readbuf, o:mutbuf, w:mutbuf) -> u32:
+    initial_errors(w)
+    code = get(w, ERROR_CODE)
+    kind = get(w, ERROR_AUX)
+    object = get(w, ERROR_OBJ)
+    at = ERR_BUFFER
+    if code == E_INTEGER_DIGITS or code == E_INTEGER_OVERFLOW:
+        return integer_resource_reply(o, w, code, kind)
+    if code >= E_UTF8_START:
+        at = utf8_error(s, w, at, code, kind, object)
+    else:
+        if code >= E_EXTRA_DATA:
+            at = json_error(s, w, at, code, kind)
+        else:
+            at = projection_error(s, w, at, code, kind, object)
+    return error_text_reply(o, w, CONFIG_ERROR, at)
+
+def integer_resource_reply(o:mutbuf, w:mutbuf, code:u64, digits:u64) -> u32:
+    end = error_literal(w, ERR_BUFFER, code)
+    if code == E_INTEGER_DIGITS:
+        end = error_literal(w, error_number(w, end, digits), E_DIGITS)
+    store(w, end, 10)
+    return error_text_reply(o, w, RESOURCE_ERROR, end + 1)
+
+def error_text_reply(o:mutbuf, w:mutbuf, magic:u64, end:u64) -> u32:
+    size = end - ERR_BUFFER
+    if length(o) < 16 + size:
+        return CAPACITY
+    put(o, 0, magic)
+    put(o, 8, size)
+    copy_range(o, w, 16, ERR_BUFFER, size)
+    return 16 + size
+
+def projection_error(s:readbuf, w:mutbuf, at:u64, code:u64, kind:u64, object:u64) -> u64:
+    if code == E_UNKNOWN_PEER:
+        at = error_literal(w, at, code)
+        return error_peer(s, w, at)
+    if code == E_PORT or code == E_PEER_NAME or code == E_VERSION or code == E_ENDPOINTS:
+        return error_literal(w, at, code)
+    at = error_owner(s, w, at, code, kind, object)
+    at = error_literal(w, at, code)
+    if code == E_UNKNOWN_KEYS:
+        at = unknown_keys(w, at, kind, object)
+    return at
+
+def error_peer(s:readbuf, w:mutbuf, at:u64) -> u64:
+    size = load(s, 24)
+    if size > 64:
+        return at
+    copy_range(w, s, at, 32, size)
+    return at + size
+
+def error_owner(s:readbuf, w:mutbuf, at:u64, code:u64, kind:u64, object:u64) -> u64:
+    if kind == ROOT_KIND:
+        return error_literal(w, at, choose(code == E_BOOL, E_BANNER_FIELD, E_ROOT))
+    if kind == PEER_KIND:
+        return error_peer(s, w, error_literal(w, at, E_PEER_LABEL))
+    if kind == TOTAL_KIND:
+        return error_literal(w, at, E_TOTAL_LABEL)
+    if kind == DEFAULTS_KIND:
+        at = error_literal(w, at, E_DEFAULTS_LABEL)
+        if code == E_TIMEOUT_RANGE or code == E_TIMEOUT_TYPE:
+            store(w, at, 46)
+            at = at + 1
+            size = get(w, object + KEYLEN)
+            copy_range(w, w, at, get(w, object + KEY), size)
+            at = at + size
+        return at
+    at = error_literal(w, at, E_ENDPOINT_LABEL)
+    at = error_number(w, at, kind - ENDPOINT_KIND)
+    if code == E_TIMEOUT_RANGE or code == E_TIMEOUT_TYPE:
+        return error_literal(w, at, E_TIMEOUT_FIELD)
+    if code == E_BOOL:
+        store(w, at, 46)
+        return error_literal(w, at + 1, E_BANNER_FIELD)
+    if code >= E_IP_TYPE and code <= E_IP_UNICAST:
+        return error_literal(w, at, choose(object == 0, E_ADDRESS_FIELD, E_SOURCE_FIELD))
+    return at
+
+def json_error(s:readbuf, w:mutbuf, at:u64, code:u64, offset:u64) -> u64:
+    at = error_literal(w, at, E_JSON_PREFIX)
+    at = error_literal(w, at, code)
+    row = 1
+    col = 1
+    idx = 0
+    pos = HEADER
+    while pos < offset:
+        c = byte(s, pos)
+        if (c & 192) != 128:
+            idx = idx + 1
+            if c == 10:
+                row = row + 1
+                col = 1
+            else:
+                col = col + 1
+        pos = pos + 1
+    at = error_number(w, error_literal(w, at, E_LINE), row)
+    at = error_number(w, error_literal(w, at, E_COLUMN), col)
+    at = error_number(w, error_literal(w, at, E_CHAR), idx)
+    store(w, at, 41)
+    return at + 1
+
+def utf8_error(s:readbuf, w:mutbuf, at:u64, code:u64, offset:u64, used:u64) -> u64:
+    at = error_literal(w, at, E_JSON_PREFIX)
+    pos = offset - HEADER
+    if used == 1:
+        at = error_literal(w, at, E_UTF8_BYTE)
+        value = byte(s, offset)
+        error_hex(w, at, value >> 4)
+        error_hex(w, at + 1, value & 15)
+        at = error_literal(w, at + 2, E_UTF8_POS)
+        at = error_number(w, at, pos)
+    else:
+        at = error_literal(w, at, E_UTF8_BYTES)
+        at = error_number(w, at, pos)
+        store(w, at, 45)
+        at = error_number(w, at + 1, pos + used - 1)
+    return error_literal(w, at, code)
+
+def error_hex(w:mutbuf, at:u64, digit:u64) -> u64:
+    store(w, at, choose(digit < 10, 48 + digit, 87 + digit))
+    return 0
+
+def error_literal(w:mutbuf, at:u64, code:u64) -> u64:
+    token = get(w, ERR_TABLE + code * 8)
+    size = token & 65535
+    copy_range(w, w, at, ERR_TABLE + 1024 + (token >> 16), size)
+    return at + size
+
+def error_number(w:mutbuf, at:u64, value:u64) -> u64:
+    div = 1
+    while value // div >= 10:
+        div = div * 10
+    while div != 0:
+        store(w, at, 48 + value // div)
+        at = at + 1
+        value = value % div
+        div = div // 10
+    return at
+
+def unknown_keys(w:mutbuf, at:u64, kind:u64, node:u64) -> u64:
+    pos = get(w, node + CHILD)
+    count = 0
+    # Structural analysis has already completed, so the hash table is free
+    # for both passes of the bounded stable merge sort.
+    while pos != 0:
+        if known_key(w, pos, kind) == False:
+            put(w, HASH + count * 8, pos)
+            count = count + 1
+        pos = get(w, pos + NEXT)
+    result = sort_keys(w, count)
+    i = 0
+    while i < count:
+        if i != 0:
+            at = error_literal(w, at, E_SEPARATOR)
+        pos = get(w, result + i * 8)
+        size = get(w, pos + KEYLEN)
+        copy_range(w, w, at, get(w, pos + KEY), size)
+        at = at + size
+        i = i + 1
+    return at
+
+def sort_keys(w:mutbuf, count:u64) -> u64:
+    source = HASH
+    target = HASH + 1048576
+    run = 1
+    while run < count:
+        i = 0
+        while i < count:
+            mid = choose(i + run < count, i + run, count)
+            end = choose(mid + run < count, mid + run, count)
+            merge_keys(w, source, target, i, mid, end)
+            i = end
+        next = source
+        source = target
+        target = next
+        run = run * 2
+    return source
+
+def merge_keys(w:mutbuf, source:u64, target:u64, i:u64, mid:u64, end:u64) -> u64:
+    left = i
+    right = mid
+    while i < end:
+        take_left = left < mid
+        if take_left and right < end:
+            take_left = key_before(w, get(w, source + left * 8), get(w, source + right * 8))
+        selected = choose(take_left, left, right)
+        put(w, target + i * 8, get(w, source + selected * 8))
+        left = left + choose(take_left, 1, 0)
+        right = right + choose(take_left, 0, 1)
+        i = i + 1
+    return 0
+
+def key_before(w:mutbuf, left:u64, right:u64) -> bool:
+    a = get(w, left + KEY)
+    b = get(w, right + KEY)
+    n = get(w, left + KEYLEN)
+    m = get(w, right + KEYLEN)
+    i = 0
+    while i < n and i < m:
+        x = byte(w, a + i)
+        y = byte(w, b + i)
+        if x != y:
+            return x < y
+        i = i + 1
+    return n < m
+
+def key_is(w:mutbuf, node:u64, size:u64, first:u64, second:u64) -> bool:
+    if get(w, node + KEYLEN) != size:
+        return False
+    start = get(w, node + KEY)
+    if text_word(w, start, choose(size < 8, size, 8), first) == False:
+        return False
+    if size <= 8:
+        return True
+    return text_word(w, start + 8, size - 8, second)
