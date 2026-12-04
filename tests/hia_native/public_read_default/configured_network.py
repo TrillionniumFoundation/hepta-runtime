@@ -23,6 +23,7 @@ import signal
 import subprocess
 import sys
 import time
+from typing import NamedTuple
 
 ROOT = Path(__file__).resolve().parents[3]
 SSH = "/usr/bin/ssh"
@@ -37,6 +38,15 @@ CATALOG_WIRES = {
 EXCHANGE_SECONDS = 60
 APPLICATION_SECONDS = 180
 TRACE_CALLS = "execve,execveat,wait4,connect,clone,clone3,fork,vfork,sendmsg,recvmsg"
+
+
+class NativeProxy(NamedTuple):
+    launcher: Path
+    capsule: Path
+    plan: Path
+    option: str
+    command: str
+    artifacts: dict
 
 
 def require(condition, message):
@@ -165,14 +175,53 @@ def make_config(folder, target, root):
     }
 
 
+def prepare_native_proxy(folder, target, paths):
+    capsule, plan = (arg.resolve(strict=True) for arg in paths)
+    proxy_command = shlex.join([str(capsule), str(plan)])
+    require(proxy_command.isascii() and "%" not in proxy_command and "\n" not in proxy_command,
+            "native proxy paths contain an unsupported OpenSSH expansion")
+    option = "ProxyCommand=" + proxy_command
+    header = folder / "ssh-proxy-launcher.h"
+    header.write_text(f"#define QUALIFICATION_ALIAS {json.dumps(target)}\n"
+                      f"#define QUALIFICATION_PROXY {json.dumps(option)}\n")
+    launcher = folder / "ssh"
+    compiler = ["/usr/bin/cc", "-static", "-std=c17", "-O2", "-Wall", "-Wextra", "-Werror",
+                "-include", str(header), "-o", str(launcher),
+                str(Path(__file__).with_name("ssh_proxy_launcher.c"))]
+    commands = {
+        "launcher": compiler,
+        "effective-original": [SSH, *READ_FLAGS, "-G", "--", target],
+        "effective-native": [SSH, "-o", option, *READ_FLAGS, "-G", "--", target],
+    }
+    outputs = {}
+    for label, command in commands.items():
+        (folder / f"{label}.command.json").write_bytes(encode(command) + b"\n")
+        result = subprocess.run(command, capture_output=True, timeout=30, env=clean_environment())
+        (folder / f"{label}.stdout").write_bytes(result.stdout)
+        (folder / f"{label}.stderr").write_bytes(result.stderr)
+        (folder / f"{label}.exit").write_text(f"{result.returncode}\n")
+        require(result.returncode == 0, f"native proxy qualification preflight failed: {label}")
+        outputs[label] = result.stdout.splitlines()
+    baseline, selected = outputs["effective-original"], outputs["effective-native"]
+    differences = [(before, after) for before, after in zip(baseline, selected, strict=True) if before != after]
+    require(len(differences) == 1 and differences[0][0].startswith(b"proxycommand ")
+            and differences[0][1] == b"proxycommand " + proxy_command.encode()
+            and b"proxyusefdpass yes" in selected, "effective settings changed beyond ProxyCommand")
+    artifacts = {str(path): pin(path.read_bytes()) for path in (launcher, capsule, plan)}
+    return NativeProxy(launcher, capsule, plan, option, proxy_command, artifacts)
+
+
 @contextmanager
-def session(command, folder, report):
+def session(command, folder, report, launcher=None):
     deadline = time.monotonic() + APPLICATION_SECONDS
     buffer = b""
     with (folder / "runtime.stderr").open("xb") as stderr, \
          (folder / "runtime.stdin").open("xb") as stdin_log, \
          (folder / "runtime.stdout").open("xb") as stdout_log:
-        process = subprocess.Popen(command, cwd=folder, env=clean_environment(),
+        env = clean_environment()
+        if launcher:
+            env["PATH"] = str(launcher.parent) + ":" + env["PATH"]
+        process = subprocess.Popen(command, cwd=folder, env=env,
                                    stdin=subprocess.PIPE, stdout=subprocess.PIPE,
                                    stderr=stderr, start_new_session=True)
         report["tracer_pid"] = process.pid
@@ -246,7 +295,7 @@ def call(exchange, identity, name, arguments):
     return json.loads(result["content"][0]["text"])
 
 
-def observe_ssh(folder, label, target, expected_count, elf=None):
+def observe_ssh(folder, label, target, expected_count, elf=None, native_proxy=None):
     # Account for every executable. The only additional executables allowed in
     # the candidate are descendants of the actual OpenSSH children and must
     # match the independently observed configured SSH transport.
@@ -275,7 +324,7 @@ def observe_ssh(folder, label, target, expected_count, elf=None):
             pending.extend(new)
         return seen
 
-    flags = READ_FLAGS + ([] if elf else ["--"])
+    flags = (["-o", native_proxy.option] if native_proxy else []) + READ_FLAGS + ([] if elf else ["--"])
     prefixes = tuple(f'execve("{SSH}", {json.dumps([program, *flags, target])[:-1]}, '
                      for program in ("ssh", SSH))
     ssh_pids = {pid for pid, commands in successful.items()
@@ -293,8 +342,13 @@ def observe_ssh(folder, label, target, expected_count, elf=None):
     topology = []
     for ssh in sorted(ssh_pids):
         subtree = descendants(ssh)
-        require(not admitted & subtree and len(successful[ssh]) == 1,
+        require(not admitted & subtree and len(successful[ssh]) == (2 if native_proxy else 1),
                 "configured OpenSSH process ownership overlaps")
+        if native_proxy:
+            launcher_args = json.dumps(["ssh", *READ_FLAGS, target])[:-1]
+            require(successful[ssh][0].startswith(f'execve("{native_proxy.launcher}", {launcher_args}, ')
+                    and successful[ssh][1].startswith(prefixes),
+                    "private SSH launcher did not exec the real OpenSSH with the pinned proxy")
         admitted.update(subtree)
         require(any(re.search(r"connect\(.*sa_family=AF_INET6?\b", traces[pid]) for pid in subtree)
                 and all(traces[pid].rstrip().endswith("+++ exited with 0 +++")
@@ -325,12 +379,16 @@ def main():
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--require-direct-ssh", action="store_true",
                         help="fail if OpenSSH uses any additional configured executable")
+    parser.add_argument("--native-proxy", nargs=2, type=Path, metavar=("CAPSULE", "TYPED_PLAN"),
+                        help="prove a separate Python-free proxy scope using a private SSH argv adapter")
     parser.add_argument("paths", nargs=2, help="two distinct small regular UTF-8 files")
     args = parser.parse_args()
     require(sys.flags.isolated and not sys.flags.optimize and sys.dont_write_bytecode,
             "run in isolated Python with assertions and without cache writes")
     require(re.fullmatch(r"[0-9a-f]{40}", args.runtime_commit), "complete Runtime commit required")
     require(re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.-]*", args.target), "use an existing SSH config alias")
+    require(not (args.require_direct_ssh and args.native_proxy),
+            "configured proxy qualification is not the direct-SSH gate")
     root = PurePosixPath(args.root)
     paths = [PurePosixPath(path) for path in args.paths]
     require(root.is_absolute() and root != PurePosixPath("/") and str(root) == args.root
@@ -347,13 +405,14 @@ def main():
         manifest = args.manifest.resolve(strict=True)
         elf, identity = admit_build(manifest, args.runtime_commit)
         report.update(identity)
+        staged = prepare_native_proxy(output, args.target, args.native_proxy) if args.native_proxy else None
         oracle = read_oracle(output, "original-before", args.target, args.root, args.paths)
         reference, = observe_ssh(output, "original-before", args.target, 1)
         config = output / "runtime.json"
         config.write_bytes(encode(make_config(output, args.target, args.root)) + b"\n")
         command = traced(output, "runtime", [str(elf), "--runtime-config", str(config)])
         (output / "runtime.command.json").write_bytes(encode(command) + b"\n")
-        with session(command, output, report) as exchange:
+        with session(command, output, report, staged.launcher if staged else None) as exchange:
             _, hello = exchange("initialize", 1, {
                 "protocolVersion": "2025-06-18", "capabilities": {},
                 "clientInfo": {"name": "configured-public119-qualifier", "version": "1"},
@@ -380,9 +439,25 @@ def main():
                         for path, chunk in zip(args.paths, oracle["chunks"], strict=True)]
             actual = [(row["path"], row["version"], row["sha256"], row["text"]) for row in multi["files"]]
             require(actual == expected, "native multi-read bytes, versions or order differ")
-        actual = observe_ssh(output, "runtime", args.target, 3, elf)
-        require(all(topology == reference for topology in actual),
-                "native calls used different executables from the independent SSH control")
+        actual = observe_ssh(output, "runtime", args.target, 3, elf, staged)
+        if staged:
+            permitted = {f'execve("{shell}", {json.dumps([shell, "-c", "exec " + staged.command])}'
+                         for shell in ("/bin/sh", "/usr/bin/sh")}
+            native_exec = f'execve("{staged.capsule}", {json.dumps([str(staged.capsule), str(staged.plan)])}'
+            for topology in actual:
+                images = topology["proxy_execs"]
+                require(sum(images.values()) == 2 and images[native_exec] == 1
+                        and sum(images[shell] for shell in permitted) == 1
+                        and topology["proxy_fd_sends"] == topology["openssh_fd_receives"] == 1,
+                        "unexpected configured-native proxy process or descriptor custody")
+            require(all(pin(Path(path).read_bytes()) == expected for path, expected in staged.artifacts.items()),
+                    "private launcher, capsule or typed plan changed during qualification")
+            report["staged_native_proxy"] = {"status": "PASS", "artifacts": staged.artifacts,
+                                             "changed_effective_settings": ["proxycommand"],
+                                             "proxy_python_execs": 0, "actual": actual}
+        else:
+            require(all(topology == reference for topology in actual),
+                    "native calls used different executables from the independent SSH control")
         require(read_oracle(output, "original-after", args.target, args.root, args.paths) == oracle,
                 "remote comparison files changed during qualification")
         require(observe_ssh(output, "original-after", args.target, 1) == [reference],

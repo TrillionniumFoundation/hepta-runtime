@@ -1,0 +1,187 @@
+# Typed policy for the original SSH fd-pass selector. No syscall or JSON owner.
+def dispatch(s:readbuf, o:mutbuf, w:mutbuf) -> u32:
+    if length(s) < 16 or load(s, 0) != REQUEST:
+        return INVALID
+    op = load(s, 8)
+    if op == 0:
+        return plan(s, o)
+    if op <= 3:
+        return clock(s, o, op)
+    if op == 4:
+        return banner(s, o)
+    return INVALID
+
+def plan(s:readbuf, o:mutbuf) -> u32:
+    if length(s) < HEADER:
+        return INVALID
+    total = load(s, 16)
+    count = load(s, 24)
+    if count == 0 or count > 16 or valid_duration(total) == 0:
+        return INVALID
+    end = HEADER + count * ROW
+    if length(s) != end:
+        return INVALID
+    at = HEADER
+    while at < end:
+        if valid_endpoint(s, at) == 0:
+            return INVALID
+        at = at + ROW
+    if length(o) < end:
+        return CAPACITY
+
+    # A bounded stable partition preserves inventory order within each tier.
+    tier = 0
+    out = HEADER
+    while tier < 4:
+        at = HEADER
+        while at < end:
+            if load(s, at) == tier:
+                copy_range(o, s, out, at, ROW)
+                put(o, out + 32, endpoint_flags(s, at))
+                out = out + ROW
+            at = at + ROW
+        tier = tier + 1
+    reply(o, 0, count, total)
+    return end
+
+def valid_endpoint(s:readbuf, at:u64) -> u64:
+    family = load(s, at + 16)
+    port = load(s, at + 24)
+    flags = load(s, at + 32)
+    if load(s, at) > 3 or valid_duration(load(s, at + 8)) == 0:
+        return 0
+    if (family != 4 and family != 6) or port == 0 or port > 65535 or flags > 7:
+        return 0
+    if valid_address(s, at + 40, family) == 0:
+        return 0
+    if (flags & 1) != 0:
+        if valid_address(s, at + 56, family) == 0:
+            return 0
+    else:
+        if load(s, at + 56) != 0 or load(s, at + 64) != 0:
+            return 0
+    if valid_interface(s, at + 72) == 0:
+        return 0
+    if (endpoint_flags(s, at) & 24) != 0:
+        if (flags & 2) == 0 or byte(s, at + 72) == 0:
+            return 0
+    return 1
+
+def valid_address(s:readbuf, at:u64, family:u64) -> u64:
+    lo = load(s, at)
+    hi = load(s, at + 8)
+    if (lo | hi) == 0:
+        return 0
+    first = lo & 255
+    if family == 4:
+        if hi != 0 or (lo >> 32) != 0:
+            return 0
+        return choose(first < 224 or first > 239, 1, 0)
+    return choose(first != 255, 1, 0)
+
+def valid_interface(s:readbuf, at:u64) -> u64:
+    i = 0
+    while i < 64 and byte(s, at + i) != 0:
+        c = byte(s, at + i)
+        if interface_character(c) == 0:
+            return 0
+        i = i + 1
+    if i == 64:
+        return 0
+    while i < 64:
+        if byte(s, at + i) != 0:
+            return 0
+        i = i + 1
+    return 1
+
+def interface_character(c:u64) -> u64:
+    return choose((c >= 65 and c <= 90) or (c >= 97 and c <= 122) or
+                  (c >= 48 and c <= 57) or c == 95 or c == 46 or c == 58 or c == 45, 1, 0)
+
+def endpoint_flags(s:readbuf, at:u64) -> u64:
+    flags = load(s, at + 32)
+    if load(s, at + 16) != 6:
+        return flags
+    if link_local(s, at + 40):
+        flags = flags | 8
+    if (flags & 1) != 0 and link_local(s, at + 56):
+        flags = flags | 16
+    return flags
+
+def link_local(s:readbuf, at:u64) -> bool:
+    return byte(s, at) == 254 and (byte(s, at + 1) & 192) == 128
+
+# Unsigned bit ordering matches numeric ordering for nonnegative finite binary64.
+def valid_duration(value:u64) -> u64:
+    return choose(value >= MIN_SECONDS and value <= MAX_SECONDS, 1, 0)
+
+def clock(s:readbuf, o:mutbuf, op:u64) -> u32:
+    if length(s) != choose(op == 2, 40, 32):
+        return INVALID
+    now = load(s, 16)
+    end = load(s, 24)
+    if now >= POS_INFINITY:
+        return INVALID
+    if op == 1:
+        if valid_duration(end) == 0:
+            return INVALID
+        end = binary_add(now, end)
+    if end >= POS_INFINITY:
+        return INVALID
+    if op == 2:
+        timeout = load(s, 32)
+        if valid_duration(timeout) == 0:
+            return INVALID
+        candidate = binary_add(now, timeout)
+        end = choose(candidate < end, candidate, end)
+    if end <= now:
+        return reply(o, EXPIRED, end, 0)
+    return reply(o, 0, end, binary_sub(end, now))
+
+def banner(s:readbuf, o:mutbuf) -> u32:
+    end = length(s)
+    if end > 16 + PEEK_BYTES:
+        return INVALID
+    if end == 16:
+        return reply(o, PEER_CLOSED, 0, 0)
+    start = 16
+    at = start
+    while at < end:
+        if byte(s, at) == 10:
+            stop = at
+            while stop > start and byte(s, stop - 1) == 13:
+                stop = stop - 1
+            size = stop - start
+            version = identification(s, start, size)
+            if version != 0:
+                if version != 2 or size > 253:
+                    return reply(o, BAD_IDENTIFICATION, 0, 0)
+                return reply(o, 0, start - 16, size)
+            start = at + 1
+        at = at + 1
+    if end == 16 + PEEK_BYTES:
+        return reply(o, PEEK_LIMIT, 0, 0)
+    return reply(o, NEED_MORE, 0, 0)
+
+def identification(s:readbuf, at:u64, size:u64) -> u64:
+    if size < 4:
+        return 0
+    prefix = byte(s, at) + (byte(s, at + 1) << 8) + (byte(s, at + 2) << 16) + (byte(s, at + 3) << 24)
+    if prefix != SSH_PREFIX:
+        return 0
+    if size >= 8:
+        head = load(s, at)
+        if head == SSH_2:
+            return 2
+        if head == SSH_199_PREFIX and size >= 9 and byte(s, at + 8) == 45:
+            return 2
+    return 1
+
+def reply(o:mutbuf, status:u64, first:u64, second:u64) -> u32:
+    if length(o) < HEADER:
+        return CAPACITY
+    put(o, 0, RESULT)
+    put(o, 8, status)
+    put(o, 16, first)
+    put(o, 24, second)
+    return HEADER
