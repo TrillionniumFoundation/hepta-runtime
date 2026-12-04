@@ -28,6 +28,7 @@ import subprocess
 import sys
 import time
 import traceback
+from types import ModuleType
 
 
 # Hepta's generate_hia_cold_build_entry.postverify captures each installed tool
@@ -35,6 +36,10 @@ import traceback
 # A packed source-builder ELF contains three separately bounded 1 MiB flats,
 # so the flat compiler bound is not a bound on the complete executable.
 NATIVE_INSTALLED_TOOL_CAPTURE_BYTES = 64 * 1024 * 1024
+NATIVE_RELEASE_PLAN = "examples/hia_bootstrap/cold_source_bootstrap_plans/build-plan.json"
+NATIVE_RELEASE_READER = "tools/hia_native_cold_chain.py"
+NATIVE_RELEASE_PACKAGE_BYTES = 256 * 1024 * 1024
+NATIVE_RELEASE_COLLECTION_BYTES = 4 * NATIVE_RELEASE_PACKAGE_BYTES + 128 * 1024
 
 
 def encoded(value):
@@ -329,6 +334,92 @@ def native_json(raw):
     return json.loads(raw, object_pairs_hook=unique, parse_constant=invalid_constant)
 
 
+def owned_native_bytes(path, maximum, *, mode=None, single_link=True, allow_empty=False):
+    """Bind retained native bytes to the caller's ordinary file identity."""
+    path = Path(path)
+    before = path.stat(follow_symlinks=False)
+    require(before.st_uid == os.geteuid() and (mode is None or stat.S_IMODE(before.st_mode) == mode),
+            "native release file owner or mode differs: " + str(path))
+    raw = ordinary_bytes(path, maximum, single_link=single_link, allow_empty=allow_empty)
+    after = path.stat(follow_symlinks=False)
+    identity = lambda value: (value.st_dev, value.st_ino, value.st_mode, value.st_uid, value.st_gid,
+                              value.st_nlink, value.st_size, value.st_mtime_ns, value.st_ctime_ns)
+    require(identity(before) == identity(after),
+            "native release file identity changed while reading: " + str(path))
+    return raw
+
+
+def native_release_source_file(hepta, name, maximum):
+    """Admit a development profile or reader by actual bytes and its Git blob."""
+    path = hepta / name
+    raw = owned_native_bytes(path, maximum)
+    entries = subprocess.check_output(["git", "--no-replace-objects", "-C", str(hepta),
+                                       "ls-tree", "-z", "HEAD", "--", name]).split(b"\0")
+    entries = [entry for entry in entries if entry]
+    require(len(entries) == 1, "native release source is not one tracked file: " + name)
+    metadata, actual_name = entries[0].split(b"\t", 1)
+    mode, kind, blob = metadata.split(b" ")
+    require(actual_name == name.encode("ascii") and kind == b"blob"
+            and mode in {b"100644", b"100755"}
+            and sha1(b"blob " + str(len(raw)).encode("ascii") + b"\0" + raw).hexdigest() == blob.decode("ascii"),
+            "native release source differs from its selected Git blob: " + name)
+    require(stat.S_IMODE(path.stat(follow_symlinks=False).st_mode)
+            == (0o755 if mode == b"100755" else 0o644),
+            "native release source mode differs from its selected Git blob: " + name)
+    return raw, {"path": name, "bytes": len(raw), "sha256": sha256(raw).hexdigest(),
+                 "git_blob": blob.decode("ascii"), "git_mode": mode.decode("ascii")}
+
+
+def native_release_profile(hepta, expected_tools=None):
+    """Select the native protocol from frozen source, never from a receipt.
+
+    Older source recipes publish hia-release without a development build plan
+    or Python collection reader. Their complete original package consumer is
+    retained. An additional hia-release-set role alone cannot change that
+    domain: older admissions already allowed source-declared extra roles.
+    """
+    plan_entry = subprocess.check_output([
+        "git", "--no-replace-objects", "-C", str(hepta),
+        "ls-tree", "-z", "HEAD", "--", NATIVE_RELEASE_PLAN])
+    if not plan_entry:
+        require(expected_tools is not None and "hia-release" in expected_tools,
+                "legacy native release requires its admitted source recipe installer")
+        return {"format": "package", "plan": None, "reader": None,
+                "installer_name": "hia-release", "maximum_package_bytes": NATIVE_RELEASE_PACKAGE_BYTES}
+    # A missing or replaced working file cannot turn a tracked collection plan
+    # into the historical domain. The exact Git file must still be captured.
+    raw, plan_pin = native_release_source_file(hepta, NATIVE_RELEASE_PLAN, 1024 * 1024)
+    plan = native_json(raw)
+    require(type(plan) is dict, "native release source plan must be an object")
+    release_format = plan.get("release_format", "package")
+    require(type(release_format) is str and release_format in {"package", "collection"},
+            "native release source plan selects an unsupported protocol")
+    reader_pin = None
+    if release_format == "collection":
+        _, reader_pin = native_release_source_file(hepta, NATIVE_RELEASE_READER, 64 * 1024 * 1024)
+    return {"format": release_format, "plan": plan_pin, "reader": reader_pin,
+            "installer_name": "hia-release-set" if release_format == "collection" else "hia-release",
+            "maximum_package_bytes": (NATIVE_RELEASE_COLLECTION_BYTES if release_format == "collection"
+                                      else NATIVE_RELEASE_PACKAGE_BYTES)}
+
+
+def native_release_readers(hepta, expected):
+    """Execute the admitted upstream readback buffer without cache or source rereads."""
+    raw, actual = native_release_source_file(hepta, NATIVE_RELEASE_READER, 64 * 1024 * 1024)
+    require(actual == expected, "native release reader changed after profile admission")
+    path = hepta / NATIVE_RELEASE_READER
+    module = ModuleType("selected_hepta_native_release_readback")
+    module.__file__ = str(path)
+    exec(compile(raw, str(path), "exec", dont_inherit=True), module.__dict__)
+    require(callable(getattr(module, "package_members", None))
+            and callable(getattr(module, "collection_members", None))
+            and getattr(module, "COLLECTION_LIMIT", None) == NATIVE_RELEASE_COLLECTION_BYTES
+            and getattr(module, "COLLECTION_VOLUME_LIMIT", None) == NATIVE_RELEASE_PACKAGE_BYTES
+            and getattr(module, "COLLECTION_MANIFEST_LIMIT", None) == 128 * 1024,
+            "native release reader protocol differs from the selected bounded contract")
+    return module
+
+
 def admit_native_cold_compiler(hepta, cold_report, source_bootstrap):
     """Read back the actual source-bound native post-cold admission outputs.
 
@@ -381,9 +472,10 @@ def admit_native_cold_compiler(hepta, cold_report, source_bootstrap):
             "native post-cold source manifest differs from the selected Git source")
     recipe = "examples/hia_bootstrap/cold_source_bootstrap_recipe.hiadat"
     stage_rows, expected_tools = native_execution_chain().recipe_layout(hepta, recipe, sources)
+    release_profile = native_release_profile(hepta, expected_tools)
     required_tools = {"cold-inputs.receipt", "hia-source-build", "hia-release-owner",
                       "hia-subprocess", "hia-source-capture", "hia-release-build",
-                      "hia-source-bootstrap", "hia-release"}
+                      "hia-source-bootstrap", release_profile["installer_name"]}
     require(required_tools <= set(expected_tools),
             "native post-cold recipe omits a required consumer role")
     require(set(tool_rows) == set(expected_tools) and len(tool_rows) == tool_count,
@@ -410,7 +502,9 @@ def admit_native_cold_compiler(hepta, cold_report, source_bootstrap):
                "post_cold_source_manifest_sha256": sha256(source_raw).hexdigest(),
                "post_cold_tool_manifest_sha256": sha256(tool_raw).hexdigest(),
                "post_cold_inputs_receipt_sha256": sha256(inputs).hexdigest(),
-               "native_installer_sha256": tool_rows["hia-release"]["sha256"]}
+               "native_release_profile": release_profile,
+               "native_installer_bytes": tool_rows[release_profile["installer_name"]]["bytes"],
+               "native_installer_sha256": tool_rows[release_profile["installer_name"]]["sha256"]}
     return compiler, cold_bytes, binding
 
 
@@ -459,7 +553,7 @@ def admit_native_execution_observations(hepta, args, *, include_release=False):
         release_receipt=args.native_release_receipt if include_release else None)
 
 
-def native_release_identity(hepta, source_bootstrap, package, finalize_receipt, output, binding):
+def native_legacy_release_identity(hepta, source_bootstrap, package, finalize_receipt, output, binding):
     """Install and independently verify the formal source-bound native package."""
     # The finalizer intentionally retains three links to its published package.
     # Capture the bytes and identity; do not impose the single-link input rule
@@ -512,6 +606,160 @@ def native_release_identity(hepta, source_bootstrap, package, finalize_receipt, 
               "package_sha256": package_sha, "package_bytes": len(package_bytes),
               "finalize_receipt_sha256": sha256(finalize_bytes).hexdigest(),
               "finalize": finalize, "native_installer_sha256": binding["native_installer_sha256"],
+              "installation": receipts, "manifest": value,
+              "manifest_sha256": sha256(manifest_bytes).hexdigest(), "production_activated": False,
+              "whole_agent_protocol_and_persistence_replaced": False, "whole_stack_rewritten_in_hia": False}
+    return manifest, record
+
+
+def native_release_identity(hepta, source_bootstrap, package, finalize_receipt, output, binding):
+    """Dispatch the source-admitted protocol while retaining the legacy domain."""
+    profile = binding.get("native_release_profile")
+    if profile is None or (type(profile) is dict and profile.get("format") == "package"):
+        return native_legacy_release_identity(hepta, source_bootstrap, package, finalize_receipt, output, binding)
+    require(type(profile) is dict and profile.get("format") == "collection",
+            "native release binding selects an unsupported source protocol")
+    return native_collection_release_identity(hepta, source_bootstrap, package, finalize_receipt, output, binding)
+
+
+def native_collection_release_identity(hepta, source_bootstrap, package, finalize_receipt, output, binding):
+    """Install and fully verify the source-selected native collection."""
+    profile = native_release_profile(hepta)
+    require(profile == binding.get("native_release_profile"),
+            "native release profile changed after post-cold admission")
+    require(profile["format"] == "collection", "native collection requires its explicit source profile")
+    collection = profile["format"] == "collection"
+    # The finalizer intentionally retains three links to its published package.
+    # Capture the bytes and identity; do not impose the single-link input rule
+    # used by the post-cold manifests and installed helper files on this output.
+    package_bytes = owned_native_bytes(package, profile["maximum_package_bytes"],
+                                       mode=0o400, single_link=False)
+    package_sha = sha256(package_bytes).hexdigest()
+    finalize_bytes = ordinary_bytes(finalize_receipt, 4096)
+    finalize = native_json(finalize_bytes)
+    finalize_fields = {"schema", "sha256", "bytes", "files", "published", "source_attested"}
+    if collection:
+        finalize_fields.add("volumes")
+    require(type(finalize) is dict
+            and set(finalize) == finalize_fields
+            and finalize["schema"] == ("hepta.hia.release-set-finalize.v1" if collection
+                                        else "hepta.hia.release-finalize.v1")
+            and finalize["sha256"] == package_sha and type(finalize["bytes"]) is int
+            and finalize["bytes"] == len(package_bytes)
+            and type(finalize["files"]) is int and 1 <= finalize["files"] <= 384
+            and (not collection or type(finalize["volumes"]) is int and 1 <= finalize["volumes"] <= 4)
+            and finalize["published"] is True and finalize["source_attested"] is True,
+            "native release package lacks its exact complete source-attested publication receipt")
+    reader = native_release_readers(hepta, profile["reader"])
+    try:
+        if collection:
+            members, layout = reader.collection_members(package_bytes, package_sha)
+            require(finalize["volumes"] == layout["volumes"],
+                    "native release collection volume count differs from its publication receipt")
+        else:
+            members, layout = reader.package_members(package_bytes), None
+    except (AssertionError, ValueError, struct.error) as exc:
+        raise RuntimeError("native release package member layout is invalid") from exc
+    require(type(members) is dict and 1 <= len(members) <= 384
+            and list(members) == sorted(members) and len(members) == finalize["files"],
+            "native release complete member inventory differs from its publication receipt")
+    view = memoryview(package_bytes)
+    for name, row in members.items():
+        require(type(name) is str and 1 <= len(name) <= 127
+                and re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]*", name) is not None
+                and type(row) is dict and set(row) == {"mode", "offset", "bytes", "sha256"}
+                and type(row["mode"]) is int and row["mode"] in {0o400, 0o500}
+                and type(row["offset"]) is int and type(row["bytes"]) is int
+                and 0 <= row["offset"] <= len(package_bytes)
+                and 0 <= row["bytes"] <= min(NATIVE_RELEASE_PACKAGE_BYTES, len(package_bytes) - row["offset"])
+                and type(row["sha256"]) is str
+                and sha256(view[row["offset"]:row["offset"] + row["bytes"]]).hexdigest() == row["sha256"],
+                "native release member differs from its complete package: " + str(name))
+    installer_name = profile["installer_name"]
+    require({installer_name, "agent-identity-manifest.json", "agent-identity.image.bin"} <= set(members)
+            and members[installer_name]["mode"] == 0o500
+            and members[installer_name]["bytes"] <= NATIVE_INSTALLED_TOOL_CAPTURE_BYTES
+            and members["agent-identity-manifest.json"]["bytes"] <= 4096
+            and members["agent-identity.image.bin"]["bytes"] <= 1024 * 1024,
+            "native release omits its bounded installer or identity helper roles")
+    installer = source_bootstrap / installer_name
+    installer_bytes = owned_native_bytes(installer, NATIVE_INSTALLED_TOOL_CAPTURE_BYTES, mode=0o500)
+    require(len(installer_bytes) == binding.get("native_installer_bytes")
+            and sha256(installer_bytes).hexdigest() == binding["native_installer_sha256"],
+            "native release installer changed after post-cold admission")
+    installed_root = output / "installed-release"
+    installed_root.mkdir(mode=0o700)
+    release = installed_root / package_sha
+
+    def installed_members():
+        directory = release.stat(follow_symlinks=False)
+        require(stat.S_ISDIR(directory.st_mode) and directory.st_uid == os.geteuid()
+                and stat.S_IMODE(directory.st_mode) == 0o500
+                and {path.name for path in release.iterdir()} == set(members),
+                "native release installed directory or complete member inventory differs")
+        helper = {}
+        for name, row in members.items():
+            raw = owned_native_bytes(release / name, row["bytes"], mode=row["mode"], allow_empty=True)
+            require(len(raw) == row["bytes"] and sha256(raw).hexdigest() == row["sha256"]
+                    and raw == view[row["offset"]:row["offset"] + row["bytes"]],
+                    "native release installed member differs from its package: " + name)
+            if name in {"agent-identity-manifest.json", "agent-identity.image.bin"}:
+                helper[name] = raw
+        after = release.stat(follow_symlinks=False)
+        require((directory.st_dev, directory.st_ino, directory.st_mode, directory.st_uid,
+                 directory.st_gid, directory.st_mtime_ns, directory.st_ctime_ns)
+                == (after.st_dev, after.st_ino, after.st_mode, after.st_uid,
+                    after.st_gid, after.st_mtime_ns, after.st_ctime_ns)
+                and {path.name for path in release.iterdir()} == set(members),
+                "native release installed directory changed during readback")
+        return helper
+
+    receipts = {}
+    for operation in ("install", "verify"):
+        # Verification executes the independently checked installed successor.
+        entry = installer if operation == "install" else release / installer_name
+        if operation == "verify":
+            installed_members()
+        result = subprocess.run([str(entry), operation, str(installed_root), package_sha],
+                                input=package_bytes, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                                env={"PATH": "", "LANG": "C", "LC_ALL": "C", "TZ": "UTC"}, timeout=180)
+        (output / ("release-" + operation + ".stdout.json")).write_bytes(result.stdout)
+        (output / ("release-" + operation + ".stderr.log")).write_bytes(result.stderr)
+        require(result.returncode == 0, "native release " + operation + " did not complete")
+        receipt = native_json(result.stdout)
+        expected_receipt = {"schema": ("hepta.hia.release-set-install.v1" if collection
+                                       else "hepta.hia.release-install.v1"), "sha256": package_sha,
+                            "files": len(members), "bytes": len(package_bytes),
+                            "published": operation == "install"}
+        if collection:
+            expected_receipt["volumes"] = layout["volumes"]
+        require(type(receipt) is dict and type(receipt.get("files")) is int
+                and type(receipt.get("bytes")) is int and type(receipt.get("published")) is bool
+                and (not collection or type(receipt.get("volumes")) is int)
+                and receipt == expected_receipt,
+                "native release " + operation + " receipt differs from the actual package")
+        receipts[operation] = receipt
+    helper = installed_members()
+    manifest = release / "agent-identity-manifest.json"
+    manifest_bytes = helper["agent-identity-manifest.json"]
+    value = native_json(manifest_bytes)
+    image_sha = sha256(helper["agent-identity.image.bin"]).hexdigest()
+    require(value == {"schema": "hepta.hia.agent-identity-native.v1",
+                      "source_sha256": digest(hepta / "examples/hia_bootstrap/agent_identity.hepta"),
+                      "image_path": "agent-identity.image.bin", "image_sha256": image_sha,
+                      "compiler_sha256": binding["compiler_sha256"]},
+            "formal release identity helper differs from the selected source or admitted B3")
+    record = {"schema": "hepta.runtime.native-release-readback.v1", "status": "NATIVE_RELEASE_READBACK_PASS",
+              "package_sha256": package_sha, "package_bytes": len(package_bytes),
+              "finalize_receipt_sha256": sha256(finalize_bytes).hexdigest(),
+              "finalize": finalize, "native_installer_sha256": binding["native_installer_sha256"],
+              "release_profile": profile, "collection": layout,
+              "members": {name: {key: row[key] for key in ("bytes", "sha256", "mode")}
+                          for name, row in members.items()},
+              "all_member_bytes_modes_owners_and_single_links_verified": True,
+              "installed_verification_entry": {"name": installer_name,
+                                               **{key: members[installer_name][key]
+                                                  for key in ("bytes", "sha256", "mode")}},
               "installation": receipts, "manifest": value,
               "manifest_sha256": sha256(manifest_bytes).hexdigest(), "production_activated": False,
               "whole_agent_protocol_and_persistence_replaced": False, "whole_stack_rewritten_in_hia": False}
@@ -804,6 +1052,66 @@ def generic_call(transport, name, arguments, journal):
             if isinstance(value, dict):
                 return value
     raise RuntimeError("owner tool returned no complete JSON observation")
+
+
+FAILED_WORKER_CAPTURE_BYTES = 512 * 1024
+
+
+def retain_failed_worker_output(transport, job_id, output, journal):
+    """Read the existing operation only; retain binary bytes and original cursors."""
+    require(type(job_id) is str and re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.-]{0,191}", job_id),
+            "failed worker has an invalid original job identity")
+    directory = output / "failed-worker-output"
+    directory.mkdir(mode=0o700, exist_ok=True)
+    captured = {name: bytearray() for name in ("stdout", "stderr")}
+    observed = {name: None for name in captured}
+    receipt = {"job_id": job_id, "host": "loopback", "status": "HOLD",
+               "limit_per_stream": FAILED_WORKER_CAPTURE_BYTES, "read_calls": 0}
+    try:
+        for _ in range(FAILED_WORKER_CAPTURE_BYTES // 16384):
+            offsets = {name: len(raw) for name, raw in captured.items()}
+            reply = generic_call(transport, "process_read",
+                {"host": "loopback", "job_id": job_id, "limit": 16384,
+                 "stdout_offset": offsets["stdout"], "stderr_offset": offsets["stderr"]}, journal)
+            receipt["read_calls"] += 1
+            require(reply.get("job_id") == job_id, "failed worker read changed its original job")
+            progressed = False
+            for name in captured:
+                row = reply.get(name)
+                require(type(row) is dict and type(row.get("bytes_hex")) is str
+                        and len(row["bytes_hex"]) <= 32768,
+                        "failed worker read omitted complete binary stream bytes")
+                raw = bytes.fromhex(row["bytes_hex"])
+                require(len(raw) <= 16384 and type(row.get("offset")) is int
+                        and row["offset"] == offsets[name]
+                        and type(row.get("next_offset")) is int
+                        and row["next_offset"] == offsets[name] + len(raw)
+                        and type(row.get("size")) is int and row["size"] >= row["next_offset"]
+                        and type(row.get("eof")) is bool
+                        and (not row["eof"] or row["size"] == row["next_offset"]),
+                        "failed worker read changed its lossless stream cursor")
+                captured[name].extend(raw)
+                observed[name] = {key: row[key] for key in ("next_offset", "size", "eof")}
+                progressed = progressed or bool(raw)
+            if all(row["eof"] for row in observed.values()):
+                receipt["status"] = "COMPLETE"
+                break
+            require(progressed, "failed worker stream made no progress before EOF")
+        else:
+            receipt["status"] = "BOUNDED_PREFIX"
+    except Exception as exc:
+        receipt["error"] = {"type": type(exc).__name__, "message": str(exc)}
+        raise
+    finally:
+        receipt["streams"] = {}
+        for name, raw in captured.items():
+            path = directory / (job_id + "." + name)
+            with path.open("xb") as stream:
+                stream.write(raw)
+            receipt["streams"][name] = {"path": path.name, "retained_bytes": len(raw),
+                "sha256": sha256(raw).hexdigest(), "observation": observed[name]}
+        write_json(directory / (job_id + ".json"), receipt)
+    return receipt
 
 
 def job_ids(transport, journal):
@@ -1176,6 +1484,20 @@ def main(argv=None):
                         if observed.get("terminal_publication_confirmed") is not True:
                             cleanup_errors.append("original job termination unconfirmed: " + job_id)
                 report["cleanup_original_job_ids"] = cleanup_jobs
+
+                failed_jobs = {
+                    row["response"]["operation"]["job_id"]
+                    for row in (client.records if client is not None else [])
+                    if row.get("response", {}).get("status") == "unknown"
+                    and isinstance(row.get("response", {}).get("operation"), dict)
+                    and row["response"]["operation"].get("host") == "loopback"
+                    and isinstance(row["response"]["operation"].get("job_id"), str)
+                }
+                report["failed_worker_outputs"] = []
+                for job_id in sorted(failed_jobs):
+                    require(job_id in cleanup_jobs, "failed report named a foreign owner operation")
+                    report["failed_worker_outputs"].append(
+                        retain_failed_worker_output(transport, job_id, output, journal))
             except Exception as exc:
                 cleanup_errors.append("original job reconciliation: " + str(exc))
         if consumer is not None:

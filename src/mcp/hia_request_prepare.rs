@@ -49,6 +49,9 @@ const JOB_OPERATION_PATH: &str = "HIA_LOCAL_MCP_JOB_OPERATION_IMAGE";
 const JOB_OPERATION_SHA: &str = "HIA_LOCAL_MCP_JOB_OPERATION_SHA256";
 const JOB_PENDING_PATH: &str = "HIA_LOCAL_MCP_JOB_PENDING_IMAGE";
 const JOB_PENDING_SHA: &str = "HIA_LOCAL_MCP_JOB_PENDING_SHA256";
+const ADMISSION_CHUNK_BYTES: usize = 256 << 10;
+const ADMISSION_HASH_OUT: usize = 152;
+const ADMISSION_REPLY_MAX: usize = 16 << 10;
 
 pub(super) struct EncodedRequest {
 	pub(super) transport_arguments_sha256: String,
@@ -256,13 +259,175 @@ fn capture_policy_frame(
 	Ok(frame)
 }
 
-pub(super) async fn encode(catalog: &str, fragments: [&[u8]; 5]) -> Result<EncodedRequest> {
+fn prepare_image() -> Result<&'static File> {
 	static IMAGE: OnceLock<Result<File, String>> = OnceLock::new();
-	let image = IMAGE
+	IMAGE
 		.get_or_init(|| admit_executable(PATH, SHA).map_err(|error| error.to_string()))
 		.as_ref()
-		.map_err(|error| anyhow::anyhow!("HIA Worker encoder admission failed: {error}"))?;
-	encode_with(image, catalog, fragments).await
+		.map_err(|error| anyhow::anyhow!("HIA Worker encoder admission failed: {error}"))
+}
+
+pub(super) async fn encode(catalog: &str, fragments: [&[u8]; 5]) -> Result<EncodedRequest> {
+	encode_with(prepare_image()?, catalog, fragments).await
+}
+
+pub(super) async fn admission_failure(
+	preimage: &[u8],
+	tool: &str,
+	profile: Option<&str>,
+	observed: Option<&str>,
+	error: &str,
+) -> Result<serde_json::Value> {
+	admission_failure_with(prepare_image()?, preimage, tool, profile, observed, error).await
+}
+
+pub(super) async fn admission_failure_with(
+	image: &File,
+	preimage: &[u8],
+	tool: &str,
+	profile: Option<&str>,
+	observed: Option<&str>,
+	error: &str,
+) -> Result<serde_json::Value> {
+	// Rejected inputs may already exceed the normal Worker request bound. Carry
+	// complete canonical bytes through bounded native SHA calls without changing
+	// their identities or enlarging the existing helper deadline/frame limit.
+	let digest = admission_digest(image, preimage).await?;
+	let equal = match (profile, observed) {
+		(Some(left), Some(right)) => {
+			admission_equal(image, left.as_bytes(), right.as_bytes()).await?
+		}
+		_ => false,
+	};
+	let frame = admission_failure_frame(
+		tool,
+		profile.is_some(),
+		observed.is_some(),
+		equal,
+		&digest,
+		error,
+	);
+	let (status, output) = run_filter(image, &frame, ADMISSION_REPLY_MAX).await?;
+	ensure!(status.success(), "HIA refused the admission error frame");
+	let response: serde_json::Value =
+		serde_json::from_slice(&output).context("HIA omitted its admission error response")?;
+	ensure!(
+		response["request_id"] == format!("hia_{}", std::str::from_utf8(&digest)?)
+			&& response["status"] == "rejected"
+			&& response.get("operation").is_none(),
+		"HIA admission response changed its request or claimed an operation"
+	);
+	Ok(response)
+}
+
+async fn admission_digest(image: &File, preimage: &[u8]) -> Result<[u8; 64]> {
+	let mut offset = 0;
+	let mut state = [0_u8; 64];
+	loop {
+		let size = (preimage.len() - offset).min(ADMISSION_CHUNK_BYTES);
+		let end = offset + size;
+		let flags = u64::from(offset == 0) | (u64::from(end == preimage.len()) << 1);
+		let mut frame = Vec::with_capacity(96 + size);
+		frame.extend_from_slice(b"HIAAFH01");
+		for value in [flags, offset as u64, size as u64] {
+			frame.extend_from_slice(&value.to_le_bytes());
+		}
+		frame.extend_from_slice(&state);
+		frame.extend_from_slice(&preimage[offset..end]);
+		let (status, output) = run_filter(image, &frame, ADMISSION_HASH_OUT).await?;
+		ensure!(status.success(), "HIA refused the admission identity frame");
+		state = admission_hash_result(&output, flags, end)?;
+		if flags & 2 != 0 {
+			return Ok(output[88..].try_into()?);
+		}
+		offset = end;
+	}
+}
+
+fn admission_hash_result(output: &[u8], flags: u64, count: usize) -> Result<[u8; 64]> {
+	ensure!(
+		output.len() == ADMISSION_HASH_OUT
+			&& output.starts_with(b"HIAAHO01")
+			&& output[8..16] == flags.to_le_bytes()
+			&& output[16..24] == (count as u64).to_le_bytes(),
+		"HIA admission digest lost its original byte extent"
+	);
+	ensure!(
+		output[24..88]
+			.chunks_exact(8)
+			.all(|word| word[4..].iter().all(|&byte| byte == 0))
+			&& if flags & 2 != 0 {
+				valid_digest(&output[88..])
+			} else {
+				output[88..].iter().all(|&byte| byte == 0)
+			},
+		"HIA admission digest returned malformed chaining state"
+	);
+	Ok(output[24..88].try_into()?)
+}
+
+async fn admission_equal(image: &File, left: &[u8], right: &[u8]) -> Result<bool> {
+	let mut offset = 0;
+	loop {
+		let size = if left.len() == right.len() {
+			(left.len() - offset).min(ADMISSION_CHUNK_BYTES)
+		} else {
+			0
+		};
+		let end = offset + size;
+		let mut frame = Vec::with_capacity(40 + size * 2);
+		frame.extend_from_slice(b"HIAAFE01");
+		for value in [left.len(), right.len(), offset, size] {
+			frame.extend_from_slice(&(value as u64).to_le_bytes());
+		}
+		frame.extend_from_slice(&left[offset..end]);
+		frame.extend_from_slice(&right[offset..end]);
+		let (status, output) = run_filter(image, &frame, 24).await?;
+		ensure!(
+			status.success()
+				&& output.len() == 24
+				&& output.starts_with(b"HIAAEQ01")
+				&& output[16..24] == (end as u64).to_le_bytes(),
+			"HIA admission catalog comparison lost its byte extent"
+		);
+		match u64::from_le_bytes(output[8..16].try_into()?) {
+			0 => return Ok(false),
+			1 if end == left.len() && left.len() == right.len() => return Ok(true),
+			2 if end > offset && end < left.len() && left.len() == right.len() => offset = end,
+			_ => bail!("HIA admission catalog comparison returned an invalid decision"),
+		}
+	}
+}
+
+fn admission_failure_frame(
+	tool: &str,
+	profile: bool,
+	observed: bool,
+	equal: bool,
+	digest: &[u8; 64],
+	error: &str,
+) -> Vec<u8> {
+	// Four UTF-8 bytes per scalar guarantee this raw byte prefix contains the
+	// original first 2048 scalars. HIA alone finds scalar boundaries and escapes
+	// the message. Bytes after that boundary are intentionally irrelevant.
+	let tool_prefix = &tool.as_bytes()[..tool.len().min(17)];
+	let message = &error.as_bytes()[..error.len().min(4 * 2048)];
+	let mut frame = Vec::with_capacity(120 + tool_prefix.len() + message.len());
+	frame.extend_from_slice(b"HIAAFR01");
+	for value in [
+		u64::from(profile),
+		u64::from(observed),
+		u64::from(equal),
+		tool.len() as u64,
+		tool_prefix.len() as u64,
+		message.len() as u64,
+	] {
+		frame.extend_from_slice(&value.to_le_bytes());
+	}
+	frame.extend_from_slice(digest);
+	frame.extend_from_slice(tool_prefix);
+	frame.extend_from_slice(message);
+	frame
 }
 
 async fn encode_with(image: &File, catalog: &str, fragments: [&[u8]; 5]) -> Result<EncodedRequest> {

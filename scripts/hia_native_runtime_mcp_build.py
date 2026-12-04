@@ -1,8 +1,10 @@
 """Build the current fixed public HIA stdio executable from one source checkout.
 
-The default build includes 144 direct HIA members, the exact eight-member
+The default build includes 151 direct HIA members, the exact eight-member
 shared worker capability, and ninety-three native I/O dependency image instances plus four additional
-full-catalog HIA images inside the retained-catalog capability. It needs no existing worker or public binary. The
+full-catalog HIA images inside the retained-catalog capability. Its freshly compiled HIA service
+adds 61 runtime images, and its service-status helper adds eight. It needs no existing worker
+or public binary. The
 previous 58/91/102 graph qualifications keep their explicit frozen source views.
 """
 from pathlib import Path
@@ -65,12 +67,14 @@ def run_build_step(output, label, command):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--source", type=Path, default=ROOT)
-    for name in ("hepta", "output"):
+    for name in ("hepta", "output", "service-hepta", "service-cold"):
         parser.add_argument("--" + name, type=Path, required=True)
     parser.add_argument("--bootstrap", type=Path)
     parser.add_argument("--reuse-manifests", type=Path)
     args = parser.parse_args()
     source, hepta, output = args.source.resolve(strict=True), args.hepta.resolve(strict=True), args.output.absolute()
+    service_hepta = args.service_hepta.resolve(strict=True)
+    service_cold = args.service_cold.resolve(strict=True)
     require(sys.version_info[:2] == (3, 14), "Qualified Python authoring requires CPython 3.14.")
     require(source == ROOT, "Invoke the default builder from the source checkout being built.")
     require(not output.exists(), "Build output must be fresh.")
@@ -81,12 +85,14 @@ def main():
         require(SHA((args.bootstrap / "B3.image.bin").read_bytes()) == B3_SHA256, "Verified B3 bytes differ.")
     output.mkdir(parents=True)
     started = time.monotonic()
-    report = dict(schema="hepta.runtime.public249-inode-route.build.v1", status="RUNNING",
+    report = dict(schema="hepta.runtime.public325-hia-service-route.build.v1", status="RUNNING",
         source_binding_sha256=source_identity["manifest_sha256"], rust_executed=False,
         actual_target_handshake_compared=False, full_async_runtime_qualified=False,
         full_sdk_qualified=False, independent_cold_qualified=False, production_activated=False,
         old_path_removed=False, default_public_entrypoint=True,
-        dependency_sources="runtime_support/bellman_port")
+        dependency_sources="runtime_support/bellman_port",
+        service_compiler_source=str(service_hepta), service_cold_receipt=str(service_cold),
+        independent_service_compiler_source_required=True)
 
     def save():
         report["elapsed_seconds"] = time.monotonic() - started
@@ -94,7 +100,7 @@ def main():
 
     save()
     try:
-        require(len(MEMBERS) == 144 and len(EXTRA) == 98, "Fixed combined graph count changed.")
+        require(len(MEMBERS) == 151 and len(EXTRA) == 128, "Fixed combined graph count changed.")
         require(EXTRA[47:53] == ["batch_gateway", "batch_params", "batch_call", "batch_adapter", "batch_input", None]
                 and EXTRA[53:59] == ["target_shutdown", "current_get_info", "target_connection", None, None, "request_tasks"]
                 and EXTRA[59:64] == ["extract_gateway", "extract_params", "extract_call", "extract_adapter", None]
@@ -103,10 +109,14 @@ def main():
                 and EXTRA[71:73] == ["file_info_params", "binary_read_params"]
                 and EXTRA[73:83] == ["read_gateway", "read_ssh", "multi_read_params", "multi_read_plan",
                     "read_result", "read_wire", "read_bootstrap", "read_helpers", "read_serde_error", "jobs_audit"]
-                and EXTRA[83:] == ["health_gateway", "health_ssh", "health_params", "health_command", "health_result", "health_value",
+                and EXTRA[83:98] == ["health_gateway", "health_ssh", "health_params", "health_command", "health_result", "health_value",
                     "weight_profiles_gateway", "weight_profiles_value", "weight_profiles_params", "rea_profiles_gateway", "rea_profiles_value", "binary_upload_params",
-                    "binary_patch_inode_params", "inode_gateway", "inode_selector"],
-                "Fixed Batch/SDK descriptor bindings changed.")
+                    "binary_patch_inode_params", "inode_gateway", "inode_selector"]
+                and EXTRA[98:101] == ["hia_gateway", None, "hia_result"]
+                and EXTRA[101:120] == [None] * 19
+                and EXTRA[120:128] == ["service_gateway", "read_ssh", "service_params",
+                    "service_wire", "service_helpers", "service_pretty", None, None],
+                "Fixed Batch/SDK and public HIA/service descriptor bindings changed.")
         package = source / "runtime_support/bellman_port"
         require(SHA((package / "PACKAGE.json").read_bytes()) == PORT_PACKAGE_SHA256, "Fixed dependency package changed.")
         python = [sys.executable, "-I", "-S", "-B"]
@@ -125,20 +135,25 @@ def main():
         put(output / "reuse.json", reuse)
         manifest = build_runtime_mcp(hepta, output / "build", name="public-task-batch-extract", source_root=source,
             manifests=reuse or None, bellman_port_build=output / "port/build-v3",
-            bellman_port_package=package, bellman_worker_build=output / "worker")
+            bellman_port_package=package, bellman_worker_build=output / "worker",
+            service_hepta=service_hepta, service_cold=service_cold)
         raw = manifest.read_bytes()
         md = json.loads(raw)
-        require(md["physical_images"] == 148 and len(md["members"]) == 144 and md["runtime_hia_images"] == 249,
+        require(md["physical_images"] == 157 and len(md["members"]) == 151 and md["runtime_hia_images"] == 325,
                 "Combined physical or HIA count changed.")
         fresh = sum(row["fresh_compile"] is True for row in md["members"])
-        require(fresh == 144 - len(reuse), "Direct member compile/reuse count changed.")
+        require(fresh == 151 - len(reuse), "Direct member compile/reuse count changed.")
         binary = manifest.parent / md["elf"]
         require(SHA(binary.read_bytes()) == md["elf_sha256"], "Actual public binary identity changed.")
-        report.update(status="NATIVE_BUILD_PASS", physical_images=148, runtime_hia_images=249,
-            direct_hia_members=144, packed_hia_members=8, manifest=str(manifest),
+        report.update(status="NATIVE_BUILD_PASS", physical_images=157, runtime_hia_images=325,
+            direct_hia_members=151, packed_hia_members=8, manifest=str(manifest),
             manifest_sha256=SHA(raw), elf=str(binary), elf_bytes=binary.stat().st_size,
             elf_sha256=md["elf_sha256"], fresh_member_compiles=fresh, checked_reused_members=len(reuse),
             fresh_packed_member_compiles=8, bootstrap_reused=args.bootstrap is not None,
+            fresh_embedded_service_compiles=64, embedded_service_runtime_images=61,
+            fresh_service_helper_compiles=8, service_helper_runtime_images=8,
+            hia_worker_slots=[98,99,100], service_status_slots=list(range(120,126)),
+            public_hia_service_source_registered=True, public_hia_service_qualified=False,
             fresh_hia_link_and_pack=True, dependency_processes={"worker": worker_process, "port": port_process},
             target_get_info_integrated=True, target_serial_async_rw_framing_integrated=True,
             target_connection_lifecycle_integrated=True, target_connection_slot=55,

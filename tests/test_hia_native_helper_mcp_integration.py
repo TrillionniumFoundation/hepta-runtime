@@ -4,10 +4,15 @@
 """Source-custody controls for joint qualification; no process or native execution."""
 from __future__ import annotations
 
+import ast
+import base64
 import copy
-from hashlib import sha256
+from contextlib import contextmanager
+from hashlib import sha1, sha256
 import importlib.util
+import inspect
 import json
+import os
 from pathlib import Path
 import py_compile
 import struct
@@ -15,6 +20,8 @@ import subprocess
 import sys
 import tempfile
 import unittest
+import zlib
+from types import SimpleNamespace
 from unittest import mock
 
 
@@ -28,6 +35,28 @@ def written(path, value):
     raw = json.dumps(value, sort_keys=True, separators=(",", ":")).encode()
     path.write_bytes(raw)
     return sha256(raw).hexdigest()
+
+
+RELEASE_READER_FIXTURE = b'''"""Non-executable custody fixture, never a native collection decoder."""
+COLLECTION_LIMIT = 1073872896
+COLLECTION_VOLUME_LIMIT = 268435456
+COLLECTION_MANIFEST_LIMIT = 131072
+buffer_marker = "admitted"
+def package_members(raw):
+    raise AssertionError("fixture has no native package decoder")
+def collection_members(raw, expected_sha256):
+    raise AssertionError("fixture has no native collection decoder")
+'''
+
+
+def release_source_fixture(hepta, release_format="package"):
+    plan = hepta / integration.NATIVE_RELEASE_PLAN
+    plan.parent.mkdir(parents=True, exist_ok=True)
+    written(plan, {"release_format": release_format})
+    reader = hepta / integration.NATIVE_RELEASE_READER
+    reader.parent.mkdir(parents=True, exist_ok=True)
+    reader.write_bytes(RELEASE_READER_FIXTURE)
+    return plan
 
 
 class ColdSourceBindingTests(unittest.TestCase):
@@ -341,6 +370,71 @@ class NativeColdReadbackTests(unittest.TestCase):
         self.assertIn("hia-release-set", self.tools)
         self.assertEqual(binding["post_cold_tool_manifest_sha256"],
                          integration.digest(self.bootstrap / "toolchain.manifest.hiasxm"))
+        self.assertEqual(binding["native_release_profile"]["format"], "package")
+        self.assertIsNone(binding["native_release_profile"]["reader"])
+
+    def test_legacy_recipe_needs_neither_a_new_source_plan_nor_a_collection_reader(self):
+        for name in (integration.NATIVE_RELEASE_PLAN, integration.NATIVE_RELEASE_READER):
+            self.assertFalse((self.hepta / name).exists())
+            self.assertEqual(self.git("ls-tree", "HEAD", "--", name), "")
+        with mock.patch.object(integration, "native_release_source_file",
+                               side_effect=AssertionError("legacy must not open new source files")):
+            _, _, binding = self.admit()
+        self.assertEqual(binding["native_release_profile"], {
+            "format": "package", "plan": None, "reader": None,
+            "installer_name": "hia-release", "maximum_package_bytes": 256 * 1024 * 1024})
+        self.assertEqual(binding["native_installer_sha256"], integration.digest(self.bootstrap / "hia-release"))
+
+    def test_package_source_plan_keeps_older_or_absent_reader_apis(self):
+        plan = self.hepta / integration.NATIVE_RELEASE_PLAN
+        written(plan, {"release_format": "package"})
+        self.git("add", "--", integration.NATIVE_RELEASE_PLAN)
+        self.git("-c", "user.name=HIA test fixture", "-c", "user.email=fixture@example.invalid",
+                 "-c", "commit.gpgsign=false", "commit", "-qm", "package without reader")
+        for with_older_reader in (False, True):
+            with self.subTest(with_older_reader=with_older_reader):
+                if with_older_reader:
+                    reader = self.hepta / integration.NATIVE_RELEASE_READER
+                    reader.parent.mkdir(exist_ok=True)
+                    reader.write_bytes(b'def package_members(raw):\n    raise RuntimeError("never imported")\n')
+                    self.git("add", "--", integration.NATIVE_RELEASE_READER)
+                    self.git("-c", "user.name=HIA test fixture", "-c", "user.email=fixture@example.invalid",
+                             "-c", "commit.gpgsign=false", "commit", "-qm", "older package-only reader")
+                _, _, binding = self.admit()
+                self.assertEqual(binding["native_release_profile"]["format"], "package")
+                self.assertIsNone(binding["native_release_profile"]["reader"])
+
+    def test_missing_tracked_collection_plan_cannot_fall_back_to_legacy(self):
+        plan = release_source_fixture(self.hepta, "collection")
+        self.git("add", "--", integration.NATIVE_RELEASE_PLAN, integration.NATIVE_RELEASE_READER)
+        self.git("-c", "user.name=HIA test fixture", "-c", "user.email=fixture@example.invalid",
+                 "-c", "commit.gpgsign=false", "commit", "-qm", "tracked collection plan")
+        plan.unlink()
+        with self.assertRaises(FileNotFoundError):
+            self.admit()
+
+    def test_collection_source_plan_selects_and_binds_the_release_set_installer(self):
+        self.release_plan = release_source_fixture(self.hepta, "collection")
+        self.git("add", "--", integration.NATIVE_RELEASE_PLAN, integration.NATIVE_RELEASE_READER)
+        self.git("-c", "user.name=HIA test fixture", "-c", "user.email=fixture@example.invalid",
+                 "-c", "commit.gpgsign=false", "commit", "-qm", "collection reader fixture")
+        _, _, binding = self.admit()
+        self.assertEqual(binding["native_release_profile"]["format"], "collection")
+        self.assertEqual(binding["native_release_profile"]["installer_name"], "hia-release-set")
+        self.assertEqual(binding["native_installer_sha256"], integration.digest(self.bootstrap / "hia-release-set"))
+        self.assertEqual(binding["native_installer_bytes"], len(self.tools["hia-release-set"]))
+        self.assertEqual(binding["native_release_profile"]["maximum_package_bytes"], 1073872896)
+
+    def test_source_plan_cannot_hide_protocol_drift_with_assume_unchanged(self):
+        self.release_plan = release_source_fixture(self.hepta)
+        self.git("add", "--", integration.NATIVE_RELEASE_PLAN, integration.NATIVE_RELEASE_READER)
+        self.git("-c", "user.name=HIA test fixture", "-c", "user.email=fixture@example.invalid",
+                 "-c", "commit.gpgsign=false", "commit", "-qm", "package source plan fixture")
+        self.git("update-index", "--assume-unchanged", integration.NATIVE_RELEASE_PLAN)
+        written(self.release_plan, {"release_format": "collection"})
+        self.assertEqual(self.git("status", "--porcelain", "--untracked-files=no"), "")
+        with self.assertRaisesRegex(RuntimeError, "source differs from its selected Git blob"):
+            self.admit()
 
     def test_self_consistent_manifest_cannot_omit_a_source_published_role(self):
         del self.tools["hia-release-set"]
@@ -479,6 +573,74 @@ class NativeColdReadbackTests(unittest.TestCase):
                     integration.native_file_manifest(raw)
 
 
+class HistoricalNativeReleaseSourceTests(unittest.TestCase):
+    """Real historical source prerequisites, without claiming a cold execution."""
+
+    def test_frozen_5622_contract_and_recipe_select_legacy_without_new_files(self):
+        fixture = json.loads((Path(__file__).parent / "fixtures/hia_native_release_legacy_5622.json").read_bytes())
+        self.assertEqual(fixture["upstream_commit"], "5622dafbcfa10ad0c6f99214994ee7dcf71523e0")
+        self.assertEqual(fixture["upstream_tree"], "3987d656b5baf0138abe2ad8500f798a72bd45f5")
+        expected_blobs = {
+            "docs/HIA_SELFHOST_CORE_SUPPORT.json": "bc3baef34fd29f0ed5d35e495f7669d744dde41d",
+            "examples/hia_bootstrap/cold_build_sources.hiadat": "3b7f419db4e7bb61b4582d455b730f600287f0c2",
+            "examples/hia_bootstrap/cold_source_bootstrap_recipe.hiadat": "0df9bd13a4517c58e456ac6403484b5df2826c45"}
+        self.assertEqual(set(fixture["files"]), set(expected_blobs))
+        with tempfile.TemporaryDirectory() as directory:
+            hepta = Path(directory)
+            for name, row in fixture["files"].items():
+                self.assertEqual(row["encoding"], "base64+zlib")
+                raw = zlib.decompress(base64.b64decode(row["content"], validate=True))
+                self.assertEqual(len(raw), row["bytes"])
+                self.assertEqual(sha256(raw).hexdigest(), row["sha256"])
+                self.assertEqual(sha1(b"blob " + str(len(raw)).encode() + b"\0" + raw).hexdigest(),
+                                 expected_blobs[name])
+                self.assertEqual(row["git_blob"], expected_blobs[name])
+                path = hepta / name
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_bytes(raw)
+            contract_name = "docs/HIA_SELFHOST_CORE_SUPPORT.json"
+            contract = json.loads((hepta / contract_name).read_bytes())
+            self.assertEqual(contract["schema"], "hepta.hia.selfhost-core-support.v1")
+            native = contract["native_cold_qualification"]
+            self.assertEqual(native["schema"], "hepta.hia.selfhost-cold-replay.v2")
+            self.assertEqual(len(native["checks"]), 14)
+            self.assertEqual((native["qualification_wall_limit_seconds"], native["cleanup_wall_limit_seconds"]),
+                             (180, 3))
+            sources = {**contract["source_identity"]["files"], contract_name: integration.digest(hepta / contract_name)}
+            self.assertEqual(len(sources), 1278)
+            # Only these exact historical source blobs are materialized. The
+            # remaining 1275 files and any native outputs are not invented.
+            stages, tools = integration.native_execution_chain().recipe_layout(
+                hepta, "examples/hia_bootstrap/cold_source_bootstrap_recipe.hiadat", sources)
+            self.assertEqual(len(stages), 1)
+            self.assertEqual(set(tools), {"cold-inputs.receipt", "hia-source-build", "hia-release-owner",
+                "hia-subprocess", "hia-source-capture", "hia-release-build", "hia-source-bootstrap", "hia-release"})
+            self.assertEqual(tools["hia-release"], {"mode": 0o500, "maximum": 64 * 1024 * 1024})
+            def git(*args):
+                return subprocess.check_output(["git", "-C", str(hepta), *args])
+            git("init", "-q", "--template=", "--initial-branch=historical-source-subset-fixture")
+            git("add", ".")
+            git("-c", "user.name=HIA test fixture", "-c", "user.email=fixture@example.invalid",
+                "-c", "commit.gpgsign=false", "commit", "-qm", "exact historical source subset; no native products")
+            self.assertEqual(fixture["absent_at_upstream_commit"],
+                             [integration.NATIVE_RELEASE_PLAN, integration.NATIVE_RELEASE_READER])
+            for name in fixture["absent_at_upstream_commit"]:
+                self.assertNotIn(name, sources)
+                self.assertFalse((hepta / name).exists())
+                self.assertEqual(git("ls-tree", "HEAD", "--", name), b"")
+            self.assertEqual(integration.native_release_profile(hepta, tools), {
+                "format": "package", "plan": None, "reader": None,
+                "installer_name": "hia-release", "maximum_package_bytes": 256 * 1024 * 1024})
+
+    def test_complete_legacy_readback_source_is_retained_verbatim(self):
+        source = inspect.getsource(integration.native_legacy_release_identity).rstrip("\n")
+        source = source.replace("def native_legacy_release_identity(", "def native_release_identity(", 1)
+        self.assertEqual(len(source.encode()), 4240)
+        self.assertEqual(sha256(source.encode()).hexdigest(),
+                         "df3efa0a94f595d560daf75888ef3fd24d81a1cfc33c473f91ce1f0f01111a19")
+        self.assertIsInstance(ast.parse(source).body[0], ast.FunctionDef)
+
+
 class NativeReleaseReadbackTests(unittest.TestCase):
     """Mocked native command responses test orchestration, never qualification."""
 
@@ -603,6 +765,411 @@ class NativeReleaseReadbackTests(unittest.TestCase):
             with self.subTest(raw=raw):
                 with self.assertRaisesRegex(RuntimeError, "native JSON receipt"):
                     integration.native_json(raw)
+
+
+class NativeCollectionReleaseReadbackTests(unittest.TestCase):
+    """Mocked native command responses test orchestration, never qualification."""
+
+    release_format = "collection"
+
+    def setUp(self):
+        self.temporary = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temporary.cleanup)
+        self.root = Path(self.temporary.name).resolve()
+        self.hepta = self.root / "source"
+        source = self.hepta / "examples/hia_bootstrap/agent_identity.hepta"
+        source.parent.mkdir(parents=True)
+        source.write_bytes(b"non-executable identity source fixture")
+        self.bootstrap = self.root / "bootstrap"
+        self.bootstrap.mkdir()
+        self.installer_name = "hia-release-set" if self.release_format == "collection" else "hia-release"
+        self.installer_body = b"never-executable installer fixture"
+        self.installer = self.bootstrap / self.installer_name
+        self.installer.write_bytes(self.installer_body)
+        self.installer.chmod(0o500)
+        self.release_plan = release_source_fixture(self.hepta, self.release_format)
+        self.git("init", "-q", "--template=", "--initial-branch=fixture")
+        self.git("add", ".")
+        self.commit("release custody fixture")
+        self.binding = {"native_installer_sha256": integration.digest(self.installer),
+                        "native_installer_bytes": len(self.installer_body),
+                        "native_release_profile": integration.native_release_profile(self.hepta),
+                        "compiler_sha256": sha256(b"fixture B3").hexdigest()}
+        self.package = self.root / "store.hiapack"
+        self.finalize_path = self.root / "finalize.json"
+        self.output = self.root / "evidence"
+        self.output.mkdir()
+        self.image = b"non-executable helper fixture"
+        self.manifest = {"schema": "hepta.hia.agent-identity-native.v1",
+                         "image_path": "agent-identity.image.bin", "image_sha256": sha256(self.image).hexdigest(),
+                         "compiler_sha256": self.binding["compiler_sha256"], "source_sha256": integration.digest(source)}
+        self.extra_members = {"empty-data": b"", "payload-data": b"unrelated complete member fixture"}
+        self.save_package()
+        # Only the reader API and subprocess are mocked. The source plan/reader
+        # Git bindings and complete installed-file custody checks are real.
+        self.reader = SimpleNamespace(package_members=self.read_member_fixture,
+                                      collection_members=self.read_collection_fixture)
+        self.reader_patch = mock.patch.object(integration, "native_release_readers", return_value=self.reader)
+        self.reader_patch.start()
+        self.addCleanup(self.reader_patch.stop)
+
+    def git(self, *arguments):
+        return subprocess.check_output(["git", "-C", str(self.hepta), *arguments], text=True).strip()
+
+    def commit(self, message):
+        self.git("-c", "user.name=HIA test fixture", "-c", "user.email=fixture@example.invalid",
+                 "-c", "commit.gpgsign=false", "commit", "-qm", message)
+
+    def save_package(self):
+        self.member_bytes = {"agent-identity-manifest.json": integration.encoded(self.manifest),
+                             "agent-identity.image.bin": self.image,
+                             self.installer_name: self.installer_body, **self.extra_members}
+        raw, self.members = bytearray(b"non-executable member-custody fixture; not a native wire\n"), {}
+        for name, body in sorted(self.member_bytes.items()):
+            self.members[name] = {"offset": len(raw), "bytes": len(body), "sha256": sha256(body).hexdigest(),
+                                  "mode": 0o500 if name == self.installer_name else 0o400}
+            raw.extend(body)
+        if self.package.exists():
+            self.package.chmod(0o600)
+        self.package.write_bytes(raw)
+        self.package.chmod(0o400)
+        self.package_sha = integration.digest(self.package)
+        self.finalize = {"schema": ("hepta.hia.release-set-finalize.v1" if self.release_format == "collection"
+                                    else "hepta.hia.release-finalize.v1"), "sha256": self.package_sha,
+                         "bytes": len(raw), "files": len(self.members),
+                         "published": True, "source_attested": True}
+        if self.release_format == "collection":
+            self.finalize["volumes"] = 2
+        written(self.finalize_path, self.finalize)
+
+    def read_member_fixture(self, raw):
+        self.assertEqual(raw, self.package.read_bytes())
+        return copy.deepcopy(self.members)
+
+    def read_collection_fixture(self, raw, expected):
+        self.assertEqual(expected, self.package_sha)
+        return self.read_member_fixture(raw), {"volumes": 2, "members": len(self.members)}
+
+    @contextmanager
+    def native_commands(self, *, side_effect=None, return_value=mock.DEFAULT):
+        """Keep real immutable Git reads outside the mocked native command calls."""
+        original_run = subprocess.run
+        native = mock.Mock(side_effect=side_effect, return_value=return_value)
+
+        def dispatch(argv, *args, **kwargs):
+            if argv and argv[0] == "git":
+                return original_run(argv, *args, **kwargs)
+            return native(argv, *args, **kwargs)
+
+        with mock.patch.object(integration.subprocess, "run", side_effect=dispatch):
+            yield native
+
+    def native_response_fixture(self, argv, **kwargs):
+        release = self.output / "installed-release" / self.package_sha
+        entry = self.installer if argv[1] == "install" else release / self.installer_name
+        self.assertEqual(argv, [str(entry), argv[1],
+                               str(self.output / "installed-release"), self.package_sha])
+        self.assertEqual(kwargs["env"]["PATH"], "")
+        self.assertEqual(kwargs["input"], self.package.read_bytes())
+        self.assertEqual(kwargs["timeout"], 180)
+        if argv[1] == "install":
+            release.mkdir()
+            for name, body in self.member_bytes.items():
+                path = release / name
+                path.write_bytes(body)
+                path.chmod(self.members[name]["mode"])
+            release.chmod(0o500)
+        value = {"schema": ("hepta.hia.release-set-install.v1" if self.release_format == "collection"
+                             else "hepta.hia.release-install.v1"), "sha256": self.package_sha,
+                 "files": len(self.members), "bytes": self.package.stat().st_size,
+                 "published": argv[1] == "install"}
+        if self.release_format == "collection":
+            value["volumes"] = 2
+        return subprocess.CompletedProcess(argv, 0, integration.encoded(value), b"")
+
+    def readback(self):
+        return integration.native_release_identity(self.hepta, self.bootstrap, self.package,
+                                                   self.finalize_path, self.output, self.binding)
+
+    def test_formal_package_is_installed_then_verified_with_empty_PATH(self):
+        # Three links are the documented native finalizer output, not a source
+        # input defect. All bytes still have to match the publication receipt.
+        for name in ("work-package", "authority-package"):
+            (self.root / name).hardlink_to(self.package)
+        with self.native_commands(side_effect=self.native_response_fixture) as run:
+            manifest, record = self.readback()
+        self.assertEqual([call.args[0][1] for call in run.call_args_list], ["install", "verify"])
+        self.assertEqual(manifest.name, "agent-identity-manifest.json")
+        self.assertEqual(record["package_sha256"], self.package_sha)
+        self.assertEqual(record["manifest"], self.manifest)
+        self.assertIs(record["whole_stack_rewritten_in_hia"], False)
+        self.assertIs(record["production_activated"], False)
+        self.assertIs(record["all_member_bytes_modes_owners_and_single_links_verified"], True)
+        self.assertEqual(set(record["members"]), set(self.member_bytes))
+        self.assertEqual(record["release_profile"]["format"], self.release_format)
+        self.assertEqual(run.call_args_list[1].args[0][0],
+                         str(self.output / "installed-release" / self.package_sha / self.installer_name))
+
+    def test_package_and_source_attestation_receipt_are_checked_before_execution(self):
+        for field, value in (("sha256", "f" * 64), ("bytes", self.finalize["bytes"] + 1),
+                             ("files", 0), ("files", True), ("published", False),
+                             ("source_attested", False), ("schema", "hepta.hia.release-install.v1")):
+            with self.subTest(field=field, value=value):
+                written(self.finalize_path, {**self.finalize, field: value})
+                with self.native_commands() as run:
+                    with self.assertRaisesRegex(RuntimeError, "source-attested publication receipt"):
+                        self.readback()
+                run.assert_not_called()
+                self.assertFalse((self.output / "installed-release").exists())
+
+    def test_installer_drift_after_cold_admission_prevents_execution(self):
+        self.installer.chmod(0o600)
+        self.installer.write_bytes(b"different fixture")
+        self.installer.chmod(0o500)
+        with self.native_commands() as run:
+            with self.assertRaisesRegex(RuntimeError, "installer changed after post-cold admission"):
+                self.readback()
+        run.assert_not_called()
+
+    def test_packed_installer_uses_the_native_capture_bound_during_readback(self):
+        self.installer.chmod(0o600)
+        self.installer.write_bytes(b"x" * (1024 * 1024 + 1))
+        self.installer.chmod(0o500)
+        self.binding["native_installer_sha256"] = integration.digest(self.installer)
+        self.binding["native_installer_bytes"] = self.installer.stat().st_size
+        with self.native_commands(side_effect=self.native_response_fixture) as run:
+            _, record = self.readback()
+        self.assertEqual(run.call_count, 2)
+        self.assertEqual(record["native_installer_sha256"], self.binding["native_installer_sha256"])
+
+    def test_failed_install_is_retained_and_never_retried_or_verified(self):
+        failed = subprocess.CompletedProcess([], 14, b"partial original receipt", b"original refusal")
+        with self.native_commands(return_value=failed) as run:
+            with self.assertRaisesRegex(RuntimeError, "native release install did not complete"):
+                self.readback()
+        self.assertEqual(run.call_count, 1)
+        self.assertEqual((self.output / "release-install.stdout.json").read_bytes(), failed.stdout)
+        self.assertEqual((self.output / "release-install.stderr.log").read_bytes(), failed.stderr)
+
+    def test_foreign_helper_compiler_is_refused_after_installation_readback(self):
+        self.manifest["compiler_sha256"] = "a" * 64
+        self.save_package()
+        with self.native_commands(side_effect=self.native_response_fixture) as run:
+            with self.assertRaisesRegex(RuntimeError, "helper differs from the selected source or admitted B3"):
+                self.readback()
+        self.assertEqual(run.call_count, 2)
+
+    def test_verify_must_return_its_exact_original_package_and_false_publication(self):
+        def changed(argv, **kwargs):
+            result = self.native_response_fixture(argv, **kwargs)
+            if argv[1] == "verify":
+                value = json.loads(result.stdout)
+                value["published"] = True
+                result.stdout = integration.encoded(value)
+            return result
+        with self.native_commands(side_effect=changed):
+            with self.assertRaisesRegex(RuntimeError, "native release verify receipt differs"):
+                self.readback()
+
+    def test_receipt_json_rejects_duplicate_keys_and_non_JSON_numbers(self):
+        for raw in (b'{"published":false,"published":true}', b'{"bytes":NaN}', b'{"bytes":Infinity}'):
+            with self.subTest(raw=raw):
+                with self.assertRaisesRegex(RuntimeError, "native JSON receipt"):
+                    integration.native_json(raw)
+
+
+    def test_committed_profile_change_after_admission_cannot_choose_another_installer(self):
+        written(self.release_plan, {"release_format": "collection" if self.release_format == "package" else "package"})
+        self.git("add", "--", integration.NATIVE_RELEASE_PLAN)
+        self.commit("changed source profile")
+        with self.native_commands() as run:
+            with self.assertRaisesRegex(RuntimeError, "profile changed after post-cold admission"):
+                self.readback()
+        run.assert_not_called()
+
+    def test_receipt_cannot_override_the_source_protocol(self):
+        changed = dict(self.finalize)
+        if self.release_format == "package":
+            changed.update(schema="hepta.hia.release-set-finalize.v1", volumes=2)
+        else:
+            changed["schema"] = "hepta.hia.release-finalize.v1"
+            changed.pop("volumes")
+        written(self.finalize_path, changed)
+        with self.native_commands() as run:
+            with self.assertRaisesRegex(RuntimeError, "source-attested publication receipt"):
+                self.readback()
+        run.assert_not_called()
+
+    def test_profile_extent_is_enforced_before_capture_or_execution(self):
+        self.package.chmod(0o600)
+        with self.package.open("r+b") as stream:
+            stream.truncate(self.binding["native_release_profile"]["maximum_package_bytes"] + 1)
+        self.package.chmod(0o400)
+        with self.native_commands() as run:
+            with self.assertRaisesRegex(RuntimeError, "file type or extent"):
+                self.readback()
+        run.assert_not_called()
+        self.assertEqual(self.binding["native_release_profile"]["maximum_package_bytes"],
+                         1073872896 if self.release_format == "collection" else 268435456)
+
+    def test_installer_mode_and_link_identity_are_required_before_execution(self):
+        self.installer.chmod(0o700)
+        with self.native_commands() as run:
+            with self.assertRaisesRegex(RuntimeError, "file owner or mode differs"):
+                self.readback()
+        run.assert_not_called()
+        self.installer.chmod(0o500)
+        (self.root / "linked-installer").hardlink_to(self.installer)
+        with self.native_commands() as run:
+            with self.assertRaisesRegex(RuntimeError, "file type or extent"):
+                self.readback()
+        run.assert_not_called()
+
+    def test_every_installed_member_is_checked_before_verify(self):
+        for mutation in ("bytes", "mode", "missing", "extra", "symlink", "hardlink", "directory-mode"):
+            with self.subTest(mutation=mutation):
+                self.output = self.root / ("evidence-" + mutation)
+                self.output.mkdir()
+
+                def changed(argv, **kwargs):
+                    result = self.native_response_fixture(argv, **kwargs)
+                    self.assertEqual(argv[1], "install")
+                    release = self.output / "installed-release" / self.package_sha
+                    release.chmod(0o700)
+                    target = release / "payload-data"
+                    if mutation == "bytes":
+                        target.chmod(0o600)
+                        target.write_bytes(b"different retained member")
+                        target.chmod(0o400)
+                    elif mutation == "mode":
+                        target.chmod(0o500)
+                    elif mutation == "missing":
+                        target.unlink()
+                    elif mutation == "extra":
+                        (release / "unpublished").write_bytes(b"extra")
+                    elif mutation in {"symlink", "hardlink"}:
+                        outside = self.root / ("outside-" + mutation)
+                        outside.write_bytes(target.read_bytes())
+                        outside.chmod(0o400)
+                        target.unlink()
+                        if mutation == "symlink":
+                            target.symlink_to(outside)
+                        else:
+                            target.hardlink_to(outside)
+                    release.chmod(0o700 if mutation == "directory-mode" else 0o500)
+                    return result
+
+                with self.native_commands(side_effect=changed) as run:
+                    with self.assertRaises(RuntimeError):
+                        self.readback()
+                self.assertEqual(run.call_count, 1)
+
+    def test_installed_owner_must_be_this_caller_before_verify(self):
+        actual_uid = os.geteuid()
+        owner = mock.patch.object(integration.os, "geteuid", return_value=actual_uid + 1)
+
+        def changed(argv, **kwargs):
+            result = self.native_response_fixture(argv, **kwargs)
+            owner.start()
+            return result
+
+        try:
+            with self.native_commands(side_effect=changed) as run:
+                with self.assertRaisesRegex(RuntimeError, "installed directory"):
+                    self.readback()
+            self.assertEqual(run.call_count, 1)
+        finally:
+            owner.stop()
+
+    def test_verify_cannot_change_an_unrelated_installed_member(self):
+        def changed(argv, **kwargs):
+            result = self.native_response_fixture(argv, **kwargs)
+            if argv[1] == "verify":
+                target = self.output / "installed-release" / self.package_sha / "payload-data"
+                target.chmod(0o600)
+                target.write_bytes(b"changed during native verification")
+                target.chmod(0o400)
+            return result
+
+        with self.native_commands(side_effect=changed) as run:
+            with self.assertRaises(RuntimeError):
+                self.readback()
+        self.assertEqual(run.call_count, 2)
+
+    def test_complete_384_member_inventory_is_checked(self):
+        self.extra_members = {"payload-%03d" % index: b"member" + bytes([index % 256])
+                              for index in range(381)}
+        self.save_package()
+        with self.native_commands(side_effect=self.native_response_fixture):
+            _, record = self.readback()
+        self.assertEqual(len(record["members"]), 384)
+        self.assertEqual(record["installation"]["verify"]["files"], 384)
+
+    def test_unbounded_or_foreign_member_table_is_refused_before_installation(self):
+        for mutation in ("count", "unsafe-name", "payload-pin", "offset"):
+            with self.subTest(mutation=mutation):
+                original = copy.deepcopy(self.members)
+                if mutation == "count":
+                    self.members.pop("payload-data")
+                elif mutation == "unsafe-name":
+                    self.members = {"../escape": row for row in self.members.values()}
+                    self.finalize["files"] = 1
+                    written(self.finalize_path, self.finalize)
+                elif mutation == "payload-pin":
+                    self.members["payload-data"]["sha256"] = "f" * 64
+                else:
+                    self.members["payload-data"]["offset"] = len(self.package.read_bytes()) + 1
+                with self.native_commands() as run:
+                    with self.assertRaises(RuntimeError):
+                        self.readback()
+                run.assert_not_called()
+                self.members = original
+                self.finalize["files"] = len(original)
+                written(self.finalize_path, self.finalize)
+
+    def test_reader_cache_and_replaced_disk_source_cannot_replace_the_admitted_buffer(self):
+        self.reader_patch.stop()
+        reader = self.hepta / integration.NATIVE_RELEASE_READER
+        original = reader.read_bytes()
+        before = reader.stat()
+        poison = b'raise RuntimeError("unadmitted bytecode executed")\n'
+        reader.write_bytes(poison.ljust(len(original), b" "))
+        os.utime(reader, ns=(before.st_atime_ns, before.st_mtime_ns))
+        py_compile.compile(str(reader), doraise=True)
+        reader.write_bytes(original)
+        os.utime(reader, ns=(before.st_atime_ns, before.st_mtime_ns))
+        source_file = integration.native_release_source_file
+
+        def replaced(*args, **kwargs):
+            result = source_file(*args, **kwargs)
+            reader.write_bytes(b'raise RuntimeError("source reopened after admission")\n')
+            return result
+
+        with mock.patch.object(integration, "native_release_source_file", side_effect=replaced):
+            module = integration.native_release_readers(self.hepta, self.binding["native_release_profile"]["reader"])
+        self.assertEqual(module.buffer_marker, "admitted")
+
+    def test_collection_volume_receipts_must_match_complete_layout(self):
+        for value in (True, 0, 5, 1):
+            with self.subTest(volumes=value):
+                written(self.finalize_path, {**self.finalize, "volumes": value})
+                with self.native_commands() as run:
+                    with self.assertRaises(RuntimeError):
+                        self.readback()
+                run.assert_not_called()
+
+    def test_native_installer_cannot_return_another_collection_volume_count(self):
+        def changed(argv, **kwargs):
+            result = self.native_response_fixture(argv, **kwargs)
+            receipt = json.loads(result.stdout)
+            receipt["volumes"] = True
+            result.stdout = integration.encoded(receipt)
+            return result
+
+        with self.native_commands(side_effect=changed) as run:
+            with self.assertRaisesRegex(RuntimeError, "install receipt differs"):
+                self.readback()
+        self.assertEqual(run.call_count, 1)
 
 
 class SourceImportBindingTests(unittest.TestCase):
@@ -759,6 +1326,74 @@ class SourceImportBindingTests(unittest.TestCase):
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("loaded before source admission", result.stderr)
         self.assertFalse((self.root / "private-cache").exists())
+
+
+
+class FailedWorkerOutputControls(unittest.TestCase):
+    def test_complete_binary_output_is_retained_from_the_same_original_job(self):
+        stdout, stderr = bytes((0, 255)) * 9000, b"diagnostic" + bytes((0,))
+        calls = []
+        def read(_transport, tool, arguments, _journal):
+            self.assertEqual(tool, "process_read")
+            self.assertEqual(arguments["job_id"], "original-1")
+            self.assertEqual(arguments["host"], "loopback")
+            calls.append(arguments)
+            reply = {"job_id": "original-1"}
+            for name, source in (("stdout", stdout), ("stderr", stderr)):
+                offset = arguments[name + "_offset"]
+                raw = source[offset:offset + arguments["limit"]]
+                reply[name] = {"bytes_hex": raw.hex(), "offset": offset,
+                    "next_offset": offset + len(raw), "size": len(source),
+                    "eof": offset + len(raw) == len(source)}
+            return reply
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            with mock.patch.object(integration, "generic_call", side_effect=read):
+                receipt = integration.retain_failed_worker_output(None, "original-1", root, None)
+            self.assertEqual(receipt["status"], "COMPLETE")
+            self.assertEqual(len(calls), 2)
+            for name, expected in (("stdout", stdout), ("stderr", stderr)):
+                self.assertEqual((root / "failed-worker-output" / ("original-1." + name)).read_bytes(), expected)
+                self.assertEqual(receipt["streams"][name]["sha256"], sha256(expected).hexdigest())
+            self.assertEqual(calls[1]["stdout_offset"], 16384)
+            self.assertEqual(calls[1]["stderr_offset"], len(stderr))
+
+    def test_foreign_job_and_changed_or_stalled_cursors_cannot_claim_complete(self):
+        original = {"job_id": "original-1", **{
+            name: {"bytes_hex": "", "offset": 0, "next_offset": 0, "size": 0, "eof": True}
+            for name in ("stdout", "stderr")}}
+        for kind in ("job", "offset", "next_offset", "stall"):
+            with self.subTest(kind=kind), tempfile.TemporaryDirectory() as temporary:
+                reply = copy.deepcopy(original)
+                if kind == "job":
+                    reply["job_id"] = "foreign-1"
+                elif kind == "stall":
+                    reply["stdout"].update(size=1, eof=False)
+                else:
+                    reply["stdout"][kind] = 1
+                with mock.patch.object(integration, "generic_call", return_value=reply):
+                    with self.assertRaises(RuntimeError):
+                        integration.retain_failed_worker_output(None, "original-1", Path(temporary), None)
+                receipt = json.loads((Path(temporary) / "failed-worker-output/original-1.json").read_bytes())
+                self.assertEqual(receipt["status"], "HOLD")
+                self.assertIn("error", receipt)
+
+    def test_oversized_output_is_an_explicit_bounded_prefix(self):
+        def read(_transport, _tool, arguments, _journal):
+            offset = arguments["stdout_offset"]
+            return {"job_id": "original-1", "stdout": {
+                "bytes_hex": (b"x" * 16384).hex(), "offset": offset,
+                "next_offset": offset + 16384, "size": integration.FAILED_WORKER_CAPTURE_BYTES + 1,
+                "eof": False}, "stderr": {
+                "bytes_hex": "", "offset": 0, "next_offset": 0, "size": 0, "eof": True}}
+        with tempfile.TemporaryDirectory() as temporary:
+            with mock.patch.object(integration, "generic_call", side_effect=read):
+                receipt = integration.retain_failed_worker_output(None, "original-1", Path(temporary), None)
+            self.assertEqual(receipt["status"], "BOUNDED_PREFIX")
+            self.assertEqual(receipt["read_calls"], 32)
+            self.assertEqual(receipt["streams"]["stdout"]["retained_bytes"],
+                             integration.FAILED_WORKER_CAPTURE_BYTES)
+            self.assertFalse(receipt["streams"]["stdout"]["observation"]["eof"])
 
 
 if __name__ == "__main__":

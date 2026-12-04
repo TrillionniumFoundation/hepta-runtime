@@ -39,32 +39,261 @@ CATALOG_TESTS_CURRENT_PIN = {"bytes": 11847, "sha256": "88dd6477e6f2b86180781596
                              "git_blob": "ae26f785a84587a9f6e5b1303ead438e7b068c12", "mode": 0o644}
 CATALOG_TESTS_REFERENCE_PIN = {"bytes": 10387, "sha256": "0b20969043674adef9aabfb7c32de9b50a3ff37b9548379724eeb5aaad517bbc",
                                "git_blob": "32c0f791934f6f38bf6b76e541b9e94706c36000", "mode": 0o644}
-SSH_NATIVE_PROFILE = "tests/hia_native/historical_public58/INODE_PROJECTION.json"
-SSH_NATIVE_PROFILE_PIN = {
-    "bytes": 162623, "sha256": "0552a7f6896d6eb65ae6fae89f0a40e2b9a9e47dd2d61c39b93e9abf1d12f139",
-    "git_blob": "e6d392408cea5d5d63bb727a35bcbf6aa6fe5c67", "mode": 0o644,
+NATIVE_BINDING = "native/runtime_mcp_sources.json"
+NATIVE_BINDING_CURRENT_PIN = {"bytes": 327818, "sha256": "15e70039a539089dcce04b6b4ffe84a2ba9d53d450c435b1ba88ed5cc88f4ebc",
+                              "git_blob": "b59972c01f1aaf30588fad983341af207c827eba"}
+NATIVE_BINDING_PRIOR_PIN = {"bytes": 324359, "sha256": "a890e50040e5101278cae6323cff43bb76f8a1d297459c5d3affb0efaa54745b",
+                            "git_blob": "47a5501f4bae5acc410e97e67e6735a918f85a95"}
+NATIVE_PUBLIC_PRIOR_ROOT = "authoring/public_hia_worker_v1/public_base/"
+NATIVE_PUBLIC_BINDING = 'native/runtime_mcp_sources.json'
+NATIVE_PUBLIC_BINDING_PIN = {'bytes': 373058, 'sha256': '0fb9f3e367cef6d335d376235b3cda25d1c06d6d876a57c89bbdec58d775c57b', 'git_blob': '5fec7d865f9b566498bfcb33bff48c3ada908e95'}
+NATIVE_PUBLIC_HELPER = 'scripts/hia_native_public_source.py'
+NATIVE_PUBLIC_HELPER_PIN = {'bytes': 17597, 'sha256': '2b13a99535639b9fce0a01bdf073e76919c5c71a9856db011bbc3b59f9765e95', 'git_blob': '8ceafc86a7ce652058f87bc6d7a63683663ffaa5'}
+NATIVE_PUBLIC_MAP = '.github/scripts/hia_runtime_public_source_relation.json'
+NATIVE_PUBLIC_MAP_PIN = {'bytes': 91041, 'sha256': '69826be14563004646d4955050dccca8fb71fefce27299d70879993b9e557d36', 'git_blob': 'e597b0298aede6db44fd669855c2b8cc75097366'}
+NATIVE_CATALOG_HELPER = "scripts/hia_native_current_catalog.py"
+NATIVE_CATALOG_HELPER_PIN = {"bytes": 14907, "sha256": "71467327081a446cc0437234ff90f964e395b112dffb004da7db4886afbeab85",
+                             "git_blob": "ea823a331c7d78125a6a01849b07996b1a0a6bef"}
+NATIVE_PRIOR_ROOT = "authoring/current_hia_catalog_v1/public_base/"
+NATIVE_PRIOR_BUILDER = "scripts/public_nine_build.py"
+NATIVE_PRIOR_BUILDER_PIN = {"bytes": 44204, "sha256": "6ab24bf48a1e92ea94bd4373b08292b9f3a70333b4e55d4551f112fec42efe79",
+                            "git_blob": "9f55a2703fd123dde794e950a6b492e0541a8e59"}
+NATIVE_INODE_PROFILE = "tests/hia_native/historical_public58/INODE_PROJECTION.json"
+NATIVE_INODE_PROFILE_PIN = {"bytes": 162623, "sha256": "0552a7f6896d6eb65ae6fae89f0a40e2b9a9e47dd2d61c39b93e9abf1d12f139",
+                            "git_blob": "e6d392408cea5d5d63bb727a35bcbf6aa6fe5c67"}
+NATIVE_CATALOG_MEMBER = "native/config_validation_span_hia_catalog_v1.hepta"
+NATIVE_CATALOG_MEMBER_PIN = {"bytes": 410970, "sha256": "4a21d79f3307a2e77fa6bac513d2ca410ed0d9394759e159dd2c1bab9ac6ecee",
+                             "git_blob": "3c14611fda7e115827ac2e6b1b3945fe95de82b3"}
+# These complete, reviewed SSH source tuples are outside the old public graph.
+# They remain in the current source and are excluded only from its historical
+# admission copy. Neither this relation nor the old reader qualifies them.
+NATIVE_SSH_POLICY = {"bytes": 39884, "sha256": "dc1e50147ac55bbf00747c213c8cf0b171301f7edcca7a68177190278ed3d4aa",
+                     "git_blob": "09672476edaab7da40f8b96ce8336a2df92da360"}
+NATIVE_SSH_FDPASS_ASSEMBLY_V2 = {"bytes": 977,
+    "sha256": "a94b4351b3e314b4debb3611c2d8b7b6d3c3482d148f2b46853a949ca3cfc27e",
+    "git_blob": "20fe45bfdb095338d5917dab08475664fa7d7a5b"}
+# Retained native/ data and documentation are copied unchanged. Every other
+# suffix belongs to the implementation domain, including C and assembly, and
+# must be part of one complete reviewed tuple before the private projection.
+NATIVE_DATA_SUFFIXES = frozenset({".json", ".md", ".txt", ".pseudo"})
+NATIVE_SSH_PROFILES = {
+    "none": {},
+    "87be943": {
+        "native/ssh_proxy_policy.hepta": NATIVE_SSH_POLICY,
+        "native/ssh_proxy_inventory.hepta": {"bytes": 170102,
+            "sha256": "bf013251e450793694251195eaec4e00a0365e06969653a98a0e31feb53a15c6",
+            "git_blob": "41b8cb19e9121c5beeb80e3bd70666f10c97a7f3"},
+        "native/ssh_proxy_fdpass_linux.c": {"bytes": 14617,
+            "sha256": "2ede0025f5a0b1d56b9d9775f22533e449d1d61edcc9c4aa784399884a25330a",
+            "git_blob": "d298b93b98aeff08723c589d1e22d062be379e8c"},
+        "native/ssh_proxy_fdpass_linux.S": {"bytes": 714,
+            "sha256": "608832e7bfc435143677c0291f7f26dd0ec23b61235d3545f55a7e009d236fd0",
+            "git_blob": "de122889ad6ffb08b9ec64d90fbdb21cff59aa4e"},
+    },
+    "5c36929": {
+        "native/ssh_proxy_policy.hepta": NATIVE_SSH_POLICY,
+        "native/ssh_proxy_inventory.hepta": {"bytes": 275204,
+            "sha256": "75f0bf6ac8ac315f6948f20c8ee66a50f941cdc39eb206f438d81f267a7db7b7",
+            "git_blob": "31b0e3e7d5ce777568385f64ae0fcc6dc5e8f524"},
+        "native/ssh_proxy_diagnostics.hepta": {"bytes": 271177,
+            "sha256": "6b4a7805579c1b3228422ab2dd86d7d9f9782da01779f71035deffbde52a7a42",
+            "git_blob": "83604dfb8a2903608e9e4af9ba28b72995603319"},
+        "native/ssh_proxy_fdpass_linux.c": {"bytes": 27241,
+            "sha256": "9b44f52f4c43e3ccc4947d1147305d32c27cf50583a0e832d0babd332a93c1bd",
+            "git_blob": "ba57e7b146292a3a5cce76b6323fbf22f08d0a7c"},
+        "native/ssh_proxy_fdpass_linux.S": NATIVE_SSH_FDPASS_ASSEMBLY_V2,
+    },
+    "7cbee2d": {
+        "native/ssh_proxy_policy.hepta": NATIVE_SSH_POLICY,
+        "native/ssh_proxy_inventory.hepta": {"bytes": 290882,
+            "sha256": "e5dea74b80ddf8ed3acb5db8654bd9ef45d9dbf8047b1c39a36e0d735606bc42",
+            "git_blob": "876dafde4d72787a3bcfde4dbc5b183abd5b34eb"},
+        "native/ssh_proxy_diagnostics.hepta": {"bytes": 353871,
+            "sha256": "df1aafba24687a15a2193ce1ee8c1e6e6152273bc656bdfcf3ca5d1ac6ab2963",
+            "git_blob": "75a6e1365935bbc059b58267cd028975d750d333"},
+        "native/ssh_proxy_fdpass_linux.c": {"bytes": 28838,
+            "sha256": "95020a079c2c7e12b7881d075bf6966da34fa3246b59236143488a10ed255b04",
+            "git_blob": "776c417b271225972a704735e9d3edc35336f57c"},
+        "native/ssh_proxy_fdpass_linux.S": NATIVE_SSH_FDPASS_ASSEMBLY_V2,
+    },
+    "ad205ba": {
+        "native/ssh_proxy_policy.hepta": NATIVE_SSH_POLICY,
+        "native/ssh_proxy_inventory.hepta": {"bytes": 291203,
+            "sha256": "2f7c6991cb6e99a896a0780096ab67c3257b5131470cc92073fbf390fffa6a00",
+            "git_blob": "4ffd11645116d39ddde67dd50501680d26b42b36"},
+        "native/ssh_proxy_diagnostics.hepta": {"bytes": 385048,
+            "sha256": "134a13ac8af4bcacb004b6bc780754e903d1f36227e22a45c49b09e4b562f6bf",
+            "git_blob": "f834b973233935965fa87b9ca2503a0425197c20"},
+        "native/ssh_proxy_fdpass_linux.c": {"bytes": 29747,
+            "sha256": "1e8e318cf9297153ad707f6765483f4cc631781989b7a634ac0cb17bef63606a",
+            "git_blob": "08d2691a530d0f4e1b6c946cfd99636431dcf1de"},
+        "native/ssh_proxy_fdpass_linux.S": NATIVE_SSH_FDPASS_ASSEMBLY_V2,
+    },
+    # d570c91 retains these exact five fb22610 inputs; it is the same profile.
+    "fb22610": {
+        "native/ssh_proxy_policy.hepta": NATIVE_SSH_POLICY,
+        "native/ssh_proxy_inventory.hepta": {"bytes": 291203,
+            "sha256": "2f7c6991cb6e99a896a0780096ab67c3257b5131470cc92073fbf390fffa6a00",
+            "git_blob": "4ffd11645116d39ddde67dd50501680d26b42b36"},
+        "native/ssh_proxy_diagnostics.hepta": {"bytes": 390958,
+            "sha256": "5749e986e1d43cc6bcd9201c9adfa333322deaae5a1a260b274a457c94eec219",
+            "git_blob": "be0e476eaee2da644b493a03180c0e48d184a417"},
+        "native/ssh_proxy_fdpass_linux.c": {"bytes": 31710,
+            "sha256": "d5d02440d835bd46bddceb7fa027e85362ce62a0bf6e3f39967f7c20266668fc",
+            "git_blob": "4ecafbd1206ccec472284e8a25b51b8a3a6ac3d3"},
+        "native/ssh_proxy_fdpass_linux.S": NATIVE_SSH_FDPASS_ASSEMBLY_V2,
+    },
+    "0d1d854": {
+        "native/ssh_proxy_policy.hepta": NATIVE_SSH_POLICY,
+        "native/ssh_proxy_inventory.hepta": {"bytes": 291203,
+            "sha256": "6863732ffebc74d2eb5e984519b1f65588bab1120234c41dc7b35c977b26beef",
+            "git_blob": "3892f8d80de035c8955929521f8ea3d68e749f37"},
+        "native/ssh_proxy_diagnostics.hepta": {"bytes": 390958,
+            "sha256": "5749e986e1d43cc6bcd9201c9adfa333322deaae5a1a260b274a457c94eec219",
+            "git_blob": "be0e476eaee2da644b493a03180c0e48d184a417"},
+        "native/ssh_proxy_fdpass_linux.c": {"bytes": 31710,
+            "sha256": "d5d02440d835bd46bddceb7fa027e85362ce62a0bf6e3f39967f7c20266668fc",
+            "git_blob": "4ecafbd1206ccec472284e8a25b51b8a3a6ac3d3"},
+        "native/ssh_proxy_fdpass_linux.S": NATIVE_SSH_FDPASS_ASSEMBLY_V2,
+    },
+    "cb6445d": {
+        "native/ssh_proxy_policy.hepta": {"bytes": 39884,
+            "sha256": "dc1e50147ac55bbf00747c213c8cf0b171301f7edcca7a68177190278ed3d4aa",
+            "git_blob": "09672476edaab7da40f8b96ce8336a2df92da360"},
+        "native/ssh_proxy_inventory.hepta": {"bytes": 291203,
+            "sha256": "6863732ffebc74d2eb5e984519b1f65588bab1120234c41dc7b35c977b26beef",
+            "git_blob": "3892f8d80de035c8955929521f8ea3d68e749f37"},
+        "native/ssh_proxy_diagnostics.hepta": {"bytes": 391673,
+            "sha256": "ce0235103ecc442886a387e689d796f3f325d33b75f40323b5241f772eec997a",
+            "git_blob": "119e51f091e089a6f1501655bcd11dd439f95200"},
+        "native/ssh_proxy_fdpass_linux.c": {"bytes": 31710,
+            "sha256": "d5d02440d835bd46bddceb7fa027e85362ce62a0bf6e3f39967f7c20266668fc",
+            "git_blob": "4ecafbd1206ccec472284e8a25b51b8a3a6ac3d3"},
+        "native/ssh_proxy_fdpass_linux.S": {"bytes": 977,
+            "sha256": "a94b4351b3e314b4debb3611c2d8b7b6d3c3482d148f2b46853a949ca3cfc27e",
+            "git_blob": "20fe45bfdb095338d5917dab08475664fa7d7a5b"},
+    },
+    "a24e5fb": {
+        "native/ssh_proxy_policy.hepta": {"bytes": 39884,
+            "sha256": "dc1e50147ac55bbf00747c213c8cf0b171301f7edcca7a68177190278ed3d4aa",
+            "git_blob": "09672476edaab7da40f8b96ce8336a2df92da360"},
+        "native/ssh_proxy_inventory.hepta": {"bytes": 291203,
+            "sha256": "6863732ffebc74d2eb5e984519b1f65588bab1120234c41dc7b35c977b26beef",
+            "git_blob": "3892f8d80de035c8955929521f8ea3d68e749f37"},
+        "native/ssh_proxy_diagnostics.hepta": {"bytes": 395698,
+            "sha256": "eff8f29f3b8345f876c8de51245866f78804630895ff60082f0f9a8cba410d35",
+            "git_blob": "3cbeac0e803aeee394cfe95f6c4770febd15d25f"},
+        "native/ssh_proxy_fdpass_linux.c": {"bytes": 33211,
+            "sha256": "b4a485410803fb2da6b03e0c08da649082c40c797c4ec8c0c6bb5133e936e169",
+            "git_blob": "8a37fc362ff067b0e4eca9686457aa9d8ea784e5"},
+        "native/ssh_proxy_fdpass_linux.S": {"bytes": 977,
+            "sha256": "a94b4351b3e314b4debb3611c2d8b7b6d3c3482d148f2b46853a949ca3cfc27e",
+            "git_blob": "20fe45bfdb095338d5917dab08475664fa7d7a5b"},
+    },
+    'cc2889a': {'native/ssh_proxy_policy.hepta': {'bytes': 39884,
+                                       'sha256': 'dc1e50147ac55bbf00747c213c8cf0b171301f7edcca7a68177190278ed3d4aa',
+                                       'git_blob': '09672476edaab7da40f8b96ce8336a2df92da360'},
+     'native/ssh_proxy_inventory.hepta': {'bytes': 291203,
+                                          'sha256': '6863732ffebc74d2eb5e984519b1f65588bab1120234c41dc7b35c977b26beef',
+                                          'git_blob': '3892f8d80de035c8955929521f8ea3d68e749f37'},
+     'native/ssh_proxy_diagnostics.hepta': {'bytes': 395698,
+                                            'sha256': 'eff8f29f3b8345f876c8de51245866f78804630895ff60082f0f9a8cba410d35',
+                                            'git_blob': '3cbeac0e803aeee394cfe95f6c4770febd15d25f'},
+     'native/ssh_proxy_fdpass_linux.c': {'bytes': 33354,
+                                         'sha256': '339b06ea95095b052626964f05f97d8192cbad05920f474671be96957b08a56d',
+                                         'git_blob': '3de8650da816310b8dd8dafc99d02e976fc170ed'},
+     'native/ssh_proxy_fdpass_linux.S': {'bytes': 977,
+                                         'sha256': 'a94b4351b3e314b4debb3611c2d8b7b6d3c3482d148f2b46853a949ca3cfc27e',
+                                         'git_blob': '20fe45bfdb095338d5917dab08475664fa7d7a5b'}},
+    '071ec41': {'native/ssh_proxy_policy.hepta': {'bytes': 39884,
+                                       'sha256': 'dc1e50147ac55bbf00747c213c8cf0b171301f7edcca7a68177190278ed3d4aa',
+                                       'git_blob': '09672476edaab7da40f8b96ce8336a2df92da360'},
+     'native/ssh_proxy_inventory.hepta': {'bytes': 291203,
+                                          'sha256': '6863732ffebc74d2eb5e984519b1f65588bab1120234c41dc7b35c977b26beef',
+                                          'git_blob': '3892f8d80de035c8955929521f8ea3d68e749f37'},
+     'native/ssh_proxy_diagnostics.hepta': {'bytes': 395698,
+                                            'sha256': 'eff8f29f3b8345f876c8de51245866f78804630895ff60082f0f9a8cba410d35',
+                                            'git_blob': '3cbeac0e803aeee394cfe95f6c4770febd15d25f'},
+     'native/ssh_proxy_fdpass_linux.c': {'bytes': 33818,
+                                         'sha256': 'b27eabefbf82f01a7e9b106f6418c3b0da4f28000448800bd3d5a722919aebd2',
+                                         'git_blob': '97b8db43826f3c737a2b00c1d3a4cf15c6f97a0a'},
+     'native/ssh_proxy_fdpass_linux.S': {'bytes': 977,
+                                         'sha256': 'a94b4351b3e314b4debb3611c2d8b7b6d3c3482d148f2b46853a949ca3cfc27e',
+                                         'git_blob': '20fe45bfdb095338d5917dab08475664fa7d7a5b'}},
+    '184cdb7': {'native/ssh_proxy_policy.hepta': {'bytes': 39884,
+                                       'sha256': 'dc1e50147ac55bbf00747c213c8cf0b171301f7edcca7a68177190278ed3d4aa',
+                                       'git_blob': '09672476edaab7da40f8b96ce8336a2df92da360'},
+     'native/ssh_proxy_inventory.hepta': {'bytes': 291203,
+                                          'sha256': '6863732ffebc74d2eb5e984519b1f65588bab1120234c41dc7b35c977b26beef',
+                                          'git_blob': '3892f8d80de035c8955929521f8ea3d68e749f37'},
+     'native/ssh_proxy_diagnostics.hepta': {'bytes': 395698,
+                                            'sha256': 'eff8f29f3b8345f876c8de51245866f78804630895ff60082f0f9a8cba410d35',
+                                            'git_blob': '3cbeac0e803aeee394cfe95f6c4770febd15d25f'},
+     'native/ssh_proxy_fdpass_linux.c': {'bytes': 33895,
+                                         'sha256': 'bbfa002d2a4d5e2a27837fb4fbcb42b7f7b0782b5ca4019c3948bd3edf70687b',
+                                         'git_blob': '2890b08c7c15595f9ef42494a27996be0ec69a8c'},
+     'native/ssh_proxy_fdpass_linux.S': {'bytes': 977,
+                                         'sha256': 'a94b4351b3e314b4debb3611c2d8b7b6d3c3482d148f2b46853a949ca3cfc27e',
+                                         'git_blob': '20fe45bfdb095338d5917dab08475664fa7d7a5b'}},
+    'e1acd91': {'native/ssh_proxy_policy.hepta': {'bytes': 39884,
+                                       'sha256': 'dc1e50147ac55bbf00747c213c8cf0b171301f7edcca7a68177190278ed3d4aa',
+                                       'git_blob': '09672476edaab7da40f8b96ce8336a2df92da360'},
+     'native/ssh_proxy_inventory.hepta': {'bytes': 291203,
+                                          'sha256': '6863732ffebc74d2eb5e984519b1f65588bab1120234c41dc7b35c977b26beef',
+                                          'git_blob': '3892f8d80de035c8955929521f8ea3d68e749f37'},
+     'native/ssh_proxy_diagnostics.hepta': {'bytes': 395698,
+                                            'sha256': 'eff8f29f3b8345f876c8de51245866f78804630895ff60082f0f9a8cba410d35',
+                                            'git_blob': '3cbeac0e803aeee394cfe95f6c4770febd15d25f'},
+     'native/ssh_proxy_fdpass_linux.c': {'bytes': 34078,
+                                         'sha256': '9245091abd9f2bba17cea9d07a3e0947edcc0d4f6cfe6755069a1323d36e6daf',
+                                         'git_blob': '400d848eeba54d245bb85cfe959d9c11eb9df8ec'},
+     'native/ssh_proxy_fdpass_linux.S': {'bytes': 977,
+                                         'sha256': 'a94b4351b3e314b4debb3611c2d8b7b6d3c3482d148f2b46853a949ca3cfc27e',
+                                         'git_blob': '20fe45bfdb095338d5917dab08475664fa7d7a5b'}},
 }
-SSH_NATIVE_BINDING = "native/runtime_mcp_sources.json"
-SSH_NATIVE_BINDING_PIN = {
-    "bytes": 324359, "sha256": "a890e50040e5101278cae6323cff43bb76f8a1d297459c5d3affb0efaa54745b",
-    "git_blob": "47a5501f4bae5acc410e97e67e6735a918f85a95", "mode": 0o644,
+MIGRATION_REFERENCE_ROOT = ".github/source_reference/migration_d3d75c/"
+MIGRATION_PRIOR_PINS = {
+    "native/migration_target.json": {"bytes": 85834,
+        "sha256": "bd9f0bb49581c14ae1705d424931c009a056d2079168c46b1ae0cac104805b72",
+        "git_blob": "8a027392f755e65ca8ee4a05ad18f4936366da76"},
+    "native/migration.json": {"bytes": 101823,
+        "sha256": "cfbc124b6452cb52dbd3e15a43b43cb0f750a6a1e9c9e4069b94a47d72cb7efb",
+        "git_blob": "7a5001ffc88856101d7cdf5981fabe87f2e204fa"},
 }
-# The three independently authored SSH programs are outside the retained 296
-# native inputs. Only this complete source tuple may be omitted from its
-# historical copy; the current source and its complete inventory stay intact.
-SSH_NATIVE_EXTENSION = {
-    "native/ssh_proxy_diagnostics.hepta": {
-        "bytes": 395698, "sha256": "eff8f29f3b8345f876c8de51245866f78804630895ff60082f0f9a8cba410d35",
-        "git_blob": "3cbeac0e803aeee394cfe95f6c4770febd15d25f", "mode": 0o644,
-    },
-    "native/ssh_proxy_inventory.hepta": {
-        "bytes": 291203, "sha256": "6863732ffebc74d2eb5e984519b1f65588bab1120234c41dc7b35c977b26beef",
-        "git_blob": "3892f8d80de035c8955929521f8ea3d68e749f37", "mode": 0o644,
-    },
-    "native/ssh_proxy_policy.hepta": {
-        "bytes": 39884, "sha256": "dc1e50147ac55bbf00747c213c8cf0b171301f7edcca7a68177190278ed3d4aa",
-        "git_blob": "09672476edaab7da40f8b96ce8336a2df92da360", "mode": 0o644,
-    },
+MIGRATION_CURRENT_PINS = {
+    "native/migration_target.json": {"bytes": 85834,
+        "sha256": "eb5fbcca4c7e917bea76d027d780a762121fb196e0dae879c95d264a926e5b40",
+        "git_blob": "73fdf975c9767f6c47286a0a6f75b7e59e6dfdd7"},
+    "native/migration.json": {"bytes": 101823,
+        "sha256": "5275e2271acf3836a383e5d577d7fa3550d54448ed90605a0ec7a96d1134e5c4",
+        "git_blob": "73df98485e92da75088e9a6265a9d408b14926ff"},
+}
+RUNTIME_REFERENCE_PROFILE = "tests/hia_native/historical_public58/REFERENCE_PROFILE.json"
+RUNTIME_REFERENCE_PROFILE_PIN = {"bytes": 20051,
+    "sha256": "aaad4c09937ba2c227a316e32ff0cd2beaa7de4f3c2358bf14c1533668c856ce",
+    "git_blob": "0659b11c6760d02bb63208348188d23d891b34c4"}
+RUNTIME_REFERENCE_ROOT = ".github/source_reference/runtime_reference_131/"
+RUNTIME_REFERENCE_PRIOR_PINS = {
+    "src/mcp/hia_provider.rs": {"bytes": 31548,
+        "sha256": "6af5e3b2860a2b0a0b68cf6d9f5726418d3b77eb382ff6b4ca38eabd88864bc5",
+        "git_blob": "9bea0a5c886708cd9e9a104c12e0b9f4130024f1"},
+    "src/mcp/runtime/config.rs": {"bytes": 29323,
+        "sha256": "e4129a31dd5312be4d97ac9f68508f760bdb5a9e77c769fe65cd807f1ab73502",
+        "git_blob": "908ddbd2f502b4a48123b200521ab0e6fbda4756"},
+    "src/mcp/runtime/config_tests.rs": {"bytes": 21470,
+        "sha256": "1a7e8d9505579ee23f5c1d59d111d01bbba2f7cb8528e212a14ecc68b40e2ae8",
+        "git_blob": "645cb720e7c4c14774060aec7b782ef691211c9b"},
+}
+RUNTIME_REFERENCE_CURRENT_PINS = {
+    "src/mcp/hia_provider.rs": {"bytes": 32746,
+        "sha256": "7ba6f9001de0ec73f1e85bd76507fc189587a90615f4b914ba518b06a86d9262",
+        "git_blob": "d7562230659995c3a768fa73b7f715b7e1b3d2d3"},
+    "src/mcp/runtime/config.rs": {"bytes": 29552,
+        "sha256": "229b014811d8f79fdcf6b51da405db460a291af487cdb790827f2ba2dd2481bc",
+        "git_blob": "99cdba73115841250adc382daee852620e1ca7ec"},
+    "src/mcp/runtime/config_tests.rs": {"bytes": 23193,
+        "sha256": "0774139dcda37c13f95644b68881a4e93d8f8912d646ffd57f6f76c655d4d6bf",
+        "git_blob": "5f1aa53f83bd2c9ec71d40f42eb55b55f1694bc6"},
 }
 PREFIX = "tests/hia_native/historical_public58/"
 DIRECTORIES = ("native", "asm", "scripts", "src", "tests", ".github", "authoring",
@@ -351,51 +580,230 @@ def historical_catalog(source):
     }
 
 
-def historical_ssh_native(source):
-    """Restore only the exact native domain of the unchanged historical reader."""
-    present = {name for name in SSH_NATIVE_EXTENSION
-               if (source / name).exists() or (source / name).is_symlink()}
-    relation = {
-        "schema": "hepta.runtime.ssh-native-historical-input-relation.v1",
-        "source_profile": "retained-without-ssh-extension",
-        "current_extension_source_commit": None,
-        "excluded_current_sources": {},
+def historical_native_graph(source):
+    """Supply the complete inode graph to its unchanged historical reader.
+
+    Admit the successor through its retained full source relation, then restore
+    the old binding and builder in the private copy. An unknown native member,
+    mixed SSH tuple, changed source, or mode remains a refusal. The current
+    catalog member and SSH sources need their own native execution evidence.
+    """
+    if not (source / NATIVE_BINDING).exists():
+        # Small scheduling controls have no public graph. The real historical
+        # reader still requires its binding and cannot qualify this fixture.
+        return {}, {}, {"source_profile": "no-native-source-binding",
+                        "historical_admission_only": True, "current_product_qualified": False}
+    binding, binding_mode = regular(source, NATIVE_BINDING)
+    current_pin = pin(binding)
+    if current_pin == NATIVE_PUBLIC_BINDING_PIN:
+        require(binding_mode == 0o644, "current public source binding mode changed")
+        helper_raw, helper_mode = regular(source, NATIVE_PUBLIC_HELPER)
+        map_raw, map_mode = regular(source, NATIVE_PUBLIC_MAP)
+        require(pin(helper_raw) == NATIVE_PUBLIC_HELPER_PIN and helper_mode == 0o644
+                and pin(map_raw) == NATIVE_PUBLIC_MAP_PIN and map_mode == 0o644,
+                "complete reviewed public source relation changed")
+        namespace = {"__name__": "hia_public_extension_historical_input",
+                     "__file__": str(source / NATIVE_PUBLIC_HELPER)}
+        exec(compile(helper_raw, namespace["__file__"], "exec", dont_inherit=True), namespace)
+        require(namespace["bind_sources"](source) == binding,
+                "complete public source binding replay differs")
+        # The recursive call receives all 1,554 preceding source bytes in a
+        # separate physical directory. Its unchanged reader still restores
+        # the original 1,539/296 domain and admits the complete SSH tuple.
+        return namespace["historical_projection"](source, historical_native_graph)
+    successor = current_pin == NATIVE_BINDING_CURRENT_PIN
+    retained = current_pin == NATIVE_BINDING_PRIOR_PIN
+    require(successor != retained and binding_mode == 0o644,
+            "native graph binding differs from the complete admitted profiles")
+    profile_raw, profile_mode = regular(source, NATIVE_INODE_PROFILE)
+    require(pin(profile_raw) == NATIVE_INODE_PROFILE_PIN and profile_mode == 0o644,
+            "complete original inode profile changed")
+    profile = json.loads(profile_raw)
+    require(profile["current_binding"] == NATIVE_BINDING_PRIOR_PIN
+            and profile["current_bound_sources"] == 1539
+            and len(profile["current_native_sources"]) == 296
+            and all(profile[key] is False for key in ("whole_runtime_replaced", "production_activated",
+                    "old_stack_removal_qualified", "historical_pass_relabelled")),
+            "original inode source boundary changed")
+    restored = {}
+    excluded = {}
+    helper_identity = None
+    if successor:
+        helper_raw, helper_mode = regular(source, NATIVE_CATALOG_HELPER)
+        require(pin(helper_raw) == NATIVE_CATALOG_HELPER_PIN and helper_mode == 0o644,
+                "complete current catalog source relation changed")
+        namespace = {"__name__": "hia_current_catalog_historical_input",
+                     "__file__": str(source / NATIVE_CATALOG_HELPER)}
+        exec(compile(helper_raw, namespace["__file__"], "exec", dont_inherit=True), namespace)
+        require(namespace["bind_sources"](source) == binding,
+                "complete current native source binding replay differs")
+        helper_identity = {**pin(helper_raw), "mode": helper_mode}
+        for name, expected in ((NATIVE_BINDING, NATIVE_BINDING_PRIOR_PIN),
+                               (NATIVE_PRIOR_BUILDER, NATIVE_PRIOR_BUILDER_PIN)):
+            raw, mode = regular(source, NATIVE_PRIOR_ROOT + name)
+            require(pin(raw) == expected and mode == 0o644,
+                    "complete retained public source fixture changed: " + name)
+            restored[name] = raw
+        raw, mode = regular(source, NATIVE_CATALOG_MEMBER)
+        require(pin(raw) == NATIVE_CATALOG_MEMBER_PIN and mode == 0o644,
+                "complete current catalog native member changed")
+        excluded[NATIVE_CATALOG_MEMBER] = {**pin(raw), "mode": mode}
+    prior = json.loads(restored.get(NATIVE_BINDING, binding))["sources"]
+    require(len(prior) == 1539 and set(prior) == set(profile["current_bound_modes"]),
+            "complete original public source and mode domains changed")
+    if successor:
+        current_sources = json.loads(binding)["sources"]
+        for name in (set(current_sources) - set(prior)) | {NATIVE_PRIOR_BUILDER}:
+            raw, mode = regular(source, name)
+            require({key: pin(raw)[key] for key in ("bytes", "sha256")} == current_sources[name]
+                    and mode == profile["current_bound_modes"].get(name, 0o644),
+                    "complete successor source bytes or mode changed: " + name)
+    for name, expected in prior.items():
+        selected = NATIVE_PRIOR_ROOT + name if successor and name == NATIVE_PRIOR_BUILDER else name
+        raw, mode = regular(source, selected)
+        require({key: pin(raw)[key] for key in ("bytes", "sha256")} == expected
+                and mode == profile["current_bound_modes"][name],
+                "complete original public source bytes or mode changed: " + name)
+    native_files = [path for path in (source / "native").rglob("*") if not path.is_dir()]
+    native = {path.relative_to(source).as_posix() for path in native_files if path.suffix == ".hepta"}
+    implementations = {path.relative_to(source).as_posix() for path in native_files
+                       if path.suffix not in NATIVE_DATA_SUFFIXES}
+    prior_native = set(profile["current_native_sources"])
+    require(prior_native <= native, "original native source domain is incomplete")
+    ssh_names = implementations - prior_native - set(excluded)
+    domains = [name for name, rows in NATIVE_SSH_PROFILES.items() if set(rows) == ssh_names]
+    require(domains, "complete current native domain has unknown or mixed members")
+    ssh_actual = {}
+    for name in sorted(ssh_names):
+        raw, mode = regular(source, name)
+        ssh_actual[name] = {**pin(raw), "mode": mode}
+    matches = [name for name in domains if ssh_actual == {
+        path: {**expected, "mode": 0o644} for path, expected in NATIVE_SSH_PROFILES[name].items()}]
+    require(len(matches) == 1, "complete reviewed SSH native source tuple changed")
+    ssh_profile = matches[0]
+    excluded.update(ssh_actual)
+    require(implementations == prior_native | set(excluded), "complete native source domain changed")
+    return restored, excluded, {
+        "schema": "hepta.runtime.native-graph-historical-input-relation.v1",
+        "source_profile": "current-hia-catalog-v1" if successor else "retained-inode-public",
+        "current_binding": {**current_pin, "mode": binding_mode},
+        "historical_input_binding": {**NATIVE_BINDING_PRIOR_PIN, "mode": 0o644},
+        "original_inode_profile": {**pin(profile_raw), "mode": profile_mode},
+        "current_catalog_relation": helper_identity,
+        "complete_prior_bound_sources": len(prior),
+        "current_native_sources": len(native), "historical_input_native_sources": len(prior_native),
+        "current_non_hia_implementation_sources": len(implementations - native),
+        "historical_input_non_hia_implementation_sources": 0,
+        "reviewed_ssh_source_profile": ssh_profile,
+        "excluded_current_native_files": dict(sorted(excluded.items())),
+        "restored_files": {name: {**pin(raw), "mode": 0o644} for name, raw in sorted(restored.items())},
+        "complete_prior_source_bytes_and_modes_checked": True,
         "historical_admission_only": True, "current_product_qualified": False,
         "historical_pass_relabelled": False, "production_activated": False,
     }
+
+
+def historical_migration_target(source):
+    """Retain the old two-file reader input while checking the new main tuple."""
+    present = [name for name in MIGRATION_PRIOR_PINS if (source / name).exists()]
     if not present:
-        return {}, relation
-    require(present == set(SSH_NATIVE_EXTENSION), "incomplete frozen SSH native source tuple")
-    profile_raw, profile_mode = regular(source, SSH_NATIVE_PROFILE)
-    binding_raw, binding_mode = regular(source, SSH_NATIVE_BINDING)
-    require({**pin(profile_raw), "mode": profile_mode} == SSH_NATIVE_PROFILE_PIN,
-            "complete historical SSH native authority changed")
-    require({**pin(binding_raw), "mode": binding_mode} == SSH_NATIVE_BINDING_PIN,
-            "SSH native extension requires the exact historical source binding")
-    profile = json.loads(profile_raw)
-    retained = set(profile["current_native_sources"])
-    actual_names = {path.relative_to(source).as_posix()
-                    for path in (source / "native").rglob("*.hepta")}
-    require(len(retained) == 296 and not retained.intersection(SSH_NATIVE_EXTENSION)
-            and actual_names == retained | set(SSH_NATIVE_EXTENSION),
-            "complete SSH native source domain changed")
-    actual = {}
-    for name, expected in SSH_NATIVE_EXTENSION.items():
+        return {}, {"source_profile": "no-migration-target",
+                    "historical_admission_only": True, "current_product_qualified": False}
+    require(set(present) == set(MIGRATION_PRIOR_PINS), "migration target source pair is incomplete")
+    restored, current, actual = {}, {}, {}
+    for name, expected in MIGRATION_PRIOR_PINS.items():
+        previous, old_mode = regular(source, MIGRATION_REFERENCE_ROOT + name)
+        require(pin(previous) == expected and old_mode == 0o644,
+                "complete original migration fixture changed: " + name)
         raw, mode = regular(source, name)
+        current[name] = raw
         actual[name] = {**pin(raw), "mode": mode}
-        require(actual[name] == expected, "complete frozen SSH native source changed: " + name)
-    relation.update(
-        source_profile="current-with-exact-ssh-extension",
-        current_extension_source_commit="e1acd911b904abc11cdc0a64f35e0f50090be6e8",
-        excluded_current_sources=actual,
-        historical_native_profile=SSH_NATIVE_PROFILE_PIN,
-        historical_native_binding=SSH_NATIVE_BINDING_PIN,
-        current_native_sources=len(actual_names), historical_native_sources=len(retained))
-    return actual, relation
+        restored[name] = previous
+    successor = all(actual[name] == {**expected, "mode": 0o644}
+                    for name, expected in MIGRATION_CURRENT_PINS.items())
+    retained = all(actual[name] == {**expected, "mode": 0o644}
+                   for name, expected in MIGRATION_PRIOR_PINS.items())
+    require(successor != retained, "migration source tuple differs from complete frozen profiles")
+    if successor:
+        target = "native/migration_target.json"
+        before, after = json.loads(restored[target]), json.loads(current[target])
+        require(set(before) == set(after)
+                and {key for key in before if before[key] != after[key]}
+                == {"target_commit", "target_tree", "target_src_tree", "source_files"},
+                "migration target relation changed beyond the reviewed main source")
+        old_files = {row["path"]: row for row in before["source_files"]}
+        new_files = {row["path"]: row for row in after["source_files"]}
+        require(len(old_files) == len(new_files) == 476 and set(old_files) == set(new_files)
+                and {name for name in old_files if old_files[name] != new_files[name]}
+                == {"src/mcp/hia_provider.rs", "src/mcp/hia_provider_tests.rs",
+                    "src/mcp/hia_scoped_proof_fixture.json"},
+                "migration target complete source relation changed")
+        migration = "native/migration.json"
+        old_migration, new_migration = json.loads(restored[migration]), json.loads(current[migration])
+        old_migration["migration_target"]["sha256"] = MIGRATION_CURRENT_PINS[target]["sha256"]
+        require(new_migration == old_migration, "migration scope changed beyond the exact target digest")
+    return restored, {
+        "schema": "hepta.runtime.migration-historical-input-relation.v1",
+        "source_profile": "main-0d64964" if successor else "retained-d3d75c3",
+        "current_files": actual,
+        "historical_input_files": {name: {**expected, "mode": 0o644}
+                                   for name, expected in MIGRATION_PRIOR_PINS.items()},
+        "historical_admission_only": True, "current_product_qualified": False,
+        "historical_pass_relabelled": False, "production_activated": False,
+    }
+
+
+def historical_runtime_references(source):
+    """Preserve the unchanged reader's complete original 131-path authority.
+
+    The three later provider/configuration sources have separately frozen
+    preimages. Restore those only in the admission copy; the original reader
+    still checks all 131 paths and performs its original final transformation.
+    Current Rust and native product execution remain separate qualifications.
+    """
+    present = [name for name in RUNTIME_REFERENCE_PRIOR_PINS if (source / name).exists()]
+    if not present:
+        return {}, {"source_profile": "no-runtime-reference-inputs",
+                    "historical_admission_only": True, "current_product_qualified": False}
+    require(set(present) == set(RUNTIME_REFERENCE_PRIOR_PINS),
+            "runtime reference source tuple is incomplete")
+    profile_raw, profile_mode = regular(source, RUNTIME_REFERENCE_PROFILE)
+    require(pin(profile_raw) == RUNTIME_REFERENCE_PROFILE_PIN and profile_mode == 0o644,
+            "complete original runtime reference authority changed")
+    profile = json.loads(profile_raw)
+    require(profile["schema"] == "hepta.historical-public58.reference-source-profile.v1"
+            and profile["complete_declared_source_count"] == 131,
+            "complete original runtime reference domain changed")
+    restored, actual = {}, {}
+    for name, expected in RUNTIME_REFERENCE_PRIOR_PINS.items():
+        required = profile["current_inputs"].get(name, profile["original_runtime_files"].get(name))
+        require(required == expected, "original reference preimage differs from fixed authority: " + name)
+        previous, previous_mode = regular(source, RUNTIME_REFERENCE_ROOT + name)
+        require(pin(previous) == expected and previous_mode == 0o644,
+                "complete original runtime reference fixture changed: " + name)
+        raw, mode = regular(source, name)
+        restored[name] = previous
+        actual[name] = {**pin(raw), "mode": mode}
+    successor = all(actual[name] == {**expected, "mode": 0o644}
+                    for name, expected in RUNTIME_REFERENCE_CURRENT_PINS.items())
+    retained = all(actual[name] == {**expected, "mode": 0o644}
+                   for name, expected in RUNTIME_REFERENCE_PRIOR_PINS.items())
+    require(successor != retained, "runtime reference source tuple differs from complete frozen profiles")
+    return restored, {
+        "schema": "hepta.runtime.reference131-historical-input-relation.v1",
+        "source_profile": "current-402031" if successor else "retained-reference131",
+        "original_reference_authority": {**pin(profile_raw), "mode": profile_mode},
+        "complete_original_reference_domain": 131,
+        "current_files": actual,
+        "historical_input_files": {name: {**expected, "mode": 0o644}
+                                   for name, expected in RUNTIME_REFERENCE_PRIOR_PINS.items()},
+        "historical_admission_only": True, "current_product_qualified": False,
+        "historical_pass_relabelled": False, "production_activated": False,
+    }
 
 
 def normalize_source(source, output, evidence):
-    """Copy all selected bytes; map exact workflow, product and catalog inputs."""
+    """Copy complete reviewed inputs for the unchanged historical readers."""
     source, output, evidence = source.absolute(), output.absolute(), evidence.absolute()
     require(source.resolve(strict=True) == source and source.is_dir(), "ordinary current source required")
     require(output.parent.resolve(strict=True) == output.parent and not output.exists()
@@ -408,10 +816,14 @@ def normalize_source(source, output, evidence):
     workflows = historical_workflows(source)
     products, product_relation = historical_products(source)
     catalogs, catalog_relation = historical_catalog(source)
-    excluded, ssh_relation = historical_ssh_native(source)
-    restore = {**workflows, **products, **catalogs}
+    native_graph, excluded, native_relation = historical_native_graph(source)
+    migration, migration_relation = historical_migration_target(source)
+    references, reference_relation = historical_runtime_references(source)
+    restore = {**workflows, **products, **catalogs, **native_graph, **migration, **references}
     before = snapshot(source)
-    expected = {name: value for name, value in before.items() if name not in excluded}
+    require(all(before.get(name) == identity for name, identity in excluded.items()),
+            "excluded current source changed before complete snapshot")
+    expected = {name: identity for name, identity in before.items() if name not in excluded}
     for name, raw in restore.items():
         expected[name] = {**pin(raw), "mode": before[name]["mode"]}
     output.mkdir(mode=0o700)
@@ -433,11 +845,15 @@ def normalize_source(source, output, evidence):
             "production input relation changed at terminal readback")
     require(historical_catalog(source) == (catalogs, catalog_relation),
             "catalog input relation changed at terminal readback")
-    require(historical_ssh_native(source) == (excluded, ssh_relation),
-            "SSH native input relation changed at terminal readback")
+    require(historical_native_graph(source) == (native_graph, excluded, native_relation),
+            "native source relation changed at terminal readback")
+    require(historical_migration_target(source) == (migration, migration_relation),
+            "migration input relation changed at terminal readback")
+    require(historical_runtime_references(source) == (references, reference_relation),
+            "runtime reference input relation changed at terminal readback")
     write_json(evidence / "source-files.json", {"current_files": before, "historical_input_files": expected})
     receipt = {
-        "schema": "hepta.runtime.native-preparation-source-map.v5",
+        "schema": "hepta.runtime.native-preparation-source-map.v4",
         "status": "HISTORICAL_ADMISSION_INPUTS_MAPPED",
         "source": str(source), "historical_input": str(output),
         "current_launcher": before[SELF], "current_mapping": before[MAP],
@@ -445,7 +861,9 @@ def normalize_source(source, output, evidence):
         "historical_workflows": {name: expected[name] for name in workflows},
         "product_input_relation": product_relation,
         "catalog_input_relation": catalog_relation,
-        "ssh_native_input_relation": ssh_relation,
+        "native_graph_input_relation": native_relation,
+        "migration_target_input_relation": migration_relation,
+        "runtime_reference_input_relation": reference_relation,
         "source_inventory": pin((evidence / "source-files.json").read_bytes()),
         "source_files": len(before), "complete_input_and_output_bytes_and_modes_checked": True,
         "historical_admission_only": True, "current_workflow_qualified": False,
@@ -458,7 +876,7 @@ def normalize_source(source, output, evidence):
 def verify_source_map(source, historical_input, evidence):
     receipt = json.loads((evidence / "source-map.json").read_bytes())
     inventory_raw = (evidence / "source-files.json").read_bytes()
-    require(receipt["schema"] == "hepta.runtime.native-preparation-source-map.v5"
+    require(receipt["schema"] == "hepta.runtime.native-preparation-source-map.v4"
             and receipt["status"] == "HISTORICAL_ADMISSION_INPUTS_MAPPED"
             and receipt["source"] == str(source) and receipt["historical_input"] == str(historical_input)
             and receipt["historical_admission_only"] is True
@@ -467,12 +885,18 @@ def verify_source_map(source, historical_input, evidence):
     require(receipt["source_inventory"] == pin(inventory_raw), "source-map inventory bytes changed")
     inventory = json.loads(inventory_raw)
     current = snapshot(source)
-    excluded, ssh_relation = historical_ssh_native(source)
-    expected = {name: value for name, value in current.items() if name not in excluded}
+    expected = dict(current)
     workflows = historical_workflows(source)
     products, product_relation = historical_products(source)
     catalogs, catalog_relation = historical_catalog(source)
-    restore = {**workflows, **products, **catalogs}
+    native_graph, excluded, native_relation = historical_native_graph(source)
+    migration, migration_relation = historical_migration_target(source)
+    references, reference_relation = historical_runtime_references(source)
+    restore = {**workflows, **products, **catalogs, **native_graph, **migration, **references}
+    require(all(current.get(name) == identity for name, identity in excluded.items()),
+            "excluded current source identity changed")
+    for name in excluded:
+        del expected[name]
     for name, raw in restore.items():
         expected[name] = {**pin(raw), "mode": current[name]["mode"]}
     require(inventory == {"current_files": current, "historical_input_files": expected}
@@ -483,7 +907,9 @@ def verify_source_map(source, historical_input, evidence):
             and receipt["historical_workflows"] == {name: expected[name] for name in workflows}
             and receipt["product_input_relation"] == product_relation
             and receipt["catalog_input_relation"] == catalog_relation
-            and receipt["ssh_native_input_relation"] == ssh_relation,
+            and receipt["native_graph_input_relation"] == native_relation
+            and receipt["migration_target_input_relation"] == migration_relation
+            and receipt["runtime_reference_input_relation"] == reference_relation,
             "source-map current identity changed")
     return receipt
 

@@ -68,6 +68,69 @@ jobs:
           test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD_SHA"
           printf 'SOURCE_HEAD_SHA=%s\n' "$EXPECTED_HEAD_SHA"
 
+      - name: Admit the current source for the Worker encoder differential
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir "$RUNNER_TEMP/hia-provider-admission"
+          python3 -I -B - <<'PY_ADMISSION'
+          import json, os, subprocess, sys
+          from pathlib import Path
+          root = Path(os.environ['GITHUB_WORKSPACE'])
+          current = json.loads((root / '.github/hia-common-source-tuple.json').read_bytes())['current']
+          head = subprocess.check_output(['git', '--no-replace-objects', 'rev-parse', 'HEAD'], cwd=root).decode().strip()
+          command = [sys.executable, '-I', '-B', str(root / '.github/scripts/hia_common_candidate.py'),
+                     'select', '--runtime-source', str(root), '--expected-runtime-source', head,
+                     '--event', os.environ['GITHUB_EVENT_NAME'], '--github-env', os.environ['GITHUB_ENV'],
+                     '--output', str(Path(os.environ['RUNNER_TEMP']) / 'hia-provider-admission/source-tuple-admission.json')]
+          if os.environ['GITHUB_EVENT_NAME'] == 'workflow_dispatch':
+              command += ['--source', current['hepta_source']['commit'],
+                          '--distribution', (current['bootstrap_distribution'] or {}).get('commit', '')]
+          subprocess.run(command, check=True)
+          PY_ADMISSION
+
+      - name: Checkout the exact Hepta source for Worker construction
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: TrillionniumFoundation/Hepta
+          ref: ${{ env.HEPTA_SOURCE_SHA }}
+          path: hia-admission-source
+          persist-credentials: false
+
+      - name: Construct the current Worker encoder from the original seven roots
+        shell: bash
+        run: |
+          set -euo pipefail
+          source="$GITHUB_WORKSPACE/hia-admission-source"
+          stage="$RUNNER_TEMP/hia-provider-admission"
+          git -C "$source" fetch --no-tags --depth=2 origin 10d5d035788cf61cad9db5cb83063d4d0e777fa7
+          python3 -I -B .github/scripts/hia_admission_original_roots.py \
+            --source "$source" --selection "$stage/source-tuple-admission.json" \
+            --output "$stage/original-roots" 2>&1 | tee "$stage/original-roots.log"
+          source_tree=$(python3 -I -B -c 'import json,sys; print(json.load(open(sys.argv[1]))["selection"]["hepta_source"]["tree"])' "$stage/source-tuple-admission.json")
+          receipt_sha=$(sha256sum "$stage/original-roots/original-roots.json" | cut -d' ' -f1)
+          python3 -I -B "$source/tools/build_hia_worker_prepare_component.py" \
+            --output "$stage/component" --root-receipt "$stage/original-roots/original-roots.json" \
+            --root-receipt-sha256 "$receipt_sha" \
+            --expected-head "$HEPTA_SOURCE_SHA" --expected-tree "$source_tree" \
+            2>&1 | tee "$stage/component.log"
+          python3 -I -B - <<'PY_COMPONENT'
+          import hashlib, json, os
+          from pathlib import Path
+          root = Path(os.environ['RUNNER_TEMP']) / 'hia-provider-admission/component'
+          report = json.loads((root / 'component.json').read_bytes())
+          assert report['passed'] and report['component_only'] and report['native_invocations'] == 16
+          assert report['source_identity']['head'] == os.environ['HEPTA_SOURCE_SHA']
+          assert report['whole_cold_qualified'] is False and report['rust_differential_executed'] is False
+          path = root / 'construction/products/hia-worker-prepare'
+          raw = path.read_bytes()
+          assert report['executable']['path'] == str(path)
+          assert report['executable']['bytes'] == len(raw)
+          assert report['executable']['sha256'] == hashlib.sha256(raw).hexdigest()
+          with Path(os.environ['GITHUB_ENV']).open('a', encoding='utf-8') as stream:
+              stream.write('HIA_TEST_WORKER_PREPARE_SHA256=' + report['executable']['sha256'] + '\n')
+          PY_COMPONENT
+
       - name: Install pinned Rust toolchain
         run: |
           rustup toolchain install 1.95.0 --profile minimal
@@ -115,6 +178,20 @@ jobs:
           umask 022
           cargo nextest run --locked --all-targets --all-features \
             --test-threads 1 --retries 0 --no-fail-fast
+
+      - name: Execute the native Worker admission differential with all features
+        shell: bash
+        env:
+          HIA_TEST_WORKER_PREPARE_EXE: ${{ runner.temp }}/hia-provider-admission/component/construction/products/hia-worker-prepare
+          HIA_TEST_WORKER_PREPARE_SHA256: ${{ env.HIA_TEST_WORKER_PREPARE_SHA256 }}
+        run: |
+          set -euo pipefail
+          umask 022
+          cargo nextest run --locked --all-targets --all-features \
+            -E 'test(native_admission_errors_match_the_original_rust_owner)' \
+            --run-ignored all --ignore-default-filter --no-tests fail \
+            --test-threads 1 --retries 0 --no-fail-fast \
+            2>&1 | tee "$RUNNER_TEMP/hia-provider-admission/rust-all-features.log"
 
       - name: Descriptor-relative file safety
         run: /usr/bin/python3 tests/file_capabilities.py
@@ -172,6 +249,29 @@ jobs:
           umask 022
           cargo nextest run --locked --all-targets --no-default-features \
             --test-threads 1 --retries 0 --no-fail-fast
+
+      - name: Execute the native Worker admission differential without remote filesystem
+        shell: bash
+        env:
+          HIA_TEST_WORKER_PREPARE_EXE: ${{ runner.temp }}/hia-provider-admission/component/construction/products/hia-worker-prepare
+          HIA_TEST_WORKER_PREPARE_SHA256: ${{ env.HIA_TEST_WORKER_PREPARE_SHA256 }}
+        run: |
+          set -euo pipefail
+          umask 022
+          cargo nextest run --locked --all-targets --no-default-features \
+            -E 'test(native_admission_errors_match_the_original_rust_owner)' \
+            --run-ignored all --ignore-default-filter --no-tests fail \
+            --test-threads 1 --retries 0 --no-fail-fast \
+            2>&1 | tee "$RUNNER_TEMP/hia-provider-admission/rust-no-default-features.log"
+
+      - name: Retain exact-source Worker construction and Rust differential evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: hia-worker-admission-${{ github.job }}-${{ github.sha }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/hia-provider-admission/
+          if-no-files-found: error
+          retention-days: 14
 
       - name: Release build
         run: cargo build --locked --all-features --release --bins --examples
@@ -333,6 +433,69 @@ jobs:
           test "$EXPECTED_MERGE_SHA" != "$EXPECTED_HEAD_SHA"
           printf 'PROSPECTIVE_MERGE_SHA=%s SOURCE_HEAD_SHA=%s\n' "$EXPECTED_MERGE_SHA" "$EXPECTED_HEAD_SHA"
 
+      - name: Admit the current source for the Worker encoder differential
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir "$RUNNER_TEMP/hia-provider-admission"
+          python3 -I -B - <<'PY_ADMISSION'
+          import json, os, subprocess, sys
+          from pathlib import Path
+          root = Path(os.environ['GITHUB_WORKSPACE'])
+          current = json.loads((root / '.github/hia-common-source-tuple.json').read_bytes())['current']
+          head = subprocess.check_output(['git', '--no-replace-objects', 'rev-parse', 'HEAD'], cwd=root).decode().strip()
+          command = [sys.executable, '-I', '-B', str(root / '.github/scripts/hia_common_candidate.py'),
+                     'select', '--runtime-source', str(root), '--expected-runtime-source', head,
+                     '--event', os.environ['GITHUB_EVENT_NAME'], '--github-env', os.environ['GITHUB_ENV'],
+                     '--output', str(Path(os.environ['RUNNER_TEMP']) / 'hia-provider-admission/source-tuple-admission.json')]
+          if os.environ['GITHUB_EVENT_NAME'] == 'workflow_dispatch':
+              command += ['--source', current['hepta_source']['commit'],
+                          '--distribution', (current['bootstrap_distribution'] or {}).get('commit', '')]
+          subprocess.run(command, check=True)
+          PY_ADMISSION
+
+      - name: Checkout the exact Hepta source for Worker construction
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: TrillionniumFoundation/Hepta
+          ref: ${{ env.HEPTA_SOURCE_SHA }}
+          path: hia-admission-source
+          persist-credentials: false
+
+      - name: Construct the current Worker encoder from the original seven roots
+        shell: bash
+        run: |
+          set -euo pipefail
+          source="$GITHUB_WORKSPACE/hia-admission-source"
+          stage="$RUNNER_TEMP/hia-provider-admission"
+          git -C "$source" fetch --no-tags --depth=2 origin 10d5d035788cf61cad9db5cb83063d4d0e777fa7
+          python3 -I -B .github/scripts/hia_admission_original_roots.py \
+            --source "$source" --selection "$stage/source-tuple-admission.json" \
+            --output "$stage/original-roots" 2>&1 | tee "$stage/original-roots.log"
+          source_tree=$(python3 -I -B -c 'import json,sys; print(json.load(open(sys.argv[1]))["selection"]["hepta_source"]["tree"])' "$stage/source-tuple-admission.json")
+          receipt_sha=$(sha256sum "$stage/original-roots/original-roots.json" | cut -d' ' -f1)
+          python3 -I -B "$source/tools/build_hia_worker_prepare_component.py" \
+            --output "$stage/component" --root-receipt "$stage/original-roots/original-roots.json" \
+            --root-receipt-sha256 "$receipt_sha" \
+            --expected-head "$HEPTA_SOURCE_SHA" --expected-tree "$source_tree" \
+            2>&1 | tee "$stage/component.log"
+          python3 -I -B - <<'PY_COMPONENT'
+          import hashlib, json, os
+          from pathlib import Path
+          root = Path(os.environ['RUNNER_TEMP']) / 'hia-provider-admission/component'
+          report = json.loads((root / 'component.json').read_bytes())
+          assert report['passed'] and report['component_only'] and report['native_invocations'] == 16
+          assert report['source_identity']['head'] == os.environ['HEPTA_SOURCE_SHA']
+          assert report['whole_cold_qualified'] is False and report['rust_differential_executed'] is False
+          path = root / 'construction/products/hia-worker-prepare'
+          raw = path.read_bytes()
+          assert report['executable']['path'] == str(path)
+          assert report['executable']['bytes'] == len(raw)
+          assert report['executable']['sha256'] == hashlib.sha256(raw).hexdigest()
+          with Path(os.environ['GITHUB_ENV']).open('a', encoding='utf-8') as stream:
+              stream.write('HIA_TEST_WORKER_PREPARE_SHA256=' + report['executable']['sha256'] + '\n')
+          PY_COMPONENT
+
       - name: Install pinned Rust toolchain
         run: |
           rustup toolchain install 1.95.0 --profile minimal
@@ -381,11 +544,39 @@ jobs:
           cargo nextest run --locked --all-targets --all-features \
             --test-threads 1 --retries 0 --no-fail-fast
 
+      - name: Execute the native Worker admission differential with all features
+        shell: bash
+        env:
+          HIA_TEST_WORKER_PREPARE_EXE: ${{ runner.temp }}/hia-provider-admission/component/construction/products/hia-worker-prepare
+          HIA_TEST_WORKER_PREPARE_SHA256: ${{ env.HIA_TEST_WORKER_PREPARE_SHA256 }}
+        run: |
+          set -euo pipefail
+          umask 022
+          cargo nextest run --locked --all-targets --all-features \
+            -E 'test(native_admission_errors_match_the_original_rust_owner)' \
+            --run-ignored all --ignore-default-filter --no-tests fail \
+            --test-threads 1 --retries 0 --no-fail-fast \
+            2>&1 | tee "$RUNNER_TEMP/hia-provider-admission/rust-all-features.log"
+
       - name: Test without remote filesystem in isolated processes
         run: |
           umask 022
           cargo nextest run --locked --all-targets --no-default-features \
             --test-threads 1 --retries 0 --no-fail-fast
+
+      - name: Execute the native Worker admission differential without remote filesystem
+        shell: bash
+        env:
+          HIA_TEST_WORKER_PREPARE_EXE: ${{ runner.temp }}/hia-provider-admission/component/construction/products/hia-worker-prepare
+          HIA_TEST_WORKER_PREPARE_SHA256: ${{ env.HIA_TEST_WORKER_PREPARE_SHA256 }}
+        run: |
+          set -euo pipefail
+          umask 022
+          cargo nextest run --locked --all-targets --no-default-features \
+            -E 'test(native_admission_errors_match_the_original_rust_owner)' \
+            --run-ignored all --ignore-default-filter --no-tests fail \
+            --test-threads 1 --retries 0 --no-fail-fast \
+            2>&1 | tee "$RUNNER_TEMP/hia-provider-admission/rust-no-default-features.log"
 
       - name: Descriptor-relative file safety
         run: /usr/bin/python3 tests/file_capabilities.py
@@ -426,6 +617,15 @@ jobs:
           /usr/bin/python3 -B -m unittest discover -s tools/x230/20261028 -p '*_tests.py' -v
           /usr/bin/python3 -B -m unittest discover -s tools/x230/20261029 -p '*_tests.py' -v
           /usr/bin/python3 -B -m unittest discover -s tools/x230/20261030 -p '*_tests.py' -v
+
+      - name: Retain exact-source Worker construction and Rust differential evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: hia-worker-admission-${{ github.job }}-${{ github.sha }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/hia-provider-admission/
+          if-no-files-found: error
+          retention-days: 14
 
       - name: Release build
         run: cargo build --locked --all-features --release --bins --examples

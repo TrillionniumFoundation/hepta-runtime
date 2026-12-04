@@ -1,0 +1,83 @@
+def entry(s:readbuf,o:mutbuf,w:mutbuf) -> u32:
+    if length(o)<64:
+        return SHORT
+    if valid_outer(s)==0 or valid_request(s)==0:
+        return INVALID
+    if valid_bootstrap(s)==0 or valid_environment(s)==0:
+        return INVALID
+    target=128+load(s,80)
+    if contains_nul(s,target,load(s,96))!=0:
+        clear(o,0,64)
+        put(o,0,WIRE_RESULT)
+        put(o,8,1)
+        put(o,16,205)
+        put(o,24,22)
+        return 64
+    frame=command_frame_size(s)
+    packet=16+load(s,192)
+    if frame>4294901695 or packet>4294901695-frame:
+        return grow(o,3,0)
+    total=64+frame+packet
+    if length(o)<total:
+        return grow(o,2,total)
+    clear(o,0,64)
+    put(o,0,WIRE_RESULT)
+    put(o,16,frame)
+    put(o,24,packet)
+    if emit_command(s,o,frame)==0:
+        return INVALID
+    put(o,64+frame,SERVICE_PACKET)
+    put(o,72+frame,load(s,176))
+    copy_range(o,s,80+frame,384+load(s,184),load(s,192))
+    return 64
+
+def valid_outer(s:readbuf) -> u64:
+    if length(s)<64 or length(s)>=4294901760 or load(s,0)!=WIRE_REQUEST or load(s,56)!=0:
+        return 0
+    if load(s,8)<1 or load(s,8)>2 or load(s,16)<320 or load(s,24)<64 or load(s,48)==0:
+        return 0
+    left=length(s)-64
+    if load(s,16)>left:
+        return 0
+    left=left-load(s,16)
+    if load(s,24)>left or load(s,32)!=left-load(s,24):
+        return 0
+    return 1
+
+def valid_request(s:readbuf) -> u64:
+    if load(s,64)!=SSH_REQUEST or load(s,72)!=load(s,8):
+        return 0
+    if load(s,80)<256 or load(s,80)>load(s,16)-64:
+        return 0
+    if load(s,88)!=0 or load(s,104)!=0 or load(s,112)!=0 or load(s,120)!=0:
+        return 0
+    if load(s,96)!=load(s,16)-64-load(s,80):
+        return 0
+    if load(s,128)!=PARAMS_RESULT or load(s,136)!=0 or load(s,144)!=1:
+        return 0
+    if load(s,152)!=0 or load(s,160)!=0 or load(s,168)!=0 or load(s,200)!=0 or load(s,208)!=0:
+        return 0
+    if load(s,184)>load(s,80)-256 or load(s,192)!=load(s,80)-256-load(s,184):
+        return 0
+    count=load(s,176)
+    if count<1 or count>64:
+        return 0
+    at=384+load(s,184)
+    end=128+load(s,80)
+    i=0
+    while i<count:
+        if end-at<8:
+            return 0
+        size=load(s,at)
+        at=at+8
+        if size<1 or size>128 or size>end-at:
+            return 0
+        j=0
+        while j<size:
+            value=byte(s,at+j)
+            if (value<65 or value>90) and (value<97 or value>122) and (value<48 or value>57) and value!=46 and value!=95 and value!=45 and value!=64:
+                return 0
+            j=j+1
+        at=at+size
+        i=i+1
+    return choose(at==end,1,0)

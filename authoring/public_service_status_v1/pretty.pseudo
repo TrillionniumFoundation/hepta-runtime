@@ -1,0 +1,96 @@
+def entry(s:readbuf,o:mutbuf,w:mutbuf) -> u32:
+    if length(o)<32:
+        return SHORT
+    if length(s)<25 or load(s,0)!=REQUEST or load(s,8)!=1 or load(s,16)!=length(s)-24:
+        return INVALID
+    if length(w)<64:
+        return grow(o,1,64)
+    pass_number=0
+    measured=0
+    while pass_number<2:
+        put(w,0,32)
+        put(w,8,pass_number)
+        depth=0
+        quoted=0
+        escaped=0
+        at=24
+        while at<length(s):
+            value=byte(s,at)
+            if quoted!=0:
+                emit(o,w,value)
+                if escaped!=0:
+                    escaped=0
+                elif value==92:
+                    escaped=1
+                elif value==34:
+                    quoted=0
+            elif value==34:
+                quoted=1
+                emit(o,w,value)
+            elif value==123 or value==91:
+                emit(o,w,value)
+                depth=depth+1
+                if at+1>=length(s):
+                    return INVALID
+                next=byte(s,at+1)
+                if next!=choose(value==123,125,93):
+                    indent(o,w,depth)
+            elif value==125 or value==93:
+                if depth==0:
+                    return INVALID
+                depth=depth-1
+                if at==24:
+                    return INVALID
+                if byte(s,at-1)!=choose(value==125,123,91):
+                    indent(o,w,depth)
+                emit(o,w,value)
+            elif value==44:
+                emit(o,w,value)
+                indent(o,w,depth)
+            elif value==58:
+                emit(o,w,value)
+                emit(o,w,32)
+            else:
+                if value<=32:
+                    return INVALID
+                emit(o,w,value)
+            at=at+1
+        if depth!=0 or quoted!=0 or escaped!=0:
+            return INVALID
+        if pass_number==0:
+            measured=get(w,0)
+            if measured<32:
+                return INVALID
+            if measured>length(o):
+                return grow(o,2,measured)
+        elif get(w,0)!=measured:
+            return INVALID
+        pass_number=pass_number+1
+    put(o,0,MESSAGE)
+    put(o,8,0)
+    put(o,16,0)
+    put(o,24,measured-32)
+    return 32
+
+def emit(o:mutbuf,w:mutbuf,value:u64) -> u64:
+    at=get(w,0)
+    if get(w,8)!=0:
+        store(o,at,value)
+    put(w,0,at+1)
+    return 0
+
+def indent(o:mutbuf,w:mutbuf,depth:u64) -> u64:
+    emit(o,w,10)
+    i=0
+    while i<depth:
+        emit(o,w,32)
+        emit(o,w,32)
+        i=i+1
+    return 0
+
+def grow(o:mutbuf,kind:u64,size:u64) -> u32:
+    put(o,0,GROW)
+    put(o,8,kind)
+    put(o,16,size)
+    put(o,24,0)
+    return 4294967248

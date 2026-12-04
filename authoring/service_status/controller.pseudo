@@ -1,0 +1,237 @@
+def control(s:readbuf,o:mutbuf,w:mutbuf) -> u32:
+    if length(s)<16:
+        return INVALID
+    magic=read64(s,0)
+    if magic==REQUEST:
+        return requests(s,o,w)
+    if magic==BUDGET:
+        return budget(s,o,w)
+    if magic==CAPTURE:
+        return capture(s,o,w)
+    if magic==AGGREGATE:
+        return aggregate(s,o,w)
+    if magic==SEQUENCE:
+        return sequence(s,o,w)
+    return INVALID
+
+def requests(s:readbuf,o:mutbuf,w:mutbuf) -> u32:
+    count=read64(s,8)
+    if count==0 or count>64:
+        return INVALID
+    if length(o)<16+count*16:
+        return SHORT
+    at=16
+    i=0
+    while i<count:
+        if length(s)-at<8:
+            return INVALID
+        size=read64(s,at)
+        if size==0 or size>128 or size>length(s)-at-8:
+            return INVALID
+        if valid_name(s,at+8,size)==0:
+            return INVALID
+        at=at+8+size
+        i=i+1
+    if at!=length(s):
+        return INVALID
+    put(o,0,REQUEST_REPLY)
+    put(o,8,count)
+    at=16
+    i=0
+    while i<count:
+        size=read64(s,at)
+        put(o,16+i*16,at+8)
+        put(o,24+i*16,size)
+        at=at+8+size
+        i=i+1
+    return 16+count*16
+
+def valid_name(s:readbuf,at:u64,size:u64) -> u64:
+    i=0
+    while i<size:
+        ch=byte(s,at+i)
+        if (ch<65 or ch>90) and (ch<97 or ch>122) and (ch<48 or ch>57) and ch!=46 and ch!=95 and ch!=45 and ch!=64:
+            return 0
+        i=i+1
+    return 1
+
+def sequence(s:readbuf,o:mutbuf,w:mutbuf) -> u32:
+    if length(s)!=24:
+        return INVALID
+    if length(o)<32 or length(w)<64:
+        return SHORT
+    op=read64(s,8)
+    count=read64(s,16)
+    if op==0:
+        if count==0 or count>64 or read64(w,0)==SEQUENCE_WORK:
+            return INVALID
+        fill_range(w,0,64,0)
+        put(w,0,SEQUENCE_WORK)
+        put(w,8,count)
+    else:
+        if read64(w,0)!=SEQUENCE_WORK or count!=0 or read64(w,32)>1:
+            return INVALID
+        if op==1:
+            if read64(w,32)!=0:
+                return INVALID
+            if read64(w,24)==0:
+                put(w,24,1)
+            else:
+                put(w,32,1)
+        elif op==2:
+            if read64(w,32)!=1:
+                return INVALID
+            put(w,16,read64(w,16)+1)
+            put(w,24,0)
+            put(w,32,0)
+            if read64(w,16)==read64(w,8):
+                put(w,32,2)
+        elif op==3:
+            put(w,32,3)
+        else:
+            return INVALID
+    put(o,0,SEQUENCE_REPLY)
+    put(o,8,read64(w,32)+1)
+    put(o,16,read64(w,16))
+    put(o,24,read64(w,24))
+    return 32
+
+def budget(s:readbuf,o:mutbuf,w:mutbuf) -> u32:
+    if length(s)!=24:
+        return INVALID
+    if length(o)<32:
+        return SHORT
+    start=read64(s,8)
+    now=read64(s,16)
+    if now<start:
+        return INVALID
+    elapsed=now-start
+    remaining=0
+    timeout=0
+    kind=1
+    if elapsed<15000000000:
+        remaining=15000000000-elapsed
+        timeout=remaining
+        if timeout>3000000000:
+            timeout=3000000000
+        kind=0
+    put(o,0,BUDGET_REPLY)
+    put(o,8,kind)
+    put(o,16,timeout)
+    put(o,24,remaining)
+    return 32
+
+def capture(s:readbuf,o:mutbuf,w:mutbuf) -> u32:
+    if length(s)<64:
+        return INVALID
+    kind=read64(s,8)
+    reason=read64(s,16)
+    error=read64(s,24)
+    status=read64(s,32)
+    stdout=read64(s,40)
+    stderr=read64(s,48)
+    if kind>1 or error>4095 or status>4294967295 or read64(s,56)!=0:
+        return INVALID
+    if stdout>length(s)-64 or stderr!=length(s)-64-stdout:
+        return INVALID
+    if kind==1 and (reason==200 or reason==207 or reason==411 or reason==412):
+        return 4294967292
+    if length(o)<40:
+        return SHORT
+    answer=3
+    code=0
+    if kind==0:
+        if reason!=0 or error!=0:
+            return INVALID
+        if utf8(s,64,stdout)!=0 and utf8(s,64+stdout,stderr)!=0:
+            signal=status&127
+            if signal==0:
+                code=(status>>8)&255
+                answer=0
+            elif signal!=127:
+                code=0-signal
+                answer=0
+    elif reason==403:
+        answer=2
+    if answer!=0:
+        stdout=0
+        stderr=0
+    else:
+        if length(o)<64 or stdout+stderr>length(o)-64:
+            return SHORT
+        original_stdout=stdout
+        stdout=newlines(s,64,stdout,o,64)
+        stderr=newlines(s,64+original_stdout,stderr,o,64+stdout)
+    put(o,0,CAPTURE_REPLY)
+    put(o,8,answer)
+    put(o,16,code)
+    put(o,24,stdout)
+    put(o,32,stderr)
+    return 40
+
+def newlines(s:readbuf,at:u64,size:u64,o:mutbuf,start:u64) -> u64:
+    i=0
+    count=0
+    while i<size:
+        ch=byte(s,at+i)
+        if ch==13:
+            ch=10
+            if i+1<size and byte(s,at+i+1)==10:
+                i=i+1
+        store(o,start+count,ch)
+        count=count+1
+        i=i+1
+    return count
+
+def aggregate(s:readbuf,o:mutbuf,w:mutbuf) -> u32:
+    if length(s)<24:
+        return INVALID
+    if length(w)<77:
+        return SHORT
+    op=read64(s,8)
+    count=read64(s,16)
+    if op==0:
+        if length(s)!=24 or count==0 or count>64:
+            return INVALID
+        if length(w)<77:
+            return SHORT
+        fill_range(w,0,64,0)
+        put(w,0,AGGREGATE_WORK)
+        put(w,8,count)
+        put(w,24,13)
+        put(w,64,7163386916009878139)
+        store(w,72,101)
+        store(w,73,115)
+        store(w,74,34)
+        store(w,75,58)
+        store(w,76,91)
+        return 0
+    if op!=1 or read64(w,0)!=AGGREGATE_WORK or count!=read64(w,16) or count>=read64(w,8):
+        return INVALID
+    size=length(s)-24
+    at=read64(w,24)
+    if size<2 or byte(s,24)!=123 or byte(s,length(s)-1)!=125:
+        return INVALID
+    if size>length(w)-67 or at>length(w)-67-size:
+        return SHORT
+    predicted=at+size+2
+    if count!=0:
+        predicted=predicted+1
+    if count+1==read64(w,8) and predicted>length(o):
+        return SHORT
+    if count!=0:
+        store(w,64+at,44)
+        at=at+1
+    copy_range(w,s,64+at,24,size)
+    at=at+size
+    put(w,24,at)
+    put(w,16,count+1)
+    if count+1==read64(w,8):
+        store(w,64+at,93)
+        store(w,65+at,125)
+        at=at+2
+        if at>length(o):
+            return SHORT
+        copy_range(o,w,0,64,at)
+        return at
+    return 0

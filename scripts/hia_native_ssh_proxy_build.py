@@ -82,16 +82,53 @@ class Cancellation:
                 raise BuildCancelled(signum)
 
     @contextmanager
-    def register_child(self):
-        # Popen may have forked before returning its handle. On interruption
-        # during that interval, acquire the handle before unwinding.
+    def defer_signals(self):
+        previous = self.deferred
         self.deferred = True
         try:
             yield
         finally:
-            self.deferred = False
-            if self.signum is not None:
-                raise BuildCancelled(self.signum)
+            self.deferred = previous
+
+    @contextmanager
+    def register_child(self):
+        # Popen may have forked before returning its handle. On interruption
+        # during that interval, acquire the handle before unwinding.
+        with self.defer_signals():
+            yield
+        if self.signum is not None:
+            raise BuildCancelled(self.signum)
+
+
+def command_identity(child):
+    fields = Path(f"/proc/{child.pid}/stat").read_text().rsplit(") ", 1)[1].split()
+    identity = {"pid": child.pid, "parent": int(fields[1]), "group": int(fields[2]),
+                "session": int(fields[3]), "start_ticks": int(fields[19])}
+    if (identity["parent"] != os.getpid() or identity["group"] != child.pid
+            or identity["session"] != child.pid):
+        raise ValueError("command no longer has its private process group")
+    return identity
+
+
+def wait_command_exit(child, timeout):
+    # Keep the leader waitable until its complete group is retired. Popen.wait
+    # would release the PID before cancellation could remove surviving tools;
+    # signalling that numeric PGID after reaping would permit PID reuse.
+    deadline = time.monotonic() + timeout
+    while os.waitid(os.P_PID, child.pid, os.WEXITED | os.WNOHANG | os.WNOWAIT) is None:
+        remaining = deadline - time.monotonic()
+        if remaining <= 0:
+            raise subprocess.TimeoutExpired(child.args, timeout)
+        time.sleep(min(0.01, remaining))
+
+
+def retire_command(child, identity):
+    # The unreaped leader reserves its PID/PGID, and the captured birth identity
+    # rejects an unexpected reaper or group change before any group signal.
+    if child.returncode is not None or command_identity(child) != identity:
+        raise ValueError("command ownership changed before group retirement")
+    os.killpg(child.pid, signal.SIGKILL)
+    return child.wait()
 
 
 def command(work, label, argv, timeout, cancellation):
@@ -99,33 +136,39 @@ def command(work, label, argv, timeout, cancellation):
     started = time.monotonic_ns()
     receipt = {"argv": argv, "timeout_seconds": timeout, "pid": None, "returncode": None,
                "timed_out": False, "cancel_signal": None}
-    child = None
+    child, identity, failure = None, None, None
     with (work / (label + ".stdout")).open("xb") as stdout, (work / (label + ".stderr")).open("xb") as stderr:
         try:
-            try:
-                with cancellation.register_child():
-                    child = subprocess.Popen(argv, cwd=work, stdin=subprocess.DEVNULL, stdout=stdout,
-                                             stderr=stderr, env=env, start_new_session=True)
-                    receipt["pid"] = child.pid
-                receipt["returncode"] = child.wait(timeout=timeout)
-            except BaseException as failure:
-                receipt["timed_out"] = isinstance(failure, subprocess.TimeoutExpired)
-                if isinstance(failure, BuildCancelled):
-                    receipt["cancel_signal"] = failure.signum
-                if child is not None and child.returncode is None:
-                    try:
-                        os.killpg(child.pid, signal.SIGKILL)
-                    except ProcessLookupError:
-                        pass
-                    child.wait()
-                if child is not None:
-                    receipt["returncode"] = child.returncode
-                raise
-            if receipt["returncode"] != 0:
-                raise subprocess.CalledProcessError(receipt["returncode"], argv)
+            with cancellation.register_child():
+                child = subprocess.Popen(argv, cwd=work, stdin=subprocess.DEVNULL, stdout=stdout,
+                                         stderr=stderr, env=env, start_new_session=True)
+                receipt["pid"] = child.pid
+                identity = command_identity(child)
+                receipt["process_identity"] = identity
+            wait_command_exit(child, timeout)
+        except BaseException as error:
+            failure = error
+            receipt["timed_out"] = isinstance(error, subprocess.TimeoutExpired)
         finally:
-            receipt["elapsed_ns"] = time.monotonic_ns() - started
-            (work / (label + ".json")).write_text(json.dumps(receipt, indent=2) + "\n")
+            # A signal arriving during group retirement is recorded and handled
+            # after cleanup; it must not interrupt reaping or mask a timeout.
+            with cancellation.defer_signals():
+                if child is not None:
+                    try:
+                        receipt["returncode"] = retire_command(child, identity)
+                    except BaseException as error:
+                        receipt["retirement_error"] = repr(error)
+                        if failure is None:
+                            failure = error
+                receipt["cancel_signal"] = cancellation.signum
+                receipt["elapsed_ns"] = time.monotonic_ns() - started
+                (work / (label + ".json")).write_text(json.dumps(receipt, indent=2) + "\n")
+    if failure is not None:
+        raise failure
+    if cancellation.signum is not None:
+        raise BuildCancelled(cancellation.signum)
+    if receipt["returncode"] != 0:
+        raise subprocess.CalledProcessError(receipt["returncode"], argv)
     return (work / (label + ".stdout")).read_text()
 
 
@@ -136,17 +179,32 @@ def check_elf(raw, symbols, images):
     kind, machine, _, entry, table, _, _, _, stride, count, *_ = struct.unpack_from("<HHIQQQIHHHHHH", raw, 16)
     if (kind, machine, stride) != (2, 62, 56) or not count or table + stride * count > len(raw):
         raise ValueError("capsule is not a Linux x86-64 executable")
-    executable, stack = [], []
+    executable, stack, loads = [], [], []
     for index in range(count):
         ptype, flags, offset, address, _, size, memory, _ = struct.unpack_from("<IIQQQQQQ", raw, table + index * stride)
         if ptype in (2, 3) or offset + size > len(raw):
             raise ValueError("capsule has a dynamic loader or truncated segment")
         if ptype == 0x6474E551:
             stack.append(flags)
+        if ptype == 1:
+            if (memory < size or address + memory > 1 << 64
+                    or address % 4096 != offset % 4096):
+                raise ValueError("capsule load segment has invalid memory bounds or page alignment")
+            if memory:
+                loads.append((address // 4096 * 4096,
+                              (address + memory + 4095) // 4096 * 4096, flags))
         if ptype == 1 and flags & 1:
-            if flags != 5 or memory < size:
+            if flags != 5:
                 raise ValueError("capsule code is not read/execute-only")
             executable.append((address, address + size, offset))
+    for index, (start, end, flags) in enumerate(loads):
+        if flags & 1 and any(start < other_end and other_start < end
+                             for other_index, (other_start, other_end, _) in enumerate(loads)
+                             if other_index != index):
+            # Linux maps complete pages and zero-fills p_memsz, so checking only
+            # file extents misses another LOAD replacing verified executable
+            # bytes or removing execute permission from their page.
+            raise ValueError("capsule executable pages have conflicting load mappings")
     if stack != [6] or not any(start <= entry < end for start, end, _ in executable):
         raise ValueError("capsule stack or entry mapping is invalid")
     results = {}

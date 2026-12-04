@@ -1,0 +1,81 @@
+{
+  "anonymous_link_count": 0,
+  "author": {
+    "bytes": 11088,
+    "sha256": "561f3dbc2f5ddabe008cb2049964c151a4cc70494229cd002df825aa566d0196"
+  },
+  "base_source": "cab8b486ec51cd00cb012848d6e60a05f32e62c6",
+  "baseline": {
+    "bytes": 102699,
+    "sha256": "6f36219928454c3c5b4adbc3d63a781b406c3115b0d444b8cae0317744c05de4"
+  },
+  "changed_functions": [
+    "f0",
+    "f1"
+  ],
+  "configuration_byte_limit": 8388608,
+  "configuration_source_fd_consumed_on_success": true,
+  "inputs": {
+    "docs/HIA_AGENT_NATIVE_TOOL_CATALOG.json": {
+      "bytes": 233965,
+      "sha256": "bc2f7371ba118e25a99b76f4cd81ac99417e061ab4cf21c75f51ebc13efd7b26"
+    },
+    "examples/hia_bootstrap/mcp_service_bootstrap.hepta": {
+      "bytes": 102699,
+      "sha256": "6f36219928454c3c5b4adbc3d63a781b406c3115b0d444b8cae0317744c05de4"
+    },
+    "tools/generate_hia_mcp_service.py": {
+      "bytes": 7459,
+      "sha256": "54eec4c690e15723cdc0e5ec692e442e5b9b3eb911e1bdcda026b19ddacc5e55"
+    },
+    "tools/generate_hia_mcp_service_bootstrap.py": {
+      "bytes": 11237,
+      "sha256": "f6d002e28312779a98523f266d37bce0689e0b361e30fe5511ec072535c5d86d"
+    },
+    "tools/generate_hia_mcp_service_owner_common.py": {
+      "bytes": 19174,
+      "sha256": "1b9a1aeabad4db914fac1630539e4bfe36402af2fc6361b90a644f38db6cae4c"
+    },
+    "tools/hia_mcp_service_syscalls.S": {
+      "bytes": 9246,
+      "sha256": "794187f787dd28b6231f1cc7a16340b6eb6c992aa8b0371238d9ef9494c767a2"
+    }
+  },
+  "new_functions": {
+    "sealed_configuration": "f30",
+    "sealed_read": "f29",
+    "snapshot_fd": "f28"
+  },
+  "original_controller_admission_unchanged": true,
+  "original_path_profile_retained": true,
+  "original_sha_and_sealed_copy_continuation": true,
+  "pseudo": {
+    "bytes": 22782,
+    "sha256": "b4a7cde0cef86febb6369dca330bada05193a74a18631882eb28e965c08f9d13"
+  },
+  "public_worker_dispatch_qualified": false,
+  "required_mode": 384,
+  "required_seals": 15,
+  "schema": "hepta.hia.mcp.sealed-config-bootstrap.v1",
+  "source": {
+    "bytes": 122143,
+    "sha256": "8bfbd8e135f3c260eff414a8056e67e366d47f9290cb2f23518e2d89691f41cf"
+  },
+  "source_edits": [
+    [
+      "    result = get(w, 8)\n",
+      "    result = get(w, 8)\n    if phase >= 70 and phase <= 78:\n        return sealed_configuration(o, w, phase, result)\n"
+    ],
+    [
+      "        return walk(w, 0, 10, get(w, 33152), get(w, 33152 + 8), 0)\n",
+      "        if get(w, 1184) != 18446744073709551615:\n            return call(o, w, 70, 72, get(w, 1184), 1034, 0, 0, 0, 0, 0)\n        return walk(w, 0, 10, get(w, 33152), get(w, 33152 + 8), 0)\n"
+    ],
+    [
+      "    if split_path(w, 32768, 33152, 33168) == False or split_path(w, 32800, 32832, 33184) == False:\n        return False\n",
+      "    fd = snapshot_fd(w, 32768)\n    put(w, 1184, fd)\n    if fd == 18446744073709551615:\n        if split_path(w, 32768, 33152, 33168) == False:\n            return False\n    if split_path(w, 32800, 32832, 33184) == False:\n        return False\n"
+    ]
+  ],
+  "whole_cold_qualified": false,
+  "whole_original_source_inverse_exact": true,
+  "whole_original_source_reproduced": true
+}
