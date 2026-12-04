@@ -57,8 +57,13 @@ Operation 1 selects the exact peer, applies the defaults and optional port
 override, and returns a complete `HSPPRQ01` operation-0 request in inventory
 order. The typed policy consumes it independently. Internal qualification
 operation 0 ignores the peer and port, and returns `HSINVJ01` and the number of
-lexically admitted values. Both operations use the same parser and fail
-without publishing output on invalid input or insufficient capacity.
+lexically admitted values. Operation 2 is the capsule's version of operation
+1: on a duplicate key it returns `HSINVE01`, one key-length word and exactly
+the decoded key bytes. This is not an admitted plan. Both planning operations
+use the same parser. The first duplicate in an object is diagnosed on its
+closing brace, after admitting its nested values, like the original
+`object_pairs_hook`. Other invalid input and insufficient capacity publish
+no result.
 
 The parser checks all decoded object keys for duplicates, including escaped
 spellings and unselected peer data. It deliberately does not use the generic
@@ -67,8 +72,8 @@ It handles the legacy JSON lexical nonfinite tokens in unselected data, while
 selected numeric fields must satisfy their own type/range checks. The
 retained decimal primitive provides binary64 rounding; no C float parser is
 used. The 13 MiB workspace contains an iterative node arena, decoded string
-spans and an equality-checked key table. For (n) values, the raw document
-needs at least (2n-1) bytes (value tokens, container closers and separators).
+spans and an equality-checked key table. For `n` values, the raw document
+needs at least `2n-1` bytes (value tokens, container closers and separators).
 The arena therefore covers the entire declared byte bound without imposing a
 separate fixed nesting limit.
 
@@ -77,6 +82,40 @@ the installed original failed with `RecursionError` on a 64,000-level nested
 unselected value that the iterative HIA parser admitted. It still parsed all
 of that value and enforced the unchanged 256 KiB file bound. Do not claim
 full parity for that resource-dependent legacy refusal.
+
+## Inspection and observation owner
+
+`ssh_proxy_diagnostics.hepta` serializes the plan or attempt records to JSON
+with the original field ordering, escaping and finite timeout formatting.
+Configuration addresses are formatted from packed bytes in HIA, including
+the original IPv6 zero-run and mapped-IPv4 spellings. HIA rounds elapsed
+monotonic nanoseconds to milliseconds with three fractional places at most.
+The capsule only records timestamps, bound-interface state, socket
+addresses/ports, `errno` and a copy of the accepted banner span. The banner
+remains on the socket for OpenSSH; it is never consumed by reporting.
+
+The input begins with eight-byte magic `HSPDRQ01`, seven words and 64 bytes of
+peer name. The words are mode, plan count, attempt count, one-based selected
+attempt (or zero), total timeout bits for show or elapsed nanoseconds for a
+report, summary/error kind, and peer-name length. Show (mode 0) appends only
+the sorted 136-byte plan rows. Report (mode 1) appends those rows and one
+768-byte record per attempted prefix:
+
+| Offset | Record field |
+| --- | --- |
+| 0–63 | Eight words: elapsed nanoseconds, connected flag, interface-bound flag, errno or zero, failure kind, warning errno, reserved zero, banner length |
+| 64–319 | Peeked banner bytes, zero-padded, accepted length at most 253 |
+| 320–511 | Two 96-byte observed address records (local, remote), each port/flow/scope/text length and 64 address-text bytes |
+| 512–767 | Two NUL-terminated 128-byte system error strings (attempt, interface warning) |
+
+In report mode the summary kind is 1 when the total deadline expired, 0
+otherwise. Failure kinds 0–5 denote system errno, closed before banner,
+unsupported banner, banner-size limit, socket timeout and banner deadline.
+Error mode 2 appends the error text or decoded duplicate key instead of plan
+and observation records. Kind 0 quotes plain text, 1 prefixes a duplicate
+key, and 2 uses the selected word for the system errno prefix. The output is
+one newline-terminated JSON value. Malformed frames and insufficient output
+or scratch capacity publish nothing.
 
 ## Build and scope
 
@@ -93,30 +132,43 @@ cmp native/ssh_proxy_policy.hepta "$out/reproduced.hepta"
 python3.14 -I -S -B authoring/ssh_proxy_policy/author_inventory.py --hepta "$hepta" \
   --output "$out/reproduced-inventory.hepta"
 cmp native/ssh_proxy_inventory.hepta "$out/reproduced-inventory.hepta"
+python3.14 -I -S -B authoring/ssh_proxy_policy/author_diagnostics.py --hepta "$hepta" \
+  --output "$out/reproduced-diagnostics.hepta"
+cmp native/ssh_proxy_diagnostics.hepta "$out/reproduced-diagnostics.hepta"
 python3.14 -I -S -B scripts/hia_native_build.py --hepta "$hepta" \
   --build-root "$out/policy" --source native/ssh_proxy_policy.hepta \
   --name ssh-proxy-policy --transport filter
 python3.14 -I -S -B scripts/hia_native_build.py --hepta "$hepta" \
   --build-root "$out/inventory" --source native/ssh_proxy_inventory.hepta \
   --name ssh-proxy-inventory --transport filter
+python3.14 -I -S -B scripts/hia_native_build.py --hepta "$hepta" \
+  --build-root "$out/diagnostics" --source native/ssh_proxy_diagnostics.hepta \
+  --name ssh-proxy-diagnostics --transport filter
 mkdir "$out/link"
 cp "$out/policy/modules/ssh-proxy-policy/module.image.bin" "$out/link/module.image.bin"
 cp "$out/inventory/modules/ssh-proxy-inventory/module.image.bin" "$out/link/ssh_proxy_inventory.image.bin"
+cp "$out/diagnostics/modules/ssh-proxy-diagnostics/module.image.bin" "$out/link/ssh_proxy_diagnostics.image.bin"
 cc -static -std=c17 -O2 -Wall -Wextra -Werror -Wformat=2 \
   -fstack-protector-strong -D_FORTIFY_SOURCE=3 -Wl,-z,noexecstack \
   -Wa,-I,"$out/link" -o "$out/hepta-ssh-fdpass" \
   native/ssh_proxy_fdpass_linux.c native/ssh_proxy_fdpass_linux.S
 ```
 
-The execution command is
-`hepta-ssh-fdpass --inventory PATH --peer NAME [--port PORT]`.
-It requires OpenSSH's Unix fd-pass stdout. The earlier single positional
-typed-plan input remains a private qualification arm. The original
-inspection/diagnostic modes (`--show`, `--probe`, `--verbose`), diagnostic
-text, and every argparse spelling are not drop-in equivalents.
+The command is
+`hepta-ssh-fdpass --inventory PATH --peer NAME [--port PORT] [--show | --probe] [--verbose]`.
+Show admits and sorts the inventory but makes no connections. Probe opens
+the selected socket, writes its report on stdout and closes it without an FD
+transfer. Default and verbose modes require OpenSSH's Unix fd-pass stdout;
+verbose mode and interface warnings write reports on stderr. A successful
+fallback without a warning stays quiet by default. The earlier single
+positional typed-plan input remains a private qualification arm. Exact
+Python argparse help/invalid-integer spellings, every malformed-inventory
+message and every platform's system diagnostic text are not qualified.
 
 `tests/hia_native/test_ssh_proxy_inventory.py` and `test_ssh_proxy_policy.py`
 exercise the actual standalone ELFs with the independent original selector.
+`qualify_ssh_proxy_diagnostics.py` separately compares stdout/stderr and
+actual TCP/FD custody for show, probe, quiet and verbose modes.
 `qualify_ssh_proxy_fdpass.py --raw-native` adds loopback and authenticated
 configured original/native/original SSH controls. The public119 qualifier
 accepts `--native-inventory-proxy CAPSULE JSON_INVENTORY PEER` and verifies the

@@ -31,6 +31,7 @@ def main():
         "FNV_PRIME": 1099511628211, "FNV_SEED": 14695981039346656037,
         "K_TRUE": WORD("true"), "K_FALSE": WORD("false"), "K_NULL": WORD("null"),
         "K_NAN": WORD("NaN"), "K_INF": WORD("Infinity"), "DECODED": 8168,
+        "ERROR_REPLY": WORD("HSINVE01"), "DUP_START": 8136, "DUP_SIZE": 8144,
         "SHORTEST": bits(0.05), "LONGEST": bits(60.0), "DEFAULT_TOTAL": bits(10.0),
         "LOCAL_TIMEOUT": bits(0.85), "TAIL_TIMEOUT": bits(3.0),
     }

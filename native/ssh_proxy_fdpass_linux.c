@@ -2,12 +2,15 @@
 // SPDX-License-Identifier: Apache-2.0
 // Linux x86-64 syscall capsule for the HIA typed SSH proxy policy.
 #define _GNU_SOURCE
+#include <arpa/inet.h>
 #include <ctype.h>
 #include <errno.h>
 #include <fcntl.h>
+#include <getopt.h>
 #include <net/if.h>
 #include <netinet/in.h>
 #include <poll.h>
+#include <stddef.h>
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -25,11 +28,34 @@ enum {
     EXPIRED = 1, NEED_MORE = 2, PEER_CLOSED = 3,
     HAS_SOURCE = 1, REQUIRE_INTERFACE = 2, CHECK_BANNER = 4,
     TARGET_SCOPE = 8, SOURCE_SCOPE = 16,
+    DIAG_HEADER = 128, DIAG_WORK = 2 * 1024 * 1024,
+    DIAG_SHOW = 0, DIAG_REPORT = 1, DIAG_ERROR = 2,
+    MODE_FDPASS, MODE_SHOW, MODE_PROBE,
+    ERR_GENERIC = 0, ERR_CLOSED, ERR_BAD_BANNER, ERR_BANNER_LIMIT,
+    ERR_TIMEOUT, ERR_BANNER_TIMEOUT,
 };
 
 // The exact flat HIA image is linked in an RX section as one SysV ABI entry.
 extern uint64_t hepta_ssh_proxy_policy(const void *, uint64_t, void *, uint64_t, void *, uint64_t);
 extern uint64_t hepta_ssh_proxy_inventory(const void *, uint64_t, void *, uint64_t, void *, uint64_t);
+extern uint64_t hepta_ssh_proxy_diagnostics(const void *, uint64_t, void *, uint64_t, void *, uint64_t);
+
+struct observed_address {
+    uint64_t port, flow, scope, size;
+    char text[64];
+};
+
+struct observation {
+    uint64_t elapsed, connected, interface_bound, error, kind, warning, reserved, banner_size;
+    unsigned char banner[256];
+    struct observed_address local, remote;
+    char error_text[128], warning_text[128];
+};
+
+_Static_assert(sizeof(struct observed_address) == 96, "diagnostics address ABI");
+_Static_assert(sizeof(struct observation) == 768, "diagnostics row ABI");
+_Static_assert(offsetof(struct observation, local) == 320 && offsetof(struct observation, remote) == 416,
+               "diagnostics socket observation ABI");
 
 static uint64_t word(const unsigned char *raw)
 {
@@ -118,24 +144,43 @@ struct inventory_options {
     const char *path;
     const char *peer;
     uint64_t port;
+    int mode, verbose;
 };
 
 static int inventory_args(int argc, char **argv, struct inventory_options *config)
 {
+    static const struct option flags[] = {
+        {"inventory", required_argument, NULL, 'i'}, {"peer", required_argument, NULL, 'n'},
+        {"port", required_argument, NULL, 'p'}, {"show", no_argument, NULL, 's'},
+        {"probe", no_argument, NULL, 'r'}, {"verbose", no_argument, NULL, 'v'},
+        {"help", no_argument, NULL, 'h'}, {0}
+    };
     const char *port = NULL;
-    for (int i = 1; i + 1 < argc; i += 2) {
-        const char *arg = argv[i];
-        if (!strcmp(arg, "--inventory") && !config->path)
-            config->path = argv[i + 1];
-        else if (!strcmp(arg, "--peer") && !config->peer)
-            config->peer = argv[i + 1];
-        else if (!strcmp(arg, "--port") && !port)
-            port = argv[i + 1];
-        else
-            return -1;
+    int flag;
+    config->mode = MODE_FDPASS;
+    opterr = 0;
+    while ((flag = getopt_long(argc, argv, "h", flags, NULL)) != -1) {
+        switch (flag) {
+        case 'i': config->path = optarg; break;
+        case 'n': config->peer = optarg; break;
+        case 'p': port = optarg; break;
+        case 'v': config->verbose = 1; break;
+        case 's':
+            if (config->mode == MODE_PROBE)
+                return -1;
+            config->mode = MODE_SHOW;
+            break;
+        case 'r':
+            if (config->mode == MODE_SHOW)
+                return -1;
+            config->mode = MODE_PROBE;
+            break;
+        case 'h': return 1;
+        default: return -1;
+        }
     }
     config->port = UINT64_MAX;
-    if (!config->path || !config->peer || argc % 2 == 0)
+    if (!config->path || !config->peer || optind != argc)
         return -1;
     if (port) {
         while (isspace((unsigned char)*port))
@@ -157,13 +202,15 @@ static int inventory_args(int argc, char **argv, struct inventory_options *confi
     return 0;
 }
 
-static ssize_t inventory_plan(const struct inventory_options *config, unsigned char *output)
+static ssize_t inventory_plan(const struct inventory_options *config, unsigned char *output,
+                              const unsigned char **duplicate, size_t *duplicate_size)
 {
     static unsigned char input[INVENTORY_HEADER + INVENTORY_MAX + 1];
     static unsigned char workspace[INVENTORY_WORK];
+    static unsigned char reply[INVENTORY_MAX + 16];
     size_t peer_length = strlen(config->peer);
     memcpy(input, "HSINVR01", 8);
-    put(input + 8, 1);
+    put(input + 8, 2);
     put(input + 16, config->port);
     put(input + 24, peer_length);
     if (peer_length <= 64)
@@ -172,22 +219,42 @@ static ssize_t inventory_plan(const struct inventory_options *config, unsigned c
     if (read < 0)
         return -1;
     uint64_t produced = hepta_ssh_proxy_inventory(input, INVENTORY_HEADER + (size_t)read,
-        output, PLAN_MAX, workspace, sizeof(workspace));
-    if (produced < HEADER || produced > PLAN_MAX || memcmp(output, "HSPPRQ01", 8) != 0) {
+        reply, sizeof(reply), workspace, sizeof(workspace));
+    if (produced >= 16 && produced <= sizeof(reply) && memcmp(reply, "HSINVE01", 8) == 0
+        && word(reply + 8) == produced - 16) {
+        *duplicate = reply + 16;
+        *duplicate_size = (size_t)produced - 16;
+    }
+    if (produced < HEADER || produced > PLAN_MAX || memcmp(reply, "HSPPRQ01", 8) != 0) {
         errno = EPROTO;
         return -1;
     }
+    memcpy(output, reply, produced);
     return (ssize_t)produced;
+}
+
+static int clock_ns(uint64_t *now)
+{
+    struct timespec ts;
+    if (clock_gettime(CLOCK_MONOTONIC, &ts) < 0)
+        return -1;
+    *now = (uint64_t)ts.tv_sec * UINT64_C(1000000000) + (uint64_t)ts.tv_nsec;
+    return 0;
+}
+
+static uint64_t elapsed_since(uint64_t start)
+{
+    uint64_t now;
+    return clock_ns(&now) == 0 && now > start ? now - start : 0;
 }
 
 static int clock_policy(uint64_t operation, uint64_t end, uint64_t duration,
                         uint64_t *deadline, double *budget)
 {
-    struct timespec ts;
-    if (clock_gettime(CLOCK_MONOTONIC, &ts) < 0)
+    uint64_t nanoseconds;
+    if (clock_ns(&nanoseconds) < 0)
         return -1;
     // Round once from the Linux monotonic nanoseconds, as CPython does.
-    uint64_t nanoseconds = (uint64_t)ts.tv_sec * UINT64_C(1000000000) + (uint64_t)ts.tv_nsec;
     double now = (double)nanoseconds / 1000000000.0;
     unsigned char input[40], output[HEADER];
     request(input, operation);
@@ -248,13 +315,17 @@ static socklen_t socket_address(struct sockaddr_storage *result, int family,
     return sizeof(value);
 }
 
-static int peek_banner(int fd, uint64_t deadline)
+static int peek_banner(int fd, uint64_t deadline, struct observation *observed)
 {
     unsigned char input[BANNER_HEADER + BANNER_MAX], output[HEADER];
+    int partial = 0;
     request(input, BANNER);
     for (;;) {
-        if (wait_socket(fd, POLLIN, deadline) < 0)
+        if (wait_socket(fd, POLLIN, deadline) < 0) {
+            if (errno == ETIMEDOUT)
+                observed->kind = partial ? ERR_BANNER_TIMEOUT : ERR_TIMEOUT;
             return -1;
+        }
         ssize_t count = recv(fd, input + BANNER_HEADER, BANNER_MAX, MSG_PEEK);
         if (count < 0) {
             if (errno == EAGAIN || errno == EINTR)
@@ -264,23 +335,38 @@ static int peek_banner(int fd, uint64_t deadline)
         if (policy(input, BANNER_HEADER + (size_t)count, output, sizeof(output)) < 0)
             return -1;
         uint64_t status = word(output + 8);
-        if (status == 0)
+        if (status == 0) {
+            size_t offset = word(output + 16), size = word(output + 24);
+            if (size > 253 || offset > (size_t)count || size > (size_t)count - offset) {
+                errno = EPROTO;
+                return -1;
+            }
+            memcpy(observed->banner, input + BANNER_HEADER + offset, size);
+            observed->banner_size = size;
             return 0;
+        }
         if (status != NEED_MORE) {
+            if (status >= PEER_CLOSED && status <= 5)
+                observed->kind = status - PEER_CLOSED + ERR_CLOSED;
             errno = status == PEER_CLOSED ? ECONNRESET : EPROTO;
             return -1;
         }
+        partial = 1;
         // MSG_PEEK leaves partial input readable. Match the original short rest.
         double budget;
-        if (clock_policy(REMAINING, deadline, 0, &deadline, &budget) < 0)
+        if (clock_policy(REMAINING, deadline, 0, &deadline, &budget) < 0) {
+            if (errno == ETIMEDOUT)
+                observed->kind = ERR_BANNER_TIMEOUT;
             return -1;
+        }
         struct timespec pause = kernel_timeout(budget < 0.01 ? budget : 0.01);
         if (nanosleep(&pause, NULL) < 0 && errno != EINTR)
             return -1;
     }
 }
 
-static int connect_endpoint(int fd, int family, const unsigned char *row, uint64_t deadline)
+static int connect_endpoint(int fd, int family, const unsigned char *row, uint64_t deadline,
+                            struct observation *observed)
 {
     uint64_t flags = word(row + 32);
     const char *interface = (const char *)row + 72;
@@ -290,8 +376,12 @@ static int connect_endpoint(int fd, int family, const unsigned char *row, uint64
         if (!index || setsockopt(fd, SOL_SOCKET, SO_BINDTODEVICE, interface, strlen(interface) + 1) < 0) {
             if (flags & REQUIRE_INTERFACE)
                 return -1;
-            fprintf(stderr, "hepta-ssh-fdpass: best-effort interface: %s\n", strerror(errno));
+            int error = errno;
+            observed->warning = (uint64_t)error;
+            snprintf(observed->warning_text, sizeof(observed->warning_text), "%s", strerror(error));
             index = 0;
+        } else {
+            observed->interface_bound = 1;
         }
     }
     struct sockaddr_storage address;
@@ -306,8 +396,11 @@ static int connect_endpoint(int fd, int family, const unsigned char *row, uint64
     if (connect(fd, (const struct sockaddr *)&address, length) < 0) {
         if (errno != EINPROGRESS && errno != EINTR)
             return -1;
-        if (wait_socket(fd, POLLOUT, deadline) < 0)
+        if (wait_socket(fd, POLLOUT, deadline) < 0) {
+            if (errno == ETIMEDOUT)
+                observed->kind = ERR_TIMEOUT;
             return -1;
+        }
         int error;
         length = sizeof(error);
         if (getsockopt(fd, SOL_SOCKET, SO_ERROR, &error, &length) < 0)
@@ -317,7 +410,7 @@ static int connect_endpoint(int fd, int family, const unsigned char *row, uint64
             return -1;
         }
     }
-    if ((flags & CHECK_BANNER) && peek_banner(fd, deadline) < 0)
+    if ((flags & CHECK_BANNER) && peek_banner(fd, deadline, observed) < 0)
         return -1;
     int file_flags = fcntl(fd, F_GETFL);
     return file_flags < 0 ? -1 : fcntl(fd, F_SETFL, file_flags & ~O_NONBLOCK);
@@ -346,67 +439,206 @@ static int pass_descriptor(int fd)
     return -1;
 }
 
-static int report(const char *operation, int status)
+static int observe_address(int fd, int remote, struct observed_address *out)
 {
-    fprintf(stderr, "hepta-ssh-fdpass: %s: %s\n", operation, strerror(errno));
+    struct sockaddr_storage address = {0};
+    socklen_t size = sizeof(address);
+    int rc = remote ? getpeername(fd, (struct sockaddr *)&address, &size)
+                    : getsockname(fd, (struct sockaddr *)&address, &size);
+    if (rc < 0)
+        return -1;
+    const void *ip;
+    if (address.ss_family == AF_INET && size == sizeof(struct sockaddr_in)) {
+        const struct sockaddr_in *inet = (const struct sockaddr_in *)&address;
+        out->port = ntohs(inet->sin_port);
+        ip = &inet->sin_addr;
+    } else if (address.ss_family == AF_INET6 && size == sizeof(struct sockaddr_in6)) {
+        const struct sockaddr_in6 *inet = (const struct sockaddr_in6 *)&address;
+        out->port = ntohs(inet->sin6_port);
+        out->flow = ntohl(inet->sin6_flowinfo) & 0xfffff;
+        out->scope = inet->sin6_scope_id;
+        ip = &inet->sin6_addr;
+    } else {
+        errno = EAFNOSUPPORT;
+        return -1;
+    }
+    if (!inet_ntop(address.ss_family, ip, out->text, sizeof(out->text)))
+        return -1;
+    out->size = strlen(out->text);
+    return 0;
+}
+
+static unsigned char diag_input[DIAG_HEADER + INVENTORY_MAX];
+
+static void diag_header(const char *peer, uint64_t mode)
+{
+    size_t size = peer ? strnlen(peer, 64) : 0;
+    memset(diag_input, 0, DIAG_HEADER);
+    memcpy(diag_input, "HSPDRQ01", 8);
+    put(diag_input + 8, mode);
+    put(diag_input + 56, size);
+    if (size)
+        memcpy(diag_input + 64, peer, size);
+}
+
+static int write_diagnostics(size_t size, FILE *stream)
+{
+    static unsigned char output[DIAG_WORK], scratch[DIAG_WORK];
+    uint64_t n = hepta_ssh_proxy_diagnostics(diag_input, size, output, sizeof(output),
+                                            scratch, sizeof(scratch));
+    if (!n || n > sizeof(output)) {
+        fputs("hepta-ssh-fdpass: refused diagnostic frame\n", stderr);
+        return -1;
+    }
+    return fwrite(output, 1, n, stream) == n && fflush(stream) == 0 ? 0 : -1;
+}
+
+static int fatal_bytes(const char *peer, const void *message, size_t size, uint64_t kind, uint64_t error)
+{
+    if (size > INVENTORY_MAX)
+        return 2;
+    diag_header(peer, DIAG_ERROR);
+    put(diag_input + 32, error);
+    put(diag_input + 48, kind);
+    memcpy(diag_input + DIAG_HEADER, message, size);
+    write_diagnostics(DIAG_HEADER + size, stderr);
+    return 2;
+}
+
+static int fatal(const char *peer, const char *message)
+{
+    return fatal_bytes(peer, message, strlen(message), 0, 0);
+}
+
+static int fatal_errno(const char *peer, int error)
+{
+    const char *message = strerror(error);
+    return fatal_bytes(peer, message, strlen(message), 2, (uint64_t)error);
+}
+
+static int write_show(const char *peer, const unsigned char *plan, size_t count)
+{
+    diag_header(peer, DIAG_SHOW);
+    put(diag_input + 16, count);
+    put(diag_input + 40, word(plan + 24));
+    memcpy(diag_input + DIAG_HEADER, plan + HEADER, count * ROW);
+    return write_diagnostics(DIAG_HEADER + count * ROW, stdout) < 0 ? 2 : 0;
+}
+
+static int write_report(const struct inventory_options *config, const unsigned char *plan,
+                        const struct observation *observed, size_t attempts,
+                        size_t selected, uint64_t elapsed, int expired)
+{
+    size_t count = word(plan + 16);
+    diag_header(config->peer, DIAG_REPORT);
+    put(diag_input + 16, count);
+    put(diag_input + 24, attempts);
+    put(diag_input + 32, selected);
+    put(diag_input + 40, elapsed);
+    put(diag_input + 48, (uint64_t)expired);
+    memcpy(diag_input + DIAG_HEADER, plan + HEADER, count * ROW);
+    memcpy(diag_input + DIAG_HEADER + count * ROW, observed, attempts * sizeof(*observed));
+    return write_diagnostics(DIAG_HEADER + count * ROW + attempts * sizeof(*observed),
+                             config->mode == MODE_PROBE ? stdout : stderr);
+}
+
+static int dial(const struct inventory_options *config, const unsigned char *plan, size_t count)
+{
+    struct observation observed[16] = {0};
+    size_t attempts = 0, selected = 0;
+    uint64_t started, deadline;
+    if (clock_ns(&started) < 0 || clock_policy(START, word(plan + 24), 0, &deadline, NULL) < 0)
+        return fatal(config->peer, "could not start SSH deadline");
+    int connected = -1, warning = 0, expired = 0;
+    while (attempts < count) {
+        const unsigned char *row = plan + HEADER + attempts * ROW;
+        uint64_t attempt_started, attempt_end;
+        if (clock_ns(&attempt_started) < 0)
+            return fatal(config->peer, "could not observe SSH attempt clock");
+        if (clock_policy(ATTEMPT, deadline, word(row + 8), &attempt_end, NULL) < 0) {
+            if (errno != ETIMEDOUT)
+                return fatal(config->peer, "could not start SSH attempt deadline");
+            expired = 1;
+            break;
+        }
+        struct observation *record = &observed[attempts++];
+        int family = word(row + 16) == 4 ? AF_INET : AF_INET6;
+        int fd = socket(family, SOCK_STREAM | SOCK_NONBLOCK | SOCK_CLOEXEC, 0);
+        if (fd >= 0 && connect_endpoint(fd, family, row, attempt_end, record) == 0
+            && observe_address(fd, 0, &record->local) == 0
+            && observe_address(fd, 1, &record->remote) == 0) {
+            record->connected = 1;
+            connected = fd;
+            selected = attempts;
+        } else {
+            int error = errno;
+            if (fd >= 0)
+                close(fd);
+            if (record->kind < ERR_TIMEOUT)
+                record->error = (uint64_t)error;
+            if (record->kind == ERR_GENERIC)
+                snprintf(record->error_text, sizeof(record->error_text), "%s", strerror(error));
+        }
+        record->elapsed = elapsed_since(attempt_started);
+        warning |= record->warning != 0;
+        if (connected >= 0)
+            break;
+    }
+    uint64_t ignored;
+    if (!selected && !expired && clock_policy(REMAINING, deadline, 0, &ignored, NULL) < 0)
+        expired = errno == ETIMEDOUT;
+    int status = selected ? 0 : 1;
+    if (config->mode == MODE_PROBE || config->verbose || !selected || warning) {
+        if (write_report(config, plan, observed, attempts, selected, elapsed_since(started), expired) < 0)
+            status = 2;
+    }
+    if (connected >= 0) {
+        // Probe owns and closes the socket; fd-pass transfers it exactly once.
+        if (status == 0 && config->mode == MODE_FDPASS && pass_descriptor(connected) < 0)
+            status = fatal_errno(config->peer, errno);
+        close(connected);
+    }
     return status;
 }
 
 int main(int argc, char **argv)
 {
-    struct inventory_options config = {0};
-    int typed = argc == 2 && strncmp(argv[1], "--", 2) != 0;
-    if (!typed && inventory_args(argc, argv, &config) < 0) {
-        fputs("usage: hepta-ssh-fdpass --inventory PATH --peer NAME [--port PORT]\n", stderr);
-        return 2;
-    }
-    int domain;
-    socklen_t domain_size = sizeof(domain);
-    if (getsockopt(STDOUT_FILENO, SOL_SOCKET, SO_DOMAIN, &domain, &domain_size) < 0)
-        return report("stdout is not a Unix fd-pass channel", 2);
-    if (domain != AF_UNIX) {
-        errno = EAFNOSUPPORT;
-        return report("stdout is not a Unix fd-pass channel", 2);
+    struct inventory_options config = {.mode = MODE_FDPASS};
+    int typed = argc == 2 && argv[1][0] != '-';
+    int parsed = typed ? 0 : inventory_args(argc, argv, &config);
+    if (parsed != 0) {
+        fputs("usage: hepta-ssh-fdpass --inventory PATH --peer NAME [--port PORT] [--show | --probe] [--verbose]\n",
+              parsed > 0 ? stdout : stderr);
+        return parsed > 0 ? 0 : 2;
     }
     unsigned char input[PLAN_MAX + 1], plan[PLAN_MAX];
-    ssize_t size = typed ? read_input(argv[1], input, PLAN_MAX) : inventory_plan(&config, input);
-    if (size < 0)
-        return report(typed ? "read typed plan" : "read/admit JSON inventory", 2);
-    if (size < HEADER || word(input + 8) != PLAN) {
-        errno = EPROTO;
-        return report("not an HIA plan request", 2);
+    const unsigned char *duplicate = NULL;
+    size_t duplicate_size = 0;
+    ssize_t size = typed ? read_input(argv[1], input, PLAN_MAX)
+                         : inventory_plan(&config, input, &duplicate, &duplicate_size);
+    if (size < 0) {
+        if (duplicate)
+            return fatal_bytes(config.peer, duplicate, duplicate_size, 1, 0);
+        return errno == EPROTO ? fatal(config.peer, "invalid SSH inventory or peer")
+                               : fatal_errno(config.peer, errno);
     }
+    if (size < HEADER || word(input + 8) != PLAN)
+        return fatal(config.peer, "not an HIA plan request");
     ssize_t produced = policy(input, (size_t)size, plan, sizeof(plan));
     if (produced < 0)
-        return report("refused HIA plan", 2);
+        return fatal(config.peer, "refused HIA plan");
     uint64_t count = word(plan + 16);
-    if (word(plan + 8) != 0 || !count || count > 16 || (size_t)produced != HEADER + count * ROW) {
-        errno = EPROTO;
-        return report("invalid HIA plan reply", 2);
+    if (word(plan + 8) != 0 || !count || count > 16 || (size_t)produced != HEADER + count * ROW)
+        return fatal(config.peer, "invalid HIA plan reply");
+    if (config.mode == MODE_SHOW)
+        return write_show(config.peer, plan, (size_t)count);
+    if (config.mode == MODE_FDPASS) {
+        int domain;
+        socklen_t domain_size = sizeof(domain);
+        if (getsockopt(STDOUT_FILENO, SOL_SOCKET, SO_DOMAIN, &domain, &domain_size) < 0)
+            return fatal_errno(config.peer, errno);
+        if (domain != AF_UNIX)
+            return fatal(config.peer, "stdout is not an OpenSSH Unix fd-pass channel; use --probe or --show");
     }
-    uint64_t deadline;
-    if (clock_policy(START, word(plan + 24), 0, &deadline, NULL) < 0)
-        return report("start HIA deadline", 2);
-    for (uint64_t slot = 0; slot < count; ++slot) {
-        const unsigned char *row = plan + HEADER + slot * ROW;
-        uint64_t attempt_end;
-        if (clock_policy(ATTEMPT, deadline, word(row + 8), &attempt_end, NULL) < 0)
-            return report("no eligible endpoint before HIA deadline", errno == ETIMEDOUT ? 1 : 2);
-        int family = word(row + 16) == 4 ? AF_INET : AF_INET6;
-        int fd = socket(family, SOCK_STREAM | SOCK_NONBLOCK | SOCK_CLOEXEC, 0);
-        if (fd < 0) {
-            report("socket", 1);
-            continue;
-        }
-        if (connect_endpoint(fd, family, row, attempt_end) == 0) {
-            // Never try another endpoint once the one-way custody transfer starts.
-            int status = pass_descriptor(fd) < 0 ? report("send socket descriptor", 2) : 0;
-            close(fd);
-            return status;
-        }
-        report("endpoint failed", 1);
-        close(fd);
-    }
-    fputs("hepta-ssh-fdpass: no eligible reachable endpoint\n", stderr);
-    return 1;
+    return dial(&config, plan, (size_t)count);
 }

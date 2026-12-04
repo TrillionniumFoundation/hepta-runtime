@@ -3,21 +3,33 @@ def inventory(s:readbuf, o:mutbuf, w:mutbuf) -> u32:
     if length(s) <= HEADER or length(s) > HEADER + LIMIT or load(s, 0) != REQUEST:
         return INVALID
     operation = load(s, 8)
-    if operation > 1:
+    if operation > 2:
         return INVALID
     if length(w) < WORK:
         return CAPACITY
     fill_range(w, HASH, HASH_COUNT * 16, 0)
+    put(w, DUP_START, 0)
     count = parse_json(s, w)
     if count == 0:
+        if operation == 2 and get(w, DUP_START) != 0:
+            return duplicate_reply(o, w)
         return INVALID
-    if operation == 1:
+    if operation != 0:
         return project_inventory(s, o, w)
     if length(o) < 16:
         return CAPACITY
     put(o, 0, LEXICAL)
     put(o, 8, count)
     return 16
+
+def duplicate_reply(o:mutbuf, w:mutbuf) -> u32:
+    size = get(w, DUP_SIZE)
+    if length(o) < 16 + size:
+        return CAPACITY
+    put(o, 0, ERROR_REPLY)
+    put(o, 8, size)
+    copy_range(o, w, 16, get(w, DUP_START), size)
+    return 16 + size
 
 # Iterative depth tracking through each container's parent link. phase:
 # 0 before the first value, 1 after comma, 2 after a complete value.
@@ -36,6 +48,8 @@ def parse_json(s:readbuf, w:mutbuf) -> u64:
         parent_kind = choose(parent == 0, 0, get(w, parent))
         closing = (parent_kind == OBJECT and mark == 125) or (parent_kind == ARRAY and mark == 93)
         if closing and phase != 1:
+            if parent_kind == OBJECT and closed_duplicate(w, parent) != 0:
+                return 0
             parent = get(w, parent + PARENT)
             pos = pos + 1
             phase = 2
@@ -73,8 +87,7 @@ def json_item(s:readbuf, w:mutbuf, pos:u64, parent:u64, node:u64) -> u64:
                 return NONE
             put(w, node + KEY, STR + pos)
             put(w, node + KEYLEN, get(w, DECODED))
-            if register_key(w, node, parent) == 0:
-                return NONE
+            register_key(w, node, parent)
             pos = json_space(s, after)
             if pos == length(s) or byte(s, pos) != 58:
                 return NONE
@@ -142,12 +155,24 @@ def register_key(w:mutbuf, node:u64, parent:u64) -> u64:
     while occupied != 0:
         if get(w, HASH + slot * 16 + 8) == hash and get(w, occupied + PARENT) == parent:
             if get(w, occupied + KEYLEN) == size and same_bytes(w, get(w, occupied + KEY), start, size):
-                return 0
+                if get(w, parent + VALUE) == 0:
+                    put(w, parent + VALUE, start)
+                    put(w, parent + SIZE, size)
+                return 1
         slot = (slot + 1) & (HASH_COUNT - 1)
         occupied = get(w, HASH + slot * 16)
     put(w, HASH + slot * 16, node)
     put(w, HASH + slot * 16 + 8, hash)
     return 1
+
+def closed_duplicate(w:mutbuf, parent:u64) -> u64:
+    # As with object_pairs_hook, an object's first duplicate is diagnosed at
+    # its closing brace, after nested values have been parsed.
+    start = get(w, parent + VALUE)
+    if start != 0:
+        put(w, DUP_START, start)
+        put(w, DUP_SIZE, get(w, parent + SIZE))
+    return start
 
 def same_bytes(w:mutbuf, a:u64, b:u64, size:u64) -> bool:
     i = 0
