@@ -103,7 +103,7 @@ def main():
               "elf_sha256": digest(executable.read_bytes()), "status_image_sha256": digest(status),
               "json_image_sha256": digest(value), "status_compiler": status_manifest["compiler_commit"],
               "json_compiler": value_manifest["compiler_commit"], "kernel_sha256": digest(kernel),
-              "status_source_sha256": source, "author_sha256": args.author_sha256, "terminal_only": True,
+              "status_source_sha256": source, "author_sha256": args.author_sha256, "terminal_only": False, "live_legacy_broker": True,
               "public_activation": False}
     (output / "PACKAGE.json").write_text(json.dumps(report, sort_keys=True, indent=2) + "\n")
     print(json.dumps(report, sort_keys=True))

@@ -1,13 +1,14 @@
 // Copyright 2026 TrillionniumFoundation
 // SPDX-License-Identifier: Apache-2.0
-/* Mechanical Linux x86-64 ABI carrier. Only a borrowed controller dirfd and
- * stdin/stdout are available; the HIA owner controls snapshot acceptance. */
+/* Mechanical Linux x86-64 ABI carrier. HIA controls snapshot and peer
+ * acceptance; the fixed transport can only issue a local status request. */
 .intel_syntax noprefix
 .equ FRAME,80
 .equ MAX,262144
 .equ RAW,4096
 .equ VALUE,RAW+MAX
-.equ WORK,VALUE+32+MAX
+.equ WORK,VALUE+32+MAX+MAX
+.equ PACKET,128*1024
 .equ JSON_WORK,64*1024*1024
 .equ BASE,256
 .equ SESSION,288
@@ -18,6 +19,16 @@
 .equ JOB_STAT,800
 .equ BASE_STAT,944
 .equ REQUEST_STAT,1088
+.equ READY_STAT,1232
+.equ SOCK_DIR_STAT,1376
+.equ READY_NAME,1664
+.equ CONTROL_NAME,1680
+.equ LINK,1824
+.equ CREDENTIALS,1960
+.equ CLOCK,1984
+.equ POLLFD,2016
+.equ SOCK_ERROR,2032
+.equ WAIT_TIMESPEC,2048
 .text
 .global _start
 _start:
@@ -96,6 +107,14 @@ effect:
     je get_uid
     cmp qword ptr [r14], 6
     je json_value
+    cmp qword ptr [r14], 8
+    je socket_link
+    cmp qword ptr [r14], 9
+    je open_socket
+    cmp qword ptr [r14], 10
+    je monotonic
+    cmp qword ptr [r14], 11
+    jae socket_effect
     cmp rdi, 3
     jb invalid
     cmp rdi, 0x7fffffff
@@ -115,6 +134,11 @@ get_uid:
     mov eax, 102                    /* getuid; the legacy broker uses real UID */
     jmp call_os
 fd_stat:
+    cmp rdi, 4
+    jne state_stat
+    cmp qword ptr [r15 + 72], 1
+    je stat_buffer
+state_stat:
     cmp rdi, 3
     je stat_buffer
     cmp rdi, [r15 + 24]
@@ -133,6 +157,8 @@ stat_buffer:
     cmp rsi, BASE_STAT
     je stat_ready
     cmp rsi, REQUEST_STAT
+    je stat_ready
+    cmp rsi, SOCK_DIR_STAT
     jne invalid
 stat_ready:
     add rsi, r15
@@ -168,10 +194,22 @@ record_path:
     cmp rsi, RECORD
     je record_ready
     cmp rsi, FINAL
+    je record_ready
+    cmp qword ptr [r15 + 72], 1
+    jne invalid
+    cmp rsi, READY_NAME
     jne invalid
 record_ready:
     ret
 name_stat:
+    cmp rsi, CONTROL_NAME
+    jne state_name
+    cmp rdi, 4
+    jne invalid
+    cmp qword ptr [r15 + 72], 1
+    jne invalid
+    jmp named_buffer
+state_name:
     cmp rsi, SESSION
     je named_directory
     cmp rsi, BASE
@@ -218,6 +256,119 @@ json_value:
     mov r9d, JSON_WORK
     call json_image
     jmp effect_result
+socket_link:
+    cmp qword ptr [r15 + 72], 1
+    jne invalid
+    cmp rdi, 4
+    jne invalid
+    lea rdi, [rip + fixed_directory]
+    lea rsi, [r15 + LINK]
+    mov edx, 128
+    mov eax, 89                    /* readlink /proc/self/fd/4 */
+    jmp call_os
+open_socket:
+    cmp qword ptr [r15 + 72], 1
+    jne invalid
+    mov edi, 1                     /* AF_UNIX */
+    mov esi, 0x80805               /* SOCK_SEQPACKET|SOCK_NONBLOCK|SOCK_CLOEXEC */
+    xor edx, edx
+    mov eax, 41
+    jmp call_os
+monotonic:
+    cmp qword ptr [r15 + 72], 1
+    jne invalid
+    mov edi, 1                     /* CLOCK_MONOTONIC */
+    lea rsi, [r15 + CLOCK]
+    mov eax, 228
+    jmp call_os
+socket_effect:
+    cmp qword ptr [r15 + 72], 1
+    jne invalid
+    cmp rdi, 5
+    jb invalid
+    cmp rdi, 0x7fffffff
+    ja invalid
+    cmp rdi, [r15 + 96]
+    jne invalid
+    cmp qword ptr [r14], 11
+    je connect_socket
+    cmp qword ptr [r14], 12
+    je socket_peer
+    cmp qword ptr [r14], 13
+    je send_status
+    cmp qword ptr [r14], 14
+    je receive_status
+    cmp qword ptr [r14], 15
+    je poll_socket
+    cmp qword ptr [r14], 16
+    je socket_error
+    jmp invalid
+connect_socket:
+    lea rsi, [rip + fixed_address]
+    mov edx, fixed_address_end-fixed_address
+    mov eax, 42
+    jmp call_os
+socket_peer:
+    mov esi, 1                     /* SOL_SOCKET */
+    mov edx, 17                    /* SO_PEERCRED */
+    lea r10, [r15 + CREDENTIALS]
+    lea r8, [r15 + CREDENTIALS + 16]
+    mov dword ptr [r8], 12
+    mov eax, 55
+    syscall
+    cmp dword ptr [r15 + CREDENTIALS + 16], 12
+    je effect_result
+    mov rax, -22
+    jmp effect_result
+send_status:
+    lea rsi, [rip + wire_status]
+    mov edx, wire_status_end-wire_status
+    mov r10d, 0x4000               /* MSG_NOSIGNAL */
+    mov eax, 44                    /* sendto, without address or ancillary fds */
+    jmp call_os
+receive_status:
+    lea rsi, [r15 + RAW]
+    mov edx, PACKET
+    mov r10d, 32                   /* MSG_TRUNC: preserves actual datagram size */
+    mov eax, 45                    /* recvfrom, without control buffer */
+    jmp call_os
+poll_socket:
+    cmp rsi, 1
+    je poll_length
+    cmp rsi, 4
+    jne invalid
+poll_length:
+    movabs rax, 8000000000
+    cmp rdx, rax
+    ja invalid
+    mov dword ptr [r15 + POLLFD], edi
+    mov word ptr [r15 + POLLFD + 4], si
+    mov word ptr [r15 + POLLFD + 6], 0
+    mov rax, rdx
+    xor edx, edx
+    mov ecx, 1000000000
+    div rcx
+    mov qword ptr [r15 + WAIT_TIMESPEC], rax
+    mov qword ptr [r15 + WAIT_TIMESPEC + 8], rdx
+    lea rdi, [r15 + POLLFD]
+    mov esi, 1
+    lea rdx, [r15 + WAIT_TIMESPEC]
+    xor r10d, r10d
+    mov eax, 271                   /* ppoll with relative duration, no signal mask */
+    jmp call_os
+socket_error:
+    mov esi, 1                     /* SOL_SOCKET */
+    mov edx, 4                     /* SO_ERROR */
+    lea r10, [r15 + SOCK_ERROR]
+    lea r8, [r15 + SOCK_ERROR + 8]
+    mov qword ptr [r10], 0
+    mov dword ptr [r8], 4
+    mov eax, 55
+    syscall
+    cmp dword ptr [r15 + SOCK_ERROR + 8], 4
+    je effect_result
+    mov rax, -22
+    jmp effect_result
 call_os:
     xor r8d, r8d
     xor r9d, r9d
@@ -246,6 +397,15 @@ finish:
     mov eax, 60
     syscall
     ud2
+
+.section .rodata
+fixed_directory: .asciz "/proc/self/fd/4"
+fixed_address:
+    .short 1
+    .asciz "/proc/self/fd/4/control.sock"
+fixed_address_end:
+wire_status: .ascii "{\"op\": \"status\"}"
+wire_status_end:
 
 .section .text.status,"ax",@progbits
 .p2align 4

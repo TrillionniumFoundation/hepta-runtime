@@ -1,9 +1,11 @@
-# Private final-status edge: the caller lends the installed controller dirfd.
-# HIA alone selects fixed descendants, accepts exact owner records, and owns
-# every outcome. No live socket address is accepted or read on this edge.
+# The controller lends the state dirfd and, for live status, the admitted
+# session socket directory. HIA owns all record and peer admission decisions.
 
 def status(s:readbuf,o:mutbuf,w:mutbuf) -> u32:
-    if length(s)!=80 or length(o)!=64 or length(w)!=WORK or read64(s,0)!=REQUEST:
+    if length(s)!=80 or length(o)!=64 or length(w)!=WORK:
+        return 2
+    magic=read64(s,0)
+    if magic!=REQUEST and magic!=LIVE_REQUEST:
         return 2
     phase=get(w,0)
     result=get(w,8)
@@ -16,10 +18,13 @@ def status(s:readbuf,o:mutbuf,w:mutbuf) -> u32:
             if ((c>=48 and c<=57) or (c>=97 and c<=102))==False:
                 return reply(o,2,1,0)
             i=i+1
+        put(w,72,choose(magic==LIVE_REQUEST,1,0))
         copy_range(w,s,SESSION,8,72)
         dir_name(w,BASE)
         request_name(w,RECORD)
         final_name(w,FINAL)
+        ready_name(w,READY_NAME)
+        control_name(w,CONTROL_NAME)
         return action(o,w,1,1,0,0,0,0)
     if phase==1:
         put(w,16,result)
@@ -27,6 +32,12 @@ def status(s:readbuf,o:mutbuf,w:mutbuf) -> u32:
     if phase==2:
         if result!=0 or private_file(w,STAT,16384)==False:
             return reply(o,2,2,0)
+        if get(w,72)==1:
+            return action(o,w,18,2,4,SOCK_DIR_STAT,0,0)
+        return action(o,w,3,3,3,BASE,0,0)
+    if phase==18:
+        if result==0 and private_file(w,SOCK_DIR_STAT,16384):
+            put(w,160,1)
         return action(o,w,3,3,3,BASE,0,0)
     if phase==3:
         if result==MISSING:
@@ -54,18 +65,27 @@ def status(s:readbuf,o:mutbuf,w:mutbuf) -> u32:
     if phase==7:
         if result==MISSING:
             if get(w,40)==FINAL:
-                return reply(o,3,4,0)
+                if get(w,72)==0:
+                    return reply(o,3,4,0)
+                reason=get(w,80)
+                if reason!=0:
+                    return reply(o,2,reason,0)
+                if get(w,104)==0 or get(w,160)!=1:
+                    return reply(o,2,10,0)
+                return action(o,w,20,2,4,POST,0,0)
+            if get(w,40)==READY_NAME:
+                return recheck_final(o,w,10)
             return reply(o,2,3,0)
         if bad_fd(result):
-            return reply(o,2,5,0)
+            return reject_record(o,w,5)
         put(w,48,result)
         return action(o,w,8,2,result,STAT,0,0)
     if phase==8:
         if result!=0 or private_file(w,STAT,32768)==False or get(w,STAT+16)!=1:
-            return reply(o,2,5,0)
+            return reject_record(o,w,5)
         size=get(w,STAT+48)
         if size==0 or size>MAX:
-            return reply(o,2,6,0)
+            return reject_record(o,w,6)
         put(w,56,size)
         put(w,64,0)
         return read_record(o,w)
@@ -75,18 +95,18 @@ def status(s:readbuf,o:mutbuf,w:mutbuf) -> u32:
         count=get(w,64)
         total=get(w,56)
         if result==0 or result>total-count:
-            return reply(o,2,7,0)
+            return reject_record(o,w,7)
         put(w,64,count+result)
         if count+result<total:
             return read_record(o,w)
         return action(o,w,10,2,get(w,48),POST,0,0)
     if phase==10:
         if result!=0 or same_record(w,STAT,POST)==False:
-            return reply(o,2,7,0)
+            return reject_record(o,w,7)
         return action(o,w,11,5,get(w,32),get(w,40),POST,0)
     if phase==11:
         if result!=0 or same_record(w,STAT,POST)==False:
-            return reply(o,2,7,0)
+            return reject_record(o,w,7)
         put(w,RAW-24,JSON_REQUEST)
         put(w,RAW-16,1)
         put(w,RAW-8,get(w,56))
@@ -94,21 +114,25 @@ def status(s:readbuf,o:mutbuf,w:mutbuf) -> u32:
     if phase==12:
         size=get(w,VALUE+16)
         if result!=32 or get(w,VALUE)!=JSON_REPLY or get(w,VALUE+8)!=0 or get(w,VALUE+24)!=0 or size<=2 or size>MAX:
-            return reply(o,2,8,0)
+            return reject_record(o,w,8)
         body=VALUE+32
         end=body+size
         if byte(w,body)!=123 or bound_session(w,body,end)==False:
-            return reply(o,2,8,0)
+            return reject_record(o,w,8)
         if get(w,40)==RECORD:
             copy_range(w,w,REQUEST_STAT,STAT,144)
-            field=top_field(w,body,end,SCHEMA_KEY,0,6)
+            field=top_field(w,body,end,SCHEMA_KEY,0,0,6)
             if request_schema(w,field,end)==False:
-                return reply(o,2,8,0)
+                return reject_record(o,w,8)
+            if get(w,72)==1:
+                remember_live_contract(w,body,end)
             put(w,40,FINAL)
             return open_record(o,w)
-        field=top_field(w,body,end,STATE_KEY,0,5)
+        if get(w,40)==READY_NAME:
+            return bind_ready(o,w,body,end)
+        field=top_field(w,body,end,STATE_KEY,0,0,5)
         if field==0 or field+8>=end or get(w,field)!=EXITED:
-            return reply(o,2,8,0)
+            return reject_record(o,w,8)
         return action(o,w,13,5,get(w,24),SESSION,POST,0)
     if phase==13:
         if result!=0 or private_file(w,POST,16384)==False or same_node(w,JOB_STAT,POST)==False:
@@ -121,12 +145,14 @@ def status(s:readbuf,o:mutbuf,w:mutbuf) -> u32:
     if phase==15:
         if result!=0 or same_record(w,REQUEST_STAT,POST)==False:
             return reply(o,2,7,0)
+        if get(w,88)==1:
+            return reply(o,0,0,get(w,VALUE+16))
         return action(o,w,16,5,get(w,32),FINAL,POST,0)
     if phase==16:
         if result!=0 or same_record(w,STAT,POST)==False:
             return reply(o,2,7,0)
         return reply(o,0,0,get(w,VALUE+16))
-    return reply(o,2,9,0)
+    return live_status(o,w,phase,result)
 
 def action(o:mutbuf,w:mutbuf,next:u64,kind:u64,fd:u64,a:u64,b:u64,c:u64) -> u32:
     put(w,0,next)
@@ -178,7 +204,7 @@ def request_schema(w:mutbuf,at:u64,end:u64) -> bool:
     return get(w,at)==SCHEMA_0 and get(w,at+8)==SCHEMA_1 and get(w,at+16)==SCHEMA_2 and byte(w,at+24)==49 and byte(w,at+25)==34
 
 def bound_session(w:mutbuf,body:u64,end:u64) -> bool:
-    at=top_field(w,body,end,SESSION_KEY_0,SESSION_KEY_1,10)
+    at=top_field(w,body,end,SESSION_KEY_0,SESSION_KEY_1,0,10)
     if at==0 or at+72>=end or byte(w,at)!=34 or byte(w,at+72)!=34:
         return False
     i=0
@@ -190,7 +216,7 @@ def bound_session(w:mutbuf,body:u64,end:u64) -> bool:
 
 # The old shared native JSON owner has already validated and canonicalized the
 # entire object. Only its top-level keys can bind a retained broker record.
-def top_field(w:mutbuf,body:u64,end:u64,first:u64,last:u64,size:u64) -> u64:
+def top_field(w:mutbuf,body:u64,end:u64,first:u64,second:u64,third:u64,size:u64) -> u64:
     depth=0
     at=body+1
     while at<end:
@@ -199,7 +225,7 @@ def top_field(w:mutbuf,body:u64,end:u64,first:u64,last:u64,size:u64) -> u64:
             key=at+1
             at=quoted_end(w,key,end)
             if depth==0 and at+2<end and at-key==size and byte(w,at+1)==58:
-                if key_matches(w,key,first,last,size):
+                if key_matches(w,key,first,second,third,size):
                     return at+2
         elif c==123 or c==91:
             depth=depth+1
@@ -210,10 +236,10 @@ def top_field(w:mutbuf,body:u64,end:u64,first:u64,last:u64,size:u64) -> u64:
         at=at+1
     return 0
 
-def key_matches(w:mutbuf,at:u64,first:u64,last:u64,size:u64) -> bool:
+def key_matches(w:mutbuf,at:u64,first:u64,second:u64,third:u64,size:u64) -> bool:
     i=0
     while i<size:
-        word=choose(i<8,first,last)
+        word=choose(i<8,first,choose(i<16,second,third))
         if byte(w,at+i)!=(word>>((i&7)*8)&255):
             return False
         i=i+1
