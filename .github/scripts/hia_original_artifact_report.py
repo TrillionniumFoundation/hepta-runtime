@@ -26,6 +26,14 @@ MEMBER_BYTES = 16 * 1024 * 1024
 TOTAL_SELECTED_BYTES = 128 * 1024 * 1024
 MAX_SELECTED_MEMBERS = 128
 ROOT_REPORT = "hia-current-rust-native/report.json"
+# Exact names independently observed in the original artifact's verified index.
+# Copy bytes only; never print or execute the retained control stdin payloads.
+ORIGINAL_CONTROL_MEMBERS = frozenset({
+    "hia-current-rust-native/native/acceptance/native-control-1.stdout",
+    "hia-current-rust-native/native/acceptance/native-control-2.command.json",
+    "hia-current-rust-native/native/acceptance/native-control-1.stdin",
+    "hia-current-rust-native/native/acceptance/native-control-2.stdin",
+})
 
 
 def require(condition, message):
@@ -100,7 +108,8 @@ def report_members(archive):
               and row.filename.startswith(("hia-current-rust-native/", "hia-rust-release-input/"))
               and "/private/" not in row.filename and "/source/" not in row.filename
               and "/source-export/" not in row.filename and "/source-rebuild/" not in row.filename
-              and row.filename.rsplit("/", 1)[-1] in basenames]
+              and (row.filename.rsplit("/", 1)[-1] in basenames
+                   or row.filename in ORIGINAL_CONTROL_MEMBERS)]
     require(len(chosen) <= MAX_SELECTED_MEMBERS, "selected report count exceeds reader bound")
     require(all(row.file_size <= MEMBER_BYTES and row.compress_size <= MEMBER_BYTES for row in chosen),
             "selected original report exceeds member byte bound")

@@ -73,6 +73,24 @@ class OriginalArtifactControls(unittest.TestCase):
             with self.assertRaises(zipfile.BadZipFile):
                 reader.export_reports(io.BytesIO(corrupt), Path(directory))
 
+    def test_exact_original_control_names_are_copied_without_execution_or_general_glob(self):
+        names = sorted(reader.ORIGINAL_CONTROL_MEMBERS)
+        payloads = {name: b"original control bytes\x00\xff" + bytes([index])
+                    for index, name in enumerate(names)}
+        omitted = "hia-current-rust-native/unrelated/native-control-1.stdout"
+        raw = archive_bytes([(reader.ROOT_REPORT, b'{"status":"HOLD"}\n'),
+                             *payloads.items(), (omitted, b"not selected")])
+        with tempfile.TemporaryDirectory() as directory:
+            output = Path(directory)
+            records = reader.export_reports(io.BytesIO(raw), output)
+            self.assertEqual({row["original_name"] for row in records},
+                             {reader.ROOT_REPORT, *names})
+            for row in records:
+                if row["original_name"] in payloads:
+                    original = payloads[row["original_name"]]
+                    self.assertEqual((output / row["output"]).read_bytes(), original)
+                    self.assertEqual(row["sha256"], hashlib.sha256(original).hexdigest())
+
     def test_duplicate_traversal_and_symlink_members_are_refused(self):
         symlink = zipfile.ZipInfo("hia-current-rust-native/link")
         symlink.create_system = 3
