@@ -1,0 +1,22 @@
+test_actual_original_filesystem_caller_uses_held_owner_and_original_budget (__main__.CombinedOriginalFilesystemControls.test_actual_original_filesystem_caller_uses_held_owner_and_original_budget) ... ERROR
+
+======================================================================
+ERROR: test_actual_original_filesystem_caller_uses_held_owner_and_original_budget (__main__.CombinedOriginalFilesystemControls.test_actual_original_filesystem_caller_uses_held_owner_and_original_budget)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/scratch/a0c846c577cc/runtime-bytes-fs-alias-fix-v1/test_combined_filesystem_callback.py", line 92, in test_actual_original_filesystem_caller_uses_held_owner_and_original_budget
+    result = rust.compare_filesystem_public(f.output, self.report, Path('/original/rustc'))
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/scratch/a0c846c577cc/runtime-r8-batch-continuation-v1/original/scripts/compare_hia_runtime_rust.py", line 2614, in compare_filesystem_public
+    return execute_original(ROOT, output, report, rustc, record_check, completed_test_summary)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/scratch/a0c846c577cc/runtime-bytes-root-review/before/.github/scripts/hia_native_filesystem_hex_profile.py", line 642, in execute
+    require(callback in (original_record, record), "unselected filesystem record_check alias")
+  File "/workspace/scratch/a0c846c577cc/runtime-bytes-root-review/before/.github/scripts/hia_native_filesystem_hex_profile.py", line 63, in require
+    raise ValueError(message)
+ValueError: unselected filesystem record_check alias
+
+----------------------------------------------------------------------
+Ran 1 test in 0.051s
+
+FAILED (errors=1)

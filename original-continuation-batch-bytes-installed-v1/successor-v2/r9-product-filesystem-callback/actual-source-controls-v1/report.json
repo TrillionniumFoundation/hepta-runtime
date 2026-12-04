@@ -1,0 +1,130 @@
+{
+  "native_or_rust_workload_executed": false,
+  "original_native_gate_qualified": false,
+  "public_pipeline_regex_binding_included": false,
+  "python": "3.12.16 (main, Oct 26 2026, 14:08:45) [Clang 23.1.3 ]",
+  "results": [
+    {
+      "argv": [
+        "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python",
+        "-I",
+        "-B",
+        "/workspace/scratch/a0c846c577cc/runtime-bytes-fs-alias-fix-v1/test_combined_filesystem_callback.py",
+        "--dispatcher",
+        "/workspace/scratch/a0c846c577cc/runtime-r9-filesystem-callback-product-v1/before/hia_native_observer_pipeline.py",
+        "--baseline"
+      ],
+      "cleanup_seconds": 3,
+      "cwd": "/workspace/scratch/a0c846c577cc",
+      "elapsed_ns": 340445864,
+      "label": "baseline-original-filesystem",
+      "leader_reaped": true,
+      "observed_echild": true,
+      "owned_process_group_absent": true,
+      "pid": 5,
+      "pid_starttime_ticks": "499560",
+      "qualification_seconds": 60,
+      "returncode": 1,
+      "stderr": {
+        "bytes": 1904,
+        "git_blob": "e211790ff41f7d4cfa8f81262587b05bbf09d4cb",
+        "sha256": "0dc43a3ca626e33dc93d87da25ca44bbba2f4995cf564deda3cde03131400c05"
+      },
+      "stdout": {
+        "bytes": 0,
+        "git_blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "timed_out": false
+    },
+    {
+      "argv": [
+        "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python",
+        "-I",
+        "-B",
+        "/workspace/scratch/a0c846c577cc/runtime-bytes-fs-alias-fix-v1/test_combined_filesystem_callback.py",
+        "--dispatcher",
+        "/workspace/scratch/a0c846c577cc/runtime-r9-filesystem-callback-product-v1/after/hia_native_observer_pipeline.py"
+      ],
+      "cleanup_seconds": 3,
+      "cwd": "/workspace/scratch/a0c846c577cc",
+      "elapsed_ns": 688915671,
+      "label": "candidate-eight-controls",
+      "leader_reaped": true,
+      "observed_echild": true,
+      "owned_process_group_absent": true,
+      "pid": 6,
+      "pid_starttime_ticks": "499594",
+      "qualification_seconds": 60,
+      "returncode": 0,
+      "stderr": {
+        "bytes": 1460,
+        "git_blob": "11389e96bbed40a16e722abf773a68c4b392af0c",
+        "sha256": "772a02676ce9259be55eb33a30f4717aa3a2d330255a2b073346720a085e47b5"
+      },
+      "stdout": {
+        "bytes": 0,
+        "git_blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "timed_out": false
+    },
+    {
+      "argv": [
+        "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python",
+        "-I",
+        "-B",
+        "-c",
+        "import importlib.util,sys,unittest\nfrom pathlib import Path\nroot=Path.cwd()\nsys.path.insert(0,str(root/'runtime-bytes-root-review/before/.github/scripts'))\nspec=importlib.util.spec_from_file_location('hia_native_observer_pipeline',root/'runtime-r9-filesystem-callback-product-v1/after/hia_native_observer_pipeline.py')\nmodule=importlib.util.module_from_spec(spec);sys.modules[spec.name]=module;spec.loader.exec_module(module)\nsuite=unittest.defaultTestLoader.loadTestsFromNames(['test_hia_native_observer_pipeline','test_hia_native_view_fixture_profile'])\nresult=unittest.TextTestRunner(verbosity=2).run(suite)\nsys.exit(not result.wasSuccessful())\n"
+      ],
+      "cleanup_seconds": 3,
+      "cwd": "/workspace/scratch/a0c846c577cc",
+      "elapsed_ns": 2561018194,
+      "label": "two-original-source-groups",
+      "leader_reaped": true,
+      "observed_echild": true,
+      "owned_process_group_absent": true,
+      "pid": 7,
+      "pid_starttime_ticks": "499663",
+      "qualification_seconds": 60,
+      "returncode": 0,
+      "stderr": {
+        "bytes": 12149,
+        "git_blob": "aeee7eda741592fc4842d16b746a5aca94de707c",
+        "sha256": "893ee36dabdbdc41ce44ece467428e8fc534172b399819431314051ce3cce1f3"
+      },
+      "stdout": {
+        "bytes": 0,
+        "git_blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "timed_out": false
+    }
+  ],
+  "schema": "hepta.runtime.r9-filesystem-callback.source-controls.v1",
+  "source_after": {
+    "bytes": 22596,
+    "git_blob": "8a3b7e51fda451629e1693de1142f82ad313deed",
+    "sha256": "aea4116fbad753a50ffb43cfa4c8f822ea8108a6898d836ff6bbc6dcdf602a53"
+  },
+  "source_before": {
+    "bytes": 22596,
+    "git_blob": "8a3b7e51fda451629e1693de1142f82ad313deed",
+    "sha256": "aea4116fbad753a50ffb43cfa4c8f822ea8108a6898d836ff6bbc6dcdf602a53"
+  },
+  "source_before_after_equal": true,
+  "source_files": 42,
+  "source_role": "acceptance pipeline; not Rust MCP route implementation",
+  "stamp_fields": [
+    "st_dev",
+    "st_ino",
+    "st_mode",
+    "st_nlink",
+    "st_uid",
+    "st_gid",
+    "st_size",
+    "st_mtime_ns",
+    "st_ctime_ns"
+  ],
+  "status": "PASS_SOURCE_CONTROLS"
+}
