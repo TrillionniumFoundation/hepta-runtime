@@ -129,6 +129,32 @@ def snapshot(root):
     return result
 
 
+def wheel_record(path):
+    require(path.suffix == ".whl", "only complete wheels admitted")
+    row = identity(path)
+    with zipfile.ZipFile(path) as archive:
+        # Vendored distributions may retain nested .dist-info metadata. Only
+        # the single metadata record at the wheel root owns this distribution.
+        names = [n for n in archive.namelist()
+                 if n.count("/") == 1 and n.endswith(".dist-info/METADATA")]
+        require(len(names) == 1, "one root wheel metadata record required")
+        metadata = BytesParser().parsebytes(archive.read(names[0]))
+        require(len(metadata.get_all("Name", [])) == 1 and
+                len(metadata.get_all("Version", [])) == 1 and
+                bool(metadata["Name"].strip()) and bool(metadata["Version"].strip()),
+                "one nonempty distribution name and version required")
+        # Nested metadata and every other member remain in the full CRC read.
+        for member in archive.infolist():
+            with archive.open(member) as stream:
+                while stream.read(1 << 20):
+                    pass
+        require(archive.testzip() is None, "wheel CRC differs")
+    require(identity(path) == row, "wheel changed during complete readback")
+    name = metadata["Name"].lower().replace("_", "-")
+    return name, {"file": path.name, "version": metadata["Version"],
+                  "root_metadata": names[0], **row}
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--payload", type=Path, required=True)
@@ -157,20 +183,9 @@ def main():
         report["official_python"] = {"url": PYTHON_URL, "release_asset_id": 598637699, "bytes": size, "sha256": digest.hexdigest(), "executed": False}
         wheels = {}
         for path in sorted((payload / "wheels").iterdir()):
-            require(path.suffix == ".whl", "only complete wheels admitted")
-            row = identity(path)
-            with zipfile.ZipFile(path) as archive:
-                names = [n for n in archive.namelist() if n.endswith(".dist-info/METADATA")]
-                require(len(names) == 1, "one wheel metadata record required")
-                metadata = BytesParser().parsebytes(archive.read(names[0]))
-                for member in archive.infolist():
-                    with archive.open(member) as stream:
-                        while stream.read(1 << 20):
-                            pass
-                require(archive.testzip() is None, "wheel CRC differs")
-            name = metadata["Name"].lower().replace("_", "-")
+            name, row = wheel_record(path)
             require(name not in wheels, "duplicate distribution")
-            wheels[name] = {"file": path.name, "version": metadata["Version"], **row}
+            wheels[name] = row
         require(all(name in wheels and wheels[name]["version"] == version for name, version in REQUIRED.items()), "fixed observer requirements differ")
         report["wheels"] = wheels
         report["sources"] = {label: source(payload / label, *spec) for label, spec in SOURCES.items()}

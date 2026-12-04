@@ -29,3 +29,17 @@ The original 19800-second hosted-step-equivalent bound, 180+3 cold gate,
 60-second install and all remaining native/MCP/lifecycle gates are unchanged.
 Previous failed or unconfirmed tasks and artifacts are not overwritten or
 reclassified by this workflow.
+
+## Original metadata failure and narrow repair
+
+The first transport run 47347713999 failed before source transport because the
+wheel metadata reader counted nested vendor metadata as root metadata. That
+original failure and artifact 15847849601 are retained. The repaired reader
+requires exactly one root distribution metadata record, rejects duplicate or
+missing name/version headers, and still reads every nested member completely
+with its original ZIP CRC and terminal whole-wheel physical identity. Nested
+metadata has no authority over the containing wheel's distribution name.
+
+The finite wheel/filesystem controls run before acquiring the actual inputs.
+Their results are preparation controls only; the actual transport artifact and
+all original common product gates still require separate complete readback.
