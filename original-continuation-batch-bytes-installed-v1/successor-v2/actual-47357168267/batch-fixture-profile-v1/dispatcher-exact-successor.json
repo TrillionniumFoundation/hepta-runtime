@@ -1,0 +1,56 @@
+{
+  "after": {
+    "bytes": 34669,
+    "git_blob": "7522053f377d9b293d93c9409ebc348e4dab4c9f",
+    "sha256": "462a2950da400b6196efe78fb2b96bc74861df94d2907319ba8cf94d4b794a95"
+  },
+  "before": {
+    "bytes": 33863,
+    "git_blob": "076ddd544a7150ad6f8ae988fbea7217c5e239c0",
+    "sha256": "800fb010bcc3420fcb37f60ef00205d4a92117b81ab8bc6c4806f6b1f2325c5b"
+  },
+  "edits": [
+    {
+      "after": "REAL_OS_IMPLEMENTATIONS = (\"hia_native_shell_real_os_profile.py\", \"hia_native_shell_real_os_pipeline.py\")\nBATCH_FIXTURE_PROFILE = \"hepta.runtime.batch-fixture-copy.v1\"\nBATCH_FIXTURE_IMPLEMENTATIONS = (\"hia_native_batch_fixture_copy_profile.py\",)",
+      "before": "REAL_OS_IMPLEMENTATIONS = (\"hia_native_shell_real_os_profile.py\", \"hia_native_shell_real_os_pipeline.py\")",
+      "count": 1
+    },
+    {
+      "after": "def implementation_identity(*, shell_real_os_profile=False, batch_fixture_profile=False):",
+      "before": "def implementation_identity(*, shell_real_os_profile=False):",
+      "count": 1
+    },
+    {
+      "after": "    names = (IMPLEMENTATIONS + (REAL_OS_IMPLEMENTATIONS if shell_real_os_profile else ())\n             + (BATCH_FIXTURE_IMPLEMENTATIONS if batch_fixture_profile else ()))",
+      "before": "    names = IMPLEMENTATIONS + (REAL_OS_IMPLEMENTATIONS if shell_real_os_profile else ())",
+      "count": 1
+    },
+    {
+      "after": "    parser.add_argument(\"--shell-real-os-profile\", choices=(REAL_OS_PROFILE,))\n    parser.add_argument(\"--batch-fixture-profile\", choices=(BATCH_FIXTURE_PROFILE,))",
+      "before": "    parser.add_argument(\"--shell-real-os-profile\", choices=(REAL_OS_PROFILE,))",
+      "count": 1
+    },
+    {
+      "after": "    args = parser.parse_args()\n    require(not args.batch_fixture_profile or args.entry == \"original\",\n            \"batch fixture profile requires an explicit original entry\")\n    source = args.source.absolute()",
+      "before": "    args = parser.parse_args()\n    source = args.source.absolute()",
+      "count": 1
+    },
+    {
+      "after": "    initial_implementation = implementation_identity(\n        shell_real_os_profile=bool(args.shell_real_os_profile),\n        batch_fixture_profile=bool(args.batch_fixture_profile))",
+      "before": "    initial_implementation = (implementation_identity(shell_real_os_profile=True)\n                              if args.shell_real_os_profile else implementation_identity())",
+      "count": 1
+    },
+    {
+      "after": "                    required.append(contexts.enter_context(view_original.Binding(entry, public_binding, arguments)))\n                    if args.batch_fixture_profile:\n                        import hia_native_batch_fixture_copy_profile as batch_fixtures\n                        required.append(contexts.enter_context(batch_fixtures.Binding(\n                            entry, source, output, before, arguments)))",
+      "before": "                    required.append(contexts.enter_context(view_original.Binding(entry, public_binding, arguments)))",
+      "count": 1
+    },
+    {
+      "after": "                and implementation_identity(shell_real_os_profile=bool(args.shell_real_os_profile),\n                    batch_fixture_profile=bool(args.batch_fixture_profile)) == initial_implementation,",
+      "before": "                and (implementation_identity(shell_real_os_profile=True)\n                     if args.shell_real_os_profile else implementation_identity()) == initial_implementation,",
+      "count": 1
+    }
+  ],
+  "inverse_equal": true,
+  "path": ".github/scripts/hia_native_observer_pipeline.py"
+}

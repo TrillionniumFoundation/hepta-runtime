@@ -1,0 +1,10 @@
+--- before/.github/workflows/hia-current-native-original-shard.yml
++++ after/.github/workflows/hia-current-native-original-shard.yml
+@@ -163,6 +163,7 @@
+           rustup toolchain install 1.95.0 --profile minimal --component rustfmt
+           python3 -I -B runtime/.github/scripts/hia_native_observer_pipeline.py \
+             --profile hepta.runtime.current-source-observers.v2 --shell-real-os-profile hepta.runtime.shell-real-os-esrch.v1 \
++            --batch-fixture-profile hepta.runtime.batch-fixture-copy.v1 \
+             --source "$HIA_QUALIFICATION_SOURCE" --entry original -- \
+             "$HIA_QUALIFICATION_SOURCE"/scripts/hia_native_rust_pipeline.py shard \
+             --hepta "$GITHUB_WORKSPACE/compiler" \

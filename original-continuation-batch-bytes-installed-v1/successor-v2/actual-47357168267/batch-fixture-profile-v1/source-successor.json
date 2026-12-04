@@ -1,0 +1,184 @@
+{
+  "all_test_methods_and_worker_unchanged": true,
+  "edits": {
+    "scripts/hia_native_batch_diff_pipeline.py": [
+      [
+        "[interpreter, '-I', '-B', str(origin_source / 'tests/hia_native' / CONTROLS_TEST)]",
+        "_fixture.command('batch_diff', interpreter, origin_source)",
+        1
+      ],
+      [
+        "[sys.executable, '-I', '-B', str(root / 'tests/hia_native' / CONTROLS_TEST)]",
+        "_fixture.command('batch_diff', sys.executable, root)",
+        1
+      ]
+    ],
+    "scripts/hia_native_batch_diff_qualification.py": [
+      [
+        "test_pin=e.source(source)['sha256'];reader_pin=e.source(reader)['sha256']",
+        "original_test_pin=e.source(source)['sha256']\n    test_pin=_fixture.test_sha256('batch_diff', source, original_test_pin)\n    reader_pin=e.source(reader)['sha256']",
+        1
+      ],
+      [
+        "[execution['python'],'-I','-B',str(origin/source)]",
+        "_fixture.command('batch_diff', execution['python'], origin)",
+        1
+      ],
+      [
+        "require(command[3]==str(old_root/source) and row.get('cwd')==str(old_root),'source/cwd origin differs')",
+        "require(command[3]==_fixture.process_path(label, source, old_root, development_name)\n            and row.get('cwd')==str(old_root),'source/cwd origin differs')",
+        1
+      ]
+    ],
+    "scripts/hia_native_batch_edit_params_pipeline.py": [
+      [
+        "[interpreter, '-I', '-B', str(origin_source / 'tests/hia_native' / CONTROLS_TEST)]",
+        "_fixture.command('batch_edit_params', interpreter, origin_source)",
+        1
+      ],
+      [
+        "[sys.executable, '-I', '-B', str(root / 'tests/hia_native' / CONTROLS_TEST)]",
+        "_fixture.command('batch_edit_params', sys.executable, root)",
+        2
+      ]
+    ],
+    "scripts/hia_native_batch_edit_params_qualification.py": [
+      [
+        "test_pin=e.source(source)['sha256']",
+        "original_test_pin=e.source(source)['sha256']\n    test_pin=_fixture.test_sha256('batch_edit_params', source, original_test_pin)",
+        1
+      ],
+      [
+        "source:test_pin},'control actual source closure'",
+        "source:original_test_pin},'control actual source closure'",
+        1
+      ],
+      [
+        "[native_process['command'][0],'-I','-B',str(origin_source/source)]",
+        "_fixture.command('batch_edit_params', native_process['command'][0], origin_source)",
+        1
+      ]
+    ],
+    "tests/hia_native/test_batch_diff_original_evidence.py": [
+      [
+        "ROOT=Path(__file__).resolve().parents[2]",
+        "if len(sys.argv)!=2 or not Path(sys.argv[1]).is_absolute():\n    raise ValueError('batch fixture requires its explicit original source root')\nROOT=Path(sys.argv[1]).absolute()\nif ROOT.resolve(strict=True)!=ROOT or not ROOT.is_dir():\n    raise ValueError('batch fixture original source root is not canonical')",
+        1
+      ],
+      [
+        "            new.parent.mkdir(parents=True,exist_ok=True);os.link(old,new)",
+        "            new.parent.mkdir(parents=True,exist_ok=True)\n            if namespace=='source':shutil.copyfile(old,new)\n            else:os.link(old,new)",
+        1
+      ],
+      [
+        "# All snapshots are private hard links. Never mutate a shared inode.",
+        "# Snapshots may contain private hard links. Never mutate a shared inode.",
+        1
+      ]
+    ],
+    "tests/hia_native/test_batch_edit_params_original_evidence.py": [
+      [
+        "ROOT=Path(__file__).resolve().parents[2]",
+        "if len(sys.argv)!=2 or not Path(sys.argv[1]).is_absolute():\n    raise ValueError('batch fixture requires its explicit original source root')\nROOT=Path(sys.argv[1]).absolute()\nif ROOT.resolve(strict=True)!=ROOT or not ROOT.is_dir():\n    raise ValueError('batch fixture original source root is not canonical')",
+        1
+      ],
+      [
+        "            new.parent.mkdir(parents=True,exist_ok=True);os.link(old,new)",
+        "            new.parent.mkdir(parents=True,exist_ok=True)\n            if namespace=='source':shutil.copyfile(old,new)\n            else:os.link(old,new)",
+        1
+      ]
+    ]
+  },
+  "original": {
+    "scripts/hia_native_batch_diff_pipeline.py": {
+      "bytes": 13248,
+      "git_blob": "0f616560bb282cddd2111fb8e4321eadd8109397",
+      "sha256": "68493b91645b5329151c2a2a659098e23d454de01dba155d969b747747f5363d"
+    },
+    "scripts/hia_native_batch_diff_qualification.py": {
+      "bytes": 34130,
+      "git_blob": "d8e5aa016e7f5681c184efe6d2a4f80f4fb2d5cb",
+      "sha256": "1bfec74b42e55bec44abfdc0ff41c6877cc875f6696a6ba7676308daa5cdc42c"
+    },
+    "scripts/hia_native_batch_edit_params_pipeline.py": {
+      "bytes": 12480,
+      "git_blob": "40309186e41ab08109ffa01deae9adde6b6b1134",
+      "sha256": "0f2c605223f4c44dfaebdc4a895deba3098f530db14ea0197baf8f39f27f18b8"
+    },
+    "scripts/hia_native_batch_edit_params_qualification.py": {
+      "bytes": 35765,
+      "git_blob": "25ba74caddf2317947904abaffe5cb5841f2485f",
+      "sha256": "6616f4d02ef5982583c63e8283805fe39ebd88d386e9e1e171ace59f4ef521a9"
+    },
+    "tests/hia_native/test_batch_diff_original_evidence.py": {
+      "bytes": 11552,
+      "git_blob": "2f459711e18d75a4d8fedc73cdf76e5b6feda9a9",
+      "sha256": "76e50dce406e841f57793f4a96ac49085069f3bad1e0297d28a5a2c31a5f8cf3"
+    },
+    "tests/hia_native/test_batch_edit_params_original_evidence.py": {
+      "bytes": 10488,
+      "git_blob": "89f31c919d094d8ed5a03291a3802819ced62387",
+      "sha256": "2608489ee9533c0ea9062d6904559c3841205c25b1d3a9b30679d97c3ce21307"
+    }
+  },
+  "original_evidence_unchanged": true,
+  "original_native_evidence_unchanged": true,
+  "original_timeout_seconds": 180,
+  "schema": "hepta.runtime.batch-fixture-copy-source-successor.v1",
+  "selected": {
+    "scripts/hia_native_batch_diff_pipeline.py": {
+      "bytes": 13200,
+      "git_blob": "ef981ea2355ff73c60dc69ac678f8cb322581dbd",
+      "sha256": "2a5b4bf88a8c217fd63d1a42d53ddfa29112b4b09b928d5b029a064ddd14fb6e"
+    },
+    "scripts/hia_native_batch_diff_qualification.py": {
+      "bytes": 34283,
+      "git_blob": "46c50b7fc5712cd3e9454168e8847c5889a56012",
+      "sha256": "414455b4469a0eeb88fccdf6cf297d29b59f9c5d756599e5b2fec54581b87e4d"
+    },
+    "scripts/hia_native_batch_edit_params_pipeline.py": {
+      "bytes": 12429,
+      "git_blob": "bd2493a97acc2de8f0a7863991a999c3c5ce50e1",
+      "sha256": "b646db164c4df9e1867ee0c9642326e1450a7561b433f39ddf3f1ea4f60d1e10"
+    },
+    "scripts/hia_native_batch_edit_params_qualification.py": {
+      "bytes": 35881,
+      "git_blob": "784a43eac44b6cd651f3b2e35887ffac914ab2fd",
+      "sha256": "16f6e74a300f7c2f4bcd5132d12066ce6bcda59a667832130d985f0ea64701a5"
+    },
+    "tests/hia_native/test_batch_diff_original_evidence.py": {
+      "bytes": 11900,
+      "git_blob": "e0cac862b8452ab8ccb85d2904689a4e62d85aa2",
+      "sha256": "7f62c2c20ff0ec03bbb29f356719893e14ccef5e48231bf344639e58965c7581"
+    },
+    "tests/hia_native/test_batch_edit_params_original_evidence.py": {
+      "bytes": 10832,
+      "git_blob": "72247dbafa74e0beb07048270b641862f2799f9a",
+      "sha256": "2fdadb6c326022128a6294e27ce80663f5026ecdb2db242d5926798f77149095"
+    }
+  },
+  "selected_functions": {
+    "scripts/hia_native_batch_diff_pipeline.py": [
+      "execute_original",
+      "retained_original"
+    ],
+    "scripts/hia_native_batch_diff_qualification.py": [
+      "qualification_evidence",
+      "_process"
+    ],
+    "scripts/hia_native_batch_edit_params_pipeline.py": [
+      "execute_original",
+      "retained_original"
+    ],
+    "scripts/hia_native_batch_edit_params_qualification.py": [
+      "qualification_evidence"
+    ],
+    "tests/hia_native/test_batch_diff_original_evidence.py": [
+      "snapshot",
+      "replace"
+    ],
+    "tests/hia_native/test_batch_edit_params_original_evidence.py": [
+      "snapshot"
+    ]
+  }
+}

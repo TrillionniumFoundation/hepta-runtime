@@ -1,0 +1,303 @@
+{
+  "files": {
+    ".github/scripts/hia_current_native_ci.py": {
+      "after": {
+        "bytes": 23956,
+        "git_blob": "3833400f12884ae0ca8849f43742884dce91c4e6",
+        "sha256": "c0de6bf4f226521e25cd678a74e9ac6506de49b84739b6355ec38f9ba35257f6"
+      },
+      "before": {
+        "bytes": 23956,
+        "git_blob": "728062d6a0035f2e3e84d26121bf476c52266f19",
+        "sha256": "e6496ef38a273674b9ebd6d0296630949de50a031927bafceb59baada18140d8"
+      },
+      "edits": [
+        {
+          "after": "TRANSPORT_DERIVATION_SHA256 = 'b2400f7cedb4fa4667b91157248c255f4e9036c42b9749f3d7e83e05c95aa25b'",
+          "before": "TRANSPORT_DERIVATION_SHA256 = '6b4551ecaaa6693ef6fc204c27f8d8af8223ee813e26a9c2532383cc5b59d80b'",
+          "count": 1
+        }
+      ],
+      "full_inverse_equal": true
+    },
+    ".github/scripts/hia_native_collector_workflow.py": {
+      "after": {
+        "bytes": 22941,
+        "git_blob": "12b1c2fe313ac7a6015e22a6a54b521ca58eedf5",
+        "sha256": "b2400f7cedb4fa4667b91157248c255f4e9036c42b9749f3d7e83e05c95aa25b"
+      },
+      "before": {
+        "bytes": 22175,
+        "git_blob": "4412176f12896cd4278b3f47b6d0de5d556560c9",
+        "sha256": "6b4551ecaaa6693ef6fc204c27f8d8af8223ee813e26a9c2532383cc5b59d80b"
+      },
+      "edits": [
+        {
+          "after": "# This profile only selects the two copied batch fixtures. Prepare and\n# nonbatch phases retain their original output and create no fixture files.\nBATCH_FIXTURE_CHANGES = {\n    'runtime': (('            --source \"$HIA_QUALIFICATION_SOURCE\" --entry original -- \\\\\\n', '            --batch-fixture-profile hepta.runtime.batch-fixture-copy.v1 \\\\\\n            --source \"$HIA_QUALIFICATION_SOURCE\" --entry original -- \\\\\\n', 2),),\n    'shard': (('            --source \"$HIA_QUALIFICATION_SOURCE\" --entry original -- \\\\\\n', '            --batch-fixture-profile hepta.runtime.batch-fixture-copy.v1 \\\\\\n            --source \"$HIA_QUALIFICATION_SOURCE\" --entry original -- \\\\\\n', 1),),\n}\nfor _kind, _changes in BATCH_FIXTURE_CHANGES.items():\n    CHANGES[_kind] += _changes\n\n\n# The regular pipeline selects the already reviewed materializer explicitly.\n",
+          "before": "# The regular pipeline selects the already reviewed materializer explicitly.\n",
+          "count": 1
+        }
+      ],
+      "full_inverse_equal": true
+    },
+    ".github/workflows/hia-current-native-integration.yml": {
+      "after": {
+        "bytes": 22369,
+        "git_blob": "1d3df8c1a33ead621db2a1fd94a1f0f2742bd861",
+        "sha256": "9b7dfd775e375e9eee1c725922e51937dc61c023ca8ec33191e50eafa7cf3f9e"
+      },
+      "before": {
+        "bytes": 22302,
+        "git_blob": "703c9d0be55f7989f825daf5277def2dfa0ccd72",
+        "sha256": "7be65fadd6f1a6a33034f24ca75d4676275870246d42a4161e89bdaa9c5076a9"
+      },
+      "edits": [
+        {
+          "after": "      - '.github/scripts/hia_native_view_fixture_profile.py'\n      - '.github/scripts/hia_native_batch_fixture_copy_profile.py'\n",
+          "before": "      - '.github/scripts/hia_native_view_fixture_profile.py'\n",
+          "count": 1
+        }
+      ],
+      "full_inverse_equal": true
+    },
+    ".github/workflows/hia-current-native-original-runtime.yml": {
+      "after": {
+        "bytes": 43882,
+        "git_blob": "e28741519a8452c065f0d5e8397812a34fcd2bc4",
+        "sha256": "57008cdf909e199160fdb6847d3e6e3d1f4fdf00803827053a75ea3c7f5cfd02"
+      },
+      "before": {
+        "bytes": 43734,
+        "git_blob": "2f52c54773ba0b49314348b6d21e370c19fd2dca",
+        "sha256": "d090f58782e65240b58e7a0abfb3402ea261bd1a733ee61698b6e0c1b3f315cb"
+      },
+      "edits": [
+        {
+          "after": "            --batch-fixture-profile hepta.runtime.batch-fixture-copy.v1 \\\n            --source \"$HIA_QUALIFICATION_SOURCE\" --entry original -- \\\n",
+          "before": "            --source \"$HIA_QUALIFICATION_SOURCE\" --entry original -- \\\n",
+          "count": 2
+        }
+      ],
+      "full_inverse_equal": true
+    },
+    ".github/workflows/hia-current-native-original-shard.yml": {
+      "after": {
+        "bytes": 8816,
+        "git_blob": "f0d2c248b1229775d97921827d3545a8f95dc5f0",
+        "sha256": "6dfcc300d0618d2cc552f9731e0e7f512a572c44053382c0c1b84180c3e81140"
+      },
+      "before": {
+        "bytes": 8742,
+        "git_blob": "1eb4db2c6c59969fa4442ab027971e46c760057b",
+        "sha256": "7496e871a6a81b04f26253104d452f17fab6c486570a20baba5387ae480014c5"
+      },
+      "edits": [
+        {
+          "after": "            --batch-fixture-profile hepta.runtime.batch-fixture-copy.v1 \\\n            --source \"$HIA_QUALIFICATION_SOURCE\" --entry original -- \\\n",
+          "before": "            --source \"$HIA_QUALIFICATION_SOURCE\" --entry original -- \\\n",
+          "count": 1
+        }
+      ],
+      "full_inverse_equal": true
+    }
+  },
+  "historical_workflow_map_rewritten": false,
+  "native_entry_profiles_unchanged": true,
+  "native_or_rust_executed": false,
+  "original_budgets_unchanged": true,
+  "original_pipeline_argument_tails_unchanged": true,
+  "original_prepare_functions": {
+    "cold_owner_ready": {
+      "bytes": 1997,
+      "git_blob": "75ad90a23039f4429dbd4e8dda2cea6c370dc404",
+      "sha256": "8ef3f2f2d90cf5f00a4a812e641842a9655f2048087719b5c213d5493b2eaf43"
+    },
+    "file_names": {
+      "bytes": 672,
+      "git_blob": "6c6af80d2854d3218964a98fff7a0660e6552cb1",
+      "sha256": "7b185617830dbd13765e4d62e7e357c806dfe97432ca9e5991b1282dcbaced96"
+    },
+    "fusion_projected_workflows": {
+      "bytes": 5077,
+      "git_blob": "6675bec07766e93e2db241e5eacc688e4f02d9e8",
+      "sha256": "d8c91ef30bbc5b65e448f0825cc1eccbe2486d06f3c64791811457b8f671bea6"
+    },
+    "fusion_projection": {
+      "bytes": 5978,
+      "git_blob": "cc748b935eecbdfe80e585992f4dbdab4c124284",
+      "sha256": "ee64da29392c0b68b04c238c330618f609e20ec3b5fc77466236523d81c6eb5b"
+    },
+    "fusion_regular": {
+      "bytes": 3331,
+      "git_blob": "05b3e7ad8c9f5a9045eddba5c10383433114b449",
+      "sha256": "394491ba282799883a77376550fbfff8fb89de114e8127822f0f8c2b24f39d10"
+    },
+    "fusion_relation_members": {
+      "bytes": 437,
+      "git_blob": "23f4246c0a42499dd3c9b96b6a7cd59c1c74f409",
+      "sha256": "37c512118a0a309b0e81358f228fa7eb737f548adc636acf446fbc72d5dc805e"
+    },
+    "fusion_relation_payload": {
+      "bytes": 1470,
+      "git_blob": "bb56052f397aa120b73f86485d9c1b6e10e5765f",
+      "sha256": "49901c39688191b72cfb63b2957255501a0fd9b164adde8bd680a26cb75b40ad"
+    },
+    "fusion_replay": {
+      "bytes": 847,
+      "git_blob": "2255e66e5b7533075ff272d6afd79a6afbca0776",
+      "sha256": "dae9ef1b6e102df7f8298aa86f27d232dca401c272dd75ff142082d273868a75"
+    },
+    "historical_products": {
+      "bytes": 998,
+      "git_blob": "c4e029670b6bbff32b8f2b66668c8dd71129d233",
+      "sha256": "5ae1d21c37b03df061c81d21e79e7102d0d7b2ea38aafee9e4f145e9eb9901c9"
+    },
+    "historical_workflows": {
+      "bytes": 1615,
+      "git_blob": "8cdeeec13b331d404212942515a7c78cef622d2b",
+      "sha256": "dc59961270f06bab2ddd2850f18ed43f84c3c5545599167c89b9283449a25ae6"
+    },
+    "main": {
+      "bytes": 1083,
+      "git_blob": "50750963ceb1519c0d74c8553db545acc1b28998",
+      "sha256": "04d2d7ee2c29153450c9f7b573db5ae75007908d38c78768887d33117c2145f2"
+    },
+    "mapped_paths": {
+      "bytes": 146,
+      "git_blob": "5a627bb282ab49618481dfc9f44db95654796757",
+      "sha256": "b96fb85e06446e0017f86eb5a7ddee7f0ee878f02e885a1e124a5ea402b6ed5f"
+    },
+    "materialize": {
+      "bytes": 2718,
+      "git_blob": "63fe7f093211c43f0452f77b74ded2164668665f",
+      "sha256": "252c7c8ece58f1c49d1517e845a15e24272d0c77048ea1241d6811e9c52505f6"
+    },
+    "native_historical_products": {
+      "bytes": 5946,
+      "git_blob": "b92f0049227f91911e63b65998d3ada15d73b993",
+      "sha256": "f7abe68f44ad2e5e1653b69b59f17e4a783933529fcf8a74d65899447e46ed84"
+    },
+    "normalize_source": {
+      "bytes": 3582,
+      "git_blob": "c6e265733d8dabc79e6dd9251ca57fc4bf431b21",
+      "sha256": "7641b9acc499e474894dd0eba94d9e639095e9db70217e94ef9d4f4dedcb4460"
+    },
+    "pin": {
+      "bytes": 186,
+      "git_blob": "03841fcc26b7fde6bd9ceb591cb69d90f8d85939",
+      "sha256": "56e88013fd6007e66f0a77ea718d55b3ce11d0f6675ef7096c0d99e57ee4f9fb"
+    },
+    "prepare": {
+      "bytes": 3238,
+      "git_blob": "8482cc5d4ccf816722d62ff9d73d879ad6b92089",
+      "sha256": "502f4734780e7cafd680a6d29bce643019fa2707103f9c02d994341feeb78b68"
+    },
+    "proc_table": {
+      "bytes": 427,
+      "git_blob": "fedd55ad00807f8a5eed644a8f2e8245936890bf",
+      "sha256": "c8263fbca518b69990d251cca7ec700b1220dc7744bda140a6d8cf770ed2cfe3"
+    },
+    "regular": {
+      "bytes": 424,
+      "git_blob": "9357c071f5f8af34b630ff1a0dddb8883c746ce8",
+      "sha256": "ca55933af5c6882f54e259e40e063e7161a3a8e23f9203d42e9558b5cc59fb61"
+    },
+    "require": {
+      "bytes": 86,
+      "git_blob": "784132409d022b462f681d387f46aa3c53394ac0",
+      "sha256": "3fdec831bc6a8b34347d709354ae8fde3c062ad2c902f070ba93171e01685951"
+    },
+    "snapshot": {
+      "bytes": 3737,
+      "git_blob": "d52c546e4e9f1544d660c5ca8060d27572c8ce0f",
+      "sha256": "083984295e295dc562f2d6ce1d9bdcd7c77b7da6edb3a48eee7b226d584535a9"
+    },
+    "supervise": {
+      "bytes": 5087,
+      "git_blob": "cf17858bf779c07585c2d9d5c4db2ca3e051777e",
+      "sha256": "8aa2e2901e578232edecf4256962eae5938a6795c86daec5d9944c99b8ab1b93"
+    },
+    "verify_source_map": {
+      "bytes": 2193,
+      "git_blob": "7a65c85173bbe1f432853edbca09bbd45d41e5ff",
+      "sha256": "7d21b642f5deded883d7a76b3c7e0837cb06b654e257a359fa55b3df3a85407f"
+    },
+    "write_json": {
+      "bytes": 190,
+      "git_blob": "f195abe5c5b422c1a8fd6de579db4c3e1f00c40e",
+      "sha256": "6458bb3ca25b5c935afd051e755f784f00cf75e6559bdc0061db9cb558c72f6d"
+    }
+  },
+  "original_workflow_inverses": {
+    ".github/workflows/hia-current-native-original-runtime.yml": {
+      "complete_forward_equal": true,
+      "complete_original": {
+        "bytes": 37552,
+        "git_blob": "1c6b24a2ae57cb3096254273606c0d6a085a6b6a",
+        "sha256": "0365bba29a1274281b69eeaff3f1f154e9d04062401c1fecbe1324f916ba59d3"
+      },
+      "full_original_inverse_equal": true,
+      "original_base_sha256": "0365bba29a1274281b69eeaff3f1f154e9d04062401c1fecbe1324f916ba59d3"
+    },
+    ".github/workflows/hia-current-native-original-shard.yml": {
+      "complete_forward_equal": true,
+      "complete_original": {
+        "bytes": 6847,
+        "git_blob": "eced676fc198d6e1c2c15868b5c920b9f270cc2d",
+        "sha256": "0e7b330cc5147bfcb417bca76d9239e18a8df44a154aced4939cc623352bd09a"
+      },
+      "full_original_inverse_equal": true,
+      "original_base_sha256": "0e7b330cc5147bfcb417bca76d9239e18a8df44a154aced4939cc623352bd09a"
+    }
+  },
+  "owner_methods": {
+    "__init__": {
+      "bytes": 692,
+      "git_blob": "59e3275c1ca9031e97e3efae9c44985cadadd496",
+      "sha256": "7cae850f24147831a5319d0facde28b627f46513557e46fcee8f87cfcdbc441f"
+    },
+    "cleanup": {
+      "bytes": 2028,
+      "git_blob": "d32817b7d1e63b11113996df54fe8b790a95a7a1",
+      "sha256": "ed4debffdce91a12daf72a3cb6d40be97fd65b803ddc328fc93b66a021c15cfb"
+    },
+    "close": {
+      "bytes": 422,
+      "git_blob": "79a3c7adcc8fe387b151016edbfaa5ba0a81d426",
+      "sha256": "3cf9624e41cc699fcf18b1c0437eceabad80551f6e7cf888de0a25d3216c918e"
+    },
+    "launch": {
+      "bytes": 940,
+      "git_blob": "b33a91cede8e54dad6cd7515ac5ee892a9dd625e",
+      "sha256": "5d127bc8206087c76b24e1fce8e7a4b9d583834b7547c05f208fd8de73f522b4"
+    },
+    "observe": {
+      "bytes": 1412,
+      "git_blob": "530ed9b44a2a8d7bef7f1b942c9f39886cd61481",
+      "sha256": "1b3106b80f133df98d7675590679789de6d3f02657476a7c8c9deec33246ab06"
+    },
+    "on_signal": {
+      "bytes": 215,
+      "git_blob": "7b0be32d2d6f1abfb7962b1810d943201f9700a4",
+      "sha256": "547605c1a548f8cedd73717f1a82f8845ab025027f247636c3fecab36e0374f1"
+    },
+    "reap": {
+      "bytes": 597,
+      "git_blob": "4eb3d7efee8f69a5ff93998e3388e90bee480758",
+      "sha256": "b3e1b4f7950c9c3c42056f9ac1d06d92fee36eaceaae2d8a8c5de876396a1f7f"
+    },
+    "tick": {
+      "bytes": 175,
+      "git_blob": "5c0eccd88bab09fa0f8ea0d385de1dcfa9c996b6",
+      "sha256": "c0d85f3f21e3e09c991509c993beac019beb52174e1cb30c1a4f20eec640d2a7"
+    }
+  },
+  "prepare_functional_layer_required": false,
+  "prepare_whole_source_unchanged": {
+    "bytes": 73634,
+    "git_blob": "921f73913d8682f033e16c64faf5b6943b3b0c65",
+    "sha256": "df9de919493a3026e888391b363a69cef85617723485214666d476c824279a11"
+  },
+  "schema": "hepta.runtime.batch-fixture-workflow-successor.v1",
+  "whole_pipeline_qualified": false
+}
