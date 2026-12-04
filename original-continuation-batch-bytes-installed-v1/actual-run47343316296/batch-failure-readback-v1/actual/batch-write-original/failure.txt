@@ -1,0 +1,12 @@
+Traceback (most recent call last):
+  File "/home/runner/work/_temp/hia-runtime-native/batch-continuation-v1/compare_batch_write_original--compare.py", line 129, in compare
+    execute(name, [sys.executable, '-I', '-B', str(root / 'tests/hia_native/compare_batch_write_wide_retained.py'),
+  File "/home/runner/work/_temp/hia-runtime-native/batch-continuation-v1/compare_batch_write_original--compare.py", line 56, in execute
+    exact(record['exit_code'], 0, 'batch original process failed: ' + name)
+  File "/home/runner/work/_temp/hia-historical-public58/scripts/hia_native_atomic_write_build.py", line 29, in exact
+    def exact(value,wanted,message):require(type(value)is type(wanted) and value==wanted,message)
+                                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/runner/work/_temp/hia-historical-public58/scripts/hia_native_atomic_write_build.py", line 28, in require
+    if not ok:raise ValueError(message)
+              ^^^^^^^^^^^^^^^^^^^^^^^^^
+ValueError: batch original process failed: wide
