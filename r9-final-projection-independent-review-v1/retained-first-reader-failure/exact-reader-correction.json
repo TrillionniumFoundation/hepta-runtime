@@ -1,0 +1,5 @@
+{
+  "before": "json.dumps(dict(idx['header'],files=old),sort_keys=True,indent=2)",
+  "after": "json.dumps(dict(idx['header'],files=old),ensure_ascii=True,sort_keys=True,separators=(',',':'),allow_nan=False)",
+  "reason": "Use the frozen page helper's actual compact canonical encoding, not an assumed pretty serialization; no product change."
+}

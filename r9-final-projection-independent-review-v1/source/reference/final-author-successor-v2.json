@@ -1,0 +1,146 @@
+{
+  "after": {
+    "bytes": 34016,
+    "git_blob": "533ded2c0253aeea31915fbd13543b56c6198656",
+    "sha256": "a7c60c902be3119fb1c2b3077d7034583604059328bd7ed661b00df7cea47bb9"
+  },
+  "before": {
+    "bytes": 32391,
+    "git_blob": "ca67c923b34864230c63969fe7b1723d23b5a758",
+    "sha256": "cb3352214008a80b68eae7fc137e544deeae298d475c4b1724415e906dcb7297"
+  },
+  "current_tuple": null,
+  "exact_edits": [
+    {
+      "after": "INPUT = None  # Replaced only by the complete independently read current delivery and product tuple.",
+      "before": "INPUT = None  # Replaced only by the complete frozen D20 input before execution.",
+      "count": 1
+    },
+    {
+      "after": "hepta.runtime.r9-current-final-relation-author-input.v2",
+      "before": "hepta.runtime.r9-d20-final-relation-author-input.v1",
+      "count": 1
+    },
+    {
+      "after": "complete current frozen source/delivery input is required; a template is not executable qualification",
+      "before": "complete frozen D20 source input is required; a template is not executable qualification",
+      "count": 1
+    },
+    {
+      "after": "hepta.runtime.r9-current-final-source-relation-controls.v2",
+      "before": "hepta.runtime.r9-d20-final-source-relation-controls.v1",
+      "count": 1
+    },
+    {
+      "after": "hepta.runtime.r9-current-final-relation-complete-packet.v2",
+      "before": "hepta.runtime.r9-d20-final-relation-complete-packet.v1",
+      "count": 1
+    },
+    {
+      "after": "require(len(overlay_names) == 32, \"exact reviewed R8 product, eight race fixes, new ledger, eleven profile fixes and current tuple product paths required\")",
+      "before": "require(len(overlay_names) == 27, \"exact reviewed R8 product, eight race fixes, new ledger and D20 tuple product paths required\")",
+      "count": 1
+    },
+    {
+      "after": "len(rows) == 141 and len(selected) == 133 and len(deleted) == 63",
+      "before": "len(rows) == 136 and len(selected) == 128 and len(deleted) == 60",
+      "count": 1
+    },
+    {
+      "after": "\"all 141 changed paths\"",
+      "before": "\"all 136 changed paths\"",
+      "count": 1
+    },
+    {
+      "after": "\"all 133 selected paths\"",
+      "before": "\"all 128 selected paths\"",
+      "count": 1
+    },
+    {
+      "after": "\"len(files) == 141 and len(selected) == 133\"",
+      "before": "\"len(files) == 136 and len(selected) == 128\"",
+      "count": 1
+    },
+    {
+      "after": "\"complete-fusion-141\"",
+      "before": "\"complete-fusion-136\"",
+      "count": 2
+    },
+    {
+      "after": "\"original-domain-fusion-133\"",
+      "before": "\"original-domain-fusion-128\"",
+      "count": 2
+    },
+    {
+      "after": "\"test_complete_141_inverse\"",
+      "before": "\"test_complete_136_inverse\"",
+      "count": 1
+    },
+    {
+      "after": "\"test_original_133_domain\"",
+      "before": "\"test_original_128_domain\"",
+      "count": 1
+    },
+    {
+      "after": "\"len(inverse), 133\"",
+      "before": "\"len(inverse), 128\"",
+      "count": 1
+    },
+    {
+      "after": "'receipt[\"observed_member_count\"], 141'",
+      "before": "'receipt[\"observed_member_count\"], 136'",
+      "count": 1
+    },
+    {
+      "after": "'receipt[\"observed_member_count\"], 133'",
+      "before": "'receipt[\"observed_member_count\"], 128'",
+      "count": 1
+    },
+    {
+      "after": "\"sum(value is None for value in inverse.values()), 63\"",
+      "before": "\"sum(value is None for value in inverse.values()), 60\"",
+      "count": 1
+    },
+    {
+      "after": "\"len(before) - 63\"",
+      "before": "\"len(before) - 60\"",
+      "count": 1
+    },
+    {
+      "after": "require(len(full_before) == 160, \"complete source control member set differs\")",
+      "before": "require(len(full_before) == 155, \"complete source control member set differs\")",
+      "count": 1
+    },
+    {
+      "after": "full_paths=141, original_domain_paths=133",
+      "before": "full_paths=136, original_domain_paths=128",
+      "count": 1
+    }
+  ],
+  "new_tuple_check": {
+    "anchor": "        require(len(overlay_names) == 32, \"exact reviewed R8 product, eight race fixes, new ledger, eleven profile fixes and current tuple product paths required\")\n",
+    "body": "        current_tuple_raw = read(source / \".github/hia-current-native-source-tuple.json\")[0]\n        current_tuple = json.loads(current_tuple_raw)\n        common_tuple = json.loads(read(source / \".github/hia-common-source-tuple.json\")[0])\n        require(current_tuple == INPUT[\"current_tuple\"]\n                and current_tuple[\"schema\"] == \"hepta.runtime.current-native-ci-tuple.v1\"\n                and current_tuple[\"state\"] == \"READY_FOR_EXECUTION\"\n                and current_tuple[\"runtime_source\"] == \"event-head\"\n                and current_tuple[\"hepta_source\"] != current_tuple[\"hepta_distribution\"]\n                and len(current_tuple[\"delivery\"]) == 13\n                and len({row[\"path\"] for row in current_tuple[\"delivery\"]}) == 13\n                and common_tuple[\"current\"][\"hepta_source\"][\"commit\"] == current_tuple[\"hepta_source\"]\n                and common_tuple[\"current\"][\"hepta_source\"][\"tree\"] == current_tuple[\"hepta_source_tree\"]\n                and common_tuple[\"current\"][\"bootstrap_distribution\"][\"commit\"] == current_tuple[\"hepta_distribution\"]\n                and common_tuple[\"current\"][\"bootstrap_distribution\"][\"tree\"] == current_tuple[\"hepta_distribution_tree\"]\n                and common_tuple[\"current\"][\"bootstrap_distribution\"][\"parent\"] == current_tuple[\"hepta_source\"],\n                \"complete current source/delivery tuple differs from actual product inputs\")\n        result[\"current_tuple_complete_physical_pin\"] = pin(current_tuple_raw)\n        result[\"current_source_delivery_tuple_cross_checked\"] = True\n"
+  },
+  "original_195_controls_executed": false,
+  "original_budgets_unchanged": {
+    "cleanup": 3,
+    "member_bytes": 1048576,
+    "module": 60,
+    "outer": 300
+  },
+  "original_control_counts_unchanged": [
+    42,
+    16,
+    42,
+    16,
+    12,
+    21,
+    12,
+    26,
+    8
+  ],
+  "qualification_claimed": false,
+  "schema": "hepta.runtime.r9.current-final-author-successor.v2",
+  "status": "SOURCE_TEMPLATE_ONLY_NOT_EXECUTED",
+  "whole_inverse_equal": true
+}
