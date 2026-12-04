@@ -324,7 +324,9 @@ def escaped_unicode(s:readbuf, w:mutbuf, pos:u64, at:u64) -> u64:
     return pos
 
 def hex_quad(s:readbuf, pos:u64) -> u64:
-    if pos + 4 > length(s):
+    # The reference scanner requires a character after the four hex
+    # digits, even if the enclosing string is then unterminated.
+    if pos + 4 >= length(s):
         return NONE
     value = 0
     i = 0

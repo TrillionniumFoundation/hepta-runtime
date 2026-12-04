@@ -1293,7 +1293,7 @@ block b0(v0:readbuf,v1:u64)
   v3:u64 = int.add.wrap(v1,v2)
   v4:usize = buffer.len(v0)
   v5:u64 = int.cast(v4) {"mode":"wrap"}
-  v6:bool = compare.gt(v3,v5)
+  v6:bool = compare.ge(v3,v5)
   branch v6 b1(v0) b2(v0,v1)
 block b1(v7:readbuf)
   v11:u64 = const() {"value":18446744073709551615}
