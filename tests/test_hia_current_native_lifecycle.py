@@ -421,5 +421,137 @@ time.sleep(60)
                     os.close(child_handle)
 
 
+class ReleasePackageControls(unittest.TestCase):
+    def setUp(self):
+        self.temporary = tempfile.TemporaryDirectory()
+        self.root = Path(self.temporary.name).resolve()
+        self.path = self.root / "store.hiapack"
+        self.raw = bytes(range(256))
+        self.path.write_bytes(self.raw)
+        self.path.chmod(0o400)
+        self.expected = lifecycle.digest(self.raw)
+
+    def tearDown(self):
+        self.temporary.cleanup()
+
+    def test_native_three_alias_archive_is_admitted_but_ordinary_file_is_not(self):
+        work = self.root / "work.hiapack"
+        authority = self.root / "authority.hiapack"
+        os.link(self.path, work)
+        os.link(self.path, authority)
+        self.assertEqual(self.path.stat().st_nlink, 3)
+        for path in (self.path, work, authority):
+            self.assertEqual(lifecycle.release_package(path, self.expected), self.raw)
+        original = PATH.with_name("hia_installed_public_jobs_integration.py")
+        spec = importlib.util.spec_from_file_location("strict_ordinary_package_control", original)
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        with self.assertRaises(RuntimeError):
+            module.ordinary(self.path, 512 << 20, mode=0o400)
+
+    def test_single_link_archive_still_requires_the_complete_expected_hash(self):
+        self.assertEqual(lifecycle.release_package(self.path, self.expected), self.raw)
+        changed = lifecycle.digest(self.raw[:-1] + bytes([self.raw[-1] ^ 1]))
+        with self.assertRaisesRegex(ValueError, "actual installed package changed"):
+            lifecycle.release_package(self.path, changed)
+
+    def test_invalid_digest_is_rejected_before_open(self):
+        for value in (None, True, 0, self.expected.upper(), self.expected[:-1],
+                      self.expected + "0", "g" * 64):
+            with self.subTest(value=value), mock.patch.object(
+                    lifecycle.os, "open", side_effect=AssertionError("opened unpinned input")):
+                with self.assertRaises(ValueError):
+                    lifecycle.release_package(self.path, value)
+
+    def test_writable_group_readable_and_executable_modes_are_rejected(self):
+        for mode in (0o600, 0o444, 0o500, 0o000):
+            self.path.chmod(mode)
+            with self.subTest(mode=mode), self.assertRaises((ValueError, OSError)):
+                lifecycle.release_package(self.path, self.expected)
+        self.path.chmod(0o400)
+
+    def test_symlink_file_and_parent_are_rejected(self):
+        alias = self.root / "alias.hiapack"
+        alias.symlink_to(self.path)
+        with self.assertRaises(OSError):
+            lifecycle.release_package(alias, self.expected)
+        directory = self.root / "directory-alias"
+        directory.symlink_to(self.root, target_is_directory=True)
+        with self.assertRaises(ValueError):
+            lifecycle.release_package(directory / self.path.name, self.expected)
+
+    def test_same_bytes_restored_through_an_alias_during_read_are_rejected(self):
+        alias = self.root / "authority.hiapack"
+        os.link(self.path, alias)
+        original_read = os.read
+        mutated = []
+        def read(descriptor, count):
+            data = original_read(descriptor, count)
+            if data and not mutated:
+                mutated.append(True)
+                alias.chmod(0o600)
+                with alias.open("r+b") as stream:
+                    stream.write(b"x")
+                    stream.seek(0)
+                    stream.write(self.raw[:1])
+                alias.chmod(0o400)
+            return data
+        with mock.patch.object(lifecycle.os, "read", side_effect=read):
+            with self.assertRaisesRegex(ValueError, "changed during capture"):
+                lifecycle.release_package(self.path, self.expected)
+        self.assertEqual(self.path.read_bytes(), self.raw)
+        self.assertEqual(mutated, [True])
+
+    def test_same_bytes_path_replacement_during_read_is_rejected(self):
+        replacement = self.root / "replacement.hiapack"
+        replacement.write_bytes(self.raw)
+        replacement.chmod(0o400)
+        original_read = os.read
+        replaced = []
+        def read(descriptor, count):
+            data = original_read(descriptor, count)
+            if data and not replaced:
+                replaced.append(True)
+                os.replace(replacement, self.path)
+            return data
+        with mock.patch.object(lifecycle.os, "read", side_effect=read):
+            with self.assertRaisesRegex(ValueError, "changed during capture"):
+                lifecycle.release_package(self.path, self.expected)
+        self.assertEqual(self.path.read_bytes(), self.raw)
+        self.assertEqual(replaced, [True])
+
+    def test_extent_is_checked_before_any_payload_read(self):
+        for size in (0, 63, (512 << 20) + 1):
+            self.path.chmod(0o600)
+            with self.path.open("wb") as stream:
+                stream.truncate(size)
+            self.path.chmod(0o400)
+            with self.subTest(size=size), mock.patch.object(
+                    lifecycle.os, "read", side_effect=AssertionError("read outside profile")):
+                with self.assertRaises(ValueError):
+                    lifecycle.release_package(self.path, self.expected)
+
+    def test_fifo_is_rejected_without_blocking(self):
+        fifo = self.root / "not-an-archive"
+        os.mkfifo(fifo, 0o400)
+        with self.assertRaises(ValueError):
+            lifecycle.release_package(fifo, self.expected)
+
+    def test_other_owner_is_rejected_before_payload_read(self):
+        actual = os.stat(self.path)
+        values = {key: getattr(actual, key) for key in (
+            "st_mode", "st_nlink", "st_uid", "st_size")}
+        values["st_uid"] = os.geteuid() + 1
+        class ForeignOwner:
+            pass
+        foreign = ForeignOwner()
+        for key, value in values.items():
+            setattr(foreign, key, value)
+        with mock.patch.object(lifecycle.os, "fstat", return_value=foreign), mock.patch.object(
+                lifecycle.os, "read", side_effect=AssertionError("read foreign archive")):
+            with self.assertRaises(ValueError):
+                lifecycle.release_package(self.path, self.expected)
+
+
 if __name__ == "__main__":
     unittest.main()
