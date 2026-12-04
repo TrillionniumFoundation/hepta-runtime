@@ -1,0 +1,189 @@
+def entry(s:readbuf,o:mutbuf,w:mutbuf) -> u32:
+    if length(o)<524288 or length(w)<WORK_BYTES:
+        return CAPACITY
+    if length(s)<64 or load(s,0)!=REQUEST or load(s,8)!=1:
+        return INVALID
+    op=load(s,16)
+    if load(s,48)!=0 or load(s,56)!=0:
+        return INVALID
+    if op==1:
+        if length(s)!=1240 or load(s,24)!=147 or load(s,32)!=0 or load(s,40)!=0:
+            return INVALID
+        code=initialize(s,w)
+        return reply(o,w,code,64)
+    if get(w,0)!=STATE or get(w,8)!=1:
+        return INVALID
+    if op==2:
+        if length(s)!=456:
+            return INVALID
+        code=add_row(s,w)
+        return reply(o,w,code,64)
+    if op==3:
+        if length(s)!=64 or load(s,24)!=0 or load(s,32)!=0 or load(s,40)!=0:
+            return INVALID
+        code=finish_proof(w)
+        if code!=0:
+            return reply(o,w,code,64)
+        size=render_proof(o,w)
+        return reply(o,w,0,size)
+    return INVALID
+
+def reply(o:mutbuf,w:mutbuf,code:u64,size:u64) -> u32:
+    put(o,0,RESULT)
+    put(o,8,1)
+    put(o,16,code)
+    put(o,24,get(w,16))
+    put(o,32,get(w,24))
+    put(o,40,size-64)
+    put(o,48,0)
+    put(o,56,0)
+    return size
+
+def initialize(s:readbuf,w:mutbuf) -> u64:
+    put(w,0,0)
+    put(w,8,0)
+    put(w,16,0)
+    put(w,24,0)
+    i=0
+    while i<147:
+        if bn_units(w,slot(i),load(s,64+i*8))!=0:
+            return 1
+        ignored=bn_zero(w,slot(147+i))
+        i=i+1
+    norm=slot(294)
+    radius=slot(295)
+    maximum=slot(301)
+    square=slot(302)
+    ignored=bn_zero(w,norm)
+    ignored=bn_zero(w,maximum)
+    i=0
+    while i<147:
+        current=slot(i)
+        if bn_cmp(w,current,maximum)==2:
+            ignored=bn_copy(w,maximum,current)
+            put(w,maximum,0)
+        if bn_mul(w,square,current,current)!=0:
+            return 10
+        if bn_add(w,norm,norm,square,0)!=0:
+            return 10
+        i=i+1
+    ignored=bn_shift_right(w,slot(303),norm,2150)
+    ignored=bn_sqrt(w,radius,slot(303),slot(304),slot(305))
+    ignored=bn_mul(w,square,radius,radius)
+    ignored=bn_shift_left(w,square,square,2150)
+    if bn_cmp(w,square,norm)==0:
+        ignored=bn_set(w,slot(303),1)
+        ignored=bn_add(w,radius,radius,slot(303),0)
+    ignored=bn_shift_left(w,square,radius,1074)
+    ignored=bn_add(w,maximum,maximum,square,0)
+    ignored=bn_scale(w,maximum,maximum,49)
+    ignored=bn_set(w,slot(303),1)
+    ignored=bn_shift_left(w,slot(303),slot(303),2074)
+    if bn_cmp(w,maximum,slot(303))!=0:
+        return 2
+    ignored=bn_set(w,slot(296),9007199254740894)
+    head=0
+    while head<3:
+        error=slot(297+head)
+        ignored=bn_zero(w,error)
+        i=0
+        while i<49:
+            ignored=bn_copy(w,square,slot(head*49+i))
+            put(w,square,0)
+            ignored=bn_add(w,error,error,square,0)
+            i=i+1
+        ignored=bn_scale(w,square,radius,49)
+        ignored=bn_shift_left(w,square,square,1074)
+        ignored=bn_add(w,error,error,square,0)
+        ignored=bn_set(w,square,9007199254740992)
+        ignored=bn_add(w,error,error,square,0)
+        ignored=bn_scale(w,error,error,98)
+        head=head+1
+    ignored=bn_zero(w,slot(300))
+    put(w,0,STATE)
+    put(w,8,1)
+    return 0
+
+def add_row(s:readbuf,w:mutbuf) -> u64:
+    target=load(s,24)
+    other=load(s,32)
+    ybits=load(s,40)
+    if target<1 or target>3 or other<1 or other>3 or target==other:
+        return 3
+    if load(s,448)!=4607182418800017408:
+        return 4
+    if ((ybits>>52)&2047)==2047:
+        return 1
+    if (ybits>>63)!=0 and (ybits&9223372036854775807)!=0:
+        return 5
+    if get(w,16)>=8192:
+        return 6
+    i=0
+    while i<49:
+        if (load(s,64+i*8)&9223372036854775807)>4607182418800017408:
+            return 7
+        i=i+1
+    y=slot(301)
+    h=slot(302)
+    product=slot(303)
+    ignored=bn_units(w,y,ybits)
+    i=0
+    while i<49:
+        ignored=bn_units(w,h,load(s,64+i*8))
+        if bn_mul(w,product,y,h)!=0:
+            return 10
+        a=slot(147+(target-1)*49+i)
+        b=slot(147+(other-1)*49+i)
+        if bn_add(w,a,a,product,0)!=0:
+            return 10
+        if bn_add(w,b,b,product,1)!=0:
+            return 10
+        i=i+1
+    ignored=bn_add(w,h,slot(296+target),slot(296+other),0)
+    ignored=bn_mul(w,product,y,h)
+    ignored=bn_add(w,slot(300),slot(300),product,0)
+    put(w,16,get(w,16)+1)
+    if get(w,y+8)!=0:
+        put(w,24,get(w,24)+1)
+    return 0
+
+def finish_proof(w:mutbuf) -> u64:
+    d=slot(323)
+    norm=slot(324)
+    product=slot(301)
+    ignored=bn_zero(w,d)
+    ignored=bn_zero(w,norm)
+    i=0
+    while i<147:
+        v=slot(147+i)
+        c=slot(i)
+        if bn_mul(w,product,v,c)!=0:
+            return 10
+        if bn_add(w,d,d,product,1)!=0:
+            return 10
+        if bn_mul(w,product,v,v)!=0:
+            return 10
+        if bn_add(w,norm,norm,product,0)!=0:
+            return 10
+        i=i+1
+    if bn_mul(w,slot(325),slot(294),norm)!=0:
+        return 10
+    if bn_mul(w,product,d,slot(296))!=0:
+        return 10
+    ignored=bn_shift_left(w,slot(302),slot(300),1074)
+    if bn_add(w,slot(326),product,slot(302),1)!=0:
+        return 10
+    ignored=bn_mul(w,slot(327),slot(296),slot(296))
+    if bn_mul(w,slot(328),d,d)!=0:
+        return 10
+    if bn_mul(w,slot(329),slot(326),slot(326))!=0:
+        return 10
+    ignored=bn_shift_left(w,product,slot(328),2)
+    ideal=choose(get(w,d)==0 and get(w,d+8)!=0 and bn_cmp(w,product,slot(325))==2,1,0)
+    ignored=bn_shift_left(w,product,slot(329),2)
+    if bn_mul(w,slot(302),slot(325),slot(327))!=0:
+        return 10
+    relaxed=choose(get(w,slot(326))==0 and get(w,slot(326)+8)!=0 and bn_cmp(w,product,slot(302))==2,1,0)
+    put(w,32,ideal)
+    put(w,40,relaxed)
+    return 0

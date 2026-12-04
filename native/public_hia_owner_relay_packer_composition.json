@@ -1,0 +1,124 @@
+{
+  "actual_worker_execution_qualified": false,
+  "adapter": {
+    "bytes": 4663,
+    "path": "asm/public_hia_owner_relay.S",
+    "sha256": "7b59c8a1f926eb815dcddb1c739c2e26acd8d466a0d9a67aa8c2a335913eaa7b"
+  },
+  "argument_count": 4,
+  "argument_span_table_offset": 2048,
+  "author": {
+    "bytes": 13478,
+    "sha256": "5b8a8b5c31736d5140da0b6548e074792c61082dbd48a74bbb7385f616604a4b"
+  },
+  "business_policy_in_adapter": false,
+  "compiler_budgets": {
+    "blocks": 43,
+    "functions": 9,
+    "maximum_block_parameters": 7,
+    "maximum_function_blocks": 23,
+    "operations": 548
+  },
+  "complete_adapter_reduction_reproduced": true,
+  "environment_capacity": 524288,
+  "environment_entries": 128,
+  "environment_offset": 262144,
+  "environment_span_table_offset": 53248,
+  "environment_string_capacity": 8192,
+  "hia_schema": "hepta.hia.program.v8",
+  "hosted_packer_is_production_authority": false,
+  "inputs": {
+    "hepta/tools/generate_hia_elf_linker.py": {
+      "bytes": 17342,
+      "sha256": "444e2073055450d3a60812cbc32f8a779e4b4226162a661c61ccecaff8753785"
+    },
+    "hepta/tools/generate_hia_mcp_service.py": {
+      "bytes": 7459,
+      "sha256": "54eec4c690e15723cdc0e5ec692e442e5b9b3eb911e1bdcda026b19ddacc5e55"
+    },
+    "hepta/tools/generate_hia_native_filter.py": {
+      "bytes": 25090,
+      "sha256": "27f3987cf94d33fca43dbfd23948d78cf9f9448dc565bf487e30891672dbcb80"
+    },
+    "hepta/tools/hia_mcp_service_syscalls.S": {
+      "bytes": 9246,
+      "sha256": "794187f787dd28b6231f1cc7a16340b6eb6c992aa8b0371238d9ef9494c767a2"
+    }
+  },
+  "native_public_route_qualified": false,
+  "packet": {
+    "exact_complete_packet_required": true,
+    "flat_maximum_bytes": 1048576,
+    "flat_minimum_bytes": 1,
+    "header_bytes": 32,
+    "magic": "HHRLPK01",
+    "maximum_output_bytes": 20971520,
+    "roles": [
+      "relay",
+      "json",
+      "service"
+    ],
+    "service_elf_class": 2,
+    "service_elf_data": 1,
+    "service_elf_machine": 62,
+    "service_elf_type": 2,
+    "service_maximum_bytes": 16777216,
+    "service_minimum_bytes": 64
+  },
+  "plan_bytes": 128,
+  "policy_actions": {
+    "1": "six-argument syscall",
+    "2": "state pointer relocation",
+    "4": "three-buffer JSON companion",
+    "6": "advance HIA policy"
+  },
+  "retained_mechanical_fragments": {
+    "invalid_exit": {
+      "bytes": 59,
+      "end": ".global mcp_service_bridge_pin\n",
+      "sha256": "f9a939af431b3ea5b4136881042fb64e1803367138d7489548b9c77292791b67",
+      "start": "invalid:\n"
+    },
+    "native_call_result": {
+      "bytes": 67,
+      "end": "sha_action:\n",
+      "sha256": "58bd1de7406c2dd5ac71dc02bf6b0f19230f43beacf3912c7aecf9a5f1ca42c3",
+      "start": "buffer_return:\n"
+    },
+    "syscall_and_relocate": {
+      "bytes": 1435,
+      "end": "json_action:\n",
+      "sha256": "9221e55fa70f1e722001ad1be52e56b10a9f37b68cff07328bdb42daba29e658",
+      "start": "syscall_action:\n"
+    },
+    "three_buffer_spans": {
+      "bytes": 446,
+      "end": "    cmp QWORD PTR [rsp+88],4\n",
+      "sha256": "ef4881e55bd582bbe4c23add4a0f8bbed9adac48b27858544925f823aa685e75",
+      "start": "buffer_action:\n"
+    }
+  },
+  "schema": "hepta.runtime.public-hia-owner.relay-packer-author.v1",
+  "service_image_length_field": 120,
+  "service_image_offset": 150994944,
+  "source": {
+    "bytes": 27584,
+    "sha256": "c07059b6c0a6eefa07c5e5787a0a8ba8af23135e5fff288bc085463d80943b84"
+  },
+  "state_bytes": 167772160,
+  "template": {
+    "bytes": 1032,
+    "header_bytes": 176,
+    "holes": {
+      "json": 1003,
+      "relay": 581,
+      "service": 544,
+      "service_size": 512
+    },
+    "load_flags": 5,
+    "program_headers": 2,
+    "sha256": "37bbb09ee21535b2cdcc21f5e1e24d40870fe24c37dd5610dbffb94dc5187182",
+    "stack_flags": 6
+  },
+  "whole_packer_source_roundtrip": true
+}

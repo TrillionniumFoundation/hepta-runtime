@@ -1,0 +1,82 @@
+# One public relay continuation. Original growth and owned delivery stay HIA.
+def relay_header_invalid(s:readbuf, w:mutbuf) -> bool:
+    version = load(s, 8)
+    name = load(s, 40)
+    if version < 2 or version > 3 or name == 0 or name > 128:
+        return True
+    if get(w, 0) == STATE_MAGIC and get(w, 8) != 0 and get(w, 1024) != name:
+        return True
+    return False
+
+def relay_args_invalid(s:readbuf) -> bool:
+    context = load(s, 16)
+    arguments = load(s, 32)
+    left = length(s) - 48
+    if context > left:
+        return True
+    left = left - context
+    if arguments > left:
+        return True
+    return load(s, 40) != left - arguments
+
+def prepare(s:readbuf, o:mutbuf, w:mutbuf, phase:u64) -> u32:
+    if phase != 1:
+        return INVALID
+    put(w, 8, 101)
+    put(w, 1024, load(s, 40))
+    name_at = 48 + load(s, 16) + load(s, 32)
+    ordinal = registry_name(s, name_at, load(s, 40))
+    selected = registry_owner(ordinal)
+    if selected == MAXIMUM:
+        if reserve(w, 0, 128) == 0:
+            return pending_grow(o, w)
+        at = region(w, 0)
+        size = registry_unknown(w, at + 64)
+        put(w, at, RESULT_MAGIC)
+        put(w, at + 8, 1)
+        put(w, at + 16, 0)
+        put(w, at + 24, load(s, 8) - 1)
+        put(w, at + 32, 64)
+        put(w, at + 40, size)
+        put(w, at + 48, 0)
+        put(w, at + 56, 0)
+        return finish(o, w, 0, at, 64 + size)
+    if reserve(w, 0, length(s)) == 0 or reserve(w, 1, 64) == 0:
+        return pending_grow(o, w)
+    put(w, 1032, selected)
+    copy_range(w, s, region(w, 0), 0, length(s))
+    return child(w, selected, length(s), 1)
+
+def after_params(s:readbuf, o:mutbuf, w:mutbuf, code:u64, size:u64) -> u32:
+    if get(w, 48) != get(w, 1032):
+        return INVALID
+    if code == CANCELLED and size == 0:
+        return finish(o, w, 3, 0, 0)
+    at = region(w, 1)
+    if code != 64 or size < 64 or get(w, at) != RESULT_MAGIC:
+        return INVALID
+    if get(w, at + 8) > 1 or get(w, at + 16) > 1 or get(w, at + 24) != get(w, 64) - 1:
+        return INVALID
+    if get(w, at + 32) != 64 or get(w, at + 40) != size - 64 or get(w, at + 48) != 0 or get(w, at + 56) != 0:
+        return INVALID
+    return finish(o, w, 0, at, size)
+
+def finish(o:mutbuf, w:mutbuf, kind:u64, at:u64, size:u64) -> u32:
+    if get(w, 120) != 0:
+        return INVALID
+    if kind == 3:
+        if size != 0:
+            return INVALID
+        put(w, 8, 0)
+        return CANCELLED
+    if kind != 0 or size < 64 or at > length(w) or size > length(w) - at:
+        return INVALID
+    put(w, 8, 99)
+    put(w, 176, kind)
+    put(w, 184, at)
+    put(w, 192, size)
+    if length(o) < size:
+        return request_grow(o, w, 2, size)
+    copy_range(o, w, 0, at, size)
+    put(w, 8, 0)
+    return 64

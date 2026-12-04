@@ -1,0 +1,51 @@
+def valid_descriptor(s:readbuf) -> u64:
+    code=read64(s,40)
+    kind=read64(s,48)
+    expected=read64(s,56)
+    count=read64(s,64)
+    start=read64(s,72)
+    end=read64(s,80)
+    tag=read64(s,88)
+    bits=read64(s,96)
+    if code<1 or code>5:
+        return 0
+    string=0
+    if code<=2:
+        if kind>6 or expected<1 or expected>9 or count!=0:
+            return 0
+        if code==2 and (kind!=3 or (expected!=8 and expected!=9)):
+            return 0
+        if kind==3:
+            if tag<3 or tag>5:
+                return 0
+            if tag==4 and (bits>>63)==0:
+                return 0
+            if tag==5 and ((bits>>52)&2047)==2047:
+                return 0
+            maximum=choose(expected==9,255,4294967295)
+            if code==2 and (tag==5 or (tag==3 and bits<=maximum)):
+                return 0
+        elif tag!=0 or bits!=0:
+            return 0
+        string=choose(kind==4,1,0)
+    else:
+        if kind!=0 or tag!=0 or bits!=0:
+            return 0
+        if code!=3 and count!=0:
+            return 0
+        if code==3 and expected!=6 and (expected<10 or expected>13):
+            return 0
+        if code==4 and (expected<1 or expected>21):
+            return 0
+        if code==5:
+            if expected<1 or expected>3:
+                return 0
+            string=1
+    if string!=0:
+        if start<64 or start>=end or end>length(s)-128 or end-start<2:
+            return 0
+        if byte(s,128+start)!=34 or byte(s,127+end)!=34:
+            return 0
+    elif start!=0 or end!=0:
+        return 0
+    return 1

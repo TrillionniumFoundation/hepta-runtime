@@ -1,0 +1,67 @@
+def prepare_start(s:readbuf,o:mutbuf,w:mutbuf) -> u32:
+    size=length(s)
+    if get(w,128)==0:
+        if reserve(w,2,size)==0:
+            return pending_grow(o,w)
+        copy_range(w,s,region(w,2),0,size)
+        put(w,128,1)
+    if reserve(w,3,size-64)==0:
+        return pending_grow(o,w)
+    copy_range(w,w,region(w,3),region(w,2)+64,size-64)
+    put(w,152,size-64)
+    put(w,PHASE,102)
+    return prepare_submit(o,w)
+
+def after_take(o:mutbuf,w:mutbuf,at:u64,size:u64) -> u32:
+    pool=at+64
+    if get(w,pool+16)!=0 or get(w,pool+24)!=7 or get(w,pool+40)!=4:
+        return INVALID
+    if get(w,pool+48)!=2 or get(w,pool+56)!=0 or get(w,pool+88)>1:
+        return INVALID
+    code=get(w,at+40)
+    if code!=get(w,160) or code!=get(w,pool+80):
+        return INVALID
+    if code!=0:
+        return RESOURCE
+    if body_valid(w,at+192,size-192,code)==False:
+        return INVALID
+    core=at+288
+    amount=get(w,core+16)
+    if reserve(w,4,amount)==0:
+        return pending_grow(o,w)
+    copy_range(w,w,region(w,4),core+64,amount)
+    status=choose(get(w,core+8)==0,0,2)
+    put(w,96,status)
+    put(w,104,amount)
+    put(w,PHASE,110)
+    return finish(o,w)
+
+def body_valid(w:mutbuf,at:u64,size:u64,code:u64) -> bool:
+    if size<160 or get(w,at)!=BODY_RESULT or get(w,at+8)!=size or code!=0:
+        return False
+    if get(w,at+16)!=size-96 or get(w,at+24)!=0 or get(w,at+32)!=0:
+        return False
+    if get(w,at+72)!=0 or get(w,at+80)!=0 or get(w,at+48)<get(w,at+40):
+        return False
+    core=at+96
+    if get(w,core)!=CERT_RESULT or get(w,core+8)>1 or get(w,core+16)!=size-160:
+        return False
+    if get(w,core+48)!=0 or get(w,core+56)!=0:
+        return False
+    if get(w,core+8)==0:
+        sample=get(w,at+88)
+        if sample<get(w,at+40) or sample>get(w,at+48):
+            return False
+        if get(w,core+32)!=get(w,at+56) or get(w,core+24)!=0:
+            return False
+    return True
+
+def certificate_capacity(o:mutbuf,w:mutbuf) -> u32:
+    size=CAPACITY_TEXT_BYTES
+    if reserve(w,4,size)==0:
+        return pending_grow(o,w)
+    ignored=certificate_capacity_text(w,region(w,4))
+    put(w,96,2)
+    put(w,104,size)
+    put(w,PHASE,110)
+    return finish(o,w)

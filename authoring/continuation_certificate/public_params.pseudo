@@ -1,0 +1,221 @@
+def entry(s:readbuf,o:mutbuf,w:mutbuf) -> u32:
+    if length(s)<64 or length(s)>536870912:
+        return INVALID
+    if read64(s,0)!=REQUEST or read64(s,8)!=1 or read64(s,16)!=length(s)-64:
+        return INVALID
+    if read64(s,24)!=0 or read64(s,32)!=0 or read64(s,40)!=0 or read64(s,48)!=0 or read64(s,56)!=0:
+        return INVALID
+    if length(o)<128:
+        return CAPACITY
+    bound=scan(s)
+    if bound==0:
+        return MALFORMED
+    depth=bound>>32
+    count=bound&4294967295
+    base=65536+depth*40
+    needed=base+count*96
+    if length(w)<needed:
+        return reply(o,2,needed)
+    fill_range(w,META,256,0)
+    put(w,META+72,base)
+    put(w,META+80,count)
+    put(w,META+88,depth)
+    fill_range(w,base,count*96,0)
+    if parse(s,w,1)==0:
+        return MALFORMED
+    identifier=1
+    while identifier<=get(w,P):
+        at=node(w,identifier)
+        if get(w,at)==3:
+            if classify(s,w,get(w,at+8),get(w,at+16))!=0:
+                return MALFORMED
+            put(w,at+80,get(w,7008))
+            put(w,at+88,get(w,7000))
+        identifier=identifier+1
+    ignored=init_fields(w)
+    if typed_params(s,w,1)==0:
+        ignored=reply(o,1,0)
+        copy_range(o,w,40,META,64)
+        return 128
+    return reply(o,0,0)
+
+def reply(o:mutbuf,status:u64,required:u64) -> u32:
+    fill_range(o,0,128,0)
+    put(o,0,RESULT)
+    put(o,8,status)
+    put(o,24,required)
+    return 128
+
+def typed_string(w:mutbuf,identifier:u64) -> u64:
+    if get(w,node(w,identifier))!=4:
+        return type_error(w,identifier,4,1)
+    return 1
+
+def typed_uint(w:mutbuf,identifier:u64,maximum:u64,expected:u64) -> u64:
+    at=node(w,identifier)
+    if get(w,at)!=3:
+        return type_error(w,identifier,expected,1)
+    tag=get(w,at+80)
+    bits=get(w,at+88)
+    if tag==5:
+        return type_error(w,identifier,expected,1)
+    if tag!=3 or bits>maximum:
+        return type_error(w,identifier,expected,2)
+    return 1
+
+def typed_legal(w:mutbuf,identifier:u64) -> u64:
+    at=node(w,identifier)
+    if get(w,at)!=5:
+        return type_error(w,identifier,6,1)
+    child=get(w,at+24)
+    i=0
+    while i<6:
+        if child==0:
+            return length_error(w,i,6)
+        kind=get(w,node(w,child))
+        if kind!=1 and kind!=2:
+            return type_error(w,child,7,1)
+        child=get(w,node(w,child)+40)
+        i=i+1
+    if child!=0:
+        return length_error(w,children(w,identifier),13)
+    return 1
+
+def typed_rows(s:readbuf,w:mutbuf,identifier:u64) -> u64:
+    if get(w,node(w,identifier))!=5:
+        return type_error(w,identifier,5,1)
+    child=get(w,node(w,identifier)+24)
+    while child!=0:
+        if typed_row(s,w,child)==0:
+            return 0
+        child=get(w,node(w,child)+40)
+    return 1
+
+def params_field(s:readbuf,w:mutbuf,child:u64,field:u64) -> u64:
+    if field==5:
+        return typed_source(s,w,child)
+    if field==6:
+        return typed_rows(s,w,child)
+    return typed_string(w,child)
+
+def source_field(s:readbuf,w:mutbuf,child:u64,field:u64) -> u64:
+    if field==7:
+        return typed_uint(w,child,4294967295,8)
+    return typed_string(w,child)
+
+def row_field(s:readbuf,w:mutbuf,child:u64,field:u64) -> u64:
+    if field==12:
+        return typed_uint(w,child,4294967295,8)
+    if field==20 or field==21:
+        return typed_uint(w,child,255,9)
+    if field==19:
+        return typed_legal(w,child)
+    return typed_string(w,child)
+
+def typed_params(s:readbuf,w:mutbuf,identifier:u64) -> u64:
+    at=node(w,identifier)
+    kind=get(w,at)
+    child=get(w,at+24)
+    if kind==5:
+        i=0
+        while i<6:
+            if child==0:
+                return length_error(w,i,10)
+            if params_field(s,w,child,1+i)==0:
+                return 0
+            child=get(w,node(w,child)+40)
+            i=i+1
+        if child!=0:
+            return length_error(w,children(w,identifier),13)
+        return 1
+    if kind!=6:
+        return type_error(w,identifier,1,1)
+    seen=0
+    while child!=0:
+        field=1
+        while field<7 and key_is(s,w,child,field)==0:
+            field=field+1
+        if field==7:
+            return unknown(w,child,1)
+        if params_field(s,w,child,field)==0:
+            return 0
+        seen=seen|(1<<(field-1))
+        child=get(w,node(w,child)+40)
+    field=1
+    while field<7:
+        if (seen&(1<<(field-1)))==0:
+            return missing(w,field)
+        field=field+1
+    return 1
+
+def typed_source(s:readbuf,w:mutbuf,identifier:u64) -> u64:
+    at=node(w,identifier)
+    kind=get(w,at)
+    child=get(w,at+24)
+    if kind==5:
+        i=0
+        while i<5:
+            if child==0:
+                return length_error(w,i,11)
+            if source_field(s,w,child,7+i)==0:
+                return 0
+            child=get(w,node(w,child)+40)
+            i=i+1
+        if child!=0:
+            return length_error(w,children(w,identifier),13)
+        return 1
+    if kind!=6:
+        return type_error(w,identifier,2,1)
+    seen=0
+    while child!=0:
+        field=7
+        while field<12 and key_is(s,w,child,field)==0:
+            field=field+1
+        if field==12:
+            return unknown(w,child,2)
+        if source_field(s,w,child,field)==0:
+            return 0
+        seen=seen|(1<<(field-7))
+        child=get(w,node(w,child)+40)
+    field=7
+    while field<12:
+        if (seen&(1<<(field-7)))==0:
+            return missing(w,field)
+        field=field+1
+    return 1
+
+def typed_row(s:readbuf,w:mutbuf,identifier:u64) -> u64:
+    at=node(w,identifier)
+    kind=get(w,at)
+    child=get(w,at+24)
+    if kind==5:
+        i=0
+        while i<10:
+            if child==0:
+                return length_error(w,i,12)
+            if row_field(s,w,child,12+i)==0:
+                return 0
+            child=get(w,node(w,child)+40)
+            i=i+1
+        if child!=0:
+            return length_error(w,children(w,identifier),13)
+        return 1
+    if kind!=6:
+        return type_error(w,identifier,3,1)
+    seen=0
+    while child!=0:
+        field=12
+        while field<22 and key_is(s,w,child,field)==0:
+            field=field+1
+        if field==22:
+            return unknown(w,child,3)
+        if row_field(s,w,child,field)==0:
+            return 0
+        seen=seen|(1<<(field-12))
+        child=get(w,node(w,child)+40)
+    field=12
+    while field<22:
+        if (seen&(1<<(field-12)))==0:
+            return missing(w,field)
+        field=field+1
+    return 1

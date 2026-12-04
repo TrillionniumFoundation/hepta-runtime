@@ -1,0 +1,387 @@
+{
+  "author": {
+    "bytes": 20780,
+    "sha256": "2ae8a92423388cac53ecf7cba67776e535cb4392fe0b9bbf0e172e3cdf9b8f58"
+  },
+  "engine_bytes": 16384,
+  "fixed_slots": 109,
+  "old_node_bytes": 4096,
+  "original_slot_indices_preserved": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17,
+    18,
+    19,
+    20,
+    21,
+    22,
+    23,
+    24,
+    25,
+    26,
+    27,
+    28,
+    29,
+    30,
+    31,
+    32,
+    33,
+    34,
+    35,
+    36,
+    37,
+    38,
+    39,
+    40,
+    41,
+    42,
+    43,
+    44,
+    45,
+    46,
+    47,
+    48,
+    49,
+    50,
+    51,
+    52,
+    53,
+    54,
+    55,
+    56,
+    57,
+    58,
+    59,
+    60,
+    61,
+    62,
+    63,
+    64,
+    65,
+    66,
+    67,
+    68,
+    69,
+    70,
+    71,
+    72,
+    73,
+    74,
+    75,
+    76,
+    77,
+    78,
+    79,
+    80,
+    81,
+    82,
+    83,
+    84,
+    85,
+    86,
+    87,
+    88,
+    89,
+    90,
+    91,
+    92,
+    93,
+    94,
+    95,
+    96,
+    97
+  ],
+  "predecessors": {
+    "bytes": 1710,
+    "sha256": "17d366c7198cd399e9c42218af4aa2506e2f287ddb67f33405158c72816f43ee"
+  },
+  "public_route_qualified": false,
+  "schema": "hepta.runtime.public-hia-owner.boundary-successor.v1",
+  "sidecar_bytes": 4096,
+  "sources": {
+    "scripts/runtime_mcp_extra_engine.S": {
+      "current": {
+        "bytes": 83766,
+        "sha256": "ffa7b2a4868bda6c197c1f3a4e2ecd0e6e361873d36457fb1985939e0eb7c651"
+      },
+      "edits": [
+        [
+          ".equ RG_SLOTS, 98",
+          ".equ RG_SLOTS, 109"
+        ],
+        [
+          ".equ RG_WORK_HIGH, 14464\n.equ RG_OUTPUT_HIGH, 14472",
+          ".equ RG_WORK_HIGH, 15168\n.equ RG_OUTPUT_HIGH, 15176\n.equ RG_HIA_HUB, 15184\n.equ RG_CERT_HUB, 15192\n.equ RG_HOST_HUB, 15200"
+        ],
+        [
+          "    or rax, [r15 + 496] /* The process health cell must be detached. */",
+          "    or rax, [r15 + 496] /* The process health cell must be detached. */\n    or rax, [r15 + RG_HIA_HUB]\n    or rax, [r15 + RG_CERT_HUB]\n    or rax, [r15 + RG_HOST_HUB]"
+        ],
+        [
+          "    call runtime_health_public_destroy\n    test rax, rax\n    jnz runtime_grow_destroy_done",
+          "    call runtime_health_public_destroy\n    test rax, rax\n    jnz runtime_grow_destroy_done\n    call runtime_hia_public_destroy\n    test rax, rax\n    jnz runtime_grow_destroy_done\n.if HIA_HAVE_CERTIFICATE\n    call runtime_certificate_public_destroy\n    test rax, rax\n    jnz runtime_grow_destroy_done\n.endif\n.if HIA_HAVE_HOST\n    call runtime_host_public_destroy\n    test rax, rax\n    jnz runtime_grow_destroy_done\n.endif"
+        ],
+        [
+          "    cmp ebp, 84\n    je runtime_grow_health_body_dispatch",
+          "    cmp ebp, 102\n    je runtime_grow_hia_owner_dispatch\n.if HIA_HAVE_CERTIFICATE\n    cmp ebp, 101\n    je runtime_grow_certificate_dispatch\n.endif\n.if HIA_HAVE_HOST\n    cmp ebp, 108\n    je runtime_grow_host_owner_dispatch\n.endif\n    cmp ebp, 84\n    je runtime_grow_health_body_dispatch"
+        ],
+        [
+          "    cmp rax, 16\n    ja runtime_grow_bad\nruntime_grow_config_query_admitted:",
+          "    cmp rax, 17\n    ja runtime_grow_bad\n    jne runtime_grow_config_query_admitted\n    cmp qword ptr [rsp + 8], 24\n    jne runtime_grow_bad\n    cmp qword ptr [rdx + 16], 0\n    jne runtime_grow_bad\nruntime_grow_config_query_admitted:"
+        ],
+        [
+          "    cmp qword ptr [rdx + 8], 16\n    je runtime_grow_config_output",
+          "    cmp qword ptr [rdx + 8], 17\n    je runtime_grow_config_empty_query\n    cmp qword ptr [rdx + 8], 16\n    je runtime_grow_config_output"
+        ],
+        [
+          "    mov r13, [rbx + 32]\n    cmp ebp, 0\n    je runtime_grow_catalog_result",
+          "    mov r13, [rbx + 32]\n    cmp ebp, 98\n    je runtime_grow_generic_constructor_result\n    cmp ebp, 99\n    je runtime_grow_generic_constructor_result\n    cmp ebp, 100\n    je runtime_grow_generic_constructor_result\n    cmp ebp, 103\n    je runtime_grow_generic_constructor_result\n    cmp ebp, 104\n    je runtime_grow_successor_typed_result\n    cmp ebp, 106\n    je runtime_grow_successor_typed_result\n    cmp ebp, 105\n    je runtime_grow_successor_diagnostic_result\n    cmp ebp, 107\n    je runtime_grow_successor_diagnostic_result\n    cmp ebp, 0\n    je runtime_grow_catalog_result"
+        ],
+        [
+          "    cmp ebp, 84\n    je runtime_grow_resume_health_body",
+          "    cmp ebp, 102\n    je runtime_grow_resume_hia_owner\n.if HIA_HAVE_CERTIFICATE\n    cmp ebp, 101\n    je runtime_grow_resume_certificate\n.endif\n.if HIA_HAVE_HOST\n    cmp ebp, 108\n    je runtime_grow_resume_host_owner\n.endif\n    cmp ebp, 84\n    je runtime_grow_resume_health_body"
+        ],
+        [
+          "    cmp esi, 83\n    je runtime_grow_extract_chain_ok",
+          "    cmp esi, 83\n    je runtime_grow_extract_chain_ok\n    cmp esi, 98\n    je runtime_grow_extract_chain_ok"
+        ],
+        [
+          "runtime_grow_extract_chain:\n    cmp edi, 18",
+          "runtime_grow_extract_chain:\n    cmp edi, 98\n    je runtime_grow_registry_chain\n    cmp edi, 99\n    je runtime_grow_hia_owner_chain\n.if HIA_HAVE_CERTIFICATE\n    cmp edi, 100\n    je runtime_grow_certificate_chain\n.endif\n.if HIA_HAVE_HOST\n    cmp edi, 103\n    je runtime_grow_host_owner_chain\n.endif\n    cmp edi, 18"
+        ],
+        [
+          "runtime_grow_target:\n",
+          "runtime_grow_target:\n    cmp edi, 98\n    je runtime_grow_target_registry\n    cmp edi, 99\n    je runtime_grow_target_hia_owner\n    cmp edi, 100\n    je runtime_grow_target_certificate\n    cmp edi, 103\n    je runtime_grow_target_host_owner\n"
+        ],
+        [
+          "runtime_grow_target_frontend:\n    cmp rsi, 22",
+          "runtime_grow_target_frontend:\n    cmp rsi, 23"
+        ],
+        [
+          "    .byte 19, 1, 0, 10, 2, 13, 11, 20, 21, 37, 46, 54, 56, 47, 57, 59, 64, 73, 83, 89, 92, 73, 73",
+          "    .byte 19, 1, 0, 10, 2, 13, 11, 20, 21, 37, 46, 54, 56, 47, 57, 59, 64, 73, 83, 89, 92, 73, 73, 98"
+        ],
+        [
+          "    .quad 0, 0, 0 /* 95 typed inode, 96 selected gateway, 97 pure selector. */",
+          "    .quad 0, 0, 0 /* 95 typed inode, 96 selected gateway, 97 pure selector. */\n    .ascii \"HRLYAC01\" /* 98 exact-name registry */\n    .ascii \"HRLYAC01\" /* 99 HIA captured-configuration gateway */\n    .ascii \"HCCGAC01\" /* 100 certificate gateway */\n    .quad 0,0 /* 101 certificate future, 102 HIA persistent future */\n    .ascii \"HHPGAC01\" /* 103 Host gateway */\n    .quad 0,0,0,0,0 /* 104..107 typed leaves and 108 Host future */"
+        ]
+      ],
+      "output": "scripts/runtime_mcp_hia_owner_extra_engine.S",
+      "prior": {
+        "bytes": 76951,
+        "sha256": "82962d9e3dc2de4b60ebcac3f2298b4d69d9fd69b13b6f6adf0bcb74e2a1e88b"
+      },
+      "suffix": "\n/* Successor constructor and closed typed frames retain their full extents. */\nruntime_grow_generic_constructor_result:\n    cmp eax,64\n    jne runtime_grow_bad\n    cmp qword ptr [rbx+40],64\n    jb runtime_grow_bad\n    mov rdx,0x3130535243545248\n    cmp [r13],rdx\n    jne runtime_grow_bad\n    cmp qword ptr [r13+8],1\n    ja runtime_grow_bad\n    cmp qword ptr [r13+16],1\n    ja runtime_grow_bad\n    mov rax,[r13+24]\n    dec rax\n    cmp rax,1\n    ja runtime_grow_bad\n    cmp qword ptr [r13+32],64\n    jne runtime_grow_bad\n    mov rax,[r13+48]\n    or rax,[r13+56]\n    jnz runtime_grow_bad\n    mov rax,[r13+40]\n    add rax,64\n    jc runtime_grow_bad\n    jmp runtime_grow_extent_ready\nruntime_grow_successor_typed_result:\n    cmp eax,128\n    jne runtime_grow_bad\n    cmp qword ptr [rbx+40],128\n    jb runtime_grow_bad\n    mov rdx,0x3130535250544348 /* HCTPRS01 */\n    cmp ebp,104\n    je runtime_grow_successor_typed_magic\n    mov rdx,0x3130535250545048 /* HPTPRS01 */\nruntime_grow_successor_typed_magic:\n    cmp [r13],rdx\n    jne runtime_grow_bad\n    cmp qword ptr [r13+8],1\n    ja runtime_grow_bad\n    mov eax,128\n    jmp runtime_grow_extent_ready\nruntime_grow_successor_diagnostic_result:\n    cmp eax,64\n    jb runtime_grow_bad\n    cmp rax,[rbx+40]\n    ja runtime_grow_bad\n    mov rdx,0x3130524450544348 /* HCTPDR01 */\n    cmp ebp,105\n    je runtime_grow_successor_diagnostic_magic\n    mov rdx,0x3130524450545048 /* HPTPDR01 */\nruntime_grow_successor_diagnostic_magic:\n    cmp [r13],rdx\n    jne runtime_grow_bad\n    mov rdx,[r13+8]\n    or rdx,[r13+24]\n    or rdx,[r13+32]\n    or rdx,[r13+40]\n    or rdx,[r13+48]\n    or rdx,[r13+56]\n    jnz runtime_grow_bad\n    mov rdx,[r13+16]\n    add rdx,64\n    jc runtime_grow_bad\n    cmp rax,rdx\n    jne runtime_grow_bad\n    jmp runtime_grow_extent_ready\n\nruntime_grow_hia_owner_dispatch:\n    call runtime_hia_public_owned\n    jmp runtime_grow_done\nruntime_grow_resume_hia_owner:\n    cmp qword ptr [r12+8],0\n    jne runtime_grow_bad_early\n    mov rdx,[rsp+80]\n    call runtime_hia_public_resume\n    jmp runtime_grow_done\n.if HIA_HAVE_CERTIFICATE\nruntime_grow_certificate_dispatch:\n    call runtime_certificate_public_owned\n    jmp runtime_grow_done\nruntime_grow_resume_certificate:\n    cmp qword ptr [r12+8],0\n    jne runtime_grow_bad_early\n    mov rdx,[rsp+80]\n    call runtime_certificate_public_resume\n    jmp runtime_grow_done\n.endif\n.if HIA_HAVE_HOST\nruntime_grow_host_owner_dispatch:\n    call runtime_host_public_owned\n    jmp runtime_grow_done\nruntime_grow_resume_host_owner:\n    cmp qword ptr [r12+8],0\n    jne runtime_grow_bad_early\n    mov rdx,[rsp+80]\n    call runtime_host_public_resume\n    jmp runtime_grow_done\n.endif\nruntime_grow_registry_chain:\n    cmp esi,99\n    je runtime_grow_extract_chain_ok\n.if HIA_HAVE_CERTIFICATE\n    cmp esi,100\n    je runtime_grow_extract_chain_ok\n.endif\n.if HIA_HAVE_HOST\n    cmp esi,103\n    je runtime_grow_extract_chain_ok\n.endif\n    jmp runtime_grow_extract_chain_bad\nruntime_grow_hia_owner_chain:\n    cmp esi,102\n    je runtime_grow_extract_chain_ok\n    jmp runtime_grow_extract_chain_bad\n.if HIA_HAVE_CERTIFICATE\nruntime_grow_certificate_chain:\n    cmp esi,101\n    je runtime_grow_extract_chain_ok\n    jmp runtime_grow_extract_chain_bad\n.endif\n.if HIA_HAVE_HOST\nruntime_grow_host_owner_chain:\n    cmp esi,108\n    je runtime_grow_extract_chain_ok\n    jmp runtime_grow_extract_chain_bad\n.endif\nruntime_grow_target_registry:\n    cmp rsi,2\n    ja runtime_grow_target_invalid\n    lea rdx,[rip+runtime_grow_registry_targets]\n    jmp runtime_grow_target_byte\nruntime_grow_target_hia_owner:\n    cmp rsi,1\n    ja runtime_grow_target_invalid\n    lea rdx,[rip+runtime_grow_hia_owner_targets]\n    jmp runtime_grow_target_byte\nruntime_grow_target_certificate:\n    cmp rsi,2\n    ja runtime_grow_target_invalid\n    lea rdx,[rip+runtime_grow_certificate_targets]\n    jmp runtime_grow_target_byte\nruntime_grow_target_host_owner:\n    cmp rsi,3\n    ja runtime_grow_target_invalid\n    lea rdx,[rip+runtime_grow_host_owner_targets]\n    jmp runtime_grow_target_byte\nruntime_grow_registry_targets:\n    .byte 99,100,103\nruntime_grow_hia_owner_targets:\n    .byte 11,102\nruntime_grow_certificate_targets:\n    .byte 104,105,101\nruntime_grow_host_owner_targets:\n    .byte 106,107,108,11\n",
+      "whole_predecessor_inverse": true
+    },
+    "scripts/runtime_mcp_task_policy.S": {
+      "current": {
+        "bytes": 9428,
+        "sha256": "134b640d20566cbdd0c50b02c048ca25439dd49a7db63149aac9bd485d4560ac"
+      },
+      "edits": [
+        [
+          "    cmp rax,59\n    je pump_accept_extract_wait",
+          "    cmp rax,98\n    je pump_accept_generic_wait\n    cmp rax,59\n    je pump_accept_extract_wait"
+        ],
+        [
+          "pump_accept_health_wait:",
+          "pump_accept_generic_wait:\n    mov qword ptr [rbp+PN_G_ACTIVE],1\n    jmp pump_accept_frontend_returned\npump_accept_health_wait:"
+        ],
+        [
+          "    cmp eax,4\n    je pump_handle_health_wait",
+          "    cmp eax,5\n    je pump_handle_generic_wait\n    cmp eax,4\n    je pump_handle_health_wait"
+        ],
+        [
+          "pump_handle_health_wait:",
+          "pump_handle_generic_wait:\n    mov rdi,rbp\n    call pump_generic_pending\n    jmp pump_frontend_done\npump_handle_health_wait:"
+        ]
+      ],
+      "output": "scripts/runtime_mcp_hia_owner_task_policy.S",
+      "prior": {
+        "bytes": 9134,
+        "sha256": "fa1af5b8b6bb059258bb5264856bcced05e28160e2b559365e818206a6296eab"
+      },
+      "suffix": "",
+      "whole_predecessor_inverse": true
+    },
+    "scripts/runtime_mcp_task_publication.S": {
+      "current": {
+        "bytes": 18474,
+        "sha256": "6152ad4575a4215450ff68ad543353d1f9bc0293816044b608410d0658788bb5"
+      },
+      "edits": [
+        [
+          "pump_waiting_kind:\n",
+          "pump_waiting_kind_retained:\n"
+        ]
+      ],
+      "output": "scripts/runtime_mcp_hia_owner_task_publication.S",
+      "prior": {
+        "bytes": 18154,
+        "sha256": "4be2a90c96f360d03975c6f3c832aca3f340e7c231c3c2f8db86245c54337f77"
+      },
+      "suffix": "\n/* The exact old four-family selector remains intact above. */\npump_waiting_kind:\n    sub rsp,8\n    call pump_waiting_kind_retained\n    add rsp,8\n    cmp qword ptr [rbp+PN_G_ACTIVE],1\n    ja public_span_fail\n    jb pg_kind_return\n    test eax,eax\n    jnz public_span_fail\n    mov eax,5\npg_kind_return:\n    ret\n",
+      "whole_predecessor_inverse": true
+    },
+    "scripts/runtime_mcp_task_send.S": {
+      "current": {
+        "bytes": 7047,
+        "sha256": "df1329ef75cd209b90c3f24e3b06493afb1acd961e30936f2838a79150f1ba80"
+      },
+      "edits": [
+        [
+          "    call pump_service_health\n",
+          "    call pump_service_health\n    call pump_service_generic\n"
+        ]
+      ],
+      "output": "scripts/runtime_mcp_hia_owner_task_send.S",
+      "prior": {
+        "bytes": 7017,
+        "sha256": "f4be796df42833d235239c2dfdc4d851fdf3084fa1865ddc95a4a14e8c663410"
+      },
+      "suffix": "",
+      "whole_predecessor_inverse": true
+    },
+    "scripts/runtime_mcp_task_storage.S": {
+      "current": {
+        "bytes": 28506,
+        "sha256": "0e3234bd143ebf7128253f6c10a5ec71b4cfaa27903fa1864a2d1d1e39a3bc1d"
+      },
+      "edits": [
+        [
+          ".equ PM_HEALTH_HUB,1232",
+          ".equ PM_HEALTH_HUB,1232\n.equ PM_HIA_HUB,1240\n.equ PM_CERT_HUB,1248\n.equ PM_HOST_HUB,1256\n.equ PN_G_STORAGE,2584\n.equ PN_G_ACTIVE,2592"
+        ],
+        [
+          "    call pump_health_detach\n",
+          "    call pump_health_detach\n    mov rdi,rbp\n    call pump_generic_detach\n"
+        ],
+        [
+          "    call pump_health_restore\n",
+          "    call pump_health_restore\n    mov rdi,rbp\n    call pump_generic_restore\n"
+        ],
+        [
+          "    call pump_health_retire\n",
+          "    call pump_health_retire\n    mov rdi,rbp\n    call pump_generic_retire\n"
+        ],
+        [
+          "    cmp eax,4\n    je ps_detach_done /* Fixed health owns no local Scope or write fence. */",
+          "    cmp eax,4\n    je ps_detach_done /* Fixed health owns no local Scope or write fence. */\n    cmp eax,5\n    je ps_detach_done /* New remote/pure owners hold no local Scope or fence. */"
+        ],
+        [
+          "    cmp eax,4\n    je pf_detach_done /* Fixed health owns no local Scope or write fence. */",
+          "    cmp eax,4\n    je pf_detach_done /* Fixed health owns no local Scope or write fence. */\n    cmp eax,5\n    je pf_detach_done /* New remote/pure owners hold no local Scope or fence. */"
+        ],
+        [
+          "    cmp eax,4\n    je ps_restore_done /* Fixed health owns no local Scope or write fence. */",
+          "    cmp eax,4\n    je ps_restore_done /* Fixed health owns no local Scope or write fence. */\n    cmp eax,5\n    je ps_restore_done /* New remote/pure owners hold no local Scope or fence. */"
+        ],
+        [
+          "    cmp eax,4\n    je pf_restore_done /* Fixed health owns no local Scope or write fence. */",
+          "    cmp eax,4\n    je pf_restore_done /* Fixed health owns no local Scope or write fence. */\n    cmp eax,5\n    je pf_restore_done /* New remote/pure owners hold no local Scope or fence. */"
+        ],
+        [
+          "    mov [r12+PM_WAKE],rax\n    mov edi,12",
+          "    mov [r12+PM_WAKE],rax\n.if HIA_HAVE_CERTIFICATE\n    mov rdi,[r12+PM_JOURNAL]\n    call runtime_certificate_hub_create\n    test rax,rax\n    jz public_span_fail\n    cmp eax,0xffffffff\n    je public_span_fail\n    cmp eax,0xfffffffc\n    je public_span_fail\n    cmp rax,-4095\n    jae public_span_fail\n    mov [r12+PM_CERT_HUB],rax\n    mov rdi,[r12+PM_CERT_HUB]\n    mov rsi,r15\n    call runtime_certificate_hub_bind\n    test rax,rax\n    jnz public_span_fail\n.endif\n    mov edi,12"
+        ]
+      ],
+      "output": "scripts/runtime_mcp_hia_owner_task_storage.S",
+      "prior": {
+        "bytes": 27443,
+        "sha256": "881ebd70defd622dd24fe7e2971bdf2f7e64ea911d3849fcb64da2f69809b1a7"
+      },
+      "suffix": "",
+      "whole_predecessor_inverse": true
+    },
+    "scripts/runtime_mcp_task_teardown.S": {
+      "current": {
+        "bytes": 5975,
+        "sha256": "bbd4e1c040875f959869da7dd980e54848e679c453de0a84d937debab0b03836"
+      },
+      "edits": [
+        [
+          "    call pump_resume_node\n    jmp pump_drop_handler_next",
+          "    call pump_resume_node\n    cmp [r12+PM_ALL],rbp\n    jne pump_drop_handler_next\n    call pump_service_generic_drop\n    call pump_wait\n    jmp pump_drop_handler_next"
+        ],
+        [
+          "    call pump_health_clear_idle\n",
+          "    call pump_health_clear_idle\n    call pump_generic_clear_idle\n.if HIA_HAVE_CERTIFICATE\n    mov rdi,[r12+PM_CERT_HUB]\n    mov rsi,r15\n    call runtime_certificate_hub_unbind\n    test rax,rax\n    jnz public_span_fail\n.endif\n    mov qword ptr [r15+RG_HIA_HUB],0\n    mov qword ptr [r15+RG_HOST_HUB],0\n    cmp qword ptr [r15+RG_CERT_HUB],0\n    jne public_span_fail\n"
+        ],
+        [
+          "    call pump_close_health\n",
+          "    call pump_close_health\n    call pump_close_generic\n"
+        ]
+      ],
+      "output": "scripts/runtime_mcp_hia_owner_task_teardown.S",
+      "prior": {
+        "bytes": 5506,
+        "sha256": "15805694d5d45b3988e42dbad1f4ffec81fd25b07871d56ee2bbf4ecc78d113b"
+      },
+      "suffix": "",
+      "whole_predecessor_inverse": true
+    },
+    "scripts/runtime_mcp_task_worker.S": {
+      "current": {
+        "bytes": 5216,
+        "sha256": "28593c950296532e70a9699f6780b2524a23dc9abcbc923a866f37d126852076"
+      },
+      "edits": [
+        [
+          "    cmp eax,4\n    je pump_resume_health_prepare",
+          "    cmp eax,5\n    je pump_resume_generic_prepare\n    cmp eax,4\n    je pump_resume_health_prepare"
+        ],
+        [
+          "pump_resume_health_prepare:",
+          "pump_resume_generic_prepare:\n    mov rdi,rbp\n    mov rsi,r13\n    call pump_resume_generic\n    PM_RETURN\npump_resume_health_prepare:"
+        ]
+      ],
+      "output": "scripts/runtime_mcp_hia_owner_task_worker.S",
+      "prior": {
+        "bytes": 5063,
+        "sha256": "34ebbb26549844c29d20c82dc2d104b1fa38f0ec57b616b4fe99c74ae7e8203e"
+      },
+      "suffix": "",
+      "whole_predecessor_inverse": true
+    },
+    "scripts/runtime_mcp_transport.S": {
+      "current": {
+        "bytes": 13280,
+        "sha256": "3c21be3b82ac89d969ce5edabd7b2e2d33c11504997b3140da42f3524a84d445"
+      },
+      "edits": [
+        [
+          "    mov [r15 + 472], rdx /* Borrow the process-owned singleton cell. */",
+          "    mov [r15 + 472], rdx /* Borrow the process-owned singleton cell. */\n    lea rdx,[r12+PM_HIA_HUB]\n    mov [r15+RG_HIA_HUB],rdx\n.if HIA_HAVE_HOST\n    lea rdx,[r12+PM_HOST_HUB]\n    mov [r15+RG_HOST_HUB],rdx\n.endif"
+        ],
+        [
+          "    .zero 784 /* 98 fixed slots; read/write, health and profiles. */",
+          "    .zero 872 /* 109 fixed slots; original98 plus explicit successor owners. */"
+        ]
+      ],
+      "output": "scripts/runtime_mcp_hia_owner_transport.S",
+      "prior": {
+        "bytes": 13126,
+        "sha256": "2b51ccbe6fc68a643769dc5cb46ee29018e26422f9871ac3debb308f92d2e11e"
+      },
+      "suffix": "",
+      "whole_predecessor_inverse": true
+    }
+  },
+  "whole_runtime_qualified": false
+}
