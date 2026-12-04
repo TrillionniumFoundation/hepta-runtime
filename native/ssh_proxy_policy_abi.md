@@ -188,6 +188,26 @@ for text, covering escape expansion without reducing the kernel argv limit.
 
 ## Build and scope
 
+To build a source-bound capsule without installing it, invoke the build
+driver from this Runtime checkout with its full commit, the pinned Hepta
+checkout, and a new private output directory:
+
+```sh
+python3.14 -I -S -B scripts/hia_native_ssh_proxy_build.py \
+  --runtime-commit "$(git rev-parse HEAD)" --hepta "$hepta" --output "$out"
+(cd "$out/artifact" && sha256sum --strict -c SHA256SUMS)
+```
+
+The driver compares each consumed Runtime source to the pinned Git blob,
+builds the three images with the admitted B3, and checks that all three
+hidden ELF entry points contain those exact bytes in read/execute mappings.
+It publishes `artifact/{hepta-ssh-fdpass,manifest.json,SHA256SUMS}` together
+and retains build logs and compiler receipts under `build/`. A failure
+before publication leaves only build evidence; retry in a fresh output directory. The
+manifest is a development fixed-point build receipt, not authorization to
+install and not the application, deployment, or Hepta cold qualification.
+
+For independent authoring reproduction and standalone-module qualification:
 From the Runtime checkout, set `hepta` to the checked-out compiler root
 accepted by `scripts/hia_native_build.py` and `out` to a new private directory.
 The authoring tool is build-time only; compare its output against tracked HIA
