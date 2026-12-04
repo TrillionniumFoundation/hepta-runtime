@@ -1,0 +1,30 @@
+{
+  "after": {
+    "bytes": 22610,
+    "git_blob": "3d9b21843471b969efab76ed643bf27889dea405",
+    "sha256": "5921e8ace3d2e4701a44c390a9b961807f1f8d999da4f22a0b9194a689ff1606"
+  },
+  "all_other_functions_and_source_bytes_unchanged": true,
+  "before": {
+    "bytes": 22478,
+    "git_blob": "afa5b26bbd19233601581e33c7a2279a8345fe36",
+    "sha256": "6bd852928695c8dd568983343a2a5ff329ee13797e19aa81f5301a06b4fb3ad6"
+  },
+  "budgets_unchanged": {
+    "CI": 900,
+    "cleanup": 3,
+    "per_module": 60,
+    "total": 300
+  },
+  "controls_executed": false,
+  "exact_edits": [
+    {
+      "after": "        environment = {\"PATH\": \"/usr/bin:/bin\", \"LANG\": \"C.UTF-8\",\n                       \"LC_ALL\": \"C.UTF-8\", \"PYTHONDONTWRITEBYTECODE\": \"1\",\n                       \"HIA_R10_SOURCE_CONTROL_ROOT\": str(ROOT)}\n        if \"HOME\" in os.environ:\n            environment[\"HOME\"] = os.environ[\"HOME\"]\n",
+      "before": "        environment = {\"PATH\": \"/usr/bin:/bin\", \"HOME\": str(ROOT), \"LANG\": \"C.UTF-8\",\n                       \"LC_ALL\": \"C.UTF-8\", \"PYTHONDONTWRITEBYTECODE\": \"1\"}\n"
+    }
+  ],
+  "forward_and_inverse_complete_bytes_equal": true,
+  "home_policy": "Preserve parent HOME exactly when supplied, otherwise leave absent. Owned task directory is only HIA_R10_SOURCE_CONTROL_ROOT.",
+  "old_version_preserved_in_git": true,
+  "schema": "hia.r10.source-controller-home-policy-successor.v1"
+}
