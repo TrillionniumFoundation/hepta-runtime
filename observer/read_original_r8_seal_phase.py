@@ -1,0 +1,170 @@
+"""Read complete original Actions ZIP bytes; never execute an artifact program."""
+import base64, gzip, hashlib, json, os, pathlib, stat, struct, subprocess, time, zipfile, zlib
+
+REPO = "TrillionniumFoundation/hepta-runtime"
+HEAD = "dc9fc37562ea5535490974d158a56e1de2d668fc"
+ITEMS = [{"label":"r8-seal-phase","run":47256968128,"job":144786575788,"artifact":15804493027,"bytes":122556,"sha256":"b0f49236554f2d38d0532577b388f38179206bb15ed140d9e538089e4113a8ad","conclusion":"success","original_name":"r8-seal-phase-dc9fc37562ea5535490974d158a56e1de2d668fc-47256968128-1"}]
+OUT = pathlib.Path(os.environ["RUNNER_TEMP"]) / "hia-r8-seal-phase-original-readback"
+OUT.mkdir(mode=0o700, exist_ok=False)
+START = time.monotonic_ns()
+
+def pin(data):
+    return {"bytes":len(data),"sha256":hashlib.sha256(data).hexdigest()}
+
+def api(path):
+    raw = subprocess.check_output(["gh","api","repos/"+REPO+"/"+path], timeout=120)
+    return raw, json.loads(raw)
+
+def write_json(path, value):
+    path.write_text(json.dumps(value, indent=2, sort_keys=True)+"\n")
+
+def keep(name, size, small):
+    if small:
+        return True
+    parts = pathlib.PurePosixPath(name).parts
+    if "source" in parts or "sources" in parts or "src" in parts or "site-packages" in parts:
+        return False
+    base = parts[-1]
+    return size <= 32*1024*1024 and (
+        base.endswith((".json", ".receipt", ".log", ".trace", ".stdout", ".stderr"))
+        or base in ("stdout.bin","stderr.bin","owner.bin","master.bin","output.bin")
+    )
+
+all_cases = []
+capsules = {}
+for item in ITEMS:
+    directory = OUT/item["label"]
+    directory.mkdir()
+    metadata = {}
+    for key, endpoint in [
+        ("run","actions/runs/"+str(item["run"])),
+        ("job","actions/jobs/"+str(item["job"])),
+        ("artifact","actions/artifacts/"+str(item["artifact"]))
+    ]:
+        raw, value = api(endpoint)
+        (directory/(key+".json")).write_bytes(raw)
+        metadata[key] = value
+    assert metadata["run"]["id"] == item["run"] and metadata["run"]["head_sha"] == HEAD
+    assert metadata["job"]["id"] == item["job"] and metadata["job"]["run_id"] == item["run"]
+    assert metadata["job"]["status"] == "completed" and metadata["job"]["conclusion"] == item["conclusion"]
+    artifact = metadata["artifact"]
+    assert artifact["id"] == item["artifact"] and artifact["size_in_bytes"] == item["bytes"]
+    assert artifact["workflow_run"]["id"] == item["run"] and artifact["workflow_run"]["head_sha"] == HEAD
+    assert not artifact["expired"] and artifact["digest"] == "sha256:"+item["sha256"]
+    assert artifact["name"] == item["original_name"]
+    assert metadata["run"]["run_attempt"] == metadata["job"]["run_attempt"] == 1
+    archive = directory/"original.zip"
+    with archive.open("xb") as stream:
+        subprocess.run(["gh","api","repos/"+REPO+"/actions/artifacts/"+str(item["artifact"])+"/zip"],
+                       stdout=stream, check=True, timeout=300)
+    h = hashlib.sha256()
+    with archive.open("rb") as stream:
+        while chunk := stream.read(1024*1024):
+            h.update(chunk)
+    assert archive.stat().st_size == item["bytes"] and h.hexdigest() == item["sha256"]
+    inventory, selected, raw_members, summaries = [], [], {}, []
+    total = 0
+    selected_total = 0
+    members_started = time.monotonic_ns()
+    with zipfile.ZipFile(archive) as z:
+        names = [entry.filename for entry in z.infolist()]
+        assert len(names) == len(set(names)), "duplicate ZIP member name"
+        assert sum(entry.file_size for entry in z.infolist()) <= 8*1024**3
+        for entry in z.infolist():
+            name = entry.filename
+            parts = pathlib.PurePosixPath(name).parts
+            assert name and not name.startswith("/") and ".." not in parts and "\\" not in name
+            save = not entry.is_dir() and keep(name, entry.file_size, item["bytes"] < 1024*1024)
+            chunks = [] if save else None
+            digest, crc, size = hashlib.sha256(), 0, 0
+            with z.open(entry) as stream:
+                while data := stream.read(1024*1024):
+                    digest.update(data)
+                    crc = zlib.crc32(data, crc)
+                    size += len(data)
+                    if chunks is not None:
+                        chunks.append(data)
+            assert size == entry.file_size and (crc & 0xffffffff) == entry.CRC
+            row = {"name":name,"bytes":size,"sha256":digest.hexdigest(),"crc32":"%08x"%(crc & 0xffffffff),
+                   "compressed_bytes":entry.compress_size,"external_attr":entry.external_attr,
+                   "directory":entry.is_dir(),"selected_complete_bytes":save}
+            inventory.append(row)
+            total += size
+            if save:
+                data = b"".join(chunks)
+                selected_total += len(data)
+                assert selected_total <= 128*1024*1024, "selected original data budget exceeded"
+                target = "member-%05d.bin" % len(selected)
+                (directory/target).write_bytes(data)
+                selected.append(dict(row, retained_file=target))
+                raw_members[name] = {"pin":pin(data),"base64":base64.b64encode(data).decode()}
+                if name.endswith(".json"):
+                    try:
+                        obj = json.loads(data)
+                    except (ValueError, UnicodeError):
+                        obj = None
+                    if isinstance(obj, dict):
+                        fields = {}
+                        for key in (
+                            "schema","passed","status","returncode","exit_code","timed_out","timeout_seconds",
+                            "qualification_wall_limit_seconds","cleanup_wall_limit_seconds","nested_wall_elapsed_ns",
+                            "cleanup_wall_elapsed_ns","wall_elapsed_ns","native_nested_ns","native_cleanup_ns",
+                            "native_qualification_limit_seconds","native_cleanup_limit_seconds","source_head",
+                            "source_count","stage_count","node_count","total_nodes","original_limit_seconds",
+                            "cleanup_limit_seconds","scope","whole_cold_qualified","whole_native_delivery_qualified"
+                        ):
+                            if key in obj and isinstance(obj[key], (str,int,float,bool,type(None))):
+                                fields[key] = obj[key]
+                        if fields:
+                            summaries.append({"name":name,"pin":pin(data),"fields":fields})
+    case = {"original":item,"head":HEAD,"zip":pin(archive.read_bytes()) if item["bytes"] < 1024*1024
+            else {"bytes":item["bytes"],"sha256":h.hexdigest()},
+            "members":len(inventory),"decoded_bytes":total,
+            "all_members_complete_crc_and_sha256":True,
+            "members_read_elapsed_ns":time.monotonic_ns()-members_started,
+            "selected_complete_members":len(selected),"selected_complete_bytes":selected_total,
+            "native_gate_qualified_by_this_reader":False}
+    write_json(directory/"inventory.json", inventory)
+    write_json(directory/"selected.json", selected)
+    write_json(directory/"outcome-fields.json", summaries)
+    write_json(directory/"report.json", case)
+    capsule = {"schema":"hepta.original-actions-complete-readback.v1",
+               "report":case,"inventory":inventory,"selected":selected,
+               "original_metadata":metadata,"original_complete_selected_members":raw_members}
+    encoded = json.dumps(capsule,sort_keys=True,separators=(",",":")).encode()
+    compressed = gzip.compress(encoded,mtime=0)
+    assert len(compressed) <= 12*1024*1024, "complete readback capsule exceeds declared retention"
+    (directory/"complete-capsule.json.gz").write_bytes(compressed)
+    capsules[item["label"]] = {"decoded":pin(encoded),"gzip":pin(compressed)}
+    print("HEPTA_ORIGINAL_READBACK_REPORT "+json.dumps(case,sort_keys=True),flush=True)
+    for offset in range(0,len(compressed),24576):
+        print("HEPTA_ORIGINAL_READBACK_CHUNK "+json.dumps(
+            {"label":item["label"],"offset":offset,
+             "base64":base64.b64encode(compressed[offset:offset+24576]).decode()},sort_keys=True),flush=True)
+    # This extra transport exposes complete original text, never executes it.
+    # The complete capsule above remains authoritative for every member.
+    for wanted in ("profile.json", "restoration.json", "inputs.json", "phase.jsonl"):
+        matches = [(name, row) for name, row in raw_members.items()
+                   if pathlib.PurePosixPath(name).name == wanted]
+        assert len(matches) == 1, "one complete original phase member required: " + wanted
+        name, row = matches[0]
+        raw = base64.b64decode(row["base64"], validate=True)
+        assert pin(raw) == row["pin"]
+        if len(raw) > 2 * 1024 * 1024:
+            assert wanted == "phase.jsonl", "small fixed phase report exceeds text bound"
+            continue
+        text = raw.decode("utf-8")
+        assert text.encode("utf-8") == raw
+        for offset in range(0, len(text), 16384):
+            print("R8_SEAL_ORIGINAL_TEXT " + json.dumps(
+                {"name": name, "pin": row["pin"], "characters": len(text),
+                 "offset": offset, "text": text[offset:offset+16384]}, sort_keys=True), flush=True)
+    # The original official artifact remains authoritative; avoid duplicating its large ZIP.
+    archive.unlink()
+    all_cases.append(case)
+report = {"schema":"hepta.r8.original-readback-observer.v1","passed":True,"source_head":HEAD,
+          "cases":all_cases,"capsules":capsules,"elapsed_ns":time.monotonic_ns()-START,
+          "artifact_code_executed":False,"original_native_budgets_changed":False,
+          "native_gate_qualified_by_this_reader":False}
+write_json(OUT/"report.json", report)
+print("HEPTA_ORIGINAL_READBACK_COMPLETE "+json.dumps(report,sort_keys=True),flush=True)

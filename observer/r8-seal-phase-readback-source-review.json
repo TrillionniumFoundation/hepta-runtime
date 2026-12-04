@@ -1,0 +1,60 @@
+{
+  "schema": "hia.r8.seal-phase.small-original-readback.source-review.v1",
+  "source_scope": "independent read-only transport of the already completed exact phase artifact",
+  "original_reader_blob": "3b15a2436016d66dbcdfe084d4ff283ffef9d0a4",
+  "original_reader_bytes": 8539,
+  "source_blob": "a6644681e1c2d469009f38e1e206e5ec64022f8a",
+  "source_bytes": 9853,
+  "workflow_blob": "abf90f856bb1be1b1c7dcaa0de39cedbb901bb56",
+  "whole_inverse_equal": true,
+  "edits": [
+    {
+      "before": "HEAD = \"6f91f697f1025281f428267b1a871d46bc71fdec\"",
+      "after": "HEAD = \"dc9fc37562ea5535490974d158a56e1de2d668fc\"",
+      "count": 1
+    },
+    {
+      "before": "ITEMS = [{\"label\":\"r8-common-pr-success\",\"run\":47237870595,\"job\":144721536528,\"artifact\":15792662622,\"bytes\":1429105955,\"sha256\":\"da70d91b1a4a8b2c3a03fec08f2edf756380c788ac5f2448f63f31683fa9b069\",\"conclusion\":\"success\"}]",
+      "after": "ITEMS = [{\"label\":\"r8-seal-phase\",\"run\":47256968128,\"job\":144786575788,\"artifact\":15804493027,\"bytes\":122556,\"sha256\":\"b0f49236554f2d38d0532577b388f38179206bb15ed140d9e538089e4113a8ad\",\"conclusion\":\"success\",\"original_name\":\"r8-seal-phase-dc9fc37562ea5535490974d158a56e1de2d668fc-47256968128-1\"}]",
+      "count": 1
+    },
+    {
+      "before": "\"hia-r8-common-pr-success-readback\"",
+      "after": "\"hia-r8-seal-phase-original-readback\"",
+      "count": 1
+    },
+    {
+      "before": "    assert not artifact[\"expired\"] and artifact[\"digest\"] == \"sha256:\"+item[\"sha256\"]\n",
+      "after": "    assert not artifact[\"expired\"] and artifact[\"digest\"] == \"sha256:\"+item[\"sha256\"]\n    assert artifact[\"name\"] == item[\"original_name\"]\n    assert metadata[\"run\"][\"run_attempt\"] == metadata[\"job\"][\"run_attempt\"] == 1\n",
+      "count": 1
+    },
+    {
+      "before": "    # The original official artifact remains authoritative; avoid duplicating its large ZIP.\n",
+      "after": "    # This extra transport exposes complete original text, never executes it.\n    # The complete capsule above remains authoritative for every member.\n    for wanted in (\"profile.json\", \"restoration.json\", \"inputs.json\", \"phase.jsonl\"):\n        matches = [(name, row) for name, row in raw_members.items()\n                   if pathlib.PurePosixPath(name).name == wanted]\n        assert len(matches) == 1, \"one complete original phase member required: \" + wanted\n        name, row = matches[0]\n        raw = base64.b64decode(row[\"base64\"], validate=True)\n        assert pin(raw) == row[\"pin\"]\n        if len(raw) > 2 * 1024 * 1024:\n            assert wanted == \"phase.jsonl\", \"small fixed phase report exceeds text bound\"\n            continue\n        text = raw.decode(\"utf-8\")\n        assert text.encode(\"utf-8\") == raw\n        for offset in range(0, len(text), 16384):\n            print(\"R8_SEAL_ORIGINAL_TEXT \" + json.dumps(\n                {\"name\": name, \"pin\": row[\"pin\"], \"characters\": len(text),\n                 \"offset\": offset, \"text\": text[offset:offset+16384]}, sort_keys=True), flush=True)\n    # The original official artifact remains authoritative; avoid duplicating its large ZIP.\n",
+      "count": 1
+    }
+  ],
+  "original": {
+    "run": 47256968128,
+    "job": 144786575788,
+    "head": "dc9fc37562ea5535490974d158a56e1de2d668fc",
+    "artifact": 15804493027,
+    "bytes": 122556,
+    "sha256": "b0f49236554f2d38d0532577b388f38179206bb15ed140d9e538089e4113a8ad"
+  },
+  "all_original_members_crc_sha256": true,
+  "all_original_members_lossless_capsules": true,
+  "text_export": {
+    "reports": [
+      "profile.json",
+      "restoration.json",
+      "inputs.json"
+    ],
+    "optional_full_phase_below_two_MiB": true,
+    "no_success_inferred_from_missing_data": true
+  },
+  "native_workloads_executed": false,
+  "original_900_result_changed": false,
+  "local_exec_failure": "exec-server HTTP502 after download reference acquisition; no original ZIP locally read",
+  "branch": "evidence/hia-r8-seal-phase-original-readback-20261204-a0c846c577cc-v1"
+}
