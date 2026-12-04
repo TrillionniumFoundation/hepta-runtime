@@ -1,0 +1,544 @@
+# Complete Linux hardware JSON schema. Native number conversion is a separate
+# admitted HIA module, invoked through the sequence-bound mechanical envelope.
+def entry(s:readbuf,o:mutbuf,w:mutbuf) -> u32:
+    if length(w)<WORK_BYTES or length(o)<OUTPUT_BYTES:
+        return SHORT
+    if length(s)<32 or read64(s,0)!=REQUEST:
+        return INVALID
+    size=read64(s,8)
+    ack=read64(s,24)
+    if size>67108864 or ack>256 or size+ack!=length(s)-32:
+        return INVALID
+    if get(w,0)==0:
+        if ack!=0 or read64(s,16)!=0 or size<64:
+            return INVALID
+        put(w,FACT_END,32+size)
+        if validate_facts(s,w)==0:
+            return INVALID
+        put(w,0,STATE)
+        put(w,OUT_AT,JSON_BASE)
+        put(w,PHASE,0)
+    else:
+        if get(w,0)!=STATE or get(w,PHASE)==99 or get(w,NUM_PENDING)!=1:
+            return INVALID
+        if size+32!=get(w,FACT_END) or read64(s,16)!=get(w,SEQUENCE) or ack<32:
+            return INVALID
+        at=32+size
+        if read64(s,at)!=NUMBER_RESPONSE:
+            return INVALID
+        status=read64(s,at+8)
+        bits=read64(s,at+16)
+        text=read64(s,at+24)
+        if status>2 or text!=ack-32:
+            return INVALID
+        if status==0 and (bits!=0 or text!=0):
+            return INVALID
+        if status==2:
+            return INVALID
+        if status==1 and (text==0 or text>32 or ((bits>>52)&2047)==2047):
+            return INVALID
+        put(w,NUM_STATUS,status)
+        put(w,NUM_TEXT,at+32)
+        put(w,NUM_SIZE,text)
+        put(w,NUM_PENDING,0)
+        put(w,NUM_READY,1)
+    result=progress(s,o,w)
+    if get(w,ERROR)!=0:
+        return get(w,ERROR)
+    return result
+
+def validate_facts(s:readbuf,w:mutbuf) -> u64:
+    end=get(w,FACT_END)
+    if read64(s,32)!=FACT_MAGIC or read64(s,40)!=end-32:
+        return 0
+    if read64(s,64)>=1000000000 or read64(s,72)!=0 or read64(s,80)!=0 or read64(s,88)!=0:
+        return 0
+    at=96
+    count=0
+    stage=0
+    group=0
+    expected=0
+    legacy=501
+    while at<end:
+        if end-at<48:
+            return 0
+        size=read64(s,at)
+        kind=read64(s,at+8)
+        status=read64(s,at+16)
+        pn=read64(s,at+24)
+        dn=read64(s,at+32)
+        if pn>4095 or dn>8388608 or size!=48+pn+dn or size>end-at or status>1 or read64(s,at+40)!=0:
+            return 0
+        if status==1 and dn!=0:
+            return 0
+        if count==0:
+            if kind!=1 or status!=0 or pn!=0 or dn!=390:
+                return 0
+            put(w,FIXED,at)
+        elif count<7:
+            if kind!=count+9 or pn==0:
+                return 0
+            put(w,FIXED+count*8,at)
+        elif group==0:
+            if kind==100 and stage<=1:
+                stage=1
+                group=100
+                expected=101
+            elif kind==200 and stage<=2:
+                stage=2
+                group=200
+                expected=290
+            elif kind==300 and stage<=3:
+                stage=3
+                group=300
+                expected=301
+            elif kind==400 and stage<=4:
+                stage=4
+                group=400
+                expected=401
+            elif kind==legacy and kind<=505 and stage<=5:
+                legacy=legacy+1
+                stage=5
+            elif kind==600 and stage<=6 and legacy==506:
+                stage=6
+            elif kind==700 and stage<=7 and legacy==506:
+                stage=7
+                group=700
+                expected=701
+            else:
+                return 0
+            if pn==0:
+                return 0
+            if group!=0 or kind==600:
+                if status!=0 or dn!=0:
+                    return 0
+                put(w,VALIDATION_GROUP,at)
+        elif group==100:
+            if expected==101:
+                if kind!=101:
+                    return 0
+                expected=102
+            elif kind==199:
+                if group_end(s,w,at)==0:
+                    return 0
+                group=0
+            elif kind!=102:
+                return 0
+        else:
+            if kind!=expected:
+                return 0
+            if expected==group+99:
+                if group_end(s,w,at)==0:
+                    return 0
+                group=0
+            elif group==200 and kind==290:
+                start=record_data(s,at)
+                nonempty=bounds(s,w,start,start+dn)
+                expected=choose(status==0 and nonempty==1,201,299)
+            elif (group==200 and kind==209) or (group==300 and kind==301) or (group==400 and kind==404) or (group==700 and kind==706):
+                expected=group+99
+            else:
+                expected=expected+1
+        at=at+size
+        count=count+1
+    if count<12 or count!=read64(s,48) or group!=0 or legacy!=506:
+        return 0
+    return 1
+
+def group_end(s:readbuf,w:mutbuf,r:u64) -> u64:
+    if read64(s,r+16)!=0 or read64(s,r+32)!=0:
+        return 0
+    first=get(w,VALIDATION_GROUP)
+    size=read64(s,r+24)
+    if size!=read64(s,first+24):
+        return 0
+    i=0
+    while i<size:
+        if byte(s,r+48+i)!=byte(s,first+48+i):
+            return 0
+        i=i+1
+    return 1
+
+def number_ready(s:readbuf,o:mutbuf,w:mutbuf,r:u64,scale:u64) -> u64:
+    if get(w,NUM_READY)==1:
+        if get(w,NUM_RECORD)!=r or get(w,NUM_SCALE)!=scale:
+            return INVALID
+        return 0
+    if get(w,NUM_PENDING)!=0:
+        return INVALID
+    put(w,NUM_RECORD,r)
+    put(w,NUM_SCALE,scale)
+    if read64(s,r+16)==1:
+        put(w,NUM_READY,1)
+        put(w,NUM_STATUS,0)
+        put(w,NUM_SIZE,0)
+        return 0
+    size=read64(s,r+32)
+    if size>8388608:
+        return INVALID
+    sequence=get(w,SEQUENCE)+1
+    if sequence==0:
+        return INVALID
+    put(w,SEQUENCE,sequence)
+    put(w,NUM_PENDING,1)
+    put(o,0,EFFECT)
+    put(o,8,sequence)
+    put(o,16,32+size)
+    put(o,24,0)
+    put(o,128,NUMBER_REQUEST)
+    put(o,136,scale)
+    put(o,144,size)
+    put(o,152,0)
+    copy_range(o,s,160,record_data(s,r),size)
+    return WAIT
+
+def emit_number(s:readbuf,o:mutbuf,w:mutbuf) -> u64:
+    if get(w,NUM_READY)!=1:
+        put(w,ERROR,INVALID)
+        return 1
+    if get(w,NUM_STATUS)==0:
+        emit_literal(o,w,L_NULL)
+    else:
+        size=get(w,NUM_SIZE)
+        at=get(w,OUT_AT)
+        if size>JSON_BASE+JSON_BYTES-at:
+            put(w,ERROR,SHORT)
+            return 1
+        copy_range(o,s,at,get(w,NUM_TEXT),size)
+        put(w,OUT_AT,at+size)
+    put(w,NUM_READY,0)
+    return 0
+
+def emit_uname(s:readbuf,o:mutbuf,w:mutbuf,index:u64) -> u64:
+    start=record_data(s,get(w,FIXED))+index*65
+    end=start
+    while end<start+65 and byte(s,end)!=0:
+        end=end+1
+    if end==start+65:
+        put(w,ERROR,INVALID)
+        return 1
+    return emit_text(s,o,w,start,end,2)
+
+def emit_accel(s:readbuf,o:mutbuf,w:mutbuf) -> u64:
+    emit_literal(o,w,L_ARRAY)
+    at=find_kind(s,w,96,600)
+    count=0
+    while at!=0 and get(w,ERROR)==0:
+        if count!=0:
+            emit_literal(o,w,L_COMMA)
+        emit_path(s,o,w,at,0)
+        count=count+1
+        at=find_kind(s,w,record_next(s,at),600)
+    return emit_literal(o,w,L_ARRAY_END)
+
+def gpu_start(s:readbuf,w:mutbuf,r:u64) -> u64:
+    gate=record_next(s,r)
+    at=record_next(s,gate)
+    if read64(s,at+8)==299:
+        put(w,CURSOR,find_kind(s,w,record_next(s,at),200))
+        return 0
+    i=0
+    while i<9:
+        put(w,GPU_FIELDS+i*8,at)
+        at=record_next(s,at)
+        i=i+1
+    put(w,GROUP_NEXT,record_next(s,at))
+    put(w,FIELD,0)
+    put(w,ACTIVE,1)
+    return 1
+
+def render_gpus(s:readbuf,o:mutbuf,w:mutbuf) -> u64:
+    while get(w,CURSOR)!=0 and get(w,ERROR)==0:
+        group=get(w,CURSOR)
+        if get(w,ACTIVE)==0:
+            if gpu_start(s,w,group)==1:
+                if get(w,ITEM_COUNT)!=0:
+                    emit_literal(o,w,L_COMMA)
+                emit_literal(o,w,L_OBJECT)
+                put(w,ITEM_COUNT,get(w,ITEM_COUNT)+1)
+        else:
+            field=get(w,FIELD)
+            if field==10:
+                emit_literal(o,w,L_OBJECT_END)
+                put(w,CURSOR,find_kind(s,w,get(w,GROUP_NEXT),200))
+                put(w,ACTIVE,0)
+            else:
+                index=gpu_index(field)
+                r=get(w,GPU_FIELDS+index*8)
+                if field==0 or field==3 or field==4 or field==8 or field==9:
+                    result=number_ready(s,o,w,r,1)
+                    if result!=0:
+                        return result
+                if field!=0:
+                    emit_literal(o,w,L_COMMA)
+                emit_literal(o,w,L_GPU_KEY_BASE+field)
+                if field==1:
+                    emit_path(s,o,w,group,2)
+                elif field==0 or field==3 or field==4 or field==8 or field==9:
+                    emit_number(s,o,w)
+                else:
+                    emit_record(s,o,w,r)
+                put(w,FIELD,field+1)
+    return emit_literal(o,w,L_ARRAY_END)
+
+def emit_hwmon(s:readbuf,o:mutbuf,w:mutbuf) -> u64:
+    emit_literal(o,w,L_ARRAY)
+    group=find_kind(s,w,96,100)
+    emitted=0
+    while group!=0 and get(w,ERROR)==0:
+        count=index_hwmon(s,w,group,0)
+        if count!=0:
+            if emitted!=0:
+                emit_literal(o,w,L_COMMA)
+            emit_literal(o,w,L_HWMON_NAME)
+            name=get(w,MONITOR_NAME)
+            if read64(s,name+16)==1:
+                emit_literal(o,w,L_UNKNOWN)
+            else:
+                emit_record(s,o,w,name)
+            emit_literal(o,w,L_HWMON_PATH)
+            emit_path(s,o,w,group,0)
+            emit_literal(o,w,L_HWMON_VALUES)
+            index=0
+            while index<count and get(w,ERROR)==0:
+                r=get(w,TABLE+index*16)
+                if index!=0:
+                    emit_literal(o,w,L_COMMA)
+                emit_path(s,o,w,r,1)
+                emit_literal(o,w,L_COLON)
+                emit_record(s,o,w,r)
+                index=index+1
+            emit_literal(o,w,L_TWO_OBJECT_END)
+            emitted=emitted+1
+        group=find_kind(s,w,get(w,GROUP_NEXT),100)
+    return emit_literal(o,w,L_ARRAY_END)
+
+def emit_values(s:readbuf,o:mutbuf,w:mutbuf,r:u64,kind:u64) -> u64:
+    emit_literal(o,w,L_OBJECT)
+    size=choose(kind==0,4,6)
+    sep=choose(kind==0,58,61)
+    index=0
+    count=0
+    while index<size and get(w,ERROR)==0:
+        key=choose(kind==0,K_MEMORY_BASE,K_POWER_BASE)+index
+        if find_value(s,w,r,key,sep)==1:
+            if count!=0:
+                emit_literal(o,w,L_COMMA)
+            emit_literal(o,w,choose(kind==0,L_MEMORY_KEY_BASE,L_POWER_KEY_BASE)+index)
+            emit_text(s,o,w,get(w,VALUE_START),get(w,VALUE_END),choose(kind==0,1,0))
+            count=count+1
+        index=index+1
+    return emit_literal(o,w,L_OBJECT_END)
+
+def emit_supplies(s:readbuf,o:mutbuf,w:mutbuf) -> u64:
+    emit_literal(o,w,L_ARRAY)
+    group=find_kind(s,w,96,300)
+    count=0
+    while group!=0 and get(w,ERROR)==0:
+        if count!=0:
+            emit_literal(o,w,L_COMMA)
+        emit_literal(o,w,L_SUPPLY_PATH)
+        emit_path(s,o,w,group,0)
+        emit_literal(o,w,L_SUPPLY_VALUES)
+        r=record_next(s,group)
+        emit_values(s,o,w,r,1)
+        emit_literal(o,w,L_OBJECT_END)
+        group=find_kind(s,w,record_next(s,r),300)
+        count=count+1
+    return emit_literal(o,w,L_ARRAY_END)
+
+def emit_limits(s:readbuf,o:mutbuf,w:mutbuf) -> u64:
+    emit_literal(o,w,L_OBJECT)
+    index=0
+    count=0
+    while index<8 and get(w,ERROR)==0:
+        if index<5:
+            r=find_kind(s,w,96,legacy_kind(index))
+            if read64(s,r+16)==0:
+                if count!=0:
+                    emit_literal(o,w,L_COMMA)
+                emit_literal(o,w,L_LIMIT_KEY_BASE+index)
+                emit_record(s,o,w,r)
+                count=count+1
+        else:
+            r=find_named(s,w,400,K_FIRMWARE_BASE+index-5)
+            if r!=0:
+                if count!=0:
+                    emit_literal(o,w,L_COMMA)
+                emit_literal(o,w,L_LIMIT_KEY_BASE+index)
+                emit_literal(o,w,L_OBJECT)
+                field=0
+                while field<4:
+                    if field!=0:
+                        emit_literal(o,w,L_COMMA)
+                    emit_literal(o,w,L_FIRMWARE_KEY_BASE+field)
+                    at=record_next(s,r)
+                    offset=choose(field==2,3,choose(field==3,2,field))
+                    i=0
+                    while i<offset:
+                        at=record_next(s,at)
+                        i=i+1
+                    emit_record(s,o,w,at)
+                    field=field+1
+                emit_literal(o,w,L_OBJECT_END)
+                count=count+1
+        index=index+1
+    return emit_literal(o,w,L_OBJECT_END)
+
+def sensor_unit(s:readbuf,r:u64) -> u64:
+    end=r+48+read64(s,r+24)
+    start=basename(s,r+48,end)
+    if end-start>=4:
+        if byte(s,start)==116 and byte(s,start+1)==101 and byte(s,start+2)==109 and byte(s,start+3)==112:
+            return 0
+    if end-start>=5:
+        if byte(s,start)==112 and byte(s,start+1)==111 and byte(s,start+2)==119 and byte(s,start+3)==101 and byte(s,start+4)==114:
+            return 1
+    if end-start>=3 and byte(s,start)==102 and byte(s,start+1)==97 and byte(s,start+2)==110:
+        return 2
+    return 3
+
+def render_sensors(s:readbuf,o:mutbuf,w:mutbuf) -> u64:
+    while get(w,CURSOR)!=0 and get(w,ERROR)==0:
+        group=get(w,CURSOR)
+        if get(w,ACTIVE)==0:
+            count=index_hwmon(s,w,group,1)
+            put(w,INDEX,0)
+            put(w,ACTIVE,1)
+        index=get(w,INDEX)
+        if index==get(w,TABLE_COUNT):
+            put(w,CURSOR,find_kind(s,w,get(w,GROUP_NEXT),100))
+            put(w,ACTIVE,0)
+        else:
+            r=get(w,TABLE+index*16)
+            unit=sensor_unit(s,r)
+            scale=choose(unit==0,1000,choose(unit==1,1000000,1))
+            result=number_ready(s,o,w,r,scale)
+            if result!=0:
+                return result
+            if get(w,ITEM_COUNT)!=0:
+                emit_literal(o,w,L_COMMA)
+            emit_literal(o,w,L_SENSOR_AVAILABLE)
+            emit_literal(o,w,choose(get(w,NUM_STATUS)==1,L_TRUE,L_FALSE))
+            emit_literal(o,w,L_SENSOR_NAME)
+            name=get(w,MONITOR_NAME)
+            if read64(s,name+16)==1:
+                emit_literal(o,w,L_UNKNOWN)
+            else:
+                emit_record(s,o,w,name)
+            emit_literal(o,w,L_SENSOR_SOURCE)
+            emit_path(s,o,w,r,0)
+            emit_literal(o,w,L_SENSOR_UNIT)
+            emit_literal(o,w,L_UNIT_BASE+unit)
+            emit_literal(o,w,L_SENSOR_VALUE)
+            emit_number(s,o,w)
+            emit_literal(o,w,L_OBJECT_END)
+            put(w,ITEM_COUNT,get(w,ITEM_COUNT)+1)
+            put(w,INDEX,index+1)
+    return emit_literal(o,w,L_ARRAY_END)
+
+def emit_thunderbolt(s:readbuf,o:mutbuf,w:mutbuf) -> u64:
+    emit_literal(o,w,L_ARRAY)
+    group=find_kind(s,w,96,700)
+    count=0
+    while group!=0 and get(w,ERROR)==0:
+        if count!=0:
+            emit_literal(o,w,L_COMMA)
+        emit_literal(o,w,L_OBJECT)
+        field=0
+        fields=0
+        while field<7:
+            r=record_next(s,group)
+            offset=thunderbolt_index(field)
+            i=0
+            while i<offset:
+                r=record_next(s,r)
+                i=i+1
+            if field==2 or read64(s,r+16)==0:
+                if fields!=0:
+                    emit_literal(o,w,L_COMMA)
+                emit_literal(o,w,L_THUNDERBOLT_KEY_BASE+field)
+                if field==2:
+                    emit_path(s,o,w,group,1)
+                else:
+                    emit_record(s,o,w,r)
+                fields=fields+1
+            field=field+1
+        emit_literal(o,w,L_OBJECT_END)
+        group=find_kind(s,w,record_next(s,group),700)
+        count=count+1
+    return emit_literal(o,w,L_ARRAY_END)
+
+def progress(s:readbuf,o:mutbuf,w:mutbuf) -> u64:
+    phase=get(w,PHASE)
+    if phase==0:
+        emit_literal(o,w,L_START)
+        emit_accel(s,o,w)
+        emit_literal(o,w,L_BIOS)
+        emit_record(s,o,w,get(w,FIXED+24))
+        emit_literal(o,w,L_BOARD)
+        emit_record(s,o,w,get(w,FIXED+8))
+        emit_literal(o,w,L_CPU)
+        emit_cpu(s,o,w,get(w,FIXED+40))
+        emit_literal(o,w,L_GPUS)
+        emit_literal(o,w,L_ARRAY)
+        put(w,CURSOR,find_kind(s,w,96,200))
+        put(w,ACTIVE,0)
+        put(w,ITEM_COUNT,0)
+        put(w,PHASE,1)
+        phase=1
+    if phase==1:
+        result=render_gpus(s,o,w)
+        if result!=0:
+            return result
+        put(w,PHASE,2)
+        phase=2
+    if phase==2:
+        emit_literal(o,w,L_HOSTNAME)
+        emit_uname(s,o,w,1)
+        emit_literal(o,w,L_HWMON)
+        emit_hwmon(s,o,w)
+        emit_literal(o,w,L_KERNEL)
+        emit_uname(s,o,w,2)
+        emit_literal(o,w,L_MACHINE)
+        emit_uname(s,o,w,4)
+        emit_literal(o,w,L_MEMORY)
+        emit_values(s,o,w,get(w,FIXED+48),0)
+        emit_literal(o,w,L_PLATFORM)
+        emit_literal(o,w,L_PROFILE)
+        emit_record(s,o,w,get(w,FIXED+32))
+        emit_literal(o,w,L_POWER_SEMANTICS)
+        emit_literal(o,w,L_POWER_LIMITS)
+        emit_limits(s,o,w)
+        emit_literal(o,w,L_POWER_SUPPLIES)
+        emit_supplies(s,o,w)
+        emit_literal(o,w,L_PRODUCT)
+        emit_record(s,o,w,get(w,FIXED+16))
+        emit_literal(o,w,L_TIME)
+        sec=read64(s,56)
+        ms=read64(s,64)//1000000
+        if sec>(18446744073709551615-ms)//1000:
+            return INVALID
+        emit_unsigned(o,w,sec*1000+ms)
+        emit_literal(o,w,L_SCHEMA)
+        emit_literal(o,w,L_SENSORS)
+        emit_literal(o,w,L_ARRAY)
+        put(w,CURSOR,find_kind(s,w,96,100))
+        put(w,ACTIVE,0)
+        put(w,ITEM_COUNT,0)
+        put(w,PHASE,3)
+        phase=3
+    if phase==3:
+        result=render_sensors(s,o,w)
+        if result!=0:
+            return result
+        emit_literal(o,w,L_THUNDERBOLT)
+        emit_thunderbolt(s,o,w)
+        emit_literal(o,w,L_END)
+        if get(w,ERROR)!=0:
+            return get(w,ERROR)
+        size=get(w,OUT_AT)-JSON_BASE
+        copy_range(o,o,0,JSON_BASE,size)
+        put(w,PHASE,99)
+        return size
+    return INVALID

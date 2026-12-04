@@ -49,9 +49,10 @@ steps into one rational division would change the original behavior.
 
 At most 1,200 significant decimal digits are retained, with a nonzero sticky
 bit for omitted digits. Every binary64 rounding boundary is a terminating
-decimal with fewer than 1,200 significant digits: its denominator divides a
-power of two no larger than 2^1075 and its numerator has at most 54 binary
-digits. Consequently an omitted tail can affect rounding only at a boundary
+decimal with fewer than 1,200 significant digits: it is an integer of at most
+54 bits times a power of two, whose exponent is no smaller than -1075. The
+finite upper bound has fewer than 310 integer decimal digits. Consequently
+an omitted tail can affect rounding only at a boundary
 already represented by the retained prefix; the sticky bit resolves that
 case. Finite-range conversion uses 160 little-endian 32-bit limbs. Exponent
 saturation occurs beyond the entire admitted input length, so it cannot turn
