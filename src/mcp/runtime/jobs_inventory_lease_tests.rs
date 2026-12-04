@@ -391,8 +391,13 @@ fn completed_validation_cleanup_does_not_wait_for_the_global_cache_lock() {
 	let (finished, observed) = std::sync::mpsc::channel();
 	let worker_clock = clock.clone();
 	let worker = std::thread::spawn(move || {
-		let result =
-			request_at_started(&root, &poll, InventoryLimits::default(), &cache, worker_clock);
+		let result = request_at_started(
+			&root,
+			&poll,
+			InventoryLimits::default(),
+			&cache,
+			worker_clock,
+		);
 		finished.send(result).unwrap();
 	});
 	gate.wait();
@@ -410,8 +415,7 @@ fn completed_validation_cleanup_does_not_wait_for_the_global_cache_lock() {
 	if legacy {
 		assert!(!replied_while_cache_held);
 		std::thread::sleep(
-			clock.deadline().saturating_duration_since(Instant::now())
-				+ Duration::from_millis(20),
+			clock.deadline().saturating_duration_since(Instant::now()) + Duration::from_millis(20),
 		);
 	}
 	let charged_while_locked = held.bytes;
@@ -505,7 +509,13 @@ fn late_claim_postcheck_invalidates_an_already_committed_lease() {
 	);
 	let worker_clock = clock.clone();
 	let worker = std::thread::spawn(move || {
-		request_at_started(&root, &poll, InventoryLimits::default(), &cache, worker_clock)
+		request_at_started(
+			&root,
+			&poll,
+			InventoryLimits::default(),
+			&cache,
+			worker_clock,
+		)
 	});
 	gate.wait();
 	assert_eq!(
