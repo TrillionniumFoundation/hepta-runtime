@@ -35,6 +35,72 @@ ORIGINAL_CONTROL_MEMBERS = frozenset({
     "hia-current-rust-native/native/acceptance/native-control-2.stdin",
 })
 
+# This profile reads one existing failed installed campaign, never a new job.
+# Names are derived from the exact producer sources, not asserted present.
+INSTALLED_9E_ROOT_REPORT = 'hia-current-campaign/report.json'
+INSTALLED_9E_IDENTITY = {'repository': 'TrillionniumFoundation/hepta-runtime', 'artifact': 15895166655, 'expected_run': 47412421234, 'expected_head': '9e13ee817116668ecc5b6118bee7813ee188e78b', 'expected_size': 2999195051, 'expected_sha256': '8b1e20ce06be984d339b195f48d88cc006138e64f2bdebf2aa36b3e32d78a09e'}
+INSTALLED_9E_MEMBERS = frozenset({
+    'hia-current-campaign/acceptance.command.json',
+    'hia-current-campaign/acceptance.stderr',
+    'hia-current-campaign/acceptance.stdout',
+    'hia-current-campaign/acceptance/default-distribution/explicit-false/artifact-gate/pip-install.json',
+    'hia-current-campaign/acceptance/default-distribution/explicit-false/artifact-gate/pip-install.stderr',
+    'hia-current-campaign/acceptance/default-distribution/explicit-false/artifact-gate/pip-install.stdout',
+    'hia-current-campaign/acceptance/default-distribution/explicit-false/artifact-gate/result.json',
+    'hia-current-campaign/acceptance/default-distribution/explicit-false/ordinary-native-install.exec.trace',
+    'hia-current-campaign/acceptance/default-distribution/explicit-false/ordinary-native-install.json',
+    'hia-current-campaign/acceptance/default-distribution/explicit-false/ordinary-native-install.stderr',
+    'hia-current-campaign/acceptance/default-distribution/explicit-false/ordinary-native-install.stdout',
+    'hia-current-campaign/acceptance/default-distribution/explicit-false/work-0/release/build.json',
+    'hia-current-campaign/acceptance/default-distribution/explicit-false/work-0/release/distribution.json',
+    'hia-current-campaign/acceptance/default-distribution/explicit-false/work-0/release/source-bootstrap/process-owner.receipt',
+    'hia-current-campaign/acceptance/default-distribution/explicit-false/work-0/release/toolchain/process-owner.receipt',
+    'hia-current-campaign/acceptance/default-distribution/explicit-false/work-0/release/wheel/build.json',
+    'hia-current-campaign/acceptance/default-distribution/omitted/artifact-gate/pip-install.json',
+    'hia-current-campaign/acceptance/default-distribution/omitted/artifact-gate/pip-install.stderr',
+    'hia-current-campaign/acceptance/default-distribution/omitted/artifact-gate/pip-install.stdout',
+    'hia-current-campaign/acceptance/default-distribution/omitted/artifact-gate/result.json',
+    'hia-current-campaign/acceptance/default-distribution/omitted/ordinary-native-install.exec.trace',
+    'hia-current-campaign/acceptance/default-distribution/omitted/ordinary-native-install.json',
+    'hia-current-campaign/acceptance/default-distribution/omitted/ordinary-native-install.stderr',
+    'hia-current-campaign/acceptance/default-distribution/omitted/ordinary-native-install.stdout',
+    'hia-current-campaign/acceptance/default-distribution/omitted/work-0/cold.json',
+    'hia-current-campaign/acceptance/default-distribution/omitted/work-0/cold.native-cold/build.json',
+    'hia-current-campaign/acceptance/default-distribution/omitted/work-0/cold.native-cold/cold/final-cold.json',
+    'hia-current-campaign/acceptance/default-distribution/omitted/work-0/cold.native-cold/cold/master.receipt',
+    'hia-current-campaign/acceptance/default-distribution/omitted/work-0/cold.native-cold/cold/process-owner.receipt',
+    'hia-current-campaign/acceptance/default-distribution/omitted/work-0/cold.native-cold/distribution.json',
+    'hia-current-campaign/acceptance/default-distribution/omitted/work-0/cold.native-cold/toolchain/process-owner.receipt',
+    'hia-current-campaign/acceptance/default-distribution/omitted/work-0/release/build.json',
+    'hia-current-campaign/acceptance/default-distribution/omitted/work-0/release/distribution.json',
+    'hia-current-campaign/acceptance/default-distribution/omitted/work-0/release/source-bootstrap/process-owner.receipt',
+    'hia-current-campaign/acceptance/default-distribution/omitted/work-0/release/toolchain/process-owner.receipt',
+    'hia-current-campaign/acceptance/default-distribution/omitted/work-0/release/wheel/build.json',
+    'hia-current-campaign/acceptance/default-distribution/result.json',
+    'hia-current-campaign/acceptance/native-control-1.command.json',
+    'hia-current-campaign/acceptance/native-control-1.stderr',
+    'hia-current-campaign/acceptance/native-control-1.stdout',
+    'hia-current-campaign/acceptance/native-control-2.command.json',
+    'hia-current-campaign/acceptance/native-control-2.stderr',
+    'hia-current-campaign/acceptance/native-control-2.stdout',
+    'hia-current-campaign/acceptance/native-owner-controls.command.json',
+    'hia-current-campaign/acceptance/native-owner-controls.stderr',
+    'hia-current-campaign/acceptance/native-owner-controls.stdout',
+    'hia-current-campaign/acceptance/native-owner-controls/qualification.json',
+    'hia-current-campaign/acceptance/native-worker-install.command.json',
+    'hia-current-campaign/acceptance/native-worker-install.stderr',
+    'hia-current-campaign/acceptance/native-worker-install.stdout',
+    'hia-current-campaign/acceptance/public-default-and-false.command.json',
+    'hia-current-campaign/acceptance/public-default-and-false.stderr',
+    'hia-current-campaign/acceptance/public-default-and-false.stdout',
+    'hia-current-campaign/acceptance/report.json',
+    'hia-current-campaign/lifecycle.command.json',
+    'hia-current-campaign/lifecycle.stderr',
+    'hia-current-campaign/lifecycle.stdout',
+    'hia-current-campaign/lifecycle/report.json',
+    'hia-current-campaign/report.json',
+})
+
 
 def require(condition, message):
     if not condition:
@@ -86,7 +152,12 @@ def verify_metadata(raw, args):
     return value
 
 
-def report_members(archive):
+def require_installed_9e_identity(args):
+    require(all(getattr(args, name) == value for name, value in INSTALLED_9E_IDENTITY.items()),
+            "installed-9e reader must bind the one fixed original artifact")
+
+
+def report_members(archive, *, installed_9e=False):
     members = archive.infolist()
     require(len(members) <= 100000, "archive directory exceeds reader bound")
     names = [row.filename for row in members]
@@ -101,15 +172,19 @@ def report_members(archive):
         require(not stat.S_ISLNK(mode), "ZIP symlink is not admissible")
         index.append({"name": name, "bytes": row.file_size,
                       "compressed_bytes": row.compress_size, "zip_crc32": f"{row.CRC:08x}"})
-    require(ROOT_REPORT in names, "original outer report is absent")
-    basenames = {"report.json", "result.json", "manifest.json", "final-cold.json",
-                 "distribution.json", "process-owner.receipt", "download-pins.json"}
-    chosen = [row for row in members if not row.is_dir()
-              and row.filename.startswith(("hia-current-rust-native/", "hia-rust-release-input/"))
-              and "/private/" not in row.filename and "/source/" not in row.filename
-              and "/source-export/" not in row.filename and "/source-rebuild/" not in row.filename
-              and (row.filename.rsplit("/", 1)[-1] in basenames
-                   or row.filename in ORIGINAL_CONTROL_MEMBERS)]
+    root_report = INSTALLED_9E_ROOT_REPORT if installed_9e else ROOT_REPORT
+    require(root_report in names, "original outer report is absent")
+    if installed_9e:
+        chosen = [row for row in members if not row.is_dir() and row.filename in INSTALLED_9E_MEMBERS]
+    else:
+        basenames = {"report.json", "result.json", "manifest.json", "final-cold.json",
+                     "distribution.json", "process-owner.receipt", "download-pins.json"}
+        chosen = [row for row in members if not row.is_dir()
+                  and row.filename.startswith(("hia-current-rust-native/", "hia-rust-release-input/"))
+                  and "/private/" not in row.filename and "/source/" not in row.filename
+                  and "/source-export/" not in row.filename and "/source-rebuild/" not in row.filename
+                  and (row.filename.rsplit("/", 1)[-1] in basenames
+                       or row.filename in ORIGINAL_CONTROL_MEMBERS)]
     require(len(chosen) <= MAX_SELECTED_MEMBERS, "selected report count exceeds reader bound")
     require(all(row.file_size <= MEMBER_BYTES and row.compress_size <= MEMBER_BYTES for row in chosen),
             "selected original report exceeds member byte bound")
@@ -118,9 +193,9 @@ def report_members(archive):
     return index, chosen
 
 
-def export_reports(source, output):
+def export_reports(source, output, *, installed_9e=False):
     with zipfile.ZipFile(source) as archive:
-        index, chosen = report_members(archive)
+        index, chosen = report_members(archive, installed_9e=installed_9e)
         (output / "central-directory.json").write_bytes(encoded(index))
         selected = output / "selected"
         selected.mkdir(mode=0o700)
@@ -155,11 +230,15 @@ def main(argv=None):
     parser.add_argument("--expected-head", required=True)
     parser.add_argument("--expected-sha256", required=True)
     parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument("--installed-9e", action="store_true",
+                        help="read only the fixed original 9e installed-campaign artifact")
     args = parser.parse_args(argv)
     require(re.fullmatch(r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+", args.repository) is not None,
             "invalid repository")
     require(re.fullmatch(r"[0-9a-f]{40}", args.expected_head) is not None, "invalid source head")
     require(0 < args.expected_size <= 8 * 1024**3, "archive exceeds explicit eight-GiB reader bound")
+    if args.installed_9e:
+        require_installed_9e_identity(args)
     token = os.environ.get("GITHUB_TOKEN")
     require(bool(token), "Actions read token is required")
     output = args.output.absolute()
@@ -209,7 +288,13 @@ def main(argv=None):
                             "original archive HTTP byte count differs")
                 report["archive"] = copy_verified(original, archive, args.expected_size, args.expected_sha256)
             report["whole_zip_digest_verified"] = True
-            report["selected_members"] = export_reports(archive, output)
+            report["selected_members"] = export_reports(archive, output, installed_9e=args.installed_9e)
+            if args.installed_9e:
+                selected_names = {row["original_name"] for row in report["selected_members"]}
+                report["selection_profile"] = "fixed-original-installed-9e"
+                report["allowlisted_members"] = sorted(INSTALLED_9E_MEMBERS)
+                report["absent_allowlisted_members"] = sorted(INSTALLED_9E_MEMBERS - selected_names)
+                report["zip_crc_scope"] = "selected_original_members_read_to_eof"
         after_metadata = metadata()
         (output / "artifact-metadata-after.json").write_bytes(after_metadata)
         report["metadata_before_sha256"] = hashlib.sha256(original_metadata).hexdigest()

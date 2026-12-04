@@ -141,5 +141,79 @@ class OriginalArtifactControls(unittest.TestCase):
                 reader.strict_json(raw)
 
 
+class Installed9eOriginalArtifactControls(unittest.TestCase):
+    def test_fixed_profile_preserves_original_hold_and_ignores_code_and_legacy_paths(self):
+        original = b'{"status":"HOLD","checks":{}}\n'
+        raw = archive_bytes([(reader.INSTALLED_9E_ROOT_REPORT, original),
+            (reader.ROOT_REPORT, b'{"status":"PASS"}'),
+            ("hia-current-campaign/execute.py", b"raise AssertionError('must not execute')"),
+            ("hia-current-campaign/private/report.json", b"private"),
+            ("hia-current-campaign/unselected/report.json", b"unselected")])
+        with tempfile.TemporaryDirectory() as directory:
+            output = Path(directory)
+            rows = reader.export_reports(io.BytesIO(raw), output, installed_9e=True)
+            self.assertEqual([row["original_name"] for row in rows], [reader.INSTALLED_9E_ROOT_REPORT])
+            self.assertEqual((output / rows[0]["output"]).read_bytes(), original)
+
+    def test_fixed_profile_retains_complete_binary_owner_receipt_bytes(self):
+        name = "hia-current-campaign/acceptance/default-distribution/omitted/work-0/cold.native-cold/cold/process-owner.receipt"
+        original = bytes(range(256)) + b"\x00\xfforiginal-owned-terminal"
+        raw = archive_bytes([(reader.INSTALLED_9E_ROOT_REPORT, b'{}'), (name, original)])
+        with tempfile.TemporaryDirectory() as directory:
+            output = Path(directory)
+            rows = reader.export_reports(io.BytesIO(raw), output, installed_9e=True)
+            row = next(row for row in rows if row["original_name"] == name)
+            self.assertEqual((output / row["output"]).read_bytes(), original)
+            self.assertEqual(row["sha256"], hashlib.sha256(original).hexdigest())
+
+    def test_fixed_profile_refuses_legacy_or_nested_success_without_its_outer_report(self):
+        for name in (reader.ROOT_REPORT, "hia-current-campaign/acceptance/report.json"):
+            with self.subTest(name=name), zipfile.ZipFile(io.BytesIO(archive_bytes([(name, b'{"status":"PASS"}')]))) as archive:
+                with self.assertRaisesRegex(ValueError, "outer report is absent"):
+                    reader.report_members(archive, installed_9e=True)
+
+    def test_fixed_profile_rejects_changed_selected_member_crc(self):
+        original = b"complete-original-installed-campaign"
+        raw = archive_bytes([(reader.INSTALLED_9E_ROOT_REPORT, original)])
+        position = raw.index(original)
+        corrupt = raw[:position] + b"X" + raw[position + 1:]
+        with tempfile.TemporaryDirectory() as directory:
+            with self.assertRaises(zipfile.BadZipFile):
+                reader.export_reports(io.BytesIO(corrupt), Path(directory), installed_9e=True)
+
+    def test_fixed_profile_keeps_member_byte_bound_before_extraction(self):
+        info = zipfile.ZipInfo(reader.INSTALLED_9E_ROOT_REPORT)
+        info.file_size = reader.MEMBER_BYTES + 1
+        class Inventory:
+            def infolist(self):
+                return [info]
+        with self.assertRaisesRegex(ValueError, "member byte bound"):
+            reader.report_members(Inventory(), installed_9e=True)
+
+    def test_fixed_profile_binds_every_original_artifact_identity_field(self):
+        original = reader.INSTALLED_9E_IDENTITY
+        reader.require_installed_9e_identity(SimpleNamespace(**original))
+        for key, old in original.items():
+            changed = old + 1 if type(old) is int else old + "x"
+            with self.subTest(field=key), self.assertRaisesRegex(ValueError, "one fixed original artifact"):
+                reader.require_installed_9e_identity(SimpleNamespace(**{**original, key: changed}))
+
+    def test_fixed_allowlist_is_bounded_and_excludes_sources_private_data_and_stdin(self):
+        self.assertLessEqual(len(reader.INSTALLED_9E_MEMBERS), reader.MAX_SELECTED_MEMBERS)
+        self.assertIn(reader.INSTALLED_9E_ROOT_REPORT, reader.INSTALLED_9E_MEMBERS)
+        for name in reader.INSTALLED_9E_MEMBERS:
+            self.assertTrue(name.startswith("hia-current-campaign/"))
+            self.assertFalse(any(part in ("private", "source", "source-export", "source-rebuild")
+                                 for part in name.split("/")))
+            self.assertFalse(name.endswith((".stdin", ".py", ".hepta", ".rs", ".hiapack")))
+
+    def test_fixed_profile_does_not_change_legacy_selection(self):
+        raw = archive_bytes([(reader.ROOT_REPORT, b'{"status":"HOLD"}'),
+                             (reader.INSTALLED_9E_ROOT_REPORT, b'{"status":"PASS"}')])
+        with zipfile.ZipFile(io.BytesIO(raw)) as archive:
+            _, rows = reader.report_members(archive)
+        self.assertEqual([row.filename for row in rows], [reader.ROOT_REPORT])
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)
