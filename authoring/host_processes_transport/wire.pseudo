@@ -1,0 +1,153 @@
+def entry(s:readbuf,o:mutbuf,w:mutbuf) -> u32:
+    if length(o)<64:
+        return 4294967294
+    if valid_outer(s)==0 or valid_request(s)==0:
+        return INVALID
+    if valid_bootstrap(s)==0 or valid_environment(s)==0:
+        return INVALID
+    target=load(s,80)
+    if contains_nul(s,128,target)!=0:
+        clear(o,0,64)
+        put(o,0,WIRE_RESULT)
+        put(o,8,1)
+        put(o,16,205)
+        put(o,24,22)
+        return 64
+    frame_size=command_frame_size(s)
+    total=96+frame_size
+    if total>=4294901760:
+        return grow(o,3,0)
+    if length(o)<total:
+        return grow(o,2,total)
+    clear(o,0,64)
+    put(o,0,WIRE_RESULT)
+    put(o,16,frame_size)
+    put(o,24,32)
+    if emit_command(s,o,frame_size)==0:
+        return INVALID
+    copy_range(o,s,64+frame_size,128+target,32)
+    return 64
+
+def valid_outer(s:readbuf) -> u64:
+    if length(s)<64 or load(s,0)!=WIRE_REQUEST or load(s,8)!=0 or load(s,56)!=0:
+        return 0
+    request_size=load(s,16)
+    bootstrap_size=load(s,24)
+    if request_size<96 or bootstrap_size<64 or load(s,48)==0:
+        return 0
+    left=length(s)-64
+    if request_size>left:
+        return 0
+    left=left-request_size
+    if bootstrap_size>left or load(s,32)!=left-bootstrap_size:
+        return 0
+    return 1
+
+def valid_request(s:readbuf) -> u64:
+    if load(s,64)!=CAPTURE_REQUEST or load(s,72)!=0 or load(s,88)!=32:
+        return 0
+    if load(s,96)!=20000000000 or load(s,104)!=0 or load(s,112)!=0 or load(s,120)!=0:
+        return 0
+    size=load(s,80)
+    if size!=load(s,16)-96 or utf8(s,128,size)==0:
+        return 0
+    at=128+size
+    if load(s,at)!=HELPER_REQUEST or load(s,at+8)>4294967295 or load(s,at+24)!=0:
+        return 0
+    limit=load(s,at+16)
+    if limit<1 or limit>128:
+        return 0
+    return 1
+
+def valid_bootstrap(s:readbuf) -> u64:
+    at=64+load(s,16)
+    helper_size=load(s,48)
+    if load(s,at)!=BOOTSTRAP_RESULT or load(s,at+8)!=helper_size:
+        return 0
+    if load(s,at+16)!=helper_size//65536 or load(s,at+24)!=helper_size%65536:
+        return 0
+    if load(s,at+32)!=0 or load(s,at+40)!=0 or load(s,at+48)!=0:
+        return 0
+    if load(s,at+56)!=load(s,24)-64:
+        return 0
+    return 1
+
+def valid_environment(s:readbuf) -> u64:
+    count=load(s,40)
+    if count>load(s,32)//9:
+        return 0
+    cursor=64+load(s,16)+load(s,24)
+    i=0
+    while i<count:
+        if length(s)-cursor<9:
+            return 0
+        size=load(s,cursor)
+        if size>length(s)-cursor-9:
+            return 0
+        cursor=cursor+8
+        if contains_nul(s,cursor,size)!=0 or byte(s,cursor+size)!=0:
+            return 0
+        cursor=cursor+size+1
+        i=i+1
+    return choose(cursor==length(s),1,0)
+
+def contains_nul(s:readbuf,at:u64,size:u64) -> u64:
+    i=0
+    while i<size:
+        if byte(s,at+i)==0:
+            return 1
+        i=i+1
+    return 0
+
+def command_frame_size(s:readbuf) -> u64:
+    total=64+4+load(s,32)+load(s,80)+load(s,24)-64+18
+    i=0
+    while i<10:
+        total=total+9+literal_size(i)
+        i=i+1
+    return total
+
+def emit_command(s:readbuf,o:mutbuf,size:u64) -> u64:
+    clear(o,64,64)
+    put(o,64,COMMAND_MAGIC)
+    put(o,72,3)
+    put(o,80,12)
+    put(o,88,load(s,40))
+    put(o,96,7)
+    put(o,104,size)
+    store(o,128,115)
+    store(o,129,115)
+    store(o,130,104)
+    store(o,131,0)
+    at=132
+    i=0
+    while i<10:
+        at=literal_argument(o,at,i)
+        i=i+1
+    target_size=load(s,80)
+    put(o,at,target_size)
+    copy_range(o,s,at+8,128,target_size)
+    store(o,at+8+target_size,0)
+    at=at+9+target_size
+    command_size=load(s,24)-64
+    put(o,at,command_size)
+    copy_range(o,s,at+8,128+load(s,16),command_size)
+    store(o,at+8+command_size,0)
+    at=at+9+command_size
+    environment_size=load(s,32)
+    copy_range(o,s,at,64+load(s,16)+load(s,24),environment_size)
+    return choose(at+environment_size==64+size,1,0)
+
+def clear(o:mutbuf,at:u64,size:u64) -> u64:
+    i=0
+    while i<size:
+        put(o,at+i,0)
+        i=i+8
+    return 0
+
+def copy_range(o:mutbuf,s:readbuf,dst:u64,src:u64,size:u64) -> u64:
+    i=0
+    while i<size:
+        store(o,dst+i,byte(s,src+i))
+        i=i+1
+    return 0

@@ -1,0 +1,40 @@
+[
+  {
+    "actual_kernel_munmap_errno": 5,
+    "caller_handle_retained": true,
+    "candidate_closed": false,
+    "case": "baseline-final-release",
+    "completed_original_request_unpolled": true,
+    "first_drop_code": 4294967292,
+    "first_phase": 1,
+    "negative_control_reproduced": true,
+    "owner": {
+      "allocated": 1,
+      "freed": 1,
+      "reaped": 1,
+      "spawned": 1
+    },
+    "request_reference_word_after_second_drop": 18446744073709551615,
+    "reset_did_not_consume_reference": true,
+    "second_drop_code": 4294967287
+  },
+  {
+    "actual_kernel_munmap_errno": 5,
+    "caller_handle_retained": false,
+    "candidate_closed": true,
+    "case": "candidate-final-release",
+    "completed_original_request_unpolled": true,
+    "first_drop_code": 4294967292,
+    "first_phase": 3,
+    "negative_control_reproduced": false,
+    "owner": {
+      "allocated": 1,
+      "freed": 1,
+      "reaped": 1,
+      "spawned": 1
+    },
+    "request_reference_word_after_second_drop": 0,
+    "reset_did_not_consume_reference": true,
+    "second_drop_code": 4294967295
+  }
+]
