@@ -1,0 +1,86 @@
+{
+  "schema": "hepta.runtime.host-processes-call.readback.v1",
+  "qualification_job": {
+    "host": "rog",
+    "job_id": "1a241dad3a3-e37d-a817",
+    "idempotency_key": "hia029db-audit-review-public-build-v2",
+    "state": "succeeded",
+    "exit_code": 0,
+    "cancelled": false,
+    "timed_out": false,
+    "launch_nonce": "31fd287a9cf8163e60c95fe85b9e4aad",
+    "observed_at_unix_ms": 1796401205463,
+    "output_complete": true,
+    "output_durable": true,
+    "terminal_publication_confirmed": true,
+    "terminal_publication_protocol": 1,
+    "log_bytes": {
+      "stdout": {
+        "seen": 1682,
+        "stored": 1682
+      },
+      "stderr": {
+        "seen": 0,
+        "stored": 0
+      }
+    },
+    "log_truncated": {
+      "stdout": false,
+      "stderr": false
+    }
+  },
+  "qualification_summary": {
+    "cases": 44,
+    "status": "PASS",
+    "source_sha256": "c5d14a4a472c255648c4eeefd4aadc30f01f0a558d47bd17e72e673860c4991d",
+    "image_sha256": "54b0bf3420b8ce7d20900ce2a0bf93c5a92304363a0fa35c682dfa1be9c2e90c",
+    "image_bytes": 230364,
+    "composition_sha256": "6f91d5440d0e0b58776996b8faeea0cdb204861c739dd808b7cb0b397aec6b14"
+  },
+  "export": {
+    "host": "rog",
+    "job_id": "1a241df98ff-e37d-a864",
+    "idempotency_key": "hia029db-audit-review-public-export-v2b",
+    "path": "/home/qian-qi/HeptaRuntimeTasks/hia-native-continuation-029db-20261204/host-processes-public/v2/export.json.gz",
+    "version": "66306:45524326:54434:1796401503440933654:1796401503440933654",
+    "bytes": 54434,
+    "sha256": "20d716a37f326f35bd79d0f7098316db7f7a404ef15fae28f2d5b3179175a3ae",
+    "offset": 0,
+    "next_offset": 54434,
+    "eof": true,
+    "transport": "one bounded binary_read",
+    "decode": "gzip JSON; explicit four-file allowlist; each decoded SHA-256 checked before write",
+    "prior_failed_export": {
+      "job_id": "1a241de50a2-e37d-a850",
+      "state": "failed",
+      "exit_code": 1,
+      "reason": "exporter referenced nonexistent v2/native.json; corrected to v2/qualification/qualification.json",
+      "no_application_replayed": true
+    }
+  },
+  "readback_files": {
+    "native/host_processes_call.hepta": {
+      "bytes": 152893,
+      "sha256": "c5d14a4a472c255648c4eeefd4aadc30f01f0a558d47bd17e72e673860c4991d"
+    },
+    "native/host_processes_call_composition.json": {
+      "bytes": 7712,
+      "sha256": "6f91d5440d0e0b58776996b8faeea0cdb204861c739dd808b7cb0b397aec6b14"
+    },
+    "authoring/host_processes_public/qualification/build.json": {
+      "bytes": 1103,
+      "sha256": "2763796a35291c89be7b0c593553a3ed7bbba108cca706a426149d46662f0fc5"
+    },
+    "authoring/host_processes_public/qualification/native.json": {
+      "bytes": 62080,
+      "sha256": "3fd44949efd3e1d4559691dc896d22b9599f1ef63593010c913d039919e411b1"
+    }
+  },
+  "test_source_sha256": "20d5b6a0a372b2858a1f1daa2221e11c2feb970d8b9a82320f156442e3a9bf2b",
+  "actual_native_gateway_executed": true,
+  "child_boundaries_simulated": true,
+  "public_registered": false,
+  "transport_qualified": false,
+  "result_projection_qualified": false,
+  "readback_replayed_application": false
+}

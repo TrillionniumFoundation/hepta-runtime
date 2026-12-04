@@ -1,0 +1,171 @@
+def clear_words(w:mutbuf,at:u64,size:u64) -> u64:
+    i=0
+    while i<size:
+        put(w,at+i,0)
+        i=i+8
+    return 0
+
+def message_valid(w:mutbuf,at:u64,size:u64) -> bool:
+    if size<32 or get(w,at)!=MESSAGE or get(w,at+8)>1:
+        return False
+    if get(w,at+16)!=0 or get(w,at+24)!=size-32:
+        return False
+    return True
+
+def after_params(s:readbuf,o:mutbuf,w:mutbuf,code:u64,size:u64) -> u32:
+    at=region(w,1)
+    if code!=256 or size<256 or get(w,at)!=PARAMS_RESULT or get(w,at+16)!=1:
+        return INVALID
+    if get(w,at+40)!=0 or get(w,at+48)!=0 or get(w,at+64)!=0 or get(w,at+80)!=0:
+        return INVALID
+    i=88
+    while i<256:
+        if get(w,at+i)!=0:
+            return INVALID
+        i=i+8
+    status=get(w,at+8)
+    if status==1:
+        if get(w,at+24)!=0 or get(w,at+32)!=0 or get(w,at+56)!=0:
+            return INVALID
+        if get(w,at+72)!=size-256:
+            return INVALID
+        return finish(o,w,2,at+256,size-256)
+    if status!=0 or get(w,at+72)!=0 or get(w,at+56)!=size-256:
+        return INVALID
+    if get(w,at+24)>4294967295 or get(w,at+32)<1 or get(w,at+32)>128:
+        return INVALID
+    if reserve(w,2,size)==0:
+        return pending_grow(o,w)
+    copy_range(w,w,region(w,2),region(w,1),size)
+    put(w,232,size)
+    return prepare(s,o,w,2)
+
+def after_fence(s:readbuf,o:mutbuf,w:mutbuf,code:u64,size:u64,ending:bool) -> u32:
+    at=region(w,1)
+    if ending or code!=size or message_valid(w,at,size)==False:
+        return INVALID
+    if reserve(w,3,size)==0:
+        return pending_grow(o,w)
+    copy_range(w,w,region(w,3),region(w,1),size)
+    put(w,240,size)
+    return prepare(s,o,w,3)
+
+def after_context(s:readbuf,o:mutbuf,w:mutbuf,code:u64,size:u64) -> u32:
+    at=region(w,1)
+    if code!=size or message_valid(w,at,size)==False:
+        return INVALID
+    if get(w,at+8)==1:
+        return finish(o,w,1,at+32,size-32)
+    if size<56 or get(w,at+32)!=CONFIG_RESULT:
+        return INVALID
+    if get(w,at+40)>1 or get(w,at+48)!=size-56:
+        return INVALID
+    if reserve(w,3,size)==0:
+        return pending_grow(o,w)
+    copy_range(w,w,region(w,3),region(w,1),size)
+    put(w,240,size)
+    return prepare(s,o,w,4)
+
+def after_current(s:readbuf,o:mutbuf,w:mutbuf,code:u64,size:u64) -> u32:
+    if code==DROPPED and size==0:
+        return finish(o,w,3,0,0)
+    at=region(w,1)
+    if code!=64 or size<64 or get(w,at)!=CAPTURE_RESULT:
+        return INVALID
+    if get(w,at+8)>1 or get(w,at+56)!=0:
+        return INVALID
+    if get(w,at+8)==0 and (get(w,at+16)!=0 or get(w,at+24)!=0):
+        return INVALID
+    stdout_size=get(w,at+40)
+    stderr_size=get(w,at+48)
+    if stdout_size>size-64 or stderr_size!=size-64-stdout_size:
+        return INVALID
+    if reserve(w,4,size)==0:
+        return pending_grow(o,w)
+    copy_range(w,w,region(w,4),region(w,1),size)
+    put(w,248,size)
+    return prepare(s,o,w,5)
+
+def after_config(s:readbuf,o:mutbuf,w:mutbuf,code:u64,size:u64) -> u32:
+    at=region(w,1)
+    if code!=size or message_valid(w,at,size)==False:
+        return INVALID
+    return finish(o,w,get(w,at+8),at+32,size-32)
+
+def prepare(s:readbuf,o:mutbuf,w:mutbuf,phase:u64) -> u32:
+    if phase<1 or phase>5:
+        return INVALID
+    put(w,8,100+phase)
+    if reserve(w,1,256)==0:
+        return pending_grow(o,w)
+    if phase==1:
+        size=get(w,72)
+        if size>MAXIMUM-24:
+            return request_grow(o,w,3,0)
+        if reserve(w,0,size+24)==0:
+            return pending_grow(o,w)
+        at=region(w,0)
+        put(w,at,PARAMS_REQUEST)
+        put(w,at+8,size)
+        put(w,at+16,1)
+        copy_range(w,s,at+24,48,size)
+        return child(w,0,size+24,phase)
+    if phase==2:
+        if reserve(w,0,24)==0:
+            return pending_grow(o,w)
+        at=region(w,0)
+        put(w,at,CONFIG_REQUEST)
+        put(w,at+8,16)
+        put(w,at+16,0)
+        return child(w,1,24,phase)
+    if phase==3:
+        host=get(w,region(w,2)+56)
+        snapshot=get(w,240)
+        if host>MAXIMUM-32 or snapshot>MAXIMUM-32-host:
+            return request_grow(o,w,3,0)
+        size=32+host+snapshot
+        if reserve(w,0,size)==0:
+            return pending_grow(o,w)
+        at=region(w,0)
+        put(w,at,CONFIG_PROJECTION)
+        put(w,at+8,host)
+        put(w,at+16,snapshot)
+        put(w,at+24,0)
+        copy_range(w,w,at+32,region(w,2)+256,host)
+        copy_range(w,w,at+32+host,region(w,3),snapshot)
+        return child(w,2,size,phase)
+    if phase==4:
+        target=get(w,region(w,3)+48)
+        if target>MAXIMUM-96:
+            return request_grow(o,w,3,0)
+        if reserve(w,0,target+96)==0:
+            return pending_grow(o,w)
+        at=region(w,0)
+        clear_words(w,at,64)
+        put(w,at,CAPTURE_REQUEST)
+        put(w,at+8,get(w,region(w,3)+40))
+        put(w,at+16,target)
+        put(w,at+24,32)
+        put(w,at+32,20000000000)
+        copy_range(w,w,at+64,region(w,3)+56,target)
+        helper=at+64+target
+        put(w,helper,HELPER_REQUEST)
+        put(w,helper+8,get(w,region(w,2)+24))
+        put(w,helper+16,get(w,region(w,2)+32))
+        put(w,helper+24,0)
+        return child(w,3,target+96,phase)
+    if phase==5:
+        capture=get(w,248)
+        target=get(w,region(w,3)+48)
+        if target>MAXIMUM-capture:
+            return request_grow(o,w,3,0)
+        size=capture+target
+        if reserve(w,0,size)==0:
+            return pending_grow(o,w)
+        at=region(w,0)
+        copy_range(w,w,at,region(w,4),capture)
+        put(w,at,RESULT_REQUEST)
+        put(w,at+56,target)
+        copy_range(w,w,at+capture,region(w,3)+56,target)
+        return child(w,4,size,phase)
+    return INVALID
