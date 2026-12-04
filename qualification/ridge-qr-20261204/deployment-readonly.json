@@ -1,0 +1,276 @@
+{
+  "schema": "hepta.runtime.deployment-readonly-evidence.v1",
+  "live_service_mutated": false,
+  "credential_value_disclosed": false,
+  "observation_scope": "Read-only disk and loopback MCP observations, not an in-memory code hash proof.",
+  "receipts": {
+    "runtimeDirectToolsReadV2": {
+      "job_id": "1a23fb5f2b6-e37d-80e4",
+      "observation": {
+        "schema": "hepta.runtime.direct-tools-list-readonly-audit.v1",
+        "observed_at_unix": 1796365218.750315,
+        "endpoint": "http://127.0.0.1:8790/mcp",
+        "server_info": {
+          "name": "rmcp",
+          "version": "3.4.1"
+        },
+        "protocol_version": "2025-11-25",
+        "credential_value_disclosed": false,
+        "rpc_receipts": [
+          {
+            "method": "initialize",
+            "http_status": 200,
+            "content_type": "text/event-stream",
+            "body_sha256": "ea057e91b1b3cd6dc0fd2c6214b1712bfdf1cd94b778c0ec683ec9073e8f6f0b",
+            "response_bytes": 2986
+          },
+          {
+            "method": "notifications/initialized",
+            "http_status": 202,
+            "content_type": ""
+          },
+          {
+            "method": "tools/list",
+            "http_status": 200,
+            "content_type": "text/event-stream",
+            "body_sha256": "f4c7bc5122ea814ba10691a5e8d1eeb940d53d23b25ed0d1dcfa3c85ec61f55f",
+            "response_bytes": 721431
+          }
+        ],
+        "tool_count": 114,
+        "weight_tools": [
+          "weight_artifact_patch",
+          "weight_artifact_restore",
+          "weight_linear_forward"
+        ],
+        "rea_model_tools": [
+          "rea_inspect_model",
+          "rea_model_session_list",
+          "rea_model_session_open",
+          "rea_model_session_query",
+          "rea_model_session_read",
+          "rea_read_model"
+        ],
+        "expected_native_found": [],
+        "expected_native_missing": [
+          "weight_cohort_patch",
+          "weight_cohort_restore",
+          "weight_linear_ridge_plan",
+          "weight_bellman_plan",
+          "weight_continuation_certificate",
+          "weight_semantic_replay",
+          "weight_semantic_certificate",
+          "weight_guarded_linear_patch"
+        ],
+        "next_cursor": null
+      }
+    },
+    "runtimeReleaseBindingsRead": {
+      "job_id": "1a23fb57424-e37d-80d8",
+      "observation": {
+        "artifacts": {
+          "hepta-effect-ownerctl": "86571f5103a49e1fb8d5673130888594d855100ac8af4fd7cc0050f3b14a5c21",
+          "hepta-runtime": "ab55d57ae179ef06badb39e1c4e0f51474b54311e8805787e8823ed5c05d0741",
+          "hepta-runtime-jobctl": "011833b3daf261015e7d1c4e50755b18ef2ab38d073566e5190156b635c99e6e"
+        },
+        "build_argv": [
+          "/Users/qianqi/.rustup/toolchains/1.98.0-aarch64-apple-darwin/bin/cargo",
+          "build",
+          "--offline",
+          "--locked",
+          "--all-features",
+          "--release",
+          "--bin",
+          "hepta-runtime"
+        ],
+        "source_sha256": {
+          "src/mcp/server.rs": "3edd14f3a8edf06d67510524468ba518258f7005b8c1a252766c4113ac964c25",
+          "src/mcp/weight.rs": "6da2c5667469cb76bd8c61bf69b25ba9a39d376bf966b1a30eaddcbb20852f6a",
+          "src/mcp/weight_artifact.rs": "52613ba63ee6bee1ae969f6f6c6d0199a68d17412b43a6ca1de7a2436448f7ce",
+          "src/mcp/weight_ridge.rs": null,
+          "src/mcp/weight_bellman.rs": null,
+          "src/mcp/weight_guard.rs": null,
+          "src/mcp/weight_certificate.rs": null,
+          "src/mcp/weight_semantic.rs": null,
+          "src/mcp/weight_semantic_certificate.rs": null,
+          "src/mcp/weight_artifact_cohort.rs": null,
+          "Cargo.lock": "7f39704b92d5fc762a98a5313949034db464ca9485827b19b5dde7aa69902d43",
+          "Cargo.toml": "377e7dca547f0ff0d832fb28cf01862a6d84b4b6ed42c8b36dae9075cbbbb78f"
+        },
+        "source_entry_count": 521
+      }
+    },
+    "runtimeReleaseMetadataRead": {
+      "job_id": "1a23fb43e98-e37d-80c2",
+      "observation": {
+        "path": "/Users/qianqi/.local/lib/hepta-runtime/current/release-manifest.json",
+        "sha256": "bf6cfcc683f242345a09d3db0637fa064a4c7786e449ba582457273b04170a2c",
+        "size": 59857,
+        "top_level": {
+          "actual_Rust_tests": 45,
+          "actual_build_result_sha256": "65d002b846cf6607ed0ef246945a49de267be79ea3e82b67b278d7eeb86d6e0a",
+          "artifacts": {
+            "type": "dict",
+            "keys": [
+              "hepta-effect-ownerctl",
+              "hepta-runtime",
+              "hepta-runtime-jobctl"
+            ]
+          },
+          "base_commit": "09464736e815940ee4c5bf91d36f6c84a3faee2c",
+          "base_tree": "47d589e794d4cba3104b477af2ee752330231753",
+          "build_argv": {
+            "type": "list",
+            "keys": "items=8"
+          },
+          "canary_script_sha256": "ab6cad0fcde3cdbc25b92a643da1ea3d491e26f8509396ebedb0dcb747dccfc9",
+          "canary_sha256": "2a184ac2c8acf92851a6390b89c8c2a27e0c97ce9549e0da33667f08b9457c7b",
+          "compiler_version": "rustc 1.98.0 (88d9e12ae 2026-08-18)",
+          "historical_unknown_preserved": true,
+          "launch_plist_sha256": "0660f2fdbbd8728fc63a44dd9f9996023b16d85160f24368b21542ed8a16869e",
+          "management_calls_during_activation": 0,
+          "new_management_method": "process_retire_unobserved",
+          "operation_id": "pft-launch-retirement-20261202-f581-v3",
+          "original_request_replay_allowed": false,
+          "parent_release": "/Users/qianqi/.local/lib/hepta-runtime/releases/09464736e815-macos-arm64-start-index-6575",
+          "parent_release_manifest_sha256": "f099de76131bb4b5fd52ebf1f15fc4a1916f5ba5db2bb9675e0d4442dca27b65",
+          "runtime_config_sha256": "b6a943830d88d02c4dd9dcfe7233a3328bc3655e1dc18b27ed3cbff2b033ed69",
+          "schema": "hepta-runtime.local-successor-release.v1",
+          "source_manifest_sha256": "7de56bcac6aab2e772381ccfa87dd95fef71901e07bd3d14b10a6c3549397e12",
+          "source_proof_sha256": "45c14d072688ae2506ce4dda6a1e0cecdf9f4ec113ac7335df634c3cb74718a7",
+          "source_sha256": {
+            "type": "dict",
+            "keys": [
+              "Cargo.lock",
+              "Cargo.toml",
+              "src/bin/hepta-effect-ownerctl.rs",
+              "src/bin/jobctl.rs",
+              "src/cli.rs",
+              "src/cli_recorded_core_tests.rs",
+              "src/cli_tests.rs",
+              "src/jobctl_engine_scratch_tests.rs",
+              "src/jobctl_tests.rs",
+              "src/lib.rs",
+              "src/main.rs",
+              "src/mcp/fs/background.rs",
+              "src/mcp/fs/background_tests.rs",
+              "src/mcp/fs/core.rs",
+              "src/mcp/fs/core_tests.rs",
+              "src/mcp/fs/delta.rs",
+              "src/mcp/fs/delta_tests.rs",
+              "src/mcp/fs/directory.rs",
+              "src/mcp/fs/directory_tests.rs",
+              "src/mcp/fs/file_ops.rs",
+              "src/mcp/fs/fs_tests.rs",
+              "src/mcp/fs/local_read.rs",
+              "src/mcp/fs/local_read_owner.rs",
+              "src/mcp/fs/local_read_process.rs",
+              "src/mcp/fs/local_read_tests.rs",
+              "src/mcp/fs/local_read_wire.rs",
+              "src/mcp/fs/local_read_wire_tests.rs",
+              "src/mcp/fs/mod.rs",
+              "src/mcp/fs/parity_ops.rs",
+              "src/mcp/fs/parity_ops_tests.rs",
+              "src/mcp/fs/remote.rs",
+              "src/mcp/fs/remote_tests.rs",
+              "src/mcp/fs/remote_unavailable.rs",
+              "src/mcp/fs/remote_unavailable_tests.rs",
+              "src/mcp/fs/search.rs",
+              "src/mcp/fs/search_tests.rs",
+              "src/mcp/fs/shell.rs",
+              "src/mcp/fs/shell_tests.rs",
+              "src/mcp/fs/text_editing.rs",
+              "src/mcp/fs/text_file_write.rs"
+            ]
+          }
+        }
+      }
+    },
+    "runtimeControllerReceiptRead": {
+      "job_id": "1a23fb3a5a6-e37d-80b1",
+      "observation": {
+        "library_root": "/Users/qianqi/.local/lib/hepta-runtime",
+        "current_resolved": "/Users/qianqi/.local/lib/hepta-runtime/releases/09464736e815-macos-arm64-launch-retirement-f581-v3",
+        "directories": {
+          "/Users/qianqi/.local/lib/hepta-runtime": [
+            {
+              "name": "adapters",
+              "is_dir": true,
+              "is_symlink": false,
+              "size": null
+            },
+            {
+              "name": "current",
+              "is_dir": true,
+              "is_symlink": true,
+              "size": null
+            },
+            {
+              "name": "releases",
+              "is_dir": true,
+              "is_symlink": false,
+              "size": null
+            },
+            {
+              "name": "tunnel-releases",
+              "is_dir": true,
+              "is_symlink": false,
+              "size": null
+            }
+          ],
+          "/Users/qianqi/.local/lib/hepta-runtime/current": [
+            {
+              "name": "hepta-effect-ownerctl",
+              "is_dir": false,
+              "is_symlink": false,
+              "size": 419168
+            },
+            {
+              "name": "hepta-runtime",
+              "is_dir": false,
+              "is_symlink": false,
+              "size": 17135680
+            },
+            {
+              "name": "hepta-runtime-jobctl",
+              "is_dir": false,
+              "is_symlink": false,
+              "size": 603072
+            },
+            {
+              "name": "release-manifest.json",
+              "is_dir": false,
+              "is_symlink": false,
+              "size": 59857
+            }
+          ]
+        },
+        "launch_config": {
+          "path": "/Users/qianqi/Library/LaunchAgents/org.trillionnium.hepta.runtime-controller.plist",
+          "sha256": "0660f2fdbbd8728fc63a44dd9f9996023b16d85160f24368b21542ed8a16869e",
+          "program": null,
+          "argument_names": [
+            "--path",
+            "--bind",
+            "--runtime-config",
+            "--auth-token-file",
+            "--runtime-audit-group-commit"
+          ],
+          "program_argument_0": "/Users/qianqi/.local/lib/hepta-runtime/current/hepta-runtime",
+          "working_directory": "/Users/qianqi",
+          "environment_keys": [
+            "PATH",
+            "TMPDIR"
+          ],
+          "--bind": "127.0.0.1:8790",
+          "--runtime-config": "/Users/qianqi/.config/hepta-runtime-mac/runtime.json"
+        },
+        "disk_binary_version": {
+          "exit_code": 0,
+          "stdout": "hepta-runtime 0.1.0\n",
+          "stderr": ""
+        }
+      }
+    }
+  }
+}

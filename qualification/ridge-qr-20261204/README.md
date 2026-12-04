@@ -7,11 +7,13 @@ has lost the declared penalty. The new unconstrained fallback uses centered
 augmented QR, retains the same penalty and anchor, and admits its extra work
 under the existing 80 million unit ceiling and 30 second deadline.
 
-This is **numerical qualification of isolated production math modules**. It is
-not a full service CI run, an artifact-owner or rollback integration test, a
-classification-quality comparison, a financial-return result, or a production
-activation. The optional joint trust-region path is not replaced by an
-unconstrained answer. It can still reject ill-conditioned inputs.
+The numerical experiment below qualifies isolated production math modules.
+The later [whole-service shadow qualification](SHADOW_MCP.md) additionally
+builds the complete locked runtime and exercises its real MCP, immutable
+artifact and guard paths. Neither experiment is a classification-quality
+comparison, a financial-return result, or a production activation. The optional
+joint trust-region path is not replaced by an unconstrained answer. It can
+still reject ill-conditioned inputs.
 
 ## Sources and fixture
 
@@ -85,8 +87,11 @@ On an isolated low-priority CPU workspace with Rust `1.95.0`:
   maximum absolute difference `1.219e-7` and relative difference `1.913e-11`;
   last-bit differences from the fixture's stored NumPy reference are expected
   for this ill-conditioned problem and are far below the fixed checker limits.
-- Full repository all-target/all-feature and no-default-feature service checks,
-  nextest gates, release builds and model-owner integration were **not run**.
+- This focused stage did not run the full repository service gates or owner
+  integration. See the separate shadow results for the subsequent complete
+  service build and real MCP owner/recovery checks. GitHub Actions provides
+  separate exact-head and prospective-merge gates; an in-progress gate is not
+  counted as passing.
 
 The harness uses the repository's pinned direct dependency versions and its
 own included `Cargo.lock`, not the full service lock. In particular, transitive
@@ -130,3 +135,29 @@ F32 matrix. It also checks the fixed work ceiling, zero gradient steps and
 ineligible-for-production report. The raw baseline/candidate responses are in
 `qualification-results.json`; `qualification-summary.json` is a compact
 derived view. No binary or private trading data is included.
+
+## Whole-service and deployment evidence
+
+The same Rust production source at commit
+`f8fef63c51564386f16c7b07d9b0eda1829a8b04` also built with the repository's full
+`Cargo.lock`. Its Linux shadow passed 22 checks over 23 actual MCP requests and
+two owned stdio processes. All eight newer native WSP tools were both listed
+and successfully invoked. Harmful, zero-gain and preservation-violating edits
+were rejected with verified original bytes; valid edits were accepted as
+isolated artifacts. A graceful restart retained identical request identities
+and recovery receipts.
+
+[SHADOW_MCP.md](SHADOW_MCP.md) gives the complete procedure, source and binary
+bindings, checks, and limits. [DEPLOYMENT_AUDIT.md](DEPLOYMENT_AUDIT.md) records
+why the current live controller does not yet expose those tools. The shadow
+does not replace that controller or demonstrate a live-service migration.
+
+The first exact-head GitHub Actions job ran **2,642 Rust tests successfully**
+(44 skipped), then failed the frozen REA mapping consistency check because the
+new tool description changed `server.rs` without refreshing the current source
+projection. The repair regenerates exactly three fields: that file's byte
+count and SHA256, and the aggregate source-manifest digest. Every frozen
+catalog, historical observation, operation qualification and parity status is
+unchanged. The regenerated mapping check and all 29 mapping regression tests
+pass locally. `ci-initial-observation.json` retains the initial failure; later
+unexecuted CI gates are not promoted to passing by this repair.
