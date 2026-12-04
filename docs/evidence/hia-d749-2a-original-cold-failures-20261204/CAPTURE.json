@@ -1,0 +1,165 @@
+{
+  "schema": "hepta.runtime.d749-2a.original-failure-capture.v1",
+  "scope": "read original retained CI artifacts; source-only observer; no native or Rust image execution",
+  "product_source_pair": {
+    "hepta": {
+      "commit": "2a03549ad6e9a6bf616a182b3888d10bdb2e134b",
+      "tree": "b18e30cf14f211b24b94ae4122ca40c3ac5132d8"
+    },
+    "runtime": {
+      "commit": "d7498afe6257cdd4f70a0eaf382f8f442e77d526",
+      "tree": "c8adf235f449e7dee1be086ab6abdc12c145c117"
+    }
+  },
+  "current_inspector_derivation": {
+    "parent_blob": "c65b95e44a71cfc45af3ad48fe95d2caeb65e3b4",
+    "parent_sha256": "68099485debe26a741b181289464bcb4d3d22dc122752ccc25f619c040d4427d",
+    "replacements": [
+      [
+        "Read the original c2 formal CI failure; never execute retained native images.",
+        "Read the original d749/2a installed campaign failure; never execute retained native images."
+      ],
+      [
+        "326282150, \"7611d01347e13a7b44d497f0e309fe3dea0ff39a45ea76e96093aa1cb787ddeb\"",
+        "230619492, \"e47a412abbf9c20a801f14a03ead72d8c6d8985ddb8f45b1e2a679a9dbbdb21a\""
+      ],
+      [
+        "HEAD = \"c2af0a759bb90d8158cb8516b4cdb2cc0a0a0d65\"",
+        "HEAD = \"2a03549ad6e9a6bf616a182b3888d10bdb2e134b\""
+      ],
+      [
+        "hia-formal-cold.native-cold",
+        "hia-current-campaign/acceptance/default-distribution/omitted/work-0/cold.native-cold"
+      ],
+      [
+        "len(inventory) == 2164 and sum(row[\"bytes\"] for row in inventory.values()) == 1370971543",
+        "len(inventory) == 2091 and sum(row[\"bytes\"] for row in inventory.values()) == 954979904"
+      ],
+      [
+        "hepta.c2-formal-original-cold-timeout-readback.v1",
+        "hepta.runtime.d749-2a-current-original-cold-timeout-readback.v1"
+      ],
+      [
+        "\"run_id\": 47299971875, \"job_id\": 144928775803, \"artifact_id\": 15824284782",
+        "\"run_id\": 47305132264, \"job_id\": 144946081922, \"artifact_id\": 15825828317"
+      ],
+      [
+        "original failed formal source binding",
+        "original failed current source binding"
+      ],
+      [
+        "original native-produced c2 source contract",
+        "original native-produced source contract unchanged at 2a"
+      ]
+    ],
+    "added_source_pair_and_original_command_binding": true
+  },
+  "rust_native_inspector_derivation": {
+    "replacements": [
+      [
+        "230619492, \"e47a412abbf9c20a801f14a03ead72d8c6d8985ddb8f45b1e2a679a9dbbdb21a\"",
+        "338462961, \"6e74c97ba0fc77e96c865c46780a1fe9516ab4e66f6b8bd866cb3100dee88715\""
+      ],
+      [
+        "hia-current-campaign",
+        "hia-current-rust-native/native"
+      ],
+      [
+        "len(inventory) == 2091 and sum(row[\"bytes\"] for row in inventory.values()) == 954979904",
+        "len(inventory) == 2262 and sum(row[\"bytes\"] for row in inventory.values()) == 1406747687"
+      ],
+      [
+        "hepta.runtime.d749-2a-current-original-cold-timeout-readback.v1",
+        "hepta.runtime.d749-2a-rust-native-original-cold-timeout-readback.v1"
+      ],
+      [
+        "\"run_id\": 47305132264, \"job_id\": 144946081922, \"artifact_id\": 15825828317",
+        "\"run_id\": 47305035909, \"job_id\": 144961241879, \"artifact_id\": 15827984877"
+      ]
+    ],
+    "added_checks": [
+      "same-source Rust parent report and original complete command streams",
+      "original fresh private release admission and download pins",
+      "all 117 retained release members full bytes match original admission",
+      "retained release manifest source and complete source-inventory byte binding"
+    ]
+  },
+  "original_download_before_executor_loss": {
+    "chunk_id": "fcac04",
+    "wall_time_seconds": 0.000027337,
+    "exit_code": 0,
+    "original_token_count": 85,
+    "output": "{\"downloaded_bytes\": 67108864}\n{\"downloaded_bytes\": 134217728}\n{\"downloaded_bytes\": 201326592}\n{\"artifact_id\": 15825828317, \"bytes\": 230619492, \"sha256\": \"e47a412abbf9c20a801f14a03ead72d8c6d8985ddb8f45b1e2a679a9dbbdb21a\", \"path\": \"/dev/shm/root-runtime-d749-2a-current-20261204-b1359/artifact-15825828317.zip\", \"elapsed_ns\": 8732055968}\n"
+  },
+  "temporary_executor_loss": {
+    "remote_jobs_replayed": false,
+    "old_temporary_paths_lost": true,
+    "published_source_evidence_retained": true
+  },
+  "expired_original_download_url_failure": {
+    "chunk_id": "cc2602",
+    "wall_time_seconds": 0.343580453,
+    "exit_code": 1,
+    "original_token_count": 324,
+    "output": "Traceback (most recent call last):\n  File \"<stdin>\", line 7, in <module>\n  File \"/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/urllib/request.py\", line 215, in urlopen\n    return opener.open(url, data, timeout)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/urllib/request.py\", line 521, in open\n    response = meth(req, response)\n               ^^^^^^^^^^^^^^^^^^^\n  File \"/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/urllib/request.py\", line 630, in http_response\n    response = self.parent.error(\n               ^^^^^^^^^^^^^^^^^^\n  File \"/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/urllib/request.py\", line 559, in error\n    return self._call_chain(*args)\n           ^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/urllib/request.py\", line 492, in _call_chain\n    result = func(*args)\n             ^^^^^^^^^^^\n  File \"/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/urllib/request.py\", line 639, in http_error_default\n    raise HTTPError(req.full_url, code, msg, hdrs, fp)\nurllib.error.HTTPError: HTTP Error 403: Forbidden\n"
+  },
+  "renewed_original_artifact_download": {
+    "chunk_id": "3c4f51",
+    "wall_time_seconds": 0.000032072,
+    "exit_code": 0,
+    "original_token_count": 86,
+    "output": "{\"downloaded_bytes\": 67108864}\n{\"downloaded_bytes\": 134217728}\n{\"downloaded_bytes\": 201326592}\n{\"artifact_id\": 15825828317, \"bytes\": 230619492, \"sha256\": \"e47a412abbf9c20a801f14a03ead72d8c6d8985ddb8f45b1e2a679a9dbbdb21a\", \"path\": \"/dev/shm/root-runtime-d749-2a-current-20261204-recovery-v3/artifact-15825828317.zip\", \"elapsed_ns\": 7338890496}\n"
+  },
+  "fresh_local_copy_preflight_failure": {
+    "chunk_id": "21a1f9",
+    "wall_time_seconds": 0.000029663,
+    "exit_code": 1,
+    "original_token_count": 22,
+    "output": "Traceback (most recent call last):\n  File \"<stdin>\", line 6, in <module>\nAssertionError\n"
+  },
+  "first_local_copy_repair_failure": {
+    "chunk_id": "b59f14",
+    "wall_time_seconds": 0.000038851,
+    "exit_code": 1,
+    "original_token_count": 33,
+    "output": "Traceback (most recent call last):\n  File \"<stdin>\", line 12, in <module>\nAssertionError: 314cd09dd7971d7fa8b34bf3cefa4bd9fb544ee9\n"
+  },
+  "final_exact_git_source_copy_check": {
+    "chunk_id": "81d7d4",
+    "wall_time_seconds": 0.000032305,
+    "exit_code": 0,
+    "original_token_count": 344,
+    "output": "{\"artifact_inspection_was_not_started_by_either_failed_preflight\": true, \"complete_original_git_blobs_required\": true, \"complete_source_copies_after\": [{\"bytes\": 21211, \"git_blob\": \"991a617a949744a648a3f1def9033f0aaf2f55ea\", \"path\": \"tools/generate_hia_cold_master_archive.py\", \"sha256\": \"0e1c7d4becd82716689417959aea0e9e0c5795035c8bb20e569598a765f8c333\"}, {\"bytes\": 27799, \"git_blob\": \"37283df71cac4ed842bd8545f56c7ee159452094\", \"path\": \"tools/generate_hia_cold_replay_owner.py\", \"sha256\": \"15cc60850ab6514f7123c0e3fda7fe762ca46415a0da3f026d0b8f1b00152954\"}, {\"bytes\": 13307, \"git_blob\": \"952e3022e13613439926a1a5dc3a9c1a9ff4321e\", \"path\": \"tools/hia_native_cold_construct.py\", \"sha256\": \"a989eedf055d4c78997964caed380e4bbad8ff23f95d2a64d2fc151f99246ac8\"}], \"first_copy_preflight_exit_code\": 1, \"first_repair_exit_code\": 1, \"first_repair_restored_generator_copies_before_inspector_eof_assertion\": true, \"inspector_after\": {\"bytes\": 19181, \"git_blob\": \"ce05f2b12236ecb00bf9bf2b28c9bab6f2fe2d15\", \"sha256\": \"4b041f4c51e461fddcc03c284a5876c0f15b7b386c760b3a938dd1b71883c80a\"}, \"inspector_before_final_copy_repair\": {\"bytes\": 19180, \"sha256\": \"5f819c3c9954c33a5b9a1d16d8173778d30045cfeea0e491c891b73d026acd56\"}, \"only_fresh_local_copies_changed\": true, \"restored_original_inspector_trailing_newlines\": 1, \"schema\": \"hepta.runtime.current-observer-local-source-copy-repair.v1\"}\n"
+  },
+  "current_inspector_completion": {
+    "chunk_id": "c9a432",
+    "wall_time_seconds": 0.000025069,
+    "exit_code": 0,
+    "original_token_count": 104,
+    "output": "{\"complete_phase_archives\": 24, \"complete_phase_declared_nodes\": 189930, \"elapsed_ns\": 4482328158, \"first_cause\": \"original_180_second_cold_qualification_timeout_after_successful_seven_stage_source_construction\", \"journals_present\": 27, \"planned_nodes\": 479882, \"planned_phases\": 60, \"readback_passed\": true, \"report\": {\"bytes\": 62633, \"sha256\": \"d659afa17100e14a8236c9b5b5d67e61bd47098de6ac72653184a4f24f32470f\"}}\n"
+  },
+  "rust_native_original_artifact_download": {
+    "chunk_id": "7b6638",
+    "wall_time_seconds": 0.000024611,
+    "exit_code": 0,
+    "original_token_count": 102,
+    "output": "{\"downloaded_bytes\": 67108864}\n{\"downloaded_bytes\": 134217728}\n{\"downloaded_bytes\": 201326592}\n{\"downloaded_bytes\": 268435456}\n{\"downloaded_bytes\": 335544320}\n{\"artifact_id\": 15827984877, \"bytes\": 338462961, \"sha256\": \"6e74c97ba0fc77e96c865c46780a1fe9516ab4e66f6b8bd866cb3100dee88715\", \"path\": \"/dev/shm/root-runtime-d749-2a-rust-native-20261204-b1359/artifact-15827984877.zip\", \"elapsed_ns\": 10143119499}\n"
+  },
+  "rust_native_inspector_completion": {
+    "chunk_id": "05b595",
+    "wall_time_seconds": 0.000036925,
+    "exit_code": 0,
+    "original_token_count": 104,
+    "output": "{\"complete_phase_archives\": 33, \"complete_phase_declared_nodes\": 367652, \"elapsed_ns\": 6665656847, \"first_cause\": \"original_180_second_cold_qualification_timeout_after_successful_seven_stage_source_construction\", \"journals_present\": 36, \"planned_nodes\": 479882, \"planned_phases\": 60, \"readback_passed\": true, \"report\": {\"bytes\": 148693, \"sha256\": \"2e4cdcd5dc45d901111d4dd2ca4e9fa455b15535f72f887615a744bfc4c55380\"}}\n"
+  },
+  "source_copy_record": "LOCAL-SOURCE-COPY-REPAIR.json",
+  "credential_bearing_download_urls_included": false,
+  "original_ci_outcomes_reclassified": false,
+  "ci_retries_or_new_business_requests": 0,
+  "remaining_claims": {
+    "real_mcp": false,
+    "adoption_rollback_recovery": false,
+    "native_journal_semantics_requalified": false,
+    "component_performance_cause_proven": false
+  }
+}
