@@ -1,0 +1,28 @@
+name: R8 complete original Rust evidence readback
+on:
+  push:
+    branches:
+      - 'evidence/hia-r8-rust-original-artifacts-readback-20261204-a0c846c577cc-v1'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  read-original-bytes:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Read all eight original ZIPs and every member without product execution
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python -I -B observer/read_original_rust_artifacts.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: hia-r8-rust-original-artifacts-readback
+          path: ${{ runner.temp }}/hia-r8-rust-original-artifacts-readback
+          if-no-files-found: error
+          retention-days: 30

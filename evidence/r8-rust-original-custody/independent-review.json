@@ -1,0 +1,3224 @@
+{
+  "artifacts": [
+    {
+      "capsule": {
+        "bytes": 212658,
+        "git_blob": "b3d9264d4d35121188bd734d05ce1c560c68462f",
+        "sha256": "6d57930bc231fc2a826d1512c3228f4ca25818844d63ae6bd002031d77baf309"
+      },
+      "facts": {
+        "all_replies_before_stderr_release": true,
+        "cases": [
+          {
+            "actual_audit_trace_seen": false,
+            "after_release_elapsed_ns": 226357,
+            "audit_refusal_file_unchanged": true,
+            "before_release_elapsed_ns": 50390618,
+            "child_alive_before_release": true,
+            "cleanup_signals": [],
+            "config": {
+              "bytes": 357,
+              "sha256": "a31c6fbcc258fa7960923d9953b6c8e41c4fc3d68dd50a09fe8715b584f61046"
+            },
+            "dispatch_refused": true,
+            "initialize_response": {
+              "id": 1,
+              "jsonrpc": "2.0",
+              "result": {
+                "capabilities": {
+                  "experimental": {
+                    "claude/channel": {}
+                  },
+                  "resources": {
+                    "subscribe": true
+                  },
+                  "tools": {}
+                },
+                "instructions": "Filesystem tools. File lines render as `N:hh|content`; `N:hh` is the line id edit tools target, and edit results are diffs with fresh ids, so edits chain without re-viewing files. Reuse returned content and ids; read complete relevant blocks, then act on them. Each response costs a round trip: first decide what you need next, then request every call that doesn't depend on another's result in that one response.",
+                "protocolVersion": "2025-03-26",
+                "serverInfo": {
+                  "name": "rmcp",
+                  "version": "3.9.0"
+                }
+              }
+            },
+            "new_after_release_wait_seconds": 10,
+            "new_observation_wait_seconds": 5,
+            "pid": 82931,
+            "response_after_stderr_release": {
+              "error": {
+                "code": -32603,
+                "message": "request audit unavailable; dispatch refused"
+              },
+              "id": 2,
+              "jsonrpc": "2.0"
+            },
+            "response_before_stderr_release": {
+              "error": {
+                "code": -32603,
+                "message": "request audit unavailable; dispatch refused"
+              },
+              "id": 2,
+              "jsonrpc": "2.0"
+            },
+            "returncode": 0,
+            "stderr": {
+              "bytes": 63510,
+              "sha256": "84215ec91904dd1ac8144f1ee64cbcd3b8ff793a2359e4eb37d0896eb5d15452"
+            },
+            "stderr_collector_stopped": true,
+            "stderr_eof": true,
+            "stderr_one_byte_write_refused_before_call": true,
+            "stderr_padding_bytes": 63488,
+            "stdout": {
+              "bytes": 746,
+              "sha256": "d48e98b99cad2d076b26fdf4144dd68b5e0617820562140fef99ac28e071fc1d"
+            },
+            "stdout_eof": true,
+            "stdout_only_expected_responses": true,
+            "total_elapsed_ns": 50663531,
+            "trace_enabled": false
+          },
+          {
+            "actual_audit_trace_seen": true,
+            "after_release_elapsed_ns": 174612,
+            "audit_refusal_file_unchanged": true,
+            "before_release_elapsed_ns": 50661794,
+            "child_alive_before_release": true,
+            "cleanup_signals": [],
+            "config": {
+              "bytes": 355,
+              "sha256": "44c33faf60b94bc631621f356c9d71f72507e5b68c78701d1e802889456dac5e"
+            },
+            "dispatch_refused": true,
+            "initialize_response": {
+              "id": 1,
+              "jsonrpc": "2.0",
+              "result": {
+                "capabilities": {
+                  "experimental": {
+                    "claude/channel": {}
+                  },
+                  "resources": {
+                    "subscribe": true
+                  },
+                  "tools": {}
+                },
+                "instructions": "Filesystem tools. File lines render as `N:hh|content`; `N:hh` is the line id edit tools target, and edit results are diffs with fresh ids, so edits chain without re-viewing files. Reuse returned content and ids; read complete relevant blocks, then act on them. Each response costs a round trip: first decide what you need next, then request every call that doesn't depend on another's result in that one response.",
+                "protocolVersion": "2025-03-26",
+                "serverInfo": {
+                  "name": "rmcp",
+                  "version": "3.9.0"
+                }
+              }
+            },
+            "new_after_release_wait_seconds": 10,
+            "new_observation_wait_seconds": 5,
+            "pid": 82941,
+            "response_after_stderr_release": {
+              "error": {
+                "code": -32603,
+                "message": "request audit unavailable; dispatch refused"
+              },
+              "id": 2,
+              "jsonrpc": "2.0"
+            },
+            "response_before_stderr_release": {
+              "error": {
+                "code": -32603,
+                "message": "request audit unavailable; dispatch refused"
+              },
+              "id": 2,
+              "jsonrpc": "2.0"
+            },
+            "returncode": 0,
+            "stderr": {
+              "bytes": 64075,
+              "sha256": "e99733a686da1d1b759a36afd028eb5ba17044d6e7f0bc8e5da5021ce0979e25"
+            },
+            "stderr_collector_stopped": true,
+            "stderr_eof": true,
+            "stderr_one_byte_write_refused_before_call": true,
+            "stderr_padding_bytes": 63488,
+            "stdout": {
+              "bytes": 746,
+              "sha256": "d48e98b99cad2d076b26fdf4144dd68b5e0617820562140fef99ac28e071fc1d"
+            },
+            "stdout_eof": true,
+            "stdout_only_expected_responses": true,
+            "total_elapsed_ns": 50880514,
+            "trace_enabled": true
+          }
+        ],
+        "image_sha256": "40e3ddea4214912a78f23c1cda1a87ccbcfc1828eeb46d55484b4fc118d8ecdc",
+        "installed_image_unchanged": true,
+        "original_error_responses_equal": true,
+        "production_modified": false,
+        "qualification_scope": "private_stdio_error_responses_under_full_stderr",
+        "schema": "hepta.runtime.mcp-stderr-backpressure.v1",
+        "source_commit": "6f91f697f1025281f428267b1a871d46bc71fdec",
+        "source_script_sha256": "1f81ecac943d3ece6be9b0d522045f15df074f6cfd5e95c4d0e4e781c32296c2",
+        "source_tree": "16636b86ff8632d18444d9ff1b61c54b88cd8726",
+        "status": "PASS",
+        "tracked_status": "",
+        "whole_release_qualified": false
+      },
+      "inventory": [
+        {
+          "bytes": 5614,
+          "compressed_bytes": 1493,
+          "crc32": "187d2cb2",
+          "directory": false,
+          "external_attr": 2175008800,
+          "name": "report.json",
+          "selected_complete_bytes": true,
+          "sha256": "3e8abff51573ae58493162db4fbf03ba90e3c53f3f0dbf1eeabede1a6069cc40"
+        },
+        {
+          "bytes": 0,
+          "compressed_bytes": 2,
+          "crc32": "00000000",
+          "directory": false,
+          "external_attr": 2172649504,
+          "name": "trace-off/state/controller.lock",
+          "selected_complete_bytes": true,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "bytes": 357,
+          "compressed_bytes": 203,
+          "crc32": "a1f8a945",
+          "directory": false,
+          "external_attr": 2172649504,
+          "name": "trace-off/config.json",
+          "selected_complete_bytes": true,
+          "sha256": "a31c6fbcc258fa7960923d9953b6c8e41c4fc3d68dd50a09fe8715b584f61046"
+        },
+        {
+          "bytes": 0,
+          "compressed_bytes": 2,
+          "crc32": "00000000",
+          "directory": false,
+          "external_attr": 2172649504,
+          "name": "trace-off/state/controller.owner.lock",
+          "selected_complete_bytes": true,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "bytes": 44,
+          "compressed_bytes": 46,
+          "crc32": "9e249f62",
+          "directory": false,
+          "external_attr": 2172649504,
+          "name": "trace-off/state/request-audit",
+          "selected_complete_bytes": true,
+          "sha256": "8f80da189af0b70bb71ceda77dde127729ea208680b726fe41de32a999926113"
+        },
+        {
+          "bytes": 746,
+          "compressed_bytes": 447,
+          "crc32": "be2d47f2",
+          "directory": false,
+          "external_attr": 2175008800,
+          "name": "trace-off/stdout.bin",
+          "selected_complete_bytes": true,
+          "sha256": "d48e98b99cad2d076b26fdf4144dd68b5e0617820562140fef99ac28e071fc1d"
+        },
+        {
+          "bytes": 63510,
+          "compressed_bytes": 219,
+          "crc32": "b5ac33c6",
+          "directory": false,
+          "external_attr": 2175008800,
+          "name": "trace-off/stderr.bin",
+          "selected_complete_bytes": true,
+          "sha256": "84215ec91904dd1ac8144f1ee64cbcd3b8ff793a2359e4eb37d0896eb5d15452"
+        },
+        {
+          "bytes": 355,
+          "compressed_bytes": 202,
+          "crc32": "28bc4158",
+          "directory": false,
+          "external_attr": 2172649504,
+          "name": "trace-on/config.json",
+          "selected_complete_bytes": true,
+          "sha256": "44c33faf60b94bc631621f356c9d71f72507e5b68c78701d1e802889456dac5e"
+        },
+        {
+          "bytes": 0,
+          "compressed_bytes": 2,
+          "crc32": "00000000",
+          "directory": false,
+          "external_attr": 2172649504,
+          "name": "trace-on/state/controller.lock",
+          "selected_complete_bytes": true,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "bytes": 0,
+          "compressed_bytes": 2,
+          "crc32": "00000000",
+          "directory": false,
+          "external_attr": 2172649504,
+          "name": "trace-on/state/controller.owner.lock",
+          "selected_complete_bytes": true,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "bytes": 44,
+          "compressed_bytes": 46,
+          "crc32": "9e249f62",
+          "directory": false,
+          "external_attr": 2172649504,
+          "name": "trace-on/state/request-audit",
+          "selected_complete_bytes": true,
+          "sha256": "8f80da189af0b70bb71ceda77dde127729ea208680b726fe41de32a999926113"
+        },
+        {
+          "bytes": 64075,
+          "compressed_bytes": 414,
+          "crc32": "d73fc2ce",
+          "directory": false,
+          "external_attr": 2175008800,
+          "name": "trace-on/stderr.bin",
+          "selected_complete_bytes": true,
+          "sha256": "e99733a686da1d1b759a36afd028eb5ba17044d6e7f0bc8e5da5021ce0979e25"
+        },
+        {
+          "bytes": 746,
+          "compressed_bytes": 447,
+          "crc32": "be2d47f2",
+          "directory": false,
+          "external_attr": 2175008800,
+          "name": "trace-on/stdout.bin",
+          "selected_complete_bytes": true,
+          "sha256": "d48e98b99cad2d076b26fdf4144dd68b5e0617820562140fef99ac28e071fc1d"
+        }
+      ],
+      "original": {
+        "artifact": 15800581052,
+        "bytes": 5385,
+        "conclusion": "success",
+        "job": 144721306012,
+        "label": "rust-15800581052",
+        "original_full_log_git": "bb8a5d660d6f61fd3a0acd09a3f0cf4214027e91",
+        "original_name": "mcp-diagnostic-backpressure-runtime-head-ci-6f91f697f1025281f428267b1a871d46bc71fdec-1",
+        "run": 47237816893,
+        "sha256": "579dc424635c09c116bd2de8298ac77784066d265504ec003413c5ff5f6a3a5f"
+      }
+    },
+    {
+      "capsule": {
+        "bytes": 41971,
+        "git_blob": "aa88665640a39bc2b823c799aac59c9a538d03b2",
+        "sha256": "66aea368a10af9ffbd52ac8807d6e1e57bedee77705fd672bc5ef6710126ac04"
+      },
+      "facts": {
+        "all_four_invalid_fixtures_have_empty_stdout_and_nonempty_stderr": true,
+        "coverage": "partial",
+        "cryptographic_signature_qualification": false,
+        "rea_evidence_compatible": false,
+        "static_zip_structure_checks": true
+      },
+      "inventory": [
+        {
+          "bytes": 536,
+          "compressed_bytes": 246,
+          "crc32": "358351b9",
+          "directory": false,
+          "external_attr": 2175008800,
+          "name": "apk-like-structural-only.zip",
+          "selected_complete_bytes": true,
+          "sha256": "43081ea090c8355ee449902d551186b152b9dc04bdc7faee656c5c6f8297deae"
+        },
+        {
+          "bytes": 0,
+          "compressed_bytes": 2,
+          "crc32": "00000000",
+          "directory": false,
+          "external_attr": 2175008800,
+          "name": "bad-apk-signing-block.out",
+          "selected_complete_bytes": true,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "bytes": 53,
+          "compressed_bytes": 55,
+          "crc32": "51de4b01",
+          "directory": false,
+          "external_attr": 2175008800,
+          "name": "bad-apk-signing-block.err",
+          "selected_complete_bytes": true,
+          "sha256": "d40d3cb2c94b28906cbf0d45935e61e37e5f440376148afb63bbe361fab3f924"
+        },
+        {
+          "bytes": 590,
+          "compressed_bytes": 285,
+          "crc32": "cc6cb4a1",
+          "directory": false,
+          "external_attr": 2175008800,
+          "name": "bad-apk-signing-block.zip",
+          "selected_complete_bytes": true,
+          "sha256": "76299bcaea99058c678efa63ef2b20347bff323afc41bcbb6c5c92272fe8735e"
+        },
+        {
+          "bytes": 57,
+          "compressed_bytes": 59,
+          "crc32": "92dcaa0f",
+          "directory": false,
+          "external_attr": 2175008800,
+          "name": "bad-local-crc.err",
+          "selected_complete_bytes": true,
+          "sha256": "8bcb325a51bc0f5860633fe27ea516656ac09331471fafa85b4c798f2ef8381f"
+        },
+        {
+          "bytes": 0,
+          "compressed_bytes": 2,
+          "crc32": "00000000",
+          "directory": false,
+          "external_attr": 2175008800,
+          "name": "bad-local-crc.out",
+          "selected_complete_bytes": true,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "bytes": 536,
+          "compressed_bytes": 249,
+          "crc32": "76f0c75a",
+          "directory": false,
+          "external_attr": 2175008800,
+          "name": "bad-local-crc.zip",
+          "selected_complete_bytes": true,
+          "sha256": "9aca348755bc02f2a5b0ca6b21c88a6538e78d199d2d6f4ba5c3c217736b6c81"
+        },
+        {
+          "bytes": 42,
+          "compressed_bytes": 44,
+          "crc32": "126a9507",
+          "directory": false,
+          "external_attr": 2175008800,
+          "name": "duplicate.err",
+          "selected_complete_bytes": true,
+          "sha256": "7b18e8405d81b820f132925b38ef8523ed9ad4e14bcd54ebf5b792733a61fd2e"
+        },
+        {
+          "bytes": 0,
+          "compressed_bytes": 2,
+          "crc32": "00000000",
+          "directory": false,
+          "external_attr": 2175008800,
+          "name": "duplicate.out",
+          "selected_complete_bytes": true,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "bytes": 237,
+          "compressed_bytes": 105,
+          "crc32": "a6213259",
+          "directory": false,
+          "external_attr": 2175008800,
+          "name": "duplicate.zip",
+          "selected_complete_bytes": true,
+          "sha256": "1bf03a3555d242696494226ded049ea3dc29bae4d71ef6c219c30c369bda1f7c"
+        },
+        {
+          "bytes": 590,
+          "compressed_bytes": 284,
+          "crc32": "786d5511",
+          "directory": false,
+          "external_attr": 2175008800,
+          "name": "fake-apk-signing-block.zip",
+          "selected_complete_bytes": true,
+          "sha256": "c72ce0cae994544efdaafad6c76d007219938d9339dca12049c4a4d0fce750a3"
+        },
+        {
+          "bytes": 1518,
+          "compressed_bytes": 822,
+          "crc32": "16081b0c",
+          "directory": false,
+          "external_attr": 2175008800,
+          "name": "observed.json",
+          "selected_complete_bytes": true,
+          "sha256": "52093e35dd583c77375f6eb072685a4905bac30b077f228ff6c75ebde3284c5f"
+        },
+        {
+          "bytes": 1519,
+          "compressed_bytes": 822,
+          "crc32": "791a3782",
+          "directory": false,
+          "external_attr": 2175008800,
+          "name": "signing-block-structure.json",
+          "selected_complete_bytes": true,
+          "sha256": "881bf85f652760e3bd1a4fa7f94b726c6aaa7d4753cc1ca45ef76a0265c969d4"
+        },
+        {
+          "bytes": 59,
+          "compressed_bytes": 59,
+          "crc32": "74a5ea72",
+          "directory": false,
+          "external_attr": 2175008800,
+          "name": "truncated.err",
+          "selected_complete_bytes": true,
+          "sha256": "c196f7f936ce26717d7fd9217fad4d168574f3cf3ba03475472a48e2551e3c39"
+        },
+        {
+          "bytes": 0,
+          "compressed_bytes": 2,
+          "crc32": "00000000",
+          "directory": false,
+          "external_attr": 2175008800,
+          "name": "truncated.out",
+          "selected_complete_bytes": true,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "bytes": 535,
+          "compressed_bytes": 246,
+          "crc32": "3993330e",
+          "directory": false,
+          "external_attr": 2175008800,
+          "name": "truncated.zip",
+          "selected_complete_bytes": true,
+          "sha256": "c833039a696ce6ea94a4d6c4cdd86e96beaef1e5d2269b87e359040ebaad31f8"
+        }
+      ],
+      "original": {
+        "artifact": 15800490633,
+        "bytes": 5376,
+        "conclusion": "success",
+        "job": 144721306012,
+        "label": "rust-15800490633",
+        "original_full_log_git": "bb8a5d660d6f61fd3a0acd09a3f0cf4214027e91",
+        "original_name": "rea-zip-preview-6f91f697f1025281f428267b1a871d46bc71fdec-1",
+        "run": 47237816893,
+        "sha256": "cae2a110ea25a1a1b21597ab10c7c41eacbbae7d3c4a7955f6fcc59a8eaf03fc"
+      }
+    },
+    {
+      "capsule": {
+        "bytes": 1509837,
+        "git_blob": "76ede25e31849528048e59e08d0ba402bd53eb63",
+        "sha256": "19745120c7d7710e872b4cb8e4e1ad8244a95357d6e899eb98345f97e0426872"
+      },
+      "facts": {
+        "cancellation": {
+          "duration_seconds": 0.021005399,
+          "final_observation": {
+            "monotonic_ns": 6080920872657,
+            "owner_alive": true,
+            "owner_all_task_children": [],
+            "pidfd_exit_ready": true,
+            "unix_ns": 1796350848514968297,
+            "worker_proc_absent": true,
+            "worker_same_identity": false,
+            "worker_state": null
+          },
+          "passed": true,
+          "proof": "same original owner alive; stopped child exited and /proc absent; child absent from every owner task children list",
+          "samples": 2,
+          "window_seconds": 5.0
+        },
+        "cleanup": {
+          "manual_worker_sigkill_sent": false,
+          "observed_worker_absent_at_end": true,
+          "owner_children_before_close": [],
+          "parent": {
+            "exit_code": 0,
+            "owner_pid": 82837,
+            "owner_reaped": true,
+            "reader_errors": [],
+            "reader_threads_joined": true,
+            "shutdown": "stdin_eof"
+          },
+          "parent_alive_before_close": true,
+          "worker_present_before_harness_cleanup": false,
+          "worker_proc_absent_before_parent_close": true
+        },
+        "gates": {
+          "actual_owned_worker_stopped": true,
+          "baseline_mcp_worker_succeeds": true,
+          "cancelled_worker_terminated_and_reaped_by_live_original_owner": true,
+          "same_owner_next_call_recovers": true
+        },
+        "production_worker_deadline_seconds": 20,
+        "qualified": true,
+        "runtime": {
+          "bytes": 24918480,
+          "copy_path": "/home/runner/work/_temp/rea-javascript-cancellation/hepta-runtime-qualified",
+          "sha256": "40e3ddea4214912a78f23c1cda1a87ccbcfc1828eeb46d55484b4fc118d8ecdc",
+          "source_dev": 2049,
+          "source_inode": 4984573,
+          "source_mtime_ns": 1796350831345280631,
+          "source_path": "/home/runner/work/hepta-runtime/hepta-runtime/target/release/hepta-runtime"
+        },
+        "runtime_copy_sha256_after": "40e3ddea4214912a78f23c1cda1a87ccbcfc1828eeb46d55484b4fc118d8ecdc",
+        "schema": "hepta.javascript-mcp-cancellation-qualification.v1",
+        "scope": "one owned Linux MCP parent and its actual stopped direct JavaScript worker; cancellation and same-owner recovery",
+        "source_bytes_unchanged": true
+      },
+      "inventory": [
+        {
+          "bytes": 3450,
+          "compressed_bytes": 1579,
+          "crc32": "0d25da8e",
+          "directory": false,
+          "external_attr": 2175008800,
+          "name": "baseline-graph.json",
+          "selected_complete_bytes": true,
+          "sha256": "57fb39365db6c75b3848069f9e225c8fd41b22e7231936efbffc29ddcc0f24b6"
+        },
+        {
+          "bytes": 270000,
+          "compressed_bytes": 284,
+          "crc32": "de92e3b7",
+          "directory": false,
+          "external_attr": 2175008800,
+          "name": "inputs/owned-0.js",
+          "selected_complete_bytes": true,
+          "sha256": "a11ae3c70f278d7e13570c56f2cc30f5102de84da1dc5fe9a39d40af9618ab70"
+        },
+        {
+          "bytes": 420,
+          "compressed_bytes": 194,
+          "crc32": "018bceef",
+          "directory": false,
+          "external_attr": 2175008800,
+          "name": "cancel-observations.jsonl",
+          "selected_complete_bytes": true,
+          "sha256": "7e20b4ea2ef61021598bc8d4b66934e984973e123a4846079723bd10c3dec685"
+        },
+        {
+          "bytes": 270000,
+          "compressed_bytes": 284,
+          "crc32": "de92e3b7",
+          "directory": false,
+          "external_attr": 2175008800,
+          "name": "inputs/owned-1.js",
+          "selected_complete_bytes": true,
+          "sha256": "a11ae3c70f278d7e13570c56f2cc30f5102de84da1dc5fe9a39d40af9618ab70"
+        },
+        {
+          "bytes": 270000,
+          "compressed_bytes": 284,
+          "crc32": "de92e3b7",
+          "directory": false,
+          "external_attr": 2175008800,
+          "name": "inputs/owned-2.js",
+          "selected_complete_bytes": true,
+          "sha256": "a11ae3c70f278d7e13570c56f2cc30f5102de84da1dc5fe9a39d40af9618ab70"
+        },
+        {
+          "bytes": 270000,
+          "compressed_bytes": 284,
+          "crc32": "de92e3b7",
+          "directory": false,
+          "external_attr": 2175008800,
+          "name": "inputs/owned-3.js",
+          "selected_complete_bytes": true,
+          "sha256": "a11ae3c70f278d7e13570c56f2cc30f5102de84da1dc5fe9a39d40af9618ab70"
+        },
+        {
+          "bytes": 24,
+          "compressed_bytes": 26,
+          "crc32": "4a001e80",
+          "directory": false,
+          "external_attr": 2175008800,
+          "name": "inputs/recovery.js",
+          "selected_complete_bytes": true,
+          "sha256": "76aaf893b5d7aa9acd17c9562dc88134ead855c0f0eeb4bd929759e5ec574984"
+        },
+        {
+          "bytes": 2120,
+          "compressed_bytes": 519,
+          "crc32": "9f28879f",
+          "directory": false,
+          "external_attr": 2175008800,
+          "name": "mcp.requests.jsonl",
+          "selected_complete_bytes": true,
+          "sha256": "5f781303aa287138a2a6307bb496cb22cbe71f6d405e7a06440f049ec1056012"
+        },
+        {
+          "bytes": 0,
+          "compressed_bytes": 2,
+          "crc32": "00000000",
+          "directory": false,
+          "external_attr": 2175008800,
+          "name": "mcp.stderr.log",
+          "selected_complete_bytes": true,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "bytes": 7227,
+          "compressed_bytes": 1980,
+          "crc32": "0d64b6b4",
+          "directory": false,
+          "external_attr": 2175008800,
+          "name": "mcp.stdout.jsonl",
+          "selected_complete_bytes": true,
+          "sha256": "f53a6c261dab4108098439d7e7453fc793642207b26529b217676ed5e5c0fbfe"
+        },
+        {
+          "bytes": 1180,
+          "compressed_bytes": 418,
+          "crc32": "97a0e3f4",
+          "directory": false,
+          "external_attr": 2175008800,
+          "name": "owned-worker-stopped.json",
+          "selected_complete_bytes": true,
+          "sha256": "953f53a17689e6ca698b01f566b814e3eaac6b53b4f2cfdf4a54111ab48066cb"
+        },
+        {
+          "bytes": 9661,
+          "compressed_bytes": 2866,
+          "crc32": "0bc118a1",
+          "directory": false,
+          "external_attr": 2175008800,
+          "name": "qualification.json",
+          "selected_complete_bytes": true,
+          "sha256": "bbc2663cf43464839eda46a71c0af9c51b8e5945fe82990633b3d79e232df521"
+        },
+        {
+          "bytes": 3450,
+          "compressed_bytes": 1579,
+          "crc32": "0d25da8e",
+          "directory": false,
+          "external_attr": 2175008800,
+          "name": "recovery-graph.json",
+          "selected_complete_bytes": true,
+          "sha256": "57fb39365db6c75b3848069f9e225c8fd41b22e7231936efbffc29ddcc0f24b6"
+        },
+        {
+          "bytes": 497,
+          "compressed_bytes": 209,
+          "crc32": "6ac740cc",
+          "directory": false,
+          "external_attr": 2175008800,
+          "name": "runtime-config.json",
+          "selected_complete_bytes": true,
+          "sha256": "c5e04c43bfedaecce067eec26d789a119d970e86cc73bc5b230d8780207c763e"
+        }
+      ],
+      "original": {
+        "artifact": 15799940628,
+        "bytes": 12336,
+        "conclusion": "success",
+        "job": 144721306012,
+        "label": "rust-15799940628",
+        "original_full_log_git": "bb8a5d660d6f61fd3a0acd09a3f0cf4214027e91",
+        "original_name": "rea-js-cancellation-runtime-head-ci-6f91f697f1025281f428267b1a871d46bc71fdec-1",
+        "run": 47237816893,
+        "sha256": "1b84beabe71b7c4441432fddff10eba0ccf73fdbec83ea35b22959fa1daae4c9"
+      }
+    },
+    {
+      "capsule": {
+        "bytes": 211899,
+        "git_blob": "c7bff361663843f7660e912040d528b48505a577",
+        "sha256": "4b71629c7ab6325e98d29fcaddec51f723264c3ad168cfb188dd39f86bb4d7cf"
+      },
+      "facts": {
+        "all_replies_before_stderr_release": true,
+        "cases": [
+          {
+            "actual_audit_trace_seen": false,
+            "after_release_elapsed_ns": 261099,
+            "audit_refusal_file_unchanged": true,
+            "before_release_elapsed_ns": 50753713,
+            "child_alive_before_release": true,
+            "cleanup_signals": [],
+            "config": {
+              "bytes": 357,
+              "sha256": "a31c6fbcc258fa7960923d9953b6c8e41c4fc3d68dd50a09fe8715b584f61046"
+            },
+            "dispatch_refused": true,
+            "initialize_response": {
+              "id": 1,
+              "jsonrpc": "2.0",
+              "result": {
+                "capabilities": {
+                  "experimental": {
+                    "claude/channel": {}
+                  },
+                  "resources": {
+                    "subscribe": true
+                  },
+                  "tools": {}
+                },
+                "instructions": "Filesystem tools. File lines render as `N:hh|content`; `N:hh` is the line id edit tools target, and edit results are diffs with fresh ids, so edits chain without re-viewing files. Reuse returned content and ids; read complete relevant blocks, then act on them. Each response costs a round trip: first decide what you need next, then request every call that doesn't depend on another's result in that one response.",
+                "protocolVersion": "2025-03-26",
+                "serverInfo": {
+                  "name": "rmcp",
+                  "version": "3.9.0"
+                }
+              }
+            },
+            "new_after_release_wait_seconds": 10,
+            "new_observation_wait_seconds": 5,
+            "pid": 82831,
+            "response_after_stderr_release": {
+              "error": {
+                "code": -32603,
+                "message": "request audit unavailable; dispatch refused"
+              },
+              "id": 2,
+              "jsonrpc": "2.0"
+            },
+            "response_before_stderr_release": {
+              "error": {
+                "code": -32603,
+                "message": "request audit unavailable; dispatch refused"
+              },
+              "id": 2,
+              "jsonrpc": "2.0"
+            },
+            "returncode": 0,
+            "stderr": {
+              "bytes": 63510,
+              "sha256": "84215ec91904dd1ac8144f1ee64cbcd3b8ff793a2359e4eb37d0896eb5d15452"
+            },
+            "stderr_collector_stopped": true,
+            "stderr_eof": true,
+            "stderr_one_byte_write_refused_before_call": true,
+            "stderr_padding_bytes": 63488,
+            "stdout": {
+              "bytes": 746,
+              "sha256": "d48e98b99cad2d076b26fdf4144dd68b5e0617820562140fef99ac28e071fc1d"
+            },
+            "stdout_eof": true,
+            "stdout_only_expected_responses": true,
+            "total_elapsed_ns": 51058480,
+            "trace_enabled": false
+          },
+          {
+            "actual_audit_trace_seen": true,
+            "after_release_elapsed_ns": 95401,
+            "audit_refusal_file_unchanged": true,
+            "before_release_elapsed_ns": 51186537,
+            "child_alive_before_release": true,
+            "cleanup_signals": [],
+            "config": {
+              "bytes": 355,
+              "sha256": "44c33faf60b94bc631621f356c9d71f72507e5b68c78701d1e802889456dac5e"
+            },
+            "dispatch_refused": true,
+            "initialize_response": {
+              "id": 1,
+              "jsonrpc": "2.0",
+              "result": {
+                "capabilities": {
+                  "experimental": {
+                    "claude/channel": {}
+                  },
+                  "resources": {
+                    "subscribe": true
+                  },
+                  "tools": {}
+                },
+                "instructions": "Filesystem tools. File lines render as `N:hh|content`; `N:hh` is the line id edit tools target, and edit results are diffs with fresh ids, so edits chain without re-viewing files. Reuse returned content and ids; read complete relevant blocks, then act on them. Each response costs a round trip: first decide what you need next, then request every call that doesn't depend on another's result in that one response.",
+                "protocolVersion": "2025-03-26",
+                "serverInfo": {
+                  "name": "rmcp",
+                  "version": "3.9.0"
+                }
+              }
+            },
+            "new_after_release_wait_seconds": 10,
+            "new_observation_wait_seconds": 5,
+            "pid": 82841,
+            "response_after_stderr_release": {
+              "error": {
+                "code": -32603,
+                "message": "request audit unavailable; dispatch refused"
+              },
+              "id": 2,
+              "jsonrpc": "2.0"
+            },
+            "response_before_stderr_release": {
+              "error": {
+                "code": -32603,
+                "message": "request audit unavailable; dispatch refused"
+              },
+              "id": 2,
+              "jsonrpc": "2.0"
+            },
+            "returncode": 0,
+            "stderr": {
+              "bytes": 64075,
+              "sha256": "d84c85fcc4a4803df991f752d15b2a096adf9a02734f8beaa6d221d91f59144b"
+            },
+            "stderr_collector_stopped": true,
+            "stderr_eof": true,
+            "stderr_one_byte_write_refused_before_call": true,
+            "stderr_padding_bytes": 63488,
+            "stdout": {
+              "bytes": 746,
+              "sha256": "d48e98b99cad2d076b26fdf4144dd68b5e0617820562140fef99ac28e071fc1d"
+            },
+            "stdout_eof": true,
+            "stdout_only_expected_responses": true,
+            "total_elapsed_ns": 51321181,
+            "trace_enabled": true
+          }
+        ],
+        "image_sha256": "40e3ddea4214912a78f23c1cda1a87ccbcfc1828eeb46d55484b4fc118d8ecdc",
+        "installed_image_unchanged": true,
+        "original_error_responses_equal": true,
+        "production_modified": false,
+        "qualification_scope": "private_stdio_error_responses_under_full_stderr",
+        "schema": "hepta.runtime.mcp-stderr-backpressure.v1",
+        "source_commit": "9418382cfbabee1fe80501b02d53c8d9cfd4bab3",
+        "source_script_sha256": "1f81ecac943d3ece6be9b0d522045f15df074f6cfd5e95c4d0e4e781c32296c2",
+        "source_tree": "16636b86ff8632d18444d9ff1b61c54b88cd8726",
+        "status": "PASS",
+        "tracked_status": "",
+        "whole_release_qualified": false
+      },
+      "inventory": [
+        {
+          "bytes": 5613,
+          "compressed_bytes": 1498,
+          "crc32": "c4ae03a9",
+          "directory": false,
+          "external_attr": 2175008800,
+          "name": "report.json",
+          "selected_complete_bytes": true,
+          "sha256": "105627a324b5581440c3f7a5e58234a7793f6586f476ba2f0a2f4b12dabfdfa6"
+        },
+        {
+          "bytes": 357,
+          "compressed_bytes": 203,
+          "crc32": "a1f8a945",
+          "directory": false,
+          "external_attr": 2172649504,
+          "name": "trace-off/config.json",
+          "selected_complete_bytes": true,
+          "sha256": "a31c6fbcc258fa7960923d9953b6c8e41c4fc3d68dd50a09fe8715b584f61046"
+        },
+        {
+          "bytes": 0,
+          "compressed_bytes": 2,
+          "crc32": "00000000",
+          "directory": false,
+          "external_attr": 2172649504,
+          "name": "trace-off/state/controller.lock",
+          "selected_complete_bytes": true,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "bytes": 0,
+          "compressed_bytes": 2,
+          "crc32": "00000000",
+          "directory": false,
+          "external_attr": 2172649504,
+          "name": "trace-off/state/controller.owner.lock",
+          "selected_complete_bytes": true,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "bytes": 44,
+          "compressed_bytes": 46,
+          "crc32": "9e249f62",
+          "directory": false,
+          "external_attr": 2172649504,
+          "name": "trace-off/state/request-audit",
+          "selected_complete_bytes": true,
+          "sha256": "8f80da189af0b70bb71ceda77dde127729ea208680b726fe41de32a999926113"
+        },
+        {
+          "bytes": 63510,
+          "compressed_bytes": 219,
+          "crc32": "b5ac33c6",
+          "directory": false,
+          "external_attr": 2175008800,
+          "name": "trace-off/stderr.bin",
+          "selected_complete_bytes": true,
+          "sha256": "84215ec91904dd1ac8144f1ee64cbcd3b8ff793a2359e4eb37d0896eb5d15452"
+        },
+        {
+          "bytes": 746,
+          "compressed_bytes": 447,
+          "crc32": "be2d47f2",
+          "directory": false,
+          "external_attr": 2175008800,
+          "name": "trace-off/stdout.bin",
+          "selected_complete_bytes": true,
+          "sha256": "d48e98b99cad2d076b26fdf4144dd68b5e0617820562140fef99ac28e071fc1d"
+        },
+        {
+          "bytes": 355,
+          "compressed_bytes": 202,
+          "crc32": "28bc4158",
+          "directory": false,
+          "external_attr": 2172649504,
+          "name": "trace-on/config.json",
+          "selected_complete_bytes": true,
+          "sha256": "44c33faf60b94bc631621f356c9d71f72507e5b68c78701d1e802889456dac5e"
+        },
+        {
+          "bytes": 0,
+          "compressed_bytes": 2,
+          "crc32": "00000000",
+          "directory": false,
+          "external_attr": 2172649504,
+          "name": "trace-on/state/controller.lock",
+          "selected_complete_bytes": true,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "bytes": 0,
+          "compressed_bytes": 2,
+          "crc32": "00000000",
+          "directory": false,
+          "external_attr": 2172649504,
+          "name": "trace-on/state/controller.owner.lock",
+          "selected_complete_bytes": true,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "bytes": 44,
+          "compressed_bytes": 46,
+          "crc32": "9e249f62",
+          "directory": false,
+          "external_attr": 2172649504,
+          "name": "trace-on/state/request-audit",
+          "selected_complete_bytes": true,
+          "sha256": "8f80da189af0b70bb71ceda77dde127729ea208680b726fe41de32a999926113"
+        },
+        {
+          "bytes": 64075,
+          "compressed_bytes": 412,
+          "crc32": "3decd91e",
+          "directory": false,
+          "external_attr": 2175008800,
+          "name": "trace-on/stderr.bin",
+          "selected_complete_bytes": true,
+          "sha256": "d84c85fcc4a4803df991f752d15b2a096adf9a02734f8beaa6d221d91f59144b"
+        },
+        {
+          "bytes": 746,
+          "compressed_bytes": 447,
+          "crc32": "be2d47f2",
+          "directory": false,
+          "external_attr": 2175008800,
+          "name": "trace-on/stdout.bin",
+          "selected_complete_bytes": true,
+          "sha256": "d48e98b99cad2d076b26fdf4144dd68b5e0617820562140fef99ac28e071fc1d"
+        }
+      ],
+      "original": {
+        "artifact": 15803141061,
+        "bytes": 5388,
+        "conclusion": "success",
+        "job": 144721520483,
+        "label": "rust-15803141061",
+        "original_full_log_git": "3b07313821e86d8dcf5bedb8a57f53db1f1c7e0e",
+        "original_name": "mcp-diagnostic-backpressure-runtime-merge-ci-9418382cfbabee1fe80501b02d53c8d9cfd4bab3-1",
+        "run": 47237870470,
+        "sha256": "f9a0455732f390f5c316d87a17b3a9abf393699e57e822c68722c603681a6374"
+      }
+    },
+    {
+      "capsule": {
+        "bytes": 1509082,
+        "git_blob": "39962ddfa41b1446120d1ffa7a8ee21e8b92fe7d",
+        "sha256": "df1fb512a2803f6afe45b92b6f8f74c41a267f114a506f711e6e2d93bf1eee48"
+      },
+      "facts": {
+        "cancellation": {
+          "duration_seconds": 0.020996523,
+          "final_observation": {
+            "monotonic_ns": 6410850739726,
+            "owner_alive": true,
+            "owner_all_task_children": [],
+            "pidfd_exit_ready": true,
+            "unix_ns": 1796351211384921979,
+            "worker_proc_absent": true,
+            "worker_same_identity": false,
+            "worker_state": null
+          },
+          "passed": true,
+          "proof": "same original owner alive; stopped child exited and /proc absent; child absent from every owner task children list",
+          "samples": 2,
+          "window_seconds": 5.0
+        },
+        "cleanup": {
+          "manual_worker_sigkill_sent": false,
+          "observed_worker_absent_at_end": true,
+          "owner_children_before_close": [],
+          "parent": {
+            "exit_code": 0,
+            "owner_pid": 82778,
+            "owner_reaped": true,
+            "reader_errors": [],
+            "reader_threads_joined": true,
+            "shutdown": "stdin_eof"
+          },
+          "parent_alive_before_close": true,
+          "worker_present_before_harness_cleanup": false,
+          "worker_proc_absent_before_parent_close": true
+        },
+        "gates": {
+          "actual_owned_worker_stopped": true,
+          "baseline_mcp_worker_succeeds": true,
+          "cancelled_worker_terminated_and_reaped_by_live_original_owner": true,
+          "same_owner_next_call_recovers": true
+        },
+        "production_worker_deadline_seconds": 20,
+        "qualified": true,
+        "runtime": {
+          "bytes": 24918480,
+          "copy_path": "/home/runner/work/_temp/rea-javascript-cancellation/hepta-runtime-qualified",
+          "sha256": "40e3ddea4214912a78f23c1cda1a87ccbcfc1828eeb46d55484b4fc118d8ecdc",
+          "source_dev": 2049,
+          "source_inode": 9964525,
+          "source_mtime_ns": 1796351210811116096,
+          "source_path": "/home/runner/work/hepta-runtime/hepta-runtime/target/release/hepta-runtime"
+        },
+        "runtime_copy_sha256_after": "40e3ddea4214912a78f23c1cda1a87ccbcfc1828eeb46d55484b4fc118d8ecdc",
+        "schema": "hepta.javascript-mcp-cancellation-qualification.v1",
+        "scope": "one owned Linux MCP parent and its actual stopped direct JavaScript worker; cancellation and same-owner recovery",
+        "source_bytes_unchanged": true
+      },
+      "inventory": [
+        {
+          "bytes": 3450,
+          "compressed_bytes": 1579,
+          "crc32": "0d25da8e",
+          "directory": false,
+          "external_attr": 2175008800,
+          "name": "baseline-graph.json",
+          "selected_complete_bytes": true,
+          "sha256": "57fb39365db6c75b3848069f9e225c8fd41b22e7231936efbffc29ddcc0f24b6"
+        },
+        {
+          "bytes": 421,
+          "compressed_bytes": 199,
+          "crc32": "4251da87",
+          "directory": false,
+          "external_attr": 2175008800,
+          "name": "cancel-observations.jsonl",
+          "selected_complete_bytes": true,
+          "sha256": "ef6f889c0acf27c16665b866f57900a5a0251d7c17ab0cf47631c308b4d75567"
+        },
+        {
+          "bytes": 270000,
+          "compressed_bytes": 284,
+          "crc32": "de92e3b7",
+          "directory": false,
+          "external_attr": 2175008800,
+          "name": "inputs/owned-0.js",
+          "selected_complete_bytes": true,
+          "sha256": "a11ae3c70f278d7e13570c56f2cc30f5102de84da1dc5fe9a39d40af9618ab70"
+        },
+        {
+          "bytes": 270000,
+          "compressed_bytes": 284,
+          "crc32": "de92e3b7",
+          "directory": false,
+          "external_attr": 2175008800,
+          "name": "inputs/owned-1.js",
+          "selected_complete_bytes": true,
+          "sha256": "a11ae3c70f278d7e13570c56f2cc30f5102de84da1dc5fe9a39d40af9618ab70"
+        },
+        {
+          "bytes": 270000,
+          "compressed_bytes": 284,
+          "crc32": "de92e3b7",
+          "directory": false,
+          "external_attr": 2175008800,
+          "name": "inputs/owned-2.js",
+          "selected_complete_bytes": true,
+          "sha256": "a11ae3c70f278d7e13570c56f2cc30f5102de84da1dc5fe9a39d40af9618ab70"
+        },
+        {
+          "bytes": 270000,
+          "compressed_bytes": 284,
+          "crc32": "de92e3b7",
+          "directory": false,
+          "external_attr": 2175008800,
+          "name": "inputs/owned-3.js",
+          "selected_complete_bytes": true,
+          "sha256": "a11ae3c70f278d7e13570c56f2cc30f5102de84da1dc5fe9a39d40af9618ab70"
+        },
+        {
+          "bytes": 24,
+          "compressed_bytes": 26,
+          "crc32": "4a001e80",
+          "directory": false,
+          "external_attr": 2175008800,
+          "name": "inputs/recovery.js",
+          "selected_complete_bytes": true,
+          "sha256": "76aaf893b5d7aa9acd17c9562dc88134ead855c0f0eeb4bd929759e5ec574984"
+        },
+        {
+          "bytes": 2120,
+          "compressed_bytes": 519,
+          "crc32": "9f28879f",
+          "directory": false,
+          "external_attr": 2175008800,
+          "name": "mcp.requests.jsonl",
+          "selected_complete_bytes": true,
+          "sha256": "5f781303aa287138a2a6307bb496cb22cbe71f6d405e7a06440f049ec1056012"
+        },
+        {
+          "bytes": 0,
+          "compressed_bytes": 2,
+          "crc32": "00000000",
+          "directory": false,
+          "external_attr": 2175008800,
+          "name": "mcp.stderr.log",
+          "selected_complete_bytes": true,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "bytes": 7227,
+          "compressed_bytes": 1980,
+          "crc32": "0d64b6b4",
+          "directory": false,
+          "external_attr": 2175008800,
+          "name": "mcp.stdout.jsonl",
+          "selected_complete_bytes": true,
+          "sha256": "f53a6c261dab4108098439d7e7453fc793642207b26529b217676ed5e5c0fbfe"
+        },
+        {
+          "bytes": 1179,
+          "compressed_bytes": 419,
+          "crc32": "48dd6437",
+          "directory": false,
+          "external_attr": 2175008800,
+          "name": "owned-worker-stopped.json",
+          "selected_complete_bytes": true,
+          "sha256": "df3b9c08f5cdd248381fe2d9fa4d5d7e231a244d6313edfce30580eb94408c9b"
+        },
+        {
+          "bytes": 9661,
+          "compressed_bytes": 2870,
+          "crc32": "5e250383",
+          "directory": false,
+          "external_attr": 2175008800,
+          "name": "qualification.json",
+          "selected_complete_bytes": true,
+          "sha256": "88d5ee65fd696e36ffc9f6cabd275eaf2d3123606fc976d370ccef662f7167d7"
+        },
+        {
+          "bytes": 3450,
+          "compressed_bytes": 1579,
+          "crc32": "0d25da8e",
+          "directory": false,
+          "external_attr": 2175008800,
+          "name": "recovery-graph.json",
+          "selected_complete_bytes": true,
+          "sha256": "57fb39365db6c75b3848069f9e225c8fd41b22e7231936efbffc29ddcc0f24b6"
+        },
+        {
+          "bytes": 497,
+          "compressed_bytes": 209,
+          "crc32": "6ac740cc",
+          "directory": false,
+          "external_attr": 2175008800,
+          "name": "runtime-config.json",
+          "selected_complete_bytes": true,
+          "sha256": "c5e04c43bfedaecce067eec26d789a119d970e86cc73bc5b230d8780207c763e"
+        }
+      ],
+      "original": {
+        "artifact": 15801530807,
+        "bytes": 12346,
+        "conclusion": "success",
+        "job": 144721520483,
+        "label": "rust-15801530807",
+        "original_full_log_git": "3b07313821e86d8dcf5bedb8a57f53db1f1c7e0e",
+        "original_name": "rea-js-cancellation-runtime-merge-ci-9418382cfbabee1fe80501b02d53c8d9cfd4bab3-1",
+        "run": 47237870470,
+        "sha256": "a946698206a39cab6c9cbc40160136a04f331e4424a1437fdad7e3044f87d543"
+      }
+    },
+    {
+      "capsule": {
+        "bytes": 1509886,
+        "git_blob": "37efa7eb54f8aa9eae50a2201925cd6eb7198afc",
+        "sha256": "0c1be0a1575c12af4341e1bdfa72ed4147873272a02750e66fa105d555532531"
+      },
+      "facts": {
+        "cancellation": {
+          "duration_seconds": 0.125598946,
+          "final_observation": {
+            "monotonic_ns": 5074358635571,
+            "owner_alive": true,
+            "owner_all_task_children": [],
+            "pidfd_exit_ready": true,
+            "unix_ns": 1796349876321270461,
+            "worker_proc_absent": true,
+            "worker_same_identity": false,
+            "worker_state": null
+          },
+          "passed": true,
+          "proof": "same original owner alive; stopped child exited and /proc absent; child absent from every owner task children list",
+          "samples": 2,
+          "window_seconds": 5.0
+        },
+        "cleanup": {
+          "manual_worker_sigkill_sent": false,
+          "observed_worker_absent_at_end": true,
+          "owner_children_before_close": [],
+          "parent": {
+            "exit_code": 0,
+            "owner_pid": 82667,
+            "owner_reaped": true,
+            "reader_errors": [],
+            "reader_threads_joined": true,
+            "shutdown": "stdin_eof"
+          },
+          "parent_alive_before_close": true,
+          "worker_present_before_harness_cleanup": false,
+          "worker_proc_absent_before_parent_close": true
+        },
+        "gates": {
+          "actual_owned_worker_stopped": true,
+          "baseline_mcp_worker_succeeds": true,
+          "cancelled_worker_terminated_and_reaped_by_live_original_owner": true,
+          "same_owner_next_call_recovers": true
+        },
+        "production_worker_deadline_seconds": 20,
+        "qualified": true,
+        "runtime": {
+          "bytes": 24918480,
+          "copy_path": "/home/runner/work/_temp/rea-javascript-cancellation/hepta-runtime-qualified",
+          "sha256": "40e3ddea4214912a78f23c1cda1a87ccbcfc1828eeb46d55484b4fc118d8ecdc",
+          "source_dev": 66305,
+          "source_inode": 4985046,
+          "source_mtime_ns": 1796349863086176425,
+          "source_path": "/home/runner/work/hepta-runtime/hepta-runtime/target/release/hepta-runtime"
+        },
+        "runtime_copy_sha256_after": "40e3ddea4214912a78f23c1cda1a87ccbcfc1828eeb46d55484b4fc118d8ecdc",
+        "schema": "hepta.javascript-mcp-cancellation-qualification.v1",
+        "scope": "one owned Linux MCP parent and its actual stopped direct JavaScript worker; cancellation and same-owner recovery",
+        "source_bytes_unchanged": true
+      },
+      "inventory": [
+        {
+          "bytes": 3450,
+          "compressed_bytes": 1579,
+          "crc32": "0d25da8e",
+          "directory": false,
+          "external_attr": 2175008800,
+          "name": "baseline-graph.json",
+          "selected_complete_bytes": true,
+          "sha256": "57fb39365db6c75b3848069f9e225c8fd41b22e7231936efbffc29ddcc0f24b6"
+        },
+        {
+          "bytes": 421,
+          "compressed_bytes": 200,
+          "crc32": "1bda8f24",
+          "directory": false,
+          "external_attr": 2175008800,
+          "name": "cancel-observations.jsonl",
+          "selected_complete_bytes": true,
+          "sha256": "d49e0a849d57fa8787b4f69cbd936e6267b008113ba6d1425e75ff9089dfaaec"
+        },
+        {
+          "bytes": 270000,
+          "compressed_bytes": 284,
+          "crc32": "de92e3b7",
+          "directory": false,
+          "external_attr": 2175008800,
+          "name": "inputs/owned-0.js",
+          "selected_complete_bytes": true,
+          "sha256": "a11ae3c70f278d7e13570c56f2cc30f5102de84da1dc5fe9a39d40af9618ab70"
+        },
+        {
+          "bytes": 270000,
+          "compressed_bytes": 284,
+          "crc32": "de92e3b7",
+          "directory": false,
+          "external_attr": 2175008800,
+          "name": "inputs/owned-1.js",
+          "selected_complete_bytes": true,
+          "sha256": "a11ae3c70f278d7e13570c56f2cc30f5102de84da1dc5fe9a39d40af9618ab70"
+        },
+        {
+          "bytes": 270000,
+          "compressed_bytes": 284,
+          "crc32": "de92e3b7",
+          "directory": false,
+          "external_attr": 2175008800,
+          "name": "inputs/owned-2.js",
+          "selected_complete_bytes": true,
+          "sha256": "a11ae3c70f278d7e13570c56f2cc30f5102de84da1dc5fe9a39d40af9618ab70"
+        },
+        {
+          "bytes": 270000,
+          "compressed_bytes": 284,
+          "crc32": "de92e3b7",
+          "directory": false,
+          "external_attr": 2175008800,
+          "name": "inputs/owned-3.js",
+          "selected_complete_bytes": true,
+          "sha256": "a11ae3c70f278d7e13570c56f2cc30f5102de84da1dc5fe9a39d40af9618ab70"
+        },
+        {
+          "bytes": 24,
+          "compressed_bytes": 26,
+          "crc32": "4a001e80",
+          "directory": false,
+          "external_attr": 2175008800,
+          "name": "inputs/recovery.js",
+          "selected_complete_bytes": true,
+          "sha256": "76aaf893b5d7aa9acd17c9562dc88134ead855c0f0eeb4bd929759e5ec574984"
+        },
+        {
+          "bytes": 2120,
+          "compressed_bytes": 519,
+          "crc32": "9f28879f",
+          "directory": false,
+          "external_attr": 2175008800,
+          "name": "mcp.requests.jsonl",
+          "selected_complete_bytes": true,
+          "sha256": "5f781303aa287138a2a6307bb496cb22cbe71f6d405e7a06440f049ec1056012"
+        },
+        {
+          "bytes": 0,
+          "compressed_bytes": 2,
+          "crc32": "00000000",
+          "directory": false,
+          "external_attr": 2175008800,
+          "name": "mcp.stderr.log",
+          "selected_complete_bytes": true,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "bytes": 7227,
+          "compressed_bytes": 1980,
+          "crc32": "0d64b6b4",
+          "directory": false,
+          "external_attr": 2175008800,
+          "name": "mcp.stdout.jsonl",
+          "selected_complete_bytes": true,
+          "sha256": "f53a6c261dab4108098439d7e7453fc793642207b26529b217676ed5e5c0fbfe"
+        },
+        {
+          "bytes": 1196,
+          "compressed_bytes": 427,
+          "crc32": "8812650e",
+          "directory": false,
+          "external_attr": 2175008800,
+          "name": "owned-worker-stopped.json",
+          "selected_complete_bytes": true,
+          "sha256": "ab15ca83e614afb65b3ce77c83ac039ec5b3eac9b9c6858fdc00a4554a26ec40"
+        },
+        {
+          "bytes": 9678,
+          "compressed_bytes": 2878,
+          "crc32": "3b12eeef",
+          "directory": false,
+          "external_attr": 2175008800,
+          "name": "qualification.json",
+          "selected_complete_bytes": true,
+          "sha256": "87ad7b51c54b79097870e945d42690268f9beb3b9b44dd82025bf4a44c7f5e2e"
+        },
+        {
+          "bytes": 3450,
+          "compressed_bytes": 1579,
+          "crc32": "0d25da8e",
+          "directory": false,
+          "external_attr": 2175008800,
+          "name": "recovery-graph.json",
+          "selected_complete_bytes": true,
+          "sha256": "57fb39365db6c75b3848069f9e225c8fd41b22e7231936efbffc29ddcc0f24b6"
+        },
+        {
+          "bytes": 497,
+          "compressed_bytes": 209,
+          "crc32": "6ac740cc",
+          "directory": false,
+          "external_attr": 2175008800,
+          "name": "runtime-config.json",
+          "selected_complete_bytes": true,
+          "sha256": "c5e04c43bfedaecce067eec26d789a119d970e86cc73bc5b230d8780207c763e"
+        }
+      ],
+      "original": {
+        "artifact": 15798235003,
+        "bytes": 12363,
+        "conclusion": "success",
+        "job": 144721521002,
+        "label": "rust-15798235003",
+        "original_full_log_git": "37f497665f0e436b0f0f1774bcdd188b7b4d18b3",
+        "original_name": "rea-js-cancellation-runtime-head-ci-9418382cfbabee1fe80501b02d53c8d9cfd4bab3-1",
+        "run": 47237870470,
+        "sha256": "7f19712f734e70590ad73c1b41df121b6d1c9eab439726730f0043f735294e12"
+      }
+    },
+    {
+      "capsule": {
+        "bytes": 41976,
+        "git_blob": "46e32ce0cfbc65afb9299446544eafd2544f748a",
+        "sha256": "39f2681dd74312f7fd1a1a488e88576affff4124d306bdec10850e235f1d6ce8"
+      },
+      "facts": {
+        "all_four_invalid_fixtures_have_empty_stdout_and_nonempty_stderr": true,
+        "coverage": "partial",
+        "cryptographic_signature_qualification": false,
+        "rea_evidence_compatible": false,
+        "static_zip_structure_checks": true
+      },
+      "inventory": [
+        {
+          "bytes": 536,
+          "compressed_bytes": 246,
+          "crc32": "09284620",
+          "directory": false,
+          "external_attr": 2175008800,
+          "name": "apk-like-structural-only.zip",
+          "selected_complete_bytes": true,
+          "sha256": "7c523c622e855f4ce6e88c6c975642c8f8fe71263f655cc028faff9d734ffb8a"
+        },
+        {
+          "bytes": 0,
+          "compressed_bytes": 2,
+          "crc32": "00000000",
+          "directory": false,
+          "external_attr": 2175008800,
+          "name": "bad-apk-signing-block.out",
+          "selected_complete_bytes": true,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "bytes": 53,
+          "compressed_bytes": 55,
+          "crc32": "51de4b01",
+          "directory": false,
+          "external_attr": 2175008800,
+          "name": "bad-apk-signing-block.err",
+          "selected_complete_bytes": true,
+          "sha256": "d40d3cb2c94b28906cbf0d45935e61e37e5f440376148afb63bbe361fab3f924"
+        },
+        {
+          "bytes": 590,
+          "compressed_bytes": 284,
+          "crc32": "92343cff",
+          "directory": false,
+          "external_attr": 2175008800,
+          "name": "bad-apk-signing-block.zip",
+          "selected_complete_bytes": true,
+          "sha256": "449f7b1e9c7cfa8acf88a74c5041ff613582e011aae91ce2d3bffeced4eb888e"
+        },
+        {
+          "bytes": 57,
+          "compressed_bytes": 59,
+          "crc32": "92dcaa0f",
+          "directory": false,
+          "external_attr": 2175008800,
+          "name": "bad-local-crc.err",
+          "selected_complete_bytes": true,
+          "sha256": "8bcb325a51bc0f5860633fe27ea516656ac09331471fafa85b4c798f2ef8381f"
+        },
+        {
+          "bytes": 0,
+          "compressed_bytes": 2,
+          "crc32": "00000000",
+          "directory": false,
+          "external_attr": 2175008800,
+          "name": "bad-local-crc.out",
+          "selected_complete_bytes": true,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "bytes": 536,
+          "compressed_bytes": 249,
+          "crc32": "4a5bd0c3",
+          "directory": false,
+          "external_attr": 2175008800,
+          "name": "bad-local-crc.zip",
+          "selected_complete_bytes": true,
+          "sha256": "bbb99b24da0f07fddfed8815020c71a27daea62b631945e87c486787f1afab7d"
+        },
+        {
+          "bytes": 42,
+          "compressed_bytes": 44,
+          "crc32": "126a9507",
+          "directory": false,
+          "external_attr": 2175008800,
+          "name": "duplicate.err",
+          "selected_complete_bytes": true,
+          "sha256": "7b18e8405d81b820f132925b38ef8523ed9ad4e14bcd54ebf5b792733a61fd2e"
+        },
+        {
+          "bytes": 0,
+          "compressed_bytes": 2,
+          "crc32": "00000000",
+          "directory": false,
+          "external_attr": 2175008800,
+          "name": "duplicate.out",
+          "selected_complete_bytes": true,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "bytes": 237,
+          "compressed_bytes": 105,
+          "crc32": "a97afc52",
+          "directory": false,
+          "external_attr": 2175008800,
+          "name": "duplicate.zip",
+          "selected_complete_bytes": true,
+          "sha256": "6b3ebe640b5ef7c70def1e46ab13394da0616f0f87688780cec605c12b72cb11"
+        },
+        {
+          "bytes": 590,
+          "compressed_bytes": 284,
+          "crc32": "2635dd4f",
+          "directory": false,
+          "external_attr": 2175008800,
+          "name": "fake-apk-signing-block.zip",
+          "selected_complete_bytes": true,
+          "sha256": "0500039c786f06078f18b36b54061d27e9576c44c38dd5719902ede869823a97"
+        },
+        {
+          "bytes": 1518,
+          "compressed_bytes": 822,
+          "crc32": "4cb18cee",
+          "directory": false,
+          "external_attr": 2175008800,
+          "name": "observed.json",
+          "selected_complete_bytes": true,
+          "sha256": "e087d6c24a9cecf119da20d3ff763ae46e1cb59ebbb815fa401a87180266e57b"
+        },
+        {
+          "bytes": 1519,
+          "compressed_bytes": 823,
+          "crc32": "9055ed45",
+          "directory": false,
+          "external_attr": 2175008800,
+          "name": "signing-block-structure.json",
+          "selected_complete_bytes": true,
+          "sha256": "bc3c4bf92a97522365c8b311ea9bf6d48f6e5dd504006d72f2ffa8b95a9731a9"
+        },
+        {
+          "bytes": 59,
+          "compressed_bytes": 59,
+          "crc32": "74a5ea72",
+          "directory": false,
+          "external_attr": 2175008800,
+          "name": "truncated.err",
+          "selected_complete_bytes": true,
+          "sha256": "c196f7f936ce26717d7fd9217fad4d168574f3cf3ba03475472a48e2551e3c39"
+        },
+        {
+          "bytes": 0,
+          "compressed_bytes": 2,
+          "crc32": "00000000",
+          "directory": false,
+          "external_attr": 2175008800,
+          "name": "truncated.out",
+          "selected_complete_bytes": true,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "bytes": 535,
+          "compressed_bytes": 246,
+          "crc32": "91607b2a",
+          "directory": false,
+          "external_attr": 2175008800,
+          "name": "truncated.zip",
+          "selected_complete_bytes": true,
+          "sha256": "2f55a27b9bda145e90d54581c2d7350c1e4c284b8ca10922745dde7b626a0319"
+        }
+      ],
+      "original": {
+        "artifact": 15797730049,
+        "bytes": 5376,
+        "conclusion": "success",
+        "job": 144721521002,
+        "label": "rust-15797730049",
+        "original_full_log_git": "37f497665f0e436b0f0f1774bcdd188b7b4d18b3",
+        "original_name": "rea-zip-preview-9418382cfbabee1fe80501b02d53c8d9cfd4bab3-1",
+        "run": 47237870470,
+        "sha256": "03115b4417c042731b6d73b735b4bb3be948277aa0e4425a6726b608d90058e3"
+      }
+    },
+    {
+      "capsule": {
+        "bytes": 212663,
+        "git_blob": "1bdf5a56104d77d561011183be78cd863ec028d5",
+        "sha256": "8319cd18e123f010d0dc86edb4ddfaf46991d9846baef2ba652676ceafd5049d"
+      },
+      "facts": {
+        "all_replies_before_stderr_release": true,
+        "cases": [
+          {
+            "actual_audit_trace_seen": false,
+            "after_release_elapsed_ns": 163592,
+            "audit_refusal_file_unchanged": true,
+            "before_release_elapsed_ns": 43771791,
+            "child_alive_before_release": true,
+            "cleanup_signals": [],
+            "config": {
+              "bytes": 357,
+              "sha256": "a31c6fbcc258fa7960923d9953b6c8e41c4fc3d68dd50a09fe8715b584f61046"
+            },
+            "dispatch_refused": true,
+            "initialize_response": {
+              "id": 1,
+              "jsonrpc": "2.0",
+              "result": {
+                "capabilities": {
+                  "experimental": {
+                    "claude/channel": {}
+                  },
+                  "resources": {
+                    "subscribe": true
+                  },
+                  "tools": {}
+                },
+                "instructions": "Filesystem tools. File lines render as `N:hh|content`; `N:hh` is the line id edit tools target, and edit results are diffs with fresh ids, so edits chain without re-viewing files. Reuse returned content and ids; read complete relevant blocks, then act on them. Each response costs a round trip: first decide what you need next, then request every call that doesn't depend on another's result in that one response.",
+                "protocolVersion": "2025-03-26",
+                "serverInfo": {
+                  "name": "rmcp",
+                  "version": "3.9.0"
+                }
+              }
+            },
+            "new_after_release_wait_seconds": 10,
+            "new_observation_wait_seconds": 5,
+            "pid": 82759,
+            "response_after_stderr_release": {
+              "error": {
+                "code": -32603,
+                "message": "request audit unavailable; dispatch refused"
+              },
+              "id": 2,
+              "jsonrpc": "2.0"
+            },
+            "response_before_stderr_release": {
+              "error": {
+                "code": -32603,
+                "message": "request audit unavailable; dispatch refused"
+              },
+              "id": 2,
+              "jsonrpc": "2.0"
+            },
+            "returncode": 0,
+            "stderr": {
+              "bytes": 63510,
+              "sha256": "84215ec91904dd1ac8144f1ee64cbcd3b8ff793a2359e4eb37d0896eb5d15452"
+            },
+            "stderr_collector_stopped": true,
+            "stderr_eof": true,
+            "stderr_one_byte_write_refused_before_call": true,
+            "stderr_padding_bytes": 63488,
+            "stdout": {
+              "bytes": 746,
+              "sha256": "d48e98b99cad2d076b26fdf4144dd68b5e0617820562140fef99ac28e071fc1d"
+            },
+            "stdout_eof": true,
+            "stdout_only_expected_responses": true,
+            "total_elapsed_ns": 43975661,
+            "trace_enabled": false
+          },
+          {
+            "actual_audit_trace_seen": true,
+            "after_release_elapsed_ns": 106467,
+            "audit_refusal_file_unchanged": true,
+            "before_release_elapsed_ns": 43741551,
+            "child_alive_before_release": true,
+            "cleanup_signals": [],
+            "config": {
+              "bytes": 355,
+              "sha256": "44c33faf60b94bc631621f356c9d71f72507e5b68c78701d1e802889456dac5e"
+            },
+            "dispatch_refused": true,
+            "initialize_response": {
+              "id": 1,
+              "jsonrpc": "2.0",
+              "result": {
+                "capabilities": {
+                  "experimental": {
+                    "claude/channel": {}
+                  },
+                  "resources": {
+                    "subscribe": true
+                  },
+                  "tools": {}
+                },
+                "instructions": "Filesystem tools. File lines render as `N:hh|content`; `N:hh` is the line id edit tools target, and edit results are diffs with fresh ids, so edits chain without re-viewing files. Reuse returned content and ids; read complete relevant blocks, then act on them. Each response costs a round trip: first decide what you need next, then request every call that doesn't depend on another's result in that one response.",
+                "protocolVersion": "2025-03-26",
+                "serverInfo": {
+                  "name": "rmcp",
+                  "version": "3.9.0"
+                }
+              }
+            },
+            "new_after_release_wait_seconds": 10,
+            "new_observation_wait_seconds": 5,
+            "pid": 82769,
+            "response_after_stderr_release": {
+              "error": {
+                "code": -32603,
+                "message": "request audit unavailable; dispatch refused"
+              },
+              "id": 2,
+              "jsonrpc": "2.0"
+            },
+            "response_before_stderr_release": {
+              "error": {
+                "code": -32603,
+                "message": "request audit unavailable; dispatch refused"
+              },
+              "id": 2,
+              "jsonrpc": "2.0"
+            },
+            "returncode": 0,
+            "stderr": {
+              "bytes": 64075,
+              "sha256": "fe01127b0e3ab8a590c8674f87409ff8de88fb76e283240cb75ccbdcfe0c90bf"
+            },
+            "stderr_collector_stopped": true,
+            "stderr_eof": true,
+            "stderr_one_byte_write_refused_before_call": true,
+            "stderr_padding_bytes": 63488,
+            "stdout": {
+              "bytes": 746,
+              "sha256": "d48e98b99cad2d076b26fdf4144dd68b5e0617820562140fef99ac28e071fc1d"
+            },
+            "stdout_eof": true,
+            "stdout_only_expected_responses": true,
+            "total_elapsed_ns": 43880416,
+            "trace_enabled": true
+          }
+        ],
+        "image_sha256": "40e3ddea4214912a78f23c1cda1a87ccbcfc1828eeb46d55484b4fc118d8ecdc",
+        "installed_image_unchanged": true,
+        "original_error_responses_equal": true,
+        "production_modified": false,
+        "qualification_scope": "private_stdio_error_responses_under_full_stderr",
+        "schema": "hepta.runtime.mcp-stderr-backpressure.v1",
+        "source_commit": "6f91f697f1025281f428267b1a871d46bc71fdec",
+        "source_script_sha256": "1f81ecac943d3ece6be9b0d522045f15df074f6cfd5e95c4d0e4e781c32296c2",
+        "source_tree": "16636b86ff8632d18444d9ff1b61c54b88cd8726",
+        "status": "PASS",
+        "tracked_status": "",
+        "whole_release_qualified": false
+      },
+      "inventory": [
+        {
+          "bytes": 5614,
+          "compressed_bytes": 1492,
+          "crc32": "ff4e0b71",
+          "directory": false,
+          "external_attr": 2175008800,
+          "name": "report.json",
+          "selected_complete_bytes": true,
+          "sha256": "9809f7b31a5681b9eb54d00ada85f00df3d81bbdedc04a0001fbf3fb9e3a9018"
+        },
+        {
+          "bytes": 357,
+          "compressed_bytes": 203,
+          "crc32": "a1f8a945",
+          "directory": false,
+          "external_attr": 2172649504,
+          "name": "trace-off/config.json",
+          "selected_complete_bytes": true,
+          "sha256": "a31c6fbcc258fa7960923d9953b6c8e41c4fc3d68dd50a09fe8715b584f61046"
+        },
+        {
+          "bytes": 0,
+          "compressed_bytes": 2,
+          "crc32": "00000000",
+          "directory": false,
+          "external_attr": 2172649504,
+          "name": "trace-off/state/controller.lock",
+          "selected_complete_bytes": true,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "bytes": 0,
+          "compressed_bytes": 2,
+          "crc32": "00000000",
+          "directory": false,
+          "external_attr": 2172649504,
+          "name": "trace-off/state/controller.owner.lock",
+          "selected_complete_bytes": true,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "bytes": 44,
+          "compressed_bytes": 46,
+          "crc32": "9e249f62",
+          "directory": false,
+          "external_attr": 2172649504,
+          "name": "trace-off/state/request-audit",
+          "selected_complete_bytes": true,
+          "sha256": "8f80da189af0b70bb71ceda77dde127729ea208680b726fe41de32a999926113"
+        },
+        {
+          "bytes": 746,
+          "compressed_bytes": 447,
+          "crc32": "be2d47f2",
+          "directory": false,
+          "external_attr": 2175008800,
+          "name": "trace-off/stdout.bin",
+          "selected_complete_bytes": true,
+          "sha256": "d48e98b99cad2d076b26fdf4144dd68b5e0617820562140fef99ac28e071fc1d"
+        },
+        {
+          "bytes": 63510,
+          "compressed_bytes": 219,
+          "crc32": "b5ac33c6",
+          "directory": false,
+          "external_attr": 2175008800,
+          "name": "trace-off/stderr.bin",
+          "selected_complete_bytes": true,
+          "sha256": "84215ec91904dd1ac8144f1ee64cbcd3b8ff793a2359e4eb37d0896eb5d15452"
+        },
+        {
+          "bytes": 355,
+          "compressed_bytes": 202,
+          "crc32": "28bc4158",
+          "directory": false,
+          "external_attr": 2172649504,
+          "name": "trace-on/config.json",
+          "selected_complete_bytes": true,
+          "sha256": "44c33faf60b94bc631621f356c9d71f72507e5b68c78701d1e802889456dac5e"
+        },
+        {
+          "bytes": 0,
+          "compressed_bytes": 2,
+          "crc32": "00000000",
+          "directory": false,
+          "external_attr": 2172649504,
+          "name": "trace-on/state/controller.lock",
+          "selected_complete_bytes": true,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "bytes": 0,
+          "compressed_bytes": 2,
+          "crc32": "00000000",
+          "directory": false,
+          "external_attr": 2172649504,
+          "name": "trace-on/state/controller.owner.lock",
+          "selected_complete_bytes": true,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "bytes": 44,
+          "compressed_bytes": 46,
+          "crc32": "9e249f62",
+          "directory": false,
+          "external_attr": 2172649504,
+          "name": "trace-on/state/request-audit",
+          "selected_complete_bytes": true,
+          "sha256": "8f80da189af0b70bb71ceda77dde127729ea208680b726fe41de32a999926113"
+        },
+        {
+          "bytes": 64075,
+          "compressed_bytes": 414,
+          "crc32": "113d8976",
+          "directory": false,
+          "external_attr": 2175008800,
+          "name": "trace-on/stderr.bin",
+          "selected_complete_bytes": true,
+          "sha256": "fe01127b0e3ab8a590c8674f87409ff8de88fb76e283240cb75ccbdcfe0c90bf"
+        },
+        {
+          "bytes": 746,
+          "compressed_bytes": 447,
+          "crc32": "be2d47f2",
+          "directory": false,
+          "external_attr": 2175008800,
+          "name": "trace-on/stdout.bin",
+          "selected_complete_bytes": true,
+          "sha256": "d48e98b99cad2d076b26fdf4144dd68b5e0617820562140fef99ac28e071fc1d"
+        }
+      ],
+      "original": {
+        "artifact": 15797400163,
+        "bytes": 5384,
+        "conclusion": "success",
+        "job": 144721521002,
+        "label": "rust-15797400163",
+        "original_full_log_git": "37f497665f0e436b0f0f1774bcdd188b7b4d18b3",
+        "original_name": "mcp-diagnostic-backpressure-runtime-head-ci-9418382cfbabee1fe80501b02d53c8d9cfd4bab3-1",
+        "run": 47237870470,
+        "sha256": "2d100390c6c096c8d4b9eefe5387be93a6b45ba0fe3bbec121be64f8ba364759"
+      }
+    }
+  ],
+  "common_tree": "16636b86ff8632d18444d9ff1b61c54b88cd8726",
+  "complete_readback_log": {
+    "bytes": 195502,
+    "git_blob": "ea715a82a326f5ef3c10eb1032419fb9e4b4d276",
+    "sha256": "2a22707d045e0d76282e66cbfe60e2eaa8b180addcf9ecffe31f27fad8e8349f"
+  },
+  "elapsed_ns": 971053166,
+  "jobs": [
+    {
+      "actual_pass_ids": [
+        {
+          "complete_unique_original_ids_checked": true,
+          "ordered_ids": {
+            "bytes": 342396,
+            "git_blob": "101b52c44bf65ec4f09ef62f7b7eb5be09397385",
+            "sha256": "4fdeac5ee344ab5f187bb893acf13d610b05c373708cca78952db1c6993fa372"
+          },
+          "tests": 2754
+        },
+        {
+          "complete_unique_original_ids_checked": true,
+          "ordered_ids": {
+            "bytes": 337155,
+            "git_blob": "f21708de0f151bf3e545efeb62236a36d2fbf5af",
+            "sha256": "a5a79707403a74b95cfaaf420b92ece875c2d4f7adea40b19289b07c6a3d9c63"
+          },
+          "tests": 2708
+        }
+      ],
+      "api_job": {
+        "check_run_url": "https://api.github.com/repos/TrillionniumFoundation/hepta-runtime/check-runs/144721306012",
+        "completed_at": "2026-12-04T02:20:55Z",
+        "conclusion": "success",
+        "created_at": "2026-12-04T00:39:42Z",
+        "head_branch": "codex/hia-runtime-current-r-20261203-a0c846c577cc-v11",
+        "head_sha": "6f91f697f1025281f428267b1a871d46bc71fdec",
+        "html_url": "https://github.com/TrillionniumFoundation/hepta-runtime/actions/runs/47237816893/job/144721306012",
+        "id": 144721306012,
+        "labels": [
+          "ubuntu-24.04"
+        ],
+        "name": "Rust exact-head validation",
+        "node_id": "CR_kwDOU4ANVc8AAAAhsg_hnA",
+        "run_attempt": 1,
+        "run_id": 47237816893,
+        "run_url": "https://api.github.com/repos/TrillionniumFoundation/hepta-runtime/actions/runs/47237816893",
+        "runner_group_id": 0,
+        "runner_group_name": "GitHub Actions",
+        "runner_id": 1000496886,
+        "runner_name": "GitHub Actions 1000496886",
+        "started_at": "2026-12-04T00:39:46Z",
+        "status": "completed",
+        "steps": [
+          {
+            "completed_at": "2026-12-04T00:39:47Z",
+            "conclusion": "success",
+            "name": "Set up job",
+            "number": 1,
+            "started_at": "2026-12-04T00:39:47Z",
+            "status": "completed"
+          },
+          {
+            "completed_at": "2026-12-04T00:39:59Z",
+            "conclusion": "success",
+            "name": "Checkout exact source HEAD",
+            "number": 2,
+            "started_at": "2026-12-04T00:39:47Z",
+            "status": "completed"
+          },
+          {
+            "completed_at": "2026-12-04T00:39:59Z",
+            "conclusion": "success",
+            "name": "Verify checked-out source identity",
+            "number": 3,
+            "started_at": "2026-12-04T00:39:59Z",
+            "status": "completed"
+          },
+          {
+            "completed_at": "2026-12-04T00:40:10Z",
+            "conclusion": "success",
+            "name": "Install pinned Rust toolchain",
+            "number": 4,
+            "started_at": "2026-12-04T00:39:59Z",
+            "status": "completed"
+          },
+          {
+            "completed_at": "2026-12-04T00:40:19Z",
+            "conclusion": "success",
+            "name": "Local qualification guard regressions",
+            "number": 5,
+            "started_at": "2026-12-04T00:40:10Z",
+            "status": "completed"
+          },
+          {
+            "completed_at": "2026-12-04T00:40:22Z",
+            "conclusion": "success",
+            "name": "Format",
+            "number": 6,
+            "started_at": "2026-12-04T00:40:19Z",
+            "status": "completed"
+          },
+          {
+            "completed_at": "2026-12-04T00:43:19Z",
+            "conclusion": "success",
+            "name": "Check all targets",
+            "number": 7,
+            "started_at": "2026-12-04T00:40:22Z",
+            "status": "completed"
+          },
+          {
+            "completed_at": "2026-12-04T00:44:47Z",
+            "conclusion": "success",
+            "name": "Check all targets without remote filesystem",
+            "number": 8,
+            "started_at": "2026-12-04T00:43:19Z",
+            "status": "completed"
+          },
+          {
+            "completed_at": "2026-12-04T00:46:12Z",
+            "conclusion": "success",
+            "name": "Clippy",
+            "number": 9,
+            "started_at": "2026-12-04T00:44:47Z",
+            "status": "completed"
+          },
+          {
+            "completed_at": "2026-12-04T00:47:34Z",
+            "conclusion": "success",
+            "name": "Clippy without remote filesystem",
+            "number": 10,
+            "started_at": "2026-12-04T00:46:12Z",
+            "status": "completed"
+          },
+          {
+            "completed_at": "2026-12-04T00:57:17Z",
+            "conclusion": "success",
+            "name": "Install pinned nextest",
+            "number": 11,
+            "started_at": "2026-12-04T00:47:34Z",
+            "status": "completed"
+          },
+          {
+            "completed_at": "2026-12-04T00:57:27Z",
+            "conclusion": "success",
+            "name": "Install integration test tools",
+            "number": 12,
+            "started_at": "2026-12-04T00:57:17Z",
+            "status": "completed"
+          },
+          {
+            "completed_at": "2026-12-04T01:36:11Z",
+            "conclusion": "success",
+            "name": "Test in isolated processes",
+            "number": 13,
+            "started_at": "2026-12-04T00:57:27Z",
+            "status": "completed"
+          },
+          {
+            "completed_at": "2026-12-04T01:36:12Z",
+            "conclusion": "success",
+            "name": "Descriptor-relative file safety",
+            "number": 14,
+            "started_at": "2026-12-04T01:36:11Z",
+            "status": "completed"
+          },
+          {
+            "completed_at": "2026-12-04T01:36:12Z",
+            "conclusion": "success",
+            "name": "Frozen REA local mapping checks",
+            "number": 15,
+            "started_at": "2026-12-04T01:36:12Z",
+            "status": "completed"
+          },
+          {
+            "completed_at": "2026-12-04T01:36:21Z",
+            "conclusion": "success",
+            "name": "REA qualification evidence regressions",
+            "number": 16,
+            "started_at": "2026-12-04T01:36:12Z",
+            "status": "completed"
+          },
+          {
+            "completed_at": "2026-12-04T01:37:33Z",
+            "conclusion": "success",
+            "name": "Control-plane regression",
+            "number": 17,
+            "started_at": "2026-12-04T01:36:21Z",
+            "status": "completed"
+          },
+          {
+            "completed_at": "2026-12-04T01:37:38Z",
+            "conclusion": "success",
+            "name": "X230 qualification evidence regressions",
+            "number": 18,
+            "started_at": "2026-12-04T01:37:33Z",
+            "status": "completed"
+          },
+          {
+            "completed_at": "2026-12-04T01:37:54Z",
+            "conclusion": "success",
+            "name": "Unbounded ingress and collector regressions",
+            "number": 19,
+            "started_at": "2026-12-04T01:37:38Z",
+            "status": "completed"
+          },
+          {
+            "completed_at": "2026-12-04T02:08:53Z",
+            "conclusion": "success",
+            "name": "Test without remote filesystem in isolated processes",
+            "number": 20,
+            "started_at": "2026-12-04T01:37:54Z",
+            "status": "completed"
+          },
+          {
+            "completed_at": "2026-12-04T02:20:48Z",
+            "conclusion": "success",
+            "name": "Release build",
+            "number": 21,
+            "started_at": "2026-12-04T02:08:53Z",
+            "status": "completed"
+          },
+          {
+            "completed_at": "2026-12-04T02:20:48Z",
+            "conclusion": "success",
+            "name": "Release JavaScript MCP cancellation and recovery",
+            "number": 22,
+            "started_at": "2026-12-04T02:20:48Z",
+            "status": "completed"
+          },
+          {
+            "completed_at": "2026-12-04T02:20:49Z",
+            "conclusion": "success",
+            "name": "Retain JavaScript cancellation evidence",
+            "number": 23,
+            "started_at": "2026-12-04T02:20:48Z",
+            "status": "completed"
+          },
+          {
+            "completed_at": "2026-12-04T02:20:49Z",
+            "conclusion": "success",
+            "name": "Release binary REA parser and Linux syscall-denial smoke",
+            "number": 24,
+            "started_at": "2026-12-04T02:20:49Z",
+            "status": "completed"
+          },
+          {
+            "completed_at": "2026-12-04T02:20:49Z",
+            "conclusion": "success",
+            "name": "Independent Python ZIP writer to shipped Rust worker static checks",
+            "number": 25,
+            "started_at": "2026-12-04T02:20:49Z",
+            "status": "completed"
+          },
+          {
+            "completed_at": "2026-12-04T02:20:50Z",
+            "conclusion": "success",
+            "name": "Retain independent static ZIP fixtures and result",
+            "number": 26,
+            "started_at": "2026-12-04T02:20:49Z",
+            "status": "completed"
+          },
+          {
+            "completed_at": "2026-12-04T02:20:51Z",
+            "conclusion": "success",
+            "name": "Release MCP replies under stderr backpressure",
+            "number": 27,
+            "started_at": "2026-12-04T02:20:50Z",
+            "status": "completed"
+          },
+          {
+            "completed_at": "2026-12-04T02:20:52Z",
+            "conclusion": "success",
+            "name": "Retain original stderr backpressure evidence",
+            "number": 28,
+            "started_at": "2026-12-04T02:20:51Z",
+            "status": "completed"
+          },
+          {
+            "completed_at": "2026-12-04T02:20:53Z",
+            "conclusion": "success",
+            "name": "Post Checkout exact source HEAD",
+            "number": 56,
+            "started_at": "2026-12-04T02:20:52Z",
+            "status": "completed"
+          },
+          {
+            "completed_at": "2026-12-04T02:20:53Z",
+            "conclusion": "success",
+            "name": "Complete job",
+            "number": 57,
+            "started_at": "2026-12-04T02:20:53Z",
+            "status": "completed"
+          }
+        ],
+        "url": "https://api.github.com/repos/TrillionniumFoundation/hepta-runtime/actions/jobs/144721306012",
+        "workflow_name": "Hepta Runtime CI"
+      },
+      "api_whole_job_elapsed_seconds": 6069.0,
+      "checked_out_commit": "6f91f697f1025281f428267b1a871d46bc71fdec",
+      "job": 144721306012,
+      "nextest_summaries": [
+        [
+          "291.781",
+          "2754",
+          "2754",
+          "46"
+        ],
+        [
+          "289.945",
+          "2708",
+          "2708",
+          "34"
+        ]
+      ],
+      "original_log": {
+        "bytes": 1324834,
+        "git_blob": "bb8a5d660d6f61fd3a0acd09a3f0cf4214027e91",
+        "sha256": "9054fc5b0665f1e61bea53174026762195af3fe7d5b61f30d28ae36e01135fd8"
+      },
+      "original_test_skips_not_promoted_to_pass": [
+        46,
+        34
+      ],
+      "original_whole_job_limit_seconds": 9000,
+      "run": 47237816893,
+      "scope": "push",
+      "whole_original_commands_present": [
+        "cargo fmt --all -- --check",
+        "cargo check --locked --all-targets --all-features",
+        "cargo check --locked --all-targets --no-default-features",
+        "cargo clippy --locked --all-targets --all-features -- -D warnings",
+        "cargo clippy --locked --all-targets --no-default-features -- -D warnings",
+        "cargo install --locked --version '=0.9.137' cargo-nextest",
+        "cargo nextest run --locked --all-targets --all-features",
+        "cargo nextest run --locked --all-targets --no-default-features",
+        "--test-threads 1 --retries 0 --no-fail-fast",
+        "cargo build --locked --all-features --release --bins --examples"
+      ]
+    },
+    {
+      "actual_pass_ids": [
+        {
+          "complete_unique_original_ids_checked": true,
+          "ordered_ids": {
+            "bytes": 342396,
+            "git_blob": "101b52c44bf65ec4f09ef62f7b7eb5be09397385",
+            "sha256": "4fdeac5ee344ab5f187bb893acf13d610b05c373708cca78952db1c6993fa372"
+          },
+          "tests": 2754
+        },
+        {
+          "complete_unique_original_ids_checked": true,
+          "ordered_ids": {
+            "bytes": 337155,
+            "git_blob": "f21708de0f151bf3e545efeb62236a36d2fbf5af",
+            "sha256": "a5a79707403a74b95cfaaf420b92ece875c2d4f7adea40b19289b07c6a3d9c63"
+          },
+          "tests": 2708
+        }
+      ],
+      "api_job": {
+        "check_run_url": "https://api.github.com/repos/TrillionniumFoundation/hepta-runtime/check-runs/144721521002",
+        "completed_at": "2026-12-04T02:04:45Z",
+        "conclusion": "success",
+        "created_at": "2026-12-04T00:40:17Z",
+        "head_branch": "codex/hia-runtime-current-r-20261203-a0c846c577cc-v11",
+        "head_sha": "6f91f697f1025281f428267b1a871d46bc71fdec",
+        "html_url": "https://github.com/TrillionniumFoundation/hepta-runtime/actions/runs/47237870470/job/144721521002",
+        "id": 144721521002,
+        "labels": [
+          "ubuntu-24.04"
+        ],
+        "name": "Rust exact-head validation",
+        "node_id": "CR_kwDOU4ANVc8AAAAhshMpag",
+        "run_attempt": 1,
+        "run_id": 47237870470,
+        "run_url": "https://api.github.com/repos/TrillionniumFoundation/hepta-runtime/actions/runs/47237870470",
+        "runner_group_id": 0,
+        "runner_group_name": "GitHub Actions",
+        "runner_id": 1000496889,
+        "runner_name": "GitHub Actions 1000496889",
+        "started_at": "2026-12-04T00:40:20Z",
+        "status": "completed",
+        "steps": [
+          {
+            "completed_at": "2026-12-04T00:40:22Z",
+            "conclusion": "success",
+            "name": "Set up job",
+            "number": 1,
+            "started_at": "2026-12-04T00:40:21Z",
+            "status": "completed"
+          },
+          {
+            "completed_at": "2026-12-04T00:40:34Z",
+            "conclusion": "success",
+            "name": "Checkout exact source HEAD",
+            "number": 2,
+            "started_at": "2026-12-04T00:40:22Z",
+            "status": "completed"
+          },
+          {
+            "completed_at": "2026-12-04T00:40:34Z",
+            "conclusion": "success",
+            "name": "Verify checked-out source identity",
+            "number": 3,
+            "started_at": "2026-12-04T00:40:34Z",
+            "status": "completed"
+          },
+          {
+            "completed_at": "2026-12-04T00:40:42Z",
+            "conclusion": "success",
+            "name": "Install pinned Rust toolchain",
+            "number": 4,
+            "started_at": "2026-12-04T00:40:34Z",
+            "status": "completed"
+          },
+          {
+            "completed_at": "2026-12-04T00:40:51Z",
+            "conclusion": "success",
+            "name": "Local qualification guard regressions",
+            "number": 5,
+            "started_at": "2026-12-04T00:40:42Z",
+            "status": "completed"
+          },
+          {
+            "completed_at": "2026-12-04T00:40:53Z",
+            "conclusion": "success",
+            "name": "Format",
+            "number": 6,
+            "started_at": "2026-12-04T00:40:51Z",
+            "status": "completed"
+          },
+          {
+            "completed_at": "2026-12-04T00:43:30Z",
+            "conclusion": "success",
+            "name": "Check all targets",
+            "number": 7,
+            "started_at": "2026-12-04T00:40:53Z",
+            "status": "completed"
+          },
+          {
+            "completed_at": "2026-12-04T00:44:45Z",
+            "conclusion": "success",
+            "name": "Check all targets without remote filesystem",
+            "number": 8,
+            "started_at": "2026-12-04T00:43:30Z",
+            "status": "completed"
+          },
+          {
+            "completed_at": "2026-12-04T00:46:01Z",
+            "conclusion": "success",
+            "name": "Clippy",
+            "number": 9,
+            "started_at": "2026-12-04T00:44:45Z",
+            "status": "completed"
+          },
+          {
+            "completed_at": "2026-12-04T00:47:15Z",
+            "conclusion": "success",
+            "name": "Clippy without remote filesystem",
+            "number": 10,
+            "started_at": "2026-12-04T00:46:01Z",
+            "status": "completed"
+          },
+          {
+            "completed_at": "2026-12-04T00:55:06Z",
+            "conclusion": "success",
+            "name": "Install pinned nextest",
+            "number": 11,
+            "started_at": "2026-12-04T00:47:15Z",
+            "status": "completed"
+          },
+          {
+            "completed_at": "2026-12-04T00:55:15Z",
+            "conclusion": "success",
+            "name": "Install integration test tools",
+            "number": 12,
+            "started_at": "2026-12-04T00:55:06Z",
+            "status": "completed"
+          },
+          {
+            "completed_at": "2026-12-04T01:27:38Z",
+            "conclusion": "success",
+            "name": "Test in isolated processes",
+            "number": 13,
+            "started_at": "2026-12-04T00:55:15Z",
+            "status": "completed"
+          },
+          {
+            "completed_at": "2026-12-04T01:27:38Z",
+            "conclusion": "success",
+            "name": "Descriptor-relative file safety",
+            "number": 14,
+            "started_at": "2026-12-04T01:27:38Z",
+            "status": "completed"
+          },
+          {
+            "completed_at": "2026-12-04T01:27:39Z",
+            "conclusion": "success",
+            "name": "Frozen REA local mapping checks",
+            "number": 15,
+            "started_at": "2026-12-04T01:27:38Z",
+            "status": "completed"
+          },
+          {
+            "completed_at": "2026-12-04T01:27:50Z",
+            "conclusion": "success",
+            "name": "REA qualification evidence regressions",
+            "number": 16,
+            "started_at": "2026-12-04T01:27:39Z",
+            "status": "completed"
+          },
+          {
+            "completed_at": "2026-12-04T01:29:01Z",
+            "conclusion": "success",
+            "name": "Control-plane regression",
+            "number": 17,
+            "started_at": "2026-12-04T01:27:50Z",
+            "status": "completed"
+          },
+          {
+            "completed_at": "2026-12-04T01:29:06Z",
+            "conclusion": "success",
+            "name": "X230 qualification evidence regressions",
+            "number": 18,
+            "started_at": "2026-12-04T01:29:01Z",
+            "status": "completed"
+          },
+          {
+            "completed_at": "2026-12-04T01:29:23Z",
+            "conclusion": "success",
+            "name": "Unbounded ingress and collector regressions",
+            "number": 19,
+            "started_at": "2026-12-04T01:29:06Z",
+            "status": "completed"
+          },
+          {
+            "completed_at": "2026-12-04T01:55:15Z",
+            "conclusion": "success",
+            "name": "Test without remote filesystem in isolated processes",
+            "number": 20,
+            "started_at": "2026-12-04T01:29:23Z",
+            "status": "completed"
+          },
+          {
+            "completed_at": "2026-12-04T02:04:35Z",
+            "conclusion": "success",
+            "name": "Release build",
+            "number": 21,
+            "started_at": "2026-12-04T01:55:15Z",
+            "status": "completed"
+          },
+          {
+            "completed_at": "2026-12-04T02:04:36Z",
+            "conclusion": "success",
+            "name": "Release JavaScript MCP cancellation and recovery",
+            "number": 22,
+            "started_at": "2026-12-04T02:04:35Z",
+            "status": "completed"
+          },
+          {
+            "completed_at": "2026-12-04T02:04:38Z",
+            "conclusion": "success",
+            "name": "Retain JavaScript cancellation evidence",
+            "number": 23,
+            "started_at": "2026-12-04T02:04:36Z",
+            "status": "completed"
+          },
+          {
+            "completed_at": "2026-12-04T02:04:38Z",
+            "conclusion": "success",
+            "name": "Release binary REA parser and Linux syscall-denial smoke",
+            "number": 24,
+            "started_at": "2026-12-04T02:04:38Z",
+            "status": "completed"
+          },
+          {
+            "completed_at": "2026-12-04T02:04:38Z",
+            "conclusion": "success",
+            "name": "Independent Python ZIP writer to shipped Rust worker static checks",
+            "number": 25,
+            "started_at": "2026-12-04T02:04:38Z",
+            "status": "completed"
+          },
+          {
+            "completed_at": "2026-12-04T02:04:39Z",
+            "conclusion": "success",
+            "name": "Retain independent static ZIP fixtures and result",
+            "number": 26,
+            "started_at": "2026-12-04T02:04:38Z",
+            "status": "completed"
+          },
+          {
+            "completed_at": "2026-12-04T02:04:41Z",
+            "conclusion": "success",
+            "name": "Release MCP replies under stderr backpressure",
+            "number": 27,
+            "started_at": "2026-12-04T02:04:39Z",
+            "status": "completed"
+          },
+          {
+            "completed_at": "2026-12-04T02:04:42Z",
+            "conclusion": "success",
+            "name": "Retain original stderr backpressure evidence",
+            "number": 28,
+            "started_at": "2026-12-04T02:04:41Z",
+            "status": "completed"
+          },
+          {
+            "completed_at": "2026-12-04T02:04:43Z",
+            "conclusion": "success",
+            "name": "Post Checkout exact source HEAD",
+            "number": 56,
+            "started_at": "2026-12-04T02:04:42Z",
+            "status": "completed"
+          },
+          {
+            "completed_at": "2026-12-04T02:04:43Z",
+            "conclusion": "success",
+            "name": "Complete job",
+            "number": 57,
+            "started_at": "2026-12-04T02:04:43Z",
+            "status": "completed"
+          }
+        ],
+        "url": "https://api.github.com/repos/TrillionniumFoundation/hepta-runtime/actions/jobs/144721521002",
+        "workflow_name": "Hepta Runtime CI"
+      },
+      "api_whole_job_elapsed_seconds": 5065.0,
+      "checked_out_commit": "6f91f697f1025281f428267b1a871d46bc71fdec",
+      "job": 144721521002,
+      "nextest_summaries": [
+        [
+          "304.678",
+          "2754",
+          "2754",
+          "46"
+        ],
+        [
+          "317.316",
+          "2708",
+          "2708",
+          "34"
+        ]
+      ],
+      "original_log": {
+        "bytes": 1324254,
+        "git_blob": "37f497665f0e436b0f0f1774bcdd188b7b4d18b3",
+        "sha256": "79584caf1d581b587f08a2f3018f635af10bdce09f9c271c40baf7805573a68e"
+      },
+      "original_test_skips_not_promoted_to_pass": [
+        46,
+        34
+      ],
+      "original_whole_job_limit_seconds": 9000,
+      "run": 47237870470,
+      "scope": "pr-exact",
+      "whole_original_commands_present": [
+        "cargo fmt --all -- --check",
+        "cargo check --locked --all-targets --all-features",
+        "cargo check --locked --all-targets --no-default-features",
+        "cargo clippy --locked --all-targets --all-features -- -D warnings",
+        "cargo clippy --locked --all-targets --no-default-features -- -D warnings",
+        "cargo install --locked --version '=0.9.137' cargo-nextest",
+        "cargo nextest run --locked --all-targets --all-features",
+        "cargo nextest run --locked --all-targets --no-default-features",
+        "--test-threads 1 --retries 0 --no-fail-fast",
+        "cargo build --locked --all-features --release --bins --examples"
+      ]
+    },
+    {
+      "actual_pass_ids": [
+        {
+          "complete_unique_original_ids_checked": true,
+          "ordered_ids": {
+            "bytes": 342396,
+            "git_blob": "101b52c44bf65ec4f09ef62f7b7eb5be09397385",
+            "sha256": "4fdeac5ee344ab5f187bb893acf13d610b05c373708cca78952db1c6993fa372"
+          },
+          "tests": 2754
+        },
+        {
+          "complete_unique_original_ids_checked": true,
+          "ordered_ids": {
+            "bytes": 337155,
+            "git_blob": "f21708de0f151bf3e545efeb62236a36d2fbf5af",
+            "sha256": "a5a79707403a74b95cfaaf420b92ece875c2d4f7adea40b19289b07c6a3d9c63"
+          },
+          "tests": 2708
+        }
+      ],
+      "api_job": {
+        "check_run_url": "https://api.github.com/repos/TrillionniumFoundation/hepta-runtime/check-runs/144721520483",
+        "completed_at": "2026-12-04T02:26:57Z",
+        "conclusion": "success",
+        "created_at": "2026-12-04T00:40:17Z",
+        "head_branch": "codex/hia-runtime-current-r-20261203-a0c846c577cc-v11",
+        "head_sha": "6f91f697f1025281f428267b1a871d46bc71fdec",
+        "html_url": "https://github.com/TrillionniumFoundation/hepta-runtime/actions/runs/47237870470/job/144721520483",
+        "id": 144721520483,
+        "labels": [
+          "ubuntu-24.04"
+        ],
+        "name": "Rust prospective-merge validation",
+        "node_id": "CR_kwDOU4ANVc8AAAAhshMnYw",
+        "run_attempt": 1,
+        "run_id": 47237870470,
+        "run_url": "https://api.github.com/repos/TrillionniumFoundation/hepta-runtime/actions/runs/47237870470",
+        "runner_group_id": 0,
+        "runner_group_name": "GitHub Actions",
+        "runner_id": 1000496888,
+        "runner_name": "GitHub Actions 1000496888",
+        "started_at": "2026-12-04T00:40:20Z",
+        "status": "completed",
+        "steps": [
+          {
+            "completed_at": "2026-12-04T00:40:22Z",
+            "conclusion": "success",
+            "name": "Set up job",
+            "number": 1,
+            "started_at": "2026-12-04T00:40:21Z",
+            "status": "completed"
+          },
+          {
+            "completed_at": "2026-12-04T00:40:35Z",
+            "conclusion": "success",
+            "name": "Checkout GitHub prospective merge",
+            "number": 2,
+            "started_at": "2026-12-04T00:40:22Z",
+            "status": "completed"
+          },
+          {
+            "completed_at": "2026-12-04T00:40:35Z",
+            "conclusion": "success",
+            "name": "Verify checked-out merge identity",
+            "number": 3,
+            "started_at": "2026-12-04T00:40:35Z",
+            "status": "completed"
+          },
+          {
+            "completed_at": "2026-12-04T00:40:45Z",
+            "conclusion": "success",
+            "name": "Install pinned Rust toolchain",
+            "number": 4,
+            "started_at": "2026-12-04T00:40:35Z",
+            "status": "completed"
+          },
+          {
+            "completed_at": "2026-12-04T00:40:55Z",
+            "conclusion": "success",
+            "name": "Local qualification guard regressions",
+            "number": 5,
+            "started_at": "2026-12-04T00:40:45Z",
+            "status": "completed"
+          },
+          {
+            "completed_at": "2026-12-04T00:40:57Z",
+            "conclusion": "success",
+            "name": "Format",
+            "number": 6,
+            "started_at": "2026-12-04T00:40:55Z",
+            "status": "completed"
+          },
+          {
+            "completed_at": "2026-12-04T00:44:26Z",
+            "conclusion": "success",
+            "name": "Check all targets",
+            "number": 7,
+            "started_at": "2026-12-04T00:40:57Z",
+            "status": "completed"
+          },
+          {
+            "completed_at": "2026-12-04T00:46:04Z",
+            "conclusion": "success",
+            "name": "Check all targets without remote filesystem",
+            "number": 8,
+            "started_at": "2026-12-04T00:44:26Z",
+            "status": "completed"
+          },
+          {
+            "completed_at": "2026-12-04T00:47:35Z",
+            "conclusion": "success",
+            "name": "Clippy",
+            "number": 9,
+            "started_at": "2026-12-04T00:46:04Z",
+            "status": "completed"
+          },
+          {
+            "completed_at": "2026-12-04T00:49:04Z",
+            "conclusion": "success",
+            "name": "Clippy without remote filesystem",
+            "number": 10,
+            "started_at": "2026-12-04T00:47:35Z",
+            "status": "completed"
+          },
+          {
+            "completed_at": "2026-12-04T00:59:16Z",
+            "conclusion": "success",
+            "name": "Install pinned nextest",
+            "number": 11,
+            "started_at": "2026-12-04T00:49:04Z",
+            "status": "completed"
+          },
+          {
+            "completed_at": "2026-12-04T01:00:00Z",
+            "conclusion": "success",
+            "name": "Install integration test tools",
+            "number": 12,
+            "started_at": "2026-12-04T00:59:16Z",
+            "status": "completed"
+          },
+          {
+            "completed_at": "2026-12-04T01:40:54Z",
+            "conclusion": "success",
+            "name": "Test in isolated processes",
+            "number": 13,
+            "started_at": "2026-12-04T01:00:00Z",
+            "status": "completed"
+          },
+          {
+            "completed_at": "2026-12-04T02:12:58Z",
+            "conclusion": "success",
+            "name": "Test without remote filesystem in isolated processes",
+            "number": 14,
+            "started_at": "2026-12-04T01:40:54Z",
+            "status": "completed"
+          },
+          {
+            "completed_at": "2026-12-04T02:12:58Z",
+            "conclusion": "success",
+            "name": "Descriptor-relative file safety",
+            "number": 15,
+            "started_at": "2026-12-04T02:12:58Z",
+            "status": "completed"
+          },
+          {
+            "completed_at": "2026-12-04T02:12:59Z",
+            "conclusion": "success",
+            "name": "Frozen REA local mapping checks",
+            "number": 16,
+            "started_at": "2026-12-04T02:12:58Z",
+            "status": "completed"
+          },
+          {
+            "completed_at": "2026-12-04T02:13:08Z",
+            "conclusion": "success",
+            "name": "REA qualification evidence regressions",
+            "number": 17,
+            "started_at": "2026-12-04T02:12:59Z",
+            "status": "completed"
+          },
+          {
+            "completed_at": "2026-12-04T02:14:25Z",
+            "conclusion": "success",
+            "name": "Control-plane regression",
+            "number": 18,
+            "started_at": "2026-12-04T02:13:08Z",
+            "status": "completed"
+          },
+          {
+            "completed_at": "2026-12-04T02:14:30Z",
+            "conclusion": "success",
+            "name": "X230 qualification evidence regressions",
+            "number": 19,
+            "started_at": "2026-12-04T02:14:25Z",
+            "status": "completed"
+          },
+          {
+            "completed_at": "2026-12-04T02:26:51Z",
+            "conclusion": "success",
+            "name": "Release build",
+            "number": 20,
+            "started_at": "2026-12-04T02:14:30Z",
+            "status": "completed"
+          },
+          {
+            "completed_at": "2026-12-04T02:26:51Z",
+            "conclusion": "success",
+            "name": "Release JavaScript MCP cancellation and recovery",
+            "number": 21,
+            "started_at": "2026-12-04T02:26:51Z",
+            "status": "completed"
+          },
+          {
+            "completed_at": "2026-12-04T02:26:52Z",
+            "conclusion": "success",
+            "name": "Retain JavaScript cancellation evidence",
+            "number": 22,
+            "started_at": "2026-12-04T02:26:51Z",
+            "status": "completed"
+          },
+          {
+            "completed_at": "2026-12-04T02:26:53Z",
+            "conclusion": "success",
+            "name": "Release MCP replies under stderr backpressure",
+            "number": 23,
+            "started_at": "2026-12-04T02:26:52Z",
+            "status": "completed"
+          },
+          {
+            "completed_at": "2026-12-04T02:26:54Z",
+            "conclusion": "success",
+            "name": "Retain original stderr backpressure evidence",
+            "number": 24,
+            "started_at": "2026-12-04T02:26:53Z",
+            "status": "completed"
+          },
+          {
+            "completed_at": "2026-12-04T02:26:54Z",
+            "conclusion": "success",
+            "name": "Post Checkout GitHub prospective merge",
+            "number": 48,
+            "started_at": "2026-12-04T02:26:54Z",
+            "status": "completed"
+          },
+          {
+            "completed_at": "2026-12-04T02:26:54Z",
+            "conclusion": "success",
+            "name": "Complete job",
+            "number": 49,
+            "started_at": "2026-12-04T02:26:54Z",
+            "status": "completed"
+          }
+        ],
+        "url": "https://api.github.com/repos/TrillionniumFoundation/hepta-runtime/actions/jobs/144721520483",
+        "workflow_name": "Hepta Runtime CI"
+      },
+      "api_whole_job_elapsed_seconds": 6397.0,
+      "checked_out_commit": "9418382cfbabee1fe80501b02d53c8d9cfd4bab3",
+      "job": 144721520483,
+      "nextest_summaries": [
+        [
+          "301.012",
+          "2754",
+          "2754",
+          "46"
+        ],
+        [
+          "297.189",
+          "2708",
+          "2708",
+          "34"
+        ]
+      ],
+      "original_log": {
+        "bytes": 1307242,
+        "git_blob": "3b07313821e86d8dcf5bedb8a57f53db1f1c7e0e",
+        "sha256": "edda5f7a9ab30988f982e2cb2baa3c51f1dd433697e8b28daa1c3af65de7d8ed"
+      },
+      "original_test_skips_not_promoted_to_pass": [
+        46,
+        34
+      ],
+      "original_whole_job_limit_seconds": 9000,
+      "run": 47237870470,
+      "scope": "pr-merge",
+      "whole_original_commands_present": [
+        "cargo fmt --all -- --check",
+        "cargo check --locked --all-targets --all-features",
+        "cargo check --locked --all-targets --no-default-features",
+        "cargo clippy --locked --all-targets --all-features -- -D warnings",
+        "cargo clippy --locked --all-targets --no-default-features -- -D warnings",
+        "cargo install --locked --version '=0.9.137' cargo-nextest",
+        "cargo nextest run --locked --all-targets --all-features",
+        "cargo nextest run --locked --all-targets --no-default-features",
+        "--test-threads 1 --retries 0 --no-fail-fast",
+        "cargo build --locked --all-features --release --bins --examples"
+      ]
+    }
+  ],
+  "mac_or_native_installed_qualification_inherited": false,
+  "original_ci_workflow": {
+    "bytes": 24286,
+    "git_blob": "1f6e824c442b818510f96676ec9050b3fd629298",
+    "sha256": "f118873c70bc6a945bce75f902eb18f1ce1451034d2235b8aa333f5a124339b4"
+  },
+  "product_commands_rerun_by_this_review": false,
+  "prospective_merge": "9418382cfbabee1fe80501b02d53c8d9cfd4bab3",
+  "readback": {
+    "artifact_code_executed": false,
+    "capsules": {
+      "rust-15797400163": {
+        "decoded": {
+          "bytes": 212663,
+          "sha256": "8319cd18e123f010d0dc86edb4ddfaf46991d9846baef2ba652676ceafd5049d"
+        },
+        "gzip": {
+          "bytes": 12303,
+          "sha256": "79572526b0d6184de8fc0581903eeba402f8b233fcd749695b13d28254bcf94b"
+        }
+      },
+      "rust-15797730049": {
+        "decoded": {
+          "bytes": 41976,
+          "sha256": "39f2681dd74312f7fd1a1a488e88576affff4124d306bdec10850e235f1d6ce8"
+        },
+        "gzip": {
+          "bytes": 8140,
+          "sha256": "350ad8df1eddba10d3466112fb2c34f1ffc1684cb4a999c60cef0195a41c35ca"
+        }
+      },
+      "rust-15798235003": {
+        "decoded": {
+          "bytes": 1509886,
+          "sha256": "0c1be0a1575c12af4341e1bdfa72ed4147873272a02750e66fa105d555532531"
+        },
+        "gzip": {
+          "bytes": 23891,
+          "sha256": "038b3caa6ecb82843b30581726d086ee000d1be9ad8bcb741b861a7a56fdb46e"
+        }
+      },
+      "rust-15799940628": {
+        "decoded": {
+          "bytes": 1509837,
+          "sha256": "19745120c7d7710e872b4cb8e4e1ad8244a95357d6e899eb98345f97e0426872"
+        },
+        "gzip": {
+          "bytes": 23850,
+          "sha256": "71913fb78aa48f63875c21096873c81e9599035fe8be7e307b86b73fe6b66399"
+        }
+      },
+      "rust-15800490633": {
+        "decoded": {
+          "bytes": 41971,
+          "sha256": "66aea368a10af9ffbd52ac8807d6e1e57bedee77705fd672bc5ef6710126ac04"
+        },
+        "gzip": {
+          "bytes": 8088,
+          "sha256": "1bd111cfce04fad1ee168554cb8e798c59a9a312ecfe4465281ab6f98130877f"
+        }
+      },
+      "rust-15800581052": {
+        "decoded": {
+          "bytes": 212658,
+          "sha256": "6d57930bc231fc2a826d1512c3228f4ca25818844d63ae6bd002031d77baf309"
+        },
+        "gzip": {
+          "bytes": 12253,
+          "sha256": "5e3766de17c05332fd468c1a100fdbc16ebb51c409c38f0a19c557c29584db92"
+        }
+      },
+      "rust-15801530807": {
+        "decoded": {
+          "bytes": 1509082,
+          "sha256": "df1fb512a2803f6afe45b92b6f8f74c41a267f114a506f711e6e2d93bf1eee48"
+        },
+        "gzip": {
+          "bytes": 23737,
+          "sha256": "0fb73baa856e30092243cde464cf12b9eb7506de4e914ecd0b2f48d9157726f0"
+        }
+      },
+      "rust-15803141061": {
+        "decoded": {
+          "bytes": 211899,
+          "sha256": "4b71629c7ab6325e98d29fcaddec51f723264c3ad168cfb188dd39f86bb4d7cf"
+        },
+        "gzip": {
+          "bytes": 11147,
+          "sha256": "be3ca68464198ff87f35a517161cb965ebc8726b26a6171f321697361af1f543"
+        }
+      }
+    },
+    "cases": [
+      {
+        "all_members_complete_crc_and_sha256": true,
+        "decoded_bytes": 135491,
+        "head": "6f91f697f1025281f428267b1a871d46bc71fdec",
+        "members": 13,
+        "members_read_elapsed_ns": 2321273,
+        "native_gate_qualified_by_this_reader": false,
+        "original": {
+          "artifact": 15800581052,
+          "bytes": 5385,
+          "conclusion": "success",
+          "job": 144721306012,
+          "label": "rust-15800581052",
+          "original_full_log_git": "bb8a5d660d6f61fd3a0acd09a3f0cf4214027e91",
+          "original_name": "mcp-diagnostic-backpressure-runtime-head-ci-6f91f697f1025281f428267b1a871d46bc71fdec-1",
+          "run": 47237816893,
+          "sha256": "579dc424635c09c116bd2de8298ac77784066d265504ec003413c5ff5f6a3a5f"
+        },
+        "selected_complete_bytes": 135491,
+        "selected_complete_members": 13,
+        "zip": {
+          "bytes": 5385,
+          "sha256": "579dc424635c09c116bd2de8298ac77784066d265504ec003413c5ff5f6a3a5f"
+        }
+      },
+      {
+        "all_members_complete_crc_and_sha256": true,
+        "decoded_bytes": 6272,
+        "head": "6f91f697f1025281f428267b1a871d46bc71fdec",
+        "members": 16,
+        "members_read_elapsed_ns": 1260629,
+        "native_gate_qualified_by_this_reader": false,
+        "original": {
+          "artifact": 15800490633,
+          "bytes": 5376,
+          "conclusion": "success",
+          "job": 144721306012,
+          "label": "rust-15800490633",
+          "original_full_log_git": "bb8a5d660d6f61fd3a0acd09a3f0cf4214027e91",
+          "original_name": "rea-zip-preview-6f91f697f1025281f428267b1a871d46bc71fdec-1",
+          "run": 47237816893,
+          "sha256": "cae2a110ea25a1a1b21597ab10c7c41eacbbae7d3c4a7955f6fcc59a8eaf03fc"
+        },
+        "selected_complete_bytes": 6272,
+        "selected_complete_members": 16,
+        "zip": {
+          "bytes": 5376,
+          "sha256": "cae2a110ea25a1a1b21597ab10c7c41eacbbae7d3c4a7955f6fcc59a8eaf03fc"
+        }
+      },
+      {
+        "all_members_complete_crc_and_sha256": true,
+        "decoded_bytes": 1108029,
+        "head": "6f91f697f1025281f428267b1a871d46bc71fdec",
+        "members": 14,
+        "members_read_elapsed_ns": 5539097,
+        "native_gate_qualified_by_this_reader": false,
+        "original": {
+          "artifact": 15799940628,
+          "bytes": 12336,
+          "conclusion": "success",
+          "job": 144721306012,
+          "label": "rust-15799940628",
+          "original_full_log_git": "bb8a5d660d6f61fd3a0acd09a3f0cf4214027e91",
+          "original_name": "rea-js-cancellation-runtime-head-ci-6f91f697f1025281f428267b1a871d46bc71fdec-1",
+          "run": 47237816893,
+          "sha256": "1b84beabe71b7c4441432fddff10eba0ccf73fdbec83ea35b22959fa1daae4c9"
+        },
+        "selected_complete_bytes": 1108029,
+        "selected_complete_members": 14,
+        "zip": {
+          "bytes": 12336,
+          "sha256": "1b84beabe71b7c4441432fddff10eba0ccf73fdbec83ea35b22959fa1daae4c9"
+        }
+      },
+      {
+        "all_members_complete_crc_and_sha256": true,
+        "decoded_bytes": 135490,
+        "head": "6f91f697f1025281f428267b1a871d46bc71fdec",
+        "members": 13,
+        "members_read_elapsed_ns": 1507480,
+        "native_gate_qualified_by_this_reader": false,
+        "original": {
+          "artifact": 15803141061,
+          "bytes": 5388,
+          "conclusion": "success",
+          "job": 144721520483,
+          "label": "rust-15803141061",
+          "original_full_log_git": "3b07313821e86d8dcf5bedb8a57f53db1f1c7e0e",
+          "original_name": "mcp-diagnostic-backpressure-runtime-merge-ci-9418382cfbabee1fe80501b02d53c8d9cfd4bab3-1",
+          "run": 47237870470,
+          "sha256": "f9a0455732f390f5c316d87a17b3a9abf393699e57e822c68722c603681a6374"
+        },
+        "selected_complete_bytes": 135490,
+        "selected_complete_members": 13,
+        "zip": {
+          "bytes": 5388,
+          "sha256": "f9a0455732f390f5c316d87a17b3a9abf393699e57e822c68722c603681a6374"
+        }
+      },
+      {
+        "all_members_complete_crc_and_sha256": true,
+        "decoded_bytes": 1108029,
+        "head": "6f91f697f1025281f428267b1a871d46bc71fdec",
+        "members": 14,
+        "members_read_elapsed_ns": 5273865,
+        "native_gate_qualified_by_this_reader": false,
+        "original": {
+          "artifact": 15801530807,
+          "bytes": 12346,
+          "conclusion": "success",
+          "job": 144721520483,
+          "label": "rust-15801530807",
+          "original_full_log_git": "3b07313821e86d8dcf5bedb8a57f53db1f1c7e0e",
+          "original_name": "rea-js-cancellation-runtime-merge-ci-9418382cfbabee1fe80501b02d53c8d9cfd4bab3-1",
+          "run": 47237870470,
+          "sha256": "a946698206a39cab6c9cbc40160136a04f331e4424a1437fdad7e3044f87d543"
+        },
+        "selected_complete_bytes": 1108029,
+        "selected_complete_members": 14,
+        "zip": {
+          "bytes": 12346,
+          "sha256": "a946698206a39cab6c9cbc40160136a04f331e4424a1437fdad7e3044f87d543"
+        }
+      },
+      {
+        "all_members_complete_crc_and_sha256": true,
+        "decoded_bytes": 1108063,
+        "head": "6f91f697f1025281f428267b1a871d46bc71fdec",
+        "members": 14,
+        "members_read_elapsed_ns": 4848672,
+        "native_gate_qualified_by_this_reader": false,
+        "original": {
+          "artifact": 15798235003,
+          "bytes": 12363,
+          "conclusion": "success",
+          "job": 144721521002,
+          "label": "rust-15798235003",
+          "original_full_log_git": "37f497665f0e436b0f0f1774bcdd188b7b4d18b3",
+          "original_name": "rea-js-cancellation-runtime-head-ci-9418382cfbabee1fe80501b02d53c8d9cfd4bab3-1",
+          "run": 47237870470,
+          "sha256": "7f19712f734e70590ad73c1b41df121b6d1c9eab439726730f0043f735294e12"
+        },
+        "selected_complete_bytes": 1108063,
+        "selected_complete_members": 14,
+        "zip": {
+          "bytes": 12363,
+          "sha256": "7f19712f734e70590ad73c1b41df121b6d1c9eab439726730f0043f735294e12"
+        }
+      },
+      {
+        "all_members_complete_crc_and_sha256": true,
+        "decoded_bytes": 6272,
+        "head": "6f91f697f1025281f428267b1a871d46bc71fdec",
+        "members": 16,
+        "members_read_elapsed_ns": 1180892,
+        "native_gate_qualified_by_this_reader": false,
+        "original": {
+          "artifact": 15797730049,
+          "bytes": 5376,
+          "conclusion": "success",
+          "job": 144721521002,
+          "label": "rust-15797730049",
+          "original_full_log_git": "37f497665f0e436b0f0f1774bcdd188b7b4d18b3",
+          "original_name": "rea-zip-preview-9418382cfbabee1fe80501b02d53c8d9cfd4bab3-1",
+          "run": 47237870470,
+          "sha256": "03115b4417c042731b6d73b735b4bb3be948277aa0e4425a6726b608d90058e3"
+        },
+        "selected_complete_bytes": 6272,
+        "selected_complete_members": 16,
+        "zip": {
+          "bytes": 5376,
+          "sha256": "03115b4417c042731b6d73b735b4bb3be948277aa0e4425a6726b608d90058e3"
+        }
+      },
+      {
+        "all_members_complete_crc_and_sha256": true,
+        "decoded_bytes": 135491,
+        "head": "6f91f697f1025281f428267b1a871d46bc71fdec",
+        "members": 13,
+        "members_read_elapsed_ns": 1526281,
+        "native_gate_qualified_by_this_reader": false,
+        "original": {
+          "artifact": 15797400163,
+          "bytes": 5384,
+          "conclusion": "success",
+          "job": 144721521002,
+          "label": "rust-15797400163",
+          "original_full_log_git": "37f497665f0e436b0f0f1774bcdd188b7b4d18b3",
+          "original_name": "mcp-diagnostic-backpressure-runtime-head-ci-9418382cfbabee1fe80501b02d53c8d9cfd4bab3-1",
+          "run": 47237870470,
+          "sha256": "2d100390c6c096c8d4b9eefe5387be93a6b45ba0fe3bbec121be64f8ba364759"
+        },
+        "selected_complete_bytes": 135491,
+        "selected_complete_members": 13,
+        "zip": {
+          "bytes": 5384,
+          "sha256": "2d100390c6c096c8d4b9eefe5387be93a6b45ba0fe3bbec121be64f8ba364759"
+        }
+      }
+    ],
+    "elapsed_ns": 13401649022,
+    "native_gate_qualified_by_this_reader": false,
+    "original_native_budgets_changed": false,
+    "passed": true,
+    "schema": "hepta.r8.original-readback-observer.v1",
+    "source_head": "6f91f697f1025281f428267b1a871d46bc71fdec"
+  },
+  "same_actual_release_image_sha256": "40e3ddea4214912a78f23c1cda1a87ccbcfc1828eeb46d55484b4fc118d8ecdc",
+  "schema": "hepta.r8.rust-original-complete-evidence-review.v1",
+  "source_head": "6f91f697f1025281f428267b1a871d46bc71fdec",
+  "status": "PASS",
+  "total_original_decoded_bytes": 3743137,
+  "total_original_members": 113
+}
