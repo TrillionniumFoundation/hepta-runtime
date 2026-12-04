@@ -402,7 +402,9 @@ def load_runtime(root, name):
     require(path.read_bytes() == expected, "consumer dependency differs from exact Runtime source: " + name)
     spec = importlib.util.spec_from_file_location(name.replace(".py", ""), path)
     module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
+    # -B still reads a timestamp-valid cache. Execute the bytes just admitted
+    # against Git, without reopening a pathname that may now name other bytes.
+    exec(compile(expected, str(path), "exec", dont_inherit=True), module.__dict__)
     return module
 
 

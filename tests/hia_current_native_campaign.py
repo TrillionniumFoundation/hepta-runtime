@@ -115,7 +115,7 @@ def load_runtime(root, name, expected_source):
     module = importlib.util.module_from_spec(spec)
     # -B prevents writes, but it still permits timestamp-valid bytecode reads.
     # Execute the exact admitted source buffer rather than a cached substitute.
-    exec(compile(expected, str(path), "exec"), module.__dict__)
+    exec(compile(expected, str(path), "exec", dont_inherit=True), module.__dict__)
     return module
 
 
