@@ -1,0 +1,33 @@
+test_actual_method_line_table_or_first_line_mutation_refuses (__main__.WholeOwnerSuccessorControls.test_actual_method_line_table_or_first_line_mutation_refuses) ... ok
+test_any_original_owner_segment_text_change_refuses (__main__.WholeOwnerSuccessorControls.test_any_original_owner_segment_text_change_refuses) ... ok
+test_exact_r8_source_needs_no_identity_edit (__main__.WholeOwnerSuccessorControls.test_exact_r8_source_needs_no_identity_edit) ... ERROR
+test_full_successor_pin_and_shifted_actual_method_positions_are_bound (__main__.WholeOwnerSuccessorControls.test_full_successor_pin_and_shifted_actual_method_positions_are_bound) ... ERROR
+test_reader_implementation_change_refuses_even_with_original_owner (__main__.WholeOwnerSuccessorControls.test_reader_implementation_change_refuses_even_with_original_owner) ... ok
+test_wrong_whole_owner_pin_refuses_before_derivation (__main__.WholeOwnerSuccessorControls.test_wrong_whole_owner_pin_refuses_before_derivation) ... ok
+
+======================================================================
+ERROR: test_exact_r8_source_needs_no_identity_edit (__main__.WholeOwnerSuccessorControls.test_exact_r8_source_needs_no_identity_edit)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/hia-original-reader-gate-integration-a0c846c577cc-v1/test_owner_successor.py", line 50, in test_exact_r8_source_needs_no_identity_edit
+    binding = actual.original_owner(owner(self.owner_raw, '/private/control/prepare.py'), self.owner_raw)
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/private/control/exact-reader.py", line 529, in original_owner
+  File "/private/control/exact-reader.py", line 48, in require
+ValueError: an original owner method was changed
+
+======================================================================
+ERROR: test_full_successor_pin_and_shifted_actual_method_positions_are_bound (__main__.WholeOwnerSuccessorControls.test_full_successor_pin_and_shifted_actual_method_positions_are_bound)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/hia-original-reader-gate-integration-a0c846c577cc-v1/test_owner_successor.py", line 61, in test_full_successor_pin_and_shifted_actual_method_positions_are_bound
+    binding = actual.original_owner(owner(shifted, '/private/control/successor-prepare.py'), shifted)
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/private/control/selected-reader.py", line 529, in original_owner
+  File "/private/control/selected-reader.py", line 48, in require
+ValueError: an original owner method was changed
+
+----------------------------------------------------------------------
+Ran 6 tests in 0.298s
+
+FAILED (errors=2)
