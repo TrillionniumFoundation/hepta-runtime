@@ -39,11 +39,19 @@ def live_status(o:mutbuf,w:mutbuf,phase:u64,result:u64) -> u32:
     if phase==26:
         if result!=0 or get(w,CREDENTIALS)&4294967295!=get(w,120) or get(w,CREDENTIALS)>>32!=get(w,16):
             return recheck_final(o,w,11)
+        if get(w,E_MODE)!=0:
+            return action(o,w,34,5,get(w,32),READY_NAME,POST,0)
         return action(o,w,27,13,get(w,96),0,0,0)
     if phase==27:
         if result==INTR or result==WOULD_BLOCK:
             return wait_for_socket(o,w,27,4)
-        if result!=16:
+        size=16
+        if get(w,E_MODE)!=0:
+            size=choose(get(w,E_MODE)==1,14,get(w,E_SIZE))
+            if result!=size:
+                return reply(o,2,19,0)
+            put(w,E_SENT,1)
+        if result!=size:
             return recheck_final(o,w,12)
         return action(o,w,28,14,get(w,96),0,0,0)
     if phase==28:
@@ -67,6 +75,8 @@ def live_status(o:mutbuf,w:mutbuf,phase:u64,result:u64) -> u32:
         if get(w,136)==31:
             return action(o,w,31,16,get(w,96),0,0,0)
         if get(w,136)==27:
+            if get(w,E_MODE)!=0:
+                return action(o,w,34,5,get(w,32),READY_NAME,POST,0)
             return action(o,w,27,13,get(w,96),0,0,0)
         return action(o,w,28,14,get(w,96),0,0,0)
     if phase==31:
@@ -196,7 +206,11 @@ def live_value(o:mutbuf,w:mutbuf,result:u64) -> u32:
         return recheck_final(o,w,13)
     body=VALUE+32
     end=body+size
-    if byte(w,body)!=123 or bound_session(w,body,end)==False or top_field(w,body,end,ERROR_KEY,0,0,5)!=0:
+    if byte(w,body)!=123:
+        return recheck_final(o,w,13)
+    if get(w,E_MODE)!=0:
+        return effect_value(o,w,body,end)
+    if bound_session(w,body,end)==False or top_field(w,body,end,ERROR_KEY,0,0,5)!=0:
         return recheck_final(o,w,13)
     state=top_field(w,body,end,STATE_KEY,0,0,5)
     if live_state(w,state,end)==False:
@@ -235,6 +249,8 @@ def reject_record(o:mutbuf,w:mutbuf,reason:u64) -> u32:
     return reply(o,2,reason,0)
 
 def recheck_final(o:mutbuf,w:mutbuf,reason:u64) -> u32:
+    if get(w,E_SENT)==1:
+        return reply(o,2,19,0)
     put(w,80,reason)
     put(w,40,FINAL)
     return open_record(o,w)

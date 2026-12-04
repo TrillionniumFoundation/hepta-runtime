@@ -1,9 +1,11 @@
-# Native status, archive, and listing reader for cooperative streams
+# Native control capsule for cooperative streams
 
 This Linux x86-64 capsule reads `stream_handoff_status`,
 `stream_handoff_read` and `stream_handoff_list` from the original controller state. The
 original broker still owns and transports the stream.
-The capsule cannot prepare, adopt, write to, stop or close an application.
+It can also send a bounded write or input-close command to that broker.
+The capsule cannot prepare, adopt or signal an application, take stdin
+ownership, or change the broker's receipt journal itself.
 
 ## Private request and response
 
@@ -11,7 +13,7 @@ The caller lends its already admitted controller state directory as fd 3.
 Except for the list frame, stdin starts with an eight-byte magic, a 71-byte lowercase
 `stream-<sha256>` session ID, and one NUL byte. Status requests end there
 (80 bytes); the archive request includes three more words (104 bytes).
-EOF must follow the frame.
+EOF must follow the frame; the variable write extent is described below.
 
 - `HIHSSQ01` is the terminal-only request. It never opens a socket. Exit 3
   means the admitted request exists but no final record was published.
@@ -34,6 +36,19 @@ EOF must follow the frame.
   directories on fd 4. The reader derives each child name with the
   original SHA-256 rule and applies the same status and peer checks.
   A list of only retained final records needs no socket parent.
+- `HIHCLQ01` is an 80-byte close-input frame. If the verified final already
+  exists, the result is `already_closed` without a connection; otherwise the
+  original broker closes only its adopted stdin writer.
+- `HIHWRQ01` is the 80-byte session prefix, then two little-endian u64
+  lengths (request ID, decoded input), then those two byte strings with
+  no terminators. The ID is 8–128 ASCII alphanumeric, underscore or
+  hyphen bytes; input may be empty and must be at most 65,536 bytes. The
+  capsule computes the SHA-256 and encodes the binary bytes for the broker.
+  The public caller must validate/decode its bounded base64 input and
+  complete the existing effect audit before entering either effect frame.
+  A live effect uses the admitted session directory on fd 4, not the
+  list's socket parent. No caller-supplied path, operation string or file
+  descriptor data appears on the socket.
 
 The result starts with `HIHSSR01` and three little-endian u64 words: status,
 reason, and body size. Exit 0 carries a compact JSON body; exit 2 is a refusal.
@@ -50,6 +65,9 @@ exits 64. Reasons are:
 | 13 | Empty, oversized, invalid or unbound live response |
 | 14–16 | Unknown archive stream, offset outside the archive, unadmitted archive file |
 | 17 | Directory enumeration or list snapshot failure |
+| 18 | Invalid private write input |
+| 19 | Effect outcome uncertain; not evidence that nothing happened |
+| 20 | Bound broker refusal or write requested after verified finalization |
 
 HIA validates the session name, private UID/mode and node identities. It
 follows only fixed names under the two borrowed directories. It uses the
@@ -57,15 +75,25 @@ existing HIA JSON map owner and checks session ownership across
 `request.json`, `ready.json`, and the live reply or retained `final.json`.
 A live reply must carry the same application identities as the request.
 The mechanical carrier can only connect to the fixed `control.sock` relative
-to fd 4 and send the original read-only `{"op": "status"}` packet. HIA checks
-both kernel credentials before any send and rechecks state and endpoint
-identities before returning an answer. Live I/O uses an eight-second
-monotonic deadline and the original 128 KiB packet extent. The capsule never
-transfers descriptors or changes retained data.
+to fd 4. HIA checks both kernel credentials before any send and rechecks
+state and endpoint identities before returning an answer. Live I/O uses an
+eight-second monotonic deadline and the original 128 KiB packet extent.
+The capsule never transfers descriptors or directly changes retained data.
 
 On a live failure, the reader can return a terminal result only after a
 fresh read and validation of the actual final record. EOF, timeout and a
 wire claim of finality cannot themselves establish a terminal result.
+
+Effects also recheck the admitted ready, request and socket identities and
+the absence of a final record immediately before sending. A completed
+sequence-packet send is never resumed or repeated by the capsule: a lost,
+oversized, malformed or changed reply returns an uncertain outcome,
+including when a final record appears after send. The write receipt binds
+the original request ID, digest, byte length, state and bounded
+`bytes_written`; a reused durable intent carries no byte count. The
+legacy broker still owns the durable intent, partial-write deadline and
+deduplication. Recovery, if performed by the caller, uses the same
+request ID and exact input; it is not an implicit second dispatch.
 
 The terminal archive edge only reads `stdout.log` or `stderr.log` in the
 bound session. It snapshots the archive inode and extent, uses bounded
@@ -116,7 +144,12 @@ the output path short enough for real Unix sockets. Optionally lend the
 independently built original Rust MCP and its SHA-256 with `--legacy-mcp`
 and `--legacy-sha256`.
 
-This does not register an MCP route or change the existing broker. Controller
-fd admission, public status, archive and list routing, native descriptor
-ownership, and native write, prepare and close still need separate
-qualification.
+`qualify_effect.py` exercises the private native ABI and actual original
+broker with an independently pinned original Rust MCP. It uses a short
+private output path and runs real pipe backpressure, broker ownership,
+lost acknowledgement, deduplication and EOF controls.
+
+This does not register an MCP route or change the existing broker.
+Controller fd admission, public base64 admission/audit and route
+integration, native prepare and descriptor ownership, and public effect
+qualification still need to be completed.

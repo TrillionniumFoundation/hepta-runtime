@@ -1,11 +1,14 @@
 // Copyright 2026 TrillionniumFoundation
 // SPDX-License-Identifier: Apache-2.0
 /* Mechanical Linux x86-64 ABI carrier. HIA controls snapshot and peer
- * acceptance; the fixed transport can only issue a local status request. */
+ * acceptance; the fixed transport connects only to the borrowed local endpoint. */
 .intel_syntax noprefix
 .equ FRAME,80
 .equ ARCHIVE_FRAME,104
 .equ LIST_FRAME,16
+.equ WRITE_HEADER,96
+.equ WRITE_CAP,65536
+.equ WRITE_MAGIC,0x3130515257484948
 .equ LIST_MAGIC,0x313051494c484948
 .equ ARCHIVE_MAGIC,0x3130515241484948
 .equ LIVE_ARCHIVE_MAGIC,0x3130514c41484948
@@ -20,7 +23,11 @@
 .equ L_IN_STATUS,L_ENABLED+8
 .equ LIST_PAGE,L_ENABLED+512
 .equ L_SOCKNAME,L_ENABLED+26240
-.equ WORK,L_ENABLED+26304+MAX
+.equ L_BODY,L_ENABLED+26304
+.equ WORK,L_BODY+MAX
+.equ E_MODE,3024
+.equ E_COUNT,3040
+.equ E_SIZE,3056
 .equ PACKET,128*1024
 .equ JSON_WORK,64*1024*1024
 .equ BASE,256
@@ -89,6 +96,8 @@ read_frame:
     mov ebx, LIST_FRAME
     jmp read_frame
 check_archive_frame:
+    cmp ebx, WRITE_HEADER
+    je write_extent
     cmp ebx, FRAME
     jne read_eof
     movabs rax, ARCHIVE_MAGIC
@@ -96,10 +105,25 @@ check_archive_frame:
     je archive_frame
     movabs rax, LIVE_ARCHIVE_MAGIC
     cmp [r12], rax
+    je archive_frame
+    movabs rax, WRITE_MAGIC
+    cmp [r12], rax
     jne read_eof
+    mov ebx, WRITE_HEADER
+    jmp read_frame
 archive_frame:
     mov ebx, ARCHIVE_FRAME
     jmp read_frame
+write_extent:
+    mov rax, [r12 + 80]
+    cmp rax, 128
+    ja invalid
+    mov rcx, [r12 + 88]
+    cmp rcx, WRITE_CAP
+    ja invalid
+    lea rbx, [rax + rcx + WRITE_HEADER]
+    cmp r13, rbx
+    jb read_frame
 read_eof:
     xor eax, eax
     xor edi, edi
@@ -168,6 +192,8 @@ effect:
     je open_proc_boot
     cmp qword ptr [r14], 20
     je probe_process
+    cmp qword ptr [r14], 27
+    je hash_input
     cmp qword ptr [r14], 21
     jae list_effect
     cmp qword ptr [r14], 11
@@ -380,6 +406,18 @@ hash_archive:
     jne invalid
     cmp rdi, ARCHIVE_CAP
     ja invalid
+    jmp hash_raw
+hash_input:
+    movabs rax, WRITE_MAGIC
+    cmp [r12], rax
+    jne invalid
+    cmp qword ptr [r15 + E_MODE], 2
+    jne invalid
+    cmp rdi, WRITE_CAP
+    ja invalid
+    cmp rdi, [r15 + E_COUNT]
+    jne invalid
+hash_raw:
     mov rsi, rdi
     lea rdi, [r15 + RAW]
     lea rdx, [r15 + DIGEST]
@@ -734,8 +772,49 @@ socket_peer:
     mov rax, -22
     jmp effect_result
 send_status:
+    cmp qword ptr [r15 + E_MODE], 0
+    je fixed_status
+    cmp qword ptr [r15 + E_MODE], 1
+    je fixed_close
+    movabs rax, WRITE_MAGIC
+    cmp [r12], rax
+    jne invalid
+    cmp qword ptr [r15 + E_MODE], 2
+    jne invalid
+    lea rsi, [r15 + L_BODY]
+    mov rdx, [r15 + E_SIZE]
+    cmp rdx, 55
+    jb invalid
+    cmp rdx, 90 * 1024
+    ja invalid
+    /* Compare the fixed write prefix without reading caller-controlled names. */
+    lea r8, [rip + wire_write_prefix]
+    mov rax, [r8]
+    cmp [rsi], rax
+    jne invalid
+    mov rax, [r8 + 8]
+    cmp [rsi + 8], rax
+    jne invalid
+    mov rax, [r8 + 16]
+    cmp [rsi + 16], rax
+    jne invalid
+    mov eax, [r8 + 24]
+    cmp [rsi + 24], eax
+    jne invalid
+    cmp byte ptr [rsi + 28], 34
+    jne invalid
+    jmp send_wire
+fixed_close:
+    movabs rax, 0x3130514c43484948
+    cmp [r12], rax
+    jne invalid
+    lea rsi, [rip + wire_close]
+    mov edx, wire_close_end-wire_close
+    jmp send_wire
+fixed_status:
     lea rsi, [rip + wire_status]
     mov edx, wire_status_end-wire_status
+send_wire:
     mov r10d, 0x4000               /* MSG_NOSIGNAL */
     mov eax, 44                    /* sendto, without address or ancillary fds */
     jmp call_os
@@ -819,6 +898,9 @@ fixed_address:
 fixed_address_end:
 wire_status: .ascii "{\"op\": \"status\"}"
 wire_status_end:
+wire_close: .ascii "{\"op\":\"close\"}"
+wire_close_end:
+wire_write_prefix: .ascii "{\"op\":\"write\",\"data_base64\":\""
 proc_root_name: .asciz "/proc"
 proc_boot_name: .asciz "sys/kernel/random/boot_id"
 proc_stat_name: .asciz "stat"
@@ -838,7 +920,7 @@ sha_image:
     .incbin "sha.bin"
 .bss
 .p2align 4
-request: .skip ARCHIVE_FRAME
+request: .skip WRITE_HEADER+128+WRITE_CAP
 trailing: .skip 1
 .p2align 4
 action: .skip 64

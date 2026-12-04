@@ -7,15 +7,21 @@ def status(s:readbuf,o:mutbuf,w:mutbuf) -> u32:
     magic=read64(s,0)
     if magic==LIST_REQUEST and length(s)==16:
         return list_status(s,o,w)
-    if magic==ARCHIVE_REQUEST or magic==LIVE_ARCHIVE_REQUEST:
+    if magic==WRITE_REQUEST:
+        if length(s)<96 or length(s)>65760:
+            return 2
+    elif magic==ARCHIVE_REQUEST or magic==LIVE_ARCHIVE_REQUEST:
         if length(s)!=104:
             return 2
-    elif length(s)!=80 or (magic!=REQUEST and magic!=LIVE_REQUEST):
+    elif length(s)!=80 or (magic!=REQUEST and magic!=LIVE_REQUEST and magic!=CLOSE_REQUEST):
         return 2
     if get(w,0)==0:
         copy_range(w,s,SESSION,8,72)
         if valid_session_name(w,SESSION)==False:
             return reply(o,2,1,0)
+        if magic==WRITE_REQUEST or magic==CLOSE_REQUEST:
+            put(w,72,1)
+            return begin_effect(s,o,w,magic)
         if magic==ARCHIVE_REQUEST or magic==LIVE_ARCHIVE_REQUEST:
             if archive_request(s,w)==False:
                 return reply(o,2,14,0)
@@ -172,26 +178,34 @@ def session_status(o:mutbuf,w:mutbuf) -> u32:
         return action(o,w,13,5,get(w,24),SESSION,POST,0)
     if phase==13:
         if result!=0 or private_file(w,POST,16384)==False or same_node(w,JOB_STAT,POST)==False:
-            return reply(o,2,7,0)
+            return reply(o,2,choose(get(w,E_SENT)==1,19,7),0)
         return action(o,w,14,5,3,BASE,POST,0)
     if phase==14:
         if result!=0 or private_file(w,POST,16384)==False or same_node(w,BASE_STAT,POST)==False:
-            return reply(o,2,7,0)
+            return reply(o,2,choose(get(w,E_SENT)==1,19,7),0)
         return action(o,w,15,5,get(w,32),RECORD,POST,0)
     if phase==15:
         if result!=0 or same_record(w,REQUEST_STAT,POST)==False:
-            return reply(o,2,7,0)
+            return reply(o,2,choose(get(w,E_SENT)==1,19,7),0)
+        if get(w,E_MODE)!=0 and get(w,E_SENT)==0 and get(w,88)==1:
+            return action(o,w,81,5,get(w,32),FINAL,POST,0)
         if get(w,88)==1:
+            if get(w,E_REFUSED)==1:
+                return reply(o,2,20,0)
             return reply(o,0,0,get(w,VALUE+16))
         if get(w,M_ACTIVE)==1:
             return report_archive_live_end(o,w)
         return action(o,w,16,5,get(w,32),FINAL,POST,0)
     if phase==16:
         if result!=0 or same_record(w,STAT,POST)==False:
-            return reply(o,2,7,0)
+            return reply(o,2,choose(get(w,E_SENT)==1,19,7),0)
+        if get(w,E_MODE)!=0:
+            return effect_final(o,w)
         if get(w,168)==1:
             return archive_begin(o,w)
         return reply(o,0,0,get(w,VALUE+16))
+    if phase>=80:
+        return effect_step(o,w,phase,result)
     if phase>=70:
         return list_socket_step(o,w,phase,result)
     if phase>=50:

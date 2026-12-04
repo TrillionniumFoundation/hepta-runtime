@@ -111,6 +111,7 @@ def main():
               "status_source_sha256": source, "author_sha256": args.author_sha256, "terminal_only": False, "live_legacy_broker": True,
               "terminal_archive": True, "live_archive": bool(authored.get("live_archive_route")),
               "stream_list": bool(authored.get("list_route")),
+              "private_stream_effect": bool(authored.get("private_effect_route")),
               "sha_image_sha256": digest(hasher), "public_activation": False}
     (output / "PACKAGE.json").write_text(json.dumps(report, sort_keys=True, indent=2) + "\n")
     print(json.dumps(report, sort_keys=True))
