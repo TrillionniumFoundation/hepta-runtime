@@ -1,0 +1,101 @@
+def project(s:readbuf,o:mutbuf,w:mutbuf) -> u32:
+    if length(o)<32:
+        return CAPACITY
+    if length(s)<64 or read64(s,0)!=REQUEST or read64(s,24)!=0:
+        return INVALID
+    name_size=read64(s,8)
+    if name_size>length(s)-64:
+        return INVALID
+    response=32+name_size
+    size=read64(s,16)
+    if size!=length(s)-response:
+        return INVALID
+    if valid_utf8(s,32,name_size)==0:
+        return INVALID
+    if read64(s,response)!=RESPONSE or read64(s,response+16)!=0:
+        return INVALID
+    if read64(s,response+24)!=size-32:
+        return INVALID
+    status=read64(s,response+8)
+    if status==1:
+        if valid_utf8(s,response+32,size-32)==0:
+            return INVALID
+        if size>=MAX_OUTPUT:
+            return growth(o,3,0)
+        if length(o)<size:
+            return growth(o,2,size)
+        copy_range(o,s,0,response,size)
+        return size
+    if status!=0 or size<184:
+        return INVALID
+    snapshot=response+32
+    if read64(s,snapshot)!=IDENTITY or read64(s,snapshot+8)!=3:
+        return INVALID
+    if read64(s,snapshot+16)!=size-56:
+        return INVALID
+    if length(w)<32768:
+        return growth(o,1,32768)
+    fill_range(w,0,4096,0)
+    schema_init(w)
+    if admit_snapshot(s,w)==False:
+        return INVALID
+    arena=snapshot+24
+    arena_size=size-56
+    root=read64(s,arena+16)
+    fields=read64(s,arena+root+16)
+    node=read64(s,arena+fields+144)
+    selected=0
+    selected_key=0
+    while node!=0 and selected==0:
+        key=read64(s,arena+node+48)
+        key_size=read64(s,arena+node+56)
+        if key_size==name_size and equal(s,32,arena+key,name_size)==1:
+            selected=read64(s,arena+node+16)
+            selected_key=key
+        node=read64(s,arena+node+8)
+    if selected==0:
+        return named_error(s,o,name_size,0)
+    if arena_size>=MAX_OUTPUT-352:
+        return growth(o,3,0)
+    total=352+arena_size
+    if length(o)<total:
+        return growth(o,2,total)
+    fill_range(o,0,352,0)
+    put(o,0,RESPONSE)
+    put(o,24,total-32)
+    put(o,32,CONFIG)
+    put(o,40,1)
+    put(o,48,read64(s,arena+selected+152))
+    put(o,56,read64(s,arena+selected+280))
+    flags=0
+    index=0
+    while index<5:
+        flags=flags|(read64(s,arena+selected+408+index*64)<<index)
+        index=index+1
+    put(o,64,flags)
+    native=selected+1216
+    present=read64(s,arena+native)!=0
+    put(o,72,choose(present,1,0))
+    put(o,80,arena_size)
+    put(o,88,selected)
+    put(o,96,fields)
+    put(o,104,selected_key)
+    put(o,112,name_size)
+    project_string(s,o,arena,fields,128)
+    project_string(s,o,arena,selected+192,144)
+    project_string(s,o,arena,selected+320,160)
+    if present:
+        roles=read64(s,arena+native+16)
+        role=0
+        while role<5:
+            pin=read64(s,arena+roles+role*64+16)
+            project_string(s,o,arena,pin,192+role*32)
+            project_string(s,o,arena,pin+64,208+role*32)
+            role=role+1
+    copy_range(o,s,352,arena,arena_size)
+    return total
+
+def project_string(s:readbuf,o:mutbuf,arena:u64,node:u64,destination:u64) -> u64:
+    put(o,destination,read64(s,arena+node+32))
+    put(o,destination+8,read64(s,arena+node+40))
+    return 0
