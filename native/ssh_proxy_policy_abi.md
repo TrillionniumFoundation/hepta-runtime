@@ -311,7 +311,12 @@ configured original/native/original SSH controls. The public119 qualifier
 accepts `--native-inventory-proxy CAPSULE JSON_INVENTORY PEER` and verifies the
 actual capsule opens that original JSON path, without a preconverted plan.
 Only the Runtime child uses the private argv adapter; the independent
-application comparisons use the installed original proxy. The tests retain
+application comparisons use the installed original proxy. In the native proxy
+arm, the qualifier briefly delays exec returns under strace and hashes the
+files opened via `/proc/PID/exe`. It reconciles the Runtime, launcher and
+capsule observations against the successful exec traces and pinned file
+identities. This proves the kernel-selected backing files, not the contents
+of live mapped memory. The tests retain
 the host-key/authentication settings and the separate `--require-direct-ssh`
 gate. They do not change deployed configuration, prove other platforms or
 exercise a provider call. OpenSSH's own ProxyCommand launcher can still

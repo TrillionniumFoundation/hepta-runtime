@@ -20,6 +20,7 @@ import re
 import select
 import shlex
 import signal
+import stat
 import subprocess
 import sys
 import time
@@ -111,9 +112,75 @@ def clean_environment():
     return env
 
 
-def traced(folder, name, command):
-    return ["/usr/bin/strace", "-ff", "-s", "4096", "-e", f"trace={TRACE_CALLS}",
-            "-o", str(folder / f"{name}.trace"), *command]
+def traced(folder, name, command, observe_images=False):
+    trace = ["/usr/bin/strace", "-ff", "-s", "4096", "-e", f"trace={TRACE_CALLS}",
+             "-o", str(folder / f"{name}.trace")]
+    if observe_images:
+        # Let the parent read the kernel-selected image after exec, before a
+        # short-lived proxy can hand off its descriptor and leave /proc.
+        trace.extend(["-e", "inject=execve:delay_exit=200ms"])
+    return [*trace, *command]
+
+
+def executable_identity(info):
+    return (info.st_dev, info.st_ino, info.st_size, info.st_mtime_ns, info.st_ctime_ns, info.st_mode)
+
+
+class LoadedImages:
+    """Read kernel-selected executable inodes for this campaign's tracees."""
+
+    def __init__(self, folder, pins):
+        self.folder = folder
+        self.expected = {path: (pin, executable_identity(Path(path).stat())) for path, pin in pins.items()}
+        self.observed = {}
+        self.required = set()
+        self.confirmed = False
+
+    def sample(self, tracer_pid):
+        for trace in self.folder.glob("runtime.trace.*"):
+            pid = int(trace.suffix[1:])
+            proc = Path("/proc") / str(pid)
+            try:
+                image = os.readlink(proc / "exe")
+                key = (pid, image)
+                if image not in self.expected or key in self.observed:
+                    continue
+                status = (proc / "status").read_text().splitlines()
+                tracer = next((line.split()[1] for line in status if line.startswith("TracerPid:")), None)
+                if tracer != str(tracer_pid):
+                    continue
+                # A traced fork or thread can inherit /proc/PID/exe without
+                # executing it. Require the matching exec entry in this PID.
+                entry = f'execve("{image}",'
+                with trace.open() as calls:
+                    if not any(line.startswith(entry) for line in calls):
+                        continue
+                with (proc / "exe").open("rb") as handle:
+                    before = os.fstat(handle.fileno())
+                    digest = hashlib.file_digest(handle, "sha256").hexdigest()
+                    after = os.fstat(handle.fileno())
+                if os.readlink(proc / "exe") != image:
+                    continue
+            except (FileNotFoundError, ProcessLookupError, PermissionError):
+                continue
+            expected, expected_identity = self.expected[image]
+            actual = {"bytes": before.st_size, "sha256": digest}
+            require(stat.S_ISREG(before.st_mode)
+                    and executable_identity(before) == executable_identity(after) == expected_identity
+                    and actual == expected, f"kernel-selected image differs: PID {pid}: {image}")
+            self.observed[key] = {**actual, "pid": pid, "path": image, "tracer_pid": tracer_pid,
+                                  "device": before.st_dev, "inode": before.st_ino}
+
+    def confirm(self, required):
+        self.required = required
+        require(required == self.observed.keys(), "missing or extra loaded executable image receipt")
+        self.confirmed = True
+
+    def receipt(self):
+        return {"status": "PASS" if self.confirmed else "HOLD",
+                "scope": "kernel executable backing file of observed execs, not live memory",
+                "required": [{"pid": pid, "path": path} for pid, path in sorted(self.required)],
+                "observations": [self.observed[key] for key in sorted(self.observed)]}
 
 
 def read_oracle(folder, name, target, root, paths):
@@ -223,7 +290,7 @@ def prepare_native_proxy(folder, target, paths):
 
 
 @contextmanager
-def session(command, folder, report, launcher=None):
+def session(command, folder, report, launcher=None, loaded=None):
     deadline = time.monotonic() + APPLICATION_SECONDS
     buffer = b""
     with (folder / "runtime.stderr").open("xb") as stderr, \
@@ -253,9 +320,13 @@ def session(command, folder, report, launcher=None):
                 return None
             expires = min(time.monotonic() + EXCHANGE_SECONDS, deadline)
             while b"\n" not in buffer:
+                if loaded:
+                    loaded.sample(process.pid)
                 remaining = expires - time.monotonic()
-                require(remaining > 0 and select.select([process.stdout], [], [], remaining)[0],
-                        f"{method} exceeded its public exchange deadline")
+                require(remaining > 0, f"{method} exceeded its public exchange deadline")
+                wait = min(remaining, 0.01) if loaded else remaining
+                if not select.select([process.stdout], [], [], wait)[0]:
+                    continue
                 part = os.read(process.stdout.fileno(), 65536)
                 require(part, f"unexpected public EOF while awaiting {method}")
                 stdout_log.write(part)
@@ -306,7 +377,7 @@ def call(exchange, identity, name, arguments):
     return json.loads(result["content"][0]["text"])
 
 
-def observe_ssh(folder, label, target, expected_count, elf=None, native_proxy=None):
+def observe_ssh(folder, label, target, expected_count, elf=None, native_proxy=None, loaded=None):
     # Account for every executable. The only additional executables allowed in
     # the candidate are descendants of the actual OpenSSH children and must
     # match the independently observed configured SSH transport.
@@ -317,6 +388,8 @@ def observe_ssh(folder, label, target, expected_count, elf=None, native_proxy=No
         successful[pid] = []
         children[pid] = set()
         for line in trace.splitlines():
+            if loaded and line.startswith("execve("):
+                line = line.rstrip().removesuffix(" (DELAYED)")
             if line.startswith(("execve(", "execveat(")) and line.rstrip().endswith("= 0"):
                 match = re.fullmatch(r'(execve\(".*?", \[.*\]), 0x[0-9a-f]+.*\)\s+= 0', line)
                 require(match is not None, f"unclassified successful execution in {label}: PID {pid}")
@@ -342,6 +415,7 @@ def observe_ssh(folder, label, target, expected_count, elf=None, native_proxy=No
                 if any(command.startswith(prefixes) for command in commands)}
     require(len(ssh_pids) == expected_count, f"{label}: configured OpenSSH execution count differs")
     admitted = set()
+    required_images = set()
     if elf:
         runtime = [pid for pid, commands in successful.items()
                    if any(command.startswith(f'execve("{elf}",') for command in commands)]
@@ -349,6 +423,7 @@ def observe_ssh(folder, label, target, expected_count, elf=None, native_proxy=No
                 "expected one default runtime execution")
         require(ssh_pids <= descendants(runtime[0]), "OpenSSH did not descend from the actual runtime")
         admitted.update(runtime)
+        required_images.add((runtime[0], str(elf)))
 
     topology = []
     for ssh in sorted(ssh_pids):
@@ -366,13 +441,17 @@ def observe_ssh(folder, label, target, expected_count, elf=None, native_proxy=No
                         for pid in subtree if successful[pid]),
                 "configured SSH connection or executable closure not observed")
         proxies = subtree - {ssh}
-        if native_proxy and native_proxy.inventory:
-            opening = f'openat(AT_FDCWD, {json.dumps(str(native_proxy.inventory))}, '
+        if native_proxy:
             native_argv = f'execve("{native_proxy.argv[0]}", {json.dumps(list(native_proxy.argv))}'
-            opens = [line for pid in proxies if native_argv in successful[pid]
-                     for line in traces[pid].splitlines()
-                     if line.startswith(opening) and "O_NOFOLLOW" in line and re.search(r" = \d+$", line)]
-            require(len(opens) == 1, "native capsule did not securely open the pinned original inventory")
+            capsules = [pid for pid in proxies if native_argv in successful[pid]]
+            require(len(capsules) == 1, "expected one configured native capsule execution per OpenSSH")
+            capsule = capsules[0]
+            required_images.update(((ssh, str(native_proxy.launcher)), (capsule, native_proxy.argv[0])))
+            if native_proxy.inventory:
+                opening = f'openat(AT_FDCWD, {json.dumps(str(native_proxy.inventory))}, '
+                opens = [line for line in traces[capsule].splitlines()
+                         if line.startswith(opening) and "O_NOFOLLOW" in line and re.search(r" = \d+$", line)]
+                require(len(opens) == 1, "native capsule did not securely open the pinned original inventory")
         topology.append({
             "proxy_execs": Counter(command for pid in proxies for command in successful[pid]),
             "proxy_fd_sends": sum(fdpass_count(traces[pid], "sendmsg") for pid in proxies),
@@ -380,6 +459,8 @@ def observe_ssh(folder, label, target, expected_count, elf=None, native_proxy=No
         })
     require({pid for pid, commands in successful.items() if commands} <= admitted,
             f"{label}: successful execution outside reviewed runtime and OpenSSH custody")
+    if loaded:
+        loaded.confirm(required_images)
     return topology
 
 
@@ -423,6 +504,7 @@ def main():
     elapsed_from = time.monotonic()
     report = {"schema": "hepta.runtime.configured-public119-ssh.v1", "status": "FAIL",
               "scope": "public catalog, profile metadata, native remote file reads; no provider call"}
+    loaded = None
     try:
         manifest = args.manifest.resolve(strict=True)
         elf, identity = admit_build(manifest, args.runtime_commit)
@@ -432,9 +514,13 @@ def main():
         reference, = observe_ssh(output, "original-before", args.target, 1)
         config = output / "runtime.json"
         config.write_bytes(encode(make_config(output, args.target, args.root)) + b"\n")
-        command = traced(output, "runtime", [str(elf), "--runtime-config", str(config)])
+        if staged:
+            loaded = LoadedImages(output, {str(elf): identity["elf"],
+                                           str(staged.launcher): staged.artifacts[str(staged.launcher)],
+                                           staged.argv[0]: staged.artifacts[staged.argv[0]]})
+        command = traced(output, "runtime", [str(elf), "--runtime-config", str(config)], bool(loaded))
         (output / "runtime.command.json").write_bytes(encode(command) + b"\n")
-        with session(command, output, report, staged.launcher if staged else None) as exchange:
+        with session(command, output, report, staged.launcher if staged else None, loaded) as exchange:
             _, hello = exchange("initialize", 1, {
                 "protocolVersion": "2025-06-18", "capabilities": {},
                 "clientInfo": {"name": "configured-public119-qualifier", "version": "1"},
@@ -461,7 +547,7 @@ def main():
                         for path, chunk in zip(args.paths, oracle["chunks"], strict=True)]
             actual = [(row["path"], row["version"], row["sha256"], row["text"]) for row in multi["files"]]
             require(actual == expected, "native multi-read bytes, versions or order differ")
-        actual = observe_ssh(output, "runtime", args.target, 3, elf, staged)
+        actual = observe_ssh(output, "runtime", args.target, 3, elf, staged, loaded)
         if staged:
             permitted = {f'execve("{shell}", {json.dumps([shell, "-c", "exec " + staged.command])}'
                          for shell in ("/bin/sh", "/usr/bin/sh")}
@@ -499,6 +585,8 @@ def main():
         report["error"] = repr(error)
         raise
     finally:
+        if loaded:
+            report["kernel_loaded_images"] = loaded.receipt()
         report["elapsed_seconds"] = time.monotonic() - elapsed_from
         (output / "RESULT.json").write_bytes(encode(report) + b"\n")
 
