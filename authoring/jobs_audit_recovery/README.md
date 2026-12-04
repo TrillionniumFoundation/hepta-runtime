@@ -94,6 +94,51 @@ request can check the request binding, deadline, and launch state. A missing,
 malformed, or mismatched reservation is not permission to truncate, clear
 the marker, replace it, or submit a fresh job.
 
+## Preserve bytes when an intent cannot be replayed
+
+Build **`hia-audit-export`** using `--export` in the author and packager and
+compile the emitted `jobs_audit_export.hepta`. The exporter retains the same
+source lock and identity checks as the inspector. It does not clear a marker,
+modify the original stream or reservation, recreate an alias, or submit a job.
+It can preserve evidence even when the mutating recovery tool must refuse.
+
+The caller lends the admitted root on fd 3 and an empty, unsealed,
+same-user `0600` memfd on fd 4 (create with `MFD_ALLOW_SEALING`). The input is
+`HIAEFQ01` followed by 120 zero bytes and EOF. No pathname or destination is
+provided. The only filesystem write effects are positioned writes and adding
+seals on that anonymous fd. No raw audit data is sent to standard output.
+
+The archive starts with a 256-byte `HIAEVA01` header, then the complete audit
+stream, eligible marker bytes, and the original reservation basename if the
+inspector verified it. Neither a symlink target nor an ordinary file made
+visible by an unverified hard link is copied: unsafe markers contribute
+metadata only. A multiply named marker's raw bytes require exactly two links
+and a valid journal header bound to this audit stream. The tool refuses
+streams above 64 MiB or eligible markers above 1 MiB rather than exporting a
+truncated prefix. These are export bounds, not writer or replay limits.
+
+All numbers are little-endian u64 words. Header offsets are:
+
+| Offset | Archive fields |
+| --- | --- |
+| 0–16 | Magic, header size, total archive size |
+| 24–56 | Audit/marker/basename byte counts, inspection status, marker kind |
+| 64–112 | Audit dev/inode; marker dev/inode/link count, packed Linux mode and uid, original extent |
+| 120–176 | Marker then audit mtime/ctime, each sec/nsec |
+| 184–192 | Audit directory dev/inode |
+| 200–248 | Reserved zeros |
+
+Marker kinds: **0** absent, **1** raw bytes captured, **2** metadata only.
+Before replying, the tool sets the four irrevocable seals (mask 15), reads
+the entire sealed archive back against the held sources, and rechecks the
+source and alias identities. Success is exit 0 plus a 128-byte
+`HIAEFW01` response: status zero; total/audit/marker/basename byte counts;
+inspection status and marker kind; memfd dev/inode; audit dev/inode; marker
+dev/inode; seal mask; reserved zero. On any error, discard the output as an
+archive even if fd 4 contains bytes or is already sealed. A successful memfd
+is immutable, not persistent: the caller must validate the receipt and
+archive privately to durable storage before ending its ownership.
+
 ## Build
 
 ```sh

@@ -33,6 +33,12 @@ effect:
     je inspect_getdents
     cmp eax, 17                        /* pread64 */
     je inspect_read
+.ifdef AUDIT_EXPORT
+    cmp eax, 18                        /* pwrite64: only the anonymous output */
+    je export_write
+    cmp eax, 72                        /* fcntl: seals on the anonymous output */
+    je export_seal
+.endif
     jmp invalid
 
 inspect_uid:
@@ -57,6 +63,10 @@ inspect_scalar:
     jmp inspect_syscall
 
 inspect_fstat:
+.ifdef AUDIT_EXPORT
+    cmp rdi, 4
+    je inspect_fstat_buffer
+.endif
     cmp rdi, 3
     je inspect_fstat_buffer
     cmp rdi, [r15 + 32]
@@ -90,10 +100,28 @@ inspect_getdents:
     jmp inspect_memory
 
 inspect_read:
+.ifdef AUDIT_EXPORT
+    cmp rdi, 4
+    je export_readback
+.endif
     cmp rdi, [r15 + 40]
     je inspect_stream_read
     cmp rdi, [r15 + 80]
     jne invalid
+.ifdef AUDIT_EXPORT
+    cmp rsi, 4096
+    jb inspect_marker_header
+    cmp qword ptr [r15 + 1528], 1        /* eligible raw marker, not metadata-only */
+    jne invalid
+    mov rcx, [r15 + 1536]               /* exact marker extent */
+    cmp r10, rcx
+    jae invalid
+    sub rcx, r10
+    cmp rdx, rcx
+    ja invalid
+    jmp inspect_stream_read
+inspect_marker_header:
+.endif
     cmp rsi, 1792
     jb invalid
     cmp rsi, 1920
@@ -207,6 +235,73 @@ inspect_stat_flags:
     cmp r10, 256                       /* nofollow */
     jne invalid
     add rdx, r15
+.ifdef AUDIT_EXPORT
+    jmp inspect_syscall
+
+export_seal:
+    cmp rdi, 4
+    jne invalid
+    test r10, r10
+    jne invalid
+    cmp qword ptr [r14 + 56], 0
+    jne invalid
+    cmp rsi, 1034                      /* F_GET_SEALS */
+    je export_get_seals
+    cmp rsi, 1033                      /* F_ADD_SEALS */
+    jne invalid
+    cmp rdx, 15
+    jne invalid
+    cmp qword ptr [r15 + 1504], 1        /* HIA admitted private anonymous fd */
+    jne invalid
+    jmp inspect_syscall
+export_get_seals:
+    test rdx, rdx
+    jne invalid
+    jmp inspect_syscall
+
+export_write:
+    cmp rsi, 2048
+    jb invalid
+    mov ecx, 2263
+    cmp rsi, rcx
+    jb export_io
+    cmp rsi, 3072
+    jb invalid
+    mov ecx, 3328
+    cmp rsi, rcx
+    jb export_io
+    cmp rsi, 4096
+    jb invalid
+    mov ecx, 8192
+    jmp export_io
+export_readback:
+    cmp qword ptr [r15 + 1560], 1        /* only after sealing */
+    jne invalid
+    cmp rsi, 8192
+    jb invalid
+    mov ecx, 12288
+export_io:
+    cmp rdi, 4
+    jne invalid
+    cmp qword ptr [r15 + 1504], 1
+    jne invalid
+    cmp rsi, rcx
+    jae invalid
+    sub rcx, rsi
+    test rdx, rdx
+    jz invalid
+    cmp rdx, rcx
+    ja invalid
+    mov rcx, [r15 + 1552]              /* HIA's exact total archive extent */
+    cmp rcx, 68157911                  /* 64MiB + 1MiB + 256 + 215 */
+    ja invalid
+    cmp r10, rcx
+    jae invalid
+    sub rcx, r10
+    cmp rdx, rcx
+    ja invalid
+    jmp inspect_memory
+.endif
 inspect_syscall:
     xor r8d, r8d
     syscall
