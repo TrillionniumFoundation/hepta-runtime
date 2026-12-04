@@ -1,0 +1,43 @@
+{
+  "after_author": {
+    "bytes": 311485,
+    "git_blob": "d05dd606b1cee914304c9c01f911074dbf1ec391",
+    "sha256": "d23104545539f9c4b2b9049c2bfb4676fe99bace3c782d3b63a45953e0b7e3ff"
+  },
+  "all_INPUT_and_expected_pins_unchanged": true,
+  "before_author": {
+    "bytes": 311125,
+    "git_blob": "03a13376ef16387f5cfeb7abb58956b4bc5e8e2d",
+    "sha256": "3cc9e9f84751b3f6d8c8266268a041d8cafb8030c005a798c343d2f43eb4964d"
+  },
+  "delta_all_two_members_bound": true,
+  "elapsed_ns": "376320727",
+  "exact_after": "            if name == \"FUSION_RELATION_PAGE_PATHS\":\n                value = tuple(value)\n            elif isinstance(value, dict):\n                prior_assignment = assignment_value(reconstructed_r8, name)\n                require(isinstance(prior_assignment, dict) and set(prior_assignment) == set(value),\n                        \"complete prior reader assignment keys differ\")\n                value = {key: value[key] for key in prior_assignment}\n            reconstructed_r8 = replace_assignment(reconstructed_r8, name, value)\n",
+  "exact_before": "            if name == \"FUSION_RELATION_PAGE_PATHS\":\n                value = tuple(value)\n            reconstructed_r8 = replace_assignment(reconstructed_r8, name, value)\n",
+  "fourteen_helpers_and_three_nested_helpers_whole_bytes_unchanged": true,
+  "new_bundle_changes": [
+    "bundle-manifest.json",
+    "generate_r9_final_source_relation.py"
+  ],
+  "original_author_or_controls_or_native_executed": false,
+  "original_budgets": {
+    "author": 300,
+    "module": 60,
+    "module_cleanup": 3,
+    "terminal_observation": 303
+  },
+  "original_failed_packet_preserved": {
+    "bytes": 5253572,
+    "git_blob": "8d86f8402988caa53763094f3515266f520f65c1",
+    "sha256": "d89dd5a77e89d18ec172ada992bb3e4fde1c5d3ba127791676bf8e307cc771fb"
+  },
+  "reconstructed_original_R8_whole_pin": {
+    "bytes": 73634,
+    "git_blob": "921f73913d8682f033e16c64faf5b6943b3b0c65",
+    "sha256": "df9de919493a3026e888391b363a69cef85617723485214666d476c824279a11"
+  },
+  "schema": "hepta.runtime.r9.literal-order-author-successor-independent.v1",
+  "status": "SOURCE_SUCCESSOR_GO_ORIGINAL_195_PENDING",
+  "whole_forward_inverse_equal": true,
+  "whole_reconstruction_equals_actual_product_R8_reader": true
+}
