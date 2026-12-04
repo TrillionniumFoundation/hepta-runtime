@@ -1,0 +1,12 @@
+{
+  "schema": "hepta.runtime.original900.transport17.readback-observer-failure.v1",
+  "scope": "data-only observer; original transport jobs remain unchanged",
+  "result": {
+    "chunk_id": "16b293",
+    "wall_time_seconds": 0.000037619,
+    "exit_code": 1,
+    "original_token_count": 155,
+    "output": "Traceback (most recent call last):\n  File \"/workspace/scratch/a0c846c577cc/runtime-r8-original900-v1/actual-run/verify_transport17.py\", line 135, in <module>\n    main()\n  File \"/workspace/scratch/a0c846c577cc/runtime-r8-original900-v1/actual-run/verify_transport17.py\", line 99, in main\n    need(report[\"readback\"] == {\"bytes\": sum(row[\"bytes\"] for row in inventory), \"directories\": len(directories),\n  File \"/workspace/scratch/a0c846c577cc/runtime-r8-original900-v1/actual-run/verify_transport17.py\", line 19, in need\n    raise ValueError(message)\nValueError: complete physical readback cardinality and byte accounting\n"
+  },
+  "cause": "The additional receipt consistency checker omitted the payload root directory. Frozen original PayloadTree starts directories with the root () and returns its complete count. No product reader changed."
+}

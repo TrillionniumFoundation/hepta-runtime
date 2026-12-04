@@ -1,0 +1,256 @@
+﻿2026-12-04T10:27:43.6408164Z Current runner version: '2.338.2'
+2026-12-04T10:27:43.6440738Z ##[group]Runner Image Provisioner
+2026-12-04T10:27:43.6441939Z Hosted Compute Agent
+2026-12-04T10:27:43.6442829Z Version: 20261111.635
+2026-12-04T10:27:43.6443832Z Commit: b8a594ea514ff44cadb5342986c68b1eac6e22ed
+2026-12-04T10:27:43.6444909Z Build Date: 2026-11-11T01:49:01Z
+2026-12-04T10:27:43.6445826Z Worker ID: {fdaf940c-5818-4891-bd40-6e0dc2fcec26}
+2026-12-04T10:27:43.6446798Z Region: southcentralus
+2026-12-04T10:27:43.6447606Z Cloud: Azure
+2026-12-04T10:27:43.6448300Z ##[endgroup]
+2026-12-04T10:27:43.6450544Z ##[group]Operating System
+2026-12-04T10:27:43.6451375Z Ubuntu
+2026-12-04T10:27:43.6452031Z 24.04.5
+2026-12-04T10:27:43.6452847Z LTS
+2026-12-04T10:27:43.6453516Z ##[endgroup]
+2026-12-04T10:27:43.6454512Z ##[group]Runner Image
+2026-12-04T10:27:43.6455318Z Image: ubuntu-24.04
+2026-12-04T10:27:43.6456031Z Version: 20261129.29.1
+2026-12-04T10:27:43.6457797Z Included Software: https://github.com/actions/runner-images/blob/ubuntu24/20261129.29/images/ubuntu/Ubuntu2404-Readme.md
+2026-12-04T10:27:43.6459852Z Image Release: https://github.com/actions/runner-images/releases/tag/ubuntu24%2F20261129.29
+2026-12-04T10:27:43.6461101Z ##[endgroup]
+2026-12-04T10:27:43.6462749Z ##[group]GITHUB_TOKEN Permissions
+2026-12-04T10:27:43.6465999Z Actions: read
+2026-12-04T10:27:43.6466737Z Contents: read
+2026-12-04T10:27:43.6467573Z Metadata: read
+2026-12-04T10:27:43.6468274Z ##[endgroup]
+2026-12-04T10:27:43.6471082Z Secret source: Actions
+2026-12-04T10:27:43.6472303Z Cache mode: write
+2026-12-04T10:27:43.6473218Z Prepare workflow directory
+2026-12-04T10:27:43.6829918Z Prepare all required actions
+2026-12-04T10:27:43.6898336Z Getting action download info
+2026-12-04T10:27:43.9421492Z Download action repository 'actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1' (SHA:3d3c42e5aac5ba805825da76410c181273ba90b1)
+2026-12-04T10:27:44.1680133Z Download action repository 'actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02' (SHA:ea165f8d65b6e75b540449e92b4886f43607fa02)
+2026-12-04T10:27:44.4488849Z Complete job name: Complete original artifact transport (shard-view)
+2026-12-04T10:27:44.5273380Z ##[group]Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+2026-12-04T10:27:44.5274617Z with:
+2026-12-04T10:27:44.5275181Z   path: observer
+2026-12-04T10:27:44.5275735Z   persist-credentials: false
+2026-12-04T10:27:44.5276461Z   sparse-checkout: .github/scripts/r8_original_continuation
+2026-12-04T10:27:44.5277238Z   repository: TrillionniumFoundation/hepta-runtime
+2026-12-04T10:27:44.5281324Z   token: ***
+2026-12-04T10:27:44.5281844Z   ssh-strict: true
+2026-12-04T10:27:44.5282334Z   ssh-user: git
+2026-12-04T10:27:44.5282846Z   clean: true
+2026-12-04T10:27:44.5283343Z   sparse-checkout-cone-mode: true
+2026-12-04T10:27:44.5284052Z   fetch-depth: 1
+2026-12-04T10:27:44.5284574Z   fetch-tags: false
+2026-12-04T10:27:44.5285063Z   show-progress: true
+2026-12-04T10:27:44.5285536Z   lfs: false
+2026-12-04T10:27:44.5286033Z   submodules: false
+2026-12-04T10:27:44.5286560Z   set-safe-directory: true
+2026-12-04T10:27:44.5287111Z   allow-unsafe-pr-checkout: false
+2026-12-04T10:27:44.5287994Z ##[endgroup]
+2026-12-04T10:27:44.7779422Z Syncing repository: TrillionniumFoundation/hepta-runtime
+2026-12-04T10:27:44.7782398Z ##[group]Getting Git version info
+2026-12-04T10:27:44.7783621Z Working directory is '/home/runner/work/hepta-runtime/hepta-runtime/observer'
+2026-12-04T10:27:44.7785569Z [command]/usr/bin/git version
+2026-12-04T10:27:44.7861851Z git version 2.56.1
+2026-12-04T10:27:44.7881480Z ##[endgroup]
+2026-12-04T10:27:44.7892934Z Temporarily overriding HOME='/home/runner/work/_temp/484a1d4c-8e8e-4782-a574-10518e8e2a67' before making global git config changes
+2026-12-04T10:27:44.7895366Z Adding repository directory to the temporary git global config as a safe directory
+2026-12-04T10:27:44.7899328Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/hepta-runtime/hepta-runtime/observer
+2026-12-04T10:27:44.7940985Z ##[group]Determining repository object format
+2026-12-04T10:27:44.7942797Z ##[endgroup]
+2026-12-04T10:27:44.7944335Z ##[group]Initializing the repository
+2026-12-04T10:27:44.7948978Z [command]/usr/bin/git init /home/runner/work/hepta-runtime/hepta-runtime/observer
+2026-12-04T10:27:44.8060006Z hint: Using 'master' as the name for the initial branch. This default branch name
+2026-12-04T10:27:44.8061252Z hint: will change to "main" in Git 3.0. To configure the initial branch name
+2026-12-04T10:27:44.8062406Z hint: to use in all of your new repositories, which will suppress this warning,
+2026-12-04T10:27:44.8063188Z hint: call:
+2026-12-04T10:27:44.8063886Z hint:
+2026-12-04T10:27:44.8064504Z hint: 	git config --global init.defaultBranch <name>
+2026-12-04T10:27:44.8065128Z hint:
+2026-12-04T10:27:44.8065788Z hint: Names commonly chosen instead of 'master' are 'main', 'trunk' and
+2026-12-04T10:27:44.8066749Z hint: 'development'. The just-created branch can be renamed via this command:
+2026-12-04T10:27:44.8067512Z hint:
+2026-12-04T10:27:44.8067985Z hint: 	git branch -m <name>
+2026-12-04T10:27:44.8068534Z hint:
+2026-12-04T10:27:44.8069240Z hint: Disable this message with "git config set advice.defaultBranchName false"
+2026-12-04T10:27:44.8078237Z Initialized empty Git repository in /home/runner/work/hepta-runtime/hepta-runtime/observer/.git/
+2026-12-04T10:27:44.8095507Z [command]/usr/bin/git remote add origin https://github.com/TrillionniumFoundation/hepta-runtime
+2026-12-04T10:27:44.8158340Z ##[endgroup]
+2026-12-04T10:27:44.8159731Z ##[group]Disabling automatic garbage collection
+2026-12-04T10:27:44.8161224Z [command]/usr/bin/git config --local gc.auto 0
+2026-12-04T10:27:44.8194133Z ##[endgroup]
+2026-12-04T10:27:44.8195270Z ##[group]Setting up auth
+2026-12-04T10:27:44.8196669Z Removing SSH command configuration
+2026-12-04T10:27:44.8209627Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-04T10:27:44.8251266Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-04T10:27:44.8615185Z Removing HTTP extra header
+2026-12-04T10:27:44.8620770Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-04T10:27:44.8656134Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-04T10:27:44.8865915Z Removing includeIf entries pointing to credentials config files
+2026-12-04T10:27:44.8871592Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-04T10:27:44.8908958Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-12-04T10:27:44.9098790Z [command]/usr/bin/git config --file /home/runner/work/_temp/git-credentials-9d79862c-ef25-429c-a172-c2ff366dd43d.config http.https://github.com/.extraheader AUTHORIZATION: basic ***
+2026-12-04T10:27:44.9138638Z [command]/usr/bin/git config --local includeIf.gitdir:/home/runner/work/hepta-runtime/hepta-runtime/observer/.git.path /home/runner/work/_temp/git-credentials-9d79862c-ef25-429c-a172-c2ff366dd43d.config
+2026-12-04T10:27:44.9173864Z [command]/usr/bin/git config --local includeIf.gitdir:/home/runner/work/hepta-runtime/hepta-runtime/observer/.git/worktrees/*.path /home/runner/work/_temp/git-credentials-9d79862c-ef25-429c-a172-c2ff366dd43d.config
+2026-12-04T10:27:44.9208638Z [command]/usr/bin/git config --local includeIf.gitdir:/github/workspace/observer/.git.path /github/runner_temp/git-credentials-9d79862c-ef25-429c-a172-c2ff366dd43d.config
+2026-12-04T10:27:44.9244913Z [command]/usr/bin/git config --local includeIf.gitdir:/github/workspace/observer/.git/worktrees/*.path /github/runner_temp/git-credentials-9d79862c-ef25-429c-a172-c2ff366dd43d.config
+2026-12-04T10:27:44.9278025Z ##[endgroup]
+2026-12-04T10:27:44.9279258Z ##[group]Fetching the repository
+2026-12-04T10:27:44.9285628Z [command]/usr/bin/git -c protocol.version=2 fetch --no-tags --prune --no-recurse-submodules --filter=blob:none --depth=1 origin +a02ac3c02af21e49dd51cbb7d577b70fd86a5c38:refs/remotes/origin/evidence/hia-r8-original-reader-job900-20261204-a0c846c577cc-v1
+2026-12-04T10:27:45.4702966Z From https://github.com/TrillionniumFoundation/hepta-runtime
+2026-12-04T10:27:45.4707265Z  * [new ref]         a02ac3c02af21e49dd51cbb7d577b70fd86a5c38 -> origin/evidence/hia-r8-original-reader-job900-20261204-a0c846c577cc-v1
+2026-12-04T10:27:45.4713301Z [command]/usr/bin/git branch --list --remote origin/evidence/hia-r8-original-reader-job900-20261204-a0c846c577cc-v1
+2026-12-04T10:27:45.4746964Z   origin/evidence/hia-r8-original-reader-job900-20261204-a0c846c577cc-v1
+2026-12-04T10:27:45.4753058Z [command]/usr/bin/git rev-parse refs/remotes/origin/evidence/hia-r8-original-reader-job900-20261204-a0c846c577cc-v1
+2026-12-04T10:27:45.4777556Z a02ac3c02af21e49dd51cbb7d577b70fd86a5c38
+2026-12-04T10:27:45.4782473Z ##[endgroup]
+2026-12-04T10:27:45.4784813Z ##[group]Determining the checkout info
+2026-12-04T10:27:45.4787615Z ##[endgroup]
+2026-12-04T10:27:45.4789459Z ##[group]Setting up sparse checkout
+2026-12-04T10:27:45.4791161Z [command]/usr/bin/git sparse-checkout set .github/scripts/r8_original_continuation
+2026-12-04T10:27:45.4843926Z ##[endgroup]
+2026-12-04T10:27:45.4846592Z ##[group]Checking out the ref
+2026-12-04T10:27:45.4850730Z [command]/usr/bin/git checkout --progress --force -B evidence/hia-r8-original-reader-job900-20261204-a0c846c577cc-v1 refs/remotes/origin/evidence/hia-r8-original-reader-job900-20261204-a0c846c577cc-v1
+2026-12-04T10:27:46.0775990Z Switched to a new branch 'evidence/hia-r8-original-reader-job900-20261204-a0c846c577cc-v1'
+2026-12-04T10:27:46.0779779Z branch 'evidence/hia-r8-original-reader-job900-20261204-a0c846c577cc-v1' set up to track 'origin/evidence/hia-r8-original-reader-job900-20261204-a0c846c577cc-v1'.
+2026-12-04T10:27:46.0787508Z ##[endgroup]
+2026-12-04T10:27:46.0834718Z [command]/usr/bin/git log -1 --format=%H
+2026-12-04T10:27:46.0863556Z a02ac3c02af21e49dd51cbb7d577b70fd86a5c38
+2026-12-04T10:27:46.0872101Z ##[group]Removing auth
+2026-12-04T10:27:46.0873566Z Removing SSH command configuration
+2026-12-04T10:27:46.0876749Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-04T10:27:46.0906920Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-04T10:27:46.1148562Z Removing HTTP extra header
+2026-12-04T10:27:46.1151376Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-04T10:27:46.1183941Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-04T10:27:46.1422020Z Removing includeIf entries pointing to credentials config files
+2026-12-04T10:27:46.1424650Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-04T10:27:46.1455867Z includeif.gitdir:/home/runner/work/hepta-runtime/hepta-runtime/observer/.git.path
+2026-12-04T10:27:46.1457270Z includeif.gitdir:/home/runner/work/hepta-runtime/hepta-runtime/observer/.git/worktrees/*.path
+2026-12-04T10:27:46.1458238Z includeif.gitdir:/github/workspace/observer/.git.path
+2026-12-04T10:27:46.1459167Z includeif.gitdir:/github/workspace/observer/.git/worktrees/*.path
+2026-12-04T10:27:46.1474484Z [command]/usr/bin/git config --local --get-all includeif.gitdir:/home/runner/work/hepta-runtime/hepta-runtime/observer/.git.path
+2026-12-04T10:27:46.1494306Z /home/runner/work/_temp/git-credentials-9d79862c-ef25-429c-a172-c2ff366dd43d.config
+2026-12-04T10:27:46.1504314Z [command]/usr/bin/git config --local --unset includeif.gitdir:/home/runner/work/hepta-runtime/hepta-runtime/observer/.git.path \/home\/runner\/work\/_temp\/git\-credentials\-9d79862c\-ef25\-429c\-a172\-c2ff366dd43d\.config
+2026-12-04T10:27:46.1547520Z [command]/usr/bin/git config --local --get-all includeif.gitdir:/home/runner/work/hepta-runtime/hepta-runtime/observer/.git/worktrees/*.path
+2026-12-04T10:27:46.1570477Z /home/runner/work/_temp/git-credentials-9d79862c-ef25-429c-a172-c2ff366dd43d.config
+2026-12-04T10:27:46.1579138Z [command]/usr/bin/git config --local --unset includeif.gitdir:/home/runner/work/hepta-runtime/hepta-runtime/observer/.git/worktrees/*.path \/home\/runner\/work\/_temp\/git\-credentials\-9d79862c\-ef25\-429c\-a172\-c2ff366dd43d\.config
+2026-12-04T10:27:46.1616208Z [command]/usr/bin/git config --local --get-all includeif.gitdir:/github/workspace/observer/.git.path
+2026-12-04T10:27:46.1642532Z /github/runner_temp/git-credentials-9d79862c-ef25-429c-a172-c2ff366dd43d.config
+2026-12-04T10:27:46.1649920Z [command]/usr/bin/git config --local --unset includeif.gitdir:/github/workspace/observer/.git.path \/github\/runner_temp\/git\-credentials\-9d79862c\-ef25\-429c\-a172\-c2ff366dd43d\.config
+2026-12-04T10:27:46.1690920Z [command]/usr/bin/git config --local --get-all includeif.gitdir:/github/workspace/observer/.git/worktrees/*.path
+2026-12-04T10:27:46.1713778Z /github/runner_temp/git-credentials-9d79862c-ef25-429c-a172-c2ff366dd43d.config
+2026-12-04T10:27:46.1718965Z [command]/usr/bin/git config --local --unset includeif.gitdir:/github/workspace/observer/.git/worktrees/*.path \/github\/runner_temp\/git\-credentials\-9d79862c\-ef25\-429c\-a172\-c2ff366dd43d\.config
+2026-12-04T10:27:46.1753612Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-12-04T10:27:46.1988588Z Removing credentials config '/home/runner/work/_temp/git-credentials-9d79862c-ef25-429c-a172-c2ff366dd43d.config'
+2026-12-04T10:27:46.1998960Z ##[endgroup]
+2026-12-04T10:27:46.2201946Z ##[group]Run printf '%s\n' 'cfec099c91441b804509643fce0b9bf9fcdd0fc2a326cd8bfee45524ca980bfb  observer/.github/scripts/r8_original_continuation/transport_original_artifact.py' | sha256sum --check --strict
+2026-12-04T10:27:46.2203859Z [36;1mprintf '%s\n' 'cfec099c91441b804509643fce0b9bf9fcdd0fc2a326cd8bfee45524ca980bfb  observer/.github/scripts/r8_original_continuation/transport_original_artifact.py' | sha256sum --check --strict[0m
+2026-12-04T10:27:46.2236426Z shell: /usr/bin/bash -e {0}
+2026-12-04T10:27:46.2237041Z ##[endgroup]
+2026-12-04T10:27:46.2332568Z observer/.github/scripts/r8_original_continuation/transport_original_artifact.py: OK
+2026-12-04T10:27:46.2410912Z ##[group]Run python3 -I -B observer/.github/scripts/r8_original_continuation/transport_original_artifact.py \
+2026-12-04T10:27:46.2411807Z [36;1mpython3 -I -B observer/.github/scripts/r8_original_continuation/transport_original_artifact.py \[0m
+2026-12-04T10:27:46.2412808Z [36;1m  --manifest observer/.github/scripts/r8_original_continuation/manifest.json --manifest-sha256 e6abed85a4733bd848229340855f47bec2e2d28937595547bc01a23bd06f1df8 \[0m
+2026-12-04T10:27:46.2414371Z [36;1m  --artifact-key 'shard-view'[0m
+2026-12-04T10:27:46.2441466Z shell: /usr/bin/bash -e {0}
+2026-12-04T10:27:46.2441927Z env:
+2026-12-04T10:27:46.2445216Z   GH_TOKEN: ***
+2026-12-04T10:27:46.2445602Z ##[endgroup]
+2026-12-04T10:28:07.8756541Z {"status": "COMPLETE_ORIGINAL_PAYLOAD_TRANSPORT", "key": "shard-view", "original_artifact": 15792111965, "report": {"bytes": 7038444, "sha256": "ed9a5b444c976c1d7cf4dad6d545d8ad44a5d7303a4fe9bf679f6b6b7444301c"}, "elapsed_ns": 21588459434}
+2026-12-04T10:28:07.9011480Z ##[group]Run actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+2026-12-04T10:28:07.9012274Z with:
+2026-12-04T10:28:07.9012944Z   name: hia-native-shard-6f91f697f1025281f428267b1a871d46bc71fdec-47239181793-1-view
+2026-12-04T10:28:07.9013906Z   path: /home/runner/work/_temp/hia-r8-continue-shard-view/payload/
+2026-12-04T10:28:07.9014608Z   include-hidden-files: true
+2026-12-04T10:28:07.9015044Z   if-no-files-found: error
+2026-12-04T10:28:07.9015866Z   retention-days: 14
+2026-12-04T10:28:07.9016280Z   compression-level: 1
+2026-12-04T10:28:07.9017108Z   overwrite: false
+2026-12-04T10:28:07.9017529Z ##[endgroup]
+2026-12-04T10:28:08.0673342Z (node:2458) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+2026-12-04T10:28:08.0674290Z (Use `node --trace-deprecation ...` to show where the warning was created)
+2026-12-04T10:28:09.8813958Z With the provided path, there will be 22310 files uploaded
+2026-12-04T10:28:09.8824964Z Artifact name is valid!
+2026-12-04T10:28:09.8825291Z Root directory input is valid!
+2026-12-04T10:28:10.3071104Z Beginning upload of artifact content to blob storage
+2026-12-04T10:28:12.2476919Z (node:2458) [DEP0169] DeprecationWarning: `url.parse()` behavior is not standardized and prone to errors that have security implications. Use the WHATWG URL API instead. CVEs are not issued for `url.parse()` vulnerabilities.
+2026-12-04T10:28:12.7615768Z Uploaded bytes 8388608
+2026-12-04T10:28:13.2065015Z Uploaded bytes 16777216
+2026-12-04T10:28:13.7202197Z Uploaded bytes 25165824
+2026-12-04T10:28:13.7734841Z Uploaded bytes 33554432
+2026-12-04T10:28:20.4566133Z Uploaded bytes 41943040
+2026-12-04T10:28:20.6115114Z Uploaded bytes 44428942
+2026-12-04T10:28:20.6606653Z Finished uploading artifact content to blob storage!
+2026-12-04T10:28:20.6609511Z SHA256 digest of uploaded artifact zip is e00e1696f4c718b21424894df2ca41e03a287bb68c44fa966e81541e30b42dc2
+2026-12-04T10:28:20.6612021Z Finalizing artifact upload
+2026-12-04T10:28:21.0949648Z Artifact hia-native-shard-6f91f697f1025281f428267b1a871d46bc71fdec-47239181793-1-view.zip successfully finalized. Artifact ID 15831388061
+2026-12-04T10:28:21.0951640Z Artifact hia-native-shard-6f91f697f1025281f428267b1a871d46bc71fdec-47239181793-1-view has been successfully uploaded! Final size is 44428942 bytes. Artifact ID is 15831388061
+2026-12-04T10:28:21.0959068Z Artifact download URL: https://github.com/TrillionniumFoundation/hepta-runtime/actions/runs/47315807199/artifacts/15831388061
+2026-12-04T10:28:21.1364846Z ##[group]Run python3 -I -B - <<'PY'
+2026-12-04T10:28:21.1365211Z [36;1mpython3 -I -B - <<'PY'[0m
+2026-12-04T10:28:21.1365473Z [36;1mimport json, os[0m
+2026-12-04T10:28:21.1365723Z [36;1mfrom pathlib import Path[0m
+2026-12-04T10:28:21.1366253Z [36;1mpath=Path(os.environ['RUNNER_TEMP'])/('hia-r8-continue-'+os.environ['ARTIFACT_KEY'])/'upload-binding.json'[0m
+2026-12-04T10:28:21.1367392Z [36;1mvalue={'schema':'hepta.r8.original-artifact-retransport.v1','original_run':47239181793,[0m
+2026-12-04T10:28:21.1367945Z [36;1m       'original_invocation':'47239181793-1','original_api_conclusion':'cancelled',[0m
+2026-12-04T10:28:21.1368478Z [36;1m       'new_run':os.environ['GITHUB_RUN_ID'],'new_artifact_id':os.environ['ARTIFACT_ID'],[0m
+2026-12-04T10:28:21.1369026Z [36;1m       'new_artifact_digest':os.environ['ARTIFACT_DIGEST'],'name':os.environ['ARTIFACT_NAME'],[0m
+2026-12-04T10:28:21.1369615Z [36;1m       'native_qualified_by_transport':False,'original_result_reclassified':False}[0m
+2026-12-04T10:28:21.1370020Z [36;1mwith path.open('x') as stream:[0m
+2026-12-04T10:28:21.1370478Z [36;1m    json.dump(value,stream,sort_keys=True,indent=2);stream.write('\n');stream.flush();os.fsync(stream.fileno())[0m
+2026-12-04T10:28:21.1370941Z [36;1mPY[0m
+2026-12-04T10:28:21.1399867Z shell: /usr/bin/bash -e {0}
+2026-12-04T10:28:21.1400127Z env:
+2026-12-04T10:28:21.1400321Z   ARTIFACT_ID: 15831388061
+2026-12-04T10:28:21.1400693Z   ARTIFACT_DIGEST: e00e1696f4c718b21424894df2ca41e03a287bb68c44fa966e81541e30b42dc2
+2026-12-04T10:28:21.1401265Z   ARTIFACT_NAME: hia-native-shard-6f91f697f1025281f428267b1a871d46bc71fdec-47239181793-1-view
+2026-12-04T10:28:21.1401705Z   ARTIFACT_KEY: shard-view
+2026-12-04T10:28:21.1401927Z ##[endgroup]
+2026-12-04T10:28:21.1784068Z ##[group]Run actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+2026-12-04T10:28:21.1784478Z with:
+2026-12-04T10:28:21.1784760Z   name: hia-r8-original-transport-shard-view-47315807199-1
+2026-12-04T10:28:21.1785497Z   path: /home/runner/work/_temp/hia-r8-continue-shard-view/*.json
+/home/runner/work/_temp/hia-r8-continue-shard-view/*.stderr
+
+2026-12-04T10:28:21.1786043Z   include-hidden-files: true
+2026-12-04T10:28:21.1786294Z   if-no-files-found: error
+2026-12-04T10:28:21.1786540Z   retention-days: 14
+2026-12-04T10:28:21.1786766Z   compression-level: 1
+2026-12-04T10:28:21.1786982Z   overwrite: false
+2026-12-04T10:28:21.1787194Z ##[endgroup]
+2026-12-04T10:28:21.3396236Z (node:2481) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+2026-12-04T10:28:21.3397415Z (Use `node --trace-deprecation ...` to show where the warning was created)
+2026-12-04T10:28:21.3544132Z With the provided path, there will be 7 files uploaded
+2026-12-04T10:28:21.3584583Z Artifact name is valid!
+2026-12-04T10:28:21.3614514Z Root directory input is valid!
+2026-12-04T10:28:21.6690356Z Beginning upload of artifact content to blob storage
+2026-12-04T10:28:21.7422542Z (node:2481) [DEP0169] DeprecationWarning: `url.parse()` behavior is not standardized and prone to errors that have security implications. Use the WHATWG URL API instead. CVEs are not issued for `url.parse()` vulnerabilities.
+2026-12-04T10:28:22.1403175Z Uploaded bytes 920839
+2026-12-04T10:28:22.1890304Z Finished uploading artifact content to blob storage!
+2026-12-04T10:28:22.1891118Z SHA256 digest of uploaded artifact zip is ccebb05fbb1dd7286fa31308745f17cb401ae662d210ddbb0c2b4fa84ddf8762
+2026-12-04T10:28:22.1892686Z Finalizing artifact upload
+2026-12-04T10:28:22.5610546Z Artifact hia-r8-original-transport-shard-view-47315807199-1.zip successfully finalized. Artifact ID 15830797342
+2026-12-04T10:28:22.5611822Z Artifact hia-r8-original-transport-shard-view-47315807199-1 has been successfully uploaded! Final size is 920839 bytes. Artifact ID is 15830797342
+2026-12-04T10:28:22.5618163Z Artifact download URL: https://github.com/TrillionniumFoundation/hepta-runtime/actions/runs/47315807199/artifacts/15830797342
+2026-12-04T10:28:22.5806370Z Post job cleanup.
+2026-12-04T10:28:22.6627886Z [command]/usr/bin/git version
+2026-12-04T10:28:22.6682950Z git version 2.56.1
+2026-12-04T10:28:22.6722455Z Temporarily overriding HOME='/home/runner/work/_temp/11bc760f-9a89-43e4-990a-a410d04836ed' before making global git config changes
+2026-12-04T10:28:22.6723540Z Adding repository directory to the temporary git global config as a safe directory
+2026-12-04T10:28:22.6729064Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/hepta-runtime/hepta-runtime/observer
+2026-12-04T10:28:22.6762324Z Removing SSH command configuration
+2026-12-04T10:28:22.6768986Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-04T10:28:22.6802749Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-04T10:28:22.7069785Z Removing HTTP extra header
+2026-12-04T10:28:22.7078653Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-04T10:28:22.7125898Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-04T10:28:22.7374480Z Removing includeIf entries pointing to credentials config files
+2026-12-04T10:28:22.7380771Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-04T10:28:22.7415764Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-12-04T10:28:22.7831352Z Cleaning up orphan processes
+2026-12-04T10:28:22.8151186Z ##[warning]Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/
