@@ -1,0 +1,64 @@
+name: Explicit current inode complete materialization
+
+on:
+  push:
+    branches: [evidence/hia-current-inode-materialize-20261204-b1359]
+
+permissions:
+  contents: read
+
+jobs:
+  materialize:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Checkout the explicit current candidate with original source domains
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 2
+          path: runtime
+          persist-credentials: false
+          sparse-checkout: |
+            native
+            scripts
+            authoring
+            runtime_support
+            src
+            vendor
+            tests
+            .github
+            qualification
+            asm
+      - name: Exercise explicit code custody and dependency controls
+        run: |
+          umask 022
+          python3 -I -B runtime/.github/scripts/test_hia_current_inode_projection.py \
+            --source "$GITHUB_WORKSPACE/runtime"
+      - name: Run current inode projection through the complete original composition
+        run: |
+          umask 022
+          python3 -I -B runtime/.github/scripts/qualify_hia_current_inode_materialize.py \
+            --source "$GITHUB_WORKSPACE/runtime" \
+            --source-commit "$GITHUB_SHA" \
+            --observer-sha256 4065a369e06000612c4bdaf86f2e09e696f641a4fa30d43bc7cea9fefc839df6 \
+            --output "$RUNNER_TEMP/current-inode-materialize"
+      - name: Preserve complete source maps and original process ownership
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: current-inode-materialize-${{ github.sha }}-${{ github.run_id }}
+          path: |
+            ${{ runner.temp }}/current-inode-materialize/RESULT.json
+            ${{ runner.temp }}/current-inode-materialize/SOURCE.json
+            ${{ runner.temp }}/current-inode-materialize/current-inode-execution.json
+            ${{ runner.temp }}/current-inode-materialize/current-materialize.stdout
+            ${{ runner.temp }}/current-inode-materialize/current-materialize.stderr
+            ${{ runner.temp }}/current-inode-materialize/qualification.preparation-evidence/
+            ${{ runner.temp }}/current-inode-materialize/qualification.inode207.inode-source-custody.json
+            ${{ runner.temp }}/current-inode-materialize/qualification.inode207.inode-source-files.json
+            ${{ runner.temp }}/current-inode-materialize/qualification.inode207.original.stdout
+            ${{ runner.temp }}/current-inode-materialize/qualification.inode207.original.stderr
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 14
+          compression-level: 6
