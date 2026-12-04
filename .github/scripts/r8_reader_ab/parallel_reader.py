@@ -1,8 +1,8 @@
 """Explicit two-process execution of complete, frozen read-only evidence groups.
 
 Copyright (c) 2026 Muvon Un Limited.
-The original admission and final statements stay in the parent. No reader
-result is cached across checks; all physical readers and assertions run.
+The original admission, materialization closure, and final statements stay in
+the parent. No reader result is cached; all physical readers and assertions run.
 This candidate has no CLI and grants no original collector qualification.
 """
 from __future__ import annotations
@@ -26,8 +26,8 @@ from contextlib import contextmanager
 
 ORIGINAL_GIT = "ece45fb8dc961397c394270e1f3328618e51f328"
 ORIGINAL_BYTES = 199224
-PLAN_GIT = "f2429595bb73180df36075fe7534dd4056bc6dba"
-PLAN_BYTES = 263253
+PLAN_GIT = "2c96a9ed0ffbed0fb3ac3a23d57eaa4ad5d4b075"
+PLAN_BYTES = 265397
 OWNER_GIT = "921f73913d8682f033e16c64faf5b6943b3b0c65"
 OWNER_BYTES = 73634
 GROUPS = ("readers_a", "readers_b")
@@ -330,9 +330,33 @@ class Program:
         flattened = sorted(index for rows in self.plan["groups"].values() for index in rows)
         require(flattened == list(range(144)) and not self.plan["cross_domain_dependencies"]
                 and not self.plan["parent_values_required_by_workers"], "complete dependency partition differs")
+        groups = self.plan["groups"]
+        require(set(groups) == {"serial_admission", "serial_materialization", *GROUPS, "serial_final"}
+                and all(rows == sorted(set(rows)) and all(type(index) is int for index in rows)
+                        for rows in groups.values()), "explicit group namespace or statement order differs")
+        owners = {index: group for group, rows in groups.items() for index in rows}
+        require(all(owners[edge["producer"]] == owners[edge["consumer"]]
+                    and edge["producer"] < edge["consumer"] for edge in self.plan["dependencies"]),
+                "original dependency order or group-local lifetime differs")
+        closure = {76, 77}
+        while True:
+            previous = set(closure)
+            for edge in self.plan["dependencies"]:
+                pair = {edge["producer"], edge["consumer"]}
+                if closure & pair:
+                    closure.update(pair)
+            if closure == previous:
+                break
+        require(groups["serial_materialization"] == sorted(closure)
+                and groups["serial_admission"] == list(range(11))
+                and groups["serial_final"] == list(range(139, 144))
+                and {key: len(rows) for key, rows in groups.items()} == {
+                    "serial_admission": 11, "serial_materialization": 19,
+                    "readers_a": 26, "readers_b": 83, "serial_final": 5},
+                "complete parent materialization closure or original boundaries differ")
         for index, node in enumerate(self.function.body):
             row = self.plan["statements"][index]
-            require(row["index"] == index
+            require(row["index"] == index and row["owner"] == owners[index]
                     and hashlib.sha256(full_ast(node).encode()).hexdigest() == row["ast_sha256"],
                     "individual original statement differs")
         self.before_code = code_identity(original.__code__)
@@ -341,7 +365,7 @@ class Program:
         ignored = {"Path", "ValueError", "any", "capture_gate.exact", "executable",
                    "report.get", "row.get", "rustc.with_name", "str",
                    "result_qualification.KEYS.items", "storage_pipeline.KEYS.items"}
-        for index in sorted(self.plan["groups"][GROUPS[0]] + self.plan["groups"][GROUPS[1]]):
+        for index in range(11, 139):
             transformed = ObservedCalls(index)
             transformed.visit(copy.deepcopy(self.function.body[index]))
             selected = {row["call"] for row in transformed.descriptors}
@@ -351,7 +375,8 @@ class Program:
                     "a semantic reader lacks complete result transport: " + repr(actual - ignored - selected))
 
     def indexes(self, group):
-        return list(range(11, 139)) if group == "readers_serial" else self.plan["groups"][group]
+        return (sorted(self.plan["groups"][GROUPS[0]] + self.plan["groups"][GROUPS[1]])
+                if group == "readers_serial" else self.plan["groups"][group])
 
     def compile_group(self, group, begin, end, observed):
         indexes = self.indexes(group)
@@ -524,7 +549,10 @@ def execute_group(program, group, output, report, directory, deadline):
     try:
         function, generated = program.compile_group(group, record.begin, record.end, record.call)
         result["generated"] = generated
-        with ReadOnlyCalls():
+        if group in (*GROUPS, "readers_serial"):
+            with ReadOnlyCalls():
+                function(output, report)
+        else:
             function(output, report)
         require(record.completed == program.indexes(group), "original statement group is incomplete")
         require(pin(encoded(report)) == result["input_report"], "reader changed the actual input report")
@@ -731,7 +759,7 @@ def subreaper():
 
 
 def run(program, output, report, evidence, deadline, owner_type, owner_raw, *, mode):
-    """Full original admission -> selected readers -> full original final checks.
+    """Original admission -> parent materialization -> readers -> final checks.
 
     The caller supplies its already-running absolute deadline. The original
     stage's report generation, whole-output inventory, seal publication, and
@@ -748,7 +776,7 @@ def run(program, output, report, evidence, deadline, owner_type, owner_raw, *, m
                 "reader fork cannot share a monitoring stream")
     owner_binding = original_owner(owner_type, owner_raw)
     groups = GROUPS if mode == "parallel" else ("readers_serial",)
-    all_groups = ("serial_admission", *groups, "serial_final")
+    all_groups = ("serial_admission", "serial_materialization", *groups, "serial_final")
     root = Directory(evidence, create=True)
     directories, owner, first, original_subreaper = {}, None, None, subreaper()
     outcome = {"schema": "hepta.runtime.original-readers.selected-processes.v1", "status": "HOLD",
@@ -772,6 +800,8 @@ def run(program, output, report, evidence, deadline, owner_type, owner_raw, *, m
         owner = owner_type()
         with work_budget(owner, deadline):
             execute_group(program, "serial_admission", output, report, directories["serial_admission"], deadline)
+            execute_group(program, "serial_materialization", output, report,
+                          directories["serial_materialization"], deadline)
             run_children(program, groups, output, report, directories, deadline, owner, outcome)
             # This barrier precedes every original final statement. A surviving
             # adopted descendant is a failure, never a completed reader result.
@@ -907,7 +937,7 @@ def semantic_results(evidence):
                 "original complete result directory identity differs")
         require(owner["mode"] in ("serial", "parallel"), "explicit completed reader mode required")
         groups = GROUPS if owner["mode"] == "parallel" else ("readers_serial",)
-        all_groups = ("serial_admission", *groups, "serial_final")
+        all_groups = ("serial_admission", "serial_materialization", *groups, "serial_final")
         require(set(os.listdir(root.fd)) == {"owner.json", *all_groups}
                 and set(owner["complete_results"]) == set(all_groups)
                 and set(owner["group_files"]) == set(all_groups),

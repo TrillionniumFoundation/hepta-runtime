@@ -9,10 +9,12 @@ import builtins
 import copy
 import ctypes
 import errno
+import hashlib
 import importlib.util
 import json
 import os
-from pathlib import Path
+from pathlib import Path, PurePosixPath
+import re
 import signal
 import stat
 import subprocess
@@ -88,7 +90,7 @@ class OriginalSourceControls(unittest.TestCase):
     def test_all_144_statement_bodies_inverse_exactly(self):
         p = program()
         seen = []
-        for group in ("serial_admission", *m.GROUPS, "serial_final"):
+        for group in ("serial_admission", "serial_materialization", *m.GROUPS, "serial_final"):
             _, generated = p.compile_group(group, lambda i: None, lambda i: None, lambda *a: None)
             fn = next(n for n in ast.parse(generated["generated_source"]).body if isinstance(n, ast.FunctionDef))
             indexes = p.indexes(group)
@@ -111,7 +113,7 @@ class OriginalSourceControls(unittest.TestCase):
     def test_semantic_calls_cover_workers_and_parent_checks(self):
         p = program()
         calls = []
-        for group in ("serial_admission", *m.GROUPS, "serial_final"):
+        for group in ("serial_admission", "serial_materialization", *m.GROUPS, "serial_final"):
             _, generated = p.compile_group(group, lambda i: None, lambda i: None, lambda *a: None)
             calls += [row["call"] for row in generated["call_descriptors"]]
         for name in ("sources", "verify_pipeline_receipts", "verify_collected_receipts",
@@ -119,6 +121,64 @@ class OriginalSourceControls(unittest.TestCase):
                      "filesystem_public_original", "service_pipeline.original_fixture_transport",
                      "retained_config_original", "retained_execution_original", "check_compiled_modules"):
             self.assertIn(name, calls)
+
+    def test_complete_plan_inverse_preserves_all_144_asts_and_51_edges(self):
+        old_raw = (ROOT / "plan-original-v1.json").read_bytes()
+        self.assertEqual(m.pin(old_raw)["git_blob"], "f2429595bb73180df36075fe7534dd4056bc6dba")
+        current = json.loads(PLAN)
+        inverse = copy.deepcopy(current)
+        provenance = inverse.pop("partition_successor")
+        inverse["schema"] = provenance["original_schema"]
+        inverse["elapsed_seconds"] = provenance["original_author_elapsed_seconds"]
+        inverse["check_input_pins"]["groups"] = provenance["original_groups"]
+        for index in provenance["complete_connected_closure"]:
+            inverse["check_input_pins"]["statements"][index]["owner"] = "readers_a"
+        self.assertEqual(m.encoded(inverse), old_raw)
+        p = program()
+        self.assertEqual(p.plan["groups"]["serial_materialization"],
+                         [56, 57, 58, 59, 60, 61, 63, 64, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79])
+        self.assertEqual(len(p.plan["dependencies"]), 51)
+        self.assertEqual(p.plan["dependencies"], inverse["check_input_pins"]["dependencies"])
+        self.assertEqual(len(p.indexes("readers_serial")), 109)
+        self.assertFalse(set(p.indexes("readers_serial")) & set(p.indexes("serial_materialization")))
+        self.assertEqual(provenance["cross_group_locals"], [])
+        self.assertFalse(provenance["reader_result_cache"])
+        self.assertFalse(provenance["original_total_event_order_preserved"])
+        self.assertTrue(provenance["all_original_dependency_orders_preserved"])
+
+    def test_partial_mixed_reordered_or_extra_group_refuses(self):
+        p = program()
+        changes = []
+        omitted = json.loads(PLAN)
+        omitted["check_input_pins"]["groups"]["serial_materialization"].remove(76)
+        changes.append(omitted)
+        mixed = json.loads(PLAN)
+        mixed["check_input_pins"]["groups"]["serial_materialization"].remove(76)
+        mixed["check_input_pins"]["groups"]["readers_a"].append(76)
+        mixed["check_input_pins"]["groups"]["readers_a"].sort()
+        mixed["check_input_pins"]["statements"][76]["owner"] = "readers_a"
+        changes.append(mixed)
+        reordered = json.loads(PLAN)
+        rows = reordered["check_input_pins"]["groups"]["serial_materialization"]
+        rows[0], rows[1] = rows[1], rows[0]
+        changes.append(reordered)
+        renamed = json.loads(PLAN)
+        renamed["check_input_pins"]["groups"]["unqualified_parent"] = renamed["check_input_pins"]["groups"].pop("serial_materialization")
+        changes.append(renamed)
+        wrong_owner = json.loads(PLAN)
+        wrong_owner["check_input_pins"]["statements"][76]["owner"] = "readers_a"
+        changes.append(wrong_owner)
+        duplicated = json.loads(PLAN)
+        duplicated["check_input_pins"]["groups"]["readers_a"].append(76)
+        changes.append(duplicated)
+        for number, value in enumerate(changes):
+            with self.subTest(mutation=number):
+                raw = m.encoded(value)
+                # Exercise partition guards independently of the first full-pin
+                # guard; an actual caller may never repin a mutated plan.
+                with patch.object(m, "PLAN_GIT", m.pin(raw)["git_blob"]), patch.object(m, "PLAN_BYTES", len(raw)):
+                    with self.assertRaises(ValueError):
+                        m.Program(p.original, SOURCE, raw)
 
 
 class DirectoryControls(unittest.TestCase):
@@ -272,6 +332,93 @@ class SchedulerControls(unittest.TestCase):
         self.assertEqual(source.read_bytes(), b"frozen")
         self.assertEqual(m.identity(source.stat()), before)
 
+    def test_actual_admit_prepared_mkdir_belongs_to_parent_admission(self):
+        # Execute the complete original function and its real physical helpers.
+        # Compiler/source/cold values here are explicitly tiny engine fixtures;
+        # this is not a prepared native artifact or a native qualification.
+        raw = (ROOT / "frozen_pipeline.py").read_bytes()
+        code = compile(raw, str(ROOT / "frozen_pipeline.py"), "exec", dont_inherit=True, optimize=0)
+        base = self.root / "tiny-admission"; base.mkdir()
+        (base / "input").write_bytes(b"complete tiny input")
+        (base / "image").write_bytes(b"tiny image, never executed")
+        (base / "build/bootstrap").mkdir(parents=True)
+        (base / "build/bootstrap/bootstrap.json").write_bytes(b"{}\n")
+        hepta = self.root / "compiler-fixture"
+        context = {"scope": "engine-control", "invocation": "fixed-control"}
+        env = dict(Path=Path, PurePosixPath=PurePosixPath, os=os, stat=stat, hashlib=hashlib,
+                   json=json, SHA256=re.compile(r"[0-9a-f]{64}\Z"),
+                   BUILD_SEAL="native-build.json", BUILD_REPORT="prepared-report.json")
+        for name in ("digest", "read_json", "relative_path", "owned", "verify_files", "admit_prepared"):
+            env[name] = types.FunctionType(code_named(code, name), env)
+        digest = env["digest"]
+        seal = {"schema": "hepta.runtime.native-build.v1", "context": context,
+                "files": {"input": {"bytes": 19, "sha256": digest(base / "input"), "mode": 0o644}},
+                "directories": ["restored/empty"], "partitions": {}}
+        report = dict(status="NATIVE_BUILD_READY", phase="native_build_complete",
+                      native_components_status="PENDING", rust_comparison_status="PENDING",
+                      retained_python_comparison_status="PENDING", source_sha256={"tiny": "fixture"},
+                      checkout_head="engine-control", compiler_checkout=str(hepta), inventory={}, modules={},
+                      whole_runtime_replaced=False, production_activated=False, old_stack_removal_qualified=False,
+                      compiler_image_sha256=digest(base / "image"),
+                      compiler_bootstrap_sha256=digest(base / "build/bootstrap/bootstrap.json"),
+                      compiler_cold_evidence={"scope": "engine-control"}, compiler_cold_status="PASS",
+                      matching_source_full_cold_qualified=True)
+        (base / "native-build.json").write_text(json.dumps(seal))
+        (base / "prepared-report.json").write_text(json.dumps(report))
+        builder = types.SimpleNamespace(identity={"scope": "engine-control"}, bootstrap=lambda: base / "image")
+        env.update(context=lambda *args: context, partition_tests=lambda: {},
+                   validate_cold_process=lambda output, actual, compiler: self.assertEqual(actual, report),
+                   q=types.SimpleNamespace(ROOT=base, MODULES=(), sources=lambda: report["source_sha256"],
+                       git_head=lambda: "engine-control", inspect=lambda root: {},
+                       NativeBuild=lambda *args: builder,
+                       validate_cold_evidence=lambda *args, **kwargs: report["compiler_cold_evidence"]))
+        events = []
+        mkdir = Path.mkdir
+        def actual_mkdir(path, *args, **kwargs):
+            if path.is_relative_to(base):
+                events.append((os.getpid(), str(path.relative_to(base)), dict(kwargs)))
+            return mkdir(path, *args, **kwargs)
+        parent_pid = os.getpid()
+        source_pin = m.pin(raw)
+        def admission(group, index, output, incoming):
+            if group == "serial_admission" and index == 1:
+                with patch.object(Path, "mkdir", actual_mkdir):
+                    for _ in range(2):
+                        actual = env["admit_prepared"](base, hepta, digest(base / "native-build.json"),
+                                                       "fixed-control", exact=False)
+                        self.assertEqual(actual[:2], (seal, report))
+        self.run_selected("actual-admission", callback=admission)
+        self.assertTrue(events)
+        self.assertEqual({row[0] for row in events}, {parent_pid})
+        self.assertTrue((base / "restored/empty").is_dir())
+        self.assertEqual(stat.S_IMODE((base / "restored/empty").stat().st_mode), 0o700)
+        self.assertEqual((base / "input").read_bytes(), b"complete tiny input")
+        self.assertEqual(m.pin((ROOT / "frozen_pipeline.py").read_bytes()), source_pin)
+        terminal = json.loads((self.root / "actual-admission/serial_admission/terminal.json").read_bytes())
+        self.assertEqual(terminal["completed_statements"], list(range(11)))
+        self.assertEqual(terminal["identity"]["pid"], parent_pid)
+
+    def test_each_worker_group_mkdir_is_rejected_before_creation(self):
+        for selected, mode in (("readers_a", "parallel"), ("readers_b", "parallel"),
+                               ("readers_serial", "serial")):
+            with self.subTest(group=selected):
+                target = self.root / (selected + "-forbidden-mkdir")
+                first = engine_fixture().indexes(selected)[0]
+                def mutation(group, index, output, report):
+                    if group == selected and index == first:
+                        target.mkdir(mode=0o700)
+                name = selected + "-mkdir-control"
+                with self.assertRaises(ValueError):
+                    self.run_selected(name, callback=mutation, mode=mode)
+                self.assertFalse(target.exists())
+                terminal = json.loads((self.root / name / selected / "terminal.json").read_bytes())
+                self.assertEqual(terminal["status"], "HOLD")
+                self.assertIn("filesystem mutation", terminal["error"]["message"])
+                self.assertEqual(terminal["completed_statements"], [])
+                owner = json.loads((self.root / name / "owner.json").read_bytes())
+                self.assertTrue(owner["cleanup"]["observed_echild"])
+                self.assertTrue(owner["cleanup"]["complete"])
+
     def test_parent_cancellation_reaps_both_readers(self):
         def cancel(group, index, output, report):
             if group == "readers_a" and index == 50:
@@ -284,6 +431,54 @@ class SchedulerControls(unittest.TestCase):
         self.assertTrue(owner["cleanup"]["complete"])
         self.assertEqual(owner["cleanup"]["remaining_children"], [])
         self.assertEqual(owner["cleanup"]["cleanup_seconds"], 3)
+
+    def test_materialization_closure_writes_only_in_parent_before_fork(self):
+        parent = os.getpid()
+        indexes = engine_fixture().indexes("serial_materialization")
+        for mode in ("serial", "parallel"):
+            events, temporary_paths = [], []
+            def observe(group, index, output, report):
+                if group == "serial_materialization":
+                    self.assertEqual(os.getpid(), parent)
+                    events.append(index)
+                    if index in (76, 77):
+                        with tempfile.TemporaryDirectory(prefix="parent-materialization-control-", dir=self.root) as temporary:
+                            path = Path(temporary); temporary_paths.append(path)
+                            (path / "crate").mkdir()
+                            (path / "crate/carrier").write_bytes(bytes(range(256)))
+                            self.assertEqual((path / "crate/carrier").read_bytes(), bytes(range(256)))
+                elif group in (*m.GROUPS, "readers_serial"):
+                    self.assertNotEqual(os.getpid(), parent)
+                    self.assertEqual(events, indexes)
+                    self.assertTrue(all(not path.exists() for path in temporary_paths))
+            result = self.run_selected("parent-materialization-" + mode, mode=mode, callback=observe)
+            self.assertEqual(events, indexes)
+            self.assertEqual(result["status"], "COMPLETE_ORIGINAL_READER_STATEMENTS")
+            terminal = json.loads((self.root / ("parent-materialization-" + mode) / "serial_materialization/terminal.json").read_bytes())
+            self.assertEqual(terminal["identity"]["pid"], parent)
+            self.assertEqual(terminal["completed_statements"], indexes)
+            self.assertEqual(len(m.semantic_results(self.root / ("parent-materialization-" + mode))["complete_reader_values"]), 144)
+
+    def test_materialization_failure_retains_original_error_and_never_forks(self):
+        def error(group, index, output, report):
+            if group == "serial_materialization" and index == 76:
+                raise LookupError("original-parent-materialization-error")
+        with self.assertRaisesRegex(LookupError, "original-parent-materialization-error"):
+            self.run_selected("materialization-failure", callback=error)
+        owner = json.loads((self.root / "materialization-failure/owner.json").read_bytes())
+        terminal = json.loads((self.root / "materialization-failure/serial_materialization/terminal.json").read_bytes())
+        self.assertEqual(owner["children"], {})
+        self.assertEqual(owner["exit_codes"], {})
+        self.assertTrue(owner["cleanup"]["complete"])
+        self.assertTrue(owner["cleanup"]["observed_echild"])
+        self.assertEqual(terminal["error"]["message"], "original-parent-materialization-error")
+        self.assertEqual(terminal["error"]["statement"], 76)
+        self.assertNotIn(76, terminal["completed_statements"])
+        self.assertEqual(terminal["entered_statements"][-1], 76)
+        self.assertEqual((self.root / "materialization-failure/readers_a").stat().st_mode & 0o777, 0o700)
+        self.assertEqual(list((self.root / "materialization-failure/readers_a").iterdir()), [])
+        with self.assertRaises(ValueError):
+            m.semantic_results(self.root / "materialization-failure")
 
     def test_term_ignoring_new_session_descendant_is_killed_reaped(self):
         def orphan(group, index, output, report):
