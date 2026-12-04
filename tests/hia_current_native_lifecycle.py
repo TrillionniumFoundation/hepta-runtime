@@ -81,6 +81,51 @@ def strict_json(raw):
     return json.loads(raw, object_pairs_hook=fields, parse_constant=constant)
 
 
+def release_package(path, expected_sha256):
+    """Capture a pinned read-only archive with the publisher's hard-link contract.
+
+    Native release finalization intentionally retains work and authority aliases
+    of this archive. It is input data, not an independently owned executable or
+    configuration file. Keep all descriptor/metadata/content checks; ordinary
+    installed members still use the separate single-link reader.
+    """
+    require(type(expected_sha256) is str
+            and re.fullmatch(r"[0-9a-f]{64}", expected_sha256) is not None,
+            "release package needs a complete expected SHA256")
+    path = Path(path)
+    require(path.is_absolute() and path.parent.resolve(strict=True) == path.parent,
+            "noncanonical release package parent: " + str(path))
+    fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_CLOEXEC | os.O_NONBLOCK)
+    try:
+        before = os.fstat(fd)
+        require(stat.S_ISREG(before.st_mode) and before.st_nlink >= 1
+                and before.st_uid == os.geteuid()
+                and stat.S_IMODE(before.st_mode) == 0o400
+                and 64 <= before.st_size <= 512 << 20,
+                "unsafe read-only release package: " + str(path))
+        chunks = []
+        remaining = before.st_size
+        while remaining:
+            data = os.read(fd, min(remaining, 65536))
+            require(bool(data), "short release package read")
+            chunks.append(data)
+            remaining -= len(data)
+        require(os.read(fd, 1) == b"", "release package grew during capture")
+        after = os.fstat(fd)
+        current = path.stat(follow_symlinks=False)
+        def stamp(info):
+            return (info.st_dev, info.st_ino, info.st_mode, info.st_uid,
+                    info.st_nlink, info.st_size, info.st_mtime_ns, info.st_ctime_ns)
+        require(stamp(before) == stamp(after) == stamp(current),
+                "release package changed during capture")
+        raw = b"".join(chunks)
+        require(digest(raw) == expected_sha256,
+                "the actual installed package changed")
+        return raw
+    finally:
+        os.close(fd)
+
+
 def validate_parent(value, runtime_head, hepta_head):
     require(type(value) is dict
             and value.get("schema") == "hepta.runtime.current-native-installed-consumer.v1"
@@ -584,12 +629,17 @@ def main(argv=None):
         report["elapsed_ns"] = time.monotonic_ns() - begun
         (output / "report.json").write_bytes(encoded(report) + b"\n")
 
-    def capture(path, limit=64 << 20, mode=None):
-        raw = public.ordinary(path, limit, mode=mode)
+    def capture(path, limit=64 << 20, mode=None, *, package_sha256=None):
+        if package_sha256 is None:
+            raw = public.ordinary(path, limit, mode=mode)
+        else:
+            require(limit == 512 << 20 and mode == 0o400,
+                    "release package capture has another byte or mode profile")
+            raw = release_package(path, package_sha256)
         name = str(path)
         actual = pin(raw)
         require(name not in watched or watched[name]["pin"] == actual, "bound input changed: " + name)
-        watched[name] = {"pin": actual, "limit": limit, "mode": mode}
+        watched[name] = {"pin": actual, "limit": limit, "mode": mode, "package_sha256": package_sha256}
         return raw
 
     def unchanged():
@@ -599,8 +649,10 @@ def main(argv=None):
         require([common.source_import_inventory(root) for root in (source, runtime)] == report["source_imports"],
                 "frozen Python import bytes changed")
         for name, row in watched.items():
-            require(pin(public.ordinary(Path(name), row["limit"], mode=row["mode"])) == row["pin"],
-                    "complete installed input changed: " + name)
+            raw = (public.ordinary(Path(name), row["limit"], mode=row["mode"])
+                   if row["package_sha256"] is None
+                   else release_package(Path(name), row["package_sha256"]))
+            require(pin(raw) == row["pin"], "complete installed input changed: " + name)
 
     def record_call(value):
         common.record(journal, value)
@@ -894,7 +946,8 @@ def main(argv=None):
         require(pin(default_raw) == parent["public_default_report"], "original public-build receipt changed")
         defaults = consumer.validate_default_report(strict_json(default_raw), args.expected_hepta_source)
         selected = parent["distribution_inputs"][0]
-        package_raw = capture(Path(selected["package"]), 512 << 20)
+        package_raw = capture(Path(selected["package"]), 512 << 20, 0o400,
+                              package_sha256=selected["package_sha256"])
         require(digest(package_raw) == selected["package_sha256"], "the actual installed package changed")
         members, _ = collection_members(package_raw, digest(package_raw))
         require({name: consumer.content(value) for name, value in members.items()} == selected["members"],
