@@ -1,0 +1,76 @@
+{
+  "schema": "hepta.two-layer.scalar-build.v1",
+  "host": "desktop",
+  "steps": [
+    {
+      "args": [
+        "fetch",
+        "--locked"
+      ],
+      "exit_code": 0,
+      "wall_seconds": 5.843353049829602
+    },
+    {
+      "args": [
+        "fmt",
+        "--all",
+        "--",
+        "--check"
+      ],
+      "exit_code": 0,
+      "wall_seconds": 0.0735139730386436
+    },
+    {
+      "args": [
+        "check",
+        "--locked",
+        "--offline"
+      ],
+      "exit_code": 0,
+      "wall_seconds": 10.99786826921627
+    },
+    {
+      "args": [
+        "test",
+        "--locked",
+        "--offline"
+      ],
+      "exit_code": 0,
+      "wall_seconds": 7.267944477964193
+    },
+    {
+      "args": [
+        "clippy",
+        "--locked",
+        "--offline",
+        "--all-targets",
+        "--",
+        "-D",
+        "warnings"
+      ],
+      "exit_code": 0,
+      "wall_seconds": 0.7008235219400376
+    },
+    {
+      "args": [
+        "build",
+        "--locked",
+        "--offline",
+        "--release"
+      ],
+      "exit_code": 0,
+      "wall_seconds": 21.297458190005273
+    }
+  ],
+  "all_passed": true,
+  "initial_dependency_resolution": "full-runtime lock reduced offline to standalone graph; first attempt missing crate cache; this attempt fetches locked versions then uses locked offline gates",
+  "source_sha256": {
+    "src/main.rs": "2987987afadc8f7da5b4a500c4acaa20d698a9c3899cba36057e27e5e20cff0f",
+    "src/scalar_certificate.rs": "ec6c1d8b1607729f9affbba99d77a49e51dfa3b528695ca8f0b5a402ece24ab0",
+    "src/scalar_certificate_tests.rs": "fae2b238aa610f90fe7e1e2b34f6a2c825b6e320056270eeff52c2192856df0f"
+  },
+  "cargo_lock_sha256": "acb7f62940da185a367a4d8868421d2405c43caa80ca2a80209b4942458bade4",
+  "binary_sha256": "f14ee84ed158546bca3b69d9fc561a0744e2f57ae26535ddfafa52f18c743ee9",
+  "binary_bytes": 664616,
+  "public_crosscheck_exit_code": 0
+}
