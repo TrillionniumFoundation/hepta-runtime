@@ -29,3 +29,21 @@ The frozen experiment stays eight genuine historical tasks, 16 cells,
 gpt-6.1-sol/high, 125000 conservative all-tokens per cell, four adaptive rounds,
 1800 seconds work plus three seconds cleanup. Actual count and generation
 requests remain zero. Component fixture bytes are not actual provider usage.
+
+## Pending controller handoff sources
+
+The journal candidate adds an exact live-inode, length and replay snapshot for the
+held durable cell. The HTTP candidate captures the exact prepared count and
+generation bodies, pins the original account identity across requests in memory
+without serializing credentials, and exposes the verified live journal snapshot.
+The delivery candidate constructs the seven original-byte files plus a receipt
+matching the separately checked Python consumer. It rejects reused response IDs,
+ambiguous JSON, changed full tool schemas, nonconservative charges and a request
+not tied to the latest completed journal record. The old journal replay semantics
+are retained; the stronger release checks do not reset or create another budget.
+
+These five additional Rust/JSON files are source drafts only. They have not been
+compiled, formatted, linked into a CLI, or tested. The active source61 worktree is
+unchanged. Source tests include real durable-journal fixture operations but have
+not yet executed. The authority, CLI ingress and independent MCP permit handoff
+remain pending; no candidate here is a qualified provider execution path.
