@@ -216,5 +216,80 @@ class Installed9eOriginalArtifactControls(unittest.TestCase):
         self.assertEqual([row.filename for row in rows], [reader.ROOT_REPORT])
 
 
+
+class Final7aeOriginalArtifactControls(unittest.TestCase):
+    def required_entries(self):
+        return [(name, b'{"status":"PASS","scope":"original-historical-only"}\n')
+                for name in sorted(reader.FINAL_7AE_REQUIRED)]
+
+    def test_fixed_profile_binds_every_original_identity_field(self):
+        original = reader.FINAL_7AE_IDENTITY
+        reader.require_final_7ae_identity(SimpleNamespace(**original))
+        for key, value in original.items():
+            changed = value + 1 if type(value) is int else value + "x"
+            with self.subTest(field=key), self.assertRaisesRegex(ValueError, "one fixed original artifact"):
+                reader.require_final_7ae_identity(SimpleNamespace(**{**original, key: changed}))
+
+    def test_complete_original_reports_preserved_without_tar_or_code_execution(self):
+        entries = self.required_entries()
+        ignored = [(reader.ROOT_REPORT, b'{"status":"HOLD"}'),
+                   (reader.INSTALLED_9E_ROOT_REPORT, b'{"status":"HOLD"}'),
+                   ("failure-evidence.tar.zst", b"retained compressed archive, not decoded"),
+                   ("diagnostics/execute.py", b"raise AssertionError('must not execute')"),
+                   ("private/result.json", b"not selected")]
+        with tempfile.TemporaryDirectory() as directory:
+            output = Path(directory)
+            records = reader.export_reports(io.BytesIO(archive_bytes(entries + ignored)), output, final_7ae=True)
+            self.assertEqual({row["original_name"] for row in records}, reader.FINAL_7AE_REQUIRED)
+            for row in records:
+                original = dict(entries)[row["original_name"]]
+                self.assertEqual((output / row["output"]).read_bytes(), original)
+                self.assertEqual(row["sha256"], hashlib.sha256(original).hexdigest())
+
+    def test_each_required_original_report_is_required(self):
+        for missing in sorted(reader.FINAL_7AE_REQUIRED):
+            entries = [(name, raw) for name, raw in self.required_entries() if name != missing]
+            with self.subTest(missing=missing), zipfile.ZipFile(io.BytesIO(archive_bytes(entries))) as archive:
+                with self.assertRaisesRegex(ValueError, "original.*absent"):
+                    reader.report_members(archive, final_7ae=True)
+
+    def test_profiles_are_mutually_exclusive(self):
+        with zipfile.ZipFile(io.BytesIO(archive_bytes(self.required_entries()))) as archive:
+            with self.assertRaisesRegex(ValueError, "mutually exclusive"):
+                reader.report_members(archive, installed_9e=True, final_7ae=True)
+
+    def test_selected_final_report_crc_corruption_is_refused(self):
+        original = b"complete-original-final-result-payload"
+        entries = [(name, original if name == "diagnostics/result.json" else raw)
+                   for name, raw in self.required_entries()]
+        raw = archive_bytes(entries)
+        position = raw.index(original)
+        corrupt = raw[:position] + b"X" + raw[position + 1:]
+        with tempfile.TemporaryDirectory() as directory:
+            with self.assertRaises(zipfile.BadZipFile):
+                reader.export_reports(io.BytesIO(corrupt), Path(directory), final_7ae=True)
+
+    def test_final_profile_keeps_existing_member_bound(self):
+        infos = []
+        for name in sorted(reader.FINAL_7AE_REQUIRED):
+            info = zipfile.ZipInfo(name)
+            info.CRC = 0
+            info.file_size = reader.MEMBER_BYTES + 1 if name == "diagnostics/result.json" else 0
+            infos.append(info)
+        class Inventory:
+            def infolist(self):
+                return infos
+        with self.assertRaisesRegex(ValueError, "member byte bound"):
+            reader.report_members(Inventory(), final_7ae=True)
+
+    def test_final_allowlist_is_bounded_and_has_no_payload_or_source_members(self):
+        self.assertLessEqual(len(reader.FINAL_7AE_MEMBERS), reader.MAX_SELECTED_MEMBERS)
+        self.assertTrue(reader.FINAL_7AE_REQUIRED <= reader.FINAL_7AE_MEMBERS)
+        for name in reader.FINAL_7AE_MEMBERS:
+            self.assertFalse(any(part in ("private", "source", "source-export", "source-rebuild")
+                                 for part in name.split("/")))
+            self.assertFalse(name.endswith((".stdin", ".py", ".hepta", ".rs", ".zst", ".hiapack")))
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

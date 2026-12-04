@@ -1,4 +1,4 @@
-name: Read original 9e installed campaign reports
+name: Read completed original 7ae native aggregate reports
 
 on:
   push:
@@ -32,19 +32,19 @@ jobs:
         run: |
           python3 -I -B .github/scripts/hia_original_artifact_report.py \
             --repository TrillionniumFoundation/hepta-runtime \
-            --artifact 15895166655 \
-            --expected-run 47412421234 \
-            --expected-head 9e13ee817116668ecc5b6118bee7813ee188e78b \
-            --expected-size 2999195051 \
-            --expected-sha256 8b1e20ce06be984d339b195f48d88cc006138e64f2bdebf2aa36b3e32d78a09e \
-            --installed-9e \
-            --output "$RUNNER_TEMP/hia-original-installed9e-report-readback"
+            --artifact 15899730620 \
+            --expected-run 47426050106 \
+            --expected-head 7ae9cb7ff5e653318040bdfb627b1533877fd775 \
+            --expected-size 4060869580 \
+            --expected-sha256 329bd7cbf70913086dc7cba1685468c1e5a2ddd66d14ad89ed9e2aae36029e46 \
+            --final-7ae \
+            --output "$RUNNER_TEMP/hia-original-final7ae-report-readback"
       - name: Preserve original reports and independent readback
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: hia-original-installed9e-reports-${{ github.sha }}-${{ github.run_attempt }}
-          path: ${{ runner.temp }}/hia-original-installed9e-report-readback/
+          name: hia-original-final7ae-reports-${{ github.sha }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/hia-original-final7ae-report-readback/
           if-no-files-found: error
           compression-level: 1
           retention-days: 14

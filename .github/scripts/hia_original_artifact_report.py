@@ -109,6 +109,29 @@ INSTALLED_9E_MEMBERS = frozenset({
 })
 
 
+# One completed historical native invocation; this is not current installed qualification.
+# Names follow the exact original archive producer. Optional absence remains explicit.
+FINAL_7AE_ROOT_REPORT = 'manifest.json'
+FINAL_7AE_IDENTITY = {'repository': 'TrillionniumFoundation/hepta-runtime', 'artifact': 15899730620, 'expected_run': 47426050106, 'expected_head': '7ae9cb7ff5e653318040bdfb627b1533877fd775', 'expected_size': 4060869580, 'expected_sha256': '329bd7cbf70913086dc7cba1685468c1e5a2ddd66d14ad89ed9e2aae36029e46'}
+FINAL_7AE_REQUIRED = frozenset(['manifest.json', 'diagnostics.json', 'tar.process.json', 'diagnostics/result.json'])
+FINAL_7AE_MEMBERS = frozenset({
+    'archive-owner.process.json',
+    'archive-owner.stderr',
+    'archive-owner.stdout',
+    'diagnostics.json',
+    'diagnostics/compiler-cold.json',
+    'diagnostics/native-build.json',
+    'diagnostics/original-native-report.json',
+    'diagnostics/original-native.json',
+    'diagnostics/prepared-report.json',
+    'diagnostics/regex-evidence-controls.json',
+    'diagnostics/result.json',
+    'initial.json',
+    'manifest.json',
+    'tar.process.json',
+})
+
+
 def require(condition, message):
     if not condition:
         raise ValueError(message)
@@ -164,7 +187,13 @@ def require_installed_9e_identity(args):
             "installed-9e reader must bind the one fixed original artifact")
 
 
-def report_members(archive, *, installed_9e=False):
+def require_final_7ae_identity(args):
+    require(all(getattr(args, name) == value for name, value in FINAL_7AE_IDENTITY.items()),
+            'final-7ae reader must bind the one fixed original artifact')
+
+
+def report_members(archive, *, installed_9e=False, final_7ae=False):
+    require(not (installed_9e and final_7ae), 'original selection profiles are mutually exclusive')
     members = archive.infolist()
     require(len(members) <= 100000, "archive directory exceeds reader bound")
     names = [row.filename for row in members]
@@ -179,9 +208,13 @@ def report_members(archive, *, installed_9e=False):
         require(not stat.S_ISLNK(mode), "ZIP symlink is not admissible")
         index.append({"name": name, "bytes": row.file_size,
                       "compressed_bytes": row.compress_size, "zip_crc32": f"{row.CRC:08x}"})
-    root_report = INSTALLED_9E_ROOT_REPORT if installed_9e else ROOT_REPORT
+    root_report = (FINAL_7AE_ROOT_REPORT if final_7ae
+                   else INSTALLED_9E_ROOT_REPORT if installed_9e else ROOT_REPORT)
     require(root_report in names, "original outer report is absent")
-    if installed_9e:
+    if final_7ae:
+        require(FINAL_7AE_REQUIRED <= set(names), 'final-7ae required original reports are absent')
+        chosen = [row for row in members if not row.is_dir() and row.filename in FINAL_7AE_MEMBERS]
+    elif installed_9e:
         chosen = [row for row in members if not row.is_dir() and row.filename in INSTALLED_9E_MEMBERS]
     else:
         basenames = {"report.json", "result.json", "manifest.json", "final-cold.json",
@@ -200,9 +233,9 @@ def report_members(archive, *, installed_9e=False):
     return index, chosen
 
 
-def export_reports(source, output, *, installed_9e=False):
+def export_reports(source, output, *, installed_9e=False, final_7ae=False):
     with zipfile.ZipFile(source) as archive:
-        index, chosen = report_members(archive, installed_9e=installed_9e)
+        index, chosen = report_members(archive, installed_9e=installed_9e, final_7ae=final_7ae)
         (output / "central-directory.json").write_bytes(encoded(index))
         selected = output / "selected"
         selected.mkdir(mode=0o700)
@@ -239,13 +272,18 @@ def main(argv=None):
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--installed-9e", action="store_true",
                         help="read only the fixed original 9e installed-campaign artifact")
+    parser.add_argument('--final-7ae', action='store_true',
+                        help='read only the fixed completed original 7ae aggregate artifact')
     args = parser.parse_args(argv)
+    require(not (args.installed_9e and args.final_7ae), 'original selection profiles are mutually exclusive')
     require(re.fullmatch(r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+", args.repository) is not None,
             "invalid repository")
     require(re.fullmatch(r"[0-9a-f]{40}", args.expected_head) is not None, "invalid source head")
     require(0 < args.expected_size <= 8 * 1024**3, "archive exceeds explicit eight-GiB reader bound")
     if args.installed_9e:
         require_installed_9e_identity(args)
+    if args.final_7ae:
+        require_final_7ae_identity(args)
     token = os.environ.get("GITHUB_TOKEN")
     require(bool(token), "Actions read token is required")
     output = args.output.absolute()
@@ -295,7 +333,16 @@ def main(argv=None):
                             "original archive HTTP byte count differs")
                 report["archive"] = copy_verified(original, archive, args.expected_size, args.expected_sha256)
             report["whole_zip_digest_verified"] = True
-            report["selected_members"] = export_reports(archive, output, installed_9e=args.installed_9e)
+            report["selected_members"] = export_reports(
+                archive, output, installed_9e=args.installed_9e, final_7ae=args.final_7ae)
+            if args.final_7ae:
+                selected_names = {row['original_name'] for row in report['selected_members']}
+                report['selection_profile'] = 'fixed-original-final-7ae'
+                report['allowlisted_members'] = sorted(FINAL_7AE_MEMBERS)
+                report['absent_allowlisted_members'] = sorted(FINAL_7AE_MEMBERS - selected_names)
+                report['zip_crc_scope'] = 'selected_original_members_read_to_eof'
+                report['nested_tar_payloads_read_or_extracted'] = False
+                report['business_semantics_reexecuted'] = False
             if args.installed_9e:
                 selected_names = {row["original_name"] for row in report["selected_members"]}
                 report["selection_profile"] = "fixed-original-installed-9e"
