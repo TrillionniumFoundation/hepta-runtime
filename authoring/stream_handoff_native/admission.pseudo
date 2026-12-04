@@ -1,0 +1,136 @@
+def admission(o:mutbuf,w:mutbuf,phase:u64,result:u64) -> u32:
+    if phase==100:
+        if manifest_contract(w)==False:
+            return problem(o,w,23)
+        recovering=choose(get(w,COMMITTED)!=0,1,0)
+        put(w,RECOVERING,recovering)
+        if recovering==1:
+            if get(w,OWNED_VALID)!=1 or get(w,ROLE_MASK)!=get(w,OWNER_MASK) or get(w,HISTORY_FINALIZED)!=get(w,OWN_HISTORY_FINALIZED):
+                return problem(o,w,25)
+            if pending_disjoint(w)==False:
+                put(w,OWNED_VALID,0)
+                return problem(o,w,25)
+            i=0
+            while i<get(w,IN_COUNT):
+                if matching_owned(w,IN_BASE+i*ROW)==False:
+                    return problem(o,w,25)
+                i=i+1
+        # Each new sender proves its own current identity. Recovery compares
+        # the session/application/descriptor binding, not the historical PID.
+        put(w,IDENTITY_FOR,0)
+        put(w,IDENTITY_RETURN,120)
+        put(w,INDEX,0)
+        proc_path(w,get(w,CHECK_PID))
+        return act(o,w,110,28,0,0,0,0)
+    if phase==110:
+        if process_alive(w,result)==False:
+            return problem(o,w,26)
+        if get(w,IDENTITY_FOR)==0:
+            put(w,IDENTITY_FOR,1)
+            put(w,IDENTITY_CURSOR,get(w,IDS_START)+1)
+        return next_identity(o,w)
+    if phase==120:
+        index=get(w,INDEX)
+        if index>=get(w,IN_COUNT):
+            if get(w,RECOVERING)==1:
+                return release_pending(o,w,220)
+            return act(o,w,160,7,0,POST_STAT,0,0)
+        row=IN_BASE+index*ROW
+        return act(o,w,121,3,get(w,row+ROW_FD),row+ROW_STAT,0,0)
+    if phase==121:
+        row=IN_BASE+get(w,INDEX)*ROW
+        if result!=0 or received_stat(w,row)==False:
+            return problem(o,w,27)
+        return act(o,w,122,19,get(w,row+ROW_FD),3,0,0)
+    if phase==122:
+        row=IN_BASE+get(w,INDEX)*ROW
+        if result>4294967295 or result&3!=get(w,row+ROW_ACCESS):
+            return problem(o,w,27)
+        put(w,row+ROW_FLAGS,result)
+        return act(o,w,123,19,get(w,row+ROW_FD),1,0,0)
+    if phase==123:
+        row=IN_BASE+get(w,INDEX)*ROW
+        if result>4294967295 or result&1!=1:
+            return problem(o,w,27)
+        role=get(w,row+ROW_ROLE)
+        if role>=3:
+            return history_begin(o,w,125)
+        proc_path(w,get(w,APP_FIRST))
+        return act(o,w,124,29,role,0,0,0)
+    if phase==124:
+        row=IN_BASE+get(w,INDEX)*ROW
+        if result!=0 or stdio_matches(w,row)==False:
+            return problem(o,w,28)
+        put(w,INDEX,get(w,INDEX)+1)
+        return go(o,w,120)
+    if phase==125:
+        put(w,INDEX,get(w,INDEX)+1)
+        return go(o,w,120)
+    if phase==160:
+        if result!=0 or same_record(w,REQUEST_STAT,POST_STAT)==False:
+            return problem(o,w,29)
+        return act(o,w,161,7,1,POST_STAT,0,0)
+    if phase==161:
+        if result!=MISSING or remember_manifest(w)==False:
+            return problem(o,w,29)
+        put(w,INDEX,0)
+        return go(o,w,170)
+    if phase==170:
+        index=get(w,INDEX)
+        if index>=3:
+            return prove_owned(o,w,200)
+        own=OWN_BASE+index*ROW
+        if get(w,own+ROW_PRESENT)==0:
+            put(w,INDEX,index+1)
+            return go(o,w,170)
+        return act(o,w,171,19,get(w,own+ROW_FD),3,0,0)
+    if phase==171:
+        own=OWN_BASE+get(w,INDEX)*ROW
+        if result>4294967295 or result&3!=get(w,own+ROW_ACCESS):
+            return problem(o,w,27)
+        put(w,own+ROW_FLAGS,result)
+        return act(o,w,172,19,get(w,own+ROW_FD),4,result|2048,0)
+    if phase==172:
+        if result!=0:
+            return problem(o,w,27)
+        index=get(w,INDEX)
+        put(w,NONBLOCK_MASK,get(w,NONBLOCK_MASK)|(1<<index))
+        put(w,INDEX,index+1)
+        return go(o,w,170)
+    if phase==180:
+        index=get(w,INDEX)
+        if index>=get(w,IN_COUNT):
+            put(w,IN_COUNT,0)
+            return go(o,w,get(w,PENDING_RETURN))
+        row=IN_BASE+index*ROW
+        fd=get(w,row+ROW_FD)
+        put(w,row+ROW_FD,BAD)
+        put(w,row+ROW_PRESENT,0)
+        put(w,INDEX,index+1)
+        if usable_fd(fd):
+            return act(o,w,180,6,fd,0,0,0)
+        return go(o,w,180)
+    return problem(o,w,99)
+
+def identities(o:mutbuf,w:mutbuf,next:u64) -> u32:
+    put(w,IDENTITY_FOR,1)
+    put(w,IDENTITY_RETURN,next)
+    put(w,IDENTITY_CURSOR,get(w,IDS_START)+1)
+    return next_identity(o,w)
+
+def next_identity(o:mutbuf,w:mutbuf) -> u32:
+    at=get(w,IDENTITY_CURSOR)
+    end=get(w,IDS_END)
+    if at>=end-1:
+        return go(o,w,get(w,IDENTITY_RETURN))
+    stop=value_end(w,at,end)
+    if stop==0 or identity_fields(w,at,stop)==False:
+        return problem(o,w,26)
+    put(w,IDENTITY_CURSOR,stop+1)
+    proc_path(w,get(w,CHECK_PID))
+    return act(o,w,110,28,0,0,0,0)
+
+def release_pending(o:mutbuf,w:mutbuf,next:u64) -> u32:
+    put(w,INDEX,0)
+    put(w,PENDING_RETURN,next)
+    return go(o,w,180)

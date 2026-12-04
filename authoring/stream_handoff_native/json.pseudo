@@ -1,0 +1,146 @@
+# The retained HIA JSON owner validates the whole packet first. These helpers
+# walk only its canonical value, never an unvalidated socket byte stream.
+def value_end(w:mutbuf,at:u64,end:u64) -> u64:
+    if at==0 or at>=end:
+        return 0
+    c=byte(w,at)
+    if c==34:
+        stop=quoted_end(w,at+1,end)
+        return choose(stop<end,stop+1,0)
+    if c==123 or c==91:
+        depth=1
+        at=at+1
+        while at<end:
+            c=byte(w,at)
+            if c==34:
+                at=quoted_end(w,at+1,end)
+            elif c==123 or c==91:
+                depth=depth+1
+            elif c==125 or c==93:
+                depth=depth-1
+                if depth==0:
+                    return at+1
+            at=at+1
+        return 0
+    while at<end:
+        c=byte(w,at)
+        if c==44 or c==125 or c==93:
+            return at
+        at=at+1
+    return end
+
+def field(w:mutbuf,body:u64,end:u64,key:u64) -> u64:
+    if body==0 or body>=end or byte(w,body)!=123:
+        return 0
+    at=body+1
+    size=get(w,key-8)
+    while at<end and byte(w,at)==34:
+        stop=quoted_end(w,at+1,end)
+        if stop+2>=end or byte(w,stop+1)!=58:
+            return 0
+        if stop-at-1==size and bytes_equal(w,at+1,key,size):
+            return stop+2
+        at=value_end(w,stop+2,end)
+        if at==0 or at>=end or byte(w,at)!=44:
+            return 0
+        at=at+1
+    return 0
+
+def field_count(w:mutbuf,body:u64,end:u64) -> u64:
+    if body==0 or body>=end or byte(w,body)!=123:
+        return BAD
+    at=body+1
+    count=0
+    while at<end and byte(w,at)==34:
+        stop=quoted_end(w,at+1,end)
+        if stop+2>=end or byte(w,stop+1)!=58:
+            return BAD
+        at=value_end(w,stop+2,end)
+        count=count+1
+        if at==0 or at>=end:
+            return BAD
+        if byte(w,at)==125:
+            return count
+        if byte(w,at)!=44:
+            return BAD
+        at=at+1
+    return choose(at<end and byte(w,at)==125,count,BAD)
+
+def number(w:mutbuf,at:u64,end:u64) -> u64:
+    if at==0 or at>=end:
+        return BAD
+    n=0
+    first=at
+    while at<end:
+        c=byte(w,at)
+        if c<48 or c>57:
+            if at==first or (c!=44 and c!=125 and c!=93):
+                return BAD
+            return n
+        digit=c-48
+        if n>1844674407370955161 or (n==1844674407370955161 and digit>5):
+            return BAD
+        n=n*10+digit
+        at=at+1
+    return BAD
+
+def literal_equal(w:mutbuf,at:u64,end:u64,text:u64) -> bool:
+    stop=value_end(w,at,end)
+    size=get(w,text-8)
+    return stop>at and stop-at==size and bytes_equal(w,at,text,size)
+
+def quoted_end(w:mutbuf,at:u64,end:u64) -> u64:
+    while at<end:
+        c=byte(w,at)
+        if c==34:
+            return at
+        at=at+choose(c==92,2,1)
+    return end
+
+def bytes_equal(w:mutbuf,a:u64,b:u64,count:u64) -> bool:
+    i=0
+    while i<count:
+        if byte(w,a+i)!=byte(w,b+i):
+            return False
+        i=i+1
+    return True
+
+def append_text(w:mutbuf,at:u64,text:u64) -> u64:
+    size=get(w,text-8)
+    copy_range(w,w,at,text,size)
+    return at+size
+
+def decimal(w:mutbuf,at:u64,n:u64) -> u64:
+    end=at+1
+    v=n
+    while v>=10:
+        v=v//10
+        end=end+1
+    cursor=end
+    while cursor>at:
+        cursor=cursor-1
+        store(w,cursor,48+n%10)
+        n=n//10
+    return end
+
+def hex_digit(c:u64) -> u64:
+    if c>=48 and c<=57:
+        return c-48
+    if c>=97 and c<=102:
+        return c-87
+    return BAD
+
+def hex_output(w:mutbuf,at:u64,source:u64,count:u64) -> u64:
+    i=0
+    while i<count:
+        c=byte(w,source+i)
+        high=c>>4
+        low=c&15
+        store(w,at+i*2,choose(high<10,48+high,87+high))
+        store(w,at+i*2+1,choose(low<10,48+low,87+low))
+        i=i+1
+    return at+count*2
+
+def json_good(w:mutbuf,at:u64,result:u64) -> bool:
+    size=get(w,at+16)
+    return result==32 and get(w,at)==JSON_REPLY and get(w,at+8)==0 and get(w,at+24)==0 and size>=2 and size<=MAX_RECORD and byte(w,at+32)==123

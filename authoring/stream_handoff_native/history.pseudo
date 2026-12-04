@@ -1,0 +1,187 @@
+# A finalized history is streamed through the original native SHA owner. No
+# history-size limit is silently replaced with the one-shot helper's 8 MiB cap.
+def history_begin(o:mutbuf,w:mutbuf,next:u64) -> u32:
+    row=IN_BASE+get(w,INDEX)*ROW
+    put(w,HISTORY_RETURN,next)
+    put(w,HISTORY_ROLE,get(w,row+ROW_ROLE))
+    put(w,HISTORY_TARGET,choose(get(w,row+ROW_ROLE)==3,3,4))
+    put(w,FILE_SIZE,get(w,row+ROW_SIZE))
+    put(w,FILE_FD,BAD)
+    put(w,TEMP_OWNED,0)
+    put(w,FILE_META_VALID,0)
+    return history_reset(o,w,0)
+
+def history_reset(o:mutbuf,w:mutbuf,mode:u64) -> u32:
+    put(w,HISTORY_MODE,mode)
+    put(w,FILE_OFFSET,0)
+    store(w,COPY_BUFFER-1,0)
+    return act(o,w,300,26,0,0,0,0)
+
+def history_read(o:mutbuf,w:mutbuf) -> u32:
+    offset=get(w,FILE_OFFSET)
+    size=get(w,FILE_SIZE)
+    if offset==size:
+        store(w,COPY_BUFFER-1,2)
+        return act(o,w,303,26,0,0,0,0)
+    if offset>size:
+        return problem(o,w,50)
+    row=IN_BASE+get(w,INDEX)*ROW
+    fd=choose(get(w,HISTORY_MODE)==1,get(w,FILE_FD),get(w,row+ROW_FD))
+    left=size-offset
+    return act(o,w,301,5,fd,COPY_BUFFER,choose(left<CHUNK,left,CHUNK),offset)
+
+def history(o:mutbuf,w:mutbuf,phase:u64,result:u64) -> u32:
+    if phase>=315:
+        return history_copy(o,w,phase,result)
+    if phase==300:
+        if result!=0:
+            return problem(o,w,50)
+        return history_read(o,w)
+    if phase==301:
+        if result==INTR:
+            return history_read(o,w)
+        left=get(w,FILE_SIZE)-get(w,FILE_OFFSET)
+        if result==0 or result>left or result>CHUNK:
+            return problem(o,w,51)
+        put(w,IO_COUNT,result)
+        store(w,COPY_BUFFER-1,1)
+        return act(o,w,302,26,result,0,0,0)
+    if phase==302:
+        if result!=0:
+            return problem(o,w,50)
+        if get(w,HISTORY_MODE)==2:
+            put(w,HISTORY_WRITE,0)
+            return history_write(o,w)
+        put(w,FILE_OFFSET,get(w,FILE_OFFSET)+get(w,IO_COUNT))
+        return history_read(o,w)
+    if phase==303:
+        row=IN_BASE+get(w,INDEX)*ROW
+        if result!=32 or bytes_equal(w,DIGEST,row+ROW_HASH,32)==False:
+            return problem(o,w,52)
+        mode=get(w,HISTORY_MODE)
+        if mode==2:
+            return act(o,w,321,20,get(w,FILE_FD),0,0,0)
+        if mode==1:
+            return act(o,w,310,3,get(w,FILE_FD),POST_STAT,0,0)
+        return act(o,w,304,3,get(w,row+ROW_FD),POST_STAT,0,0)
+    if phase==304:
+        row=IN_BASE+get(w,INDEX)*ROW
+        if result!=0 or same_record(w,row+ROW_STAT,POST_STAT)==False:
+            return problem(o,w,53)
+        if get(w,RECOVERING)==1:
+            return history_done(o,w)
+        return act(o,w,305,4,get(w,HISTORY_TARGET),0,0,0)
+    if phase==305:
+        if result==MISSING:
+            put(w,TEMP_KIND,get(w,HISTORY_TARGET)+4)
+            return act(o,w,315,4,get(w,TEMP_KIND),1,0,0)
+        if usable_fd(result)==False:
+            return problem(o,w,54)
+        put(w,FILE_FD,result)
+        return act(o,w,306,3,result,HISTORY_STAT,0,0)
+    if phase==306:
+        if result!=0 or (get(w,HISTORY_STAT+24)&61440)!=32768 or (get(w,HISTORY_STAT+28)&4294967295)!=get(w,UID) or get(w,HISTORY_STAT+48)!=get(w,FILE_SIZE):
+            return problem(o,w,54)
+        return history_reset(o,w,1)
+    if phase==310:
+        if result!=0 or same_record(w,HISTORY_STAT,POST_STAT)==False:
+            return problem(o,w,54)
+        return act(o,w,311,20,get(w,FILE_FD),0,0,0)
+    if phase==311:
+        if result==INTR:
+            return act(o,w,311,20,get(w,FILE_FD),0,0,0)
+        if result!=0:
+            return problem(o,w,54)
+        fd=get(w,FILE_FD)
+        put(w,FILE_FD,BAD)
+        return act(o,w,312,6,fd,0,0,0)
+    if phase==312:
+        if result!=0 and result!=INTR:
+            return problem(o,w,54)
+        return act(o,w,313,7,get(w,HISTORY_TARGET),POST_STAT,0,0)
+    if phase==313:
+        if result!=0 or same_record(w,HISTORY_STAT,POST_STAT)==False:
+            return problem(o,w,54)
+        put(w,choose(get(w,HISTORY_ROLE)==3,SEED_OUT,SEED_ERR),1)
+        return history_done(o,w)
+    return problem(o,w,50)
+
+def history_copy(o:mutbuf,w:mutbuf,phase:u64,result:u64) -> u32:
+    if phase==315:
+        if usable_fd(result)==False:
+            return problem(o,w,55)
+        put(w,FILE_FD,result)
+        put(w,TEMP_OWNED,1)
+        return act(o,w,316,3,result,TEMP_STAT,0,0)
+    if phase==316:
+        if result!=0 or private_node(w,TEMP_STAT,32768)==False or get(w,TEMP_STAT+16)!=1 or get(w,TEMP_STAT+48)!=0:
+            return problem(o,w,55)
+        put(w,FILE_META_VALID,1)
+        return history_reset(o,w,2)
+    if phase==320:
+        if result==INTR:
+            return history_write(o,w)
+        left=get(w,IO_COUNT)-get(w,HISTORY_WRITE)
+        if result==0 or result>left:
+            return problem(o,w,56)
+        put(w,HISTORY_WRITE,get(w,HISTORY_WRITE)+result)
+        if result<left:
+            return history_write(o,w)
+        put(w,FILE_OFFSET,get(w,FILE_OFFSET)+get(w,IO_COUNT))
+        return history_read(o,w)
+    if phase==321:
+        if result==INTR:
+            return act(o,w,321,20,get(w,FILE_FD),0,0,0)
+        if result!=0:
+            return problem(o,w,57)
+        row=IN_BASE+get(w,INDEX)*ROW
+        return act(o,w,322,3,get(w,row+ROW_FD),POST_STAT,0,0)
+    if phase==322:
+        row=IN_BASE+get(w,INDEX)*ROW
+        if result!=0 or same_record(w,row+ROW_STAT,POST_STAT)==False:
+            return problem(o,w,53)
+        return act(o,w,323,3,get(w,FILE_FD),POST_STAT,0,0)
+    if phase==323:
+        if result!=0 or same_node(w,TEMP_STAT,POST_STAT)==False or private_node(w,POST_STAT,32768)==False or get(w,POST_STAT+16)!=1 or get(w,POST_STAT+48)!=get(w,FILE_SIZE):
+            return problem(o,w,57)
+        copy_range(w,w,TEMP_STAT,POST_STAT,144)
+        fd=get(w,FILE_FD)
+        put(w,FILE_FD,BAD)
+        return act(o,w,324,6,fd,0,0,0)
+    if phase==324:
+        if result!=0 and result!=INTR:
+            return problem(o,w,57)
+        return act(o,w,325,7,get(w,TEMP_KIND),POST_STAT,0,0)
+    if phase==325:
+        if result!=0 or same_record(w,TEMP_STAT,POST_STAT)==False:
+            return problem(o,w,57)
+        return act(o,w,326,22,get(w,TEMP_KIND),get(w,HISTORY_TARGET),1,0)
+    if phase==326:
+        if result!=0:
+            return problem(o,w,58)
+        put(w,TEMP_OWNED,0)
+        put(w,FILE_META_VALID,0)
+        return act(o,w,327,20,3,0,0,0)
+    if phase==327:
+        if result==INTR:
+            return act(o,w,327,20,3,0,0,0)
+        if result!=0:
+            return problem(o,w,58)
+        put(w,choose(get(w,HISTORY_ROLE)==3,SEED_OUT,SEED_ERR),0)
+        return history_done(o,w)
+    if phase==329:
+        if result!=0 and result!=INTR:
+            return problem(o,w,59)
+        return go(o,w,get(w,HISTORY_RETURN))
+    return problem(o,w,50)
+
+def history_write(o:mutbuf,w:mutbuf) -> u32:
+    offset=get(w,HISTORY_WRITE)
+    return act(o,w,320,21,get(w,FILE_FD),COPY_BUFFER+offset,get(w,IO_COUNT)-offset,0)
+
+def history_done(o:mutbuf,w:mutbuf) -> u32:
+    # Keep manifest metadata but release the now-unneeded received regular FD.
+    row=IN_BASE+get(w,INDEX)*ROW
+    fd=get(w,row+ROW_FD)
+    put(w,row+ROW_FD,BAD)
+    return act(o,w,329,6,fd,0,0,0)

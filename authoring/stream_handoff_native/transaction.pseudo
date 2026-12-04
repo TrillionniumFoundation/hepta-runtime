@@ -1,0 +1,195 @@
+def owned_transaction(o:mutbuf,w:mutbuf,phase:u64,result:u64) -> u32:
+    if phase>=230 and phase<=249:
+        return owned_proof(o,w,phase,result)
+    if phase==200:
+        return act(o,w,201,9,0,0,0,0)
+    if phase==201:
+        seconds=get(w,CLOCK)
+        nanos=get(w,CLOCK+8)
+        if result!=0 or seconds>18446744073709550 or nanos>=1000000000:
+            return problem(o,w,30)
+        put(w,ACCEPTED_MS,seconds*1000+nanos//1000000)
+        size=receipt_json(w)
+        if size>RECEIPT_CAP:
+            return problem(o,w,30)
+        return act(o,w,202,25,RECEIPT,size,RECEIPT_DIGEST,0)
+    if phase==202:
+        if result!=32:
+            return problem(o,w,30)
+        return publish(o,w,1,RECEIPT,get(w,RECEIPT_SIZE),203)
+    if phase==203:
+        size=state_json(w,1)
+        return publish(o,w,2,STATE_BODY,size,204)
+    if phase==204:
+        return prove_owned(o,w,205)
+    if phase==205:
+        acknowledgement(w)
+        return send_response(o,w)
+    if phase==220:
+        if get(w,COMMITTED)==2:
+            return act(o,w,224,7,1,POST_STAT,0,0)
+        return prove_owned(o,w,221)
+    if phase==221:
+        size=state_json(w,1)
+        return publish(o,w,2,STATE_BODY,size,222)
+    if phase==222:
+        return prove_owned(o,w,223)
+    if phase==223:
+        acknowledgement(w)
+        return send_response(o,w)
+    if phase==224:
+        if result==0 and same_published(w,RECEIPT_STAT,POST_STAT):
+            copy_range(w,w,RECEIPT_STAT,POST_STAT,144)
+            put(w,COMMITTED,1)
+            put(w,RECEIPT_PUBLISHED,1)
+            put(w,PENDING_PUBLICATION,0)
+            return prove_owned(o,w,221)
+        if result!=MISSING or get(w,PENDING_PUBLICATION)!=1:
+            return problem(o,w,31)
+        return act(o,w,225,7,5,POST_STAT,0,0)
+    if phase==225:
+        if result!=0 or same_published(w,RECEIPT_STAT,POST_STAT)==False:
+            return problem(o,w,31)
+        # Explicit same-ID recovery may complete its own retained publication.
+        # It may never overwrite an existing, different receipt.
+        return act(o,w,226,22,5,1,1,0)
+    if phase==226:
+        return act(o,w,227,7,1,POST_STAT,0,0)
+    if phase==227:
+        if result!=0 or same_published(w,RECEIPT_STAT,POST_STAT)==False:
+            return problem(o,w,31)
+        copy_range(w,w,RECEIPT_STAT,POST_STAT,144)
+        put(w,COMMITTED,1)
+        put(w,RECEIPT_PUBLISHED,1)
+        put(w,PENDING_PUBLICATION,0)
+        put(w,TEMP_OWNED,0)
+        return prove_owned(o,w,221)
+    if phase==270:
+        size=state_json(w,1)
+        put(w,ACK_SIZE,size)
+        return send_response(o,w)
+    return problem(o,w,99)
+
+def prove_owned(o:mutbuf,w:mutbuf,next:u64) -> u32:
+    if get(w,OWNED_VALID)!=1 or get(w,OWNER_MASK)&3!=3:
+        return problem(o,w,32)
+    put(w,PROOF_INDEX,0)
+    put(w,PROOF_RETURN,next)
+    return identities(o,w,230)
+
+def owned_proof(o:mutbuf,w:mutbuf,phase:u64,result:u64) -> u32:
+    if phase==230:
+        index=get(w,PROOF_INDEX)
+        if index>=3:
+            return act(o,w,234,3,3,POST_STAT,0,0)
+        row=OWN_BASE+index*ROW
+        present=(get(w,OWNER_MASK)>>index)&1
+        if get(w,row+ROW_PRESENT)!=present:
+            put(w,OWNED_VALID,0)
+            return problem(o,w,32)
+        if present==0:
+            put(w,PROOF_INDEX,index+1)
+            return go(o,w,230)
+        return act(o,w,231,3,get(w,row+ROW_FD),row+ROW_STAT,0,0)
+    if phase==231:
+        row=OWN_BASE+get(w,PROOF_INDEX)*ROW
+        if result!=0 or received_stat(w,row)==False:
+            put(w,OWNED_VALID,0)
+            return problem(o,w,32)
+        return act(o,w,232,19,get(w,row+ROW_FD),3,0,0)
+    if phase==232:
+        row=OWN_BASE+get(w,PROOF_INDEX)*ROW
+        if result>4294967295 or result&3!=get(w,row+ROW_ACCESS) or result&2048==0:
+            put(w,OWNED_VALID,0)
+            return problem(o,w,32)
+        return act(o,w,233,19,get(w,row+ROW_FD),1,0,0)
+    if phase==233:
+        if result>4294967295 or result&1!=1:
+            put(w,OWNED_VALID,0)
+            return problem(o,w,32)
+        put(w,PROOF_INDEX,get(w,PROOF_INDEX)+1)
+        return go(o,w,230)
+    if phase==234:
+        if result!=0 or private_node(w,POST_STAT,16384)==False or same_node(w,JOB_STAT,POST_STAT)==False:
+            return problem(o,w,29)
+        return act(o,w,235,3,4,POST_STAT,0,0)
+    if phase==235:
+        if result!=0 or private_node(w,POST_STAT,16384)==False or same_node(w,ENDPOINT_STAT,POST_STAT)==False:
+            return problem(o,w,29)
+        return act(o,w,236,7,0,POST_STAT,0,0)
+    if phase==236:
+        if result!=0 or same_record(w,REQUEST_STAT,POST_STAT)==False:
+            return problem(o,w,29)
+        return act(o,w,237,7,11,POST_STAT,0,0)
+    if phase==237:
+        if result!=0 or same_record(w,HANDOFF_STAT,POST_STAT)==False:
+            return problem(o,w,29)
+        return act(o,w,238,7,12,POST_STAT,0,0)
+    if phase==238:
+        if result!=0 or same_record(w,CONTROL_STAT,POST_STAT)==False:
+            return problem(o,w,29)
+        return act(o,w,239,8,0,0,0,0)
+    if phase==239:
+        if result!=get(w,SOCKET_ROOT_SIZE) or bytes_equal(w,PATH_LINK,SOCKET_ROOT,result)==False:
+            return problem(o,w,29)
+        if get(w,COMMITTED)==0:
+            return go(o,w,get(w,PROOF_RETURN))
+        return act(o,w,240,7,1,POST_STAT,0,0)
+    if phase==240:
+        if result!=0 or same_published(w,RECEIPT_STAT,POST_STAT)==False:
+            return problem(o,w,31)
+        if get(w,RECEIPT_VERIFIED)==1 and same_record(w,RECEIPT_STAT,POST_STAT)==False:
+            return problem(o,w,31)
+        copy_range(w,w,RECEIPT_STAT,POST_STAT,144)
+        return act(o,w,242,4,1,0,0,0)
+    if phase==242:
+        if usable_fd(result)==False:
+            return problem(o,w,31)
+        put(w,FILE_FD,result)
+        return act(o,w,243,3,result,HISTORY_STAT,0,0)
+    if phase==243:
+        if result!=0 or same_record(w,RECEIPT_STAT,HISTORY_STAT)==False or get(w,HISTORY_STAT+48)!=get(w,RECEIPT_SIZE):
+            return problem(o,w,31)
+        put(w,FILE_OFFSET,0)
+        return receipt_readback(o,w)
+    if phase==244:
+        if result==INTR:
+            return receipt_readback(o,w)
+        offset=get(w,FILE_OFFSET)
+        left=get(w,RECEIPT_SIZE)-offset
+        if result==0 or result>left or result>CHUNK or bytes_equal(w,COPY_BUFFER,RECEIPT+offset,result)==False:
+            return problem(o,w,31)
+        put(w,FILE_OFFSET,offset+result)
+        if result<left:
+            return receipt_readback(o,w)
+        return act(o,w,245,3,get(w,FILE_FD),POST_STAT,0,0)
+    if phase==245:
+        if result!=0 or same_record(w,HISTORY_STAT,POST_STAT)==False:
+            return problem(o,w,31)
+        return act(o,w,246,7,1,POST_STAT,0,0)
+    if phase==246:
+        if result!=0 or same_record(w,HISTORY_STAT,POST_STAT)==False:
+            return problem(o,w,31)
+        copy_range(w,w,RECEIPT_STAT,POST_STAT,144)
+        put(w,RECEIPT_VERIFIED,1)
+        put(w,COMMITTED,1)
+        put(w,RECEIPT_PUBLISHED,1)
+        fd=get(w,FILE_FD)
+        put(w,FILE_FD,BAD)
+        return act(o,w,247,6,fd,0,0,0)
+    if phase==247:
+        if result!=0 and result!=INTR:
+            return problem(o,w,31)
+        return act(o,w,241,20,3,0,0,0)
+    if phase==241:
+        if result==INTR:
+            return act(o,w,241,20,3,0,0,0)
+        if result!=0:
+            return problem(o,w,31)
+        return go(o,w,get(w,PROOF_RETURN))
+    return problem(o,w,99)
+
+def receipt_readback(o:mutbuf,w:mutbuf) -> u32:
+    offset=get(w,FILE_OFFSET)
+    left=get(w,RECEIPT_SIZE)-offset
+    return act(o,w,244,5,get(w,FILE_FD),COPY_BUFFER,choose(left<CHUNK,left,CHUNK),offset)

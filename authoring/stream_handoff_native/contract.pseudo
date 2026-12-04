@@ -1,0 +1,251 @@
+def request_contract(w:mutbuf) -> bool:
+    body=REQUEST_JSON+32
+    end=body+get(w,REQUEST_JSON+16)
+    if literal_equal(w,field(w,body,end,K_schema),end,V_SCHEMA)==False:
+        return False
+    sid=field(w,body,end,K_session_id)
+    stop=value_end(w,sid,end)
+    if sid==0 or stop-sid!=73 or byte(w,sid)!=34:
+        return False
+    copy_range(w,w,SESSION,sid+1,71)
+    store(w,SESSION+71,0)
+    if get(w,SESSION)&72057594037927935!=SESSION_PREFIX:
+        return False
+    i=7
+    while i<71:
+        c=byte(w,SESSION+i)
+        if (c>=48 and c<=57)==False and (c>=97 and c<=102)==False:
+            return False
+        i=i+1
+    path=field(w,body,end,K_socket_root)
+    finish=value_end(w,path,end)
+    if path==0 or finish-path<3 or finish-path>96 or byte(w,path)!=34 or byte(w,path+1)!=47:
+        return False
+    count=finish-path-2
+    i=0
+    while i<count:
+        c=byte(w,path+1+i)
+        if c<32 or c>126 or c==92:
+            return False
+        i=i+1
+    copy_range(w,w,SOCKET_ROOT,path+1,count)
+    store(w,SOCKET_ROOT+count,0)
+    put(w,SOCKET_ROOT_SIZE,count)
+    ids=field(w,body,end,K_application_identities)
+    stop=value_end(w,ids,end)
+    if ids==0 or stop<=ids+2 or byte(w,ids)!=91:
+        return False
+    put(w,IDS_START,ids)
+    put(w,IDS_END,stop)
+    at=ids+1
+    count=0
+    while at<stop-1:
+        tail=value_end(w,at,stop)
+        if tail==0 or identity_fields(w,at,tail)==False:
+            return False
+        pid=get(w,CHECK_PID)
+        if count==0:
+            put(w,APP_FIRST,pid)
+        previous=ids+1
+        while previous<at:
+            q=value_end(w,previous,stop)
+            if number(w,field(w,previous,q,K_pid),q)==pid:
+                return False
+            previous=q+1
+        count=count+1
+        if count>64:
+            return False
+        if tail==stop-1:
+            at=tail
+        elif byte(w,tail)==44:
+            at=tail+1
+        else:
+            return False
+    put(w,APPLICATION_COUNT,count)
+    return count>=1
+
+def identity_fields(w:mutbuf,body:u64,end:u64) -> bool:
+    if field_count(w,body,end)!=4:
+        return False
+    pid=number(w,field(w,body,end,K_pid),end)
+    ticks=number(w,field(w,body,end,K_start_ticks),end)
+    uid=number(w,field(w,body,end,K_uid),end)
+    boot=field(w,body,end,K_boot_id)
+    stop=value_end(w,boot,end)
+    if pid<=1 or pid>2147483647 or ticks==BAD or uid!=get(w,UID):
+        return False
+    if boot==0 or stop-boot!=38 or byte(w,boot)!=34 or bytes_equal(w,boot+1,BOOT,36)==False:
+        return False
+    put(w,CHECK_PID,pid)
+    put(w,CHECK_TICKS,ticks)
+    return True
+
+def ancillary(w:mutbuf) -> bool:
+    size=get(w,MSG+40)
+    flags=get(w,MSG+48)&4294967295
+    put(w,IN_COUNT,0)
+    if size>40:
+        return False
+    at=0
+    invalid=choose(flags&40!=0,1,0)
+    while at+16<=size:
+        count=get(w,CMSG+at)
+        if count<16 or count>size-at:
+            return False
+        kinds=get(w,CMSG+at+8)
+        if kinds!=4294967297:
+            invalid=1
+        else:
+            if (count-16)&3!=0:
+                invalid=1
+            cursor=16
+            while cursor+4<=count:
+                fd=get(w,CMSG+at+cursor)&4294967295
+                n=get(w,IN_COUNT)
+                if n>=6 or fd<5 or fd>2147483647:
+                    return False
+                put(w,IN_BASE+n*ROW+ROW_FD,fd)
+                put(w,IN_BASE+n*ROW+ROW_PRESENT,1)
+                put(w,IN_COUNT,n+1)
+                cursor=cursor+4
+        at=at+((count+7)&18446744073709551608)
+    n=get(w,IN_COUNT)
+    return invalid==0 and n<=6
+
+def role_value(w:mutbuf,at:u64,end:u64) -> u64:
+    if literal_equal(w,at,end,V_STDIN):
+        return 0
+    if literal_equal(w,at,end,V_STDOUT):
+        return 1
+    if literal_equal(w,at,end,V_STDERR):
+        return 2
+    if literal_equal(w,at,end,V_OUT_HISTORY):
+        return 3
+    if literal_equal(w,at,end,V_ERR_HISTORY):
+        return 4
+    return BAD
+
+def manifest_contract(w:mutbuf) -> bool:
+    body=PACKET_JSON+32
+    end=body+get(w,PACKET_JSON+16)
+    put(w,PACKET_END,end)
+    sid=field(w,body,end,K_handoff_id)
+    if sid==0 or value_end(w,sid,end)-sid!=73 or byte(w,sid)!=34 or bytes_equal(w,sid+1,SESSION,71)==False:
+        return False
+    if literal_equal(w,field(w,body,end,K_sender_io_quiesced),end,V_TRUE)==False:
+        return False
+    ids=field(w,body,end,K_application_identities)
+    if ids==0 or value_end(w,ids,end)-ids!=get(w,IDS_END)-get(w,IDS_START):
+        return False
+    if bytes_equal(w,ids,get(w,IDS_START),get(w,IDS_END)-get(w,IDS_START))==False:
+        return False
+    sender=field(w,body,end,K_sender_identity)
+    tail=value_end(w,sender,end)
+    if identity_fields(w,sender,tail)==False or get(w,CHECK_PID)!=(get(w,CREDENTIALS)&4294967295):
+        return False
+    put(w,SENDER_START,sender)
+    put(w,SENDER_END,tail)
+    finalized=literal_equal(w,field(w,body,end,K_history_finalized),end,V_TRUE)
+    put(w,HISTORY_FINALIZED,choose(finalized,1,0))
+    described=field(w,body,end,K_descriptors)
+    finish=value_end(w,described,end)
+    if described==0 or finish<=described+2 or byte(w,described)!=91:
+        return False
+    put(w,DESC_START,described)
+    put(w,DESC_END,finish)
+    mask=0
+    at=described+1
+    index=0
+    while at<finish-1:
+        tail=value_end(w,at,finish)
+        if tail==0 or index>=get(w,IN_COUNT):
+            return False
+        role=role_value(w,field(w,at,tail,K_role),tail)
+        if role==BAD or mask&(1<<role)!=0 or (role>=3 and finalized==False):
+            return False
+        mask=mask|(1<<role)
+        row=IN_BASE+index*ROW
+        put(w,row+ROW_ROLE,role)
+        put(w,row+ROW_START,at)
+        put(w,row+ROW_END,tail)
+        ident=field(w,at,tail,K_identity)
+        stop=value_end(w,ident,tail)
+        if field_count(w,ident,stop)!=choose(role<3,3,5):
+            return False
+        dev=number(w,field(w,ident,stop,K_device),stop)
+        ino=number(w,field(w,ident,stop,K_inode),stop)
+        access=number(w,field(w,ident,stop,K_access),stop)
+        if dev==BAD or ino==BAD or access!=choose(role==0,1,0):
+            return False
+        put(w,row+ROW_DEV,dev)
+        put(w,row+ROW_INO,ino)
+        put(w,row+ROW_ACCESS,access)
+        if role>=3:
+            size=number(w,field(w,ident,stop,K_size),stop)
+            digest=field(w,ident,stop,K_sha256)
+            if size>MAX_TOTAL or digest==0 or value_end(w,digest,stop)-digest!=66 or byte(w,digest)!=34:
+                return False
+            put(w,row+ROW_SIZE,size)
+            i=0
+            while i<32:
+                high=hex_digit(byte(w,digest+1+i*2))
+                low=hex_digit(byte(w,digest+2+i*2))
+                if high==BAD or low==BAD:
+                    return False
+                store(w,row+ROW_HASH+i,high*16+low)
+                i=i+1
+        index=index+1
+        if tail==finish-1:
+            at=tail
+        elif byte(w,tail)==44:
+            at=tail+1
+        else:
+            return False
+    put(w,ROLE_MASK,mask)
+    return index==get(w,IN_COUNT) and mask&3==3
+
+def received_stat(w:mutbuf,row:u64) -> bool:
+    at=row+ROW_STAT
+    role=get(w,row+ROW_ROLE)
+    mode=get(w,at+24)&4294967295
+    if mode&61440!=choose(role<3,4096,32768):
+        return False
+    if get(w,at)!=get(w,row+ROW_DEV) or get(w,at+8)!=get(w,row+ROW_INO):
+        return False
+    if role>=3:
+        if (get(w,at+28)&4294967295)!=get(w,UID) or get(w,at+48)!=get(w,row+ROW_SIZE):
+            return False
+    return True
+
+def matching_owned(w:mutbuf,row:u64) -> bool:
+    role=get(w,row+ROW_ROLE)
+    own=OWN_BASE+role*ROW
+    if get(w,own+ROW_PRESENT)!=1 or get(w,row+ROW_FD)==get(w,own+ROW_FD):
+        return False
+    i=ROW_DEV
+    while i<ROW_HASH:
+        if role<3 and i==ROW_SIZE:
+            i=i+8
+        else:
+            if get(w,row+i)!=get(w,own+i):
+                return False
+            i=i+8
+    if role>=3 and bytes_equal(w,row+ROW_HASH,own+ROW_HASH,32)==False:
+        return False
+    a=get(w,row+ROW_START)
+    b=get(w,own+ROW_START)
+    n=get(w,row+ROW_END)-a
+    return n==get(w,own+ROW_END)-b and bytes_equal(w,a,b,n)
+
+def pending_disjoint(w:mutbuf) -> bool:
+    i=0
+    while i<get(w,IN_COUNT):
+        fd=get(w,IN_BASE+i*ROW+ROW_FD)
+        j=0
+        while j<3:
+            own=OWN_BASE+j*ROW
+            if get(w,own+ROW_PRESENT)==1 and fd==get(w,own+ROW_FD):
+                return False
+            j=j+1
+        i=i+1
+    return True

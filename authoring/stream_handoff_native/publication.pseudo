@@ -1,0 +1,189 @@
+# Publication effects are explicit HIA continuations. Receipt rename is the
+# ownership commit point: every subsequent failure retains the owned pipes.
+def publish(o:mutbuf,w:mutbuf,kind:u64,source:u64,size:u64,next:u64) -> u32:
+    if (kind!=1 and kind!=2 and kind!=9) or size==0 or size>RECEIPT_CAP:
+        return problem(o,w,40)
+    put(w,FILE_NAME,kind)
+    put(w,TEMP_KIND,choose(kind==1,5,choose(kind==2,6,10)))
+    put(w,FILE_FD,BAD)
+    put(w,TEMP_OWNED,0)
+    put(w,FILE_META_VALID,0)
+    put(w,WRITE_OFFSET,source)
+    put(w,WRITE_SIZE,size)
+    put(w,FILE_OFFSET,0)
+    put(w,IO_RETURN,next)
+    return act(o,w,350,4,get(w,TEMP_KIND),1,0,0)
+
+def publication(o:mutbuf,w:mutbuf,phase:u64,result:u64) -> u32:
+    if phase==350:
+        if usable_fd(result)==False:
+            return problem(o,w,41)
+        put(w,FILE_FD,result)
+        put(w,TEMP_OWNED,1)
+        return act(o,w,351,3,result,TEMP_STAT,0,0)
+    if phase==351:
+        if result!=0 or private_node(w,TEMP_STAT,32768)==False or get(w,TEMP_STAT+16)!=1 or get(w,TEMP_STAT+48)!=0:
+            return problem(o,w,42)
+        put(w,FILE_META_VALID,1)
+        return publication_write(o,w)
+    if phase==352:
+        if result==INTR:
+            return publication_write(o,w)
+        left=get(w,WRITE_SIZE)-get(w,FILE_OFFSET)
+        if result==0 or result>left or result>CHUNK:
+            return problem(o,w,43)
+        put(w,FILE_OFFSET,get(w,FILE_OFFSET)+result)
+        if result<left:
+            return publication_write(o,w)
+        return act(o,w,353,20,get(w,FILE_FD),0,0,0)
+    if phase==353:
+        if result==INTR:
+            return act(o,w,353,20,get(w,FILE_FD),0,0,0)
+        if result!=0:
+            return problem(o,w,44)
+        return act(o,w,354,3,get(w,FILE_FD),POST_STAT,0,0)
+    if phase==354:
+        if result!=0 or same_node(w,TEMP_STAT,POST_STAT)==False or private_node(w,POST_STAT,32768)==False or get(w,POST_STAT+16)!=1 or get(w,POST_STAT+48)!=get(w,WRITE_SIZE):
+            return problem(o,w,45)
+        copy_range(w,w,TEMP_STAT,POST_STAT,144)
+        fd=get(w,FILE_FD)
+        put(w,FILE_FD,BAD)
+        return act(o,w,355,6,fd,0,0,0)
+    if phase==355:
+        if result!=0 and result!=INTR:
+            return problem(o,w,46)
+        return act(o,w,356,7,get(w,TEMP_KIND),POST_STAT,0,0)
+    if phase==356:
+        if result!=0 or same_record(w,TEMP_STAT,POST_STAT)==False:
+            return problem(o,w,47)
+        exclusive=choose(get(w,FILE_NAME)==2,0,1)
+        if get(w,FILE_NAME)==1:
+            # An attempted publication with an uncertain kernel result is not
+            # proof of absence. Retain handles until same-ID readback resolves it.
+            put(w,COMMITTED,2)
+            put(w,RECEIPT_VERIFIED,0)
+            copy_range(w,w,RECEIPT_STAT,TEMP_STAT,144)
+        return act(o,w,357,22,get(w,TEMP_KIND),get(w,FILE_NAME),exclusive,0)
+    if phase==357:
+        if result!=0:
+            if get(w,FILE_NAME)==1:
+                put(w,PENDING_PUBLICATION,1)
+            return problem(o,w,48)
+        put(w,TEMP_OWNED,0)
+        kind=get(w,FILE_NAME)
+        if kind==1:
+            # Rename may be visible even if the directory fsync then fails.
+            # Retain the handles in either case; no rollback may revoke them.
+            put(w,COMMITTED,1)
+            put(w,RECEIPT_PUBLISHED,1)
+            copy_range(w,w,RECEIPT_STAT,TEMP_STAT,144)
+        return act(o,w,359,7,kind,POST_STAT,0,0)
+    if phase==359:
+        if result!=0 or same_published(w,TEMP_STAT,POST_STAT)==False:
+            return problem(o,w,49)
+        kind=get(w,FILE_NAME)
+        if kind==1:
+            copy_range(w,w,RECEIPT_STAT,POST_STAT,144)
+        elif kind==2:
+            copy_range(w,w,STATE_STAT,POST_STAT,144)
+        else:
+            copy_range(w,w,READY_STAT,POST_STAT,144)
+        return act(o,w,358,20,3,0,0,0)
+    if phase==358:
+        if result==INTR:
+            return act(o,w,358,20,3,0,0,0)
+        if result!=0:
+            return problem(o,w,49)
+        if get(w,FILE_NAME)==2 and get(w,COMMITTED)==1:
+            put(w,STATE_PERSISTED,1)
+        put(w,FILE_META_VALID,0)
+        return go(o,w,get(w,IO_RETURN))
+    return problem(o,w,40)
+
+def publication_write(o:mutbuf,w:mutbuf) -> u32:
+    offset=get(w,FILE_OFFSET)
+    left=get(w,WRITE_SIZE)-offset
+    return act(o,w,352,21,get(w,FILE_FD),get(w,WRITE_OFFSET)+offset,choose(left<CHUNK,left,CHUNK),0)
+
+def problem(o:mutbuf,w:mutbuf,reason:u64) -> u32:
+    put(w,REASON,reason)
+    put(w,INDEX,0)
+    put(w,CLEANUP_STAGE,0)
+    return go(o,w,400)
+
+def cleanup(o:mutbuf,w:mutbuf,phase:u64,result:u64) -> u32:
+    if phase==400:
+        fd=get(w,FILE_FD)
+        if usable_fd(fd):
+            put(w,FILE_FD,BAD)
+            return act(o,w,401,6,fd,0,0,0)
+        return go(o,w,401)
+    if phase==401:
+        if get(w,COMMITTED)==2 and get(w,PENDING_PUBLICATION)==1 and get(w,TEMP_KIND)==5:
+            return go(o,w,404)
+        if get(w,TEMP_OWNED)==1 and get(w,FILE_META_VALID)==1:
+            return act(o,w,402,7,get(w,TEMP_KIND),POST_STAT,0,0)
+        return go(o,w,404)
+    if phase==402:
+        if result==0 and same_node(w,TEMP_STAT,POST_STAT):
+            put(w,TEMP_OWNED,0)
+            return act(o,w,403,23,get(w,TEMP_KIND),0,0,0)
+        return go(o,w,404)
+    if phase==403:
+        return go(o,w,404)
+    if phase==404:
+        put(w,TEMP_OWNED,0)
+        put(w,FILE_META_VALID,0)
+        index=get(w,INDEX)
+        if index<get(w,IN_COUNT):
+            row=IN_BASE+index*ROW
+            fd=get(w,row+ROW_FD)
+            put(w,row+ROW_FD,BAD)
+            put(w,row+ROW_PRESENT,0)
+            put(w,INDEX,index+1)
+            if usable_fd(fd):
+                return act(o,w,404,6,fd,0,0,0)
+            return go(o,w,404)
+        put(w,IN_COUNT,0)
+        put(w,INDEX,0)
+        if get(w,COMMITTED)!=0:
+            return go(o,w,410)
+        return go(o,w,405)
+    if phase==405:
+        index=get(w,INDEX)
+        if index>=5:
+            put(w,OWNED_VALID,0)
+            put(w,OWNER_MASK,0)
+            put(w,NONBLOCK_MASK,0)
+            return go(o,w,410)
+        own=OWN_BASE+index*ROW
+        fd=get(w,own+ROW_FD)
+        if index<3 and usable_fd(fd) and get(w,NONBLOCK_MASK)&(1<<index)!=0:
+            put(w,NONBLOCK_MASK,get(w,NONBLOCK_MASK)&(BAD^(1<<index)))
+            return act(o,w,406,19,fd,4,get(w,own+ROW_FLAGS),0)
+        return go(o,w,406)
+    if phase==406:
+        index=get(w,INDEX)
+        own=OWN_BASE+index*ROW
+        fd=get(w,own+ROW_FD)
+        put(w,own+ROW_FD,BAD)
+        put(w,own+ROW_PRESENT,0)
+        put(w,INDEX,index+1)
+        if usable_fd(fd):
+            return act(o,w,405,6,fd,0,0,0)
+        return go(o,w,405)
+    if phase==410:
+        if usable_fd(get(w,CONNECTION)):
+            return act(o,w,411,18,get(w,CONNECTION),T_ERROR,get(w,T_ERROR-8),0)
+        return fatal(o,w,get(w,REASON))
+    if phase==411:
+        return finish_connection(o,w)
+    return fatal(o,w,40)
+
+def finish_connection(o:mutbuf,w:mutbuf) -> u32:
+    fd=get(w,CONNECTION)
+    put(w,CONNECTION,BAD)
+    put(w,IN_COUNT,0)
+    if usable_fd(fd):
+        return act(o,w,50,6,fd,0,0,0)
+    return go(o,w,50)
