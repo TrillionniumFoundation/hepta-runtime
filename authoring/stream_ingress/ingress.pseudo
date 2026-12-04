@@ -1,0 +1,385 @@
+# Trusted listener lends fd3 (one accepted connection); trusted owner lends fd4.
+# Only the owner may commit an application handoff and acknowledge the sender.
+
+def ingress(s:readbuf,o:mutbuf,w:mutbuf) -> u32:
+    if length(s)!=FRAME or length(o)!=40 or length(w)!=WORK:
+        return 2
+    phase=get(w,0)
+    result=get(w,8)
+    if phase==0:
+        if read64(s,0)!=REQUEST or read64(s,8)==0 or read64(s,8)>REQUEST_CAP or read64(s,16)<=1 or read64(s,16)>2147483647:
+            return answer(o,2,1)
+        put(w,OWNER_PID,read64(s,16))
+        return step(o,w,1,1,0)
+    if phase==1:
+        put(w,16,result)
+        return step(o,w,2,2,0)
+    if phase==2:
+        now=clock_ns(w,result)
+        if now==0:
+            return answer(o,2,2)
+        put(w,DEADLINE,now+5000000000)
+        return step(o,w,3,6,0)
+    if phase==3:
+        stop=json_end(w,REQUEST_VALUE,result,REQUEST_CAP)
+        body=REQUEST_VALUE+32
+        if stop==0 or request_schema(w,top_field(w,body,stop,SCHEMA_KEY,0,0,6),stop)==False:
+            return answer(o,2,1)
+        requested=top_field(w,body,stop,SESSION_0,SESSION_1,0,10)
+        ids=top_field(w,body,stop,APPS_0,APPS_1,APPS_2,22)
+        if requested==0 or requested+73>=stop or byte(w,requested)!=34 or byte(w,requested+72)!=34 or ids==0 or byte(w,ids)!=91:
+            return answer(o,2,1)
+        if stream_id(w,requested+1)==False:
+            return answer(o,2,1)
+        ids_end=value_end(w,ids,stop)
+        leader=ids+1
+        leader_end=value_end(w,leader,ids_end)
+        if leader_end==0 or byte(w,leader)!=123:
+            return answer(o,2,1)
+        put(w,SESSION,requested)
+        put(w,APPLICATIONS,ids)
+        put(w,APPLICATION_SIZE,ids_end-ids)
+        put(w,LEADER,leader)
+        put(w,LEADER_END,leader_end)
+        return step(o,w,4,3,4)
+    if phase==4:
+        if endpoint(w,result)==False or peer_pid(w)!=get(w,OWNER_PID):
+            return answer(o,2,1)
+        put(w,OWNER_INODE,get(w,ENDPOINT_STAT+8))
+        return step(o,w,5,3,3)
+    if phase==5:
+        if endpoint(w,result)==False or peer_pid(w)<=1 or get(w,OWNER_INODE)==get(w,ENDPOINT_STAT+8):
+            return answer(o,2,1)
+        put(w,SENDER_PID,peer_pid(w))
+        return step(o,w,6,2,0)
+    if phase==6:
+        now=clock_ns(w,result)
+        if now==0 or now>=get(w,DEADLINE):
+            return answer(o,2,2)
+        return step(o,w,7,4,get(w,DEADLINE)-now)
+    if phase==7:
+        if result==INTR:
+            return step(o,w,6,2,0)
+        if result==0:
+            return answer(o,2,2)
+        if result!=1:
+            return answer(o,2,3)
+        return step(o,w,8,5,0)
+    if phase==8:
+        if result==INTR or result==AGAIN:
+            return step(o,w,6,2,0)
+        if result==0 or result>PACKET or valid_rights(w)==False:
+            return answer(o,2,3)
+        put(w,PACKET_SIZE,result)
+        return step(o,w,9,6,1)
+    if phase==9:
+        return manifest(o,w,result)
+    if phase==10:
+        if valid_boot(w,result)==False:
+            return answer(o,2,5)
+        return probe(o,w,11,get(w,SENDER),get(w,SENDER_END),get(w,SENDER_PID))
+    if phase==11:
+        if matches_process(w,result)==False:
+            return answer(o,2,5)
+        return probe(o,w,12,get(w,LEADER),get(w,LEADER_END),0)
+    if phase==12:
+        if matches_process(w,result)==False:
+            return answer(o,2,7)
+        put(w,LEADER_PID,get(w,M_PID))
+        return step(o,w,13,9,0)
+    if phase==13:
+        return descriptor(o,w,result)
+    if phase==14:
+        if matches_stdio(w,result)==False:
+            return answer(o,2,7)
+        return next_descriptor(o,w)
+    if phase==16:
+        if matches_process(w,result)==False:
+            return answer(o,2,7)
+        return probe(o,w,17,get(w,SENDER),get(w,SENDER_END),get(w,SENDER_PID))
+    if phase==17:
+        if matches_process(w,result)==False:
+            return answer(o,2,5)
+        return step(o,w,18,2,0)
+    if phase==18:
+        now=clock_ns(w,result)
+        if now==0 or now>=get(w,DEADLINE):
+            return answer(o,2,2)
+        put(o,24,get(w,PACKET_SIZE))
+        return step(o,w,19,11,get(w,COUNT))
+    if phase==19:
+        if result!=get(w,PACKET_SIZE):
+            return answer(o,2,8)
+        return answer(o,0,0)
+    return answer(o,2,1)
+
+def step(o:mutbuf,w:mutbuf,phase:u64,operation:u64,arg:u64) -> u32:
+    put(w,0,phase)
+    put(o,0,operation)
+    put(o,16,arg)
+    return 16
+
+def answer(o:mutbuf,status:u64,reason:u64) -> u32:
+    put(o,0,REPLY)
+    put(o,8,status)
+    put(o,16,reason)
+    return status
+
+def endpoint(w:mutbuf,result:u64) -> bool:
+    return result==0 and get(w,ENDPOINT)==5 and get(w,ENDPOINT+8)==1 and (get(w,CREDENTIALS)>>32)==get(w,16)
+
+def peer_pid(w:mutbuf) -> u64:
+    return get(w,CREDENTIALS)&4294967295
+
+def stream_id(w:mutbuf,at:u64) -> bool:
+    if get(w,at)&72057594037927935!=PREFIX:
+        return False
+    i=7
+    while i<71:
+        c=byte(w,at+i)
+        if ((c>=48 and c<=57) or (c>=97 and c<=102))==False:
+            return False
+        i=i+1
+    return True
+
+def json_end(w:mutbuf,at:u64,result:u64,cap:u64) -> u64:
+    size=get(w,at+16)
+    if result!=32 or get(w,at)!=JSON_REPLY or get(w,at+8)!=0 or get(w,at+24)!=0 or size<=2 or size>cap or byte(w,at+32)!=123:
+        return 0
+    return at+32+size
+
+def value_end(w:mutbuf,start:u64,limit:u64) -> u64:
+    if start==0 or start>=limit:
+        return 0
+    c=byte(w,start)
+    if c==34:
+        end=quoted_end(w,start+1,limit)
+        return choose(end<limit,end+1,0)
+    if c!=123 and c!=91:
+        at=start
+        while at<limit:
+            x=byte(w,at)
+            if x==44 or x==125 or x==93:
+                return at
+            at=at+1
+        return 0
+    depth=1
+    at=start+1
+    while at<limit:
+        x=byte(w,at)
+        if x==34:
+            at=quoted_end(w,at+1,limit)
+        elif x==123 or x==91:
+            depth=depth+1
+        elif x==125 or x==93:
+            depth=depth-1
+            if depth==0:
+                return at+1
+        at=at+1
+    return 0
+
+def true_field(w:mutbuf,at:u64,limit:u64) -> bool:
+    return at!=0 and value_end(w,at,limit)==at+4 and (get(w,at)&4294967295)==TRUE_WORD
+
+def object_field_count(w:mutbuf,at:u64,end:u64) -> u64:
+    if at==0 or end<=at+1 or byte(w,at)!=123:
+        return 0
+    count=0
+    p=at+1
+    while p<end:
+        if byte(w,p)==125:
+            return count
+        if byte(w,p)!=34:
+            return 0
+        key=quoted_end(w,p+1,end)
+        p=value_end(w,key+2,end)
+        if p==0 or p>=end:
+            return 0
+        count=count+1
+        if byte(w,p)==125:
+            return count
+        if byte(w,p)!=44:
+            return 0
+        p=p+1
+    return 0
+
+def valid_rights(w:mutbuf) -> bool:
+    controls=get(w,MESSAGE_HEADER+40)
+    if controls<24 or controls>40 or (get(w,MESSAGE_HEADER+48)&40)!=0:
+        return False
+    size=get(w,CMSG)
+    if size<24 or size>36 or (size&3)!=0 or get(w,CMSG+8)!=RIGHTS_CMSG:
+        return False
+    # Linux reports either cmsg_len or the full padded control extent.
+    if controls!=size and controls!=((size+7)&18446744073709551608):
+        return False
+    put(w,COUNT,(size-16)>>2)
+    return True
+
+def manifest(o:mutbuf,w:mutbuf,result:u64) -> u32:
+    end=json_end(w,MESSAGE_VALUE,result,PACKET)
+    body=MESSAGE_VALUE+32
+    if end==0:
+        return answer(o,2,4)
+    session=top_field(w,body,end,HANDOFF_0,HANDOFF_1,0,10)
+    which=top_field(w,body,end,APPS_0,APPS_1,APPS_2,22)
+    quiet=top_field(w,body,end,QUIET_0,QUIET_1,QUIET_2,18)
+    if session==0 or value_end(w,session,end)!=session+73 or bytes_equal(w,session,get(w,SESSION),73)==False or true_field(w,quiet,end)==False:
+        return answer(o,2,4)
+    if which==0 or value_end(w,which,end)!=which+get(w,APPLICATION_SIZE) or bytes_equal(w,which,get(w,APPLICATIONS),get(w,APPLICATION_SIZE))==False:
+        return answer(o,2,4)
+    sender=top_field(w,body,end,SENDER_0,SENDER_1,0,15)
+    sender_end=value_end(w,sender,end)
+    descriptors=top_field(w,body,end,DESCRIPTORS_0,DESCRIPTORS_1,0,11)
+    if sender_end==0 or byte(w,sender)!=123 or descriptors==0 or byte(w,descriptors)!=91:
+        return answer(o,2,4)
+    stop=value_end(w,descriptors,end)
+    if stop==0:
+        return answer(o,2,4)
+    put(w,SENDER,sender)
+    put(w,SENDER_END,sender_end)
+    put(w,ARRAY_END,stop)
+    put(w,DESCRIPTOR,descriptors+1)
+    finalized=top_field(w,body,end,FINALIZED_0,FINALIZED_1,FINALIZED_2,17)
+    put(w,HISTORY,choose(true_field(w,finalized,end),1,0))
+    return step(o,w,10,7,0)
+
+def number(w:mutbuf,at:u64,end:u64) -> u64:
+    if at==0:
+        return BAD_NUMBER
+    stop=decimal_end(w,at,end)
+    if stop==at or stop!=value_end(w,at,end):
+        return BAD_NUMBER
+    return proc_decimal(w,at,stop)
+
+def probe(o:mutbuf,w:mutbuf,phase:u64,at:u64,end:u64,required:u64) -> u32:
+    failure=choose(phase==11 or phase==17,5,7)
+    if object_field_count(w,at,end)!=4:
+        return answer(o,2,failure)
+    pid=number(w,top_field(w,at,end,PID_KEY,0,0,3),end)
+    ticks=number(w,top_field(w,at,end,TICKS_0,TICKS_1,0,11),end)
+    uid=number(w,top_field(w,at,end,UID_KEY,0,0,3),end)
+    boot=top_field(w,at,end,BOOT_KEY,0,0,7)
+    if pid<=1 or pid>2147483647 or (required!=0 and required!=pid) or ticks==0 or ticks==BAD_NUMBER or uid!=get(w,16):
+        return answer(o,2,failure)
+    if boot==0 or value_end(w,boot,end)!=boot+38 or byte(w,boot)!=34 or bytes_equal(w,boot+1,PROC_BOOT,36)==False:
+        return answer(o,2,failure)
+    put(w,M_PID,pid)
+    put(w,M_TICKS,ticks)
+    return step(o,w,phase,8,pid)
+
+def matches_process(w:mutbuf,result:u64) -> bool:
+    pid=get(w,M_PID)
+    ticks=get(w,M_TICKS)
+    return result==0 and stat_identity(w,PROC_STAT_A,get(w,M_STAT_A_LEN),pid,ticks) and same_uids(w,get(w,M_STATUS_LEN),get(w,16)) and stat_identity(w,PROC_STAT_B,get(w,M_STAT_B_LEN),pid,ticks)
+
+def role_number(w:mutbuf,at:u64,end:u64) -> u64:
+    length=value_end(w,at,end)-at
+    if length==14 and get(w,at)==STDIN_0 and (get(w,at+8)&281474976710655)==STDIN_1:
+        return 1
+    if length==15 and get(w,at)==STDOUT_0 and (get(w,at+8)&72057594037927935)==STDOUT_1:
+        return 2
+    if length==15 and get(w,at)==STDERR_0 and (get(w,at+8)&72057594037927935)==STDERR_1:
+        return 3
+    if length==16 and get(w,at)==OUT_HIST_0 and get(w,at+8)==OUT_HIST_1:
+        return 4
+    if length==16 and get(w,at)==ERR_HIST_0 and get(w,at+8)==ERR_HIST_1:
+        return 5
+    return 0
+
+def descriptor(o:mutbuf,w:mutbuf,result:u64) -> u32:
+    if result!=0 or get(w,FD_CLOEXEC)&1!=1 or get(w,FD_FLAGS)&2097152!=0:
+        return answer(o,2,6)
+    at=get(w,DESCRIPTOR)
+    limit=get(w,ARRAY_END)
+    stop=value_end(w,at,limit)
+    if stop==0 or object_field_count(w,at,stop)!=2:
+        return answer(o,2,6)
+    role_at=top_field(w,at,stop,ROLE_KEY,0,0,4)
+    if role_at==0:
+        return answer(o,2,6)
+    role=role_number(w,role_at,stop)
+    if role==0:
+        return answer(o,2,6)
+    bit=1<<(role-1)
+    roles=get(w,ROLES)
+    if (roles&bit)!=0:
+        return answer(o,2,6)
+    put(w,ROLES,roles|bit)
+    identity=top_field(w,at,stop,IDENTITY_KEY,0,0,8)
+    i_end=value_end(w,identity,stop)
+    if i_end==0:
+        return answer(o,2,6)
+    fields=choose(role<=3,3,5)
+    if object_field_count(w,identity,i_end)!=fields:
+        return answer(o,2,6)
+    inode=number(w,top_field(w,identity,i_end,INODE_KEY,0,0,5),i_end)
+    device=number(w,top_field(w,identity,i_end,DEVICE_KEY,0,0,6),i_end)
+    access=number(w,top_field(w,identity,i_end,ACCESS_KEY,0,0,6),i_end)
+    if inode!=get(w,FD_STAT+8) or device!=get(w,FD_STAT) or access!=(get(w,FD_FLAGS)&3) or access!=choose(role==1,1,0):
+        return answer(o,2,6)
+    put(w,DESCRIPTOR_END,stop)
+    mode=get(w,FD_STAT+24)&61440
+    if role<=3:
+        if mode!=4096:
+            return answer(o,2,6)
+        put(w,STDIO,role-1)
+        put(o,24,get(w,LEADER_PID))
+        return step(o,w,14,10,role-1)
+    size=number(w,top_field(w,identity,i_end,SIZE_KEY,0,0,4),i_end)
+    hash_at=top_field(w,identity,i_end,SHA_KEY,0,0,6)
+    if mode!=32768 or get(w,HISTORY)!=1 or get(w,FD_STAT+24)>>32!=get(w,16) or size!=get(w,FD_STAT+48):
+        return answer(o,2,6)
+    if sha_text(w,hash_at,i_end)==False:
+        return answer(o,2,6)
+    return next_descriptor(o,w)
+
+def sha_text(w:mutbuf,at:u64,end:u64) -> bool:
+    if at==0 or value_end(w,at,end)!=at+66 or byte(w,at)!=34:
+        return False
+    i=1
+    while i<=64:
+        c=byte(w,at+i)
+        if ((c>=48 and c<=57) or (c>=97 and c<=102))==False:
+            return False
+        i=i+1
+    return True
+
+def matches_stdio(w:mutbuf,result:u64) -> bool:
+    if result!=0 or get(w,APP_INFO_SIZE)==0 or get(w,APP_INFO_SIZE)>=384:
+        return False
+    if get(w,APP_STAT)!=get(w,FD_STAT) or get(w,APP_STAT+8)!=get(w,FD_STAT+8) or (get(w,APP_STAT+24)&61440)!=4096:
+        return False
+    if get(w,APP_STAT)!=get(w,APP_POST) or get(w,APP_STAT+8)!=get(w,APP_POST+8) or (get(w,APP_POST+24)&61440)!=4096:
+        return False
+    end=APP_INFO+get(w,APP_INFO_SIZE)
+    p=APP_INFO
+    while p+6<end:
+        if (get(w,p)&281474976710655)==FLAGS_KEY:
+            p=p+6
+            while p<end and (byte(w,p)==9 or byte(w,p)==32):
+                p=p+1
+            first=p
+            access=0
+            while p<end and byte(w,p)>=48 and byte(w,p)<=55:
+                access=(byte(w,p)-48)&3
+                p=p+1
+            return p>first and p<end and byte(w,p)==10 and access==choose(get(w,STDIO)==0,0,1)
+        while p<end and byte(w,p)!=10:
+            p=p+1
+        p=p+1
+    return False
+
+def next_descriptor(o:mutbuf,w:mutbuf) -> u32:
+    done=get(w,INDEX)+1
+    at=get(w,DESCRIPTOR_END)
+    stop=get(w,ARRAY_END)
+    if done==get(w,COUNT):
+        if at+1!=stop or byte(w,at)!=93 or (get(w,ROLES)&3)!=3:
+            return answer(o,2,6)
+        return probe(o,w,16,get(w,LEADER),get(w,LEADER_END),get(w,LEADER_PID))
+    if at+1>=stop or byte(w,at)!=44:
+        return answer(o,2,6)
+    put(w,INDEX,done)
+    put(w,DESCRIPTOR,at+1)
+    return step(o,w,13,9,done)
