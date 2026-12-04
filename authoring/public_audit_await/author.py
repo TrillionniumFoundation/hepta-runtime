@@ -96,13 +96,21 @@ def main():
         raise ValueError("unexpected scheduler projection paths")
     for path, identity in projected.items():
         checked(out / path, identity["after"])
+    guard_path = HERE / "node_layout.py"
+    checked(guard_path, profile["node_layout_guard"])
+    guard_spec = importlib.util.spec_from_file_location("audit_node_layout", guard_path)
+    guard = importlib.util.module_from_spec(guard_spec)
+    guard_spec.loader.exec_module(guard)
+    node_layout = guard.validate((out / "scripts/runtime_mcp_task_storage.S").read_text())
     (out / OWNER).parent.mkdir()
     (out / OWNER).write_bytes(source)
     report = {"schema": profile["schema"], "status": "PASS", "product_activation": False,
               "runtime_base": profile["runtime_base"], "base_tree": profile["base_tree"],
               "admitted_operations": operations, "installed_candidate": pin(source),
               "original_source_inverse": True, "retained_functions": proof["retained_exact_functions"],
-              "projected_mechanical_sources": projected}
+              "projected_mechanical_sources": projected,
+              "projected_storage_layout": node_layout,
+              "final_combined_layout_required": True}
     (out / "REPRODUCTION.json").write_text(json.dumps(report, indent=2, sort_keys=True) + "\n")
     print(json.dumps(report, sort_keys=True))
 
