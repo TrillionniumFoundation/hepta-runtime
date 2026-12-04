@@ -1,0 +1,32 @@
+name: Inventory exact original collector reader statements
+on:
+  push:
+    branches: ['evidence/hia-r8-reader-statement-plan-20261204-a0c846c577cc-v1']
+permissions:
+  contents: read
+jobs:
+  source-plan:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            .github/scripts/plan_hia_r8_reader_groups.py
+            .github/scripts/r8-reader-plan-inputs
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Parse complete original source AST and retain every statement and dependency
+        run: |
+          python -I -B .github/scripts/plan_hia_r8_reader_groups.py --inputs .github/scripts/r8-reader-plan-inputs --output "$RUNNER_TEMP/r8-reader-statement-plan"
+      - name: Preserve the entire statement plan or exact source refusal
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: r8-reader-statement-plan-${{ github.sha }}-${{ github.run_id }}
+          path: ${{ runner.temp }}/r8-reader-statement-plan/
+          include-hidden-files: true
+          if-no-files-found: error
+          compression-level: 1
