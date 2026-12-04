@@ -1,0 +1,192 @@
+# The directory lock serializes native publishers. RENAME_NOREPLACE also
+# protects the canonical session against older writers that do not take it.
+def begin_publication(o:mutbuf,w:mutbuf) -> u32:
+    if get(w,PENDING)==1:
+        return next_step(o,w,44,11,get(w,BASE_FD),STAGE_NAME,0,0)
+    if get(w,LOCKED)==0:
+        return lock_base(o,w)
+    if get(w,RECONCILED)==1:
+        return answer(o,w,2,9)
+    return next_step(o,w,35,15,0,0,0,0)
+
+def lock_base(o:mutbuf,w:mutbuf) -> u32:
+    return next_step(o,w,31,13,get(w,BASE_FD),0,0,0)
+
+def inspect_concurrent(o:mutbuf,w:mutbuf) -> u32:
+    put(w,RECONCILED,1)
+    put(w,PENDING,0)
+    return next_step(o,w,11,7,get(w,BASE_FD),SESSION,0,0)
+
+def publish_effect(o:mutbuf,w:mutbuf,phase:u64,result:u64) -> u32:
+    if phase<=35:
+        return prepare_stage(o,w,phase,result)
+    if phase<=43:
+        return fill_stage(o,w,phase,result)
+    if phase>=56:
+        return confirm_existing(o,w,phase,result)
+    if phase>=52:
+        return verify_stage(o,w,phase,result)
+    return commit_stage(o,w,phase,result)
+
+def prepare_stage(o:mutbuf,w:mutbuf,phase:u64,result:u64) -> u32:
+    if phase==30:
+        if result!=0 and result!=EXISTS:
+            return answer(o,w,2,9)
+        return next_step(o,w,9,7,3,BASE,0,0)
+    if phase==31:
+        if result==BUSY:
+            return next_step(o,w,32,2,0,0,0,0)
+        if result!=0:
+            return answer(o,w,2,9)
+        put(w,LOCKED,1)
+        # The earlier read could have preceded a competing owner's rename.
+        return next_step(o,w,11,7,get(w,BASE_FD),SESSION,0,0)
+    if phase==32:
+        if within_deadline(w,result)==False:
+            return answer(o,w,2,8)
+        return next_step(o,w,34,14,0,0,0,0)
+    if phase==34:
+        return lock_base(o,w)
+    if result!=16:
+        return answer(o,w,2,9)
+    at=stage_prefix(w,STAGE_NAME)
+    at=append_hex(w,at,16)
+    store(w,at,0)
+    return next_step(o,w,36,12,get(w,BASE_FD),STAGE_NAME,0,0)
+
+def fill_stage(o:mutbuf,w:mutbuf,phase:u64,result:u64) -> u32:
+    if phase==36:
+        if result!=0:
+            return answer(o,w,2,9)
+        return next_step(o,w,37,7,get(w,BASE_FD),STAGE_NAME,0,0)
+    if phase==37:
+        if bad_fd(result):
+            return answer(o,w,2,9)
+        put(w,STAGE_FD,result)
+        return next_step(o,w,38,6,result,STAGE_STAT,0,0)
+    if phase==38:
+        if result!=0 or private_file(w,STAGE_STAT,16384)==False:
+            return answer(o,w,2,9)
+        return next_step(o,w,39,16,result,0,0,0)
+    if phase==39:
+        millis=realtime_ms(w,result)
+        if millis==0:
+            return answer(o,w,2,9)
+        size=get(w,BODY_LEN)-1
+        copy_range(w,w,RAW,BODY,size)
+        at=created_field(w,RAW+size)
+        at=archive_decimal(w,at,millis)
+        store(w,at,125)
+        store(w,at+1,10)
+        put(w,WRITE_SIZE,at+2-RAW)
+        return next_step(o,w,40,17,get(w,STAGE_FD),RECORD,0,0)
+    if phase==40:
+        if bad_fd(result):
+            return answer(o,w,2,9)
+        put(w,STAGE_RECORD,result)
+        return write_stage(o,w)
+    if phase==41:
+        if result==INTR:
+            return write_stage(o,w)
+        offset=get(w,WRITTEN)
+        size=get(w,WRITE_SIZE)
+        if result==0 or result>size-offset:
+            return answer(o,w,2,9)
+        put(w,WRITTEN,offset+result)
+        if offset+result<size:
+            return write_stage(o,w)
+        return next_step(o,w,42,19,get(w,STAGE_RECORD),0,0,0)
+    if phase==42:
+        if result!=0:
+            return answer(o,w,2,9)
+        return next_step(o,w,43,6,get(w,STAGE_RECORD),STAGE_RECORD_STAT,0,0)
+    if result!=0 or private_file(w,STAGE_RECORD_STAT,32768)==False or get(w,STAGE_RECORD_STAT+16)!=1 or get(w,STAGE_RECORD_STAT+48)!=get(w,WRITE_SIZE):
+        return answer(o,w,2,9)
+    return read_stage(o,w)
+
+def read_stage(o:mutbuf,w:mutbuf) -> u32:
+    offset=get(w,VERIFIED)
+    return next_step(o,w,52,21,get(w,STAGE_RECORD),VALUE+offset,get(w,WRITE_SIZE)-offset,offset)
+
+def verify_stage(o:mutbuf,w:mutbuf,phase:u64,result:u64) -> u32:
+    if phase==52:
+        if result==INTR:
+            return read_stage(o,w)
+        offset=get(w,VERIFIED)
+        size=get(w,WRITE_SIZE)
+        if result==0 or result>size-offset:
+            return answer(o,w,2,9)
+        put(w,VERIFIED,offset+result)
+        if offset+result<size:
+            return read_stage(o,w)
+        if bytes_equal(w,RAW,VALUE,size)==False:
+            return answer(o,w,2,9)
+        return next_step(o,w,53,19,get(w,STAGE_FD),0,0,0)
+    if result!=0:
+        return answer(o,w,2,9)
+    if phase==53:
+        # Persist the parent link even if another publisher originally made it.
+        return next_step(o,w,54,19,3,0,0,0)
+    put(w,PENDING,1)
+    return recheck_processes(o,w)
+
+def confirm_existing(o:mutbuf,w:mutbuf,phase:u64,result:u64) -> u32:
+    # A previous publisher may have died after rename but before syncing the
+    # parent. Confirm existing bytes without granting a second publication.
+    if result!=0:
+        return answer(o,w,2,10)
+    if phase==56:
+        return next_step(o,w,57,19,get(w,JOB_FD),0,0,0)
+    if phase==57:
+        return next_step(o,w,58,19,get(w,BASE_FD),0,0,0)
+    if phase==58:
+        return next_step(o,w,59,19,3,0,0,0)
+    put(w,CONFIRMED,1)
+    return recheck_processes(o,w)
+
+def realtime_ms(w:mutbuf,result:u64) -> u64:
+    seconds=get(w,CLOCK)
+    nanos=get(w,CLOCK+8)
+    if result!=0 or seconds>9000000000000000 or nanos>=1000000000:
+        return 0
+    return seconds*1000+nanos//1000000
+
+def write_stage(o:mutbuf,w:mutbuf) -> u32:
+    offset=get(w,WRITTEN)
+    return next_step(o,w,41,18,get(w,STAGE_RECORD),RAW+offset,get(w,WRITE_SIZE)-offset,offset)
+
+def commit_stage(o:mutbuf,w:mutbuf,phase:u64,result:u64) -> u32:
+    if phase==44:
+        if result!=0 or private_file(w,POST,16384)==False or same_node(w,POST,STAGE_STAT)==False:
+            return answer(o,w,2,9)
+        return next_step(o,w,45,11,get(w,STAGE_FD),RECORD,0,0)
+    if phase==45:
+        if result!=0 or same_record(w,POST,STAGE_RECORD_STAT)==False:
+            return answer(o,w,2,9)
+        return next_step(o,w,46,20,get(w,BASE_FD),STAGE_NAME,SESSION,0)
+    if phase==46:
+        if result==EXISTS and get(w,RECONCILED)==0:
+            return inspect_concurrent(o,w)
+        if result!=0:
+            return answer(o,w,2,10)
+        return next_step(o,w,47,19,get(w,BASE_FD),0,0,0)
+    if phase==47:
+        if result!=0:
+            return answer(o,w,2,10)
+        return next_step(o,w,48,11,3,BASE,0,0)
+    if phase==48:
+        if result!=0 or private_file(w,POST,16384)==False or same_node(w,POST,BASE_STAT)==False:
+            return answer(o,w,2,10)
+        return next_step(o,w,49,11,get(w,BASE_FD),SESSION,0,0)
+    if phase==49:
+        if result!=0 or private_file(w,POST,16384)==False or same_node(w,POST,STAGE_STAT)==False:
+            return answer(o,w,2,10)
+        return next_step(o,w,50,11,get(w,STAGE_FD),RECORD,0,0)
+    if phase==50:
+        if result!=0 or same_record(w,POST,STAGE_RECORD_STAT)==False:
+            return answer(o,w,2,10)
+        return next_step(o,w,51,2,0,0,0,0)
+    if phase==51 and within_deadline(w,result):
+        put(w,REUSED,2)
+        return answer(o,w,0,0)
+    return answer(o,w,2,10)

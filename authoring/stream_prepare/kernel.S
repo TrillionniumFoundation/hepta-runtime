@@ -1,6 +1,6 @@
 // Copyright 2026 TrillionniumFoundation
 // SPDX-License-Identifier: Apache-2.0
-/* Linux x86-64 adapter: fixed read-only syscalls, borrowed fd 3, and pinned
+/* Linux x86-64 adapter: fixed descriptor-bound syscalls, borrowed fd 3, and pinned
  * native HIA hash/JSON callables. Session and process policy stays in HIA. */
 .intel_syntax noprefix
 .equ HEADER,24
@@ -11,9 +11,12 @@
 .equ BODY,16384
 .equ RAW,32768
 .equ VALUE,RAW+MAX
-.equ WORK,VALUE+32+MAX
+.equ STAGE_STAT,VALUE+32+MAX
+.equ STAGE_RECORD_STAT,STAGE_STAT+144
+.equ WORK,STAGE_RECORD_STAT+144
 .equ JSON_WORK,64*1024*1024
 .equ SHA_WORK,1088
+.equ STAGE_NAME,384
 .equ CLOCK,448
 .equ PROC_BOOT,512
 .equ SESSION,640
@@ -33,6 +36,9 @@
 .equ BASE_FD,120
 .equ JOB_FD,128
 .equ RECORD_FD,136
+.equ STAGE_FD,288
+.equ STAGE_RECORD,296
+.equ PENDING_BYTES,RAW-BODY
 .equ M_STAT_A_LEN,168
 .equ M_STAT_B_LEN,176
 .equ M_STATUS_LEN,184
@@ -145,6 +151,30 @@ effect:
     je read_boot
     cmp qword ptr [r14], 11
     je stat_named
+    movabs rax, 0x3130575053484948  /* HIHSPW01: mutating capabilities */
+    cmp [r12], rax
+    jne invalid
+    mov rax, [r14]
+    cmp eax, 12
+    je mkdir_private
+    cmp eax, 13
+    je lock_directory
+    cmp eax, 14
+    je pause_lock
+    cmp eax, 15
+    je random_stage
+    cmp eax, 16
+    je realtime
+    cmp eax, 17
+    je open_pending_record
+    cmp eax, 18
+    je write_pending_record
+    cmp eax, 19
+    je sync_private
+    cmp eax, 20
+    je rename_pending
+    cmp eax, 21
+    je read_pending_record
     jmp invalid
 get_uid:
     mov eax, 102
@@ -278,6 +308,10 @@ stat_fd:
     je stat_job
     cmp rsi, RECORD_STAT
     je stat_record
+    cmp rsi, STAGE_STAT
+    je stat_stage
+    cmp rsi, STAGE_RECORD_STAT
+    je stat_stage_record
     cmp rsi, POST
     jne invalid
 stat_record:
@@ -295,6 +329,14 @@ stat_base:
 stat_job:
     cmp rdi, [r15 + JOB_FD]
     jne invalid
+    jmp stat_ready
+stat_stage:
+    cmp rdi, [r15 + STAGE_FD]
+    jne invalid
+    jmp stat_ready
+stat_stage_record:
+    cmp rdi, [r15 + STAGE_RECORD]
+    jne invalid
 stat_ready:
     add rsi, r15
     mov eax, 5
@@ -305,15 +347,24 @@ validate_name:
     je base_name
     cmp rsi, SESSION
     je session_name
+    cmp rsi, STAGE_NAME
+    je stage_name
     cmp rsi, RECORD
     jne invalid
     cmp rdi, [r15 + JOB_FD]
+    je named_ok
+    cmp rdi, [r15 + STAGE_FD]
     jne invalid
+named_ok:
     ret
 base_name:
     cmp rdi, 3
     jne invalid
     ret
+stage_name:
+    movabs rax, 0x3130575053484948
+    cmp [r12], rax
+    jne invalid
 session_name:
     cmp rdi, [r15 + BASE_FD]
     jne invalid
@@ -366,6 +417,103 @@ json_value:
     mov r9d, JSON_WORK
     call json_image
     jmp effect_result
+mkdir_private:
+    cmp rsi, BASE
+    je mkdir_ready
+    cmp rsi, STAGE_NAME
+    jne invalid
+mkdir_ready:
+    call validate_name
+    add rsi, r15
+    mov edx, 448                   /* 0700 */
+    mov eax, 258                    /* mkdirat */
+    jmp call_os
+lock_directory:
+    cmp rdi, [r15 + BASE_FD]
+    jne invalid
+    mov esi, 6                      /* LOCK_EX | LOCK_NB */
+    mov eax, 73
+    jmp call_os
+pause_lock:
+    lea rdi, [rip + lock_pause]
+    xor esi, esi
+    mov eax, 35                     /* nanosleep */
+    jmp call_os
+random_stage:
+    lea rdi, [r15 + DIGEST]
+    mov esi, 16
+    mov edx, 1                      /* GRND_NONBLOCK */
+    mov eax, 318
+    jmp call_os
+realtime:
+    xor edi, edi
+    lea rsi, [r15 + CLOCK]
+    mov eax, 228                    /* CLOCK_REALTIME */
+    jmp call_os
+open_pending_record:
+    cmp rdi, [r15 + STAGE_FD]
+    jne invalid
+    cmp rsi, RECORD
+    jne invalid
+    add rsi, r15
+    mov edx, 657602                 /* O_RDWR|O_CREAT|O_EXCL|NONBLOCK|NOFOLLOW|CLOEXEC */
+    mov r10d, 384                   /* 0600 */
+    mov eax, 257
+    jmp call_os
+read_pending_record:
+    mov eax, 17                    /* pread64 */
+    mov ecx, VALUE
+    jmp pending_io
+write_pending_record:
+    mov eax, 18                    /* pwrite64 */
+    mov ecx, RAW
+pending_io:
+    cmp rdi, [r15 + STAGE_RECORD]
+    jne invalid
+    cmp r10, PENDING_BYTES
+    jae invalid
+    add rcx, r10
+    cmp rsi, rcx
+    jne invalid
+    mov ecx, PENDING_BYTES
+    sub rcx, r10
+    cmp rdx, rcx
+    ja invalid
+    test rdx, rdx
+    jz invalid
+    add rsi, r15
+    jmp call_os
+sync_private:
+    cmp rdi, 3
+    je sync_ready
+    cmp rdi, [r15 + BASE_FD]
+    je sync_ready
+    cmp rdi, [r15 + STAGE_FD]
+    je sync_ready
+    cmp rdi, [r15 + RECORD_FD]
+    je sync_ready
+    cmp rdi, [r15 + JOB_FD]
+    je sync_ready
+    cmp rdi, [r15 + STAGE_RECORD]
+    jne invalid
+sync_ready:
+    mov eax, 74                     /* fsync */
+    jmp call_os
+rename_pending:
+    cmp rdi, [r15 + BASE_FD]
+    jne invalid
+    cmp rsi, STAGE_NAME
+    jne invalid
+    cmp rdx, SESSION
+    jne invalid
+    lea rsi, [r15 + STAGE_NAME]
+    mov rdx, rdi
+    lea r10, [r15 + SESSION]
+    mov r8d, 1                      /* RENAME_NOREPLACE */
+    mov eax, 316
+    syscall
+    jmp effect_result
+
 call_os:
     xor r8d, r8d
     xor r9d, r9d
@@ -400,6 +548,8 @@ finish:
 .include "proc-read.inc"
 
 .section .rodata
+.p2align 3
+lock_pause: .quad 0, 5000000
 proc_root_name: .asciz "/proc"
 proc_boot_name: .asciz "sys/kernel/random/boot_id"
 proc_stat_name: .asciz "stat"

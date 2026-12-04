@@ -7,6 +7,11 @@ def inspect_state(o:mutbuf,w:mutbuf,phase:u64,result:u64) -> u32:
         return next_step(o,w,9,7,3,BASE,0,0)
     if phase==9:
         if result==MISSING:
+            if get(w,PUBLISH_MODE)==1:
+                if get(w,BASE_ATTEMPT)==1:
+                    return answer(o,w,2,9)
+                put(w,BASE_ATTEMPT,1)
+                return next_step(o,w,30,12,3,BASE,0,0)
             return recheck_processes(o,w)
         if bad_fd(result):
             return answer(o,w,2,6)
@@ -122,5 +127,10 @@ def finish_snapshot(o:mutbuf,w:mutbuf,phase:u64,result:u64) -> u32:
             return answer(o,w,2,6)
         return next_step(o,w,24,2,0,0,0,0)
     if phase==24 and within_deadline(w,result):
+        if get(w,PUBLISH_MODE)==1:
+            if get(w,REUSED)==0:
+                return begin_publication(o,w)
+            if get(w,CONFIRMED)==0:
+                return next_step(o,w,56,19,get(w,RECORD_FD),0,0,0)
         return answer(o,w,0,0)
     return answer(o,w,2,8)

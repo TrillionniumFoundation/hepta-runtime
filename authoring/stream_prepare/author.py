@@ -33,6 +33,7 @@ def derive(hepta, output):
         "boundary": "authoring/stream_prepare/kernel.S",
         "policy": "authoring/stream_prepare/prepare.pseudo",
         "state": "authoring/stream_prepare/state.pseudo",
+        "publication": "authoring/stream_prepare/publication.pseudo",
         "old_boundary": "authoring/stream_final_status/kernel.S",
         "old_packager": "authoring/stream_final_status/package.py",
         "status": "authoring/stream_final_status/status.pseudo",
@@ -83,6 +84,8 @@ def derive(hepta, output):
         "socket_directory": b"/hepta-runtime-streams/",
         "dir_name": b"stream_handoffs\0",
         "request_name": b"request.json\0",
+        "stage_prefix": b".prepare-",
+        "created_field": b',"created_unix_ms":',
         "identity_head": b'{"boot_id":"',
         "identity_pid": b'","pid":',
         "identity_ticks": b',"start_ticks":',
@@ -91,14 +94,20 @@ def derive(hepta, output):
         "intent_middle": b',"schema":"native-stream-handoff-v1","session_id":"',
         "intent_socket": b'","socket_root":"',
     }
-    pseudo = "\n\n".join((inputs["policy"].decode(), inputs["state"].decode(), *inherited,
+    pseudo = "\n\n".join((inputs["policy"].decode(), inputs["state"].decode(), inputs["publication"].decode(), *inherited,
                            *(literals.literal(name, content) for name, content in wire.items())))
     raw = 32768
     maximum = 256 * 1024
     constants = {
         "REQUEST": support.WORD("HIHSPQ01"), "RESPONSE": support.WORD("HIHSPR01"),
+        "PUBLISH": support.WORD("HIHSPW01"),
         "JSON_REQUEST": support.WORD("HJSMS002"), "JSON_REPLY": support.WORD("HJSVR002"),
-        "RAW": raw, "MAX": maximum, "VALUE": raw + maximum, "WORK": raw + 2 * maximum + 32,
+        "RAW": raw, "MAX": maximum, "VALUE": raw + maximum, "WORK": raw + 2 * maximum + 320,
+        "PUBLISH_MODE": 256, "LOCKED": 264, "RECONCILED": 272, "PENDING": 280,
+        "STAGE_FD": 288, "STAGE_RECORD": 296, "WRITTEN": 304, "WRITE_SIZE": 312, "BASE_ATTEMPT": 320, "VERIFIED": 328, "CONFIRMED": 336,
+        "STAGE_NAME": 384, "STAGE_STAT": raw + 2 * maximum + 32,
+        "STAGE_RECORD_STAT": raw + 2 * maximum + 176,
+        "EXISTS": (1 << 64) - 17, "BUSY": (1 << 64) - 11,
         "CLOCK": 448, "PROC_BOOT": 512, "BOOT": 592, "SESSION": 640, "SOCKET": 720,
         "HASH": 840, "DIGEST": 1120, "PROC_PATH": 1160, "BASE": 1184, "RECORD": 1208,
         "STAT": 1280, "POST": 1440, "BASE_STAT": 1600, "JOB_STAT": 1760, "RECORD_STAT": 1920,
@@ -126,7 +135,7 @@ def derive(hepta, output):
     (output / "stream_prepare.hepta").write_bytes(content)
     (output / "AUTHOR.json").write_bytes(support.ENCODE({
         "schema": "hepta.runtime.stream-prepare.author.v1", **proof, "launch_authority": False,
-        "syscall_edge": "linux-x86_64-read-only-prepare-intent", "sha_source": support.identity(original_sha),
+        "syscall_edge": "linux-x86_64-observe-or-publish-prepare-excluding-launch", "sha_source": support.identity(original_sha),
         "source_inputs": {str(paths[name].relative_to(ROOT)): support.identity(data)
                           for name, data in inputs.items()},
     }))

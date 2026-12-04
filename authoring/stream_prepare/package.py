@@ -71,7 +71,7 @@ def main():
     result = {"schema": "hepta.runtime.stream-prepare.executable.v1", "prepare_source_sha256": source,
               "author_sha256": args.author_sha256, "prepare_compiler": manifest["compiler_commit"],
               "json_compiler": json_manifest["compiler_commit"], "elf_bytes": executable.stat().st_size,
-              "elf_sha256": package.digest(executable.read_bytes()), "activity": "read-only-prepare-intent",
+              "elf_sha256": package.digest(executable.read_bytes()), "activity": "prepare-observation-or-durable-request-publication",
               "launch_authority": False,
               "images": {name: package.digest(data) for name, data in (
                   ("prepare.bin", prepare), ("json.bin", value), ("sha.bin", sha), ("proc-read.inc", proc))}}

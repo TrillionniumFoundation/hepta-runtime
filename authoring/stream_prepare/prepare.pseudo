@@ -1,7 +1,7 @@
 # The trusted caller has applied the original public audit. This program
-# observes a prepare intent; it does not reserve it or launch its owner.
+# observes or publishes a prepare request; neither operation launches an owner.
 def prepare(s:readbuf,o:mutbuf,w:mutbuf) -> u32:
-    if length(o)!=64 or length(w)!=WORK or length(s)<24 or read64(s,0)!=REQUEST:
+    if length(o)!=64 or length(w)!=WORK or length(s)<24:
         return 2
     phase=get(w,0)
     result=get(w,8)
@@ -46,11 +46,17 @@ def prepare(s:readbuf,o:mutbuf,w:mutbuf) -> u32:
         return next_step(o,w,7,4,1-(get(w,MODE)&1),0,0,0)
     if phase==7:
         return accept_process(o,w,result)
+    if phase>=30:
+        return publish_effect(o,w,phase,result)
     if phase>=20:
         return finish_snapshot(o,w,phase,result)
     return inspect_state(o,w,phase,result)
 
 def begin(s:readbuf,o:mutbuf,w:mutbuf) -> u32:
+    operation=read64(s,0)
+    if operation!=REQUEST and operation!=PUBLISH:
+        return 2
+    put(w,PUBLISH_MODE,choose(operation==PUBLISH,1,0))
     key=read64(s,8)
     count=read64(s,16)
     if key==0 or key>256 or count==0 or count>64 or length(s)!=24+key+count*8:
