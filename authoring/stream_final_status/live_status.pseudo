@@ -25,7 +25,10 @@ def live_status(o:mutbuf,w:mutbuf,phase:u64,result:u64) -> u32:
         now=clock_ns(w,result)
         if now==0:
             return recheck_final(o,w,12)
-        put(w,128,now+8000000000)
+        deadline=now+8000000000
+        if get(w,L_IN_STATUS)==1 and get(w,L_DEADLINE)<deadline:
+            deadline=get(w,L_DEADLINE)
+        put(w,128,deadline)
         return action(o,w,25,11,get(w,96),0,0,0)
     if phase==25:
         if result==PENDING:

@@ -2,25 +2,20 @@
 # session socket directory. HIA owns all record and peer admission decisions.
 
 def status(s:readbuf,o:mutbuf,w:mutbuf) -> u32:
-    if length(s)<80 or length(o)!=64 or length(w)!=WORK:
+    if length(s)<8 or length(o)!=64 or length(w)!=WORK:
         return 2
     magic=read64(s,0)
+    if magic==LIST_REQUEST and length(s)==16:
+        return list_status(s,o,w)
     if magic==ARCHIVE_REQUEST or magic==LIVE_ARCHIVE_REQUEST:
         if length(s)!=104:
             return 2
     elif length(s)!=80 or (magic!=REQUEST and magic!=LIVE_REQUEST):
         return 2
-    phase=get(w,0)
-    result=get(w,8)
-    if phase==0:
-        if byte(s,8)!=115 or byte(s,9)!=116 or byte(s,10)!=114 or byte(s,11)!=101 or byte(s,12)!=97 or byte(s,13)!=109 or byte(s,14)!=45 or byte(s,79)!=0:
+    if get(w,0)==0:
+        copy_range(w,s,SESSION,8,72)
+        if valid_session_name(w,SESSION)==False:
             return reply(o,2,1,0)
-        i=15
-        while i<79:
-            c=byte(s,i)
-            if ((c>=48 and c<=57) or (c>=97 and c<=102))==False:
-                return reply(o,2,1,0)
-            i=i+1
         if magic==ARCHIVE_REQUEST or magic==LIVE_ARCHIVE_REQUEST:
             if archive_request(s,w)==False:
                 return reply(o,2,14,0)
@@ -28,20 +23,38 @@ def status(s:readbuf,o:mutbuf,w:mutbuf) -> u32:
                 put(w,M_ENABLED,1)
                 state_name(w,STATE_NAME)
         put(w,72,choose(magic==LIVE_REQUEST,1,0))
-        copy_range(w,s,SESSION,8,72)
-        dir_name(w,BASE)
-        request_name(w,RECORD)
-        final_name(w,FINAL)
-        ready_name(w,READY_NAME)
-        control_name(w,CONTROL_NAME)
-        return action(o,w,1,1,0,0,0,0)
+        return start_session(o,w)
+    return session_status(o,w)
+
+def valid_session_name(w:mutbuf,at:u64) -> bool:
+    if get(w,at)&72057594037927935!=SESSION_PREFIX or byte(w,at+71)!=0:
+        return False
+    i=7
+    while i<71:
+        c=byte(w,at+i)
+        if ((c>=48 and c<=57) or (c>=97 and c<=102))==False:
+            return False
+        i=i+1
+    return True
+
+def start_session(o:mutbuf,w:mutbuf) -> u32:
+    dir_name(w,BASE)
+    request_name(w,RECORD)
+    final_name(w,FINAL)
+    ready_name(w,READY_NAME)
+    control_name(w,CONTROL_NAME)
+    return action(o,w,1,1,0,0,0,0)
+
+def session_status(o:mutbuf,w:mutbuf) -> u32:
+    phase=get(w,0)
+    result=get(w,8)
     if phase==1:
         put(w,16,result)
         return action(o,w,2,2,3,STAT,0,0)
     if phase==2:
         if result!=0 or private_file(w,STAT,16384)==False:
             return reply(o,2,2,0)
-        if get(w,72)==1:
+        if get(w,72)==1 and get(w,L_IN_STATUS)==0:
             return action(o,w,18,2,4,SOCK_DIR_STAT,0,0)
         return action(o,w,3,3,3,BASE,0,0)
     if phase==18:
@@ -60,7 +73,7 @@ def status(s:readbuf,o:mutbuf,w:mutbuf) -> u32:
             return reply(o,2,2,0)
         return action(o,w,5,3,get(w,24),SESSION,0,0)
     if phase==5:
-        if result==MISSING:
+        if result==MISSING or (get(w,L_IN_STATUS)==1 and result==NOT_DIRECTORY):
             return reply(o,2,3,0)
         if bad_fd(result):
             return reply(o,2,2,0)
@@ -81,6 +94,8 @@ def status(s:readbuf,o:mutbuf,w:mutbuf) -> u32:
                 reason=get(w,80)
                 if reason!=0:
                     return reply(o,2,reason,0)
+                if get(w,L_IN_STATUS)==1:
+                    return list_socket_start(o,w)
                 if get(w,104)==0 or get(w,160)!=1:
                     return reply(o,2,10,0)
                 return action(o,w,20,2,4,POST,0,0)
@@ -126,6 +141,8 @@ def status(s:readbuf,o:mutbuf,w:mutbuf) -> u32:
         return action(o,w,12,6,get(w,56)+24,0,0,0)
     if phase==12:
         size=get(w,VALUE+16)
+        if get(w,L_IN_STATUS)==1 and get(w,40)==RECORD and result==32 and get(w,VALUE)==JSON_REPLY and get(w,VALUE+8)==0 and list_empty_request(w,size):
+            return reply(o,2,3,0)
         if result!=32 or get(w,VALUE)!=JSON_REPLY or get(w,VALUE+8)!=0 or get(w,VALUE+24)!=0 or size<=2 or size>MAX:
             return reject_record(o,w,8)
         body=VALUE+32
@@ -139,6 +156,8 @@ def status(s:readbuf,o:mutbuf,w:mutbuf) -> u32:
                 return reject_record(o,w,8)
             if get(w,72)==1:
                 remember_live_contract(w,body,end)
+            if get(w,L_IN_STATUS)==1 and save_list_identities(w,body,end)==False:
+                return reply(o,2,8,0)
             if get(w,M_ENABLED)==1 and save_archive_identities(w,body,end)==False:
                 return reply(o,2,8,0)
             put(w,40,FINAL)
@@ -173,6 +192,8 @@ def status(s:readbuf,o:mutbuf,w:mutbuf) -> u32:
         if get(w,168)==1:
             return archive_begin(o,w)
         return reply(o,0,0,get(w,VALUE+16))
+    if phase>=70:
+        return list_socket_step(o,w,phase,result)
     if phase>=50:
         return live_archive(o,w,phase,result)
     if phase>=40:

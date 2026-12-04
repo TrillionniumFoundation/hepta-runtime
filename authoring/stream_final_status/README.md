@@ -1,14 +1,14 @@
-# Native status and archive reader for cooperative streams
+# Native status, archive, and listing reader for cooperative streams
 
-This Linux x86-64 capsule reads `stream_handoff_status` and
-`stream_handoff_read` from the original controller state. The
+This Linux x86-64 capsule reads `stream_handoff_status`,
+`stream_handoff_read` and `stream_handoff_list` from the original controller state. The
 original broker still owns and transports the stream.
 The capsule cannot prepare, adopt, write to, stop or close an application.
 
 ## Private request and response
 
 The caller lends its already admitted controller state directory as fd 3.
-Stdin starts with an eight-byte magic, a 71-byte lowercase
+Except for the list frame, stdin starts with an eight-byte magic, a 71-byte lowercase
 `stream-<sha256>` session ID, and one NUL byte. Status requests end there
 (80 bytes); the archive request includes three more words (104 bytes).
 EOF must follow the frame.
@@ -28,6 +28,12 @@ EOF must follow the frame.
   session. It prefers an admitted final record. Otherwise it reads the
   persisted state, observes the request's application identities in procfs,
   and checks both archive extents. It never connects to the broker or uses fd 4.
+- `HIHLIQ01` takes one little-endian u64 limit and no session ID (16 bytes).
+  Send 64 for an omitted limit; other values clamp to 1–128. For live
+  entries, lend the already admitted **parent** of the session socket
+  directories on fd 4. The reader derives each child name with the
+  original SHA-256 rule and applies the same status and peer checks.
+  A list of only retained final records needs no socket parent.
 
 The result starts with `HIHSSR01` and three little-endian u64 words: status,
 reason, and body size. Exit 0 carries a compact JSON body; exit 2 is a refusal.
@@ -43,6 +49,7 @@ exits 64. Reasons are:
 | 12 | Live transport error or deadline |
 | 13 | Empty, oversized, invalid or unbound live response |
 | 14–16 | Unknown archive stream, offset outside the archive, unadmitted archive file |
+| 17 | Directory enumeration or list snapshot failure |
 
 HIA validates the session name, private UID/mode and node identities. It
 follows only fixed names under the two borrowed directories. It uses the
@@ -77,6 +84,13 @@ archive records during observation refuses instead of returning a mixed
 snapshot. If a final is published in flight, the reader discards the live
 snapshot and starts over with the independently admitted final.
 
+Listing reads only canonical session directories under `stream_handoffs`.
+It retains a bounded window of bytewise sorted names and skips absent or
+empty request records without consuming the row limit. It returns no list
+body on a selected-session error or unstable directory snapshot. Listing
+keeps the original twenty-second request budget, eight seconds per status
+connection, and 256 KiB result gate including the legacy JSON wire size.
+
 ## Build and qualify
 
 Run `author.py --hepta HEPTA --output SOURCES`, compile
@@ -97,8 +111,12 @@ the deployed service, the user systemd manager or a provider.
 
 The live and terminal archive qualifier uses the same arguments with
 `tests/hia_native/stream_status/qualify_archive.py`.
+For listing, use `tests/hia_native/stream_status/qualify_list.py` and keep
+the output path short enough for real Unix sockets. Optionally lend the
+independently built original Rust MCP and its SHA-256 with `--legacy-mcp`
+and `--legacy-sha256`.
 
 This does not register an MCP route or change the existing broker. Controller
-fd admission, public status and archive routing, native descriptor ownership,
-and native write, list, prepare and close still need separate
+fd admission, public status, archive and list routing, native descriptor
+ownership, and native write, prepare and close still need separate
 qualification.

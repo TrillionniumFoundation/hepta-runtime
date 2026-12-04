@@ -41,6 +41,7 @@ def derive(hepta, output):
         "archive_policy": HERE / "archive_read.pseudo",
         "live_archive_policy": HERE / "live_archive.pseudo",
         "process_identity": HERE / "process_identity.pseudo",
+        "list_policy": HERE / "list_status.pseudo",
         "boundary": HERE / "kernel.S",
     }
     inputs = {key: path.read_bytes() for key, path in paths.items()}
@@ -63,6 +64,9 @@ def derive(hepta, output):
                     and b"state=load(job/'state.json') or {'state':'waiting_for_owner'}" in inputs["writer"]
                     and b"uids!=[os.getuid()]*4 or parts[0]=='Z'" in inputs["writer"]
                     and b"int(parts[19])" in inputs["writer"]
+                    and b"for job in sorted(base.iterdir()):" in inputs["writer"]
+                    and b"hashlib.sha256(session_id.encode()).hexdigest()[:24]" in inputs["writer"]
+                    and b"params.limit.unwrap_or(64).clamp(1,128)" in inputs["authority"]
                     and b'const MAX_RESULT_BYTES: usize = 256 * 1024;' in inputs["authority"],
                     "Original retained-stream contract differs")
     code = inputs["buffer"].decode()
@@ -81,10 +85,14 @@ def derive(hepta, output):
         "archive_process_row": b'{"alive":', "archive_identity": b',"identity":',
         "archive_live_all": b'],"all_applications_alive":',
         "archive_live_stdout": b',"stdout_available":', "archive_live_stderr": b',"stderr_available":',
+        "list_begin_json": b'{"sessions":[',
+        "list_applications": b'{"application_identities":',
+        "list_session": b',"session_id":"', "list_row_status": b'","status":',
     }
     pseudo = "\n\n".join((
         inputs["policy"].decode(), inputs["live_policy"].decode(), inputs["archive_policy"].decode(),
         inputs["live_archive_policy"].decode(), inputs["process_identity"].decode(),
+        inputs["list_policy"].decode(),
         pieces["read64"], pieces["read64"].replace("def read64", "def get"),
         pieces["put"], literals.literal("dir_name", b"stream_handoffs\0"),
         literals.literal("request_name", b"request.json\0"), literals.literal("final_name", b"final.json\0"),
@@ -104,8 +112,19 @@ def derive(hepta, output):
     stdout_eof = words(b"stdout_eof")
     complete = words(b"output_complete")
     proc = applications + maximum
+    listing = proc + 12352 + 16384
     constants = {
-        "RAW": raw, "MAX": maximum, "VALUE": value, "WORK": proc + 12352 + 16384,
+        "RAW": raw, "MAX": maximum, "VALUE": value, "WORK": listing + 26304 + maximum,
+        "LIST_REQUEST": support.WORD("HIHLIQ01"), "LIST_PAGE_CAP": 16384,
+        "L_BASE_STAT": listing + 256, "LIST_PAGE": listing + 512,
+        "L_NAMES": listing + 16896, "L_LAST": listing + 26112, "L_SOCKNAME": listing + 26240,
+        "L_BODY": listing + 26304, "SESSION_PREFIX": support.WORD("stream-"),
+        "NOT_DIRECTORY": (1 << 64) - 20, "NULL_WORD": support.WORD("null"),
+        "EMPTY_DICT": support.WORD("{}"), "EMPTY_ARRAY": support.WORD("[]"), "EMPTY_TEXT": support.WORD('""'),
+        **{f"L_{name}": listing + i * 8 for i, name in enumerate((
+            "ENABLED", "IN_STATUS", "DEADLINE", "ABSENT", "LIMIT", "END", "DIR", "CURSOR",
+            "COUNT", "BATCH", "ID_SIZE",
+        ))},
         "APPLICATIONS": applications, "PACKET": 128 * 1024,
         "BASE": 256, "SESSION": 288, "RECORD": 368, "FINAL": 392,
         "STAT": 512, "POST": 656, "JOB_STAT": 800, "BASE_STAT": 944, "REQUEST_STAT": 1088,
@@ -162,7 +181,8 @@ def derive(hepta, output):
         "source_inputs": {str(paths[key].relative_to(ROOT)): support.identity(data)
                           for key, data in inputs.items()},
         "syscall_edge": "linux-x86_64-borrowed-controller-dirfd",
-        "live_route": True, "terminal_archive_route": True, "live_archive_route": True, "default_route": False,
+        "live_route": True, "terminal_archive_route": True, "live_archive_route": True,
+        "list_route": True, "default_route": False,
         "archive_sha256_source": {"path": "examples/hia_bootstrap/sha256.hepta", **sha_identity},
     }))
     print(json.dumps({key: proof[key] for key in ("source", "functions", "blocks", "operations")},

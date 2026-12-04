@@ -5,6 +5,8 @@
 .intel_syntax noprefix
 .equ FRAME,80
 .equ ARCHIVE_FRAME,104
+.equ LIST_FRAME,16
+.equ LIST_MAGIC,0x313051494c484948
 .equ ARCHIVE_MAGIC,0x3130515241484948
 .equ LIVE_ARCHIVE_MAGIC,0x3130514c41484948
 .equ MAX,262144
@@ -14,7 +16,11 @@
 .equ PROC_STAT_B,PROC_STAT_A+4096
 .equ PROC_STATUS,PROC_STAT_B+4096
 .equ PROC_BOOT,PROC_STATUS+4096
-.equ WORK,PROC_BOOT+64+16384
+.equ L_ENABLED,PROC_BOOT+64+16384
+.equ L_IN_STATUS,L_ENABLED+8
+.equ LIST_PAGE,L_ENABLED+512
+.equ L_SOCKNAME,L_ENABLED+26240
+.equ WORK,L_ENABLED+26304+MAX
 .equ PACKET,128*1024
 .equ JSON_WORK,64*1024*1024
 .equ BASE,256
@@ -59,7 +65,7 @@ _start:
     lea r14, [rip + action]
     lea r15, [rip + work]
     xor r13d, r13d
-    mov ebx, FRAME
+    mov ebx, 8
 read_frame:
     xor eax, eax
     xor edi, edi
@@ -74,6 +80,15 @@ read_frame:
     add r13, rax
     cmp r13, rbx
     jb read_frame
+    cmp ebx, 8
+    jne check_archive_frame
+    mov ebx, FRAME
+    movabs rax, LIST_MAGIC
+    cmp [r12], rax
+    jne read_frame
+    mov ebx, LIST_FRAME
+    jmp read_frame
+check_archive_frame:
     cmp ebx, FRAME
     jne read_eof
     movabs rax, ARCHIVE_MAGIC
@@ -153,6 +168,8 @@ effect:
     je open_proc_boot
     cmp qword ptr [r14], 20
     je probe_process
+    cmp qword ptr [r14], 21
+    jae list_effect
     cmp qword ptr [r14], 11
     jae socket_effect
     cmp rdi, 3
@@ -181,6 +198,11 @@ fd_stat:
 state_stat:
     cmp rdi, 3
     je stat_buffer
+    cmp qword ptr [r15 + L_ENABLED], 1
+    jne session_fds
+    cmp edi, [rip + list_dirfd]
+    je stat_buffer
+session_fds:
     cmp rdi, [r15 + 24]
     je stat_buffer
     cmp rdi, [r15 + 32]
@@ -529,11 +551,149 @@ open_socket:
     jmp call_os
 monotonic:
     cmp qword ptr [r15 + 72], 1
+    je read_monotonic
+    cmp qword ptr [r15 + L_ENABLED], 1
     jne invalid
+read_monotonic:
     mov edi, 1                     /* CLOCK_MONOTONIC */
     lea rsi, [r15 + CLOCK]
     mov eax, 228
     jmp call_os
+list_effect:
+    cmp qword ptr [r15 + L_ENABLED], 1
+    jne invalid
+    cmp qword ptr [r14], 21
+    je list_open
+    cmp qword ptr [r14], 23
+    je list_reset_session
+    cmp qword ptr [r14], 25
+    je list_hash_session
+    cmp qword ptr [r14], 26
+    je list_borrow_socket
+    cmp edi, [rip + list_dirfd]
+    jne invalid
+    cmp qword ptr [r14], 22
+    je list_getdents
+    cmp qword ptr [r14], 24
+    jne invalid
+    xor esi, esi
+    xor edx, edx                  /* SEEK_SET */
+    mov eax, 8
+    jmp call_os
+list_open:
+    mov edi, 4
+    call list_high_fd
+    mov [rip + list_socket_root], eax
+    mov edi, 3
+    lea rsi, [r15 + BASE]
+    mov edx, 720896
+    xor r10d, r10d
+    mov eax, 257
+    syscall
+    test rax, rax
+    js effect_result
+    mov edi, eax
+    call list_high_fd
+    mov r8, rax
+    mov eax, 3
+    syscall
+    mov rax, r8
+    mov [rip + list_dirfd], eax
+    jmp effect_result
+list_high_fd:
+    mov esi, 1030                 /* F_DUPFD_CLOEXEC */
+    mov edx, 20
+    mov eax, 72
+    syscall
+    ret
+list_getdents:
+    lea rsi, [r15 + LIST_PAGE]
+    mov edx, 16384
+    mov eax, 217                  /* getdents64 */
+    jmp call_os
+list_reset_session:
+    /* The two retained listing directories are >= 20; per-row fds are
+     * disposable. Reserve fd 4 before opening any controller state path. */
+    mov r10d, 4
+list_close_row:
+    mov edi, r10d
+    mov eax, 3
+    syscall
+    inc r10d
+    cmp r10d, 20
+    jb list_close_row
+    mov edi, 3
+    mov esi, 4
+    mov edx, 0x80000
+    mov eax, 292                   /* dup3 */
+    syscall
+    cmp rax, 4
+    jne effect_result
+    lea rdi, [r15 + 16]
+    mov ecx, (RAW - 16) / 8
+    xor eax, eax
+    cld
+    rep stosq
+    jmp effect_result
+list_hash_session:
+    cmp qword ptr [r15 + L_IN_STATUS], 1
+    jne invalid
+    lea rdi, [r15 + SESSION]
+    mov esi, 71
+    lea rdx, [r15 + DIGEST]
+    mov ecx, 32
+    lea r8, [rip + sha_work]
+    mov r9d, SHA_WORK
+    call sha_image
+    jmp effect_result
+list_borrow_socket:
+    cmp qword ptr [r15 + L_IN_STATUS], 1
+    jne invalid
+    mov edi, [rip + list_socket_root]
+    cmp edi, 20
+    jl list_missing_socket
+    lea rsi, [r15 + L_SOCKNAME]
+    xor ecx, ecx
+check_socket_component:
+    mov al, [rsi + rcx]
+    cmp al, '0'
+    jb invalid
+    cmp al, '9'
+    jbe socket_component_byte
+    cmp al, 'a'
+    jb invalid
+    cmp al, 'f'
+    ja invalid
+socket_component_byte:
+    inc ecx
+    cmp ecx, 24
+    jb check_socket_component
+    cmp byte ptr [rsi + 24], 0
+    jne invalid
+    mov edx, 720896
+    xor r10d, r10d
+    mov eax, 257
+    syscall
+    test rax, rax
+    js effect_result
+    cmp rax, 5
+    jb invalid
+    mov edi, eax
+    mov esi, 4
+    mov edx, 0x80000
+    mov eax, 292
+    syscall
+    mov r8, rax
+    mov eax, 3
+    syscall
+    mov rax, r8
+    cmp rax, 4
+    jne effect_result
+    xor eax, eax
+    jmp effect_result
+list_missing_socket:
+    mov rax, -9
+    jmp effect_result
 socket_effect:
     cmp qword ptr [r15 + 72], 1
     jne invalid
@@ -690,4 +850,6 @@ sha_work: .skip SHA_WORK
 .p2align 2
 proc_root_fd: .skip 4
 pid_fd: .skip 4
+list_dirfd: .skip 4
+list_socket_root: .skip 4
 .section .note.GNU-stack,"",@progbits
