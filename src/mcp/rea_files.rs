@@ -217,6 +217,8 @@ async fn read_bounded_impl(
 		#[cfg(unix)]
 		if private {
 			require_private_inode(&metadata)?;
+			#[cfg(target_os = "macos")]
+			super::weight_atomic_publish::require_private_descriptor(&file)?;
 		}
 		#[cfg(not(unix))]
 		if private {

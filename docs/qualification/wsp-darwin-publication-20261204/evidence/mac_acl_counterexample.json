@@ -1,0 +1,70 @@
+{
+  "constants": {
+    "ACL_TYPE_EXTENDED": 256,
+    "ACL_FIRST_ENTRY": 0
+  },
+  "headers": {
+    "sys/acl.h": [
+      " * The ACL_TYPE_EXTENDED binary format permits 169 entries plus",
+      "\tACL_TYPE_EXTENDED\t= 0x00000100,",
+      "\tACL_FIRST_ENTRY\t\t= 0,",
+      "\tACL_NEXT_ENTRY\t\t= -1,",
+      "extern int\tacl_free(void *obj_p);",
+      "extern int\tacl_get_entry(acl_t acl, int entry_id, acl_entry_t *entry_p);",
+      "extern acl_t\tacl_get_fd_np(int fd, acl_type_t type);"
+    ],
+    "sys/mount.h": [
+      "#define MNT_IGNORE_OWNERSHIP 0x00200000 /* VFS will ignore ownership information on filesystem objects */",
+      "#define MNT_UNKNOWNPERMISSIONS MNT_IGNORE_OWNERSHIP",
+      "\t                MNT_IGNORE_OWNERSHIP | MNT_AUTOMOUNTED | MNT_JOURNALED | \\"
+    ]
+  },
+  "records": [
+    {
+      "path": "acl-probe-001",
+      "mode": "0o700",
+      "uid": 501,
+      "acl_null": true,
+      "acl_get_errno": 2,
+      "first_result": null,
+      "first_errno": 0,
+      "entry_nonnull": false,
+      "acl_listing": "drwx------  2 qianqi  staff  64 Dec  4 15:23 <operator-home>/hepta-wsp-darwin-119312d02645-20261204/acl-probe-001\n"
+    },
+    {
+      "path": "acl-probe-001",
+      "mode": "0o700",
+      "uid": 501,
+      "acl_null": false,
+      "acl_get_errno": 0,
+      "first_result": 0,
+      "first_errno": 0,
+      "entry_nonnull": true,
+      "acl_listing": "drwx------+ 2 qianqi  staff  64 Dec  4 15:23 <operator-home>/hepta-wsp-darwin-119312d02645-20261204/acl-probe-001\n 0: group:everyone allow list,add_file,search,file_inherit,directory_inherit\n"
+    },
+    {
+      "path": "child",
+      "mode": "0o700",
+      "uid": 501,
+      "acl_null": false,
+      "acl_get_errno": 0,
+      "first_result": 0,
+      "first_errno": 0,
+      "entry_nonnull": true,
+      "acl_listing": "drwx------+ 2 qianqi  staff  64 Dec  4 15:23 <operator-home>/hepta-wsp-darwin-119312d02645-20261204/acl-probe-001/child\n 0: group:everyone inherited allow list,add_file,search,file_inherit,directory_inherit\n"
+    },
+    {
+      "path": "member.bin",
+      "mode": "0o600",
+      "uid": 501,
+      "acl_null": false,
+      "acl_get_errno": 0,
+      "first_result": 0,
+      "first_errno": 0,
+      "entry_nonnull": true,
+      "acl_listing": "-rw-------+ 1 qianqi  staff  32 Dec  4 15:23 <operator-home>/hepta-wsp-darwin-119312d02645-20261204/acl-probe-001/child/member.bin\n 0: group:everyone inherited allow read,write,execute\n"
+    }
+  ],
+  "online_state_touched": false,
+  "no_other_uid_execution": true
+}

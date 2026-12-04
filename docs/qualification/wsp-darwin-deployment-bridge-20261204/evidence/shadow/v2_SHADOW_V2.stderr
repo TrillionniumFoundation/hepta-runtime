@@ -1,0 +1,19 @@
+Traceback (most recent call last):
+  File "/Users/qianqi/hepta-wsp-darwin-119312d02645-20261204/deployment-bridge-001/shadow-runtime-001/shadow_mcp.py", line 269, in run
+    base_forward = client.call('weight_linear_forward', {
+  File "/Users/qianqi/hepta-wsp-darwin-119312d02645-20261204/deployment-bridge-001/shadow-runtime-001/shadow_mcp.py", line 128, in call
+    raise AssertionError(f'{name}: {response}')
+AssertionError: weight_linear_forward: {'jsonrpc': '2.0', 'id': 3, 'result': {'content': [{'type': 'text', 'text': 'model parser failed (exit status: 1): Error: cannot establish model parser resource limits\n\nCaused by:\n    Invalid argument (os error 22)'}], 'isError': True}}
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "/Users/qianqi/hepta-wsp-darwin-119312d02645-20261204/deployment-bridge-001/shadow-runtime-001/shadow_mcp.py", line 419, in <module>
+    run(parser.parse_args())
+  File "/Users/qianqi/hepta-wsp-darwin-119312d02645-20261204/deployment-bridge-001/shadow-runtime-001/shadow_mcp.py", line 405, in run
+    client.process.wait(timeout=10)
+  File "/Applications/Xcode.app/Contents/Developer/Library/Frameworks/Python3.framework/Versions/3.9/lib/python3.9/subprocess.py", line 1189, in wait
+    return self._wait(timeout=timeout)
+  File "/Applications/Xcode.app/Contents/Developer/Library/Frameworks/Python3.framework/Versions/3.9/lib/python3.9/subprocess.py", line 1909, in _wait
+    raise TimeoutExpired(self.args, timeout)
+subprocess.TimeoutExpired: Command '['/Users/qianqi/hepta-wsp-darwin-119312d02645-20261204/deployment-bridge-001/shadow-runtime-001/bin/hepta-runtime', 'mcp', '--path', '/Users/qianqi/hepta-wsp-darwin-119312d02645-20261204/deployment-bridge-001/shadow-runtime-001/mcp-run-001/fixtures', '--runtime-config', '/Users/qianqi/hepta-wsp-darwin-119312d02645-20261204/deployment-bridge-001/shadow-runtime-001/mcp-run-001/runtime.json']' timed out after 10 seconds

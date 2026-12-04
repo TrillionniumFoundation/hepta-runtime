@@ -366,9 +366,16 @@ async fn cancelled_rpc_retains_both_owner_guard_and_store_lock_through_late_rena
 			self.0.store(true, Ordering::SeqCst);
 		}
 	}
-	let (temp, params) = fixture().await;
-	let state = temp.path().join("state");
-	let authority = temp.path().join("authority");
+	let (temp, mut params) = fixture().await;
+	// Darwin may spell its temporary root through /var, which is a symlink.
+	// The real owner fence must keep descriptor-relative O_NOFOLLOW admission.
+	let canonical = tokio::fs::canonicalize(temp.path()).await.unwrap();
+	params.path = canonical
+		.join("base.safetensors")
+		.to_string_lossy()
+		.into_owned();
+	let state = canonical.join("state");
+	let authority = canonical.join("authority");
 	private_directory(&state).await.unwrap();
 	private_directory(&authority).await.unwrap();
 	let lock = authority.join(".owner.lock");
@@ -398,15 +405,15 @@ async fn cancelled_rpc_retains_both_owner_guard_and_store_lock_through_late_rena
 		.unwrap()
 		.into_std()
 		.await;
-	let root = temp.path().join("state/weight-artifacts-v1");
-	let marker = temp.path().join("entered");
-	let release = temp.path().join("release");
+	let root = canonical.join("state/weight-artifacts-v1");
+	let marker = canonical.join("entered");
+	let release = canonical.join("release");
 	std::env::set_var("HEPTA_TEST_COHORT_RENAME_ROOT", &root);
 	std::env::set_var("HEPTA_TEST_COHORT_RENAME_MARKER", &marker);
 	std::env::set_var("HEPTA_TEST_COHORT_RENAME_RELEASE", &release);
 	let dropped = Arc::new(AtomicBool::new(false));
 	let guard = (OwnerGuard(dropped.clone()), admission);
-	let roots = vec![temp.path().to_owned()];
+	let roots = vec![canonical.clone()];
 	let first = params.clone();
 	let caller = tokio::spawn(async move {
 		retained_transaction(guard, async move {
@@ -416,6 +423,12 @@ async fn cancelled_rpc_retains_both_owner_guard_and_store_lock_through_late_rena
 	});
 	let deadline = tokio::time::Instant::now() + Duration::from_secs(10);
 	while !marker.exists() {
+		if caller.is_finished() {
+			panic!(
+				"mutation ended before the rename marker: {:?}",
+				caller.await
+			);
+		}
 		assert!(tokio::time::Instant::now() < deadline);
 		tokio::time::sleep(Duration::from_millis(2)).await;
 	}
@@ -434,8 +447,8 @@ async fn cancelled_rpc_retains_both_owner_guard_and_store_lock_through_late_rena
 		std::io::ErrorKind::WouldBlock,
 		"an actual owner takeover must remain fenced after RPC cancellation"
 	);
-	let state = temp.path().join("state");
-	let roots = vec![temp.path().to_owned()];
+	let state = canonical.join("state");
+	let roots = vec![canonical.clone()];
 	let retry = tokio::spawn(async move {
 		apply_with_roots(params, &roots, &state, None, None, Boundary::None).await
 	});
@@ -619,4 +632,46 @@ async fn interrupted_own_stage_consumes_no_extra_slot_but_shared_quota_still_app
 		apply(&temp, params, Boundary::None).await.unwrap()["reused"],
 		true
 	);
+}
+
+#[cfg(target_os = "macos")]
+#[tokio::test]
+async fn darwin_cohort_reuse_and_pending_stage_refuse_extended_acls() {
+	fn acl(path: &Path) {
+		assert!(std::process::Command::new("/bin/chmod")
+			.args(["+a", "everyone allow read,write"])
+			.arg(path)
+			.status()
+			.unwrap()
+			.success());
+	}
+	for field in ["artifact_path", "manifest_path", "intent"] {
+		let (temp, params) = fixture().await;
+		let receipt = apply(&temp, params.clone(), Boundary::None).await.unwrap();
+		let path = if field == "intent" {
+			PathBuf::from(receipt["journal_path"].as_str().unwrap()).join("intent.json")
+		} else {
+			PathBuf::from(receipt[field].as_str().unwrap())
+		};
+		acl(&path);
+		assert!(apply(&temp, params, Boundary::None).await.is_err());
+	}
+	let (temp, params) = fixture().await;
+	assert!(apply(&temp, params.clone(), Boundary::Staged)
+		.await
+		.is_err());
+	let root = temp.path().join("state/weight-artifacts-v1");
+	let stage = std::fs::read_dir(&root)
+		.unwrap()
+		.map(|e| e.unwrap().path())
+		.find(|p| {
+			p.file_name()
+				.unwrap()
+				.to_string_lossy()
+				.starts_with(".pending-cohort-")
+		})
+		.unwrap();
+	acl(&stage.join("model.safetensors"));
+	assert!(apply(&temp, params, Boundary::None).await.is_err());
+	assert!(stage.join("model.safetensors").exists());
 }

@@ -1,0 +1,1237 @@
+{
+  "schema": "hepta.darwin.publication.qualification.v1",
+  "binary_sha256": "69e013d6c41376153579e6effbdac26b9f5c1b29f624f3213977b0148d24be35",
+  "platform": "macOS-26.6.2-arm64-arm-64bit",
+  "python": "3.9.6",
+  "root": "<operator-home>/hepta-wsp-darwin-119312d02645-20261204/qualification-004",
+  "elapsed_seconds": 1.70317225,
+  "checks": [
+    {
+      "name": "native_syscall_and_permissions_microtests",
+      "passed": true,
+      "elapsed_seconds": 0.04318158300000001,
+      "detail": {
+        "check_count": 9,
+        "checks": [
+          "existing_file_EEXIST_both_hashes_preserved",
+          "existing_directory_EEXIST_contents_preserved",
+          "symlink_source_and_existing_destination_rejected",
+          "absolute_component_NOFOLLOW",
+          "hardlink_nlink_rejected",
+          "descriptor_relative_parent_replacement_isolated_and_detected",
+          "portable_errno_independent_readdir_and_count_bound",
+          "weak_directory_mode_rejected",
+          "file_read_byte_bound"
+        ],
+        "filesystem": {
+          "block_size": 4096,
+          "flags": 76583040,
+          "name": "apfs"
+        },
+        "ok": true
+      }
+    },
+    {
+      "name": "full_hash_inverse_and_same_request_replay",
+      "passed": true,
+      "elapsed_seconds": 0.09253037500000001,
+      "detail": {
+        "original_sha256": "7d703dafa555ad940cce58b9854f468b1217b4ff3410808e355b273dd891b48e",
+        "target_sha256": "78f4414abda87fd15b4e6b8c628fbec314b2fa937180243e7b278c52ff68b839",
+        "inverse_all_bytes_exact": true,
+        "same_request_reused": true
+      }
+    },
+    {
+      "name": "process_crash_recovery_after_intent",
+      "passed": true,
+      "elapsed_seconds": 0.08590437499999998,
+      "detail": {
+        "SIGKILL_observed": true,
+        "complete_before_replay": false,
+        "recovered_publication": false,
+        "restored_all_bytes": true
+      }
+    },
+    {
+      "name": "process_crash_recovery_after_model",
+      "passed": true,
+      "elapsed_seconds": 0.09301504199999999,
+      "detail": {
+        "SIGKILL_observed": true,
+        "complete_before_replay": false,
+        "recovered_publication": false,
+        "restored_all_bytes": true
+      }
+    },
+    {
+      "name": "process_crash_recovery_after_manifest",
+      "passed": true,
+      "elapsed_seconds": 0.08987612500000003,
+      "detail": {
+        "SIGKILL_observed": true,
+        "complete_before_replay": false,
+        "recovered_publication": false,
+        "restored_all_bytes": true
+      }
+    },
+    {
+      "name": "process_crash_recovery_after_stage_sync",
+      "passed": true,
+      "elapsed_seconds": 0.09101070799999994,
+      "detail": {
+        "SIGKILL_observed": true,
+        "complete_before_replay": false,
+        "recovered_publication": false,
+        "restored_all_bytes": true
+      }
+    },
+    {
+      "name": "process_crash_recovery_after_rename",
+      "passed": true,
+      "elapsed_seconds": 0.09102175000000001,
+      "detail": {
+        "SIGKILL_observed": true,
+        "complete_before_replay": false,
+        "recovered_publication": true,
+        "restored_all_bytes": true
+      }
+    },
+    {
+      "name": "process_crash_recovery_after_publish_sync",
+      "passed": true,
+      "elapsed_seconds": 0.09406266600000002,
+      "detail": {
+        "SIGKILL_observed": true,
+        "complete_before_replay": false,
+        "recovered_publication": true,
+        "restored_all_bytes": true
+      }
+    },
+    {
+      "name": "process_crash_recovery_after_complete",
+      "passed": true,
+      "elapsed_seconds": 0.10597258399999998,
+      "detail": {
+        "SIGKILL_observed": true,
+        "complete_before_replay": true,
+        "recovered_publication": false,
+        "restored_all_bytes": true
+      }
+    },
+    {
+      "name": "injected_fail_closed_model_sync",
+      "passed": true,
+      "elapsed_seconds": 0.05497729200000001,
+      "detail": {
+        "injected_errno": "EIO",
+        "publication_existed_after_failure": false,
+        "no_completion_on_error": true,
+        "retry_reverified_and_synced": true
+      }
+    },
+    {
+      "name": "injected_fail_closed_manifest_sync",
+      "passed": true,
+      "elapsed_seconds": 0.056900415999999954,
+      "detail": {
+        "injected_errno": "EIO",
+        "publication_existed_after_failure": false,
+        "no_completion_on_error": true,
+        "retry_reverified_and_synced": true
+      }
+    },
+    {
+      "name": "injected_fail_closed_stage_sync",
+      "passed": true,
+      "elapsed_seconds": 0.06499716600000005,
+      "detail": {
+        "injected_errno": "EIO",
+        "publication_existed_after_failure": false,
+        "no_completion_on_error": true,
+        "retry_reverified_and_synced": true
+      }
+    },
+    {
+      "name": "injected_fail_closed_rename",
+      "passed": true,
+      "elapsed_seconds": 0.059183875,
+      "detail": {
+        "injected_errno": "ENOTSUP",
+        "publication_existed_after_failure": false,
+        "no_completion_on_error": true,
+        "retry_reverified_and_synced": true
+      }
+    },
+    {
+      "name": "injected_fail_closed_published_sync",
+      "passed": true,
+      "elapsed_seconds": 0.05978149999999993,
+      "detail": {
+        "injected_errno": "EIO",
+        "publication_existed_after_failure": true,
+        "no_completion_on_error": true,
+        "retry_reverified_and_synced": true
+      }
+    },
+    {
+      "name": "injected_fail_closed_complete",
+      "passed": true,
+      "elapsed_seconds": 0.058112375000000105,
+      "detail": {
+        "injected_errno": "EIO",
+        "publication_existed_after_failure": true,
+        "no_completion_on_error": true,
+        "retry_reverified_and_synced": true
+      }
+    },
+    {
+      "name": "noncooperating_source_writer",
+      "passed": true,
+      "elapsed_seconds": 0.018111957999999984,
+      "detail": {
+        "metadata_change_rejected_before_publication": true,
+        "error": "Error: \"source descriptor metadata changed\"\n"
+      }
+    },
+    {
+      "name": "noncooperating_destination_creation",
+      "passed": true,
+      "elapsed_seconds": 0.034060417000000065,
+      "detail": {
+        "external_destination_preserved": true,
+        "error": "Error: Os { code: 17, kind: AlreadyExists, message: \"File exists\" }\n"
+      }
+    },
+    {
+      "name": "parent_inode_replacement_before_publication",
+      "passed": true,
+      "elapsed_seconds": 0.034897500000000026,
+      "detail": {
+        "replacement_directory_unmodified": true,
+        "error": "Error: \"root pathname rebound\"\n"
+      }
+    },
+    {
+      "name": "parent_symlink_replacement_after_publication",
+      "passed": true,
+      "elapsed_seconds": 0.038088542000000114,
+      "detail": {
+        "outside_unmodified": true,
+        "published_but_unacknowledged": true,
+        "error": "Error: Os { code: 20, kind: NotADirectory, message: \"Not a directory\" }\n"
+      }
+    },
+    {
+      "name": "cross_process_flock_serialization",
+      "passed": true,
+      "elapsed_seconds": 0.06205324999999995,
+      "detail": {
+        "different_process_lock_blocked": true,
+        "retry_reused": true,
+        "blocked_error": "Error: Os { code: 35, kind: WouldBlock, message: \"Resource temporarily unavailable\" }\n"
+      }
+    },
+    {
+      "name": "retained_replay_tamper_model_bytes",
+      "passed": true,
+      "elapsed_seconds": 0.054487041999999875,
+      "detail": {
+        "replay_rejected": true,
+        "error": "Error: \"artifact complete bytes/hash changed\"\n"
+      }
+    },
+    {
+      "name": "retained_replay_tamper_manifest_bytes",
+      "passed": true,
+      "elapsed_seconds": 0.056060584000000135,
+      "detail": {
+        "replay_rejected": true,
+        "error": "Error: \"artifact manifest changed\"\n"
+      }
+    },
+    {
+      "name": "retained_replay_tamper_intent_bytes",
+      "passed": true,
+      "elapsed_seconds": 0.050491582999999896,
+      "detail": {
+        "replay_rejected": true,
+        "error": "Error: \"retained record differs from identical request\"\n"
+      }
+    },
+    {
+      "name": "retained_replay_tamper_missing_artifact",
+      "passed": true,
+      "elapsed_seconds": 0.05359279199999989,
+      "detail": {
+        "replay_rejected": true,
+        "error": "Error: \"completed artifact missing; recreation forbidden\"\n"
+      }
+    },
+    {
+      "name": "retained_replay_tamper_hardlink",
+      "passed": true,
+      "elapsed_seconds": 0.08198537499999992,
+      "detail": {
+        "replay_rejected": true,
+        "error": "Error: \"file must be owned, regular, single-linked mode 0600\"\n"
+      }
+    },
+    {
+      "name": "eight_process_no_clobber_race_0",
+      "passed": true,
+      "elapsed_seconds": 0.02224412500000006,
+      "detail": {
+        "publishers": 8,
+        "winners": 1,
+        "losers_preserved": 7,
+        "winner_sha256": "a50ff8fd24a0be365be04eb2fbb38d53a49e962a4c9404f6ab35ba8bac9d2393"
+      }
+    },
+    {
+      "name": "eight_process_no_clobber_race_1",
+      "passed": true,
+      "elapsed_seconds": 0.021422790999999997,
+      "detail": {
+        "publishers": 8,
+        "winners": 1,
+        "losers_preserved": 7,
+        "winner_sha256": "9d4b94c7f9d6c7557108b9f2f2cfdaf40e444bc89830a1826904700fb331ea5c"
+      }
+    },
+    {
+      "name": "eight_process_no_clobber_race_2",
+      "passed": true,
+      "elapsed_seconds": 0.021722999999999937,
+      "detail": {
+        "publishers": 8,
+        "winners": 1,
+        "losers_preserved": 7,
+        "winner_sha256": "8e09ca52adea526af4a4f8f9661d34d3a431427060b38d6abede9e80843b9e44"
+      }
+    }
+  ],
+  "passed": 28,
+  "total": 28,
+  "all_passed": true,
+  "process_records": [
+    {
+      "operation": "microtests",
+      "case": "microtests",
+      "exit_code": 0,
+      "elapsed_seconds": 0.043137416000000005,
+      "stdout": "{\n  \"check_count\": 9,\n  \"checks\": [\n    \"existing_file_EEXIST_both_hashes_preserved\",\n    \"existing_directory_EEXIST_contents_preserved\",\n    \"symlink_source_and_existing_destination_rejected\",\n    \"absolute_component_NOFOLLOW\",\n    \"hardlink_nlink_rejected\",\n    \"descriptor_relative_parent_replacement_isolated_and_detected\",\n    \"portable_errno_independent_readdir_and_count_bound\",\n    \"weak_directory_mode_rejected\",\n    \"file_read_byte_bound\"\n  ],\n  \"filesystem\": {\n    \"block_size\": 4096,\n    \"flags\": 76583040,\n    \"name\": \"apfs\"\n  },\n  \"ok\": true\n}\n",
+      "stderr": "",
+      "qualification_injection": {}
+    },
+    {
+      "operation": "prepare",
+      "case": "roundtrip",
+      "exit_code": 0,
+      "elapsed_seconds": 0.020449125,
+      "stdout": "{\n  \"prepared\": true,\n  \"source_sha256\": \"7d703dafa555ad940cce58b9854f468b1217b4ff3410808e355b273dd891b48e\",\n  \"synthetic_storage_fixture\": true,\n  \"target_sha256\": \"78f4414abda87fd15b4e6b8c628fbec314b2fa937180243e7b278c52ff68b839\"\n}\n",
+      "stderr": "",
+      "qualification_injection": {}
+    },
+    {
+      "operation": "patch",
+      "case": "roundtrip",
+      "exit_code": 0,
+      "elapsed_seconds": 0.032656542,
+      "stdout": "{\n  \"artifact\": \"patch-v1\",\n  \"full_bytes_verified\": true,\n  \"live_pointer_modified\": false,\n  \"ok\": true,\n  \"recovered_publication\": false,\n  \"restored_original\": false,\n  \"reused\": false,\n  \"source_sha256\": \"7d703dafa555ad940cce58b9854f468b1217b4ff3410808e355b273dd891b48e\",\n  \"synthetic_storage_fixture\": true,\n  \"target_sha256\": \"78f4414abda87fd15b4e6b8c628fbec314b2fa937180243e7b278c52ff68b839\"\n}\n",
+      "stderr": "",
+      "qualification_injection": {}
+    },
+    {
+      "operation": "patch",
+      "case": "roundtrip",
+      "exit_code": 0,
+      "elapsed_seconds": 0.007290875000000002,
+      "stdout": "{\n  \"artifact\": \"patch-v1\",\n  \"full_bytes_verified\": true,\n  \"live_pointer_modified\": false,\n  \"ok\": true,\n  \"recovered_publication\": false,\n  \"restored_original\": false,\n  \"reused\": true,\n  \"source_sha256\": \"7d703dafa555ad940cce58b9854f468b1217b4ff3410808e355b273dd891b48e\",\n  \"synthetic_storage_fixture\": true,\n  \"target_sha256\": \"78f4414abda87fd15b4e6b8c628fbec314b2fa937180243e7b278c52ff68b839\"\n}\n",
+      "stderr": "",
+      "qualification_injection": {}
+    },
+    {
+      "operation": "restore",
+      "case": "roundtrip",
+      "exit_code": 0,
+      "elapsed_seconds": 0.031620499999999996,
+      "stdout": "{\n  \"artifact\": \"restore-v1\",\n  \"full_bytes_verified\": true,\n  \"live_pointer_modified\": false,\n  \"ok\": true,\n  \"recovered_publication\": false,\n  \"restored_original\": true,\n  \"reused\": false,\n  \"source_sha256\": \"78f4414abda87fd15b4e6b8c628fbec314b2fa937180243e7b278c52ff68b839\",\n  \"synthetic_storage_fixture\": true,\n  \"target_sha256\": \"7d703dafa555ad940cce58b9854f468b1217b4ff3410808e355b273dd891b48e\"\n}\n",
+      "stderr": "",
+      "qualification_injection": {}
+    },
+    {
+      "operation": "prepare",
+      "case": "kill_after_intent",
+      "exit_code": 0,
+      "elapsed_seconds": 0.015918875,
+      "stdout": "{\n  \"prepared\": true,\n  \"source_sha256\": \"7d703dafa555ad940cce58b9854f468b1217b4ff3410808e355b273dd891b48e\",\n  \"synthetic_storage_fixture\": true,\n  \"target_sha256\": \"78f4414abda87fd15b4e6b8c628fbec314b2fa937180243e7b278c52ff68b839\"\n}\n",
+      "stderr": "",
+      "qualification_injection": {}
+    },
+    {
+      "operation": "patch",
+      "case": "kill_after_intent",
+      "exit_code": -9,
+      "elapsed_seconds": 0.01156716699999999,
+      "stdout": "",
+      "stderr": "",
+      "qualification_injection": {
+        "Q_KILL_AT": "after_intent"
+      }
+    },
+    {
+      "operation": "patch",
+      "case": "kill_after_intent",
+      "exit_code": 0,
+      "elapsed_seconds": 0.027132667,
+      "stdout": "{\n  \"artifact\": \"patch-v1\",\n  \"full_bytes_verified\": true,\n  \"live_pointer_modified\": false,\n  \"ok\": true,\n  \"recovered_publication\": false,\n  \"restored_original\": false,\n  \"reused\": false,\n  \"source_sha256\": \"7d703dafa555ad940cce58b9854f468b1217b4ff3410808e355b273dd891b48e\",\n  \"synthetic_storage_fixture\": true,\n  \"target_sha256\": \"78f4414abda87fd15b4e6b8c628fbec314b2fa937180243e7b278c52ff68b839\"\n}\n",
+      "stderr": "",
+      "qualification_injection": {}
+    },
+    {
+      "operation": "restore",
+      "case": "kill_after_intent",
+      "exit_code": 0,
+      "elapsed_seconds": 0.03094870900000002,
+      "stdout": "{\n  \"artifact\": \"restore-v1\",\n  \"full_bytes_verified\": true,\n  \"live_pointer_modified\": false,\n  \"ok\": true,\n  \"recovered_publication\": false,\n  \"restored_original\": true,\n  \"reused\": false,\n  \"source_sha256\": \"78f4414abda87fd15b4e6b8c628fbec314b2fa937180243e7b278c52ff68b839\",\n  \"synthetic_storage_fixture\": true,\n  \"target_sha256\": \"7d703dafa555ad940cce58b9854f468b1217b4ff3410808e355b273dd891b48e\"\n}\n",
+      "stderr": "",
+      "qualification_injection": {}
+    },
+    {
+      "operation": "prepare",
+      "case": "kill_after_model",
+      "exit_code": 0,
+      "elapsed_seconds": 0.015972000000000014,
+      "stdout": "{\n  \"prepared\": true,\n  \"source_sha256\": \"7d703dafa555ad940cce58b9854f468b1217b4ff3410808e355b273dd891b48e\",\n  \"synthetic_storage_fixture\": true,\n  \"target_sha256\": \"78f4414abda87fd15b4e6b8c628fbec314b2fa937180243e7b278c52ff68b839\"\n}\n",
+      "stderr": "",
+      "qualification_injection": {}
+    },
+    {
+      "operation": "patch",
+      "case": "kill_after_model",
+      "exit_code": -9,
+      "elapsed_seconds": 0.015621000000000052,
+      "stdout": "",
+      "stderr": "",
+      "qualification_injection": {
+        "Q_KILL_AT": "after_model"
+      }
+    },
+    {
+      "operation": "patch",
+      "case": "kill_after_model",
+      "exit_code": 0,
+      "elapsed_seconds": 0.027077417000000048,
+      "stdout": "{\n  \"artifact\": \"patch-v1\",\n  \"full_bytes_verified\": true,\n  \"live_pointer_modified\": false,\n  \"ok\": true,\n  \"recovered_publication\": false,\n  \"restored_original\": false,\n  \"reused\": false,\n  \"source_sha256\": \"7d703dafa555ad940cce58b9854f468b1217b4ff3410808e355b273dd891b48e\",\n  \"synthetic_storage_fixture\": true,\n  \"target_sha256\": \"78f4414abda87fd15b4e6b8c628fbec314b2fa937180243e7b278c52ff68b839\"\n}\n",
+      "stderr": "",
+      "qualification_injection": {}
+    },
+    {
+      "operation": "restore",
+      "case": "kill_after_model",
+      "exit_code": 0,
+      "elapsed_seconds": 0.034019625,
+      "stdout": "{\n  \"artifact\": \"restore-v1\",\n  \"full_bytes_verified\": true,\n  \"live_pointer_modified\": false,\n  \"ok\": true,\n  \"recovered_publication\": false,\n  \"restored_original\": true,\n  \"reused\": false,\n  \"source_sha256\": \"78f4414abda87fd15b4e6b8c628fbec314b2fa937180243e7b278c52ff68b839\",\n  \"synthetic_storage_fixture\": true,\n  \"target_sha256\": \"7d703dafa555ad940cce58b9854f468b1217b4ff3410808e355b273dd891b48e\"\n}\n",
+      "stderr": "",
+      "qualification_injection": {}
+    },
+    {
+      "operation": "prepare",
+      "case": "kill_after_manifest",
+      "exit_code": 0,
+      "elapsed_seconds": 0.014948624999999993,
+      "stdout": "{\n  \"prepared\": true,\n  \"source_sha256\": \"7d703dafa555ad940cce58b9854f468b1217b4ff3410808e355b273dd891b48e\",\n  \"synthetic_storage_fixture\": true,\n  \"target_sha256\": \"78f4414abda87fd15b4e6b8c628fbec314b2fa937180243e7b278c52ff68b839\"\n}\n",
+      "stderr": "",
+      "qualification_injection": {}
+    },
+    {
+      "operation": "patch",
+      "case": "kill_after_manifest",
+      "exit_code": -9,
+      "elapsed_seconds": 0.01962841700000001,
+      "stdout": "",
+      "stderr": "",
+      "qualification_injection": {
+        "Q_KILL_AT": "after_manifest"
+      }
+    },
+    {
+      "operation": "patch",
+      "case": "kill_after_manifest",
+      "exit_code": 0,
+      "elapsed_seconds": 0.023103833000000018,
+      "stdout": "{\n  \"artifact\": \"patch-v1\",\n  \"full_bytes_verified\": true,\n  \"live_pointer_modified\": false,\n  \"ok\": true,\n  \"recovered_publication\": false,\n  \"restored_original\": false,\n  \"reused\": false,\n  \"source_sha256\": \"7d703dafa555ad940cce58b9854f468b1217b4ff3410808e355b273dd891b48e\",\n  \"synthetic_storage_fixture\": true,\n  \"target_sha256\": \"78f4414abda87fd15b4e6b8c628fbec314b2fa937180243e7b278c52ff68b839\"\n}\n",
+      "stderr": "",
+      "qualification_injection": {}
+    },
+    {
+      "operation": "restore",
+      "case": "kill_after_manifest",
+      "exit_code": 0,
+      "elapsed_seconds": 0.031874416000000017,
+      "stdout": "{\n  \"artifact\": \"restore-v1\",\n  \"full_bytes_verified\": true,\n  \"live_pointer_modified\": false,\n  \"ok\": true,\n  \"recovered_publication\": false,\n  \"restored_original\": true,\n  \"reused\": false,\n  \"source_sha256\": \"78f4414abda87fd15b4e6b8c628fbec314b2fa937180243e7b278c52ff68b839\",\n  \"synthetic_storage_fixture\": true,\n  \"target_sha256\": \"7d703dafa555ad940cce58b9854f468b1217b4ff3410808e355b273dd891b48e\"\n}\n",
+      "stderr": "",
+      "qualification_injection": {}
+    },
+    {
+      "operation": "prepare",
+      "case": "kill_after_stage_sync",
+      "exit_code": 0,
+      "elapsed_seconds": 0.015097791999999999,
+      "stdout": "{\n  \"prepared\": true,\n  \"source_sha256\": \"7d703dafa555ad940cce58b9854f468b1217b4ff3410808e355b273dd891b48e\",\n  \"synthetic_storage_fixture\": true,\n  \"target_sha256\": \"78f4414abda87fd15b4e6b8c628fbec314b2fa937180243e7b278c52ff68b839\"\n}\n",
+      "stderr": "",
+      "qualification_injection": {}
+    },
+    {
+      "operation": "patch",
+      "case": "kill_after_stage_sync",
+      "exit_code": -9,
+      "elapsed_seconds": 0.01966662500000005,
+      "stdout": "",
+      "stderr": "",
+      "qualification_injection": {
+        "Q_KILL_AT": "after_stage_sync"
+      }
+    },
+    {
+      "operation": "patch",
+      "case": "kill_after_stage_sync",
+      "exit_code": 0,
+      "elapsed_seconds": 0.024065208000000005,
+      "stdout": "{\n  \"artifact\": \"patch-v1\",\n  \"full_bytes_verified\": true,\n  \"live_pointer_modified\": false,\n  \"ok\": true,\n  \"recovered_publication\": false,\n  \"restored_original\": false,\n  \"reused\": false,\n  \"source_sha256\": \"7d703dafa555ad940cce58b9854f468b1217b4ff3410808e355b273dd891b48e\",\n  \"synthetic_storage_fixture\": true,\n  \"target_sha256\": \"78f4414abda87fd15b4e6b8c628fbec314b2fa937180243e7b278c52ff68b839\"\n}\n",
+      "stderr": "",
+      "qualification_injection": {}
+    },
+    {
+      "operation": "restore",
+      "case": "kill_after_stage_sync",
+      "exit_code": 0,
+      "elapsed_seconds": 0.03182470900000001,
+      "stdout": "{\n  \"artifact\": \"restore-v1\",\n  \"full_bytes_verified\": true,\n  \"live_pointer_modified\": false,\n  \"ok\": true,\n  \"recovered_publication\": false,\n  \"restored_original\": true,\n  \"reused\": false,\n  \"source_sha256\": \"78f4414abda87fd15b4e6b8c628fbec314b2fa937180243e7b278c52ff68b839\",\n  \"synthetic_storage_fixture\": true,\n  \"target_sha256\": \"7d703dafa555ad940cce58b9854f468b1217b4ff3410808e355b273dd891b48e\"\n}\n",
+      "stderr": "",
+      "qualification_injection": {}
+    },
+    {
+      "operation": "prepare",
+      "case": "kill_after_rename",
+      "exit_code": 0,
+      "elapsed_seconds": 0.01612475000000002,
+      "stdout": "{\n  \"prepared\": true,\n  \"source_sha256\": \"7d703dafa555ad940cce58b9854f468b1217b4ff3410808e355b273dd891b48e\",\n  \"synthetic_storage_fixture\": true,\n  \"target_sha256\": \"78f4414abda87fd15b4e6b8c628fbec314b2fa937180243e7b278c52ff68b839\"\n}\n",
+      "stderr": "",
+      "qualification_injection": {}
+    },
+    {
+      "operation": "patch",
+      "case": "kill_after_rename",
+      "exit_code": -9,
+      "elapsed_seconds": 0.023697291000000065,
+      "stdout": "",
+      "stderr": "",
+      "qualification_injection": {
+        "Q_KILL_AT": "after_rename"
+      }
+    },
+    {
+      "operation": "patch",
+      "case": "kill_after_rename",
+      "exit_code": 0,
+      "elapsed_seconds": 0.019987834000000038,
+      "stdout": "{\n  \"artifact\": \"patch-v1\",\n  \"full_bytes_verified\": true,\n  \"live_pointer_modified\": false,\n  \"ok\": true,\n  \"recovered_publication\": true,\n  \"restored_original\": false,\n  \"reused\": true,\n  \"source_sha256\": \"7d703dafa555ad940cce58b9854f468b1217b4ff3410808e355b273dd891b48e\",\n  \"synthetic_storage_fixture\": true,\n  \"target_sha256\": \"78f4414abda87fd15b4e6b8c628fbec314b2fa937180243e7b278c52ff68b839\"\n}\n",
+      "stderr": "",
+      "qualification_injection": {}
+    },
+    {
+      "operation": "restore",
+      "case": "kill_after_rename",
+      "exit_code": 0,
+      "elapsed_seconds": 0.030863667000000095,
+      "stdout": "{\n  \"artifact\": \"restore-v1\",\n  \"full_bytes_verified\": true,\n  \"live_pointer_modified\": false,\n  \"ok\": true,\n  \"recovered_publication\": false,\n  \"restored_original\": true,\n  \"reused\": false,\n  \"source_sha256\": \"78f4414abda87fd15b4e6b8c628fbec314b2fa937180243e7b278c52ff68b839\",\n  \"synthetic_storage_fixture\": true,\n  \"target_sha256\": \"7d703dafa555ad940cce58b9854f468b1217b4ff3410808e355b273dd891b48e\"\n}\n",
+      "stderr": "",
+      "qualification_injection": {}
+    },
+    {
+      "operation": "prepare",
+      "case": "kill_after_publish_sync",
+      "exit_code": 0,
+      "elapsed_seconds": 0.015035624999999997,
+      "stdout": "{\n  \"prepared\": true,\n  \"source_sha256\": \"7d703dafa555ad940cce58b9854f468b1217b4ff3410808e355b273dd891b48e\",\n  \"synthetic_storage_fixture\": true,\n  \"target_sha256\": \"78f4414abda87fd15b4e6b8c628fbec314b2fa937180243e7b278c52ff68b839\"\n}\n",
+      "stderr": "",
+      "qualification_injection": {}
+    },
+    {
+      "operation": "patch",
+      "case": "kill_after_publish_sync",
+      "exit_code": -9,
+      "elapsed_seconds": 0.023576124999999948,
+      "stdout": "",
+      "stderr": "",
+      "qualification_injection": {
+        "Q_KILL_AT": "after_publish_sync"
+      }
+    },
+    {
+      "operation": "patch",
+      "case": "kill_after_publish_sync",
+      "exit_code": 0,
+      "elapsed_seconds": 0.01914950000000004,
+      "stdout": "{\n  \"artifact\": \"patch-v1\",\n  \"full_bytes_verified\": true,\n  \"live_pointer_modified\": false,\n  \"ok\": true,\n  \"recovered_publication\": true,\n  \"restored_original\": false,\n  \"reused\": true,\n  \"source_sha256\": \"7d703dafa555ad940cce58b9854f468b1217b4ff3410808e355b273dd891b48e\",\n  \"synthetic_storage_fixture\": true,\n  \"target_sha256\": \"78f4414abda87fd15b4e6b8c628fbec314b2fa937180243e7b278c52ff68b839\"\n}\n",
+      "stderr": "",
+      "qualification_injection": {}
+    },
+    {
+      "operation": "restore",
+      "case": "kill_after_publish_sync",
+      "exit_code": 0,
+      "elapsed_seconds": 0.03594683300000001,
+      "stdout": "{\n  \"artifact\": \"restore-v1\",\n  \"full_bytes_verified\": true,\n  \"live_pointer_modified\": false,\n  \"ok\": true,\n  \"recovered_publication\": false,\n  \"restored_original\": true,\n  \"reused\": false,\n  \"source_sha256\": \"78f4414abda87fd15b4e6b8c628fbec314b2fa937180243e7b278c52ff68b839\",\n  \"synthetic_storage_fixture\": true,\n  \"target_sha256\": \"7d703dafa555ad940cce58b9854f468b1217b4ff3410808e355b273dd891b48e\"\n}\n",
+      "stderr": "",
+      "qualification_injection": {}
+    },
+    {
+      "operation": "prepare",
+      "case": "kill_after_complete",
+      "exit_code": 0,
+      "elapsed_seconds": 0.014988624999999978,
+      "stdout": "{\n  \"prepared\": true,\n  \"source_sha256\": \"7d703dafa555ad940cce58b9854f468b1217b4ff3410808e355b273dd891b48e\",\n  \"synthetic_storage_fixture\": true,\n  \"target_sha256\": \"78f4414abda87fd15b4e6b8c628fbec314b2fa937180243e7b278c52ff68b839\"\n}\n",
+      "stderr": "",
+      "qualification_injection": {}
+    },
+    {
+      "operation": "patch",
+      "case": "kill_after_complete",
+      "exit_code": -9,
+      "elapsed_seconds": 0.04569704200000002,
+      "stdout": "",
+      "stderr": "",
+      "qualification_injection": {
+        "Q_KILL_AT": "after_complete"
+      }
+    },
+    {
+      "operation": "patch",
+      "case": "kill_after_complete",
+      "exit_code": 0,
+      "elapsed_seconds": 0.012305875000000022,
+      "stdout": "{\n  \"artifact\": \"patch-v1\",\n  \"full_bytes_verified\": true,\n  \"live_pointer_modified\": false,\n  \"ok\": true,\n  \"recovered_publication\": false,\n  \"restored_original\": false,\n  \"reused\": true,\n  \"source_sha256\": \"7d703dafa555ad940cce58b9854f468b1217b4ff3410808e355b273dd891b48e\",\n  \"synthetic_storage_fixture\": true,\n  \"target_sha256\": \"78f4414abda87fd15b4e6b8c628fbec314b2fa937180243e7b278c52ff68b839\"\n}\n",
+      "stderr": "",
+      "qualification_injection": {}
+    },
+    {
+      "operation": "restore",
+      "case": "kill_after_complete",
+      "exit_code": 0,
+      "elapsed_seconds": 0.03264937499999998,
+      "stdout": "{\n  \"artifact\": \"restore-v1\",\n  \"full_bytes_verified\": true,\n  \"live_pointer_modified\": false,\n  \"ok\": true,\n  \"recovered_publication\": false,\n  \"restored_original\": true,\n  \"reused\": false,\n  \"source_sha256\": \"78f4414abda87fd15b4e6b8c628fbec314b2fa937180243e7b278c52ff68b839\",\n  \"synthetic_storage_fixture\": true,\n  \"target_sha256\": \"7d703dafa555ad940cce58b9854f468b1217b4ff3410808e355b273dd891b48e\"\n}\n",
+      "stderr": "",
+      "qualification_injection": {}
+    },
+    {
+      "operation": "prepare",
+      "case": "error_model_sync",
+      "exit_code": 0,
+      "elapsed_seconds": 0.014997125000000056,
+      "stdout": "{\n  \"prepared\": true,\n  \"source_sha256\": \"7d703dafa555ad940cce58b9854f468b1217b4ff3410808e355b273dd891b48e\",\n  \"synthetic_storage_fixture\": true,\n  \"target_sha256\": \"78f4414abda87fd15b4e6b8c628fbec314b2fa937180243e7b278c52ff68b839\"\n}\n",
+      "stderr": "",
+      "qualification_injection": {}
+    },
+    {
+      "operation": "patch",
+      "case": "error_model_sync",
+      "exit_code": 1,
+      "elapsed_seconds": 0.011789916000000011,
+      "stdout": "",
+      "stderr": "Error: Os { code: 5, kind: Uncategorized, message: \"Input/output error\" }\n",
+      "qualification_injection": {
+        "Q_ERROR_AT": "model_sync"
+      }
+    },
+    {
+      "operation": "patch",
+      "case": "error_model_sync",
+      "exit_code": 0,
+      "elapsed_seconds": 0.028004916999999963,
+      "stdout": "{\n  \"artifact\": \"patch-v1\",\n  \"full_bytes_verified\": true,\n  \"live_pointer_modified\": false,\n  \"ok\": true,\n  \"recovered_publication\": false,\n  \"restored_original\": false,\n  \"reused\": false,\n  \"source_sha256\": \"7d703dafa555ad940cce58b9854f468b1217b4ff3410808e355b273dd891b48e\",\n  \"synthetic_storage_fixture\": true,\n  \"target_sha256\": \"78f4414abda87fd15b4e6b8c628fbec314b2fa937180243e7b278c52ff68b839\"\n}\n",
+      "stderr": "",
+      "qualification_injection": {}
+    },
+    {
+      "operation": "prepare",
+      "case": "error_manifest_sync",
+      "exit_code": 0,
+      "elapsed_seconds": 0.015016209000000003,
+      "stdout": "{\n  \"prepared\": true,\n  \"source_sha256\": \"7d703dafa555ad940cce58b9854f468b1217b4ff3410808e355b273dd891b48e\",\n  \"synthetic_storage_fixture\": true,\n  \"target_sha256\": \"78f4414abda87fd15b4e6b8c628fbec314b2fa937180243e7b278c52ff68b839\"\n}\n",
+      "stderr": "",
+      "qualification_injection": {}
+    },
+    {
+      "operation": "patch",
+      "case": "error_manifest_sync",
+      "exit_code": 1,
+      "elapsed_seconds": 0.014695291999999971,
+      "stdout": "",
+      "stderr": "Error: Os { code: 5, kind: Uncategorized, message: \"Input/output error\" }\n",
+      "qualification_injection": {
+        "Q_ERROR_AT": "manifest_sync"
+      }
+    },
+    {
+      "operation": "patch",
+      "case": "error_manifest_sync",
+      "exit_code": 0,
+      "elapsed_seconds": 0.02699275000000001,
+      "stdout": "{\n  \"artifact\": \"patch-v1\",\n  \"full_bytes_verified\": true,\n  \"live_pointer_modified\": false,\n  \"ok\": true,\n  \"recovered_publication\": false,\n  \"restored_original\": false,\n  \"reused\": false,\n  \"source_sha256\": \"7d703dafa555ad940cce58b9854f468b1217b4ff3410808e355b273dd891b48e\",\n  \"synthetic_storage_fixture\": true,\n  \"target_sha256\": \"78f4414abda87fd15b4e6b8c628fbec314b2fa937180243e7b278c52ff68b839\"\n}\n",
+      "stderr": "",
+      "qualification_injection": {}
+    },
+    {
+      "operation": "prepare",
+      "case": "error_stage_sync",
+      "exit_code": 0,
+      "elapsed_seconds": 0.02116737499999999,
+      "stdout": "{\n  \"prepared\": true,\n  \"source_sha256\": \"7d703dafa555ad940cce58b9854f468b1217b4ff3410808e355b273dd891b48e\",\n  \"synthetic_storage_fixture\": true,\n  \"target_sha256\": \"78f4414abda87fd15b4e6b8c628fbec314b2fa937180243e7b278c52ff68b839\"\n}\n",
+      "stderr": "",
+      "qualification_injection": {}
+    },
+    {
+      "operation": "patch",
+      "case": "error_stage_sync",
+      "exit_code": 1,
+      "elapsed_seconds": 0.01969454199999998,
+      "stdout": "",
+      "stderr": "Error: Os { code: 5, kind: Uncategorized, message: \"Input/output error\" }\n",
+      "qualification_injection": {
+        "Q_ERROR_AT": "stage_sync"
+      }
+    },
+    {
+      "operation": "patch",
+      "case": "error_stage_sync",
+      "exit_code": 0,
+      "elapsed_seconds": 0.023929082999999962,
+      "stdout": "{\n  \"artifact\": \"patch-v1\",\n  \"full_bytes_verified\": true,\n  \"live_pointer_modified\": false,\n  \"ok\": true,\n  \"recovered_publication\": false,\n  \"restored_original\": false,\n  \"reused\": false,\n  \"source_sha256\": \"7d703dafa555ad940cce58b9854f468b1217b4ff3410808e355b273dd891b48e\",\n  \"synthetic_storage_fixture\": true,\n  \"target_sha256\": \"78f4414abda87fd15b4e6b8c628fbec314b2fa937180243e7b278c52ff68b839\"\n}\n",
+      "stderr": "",
+      "qualification_injection": {}
+    },
+    {
+      "operation": "prepare",
+      "case": "error_rename",
+      "exit_code": 0,
+      "elapsed_seconds": 0.015109708,
+      "stdout": "{\n  \"prepared\": true,\n  \"source_sha256\": \"7d703dafa555ad940cce58b9854f468b1217b4ff3410808e355b273dd891b48e\",\n  \"synthetic_storage_fixture\": true,\n  \"target_sha256\": \"78f4414abda87fd15b4e6b8c628fbec314b2fa937180243e7b278c52ff68b839\"\n}\n",
+      "stderr": "",
+      "qualification_injection": {}
+    },
+    {
+      "operation": "patch",
+      "case": "error_rename",
+      "exit_code": 1,
+      "elapsed_seconds": 0.019636125000000115,
+      "stdout": "",
+      "stderr": "Error: Os { code: 45, kind: Uncategorized, message: \"Operation not supported\" }\n",
+      "qualification_injection": {
+        "Q_ERROR_AT": "rename"
+      }
+    },
+    {
+      "operation": "patch",
+      "case": "error_rename",
+      "exit_code": 0,
+      "elapsed_seconds": 0.02423970799999986,
+      "stdout": "{\n  \"artifact\": \"patch-v1\",\n  \"full_bytes_verified\": true,\n  \"live_pointer_modified\": false,\n  \"ok\": true,\n  \"recovered_publication\": false,\n  \"restored_original\": false,\n  \"reused\": false,\n  \"source_sha256\": \"7d703dafa555ad940cce58b9854f468b1217b4ff3410808e355b273dd891b48e\",\n  \"synthetic_storage_fixture\": true,\n  \"target_sha256\": \"78f4414abda87fd15b4e6b8c628fbec314b2fa937180243e7b278c52ff68b839\"\n}\n",
+      "stderr": "",
+      "qualification_injection": {}
+    },
+    {
+      "operation": "prepare",
+      "case": "error_published_sync",
+      "exit_code": 0,
+      "elapsed_seconds": 0.017051083999999994,
+      "stdout": "{\n  \"prepared\": true,\n  \"source_sha256\": \"7d703dafa555ad940cce58b9854f468b1217b4ff3410808e355b273dd891b48e\",\n  \"synthetic_storage_fixture\": true,\n  \"target_sha256\": \"78f4414abda87fd15b4e6b8c628fbec314b2fa937180243e7b278c52ff68b839\"\n}\n",
+      "stderr": "",
+      "qualification_injection": {}
+    },
+    {
+      "operation": "patch",
+      "case": "error_published_sync",
+      "exit_code": 1,
+      "elapsed_seconds": 0.0215887079999999,
+      "stdout": "",
+      "stderr": "Error: Os { code: 5, kind: Uncategorized, message: \"Input/output error\" }\n",
+      "qualification_injection": {
+        "Q_ERROR_AT": "published_sync"
+      }
+    },
+    {
+      "operation": "patch",
+      "case": "error_published_sync",
+      "exit_code": 0,
+      "elapsed_seconds": 0.020956667000000095,
+      "stdout": "{\n  \"artifact\": \"patch-v1\",\n  \"full_bytes_verified\": true,\n  \"live_pointer_modified\": false,\n  \"ok\": true,\n  \"recovered_publication\": true,\n  \"restored_original\": false,\n  \"reused\": true,\n  \"source_sha256\": \"7d703dafa555ad940cce58b9854f468b1217b4ff3410808e355b273dd891b48e\",\n  \"synthetic_storage_fixture\": true,\n  \"target_sha256\": \"78f4414abda87fd15b4e6b8c628fbec314b2fa937180243e7b278c52ff68b839\"\n}\n",
+      "stderr": "",
+      "qualification_injection": {}
+    },
+    {
+      "operation": "prepare",
+      "case": "error_complete",
+      "exit_code": 0,
+      "elapsed_seconds": 0.015233500000000122,
+      "stdout": "{\n  \"prepared\": true,\n  \"source_sha256\": \"7d703dafa555ad940cce58b9854f468b1217b4ff3410808e355b273dd891b48e\",\n  \"synthetic_storage_fixture\": true,\n  \"target_sha256\": \"78f4414abda87fd15b4e6b8c628fbec314b2fa937180243e7b278c52ff68b839\"\n}\n",
+      "stderr": "",
+      "qualification_injection": {}
+    },
+    {
+      "operation": "patch",
+      "case": "error_complete",
+      "exit_code": 1,
+      "elapsed_seconds": 0.023891207999999997,
+      "stdout": "",
+      "stderr": "Error: Os { code: 5, kind: Uncategorized, message: \"Input/output error\" }\n",
+      "qualification_injection": {
+        "Q_ERROR_AT": "complete"
+      }
+    },
+    {
+      "operation": "patch",
+      "case": "error_complete",
+      "exit_code": 0,
+      "elapsed_seconds": 0.01880237500000015,
+      "stdout": "{\n  \"artifact\": \"patch-v1\",\n  \"full_bytes_verified\": true,\n  \"live_pointer_modified\": false,\n  \"ok\": true,\n  \"recovered_publication\": true,\n  \"restored_original\": false,\n  \"reused\": true,\n  \"source_sha256\": \"7d703dafa555ad940cce58b9854f468b1217b4ff3410808e355b273dd891b48e\",\n  \"synthetic_storage_fixture\": true,\n  \"target_sha256\": \"78f4414abda87fd15b4e6b8c628fbec314b2fa937180243e7b278c52ff68b839\"\n}\n",
+      "stderr": "",
+      "qualification_injection": {}
+    },
+    {
+      "operation": "prepare",
+      "case": "source_mutation",
+      "exit_code": 0,
+      "elapsed_seconds": 0.015041249999999895,
+      "stdout": "{\n  \"prepared\": true,\n  \"source_sha256\": \"7d703dafa555ad940cce58b9854f468b1217b4ff3410808e355b273dd891b48e\",\n  \"synthetic_storage_fixture\": true,\n  \"target_sha256\": \"78f4414abda87fd15b4e6b8c628fbec314b2fa937180243e7b278c52ff68b839\"\n}\n",
+      "stderr": "",
+      "qualification_injection": {}
+    },
+    {
+      "operation": "paused/resumed",
+      "case": "source_mutation",
+      "exit_code": 1,
+      "stdout": "",
+      "stderr": "Error: \"source descriptor metadata changed\"\n"
+    },
+    {
+      "operation": "prepare",
+      "case": "noncooperating_destination",
+      "exit_code": 0,
+      "elapsed_seconds": 0.01496424999999979,
+      "stdout": "{\n  \"prepared\": true,\n  \"source_sha256\": \"7d703dafa555ad940cce58b9854f468b1217b4ff3410808e355b273dd891b48e\",\n  \"synthetic_storage_fixture\": true,\n  \"target_sha256\": \"78f4414abda87fd15b4e6b8c628fbec314b2fa937180243e7b278c52ff68b839\"\n}\n",
+      "stderr": "",
+      "qualification_injection": {}
+    },
+    {
+      "operation": "paused/resumed",
+      "case": "noncooperating_destination",
+      "exit_code": 1,
+      "stdout": "",
+      "stderr": "Error: Os { code: 17, kind: AlreadyExists, message: \"File exists\" }\n"
+    },
+    {
+      "operation": "prepare",
+      "case": "parent_rebind",
+      "exit_code": 0,
+      "elapsed_seconds": 0.01485545900000007,
+      "stdout": "{\n  \"prepared\": true,\n  \"source_sha256\": \"7d703dafa555ad940cce58b9854f468b1217b4ff3410808e355b273dd891b48e\",\n  \"synthetic_storage_fixture\": true,\n  \"target_sha256\": \"78f4414abda87fd15b4e6b8c628fbec314b2fa937180243e7b278c52ff68b839\"\n}\n",
+      "stderr": "",
+      "qualification_injection": {}
+    },
+    {
+      "operation": "paused/resumed",
+      "case": "parent_rebind",
+      "exit_code": 1,
+      "stdout": "",
+      "stderr": "Error: \"root pathname rebound\"\n"
+    },
+    {
+      "operation": "prepare",
+      "case": "post_publish_rebind",
+      "exit_code": 0,
+      "elapsed_seconds": 0.014982667000000172,
+      "stdout": "{\n  \"prepared\": true,\n  \"source_sha256\": \"7d703dafa555ad940cce58b9854f468b1217b4ff3410808e355b273dd891b48e\",\n  \"synthetic_storage_fixture\": true,\n  \"target_sha256\": \"78f4414abda87fd15b4e6b8c628fbec314b2fa937180243e7b278c52ff68b839\"\n}\n",
+      "stderr": "",
+      "qualification_injection": {}
+    },
+    {
+      "operation": "paused/resumed",
+      "case": "post_publish_rebind",
+      "exit_code": 1,
+      "stdout": "",
+      "stderr": "Error: Os { code: 20, kind: NotADirectory, message: \"Not a directory\" }\n"
+    },
+    {
+      "operation": "prepare",
+      "case": "flock",
+      "exit_code": 0,
+      "elapsed_seconds": 0.016013875000000066,
+      "stdout": "{\n  \"prepared\": true,\n  \"source_sha256\": \"7d703dafa555ad940cce58b9854f468b1217b4ff3410808e355b273dd891b48e\",\n  \"synthetic_storage_fixture\": true,\n  \"target_sha256\": \"78f4414abda87fd15b4e6b8c628fbec314b2fa937180243e7b278c52ff68b839\"\n}\n",
+      "stderr": "",
+      "qualification_injection": {}
+    },
+    {
+      "operation": "patch",
+      "case": "flock",
+      "exit_code": 1,
+      "elapsed_seconds": 0.002196541999999857,
+      "stdout": "",
+      "stderr": "Error: Os { code: 35, kind: WouldBlock, message: \"Resource temporarily unavailable\" }\n",
+      "qualification_injection": {}
+    },
+    {
+      "operation": "paused/resumed",
+      "case": "flock",
+      "exit_code": 0,
+      "stdout": "{\n  \"artifact\": \"patch-v1\",\n  \"full_bytes_verified\": true,\n  \"live_pointer_modified\": false,\n  \"ok\": true,\n  \"recovered_publication\": false,\n  \"restored_original\": false,\n  \"reused\": false,\n  \"source_sha256\": \"7d703dafa555ad940cce58b9854f468b1217b4ff3410808e355b273dd891b48e\",\n  \"synthetic_storage_fixture\": true,\n  \"target_sha256\": \"78f4414abda87fd15b4e6b8c628fbec314b2fa937180243e7b278c52ff68b839\"\n}\n",
+      "stderr": ""
+    },
+    {
+      "operation": "patch",
+      "case": "flock",
+      "exit_code": 0,
+      "elapsed_seconds": 0.01117729199999995,
+      "stdout": "{\n  \"artifact\": \"patch-v1\",\n  \"full_bytes_verified\": true,\n  \"live_pointer_modified\": false,\n  \"ok\": true,\n  \"recovered_publication\": false,\n  \"restored_original\": false,\n  \"reused\": true,\n  \"source_sha256\": \"7d703dafa555ad940cce58b9854f468b1217b4ff3410808e355b273dd891b48e\",\n  \"synthetic_storage_fixture\": true,\n  \"target_sha256\": \"78f4414abda87fd15b4e6b8c628fbec314b2fa937180243e7b278c52ff68b839\"\n}\n",
+      "stderr": "",
+      "qualification_injection": {}
+    },
+    {
+      "operation": "prepare",
+      "case": "tamper_model_bytes",
+      "exit_code": 0,
+      "elapsed_seconds": 0.015794042000000008,
+      "stdout": "{\n  \"prepared\": true,\n  \"source_sha256\": \"7d703dafa555ad940cce58b9854f468b1217b4ff3410808e355b273dd891b48e\",\n  \"synthetic_storage_fixture\": true,\n  \"target_sha256\": \"78f4414abda87fd15b4e6b8c628fbec314b2fa937180243e7b278c52ff68b839\"\n}\n",
+      "stderr": "",
+      "qualification_injection": {}
+    },
+    {
+      "operation": "patch",
+      "case": "tamper_model_bytes",
+      "exit_code": 0,
+      "elapsed_seconds": 0.03182324999999997,
+      "stdout": "{\n  \"artifact\": \"patch-v1\",\n  \"full_bytes_verified\": true,\n  \"live_pointer_modified\": false,\n  \"ok\": true,\n  \"recovered_publication\": false,\n  \"restored_original\": false,\n  \"reused\": false,\n  \"source_sha256\": \"7d703dafa555ad940cce58b9854f468b1217b4ff3410808e355b273dd891b48e\",\n  \"synthetic_storage_fixture\": true,\n  \"target_sha256\": \"78f4414abda87fd15b4e6b8c628fbec314b2fa937180243e7b278c52ff68b839\"\n}\n",
+      "stderr": "",
+      "qualification_injection": {}
+    },
+    {
+      "operation": "patch",
+      "case": "tamper_model_bytes",
+      "exit_code": 1,
+      "elapsed_seconds": 0.006636250000000121,
+      "stdout": "",
+      "stderr": "Error: \"artifact complete bytes/hash changed\"\n",
+      "qualification_injection": {}
+    },
+    {
+      "operation": "prepare",
+      "case": "tamper_manifest_bytes",
+      "exit_code": 0,
+      "elapsed_seconds": 0.015529416000000129,
+      "stdout": "{\n  \"prepared\": true,\n  \"source_sha256\": \"7d703dafa555ad940cce58b9854f468b1217b4ff3410808e355b273dd891b48e\",\n  \"synthetic_storage_fixture\": true,\n  \"target_sha256\": \"78f4414abda87fd15b4e6b8c628fbec314b2fa937180243e7b278c52ff68b839\"\n}\n",
+      "stderr": "",
+      "qualification_injection": {}
+    },
+    {
+      "operation": "patch",
+      "case": "tamper_manifest_bytes",
+      "exit_code": 0,
+      "elapsed_seconds": 0.03363591599999993,
+      "stdout": "{\n  \"artifact\": \"patch-v1\",\n  \"full_bytes_verified\": true,\n  \"live_pointer_modified\": false,\n  \"ok\": true,\n  \"recovered_publication\": false,\n  \"restored_original\": false,\n  \"reused\": false,\n  \"source_sha256\": \"7d703dafa555ad940cce58b9854f468b1217b4ff3410808e355b273dd891b48e\",\n  \"synthetic_storage_fixture\": true,\n  \"target_sha256\": \"78f4414abda87fd15b4e6b8c628fbec314b2fa937180243e7b278c52ff68b839\"\n}\n",
+      "stderr": "",
+      "qualification_injection": {}
+    },
+    {
+      "operation": "patch",
+      "case": "tamper_manifest_bytes",
+      "exit_code": 1,
+      "elapsed_seconds": 0.006592624999999908,
+      "stdout": "",
+      "stderr": "Error: \"artifact manifest changed\"\n",
+      "qualification_injection": {}
+    },
+    {
+      "operation": "prepare",
+      "case": "tamper_intent_bytes",
+      "exit_code": 0,
+      "elapsed_seconds": 0.015351625000000091,
+      "stdout": "{\n  \"prepared\": true,\n  \"source_sha256\": \"7d703dafa555ad940cce58b9854f468b1217b4ff3410808e355b273dd891b48e\",\n  \"synthetic_storage_fixture\": true,\n  \"target_sha256\": \"78f4414abda87fd15b4e6b8c628fbec314b2fa937180243e7b278c52ff68b839\"\n}\n",
+      "stderr": "",
+      "qualification_injection": {}
+    },
+    {
+      "operation": "patch",
+      "case": "tamper_intent_bytes",
+      "exit_code": 0,
+      "elapsed_seconds": 0.0317697079999999,
+      "stdout": "{\n  \"artifact\": \"patch-v1\",\n  \"full_bytes_verified\": true,\n  \"live_pointer_modified\": false,\n  \"ok\": true,\n  \"recovered_publication\": false,\n  \"restored_original\": false,\n  \"reused\": false,\n  \"source_sha256\": \"7d703dafa555ad940cce58b9854f468b1217b4ff3410808e355b273dd891b48e\",\n  \"synthetic_storage_fixture\": true,\n  \"target_sha256\": \"78f4414abda87fd15b4e6b8c628fbec314b2fa937180243e7b278c52ff68b839\"\n}\n",
+      "stderr": "",
+      "qualification_injection": {}
+    },
+    {
+      "operation": "patch",
+      "case": "tamper_intent_bytes",
+      "exit_code": 1,
+      "elapsed_seconds": 0.003112707999999964,
+      "stdout": "",
+      "stderr": "Error: \"retained record differs from identical request\"\n",
+      "qualification_injection": {}
+    },
+    {
+      "operation": "prepare",
+      "case": "tamper_missing_artifact",
+      "exit_code": 0,
+      "elapsed_seconds": 0.014886125000000083,
+      "stdout": "{\n  \"prepared\": true,\n  \"source_sha256\": \"7d703dafa555ad940cce58b9854f468b1217b4ff3410808e355b273dd891b48e\",\n  \"synthetic_storage_fixture\": true,\n  \"target_sha256\": \"78f4414abda87fd15b4e6b8c628fbec314b2fa937180243e7b278c52ff68b839\"\n}\n",
+      "stderr": "",
+      "qualification_injection": {}
+    },
+    {
+      "operation": "patch",
+      "case": "tamper_missing_artifact",
+      "exit_code": 0,
+      "elapsed_seconds": 0.030681957999999954,
+      "stdout": "{\n  \"artifact\": \"patch-v1\",\n  \"full_bytes_verified\": true,\n  \"live_pointer_modified\": false,\n  \"ok\": true,\n  \"recovered_publication\": false,\n  \"restored_original\": false,\n  \"reused\": false,\n  \"source_sha256\": \"7d703dafa555ad940cce58b9854f468b1217b4ff3410808e355b273dd891b48e\",\n  \"synthetic_storage_fixture\": true,\n  \"target_sha256\": \"78f4414abda87fd15b4e6b8c628fbec314b2fa937180243e7b278c52ff68b839\"\n}\n",
+      "stderr": "",
+      "qualification_injection": {}
+    },
+    {
+      "operation": "patch",
+      "case": "tamper_missing_artifact",
+      "exit_code": 1,
+      "elapsed_seconds": 0.007746708999999852,
+      "stdout": "",
+      "stderr": "Error: \"completed artifact missing; recreation forbidden\"\n",
+      "qualification_injection": {}
+    },
+    {
+      "operation": "prepare",
+      "case": "tamper_hardlink",
+      "exit_code": 0,
+      "elapsed_seconds": 0.015344416999999888,
+      "stdout": "{\n  \"prepared\": true,\n  \"source_sha256\": \"7d703dafa555ad940cce58b9854f468b1217b4ff3410808e355b273dd891b48e\",\n  \"synthetic_storage_fixture\": true,\n  \"target_sha256\": \"78f4414abda87fd15b4e6b8c628fbec314b2fa937180243e7b278c52ff68b839\"\n}\n",
+      "stderr": "",
+      "qualification_injection": {}
+    },
+    {
+      "operation": "patch",
+      "case": "tamper_hardlink",
+      "exit_code": 0,
+      "elapsed_seconds": 0.058694625,
+      "stdout": "{\n  \"artifact\": \"patch-v1\",\n  \"full_bytes_verified\": true,\n  \"live_pointer_modified\": false,\n  \"ok\": true,\n  \"recovered_publication\": false,\n  \"restored_original\": false,\n  \"reused\": false,\n  \"source_sha256\": \"7d703dafa555ad940cce58b9854f468b1217b4ff3410808e355b273dd891b48e\",\n  \"synthetic_storage_fixture\": true,\n  \"target_sha256\": \"78f4414abda87fd15b4e6b8c628fbec314b2fa937180243e7b278c52ff68b839\"\n}\n",
+      "stderr": "",
+      "qualification_injection": {}
+    },
+    {
+      "operation": "patch",
+      "case": "tamper_hardlink",
+      "exit_code": 1,
+      "elapsed_seconds": 0.007439957999999969,
+      "stdout": "",
+      "stderr": "Error: \"file must be owned, regular, single-linked mode 0600\"\n",
+      "qualification_injection": {}
+    },
+    {
+      "operation": "eight_process_exclusive_race",
+      "case": "exclusive_race_0",
+      "source": "source_0",
+      "exit_code": 0,
+      "stdout": "{\n  \"sha256\": \"a50ff8fd24a0be365be04eb2fbb38d53a49e962a4c9404f6ab35ba8bac9d2393\",\n  \"won\": \"source_0\"\n}\n",
+      "stderr": ""
+    },
+    {
+      "operation": "eight_process_exclusive_race",
+      "case": "exclusive_race_0",
+      "source": "source_1",
+      "exit_code": 1,
+      "stdout": "",
+      "stderr": "Error: Os { code: 17, kind: AlreadyExists, message: \"File exists\" }\n"
+    },
+    {
+      "operation": "eight_process_exclusive_race",
+      "case": "exclusive_race_0",
+      "source": "source_2",
+      "exit_code": 1,
+      "stdout": "",
+      "stderr": "Error: Os { code: 17, kind: AlreadyExists, message: \"File exists\" }\n"
+    },
+    {
+      "operation": "eight_process_exclusive_race",
+      "case": "exclusive_race_0",
+      "source": "source_3",
+      "exit_code": 1,
+      "stdout": "",
+      "stderr": "Error: Os { code: 17, kind: AlreadyExists, message: \"File exists\" }\n"
+    },
+    {
+      "operation": "eight_process_exclusive_race",
+      "case": "exclusive_race_0",
+      "source": "source_4",
+      "exit_code": 1,
+      "stdout": "",
+      "stderr": "Error: Os { code: 17, kind: AlreadyExists, message: \"File exists\" }\n"
+    },
+    {
+      "operation": "eight_process_exclusive_race",
+      "case": "exclusive_race_0",
+      "source": "source_5",
+      "exit_code": 1,
+      "stdout": "",
+      "stderr": "Error: Os { code: 17, kind: AlreadyExists, message: \"File exists\" }\n"
+    },
+    {
+      "operation": "eight_process_exclusive_race",
+      "case": "exclusive_race_0",
+      "source": "source_6",
+      "exit_code": 1,
+      "stdout": "",
+      "stderr": "Error: Os { code: 17, kind: AlreadyExists, message: \"File exists\" }\n"
+    },
+    {
+      "operation": "eight_process_exclusive_race",
+      "case": "exclusive_race_0",
+      "source": "source_7",
+      "exit_code": 1,
+      "stdout": "",
+      "stderr": "Error: Os { code: 17, kind: AlreadyExists, message: \"File exists\" }\n"
+    },
+    {
+      "operation": "eight_process_exclusive_race",
+      "case": "exclusive_race_1",
+      "source": "source_0",
+      "exit_code": 0,
+      "stdout": "{\n  \"sha256\": \"9d4b94c7f9d6c7557108b9f2f2cfdaf40e444bc89830a1826904700fb331ea5c\",\n  \"won\": \"source_0\"\n}\n",
+      "stderr": ""
+    },
+    {
+      "operation": "eight_process_exclusive_race",
+      "case": "exclusive_race_1",
+      "source": "source_1",
+      "exit_code": 1,
+      "stdout": "",
+      "stderr": "Error: Os { code: 17, kind: AlreadyExists, message: \"File exists\" }\n"
+    },
+    {
+      "operation": "eight_process_exclusive_race",
+      "case": "exclusive_race_1",
+      "source": "source_2",
+      "exit_code": 1,
+      "stdout": "",
+      "stderr": "Error: Os { code: 17, kind: AlreadyExists, message: \"File exists\" }\n"
+    },
+    {
+      "operation": "eight_process_exclusive_race",
+      "case": "exclusive_race_1",
+      "source": "source_3",
+      "exit_code": 1,
+      "stdout": "",
+      "stderr": "Error: Os { code: 17, kind: AlreadyExists, message: \"File exists\" }\n"
+    },
+    {
+      "operation": "eight_process_exclusive_race",
+      "case": "exclusive_race_1",
+      "source": "source_4",
+      "exit_code": 1,
+      "stdout": "",
+      "stderr": "Error: Os { code: 17, kind: AlreadyExists, message: \"File exists\" }\n"
+    },
+    {
+      "operation": "eight_process_exclusive_race",
+      "case": "exclusive_race_1",
+      "source": "source_5",
+      "exit_code": 1,
+      "stdout": "",
+      "stderr": "Error: Os { code: 17, kind: AlreadyExists, message: \"File exists\" }\n"
+    },
+    {
+      "operation": "eight_process_exclusive_race",
+      "case": "exclusive_race_1",
+      "source": "source_6",
+      "exit_code": 1,
+      "stdout": "",
+      "stderr": "Error: Os { code: 17, kind: AlreadyExists, message: \"File exists\" }\n"
+    },
+    {
+      "operation": "eight_process_exclusive_race",
+      "case": "exclusive_race_1",
+      "source": "source_7",
+      "exit_code": 1,
+      "stdout": "",
+      "stderr": "Error: Os { code: 17, kind: AlreadyExists, message: \"File exists\" }\n"
+    },
+    {
+      "operation": "eight_process_exclusive_race",
+      "case": "exclusive_race_2",
+      "source": "source_0",
+      "exit_code": 0,
+      "stdout": "{\n  \"sha256\": \"8e09ca52adea526af4a4f8f9661d34d3a431427060b38d6abede9e80843b9e44\",\n  \"won\": \"source_0\"\n}\n",
+      "stderr": ""
+    },
+    {
+      "operation": "eight_process_exclusive_race",
+      "case": "exclusive_race_2",
+      "source": "source_1",
+      "exit_code": 1,
+      "stdout": "",
+      "stderr": "Error: Os { code: 17, kind: AlreadyExists, message: \"File exists\" }\n"
+    },
+    {
+      "operation": "eight_process_exclusive_race",
+      "case": "exclusive_race_2",
+      "source": "source_2",
+      "exit_code": 1,
+      "stdout": "",
+      "stderr": "Error: Os { code: 17, kind: AlreadyExists, message: \"File exists\" }\n"
+    },
+    {
+      "operation": "eight_process_exclusive_race",
+      "case": "exclusive_race_2",
+      "source": "source_3",
+      "exit_code": 1,
+      "stdout": "",
+      "stderr": "Error: Os { code: 17, kind: AlreadyExists, message: \"File exists\" }\n"
+    },
+    {
+      "operation": "eight_process_exclusive_race",
+      "case": "exclusive_race_2",
+      "source": "source_4",
+      "exit_code": 1,
+      "stdout": "",
+      "stderr": "Error: Os { code: 17, kind: AlreadyExists, message: \"File exists\" }\n"
+    },
+    {
+      "operation": "eight_process_exclusive_race",
+      "case": "exclusive_race_2",
+      "source": "source_5",
+      "exit_code": 1,
+      "stdout": "",
+      "stderr": "Error: Os { code: 17, kind: AlreadyExists, message: \"File exists\" }\n"
+    },
+    {
+      "operation": "eight_process_exclusive_race",
+      "case": "exclusive_race_2",
+      "source": "source_6",
+      "exit_code": 1,
+      "stdout": "",
+      "stderr": "Error: Os { code: 17, kind: AlreadyExists, message: \"File exists\" }\n"
+    },
+    {
+      "operation": "eight_process_exclusive_race",
+      "case": "exclusive_race_2",
+      "source": "source_7",
+      "exit_code": 1,
+      "stdout": "",
+      "stderr": "Error: Os { code: 17, kind: AlreadyExists, message: \"File exists\" }\n"
+    }
+  ],
+  "scope": {
+    "synthetic_storage_fixture": true,
+    "actual_runtime_owner_tests": false,
+    "actual_device_power_cut": false,
+    "fsync_errors_are_injected": true,
+    "physical_model_quality_evaluated": false,
+    "live_runtime_changed": false
+  }
+}

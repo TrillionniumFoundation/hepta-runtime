@@ -1,0 +1,167 @@
+   Compiling hepta-runtime v0.1.0 (<operator-home>/hepta-wsp-darwin-119312d02645-20261204/owner-runtime-003)
+warning: function `charge` is never used
+  --> src/mcp/rea_evidence_checkpoint_order.rs:56:4
+   |
+56 | fn charge(remaining: &mut usize, amount: usize) -> Result<()> {
+   |    ^^^^^^
+   |
+   = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: method `checkpoint_order` is never used
+  --> src/mcp/rea_evidence_checkpoint_order.rs:64:24
+   |
+63 | impl ObjectOrder {
+   | ---------------- method in this implementation
+64 |     pub(in crate::mcp) fn checkpoint_order(
+   |                           ^^^^^^^^^^^^^^^^
+
+warning: struct `CheckpointSnapshot` is never constructed
+  --> src/mcp/rea_evidence_session.rs:65:19
+   |
+65 | pub(super) struct CheckpointSnapshot {
+   |                   ^^^^^^^^^^^^^^^^^^
+
+warning: struct `CheckpointCandidate` is never constructed
+  --> src/mcp/rea_evidence_session.rs:70:19
+   |
+70 | pub(super) struct CheckpointCandidate {
+   |                   ^^^^^^^^^^^^^^^^^^^
+
+warning: constant `SIDECAR_SCHEMA` is never used
+  --> src/mcp/rea_evidence_checkpoint_state.rs:24:7
+   |
+24 | const SIDECAR_SCHEMA: &str = "hepta.rea.evidence-retention.v1";
+   |       ^^^^^^^^^^^^^^
+
+warning: constant `ORDER_PROFILE` is never used
+  --> src/mcp/rea_evidence_checkpoint_state.rs:25:7
+   |
+25 | const ORDER_PROFILE: &str = "hepta.rea.response-order.v1";
+   |       ^^^^^^^^^^^^^
+
+warning: struct `Sidecar` is never constructed
+  --> src/mcp/rea_evidence_checkpoint_state.rs:29:8
+   |
+29 | struct Sidecar {
+   |        ^^^^^^^
+
+warning: struct `RetainedMetadata` is never constructed
+  --> src/mcp/rea_evidence_checkpoint_state.rs:37:8
+   |
+37 | struct RetainedMetadata {
+   |        ^^^^^^^^^^^^^^^^
+
+warning: methods `checkpoint_snapshot`, `require_empty_for_resume`, and `resume_if_empty` are never used
+  --> src/mcp/rea_evidence_checkpoint_state.rs:45:24
+   |
+44 | impl EvidenceSession {
+   | -------------------- methods in this implementation
+45 |     pub(in crate::mcp) fn checkpoint_snapshot(
+   |                           ^^^^^^^^^^^^^^^^^^^
+...
+66 |     pub(in crate::mcp) fn require_empty_for_resume(&self) -> Result<()> {
+   |                           ^^^^^^^^^^^^^^^^^^^^^^^^
+...
+78 |     pub(in crate::mcp) fn resume_if_empty(
+   |                           ^^^^^^^^^^^^^^^
+
+warning: methods `counts`, `write_bundle`, and `sidecar` are never used
+   --> src/mcp/rea_evidence_checkpoint_state.rs:98:24
+    |
+ 97 | impl CheckpointSnapshot {
+    | ----------------------- methods in this implementation
+ 98 |     pub(in crate::mcp) fn counts(&self) -> (usize, usize) {
+    |                           ^^^^^^
+...
+102 |     pub(in crate::mcp) fn write_bundle<W: Write>(&self, output: &mut W) -> Result<()> {
+    |                           ^^^^^^^^^^^^
+...
+115 |     pub(in crate::mcp) fn sidecar(
+    |                           ^^^^^^^
+
+warning: struct `OrderValidationSink` is never constructed
+   --> src/mcp/rea_evidence_checkpoint_state.rs:145:8
+    |
+145 | struct OrderValidationSink<'a> {
+    |        ^^^^^^^^^^^^^^^^^^^
+
+warning: associated items `authenticate` and `counts` are never used
+   --> src/mcp/rea_evidence_checkpoint_state.rs:173:24
+    |
+172 | impl CheckpointCandidate {
+    | ------------------------ associated items in this implementation
+173 |     pub(in crate::mcp) fn authenticate(
+    |                           ^^^^^^^^^^^^
+...
+288 |     pub(in crate::mcp) fn counts(&self) -> (usize, usize) {
+    |                           ^^^^^^
+
+warning: this lint expectation is unfulfilled
+  --> src/mcp/rea_evidence_file.rs:83:3
+   |
+83 |         dead_code,
+   |         ^^^^^^^^^
+   |
+   = note: shared error rendering retains Linux acquisition reasons
+   = note: `#[warn(unfulfilled_lint_expectations)]` on by default
+
+warning: this lint expectation is unfulfilled
+   --> src/mcp/rea_evidence_file.rs:172:3
+    |
+172 |         dead_code,
+    |         ^^^^^^^^^
+    |
+    = note: shared object-order accessors retain the Linux parser tree contract
+
+warning: `hepta-runtime` (lib test) generated 14 warnings
+    Finished `test` profile [optimized + debuginfo] target(s) in 2m 17s
+────────────
+ Nextest run ID 34dfff32-f30a-4831-8f2e-6660e998094a with nextest profile: default
+    Starting 45 tests across 1 binary (2114 tests skipped)
+        PASS [   0.008s] ( 1/45) hepta-runtime mcp::rea_evidence_file::checkpoint_order::tests::portable_index_key_boundaries_preserve_checkpoint_order
+        PASS [   0.048s] ( 2/45) hepta-runtime mcp::rea_files::rea_files_tests::changed_open_inode_metadata_fails_closed_even_when_size_is_constant
+        PASS [   0.010s] ( 3/45) hepta-runtime mcp::rea_files::rea_files_tests::disallows_symlink_to_inside_or_outside_even_if_contents_are_valid
+        PASS [   0.008s] ( 4/45) hepta-runtime mcp::rea_files::rea_files_tests::private_read_policy_is_bound_to_the_open_fd_not_an_earlier_path_stat
+        PASS [   0.014s] ( 5/45) hepta-runtime mcp::rea_files::rea_files_tests::private_reads_reject_acl_but_public_checkpoint_reads_keep_their_contract
+        PASS [   0.008s] ( 6/45) hepta-runtime mcp::rea_files::rea_files_tests::reads_nested_regular_file_but_not_unsafe_paths
+        PASS [   0.006s] ( 7/45) hepta-runtime mcp::weight_artifact::cohort::tests::all_supported_half_values_are_exactly_represented_and_nonfinite_rejected
+        PASS [   0.137s] ( 8/45) hepta-runtime mcp::weight_artifact::cohort::tests::cancelled_rpc_retains_both_owner_guard_and_store_lock_through_late_rename
+        PASS [   0.031s] ( 9/45) hepta-runtime mcp::weight_artifact::cohort::tests::changed_source_or_changed_request_cannot_resume_an_admitted_intent
+        PASS [   0.085s] (10/45) hepta-runtime mcp::weight_artifact::cohort::tests::continuation_policy_must_be_explicit_and_stateful_reuse_is_unrepresentable
+        PASS [   0.071s] (11/45) hepta-runtime mcp::weight_artifact::cohort::tests::damaged_outcome_is_not_rewritten_but_partial_temporary_outcome_is_recoverable
+        PASS [   0.230s] (12/45) hepta-runtime mcp::weight_artifact::cohort::tests::darwin_cohort_reuse_and_pending_stage_refuse_extended_acls
+        PASS [   0.229s] (13/45) hepta-runtime mcp::weight_artifact::cohort::tests::every_durable_boundary_recovers_by_reading_the_original_owner
+        PASS [   0.170s] (14/45) hepta-runtime mcp::weight_artifact::cohort::tests::interrupted_own_stage_consumes_no_extra_slot_but_shared_quota_still_applies
+        PASS [   0.049s] (15/45) hepta-runtime mcp::weight_artifact::cohort::tests::interrupted_stage_symlink_is_rejected_without_touching_target
+        PASS [   0.012s] (16/45) hepta-runtime mcp::weight_artifact::cohort::tests::member_budget_and_one_wrong_expected_byte_reject_the_whole_group
+        PASS [   0.109s] (17/45) hepta-runtime mcp::weight_artifact::cohort::tests::missing_or_corrupted_published_outputs_are_never_silently_recreated
+        PASS [   0.014s] (18/45) hepta-runtime mcp::weight_artifact::cohort::tests::one_global_budget_rejects_individually_valid_members
+        PASS [   0.098s] (19/45) hepta-runtime mcp::weight_artifact::cohort::tests::original_single_tensor_api_and_cohorts_share_one_store_without_lookup_confusion
+        PASS [   0.018s] (20/45) hepta-runtime mcp::weight_artifact::cohort::tests::original_total_cap_and_unique_tensor_rule_cannot_be_sharded_away
+        PASS [   0.318s] (21/45) hepta-runtime mcp::weight_artifact::cohort::tests::real_sigkill_and_fresh_process_recovery_cover_all_four_durable_boundaries
+        PASS [   0.080s] (22/45) hepta-runtime mcp::weight_artifact::cohort::tests::simultaneous_identical_requests_publish_once_under_the_original_lock
+        PASS [   0.114s] (23/45) hepta-runtime mcp::weight_artifact::cohort::tests::whole_cohort_roundtrip_and_original_forward_owner_readback
+        PASS [   0.047s] (24/45) hepta-runtime mcp::weight_artifact::tests::bad_source_identity_or_element_never_publishes_a_partial_artifact
+        PASS [   0.043s] (25/45) hepta-runtime mcp::weight_artifact::tests::corruption_is_detected_before_restore_and_source_size_is_bounded
+        PASS [   0.022s] (26/45) hepta-runtime mcp::weight_artifact::tests::darwin_final_lock_descriptor_cannot_bypass_private_acl_admission
+        PASS [   0.075s] (27/45) hepta-runtime mcp::weight_artifact::tests::darwin_private_publication_and_retained_members_refuse_acls
+        PASS [   0.052s] (28/45) hepta-runtime mcp::weight_artifact::tests::exact_patch_improves_a_separate_linear_fixture_and_restores_every_parent_byte
+        PASS [   0.156s] (29/45) hepta-runtime mcp::weight_artifact::tests::no_op_and_f16_bf16_edits_roundtrip_exactly
+        PASS [   0.017s] (30/45) hepta-runtime mcp::weight_atomic_publish_tests::absent_acl_private_file_and_directory_are_admitted
+        PASS [   0.015s] (31/45) hepta-runtime mcp::weight_atomic_publish_tests::actual_nonfilesystem_descriptor_error_is_refused
+        PASS [   0.018s] (32/45) hepta-runtime mcp::weight_atomic_publish_tests::inherited_acl_is_rejected_even_when_bsd_modes_stay_private
+        PASS [   0.012s] (33/45) hepta-runtime mcp::weight_atomic_publish_tests::zero_entry_acl_is_checked_against_its_actual_kernel_presence
+        PASS [   0.098s] (34/45) hepta-runtime mcp::weight_guard_journal::tests::altered_completed_metrics_are_detected_and_force_restore
+        PASS [   0.022s] (35/45) hepta-runtime mcp::weight_guard_journal::tests::canonical_identity_binds_full_request_roots_state_and_named_semantics
+        PASS [   0.184s] (36/45) hepta-runtime mcp::weight_guard_journal::tests::completed_candidate_tampering_and_source_change_never_reuse_acceptance
+        PASS [   0.079s] (37/45) hepta-runtime mcp::weight_guard_journal::tests::count_quota_and_abandoned_bytes_are_bounded
+        PASS [   0.103s] (38/45) hepta-runtime mcp::weight_guard_journal::tests::darwin_journal_private_state_and_completion_refuse_extended_acls
+        PASS [   0.082s] (39/45) hepta-runtime mcp::weight_guard_journal::tests::interrupted_prepublication_budget_or_label_refusal_does_not_apply_any_candidate
+        PASS [   0.237s] (40/45) hepta-runtime mcp::weight_guard_journal::tests::killed_request_with_missing_changed_source_or_artifact_quota_stays_unverified
+        PASS [  10.140s] (41/45) hepta-runtime mcp::weight_guard_journal::tests::live_cross_process_lock_prevents_concurrent_duplicate_evaluation
+        PASS [   0.080s] (42/45) hepta-runtime mcp::weight_guard_journal::tests::ordinary_acceptance_is_durable_and_completed_retry_reruns_authentication
+        PASS [   0.022s] (43/45) hepta-runtime mcp::weight_guard_journal::tests::oversized_and_nonfinite_requests_fail_before_intent_or_artifact
+        PASS [   0.069s] (44/45) hepta-runtime mcp::weight_guard_journal::tests::private_root_symlink_hardlink_and_changed_intent_are_denied
+        PASS [   0.456s] (45/45) hepta-runtime mcp::weight_guard_journal::tests::real_sigkill_and_fresh_process_reconcile_cover_four_durable_boundaries
+────────────
+     Summary [  13.899s] 45 tests run: 45 passed, 2114 skipped

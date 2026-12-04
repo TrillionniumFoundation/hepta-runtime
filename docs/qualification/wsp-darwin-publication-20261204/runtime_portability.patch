@@ -1,0 +1,1231 @@
+--- a/docs/rea-native/compatibility/REA_6_8_0_LEDGER.json
++++ b/docs/rea-native/compatibility/REA_6_8_0_LEDGER.json
+@@ -715,8 +715,8 @@
+       },
+       {
+         "path": "src/mcp/mod.rs",
+-        "sha256": "c97ae89b7094deb5fc23c2083508ed4a16a3afbb4c6140574269b355a0f1dd47",
+-        "bytes": 3608
++        "sha256": "68d647f501637590d9bd9e5d31c643e2dc88dec8b3f8d52f9ee19854e64a6b48",
++        "bytes": 3772
+       },
+       {
+         "path": "src/mcp/rea.rs",
+@@ -1125,8 +1125,8 @@
+       },
+       {
+         "path": "src/mcp/rea_evidence_checkpoint_order_tests.rs",
+-        "sha256": "a38c1302bffa0898363f9830747c5c4a4f0dea21bd3824ef5d70715794fd38de",
+-        "bytes": 2891
++        "sha256": "4dca393f3480bbe0f3c4f106ad5d43f6a54e56c3356e7ca8744045eade371f3a",
++        "bytes": 4034
+       },
+       {
+         "path": "src/mcp/rea_evidence_checkpoint_state.rs",
+@@ -1155,8 +1155,8 @@
+       },
+       {
+         "path": "src/mcp/rea_evidence_file.rs",
+-        "sha256": "4a65fc7a8c8527b250d733374c9de21b05941ba270a93dcac390d186764dc6fc",
+-        "bytes": 37311
++        "sha256": "f8df22fd3d436adda0235db842d00de557173d8720e8ae2a0771f96529b870ef",
++        "bytes": 37368
+       },
+       {
+         "path": "src/mcp/rea_evidence_file_tests.rs",
+@@ -1260,8 +1260,8 @@
+       },
+       {
+         "path": "src/mcp/rea_files.rs",
+-        "sha256": "a4c920dd16647f3a61cbf1f9e68b9510ae123d2d7b2a8fd6b72f13ec147f0d11",
+-        "bytes": 8671
++        "sha256": "ec05fe58bc2d3e2e2e247a019df15cf00b574b8791e8d6c86cb58602c47f0f0c",
++        "bytes": 8771
+       },
+       {
+         "path": "src/mcp/rea_ghidra_analysis_1214_v3.java",
+@@ -2074,7 +2074,7 @@
+         "bytes": 23260
+       }
+     ],
+-    "source_manifest_sha256": "9e98a472a0af64178e3d5e5a9652c705d4ccfcb0e6d289498cbb7c4bbf10134d"
++    "source_manifest_sha256": "137ef23722ac31ffa3e46ca6c8b65e72644ab51b39f6a4dd2fc0e0721c2b2fdf"
+   },
+   "environment_observations_sha256": "4ace5e8f041a05d205825fb2b2a41769fcfdc91f60810072eb7a6c17a12f3e9c",
+   "dependency_assessments": {
+--- a/src/mcp/rea_evidence_file.rs
++++ b/src/mcp/rea_evidence_file.rs
+@@ -1147,7 +1147,7 @@
+ 		deserializer.deserialize_any(self)
+ 	}
+ }
+-#[cfg(target_os = "linux")]
++// The checkpoint-order sidecar is portable even when native parsing is unavailable.
+ fn array_index(key: &str) -> Option<u32> {
+ 	if key.is_empty()
+ 		|| (key.len() > 1 && key.starts_with('0'))
+--- a/src/mcp/rea_evidence_checkpoint_order_tests.rs
++++ b/src/mcp/rea_evidence_checkpoint_order_tests.rs
+@@ -5,10 +5,13 @@
+ //! Round trips start from the real JSON parser, including duplicate/index keys.
+ 
+ use super::*;
++#[cfg(target_os = "linux")]
+ use crate::mcp::rea_evidence_file::parse_checkpoint_json;
+ use serde_json::json;
++#[cfg(target_os = "linux")]
+ use tokio_util::sync::CancellationToken;
+ 
++#[cfg(target_os = "linux")]
+ #[test]
+ fn physical_numeric_order_and_duplicate_replacement_round_trip() {
+ 	let bytes = br#"{"2":{"discarded":0},"1":1,"z":0,"2":{"b":2,"a":1},"01":3,"4294967295":4}"#;
+@@ -32,6 +35,7 @@
+ 	);
+ }
+ 
++#[cfg(target_os = "linux")]
+ #[test]
+ fn schema_stripped_proto_does_not_invalidate_retained_order() {
+ 	let (mut value, order) = parse_checkpoint_json(
+@@ -49,6 +53,7 @@
+ 	);
+ }
+ 
++#[cfg(target_os = "linux")]
+ #[test]
+ fn every_actual_object_requires_one_complete_unambiguous_sidecar_entry() {
+ 	let (value, order) = parse_checkpoint_json(
+@@ -81,3 +86,44 @@
+ 	.is_err());
+ 	assert!(order.checkpoint_order(&value, &mut 0).is_err());
+ }
++
++#[test]
++fn portable_index_key_boundaries_preserve_checkpoint_order() {
++	for (key, expected) in [
++		("0", Some(0)),
++		("1", Some(1)),
++		("4294967294", Some(4294967294)),
++		("", None),
++		("00", None),
++		("01", None),
++		("-1", None),
++		("+1", None),
++		("1.0", None),
++		("4294967295", None),
++		("4294967296", None),
++		("１", None),
++	] {
++		assert_eq!(array_index(key), expected, "{key}");
++	}
++	let value = json!({"0":0,"4294967294":1,"01":2,"4294967295":3,"name":4});
++	let keys: Vec<String> = ["0", "4294967294", "01", "4294967295", "name"]
++		.into_iter()
++		.map(str::to_owned)
++		.collect();
++	let retained = vec![StoredObjectOrder {
++		path: Vec::new(),
++		keys: keys.clone(),
++	}];
++	let restored = ObjectOrder::from_checkpoint_order(&value, retained).unwrap();
++	assert_eq!(restored.keys(&[]), Some(keys.clone()));
++	let mut reordered = keys;
++	reordered.swap(0, 1);
++	assert!(ObjectOrder::from_checkpoint_order(
++		&value,
++		vec![StoredObjectOrder {
++			path: Vec::new(),
++			keys: reordered
++		}]
++	)
++	.is_err());
++}
+--- a/src/mcp/mod.rs
++++ b/src/mcp/mod.rs
+@@ -72,6 +72,10 @@
+ pub mod server;
+ pub mod weight;
+ pub mod weight_artifact;
++#[cfg(any(target_os = "linux", target_os = "macos"))]
++pub(super) mod weight_atomic_publish;
++#[cfg(all(test, target_os = "macos"))]
++mod weight_atomic_publish_tests;
+ pub mod weight_bellman;
+ pub mod weight_certificate;
+ pub mod weight_config;
+--- a/src/mcp/rea_files.rs
++++ b/src/mcp/rea_files.rs
+@@ -217,6 +217,8 @@
+ 		#[cfg(unix)]
+ 		if private {
+ 			require_private_inode(&metadata)?;
++			#[cfg(target_os = "macos")]
++			super::weight_atomic_publish::require_private_descriptor(&file)?;
+ 		}
+ 		#[cfg(not(unix))]
+ 		if private {
+--- a/src/mcp/rea_files_tests.rs
++++ b/src/mcp/rea_files_tests.rs
+@@ -145,3 +145,36 @@
+ 	std::fs::remove_file(external).expect("unlink external");
+ 	assert!(read_private_bounded(&path, &roots, 256).await.is_ok());
+ }
++
++#[cfg(target_os = "macos")]
++#[tokio::test]
++async fn private_reads_reject_acl_but_public_checkpoint_reads_keep_their_contract() {
++	use std::io::Write;
++	use std::os::unix::fs::OpenOptionsExt;
++	let temp = tempfile::tempdir().unwrap();
++	let path = temp.path().join("source.bin");
++	let mut file = std::fs::OpenOptions::new()
++		.write(true)
++		.create_new(true)
++		.mode(0o600)
++		.open(&path)
++		.unwrap();
++	file.write_all(b"same bytes").unwrap();
++	file.sync_all().unwrap();
++	let roots = [temp.path().to_owned()];
++	assert_eq!(
++		read_private_bounded(&path, &roots, 128).await.unwrap(),
++		b"same bytes"
++	);
++	assert!(std::process::Command::new("/bin/chmod")
++		.args(["+a", "everyone allow read,write"])
++		.arg(&path)
++		.status()
++		.unwrap()
++		.success());
++	assert!(read_private_bounded(&path, &roots, 128).await.is_err());
++	assert_eq!(
++		read_bounded(&path, &roots, 128).await.unwrap(),
++		b"same bytes"
++	);
++}
+--- a/src/mcp/weight_artifact.rs
++++ b/src/mcp/weight_artifact.rs
+@@ -120,6 +120,8 @@
+ 			bail!("native weight store directory must be private and owned");
+ 		}
+ 	}
++	#[cfg(target_os = "macos")]
++	require_private_path(path, &metadata).await?;
+ 	Ok(())
+ }
+ 
+@@ -129,6 +131,8 @@
+ 	#[cfg(unix)]
+ 	options.custom_flags(libc::O_DIRECTORY | libc::O_NOFOLLOW);
+ 	let file = options.open(root).await?.into_std().await;
++	#[cfg(target_os = "macos")]
++	let file = qualify_lock_descriptor(file, None).await?;
+ 	#[cfg(unix)]
+ 	{
+ 		use std::os::fd::AsRawFd;
+@@ -147,7 +151,40 @@
+ 			tokio::time::sleep(Duration::from_millis(20)).await;
+ 		}
+ 	}
++	#[cfg(target_os = "macos")]
++	let file = qualify_lock_descriptor(file, Some(root.to_owned())).await?;
+ 	Ok(file)
++}
++
++#[cfg(target_os = "macos")]
++async fn qualify_lock_descriptor(
++	file: std::fs::File,
++	root: Option<PathBuf>,
++) -> Result<std::fs::File> {
++	// Check the actual flock descriptor, not a previous pathname observation.
++	// Move ownership through the blocking task so cancellation cannot reuse its fd.
++	tokio::task::spawn_blocking(move || {
++		use std::os::unix::fs::{MetadataExt, OpenOptionsExt};
++		let before = file.metadata()?;
++		if !before.is_dir()
++			|| before.mode() & 0o077 != 0
++			|| before.uid() != unsafe { libc::geteuid() }
++		{
++			bail!("native weight lock descriptor must be private and owned");
++		}
++		super::weight_atomic_publish::require_private_descriptor(&file)?;
++		unchanged(&before, &file.metadata()?)?;
++		if let Some(root) = root {
++			let current = std::fs::OpenOptions::new()
++				.read(true)
++				.custom_flags(libc::O_DIRECTORY | libc::O_NOFOLLOW)
++				.open(root)?;
++			unchanged(&before, &current.metadata()?)?;
++			super::weight_atomic_publish::require_private_descriptor(&current)?;
++		}
++		Ok::<_, anyhow::Error>(file)
++	})
++	.await?
+ }
+ 
+ async fn quota(root: &Path, incoming: u64) -> Result<()> {
+@@ -190,7 +227,34 @@
+ 	options.write(true).create_new(true);
+ 	#[cfg(unix)]
+ 	options.mode(0o600).custom_flags(libc::O_NOFOLLOW);
+-	Ok(options.open(path).await?)
++	let file = options.open(path).await?;
++	#[cfg(target_os = "macos")]
++	require_private_tokio(&file).await?;
++	Ok(file)
++}
++
++#[cfg(target_os = "macos")]
++async fn require_private_tokio(file: &tokio::fs::File) -> Result<()> {
++	// The blocking task owns its duplicate. Cancellation cannot leave a raw
++	// descriptor referring to a closed/reused inode.
++	let owned = file.try_clone().await?.into_std().await;
++	tokio::task::spawn_blocking(move || {
++		super::weight_atomic_publish::require_private_descriptor(&owned)
++	})
++	.await??;
++	Ok(())
++}
++
++#[cfg(target_os = "macos")]
++async fn require_private_path(path: &Path, expected: &std::fs::Metadata) -> Result<()> {
++	let file = tokio::fs::OpenOptions::new()
++		.read(true)
++		.custom_flags(libc::O_NOFOLLOW | libc::O_NONBLOCK)
++		.open(path)
++		.await?;
++	unchanged(expected, &file.metadata().await?)?;
++	require_private_tokio(&file).await?;
++	unchanged(expected, &file.metadata().await?)
+ }
+ 
+ async fn copy_bytes(
+@@ -330,6 +394,8 @@
+ 			bail!("retained native weight file must be private, owned and singly linked");
+ 		}
+ 	}
++	#[cfg(target_os = "macos")]
++	require_private_tokio(&file).await?;
+ 	if before.len() != manifest.patch.source_size_bytes || before.len() > MAX_MODEL_BYTES {
+ 		bail!("retained native weight artifact length differs from its manifest");
+ 	}
+@@ -397,7 +463,7 @@
+ }
+ 
+ async fn rename_exclusive(from: &Path, to: &Path) -> Result<()> {
+-	#[cfg(target_os = "linux")]
++	#[cfg(any(target_os = "linux", target_os = "macos"))]
+ 	{
+ 		use std::os::unix::ffi::OsStrExt;
+ 		#[cfg(test)]
+@@ -408,27 +474,20 @@
+ 			#[cfg(test)]
+ 			cohort::before_rename_test_hook(&test_paths.0, &test_paths.1)
+ 				.map_err(std::io::Error::other)?;
+-			let result = unsafe {
+-				libc::renameat2(
+-					libc::AT_FDCWD,
+-					from.as_ptr(),
+-					libc::AT_FDCWD,
+-					to.as_ptr(),
+-					libc::RENAME_NOREPLACE,
+-				)
+-			};
+-			if result != 0 {
+-				return Err(std::io::Error::last_os_error());
+-			}
+-			Ok(())
++			super::weight_atomic_publish::rename_exclusive_at(
++				libc::AT_FDCWD,
++				&from,
++				libc::AT_FDCWD,
++				&to,
++			)
+ 		})
+ 		.await??;
+ 		Ok(())
+ 	}
+-	#[cfg(not(target_os = "linux"))]
++	#[cfg(not(any(target_os = "linux", target_os = "macos")))]
+ 	{
+ 		let _ = (from, to);
+-		bail!("native weight artifact publication currently requires Linux renameat2");
++		bail!("native weight artifact publication requires Linux renameat2 or macOS renameatx_np");
+ 	}
+ }
+ 
+@@ -443,8 +502,8 @@
+ 	parent: Option<String>,
+ 	restored_sha: Option<String>,
+ ) -> Result<Value> {
+-	if !cfg!(target_os = "linux") {
+-		bail!("native weight artifact publication is qualified only on Linux");
++	if !cfg!(any(target_os = "linux", target_os = "macos")) {
++		bail!("native weight artifact publication is supported only on Linux and macOS with exclusive rename");
+ 	}
+ 	if !super::weight_config::valid_sha256(&params.expected_sha256)
+ 		|| params.edits.is_empty()
+@@ -620,6 +679,6 @@
+ 	Ok(serde_json::to_string(&result)?)
+ }
+ 
+-#[cfg(all(test, target_os = "linux"))]
++#[cfg(all(test, any(target_os = "linux", target_os = "macos")))]
+ #[path = "weight_artifact_tests.rs"]
+ mod tests;
+--- a/src/mcp/weight_artifact_tests.rs
++++ b/src/mcp/weight_artifact_tests.rs
+@@ -254,3 +254,87 @@
+ 	.await
+ 	.is_err());
+ }
++
++#[cfg(target_os = "macos")]
++#[tokio::test]
++async fn darwin_private_publication_and_retained_members_refuse_acls() {
++	fn acl(path: &Path, inherit: bool) {
++		let rule = if inherit {
++			"everyone allow read,write,execute,file_inherit,directory_inherit"
++		} else {
++			"everyone allow read,write"
++		};
++		assert!(std::process::Command::new("/bin/chmod")
++			.args(["+a", rule])
++			.arg(path)
++			.status()
++			.unwrap()
++			.success());
++	}
++	// A private-looking child of an ACL-bearing state directory is not admitted.
++	let temp = tempfile::tempdir().unwrap();
++	let state = temp.path().join("state");
++	tokio::fs::create_dir(&state).await.unwrap();
++	acl(&state, true);
++	let source = temp.path().join("parent.safetensors");
++	let original = encoded("F32", &1.0f32.to_le_bytes(), 1);
++	tokio::fs::write(&source, &original).await.unwrap();
++	assert!(apply_with_roots(
++		parameters(
++			&source,
++			&original,
++			&1.0f32.to_le_bytes(),
++			&2.0f32.to_le_bytes()
++		),
++		&[temp.path().to_owned()],
++		&state,
++		None,
++		None
++	)
++	.await
++	.is_err());
++	assert_eq!(tokio::fs::read(&source).await.unwrap(), original);
++
++	for field in ["artifact_path", "manifest_path"] {
++		let temp = tempfile::tempdir().unwrap();
++		let state = temp.path().join("state");
++		let source = temp.path().join("parent.safetensors");
++		tokio::fs::write(&source, &original).await.unwrap();
++		// Source authorization is public/constrained-by-root, not private storage.
++		acl(&source, false);
++		let params = parameters(
++			&source,
++			&original,
++			&1.0f32.to_le_bytes(),
++			&2.0f32.to_le_bytes(),
++		);
++		let receipt = apply_with_roots(
++			params.clone(),
++			&[temp.path().to_owned()],
++			&state,
++			None,
++			None,
++		)
++		.await
++		.unwrap();
++		acl(Path::new(receipt[field].as_str().unwrap()), false);
++		assert!(
++			apply_with_roots(params, &[temp.path().to_owned()], &state, None, None)
++				.await
++				.is_err()
++		);
++	}
++}
++
++#[cfg(target_os = "macos")]
++#[tokio::test]
++async fn darwin_final_lock_descriptor_cannot_bypass_private_acl_admission() {
++	let temp = tempfile::tempdir().unwrap();
++	assert!(std::process::Command::new("/bin/chmod")
++		.args(["+a", "everyone allow read,write,execute"])
++		.arg(temp.path())
++		.status()
++		.unwrap()
++		.success());
++	assert!(lock_store(temp.path()).await.is_err());
++}
+--- a/src/mcp/weight_artifact_cohort.rs
++++ b/src/mcp/weight_artifact_cohort.rs
+@@ -314,6 +314,8 @@
+ 				bail!("cohort journal temporary record must be private and singly linked");
+ 			}
+ 		}
++		#[cfg(target_os = "macos")]
++		super::require_private_path(&temporary, &metadata).await?;
+ 		tokio::fs::remove_file(&temporary).await?;
+ 	}
+ 	let mut file = create_private(&temporary).await?;
+@@ -380,6 +382,8 @@
+ 			bail!("retained cohort must be private, owned and singly linked");
+ 		}
+ 	}
++	#[cfg(target_os = "macos")]
++	super::require_private_tokio(&file).await?;
+ 	if before.len() != manifest.source_size_bytes
+ 		|| file_hash(&mut file, before.len()).await? != manifest.target_sha256
+ 	{
+@@ -420,6 +424,8 @@
+ 					bail!("interrupted cohort stage must contain private single-link files");
+ 				}
+ 			}
++			#[cfg(target_os = "macos")]
++			super::require_private_path(&entry.path(), &meta).await?;
+ 		}
+ 		if tokio::fs::try_exists(stage.join("manifest.json")).await? {
+ 			read_exact_record(&stage.join("manifest.json"), stage, manifest_bytes).await?;
+@@ -439,8 +445,8 @@
+ 	restored_sha: Option<String>,
+ 	interrupt: Boundary,
+ ) -> Result<Value> {
+-	if !cfg!(target_os = "linux") {
+-		bail!("native cohort publication requires Linux");
++	if !cfg!(any(target_os = "linux", target_os = "macos")) {
++		bail!("native cohort publication requires Linux or macOS with exclusive rename");
+ 	}
+ 	validate(&mut params)?;
+ 	let (mut source, before) =
+@@ -524,6 +530,8 @@
+ 		&[
+ 			include_bytes!("weight_artifact_cohort.rs").as_slice(),
+ 			include_bytes!("weight_artifact.rs").as_slice(),
++			include_bytes!("weight_atomic_publish.rs").as_slice(),
++			include_bytes!("rea_files.rs").as_slice(),
+ 			include_bytes!("weight_tensor.rs").as_slice(),
+ 			include_bytes!("weight_norm.rs").as_slice(),
+ 		]
+@@ -615,12 +623,14 @@
+ 	let (file, metadata) =
+ 		super::super::rea_files::open_confined(&root.join(id).join("model.safetensors"), &[root])
+ 			.await?;
++	#[cfg(target_os = "macos")]
++	super::require_private_tokio(&file).await?;
+ 	Ok((file, metadata, saved.target_sha256))
+ }
+ 
+ // The spawned transaction owns BOTH the concurrency permit and the effect
+ // fence. Dropping/timing out the RPC join cannot drop either guard while an
+-// uncancellable renameat2 worker can still execute. No abort handle is exposed.
++// uncancellable exclusive-rename worker can still execute. No abort handle is exposed.
+ async fn retained_transaction<G, F>(guard: G, operation: F) -> Result<Value>
+ where
+ 	G: Send + 'static,
+@@ -730,6 +740,6 @@
+ 	Ok(())
+ }
+ 
+-#[cfg(all(test, target_os = "linux"))]
++#[cfg(all(test, any(target_os = "linux", target_os = "macos")))]
+ #[path = "weight_artifact_cohort_tests.rs"]
+ mod tests;
+--- a/src/mcp/weight_artifact_cohort_tests.rs
++++ b/src/mcp/weight_artifact_cohort_tests.rs
+@@ -366,9 +366,16 @@
+ 			self.0.store(true, Ordering::SeqCst);
+ 		}
+ 	}
+-	let (temp, params) = fixture().await;
+-	let state = temp.path().join("state");
+-	let authority = temp.path().join("authority");
++	let (temp, mut params) = fixture().await;
++	// Darwin may spell its temporary root through /var, which is a symlink.
++	// The real owner fence must keep descriptor-relative O_NOFOLLOW admission.
++	let canonical = tokio::fs::canonicalize(temp.path()).await.unwrap();
++	params.path = canonical
++		.join("base.safetensors")
++		.to_string_lossy()
++		.into_owned();
++	let state = canonical.join("state");
++	let authority = canonical.join("authority");
+ 	private_directory(&state).await.unwrap();
+ 	private_directory(&authority).await.unwrap();
+ 	let lock = authority.join(".owner.lock");
+@@ -398,15 +405,15 @@
+ 		.unwrap()
+ 		.into_std()
+ 		.await;
+-	let root = temp.path().join("state/weight-artifacts-v1");
+-	let marker = temp.path().join("entered");
+-	let release = temp.path().join("release");
++	let root = canonical.join("state/weight-artifacts-v1");
++	let marker = canonical.join("entered");
++	let release = canonical.join("release");
+ 	std::env::set_var("HEPTA_TEST_COHORT_RENAME_ROOT", &root);
+ 	std::env::set_var("HEPTA_TEST_COHORT_RENAME_MARKER", &marker);
+ 	std::env::set_var("HEPTA_TEST_COHORT_RENAME_RELEASE", &release);
+ 	let dropped = Arc::new(AtomicBool::new(false));
+ 	let guard = (OwnerGuard(dropped.clone()), admission);
+-	let roots = vec![temp.path().to_owned()];
++	let roots = vec![canonical.clone()];
+ 	let first = params.clone();
+ 	let caller = tokio::spawn(async move {
+ 		retained_transaction(guard, async move {
+@@ -416,6 +423,12 @@
+ 	});
+ 	let deadline = tokio::time::Instant::now() + Duration::from_secs(10);
+ 	while !marker.exists() {
++		if caller.is_finished() {
++			panic!(
++				"mutation ended before the rename marker: {:?}",
++				caller.await
++			);
++		}
+ 		assert!(tokio::time::Instant::now() < deadline);
+ 		tokio::time::sleep(Duration::from_millis(2)).await;
+ 	}
+@@ -434,8 +447,8 @@
+ 		std::io::ErrorKind::WouldBlock,
+ 		"an actual owner takeover must remain fenced after RPC cancellation"
+ 	);
+-	let state = temp.path().join("state");
+-	let roots = vec![temp.path().to_owned()];
++	let state = canonical.join("state");
++	let roots = vec![canonical.clone()];
+ 	let retry = tokio::spawn(async move {
+ 		apply_with_roots(params, &roots, &state, None, None, Boundary::None).await
+ 	});
+@@ -620,3 +633,45 @@
+ 		true
+ 	);
+ }
++
++#[cfg(target_os = "macos")]
++#[tokio::test]
++async fn darwin_cohort_reuse_and_pending_stage_refuse_extended_acls() {
++	fn acl(path: &Path) {
++		assert!(std::process::Command::new("/bin/chmod")
++			.args(["+a", "everyone allow read,write"])
++			.arg(path)
++			.status()
++			.unwrap()
++			.success());
++	}
++	for field in ["artifact_path", "manifest_path", "intent"] {
++		let (temp, params) = fixture().await;
++		let receipt = apply(&temp, params.clone(), Boundary::None).await.unwrap();
++		let path = if field == "intent" {
++			PathBuf::from(receipt["journal_path"].as_str().unwrap()).join("intent.json")
++		} else {
++			PathBuf::from(receipt[field].as_str().unwrap())
++		};
++		acl(&path);
++		assert!(apply(&temp, params, Boundary::None).await.is_err());
++	}
++	let (temp, params) = fixture().await;
++	assert!(apply(&temp, params.clone(), Boundary::Staged)
++		.await
++		.is_err());
++	let root = temp.path().join("state/weight-artifacts-v1");
++	let stage = std::fs::read_dir(&root)
++		.unwrap()
++		.map(|e| e.unwrap().path())
++		.find(|p| {
++			p.file_name()
++				.unwrap()
++				.to_string_lossy()
++				.starts_with(".pending-cohort-")
++		})
++		.unwrap();
++	acl(&stage.join("model.safetensors"));
++	assert!(apply(&temp, params, Boundary::None).await.is_err());
++	assert!(stage.join("model.safetensors").exists());
++}
+--- /dev/null
++++ b/src/mcp/weight_atomic_publish.rs
+@@ -0,0 +1,182 @@
++// Copyright 2026 Muvon Un Limited
++// Copyright 2026 TrillionniumFoundation
++// SPDX-License-Identifier: Apache-2.0
++//! Exclusive publication only. No overwrite fallback and no live-pointer swap.
++
++use std::ffi::CStr;
++use std::io;
++use std::os::fd::RawFd;
++
++/// Publish one directory entry without replacing any existing destination.
++///
++/// Relative names are anchored by the supplied descriptors. Passing AT_FDCWD
++/// preserves a caller's existing path-based semantics; it does not add confinement.
++/// Unsupported filesystems fail closed. The caller still owns descriptor/path
++/// validation, same-filesystem placement, locking, and all persistence barriers.
++pub(crate) fn rename_exclusive_at(
++	from_dir: RawFd,
++	from: &CStr,
++	to_dir: RawFd,
++	to: &CStr,
++) -> io::Result<()> {
++	#[cfg(target_os = "linux")]
++	let result = unsafe {
++		libc::renameat2(
++			from_dir,
++			from.as_ptr(),
++			to_dir,
++			to.as_ptr(),
++			libc::RENAME_NOREPLACE,
++		)
++	};
++	#[cfg(target_os = "macos")]
++	let result = unsafe {
++		libc::renameatx_np(
++			from_dir,
++			from.as_ptr(),
++			to_dir,
++			to.as_ptr(),
++			libc::RENAME_EXCL,
++		)
++	};
++	#[cfg(not(any(target_os = "linux", target_os = "macos")))]
++	{
++		let _ = (from_dir, from, to_dir, to);
++		return Err(io::Error::new(
++			io::ErrorKind::Unsupported,
++			"exclusive weight publication requires Linux or macOS",
++		));
++	}
++	#[cfg(any(target_os = "linux", target_os = "macos"))]
++	if result == 0 {
++		Ok(())
++	} else {
++		Err(io::Error::last_os_error())
++	}
++}
++
++/// Clear thread-local errno immediately before readdir, whose null result can
++/// mean either end of stream or an error. Callers must read errno immediately.
++pub(crate) fn clear_directory_errno() {
++	#[cfg(target_os = "linux")]
++	unsafe {
++		*libc::__errno_location() = 0;
++	}
++	#[cfg(target_os = "macos")]
++	unsafe {
++		*libc::__error() = 0;
++	}
++}
++
++/// Additional Darwin conditions for an already mode/owner-qualified private
++/// inode. BSD mode bits do not mask extended ACL grants on Darwin, and a volume
++/// mounted with ignored ownership cannot satisfy this admission contract.
++/// Public checkpoint inputs do not use this additional private-storage check.
++pub(crate) fn require_private_descriptor(file: &std::fs::File) -> io::Result<()> {
++	#[cfg(target_os = "macos")]
++	return darwin_privacy::check(file);
++	#[cfg(not(target_os = "macos"))]
++	{
++		let _ = file;
++		Ok(())
++	}
++}
++
++#[cfg(target_os = "macos")]
++mod darwin_privacy {
++	use std::fs::{File, Metadata};
++	use std::io;
++	use std::os::fd::AsRawFd;
++	use std::os::unix::fs::MetadataExt;
++
++	// Public Darwin sys/stat.h filesec_property_t. These opaque filesec pointers
++	// are managed only through the public LibSystem API, never dereferenced here.
++	const FILESEC_ACL: libc::c_int = 5;
++	unsafe extern "C" {
++		fn filesec_init() -> *mut libc::c_void;
++		fn filesec_free(security: *mut libc::c_void);
++		#[cfg_attr(target_arch = "x86_64", link_name = "fstatx_np$INODE64")]
++		fn fstatx_np(
++			fd: libc::c_int,
++			status: *mut libc::stat,
++			security: *mut libc::c_void,
++		) -> libc::c_int;
++		fn filesec_query_property(
++			security: *mut libc::c_void,
++			property: libc::c_int,
++			present: *mut libc::c_int,
++		) -> libc::c_int;
++	}
++
++	struct Security(*mut libc::c_void);
++	impl Drop for Security {
++		fn drop(&mut self) {
++			unsafe {
++				filesec_free(self.0);
++			}
++		}
++	}
++
++	fn unchanged(before: &Metadata, after: &Metadata) -> bool {
++		before.dev() == after.dev()
++			&& before.ino() == after.ino()
++			&& before.mode() == after.mode()
++			&& before.uid() == after.uid()
++			&& before.gid() == after.gid()
++			&& before.nlink() == after.nlink()
++			&& before.len() == after.len()
++			&& before.mtime() == after.mtime()
++			&& before.mtime_nsec() == after.mtime_nsec()
++			&& before.ctime() == after.ctime()
++			&& before.ctime_nsec() == after.ctime_nsec()
++	}
++
++	pub(super) fn check(file: &File) -> io::Result<()> {
++		let before = file.metadata()?;
++		let mut volume = std::mem::MaybeUninit::<libc::statfs>::uninit();
++		if unsafe { libc::fstatfs(file.as_raw_fd(), volume.as_mut_ptr()) } != 0 {
++			return Err(io::Error::last_os_error());
++		}
++		let volume = unsafe { volume.assume_init() };
++		if volume.f_flags & libc::MNT_IGNORE_OWNERSHIP as u32 != 0 {
++			return Err(io::Error::new(
++				io::ErrorKind::PermissionDenied,
++				"private weight storage rejects a volume with ignored ownership",
++			));
++		}
++		let raw = unsafe { filesec_init() };
++		if raw.is_null() {
++			return Err(io::Error::last_os_error());
++		}
++		let security = Security(raw);
++		let mut status = std::mem::MaybeUninit::<libc::stat>::uninit();
++		let result = unsafe { fstatx_np(file.as_raw_fd(), status.as_mut_ptr(), security.0) };
++		if result != 0 {
++			// Capture errno before Security::drop can affect thread-local state.
++			return Err(if result > 0 {
++				io::Error::from_raw_os_error(result)
++			} else {
++				io::Error::last_os_error()
++			});
++		}
++		let mut present = -1;
++		if unsafe { filesec_query_property(security.0, FILESEC_ACL, &mut present) } != 0 {
++			return Err(io::Error::last_os_error());
++		}
++		// A successful fstatx_np can leave a stale errno. Its explicit property
++		// presence result distinguishes absent ACLs from all API failures. Even an
++		// explicitly present empty ACL is outside this conservative profile.
++		if present != 0 {
++			return Err(io::Error::new(
++				io::ErrorKind::PermissionDenied,
++				"private weight storage rejects any extended ACL property",
++			));
++		}
++		if !unchanged(&before, &file.metadata()?) {
++			return Err(io::Error::other(
++				"private inode changed during Darwin security qualification",
++			));
++		}
++		Ok(())
++	}
++}
+--- /dev/null
++++ b/src/mcp/weight_atomic_publish_tests.rs
+@@ -0,0 +1,95 @@
++// Copyright 2026 Muvon Un Limited
++// Copyright 2026 TrillionniumFoundation
++// SPDX-License-Identifier: Apache-2.0
++//! Real Darwin filesystem privacy properties, without touching operator state.
++
++use super::weight_atomic_publish::require_private_descriptor;
++use std::fs::{self, File, OpenOptions};
++use std::os::fd::{AsRawFd, OwnedFd};
++use std::os::unix::fs::{DirBuilderExt, MetadataExt, OpenOptionsExt};
++use std::path::Path;
++use std::process::Command;
++
++fn chmod_acl(path: &Path, specification: &str) {
++	assert!(Command::new("/bin/chmod")
++		.args(["+a", specification])
++		.arg(path)
++		.status()
++		.unwrap()
++		.success());
++}
++
++fn member(path: &Path) -> File {
++	OpenOptions::new()
++		.read(true)
++		.write(true)
++		.create_new(true)
++		.mode(0o600)
++		.open(path)
++		.unwrap()
++}
++
++#[test]
++fn absent_acl_private_file_and_directory_are_admitted() {
++	let temp = tempfile::tempdir().unwrap();
++	let file = member(&temp.path().join("member"));
++	require_private_descriptor(&File::open(temp.path()).unwrap()).unwrap();
++	require_private_descriptor(&file).unwrap();
++}
++
++#[test]
++fn inherited_acl_is_rejected_even_when_bsd_modes_stay_private() {
++	let temp = tempfile::tempdir().unwrap();
++	chmod_acl(
++		temp.path(),
++		"everyone allow read,write,execute,file_inherit,directory_inherit",
++	);
++	let child = temp.path().join("child");
++	fs::DirBuilder::new().mode(0o700).create(&child).unwrap();
++	let file = member(&child.join("member"));
++	let directory = File::open(&child).unwrap();
++	assert_eq!(directory.metadata().unwrap().mode() & 0o777, 0o700);
++	assert_eq!(file.metadata().unwrap().mode() & 0o777, 0o600);
++	assert!(require_private_descriptor(&directory).is_err());
++	assert!(require_private_descriptor(&file).is_err());
++}
++
++#[test]
++fn zero_entry_acl_is_checked_against_its_actual_kernel_presence() {
++	unsafe extern "C" {
++		fn acl_init(count: libc::c_int) -> *mut libc::c_void;
++		fn acl_set_fd_np(fd: libc::c_int, acl: *mut libc::c_void, kind: libc::c_int)
++			-> libc::c_int;
++		fn acl_free(acl: *mut libc::c_void) -> libc::c_int;
++		fn acl_get_fd_np(fd: libc::c_int, kind: libc::c_int) -> *mut libc::c_void;
++	}
++	let temp = tempfile::tempdir().unwrap();
++	let file = member(&temp.path().join("member"));
++	let acl = unsafe { acl_init(0) };
++	assert!(!acl.is_null());
++	let result = unsafe { acl_set_fd_np(file.as_raw_fd(), acl, 0x100) };
++	unsafe {
++		acl_free(acl);
++	}
++	assert_eq!(result, 0);
++	let observed = unsafe { acl_get_fd_np(file.as_raw_fd(), 0x100) };
++	let observed_error = std::io::Error::last_os_error();
++	if observed.is_null() {
++		// APFS normalizes a zero-entry ACL to absence. Do not call that an
++		// explicitly present property or ignore another ACL-query error.
++		assert_eq!(observed_error.raw_os_error(), Some(libc::ENOENT));
++		require_private_descriptor(&file).unwrap();
++	} else {
++		unsafe {
++			acl_free(observed);
++		}
++		assert!(require_private_descriptor(&file).is_err());
++	}
++}
++
++#[test]
++fn actual_nonfilesystem_descriptor_error_is_refused() {
++	let (socket, _peer) = std::os::unix::net::UnixStream::pair().unwrap();
++	let owned: OwnedFd = socket.into();
++	assert!(require_private_descriptor(&File::from(owned)).is_err());
++}
+--- a/src/mcp/weight_guard_journal.rs
++++ b/src/mcp/weight_guard_journal.rs
+@@ -15,19 +15,19 @@
+ 	roots: &[PathBuf],
+ 	state: &Path,
+ ) -> Result<Value> {
+-	#[cfg(target_os = "linux")]
++	#[cfg(any(target_os = "linux", target_os = "macos"))]
+ 	{
+-		linux::evaluate(params, roots, state).await
+-	}
+-	#[cfg(not(target_os = "linux"))]
++		platform::evaluate(params, roots, state).await
++	}
++	#[cfg(not(any(target_os = "linux", target_os = "macos")))]
+ 	{
+ 		let _ = (params, roots, state);
+-		bail!("durable guarded weight requests require Linux");
++		bail!("durable guarded weight requests require Linux or macOS with exclusive rename");
+ 	}
+ }
+ 
+-#[cfg(target_os = "linux")]
+-mod linux {
++#[cfg(any(target_os = "linux", target_os = "macos"))]
++mod platform {
+ 	use super::*;
+ 	use anyhow::{anyhow, Context};
+ 	use serde::Serialize;
+@@ -87,6 +87,10 @@
+ 			("forward", include_bytes!("weight_forward.rs").as_slice()),
+ 			("tensor", include_bytes!("weight_tensor.rs").as_slice()),
+ 			("artifact", include_bytes!("weight_artifact.rs").as_slice()),
++			(
++				"atomic_publish",
++				include_bytes!("weight_atomic_publish.rs").as_slice(),
++			),
+ 			("config", include_bytes!("weight_config.rs").as_slice()),
+ 			("rea_files", include_bytes!("rea_files.rs").as_slice()),
+ 			("rea_model", include_bytes!("rea_model.rs").as_slice()),
+@@ -170,10 +174,11 @@
+ 		if !m.is_dir() || m.uid() != unsafe { libc::geteuid() } || m.mode() & 0o777 != 0o700 {
+ 			bail!("guard journal directory must be owned mode 0700");
+ 		}
++		super::super::weight_atomic_publish::require_private_descriptor(file)?;
+ 		Ok(())
+ 	}
+ 
+-	fn owned_file(meta: &Metadata) -> Result<()> {
++	fn owned_file(meta: &Metadata, file: &File) -> Result<()> {
+ 		if !meta.is_file()
+ 			|| meta.uid() != unsafe { libc::geteuid() }
+ 			|| meta.mode() & 0o777 != 0o600
+@@ -181,6 +186,7 @@
+ 		{
+ 			bail!("guard journal file must be owned, regular, single-linked mode 0600");
+ 		}
++		super::super::weight_atomic_publish::require_private_descriptor(file)?;
+ 		Ok(())
+ 	}
+ 
+@@ -241,18 +247,12 @@
+ 	fn rename_exclusive(from_dir: &File, from: &str, to_dir: &File, to: &str) -> Result<()> {
+ 		let from = CString::new(from)?;
+ 		let to = CString::new(to)?;
+-		if unsafe {
+-			libc::renameat2(
+-				from_dir.as_raw_fd(),
+-				from.as_ptr(),
+-				to_dir.as_raw_fd(),
+-				to.as_ptr(),
+-				libc::RENAME_NOREPLACE,
+-			)
+-		} != 0
+-		{
+-			return Err(std::io::Error::last_os_error().into());
+-		}
++		super::super::weight_atomic_publish::rename_exclusive_at(
++			from_dir.as_raw_fd(),
++			&from,
++			to_dir.as_raw_fd(),
++			&to,
++		)?;
+ 		Ok(())
+ 	}
+ 
+@@ -289,9 +289,7 @@
+ 		let stream = Stream(raw);
+ 		let mut result = Vec::new();
+ 		loop {
+-			unsafe {
+-				*libc::__errno_location() = 0;
+-			}
++			super::super::weight_atomic_publish::clear_directory_errno();
+ 			let entry = unsafe { libc::readdir(stream.0) };
+ 			if entry.is_null() {
+ 				let error = std::io::Error::last_os_error();
+@@ -327,7 +325,7 @@
+ 			Err(error) => return Err(error),
+ 		};
+ 		let before = file.metadata()?;
+-		owned_file(&before)?;
++		owned_file(&before, &file)?;
+ 		if before.len() > max as u64 {
+ 			bail!("guard journal record byte cap exceeded");
+ 		}
+@@ -350,7 +348,7 @@
+ 			libc::O_WRONLY | libc::O_CREAT | libc::O_EXCL,
+ 			0o600,
+ 		)?;
+-		owned_file(&file.metadata()?)?;
++		owned_file(&file.metadata()?, &file)?;
+ 		file.write_all(bytes)?;
+ 		file.sync_all()?;
+ 		drop(file);
+@@ -448,7 +446,7 @@
+ 					}
+ 					let file = open_at(&dir, &member, libc::O_RDONLY, 0)?;
+ 					let meta = file.metadata()?;
+-					owned_file(&meta)?;
++					owned_file(&meta, &file)?;
+ 					if meta.len() > MAX_RECORD_BYTES as u64 {
+ 						bail!("guard journal member exceeds byte cap");
+ 					}
+@@ -926,6 +924,6 @@
+ 	}
+ }
+ 
+-#[cfg(all(test, target_os = "linux"))]
++#[cfg(all(test, any(target_os = "linux", target_os = "macos")))]
+ #[path = "weight_guard_journal_tests.rs"]
+ mod tests;
+--- a/src/mcp/weight_guard_journal_tests.rs
++++ b/src/mcp/weight_guard_journal_tests.rs
+@@ -48,9 +48,12 @@
+ fn fixture() -> (tempfile::TempDir, Case, Vec<u8>) {
+ 	let temp = tempfile::tempdir().unwrap();
+ 	fs::set_permissions(temp.path(), fs::Permissions::from_mode(0o700)).unwrap();
+-	let state = temp.path().join("state");
++	// Darwin temp roots can begin with /var, a symlink. Keep production
++	// descriptor walking strict and bind this fixture to its physical directory.
++	let canonical = fs::canonicalize(temp.path()).unwrap();
++	let state = canonical.join("state");
+ 	mkdir(&state);
+-	let source = temp.path().join("parent.safetensors");
++	let source = canonical.join("parent.safetensors");
+ 	let mut header =
+ 		serde_json::to_vec(&json!({"weight":{"dtype":"F32","shape":[1,2],"data_offsets":[0,8]}}))
+ 			.unwrap();
+@@ -65,7 +68,7 @@
+ 	let params = GuardedPatchParams {
+ 		patch: PatchTensorParams {
+ 			path: source.to_string_lossy().into_owned(),
+-			expected_sha256: linux::digest(&original),
++			expected_sha256: platform::digest(&original),
+ 			tensor_name: "weight".into(),
+ 			edits: vec![ExactElementEdit {
+ 				index: 0,
+@@ -84,7 +87,7 @@
+ 	};
+ 	let case = Case {
+ 		params,
+-		roots: vec![temp.path().to_owned()],
++		roots: vec![canonical],
+ 		state,
+ 	};
+ 	private_write(
+@@ -101,7 +104,7 @@
+ }
+ 
+ fn entries(case: &Case) -> Vec<PathBuf> {
+-	let root = case.state.join(linux::ROOT_NAME);
++	let root = case.state.join(platform::ROOT_NAME);
+ 	if !root.exists() {
+ 		return Vec::new();
+ 	}
+@@ -168,8 +171,9 @@
+ #[test]
+ fn canonical_identity_binds_full_request_roots_state_and_named_semantics() {
+ 	let (_temp, case, _) = fixture();
+-	let hash =
+-		|c: &Case| linux::digest(&linux::canonical_request(&c.params, &c.roots, &c.state).unwrap());
++	let hash = |c: &Case| {
++		platform::digest(&platform::canonical_request(&c.params, &c.roots, &c.state).unwrap())
++	};
+ 	let baseline = hash(&case);
+ 	let mut mutations = Vec::new();
+ 	let mut c = case.clone();
+@@ -212,7 +216,7 @@
+ 	mutations.push(c);
+ 	assert!(mutations.iter().all(|c| hash(c) != baseline));
+ 	let v: Value = serde_json::from_slice(
+-		&linux::canonical_request(&case.params, &case.roots, &case.state).unwrap(),
++		&platform::canonical_request(&case.params, &case.roots, &case.state).unwrap(),
+ 	)
+ 	.unwrap();
+ 	for name in [
+@@ -221,6 +225,7 @@
+ 		"forward",
+ 		"tensor",
+ 		"artifact",
++		"atomic_publish",
+ 		"journal",
+ 		"cargo_lock",
+ 	] {
+@@ -270,13 +275,13 @@
+ 	fs::set_permissions(&case.state, fs::Permissions::from_mode(0o700)).unwrap();
+ 	let outside = temp.path().join("elsewhere");
+ 	mkdir(&outside);
+-	symlink(&outside, case.state.join(linux::ROOT_NAME)).unwrap();
+-	assert!(
+-		evaluate_with_roots(case.params.clone(), &case.roots, &case.state)
+-			.await
+-			.is_err()
+-	);
+-	fs::remove_file(case.state.join(linux::ROOT_NAME)).unwrap();
++	symlink(&outside, case.state.join(platform::ROOT_NAME)).unwrap();
++	assert!(
++		evaluate_with_roots(case.params.clone(), &case.roots, &case.state)
++			.await
++			.is_err()
++	);
++	fs::remove_file(case.state.join(platform::ROOT_NAME)).unwrap();
+ 	let passed = run(&case).await;
+ 	assert_eq!(passed["accepted"], true);
+ 	let dir = entries(&case).pop().unwrap();
+@@ -336,7 +341,7 @@
+ 	let mut saved: Value = serde_json::from_slice(&fs::read(&path).unwrap()).unwrap();
+ 	saved["semantic_result"]["guard"]["primary_after"] = json!(999);
+ 	// Even a self-consistent unkeyed envelope cannot replace current evaluation.
+-	saved["semantic_sha256"] = json!(linux::digest(
++	saved["semantic_sha256"] = json!(platform::digest(
+ 		&serde_json::to_vec(&saved["semantic_result"]).unwrap()
+ 	));
+ 	fs::write(&path, serde_json::to_vec(&saved).unwrap()).unwrap();
+@@ -355,9 +360,9 @@
+ #[tokio::test]
+ async fn count_quota_and_abandoned_bytes_are_bounded() {
+ 	let (_temp, case, _) = fixture();
+-	let root = case.state.join(linux::ROOT_NAME);
++	let root = case.state.join(platform::ROOT_NAME);
+ 	mkdir(&root);
+-	for i in 0..linux::MAX_ENTRIES {
++	for i in 0..platform::MAX_ENTRIES {
+ 		mkdir(&root.join(format!(".pending-entry-{i}")));
+ 	}
+ 	let error = evaluate_with_roots(case.params.clone(), &case.roots, &case.state)
+@@ -366,7 +371,7 @@
+ 	assert!(error.to_string().contains("quota"));
+ 	assert_eq!(artifact_count(&case), 0);
+ 	let (_temp, case, _) = fixture();
+-	let root = case.state.join(linux::ROOT_NAME);
++	let root = case.state.join(platform::ROOT_NAME);
+ 	mkdir(&root);
+ 	for i in 0..64 {
+ 		let stage = root.join(format!(".pending-entry-{i}"));
+@@ -636,3 +641,40 @@
+         "owner_killed_signal":libc::SIGKILL,"fresh_process_recovery_verified":true})
+ 	);
+ }
++
++#[cfg(target_os = "macos")]
++#[tokio::test]
++async fn darwin_journal_private_state_and_completion_refuse_extended_acls() {
++	fn acl(path: &Path, inherit: bool) {
++		let rule = if inherit {
++			"everyone allow read,write,execute,file_inherit,directory_inherit"
++		} else {
++			"everyone allow read,write"
++		};
++		assert!(Command::new("/bin/chmod")
++			.args(["+a", rule])
++			.arg(path)
++			.status()
++			.unwrap()
++			.success());
++	}
++	let (_temp, case, _) = fixture();
++	acl(&case.state, true);
++	assert!(
++		evaluate_with_roots(case.params.clone(), &case.roots, &case.state)
++			.await
++			.is_err()
++	);
++	assert_eq!(artifact_count(&case), 0);
++
++	let (_temp, case, _) = fixture();
++	acl(Path::new(&case.params.patch.path), false);
++	assert_eq!(run(&case).await["accepted"], true);
++	let entry = entries(&case).pop().unwrap();
++	acl(&entry.join("completion.json"), false);
++	assert!(
++		evaluate_with_roots(case.params.clone(), &case.roots, &case.state)
++			.await
++			.is_err()
++	);
++}

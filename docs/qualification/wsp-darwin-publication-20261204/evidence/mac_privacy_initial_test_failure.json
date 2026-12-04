@@ -1,0 +1,52 @@
+{
+  "reason": "qualify Darwin ACL and volume ownership gate on exact native helper",
+  "records": [
+    {
+      "argv": [
+        "<operator-home>/.rustup/toolchains/1.98.0-aarch64-apple-darwin/bin/rustfmt",
+        "--edition",
+        "2024",
+        "--config",
+        "hard_tabs=true,max_width=100",
+        "src/main.rs",
+        "src/qualification.rs",
+        "src/weight_atomic_publish.rs"
+      ],
+      "exit_code": 0,
+      "elapsed_seconds": 0.11542895899999998,
+      "stdout": "",
+      "stderr": ""
+    },
+    {
+      "argv": [
+        "<operator-home>/.rustup/toolchains/1.98.0-aarch64-apple-darwin/bin/cargo",
+        "build",
+        "--locked",
+        "--offline"
+      ],
+      "exit_code": 0,
+      "elapsed_seconds": 0.554453792,
+      "stdout": "",
+      "stderr": "   Compiling hepta-darwin-publication-qualification v0.1.0 (<operator-home>/hepta-wsp-darwin-119312d02645-20261204)\n    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.54s\n"
+    },
+    {
+      "argv": [
+        "/usr/bin/python3",
+        "<operator-home>/hepta-wsp-darwin-119312d02645-20261204/run_privacy_qualification.py",
+        "--binary",
+        "<operator-home>/hepta-wsp-darwin-119312d02645-20261204/target/debug/hepta-darwin-publication-qualification",
+        "--root",
+        "<operator-home>/hepta-wsp-darwin-119312d02645-20261204/privacy-qualification-001"
+      ],
+      "exit_code": 1,
+      "elapsed_seconds": 1.5158637500000003,
+      "stdout": "",
+      "stderr": "Traceback (most recent call last):\n  File \"<operator-home>/hepta-wsp-darwin-119312d02645-20261204/run_privacy_qualification.py\", line 78, in <module>\n    main()\n  File \"<operator-home>/hepta-wsp-darwin-119312d02645-20261204/run_privacy_qualification.py\", line 62, in main\n    probe(empty,False,'explicit_empty_acl_property')\n  File \"<operator-home>/hepta-wsp-darwin-119312d02645-20261204/run_privacy_qualification.py\", line 28, in probe\n    assert (p.returncode==0)==passes,record\nAssertionError: {'case': 'explicit_empty_acl_property', 'exit_code': 0, 'stdout': '{\\n  \"accepted\": true,\\n  \"stat_size\": 144\\n}\\n', 'stderr': '', 'expected_acceptance': False, 'observed_mode': '0o600'}\n"
+    }
+  ],
+  "source_sha256": {
+    "src/weight_atomic_publish.rs": "d9bec3f52c91713a51c5d5f28183898539b81c19952a4cddae670061e1cc835c",
+    "src/qualification.rs": "1d7b5b436dd9bdf8a2f009e880524ab7e79e6a0e29804eb5b0b808a98f928e5c",
+    "run_privacy_qualification.py": "2619e685b4717fe204cbf259a6bf7c2d4193ea01809c639fc82f5974efdeeaf0"
+  }
+}

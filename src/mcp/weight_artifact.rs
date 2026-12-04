@@ -120,6 +120,8 @@ async fn verify_private_directory(path: &Path) -> Result<()> {
 			bail!("native weight store directory must be private and owned");
 		}
 	}
+	#[cfg(target_os = "macos")]
+	require_private_path(path, &metadata).await?;
 	Ok(())
 }
 
@@ -129,6 +131,8 @@ async fn lock_store(root: &Path) -> Result<std::fs::File> {
 	#[cfg(unix)]
 	options.custom_flags(libc::O_DIRECTORY | libc::O_NOFOLLOW);
 	let file = options.open(root).await?.into_std().await;
+	#[cfg(target_os = "macos")]
+	let file = qualify_lock_descriptor(file, None).await?;
 	#[cfg(unix)]
 	{
 		use std::os::fd::AsRawFd;
@@ -147,7 +151,40 @@ async fn lock_store(root: &Path) -> Result<std::fs::File> {
 			tokio::time::sleep(Duration::from_millis(20)).await;
 		}
 	}
+	#[cfg(target_os = "macos")]
+	let file = qualify_lock_descriptor(file, Some(root.to_owned())).await?;
 	Ok(file)
+}
+
+#[cfg(target_os = "macos")]
+async fn qualify_lock_descriptor(
+	file: std::fs::File,
+	root: Option<PathBuf>,
+) -> Result<std::fs::File> {
+	// Check the actual flock descriptor, not a previous pathname observation.
+	// Move ownership through the blocking task so cancellation cannot reuse its fd.
+	tokio::task::spawn_blocking(move || {
+		use std::os::unix::fs::{MetadataExt, OpenOptionsExt};
+		let before = file.metadata()?;
+		if !before.is_dir()
+			|| before.mode() & 0o077 != 0
+			|| before.uid() != unsafe { libc::geteuid() }
+		{
+			bail!("native weight lock descriptor must be private and owned");
+		}
+		super::weight_atomic_publish::require_private_descriptor(&file)?;
+		unchanged(&before, &file.metadata()?)?;
+		if let Some(root) = root {
+			let current = std::fs::OpenOptions::new()
+				.read(true)
+				.custom_flags(libc::O_DIRECTORY | libc::O_NOFOLLOW)
+				.open(root)?;
+			unchanged(&before, &current.metadata()?)?;
+			super::weight_atomic_publish::require_private_descriptor(&current)?;
+		}
+		Ok::<_, anyhow::Error>(file)
+	})
+	.await?
 }
 
 async fn quota(root: &Path, incoming: u64) -> Result<()> {
@@ -190,7 +227,34 @@ async fn create_private(path: &Path) -> Result<tokio::fs::File> {
 	options.write(true).create_new(true);
 	#[cfg(unix)]
 	options.mode(0o600).custom_flags(libc::O_NOFOLLOW);
-	Ok(options.open(path).await?)
+	let file = options.open(path).await?;
+	#[cfg(target_os = "macos")]
+	require_private_tokio(&file).await?;
+	Ok(file)
+}
+
+#[cfg(target_os = "macos")]
+async fn require_private_tokio(file: &tokio::fs::File) -> Result<()> {
+	// The blocking task owns its duplicate. Cancellation cannot leave a raw
+	// descriptor referring to a closed/reused inode.
+	let owned = file.try_clone().await?.into_std().await;
+	tokio::task::spawn_blocking(move || {
+		super::weight_atomic_publish::require_private_descriptor(&owned)
+	})
+	.await??;
+	Ok(())
+}
+
+#[cfg(target_os = "macos")]
+async fn require_private_path(path: &Path, expected: &std::fs::Metadata) -> Result<()> {
+	let file = tokio::fs::OpenOptions::new()
+		.read(true)
+		.custom_flags(libc::O_NOFOLLOW | libc::O_NONBLOCK)
+		.open(path)
+		.await?;
+	unchanged(expected, &file.metadata().await?)?;
+	require_private_tokio(&file).await?;
+	unchanged(expected, &file.metadata().await?)
 }
 
 async fn copy_bytes(
@@ -330,6 +394,8 @@ async fn open_manifest_model(
 			bail!("retained native weight file must be private, owned and singly linked");
 		}
 	}
+	#[cfg(target_os = "macos")]
+	require_private_tokio(&file).await?;
 	if before.len() != manifest.patch.source_size_bytes || before.len() > MAX_MODEL_BYTES {
 		bail!("retained native weight artifact length differs from its manifest");
 	}
@@ -397,7 +463,7 @@ async fn find_reusable(
 }
 
 async fn rename_exclusive(from: &Path, to: &Path) -> Result<()> {
-	#[cfg(target_os = "linux")]
+	#[cfg(any(target_os = "linux", target_os = "macos"))]
 	{
 		use std::os::unix::ffi::OsStrExt;
 		#[cfg(test)]
@@ -408,27 +474,20 @@ async fn rename_exclusive(from: &Path, to: &Path) -> Result<()> {
 			#[cfg(test)]
 			cohort::before_rename_test_hook(&test_paths.0, &test_paths.1)
 				.map_err(std::io::Error::other)?;
-			let result = unsafe {
-				libc::renameat2(
-					libc::AT_FDCWD,
-					from.as_ptr(),
-					libc::AT_FDCWD,
-					to.as_ptr(),
-					libc::RENAME_NOREPLACE,
-				)
-			};
-			if result != 0 {
-				return Err(std::io::Error::last_os_error());
-			}
-			Ok(())
+			super::weight_atomic_publish::rename_exclusive_at(
+				libc::AT_FDCWD,
+				&from,
+				libc::AT_FDCWD,
+				&to,
+			)
 		})
 		.await??;
 		Ok(())
 	}
-	#[cfg(not(target_os = "linux"))]
+	#[cfg(not(any(target_os = "linux", target_os = "macos")))]
 	{
 		let _ = (from, to);
-		bail!("native weight artifact publication currently requires Linux renameat2");
+		bail!("native weight artifact publication requires Linux renameat2 or macOS renameatx_np");
 	}
 }
 
@@ -443,8 +502,8 @@ pub(super) async fn apply_with_roots(
 	parent: Option<String>,
 	restored_sha: Option<String>,
 ) -> Result<Value> {
-	if !cfg!(target_os = "linux") {
-		bail!("native weight artifact publication is qualified only on Linux");
+	if !cfg!(any(target_os = "linux", target_os = "macos")) {
+		bail!("native weight artifact publication is supported only on Linux and macOS with exclusive rename");
 	}
 	if !super::weight_config::valid_sha256(&params.expected_sha256)
 		|| params.edits.is_empty()
@@ -620,6 +679,6 @@ pub async fn restore(params: RestoreParams) -> Result<String> {
 	Ok(serde_json::to_string(&result)?)
 }
 
-#[cfg(all(test, target_os = "linux"))]
+#[cfg(all(test, any(target_os = "linux", target_os = "macos")))]
 #[path = "weight_artifact_tests.rs"]
 mod tests;

@@ -145,3 +145,36 @@ async fn private_read_policy_is_bound_to_the_open_fd_not_an_earlier_path_stat() 
 	std::fs::remove_file(external).expect("unlink external");
 	assert!(read_private_bounded(&path, &roots, 256).await.is_ok());
 }
+
+#[cfg(target_os = "macos")]
+#[tokio::test]
+async fn private_reads_reject_acl_but_public_checkpoint_reads_keep_their_contract() {
+	use std::io::Write;
+	use std::os::unix::fs::OpenOptionsExt;
+	let temp = tempfile::tempdir().unwrap();
+	let path = temp.path().join("source.bin");
+	let mut file = std::fs::OpenOptions::new()
+		.write(true)
+		.create_new(true)
+		.mode(0o600)
+		.open(&path)
+		.unwrap();
+	file.write_all(b"same bytes").unwrap();
+	file.sync_all().unwrap();
+	let roots = [temp.path().to_owned()];
+	assert_eq!(
+		read_private_bounded(&path, &roots, 128).await.unwrap(),
+		b"same bytes"
+	);
+	assert!(std::process::Command::new("/bin/chmod")
+		.args(["+a", "everyone allow read,write"])
+		.arg(&path)
+		.status()
+		.unwrap()
+		.success());
+	assert!(read_private_bounded(&path, &roots, 128).await.is_err());
+	assert_eq!(
+		read_bounded(&path, &roots, 128).await.unwrap(),
+		b"same bytes"
+	);
+}
