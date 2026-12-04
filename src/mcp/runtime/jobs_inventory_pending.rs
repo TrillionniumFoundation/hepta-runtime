@@ -512,8 +512,8 @@ fn start(
 ) -> Result<String> {
 	let pending = admit(
 		cache,
-		Pending::new(root, params.host.as_deref(), &work, request)?,
-		request,
+		Pending::new(root, params.host.as_deref(), &work, request.clone())?,
+		request.clone(),
 	)?;
 	if let Err(error) = request.check() {
 		drop(work);
@@ -618,6 +618,9 @@ fn consume_observation(
 			.map_err(|_| anyhow::anyhow!("inventory snapshot cache unavailable"))?;
 		check()?;
 		if more {
+			// Publish the invalidator before the token can enter the cache.
+			// Outer dispatch expiry can then revoke even an already inserted page.
+			request.track_invalidation(snapshot.invalidated.clone())?;
 			let token = snapshot.token.clone();
 			retire(&mut state, pending);
 			state.insert(*snapshot, Instant::now())?;
@@ -645,6 +648,10 @@ fn consume_observation(
 			.lock()
 			.map_err(|_| anyhow::anyhow!("inventory snapshot cache unavailable"))?;
 		retire(&mut state, pending);
+	}
+	#[cfg(test)]
+	if output.is_ok() {
+		claim_cleanup_tests::before_cleanup(&pending.root);
 	}
 	output
 }
@@ -713,7 +720,10 @@ pub(super) fn resume(
 				))
 			} else {
 				prepare_validation_page(&snapshot, params, &after, interval).and_then(|bounded| {
-					request.check()?;
+					// Register before the serialized lease commit. A late worker
+					// check or outer async timeout invalidates this whole snapshot,
+					// including a lease committed just before the timeout.
+					request.track_invalidation(snapshot.invalidated.clone())?;
 					snapshot.consume_validation(
 						validated,
 						interval,

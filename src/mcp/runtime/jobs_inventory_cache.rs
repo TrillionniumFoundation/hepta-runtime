@@ -50,7 +50,7 @@ struct Snapshot {
 	created: Instant,
 	observation: ObservationInterval,
 	retained_bytes: usize,
-	invalidated: AtomicBool,
+	invalidated: Arc<AtomicBool>,
 	lease: Mutex<Lease>,
 }
 
@@ -161,6 +161,8 @@ impl Snapshot {
 		// All retained payloads have concrete capacities. No private arguments,
 		// original JSON buffers or unbounded Value trees survive the observation.
 		std::mem::size_of::<Self>()
+			// Shared flag plus Arc strong/weak counts and pointer alignment.
+			+ 3 * std::mem::size_of::<usize>()
 			+ self.root.capacity()
 			+ self.host.as_ref().map_or(0, String::capacity)
 			+ self.token.capacity()
@@ -366,7 +368,7 @@ fn snapshot_from_rows(
 		created,
 		observation,
 		retained_bytes: 0,
-		invalidated: AtomicBool::new(false),
+		invalidated: Arc::new(AtomicBool::new(false)),
 		lease: Mutex::new(Lease {
 			validated: created,
 			validated_unix_ms: observation.completed_unix_ms,
@@ -561,7 +563,7 @@ pub(super) fn list_started(
 		params,
 		InventoryLimits::default(),
 		SNAPSHOTS.get_or_init(|| Arc::new(Mutex::new(SnapshotCache::default()))),
-		request,
+		request.clone(),
 	);
 	request.check()?;
 	result

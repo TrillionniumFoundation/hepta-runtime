@@ -31,14 +31,14 @@ fn request() -> ProcessListPageParams {
 }
 
 fn with_elapsed(elapsed: Duration) -> InventoryRequestStart {
-	InventoryRequestStart {
-		started: Instant::now() - elapsed,
-		unix_ms: now_ms()
+	InventoryRequestStart::at(
+		Instant::now() - elapsed,
+		now_ms()
 			.checked_sub(elapsed.as_millis())
 			.unwrap()
 			.try_into()
 			.unwrap(),
-	}
+	)
 }
 
 fn pending_request(initial: &str) -> ProcessListPageParams {
@@ -105,7 +105,7 @@ fn background_work_inherits_dispatch_time_without_restarting_the_clock() {
 			..InventoryLimits::default()
 		},
 		&cache,
-		clock,
+		clock.clone(),
 	)
 	.unwrap();
 	gate.wait();
@@ -134,8 +134,14 @@ fn on_time_result_remains_readable_after_its_work_deadline() {
 	let (_owner, root) = fixture();
 	let cache = Arc::new(Mutex::new(SnapshotCache::default()));
 	let clock = with_elapsed(MAX_OBSERVATION_TIME - Duration::from_secs(2));
-	let first =
-		request_at_started(&root, &request(), InventoryLimits::default(), &cache, clock).unwrap();
+	let first = request_at_started(
+		&root,
+		&request(),
+		InventoryLimits::default(),
+		&cache,
+		clock.clone(),
+	)
+	.unwrap();
 	tests::wait_finished(&cache);
 	assert!(clock.check().is_ok());
 	std::thread::sleep(
