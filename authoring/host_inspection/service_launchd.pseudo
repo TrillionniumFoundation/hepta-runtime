@@ -1,0 +1,120 @@
+def result(s:readbuf,o:mutbuf,w:mutbuf) -> u32:
+    if length(s)<64 or read64(s,0)!=REQUEST or read64(s,8)!=1 or read64(s,56)!=0:
+        return INVALID
+    name=read64(s,16)
+    kind=read64(s,24)
+    outlen=read64(s,40)
+    errlen=read64(s,48)
+    remaining=length(s)-64
+    if kind>3 or name>remaining:
+        return INVALID
+    remaining=remaining-name
+    if outlen>remaining:
+        return INVALID
+    remaining=remaining-outlen
+    if errlen!=remaining or valid_name(s,64,name)==False:
+        return INVALID
+    if length(w)<length(s)+2048:
+        return SHORT
+    clear(w,0,2048)
+    put(w,32,name)
+    put(w,64,kind)
+    put(w,72,read64(s,32))
+    copy_range(w,s,1024,64,name)
+    if kind==0:
+        if utf8(s,64+name,outlen)==0 or utf8(s,64+name+outlen,errlen)==0:
+            put(w,64,2)
+        else:
+            n=normalize(s,w,64+name,outlen,2048)
+            put(w,80,2048)
+            put(w,88,n)
+            m=normalize(s,w,64+name+outlen,errlen,2048+n)
+            put(w,96,2048+n)
+            put(w,104,m)
+            trim_stdout(w)
+            trim_stderr(w)
+    put(w,0,64)
+    put(w,16,0)
+    render_mac(o,w)
+    required=get(w,0)
+    if required>length(o):
+        return SHORT
+    put(w,0,64)
+    put(w,16,1)
+    render_mac(o,w)
+    clear(o,0,64)
+    put(o,0,RESPONSE)
+    put(o,8,required-64)
+    return required
+
+def character_prefix(w:mutbuf,at:u64,n:u64,count:u64) -> u64:
+    end=at+n
+    cursor=at
+    seen=0
+    while cursor<end and seen<count:
+        cursor=cursor+width(w,cursor)
+        seen=seen+1
+    return cursor-at
+
+def trim_stdout(w:mutbuf) -> u64:
+    at=get(w,80)
+    n=get(w,88)
+    end=at+n
+    cursor=at
+    count=0
+    while cursor<end:
+        cursor=cursor+width(w,cursor)
+        count=count+1
+    if count>65536:
+        skipped=character_prefix(w,at,n,count-65536)
+        put(w,80,at+skipped)
+        put(w,88,n-skipped)
+    return 0
+
+def trim_stderr(w:mutbuf) -> u64:
+    at=get(w,96)
+    n=character_prefix(w,at,get(w,104),2048)
+    end=at+n
+    while at<end and whitespace(point(w,at)):
+        at=at+width(w,at)
+    cursor=at
+    last=at
+    while cursor<end:
+        c=point(w,cursor)
+        cursor=cursor+width(w,cursor)
+        if whitespace(c)==False:
+            last=cursor
+    put(w,96,at)
+    put(w,104,last-at)
+    return 0
+
+def render_mac(o:mutbuf,w:mutbuf) -> u64:
+    emit(o,w,123)
+    kind=get(w,64)
+    if kind!=0:
+        literal(o,w,10)
+        if kind==1:
+            literal(o,w,12)
+        elif kind==2:
+            literal(o,w,13)
+        else:
+            literal(o,w,14)
+        emit(o,w,44)
+    literal(o,w,15)
+    if kind==0:
+        number(o,w,get(w,72))
+    else:
+        literal(o,w,3)
+    literal(o,w,22)
+    text(o,w,1024,get(w,32))
+    literal(o,w,16)
+    if kind==0 and get(w,72)==0:
+        literal(o,w,2)
+    else:
+        literal(o,w,1)
+    mac_literal(o,w,1)
+    text(o,w,get(w,96),get(w,104))
+    mac_literal(o,w,2)
+    text(o,w,get(w,80),get(w,88))
+    emit(o,w,125)
+    return 0
