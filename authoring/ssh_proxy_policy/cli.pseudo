@@ -4,10 +4,15 @@ def cli(s:readbuf, o:mutbuf, w:mutbuf) -> u32:
     if length(s) < CLI_HEADER:
         return INVALID
     argc = load(s, 8)
-    if argc > (length(s) - CLI_HEADER) // 16:
+    terminal = load(s, 0) == CLI_TERMINAL
+    rows = choose(terminal, CLI_TTY_HEADER, CLI_HEADER)
+    argv = rows + choose(terminal, CLI_ENV_COUNT * 16, 0)
+    if length(s) < argv or argc > (length(s) - argv) // 16:
         return INVALID
-    raw = CLI_HEADER + argc * 16
-    if valid_argv(s, argc, raw) == False:
+    if terminal and (load(s, 16) > 65535 or load(s, 24) > 1):
+        return INVALID
+    raw = argv + argc * 16
+    if valid_argv(s, rows, raw) == False:
         return INVALID
     raw_size = length(s) - raw
     if raw_size > CLI_MAX_RAW:
@@ -18,12 +23,17 @@ def cli(s:readbuf, o:mutbuf, w:mutbuf) -> u32:
         return CAPACITY
     initial_literals(w)
     initial_decimal_zeroes(w)
+    initial_help(w)
+    put(w, CLI_WIDTH, 78)
+    put(w, CLI_COLOR, 0)
+    if terminal:
+        terminal_layout(s, w)
     put(w, CLI_PATH, 0)
     put(w, CLI_PEER, 0)
     put(w, CLI_PORT, NONE)
     put(w, CLI_MODE, 0)
     put(w, CLI_VERBOSE, 0)
-    packed = parse_cli(s, w, argc)
+    packed = parse_cli(s, w, argc, argv)
     status = packed & 3
     end = packed >> 2
     size = end - BEGIN
@@ -39,13 +49,12 @@ def cli(s:readbuf, o:mutbuf, w:mutbuf) -> u32:
     copy_range(o, w, CLI_REPLY_HEADER, BEGIN, size)
     return CLI_REPLY_HEADER + size
 
-def valid_argv(s:readbuf, argc:u64, raw:u64) -> bool:
-    i = 0
-    while i < argc:
-        at = CLI_HEADER + i * 16
-        if load(s, at) != raw or raw >= length(s):
+def valid_argv(s:readbuf, row:u64, raw:u64) -> bool:
+    end = raw
+    while row < end:
+        if load(s, row) != raw or raw >= length(s):
             return False
-        size = load(s, at + 8)
+        size = load(s, row + 8)
         if size >= length(s) - raw or byte(s, raw + size) != 0:
             return False
         j = raw
@@ -54,15 +63,15 @@ def valid_argv(s:readbuf, argc:u64, raw:u64) -> bool:
                 return False
             j = j + 1
         raw = raw + size + 1
-        i = i + 1
+        row = row + 16
     return raw == length(s)
 
-def parse_cli(s:readbuf, w:mutbuf, argc:u64) -> u64:
+def parse_cli(s:readbuf, w:mutbuf, argc:u64, argv:u64) -> u64:
     i = 0
     extras = BEGIN
     positional_only = False
     while i < argc:
-        row = CLI_HEADER + i * 16
+        row = argv + i * 16
         at = load(s, row)
         end = at + load(s, row + 8)
         name_end = cli_name_end(s, at, end)
@@ -190,10 +199,10 @@ def cli_help(s:readbuf, w:mutbuf, at:u64, end:u64, name_end:u64) -> u64:
                 return ignored_cli(s, w, A_HELP, tail + 1, end)
             if c == 45:
                 return ignored_cli(s, w, A_HELP, tail, end)
-    return finish_cli(w, 1, literal(w, BEGIN, J_HELP))
+    return finish_cli(w, 1, render_help(w))
 
 def cli_error(w:mutbuf) -> u64:
-    return literal(w, literal(w, BEGIN, J_USAGE), J_CLI_ERROR)
+    return literal(w, render_usage(w), J_CLI_ERROR)
 
 def option_error(w:mutbuf, kind:u64) -> u64:
     p = literal(w, cli_error(w), J_ARGUMENT)

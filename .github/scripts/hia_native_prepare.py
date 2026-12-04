@@ -62,6 +62,13 @@ NATIVE_CATALOG_MEMBER_PIN = {"bytes": 410970, "sha256": "4a21d79f3307a2e77fa6bac
 # admission copy. Neither this relation nor the old reader qualifies them.
 NATIVE_SSH_POLICY = {"bytes": 39884, "sha256": "dc1e50147ac55bbf00747c213c8cf0b171301f7edcca7a68177190278ed3d4aa",
                      "git_blob": "09672476edaab7da40f8b96ce8336a2df92da360"}
+NATIVE_SSH_FDPASS_ASSEMBLY_V2 = {"bytes": 977,
+    "sha256": "a94b4351b3e314b4debb3611c2d8b7b6d3c3482d148f2b46853a949ca3cfc27e",
+    "git_blob": "20fe45bfdb095338d5917dab08475664fa7d7a5b"}
+# Retained native/ data and documentation are copied unchanged. Every other
+# suffix belongs to the implementation domain, including C and assembly, and
+# must be part of one complete reviewed tuple before the private projection.
+NATIVE_DATA_SUFFIXES = frozenset({".json", ".md", ".txt", ".pseudo"})
 NATIVE_SSH_PROFILES = {
     "none": {},
     "87be943": {
@@ -69,6 +76,12 @@ NATIVE_SSH_PROFILES = {
         "native/ssh_proxy_inventory.hepta": {"bytes": 170102,
             "sha256": "bf013251e450793694251195eaec4e00a0365e06969653a98a0e31feb53a15c6",
             "git_blob": "41b8cb19e9121c5beeb80e3bd70666f10c97a7f3"},
+        "native/ssh_proxy_fdpass_linux.c": {"bytes": 14617,
+            "sha256": "2ede0025f5a0b1d56b9d9775f22533e449d1d61edcc9c4aa784399884a25330a",
+            "git_blob": "d298b93b98aeff08723c589d1e22d062be379e8c"},
+        "native/ssh_proxy_fdpass_linux.S": {"bytes": 714,
+            "sha256": "608832e7bfc435143677c0291f7f26dd0ec23b61235d3545f55a7e009d236fd0",
+            "git_blob": "de122889ad6ffb08b9ec64d90fbdb21cff59aa4e"},
     },
     "5c36929": {
         "native/ssh_proxy_policy.hepta": NATIVE_SSH_POLICY,
@@ -78,6 +91,10 @@ NATIVE_SSH_PROFILES = {
         "native/ssh_proxy_diagnostics.hepta": {"bytes": 271177,
             "sha256": "6b4a7805579c1b3228422ab2dd86d7d9f9782da01779f71035deffbde52a7a42",
             "git_blob": "83604dfb8a2903608e9e4af9ba28b72995603319"},
+        "native/ssh_proxy_fdpass_linux.c": {"bytes": 27241,
+            "sha256": "9b44f52f4c43e3ccc4947d1147305d32c27cf50583a0e832d0babd332a93c1bd",
+            "git_blob": "ba57e7b146292a3a5cce76b6323fbf22f08d0a7c"},
+        "native/ssh_proxy_fdpass_linux.S": NATIVE_SSH_FDPASS_ASSEMBLY_V2,
     },
     "7cbee2d": {
         "native/ssh_proxy_policy.hepta": NATIVE_SSH_POLICY,
@@ -87,6 +104,50 @@ NATIVE_SSH_PROFILES = {
         "native/ssh_proxy_diagnostics.hepta": {"bytes": 353871,
             "sha256": "df1aafba24687a15a2193ce1ee8c1e6e6152273bc656bdfcf3ca5d1ac6ab2963",
             "git_blob": "75a6e1365935bbc059b58267cd028975d750d333"},
+        "native/ssh_proxy_fdpass_linux.c": {"bytes": 28838,
+            "sha256": "95020a079c2c7e12b7881d075bf6966da34fa3246b59236143488a10ed255b04",
+            "git_blob": "776c417b271225972a704735e9d3edc35336f57c"},
+        "native/ssh_proxy_fdpass_linux.S": NATIVE_SSH_FDPASS_ASSEMBLY_V2,
+    },
+    "ad205ba": {
+        "native/ssh_proxy_policy.hepta": NATIVE_SSH_POLICY,
+        "native/ssh_proxy_inventory.hepta": {"bytes": 291203,
+            "sha256": "2f7c6991cb6e99a896a0780096ab67c3257b5131470cc92073fbf390fffa6a00",
+            "git_blob": "4ffd11645116d39ddde67dd50501680d26b42b36"},
+        "native/ssh_proxy_diagnostics.hepta": {"bytes": 385048,
+            "sha256": "134a13ac8af4bcacb004b6bc780754e903d1f36227e22a45c49b09e4b562f6bf",
+            "git_blob": "f834b973233935965fa87b9ca2503a0425197c20"},
+        "native/ssh_proxy_fdpass_linux.c": {"bytes": 29747,
+            "sha256": "1e8e318cf9297153ad707f6765483f4cc631781989b7a634ac0cb17bef63606a",
+            "git_blob": "08d2691a530d0f4e1b6c946cfd99636431dcf1de"},
+        "native/ssh_proxy_fdpass_linux.S": NATIVE_SSH_FDPASS_ASSEMBLY_V2,
+    },
+    # d570c91 retains these exact five fb22610 inputs; it is the same profile.
+    "fb22610": {
+        "native/ssh_proxy_policy.hepta": NATIVE_SSH_POLICY,
+        "native/ssh_proxy_inventory.hepta": {"bytes": 291203,
+            "sha256": "2f7c6991cb6e99a896a0780096ab67c3257b5131470cc92073fbf390fffa6a00",
+            "git_blob": "4ffd11645116d39ddde67dd50501680d26b42b36"},
+        "native/ssh_proxy_diagnostics.hepta": {"bytes": 390958,
+            "sha256": "5749e986e1d43cc6bcd9201c9adfa333322deaae5a1a260b274a457c94eec219",
+            "git_blob": "be0e476eaee2da644b493a03180c0e48d184a417"},
+        "native/ssh_proxy_fdpass_linux.c": {"bytes": 31710,
+            "sha256": "d5d02440d835bd46bddceb7fa027e85362ce62a0bf6e3f39967f7c20266668fc",
+            "git_blob": "4ecafbd1206ccec472284e8a25b51b8a3a6ac3d3"},
+        "native/ssh_proxy_fdpass_linux.S": NATIVE_SSH_FDPASS_ASSEMBLY_V2,
+    },
+    "0d1d854": {
+        "native/ssh_proxy_policy.hepta": NATIVE_SSH_POLICY,
+        "native/ssh_proxy_inventory.hepta": {"bytes": 291203,
+            "sha256": "6863732ffebc74d2eb5e984519b1f65588bab1120234c41dc7b35c977b26beef",
+            "git_blob": "3892f8d80de035c8955929521f8ea3d68e749f37"},
+        "native/ssh_proxy_diagnostics.hepta": {"bytes": 390958,
+            "sha256": "5749e986e1d43cc6bcd9201c9adfa333322deaae5a1a260b274a457c94eec219",
+            "git_blob": "be0e476eaee2da644b493a03180c0e48d184a417"},
+        "native/ssh_proxy_fdpass_linux.c": {"bytes": 31710,
+            "sha256": "d5d02440d835bd46bddceb7fa027e85362ce62a0bf6e3f39967f7c20266668fc",
+            "git_blob": "4ecafbd1206ccec472284e8a25b51b8a3a6ac3d3"},
+        "native/ssh_proxy_fdpass_linux.S": NATIVE_SSH_FDPASS_ASSEMBLY_V2,
     },
 }
 MIGRATION_REFERENCE_ROOT = ".github/source_reference/migration_d3d75c/"
@@ -486,10 +547,13 @@ def historical_native_graph(source):
         require({key: pin(raw)[key] for key in ("bytes", "sha256")} == expected
                 and mode == profile["current_bound_modes"][name],
                 "complete original public source bytes or mode changed: " + name)
-    native = {path.relative_to(source).as_posix() for path in (source / "native").rglob("*.hepta")}
+    native_files = [path for path in (source / "native").rglob("*") if not path.is_dir()]
+    native = {path.relative_to(source).as_posix() for path in native_files if path.suffix == ".hepta"}
+    implementations = {path.relative_to(source).as_posix() for path in native_files
+                       if path.suffix not in NATIVE_DATA_SUFFIXES}
     prior_native = set(profile["current_native_sources"])
     require(prior_native <= native, "original native source domain is incomplete")
-    ssh_names = native - prior_native - set(excluded)
+    ssh_names = implementations - prior_native - set(excluded)
     domains = [name for name, rows in NATIVE_SSH_PROFILES.items() if set(rows) == ssh_names]
     require(domains, "complete current native domain has unknown or mixed members")
     ssh_actual = {}
@@ -501,7 +565,7 @@ def historical_native_graph(source):
     require(len(matches) == 1, "complete reviewed SSH native source tuple changed")
     ssh_profile = matches[0]
     excluded.update(ssh_actual)
-    require(native == prior_native | set(excluded), "complete native source domain changed")
+    require(implementations == prior_native | set(excluded), "complete native source domain changed")
     return restored, excluded, {
         "schema": "hepta.runtime.native-graph-historical-input-relation.v1",
         "source_profile": "current-hia-catalog-v1" if successor else "retained-inode-public",
@@ -511,6 +575,8 @@ def historical_native_graph(source):
         "current_catalog_relation": helper_identity,
         "complete_prior_bound_sources": len(prior),
         "current_native_sources": len(native), "historical_input_native_sources": len(prior_native),
+        "current_non_hia_implementation_sources": len(implementations - native),
+        "historical_input_non_hia_implementation_sources": 0,
         "reviewed_ssh_source_profile": ssh_profile,
         "excluded_current_native_files": dict(sorted(excluded.items())),
         "restored_files": {name: {**pin(raw), "mode": 0o644} for name, raw in sorted(restored.items())},

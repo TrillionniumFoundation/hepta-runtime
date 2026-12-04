@@ -502,6 +502,8 @@ class HelperProductInputControls(unittest.TestCase):
 class NativeGraphInputControls(unittest.TestCase):
     """Use the whole real graph and its original reader, including refusals."""
 
+    SSH_PROFILE = "0d1d854"
+
     def setUp(self):
         HistoricalInputControls.setUp(self)
         (self.source / "native/fixture.hepta").unlink()
@@ -512,7 +514,7 @@ class NativeGraphInputControls(unittest.TestCase):
             prepare.NATIVE_BINDING, prepare.NATIVE_INODE_PROFILE,
             prefix + "inode_source_projection.py", prefix + "inode_projection_controls.py",
         } | set(profile["entry_originals"]) | set(profile["current_native_sources"]) \
-            | set(prepare.NATIVE_SSH_PROFILES["7cbee2d"])
+            | set(prepare.NATIVE_SSH_PROFILES[self.SSH_PROFILE])
         names.update(prefix + "inode_projection_source/" + name for name in profile["fixture_files"])
         for name in sorted(names):
             target = self.source / name
@@ -528,12 +530,23 @@ class NativeGraphInputControls(unittest.TestCase):
         self.assertEqual(relation["complete_prior_bound_sources"], 1539)
         self.assertEqual(relation["current_native_sources"], 300)
         self.assertEqual(relation["historical_input_native_sources"], 296)
-        self.assertEqual(relation["reviewed_ssh_source_profile"], "7cbee2d")
+        self.assertEqual(relation["current_non_hia_implementation_sources"], 2)
+        self.assertEqual(relation["historical_input_non_hia_implementation_sources"], 0)
+        self.assertEqual(relation["reviewed_ssh_source_profile"], self.SSH_PROFILE)
         self.assertEqual(set(relation["excluded_current_native_files"]),
-                         set(prepare.NATIVE_SSH_PROFILES["7cbee2d"]) | {prepare.NATIVE_CATALOG_MEMBER})
+                         set(prepare.NATIVE_SSH_PROFILES[self.SSH_PROFILE]) | {prepare.NATIVE_CATALOG_MEMBER})
         for name in relation["excluded_current_native_files"]:
             self.assertTrue((self.source / name).is_file())
             self.assertFalse((output / name).exists())
+        # The original regression copied the C/assembly carrier while excluding
+        # only its HIA inputs. Inspect the physical copy, not just its receipt.
+        self.assertEqual(sorted(path.name for path in (self.source / "native").glob("*.c")),
+                         ["ssh_proxy_fdpass_linux.c"])
+        self.assertEqual(sorted(path.name for path in (self.source / "native").glob("*.S")),
+                         ["ssh_proxy_fdpass_linux.S"])
+        self.assertEqual([path for path in (output / "native").rglob("*")
+                          if path.is_file() and path.suffix not in
+                          {".hepta", ".json", ".md", ".txt", ".pseudo"}], [])
         # Execute the frozen reader itself from the physical historical copy.
         # Its original 1,539 source checks, native domain and modes all apply.
         command = (
@@ -561,12 +574,15 @@ class NativeGraphInputControls(unittest.TestCase):
         self.assertEqual(inventory["historical_input_files"], prepare.snapshot(output))
 
     def test_unknown_missing_and_mixed_native_members_are_refused(self):
-        extra = self.source / "native/unreviewed.hepta"
-        extra.write_bytes(b"unreviewed source\n")
-        with self.assertRaisesRegex(ValueError, "unknown or mixed members"):
-            prepare.historical_native_graph(self.source)
-        extra.unlink()
-        for name in ("native/ssh_proxy_diagnostics.hepta", "native/ssh_proxy_policy.hepta"):
+        for suffix in (".hepta", ".c", ".S", ".rs", ".py", ".cpp", ".o", ".hia", ".hiaasm", ""):
+            extra = self.source / ("native/unreviewed" + suffix)
+            extra.write_bytes(b"unreviewed source\n")
+            try:
+                with self.subTest(unknown=suffix), self.assertRaisesRegex(ValueError, "unknown or mixed members"):
+                    prepare.historical_native_graph(self.source)
+            finally:
+                extra.unlink()
+        for name in prepare.NATIVE_SSH_PROFILES[self.SSH_PROFILE]:
             path = self.source / name
             raw = path.read_bytes()
             with self.subTest(missing=name):
@@ -583,6 +599,46 @@ class NativeGraphInputControls(unittest.TestCase):
         path.write_bytes(path.read_bytes() + b"\n")
         with self.assertRaisesRegex(ValueError, "reviewed SSH native source tuple changed"):
             prepare.historical_native_graph(self.source)
+
+    def test_complete_carrier_bytes_and_modes_are_checked_before_exclusion(self):
+        for name in ("native/ssh_proxy_fdpass_linux.c", "native/ssh_proxy_fdpass_linux.S"):
+            path = self.source / name
+            original = path.read_bytes()
+            for changed in (bytes([original[0] ^ 1]) + original[1:], original + b"\n"):
+                with self.subTest(name=name, bytes=len(changed)):
+                    path.write_bytes(changed)
+                    try:
+                        with self.assertRaisesRegex(ValueError, "reviewed SSH native source tuple changed"):
+                            prepare.historical_native_graph(self.source)
+                    finally:
+                        path.write_bytes(original)
+            path.chmod(0o600)
+            try:
+                with self.subTest(mode=name), self.assertRaisesRegex(
+                        ValueError, "reviewed SSH native source tuple changed"):
+                    prepare.historical_native_graph(self.source)
+            finally:
+                path.chmod(0o644)
+
+    def test_no_ssh_profile_requires_all_carrier_inputs_to_be_absent(self):
+        originals = {name: (self.source / name).read_bytes()
+                     for name in prepare.NATIVE_SSH_PROFILES[self.SSH_PROFILE]}
+        for name in originals:
+            (self.source / name).unlink()
+        _, excluded, relation = prepare.historical_native_graph(self.source)
+        self.assertEqual(relation["reviewed_ssh_source_profile"], "none")
+        self.assertEqual(relation["current_native_sources"], 297)
+        self.assertEqual(relation["current_non_hia_implementation_sources"], 0)
+        self.assertEqual(set(excluded), {prepare.NATIVE_CATALOG_MEMBER})
+        for name in ("native/ssh_proxy_fdpass_linux.c", "native/ssh_proxy_fdpass_linux.S"):
+            path = self.source / name
+            path.write_bytes(originals[name])
+            path.chmod(0o644)
+            try:
+                with self.subTest(residual=name), self.assertRaisesRegex(ValueError, "unknown or mixed members"):
+                    prepare.historical_native_graph(self.source)
+            finally:
+                path.unlink()
 
     def test_original_successor_and_restored_builder_modes_are_all_checked(self):
         names = (

@@ -152,18 +152,31 @@ prefix can extend slightly beyond the admitted bytes. The total payload is
 still bounded to 256 KiB plus 1 KiB; an individual argv field is bounded
 to 128 KiB. Retained mode 3 renders a standalone invalid integer diagnostic;
 the public argv entry below handles the same diagnostic with option precedence.
+Mode 4 renders the final stdout-flush diagnostic on stderr. It takes the
+OS errno at offset 32 and a class at offset 48 (0 other I/O, 1 broken pipe,
+2 nonblocking write would block), followed by 1–128 bytes of OS error text.
 Malformed frames and insufficient capacity publish nothing to the output buffer.
 
 ### Public CLI argv entry
 
-The diagnostic image also accepts `HSPCLQ01` followed by the argument count
+The diagnostic image accepts `HSPCLQ01` followed by the argument count
 (not including argv[0]), then one `(offset, byte length)` pair per argument.
-Offsets index the full input and the payload contains exactly the listed
-strings in order, each with a single terminating NUL. All words are little
-endian u64. The capsule copies argv without classifying any public option.
-HIA checks the frame, applies exact/abbreviated options, converts the port,
-handles repeat/conflict and help precedence, and emits the original plain
-`ssh_transport.py` help/error text without opening an inventory.
+This entry retains the original plain 80-column presentation for existing
+callers. The Linux capsule uses `HSPCLQ02`: the same count, followed by two
+words for observed stdout columns (zero when unavailable) and stdout TTY
+(0 or 1). Five string pairs precede the argv pairs in the order `COLUMNS`,
+`PYTHON_COLORS`, `NO_COLOR`, `FORCE_COLOR`, `TERM`. Missing settings are
+empty strings. Offsets index the full input and the payload contains exactly
+the listed strings in order, each with a single terminating NUL. All words
+are little endian u64.
+
+The capsule copies argv and environment bytes and reports OS terminal facts.
+HIA checks the frame, resolves width and colour policy, classifies options,
+converts the port, and handles repetition, conflict and help precedence. The
+English `ssh_transport.py` usage and help are rendered in HIA, including
+narrow wrapping and the CPython 3.14 ANSI theme, without opening an inventory.
+Both help and command errors consult stdout for terminal presentation, even
+when the error itself is written to stderr.
 
 The reply is `HSPCLP01` and six words: status (0 parsed, 1 help, 2 command
 error), path offset, peer offset, port (same sentinel values as the inventory
@@ -175,6 +188,53 @@ for text, covering escape expansion without reducing the kernel argv limit.
 
 ## Build and scope
 
+To build a source-bound capsule without installing it, invoke the build
+driver from this Runtime checkout with its full commit, the pinned Hepta
+checkout, and a new private output directory:
+
+```sh
+python3.14 -I -S -B scripts/hia_native_ssh_proxy_build.py \
+  --runtime-commit "$(git rev-parse HEAD)" --hepta "$hepta" --output "$out"
+(cd "$out/artifact" && sha256sum --strict -c SHA256SUMS)
+```
+
+The driver compares each consumed Runtime source to the pinned Git blob,
+builds the three images with the admitted B3, and checks that all three
+hidden ELF entry points contain those exact bytes in read/execute mappings.
+It publishes `artifact/{hepta-ssh-fdpass,manifest.json,SHA256SUMS}` together
+and retains build logs and compiler receipts under `build/`. SIGINT and
+SIGTERM during linking stop the private tool process group and record the
+interruption. This Linux build driver requires `/proc` and `waitid(WNOWAIT)`:
+it records the tool leader's start time, parent, process group and session,
+observes its exit without reaping it, and signals the private group before
+reaping the leader. Keeping the leader waitable reserves its PID/PGID even
+when a linker descendant outlives it. An unexpected prior reap or identity
+change is a build failure and never authorizes a signal to a reused group.
+Cancellation is deferred while ownership and the final receipt are retired;
+timeouts retain their own classification. The ELF check also rejects any
+other `PT_LOAD` mapping that overlaps an executable page, including zero-fill
+memory, rather than accepting file bytes that the loader would later replace.
+A failure before publication leaves only build evidence;
+retry in a fresh output directory. The manifest is a development
+fixed-point build receipt, not authorization to
+install and not the application, deployment, or Hepta cold qualification.
+
+To stage a transferred capsule at a new private path, use the Runtime commit
+and manifest digest from the trusted build receipt, not from the transfer:
+
+```sh
+python3.14 -I -S -B scripts/hia_native_ssh_proxy_stage.py \
+  --bundle "$received_artifact" --runtime-commit "$expected_commit" \
+  --manifest-sha256 "$expected_manifest_sha256" --output "$staged_capsule"
+```
+
+Staging verifies the manifest and the exact executable bytes and never
+replaces an existing path. This leaves any previously staged capsule
+available to roll back to. It neither changes SSH configuration nor
+executes the staged file. The mounted bundle's own `SHA256SUMS` is not an
+independent identity for this operation.
+
+For independent authoring reproduction and standalone-module qualification:
 From the Runtime checkout, set `hepta` to the checked-out compiler root
 accepted by `scripts/hia_native_build.py` and `out` to a new private directory.
 The authoring tool is build-time only; compare its output against tracked HIA
@@ -218,16 +278,33 @@ transfer. Default and verbose modes require OpenSSH's Unix fd-pass stdout;
 verbose mode and interface warnings write reports on stderr. A successful
 fallback without a warning stays quiet by default. The explicit single argument `--native-typed-plan=PATH` retains the private
 typed-plan qualification arm without treating public positionals as files.
-Help and CLI errors match the captured plain, default-width CPython 3.14 wire;
-argparse TTY color, custom-width layout, other interpreter resource limits,
-and other platforms' system diagnostics are not covered.
+Help and CLI errors are qualified against the installed Linux CPython 3.14
+selector on pipes and real PTYs, including narrow and custom widths and the
+ANSI environment precedence. Other locales/themes, interpreter resource
+limits and system diagnostics on other platforms are not covered.
+For the qualified buffered CLI paths, a sink that rejects output ends the
+invocation with status 120, not SIGPIPE or a successful result.
+If a diagnostic is required before an FD transfer, a failed write closes
+the TCP socket without attempting to send it. A quiet successful handoff
+still needs only the Unix channel. A failed handoff itself is a separate
+status-2 error and never starts a second dial.
 
 `tests/hia_native/test_ssh_proxy_inventory.py` and `test_ssh_proxy_policy.py`
 exercise the actual standalone ELFs with the independent original selector.
 `qualify_ssh_proxy_admission.py` compares argument and refusal wires against
 the same original and verifies no TCP/fd path is reached.
+`qualify_ssh_proxy_terminal.py` compares complete Linux stdout and stderr
+bytes with the original under terminal geometry and colour controls.
 `qualify_ssh_proxy_diagnostics.py` separately compares stdout/stderr and
 actual TCP/FD custody for show, probe, quiet and verbose modes.
+`qualify_ssh_proxy_output_failures.py` compares those outcomes with real
+closed pipes, a full nonblocking pipe, `/dev/full`, and a disconnected client.
+`test_ssh_proxy_build.py` checks the executable mapping boundary and runs the
+short owned-process qualifier. Its real children cover success/error with
+surviving descendants, SIGINT/SIGTERM, spawn and reap boundaries, and timeout;
+changed identities and unexpected reaping must cause refusal without a group
+signal. These build-driver checks do not execute the native compiler or claim
+application or deployment qualification.
 `qualify_ssh_proxy_fdpass.py --raw-native` adds loopback and authenticated
 configured original/native/original SSH controls. The public119 qualifier
 accepts `--native-inventory-proxy CAPSULE JSON_INVENTORY PEER` and verifies the
