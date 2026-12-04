@@ -1,0 +1,110 @@
+{
+  "schema": "hepta.runtime.original-continuation-batch-fixture-successor.v3",
+  "base": "68c938c834a7d88be8a902d6039ec9de0e5da9ce",
+  "dispatcher": [
+    {
+      "before": "REAL_OS_IMPLEMENTATIONS = (\"hia_native_shell_real_os_profile.py\", \"hia_native_shell_real_os_pipeline.py\")",
+      "after": "REAL_OS_IMPLEMENTATIONS = (\"hia_native_shell_real_os_profile.py\", \"hia_native_shell_real_os_pipeline.py\")\nBATCH_FIXTURE_PROFILE = \"hepta.runtime.batch-fixture-copy.v1\"\nBATCH_FIXTURE_IMPLEMENTATIONS = (\"hia_native_batch_fixture_copy_profile.py\",)",
+      "count": 1
+    },
+    {
+      "before": "def implementation_identity(*, shell_real_os_profile=False):",
+      "after": "def implementation_identity(*, shell_real_os_profile=False, batch_fixture_profile=False):",
+      "count": 1
+    },
+    {
+      "before": "    names = IMPLEMENTATIONS + (REAL_OS_IMPLEMENTATIONS if shell_real_os_profile else ())",
+      "after": "    names = (IMPLEMENTATIONS + (REAL_OS_IMPLEMENTATIONS if shell_real_os_profile else ())\n             + (BATCH_FIXTURE_IMPLEMENTATIONS if batch_fixture_profile else ()))",
+      "count": 1
+    },
+    {
+      "before": "    parser.add_argument(\"--shell-real-os-profile\", choices=(REAL_OS_PROFILE,))",
+      "after": "    parser.add_argument(\"--shell-real-os-profile\", choices=(REAL_OS_PROFILE,))\n    parser.add_argument(\"--batch-fixture-profile\", choices=(BATCH_FIXTURE_PROFILE,))",
+      "count": 1
+    },
+    {
+      "before": "    args = parser.parse_args()\n",
+      "after": "    args = parser.parse_args()\n    require(not args.batch_fixture_profile or args.entry == \"original\",\n            \"batch fixture profile requires an explicit original entry\")\n",
+      "count": 1
+    },
+    {
+      "before": "    initial_implementation = (implementation_identity(shell_real_os_profile=True)\n                              if args.shell_real_os_profile else implementation_identity())",
+      "after": "    initial_implementation = implementation_identity(\n        shell_real_os_profile=bool(args.shell_real_os_profile),\n        batch_fixture_profile=bool(args.batch_fixture_profile))",
+      "count": 1
+    },
+    {
+      "before": "                required.append(chosen)\n            sys.argv = [entry.__file__, *arguments]",
+      "after": "                required.append(chosen)\n            if args.batch_fixture_profile:\n                import hia_native_batch_fixture_copy_profile as batch_fixtures\n                required.append(contexts.enter_context(batch_fixtures.Binding(\n                    entry, source, output, before, arguments)))\n            sys.argv = [entry.__file__, *arguments]",
+      "count": 1
+    },
+    {
+      "before": "                and (implementation_identity(shell_real_os_profile=True)\n                     if args.shell_real_os_profile else implementation_identity()) == initial_implementation,",
+      "after": "                and implementation_identity(shell_real_os_profile=bool(args.shell_real_os_profile),\n                    batch_fixture_profile=bool(args.batch_fixture_profile)) == initial_implementation,",
+      "count": 1
+    }
+  ],
+  "control": [
+    {
+      "before": "    \"hia_native_view_public_pipeline_profile.py\", \"hia_native_installed_continuation.py\", \"authority.json\")",
+      "after": "    \"hia_native_view_public_pipeline_profile.py\", \"hia_native_installed_continuation.py\", \"authority.json\",\n    \"hia_native_batch_fixture_copy_profile.py\")",
+      "count": 1
+    }
+  ],
+  "workflow": [
+    {
+      "before": "evidence/hia-r8-original-batch-bytes-continuation-20261204-a0c846c577cc-v2",
+      "after": "evidence/hia-r8-original-batch-bytes-continuation-20261204-a0c846c577cc-v3",
+      "count": 1
+    },
+    {
+      "before": "# Only failed batch/bytes and their previously skipped aggregate/installed gates execute.",
+      "after": "# Batch and bytes both execute on this exact implementation; aggregate/installed follow.\n# Prior bytes success is retained separately and supplies no cross-implementation exemption.",
+      "count": 1
+    },
+    {
+      "before": "--source \"$HIA_QUALIFICATION_SOURCE\" --entry original -- \\\n",
+      "after": "--batch-fixture-profile hepta.runtime.batch-fixture-copy.v1 \\\n            --source \"$HIA_QUALIFICATION_SOURCE\" --entry original -- \\\n",
+      "count": 3
+    },
+    {
+      "before": "485ade63bf986f406de2c2922f8b3d7260c07fea5b2b5322a05e86991563eaa9",
+      "after": "a3cc34b3a53859fa6a5849d3aa4fd0ec71b3cee79427f55a8913f60dffaff2bd",
+      "count": 4
+    },
+    {
+      "before": "62fc3b8056d1772ba2a86eecb8f46816d9f38a5ca9cc1a700770ba1767f24fe9",
+      "after": "59c442b241f950ad22f47bc886af447dd4b554e228262c2ed98b452eba9c3b00",
+      "count": 8
+    },
+    {
+      "before": "            'a3cc34b3a53859fa6a5849d3aa4fd0ec71b3cee79427f55a8913f60dffaff2bd  observer/.github/scripts/r8_original_successor/continuation_control.py' \\\n",
+      "after": "            'a3cc34b3a53859fa6a5849d3aa4fd0ec71b3cee79427f55a8913f60dffaff2bd  observer/.github/scripts/r8_original_successor/continuation_control.py' \\\n            '8bf3a23f7e825e94491535eae99d0c1c62423cafb4c6c3f078af3ab6f8f3f5c9  observer/.github/scripts/r8_original_successor/hia_native_batch_fixture_copy_profile.py' \\\n",
+      "count": 4
+    }
+  ],
+  "manifest": {
+    "before": {
+      "bytes": 6175,
+      "sha256": "62fc3b8056d1772ba2a86eecb8f46816d9f38a5ca9cc1a700770ba1767f24fe9",
+      "git_blob": "e707d3aed36602dc0144b381aafbda58319e7b12"
+    },
+    "after": {
+      "bytes": 6399,
+      "sha256": "59c442b241f950ad22f47bc886af447dd4b554e228262c2ed98b452eba9c3b00",
+      "git_blob": "964be3a5eb1d214c1a5bdefd8b7fbe42c28ac2da"
+    },
+    "changed_observer": [
+      "continuation_control.py",
+      "hia_native_observer_pipeline.py"
+    ],
+    "added_observer": [
+      "hia_native_batch_fixture_copy_profile.py"
+    ]
+  },
+  "budgets_unchanged": true,
+  "original_recipes_rerun": [
+    "batch",
+    "bytes"
+  ],
+  "cross_implementation_bytes_reuse": false
+}
