@@ -23,6 +23,9 @@ from runtime_mcp_publication_async import combine_async
 from text_editor_create_private_pack import pack
 from public_inode_build import source_paths as read_source_paths, constants as read_constants, build_images as read_build_images, verify_base as verify_public_base
 from public_full_catalog_build import source_paths as catalog_source_paths, build_image as build_catalog_image
+from hia_native_current_catalog import (source_paths as current_catalog_source_paths,
+    verify_current as verify_current_catalog, verify_prior as verify_prior_catalog_graph,
+    build_prior_dependencies as build_prior_catalog_dependencies)
 
 sha = lambda raw: hashlib.sha256(raw).hexdigest()
 BASE = 'scripts/config_mcp_grow_adapter.S'
@@ -98,7 +101,7 @@ MEMBERS = [
     ('owner', 'config_rea_profiles_owner_span', 'history.v1'),
     ('fs', 'config_fs_span', 'history.v1'),
     ('json', 'config_json_span_rea', 'history.v1'),
-    ('validation', 'config_validation_span_rea', 'history.v1'),
+    ('validation', 'config_validation_span_hia_catalog_v1', 'history.v1'),
     ('identity', 'config_identity_rea', 'history.v1'),
     ('config_mcp', 'config_mcp', 'history.v1'),
     ('execution', 'execution_controller', 'history.v1'),
@@ -333,7 +336,8 @@ PORT_PACKAGE_SHA256 = '2563acb466285cc6d9fbf3f91508b1ea0785904230263bcdea5866c30
 
 
 def source_check(root: Path) -> dict:
-    verify_public_base(root)
+    current_catalog = verify_current_catalog(root)
+    verify_prior_catalog_graph(root, verify_public_base)
     path = root / 'native/runtime_mcp_sources.json'
     raw = path.read_bytes()
     binding = json.loads(raw)
@@ -341,7 +345,7 @@ def source_check(root: Path) -> dict:
         raise ValueError('public source-closure schema differs')
     if type(binding.get('sources')) is not dict:
         raise ValueError('public source list must be an object')
-    required = {BASE, TRANSPORT, *BOUNDARIES, *FIXTURE_BOUNDARIES, *HELPERS, *read_source_paths(root), *catalog_source_paths(root),
+    required = {BASE, TRANSPORT, *BOUNDARIES, *FIXTURE_BOUNDARIES, *HELPERS, *read_source_paths(root), *catalog_source_paths(root), *current_catalog_source_paths(),
                 'native/runtime_mcp_image_packer.hepta',
                 *('native/' + source + '.hepta' for _, source, _ in MEMBERS)}
     if not required <= binding['sources'].keys():
@@ -358,7 +362,8 @@ def source_check(root: Path) -> dict:
         data = source.read_bytes()
         if expected != {'bytes': len(data), 'sha256': sha(data)}:
             raise ValueError('public source identity differs: ' + name)
-    return {'manifest_sha256': sha(raw), 'files': binding['sources']}
+    return {'manifest_sha256': sha(raw), 'files': binding['sources'],
+            'current_hia_catalog': current_catalog}
 
 
 def adapter_source(root: Path, images=None, *, private_fixture=False,
@@ -465,7 +470,8 @@ def build_runtime_mcp(hepta: Path, output: Path, *, name='runtime-mcp',
         actual = next(row for row in members if row['name'] == authority_name)
         if any(actual[key] != expected[key] for key in ('source_sha256','image_sha256','image_bytes')):
             raise ValueError('fixed authority source/image identity differs: ' + authority_name)
-    read_images, read_build = read_build_images(root, build, folder)
+    read_images, read_build = build_prior_catalog_dependencies(
+        root, build, folder, read_build_images, verify_public_base)
     images.update(read_images)
     images['catalog'], catalog_build = build_catalog_image(root, build, folder, images['catalog'])
     assembly = adapter_source(root, private_fixture=private_fixture,

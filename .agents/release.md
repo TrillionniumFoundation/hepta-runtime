@@ -19,6 +19,13 @@ on manual dispatch. It cancels superseded runs for the same branch or PR.
   --no-fail-fast`. Some tests change process-global state, so each test needs a
   separate process; running the complete suite with `cargo test` is not the
   equivalent gate.
+- Both jobs also select the exact current Hepta source from the admitted Runtime
+  tuple and construct its Worker encoder through the original seven bootstrap
+  inputs and sixteen native calls. They explicitly run the ignored
+  `native_admission_errors_match_the_original_rust_owner` test in both feature
+  modes, with zero retries and an empty test selection treated as failure. The
+  complete construction records and Rust output are retained. This component
+  differential does not replace cold, release, installation or MCP qualification.
 - Additional steps check descriptor-relative file safety, frozen REA mapping,
   evidence and control-plane regressions, release binaries/examples, and
   controlled local MCP/parser behavior. Preserve failures and skipped platform
@@ -74,6 +81,18 @@ admitted only when that frozen recipe declares it. The build receipt must bind
 the exact recipe stage count, tool inventory, file sizes, digests and published
 modes; a self-consistent output manifest cannot choose extra or missing roles.
 The required consumer roles and original native budgets remain enforced.
+
+The MCP consumer selects the format from the exact Git source's build plan when
+that file exists. Historical sources without it retain the original ordinary
+package path and its admitted `hia-release` recipe role; removing a tracked plan
+cannot select that historical path. A collection uses its source-bound `hia-release-set`
+role and complete upstream format reader, including canonical member and volume
+ordering, digests and terminal bytes. The reader admits at most four 256 MiB
+volumes and a 128 KiB collection manifest; the ordinary-package limit remains
+256 MiB. After collection installation, all members are compared with the complete package,
+including bytes, modes, owner and single-link identity. Verification executes
+the checked installed successor and repeats the member readback. Both native
+operations retain their original 180-second deadlines.
 
 The cold observer explicitly selects the original ordinary runner account and
 captures all of that caller's resource limits before invoking the external

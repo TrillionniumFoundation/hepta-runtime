@@ -1,0 +1,312 @@
+# All document values are checked, including unselected peers.
+def inventory(s:readbuf, o:mutbuf, w:mutbuf) -> u32:
+    if length(s) <= HEADER or length(s) > HEADER + LIMIT or load(s, 0) != REQUEST:
+        return INVALID
+    operation = load(s, 8)
+    if operation > 1:
+        return INVALID
+    if length(w) < WORK:
+        return CAPACITY
+    fill_range(w, HASH, HASH_COUNT * 16, 0)
+    count = parse_json(s, w)
+    if count == 0:
+        return INVALID
+    if operation == 1:
+        return project_inventory(s, o, w)
+    if length(o) < 16:
+        return CAPACITY
+    put(o, 0, LEXICAL)
+    put(o, 8, count)
+    return 16
+
+# Iterative depth tracking through each container's parent link. phase:
+# 0 before the first value, 1 after comma, 2 after a complete value.
+def parse_json(s:readbuf, w:mutbuf) -> u64:
+    pos = HEADER
+    parent = 0
+    phase = 0
+    node = NODE
+    while True:
+        pos = json_space(s, pos)
+        if parent == 0 and phase == 2:
+            return choose(pos == length(s), (node - NODE) // CELL, 0)
+        if pos == length(s):
+            return 0
+        mark = byte(s, pos)
+        parent_kind = choose(parent == 0, 0, get(w, parent))
+        closing = (parent_kind == OBJECT and mark == 125) or (parent_kind == ARRAY and mark == 93)
+        if closing and phase != 1:
+            parent = get(w, parent + PARENT)
+            pos = pos + 1
+            phase = 2
+        else:
+            if phase == 2:
+                if mark != 44:
+                    return 0
+                pos = pos + 1
+                phase = 1
+            else:
+                pos = json_item(s, w, pos, parent, node)
+                if pos == NONE:
+                    return 0
+                kind = get(w, node)
+                phase = 2
+                if kind == OBJECT or kind == ARRAY:
+                    parent = node
+                    phase = 0
+                node = node + CELL
+    return 0
+
+def json_item(s:readbuf, w:mutbuf, pos:u64, parent:u64, node:u64) -> u64:
+    # A single token always costs at least one byte; consecutive values cost a
+    # separator as well, but nested container openers may be adjacent.
+    if node + CELL > STR:
+        return NONE
+    fill_range(w, node, CELL, 0)
+    put(w, node + PARENT, parent)
+    if parent != 0:
+        if get(w, parent) == OBJECT:
+            if byte(s, pos) != 34:
+                return NONE
+            after = json_string(s, w, pos)
+            if after == NONE:
+                return NONE
+            put(w, node + KEY, STR + pos)
+            put(w, node + KEYLEN, get(w, DECODED))
+            if register_key(w, node, parent) == 0:
+                return NONE
+            pos = json_space(s, after)
+            if pos == length(s) or byte(s, pos) != 58:
+                return NONE
+            pos = json_space(s, pos + 1)
+            if pos == length(s):
+                return NONE
+        last = get(w, parent + LAST)
+        if last == 0:
+            put(w, parent + CHILD, node)
+        else:
+            put(w, last + NEXT, node)
+        put(w, parent + LAST, node)
+    return json_value(s, w, pos, node)
+
+def json_value(s:readbuf, w:mutbuf, pos:u64, node:u64) -> u64:
+    c = byte(s, pos)
+    if c == 123 or c == 91:
+        put(w, node, choose(c == 123, OBJECT, ARRAY))
+        return pos + 1
+    if c == 34:
+        end = json_string(s, w, pos)
+        if end != NONE:
+            put(w, node, STRING)
+            put(w, node + VALUE, STR + pos)
+            put(w, node + SIZE, get(w, DECODED))
+        return end
+    if c == 116 and raw_word(s, pos, 4, K_TRUE):
+        put(w, node, TRUE)
+        return pos + 4
+    if c == 102 and raw_word(s, pos, 5, K_FALSE):
+        put(w, node, FALSE)
+        return pos + 5
+    if c == 110 and raw_word(s, pos, 4, K_NULL):
+        put(w, node, NULL)
+        return pos + 4
+    if c == 78 and raw_word(s, pos, 3, K_NAN):
+        put(w, node, NONFINITE)
+        return pos + 3
+    after_sign = pos + choose(c == 45, 1, 0)
+    if raw_word(s, after_sign, 8, K_INF):
+        put(w, node, NONFINITE)
+        return after_sign + 8
+    end = number_end(s, pos)
+    if end == NONE or end <= pos:
+        return NONE
+    if end - after_sign > 4300 and decimal_integer(s, after_sign, end):
+        return NONE
+    put(w, node, NUMBER)
+    put(w, node + VALUE, pos)
+    put(w, node + SIZE, end - pos)
+    return end
+
+def register_key(w:mutbuf, node:u64, parent:u64) -> u64:
+    start = get(w, node + KEY)
+    size = get(w, node + KEYLEN)
+    hash = FNV_SEED ^ parent
+    i = 0
+    while i < size:
+        hash = (hash ^ byte(w, start + i)) * FNV_PRIME
+        i = i + 1
+    # There are fewer than one key per four private inventory bytes, so
+    # this table cannot fill. Confirm equality on every hash match.
+    slot = hash & (HASH_COUNT - 1)
+    occupied = get(w, HASH + slot * 16)
+    while occupied != 0:
+        if get(w, HASH + slot * 16 + 8) == hash and get(w, occupied + PARENT) == parent:
+            if get(w, occupied + KEYLEN) == size and same_bytes(w, get(w, occupied + KEY), start, size):
+                return 0
+        slot = (slot + 1) & (HASH_COUNT - 1)
+        occupied = get(w, HASH + slot * 16)
+    put(w, HASH + slot * 16, node)
+    put(w, HASH + slot * 16 + 8, hash)
+    return 1
+
+def same_bytes(w:mutbuf, a:u64, b:u64, size:u64) -> bool:
+    i = 0
+    while i < size:
+        if byte(w, a + i) != byte(w, b + i):
+            return False
+        i = i + 1
+    return True
+
+def json_space(s:readbuf, pos:u64) -> u64:
+    while pos < length(s):
+        c = byte(s, pos)
+        if c != 32 and c != 9 and c != 10 and c != 13:
+            return pos
+        pos = pos + 1
+    return pos
+
+def raw_word(s:readbuf, pos:u64, size:u64, word:u64) -> bool:
+    if pos + size > length(s):
+        return False
+    i = 0
+    while i < size:
+        if byte(s, pos + i) != ((word >> (i * 8)) & 255):
+            return False
+        i = i + 1
+    return True
+
+def digit(value:u64) -> bool:
+    return value >= 48 and value <= 57
+
+def decimal_integer(s:readbuf, pos:u64, end:u64) -> bool:
+    while pos < end:
+        if digit(byte(s, pos)) == False:
+            return False
+        pos = pos + 1
+    return True
+
+def json_string(s:readbuf, w:mutbuf, start:u64) -> u64:
+    pos = start + 1
+    at = STR + start
+    while pos < length(s):
+        c = byte(s, pos)
+        if c == 34:
+            put(w, DECODED, at - STR - start)
+            return pos + 1
+        if c < 32:
+            return NONE
+        if c == 92:
+            pos = escaped(s, w, pos + 1, at)
+            if pos == NONE:
+                return NONE
+            at = at + get(w, DECODED)
+        else:
+            width = utf8_width(s, pos, c)
+            if width == 0:
+                return NONE
+            copy_range(w, s, at, pos, width)
+            at = at + width
+            pos = pos + width
+    return NONE
+
+def escaped(s:readbuf, w:mutbuf, pos:u64, at:u64) -> u64:
+    if pos >= length(s):
+        return NONE
+    c = byte(s, pos)
+    if c == 117:
+        return escaped_unicode(s, w, pos + 1, at)
+    if c == 98:
+        c = 8
+    else:
+        if c == 102:
+            c = 12
+        else:
+            if c == 110:
+                c = 10
+            else:
+                if c == 114:
+                    c = 13
+                else:
+                    if c == 116:
+                        c = 9
+                    else:
+                        if c != 34 and c != 47 and c != 92:
+                            return NONE
+    store(w, at, c)
+    put(w, DECODED, 1)
+    return pos + 1
+
+def escaped_unicode(s:readbuf, w:mutbuf, pos:u64, at:u64) -> u64:
+    cp = hex_quad(s, pos)
+    if cp == NONE:
+        return NONE
+    pos = pos + 4
+    # CPython's JSON accepts escaped lone surrogates. Internal key bytes
+    # use surrogatepass; the raw input validator never accepts them as UTF-8.
+    if cp >= 55296 and cp <= 56319 and raw_word(s, pos, 2, 30044):
+        tail = hex_quad(s, pos + 2)
+        if tail >= 56320 and tail <= 57343:
+            cp = 65536 + ((cp - 55296) << 10) + (tail - 56320)
+            pos = pos + 6
+    put(w, DECODED, store_codepoint(w, at, cp))
+    return pos
+
+def hex_quad(s:readbuf, pos:u64) -> u64:
+    if pos + 4 > length(s):
+        return NONE
+    value = 0
+    i = 0
+    while i < 4:
+        digit_value = hex_digit(byte(s, pos + i))
+        if digit_value == NONE:
+            return NONE
+        value = (value << 4) | digit_value
+        i = i + 1
+    return value
+
+def hex_digit(c:u64) -> u64:
+    if digit(c):
+        return c - 48
+    folded = c | 32
+    if folded >= 97 and folded <= 102:
+        return folded - 87
+    return NONE
+
+def store_codepoint(w:mutbuf, at:u64, cp:u64) -> u64:
+    if cp < 128:
+        store(w, at, cp)
+        return 1
+    if cp < 2048:
+        store(w, at, 192 | (cp >> 6))
+        store(w, at + 1, 128 | (cp & 63))
+        return 2
+    if cp < 65536:
+        store(w, at, 224 | (cp >> 12))
+        store(w, at + 1, 128 | ((cp >> 6) & 63))
+        store(w, at + 2, 128 | (cp & 63))
+        return 3
+    store(w, at, 240 | (cp >> 18))
+    store(w, at + 1, 128 | ((cp >> 12) & 63))
+    store(w, at + 2, 128 | ((cp >> 6) & 63))
+    store(w, at + 3, 128 | (cp & 63))
+    return 4
+
+def utf8_width(s:readbuf, pos:u64, first:u64) -> u64:
+    if first < 128:
+        return 1
+    if first < 194 or first > 244:
+        return 0
+    width = choose(first < 224, 2, choose(first < 240, 3, 4))
+    if pos + width > length(s):
+        return 0
+    second = byte(s, pos + 1)
+    if (first == 224 and second < 160) or (first == 237 and second >= 160):
+        return 0
+    if (first == 240 and second < 144) or (first == 244 and second >= 144):
+        return 0
+    i = 1
+    while i < width:
+        if (byte(s, pos + i) & 192) != 128:
+            return 0
+        i = i + 1
+    return width
