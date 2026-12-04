@@ -1,0 +1,11 @@
+# Runtime source-phase overlap: eleven real process controls
+
+This evidence retains the exact new helper and eleven source-only tests, the complete original Runtime Owner source in the three-file input carrier, and the complete request and original process results. It is an independent fixture under the configured pocket4 operator host. It is not an original full Runtime workflow or native qualification.
+
+The helper overlaps the original two serial source-control commands with independent historical materialization. It preserves the original eight Owner methods and proc_table and require code objects from the complete source compilation. All preflight Git children share that Owner. The existing workflow retains its 900-second whole-job budget. This fixture uses the existing 60-second source-control budget and three-second cleanup, and starts no native preparation.
+
+All eleven actual tests passed on Python 3.14.4 in 1.415 seconds; the owned child took 1.518446166 seconds. Cleanup took 0.016876629 seconds, with retained PID and start identity, reaping, ECHILD and an empty remaining set. The three source files retained all bytes and nine file identity fields. Tests cover actual overlap and control order, failures in either control, workflow SIGTERM, admission rejection, failed direct pidfd registration, a surviving new-session descendant, changed source, preexisting output, failed log publication, and bootstrap without running other repository top-level statements.
+
+The complete actual report is 39,588 bytes, Git blob 8cf7c7e17c915253cf521203738efb44d6d54f65. All original logs, fixed-version file reads and terminal responses are retained. read_actual_eleven.py reads only saved data and independently reconciles all eleven IDs, full source pins, complete stream bytes and owner cleanup.
+
+An earlier unexecuted source draft and the failed subset-compilation identity comparison are retained. The accepted helper uses the actual code objects from the complete compilation. No native or business command was run by that rejected draft. The final integrated successor still needs its complete original source and whole-workflow qualification; none is inherited from this small fixture.
