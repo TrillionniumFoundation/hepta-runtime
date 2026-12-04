@@ -1,0 +1,101 @@
+{
+  "after": {
+    "bytes": 19076,
+    "sha256": "3fd3642ed3cede0c114dc0d0d068b1bdecdf7bc02e7fde1966fc928f6b0df69e"
+  },
+  "before": {
+    "bytes": 16903,
+    "sha256": "9c09e25650ddd309352d363b68b99e420dc10c07df8ca1cf62119589bc38e820"
+  },
+  "evidence_field_after": "'child_observed_lifetimes':child_lifetimes,'parent_overlap':parent_overlap,'cleanup':cleanup,'complete_seals':seal_pins}",
+  "evidence_field_before": "'child_observed_lifetimes':child_lifetimes,'cleanup':cleanup,'complete_seals':seal_pins}",
+  "identity_edits": [
+    {
+      "after": "actual-ab-v5",
+      "before": "actual-ab-v4",
+      "count": 1
+    },
+    {
+      "after": "93326720",
+      "before": "93348848",
+      "count": 2
+    },
+    {
+      "after": "57483779",
+      "before": "57526452",
+      "count": 1
+    },
+    {
+      "after": "3279710d821518576be704de597d553251c401fb707752a3ac25371cdbcbc6bb",
+      "before": "fc603d3e68708fe5ab121bafc7e3523c4eb72e1b6f463ab28ec5a0a2cba5ab79",
+      "count": 1
+    },
+    {
+      "after": "47303459504",
+      "before": "47287571044",
+      "count": 2
+    },
+    {
+      "after": "144940483660",
+      "before": "144887850635",
+      "count": 2
+    },
+    {
+      "after": "1227a815d28b1d1cd82e73f4718567d8ac1f96d1",
+      "before": "2ed60e86a4b3c8c3808422c76d9bcfd10cfede7f",
+      "count": 1
+    },
+    {
+      "after": "parent-overlap-ab-v5",
+      "before": "service-boundary-v4",
+      "count": 2
+    },
+    {
+      "after": "len(set(controls['actual_pass_methods']))==71",
+      "before": "len(set(controls['actual_pass_methods']))==52",
+      "count": 1
+    },
+    {
+      "after": "71 complete control IDs differ",
+      "before": "52 original complete control IDs differ",
+      "count": 1
+    },
+    {
+      "after": "len(controls['source_before'])==24",
+      "before": "len(controls['source_before'])==22",
+      "count": 1
+    },
+    {
+      "after": "b'Ran 71 tests'",
+      "before": "b'Ran 52 tests'",
+      "count": 1
+    },
+    {
+      "after": "'source_files':24,'tests':71",
+      "before": "'source_files':22,'tests':52",
+      "count": 1
+    },
+    {
+      "after": "original-reader-ab.v5.independent",
+      "before": "original-reader-ab.v4.independent",
+      "count": 1
+    },
+    {
+      "after": "15825682990",
+      "before": "15818448032",
+      "count": 1
+    },
+    {
+      "after": "c1fae48ff94dc524527dca93aed3a16654538a14",
+      "before": "ef5c5d4d5c710dcb40ac206a1ee31443fa572037",
+      "count": 1
+    },
+    {
+      "after": "bcd33bb512fb7873021e444b2ed48d861fbb5808",
+      "before": "f5195e03494c381c068864d7e276ec6148f8dfda",
+      "count": 1
+    }
+  ],
+  "parent_overlap_validation_added": "  require(profile['parent_materialization_overlap'] is (mode=='parallel'), 'explicit overlap selection differs')\n  parent_overlap = None\n  if mode == 'parallel':\n   require(owner['parent_schedule']=='after_reader_release_before_join', 'actual parent schedule differs')\n   guard=owner['materialization_inputs']\n   require(guard['schema']=='hepta.runtime.original-materialization-existing-inputs.v1'\n           and guard['complete_before'] is True and guard['complete_after'] is True\n           and set(guard['directories'])=={'','build','build/bootstrap'}\n           and set(guard['files'])=={'bootstrap.json','B1.image.bin','B2.image.bin','B3.image.bin'},\n           'complete before/after existing-constructor guard differs')\n   native_input=parse(seals_expected['original-native-report.json'])\n   for name,row in guard['files'].items():\n    expected_key='compiler_bootstrap_sha256' if name=='bootstrap.json' else 'compiler_image_sha256'\n    require(len(row['identity'])==8 and row['identity'][4]==1\n            and row['pin']['sha256']==native_input[expected_key],\n            'complete materialization input differs from the unchanged original native report')\n   del native_input\n   starts=[event for event in owner['events'] if event['kind']=='parent_materialization_started']\n   ends=[event for event in owner['events'] if event['kind']=='parent_materialization_finished']\n   require(len(starts)==len(ends)==1 and ends[0]['complete'] is True\n           and max(value['admitted_ns'] for value in child_lifetimes.values())<=starts[0]['at_ns']\n           <ends[0]['at_ns']<=min(value['reaped_ns'] for value in child_lifetimes.values()),\n           'parent materialization event order differs from the two owned lifetimes')\n   parent_overlap={'started_ns':starts[0]['at_ns'],'finished_ns':ends[0]['at_ns'],\n     'elapsed_seconds':(ends[0]['at_ns']-starts[0]['at_ns'])/1e9,\n     'within_both_admitted_until_reaped_lifetimes':True,\n     'cpu_execution_overlap_claimed':False,'guards':guard}\n  else:\n   require('parent_schedule' not in owner and 'materialization_inputs' not in owner,\n           'original serial baseline unexpectedly used overlap')\n",
+  "whole_inverse_equal": true
+}
