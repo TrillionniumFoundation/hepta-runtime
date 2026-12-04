@@ -1,0 +1,30 @@
+--- before/hia_native_observer_pipeline.py
++++ after/hia_native_observer_pipeline.py
+@@ -25,6 +25,8 @@
+ import hia_shell_process_observer_pipeline as shell
+ import hia_native_filesystem_hex_profile as filesystem
+ import hia_native_view_fixture_profile as view_fixtures
++import hia_native_view_public_pipeline_profile as view_public
++import hia_native_view_public_original_profile as view_original
+ 
+ PROFILE = "hepta.runtime.current-source-observers.v2"
+ FILESYSTEM_TRANSPORT = "current-filesystem-hex-v1"
+@@ -36,6 +38,8 @@
+     "hia_shell_process_observer_pipeline.py",
+     "hia_native_filesystem_hex_profile.py",
+     "hia_native_view_fixture_profile.py",
++    "hia_native_view_public_pipeline_profile.py",
++    "hia_native_view_public_original_profile.py",
+ )
+ 
+ 
+@@ -594,7 +598,9 @@
+                         real_os_binding.activate(real_os.reopen(source, real_os_binding.private, before, output))
+                     fs_binding.activate(reopen_filesystem(source, fs_binding.private, before, output),
+                         reopen_view_fixtures(source, fs_binding.view_private, before, output))
++                    public_binding = contexts.enter_context(view_public.Binding(fs_binding.view_selection, output))
+                     entry = shell.load_module(source, "scripts/hia_native_rust_pipeline.py", "hia_native_rust_pipeline")
++                    required.append(contexts.enter_context(view_original.Binding(entry, public_binding, arguments)))
+                     if real_os_binding is not None:
+                         contexts.enter_context(real_os_binding.selection.bind_original(entry.r))
+                 else:

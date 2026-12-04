@@ -1,0 +1,188 @@
+ERROR
+test_rehashed_non_boolean_argument_observation_is_refused (__main__.OriginalShardControls.test_rehashed_non_boolean_argument_observation_is_refused) ... ERROR
+test_rehashed_public_value_change_is_refused (__main__.OriginalShardControls.test_rehashed_public_value_change_is_refused) ... ERROR
+test_rehashed_scope_promotion_is_refused (__main__.OriginalShardControls.test_rehashed_scope_promotion_is_refused) ... ERROR
+test_rehashed_unknown_and_duplicate_receipt_fields_are_refused (__main__.OriginalShardControls.test_rehashed_unknown_and_duplicate_receipt_fields_are_refused) ... ERROR
+test_whole_original_export_and_admit_seal_the_separate_receipt (__main__.OriginalShardControls.test_whole_original_export_and_admit_seal_the_separate_receipt) ... ERROR
+test_existing_primary_error_survives_public_owner_failure (__main__.PublicBindingControls.test_existing_primary_error_survives_public_owner_failure) ... ok
+test_no_call_receipt_and_expired_consumer_refuse (__main__.PublicBindingControls.test_no_call_receipt_and_expired_consumer_refuse) ... ok
+test_original_function_code_and_source_inventory_are_checked (__main__.PublicBindingControls.test_original_function_code_and_source_inventory_are_checked) ... ok
+test_original_function_reproduces_unselected_consumer_then_owned_binding_qualifies (__main__.PublicBindingControls.test_original_function_reproduces_unselected_consumer_then_owned_binding_qualifies) ... ok
+test_precomputed_complete_regex_is_compared_and_wrong_value_refused (__main__.PublicBindingControls.test_precomputed_complete_regex_is_compared_and_wrong_value_refused) ... ok
+test_replaced_public_function_is_not_restored_over_foreign_owner (__main__.PublicBindingControls.test_replaced_public_function_is_not_restored_over_foreign_owner) ... ok
+
+======================================================================
+ERROR: test_missing_receipt_is_refused_by_unchanged_original_inventory (__main__.OriginalShardControls.test_missing_receipt_is_refused_by_unchanged_original_inventory)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/scratch/a0c846c577cc/runtime-r9-public-pipeline-product-v1/test_public_original_binding.py", line 373, in test_missing_receipt_is_refused_by_unchanged_original_inventory
+    self.export()
+  File "/workspace/scratch/a0c846c577cc/runtime-r9-public-pipeline-product-v1/test_public_original_binding.py", line 223, in export
+    result = self.pipeline.export(self.output, self.destination, self.native_seal, part)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/scratch/a0c846c577cc/runtime-r9-public-pipeline-product-v1/after/hia_native_view_public_original_profile.py", line 249, in export
+    same(seal["files"].get(relative), public.view.filesystem.inventory_pin(raw, 0o400),
+  File "/workspace/scratch/a0c846c577cc/runtime-r9-public-pipeline-product-v1/after/hia_native_view_public_original_profile.py", line 39, in same
+    require(public.view.encoded(left) == public.view.encoded(right), message)
+  File "/workspace/scratch/a0c846c577cc/runtime-r9-public-pipeline-product-v1/after/hia_native_view_public_original_profile.py", line 35, in require
+    raise ValueError("view public original profile: " + message)
+ValueError: view public original profile: unchanged original export did not seal the complete public receipt
+
+======================================================================
+ERROR: test_one_shard_cannot_claim_complete_collection (__main__.OriginalShardControls.test_one_shard_cannot_claim_complete_collection)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/scratch/a0c846c577cc/runtime-r9-public-pipeline-product-v1/test_public_original_binding.py", line 380, in test_one_shard_cannot_claim_complete_collection
+    self.export()
+  File "/workspace/scratch/a0c846c577cc/runtime-r9-public-pipeline-product-v1/test_public_original_binding.py", line 223, in export
+    result = self.pipeline.export(self.output, self.destination, self.native_seal, part)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/scratch/a0c846c577cc/runtime-r9-public-pipeline-product-v1/after/hia_native_view_public_original_profile.py", line 249, in export
+    same(seal["files"].get(relative), public.view.filesystem.inventory_pin(raw, 0o400),
+  File "/workspace/scratch/a0c846c577cc/runtime-r9-public-pipeline-product-v1/after/hia_native_view_public_original_profile.py", line 39, in same
+    require(public.view.encoded(left) == public.view.encoded(right), message)
+  File "/workspace/scratch/a0c846c577cc/runtime-r9-public-pipeline-product-v1/after/hia_native_view_public_original_profile.py", line 35, in require
+    raise ValueError("view public original profile: " + message)
+ValueError: view public original profile: unchanged original export did not seal the complete public receipt
+
+======================================================================
+ERROR: test_original_reader_refusal_precedes_new_receipt_reader (__main__.OriginalShardControls.test_original_reader_refusal_precedes_new_receipt_reader)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/scratch/a0c846c577cc/runtime-r9-public-pipeline-product-v1/test_public_original_binding.py", line 323, in test_original_reader_refusal_precedes_new_receipt_reader
+    self.export()
+  File "/workspace/scratch/a0c846c577cc/runtime-r9-public-pipeline-product-v1/test_public_original_binding.py", line 223, in export
+    result = self.pipeline.export(self.output, self.destination, self.native_seal, part)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/scratch/a0c846c577cc/runtime-r9-public-pipeline-product-v1/after/hia_native_view_public_original_profile.py", line 249, in export
+    same(seal["files"].get(relative), public.view.filesystem.inventory_pin(raw, 0o400),
+  File "/workspace/scratch/a0c846c577cc/runtime-r9-public-pipeline-product-v1/after/hia_native_view_public_original_profile.py", line 39, in same
+    require(public.view.encoded(left) == public.view.encoded(right), message)
+  File "/workspace/scratch/a0c846c577cc/runtime-r9-public-pipeline-product-v1/after/hia_native_view_public_original_profile.py", line 35, in require
+    raise ValueError("view public original profile: " + message)
+ValueError: view public original profile: unchanged original export did not seal the complete public receipt
+
+======================================================================
+ERROR: test_rehashed_empty_calls_are_refused (__main__.OriginalShardControls.test_rehashed_empty_calls_are_refused)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/scratch/a0c846c577cc/runtime-r9-public-pipeline-product-v1/test_public_original_binding.py", line 352, in test_rehashed_empty_calls_are_refused
+    self.export()
+  File "/workspace/scratch/a0c846c577cc/runtime-r9-public-pipeline-product-v1/test_public_original_binding.py", line 223, in export
+    result = self.pipeline.export(self.output, self.destination, self.native_seal, part)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/scratch/a0c846c577cc/runtime-r9-public-pipeline-product-v1/after/hia_native_view_public_original_profile.py", line 249, in export
+    same(seal["files"].get(relative), public.view.filesystem.inventory_pin(raw, 0o400),
+  File "/workspace/scratch/a0c846c577cc/runtime-r9-public-pipeline-product-v1/after/hia_native_view_public_original_profile.py", line 39, in same
+    require(public.view.encoded(left) == public.view.encoded(right), message)
+  File "/workspace/scratch/a0c846c577cc/runtime-r9-public-pipeline-product-v1/after/hia_native_view_public_original_profile.py", line 35, in require
+    raise ValueError("view public original profile: " + message)
+ValueError: view public original profile: unchanged original export did not seal the complete public receipt
+
+======================================================================
+ERROR: test_rehashed_foreign_original_report_is_refused (__main__.OriginalShardControls.test_rehashed_foreign_original_report_is_refused)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/scratch/a0c846c577cc/runtime-r9-public-pipeline-product-v1/test_public_original_binding.py", line 338, in test_rehashed_foreign_original_report_is_refused
+    self.export()
+  File "/workspace/scratch/a0c846c577cc/runtime-r9-public-pipeline-product-v1/test_public_original_binding.py", line 223, in export
+    result = self.pipeline.export(self.output, self.destination, self.native_seal, part)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/scratch/a0c846c577cc/runtime-r9-public-pipeline-product-v1/after/hia_native_view_public_original_profile.py", line 249, in export
+    same(seal["files"].get(relative), public.view.filesystem.inventory_pin(raw, 0o400),
+  File "/workspace/scratch/a0c846c577cc/runtime-r9-public-pipeline-product-v1/after/hia_native_view_public_original_profile.py", line 39, in same
+    require(public.view.encoded(left) == public.view.encoded(right), message)
+  File "/workspace/scratch/a0c846c577cc/runtime-r9-public-pipeline-product-v1/after/hia_native_view_public_original_profile.py", line 35, in require
+    raise ValueError("view public original profile: " + message)
+ValueError: view public original profile: unchanged original export did not seal the complete public receipt
+
+======================================================================
+ERROR: test_rehashed_non_boolean_argument_observation_is_refused (__main__.OriginalShardControls.test_rehashed_non_boolean_argument_observation_is_refused)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/scratch/a0c846c577cc/runtime-r9-public-pipeline-product-v1/test_public_original_binding.py", line 359, in test_rehashed_non_boolean_argument_observation_is_refused
+    self.export()
+  File "/workspace/scratch/a0c846c577cc/runtime-r9-public-pipeline-product-v1/test_public_original_binding.py", line 223, in export
+    result = self.pipeline.export(self.output, self.destination, self.native_seal, part)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/scratch/a0c846c577cc/runtime-r9-public-pipeline-product-v1/after/hia_native_view_public_original_profile.py", line 249, in export
+    same(seal["files"].get(relative), public.view.filesystem.inventory_pin(raw, 0o400),
+  File "/workspace/scratch/a0c846c577cc/runtime-r9-public-pipeline-product-v1/after/hia_native_view_public_original_profile.py", line 39, in same
+    require(public.view.encoded(left) == public.view.encoded(right), message)
+  File "/workspace/scratch/a0c846c577cc/runtime-r9-public-pipeline-product-v1/after/hia_native_view_public_original_profile.py", line 35, in require
+    raise ValueError("view public original profile: " + message)
+ValueError: view public original profile: unchanged original export did not seal the complete public receipt
+
+======================================================================
+ERROR: test_rehashed_public_value_change_is_refused (__main__.OriginalShardControls.test_rehashed_public_value_change_is_refused)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/scratch/a0c846c577cc/runtime-r9-public-pipeline-product-v1/test_public_original_binding.py", line 331, in test_rehashed_public_value_change_is_refused
+    self.export()
+  File "/workspace/scratch/a0c846c577cc/runtime-r9-public-pipeline-product-v1/test_public_original_binding.py", line 223, in export
+    result = self.pipeline.export(self.output, self.destination, self.native_seal, part)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/scratch/a0c846c577cc/runtime-r9-public-pipeline-product-v1/after/hia_native_view_public_original_profile.py", line 249, in export
+    same(seal["files"].get(relative), public.view.filesystem.inventory_pin(raw, 0o400),
+  File "/workspace/scratch/a0c846c577cc/runtime-r9-public-pipeline-product-v1/after/hia_native_view_public_original_profile.py", line 39, in same
+    require(public.view.encoded(left) == public.view.encoded(right), message)
+  File "/workspace/scratch/a0c846c577cc/runtime-r9-public-pipeline-product-v1/after/hia_native_view_public_original_profile.py", line 35, in require
+    raise ValueError("view public original profile: " + message)
+ValueError: view public original profile: unchanged original export did not seal the complete public receipt
+
+======================================================================
+ERROR: test_rehashed_scope_promotion_is_refused (__main__.OriginalShardControls.test_rehashed_scope_promotion_is_refused)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/scratch/a0c846c577cc/runtime-r9-public-pipeline-product-v1/test_public_original_binding.py", line 345, in test_rehashed_scope_promotion_is_refused
+    self.export()
+  File "/workspace/scratch/a0c846c577cc/runtime-r9-public-pipeline-product-v1/test_public_original_binding.py", line 223, in export
+    result = self.pipeline.export(self.output, self.destination, self.native_seal, part)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/scratch/a0c846c577cc/runtime-r9-public-pipeline-product-v1/after/hia_native_view_public_original_profile.py", line 249, in export
+    same(seal["files"].get(relative), public.view.filesystem.inventory_pin(raw, 0o400),
+  File "/workspace/scratch/a0c846c577cc/runtime-r9-public-pipeline-product-v1/after/hia_native_view_public_original_profile.py", line 39, in same
+    require(public.view.encoded(left) == public.view.encoded(right), message)
+  File "/workspace/scratch/a0c846c577cc/runtime-r9-public-pipeline-product-v1/after/hia_native_view_public_original_profile.py", line 35, in require
+    raise ValueError("view public original profile: " + message)
+ValueError: view public original profile: unchanged original export did not seal the complete public receipt
+
+======================================================================
+ERROR: test_rehashed_unknown_and_duplicate_receipt_fields_are_refused (__main__.OriginalShardControls.test_rehashed_unknown_and_duplicate_receipt_fields_are_refused)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/scratch/a0c846c577cc/runtime-r9-public-pipeline-product-v1/test_public_original_binding.py", line 366, in test_rehashed_unknown_and_duplicate_receipt_fields_are_refused
+    self.export()
+  File "/workspace/scratch/a0c846c577cc/runtime-r9-public-pipeline-product-v1/test_public_original_binding.py", line 223, in export
+    result = self.pipeline.export(self.output, self.destination, self.native_seal, part)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/scratch/a0c846c577cc/runtime-r9-public-pipeline-product-v1/after/hia_native_view_public_original_profile.py", line 249, in export
+    same(seal["files"].get(relative), public.view.filesystem.inventory_pin(raw, 0o400),
+  File "/workspace/scratch/a0c846c577cc/runtime-r9-public-pipeline-product-v1/after/hia_native_view_public_original_profile.py", line 39, in same
+    require(public.view.encoded(left) == public.view.encoded(right), message)
+  File "/workspace/scratch/a0c846c577cc/runtime-r9-public-pipeline-product-v1/after/hia_native_view_public_original_profile.py", line 35, in require
+    raise ValueError("view public original profile: " + message)
+ValueError: view public original profile: unchanged original export did not seal the complete public receipt
+
+======================================================================
+ERROR: test_whole_original_export_and_admit_seal_the_separate_receipt (__main__.OriginalShardControls.test_whole_original_export_and_admit_seal_the_separate_receipt)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/scratch/a0c846c577cc/runtime-r9-public-pipeline-product-v1/test_public_original_binding.py", line 312, in test_whole_original_export_and_admit_seal_the_separate_receipt
+    digest_value, part = self.export()
+                         ^^^^^^^^^^^^^
+  File "/workspace/scratch/a0c846c577cc/runtime-r9-public-pipeline-product-v1/test_public_original_binding.py", line 223, in export
+    result = self.pipeline.export(self.output, self.destination, self.native_seal, part)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/scratch/a0c846c577cc/runtime-r9-public-pipeline-product-v1/after/hia_native_view_public_original_profile.py", line 249, in export
+    same(seal["files"].get(relative), public.view.filesystem.inventory_pin(raw, 0o400),
+  File "/workspace/scratch/a0c846c577cc/runtime-r9-public-pipeline-product-v1/after/hia_native_view_public_original_profile.py", line 39, in same
+    require(public.view.encoded(left) == public.view.encoded(right), message)
+  File "/workspace/scratch/a0c846c577cc/runtime-r9-public-pipeline-product-v1/after/hia_native_view_public_original_profile.py", line 35, in require
+    raise ValueError("view public original profile: " + message)
+ValueError: view public original profile: unchanged original export did not seal the complete public receipt
+
+----------------------------------------------------------------------
+Ran 20 tests in 1.890s
+
+FAILED (errors=10)

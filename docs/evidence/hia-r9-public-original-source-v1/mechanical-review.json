@@ -1,0 +1,87 @@
+{
+  "complete_forward_and_reverse_equal": true,
+  "continuation_hooks_copied": false,
+  "dispatcher_after": {
+    "bytes": 33863,
+    "git_blob": "076ddd544a7150ad6f8ae988fbea7217c5e239c0",
+    "sha256": "800fb010bcc3420fcb37f60ef00205d4a92117b81ab8bc6c4806f6b1f2325c5b"
+  },
+  "dispatcher_before": {
+    "bytes": 33404,
+    "git_blob": "18fb5b4dd3a0ceb05c2e2982eb63c441a583fb2d",
+    "sha256": "66fefa6fea019da7c75eb7e1d109ea0bccddfd5cf1bb7c7a1fece591cc876fb8"
+  },
+  "exact_edits": [
+    {
+      "after": "import hia_native_view_fixture_profile as view_fixtures\nimport hia_native_view_public_pipeline_profile as view_public\nimport hia_native_view_public_original_profile as view_original\n",
+      "before": "import hia_native_view_fixture_profile as view_fixtures\n"
+    },
+    {
+      "after": "    \"hia_native_view_fixture_profile.py\",\n    \"hia_native_view_public_pipeline_profile.py\",\n    \"hia_native_view_public_original_profile.py\",\n",
+      "before": "    \"hia_native_view_fixture_profile.py\",\n"
+    },
+    {
+      "after": "                    public_binding = contexts.enter_context(view_public.Binding(fs_binding.view_selection, output))\n                    entry = shell.load_module(source, \"scripts/hia_native_rust_pipeline.py\", \"hia_native_rust_pipeline\")\n                    required.append(contexts.enter_context(view_original.Binding(entry, public_binding, arguments)))\n",
+      "before": "                    entry = shell.load_module(source, \"scripts/hia_native_rust_pipeline.py\", \"hia_native_rust_pipeline\")\n"
+    }
+  ],
+  "installed_image_changed": false,
+  "new_original_profile": {
+    "bytes": 18285,
+    "git_blob": "050fcc2e5935b8b43bcd334c1b97e87ff2d3763f",
+    "sha256": "b6ac43c1173c2da994113a0ac999400428488bc214ea57f415c70b9c28b80d0e"
+  },
+  "only_changed_top_level_function": "main",
+  "original_reports_or_seals_relabelled": false,
+  "public_consumer_whole_original_pin": {
+    "bytes": 13246,
+    "git_blob": "853040d996726f67293063adba0774f906343062",
+    "sha256": "52ed2a8fb8aecff69e0c04ccfc97895c9fb7ef2950c848d5118a9134fe68afb4"
+  },
+  "schema": "hepta.runtime.r9-public-original.mechanical-source-review.v1",
+  "source_controls_report": {
+    "bytes": 5130,
+    "git_blob": "1b982b16133e351de562e0d72b93b6fb57c056dd",
+    "sha256": "cf88612f5f5a3cc0acdb4f1cce4e8e6c5a7bc503a696970d0a1ecbfc2068bdfb"
+  },
+  "status": "PASS_SOURCE_ONLY",
+  "tests": [
+    21,
+    8,
+    64
+  ],
+  "unchanged_adjacent_modules": {
+    "hia_native_filesystem_hex_profile.py": {
+      "bytes": 34281,
+      "git_blob": "bb489cce7476362a8c999c2c5c1cb777b7ea65f7",
+      "sha256": "becd7fd76ac8fa918f4e57fbeaec9eb92db3b331667821a36ec82f6bb877fcc0"
+    },
+    "hia_native_shell_real_os_pipeline.py": {
+      "bytes": 8401,
+      "git_blob": "4dc41140c9e35fa76a1628cafe0dabafb2efdb9a",
+      "sha256": "1d591349f8fd49baaf9e550da7056158d709f2cf1f3bda0c10b8393da46da9e8"
+    },
+    "hia_native_shell_real_os_profile.py": {
+      "bytes": 17586,
+      "git_blob": "77ae40ab5bf0a075fb44123172008b9df8c404f4",
+      "sha256": "f7a8512f0e033548a2a1b21c67db37c9e43a1b5df58ee3df5dfd23b2193b2ba8"
+    },
+    "hia_native_view_fixture_profile.py": {
+      "bytes": 28908,
+      "git_blob": "f0c14eb1f92dfa561ab63853679bb40a7954023f",
+      "sha256": "978ac248a7caaa6247faeb7859ada9023674d45ef1cbe70c794bf682d954caef"
+    },
+    "hia_shell_process_observer_pipeline.py": {
+      "bytes": 15544,
+      "git_blob": "715b94d6428e14274fa2ad38f0969114833b8b6e",
+      "sha256": "eee504a2b69946535bd7e760e06c59219470024662db423b7f3b1fa420359235"
+    },
+    "hia_shell_process_observer_profile.py": {
+      "bytes": 12286,
+      "git_blob": "418f35f35783e2a9b3881d0dd4f233ffceb0c329",
+      "sha256": "3c06d4c80b3880df460ad7c89134612bc0c6a9b0da40f653796c5fe9ac78e9f8"
+    }
+  },
+  "unchanged_dispatcher_top_level_functions_or_classes": 18,
+  "whole_native_or_original_pipeline_qualified": false
+}
