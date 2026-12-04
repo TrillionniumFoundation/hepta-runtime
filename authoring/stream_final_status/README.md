@@ -1,14 +1,17 @@
-# Native status reader for cooperative streams
+# Native status and terminal archive reader for cooperative streams
 
-This Linux x86-64 capsule reads `stream_handoff_status` from the original
-controller state. The original broker still owns and transports the stream.
+This Linux x86-64 capsule reads `stream_handoff_status` and the terminal
+branch of `stream_handoff_read` from the original controller state. The
+original broker still owns and transports the stream.
 The capsule cannot prepare, adopt, write to, stop or close an application.
 
 ## Private request and response
 
 The caller lends its already admitted controller state directory as fd 3.
-Stdin is exactly 80 bytes followed by EOF: an eight-byte magic, a 71-byte
-lowercase `stream-<sha256>` session ID, and one NUL byte.
+Stdin starts with an eight-byte magic, a 71-byte lowercase
+`stream-<sha256>` session ID, and one NUL byte. Status requests end there
+(80 bytes); the archive request includes three more words (104 bytes).
+EOF must follow the frame.
 
 - `HIHSSQ01` is the terminal-only request. It never opens a socket. Exit 3
   means the admitted request exists but no final record was published.
@@ -16,6 +19,11 @@ lowercase `stream-<sha256>` session ID, and one NUL byte.
   For live status, fd 4 must be the already admitted private session socket
   directory identified by `request.json`. A valid terminal record does not
   need fd 4.
+- `HIHARQ01` reads an already finalized archive. The appended little-endian
+  u64 words are stream (0 stdout, 1 stderr), byte offset, and requested limit.
+  A caller representing an omitted limit sends 16,384; an explicit zero is
+  clamped to 1 and larger requests to 16,384. An unfinalized request exits
+  3 with no body; fd 4 is never used.
 
 The result starts with `HIHSSR01` and three little-endian u64 words: status,
 reason, and body size. Exit 0 carries a compact JSON body; exit 2 is a refusal.
@@ -30,6 +38,7 @@ exits 64. Reasons are:
 | 11 | Unexpected kernel peer PID or UID |
 | 12 | Live transport error or deadline |
 | 13 | Empty, oversized, invalid or unbound live response |
+| 14–16 | Unknown archive stream, offset outside the archive, unadmitted archive file |
 
 HIA validates the session name, private UID/mode and node identities. It
 follows only fixed names under the two borrowed directories. It uses the
@@ -47,14 +56,24 @@ On a live failure, the reader can return a terminal result only after a
 fresh read and validation of the actual final record. EOF, timeout and a
 wire claim of finality cannot themselves establish a terminal result.
 
+The terminal archive edge only reads `stdout.log` or `stderr.log` in the
+bound session. It snapshots the archive inode and extent, uses bounded
+positioned reads, and rechecks both its identity and the authoritative
+request/final names after reading. Missing archives are empty at cursor
+zero; genuine EOF still requires the selected terminal stream flag. The
+existing native HIA SHA-256 source computes the chunk digest. Base64,
+numbers, EOF, and the original sorted JSON response are rendered in HIA.
+
 ## Build and qualify
 
 Run `author.py --hepta HEPTA --output SOURCES`, compile
 `SOURCES/stream_final_status.hepta` using the admitted native compiler as a
 `history.v1` callable image, then use `package.py --help` to supply the author
-receipt, status image and existing `serde_json_span.hepta` image manifests
-with independently recorded SHA-256 pins. The two images and fixed syscall
-carrier form a static ELF. Python is build and qualification tooling only
+receipt and three image manifests with independently recorded SHA-256 pins:
+the status image, existing `serde_json_span.hepta` image, and admitted
+`examples/hia_bootstrap/sha256.hepta` built as `history.v1` by the same
+compiler as the status image. These images and the fixed syscall carrier
+form a static ELF. Python is build and qualification tooling only
 for the capsule; the independent legacy broker is still Python.
 
 For the original broker and native reader's focused Linux qualification:
@@ -63,6 +82,10 @@ For the original broker and native reader's focused Linux qualification:
 `strace`, and a fixture application with real child processes. It does not use
 the deployed service, the user systemd manager or a provider.
 
+The terminal archive qualifier uses the same arguments with
+`tests/hia_native/stream_status/qualify_archive.py`.
+
 This does not register an MCP route or change the existing broker. Controller
 fd admission, public status routing, native descriptor ownership, and native
-stream read/write/list/prepare/close still need separate qualification.
+live archive read, write, list, prepare and close still need separate
+qualification.

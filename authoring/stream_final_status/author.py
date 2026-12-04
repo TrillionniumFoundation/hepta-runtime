@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # Copyright 2026 TrillionniumFoundation
 # SPDX-License-Identifier: Apache-2.0
-"""Derive the HIA terminal stream-status owner and bind its retained inputs."""
+"""Derive HIA stream status and terminal archive reads with bound provenance."""
 
 import argparse
 import ast
@@ -38,26 +38,47 @@ def derive(hepta, output):
         "seed": ROOT / "native/directory_errno.hepta",
         "policy": HERE / "status.pseudo",
         "live_policy": HERE / "live_status.pseudo",
+        "archive_policy": HERE / "archive_read.pseudo",
         "boundary": HERE / "kernel.S",
     }
     inputs = {key: path.read_bytes() for key, path in paths.items()}
     support = load("stream_source_support", paths["support"], inputs["support"])
     literals = load("stream_source_literals", paths["literals"], inputs["literals"])
+    reference_sha = hepta / "examples/hia_bootstrap/sha256.hepta"
+    raw_sha = reference_sha.read_bytes()
+    sha_identity = support.identity(raw_sha)
+    support.require(sha_identity["sha256"] ==
+                    "93e97ac37f91fea4e0fa927f1af3b197bff31fb5f8edd2bfd4e70566fdc23c80",
+                    "Original native SHA-256 source differs")
     support.require(b"atomic(job/'final.json',state)" in inputs["writer"]
                     and b"state.update(state='exited'" in inputs["writer"]
                     and b"'schema':'native-stream-handoff-v1'" in inputs["writer"]
                     and b"conn.settimeout(8)" in inputs["writer"]
                     and b"MAX_MESSAGE=128*1024" in inputs["writer"]
+                    and b"MAX_READ=16*1024" in inputs["writer"]
+                    and b"base64.b64encode(data).decode()" in inputs["writer"]
+                    and b"hashlib.sha256(data).hexdigest()" in inputs["writer"]
                     and b'const MAX_RESULT_BYTES: usize = 256 * 1024;' in inputs["authority"],
                     "Original retained-stream contract differs")
     code = inputs["buffer"].decode()
     pieces = {f.name: ast.get_source_segment(code, f) for f in ast.parse(code).body
               if isinstance(f, ast.FunctionDef)}
+    archive_wire = {
+        "archive_available": b'{"available_end":', "archive_sha": b',"chunk_sha256":"',
+        "archive_data": b'","data_base64":"', "archive_eof": b'","eof":',
+        "archive_next": b',"next_offset":', "archive_offset": b',"offset":',
+        "archive_complete": b',"output_complete":', "archive_status": b',"status":',
+        "archive_stream": b',"stream":', "archive_stdout": b'"stdout"}', "archive_stderr": b'"stderr"}',
+        "archive_true": b'true', "archive_false": b'false',
+        "stdout_name": b"stdout.log\0", "stderr_name": b"stderr.log\0",
+    }
     pseudo = "\n\n".join((
-        inputs["policy"].decode(), inputs["live_policy"].decode(), pieces["read64"], pieces["read64"].replace("def read64", "def get"),
+        inputs["policy"].decode(), inputs["live_policy"].decode(), inputs["archive_policy"].decode(),
+        pieces["read64"], pieces["read64"].replace("def read64", "def get"),
         pieces["put"], literals.literal("dir_name", b"stream_handoffs\0"),
         literals.literal("request_name", b"request.json\0"), literals.literal("final_name", b"final.json\0"),
         literals.literal("ready_name", b"ready.json\0"), literals.literal("control_name", b"control.sock\0"),
+        *(literals.literal(name, value) for name, value in archive_wire.items()),
     ))
     raw, maximum = 4096, 256 * 1024
     value = raw + maximum
@@ -68,12 +89,20 @@ def derive(hepta, output):
     accepted = words(b'"accepted"')
     waiting = words(b'"waiting_for_owner"')
     applications = value + 32 + maximum
+    stderr_eof = words(b"stderr_eof")
+    stdout_eof = words(b"stdout_eof")
+    complete = words(b"output_complete")
     constants = {
         "RAW": raw, "MAX": maximum, "VALUE": value, "WORK": applications + maximum,
         "APPLICATIONS": applications, "PACKET": 128 * 1024,
         "BASE": 256, "SESSION": 288, "RECORD": 368, "FINAL": 392,
         "STAT": 512, "POST": 656, "JOB_STAT": 800, "BASE_STAT": 944, "REQUEST_STAT": 1088,
         "READY_STAT": 1232, "SOCK_DIR_STAT": 1376, "SOCK_STAT": 1520,
+        "ARCHIVE_STAT": 2064, "STDOUT_NAME": 2240, "STDERR_NAME": 2256, "DIGEST": 2288,
+        "ARCHIVE_REQUEST": support.WORD("HIHARQ01"), "ARCHIVE_CAP": 16 * 1024,
+        "MAX_OFFSET": (1 << 63) - 1,
+        "STDOUT_EOF_KEY": stdout_eof[0], "STDERR_EOF_KEY": stderr_eof[0], "EOF_KEY_END": stdout_eof[1],
+        "COMPLETE_KEY_0": complete[0], "COMPLETE_KEY_1": complete[1], "FALSE_WORD": words(b"false")[0],
         "READY_NAME": 1664, "CONTROL_NAME": 1680, "PATH": 1696, "LINK": 1824,
         "CREDENTIALS": 1960, "CLOCK": 1984, "POLLFD": 2016, "SOCK_ERROR": 2032,
         "LIVE_REQUEST": support.WORD("HIHSLQ01"), "PENDING": (1 << 64) - 115,
@@ -93,7 +122,8 @@ def derive(hepta, output):
     api = support.tools(hepta)
     program, _, proof = support.compile_new(api, inputs["seed"], {}, pseudo, constants,
                                             "runtime_stream_final_status")
-    support.require(all(path.read_bytes() == inputs[key] for key, path in paths.items()),
+    support.require(reference_sha.read_bytes() == raw_sha
+                    and all(path.read_bytes() == inputs[key] for key, path in paths.items()),
                     "Stream author inputs changed")
     output.mkdir(mode=0o700)
     (output / "stream_final_status.hepta").write_bytes(program)
@@ -102,7 +132,8 @@ def derive(hepta, output):
         "source_inputs": {str(paths[key].relative_to(ROOT)): support.identity(data)
                           for key, data in inputs.items()},
         "syscall_edge": "linux-x86_64-borrowed-controller-dirfd",
-        "live_route": True, "default_route": False,
+        "live_route": True, "terminal_archive_route": True, "default_route": False,
+        "archive_sha256_source": {"path": "examples/hia_bootstrap/sha256.hepta", **sha_identity},
     }))
     print(json.dumps({key: proof[key] for key in ("source", "functions", "blocks", "operations")},
                      sort_keys=True))

@@ -4,6 +4,8 @@
  * acceptance; the fixed transport can only issue a local status request. */
 .intel_syntax noprefix
 .equ FRAME,80
+.equ ARCHIVE_FRAME,104
+.equ ARCHIVE_MAGIC,0x3130515241484948
 .equ MAX,262144
 .equ RAW,4096
 .equ VALUE,RAW+MAX
@@ -29,6 +31,12 @@
 .equ POLLFD,2016
 .equ SOCK_ERROR,2032
 .equ WAIT_TIMESPEC,2048
+.equ ARCHIVE_STAT,2064
+.equ STDOUT_NAME,2240
+.equ STDERR_NAME,2256
+.equ DIGEST,2288
+.equ ARCHIVE_CAP,16*1024
+.equ SHA_WORK,1088
 .text
 .global _start
 _start:
@@ -39,11 +47,12 @@ _start:
     lea r14, [rip + action]
     lea r15, [rip + work]
     xor r13d, r13d
+    mov ebx, FRAME
 read_frame:
     xor eax, eax
     xor edi, edi
     lea rsi, [r12 + r13]
-    mov edx, FRAME
+    mov rdx, rbx
     sub rdx, r13
     syscall
     cmp rax, -4
@@ -51,8 +60,15 @@ read_frame:
     test rax, rax
     jle invalid
     add r13, rax
-    cmp r13, FRAME
+    cmp r13, rbx
     jb read_frame
+    cmp ebx, FRAME
+    jne read_eof
+    movabs rax, ARCHIVE_MAGIC
+    cmp [r12], rax
+    jne read_eof
+    mov ebx, ARCHIVE_FRAME
+    jmp read_frame
 read_eof:
     xor eax, eax
     xor edi, edi
@@ -65,7 +81,7 @@ read_eof:
     jne invalid
 advance:
     mov rdi, r12
-    mov esi, FRAME
+    mov rsi, rbx
     mov rdx, r14
     mov ecx, 64
     mov r8, r15
@@ -113,6 +129,10 @@ effect:
     je open_socket
     cmp qword ptr [r14], 10
     je monotonic
+    cmp qword ptr [r14], 17
+    je read_archive
+    cmp qword ptr [r14], 18
+    je hash_archive
     cmp qword ptr [r14], 11
     jae socket_effect
     cmp rdi, 3
@@ -146,6 +166,10 @@ state_stat:
     cmp rdi, [r15 + 32]
     je stat_buffer
     cmp rdi, [r15 + 48]
+    je stat_buffer
+    cmp qword ptr [r15 + 168], 1
+    jne invalid
+    cmp rdi, [r15 + 184]
     jne invalid
 stat_buffer:
     cmp rsi, STAT
@@ -159,6 +183,8 @@ stat_buffer:
     cmp rsi, REQUEST_STAT
     je stat_ready
     cmp rsi, SOCK_DIR_STAT
+    je stat_ready
+    cmp rsi, ARCHIVE_STAT
     jne invalid
 stat_ready:
     add rsi, r15
@@ -195,11 +221,21 @@ record_path:
     je record_ready
     cmp rsi, FINAL
     je record_ready
+    cmp rsi, STDOUT_NAME
+    je archive_name
+    cmp rsi, STDERR_NAME
+    je archive_name
     cmp qword ptr [r15 + 72], 1
     jne invalid
     cmp rsi, READY_NAME
     jne invalid
 record_ready:
+    ret
+archive_name:
+    cmp qword ptr [r15 + 168], 1
+    jne invalid
+    cmp rsi, [r15 + 248]
+    jne invalid
     ret
 name_stat:
     cmp rsi, CONTROL_NAME
@@ -255,6 +291,43 @@ json_value:
     lea r8, [rip + json_work]
     mov r9d, JSON_WORK
     call json_image
+    jmp effect_result
+read_archive:
+    cmp qword ptr [r15 + 168], 1
+    jne invalid
+    cmp rdi, 4
+    jb invalid
+    cmp rdi, 0x7fffffff
+    ja invalid
+    cmp rdi, [r15 + 184]
+    jne invalid
+    cmp rsi, RAW
+    jb invalid
+    cmp rsi, RAW + ARCHIVE_CAP
+    jae invalid
+    mov eax, RAW + ARCHIVE_CAP
+    sub rax, rsi
+    cmp rdx, rax
+    ja invalid
+    test rdx, rdx
+    jz invalid
+    test r10, r10
+    js invalid
+    add rsi, r15
+    mov eax, 17
+    jmp call_os
+hash_archive:
+    cmp qword ptr [r15 + 168], 1
+    jne invalid
+    cmp rdi, ARCHIVE_CAP
+    ja invalid
+    mov rsi, rdi
+    lea rdi, [r15 + RAW]
+    lea rdx, [r15 + DIGEST]
+    mov ecx, 32
+    lea r8, [rip + sha_work]
+    mov r9d, SHA_WORK
+    call sha_image
     jmp effect_result
 socket_link:
     cmp qword ptr [r15 + 72], 1
@@ -415,13 +488,19 @@ status_image:
 .p2align 4
 json_image:
     .incbin "json.bin"
+.section .text.sha,"ax",@progbits
+.p2align 4
+sha_image:
+    .incbin "sha.bin"
 .bss
 .p2align 4
-request: .skip FRAME
+request: .skip ARCHIVE_FRAME
 trailing: .skip 1
 .p2align 4
 action: .skip 64
 work: .skip WORK
 .p2align 4
 json_work: .skip JSON_WORK
+.p2align 4
+sha_work: .skip SHA_WORK
 .section .note.GNU-stack,"",@progbits

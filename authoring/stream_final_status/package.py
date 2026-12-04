@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # Copyright 2026 TrillionniumFoundation
 # SPDX-License-Identifier: Apache-2.0
-"""Link the scope-limited stream-status owner and retained native JSON reader."""
+"""Link the stream owner with its retained native JSON and SHA-256 images."""
 
 import argparse
 from hashlib import sha256
@@ -58,9 +58,9 @@ def run(command, output, receipts):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    for name in ("authored", "status-manifest", "json-manifest", "output"):
+    for name in ("authored", "status-manifest", "json-manifest", "sha-manifest", "output"):
         parser.add_argument("--" + name, type=Path, required=True)
-    for name in ("author-sha256", "status-sha256", "json-sha256"):
+    for name in ("author-sha256", "status-sha256", "json-sha256", "sha-sha256"):
         parser.add_argument("--" + name, required=True)
     args = parser.parse_args()
 
@@ -80,11 +80,16 @@ def main():
         raise ValueError("Status image was not built by the admitted current compiler")
     value, value_manifest = load_image(args.json_manifest, args.json_sha256,
                                        bindings["native/serde_json_span.hepta"]["sha256"])
+    hasher, hash_manifest = load_image(args.sha_manifest, args.sha_sha256,
+                                       authored["archive_sha256_source"]["sha256"])
+    if (hash_manifest.get("qualification") != "original_native_cold_admission"
+            or hash_manifest["compiler_commit"] != status_manifest["compiler_commit"]):
+        raise ValueError("SHA-256 image is not bound to the admitted status compiler")
     kernel = pinned(HERE / "kernel.S", bindings["authoring/stream_final_status/kernel.S"]["sha256"])
 
     output = args.output.absolute()
     output.mkdir(mode=0o700)
-    for name, raw in (("status.bin", status), ("json.bin", value), ("kernel.S", kernel)):
+    for name, raw in (("status.bin", status), ("json.bin", value), ("sha.bin", hasher), ("kernel.S", kernel)):
         (output / name).write_bytes(raw)
     executable = output / "hia-stream-final-status"
     receipts = []
@@ -104,7 +109,7 @@ def main():
               "json_image_sha256": digest(value), "status_compiler": status_manifest["compiler_commit"],
               "json_compiler": value_manifest["compiler_commit"], "kernel_sha256": digest(kernel),
               "status_source_sha256": source, "author_sha256": args.author_sha256, "terminal_only": False, "live_legacy_broker": True,
-              "public_activation": False}
+              "terminal_archive": True, "sha_image_sha256": digest(hasher), "public_activation": False}
     (output / "PACKAGE.json").write_text(json.dumps(report, sort_keys=True, indent=2) + "\n")
     print(json.dumps(report, sort_keys=True))
 

@@ -2,10 +2,13 @@
 # session socket directory. HIA owns all record and peer admission decisions.
 
 def status(s:readbuf,o:mutbuf,w:mutbuf) -> u32:
-    if length(s)!=80 or length(o)!=64 or length(w)!=WORK:
+    if length(s)<80 or length(o)!=64 or length(w)!=WORK:
         return 2
     magic=read64(s,0)
-    if magic!=REQUEST and magic!=LIVE_REQUEST:
+    if magic==ARCHIVE_REQUEST:
+        if length(s)!=104:
+            return 2
+    elif length(s)!=80 or (magic!=REQUEST and magic!=LIVE_REQUEST):
         return 2
     phase=get(w,0)
     result=get(w,8)
@@ -18,6 +21,9 @@ def status(s:readbuf,o:mutbuf,w:mutbuf) -> u32:
             if ((c>=48 and c<=57) or (c>=97 and c<=102))==False:
                 return reply(o,2,1,0)
             i=i+1
+        if magic==ARCHIVE_REQUEST:
+            if archive_request(s,w)==False:
+                return reply(o,2,14,0)
         put(w,72,choose(magic==LIVE_REQUEST,1,0))
         copy_range(w,s,SESSION,8,72)
         dir_name(w,BASE)
@@ -151,7 +157,11 @@ def status(s:readbuf,o:mutbuf,w:mutbuf) -> u32:
     if phase==16:
         if result!=0 or same_record(w,STAT,POST)==False:
             return reply(o,2,7,0)
+        if get(w,168)==1:
+            return archive_begin(o,w)
         return reply(o,0,0,get(w,VALUE+16))
+    if phase>=40:
+        return archive_read(o,w,phase,result)
     return live_status(o,w,phase,result)
 
 def action(o:mutbuf,w:mutbuf,next:u64,kind:u64,fd:u64,a:u64,b:u64,c:u64) -> u32:
