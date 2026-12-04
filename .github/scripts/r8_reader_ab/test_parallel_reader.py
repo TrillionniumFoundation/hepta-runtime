@@ -127,6 +127,14 @@ class OriginalSourceControls(unittest.TestCase):
         self.assertEqual(m.pin(old_raw)["git_blob"], "f2429595bb73180df36075fe7534dd4056bc6dba")
         current = json.loads(PLAN)
         inverse = copy.deepcopy(current)
+        service = inverse.pop("service_constructor_successor")
+        inverse["schema"] = service["previous_schema"]
+        inverse["check_input_pins"]["groups"] = service["previous_groups"]
+        for index in service["complete_connected_closure"]:
+            inverse["check_input_pins"]["statements"][index]["owner"] = "readers_b"
+        previous_raw = (ROOT / "plan-parent-materialization-v2.json").read_bytes()
+        self.assertEqual(m.pin(previous_raw)["git_blob"], "2c96a9ed0ffbed0fb3ac3a23d57eaa4ad5d4b075")
+        self.assertEqual(m.encoded(inverse), previous_raw)
         provenance = inverse.pop("partition_successor")
         inverse["schema"] = provenance["original_schema"]
         inverse["elapsed_seconds"] = provenance["original_author_elapsed_seconds"]
@@ -136,10 +144,11 @@ class OriginalSourceControls(unittest.TestCase):
         self.assertEqual(m.encoded(inverse), old_raw)
         p = program()
         self.assertEqual(p.plan["groups"]["serial_materialization"],
-                         [56, 57, 58, 59, 60, 61, 63, 64, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79])
+                         [56, 57, 58, 59, 60, 61, 63, 64, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79,
+                          119, 120, 134])
         self.assertEqual(len(p.plan["dependencies"]), 51)
         self.assertEqual(p.plan["dependencies"], inverse["check_input_pins"]["dependencies"])
-        self.assertEqual(len(p.indexes("readers_serial")), 109)
+        self.assertEqual(len(p.indexes("readers_serial")), 106)
         self.assertFalse(set(p.indexes("readers_serial")) & set(p.indexes("serial_materialization")))
         self.assertEqual(provenance["cross_group_locals"], [])
         self.assertFalse(provenance["reader_result_cache"])
@@ -179,6 +188,24 @@ class OriginalSourceControls(unittest.TestCase):
                 with patch.object(m, "PLAN_GIT", m.pin(raw)["git_blob"]), patch.object(m, "PLAN_BYTES", len(raw)):
                     with self.assertRaises(ValueError):
                         m.Program(p.original, SOURCE, raw)
+
+    def test_service_constructor_closure_cannot_be_split_or_moved_back_to_a_worker(self):
+        p = program()
+        self.assertEqual(json.loads(PLAN)["service_constructor_successor"]["complete_connected_closure"],
+                         [119, 120, 134])
+        for index in (119, 120, 134):
+            for group in ("readers_a", "readers_b"):
+                with self.subTest(index=index, group=group):
+                    changed = json.loads(PLAN)
+                    selected = changed["check_input_pins"]
+                    selected["groups"]["serial_materialization"].remove(index)
+                    selected["groups"][group].append(index)
+                    selected["groups"][group].sort()
+                    selected["statements"][index]["owner"] = group
+                    raw = m.encoded(changed)
+                    with patch.object(m, "PLAN_GIT", m.pin(raw)["git_blob"]), patch.object(m, "PLAN_BYTES", len(raw)):
+                        with self.assertRaises(ValueError):
+                            m.Program(p.original, SOURCE, raw)
 
 
 class DirectoryControls(unittest.TestCase):
@@ -418,6 +445,104 @@ class SchedulerControls(unittest.TestCase):
                 owner = json.loads((self.root / name / "owner.json").read_bytes())
                 self.assertTrue(owner["cleanup"]["observed_echild"])
                 self.assertTrue(owner["cleanup"]["complete"])
+
+    def test_original_service_constructor_paths_are_parent_owned_without_worker_mkdir_exemption(self):
+        # Use the complete original method/function code objects. Only the
+        # compiler contract values and bundle fixtures are tiny stand-ins;
+        # bootstrap stops at an explicit sentinel before any native execution.
+        files = {
+            "frozen_hia_native_build.py": "690b545c8f2a277612a646af215f90bc17ef6631",
+            "frozen_hia_native_service_pipeline.py": "ba674729134f523694ade82ba43c7a589523d474",
+            "frozen_hia_native_directory_service_build.py": "96a63b06e63be0d0c3faa9c9e5184ffd076ae241",
+            "frozen_hia_native_workdir_service_build.py": "63d96252aea7965aaf71b8db2f061817a01d6a25",
+        }
+        raw = {name: (ROOT / name).read_bytes() for name in files}
+        self.assertEqual({name: m.pin(value)["git_blob"] for name, value in raw.items()}, files)
+        codes = {name: compile(value, str(ROOT / name), "exec", dont_inherit=True, optimize=0)
+                 for name, value in raw.items()}
+        compiler = self.root / "tiny-service-compiler"; compiler.mkdir()
+        output = self.root / "tiny-service-output"; output.mkdir()
+        build = output / "build"; build.mkdir(mode=0o700)
+        manifest = output / "manifest.json"; manifest.write_bytes(b"{}\n")
+        original_init = code_named(code_named(codes["frozen_hia_native_build.py"], "NativeBuild"), "__init__")
+        tiny_sys = types.SimpleNamespace(modules={}, path=[], dont_write_bytecode=False)
+        env = {"Path": Path, "sys": tiny_sys,
+               "check_dependency": lambda root: {"commit": "tiny-contract-fixture"}}
+        init = types.FunctionType(original_init, env)
+        class StopAtBootstrap(Exception):
+            pass
+        class TinyBuild:
+            __init__ = init
+            def bootstrap(self):
+                raise StopAtBootstrap("original constructor completed; no bootstrap executed")
+        def frozen_verify(name, fields):
+            verify_env = {"Path": Path, "ROOT": self.root, "NativeBuild": TinyBuild,
+                          "load_sources": lambda source: fields}
+            function = types.FunctionType(code_named(codes[name], "verify_bundle"), verify_env)
+            function.__kwdefaults__ = {"source_root": self.root, "build": None}
+            return function
+        service_env = {"Path": Path,
+                       "bundle": lambda *args: manifest,
+                       "directory": types.SimpleNamespace(native=types.SimpleNamespace(
+                           verify_bundle=frozen_verify("frozen_hia_native_directory_service_build.py",
+                                                       (self.root, {}, {}, {}, [])))),
+                       "workdir": types.SimpleNamespace(native=types.SimpleNamespace(
+                           verify_bundle=frozen_verify("frozen_hia_native_workdir_service_build.py",
+                                                       (self.root, {}, {}, []))))}
+        service_code = codes["frozen_hia_native_service_pipeline.py"]
+        service_env["inspect_bundle"] = types.FunctionType(code_named(service_code, "inspect_bundle"), service_env)
+        service_env.update(original_command=lambda *a: ["tiny-original-command"],
+                           original_check=lambda key: key,
+                           completed_process=lambda *a: ({}, {}), WORKDIR_ORIGINAL="workdir-original")
+        service_env["retained_original"] = types.FunctionType(code_named(service_code, "retained_original"), service_env)
+        retirement = types.FunctionType(code_named(service_code, "original_fixture_transport"), service_env)
+        retirement.__kwdefaults__ = {"create": False}
+        incoming = {"compiler_checkout": str(compiler)}
+        fake_tools = types.ModuleType("tools")
+        fake_contract = types.ModuleType("tools.hia_selfhost_contract")
+        fake_contract.validate_contract = lambda: {"scope": "tiny-source-control"}
+        before = m.identity(build.stat())
+        paths = []
+        mkdir = Path.mkdir
+        def actual_mkdir(path, *args, **kwargs):
+            if path == build:
+                paths.append((os.getpid(), dict(kwargs)))
+            return mkdir(path, *args, **kwargs)
+        def inspect(key):
+            return service_env["inspect_bundle"](self.root, output, incoming, key)
+        def retire():
+            return retirement(self.root, output, incoming, self.root / "unused-rustc", lambda *a: None)
+        calls = (lambda: inspect("directory_service"), lambda: inspect("workdir_service"), retire)
+        with patch.dict(sys.modules, {"tools": fake_tools, "tools.hia_selfhost_contract": fake_contract}):
+            for call in calls:
+                with self.assertRaisesRegex(ValueError, "filesystem mutation"):
+                    with m.ReadOnlyCalls():
+                        call()
+            self.assertEqual(m.identity(build.stat()), before)
+            for mode in ("serial", "parallel"):
+                parent = os.getpid()
+                paths.clear()
+                def callback(group, index, unused_output, report):
+                    if index not in (120, 134):
+                        return
+                    self.assertEqual(group, "serial_materialization")
+                    selected = calls[:2] if index == 120 else calls[2:]
+                    with patch.object(Path, "mkdir", actual_mkdir):
+                        for call in selected:
+                            with self.assertRaisesRegex(StopAtBootstrap, "no bootstrap executed"):
+                                call()
+                name = "service-constructor-" + mode
+                self.run_selected(name, callback=callback, mode=mode)
+                self.assertEqual(len(paths), 3)
+                self.assertEqual({pid for pid, _ in paths}, {parent})
+                self.assertTrue(all(options == {"parents": True, "exist_ok": True, "mode": 0o700}
+                                    for _, options in paths))
+                self.assertEqual(m.identity(build.stat()), before)
+                terminal = json.loads((self.root / name / "serial_materialization/terminal.json").read_bytes())
+                self.assertEqual(terminal["completed_statements"], program().indexes("serial_materialization"))
+                self.assertEqual(terminal["identity"]["pid"], parent)
+                self.assertEqual(len(m.semantic_results(self.root / name)["complete_reader_values"]), 144)
+        self.assertEqual({name: (ROOT / name).read_bytes() for name in files}, raw)
 
     def test_parent_cancellation_reaps_both_readers(self):
         def cancel(group, index, output, report):

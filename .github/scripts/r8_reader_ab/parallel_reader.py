@@ -26,8 +26,8 @@ from contextlib import contextmanager
 
 ORIGINAL_GIT = "ece45fb8dc961397c394270e1f3328618e51f328"
 ORIGINAL_BYTES = 199224
-PLAN_GIT = "2c96a9ed0ffbed0fb3ac3a23d57eaa4ad5d4b075"
-PLAN_BYTES = 265397
+PLAN_GIT = "fe70609007ce198d24ba023a87e72f9f96fb04d8"
+PLAN_BYTES = 267296
 OWNER_GIT = "921f73913d8682f033e16c64faf5b6943b3b0c65"
 OWNER_BYTES = 73634
 GROUPS = ("readers_a", "readers_b")
@@ -338,7 +338,7 @@ class Program:
         require(all(owners[edge["producer"]] == owners[edge["consumer"]]
                     and edge["producer"] < edge["consumer"] for edge in self.plan["dependencies"]),
                 "original dependency order or group-local lifetime differs")
-        closure = {76, 77}
+        closure = {76, 77, 120, 134}
         while True:
             previous = set(closure)
             for edge in self.plan["dependencies"]:
@@ -351,8 +351,8 @@ class Program:
                 and groups["serial_admission"] == list(range(11))
                 and groups["serial_final"] == list(range(139, 144))
                 and {key: len(rows) for key, rows in groups.items()} == {
-                    "serial_admission": 11, "serial_materialization": 19,
-                    "readers_a": 26, "readers_b": 83, "serial_final": 5},
+                    "serial_admission": 11, "serial_materialization": 22,
+                    "readers_a": 26, "readers_b": 80, "serial_final": 5},
                 "complete parent materialization closure or original boundaries differ")
         for index, node in enumerate(self.function.body):
             row = self.plan["statements"][index]

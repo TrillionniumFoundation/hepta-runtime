@@ -13,7 +13,10 @@ ROOT = Path(__file__).resolve().parent
 FILES = ("parallel_reader.py", "test_parallel_reader.py", "prepare.py", "frozen_compare.py",
          "frozen_qualifier.py", "frozen_pipeline.py", "plan.json", "dispatcher.py",
          "frozen_rust_pipeline.py", "reader_profile.py", "observe_ab.py", "test_reader_profile.py", "all_tests.py",
-         "plan-original-v1.json", "derive_plan_v2.py", "frozen_batch_recipe.py")
+         "plan-original-v1.json", "derive_plan_v2.py", "frozen_batch_recipe.py",
+         "plan-parent-materialization-v2.json", "derive_plan_v3.py",
+         "frozen_hia_native_build.py", "frozen_hia_native_service_pipeline.py",
+         "frozen_hia_native_directory_service_build.py", "frozen_hia_native_workdir_service_build.py")
 def whole():
     result = {}
     for name in FILES:
