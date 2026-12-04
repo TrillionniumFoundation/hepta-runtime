@@ -26,6 +26,8 @@ def main():
     authored = json.loads(package.pinned(args.authored / "AUTHOR.json", args.author_sha256))
     if authored["schema"] != "hepta.runtime.stream-prepare.author.v1" or authored["launch_authority"]:
         raise ValueError("Unexpected prepare author receipt")
+    if authored["launch_reservation"] != "one-shot-on-request-publication":
+        raise ValueError("Unexpected prepare launch reservation contract")
     bindings = authored["source_inputs"]
     for name, info in bindings.items():
         path = Path(name)
@@ -71,8 +73,8 @@ def main():
     result = {"schema": "hepta.runtime.stream-prepare.executable.v1", "prepare_source_sha256": source,
               "author_sha256": args.author_sha256, "prepare_compiler": manifest["compiler_commit"],
               "json_compiler": json_manifest["compiler_commit"], "elf_bytes": executable.stat().st_size,
-              "elf_sha256": package.digest(executable.read_bytes()), "activity": "read-only-prepare-intent",
-              "launch_authority": False,
+              "elf_sha256": package.digest(executable.read_bytes()), "activity": "prepare-observation-or-durable-request-publication",
+              "launch_authority": False, "launch_reservation": authored["launch_reservation"],
               "images": {name: package.digest(data) for name, data in (
                   ("prepare.bin", prepare), ("json.bin", value), ("sha.bin", sha), ("proc-read.inc", proc))}}
     raw = json.dumps(result, indent=2, sort_keys=True) + "\n"

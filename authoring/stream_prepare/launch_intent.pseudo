@@ -1,0 +1,27 @@
+# Use the same unit identity as the old controller. The marker lives inside
+# the request, so an old writer and a reservation cannot each win separately.
+def render_launch_intent(w:mutbuf) -> bool:
+    at=launch_identity_head(w,LAUNCH_BODY)
+    at=append_hex(w,at,10)
+    at=launch_identity_tail(w,at)
+    put(w,LAUNCH_SIZE,at-LAUNCH_BODY)
+    return True
+
+def append_launch_intent(w:mutbuf,at:u64) -> u64:
+    at=launch_field(w,at)
+    size=get(w,LAUNCH_SIZE)
+    copy_range(w,w,at,LAUNCH_BODY,size)
+    return at+size
+
+def existing_launch_intent(w:mutbuf) -> u64:
+    body=VALUE+32
+    end=body+get(w,VALUE+16)
+    at=top_field(w,body,end,LAUNCH_KEY_0,LAUNCH_KEY_1,LAUNCH_KEY_2,20)
+    if at==0:
+        return 1
+    size=get(w,LAUNCH_SIZE)
+    if at+size>=end or bytes_equal(w,at,LAUNCH_BODY,size)==False:
+        return 0
+    # Even an exact old reservation is unknown: it may have been used before
+    # the launch submission's acknowledgement was lost. Never grant it again.
+    return 4
