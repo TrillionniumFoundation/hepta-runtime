@@ -89,6 +89,17 @@ FRONT_NATIVE_SOURCES = frozenset([
     "examples/hia_bootstrap/subprocess_wheel.hepta",
     "examples/hia_bootstrap/subprocess_wheel_packer.hepta"
 ])
+# Both are complete, separate fourteen-source construction inventories. The
+# rolling schedule replaces only its named SHA source; a union, subset or
+# unknown source cannot enter either transport profile.
+FRONT_NATIVE_SOURCES_ROLLING = (
+    FRONT_NATIVE_SOURCES - {"examples/hia_bootstrap/cold_sha256_nonalias.hepta"}
+    | {"examples/hia_bootstrap/cold_sha256_nonalias_rolling.hepta"}
+)
+FRONT_NATIVE_SOURCE_PROFILES = {
+    "nonalias-sha256-v1": FRONT_NATIVE_SOURCES,
+    "rolling-nonalias-sha256-v1": FRONT_NATIVE_SOURCES_ROLLING,
+}
 COLD_CHECKS = frozenset([
     "export_manifest_matches_qualification",
     "native_hia_toolchain_only",
@@ -115,6 +126,14 @@ def require(ok, message):
 def record(value, keys, label):
     require(type(value) is dict and set(value) == set(keys), label + " fields differ")
     return value
+
+
+def frontend_source_profile(rows):
+    require(type(rows) is dict, "frontend native sources fields differ")
+    for profile, names in FRONT_NATIVE_SOURCE_PROFILES.items():
+        if set(rows) == names:
+            return profile
+    require(False, "frontend native sources fields differ")
 
 
 def pin(value, maximum=64 * MIB, *, fields=(), minimum=1):
@@ -290,7 +309,8 @@ def check_frontend(front, boot, boot_raw, delivered, sources, source_rows, custo
     sm = front["source_manifest"]
     require(pin(sm, MIB, fields={"path"}) == actual_pin(delivered[FRONT + "/sources.hiasxm"])
             and sm["path"] == "sources.hiasxm", "frontend native-source manifest differs")
-    rows = record(front["native_sources"], FRONT_NATIVE_SOURCES, "frontend native sources")
+    rows = front["native_sources"]
+    source_profile = frontend_source_profile(rows)
     for name, row in rows.items():
         require(name in sources and pin(row) == source_rows[name], "frontend native source differs: " + name)
     require(custody.native_file_manifest(delivered[FRONT + "/sources.hiasxm"]) == rows,
@@ -313,6 +333,7 @@ def check_frontend(front, boot, boot_raw, delivered, sources, source_rows, custo
     w = pin(front["subprocess_policy"])
     require(w["bytes"] < len(wheel) and actual_pin(wheel[-w["bytes"]:]) == w,
             "frontend subprocess policy complete bytes differ")
+    return source_profile
 
 
 def admit(hepta, distribution, source, published, source_tree, distribution_tree, boot_raw, boot, custody):
@@ -394,7 +415,7 @@ def admit(hepta, distribution, source, published, source_tree, distribution_tree
     check_root_derivation(hepta, boot, products, source_tree, custody, source_rows, base)
     front_raw = delivered[FRONT + "/manifest.json"]
     front = custody.native_json(front_raw)
-    check_frontend(front, boot, boot_raw, delivered, sources, source_rows, custody)
+    frontend_profile = check_frontend(front, boot, boot_raw, delivered, sources, source_rows, custody)
     return {"source": source, "distribution": published, "distribution_profile": PROFILE,
         "manifest_sha256": sha256(boot_raw).hexdigest(), "manifest_bytes": len(boot_raw),
         "native_source_count": len(sources), "native_source_bytes": total,
@@ -405,6 +426,7 @@ def admit(hepta, distribution, source, published, source_tree, distribution_tree
         "delivered_files": {name: {**actual_pin(raw), "git_mode": DELIVERY[name]}
                             for name, raw in delivered.items()},
         "frontend_manifest": actual_pin(front_raw),
+        "frontend_native_source_profile": frontend_profile,
         "retained_historical_evidence": history,
         "retained_history_is_current_construction_evidence": False,
         "delivered_executable_count": 10,

@@ -247,6 +247,7 @@ class SourceDerivedBootstrapDistributionTests(unittest.TestCase):
     commit = NativeBootstrapDistributionTests.commit
     row = staticmethod(NativeBootstrapDistributionTests.row)
     write_json = staticmethod(NativeBootstrapDistributionTests.write_json)
+    sha_source = "examples/hia_bootstrap/cold_sha256_nonalias.hepta"
 
     @staticmethod
     def binary_manifest(rows):
@@ -278,8 +279,10 @@ class SourceDerivedBootstrapDistributionTests(unittest.TestCase):
         self.source.mkdir()
         self.git(self.source, "init", "-q", "--template=", "--initial-branch=fixture")
         self.derived = distribution.derived
+        self.front_sources = (set(self.derived.FRONT_NATIVE_SOURCES)
+            - {"examples/hia_bootstrap/cold_sha256_nonalias.hepta"}) | {self.sha_source}
         self.names = sorted(distribution.REQUIRED_SOURCES
-            | set(self.derived.FRONT_NATIVE_SOURCES)
+            | self.front_sources
             | {"docs/HIA_SELFHOST_CORE_SUPPORT.json",
                "examples/hia_bootstrap/cold_qualification_driver.hepta"})
         for name in self.names:
@@ -373,7 +376,7 @@ class SourceDerivedBootstrapDistributionTests(unittest.TestCase):
                 "independent_complete_byte_comparison": True, "whole_cold_qualification_claimed": False}}
         wheel = self.image("subprocess wheel", tail=self.wheel_policy)
         (self.frontbase/"bin/hia-subprocess-wheel").write_bytes(wheel)
-        native_rows = {name: self.source_rows[name] for name in self.derived.FRONT_NATIVE_SOURCES}
+        native_rows = {name: self.source_rows[name] for name in self.front_sources}
         sm = self.binary_manifest(native_rows)
         (self.frontbase/"sources.hiasxm").write_bytes(sm)
         order = [*distribution.ROOT_NAMES, distribution.ENTRY, "hia-subprocess-wheel"]
@@ -628,6 +631,61 @@ class SourceDerivedBootstrapDistributionTests(unittest.TestCase):
         (out/"hia-native-distribution").write_bytes(b"undeclared executor")
         with self.assertRaisesRegex(RuntimeError,"undeclared paths"):
             distribution.admit_staged_distribution(self.source,self.published,self.source_sha,self.distribution_sha,out)
+
+
+class RollingShaSourceDerivedBootstrapDistributionTests(SourceDerivedBootstrapDistributionTests):
+    """Run the unchanged complete custody controls in the rolling-source domain."""
+    sha_source = "examples/hia_bootstrap/cold_sha256_nonalias_rolling.hepta"
+
+    def rewrite_front_source_manifest(self):
+        path = self.frontbase / "sources.hiasxm"
+        path.write_bytes(self.binary_manifest(self.front["native_sources"]))
+        self.front["source_manifest"].update(self.row(path))
+        self.write_manifests()
+
+    def test_rolling_profile_is_explicit_and_does_not_grant_execution_qualification(self):
+        binding, _ = self.admit()
+        self.assertEqual(binding["frontend_native_source_profile"], "rolling-nonalias-sha256-v1")
+        self.assertEqual(len(self.front["native_sources"]), 14)
+        self.assertFalse(binding["fresh_native_cold_qualified"])
+        self.assertFalse(binding["whole_native_qualified"])
+
+    def test_hybrid_missing_and_unknown_source_inventory_are_refused(self):
+        expanded = "examples/hia_bootstrap/cold_sha256_nonalias.hepta"
+        for change in ("both", "neither", "unknown"):
+            with self.subTest(change=change):
+                self.reset_payloads()
+                row = self.front["native_sources"][self.sha_source]
+                if change == "both":
+                    self.front["native_sources"][expanded] = dict(row)
+                else:
+                    del self.front["native_sources"][self.sha_source]
+                    if change == "unknown":
+                        self.front["native_sources"]["examples/hia_bootstrap/unreviewed_sha.hepta"] = dict(row)
+                self.rewrite_front_source_manifest()
+                with self.assertRaisesRegex(RuntimeError, "frontend native sources fields differ"):
+                    self.admit()
+
+    def test_outer_pins_cannot_relabel_or_substitute_the_rolling_source(self):
+        for change in ("relabel", "digest"):
+            with self.subTest(change=change):
+                self.reset_payloads()
+                if change == "relabel":
+                    row = self.front["native_sources"].pop(self.sha_source)
+                    self.front["native_sources"]["examples/hia_bootstrap/cold_sha256_nonalias.hepta"] = row
+                else:
+                    self.front["native_sources"][self.sha_source]["sha256"] = "f" * 64
+                self.rewrite_front_source_manifest()
+                with self.assertRaisesRegex(RuntimeError, "frontend native source differs"):
+                    self.admit()
+
+    def test_rolling_source_cannot_hide_changed_physical_bytes(self):
+        self.git(self.source, "update-index", "--assume-unchanged", self.sha_source)
+        path = self.source / self.sha_source
+        path.write_bytes(path.read_bytes() + b"hidden rolling source replacement")
+        self.assertEqual(self.git(self.source, "status", "--porcelain", "--untracked-files=no"), "")
+        with self.assertRaises(RuntimeError):
+            self.admit()
 
 
 if __name__ == "__main__":
