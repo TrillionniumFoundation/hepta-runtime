@@ -184,6 +184,7 @@ class Installed9eOriginalArtifactControls(unittest.TestCase):
     def test_fixed_profile_keeps_member_byte_bound_before_extraction(self):
         info = zipfile.ZipInfo(reader.INSTALLED_9E_ROOT_REPORT)
         info.file_size = reader.MEMBER_BYTES + 1
+        info.CRC = 0
         class Inventory:
             def infolist(self):
                 return [info]
