@@ -1,0 +1,96 @@
+{
+  "schema": "hepta.runtime.maintenance-stage7b-gate-evidence.v1",
+  "status": "HOLD",
+  "active_revision_six_changed": false,
+  "candidate_source": "a32471d6bcb54ed795cd22f7bd40f4ed5cb7382e",
+  "source_base_runtime": "76590ec2235b76638c618c2f1fa6477bf56ceca2",
+  "upstream_commit": "44918ea10c0f99151c6710411b4322c2f5c96bea",
+  "upstream_tree": "6c4d9c247f20ef879c8572eec76798edf9e96425",
+  "local_reconstructed_commit": "65ff1dc04ebdfba864f46cd9c520d48fc9359753",
+  "host": "desktop",
+  "job": "1a23b925a6d-e37d-444c",
+  "output": "/home/qian-qi/hia-maintenance-ndu-20261203-2c4ada/codex-bound-public-44918-v1/stage7b-namespace-controls-v2",
+  "original_gate": {
+    "command": [
+      "just",
+      "test",
+      "-p",
+      "codex-api",
+      "-p",
+      "codex-model-provider",
+      "-p",
+      "codex-exec",
+      "--features",
+      "codex-exec/maintenance-inspection",
+      "--locked",
+      "--test-threads=8"
+    ],
+    "wall_seconds": 1658.109968063,
+    "wall_limit_seconds": 1800,
+    "cleanup_seconds": 0.113048137,
+    "cleanup_limit_seconds": 3,
+    "returncode": 100,
+    "tests": 402,
+    "passed": 401,
+    "timed_out": 1,
+    "skipped": 0,
+    "failed_test": "codex-exec::all suite::resume::exec_resume_last_respects_cwd_filter_and_all_flag",
+    "original_nextest_attempts_seconds": [
+      60.009,
+      60.007
+    ],
+    "new_namespace_controls_passed": 4,
+    "whole_gate_qualified": false
+  },
+  "original_formatter": {
+    "wall_seconds": 17.288825369,
+    "returncode": 0,
+    "all_five_original_groups": true
+  },
+  "original_report": {
+    "bytes": 34725,
+    "sha256": "4b961b95b4e5f3bfc6aabdc71e03e2e09eb2a9ec82d24bc1499af3628b5e793a"
+  },
+  "complete_stderr": {
+    "bytes": 114124,
+    "sha256": "233d13fe86e0a2fe712370666f236383c07790848f3ddb518c81e03cd80dd4e2"
+  },
+  "full_source_before_sha256": "9ef366a5d9f51d5e5d6a0ac3aeaf328768bec46d02d74051b731d713d8097bd2",
+  "full_source_after_verification": "not completed because original gate failed; no unchanged-after claim",
+  "formatted_candidate_files": [
+    {
+      "path": "codex-rs/codex-api/src/maintenance_bound.rs",
+      "bytes": 12582,
+      "sha256": "3ee58dd1f3a193f66abfa960843422ea6e3b64333bffd9afbb67fb95e00ea857"
+    },
+    {
+      "path": "codex-rs/codex-api/src/maintenance_bound_tests.rs",
+      "bytes": 16527,
+      "sha256": "132a0eef2af4d3834258022ca8d81cdd5fd06dda734bf53ec0f6e27ef536b53c"
+    }
+  ],
+  "retained_preflight": {
+    "status": "HOLD",
+    "job": "1a23b8f22e2-e37d-43d9",
+    "bytes": 838,
+    "sha256": "c5a31e34bfc63b15861aaac3ead8350fdc3cd0f39244a6688c2fdf02f2c491ae",
+    "error": "donor source identity differs",
+    "native_tests_started": false,
+    "reason": "Observer conflated local reconstructed and upstream commit IDs. Successor pins both IDs and checks all 5389 original source blobs against the upstream tree."
+  },
+  "model_requests": 0,
+  "input_count_requests": 0,
+  "provider_admitted": false,
+  "maintenance_trials_run": 0,
+  "maintenance_model": "gpt-6.1-sol",
+  "maintenance_reasoning": "high",
+  "cell_budget_tokens": 125000,
+  "total_cells": 16,
+  "total_token_budget": 2000000,
+  "money": null,
+  "qualification_claims": {
+    "capability_isolation": false,
+    "original_request_schema_preserved": false,
+    "provider_hard_cap_supported": false
+  }
+}

@@ -1,0 +1,26 @@
+# Source59 ordinary regression evidence
+
+This directory records results on the frozen 5,412-file source manifest `b87151dce8db1b1243c640c3b695ab3b7e4135d46f4e32e038905332c69d3a84`. The cumulative 59-path patch and complete normal source verifier are in the parent directory. Neither the earlier 53/55-path failures nor their syscall diagnostics are changed.
+
+## Completed ordinary gates
+
+- Original six approval/denied-read cases plus the original image test: **7/7 PASS**, no ptrace, no retry. Durable job `1a23ddf09a9-e37d-699a`; Nextest 43.792 seconds. The skill denied-write case took 1.132 seconds, the unified-exec denied-read case 1.229 seconds, and the unchanged five-size image test 43.761 seconds. Owned build and test work was 144.573056239 seconds; cleanup 0.003612471 seconds, no remaining descendants. The 3,434 nonselected cases belong to this explicit seven-case component filter.
+- Entire Linux sandbox package, without a case filter: **123/123 PASS**, zero skipped, failures or errors. Durable job `1a23de3931c-e37d-69bf`; Nextest 2.548 seconds. All five added literal-deny controls appeared and passed along with the existing package cases. Owned build and test work was 175.421597651 seconds; cleanup 0.001768136 seconds, no remaining descendants.
+
+Complete original reports and JUnit files were read back. The report SHA-256 values are `a3b5c0270660acf2a87cf82afa9091a22160a6fe5cef93ac0ce44fc3743fb8de` and `a03b63d79f12c6756365a9b4823bb361021fe4f3eefddb837691ee05f8a65a26`. Both gates rechecked all source and formatter auxiliary bytes before and after. The original formatter made no additional changes.
+
+## Exact full-project test inventory
+
+The original same-source native Nextest enumeration was captured in `1a23de77e2d-e37d-69da`, without executing any test or model request. Its complete JSON is 526,318 bytes, SHA-256 `85558f77ef33e309b6eacc95f8197071248ff7fbc2e9a59755a0574b8bd8e537`, Git blob `d2eb4c513e76e8137cfadbfebd5182123c889f19`. The original five packages and maintenance-inspection feature enumerate 3,441 exact identities: 3,426 runnable and 15 explicitly ignored by the original source. All native filter reasons were checked.
+
+The former observer's literal `0 skipped` requirement could not correctly represent these upstream ignored tests. The new observer binds every ignored identity to this complete immutable native enumeration and requires exact equality between all 3,426 runnable identities and the completed JUnit identities. It refuses missing or extra runnable cases, duplicates, unknown filter reasons, new ignored identities, mismatched JUnit run UUID, failures, errors, or a skip count other than the same 15. It never enables the two ignored live-provider tests.
+
+The full five-project invocation in `1a23de9df5d-e37d-69ed` has no `-E`, `--skip`, or `--run-ignored` option. Its exact driver is preserved here. **The original full five-project gate completed as HOLD: 3,421 passed, 5 failed, 15 original ignored, and no per-test timeout.** All 3,426 runnable JUnit identities independently matched the native enumeration. Nextest took 245.183 seconds; the original owner took 248.271813104 seconds plus 0.004884253 seconds cleanup, with no remaining descendants. The complete report is 1,456,902 bytes, SHA-256 `16780c650141732d78118db4e38c0310bf64102a70b5ced7cc8ab7fa3c4847d2`. The five failures are one hard-link fixture and four remote-compaction parity fixtures; both families change cwd after loading configuration and need consistent explicitly declared workspace roots. The source remains unchanged after this failed gate. Linux package success is a separate prerequisite, not a substitute for the original five packages, workspace gate, or real CLI inspection.
+
+## Resource and experiment boundaries
+
+Original `just test`, eight threads, 60-second default per-test timeout, one retry, and 1800-second work plus 3-second cleanup remain. The trusted-development observer explicitly uses a verified physical cgroup limit of 16 GiB and swap zero, while recording unchanged inherited address-space limits. The earlier 16-GiB RLIMIT_AS failures remain their own failed profile. No product sandbox, frozen maintenance runner, user credentials, task, model, or token budget is changed. Generation and input-count requests remain zero.
+
+All selected original logs, complete syscall traces, JUnit, source inventories and private job request records have now been sealed and fully read back: 317 regular files, 86 directories, 49,558,147 logical file bytes. The complete gzip archive is 9,471,881 bytes, SHA-256 `bad798e14cf6424d97e2cf47fb60f652059b231c86c15902eb7dc7050f94dd9e`; every original file byte/mode/path and full gzip EOF/CRC were checked, and all original metadata and bytes remained unchanged. Git transport of all archive parts is pending separately.
+
+The first failure-summary observer wrote its complete report but then exited 1 because its final line lacked `import sys`; that wrapper failure is retained. Its explicit successor only fixes that import and output directory, re-reads the same immutable originals, and completed successfully in `1a23df2079f-e37d-6a2c`. Neither invocation re-executed a test or changed the parent HOLD.

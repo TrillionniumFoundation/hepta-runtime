@@ -1,0 +1,92 @@
+name: HIA maintenance Codex accounting controls
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [codex/hia-real-maintenance-ndu-20261203-2c4ada]
+    paths:
+      - experiments/codex_maintenance_bound/stage1.patch
+      - experiments/codex_maintenance_bound/manifest.json
+      - experiments/codex_maintenance_bound/apply.py
+      - .github/workflows/hia-maintenance-codex-bound-controls.yml
+
+permissions:
+  contents: read
+
+jobs:
+  original-project-controls:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 50
+    env:
+      CARGO_BUILD_JOBS: "2"
+      CARGO_TARGET_DIR: ${{ github.workspace }}/cargo-target
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: runtime
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: openai/codex
+          ref: 44918ea10c0f99151c6710411b4322c2f5c96bea
+          path: codex
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12.14"
+      - name: Verify all upstream bytes and apply the explicit experimental patch
+        id: apply
+        run: python runtime/experiments/codex_maintenance_bound/apply.py --source codex --output evidence/application
+      - name: Install explicit Rust and original project-test tools
+        id: rust_tools
+        run: |
+          rustup toolchain install 1.95.0 --profile minimal --component rustfmt --component clippy --component rust-src
+          cargo +1.95.0 install just --locked --version 1.51.0
+          cargo +1.95.0 install cargo-nextest --locked --version 0.9.137
+      - name: Install the upstream pinned DotSlash formatter launcher
+        id: dotslash_tools
+        uses: facebook/install-dotslash@1e4e7b3e07eaca387acb98f1d4720e0bee8dbb6a
+      - name: Install the actual pinned Python formatter runner
+        id: formatter_tools
+        run: python -m pip --isolated install --disable-pip-version-check --index-url https://pypi.org/simple uv==0.9.26
+      - name: Record actual tool identities
+        working-directory: codex/codex-rs
+        run: |
+          rustc --version --verbose
+          cargo --version --verbose
+          cargo nextest --version --verbose
+          just --version
+          dotslash --version
+          uv --version
+      - name: Original complete formatter
+        if: ${{ !cancelled() && steps.apply.conclusion == 'success' && steps.rust_tools.conclusion == 'success' && steps.formatter_tools.conclusion == 'success' && steps.dotslash_tools.conclusion == 'success' }}
+        working-directory: codex/codex-rs
+        run: just fmt
+      - name: Verify exact source after the complete formatter
+        id: source_after_format
+        if: ${{ !cancelled() && steps.apply.conclusion == 'success' && steps.rust_tools.conclusion == 'success' }}
+        run: python runtime/experiments/codex_maintenance_bound/apply.py --source codex --output evidence/after-formatter --verify-applied
+      - name: Original API and model-provider project tests, including typed auth controls
+        if: ${{ !cancelled() && steps.apply.conclusion == 'success' && steps.rust_tools.conclusion == 'success' && steps.source_after_format.conclusion == 'success' }}
+        working-directory: codex/codex-rs
+        run: just test -p codex-api -p codex-model-provider --locked
+      - name: Verify exact source after the original project tests
+        if: ${{ !cancelled() && steps.apply.conclusion == 'success' && steps.rust_tools.conclusion == 'success' }}
+        run: python runtime/experiments/codex_maintenance_bound/apply.py --source codex --output evidence/after-tests --verify-applied
+      - name: Preserve source changes and all evidence
+        if: always()
+        run: |
+          mkdir -p evidence
+          git -C codex diff --stat > evidence/applied-diff-stat.txt
+          git -C codex status --short > evidence/source-status.txt
+          git -C runtime rev-parse HEAD > evidence/runtime-source.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: hia-maintenance-codex-accounting-controls
+          path: |
+            evidence
+            codex/target/nextest
+            cargo-target/nextest
+            runtime/experiments/codex_maintenance_bound
+          if-no-files-found: error

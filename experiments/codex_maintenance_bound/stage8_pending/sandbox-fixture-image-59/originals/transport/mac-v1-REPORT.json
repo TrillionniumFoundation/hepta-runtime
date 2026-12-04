@@ -1,0 +1,125 @@
+{
+  "blobs": [],
+  "branch_updates": 0,
+  "calls": [
+    {
+      "argv": [
+        "/usr/bin/ssh",
+        "-o",
+        "BatchMode=yes",
+        "-o",
+        "StrictHostKeyChecking=yes",
+        "-o",
+        "ForwardAgent=no",
+        "-o",
+        "ClearAllForwardings=yes",
+        "-o",
+        "RequestTTY=no",
+        "-o",
+        "PermitLocalCommand=no",
+        "desktop-ts",
+        "/usr/bin/python3",
+        "-I",
+        "-B",
+        "-"
+      ],
+      "label": "source-archive-transfer",
+      "returncode": 0,
+      "stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "stdout": {
+        "bytes": 9472376,
+        "sha256": "b6ae5f418235d4b05c21283c36d81058799cb3977b280fff1cf70173ee378c75"
+      },
+      "timed_out": false,
+      "wall_ns": 592478500
+    },
+    {
+      "argv": [
+        "/opt/homebrew/bin/gh",
+        "--version"
+      ],
+      "label": "git-client-version",
+      "returncode": 0,
+      "stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "stdout": {
+        "bytes": 79,
+        "sha256": "3b4af63eefe0f7467f0b6ad6e5d00ee4336f988be939ff92e69becb09ca056da"
+      },
+      "timed_out": false,
+      "wall_ns": 17698375
+    },
+    {
+      "argv": [
+        "/opt/homebrew/bin/gh",
+        "api",
+        "--method",
+        "POST",
+        "/repos/TrillionniumFoundation/hepta-runtime/git/blobs",
+        "--input",
+        "/Users/qianqi/HeptaRuntimeTasks/hia-p1-source59-originals-git-blobs-20261203-2c4ada-v1/ORIGINALS.part-000.request.json"
+      ],
+      "label": "git-blob-000",
+      "returncode": 1,
+      "stderr": {
+        "bytes": 124,
+        "sha256": "228b47b11120893f913b1162fa8b067bff5710ed0d98b65227be6b18a9104aeb"
+      },
+      "stdout": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "timed_out": false,
+      "wall_ns": 30022913334
+    }
+  ],
+  "elapsed_ns": 30667283583,
+  "error": {
+    "message": "public artifact transfer command failed: git-blob-000",
+    "traceback": "Traceback (most recent call last):\n  File \"<string>\", line 55, in <module>\n    response,e=run(\"git-blob-\"+str(i).zfill(3),[str(gh),\"api\",\"--method\",\"POST\",\"/repos/TrillionniumFoundation/hepta-runtime/git/blobs\",\"--input\",str(req)],timeout=60)\n               ~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"<string>\", line 22, in run\n    r[\"calls\"].append(row);save();need(not timed and p.returncode==0,\"public artifact transfer command failed: \"+label)\n                                  ~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"<string>\", line 11, in need\n    if not ok:raise ValueError(msg)\n              ^^^^^^^^^^^^^^^^^^^^^\nValueError: public artifact transfer command failed: git-blob-000\n",
+    "type": "ValueError"
+  },
+  "generation_requests": 0,
+  "input_count_requests": 0,
+  "normal_git_client": {
+    "authentication_source": "unchanged host standard gh configuration; no credential material read or copied by this observer",
+    "bytes": 35925986,
+    "path": "/opt/homebrew/bin/gh",
+    "sha256": "4f89c3ca4ae2d287f64b38dfc7dc57b0ec82380da6ab2736c73c7266d03eb8bb"
+  },
+  "schema": "hepta.runtime.public-test-originals-git-blob-transport.v1",
+  "source_reports_modified": false,
+  "source_transfer": {
+    "bytes": 9471881,
+    "identity_after": [
+      2050,
+      10882401,
+      33152,
+      1,
+      1000,
+      1000,
+      9471881,
+      1796335877207269273,
+      1796335877207269273
+    ],
+    "identity_before": [
+      2050,
+      10882401,
+      33152,
+      1,
+      1000,
+      1000,
+      9471881,
+      1796335877207269273,
+      1796335877207269273
+    ],
+    "path": "/home/qian-qi/hia-maintenance-ndu-20261203-2c4ada/codex-bound-public-44918-v1/stage8-frozen-maintenance-tools-v1/sandbox-source59-originals-archive-v1/ORIGINALS.tar.gz",
+    "sha256": "bad798e14cf6424d97e2cf47fb60f652059b231c86c15902eb7dc7050f94dd9e"
+  },
+  "status": "HOLD"
+}

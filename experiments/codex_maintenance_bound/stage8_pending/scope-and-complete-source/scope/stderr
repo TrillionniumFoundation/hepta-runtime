@@ -1,0 +1,530 @@
+RUST_MIN_STACK=8388608 NEXTEST_PROFILE=local cargo nextest run --no-fail-fast "$@"
+warning: constant `CELL_TOKENS` is never used
+  --> codex-api/src/maintenance_bound.rs:16:7
+   |
+16 | const CELL_TOKENS: u64 = 125_000;
+   |       ^^^^^^^^^^^
+   |
+   = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: static `NEXT_OWNER` is never used
+  --> codex-api/src/maintenance_bound.rs:18:8
+   |
+18 | static NEXT_OWNER: AtomicU64 = AtomicU64::new(1);
+   |        ^^^^^^^^^^
+
+warning: multiple variants are never constructed
+  --> codex-api/src/maintenance_bound.rs:23:5
+   |
+21 | pub(crate) enum BoundError {
+   |                 ---------- variants in this enum
+22 |     UnsupportedRequest,
+23 |     MissingCount,
+   |     ^^^^^^^^^^^^
+24 |     MissingUsage,
+   |     ^^^^^^^^^^^^
+25 |     InvalidUsage,
+   |     ^^^^^^^^^^^^
+26 |     BudgetExhausted,
+   |     ^^^^^^^^^^^^^^^
+27 |     RequestAlreadyInFlight,
+   |     ^^^^^^^^^^^^^^^^^^^^^^
+28 |     ForeignCompletion,
+   |     ^^^^^^^^^^^^^^^^^
+29 |     Halted,
+   |     ^^^^^^
+   |
+   = note: `BoundError` has derived impls for the traits `Clone` and `Debug`, but these are intentionally ignored during dead code analysis
+
+warning: method `count_body` is never used
+  --> codex-api/src/maintenance_bound.rs:99:19
+   |
+46 | impl CountRequest {
+   | ----------------- method in this implementation
+...
+99 |     pub(crate) fn count_body(&self) -> &Value {
+   |                   ^^^^^^^^^^
+
+warning: struct `Reservation` is never constructed
+   --> codex-api/src/maintenance_bound.rs:184:19
+    |
+184 | pub(crate) struct Reservation {
+    |                   ^^^^^^^^^^^
+
+warning: methods `wire_body` and `maximum_charge` are never used
+   --> codex-api/src/maintenance_bound.rs:194:19
+    |
+193 | impl Reservation {
+    | ---------------- methods in this implementation
+194 |     pub(crate) fn wire_body(&self) -> &Value {
+    |                   ^^^^^^^^^
+...
+198 |     pub(crate) fn maximum_charge(&self) -> u64 {
+    |                   ^^^^^^^^^^^^^^
+
+warning: struct `ObservedUsage` is never constructed
+   --> codex-api/src/maintenance_bound.rs:204:19
+    |
+204 | pub(crate) struct ObservedUsage {
+    |                   ^^^^^^^^^^^^^
+
+warning: struct `CellBudget` is never constructed
+   --> codex-api/src/maintenance_bound.rs:213:19
+    |
+213 | pub(crate) struct CellBudget {
+    |                   ^^^^^^^^^^
+
+warning: methods `ensure_idle`, `reserve`, `complete`, `checked_usage`, `abandon`, and `held_or_charged` are never used
+   --> codex-api/src/maintenance_bound.rs:241:19
+    |
+240 | impl CellBudget {
+    | --------------- methods in this implementation
+241 |     pub(crate) fn ensure_idle(&self) -> Result<(), BoundError> {
+    |                   ^^^^^^^^^^^
+...
+251 |     pub(crate) fn reserve(
+    |                   ^^^^^^^
+...
+302 |     pub(crate) fn complete(
+    |                   ^^^^^^^^
+...
+330 |     fn checked_usage(
+    |        ^^^^^^^^^^^^^
+...
+381 |     pub(crate) fn abandon(&mut self) {
+    |                   ^^^^^^^
+...
+385 |     pub(crate) fn held_or_charged(&self) -> u64 {
+    |                   ^^^^^^^^^^^^^^^
+
+warning: constant `MODEL` is never used
+  --> codex-api/src/maintenance_http.rs:36:7
+   |
+36 | const MODEL: &str = "gpt-6.1-sol";
+   |       ^^^^^
+
+warning: constant `COUNT_PATH` is never used
+  --> codex-api/src/maintenance_http.rs:37:7
+   |
+37 | const COUNT_PATH: &str = "responses/input_tokens";
+   |       ^^^^^^^^^^
+
+warning: constant `GENERATE_PATH` is never used
+  --> codex-api/src/maintenance_http.rs:38:7
+   |
+38 | const GENERATE_PATH: &str = "responses";
+   |       ^^^^^^^^^^^^^
+
+warning: constant `MAX_STREAM_BYTES` is never used
+  --> codex-api/src/maintenance_http.rs:39:7
+   |
+39 | const MAX_STREAM_BYTES: usize = 8 * 1024 * 1024;
+   |       ^^^^^^^^^^^^^^^^
+
+warning: enum `HttpBoundError` is never used
+  --> codex-api/src/maintenance_http.rs:42:17
+   |
+42 | pub(crate) enum HttpBoundError {
+   |                 ^^^^^^^^^^^^^^
+
+warning: struct `WireEvidence` is never constructed
+  --> codex-api/src/maintenance_http.rs:68:19
+   |
+68 | pub(crate) struct WireEvidence {
+   |                   ^^^^^^^^^^^^
+
+warning: type alias `Evidence` is never used
+  --> codex-api/src/maintenance_http.rs:77:6
+   |
+77 | type Evidence = Arc<Mutex<WireEvidence>>;
+   |      ^^^^^^^^
+
+warning: struct `BoundedResponses` is never constructed
+  --> codex-api/src/maintenance_http.rs:79:19
+   |
+79 | pub(crate) struct BoundedResponses<T: HttpTransport> {
+   |                   ^^^^^^^^^^^^^^^^
+
+warning: associated function `new_concrete` is never used
+  --> codex-api/src/maintenance_http.rs:90:19
+   |
+89 | impl BoundedResponses<crate::maintenance_transport::BoundTransport> {
+   | ------------------------------------------------------------------- associated function in this implementation
+90 |     pub(crate) fn new_concrete(
+   |                   ^^^^^^^^^^^^
+
+warning: associated items `new`, `evidence`, `held_or_charged`, and `begin` are never used
+   --> codex-api/src/maintenance_http.rs:103:19
+    |
+102 | impl<T: HttpTransport> BoundedResponses<T> {
+    | ------------------------------------------ associated items in this implementation
+103 |     pub(crate) fn new(
+    |                   ^^^
+...
+140 |     pub(crate) fn evidence(&self) -> WireEvidence {
+    |                   ^^^^^^^^
+...
+151 |     pub(crate) fn held_or_charged(&self) -> u64 {
+    |                   ^^^^^^^^^^^^^^^
+...
+155 |     pub(crate) async fn begin(
+    |                         ^^^^^
+
+warning: function `within` is never used
+   --> codex-api/src/maintenance_http.rs:258:10
+    |
+258 | async fn within<F: Future>(deadline: Instant, future: F) -> Result<F::Output, HttpBoundError> {
+    |          ^^^^^^
+
+warning: struct `AuthIdentity` is never constructed
+   --> codex-api/src/maintenance_http.rs:270:8
+    |
+270 | struct AuthIdentity(HeaderMap);
+    |        ^^^^^^^^^^^^
+
+warning: function `authenticate` is never used
+   --> codex-api/src/maintenance_http.rs:272:10
+    |
+272 | async fn authenticate(
+    |          ^^^^^^^^^^^^
+
+warning: struct `FlightGuard` is never constructed
+   --> codex-api/src/maintenance_http.rs:329:8
+    |
+329 | struct FlightGuard<'a> {
+    |        ^^^^^^^^^^^
+
+warning: method `fail` is never used
+   --> codex-api/src/maintenance_http.rs:337:8
+    |
+336 | impl FlightGuard<'_> {
+    | -------------------- method in this implementation
+337 |     fn fail(&mut self, error: HttpBoundError) {
+    |        ^^^^
+
+warning: struct `PendingResponse` is never constructed
+   --> codex-api/src/maintenance_http.rs:363:19
+    |
+363 | pub(crate) struct PendingResponse<'a> {
+    |                   ^^^^^^^^^^^^^^^
+
+warning: struct `Completion` is never constructed
+   --> codex-api/src/maintenance_http.rs:370:19
+    |
+370 | pub(crate) struct Completion {
+    |                   ^^^^^^^^^^
+
+warning: methods `finish` and `read_bound_terminal` are never used
+   --> codex-api/src/maintenance_http.rs:377:25
+    |
+376 | impl PendingResponse<'_> {
+    | ------------------------ methods in this implementation
+377 |     pub(crate) async fn finish(mut self) -> Result<Completion, HttpBoundError> {
+    |                         ^^^^^^
+...
+427 |     async fn read_bound_terminal(&mut self) -> Result<(String, Value), HttpBoundError> {
+    |              ^^^^^^^^^^^^^^^^^^^
+
+warning: fields `charged` and `held` are never read
+   --> codex-api/src/maintenance_journal.rs:152:5
+    |
+144 | pub(crate) struct CellJournal {
+    |                   ----------- fields in this struct
+...
+152 |     charged: u64,
+    |     ^^^^^^^
+153 |     held: u64,
+    |     ^^^^
+
+warning: variant `Reserved` is never constructed
+   --> codex-api/src/maintenance_journal.rs:161:5
+    |
+158 | enum Phase {
+    |      ----- variant in this enum
+...
+161 |     Reserved,
+    |     ^^^^^^^^
+    |
+    = note: `Phase` has a derived impl for the trait `Clone`, but this is intentionally ignored during dead code analysis
+
+warning: struct `Recovery` is never constructed
+   --> codex-api/src/maintenance_journal.rs:166:19
+    |
+166 | pub(crate) struct Recovery {
+    |                   ^^^^^^^^
+
+warning: associated items `reserve`, `complete`, `held_or_charged`, and `recover` are never used
+   --> codex-api/src/maintenance_journal.rs:282:19
+    |
+189 | impl CellJournal {
+    | ---------------- associated items in this implementation
+...
+282 |     pub(crate) fn reserve(
+    |                   ^^^^^^^
+...
+300 |     pub(crate) fn complete(
+    |                   ^^^^^^^^
+...
+329 |     pub(crate) fn held_or_charged(&self) -> u64 {
+    |                   ^^^^^^^^^^^^^^^
+...
+333 |     pub(crate) fn recover(root: &Path, expected: &CellIdentity) -> Result<Recovery, JournalError> {
+    |                   ^^^^^^^
+
+warning: constant `PUBLIC_ORIGIN` is never used
+  --> codex-api/src/maintenance_transport.rs:22:7
+   |
+22 | const PUBLIC_ORIGIN: &str = "https://api.openai.com/v1";
+   |       ^^^^^^^^^^^^^
+
+warning: constant `MAX_REQUEST_BYTES` is never used
+  --> codex-api/src/maintenance_transport.rs:23:7
+   |
+23 | const MAX_REQUEST_BYTES: usize = 8 * 1024 * 1024;
+   |       ^^^^^^^^^^^^^^^^^
+
+warning: constant `MAX_COUNT_BYTES` is never used
+  --> codex-api/src/maintenance_transport.rs:24:7
+   |
+24 | const MAX_COUNT_BYTES: usize = 65_536;
+   |       ^^^^^^^^^^^^^^^
+
+warning: struct `BoundTransport` is never constructed
+  --> codex-api/src/maintenance_transport.rs:26:19
+   |
+26 | pub(crate) struct BoundTransport {
+   |                   ^^^^^^^^^^^^^^
+
+warning: function `build_client` is never used
+  --> codex-api/src/maintenance_transport.rs:31:4
+   |
+31 | fn build_client(https_only: bool) -> Result<reqwest::Client, TransportError> {
+   |    ^^^^^^^^^^^^
+
+warning: function `refused` is never used
+  --> codex-api/src/maintenance_transport.rs:49:4
+   |
+49 | fn refused(message: &'static str) -> TransportError {
+   |    ^^^^^^^
+
+warning: associated items `new`, `prepare`, and `send` are never used
+   --> codex-api/src/maintenance_transport.rs:54:19
+    |
+ 53 | impl BoundTransport {
+    | ------------------- associated items in this implementation
+ 54 |     pub(crate) fn new() -> Result<Self, TransportError> {
+    |                   ^^^
+...
+ 72 |     fn prepare(
+    |        ^^^^^^^
+...
+170 |     async fn send(
+    |              ^^^^
+
+warning: `codex-api` (lib) generated 38 warnings
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 2.05s
+────────────
+ Nextest run ID 11e11994-3528-493b-8898-f55836905484 with nextest profile: local
+    Starting 17 tests across 5 binaries (2398 tests skipped)
+        PASS [   0.065s] ( 1/17) codex-api maintenance_cli::tests::failed_activation_cannot_fall_back_or_be_reset_in_the_same_process
+        PASS [   0.047s] ( 2/17) codex-api maintenance_scope::tests::hosted_tools_unbound_metadata_and_schema_coercion_are_refused_on_wire
+        PASS [   0.114s] ( 3/17) codex-api maintenance_scope::tests::exact_original_and_wire_catalogs_are_admitted_without_mutation
+        PASS [   0.127s] ( 4/17) codex-api maintenance_cli::tests::alternate_http_websocket_realtime_and_upload_paths_never_reach_wire
+        PASS [   0.140s] ( 5/17) codex-api maintenance_cli::tests::custody_refuses_public_linked_and_replaced_inputs_and_never_overwrites
+        PASS [   0.024s] ( 6/17) codex-api maintenance_scope::tests::missing_duplicate_extra_and_changed_original_contracts_are_refused
+        PASS [   0.822s] ( 7/17) codex-api maintenance_cli::tests::forbidden_original_fields_are_retained_without_count_or_generation
+        PASS [   0.822s] ( 8/17) codex-api maintenance_cli::tests::changed_tool_contract_is_captured_but_cannot_reach_count_auth_or_transport
+        PASS [   0.982s] ( 9/17) codex-api maintenance_cli::tests::original_response_client_captures_once_before_any_auth_or_transport
+        PASS [   0.217s] (10/17) codex-tools json_schema_exact::tests::ordinary_parser_keeps_its_original_compatibility_result
+        PASS [   0.899s] (11/17) codex-tools json_schema_exact::tests::nested_bounds_and_unspecified_object_members_round_trip_exactly
+        PASS [   0.062s] (12/17) codex-tools json_schema_exact::tests::unrepresentable_or_malformed_bounds_fail_instead_of_being_dropped
+        PASS [   0.279s] (13/17) codex-tools json_schema_exact::tests::ordinary_definition_and_composition_bounds_are_still_ignored
+        PASS [   1.797s] (14/17) codex-core tools::spec_plan::maintenance::tests::any_changed_mcp_authority_refuses_the_entire_registry
+        PASS [   1.908s] (15/17) codex-core tools::spec_plan::maintenance::tests::actual_registry_and_wire_preserve_exactly_the_frozen_eight_tools
+        PASS [   2.333s] (16/17) codex-core tools::spec_plan::maintenance::tests::fabricated_builtin_hosted_and_unqualified_calls_cannot_dispatch
+        PASS [  26.055s] (17/17) codex-api maintenance_cli::tests::native_executable_hash_and_monotonic_clock_are_actual_not_metadata_claims
+────────────
+     Summary [  26.083s] 17 tests run: 17 passed, 2398 skipped
+        PASS [   0.065s] ( 1/17) codex-api maintenance_cli::tests::failed_activation_cannot_fall_back_or_be_reset_in_the_same_process
+  stdout ───
+
+    running 1 test
+
+    running 1 test
+    test maintenance_cli::tests::failed_activation_cannot_fall_back_or_be_reset_in_the_same_process ... ok
+
+    test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 201 filtered out; finished in 0.01s
+
+    test maintenance_cli::tests::failed_activation_cannot_fall_back_or_be_reset_in_the_same_process ... ok
+
+    test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 201 filtered out; finished in 0.05s
+
+
+        PASS [   0.047s] ( 2/17) codex-api maintenance_scope::tests::hosted_tools_unbound_metadata_and_schema_coercion_are_refused_on_wire
+  stdout ───
+
+    running 1 test
+    test maintenance_scope::tests::hosted_tools_unbound_metadata_and_schema_coercion_are_refused_on_wire ... ok
+
+    test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 201 filtered out; finished in 0.04s
+
+
+        PASS [   0.114s] ( 3/17) codex-api maintenance_scope::tests::exact_original_and_wire_catalogs_are_admitted_without_mutation
+  stdout ───
+
+    running 1 test
+    test maintenance_scope::tests::exact_original_and_wire_catalogs_are_admitted_without_mutation ... ok
+
+    test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 201 filtered out; finished in 0.10s
+
+
+        PASS [   0.127s] ( 4/17) codex-api maintenance_cli::tests::alternate_http_websocket_realtime_and_upload_paths_never_reach_wire
+  stdout ───
+
+    running 1 test
+
+    running 1 test
+    test maintenance_cli::tests::alternate_http_websocket_realtime_and_upload_paths_never_reach_wire ... ok
+
+    test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 201 filtered out; finished in 0.06s
+
+    test maintenance_cli::tests::alternate_http_websocket_realtime_and_upload_paths_never_reach_wire ... ok
+
+    test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 201 filtered out; finished in 0.11s
+
+
+        PASS [   0.140s] ( 5/17) codex-api maintenance_cli::tests::custody_refuses_public_linked_and_replaced_inputs_and_never_overwrites
+  stdout ───
+
+    running 1 test
+    test maintenance_cli::tests::custody_refuses_public_linked_and_replaced_inputs_and_never_overwrites ... ok
+
+    test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 201 filtered out; finished in 0.13s
+
+
+        PASS [   0.024s] ( 6/17) codex-api maintenance_scope::tests::missing_duplicate_extra_and_changed_original_contracts_are_refused
+  stdout ───
+
+    running 1 test
+    test maintenance_scope::tests::missing_duplicate_extra_and_changed_original_contracts_are_refused ... ok
+
+    test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 201 filtered out; finished in 0.01s
+
+
+        PASS [   0.822s] ( 7/17) codex-api maintenance_cli::tests::forbidden_original_fields_are_retained_without_count_or_generation
+  stdout ───
+
+    running 1 test
+
+    running 1 test
+    test maintenance_cli::tests::forbidden_original_fields_are_retained_without_count_or_generation ... ok
+
+    test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 201 filtered out; finished in 0.75s
+
+    test maintenance_cli::tests::forbidden_original_fields_are_retained_without_count_or_generation ... ok
+
+    test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 201 filtered out; finished in 0.81s
+
+
+        PASS [   0.822s] ( 8/17) codex-api maintenance_cli::tests::changed_tool_contract_is_captured_but_cannot_reach_count_auth_or_transport
+  stdout ───
+
+    running 1 test
+
+    running 1 test
+    test maintenance_cli::tests::changed_tool_contract_is_captured_but_cannot_reach_count_auth_or_transport ... ok
+
+    test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 201 filtered out; finished in 0.75s
+
+    test maintenance_cli::tests::changed_tool_contract_is_captured_but_cannot_reach_count_auth_or_transport ... ok
+
+    test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 201 filtered out; finished in 0.81s
+
+
+        PASS [   0.982s] ( 9/17) codex-api maintenance_cli::tests::original_response_client_captures_once_before_any_auth_or_transport
+  stdout ───
+
+    running 1 test
+
+    running 1 test
+    test maintenance_cli::tests::original_response_client_captures_once_before_any_auth_or_transport ... ok
+
+    test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 201 filtered out; finished in 0.91s
+
+    test maintenance_cli::tests::original_response_client_captures_once_before_any_auth_or_transport ... ok
+
+    test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 201 filtered out; finished in 0.97s
+
+
+        PASS [   0.217s] (10/17) codex-tools json_schema_exact::tests::ordinary_parser_keeps_its_original_compatibility_result
+  stdout ───
+
+    running 1 test
+    test json_schema_exact::tests::ordinary_parser_keeps_its_original_compatibility_result ... ok
+
+    test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 87 filtered out; finished in 0.20s
+
+
+        PASS [   0.899s] (11/17) codex-tools json_schema_exact::tests::nested_bounds_and_unspecified_object_members_round_trip_exactly
+  stdout ───
+
+    running 1 test
+    test json_schema_exact::tests::nested_bounds_and_unspecified_object_members_round_trip_exactly ... ok
+
+    test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 87 filtered out; finished in 0.88s
+
+
+        PASS [   0.062s] (12/17) codex-tools json_schema_exact::tests::unrepresentable_or_malformed_bounds_fail_instead_of_being_dropped
+  stdout ───
+
+    running 1 test
+    test json_schema_exact::tests::unrepresentable_or_malformed_bounds_fail_instead_of_being_dropped ... ok
+
+    test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 87 filtered out; finished in 0.05s
+
+
+        PASS [   0.279s] (13/17) codex-tools json_schema_exact::tests::ordinary_definition_and_composition_bounds_are_still_ignored
+  stdout ───
+
+    running 1 test
+    test json_schema_exact::tests::ordinary_definition_and_composition_bounds_are_still_ignored ... ok
+
+    test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 87 filtered out; finished in 0.27s
+
+
+        PASS [   1.797s] (14/17) codex-core tools::spec_plan::maintenance::tests::any_changed_mcp_authority_refuses_the_entire_registry
+  stdout ───
+
+    running 1 test
+    test tools::spec_plan::maintenance::tests::any_changed_mcp_authority_refuses_the_entire_registry ... ok
+
+    test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 2004 filtered out; finished in 1.77s
+
+
+        PASS [   1.908s] (15/17) codex-core tools::spec_plan::maintenance::tests::actual_registry_and_wire_preserve_exactly_the_frozen_eight_tools
+  stdout ───
+
+    running 1 test
+    test tools::spec_plan::maintenance::tests::actual_registry_and_wire_preserve_exactly_the_frozen_eight_tools ... ok
+
+    test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 2004 filtered out; finished in 1.87s
+
+
+        PASS [   2.333s] (16/17) codex-core tools::spec_plan::maintenance::tests::fabricated_builtin_hosted_and_unqualified_calls_cannot_dispatch
+  stdout ───
+
+    running 1 test
+    test tools::spec_plan::maintenance::tests::fabricated_builtin_hosted_and_unqualified_calls_cannot_dispatch ... ok
+
+    test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 2004 filtered out; finished in 2.30s
+
+
+        PASS [  26.055s] (17/17) codex-api maintenance_cli::tests::native_executable_hash_and_monotonic_clock_are_actual_not_metadata_claims
+  stdout ───
+
+    running 1 test
+    test maintenance_cli::tests::native_executable_hash_and_monotonic_clock_are_actual_not_metadata_claims ... ok
+
+    test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 201 filtered out; finished in 26.04s
+
+

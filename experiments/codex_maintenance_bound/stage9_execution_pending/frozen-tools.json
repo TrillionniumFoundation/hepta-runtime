@@ -1,0 +1,319 @@
+[
+  {
+    "description": "Tools in the mcp__hia_maintenance namespace.",
+    "name": "mcp__hia_maintenance",
+    "tools": [
+      {
+        "description": "Propose full UTF-8 replacements against the retained active parent's exact preimages. Only the selected propose action may run.",
+        "name": "maintenance_candidate",
+        "parameters": {
+          "additionalProperties": false,
+          "properties": {
+            "context": {
+              "type": "string"
+            },
+            "idempotency_key": {
+              "maxLength": 160,
+              "minLength": 1,
+              "type": "string"
+            },
+            "patches": {
+              "items": {
+                "additionalProperties": false,
+                "properties": {
+                  "before_sha256": {
+                    "type": "string"
+                  },
+                  "path": {
+                    "type": "string"
+                  },
+                  "utf8": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "path",
+                  "before_sha256",
+                  "utf8"
+                ],
+                "type": "object"
+              },
+              "maxItems": 3,
+              "minItems": 1,
+              "type": "array"
+            }
+          },
+          "required": [
+            "context",
+            "idempotency_key",
+            "patches"
+          ],
+          "type": "object"
+        },
+        "strict": false,
+        "type": "function"
+      },
+      {
+        "description": "Execute the registered public checks after a check plan. Hidden qualification is withheld until the irrevocable terminal decision.",
+        "name": "maintenance_check",
+        "parameters": {
+          "additionalProperties": false,
+          "properties": {
+            "context": {
+              "type": "string"
+            },
+            "idempotency_key": {
+              "maxLength": 160,
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          "required": [
+            "context",
+            "idempotency_key"
+          ],
+          "type": "object"
+        },
+        "strict": false,
+        "type": "function"
+      },
+      {
+        "description": "Read this frozen requirement, current source identity and public checks. No hidden oracle is disclosed.",
+        "name": "maintenance_describe",
+        "parameters": {
+          "additionalProperties": false,
+          "properties": {
+            "idempotency_key": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "idempotency_key"
+          ],
+          "type": "object"
+        },
+        "strict": false,
+        "type": "function"
+      },
+      {
+        "description": "Record the selected adopt/keep decision once, or HOLD. Independent qualification/use/restart/rollback stay private and never become another feedback round.",
+        "name": "maintenance_finish",
+        "parameters": {
+          "additionalProperties": false,
+          "properties": {
+            "context": {
+              "type": "string"
+            },
+            "decision": {
+              "enum": [
+                "adopt",
+                "keep",
+                "hold"
+              ],
+              "type": "string"
+            },
+            "idempotency_key": {
+              "maxLength": 160,
+              "minLength": 1,
+              "type": "string"
+            },
+            "reason": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "context",
+            "idempotency_key",
+            "decision",
+            "reason"
+          ],
+          "type": "object"
+        },
+        "strict": false,
+        "type": "function"
+      },
+      {
+        "description": "One of four adaptive decision rounds. Supply the same bounded plans, preferred choice and stop forecast to either controller.",
+        "name": "maintenance_plan",
+        "parameters": {
+          "additionalProperties": false,
+          "properties": {
+            "context": {
+              "type": "string"
+            },
+            "idempotency_key": {
+              "maxLength": 160,
+              "minLength": 1,
+              "type": "string"
+            },
+            "plans": {
+              "items": {
+                "additionalProperties": false,
+                "properties": {
+                  "action": {
+                    "enum": [
+                      "inspect",
+                      "propose",
+                      "check",
+                      "adopt",
+                      "keep",
+                      "stop"
+                    ],
+                    "type": "string"
+                  },
+                  "forecast_model_tokens": {
+                    "minimum": 0,
+                    "type": "integer"
+                  },
+                  "forecast_remaining_ns": {
+                    "minimum": 0,
+                    "type": "integer"
+                  },
+                  "id": {
+                    "type": "string"
+                  },
+                  "rationale": {
+                    "type": "string"
+                  },
+                  "uncertainty_ns": {
+                    "minimum": 0,
+                    "type": "integer"
+                  }
+                },
+                "required": [
+                  "id",
+                  "action",
+                  "forecast_remaining_ns",
+                  "uncertainty_ns",
+                  "forecast_model_tokens",
+                  "rationale"
+                ],
+                "type": "object"
+              },
+              "maxItems": 16,
+              "minItems": 1,
+              "type": "array"
+            },
+            "preferred": {
+              "type": "string"
+            },
+            "stop_forecast_ns": {
+              "minimum": 0,
+              "type": "integer"
+            },
+            "version": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "context",
+            "idempotency_key",
+            "version",
+            "plans",
+            "preferred",
+            "stop_forecast_ns"
+          ],
+          "type": "object"
+        },
+        "strict": false,
+        "type": "function"
+      },
+      {
+        "description": "Execute one model-authored bounded input on the full actual module after an inspect plan. This observation cannot authorize adoption.",
+        "name": "maintenance_probe",
+        "parameters": {
+          "additionalProperties": false,
+          "properties": {
+            "context": {
+              "type": "string"
+            },
+            "idempotency_key": {
+              "maxLength": 160,
+              "minLength": 1,
+              "type": "string"
+            },
+            "input": {
+              "type": "object"
+            }
+          },
+          "required": [
+            "context",
+            "idempotency_key",
+            "input"
+          ],
+          "type": "object"
+        },
+        "strict": false,
+        "type": "function"
+      },
+      {
+        "description": "Read exact captured source lines; never Git history or private oracle files.",
+        "name": "maintenance_read",
+        "parameters": {
+          "additionalProperties": false,
+          "properties": {
+            "context": {
+              "type": "string"
+            },
+            "idempotency_key": {
+              "maxLength": 160,
+              "minLength": 1,
+              "type": "string"
+            },
+            "line_count": {
+              "maximum": 240,
+              "minimum": 1,
+              "type": "integer"
+            },
+            "path": {
+              "type": "string"
+            },
+            "start_line": {
+              "minimum": 1,
+              "type": "integer"
+            },
+            "version": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "context",
+            "idempotency_key",
+            "version",
+            "path",
+            "start_line",
+            "line_count"
+          ],
+          "type": "object"
+        },
+        "strict": false,
+        "type": "function"
+      },
+      {
+        "description": "Read remaining original time, observed usage and pending public action. Does not renew the deadline or expose final hidden results.",
+        "name": "maintenance_status",
+        "parameters": {
+          "additionalProperties": false,
+          "properties": {
+            "context": {
+              "type": "string"
+            },
+            "idempotency_key": {
+              "maxLength": 160,
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          "required": [
+            "context",
+            "idempotency_key"
+          ],
+          "type": "object"
+        },
+        "strict": false,
+        "type": "function"
+      }
+    ],
+    "type": "namespace"
+  }
+]

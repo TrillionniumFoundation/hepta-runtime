@@ -1,0 +1,12 @@
+--- a/codex-rs/core/tests/suite/skill_approval.rs
++++ b/codex-rs/core/tests/suite/skill_approval.rs
+@@ -209,8 +209,7 @@
+         "expected skill script execution to skip the removed skill approval path"
+     );
+ 
+-    wait_for_turn_complete(&test).await;
+-
++    // The approval reader already consumed TurnComplete when it returned None.
+     let call_output = mocks
+         .completion
+         .single_request()

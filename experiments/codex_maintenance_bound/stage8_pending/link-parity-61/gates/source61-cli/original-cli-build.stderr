@@ -1,0 +1,397 @@
+   Compiling codex-execpolicy v0.144.1 (/home/qian-qi/hia-maintenance-ndu-20261203-2c4ada/codex-bound-public-44918-v1/stage8-frozen-maintenance-tools-v1/source/codex-rs/execpolicy)
+   Compiling codex-protocol v0.144.1 (/home/qian-qi/hia-maintenance-ndu-20261203-2c4ada/codex-bound-public-44918-v1/stage8-frozen-maintenance-tools-v1/source/codex-rs/protocol)
+   Compiling codex-api v0.144.1 (/home/qian-qi/hia-maintenance-ndu-20261203-2c4ada/codex-bound-public-44918-v1/stage8-frozen-maintenance-tools-v1/source/codex-rs/codex-api)
+   Compiling codex-file-system v0.144.1 (/home/qian-qi/hia-maintenance-ndu-20261203-2c4ada/codex-bound-public-44918-v1/stage8-frozen-maintenance-tools-v1/source/codex-rs/file-system)
+   Compiling codex-shell-command v0.144.1 (/home/qian-qi/hia-maintenance-ndu-20261203-2c4ada/codex-bound-public-44918-v1/stage8-frozen-maintenance-tools-v1/source/codex-rs/shell-command)
+   Compiling codex-utils-output-truncation v0.144.1 (/home/qian-qi/hia-maintenance-ndu-20261203-2c4ada/codex-bound-public-44918-v1/stage8-frozen-maintenance-tools-v1/source/codex-rs/utils/output-truncation)
+   Compiling codex-agent-identity v0.144.1 (/home/qian-qi/hia-maintenance-ndu-20261203-2c4ada/codex-bound-public-44918-v1/stage8-frozen-maintenance-tools-v1/source/codex-rs/agent-identity)
+   Compiling codex-code-mode-protocol v0.144.1 (/home/qian-qi/hia-maintenance-ndu-20261203-2c4ada/codex-bound-public-44918-v1/stage8-frozen-maintenance-tools-v1/source/codex-rs/code-mode-protocol)
+   Compiling codex-state v0.144.1 (/home/qian-qi/hia-maintenance-ndu-20261203-2c4ada/codex-bound-public-44918-v1/stage8-frozen-maintenance-tools-v1/source/codex-rs/state)
+   Compiling codex-context-fragments v0.144.1 (/home/qian-qi/hia-maintenance-ndu-20261203-2c4ada/codex-bound-public-44918-v1/stage8-frozen-maintenance-tools-v1/source/codex-rs/context-fragments)
+   Compiling codex-git-utils v0.144.1 (/home/qian-qi/hia-maintenance-ndu-20261203-2c4ada/codex-bound-public-44918-v1/stage8-frozen-maintenance-tools-v1/source/codex-rs/git-utils)
+   Compiling codex-exec-server-protocol v0.144.1 (/home/qian-qi/hia-maintenance-ndu-20261203-2c4ada/codex-bound-public-44918-v1/stage8-frozen-maintenance-tools-v1/source/codex-rs/exec-server-protocol)
+   Compiling codex-app-server-protocol v0.144.1 (/home/qian-qi/hia-maintenance-ndu-20261203-2c4ada/codex-bound-public-44918-v1/stage8-frozen-maintenance-tools-v1/source/codex-rs/app-server-protocol)
+   Compiling codex-code-mode v0.144.1 (/home/qian-qi/hia-maintenance-ndu-20261203-2c4ada/codex-bound-public-44918-v1/stage8-frozen-maintenance-tools-v1/source/codex-rs/code-mode)
+   Compiling codex-shell-escalation v0.144.1 (/home/qian-qi/hia-maintenance-ndu-20261203-2c4ada/codex-bound-public-44918-v1/stage8-frozen-maintenance-tools-v1/source/codex-rs/shell-escalation)
+   Compiling codex-secrets v0.144.1 (/home/qian-qi/hia-maintenance-ndu-20261203-2c4ada/codex-bound-public-44918-v1/stage8-frozen-maintenance-tools-v1/source/codex-rs/secrets)
+warning: constant `CELL_TOKENS` is never used
+  --> codex-api/src/maintenance_bound.rs:16:7
+   |
+16 | const CELL_TOKENS: u64 = 125_000;
+   |       ^^^^^^^^^^^
+   |
+   = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: static `NEXT_OWNER` is never used
+  --> codex-api/src/maintenance_bound.rs:18:8
+   |
+18 | static NEXT_OWNER: AtomicU64 = AtomicU64::new(1);
+   |        ^^^^^^^^^^
+
+warning: multiple variants are never constructed
+  --> codex-api/src/maintenance_bound.rs:23:5
+   |
+21 | pub(crate) enum BoundError {
+   |                 ---------- variants in this enum
+22 |     UnsupportedRequest,
+23 |     MissingCount,
+   |     ^^^^^^^^^^^^
+24 |     MissingUsage,
+   |     ^^^^^^^^^^^^
+25 |     InvalidUsage,
+   |     ^^^^^^^^^^^^
+26 |     BudgetExhausted,
+   |     ^^^^^^^^^^^^^^^
+27 |     RequestAlreadyInFlight,
+   |     ^^^^^^^^^^^^^^^^^^^^^^
+28 |     ForeignCompletion,
+   |     ^^^^^^^^^^^^^^^^^
+29 |     Halted,
+   |     ^^^^^^
+   |
+   = note: `BoundError` has derived impls for the traits `Clone` and `Debug`, but these are intentionally ignored during dead code analysis
+
+warning: method `count_body` is never used
+  --> codex-api/src/maintenance_bound.rs:99:19
+   |
+46 | impl CountRequest {
+   | ----------------- method in this implementation
+...
+99 |     pub(crate) fn count_body(&self) -> &Value {
+   |                   ^^^^^^^^^^
+
+warning: struct `Reservation` is never constructed
+   --> codex-api/src/maintenance_bound.rs:184:19
+    |
+184 | pub(crate) struct Reservation {
+    |                   ^^^^^^^^^^^
+
+warning: methods `wire_body` and `maximum_charge` are never used
+   --> codex-api/src/maintenance_bound.rs:194:19
+    |
+193 | impl Reservation {
+    | ---------------- methods in this implementation
+194 |     pub(crate) fn wire_body(&self) -> &Value {
+    |                   ^^^^^^^^^
+...
+198 |     pub(crate) fn maximum_charge(&self) -> u64 {
+    |                   ^^^^^^^^^^^^^^
+
+warning: struct `ObservedUsage` is never constructed
+   --> codex-api/src/maintenance_bound.rs:204:19
+    |
+204 | pub(crate) struct ObservedUsage {
+    |                   ^^^^^^^^^^^^^
+
+warning: struct `CellBudget` is never constructed
+   --> codex-api/src/maintenance_bound.rs:213:19
+    |
+213 | pub(crate) struct CellBudget {
+    |                   ^^^^^^^^^^
+
+warning: methods `ensure_idle`, `reserve`, `complete`, `checked_usage`, `abandon`, and `held_or_charged` are never used
+   --> codex-api/src/maintenance_bound.rs:241:19
+    |
+240 | impl CellBudget {
+    | --------------- methods in this implementation
+241 |     pub(crate) fn ensure_idle(&self) -> Result<(), BoundError> {
+    |                   ^^^^^^^^^^^
+...
+251 |     pub(crate) fn reserve(
+    |                   ^^^^^^^
+...
+302 |     pub(crate) fn complete(
+    |                   ^^^^^^^^
+...
+330 |     fn checked_usage(
+    |        ^^^^^^^^^^^^^
+...
+381 |     pub(crate) fn abandon(&mut self) {
+    |                   ^^^^^^^
+...
+385 |     pub(crate) fn held_or_charged(&self) -> u64 {
+    |                   ^^^^^^^^^^^^^^^
+
+warning: constant `MODEL` is never used
+  --> codex-api/src/maintenance_http.rs:36:7
+   |
+36 | const MODEL: &str = "gpt-6.1-sol";
+   |       ^^^^^
+
+warning: constant `COUNT_PATH` is never used
+  --> codex-api/src/maintenance_http.rs:37:7
+   |
+37 | const COUNT_PATH: &str = "responses/input_tokens";
+   |       ^^^^^^^^^^
+
+warning: constant `GENERATE_PATH` is never used
+  --> codex-api/src/maintenance_http.rs:38:7
+   |
+38 | const GENERATE_PATH: &str = "responses";
+   |       ^^^^^^^^^^^^^
+
+warning: constant `MAX_STREAM_BYTES` is never used
+  --> codex-api/src/maintenance_http.rs:39:7
+   |
+39 | const MAX_STREAM_BYTES: usize = 8 * 1024 * 1024;
+   |       ^^^^^^^^^^^^^^^^
+
+warning: enum `HttpBoundError` is never used
+  --> codex-api/src/maintenance_http.rs:42:17
+   |
+42 | pub(crate) enum HttpBoundError {
+   |                 ^^^^^^^^^^^^^^
+
+warning: struct `WireEvidence` is never constructed
+  --> codex-api/src/maintenance_http.rs:68:19
+   |
+68 | pub(crate) struct WireEvidence {
+   |                   ^^^^^^^^^^^^
+
+warning: type alias `Evidence` is never used
+  --> codex-api/src/maintenance_http.rs:77:6
+   |
+77 | type Evidence = Arc<Mutex<WireEvidence>>;
+   |      ^^^^^^^^
+
+warning: struct `BoundedResponses` is never constructed
+  --> codex-api/src/maintenance_http.rs:79:19
+   |
+79 | pub(crate) struct BoundedResponses<T: HttpTransport> {
+   |                   ^^^^^^^^^^^^^^^^
+
+warning: associated function `new_concrete` is never used
+  --> codex-api/src/maintenance_http.rs:90:19
+   |
+89 | impl BoundedResponses<crate::maintenance_transport::BoundTransport> {
+   | ------------------------------------------------------------------- associated function in this implementation
+90 |     pub(crate) fn new_concrete(
+   |                   ^^^^^^^^^^^^
+
+warning: associated items `new`, `evidence`, `held_or_charged`, and `begin` are never used
+   --> codex-api/src/maintenance_http.rs:103:19
+    |
+102 | impl<T: HttpTransport> BoundedResponses<T> {
+    | ------------------------------------------ associated items in this implementation
+103 |     pub(crate) fn new(
+    |                   ^^^
+...
+140 |     pub(crate) fn evidence(&self) -> WireEvidence {
+    |                   ^^^^^^^^
+...
+151 |     pub(crate) fn held_or_charged(&self) -> u64 {
+    |                   ^^^^^^^^^^^^^^^
+...
+155 |     pub(crate) async fn begin(
+    |                         ^^^^^
+
+warning: function `within` is never used
+   --> codex-api/src/maintenance_http.rs:258:10
+    |
+258 | async fn within<F: Future>(deadline: Instant, future: F) -> Result<F::Output, HttpBoundError> {
+    |          ^^^^^^
+
+warning: struct `AuthIdentity` is never constructed
+   --> codex-api/src/maintenance_http.rs:270:8
+    |
+270 | struct AuthIdentity(HeaderMap);
+    |        ^^^^^^^^^^^^
+
+warning: function `authenticate` is never used
+   --> codex-api/src/maintenance_http.rs:272:10
+    |
+272 | async fn authenticate(
+    |          ^^^^^^^^^^^^
+
+warning: struct `FlightGuard` is never constructed
+   --> codex-api/src/maintenance_http.rs:329:8
+    |
+329 | struct FlightGuard<'a> {
+    |        ^^^^^^^^^^^
+
+warning: method `fail` is never used
+   --> codex-api/src/maintenance_http.rs:337:8
+    |
+336 | impl FlightGuard<'_> {
+    | -------------------- method in this implementation
+337 |     fn fail(&mut self, error: HttpBoundError) {
+    |        ^^^^
+
+warning: struct `PendingResponse` is never constructed
+   --> codex-api/src/maintenance_http.rs:363:19
+    |
+363 | pub(crate) struct PendingResponse<'a> {
+    |                   ^^^^^^^^^^^^^^^
+
+warning: struct `Completion` is never constructed
+   --> codex-api/src/maintenance_http.rs:370:19
+    |
+370 | pub(crate) struct Completion {
+    |                   ^^^^^^^^^^
+
+warning: methods `finish` and `read_bound_terminal` are never used
+   --> codex-api/src/maintenance_http.rs:377:25
+    |
+376 | impl PendingResponse<'_> {
+    | ------------------------ methods in this implementation
+377 |     pub(crate) async fn finish(mut self) -> Result<Completion, HttpBoundError> {
+    |                         ^^^^^^
+...
+427 |     async fn read_bound_terminal(&mut self) -> Result<(String, Value), HttpBoundError> {
+    |              ^^^^^^^^^^^^^^^^^^^
+
+warning: fields `charged` and `held` are never read
+   --> codex-api/src/maintenance_journal.rs:152:5
+    |
+144 | pub(crate) struct CellJournal {
+    |                   ----------- fields in this struct
+...
+152 |     charged: u64,
+    |     ^^^^^^^
+153 |     held: u64,
+    |     ^^^^
+
+warning: variant `Reserved` is never constructed
+   --> codex-api/src/maintenance_journal.rs:161:5
+    |
+158 | enum Phase {
+    |      ----- variant in this enum
+...
+161 |     Reserved,
+    |     ^^^^^^^^
+    |
+    = note: `Phase` has a derived impl for the trait `Clone`, but this is intentionally ignored during dead code analysis
+
+warning: struct `Recovery` is never constructed
+   --> codex-api/src/maintenance_journal.rs:166:19
+    |
+166 | pub(crate) struct Recovery {
+    |                   ^^^^^^^^
+
+warning: associated items `reserve`, `complete`, `held_or_charged`, and `recover` are never used
+   --> codex-api/src/maintenance_journal.rs:282:19
+    |
+189 | impl CellJournal {
+    | ---------------- associated items in this implementation
+...
+282 |     pub(crate) fn reserve(
+    |                   ^^^^^^^
+...
+300 |     pub(crate) fn complete(
+    |                   ^^^^^^^^
+...
+329 |     pub(crate) fn held_or_charged(&self) -> u64 {
+    |                   ^^^^^^^^^^^^^^^
+...
+333 |     pub(crate) fn recover(root: &Path, expected: &CellIdentity) -> Result<Recovery, JournalError> {
+    |                   ^^^^^^^
+
+warning: constant `PUBLIC_ORIGIN` is never used
+  --> codex-api/src/maintenance_transport.rs:22:7
+   |
+22 | const PUBLIC_ORIGIN: &str = "https://api.openai.com/v1";
+   |       ^^^^^^^^^^^^^
+
+warning: constant `MAX_REQUEST_BYTES` is never used
+  --> codex-api/src/maintenance_transport.rs:23:7
+   |
+23 | const MAX_REQUEST_BYTES: usize = 8 * 1024 * 1024;
+   |       ^^^^^^^^^^^^^^^^^
+
+warning: constant `MAX_COUNT_BYTES` is never used
+  --> codex-api/src/maintenance_transport.rs:24:7
+   |
+24 | const MAX_COUNT_BYTES: usize = 65_536;
+   |       ^^^^^^^^^^^^^^^
+
+warning: struct `BoundTransport` is never constructed
+  --> codex-api/src/maintenance_transport.rs:26:19
+   |
+26 | pub(crate) struct BoundTransport {
+   |                   ^^^^^^^^^^^^^^
+
+warning: function `build_client` is never used
+  --> codex-api/src/maintenance_transport.rs:31:4
+   |
+31 | fn build_client(https_only: bool) -> Result<reqwest::Client, TransportError> {
+   |    ^^^^^^^^^^^^
+
+warning: function `refused` is never used
+  --> codex-api/src/maintenance_transport.rs:49:4
+   |
+49 | fn refused(message: &'static str) -> TransportError {
+   |    ^^^^^^^
+
+warning: associated items `new`, `prepare`, and `send` are never used
+   --> codex-api/src/maintenance_transport.rs:54:19
+    |
+ 53 | impl BoundTransport {
+    | ------------------- associated items in this implementation
+ 54 |     pub(crate) fn new() -> Result<Self, TransportError> {
+    |                   ^^^
+...
+ 72 |     fn prepare(
+    |        ^^^^^^^
+...
+170 |     async fn send(
+    |              ^^^^
+
+   Compiling codex-agent-graph-store v0.144.1 (/home/qian-qi/hia-maintenance-ndu-20261203-2c4ada/codex-bound-public-44918-v1/stage8-frozen-maintenance-tools-v1/source/codex-rs/agent-graph-store)
+   Compiling codex-prompts v0.144.1 (/home/qian-qi/hia-maintenance-ndu-20261203-2c4ada/codex-bound-public-44918-v1/stage8-frozen-maintenance-tools-v1/source/codex-rs/prompts)
+   Compiling codex-memories-read v0.144.1 (/home/qian-qi/hia-maintenance-ndu-20261203-2c4ada/codex-bound-public-44918-v1/stage8-frozen-maintenance-tools-v1/source/codex-rs/memories/read)
+   Compiling codex-otel v0.144.1 (/home/qian-qi/hia-maintenance-ndu-20261203-2c4ada/codex-bound-public-44918-v1/stage8-frozen-maintenance-tools-v1/source/codex-rs/otel)
+   Compiling codex-model-provider-info v0.144.1 (/home/qian-qi/hia-maintenance-ndu-20261203-2c4ada/codex-bound-public-44918-v1/stage8-frozen-maintenance-tools-v1/source/codex-rs/model-provider-info)
+   Compiling codex-response-debug-context v0.144.1 (/home/qian-qi/hia-maintenance-ndu-20261203-2c4ada/codex-bound-public-44918-v1/stage8-frozen-maintenance-tools-v1/source/codex-rs/response-debug-context)
+   Compiling codex-rollout-trace v0.144.1 (/home/qian-qi/hia-maintenance-ndu-20261203-2c4ada/codex-bound-public-44918-v1/stage8-frozen-maintenance-tools-v1/source/codex-rs/rollout-trace)
+   Compiling codex-utils-cli v0.144.1 (/home/qian-qi/hia-maintenance-ndu-20261203-2c4ada/codex-bound-public-44918-v1/stage8-frozen-maintenance-tools-v1/source/codex-rs/utils/cli)
+   Compiling codex-external-agent-sessions v0.144.1 (/home/qian-qi/hia-maintenance-ndu-20261203-2c4ada/codex-bound-public-44918-v1/stage8-frozen-maintenance-tools-v1/source/codex-rs/external-agent-sessions)
+   Compiling codex-features v0.144.1 (/home/qian-qi/hia-maintenance-ndu-20261203-2c4ada/codex-bound-public-44918-v1/stage8-frozen-maintenance-tools-v1/source/codex-rs/features)
+warning: `codex-api` (lib) generated 38 warnings
+   Compiling codex-windows-sandbox v0.144.1 (/home/qian-qi/hia-maintenance-ndu-20261203-2c4ada/codex-bound-public-44918-v1/stage8-frozen-maintenance-tools-v1/source/codex-rs/windows-sandbox-rs)
+   Compiling codex-rollout v0.144.1 (/home/qian-qi/hia-maintenance-ndu-20261203-2c4ada/codex-bound-public-44918-v1/stage8-frozen-maintenance-tools-v1/source/codex-rs/rollout)
+   Compiling codex-sandboxing v0.144.1 (/home/qian-qi/hia-maintenance-ndu-20261203-2c4ada/codex-bound-public-44918-v1/stage8-frozen-maintenance-tools-v1/source/codex-rs/sandboxing)
+   Compiling codex-config v0.144.1 (/home/qian-qi/hia-maintenance-ndu-20261203-2c4ada/codex-bound-public-44918-v1/stage8-frozen-maintenance-tools-v1/source/codex-rs/config)
+   Compiling codex-exec-server v0.144.1 (/home/qian-qi/hia-maintenance-ndu-20261203-2c4ada/codex-bound-public-44918-v1/stage8-frozen-maintenance-tools-v1/source/codex-rs/exec-server)
+   Compiling codex-linux-sandbox v0.144.1 (/home/qian-qi/hia-maintenance-ndu-20261203-2c4ada/codex-bound-public-44918-v1/stage8-frozen-maintenance-tools-v1/source/codex-rs/linux-sandbox)
+   Compiling codex-thread-store v0.144.1 (/home/qian-qi/hia-maintenance-ndu-20261203-2c4ada/codex-bound-public-44918-v1/stage8-frozen-maintenance-tools-v1/source/codex-rs/thread-store)
+   Compiling codex-utils-plugins v0.144.1 (/home/qian-qi/hia-maintenance-ndu-20261203-2c4ada/codex-bound-public-44918-v1/stage8-frozen-maintenance-tools-v1/source/codex-rs/utils/plugins)
+   Compiling codex-apply-patch v0.144.1 (/home/qian-qi/hia-maintenance-ndu-20261203-2c4ada/codex-bound-public-44918-v1/stage8-frozen-maintenance-tools-v1/source/codex-rs/apply-patch)
+   Compiling codex-plugin v0.144.1 (/home/qian-qi/hia-maintenance-ndu-20261203-2c4ada/codex-bound-public-44918-v1/stage8-frozen-maintenance-tools-v1/source/codex-rs/plugin)
+   Compiling codex-login v0.144.1 (/home/qian-qi/hia-maintenance-ndu-20261203-2c4ada/codex-bound-public-44918-v1/stage8-frozen-maintenance-tools-v1/source/codex-rs/login)
+   Compiling codex-rmcp-client v0.144.1 (/home/qian-qi/hia-maintenance-ndu-20261203-2c4ada/codex-bound-public-44918-v1/stage8-frozen-maintenance-tools-v1/source/codex-rs/rmcp-client)
+   Compiling codex-connectors v0.144.1 (/home/qian-qi/hia-maintenance-ndu-20261203-2c4ada/codex-bound-public-44918-v1/stage8-frozen-maintenance-tools-v1/source/codex-rs/connectors)
+   Compiling codex-hooks v0.144.1 (/home/qian-qi/hia-maintenance-ndu-20261203-2c4ada/codex-bound-public-44918-v1/stage8-frozen-maintenance-tools-v1/source/codex-rs/hooks)
+   Compiling codex-models-manager v0.144.1 (/home/qian-qi/hia-maintenance-ndu-20261203-2c4ada/codex-bound-public-44918-v1/stage8-frozen-maintenance-tools-v1/source/codex-rs/models-manager)
+   Compiling codex-feedback v0.144.1 (/home/qian-qi/hia-maintenance-ndu-20261203-2c4ada/codex-bound-public-44918-v1/stage8-frozen-maintenance-tools-v1/source/codex-rs/feedback)
+   Compiling codex-tools v0.144.1 (/home/qian-qi/hia-maintenance-ndu-20261203-2c4ada/codex-bound-public-44918-v1/stage8-frozen-maintenance-tools-v1/source/codex-rs/tools)
+   Compiling codex-external-agent-migration v0.144.1 (/home/qian-qi/hia-maintenance-ndu-20261203-2c4ada/codex-bound-public-44918-v1/stage8-frozen-maintenance-tools-v1/source/codex-rs/external-agent-migration)
+   Compiling codex-model-provider v0.144.1 (/home/qian-qi/hia-maintenance-ndu-20261203-2c4ada/codex-bound-public-44918-v1/stage8-frozen-maintenance-tools-v1/source/codex-rs/model-provider)
+   Compiling codex-arg0 v0.144.1 (/home/qian-qi/hia-maintenance-ndu-20261203-2c4ada/codex-bound-public-44918-v1/stage8-frozen-maintenance-tools-v1/source/codex-rs/arg0)
+   Compiling codex-extension-api v0.144.1 (/home/qian-qi/hia-maintenance-ndu-20261203-2c4ada/codex-bound-public-44918-v1/stage8-frozen-maintenance-tools-v1/source/codex-rs/ext/extension-api)
+   Compiling codex-home v0.144.1 (/home/qian-qi/hia-maintenance-ndu-20261203-2c4ada/codex-bound-public-44918-v1/stage8-frozen-maintenance-tools-v1/source/codex-rs/codex-home)
+   Compiling codex-mcp v0.144.1 (/home/qian-qi/hia-maintenance-ndu-20261203-2c4ada/codex-bound-public-44918-v1/stage8-frozen-maintenance-tools-v1/source/codex-rs/codex-mcp)
+   Compiling codex-backend-client v0.144.1 (/home/qian-qi/hia-maintenance-ndu-20261203-2c4ada/codex-bound-public-44918-v1/stage8-frozen-maintenance-tools-v1/source/codex-rs/backend-client)
+   Compiling codex-analytics v0.144.1 (/home/qian-qi/hia-maintenance-ndu-20261203-2c4ada/codex-bound-public-44918-v1/stage8-frozen-maintenance-tools-v1/source/codex-rs/analytics)
+   Compiling codex-core-skills v0.144.1 (/home/qian-qi/hia-maintenance-ndu-20261203-2c4ada/codex-bound-public-44918-v1/stage8-frozen-maintenance-tools-v1/source/codex-rs/core-skills)
+   Compiling codex-core-plugins v0.144.1 (/home/qian-qi/hia-maintenance-ndu-20261203-2c4ada/codex-bound-public-44918-v1/stage8-frozen-maintenance-tools-v1/source/codex-rs/core-plugins)
+   Compiling codex-skills-extension v0.144.1 (/home/qian-qi/hia-maintenance-ndu-20261203-2c4ada/codex-bound-public-44918-v1/stage8-frozen-maintenance-tools-v1/source/codex-rs/ext/skills)
+   Compiling codex-core v0.144.1 (/home/qian-qi/hia-maintenance-ndu-20261203-2c4ada/codex-bound-public-44918-v1/stage8-frozen-maintenance-tools-v1/source/codex-rs/core)
+   Compiling codex-connectors-extension v0.144.1 (/home/qian-qi/hia-maintenance-ndu-20261203-2c4ada/codex-bound-public-44918-v1/stage8-frozen-maintenance-tools-v1/source/codex-rs/ext/connectors)
+   Compiling codex-app-server-transport v0.144.1 (/home/qian-qi/hia-maintenance-ndu-20261203-2c4ada/codex-bound-public-44918-v1/stage8-frozen-maintenance-tools-v1/source/codex-rs/app-server-transport)
+   Compiling codex-memories-write v0.144.1 (/home/qian-qi/hia-maintenance-ndu-20261203-2c4ada/codex-bound-public-44918-v1/stage8-frozen-maintenance-tools-v1/source/codex-rs/memories/write)
+   Compiling codex-memories-extension v0.144.1 (/home/qian-qi/hia-maintenance-ndu-20261203-2c4ada/codex-bound-public-44918-v1/stage8-frozen-maintenance-tools-v1/source/codex-rs/ext/memories)
+   Compiling codex-chatgpt v0.144.1 (/home/qian-qi/hia-maintenance-ndu-20261203-2c4ada/codex-bound-public-44918-v1/stage8-frozen-maintenance-tools-v1/source/codex-rs/chatgpt)
+   Compiling codex-goal-extension v0.144.1 (/home/qian-qi/hia-maintenance-ndu-20261203-2c4ada/codex-bound-public-44918-v1/stage8-frozen-maintenance-tools-v1/source/codex-rs/ext/goal)
+   Compiling codex-cloud-config v0.144.1 (/home/qian-qi/hia-maintenance-ndu-20261203-2c4ada/codex-bound-public-44918-v1/stage8-frozen-maintenance-tools-v1/source/codex-rs/cloud-config)
+   Compiling codex-guardian v0.144.1 (/home/qian-qi/hia-maintenance-ndu-20261203-2c4ada/codex-bound-public-44918-v1/stage8-frozen-maintenance-tools-v1/source/codex-rs/ext/guardian)
+   Compiling codex-image-generation-extension v0.144.1 (/home/qian-qi/hia-maintenance-ndu-20261203-2c4ada/codex-bound-public-44918-v1/stage8-frozen-maintenance-tools-v1/source/codex-rs/ext/image-generation)
+   Compiling codex-web-search-extension v0.144.1 (/home/qian-qi/hia-maintenance-ndu-20261203-2c4ada/codex-bound-public-44918-v1/stage8-frozen-maintenance-tools-v1/source/codex-rs/ext/web-search)
+   Compiling codex-mcp-extension v0.144.1 (/home/qian-qi/hia-maintenance-ndu-20261203-2c4ada/codex-bound-public-44918-v1/stage8-frozen-maintenance-tools-v1/source/codex-rs/ext/mcp)
+   Compiling codex-ollama v0.144.1 (/home/qian-qi/hia-maintenance-ndu-20261203-2c4ada/codex-bound-public-44918-v1/stage8-frozen-maintenance-tools-v1/source/codex-rs/ollama)
+   Compiling codex-lmstudio v0.144.1 (/home/qian-qi/hia-maintenance-ndu-20261203-2c4ada/codex-bound-public-44918-v1/stage8-frozen-maintenance-tools-v1/source/codex-rs/lmstudio)
+   Compiling codex-utils-oss v0.144.1 (/home/qian-qi/hia-maintenance-ndu-20261203-2c4ada/codex-bound-public-44918-v1/stage8-frozen-maintenance-tools-v1/source/codex-rs/utils/oss)
+   Compiling codex-utils-sandbox-summary v0.144.1 (/home/qian-qi/hia-maintenance-ndu-20261203-2c4ada/codex-bound-public-44918-v1/stage8-frozen-maintenance-tools-v1/source/codex-rs/utils/sandbox-summary)
+   Compiling codex-app-server v0.144.1 (/home/qian-qi/hia-maintenance-ndu-20261203-2c4ada/codex-bound-public-44918-v1/stage8-frozen-maintenance-tools-v1/source/codex-rs/app-server)
+   Compiling codex-app-server-client v0.144.1 (/home/qian-qi/hia-maintenance-ndu-20261203-2c4ada/codex-bound-public-44918-v1/stage8-frozen-maintenance-tools-v1/source/codex-rs/app-server-client)
+   Compiling codex-exec v0.144.1 (/home/qian-qi/hia-maintenance-ndu-20261203-2c4ada/codex-bound-public-44918-v1/stage8-frozen-maintenance-tools-v1/source/codex-rs/exec)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 2m 49s

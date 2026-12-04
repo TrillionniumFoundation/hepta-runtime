@@ -1,0 +1,569 @@
+--- a/codex-rs/exec/tests/suite/add_dir.rs
++++ b/codex-rs/exec/tests/suite/add_dir.rs
+@@ -1,6 +1,7 @@
+ #![cfg(not(target_os = "windows"))]
+ #![allow(clippy::unwrap_used)]
+ 
++use super::http_only_fixture::command_with_http_server;
+ use core_test_support::responses;
+ use core_test_support::test_codex_exec::test_codex_exec;
+ 
+@@ -22,7 +23,8 @@
+     let temp_dir1 = tempfile::tempdir()?;
+     let temp_dir2 = tempfile::tempdir()?;
+ 
+-    test.cmd_with_server(&server)
++    command_with_http_server(&test, &server)
++        .await
+         .arg("--skip-git-repo-check")
+         .arg("--sandbox")
+         .arg("workspace-write")
+@@ -54,7 +56,8 @@
+     let temp_dir2 = tempfile::tempdir()?;
+     let temp_dir3 = tempfile::tempdir()?;
+ 
+-    test.cmd_with_server(&server)
++    command_with_http_server(&test, &server)
++        .await
+         .arg("--skip-git-repo-check")
+         .arg("--sandbox")
+         .arg("workspace-write")
+--- a/codex-rs/exec/tests/suite/agents_md.rs
++++ b/codex-rs/exec/tests/suite/agents_md.rs
+@@ -1,5 +1,6 @@
+ #![allow(clippy::unwrap_used)]
+ 
++use super::http_only_fixture::command_with_http_server;
+ use core_test_support::responses;
+ use core_test_support::test_codex_exec::test_codex_exec;
+ 
+@@ -16,7 +17,8 @@
+     ]);
+     let response_mock = responses::mount_sse_once(&server, body).await;
+ 
+-    test.cmd_with_server(&server)
++    command_with_http_server(&test, &server)
++        .await
+         .arg("--skip-git-repo-check")
+         .arg("tell me something")
+         .assert()
+@@ -50,7 +52,8 @@
+     ]);
+     let response_mock = responses::mount_sse_once(&server, body).await;
+ 
+-    test.cmd_with_server(&server)
++    command_with_http_server(&test, &server)
++        .await
+         .arg("--skip-git-repo-check")
+         .arg("tell me something")
+         .assert()
+--- a/codex-rs/exec/tests/suite/apply_patch.rs
++++ b/codex-rs/exec/tests/suite/apply_patch.rs
+@@ -1,5 +1,6 @@
+ #![allow(clippy::unwrap_used, unused_imports)]
+ 
++use super::http_only_fixture::command_with_http_server;
+ use anyhow::Context;
+ use assert_cmd::prelude::*;
+ use codex_apply_patch::CODEX_CORE_APPLY_PATCH_ARG1;
+@@ -78,7 +79,8 @@
+     let server = start_mock_server().await;
+     mount_sse_sequence(&server, response_streams).await;
+ 
+-    test.cmd_with_server(&server)
++    command_with_http_server(&test, &server)
++        .await
+         .arg("--skip-git-repo-check")
+         .arg("-s")
+         .arg("danger-full-access")
+@@ -128,7 +130,8 @@
+     let server = start_mock_server().await;
+     mount_sse_sequence(&server, response_streams).await;
+ 
+-    test.cmd_with_server(&server)
++    command_with_http_server(&test, &server)
++        .await
+         .arg("--skip-git-repo-check")
+         .arg("-s")
+         .arg("danger-full-access")
+--- a/codex-rs/exec/tests/suite/approval_policy.rs
++++ b/codex-rs/exec/tests/suite/approval_policy.rs
+@@ -1,6 +1,7 @@
+ #![cfg(not(target_os = "windows"))]
+ #![allow(clippy::unwrap_used)]
+ 
++use super::http_only_fixture::command_with_http_server;
+ use core_test_support::responses;
+ use core_test_support::test_codex_exec::test_codex_exec;
+ 
+@@ -22,7 +23,7 @@
+     ]);
+     responses::mount_sse_once(&server, body).await;
+ 
+-    let mut cmd = test.cmd_with_server(&server);
++    let mut cmd = command_with_http_server(&test, &server).await;
+     let output = cmd
+         .arg("--skip-git-repo-check")
+         .args(extra_args)
+--- a/codex-rs/exec/tests/suite/auth_env.rs
++++ b/codex-rs/exec/tests/suite/auth_env.rs
+@@ -1,4 +1,5 @@
+ #![allow(clippy::unwrap_used)]
++use super::http_only_fixture::command_with_http_server;
+ use core_test_support::responses::ev_completed;
+ use core_test_support::responses::mount_sse_once_match;
+ use core_test_support::responses::sse;
+@@ -19,7 +20,8 @@
+     )
+     .await;
+ 
+-    test.cmd_with_server(&server)
++    command_with_http_server(&test, &server)
++        .await
+         .arg("--skip-git-repo-check")
+         .arg("-C")
+         .arg(&repo_root)
+--- a/codex-rs/exec/tests/suite/ephemeral.rs
++++ b/codex-rs/exec/tests/suite/ephemeral.rs
+@@ -1,6 +1,7 @@
+ #![cfg(not(target_os = "windows"))]
+ #![allow(clippy::unwrap_used)]
+ 
++use super::http_only_fixture::command_with_http_server;
+ use core_test_support::responses;
+ use core_test_support::skip_if_no_network;
+ use core_test_support::test_codex_exec::test_codex_exec;
+@@ -37,7 +38,8 @@
+     let server = MockServer::start().await;
+     let _response_mock = responses::mount_sse_once(&server, exec_sse_response()).await;
+ 
+-    test.cmd_with_server(&server)
++    command_with_http_server(&test, &server)
++        .await
+         .arg("--skip-git-repo-check")
+         .arg("default persistence behavior")
+         .assert()
+@@ -55,7 +57,8 @@
+     let server = MockServer::start().await;
+     let _response_mock = responses::mount_sse_once(&server, exec_sse_response()).await;
+ 
+-    test.cmd_with_server(&server)
++    command_with_http_server(&test, &server)
++        .await
+         .arg("--skip-git-repo-check")
+         .arg("--ephemeral")
+         .arg("ephemeral behavior")
+--- a/codex-rs/exec/tests/suite/hooks.rs
++++ b/codex-rs/exec/tests/suite/hooks.rs
+@@ -1,5 +1,6 @@
+ #![cfg(not(target_os = "windows"))]
+ 
++use super::http_only_fixture::command_with_http_server;
+ use core_test_support::responses;
+ use core_test_support::test_codex_exec::test_codex_exec;
+ use serde_json::json;
+@@ -31,7 +32,8 @@
+     ]);
+     responses::mount_sse_once(&server, body).await;
+ 
+-    test.cmd_with_server(&server)
++    command_with_http_server(&test, &server)
++        .await
+         .arg("--skip-git-repo-check")
+         .arg("--dangerously-bypass-hook-trust")
+         .arg("run the session start hook")
+--- a/codex-rs/exec/tests/suite/mcp_required_exit.rs
++++ b/codex-rs/exec/tests/suite/mcp_required_exit.rs
+@@ -1,6 +1,7 @@
+ #![cfg(not(target_os = "windows"))]
+ #![allow(clippy::unwrap_used)]
+ 
++use super::http_only_fixture::command_with_http_server;
+ use core_test_support::responses;
+ use core_test_support::test_codex_exec::test_codex_exec;
+ use predicates::str::contains;
+@@ -24,7 +25,8 @@
+     ]);
+     responses::mount_sse_once(&server, body).await;
+ 
+-    test.cmd_with_server(&server)
++    command_with_http_server(&test, &server)
++        .await
+         .arg("--skip-git-repo-check")
+         .arg("--experimental-json")
+         .arg("tell me something")
+--- a/codex-rs/exec/tests/suite/originator.rs
++++ b/codex-rs/exec/tests/suite/originator.rs
+@@ -1,6 +1,7 @@
+ #![cfg(not(target_os = "windows"))]
+ #![allow(clippy::unwrap_used)]
+ 
++use super::http_only_fixture::command_with_http_server;
+ use codex_login::default_client::CODEX_INTERNAL_ORIGINATOR_OVERRIDE_ENV_VAR;
+ use core_test_support::responses;
+ use core_test_support::test_codex_exec::test_codex_exec;
+@@ -20,7 +21,8 @@
+     ]);
+     responses::mount_sse_once_match(&server, header("Originator", "codex_exec"), body).await;
+ 
+-    test.cmd_with_server(&server)
++    command_with_http_server(&test, &server)
++        .await
+         .env_remove(CODEX_INTERNAL_ORIGINATOR_OVERRIDE_ENV_VAR)
+         .arg("--skip-git-repo-check")
+         .arg("tell me something")
+@@ -43,7 +45,8 @@
+     responses::mount_sse_once_match(&server, header("Originator", "codex_exec_override"), body)
+         .await;
+ 
+-    test.cmd_with_server(&server)
++    command_with_http_server(&test, &server)
++        .await
+         .env("CODEX_INTERNAL_ORIGINATOR_OVERRIDE", "codex_exec_override")
+         .arg("--skip-git-repo-check")
+         .arg("tell me something")
+--- a/codex-rs/exec/tests/suite/output_schema.rs
++++ b/codex-rs/exec/tests/suite/output_schema.rs
+@@ -1,6 +1,7 @@
+ #![cfg(not(target_os = "windows"))]
+ #![allow(clippy::unwrap_used)]
+ 
++use super::http_only_fixture::command_with_http_server;
+ use core_test_support::responses;
+ use core_test_support::test_codex_exec::test_codex_exec;
+ use serde_json::Value;
+@@ -29,7 +30,8 @@
+     ]);
+     let response_mock = responses::mount_sse_once(&server, body).await;
+ 
+-    test.cmd_with_server(&server)
++    command_with_http_server(&test, &server)
++        .await
+         .arg("--skip-git-repo-check")
+         // keep using -C in the test to exercise the flag as well
+         .arg("-C")
+--- a/codex-rs/exec/tests/suite/prompt_stdin.rs
++++ b/codex-rs/exec/tests/suite/prompt_stdin.rs
+@@ -1,6 +1,7 @@
+ #![cfg(not(target_os = "windows"))]
+ #![allow(clippy::unwrap_used)]
+ 
++use super::http_only_fixture::command_with_http_server;
+ use core_test_support::responses;
+ use core_test_support::test_codex_exec::test_codex_exec;
+ use predicates::str::contains;
+@@ -17,7 +18,8 @@
+     let response_mock = responses::mount_sse_once(&server, body).await;
+ 
+     // echo "my output" | codex exec --skip-git-repo-check -C <cwd> -m gpt-5.1 "Summarize this concisely"
+-    test.cmd_with_server(&server)
++    command_with_http_server(&test, &server)
++        .await
+         .arg("--skip-git-repo-check")
+         .arg("-C")
+         .arg(test.cwd_path())
+@@ -51,7 +53,8 @@
+     let response_mock = responses::mount_sse_once(&server, body).await;
+ 
+     // printf "" | codex exec --skip-git-repo-check -C <cwd> -m gpt-5.1 "Summarize this concisely"
+-    test.cmd_with_server(&server)
++    command_with_http_server(&test, &server)
++        .await
+         .arg("--skip-git-repo-check")
+         .arg("-C")
+         .arg(test.cwd_path())
+@@ -84,7 +87,8 @@
+     let response_mock = responses::mount_sse_once(&server, body).await;
+ 
+     // echo "prompt from stdin" | codex exec --skip-git-repo-check -C <cwd> -m gpt-5.1 -
+-    test.cmd_with_server(&server)
++    command_with_http_server(&test, &server)
++        .await
+         .arg("--skip-git-repo-check")
+         .arg("-C")
+         .arg(test.cwd_path())
+@@ -118,7 +122,8 @@
+     let response_mock = responses::mount_sse_once(&server, body).await;
+ 
+     // echo "prompt from stdin" | codex exec --skip-git-repo-check -C <cwd> -m gpt-5.1
+-    test.cmd_with_server(&server)
++    command_with_http_server(&test, &server)
++        .await
+         .arg("--skip-git-repo-check")
+         .arg("-C")
+         .arg(test.cwd_path())
+--- a/codex-rs/exec/tests/suite/resume.rs
++++ b/codex-rs/exec/tests/suite/resume.rs
+@@ -1,4 +1,5 @@
+ #![allow(clippy::unwrap_used)]
++use super::http_only_fixture::command_with_http_server;
+ use anyhow::Context;
+ use core_test_support::responses;
+ use core_test_support::skip_if_no_network;
+@@ -9,13 +10,8 @@
+ use tempfile::TempDir;
+ use uuid::Uuid;
+ use walkdir::WalkDir;
+-use wiremock::Mock;
+ use wiremock::MockServer;
+-use wiremock::ResponseTemplate;
+ use wiremock::http::Method;
+-use wiremock::matchers::header;
+-use wiremock::matchers::method;
+-use wiremock::matchers::path;
+ 
+ /// Utility: scan the sessions dir for a rollout file that contains `marker`
+ /// in any response_item.message.content entry. Returns the absolute path.
+@@ -130,14 +126,6 @@
+     server: &MockServer,
+     count: usize,
+ ) -> core_test_support::responses::ResponseMock {
+-    // This fixture serves HTTP SSE only. Reject the WebSocket upgrade explicitly
+-    // so the normal client uses its existing 426 fallback without retrying a 404.
+-    Mock::given(method("GET"))
+-        .and(path("/v1/responses"))
+-        .and(header("upgrade", "websocket"))
+-        .respond_with(ResponseTemplate::new(426))
+-        .mount(server)
+-        .await;
+     responses::mount_sse_sequence(server, (0..count).map(exec_sse_response).collect()).await
+ }
+ 
+@@ -154,7 +142,8 @@
+     let marker = format!("resume-last-{}", Uuid::new_v4());
+     let prompt = format!("echo {marker}");
+ 
+-    test.cmd_with_server(&server)
++    command_with_http_server(&test, &server)
++        .await
+         .arg("--skip-git-repo-check")
+         .arg("-C")
+         .arg(&repo_root)
+@@ -171,7 +160,8 @@
+     let marker2 = format!("resume-last-2-{}", Uuid::new_v4());
+     let prompt2 = format!("echo {marker2}");
+ 
+-    test.cmd_with_server(&server)
++    command_with_http_server(&test, &server)
++        .await
+         .arg("--skip-git-repo-check")
+         .arg("-C")
+         .arg(&repo_root)
+@@ -207,7 +197,8 @@
+     let marker = format!("resume-last-json-{}", Uuid::new_v4());
+     let prompt = format!("echo {marker}");
+ 
+-    test.cmd_with_server(&server)
++    command_with_http_server(&test, &server)
++        .await
+         .arg("--skip-git-repo-check")
+         .arg("-C")
+         .arg(&repo_root)
+@@ -224,7 +215,8 @@
+     let marker2 = format!("resume-last-json-2-{}", Uuid::new_v4());
+     let prompt2 = format!("echo {marker2}");
+ 
+-    test.cmd_with_server(&server)
++    command_with_http_server(&test, &server)
++        .await
+         .arg("--skip-git-repo-check")
+         .arg("-C")
+         .arg(&repo_root)
+@@ -311,7 +303,8 @@
+ 
+     let marker_a = format!("resume-cwd-a-{}", Uuid::new_v4());
+     let prompt_a = format!("echo {marker_a}");
+-    test.cmd_with_server(&server)
++    command_with_http_server(&test, &server)
++        .await
+         .arg("--skip-git-repo-check")
+         .arg("-C")
+         .arg(dir_a.path())
+@@ -322,7 +315,8 @@
+ 
+     let marker_b = format!("resume-cwd-b-{}", Uuid::new_v4());
+     let prompt_b = format!("echo {marker_b}");
+-    test.cmd_with_server(&server)
++    command_with_http_server(&test, &server)
++        .await
+         .arg("--skip-git-repo-check")
+         .arg("-C")
+         .arg(dir_b.path())
+@@ -345,7 +339,8 @@
+     let session_id_b = extract_conversation_id(&path_b);
+     let marker_b_touch = format!("resume-cwd-b-touch-{}", Uuid::new_v4());
+     let prompt_b_touch = format!("echo {marker_b_touch}");
+-    test.cmd_with_server(&server)
++    command_with_http_server(&test, &server)
++        .await
+         .arg("--skip-git-repo-check")
+         .arg("-C")
+         .arg(dir_b.path())
+@@ -363,7 +358,8 @@
+ 
+     let marker_b2 = format!("resume-cwd-b-2-{}", Uuid::new_v4());
+     let prompt_b2 = format!("echo {marker_b2}");
+-    test.cmd_with_server(&server)
++    command_with_http_server(&test, &server)
++        .await
+         .arg("--skip-git-repo-check")
+         .arg("-C")
+         .arg(dir_a.path())
+@@ -384,7 +380,8 @@
+ 
+     let marker_a2 = format!("resume-cwd-a-2-{}", Uuid::new_v4());
+     let prompt_a2 = format!("echo {marker_a2}");
+-    test.cmd_with_server(&server)
++    command_with_http_server(&test, &server)
++        .await
+         .arg("--skip-git-repo-check")
+         .arg("-C")
+         .arg(dir_a.path())
+@@ -417,7 +414,8 @@
+     let _response_mock = mount_exec_responses(&server, /*count*/ 2).await;
+ 
+     // Seed a session.
+-    test.cmd_with_server(&server)
++    command_with_http_server(&test, &server)
++        .await
+         .arg("--skip-git-repo-check")
+         .arg("echo seed-resume-session")
+         .assert()
+@@ -464,13 +462,15 @@
+     let schema_path = test.cwd_path().join("schema.json");
+     std::fs::write(&schema_path, serde_json::to_vec_pretty(&schema_contents)?)?;
+ 
+-    test.cmd_with_server(&server)
++    command_with_http_server(&test, &server)
++        .await
+         .arg("--skip-git-repo-check")
+         .arg("echo seed-resume-session")
+         .assert()
+         .success();
+ 
+-    test.cmd_with_server(&server)
++    command_with_http_server(&test, &server)
++        .await
+         .arg("--skip-git-repo-check")
+         .arg("resume")
+         .arg("--last")
+@@ -514,7 +514,8 @@
+     let marker = format!("resume-by-id-{}", Uuid::new_v4());
+     let prompt = format!("echo {marker}");
+ 
+-    test.cmd_with_server(&server)
++    command_with_http_server(&test, &server)
++        .await
+         .arg("--skip-git-repo-check")
+         .arg("-C")
+         .arg(&repo_root)
+@@ -535,7 +536,8 @@
+     let marker2 = format!("resume-by-id-2-{}", Uuid::new_v4());
+     let prompt2 = format!("echo {marker2}");
+ 
+-    test.cmd_with_server(&server)
++    command_with_http_server(&test, &server)
++        .await
+         .arg("--skip-git-repo-check")
+         .arg("-C")
+         .arg(&repo_root)
+@@ -569,7 +571,8 @@
+     let marker = format!("resume-config-{}", Uuid::new_v4());
+     let prompt = format!("echo {marker}");
+ 
+-    test.cmd_with_server(&server)
++    command_with_http_server(&test, &server)
++        .await
+         .arg("--skip-git-repo-check")
+         .arg("--sandbox")
+         .arg("workspace-write")
+@@ -588,8 +591,8 @@
+     let marker2 = format!("resume-config-2-{}", Uuid::new_v4());
+     let prompt2 = format!("echo {marker2}");
+ 
+-    let output = test
+-        .cmd_with_server(&server)
++    let output = command_with_http_server(&test, &server)
++        .await
+         .arg("--skip-git-repo-check")
+         .arg("--sandbox")
+         .arg("workspace-write")
+@@ -644,7 +647,8 @@
+     let marker = format!("resume-image-{}", Uuid::new_v4());
+     let prompt = format!("echo {marker}");
+ 
+-    test.cmd_with_server(&server)
++    command_with_http_server(&test, &server)
++        .await
+         .arg("--skip-git-repo-check")
+         .arg("-C")
+         .arg(&repo_root)
+@@ -666,7 +670,8 @@
+ 
+     let marker2 = format!("resume-image-2-{}", Uuid::new_v4());
+     let prompt2 = format!("echo {marker2}");
+-    test.cmd_with_server(&server)
++    command_with_http_server(&test, &server)
++        .await
+         .arg("--skip-git-repo-check")
+         .arg("-C")
+         .arg(&repo_root)
+--- a/codex-rs/exec/tests/suite/server_error_exit.rs
++++ b/codex-rs/exec/tests/suite/server_error_exit.rs
+@@ -1,6 +1,7 @@
+ #![cfg(not(target_os = "windows"))]
+ #![allow(clippy::unwrap_used)]
+ 
++use super::http_only_fixture::command_with_http_server;
+ use core_test_support::responses;
+ use core_test_support::test_codex_exec::test_codex_exec;
+ 
+@@ -22,7 +23,8 @@
+     })]);
+     responses::mount_sse_once(&server, body).await;
+ 
+-    test.cmd_with_server(&server)
++    command_with_http_server(&test, &server)
++        .await
+         .arg("--skip-git-repo-check")
+         .arg("tell me something")
+         .arg("--experimental-json")
+--- a/codex-rs/exec/tests/suite/mod.rs
++++ b/codex-rs/exec/tests/suite/mod.rs
+@@ -6,6 +6,7 @@
+ mod auth_env;
+ mod ephemeral;
+ mod hooks;
++mod http_only_fixture;
+ mod mcp_required_exit;
+ mod originator;
+ mod output_schema;
+--- a/codex-rs/exec/tests/suite/http_only_fixture.rs
++++ b/codex-rs/exec/tests/suite/http_only_fixture.rs
+@@ -0,0 +1,26 @@
++use core_test_support::test_codex_exec::TestCodexExecBuilder;
++use wiremock::Mock;
++use wiremock::MockServer;
++use wiremock::ResponseTemplate;
++use wiremock::matchers::header;
++use wiremock::matchers::method;
++use wiremock::matchers::path;
++
++const HTTP_UPGRADE_REQUIRED: u16 = 426;
++const HTTP_ONLY_FALLBACK_PRIORITY: u8 = u8::MAX;
++
++/// Use the production fallback when an Exec fixture only implements HTTP SSE.
++pub(super) async fn command_with_http_server(
++    test: &TestCodexExecBuilder,
++    server: &MockServer,
++) -> assert_cmd::Command {
++    // A dedicated test response keeps priority over this unsupported-upgrade fallback.
++    Mock::given(method("GET"))
++        .and(path("/v1/responses"))
++        .and(header("upgrade", "websocket"))
++        .respond_with(ResponseTemplate::new(HTTP_UPGRADE_REQUIRED))
++        .with_priority(HTTP_ONLY_FALLBACK_PRIORITY)
++        .mount(server)
++        .await;
++    test.cmd_with_server(server)
++}

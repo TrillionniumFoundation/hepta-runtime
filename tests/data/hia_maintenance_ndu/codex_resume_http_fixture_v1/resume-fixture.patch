@@ -1,0 +1,133 @@
+--- a/codex-rs/exec/tests/suite/resume.rs
++++ b/codex-rs/exec/tests/suite/resume.rs
+@@ -9,7 +9,13 @@
+ use tempfile::TempDir;
+ use uuid::Uuid;
+ use walkdir::WalkDir;
++use wiremock::Mock;
+ use wiremock::MockServer;
++use wiremock::ResponseTemplate;
++use wiremock::http::Method;
++use wiremock::matchers::header;
++use wiremock::matchers::method;
++use wiremock::matchers::path;
+ 
+ /// Utility: scan the sessions dir for a rollout file that contains `marker`
+ /// in any response_item.message.content entry. Returns the absolute path.
+@@ -124,6 +130,14 @@
+     server: &MockServer,
+     count: usize,
+ ) -> core_test_support::responses::ResponseMock {
++    // This fixture serves HTTP SSE only. Reject the WebSocket upgrade explicitly
++    // so the normal client uses its existing 426 fallback without retrying a 404.
++    Mock::given(method("GET"))
++        .and(path("/v1/responses"))
++        .and(header("upgrade", "websocket"))
++        .respond_with(ResponseTemplate::new(426))
++        .mount(server)
++        .await;
+     responses::mount_sse_sequence(server, (0..count).map(exec_sse_response).collect()).await
+ }
+ 
+@@ -233,10 +247,61 @@
+     Ok(())
+ }
+ 
++async fn observe_http_only_resume_phase(
++    server: &MockServer,
++    started: &std::time::Instant,
++    phase: usize,
++) {
++    let requests = server.received_requests().await.expect("recorded requests");
++    let response_requests: Vec<_> = requests
++        .iter()
++        .filter(|request| request.url.path() == "/v1/responses")
++        .collect();
++    let upgrades = response_requests
++        .iter()
++        .filter(|request| request.method == Method::GET)
++        .count();
++    let posts = response_requests
++        .iter()
++        .filter(|request| request.method == Method::POST)
++        .count();
++    let metadata: Vec<_> = response_requests
++        .iter()
++        .map(|request| {
++            let upgrade = request
++                .headers
++                .get("upgrade")
++                .and_then(|value| value.to_str().ok());
++            if request.method == Method::GET {
++                assert_eq!(upgrade, Some("websocket"));
++            }
++            serde_json::json!({
++                "method": request.method.as_str(),
++                "path": request.url.path(),
++                "upgrade": upgrade,
++            })
++        })
++        .collect();
++    eprintln!(
++        "HIA_HTTP_ONLY_RESUME_PHASE {}",
++        serde_json::json!({
++            "schema": "hepta.codex.http-only-resume-observation.v1",
++            "phase": phase,
++            "elapsed_ms": started.elapsed().as_millis(),
++            "websocket_upgrades": upgrades,
++            "http_posts": posts,
++            "requests": metadata,
++        })
++    );
++    assert_eq!(upgrades, phase, "one 426 upgrade per fresh CLI process");
++    assert_eq!(posts, phase, "one original SSE response per CLI process");
++}
++
+ #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+ async fn exec_resume_last_respects_cwd_filter_and_all_flag() -> anyhow::Result<()> {
+     skip_if_no_network!(Ok(()));
+ 
++    let request_observation_started = std::time::Instant::now();
+     let test = test_codex_exec();
+     let server = MockServer::start().await;
+     let _response_mock = mount_exec_responses(&server, /*count*/ 5).await;
+@@ -253,6 +318,7 @@
+         .arg(&prompt_a)
+         .assert()
+         .success();
++    observe_http_only_resume_phase(&server, &request_observation_started, 1).await;
+ 
+     let marker_b = format!("resume-cwd-b-{}", Uuid::new_v4());
+     let prompt_b = format!("echo {marker_b}");
+@@ -263,6 +329,7 @@
+         .arg(&prompt_b)
+         .assert()
+         .success();
++    observe_http_only_resume_phase(&server, &request_observation_started, 2).await;
+ 
+     let sessions_dir = test.home_path().join("sessions");
+     find_session_file_containing_marker(&sessions_dir, &marker_a)
+@@ -287,6 +354,7 @@
+         .arg(&prompt_b_touch)
+         .assert()
+         .success();
++    observe_http_only_resume_phase(&server, &request_observation_started, 3).await;
+ 
+     // `resume --last` sorts by `updated_at`, which is second-granularity. Sleep so
+     // the upcoming `resume --last --all` write lands in a later second and becomes
+@@ -305,6 +373,7 @@
+         .arg(&prompt_b2)
+         .assert()
+         .success();
++    observe_http_only_resume_phase(&server, &request_observation_started, 4).await;
+ 
+     let resumed_path_all = find_session_file_containing_marker(&sessions_dir, &marker_b2)
+         .expect("no resumed session file containing marker_b2");
+@@ -324,6 +393,7 @@
+         .arg(&prompt_a2)
+         .assert()
+         .success();
++    observe_http_only_resume_phase(&server, &request_observation_started, 5).await;
+ 
+     let resumed_path_cwd = find_session_file_containing_marker(&sessions_dir, &marker_a2)
+         .expect("no resumed session file containing marker_a2");

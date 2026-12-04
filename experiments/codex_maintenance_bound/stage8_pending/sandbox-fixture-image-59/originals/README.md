@@ -1,0 +1,9 @@
+# Exact source59 original evidence archive
+
+Concatenate `ORIGINALS.part-000` through `ORIGINALS.part-024` in the explicit offset order recorded in `transport/PARTS.json`. The result must be exactly 9,471,881 bytes, SHA256 `bad798e14cf6424d97e2cf47fb60f652059b231c86c15902eb7dc7050f94dd9e`. All 25 Git blob identities and independent part SHA256 values are recorded.
+
+The original archive job `1a23df62f0f-e37d-6a4d` passed complete gzip EOF/CRC, every tar member byte and metadata check, and source-before/after identity checks. It preserves 317 regular files, 86 directories, and 49,558,147 logical bytes. INDEX.json is the original 246,580-byte index with SHA256 `cb6b459dd0bfb751a48d754a291d86c508632c73f9906ee27254e121efbe1031`. These bytes contain the original source59 gates, including the 3,421-pass/5-fail full gate, the seven-case and Linux-123 passes, the original syscall diagnostics, and both failure-reader attempts. Nothing in the archive changes an original status.
+
+The first readback observer's late missing-import error remains a failure. The later reader success is a separate result over the same original gate. The first Mac upload transported and verified the complete archive but the ordinary host Git client timed out connecting to api.github.com before accepting any blob. Its full driver, report, and stderr are preserved under transport/. The subsequent Git connector path independently read every 64 KiB source chunk, verified the complete archive and every explicit part, and created the exact content-addressed blobs. It performs no test, model, input-count, source mutation, or budget change.
+
+Git part file modes are transport modes; original per-member bytes, names, modes and identity observations are retained inside the archive and INDEX. Part reconstruction does not claim the source59 full gate passed. Source61 fixes and results are separately recorded in ../../link-parity-61.

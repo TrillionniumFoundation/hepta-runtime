@@ -1,0 +1,113 @@
+import concurrent.futures,difflib,fcntl,hashlib,importlib.util,json,os,pathlib,re,stat,sys,time,traceback
+os.umask(0o077)
+base=pathlib.Path("/home/qian-qi/hia-maintenance-ndu-20261203-2c4ada/codex-bound-public-44918-v1")
+root=base/"stage8-frozen-maintenance-tools-v1";source=root/"source";donor=base/"stage7d-exec-http-only-common-v1/source"
+payload=json.loads(sys.stdin.read());out=root/"complete-source-binding-61-v1";out.mkdir(mode=0o700,exist_ok=False)
+r={"schema":"hepta.runtime.stage8-complete-source-binding.v1","status":"HOLD","model_requests":0,"input_count_requests":0,"source_bytes_modified":False,"private_git_metadata_rebased_to_original_upstream":False,"donor_modified":False,"calls":[]}
+started=time.monotonic_ns();locks=[];rows=None;source_manifest=None
+def sha(raw):return hashlib.sha256(raw).hexdigest()
+def blob(raw):return hashlib.sha1(b"blob "+str(len(raw)).encode()+b"\0"+raw).hexdigest()
+def need(ok,msg):
+ if not ok:raise ValueError(msg)
+def save():
+ r["elapsed_ns"]=time.monotonic_ns()-started;(out/"REPORT.json").write_text(json.dumps(r,sort_keys=True,indent=2)+"\n")
+def identity(s):return (s.st_dev,s.st_ino,s.st_mode,s.st_nlink,s.st_uid,s.st_gid,s.st_size,s.st_mtime_ns,s.st_ctime_ns)
+def verify_row(row):
+ p=source/row["path"];b=p.lstat()
+ if row["mode"]=="120000":
+  need(stat.S_ISLNK(b.st_mode) and p.resolve(strict=True).is_relative_to(source),"source link differs");raw=os.readlink(p).encode()
+ else:
+  need(stat.S_ISREG(b.st_mode) and b.st_nlink==1 and b.st_uid==os.getuid() and bool(b.st_mode&0o111)==(row["mode"]=="100755"),"source file identity differs");raw=p.read_bytes()
+ need(identity(p.lstat())==identity(b) and len(raw)==row["bytes"] and sha(raw)==row["sha256"] and blob(raw)==row["blob"],"complete source bytes differ: "+row["path"])
+ return row
+def snapshot():
+ with concurrent.futures.ThreadPoolExecutor(max_workers=4) as pool:need(list(pool.map(verify_row,rows))==rows,"complete source inventory differs")
+ return source_manifest
+try:
+ for name in ("stage7b-namespace-build.lock","resume-diagnostic-v1.lock"):
+  f=(base/name).open("a+b");fcntl.flock(f,fcntl.LOCK_EX|fcntl.LOCK_NB);locks.append(f)
+ # Register the two reviewed fixture repairs, after original formatting, without changing Git metadata.
+ ar=(root/"original-link-parity-fixtures-apply-v1/REPORT.json").read_bytes();ap=json.loads(ar)
+ need(sha(ar)=="b63283eed8c21846099058e24389bdde4b7647dda56dccbec4b34d3b3703d844" and ap["status"]=="PASS_LINK_PARITY_FIXTURES_APPLIED_AND_FORMATTED_COMPLETE_SOURCE_BINDING_PENDING","reviewed source application incomplete")
+ r["source_application"]={"path":str(root/"original-link-parity-fixtures-apply-v1/REPORT.json"),"bytes":len(ar),"sha256":sha(ar)}
+ sr=(root/"original-scope-gate-v2/REPORT.json").read_bytes()
+ r["historical_scope_dependency"]={"path":str(root/"original-scope-gate-v2/REPORT.json"),"bytes":len(sr),"sha256":sha(sr),"same_source_qualification":False}
+ source_manifest=(root/"original-link-parity-fixtures-apply-v1/source-after.json").read_bytes()
+ need(sha(source_manifest)=="ad45591b8ec7b7171bb24b71c5e9e7ad11b0cd8ded113fa6b0c195d29ca2dd70"==ap["source_after_sha256"],"new complete source manifest differs")
+ rows=json.loads(source_manifest);need(len(rows)==5412,"candidate source set changed")
+ (out/"source-before.json").write_bytes(snapshot())
+ helper=base/"stage7b-namespace-controls-v2/observer-tools/hia_maintenance_adapter.py";need(sha(helper.read_bytes())=="6ad95dc192748a0fa5909e1e1e004aa0f04bc9647fa9ac422558cc255a9749ad","owned helper changed")
+ spec=importlib.util.spec_from_file_location("stage8_binding_owned",helper);owned=importlib.util.module_from_spec(spec);spec.loader.exec_module(owned)
+ env={k:v for k,v in os.environ.items() if k in {"HOME","USER","LOGNAME","LANG","LC_ALL","LC_CTYPE","TMPDIR"}}
+ env.update(PATH="/usr/bin:/bin",GIT_CONFIG_NOSYSTEM="1",GIT_CONFIG_GLOBAL="/dev/null",GIT_TERMINAL_PROMPT="0",GIT_NO_REPLACE_OBJECTS="1",PYTHONDONTWRITEBYTECODE="1")
+ def call(label,argv,*,cwd=source,stdin=b"",timeout=60,allowed=(0,)):
+  rec,o,e=owned.run_owned(argv,cwd=cwd,stdin=stdin,output=out/label,timeout_s=timeout,cleanup_s=3,memory_bytes=1<<30,maximum_output=16<<20,env=env)
+  r["calls"].append({"label":label,"receipt":rec});save();need(rec["status"]=="RETURNED" and rec["returncode"] in allowed and rec["termination_confirmed"],"source binding command failed: "+label);return o,e
+ first,_=call("source-original-git-before",["/usr/bin/git","rev-parse","HEAD","HEAD^{tree}"])
+ need(first==b"65ff1dc04ebdfba864f46cd9c520d48fc9359753\n6c4d9c247f20ef879c8572eec76798edf9e96425\n","original Git identity changed")
+ gitdir=source/".git";need(gitdir.is_dir() and not gitdir.is_symlink(),"private Git directory differs")
+ metadata={}
+ for name in ("HEAD","index","config"):
+  data=(gitdir/name).read_bytes();metadata[name]=sha(data);(out/("private-git-before-"+name)).write_bytes(data)
+ r["private_git_before"]=metadata
+ need(not (gitdir/"objects/info/alternates").exists() and not list((gitdir/"objects").rglob("*.promisor")),"source object authority is external")
+ tree_raw,_=call("original-full-tree",["/usr/bin/git","ls-tree","-r","-z","HEAD"]);original={}
+ for raw in tree_raw.split(b"\0"):
+  if not raw:continue
+  header,path=raw.split(b"\t",1);mode,kind,oid=header.decode().split();need(kind=="blob","non-blob original")
+  original[path.decode()]={"mode":mode,"blob":oid}
+ need(len(original)==5389,"incomplete upstream source tree")
+ changes=[]
+ for row in rows:
+  old=original.get(row["path"])
+  if old is None or row["blob"]!=old["blob"]:
+   need(row["mode"]=="100644" and (old is None or old["mode"]==row["mode"]),"unregistered changed file mode")
+   changes.append({"path":row["path"],"original":old,"candidate":row})
+ need(len(changes)==61 and [c["path"] for c in changes]==payload["approved_paths"],"exact cumulative scope changed")
+ need(sum(c["original"] is None for c in changes)==23,"new file scope changed")
+ (out/"changes.json").write_text(json.dumps(changes,sort_keys=True,indent=2)+"\n")
+ batch=b"".join((c["original"]["blob"]+"\n").encode() for c in changes if c["original"] is not None)
+ output,_=call("original-changed-source-blobs",["/usr/bin/git","cat-file","--batch"],stdin=batch)
+ at=0;originals={}
+ for c in changes:
+  old=c["original"]
+  if old is None:originals[c["path"]]=b"";continue
+  end=output.index(b"\n",at);header=output[at:end].decode().split();need(len(header)==3 and header[:2]==[old["blob"],"blob"],"original blob frame differs")
+  count=int(header[2]);at=end+1;raw=output[at:at+count];at+=count
+  need(len(raw)==count and blob(raw)==old["blob"] and output[at:at+1]==b"\n","original blob bytes differ");at+=1;originals[c["path"]]=raw
+ need(at==len(output),"original blob trailing bytes")
+ patch=[];members=[]
+ for c in changes:
+  path=c["path"];candidate=c["candidate"];raw=(source/path).read_bytes();need(len(raw)==candidate["bytes"] and sha(raw)==candidate["sha256"] and blob(raw)==candidate["blob"],"registered changed source changed")
+  old=originals[path];need(raw.endswith(b"\n") and (not old or old.endswith(b"\n")),"unregistered non-LF patch")
+  patch.append("diff --git a/"+path+" b/"+path+"\n")
+  if c["original"] is None:patch.append("new file mode 100644\n")
+  patch.extend(difflib.unified_diff(old.decode().splitlines(keepends=True),raw.decode().splitlines(keepends=True),fromfile="/dev/null" if c["original"] is None else "a/"+path,tofile="b/"+path))
+  members.append({"path":path,"bytes":len(raw),"sha256":sha(raw),"git_blob":blob(raw),"upstream_git_blob":None if c["original"] is None else c["original"]["blob"]})
+ package=out/"package";package.mkdir(mode=0o700)
+ patch_raw="".join(patch).encode();(package/"stage1.patch").write_bytes(patch_raw)
+ original_apply=payload["original_apply"].encode();need(blob(original_apply)=="21a66b37b70b336dfef7e1cf764bbe1e0766f8f9","original full-source verifier changed")
+ replacement="EXPECTED = {"+",".join(json.dumps(p) for p in payload["approved_paths"])+"}"
+ apply_text=re.sub(r"(?m)^EXPECTED = .+$",lambda _:replacement,original_apply.decode())
+ need(apply_text!=original_apply.decode() and apply_text==payload["candidate_apply"],"full-source verifier differs beyond exact registered paths")
+ (package/"apply.py").write_text(apply_text)
+ manifest={"schema":"hepta.runtime.codex-maintenance-complete-derived-source.v1","status":"PENDING_FULL_PROJECT_GATES_AND_REAL_CLI_INSPECTION","upstream_commit":"44918ea10c0f99151c6710411b4322c2f5c96bea","upstream_import_commit":"65ff1dc04ebdfba864f46cd9c520d48fc9359753","upstream_tree":"6c4d9c247f20ef879c8572eec76798edf9e96425","upstream_file_count":5389,"candidate_file_count":5412,"candidate_manifest_sha256":sha(source_manifest),"registered_changed_files":61,"registered_new_files":23,"files":members,"patch_sha256":sha(patch_raw),"historical_scope_gate_report_sha256":sha(sr),"new_source_scope_gate_qualified":False,"model_requests":0,"provider_admitted":False,"real_model_comparison_qualified":False}
+ (package/"manifest.json").write_text(json.dumps(manifest,sort_keys=True,indent=2)+"\n")
+ call("normal-patch-forward-index-check",["/usr/bin/git","apply","--cached","--check","--whitespace=error-all",str(package/"stage1.patch")])
+ call("normal-patch-reverse-worktree-check",["/usr/bin/git","apply","--reverse","--check","--whitespace=error-all",str(package/"stage1.patch")])
+ call("original-complete-source-verifier",["/usr/bin/python3","-I","-B",str(package/"apply.py"),"--source",str(source),"--output",str(out/"verified-source"),"--verify-applied"],cwd=out,timeout=120)
+ verified=(out/"verified-source/report.json").read_bytes();vr=json.loads(verified)
+ need(vr["status"]=="APPLIED_VERIFIED" and vr["verified_upstream_files"]==5389 and vr["verified_registered_files"]==5412 and vr["files"]==members and vr["patch_sha256"]==sha(patch_raw),"normal complete-source closure differs")
+ final,_=call("source-original-git-after",["/usr/bin/git","rev-parse","HEAD","HEAD^{tree}"]);need(final==first,"original Git source identity changed")
+ need({name:sha((gitdir/name).read_bytes()) for name in metadata}==metadata,"private Git metadata changed")
+ after=snapshot();(out/"source-after.json").write_bytes(after)
+ r.update(status="PASS_COMPLETE_NORMAL_SOURCE_BINDING_PENDING_FULL_PROJECTS_AND_CLI",source_manifest_sha256=sha(after),source_before_after_equal=True,upstream_original_members=5389,candidate_members=5412,changed_members=61,new_members=23,normal_forward_and_reverse_checks=True,verifier_only_changed_expected_paths=True,verified_source_receipt={"path":str(out/"verified-source/report.json"),"bytes":len(verified),"sha256":sha(verified)},package_files=[{"path":p.name,"bytes":p.stat().st_size,"sha256":sha(p.read_bytes()),"git_blob":blob(p.read_bytes())} for p in sorted(package.iterdir())])
+except BaseException as e:r["error"]={"type":type(e).__name__,"message":str(e),"traceback":traceback.format_exc()}
+finally:
+ if rows is not None and source_manifest is not None and "source_before_after_equal" not in r:
+  try:after=snapshot();(out/"source-after.json").write_bytes(after);r["source_before_after_equal"]=after==source_manifest
+  except BaseException as e:r["postcheck_error"]={"type":type(e).__name__,"message":str(e)}
+ save()
+ for f in locks:fcntl.flock(f,fcntl.LOCK_UN);f.close()
+raw=(out/"REPORT.json").read_bytes();print(json.dumps({"status":r["status"],"report":str(out/"REPORT.json"),"bytes":len(raw),"sha256":sha(raw),"error":r.get("error"),"postcheck_error":r.get("postcheck_error"),"verified_source_receipt":r.get("verified_source_receipt"),"package_files":r.get("package_files")},sort_keys=True),flush=True)
+sys.exit(0 if r["status"].startswith("PASS_") else 1)

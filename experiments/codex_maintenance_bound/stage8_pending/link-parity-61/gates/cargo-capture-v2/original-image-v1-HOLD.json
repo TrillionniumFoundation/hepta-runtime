@@ -1,0 +1,602 @@
+{
+  "calls": [
+    {
+      "label": "fixture-0",
+      "receipt": {
+        "argv": [
+          "/usr/bin/git",
+          "--git-dir",
+          "/home/qian-qi/hia-maintenance-ndu-20261203-2c4ada/codex-bound-public-44918-v1/stage7b-original-resume-local-git-fixture-v1/fixture-remote.git",
+          "show",
+          "438283f8e4b988cbfdb4e1ad6220783bec38863e:.agents/plugins/marketplace.json"
+        ],
+        "child_system_ns": 5739000,
+        "child_user_ns": 1913000,
+        "cleanup_s": 3,
+        "cleanup_wall_ns": 1314319,
+        "cwd": "/home/qian-qi/hia-maintenance-ndu-20261203-2c4ada/codex-bound-public-44918-v1/stage8-frozen-maintenance-tools-v1/original-cli-image-source61-build-v1",
+        "end_monotonic_ns": 1688281170976626,
+        "files": {
+          "stderr": {
+            "bytes": 0,
+            "path": "/home/qian-qi/hia-maintenance-ndu-20261203-2c4ada/codex-bound-public-44918-v1/stage8-frozen-maintenance-tools-v1/original-cli-image-source61-build-v1/fixture-0/stderr",
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          "stdout": {
+            "bytes": 108,
+            "path": "/home/qian-qi/hia-maintenance-ndu-20261203-2c4ada/codex-bound-public-44918-v1/stage8-frozen-maintenance-tools-v1/original-cli-image-source61-build-v1/fixture-0/stdout",
+            "sha256": "10459cf1153e0931fa80cb21f2cf03d11b352151118a7c37fb3c7385f72d190b"
+          }
+        },
+        "money": null,
+        "owned_descendants": {
+          "complete": true,
+          "errors": [],
+          "killed": [
+            {
+              "pid": 530185,
+              "ppid": 530113,
+              "start_ticks": 168828116
+            }
+          ],
+          "reaped": [
+            {
+              "pid": 530185,
+              "wait_status": 0
+            }
+          ],
+          "remaining_pids": []
+        },
+        "pid": 530185,
+        "returncode": 0,
+        "schema": "hepta.runtime.maintenance-owned-call.v1",
+        "start_monotonic_ns": 1688281157727618,
+        "status": "RETURNED",
+        "stdin_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "termination_confirmed": true,
+        "timeout_s": 30,
+        "wall_ns": 13249008,
+        "work_end_monotonic_ns": 1688281169662307
+      }
+    },
+    {
+      "label": "fixture-1",
+      "receipt": {
+        "argv": [
+          "/usr/bin/git",
+          "--git-dir",
+          "/home/qian-qi/hia-maintenance-ndu-20261203-2c4ada/codex-bound-public-44918-v1/stage7b-original-resume-local-git-fixture-v1/fixture-remote.git",
+          "show",
+          "438283f8e4b988cbfdb4e1ad6220783bec38863e:plugins/gmail/.codex-plugin/plugin.json"
+        ],
+        "child_system_ns": 5398000,
+        "child_user_ns": 2159000,
+        "cleanup_s": 3,
+        "cleanup_wall_ns": 1260500,
+        "cwd": "/home/qian-qi/hia-maintenance-ndu-20261203-2c4ada/codex-bound-public-44918-v1/stage8-frozen-maintenance-tools-v1/original-cli-image-source61-build-v1",
+        "end_monotonic_ns": 1688281207060669,
+        "files": {
+          "stderr": {
+            "bytes": 0,
+            "path": "/home/qian-qi/hia-maintenance-ndu-20261203-2c4ada/codex-bound-public-44918-v1/stage8-frozen-maintenance-tools-v1/original-cli-image-source61-build-v1/fixture-1/stderr",
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          "stdout": {
+            "bytes": 17,
+            "path": "/home/qian-qi/hia-maintenance-ndu-20261203-2c4ada/codex-bound-public-44918-v1/stage8-frozen-maintenance-tools-v1/original-cli-image-source61-build-v1/fixture-1/stdout",
+            "sha256": "72211e4f30517eaf9bbb15062b199d3abd312dfcf8e295b1e3bdaf9d66743432"
+          }
+        },
+        "money": null,
+        "owned_descendants": {
+          "complete": true,
+          "errors": [],
+          "killed": [
+            {
+              "pid": 530186,
+              "ppid": 530113,
+              "start_ticks": 168828119
+            }
+          ],
+          "reaped": [
+            {
+              "pid": 530186,
+              "wait_status": 0
+            }
+          ],
+          "remaining_pids": []
+        },
+        "pid": 530186,
+        "returncode": 0,
+        "schema": "hepta.runtime.maintenance-owned-call.v1",
+        "start_monotonic_ns": 1688281194842003,
+        "status": "RETURNED",
+        "stdin_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "termination_confirmed": true,
+        "timeout_s": 30,
+        "wall_ns": 12218666,
+        "work_end_monotonic_ns": 1688281205800169
+      }
+    },
+    {
+      "label": "actual-unit-before",
+      "receipt": {
+        "argv": [
+          "/usr/bin/systemctl",
+          "--user",
+          "show",
+          "hepta-runtime-job-1a23e194b4f-e37d-6b08.service",
+          "-p",
+          "Id",
+          "-p",
+          "MainPID",
+          "-p",
+          "ControlGroup",
+          "-p",
+          "ActiveState",
+          "-p",
+          "MemoryMax",
+          "-p",
+          "MemorySwapMax"
+        ],
+        "child_system_ns": 5823000,
+        "child_user_ns": 3882000,
+        "cleanup_s": 3,
+        "cleanup_wall_ns": 1165390,
+        "cwd": "/home/qian-qi/hia-maintenance-ndu-20261203-2c4ada/codex-bound-public-44918-v1/stage8-frozen-maintenance-tools-v1/original-cli-image-source61-build-v1",
+        "end_monotonic_ns": 1688281280977829,
+        "files": {
+          "stderr": {
+            "bytes": 0,
+            "path": "/home/qian-qi/hia-maintenance-ndu-20261203-2c4ada/codex-bound-public-44918-v1/stage8-frozen-maintenance-tools-v1/original-cli-image-source61-build-v1/actual-unit-before/stderr",
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          "stdout": {
+            "bytes": 247,
+            "path": "/home/qian-qi/hia-maintenance-ndu-20261203-2c4ada/codex-bound-public-44918-v1/stage8-frozen-maintenance-tools-v1/original-cli-image-source61-build-v1/actual-unit-before/stdout",
+            "sha256": "0d9a95de34e8cea61e5f6a32337267f609ad2cc7ef74ec3e1502b7a12ba669a8"
+          }
+        },
+        "money": null,
+        "owned_descendants": {
+          "complete": true,
+          "errors": [],
+          "killed": [
+            {
+              "pid": 530187,
+              "ppid": 530113,
+              "start_ticks": 168828125
+            }
+          ],
+          "reaped": [
+            {
+              "pid": 530187,
+              "wait_status": 0
+            }
+          ],
+          "remaining_pids": []
+        },
+        "pid": 530187,
+        "returncode": 0,
+        "schema": "hepta.runtime.maintenance-owned-call.v1",
+        "start_monotonic_ns": 1688281250234324,
+        "status": "RETURNED",
+        "stdin_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "termination_confirmed": true,
+        "timeout_s": 30,
+        "wall_ns": 30743505,
+        "work_end_monotonic_ns": 1688281279812439
+      }
+    },
+    {
+      "label": "actual-own-unit-swap-zero",
+      "receipt": {
+        "argv": [
+          "/usr/bin/systemctl",
+          "--user",
+          "set-property",
+          "--runtime",
+          "hepta-runtime-job-1a23e194b4f-e37d-6b08.service",
+          "MemorySwapMax=0"
+        ],
+        "child_system_ns": 4486000,
+        "child_user_ns": 1794000,
+        "cleanup_s": 3,
+        "cleanup_wall_ns": 1179071,
+        "cwd": "/home/qian-qi/hia-maintenance-ndu-20261203-2c4ada/codex-bound-public-44918-v1/stage8-frozen-maintenance-tools-v1/original-cli-image-source61-build-v1",
+        "end_monotonic_ns": 1688281319833019,
+        "files": {
+          "stderr": {
+            "bytes": 0,
+            "path": "/home/qian-qi/hia-maintenance-ndu-20261203-2c4ada/codex-bound-public-44918-v1/stage8-frozen-maintenance-tools-v1/original-cli-image-source61-build-v1/actual-own-unit-swap-zero/stderr",
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          "stdout": {
+            "bytes": 0,
+            "path": "/home/qian-qi/hia-maintenance-ndu-20261203-2c4ada/codex-bound-public-44918-v1/stage8-frozen-maintenance-tools-v1/original-cli-image-source61-build-v1/actual-own-unit-swap-zero/stdout",
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          }
+        },
+        "money": null,
+        "owned_descendants": {
+          "complete": true,
+          "errors": [],
+          "killed": [
+            {
+              "pid": 530188,
+              "ppid": 530113,
+              "start_ticks": 168828130
+            }
+          ],
+          "reaped": [
+            {
+              "pid": 530188,
+              "wait_status": 0
+            }
+          ],
+          "remaining_pids": []
+        },
+        "pid": 530188,
+        "returncode": 0,
+        "schema": "hepta.runtime.maintenance-owned-call.v1",
+        "start_monotonic_ns": 1688281304080159,
+        "status": "RETURNED",
+        "stdin_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "termination_confirmed": true,
+        "timeout_s": 30,
+        "wall_ns": 15752860,
+        "work_end_monotonic_ns": 1688281318653948
+      }
+    },
+    {
+      "label": "actual-unit-after",
+      "receipt": {
+        "argv": [
+          "/usr/bin/systemctl",
+          "--user",
+          "show",
+          "hepta-runtime-job-1a23e194b4f-e37d-6b08.service",
+          "-p",
+          "Id",
+          "-p",
+          "MainPID",
+          "-p",
+          "ControlGroup",
+          "-p",
+          "ActiveState",
+          "-p",
+          "MemoryMax",
+          "-p",
+          "MemorySwapMax"
+        ],
+        "child_system_ns": 2152000,
+        "child_user_ns": 6455000,
+        "cleanup_s": 3,
+        "cleanup_wall_ns": 1157963,
+        "cwd": "/home/qian-qi/hia-maintenance-ndu-20261203-2c4ada/codex-bound-public-44918-v1/stage8-frozen-maintenance-tools-v1/original-cli-image-source61-build-v1",
+        "end_monotonic_ns": 1688281360809992,
+        "files": {
+          "stderr": {
+            "bytes": 0,
+            "path": "/home/qian-qi/hia-maintenance-ndu-20261203-2c4ada/codex-bound-public-44918-v1/stage8-frozen-maintenance-tools-v1/original-cli-image-source61-build-v1/actual-unit-after/stderr",
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          "stdout": {
+            "bytes": 240,
+            "path": "/home/qian-qi/hia-maintenance-ndu-20261203-2c4ada/codex-bound-public-44918-v1/stage8-frozen-maintenance-tools-v1/original-cli-image-source61-build-v1/actual-unit-after/stdout",
+            "sha256": "cc2aab9ea5b347cc3b237ddc607ec05129416053a80d8d9e4ce32cc83d950127"
+          }
+        },
+        "money": null,
+        "owned_descendants": {
+          "complete": true,
+          "errors": [],
+          "killed": [
+            {
+              "pid": 530189,
+              "ppid": 530113,
+              "start_ticks": 168828134
+            }
+          ],
+          "reaped": [
+            {
+              "pid": 530189,
+              "wait_status": 0
+            }
+          ],
+          "remaining_pids": []
+        },
+        "pid": 530189,
+        "returncode": 0,
+        "schema": "hepta.runtime.maintenance-owned-call.v1",
+        "start_monotonic_ns": 1688281341705348,
+        "status": "RETURNED",
+        "stdin_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "termination_confirmed": true,
+        "timeout_s": 30,
+        "wall_ns": 19104644,
+        "work_end_monotonic_ns": 1688281359652029
+      }
+    }
+  ],
+  "cleanup_seconds": 3,
+  "current_complete_source_binding": {
+    "bytes": 18305,
+    "path": "/home/qian-qi/hia-maintenance-ndu-20261203-2c4ada/codex-bound-public-44918-v1/stage8-frozen-maintenance-tools-v1/complete-source-binding-61-v1/REPORT.json",
+    "sha256": "a5fe861ad1f66aec4b373f95f0ccc5df21af8e33021041677b126cd40485d02a"
+  },
+  "development_profile": {
+    "before_systemd_properties": {
+      "ActiveState": "active",
+      "ControlGroup": "/user.slice/user-1000.slice/user@1000.service/app.slice/hepta-runtime-job-1a23e194b4f-e37d-6b08.service",
+      "Id": "hepta-runtime-job-1a23e194b4f-e37d-6b08.service",
+      "MainPID": "530102",
+      "MemoryMax": "17179869184",
+      "MemorySwapMax": "infinity"
+    },
+    "original_helper": "/home/qian-qi/hia-maintenance-ndu-20261203-2c4ada/codex-bound-public-44918-v1/stage7b-namespace-controls-v2/observer-tools/hia_maintenance_adapter.py",
+    "original_helper_sha256": "6ad95dc192748a0fa5909e1e1e004aa0f04bc9647fa9ac422558cc255a9749ad",
+    "original_isolation_sha256": "e9bf771316a3eb2a21dd4e468007717d5cef207e37dd41b908267f0b50a9f442",
+    "registered_maintenance_runner_changed": false,
+    "resource_profile": {
+      "address_space_policy": "inherited unchanged; former 16-GiB RLIMIT_AS gate remains failed",
+      "control_group": "/user.slice/user-1000.slice/user@1000.service/app.slice/hepta-runtime-job-1a23e194b4f-e37d-6b08.service",
+      "controller_ancestry": [
+        {
+          "pid": 530113,
+          "ppid": 530102,
+          "start_ticks": 168827877,
+          "state": "R"
+        },
+        {
+          "pid": 530102,
+          "ppid": 2356,
+          "start_ticks": 168827868,
+          "state": "S"
+        }
+      ],
+      "directory_identity": [
+        30,
+        77134992
+      ],
+      "first_kernel_snapshot": {
+        "address_space": {
+          "hard": -1,
+          "raw_line": "Max address space         unlimited            unlimited            bytes     ",
+          "soft": -1
+        },
+        "memory_current": 56573952,
+        "memory_events": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        },
+        "memory_max": 17179869184,
+        "memory_peak": 108883968,
+        "memory_swap_current": 0,
+        "memory_swap_max": 0,
+        "observed_monotonic_ns": 1688281387435828
+      },
+      "frozen_maintenance_adapter_changed": false,
+      "inherited_address_space": {
+        "hard": -1,
+        "raw_line": "Max address space         unlimited            unlimited            bytes     ",
+        "soft": -1
+      },
+      "memory_max": 17179869184,
+      "schema": "hepta.runtime.codex-development-cgroup-profile.v1",
+      "swap_controller_present": true,
+      "systemd_properties": {
+        "ActiveState": "active",
+        "ControlGroup": "/user.slice/user-1000.slice/user@1000.service/app.slice/hepta-runtime-job-1a23e194b4f-e37d-6b08.service",
+        "Id": "hepta-runtime-job-1a23e194b4f-e37d-6b08.service",
+        "MainPID": "530102",
+        "MemoryMax": "17179869184",
+        "MemorySwapMax": "0"
+      },
+      "unit": "hepta-runtime-job-1a23e194b4f-e37d-6b08.service",
+      "untrusted_candidate_confinement_claim": false
+    }
+  },
+  "development_source_capture": {
+    "bytes": 2739,
+    "files": [
+      {
+        "blob": "60b04021d1ce6e91656dfe53ada285320b6151f2",
+        "bytes": 9732,
+        "git_mode": "100644",
+        "path": "/home/qian-qi/hia-maintenance-ndu-20261203-2c4ada/codex-bound-public-44918-v1/stage8-frozen-maintenance-tools-v1/development-observer-v2/development_resources.py",
+        "physical_mode": "0400",
+        "sha256": "7d34eb139a50608d4d37c559a6911592bdd552c66b6a0f79e49c74175d901990"
+      },
+      {
+        "blob": "ceb35113ceac3500bcc8e7f110f920368a458c73",
+        "bytes": 14493,
+        "git_mode": "100644",
+        "path": "/home/qian-qi/hia-maintenance-ndu-20261203-2c4ada/codex-bound-public-44918-v1/stage8-frozen-maintenance-tools-v1/development-observer-v2/development_owned.py",
+        "physical_mode": "0400",
+        "sha256": "96e2902f2dc8e30d2361d64f5f853bf72cf366dee5af10fbf7b4d05a1489aa29"
+      },
+      {
+        "blob": "a5049b43e842953d3d7b49dc31466bf63c929645",
+        "bytes": 2889,
+        "git_mode": "100644",
+        "path": "/home/qian-qi/hia-maintenance-ndu-20261203-2c4ada/codex-bound-public-44918-v1/stage8-frozen-maintenance-tools-v1/development-observer-v2/test_development_resources.py",
+        "physical_mode": "0400",
+        "sha256": "b5e415c76ee504d6346181c15429ffff6624a441deddaf897c8e7758ad917971"
+      },
+      {
+        "blob": "6f4dccbbb155711504360641a7e7306b2ee0f406",
+        "bytes": 4771,
+        "git_mode": "100644",
+        "path": "/home/qian-qi/hia-maintenance-ndu-20261203-2c4ada/codex-bound-public-44918-v1/stage8-frozen-maintenance-tools-v1/development-observer-v2/README.md",
+        "physical_mode": "0400",
+        "sha256": "ccd19b2d0df3df6e4fada2d5c6c08390c6deb2636d694221c3fe17de8e7634df"
+      }
+    ],
+    "path": "/home/qian-qi/hia-maintenance-ndu-20261203-2c4ada/codex-bound-public-44918-v1/stage8-frozen-maintenance-tools-v1/development-observer-v2/REPORT.json",
+    "sha256": "104cbb8f36f91913a5e322ba1788de8b93f1f7f865f75393dfd0502889ed37a0",
+    "source_commit": "f7c04438094e0b20b020247f3900e20fe4f3a62d"
+  },
+  "elapsed_ns": 5166507472,
+  "environment_changes": {
+    "after": {
+      "LANG": "C",
+      "LC_ALL": "C",
+      "LC_CTYPE": "C",
+      "TMPDIR": "/var/tmp/hia-p1-image-61-2c4ada-v1"
+    },
+    "before": {
+      "LANG": "zh_CN.UTF-8",
+      "LC_ALL": null,
+      "LC_CTYPE": null,
+      "TMPDIR": null
+    },
+    "scope": "previous independently proven test fixture corrections; production user configuration untouched"
+  },
+  "error": {
+    "message": "previous Cargo image custody differs",
+    "traceback": "Traceback (most recent call last):\n  File \"<string>\", line 139, in <module>\n  File \"<string>\", line 14, in need\nValueError: previous Cargo image custody differs\n",
+    "type": "ValueError"
+  },
+  "formatter_auxiliary_before_after_equal": true,
+  "frozen_maintenance_experiment_changed": false,
+  "full_project_qualification": false,
+  "input_count_requests": 0,
+  "model_requests": 0,
+  "nextest_configuration": {
+    "bytes": 3558,
+    "profile": {
+      "default": {
+        "junit": {
+          "path": "junit.xml"
+        },
+        "overrides": [
+          {
+            "filter": "test(rmcp_client) | test(humanlike_typing_1000_chars_appears_live_no_placeholder)",
+            "slow-timeout": {
+              "period": "1m",
+              "terminate-after": 4
+            }
+          },
+          {
+            "filter": "test(approval_matrix_covers_all_modes)",
+            "slow-timeout": {
+              "period": "30s",
+              "terminate-after": 2
+            }
+          },
+          {
+            "filter": "package(codex-app-server-protocol) & (test(typescript_schema_fixtures_match_generated) | test(json_schema_fixtures_match_generated) | test(generate_ts_with_experimental_api_retains_experimental_entries) | test(generated_ts_optional_nullable_fields_only_in_params) | test(generate_json_filters_experimental_fields_and_methods))",
+            "test-group": "app_server_protocol_codegen"
+          },
+          {
+            "filter": "package(codex-app-server) & kind(test)",
+            "test-group": "app_server_integration"
+          },
+          {
+            "filter": "package(codex-core) & kind(test) & test(apply_patch_cli)",
+            "test-group": "core_apply_patch_cli_integration"
+          },
+          {
+            "filter": "package(codex-windows-sandbox) & test(legacy_)",
+            "test-group": "windows_sandbox_legacy_sessions"
+          },
+          {
+            "filter": "test(start_thread_uses_all_default_environments_from_codex_home)",
+            "platform": "cfg(windows)",
+            "slow-timeout": {
+              "period": "1m",
+              "terminate-after": 2
+            }
+          },
+          {
+            "filter": "test(suite::resume::) | test(suite::cli_stream::) | test(suite::auth_env::) | test(start_thread_uses_all_default_environments_from_codex_home) | test(connect_stdio_command_initializes_json_rpc_client_on_windows)",
+            "platform": "cfg(windows)",
+            "slow-timeout": {
+              "period": "45s",
+              "terminate-after": 2
+            },
+            "test-group": "windows_process_heavy"
+          }
+        ],
+        "retries": 1,
+        "slow-timeout": {
+          "period": "30s",
+          "terminate-after": 2
+        }
+      },
+      "local": {
+        "inherits": "default",
+        "overrides": [
+          {
+            "filter": "package(codex-app-server) & kind(test)",
+            "test-group": "app_server_integration_local"
+          }
+        ]
+      }
+    },
+    "sha256": "e9aa471a55fea0dc59df110a7bba7d20560097b8d22c5d48f54f9fc2b9e03614"
+  },
+  "original_failed_resource_and_cleanup_parent_reports": {
+    "address_space": "85f5baf46424224c788f265fc099b4ca6f6852a324d839656240a9d2f68e0e69",
+    "adopted_children": "926e884b734dd4c8e0085c7fd5cfa7c82fc43743f42726f6ba86f09972f51604"
+  },
+  "original_prior_failed_runs_retained": true,
+  "phase": "image",
+  "prior_gate": {
+    "bytes": 1477931,
+    "path": "/home/qian-qi/hia-maintenance-ndu-20261203-2c4ada/codex-bound-public-44918-v1/stage8-frozen-maintenance-tools-v1/original-five-projects-source61-gate-v1/REPORT.json",
+    "sha256": "2723d3fef503260b0c30dabc3970dd4c1579818b742f992cf12a036ac735980c"
+  },
+  "prior_junit": {
+    "bytes": 705203,
+    "sha256": "965000b489cb750cb2f794017564c045664414c761d0544fc31d44f12e1238e4"
+  },
+  "public_offline_git_fixture": {
+    "fixture": {
+      "config": {
+        "bytes": 277,
+        "ctime_ns": 1796304325738476301,
+        "dev": 2050,
+        "inode": 10286315,
+        "mode": 384,
+        "mtime_ns": 1796304325738476301,
+        "path": "/home/qian-qi/hia-maintenance-ndu-20261203-2c4ada/codex-bound-public-44918-v1/stage7b-original-resume-local-git-fixture-v1/fixture-git.conf",
+        "sha256": "a35a6277d34f930cbeb3bfb63d4d36938c11ff7b304695d98fc43f391d9be438"
+      },
+      "global_user_config_touched": false,
+      "head": "438283f8e4b988cbfdb4e1ad6220783bec38863e",
+      "members": {
+        ".agents/plugins/marketplace.json": {
+          "bytes": 108,
+          "sha256": "10459cf1153e0931fa80cb21f2cf03d11b352151118a7c37fb3c7385f72d190b"
+        },
+        "plugins/gmail/.codex-plugin/plugin.json": {
+          "bytes": 17,
+          "sha256": "72211e4f30517eaf9bbb15062b199d3abd312dfcf8e295b1e3bdaf9d66743432"
+        }
+      },
+      "remote": "/home/qian-qi/hia-maintenance-ndu-20261203-2c4ada/codex-bound-public-44918-v1/stage7b-original-resume-local-git-fixture-v1/fixture-remote.git"
+    },
+    "report": "/home/qian-qi/hia-maintenance-ndu-20261203-2c4ada/codex-bound-public-44918-v1/stage7b-original-resume-local-git-fixture-v2/REPORT.json",
+    "report_sha256": "389008862bf94858a167e14ff45b70e9cd7ccb12887dfa80dc0e6f6483d45a4b"
+  },
+  "same_source_linux_predecessor": {
+    "bytes": 172797,
+    "path": "/home/qian-qi/hia-maintenance-ndu-20261203-2c4ada/codex-bound-public-44918-v1/stage8-frozen-maintenance-tools-v1/original-linux-sandbox-full-project-gate-v1/REPORT.json",
+    "sha256": "a03b63d79f12c6756365a9b4823bb361021fe4f3eefddb837691ee05f8a65a26"
+  },
+  "schema": "hepta.runtime.codex-development-original-cli-image-source61.v1",
+  "source_after_sha256": "ad45591b8ec7b7171bb24b71c5e9e7ad11b0cd8ded113fa6b0c195d29ca2dd70",
+  "source_before_after_equal": true,
+  "source_before_sha256": "ad45591b8ec7b7171bb24b71c5e9e7ad11b0cd8ded113fa6b0c195d29ca2dd70",
+  "source_parent_changed": true,
+  "status": "HOLD",
+  "test_threads": 8,
+  "work_seconds": 1800
+}
