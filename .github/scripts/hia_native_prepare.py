@@ -696,6 +696,20 @@ def mapped_paths(output):
     return output.with_name(output.name + ".preparation-input"), output.with_name(output.name + ".preparation-evidence")
 
 
+def historical_reader_failure(evidence, returncode):
+    """Expose the retained failure in CI while keeping its complete raw bytes."""
+    path = evidence / "historical-reader.stderr"
+    raw, _ = regular(evidence, path.name)
+    limit = 16 * 1024
+    tail = raw[-limit:]
+    summary = ("unchanged historical reader failed with exit " + str(returncode)
+               + "; complete stderr retained at " + str(path)
+               + " (" + str(len(raw)) + " bytes, SHA256 " + pin(raw)["sha256"] + ")")
+    if len(raw) > limit:
+        summary += "; showing the final " + str(limit) + " bytes"
+    return summary + "\n" + tail.decode("utf-8", errors="replace")
+
+
 def materialize(args):
     source, output = args.source.absolute(), args.output.absolute()
     historical_input, evidence = mapped_paths(output)
@@ -713,7 +727,8 @@ def materialize(args):
             if owner.interrupted:
                 raise InterruptedError("historical input materialization was cancelled")
             time.sleep(0.02)
-        require(child.returncode == 0, "unchanged historical reader failed; see historical-reader.stderr")
+        if child.returncode != 0:
+            raise ValueError(historical_reader_failure(evidence, child.returncode))
         require(owner.observed_echild, "historical reader left an owned descendant")
         verify_source_map(source, historical_input, evidence)
     except BaseException as caught:

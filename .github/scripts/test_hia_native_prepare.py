@@ -499,6 +499,42 @@ class HelperProductInputControls(unittest.TestCase):
             prepare.verify_source_map(self.source, output, evidence)
 
 
+class HistoricalReaderDiagnosticControls(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory(prefix="hia-reader-diagnostic-")
+        self.addCleanup(self.temp.cleanup)
+        self.evidence = Path(self.temp.name)
+        self.path = self.evidence / "historical-reader.stderr"
+
+    def test_original_failure_is_visible_with_full_retained_identity(self):
+        raw = b"ValueError: complete current native domain changed\n"
+        self.path.write_bytes(raw)
+        message = prepare.historical_reader_failure(self.evidence, 23)
+        self.assertIn("exit 23", message)
+        self.assertIn(raw.decode(), message)
+        self.assertIn(hashlib.sha256(raw).hexdigest(), message)
+        self.assertIn(str(self.path), message)
+        self.assertEqual(self.path.read_bytes(), raw)
+
+    def test_large_failure_is_bounded_without_changing_the_retained_bytes(self):
+        raw = b"omitted-prefix\n" + b"x" * 20000 + b"\xff terminal failure\n"
+        self.path.write_bytes(raw)
+        message = prepare.historical_reader_failure(self.evidence, 1)
+        self.assertNotIn("omitted-prefix", message)
+        self.assertIn("showing the final 16384 bytes", message)
+        self.assertIn("terminal failure", message)
+        self.assertIn(hashlib.sha256(raw).hexdigest(), message)
+        self.assertLess(len(message), 17000)
+        self.assertEqual(self.path.read_bytes(), raw)
+
+    def test_diagnostic_does_not_follow_an_unrelated_file(self):
+        target = self.evidence / "other.stderr"
+        target.write_bytes(b"other log")
+        self.path.symlink_to(target)
+        with self.assertRaisesRegex(ValueError, "ordinary source file required"):
+            prepare.historical_reader_failure(self.evidence, 1)
+
+
 class CurrentProcessControls(unittest.TestCase):
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory(prefix="hia-current-prepare-process-")
