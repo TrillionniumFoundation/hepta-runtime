@@ -1,6 +1,7 @@
 """Refusal controls for the current installed-native consumer's evidence boundary."""
 from __future__ import annotations
 
+import ast
 import copy
 import importlib.util
 import json
@@ -10,6 +11,7 @@ import struct
 import subprocess
 import sys
 import tempfile
+from types import SimpleNamespace
 import unittest
 from unittest import mock
 
@@ -222,6 +224,277 @@ class OwnedControlTests(unittest.TestCase):
         self.assertEqual(header[:5], (b"HIAJCQ02", 1000000000, 107, 107, 0))
         self.assertEqual(cancel[-278:-214], b"".join(bytes.fromhex(consumer.digest(raw)) for raw in images))
         self.assertEqual(cancel[-214:], b"".join(images))
+
+
+class OriginalFailureEvidenceControls(unittest.TestCase):
+    def setUp(self):
+        self.temporary = tempfile.TemporaryDirectory(prefix="hia-owner-diagnostics-")
+        self.addCleanup(self.temporary.cleanup)
+        self.root = Path(self.temporary.name).resolve()
+        self.installed = self.root / "installed"
+        self.config = {"hosts": {consumer.HOST: {"remote_state_dir": str(self.root / "owner")}}}
+        self.directory = self.root / "owner/jobs/original-1"
+        self.record = {"id": "original-1", "host": consumer.HOST, "ssh_target": "same-host",
+            "execution_mode": "operator", "system_jobctl": False,
+            "executable": str(self.installed / "hia-agent-worker"), "cwd": str(self.installed),
+            "remote_job_dir": str(self.directory), "unit": "hepta-runtime-job-original-1",
+            "request_digest": "a" * 64, "idempotency_key": "hia-agent-" + "b" * 64}
+        self.calls = []
+
+    def fake_capture(self, command, output, label, **options):
+        self.calls.append((command, options))
+        raw = b"LoadState=not-found\n" if label == "unit" else b'{"MESSAGE":"exec failed"}\n'
+        (output / (label + ".stdout")).write_bytes(raw)
+        (output / (label + ".stderr")).write_bytes(b"")
+        row = {"argv": command, "exit_code": 0, "automatic_retry": False,
+               "diagnostic_output_complete": True, "stdout": consumer.pin(raw), "stderr": consumer.pin(b"")}
+        (output / (label + ".command.json")).write_text(json.dumps(row))
+        return row
+
+    def diagnose(self, *, record=None, deadline=None):
+        ordinary_calls = []
+        class Public:
+            @staticmethod
+            def ordinary(path, limit, *, mode=None):
+                ordinary_calls.append(path)
+                if path.is_symlink() or path.parent.resolve() != path.parent:
+                    raise ValueError("noncanonical publication")
+                raw = path.read_bytes()
+                if len(raw) > limit or path.stat().st_mode & 0o777 != mode:
+                    raise ValueError("unsafe publication")
+                return raw
+        with mock.patch.object(consumer, "capture_owned", side_effect=self.fake_capture):
+            result = consumer.original_owner_diagnostics(self.record if record is None else record,
+                self.config, self.installed, "same-host", public=Public, output=self.root,
+                cwd=self.root, env={}, deadline_ns=consumer.time.monotonic_ns() + 1000000000
+                if deadline is None else deadline)
+        return result, ordinary_calls
+
+    def test_failed_control_is_retained_once_without_replacing_its_exception(self):
+        rows = []
+        with self.assertRaisesRegex(ValueError, "original-failed failed"):
+            consumer.capture_recorded([sys.executable, "-I", "-B", "-c", "raise SystemExit(65)"],
+                self.root, "original-failed", retain=rows.append, cwd=self.root,
+                env=dict(os.environ), timeout=5)
+        self.assertEqual(len(rows), 1)
+        self.assertEqual(rows[0]["exit_code"], 65)
+        self.assertFalse(rows[0]["automatic_retry"])
+        self.assertEqual(rows[0]["stdout"], consumer.pin(b""))
+        with self.assertRaises(ChildProcessError):
+            os.waitpid(rows[0]["pid"], os.WNOHANG)
+
+    def test_bounded_diagnostic_streams_keep_exact_complete_bytes(self):
+        row = consumer.capture_owned([sys.executable, "-I", "-B", "-c",
+            "import sys;sys.stdout.write('a'*32);sys.stderr.write('b'*17)"],
+            self.root, "bounded", cwd=self.root, env=dict(os.environ), timeout=5, diagnostic_limit=32)
+        self.assertTrue(row["diagnostic_output_complete"])
+        self.assertEqual(row["stdout"], consumer.pin(b"a" * 32))
+        self.assertEqual(row["stderr"], consumer.pin(b"b" * 17))
+
+    def test_failed_retention_cannot_replace_the_original_control_failure(self):
+        def reject_retention(row):
+            raise OSError("report write unavailable")
+        with self.assertRaisesRegex(ValueError, "original-retain-error failed") as raised:
+            consumer.capture_recorded([sys.executable, "-I", "-B", "-c", "raise SystemExit(65)"],
+                self.root, "original-retain-error", retain=reject_retention, cwd=self.root,
+                env=dict(os.environ), timeout=5)
+        self.assertEqual(raised.exception.__notes__, [
+            "original control record could not be retained: report write unavailable"])
+        row = json.loads((self.root / "original-retain-error.command.json").read_bytes())
+        self.assertEqual(row["exit_code"], 65)
+
+    def test_successful_control_cannot_hide_a_failed_ledger_write(self):
+        def reject_retention(row):
+            raise OSError("report write unavailable")
+        with self.assertRaisesRegex(OSError, "report write unavailable"):
+            consumer.capture_recorded([sys.executable, "-I", "-B", "-c", "pass"],
+                self.root, "successful-retain-error", retain=reject_retention, cwd=self.root,
+                env=dict(os.environ), timeout=5)
+
+    def test_output_budget_is_incomplete_failure_and_original_child_is_reaped(self):
+        with self.assertRaisesRegex(ValueError, "retained prefix is incomplete"):
+            consumer.capture_owned([sys.executable, "-I", "-B", "-c", "print('x'*100000)"],
+                self.root, "over-budget", cwd=self.root, env=dict(os.environ), timeout=5, diagnostic_limit=1024)
+        row = json.loads((self.root / "over-budget.command.json").read_bytes())
+        self.assertFalse(row["diagnostic_output_complete"])
+        self.assertEqual(row["diagnostic_truncated_stream"], "stdout")
+        self.assertEqual(row["stdout"]["bytes"], 1024)
+        self.assertFalse(row["automatic_retry"])
+        with self.assertRaises(ChildProcessError):
+            os.waitpid(row["pid"], os.WNOHANG)
+
+    def test_bounded_diagnostic_timeout_retains_failure_and_reaps(self):
+        with self.assertRaises(subprocess.TimeoutExpired):
+            consumer.capture_owned([sys.executable, "-I", "-B", "-c", "import time;time.sleep(10)"],
+                self.root, "bounded-timeout", cwd=self.root, env=dict(os.environ), timeout=0.1,
+                diagnostic_limit=1024)
+        row = json.loads((self.root / "bounded-timeout.command.json").read_bytes())
+        self.assertTrue(row["timed_out"])
+        self.assertFalse(row["diagnostic_output_complete"])
+        with self.assertRaises(ChildProcessError):
+            os.waitpid(row["pid"], os.WNOHANG)
+
+    def test_bounded_diagnostics_cannot_accept_a_native_request_frame(self):
+        with self.assertRaisesRegex(ValueError, "native frame or image custody"):
+            consumer.capture_owned(["/must-not-execute"], self.root, "native-frame", cwd=self.root,
+                env={}, timeout=1, packet=b"original", diagnostic_limit=1024)
+        row = json.loads((self.root / "native-frame.command.json").read_bytes())
+        self.assertNotIn("pid", row)
+
+    def test_missing_original_directory_keeps_exact_unit_and_no_authority(self):
+        result, reads = self.diagnose()
+        observation = result["observation"]
+        self.assertEqual(observation["directory"], {"exists": False})
+        self.assertFalse(observation["execution_or_terminal_authority"])
+        self.assertFalse(observation["original_job_mutated"])
+        self.assertEqual(reads, [])
+        self.assertEqual(len(self.calls), 2)
+        self.assertEqual(self.calls[0][0][-1], "hepta-runtime-job-original-1.service")
+        self.assertIn("--unit=hepta-runtime-job-original-1.service", self.calls[1][0])
+        self.assertIn("--lines=64", self.calls[1][0])
+        self.assertEqual([options["diagnostic_limit"] for _, options in self.calls], [65536, 65536])
+
+    def test_publication_bytes_are_pinned_without_copying_environment_or_payload(self):
+        self.directory.mkdir(parents=True)
+        raw = json.dumps({"job_id": "original-1", "launch_nonce": "c" * 32,
+            "env": {"TOKEN": "do-not-export-this-value"}, "stdin": "do-not-export-this-payload"}).encode()
+        path = self.directory / "request.json"
+        path.write_bytes(raw)
+        path.chmod(0o600)
+        result, _ = self.diagnose()
+        retained = result["observation"]["files"]["request.json"]
+        self.assertEqual({key: retained[key] for key in ("bytes", "sha256")}, consumer.pin(raw))
+        self.assertEqual(retained["identity_projection"], {"job_id": "original-1", "launch_nonce": "c" * 32})
+        self.assertNotIn("do-not-export", json.dumps(result))
+        self.assertFalse(result["observation"]["files"]["launch.json"]["exists"])
+        self.assertEqual(path.read_bytes(), raw)
+
+    def test_forged_unit_or_path_is_rejected_before_any_diagnostic_command(self):
+        for key, replacement in (("unit", "unrelated"), ("remote_job_dir", "/unrelated"),
+                                 ("id", "../outside"), ("host", "other")):
+            with self.subTest(field=key), self.assertRaises(ValueError):
+                self.diagnose(record={**self.record, key: replacement})
+        self.assertEqual(self.calls, [])
+        self.assertFalse(list(self.root.glob("owner-diagnostics-*")))
+
+    def test_malformed_publication_keeps_full_original_byte_identity(self):
+        self.directory.mkdir(parents=True)
+        raw = b'{"job_id":"original-1","job_id":"different"}'
+        path = self.directory / "launch.json"
+        path.write_bytes(raw)
+        path.chmod(0o600)
+        result, _ = self.diagnose()
+        retained = result["observation"]["files"]["launch.json"]
+        self.assertTrue(retained["exists"])
+        self.assertFalse(retained["available"])
+        self.assertEqual({key: retained[key] for key in ("bytes", "sha256")}, consumer.pin(raw))
+        self.assertNotIn("identity_projection", retained)
+        self.assertEqual(path.read_bytes(), raw)
+
+    def test_symlinked_publication_directory_is_not_read(self):
+        target = self.root / "elsewhere"
+        target.mkdir()
+        self.directory.parent.mkdir(parents=True)
+        self.directory.symlink_to(target, target_is_directory=True)
+        result, reads = self.diagnose()
+        self.assertFalse(result["observation"]["directory"]["available"])
+        self.assertEqual(reads, [])
+
+    def test_exhausted_diagnostic_budget_never_starts_a_command(self):
+        result, _ = self.diagnose(deadline=consumer.time.monotonic_ns() - 1)
+        self.assertTrue(all(row["attempted"] is False for row in result["observation"]["commands"].values()))
+        self.assertEqual(self.calls, [])
+
+
+class PreTeardownCleanupControls(unittest.TestCase):
+    """Execute the real finalizer with inert collaborators; no native or SSH calls."""
+
+    def exercise(self, failure, *, status="HOLD"):
+        source = ast.parse(PATH.read_bytes(), filename=str(PATH))
+        main, = [node for node in source.body if isinstance(node, ast.FunctionDef) and node.name == "main"]
+        outer, = [node for node in main.body if isinstance(node, ast.Try) and node.finalbody]
+        code = compile(ast.fix_missing_locations(ast.Module(
+            body=copy.deepcopy(outer.finalbody), type_ignores=[])), str(PATH) + ":finalizer", "exec")
+        events = []
+        original_error = {"type": "OriginalControlError", "message": "original job failed"}
+        report = {"status": status, "error": copy.deepcopy(original_error), "checks": {}}
+        saves = 0
+
+        def save():
+            nonlocal saves
+            saves += 1
+            events.append("save")
+            if failure == "all_saves" or (failure == "first_save" and saves == 1):
+                raise OSError("evidence write failed")
+
+        def diagnose(*args, **kwargs):
+            events.append("diagnostic")
+            if failure == "interrupt":
+                raise KeyboardInterrupt("observer interrupted")
+            if failure == "exit":
+                raise SystemExit("observer interrupted")
+            return {"execution_or_terminal_authority": False}
+
+        def reconcile(*, cancel_unconfirmed):
+            self.assertIs(cancel_unconfirmed, True)
+            events.append("reconcile")
+
+        def close_ssh():
+            events.append("ssh")
+            return []
+
+        environment = {"report": report, "binding": object(), "cleanup_errors": [],
+            "time": SimpleNamespace(monotonic_ns=lambda: 0),
+            "job_records": lambda: {"original": {"pin": {}, "query": {},
+                "record": {"launch_state": "launched", "env": {"TOKEN": "do-not-copy"}}}},
+            "save": save, "original_owner_diagnostics": diagnose,
+            "close_transport": lambda: events.append("transport"),
+            "reconcile_jobs": reconcile, "ssh": SimpleNamespace(close=close_ssh),
+            "journal": SimpleNamespace(close=lambda: events.append("journal")),
+            **{key: None for key in ("config", "installation", "target", "public", "output",
+                                     "private", "environment")}}
+        escaped = None
+        try:
+            exec(code, environment)
+        except BaseException as exc:
+            escaped = exc
+        self.assertEqual(report["error"], original_error)
+        self.assertNotIn("do-not-copy", json.dumps(report))
+        cleanup = [event for event in events if event in {"transport", "reconcile", "ssh", "journal"}]
+        self.assertEqual(cleanup, ["transport", "reconcile", "ssh", "journal"] if status == "HOLD"
+                         else ["transport", "ssh", "journal"])
+        return report, events, escaped
+
+    def test_observer_interruptions_preserve_original_error_and_cleanup(self):
+        for failure, expected in (("interrupt", "KeyboardInterrupt"), ("exit", "SystemExit")):
+            with self.subTest(failure=failure):
+                report, _, escaped = self.exercise(failure)
+                self.assertIsNone(escaped)
+                self.assertEqual(report["original_failure_diagnostics_error"]["type"], expected)
+                self.assertEqual(report["status"], "HOLD")
+
+    def test_failed_diagnostic_report_writes_cannot_skip_original_cleanup(self):
+        for failure in ("first_save", "all_saves"):
+            with self.subTest(failure=failure):
+                report, _, escaped = self.exercise(failure)
+                self.assertEqual(report["original_failure_diagnostics_error"]["type"], "OSError")
+                if failure == "all_saves":
+                    self.assertIsInstance(escaped, OSError)
+                else:
+                    self.assertIsNone(escaped)
+
+    def test_diagnostics_finish_before_original_transport_and_job_cleanup(self):
+        report, events, escaped = self.exercise(None)
+        self.assertIsNone(escaped)
+        self.assertLess(events.index("diagnostic"), events.index("transport"))
+        self.assertEqual(report["status"], "HOLD")
+
+    def test_pass_skips_diagnostics_and_cancellation_but_keeps_cleanup(self):
+        report, events, escaped = self.exercise(None, status="PASS")
+        self.assertIsNone(escaped)
+        self.assertNotIn("diagnostic", events)
+        self.assertNotIn("reconcile", events)
+        self.assertEqual(report["status"], "PASS")
 
 
 class NativeTerminalProjectionControls(unittest.TestCase):

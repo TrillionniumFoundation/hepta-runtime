@@ -18,8 +18,10 @@ import json
 import os
 from pathlib import Path
 import re
+import selectors
 import shlex
 import signal
+import stat
 import struct
 import subprocess
 import sys
@@ -300,7 +302,48 @@ def sealed_native_bytes(name, raw, mode):
         raise
 
 
-def capture_owned(command, output, label, *, cwd, env, timeout, packet=None, native_filter_image=None):
+def capture_diagnostic_streams(child, destinations, deadline_ns, limit, row):
+    """Retain bounded diagnostic bytes; this branch never carries a native frame."""
+    used = {name: 0 for name in destinations}
+    row["diagnostic_output_complete"] = False
+    with selectors.DefaultSelector() as selector:
+        for name in destinations:
+            pipe = getattr(child, name)
+            os.set_blocking(pipe.fileno(), False)
+            selector.register(pipe, selectors.EVENT_READ, name)
+        try:
+            while selector.get_map():
+                remaining = (deadline_ns - time.monotonic_ns()) / 1000000000
+                if remaining <= 0:
+                    raise subprocess.TimeoutExpired(row["argv"], row["timeout_seconds"])
+                for key, _ in selector.select(min(remaining, 0.05)):
+                    name = key.data
+                    available = limit - used[name]
+                    try:
+                        chunk = os.read(key.fileobj.fileno(), min(65536, available + 1))
+                    except BlockingIOError:
+                        continue
+                    if not chunk:
+                        selector.unregister(key.fileobj)
+                        continue
+                    retained = chunk[:available]
+                    destinations[name].write(retained)
+                    used[name] += len(retained)
+                    if len(chunk) > available:
+                        row["diagnostic_truncated_stream"] = name
+                        raise ValueError("diagnostic output budget exceeded; retained prefix is incomplete")
+            remaining = (deadline_ns - time.monotonic_ns()) / 1000000000
+            if remaining <= 0:
+                raise subprocess.TimeoutExpired(row["argv"], row["timeout_seconds"])
+            child.wait(timeout=remaining)
+            row["diagnostic_output_complete"] = True
+        finally:
+            child.stdout.close()
+            child.stderr.close()
+
+
+def capture_owned(command, output, label, *, cwd, env, timeout, packet=None, native_filter_image=None,
+                  diagnostic_limit=None):
     """Keep a single invocation and reap it on timeout or interruption."""
     row = {"argv": list(map(str, command)), "timeout_seconds": timeout,
            "automatic_retry": False, "timed_out": False}
@@ -310,6 +353,11 @@ def capture_owned(command, output, label, *, cwd, env, timeout, packet=None, nat
     caught = None
     sealed = []
     try:
+        if diagnostic_limit is not None:
+            require(type(diagnostic_limit) is int and 1 <= diagnostic_limit <= 1048576
+                    and packet is None and native_filter_image is None,
+                    "bounded diagnostics cannot change native frame or image custody")
+            row["diagnostic_limit_per_stream"] = diagnostic_limit
         with out.open("xb") as stdout, err.open("xb") as stderr:
             if packet is not None:
                 (output / (label + ".stdin")).write_bytes(packet)
@@ -334,14 +382,21 @@ def capture_owned(command, output, label, *, cwd, env, timeout, packet=None, nat
                 require(row["native_filter"]["initial_input_offset"] == 0,
                         "native filter did not receive the original frame at offset zero")
             child = subprocess.Popen(row["argv"], cwd=cwd, env=env,
-                stdin=selected_stdin, stdout=stdout, stderr=stderr, start_new_session=True, **invocation)
+                stdin=selected_stdin,
+                stdout=stdout if diagnostic_limit is None else subprocess.PIPE,
+                stderr=stderr if diagnostic_limit is None else subprocess.PIPE,
+                start_new_session=True, **invocation)
             row["pid"] = child.pid
             remaining = timeout
             if native_filter_image is not None:
                 remaining = (row["native_filter"]["deadline_ns"] - time.monotonic_ns()) / 1000000000
                 if remaining <= 0:
                     raise subprocess.TimeoutExpired(row["argv"], timeout)
-            child.communicate(packet if native_filter_image is None else None, timeout=remaining)
+            if diagnostic_limit is None:
+                child.communicate(packet if native_filter_image is None else None, timeout=remaining)
+            else:
+                capture_diagnostic_streams(child, {"stdout": stdout, "stderr": stderr},
+                    started + int(timeout * 1000000000), diagnostic_limit, row)
             if native_filter_image is not None and time.monotonic_ns() >= row["native_filter"]["deadline_ns"]:
                 raise subprocess.TimeoutExpired(row["argv"], timeout)
     except BaseException as exc:
@@ -387,6 +442,96 @@ def capture_owned(command, output, label, *, cwd, env, timeout, packet=None, nat
         raise caught
     require(row["exit_code"] == 0, label + " failed; original captures are retained")
     return row
+
+
+def capture_recorded(command, output, label, *, retain, **options):
+    """A failed original invocation still belongs in the report's control ledger."""
+    caught = None
+    try:
+        return capture_owned(command, output, label, **options)
+    except BaseException as exc:
+        caught = exc
+        raise
+    finally:
+        try:
+            path = output / (label + ".command.json")
+            if path.is_file():
+                retain(read_json(path.read_bytes()))
+        except BaseException as exc:
+            if caught is None:
+                raise
+            caught.add_note("original control record could not be retained: " + str(exc))
+
+
+def original_owner_diagnostics(record, config, installation, target, *, public, output, cwd, env,
+                               deadline_ns):
+    """Observe one admitted campaign job before teardown, without granting authority."""
+    query = job_query(record, config, installation, target)
+    destination = output / ("owner-diagnostics-" + query["job_id"])
+    destination.mkdir(mode=0o700)
+    result = {"schema": "hepta.runtime.original-owner-diagnostics.v1", "query": query,
+              "observed_unix_ns": time.time_ns(), "atomic_snapshot": False,
+              "execution_or_terminal_authority": False, "original_job_mutated": False,
+              "journal_scope": "last 64 entries of this exact original user unit; not a complete journal",
+              "files": {}, "commands": {}}
+    directory = Path(query["job_dir"])
+    try:
+        before = directory.lstat()
+        require(directory.resolve(strict=True) == directory and stat.S_ISDIR(before.st_mode)
+                and before.st_uid == os.geteuid(), "original job directory is not canonical and owned")
+        result["directory"] = {"exists": True, "device": before.st_dev, "inode": before.st_ino,
+                               "uid": before.st_uid, "mode": stat.S_IMODE(before.st_mode)}
+        safe_fields = {"schema", "job_id", "launch_nonce", "request_digest", "pid", "uid",
+            "process_identity_kind", "process_identity", "systemd_invocation_id", "exit_code",
+            "timed_out", "cancelled", "at_unix_ms", "terminal_publication_protocol",
+            "output_complete", "output_durable", "exit_sha256", "exit_bytes"}
+        for name in ("request.json", "launch.json", "exit.json", "exit.witness.json"):
+            try:
+                raw = public.ordinary(directory / name, 4 << 20, mode=0o600)
+                result["files"][name] = {"exists": True, **pin(raw)}
+                value = read_json(raw)
+                require(type(value) is dict, "original publication is not a JSON object")
+                result["files"][name]["identity_projection"] = {
+                    key: item for key, item in value.items()
+                        if key in safe_fields and (item is None or type(item) in (bool, int)
+                            or (type(item) is str and len(item) <= 256))}
+            except FileNotFoundError:
+                result["files"][name] = {"exists": False}
+            except Exception as exc:
+                result["files"].setdefault(name, {}).update({"available": False,
+                    "error": {"type": type(exc).__name__, "message": str(exc)}})
+        after = directory.lstat()
+        result["directory"]["same_inode_after_files"] = (before.st_dev, before.st_ino) == (after.st_dev, after.st_ino)
+    except FileNotFoundError:
+        result["directory"] = {"exists": False}
+    except Exception as exc:
+        result["directory"] = {"available": False,
+            "error": {"type": type(exc).__name__, "message": str(exc)}}
+    unit = query["unit"] + ".service"
+    commands = (
+        ("unit", ["/usr/bin/systemctl", "--user", "show", "--no-pager",
+            "--property=LoadState,ActiveState,SubState,Result,ExecMainPID,ExecMainCode,ExecMainStatus,InvocationID,StatusErrno",
+            unit]),
+        ("journal", ["/usr/bin/journalctl", "--user", "--no-pager", "--unit=" + unit,
+            "--lines=64", "--output=json",
+            "--output-fields=__REALTIME_TIMESTAMP,_SYSTEMD_INVOCATION_ID,_SYSTEMD_USER_UNIT,PRIORITY,MESSAGE,ERRNO"]),
+    )
+    for name, command in commands:
+        remaining = (deadline_ns - time.monotonic_ns()) / 1000000000
+        if remaining <= 0:
+            result["commands"][name] = {"attempted": False, "reason": "diagnostic deadline exhausted"}
+            continue
+        try:
+            capture_recorded(command, destination, name,
+                retain=lambda row, name=name: result["commands"].update({name: row}),
+                cwd=cwd, env=env, timeout=min(5, remaining), diagnostic_limit=65536)
+        except Exception as exc:
+            result["commands"].setdefault(name, {})["error"] = {
+                "type": type(exc).__name__, "message": str(exc)}
+    raw = (json.dumps(result, sort_keys=True, indent=2) + "\n").encode()
+    with (destination / "diagnostics.json").open("xb") as retained:
+        retained.write(raw)
+    return {"path": str(destination / "diagnostics.json"), **pin(raw), "observation": result}
 
 
 def validate_default_report(report, source_head):
@@ -627,9 +772,11 @@ def main(argv=None):
         native_control_sequence += 1
         label = "native-control-" + str(native_control_sequence)
         selected_env = {**environment, "PATH": "", "LANG": "C", "LC_ALL": "C"}
-        row = capture_owned([binary], output, label, cwd=private,
+        def retain_control(row):
+            report.setdefault("native_job_controls", []).append({"role": role, "query": query, "command": row})
+            save()
+        row = capture_recorded([binary], output, label, retain=retain_control, cwd=private,
             env=selected_env, timeout=remaining_native_control(deadline_ns), packet=packet)
-        report.setdefault("native_job_controls", []).append({"role": role, "query": query, "command": row})
         require(row["stderr"]["bytes"] == 0, "native job control emitted stderr")
         value = read_json(public.ordinary(output / (label + ".stdout"), 8 << 20))
         require(value.get("job_id") == query["job_id"], "native job control observed another identity")
@@ -927,24 +1074,55 @@ def main(argv=None):
         report["error"] = {"type": type(exc).__name__, "message": str(exc), "traceback": traceback.format_exc()}
     finally:
         try:
-            close_transport()
+            if report["status"] != "PASS" and binding is not None:
+                # Preserve pre-teardown observations. They never authorize replay,
+                # cancellation or a terminal result and cannot replace the HOLD.
+                diagnostics_deadline = time.monotonic_ns() + 30000000000
+                original_records = job_records()
+                report["pre_teardown_original_jobs"] = {
+                    name: {"pin": row["pin"], "query": row["query"],
+                           "launch_state": row["record"].get("launch_state")}
+                    for name, row in original_records.items()}
+                report["original_failure_diagnostics"] = {}
+                save()
+                for name, row in original_records.items():
+                    if time.monotonic_ns() >= diagnostics_deadline:
+                        report["original_failure_diagnostics"][name] = {
+                            "attempted": False, "reason": "diagnostic deadline exhausted"}
+                    else:
+                        try:
+                            report["original_failure_diagnostics"][name] = original_owner_diagnostics(
+                                row["record"], config, installation, target, public=public,
+                                output=output, cwd=private, env=environment, deadline_ns=diagnostics_deadline)
+                        except Exception as exc:
+                            report["original_failure_diagnostics"][name] = {"available": False,
+                                "error": {"type": type(exc).__name__, "message": str(exc)}}
+                    save()
         except BaseException as exc:
-            cleanup_errors.append(str(exc))
-        if report["status"] != "PASS" and binding is not None:
+            # An interrupted observer or failed report write cannot prevent the
+            # original cleanup. Preserve its error without another fallible save.
+            report["original_failure_diagnostics_error"] = {
+                "type": type(exc).__name__, "message": str(exc)}
+        finally:
             try:
-                reconcile_jobs(cancel_unconfirmed=True)
-            except BaseException as exc:
-                cleanup_errors.append("native job inventory reconciliation: " + str(exc))
-        if ssh is not None:
-            try:
-                cleanup_errors.extend(ssh.close())
+                close_transport()
             except BaseException as exc:
                 cleanup_errors.append(str(exc))
-        report["cleanup_errors"] = cleanup_errors
-        if cleanup_errors:
-            report["status"] = "HOLD"
-        journal.close()
-        save()
+            if report["status"] != "PASS" and binding is not None:
+                try:
+                    reconcile_jobs(cancel_unconfirmed=True)
+                except BaseException as exc:
+                    cleanup_errors.append("native job inventory reconciliation: " + str(exc))
+            if ssh is not None:
+                try:
+                    cleanup_errors.extend(ssh.close())
+                except BaseException as exc:
+                    cleanup_errors.append(str(exc))
+            report["cleanup_errors"] = cleanup_errors
+            if cleanup_errors:
+                report["status"] = "HOLD"
+            journal.close()
+            save()
     print(json.dumps({"status": report["status"], "report": str(output / "report.json"),
                       "checks": report["checks"]}, sort_keys=True))
     return 0 if report["status"] == "PASS" else 1
