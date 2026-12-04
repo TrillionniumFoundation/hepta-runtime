@@ -1,0 +1,424 @@
+def entry(s:readbuf,o:mutbuf,w:mutbuf) -> u32:
+    if length(s)<64 or load(s,0)!=REQUEST or load(s,8)!=1:
+        return INVALID
+    mode=load(s,16)
+    codec=load(s,24)
+    n=load(s,32)
+    if mode>7 or codec<1 or codec>2 or n!=length(s)-64:
+        return INVALID
+    if load(s,40)!=0 or load(s,48)!=0 or load(s,56)!=0:
+        return INVALID
+    i=64
+    while i<length(s):
+        if byte(s,i)==0:
+            return INVALID
+        i=i+1
+    if length(w)<8192 or length(o)<64 or n>4292870144:
+        return INVALID
+    base=((528+n)//16)*16
+    if base<8192:
+        base=8192
+    stat=((base+n+65567)//16)*16
+    dents=stat+144
+    cq=dents+1048576
+    cr=cq+65600
+    rows=cr+196672
+    if length(w)<rows:
+        put(w,208,rows)
+        return GROW_WORK
+    if get(w,0)==0 or (get(w,0)==WORK and get(w,8)==99):
+        if get(w,0)==0 and get(w,16)!=0:
+            return INVALID
+        put(w,0,WORK)
+        put(w,24,mode)
+        put(w,32,codec)
+        put(w,40,n)
+        put(w,48,0)
+        put(w,56,0)
+        put(w,64,0)
+        put(w,72,0)
+        put(w,128,0)
+        put(w,384,base)
+        put(w,392,stat)
+        put(w,400,dents)
+        put(w,408,cq)
+        put(w,416,cr)
+        put(w,424,rows)
+        put(w,432,rows)
+        put(w,440,0)
+        put(w,448,0)
+        put(w,456,0)
+        put(w,464,0)
+        put(w,472,0)
+        put(w,480,0)
+        copy_range(w,s,512,64,n)
+        store(w,512+n,0)
+        if n==0:
+            store(w,512,46)
+            store(w,513,0)
+        return effect(w,1,4,512,choose(n==0,1,n),591872,0,0)
+    if get(w,0)!=WORK or get(w,24)!=mode or get(w,32)!=codec or get(w,40)!=n:
+        return INVALID
+    if get(w,384)!=base or get(w,392)!=stat or get(w,400)!=dents or get(w,408)!=cq or get(w,416)!=cr or get(w,424)!=rows:
+        return INVALID
+    i=0
+    while i<n:
+        if byte(w,512+i)!=byte(s,64+i):
+            return INVALID
+        i=i+1
+    phase=get(w,8)
+    if phase==1:
+        if acknowledged(w,4)==False:
+            return INVALID
+        if get(w,336)!=0:
+            return finish_scan(w,o)
+        if get(w,328)==0:
+            return INVALID
+        put(w,48,get(w,328))
+        return effect(w,2,5,get(w,48),stat,0,0,0)
+    if phase==2:
+        if acknowledged(w,5)==False or get(w,328)!=0:
+            return INVALID
+        if get(w,336)!=0:
+            return finish_scan(w,o)
+        if (get(w,stat+24)&61440)!=16384:
+            return finish_scan(w,o)
+        size=get(w,stat+56)
+        if size<32768:
+            size=32768
+        if size>1048576:
+            size=1048576
+        put(w,56,size)
+        return scan(w,o)
+    if phase==4:
+        if acknowledged(w,17)==False:
+            return INVALID
+        if get(w,336)!=0 or get(w,328)==0:
+            return finish_scan(w,o)
+        if get(w,328)>get(w,56):
+            return INVALID
+        put(w,64,get(w,328))
+        put(w,72,0)
+        return scan(w,o)
+    if phase==5:
+        return decoded(w,o)
+    if phase==6 or phase==7 or phase==16:
+        return directory_stat(w,o)
+    if phase==9:
+        if acknowledged(w,11)==False or get(w,328)!=0:
+            return INVALID
+        put(w,48,0)
+        return finished(w,o)
+    if phase==11:
+        return append_current(w,o)
+    if phase==13:
+        if acknowledged(w,3)==False or get(w,328)!=0:
+            return INVALID
+        row=get(w,120)
+        if get(w,336)==0:
+            accept(w,row)
+        put(w,120,get(w,row))
+        return lexists_next(w,o)
+    if phase==14:
+        return sort_rows(w,o)
+    if phase==15:
+        return publish(w,o)
+    return INVALID
+
+def effect(w:mutbuf,phase:u64,op:u64,a:u64,b:u64,c:u64,d:u64,e:u64) -> u32:
+    put(w,8,phase)
+    return issue(w,op,a,b,c,d,e)
+
+def scan(w:mutbuf,o:mutbuf) -> u32:
+    begin=get(w,400)
+    used=get(w,64)
+    cursor=get(w,72)
+    while cursor<used:
+        if used-cursor<24:
+            return INVALID
+        at=begin+cursor
+        size=byte(w,at+16)+byte(w,at+17)*256
+        if size<24 or size%8!=0 or size>used-cursor:
+            return INVALID
+        p=at+19
+        end=at+size
+        q=p
+        while q<end and byte(w,q)!=0:
+            if byte(w,q)==47:
+                return INVALID
+            q=q+1
+        if q==end or q==p:
+            return INVALID
+        count=q-p
+        cursor=cursor+size
+        put(w,72,cursor)
+        dot=byte(w,p)==46 and (count==1 or (count==2 and byte(w,p+1)==46))
+        if dot==False:
+            put(w,80,p)
+            put(w,88,count)
+            put(w,96,byte(w,at+18))
+            cq=get(w,408)
+            put(w,cq,CODEC_REQUEST)
+            put(w,cq+8,1)
+            put(w,cq+16,get(w,32))
+            put(w,cq+24,3)
+            put(w,cq+32,1)
+            put(w,cq+40,count)
+            put(w,cq+48,0)
+            put(w,cq+56,0)
+            copy_range(w,w,cq+64,p,count)
+            return effect(w,5,37,12,cq,64+count,get(w,416),196672)
+    return effect(w,4,17,get(w,48),begin,get(w,56),0,0)
+
+def decoded(w:mutbuf,o:mutbuf) -> u32:
+    if acknowledged(w,37)==False or get(w,336)!=0:
+        return INVALID
+    r=get(w,416)
+    extent=get(w,328)
+    if extent<64 or extent>196672 or get(w,r)!=CODEC_RESPONSE or get(w,r+8)!=0:
+        return INVALID
+    if get(w,r+16)!=extent-64 or get(w,r+24)!=0 or get(w,r+32)!=0 or get(w,r+40)!=0:
+        return INVALID
+    if get(w,r+48)!=get(w,32) or get(w,r+56)!=3:
+        return INVALID
+    put(w,104,extent-64)
+    if get(w,24)==7:
+        kind=get(w,96)
+        if kind==0 or kind==10:
+            size=make_path(w,get(w,80),get(w,88))
+            return effect(w,choose(kind==0,6,7),3,get(w,384),size,get(w,392),choose(kind==0,256,0),0)
+        if kind!=4:
+            return scan(w,o)
+    return append_current(w,o)
+
+def make_path(w:mutbuf,name:u64,size:u64) -> u64:
+    dst=get(w,384)
+    n=get(w,40)
+    copy_range(w,w,dst,512,n)
+    if n!=0 and byte(w,dst+n-1)!=47:
+        store(w,dst+n,47)
+        n=n+1
+    copy_range(w,w,dst+n,name,size)
+    store(w,dst+n+size,0)
+    return n+size
+
+def directory_stat(w:mutbuf,o:mutbuf) -> u32:
+    if acknowledged(w,3)==False or get(w,328)!=0:
+        return INVALID
+    if get(w,336)!=0:
+        if get(w,8)==6 and get(w,336)==2:
+            size=make_path(w,get(w,80),get(w,88))
+            return effect(w,16,3,get(w,384),size,get(w,392),256,0)
+        return scan(w,o)
+    mode=get(w,get(w,392)+24)&61440
+    if get(w,8)==6 and mode==40960:
+        size=make_path(w,get(w,80),get(w,88))
+        return effect(w,7,3,get(w,384),size,get(w,392),0,0)
+    if mode==16384:
+        return append_current(w,o)
+    return scan(w,o)
+
+def matches(w:mutbuf,p:u64,n:u64,mode:u64) -> bool:
+    if n==0 or byte(w,p)==46:
+        return False
+    if mode==0:
+        return True
+    if mode==1:
+        return n>=5 and (get(w,p)&1099511627775)==PREFIX_HWMON
+    if mode==7:
+        return n>=5 and (get(w,p)&4294967295)==PREFIX_CARD and byte(w,p+4)>=48 and byte(w,p+4)<=57
+    if mode==3:
+        return n>=13 and (get(w,p)&1099511627775)==PREFIX_POWER and get(w,p+n-8)==SUFFIX_AVERAGE
+    if n<6 or (get(w,p+n-6)&281474976710655)!=SUFFIX_INPUT:
+        return False
+    if mode==2:
+        return n>=10 and (get(w,p)&4294967295)==PREFIX_TEMP
+    if mode==4:
+        return n>=11 and (get(w,p)&1099511627775)==PREFIX_POWER
+    if mode==5:
+        return n>=9 and (get(w,p)&16777215)==PREFIX_FAN
+    return n>=10 and (get(w,p)&4294967295)==PREFIX_FREQ
+
+def append_current(w:mutbuf,o:mutbuf) -> u32:
+    mode=get(w,24)
+    p=get(w,80)
+    n=get(w,88)
+    if matches(w,p,n,mode)==False:
+        return scan(w,o)
+    decoded_len=get(w,104)
+    extra=choose(mode==7,7,0)
+    at=get(w,432)
+    end=(at+32+n+decoded_len+extra*2+7)&18446744073709551608
+    if end<at or end>4294901695:
+        return INVALID
+    if length(w)<end:
+        put(w,8,11)
+        put(w,208,choose(length(w)*2<end,end,length(w)*2))
+        return GROW_WORK
+    put(w,at,0)
+    put(w,at+8,n+extra)
+    put(w,at+16,decoded_len+extra)
+    put(w,at+24,0)
+    copy_range(w,w,at+32,p,n)
+    if extra!=0:
+        device(w,at+32+n)
+    copy_range(w,w,at+32+n+extra,get(w,416)+64,decoded_len)
+    if extra!=0:
+        device(w,at+32+n+extra+decoded_len)
+    if get(w,448)==0:
+        put(w,440,at)
+    else:
+        put(w,get(w,448),at)
+    put(w,448,at)
+    put(w,432,end)
+    if mode!=7:
+        accept(w,at)
+    return scan(w,o)
+
+def device(w:mutbuf,at:u64) -> u64:
+    store(w,at,47)
+    store(w,at+1,100)
+    store(w,at+2,101)
+    store(w,at+3,118)
+    store(w,at+4,105)
+    store(w,at+5,99)
+    store(w,at+6,101)
+    return at+7
+
+def accept(w:mutbuf,row:u64) -> u64:
+    if get(w,row+24)!=0:
+        return 0
+    put(w,row+24,1)
+    put(w,456,get(w,456)+1)
+    put(w,480,get(w,480)+16+get(w,row+8)+get(w,row+16))
+    return 0
+
+def finish_scan(w:mutbuf,o:mutbuf) -> u32:
+    if get(w,48)!=0:
+        return effect(w,9,11,get(w,48),0,0,0,0)
+    return finished(w,o)
+
+def finished(w:mutbuf,o:mutbuf) -> u32:
+    if get(w,24)==7:
+        put(w,120,get(w,440))
+        return lexists_next(w,o)
+    return sort_rows(w,o)
+
+def lexists_next(w:mutbuf,o:mutbuf) -> u32:
+    row=get(w,120)
+    if row==0:
+        return sort_rows(w,o)
+    size=make_path(w,row+32,get(w,row+8))
+    return effect(w,13,3,get(w,384),size,get(w,392),256,0)
+
+def compare_rows(w:mutbuf,left:u64,right:u64) -> u64:
+    a=left+32+get(w,left+8)
+    b=right+32+get(w,right+8)
+    x=get(w,left+16)
+    y=get(w,right+16)
+    n=choose(x<y,x,y)
+    i=0
+    while i<n:
+        if byte(w,a+i)<byte(w,b+i):
+            return 0
+        if byte(w,a+i)>byte(w,b+i):
+            return 2
+        i=i+1
+    if x<y:
+        return 0
+    return choose(x==y,1,2)
+
+def merge_rows(w:mutbuf,src:u64,dst:u64,count:u64,width:u64) -> u64:
+    start=0
+    while start<count:
+        middle=choose(count-start<width,count,start+width)
+        end=choose(count-middle<width,count,middle+width)
+        left=start
+        right=middle
+        target=start
+        while target<end:
+            takeleft=False
+            if left<middle:
+                if right==end:
+                    takeleft=True
+                elif compare_rows(w,get(w,src+left*8),get(w,src+right*8))<2:
+                    takeleft=True
+            if takeleft:
+                put(w,dst+target*8,get(w,src+left*8))
+                left=left+1
+            else:
+                put(w,dst+target*8,get(w,src+right*8))
+                right=right+1
+            target=target+1
+        start=end
+    return 0
+
+def sort_rows(w:mutbuf,o:mutbuf) -> u32:
+    count=get(w,456)
+    a=get(w,432)
+    b=a+count*8
+    needed=b+count*8
+    if needed<a or needed>4294901695:
+        return INVALID
+    if length(w)<needed:
+        put(w,8,14)
+        put(w,208,needed)
+        return GROW_WORK
+    row=get(w,440)
+    i=0
+    while row!=0:
+        if get(w,row+24)==1:
+            put(w,a+i*8,row)
+            i=i+1
+        row=get(w,row)
+    if i!=count:
+        return INVALID
+    width=1
+    while width<count:
+        merge_rows(w,a,b,count,width)
+        temp=a
+        a=b
+        b=temp
+        width=width*2
+    put(w,464,a)
+    put(w,472,b)
+    put(w,8,15)
+    return publish(w,o)
+
+def publish(w:mutbuf,o:mutbuf) -> u32:
+    payload=get(w,480)
+    needed=96+payload
+    if needed>4294901759:
+        return INVALID
+    if length(o)<needed:
+        put(w,216,needed)
+        return GROW_OUTPUT
+    put(o,0,BUNDLE_RESPONSE)
+    put(o,8,1)
+    put(o,16,64+payload)
+    put(o,24,0)
+    put(o,32,RESPONSE)
+    put(o,40,1)
+    put(o,48,get(w,24))
+    put(o,56,get(w,32))
+    put(o,64,get(w,456))
+    put(o,72,payload)
+    put(o,80,0)
+    put(o,88,0)
+    count=get(w,456)
+    table=get(w,464)
+    i=0
+    at=96
+    while i<count:
+        row=get(w,table+i*8)
+        n=get(w,row+8)
+        d=get(w,row+16)
+        put(o,at,n)
+        put(o,at+8,d)
+        copy_range(o,w,at+16,row+32,n+d)
+        at=at+16+n+d
+        i=i+1
+    if at!=needed:
+        return INVALID
+    put(w,8,99)
+    return needed

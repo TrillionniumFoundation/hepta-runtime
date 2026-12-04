@@ -1,0 +1,67 @@
+{
+  "author": {
+    "bytes": 3770,
+    "sha256": "244fe2914188ea0f0be3908644c62e8ba86837512a48879bbe84cdfa4ffdf2aa"
+  },
+  "business_policy_in_assembly": false,
+  "combined_descriptor": "HOLSVC01/208 version1; original locale192 fields, Linux entry192, launchd entry200",
+  "constructor": {
+    "bytes": 2240,
+    "sha256": "b75461d1b3e6d468e932f477e98e649023e43317bd3c3f3edfa629d8d4c02996"
+  },
+  "edits": [
+    [
+      "    dec rax\n    cmp rax,5\n    ja ja_invoke_bad\n    mov rdi,[r14 + 32]\n",
+      "    dec rax\n    cmp rax,5\n    jbe la_role_admitted\n    cmp rax,11\n    ja ja_invoke_bad\n    mov rcx,0x323054534c424f48 /* HOBLST02 */\n    cmp [r15 + LA_MAGIC],rcx\n    jne ja_invoke_bad\nla_role_admitted:\n    mov rdi,[r14 + 32]\n"
+    ],
+    [
+      "ba_pure_begin:\n    sub rax,3\n    mov rax,[r15 + BA_TEXT + rax * 8]\n",
+      "ba_pure_begin:\n    cmp rax,6\n    ja la_pure_selected\n    sub rax,3\n    mov rax,[r15 + BA_TEXT + rax * 8]\n    jmp la_pure_address\nla_pure_selected:\n    sub rax,7\n    mov rax,[r15 + LA_ENTRIES + rax * 8]\nla_pure_address:\n"
+    ],
+    [
+      "    cmp eax,0xfffffffe\n    je ba_pure_grow\n    cmp eax,0xffff0000\n",
+      "    cmp eax,0xfffffffe\n    je la_pure_short\n    cmp qword ptr [r15 + BA_PENDING],7\n    jb la_pure_raw\n    cmp qword ptr [r15 + BA_PENDING],12\n    ja la_pure_raw\n    cmp eax,0xffffffef\n    je la_pure_grow_work\n    cmp eax,0xffffffee\n    je la_pure_grow_output\nla_pure_raw:\n    cmp eax,0xffff0000\n"
+    ]
+  ],
+  "locale_extra": {
+    "bytes": 2819,
+    "sha256": "5ad341cea4721facbe81ae8cc85c9aca85b167ebad8f4812630456ca6762d2d1"
+  },
+  "locale_growth_domain": [
+    7,
+    12
+  ],
+  "old_descriptors_retained": [
+    "HOBLCF01/128",
+    "HSCFC001/144",
+    "HOBLCF02/192"
+  ],
+  "original_service_growth_unchanged": true,
+  "public_host_qualified": false,
+  "retained_locale_carrier": {
+    "bytes": 72138,
+    "sha256": "f607d4023145d2df48c9eafc3b6ce7368e3219d261ba913950f2ae58dbb80357"
+  },
+  "retained_timed_carrier": {
+    "bytes": 73159,
+    "sha256": "b0107d01e0ff07ce2490c6611bb0ac9ebe7bffa39ef2f2257496473a1c0ae4d7"
+  },
+  "schema": "hepta.runtime.host-observation-locale-service.carrier.v1",
+  "service_effects_and_slots_unchanged": {
+    "effects": [
+      38,
+      39,
+      40
+    ],
+    "slots": [
+      12440,
+      12448
+    ]
+  },
+  "source": {
+    "bytes": 78917,
+    "sha256": "f3b778d7c70e3ff04b5bdb6761f33ef3cea2982fa082dcd711bfce4f594ea750"
+  },
+  "whole_locale_extension_inverse": true,
+  "whole_timed_predecessor_inverse": true
+}
