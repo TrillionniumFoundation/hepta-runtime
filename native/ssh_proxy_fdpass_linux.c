@@ -8,6 +8,7 @@
 #include <net/if.h>
 #include <netinet/in.h>
 #include <poll.h>
+#include <signal.h>
 #include <stddef.h>
 #include <stdint.h>
 #include <stdio.h>
@@ -28,7 +29,8 @@ enum {
     HAS_SOURCE = 1, REQUIRE_INTERFACE = 2, CHECK_BANNER = 4,
     TARGET_SCOPE = 8, SOURCE_SCOPE = 16,
     DIAG_HEADER = 128, DIAG_WORK = 2 * 1024 * 1024,
-    DIAG_SHOW = 0, DIAG_REPORT = 1, DIAG_ERROR = 2,
+    DIAG_SHOW = 0, DIAG_REPORT = 1, DIAG_ERROR = 2, DIAG_STDOUT_FLUSH = 4,
+    OUTPUT_FAILURE = 120, FLUSH_ERROR_MAX = 128, FLUSH_OS = 0, FLUSH_PIPE, FLUSH_BLOCKING,
     ERROR_TEXT = 0, ERROR_DUPLICATE, ERROR_ERRNO, ERROR_PATH,
     ERROR_REGULAR, ERROR_OWNER, ERROR_SIZE, ERROR_CHANGED, ERROR_PEER, ERROR_PORT, ERROR_CONFIG,
     ERROR_INTEGER_RESOURCE,
@@ -237,6 +239,13 @@ static unsigned char *pack_argv(int argc, char **argv, size_t *size, size_t *pay
     return input;
 }
 
+static int flush_bytes(FILE *stream, const void *bytes, size_t size)
+{
+    return fwrite(bytes, 1, size, stream) == size && fflush(stream) == 0 ? 0 : -1;
+}
+
+static int output_failure(FILE *stream, int error);
+
 static int inventory_args(const unsigned char *input, size_t size, size_t payload,
                           struct inventory_options *config)
 {
@@ -253,8 +262,8 @@ static int inventory_args(const unsigned char *input, size_t size, size_t payloa
         if ((state == 1 || state == 2) && n > CLI_REPLY) {
             FILE *stream = state == 1 ? stdout : stderr;
             size_t text = (size_t)n - CLI_REPLY;
-            if (fwrite(output + CLI_REPLY, 1, text, stream) == text && fflush(stream) == 0)
-                status = (int)state;
+            status = flush_bytes(stream, output + CLI_REPLY, text) == 0
+                ? (int)state : output_failure(stream, errno);
         } else if (state == 0 && n == CLI_REPLY) {
             uint64_t path = word(output + 16), peer = word(output + 24);
             uint64_t port = word(output + 32), mode = word(output + 40), verbose = word(output + 48);
@@ -560,16 +569,42 @@ static void diag_header(const char *peer, uint64_t mode)
         memcpy(diag_input + 64, peer, size);
 }
 
+static uint64_t render_diagnostics(size_t size, void *output, size_t capacity)
+{
+    static unsigned char scratch[DIAG_WORK];
+    return hepta_ssh_proxy_diagnostics(diag_input, size, output, capacity, scratch, sizeof(scratch));
+}
+
+static int output_failure(FILE *stream, int error)
+{
+    if (stream == stdout) {
+        // The failed stderr path cannot report its own failure. A failed
+        // stdout flush has one best-effort diagnostic, never another write
+        // to the failed stdout (which might be the client channel).
+        const char *message = strerror(error);
+        size_t size = strnlen(message, FLUSH_ERROR_MAX);
+        diag_header(NULL, DIAG_STDOUT_FLUSH);
+        put(diag_input + 32, (uint64_t)error);
+        put(diag_input + 48, error == EPIPE ? FLUSH_PIPE : (error == EAGAIN ? FLUSH_BLOCKING : FLUSH_OS));
+        memcpy(diag_input + DIAG_HEADER, message, size);
+        unsigned char output[512];
+        uint64_t n = render_diagnostics(DIAG_HEADER + size, output, sizeof(output));
+        if (n && n <= sizeof(output))
+            flush_bytes(stderr, output, (size_t)n);
+    }
+    return OUTPUT_FAILURE;
+}
+
 static int write_diagnostics(size_t size, FILE *stream)
 {
-    static unsigned char output[DIAG_WORK], scratch[DIAG_WORK];
-    uint64_t n = hepta_ssh_proxy_diagnostics(diag_input, size, output, sizeof(output),
-                                            scratch, sizeof(scratch));
+    static unsigned char output[DIAG_WORK];
+    uint64_t n = render_diagnostics(size, output, sizeof(output));
     if (!n || n > sizeof(output)) {
-        fputs("hepta-ssh-fdpass: refused diagnostic frame\n", stderr);
-        return -1;
+        static const char refusal[] = "hepta-ssh-fdpass: refused diagnostic frame\n";
+        return flush_bytes(stderr, refusal, sizeof(refusal) - 1) == 0
+            ? -1 : output_failure(stderr, errno);
     }
-    return fwrite(output, 1, n, stream) == n && fflush(stream) == 0 ? 0 : -1;
+    return flush_bytes(stream, output, (size_t)n) == 0 ? 0 : output_failure(stream, errno);
 }
 
 static int fatal_diagnostic(const char *peer, const void *message, size_t size, int kind,
@@ -591,8 +626,8 @@ static int fatal_diagnostic(const char *peer, const void *message, size_t size, 
         memcpy(diag_input + DIAG_HEADER + size, path, path_size);
     if (extra_peer)
         memcpy(diag_input + DIAG_HEADER + size + path_size, peer, extra_peer);
-    write_diagnostics(DIAG_HEADER + size + path_size + extra_peer, stderr);
-    return 2;
+    int status = write_diagnostics(DIAG_HEADER + size + path_size + extra_peer, stderr);
+    return status == OUTPUT_FAILURE ? status : 2;
 }
 
 static int fatal(const char *peer, const char *message)
@@ -615,9 +650,9 @@ static int fatal_inventory(const struct inventory_options *config, struct invent
                                 refusal.kind == ERROR_PATH ? path : NULL);
     }
     if (refusal.kind == ERROR_INTEGER_RESOURCE) {
-        if (fwrite(refusal.message, 1, refusal.size, stderr) == refusal.size && fflush(stderr) == 0)
+        if (flush_bytes(stderr, refusal.message, refusal.size) == 0)
             return 1;
-        return 2;
+        return output_failure(stderr, errno);
     }
     return fatal_diagnostic(config->peer, refusal.message, refusal.size, refusal.kind, 0, NULL);
 }
@@ -628,7 +663,8 @@ static int write_show(const char *peer, const unsigned char *plan, size_t count)
     put(diag_input + 16, count);
     put(diag_input + 40, word(plan + 24));
     memcpy(diag_input + DIAG_HEADER, plan + HEADER, count * ROW);
-    return write_diagnostics(DIAG_HEADER + count * ROW, stdout) < 0 ? 2 : 0;
+    int status = write_diagnostics(DIAG_HEADER + count * ROW, stdout);
+    return status < 0 ? 2 : status;
 }
 
 static int write_report(const struct inventory_options *config, const unsigned char *plan,
@@ -695,8 +731,9 @@ static int dial(const struct inventory_options *config, const unsigned char *pla
         expired = errno == ETIMEDOUT;
     int status = selected ? 0 : 1;
     if (config->mode == MODE_PROBE || config->verbose || !selected || warning) {
-        if (write_report(config, plan, observed, attempts, selected, elapsed_since(started), expired) < 0)
-            status = 2;
+        int reported = write_report(config, plan, observed, attempts, selected, elapsed_since(started), expired);
+        if (reported != 0)
+            status = reported < 0 ? 2 : reported;
     }
     if (connected >= 0) {
         // Probe owns and closes the socket; fd-pass transfers it exactly once.
@@ -748,6 +785,13 @@ static int run_proxy(const struct inventory_options *config, int typed)
 
 int main(int argc, char **argv)
 {
+    // Treat closed output as an observed I/O failure, not process death.
+    // The handoff itself also uses MSG_NOSIGNAL, including its error path.
+    struct sigaction no_sigpipe = {.sa_handler = SIG_IGN};
+    sigemptyset(&no_sigpipe.sa_mask);
+    if (sigaction(SIGPIPE, &no_sigpipe, NULL) < 0)
+        return 2;
+
     // Explicit opt-in keeps a single public positional argument on the CLI
     // refusal path, not on the retained typed-plan qualification path.
     static const char typed_prefix[] = "--native-typed-plan=";
@@ -770,7 +814,7 @@ int main(int argc, char **argv)
     else if (parsed == 0)
         status = run_proxy(&config, 0);
     else
-        status = parsed == 1 ? 0 : 2;
+        status = parsed == 1 ? 0 : parsed;
     free(input);
     return status;
 }

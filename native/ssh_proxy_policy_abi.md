@@ -152,6 +152,9 @@ prefix can extend slightly beyond the admitted bytes. The total payload is
 still bounded to 256 KiB plus 1 KiB; an individual argv field is bounded
 to 128 KiB. Retained mode 3 renders a standalone invalid integer diagnostic;
 the public argv entry below handles the same diagnostic with option precedence.
+Mode 4 renders the final stdout-flush diagnostic on stderr. It takes the
+OS errno at offset 32 and a class at offset 48 (0 other I/O, 1 broken pipe,
+2 nonblocking write would block), followed by 1–128 bytes of OS error text.
 Malformed frames and insufficient capacity publish nothing to the output buffer.
 
 ### Public CLI argv entry
@@ -232,6 +235,12 @@ Help and CLI errors are qualified against the installed Linux CPython 3.14
 selector on pipes and real PTYs, including narrow and custom widths and the
 ANSI environment precedence. Other locales/themes, interpreter resource
 limits and system diagnostics on other platforms are not covered.
+For the qualified buffered CLI paths, a sink that rejects output ends the
+invocation with status 120, not SIGPIPE or a successful result.
+If a diagnostic is required before an FD transfer, a failed write closes
+the TCP socket without attempting to send it. A quiet successful handoff
+still needs only the Unix channel. A failed handoff itself is a separate
+status-2 error and never starts a second dial.
 
 `tests/hia_native/test_ssh_proxy_inventory.py` and `test_ssh_proxy_policy.py`
 exercise the actual standalone ELFs with the independent original selector.
@@ -241,6 +250,8 @@ the same original and verifies no TCP/fd path is reached.
 bytes with the original under terminal geometry and colour controls.
 `qualify_ssh_proxy_diagnostics.py` separately compares stdout/stderr and
 actual TCP/FD custody for show, probe, quiet and verbose modes.
+`qualify_ssh_proxy_output_failures.py` compares those outcomes with real
+closed pipes, a full nonblocking pipe, `/dev/full`, and a disconnected client.
 `qualify_ssh_proxy_fdpass.py --raw-native` adds loopback and authenticated
 configured original/native/original SSH controls. The public119 qualifier
 accepts `--native-inventory-proxy CAPSULE JSON_INVENTORY PEER` and verifies the

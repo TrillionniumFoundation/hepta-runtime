@@ -13,28 +13,44 @@ def diagnostics(s:readbuf, o:mutbuf, w:mutbuf) -> u32:
         if valid_error(s) == False:
             return INVALID
         end = diagnostic_error(s, w)
+    elif mode == 3:
+        if length(s) > HEADER + ARG_MAX:
+            return INVALID
+        initial_help(w)
+        put(w, CLI_WIDTH, 78)
+        put(w, CLI_COLOR, 0)
+        p = literal(w, option_error(w, A_PORT), J_BAD_INT)
+        end = python_repr(s, w, p, HEADER, length(s) - HEADER, False)
+    elif mode == 4:
+        if length(s) <= HEADER or length(s) > HEADER + 128 or load(s, 32) == 0 or load(s, 48) > 2:
+            return INVALID
+        end = flush_error(s, w)
     else:
-        if mode == 3:
-            if length(s) > HEADER + ARG_MAX:
-                return INVALID
-            initial_help(w)
-            put(w, CLI_WIDTH, 78)
-            put(w, CLI_COLOR, 0)
-            p = literal(w, option_error(w, A_PORT), J_BAD_INT)
-            end = python_repr(s, w, p, HEADER, length(s) - HEADER, False)
+        if valid_report(s, mode) == False:
+            return INVALID
+        if mode == 0:
+            end = show(s, w)
         else:
-            if valid_report(s, mode) == False:
-                return INVALID
-            if mode == 0:
-                end = show(s, w)
-            else:
-                end = report(s, w)
+            end = report(s, w)
     end = emit_byte(w, end, 10)
     size = end - BEGIN
     if length(o) < size:
         return CAPACITY
     copy_range(o, w, 0, BEGIN, size)
     return size
+
+# A runtime flush failure has no Python stack trace. Render the observable
+# stdout failure line from the OS error classification and text.
+def flush_error(s:readbuf, w:mutbuf) -> u64:
+    kind = load(s, 48)
+    p = literal(w, BEGIN, J_STDOUT_FLUSH)
+    p = literal(w, p, choose(kind == 1, J_FLUSH_PIPE, choose(kind == 2, J_FLUSH_BLOCKING, J_FLUSH_OS)))
+    p = errno_prefix(w, p, load(s, 32))
+    if kind == 2:
+        return literal(w, p, J_FLUSH_WOULD_BLOCK)
+    size = length(s) - HEADER
+    copy_range(w, s, p, HEADER, size)
+    return p + size
 
 def valid_error(s:readbuf) -> bool:
     kind = load(s, 48)
