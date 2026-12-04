@@ -1,0 +1,228 @@
+# Private final-status edge: the caller lends the installed controller dirfd.
+# HIA alone selects fixed descendants, accepts exact owner records, and owns
+# every outcome. No live socket address is accepted or read on this edge.
+
+def status(s:readbuf,o:mutbuf,w:mutbuf) -> u32:
+    if length(s)!=80 or length(o)!=64 or length(w)!=WORK or read64(s,0)!=REQUEST:
+        return 2
+    phase=get(w,0)
+    result=get(w,8)
+    if phase==0:
+        if byte(s,8)!=115 or byte(s,9)!=116 or byte(s,10)!=114 or byte(s,11)!=101 or byte(s,12)!=97 or byte(s,13)!=109 or byte(s,14)!=45 or byte(s,79)!=0:
+            return reply(o,2,1,0)
+        i=15
+        while i<79:
+            c=byte(s,i)
+            if ((c>=48 and c<=57) or (c>=97 and c<=102))==False:
+                return reply(o,2,1,0)
+            i=i+1
+        copy_range(w,s,SESSION,8,72)
+        dir_name(w,BASE)
+        request_name(w,RECORD)
+        final_name(w,FINAL)
+        return action(o,w,1,1,0,0,0,0)
+    if phase==1:
+        put(w,16,result)
+        return action(o,w,2,2,3,STAT,0,0)
+    if phase==2:
+        if result!=0 or private_file(w,STAT,16384)==False:
+            return reply(o,2,2,0)
+        return action(o,w,3,3,3,BASE,0,0)
+    if phase==3:
+        if result==MISSING:
+            return reply(o,2,3,0)
+        if bad_fd(result):
+            return reply(o,2,2,0)
+        put(w,24,result)
+        return action(o,w,4,2,result,BASE_STAT,0,0)
+    if phase==4:
+        if result!=0 or private_file(w,BASE_STAT,16384)==False:
+            return reply(o,2,2,0)
+        return action(o,w,5,3,get(w,24),SESSION,0,0)
+    if phase==5:
+        if result==MISSING:
+            return reply(o,2,3,0)
+        if bad_fd(result):
+            return reply(o,2,2,0)
+        put(w,32,result)
+        return action(o,w,6,2,result,JOB_STAT,0,0)
+    if phase==6:
+        if result!=0 or private_file(w,JOB_STAT,16384)==False:
+            return reply(o,2,2,0)
+        put(w,40,RECORD)
+        return open_record(o,w)
+    if phase==7:
+        if result==MISSING:
+            if get(w,40)==FINAL:
+                return reply(o,3,4,0)
+            return reply(o,2,3,0)
+        if bad_fd(result):
+            return reply(o,2,5,0)
+        put(w,48,result)
+        return action(o,w,8,2,result,STAT,0,0)
+    if phase==8:
+        if result!=0 or private_file(w,STAT,32768)==False or get(w,STAT+16)!=1:
+            return reply(o,2,5,0)
+        size=get(w,STAT+48)
+        if size==0 or size>MAX:
+            return reply(o,2,6,0)
+        put(w,56,size)
+        put(w,64,0)
+        return read_record(o,w)
+    if phase==9:
+        if result==INTR:
+            return read_record(o,w)
+        count=get(w,64)
+        total=get(w,56)
+        if result==0 or result>total-count:
+            return reply(o,2,7,0)
+        put(w,64,count+result)
+        if count+result<total:
+            return read_record(o,w)
+        return action(o,w,10,2,get(w,48),POST,0,0)
+    if phase==10:
+        if result!=0 or same_record(w,STAT,POST)==False:
+            return reply(o,2,7,0)
+        return action(o,w,11,5,get(w,32),get(w,40),POST,0)
+    if phase==11:
+        if result!=0 or same_record(w,STAT,POST)==False:
+            return reply(o,2,7,0)
+        put(w,RAW-24,JSON_REQUEST)
+        put(w,RAW-16,1)
+        put(w,RAW-8,get(w,56))
+        return action(o,w,12,6,get(w,56)+24,0,0,0)
+    if phase==12:
+        size=get(w,VALUE+16)
+        if result!=32 or get(w,VALUE)!=JSON_REPLY or get(w,VALUE+8)!=0 or get(w,VALUE+24)!=0 or size<=2 or size>MAX:
+            return reply(o,2,8,0)
+        body=VALUE+32
+        end=body+size
+        if byte(w,body)!=123 or bound_session(w,body,end)==False:
+            return reply(o,2,8,0)
+        if get(w,40)==RECORD:
+            copy_range(w,w,REQUEST_STAT,STAT,144)
+            field=top_field(w,body,end,SCHEMA_KEY,0,6)
+            if request_schema(w,field,end)==False:
+                return reply(o,2,8,0)
+            put(w,40,FINAL)
+            return open_record(o,w)
+        field=top_field(w,body,end,STATE_KEY,0,5)
+        if field==0 or field+8>=end or get(w,field)!=EXITED:
+            return reply(o,2,8,0)
+        return action(o,w,13,5,get(w,24),SESSION,POST,0)
+    if phase==13:
+        if result!=0 or private_file(w,POST,16384)==False or same_node(w,JOB_STAT,POST)==False:
+            return reply(o,2,7,0)
+        return action(o,w,14,5,3,BASE,POST,0)
+    if phase==14:
+        if result!=0 or private_file(w,POST,16384)==False or same_node(w,BASE_STAT,POST)==False:
+            return reply(o,2,7,0)
+        return action(o,w,15,5,get(w,32),RECORD,POST,0)
+    if phase==15:
+        if result!=0 or same_record(w,REQUEST_STAT,POST)==False:
+            return reply(o,2,7,0)
+        return action(o,w,16,5,get(w,32),FINAL,POST,0)
+    if phase==16:
+        if result!=0 or same_record(w,STAT,POST)==False:
+            return reply(o,2,7,0)
+        return reply(o,0,0,get(w,VALUE+16))
+    return reply(o,2,9,0)
+
+def action(o:mutbuf,w:mutbuf,next:u64,kind:u64,fd:u64,a:u64,b:u64,c:u64) -> u32:
+    put(w,0,next)
+    put(o,0,kind)
+    put(o,8,fd)
+    put(o,16,a)
+    put(o,24,b)
+    put(o,32,c)
+    return 16
+
+def open_record(o:mutbuf,w:mutbuf) -> u32:
+    return action(o,w,7,4,get(w,32),get(w,40),0,0)
+
+def read_record(o:mutbuf,w:mutbuf) -> u32:
+    count=get(w,64)
+    return action(o,w,9,7,get(w,48),RAW+count,get(w,56)-count,count)
+
+def reply(o:mutbuf,status:u64,reason:u64,size:u64) -> u32:
+    put(o,0,RESPONSE)
+    put(o,8,status)
+    put(o,16,reason)
+    put(o,24,size)
+    return status
+
+def private_file(w:mutbuf,at:u64,kind:u64) -> bool:
+    mode=get(w,at+24)&4294967295
+    uid=get(w,at+28)&4294967295
+    return mode&61440==kind and mode&63==0 and uid==get(w,16)
+
+def bad_fd(fd:u64) -> bool:
+    return fd<4 or fd>2147483647
+
+def same_node(w:mutbuf,a:u64,b:u64) -> bool:
+    return get(w,a)==get(w,b) and get(w,a+8)==get(w,b+8)
+
+def same_record(w:mutbuf,a:u64,b:u64) -> bool:
+    if same_node(w,a,b)==False or get(w,a+16)!=get(w,b+16) or get(w,a+24)!=get(w,b+24) or get(w,a+48)!=get(w,b+48):
+        return False
+    i=88
+    while i<120:
+        if get(w,a+i)!=get(w,b+i):
+            return False
+        i=i+8
+    return True
+
+def request_schema(w:mutbuf,at:u64,end:u64) -> bool:
+    if at==0 or at+26>=end:
+        return False
+    return get(w,at)==SCHEMA_0 and get(w,at+8)==SCHEMA_1 and get(w,at+16)==SCHEMA_2 and byte(w,at+24)==49 and byte(w,at+25)==34
+
+def bound_session(w:mutbuf,body:u64,end:u64) -> bool:
+    at=top_field(w,body,end,SESSION_KEY_0,SESSION_KEY_1,10)
+    if at==0 or at+72>=end or byte(w,at)!=34 or byte(w,at+72)!=34:
+        return False
+    i=0
+    while i<71:
+        if byte(w,at+1+i)!=byte(w,SESSION+i):
+            return False
+        i=i+1
+    return True
+
+# The old shared native JSON owner has already validated and canonicalized the
+# entire object. Only its top-level keys can bind a retained broker record.
+def top_field(w:mutbuf,body:u64,end:u64,first:u64,last:u64,size:u64) -> u64:
+    depth=0
+    at=body+1
+    while at<end:
+        c=byte(w,at)
+        if c==34:
+            key=at+1
+            at=quoted_end(w,key,end)
+            if depth==0 and at+2<end and at-key==size and byte(w,at+1)==58:
+                if key_matches(w,key,first,last,size):
+                    return at+2
+        elif c==123 or c==91:
+            depth=depth+1
+        elif c==125 or c==93:
+            if depth==0:
+                return 0
+            depth=depth-1
+        at=at+1
+    return 0
+
+def key_matches(w:mutbuf,at:u64,first:u64,last:u64,size:u64) -> bool:
+    i=0
+    while i<size:
+        word=choose(i<8,first,last)
+        if byte(w,at+i)!=(word>>((i&7)*8)&255):
+            return False
+        i=i+1
+    return True
+
+def quoted_end(w:mutbuf,at:u64,end:u64) -> u64:
+    while at<end:
+        c=byte(w,at)
+        if c==34:
+            return at
+        at=at+choose(c==92,2,1)
+    return end
