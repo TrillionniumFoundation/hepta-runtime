@@ -19,6 +19,8 @@ on:
       - '.github/scripts/test_hia_native_shell_real_os*.py'
       - '.github/scripts/hia_native_view_fixture_profile.py'
       - '.github/scripts/hia_native_batch_fixture_copy_profile.py'
+      - '.github/scripts/hia_native_aggregate_mutation_profile.py'
+      - '.github/scripts/test_hia_native_aggregate_mutation_profile.py'
       - '.github/scripts/test_hia_native_view_fixture_profile.py'
       - '.github/scripts/test_hia_*observer*.py'
       - '.github/scripts/test_hia_native_filesystem_hex_profile.py'
@@ -117,6 +119,16 @@ jobs:
             /tests/hia_current_native_acceptance.py
             /tests/hia_installed_public_jobs_integration.py
             /tests/check_hia_operator_acceptance_config.py
+            /scripts/compare_hia_runtime_rust.py
+            /scripts/hia_native_rust_pipeline.py
+            /tests/hia_native/check_result_value_evidence.py
+            /tests/hia_native/check_public_registry_evidence.py
+            /scripts/check_result_storage_evidence.py
+            /scripts/hia_native_result_storage_pipeline.py
+            /scripts/result_value_registry.py
+            /tests/hia_native/result_reference/request_result.rs
+            /native/public_tool_dispatch.hepta
+            /native/request_storage_json.hepta
       - name: Check source selection, full-file custody and original workflow equivalence
         run: |
           set -euo pipefail
@@ -163,6 +175,12 @@ jobs:
             --original-prepare control/.github/scripts/hia_native_prepare.py \
             > "$RUNNER_TEMP/hia-current-source/single-working-source-controls.stdout" \
             2> "$RUNNER_TEMP/hia-current-source/single-working-source-controls.stderr"
+          python3 -I -B control/.github/scripts/test_hia_native_view_public_entry_profile.py -v \
+            > "$RUNNER_TEMP/hia-current-source/view-public-entry-controls.stdout" \
+            2> "$RUNNER_TEMP/hia-current-source/view-public-entry-controls.stderr"
+          timeout --signal=TERM --kill-after=3s 60s python3 -I -B control/.github/scripts/test_hia_native_aggregate_mutation_profile.py -v \
+            > "$RUNNER_TEMP/hia-current-source/aggregate-source-mutation-controls.stdout" \
+            2> "$RUNNER_TEMP/hia-current-source/aggregate-source-mutation-controls.stderr"
       - name: Select only this event head and the checked-in current F/D
         id: select
         env:

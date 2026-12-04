@@ -110,6 +110,26 @@ for _kind, _changes in BATCH_FIXTURE_CHANGES.items():
     CHANGES[_kind] += _changes
 
 
+# The public pipeline consumer is selected only for original prepare/shard/collect.
+# Its absence preserves the existing shell-only entry contract.
+VIEW_PUBLIC_CHANGES = {
+    "runtime": (('            --source "$HIA_QUALIFICATION_SOURCE" --entry original -- \\\n', '            --view-public-profile hepta.runtime.view-public-pipeline-fixture.v1 \\\n            --source "$HIA_QUALIFICATION_SOURCE" --entry original -- \\\n', 2),),
+    "shard": (('            --source "$HIA_QUALIFICATION_SOURCE" --entry original -- \\\n', '            --view-public-profile hepta.runtime.view-public-pipeline-fixture.v1 \\\n            --source "$HIA_QUALIFICATION_SOURCE" --entry original -- \\\n', 1),),
+}
+for _kind, _changes in VIEW_PUBLIC_CHANGES.items():
+    CHANGES[_kind] += _changes
+
+
+# Three original aggregate controls retain their original paths and writes.
+# Only their explicit successful physical-source time epochs are admitted.
+AGGREGATE_MUTATION_CHANGES = {
+    'runtime': (('            --source "$HIA_QUALIFICATION_SOURCE" --entry original -- \\\n            "$HIA_QUALIFICATION_SOURCE"/scripts/hia_native_rust_pipeline.py collect \\\n', '            --aggregate-mutation-profile hepta.runtime.aggregate-source-mutation-epochs.v1 \\\n            --source "$HIA_QUALIFICATION_SOURCE" --entry original -- \\\n            "$HIA_QUALIFICATION_SOURCE"/scripts/hia_native_rust_pipeline.py collect \\\n', 1),),
+    'shard': (),
+}
+for _kind, _changes in AGGREGATE_MUTATION_CHANGES.items():
+    CHANGES[_kind] += _changes
+
+
 # The regular pipeline selects the already reviewed materializer explicitly.
 # Only these two complete workflow byte strings are admitted. The current
 # wrapper continues to prove its unchanged original baseline after the inverse.

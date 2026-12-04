@@ -33,6 +33,9 @@ FILESYSTEM_TRANSPORT = "current-filesystem-hex-v1"
 REAL_OS_PROFILE = "hepta.runtime.shell-real-os-esrch.v1"
 REAL_OS_IMPLEMENTATIONS = ("hia_native_shell_real_os_profile.py", "hia_native_shell_real_os_pipeline.py")
 BATCH_FIXTURE_PROFILE = "hepta.runtime.batch-fixture-copy.v1"
+VIEW_PUBLIC_PROFILE = "hepta.runtime.view-public-pipeline-fixture.v1"
+AGGREGATE_MUTATION_PROFILE = "hepta.runtime.aggregate-source-mutation-epochs.v1"
+AGGREGATE_MUTATION_IMPLEMENTATIONS = ("hia_native_aggregate_mutation_profile.py",)
 BATCH_FIXTURE_IMPLEMENTATIONS = ("hia_native_batch_fixture_copy_profile.py",)
 IMPLEMENTATIONS = (
     "hia_native_observer_pipeline.py",
@@ -439,10 +442,11 @@ class FilesystemBinding:
         return False
 
 
-def implementation_identity(*, shell_real_os_profile=False, batch_fixture_profile=False):
+def implementation_identity(*, shell_real_os_profile=False, batch_fixture_profile=False, aggregate_mutation_profile=False):
     root = Path(__file__).resolve().parent
     names = (IMPLEMENTATIONS + (REAL_OS_IMPLEMENTATIONS if shell_real_os_profile else ())
-             + (BATCH_FIXTURE_IMPLEMENTATIONS if batch_fixture_profile else ()))
+             + (BATCH_FIXTURE_IMPLEMENTATIONS if batch_fixture_profile else ())
+             + (AGGREGATE_MUTATION_IMPLEMENTATIONS if aggregate_mutation_profile else ()))
     return {name: list(shell_profile.pin(shell_profile.ordinary(root, name))) for name in names}
 
 
@@ -552,22 +556,31 @@ def main():
     parser.add_argument("--profile", choices=(PROFILE,), required=True)
     parser.add_argument("--shell-real-os-profile", choices=(REAL_OS_PROFILE,))
     parser.add_argument("--batch-fixture-profile", choices=(BATCH_FIXTURE_PROFILE,))
+    parser.add_argument("--view-public-profile", choices=(VIEW_PUBLIC_PROFILE,))
+    parser.add_argument("--aggregate-mutation-profile", choices=(AGGREGATE_MUTATION_PROFILE,))
     parser.add_argument("--source", type=Path, required=True)
     parser.add_argument("--entry", choices=("native", "partition", "original"), required=True)
     parser.add_argument("arguments", nargs=argparse.REMAINDER)
     args = parser.parse_args()
     require(not args.batch_fixture_profile or args.entry == "original",
             "batch fixture profile requires an explicit original entry")
+    require(not args.view_public_profile or args.entry == "original",
+            "public view profile requires an explicit original entry")
     source = args.source.absolute()
     supplied = args.arguments[1:] if args.arguments[:1] == ["--"] else args.arguments
     arguments = selected_arguments(args.entry, source, supplied)
+    require(not args.aggregate_mutation_profile or (args.entry == "original" and arguments[0] == "collect"
+            and args.batch_fixture_profile and args.view_public_profile),
+            "aggregate mutation epochs require the explicit original collect and held fixture profiles")
     require(source.resolve(strict=True) == source, "ordinary complete original source root required")
     before = preparation.snapshot(source)
     require(all(before.get(name, {}).get("sha256") == pin for name, pin in shell.HISTORICAL.items()),
             "original pipeline or qualification source changed")
     initial_implementation = implementation_identity(
         shell_real_os_profile=bool(args.shell_real_os_profile),
-        batch_fixture_profile=bool(args.batch_fixture_profile))
+        batch_fixture_profile=bool(args.batch_fixture_profile),
+        **({"aggregate_mutation_profile": True} if args.aggregate_mutation_profile else {}))
+    aggregate_binding, aggregate_complete = None, False
     saved_path, saved_argv = sys.path[:], sys.argv[:]
     sys.path.insert(0, str(source / "scripts"))
     try:
@@ -605,31 +618,52 @@ def main():
                         real_os_binding.activate(real_os.reopen(source, real_os_binding.private, before, output))
                     fs_binding.activate(reopen_filesystem(source, fs_binding.private, before, output),
                         reopen_view_fixtures(source, fs_binding.view_private, before, output))
-                    public_binding = contexts.enter_context(view_public.Binding(fs_binding.view_selection, output))
+                    if args.view_public_profile:
+                        public_binding = contexts.enter_context(view_public.Binding(fs_binding.view_selection, output))
                     entry = shell.load_module(source, "scripts/hia_native_rust_pipeline.py", "hia_native_rust_pipeline")
-                    required.append(contexts.enter_context(view_original.Binding(entry, public_binding, arguments)))
+                    if args.view_public_profile:
+                        required.append(contexts.enter_context(view_original.Binding(entry, public_binding, arguments)))
                     if args.batch_fixture_profile:
                         import hia_native_batch_fixture_copy_profile as batch_fixtures
-                        required.append(contexts.enter_context(batch_fixtures.Binding(
-                            entry, source, output, before, arguments)))
+                        batch_binding = contexts.enter_context(batch_fixtures.Binding(
+                            entry, source, output, before, arguments))
+                        required.append(batch_binding)
                     if real_os_binding is not None:
                         contexts.enter_context(real_os_binding.selection.bind_original(entry.r))
+                    if args.aggregate_mutation_profile:
+                        import hia_native_aggregate_mutation_profile as mutation_epochs
+                        aggregate_binding = contexts.enter_context(mutation_epochs.Binding(
+                            entry, source, output, before, arguments,
+                            (fs_binding.selection, fs_binding.view_selection, batch_binding.selection)))
+                        required.append(aggregate_binding)
                 else:
                     entry = pipeline
             sys.argv = [entry.__file__, *arguments]
-            result = entry.main()
+            result = entry.main() if aggregate_binding is None else aggregate_binding.capture_main()
             require(result == 0, "original selected pipeline entry failed")
             for chosen in required:
                 chosen.require_output()
         require(shell_profile.encoded(preparation.snapshot(source)) == shell_profile.encoded(before),
                 "complete original source changed during explicit profile execution")
+        aggregate_complete = True
         return result
     finally:
         sys.path[:], sys.argv[:] = saved_path, saved_argv
-        require(shell_profile.encoded(preparation.snapshot(source)) == shell_profile.encoded(before)
-                and implementation_identity(shell_real_os_profile=bool(args.shell_real_os_profile),
-                    batch_fixture_profile=bool(args.batch_fixture_profile)) == initial_implementation,
-                "original source or explicit observer implementation changed")
+        if aggregate_binding is None:
+            require(shell_profile.encoded(preparation.snapshot(source)) == shell_profile.encoded(before)
+                    and implementation_identity(shell_real_os_profile=bool(args.shell_real_os_profile),
+                        batch_fixture_profile=bool(args.batch_fixture_profile)) == initial_implementation,
+                    "original source or explicit observer implementation changed")
+        else:
+            def original_guard():
+                require(shell_profile.encoded(preparation.snapshot(source)) == shell_profile.encoded(before)
+                        and implementation_identity(shell_real_os_profile=bool(args.shell_real_os_profile),
+                            batch_fixture_profile=bool(args.batch_fixture_profile),
+                            aggregate_mutation_profile=True) == initial_implementation,
+                        "original source or explicit observer implementation changed")
+            aggregate_binding.final_source_guard(sys.exc_info()[1], original_guard)
+            if aggregate_complete:
+                aggregate_binding.publish_stdout()
 
 
 if __name__ == "__main__":
