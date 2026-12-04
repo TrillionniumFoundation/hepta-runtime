@@ -98,10 +98,13 @@ def main():
     started = time.monotonic()
     parser = argparse.ArgumentParser()
     parser.add_argument("--mode", choices=("serial", "parallel"), required=True)
+    parser.add_argument("--parent-overlap", action="store_true")
     parser.add_argument("--evidence", type=Path, required=True)
     parser.add_argument("--serial-evidence", type=Path)
     parser.add_argument("--manifest-sha256", required=True)
     args = parser.parse_args()
+    require(not args.parent_overlap or args.mode == "parallel",
+            "parent overlap requires the explicit parallel diagnostic arm")
     root = Path(__file__).resolve().parent
     manifest_raw = bounded_raw(root / "ab-manifest.json", 1 << 20)
     require(hashlib.sha256(manifest_raw).hexdigest() == args.manifest_sha256,
@@ -124,7 +127,8 @@ def main():
     deadline = started + SECONDS
     complete = False
     report = {"schema": "runtime.r8-complete-original-corpus-reader-ab-arm.v1", "status": "HOLD",
-              "mode": args.mode, "diagnostic_seconds": SECONDS, "cleanup_seconds": 3,
+              "mode": args.mode, "parent_materialization_overlap": args.parent_overlap,
+              "diagnostic_seconds": SECONDS, "cleanup_seconds": 3,
               "original_collector_whole_job_seconds": 900,
               "original_collector_qualified": False, "native_programs_reexecuted": False,
               "runtime": phase.HEAD, "tree": phase.TREE, "invocation": "47239181793-1",
@@ -162,6 +166,7 @@ def main():
                 previous = json.loads(previous_raw)
                 require(previous["status"] == "COMPLETE_FIXED_CORPUS_READER_ARM"
                         and previous["mode"] == "serial" and previous["selected_entry_returncode"] == 0
+                        and previous["parent_materialization_overlap"] is False
                         and previous["observer_manifest"] == pin(manifest_raw)
                         and previous["all_original_seals_equal_fixed_baseline"] is True,
                         "prior exact serial arm did not actually complete")
@@ -207,7 +212,8 @@ def main():
         dispatcher = load(dispatcher_raw, Path(original[0]), "actual_original_r8_dispatcher")
         selected, transformation, bindings = profile.selected_main(
             dispatcher, dispatcher_raw, raws["plan.json"], evidence,
-            evidence.path / "reader-execution", deadline, args.mode)
+            evidence.path / "reader-execution", deadline, args.mode,
+            parent_overlap=args.parent_overlap)
         report["explicit_dispatcher_successor"] = transformation
         stage_start = time.monotonic()
         try:

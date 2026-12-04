@@ -16,7 +16,8 @@ FILES = ("parallel_reader.py", "test_parallel_reader.py", "prepare.py", "frozen_
          "plan-original-v1.json", "derive_plan_v2.py", "frozen_batch_recipe.py",
          "plan-parent-materialization-v2.json", "derive_plan_v3.py",
          "frozen_hia_native_build.py", "frozen_hia_native_service_pipeline.py",
-         "frozen_hia_native_directory_service_build.py", "frozen_hia_native_workdir_service_build.py")
+         "frozen_hia_native_directory_service_build.py", "frozen_hia_native_workdir_service_build.py",
+         "test_parent_overlap.py", "test_parent_overlap_profile.py")
 def whole():
     result = {}
     for name in FILES:
@@ -51,7 +52,7 @@ with (evidence / "stdout").open("xb") as out, (evidence / "stderr").open("xb") a
         result["returncode"] = child.wait(timeout=3)
 result["elapsed_seconds"] = time.monotonic() - started
 result["source_after"] = whole()
-test_trees = [ast.parse((ROOT / name).read_bytes()) for name in ("test_parallel_reader.py", "test_reader_profile.py")]
+test_trees = [ast.parse((ROOT / name).read_bytes()) for name in ("test_parallel_reader.py", "test_reader_profile.py", "test_parent_overlap.py", "test_parent_overlap_profile.py")]
 expected = sorted(n.name for tree in test_trees for cls in tree.body if isinstance(cls, ast.ClassDef)
                   for n in cls.body if isinstance(n, ast.FunctionDef) and n.name.startswith("test_"))
 result["expected_test_methods"] = expected

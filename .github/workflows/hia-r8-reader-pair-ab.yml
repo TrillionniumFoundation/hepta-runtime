@@ -1,7 +1,7 @@
 name: Compare complete R8 reader groups on fixed original data
 on:
   push:
-    branches: ['evidence/hia-r8-original-reader-pair-ab-20261204-a0c846c577cc-v4']
+    branches: ['evidence/hia-r8-original-reader-pair-ab-20261204-a0c846c577cc-v5']
 permissions:
   contents: read
   actions: read
@@ -76,13 +76,13 @@ jobs:
         run: |
           "$RUNNER_TEMP/hia-native-python/bin/python3" -I -B observer/.github/scripts/r8_reader_ab/observe_ab.py \
             --mode serial --evidence "$RUNNER_TEMP/hia-r8-reader-serial" \
-            --manifest-sha256 b33e3c789c0d43194f06e27ed7b6f428082f1ff1db18c526a99f17523665132d
+            --manifest-sha256 92f7c671413ef22be413ab860a708a5ad9b259d7425a0f16ff108578250969af
       - name: Execute the same complete readers in two owned groups and compare every full value
         run: |
           "$RUNNER_TEMP/hia-native-python/bin/python3" -I -B observer/.github/scripts/r8_reader_ab/observe_ab.py \
-            --mode parallel --evidence "$RUNNER_TEMP/hia-r8-reader-parallel" \
+            --mode parallel --parent-overlap --evidence "$RUNNER_TEMP/hia-r8-reader-parallel" \
             --serial-evidence "$RUNNER_TEMP/hia-r8-reader-serial" \
-            --manifest-sha256 b33e3c789c0d43194f06e27ed7b6f428082f1ff1db18c526a99f17523665132d
+            --manifest-sha256 92f7c671413ef22be413ab860a708a5ad9b259d7425a0f16ff108578250969af
       - name: Retain complete values, owner receipts, streams, and exact restoration receipts
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02

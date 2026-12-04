@@ -34,10 +34,13 @@ def exact_file(path, blob, size):
 
 
 class Binding:
-    def __init__(self, entry, arguments, source, preparation, plan_raw, evidence, deadline, mode):
+    def __init__(self, entry, arguments, source, preparation, plan_raw, evidence, deadline, mode, *, parent_overlap=False):
         self.entry, self.source = entry, Path(source).absolute()
         self.preparation, self.evidence = preparation, Path(evidence).absolute()
         self.deadline, self.mode, self.calls = deadline, mode, 0
+        readers.require(type(parent_overlap) is bool and (not parent_overlap or mode == "parallel"),
+                        "parent overlap requires the explicit two-reader mode")
+        self.parent_overlap = parent_overlap
         readers.require(arguments and arguments[0] == "prepare",
                         "reader profile is restricted to the original seal prepare action")
         readers.require(Path(entry.__file__).absolute() == self.source / "scripts/hia_native_rust_pipeline.py",
@@ -72,7 +75,8 @@ class Binding:
             try:
                 self.receipt = readers.run(
                     self.program, output, report, self.evidence, inherited,
-                    self.preparation.Owner, self.owner_raw, mode=self.mode)
+                    self.preparation.Owner, self.owner_raw, mode=self.mode,
+                    **({"parent_overlap": True} if self.parent_overlap else {}))
             finally:
                 # Original cleanup is already complete before returning the
                 # clock to the outer observer; no independent cleanup window.
@@ -143,8 +147,11 @@ def transformed_main(original_source):
                  "native_qualification": False}
 
 
-def selected_main(module, original_source, plan_raw, directory, evidence, deadline, mode):
+def selected_main(module, original_source, plan_raw, directory, evidence, deadline, mode, *, parent_overlap=False):
+    readers.require(type(parent_overlap) is bool and (not parent_overlap or mode == "parallel"),
+                    "parent overlap requires the explicit two-reader mode")
     raw, transformation = transformed_main(original_source)
+    transformation["parent_materialization_overlap"] = parent_overlap
     original = module.main
     full_code = compile(original_source, original.__code__.co_filename, "exec",
                         dont_inherit=True, optimize=0)
@@ -158,7 +165,8 @@ def selected_main(module, original_source, plan_raw, directory, evidence, deadli
     readers.require(actual_raw == raw, "actual generated dispatcher source differs")
     captured = []
     def bind(entry, arguments, source, preparation):
-        binding = Binding(entry, arguments, source, preparation, plan_raw, evidence, deadline, mode)
+        binding = Binding(entry, arguments, source, preparation, plan_raw, evidence, deadline, mode,
+                          parent_overlap=parent_overlap)
         captured.append(binding)
         return binding
     namespace = dict(original.__globals__)
