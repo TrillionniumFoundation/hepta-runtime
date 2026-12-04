@@ -1,0 +1,11 @@
+# Four complete source scans, original fixed ABBA observation
+
+Runtime input: `0a7727ea05da105dc13269b87c437d8f38c682f3`, tree `73517c4b4313dad8d7eece4bd9d3463026717e01`. Diagnostic observer: `a9058367cfba777d7b372155e698b462a2a2bc83`. The original Actions run 47372805025, job 145179909539, succeeded without rerun.
+
+All four samples read all 25,418 selected files, 1,040,665,635 bytes, and compute full SHA-256 and Git blob hashes. All names, complete bytes and modes match the original whole baseline and terminal scan. The complete 6,815,299-byte inventory is identical in all four samples; the raw inventory and SOURCE.json can be reproduced byte for byte using the included reader and the frozen JSON representation. The original source files and read-only observations are retained; this does not replace a historical reader or introduce a cache.
+
+Original/fresh/fresh/original wall intervals were 6.245453550, 2.638084883, 2.648047019 and 6.130319462 seconds. Mean original/fresh is 2.341177489 for this warm, complete single-snapshot workload. Process CPU values are separately recorded in ABBA.json. The original owner finished in 31.548997452 seconds, exit 0, with ECHILD and 0.006994679 seconds cleanup inside the original 3 seconds. The job retained the original 840-second diagnostic child limit and 15-minute hosted limit.
+
+These are single-snapshot observations, not a complete materializer run or a native qualification. Historical readers, all complete snapshots, current/historical source domains, test bodies and qualification budgets have not been changed by this experiment. The full 15-minute native gate remains open. Extrapolating this ratio to all materializer layers would be unsupported because the physical roots and selected domains differ.
+
+The 7,255,807-byte original ZIP has SHA-256 ac0e523f0d91795ab31af860117cde1997e276a08dc684359e03fc1a513ff4b0. ZIP-READBACK.json records every original member's full bytes, CRC and SHA. INDEPENDENT-READBACK.json binds all part files, original reports and inventory equality. The gzip/base64 parts are storage encoding of original data only. No executable or credential is contained in the inventory data. The included restore reader does not execute materializers, native products or models.
