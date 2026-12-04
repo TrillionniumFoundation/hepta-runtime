@@ -1,0 +1,51 @@
+name: Inventory fixed original bytes ZIP completely
+on:
+  push:
+    branches:
+      - evidence/hia-r8-bytes-original-stream-inventory-20261204-a0c846c577cc-v1
+permissions:
+  contents: read
+  actions: read
+jobs:
+  read:
+    name: Inventory one fixed bytes ZIP without interpreting results
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 1
+          persist-credentials: false
+          sparse-checkout: |
+            .github/scripts/read_fixed_bytes_inventory.py
+            .github/scripts/test_fixed_bytes_inventory.py
+            .github/scripts/transport_original_artifact.py
+          sparse-checkout-cone-mode: false
+      - name: Verify the complete fixed reader sources
+        run: |
+          printf '%s\n' '9a9ef0f3a5fbd639fb4ffc83eb27db482141ca42b099ad3d787e71c2387dc3a9  .github/scripts/read_fixed_bytes_inventory.py' '680f007208ac14231aff021325e729c75ac7197daeabcf8e6c88537baa176c2f  .github/scripts/test_fixed_bytes_inventory.py' 'c4763fbe6e8c3aecf807c719690412bc5f24183e37ffbc1bead3dc1fc9b85e0d  .github/scripts/transport_original_artifact.py' | sha256sum --check
+      - name: Check fixed data-only reader boundaries
+        run: |
+          mkdir -m 700 "$RUNNER_TEMP/fixed-bytes-reader-controls"
+          timeout --signal=TERM --kill-after=3s 60s python3 -I -B .github/scripts/test_fixed_bytes_inventory.py >"$RUNNER_TEMP/fixed-bytes-reader-controls/stdout" 2>"$RUNNER_TEMP/fixed-bytes-reader-controls/stderr"
+      - name: Stream every original ZIP member and retain the complete inventory
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: >-
+          python3 -I -B .github/scripts/read_fixed_bytes_inventory.py
+          --output "$RUNNER_TEMP/fixed-bytes-success-readback"
+      - name: Retain complete data-only inventory and unchanged API bindings
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: hia-fixed-original-bytes-stream-inventory-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/fixed-bytes-reader-controls/
+            ${{ runner.temp }}/fixed-bytes-success-readback/*.json
+            ${{ runner.temp }}/fixed-bytes-success-readback/*.stderr
+            ${{ runner.temp }}/fixed-bytes-success-readback/selected/
+          include-hidden-files: true
+          if-no-files-found: error
+          compression-level: 6
+          retention-days: 14
