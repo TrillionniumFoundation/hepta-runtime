@@ -1,0 +1,89 @@
+{
+  "branch": "evidence/hia-r8-original-reader-job900-20261204-a0c846c577cc-v1",
+  "budgets": {
+    "all_use_actual_job_deadline": true,
+    "api_absolute_seconds": 15,
+    "job_timeout_minutes": 15,
+    "original_collector_job_seconds": 900,
+    "result_per_group_bytes": 67108864,
+    "result_total_bytes": 134217728,
+    "single_reader_cleanup_seconds": 3
+  },
+  "candidate": {
+    "added": 7,
+    "branch": "evidence/hia-r8-original-reader-job900-20261204-a0c846c577cc-v1",
+    "commit": "a02ac3c02af21e49dd51cbb7d577b70fd86a5c38",
+    "exact_paths": 8,
+    "fresh_branch_status": "404_NOT_CREATED",
+    "modified": 1,
+    "published": false,
+    "sole_parent": "855cae987c8d8938091a353a11d08e9dd827341f",
+    "tree": "f0f8dc929a10de29babba4cc9589e1a7fcb2419d"
+  },
+  "failed_prior_runs_preserved": true,
+  "handoff": {
+    "bytes": 255580,
+    "git_blob": "ff8597fc79fb5de0fcb7db4b5ea37eac059e35e5",
+    "sha256": "8f7d14ccd2437b90baa80ab4d82b891faa10136c665e34c158f05ff124f4a838"
+  },
+  "not_a_new_general_native_experiment": true,
+  "publication": [
+    {
+      "action": "fresh_read_ref",
+      "if_head_is_candidate": "reuse_and_follow_only_existing_exact_run",
+      "if_head_is_unexpected": "HOLD"
+    },
+    {
+      "action": "create_ref_at_base",
+      "only_if": "exact_ref_missing",
+      "sha": "855cae987c8d8938091a353a11d08e9dd827341f"
+    },
+    {
+      "action": "fresh_read_base_ref",
+      "require": "855cae987c8d8938091a353a11d08e9dd827341f"
+    },
+    {
+      "action": "update_ref_once",
+      "expected_sha": "855cae987c8d8938091a353a11d08e9dd827341f",
+      "force": false,
+      "sha": "a02ac3c02af21e49dd51cbb7d577b70fd86a5c38"
+    },
+    {
+      "action": "fresh_read_candidate_ref",
+      "require": "a02ac3c02af21e49dd51cbb7d577b70fd86a5c38"
+    },
+    {
+      "action": "follow_exact_workflow_only",
+      "event": "push",
+      "head_sha": "a02ac3c02af21e49dd51cbb7d577b70fd86a5c38",
+      "no_rerun_on_acknowledgement_ambiguity": true,
+      "workflow": ".github/workflows/r8-original-artifact-continuation.yml"
+    }
+  ],
+  "repository_full_name": "TrillionniumFoundation/hepta-runtime",
+  "root_review": null,
+  "schema": "hepta.runtime.original-collector-single-publication-request.v1",
+  "scope": {
+    "F23_or_R9_qualified": false,
+    "current_installed_distribution": "fc526f913dc38bbeca037711df48863363449f92",
+    "current_installed_source": "f407afdc6c19bc08ad8d87441ebac761e1fffa55",
+    "future_R9_owner_pin": null,
+    "old_api_or_native_results_relabelled": false,
+    "original_cancelled_job": 144768560732,
+    "original_cancelled_run": 47250918343,
+    "original_compiler": "d3e2c90173cf733e42b299d0c4274df4b593a12f",
+    "original_invocation": "47239181793-1",
+    "runtime": "6f91f697f1025281f428267b1a871d46bc71fdec",
+    "runtime_tree": "16636b86ff8632d18444d9ff1b61c54b88cd8726"
+  },
+  "source_custody": {
+    "commit": "60c8049eb106fa369ae45ab168b6134d63ec5156",
+    "tree": "c33c9de3703bbfa827fd3bddf8bef206fabd1178"
+  },
+  "status": "SOURCE_REVIEW_PENDING_NOT_LAUNCHED",
+  "unqualified": [
+    "actual_original900",
+    "future_R9_owner",
+    "F23_native_or_install"
+  ]
+}
