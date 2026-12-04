@@ -3,7 +3,7 @@ name: R8 original batch and bytes continuation with strict installed provenance
 on:
   push:
     branches:
-      - evidence/hia-r8-original-batch-bytes-continuation-20261204-a0c846c577cc-v1
+      - evidence/hia-r8-original-batch-bytes-continuation-20261204-a0c846c577cc-v2
 
 permissions:
   contents: read
@@ -292,12 +292,12 @@ jobs:
           printf '%s\n' \
             '485ade63bf986f406de2c2922f8b3d7260c07fea5b2b5322a05e86991563eaa9  observer/.github/scripts/r8_original_successor/continuation_control.py' \
             'd78d7b4372a2d4cffabb1a6e301693ed0f6ae010f4c29e45a5db87d15b630874  observer/.github/scripts/r8_original_successor/continuation_identity.py' \
-            '3c4a36c0d87b900a46a20b19b3ba4d8b3ad868a06fc53baac663ad1910fbd5ab  observer/.github/scripts/r8_original_successor/batch_continuation_profile.py' \
-            '8245111808107ef8152356ca0a76445702d95c403b5c561fe26afd3fda2592ab  observer/.github/scripts/r8_original_successor/deployment-manifest.json' \
+            '77b1d32e5a6785c76cefdeef8d2787a70614d8f014211de96f33f2018435b75d  observer/.github/scripts/r8_original_successor/batch_continuation_profile.py' \
+            '62fc3b8056d1772ba2a86eecb8f46816d9f38a5ca9cc1a700770ba1767f24fe9  observer/.github/scripts/r8_original_successor/deployment-manifest.json' \
             | sha256sum --check --strict
           python3 -I -B observer/.github/scripts/r8_original_successor/continuation_control.py prepare \
             --manifest "$GITHUB_WORKSPACE/observer/.github/scripts/r8_original_successor/deployment-manifest.json" \
-            --manifest-sha256 8245111808107ef8152356ca0a76445702d95c403b5c561fe26afd3fda2592ab \
+            --manifest-sha256 62fc3b8056d1772ba2a86eecb8f46816d9f38a5ca9cc1a700770ba1767f24fe9 \
             --runtime "$GITHUB_WORKSPACE/runtime" \
             --observer "$GITHUB_WORKSPACE/observer/.github/scripts/r8_original_successor" \
             --reader "$RUNNER_TEMP/hia-original900-proof" \
@@ -513,12 +513,12 @@ jobs:
           printf '%s\n' \
             '485ade63bf986f406de2c2922f8b3d7260c07fea5b2b5322a05e86991563eaa9  observer/.github/scripts/r8_original_successor/continuation_control.py' \
             'd78d7b4372a2d4cffabb1a6e301693ed0f6ae010f4c29e45a5db87d15b630874  observer/.github/scripts/r8_original_successor/continuation_identity.py' \
-            '3c4a36c0d87b900a46a20b19b3ba4d8b3ad868a06fc53baac663ad1910fbd5ab  observer/.github/scripts/r8_original_successor/batch_continuation_profile.py' \
-            '8245111808107ef8152356ca0a76445702d95c403b5c561fe26afd3fda2592ab  observer/.github/scripts/r8_original_successor/deployment-manifest.json' \
+            '77b1d32e5a6785c76cefdeef8d2787a70614d8f014211de96f33f2018435b75d  observer/.github/scripts/r8_original_successor/batch_continuation_profile.py' \
+            '62fc3b8056d1772ba2a86eecb8f46816d9f38a5ca9cc1a700770ba1767f24fe9  observer/.github/scripts/r8_original_successor/deployment-manifest.json' \
             | sha256sum --check --strict
           python3 -I -B observer/.github/scripts/r8_original_successor/continuation_control.py prepare \
             --manifest "$GITHUB_WORKSPACE/observer/.github/scripts/r8_original_successor/deployment-manifest.json" \
-            --manifest-sha256 8245111808107ef8152356ca0a76445702d95c403b5c561fe26afd3fda2592ab \
+            --manifest-sha256 62fc3b8056d1772ba2a86eecb8f46816d9f38a5ca9cc1a700770ba1767f24fe9 \
             --runtime "$GITHUB_WORKSPACE/runtime" \
             --observer "$GITHUB_WORKSPACE/observer/.github/scripts/r8_original_successor" \
             --reader "$RUNNER_TEMP/hia-original900-proof" \
@@ -736,12 +736,12 @@ jobs:
           printf '%s\n' \
             '485ade63bf986f406de2c2922f8b3d7260c07fea5b2b5322a05e86991563eaa9  observer/.github/scripts/r8_original_successor/continuation_control.py' \
             'd78d7b4372a2d4cffabb1a6e301693ed0f6ae010f4c29e45a5db87d15b630874  observer/.github/scripts/r8_original_successor/continuation_identity.py' \
-            '3c4a36c0d87b900a46a20b19b3ba4d8b3ad868a06fc53baac663ad1910fbd5ab  observer/.github/scripts/r8_original_successor/batch_continuation_profile.py' \
-            '8245111808107ef8152356ca0a76445702d95c403b5c561fe26afd3fda2592ab  observer/.github/scripts/r8_original_successor/deployment-manifest.json' \
+            '77b1d32e5a6785c76cefdeef8d2787a70614d8f014211de96f33f2018435b75d  observer/.github/scripts/r8_original_successor/batch_continuation_profile.py' \
+            '62fc3b8056d1772ba2a86eecb8f46816d9f38a5ca9cc1a700770ba1767f24fe9  observer/.github/scripts/r8_original_successor/deployment-manifest.json' \
             | sha256sum --check --strict
           python3 -I -B observer/.github/scripts/r8_original_successor/continuation_control.py prepare \
             --manifest "$GITHUB_WORKSPACE/observer/.github/scripts/r8_original_successor/deployment-manifest.json" \
-            --manifest-sha256 8245111808107ef8152356ca0a76445702d95c403b5c561fe26afd3fda2592ab \
+            --manifest-sha256 62fc3b8056d1772ba2a86eecb8f46816d9f38a5ca9cc1a700770ba1767f24fe9 \
             --runtime "$GITHUB_WORKSPACE/runtime" \
             --observer "$GITHUB_WORKSPACE/observer/.github/scripts/r8_original_successor" \
             --reader "$RUNNER_TEMP/hia-original900-proof" \
@@ -987,12 +987,12 @@ jobs:
           printf '%s\n' \
             '485ade63bf986f406de2c2922f8b3d7260c07fea5b2b5322a05e86991563eaa9  observer/.github/scripts/r8_original_successor/continuation_control.py' \
             'd78d7b4372a2d4cffabb1a6e301693ed0f6ae010f4c29e45a5db87d15b630874  observer/.github/scripts/r8_original_successor/continuation_identity.py' \
-            '3c4a36c0d87b900a46a20b19b3ba4d8b3ad868a06fc53baac663ad1910fbd5ab  observer/.github/scripts/r8_original_successor/batch_continuation_profile.py' \
-            '8245111808107ef8152356ca0a76445702d95c403b5c561fe26afd3fda2592ab  observer/.github/scripts/r8_original_successor/deployment-manifest.json' \
+            '77b1d32e5a6785c76cefdeef8d2787a70614d8f014211de96f33f2018435b75d  observer/.github/scripts/r8_original_successor/batch_continuation_profile.py' \
+            '62fc3b8056d1772ba2a86eecb8f46816d9f38a5ca9cc1a700770ba1767f24fe9  observer/.github/scripts/r8_original_successor/deployment-manifest.json' \
             | sha256sum --check --strict
           python3 -I -B observer/.github/scripts/r8_original_successor/continuation_control.py prepare \
             --manifest "$GITHUB_WORKSPACE/observer/.github/scripts/r8_original_successor/deployment-manifest.json" \
-            --manifest-sha256 8245111808107ef8152356ca0a76445702d95c403b5c561fe26afd3fda2592ab \
+            --manifest-sha256 62fc3b8056d1772ba2a86eecb8f46816d9f38a5ca9cc1a700770ba1767f24fe9 \
             --runtime "$GITHUB_WORKSPACE/runtime" \
             --observer "$GITHUB_WORKSPACE/observer/.github/scripts/r8_original_successor" \
             --reader "$RUNNER_TEMP/hia-original900-proof" \

@@ -12,7 +12,7 @@ does not qualify a native case, transfer an earlier PASS, or change a budget.
 from __future__ import annotations
 
 import argparse
-from contextlib import ExitStack
+from contextlib import ExitStack, contextmanager
 import hashlib
 import os
 from pathlib import Path
@@ -243,6 +243,65 @@ def reopen_view_fixtures(source, private, inventory, data):
     return selection
 
 
+@contextmanager
+def bind_filesystem_original_callback(qualification, filesystem_record, view_record):
+    """Connect the two held record owners for the original filesystem caller."""
+    adapter = sys.modules.get(filesystem.MODULE)
+    require(adapter is not None and qualification.record_check is view_record
+            and filesystem_record is not view_record,
+            "combined filesystem/view callback owners are missing")
+    original = adapter.execute_original
+    active = True
+
+    def owned():
+        require(active and sys.modules.get(filesystem.MODULE) is adapter
+                and adapter.execute_original is execute
+                and qualification.record_check is view_record,
+                "combined filesystem/view callback ownership changed")
+        rust = sys.modules.get("compare_hia_runtime_rust")
+        require(rust is None or rust.record_check is view_record,
+                "combined original filesystem caller alias changed")
+
+    def execute(source, output, report, rustc, callback, completed):
+        owned()
+        # The admitted view wrapper delegates filesystem commands to this
+        # exact filesystem owner. Unknown callbacks still reach the original
+        # filesystem allowlist unchanged and are refused by that owner.
+        selected_callback = filesystem_record if callback is view_record else callback
+        try:
+            result = original(source, output, report, rustc, selected_callback, completed)
+        except BaseException as primary:
+            try:
+                owned()
+            except BaseException as secondary:
+                BaseException.add_note(primary, "Filesystem callback ownership: " + repr(secondary))
+            raise
+        owned()
+        return result
+
+    adapter.execute_original = execute
+    primary = None
+    try:
+        owned()
+        yield
+    except BaseException as error:
+        primary = error
+        raise
+    finally:
+        failure = None
+        try:
+            owned()
+        except BaseException as error:
+            failure = error
+        if adapter.execute_original is execute:
+            adapter.execute_original = original
+        active = False
+        if failure is not None:
+            if primary is None:
+                raise failure
+            BaseException.add_note(primary, "Filesystem callback restoration: " + repr(failure))
+
+
 class FilesystemBinding:
     """Admit the original source first; retain every original reader invocation."""
 
@@ -270,7 +329,10 @@ class FilesystemBinding:
             # wrapper delegates every other command to that exact owner.
             binding.enter_context(selection.bind(self.pipeline.q))
             if self.view_fixture_profile:
+                filesystem_record = self.pipeline.q.record_check
                 binding.enter_context(view_selection.bind(self.pipeline.q))
+                binding.enter_context(bind_filesystem_original_callback(
+                    self.pipeline.q, filesystem_record, self.pipeline.q.record_check))
         except BaseException:
             binding.__exit__(*sys.exc_info())
             raise

@@ -591,6 +591,11 @@ def verified_original_module(selection, name):
 def clone_module(original):
     selected = types.ModuleType(original.__name__)
     selected.__dict__.update(original.__dict__)
+    # CPython creates this cache when a completed pipe object is finalized.
+    # Own a fresh registry before the exact namespace snapshot; never share
+    # the original module's cache. Only the ignored-warning version marker
+    # may be retained, and its identity and shape are checked at context exit.
+    selected.__dict__["__warningregistry__"] = {}
     for name, value in list(selected.__dict__.items()):
         if isinstance(value, types.FunctionType) and value.__globals__ is original.__dict__:
             fn = types.FunctionType(value.__code__, selected.__dict__, value.__name__,
@@ -676,6 +681,11 @@ def bind(selection, entry=None):
                 require(set(module.__dict__) == set(namespace)
                         and all(module.__dict__[key] is value for key, value in namespace.items()),
                         "selected module namespace changed: " + name)
+                registry = module.__dict__["__warningregistry__"]
+                require(type(registry) is dict and (not registry or
+                        (set(registry) == {"version"} and type(registry["version"]) is int
+                         and registry["version"] >= 0)),
+                        "selected warning registry changed: " + name)
                 for key, (fn, code, defaults, keyword, annotations) in functions[name].items():
                     require(code_identity(fn.__code__) == code and fn.__defaults__ == defaults
                             and fn.__kwdefaults__ == keyword and fn.__annotations__ == annotations,
