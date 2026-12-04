@@ -1,0 +1,18 @@
+{
+  "schema": "hepta.runtime.r9-filesystem-view-callback-exact-successor.v1",
+  "path": ".github/scripts/hia_native_observer_pipeline.py",
+  "edits": [
+    {
+      "after": "from contextlib import ExitStack, contextmanager\n",
+      "before": "from contextlib import ExitStack\n"
+    },
+    {
+      "after": "@contextmanager\ndef bind_filesystem_original_callback(qualification, filesystem_record, view_record):\n    \"\"\"Connect the two held record owners for the original filesystem caller.\"\"\"\n    adapter = sys.modules.get(filesystem.MODULE)\n    require(adapter is not None and qualification.record_check is view_record\n            and filesystem_record is not view_record,\n            \"combined filesystem/view callback owners are missing\")\n    original = adapter.execute_original\n    active = True\n\n    def owned():\n        require(active and sys.modules.get(filesystem.MODULE) is adapter\n                and adapter.execute_original is execute\n                and qualification.record_check is view_record,\n                \"combined filesystem/view callback ownership changed\")\n        rust = sys.modules.get(\"compare_hia_runtime_rust\")\n        require(rust is None or rust.record_check is view_record,\n                \"combined original filesystem caller alias changed\")\n\n    def execute(source, output, report, rustc, callback, completed):\n        owned()\n        # The admitted view wrapper delegates filesystem commands to this\n        # exact filesystem owner. Unknown callbacks still reach the original\n        # filesystem allowlist unchanged and are refused by that owner.\n        selected_callback = filesystem_record if callback is view_record else callback\n        try:\n            result = original(source, output, report, rustc, selected_callback, completed)\n        except BaseException as primary:\n            try:\n                owned()\n            except BaseException as secondary:\n                BaseException.add_note(primary, \"Filesystem callback ownership: \" + repr(secondary))\n            raise\n        owned()\n        return result\n\n    adapter.execute_original = execute\n    primary = None\n    try:\n        owned()\n        yield\n    except BaseException as error:\n        primary = error\n        raise\n    finally:\n        failure = None\n        try:\n            owned()\n        except BaseException as error:\n            failure = error\n        if adapter.execute_original is execute:\n            adapter.execute_original = original\n        active = False\n        if failure is not None:\n            if primary is None:\n                raise failure\n            BaseException.add_note(primary, \"Filesystem callback restoration: \" + repr(failure))\n\n\nclass FilesystemBinding:\n",
+      "before": "class FilesystemBinding:\n"
+    },
+    {
+      "after": "            if self.view_fixture_profile:\n                filesystem_record = self.pipeline.q.record_check\n                binding.enter_context(view_selection.bind(self.pipeline.q))\n                binding.enter_context(bind_filesystem_original_callback(\n                    self.pipeline.q, filesystem_record, self.pipeline.q.record_check))\n",
+      "before": "            if self.view_fixture_profile:\n                binding.enter_context(view_selection.bind(self.pipeline.q))\n"
+    }
+  ]
+}
