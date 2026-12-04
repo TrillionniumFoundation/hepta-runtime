@@ -69,6 +69,8 @@ pub(crate) enum HttpBoundError {
 pub(crate) struct WireEvidence {
     pub(crate) count_request: Option<Value>,
     pub(crate) generation_request: Option<Value>,
+    pub(crate) count_attempted: bool,
+    pub(crate) generation_attempted: bool,
     pub(crate) count_request_bytes: Vec<u8>,
     pub(crate) generation_request_bytes: Vec<u8>,
     pub(crate) count_response: Vec<u8>,
@@ -236,13 +238,15 @@ impl<T: HttpTransport> BoundedResponses<T> {
                 self.deadline,
             )
             .await?;
-            match admitted_identity {
+            match admitted_identity.as_ref() {
                 Some(previous) if previous != &identity => return Err(HttpBoundError::ChangedIdentity),
                 Some(_) => {}
                 None => *admitted_identity = Some(identity.clone()),
             }
             guard.evidence.lock().map_err(|_| HttpBoundError::StreamEvidence)?
                 .count_request_bytes = exact_json_bytes(&count_request)?;
+            guard.evidence.lock().map_err(|_| HttpBoundError::StreamEvidence)?
+                .count_attempted = true;
             let count_response = within(self.deadline, self.transport.execute(count_request))
                 .await?
                 .map_err(|_| HttpBoundError::Transport)?;
@@ -279,6 +283,8 @@ impl<T: HttpTransport> BoundedResponses<T> {
                 .generation_request_bytes = exact_json_bytes(&generation_request)?;
             // Deliberately bypass EndpointSession's retry loop. A transport
             // error consumes this attempt and leaves the reservation held.
+            guard.evidence.lock().map_err(|_| HttpBoundError::StreamEvidence)?
+                .generation_attempted = true;
             let response = within(self.deadline, self.transport.stream(generation_request))
                 .await?
                 .map_err(|_| HttpBoundError::Transport)?;
@@ -442,6 +448,11 @@ pub(crate) struct Completion {
 }
 
 impl PendingResponse<'_> {
+    pub(crate) fn response_metadata(&self) -> Result<(http::StatusCode, HeaderMap), HttpBoundError> {
+        let response = self.response.as_ref().ok_or(HttpBoundError::StreamEvidence)?;
+        Ok((response.status, response.headers.clone()))
+    }
+
     pub(crate) async fn finish(mut self) -> Result<Completion, HttpBoundError> {
         let result = self.read_bound_terminal().await;
         match result {

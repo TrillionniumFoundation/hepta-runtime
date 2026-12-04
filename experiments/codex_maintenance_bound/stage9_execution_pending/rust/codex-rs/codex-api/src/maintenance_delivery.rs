@@ -62,6 +62,7 @@ pub(crate) fn construct(
         || recovery.generation_admitted
         || recovery.completed_requests == 0
         || recovery.held_or_charged > 125_000
+        || !evidence.count_attempted || !evidence.generation_attempted
         || !evidence.completed
         || evidence.failure.is_some()
         || journal.is_empty()

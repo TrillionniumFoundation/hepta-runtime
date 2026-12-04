@@ -46,6 +46,8 @@ fn fixture() -> (CellIdentity, CellJournal, Vec<u8>, WireEvidence, Completion) {
             "model":"gpt-6.1-sol","status":"in_progress"}}),
         json!({"type":"response.completed","response":terminal})).into_bytes();
     let evidence = WireEvidence {
+        count_attempted: true,
+        generation_attempted: true,
         count_request: Some(count_request.clone()),
         generation_request: Some(reservation.wire_body().clone()),
         count_request_bytes: serde_json::to_vec_pretty(&count_request).unwrap(),
