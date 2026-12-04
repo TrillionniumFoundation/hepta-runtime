@@ -257,6 +257,155 @@ def export_reports(source, output, *, installed_9e=False, final_7ae=False):
         return records
 
 
+def final_7ae_chunk_members(archive, output):
+    """Index the fixed allowlist before refusing its unchanged total bound."""
+    members = archive.infolist()
+    require(len(members) <= 100000, "archive directory exceeds reader bound")
+    names = [row.filename for row in members]
+    require(len(names) == len(set(names)), "duplicate ZIP member")
+    index = []
+    for row in members:
+        name = row.filename
+        require(len(name) <= 4096 and not name.startswith(("/", "\\"))
+                and "\\" not in name and all(part not in ("", ".", "..")
+                for part in name.rstrip("/").split("/")), "unsafe ZIP member name")
+        mode = row.external_attr >> 16
+        require(not stat.S_ISLNK(mode), "ZIP symlink is not admissible")
+        index.append({"name": name, "bytes": row.file_size,
+                      "compressed_bytes": row.compress_size, "zip_crc32": f"{row.CRC:08x}"})
+    # Stream the JSON encoding of metadata too; never serialize a report's
+    # complete uncompressed payload. This file survives an aggregate refusal.
+    with (output / "central-directory.json").open("xb") as destination:
+        encoder = json.JSONEncoder(indent=2, sort_keys=True, allow_nan=False)
+        for piece in encoder.iterencode(index):
+            destination.write(piece.encode())
+        destination.write(b"\n")
+    chosen = [row for row in members if not row.is_dir() and row.filename in FINAL_7AE_MEMBERS]
+    cumulative = 0
+    sizes = []
+    for info in chosen:
+        cumulative += info.file_size
+        sizes.append({"original_name": info.filename, "bytes": info.file_size,
+                      "compressed_bytes": info.compress_size, "zip_crc32": f"{info.CRC:08x}",
+                      "cumulative_selected_bytes": cumulative})
+    missing = sorted(FINAL_7AE_REQUIRED - set(names))
+    bounds = {"schema": "hepta.original-final7ae-chunk-selection.v1",
+              "selection_profile": "fixed-original-final-7ae-chunks",
+              "selected_members": sizes, "selected_member_count": len(chosen),
+              "selected_total_bytes": cumulative, "aggregate_byte_limit": TOTAL_SELECTED_BYTES,
+              "output_chunk_byte_limit": MEMBER_BYTES, "selected_member_limit": MAX_SELECTED_MEMBERS,
+              "required_missing": missing,
+              "members_above_default_member_bound": [row for row in sizes
+                  if row["bytes"] > MEMBER_BYTES or row["compressed_bytes"] > MEMBER_BYTES],
+              "aggregate_excess_bytes": max(0, cumulative - TOTAL_SELECTED_BYTES),
+              "first_aggregate_crossing": next((row for row in sizes
+                  if row["cumulative_selected_bytes"] > TOTAL_SELECTED_BYTES), None),
+              "selected_payloads_opened_at_preflight": 0}
+    (output / "selection-bounds.json").write_bytes(encoded(bounds))
+    require(FINAL_7AE_ROOT_REPORT in names, "original outer report is absent")
+    require(not missing, "final-7ae required original reports are absent")
+    require(len(chosen) <= MAX_SELECTED_MEMBERS, "selected report count exceeds reader bound")
+    require(cumulative <= TOTAL_SELECTED_BYTES, "selected original reports exceed aggregate byte bound")
+    return chosen
+
+
+def copy_original_member_chunks(archive, info, output, selected, position, aggregate_before):
+    """Copy one original ZIP member to EOF; publish metadata only after CRC."""
+    stem = f"{position:03d}-" + info.filename.rsplit("/", 1)[-1]
+    large = info.file_size > MEMBER_BYTES
+    count = written = 0
+    digest = hashlib.sha256()
+    chunks, created = [], []
+    current = None
+    current_path = current_digest = None
+    current_bytes = 0
+
+    def close_chunk():
+        nonlocal current
+        current.close()
+        chunks.append({"index": len(chunks), "offset": written - current_bytes,
+                       "output": str(current_path.relative_to(output)),
+                       "bytes": current_bytes, "sha256": current_digest.hexdigest()})
+        current = None
+
+    try:
+        with archive.open(info) as original:
+            while part := original.read(65536):
+                count += len(part)
+                require(count <= info.file_size, "selected original member grew")
+                require(aggregate_before + count <= TOTAL_SELECTED_BYTES,
+                        "selected original reports exceed live aggregate byte bound")
+                digest.update(part)
+                at = 0
+                while at < len(part):
+                    if current is None:
+                        name = stem + (f".chunk-{len(chunks):03d}" if large else "")
+                        current_path = selected / name
+                        current = current_path.open("xb")
+                        created.append(current_path)
+                        current_digest = hashlib.sha256()
+                        current_bytes = 0
+                    amount = min(MEMBER_BYTES - current_bytes, len(part) - at)
+                    piece = memoryview(part)[at:at + amount]
+                    current.write(piece)
+                    current_digest.update(piece)
+                    current_bytes += amount
+                    written += amount
+                    at += amount
+                    if current_bytes == MEMBER_BYTES:
+                        close_chunk()
+            # ZipExtFile validates CRC while reading through the original EOF.
+            require(count == info.file_size, "selected original member length differs")
+        if current is not None:
+            close_chunk()
+        if count == 0:
+            empty = selected / stem
+            with empty.open("xb"):
+                pass
+            created.append(empty)
+        require(written == count, "selected original copy length differs")
+        record = {"original_name": info.filename, "bytes": count,
+                  "sha256": digest.hexdigest(), "zip_crc32": f"{info.CRC:08x}"}
+        if large:
+            require(chunks and sum(row["bytes"] for row in chunks) == count
+                    and all(0 < row["bytes"] <= MEMBER_BYTES for row in chunks),
+                    "selected original chunk layout differs")
+            record["chunks"] = chunks
+        else:
+            require(len(created) == 1, "small original report output count differs")
+            record["output"] = str(created[0].relative_to(output))
+        return record
+    except Exception as error:
+        if current is not None:
+            try:
+                current.close()
+            except Exception as cleanup_error:
+                error.add_note("selected member cleanup close failed: "
+                               f"{type(cleanup_error).__name__}: {cleanup_error}")
+        for path in created:
+            try:
+                path.unlink(missing_ok=True)
+            except Exception as cleanup_error:
+                error.add_note(f"selected member cleanup unlink failed for {path.name}: "
+                               f"{type(cleanup_error).__name__}: {cleanup_error}")
+        raise
+
+
+def export_final_7ae_chunks(source, output):
+    """Fixed final7ae allowlist only; never inspect or expand a nested tar."""
+    with zipfile.ZipFile(source) as archive:
+        chosen = final_7ae_chunk_members(archive, output)
+        selected = output / "selected"
+        selected.mkdir(mode=0o700)
+        records = []
+        aggregate = 0
+        for position, info in enumerate(chosen):
+            row = copy_original_member_chunks(archive, info, output, selected, position, aggregate)
+            aggregate += row["bytes"]
+            records.append(row)
+        return records
+
+
 class NoRedirect(urllib.request.HTTPRedirectHandler):
     def redirect_request(self, request, response, code, message, headers, newurl):
         return None
@@ -274,15 +423,18 @@ def main(argv=None):
                         help="read only the fixed original 9e installed-campaign artifact")
     parser.add_argument('--final-7ae', action='store_true',
                         help='read only the fixed completed original 7ae aggregate artifact')
+    parser.add_argument('--final-7ae-chunks', action='store_true',
+                        help='stream only the fixed original 7ae reports into bounded chunks')
     args = parser.parse_args(argv)
-    require(not (args.installed_9e and args.final_7ae), 'original selection profiles are mutually exclusive')
+    require(sum((args.installed_9e, args.final_7ae, args.final_7ae_chunks)) <= 1,
+            'original selection profiles are mutually exclusive')
     require(re.fullmatch(r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+", args.repository) is not None,
             "invalid repository")
     require(re.fullmatch(r"[0-9a-f]{40}", args.expected_head) is not None, "invalid source head")
     require(0 < args.expected_size <= 8 * 1024**3, "archive exceeds explicit eight-GiB reader bound")
     if args.installed_9e:
         require_installed_9e_identity(args)
-    if args.final_7ae:
+    if args.final_7ae or args.final_7ae_chunks:
         require_final_7ae_identity(args)
     token = os.environ.get("GITHUB_TOKEN")
     require(bool(token), "Actions read token is required")
@@ -333,11 +485,16 @@ def main(argv=None):
                             "original archive HTTP byte count differs")
                 report["archive"] = copy_verified(original, archive, args.expected_size, args.expected_sha256)
             report["whole_zip_digest_verified"] = True
-            report["selected_members"] = export_reports(
-                archive, output, installed_9e=args.installed_9e, final_7ae=args.final_7ae)
-            if args.final_7ae:
+            if args.final_7ae_chunks:
+                report["selection_profile"] = "fixed-original-final-7ae-chunks"
+                report["selected_members"] = export_final_7ae_chunks(archive, output)
+            else:
+                report["selected_members"] = export_reports(
+                    archive, output, installed_9e=args.installed_9e, final_7ae=args.final_7ae)
+            if args.final_7ae or args.final_7ae_chunks:
                 selected_names = {row['original_name'] for row in report['selected_members']}
-                report['selection_profile'] = 'fixed-original-final-7ae'
+                report['selection_profile'] = ('fixed-original-final-7ae-chunks'
+                    if args.final_7ae_chunks else 'fixed-original-final-7ae')
                 report['allowlisted_members'] = sorted(FINAL_7AE_MEMBERS)
                 report['absent_allowlisted_members'] = sorted(FINAL_7AE_MEMBERS - selected_names)
                 report['zip_crc_scope'] = 'selected_original_members_read_to_eof'
@@ -356,6 +513,8 @@ def main(argv=None):
         report["status"] = "READ_COMPLETE"
     except Exception as error:
         report["error"] = {"type": type(error).__name__, "message": str(error)[:1000]}
+        if getattr(error, "__notes__", None):
+            report["error"]["notes"] = list(error.__notes__)
         raise
     finally:
         (output / "readback.json").write_bytes(encoded(report))

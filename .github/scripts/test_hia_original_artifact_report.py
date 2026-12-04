@@ -291,5 +291,248 @@ class Final7aeOriginalArtifactControls(unittest.TestCase):
             self.assertFalse(name.endswith((".stdin", ".py", ".hepta", ".rs", ".zst", ".hiapack")))
 
 
+class Final7aeChunkedOriginalArtifactControls(unittest.TestCase):
+    def required_entries(self, payload=b"{}"):
+        return [(name, payload if name == "diagnostics/result.json" else b"")
+                for name in sorted(reader.FINAL_7AE_REQUIRED)]
+
+    def fixed_arguments(self, output, changes=None):
+        identity = {**reader.FINAL_7AE_IDENTITY, **(changes or {})}
+        args = []
+        for name, value in identity.items():
+            args.extend(["--" + name.replace("_", "-"), str(value)])
+        return args + ["--output", str(output), "--final-7ae-chunks"]
+
+    def test_chunk_boundaries_stream_full_hashes_small_records_and_no_nested_reads(self):
+        from unittest import mock
+        chunk_limit = 65536 + 3
+        original_zip = zipfile.ZipFile
+        for length in (2 * chunk_limit, 2 * chunk_limit + 5):
+            payload = bytes(range(256)) * (length // 256) + bytes(range(length % 256))
+            ignored = [("failure-evidence.tar.zst", b"not a tar and never decoded"),
+                       ("diagnostics/execute.py", b"raise AssertionError('must not execute')")]
+            raw = archive_bytes(self.required_entries(payload) + ignored)
+            opened, reads = [], []
+            class ObservedMember:
+                def __init__(self, original):
+                    self.original = original
+                def read(self, size=-1):
+                    reads.append(size)
+                    if not 0 < size <= 65536:
+                        raise AssertionError("unbounded selected-member read")
+                    return self.original.read(size)
+                def __enter__(self):
+                    return self
+                def __exit__(self, *args):
+                    self.original.close()
+            class ObservedArchive(original_zip):
+                def open(self, name, *args, **kwargs):
+                    opened.append(name.filename if isinstance(name, zipfile.ZipInfo) else name)
+                    return ObservedMember(super().open(name, *args, **kwargs))
+            with self.subTest(length=length), tempfile.TemporaryDirectory() as directory:
+                output = Path(directory)
+                with mock.patch.object(reader, "MEMBER_BYTES", chunk_limit), \
+                        mock.patch.object(reader.zipfile, "ZipFile", ObservedArchive):
+                    records = reader.export_final_7ae_chunks(io.BytesIO(raw), output)
+                self.assertEqual(set(opened), reader.FINAL_7AE_REQUIRED)
+                self.assertTrue(reads and all(size == 65536 for size in reads))
+                large = next(row for row in records if row["original_name"] == "diagnostics/result.json")
+                self.assertNotIn("output", large)
+                self.assertEqual(large["bytes"], len(payload))
+                self.assertEqual(large["sha256"], hashlib.sha256(payload).hexdigest())
+                offset, copied = 0, []
+                for index, chunk in enumerate(large["chunks"]):
+                    data = (output / chunk["output"]).read_bytes()
+                    self.assertEqual((chunk["index"], chunk["offset"]), (index, offset))
+                    self.assertEqual(chunk["bytes"], len(data))
+                    self.assertTrue(0 < len(data) <= chunk_limit)
+                    self.assertEqual(chunk["sha256"], hashlib.sha256(data).hexdigest())
+                    copied.append(data)
+                    offset += len(data)
+                self.assertEqual(b"".join(copied), payload)
+                self.assertEqual(len(large["chunks"]), 2 if length == 2 * chunk_limit else 3)
+                for row in records:
+                    if row is not large:
+                        self.assertEqual(set(row), {"original_name", "output", "bytes", "sha256", "zip_crc32"})
+                        self.assertEqual((output / row["output"]).read_bytes(), b"")
+
+    def test_late_crc_failure_removes_unverified_member_chunks(self):
+        from unittest import mock
+        payload = bytes(range(256)) * 512 + b"unique-final-byte"
+        raw = archive_bytes(self.required_entries(payload))
+        position = raw.index(payload) + len(payload) - 1
+        corrupt = raw[:position] + bytes([raw[position] ^ 1]) + raw[position + 1:]
+        with tempfile.TemporaryDirectory() as directory:
+            output = Path(directory)
+            with mock.patch.object(reader, "MEMBER_BYTES", 65536), self.assertRaises(zipfile.BadZipFile):
+                reader.export_final_7ae_chunks(io.BytesIO(corrupt), output)
+            self.assertTrue((output / "central-directory.json").is_file())
+            self.assertFalse(any("result.json" in path.name for path in (output / "selected").iterdir()))
+
+    def test_aggregate_refusal_preserves_full_index_and_exact_sizes_before_payload_reads(self):
+        infos = []
+        for name in sorted(reader.FINAL_7AE_REQUIRED):
+            info = zipfile.ZipInfo(name)
+            info.CRC = 0
+            info.file_size = (reader.TOTAL_SELECTED_BYTES // 2 if name == "diagnostics.json" else
+                              reader.TOTAL_SELECTED_BYTES // 2 + 1 if name == "diagnostics/result.json" else 0)
+            infos.append(info)
+        ignored = zipfile.ZipInfo("failure-evidence.tar.zst")
+        ignored.CRC = 0
+        ignored.file_size = 4 * 1024**3
+        infos.append(ignored)
+        class Inventory:
+            def infolist(self):
+                return infos
+            def open(self, *_args, **_kwargs):
+                raise AssertionError("aggregate refusal opened a payload")
+        with tempfile.TemporaryDirectory() as directory:
+            output = Path(directory)
+            with self.assertRaisesRegex(ValueError, "aggregate byte bound"):
+                reader.final_7ae_chunk_members(Inventory(), output)
+            index = json.loads((output / "central-directory.json").read_bytes())
+            bounds = json.loads((output / "selection-bounds.json").read_bytes())
+            self.assertEqual({row["name"] for row in index}, {info.filename for info in infos})
+            self.assertEqual(bounds["selected_total_bytes"], reader.TOTAL_SELECTED_BYTES + 1)
+            self.assertEqual(bounds["aggregate_excess_bytes"], 1)
+            self.assertEqual(bounds["first_aggregate_crossing"]["original_name"], "diagnostics/result.json")
+            self.assertEqual({row["original_name"]: row["bytes"] for row in bounds["selected_members"]},
+                             {info.filename: info.file_size for info in infos if info.filename in reader.FINAL_7AE_MEMBERS})
+            self.assertEqual(bounds["selected_payloads_opened_at_preflight"], 0)
+            self.assertFalse((output / "selected").exists())
+
+    def test_profile_combinations_and_changed_identity_refuse_before_token_or_network(self):
+        from unittest import mock
+        original_get = reader.os.environ.get
+        def observed_get(name, default=None):
+            if name == "GITHUB_TOKEN":
+                raise AssertionError("invalid profile consulted the token")
+            return original_get(name, default)
+        changes = [{"repository": "Other/Repository"}, {"artifact": reader.FINAL_7AE_IDENTITY["artifact"] + 1},
+                   {"expected_run": reader.FINAL_7AE_IDENTITY["expected_run"] + 1},
+                   {"expected_head": "0" * 40}, {"expected_size": reader.FINAL_7AE_IDENTITY["expected_size"] + 1},
+                   {"expected_sha256": "0" * 64}]
+        with tempfile.TemporaryDirectory() as directory:
+            output = Path(directory) / "not-created"
+            cases = [(self.fixed_arguments(output) + flags, "mutually exclusive") for flags in
+                     (["--final-7ae"], ["--installed-9e"], ["--installed-9e", "--final-7ae"])]
+            cases += [(self.fixed_arguments(output, change), "one fixed original artifact") for change in changes]
+            for arguments, message in cases:
+                with self.subTest(arguments=arguments), \
+                        mock.patch.object(reader.os.environ, "get", side_effect=observed_get), \
+                        mock.patch.object(reader.urllib.request, "build_opener", side_effect=AssertionError("network opener")), \
+                        mock.patch.object(reader.urllib.request, "urlopen", side_effect=AssertionError("network request")), \
+                        self.assertRaisesRegex(ValueError, message):
+                    reader.main(arguments)
+                self.assertFalse(output.exists())
+
+    def test_stream_length_and_live_aggregate_bounds_refuse_incomplete_members(self):
+        from unittest import mock
+        for declared, payload, previous, message in (
+                (5, b"123456", 0, "member grew"),
+                (7, b"123456", 0, "length differs"),
+                (6, b"123456", reader.TOTAL_SELECTED_BYTES - 5, "live aggregate")):
+            info = zipfile.ZipInfo("diagnostics/result.json")
+            info.file_size, info.CRC = declared, 0
+            class Original:
+                def open(self, _info):
+                    return io.BytesIO(payload)
+            with self.subTest(declared=declared, previous=previous), tempfile.TemporaryDirectory() as directory:
+                output = Path(directory)
+                selected = output / "selected"
+                selected.mkdir()
+                with mock.patch.object(reader, "MEMBER_BYTES", 4), self.assertRaisesRegex(ValueError, message):
+                    reader.copy_original_member_chunks(Original(), info, output, selected, 0, previous)
+                self.assertEqual(list(selected.iterdir()), [])
+
+    def test_missing_required_and_unsafe_directory_are_refused_without_member_reads(self):
+        def infos_for(names):
+            infos = []
+            for name in names:
+                info = name if isinstance(name, zipfile.ZipInfo) else zipfile.ZipInfo(name)
+                info.CRC = 0
+                infos.append(info)
+            return infos
+        symlink = zipfile.ZipInfo("diagnostics/link")
+        symlink.create_system = 3
+        symlink.external_attr = (stat.S_IFLNK | 0o777) << 16
+        names = sorted(reader.FINAL_7AE_REQUIRED)
+        cases = [(infos_for([name for name in names if name != missing]), "original.*absent")
+                 for missing in names]
+        cases += [(infos_for(names + [extra]), message) for extra, message in
+                  (("../escape", "unsafe"), (names[0], "duplicate"), (symlink, "symlink"))]
+        for infos, message in cases:
+            class Inventory:
+                def infolist(self):
+                    return infos
+                def open(self, *_args, **_kwargs):
+                    raise AssertionError("invalid directory opened a payload")
+            with self.subTest(message=message), tempfile.TemporaryDirectory() as directory:
+                with self.assertRaisesRegex(ValueError, message):
+                    reader.final_7ae_chunk_members(Inventory(), Path(directory))
+
+    def test_writer_and_close_failures_preserve_primary_error_and_attempt_all_cleanup(self):
+        from unittest import mock
+        import errno
+        payload = b"abcdefghij"
+        raw = archive_bytes([("diagnostics/result.json", payload)])
+        real_open, real_unlink = Path.open, Path.unlink
+        for unlink_failure in (False, True):
+            with self.subTest(unlink_failure=unlink_failure), tempfile.TemporaryDirectory() as directory:
+                output = Path(directory)
+                selected = output / "selected"
+                selected.mkdir()
+                complete = selected / "000-result.json.chunk-000"
+                partial = selected / "000-result.json.chunk-001"
+                write_error = OSError(errno.ENOSPC, "simulated selected chunk write failure")
+                close_error = OSError(errno.EIO, "simulated selected chunk close failure")
+                unlink_error = OSError(errno.EACCES, "simulated first chunk unlink refusal")
+                attempted, observations = [], []
+
+                class FailingWriter:
+                    def __init__(self, destination):
+                        self.destination = destination
+                    def write(self, piece):
+                        self.destination.write(piece[:1])
+                        self.destination.flush()
+                        observations.append((complete.read_bytes(), partial.read_bytes()))
+                        raise write_error
+                    def close(self):
+                        self.destination.close()
+                        raise close_error
+
+                def opening(path, mode="r", *args, **kwargs):
+                    destination = real_open(path, mode, *args, **kwargs)
+                    return FailingWriter(destination) if path == partial and mode == "xb" else destination
+
+                def unlinking(path, *args, **kwargs):
+                    attempted.append(path)
+                    if unlink_failure and path == complete:
+                        raise unlink_error
+                    return real_unlink(path, *args, **kwargs)
+
+                with zipfile.ZipFile(io.BytesIO(raw)) as original, \
+                        mock.patch.object(reader, "MEMBER_BYTES", 4), \
+                        mock.patch.object(Path, "open", opening), \
+                        mock.patch.object(Path, "unlink", unlinking), \
+                        self.assertRaises(OSError) as raised:
+                    reader.copy_original_member_chunks(original, original.getinfo("diagnostics/result.json"),
+                                                       output, selected, 0, 0)
+                self.assertIs(raised.exception, write_error)
+                self.assertEqual(observations, [(b"abcd", b"e")])
+                self.assertEqual(attempted, [complete, partial])
+                notes = getattr(raised.exception, "__notes__", [])
+                self.assertTrue(any("close failed" in note and "simulated selected chunk close failure" in note
+                                    for note in notes))
+                self.assertFalse(partial.exists())
+                if unlink_failure:
+                    self.assertEqual(list(selected.iterdir()), [complete])
+                    self.assertTrue(any("unlink failed" in note and complete.name in note
+                                        and "simulated first chunk unlink refusal" in note for note in notes))
+                else:
+                    self.assertEqual(list(selected.iterdir()), [])
+                    self.assertEqual(len(notes), 1)
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)
