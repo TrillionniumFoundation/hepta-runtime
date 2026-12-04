@@ -1,0 +1,70 @@
+def clock_reply(s:readbuf,o:mutbuf,w:mutbuf) -> u64:
+    phase=get(w,8)
+    if phase!=1 and phase!=11:
+        return INVALID
+    if acknowledged(w,31)==False:
+        return INVALID
+    if get(w,336)==4:
+        return effect(w,phase,31,400,16,0,0,0)
+    if get(w,336)!=0:
+        return INVALID
+    time=now(w)
+    if time>9223372036854775807:
+        return INVALID
+    time=fp_clock(time)
+    if phase==1:
+        deadline=fp_add(time,FIFTEEN)
+        if deadline==MAX:
+            return INVALID
+        put(w,80,deadline)
+        return begin_name(s,o,w)
+    slot=2048+get(w,88)*64
+    remain=fp_subtract(get(w,80),time)
+    if remain==0 or (remain&9223372036854775808)!=0:
+        put(w,slot,3)
+        return scope_done(s,o,w)
+    put(w,96,choose(remain>THREE,THREE,remain))
+    if get(w,88)==1:
+        return effect(w,21,36,0,0,0,0,0)
+    return command(s,w)
+
+def command(s:readbuf,w:mutbuf) -> u64:
+    start=get(w,136)
+    need=start+env_extent(s,w)+4096+16384
+    if need<start:
+        return INVALID
+    if length(w)<need:
+        put(w,208,need)
+        put(w,8,10)
+        return GROW_WORK
+    fill_range(w,start,128,0)
+    put(w,start,COMMAND_REQUEST)
+    put(w,start+8,1)
+    put(w,start+64,get(w,96))
+    at=start+128
+    if get(w,24)==0:
+        at=arg(w,at,10)
+        if get(w,88)==1:
+            at=arg(w,at,11)
+        at=arg(w,at,12)
+        at=arg(w,at,13)
+        at=arg(w,at,14)
+        at=arg(w,at,15)
+        put(w,at,get(w,112))
+        copy_range(w,w,at+8,1024,get(w,112))
+        at=at+8+get(w,112)
+        put(w,start+16,6+get(w,88))
+    else:
+        at=arg(w,at,16)
+        at=arg(w,at,17)
+        put(w,at,7+get(w,112))
+        at=literal(w,at+8,18)
+        copy_range(w,w,at,1024,get(w,112))
+        at=at+get(w,112)
+        put(w,start+16,3)
+    put(w,start+32,at-start-128)
+    envat=at
+    at=environment(s,w,at)
+    put(w,start+24,get(w,232))
+    put(w,start+40,at-envat)
+    return child(w,31,37,2,start,at-start,at,16384)

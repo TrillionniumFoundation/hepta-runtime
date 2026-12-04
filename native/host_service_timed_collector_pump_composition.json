@@ -1,0 +1,57 @@
+{
+  "author": {
+    "bytes": 2855,
+    "sha256": "49aa6cbc79107743e3b9b9410307943a51bfc1c1c13c27a1f4858fa95a725f6a"
+  },
+  "business_policy_in_assembly": false,
+  "constructor": "unchanged HSCFC001 144-byte fixed-entry descriptor",
+  "edits": [
+    [
+      "    cmp rax, 39\n    ja ja_invoke_bad\n",
+      "    cmp rax, 40\n    ja ja_invoke_bad\n"
+    ],
+    [
+      "    .long sc_service_child - ja_effect_table\n    .long sc_service_child - ja_effect_table\n",
+      "    .long sc_service_child - ja_effect_table\n    .long sc_service_child - ja_effect_table\n    .long pt_clock_nanosleep - ja_effect_table\n"
+    ]
+  ],
+  "effect_source": {
+    "bytes": 453,
+    "sha256": "74df37c786ba26f278f6b5b29696c551ab50861ad13952cd39f836c93b9e4d80"
+  },
+  "new_effect": {
+    "HIA_decides_deadline_and_EINTR_retry": true,
+    "arguments": [
+      "timespec offset",
+      "16",
+      "0",
+      "0",
+      "0"
+    ],
+    "clock": "CLOCK_MONOTONIC",
+    "flags": "TIMER_ABSTIME",
+    "number": 40,
+    "operation": "clock_nanosleep"
+  },
+  "predecessor": {
+    "bytes": 72124,
+    "sha256": "15486221c4895d2943b63d71fe87c42ddf159b9f08bd51b0a94346fdfe82ad0f"
+  },
+  "public_host_qualified": false,
+  "schema": "hepta.runtime.host-service-timed-carrier.v1",
+  "source": {
+    "bytes": 73159,
+    "sha256": "b0107d01e0ff07ce2490c6611bb0ac9ebe7bffa39ef2f2257496473a1c0ae4d7"
+  },
+  "symbol_relocations": [
+    [
+      "host_service_retained_",
+      "host_service_timed_retained_"
+    ],
+    [
+      "host_service_collector_",
+      "host_service_timed_collector_"
+    ]
+  ],
+  "whole_predecessor_inverse": true
+}

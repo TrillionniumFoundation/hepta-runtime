@@ -1,0 +1,442 @@
+{
+  "actual_process_and_public_host_qualified": false,
+  "aliases": {
+    "acknowledged": "f37",
+    "capture": "f7",
+    "child": "f22",
+    "child_error": "f21",
+    "child_path": "f23",
+    "cleanup_field": "f34",
+    "close_next": "f24",
+    "complete": "f36",
+    "copy_vector": "f16",
+    "entry": "f0",
+    "failure": "f33",
+    "finish": "f12",
+    "fp_add": "f48",
+    "fp_ceil": "f54",
+    "fp_clock": "f52",
+    "fp_milli": "f53",
+    "fp_sleep": "f43",
+    "fp_subtract": "f49",
+    "get": "f40",
+    "initialize": "f2",
+    "issue": "f38",
+    "legacy_entry": "f13",
+    "legacy_finish": "f35",
+    "legacy_initialize": "f17",
+    "load": "f39",
+    "nanoseconds": "f26",
+    "parent": "f3",
+    "path_source": "f15",
+    "pipe_issue": "f18",
+    "pipe_reply": "f19",
+    "poll_clock": "f5",
+    "poll_request": "f4",
+    "prepare": "f20",
+    "put": "f41",
+    "python_command": "f1",
+    "read_reply": "f9",
+    "ready_channel": "f8",
+    "reap": "f11",
+    "vector_valid": "f14",
+    "wait_setup": "f6",
+    "write_reply": "f10"
+  },
+  "author": {
+    "bytes": 5534,
+    "sha256": "c3f8b16487713ef0e8944d2d944f1e3339c5a297a76a251ffddbaaa1e81c524f"
+  },
+  "blocks": 1029,
+  "command_union_prefix_exact": true,
+  "complete_original_command_functions": 29,
+  "constants": {
+    "AGAIN": 1,
+    "ARG0AT": 440,
+    "ARG0LEN": 448,
+    "ARGC": 32,
+    "ARGV": 48,
+    "CHILD": 96,
+    "CLOCKBUF": 552,
+    "DEADLINE": 184,
+    "EFFECT": 4294967280,
+    "ENVC": 40,
+    "ENVV": 56,
+    "ERRNO": 248,
+    "ERRORBUF": 544,
+    "ERRR": 120,
+    "ERRTOTAL": 224,
+    "ERRW": 136,
+    "EXECFIRST": 472,
+    "EXECGOT": 392,
+    "EXECPATHLEN": 488,
+    "EXECR": 144,
+    "EXECW": 152,
+    "FINISH": 416,
+    "GROW_OUTPUT": 4294967278,
+    "GROW_WORK": 4294967279,
+    "HASSLASH": 456,
+    "INLEN": 24,
+    "INR": 160,
+    "INVALID": 4294967295,
+    "INW": 168,
+    "IOFIELD": 504,
+    "KILLED": 528,
+    "LEGACY_REQUEST": 3544422320498167624,
+    "LOGBASE": 232,
+    "LOGEND": 240,
+    "MAX": 18446744073709551615,
+    "MAX_HELPER_TIMEOUT": 4643985272004935680,
+    "NEXTPHASE": 512,
+    "OUTR": 104,
+    "OUTTOTAL": 200,
+    "OUTW": 112,
+    "PATHAT": 424,
+    "PATHBUF": 480,
+    "PATHCURSOR": 464,
+    "PATHLEN": 432,
+    "PIPEPAIR": 568,
+    "POLLEVENTS": 632,
+    "POLLINDEX": 520,
+    "POLLROWS": 584,
+    "PY_POLL_DELAY": 66264,
+    "PY_POLL_END": 66256,
+    "PY_SLEEPBUF": 66240,
+    "PY_WAIT_DEADLINE": 66208,
+    "PY_WAIT_DELAY": 66216,
+    "PY_WAIT_NS": 66232,
+    "PY_WAIT_PUBLIC_END": 66272,
+    "PY_WAIT_REMAIN": 66224,
+    "READBUF": 672,
+    "REQUEST": 3544422329088102216,
+    "START": 176,
+    "STATUS": 192,
+    "STDINAT": 72,
+    "STDINMODE": 88,
+    "STDINPOS": 384,
+    "STDINSIZE": 64,
+    "TIMEOUT": 80,
+    "WAITBUF": 656,
+    "WAITSTATUS": 400,
+    "WAIT_INITIAL": 4557750909289998844,
+    "WAIT_MAXIMUM": 4587366580439587226,
+    "WORK": 3544424541281472328
+  },
+  "fields": {
+    "ARG0AT": 440,
+    "ARG0LEN": 448,
+    "ARGC": 32,
+    "ARGV": 48,
+    "CHILD": 96,
+    "CLOCKBUF": 552,
+    "DEADLINE": 184,
+    "ENVC": 40,
+    "ENVV": 56,
+    "ERRNO": 248,
+    "ERRORBUF": 544,
+    "ERRR": 120,
+    "ERRTOTAL": 224,
+    "ERRW": 136,
+    "EXECFIRST": 472,
+    "EXECGOT": 392,
+    "EXECPATHLEN": 488,
+    "EXECR": 144,
+    "EXECW": 152,
+    "FINISH": 416,
+    "HASSLASH": 456,
+    "INLEN": 24,
+    "INR": 160,
+    "INW": 168,
+    "IOFIELD": 504,
+    "KILLED": 528,
+    "LOGBASE": 232,
+    "LOGEND": 240,
+    "NEXTPHASE": 512,
+    "OUTR": 104,
+    "OUTTOTAL": 200,
+    "OUTW": 112,
+    "PATHAT": 424,
+    "PATHBUF": 480,
+    "PATHCURSOR": 464,
+    "PATHLEN": 432,
+    "PIPEPAIR": 568,
+    "POLLEVENTS": 632,
+    "POLLINDEX": 520,
+    "POLLROWS": 584,
+    "READBUF": 672,
+    "START": 176,
+    "STATUS": 192,
+    "STDINAT": 72,
+    "STDINMODE": 88,
+    "STDINPOS": 384,
+    "STDINSIZE": 64,
+    "TIMEOUT": 80,
+    "WAITBUF": 656,
+    "WAITSTATUS": 400
+  },
+  "full_float_clock_deadline_millisecond_and_sleep_rounding": true,
+  "functions": 55,
+  "import_aliases": {
+    "acknowledged": "f24",
+    "child": "f9",
+    "child_error": "f8",
+    "child_path": "f10",
+    "cleanup_field": "f21",
+    "close_next": "f11",
+    "complete": "f23",
+    "copy_vector": "f3",
+    "failure": "f20",
+    "fp_add": "f37",
+    "fp_ceil": "f43",
+    "fp_clock": "f41",
+    "fp_milli": "f42",
+    "fp_sleep": "f31",
+    "fp_subtract": "f38",
+    "get": "f27",
+    "issue": "f25",
+    "legacy_entry": "f0",
+    "legacy_finish": "f22",
+    "legacy_initialize": "f4",
+    "load": "f26",
+    "nanoseconds": "f13",
+    "path_source": "f2",
+    "pipe_issue": "f5",
+    "pipe_reply": "f6",
+    "prepare": "f7",
+    "put": "f28",
+    "vector_valid": "f1"
+  },
+  "import_union_stats": {
+    "blocks": 763,
+    "functions": 46,
+    "operations": 2875
+  },
+  "imports_inverse_ast_exact": {
+    "f0": {
+      "ast_sha256": "5399a95f1d934f0e7de1d332dc12fc66c1bfe5a9983624a9393c440d704cb07b",
+      "destination": "f13"
+    },
+    "f1": {
+      "ast_sha256": "84d28e2ba03e3daf3f5c990b46b00934f2d06c7d32341e9feec463849bb81d55",
+      "destination": "f14"
+    },
+    "f10": {
+      "ast_sha256": "21d75a2508bee6ad492f886fcc3ae798c191cb9ddaefe6868c96ac0cb6d83e8d",
+      "destination": "f23"
+    },
+    "f11": {
+      "ast_sha256": "9d02bccdef0ba3aacd2122966f5f8625b5b4953aec623eb15aa3e526b0dfef36",
+      "destination": "f24"
+    },
+    "f12": {
+      "ast_sha256": "cb75c2470bea5756b562f11f0147d1d7fef404e6251415e3e387bb85ce1e1fd5",
+      "destination": "f25"
+    },
+    "f13": {
+      "ast_sha256": "09d54bd2536ebe631e028042bb58c0e3d2fa7a36a214609c2b52e36756ee2778",
+      "destination": "f26"
+    },
+    "f14": {
+      "ast_sha256": "3d32d1143a3958d7d3df81259a8a69b7865139a4a09cf9e10b0a20d9932d196f",
+      "destination": "f27"
+    },
+    "f15": {
+      "ast_sha256": "ae0d5de3da33b02527aa12ac5bff1c8eccbcbc3d9ee64572efcb81039aa7e4af",
+      "destination": "f28"
+    },
+    "f16": {
+      "ast_sha256": "267614e7ea19a269466a95b866d06ed634b419b7c0af8f1c7e3ca26dbe0f11cc",
+      "destination": "f29"
+    },
+    "f17": {
+      "ast_sha256": "d469f83b4b73505b37fc3be96a3279e55950f97f4572a65885e886c3fe231045",
+      "destination": "f30"
+    },
+    "f18": {
+      "ast_sha256": "97e69d6c643d3e2079a791052d053359e839016562a087ef7f8a33e32ce3be02",
+      "destination": "f31"
+    },
+    "f19": {
+      "ast_sha256": "dfb413648c2a6f0c9e2540ca12b3270a16e098e1a72047e3f35df462dc6bad1e",
+      "destination": "f32"
+    },
+    "f2": {
+      "ast_sha256": "b072f00c3cccb7a0b72bd2d1c0560bb3b7874e1ff1ab1de54449df246f05aab0",
+      "destination": "f15"
+    },
+    "f20": {
+      "ast_sha256": "960d0554f1bb26c091eec851c22f4a50396f6256e739595dbbcb6ae420bf77a5",
+      "destination": "f33"
+    },
+    "f21": {
+      "ast_sha256": "3069a2d6fb6ec30d84650aff3aadd7233ce4073d98d505cbc6076e2fd610bfb9",
+      "destination": "f34"
+    },
+    "f22": {
+      "ast_sha256": "ed9baeb2c74d6411813fe8dc0818be3ec8e1ab00695d855bdb5913701c5c01bf",
+      "destination": "f35"
+    },
+    "f23": {
+      "ast_sha256": "96bc6bec3fd3d40b272f25493256ecfcd49c5bdbe60d112ce31323c8eff61155",
+      "destination": "f36"
+    },
+    "f24": {
+      "ast_sha256": "178d86e9aa1f00022c62ffdb3e68fc7fb4574e085c6a7e72cef6f066ebd6d41f",
+      "destination": "f37"
+    },
+    "f25": {
+      "ast_sha256": "7f8e1132d00cbc00ac10f128f36831ab8636d2f44a4eeda4418957f7d55a6df4",
+      "destination": "f38"
+    },
+    "f26": {
+      "ast_sha256": "0df4954743aef8dffda79a9dfe7f430a332022b732d8bba96d8f3e010a717bbc",
+      "destination": "f39"
+    },
+    "f27": {
+      "ast_sha256": "b109f182a5c284318cf611f7be9ae371922a961075256eab682b354456f25bc9",
+      "destination": "f40"
+    },
+    "f28": {
+      "ast_sha256": "4ee5d1eeb0f341b02a8c98120b954131ad1884d0a50473e1437d2defbfafdfbb",
+      "destination": "f41"
+    },
+    "f3": {
+      "ast_sha256": "297d25b89bd54473c5ac0a6fe7accba2e072f63959fa0ede8685d9bcb72850b9",
+      "destination": "f16"
+    },
+    "f30": {
+      "ast_sha256": "58ea585815417d7bc44469242f3813acfb0796fe194ffabaedd4a45c95480feb",
+      "destination": "f42"
+    },
+    "f31": {
+      "ast_sha256": "a134d2c01c665db5a072f08e5bff6f69d846c0fac8945d91de8431bd387af768",
+      "destination": "f43"
+    },
+    "f33": {
+      "ast_sha256": "f6ff93dc7bddf3b0ee350de9844c4695201d7f4584454308d75dd99a36291862",
+      "destination": "f44"
+    },
+    "f34": {
+      "ast_sha256": "cac4eaab519eeaa4b0910fb01da30ccff17a4df53982c37d8c2a93b12e122a9d",
+      "destination": "f45"
+    },
+    "f35": {
+      "ast_sha256": "8b93a2aa4639e611922a01f501bfde5548478181d569f87677febaeda216e622",
+      "destination": "f46"
+    },
+    "f36": {
+      "ast_sha256": "1c76b6eeb1ffe4c939a38f5e32ca613783dae1c2707269689b3a8bb859888245",
+      "destination": "f47"
+    },
+    "f37": {
+      "ast_sha256": "682f7ae797910a07884caa75ff28b68be45737a5d00a004c9ff4881662c898f3",
+      "destination": "f48"
+    },
+    "f38": {
+      "ast_sha256": "5bc46d6c0ab5f3a25f56490ea1b1b6313e1f360e09b14c3605dcf800ec5690ea",
+      "destination": "f49"
+    },
+    "f39": {
+      "ast_sha256": "563cb4ce815baf9b5083c14b147e44fb58289665bb1b26ebc02a3fbf203dfee4",
+      "destination": "f50"
+    },
+    "f4": {
+      "ast_sha256": "78b2ed7508f1d9f736fe05f521cfcd558da5758e31971b492341cfb499641713",
+      "destination": "f17"
+    },
+    "f40": {
+      "ast_sha256": "526b07d046a5ec6c427b712beea2b5915bde389be28a3abe70a570e53a41dba8",
+      "destination": "f51"
+    },
+    "f41": {
+      "ast_sha256": "872a770d7beb08d38708e5ac68b2ee5fcabf954257929e5ad72d50e88103401c",
+      "destination": "f52"
+    },
+    "f42": {
+      "ast_sha256": "8d9a7eda7ab35d10159cb6357fbcef918b5b9127ff0f5dcde3ae7e652f17ca54",
+      "destination": "f53"
+    },
+    "f43": {
+      "ast_sha256": "46e21cbe3fa8d77c835987cb6e797e55b8da9fa6ffea84b083d6df5700ffedaf",
+      "destination": "f54"
+    },
+    "f5": {
+      "ast_sha256": "f164ef5da14b983ff45fd860be80b8e6e53ec0fc08a3f699ebf6c21751c040fa",
+      "destination": "f18"
+    },
+    "f6": {
+      "ast_sha256": "1310c0a4c467ce8b73166ddfa4f3d219e051640b70f39d9d9f0d5aa8ec98f77b",
+      "destination": "f19"
+    },
+    "f7": {
+      "ast_sha256": "54244e7e6b9bf1ae2c7c3bb38e78d07b005f210b54ab9ea240c631e37a803194",
+      "destination": "f20"
+    },
+    "f8": {
+      "ast_sha256": "9e73e7edae4b29021b2b791054fbef83e5a9af4370cc420270212894c3e6f9f9",
+      "destination": "f21"
+    },
+    "f9": {
+      "ast_sha256": "c1d60a61068c68c2163f5d20001533a29ce1cdf7272b4c2b1a13d574abac9dc9",
+      "destination": "f22"
+    }
+  },
+  "math_complete_inverse_ast_sha256": [
+    "4b94c8d0b881323e1611ceefba90ec4e0b1ee3eb6c17fa530d2bcf7ab24307ba",
+    "8686f162758f62d9e9445caa1e0352284818bb9783c474bdd1a0379a192029fd",
+    "ea8ea2f164d9e9cc43fda918ab267118a6e3bd76b8c07584a4dbfcbb56bf0dca",
+    "eda1a8ee2168099f07e6e81874ba48dd2f4588f371b48da672bf5d2355e3e118",
+    "7cba40a5d09af04e32a032b7f62769d062f4a7bf5728a5b98a5b81072dabc9b1",
+    "1b53e3f49958246cc3ef2ed80ba8771e6aa59af98e083c90c46860cbca70b089",
+    "428eb36fe3295b2eb4c5f7ffc8819a6f39cf5d26bc7428fce0307ee5406f7525",
+    "595fa858b4b36b391758e53a34906a0d355d47581686e061b2665fae39534b6a",
+    "4cf53545a10648881e2b54c15a37a7b9a5fd168019b1cd47bdc5c2383b4e2867",
+    "7f4f637f5d924ed10c3b5c86ac4a08cfb40019dc5f31898a9e2cd676abaa8c87",
+    "5fdec1e0b6fe27046530a69337d5a1e84ab197b7a38a5c9c9457736912bd66ec",
+    "dce8a00473c3675181f17cc69eece60f3822cd346ac7d0c1979bf558007e8307",
+    "b99cd8214cacea309099be2b3998630839c1d8b9611b70150ffac1b7ff885eff",
+    "007acdf9cc9c7904f6f1e286a04c9bedcd641967c690593401a7eda98c349257",
+    "0942bc4635b189b2c70e5cd1945b27609baadb03a863115796580f8f71fec8e8",
+    "a854ec1bba92a1f2290050523088305db7dfc23df55c7ebe62319cd7632110bc",
+    "f880b46e808ca02652a801ce76cbedaa94ac5058e96f5136d0c478f1453453fe"
+  ],
+  "new_effects": {
+    "40": "CLOCK_MONOTONIC absolute clock_nanosleep; HIA supplies complete timespec and retries the same deadline"
+  },
+  "operations": 4039,
+  "original_poll_integer_EINTR_deadline": true,
+  "original_poll_postcheck_strict_greater": true,
+  "original_raw_command_ABI_and_full_domain_retained": true,
+  "original_wait_exponential_backoff": true,
+  "pseudo": {
+    "bytes": 15142,
+    "sha256": "c9756051a52cb9f541ad04ac0ad2e99be5416298e2de1c4af40f9fb16bc6419b"
+  },
+  "read_quantum": 32768,
+  "reference": {
+    "poll": "v3.14.4 Modules/selectmodule.c",
+    "sleep": "v3.14.4 Modules/timemodule.c and Python/pytime.c",
+    "subprocess": "actual CPython 3.14.4 full _communicate/public wait/_wait"
+  },
+  "retained_command_source": {
+    "bytes": 136155,
+    "sha256": "f5c9708052793a368adcb7b380f2ef2f30eb01aaa304289dbd5bc1920ad63919"
+  },
+  "retained_math_source": {
+    "bytes": 31246,
+    "sha256": "ce02529c9a4a6cfb3c3e68d7dee2ef848dd830b1881ad613923c7de1fb11a8f6"
+  },
+  "schema": "hepta.runtime.host-python-command.author.v1",
+  "source": {
+    "bytes": 225491,
+    "sha256": "a45ab2301be3446f8acfc92b16a7467c83ca41df5663581f31937639b6b449e4"
+  },
+  "source_import": {
+    "bytes": 167383,
+    "sha256": "471f903b28ff7b5a88b1e2833dd6cfc3a230dcf1e3b7516da40a0f39e3e15652"
+  },
+  "stdin_quantum": 4096,
+  "timed_request": "HOBCTQ01/128 with a positive binary64 timeout <= 300 seconds; unchanged complete argv/environment/stdin frame",
+  "timed_response": "unchanged HOBCRS01 full raw stream borrow and raw monotonic timestamps",
+  "timed_workspace": "HOBTWS01; original fields with independent extra slots inside the original unused prefix"
+}

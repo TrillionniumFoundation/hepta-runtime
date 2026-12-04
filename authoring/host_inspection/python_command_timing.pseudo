@@ -1,0 +1,491 @@
+def entry(s:readbuf,o:mutbuf,w:mutbuf) -> u32:
+    if length(s)>=128 and load(s,0)==LEGACY_REQUEST:
+        return legacy_entry(s,o,w)
+    return python_command(s,o,w)
+
+def python_command(s:readbuf,o:mutbuf,w:mutbuf) -> u32:
+    if length(s)<128 or length(w)<8192 or length(o)<128:
+        return INVALID
+    if load(s,0)!=REQUEST or load(s,8)!=1:
+        return INVALID
+    if get(w,0)==0 or (get(w,0)==WORK and get(w,8)==99):
+        result=initialize(s,w)
+        if result!=AGAIN:
+            return result
+    if get(w,0)!=WORK or get(w,INLEN)!=length(s):
+        return INVALID
+    while True:
+        phase=get(w,8)
+        if phase<20:
+            result=prepare(w)
+        elif phase<40:
+            result=child(w)
+        elif phase<60:
+            result=parent(w)
+        elif phase<80:
+            result=capture(w)
+        elif phase<90:
+            result=reap(w)
+        else:
+            result=finish(o,w)
+        if result!=AGAIN:
+            return result
+    return INVALID
+
+def initialize(s:readbuf,w:mutbuf) -> u64:
+    timeout=load(s,64)
+    if timeout==0 or timeout>MAX_HELPER_TIMEOUT:
+        return INVALID
+    result=legacy_initialize(s,w)
+    if result!=AGAIN:
+        return result
+    put(w,0,WORK)
+    i=66208
+    while i<66304:
+        put(w,i,0)
+        i=i+8
+    return AGAIN
+
+def parent(w:mutbuf) -> u64:
+    phase=get(w,8)
+    if phase==40:
+        return close_next(w,OUTW,41)
+    if phase>=41 and phase<=44:
+        if acknowledged(w,11)==False:
+            return INVALID
+        if phase==41:
+            return close_next(w,ERRW,42)
+        if phase==42:
+            return close_next(w,EXECW,43)
+        if phase==43 and get(w,INR)!=0:
+            return close_next(w,INR,44)
+        put(w,8,45)
+        return AGAIN
+    if phase==45:
+        put(w,8,46)
+        return issue(w,14,get(w,EXECR),ERRORBUF+get(w,EXECGOT),8-get(w,EXECGOT),0,0)
+    if phase==46:
+        if acknowledged(w,14)==False:
+            return INVALID
+        error=get(w,336)
+        if error==4:
+            put(w,8,45)
+            return AGAIN
+        if error!=0:
+            return failure(w,3,error)
+        got=get(w,328)
+        if got>8-get(w,EXECGOT):
+            return INVALID
+        if got!=0:
+            put(w,EXECGOT,get(w,EXECGOT)+got)
+            if get(w,EXECGOT)==8:
+                error=get(w,ERRORBUF)
+                if error==0 or error>4095:
+                    return INVALID
+                return failure(w,1,error)
+            put(w,8,45)
+            return AGAIN
+        if get(w,EXECGOT)!=0:
+            return failure(w,3,5)
+        return close_next(w,EXECR,47)
+    if phase==47:
+        if acknowledged(w,11)==False:
+            return INVALID
+        put(w,8,48)
+        return issue(w,31,CLOCKBUF,16,0,0,0)
+    if phase==48:
+        if acknowledged(w,31)==False:
+            return INVALID
+        error=get(w,336)
+        if error==4:
+            return issue(w,31,CLOCKBUF,16,0,0,0)
+        if error!=0:
+            return failure(w,3,error)
+        now=nanoseconds(w)
+        if now>9223372036854775807:
+            return INVALID
+        put(w,START,now)
+        deadline=fp_add(fp_clock(now),get(w,TIMEOUT))
+        if deadline==MAX:
+            return INVALID
+        put(w,DEADLINE,deadline)
+        put(w,8,49)
+        return issue(w,26,get(w,OUTR),3,0,0,0)
+    if phase==49 or phase==51 or phase==53:
+        if acknowledged(w,26)==False:
+            return INVALID
+        error=get(w,336)
+        token=choose(phase==49,get(w,OUTR),choose(phase==51,get(w,ERRR),get(w,INW)))
+        if error==4:
+            return issue(w,26,token,3,0,0,0)
+        if error!=0:
+            return failure(w,3,error)
+        flags=get(w,328)
+        flags=flags-(flags//2048%2)*2048+2048
+        put(w,8,phase+1)
+        return issue(w,26,token,4,flags,0,0)
+    if phase==50 or phase==52 or phase==54:
+        if acknowledged(w,26)==False:
+            return INVALID
+        error=get(w,336)
+        if error==4:
+            return issue(w,26,get(w,280),4,get(w,296),0,0)
+        if error!=0:
+            return failure(w,3,error)
+        if phase==50:
+            put(w,8,51)
+            return issue(w,26,get(w,ERRR),3,0,0,0)
+        if phase==52 and get(w,INW)!=0:
+            put(w,8,53)
+            return issue(w,26,get(w,INW),3,0,0,0)
+        put(w,8,60)
+        return AGAIN
+    return INVALID
+
+def poll_request(w:mutbuf,timeout:u64,next:u64,count:u64) -> u64:
+    put(w,POLLROWS,get(w,INW))
+    put(w,POLLROWS+8,4)
+    put(w,POLLROWS+16,get(w,OUTR))
+    put(w,POLLROWS+24,1)
+    put(w,POLLROWS+32,get(w,ERRR))
+    put(w,POLLROWS+40,1)
+    put(w,8,next)
+    return issue(w,32,POLLROWS,count,timeout,POLLEVENTS,0)
+
+def poll_clock(w:mutbuf) -> u64:
+    phase=get(w,8)
+    if phase!=66 and phase!=68 and phase!=69:
+        return INVALID
+    if acknowledged(w,31)==False:
+        return INVALID
+    error=get(w,336)
+    if error==4:
+        return issue(w,31,CLOCKBUF,16,0,0,0)
+    if error!=0:
+        return failure(w,3,error)
+    now=nanoseconds(w)
+    if now>9223372036854775807:
+        return INVALID
+    if phase==68:
+        duration=get(w,PY_POLL_DELAY)*1000000
+        if duration>9223372036854775807-now:
+            return INVALID
+        put(w,PY_POLL_END,now+duration)
+        return poll_request(w,get(w,PY_POLL_DELAY),62,3)
+    if phase==69:
+        deadline=get(w,PY_POLL_END)
+        if now>deadline:
+            put(w,POLLEVENTS,0)
+            put(w,POLLEVENTS+8,0)
+            put(w,POLLEVENTS+16,0)
+            put(w,8,66)
+            return issue(w,31,CLOCKBUF,16,0,0,0)
+        remain=deadline-now
+        delay=remain//1000000+choose(remain%1000000==0,0,1)
+        return poll_request(w,delay,62,3)
+    if fp_clock(now)>get(w,DEADLINE):
+        put(w,STATUS,2)
+        put(w,8,83)
+        return AGAIN
+    put(w,POLLINDEX,0)
+    put(w,8,63)
+    return AGAIN
+
+def wait_setup(w:mutbuf) -> u64:
+    phase=get(w,8)
+    if phase!=71 and phase!=72 and phase!=73:
+        return INVALID
+    if acknowledged(w,31)==False:
+        return INVALID
+    error=get(w,336)
+    if error==4:
+        return issue(w,31,CLOCKBUF,16,0,0,0)
+    if error!=0:
+        return failure(w,3,error)
+    now=nanoseconds(w)
+    if now>9223372036854775807:
+        return INVALID
+    now=fp_clock(now)
+    if phase==71:
+        put(w,PY_WAIT_REMAIN,fp_subtract(get(w,DEADLINE),now))
+        put(w,8,72)
+        return issue(w,31,CLOCKBUF,16,0,0,0)
+    remain=get(w,PY_WAIT_REMAIN)
+    if (remain&9223372036854775808)!=0:
+        deadline=fp_subtract(now,remain&9223372036854775807)
+    else:
+        deadline=fp_add(now,remain)
+    if deadline>=9218868437227405312:
+        return INVALID
+    if phase==72:
+        put(w,PY_WAIT_PUBLIC_END,deadline)
+        put(w,8,73)
+        return issue(w,31,CLOCKBUF,16,0,0,0)
+    put(w,PY_WAIT_DEADLINE,deadline)
+    put(w,PY_WAIT_DELAY,WAIT_INITIAL)
+    put(w,8,80)
+    return AGAIN
+
+def capture(w:mutbuf) -> u64:
+    phase=get(w,8)
+    if phase==60:
+        if get(w,INW)!=0 and get(w,STDINPOS)==get(w,STDINSIZE):
+            put(w,NEXTPHASE,60)
+            return close_next(w,INW,67)
+        if get(w,OUTR)==0 and get(w,ERRR)==0 and get(w,INW)==0:
+            put(w,8,71)
+            return issue(w,31,CLOCKBUF,16,0,0,0)
+        put(w,8,61)
+        return issue(w,31,CLOCKBUF,16,0,0,0)
+    if phase==61:
+        if acknowledged(w,31)==False:
+            return INVALID
+        error=get(w,336)
+        if error==4:
+            return issue(w,31,CLOCKBUF,16,0,0,0)
+        if error!=0:
+            return failure(w,3,error)
+        now=nanoseconds(w)
+        if now>9223372036854775807:
+            return INVALID
+        remain=fp_subtract(get(w,DEADLINE),fp_clock(now))
+        if remain==0 or (remain&9223372036854775808)!=0:
+            put(w,STATUS,2)
+            put(w,8,83)
+            return AGAIN
+        delay=fp_ceil(fp_milli(remain))
+        if delay>2147483647:
+            return INVALID
+        put(w,PY_POLL_DELAY,delay)
+        put(w,8,68)
+        return issue(w,31,CLOCKBUF,16,0,0,0)
+    if phase==62:
+        if acknowledged(w,32)==False:
+            return INVALID
+        if get(w,336)==4:
+            put(w,8,69)
+            return issue(w,31,CLOCKBUF,16,0,0,0)
+        if get(w,336)!=0:
+            return failure(w,3,get(w,336))
+        if get(w,328)>3:
+            return INVALID
+        put(w,8,66)
+        return issue(w,31,CLOCKBUF,16,0,0,0)
+    if phase==66 or phase==68 or phase==69:
+        return poll_clock(w)
+    if phase==71 or phase==72 or phase==73:
+        return wait_setup(w)
+    if phase==63:
+        return ready_channel(w)
+    if phase==64:
+        return read_reply(w)
+    if phase==65:
+        return write_reply(w)
+    if phase==67:
+        if acknowledged(w,11)==False:
+            return INVALID
+        if get(w,336)!=0:
+            return failure(w,3,get(w,336))
+        put(w,8,get(w,NEXTPHASE))
+        return AGAIN
+    return INVALID
+
+def ready_channel(w:mutbuf) -> u64:
+    while get(w,POLLINDEX)<3:
+        index=get(w,POLLINDEX)
+        put(w,POLLINDEX,index+1)
+        if get(w,POLLEVENTS+index*8)!=0:
+            field=choose(index==0,INW,choose(index==1,OUTR,ERRR))
+            if get(w,field)!=0:
+                put(w,IOFIELD,field)
+                if index!=0:
+                    needed=get(w,LOGEND)+32784
+                    if needed<get(w,LOGEND):
+                        return INVALID
+                    if length(w)<needed:
+                        put(w,POLLINDEX,index)
+                        grown=choose(length(w)>MAX//2,needed,length(w)*2)
+                        if grown<needed:
+                            grown=needed
+                        put(w,208,grown)
+                        return GROW_WORK
+                    put(w,8,64)
+                    return issue(w,14,get(w,field),READBUF,32768,0,0)
+                left=get(w,STDINSIZE)-get(w,STDINPOS)
+                if left==0:
+                    put(w,NEXTPHASE,63)
+                    return close_next(w,INW,67)
+                size=choose(left>4096,4096,left)
+                copy_range(w,w,READBUF,get(w,STDINAT)+get(w,STDINPOS),size)
+                put(w,8,65)
+                return issue(w,8,get(w,INW),READBUF,size,0,0)
+    put(w,8,60)
+    return AGAIN
+
+def read_reply(w:mutbuf) -> u64:
+    if acknowledged(w,14)==False:
+        return INVALID
+    error=get(w,336)
+    field=get(w,IOFIELD)
+    if field!=OUTR and field!=ERRR:
+        return INVALID
+    if error==4:
+        return issue(w,14,get(w,field),READBUF,32768,0,0)
+    if error==11:
+        put(w,8,63)
+        return AGAIN
+    if error!=0:
+        return failure(w,3,error)
+    got=get(w,328)
+    if got>32768:
+        return INVALID
+    if got==0:
+        put(w,NEXTPHASE,63)
+        return close_next(w,field,67)
+    at=get(w,LOGEND)
+    put(w,at,choose(field==OUTR,1,2))
+    put(w,at+8,got)
+    copy_range(w,w,at+16,READBUF,got)
+    put(w,LOGEND,at+16+got)
+    total=choose(field==OUTR,OUTTOTAL,ERRTOTAL)
+    if got>MAX-get(w,total):
+        return INVALID
+    put(w,total,get(w,total)+got)
+    put(w,8,63)
+    return AGAIN
+
+def write_reply(w:mutbuf) -> u64:
+    if acknowledged(w,8)==False:
+        return INVALID
+    error=get(w,336)
+    if error==4:
+        return issue(w,8,get(w,INW),READBUF,get(w,296),0,0)
+    if error==11:
+        put(w,8,63)
+        return AGAIN
+    if error==32:
+        put(w,NEXTPHASE,63)
+        return close_next(w,INW,67)
+    if error!=0:
+        return failure(w,3,error)
+    got=get(w,328)
+    if got>get(w,296) or got>get(w,STDINSIZE)-get(w,STDINPOS):
+        return INVALID
+    put(w,STDINPOS,get(w,STDINPOS)+got)
+    if get(w,STDINPOS)==get(w,STDINSIZE):
+        put(w,NEXTPHASE,63)
+        return close_next(w,INW,67)
+    put(w,8,63)
+    return AGAIN
+
+def reap(w:mutbuf) -> u64:
+    phase=get(w,8)
+    if phase==80:
+        put(w,WAITBUF,0)
+        put(w,8,81)
+        return issue(w,33,get(w,CHILD),WAITBUF,choose(get(w,STATUS)==0,1,0),0,0)
+    if phase==81:
+        if acknowledged(w,33)==False:
+            return INVALID
+        error=get(w,336)
+        if error==4:
+            put(w,8,80)
+            return AGAIN
+        if error==10:
+            put(w,WAITSTATUS,0)
+            put(w,CHILD,0)
+            put(w,8,90)
+            return AGAIN
+        if error!=0:
+            return failure(w,3,error)
+        if get(w,328)==1:
+            put(w,WAITSTATUS,get(w,WAITBUF))
+            put(w,CHILD,0)
+            put(w,8,90)
+            return AGAIN
+        if get(w,328)!=0:
+            return INVALID
+        if get(w,STATUS)!=0:
+            put(w,8,80)
+            return AGAIN
+        put(w,8,85)
+        return issue(w,31,CLOCKBUF,16,0,0,0)
+    if phase==85:
+        if acknowledged(w,31)==False:
+            return INVALID
+        if get(w,336)==4:
+            return issue(w,31,CLOCKBUF,16,0,0,0)
+        if get(w,336)!=0:
+            return failure(w,3,get(w,336))
+        now=nanoseconds(w)
+        if now>9223372036854775807:
+            return INVALID
+        remain=fp_subtract(get(w,PY_WAIT_DEADLINE),fp_clock(now))
+        if remain==0 or (remain&9223372036854775808)!=0:
+            put(w,STATUS,2)
+            put(w,8,83)
+            return AGAIN
+        delay=fp_add(get(w,PY_WAIT_DELAY),get(w,PY_WAIT_DELAY))
+        if delay>remain:
+            delay=remain
+        if delay>WAIT_MAXIMUM:
+            delay=WAIT_MAXIMUM
+        put(w,PY_WAIT_DELAY,delay)
+        duration=fp_sleep(delay)
+        if duration==MAX:
+            return INVALID
+        put(w,PY_WAIT_NS,duration)
+        put(w,8,86)
+        return issue(w,31,CLOCKBUF,16,0,0,0)
+    if phase==86:
+        if acknowledged(w,31)==False:
+            return INVALID
+        if get(w,336)==4:
+            return issue(w,31,CLOCKBUF,16,0,0,0)
+        if get(w,336)!=0:
+            return failure(w,3,get(w,336))
+        now=nanoseconds(w)
+        if now>9223372036854775807 or get(w,PY_WAIT_NS)>9223372036854775807-now:
+            return INVALID
+        deadline=now+get(w,PY_WAIT_NS)
+        put(w,PY_SLEEPBUF,deadline//1000000000)
+        put(w,PY_SLEEPBUF+8,deadline%1000000000)
+        put(w,8,87)
+        return issue(w,40,PY_SLEEPBUF,16,0,0,0)
+    if phase==87:
+        if acknowledged(w,40)==False:
+            return INVALID
+        if get(w,336)==4:
+            return issue(w,40,PY_SLEEPBUF,16,0,0,0)
+        if get(w,336)!=0:
+            return failure(w,3,get(w,336))
+        if get(w,328)!=0:
+            return INVALID
+        put(w,8,80)
+        return AGAIN
+    if phase==83:
+        if get(w,CHILD)==0:
+            put(w,8,90)
+            return AGAIN
+        put(w,8,84)
+        return issue(w,34,get(w,CHILD),9,0,0,0)
+    if phase==84:
+        if acknowledged(w,34)==False:
+            return INVALID
+        error=get(w,336)
+        if error==4:
+            return issue(w,34,get(w,CHILD),9,0,0,0)
+        put(w,KILLED,1)
+        if error!=0 and error!=3:
+            return failure(w,3,error)
+        put(w,8,choose(get(w,STATUS)==3,90,80))
+        return AGAIN
+    return INVALID
+
+def finish(o:mutbuf,w:mutbuf) -> u64:
+    if get(w,8)==92 and acknowledged(w,33) and get(w,336)==10:
+        put(w,WAITSTATUS,0)
+        put(w,CHILD,0)
+        put(w,8,94)
+        return AGAIN
+    return legacy_finish(o,w)

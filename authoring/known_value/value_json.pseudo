@@ -1,0 +1,245 @@
+def entry(s:readbuf,o:mutbuf,w:mutbuf) -> u32:
+    if length(s)<8:
+        return retained_graph(s,o,w)
+    if read64(s,0)!=JSON_REQUEST:
+        return retained_graph(s,o,w)
+    if length(s)<64 or read64(s,8)!=1 or read64(s,16)>1 or read64(s,24)!=length(s)-64:
+        return INVALID
+    if read64(s,32)!=0 or read64(s,40)!=0 or read64(s,48)!=0 or read64(s,56)!=0:
+        return INVALID
+    if length(o)<32:
+        return CAPACITY
+    scanned=scan_json(s)
+    if scanned==0:
+        return INVALID
+    capacity=scanned&4294967295
+    depth=scanned>>32
+    if depth==0:
+        depth=1
+    if depth>(MAXIMUM-65551)//40:
+        return RESOURCE
+    oldbase=(65536+depth*40+15)&(MAXIMUM-15)
+    if capacity>(MAXIMUM-oldbase)//96:
+        return RESOURCE
+    parse_extent=oldbase+capacity*96
+    if length(w)<parse_extent:
+        return grow(o,1,parse_extent)
+    fill_range(w,oldbase,capacity*96,0)
+    put(w,8264,oldbase)
+    put(w,8272,capacity)
+    put(w,8280,depth)
+    if parse_json(s,w,1)==0:
+        return INVALID
+    count=get(w,PARSE_STATE)
+    if count==0 or count>capacity:
+        return INVALID
+    data=measure_data(s,w,count)
+    if data>length(s)-64 or data>MAXIMUM-16400:
+        return INVALID
+    graphbase=(16384+data+15)&(MAXIMUM-15)
+    if count>(MAXIMUM-graphbase-64)//88:
+        return RESOURCE
+    cache=graphbase+64+count*64
+    backup=cache+count*24
+    if backup<parse_extent:
+        backup=parse_extent
+    if count>(MAXIMUM-backup)//96:
+        return RESOURCE
+    required=backup+count*96
+    if length(w)<required:
+        return grow(o,1,required)
+    copy_range(w,w,backup,oldbase,count*96)
+    put(w,8264,backup)
+    put(w,8320,cache)
+    put(w,8328,count)
+    put(w,8336,16384)
+    put(w,8344,read64(s,16))
+    put(w,8352,1)
+    put(w,8360,graphbase)
+    fill_range(w,graphbase,64+count*64,0)
+    fill_range(w,cache,count*24,0)
+    if convert_nodes(s,w,count,data)==False:
+        return INVALID
+    i=0
+    while i<count:
+        kind=graph_read(w,node(i))
+        if kind==6 or kind==7:
+            if json_link_children(s,w,i)==False:
+                return INVALID
+        i=i+1
+    put(w,8232,0)
+    put(w,8248,64)
+    put(w,8256,0)
+    json_render_tree(s,o,w)
+    if get(w,8256)!=0:
+        return RESOURCE
+    extent=get(w,8248)
+    if length(o)<extent:
+        return grow(o,2,extent)
+    put(w,8232,1)
+    put(w,8248,64)
+    json_render_tree(s,o,w)
+    if get(w,8256)!=0 or get(w,8248)!=extent:
+        return INVALID
+    fill_range(o,0,64,0)
+    put(o,0,RESPONSE)
+    put(o,8,read64(s,16))
+    put(o,16,extent-64)
+    put(o,24,count)
+    return 64
+
+def graph_read(w:mutbuf,offset:u64) -> u64:
+    return get(w,get(w,8360)+offset)
+
+def parser_key_order(s:readbuf,w:mutbuf,a:u64,ae:u64,b:u64,be:u64) -> u64:
+    return 1
+
+def string_size(s:readbuf,w:mutbuf,start:u64,end:u64) -> u64:
+    cursor=start+1
+    size=0
+    while cursor<end-1:
+        cursor=json_decoded(s,w,cursor,end-1)
+        if cursor==0:
+            return MAXIMUM
+        value=get(w,PARSE_STATE+72)
+        size=size+choose(value<128,1,choose(value<2048,2,choose(value<65536,3,4)))
+    return size
+
+def measure_data(s:readbuf,w:mutbuf,count:u64) -> u64:
+    identifier=1
+    total=0
+    while identifier<=count:
+        at=parsed_node(w,identifier)
+        key_end=get(w,at+64)
+        if key_end!=0:
+            size=string_size(s,w,get(w,at+56),key_end)
+            if size>length(s)-64-total:
+                return MAXIMUM
+            total=total+size
+        kind=get(w,at)
+        size=0
+        if kind==4:
+            size=string_size(s,w,get(w,at+8),get(w,at+16))
+        elif kind==3:
+            if canonical_number(s,w,get(w,at+8),get(w,at+16))==False:
+                return MAXIMUM
+            size=get(w,at+16)-get(w,at+8)
+        if size>length(s)-64-total:
+            return MAXIMUM
+        total=total+size
+        identifier=identifier+1
+    return total
+
+def string_copy(s:readbuf,w:mutbuf,start:u64,end:u64,to:u64) -> u64:
+    cursor=start+1
+    while cursor<end-1:
+        cursor=json_decoded(s,w,cursor,end-1)
+        value=get(w,PARSE_STATE+72)
+        if value<128:
+            store(w,16384+to,value)
+            to=to+1
+        elif value<2048:
+            store(w,16384+to,192|(value>>6))
+            store(w,16384+to+1,128|(value&63))
+            to=to+2
+        elif value<65536:
+            store(w,16384+to,224|(value>>12))
+            store(w,16384+to+1,128|((value>>6)&63))
+            store(w,16384+to+2,128|(value&63))
+            to=to+3
+        else:
+            store(w,16384+to,240|(value>>18))
+            store(w,16384+to+1,128|((value>>12)&63))
+            store(w,16384+to+2,128|((value>>6)&63))
+            store(w,16384+to+3,128|(value&63))
+            to=to+4
+    return to
+
+def convert_nodes(s:readbuf,w:mutbuf,count:u64,data:u64) -> bool:
+    base=get(w,8360)
+    put(w,base,KNOWN_REQUEST)
+    put(w,base+8,1)
+    put(w,base+16,get(w,8344))
+    put(w,base+24,count)
+    put(w,base+40,data)
+    i=0
+    cursor=0
+    while i<count:
+        old=parsed_node(w,i+1)
+        to=base+node(i)
+        kind=get(w,old)
+        if get(w,old+64)!=0:
+            put(w,to+40,cursor)
+            next=string_copy(s,w,get(w,old+56),get(w,old+64),cursor)
+            put(w,to+48,next-cursor)
+            cursor=next
+        if kind==4:
+            put(w,to,5)
+            put(w,to+8,cursor)
+            next=string_copy(s,w,get(w,old+8),get(w,old+16),cursor)
+            put(w,to+16,next-cursor)
+            cursor=next
+        elif kind==3:
+            put(w,to,8)
+            put(w,to+8,cursor)
+            size=get(w,old+16)-get(w,old+8)
+            put(w,to+16,size)
+            copy_range(w,s,16384+cursor,get(w,old+8),size)
+            cursor=cursor+size
+        elif kind==1 or kind==2:
+            put(w,to,1)
+            put(w,to+8,choose(kind==2,1,0))
+        elif kind==5 or kind==6:
+            put(w,to,kind+1)
+            size=0
+            child=get(w,old+24)
+            while child!=0:
+                size=size+1
+                child=get(w,parsed_node(w,child)+40)
+            put(w,to+16,size)
+        put(w,to+24,i+1)
+        i=i+1
+    if cursor!=data:
+        return False
+    i=count
+    while i>0:
+        i=i-1
+        last=get(w,parsed_node(w,i+1)+32)
+        if last!=0:
+            put(w,base+node(i)+24,get(w,base+node(last-1)+24))
+    return True
+
+
+def canonical_number(s:readbuf,w:mutbuf,start:u64,end:u64) -> bool:
+    if classify_known(s,w,start,end)!=0:
+        return False
+    kind=get(w,7008)
+    bits=get(w,7000)
+    size=0
+    if kind==5:
+        size=format_bits(w,bits)
+        if size==INVALID:
+            return False
+    elif kind==3 or kind==4:
+        magnitude=bits
+        if kind==4:
+            magnitude=0-bits
+            store(w,6144,45)
+            size=1
+        divisor=1
+        while magnitude//divisor>=10:
+            divisor=divisor*10
+        while divisor!=0:
+            store(w,6144+size,48+(magnitude//divisor)%10)
+            size=size+1
+            divisor=divisor//10
+    else:
+        return False
+    if end-start!=size:
+        return False
+    i=0
+    while i<size:
+        if byte(s,start+i)!=byte(w,6144+i):
+            return False
+        i=i+1
+    return True

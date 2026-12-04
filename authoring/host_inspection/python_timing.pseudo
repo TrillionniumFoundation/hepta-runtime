@@ -1,0 +1,208 @@
+def timing(s:readbuf,o:mutbuf,w:mutbuf) -> u32:
+    if length(s)!=64 or read64(s,0)!=REQUEST or read64(s,8)!=1 or read64(s,40)!=0 or read64(s,48)!=0 or read64(s,56)!=0:
+        return INVALID
+    op=read64(s,16)
+    a=read64(s,24)
+    b=read64(s,32)
+    if op>4:
+        return INVALID
+    if op==0:
+        if a>9223372036854775807 or b!=0:
+            return INVALID
+        result=clock_float(a)
+    else:
+        if a>=9218868437227405312 or b>=9218868437227405312:
+            return INVALID
+        if op==1:
+            result=add(a,b)
+        elif op==2:
+            result=subtract(a,b)
+        elif op==3:
+            if b!=0:
+                return INVALID
+            result=times1000(a)
+        else:
+            if b!=0:
+                return INVALID
+            result=ceil_integer(a)
+    if result==MAX:
+        return INVALID
+    if length(o)<32:
+        return SHORT
+    put(o,0,RESPONSE)
+    put(o,8,1)
+    put(o,16,result)
+    put(o,24,0)
+    return 32
+
+def jam(value:u64,shift:u64) -> u64:
+    if shift==0:
+        return value
+    if shift>=64:
+        return choose(value!=0,1,0)
+    return (value>>shift)|choose((value<<(64-shift))!=0,1,0)
+
+def rounded(significand:u64,exponent:u64) -> u64:
+    if significand==0:
+        return 0
+    while significand>=72057594037927936:
+        significand=jam(significand,1)
+        exponent=exponent+1
+    while significand<36028797018963968 and exponent>1:
+        significand=significand<<1
+        exponent=exponent-1
+    tail=significand&7
+    value=significand>>3
+    if tail>4 or (tail==4 and (value&1)!=0):
+        value=value+1
+    if value>=9007199254740992:
+        value=value>>1
+        exponent=exponent+1
+    if exponent>=2047:
+        return MAX
+    if exponent==1 and value<4503599627370496:
+        exponent=0
+    return (exponent<<52)|(value&4503599627370495)
+
+def significant(value:u64) -> u64:
+    sig=value&4503599627370495
+    if (value>>52)!=0:
+        sig=sig|4503599627370496
+    return sig
+
+def exponent(value:u64) -> u64:
+    e=value>>52
+    return choose(e==0,1,e)
+
+def add(a:u64,b:u64) -> u64:
+    if a<b:
+        swap=a
+        a=b
+        b=swap
+    left=significant(a)<<3
+    right=significant(b)<<3
+    e=exponent(a)
+    right=jam(right,e-exponent(b))
+    return rounded(left+right,e)
+
+def subtract(a:u64,b:u64) -> u64:
+    if a==b:
+        return 0
+    sign=0
+    if a<b:
+        swap=a
+        a=b
+        b=swap
+        sign=9223372036854775808
+    left=significant(a)<<3
+    e=exponent(a)
+    right=jam(significant(b)<<3,e-exponent(b))
+    result=rounded(left-right,e)
+    if result==MAX:
+        return MAX
+    return sign|result
+
+def integer_round(value:u64) -> u64:
+    width=0
+    test=value
+    while test!=0:
+        width=width+1
+        test=test>>1
+    if width<=53:
+        return value
+    shift=width-53
+    low=value&((1<<shift)-1)
+    high=value>>shift
+    half=1<<(shift-1)
+    if low>half or (low==half and (high&1)!=0):
+        high=high+1
+    return high<<shift
+
+def integer_float(value:u64) -> u64:
+    if value==0:
+        return 0
+    bits=0
+    test=value
+    while test!=0:
+        bits=bits+1
+        test=test>>1
+    if bits<=53:
+        sig=value<<(53-bits)
+    else:
+        sig=integer_round(value)>>(bits-53)
+        if sig>=9007199254740992:
+            sig=sig>>1
+            bits=bits+1
+    return ((1022+bits)<<52)|(sig&4503599627370495)
+
+def clock_float(value:u64) -> u64:
+    if value==0:
+        return 0
+    if value%1000000000==0:
+        return integer_float(value//1000000000)
+    value=integer_round(value)
+    whole=value//1000000000
+    rem=value%1000000000
+    exp=1023
+    if whole==0:
+        while rem<1000000000:
+            rem=rem*2
+            exp=exp-1
+        whole=1
+        rem=rem-1000000000
+        bits=1
+    else:
+        bits=0
+        test=whole
+        while test!=0:
+            test=test>>1
+            bits=bits+1
+        exp=1022+bits
+    sig=whole
+    while bits<53:
+        rem=rem*2
+        sig=sig*2
+        if rem>=1000000000:
+            rem=rem-1000000000
+            sig=sig+1
+        bits=bits+1
+    if rem*2>1000000000 or (rem*2==1000000000 and (sig&1)!=0):
+        sig=sig+1
+    if sig>=9007199254740992:
+        sig=sig>>1
+        exp=exp+1
+    return (exp<<52)|(sig&4503599627370495)
+
+def times1000(value:u64) -> u64:
+    if value==0:
+        return 0
+    prod=significant(value)*1000
+    e=exponent(value)
+    shift=0
+    test=prod
+    while test>=9007199254740992:
+        test=test>>1
+        shift=shift+1
+    if shift>=3:
+        sig=jam(prod,shift-3)
+    else:
+        sig=prod<<(3-shift)
+    return rounded(sig,e+shift)
+
+def ceil_integer(value:u64) -> u64:
+    if value==0:
+        return 0
+    e=value>>52
+    if e<1023:
+        return 1
+    e=e-1023
+    if e>=64:
+        return MAX
+    sig=significant(value)
+    if e>=52:
+        return sig<<(e-52)
+    shift=52-e
+    result=sig>>shift
+    if (sig&((1<<shift)-1))!=0:
+        result=result+1
+    return result

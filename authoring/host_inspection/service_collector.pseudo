@@ -1,0 +1,527 @@
+def collector(s:readbuf,o:mutbuf,w:mutbuf) -> u32:
+    if length(w)<8192:
+        return SHORT
+    if get(w,0)==0:
+        fill_range(w,0,8192,0)
+        put(w,0,STATE)
+    if get(w,0)!=STATE:
+        return INVALID
+    if get(w,8)==0:
+        code=admit(s,w)
+        if code!=AGAIN:
+            return code
+    if get(w,8)==999:
+        return publish(o,w)
+    if get(w,8)==998:
+        return retry_child(w)
+    if get(w,8)==10:
+        return command(s,w)
+    if get(w,8)==40:
+        return row(s,w)
+    phase=get(w,8)
+    if phase<=11:
+        return clock_reply(s,o,w)
+    if phase<=23:
+        return user_reply(s,o,w)
+    if phase==31:
+        return command_reply(s,o,w)
+    if phase==41:
+        return row_reply(s,o,w)
+    return INVALID
+
+def admit(s:readbuf,w:mutbuf) -> u64:
+    if length(s)<128 or length(s)>536870912 or read64(s,0)!=REQUEST or read64(s,8)!=1:
+        return INVALID
+    if read64(s,16)>1 or read64(s,24)>64:
+        return INVALID
+    names=read64(s,32)
+    envs=read64(s,48)
+    if names>length(s)-128 or envs!=length(s)-128-names:
+        return INVALID
+    i=56
+    while i<128:
+        if read64(s,i)!=0:
+            return INVALID
+        i=i+8
+    at=128
+    end=at+names
+    i=0
+    while i<read64(s,24):
+        if end-at<8:
+            return INVALID
+        n=read64(s,at)
+        at=at+8
+        if n>end-at or valid_name(s,at,n)==False:
+            return INVALID
+        at=at+n
+        i=i+1
+    if at!=end:
+        return INVALID
+    i=0
+    while i<read64(s,40):
+        if length(s)-at<8:
+            return INVALID
+        n=read64(s,at)
+        at=at+8
+        if n==0 or n>length(s)-at:
+            return INVALID
+        cursor=0
+        equal=MAX
+        while cursor<n:
+            c=byte(s,at+cursor)
+            if c==0:
+                return INVALID
+            if c==61 and equal==MAX:
+                equal=cursor
+            cursor=cursor+1
+        if equal==0 or equal==MAX:
+            return INVALID
+        at=at+n
+        i=i+1
+    if at!=length(s):
+        return INVALID
+    fill_range(w,24,232,0)
+    put(w,24,read64(s,16))
+    put(w,32,read64(s,24))
+    put(w,48,128)
+    put(w,56,end)
+    put(w,64,envs)
+    put(w,72,read64(s,40))
+    put(w,224,8192)
+    put(w,8,1)
+    return effect(w,1,31,400,16,0,0,0)
+
+def valid_name(s:readbuf,at:u64,n:u64) -> bool:
+    if n==0 or n>128:
+        return False
+    i=0
+    while i<n:
+        c=byte(s,at+i)
+        if (c>=48 and c<=57) or (c>=65 and c<=90) or (c>=97 and c<=122) or c==46 or c==95 or c==45 or c==64:
+            i=i+1
+        else:
+            return False
+    return True
+
+def acknowledged(w:mutbuf,op:u64) -> bool:
+    if get(w,256)!=ACTION or get(w,264)!=get(w,16) or get(w,320)!=get(w,16) or get(w,272)!=op:
+        return False
+    if get(w,336)>4095 or (get(w,336)!=0 and get(w,328)!=0):
+        return False
+    at=344
+    while at<384:
+        if get(w,at)!=0:
+            return False
+        at=at+8
+    return True
+
+def effect(w:mutbuf,phase:u64,op:u64,a:u64,b:u64,c:u64,d:u64,e:u64) -> u64:
+    seq=get(w,16)+1
+    if seq==0:
+        return INVALID
+    put(w,8,phase)
+    put(w,16,seq)
+    fill_range(w,256,128,0)
+    put(w,256,ACTION)
+    put(w,264,seq)
+    put(w,272,op)
+    put(w,280,a)
+    put(w,288,b)
+    put(w,296,c)
+    put(w,304,d)
+    put(w,312,e)
+    return EFFECT
+
+def now(w:mutbuf) -> u64:
+    sec=get(w,400)
+    ns=get(w,408)
+    if sec>18446744073 or ns>=1000000000:
+        return MAX
+    sec=sec*1000000000
+    if ns>MAX-sec:
+        return MAX
+    return sec+ns
+
+def clock_reply(s:readbuf,o:mutbuf,w:mutbuf) -> u64:
+    phase=get(w,8)
+    if phase!=1 and phase!=11:
+        return INVALID
+    if acknowledged(w,31)==False:
+        return INVALID
+    if get(w,336)==4:
+        return effect(w,phase,31,400,16,0,0,0)
+    if get(w,336)!=0:
+        return INVALID
+    time=now(w)
+    if time==MAX:
+        return INVALID
+    if phase==1:
+        put(w,80,choose(time>MAX-15000000000,MAX,time+15000000000))
+        return begin_name(s,o,w)
+    slot=2048+get(w,88)*64
+    if time>=get(w,80):
+        put(w,slot,3)
+        return scope_done(s,o,w)
+    remain=get(w,80)-time
+    put(w,96,choose(remain>3000000000,3000000000,remain))
+    if get(w,88)==1:
+        return effect(w,21,36,0,0,0,0,0)
+    return command(s,w)
+
+def begin_name(s:readbuf,o:mutbuf,w:mutbuf) -> u64:
+    if get(w,40)==get(w,32):
+        put(w,8,999)
+        return publish(o,w)
+    at=get(w,48)
+    n=read64(s,at)
+    put(w,112,n)
+    copy_range(w,s,1024,at+8,n)
+    put(w,48,at+8+n)
+    put(w,88,0)
+    fill_range(w,2048,128,0)
+    put(w,136,(get(w,224)+15)&18446744073709551600)
+    return effect(w,11,31,400,16,0,0,0)
+
+def user_reply(s:readbuf,o:mutbuf,w:mutbuf) -> u64:
+    phase=get(w,8)
+    if phase==21:
+        if acknowledged(w,36)==False or get(w,336)!=0 or get(w,328)>4294967295:
+            return INVALID
+        put(w,104,get(w,328))
+        at=literal(w,768,1)
+        at=decimal(w,at,get(w,104))
+        put(w,120,at-768)
+        fill_range(w,416,64,0)
+        put(w,416,IO_REQUEST)
+        put(w,424,1)
+        put(w,432,6)
+        put(w,440,get(w,120))
+        copy_range(w,w,480,768,get(w,120))
+        return child(w,22,37,1,416,64+get(w,120),544,208)
+    if phase==22:
+        checked=check_child(w,37)
+        if checked!=AGAIN:
+            return checked
+        if get(w,328)<64 or get(w,544)!=IO_RESPONSE or get(w,552)!=6:
+            return INVALID
+        if get(w,560)>1 or get(w,584)!=0 or get(w,592)!=0 or get(w,600)!=0:
+            return INVALID
+        if get(w,560)==1:
+            if get(w,328)!=64 or get(w,576)!=0 or get(w,568)==0 or get(w,568)>4095:
+                return INVALID
+            put(w,2112,2)
+            return scope_done(s,o,w)
+        if get(w,328)!=208 or get(w,576)!=144 or get(w,568)!=0:
+            return INVALID
+        return effect(w,23,36,0,0,0,0,0)
+    if phase==23:
+        if acknowledged(w,36)==False or get(w,336)!=0 or get(w,328)>4294967295:
+            return INVALID
+        meta=get(w,632)
+        if (meta&61440)!=16384 or (meta>>32)!=get(w,328):
+            put(w,2112,2)
+            return scope_done(s,o,w)
+        return command(s,w)
+    return INVALID
+
+def decimal(w:mutbuf,at:u64,value:u64) -> u64:
+    end=at+1
+    limit=10
+    while value>=limit:
+        end=end+1
+        limit=limit*10
+    cursor=end
+    while cursor>at:
+        cursor=cursor-1
+        store(w,cursor,48+value%10)
+        value=value//10
+    return end
+
+def env_key(s:readbuf,at:u64,n:u64,kind:u64) -> bool:
+    if kind==1:
+        if n<16:
+            return False
+        return read64(s,at)==KEY_XDG_A and read64(s,at+8)==KEY_XDG_B
+    if n<25:
+        return False
+    return read64(s,at)==KEY_DBUS_A and read64(s,at+8)==KEY_DBUS_B and read64(s,at+16)==KEY_DBUS_C and byte(s,at+24)==61
+
+def env_value(w:mutbuf,at:u64,kind:u64) -> u64:
+    n=get(w,120)
+    if kind==1:
+        put(w,at,16+n)
+        at=literal(w,at+8,2)
+        copy_range(w,w,at,768,n)
+        return at+n
+    put(w,at,25+10+n+4)
+    at=literal(w,at+8,3)
+    at=literal(w,at,4)
+    copy_range(w,w,at,768,n)
+    at=at+n
+    return literal(w,at,5)
+
+def environment(s:readbuf,w:mutbuf,target:u64) -> u64:
+    if get(w,88)==0:
+        copy_range(w,s,target,get(w,56),get(w,64))
+        put(w,232,get(w,72))
+        return target+get(w,64)
+    cursor=get(w,56)
+    end=cursor+get(w,64)
+    flags=0
+    count=get(w,72)
+    while cursor<end:
+        n=read64(s,cursor)
+        cursor=cursor+8
+        if env_key(s,cursor,n,1):
+            target=env_value(w,target,1)
+            flags=flags|1
+        elif env_key(s,cursor,n,2):
+            target=env_value(w,target,2)
+            flags=flags|2
+        else:
+            put(w,target,n)
+            copy_range(w,s,target+8,cursor,n)
+            target=target+8+n
+        cursor=cursor+n
+    if (flags&1)==0:
+        target=env_value(w,target,1)
+        count=count+1
+    if (flags&2)==0:
+        target=env_value(w,target,2)
+        count=count+1
+    put(w,232,count)
+    return target
+
+def arg(w:mutbuf,at:u64,kind:u64) -> u64:
+    end=literal(w,at+8,kind)
+    put(w,at,end-at-8)
+    return end
+
+def env_extent(s:readbuf,w:mutbuf) -> u64:
+    if get(w,88)==0:
+        return get(w,64)
+    cursor=get(w,56)
+    end=cursor+get(w,64)
+    flags=0
+    size=0
+    while cursor<end:
+        n=read64(s,cursor)
+        cursor=cursor+8
+        if env_key(s,cursor,n,1):
+            size=size+8+16+get(w,120)
+            flags=flags|1
+        elif env_key(s,cursor,n,2):
+            size=size+8+25+10+get(w,120)+4
+            flags=flags|2
+        else:
+            size=size+8+n
+        cursor=cursor+n
+    if (flags&1)==0:
+        size=size+8+16+get(w,120)
+    if (flags&2)==0:
+        size=size+8+25+10+get(w,120)+4
+    return size
+
+def command(s:readbuf,w:mutbuf) -> u64:
+    start=get(w,136)
+    need=start+env_extent(s,w)+4096+16384
+    if need<start:
+        return INVALID
+    if length(w)<need:
+        put(w,208,need)
+        put(w,8,10)
+        return GROW_WORK
+    fill_range(w,start,128,0)
+    put(w,start,COMMAND_REQUEST)
+    put(w,start+8,1)
+    put(w,start+64,get(w,96))
+    at=start+128
+    if get(w,24)==0:
+        at=arg(w,at,10)
+        if get(w,88)==1:
+            at=arg(w,at,11)
+        at=arg(w,at,12)
+        at=arg(w,at,13)
+        at=arg(w,at,14)
+        at=arg(w,at,15)
+        put(w,at,get(w,112))
+        copy_range(w,w,at+8,1024,get(w,112))
+        at=at+8+get(w,112)
+        put(w,start+16,6+get(w,88))
+    else:
+        at=arg(w,at,16)
+        at=arg(w,at,17)
+        put(w,at,7+get(w,112))
+        at=literal(w,at+8,18)
+        copy_range(w,w,at,1024,get(w,112))
+        at=at+get(w,112)
+        put(w,start+16,3)
+    put(w,start+32,at-start-128)
+    envat=at
+    at=environment(s,w,at)
+    put(w,start+24,get(w,232))
+    put(w,start+40,at-envat)
+    return child(w,31,37,2,start,at-start,at,16384)
+
+def child(w:mutbuf,phase:u64,op:u64,role:u64,request:u64,size:u64,reply:u64,capacity:u64) -> u64:
+    if reply>length(w) or capacity>length(w)-reply:
+        return INVALID
+    put(w,152,request)
+    put(w,160,size)
+    put(w,168,reply)
+    put(w,176,capacity)
+    put(w,184,phase)
+    put(w,192,op)
+    put(w,200,role)
+    return effect(w,phase,op,role,request,size,reply,capacity)
+
+def check_child(w:mutbuf,op:u64) -> u64:
+    if acknowledged(w,op)==False or get(w,336)!=0:
+        return INVALID
+    n=get(w,328)
+    if n>=4294901760 or n<32:
+        return INVALID
+    if n>get(w,176):
+        if n>MAX-get(w,168):
+            return INVALID
+        put(w,176,n)
+        put(w,208,get(w,168)+n)
+        put(w,8,998)
+        if get(w,208)<=length(w):
+            return retry_child(w)
+        return GROW_WORK
+    return AGAIN
+
+def retry_child(w:mutbuf) -> u64:
+    if get(w,168)>length(w) or get(w,176)>length(w)-get(w,168):
+        put(w,208,get(w,168)+get(w,176))
+        return GROW_WORK
+    return effect(w,get(w,184),get(w,192),get(w,200),get(w,152),get(w,160),get(w,168),get(w,176))
+
+def command_reply(s:readbuf,o:mutbuf,w:mutbuf) -> u64:
+    checked=check_child(w,37)
+    if checked!=AGAIN:
+        return checked
+    r=get(w,168)
+    n=get(w,328)
+    if n<128 or get(w,r)!=COMMAND_REPLY or get(w,r+8)!=1 or get(w,r+16)>3:
+        return INVALID
+    if get(w,r+40)!=128 or get(w,r+48)>n-128 or get(w,r+56)!=128+get(w,r+48) or get(w,r+64)!=n-get(w,r+56):
+        return INVALID
+    at=88
+    while at<128:
+        if get(w,r+at)!=0:
+            return INVALID
+        at=at+8
+    status=get(w,r+16)
+    error=get(w,r+24)
+    raw=get(w,r+32)
+    if raw>4294967295 or get(w,r+80)<get(w,r+72):
+        return INVALID
+    if status==1 or status==3:
+        if error==0 or error>4095:
+            return INVALID
+    elif error!=0:
+        return INVALID
+    slot=2048+get(w,88)*64
+    if status==0:
+        put(w,slot,0)
+        if (raw&127)==0:
+            put(w,slot+8,(raw>>8)&255)
+        elif (raw&127)<127:
+            put(w,slot+8,0-(raw&127))
+        else:
+            return INVALID
+        put(w,slot+16,r+128)
+        put(w,slot+24,get(w,r+48))
+        put(w,slot+32,r+get(w,r+56))
+        put(w,slot+40,get(w,r+64))
+    else:
+        put(w,slot,choose(status==2,1,2))
+    put(w,136,(r+n+15)&18446744073709551600)
+    return scope_done(s,o,w)
+
+def scope_done(s:readbuf,o:mutbuf,w:mutbuf) -> u64:
+    if get(w,24)==0 and get(w,88)==0:
+        put(w,88,1)
+        return effect(w,11,31,400,16,0,0,0)
+    return row(s,w)
+
+def row(s:readbuf,w:mutbuf) -> u64:
+    start=get(w,136)
+    size=choose(get(w,24)==0,112,64)+get(w,112)
+    size=size+get(w,2072)+get(w,2088)+get(w,2136)+get(w,2152)
+    needed=start+size+16384
+    if needed<start:
+        return INVALID
+    if length(w)<needed:
+        put(w,208,needed)
+        put(w,8,40)
+        return GROW_WORK
+    header=choose(get(w,24)==0,112,64)
+    fill_range(w,start,header,0)
+    put(w,start,choose(get(w,24)==0,SERVICE_REQUEST,MAC_REQUEST))
+    put(w,start+8,1)
+    put(w,start+16,get(w,112))
+    put(w,start+24,get(w,2048))
+    put(w,start+32,get(w,2056))
+    put(w,start+40,get(w,2072))
+    put(w,start+48,get(w,2088))
+    at=start+header
+    copy_range(w,w,at,1024,get(w,112))
+    at=at+get(w,112)
+    copy_range(w,w,at,get(w,2064),get(w,2072))
+    at=at+get(w,2072)
+    copy_range(w,w,at,get(w,2080),get(w,2088))
+    at=at+get(w,2088)
+    if get(w,24)==0:
+        put(w,start+56,get(w,2112))
+        put(w,start+64,get(w,2120))
+        put(w,start+72,get(w,2136))
+        put(w,start+80,get(w,2152))
+        copy_range(w,w,at,get(w,2128),get(w,2136))
+        at=at+get(w,2136)
+        copy_range(w,w,at,get(w,2144),get(w,2152))
+        at=at+get(w,2152)
+    if at-start!=size:
+        return INVALID
+    return child(w,41,38+get(w,24),0,start,size,at,16384)
+
+def row_reply(s:readbuf,o:mutbuf,w:mutbuf) -> u64:
+    checked=check_child(w,38+get(w,24))
+    if checked!=AGAIN:
+        return checked
+    r=get(w,168)
+    n=get(w,328)
+    if n<64 or get(w,r)!=choose(get(w,24)==0,SERVICE_REPLY,MAC_REPLY) or get(w,r+8)!=n-64:
+        return INVALID
+    at=16
+    while at<64:
+        if get(w,r+at)!=0:
+            return INVALID
+        at=at+8
+    dst=get(w,224)
+    if get(w,40)!=0:
+        store(w,dst,44)
+        dst=dst+1
+    copy_range(w,w,dst,r+64,n-64)
+    put(w,224,dst+n-64)
+    put(w,40,get(w,40)+1)
+    return begin_name(s,o,w)
+
+def publish(o:mutbuf,w:mutbuf) -> u64:
+    count=get(w,224)-8192
+    needed=32+15+count
+    if length(o)<needed:
+        put(w,216,needed)
+        return GROW_OUTPUT
+    fill_range(o,0,32,0)
+    put(o,0,RESPONSE)
+    put(o,8,1)
+    put(o,16,15+count)
+    at=literal(o,32,20)
+    copy_range(o,w,at,8192,count)
+    store(o,at+count,93)
+    store(o,at+count+1,125)
+    put(w,8,0)
+    return needed

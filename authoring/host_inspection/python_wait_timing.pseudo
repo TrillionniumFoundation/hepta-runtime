@@ -1,0 +1,50 @@
+def wait_timing(s:readbuf,o:mutbuf,w:mutbuf) -> u32:
+    if length(s)==64 and read64(s,0)==LEGACY:
+        return legacy_entry(s,o,w)
+    if length(s)!=64 or read64(s,0)!=REQUEST or read64(s,8)!=1 or read64(s,32)!=0 or read64(s,40)!=0 or read64(s,48)!=0 or read64(s,56)!=0:
+        return INVALID
+    op=read64(s,16)
+    value=read64(s,24)
+    if value>=9218868437227405312 or (op!=5 and op!=6):
+        return INVALID
+    if op==5:
+        result=times_billion(value)
+    else:
+        result=sleep_nanoseconds(value)
+    if result==MAX:
+        return INVALID
+    if length(o)<32:
+        return SHORT
+    put(o,0,RESPONSE)
+    put(o,8,1)
+    put(o,16,result)
+    put(o,24,0)
+    return 32
+
+def times_billion(value:u64) -> u64:
+    if value==0:
+        return 0
+    sig=fp_significant(value)
+    a=(sig&4294967295)*1000000000
+    b=(sig>>32)*1000000000
+    middle=(a>>32)+(b&4294967295)
+    low=((middle&4294967295)<<32)|(a&4294967295)
+    high=(b>>32)+(middle>>32)
+    high=(high<<3)|(low>>61)
+    low=low<<3
+    e=fp_exponent(value)
+    while high!=0 or low>=72057594037927936:
+        sticky=low&1
+        low=(low>>1)|(high<<63)|sticky
+        high=high>>1
+        e=e+1
+    return fp_rounded(low,e)
+
+def sleep_nanoseconds(value:u64) -> u64:
+    product=times_billion(value)
+    if product==MAX:
+        return MAX
+    result=fp_ceil(product)
+    if result>9223372036854775807:
+        return MAX
+    return result

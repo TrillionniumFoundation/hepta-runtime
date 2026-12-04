@@ -1,0 +1,48 @@
+{
+  "author": {
+    "bytes": 2788,
+    "sha256": "7c1b751ae446823d4b31daedd0ae2b34dfd1f1f1189b586ca0da39d42c75a1af"
+  },
+  "constructor": "HSCFC001 144 bytes, retained 128-byte configuration and two fixed service result entries",
+  "edits": [
+    [
+      "    cmp rax, 37\n    ja ja_invoke_bad\n",
+      "    cmp rax, 39\n    ja ja_invoke_bad\n"
+    ],
+    [
+      "    .long ba_child_call - ja_effect_table\n",
+      "    .long ba_child_call - ja_effect_table\n    .long sc_service_child - ja_effect_table\n    .long sc_service_child - ja_effect_table\n"
+    ]
+  ],
+  "effect_38_39_arguments": [
+    "zero",
+    "request_offset",
+    "request_extent",
+    "reply_offset",
+    "reply_capacity"
+  ],
+  "fixed_new_children": {
+    "38": "Linux service result",
+    "39": "launchd service result"
+  },
+  "new_effects": {
+    "bytes": 3316,
+    "sha256": "00579f8c100641a4fab739b9cb2aad58d1297976c6133787347afd486ae5fb8e"
+  },
+  "production_public_and_whole_locale_qualified": false,
+  "pure_workspace_requirement": "complete request extent plus 2048",
+  "retained_bundle": {
+    "bytes": 68787,
+    "sha256": "06194ca562280aceb8187f75d827ae637d0caba58af6ddb3fc911273fe5adfa8"
+  },
+  "schema": "hepta.runtime.host-service-collector.carrier.v1",
+  "source": {
+    "bytes": 72124,
+    "sha256": "15486221c4895d2943b63d71fe87c42ddf159b9f08bd51b0a94346fdfe82ad0f"
+  },
+  "symbol_relocation": [
+    "host_observation_bundle_",
+    "host_service_retained_"
+  ],
+  "whole_predecessor_inverse": true
+}

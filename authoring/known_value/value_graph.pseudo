@@ -1,0 +1,392 @@
+def entry(s:readbuf,o:mutbuf,w:mutbuf) -> u32:
+    if length(s)<64:
+        return INVALID
+    magic=read64(s,0)
+    if (magic!=REQUEST and magic!=KNOWN_REQUEST) or read64(s,8)!=1:
+        return INVALID
+    mode=read64(s,16)
+    count=read64(s,24)
+    data=read64(s,40)
+    if mode>1 or count==0 or read64(s,32)!=0 or read64(s,48)!=0 or read64(s,56)!=0:
+        return INVALID
+    if count>(length(s)-64)//64:
+        return INVALID
+    start=64+count*64
+    if data!=length(s)-start:
+        return INVALID
+    if length(o)<32:
+        return CAPACITY
+    if data>MAXIMUM-16400:
+        return RESOURCE
+    base=(16384+data+15)&(MAXIMUM-15)
+    if count>(MAXIMUM-base)//24:
+        return RESOURCE
+    required=base+count*24
+    if length(w)<required:
+        return grow(o,1,required)
+    put(w,8320,base)
+    put(w,8328,count)
+    put(w,8336,start)
+    put(w,8344,mode)
+    put(w,8352,choose(magic==KNOWN_REQUEST,1,0))
+    copy_range(w,s,16384,start,data)
+    fill_range(w,base,count*24,0)
+    i=0
+    while i<count:
+        if valid_node(s,w,i)==False:
+            return INVALID
+        i=i+1
+    if read64(s,88)!=count or read64(s,104)!=0 or read64(s,112)!=0:
+        return INVALID
+    i=0
+    while i<count:
+        if read64(s,node(i))==6 or read64(s,node(i))==7:
+            if link_children(s,w,i)==False:
+                return INVALID
+        i=i+1
+    i=1
+    while i<count:
+        if get(w,cell(w,i)+16)==0:
+            return INVALID
+        i=i+1
+    put(w,8232,0)
+    put(w,8248,64)
+    put(w,8256,0)
+    render_tree(s,o,w)
+    if get(w,8256)!=0:
+        return RESOURCE
+    extent=get(w,8248)
+    if length(o)<extent:
+        return grow(o,2,extent)
+    put(w,8232,1)
+    put(w,8248,64)
+    render_tree(s,o,w)
+    if get(w,8256)!=0 or get(w,8248)!=extent:
+        return INVALID
+    fill_range(o,0,64,0)
+    put(o,0,RESPONSE)
+    put(o,8,mode)
+    put(o,16,extent-64)
+    put(o,24,count)
+    return 64
+
+def node(index:u64) -> u64:
+    return 64+index*64
+
+def cell(w:mutbuf,index:u64) -> u64:
+    return get(w,8320)+index*24
+
+def valid_span(s:readbuf,w:mutbuf,offset:u64,size:u64) -> bool:
+    data=read64(s,40)
+    if offset>data or size>data-offset:
+        return False
+    return utf8(s,get(w,8336)+offset,size)!=0
+
+def valid_node(s:readbuf,w:mutbuf,index:u64) -> bool:
+    at=node(index)
+    kind=read64(s,at)
+    end=read64(s,at+24)
+    value=read64(s,at+8)
+    size=read64(s,at+16)
+    if kind>8 or end<=index or end>get(w,8328):
+        return False
+    if read64(s,at+32)!=0 or read64(s,at+56)!=0:
+        return False
+    if valid_span(s,w,read64(s,at+40),read64(s,at+48))==False:
+        return False
+    if kind==6 or kind==7:
+        return value==0 and size<=end-index-1
+    if end!=index+1:
+        return False
+    if kind==5:
+        return valid_span(s,w,value,size)
+    if kind==8:
+        if get(w,8352)==0 or value>read64(s,40) or size>read64(s,40)-value:
+            return False
+        return number_lexeme(s,get(w,8336)+value,size)
+    if size!=0:
+        return False
+    if kind==0:
+        return value==0
+    if kind==1:
+        return value<=1
+    if kind==4:
+        return ((value>>52)&2047)!=2047
+    return True
+
+def number_lexeme(s:readbuf,at:u64,size:u64) -> bool:
+    if size==0:
+        return False
+    i=0
+    if byte(s,at)==45:
+        i=1
+    if i==size:
+        return False
+    if byte(s,at+i)==48:
+        i=i+1
+    else:
+        if byte(s,at+i)<49 or byte(s,at+i)>57:
+            return False
+        while i<size and byte(s,at+i)>=48 and byte(s,at+i)<=57:
+            i=i+1
+    if i<size and byte(s,at+i)==46:
+        i=i+1
+        first=i
+        while i<size and byte(s,at+i)>=48 and byte(s,at+i)<=57:
+            i=i+1
+        if i==first:
+            return False
+    if i<size and (byte(s,at+i)==101 or byte(s,at+i)==69):
+        i=i+1
+        if i<size and (byte(s,at+i)==43 or byte(s,at+i)==45):
+            i=i+1
+        first=i
+        while i<size and byte(s,at+i)>=48 and byte(s,at+i)<=57:
+            i=i+1
+        if i==first:
+            return False
+    return i==size
+
+def link_children(s:readbuf,w:mutbuf,index:u64) -> bool:
+    at=node(index)
+    end=read64(s,at+24)
+    count=0
+    child=index+1
+    parent=cell(w,index)
+    if child<end:
+        put(w,parent,child+1)
+    while child<end:
+        span=cell(w,child)
+        next=read64(s,node(child)+24)
+        if next>end or get(w,span+16)!=0:
+            return False
+        if read64(s,at)==6:
+            if read64(s,node(child)+40)!=0 or read64(s,node(child)+48)!=0:
+                return False
+        put(w,span+8,choose(next<end,next+1,0))
+        put(w,span+16,index+1)
+        count=count+1
+        child=next
+    if child!=end or count!=read64(s,at+16):
+        return False
+    if read64(s,at)==7 and count>1:
+        head=sort_map(s,w,get(w,parent))
+        put(w,parent,head)
+        while head!=0:
+            next=get(w,cell(w,head-1)+8)
+            if next!=0 and compare_key(s,w,head-1,next-1)==2:
+                return False
+            head=next
+    return True
+
+def compare_key(s:readbuf,w:mutbuf,left:u64,right:u64) -> u64:
+    l=node(left)
+    r=node(right)
+    la=read64(s,l+40)+get(w,8336)
+    ra=read64(s,r+40)+get(w,8336)
+    ls=read64(s,l+48)
+    rs=read64(s,r+48)
+    i=0
+    while i<ls and i<rs:
+        a=byte(s,la+i)
+        b=byte(s,ra+i)
+        if a<b:
+            return 1
+        if a>b:
+            return 3
+        i=i+1
+    return choose(ls<rs,1,choose(ls>rs,3,2))
+
+def sort_map(s:readbuf,w:mutbuf,head:u64) -> u64:
+    width=1
+    merged=2
+    while merged>1:
+        p=head
+        first=0
+        tail=0
+        merged=0
+        while p!=0:
+            merged=merged+1
+            q=p
+            left=0
+            while left<width and q!=0:
+                left=left+1
+                q=get(w,cell(w,q-1)+8)
+            right=width
+            while left>0 or (right>0 and q!=0):
+                if left==0:
+                    value=q
+                    q=get(w,cell(w,q-1)+8)
+                    right=right-1
+                elif right==0 or q==0:
+                    value=p
+                    p=get(w,cell(w,p-1)+8)
+                    left=left-1
+                elif compare_key(s,w,p-1,q-1)<=2:
+                    value=p
+                    p=get(w,cell(w,p-1)+8)
+                    left=left-1
+                else:
+                    value=q
+                    q=get(w,cell(w,q-1)+8)
+                    right=right-1
+                if tail==0:
+                    first=value
+                else:
+                    put(w,cell(w,tail-1)+8,value)
+                tail=value
+            p=q
+        put(w,cell(w,tail-1)+8,0)
+        head=first
+        if width>get(w,8328)//2:
+            width=get(w,8328)
+        else:
+            width=width*2
+    return head
+
+def render_tree(s:readbuf,o:mutbuf,w:mutbuf) -> u64:
+    index=0
+    depth=0
+    phase=0
+    running=True
+    while running:
+        at=node(index)
+        kind=read64(s,at)
+        if phase==0:
+            if depth>0 and get(w,8344)==1:
+                indentation(o,w,depth)
+            parent=get(w,cell(w,index)+16)
+            if parent!=0 and read64(s,node(parent-1))==7:
+                emit_quote(o,w,read64(s,at+40),read64(s,at+48))
+                character(o,w,58)
+                if get(w,8344)==1:
+                    character(o,w,32)
+            emit_node(s,o,w,index)
+            if kind==6 or kind==7:
+                if read64(s,at+16)!=0:
+                    if get(w,8344)==1:
+                        character(o,w,10)
+                    index=get(w,cell(w,index))-1
+                    depth=depth+1
+                else:
+                    character(o,w,choose(kind==6,93,125))
+                    phase=1
+            else:
+                phase=1
+        else:
+            next=get(w,cell(w,index)+8)
+            if next!=0:
+                character(o,w,44)
+                if get(w,8344)==1:
+                    character(o,w,10)
+                index=next-1
+                phase=0
+            else:
+                parent=get(w,cell(w,index)+16)
+                if parent==0:
+                    running=False
+                else:
+                    index=parent-1
+                    depth=depth-1
+                    if get(w,8344)==1:
+                        character(o,w,10)
+                        indentation(o,w,depth)
+                    character(o,w,choose(read64(s,node(index))==6,93,125))
+    return get(w,8248)
+
+def emit_node(s:readbuf,o:mutbuf,w:mutbuf,index:u64) -> u64:
+    at=node(index)
+    kind=read64(s,at)
+    value=read64(s,at+8)
+    if kind==0:
+        character(o,w,110)
+        character(o,w,117)
+        character(o,w,108)
+        return character(o,w,108)
+    if kind==1:
+        if value==1:
+            character(o,w,116)
+            character(o,w,114)
+            character(o,w,117)
+            return character(o,w,101)
+        character(o,w,102)
+        character(o,w,97)
+        character(o,w,108)
+        character(o,w,115)
+        return character(o,w,101)
+    if kind==2 or kind==3:
+        if kind==2 and (value>>63)!=0:
+            character(o,w,45)
+            value=0-value
+        return unsigned(o,w,value)
+    if kind==4:
+        size=format_bits(w,value)
+        if size>=4294901760 or size>128:
+            put(w,8256,1)
+            return 0
+        return emitted_span(o,w,6144,size)
+    if kind==5:
+        return emit_quote(o,w,value,read64(s,at+16))
+    if kind==8:
+        return emitted_span(o,w,16384+value,read64(s,at+16))
+    return character(o,w,choose(kind==6,91,123))
+
+def unsigned(o:mutbuf,w:mutbuf,value:u64) -> u64:
+    divisor=1
+    remaining=value
+    while remaining>=10:
+        divisor=divisor*10
+        remaining=remaining//10
+    while divisor!=0:
+        character(o,w,48+value//divisor)
+        value=value%divisor
+        divisor=divisor//10
+    return get(w,8248)
+
+def emit_quote(o:mutbuf,w:mutbuf,offset:u64,size:u64) -> u64:
+    at=get(w,8248)
+    if at>MAXIMUM-2:
+        put(w,8256,1)
+        return 0
+    if size>(MAXIMUM-at-2)//6:
+        put(w,8256,1)
+        return 0
+    quote(o,w,offset,size)
+    return get(w,8248)
+
+def character(o:mutbuf,w:mutbuf,value:u64) -> u64:
+    at=get(w,8248)
+    if at==MAXIMUM:
+        put(w,8256,1)
+        return 0
+    if get(w,8232)==1:
+        store(o,at,value)
+    put(w,8248,at+1)
+    return at+1
+
+def emitted_span(o:mutbuf,w:mutbuf,offset:u64,size:u64) -> u64:
+    at=get(w,8248)
+    if size>MAXIMUM-at:
+        put(w,8256,1)
+        return 0
+    if get(w,8232)==1:
+        copy_range(o,w,at,offset,size)
+    put(w,8248,at+size)
+    return at+size
+
+def indentation(o:mutbuf,w:mutbuf,depth:u64) -> u64:
+    at=get(w,8248)
+    if depth>(MAXIMUM-at)//2:
+        put(w,8256,1)
+        return 0
+    if get(w,8232)==1:
+        fill_range(o,at,depth*2,32)
+    put(w,8248,at+depth*2)
+    return at+depth*2
+
+def grow(o:mutbuf,kind:u64,needed:u64) -> u32:
+    put(o,0,GROW_MAGIC)
+    put(o,8,kind)
+    put(o,16,needed)
+    put(o,24,0)
+    return GROW
