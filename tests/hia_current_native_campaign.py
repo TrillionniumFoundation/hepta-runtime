@@ -96,9 +96,12 @@ def catalogs(selected, native_raw, runtime_raw, deploy_raw):
 
 
 def acceptance_parent(parent, sources, catalog_sha256):
-    require(parent.get("schema") == "hepta.runtime.current-native-installed-consumer.v1"
+    require(parent.get("schema") == "hepta.runtime.current-native-installed-consumer.v2"
             and parent.get("status") == "PASS" and parent.get("cleanup_errors") == [],
             "installed acceptance did not pass with confirmed cleanup")
+    require(parent.get("checks", {}).get("current_mode8_and_complete_installed_profile_retained") is True
+            and parent.get("worker_installation_admission", {}).get("schema") ==
+                "hepta.runtime.current-mode8-installation.v1", "current mode-8 installation authority absent")
     require(parent.get("sources") == sources
             and parent.get("legacy_runtime_catalog_identical") is True
             and parent.get("native_catalog_sha256") == catalog_sha256
@@ -182,7 +185,7 @@ def main(argv=None):
     output.mkdir(mode=0o700)
     private = output / "private"
     private.mkdir(mode=0o700)
-    report = {"schema": "hepta.runtime.current-native-campaign.v1", "status": "HOLD",
+    report = {"schema": "hepta.runtime.current-native-campaign.v2", "status": "HOLD",
         "profile": PROFILE, "commands": [], "checks": {}, "cleanup_errors": [],
         "claims": {"production_activated": False, "general_136_routes_replaced": False,
                    "historical_F_D_qualified": False, "historical_1146_protocol_qualified": False,
