@@ -3,6 +3,7 @@
 # SPDX-License-Identifier: Apache-2.0
 """Build a source-bound static HIA SSH proxy artifact, without installing it."""
 import argparse
+from contextlib import contextmanager
 import hashlib
 import json
 import os
@@ -64,22 +65,62 @@ def source_snapshot(commit):
     return {"commit": commit, "tree": tree, "files": sources}, snapshots
 
 
-def command(work, label, argv, timeout):
+class BuildCancelled(BaseException):
+    def __init__(self, signum):
+        self.signum = signum
+
+
+class Cancellation:
+    def __init__(self):
+        self.signum = None
+        self.deferred = False
+
+    def request(self, signum, _frame):
+        if self.signum is None:
+            self.signum = signum
+            if not self.deferred:
+                raise BuildCancelled(signum)
+
+    @contextmanager
+    def register_child(self):
+        # Popen may have forked before returning its handle. On interruption
+        # during that interval, acquire the handle before unwinding.
+        self.deferred = True
+        try:
+            yield
+        finally:
+            self.deferred = False
+            if self.signum is not None:
+                raise BuildCancelled(self.signum)
+
+
+def command(work, label, argv, timeout, cancellation):
     env = dict(os.environ, LC_ALL="C")
     started = time.monotonic_ns()
-    receipt = {"argv": argv, "timeout_seconds": timeout, "pid": None, "returncode": None, "timed_out": False}
+    receipt = {"argv": argv, "timeout_seconds": timeout, "pid": None, "returncode": None,
+               "timed_out": False, "cancel_signal": None}
+    child = None
     with (work / (label + ".stdout")).open("xb") as stdout, (work / (label + ".stderr")).open("xb") as stderr:
         try:
-            with subprocess.Popen(argv, cwd=work, stdin=subprocess.DEVNULL, stdout=stdout,
-                                  stderr=stderr, env=env, start_new_session=True) as child:
-                receipt["pid"] = child.pid
-                try:
-                    receipt["returncode"] = child.wait(timeout=timeout)
-                except subprocess.TimeoutExpired:
-                    receipt["timed_out"] = True
-                    os.killpg(child.pid, signal.SIGKILL)
-                    receipt["returncode"] = child.wait()
-                    raise
+            try:
+                with cancellation.register_child():
+                    child = subprocess.Popen(argv, cwd=work, stdin=subprocess.DEVNULL, stdout=stdout,
+                                             stderr=stderr, env=env, start_new_session=True)
+                    receipt["pid"] = child.pid
+                receipt["returncode"] = child.wait(timeout=timeout)
+            except BaseException as failure:
+                receipt["timed_out"] = isinstance(failure, subprocess.TimeoutExpired)
+                if isinstance(failure, BuildCancelled):
+                    receipt["cancel_signal"] = failure.signum
+                if child is not None and child.returncode is None:
+                    try:
+                        os.killpg(child.pid, signal.SIGKILL)
+                    except ProcessLookupError:
+                        pass
+                    child.wait()
+                if child is not None:
+                    receipt["returncode"] = child.returncode
+                raise
             if receipt["returncode"] != 0:
                 raise subprocess.CalledProcessError(receipt["returncode"], argv)
         finally:
@@ -131,7 +172,7 @@ def fsync_directory(path):
         os.close(fd)
 
 
-def build(args):
+def build(args, cancellation):
     identity, snapshots = source_snapshot(args.runtime_commit)
     sys.path.insert(0, str(ROOT / "scripts"))
     from hia_native_build import NativeBuild, json_bytes, write_new
@@ -162,13 +203,13 @@ def build(args):
         write_new(link / include, image)
     for source in ("ssh_proxy_fdpass_linux.c", "ssh_proxy_fdpass_linux.S"):
         write_new(link / source, snapshots["native/" + source])
-    cc_version = command(link, "cc-version", ["cc", "--version"], 10).splitlines()[0]
-    readelf_version = command(link, "readelf-version", ["readelf", "--version"], 10).splitlines()[0]
+    cc_version = command(link, "cc-version", ["cc", "--version"], 10, cancellation).splitlines()[0]
+    readelf_version = command(link, "readelf-version", ["readelf", "--version"], 10, cancellation).splitlines()[0]
     argv = ["cc", "-static", "-std=c17", "-O2", "-Wall", "-Wextra", "-Werror", "-Wformat=2",
             "-fstack-protector-strong", "-D_FORTIFY_SOURCE=3", "-Wl,-z,noexecstack",
             "-o", CAPSULE, "ssh_proxy_fdpass_linux.c", "ssh_proxy_fdpass_linux.S"]
-    command(link, "link", argv, 60)
-    symbols = command(link, "inspect", ["readelf", "-W", "-h", "-l", "-s", CAPSULE], 10)
+    command(link, "link", argv, 60, cancellation)
+    symbols = command(link, "inspect", ["readelf", "-W", "-h", "-l", "-s", CAPSULE], 10, cancellation)
     raw = (link / CAPSULE).read_bytes()
     entries = check_elf(raw, symbols, images)
     if source_snapshot(args.runtime_commit)[0] != identity:
@@ -208,9 +249,18 @@ def main():
     parser.add_argument("--runtime-commit", required=True)
     parser.add_argument("--hepta", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True)
-    manifest, sha = build(parser.parse_args())
+    args = parser.parse_args()
+    cancellation = Cancellation()
+    for signum in (signal.SIGINT, signal.SIGTERM):
+        signal.signal(signum, cancellation.request)
+    try:
+        manifest, sha = build(args, cancellation)
+    except BuildCancelled as failure:
+        print(f"SSH proxy build interrupted by signal {failure.signum}", file=sys.stderr)
+        return 128 + failure.signum
     print(json.dumps({"manifest": str(manifest), "manifest_sha256": sha}))
+    return 0
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())

@@ -202,9 +202,11 @@ The driver compares each consumed Runtime source to the pinned Git blob,
 builds the three images with the admitted B3, and checks that all three
 hidden ELF entry points contain those exact bytes in read/execute mappings.
 It publishes `artifact/{hepta-ssh-fdpass,manifest.json,SHA256SUMS}` together
-and retains build logs and compiler receipts under `build/`. A failure
-before publication leaves only build evidence; retry in a fresh output directory. The
-manifest is a development fixed-point build receipt, not authorization to
+and retains build logs and compiler receipts under `build/`. SIGINT and
+SIGTERM during linking stop the private tool process group and record the
+interruption. A failure before publication leaves only build evidence;
+retry in a fresh output directory. The manifest is a development
+fixed-point build receipt, not authorization to
 install and not the application, deployment, or Hepta cold qualification.
 
 For independent authoring reproduction and standalone-module qualification:
