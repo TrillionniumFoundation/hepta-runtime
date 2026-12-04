@@ -1,0 +1,17 @@
+set -euo pipefail
+/usr/bin/python3 -B tests/runtime_registry_page_tests.py
+/usr/bin/python3 -B tests/test_native_canary_resume.py
+/usr/bin/python3 -B tests/chatgpt_v11_layered_read_tests.py
+/usr/bin/python3 -B tests/chatgpt_v11_process_start_concurrency_tests.py
+/usr/bin/python3 -B tests/chatgpt_v11_v4_session_binding_tests.py
+/usr/bin/python3 -B tests/runtime_workflow_owner_tests.py
+/usr/bin/python3 -B tests/chatgpt_v10_single_v4_effect_tests.py
+/usr/bin/python3 -B tests/chatgpt_v10_stream_custody_tests.py
+/usr/bin/python3 -B tests/test_computer_http.py
+/usr/bin/python3 -B tests/full_operator_facade_tests.py
+/usr/bin/python3 -B tests/full_operator_cancel_tests.py
+/usr/bin/python3 -B tests/chatgpt_request_identity_tests.py
+/usr/bin/python3 -B tests/full_operator_session_recovery_tests.py
+/usr/bin/python3 -B tests/rea_browser_capture_tests.py
+/usr/bin/python3 -B deploy/maintenance_20261017/native_rollout_tests.py
+/usr/bin/python3 -B deploy/maintenance_20261017/recover_control_channel_tests.py

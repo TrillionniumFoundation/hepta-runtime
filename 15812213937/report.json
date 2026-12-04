@@ -1,0 +1,157 @@
+{
+  "all_replies_before_stderr_release": true,
+  "cases": [
+    {
+      "actual_audit_trace_seen": false,
+      "after_release_elapsed_ns": 202784,
+      "audit_refusal_file_unchanged": true,
+      "before_release_elapsed_ns": 35643782,
+      "child_alive_before_release": true,
+      "cleanup_signals": [],
+      "config": {
+        "bytes": 357,
+        "sha256": "a31c6fbcc258fa7960923d9953b6c8e41c4fc3d68dd50a09fe8715b584f61046"
+      },
+      "dispatch_refused": true,
+      "initialize_response": {
+        "id": 1,
+        "jsonrpc": "2.0",
+        "result": {
+          "capabilities": {
+            "experimental": {
+              "claude/channel": {}
+            },
+            "resources": {
+              "subscribe": true
+            },
+            "tools": {}
+          },
+          "instructions": "Filesystem tools. File lines render as `N:hh|content`; `N:hh` is the line id edit tools target, and edit results are diffs with fresh ids, so edits chain without re-viewing files. Reuse returned content and ids; read complete relevant blocks, then act on them. Each response costs a round trip: first decide what you need next, then request every call that doesn't depend on another's result in that one response.",
+          "protocolVersion": "2025-03-26",
+          "serverInfo": {
+            "name": "rmcp",
+            "version": "3.9.0"
+          }
+        }
+      },
+      "new_after_release_wait_seconds": 10,
+      "new_observation_wait_seconds": 5,
+      "pid": 83181,
+      "response_after_stderr_release": {
+        "error": {
+          "code": -32603,
+          "message": "request audit unavailable; dispatch refused"
+        },
+        "id": 2,
+        "jsonrpc": "2.0"
+      },
+      "response_before_stderr_release": {
+        "error": {
+          "code": -32603,
+          "message": "request audit unavailable; dispatch refused"
+        },
+        "id": 2,
+        "jsonrpc": "2.0"
+      },
+      "returncode": 0,
+      "stderr": {
+        "bytes": 63510,
+        "sha256": "84215ec91904dd1ac8144f1ee64cbcd3b8ff793a2359e4eb37d0896eb5d15452"
+      },
+      "stderr_collector_stopped": true,
+      "stderr_eof": true,
+      "stderr_one_byte_write_refused_before_call": true,
+      "stderr_padding_bytes": 63488,
+      "stdout": {
+        "bytes": 746,
+        "sha256": "d48e98b99cad2d076b26fdf4144dd68b5e0617820562140fef99ac28e071fc1d"
+      },
+      "stdout_eof": true,
+      "stdout_only_expected_responses": true,
+      "total_elapsed_ns": 35884264,
+      "trace_enabled": false
+    },
+    {
+      "actual_audit_trace_seen": true,
+      "after_release_elapsed_ns": 342469,
+      "audit_refusal_file_unchanged": true,
+      "before_release_elapsed_ns": 36643786,
+      "child_alive_before_release": true,
+      "cleanup_signals": [],
+      "config": {
+        "bytes": 355,
+        "sha256": "44c33faf60b94bc631621f356c9d71f72507e5b68c78701d1e802889456dac5e"
+      },
+      "dispatch_refused": true,
+      "initialize_response": {
+        "id": 1,
+        "jsonrpc": "2.0",
+        "result": {
+          "capabilities": {
+            "experimental": {
+              "claude/channel": {}
+            },
+            "resources": {
+              "subscribe": true
+            },
+            "tools": {}
+          },
+          "instructions": "Filesystem tools. File lines render as `N:hh|content`; `N:hh` is the line id edit tools target, and edit results are diffs with fresh ids, so edits chain without re-viewing files. Reuse returned content and ids; read complete relevant blocks, then act on them. Each response costs a round trip: first decide what you need next, then request every call that doesn't depend on another's result in that one response.",
+          "protocolVersion": "2025-03-26",
+          "serverInfo": {
+            "name": "rmcp",
+            "version": "3.9.0"
+          }
+        }
+      },
+      "new_after_release_wait_seconds": 10,
+      "new_observation_wait_seconds": 5,
+      "pid": 83191,
+      "response_after_stderr_release": {
+        "error": {
+          "code": -32603,
+          "message": "request audit unavailable; dispatch refused"
+        },
+        "id": 2,
+        "jsonrpc": "2.0"
+      },
+      "response_before_stderr_release": {
+        "error": {
+          "code": -32603,
+          "message": "request audit unavailable; dispatch refused"
+        },
+        "id": 2,
+        "jsonrpc": "2.0"
+      },
+      "returncode": 0,
+      "stderr": {
+        "bytes": 64075,
+        "sha256": "5a9413755e3cc505c94c6e3865e8aa64b010720e064e6cb07947d417a40361e3"
+      },
+      "stderr_collector_stopped": true,
+      "stderr_eof": true,
+      "stderr_one_byte_write_refused_before_call": true,
+      "stderr_padding_bytes": 63488,
+      "stdout": {
+        "bytes": 746,
+        "sha256": "d48e98b99cad2d076b26fdf4144dd68b5e0617820562140fef99ac28e071fc1d"
+      },
+      "stdout_eof": true,
+      "stdout_only_expected_responses": true,
+      "total_elapsed_ns": 37014687,
+      "trace_enabled": true
+    }
+  ],
+  "image_sha256": "2114e3c7083d0953fc206a0e1a67e417a5c1f8c0ac6efbf965fb81497d670049",
+  "installed_image_unchanged": true,
+  "original_error_responses_equal": true,
+  "production_modified": false,
+  "qualification_scope": "private_stdio_error_responses_under_full_stderr",
+  "schema": "hepta.runtime.mcp-stderr-backpressure.v1",
+  "source_commit": "3d02d5ff79dd844e4721d87e86679bf30a400596",
+  "source_script_sha256": "1f81ecac943d3ece6be9b0d522045f15df074f6cfd5e95c4d0e4e781c32296c2",
+  "source_tree": "bbaec29bf762dc288e092ed0e01bf60d55f65192",
+  "status": "PASS",
+  "tracked_status": "",
+  "whole_release_qualified": false
+}

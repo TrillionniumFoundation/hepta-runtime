@@ -1,0 +1,1 @@
+cargo clippy --locked --all-targets --no-default-features -- -D warnings

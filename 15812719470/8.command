@@ -1,0 +1,1 @@
+cargo check --locked --all-targets --no-default-features

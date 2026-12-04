@@ -1,0 +1,1 @@
+cargo build --locked --all-features --release --bins --examples
