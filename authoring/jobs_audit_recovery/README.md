@@ -139,6 +139,45 @@ archive even if fd 4 contains bytes or is already sealed. A successful memfd
 is immutable, not persistent: the caller must validate the receipt and
 archive privately to durable storage before ending its ownership.
 
+## Publish the sealed evidence to durable storage
+
+Build **`hia-audit-persist`** using `--persist` with the author and packager
+and compile `jobs_audit_persist.hepta`. This is the native successor to the
+manual copy from the export memfd. It reads the exporter's exact successful
+128-byte `HIAEFW01` response followed by EOF, and reads the same sealed
+archive on inherited fd 4. It checks the archive's inode, owner, extent,
+seals, and header against the receipt before opening any output. The
+receipt and memfd must come from the trusted exporter; they are not a
+signature for arbitrary input constructed by the caller.
+
+Lend a dedicated ordinary `0700` custody directory on fd 3, not the original
+audit directory. The publisher opens its own description of the directory
+and takes a nonblocking exclusive lock, so duplicated inherited fds do not
+bypass serialization. Use one directory per archive and keep out writers
+that do not honor this lock.
+
+The publisher creates `.archive.hiaeva.pending` exclusively, or resumes an
+existing private single-link staging inode only after comparing its entire
+prefix to the immutable archive. It verifies the complete staged bytes and
+syncs the file, publishes `archive.hiaeva` with Linux `RENAME_NOREPLACE`, and
+syncs the directory before reporting success. No overwrite or unsafe fallback
+is used on filesystems without these operations. An existing final file is
+accepted only when it is private, byte-identical, and unaccompanied by a
+pending name; it is opened read-only and both the file and directory are
+synced again. The publisher never unlinks files or writes to a published
+archive by name.
+
+The 128-byte response begins with `HIAEPW01`. Status **0** (exit 0) is followed
+by six little-endian u64 words: extent, archive dev/inode, reused-final flag
+(0 or 1), custody directory dev/inode, and then eight reserved zero words.
+Status **2** (exit 2) means refusal; a partial or complete staging file may
+remain. Status **4** (exit 3) means final publication or its durability could
+not be confirmed. Both errors zero all detail words. A mechanical failure
+or process interruption may give no response. Do not treat a visible file as
+a receipt: retry with the same sealed archive and success receipt or retain
+the unclaimed materials for review. Nothing here resolves or replays the
+original active intent.
+
 ## Build
 
 ```sh

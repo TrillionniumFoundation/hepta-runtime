@@ -1,0 +1,301 @@
+# Offline custody: the exporter owns the original audit lock. The publisher
+# knows only its sealed archive, its receipt, and a different private directory.
+def persist_evidence(s:readbuf,o:mutbuf,w:mutbuf) -> u32:
+    phase=get(w,0)
+    result=get(w,8)
+    if phase==0:
+        if valid_receipt(s)==False:
+            return REFUSE
+        put(w,TOTAL,read_input(s,16))
+        return effect(o,w,1,107,0,0,0,0,0)
+    if phase==1:
+        put(w,24,result)
+        return descriptor_stat(o,w,2,4,944)
+    if phase==2:
+        if result!=0 or get(w,960)!=0 or get(w,968)&4294967295!=33152 or get(w,968)>>32!=get(w,24):
+            return REFUSE
+        if get(w,944)!=read_input(s,64) or get(w,952)!=read_input(s,72) or get(w,992)!=get(w,TOTAL):
+            return REFUSE
+        return effect(o,w,3,72,4,1034,0,0,0)
+    if phase==3:
+        if result==NEG4:
+            return effect(o,w,3,72,4,1034,0,0,0)
+        if result!=15:
+            return REFUSE
+        return begin_read(o,w,4,SOURCE_BUFFER,0,256,4)
+    if phase==4:
+        if valid_header(s,w)==False:
+            return REFUSE
+        return descriptor_stat(o,w,5,3,DIRECTORY_STAT)
+    if phase==5:
+        if result!=0 or get(w,DIRECTORY_STAT+24)&4294967295!=16832 or get(w,DIRECTORY_STAT+24)>>32!=get(w,24):
+            return REFUSE
+        if get(w,DIRECTORY_STAT)==get(w,SOURCE_BUFFER+184) and get(w,DIRECTORY_STAT+8)==get(w,SOURCE_BUFFER+192):
+            return REFUSE
+        # Reopen the loan, so two borrowers of one fd cannot share the same
+        # advisory lock owner through the inherited open file description.
+        return effect(o,w,12,257,3,CURRENT_DIRECTORY,OPEN_DIRECTORY,0,12)
+    if phase==6:
+        if result==NEG4:
+            return lock_custody(o,w)
+        if result!=0:
+            return REFUSE
+        return descriptor_stat(o,w,14,get(w,DIRECTORY_FD),CHECK_STAT)
+    if phase<20:
+        return select_destination(o,w,phase)
+    if phase<40:
+        return transfer_step(o,w,phase)
+    if phase==60:
+        return read_progress(o,w,phase)
+    return publication_step(o,w,phase)
+
+def valid_receipt(s:readbuf) -> bool:
+    audit=read_input(s,24)
+    marker=read_input(s,32)
+    alias=read_input(s,40)
+    status=read_input(s,48)
+    kind=read_input(s,56)
+    if read_input(s,0)!=REQUEST or read_input(s,8)!=0 or read_input(s,112)!=15 or read_input(s,120)!=0:
+        return False
+    if audit>MAX_AUDIT or marker>MAX_MARKER or alias>255 or status==2 or status>8 or kind>2:
+        return False
+    if read_input(s,16)!=256+audit+marker+alias:
+        return False
+    if kind==0:
+        return status==0 and marker==0 and alias==0 and read_input(s,96)==0 and read_input(s,104)==0
+    if status==0 or read_input(s,104)==0:
+        return False
+    return kind==1 or (marker==0 and alias==0)
+
+def valid_header(s:readbuf,w:mutbuf) -> bool:
+    if get(w,SOURCE_BUFFER)!=BUNDLE_MAGIC or get(w,SOURCE_BUFFER+8)!=256:
+        return False
+    index=16
+    while index<=56:
+        if get(w,SOURCE_BUFFER+index)!=read_input(s,index):
+            return False
+        index=index+8
+    index=64
+    while index<=88:
+        if get(w,SOURCE_BUFFER+index)!=read_input(s,index+16):
+            return False
+        index=index+8
+    if read_input(s,56)==1 and get(w,SOURCE_BUFFER+112)!=read_input(s,32):
+        return False
+    index=200
+    while index<256:
+        if get(w,SOURCE_BUFFER+index)!=0:
+            return False
+        index=index+8
+    return True
+
+def select_destination(o:mutbuf,w:mutbuf,phase:u64) -> u32:
+    result=get(w,8)
+    if phase==7:
+        if result==NEG2:
+            return open_custody(o,w,9,PENDING_NAME,READ_WRITE,0)
+        if result<5 or bad_fd(result):
+            return REFUSE
+        put(w,DEST,result)
+        put(w,REUSE,1)
+        return custody_stat(o,w,8,PENDING_NAME)
+    if phase==8:
+        if result!=NEG2:
+            return REFUSE
+        return descriptor_stat(o,w,11,get(w,DEST),DEST_STAT)
+    if phase==9:
+        if result==NEG2:
+            return open_custody(o,w,10,PENDING_NAME,CREATE_EXCLUSIVE,384)
+    if phase==9 or phase==10:
+        if result<5 or bad_fd(result):
+            return REFUSE
+        put(w,DEST,result)
+        return descriptor_stat(o,w,11,result,DEST_STAT)
+    if phase==11:
+        if result!=0 or safe_destination(w,DEST_STAT)==False:
+            return REFUSE
+        length=get(w,DEST_STAT+48)
+        if length>get(w,TOTAL) or (get(w,REUSE)!=0 and length!=get(w,TOTAL)):
+            return REFUSE
+        put(w,LIMIT,length)
+        return transfer_next(o,w)
+    if phase==12:
+        if result<5 or bad_fd(result):
+            return REFUSE
+        put(w,DIRECTORY_FD,result)
+        return descriptor_stat(o,w,13,result,CHECK_STAT)
+    if phase==13 or phase==14:
+        if result!=0 or same_directory(w)==False:
+            return REFUSE
+        if phase==13:
+            return lock_custody(o,w)
+        return open_custody(o,w,7,FINAL_NAME,READ_ONLY,0)
+    return REFUSE
+
+def safe_destination(w:mutbuf,at:u64) -> bool:
+    return get(w,at+16)==1 and get(w,at+24)&4294967295==33152 and get(w,at+24)>>32==get(w,24) and get(w,at)==get(w,DIRECTORY_STAT)
+
+def transfer_next(o:mutbuf,w:mutbuf) -> u32:
+    offset=get(w,OFFSET)
+    count=window(get(w,LIMIT)-offset)
+    if count!=0:
+        put(w,COUNT,count)
+        return begin_read(o,w,4,SOURCE_BUFFER,offset,count,20)
+    if get(w,COPY)!=0:
+        return descriptor_stat(o,w,23,get(w,DEST),VERIFIED_STAT)
+    if get(w,VERIFIED)==0:
+        return descriptor_stat(o,w,22,get(w,DEST),CHECK_STAT)
+    return sync_custody(o,w,41,get(w,DEST))
+
+def transfer_step(o:mutbuf,w:mutbuf,phase:u64) -> u32:
+    result=get(w,8)
+    if phase==20:
+        if get(w,COPY)==0:
+            return begin_read(o,w,get(w,DEST),DEST_BUFFER,get(w,OFFSET),get(w,COUNT),21)
+        put(w,WRITTEN,0)
+        return write_chunk(o,w)
+    if phase==21:
+        if same_bytes(w,SOURCE_BUFFER,DEST_BUFFER,get(w,COUNT))==False:
+            return REFUSE
+        return advance_chunk(o,w)
+    if phase==22:
+        if result!=0 or same_stat(w,DEST_STAT,CHECK_STAT)==False:
+            return REFUSE
+        if get(w,LIMIT)==get(w,TOTAL):
+            return sync_custody(o,w,41,get(w,DEST))
+        return custody_stat(o,w,25,PENDING_NAME)
+    if phase==25:
+        if result!=0 or same_stat(w,DEST_STAT,CHECK_STAT)==False:
+            return REFUSE
+        put(w,COPY,1)
+        put(w,LIMIT,get(w,TOTAL))
+        return transfer_next(o,w)
+    if phase==23:
+        if result!=0 or safe_destination(w,VERIFIED_STAT)==False or same_identity(w,DEST_STAT,VERIFIED_STAT)==False or get(w,VERIFIED_STAT+48)!=get(w,TOTAL):
+            return REFUSE
+        put(w,COPY,0)
+        put(w,VERIFIED,1)
+        put(w,OFFSET,0)
+        return transfer_next(o,w)
+    if phase==24:
+        if result==NEG4:
+            return write_chunk(o,w)
+        written=get(w,WRITTEN)
+        if result==0 or result>get(w,COUNT)-written:
+            return REFUSE
+        put(w,WRITTEN,written+result)
+        if written+result!=get(w,COUNT):
+            return write_chunk(o,w)
+        return advance_chunk(o,w)
+    return REFUSE
+
+def write_chunk(o:mutbuf,w:mutbuf) -> u32:
+    done=get(w,WRITTEN)
+    return effect(o,w,24,18,get(w,DEST),SOURCE_BUFFER+done,get(w,COUNT)-done,get(w,OFFSET)+done,12)
+
+def advance_chunk(o:mutbuf,w:mutbuf) -> u32:
+    put(w,OFFSET,get(w,OFFSET)+get(w,COUNT))
+    return transfer_next(o,w)
+
+def publication_step(o:mutbuf,w:mutbuf,phase:u64) -> u32:
+    result=get(w,8)
+    if phase==41:
+        if result==NEG4:
+            return sync_custody(o,w,41,get(w,DEST))
+        if result!=0:
+            return REFUSE
+        return descriptor_stat(o,w,42,get(w,DEST),CHECK_STAT)
+    if phase==42:
+        if result!=0 or stable_file(w,CHECK_STAT)==False:
+            return REFUSE
+        if get(w,REUSE)!=0:
+            return custody_stat(o,w,45,FINAL_NAME)
+        return custody_stat(o,w,43,PENDING_NAME)
+    if phase==43:
+        if result!=0 or stable_file(w,CHECK_STAT)==False:
+            return REFUSE
+        directory=get(w,DIRECTORY_FD)
+        return effect(o,w,44,316,directory,PENDING_NAME,directory,FINAL_NAME,204)
+    if phase==44:
+        if result==EXISTS:
+            return REFUSE
+        if result!=0:
+            return final_receipt(o,w,UNKNOWN)
+        return descriptor_stat(o,w,46,get(w,DEST),RENAMED_STAT)
+    if phase==45:
+        if result!=0 or stable_file(w,CHECK_STAT)==False:
+            return REFUSE
+        return sync_custody(o,w,47,get(w,DIRECTORY_FD))
+    if phase==46:
+        if result!=0 or renamed_file(w)==False:
+            return final_receipt(o,w,UNKNOWN)
+        return sync_custody(o,w,47,get(w,DIRECTORY_FD))
+    if phase==47:
+        if result==NEG4:
+            return sync_custody(o,w,47,get(w,DIRECTORY_FD))
+        if result!=0:
+            return final_receipt(o,w,UNKNOWN)
+        return custody_stat(o,w,48,FINAL_NAME)
+    if phase==48:
+        if result!=0 or compare_published(w)==False:
+            return final_receipt(o,w,UNKNOWN)
+        return custody_stat(o,w,49,PENDING_NAME)
+    if phase==49:
+        if result!=NEG2:
+            return final_receipt(o,w,UNKNOWN)
+        return descriptor_stat(o,w,50,get(w,DIRECTORY_FD),CHECK_STAT)
+    if phase==50:
+        if result!=0 or same_directory(w)==False:
+            return final_receipt(o,w,UNKNOWN)
+        return final_receipt(o,w,0)
+    return REFUSE
+
+def stable_file(w:mutbuf,at:u64) -> bool:
+    if get(w,VERIFIED)!=0:
+        return same_stat(w,VERIFIED_STAT,at)
+    return same_stat(w,DEST_STAT,at)
+
+def same_directory(w:mutbuf) -> bool:
+    return same_identity(w,DIRECTORY_STAT,CHECK_STAT) and get(w,DIRECTORY_STAT+24)==get(w,CHECK_STAT+24)
+
+def renamed_file(w:mutbuf) -> bool:
+    expected=DEST_STAT
+    if get(w,VERIFIED)!=0:
+        expected=VERIFIED_STAT
+    # A successful rename may update ctime, not data or mtime.
+    return safe_destination(w,RENAMED_STAT) and same_identity(w,expected,RENAMED_STAT) and get(w,RENAMED_STAT+48)==get(w,TOTAL) and get(w,expected+88)==get(w,RENAMED_STAT+88) and get(w,expected+96)==get(w,RENAMED_STAT+96)
+
+def compare_published(w:mutbuf) -> bool:
+    if get(w,REUSE)!=0:
+        return stable_file(w,CHECK_STAT)
+    # Keep the descriptor's post-rename ctime while separately statting
+    # the published name (including a second check after directory fsync).
+    return same_stat(w,RENAMED_STAT,CHECK_STAT)
+
+def final_receipt(o:mutbuf,w:mutbuf,status:u64) -> u32:
+    put(o,0,RESPONSE)
+    put(o,8,status)
+    index=16
+    while index<128:
+        put(o,index,0)
+        index=index+8
+    if status==0:
+        put(o,16,get(w,TOTAL))
+        put(o,24,get(w,DEST_STAT))
+        put(o,32,get(w,DEST_STAT+8))
+        put(o,40,get(w,REUSE))
+        put(o,48,get(w,DIRECTORY_STAT))
+        put(o,56,get(w,DIRECTORY_STAT+8))
+    return status
+
+def open_custody(o:mutbuf,w:mutbuf,phase:u64,name:u64,flags:u64,mode:u64) -> u32:
+    return effect(o,w,phase,257,get(w,DIRECTORY_FD),name,flags,mode,12)
+
+def custody_stat(o:mutbuf,w:mutbuf,phase:u64,name:u64) -> u32:
+    return effect(o,w,phase,262,get(w,DIRECTORY_FD),name,CHECK_STAT,256,60)
+
+def sync_custody(o:mutbuf,w:mutbuf,phase:u64,fd:u64) -> u32:
+    return effect(o,w,phase,74,fd,0,0,0,0)
+
+def lock_custody(o:mutbuf,w:mutbuf) -> u32:
+    return effect(o,w,6,73,get(w,DIRECTORY_FD),6,0,0,0)
