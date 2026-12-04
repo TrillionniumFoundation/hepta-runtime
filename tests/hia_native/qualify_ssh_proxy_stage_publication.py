@@ -7,6 +7,7 @@ import json
 from pathlib import Path
 import re
 import shutil
+import signal
 import stat
 import subprocess
 import sys
@@ -18,7 +19,8 @@ CAPSULE = "hepta-ssh-fdpass"
 
 def run_stage(args, path, name, injection=None):
     evidence = args.evidence / f"{name}.trace"
-    command = [args.strace, "-qq", "-o", str(evidence), "-e", "trace=fsync,linkat,unlinkat"]
+    command = ["/usr/bin/env", "--default-signal=INT,TERM", args.strace, "-f", "-qq", "-o", str(evidence),
+               "-e", "trace=fsync,linkat,unlinkat"]
     if injection:
         command.extend(["-e", f"inject={injection}"])
     command.extend([sys.executable, "-I", "-S", "-B", str(STAGE), "--bundle", str(args.bundle),
@@ -32,7 +34,7 @@ def run_stage(args, path, name, injection=None):
 
 
 def linked(trace):
-    return re.search(r"(?m)^linkat\(.*\)\s+= 0$", trace) is not None
+    return re.search(r"(?m)^\d+ +linkat\(.*\)\s+= 0$", trace) is not None
 
 
 def assert_file(path, expected):
@@ -40,6 +42,31 @@ def assert_file(path, expected):
     info = path.lstat()
     assert stat.S_ISREG(info.st_mode) and stat.S_IMODE(info.st_mode) == 0o500, path
     return info.st_ino
+
+
+def check_interruptions(args, expected):
+    work = args.evidence / "signals"
+    work.mkdir(mode=0o700)
+    for sig in (signal.SIGINT, signal.SIGTERM):
+        for window, syscall in (("before-link", "fsync"), ("at-link", "linkat"), ("cleanup", "unlinkat")):
+            label = f"{window}-{sig.name}"
+            destination = work / label
+            result, trace = run_stage(args, destination, label, f"{syscall}:signal={sig.name}:when=1")
+            assert result.returncode == 128 + sig and not result.stdout, label
+            assert f"interrupted by {sig.name}".encode() in result.stderr and f"--- {sig.name}" in trace, label
+            if window == "before-link":
+                assert b"no destination link" in result.stderr and not linked(trace) and not destination.exists()
+            else:
+                assert b"linked and synced" in result.stderr and linked(trace)
+                assert re.search(r"(?m)^\d+ +fsync\(\d+\)\s+= 0$", trace.split("linkat(", 1)[1])
+                assert_file(destination, expected)
+            assert not list(work.glob(".ssh-proxy-stage-*")), label
+
+    uncertain = work / "interrupt-with-sync-failure"
+    result, trace = run_stage(args, uncertain, uncertain.name, "fsync:error=EIO:signal=SIGTERM:when=2")
+    assert result.returncode == 3 and not result.stdout and b"durability or cleanup is unconfirmed" in result.stderr
+    assert linked(trace) and "EIO" in trace and "--- SIGTERM" in trace
+    assert_file(uncertain, expected)
 
 
 def main():
@@ -83,10 +110,11 @@ def main():
     cleanup = work / "cleanup-incomplete"
     result, trace = run_stage(args, cleanup, "cleanup", "unlinkat:error=EIO:when=1")
     assert result.returncode == 3 and not result.stdout and linked(trace) and "(INJECTED)" in trace
-    assert re.search(r"(?m)^fsync\(\d+\)\s+= 0$", trace.split("linkat(", 1)[1])
+    assert re.search(r"(?m)^\d+ +fsync\(\d+\)\s+= 0$", trace.split("linkat(", 1)[1])
     assert_file(cleanup, expected)
     assert assert_file(uncertain, expected) == inode
-    print("PASS: pre-link refusal, post-link uncertainty, no replacement, and fresh durable staging")
+    check_interruptions(args, expected)
+    print("PASS: failures and signals at publication boundaries, no replacement, and fresh durable staging")
 
 
 if __name__ == "__main__":

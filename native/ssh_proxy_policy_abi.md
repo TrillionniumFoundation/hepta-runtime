@@ -232,6 +232,15 @@ Do not activate that path or assume it is absent. Retain it for inspection
 and rerun staging at a fresh private path with the same trusted pins. The
 tool never unlinks a destination that another process could have observed.
 
+With normal signal dispositions, SIGINT and SIGTERM are recorded and
+handled at publication checkpoints, exiting 130 and 143 respectively
+without a successful staging receipt. Before linking, the helper removes
+its scratch files; once linked, it finishes sync and keeps the destination.
+The diagnostic says which outcome occurred. If linking succeeded but
+cleanup or sync also failed, exit 3 still reports that uncertainty. Only an
+exit-0 receipt qualifies a path for the next step; this is not a recovery
+guarantee after an uncatchable kill or a crash.
+
 For independent authoring reproduction and standalone-module qualification:
 From the Runtime checkout, set `hepta` to the checked-out compiler root
 accepted by `scripts/hia_native_build.py` and `out` to a new private directory.

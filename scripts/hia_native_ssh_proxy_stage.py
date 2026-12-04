@@ -10,6 +10,7 @@ import os
 from pathlib import Path
 import re
 import secrets
+import signal
 import stat
 
 CAPSULE = "hepta-ssh-fdpass"
@@ -78,7 +79,30 @@ class PublicationUnconfirmed(OSError):
     """The destination was linked, but the staging operation could not finish."""
 
 
-def publish(output, raw):
+class StagingInterrupted(Exception):
+    """An interrupt was observed at a safe publication checkpoint."""
+
+
+class Cancellation:
+    def __init__(self):
+        self.signum = None
+
+    def request(self, signum, _frame):
+        # An exception from the signal handler can land between acquiring a
+        # resource and registering its cleanup, or after link but before
+        # recording its result. Only record the first signal here.
+        if self.signum is None:
+            self.signum = signum
+
+    def checkpoint(self):
+        if self.signum is not None:
+            raise StagingInterrupted
+
+
+def publish(output, raw, *, cancellation=None):
+    if cancellation is None:
+        cancellation = Cancellation()
+    cancellation.checkpoint()
     # Use a private scratch directory on the destination filesystem. Link is
     # atomic and never replaces an existing destination.
     if not output.name:
@@ -108,6 +132,7 @@ def publish(output, raw):
                 handle.flush()
                 os.fchmod(fd, 0o500)
                 os.fsync(fd)
+            cancellation.checkpoint()
             os.link(CAPSULE, output.name, src_dir_fd=folder, dst_dir_fd=parent, follow_symlinks=False)
             linked = True
     except OSError as error:
@@ -125,9 +150,25 @@ def main():
     parser.add_argument("--manifest-sha256", type=pin(r"[0-9a-f]{64}"), required=True)
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
+    cancellation = Cancellation()
+    for signum in (signal.SIGINT, signal.SIGTERM):
+        if signal.getsignal(signum) != signal.SIG_IGN:
+            signal.signal(signum, cancellation.request)
+    completed = False
     try:
+        cancellation.checkpoint()
         manifest, raw = capsule_snapshot(args.bundle, args.runtime_commit, args.manifest_sha256)
-        publish(args.output, raw)
+        publish(args.output, raw, cancellation=cancellation)
+        completed = True
+        cancellation.checkpoint()
+    except StagingInterrupted:
+        name = signal.Signals(cancellation.signum).name
+        if completed:
+            outcome = (f"linked and synced {args.output}, but no successful receipt was issued. "
+                       "Use a different staging path before activation.")
+        else:
+            outcome = "no destination link was created by this invocation."
+        parser.exit(128 + cancellation.signum, f"SSH proxy staging interrupted by {name}: {outcome}\n")
     except PublicationUnconfirmed as error:
         parser.exit(3, f"SSH proxy staging linked {args.output!s}, but durability or cleanup is unconfirmed: "
                     f"{error}\nUse a different staging path before activation.\n")
