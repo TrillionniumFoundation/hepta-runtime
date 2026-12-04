@@ -1,0 +1,126 @@
+# Observe the original name binding. A fresh result gives no launch lease.
+# A reuse result establishes request identity only, not owner readiness.
+def inspect_state(o:mutbuf,w:mutbuf,phase:u64,result:u64) -> u32:
+    if phase==8:
+        if result!=0 or private_file(w,STAT,16384)==False:
+            return answer(o,w,2,6)
+        return next_step(o,w,9,7,3,BASE,0,0)
+    if phase==9:
+        if result==MISSING:
+            return recheck_processes(o,w)
+        if bad_fd(result):
+            return answer(o,w,2,6)
+        put(w,BASE_FD,result)
+        return next_step(o,w,10,6,result,BASE_STAT,0,0)
+    if phase==10:
+        if result!=0 or private_file(w,BASE_STAT,16384)==False:
+            return answer(o,w,2,6)
+        return next_step(o,w,11,7,get(w,BASE_FD),SESSION,0,0)
+    if phase==11:
+        if result==MISSING:
+            return recheck_processes(o,w)
+        if bad_fd(result):
+            return answer(o,w,2,6)
+        put(w,JOB_FD,result)
+        return next_step(o,w,12,6,result,JOB_STAT,0,0)
+    if phase==12:
+        if result!=0 or private_file(w,JOB_STAT,16384)==False:
+            return answer(o,w,2,6)
+        return next_step(o,w,13,7,get(w,JOB_FD),RECORD,0,0)
+    if phase==13:
+        if result==MISSING:
+            return answer(o,w,2,7)
+        if bad_fd(result):
+            return answer(o,w,2,6)
+        put(w,RECORD_FD,result)
+        return next_step(o,w,14,6,result,RECORD_STAT,0,0)
+    if phase==14:
+        if result!=0 or private_file(w,RECORD_STAT,32768)==False or get(w,RECORD_STAT+16)!=1:
+            return answer(o,w,2,6)
+        count=get(w,RECORD_STAT+48)
+        if count==0 or count>MAX:
+            return answer(o,w,2,7)
+        return read_request(o,w)
+    if phase==15:
+        if result==INTR:
+            return read_request(o,w)
+        done=get(w,RECORD_READ)
+        extent=get(w,RECORD_STAT+48)
+        if result==0 or result>extent-done:
+            return answer(o,w,2,6)
+        put(w,RECORD_READ,done+result)
+        if done+result<extent:
+            return read_request(o,w)
+        return next_step(o,w,16,6,get(w,RECORD_FD),POST,0,0)
+    if phase==16:
+        if result!=0 or same_record(w,RECORD_STAT,POST)==False:
+            return answer(o,w,2,6)
+        extent=get(w,RECORD_READ)
+        put(w,RAW-24,JSON_REQUEST)
+        put(w,RAW-16,1)
+        put(w,RAW-8,extent)
+        return next_step(o,w,17,9,extent+24,0,0,0)
+    if phase==17:
+        if bound_request(w,result)==False:
+            return answer(o,w,2,7)
+        put(w,REUSED,1)
+        return recheck_processes(o,w)
+    return answer(o,w,2,8)
+
+def read_request(o:mutbuf,w:mutbuf) -> u32:
+    count=get(w,RECORD_READ)
+    return next_step(o,w,15,8,get(w,RECORD_FD),RAW+count,get(w,RECORD_STAT+48)-count,count)
+
+def bound_request(w:mutbuf,result:u64) -> bool:
+    size=get(w,VALUE+16)
+    if result!=32 or get(w,VALUE)!=JSON_REPLY or get(w,VALUE+8)!=0 or get(w,VALUE+24)!=0 or size<=2 or size>MAX:
+        return False
+    body=VALUE+32
+    end=body+size
+    if byte(w,body)!=123 or bound_session(w,body,end)==False:
+        return False
+    if request_schema(w,top_field(w,body,end,SCHEMA_KEY,0,0,6),end)==False:
+        return False
+    ids=top_field(w,body,end,IDS_KEY_0,IDS_KEY_1,IDS_KEY_2,22)
+    count=array_size(w,ids,end)
+    if count!=get(w,IDS_SIZE) or bytes_equal(w,ids,get(w,IDS_AT),count)==False:
+        return False
+    path=top_field(w,body,end,ROOT_KEY_0,ROOT_KEY_1,0,11)
+    extent=get(w,ROOT_LEN)
+    return path!=0 and path+extent+1<end and byte(w,path)==34 and byte(w,path+extent+1)==34 and bytes_equal(w,path+1,SOCKET,extent)
+
+def recheck_processes(o:mutbuf,w:mutbuf) -> u32:
+    put(w,MODE,2)
+    put(w,ROW,0)
+    return sample_pid(o,w,get(w,PIDS))
+
+def finish_snapshot(o:mutbuf,w:mutbuf,phase:u64,result:u64) -> u32:
+    if phase==20:
+        if valid_boot(w,result)==False or bytes_equal(w,BOOT,PROC_BOOT,36)==False:
+            return answer(o,w,2,5)
+        return next_step(o,w,21,11,3,BASE,0,0)
+    if phase==21:
+        fd=get(w,BASE_FD)
+        if fd==0:
+            if result!=MISSING:
+                return answer(o,w,2,6)
+            return next_step(o,w,24,2,0,0,0,0)
+        if result!=0 or private_file(w,POST,16384)==False or same_node(w,POST,BASE_STAT)==False:
+            return answer(o,w,2,6)
+        return next_step(o,w,22,11,fd,SESSION,0,0)
+    if phase==22:
+        fd=get(w,JOB_FD)
+        if fd==0:
+            if result!=MISSING:
+                return answer(o,w,2,6)
+            return next_step(o,w,24,2,0,0,0,0)
+        if result!=0 or private_file(w,POST,16384)==False or same_node(w,POST,JOB_STAT)==False:
+            return answer(o,w,2,6)
+        return next_step(o,w,23,11,fd,RECORD,0,0)
+    if phase==23:
+        if result!=0 or same_record(w,POST,RECORD_STAT)==False:
+            return answer(o,w,2,6)
+        return next_step(o,w,24,2,0,0,0,0)
+    if phase==24 and within_deadline(w,result):
+        return answer(o,w,0,0)
+    return answer(o,w,2,8)

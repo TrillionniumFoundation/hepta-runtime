@@ -1,0 +1,197 @@
+# Both archive frames share bounded reads and the wire response. EOF comes
+# from a checked final or persisted state, never from the live socket.
+def archive_request(s:readbuf,w:mutbuf) -> bool:
+    stream=read64(s,80)
+    if stream>1:
+        return False
+    limit=read64(s,96)
+    put(w,168,1)
+    put(w,192,read64(s,88))
+    put(w,200,choose(limit==0,1,choose(limit>ARCHIVE_CAP,ARCHIVE_CAP,limit)))
+    put(w,248,choose(stream==0,STDOUT_NAME,STDERR_NAME))
+    put(w,176,stream)
+    stdout_name(w,STDOUT_NAME)
+    stderr_name(w,STDERR_NAME)
+    return True
+
+def archive_begin(o:mutbuf,w:mutbuf) -> u32:
+    if get(w,232)==1:
+        return action(o,w,47,5,get(w,32),get(w,248),POST,0)
+    return action(o,w,40,4,get(w,32),get(w,248),0,0)
+
+def archive_read(o:mutbuf,w:mutbuf,phase:u64,result:u64) -> u32:
+    if phase==40:
+        if result==MISSING:
+            if get(w,M_ACTIVE)==1 and get(w,archive_live_slot(w)+16)!=0:
+                return reply(o,2,7,0)
+            if get(w,192)!=0:
+                return reply(o,2,15,0)
+            put(w,240,1)
+            return hash_archive(o,w)
+        if bad_fd(result):
+            return reply(o,2,16,0)
+        put(w,184,result)
+        return action(o,w,41,2,result,ARCHIVE_STAT,0,0)
+    if phase==41:
+        if result!=0 or archive_log_stat(w,ARCHIVE_STAT)==False:
+            return reply(o,2,16,0)
+        size=get(w,ARCHIVE_STAT+48)
+        if get(w,M_ACTIVE)==1 and same_record(w,ARCHIVE_STAT,archive_live_slot(w))==False:
+            return reply(o,2,7,0)
+        cursor=get(w,192)
+        if size>MAX_OFFSET or cursor>size:
+            return reply(o,2,15,0)
+        put(w,208,size)
+        left=size-cursor
+        limit=get(w,200)
+        count=choose(left<limit,left,limit)
+        put(w,216,count)
+        if count==0:
+            return check_archive_fd(o,w)
+        return read_archive_bytes(o,w)
+    if phase==42:
+        if result==INTR:
+            return read_archive_bytes(o,w)
+        count=get(w,224)
+        total=get(w,216)
+        if result==0 or result>total-count:
+            return reply(o,2,7,0)
+        put(w,224,count+result)
+        if count+result<total:
+            return read_archive_bytes(o,w)
+        return check_archive_fd(o,w)
+    if phase==43:
+        if result!=0 or same_record(w,ARCHIVE_STAT,POST)==False:
+            return reply(o,2,7,0)
+        return hash_archive(o,w)
+    if phase==44:
+        if result!=32:
+            return reply(o,2,9,0)
+        put(w,232,1)
+        # Reuse the status owner's state/name fences after the payload read.
+        return action(o,w,13,5,get(w,24),SESSION,POST,0)
+    if phase==47:
+        if get(w,240)==1:
+            if result!=MISSING:
+                return reply(o,2,7,0)
+        elif result!=0 or same_record(w,ARCHIVE_STAT,POST)==False:
+            return reply(o,2,7,0)
+        return archive_response(o,w)
+    return reply(o,2,9,0)
+
+def archive_live_slot(w:mutbuf) -> u64:
+    return choose(get(w,176)==0,LIVE_STDOUT_STAT,LIVE_STDERR_STAT)
+
+def read_archive_bytes(o:mutbuf,w:mutbuf) -> u32:
+    count=get(w,224)
+    return action(o,w,42,17,get(w,184),RAW+count,get(w,216)-count,get(w,192)+count)
+
+def check_archive_fd(o:mutbuf,w:mutbuf) -> u32:
+    return action(o,w,43,2,get(w,184),POST,0,0)
+
+def hash_archive(o:mutbuf,w:mutbuf) -> u32:
+    return action(o,w,44,18,get(w,216),0,0,0)
+
+def archive_response(o:mutbuf,w:mutbuf) -> u32:
+    size=get(w,VALUE+16)
+    count=get(w,216)
+    if size+((count+2)//3)*4+384>MAX:
+        return reply(o,2,6,0)
+    start=VALUE+32
+    end=start+size
+    stream=get(w,176)
+    key=choose(stream==0,STDOUT_EOF_KEY,STDERR_EOF_KEY)
+    eof=archive_bool(w,top_field(w,start,end,key,EOF_KEY_END,0,10),end)
+    complete=archive_bool(w,top_field(w,start,end,COMPLETE_KEY_0,COMPLETE_KEY_1,0,15),end)
+    if eof==2 or complete==2:
+        return reply(o,2,8,0)
+    copy_range(w,w,APPLICATIONS,start,size)
+    requested=get(w,192)
+    next=requested+count
+    available=get(w,208)
+    at=archive_available(w,start)
+    at=archive_decimal(w,at,available)
+    at=archive_sha(w,at)
+    i=0
+    while i<32:
+        value=byte(w,DIGEST+i)
+        store(w,at,archive_hex(value>>4))
+        store(w,at+1,archive_hex(value&15))
+        at=at+2
+        i=i+1
+    at=archive_data(w,at)
+    at=archive_base64(w,at,count)
+    at=archive_eof(w,at)
+    at=archive_boolean(w,at,choose(eof==1 and next==available,1,0))
+    at=archive_next(w,at)
+    at=archive_decimal(w,at,next)
+    at=archive_offset(w,at)
+    at=archive_decimal(w,at,requested)
+    at=archive_complete(w,at)
+    at=archive_boolean(w,at,complete)
+    at=archive_status(w,at)
+    copy_range(w,w,at,APPLICATIONS,size)
+    at=archive_stream(w,at+size)
+    if stream==0:
+        at=archive_stdout(w,at)
+    else:
+        at=archive_stderr(w,at)
+    return reply(o,0,0,at-start)
+
+def archive_bool(w:mutbuf,at:u64,end:u64) -> u64:
+    if at==0:
+        return 0
+    if at+4<end and get(w,at)&4294967295==TRUE_WORD and delimiter(w,at+4):
+        return 1
+    if at+5<end and get(w,at)&1099511627775==FALSE_WORD and delimiter(w,at+5):
+        return 0
+    return 2
+
+def archive_boolean(w:mutbuf,at:u64,value:u64) -> u64:
+    if value==1:
+        return archive_true(w,at)
+    return archive_false(w,at)
+
+def archive_decimal(w:mutbuf,at:u64,value:u64) -> u64:
+    divisor=1
+    scale=value
+    while scale>=10:
+        scale=scale//10
+        divisor=divisor*10
+    while divisor!=0:
+        digit=value//divisor
+        store(w,at,digit+48)
+        value=value%divisor
+        divisor=divisor//10
+        at=at+1
+    return at
+
+def archive_hex(value:u64) -> u64:
+    return choose(value<10,value+48,value+87)
+
+def archive_digit(n:u64) -> u64:
+    if n<26:
+        return n+65
+    if n<52:
+        return n+71
+    if n<62:
+        return n-4
+    return choose(n==62,43,47)
+
+def archive_base64(w:mutbuf,at:u64,count:u64) -> u64:
+    i=0
+    while i<count:
+        a=byte(w,RAW+i)
+        b=0
+        c=0
+        if i+1<count:
+            b=byte(w,RAW+i+1)
+        if i+2<count:
+            c=byte(w,RAW+i+2)
+        store(w,at,archive_digit(a>>2))
+        store(w,at+1,archive_digit((a&3)*16+(b>>4)))
+        store(w,at+2,choose(i+1<count,archive_digit((b&15)*4+(c>>6)),61))
+        store(w,at+3,choose(i+2<count,archive_digit(c&63),61))
+        i=i+3
+        at=at+4
+    return at

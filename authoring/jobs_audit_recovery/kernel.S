@@ -6,6 +6,9 @@
 .intel_syntax noprefix
 .equ FRAME_BYTES,128
 .equ WORK_BYTES,16384
+.ifdef AUDIT_PERSIST
+.equ RESPONSE_MAGIC,0x3130575045414948  /* HIAEPW01 */
+.else
 .ifdef AUDIT_INSPECTION
 .ifdef AUDIT_EXPORT
 .equ RESPONSE_MAGIC,0x3130574645414948  /* HIAEFW01 */
@@ -14,6 +17,7 @@
 .endif
 .else
 .equ RESPONSE_MAGIC,0x3130575252414948  /* HIARRW01 */
+.endif
 .endif
 .text
 .global _start
@@ -121,6 +125,9 @@ write_reply:
 
 /* Effect registers follow the Linux syscall ABI. The trusted HIA image only
  * receives offsets into its own work buffer, never arbitrary host addresses. */
+.ifdef AUDIT_PERSIST
+.include "persist_effect.S"
+.else
 .ifdef AUDIT_INSPECTION
 .include "inspect_effect.S"
 .else
@@ -357,6 +364,7 @@ run_effect:
     syscall
     mov [r15 + 8], rax
     jmp advance
+.endif
 .endif
 invalid:
     mov edi, 65

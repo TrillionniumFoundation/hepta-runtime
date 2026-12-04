@@ -1,0 +1,271 @@
+# The original list scans names in lexical order before it observes a
+# session. Keep only the next bounded name window, not every directory entry.
+# Orphan names do not consume the requested row limit.
+def list_status(s:readbuf,o:mutbuf,w:mutbuf) -> u32:
+    if get(w,L_IN_STATUS)==1:
+        step=session_status(o,w)
+        if get(o,0)!=RESPONSE:
+            return step
+        if get(o,8)==0:
+            if append_list_row(w,get(o,24))==False:
+                return reply(o,2,6,0)
+        elif get(o,8)!=2 or get(o,16)!=3:
+            return step
+        put(w,L_IN_STATUS,0)
+        return list_next(o,w)
+    phase=get(w,0)
+    result=get(w,8)
+    if phase==0:
+        limit=read64(s,8)
+        put(w,L_ENABLED,1)
+        put(w,L_LIMIT,choose(limit==0,1,choose(limit>128,128,limit)))
+        put(w,L_END,list_begin_json(w,L_BODY))
+        dir_name(w,BASE)
+        return action(o,w,60,1,0,0,0,0)
+    if phase==60:
+        put(w,16,result)
+        return action(o,w,61,2,3,STAT,0,0)
+    if phase==61:
+        if result!=0 or private_file(w,STAT,16384)==False:
+            return reply(o,2,2,0)
+        return action(o,w,62,10,0,0,0,0)
+    if phase==62:
+        now=clock_ns(w,result)
+        if now==0:
+            return reply(o,2,12,0)
+        put(w,L_DEADLINE,now+20000000000)
+        return action(o,w,63,21,0,0,0,0)
+    if phase==63:
+        if result==MISSING:
+            put(w,L_ABSENT,1)
+            return action(o,w,69,5,3,BASE,POST,0)
+        if bad_fd(result):
+            return reply(o,2,2,0)
+        put(w,L_DIR,result)
+        return action(o,w,64,2,result,POST,0,0)
+    if phase==64:
+        if result!=0 or private_file(w,POST,16384)==False:
+            return reply(o,2,2,0)
+        copy_range(w,w,L_BASE_STAT,POST,144)
+        return action(o,w,65,10,0,0,0,0)
+    if phase==65:
+        if list_in_time(w,result)==False:
+            return reply(o,2,12,0)
+        return action(o,w,66,22,get(w,L_DIR),0,0,0)
+    if phase==66:
+        if result==INTR:
+            return action(o,w,65,10,0,0,0,0)
+        if result>LIST_PAGE_CAP:
+            return reply(o,2,17,0)
+        if result!=0:
+            if load_list_page(w,result)==False:
+                return reply(o,2,17,0)
+            return action(o,w,65,10,0,0,0,0)
+        put(w,L_CURSOR,0)
+        return list_next(o,w)
+    if phase==67:
+        if list_in_time(w,result)==False:
+            return reply(o,2,12,0)
+        return action(o,w,73,23,0,0,0,0)
+    if phase==68:
+        if result!=0 or same_record(w,L_BASE_STAT,POST)==False:
+            return reply(o,2,7,0)
+        return action(o,w,69,5,3,BASE,POST,0)
+    if phase==69:
+        if get(w,L_ABSENT)==1:
+            if result!=MISSING:
+                return reply(o,2,7,0)
+        elif result!=0 or same_record(w,L_BASE_STAT,POST)==False:
+            return reply(o,2,7,0)
+        return action(o,w,75,10,0,0,0,0)
+    if phase==73:
+        if result!=0:
+            return reply(o,2,17,0)
+        at=get(w,L_CURSOR)
+        copy_range(w,w,SESSION,L_NAMES+at*72,72)
+        put(w,L_CURSOR,at+1)
+        put(w,72,1)
+        put(w,L_IN_STATUS,1)
+        return start_session(o,w)
+    if phase==74:
+        if result!=0:
+            return reply(o,2,17,0)
+        return action(o,w,65,10,0,0,0,0)
+    if phase==75:
+        if list_in_time(w,result)==False:
+            return reply(o,2,12,0)
+        at=get(w,L_END)
+        store(w,at,93)
+        store(w,at+1,125)
+        count=at+2-L_BODY
+        if legacy_list_extent(w,count)>MAX:
+            return reply(o,2,6,0)
+        copy_range(w,w,VALUE+32,L_BODY,count)
+        return reply(o,0,0,count)
+    return reply(o,2,17,0)
+
+def legacy_list_extent(w:mutbuf,count:u64) -> u64:
+    # Rust's original limit applies to Python json.dumps output, including
+    # the spaces, ASCII escapes and final newline, not to the compact JSON.
+    size=count+1
+    quoted=0
+    at=L_BODY
+    end=at+count
+    while at<end:
+        c=byte(w,at)
+        if quoted==0:
+            if c==34:
+                quoted=1
+            elif c==44 or c==58:
+                size=size+1
+            at=at+1
+        elif c==34:
+            quoted=0
+            at=at+1
+        elif c==92:
+            at=at+2
+        elif c<127:
+            at=at+1
+        elif c==127:
+            size=size+5
+            at=at+1
+        elif c>=240:
+            size=size+8
+            at=at+4
+        elif c>=224:
+            size=size+3
+            at=at+3
+        else:
+            size=size+4
+            at=at+2
+    return size
+
+def list_in_time(w:mutbuf,result:u64) -> bool:
+    now=clock_ns(w,result)
+    return now!=0 and now<get(w,L_DEADLINE)
+
+def list_next(o:mutbuf,w:mutbuf) -> u32:
+    if get(w,L_COUNT)<get(w,L_LIMIT):
+        batch=get(w,L_BATCH)
+        if get(w,L_CURSOR)<batch:
+            return action(o,w,67,10,0,0,0,0)
+        if batch==128:
+            copy_range(w,w,L_LAST,L_NAMES+127*72,72)
+            put(w,L_BATCH,0)
+            return action(o,w,74,24,get(w,L_DIR),0,0,0)
+    return action(o,w,68,2,get(w,L_DIR),POST,0,0)
+
+def load_list_page(w:mutbuf,count:u64) -> bool:
+    at=LIST_PAGE
+    end=at+count
+    while at<end:
+        if end-at<24:
+            return False
+        extent=get(w,at+16)&65535
+        if extent<24 or extent&7!=0 or extent>end-at:
+            return False
+        kind=byte(w,at+18)
+        if extent>=91 and (kind==0 or kind==4) and valid_session_name(w,at+19):
+            if compare_list_names(w,at+19,L_LAST)==2:
+                insert_list_name(w,at+19)
+        at=at+extent
+    return True
+
+def compare_list_names(w:mutbuf,left:u64,right:u64) -> u64:
+    i=0
+    while i<71:
+        a=byte(w,left+i)
+        b=byte(w,right+i)
+        if a!=b:
+            return choose(a<b,1,2)
+        i=i+1
+    return 0
+
+def insert_list_name(w:mutbuf,name:u64) -> bool:
+    place=0
+    count=get(w,L_BATCH)
+    while place<count:
+        order=compare_list_names(w,name,L_NAMES+place*72)
+        if order==1:
+            return place_list_name(w,name,place,count)
+        if order==0:
+            return False
+        place=place+1
+    return place_list_name(w,name,place,count)
+
+def place_list_name(w:mutbuf,name:u64,place:u64,count:u64) -> bool:
+    if place==128:
+        return False
+    last=choose(count==128,127,count)
+    target=L_NAMES+place*72
+    copy_range(w,w,target+72,target,(last-place)*72)
+    copy_range(w,w,target,name,72)
+    put(w,L_BATCH,last+1)
+    return True
+
+def list_empty_request(w:mutbuf,size:u64) -> bool:
+    text=get(w,VALUE+32)
+    if size==2:
+        short=text&65535
+        return short==EMPTY_DICT or short==EMPTY_ARRAY or short==EMPTY_TEXT
+    if size==4:
+        return text&4294967295==NULL_WORD
+    if size==5:
+        return text&1099511627775==FALSE_WORD
+    return size==1 and byte(w,VALUE+32)==48
+
+def save_list_identities(w:mutbuf,body:u64,end:u64) -> bool:
+    ids=top_field(w,body,end,IDS_KEY_0,IDS_KEY_1,IDS_KEY_2,22)
+    size=array_size(w,ids,end)
+    if size<=2 or size>16384:
+        return False
+    copy_range(w,w,ARCHIVE_IDS,ids,size)
+    put(w,L_ID_SIZE,size)
+    return True
+
+def append_list_row(w:mutbuf,size:u64) -> bool:
+    at=get(w,L_END)
+    ids=get(w,L_ID_SIZE)
+    if at-L_BODY+size+ids+140>MAX:
+        return False
+    if get(w,L_COUNT)!=0:
+        store(w,at,44)
+        at=at+1
+    at=list_applications(w,at)
+    copy_range(w,w,at,ARCHIVE_IDS,ids)
+    at=list_session(w,at+ids)
+    copy_range(w,w,at,SESSION,71)
+    at=list_row_status(w,at+71)
+    copy_range(w,w,at,VALUE+32,size)
+    at=at+size
+    store(w,at,125)
+    put(w,L_END,at+1)
+    put(w,L_COUNT,get(w,L_COUNT)+1)
+    return True
+
+def list_socket_start(o:mutbuf,w:mutbuf) -> u32:
+    if get(w,104)==0:
+        return reply(o,2,10,0)
+    return action(o,w,70,25,0,0,0,0)
+
+def list_socket_step(o:mutbuf,w:mutbuf,phase:u64,result:u64) -> u32:
+    if phase==70:
+        if result!=32:
+            return reply(o,2,10,0)
+        at=0
+        while at<12:
+            digit=byte(w,DIGEST+at)
+            store(w,L_SOCKNAME+2*at,archive_hex(digit>>4))
+            store(w,L_SOCKNAME+2*at+1,archive_hex(digit&15))
+            at=at+1
+        store(w,L_SOCKNAME+24,0)
+        return action(o,w,71,26,0,0,0,0)
+    if phase==71:
+        if result!=0:
+            return recheck_final(o,w,10)
+        return action(o,w,72,2,4,SOCK_DIR_STAT,0,0)
+    if phase==72:
+        if result!=0 or private_file(w,SOCK_DIR_STAT,16384)==False:
+            return recheck_final(o,w,10)
+        return action(o,w,20,2,4,POST,0,0)
+    return reply(o,2,10,0)

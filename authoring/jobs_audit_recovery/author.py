@@ -95,6 +95,7 @@ def main():
     modes = parser.add_mutually_exclusive_group()
     modes.add_argument("--inspect", action="store_true", help="author the read-only intent diagnostic")
     modes.add_argument("--export", action="store_true", help="author the sealed offline evidence exporter")
+    modes.add_argument("--persist", action="store_true", help="author the durable custody publisher")
     args = parser.parse_args()
     support_path = ROOT / "authoring/public_publication_v1/source_support.py"
     audit = ROOT / "authoring/jobs_audit_event"
@@ -105,10 +106,12 @@ def main():
     support = load("recovery_support", support_path)
     author = load("recovery_literals", author_path)
     nodes = functions(event_path)
-    common_sources = (
+    buffer_sources = (
         nodes["read64"].replace("def read64", "def get"),
         nodes["read64"].replace("def read64", "def read_input"),
         nodes["put"],
+    )
+    common_sources = (*buffer_sources,
         author.literal("name_audit", b"audit\0"),
         author.literal("name_sink", b"events.jsonl\0"),
         author.literal("name_snapshot", b".events-recovery-v1-"),
@@ -120,7 +123,29 @@ def main():
                  "EFFECT": 16, "AGAIN": 17, "SIGN": 1 << 63,
                  "NEG2": (1 << 64) - 2, "NEG4": (1 << 64) - 4}
     extra = {}
-    if args.inspect or args.export:
+    if args.persist:
+        path = HERE / "persist_evidence.pseudo"
+        inspection_path = HERE / "inspect_intent.pseudo"
+        primitives = functions(recovery_path)
+        inspection = functions(inspection_path)
+        sources = [path.read_text(), *(primitives[name] for name in (
+            "effect", "descriptor_stat", "bad_fd", "window", "same_identity",
+            "begin_read", "read_call", "read_progress",
+        )), *(inspection[name] for name in ("same_bytes", "same_stat"))]
+        common_sources = buffer_sources
+        request, response, target = "HIAEFW01", "HIAEPW01", "jobs_audit_persist"
+        constants.update(
+            BUNDLE_MAGIC=support.WORD("HIAEVA01"), MAX_AUDIT=64 * 1024 * 1024,
+            MAX_MARKER=1024 * 1024, TOTAL=144, DEST=40, DIRECTORY_FD=32, REUSE=152, LIMIT=160,
+            OFFSET=168, COUNT=176, COPY=184, WRITTEN=192, VERIFIED=200,
+            DIRECTORY_STAT=512, DEST_STAT=656, VERIFIED_STAT=800, CHECK_STAT=944,
+            RENAMED_STAT=1088, SOURCE_BUFFER=4096, DEST_BUFFER=8192,
+            FINAL_NAME=256, PENDING_NAME=288, CURRENT_DIRECTORY=304,
+            READ_ONLY=657408, READ_WRITE=657410, CREATE_EXCLUSIVE=657602, OPEN_DIRECTORY=720896,
+            EXISTS=(1 << 64) - 17,
+        )
+        inputs += (path, inspection_path, HERE / "persist_effect.S")
+    elif args.inspect or args.export:
         sources, inspection, extra_inputs, (common_name, common_bytes) = inspector(args.hepta, author.literal)
         request, response, target = "HIAIRQ01", "HIAIRW01", "jobs_audit_inspection"
         constants.update(inspection, JOURNAL=support.WORD("HIAAI001"))

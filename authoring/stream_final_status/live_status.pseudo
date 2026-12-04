@@ -1,0 +1,256 @@
+# Only live frames use the borrowed fd 4. Files and the socket itself are
+# revalidated before returning a live response. A transport or publication
+# race can only recover through the original, independently checked final.
+def live_status(o:mutbuf,w:mutbuf,phase:u64,result:u64) -> u32:
+    if phase==20:
+        if result!=0 or private_file(w,POST,16384)==False or same_node(w,SOCK_DIR_STAT,POST)==False:
+            return recheck_final(o,w,10)
+        return action(o,w,21,8,4,0,0,0)
+    if phase==21:
+        if path_matches(w,result)==False:
+            return recheck_final(o,w,10)
+        return action(o,w,22,5,4,CONTROL_NAME,POST,0)
+    if phase==22:
+        if result!=0 or private_file(w,POST,49152)==False or get(w,POST+16)!=1:
+            return recheck_final(o,w,10)
+        copy_range(w,w,SOCK_STAT,POST,144)
+        put(w,40,READY_NAME)
+        return open_record(o,w)
+    if phase==23:
+        if result<5 or bad_fd(result):
+            return recheck_final(o,w,12)
+        put(w,96,result)
+        return action(o,w,24,10,0,0,0,0)
+    if phase==24:
+        now=clock_ns(w,result)
+        if now==0:
+            return recheck_final(o,w,12)
+        deadline=now+8000000000
+        if get(w,L_IN_STATUS)==1 and get(w,L_DEADLINE)<deadline:
+            deadline=get(w,L_DEADLINE)
+        put(w,128,deadline)
+        return action(o,w,25,11,get(w,96),0,0,0)
+    if phase==25:
+        if result==PENDING:
+            return wait_for_socket(o,w,31,4)
+        if result!=0:
+            return recheck_final(o,w,12)
+        return read_peer(o,w)
+    if phase==26:
+        if result!=0 or get(w,CREDENTIALS)&4294967295!=get(w,120) or get(w,CREDENTIALS)>>32!=get(w,16):
+            return recheck_final(o,w,11)
+        if get(w,E_MODE)!=0:
+            return action(o,w,34,5,get(w,32),READY_NAME,POST,0)
+        return action(o,w,27,13,get(w,96),0,0,0)
+    if phase==27:
+        if result==INTR or result==WOULD_BLOCK:
+            return wait_for_socket(o,w,27,4)
+        size=16
+        if get(w,E_MODE)!=0:
+            size=choose(get(w,E_MODE)==1,14,get(w,E_SIZE))
+            if result!=size:
+                return reply(o,2,19,0)
+            put(w,E_SENT,1)
+        if result!=size:
+            return recheck_final(o,w,12)
+        return action(o,w,28,14,get(w,96),0,0,0)
+    if phase==28:
+        if result==INTR or result==WOULD_BLOCK:
+            return wait_for_socket(o,w,28,1)
+        if result==0 or result>PACKET:
+            return recheck_final(o,w,13)
+        put(w,144,result)
+        return action(o,w,32,10,0,0,0,0)
+    if phase==29:
+        now=clock_ns(w,result)
+        deadline=get(w,128)
+        if now==0 or now>=deadline:
+            return recheck_final(o,w,12)
+        return action(o,w,30,15,get(w,96),get(w,152),deadline-now,0)
+    if phase==30:
+        if result==INTR:
+            return action(o,w,29,10,0,0,0,0)
+        if result!=1 or byte(w,POLLFD+6)&32!=0:
+            return recheck_final(o,w,12)
+        if get(w,136)==31:
+            return action(o,w,31,16,get(w,96),0,0,0)
+        if get(w,136)==27:
+            if get(w,E_MODE)!=0:
+                return action(o,w,34,5,get(w,32),READY_NAME,POST,0)
+            return action(o,w,27,13,get(w,96),0,0,0)
+        return action(o,w,28,14,get(w,96),0,0,0)
+    if phase==31:
+        if result!=0 or get(w,SOCK_ERROR)!=0:
+            return recheck_final(o,w,12)
+        return read_peer(o,w)
+    if phase==32:
+        now=clock_ns(w,result)
+        if now==0 or now>=get(w,128):
+            return recheck_final(o,w,12)
+        count=get(w,144)
+        put(w,RAW-24,JSON_REQUEST)
+        put(w,RAW-16,1)
+        put(w,RAW-8,count)
+        return action(o,w,33,6,count+24,0,0,0)
+    if phase==33:
+        return live_value(o,w,result)
+    if phase==34:
+        if result!=0 or same_record(w,READY_STAT,POST)==False:
+            return recheck_final(o,w,10)
+        return action(o,w,35,2,4,POST,0,0)
+    if phase==35:
+        if result!=0 or same_node(w,SOCK_DIR_STAT,POST)==False or private_file(w,POST,16384)==False:
+            return recheck_final(o,w,10)
+        return action(o,w,36,5,4,CONTROL_NAME,POST,0)
+    if phase==36:
+        if result!=0 or same_record(w,SOCK_STAT,POST)==False:
+            return recheck_final(o,w,10)
+        return action(o,w,37,8,4,0,0,0)
+    if phase==37:
+        if path_matches(w,result)==False:
+            return recheck_final(o,w,10)
+        put(w,88,1)
+        return action(o,w,13,5,get(w,24),SESSION,POST,0)
+    return reply(o,2,9,0)
+
+def remember_live_contract(w:mutbuf,body:u64,end:u64) -> bool:
+    path=top_field(w,body,end,ROOT_KEY_0,ROOT_KEY_1,0,11)
+    if path==0 or path+2>=end or byte(w,path)!=34 or byte(w,path+1)!=47:
+        return False
+    stop=quoted_end(w,path+1,end)
+    count=stop-path-1
+    if stop>=end or count==0 or count>=128:
+        return False
+    at=path+1
+    while at<stop:
+        c=byte(w,at)
+        if c<32 or c>126 or c==92:
+            return False
+        at=at+1
+    ids=top_field(w,body,end,IDS_KEY_0,IDS_KEY_1,IDS_KEY_2,22)
+    size=array_size(w,ids,end)
+    if size<=2:
+        return False
+    copy_range(w,w,PATH,path+1,count)
+    copy_range(w,w,APPLICATIONS,ids,size)
+    put(w,104,count)
+    put(w,112,size)
+    return True
+
+def array_size(w:mutbuf,at:u64,end:u64) -> u64:
+    if at==0 or at>=end or byte(w,at)!=91:
+        return 0
+    start=at
+    depth=0
+    while at<end:
+        c=byte(w,at)
+        if c==34:
+            at=quoted_end(w,at+1,end)
+        elif c==91:
+            depth=depth+1
+        elif c==93:
+            depth=depth-1
+            if depth==0:
+                return at-start+1
+        at=at+1
+    return 0
+
+def path_matches(w:mutbuf,count:u64) -> bool:
+    if count!=get(w,104) or count==0 or count>=128:
+        return False
+    return bytes_equal(w,LINK,PATH,count)
+
+def bytes_equal(w:mutbuf,a:u64,b:u64,count:u64) -> bool:
+    i=0
+    while i<count:
+        if byte(w,a+i)!=byte(w,b+i):
+            return False
+        i=i+1
+    return True
+
+def bind_ready(o:mutbuf,w:mutbuf,body:u64,end:u64) -> u32:
+    flag=top_field(w,body,end,READY_KEY,0,0,5)
+    pid=top_field(w,body,end,PID_KEY,0,0,3)
+    if flag==0 or flag+4>=end or get(w,flag)&4294967295!=TRUE_WORD or delimiter(w,flag+4)==False:
+        return recheck_final(o,w,10)
+    number=read_pid(w,pid,end)
+    if number<=1:
+        return recheck_final(o,w,10)
+    put(w,120,number)
+    copy_range(w,w,READY_STAT,STAT,144)
+    return action(o,w,23,9,0,0,0,0)
+
+def read_pid(w:mutbuf,at:u64,end:u64) -> u64:
+    if at==0:
+        return 0
+    number=0
+    while at<end:
+        c=byte(w,at)
+        if c<48 or c>57:
+            if delimiter(w,at):
+                return number
+            return 0
+        number=number*10+c-48
+        if number>2147483647:
+            return 0
+        at=at+1
+    return 0
+
+def delimiter(w:mutbuf,at:u64) -> bool:
+    c=byte(w,at)
+    return c==44 or c==125
+
+def live_value(o:mutbuf,w:mutbuf,result:u64) -> u32:
+    size=get(w,VALUE+16)
+    if result!=32 or get(w,VALUE)!=JSON_REPLY or get(w,VALUE+8)!=0 or get(w,VALUE+24)!=0 or size<=2 or size>MAX:
+        return recheck_final(o,w,13)
+    body=VALUE+32
+    end=body+size
+    if byte(w,body)!=123:
+        return recheck_final(o,w,13)
+    if get(w,E_MODE)!=0:
+        return effect_value(o,w,body,end)
+    if bound_session(w,body,end)==False or top_field(w,body,end,ERROR_KEY,0,0,5)!=0:
+        return recheck_final(o,w,13)
+    state=top_field(w,body,end,STATE_KEY,0,0,5)
+    if live_state(w,state,end)==False:
+        return recheck_final(o,w,13)
+    ids=top_field(w,body,end,IDS_KEY_0,IDS_KEY_1,IDS_KEY_2,22)
+    count=array_size(w,ids,end)
+    if count!=get(w,112) or bytes_equal(w,ids,APPLICATIONS,count)==False:
+        return recheck_final(o,w,13)
+    return action(o,w,34,5,get(w,32),READY_NAME,POST,0)
+
+def live_state(w:mutbuf,at:u64,end:u64) -> bool:
+    if at==0:
+        return False
+    if at+10<end and get(w,at)==ACCEPTED_0 and get(w,at+8)&65535==ACCEPTED_1:
+        return True
+    return at+19<end and get(w,at)==WAITING_0 and get(w,at+8)==WAITING_1 and get(w,at+16)&16777215==WAITING_2
+
+def clock_ns(w:mutbuf,result:u64) -> u64:
+    sec=get(w,CLOCK)
+    ns=get(w,CLOCK+8)
+    if result!=0 or sec>=1000000000 or ns>=1000000000:
+        return 0
+    return sec*1000000000+ns+1
+
+def wait_for_socket(o:mutbuf,w:mutbuf,phase:u64,events:u64) -> u32:
+    put(w,136,phase)
+    put(w,152,events)
+    return action(o,w,29,10,0,0,0,0)
+
+def read_peer(o:mutbuf,w:mutbuf) -> u32:
+    return action(o,w,26,12,get(w,96),0,0,0)
+
+def reject_record(o:mutbuf,w:mutbuf,reason:u64) -> u32:
+    if get(w,40)==READY_NAME:
+        return recheck_final(o,w,10)
+    return reply(o,2,reason,0)
+
+def recheck_final(o:mutbuf,w:mutbuf,reason:u64) -> u32:
+    if get(w,E_SENT)==1:
+        return reply(o,2,19,0)
+    put(w,80,reason)
+    put(w,40,FINAL)
+    return open_record(o,w)
