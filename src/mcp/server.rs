@@ -43,6 +43,7 @@ use super::request_ctx;
 use super::runtime;
 use super::weight_bellman;
 use super::weight_certificate;
+use super::weight_reset;
 use super::weight_semantic;
 use super::weight_semantic_certificate;
 use super::McpToolCall;
@@ -311,6 +312,7 @@ const RUNTIME_TOOL_NAMES: &[&str] = &[
 	"weight_continuation_certificate",
 	"weight_semantic_replay",
 	"weight_semantic_certificate",
+	"weight_reset_scalar_certificate",
 	"weight_open",
 	"weight_call",
 	"weight_status",
@@ -2961,6 +2963,25 @@ impl OctofsServer {
 		Parameters(params): Parameters<weight_semantic_certificate::SemanticCertificateParams>,
 	) -> Result<String, String> {
 		weight_semantic_certificate::verify(params)
+			.await
+			.map_err(|error| error.to_string())
+	}
+
+	#[tool(
+		title = "Verify a Fixed Reset Scalar Artifact Certificate",
+		annotations(
+			read_only_hint = true,
+			destructive_hint = false,
+			idempotent_hint = true,
+			open_world_hint = false
+		),
+		description = "Verify the declared unitless linear-reward Reset scalar fixture against an existing native wa1_ patch. The artifact owner reads the original source and actual candidate descriptors, verifies the fixed 76-byte reset_r:F32[1] format, full hashes and inverse bytes, then rechecks them after exact rational global-gap verification. Caller-supplied parameter words and paths are forbidden. Only the fixed drift, diffusion, discount, reward, compact domain, baseline, belief and assumed fee are accepted. Plan/certificate bytes and frozen source contents are bounded and never executed; all leaf bounds, coverage and claimed gains are recomputed. One non-queued worker retains capacity across RPC cancellation. A single 30-second cooperative deadline covers admission, reads, arithmetic and final checking; this is not a hard process kill. Linux only, 6 MiB canonical request and 128 KiB result. Returns no effect authority, production approval, incumbent adoption, actual market-law or measured-cost claim. Reads existing artifacts only; explicit restoration remains the separate weight_artifact_restore tool."
+	)]
+	async fn weight_reset_scalar_certificate(
+		&self,
+		Parameters(params): Parameters<weight_reset::ResetCertificateParams>,
+	) -> Result<String, String> {
+		weight_reset::verify(params)
 			.await
 			.map_err(|error| error.to_string())
 	}

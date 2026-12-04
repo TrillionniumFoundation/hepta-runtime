@@ -1,0 +1,810 @@
+{
+  "schema": "hepta.reset-native-registered-mcp.qualification.v1",
+  "status": "PASS",
+  "runtime_sha256": "fd253224e65b833c6b3b198c0bfa4aae5932f6d88e5e0f62f95a7a68de1c095c",
+  "native_implementation_sha256": "3b84a26f7d284e0ad7fb78e38bcb11090f30bb6a6e7220a59a1e432d2aebffef",
+  "native_source_files": {
+    "Cargo.toml": {
+      "bytes": 4259,
+      "sha256": "bf00111f6ec88df9df4d0d1d14c125a64ce4f6bdc6724ba20e70498f56dcae7f"
+    },
+    "Cargo.lock": {
+      "bytes": 90188,
+      "sha256": "1509860cac0e7f26e6a845edfec1c87ae3bd92380ecaa357457e5263e861d631"
+    },
+    "rustfmt.toml": {
+      "bytes": 17,
+      "sha256": "bce79651b2e2ff42e1c54b9a26c5e17af5222f9f65ab51d9563a48fd159dae84"
+    },
+    "src/mcp/mod.rs": {
+      "bytes": 3630,
+      "sha256": "1fcc695e45a75d36f8e1257ec4d3770a5c6785f5fc297a7d8115c75f67d404e8"
+    },
+    "src/mcp/server.rs": {
+      "bytes": 195563,
+      "sha256": "e45136bcb53de4e2e258e30714a390ddfbc1a453c4b640f8175ea13226078f14"
+    },
+    "src/mcp/weight_reset.rs": {
+      "bytes": 7966,
+      "sha256": "a3ca0da17b46359f48432482ffd3fbd24f358899f318616ce970616c7415973e"
+    },
+    "src/mcp/weight_reset/rational.rs": {
+      "bytes": 5616,
+      "sha256": "a70960e65cdf9c75d5ae96782c9a3f0bd3aebb0084bcdb76f5850cf209f01d23"
+    },
+    "src/mcp/weight_reset/schema.rs": {
+      "bytes": 4532,
+      "sha256": "89527a9427e7b82ca74f43a4b3c81127cf11c1fb977b00763e390e7eb0f0005b"
+    },
+    "src/mcp/weight_reset/verifier.rs": {
+      "bytes": 15695,
+      "sha256": "d9074e2f86d0593968740027d4b87f96ec9e0726217fda318c1c6ff24e9e696f"
+    },
+    "src/mcp/weight_reset/identity.rs": {
+      "bytes": 2530,
+      "sha256": "cf60948db8229cfa8a552cf9dc159655a734ea616ffce8ccc4ac099ca6228dd1"
+    },
+    "src/mcp/weight_reset/contract.json": {
+      "bytes": 413,
+      "sha256": "c7e70e51eedbd62bdfe8cfca68171680f1b3b3e2e2766108be7cbf5f499991d4"
+    },
+    "src/mcp/weight_artifact.rs": {
+      "bytes": 19851,
+      "sha256": "07fc56f9ff0bc675a044773c9be5014292a0598b0def9138d5139a36a785059a"
+    },
+    "src/mcp/weight_artifact_reset.rs": {
+      "bytes": 7341,
+      "sha256": "218561c24764dd215b21a7b5eec5ff8d95499a324918c5219e0bbdaa6d18e319"
+    },
+    "src/mcp/weight_tensor.rs": {
+      "bytes": 5497,
+      "sha256": "318efe7eae126cc567457eaf42b9269bef5fcadbdebb52c988bd8bd437c6bad9"
+    },
+    "src/mcp/rea_files.rs": {
+      "bytes": 8671,
+      "sha256": "a4c920dd16647f3a61cbf1f9e68b9510ae123d2d7b2a8fd6b72f13ec147f0d11"
+    },
+    "src/mcp/rea_evidence.rs": {
+      "bytes": 20926,
+      "sha256": "6586a51457a711ede1ce44c64a61f77b39d9fecffa460260d35951bbd53e7b18"
+    }
+  },
+  "original_standalone_v2_source_sha256": "d6f25b3298f3871aaaa3bd2d83148d06e8a685a11f2e2ba574fda95fa9a52589",
+  "certificate_sha256": "c1ceb52331b086d438691ebc7c02c70070424908a29819ae9b0fa5466c2b4a55",
+  "baseline_safetensors_sha256": "19f70a6ed8602783aa620b32aa52a8b284e39cb6580d35c455869c0d9afaa74b",
+  "policy": {
+    "state_dir": "/home/qian-qi/work/wsp-reset-native-guard-20261204-v1/stdio-v1/state",
+    "controller_workspace_roots": [
+      "/home/qian-qi/work/wsp-reset-native-guard-20261204-v1/stdio-v1/fixtures"
+    ],
+    "hosts": {
+      "disabled_fixture": {
+        "ssh_target": "never-connect.invalid",
+        "platform": "linux",
+        "remote_state_dir": "/home/qian-qi/work/wsp-reset-native-guard-20261204-v1/stdio-v1/never-launch",
+        "allow_execute": false,
+        "allow_pty": false,
+        "allow_write": false,
+        "allow_job_network": false,
+        "allow_detached_fallback": false
+      }
+    },
+    "weight_workers": {}
+  },
+  "cases": [
+    {
+      "name": "correct_owner_parameter_and_proof",
+      "word": "3767bd3f",
+      "artifact": {
+        "artifact_id": "wa1_e3c954ec3a6f7f85d1c49a3693748b172410c22655c4386e97d5530a81f67d13",
+        "artifact_path": "/home/qian-qi/work/wsp-reset-native-guard-20261204-v1/stdio-v1/state/weight-artifacts-v1/wa1_e3c954ec3a6f7f85d1c49a3693748b172410c22655c4386e97d5530a81f67d13/model.safetensors",
+        "behavior_evaluated": false,
+        "byte_length": 76,
+        "changed_bytes": 3,
+        "exact_no_op": false,
+        "kind": "patch",
+        "manifest_path": "/home/qian-qi/work/wsp-reset-native-guard-20261204-v1/stdio-v1/state/weight-artifacts-v1/wa1_e3c954ec3a6f7f85d1c49a3693748b172410c22655c4386e97d5530a81f67d13/manifest.json",
+        "production_eligible": false,
+        "reused": false,
+        "schema": "hepta.weight.native-artifact-receipt.v1",
+        "sha256": "d33ce186aef4c12147012b2c8db433b0ee178f0e434610fa571e86993b89dd95",
+        "source_modified": false,
+        "source_sha256": "19f70a6ed8602783aa620b32aa52a8b284e39cb6580d35c455869c0d9afaa74b"
+      },
+      "native_request_sha256": "67f8b5bd35aceda3d584dde3be8209266794b72cda61594cbd3bf9e8d9ba737d",
+      "native_response": {
+        "actual_priced_net_utility_or_market_law_verified": false,
+        "artifact_written": false,
+        "baseline_word_supplied_by_caller": false,
+        "caller_cancellation_does_not_release_running_worker": true,
+        "candidate_word_supplied_by_caller": false,
+        "canonical_request_bytes": 100227,
+        "cooperative_whole_operation_seconds": 30,
+        "deadline_includes_admission_owner_read_arithmetic_final_recheck_and_serialization": true,
+        "effect_authority": false,
+        "hard_wall_process_kill": false,
+        "incumbent_adoption": false,
+        "live_parameters_modified": false,
+        "maximum_concurrent_workers": 1,
+        "native_implementation": {
+          "checker_source_sha256": "3b84a26f7d284e0ad7fb78e38bcb11090f30bb6a6e7220a59a1e432d2aebffef",
+          "complete_binary_identity": false,
+          "files": [
+            {
+              "bytes": 4259,
+              "path": "Cargo.toml",
+              "sha256": "bf00111f6ec88df9df4d0d1d14c125a64ce4f6bdc6724ba20e70498f56dcae7f"
+            },
+            {
+              "bytes": 90188,
+              "path": "Cargo.lock",
+              "sha256": "1509860cac0e7f26e6a845edfec1c87ae3bd92380ecaa357457e5263e861d631"
+            },
+            {
+              "bytes": 17,
+              "path": "rustfmt.toml",
+              "sha256": "bce79651b2e2ff42e1c54b9a26c5e17af5222f9f65ab51d9563a48fd159dae84"
+            },
+            {
+              "bytes": 3630,
+              "path": "src/mcp/mod.rs",
+              "sha256": "1fcc695e45a75d36f8e1257ec4d3770a5c6785f5fc297a7d8115c75f67d404e8"
+            },
+            {
+              "bytes": 195563,
+              "path": "src/mcp/server.rs",
+              "sha256": "e45136bcb53de4e2e258e30714a390ddfbc1a453c4b640f8175ea13226078f14"
+            },
+            {
+              "bytes": 7966,
+              "path": "src/mcp/weight_reset.rs",
+              "sha256": "a3ca0da17b46359f48432482ffd3fbd24f358899f318616ce970616c7415973e"
+            },
+            {
+              "bytes": 5616,
+              "path": "src/mcp/weight_reset/rational.rs",
+              "sha256": "a70960e65cdf9c75d5ae96782c9a3f0bd3aebb0084bcdb76f5850cf209f01d23"
+            },
+            {
+              "bytes": 4532,
+              "path": "src/mcp/weight_reset/schema.rs",
+              "sha256": "89527a9427e7b82ca74f43a4b3c81127cf11c1fb977b00763e390e7eb0f0005b"
+            },
+            {
+              "bytes": 15695,
+              "path": "src/mcp/weight_reset/verifier.rs",
+              "sha256": "d9074e2f86d0593968740027d4b87f96ec9e0726217fda318c1c6ff24e9e696f"
+            },
+            {
+              "bytes": 2530,
+              "path": "src/mcp/weight_reset/identity.rs",
+              "sha256": "cf60948db8229cfa8a552cf9dc159655a734ea616ffce8ccc4ac099ca6228dd1"
+            },
+            {
+              "bytes": 413,
+              "path": "src/mcp/weight_reset/contract.json",
+              "sha256": "c7e70e51eedbd62bdfe8cfca68171680f1b3b3e2e2766108be7cbf5f499991d4"
+            },
+            {
+              "bytes": 19851,
+              "path": "src/mcp/weight_artifact.rs",
+              "sha256": "07fc56f9ff0bc675a044773c9be5014292a0598b0def9138d5139a36a785059a"
+            },
+            {
+              "bytes": 7341,
+              "path": "src/mcp/weight_artifact_reset.rs",
+              "sha256": "218561c24764dd215b21a7b5eec5ff8d95499a324918c5219e0bbdaa6d18e319"
+            },
+            {
+              "bytes": 5497,
+              "path": "src/mcp/weight_tensor.rs",
+              "sha256": "318efe7eae126cc567457eaf42b9269bef5fcadbdebb52c988bd8bd437c6bad9"
+            },
+            {
+              "bytes": 8671,
+              "path": "src/mcp/rea_files.rs",
+              "sha256": "a4c920dd16647f3a61cbf1f9e68b9510ae123d2d7b2a8fd6b72f13ec147f0d11"
+            },
+            {
+              "bytes": 20926,
+              "path": "src/mcp/rea_evidence.rs",
+              "sha256": "6586a51457a711ede1ce44c64a61f77b39d9fecffa460260d35951bbd53e7b18"
+            }
+          ],
+          "original_standalone_v2_source_sha256": "d6f25b3298f3871aaaa3bd2d83148d06e8a685a11f2e2ba574fda95fa9a52589"
+        },
+        "original_standalone_v2_identity_is_historical_reference_not_this_checker": true,
+        "owner": {
+          "artifact_id": "wa1_e3c954ec3a6f7f85d1c49a3693748b172410c22655c4386e97d5530a81f67d13",
+          "baseline_f32_le_hex": "0000003f",
+          "baseline_sha256": "19f70a6ed8602783aa620b32aa52a8b284e39cb6580d35c455869c0d9afaa74b",
+          "byte_length": 76,
+          "candidate_and_original_source_read_from_owner_descriptors": true,
+          "candidate_f32_le_hex": "3767bd3f",
+          "candidate_sha256": "d33ce186aef4c12147012b2c8db433b0ee178f0e434610fa571e86993b89dd95",
+          "canonical_manifest_sha256": "6c193ca92c6d78229dc2a64e74201959c79caeb2eb5635d8b8a34850c7c753ac",
+          "dtype": "F32",
+          "final_descriptor_bytes_metadata_and_path_identity_rechecked": true,
+          "inverse_patch_matches_complete_original_bytes_and_sha256": true,
+          "manifest_hash_is_canonical_json_not_raw_file_hash": true,
+          "same_uid_privileged_tampering_or_future_mutation_excluded": false,
+          "shape": [
+            1
+          ],
+          "source_semantics_authenticated": false,
+          "tensor": "reset_r"
+        },
+        "production_admission": false,
+        "profile": "hepta.reset-linear-reward.scalar-envelope.v1",
+        "proof": {
+          "acceptance_arithmetic": "exact reduced integer fractions; F32 decoded as bits; N=32 positive Taylor tail",
+          "actual_market_or_model_semantics_authenticated": false,
+          "actual_model_forward_or_training": false,
+          "all_finite_states_gross_improvement_conditional_on_declared_law": true,
+          "all_unbounded_states_net_improvement_with_positive_fee": false,
+          "baseline_K_band": [
+            [
+              "127711288236872853592809509875581898670025481621147",
+              "129678648593063434928665515528020823872959281602960"
+            ],
+            [
+              "57761776678820829304753283525817231420183392863",
+              "58651582357785361794964050442343203922641013840"
+            ]
+          ],
+          "baseline_f32_le_hex": "0000003f",
+          "baseline_r": [
+            "1",
+            "2"
+          ],
+          "belief_h_band": [
+            [
+              "54595555794766360499741355602164577086630129130740222180821574197597348483303511090808864391639062282240000000",
+              "87271389257162580891767972382055310270039549861102341041429507037559834264075076145515804562799210973605753449"
+            ],
+            [
+              "68204627992092766363933782323382224268326473262147037728072553181592530641821951025729241088000000",
+              "109025589207546734616411177605527516263549194295721602774937304999793802600253127695870352115392247"
+            ]
+          ],
+          "candidate_K_band": [
+            [
+              "4669562221998597733211177796801867143802458990542984991614120218521491232751894801119508179301362232954607449972810624164597392068849847870475384911157341757989250110517779315074339567700682651317176654441045846132485726891732865094232692992337873230146734960608652848240952154797693",
+              "4087255022048185101240097601515138569202404148170922642572017155594004940185128841757725980361990892273959387691830407019380678255709933936113782722443539055944933338194060096746875397554284835784952883688799003452829723149374598610396370039198201992989138164213526204892765109616640"
+            ],
+            [
+              "518702030952055442014552236427410845839349798375307439458635262796589501480753181983827729767435406610352727268715825385871557783215267010105458920721790872652560212512460874244790863316379026765330989587194957871331144969477203251501401240054063086516669061706314515661291",
+              "454018466863470014489266628847197415787298617381207713211717973948066044632247985778087578208510838156665528028556182434485928929540911054632835319211739795153418771653422681543261466189359272962065274046324595136753798911504620040698474565654046927112784399450035118407680"
+            ]
+          ],
+          "candidate_f32_le_hex": "3767bd3f",
+          "candidate_r": [
+            "12412727",
+            "8388608"
+          ],
+          "certificate_sha256": "c1ceb52331b086d438691ebc7c02c70070424908a29819ae9b0fa5466c2b4a55",
+          "checker_source_sha256": "3b84a26f7d284e0ad7fb78e38bcb11090f30bb6a6e7220a59a1e432d2aebffef",
+          "complete_original_domain_coverage": true,
+          "effect_authority": false,
+          "epsilon": [
+            "1",
+            "100000000"
+          ],
+          "fixture_net_gain_band": [
+            [
+              "1646648282522966158991498446310832981925789303730890987666694776812778211844587636802050539685920483527240385382135872977292769507244714124515822702689818332500933607966424641424496369081431024003153358135822528550839440477113403947650030352829121722959166263386112051951393592940228943655983753329986868318252740852349412127155824474119060137979159492137463247204964261829029640594476477895839991664990492840389185232812849",
+              "18581620061839619152999275603361196558568337455454505039142594490860924891974474056637062862796750952080706709271391819933359018201390546385676342085580056522043338238429481261160394994166984669557924827178826129358391798222962862859468637076337550811893971010605056694214668724626657216716427326265039650997750451384631211282630194255003398026329116184469745384899877223693233206129272632498065544129259334589382276718715100"
+            ],
+            [
+              "505228594866985645175151107059669371894077532172137504396893420761515412503827925108453450457889015113805827517706237727864236181514505294396232155406814823343102677043566277807618976453504064521651244407935835104128399639936859030495639317842008288993557725132215447159643088358886120796863305730720485394977836413062392058841952453878471496189445421679530821157410417709645127149328567509671350793476141",
+              "5701257453602260512331329157091668591897275988344457769007908073428726582633020722716260070312057105726849436144238539008833042743193360750692384353721619425252811391473209836744656927830028645271668531268173874238505552042073095292595221426987731049607919477614517684890769499004345900666448263204978964260019883175169647448297184208940092010937808919653852191281887961042250706918197099531035800652385900"
+            ]
+          ],
+          "global_K_upper": [
+            "37146987667523585243495040585777159099352868833608454936660178205195998266349614080046873515032025679117349661472395467701063236418744780056053098853801249615413134123465451134646430087566758292840779024178490557690314020539147773858241489450610001710516259515033861875729253",
+            "32514656355915575318129005011483741056033844030033655142816589741656728140014091605637011263455113472245983923512448810896855272567738173454758096695548671920904926867008921905264891146106350152763460549975190289915483271033767497026599671657154306945858489977557818057687040"
+          ],
+          "global_gap_upper": [
+            "130341648080512799215939263881388517731824442342812915916812751120858694685417547509475667136151158234991151372718748664351947025391431379476733934668291903671084098698598152290091631352522978883751529431342496439284366677301217392368403349353310693772592561776580631283490417196593139936554970250664921249406256325875219938717445778654588136168860080875697694253135944611437857347974733335759661304570379854135331622896183730369578060636611526815913609246223396131126760150480465437577237975736302566163711390949869524439806223408983",
+            "18885613781220467421255022817145391923907248216369069395374964661490376079908646993748332517264573719069753219065003632611915268112655612978089917267282578445324049475638797856622809371073802020642669962202555058995865606493074491971472460373781808397641112096748916791611362390486851807561484842444098550918447692103460489566842740431637101469438177502518624439927972819716470134358303512659074498498961550191668157486012659557140351560646288278032918211568234585725044835068037900560725154764279707613354026742291222987076743473141806792704"
+          ],
+          "gross_value_gain_band": [
+            [
+              "18324644831413623505214912023444449475114726782854360380581207217213874607643323773684211683138879930480474524748497911766263596892586195883725861235456188977213669903507194540361003190231008706987326064076107898444233584593430325762447167235924972310781059734921626188935402801864955158231480265926372648282302453661957242399821264166690941182424506539821607010539630340659619726557692042208206471062830861862830080000000",
+              "185816200618396191529992756033611965585683374554545050391425944908609248919744740566370628627967509520807067092713918199333590182013905463856763420855800565220433382384294812611603949941669846695579248271788261293583917982229628628594686370763375508118939710106050566942146687246266572167164273262650396509977504513846312112826301942550033980263291161844697453848998772236932332061292726324980655441292593345893822767187151"
+            ],
+            [
+              "5622411694030082502984643986305860578130502920555820820869725014958026783301581323356160511610095861710743218791486231179525666089464389019031559989440310175956307909582983761750655457318043509743679297206175738465134551603575899834215915321118855994896369199083606240085507833489295798035277883627702750375780352448140885333249242959678724162988235108760693430702292973200676342185105385049817088000000",
+              "57012574536022605123313291570916685918972759883444577690079080734287265826330207227162600703120571057268494361442385390088330427431933607506923843537216194252528113914732098367446569278300286452716685312681738742385055520420730952925952214269877310496079194776145176848907694990043459006664482632049789642600198831751696474482971842089400920109378089196538521912818879610422507069181970995310358006523859"
+            ]
+          ],
+          "leaf_count": 108,
+          "live_parameters_modified": false,
+          "numerical_stochastic_kernel_implementation_qualified": false,
+          "plan_sha256": "2657240accc553bf3a6964078a47b8c86ce3a5db5ce68e0eafb5b5f9b328ab53",
+          "production_admission": false,
+          "profile": "hepta.reset-linear-reward.scalar-envelope.v1",
+          "recomputed_leaf_kinds": {
+            "decreasing": 46,
+            "increasing": 58,
+            "interval": 4
+          },
+          "schema": "hepta.reset-scalar-global-gap.check.v1",
+          "scope": "Uniform global objective-gap certificate for the one declared compact scalar Reset family at an exact serialized F32 value; fixture utility and assumed fee only.",
+          "source_bytes_bound_to_plan": true,
+          "source_execution_attested": false,
+          "status": "exact_fixed_contract_global_gap_verified"
+        },
+        "request_sha256": "eb42410fa333e5b1a907bd51a8b0c7eb1cffb086465acedd6cd3878de1845fcc",
+        "request_transport_allocation_bounded_here": false,
+        "restore_performed_by_this_call": false,
+        "schema": "hepta.weight.reset-scalar-owner-certificate.v1",
+        "scope": "Exact compact scalar Reset fixture only. Owner bytes are observed, not adopted; future mutation and external market semantics are not certified.",
+        "status": "fixed_fixture_proof_verified_against_owner_bytes"
+      },
+      "verdict": "fixed_fixture_verified_only",
+      "restoration": {
+        "artifact_id": "wa1_ca916c2038bdb2ba1c6ca92bc3184fb911e15d9b25e9be1152de6dba3fe976f5",
+        "artifact_path": "/home/qian-qi/work/wsp-reset-native-guard-20261204-v1/stdio-v1/state/weight-artifacts-v1/wa1_ca916c2038bdb2ba1c6ca92bc3184fb911e15d9b25e9be1152de6dba3fe976f5/model.safetensors",
+        "behavior_evaluated": false,
+        "byte_length": 76,
+        "changed_bytes": 3,
+        "exact_no_op": false,
+        "kind": "restore",
+        "manifest_path": "/home/qian-qi/work/wsp-reset-native-guard-20261204-v1/stdio-v1/state/weight-artifacts-v1/wa1_ca916c2038bdb2ba1c6ca92bc3184fb911e15d9b25e9be1152de6dba3fe976f5/manifest.json",
+        "production_eligible": false,
+        "reused": false,
+        "schema": "hepta.weight.native-artifact-receipt.v1",
+        "sha256": "19f70a6ed8602783aa620b32aa52a8b284e39cb6580d35c455869c0d9afaa74b",
+        "source_modified": false,
+        "source_sha256": "d33ce186aef4c12147012b2c8db433b0ee178f0e434610fa571e86993b89dd95"
+      },
+      "all_original_bytes_restored": true
+    },
+    {
+      "name": "rebound_certificate_bad_gap",
+      "word": "3767bd3f",
+      "artifact": {
+        "artifact_id": "wa1_e3c954ec3a6f7f85d1c49a3693748b172410c22655c4386e97d5530a81f67d13",
+        "artifact_path": "/home/qian-qi/work/wsp-reset-native-guard-20261204-v1/stdio-v1/state/weight-artifacts-v1/wa1_e3c954ec3a6f7f85d1c49a3693748b172410c22655c4386e97d5530a81f67d13/model.safetensors",
+        "behavior_evaluated": false,
+        "byte_length": 76,
+        "changed_bytes": 3,
+        "exact_no_op": false,
+        "kind": "patch",
+        "manifest_path": "/home/qian-qi/work/wsp-reset-native-guard-20261204-v1/stdio-v1/state/weight-artifacts-v1/wa1_e3c954ec3a6f7f85d1c49a3693748b172410c22655c4386e97d5530a81f67d13/manifest.json",
+        "production_eligible": false,
+        "reused": true,
+        "schema": "hepta.weight.native-artifact-receipt.v1",
+        "sha256": "d33ce186aef4c12147012b2c8db433b0ee178f0e434610fa571e86993b89dd95",
+        "source_modified": false,
+        "source_sha256": "19f70a6ed8602783aa620b32aa52a8b284e39cb6580d35c455869c0d9afaa74b"
+      },
+      "native_request_sha256": "594f71b5090ad8c7618e5acb89c17a9d487c3f318745285254331d9db5d00851",
+      "native_response": {
+        "jsonrpc": "2.0",
+        "id": 7,
+        "result": {
+          "content": [
+            {
+              "type": "text",
+              "text": "global gap upper differs from independent exact arithmetic"
+            }
+          ],
+          "isError": true
+        }
+      },
+      "verdict": "rejected",
+      "restoration": {
+        "artifact_id": "wa1_ca916c2038bdb2ba1c6ca92bc3184fb911e15d9b25e9be1152de6dba3fe976f5",
+        "artifact_path": "/home/qian-qi/work/wsp-reset-native-guard-20261204-v1/stdio-v1/state/weight-artifacts-v1/wa1_ca916c2038bdb2ba1c6ca92bc3184fb911e15d9b25e9be1152de6dba3fe976f5/model.safetensors",
+        "behavior_evaluated": false,
+        "byte_length": 76,
+        "changed_bytes": 3,
+        "exact_no_op": false,
+        "kind": "restore",
+        "manifest_path": "/home/qian-qi/work/wsp-reset-native-guard-20261204-v1/stdio-v1/state/weight-artifacts-v1/wa1_ca916c2038bdb2ba1c6ca92bc3184fb911e15d9b25e9be1152de6dba3fe976f5/manifest.json",
+        "production_eligible": false,
+        "reused": true,
+        "schema": "hepta.weight.native-artifact-receipt.v1",
+        "sha256": "19f70a6ed8602783aa620b32aa52a8b284e39cb6580d35c455869c0d9afaa74b",
+        "source_modified": false,
+        "source_sha256": "d33ce186aef4c12147012b2c8db433b0ee178f0e434610fa571e86993b89dd95"
+      },
+      "all_original_bytes_restored": true
+    },
+    {
+      "name": "wrong_actual_owner_word",
+      "word": "00004040",
+      "artifact": {
+        "artifact_id": "wa1_31f1a38ead182d59f5e04bea9e95c5366eb8fd4785a91838ee6424aecf69dbe4",
+        "artifact_path": "/home/qian-qi/work/wsp-reset-native-guard-20261204-v1/stdio-v1/state/weight-artifacts-v1/wa1_31f1a38ead182d59f5e04bea9e95c5366eb8fd4785a91838ee6424aecf69dbe4/model.safetensors",
+        "behavior_evaluated": false,
+        "byte_length": 76,
+        "changed_bytes": 2,
+        "exact_no_op": false,
+        "kind": "patch",
+        "manifest_path": "/home/qian-qi/work/wsp-reset-native-guard-20261204-v1/stdio-v1/state/weight-artifacts-v1/wa1_31f1a38ead182d59f5e04bea9e95c5366eb8fd4785a91838ee6424aecf69dbe4/manifest.json",
+        "production_eligible": false,
+        "reused": false,
+        "schema": "hepta.weight.native-artifact-receipt.v1",
+        "sha256": "9a52ab4ae9633afe9eb674f9db7b118241dee30c684d1c8623c7eeea29d0a549",
+        "source_modified": false,
+        "source_sha256": "19f70a6ed8602783aa620b32aa52a8b284e39cb6580d35c455869c0d9afaa74b"
+      },
+      "native_request_sha256": "8a85263a203310c95e5c03795b7b310e63ab0236345d8f1223e571e109792375",
+      "native_response": {
+        "jsonrpc": "2.0",
+        "id": 10,
+        "result": {
+          "content": [
+            {
+              "type": "text",
+              "text": "certificate parameter differs from supplied four bytes"
+            }
+          ],
+          "isError": true
+        }
+      },
+      "verdict": "rejected",
+      "restoration": {
+        "artifact_id": "wa1_02f4dff3dae71a06e3be6d90c5e0fca203f68694a23ca28da69908d3893e6c7c",
+        "artifact_path": "/home/qian-qi/work/wsp-reset-native-guard-20261204-v1/stdio-v1/state/weight-artifacts-v1/wa1_02f4dff3dae71a06e3be6d90c5e0fca203f68694a23ca28da69908d3893e6c7c/model.safetensors",
+        "behavior_evaluated": false,
+        "byte_length": 76,
+        "changed_bytes": 2,
+        "exact_no_op": false,
+        "kind": "restore",
+        "manifest_path": "/home/qian-qi/work/wsp-reset-native-guard-20261204-v1/stdio-v1/state/weight-artifacts-v1/wa1_02f4dff3dae71a06e3be6d90c5e0fca203f68694a23ca28da69908d3893e6c7c/manifest.json",
+        "production_eligible": false,
+        "reused": false,
+        "schema": "hepta.weight.native-artifact-receipt.v1",
+        "sha256": "19f70a6ed8602783aa620b32aa52a8b284e39cb6580d35c455869c0d9afaa74b",
+        "source_modified": false,
+        "source_sha256": "9a52ab4ae9633afe9eb674f9db7b118241dee30c684d1c8623c7eeea29d0a549"
+      },
+      "all_original_bytes_restored": true
+    },
+    {
+      "name": "corrupt_owner_manifest",
+      "word": "3767bd3f",
+      "artifact": {
+        "artifact_id": "wa1_e3c954ec3a6f7f85d1c49a3693748b172410c22655c4386e97d5530a81f67d13",
+        "artifact_path": "/home/qian-qi/work/wsp-reset-native-guard-20261204-v1/stdio-v1/state/weight-artifacts-v1/wa1_e3c954ec3a6f7f85d1c49a3693748b172410c22655c4386e97d5530a81f67d13/model.safetensors",
+        "behavior_evaluated": false,
+        "byte_length": 76,
+        "changed_bytes": 3,
+        "exact_no_op": false,
+        "kind": "patch",
+        "manifest_path": "/home/qian-qi/work/wsp-reset-native-guard-20261204-v1/stdio-v1/state/weight-artifacts-v1/wa1_e3c954ec3a6f7f85d1c49a3693748b172410c22655c4386e97d5530a81f67d13/manifest.json",
+        "production_eligible": false,
+        "reused": true,
+        "schema": "hepta.weight.native-artifact-receipt.v1",
+        "sha256": "d33ce186aef4c12147012b2c8db433b0ee178f0e434610fa571e86993b89dd95",
+        "source_modified": false,
+        "source_sha256": "19f70a6ed8602783aa620b32aa52a8b284e39cb6580d35c455869c0d9afaa74b"
+      },
+      "deliberately_corrupted_owned_fixture_sha256": "d27d19e984cff020864c1e5e67768a6cf266d0709e8c0bdcb35c72b81412dab2",
+      "native_request_sha256": "67f8b5bd35aceda3d584dde3be8209266794b72cda61594cbd3bf9e8d9ba737d",
+      "native_response": {
+        "jsonrpc": "2.0",
+        "id": 13,
+        "result": {
+          "content": [
+            {
+              "type": "text",
+              "text": "native weight manifest identity is inconsistent"
+            }
+          ],
+          "isError": true
+        }
+      },
+      "verdict": "rejected",
+      "guard_left_corrupted_fixture_unchanged": true,
+      "test_harness_repaired_only_its_deliberate_corruption": true,
+      "restoration": {
+        "artifact_id": "wa1_ca916c2038bdb2ba1c6ca92bc3184fb911e15d9b25e9be1152de6dba3fe976f5",
+        "artifact_path": "/home/qian-qi/work/wsp-reset-native-guard-20261204-v1/stdio-v1/state/weight-artifacts-v1/wa1_ca916c2038bdb2ba1c6ca92bc3184fb911e15d9b25e9be1152de6dba3fe976f5/model.safetensors",
+        "behavior_evaluated": false,
+        "byte_length": 76,
+        "changed_bytes": 3,
+        "exact_no_op": false,
+        "kind": "restore",
+        "manifest_path": "/home/qian-qi/work/wsp-reset-native-guard-20261204-v1/stdio-v1/state/weight-artifacts-v1/wa1_ca916c2038bdb2ba1c6ca92bc3184fb911e15d9b25e9be1152de6dba3fe976f5/manifest.json",
+        "production_eligible": false,
+        "reused": true,
+        "schema": "hepta.weight.native-artifact-receipt.v1",
+        "sha256": "19f70a6ed8602783aa620b32aa52a8b284e39cb6580d35c455869c0d9afaa74b",
+        "source_modified": false,
+        "source_sha256": "d33ce186aef4c12147012b2c8db433b0ee178f0e434610fa571e86993b89dd95"
+      },
+      "all_original_bytes_restored": true
+    },
+    {
+      "name": "corrupt_owner_candidate_bytes",
+      "word": "3767bd3f",
+      "artifact": {
+        "artifact_id": "wa1_e3c954ec3a6f7f85d1c49a3693748b172410c22655c4386e97d5530a81f67d13",
+        "artifact_path": "/home/qian-qi/work/wsp-reset-native-guard-20261204-v1/stdio-v1/state/weight-artifacts-v1/wa1_e3c954ec3a6f7f85d1c49a3693748b172410c22655c4386e97d5530a81f67d13/model.safetensors",
+        "behavior_evaluated": false,
+        "byte_length": 76,
+        "changed_bytes": 3,
+        "exact_no_op": false,
+        "kind": "patch",
+        "manifest_path": "/home/qian-qi/work/wsp-reset-native-guard-20261204-v1/stdio-v1/state/weight-artifacts-v1/wa1_e3c954ec3a6f7f85d1c49a3693748b172410c22655c4386e97d5530a81f67d13/manifest.json",
+        "production_eligible": false,
+        "reused": true,
+        "schema": "hepta.weight.native-artifact-receipt.v1",
+        "sha256": "d33ce186aef4c12147012b2c8db433b0ee178f0e434610fa571e86993b89dd95",
+        "source_modified": false,
+        "source_sha256": "19f70a6ed8602783aa620b32aa52a8b284e39cb6580d35c455869c0d9afaa74b"
+      },
+      "deliberately_corrupted_owned_fixture_sha256": "52c8e0a6aa3a4362bea1752b4614cd7cf48d3984796d192e5337d65e080fb1b8",
+      "native_request_sha256": "67f8b5bd35aceda3d584dde3be8209266794b72cda61594cbd3bf9e8d9ba737d",
+      "native_response": {
+        "jsonrpc": "2.0",
+        "id": 16,
+        "result": {
+          "content": [
+            {
+              "type": "text",
+              "text": "Reset candidate bytes differ from owner commitment"
+            }
+          ],
+          "isError": true
+        }
+      },
+      "verdict": "rejected",
+      "guard_left_corrupted_fixture_unchanged": true,
+      "test_harness_repaired_only_its_deliberate_corruption": true,
+      "restoration": {
+        "artifact_id": "wa1_ca916c2038bdb2ba1c6ca92bc3184fb911e15d9b25e9be1152de6dba3fe976f5",
+        "artifact_path": "/home/qian-qi/work/wsp-reset-native-guard-20261204-v1/stdio-v1/state/weight-artifacts-v1/wa1_ca916c2038bdb2ba1c6ca92bc3184fb911e15d9b25e9be1152de6dba3fe976f5/model.safetensors",
+        "behavior_evaluated": false,
+        "byte_length": 76,
+        "changed_bytes": 3,
+        "exact_no_op": false,
+        "kind": "restore",
+        "manifest_path": "/home/qian-qi/work/wsp-reset-native-guard-20261204-v1/stdio-v1/state/weight-artifacts-v1/wa1_ca916c2038bdb2ba1c6ca92bc3184fb911e15d9b25e9be1152de6dba3fe976f5/manifest.json",
+        "production_eligible": false,
+        "reused": true,
+        "schema": "hepta.weight.native-artifact-receipt.v1",
+        "sha256": "19f70a6ed8602783aa620b32aa52a8b284e39cb6580d35c455869c0d9afaa74b",
+        "source_modified": false,
+        "source_sha256": "d33ce186aef4c12147012b2c8db433b0ee178f0e434610fa571e86993b89dd95"
+      },
+      "all_original_bytes_restored": true
+    },
+    {
+      "name": "wire_parameter_word_forbidden",
+      "word": "3767bd3f",
+      "artifact": {
+        "artifact_id": "wa1_e3c954ec3a6f7f85d1c49a3693748b172410c22655c4386e97d5530a81f67d13",
+        "artifact_path": "/home/qian-qi/work/wsp-reset-native-guard-20261204-v1/stdio-v1/state/weight-artifacts-v1/wa1_e3c954ec3a6f7f85d1c49a3693748b172410c22655c4386e97d5530a81f67d13/model.safetensors",
+        "behavior_evaluated": false,
+        "byte_length": 76,
+        "changed_bytes": 3,
+        "exact_no_op": false,
+        "kind": "patch",
+        "manifest_path": "/home/qian-qi/work/wsp-reset-native-guard-20261204-v1/stdio-v1/state/weight-artifacts-v1/wa1_e3c954ec3a6f7f85d1c49a3693748b172410c22655c4386e97d5530a81f67d13/manifest.json",
+        "production_eligible": false,
+        "reused": true,
+        "schema": "hepta.weight.native-artifact-receipt.v1",
+        "sha256": "d33ce186aef4c12147012b2c8db433b0ee178f0e434610fa571e86993b89dd95",
+        "source_modified": false,
+        "source_sha256": "19f70a6ed8602783aa620b32aa52a8b284e39cb6580d35c455869c0d9afaa74b"
+      },
+      "native_request_sha256": "94ab5ceed8f804685c4c00461989c0643d033e19dcc6455e40b16bac3e535f8f",
+      "native_response": {
+        "jsonrpc": "2.0",
+        "id": 19,
+        "result": {
+          "content": [
+            {
+              "type": "text",
+              "text": "failed to deserialize parameters: unknown field `candidate_f32_le_hex`, expected one of `profile`, `artifact_id`, `expected_candidate_sha256`, `expected_baseline_sha256`, `expected_implementation_sha256`, `plan_json`, `expected_plan_sha256`, `certificate_json`, `expected_certificate_sha256`, `source_files`"
+            }
+          ],
+          "isError": true
+        }
+      },
+      "verdict": "rejected",
+      "restoration": {
+        "artifact_id": "wa1_ca916c2038bdb2ba1c6ca92bc3184fb911e15d9b25e9be1152de6dba3fe976f5",
+        "artifact_path": "/home/qian-qi/work/wsp-reset-native-guard-20261204-v1/stdio-v1/state/weight-artifacts-v1/wa1_ca916c2038bdb2ba1c6ca92bc3184fb911e15d9b25e9be1152de6dba3fe976f5/model.safetensors",
+        "behavior_evaluated": false,
+        "byte_length": 76,
+        "changed_bytes": 3,
+        "exact_no_op": false,
+        "kind": "restore",
+        "manifest_path": "/home/qian-qi/work/wsp-reset-native-guard-20261204-v1/stdio-v1/state/weight-artifacts-v1/wa1_ca916c2038bdb2ba1c6ca92bc3184fb911e15d9b25e9be1152de6dba3fe976f5/manifest.json",
+        "production_eligible": false,
+        "reused": true,
+        "schema": "hepta.weight.native-artifact-receipt.v1",
+        "sha256": "19f70a6ed8602783aa620b32aa52a8b284e39cb6580d35c455869c0d9afaa74b",
+        "source_modified": false,
+        "source_sha256": "d33ce186aef4c12147012b2c8db433b0ee178f0e434610fa571e86993b89dd95"
+      },
+      "all_original_bytes_restored": true
+    },
+    {
+      "name": "old_standalone_identity_forbidden",
+      "word": "3767bd3f",
+      "artifact": {
+        "artifact_id": "wa1_e3c954ec3a6f7f85d1c49a3693748b172410c22655c4386e97d5530a81f67d13",
+        "artifact_path": "/home/qian-qi/work/wsp-reset-native-guard-20261204-v1/stdio-v1/state/weight-artifacts-v1/wa1_e3c954ec3a6f7f85d1c49a3693748b172410c22655c4386e97d5530a81f67d13/model.safetensors",
+        "behavior_evaluated": false,
+        "byte_length": 76,
+        "changed_bytes": 3,
+        "exact_no_op": false,
+        "kind": "patch",
+        "manifest_path": "/home/qian-qi/work/wsp-reset-native-guard-20261204-v1/stdio-v1/state/weight-artifacts-v1/wa1_e3c954ec3a6f7f85d1c49a3693748b172410c22655c4386e97d5530a81f67d13/manifest.json",
+        "production_eligible": false,
+        "reused": true,
+        "schema": "hepta.weight.native-artifact-receipt.v1",
+        "sha256": "d33ce186aef4c12147012b2c8db433b0ee178f0e434610fa571e86993b89dd95",
+        "source_modified": false,
+        "source_sha256": "19f70a6ed8602783aa620b32aa52a8b284e39cb6580d35c455869c0d9afaa74b"
+      },
+      "native_request_sha256": "532fb88ff9edaa854cdb76f53ba552b8d5876e7b7096edcc037c6e1cd0ccc0d2",
+      "native_response": {
+        "jsonrpc": "2.0",
+        "id": 22,
+        "result": {
+          "content": [
+            {
+              "type": "text",
+              "text": "native Reset implementation identity differs from selected source"
+            }
+          ],
+          "isError": true
+        }
+      },
+      "verdict": "rejected",
+      "restoration": {
+        "artifact_id": "wa1_ca916c2038bdb2ba1c6ca92bc3184fb911e15d9b25e9be1152de6dba3fe976f5",
+        "artifact_path": "/home/qian-qi/work/wsp-reset-native-guard-20261204-v1/stdio-v1/state/weight-artifacts-v1/wa1_ca916c2038bdb2ba1c6ca92bc3184fb911e15d9b25e9be1152de6dba3fe976f5/model.safetensors",
+        "behavior_evaluated": false,
+        "byte_length": 76,
+        "changed_bytes": 3,
+        "exact_no_op": false,
+        "kind": "restore",
+        "manifest_path": "/home/qian-qi/work/wsp-reset-native-guard-20261204-v1/stdio-v1/state/weight-artifacts-v1/wa1_ca916c2038bdb2ba1c6ca92bc3184fb911e15d9b25e9be1152de6dba3fe976f5/manifest.json",
+        "production_eligible": false,
+        "reused": true,
+        "schema": "hepta.weight.native-artifact-receipt.v1",
+        "sha256": "19f70a6ed8602783aa620b32aa52a8b284e39cb6580d35c455869c0d9afaa74b",
+        "source_modified": false,
+        "source_sha256": "d33ce186aef4c12147012b2c8db433b0ee178f0e434610fa571e86993b89dd95"
+      },
+      "all_original_bytes_restored": true
+    }
+  ],
+  "production_admission": false,
+  "effect_authority": false,
+  "incumbent_adoption": false,
+  "model_forward_or_training": false,
+  "live_service_modified": false,
+  "whole_process_crash_compensation_qualified": false,
+  "tool_count": 114,
+  "registered_guard_schema": {
+    "name": "weight_reset_scalar_certificate",
+    "title": "Verify a Fixed Reset Scalar Artifact Certificate",
+    "description": "Verify the declared unitless linear-reward Reset scalar fixture against an existing native wa1_ patch. The artifact owner reads the original source and actual candidate descriptors, verifies the fixed 76-byte reset_r:F32[1] format, full hashes and inverse bytes, then rechecks them after exact rational global-gap verification. Caller-supplied parameter words and paths are forbidden. Only the fixed drift, diffusion, discount, reward, compact domain, baseline, belief and assumed fee are accepted. Plan/certificate bytes and frozen source contents are bounded and never executed; all leaf bounds, coverage and claimed gains are recomputed. One non-queued worker retains capacity across RPC cancellation. A single 30-second cooperative deadline covers admission, reads, arithmetic and final checking; this is not a hard process kill. Linux only, 6 MiB canonical request and 128 KiB result. Returns no effect authority, production approval, incumbent adoption, actual market-law or measured-cost claim. Reads existing artifacts only; explicit restoration remains the separate weight_artifact_restore tool.",
+    "inputSchema": {
+      "$defs": {
+        "SourceContent": {
+          "additionalProperties": false,
+          "properties": {
+            "path": {
+              "type": "string"
+            },
+            "utf8_contents": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "path",
+            "utf8_contents"
+          ],
+          "type": "object"
+        }
+      },
+      "additionalProperties": false,
+      "properties": {
+        "artifact_id": {
+          "description": "Original wa1_ patch of the fixed 76-byte reset_r:F32[1] baseline; never a path.",
+          "type": "string"
+        },
+        "certificate_json": {
+          "description": "Exact UTF-8 certificate (at most 4 MiB). All bounds and coverage are recomputed.",
+          "type": "string"
+        },
+        "expected_baseline_sha256": {
+          "description": "Fixed original baseline commitment. The recorded source must still be present.",
+          "type": "string"
+        },
+        "expected_candidate_sha256": {
+          "description": "Complete published candidate SHA256. The owner reads the actual four bytes.",
+          "type": "string"
+        },
+        "expected_certificate_sha256": {
+          "type": "string"
+        },
+        "expected_implementation_sha256": {
+          "description": "Named native adapter/core/owner source identity, distinct from standalone v2.",
+          "type": "string"
+        },
+        "expected_plan_sha256": {
+          "type": "string"
+        },
+        "plan_json": {
+          "description": "Exact UTF-8 prospective plan (at most 32 KiB), including the typed fixed law.",
+          "type": "string"
+        },
+        "profile": {
+          "description": "Exactly hepta.reset-linear-reward.scalar-envelope.v1. No other law is admitted.",
+          "type": "string"
+        },
+        "source_files": {
+          "description": "Exactly generate.py and THEOREM.md, at most 64 KiB each. Never executed.",
+          "items": {
+            "$ref": "#/$defs/SourceContent"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "profile",
+        "artifact_id",
+        "expected_candidate_sha256",
+        "expected_baseline_sha256",
+        "expected_implementation_sha256",
+        "plan_json",
+        "expected_plan_sha256",
+        "certificate_json",
+        "expected_certificate_sha256",
+        "source_files"
+      ],
+      "type": "object"
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    }
+  },
+  "server_info": {
+    "protocolVersion": "2025-11-25",
+    "capabilities": {
+      "experimental": {
+        "claude/channel": {}
+      },
+      "resources": {
+        "subscribe": true
+      },
+      "tools": {}
+    },
+    "serverInfo": {
+      "name": "rmcp",
+      "version": "3.9.0"
+    },
+    "instructions": "Filesystem tools. File lines render as `N:hh|content`; `N:hh` is the line id edit tools target, and edit results are diffs with fresh ids, so edits chain without re-viewing files. Reuse returned content and ids; read complete relevant blocks, then act on them. Each response costs a round trip: first decide what you need next, then request every call that doesn't depend on another's result in that one response."
+  },
+  "case_count": 7,
+  "rpc_count": 23,
+  "elapsed_seconds": 1.2294373359763995,
+  "compiled_sources_and_binary_unchanged": true,
+  "owned_process_cleanup": {
+    "pid": 26489,
+    "actions": [],
+    "errors": [],
+    "reaped": true,
+    "descendant_quiescence_claimed": false,
+    "artifact_compensation_claimed": false,
+    "returncode": 0,
+    "elapsed_seconds": 1.8044025637209415e-05
+  },
+  "transcript_sha256": "0b0ef040261c7054f382eddf41410979bd39f470f5dc4ee7d60df6a0fe00251e"
+}

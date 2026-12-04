@@ -1,0 +1,70 @@
+{
+  "schema": "hepta.reset-native.pretest-failure.v1",
+  "job_id": "1a24085a71f-e37d-8e65",
+  "request": {
+    "host": "rog",
+    "executable": "/usr/bin/python3",
+    "args": [
+      "-"
+    ],
+    "idempotency_key": "wsp-reset-native-nextest-20261204-v1",
+    "timeout_seconds": 1150,
+    "cpu_quota_percent": 100,
+    "memory_max_bytes": 3221225472,
+    "nice": 19
+  },
+  "status": "cancelled_after_unit_oom",
+  "tests_executed": 0,
+  "reason": "kernel OOM killed a process in the 3 GiB build unit; systemd stopped the supervisor",
+  "journal": {
+    "audit_recorded": true,
+    "job_id": "1a2408b8ec8-e37d-8ef2",
+    "stderr": {
+      "bytes_hex": "",
+      "eof": true,
+      "next_offset": 0,
+      "offset": 0,
+      "size": 0,
+      "text": ""
+    },
+    "stdout": {
+      "bytes_hex": "7b226f726967696e616c5f73757065727669736f725f7069645f657869737473223a2066616c73652c20226f726967696e616c5f6368696c645f7069645f657869737473223a2066616c73657d0a7b2261726776223a205b222f7573722f62696e2f6a6f75726e616c63746c222c20222d2d75736572222c20222d75222c202268657074612d72756e74696d652d6a6f622d31613234303835613731662d653337642d386536352e73657276696365222c20222d2d73696e6365222c2022323032362d31322d30342031303a30363a343020555443222c20222d2d756e74696c222c2022323032362d31322d30342031303a30393a333020555443222c20222d2d6e6f2d7061676572222c20222d6e222c20223630222c20222d6f222c202273686f72742d69736f225d2c202265786974223a20302c20227374646f7574223a2022323032362d31322d30345430353a30373a31312d30353a3030207169616e2d71692d524f472d466c6f772d5a31332d475a33303245412d475a33303245412073797374656d645b323432325d3a20537461727465642068657074612d72756e74696d652d6a6f622d31613234303835613731662d653337642d386536352e73657276696365202d2048657074612052756e74696d65206a6f622031613234303835613731662d653337642d386536352061353931303834353061343435313563643261323033346236323636323237632e5c6e323032362d31322d30345430353a30383a30362d30353a3030207169616e2d71692d524f472d466c6f772d5a31332d475a33303245412d475a33303245412073797374656d645b323432325d3a2068657074612d72756e74696d652d6a6f622d31613234303835613731662d653337642d386536352e736572766963653a20546865206b65726e656c204f4f4d206b696c6c6572206b696c6c656420736f6d652070726f63657373657320696e207468697320756e69742e5c6e323032362d31322d30345430353a30383a30362d30353a3030207169616e2d71692d524f472d466c6f772d5a31332d475a33303245412d475a33303245412073797374656d645b323432325d3a2068657074612d72756e74696d652d6a6f622d31613234303835613731662d653337642d386536352e736572766963653a204d61696e2070726f63657373206578697465642c20636f64653d6578697465642c207374617475733d312f4641494c5552455c6e323032362d31322d30345430353a30383a30362d30353a3030207169616e2d71692d524f472d466c6f772d5a31332d475a33303245412d475a33303245412073797374656d645b323432325d3a2068657074612d72756e74696d652d6a6f622d31613234303835613731662d653337642d386536352e736572766963653a204661696c6564207769746820726573756c7420276f6f6d2d6b696c6c272e5c6e323032362d31322d30345430353a30383a30362d30353a3030207169616e2d71692d524f472d466c6f772d5a31332d475a33303245412d475a33303245412073797374656d645b323432325d3a2068657074612d72756e74696d652d6a6f622d31613234303835613731662d653337642d386536352e736572766963653a20436f6e73756d65642033362e30313673204350552074696d65206f7665722035352e343536732077616c6c20636c6f636b2074696d652c203347206d656d6f7279207065616b2e5c6e222c2022737464657272223a2022227d0a",
+      "eof": true,
+      "next_offset": 1274,
+      "offset": 0,
+      "size": 1274,
+      "text": "{\"original_supervisor_pid_exists\": false, \"original_child_pid_exists\": false}\n{\"argv\": [\"/usr/bin/journalctl\", \"--user\", \"-u\", \"hepta-runtime-job-1a24085a71f-e37d-8e65.service\", \"--since\", \"2026-12-04 10:06:40 UTC\", \"--until\", \"2026-12-04 10:09:30 UTC\", \"--no-pager\", \"-n\", \"60\", \"-o\", \"short-iso\"], \"exit\": 0, \"stdout\": \"2026-12-04T05:07:11-05:00 qian-qi-ROG-Flow-Z13-GZ302EA-GZ302EA systemd[2422]: Started hepta-runtime-job-1a24085a71f-e37d-8e65.service - Hepta Runtime job 1a24085a71f-e37d-8e65 a59108450a44515cd2a2034b6266227c.\\n2026-12-04T05:08:06-05:00 qian-qi-ROG-Flow-Z13-GZ302EA-GZ302EA systemd[2422]: hepta-runtime-job-1a24085a71f-e37d-8e65.service: The kernel OOM killer killed some processes in this unit.\\n2026-12-04T05:08:06-05:00 qian-qi-ROG-Flow-Z13-GZ302EA-GZ302EA systemd[2422]: hepta-runtime-job-1a24085a71f-e37d-8e65.service: Main process exited, code=exited, status=1/FAILURE\\n2026-12-04T05:08:06-05:00 qian-qi-ROG-Flow-Z13-GZ302EA-GZ302EA systemd[2422]: hepta-runtime-job-1a24085a71f-e37d-8e65.service: Failed with result 'oom-kill'.\\n2026-12-04T05:08:06-05:00 qian-qi-ROG-Flow-Z13-GZ302EA-GZ302EA systemd[2422]: hepta-runtime-job-1a24085a71f-e37d-8e65.service: Consumed 36.016s CPU time over 55.456s wall clock time, 3G memory peak.\\n\", \"stderr\": \"\"}\n"
+    }
+  },
+  "records": {
+    "content": [
+      {
+        "type": "text",
+        "text": "{\"atomic_snapshot\":false,\"encoding\":\"utf-8\",\"files\":[{\"eof\":true,\"path\":\"/home/qian-qi/.local/state/hepta-runtime-mac-worker/jobs/1a24085a71f-e37d-8e65/exit.json\",\"sha256\":\"ab049a5ba3c8e230de8543a0c8cd98ad6835d86dbbfd659eebc0d69dc077e5d2\",\"size\":495,\"text\":\"{\\\"at_unix_ms\\\": 1796378886672, \\\"cancelled\\\": true, \\\"exit_code\\\": -15, \\\"job_id\\\": \\\"1a24085a71f-e37d-8e65\\\", \\\"launch_nonce\\\": \\\"a59108450a44515cd2a2034b6266227c\\\", \\\"log_bytes\\\": {\\\"stderr\\\": {\\\"seen\\\": 0, \\\"stored\\\": 0}, \\\"stdout\\\": {\\\"seen\\\": 0, \\\"stored\\\": 0}}, \\\"log_errors\\\": {\\\"stderr\\\": null, \\\"stdout\\\": null}, \\\"log_synced\\\": {\\\"stderr\\\": true, \\\"stdout\\\": true}, \\\"log_truncated\\\": {\\\"stderr\\\": false, \\\"stdout\\\": false}, \\\"output_complete\\\": true, \\\"output_durable\\\": true, \\\"terminal_publication_protocol\\\": 1, \\\"timed_out\\\": false}\\n\",\"version\":\"66306:51129076:495:1796378886672676625:1796378886674204499\"},{\"eof\":true,\"path\":\"/home/qian-qi/.local/state/hepta-runtime-mac-worker/jobs/1a24085a71f-e37d-8e65/exit.witness.json\",\"sha256\":\"7d3d94ae895c0f3fa7e5738c5e59c98f9904fcb27b39274dcfb03f6fdebb102c\",\"size\":207,\"text\":\"{\\\"exit_sha256\\\": \\\"ab049a5ba3c8e230de8543a0c8cd98ad6835d86dbbfd659eebc0d69dc077e5d2\\\", \\\"job_id\\\": \\\"1a24085a71f-e37d-8e65\\\", \\\"launch_nonce\\\": \\\"a59108450a44515cd2a2034b6266227c\\\", \\\"terminal_publication_protocol\\\": 1}\\n\",\"version\":\"66306:51129077:207:1796378886675377400:1796378886676204484\"},{\"eof\":true,\"path\":\"/home/qian-qi/.local/state/hepta-runtime-mac-worker/jobs/1a24085a71f-e37d-8e65/started.json\",\"sha256\":\"d14647012bbc13af2485b43120b11597bf88a8dcce7b106d7aa58eb2aa7afa21\",\"size\":331,\"text\":\"{\\\"at_unix_ms\\\": 1796378831269, \\\"invocation_id\\\": \\\"9dbb54c9b1b045588a42cb45581076c6\\\", \\\"job_id\\\": \\\"1a24085a71f-e37d-8e65\\\", \\\"launch_nonce\\\": \\\"a59108450a44515cd2a2034b6266227c\\\", \\\"supervisor_identity\\\": {\\\"kind\\\": \\\"proc_start_ticks\\\", \\\"value\\\": \\\"dd08e59f-12c1-4844-83cb-0387fb415de1:41857543\\\"}, \\\"supervisor_pid\\\": 4111531, \\\"supervisor_uid\\\": 1000}\",\"version\":\"66306:51128968:331:1796378831276175479:1796378831276175479\"},{\"eof\":true,\"path\":\"/home/qian-qi/.local/state/hepta-runtime-mac-worker/jobs/1a24085a71f-e37d-8e65/child.json\",\"sha256\":\"24d42a9769ee5a5cbf98eca3e1768060cbb98fc22ef80f71d226e4c3a1414da5\",\"size\":117,\"text\":\"{\\\"identity\\\": {\\\"kind\\\": \\\"proc_start_ticks\\\", \\\"value\\\": \\\"dd08e59f-12c1-4844-83cb-0387fb415de1:41857548\\\"}, \\\"pid\\\": 4111535}\\n\",\"version\":\"66306:51128971:117:1796378831277671764:1796378831277671764\"},{\"eof\":true,\"path\":\"/home/qian-qi/.local/state/hepta-runtime-mac-worker/jobs/1a24085a71f-e37d-8e65/launch.json\",\"sha256\":\"66e3cee158e194b443b28852ed0bffcf2657d56e93128d9477eeabb227c4c192\",\"size\":96,\"text\":\"{\\\"backend\\\": \\\"systemd\\\", \\\"launcher_pid\\\": null, \\\"unit\\\": \\\"hepta-runtime-job-1a24085a71f-e37d-8e65\\\"}\\n\",\"version\":\"66306:51128965:96:1796378831227842809:1796378831231636533\"}],\"snapshot_scope\":\"independent_file\",\"truncated\":false}"
+      }
+    ],
+    "structuredContent": null,
+    "isError": false
+  },
+  "process_inventory": {
+    "audit_recorded": true,
+    "job_id": "1a2408a56a7-e37d-8ed9",
+    "stderr": {
+      "bytes_hex": "",
+      "eof": true,
+      "next_offset": 0,
+      "offset": 0,
+      "size": 0,
+      "text": ""
+    },
+    "stdout": {
+      "bytes_hex": "7b2266696c6573223a205b7b226e616d65223a2022657869742e6a736f6e222c20226279746573223a203439357d2c207b226e616d65223a20227374646f75742e6c6f67222c20226279746573223a20307d2c207b226e616d65223a2022737464696e2e62696e222c20226279746573223a20323139377d2c207b226e616d65223a20226c61756e63682e6a736f6e222c20226279746573223a2039367d2c207b226e616d65223a2022737461727465642e6a736f6e222c20226279746573223a203333317d2c207b226e616d65223a20226f776e65722d696e74656e742e6a736f6e222c20226279746573223a203333317d2c207b226e616d65223a202272756e6e65722e7079222c20226279746573223a2034303436337d2c207b226e616d65223a20227374646572722e6c6f67222c20226279746573223a20307d2c207b226e616d65223a2022726571756573742e6a736f6e222c20226279746573223a203836317d2c207b226e616d65223a20226f776e65722e6c6f636b222c20226279746573223a20307d2c207b226e616d65223a20226368696c642e6a736f6e222c20226279746573223a203131377d2c207b226e616d65223a2022657869742e7769746e6573732e6a736f6e222c20226279746573223a203230377d2c207b226e616d65223a20226c61756e63682e6c6f636b222c20226279746573223a20307d5d7d0a7b2266696c65223a2022726571756573742e6a736f6e222c202276616c756573223a207b226c61756e63685f6e6f6e6365223a20226135393130383435306134343531356364326132303334623632363632323763222c202274696d656f75745f7365636f6e6473223a20313135302c2022756e6974223a202268657074612d72756e74696d652d6a6f622d31613234303835613731662d653337642d38653635227d7d0a7b226f6e6c795f6d61746368696e675f6f776e65645f6275696c645f70726f636573736573223a205b5d7d0a",
+      "eof": true,
+      "next_offset": 726,
+      "offset": 0,
+      "size": 726,
+      "text": "{\"files\": [{\"name\": \"exit.json\", \"bytes\": 495}, {\"name\": \"stdout.log\", \"bytes\": 0}, {\"name\": \"stdin.bin\", \"bytes\": 2197}, {\"name\": \"launch.json\", \"bytes\": 96}, {\"name\": \"started.json\", \"bytes\": 331}, {\"name\": \"owner-intent.json\", \"bytes\": 331}, {\"name\": \"runner.py\", \"bytes\": 40463}, {\"name\": \"stderr.log\", \"bytes\": 0}, {\"name\": \"request.json\", \"bytes\": 861}, {\"name\": \"owner.lock\", \"bytes\": 0}, {\"name\": \"child.json\", \"bytes\": 117}, {\"name\": \"exit.witness.json\", \"bytes\": 207}, {\"name\": \"launch.lock\", \"bytes\": 0}]}\n{\"file\": \"request.json\", \"values\": {\"launch_nonce\": \"a59108450a44515cd2a2034b6266227c\", \"timeout_seconds\": 1150, \"unit\": \"hepta-runtime-job-1a24085a71f-e37d-8e65\"}}\n{\"only_matching_owned_build_processes\": []}\n"
+    }
+  },
+  "qualification_claim": false
+}

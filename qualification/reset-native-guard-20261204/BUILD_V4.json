@@ -1,0 +1,83 @@
+{
+  "schema": "hepta.reset-native-build.v4",
+  "commands": [
+    {
+      "name": "clippy-nodefault",
+      "argv": [
+        "/home/qian-qi/.cargo/bin/cargo",
+        "+1.95.0",
+        "clippy",
+        "--locked",
+        "--offline",
+        "--no-default-features",
+        "--lib",
+        "--tests",
+        "--",
+        "-D",
+        "warnings"
+      ],
+      "exit_code": 0,
+      "elapsed_seconds": 99.61211317201378
+    },
+    {
+      "name": "clippy-allfeatures",
+      "argv": [
+        "/home/qian-qi/.cargo/bin/cargo",
+        "+1.95.0",
+        "clippy",
+        "--locked",
+        "--offline",
+        "--all-features",
+        "--lib",
+        "--tests",
+        "--",
+        "-D",
+        "warnings"
+      ],
+      "exit_code": 0,
+      "elapsed_seconds": 164.16816245001974
+    },
+    {
+      "name": "build-cli",
+      "argv": [
+        "/home/qian-qi/.cargo/bin/cargo",
+        "+1.95.0",
+        "build",
+        "--locked",
+        "--offline",
+        "--all-features",
+        "--bin",
+        "hepta-runtime"
+      ],
+      "exit_code": 0,
+      "elapsed_seconds": 327.2962195110158
+    }
+  ],
+  "elapsed_seconds": 599.2668570009992,
+  "source_manifest_sha256": "6f99ee0b353ecbe43b1a429c91581b600674cc5bcec5c57a354ac13f976f769b",
+  "source_file_count": 634,
+  "source_unchanged": true,
+  "test_only_style_changes": [
+    "src/mcp/weight_artifact_reset_tests.rs",
+    "src/mcp/weight_reset_tests.rs"
+  ],
+  "qualified_v3_production_sources_unchanged": true,
+  "environment_overrides": {
+    "CARGO_BUILD_JOBS": "1",
+    "CARGO_INCREMENTAL": "0",
+    "CARGO_PROFILE_DEV_DEBUG": "0",
+    "CARGO_PROFILE_TEST_DEBUG": "0",
+    "CARGO_TARGET_DIR": "/home/qian-qi/work/wsp-reset-native-guard-20261204-v1/target",
+    "TMPDIR": "/home/qian-qi/work/wsp-reset-native-guard-20261204-v1/tmp",
+    "PATH": "/home/qian-qi/work/wsp-darwin-linux-20261204-v1/tooling/bin:/home/qian-qi/.cargo/bin:/home/qian-qi/.cargo/bin:/home/qian-qi/.local/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/games:/usr/local/games:/snap/bin:/snap/bin"
+  },
+  "host_mem_available_before_bytes": 10867662848,
+  "memory_cap_bytes": 6442450944,
+  "existing_services_modified": false,
+  "hostname": "qian-qi-ROG-Flow-Z13-GZ302EA-GZ302EA",
+  "platform": "Linux-7.0.0-44-generic-x86_64-with-glibc2.43",
+  "binary_path": "/home/qian-qi/work/wsp-reset-native-guard-20261204-v1/target/debug/hepta-runtime",
+  "binary_bytes": 57730560,
+  "binary_sha256": "fd253224e65b833c6b3b198c0bfa4aae5932f6d88e5e0f62f95a7a68de1c095c",
+  "status": "PASS"
+}
