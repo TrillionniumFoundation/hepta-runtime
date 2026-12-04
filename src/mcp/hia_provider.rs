@@ -654,7 +654,16 @@ pub(super) async fn execute(tool: &str, arguments: Value, workdir: &Path) -> Res
 	let raw: Value =
 		serde_json::from_str(&raw).context("native owner returned an invalid observation")?;
 	let original_operation = operation(&prepared, &raw)?;
-	match crate::native::observe_terminal_output(&prepared.params, MAX_WORKER_BYTES).await {
+	let expected_job_id = original_operation["job_id"]
+		.as_str()
+		.context("original HIA operation omitted its bound job ID")?;
+	match crate::native::observe_bound_terminal_output(
+		&prepared.params,
+		expected_job_id,
+		MAX_WORKER_BYTES,
+	)
+	.await
+	{
 		Ok(Some(output)) => {
 			if !output.matches_request(&prepared.params)?
 				|| output.job_id() != original_operation["job_id"]
