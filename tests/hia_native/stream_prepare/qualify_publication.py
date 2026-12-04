@@ -42,11 +42,11 @@ class Campaign:
         state.mkdir(mode=0o700)
         return state
 
-    def start(self, state, label, key, pids, *, inject=None, limit=False):
+    def start(self, state, label, key, pids, *, operation=b"HIHSPW01", inject=None, limit=False):
         artifacts = state.parent / label
         artifacts.mkdir(mode=0o700)
         request = artifacts / "request"
-        request.write_bytes(b"HIHSPW01" + fixture.frame(key, pids)[8:])
+        request.write_bytes(operation + fixture.frame(key, pids)[8:])
         trace = artifacts / "SYS.txt"
         argv = ["strace", "-f", "-qq", "-yy", "-s", "140", "-o", str(trace)]
         if inject:

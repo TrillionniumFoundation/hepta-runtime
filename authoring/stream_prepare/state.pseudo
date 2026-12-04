@@ -68,7 +68,12 @@ def inspect_state(o:mutbuf,w:mutbuf,phase:u64,result:u64) -> u32:
     if phase==17:
         if bound_request(w,result)==False:
             return answer(o,w,2,7)
-        put(w,REUSED,1)
+        disposition=1
+        if get(w,LAUNCH_MODE)==1:
+            disposition=existing_launch_intent(w)
+        if disposition==0:
+            return answer(o,w,2,11)
+        put(w,REUSED,disposition)
         return recheck_processes(o,w)
     return answer(o,w,2,8)
 

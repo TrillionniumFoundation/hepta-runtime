@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # Copyright 2026 TrillionniumFoundation
 # SPDX-License-Identifier: Apache-2.0
-"""Derive the scoped native prepare intent from pinned Runtime/Hepta sources."""
+"""Derive native prepare and launch reservation from pinned Runtime/Hepta sources."""
 import argparse
 import ast
 from hashlib import sha256
@@ -34,6 +34,7 @@ def derive(hepta, output):
         "policy": "authoring/stream_prepare/prepare.pseudo",
         "state": "authoring/stream_prepare/state.pseudo",
         "publication": "authoring/stream_prepare/publication.pseudo",
+        "launch": "authoring/stream_prepare/launch_intent.pseudo",
         "old_boundary": "authoring/stream_final_status/kernel.S",
         "old_packager": "authoring/stream_final_status/package.py",
         "status": "authoring/stream_final_status/status.pseudo",
@@ -58,7 +59,8 @@ def derive(hepta, output):
                     "Original native SHA-256 source differs")
     for marker in (b"len(set(pids))", b"is_descendant(pid,leader)", b"uids!=[os.getuid()]*4",
                    b"int(parts[19])", b"old.get(key) for key in stable", b"'/run/user'",
-                   b"'hepta-runtime-streams'", b"hexdigest()[:24]", b"'native-stream-handoff-v1'"):
+                   b"'hepta-runtime-streams'", b"hexdigest()[:24]", b"'native-stream-handoff-v1'",
+                   b"unit='hepta-stream-'+hashlib.sha256(session.encode()).hexdigest()[:20]"):
         support.require(marker in inputs["broker"], "Original stream prepare contract differs")
     for marker in (b"key.len() > 256", b"params.application_pids.len() > 64",
                    b"Sha256::digest(key.as_bytes())", b"Duration::from_secs(20)"):
@@ -86,6 +88,9 @@ def derive(hepta, output):
         "request_name": b"request.json\0",
         "stage_prefix": b".prepare-",
         "created_field": b',"created_unix_ms":',
+        "launch_field": b',"native_launch_intent":',
+        "launch_identity_head": b'{"schema":"native-stream-launch-intent-v1","unit":"hepta-stream-',
+        "launch_identity_tail": b'.service"}',
         "identity_head": b'{"boot_id":"',
         "identity_pid": b'","pid":',
         "identity_ticks": b',"start_ticks":',
@@ -94,17 +99,19 @@ def derive(hepta, output):
         "intent_middle": b',"schema":"native-stream-handoff-v1","session_id":"',
         "intent_socket": b'","socket_root":"',
     }
-    pseudo = "\n\n".join((inputs["policy"].decode(), inputs["state"].decode(), inputs["publication"].decode(), *inherited,
+    pseudo = "\n\n".join((*(inputs[name].decode() for name in ("policy", "state", "publication", "launch")), *inherited,
                            *(literals.literal(name, content) for name, content in wire.items())))
     raw = 32768
     maximum = 256 * 1024
     constants = {
         "REQUEST": support.WORD("HIHSPQ01"), "RESPONSE": support.WORD("HIHSPR01"),
-        "PUBLISH": support.WORD("HIHSPW01"),
+        "PUBLISH": support.WORD("HIHSPW01"), "LAUNCH": support.WORD("HIHSPL01"),
+        "RECONCILE": support.WORD("HIHSPC01"),
         "JSON_REQUEST": support.WORD("HJSMS002"), "JSON_REPLY": support.WORD("HJSVR002"),
         "RAW": raw, "MAX": maximum, "VALUE": raw + maximum, "WORK": raw + 2 * maximum + 320,
         "PUBLISH_MODE": 256, "LOCKED": 264, "RECONCILED": 272, "PENDING": 280,
         "STAGE_FD": 288, "STAGE_RECORD": 296, "WRITTEN": 304, "WRITE_SIZE": 312, "BASE_ATTEMPT": 320, "VERIFIED": 328, "CONFIRMED": 336,
+        "LAUNCH_MODE": 344, "LAUNCH_SIZE": 352, "LAUNCH_BODY": 3840,
         "STAGE_NAME": 384, "STAGE_STAT": raw + 2 * maximum + 32,
         "STAGE_RECORD_STAT": raw + 2 * maximum + 176,
         "EXISTS": (1 << 64) - 17, "BUSY": (1 << 64) - 11,
@@ -122,7 +129,8 @@ def derive(hepta, output):
         "M_STAT_A_LEN": 168, "M_STAT_B_LEN": 176, "M_STATUS_LEN": 184,
     }
     for name, key in (("SCHEMA", b'"native-stream-handoff-v1"'), ("SESSION_KEY", b"session_id"),
-                      ("ROOT_KEY", b"socket_root"), ("IDS_KEY", b"application_identities")):
+                      ("ROOT_KEY", b"socket_root"), ("IDS_KEY", b"application_identities"),
+                      ("LAUNCH_KEY", b"native_launch_intent")):
         constants.update({name + "_" + str(i // 8): int.from_bytes(key[i:i + 8], "little")
                           for i in range(0, min(len(key), 24), 8)})
     constants["SCHEMA_KEY"] = support.WORD("schema")
@@ -135,6 +143,7 @@ def derive(hepta, output):
     (output / "stream_prepare.hepta").write_bytes(content)
     (output / "AUTHOR.json").write_bytes(support.ENCODE({
         "schema": "hepta.runtime.stream-prepare.author.v1", **proof, "launch_authority": False,
+        "launch_reservation": "one-shot-on-request-publication",
         "syscall_edge": "linux-x86_64-observe-or-publish-prepare-excluding-launch", "sha_source": support.identity(original_sha),
         "source_inputs": {str(paths[name].relative_to(ROOT)): support.identity(data)
                           for name, data in inputs.items()},

@@ -151,9 +151,7 @@ effect:
     je read_boot
     cmp qword ptr [r14], 11
     je stat_named
-    movabs rax, 0x3130575053484948  /* HIHSPW01: mutating capabilities */
-    cmp [r12], rax
-    jne invalid
+    call validate_mutation
     mov rax, [r14]
     cmp eax, 12
     je mkdir_private
@@ -362,12 +360,19 @@ base_name:
     jne invalid
     ret
 stage_name:
-    movabs rax, 0x3130575053484948
-    cmp [r12], rax
-    jne invalid
+    call validate_mutation
 session_name:
     cmp rdi, [r15 + BASE_FD]
     jne invalid
+    ret
+validate_mutation:
+    movabs rax, 0x3130575053484948  /* HIHSPW01 */
+    cmp [r12], rax
+    je mutation_allowed
+    movabs rax, 0x31304c5053484948  /* HIHSPL01 */
+    cmp [r12], rax
+    jne invalid
+mutation_allowed:
     ret
 open_state:
     call validate_name
