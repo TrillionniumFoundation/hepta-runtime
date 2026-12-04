@@ -499,6 +499,123 @@ class HelperProductInputControls(unittest.TestCase):
             prepare.verify_source_map(self.source, output, evidence)
 
 
+class SSHNativeInputControls(unittest.TestCase):
+    def setUp(self):
+        HistoricalInputControls.setUp(self)
+        (self.source / "native/fixture.hepta").unlink()
+        profile = json.loads((ROOT / prepare.SSH_NATIVE_PROFILE).read_bytes())
+        names = {*profile["current_native_sources"], *prepare.SSH_NATIVE_EXTENSION,
+                 prepare.SSH_NATIVE_PROFILE, prepare.SSH_NATIVE_BINDING}
+        for name in names:
+            target = self.source / name
+            target.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(ROOT / name, target)
+
+    def test_exact_complete_extension_preserves_current_and_restores_only_historical_domain(self):
+        before = prepare.snapshot(self.source)
+        output, evidence = self.base / "historical", self.base / "mapping"
+        receipt = prepare.normalize_source(self.source, output, evidence)
+        self.assertEqual(prepare.verify_source_map(self.source, output, evidence), receipt)
+        self.assertEqual(prepare.snapshot(self.source), before)
+        self.assertEqual(set(before) - set(prepare.snapshot(output)), set(prepare.SSH_NATIVE_EXTENSION))
+        self.assertFalse(set(prepare.snapshot(output)) - set(before))
+        relation = receipt["ssh_native_input_relation"]
+        self.assertEqual(relation["excluded_current_sources"], prepare.SSH_NATIVE_EXTENSION)
+        self.assertEqual((relation["current_native_sources"], relation["historical_native_sources"]), (299, 296))
+        self.assertTrue(relation["historical_admission_only"])
+        for key in ("current_product_qualified", "historical_pass_relabelled", "production_activated"):
+            self.assertFalse(relation[key])
+
+    def test_every_partial_extension_is_refused_before_output_creation(self):
+        for name in prepare.SSH_NATIVE_EXTENSION:
+            with self.subTest(name=name):
+                path = self.source / name
+                raw, mode = path.read_bytes(), path.stat().st_mode & 0o777
+                path.unlink()
+                try:
+                    with self.assertRaisesRegex(ValueError, "incomplete frozen SSH native source tuple"):
+                        prepare.normalize_source(self.source, self.base / "output", self.base / "evidence")
+                    self.assertFalse((self.base / "output").exists())
+                    self.assertFalse((self.base / "evidence").exists())
+                finally:
+                    path.write_bytes(raw)
+                    path.chmod(mode)
+
+    def test_every_altered_extension_byte_and_mode_is_refused(self):
+        for name in prepare.SSH_NATIVE_EXTENSION:
+            path = self.source / name
+            raw, mode = path.read_bytes(), path.stat().st_mode & 0o777
+            with self.subTest(name=name, change="bytes"):
+                path.write_bytes(raw + b"\n")
+                with self.assertRaisesRegex(ValueError, "complete frozen SSH native source changed"):
+                    prepare.historical_ssh_native(self.source)
+                path.write_bytes(raw)
+            with self.subTest(name=name, change="mode"):
+                path.chmod(0o600)
+                with self.assertRaisesRegex(ValueError, "complete frozen SSH native source changed"):
+                    prepare.historical_ssh_native(self.source)
+                path.chmod(mode)
+
+    def test_unknown_extra_native_source_is_not_silently_omitted(self):
+        (self.source / "native/unreviewed.hepta").write_bytes(b"unknown source\n")
+        with self.assertRaisesRegex(ValueError, "complete SSH native source domain changed"):
+            prepare.historical_ssh_native(self.source)
+
+    def test_missing_retained_native_source_is_refused(self):
+        profile = json.loads((self.source / prepare.SSH_NATIVE_PROFILE).read_bytes())
+        (self.source / next(iter(profile["current_native_sources"]))).unlink()
+        with self.assertRaisesRegex(ValueError, "complete SSH native source domain changed"):
+            prepare.historical_ssh_native(self.source)
+
+    def test_changed_historical_authority_and_new_runtime_graph_are_refused(self):
+        profile = self.source / prepare.SSH_NATIVE_PROFILE
+        original = profile.read_bytes()
+        profile.write_bytes(original + b"\n")
+        with self.assertRaisesRegex(ValueError, "complete historical SSH native authority changed"):
+            prepare.historical_ssh_native(self.source)
+        profile.write_bytes(original)
+        binding = self.source / prepare.SSH_NATIVE_BINDING
+        current = json.loads(binding.read_bytes())
+        current["current_layout"]["expected_runtime_hia_images"] = 325
+        binding.write_text(json.dumps(current))
+        with self.assertRaisesRegex(ValueError, "exact historical source binding"):
+            prepare.historical_ssh_native(self.source)
+
+    def test_symlinked_extension_cannot_supply_admitted_bytes(self):
+        path = self.source / "native/ssh_proxy_policy.hepta"
+        outside = self.base / "same-bytes.hepta"
+        outside.write_bytes(path.read_bytes())
+        path.unlink()
+        path.symlink_to(outside)
+        with self.assertRaisesRegex(ValueError, "ordinary source file required"):
+            prepare.historical_ssh_native(self.source)
+
+    def test_source_without_extension_retains_its_entire_native_domain(self):
+        for name in prepare.SSH_NATIVE_EXTENSION:
+            (self.source / name).unlink()
+        excluded, relation = prepare.historical_ssh_native(self.source)
+        self.assertEqual(excluded, {})
+        self.assertEqual(relation["excluded_current_sources"], {})
+        self.assertIsNone(relation["current_extension_source_commit"])
+        self.assertEqual(relation["source_profile"], "retained-without-ssh-extension")
+
+    def test_terminal_extension_drift_and_claim_relabelling_are_refused(self):
+        output, evidence = self.base / "historical", self.base / "mapping"
+        prepare.normalize_source(self.source, output, evidence)
+        receipt_path = evidence / "source-map.json"
+        raw = receipt_path.read_bytes()
+        receipt = json.loads(raw)
+        receipt["ssh_native_input_relation"]["current_product_qualified"] = True
+        receipt_path.write_text(json.dumps(receipt))
+        with self.assertRaisesRegex(ValueError, "source-map current identity changed"):
+            prepare.verify_source_map(self.source, output, evidence)
+        receipt_path.write_bytes(raw)
+        target = self.source / "native/ssh_proxy_policy.hepta"
+        target.write_bytes(target.read_bytes() + b"\n")
+        with self.assertRaisesRegex(ValueError, "complete frozen SSH native source changed"):
+            prepare.verify_source_map(self.source, output, evidence)
+
+
 class HistoricalReaderDiagnosticControls(unittest.TestCase):
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory(prefix="hia-reader-diagnostic-")

@@ -39,6 +39,33 @@ CATALOG_TESTS_CURRENT_PIN = {"bytes": 11847, "sha256": "88dd6477e6f2b86180781596
                              "git_blob": "ae26f785a84587a9f6e5b1303ead438e7b068c12", "mode": 0o644}
 CATALOG_TESTS_REFERENCE_PIN = {"bytes": 10387, "sha256": "0b20969043674adef9aabfb7c32de9b50a3ff37b9548379724eeb5aaad517bbc",
                                "git_blob": "32c0f791934f6f38bf6b76e541b9e94706c36000", "mode": 0o644}
+SSH_NATIVE_PROFILE = "tests/hia_native/historical_public58/INODE_PROJECTION.json"
+SSH_NATIVE_PROFILE_PIN = {
+    "bytes": 162623, "sha256": "0552a7f6896d6eb65ae6fae89f0a40e2b9a9e47dd2d61c39b93e9abf1d12f139",
+    "git_blob": "e6d392408cea5d5d63bb727a35bcbf6aa6fe5c67", "mode": 0o644,
+}
+SSH_NATIVE_BINDING = "native/runtime_mcp_sources.json"
+SSH_NATIVE_BINDING_PIN = {
+    "bytes": 324359, "sha256": "a890e50040e5101278cae6323cff43bb76f8a1d297459c5d3affb0efaa54745b",
+    "git_blob": "47a5501f4bae5acc410e97e67e6735a918f85a95", "mode": 0o644,
+}
+# The three independently authored SSH programs are outside the retained 296
+# native inputs. Only this complete source tuple may be omitted from its
+# historical copy; the current source and its complete inventory stay intact.
+SSH_NATIVE_EXTENSION = {
+    "native/ssh_proxy_diagnostics.hepta": {
+        "bytes": 395698, "sha256": "eff8f29f3b8345f876c8de51245866f78804630895ff60082f0f9a8cba410d35",
+        "git_blob": "3cbeac0e803aeee394cfe95f6c4770febd15d25f", "mode": 0o644,
+    },
+    "native/ssh_proxy_inventory.hepta": {
+        "bytes": 291203, "sha256": "6863732ffebc74d2eb5e984519b1f65588bab1120234c41dc7b35c977b26beef",
+        "git_blob": "3892f8d80de035c8955929521f8ea3d68e749f37", "mode": 0o644,
+    },
+    "native/ssh_proxy_policy.hepta": {
+        "bytes": 39884, "sha256": "dc1e50147ac55bbf00747c213c8cf0b171301f7edcca7a68177190278ed3d4aa",
+        "git_blob": "09672476edaab7da40f8b96ce8336a2df92da360", "mode": 0o644,
+    },
+}
 PREFIX = "tests/hia_native/historical_public58/"
 DIRECTORIES = ("native", "asm", "scripts", "src", "tests", ".github", "authoring",
                "vendor", "runtime_support", "qualification")
@@ -324,6 +351,49 @@ def historical_catalog(source):
     }
 
 
+def historical_ssh_native(source):
+    """Restore only the exact native domain of the unchanged historical reader."""
+    present = {name for name in SSH_NATIVE_EXTENSION
+               if (source / name).exists() or (source / name).is_symlink()}
+    relation = {
+        "schema": "hepta.runtime.ssh-native-historical-input-relation.v1",
+        "source_profile": "retained-without-ssh-extension",
+        "current_extension_source_commit": None,
+        "excluded_current_sources": {},
+        "historical_admission_only": True, "current_product_qualified": False,
+        "historical_pass_relabelled": False, "production_activated": False,
+    }
+    if not present:
+        return {}, relation
+    require(present == set(SSH_NATIVE_EXTENSION), "incomplete frozen SSH native source tuple")
+    profile_raw, profile_mode = regular(source, SSH_NATIVE_PROFILE)
+    binding_raw, binding_mode = regular(source, SSH_NATIVE_BINDING)
+    require({**pin(profile_raw), "mode": profile_mode} == SSH_NATIVE_PROFILE_PIN,
+            "complete historical SSH native authority changed")
+    require({**pin(binding_raw), "mode": binding_mode} == SSH_NATIVE_BINDING_PIN,
+            "SSH native extension requires the exact historical source binding")
+    profile = json.loads(profile_raw)
+    retained = set(profile["current_native_sources"])
+    actual_names = {path.relative_to(source).as_posix()
+                    for path in (source / "native").rglob("*.hepta")}
+    require(len(retained) == 296 and not retained.intersection(SSH_NATIVE_EXTENSION)
+            and actual_names == retained | set(SSH_NATIVE_EXTENSION),
+            "complete SSH native source domain changed")
+    actual = {}
+    for name, expected in SSH_NATIVE_EXTENSION.items():
+        raw, mode = regular(source, name)
+        actual[name] = {**pin(raw), "mode": mode}
+        require(actual[name] == expected, "complete frozen SSH native source changed: " + name)
+    relation.update(
+        source_profile="current-with-exact-ssh-extension",
+        current_extension_source_commit="e1acd911b904abc11cdc0a64f35e0f50090be6e8",
+        excluded_current_sources=actual,
+        historical_native_profile=SSH_NATIVE_PROFILE_PIN,
+        historical_native_binding=SSH_NATIVE_BINDING_PIN,
+        current_native_sources=len(actual_names), historical_native_sources=len(retained))
+    return actual, relation
+
+
 def normalize_source(source, output, evidence):
     """Copy all selected bytes; map exact workflow, product and catalog inputs."""
     source, output, evidence = source.absolute(), output.absolute(), evidence.absolute()
@@ -338,9 +408,10 @@ def normalize_source(source, output, evidence):
     workflows = historical_workflows(source)
     products, product_relation = historical_products(source)
     catalogs, catalog_relation = historical_catalog(source)
+    excluded, ssh_relation = historical_ssh_native(source)
     restore = {**workflows, **products, **catalogs}
     before = snapshot(source)
-    expected = dict(before)
+    expected = {name: value for name, value in before.items() if name not in excluded}
     for name, raw in restore.items():
         expected[name] = {**pin(raw), "mode": before[name]["mode"]}
     output.mkdir(mode=0o700)
@@ -348,6 +419,8 @@ def normalize_source(source, output, evidence):
     for name, identity in before.items():
         raw, mode = regular(source, name)
         require({**pin(raw), "mode": mode} == identity, "current source changed before copy: " + name)
+        if name in excluded:
+            continue
         target = output / name
         target.parent.mkdir(parents=True, exist_ok=True)
         with target.open("xb") as stream:
@@ -360,9 +433,11 @@ def normalize_source(source, output, evidence):
             "production input relation changed at terminal readback")
     require(historical_catalog(source) == (catalogs, catalog_relation),
             "catalog input relation changed at terminal readback")
+    require(historical_ssh_native(source) == (excluded, ssh_relation),
+            "SSH native input relation changed at terminal readback")
     write_json(evidence / "source-files.json", {"current_files": before, "historical_input_files": expected})
     receipt = {
-        "schema": "hepta.runtime.native-preparation-source-map.v4",
+        "schema": "hepta.runtime.native-preparation-source-map.v5",
         "status": "HISTORICAL_ADMISSION_INPUTS_MAPPED",
         "source": str(source), "historical_input": str(output),
         "current_launcher": before[SELF], "current_mapping": before[MAP],
@@ -370,6 +445,7 @@ def normalize_source(source, output, evidence):
         "historical_workflows": {name: expected[name] for name in workflows},
         "product_input_relation": product_relation,
         "catalog_input_relation": catalog_relation,
+        "ssh_native_input_relation": ssh_relation,
         "source_inventory": pin((evidence / "source-files.json").read_bytes()),
         "source_files": len(before), "complete_input_and_output_bytes_and_modes_checked": True,
         "historical_admission_only": True, "current_workflow_qualified": False,
@@ -382,7 +458,7 @@ def normalize_source(source, output, evidence):
 def verify_source_map(source, historical_input, evidence):
     receipt = json.loads((evidence / "source-map.json").read_bytes())
     inventory_raw = (evidence / "source-files.json").read_bytes()
-    require(receipt["schema"] == "hepta.runtime.native-preparation-source-map.v4"
+    require(receipt["schema"] == "hepta.runtime.native-preparation-source-map.v5"
             and receipt["status"] == "HISTORICAL_ADMISSION_INPUTS_MAPPED"
             and receipt["source"] == str(source) and receipt["historical_input"] == str(historical_input)
             and receipt["historical_admission_only"] is True
@@ -391,7 +467,8 @@ def verify_source_map(source, historical_input, evidence):
     require(receipt["source_inventory"] == pin(inventory_raw), "source-map inventory bytes changed")
     inventory = json.loads(inventory_raw)
     current = snapshot(source)
-    expected = dict(current)
+    excluded, ssh_relation = historical_ssh_native(source)
+    expected = {name: value for name, value in current.items() if name not in excluded}
     workflows = historical_workflows(source)
     products, product_relation = historical_products(source)
     catalogs, catalog_relation = historical_catalog(source)
@@ -405,7 +482,8 @@ def verify_source_map(source, historical_input, evidence):
             and receipt["current_workflows"] == {name: current[name] for name in workflows}
             and receipt["historical_workflows"] == {name: expected[name] for name in workflows}
             and receipt["product_input_relation"] == product_relation
-            and receipt["catalog_input_relation"] == catalog_relation,
+            and receipt["catalog_input_relation"] == catalog_relation
+            and receipt["ssh_native_input_relation"] == ssh_relation,
             "source-map current identity changed")
     return receipt
 
