@@ -78,6 +78,11 @@ def strict(raw, maximum=MAX_RECORD):
         raise Refused("invalid bounded JSON") from error
 
 
+def same_json(left, right):
+    """JSON booleans, integers and floating-point numbers are distinct authorities."""
+    return encoded(left) == encoded(right)
+
+
 def uint(value, limit=(1 << 64) - 1):
     need(type(value) is int and 0 <= value <= limit, "unsigned integer required")
     return value
@@ -152,7 +157,7 @@ def count_body(original, expected_tools):
     need(original.get("model") == MODEL and original["reasoning"].get("effort") == EFFORT
          and original.get("store") is False and original.get("stream") is True
          and type(original.get("input")) is list, "original request profile differs")
-    need(original.get("tools") == expected_tools, "complete frozen tool schemas differ")
+    need(same_json(original.get("tools"), expected_tools), "complete frozen tool schemas differ")
     need(not external(original), "external or implicit input is forbidden")
     return {**{key: copy.deepcopy(original[key]) for key in INPUT_FIELDS if key in original},
             "truncation": "disabled"}
@@ -202,7 +207,7 @@ def read_budget(raw, expected_identity, expected_tools):
         offset += len(line) + 1
         if kind == "claim":
             exact(event, {"kind", "identity"}, "claim fields differ")
-            need(index == 0 and state == "unclaimed" and event["identity"] == expected_identity,
+            need(index == 0 and state == "unclaimed" and same_json(event["identity"], expected_identity),
                  "foreign, duplicate or late cell claim")
             state = "idle"
         elif kind == "request":
@@ -227,7 +232,7 @@ def read_budget(raw, expected_identity, expected_tools):
             cap = uint(wire.get("max_output_tokens"))
             need(16 <= cap, "output bound missing or too small")
             expected = {**request["original"], "max_output_tokens": cap, "truncation": "disabled"}
-            need(wire == expected, "counted input changed before generation")
+            need(same_json(wire, expected), "counted input changed before generation")
             held = counted + 2 * cap
             need(uint(event["maximum_charge"]) == held and charged + held <= LIMIT,
                  "reservation exceeds original all-token allowance")
@@ -339,7 +344,7 @@ def terminal_stream(raw, completion, expected_context):
                  or (kind == "response.incomplete" and terminal.get("status") == "incomplete"
                      and terminal.get("incomplete_details", {}).get("reason") == "max_output_tokens"),
                  "unsupported terminal status")
-            need(terminal.get("usage") == completion["usage"], "terminal/journal usage differs")
+            need(same_json(terminal.get("usage"), completion["usage"]), "terminal/journal usage differs")
     need(terminal is not None, "missing terminal usage")
     outputs = terminal.get("output")
     need(type(outputs) is list and len(outputs) <= 1024
@@ -347,7 +352,7 @@ def terminal_stream(raw, completion, expected_context):
     need(set(added) <= set(done_items), "uncompleted added output cannot be delivered")
     permits, call_ids, item_ids, keys = [], set(), set(), set()
     for index, output in enumerate(outputs):
-        need(done_items[index] == output, "original streamed output differs from terminal")
+        need(same_json(done_items[index], output), "original streamed output differs from terminal")
         if index in added:
             initial = added[index]
             need(initial.get("type") == output.get("type") and initial.get("id") == output.get("id"),
@@ -403,6 +408,9 @@ def verify_delivery(bundle, expected_identity, expected_tools, expected_context)
     exact(receipt, RECEIPT_KEYS, "delivery receipt fields differ")
     need(receipt["schema"] == "hepta.runtime.maintenance-execution-delivery.v1"
          and receipt["identity_sha256"] == sha(encoded(expected_identity)), "foreign delivery authority")
+    for key in ("journal_prefix_bytes", "request_sequence", "completed_sequence",
+                "observed_charge", "cumulative_charge", "completion_elapsed_ns"):
+        uint(receipt[key], (1 << 128) - 1)
     budget = read_budget(bundle["journal"], expected_identity, expected_tools)
     need(budget["state"] == "idle" and budget["completed"], "incomplete/held journal cannot release tool output")
     completion = budget["completed"][-1]
@@ -418,12 +426,12 @@ def verify_delivery(bundle, expected_identity, expected_tools, expected_context)
     original = strict(bundle["original_request"])
     need(type(original) is dict, "original request object required")
     adapted = {key: value for key, value in original.items() if key not in ("client_metadata", "stream_options")}
-    need(adapted == completion["original"]
+    need(same_json(adapted, completion["original"])
          and receipt["adapted_request_sha256"] == sha(encoded(adapted)),
          "adaptation changed model input or counted tools")
-    need(strict(bundle["count_request"]) == count_body(adapted, expected_tools)
-         and strict(bundle["count_response"], 65536) == completion["count"]
-         and strict(bundle["generation_request"]) == completion["wire_body"],
+    need(same_json(strict(bundle["count_request"]), count_body(adapted, expected_tools))
+         and same_json(strict(bundle["count_response"], 65536), completion["count"])
+         and same_json(strict(bundle["generation_request"]), completion["wire_body"]),
          "count/generation exact body or response differs")
     terminal, permits = terminal_stream(bundle["generation_response"], completion, expected_context)
     for permit in permits:

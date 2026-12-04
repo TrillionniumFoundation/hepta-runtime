@@ -386,5 +386,34 @@ class OriginalByteControls(unittest.TestCase):
                 r.strict(raw)
 
 
+    def test_python_boolean_number_equality_cannot_change_receipt_identity(self):
+        bundle, _, _ = fixture()
+        receipt = json.loads(bundle["receipt"]); receipt["request_sequence"] = True
+        bundle["receipt"] = r.encoded(receipt)
+        self.reject(bundle)
+        bundle, _, _ = fixture()
+        receipt = json.loads(bundle["receipt"]); receipt["journal_prefix_bytes"] = float(receipt["journal_prefix_bytes"])
+        bundle["receipt"] = r.encoded(receipt)
+        self.reject(bundle)
+
+    def test_json_number_spelling_cannot_replace_count_or_tool_schema_authority(self):
+        bundle, _, _ = fixture()
+        count = json.loads(bundle["count_response"]); count["input_tokens"] = 100.0
+        bundle["count_response"] = r.encoded(count)
+        self.reject(rebind(bundle))
+        bundle, _, _ = fixture()
+        original = json.loads(bundle["original_request"])
+        member = original["tools"][0]["tools"][0]["parameters"]
+        self.assertIs(member["additionalProperties"], False)
+        member["additionalProperties"] = 0
+        bundle["original_request"] = r.encoded(original)
+        self.reject(rebind(bundle))
+        bundle, _, _ = fixture()
+        altered = copy.deepcopy(TOOLS)
+        altered[0]["tools"][0]["parameters"]["additionalProperties"] = 0
+        with self.assertRaises(r.Refused):
+            r.verify_delivery(bundle, identity(), altered, CONTEXT)
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

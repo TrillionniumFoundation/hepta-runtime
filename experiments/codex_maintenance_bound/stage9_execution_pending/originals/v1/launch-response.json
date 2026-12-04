@@ -1,0 +1,39 @@
+{
+  "audit_recorded": true,
+  "job": {
+    "args": [
+      "-I",
+      "-B",
+      "-c",
+      "import contextlib,hashlib,importlib.util,io,json,os,resource,signal,sys,time,traceback,unittest\nfrom pathlib import Path\npayload=json.loads(sys.stdin.read())\nroot=Path(\"/Users/qianqi/HeptaRuntimeTasks/hia-maintenance-execution-readback-20261203-2c4ada-v1\")\nroot.mkdir(mode=0o700,exist_ok=False)\nstarted=time.monotonic_ns()\nreport={\"schema\":\"hepta.runtime.maintenance-execution-reader-offline-controls.v1\",\"status\":\"HOLD\",\n\"source_commit\":\"4f7f19893203b8768afbb3388bb82150d876053e\",\"synthetic_provider_evidence\":True,\n\"production_execution_connected\":False,\"provider_qualification\":False,\"model_requests\":0,\"input_count_requests\":0,\n\"account_or_authentication_accessed\":False,\"work_seconds\":60,\"cleanup_seconds\":3,\"children_created\":0,\n\"source_before\":[],\"source_after\":[],\"money\":None}\ndef sha(b):return hashlib.sha256(b).hexdigest()\ndef save():\n raw=(json.dumps(report,sort_keys=True,indent=2)+\"\\n\").encode()\n p=root/\"REPORT.json\";p.write_bytes(raw)\n with p.open(\"rb\") as f:os.fsync(f.fileno())\n return raw\nstdout,stderr=io.StringIO(),io.StringIO()\ndef expired(signum,frame):raise TimeoutError(\"original 60-second offline control bound\")\ntry:\n for row in payload[\"files\"]:\n  raw=row[\"content\"].encode()\n  if len(raw)!=row[\"bytes\"] or sha(raw)!=row[\"sha256\"]:raise ValueError(\"published source payload changed\")\n  p=root/row[\"name\"];p.write_bytes(raw);p.chmod(0o400)\n  report[\"source_before\"].append({\"path\":str(p),\"bytes\":len(raw),\"sha256\":sha(raw),\"git_blob\":row[\"git_blob\"]})\n sys.path.insert(0,str(root));sys.dont_write_bytecode=True\n spec=importlib.util.spec_from_file_location(\"test_execution_readback\",root/\"test_execution_readback.py\")\n module=importlib.util.module_from_spec(spec)\n signal.signal(signal.SIGALRM,expired);signal.alarm(60)\n with contextlib.redirect_stdout(stdout),contextlib.redirect_stderr(stderr):\n  spec.loader.exec_module(module)\n  result=unittest.TextTestRunner(stream=stderr,verbosity=2).run(unittest.defaultTestLoader.loadTestsFromModule(module))\n signal.alarm(0)\n report[\"tests_run\"]=result.testsRun\n report[\"failures\"]=[{\"test\":str(test),\"traceback\":error} for test,error in result.failures]\n report[\"errors\"]=[{\"test\":str(test),\"traceback\":error} for test,error in result.errors]\n report[\"skipped\"]=[{\"test\":str(test),\"reason\":reason} for test,reason in result.skipped]\n if not result.wasSuccessful() or result.testsRun!=35 or result.skipped:raise ValueError(\"complete offline controls did not pass exactly 35 groups\")\n report[\"status\"]=\"PASS_OFFLINE_ORIGINAL_BYTE_CONTROLS_PENDING_EXECUTION_INTEGRATION\"\nexcept BaseException as error:\n signal.alarm(0)\n report[\"error\"]={\"type\":type(error).__name__,\"message\":str(error),\"traceback\":traceback.format_exc()}\nfinally:\n for row in payload[\"files\"]:\n  p=root/row[\"name\"]\n  if p.exists():\n   raw=p.read_bytes();report[\"source_after\"].append({\"path\":str(p),\"bytes\":len(raw),\"sha256\":sha(raw),\"git_blob\":row[\"git_blob\"]})\n for name,value in ((\"stdout\",stdout.getvalue()),(\"stderr\",stderr.getvalue())):\n  raw=value.encode();(root/name).write_bytes(raw);report[name]={\"bytes\":len(raw),\"sha256\":sha(raw),\"path\":str(root/name)}\n report[\"source_before_after_equal\"]=report[\"source_before\"]==report[\"source_after\"]\n if not report[\"source_before_after_equal\"]:report[\"status\"]=\"HOLD\"\n report[\"elapsed_ns\"]=time.monotonic_ns()-started\n report[\"rusage\"]=dict(zip((\"user_s\",\"system_s\",\"max_rss\"),resource.getrusage(resource.RUSAGE_SELF)[:3]))\n raw=save()\n print(json.dumps({\"status\":report[\"status\"],\"tests\":report.get(\"tests_run\"),\"failures\":len(report.get(\"failures\",[])),\n \"errors\":len(report.get(\"errors\",[])),\"report\":str(root/\"REPORT.json\"),\"bytes\":len(raw),\"sha256\":sha(raw),\n \"elapsed_ns\":report[\"elapsed_ns\"],\"error\":report.get(\"error\")},sort_keys=True),flush=True)\nraise SystemExit(0 if report[\"status\"].startswith(\"PASS_\") else 1)\n"
+    ],
+    "created_unix_ms": 1796342526735,
+    "cwd": "/Users/qianqi/HeptaRuntimeTasks",
+    "env_keys": [
+      "LANG",
+      "PYTHONDONTWRITEBYTECODE"
+    ],
+    "executable": "/opt/homebrew/bin/python3.14",
+    "execution_mode": "operator",
+    "host": "mac",
+    "id": "1a23e5bb30f-e37d-6ce5",
+    "idempotency_key": "hia-stage9-execution-readback-offline-controls-20261203-2c4ada-v1",
+    "launch_error": null,
+    "launch_state": "launched",
+    "remote_job_dir": "/Users/qianqi/.local/state/hepta-runtime-mac-worker/jobs/1a23e5bb30f-e37d-6ce5",
+    "request_digest": "22c66203ab4a1f3f2279b6e4d786497d3b73a90e5e570168e4f517bb9fe60142",
+    "request_fingerprint": 2505798010576445247,
+    "ssh_target": "hepta-mac-local",
+    "system_jobctl": false,
+    "unit": "hepta-runtime-job-1a23e5bb30f-e37d-6ce5"
+  },
+  "launch": {
+    "backend": "detached",
+    "launcher_pid": 91274,
+    "ok": true,
+    "systemd_error": "systemd user units unavailable on this platform",
+    "unit": "hepta-runtime-job-1a23e5bb30f-e37d-6ce5"
+  },
+  "local_record_pending": false,
+  "reused": false
+}

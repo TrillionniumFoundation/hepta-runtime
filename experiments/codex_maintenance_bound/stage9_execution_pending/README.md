@@ -16,7 +16,13 @@ OtherOrUnknown. That result is not standard Responses API support.
 
 The new Python reader only consumes bytes. Its controls fabricate provider
 responses explicitly; they are not evidence of network support or real usage.
-At this source checkpoint these controls have not yet been executed.
+Version 1 passed all 35 original offline groups on the Mac under durable job
+1a23e5bb30f-e37d-6ce5 in 60.6 ms. Its original report and streams are retained.
+A subsequent independent review found Python boolean/integer and float/integer
+JSON equality was too permissive in the new reader; the production Rust and old
+inspection-only guard were not changed or bypassed. Version 2 adds canonical
+JSON-type comparisons and receipt integer checks, plus two adversarial groups.
+The new 37-group successor has not yet been executed at this checkpoint.
 
 ## Integration contract
 
