@@ -50,7 +50,7 @@ struct Snapshot {
 	created: Instant,
 	observation: ObservationInterval,
 	retained_bytes: usize,
-	invalidated: AtomicBool,
+	invalidated: Arc<AtomicBool>,
 	lease: Mutex<Lease>,
 }
 
@@ -161,6 +161,8 @@ impl Snapshot {
 		// All retained payloads have concrete capacities. No private arguments,
 		// original JSON buffers or unbounded Value trees survive the observation.
 		std::mem::size_of::<Self>()
+			// Shared flag plus Arc strong/weak counts and pointer alignment.
+			+ 3 * std::mem::size_of::<usize>()
 			+ self.root.capacity()
 			+ self.host.as_ref().map_or(0, String::capacity)
 			+ self.token.capacity()
@@ -366,7 +368,7 @@ fn snapshot_from_rows(
 		created,
 		observation,
 		retained_bytes: 0,
-		invalidated: AtomicBool::new(false),
+		invalidated: Arc::new(AtomicBool::new(false)),
 		lease: Mutex::new(Lease {
 			validated: created,
 			validated_unix_ms: observation.completed_unix_ms,
@@ -490,15 +492,17 @@ fn render_with_lease(
 	}
 }
 
-fn request_at(
+fn request_at_started(
 	root: &Path,
 	params: &ProcessListPageParams,
 	limits: InventoryLimits,
 	cache: &Arc<Mutex<SnapshotCache>>,
+	request: InventoryRequestStart,
 ) -> Result<String> {
+	request.check()?;
 	let cursor = checked_cursor(params)?;
 	if let Some(Cursor::Pending(token, step)) = cursor {
-		return pending::resume(root, params, cache, token, step);
+		return pending::resume(root, params, cache, token, step, request);
 	}
 	if let Some(Cursor::Page {
 		token,
@@ -506,10 +510,15 @@ fn request_at(
 		captured,
 	}) = cursor
 	{
-		let snapshot = cache
-			.lock()
-			.map_err(|_| anyhow::anyhow!("inventory snapshot cache unavailable"))?
-			.lookup(root, params.host.as_deref(), token, Instant::now())?;
+		let snapshot = {
+			let mut state = cache
+				.lock()
+				.map_err(|_| anyhow::anyhow!("inventory snapshot cache unavailable"))?;
+			request.check()?;
+			let snapshot = state.lookup(root, params.host.as_deref(), token, Instant::now())?;
+			request.check()?;
+			snapshot
+		};
 		if captured != snapshot.source.membership_capture().is_some() {
 			bail!("inventory cursor protocol mismatch");
 		}
@@ -520,22 +529,44 @@ fn request_at(
 		{
 			bail!("inventory cursor unavailable");
 		}
-		return pending::start_validation(root, params, limits, cache, snapshot, after);
+		return pending::start_validation(root, params, limits, cache, snapshot, after, request);
 	}
 	// Every first page starts a fresh full observation. Pending responses expose
 	// no rows; bounded steps must finish every original before any page is visible.
-	pending::start_observation(root, params, limits, cache)
+	pending::start_observation(root, params, limits, cache, request)
 }
 
+#[cfg(test)]
+fn request_at(
+	root: &Path,
+	params: &ProcessListPageParams,
+	limits: InventoryLimits,
+	cache: &Arc<Mutex<SnapshotCache>>,
+) -> Result<String> {
+	request_at_started(root, params, limits, cache, InventoryRequestStart::new()?)
+}
+
+#[cfg(test)]
 pub(super) fn list(root: &Path, params: &ProcessListPageParams) -> Result<String> {
+	list_started(root, params, InventoryRequestStart::new()?)
+}
+
+pub(super) fn list_started(
+	root: &Path,
+	params: &ProcessListPageParams,
+	request: InventoryRequestStart,
+) -> Result<String> {
 	// Pending polls never restart work. Background workers own their retained
 	// payload reservation independently of the caller's lifetime.
-	request_at(
+	let result = request_at_started(
 		root,
 		params,
 		InventoryLimits::default(),
 		SNAPSHOTS.get_or_init(|| Arc::new(Mutex::new(SnapshotCache::default()))),
-	)
+		request.clone(),
+	);
+	request.check()?;
+	result
 }
 
 #[cfg(test)]

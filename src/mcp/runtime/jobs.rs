@@ -6464,15 +6464,140 @@ pub fn list_jobs(params: ProcessListParams) -> Result<String> {
 	job_inventory_rows_response(&rows)
 }
 
+const INVENTORY_REQUEST_LIMIT: Duration = Duration::from_secs(30);
+
+/// One request clock, captured before dispatch and never restarted by a worker.
+#[derive(Clone)]
+pub(crate) struct InventoryRequestStart {
+	started: std::time::Instant,
+	unix_ms: u64,
+	fence: Arc<InventoryRequestFence>,
+}
+
+#[derive(Default)]
+struct InventoryRequestFence {
+	state: std::sync::atomic::AtomicU8,
+	invalidation: OnceLock<Arc<std::sync::atomic::AtomicBool>>,
+}
+
+impl InventoryRequestFence {
+	const REGISTERED: u8 = 1;
+	const EXPIRED: u8 = 2;
+}
+
+impl InventoryRequestStart {
+	pub(crate) fn new() -> Result<Self> {
+		let started = std::time::Instant::now();
+		let unix_ms = now_ms()
+			.try_into()
+			.context("inventory clock exceeds JSON range")?;
+		Ok(Self::at(started, unix_ms))
+	}
+
+	fn at(started: std::time::Instant, unix_ms: u64) -> Self {
+		Self {
+			started,
+			unix_ms,
+			fence: Arc::new(InventoryRequestFence::default()),
+		}
+	}
+
+	pub(crate) fn deadline(&self) -> std::time::Instant {
+		self.started + INVENTORY_REQUEST_LIMIT
+	}
+
+	fn expire(&self) {
+		// The two bits share one RMW modification order. Registration either
+		// observes this expiry, or expiry observes the published invalidator.
+		// Neither side can miss the other through independent-atomic reads.
+		let previous = self
+			.fence
+			.state
+			.fetch_or(InventoryRequestFence::EXPIRED, Ordering::AcqRel);
+		if previous & InventoryRequestFence::REGISTERED == 0 {
+			return;
+		}
+		if let Some(invalidated) = self.fence.invalidation.get() {
+			invalidated.store(true, Ordering::Release);
+		}
+	}
+
+	fn track_invalidation(&self, invalidated: Arc<std::sync::atomic::AtomicBool>) -> Result<()> {
+		let stored = self.fence.invalidation.get_or_init(|| invalidated.clone());
+		if !Arc::ptr_eq(stored, &invalidated) {
+			bail!("inventory request already owns a different lease");
+		}
+		let previous = self
+			.fence
+			.state
+			.fetch_or(InventoryRequestFence::REGISTERED, Ordering::AcqRel);
+		if previous & InventoryRequestFence::EXPIRED != 0 {
+			stored.store(true, Ordering::Release);
+		}
+		self.check()
+	}
+
+	pub(crate) fn check(&self) -> Result<()> {
+		if self.started.elapsed() >= INVENTORY_REQUEST_LIMIT
+			|| self.fence.state.load(Ordering::Acquire) & InventoryRequestFence::EXPIRED != 0
+		{
+			self.expire();
+			bail!("durable inventory request deadline exceeded; no partial inventory returned");
+		}
+		Ok(())
+	}
+}
+
+pub(crate) async fn dispatch_jobs_page(params: ProcessListPageParams) -> Result<String> {
+	dispatch_jobs_page_started(params, InventoryRequestStart::new()?).await
+}
+
+async fn dispatch_jobs_page_started(
+	params: ProcessListPageParams,
+	request: InventoryRequestStart,
+) -> Result<String> {
+	request.check()?;
+	let worker_request = request.clone();
+	let mut worker =
+		tokio::task::spawn_blocking(move || list_jobs_page_started(params, worker_request));
+	let result = match tokio::time::timeout_at(request.deadline().into(), &mut worker).await {
+		Ok(result) => result.context("durable job inventory worker unavailable")?,
+		Err(_) => {
+			// Abort prevents work that is still queued from starting. A running
+			// blocking call retains its own payloads and checks the same clock.
+			request.expire();
+			worker.abort();
+			bail!("durable inventory request deadline exceeded; no partial inventory returned");
+		}
+	};
+	request.check()?;
+	result
+}
+
+#[cfg(test)]
+#[path = "jobs_inventory_dispatch_tests.rs"]
+mod inventory_dispatch_tests;
+
 /// The old unpaginated API remains unchanged; this API never silently truncates it.
 pub fn list_jobs_page(params: ProcessListPageParams) -> Result<String> {
+	list_jobs_page_started(params, InventoryRequestStart::new()?)
+}
+
+pub(crate) fn list_jobs_page_started(
+	params: ProcessListPageParams,
+	request: InventoryRequestStart,
+) -> Result<String> {
+	request.check()?;
 	let config = runtime_config()?;
 	if let Some(host) = params.host.as_deref() {
 		config.host(host)?;
 	}
+	request.check()?;
 	#[cfg(unix)]
 	{
-		inventory_cache::list(&config.state_dir, &params)
+		let result = inventory_cache::list_started(&config.state_dir, &params, request.clone());
+		request.check()?;
+		result
 	}
 	#[cfg(not(unix))]
 	{

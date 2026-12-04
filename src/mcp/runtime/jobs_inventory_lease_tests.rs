@@ -315,3 +315,324 @@ fn renewed_captured_observations_remain_subject_to_the_idle_count_and_byte_bound
 		"renewal must not pin an idle snapshot against eviction"
 	);
 }
+
+#[test]
+fn an_expired_poll_cannot_claim_validation_or_renew_the_captured_lease() {
+	if child("lease::an_expired_poll_cannot_claim_validation_or_renew_the_captured_lease") {
+		return;
+	}
+	let fixture = Fixture::new();
+	assert_eq!(fixture.first["cursor_protocol"], "captured-membership-v1");
+	let snapshot = fixture.snapshot();
+	let previous = *snapshot.lease.lock().unwrap();
+	let request = fixture.queue(InventoryLimits::default());
+	pending::tests::wait_finished(&fixture.cache);
+	let expired = InventoryRequestStart::at(
+		Instant::now() - INVENTORY_REQUEST_LIMIT - Duration::from_millis(1),
+		now_ms().try_into().unwrap(),
+	);
+	let error = request_at_started(
+		&fixture.root,
+		&request,
+		InventoryLimits::default(),
+		&fixture.cache,
+		expired,
+	)
+	.unwrap_err();
+	assert!(error.to_string().contains("request deadline"));
+	let held = *snapshot.lease.lock().unwrap();
+	assert_eq!(held.validated, previous.validated);
+	assert_eq!(held.validated_unix_ms, previous.validated_unix_ms);
+	assert_eq!(held.renewals, previous.renewals);
+	let page: Value = serde_json::from_str(&fixture.claim(&request).unwrap()).unwrap();
+	assert_eq!(page["jobs"][0]["id"], "b");
+	assert_eq!(
+		snapshot.lease.lock().unwrap().renewals,
+		previous.renewals + 1
+	);
+}
+
+#[test]
+fn completed_validation_cleanup_does_not_wait_for_the_global_cache_lock() {
+	let test = "lease::completed_validation_cleanup_does_not_wait_for_the_global_cache_lock";
+	const KEY: &str = "HEPTA_CAPTURE_TEST_CHILD";
+	if std::env::var(KEY).ok().as_deref() != Some(test) {
+		let qualified = format!(
+			"{}::completed_validation_cleanup_does_not_wait_for_the_global_cache_lock",
+			module_path!()
+		);
+		let name = qualified.split_once("::").unwrap().1;
+		let output = std::process::Command::new(std::env::current_exe().unwrap())
+			.args([name, "--exact", "--nocapture", "--test-threads=1"])
+			.env(KEY, test)
+			.output()
+			.unwrap();
+		print!("{}", String::from_utf8_lossy(&output.stdout));
+		eprint!("{}", String::from_utf8_lossy(&output.stderr));
+		assert!(output.status.success());
+		return;
+	}
+	let legacy = std::env::var("HEPTA_INVENTORY_LEGACY_CLEANUP_CONTROL")
+		.ok()
+		.as_deref()
+		== Some("0602c93a3eca8d5296d7f27e43766110b4e6aefb");
+	let fixture = Fixture::new();
+	let snapshot = fixture.snapshot();
+	let previous = *snapshot.lease.lock().unwrap();
+	let poll = fixture.queue(InventoryLimits::default());
+	pending::tests::wait_finished(&fixture.cache);
+	let mut gate = pending::claim_cleanup_tests::block_cleanup(&fixture.root);
+	let root = fixture.root.clone();
+	let cache = fixture.cache.clone();
+	let clock = InventoryRequestStart::at(
+		Instant::now() - INVENTORY_REQUEST_LIMIT + Duration::from_secs(2),
+		now_ms().try_into().unwrap(),
+	);
+	let (finished, observed) = std::sync::mpsc::channel();
+	let worker_clock = clock.clone();
+	let worker = std::thread::spawn(move || {
+		let result = request_at_started(
+			&root,
+			&poll,
+			InventoryLimits::default(),
+			&cache,
+			worker_clock,
+		);
+		finished.send(result).unwrap();
+	});
+	gate.wait();
+	let held = fixture.cache.lock().unwrap();
+	assert_eq!(
+		snapshot.lease.lock().unwrap().renewals,
+		previous.renewals + 1
+	);
+	let charged = held.bytes;
+	assert!(charged > snapshot.retained_bytes);
+	assert_eq!(held.pending.len(), 1);
+	gate.release();
+	let early = observed.recv_timeout(Duration::from_millis(500));
+	let replied_while_cache_held = early.is_ok();
+	if legacy {
+		assert!(!replied_while_cache_held);
+		std::thread::sleep(
+			clock.deadline().saturating_duration_since(Instant::now()) + Duration::from_millis(20),
+		);
+	}
+	let charged_while_locked = held.bytes;
+	let retired_without_uncharge = held.pending[0].expired(Instant::now());
+	drop(held);
+	let result = match early {
+		Ok(result) => result,
+		Err(_) => observed.recv_timeout(Duration::from_secs(5)).unwrap(),
+	};
+	worker.join().unwrap();
+	let renewals = snapshot.lease.lock().unwrap().renewals;
+	eprintln!(
+		"{}",
+		json!({
+			"control":"post_lease_commit_cache_cleanup",
+			"legacy_0602_witness":legacy,
+			"reply_before_cache_unlock":replied_while_cache_held,
+			"request_expired":clock.check().is_err(),
+			"result_ok":result.is_ok(),
+			"error":result.as_ref().err().map(ToString::to_string),
+			"lease_renewals_before":previous.renewals,
+			"lease_renewals_after":renewals,
+			"snapshot_invalidated":snapshot.invalidated.load(Ordering::Acquire),
+			"charged_before":charged,
+			"charged_while_locked":charged_while_locked,
+			"retired_without_uncharge":retired_without_uncharge
+		})
+	);
+	if legacy {
+		assert!(result.unwrap_err().to_string().contains("request deadline"));
+		assert_eq!(renewals, previous.renewals + 1);
+		assert!(!snapshot.invalidated.load(Ordering::Acquire));
+	} else {
+		assert!(
+			replied_while_cache_held,
+			"cleanup waited for the global cache lock"
+		);
+		let page: Value = serde_json::from_str(&result.unwrap()).unwrap();
+		assert_eq!(page["jobs"][0]["id"], "b");
+		assert_eq!(charged_while_locked, charged);
+		assert!(retired_without_uncharge);
+	}
+	let mut state = fixture.cache.lock().unwrap();
+	state.prune(Instant::now());
+	assert!(state.pending.is_empty());
+	assert_eq!(state.bytes, snapshot.retained_bytes);
+}
+
+fn late_control_child(name: &str) -> bool {
+	const KEY: &str = "HEPTA_CAPTURE_TEST_CHILD";
+	let identity = format!("lease::{name}");
+	if std::env::var(KEY).ok().as_deref() == Some(identity.as_str()) {
+		return false;
+	}
+	let qualified = format!("{}::{name}", module_path!());
+	let name = qualified.split_once("::").unwrap().1;
+	let output = std::process::Command::new(std::env::current_exe().unwrap())
+		.args([name, "--exact", "--nocapture", "--test-threads=1"])
+		.env(KEY, identity)
+		.output()
+		.unwrap();
+	print!("{}", String::from_utf8_lossy(&output.stdout));
+	eprint!("{}", String::from_utf8_lossy(&output.stderr));
+	assert!(output.status.success());
+	true
+}
+
+fn legacy_cleanup_control() -> bool {
+	std::env::var("HEPTA_INVENTORY_LEGACY_CLEANUP_CONTROL")
+		.ok()
+		.as_deref()
+		== Some("0602c93a3eca8d5296d7f27e43766110b4e6aefb")
+}
+
+#[test]
+fn late_claim_postcheck_invalidates_an_already_committed_lease() {
+	if late_control_child("late_claim_postcheck_invalidates_an_already_committed_lease") {
+		return;
+	}
+	let fixture = Fixture::new();
+	let snapshot = fixture.snapshot();
+	let previous = *snapshot.lease.lock().unwrap();
+	let poll = fixture.queue(InventoryLimits::default());
+	pending::tests::wait_finished(&fixture.cache);
+	let mut gate = pending::claim_cleanup_tests::block_cleanup(&fixture.root);
+	let root = fixture.root.clone();
+	let cache = fixture.cache.clone();
+	let clock = InventoryRequestStart::at(
+		Instant::now() - INVENTORY_REQUEST_LIMIT + Duration::from_secs(2),
+		now_ms().try_into().unwrap(),
+	);
+	let worker_clock = clock.clone();
+	let worker = std::thread::spawn(move || {
+		request_at_started(
+			&root,
+			&poll,
+			InventoryLimits::default(),
+			&cache,
+			worker_clock,
+		)
+	});
+	gate.wait();
+	assert_eq!(
+		snapshot.lease.lock().unwrap().renewals,
+		previous.renewals + 1
+	);
+	// No cache lock is held: this isolates post-commit scheduling delay.
+	std::thread::sleep(
+		clock.deadline().saturating_duration_since(Instant::now()) + Duration::from_millis(20),
+	);
+	gate.release();
+	let error = worker.join().unwrap().unwrap_err();
+	assert!(error.to_string().contains("request deadline"));
+	let invalidated = snapshot.invalidated.load(Ordering::Acquire);
+	eprintln!(
+		"{}",
+		json!({"control":"late_postcommit_check","legacy":legacy_cleanup_control(),
+			"error":error.to_string(),"snapshot_invalidated":invalidated,
+			"lease_renewals":snapshot.lease.lock().unwrap().renewals})
+	);
+	assert_eq!(invalidated, !legacy_cleanup_control());
+	if !legacy_cleanup_control() {
+		assert!(fixture.claim(&fixture.request).is_err());
+	}
+}
+
+fn global_pending(
+	fixture: &Fixture,
+	first: bool,
+) -> (Arc<Mutex<SnapshotCache>>, ProcessListPageParams) {
+	let cache = SNAPSHOTS
+		.get_or_init(|| Arc::new(Mutex::new(SnapshotCache::default())))
+		.clone();
+	let mut request = ProcessListPageParams {
+		host: Some("fixture".into()),
+		limit: Some(1),
+		..ProcessListPageParams::default()
+	};
+	if !first {
+		let page: Value = serde_json::from_str(
+			&page_at(&fixture.root, &request, InventoryLimits::default(), &cache).unwrap(),
+		)
+		.unwrap();
+		request.cursor = page["next_cursor"].as_str().map(str::to_owned);
+	}
+	let queued: Value = serde_json::from_str(
+		&request_at(&fixture.root, &request, InventoryLimits::default(), &cache).unwrap(),
+	)
+	.unwrap();
+	assert_eq!(queued["validation_pending"], true);
+	pending::tests::wait_finished(&cache);
+	request.cursor = queued["next_cursor"].as_str().map(str::to_owned);
+	(cache, request)
+}
+
+fn dispatched_expiry(first: bool) {
+	let fixture = Fixture::new();
+	let (cache, poll) = global_pending(&fixture, first);
+	let mut gate = pending::claim_cleanup_tests::block_cleanup(&fixture.root);
+	let clock = InventoryRequestStart::at(
+		Instant::now() - INVENTORY_REQUEST_LIMIT + Duration::from_secs(2),
+		now_ms().try_into().unwrap(),
+	);
+	let runtime = tokio::runtime::Builder::new_multi_thread()
+		.worker_threads(1)
+		.enable_all()
+		.build()
+		.unwrap();
+	let (finished, observed) = std::sync::mpsc::channel();
+	let worker = runtime.spawn(async move {
+		let result = super::super::super::dispatch_jobs_page_started(poll, clock).await;
+		finished.send(result).unwrap();
+	});
+	gate.wait();
+	let snapshot = cache.lock().unwrap().entries[0].clone();
+	let renewals = snapshot.lease.lock().unwrap().renewals;
+	assert_eq!(renewals, if first { 0 } else { 1 });
+	// The actual async dispatcher must time out while its blocking claim is
+	// still paused. The shared flag must already be invalid before release.
+	let result = observed.recv_timeout(Duration::from_secs(4)).unwrap();
+	let invalidated_before_release = snapshot.invalidated.load(Ordering::Acquire);
+	gate.release();
+	runtime.block_on(worker).unwrap();
+	runtime.shutdown_timeout(Duration::from_secs(5));
+	let error = result.unwrap_err();
+	assert!(error.to_string().contains("request deadline"));
+	let invalidated = snapshot.invalidated.load(Ordering::Acquire);
+	eprintln!(
+		"{}",
+		json!({"control":"async_postcommit_expiry","first_page":first,
+			"legacy":legacy_cleanup_control(),"error":error.to_string(),
+			"invalidated_before_worker_release":invalidated_before_release,
+			"snapshot_invalidated":invalidated,"lease_renewals":renewals})
+	);
+	assert_eq!(invalidated_before_release, !legacy_cleanup_control());
+	assert_eq!(invalidated, !legacy_cleanup_control());
+	let lookup = cache.lock().unwrap().lookup(
+		&fixture.root,
+		Some("fixture"),
+		&snapshot.token,
+		Instant::now(),
+	);
+	assert_eq!(lookup.is_err(), !legacy_cleanup_control());
+}
+
+#[test]
+fn async_deadline_invalidates_an_already_committed_lease() {
+	if late_control_child("async_deadline_invalidates_an_already_committed_lease") {
+		return;
+	}
+	dispatched_expiry(false);
+}
+
+#[test]
+fn async_deadline_invalidates_an_already_published_first_page() {
+	if late_control_child("async_deadline_invalidates_an_already_published_first_page") {
+		return;
+	}
+	dispatched_expiry(true);
+}
