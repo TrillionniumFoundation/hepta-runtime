@@ -1,0 +1,594 @@
+def advance(s:readbuf,o:mutbuf,w:mutbuf) -> u32:
+    phase=get(w,0)
+    result=get(w,8)
+    if phase==99:
+        return unavailable(w)
+    if phase==0:
+        put(w,2304,0)
+        put(w,2312,0)
+        put(w,2320,0)
+        put(w,2360,0)
+        size=get(w,624)
+        if size>8388608:
+            return unavailable(w)
+        copy_state(w,CHILD_OUT,PROCESS_STATUS_RAW,size)
+        put(w,PROCESS_STATE+536,size)
+        return decode(o,w,1,PROCESS_STATUS_RAW,size)
+    if phase==1:
+        if result>=4294967292:
+            return unavailable(w)
+        if get(w,SYSTEM_JOBCTL)!=0:
+            return process_plain_status(w)
+        terminal=field(w,F__HIA_TERMINAL)
+        if terminal!=NONE:
+            if string_eq(w,field(w,F_JOB_ID),S_JOB_ID)==False:
+                return unavailable(w)
+            return terminal_frame(o,w,terminal)
+        if boolean(w,field(w,F_TERMINAL_PUBLICATION_CONFIRMED),1):
+            return unavailable(w)
+        lifecycle=field(w,F__HIA_LIFECYCLE)
+        if lifecycle!=NONE:
+            if string_eq(w,field(w,F_JOB_ID),S_JOB_ID)==False:
+                return unavailable(w)
+            return lifecycle_frame(o,w,lifecycle)
+        return process_plain_status(w)
+    if phase==10:
+        if result>8388608:
+            return unavailable(w)
+        copy_state(w,ARENA,CHILD_ERR,result)
+        put(w,2336,result)
+        return canonical(o,w,11,RECORD_TMP,get(w,2328))
+    if phase==11:
+        if result>8388608 or canonical_equal(w,CHILD_ERR,get(w,2336),ARENA,result)==False:
+            return unavailable(w)
+        return child(w,9,12,1,get(w,2344),16,0,5000000000,NONE)
+    if phase==12:
+        if child_ok(w)==False or get(w,624)!=16 or get(w,CHILD_OUT)!=WITNESS_REPLY or get(w,CHILD_OUT+8)>4:
+            return unavailable(w)
+        decision=get(w,CHILD_OUT+8)
+        if decision!=0:
+            return process_pending(w,decision)
+        put(w,0,13)
+        put(o,0,RECORD_TMP)
+        put(o,8,get(w,2328))
+        put(o,16,SCRATCH)
+        put(o,24,8192)
+        put(o,32,ARENA)
+        put(o,40,ARENA_BYTES)
+        return 5
+    if phase==13:
+        if result==4294967280 or result>=4294967292:
+            return process_pending(w,4)
+        if result!=16 or get(w,SCRATCH)!=TERMINAL_REPLY or get(w,SCRATCH+8)>5:
+            return unavailable(w)
+        code=get(w,SCRATCH+8)
+        if code==0:
+            return process_pending(w,4)
+        put(w,2304,code)
+        put(w,2312,1)
+        put(w,2320,1)
+        return decode(o,w,14,RECORD_TMP,get(w,2328))
+    if phase==14:
+        if result>=4294967292 or get(w,ARENA+64)!=6:
+            return unavailable(w)
+        if field(w,F__HIA_LIFECYCLE)!=NONE:
+            return unavailable(w)
+        return process_receipt_status(w)
+    if phase==20:
+        if child_ok(w)==False or get(w,624)!=16 or get(w,CHILD_OUT)!=TERMINAL_REPLY or get(w,CHILD_OUT+8)>5:
+            return unavailable(w)
+        code=get(w,CHILD_OUT+8)
+        if code==0:
+            return process_pending(w,4)
+        put(w,2304,code)
+        put(w,2312,0)
+        put(w,2320,1)
+        return decode(o,w,14,JSON,get(w,2352))
+    if phase==30:
+        if child_ok(w)==False or get(w,624)!=32 or get(w,CHILD_OUT)!=OWNER_REPLY:
+            return unavailable(w)
+        if get(w,CHILD_OUT+8)>1 or get(w,CHILD_OUT+16)>1 or get(w,CHILD_OUT+24)<1 or get(w,CHILD_OUT+24)>2:
+            return unavailable(w)
+        put(w,2376,get(w,CHILD_OUT+8))
+        put(w,2384,get(w,CHILD_OUT+16))
+        put(w,2392,get(w,CHILD_OUT+24))
+        return decode(o,w,31,JSON,get(w,2352))
+    if phase==31:
+        if result>=4294967292:
+            return unavailable(w)
+        return lifecycle_decision(w)
+    if phase==32:
+        if child_ok(w)==False or get(w,624)!=16 or get(w,CHILD_OUT)!=LIFECYCLE_REPLY:
+            return unavailable(w)
+        state=get(w,CHILD_OUT+8)
+        if state<1 or state>13:
+            return unavailable(w)
+        return process_lifecycle_status(w,state)
+    return 0
+
+def system_status(w:mutbuf) -> u32:
+    return process_plain_status(w)
+
+def nonterminal(w:mutbuf) -> u32:
+    return process_plain_status(w)
+
+def unavailable(w:mutbuf) -> u32:
+    at=process_status_text(w,PROCESS_STATUS_VALUE,1)
+    at=qslot(w,at,S_JOB_ID)
+    at=process_status_text(w,at,2)
+    return process_status_ready(w,at)
+
+def process_status_ready(w:mutbuf,end:u64) -> u32:
+    if end<PROCESS_STATUS_VALUE or end-PROCESS_STATUS_VALUE>16777216:
+        return 0
+    bind(w,S_P_STATUS,PROCESS_STATUS_VALUE,end-PROCESS_STATUS_VALUE)
+    put(w,1600,5)
+    put(w,1608,901)
+    put(w,1616,2)
+    return enter(w,8,0)
+
+def process_pending(w:mutbuf,reason:u64) -> u32:
+    at=process_status_text(w,PROCESS_STATUS_VALUE,1)
+    at=qslot(w,at,S_JOB_ID)
+    at=process_status_text(w,at,3)
+    at=process_status_reason(w,at,reason)
+    at=process_status_text(w,at,4)
+    return process_status_ready(w,at)
+
+def process_copy_status_fields(w:mutbuf,at:u64,mask:u64) -> u64:
+    store(w,at,123)
+    at=at+1
+    node=get(w,ARENA+88)
+    while node!=NONE:
+        row=ARENA+64+node*72
+        key=key_id(w,ARENA+get(w,row+40),get(w,row+48))
+        skip=False
+        if mask&1!=0 and key==F_STATE:
+            skip=True
+        if mask&2!=0 and key==F_JOB_ID:
+            skip=True
+        if mask&4!=0 and (key==F_TERMINAL_PUBLICATION_CONFIRMED or key==F_AUTOMATIC_RETRY):
+            skip=True
+        if mask&8!=0 and key==F_REASON:
+            skip=True
+        if skip==False:
+            at=quoted(w,at,ARENA+get(w,row+40),get(w,row+48))
+            store(w,at,58)
+            at=raw(w,row,at+1)
+            store(w,at,44)
+            at=at+1
+        node=get(w,row+16)
+    return at
+
+def process_plain_status(w:mutbuf) -> u32:
+    state=field(w,F_STATE)
+    lost=False
+    if state!=NONE and get(w,state)==4 and boolean(w,field(w,F_TERMINAL_PUBLICATION_CONFIRMED),0)==False:
+        source=ARENA+get(w,state+24)
+        size=get(w,state+32)
+        lost=(size==10 and get(w,source)==7600503235353143654 and getn(w,source+8,2)==26478) or (size==17 and get(w,source)==7310579611546251107 and get(w,source+8)==8606218820622049124 and byte(w,source+16)==110)
+    if lost:
+        at=process_copy_status_fields(w,PROCESS_STATUS_VALUE,9)
+        at=process_status_text(w,at,5)
+        return process_status_ready(w,at)
+    at=raw(w,ARENA+64,PROCESS_STATUS_VALUE)
+    return process_status_ready(w,at)
+
+def process_receipt_status(w:mutbuf) -> u32:
+    mask=3
+    if get(w,2312)!=0:
+        mask=7
+    at=process_copy_status_fields(w,PROCESS_STATUS_VALUE,mask)
+    at=process_status_text(w,at,6)
+    at=qslot(w,at,S_JOB_ID)
+    at=process_status_text(w,at,7)
+    at=process_status_text(w,at,20+get(w,2304))
+    if get(w,2312)!=0:
+        at=process_status_text(w,at,8)
+    store(w,at,125)
+    return process_status_ready(w,at+1)
+
+def process_lifecycle_status(w:mutbuf,state:u64) -> u32:
+    if state<=3:
+        at=process_status_text(w,PROCESS_STATUS_VALUE,1)
+        at=qslot(w,at,S_JOB_ID)
+        at=process_status_text(w,at,9)
+        at=process_status_reason(w,at,4+state)
+        at=process_status_text(w,at,10)
+        return process_status_ready(w,at)
+    if state==5 or state==10 or state==12:
+        reason=choose(state==5,8,choose(state==10,9,10))
+        return process_pending(w,reason)
+    props=field(w,F_SYSTEMD)
+    if props==NONE or get(w,props)!=6:
+        return unavailable(w)
+    at=process_status_text(w,PROCESS_STATUS_VALUE,1)
+    at=qslot(w,at,S_JOB_ID)
+    at=process_status_text(w,at,7)
+    if state==9 or state==11:
+        at=process_status_text(w,at,26)
+    elif state==7:
+        at=process_status_text(w,at,25)
+    elif state==6 or state==8:
+        at=process_status_text(w,at,24)
+    elif state==4:
+        at=process_status_text(w,at,27)
+    else:
+        active=lookup(w,props,F_ACTIVESTATE)
+        if active==NONE or get(w,active+32)==0:
+            at=process_status_text(w,at,28)
+        else:
+            at=raw(w,active,at)
+    at=process_status_text(w,at,11)
+    at=raw(w,props,at)
+    if state==7 or state==8:
+        at=process_status_text(w,at,12)
+        code=process_exit_code(w,lookup(w,props,F_EXECMAINSTATUS))
+        if code>>63!=0:
+            store(w,at,45)
+            at=decimal(w,at+1,0-code)
+        else:
+            at=decimal(w,at,code)
+    if state==9 or state==11:
+        at=process_status_text(w,at,13)
+    store(w,at,125)
+    return process_status_ready(w,at+1)
+
+def process_exit_code(w:mutbuf,row:u64) -> u64:
+    if row==NONE or get(w,row)!=4:
+        return NONE
+    source=ARENA+get(w,row+24)
+    size=get(w,row+32)
+    cursor=0
+    stage=0
+    negative=0
+    digits=0
+    value=0
+    while cursor<size:
+        cp=byte(w,source+cursor)
+        cursor=cursor+1
+        need=0
+        if cp>=240:
+            cp=cp&7
+            need=3
+        elif cp>=224:
+            cp=cp&15
+            need=2
+        elif cp>=192:
+            cp=cp&31
+            need=1
+        while need!=0:
+            cp=(cp<<6)|(byte(w,source+cursor)&63)
+            cursor=cursor+1
+            need=need-1
+        if stage==0 and trim_space(cp):
+            stage=0
+        elif stage==0 and (cp==43 or cp==45):
+            negative=choose(cp==45,1,0)
+            stage=1
+        elif stage<3 and cp>=48 and cp<=57:
+            digit=cp-48
+            if value>922337203685477580 or (value==922337203685477580 and digit>7+negative):
+                return NONE
+            value=value*10+digit
+            digits=digits+1
+            stage=2
+        elif stage>=2 and trim_space(cp):
+            stage=3
+        else:
+            return NONE
+    if digits==0:
+        return NONE
+    return choose(negative!=0,0-value,value)
+
+def process_status_text(w:mutbuf,at:u64,kind:u64) -> u64:
+    if kind==1:
+        put(w,at+0,7235419152728072827)
+        store(w,at+8,34)
+        store(w,at+9,58)
+        return at+10
+    if kind==2:
+        put(w,at+0,2478515131851678252)
+        put(w,at+8,8319683848551211578)
+        put(w,at+16,7811882189719500127)
+        put(w,at+24,8008011613660275297)
+        put(w,at+32,4189022124102612085)
+        put(w,at+40,7959953386440127778)
+        put(w,at+48,8463496752511724578)
+        put(w,at+56,8245924292133478259)
+        put(w,at+64,2478517365233513577)
+        put(w,at+72,2462454642678785594)
+        put(w,at+80,7598805593930102113)
+        put(w,at+88,2484142513715306339)
+        store(w,at+96,58)
+        store(w,at+97,102)
+        store(w,at+98,97)
+        store(w,at+99,108)
+        store(w,at+100,115)
+        store(w,at+101,101)
+        store(w,at+102,125)
+        return at+103
+    if kind==3:
+        put(w,at+0,2478515131851678252)
+        put(w,at+8,7596553798309782074)
+        put(w,at+16,8008011613693962618)
+        put(w,at+24,4189022124102612085)
+        put(w,at+32,7959953386440127778)
+        put(w,at+40,8030869648866159650)
+        store(w,at+48,110)
+        store(w,at+49,34)
+        store(w,at+50,58)
+        return at+51
+    if kind==4:
+        put(w,at+0,7956010554822500908)
+        put(w,at+8,7596554928003181665)
+        put(w,at+16,7160563357332037987)
+        put(w,at+24,7234308714602589807)
+        put(w,at+32,3199090019644357154)
+        put(w,at+40,6877970198636557090)
+        put(w,at+48,8388361603773658465)
+        put(w,at+56,7366237959691531361)
+        put(w,at+64,8458079149254470753)
+        put(w,at+72,6873453404869193588)
+        put(w,at+80,7366238045524485490)
+        store(w,at+88,97)
+        store(w,at+89,108)
+        store(w,at+90,115)
+        store(w,at+91,101)
+        store(w,at+92,125)
+        return at+93
+    if kind==5:
+        put(w,at+0,4189022153933615906)
+        put(w,at+8,2462380979813051426)
+        put(w,at+16,4189032028364170610)
+        put(w,at+24,8388368156685463074)
+        put(w,at+32,2334116329619288608)
+        put(w,at+40,7234314139079831649)
+        put(w,at+48,2334397804646326816)
+        put(w,at+56,8388342945226778740)
+        put(w,at+64,7956009395113255968)
+        store(w,at+72,101)
+        store(w,at+73,34)
+        store(w,at+74,125)
+        return at+75
+    if kind==6:
+        put(w,at+0,2478221553354893858)
+        store(w,at+8,58)
+        return at+9
+    if kind==7:
+        put(w,at+0,2478515131851678252)
+        store(w,at+8,58)
+        return at+9
+    if kind==8:
+        put(w,at+0,7956010554822500908)
+        put(w,at+8,7596554928003181665)
+        put(w,at+16,7160563357332037987)
+        put(w,at+24,7234308714602589807)
+        put(w,at+32,2462454651370617378)
+        put(w,at+40,7598805593930102113)
+        put(w,at+48,2484142513715306339)
+        store(w,at+56,58)
+        store(w,at+57,102)
+        store(w,at+58,97)
+        store(w,at+59,108)
+        store(w,at+60,115)
+        store(w,at+61,101)
+        return at+62
+    if kind==9:
+        put(w,at+0,2478515131851678252)
+        put(w,at+8,6877671106072748602)
+        put(w,at+16,2481051765205331573)
+        put(w,at+24,7957705928737956396)
+        store(w,at+32,34)
+        store(w,at+33,58)
+        return at+34
+    if kind==10:
+        put(w,at+0,8319683848551211564)
+        put(w,at+8,7598258015748579679)
+        put(w,at+16,4189022162657763700)
+        put(w,at+24,6999205585126973798)
+        put(w,at+32,7163384644106155125)
+        put(w,at+40,4189044135894020703)
+        store(w,at+48,102)
+        store(w,at+49,97)
+        store(w,at+50,108)
+        store(w,at+51,115)
+        store(w,at+52,101)
+        store(w,at+53,125)
+        return at+54
+    if kind==11:
+        put(w,at+0,7954882391399604780)
+        put(w,at+8,8391184066123801188)
+        put(w,at+16,8751376073861918053)
+        store(w,at+24,115)
+        store(w,at+25,116)
+        store(w,at+26,101)
+        store(w,at+27,109)
+        store(w,at+28,100)
+        store(w,at+29,34)
+        store(w,at+30,58)
+        return at+31
+    if kind==12:
+        put(w,at+0,7160569928882659884)
+        store(w,at+8,111)
+        store(w,at+9,100)
+        store(w,at+10,101)
+        store(w,at+11,34)
+        store(w,at+12,58)
+        return at+13
+    if kind==13:
+        put(w,at+0,7957705928737956396)
+        put(w,at+8,8675375920160324130)
+        put(w,at+16,8245918730096243817)
+        put(w,at+24,8241980326660874340)
+        put(w,at+32,8245922028362687589)
+        put(w,at+40,7023117763823804517)
+        put(w,at+48,7810474741866722409)
+        store(w,at+56,105)
+        store(w,at+57,110)
+        store(w,at+58,101)
+        store(w,at+59,34)
+        return at+60
+    if kind==21:
+        put(w,at+0,6878231818062423330)
+        put(w,at+8,2481051765205331573)
+        return at+16
+    if kind==22:
+        put(w,at+0,8025243447787615266)
+        store(w,at+8,117)
+        store(w,at+9,116)
+        store(w,at+10,34)
+        return at+11
+    if kind==23:
+        put(w,at+0,7812730931309011746)
+        store(w,at+8,101)
+        store(w,at+9,100)
+        store(w,at+10,34)
+        return at+11
+    if kind==24:
+        put(w,at+0,2478217211259479586)
+        return at+8
+    if kind==25:
+        put(w,at+0,7234299853985379106)
+        store(w,at+8,101)
+        store(w,at+9,100)
+        store(w,at+10,34)
+        return at+11
+    if kind==26:
+        store(w,at+0,34)
+        store(w,at+1,108)
+        store(w,at+2,111)
+        store(w,at+3,115)
+        store(w,at+4,116)
+        store(w,at+5,34)
+        return at+6
+    if kind==27:
+        put(w,at+0,7453010356365259298)
+        store(w,at+8,34)
+        return at+9
+    if kind==28:
+        put(w,at+0,7959953386440127778)
+        store(w,at+8,34)
+        return at+9
+    return at
+
+def process_status_reason(w:mutbuf,at:u64,kind:u64) -> u64:
+    if kind==1:
+        put(w,at+0,7020664787908785186)
+        put(w,at+8,7163375852442361964)
+        put(w,at+16,8246126576403051617)
+        put(w,at+24,7575173798902592623)
+        put(w,at+32,7956017156253884531)
+        put(w,at+40,8317714344019173479)
+        put(w,at+48,7234316411285303413)
+        store(w,at+56,34)
+        return at+57
+    if kind==2:
+        put(w,at+0,7020664787908785186)
+        put(w,at+8,8100116882380693612)
+        put(w,at+16,7598819853036232820)
+        put(w,at+24,2338324160631044468)
+        put(w,at+32,7166460028377132910)
+        put(w,at+40,8245845062654894184)
+        put(w,at+48,8223692085298554729)
+        store(w,at+56,101)
+        store(w,at+57,113)
+        store(w,at+58,117)
+        store(w,at+59,101)
+        store(w,at+60,115)
+        store(w,at+61,116)
+        store(w,at+62,34)
+        return at+63
+    if kind==3:
+        put(w,at+0,7020664787908785186)
+        put(w,at+8,7163375852442361964)
+        put(w,at+16,7599578554898674785)
+        put(w,at+24,8026576116110421620)
+        put(w,at+32,7863412971326698341)
+        put(w,at+40,7307218077947753569)
+        put(w,at+48,7020664761988837152)
+        put(w,at+56,8100116882380693612)
+        store(w,at+64,116)
+        store(w,at+65,34)
+        return at+66
+    if kind==4:
+        put(w,at+0,7020664787908785186)
+        put(w,at+8,7163375852442361964)
+        put(w,at+16,7599578554898674785)
+        put(w,at+24,8245845122968022644)
+        put(w,at+32,8390321989971440160)
+        put(w,at+40,8530220618551093536)
+        put(w,at+48,2334391151658559841)
+        put(w,at+56,7809653445419364975)
+        store(w,at+64,105)
+        store(w,at+65,100)
+        store(w,at+66,34)
+        return at+67
+    if kind==5:
+        put(w,at+0,2336916833182049826)
+        put(w,at+8,8316308420616549747)
+        put(w,at+16,7594316270550413935)
+        put(w,at+24,7022907795970221934)
+        store(w,at+32,105)
+        store(w,at+33,108)
+        store(w,at+34,97)
+        store(w,at+35,98)
+        store(w,at+36,108)
+        store(w,at+37,101)
+        store(w,at+38,34)
+        return at+39
+    if kind==6:
+        put(w,at+0,7955925901083833634)
+        put(w,at+8,8028075772578259299)
+        put(w,at+16,8243107283012427886)
+        put(w,at+24,7359002116551483507)
+        put(w,at+32,8463143783280308082)
+        put(w,at+40,8245936339534636400)
+        store(w,at+48,34)
+        return at+49
+    if kind==7:
+        put(w,at+0,2336916833182049826)
+        put(w,at+8,8316308420616549747)
+        put(w,at+16,8299927719934718575)
+        put(w,at+24,4920557730184454516)
+        put(w,at+32,7811882189719500064)
+        put(w,at+40,2338053341489947233)
+        put(w,at+48,2478217189868529763)
+        return at+56
+    if kind==8:
+        put(w,at+0,7599387201238299426)
+        put(w,at+8,8388368156685660019)
+        put(w,at+16,8027794332106908773)
+        put(w,at+24,7957688057306575989)
+        put(w,at+32,8367798494445070694)
+        put(w,at+40,2336349433541522021)
+        put(w,at+48,2482732892562875762)
+        return at+56
+    if kind==9:
+        put(w,at+0,7599387201238299426)
+        put(w,at+8,7022072122762751859)
+        put(w,at+16,2334102048819474544)
+        put(w,at+24,2338623227866409335)
+        put(w,at+32,8244233217379606625)
+        put(w,at+40,7886477446913221997)
+        put(w,at+48,7162256265985486441)
+        store(w,at+56,101)
+        store(w,at+57,105)
+        store(w,at+58,112)
+        store(w,at+59,116)
+        store(w,at+60,34)
+        return at+61
+    if kind==10:
+        put(w,at+0,7599387201238299426)
+        put(w,at+8,2338319731384282995)
+        put(w,at+16,7594879246290415470)
+        put(w,at+24,8243122375443705202)
+        put(w,at+32,7309940795038919021)
+        store(w,at+40,99)
+        store(w,at+41,101)
+        store(w,at+42,105)
+        store(w,at+43,112)
+        store(w,at+44,116)
+        store(w,at+45,34)
+        return at+46
+    return at

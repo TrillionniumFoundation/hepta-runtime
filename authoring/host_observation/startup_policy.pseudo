@@ -1,0 +1,224 @@
+def entry(s:readbuf,o:mutbuf,w:mutbuf) -> u32:
+    if valid(s)==False:
+        return INVALID
+    if length(o)<128 or length(w)<256:
+        return SHORT
+    if prepare(s,w)!=0:
+        return fatal(o)
+    return render(s,o,w)
+
+def valid(s:readbuf) -> bool:
+    if length(s)<96 or load(s,0)!=REQUEST or load(s,8)!=1:
+        return False
+    platform=load(s,16)
+    count=load(s,24)
+    esize=load(s,32)
+    lsize=load(s,40)
+    csize=load(s,48)
+    tsize=load(s,56)
+    tcsize=load(s,64)
+    if platform<1 or platform>2 or count>esize//8:
+        return False
+    if load(s,72)!=0 or load(s,80)!=0 or load(s,88)!=0:
+        return False
+    if esize>length(s)-96 or lsize>length(s)-96-esize or csize>length(s)-96-esize-lsize:
+        return False
+    if tsize>length(s)-96-esize-lsize-csize or tcsize!=length(s)-96-esize-lsize-csize-tsize:
+        return False
+    loc=96+esize
+    target=loc+lsize+csize
+    if lsize==0 or (tsize==0 and tcsize!=0):
+        return False
+    if tsize!=0 and literal_equal(s,target,tsize,TARGET1)==False and literal_equal(s,target,tsize,TARGET2)==False and literal_equal(s,target,tsize,TARGET3)==False:
+        return False
+    if valid_environment(s,loc,count)==False:
+        return False
+    at=loc
+    while at<length(s):
+        if byte(s,at)==0:
+            return False
+        at=at+1
+    return True
+
+def valid_environment(s:readbuf,end:u64,count:u64) -> bool:
+    at=96
+    index=0
+    while index<count:
+        if at>end or end-at<8:
+            return False
+        n=load(s,at)
+        at=at+8
+        if n>end-at:
+            return False
+        j=0
+        while j<n:
+            if byte(s,at+j)==0:
+                return False
+            j=j+1
+        at=at+n
+        index=index+1
+    return at==end
+
+def prepare(s:readbuf,w:mutbuf) -> u64:
+    count=load(s,24)
+    locate(s,w,count,PYTHONUTF8,0)
+    locate(s,w,count,PYTHONCOERCECLOCALE,24)
+    locate(s,w,count,LC_ALL,48)
+    locate(s,w,count,LC_CTYPE,72)
+    put(w,128,96+load(s,32))
+    put(w,136,load(s,40))
+    put(w,144,get(w,128)+load(s,40))
+    put(w,152,load(s,48))
+    put(w,160,get(w,144)+load(s,48))
+    put(w,168,load(s,56))
+    utf8=0
+    if get(w,0)!=0 and get(w,8)!=0:
+        if literal_equal(s,get(w,0),get(w,8),ONE):
+            utf8=1
+        elif literal_equal(s,get(w,0),get(w,8),ZERO)==False:
+            return 1
+    elif literal_equal(s,get(w,128),get(w,136),C) or literal_equal(s,get(w,128),get(w,136),POSIX):
+        utf8=1
+    put(w,96,utf8)
+    coerce=0
+    warn=0
+    if get(w,24)!=0 and literal_equal(s,get(w,24),get(w,32),WARN):
+        warn=1
+    allowed=True
+    if get(w,24)!=0 and literal_equal(s,get(w,24),get(w,32),ZERO):
+        allowed=False
+    if get(w,48)!=0 and get(w,56)!=0:
+        allowed=False
+    if allowed and literal_equal(s,get(w,128),get(w,136),C) and get(w,168)!=0 and load(s,64)!=0:
+        coerce=1
+        put(w,128,get(w,160))
+        put(w,136,get(w,168))
+        put(w,144,get(w,160)+get(w,168))
+        put(w,152,load(s,64))
+    put(w,104,coerce)
+    text_codec=classify(s,get(w,144),get(w,152))
+    fs_codec=text_codec
+    if utf8==1:
+        text_codec=1
+        fs_codec=1
+    if load(s,16)==2:
+        fs_codec=1
+    put(w,112,text_codec)
+    put(w,120,fs_codec)
+    env_count=count
+    env_size=load(s,32)
+    if coerce==1:
+        replacement=literal_length(LC_CTYPE)+get(w,168)
+        if get(w,88)==0:
+            env_count=env_count+1
+            env_size=env_size+8+replacement
+        else:
+            env_size=env_size-load(s,get(w,88))+replacement
+    put(w,176,env_count)
+    put(w,184,env_size)
+    warning=0
+    warning_kind=0
+    if warn==1:
+        if coerce==1:
+            warning=literal_length(COERCE_PREFIX)+get(w,168)+literal_length(COERCE_SUFFIX)
+            warning_kind=1
+        elif literal_equal(s,get(w,128),get(w,136),C):
+            warning=literal_length(LEGACY_WARNING)
+            warning_kind=2
+    put(w,192,warning)
+    put(w,200,128+get(w,136)+get(w,152)+env_size+warning)
+    put(w,208,warning_kind)
+    return 0
+
+def render(s:readbuf,o:mutbuf,w:mutbuf) -> u32:
+    total=get(w,200)
+    if total>length(o):
+        return SHORT
+    header(o,0,get(w,96),get(w,112),get(w,120),get(w,136),get(w,152),get(w,176),get(w,184),get(w,192),0,get(w,104))
+    copy_range(o,s,128,get(w,128),get(w,136))
+    copy_range(o,s,128+get(w,136),get(w,144),get(w,152))
+    dest=128+get(w,136)+get(w,152)
+    at=96
+    index=0
+    count=load(s,24)
+    coerce=get(w,104)
+    old_entry=get(w,88)
+    target=get(w,160)
+    tsize=get(w,168)
+    while index<count:
+        n=load(s,at)
+        if coerce==1 and at==old_entry:
+            put(o,dest,literal_length(LC_CTYPE)+tsize)
+            dest=literal_write(o,dest+8,LC_CTYPE)
+            copy_range(o,s,dest,target,tsize)
+            dest=dest+tsize
+        else:
+            copy_range(o,s,dest,at,8+n)
+            dest=dest+8+n
+        at=at+8+n
+        index=index+1
+    if coerce==1 and old_entry==0:
+        put(o,dest,literal_length(LC_CTYPE)+tsize)
+        dest=literal_write(o,dest+8,LC_CTYPE)
+        copy_range(o,s,dest,target,tsize)
+        dest=dest+tsize
+    if get(w,208)==1:
+        dest=literal_write(o,dest,COERCE_PREFIX)
+        copy_range(o,s,dest,target,tsize)
+        dest=dest+tsize
+        dest=literal_write(o,dest,COERCE_SUFFIX)
+    elif get(w,208)==2:
+        dest=literal_write(o,dest,LEGACY_WARNING)
+    return total
+
+def locate(s:readbuf,w:mutbuf,count:u64,key:u64,slot:u64) -> u64:
+    put(w,slot,0)
+    put(w,slot+8,0)
+    put(w,slot+16,0)
+    at=96
+    index=0
+    prefix=literal_length(key)
+    while index<count:
+        n=load(s,at)
+        if n>=prefix and literal_equal(s,at+8,prefix,key):
+            put(w,slot,at+8+prefix)
+            put(w,slot+8,n-prefix)
+            put(w,slot+16,at)
+            return 0
+        at=at+8+n
+        index=index+1
+    return 0
+
+def classify(s:readbuf,at:u64,n:u64) -> u64:
+    if n==0 or literal_equal(s,at,n,TARGET3) or literal_equal(s,at,n,UTF8_LOWER) or literal_equal(s,at,n,UTF8_COMPACT) or literal_equal(s,at,n,UTF8_UPPER):
+        return 1
+    if literal_equal(s,at,n,ASCII1) or literal_equal(s,at,n,ASCII2) or literal_equal(s,at,n,ASCII3) or literal_equal(s,at,n,ASCII4) or literal_equal(s,at,n,ASCII5) or literal_equal(s,at,n,ASCII6):
+        return 2
+    return 3
+
+def header(o:mutbuf,status:u64,utf8:u64,text:u64,fs:u64,locale_len:u64,codeset_len:u64,count:u64,env_len:u64,warn_len:u64,fatal_len:u64,coerce:u64) -> u64:
+    put(o,0,RESPONSE)
+    put(o,8,status)
+    put(o,16,utf8)
+    put(o,24,text)
+    put(o,32,fs)
+    put(o,40,locale_len)
+    put(o,48,codeset_len)
+    put(o,56,count)
+    put(o,64,env_len)
+    put(o,72,warn_len)
+    put(o,80,fatal_len)
+    put(o,88,coerce)
+    put(o,96,0)
+    put(o,104,0)
+    put(o,112,0)
+    put(o,120,0)
+    return 0
+
+def fatal(o:mutbuf) -> u32:
+    n=literal_length(INVALID_UTF8)
+    if n>length(o)-128:
+        return SHORT
+    header(o,1,0,0,0,0,0,0,0,0,n,0)
+    literal_write(o,128,INVALID_UTF8)
+    return 128+n

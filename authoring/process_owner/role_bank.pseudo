@@ -1,0 +1,79 @@
+def bank_arguments(w:mutbuf) -> bool:
+    index=0
+    while index<2:
+        at=get(w,2048+index*16)
+        size=get(w,2056+index*16)
+        if at<65536 or at>98304 or size>4096 or size>98304-at or byte(w,at+size)!=0:
+            return False
+        bind(w,S_MANIFEST_PATH+index*16,at,size)
+        index=index+1
+    if decode_hex(w,get(w,S_MANIFEST_SHA),get(w,S_MANIFEST_SHA+8),35616)==False:
+        return False
+    if split_path(w,S_MANIFEST_PATH,S_CONTROLLER_DIR,S_MANIFEST_NAME)==False:
+        return False
+    if text_is(w,get(w,S_MANIFEST_NAME),get(w,S_MANIFEST_NAME+8),0)==False:
+        return False
+    at=get(w,64)
+    end=text_ssh_dir(w,at)
+    store(w,end,0)
+    bind(w,S_SSH_DIR,at,end-at)
+    at=end+1
+    end=text_ssh_name(w,at)
+    store(w,end,0)
+    bind(w,S_SSH_NAME,at,end-at)
+    at=end+1
+    end=text_catalog_pin(w,at)
+    bind(w,S_CATALOG_PIN,at,end-at)
+    if decode_hex(w,at,end-at,35648)==False:
+        return False
+    put(w,64,end)
+    return True
+
+def export_roles(o:mutbuf,w:mutbuf) -> u32:
+    index=0
+    while index<1152:
+        put(w,BANK_DATA+index,0)
+        index=index+8
+    put(w,BANK_DATA,BANK_MAGIC)
+    put(w,BANK_DATA+8,1)
+    put(w,BANK_DATA+16,13)
+    put(w,BANK_DATA+24,64)
+    copy_state(w,role_record(5)+16,BANK_DATA+32,32)
+    index=0
+    while index<13:
+        role=choose(index==0,20,bridge_role(index-1))
+        source=role_record(role)
+        descriptor=get(w,source)
+        if descriptor<3 or descriptor>2147483647:
+            return 0
+        at=BANK_DATA+64+index*64
+        put(w,at,index)
+        put(w,at+16,get(w,source+8))
+        copy_state(w,source+16,at+24,32)
+        put(w,BANK_CONTROL+16+index*4,descriptor)
+        index=index+1
+    put(w,BANK_CONTROL,68)
+    put(w,BANK_CONTROL+8,4294967297)
+    put(w,BANK_POINTERS,BANK_DATA)
+    put(w,BANK_POINTERS+8,BANK_IOV)
+    put(w,BANK_POINTERS+16,BANK_CONTROL)
+    return relocate(o,w,60,BANK_POINTERS,3,BANK_POINTERS+24)
+
+def export_advance(o:mutbuf,w:mutbuf,phase:u64,result:u64) -> u32:
+    if phase==60:
+        if result!=0:
+            return 0
+        put(w,BANK_IOV,get(w,BANK_POINTERS+24))
+        put(w,BANK_IOV+8,896)
+        put(w,BANK_MESSAGE+16,get(w,BANK_POINTERS+32))
+        put(w,BANK_MESSAGE+24,1)
+        put(w,BANK_MESSAGE+32,get(w,BANK_POINTERS+40))
+        put(w,BANK_MESSAGE+40,72)
+        return call(o,w,61,46,1,BANK_MESSAGE,16384,0,0,0,12)
+    if phase==61:
+        if result==NEG4:
+            return call(o,w,61,46,1,BANK_MESSAGE,16384,0,0,0,12)
+        if result!=896:
+            return 0
+        return call(o,w,62,60,0,0,0,0,0,0,0)
+    return 0

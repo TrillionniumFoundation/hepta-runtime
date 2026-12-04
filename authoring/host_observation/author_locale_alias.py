@@ -1,0 +1,30 @@
+#!/usr/bin/env python3
+# Copyright 2026 Muvon Un Limited
+# Copyright 2026 TrillionniumFoundation
+# SPDX-License-Identifier: Apache-2.0
+"""Author complete GNU locale.alias line and sorted duplicate lookup semantics."""
+from pathlib import Path
+import argparse,importlib.util,json,sys
+sys.dont_write_bytecode=True
+HERE=Path(__file__).resolve().parent
+def outputs(runtime,hepta):
+ r=runtime.resolve(strict=True);p=r/"authoring/public_publication_v1/source_support.py"
+ spec=importlib.util.spec_from_file_location("observation_locale_alias_support",p);s=importlib.util.module_from_spec(spec);spec.loader.exec_module(s)
+ old=(r/"native/host_observation_text.hepta").read_bytes()
+ assert s.SHA(old)=="310ed788abd5961f5efef0ede4e0f109a9543ba92454dabf92adecc479228878"
+ aliases=json.loads((r/"native/host_observation_text_composition.json").read_bytes())["aliases"];roots={name:aliases[name] for name in ("load","put","get")}
+ pseudo=(HERE/"locale_alias.pseudo").read_text()
+ raw,names,proof=s.compile_new(s.tools(hepta),old,roots,pseudo,
+  {"REQUEST":s.WORD("HLOCAQ01"),"RESPONSE":s.WORD("HLOCAS01"),"INVALID":0xffffffff,"SHORT":0xfffffffe},
+  "runtime_host_observation_locale_alias")
+ proof.update(schema="hepta.runtime.host-observation-locale-alias.author.v1",aliases=names,author=s.identity(Path(__file__).read_bytes()),pseudo=s.identity(pseudo.encode()),
+  complete_source_resolution_qualified=False,complete_hardware_network_public_qualified=False,
+  protocol="HLOCAQ01/64 + name + complete alias file; HLOCAS01/64 + original selected value; original 399-byte fgets and case-insensitive bsearch")
+ return {"host_observation_locale_alias.hepta":raw,"host_observation_locale_alias_composition.json":s.ENCODE(proof)},proof
+def main():
+ p=argparse.ArgumentParser(description=__doc__)
+ for key in ("runtime","hepta","output"):p.add_argument("--"+key,type=Path,required=True)
+ a=p.parse_args();files,proof=outputs(a.runtime,a.hepta);a.output.mkdir(parents=True,exist_ok=False)
+ for name,raw in files.items():(a.output/name).write_bytes(raw)
+ print(json.dumps({key:proof[key] for key in ("source","functions","blocks","operations")}))
+if __name__=="__main__":main()

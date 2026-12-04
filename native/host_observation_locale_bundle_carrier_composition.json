@@ -1,0 +1,62 @@
+{
+  "author": {
+    "bytes": 3441,
+    "sha256": "fa99381092790eeb394d5fa5d604c0993196b47142a5ff5724525dccd2bb335a"
+  },
+  "edits": [
+    [
+      "    dec rax\n    cmp rax,5\n    ja ja_invoke_bad\n    mov rdi,[r14 + 32]\n",
+      "    dec rax\n    cmp rax,5\n    jbe la_role_admitted\n    cmp rax,11\n    ja ja_invoke_bad\n    mov rcx,0x323054534c424f48 /* HOBLST02 */\n    cmp [r15 + LA_MAGIC],rcx\n    jne ja_invoke_bad\nla_role_admitted:\n    mov rdi,[r14 + 32]\n"
+    ],
+    [
+      "ba_pure_begin:\n    sub rax,3\n    mov rax,[r15 + BA_TEXT + rax * 8]\n",
+      "ba_pure_begin:\n    cmp rax,6\n    ja la_pure_selected\n    sub rax,3\n    mov rax,[r15 + BA_TEXT + rax * 8]\n    jmp la_pure_address\nla_pure_selected:\n    sub rax,7\n    mov rax,[r15 + LA_ENTRIES + rax * 8]\nla_pure_address:\n"
+    ],
+    [
+      "    cmp eax,0xfffffffe\n    je ba_pure_grow\n    cmp eax,0xffff0000\n",
+      "    cmp eax,0xfffffffe\n    je la_pure_short\n    cmp qword ptr [r15 + BA_PENDING],7\n    jb la_pure_raw\n    cmp eax,0xffffffef\n    je la_pure_grow_work\n    cmp eax,0xffffffee\n    je la_pure_grow_output\nla_pure_raw:\n    cmp eax,0xffff0000\n"
+    ]
+  ],
+  "effect37_retained_result_protocol_unchanged": true,
+  "explicit_pure_growth_work208_output216": true,
+  "extra": {
+    "bytes": 2819,
+    "sha256": "5ad341cea4721facbe81ae8cc85c9aca85b167ebad8f4812630456ca6762d2d1"
+  },
+  "fixed_new_roles": {
+    "7": "locale-data",
+    "8": "locale-paths",
+    "9": "locale-alias",
+    "10": "locale-charset",
+    "11": "startup-policy",
+    "12": "codec"
+  },
+  "legacy_descriptor_and_six_roles_retained": true,
+  "new_context_fields": {
+    "entries": [
+      12800,
+      12808,
+      12816,
+      12824,
+      12832,
+      12840
+    ],
+    "magic": 12792
+  },
+  "new_descriptor": "HOBLCF02/192; first128 same fields with explicit version2; six pointers128..168; zero176/184",
+  "predecessor": {
+    "bytes": 68787,
+    "sha256": "06194ca562280aceb8187f75d827ae637d0caba58af6ddb3fc911273fe5adfa8"
+  },
+  "production_public_qualified": false,
+  "reserved_service_fields_untouched": [
+    12440,
+    12448
+  ],
+  "schema": "hepta.runtime.host-observation-locale-bundle.carrier.v1",
+  "source": {
+    "bytes": 72138,
+    "sha256": "f607d4023145d2df48c9eafc3b6ce7368e3219d261ba913950f2ae58dbb80357"
+  },
+  "whole_predecessor_inverse": true
+}

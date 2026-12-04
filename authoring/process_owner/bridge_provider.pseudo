@@ -1,0 +1,202 @@
+def advance(s:readbuf, o:mutbuf, w:mutbuf) -> u32:
+    phase = get(w, 0)
+    result = get(w, 8)
+    if phase == 0:
+        host_size = get(w, S_HOST_CONFIG + 8)
+        params_size = get(w, S_PROFILE + 8)
+        if host_size > PROJECTION_CAP - 128 or params_size > PROJECTION_CAP - 128 - host_size:
+            return 0
+        put(w, PROJECTION_INPUT, PROJECTION_REQUEST)
+        put(w, PROJECTION_INPUT + 8, 1)
+        put(w, PROJECTION_INPUT + 24, 1)
+        index = 32
+        while index < 64:
+            put(w, PROJECTION_INPUT + index, 0)
+            index = index + 8
+        at = text_policy_host(w, PROJECTION_INPUT + 64)
+        at = cp(w, S_HOST_CONFIG, at)
+        at = text_policy_params(w, at)
+        at = cp(w, S_PROFILE, at)
+        at = text_close(w, at)
+        put(w, PROJECTION_INPUT + 16, at - PROJECTION_INPUT - 64)
+        put(w, PROCESS_STATE + 512, at - PROJECTION_INPUT)
+        return projection_call(o, w)
+    if phase == 1:
+        if result == 128 and get(w, PROJECTION_OUTPUT) == POLICY_RESULT:
+            status = get(w, PROJECTION_OUTPUT + 8)
+            if status == 2:
+                put(w, 0, 2)
+                put(o, 0, get(w, PROJECTION_OUTPUT + 24))
+                return 9
+            if status == 1:
+                size = get(w, PROJECTION_OUTPUT + 16)
+                if size > PROJECTION_CAP - 128:
+                    return 0
+                put(w, INITIAL, BUSINESS_RESULT)
+                put(w, INITIAL + 8, 1)
+                put(w, INITIAL + 16, size)
+                put(w, INITIAL + 24, 0)
+                copy_state(w, PROJECTION_OUTPUT + 128, INITIAL + 32, size)
+                return finish(o, w, INITIAL, size + 32)
+            return 0
+        if result != 512 or get(w, PROJECTION_OUTPUT) != PROJECTION_RESULT or get(w, PROJECTION_OUTPUT + 8) != 0:
+            return 0
+        if projection_bind(w) == 0:
+            return 0
+        if get(w, NATIVE_JOBS_CONFIGURED) != 0:
+            return decode(o, w, 4, get(w, S_P_NATIVE_JOBS), get(w, S_P_NATIVE_JOBS + 8))
+        start = get(w, 64)
+        at = text_default_entry(w, start)
+        bind(w, S_ENTRY_PATH, start, at - start)
+        put(w, 64, at)
+        return sha(o, w, 10, 0, 1)
+    if phase == 2:
+        if failed(result):
+            return 0
+        return projection_call(o, w)
+    if phase == 4:
+        if result >= 4294967292 or get(w, ARENA + 64) != 6:
+            return 0
+        entry = field(w, F_ENTRY)
+        if freeze_string(w, lookup(w, entry, F_EXECUTABLE), S_ENTRY_PATH) == False or filesystem_path_ok(w, get(w, S_ENTRY_PATH), get(w, S_ENTRY_PATH + 8)) == False:
+            return 0
+        if freeze_string(w, lookup(w, entry, F_SHA256), S_ENTRY_PIN) == False or role_pin(w, S_ENTRY_PIN, 3) == False or native_roles(w, ARENA + 64) == 0:
+            return 0
+        return sha(o, w, 10, 0, 1)
+    if phase == 10:
+        if result != 0:
+            return 0
+        put(w, PROCESS_STATE + 520, 0)
+        return binding_hash(o, w)
+    if phase == 11:
+        if result != 0:
+            return 0
+        return binding_hash(o, w)
+    if phase == 12:
+        if result != 32:
+            return 0
+        start = get(w, 64)
+        index = 0
+        while index < 32:
+            value = byte(w, SHA_OUTPUT + index)
+            store(w, start + index * 2, hex_digit(value >> 4))
+            store(w, start + index * 2 + 1, hex_digit(value & 15))
+            index = index + 1
+        bind(w, S_JOB_DIGEST, start, 64)
+        bind(w, S_REQUEST_DIGEST, start, 64)
+        put(w, 64, start + 64)
+        value = 0
+        index = 0
+        while index < 8:
+            value = (value << 8) | byte(w, SHA_OUTPUT + index)
+            index = index + 1
+        put(w, 896, value)
+        return enter(w, 2, 0)
+    return 0
+
+def projection_call(o:mutbuf,w:mutbuf) -> u32:
+    put(w, 0, 1)
+    put(o, 0, PROJECTION_INPUT)
+    put(o, 8, get(w, PROCESS_STATE + 512))
+    put(o, 16, PROJECTION_OUTPUT)
+    put(o, 24, PROJECTION_CAP)
+    return 8
+
+def projection_slot(index:u64) -> u64:
+    if index == 0:
+        return S_BINDING
+    if index == 1:
+        return S_HOST
+    if index == 2:
+        return S_EXECUTABLE
+    if index == 3:
+        return S_CWD
+    if index == 4:
+        return S_WORKER
+    if index == 5:
+        return S_ARGS
+    if index == 6:
+        return S_ENV
+    if index == 7:
+        return S_P_ENV_KEYS
+    if index == 8:
+        return S_JOB_KEY
+    if index == 9:
+        return S_SSH_TARGET
+    if index == 10:
+        return S_REMOTE_STATE
+    if index == 11:
+        return S_ALLOWED_CWD
+    if index == 12:
+        return S_P_NATIVE_JOBS
+    if index == 13:
+        return S_P_PLATFORM
+    if index == 14:
+        return S_EXECUTION_MODE
+    if index == 15:
+        return S_TIMEOUT
+    if index == 16:
+        return S_MEMORY
+    if index == 17:
+        return S_P_NICE
+    if index == 18:
+        return S_P_CPU
+    return S_P_CWD_JSON
+
+def projection_bind(w:mutbuf) -> u64:
+    size = get(w, PROJECTION_OUTPUT + 16)
+    if size > PROJECTION_CAP - 512:
+        return 0
+    total = size + 512
+    cursor = 512
+    index = 0
+    while index < 20:
+        at = get(w, PROJECTION_OUTPUT + 160 + index * 16)
+        count = get(w, PROJECTION_OUTPUT + 168 + index * 16)
+        if at != cursor or count > total - cursor:
+            return 0
+        bind(w, projection_slot(index), PROJECTION_OUTPUT + at, count)
+        cursor = cursor + count
+        index = index + 1
+    if cursor != total:
+        return 0
+    copy_state(w, PROJECTION_OUTPUT, PROCESS_STATE, 512)
+    isolated = get(w, PROCESS_STATE + 56) == 1
+    put(w, HOST_ISOLATED, choose(isolated, 1, 0))
+    put(w, SYSTEM_JOBCTL, process_system_jobctl(w))
+    put(w, NATIVE_JOBS_CONFIGURED, get(w, PROCESS_STATE + 40))
+    start = get(w, 64)
+    if get(w, PROCESS_STATE + 136) == 0:
+        at = text_false(w, start)
+    else:
+        at = text_true(w, start)
+    bind(w, S_ALLOW_NETWORK, start, at - start)
+    start = at
+    if get(w, PROCESS_STATE + 144) == 0:
+        at = text_false(w, start)
+    else:
+        at = text_true(w, start)
+    bind(w, S_ALLOW_FALLBACK, start, at - start)
+    put(w, 64, at)
+    size = get(w, S_REMOTE_STATE + 8)
+    while size != 0 and byte(w, get(w, S_REMOTE_STATE) + size - 1) == 47:
+        size = size - 1
+    put(w, S_REMOTE_STATE + 8, size)
+    return 1
+
+def binding_hash(o:mutbuf,w:mutbuf) -> u32:
+    cursor = get(w, PROCESS_STATE + 520)
+    size = get(w, S_BINDING + 8)
+    if cursor == size:
+        return sha(o, w, 12, 2, 1)
+    count = size - cursor
+    if count > 65536:
+        count = 65536
+    copy_state(w, get(w, S_BINDING) + cursor, SHA_INPUT + 1, count)
+    put(w, PROCESS_STATE + 520, cursor + count)
+    return sha(o, w, 11, 1, count + 1)
+
+def process_system_jobctl(w:mutbuf) -> u64:
+    if get(w, PROCESS_STATE + 56) != 1:
+        return 0
+    return choose(get(w, PROCESS_STATE + 48) == 1, 1, 0)

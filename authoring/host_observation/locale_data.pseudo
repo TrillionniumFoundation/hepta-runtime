@@ -1,0 +1,213 @@
+def entry(s:readbuf,o:mutbuf,w:mutbuf) -> u32:
+    if length(s)<64 or load(s,0)!=REQUEST or load(s,8)!=1:
+        return INVALID
+    kind=load(s,16)
+    n=load(s,24)
+    amount=load(s,32)
+    if kind<1 or kind>2 or n>length(s)-64 or amount!=length(s)-64-n:
+        return INVALID
+    if load(s,40)!=0 or load(s,48)!=0 or load(s,56)!=0:
+        return INVALID
+    if length(o)<64 or length(w)<1024:
+        return SHORT
+    at=0
+    while at<n:
+        if byte(s,64+at)==0:
+            return INVALID
+        at=at+1
+    put(w,16,0)
+    put(w,32,0)
+    put(w,40,0)
+    put(w,48,0)
+    put(w,64,0)
+    put(w,72,0)
+    if kind==1:
+        status=ctype(s,w,64+n,amount)
+    else:
+        status=archive(s,w,64,n,64+n,amount)
+    if status!=0:
+        return emit(s,o,w,status,n,64+n)
+    required=64+n+get(w,40)
+    if required>length(o):
+        return SHORT
+    return emit(s,o,w,0,n,64+n)
+
+def u32le(s:readbuf,at:u64) -> u64:
+    return byte(s,at)+(byte(s,at+1)<<8)+(byte(s,at+2)<<16)+(byte(s,at+3)<<24)
+
+def ctype(s:readbuf,w:mutbuf,at:u64,n:u64) -> u64:
+    if n<8 or at>length(s) or n>length(s)-at:
+        return 2
+    if u32le(s,at)!=537462560:
+        return 2
+    count=u32le(s,at+4)
+    if count<89 or count>(n-8)//4 or 8+count*4>=n:
+        return 2
+    index=0
+    while index<count:
+        if u32le(s,at+8+index*4)>n:
+            return 2
+        index=index+1
+    offset=u32le(s,at+64)
+    maximum=u32le(s,at+60)
+    if offset>=n or maximum%4!=0 or maximum>n or n-maximum<4:
+        return 2
+    end=offset
+    while end<n and byte(s,at+end)!=0:
+        end=end+1
+    if end==n:
+        return 2
+    put(w,32,at+offset)
+    put(w,40,end-offset)
+    put(w,48,u32le(s,at+maximum))
+    put(w,64,at)
+    put(w,72,n)
+    return 0
+
+def normalize(s:readbuf,w:mutbuf,at:u64,n:u64) -> u64:
+    dot=n
+    i=0
+    while i<n and dot==n:
+        if byte(s,at+i)==46:
+            dot=i
+        i=i+1
+    if dot==n or dot+1==n or byte(s,at+dot+1)==64:
+        copy_range(w,s,512,at,n)
+        put(w,16,n)
+        return n
+    end=dot+1
+    while end<n and byte(s,at+end)!=64:
+        end=end+1
+    all_digits=True
+    i=dot+1
+    while i<end:
+        c=byte(s,at+i)
+        if (c>=65 and c<=90) or (c>=97 and c<=122):
+            all_digits=False
+        i=i+1
+    copy_range(w,s,512,at,dot+1)
+    out=dot+1
+    if all_digits:
+        store(w,512+out,105)
+        store(w,513+out,115)
+        store(w,514+out,111)
+        out=out+3
+    i=dot+1
+    while i<end:
+        c=byte(s,at+i)
+        if c>=65 and c<=90:
+            store(w,512+out,c+32)
+            out=out+1
+        elif (c>=97 and c<=122) or (c>=48 and c<=57):
+            store(w,512+out,c)
+            out=out+1
+        i=i+1
+    copy_range(w,s,512+out,at+end,n-end)
+    out=out+n-end
+    put(w,16,out)
+    return out
+
+def valid_name(s:readbuf,at:u64,n:u64) -> bool:
+    if n==0 or n>255:
+        return False
+    if n==2 and byte(s,at)==46 and byte(s,at+1)==46:
+        return False
+    if n>=3 and ((byte(s,at)==46 and byte(s,at+1)==46 and byte(s,at+2)==47) or (byte(s,at+n-3)==47 and byte(s,at+n-2)==46 and byte(s,at+n-1)==46)):
+        return False
+    i=0
+    while i<n:
+        if byte(s,at+i)==47 and byte(s,at)!=47:
+            return False
+        if i+4<=n and byte(s,at+i)==47 and byte(s,at+i+1)==46 and byte(s,at+i+2)==46 and byte(s,at+i+3)==47:
+            return False
+        i=i+1
+    return True
+
+def archive(s:readbuf,w:mutbuf,name:u64,n:u64,at:u64,amount:u64) -> u64:
+    if valid_name(s,name,n)==False:
+        return 1
+    normal=normalize(s,w,name,n)
+    if amount<56:
+        return 2
+    table=u32le(s,at+8)
+    used=u32le(s,at+12)
+    slots=u32le(s,at+16)
+    strings=u32le(s,at+20)
+    string_used=u32le(s,at+24)
+    records=u32le(s,at+32)
+    record_used=u32le(s,at+36)
+    if slots<=2 or used>slots or table>amount or slots>(amount-table)//12:
+        return 2
+    if strings>amount or string_used>amount-strings or records>amount or record_used>(amount-records)//108:
+        return 2
+    value=normal
+    i=0
+    while i<normal:
+        value=(((value<<9)&4294967295)|(value>>23))+byte(w,512+i)
+        value=value&4294967295
+        i=i+1
+    if value==0:
+        value=4294967295
+    index=value%slots
+    step=1+value%(slots-2)
+    turns=0
+    while turns<slots:
+        row=at+table+index*12
+        raw_name=u32le(s,row+4)
+        if raw_name==0:
+            return 1
+        if raw_name>=amount:
+            return 2
+        if u32le(s,row)==value:
+            i=0
+            while i<normal and raw_name+i<amount and byte(s,at+raw_name+i)==byte(w,512+i):
+                i=i+1
+            if i==normal and raw_name+i<amount and byte(s,at+raw_name+i)==0:
+                record=u32le(s,row+8)
+                if record==0:
+                    return 1
+                if record>amount or amount-record<108:
+                    return 2
+                i=0
+                while i<13:
+                    if i!=6:
+                        start=u32le(s,at+record+4+i*8)
+                        size=u32le(s,at+record+8+i*8)
+                        if start>amount or size>amount-start:
+                            return 2
+                    i=i+1
+                start=u32le(s,at+record+4)
+                size=u32le(s,at+record+8)
+                return ctype(s,w,at+start,size)
+        index=index+step
+        if index>=slots:
+            index=index-slots
+        turns=turns+1
+    return 2
+
+def emit(s:readbuf,o:mutbuf,w:mutbuf,status:u64,n:u64,data:u64) -> u32:
+    csize=0
+    payload=0
+    base=0
+    extent=0
+    maximum=0
+    if status==0:
+        csize=get(w,40)
+        payload=n+csize
+        base=get(w,64)-data
+        extent=get(w,72)
+        maximum=get(w,48)
+    if payload>length(o)-64:
+        return SHORT
+    put(o,0,RESPONSE)
+    put(o,8,status)
+    put(o,16,choose(status==0,n,0))
+    put(o,24,csize)
+    put(o,32,base)
+    put(o,40,extent)
+    put(o,48,maximum)
+    put(o,56,0)
+    if status==0:
+        copy_range(o,s,64,64,n)
+        copy_range(o,s,64+n,get(w,32),csize)
+    return 64+payload

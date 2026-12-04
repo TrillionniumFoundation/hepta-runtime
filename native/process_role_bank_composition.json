@@ -1,0 +1,451 @@
+{
+  "components": {
+    "bootstrap": {
+      "derived": "process_role_bank_bootstrap.hepta",
+      "source": {
+        "bytes": 110222,
+        "sha256": "863187ecc79f14d0fd1b2c6412ceaa0f795ea58ba92cd020364f02f73b12ebcf"
+      }
+    },
+    "controller_json": {
+      "external": "examples/hia_bootstrap/worker_config_json.hepta",
+      "source": {
+        "bytes": 180237,
+        "sha256": "951d2661cf1b62e79ca88d945807a7ef6d397167b250ef8ed22f2aac178c2c44"
+      }
+    },
+    "files": {
+      "external": "examples/hia_bootstrap/mcp_service_files.hepta",
+      "source": {
+        "bytes": 55851,
+        "sha256": "45cd484534bedeb5f3ecf1dc2d4a29c35258fc5969cf5d619b400707418fe512"
+      }
+    },
+    "sha": {
+      "external": "examples/hia_bootstrap/sha256_stream.hepta",
+      "source": {
+        "bytes": 31728,
+        "sha256": "80df3148e5dc8df8ab4c43e5d1edd1b4057dcdcffe5a06c3635bfee17a779054"
+      }
+    }
+  },
+  "hepta_source_commit": "0a352be3d9c64eccb9ab7c27c99052bf7899556f",
+  "hepta_source_tree": "19ee4a9f7e9766a0c6c44bf3350a14a4abdd40c3",
+  "mechanical": {
+    "changes": [
+      {
+        "after": "    cmp QWORD PTR [rsp],3\n",
+        "before": "    cmp QWORD PTR [rsp],5\n",
+        "offset": 373
+      },
+      {
+        "after": "    cmp r9,2\n",
+        "before": "    cmp r9,4\n",
+        "offset": 1157
+      },
+      {
+        "after": "    mov QWORD PTR [r15+112],2\n",
+        "before": "    mov QWORD PTR [r15+112],4\n",
+        "offset": 1192
+      },
+      {
+        "after": "    add rbx,40\n",
+        "before": "    add rbx,56\n",
+        "offset": 1222
+      },
+      {
+        "after": "",
+        "before": "    .byte 0xb9\n.global mcp_service_audit_size_hole\nmcp_service_audit_size_hole: .long 0\n    cmp ecx,64\n    jb invalid\n    cmp ecx,16777216\n    ja invalid\n    mov [r15+128],rcx\n    .byte 0x48,0x8d,0x35\n.global mcp_service_audit_hole\nmcp_service_audit_hole: .long 0\n    lea rdi,[r15+AUDIT_IMAGE]\n    rep movsb\n    lea rsi,[rip+.Laudit_pin_data]\n    lea rdi,[r15+5456]\n    mov ecx,32\n    rep movsb\n",
+        "offset": 2203
+      },
+      {
+        "after": "    cmp QWORD PTR [r15+16],0\n    je module_bootstrap\n    cmp QWORD PTR [r15+16],7\n    je module_files\n    jmp invalid\n",
+        "before": "    cmp QWORD PTR [r15+16],0\n    je module_bootstrap\n    cmp QWORD PTR [r15+16],1\n    je module_setup\n    cmp QWORD PTR [r15+16],2\n    je module_stream\n    cmp QWORD PTR [r15+16],3\n    je module_dispatch\n    cmp QWORD PTR [r15+16],4\n    je module_transport\n    cmp QWORD PTR [r15+16],5\n    je module_response\n    cmp QWORD PTR [r15+16],6\n    je module_scheduler\n    cmp QWORD PTR [r15+16],7\n    je module_files\n    cmp QWORD PTR [r15+16],8\n    je module_state\n    cmp QWORD PTR [r15+16],9\n    je module_audit_transport\n    jmp invalid\n",
+        "offset": 2322
+      },
+      {
+        "after": "module_bootstrap:\n    .byte 0xe8\n.global mcp_service_bootstrap_hole\nmcp_service_bootstrap_hole: .long 0\n    jmp returned\nmodule_files:\n    .byte 0xe8\n.global mcp_service_files_hole\nmcp_service_files_hole: .long 0\n    jmp returned\n",
+        "before": "module_bootstrap:\n    .byte 0xe8\n.global mcp_service_bootstrap_hole\nmcp_service_bootstrap_hole: .long 0\n    jmp returned\nmodule_setup:\n    .byte 0xe8\n.global mcp_service_setup_hole\nmcp_service_setup_hole: .long 0\n    jmp returned\nmodule_stream:\n    .byte 0xe8\n.global mcp_service_stream_hole\nmcp_service_stream_hole: .long 0\n    jmp returned\nmodule_dispatch:\n    .byte 0xe8\n.global mcp_service_dispatch_hole\nmcp_service_dispatch_hole: .long 0\n    jmp returned\nmodule_transport:\n    .byte 0xe8\n.global mcp_service_transport_hole\nmcp_service_transport_hole: .long 0\n    jmp returned\nmodule_response:\n    .byte 0xe8\n.global mcp_service_response_hole\nmcp_service_response_hole: .long 0\n    jmp returned\nmodule_scheduler:\n    .byte 0xe8\n.global mcp_service_scheduler_hole\nmcp_service_scheduler_hole: .long 0\n    jmp returned\nmodule_files:\n    .byte 0xe8\n.global mcp_service_files_hole\nmcp_service_files_hole: .long 0\n    jmp returned\nmodule_state:\n    .byte 0xe8\n.global mcp_service_state_hole\nmcp_service_state_hole: .long 0\n    jmp returned\nmodule_audit_transport:\n    .byte 0xe8\n.global mcp_service_audit_transport_hole\nmcp_service_audit_transport_hole: .long 0\n    jmp returned\n",
+        "offset": 2440
+      },
+      {
+        "after": "",
+        "before": "    cmp eax,4\n    je json_action\n",
+        "offset": 2830
+      },
+      {
+        "after": "",
+        "before": "json_action:\n    mov QWORD PTR [rsp+88],4\n    xor ebx,ebx\n    jmp buffer_action\n",
+        "offset": 4314
+      },
+      {
+        "after": "    cmp QWORD PTR [r14],7\n    je call_controller_json\n    jmp invalid\n",
+        "before": "    cmp QWORD PTR [rsp+88],4\n    je call_json\n    cmp QWORD PTR [r14],0\n    je call_session\n    cmp QWORD PTR [r14],1\n    je call_reply\n    cmp QWORD PTR [r14],2\n    je call_canonical\n    cmp QWORD PTR [r14],3\n    je call_config\n    cmp QWORD PTR [r14],4\n    je call_admission\n    cmp QWORD PTR [r14],5\n    je call_catalog\n    cmp QWORD PTR [r14],6\n    je call_input_schema\n    cmp QWORD PTR [r14],7\n    je call_controller_json\n    cmp QWORD PTR [r14],8\n    je call_output_schema\n    cmp QWORD PTR [r14],9\n    je call_sdk_request\n    jmp invalid\n",
+        "offset": 4816
+      },
+      {
+        "after": "call_controller_json:\n    .byte 0xe8\n.global mcp_service_controller_json_hole\nmcp_service_controller_json_hole: .long 0\n    jmp buffer_return\n",
+        "before": "call_json:\n    .byte 0xe8\n.global mcp_service_json_hole\nmcp_service_json_hole: .long 0\n    jmp buffer_return\ncall_session:\n    .byte 0xe8\n.global mcp_service_session_hole\nmcp_service_session_hole: .long 0\n    jmp buffer_return\ncall_reply:\n    .byte 0xe8\n.global mcp_service_reply_hole\nmcp_service_reply_hole: .long 0\n    jmp buffer_return\ncall_canonical:\n    .byte 0xe8\n.global mcp_service_canonical_hole\nmcp_service_canonical_hole: .long 0\n    jmp buffer_return\ncall_config:\n    .byte 0xe8\n.global mcp_service_config_hole\nmcp_service_config_hole: .long 0\n    jmp buffer_return\ncall_admission:\n    .byte 0xe8\n.global mcp_service_admission_hole\nmcp_service_admission_hole: .long 0\n    jmp buffer_return\ncall_catalog:\n    .byte 0xe8\n.global mcp_service_catalog_hole\nmcp_service_catalog_hole: .long 0\n    jmp buffer_return\ncall_input_schema:\n    .byte 0xe8\n.global mcp_service_input_schema_hole\nmcp_service_input_schema_hole: .long 0\n    jmp buffer_return\ncall_controller_json:\n    .byte 0xe8\n.global mcp_service_controller_json_hole\nmcp_service_controller_json_hole: .long 0\n    jmp buffer_return\ncall_output_schema:\n    .byte 0xe8\n.global mcp_service_output_schema_hole\nmcp_service_output_schema_hole: .long 0\n    jmp buffer_return\ncall_sdk_request:\n    .byte 0xe8\n.global mcp_service_sdk_request_hole\nmcp_service_sdk_request_hole: .long 0\n    jmp buffer_return\n",
+        "offset": 4886
+      },
+      {
+        "after": "",
+        "before": ".global mcp_service_audit_pin\n.Laudit_pin_data:\nmcp_service_audit_pin: .zero 32\n",
+        "offset": 5561
+      }
+    ],
+    "complete_prior_source_path": "tools/hia_mcp_service_syscalls.S",
+    "prior": {
+      "bytes": 9246,
+      "sha256": "794187f787dd28b6231f1cc7a16340b6eb6c992aa8b0371238d9ef9494c767a2"
+    },
+    "source": {
+      "bytes": 5599,
+      "sha256": "b6a0c2b08978e77be6854105e879bcbfcc0ae1c3ea9a33f956e88291e1a63205"
+    },
+    "whole_prior_inverse_exact": true,
+    "zero_relocations": true
+  },
+  "normal_compile_required": true,
+  "original_catalog_pin": "bc2f7371ba118e25a99b76f4cd81ac99417e061ab4cf21c75f51ebc13efd7b26",
+  "original_role_caps": [
+    2097152,
+    4194304,
+    2097152,
+    1048576,
+    1048576,
+    1048576,
+    1048576,
+    1048576,
+    1048576,
+    1048576,
+    1048576,
+    1048576,
+    1048576,
+    1048576,
+    1048576,
+    1048576,
+    1048576,
+    1048576,
+    1048576
+  ],
+  "original_roles": [
+    "hia-job-entry",
+    "hia-job-submit",
+    "hia-job-observation",
+    "hia-job-cancel",
+    "hia-job-launch",
+    "HIA_AGENT_NATIVE_TOOL_CATALOG.json",
+    "hia-agent-job-terminal-receipt",
+    "hia-agent-mcp-request",
+    "hia-agent-mcp-reply",
+    "hia-agent-mcp-terminal",
+    "hia-agent-mcp-negotiation",
+    "hia-agent-mcp-catalog",
+    "hia-agent-mcp-uri",
+    "hia-agent-mcp-input-schema",
+    "hia-agent-mcp-response-schema",
+    "hia-agent-mcp-proof-schema",
+    "hia-worker-prepare",
+    "hia-job-receipt",
+    "hia-job-supervisor"
+  ],
+  "packer": {
+    "bytes": 29120,
+    "sha256": "59ed84fb42c62806d07dda8d6afc97200fa1dc96aa6ab320a7fe5e201e8e429c"
+  },
+  "public_process_business": false,
+  "reply": {
+    "bytes": 896,
+    "catalog_sha256_offset": 32,
+    "controller_ordinal": 0,
+    "endpoint": "private AF_UNIX SOCK_SEQPACKET stdout",
+    "magic": "HPRBANK1",
+    "record_bytes": 64,
+    "record_fields": [
+      "ordinal",
+      "zero_fd_placeholder",
+      "image_bytes",
+      "sha256_32_bytes",
+      "reserved_zero"
+    ],
+    "rights": "one SOL_SOCKET/SCM_RIGHTS message carrying13 descriptors in record order",
+    "roles": 13,
+    "version": 1
+  },
+  "roles": [
+    "bootstrap",
+    "files",
+    "controller_json",
+    "sha",
+    "bridge"
+  ],
+  "runtime_python_required": false,
+  "runtime_rust_required": false,
+  "schema": "hepta.runtime.process-role-bank.author.v1",
+  "template": {
+    "holes": {
+      "bootstrap": 621,
+      "bridge": 544,
+      "bridge_pin": 1186,
+      "bridge_size": 512,
+      "controller_json": 1089,
+      "files": 628,
+      "sha": 1157
+    },
+    "source": {
+      "bytes": 1218,
+      "sha256": "efff9ec54725138169b02083134b8eed63f0839c188ddb38e4edcca58e104f7e"
+    }
+  },
+  "whole_original_source_inputs": {
+    "docs/HIA_AGENT_NATIVE_TOOL_CATALOG.json": {
+      "bytes": 233965,
+      "sha256": "bc2f7371ba118e25a99b76f4cd81ac99417e061ab4cf21c75f51ebc13efd7b26"
+    },
+    "examples/hia_bootstrap/mcp_service_bootstrap.hepta": {
+      "bytes": 102699,
+      "sha256": "6f36219928454c3c5b4adbc3d63a781b406c3115b0d444b8cae0317744c05de4"
+    },
+    "examples/hia_bootstrap/mcp_service_files.hepta": {
+      "bytes": 55851,
+      "sha256": "45cd484534bedeb5f3ecf1dc2d4a29c35258fc5969cf5d619b400707418fe512"
+    },
+    "examples/hia_bootstrap/mcp_service_packer.hepta": {
+      "bytes": 41180,
+      "sha256": "b1149bb77c6cfe31b344ae220eae888ff8a93dcb73f75981932d28a697967226"
+    },
+    "examples/hia_bootstrap/sha256_stream.hepta": {
+      "bytes": 31728,
+      "sha256": "80df3148e5dc8df8ab4c43e5d1edd1b4057dcdcffe5a06c3635bfee17a779054"
+    },
+    "examples/hia_bootstrap/worker_config_json.hepta": {
+      "bytes": 180237,
+      "sha256": "951d2661cf1b62e79ca88d945807a7ef6d397167b250ef8ed22f2aac178c2c44"
+    },
+    "hepta/__init__.py": {
+      "bytes": 93,
+      "sha256": "43cd8172431b605cf0dde08fded7f88fce808aab7018b2b0158334c114ff7fec"
+    },
+    "hepta/artifact_publication.py": {
+      "bytes": 6749,
+      "sha256": "8ea8207f42ff0958bc04df990ad84b4dcd1b1c566a1c8ab83b1fe3f47396a1ae"
+    },
+    "hepta/elf_shared_abi.py": {
+      "bytes": 12544,
+      "sha256": "7c63baabf65df97717fe85ac64d12e572001b05f199ed7625d84dba2a56dc749"
+    },
+    "hepta/hia_agent_assembly.py": {
+      "bytes": 20612,
+      "sha256": "507f6f2e8f79167bf2cf38254d75753d2e700db34519623620f830afe58ea2ab"
+    },
+    "hepta/hia_capability_flow.py": {
+      "bytes": 3359,
+      "sha256": "5c6d46a9a0134208de153ea769b64f126ea734d5ebb0f59becdbf6925fcf3c00"
+    },
+    "hepta/hia_capability_renaming_native.py": {
+      "bytes": 6037,
+      "sha256": "402fa5e46097e5853750b3f0ff1c044dbbe1d9c1d04ac37fce9c66cb2d809fc8"
+    },
+    "hepta/hia_core_admission_native.py": {
+      "bytes": 5716,
+      "sha256": "44d6baf2dfd4d1b8b0e82a35928680dd68ae75b1f5e5c79b3e295789eca0e6dd"
+    },
+    "hepta/hia_core_diagnostic_protocol.py": {
+      "bytes": 929,
+      "sha256": "7ce318ef23bf9fc8465a4ac655816ab0542cb84b363d8b9bdd94a6fc5b20236a"
+    },
+    "hepta/hia_default_native.py": {
+      "bytes": 24442,
+      "sha256": "1fcff8c78eb757c19c7c10d55a903954787cb281d1609533b2f0c41a0694ac4a"
+    },
+    "hepta/hia_default_native_pin.py": {
+      "bytes": 97,
+      "sha256": "5cc6c54f6f380372159bc19c605c86313ac308a3bb0929dd77484c4f1e6c2448"
+    },
+    "hepta/hia_elf_shared_linker_native.py": {
+      "bytes": 2822,
+      "sha256": "d73a267836f377b5060a0a4e55654a1885233fb254209be66723bd8fa66783c2"
+    },
+    "hepta/hia_evaluate_reference_wire_native.py": {
+      "bytes": 3721,
+      "sha256": "8d6d37564dc51f79b48eb7888bb9e2fda31d6d0c82d73ad7cfad12bd31b7d9b9"
+    },
+    "hepta/hia_function_shape_native.py": {
+      "bytes": 4167,
+      "sha256": "f018f8f832bc186f7e6dc1732497ee8833a4c631a6e2cdef2fe7361e949a2348"
+    },
+    "hepta/hia_instruction_policy_native.py": {
+      "bytes": 3450,
+      "sha256": "93ab8b0dc9531d3079ad270ad1f0a53acfdee1f2cdc4d451bf42a4ba59567139"
+    },
+    "hepta/hia_json_canonical_native.py": {
+      "bytes": 3762,
+      "sha256": "925fd1caf5def2e665c85fa1649fef898bff893419fd3c0e2476bc9f4eed140d"
+    },
+    "hepta/hia_json_decode.py": {
+      "bytes": 2717,
+      "sha256": "2377d06f3baf95e5b019e5e579d308bb49f8fa92ed37c262fcff39ec4a523460"
+    },
+    "hepta/hia_json_decode_native.py": {
+      "bytes": 6957,
+      "sha256": "10ee2b3dea27020aac4b97d3569bd74992486bd73ef43138fd82487d5062ae94"
+    },
+    "hepta/hia_json_preflight.py": {
+      "bytes": 10722,
+      "sha256": "44f40592d633707fa217089978e21dde6d3c535bda44982c432d1439a656db2a"
+    },
+    "hepta/hia_json_preflight_native.py": {
+      "bytes": 15185,
+      "sha256": "32934d14925ef84c68d883cd0dcb72c866f7f3f14a2ec0de1c45185f67dd8959"
+    },
+    "hepta/hia_loaded_source.py": {
+      "bytes": 9828,
+      "sha256": "f50c160e9d181b40b48902cbd5d15f078f20ea91096d3dd07599524f135e2f5a"
+    },
+    "hepta/hia_machine_x64.py": {
+      "bytes": 21514,
+      "sha256": "5e6a53a9e4d7abe04e5e81a6160930f8cfed56261fbdd1172d2cb120228d56f6"
+    },
+    "hepta/hia_native_admission_io.py": {
+      "bytes": 14675,
+      "sha256": "749db0a1c56d87b4ee5f89ad437412b3d87e0c5beef331d26d17be6bcd1d9403"
+    },
+    "hepta/hia_native_helpers.py": {
+      "bytes": 35618,
+      "sha256": "747c63098d9989971e40d737d7c1ffd96caa60b6095d8dc0d1015dcbe08cfb37"
+    },
+    "hepta/hia_opcodes.py": {
+      "bytes": 23584,
+      "sha256": "b9ea614bfce6b66a9d108550114bc8845b4260490ddb756d3d419463075e44eb"
+    },
+    "hepta/hia_program.py": {
+      "bytes": 49527,
+      "sha256": "fe6c9ce9e3a7161f4889d6dec5e8562b1dbca5d6c74b6255480dcb02b8453127"
+    },
+    "hepta/hia_program_shape_native.py": {
+      "bytes": 2897,
+      "sha256": "ff7cfd459bf122ea0a41e87139a8aa8d66631bf6d080196522b12cb34d8681f7"
+    },
+    "hepta/hia_program_tools.py": {
+      "bytes": 23942,
+      "sha256": "b75c28f97c8a38a309ebcdd0f75ee38034981e2e320f5036671a81c6b75ca6f2"
+    },
+    "hepta/hia_safe_core_elf.py": {
+      "bytes": 29742,
+      "sha256": "0152d38cdda722dac9adcdec0663a13b541e966fd836e3e72faf0cc8ed0b75a1"
+    },
+    "hepta/hia_safe_core_elf_inventory_native.py": {
+      "bytes": 36080,
+      "sha256": "97f3234134459bd92165ad43ca181d3328e469c85cbfd3fc19a358142cdd239a"
+    },
+    "hepta/hia_scalar_reference_wire.py": {
+      "bytes": 13978,
+      "sha256": "43a801a0ff8bd55eb0a67403149fdf4ea01e1f1121877dd5287798de18f91775"
+    },
+    "hepta/hia_schema.py": {
+      "bytes": 6731,
+      "sha256": "ffdc1cdaf89b9e14c7a4f82450f761e59b61b66cd0506f3d21f605b98a5e5d4f"
+    },
+    "hepta/hia_sha256_native.py": {
+      "bytes": 2689,
+      "sha256": "bf3d473c834e4e464006f0f9be0024e60f80b4785b52f130e70acaa256096132"
+    },
+    "tools/generate_hia_direct_load_plan.py": {
+      "bytes": 22023,
+      "sha256": "6f387773fc16e0e01633210abf6416c6eb2c2bf3c22118b515de2377497347d4"
+    },
+    "tools/generate_hia_elf_linker.py": {
+      "bytes": 17342,
+      "sha256": "444e2073055450d3a60812cbc32f8a779e4b4226162a661c61ccecaff8753785"
+    },
+    "tools/generate_hia_json_decode.py": {
+      "bytes": 10900,
+      "sha256": "f5cd30229bc0cf205f62ed1fd3439b8263ed14817cdc120a365ccbdc48380313"
+    },
+    "tools/generate_hia_json_preflight.py": {
+      "bytes": 13717,
+      "sha256": "ab47a55d755005f78277fc981062ff3512845a40a83fb5f5f52e8e5c602f20bc"
+    },
+    "tools/generate_hia_mcp_service.py": {
+      "bytes": 7459,
+      "sha256": "54eec4c690e15723cdc0e5ec692e442e5b9b3eb911e1bdcda026b19ddacc5e55"
+    },
+    "tools/generate_hia_mcp_service_bootstrap.py": {
+      "bytes": 11237,
+      "sha256": "f6d002e28312779a98523f266d37bce0689e0b361e30fe5511ec072535c5d86d"
+    },
+    "tools/generate_hia_mcp_service_owner_common.py": {
+      "bytes": 19174,
+      "sha256": "1b9a1aeabad4db914fac1630539e4bfe36402af2fc6361b90a644f38db6cae4c"
+    },
+    "tools/generate_hia_mcp_service_transport.py": {
+      "bytes": 9347,
+      "sha256": "8c4dbb23a5afeb5c873c524c69bc19cade347a63acc16d09f31bc1b9d37b7950"
+    },
+    "tools/generate_hia_native_filter.py": {
+      "bytes": 25090,
+      "sha256": "27f3987cf94d33fca43dbfd23948d78cf9f9448dc565bf487e30891672dbcb80"
+    },
+    "tools/generate_hia_selfhost.py": {
+      "bytes": 91105,
+      "sha256": "87c9da8680311da05243e62e4652d006f6cbd89d862cf5b5319f0f5b4aff64d1"
+    },
+    "tools/hia_mcp_service_syscalls.S": {
+      "bytes": 9246,
+      "sha256": "794187f787dd28b6231f1cc7a16340b6eb6c992aa8b0371238d9ef9494c767a2"
+    },
+    "tools/hia_selfhost_chain_elf.py": {
+      "bytes": 6811,
+      "sha256": "e160e809606bfd14719ee2f5d1af1528ad79213a5e6a9385d7052e9afa76fd12"
+    },
+    "tools/hia_selfhost_cli.py": {
+      "bytes": 4124,
+      "sha256": "bad278f878746841f284a290bcaef473b309b4eb13ef126f81e7de0c88c6d02f"
+    },
+    "tools/hia_selfhost_effects.py": {
+      "bytes": 14117,
+      "sha256": "f4b0724bc8aa756e5a2e640bc25e7fd25bd8541512835cef6e161df519bf0a6d"
+    },
+    "tools/hia_selfhost_exports.py": {
+      "bytes": 6990,
+      "sha256": "622725acf94888ff09ed443d82bff3564d87d8b7f31f6ea08256591ad10cd417"
+    },
+    "tools/hia_selfhost_keywords.py": {
+      "bytes": 14062,
+      "sha256": "bdf6d9f8747ff0ae037e6b28b59dee38dbab91fedf30c443e2d09ea88f468bd7"
+    },
+    "tools/hia_selfhost_limits.py": {
+      "bytes": 1931,
+      "sha256": "d747df8aaf56ddcea8d51521022d3000762ffc1a6a23f82cd98f67de90bdeea5"
+    },
+    "tools/hia_selfhost_multi_results.py": {
+      "bytes": 29274,
+      "sha256": "ef27e87349fe6ddbabf01d145b8b531835f60a460c6b8c830d64c41597005a58"
+    },
+    "tools/hia_selfhost_names.py": {
+      "bytes": 45871,
+      "sha256": "ecd9454125335db64c1f2cd1f17eccc86f4bd622871a9bdf079ddd00e8fbc0c7"
+    },
+    "tools/hia_selfhost_owned_elf.py": {
+      "bytes": 7754,
+      "sha256": "0288debad9f8eed9d79f453548491ace7dbc829d21fab31d54f2a8f0dcfc3dc8"
+    },
+    "tools/hia_selfhost_returned_loans.py": {
+      "bytes": 11523,
+      "sha256": "c32f52286aa1c30baee9904afd7e7bff885363f64259fbe4dbd87d32928c5acf"
+    },
+    "tools/hia_selfhost_signed.py": {
+      "bytes": 3642,
+      "sha256": "eb3140aed200e975f613b68b9e4d386dd3a8343596439dfa747646e93c40b555"
+    },
+    "tools/hia_selfhost_traps.py": {
+      "bytes": 10231,
+      "sha256": "9f13ce716c8a7018f53e0586a568b322384be83c8199175af597692723ee67c0"
+    },
+    "tools/hia_selfhost_word_memory.py": {
+      "bytes": 1992,
+      "sha256": "7c4b94f8716ccd3767add0a3061aa044219db5ff5b4843bc061defd5d839a2ac"
+    }
+  }
+}

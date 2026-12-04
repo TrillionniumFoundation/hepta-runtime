@@ -1,0 +1,153 @@
+def entry(s:readbuf,o:mutbuf,w:mutbuf) -> u32:
+    if length(s)<64 or load(s,0)!=REQUEST or load(s,8)!=1:
+        return INVALID
+    n=load(s,16)
+    amount=load(s,24)
+    if n>length(s)-64 or amount!=length(s)-64-n:
+        return INVALID
+    at=32
+    while at<64:
+        if load(s,at)!=0:
+            return INVALID
+        at=at+8
+    at=0
+    while at<n:
+        if byte(s,64+at)==0:
+            return INVALID
+        at=at+1
+    if length(o)<64 or length(w)<256:
+        return SHORT
+    total=0
+    less=0
+    same=0
+    at=64+n
+    while at<length(s):
+        next=record(s,w,at,length(s))
+        if get(w,24)!=0:
+            order=compare(s,64,n,get(w,0),get(w,8))
+            if order==2:
+                less=less+1
+            elif order==0:
+                same=same+1
+            total=total+1
+        at=next
+    put(w,128,total)
+    put(w,136,less)
+    put(w,144,same)
+    if same==0:
+        return emit(s,o,1,0,0,total,0)
+    low=0
+    high=total
+    middle=0
+    found=False
+    while low<high and found==False:
+        middle=(low+high)//2
+        if middle<less:
+            low=middle+1
+        elif middle>=less+same:
+            high=middle
+        else:
+            found=True
+    if found==False:
+        return INVALID
+    target=middle-less
+    at=64+n
+    count=0
+    while at<length(s):
+        next=record(s,w,at,length(s))
+        if get(w,24)!=0 and compare(s,64,n,get(w,0),get(w,8))==0:
+            if count==target:
+                return emit(s,o,0,get(w,16),get(w,24),total,middle)
+            count=count+1
+        at=next
+    return INVALID
+
+def ascii_space(c:u64) -> bool:
+    return c==32 or (c>=9 and c<=13)
+
+def compare(s:readbuf,a:u64,an:u64,b:u64,bn:u64) -> u64:
+    i=0
+    while i<an and i<bn:
+        x=byte(s,a+i)
+        y=byte(s,b+i)
+        if x>=65 and x<=90:
+            x=x+32
+        if y>=65 and y<=90:
+            y=y+32
+        if x<y:
+            return 1
+        if x>y:
+            return 2
+        i=i+1
+    return choose(an==bn,0,choose(an<bn,1,2))
+
+def chunk(s:readbuf,start:u64,end:u64) -> u64:
+    stop=start
+    while stop<end and stop-start<399:
+        c=byte(s,stop)
+        stop=stop+1
+        if c==10:
+            return stop
+    return stop
+
+def visible(s:readbuf,start:u64,stop:u64) -> u64:
+    while start<stop and byte(s,start)!=0:
+        start=start+1
+    return start
+
+def record(s:readbuf,w:mutbuf,start:u64,end:u64) -> u64:
+    put(w,0,0)
+    put(w,8,0)
+    put(w,16,0)
+    put(w,24,0)
+    stop=chunk(s,start,end)
+    shown=visible(s,start,stop)
+    complete=False
+    at=start
+    while at<shown:
+        if byte(s,at)==10:
+            complete=True
+        at=at+1
+    at=start
+    while at<shown and ascii_space(byte(s,at)):
+        at=at+1
+    if at<shown and byte(s,at)!=35:
+        alias=at
+        while at<shown and ascii_space(byte(s,at))==False:
+            at=at+1
+        alias_size=at-alias
+        while at<shown and ascii_space(byte(s,at)):
+            at=at+1
+        if at<shown:
+            value=at
+            while at<shown and ascii_space(byte(s,at))==False:
+                at=at+1
+            put(w,0,alias)
+            put(w,8,alias_size)
+            put(w,16,value)
+            put(w,24,at-value)
+    if complete==False:
+        while stop<end and complete==False:
+            begin=stop
+            stop=chunk(s,begin,end)
+            shown=visible(s,begin,stop)
+            at=begin
+            while at<shown:
+                if byte(s,at)==10:
+                    complete=True
+                at=at+1
+    return stop
+
+def emit(s:readbuf,o:mutbuf,status:u64,at:u64,n:u64,total:u64,rank:u64) -> u32:
+    if n>length(o)-64:
+        return SHORT
+    put(o,0,RESPONSE)
+    put(o,8,status)
+    put(o,16,n)
+    put(o,24,total)
+    put(o,32,rank)
+    put(o,40,0)
+    put(o,48,0)
+    put(o,56,0)
+    copy_range(o,s,64,at,n)
+    return 64+n

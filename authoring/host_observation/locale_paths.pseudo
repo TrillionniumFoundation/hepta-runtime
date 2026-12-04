@@ -1,0 +1,222 @@
+def entry(s:readbuf,o:mutbuf,w:mutbuf) -> u32:
+    if length(s)<64 or load(s,0)!=REQUEST or load(s,8)!=1:
+        return INVALID
+    n=load(s,24)
+    p=load(s,32)
+    d=load(s,40)
+    if n>length(s)-64 or p>length(s)-64-n or d!=length(s)-64-n-p:
+        return INVALID
+    if d==0 or load(s,48)!=0 or load(s,56)!=0:
+        return INVALID
+    at=64
+    while at<length(s):
+        if byte(s,at)==0:
+            return INVALID
+        at=at+1
+    if length(w)<256 or length(o)<96:
+        return SHORT
+    needed=1024+n+p+d+32
+    if needed<length(s) or needed>length(w):
+        put(w,208,needed)
+        return GROW_WORK
+    clear(w)
+    explode(s,w,64,n)
+    base=512+n+8
+    put(w,88,base)
+    end=argz(w,s,base,base,64+n,p)
+    end=argz(w,s,base,end,64+n+p,d)
+    put(w,96,end)
+    selected=select(w,load(s,16))
+    if selected==False:
+        return emit(s,o,w,1,load(s,16))
+    return emit(s,o,w,0,load(s,16)+1)
+
+def clear(w:mutbuf) -> u64:
+    at=0
+    while at<176:
+        put(w,at,0)
+        at=at+8
+    return 0
+
+def explode(s:readbuf,w:mutbuf,start:u64,n:u64) -> u64:
+    end=start+n
+    at=start
+    while at<end and byte(s,at)!=95 and byte(s,at)!=46 and byte(s,at)!=64:
+        at=at+1
+    put(w,8,start)
+    put(w,16,at-start)
+    if at==start:
+        put(w,16,n)
+        return 0
+    mask=0
+    if at<end and byte(s,at)==95:
+        at=at+1
+        put(w,24,at)
+        saved=at
+        while at<end and byte(s,at)!=46 and byte(s,at)!=64:
+            at=at+1
+        put(w,32,at-saved)
+        if at>saved:
+            mask=mask|4
+    if at<end and byte(s,at)==46:
+        at=at+1
+        put(w,40,at)
+        put(w,80,1)
+        saved=at
+        while at<end and byte(s,at)!=64:
+            at=at+1
+        put(w,48,at-saved)
+        if at>saved:
+            mask=mask|2
+            normal=normal_codeset(s,w,saved,at-saved)
+            if at<end or equal(s,w,saved,512,at-saved,normal)==False:
+                put(w,72,normal)
+                mask=mask|1
+    if at<end and byte(s,at)==64:
+        at=at+1
+        put(w,56,at)
+        put(w,64,end-at)
+        if at<end:
+            mask=mask|8
+    put(w,0,mask)
+    return 0
+
+def normal_codeset(s:readbuf,w:mutbuf,start:u64,n:u64) -> u64:
+    alpha=False
+    i=0
+    while i<n:
+        c=byte(s,start+i)
+        if (c>=65 and c<=90) or (c>=97 and c<=122):
+            alpha=True
+        i=i+1
+    dest=512
+    if alpha==False:
+        store(w,dest,105)
+        store(w,dest+1,115)
+        store(w,dest+2,111)
+        dest=dest+3
+    i=0
+    while i<n:
+        c=byte(s,start+i)
+        if c>=65 and c<=90:
+            store(w,dest,c+32)
+            dest=dest+1
+        elif (c>=97 and c<=122) or (c>=48 and c<=57):
+            store(w,dest,c)
+            dest=dest+1
+        i=i+1
+    return dest-512
+
+def equal(s:readbuf,w:readbuf,a:u64,b:u64,an:u64,bn:u64) -> bool:
+    if an!=bn:
+        return False
+    i=0
+    while i<an:
+        if byte(s,a+i)!=byte(w,b+i):
+            return False
+        i=i+1
+    return True
+
+def argz(w:mutbuf,s:readbuf,base:u64,dest:u64,start:u64,n:u64) -> u64:
+    if n==0:
+        return dest
+    i=0
+    while i<n:
+        c=byte(s,start+i)
+        if c==58:
+            if dest>base and byte(w,dest-1)!=0:
+                store(w,dest,0)
+                dest=dest+1
+        else:
+            store(w,dest,c)
+            dest=dest+1
+        i=i+1
+    store(w,dest,0)
+    return dest+1
+
+def select(w:mutbuf,cursor:u64) -> bool:
+    allbits=get(w,0)
+    mask=allbits
+    ordinal=0
+    while True:
+        if (mask&allbits)==mask and (mask&3)!=3:
+            at=get(w,88)
+            end=get(w,96)
+            index=0
+            while at<end:
+                stop=at
+                while stop<end and byte(w,stop)!=0:
+                    stop=stop+1
+                if ordinal==cursor:
+                    put(w,104,mask)
+                    put(w,112,at)
+                    put(w,120,stop-at)
+                    put(w,128,index)
+                    return True
+                ordinal=ordinal+1
+                index=index+1
+                at=stop+1
+        if mask==0:
+            return False
+        mask=mask-1
+    return False
+
+def emit(s:readbuf,o:mutbuf,w:mutbuf,status:u64,next:u64) -> u32:
+    path=0
+    mask=get(w,104)
+    codes=get(w,48)
+    normal=get(w,72)
+    if status==0:
+        path=get(w,120)+1+get(w,16)+9
+        if (mask&4)!=0:
+            path=path+1+get(w,32)
+        if (mask&2)!=0:
+            path=path+1+codes
+        if (mask&1)!=0:
+            path=path+1+normal
+        if (mask&8)!=0:
+            path=path+1+get(w,64)
+    total=96+codes+normal+path
+    if total>length(o):
+        put(w,216,total)
+        return GROW_OUTPUT
+    put(o,0,RESPONSE)
+    put(o,8,status)
+    put(o,16,next)
+    put(o,24,codes)
+    put(o,32,normal)
+    put(o,40,path)
+    put(o,48,get(w,0))
+    put(o,56,get(w,80))
+    put(o,64,0)
+    put(o,72,0)
+    put(o,80,0)
+    put(o,88,0)
+    dest=96
+    copy_range(o,s,dest,get(w,40),codes)
+    dest=dest+codes
+    copy_range(o,w,dest,512,normal)
+    dest=dest+normal
+    if status==0:
+        copy_range(o,w,dest,get(w,112),get(w,120))
+        dest=dest+get(w,120)
+        store(o,dest,47)
+        dest=dest+1
+        copy_range(o,s,dest,get(w,8),get(w,16))
+        dest=dest+get(w,16)
+        if (mask&4)!=0:
+            dest=part(o,s,dest,95,get(w,24),get(w,32))
+        if (mask&2)!=0:
+            dest=part(o,s,dest,46,get(w,40),codes)
+        if (mask&1)!=0:
+            dest=part(o,w,dest,46,512,normal)
+        if (mask&8)!=0:
+            dest=part(o,s,dest,64,get(w,56),get(w,64))
+        store(o,dest,47)
+        put(o,dest+1,CTYPE_WORD)
+    return total
+
+def part(o:mutbuf,s:readbuf,at:u64,prefix:u64,start:u64,n:u64) -> u64:
+    store(o,at,prefix)
+    copy_range(o,s,at+1,start,n)
+    return at+1+n
