@@ -1,13 +1,22 @@
 name: Current common Rust and native installed MCP qualification
 
 # Explicit current committed-root profile; historical F/D qualification is unchanged.
+# Pushes enter through hia-common-native-integration.yml, whose codex/hia-*
+# trigger includes the former dedicated branch. One source gets one consumer.
 on:
-  push:
-    branches: ['codex/hia-common-rust-native-qualified-*']
   workflow_dispatch:
+  workflow_call:
+    inputs:
+      runtime_source_sha:
+        description: 'Exact Runtime source already admitted by the common tuple gate'
+        required: true
+        type: string
 
 permissions:
   contents: read
+
+env:
+  RUNTIME_SOURCE_SHA: ${{ inputs.runtime_source_sha || github.event.pull_request.head.sha || github.sha }}
 
 jobs:
   verify-release:
@@ -19,7 +28,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
-          ref: ${{ github.sha }}
+          ref: ${{ env.RUNTIME_SOURCE_SHA }}
       - name: Install pinned Rust and isolated test runner
         run: |
           rustup toolchain install 1.95.0 --profile minimal
@@ -111,7 +120,7 @@ jobs:
       - name: Retain private release artifact
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
-          name: hepta-runtime-linux-${{ github.sha }}
+          name: hepta-runtime-linux-${{ env.RUNTIME_SOURCE_SHA }}
           path: |
             ${{ runner.temp }}/hepta-runtime-release/hepta-runtime-release.tar.gz
             ${{ runner.temp }}/hepta-runtime-release/manifest.json
@@ -128,7 +137,6 @@ jobs:
     timeout-minutes: 360
     env:
       PYTHONDONTWRITEBYTECODE: '1'
-      RUNTIME_SOURCE_SHA: ${{ github.sha }}
     steps:
       - name: Checkout the exact Runtime source
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -139,7 +147,7 @@ jobs:
       - name: Download the complete private release from this exact workflow source
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
         with:
-          name: hepta-runtime-linux-${{ github.sha }}
+          name: hepta-runtime-linux-${{ env.RUNTIME_SOURCE_SHA }}
           path: ${{ runner.temp }}/hia-rust-release-input
 
       - name: Freeze the complete downloaded release bytes before native execution
@@ -167,22 +175,47 @@ jobs:
         with:
           python-version: '3.12.14'
 
-      - name: Select only the explicit current Hepta commit
+      - name: Select the same explicit current F and delivered D
         id: selected
+        env:
+          HIA_TRIGGER_EVENT: ${{ github.event_name }}
         run: |
           python -I -B - <<'PY'
-          import importlib.util, os, subprocess
+          import argparse, importlib.util, os, subprocess
           from pathlib import Path
           root = Path.cwd()
-          assert subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip() == os.environ["RUNTIME_SOURCE_SHA"]
-          assert not subprocess.check_output(["git", "status", "--porcelain", "--untracked-files=no"], text=True)
-          spec = importlib.util.spec_from_file_location("campaign", root / "tests/hia_current_native_campaign.py")
+          expected = os.environ["RUNTIME_SOURCE_SHA"]
+          assert subprocess.check_output(["git", "--no-replace-objects", "rev-parse", "HEAD"], text=True).strip() == expected
+          assert not subprocess.check_output(["git", "--no-replace-objects", "status", "--porcelain", "--untracked-files=no"], text=True)
+          path = root / ".github/scripts/hia_common_candidate.py"
+          raw = subprocess.check_output(["git", "--no-replace-objects", "show", expected + ":.github/scripts/hia_common_candidate.py"])
+          assert path.read_bytes() == raw
+          spec = importlib.util.spec_from_file_location("current_tuple_selector", path)
           module = importlib.util.module_from_spec(spec)
-          spec.loader.exec_module(module)
-          selected = module.candidate(module.read_json((root / module.PIN_PATH).read_bytes()))
+          exec(compile(raw, str(path), "exec"), module.__dict__)
+          value = module.contract((root / module.CONTRACT_PATH).read_bytes())
+          assert value["schema"] == module.CURRENT_TUPLE_SCHEMA
+          current = value["current"]
+          assert current["distribution_profile"] == module.CURRENT_DISTRIBUTION_PROFILE
+          output = Path(os.environ["RUNNER_TEMP"]) / "hia-current-tuple"
+          output.mkdir(mode=0o700)
+          args = argparse.Namespace(runtime_source=str(root), expected_runtime_source=expected,
+              event=os.environ["HIA_TRIGGER_EVENT"], source=current["hepta_source"]["commit"],
+              distribution=current["bootstrap_distribution"]["commit"],
+              github_env=os.environ["GITHUB_ENV"], output=str(output / "admission.json"))
+          assert module.select(args) == 0
           with Path(os.environ["GITHUB_OUTPUT"]).open("a") as stream:
-              stream.write("commit=" + selected["commit"] + "\n")
+              stream.write("source_commit=" + current["hepta_source"]["commit"] + "\n")
+              stream.write("commit=" + current["bootstrap_distribution"]["commit"] + "\n")
           PY
+
+      - name: Checkout the frozen Hepta source F
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: TrillionniumFoundation/Hepta
+          ref: ${{ steps.selected.outputs.source_commit }}
+          path: hia-frozen-source
+          persist-credentials: false
 
       - name: Checkout the matching Hepta source and delivered roots
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -191,6 +224,25 @@ jobs:
           ref: ${{ steps.selected.outputs.commit }}
           path: hia-source
           persist-credentials: false
+
+      - name: Bind the actual sole-child delivery and all thirteen complete files
+        run: |
+          set -euo pipefail
+          python -I -B .github/scripts/hia_common_candidate.py verify \
+            --selection "$RUNNER_TEMP/hia-current-tuple/admission.json" \
+            --runtime-source "$GITHUB_WORKSPACE" --hepta "$GITHUB_WORKSPACE/hia-frozen-source" \
+            --distribution-root "$GITHUB_WORKSPACE/hia-source" \
+            --output "$RUNNER_TEMP/hia-current-tuple/checkouts.json"
+          python -I -B tests/hia_current_bootstrap_distribution.py \
+            --runtime-source "$GITHUB_WORKSPACE" --expected-runtime-source "$RUNTIME_SOURCE_SHA" \
+            --hepta "$GITHUB_WORKSPACE/hia-frozen-source" \
+            --distribution "$GITHUB_WORKSPACE/hia-source" \
+            --expected-hepta-source "$HEPTA_SOURCE_SHA" \
+            --expected-distribution "$HEPTA_BOOTSTRAP_DISTRIBUTION_SHA" \
+            --output "$RUNNER_TEMP/hia-current-tuple-staged" \
+            --report "$RUNNER_TEMP/hia-current-tuple/distribution.json"
+          # Transport admission grants no native qualification. The unchanged
+          # current campaign below still constructs, installs and executes D.
 
       - name: Install the original verification and local SSH prerequisites
         run: |
@@ -202,6 +254,9 @@ jobs:
         run: |
           set -euo pipefail
           mkdir "$RUNNER_TEMP/hia-current-controls"
+          python -I -B -m unittest discover -s scripts -p 'test_runtime_ci_contract.py' -v 2>&1 | tee "$RUNNER_TEMP/hia-current-controls/common-source-controls.log"
+          python -I -B tests/test_hia_current_bootstrap_distribution.py -v 2>&1 | tee "$RUNNER_TEMP/hia-current-controls/current-distribution-controls.log"
+          python -I -B tests/test_hia_current_distribution_integration.py -v 2>&1 | tee "$RUNNER_TEMP/hia-current-controls/current-distribution-integration-controls.log"
           for module in test_hia_current_native_protocol test_hia_current_native_acceptance test_hia_current_native_lifecycle test_hia_current_native_campaign test_hia_current_native_agent test_hia_current_rust_native_acceptance test_hia_current_rust_native_campaign; do
             python -I -B "tests/$module.py" -v 2>&1 | tee "$RUNNER_TEMP/hia-current-controls/$module.log"
           done
@@ -234,6 +289,7 @@ jobs:
           name: hia-current-rust-native-${{ env.RUNTIME_SOURCE_SHA }}-${{ github.run_attempt }}
           path: |
             ${{ runner.temp }}/hia-current-controls/
+            ${{ runner.temp }}/hia-current-tuple/
             ${{ runner.temp }}/hia-rust-release-input/download-pins.json
             ${{ runner.temp }}/hia-current-rust-native/
             !${{ runner.temp }}/hia-current-rust-native/**/private/**

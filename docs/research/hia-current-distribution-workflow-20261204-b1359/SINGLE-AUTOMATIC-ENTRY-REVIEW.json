@@ -1,0 +1,103 @@
+{
+  "schema": "hepta.runtime.common-single-automatic-entry-source-review.v1",
+  "scope": "pure-complete-source-bytes; no workflow or product execution",
+  "parents": {
+    "common_blob": "eb3001f6ea0a723e2904566f5015dd6267b28115",
+    "runtime_product_parent": "3cde1415d2c18e4c8abf9c59cd541186231e1bc6"
+  },
+  "files": [
+    {
+      "path": ".github/workflows/hia-current-native-campaign.yml",
+      "bytes": 4583,
+      "sha256": "29f12c20596b5033235fca9999dda47ce5c46bc5081422f229bbd4a8e1dd7be1",
+      "blob": "d9261e0ab4995e9b6751d4c2f07d6391006a4fcf",
+      "before": {
+        "bytes": 5311,
+        "sha256": "2f97b9ff1f47f5514cb65de9268bf50cfeddd0cb93aa88c83e975bf47e3b0cf2",
+        "blob": "82e6a404cfb69df37504c6e18f4d8afbb5684368"
+      },
+      "edit": {
+        "start": 61,
+        "end": 789,
+        "removed": "  push:\n    branches:\n      - main\n      - 'codex/hia-current-native-campaign-*'\n    paths:\n      - '.github/hia-current-native-candidate.json'\n      - '.github/workflows/hia-current-native-campaign.yml'\n      - 'tests/**'\n      - 'src/mcp/hia*'\n      - 'deploy/contracts/hepta-hia-agent-native-v1.json'\n  pull_request:\n    paths:\n      - '.github/hia-current-native-candidate.json'\n      - '.github/workflows/hia-current-native-campaign.yml'\n      - 'tests/hia_current_native*'\n      - 'tests/test_hia_current_native*'\n      - 'tests/hia_installed_public_jobs_integration.py'\n      - 'tests/hia_native_helper_mcp_integration.py'\n      - 'src/mcp/hia_tool_catalog.json'\n      - 'deploy/contracts/hepta-hia-agent-native-v1.json'\n",
+        "inserted": ""
+      }
+    },
+    {
+      "path": ".github/workflows/hia-common-native-integration.yml",
+      "bytes": 26403,
+      "sha256": "d6bb82172b2524df975f36ca9fcc02574fd9f2b1756e77b4f496387d6ba46800",
+      "blob": "42708a4e159b0df4d50c0b539e7c218aa6533cfd",
+      "before": {
+        "bytes": 26168,
+        "sha256": "00cc017afa7c3c8e72d4c4d3f6f236acc2dfd3a19253643bb328942a7cd1f70d",
+        "blob": "eb3001f6ea0a723e2904566f5015dd6267b28115"
+      },
+      "edit": {
+        "anchor": "      - '.github/hia-common-source-tuple.json'\n",
+        "inserted": "      - '.github/hia-current-native-candidate.json'\n      - '.github/workflows/hia-current-native-campaign.yml'\n      - '.github/workflows/hia-current-rust-native-campaign.yml'\n      - 'deploy/contracts/hepta-hia-agent-native-v1.json'\n"
+      }
+    }
+  ],
+  "whole_job_bodies": {
+    "native": {
+      "bytes": 4227,
+      "sha256": "1ba891a3379b38420ae8aa17465c195537968bf222382d6cb22928dd7b427bf2",
+      "blob": "dee9ca009da3b0fa4341cf6bced113f5fd21c5d8"
+    },
+    "common": {
+      "bytes": 24065,
+      "sha256": "ad4dfb4ea1636e4bcf2c8d6c55b186f2153095f64e51fca7edebb24d64304280",
+      "blob": "c818168d7b913edbf1f5d6d02789408da1f82b95"
+    },
+    "native_equal": true,
+    "common_equal": true,
+    "permissions_onward_equal_both": true
+  },
+  "coverage": {
+    "added_common_pull_request_paths": [
+      ".github/hia-current-native-candidate.json",
+      ".github/workflows/hia-current-native-campaign.yml",
+      ".github/workflows/hia-current-rust-native-campaign.yml",
+      "deploy/contracts/hepta-hia-agent-native-v1.json"
+    ],
+    "old_native_test_paths_covered_by": "tests/**",
+    "old_native_src_paths_covered_by": "src/**",
+    "old_native_push_branches_covered_by_common": [
+      "main",
+      "codex/hia-*"
+    ],
+    "automatic_entry": "hia-common-native-integration.yml",
+    "native_only_events": [
+      "workflow_dispatch"
+    ],
+    "modern_events": [
+      "workflow_dispatch",
+      "workflow_call"
+    ]
+  },
+  "unchanged": {
+    "modern_workflow_blob": "049890f4ed04793dfa6c613b71a743cbac9f7ddc",
+    "acceptance_blob": "8e5532953744c54c952e92157cc246633a65109c",
+    "native_job_minutes": 360,
+    "native_campaign_step_minutes": 330,
+    "common_legacy_job_minutes": 90,
+    "common_router_job_minutes": 15
+  },
+  "qualification": {
+    "workflow_executed": false,
+    "native_executed": false,
+    "real_current_distribution_admitted": false,
+    "whole_common_qualified": false
+  },
+  "additional_source_binding": {
+    "runtime_commit": "3cde1415d2c18e4c8abf9c59cd541186231e1bc6",
+    "native_original_full_bytes_equal": true,
+    "projection": {
+      "path": ".github/scripts/hia_native_prepare_projection.json",
+      "gitblob": "4fc7c785b881fc8ad3807721c3985e28855383f7",
+      "contains_native_only_workflow": false
+    },
+    "projection_scope": "Inspected this exact workflow map only; do not infer absence from other source relationships."
+  }
+}

@@ -828,6 +828,7 @@ def main(argv=None):
                 "allowed_read_path_prefixes": [str(private), str(source), "/usr/bin", "/bin"],
                 "allowed_write_path_prefixes": [str(private)]}},
             "hia_worker": {"host": HOST, "python_executable": "/unbound/native-worker",
+                "hia_environment_profile": "explicit-request-v1",
                 "working_directory": str(installation), "state_root": str(private / "worker-state"),
                 "artifact_roots": [str(inputs)], "worker_sha256": "0" * 64, "backend_sha256": "0" * 64,
                 "catalog_sha256": "0" * 64, "native_helpers_sha256": "0" * 64,

@@ -12,6 +12,10 @@ on:
   pull_request:
     paths:
       - '.github/hia-common-source-tuple.json'
+      - '.github/hia-current-native-candidate.json'
+      - '.github/workflows/hia-current-native-campaign.yml'
+      - '.github/workflows/hia-current-rust-native-campaign.yml'
+      - 'deploy/contracts/hepta-hia-agent-native-v1.json'
       - '.github/scripts/hia_common_candidate.py'
       - '.github/workflows/hia-runtime-native.yml'
       - '.github/workflows/hia-runtime-original-shard.yml'
@@ -61,7 +65,72 @@ env:
   PYTHONDONTWRITEBYTECODE: '1'
 
 jobs:
+  select-profile:
+    name: Admit the exact tuple and select its declared consumer
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    outputs:
+      profile: ${{ steps.route.outputs.profile }}
+      runtime_source_sha: ${{ steps.route.outputs.runtime_source_sha }}
+    steps:
+      - name: Checkout the exact Runtime selection source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - name: Select the declared current or historical execution profile
+        id: route
+        env:
+          RUNTIME_SOURCE_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+          HIA_TRIGGER_EVENT: ${{ github.event_name }}
+          REQUESTED_SOURCE_SHA: ${{ inputs.source_sha }}
+          REQUESTED_DISTRIBUTION_SHA: ${{ inputs.distribution_sha }}
+        run: |
+          set -euo pipefail
+          mkdir "$RUNNER_TEMP/hia-profile-selection"
+          python3 -I -B .github/scripts/hia_common_candidate.py select \
+            --runtime-source "$GITHUB_WORKSPACE" --expected-runtime-source "$RUNTIME_SOURCE_SHA" \
+            --event "$HIA_TRIGGER_EVENT" --source "$REQUESTED_SOURCE_SHA" \
+            --distribution "$REQUESTED_DISTRIBUTION_SHA" --github-env "$GITHUB_ENV" \
+            --output "$RUNNER_TEMP/hia-profile-selection/admission.json"
+          python3 -I -B - <<'PY'
+          import json, os
+          from pathlib import Path
+          report = json.loads((Path(os.environ["RUNNER_TEMP"]) / "hia-profile-selection/admission.json").read_bytes())
+          assert report["status"] == "ADMITTED" and report["qualification_executed"] is False
+          selected = report["selection"]
+          profile = selected.get("distribution_profile")
+          if profile is None:
+              route = "historical-six-field"
+          else:
+              assert selected["classification"] == "current_candidate"
+              assert profile == "committed-seven-roots-thirteen-delivery-v1"
+              route = "current-thirteen-delivery"
+          assert report["runtime_source"]["commit"] == os.environ["RUNTIME_SOURCE_SHA"]
+          with Path(os.environ["GITHUB_OUTPUT"]).open("a") as stream:
+              stream.write("profile=" + route + "\n")
+              stream.write("runtime_source_sha=" + report["runtime_source"]["commit"] + "\n")
+          PY
+      - name: Retain the original profile selection
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: hia-profile-selection-${{ github.event.pull_request.head.sha || github.sha }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/hia-profile-selection/
+          if-no-files-found: error
+          retention-days: 14
+
+  current-native:
+    name: Current complete delivery and installed Rust/native consumers
+    needs: select-profile
+    if: ${{ needs.select-profile.outputs.profile == 'current-thirteen-delivery' }}
+    uses: ./.github/workflows/hia-current-rust-native-campaign.yml
+    with:
+      runtime_source_sha: ${{ needs.select-profile.outputs.runtime_source_sha }}
+
   common-native:
+    needs: select-profile
+    if: ${{ needs.select-profile.outputs.profile == 'historical-six-field' }}
     name: Fixed candidate cold, language, MCP and native lease integration
     runs-on: ubuntu-24.04
     # Aggregate observer budget includes the ordinary release owner's existing

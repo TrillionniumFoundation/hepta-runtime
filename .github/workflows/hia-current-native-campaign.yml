@@ -1,26 +1,6 @@
 name: HIA current installed candidate and cold recovery
 
 on:
-  push:
-    branches:
-      - main
-      - 'codex/hia-current-native-campaign-*'
-    paths:
-      - '.github/hia-current-native-candidate.json'
-      - '.github/workflows/hia-current-native-campaign.yml'
-      - 'tests/**'
-      - 'src/mcp/hia*'
-      - 'deploy/contracts/hepta-hia-agent-native-v1.json'
-  pull_request:
-    paths:
-      - '.github/hia-current-native-candidate.json'
-      - '.github/workflows/hia-current-native-campaign.yml'
-      - 'tests/hia_current_native*'
-      - 'tests/test_hia_current_native*'
-      - 'tests/hia_installed_public_jobs_integration.py'
-      - 'tests/hia_native_helper_mcp_integration.py'
-      - 'src/mcp/hia_tool_catalog.json'
-      - 'deploy/contracts/hepta-hia-agent-native-v1.json'
   workflow_dispatch:
 
 permissions:
