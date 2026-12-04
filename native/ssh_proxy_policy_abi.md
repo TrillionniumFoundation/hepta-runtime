@@ -302,6 +302,9 @@ probe can finish with no stdout; their inventory errors use stdout only
 when stderr is absent. In fd-pass mode, stderr is never substituted with
 the descriptor channel, and a later reused descriptor is not a replacement
 for a missing standard stream.
+Retry an interrupted inventory or typed-plan open with the same
+`O_NOFOLLOW | O_NONBLOCK | O_CLOEXEC` flags. Only `EINTR` is retried; the
+resulting descriptor still goes through the original file checks.
 If Linux interrupts the `getsockopt(SO_ERROR)` call after a nonblocking
 connect, retry the observation on the same socket within the original
 attempt deadline. A returned socket error or a different syscall error
@@ -316,7 +319,9 @@ sends a second descriptor.
 `tests/hia_native/test_ssh_proxy_inventory.py` and `test_ssh_proxy_policy.py`
 exercise the actual standalone ELFs with the independent original selector.
 `qualify_ssh_proxy_admission.py` compares argument and refusal wires against
-the same original and verifies no TCP/fd path is reached.
+the same original and verifies no TCP/fd path is reached. It also verifies
+that an interrupted inventory open keeps the no-follow guard and that a
+different syscall error is still reported without a retry.
 `qualify_ssh_proxy_terminal.py` compares complete Linux stdout and stderr
 bytes with the original under terminal geometry and colour controls.
 `qualify_ssh_proxy_diagnostics.py` separately compares stdout/stderr and

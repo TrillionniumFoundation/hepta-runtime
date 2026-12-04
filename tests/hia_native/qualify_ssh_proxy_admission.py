@@ -201,6 +201,55 @@ def all_cases(work):
     yield from cli_cases(work)
 
 
+def trace_admission(stem, program, options, injection=None):
+    command = [TRACE, "--kill-on-exit", "-ff", "-s", "4096", "-e",
+               "trace=connect,sendmsg,recvmsg,openat", "-o", str(stem) + ".trace"]
+    if injection:
+        command.extend(("-e", "inject=openat:" + injection))
+    rc, stdout = run([*command, *program, *options], stem)
+    traces = sorted(stem.parent.glob(stem.name + ".trace.*"))
+    lines = [line for trace in traces for line in trace.read_text().splitlines()]
+    demand(traces and not any("SCM_RIGHTS" in line or
+                              (line.startswith("connect(") and "sa_family=AF_INET" in line)
+                              for line in lines),
+           f"{stem.name}: observation reached a network connection or fd handoff")
+    return (rc, stdout, stem.with_suffix(".stderr").read_bytes()), lines
+
+
+def inventory_opens(lines, path):
+    return [line for line in lines if line.startswith(f"openat(AT_FDCWD, {json.dumps(str(path))},")]
+
+
+def interrupted_open_cases(work, programs):
+    cases = (
+        ("open-interrupted", "valid.json", "EINTR", 0, None),
+        ("open-io-error", "valid.json", "EIO", 2, None),
+        ("open-interrupted-symlink", "symlink.json", "EINTR", 2, "ELOOP"),
+    )
+    for name, filename, fault, expected, retry_error in cases:
+        path = work / filename
+        options = ["--inventory", str(path), "--peer", "fixture", "--show"]
+        observations = []
+        for arm, program in programs:
+            baseline = work / f"{name}-{arm}-normal"
+            _, lines = trace_admission(baseline, program, options)
+            target, = inventory_opens(lines, path)
+            ordinal = [line for line in lines if line.startswith("openat(")].index(target) + 1
+            stem = work / f"{name}-{arm}"
+            observation, lines = trace_admission(stem, program, options, f"error={fault}:when={ordinal}")
+            opens = inventory_opens(lines, path)
+            secured = all(all(flag in line for flag in ("O_RDONLY", "O_NOFOLLOW", "O_NONBLOCK", "O_CLOEXEC"))
+                          for line in opens)
+            first_fault = bool(opens) and f"= -1 {fault} " in opens[0] and "(INJECTED)" in opens[0]
+            if fault == "EIO":
+                completed = len(opens) == 1
+            else:
+                completed = len(opens) == 2 and (
+                    f"= -1 {retry_error} " in opens[1] if retry_error else "= -1 " not in opens[1])
+            observations.append((observation, secured and first_fault and completed))
+        yield name, expected, observations
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     for param in ("capsule", "original", "evidence"):
@@ -211,24 +260,17 @@ def main():
     original = args.original.resolve(strict=True)
     capsule = args.capsule.resolve(strict=True)
     demand(sha(original) == support["fixture"]["ORIGINAL"], "frozen original does not match")
+    programs = (("original", [sys.executable, "-I", "-S", "-B", str(original)]),
+                ("native", [str(capsule)]))
     results, mismatches = {}, []
     for name, path, options, expected, opens_inventory in all_cases(work):
         observations = []
-        for arm, program in (("original", [sys.executable, "-I", "-S", "-B", str(original)]),
-                             ("native", [str(capsule)])):
+        for arm, program in programs:
             stem = work / f"{name}-{arm}"
-            rc, stdout = run([TRACE, "-ff", "-s", "4096", "-e", "trace=connect,sendmsg,recvmsg,openat",
-                              "-o", str(stem) + ".trace", *program, *options], stem)
-            observations.append((rc, stdout, stem.with_suffix(".stderr").read_bytes()))
-            traces = sorted(work.glob(stem.name + ".trace.*"))
-            demand(traces and not any("SCM_RIGHTS" in line or
-                                      (line.startswith("connect(") and "sa_family=AF_INET" in line)
-                                      for trace in traces for line in trace.read_text().splitlines()),
-                   f"{stem.name}: observation reached a network connection or fd handoff")
+            observation, lines = trace_admission(stem, program, options)
+            observations.append(observation)
             if opens_inventory is not None:
-                quoted_path = json.dumps(str(path))
-                opens = sum(f"openat(AT_FDCWD, {quoted_path}," in line
-                            for trace in traces for line in trace.read_text().splitlines())
+                opens = len(inventory_opens(lines, path))
                 demand(opens == int(opens_inventory),
                        f"{stem.name}: expected inventory opens {int(opens_inventory)}, got {opens}")
         a, b = observations
@@ -237,6 +279,14 @@ def main():
             mismatches.append(name)
         results[name] = {"original_exit": a[0], "native_exit": b[0], "expected_exit": expected,
                          "same_stdout": a[1] == b[1], "same_stderr": a[2] == b[2], "exact": exact}
+    for name, expected, ((a, original_open), (b, native_open)) in interrupted_open_cases(work, programs):
+        exact = a == b and a[0] == expected and original_open and native_open
+        if not exact:
+            mismatches.append(name)
+        results[name] = {"original_exit": a[0], "native_exit": b[0], "expected_exit": expected,
+                         "same_stdout": a[1] == b[1], "same_stderr": a[2] == b[2],
+                         "original_open_sequence": original_open, "native_open_sequence": native_open,
+                         "exact": exact}
     (work / "RESULT.json").write_text(json.dumps(
         {"status": "FAIL" if mismatches else "PASS", "capsule_sha256": sha(capsule),
          "original_sha256": sha(original), "mismatches": mismatches, "cases": results}, indent=2) + "\n")

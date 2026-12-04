@@ -104,7 +104,10 @@ static ssize_t policy(const void *input, size_t size, unsigned char *output, siz
 
 static ssize_t read_input(const char *path, unsigned char *input, size_t limit, int *failure)
 {
-    int descriptor = open(path, O_RDONLY | O_NOFOLLOW | O_NONBLOCK | O_CLOEXEC);
+    int descriptor;
+    do {
+        descriptor = open(path, O_RDONLY | O_NOFOLLOW | O_NONBLOCK | O_CLOEXEC);
+    } while (descriptor < 0 && errno == EINTR);
     if (descriptor < 0) {
         *failure = ERROR_PATH;
         return -1;
