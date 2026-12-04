@@ -53,3 +53,8 @@ physical images, preserve the original role ABI, and run both writers on the
 same ordinary filesystem. This change does not establish provider behavior,
 remote submission recovery, power-loss qualification, or whole-service
 installation.
+
+The outer projection includes the reviewed 3888–3912 request-node allocation.
+After composing **all** public adapters, validate and freeze their final
+assembly with `authoring/public_audit_await/node_layout.py` before invoking
+the assembler. A projection alone is not a checked final layout.

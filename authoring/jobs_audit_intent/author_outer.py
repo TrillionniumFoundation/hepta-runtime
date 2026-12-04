@@ -39,9 +39,14 @@ def main():
     runtime = args.runtime.resolve(strict=True)
     out = args.output.absolute()
     parent = runtime / "authoring/public_audit_await"
+    guard = parent / "node_layout.py"
+    if pin(guard.read_bytes()) != binding["layout_guard"]:
+        raise ValueError("final combined adapter layout guard differs")
     subprocess.run([sys.executable, "-I", "-S", "-B", str(parent / "author.py"),
                     "--hepta", str(args.hepta), "--output", str(out)], check=True)
     report = json.loads((out / "REPRODUCTION.json").read_bytes())
+    if report.get("final_combined_layout_required") is not True:
+        raise ValueError("slot-82 continuation requires the final combined adapter layout guard")
     old_image = (out / IMAGE).read_bytes()
     old_pump = (out / PUMP).read_bytes()
     assert pin(old_image) == report["installed_candidate"] == binding["owner_program"]
@@ -104,7 +109,8 @@ def main():
         raise ValueError("native outer projection did not reproduce the reviewed byte identities")
     report["owned_intent_guard"] = {"previous_source": pin(old_image), "previous_pump": pin(old_pump),
         "full_inverse_equal": True, "retained_functions": proof["retained_exact_functions"],
-        "policy": "only ENOENT permits append past the fixed marker check under the same inode lock"}
+        "policy": "only ENOENT permits append past the fixed marker check under the same inode lock",
+        "layout_guard": binding["layout_guard"], "layout_source_commit": binding["layout_source_commit"]}
     (out / "REPRODUCTION.json").write_text(json.dumps(report, sort_keys=True, indent=2)+"\n")
 
 if __name__ == "__main__":
