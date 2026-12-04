@@ -209,6 +209,21 @@ retry in a fresh output directory. The manifest is a development
 fixed-point build receipt, not authorization to
 install and not the application, deployment, or Hepta cold qualification.
 
+To stage a transferred capsule at a new private path, use the Runtime commit
+and manifest digest from the trusted build receipt, not from the transfer:
+
+```sh
+python3.14 -I -S -B scripts/hia_native_ssh_proxy_stage.py \
+  --bundle "$received_artifact" --runtime-commit "$expected_commit" \
+  --manifest-sha256 "$expected_manifest_sha256" --output "$staged_capsule"
+```
+
+Staging verifies the manifest and the exact executable bytes and never
+replaces an existing path. This leaves any previously staged capsule
+available to roll back to. It neither changes SSH configuration nor
+executes the staged file. The mounted bundle's own `SHA256SUMS` is not an
+independent identity for this operation.
+
 For independent authoring reproduction and standalone-module qualification:
 From the Runtime checkout, set `hepta` to the checked-out compiler root
 accepted by `scripts/hia_native_build.py` and `out` to a new private directory.
