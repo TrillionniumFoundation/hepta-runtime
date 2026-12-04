@@ -182,7 +182,8 @@ class InvocationTransportControls(unittest.TestCase):
         launch = json.loads((ROOT / self.reader.LAUNCH_PRODUCT_MAP).read_bytes())
         names = [self.reader.URI_SOURCE_MAP, *self.reader.URI_SOURCE_FILES,
                  self.reader.OWNER_CONTROLS_WORKFLOW_RELATION,
-                 self.reader.OWNER_REFERENCE, self.reader.TUPLE_SOURCE_MAP, self.reader.INSTALLED_SELECTOR,
+                 self.reader.OWNER_REFERENCE, self.reader.TUPLE_SOURCE_MAP, self.reader.TUPLE_SUCCESSOR_MAP,
+                 self.reader.INSTALLED_SELECTOR,
                  self.reader.LAUNCH_PRODUCT_MAP, *self.reader.LAUNCH_PRODUCT_FILES,
                  self.reader.MAIN_PRODUCT_MAP, *main["files"], self.reader.OPERATOR_CWD_MAP, *cwd["files"], *mapping["files"], self.reader.SELF, self.reader.MAP, self.reader.PRODUCT_MAP,
                  self.reader.HELPER_PRODUCT_MAP, transport.SELF,

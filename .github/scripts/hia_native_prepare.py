@@ -53,6 +53,8 @@ TUPLE_SOURCE_MAP = "tests/fixtures/hia_runtime_native_tuple_source_relation_v1.j
 TUPLE_SOURCE_MAP_PIN = {"bytes": 4243,
     "sha256": "7aeb2bc8ef1e8533919d77dfe00a4ddd80ba6ea96e328e91a21ecc361c14b4cd",
     "git_blob": "16e043bb5b272692a279edd75baa6f5549a0901e", "mode": 0o644}
+TUPLE_SUCCESSOR_MAP = "tests/fixtures/hia_runtime_native_tuple_source_relation_v2.json"
+TUPLE_SUCCESSOR_MAP_PIN = {"bytes":4280,"sha256":"ef29ab57d60474d59b58547aff6838d8da89301561d5d5887b010839abeb10e7","git_blob":"e5ba5d7b80756033b89b767382174c104bfaf9da","mode":420}
 INSTALLED_SELECTOR = ".github/hia-current-native-candidate.json"
 TUPLE_SOURCE_FILES = (".github/hia-common-source-tuple.json", INSTALLED_SELECTOR)
 URI_SOURCE_MAP = "tests/fixtures/hia_runtime_remote_uri_source_relation_v1.json"
@@ -482,7 +484,7 @@ def _main_source_content(root, name):
             os.close(descriptor)
 
 
-def _native_tuple_projection(captured):
+def _native_tuple_v1_projection(captured):
     """Bind both complete selectors before composing the frozen source inverse."""
     raw, identity, _ = captured[TUPLE_SOURCE_MAP]
     require(identity == TUPLE_SOURCE_MAP_PIN, "complete native-tuple relation changed")
@@ -575,9 +577,147 @@ def _native_tuple_projection(captured):
     }
 
 
+def _native_tuple_projection(captured):
+    """Admit one actual successor pair before the unchanged v1 inverse."""
+    old_raw, old_identity, _ = captured[TUPLE_SOURCE_MAP]
+    require(old_identity == TUPLE_SOURCE_MAP_PIN, "complete native-tuple relation changed")
+    predecessor = json.loads(old_raw)
+    raw, identity, _ = captured[TUPLE_SUCCESSOR_MAP]
+    require(identity == TUPLE_SUCCESSOR_MAP_PIN,
+            "complete native-tuple successor relation changed")
+    relation = json.loads(raw)
+    require(relation["schema"] == "hepta.runtime.native-tuple-historical-input-relation.v2"
+            and relation["current_selector_source_commit"] == "5037664f8105d49a1eaca13dac777ec1dde1b618"
+            and relation["current_selector_source_tree"] == "b862426e763fc130142cf4be7e191ab69b7c055f"
+            and relation["historical_selector_source_commit"] == "7ae9cb7ff5e653318040bdfb627b1533877fd775"
+            and relation["historical_selector_source_tree"] == "1c927129ffca35fea5ee6b71eb3d220b536b60f3"
+            and relation["historical_selector_origin_commit"] == predecessor["current_selector_source_commit"]
+            and relation["historical_selector_origin_tree"] == predecessor["current_selector_source_tree"]
+            and relation["frozen_predecessor_relation"] == {"path": TUPLE_SOURCE_MAP, **TUPLE_SOURCE_MAP_PIN}
+            and relation["frozen_launch_relation"] == {"path": LAUNCH_PRODUCT_MAP, **LAUNCH_PRODUCT_MAP_PIN}
+            and relation["current_frontend"] == {
+                "commit": "8b284fb584bf9c414b509a1511430e924aed9137",
+                "tree": "cbb035d88910457f1ad2f663ae0efc75ef462cf1"}
+            and relation["current_distribution"] == {
+                "commit": "8b488d3330972ddd950abfa4eea0c8e38b08bbcd",
+                "tree": "9f44835204d76c9463c6989204c29cad3c7089c0",
+                "parent": "8b284fb584bf9c414b509a1511430e924aed9137"}
+            and relation["historical_frontend"] == predecessor["current_frontend"]
+            and relation["historical_distribution"] == predecessor["current_distribution"]
+            and relation["catalog_sha256"] == CATALOG_CURRENT_PIN["sha256"]
+            and relation["source_identity_only"] is True
+            and relation["historical_admission_only"] is True
+            and all(relation[key] is False for key in ("current_product_qualified", "current_workflow_qualified",
+                                                       "historical_pass_relabelled", "production_activated"))
+            and set(relation["files"]) == set(TUPLE_SOURCE_FILES),
+            "native-tuple successor relation scope changed")
+    require(all(row["historical_input"] == predecessor["files"][name]["current"]
+                for name, row in relation["files"].items()),
+            "native-tuple successor preimage does not meet the unchanged v1 relation")
+    custody_names = (TUPLE_SUCCESSOR_MAP, TUPLE_SOURCE_MAP, LAUNCH_PRODUCT_MAP, *TUPLE_SOURCE_FILES)
+    require(all(captured[name][2]["file"][3] == os.geteuid()
+                and captured[name][2]["file"][5] == 1 for name in custody_names),
+            "native-tuple successor sources must be owned single-link ordinary files")
+    actual = {name: captured[name][1] for name in TUPLE_SOURCE_FILES}
+    profiles = {
+        "current-5037664f": {name: row["current"] for name, row in relation["files"].items()},
+        "current-4f73b639": {name: row["current"] for name, row in predecessor["files"].items()},
+        "retained-a911119a": {name: row["historical_input"] for name, row in predecessor["files"].items()},
+        "retained-legacy-0a7727ea": predecessor["legacy_selector_pair"],
+    }
+    matching = [name for name, pair in profiles.items() if pair == actual]
+    require(len(matching) == 1, "native selector pair differs from every complete frozen successor relation")
+    profile = matching[0]
+    physical = {name: captured[name][2] for name in custody_names}
+    if profile != "current-5037664f":
+        normalized, restored, receipt = _native_tuple_v1_projection(captured)
+        require(receipt["source_profile"] == profile, "native-tuple retained profile changed")
+        return normalized, restored, {
+            **receipt, "successor_relation": identity, "successor_projection_applied": False,
+            "physical_input_custody": physical,
+        }
+    common = json.loads(captured[TUPLE_SOURCE_FILES[0]][0])
+    installed = json.loads(captured[INSTALLED_SELECTOR][0])
+    require(common["schema"] == "hepta.runtime.common-native-source-tuple.v1"
+            and common["target"] == installed["target"] == "linux-x86_64"
+            and common["current"]["hepta_source"] == {
+                **relation["current_frontend"], "catalog_sha256": relation["catalog_sha256"]}
+            and common["current"]["bootstrap_distribution"] == relation["current_distribution"]
+            and installed["schema"] == "hepta.runtime.current-native-candidate.v1"
+            and installed["profile"] == "committed_seven_roots_and_derived_native_frontend"
+            and installed["hepta"] == {
+                "commit": relation["current_distribution"]["commit"],
+                "tree": relation["current_distribution"]["tree"],
+                "catalog_sha256": relation["catalog_sha256"]},
+            "native-tuple successor selector source, distribution, parent or catalog differs")
+    projected = dict(captured)
+    for name, row in relation["files"].items():
+        data, current_identity, file_physical = captured[name]
+        previous = data
+        for edit in reversed(row["edits"]):
+            before, after = edit["historical"].encode(), edit["current"].encode()
+            require(before and after and before != after and type(edit["count"]) is int and edit["count"] > 0
+                    and previous.count(after) == edit["count"] and previous.count(before) == 0,
+                    "native-tuple successor complete inverse occurrence differs")
+            previous = previous.replace(after, before)
+        require({**pin(previous), "mode": current_identity["mode"]} == row["historical_input"],
+                "native-tuple successor complete historical preimage differs")
+        replay = previous
+        for edit in row["edits"]:
+            before, after = edit["historical"].encode(), edit["current"].encode()
+            require(before and after and before != after and type(edit["count"]) is int and edit["count"] > 0
+                    and replay.count(before) == edit["count"] and replay.count(after) == 0,
+                    "native-tuple successor complete forward occurrence differs")
+            replay = replay.replace(before, after)
+        require(replay == data and {**pin(replay), "mode": current_identity["mode"]} == row["current"],
+                "native-tuple successor complete current forward bytes differ")
+        projected[name] = (previous, {**pin(previous), "mode": current_identity["mode"]}, file_physical)
+    normalized, restored, old_receipt = _native_tuple_v1_projection(projected)
+    require(old_receipt["source_profile"] == "current-4f73b639",
+            "native-tuple successor projected the wrong retained v1 pair")
+    # The v1 input is an exact byte projection, not a second physical checkout.
+    # Keep physical current custody only at this outer boundary.
+    retained_receipt = {
+        "schema": "hepta.runtime.native-tuple-projected-v1-input.v1",
+        "input_kind": "projected_retained_bytes_not_physical_files",
+        "relation": old_receipt["relation"],
+        "projected_profile": old_receipt["source_profile"],
+        "projection_source_commit": relation["historical_selector_source_commit"],
+        "projection_source_tree": relation["historical_selector_source_tree"],
+        "selector_origin_commit": old_receipt["current_selector_source_commit"],
+        "projected_frontend": old_receipt["current_frontend"],
+        "projected_distribution": old_receipt["current_distribution"],
+        "projected_input_files": old_receipt["current_files"],
+        "historical_selector_source_commit": old_receipt["historical_selector_source_commit"],
+        "historical_input_files": old_receipt["historical_input_files"],
+        "historical_admission_only": True, "current_product_qualified": False,
+        "current_workflow_qualified": False, "historical_pass_relabelled": False,
+        "production_activated": False,
+    }
+    return normalized, restored, {
+        "schema": "hepta.runtime.native-tuple-historical-input.v2",
+        "relation": identity, "source_profile": profile, "successor_projection_applied": True,
+        "current_selector_source_commit": relation["current_selector_source_commit"],
+        "current_selector_source_tree": relation["current_selector_source_tree"],
+        "predecessor_selector_source_commit": relation["historical_selector_source_commit"],
+        "predecessor_selector_source_tree": relation["historical_selector_source_tree"],
+        "historical_selector_source_commit": old_receipt["historical_selector_source_commit"],
+        "current_frontend": relation["current_frontend"],
+        "current_distribution": relation["current_distribution"],
+        "current_files": actual,
+        "predecessor_input_files": {name: projected[name][1] for name in TUPLE_SOURCE_FILES},
+        "historical_input_files": old_receipt["historical_input_files"],
+        "retained_v1_projection": retained_receipt,
+        "physical_input_custody": physical,
+        "historical_admission_only": True, "current_product_qualified": False,
+        "current_workflow_qualified": False, "historical_pass_relabelled": False,
+        "production_activated": False,
+    }
+
+
 def historical_native_tuple_source(source):
     """Retain both reviewed selector preimages only in the historical copy."""
-    names = (TUPLE_SOURCE_MAP, LAUNCH_PRODUCT_MAP, *TUPLE_SOURCE_FILES)
+    names = (TUPLE_SUCCESSOR_MAP, TUPLE_SOURCE_MAP, LAUNCH_PRODUCT_MAP, *TUPLE_SOURCE_FILES)
     captured = {name: _main_source_content(source, name) for name in names}
     _, restored, relation = _native_tuple_projection(captured)
     require({name: _main_source_content(source, name) for name in names} == captured,
@@ -669,6 +809,7 @@ def historical_main_composition(source):
     product qualification. Whole bytes, modes and physical custody are reread.
     """
     names = tuple(dict.fromkeys((MAIN_PRODUCT_MAP, LAUNCH_PRODUCT_MAP, TUPLE_SOURCE_MAP,
+                                    TUPLE_SUCCESSOR_MAP,
                                     *MAIN_PRODUCT_FILES, *LAUNCH_PRODUCT_FILES, INSTALLED_SELECTOR)))
     captured = {name: _main_source_content(source, name) for name in names}
     require(captured[MAIN_PRODUCT_MAP][1] == MAIN_PRODUCT_MAP_PIN,
@@ -1030,6 +1171,10 @@ def verify_source_map(source, historical_input, evidence):
             "source-map current identity changed")
     require(historical_remote_uri_source(source) == (uri_files, uri_relation),
             "remote URI input relation changed at terminal source-map readback")
+    require(historical_native_tuple_source(source) == (tuple_files, tuple_relation),
+            "native selector input changed at terminal source-map readback")
+    require(historical_main_composition(source) == (main_files, main_relation),
+            "main-composition input changed at terminal source-map readback")
     return receipt
 
 
