@@ -1,0 +1,687 @@
+{
+  "schema": "runtime.r8-reader-ab-v2.actual-publication.v1",
+  "request_git": "2782cd7ffa73f17dd92ada291b382e07eef7a1b3",
+  "root_review_git": "b8e32b5d0a03e248a4868cf22beca1d001663f4e",
+  "request": {
+    "schema": "runtime.r8-reader-pair-ab-publication-request.v2",
+    "branch": "evidence/hia-r8-original-reader-pair-ab-20261204-a0c846c577cc-v2",
+    "base_commit": "8cc7afff87b8c6b31e100be7a333feb6f9708d65",
+    "target_commit": "f0cf837624986590110f5e5ed3b65e9c0f958440",
+    "target_tree": "9db868729e34e64453c5171692e4131faf11b008",
+    "root_review_status": "PENDING_SOURCE_REVIEW_NO_LAUNCH",
+    "root_review_input": "04fd37861fab6e48e3158e96bd27686147f280eb",
+    "exact_changes": [
+      {
+        "path": ".github/scripts/r8_reader_ab/ab-manifest.json",
+        "sha": "3c142d4ccc96c084271270b379c92ccabe244a0f",
+        "status": "modified"
+      },
+      {
+        "path": ".github/scripts/r8_reader_ab/derive_plan_v2.py",
+        "sha": "923d6d34c91f5d3a32c639d1736f8c14003459ca",
+        "status": "added"
+      },
+      {
+        "path": ".github/scripts/r8_reader_ab/local-controls-v2.json",
+        "sha": "107c24486c8855e8a81c29db7d64c573ef0ea7d3",
+        "status": "added"
+      },
+      {
+        "path": ".github/scripts/r8_reader_ab/local-controls-v2.stderr",
+        "sha": "eefd01729997bd3e8d5dba595dbe416596026ef5",
+        "status": "added"
+      },
+      {
+        "path": ".github/scripts/r8_reader_ab/parallel_reader.py",
+        "sha": "2b663db76377f4b3a7378ed0309c9f390c9551bc",
+        "status": "modified"
+      },
+      {
+        "path": ".github/scripts/r8_reader_ab/parent-materialization-v2.json",
+        "sha": "04fd37861fab6e48e3158e96bd27686147f280eb",
+        "status": "added"
+      },
+      {
+        "path": ".github/scripts/r8_reader_ab/plan-original-v1.json",
+        "sha": "f2429595bb73180df36075fe7534dd4056bc6dba",
+        "status": "added"
+      },
+      {
+        "path": ".github/scripts/r8_reader_ab/plan.json",
+        "sha": "2c96a9ed0ffbed0fb3ac3a23d57eaa4ad5d4b075",
+        "status": "modified"
+      },
+      {
+        "path": ".github/scripts/r8_reader_ab/run_controls_all.py",
+        "sha": "ec6121319714798ad469ccea5d639cd4683d50f3",
+        "status": "modified"
+      },
+      {
+        "path": ".github/scripts/r8_reader_ab/test_parallel_reader.py",
+        "sha": "059fef75af15aacd4eccdff73389045a3b0794f6",
+        "status": "modified"
+      },
+      {
+        "path": ".github/scripts/r8_reader_ab/transitive-write-audit-v2.json",
+        "sha": "6b27b512f635224a6c7dfcbc3ab9664c54548619",
+        "status": "added"
+      },
+      {
+        "path": ".github/workflows/hia-r8-reader-pair-ab.yml",
+        "sha": "47679f0e2e3b3b58660e07725d35fb7adcad47f2",
+        "status": "modified"
+      }
+    ],
+    "first_ref_read": "404 verified before request",
+    "sequence": [
+      "read exact ref again",
+      "if absent create branch at existing reviewed V1 parent",
+      "fresh read confirms exact parent",
+      "normal fast-forward to target with expected_sha parent and force false",
+      "fresh ref and exact-run query; no extra trigger"
+    ],
+    "duplicate_prevention": "If an uncertain mutation may have succeeded, reconcile exact ref first; an exact target is reused without another push.",
+    "source_controls": {
+      "tests": 43,
+      "elapsed_seconds": 11.149360176999835,
+      "budget_seconds": 60,
+      "report_git": "107c24486c8855e8a81c29db7d64c573ef0ea7d3"
+    },
+    "each_arm_absolute_seconds": 600,
+    "shared_cleanup_seconds": 3,
+    "result_limits": {
+      "per_file_bytes": 67108864,
+      "total_bytes": 134217728
+    },
+    "original900": "CANCELLED_NOT_RERUN_OPEN",
+    "native_qualification": false,
+    "production_activated": false,
+    "prior_failure_original_custody_head": "c054ea1fa505889a5dec87956fd84afcdf6f9f87"
+  },
+  "root_review": {
+    "all_144_original_statement_asts_unchanged": true,
+    "all_51_dependencies_exact_and_group_local": true,
+    "all_original_dependency_orders_preserved": true,
+    "candidate_commit": "f0cf837624986590110f5e5ed3b65e9c0f958440",
+    "candidate_tree": "9db868729e34e64453c5171692e4131faf11b008",
+    "complete_result_transport_limit_bytes": 134217728,
+    "decision": "GO_EXPLICIT_FIXED_CORPUS_AB_ONLY",
+    "each_diagnostic_arm_seconds": 600,
+    "group_counts": {
+      "readers_a": 26,
+      "readers_b": 83,
+      "serial_admission": 11,
+      "serial_final": 5,
+      "serial_materialization": 19
+    },
+    "minimal_connected_closure": [
+      56,
+      57,
+      58,
+      59,
+      60,
+      61,
+      63,
+      64,
+      69,
+      70,
+      71,
+      72,
+      73,
+      74,
+      75,
+      76,
+      77,
+      78,
+      79
+    ],
+    "original_collector900": "CANCELLED_NOT_RERUN_OPEN",
+    "original_plan_full_bytes_reconstructed": {
+      "bytes": 263253,
+      "git_blob": "f2429595bb73180df36075fe7534dd4056bc6dba",
+      "sha256": "d18c7d51f418fcd4a350ef6d34d89e6047329c839e536e06d9dc68db9cc5ab1f"
+    },
+    "original_total_statement_order_preserved": false,
+    "parent_writes": "Original admission mkdir and complete original temporary crate materialization only; original full physical before/after and two seals remain mandatory.",
+    "per_file_result_limit_bytes": 67108864,
+    "production_or_whole_runtime_qualified": false,
+    "schema": "hepta.runtime.reader-pair-parent-materialization.root-review.v2",
+    "single_shared_cleanup_seconds": 3,
+    "source_controls": {
+      "budget_seconds": 60,
+      "elapsed_seconds": 11.149360176999835,
+      "passed_methods": 43,
+      "unchanged_input_files": 15
+    },
+    "whole_byte_delta_checks": [
+      {
+        "family": "changes_since_reviewed_scope_fix",
+        "path": "ab-manifest.json",
+        "whole_bytes_inverse_and_forward": true
+      },
+      {
+        "family": "changes_since_reviewed_scope_fix",
+        "path": "parallel_reader.py",
+        "whole_bytes_inverse_and_forward": true
+      },
+      {
+        "family": "changes_since_reviewed_scope_fix",
+        "path": "reader_ab_workflow.yml",
+        "whole_bytes_inverse_and_forward": true
+      },
+      {
+        "family": "changes_since_reviewed_scope_fix",
+        "path": "run_controls_all.py",
+        "whole_bytes_inverse_and_forward": true
+      },
+      {
+        "family": "changes_since_reviewed_scope_fix",
+        "path": "test_parallel_reader.py",
+        "whole_bytes_inverse_and_forward": true
+      },
+      {
+        "family": "complete_forward_inverse_from_published_v1",
+        "path": "parallel_reader.py",
+        "whole_bytes_inverse_and_forward": true
+      },
+      {
+        "family": "complete_forward_inverse_from_published_v1",
+        "path": "test_parallel_reader.py",
+        "whole_bytes_inverse_and_forward": true
+      }
+    ],
+    "worker_write_audit_preserved_without_path_exemption": true
+  },
+  "ref_before": {
+    "content": [
+      {
+        "type": "text",
+        "text": "GitHub API error 404: {\"message\":\"Not Found\",\"documentation_url\":\"https://docs.github.com/rest/git/refs#get-a-reference\",\"status\":\"404\"}"
+      }
+    ],
+    "structuredContent": {
+      "error": "GitHub API error 404: {\"message\":\"Not Found\",\"documentation_url\":\"https://docs.github.com/rest/git/refs#get-a-reference\",\"status\":\"404\"}",
+      "error_code": "NOT_FOUND",
+      "error_data": {
+        "message": "Not Found",
+        "documentation_url": "https://docs.github.com/rest/git/refs#get-a-reference",
+        "status": "404"
+      }
+    },
+    "isError": true
+  },
+  "branch_create": {
+    "content": [
+      {
+        "type": "text",
+        "text": "Action completed."
+      }
+    ],
+    "structuredContent": {
+      "branch": "evidence/hia-r8-original-reader-pair-ab-20261204-a0c846c577cc-v2"
+    },
+    "isError": false
+  },
+  "base_ref": {
+    "content": [
+      {
+        "type": "text",
+        "text": "Action completed."
+      }
+    ],
+    "structuredContent": {
+      "content": "{\"ref\":\"refs/heads/evidence/hia-r8-original-reader-pair-ab-20261204-a0c846c577cc-v2\",\"node_id\":\"REF_kwDOU4ANVdoAS3JlZnMvaGVhZHMvZXZpZGVuY2UvaGlhLXI4LW9yaWdpbmFsLXJlYWRlci1wYWlyLWFiLTIwMjYxMjA0LWEwYzg0NmM1NzdjYy12Mg\",\"url\":\"https://api.github.com/repos/TrillionniumFoundation/hepta-runtime/git/refs/heads/evidence/hia-r8-original-reader-pair-ab-20261204-a0c846c577cc-v2\",\"object\":{\"sha\":\"8cc7afff87b8c6b31e100be7a333feb6f9708d65\",\"type\":\"commit\",\"url\":\"https://api.github.com/repos/TrillionniumFoundation/hepta-runtime/git/commits/8cc7afff87b8c6b31e100be7a333feb6f9708d65\"}}",
+      "title": "hia-r8-original-reader-pair-ab-20261204-a0c846c577cc-v2",
+      "modified_date": null,
+      "url": "https://api.github.com/repos/TrillionniumFoundation/hepta-runtime/git/ref/heads/evidence/hia-r8-original-reader-pair-ab-20261204-a0c846c577cc-v2",
+      "display_url": "https://api.github.com/repos/TrillionniumFoundation/hepta-runtime/git/ref/heads/evidence/hia-r8-original-reader-pair-ab-20261204-a0c846c577cc-v2",
+      "display_title": "hia-r8-original-reader-pair-ab-20261204-a0c846c577cc-v2",
+      "structuredContent": {
+        "title": "hia-r8-original-reader-pair-ab-20261204-a0c846c577cc-v2",
+        "content": "{\"ref\":\"refs/heads/evidence/hia-r8-original-reader-pair-ab-20261204-a0c846c577cc-v2\",\"node_id\":\"REF_kwDOU4ANVdoAS3JlZnMvaGVhZHMvZXZpZGVuY2UvaGlhLXI4LW9yaWdpbmFsLXJlYWRlci1wYWlyLWFiLTIwMjYxMjA0LWEwYzg0NmM1NzdjYy12Mg\",\"url\":\"https://api.github.com/repos/TrillionniumFoundation/hepta-runtime/git/refs/heads/evidence/hia-r8-original-reader-pair-ab-20261204-a0c846c577cc-v2\",\"object\":{\"sha\":\"8cc7afff87b8c6b31e100be7a333feb6f9708d65\",\"type\":\"commit\",\"url\":\"https://api.github.com/repos/TrillionniumFoundation/hepta-runtime/git/commits/8cc7afff87b8c6b31e100be7a333feb6f9708d65\"}}",
+        "display_url": "https://api.github.com/repos/TrillionniumFoundation/hepta-runtime/git/ref/heads/evidence/hia-r8-original-reader-pair-ab-20261204-a0c846c577cc-v2"
+      }
+    },
+    "isError": false
+  },
+  "normal_fast_forward": {
+    "content": [
+      {
+        "type": "text",
+        "text": "Action completed."
+      }
+    ],
+    "structuredContent": {
+      "success": true
+    },
+    "isError": false
+  },
+  "final_ref": {
+    "content": [
+      {
+        "type": "text",
+        "text": "Action completed."
+      }
+    ],
+    "structuredContent": {
+      "content": "{\"ref\":\"refs/heads/evidence/hia-r8-original-reader-pair-ab-20261204-a0c846c577cc-v2\",\"node_id\":\"REF_kwDOU4ANVdoAS3JlZnMvaGVhZHMvZXZpZGVuY2UvaGlhLXI4LW9yaWdpbmFsLXJlYWRlci1wYWlyLWFiLTIwMjYxMjA0LWEwYzg0NmM1NzdjYy12Mg\",\"url\":\"https://api.github.com/repos/TrillionniumFoundation/hepta-runtime/git/refs/heads/evidence/hia-r8-original-reader-pair-ab-20261204-a0c846c577cc-v2\",\"object\":{\"sha\":\"f0cf837624986590110f5e5ed3b65e9c0f958440\",\"type\":\"commit\",\"url\":\"https://api.github.com/repos/TrillionniumFoundation/hepta-runtime/git/commits/f0cf837624986590110f5e5ed3b65e9c0f958440\"}}",
+      "title": "hia-r8-original-reader-pair-ab-20261204-a0c846c577cc-v2",
+      "modified_date": null,
+      "url": "https://api.github.com/repos/TrillionniumFoundation/hepta-runtime/git/ref/heads/evidence/hia-r8-original-reader-pair-ab-20261204-a0c846c577cc-v2",
+      "display_url": "https://api.github.com/repos/TrillionniumFoundation/hepta-runtime/git/ref/heads/evidence/hia-r8-original-reader-pair-ab-20261204-a0c846c577cc-v2",
+      "display_title": "hia-r8-original-reader-pair-ab-20261204-a0c846c577cc-v2",
+      "structuredContent": {
+        "title": "hia-r8-original-reader-pair-ab-20261204-a0c846c577cc-v2",
+        "content": "{\"ref\":\"refs/heads/evidence/hia-r8-original-reader-pair-ab-20261204-a0c846c577cc-v2\",\"node_id\":\"REF_kwDOU4ANVdoAS3JlZnMvaGVhZHMvZXZpZGVuY2UvaGlhLXI4LW9yaWdpbmFsLXJlYWRlci1wYWlyLWFiLTIwMjYxMjA0LWEwYzg0NmM1NzdjYy12Mg\",\"url\":\"https://api.github.com/repos/TrillionniumFoundation/hepta-runtime/git/refs/heads/evidence/hia-r8-original-reader-pair-ab-20261204-a0c846c577cc-v2\",\"object\":{\"sha\":\"f0cf837624986590110f5e5ed3b65e9c0f958440\",\"type\":\"commit\",\"url\":\"https://api.github.com/repos/TrillionniumFoundation/hepta-runtime/git/commits/f0cf837624986590110f5e5ed3b65e9c0f958440\"}}",
+        "display_url": "https://api.github.com/repos/TrillionniumFoundation/hepta-runtime/git/ref/heads/evidence/hia-r8-original-reader-pair-ab-20261204-a0c846c577cc-v2"
+      }
+    },
+    "isError": false
+  },
+  "runs": {
+    "total_count": 1,
+    "workflow_runs": [
+      {
+        "id": 47278226233,
+        "name": "Compare complete R8 reader groups on fixed original data",
+        "node_id": "WFR_kwLOU4ANVc8AAAALAgB7OQ",
+        "head_branch": "evidence/hia-r8-original-reader-pair-ab-20261204-a0c846c577cc-v2",
+        "head_sha": "f0cf837624986590110f5e5ed3b65e9c0f958440",
+        "path": ".github/workflows/hia-r8-reader-pair-ab.yml",
+        "display_title": "Keep original materialization in the parent of the reader comparison",
+        "run_number": 2,
+        "event": "push",
+        "status": "in_progress",
+        "conclusion": null,
+        "workflow_id": 440497777,
+        "check_suite_id": 127855868053,
+        "check_suite_node_id": "CS_kwDOU4ANVc8AAAAdxM24lQ",
+        "url": "https://api.github.com/repos/TrillionniumFoundation/hepta-runtime/actions/runs/47278226233",
+        "html_url": "https://github.com/TrillionniumFoundation/hepta-runtime/actions/runs/47278226233",
+        "pull_requests": [],
+        "created_at": "2026-12-04T06:02:13Z",
+        "updated_at": "2026-12-04T06:02:17Z",
+        "actor": {
+          "login": "ProfHepta",
+          "id": 102159240,
+          "node_id": "U_kgDOBhbTiA",
+          "avatar_url": "https://avatars.githubusercontent.com/u/102159240?v=4",
+          "gravatar_id": "",
+          "url": "https://api.github.com/users/ProfHepta",
+          "html_url": "https://github.com/ProfHepta",
+          "followers_url": "https://api.github.com/users/ProfHepta/followers",
+          "following_url": "https://api.github.com/users/ProfHepta/following{/other_user}",
+          "gists_url": "https://api.github.com/users/ProfHepta/gists{/gist_id}",
+          "starred_url": "https://api.github.com/users/ProfHepta/starred{/owner}{/repo}",
+          "subscriptions_url": "https://api.github.com/users/ProfHepta/subscriptions",
+          "organizations_url": "https://api.github.com/users/ProfHepta/orgs",
+          "repos_url": "https://api.github.com/users/ProfHepta/repos",
+          "events_url": "https://api.github.com/users/ProfHepta/events{/privacy}",
+          "received_events_url": "https://api.github.com/users/ProfHepta/received_events",
+          "type": "User",
+          "user_view_type": "public",
+          "site_admin": false
+        },
+        "run_attempt": 1,
+        "referenced_workflows": [],
+        "run_started_at": "2026-12-04T06:02:13Z",
+        "triggering_actor": {
+          "login": "ProfHepta",
+          "id": 102159240,
+          "node_id": "U_kgDOBhbTiA",
+          "avatar_url": "https://avatars.githubusercontent.com/u/102159240?v=4",
+          "gravatar_id": "",
+          "url": "https://api.github.com/users/ProfHepta",
+          "html_url": "https://github.com/ProfHepta",
+          "followers_url": "https://api.github.com/users/ProfHepta/followers",
+          "following_url": "https://api.github.com/users/ProfHepta/following{/other_user}",
+          "gists_url": "https://api.github.com/users/ProfHepta/gists{/gist_id}",
+          "starred_url": "https://api.github.com/users/ProfHepta/starred{/owner}{/repo}",
+          "subscriptions_url": "https://api.github.com/users/ProfHepta/subscriptions",
+          "organizations_url": "https://api.github.com/users/ProfHepta/orgs",
+          "repos_url": "https://api.github.com/users/ProfHepta/repos",
+          "events_url": "https://api.github.com/users/ProfHepta/events{/privacy}",
+          "received_events_url": "https://api.github.com/users/ProfHepta/received_events",
+          "type": "User",
+          "user_view_type": "public",
+          "site_admin": false
+        },
+        "jobs_url": "https://api.github.com/repos/TrillionniumFoundation/hepta-runtime/actions/runs/47278226233/jobs",
+        "logs_url": "https://api.github.com/repos/TrillionniumFoundation/hepta-runtime/actions/runs/47278226233/logs",
+        "check_suite_url": "https://api.github.com/repos/TrillionniumFoundation/hepta-runtime/check-suites/127855868053",
+        "artifacts_url": "https://api.github.com/repos/TrillionniumFoundation/hepta-runtime/actions/runs/47278226233/artifacts",
+        "cancel_url": "https://api.github.com/repos/TrillionniumFoundation/hepta-runtime/actions/runs/47278226233/cancel",
+        "rerun_url": "https://api.github.com/repos/TrillionniumFoundation/hepta-runtime/actions/runs/47278226233/rerun",
+        "previous_attempt_url": null,
+        "workflow_url": "https://api.github.com/repos/TrillionniumFoundation/hepta-runtime/actions/workflows/440497777",
+        "head_commit": {
+          "id": "f0cf837624986590110f5e5ed3b65e9c0f958440",
+          "tree_id": "9db868729e34e64453c5171692e4131faf11b008",
+          "message": "Keep original materialization in the parent of the reader comparison\n\nMove the complete 19-statement dependency closure of the original temporary carrier rebuilds into explicit serial_materialization. Keep every original statement and assertion, all 51 local dependency edges, complete semantic values, and the worker write audit. Original admission and final checks remain serial; independent statement groups have an explicitly recorded reordered schedule.\n\nRetain the first failed diagnostic and its full 13-member artifact. Add four necessary partition and parent-ownership controls; all 43 source controls passed with full before/after input identities. The fixed-corpus serial and parallel diagnostic arms retain 600 seconds each, one original three-second cleanup, and 64/128 MiB complete-result limits. Original collector 900-second qualification remains open.",
+          "timestamp": "2026-12-04T05:56:24Z",
+          "author": {
+            "name": "Qian QI",
+            "email": "102159240+ProfHepta@users.noreply.github.com"
+          },
+          "committer": {
+            "name": "Qian QI",
+            "email": "102159240+ProfHepta@users.noreply.github.com"
+          }
+        },
+        "repository": {
+          "id": 1400900949,
+          "node_id": "R_kgDOU4ANVQ",
+          "name": "hepta-runtime",
+          "full_name": "TrillionniumFoundation/hepta-runtime",
+          "private": false,
+          "owner": {
+            "login": "TrillionniumFoundation",
+            "id": 262513357,
+            "node_id": "O_kgDOD6WizQ",
+            "avatar_url": "https://avatars.githubusercontent.com/u/262513357?v=4",
+            "gravatar_id": "",
+            "url": "https://api.github.com/users/TrillionniumFoundation",
+            "html_url": "https://github.com/TrillionniumFoundation",
+            "followers_url": "https://api.github.com/users/TrillionniumFoundation/followers",
+            "following_url": "https://api.github.com/users/TrillionniumFoundation/following{/other_user}",
+            "gists_url": "https://api.github.com/users/TrillionniumFoundation/gists{/gist_id}",
+            "starred_url": "https://api.github.com/users/TrillionniumFoundation/starred{/owner}{/repo}",
+            "subscriptions_url": "https://api.github.com/users/TrillionniumFoundation/subscriptions",
+            "organizations_url": "https://api.github.com/users/TrillionniumFoundation/orgs",
+            "repos_url": "https://api.github.com/users/TrillionniumFoundation/repos",
+            "events_url": "https://api.github.com/users/TrillionniumFoundation/events{/privacy}",
+            "received_events_url": "https://api.github.com/users/TrillionniumFoundation/received_events",
+            "type": "Organization",
+            "user_view_type": "public",
+            "site_admin": false
+          },
+          "html_url": "https://github.com/TrillionniumFoundation/hepta-runtime",
+          "description": "Policy-enforced multi-host MCP runtime based on Octofs",
+          "fork": false,
+          "url": "https://api.github.com/repos/TrillionniumFoundation/hepta-runtime",
+          "forks_url": "https://api.github.com/repos/TrillionniumFoundation/hepta-runtime/forks",
+          "keys_url": "https://api.github.com/repos/TrillionniumFoundation/hepta-runtime/keys{/key_id}",
+          "collaborators_url": "https://api.github.com/repos/TrillionniumFoundation/hepta-runtime/collaborators{/collaborator}",
+          "teams_url": "https://api.github.com/repos/TrillionniumFoundation/hepta-runtime/teams",
+          "hooks_url": "https://api.github.com/repos/TrillionniumFoundation/hepta-runtime/hooks",
+          "issue_events_url": "https://api.github.com/repos/TrillionniumFoundation/hepta-runtime/issues/events{/number}",
+          "events_url": "https://api.github.com/repos/TrillionniumFoundation/hepta-runtime/events",
+          "assignees_url": "https://api.github.com/repos/TrillionniumFoundation/hepta-runtime/assignees{/user}",
+          "branches_url": "https://api.github.com/repos/TrillionniumFoundation/hepta-runtime/branches{/branch}",
+          "tags_url": "https://api.github.com/repos/TrillionniumFoundation/hepta-runtime/tags",
+          "blobs_url": "https://api.github.com/repos/TrillionniumFoundation/hepta-runtime/git/blobs{/sha}",
+          "git_tags_url": "https://api.github.com/repos/TrillionniumFoundation/hepta-runtime/git/tags{/sha}",
+          "git_refs_url": "https://api.github.com/repos/TrillionniumFoundation/hepta-runtime/git/refs{/sha}",
+          "trees_url": "https://api.github.com/repos/TrillionniumFoundation/hepta-runtime/git/trees{/sha}",
+          "statuses_url": "https://api.github.com/repos/TrillionniumFoundation/hepta-runtime/statuses/{sha}",
+          "languages_url": "https://api.github.com/repos/TrillionniumFoundation/hepta-runtime/languages",
+          "stargazers_url": "https://api.github.com/repos/TrillionniumFoundation/hepta-runtime/stargazers",
+          "contributors_url": "https://api.github.com/repos/TrillionniumFoundation/hepta-runtime/contributors",
+          "subscribers_url": "https://api.github.com/repos/TrillionniumFoundation/hepta-runtime/subscribers",
+          "subscription_url": "https://api.github.com/repos/TrillionniumFoundation/hepta-runtime/subscription",
+          "commits_url": "https://api.github.com/repos/TrillionniumFoundation/hepta-runtime/commits{/sha}",
+          "git_commits_url": "https://api.github.com/repos/TrillionniumFoundation/hepta-runtime/git/commits{/sha}",
+          "comments_url": "https://api.github.com/repos/TrillionniumFoundation/hepta-runtime/comments{/number}",
+          "issue_comment_url": "https://api.github.com/repos/TrillionniumFoundation/hepta-runtime/issues/comments{/number}",
+          "contents_url": "https://api.github.com/repos/TrillionniumFoundation/hepta-runtime/contents/{+path}",
+          "compare_url": "https://api.github.com/repos/TrillionniumFoundation/hepta-runtime/compare/{base}...{head}",
+          "merges_url": "https://api.github.com/repos/TrillionniumFoundation/hepta-runtime/merges",
+          "archive_url": "https://api.github.com/repos/TrillionniumFoundation/hepta-runtime/{archive_format}{/ref}",
+          "downloads_url": "https://api.github.com/repos/TrillionniumFoundation/hepta-runtime/downloads",
+          "issues_url": "https://api.github.com/repos/TrillionniumFoundation/hepta-runtime/issues{/number}",
+          "pulls_url": "https://api.github.com/repos/TrillionniumFoundation/hepta-runtime/pulls{/number}",
+          "milestones_url": "https://api.github.com/repos/TrillionniumFoundation/hepta-runtime/milestones{/number}",
+          "notifications_url": "https://api.github.com/repos/TrillionniumFoundation/hepta-runtime/notifications{?since,all,participating}",
+          "labels_url": "https://api.github.com/repos/TrillionniumFoundation/hepta-runtime/labels{/name}",
+          "releases_url": "https://api.github.com/repos/TrillionniumFoundation/hepta-runtime/releases{/id}",
+          "deployments_url": "https://api.github.com/repos/TrillionniumFoundation/hepta-runtime/deployments"
+        },
+        "head_repository": {
+          "id": 1400900949,
+          "node_id": "R_kgDOU4ANVQ",
+          "name": "hepta-runtime",
+          "full_name": "TrillionniumFoundation/hepta-runtime",
+          "private": false,
+          "owner": {
+            "login": "TrillionniumFoundation",
+            "id": 262513357,
+            "node_id": "O_kgDOD6WizQ",
+            "avatar_url": "https://avatars.githubusercontent.com/u/262513357?v=4",
+            "gravatar_id": "",
+            "url": "https://api.github.com/users/TrillionniumFoundation",
+            "html_url": "https://github.com/TrillionniumFoundation",
+            "followers_url": "https://api.github.com/users/TrillionniumFoundation/followers",
+            "following_url": "https://api.github.com/users/TrillionniumFoundation/following{/other_user}",
+            "gists_url": "https://api.github.com/users/TrillionniumFoundation/gists{/gist_id}",
+            "starred_url": "https://api.github.com/users/TrillionniumFoundation/starred{/owner}{/repo}",
+            "subscriptions_url": "https://api.github.com/users/TrillionniumFoundation/subscriptions",
+            "organizations_url": "https://api.github.com/users/TrillionniumFoundation/orgs",
+            "repos_url": "https://api.github.com/users/TrillionniumFoundation/repos",
+            "events_url": "https://api.github.com/users/TrillionniumFoundation/events{/privacy}",
+            "received_events_url": "https://api.github.com/users/TrillionniumFoundation/received_events",
+            "type": "Organization",
+            "user_view_type": "public",
+            "site_admin": false
+          },
+          "html_url": "https://github.com/TrillionniumFoundation/hepta-runtime",
+          "description": "Policy-enforced multi-host MCP runtime based on Octofs",
+          "fork": false,
+          "url": "https://api.github.com/repos/TrillionniumFoundation/hepta-runtime",
+          "forks_url": "https://api.github.com/repos/TrillionniumFoundation/hepta-runtime/forks",
+          "keys_url": "https://api.github.com/repos/TrillionniumFoundation/hepta-runtime/keys{/key_id}",
+          "collaborators_url": "https://api.github.com/repos/TrillionniumFoundation/hepta-runtime/collaborators{/collaborator}",
+          "teams_url": "https://api.github.com/repos/TrillionniumFoundation/hepta-runtime/teams",
+          "hooks_url": "https://api.github.com/repos/TrillionniumFoundation/hepta-runtime/hooks",
+          "issue_events_url": "https://api.github.com/repos/TrillionniumFoundation/hepta-runtime/issues/events{/number}",
+          "events_url": "https://api.github.com/repos/TrillionniumFoundation/hepta-runtime/events",
+          "assignees_url": "https://api.github.com/repos/TrillionniumFoundation/hepta-runtime/assignees{/user}",
+          "branches_url": "https://api.github.com/repos/TrillionniumFoundation/hepta-runtime/branches{/branch}",
+          "tags_url": "https://api.github.com/repos/TrillionniumFoundation/hepta-runtime/tags",
+          "blobs_url": "https://api.github.com/repos/TrillionniumFoundation/hepta-runtime/git/blobs{/sha}",
+          "git_tags_url": "https://api.github.com/repos/TrillionniumFoundation/hepta-runtime/git/tags{/sha}",
+          "git_refs_url": "https://api.github.com/repos/TrillionniumFoundation/hepta-runtime/git/refs{/sha}",
+          "trees_url": "https://api.github.com/repos/TrillionniumFoundation/hepta-runtime/git/trees{/sha}",
+          "statuses_url": "https://api.github.com/repos/TrillionniumFoundation/hepta-runtime/statuses/{sha}",
+          "languages_url": "https://api.github.com/repos/TrillionniumFoundation/hepta-runtime/languages",
+          "stargazers_url": "https://api.github.com/repos/TrillionniumFoundation/hepta-runtime/stargazers",
+          "contributors_url": "https://api.github.com/repos/TrillionniumFoundation/hepta-runtime/contributors",
+          "subscribers_url": "https://api.github.com/repos/TrillionniumFoundation/hepta-runtime/subscribers",
+          "subscription_url": "https://api.github.com/repos/TrillionniumFoundation/hepta-runtime/subscription",
+          "commits_url": "https://api.github.com/repos/TrillionniumFoundation/hepta-runtime/commits{/sha}",
+          "git_commits_url": "https://api.github.com/repos/TrillionniumFoundation/hepta-runtime/git/commits{/sha}",
+          "comments_url": "https://api.github.com/repos/TrillionniumFoundation/hepta-runtime/comments{/number}",
+          "issue_comment_url": "https://api.github.com/repos/TrillionniumFoundation/hepta-runtime/issues/comments{/number}",
+          "contents_url": "https://api.github.com/repos/TrillionniumFoundation/hepta-runtime/contents/{+path}",
+          "compare_url": "https://api.github.com/repos/TrillionniumFoundation/hepta-runtime/compare/{base}...{head}",
+          "merges_url": "https://api.github.com/repos/TrillionniumFoundation/hepta-runtime/merges",
+          "archive_url": "https://api.github.com/repos/TrillionniumFoundation/hepta-runtime/{archive_format}{/ref}",
+          "downloads_url": "https://api.github.com/repos/TrillionniumFoundation/hepta-runtime/downloads",
+          "issues_url": "https://api.github.com/repos/TrillionniumFoundation/hepta-runtime/issues{/number}",
+          "pulls_url": "https://api.github.com/repos/TrillionniumFoundation/hepta-runtime/pulls{/number}",
+          "milestones_url": "https://api.github.com/repos/TrillionniumFoundation/hepta-runtime/milestones{/number}",
+          "notifications_url": "https://api.github.com/repos/TrillionniumFoundation/hepta-runtime/notifications{?since,all,participating}",
+          "labels_url": "https://api.github.com/repos/TrillionniumFoundation/hepta-runtime/labels{/name}",
+          "releases_url": "https://api.github.com/repos/TrillionniumFoundation/hepta-runtime/releases{/id}",
+          "deployments_url": "https://api.github.com/repos/TrillionniumFoundation/hepta-runtime/deployments"
+        }
+      }
+    ]
+  },
+  "initial_jobs": {
+    "total_count": 1,
+    "jobs": [
+      {
+        "id": 144857105588,
+        "run_id": 47278226233,
+        "workflow_name": "Compare complete R8 reader groups on fixed original data",
+        "head_branch": "evidence/hia-r8-original-reader-pair-ab-20261204-a0c846c577cc-v2",
+        "run_url": "https://api.github.com/repos/TrillionniumFoundation/hepta-runtime/actions/runs/47278226233",
+        "run_attempt": 1,
+        "node_id": "CR_kwDOU4ANVc8AAAAhuigEtA",
+        "head_sha": "f0cf837624986590110f5e5ed3b65e9c0f958440",
+        "url": "https://api.github.com/repos/TrillionniumFoundation/hepta-runtime/actions/jobs/144857105588",
+        "html_url": "https://github.com/TrillionniumFoundation/hepta-runtime/actions/runs/47278226233/job/144857105588",
+        "status": "in_progress",
+        "conclusion": null,
+        "created_at": "2026-12-04T06:02:14Z",
+        "started_at": "2026-12-04T06:02:17Z",
+        "completed_at": null,
+        "name": "fixed-data-reader-pair",
+        "steps": [
+          {
+            "name": "Set up job",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 1,
+            "started_at": "2026-12-04T06:02:17Z",
+            "completed_at": "2026-12-04T06:02:18Z"
+          },
+          {
+            "name": "Capture the original Ubuntu Python and create its unchanged absolute venv",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 2,
+            "started_at": "2026-12-04T06:02:18Z",
+            "completed_at": "2026-12-04T06:02:20Z"
+          },
+          {
+            "name": "Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 3,
+            "started_at": "2026-12-04T06:02:20Z",
+            "completed_at": "2026-12-04T06:02:23Z"
+          },
+          {
+            "name": "Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 4,
+            "started_at": "2026-12-04T06:02:23Z",
+            "completed_at": "2026-12-04T06:02:35Z"
+          },
+          {
+            "name": "Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 5,
+            "started_at": "2026-12-04T06:02:35Z",
+            "completed_at": "2026-12-04T06:02:38Z"
+          },
+          {
+            "name": "Exercise the exact source hook, process ownership, and refusal controls",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 6,
+            "started_at": "2026-12-04T06:02:38Z",
+            "completed_at": "2026-12-04T06:02:49Z"
+          },
+          {
+            "name": "Run actions/setup-python@v5",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 7,
+            "started_at": "2026-12-04T06:02:49Z",
+            "completed_at": "2026-12-04T06:02:49Z"
+          },
+          {
+            "name": "Install the unchanged exact parser only for the independent archive reader",
+            "status": "in_progress",
+            "conclusion": null,
+            "number": 8,
+            "started_at": "2026-12-04T06:02:49Z",
+            "completed_at": null
+          },
+          {
+            "name": "Restore every fixed original byte and mode without following archive links",
+            "status": "pending",
+            "conclusion": null,
+            "number": 9,
+            "started_at": null,
+            "completed_at": null
+          },
+          {
+            "name": "Use the unchanged original prepared-source receiver",
+            "status": "pending",
+            "conclusion": null,
+            "number": 10,
+            "started_at": null,
+            "completed_at": null
+          },
+          {
+            "name": "Install original pinned Python references and exact original assembler packages",
+            "status": "pending",
+            "conclusion": null,
+            "number": 11,
+            "started_at": null,
+            "completed_at": null
+          },
+          {
+            "name": "Execute every frozen reader serially on the fully restored original corpus",
+            "status": "pending",
+            "conclusion": null,
+            "number": 12,
+            "started_at": null,
+            "completed_at": null
+          },
+          {
+            "name": "Execute the same complete readers in two owned groups and compare every full value",
+            "status": "pending",
+            "conclusion": null,
+            "number": 13,
+            "started_at": null,
+            "completed_at": null
+          },
+          {
+            "name": "Retain complete values, owner receipts, streams, and exact restoration receipts",
+            "status": "pending",
+            "conclusion": null,
+            "number": 14,
+            "started_at": null,
+            "completed_at": null
+          },
+          {
+            "name": "Post Run actions/setup-python@v5",
+            "status": "pending",
+            "conclusion": null,
+            "number": 25,
+            "started_at": null,
+            "completed_at": null
+          },
+          {
+            "name": "Post Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+            "status": "pending",
+            "conclusion": null,
+            "number": 26,
+            "started_at": null,
+            "completed_at": null
+          },
+          {
+            "name": "Post Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+            "status": "pending",
+            "conclusion": null,
+            "number": 27,
+            "started_at": null,
+            "completed_at": null
+          },
+          {
+            "name": "Post Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+            "status": "pending",
+            "conclusion": null,
+            "number": 28,
+            "started_at": null,
+            "completed_at": null
+          }
+        ],
+        "check_run_url": "https://api.github.com/repos/TrillionniumFoundation/hepta-runtime/check-runs/144857105588",
+        "labels": [
+          "ubuntu-24.04"
+        ],
+        "runner_id": 1000500394,
+        "runner_name": "GitHub Actions 1000500394",
+        "runner_group_id": 0,
+        "runner_group_name": "GitHub Actions"
+      }
+    ]
+  }
+}
