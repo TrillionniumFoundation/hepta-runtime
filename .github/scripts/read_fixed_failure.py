@@ -23,17 +23,18 @@ CLEANUP = 3
 MAX_LOGICAL = 16 << 30
 MAX_SELECTED = 64 << 20
 MAX_RETAINED = 128 << 20
-RUN = 47343316296
-JOB = 145079026616
-HEAD = "5f75b2755599cb84c201456bf0463b5bb9f17bbc"
+RUN = 47357168267
+JOB = 145138295283
+HEAD = "68c938c834a7d88be8a902d6039ec9de0e5da9ce"
 ARTIFACT = {
-    "id": 15847427674,
+    "id": 15854499611,
     "name": "hia-original-diagnostics-6f91f697f1025281f428267b1a871d46bc71fdec-47239181793-1-batch-attempt-1",
-    "bytes": 688538143,
-    "sha256": "b5b7e8349812aadbfa6c68bfa0f2e02db1a47dc045f1ed393d9b8b55d51fb2dd",
+    "bytes": 1093679272,
+    "sha256": "ea66d01a737963cfb430325ee7db9127c42ca45fb960a4709d9af3f124c85917",
 }
 HELPER = {"bytes": 24884, "sha256": "c4763fbe6e8c3aecf807c719690412bc5f24183e37ffbc1bead3dc1fc9b85e0d"}
-OUTER_STDERR = {"bytes": 1786, "sha256": "c04a91bb6ad14fa6c2d027c9e9833cdfc6f815601c9a22d5282431d78117e833"}
+# The new child stderr is observed from the fixed, whole-ZIP-hashed artifact.
+# Its bytes are not the previously failed child stderr from the older run.
 
 def require(value, message):
     if not value:
@@ -288,7 +289,7 @@ def main():
     root = args.output.absolute()
     root.mkdir(mode=0o700)
     retained = Retained(root / "selected", budget)
-    report = {"schema": "hepta.runtime.fixed-original-batch-failure-readback.v1", "status": "HOLD",
+    report = {"schema": "hepta.runtime.fixed-original-batch-failure-readback.v2", "status": "HOLD",
               "original": ARTIFACT, "original_run": RUN, "original_job": JOB, "original_head": HEAD,
               "helper": HELPER, "commands": [], "selected": retained.rows,
               "observer_seconds": LIMIT, "cleanup_seconds": CLEANUP,
@@ -340,8 +341,9 @@ def main():
                 require(pin(raw) == {k: row[k] for k in ("bytes", "sha256")}, "selected outer full pin")
                 retained.save("zip", row["name"], raw)
         found = [x for x in retained.rows if x["original_name"].endswith("/batch-write-rust-compare.stderr")]
-        require(len(found) == 1 and {k: found[0][k] for k in ("bytes", "sha256")} == OUTER_STDERR,
-                "full original outer failure stderr differs")
+        require(len(found) == 1, "one actual original batch child stderr is required")
+        report["actual_original_batch_child_stderr"] = dict(found[0])
+        report["previous_failure_stderr_pin_reused"] = False
         scan_tar(helper, root / "payload" / payloads[0]["name"], payloads[0],
                  root, budget, retained, report)
         require(report["tar"]["member_count"] == original_archive["tar_members"]

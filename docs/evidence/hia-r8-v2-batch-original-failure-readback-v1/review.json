@@ -1,0 +1,110 @@
+{
+  "base": "c0ac154298370a61888141cc2efeffc4c73d0c62",
+  "child_stderr_new_original_bytes_observed_not_reused_from_old_failure": true,
+  "edits": [
+    {
+      "after": "RUN = 47357168267\n",
+      "before": "RUN = 47343316296\n",
+      "count": 1
+    },
+    {
+      "after": "JOB = 145138295283\n",
+      "before": "JOB = 145079026616\n",
+      "count": 1
+    },
+    {
+      "after": "HEAD = \"68c938c834a7d88be8a902d6039ec9de0e5da9ce\"\n",
+      "before": "HEAD = \"5f75b2755599cb84c201456bf0463b5bb9f17bbc\"\n",
+      "count": 1
+    },
+    {
+      "after": "\"id\": 15854499611,",
+      "before": "\"id\": 15847427674,",
+      "count": 1
+    },
+    {
+      "after": "\"bytes\": 1093679272,",
+      "before": "\"bytes\": 688538143,",
+      "count": 1
+    },
+    {
+      "after": "\"sha256\": \"ea66d01a737963cfb430325ee7db9127c42ca45fb960a4709d9af3f124c85917\",",
+      "before": "\"sha256\": \"b5b7e8349812aadbfa6c68bfa0f2e02db1a47dc045f1ed393d9b8b55d51fb2dd\",",
+      "count": 1
+    },
+    {
+      "after": "# The new child stderr is observed from the fixed, whole-ZIP-hashed artifact.\n# Its bytes are not the previously failed child stderr from the older run.\n",
+      "before": "OUTER_STDERR = {\"bytes\": 1786, \"sha256\": \"c04a91bb6ad14fa6c2d027c9e9833cdfc6f815601c9a22d5282431d78117e833\"}\n",
+      "count": 1
+    },
+    {
+      "after": "\"schema\": \"hepta.runtime.fixed-original-batch-failure-readback.v2\"",
+      "before": "\"schema\": \"hepta.runtime.fixed-original-batch-failure-readback.v1\"",
+      "count": 1
+    },
+    {
+      "after": "        require(len(found) == 1, \"one actual original batch child stderr is required\")\n        report[\"actual_original_batch_child_stderr\"] = dict(found[0])\n        report[\"previous_failure_stderr_pin_reused\"] = False\n",
+      "before": "        require(len(found) == 1 and {k: found[0][k] for k in (\"bytes\", \"sha256\")} == OUTER_STDERR,\n                \"full original outer failure stderr differs\")\n",
+      "count": 1
+    }
+  ],
+  "files": [
+    {
+      "bytes": 22105,
+      "git_blob": "7fa8f5f8d93e6fabfdaf61e1b9c73171995f72c2",
+      "path": ".github/scripts/read_fixed_failure.py",
+      "sha256": "eb130c63a398a97cbe9ad743fd7a3143f79cbf17ef00f7fa13636379b5d6886e"
+    },
+    {
+      "bytes": 7790,
+      "git_blob": "5baef836189dd0c47e97fcc4c93283552eb1f9c3",
+      "path": ".github/scripts/test_fixed_failure.py",
+      "sha256": "367c9d3c0f2b39282adea81dba138636eb2717f2bb0d875babf8c89c22b09260"
+    },
+    {
+      "bytes": 24884,
+      "git_blob": "710432967953ad93d58dc91cf33997474515ef0c",
+      "path": ".github/scripts/transport_original_artifact.py",
+      "sha256": "c4763fbe6e8c3aecf807c719690412bc5f24183e37ffbc1bead3dc1fc9b85e0d"
+    },
+    {
+      "bytes": 2059,
+      "git_blob": "f14608ee2b3f4cbbafb3a3e4dfd90a9b7c29e801",
+      "path": ".github/workflows/read-r8-fixed-batch-failure.yml",
+      "sha256": "2c7e01025e76a10856eb987b37ec1d58e0f1bc3b683a3ae1829ea0d13b50abad"
+    }
+  ],
+  "native_or_original_workload_run": false,
+  "new_original_artifact": {
+    "bytes": 1093679272,
+    "id": 15854499611,
+    "sha256": "ea66d01a737963cfb430325ee7db9127c42ca45fb960a4709d9af3f124c85917"
+  },
+  "original_six_controls_unchanged": true,
+  "reader_limits_unchanged": {
+    "cleanup": 3,
+    "logical_bytes": 17179869184,
+    "per_selected_bytes": 67108864,
+    "seconds": 300,
+    "total_selected_bytes": 134217728
+  },
+  "schema": "hepta.runtime.v2-batch-failure-reader.successor.v1",
+  "status": "EXACT_SOURCE_REVIEW_PASS",
+  "transport_helper_unchanged": true,
+  "unchanged_functions_and_classes": [
+    "require",
+    "pin",
+    "stamp",
+    "load_helper",
+    "verify_api",
+    "selected_outer",
+    "suffix",
+    "selected_tar",
+    "Retained",
+    "CompleteStream",
+    "process_start",
+    "scan_tar"
+  ],
+  "whole_zip_official_identity_required": true,
+  "workflow_one_branch_literal_only": true
+}
