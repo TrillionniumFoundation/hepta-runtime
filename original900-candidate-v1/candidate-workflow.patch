@@ -1,0 +1,101 @@
+--- before/.github/workflows/r8-original-artifact-continuation.yml
++++ after/.github/workflows/r8-original-artifact-continuation.yml
+@@ -1,16 +1,16 @@
+-name: R8 original artifact continuation with unchanged native gates
++name: R8 original collector with explicit job-bound reader pair
+ 
+ on:
+   push:
+     branches:
+-      - evidence/hia-r8-original-artifact-continuation-20261204-a0c846c577cc-v1
++      - evidence/hia-r8-original-reader-job900-20261204-a0c846c577cc-v1
+ 
+ permissions:
+   contents: read
+   actions: read
+ 
+ concurrency:
+-  group: hia-r8-original-continuation-${{ github.run_id }}-${{ github.run_attempt }}
++  group: hia-r8-original-reader-job900-${{ github.run_id }}-${{ github.run_attempt }}
+   cancel-in-progress: false
+ 
+ # This explicit continuation retains original invocation 47239181793-1 and its
+@@ -284,10 +284,29 @@
+             --shards "$RUNNER_TEMP/hia-native-shards"
+ 
+ 
++      - name: Checkout exact approved reader observer separately from R8 product
++        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
++        with:
++          path: observer
++          ref: ${{ github.sha }}
++          persist-credentials: false
++          sparse-checkout: .github/scripts/r8_reader_gate
++      - name: Bind complete observer source before the original seal entry
++        run: |
++          printf '%s\n' \
++            '87b58e697d4f4c2166522a10d879c18f35d5481e7e9e5dca1e83067723ee20b5  observer/.github/scripts/r8_reader_gate/manifest.json' \
++            '94791a539d0150729e5014667a3547626156912fd180f0d242375de3bc814301  observer/.github/scripts/r8_reader_gate/gate.py' \
++            | sha256sum --check --strict
++
+       - name: Seal unchanged full native evidence for original groups
+         id: original_inputs
+-        run: |
+-          python3 -I -B runtime/.github/scripts/hia_native_observer_pipeline.py \
++        env:
++          GITHUB_TOKEN: ${{ github.token }}
++        run: |
++          python3 -I -B observer/.github/scripts/r8_reader_gate/gate.py \
++            --profile hepta.runtime.original-reader-pair.r8-job900.v1 --phase seal \
++            --manifest-sha256 87b58e697d4f4c2166522a10d879c18f35d5481e7e9e5dca1e83067723ee20b5 -- \
++            runtime/.github/scripts/hia_native_observer_pipeline.py \
+             --profile hepta.runtime.current-source-observers.v2 --shell-real-os-profile hepta.runtime.shell-real-os-esrch.v1 \
+             --source "$HIA_QUALIFICATION_SOURCE" --entry original -- \
+             "$HIA_QUALIFICATION_SOURCE"/scripts/hia_native_rust_pipeline.py prepare \
+@@ -298,8 +317,15 @@
+ 
+       - name: Package every admitted byte using its retained original artifact backing
+         id: transport
+-        run: |
+-          python3 -I -B runtime/.github/scripts/hia_native_collector_transport.py pack \
++        env:
++          READER_CLOCK_SHA256: ${{ steps.original_inputs.outputs.reader_clock_sha256 }}
++          READER_SEAL_REPORT_SHA256: ${{ steps.original_inputs.outputs.reader_seal_report_sha256 }}
++          ORIGINAL_NATIVE_SHA256: ${{ steps.original_inputs.outputs.native_sha256 }}
++        run: |
++          python3 -I -B observer/.github/scripts/r8_reader_gate/gate.py \
++            --profile hepta.runtime.original-reader-pair.r8-job900.v1 --phase transport \
++            --manifest-sha256 87b58e697d4f4c2166522a10d879c18f35d5481e7e9e5dca1e83067723ee20b5 -- \
++            runtime/.github/scripts/hia_native_collector_transport.py pack \
+             --runtime-source "6f91f697f1025281f428267b1a871d46bc71fdec" \
+             --invocation "47239181793-1" \
+             --prepared-sha256 "2f0350629f5c91a614d5b2c96c3858503a790f386219c84d38c52a47c450b425" \
+@@ -361,6 +387,28 @@
+           if-no-files-found: error
+           retention-days: 14
+           compression-level: 1
++
++      - name: Retain complete selected-reader values, original Owner and job clock
++        if: always()
++        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
++        with:
++          name: hia-r8-original-reader-job900-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
++          path: ${{ runner.temp }}/hia-r8-original-reader-job/
++          include-hidden-files: true
++          if-no-files-found: error
++          retention-days: 14
++          compression-level: 1
++
++      - name: Require completion before the same original collector job deadline
++        if: success()
++        env:
++          READER_CLOCK_SHA256: ${{ steps.original_inputs.outputs.reader_clock_sha256 }}
++          READER_SEAL_REPORT_SHA256: ${{ steps.original_inputs.outputs.reader_seal_report_sha256 }}
++          READER_TRANSPORT_REPORT_SHA256: ${{ steps.transport.outputs.reader_transport_report_sha256 }}
++        run: |
++          python3 -I -B observer/.github/scripts/r8_reader_gate/gate.py \
++            --profile hepta.runtime.original-reader-pair.r8-job900.v1 --phase final \
++            --manifest-sha256 87b58e697d4f4c2166522a10d879c18f35d5481e7e9e5dca1e83067723ee20b5
+ 
+   original_bytes:
+     name: Complete original bytes recipes

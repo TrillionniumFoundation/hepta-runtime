@@ -1,0 +1,27 @@
+{
+  "added_complete_source": "    def test_complete_original_transport_argv_uses_this_seal_and_invocation(self):\n        env = {**self.environment(), \"ORIGINAL_NATIVE_SHA256\": \"7\" * 64}\n        workspace, temporary = Path(env[\"GITHUB_WORKSPACE\"]), Path(env[\"RUNNER_TEMP\"])\n        original = [\"runtime/.github/scripts/hia_native_collector_transport.py\", \"pack\",\n                    \"--runtime-source\", \"6f91f697f1025281f428267b1a871d46bc71fdec\",\n                    \"--invocation\", \"47239181793-1\", \"--prepared-sha256\",\n                    \"2f0350629f5c91a614d5b2c96c3858503a790f386219c84d38c52a47c450b425\",\n                    \"--native-sha256\", \"7\" * 64, \"--source\", str(temporary / \"hia-runtime-native\"),\n                    \"--output\", str(temporary / \"hia-native-complete-transport\"),\n                    \"--report\", str(temporary / \"hia-native-complete-transport-observation.json\"),\n                    \"--github-output\", env[\"GITHUB_OUTPUT\"]]\n        with patch.object(gate, \"require_environment\", return_value=(workspace, temporary)):\n            self.assertEqual(gate.original_arguments(\"transport\", env, original)[0], original)\n            for index in (1, 3, 5, 7, 9, 11, 13, 15, 17):\n                altered = original[:]\n                altered[index] = \"different\"\n                with self.subTest(index=index), self.assertRaisesRegex(ValueError, \"ordering\"):\n                    gate.original_arguments(\"transport\", env, altered)\n\n",
+  "new": {
+    "bytes": 15392,
+    "git_blob": "58d713dfa1f41d37115922db5ea18e0ee3429eab",
+    "sha256": "ba884626356548ee6f22daa4594bb1e6b606cca4780cb337c85a596abfe70691"
+  },
+  "new_single_actual_report": {
+    "bytes": 5626,
+    "git_blob": "a7ea51fda4060cde20e2f6f58cd7f3734e0e9a74",
+    "sha256": "42552bff68bace7b00d4cd43c9a0b845ad72436c3fda4ab99af479f080032417"
+  },
+  "old": {
+    "bytes": 13975,
+    "git_blob": "76260e208cf69d62d92d76a32819cb8ebb7ca161",
+    "sha256": "06ca548264af6b829eccf1d106260c97e003b128628f16539cca689639fb44f1"
+  },
+  "old_actual_report": {
+    "bytes": 5086,
+    "git_blob": "9919bfc4d9af9a6da4f569f426c2f66964cfc7bd",
+    "sha256": "0c07f153a7d4f226b458affc3753d3edacb1a7c248093d6ad52519d169da615e"
+  },
+  "prior21_methods_byte_equal": true,
+  "prior21_repeated": false,
+  "schema": "hepta.runtime.r8-original900.additional-transport-control.v1",
+  "whole_inverse_equal": true
+}

@@ -1,0 +1,134 @@
+{
+  "F23_R9_qualification_claimed": false,
+  "ab_v5_actual_data_head": "ddf2a3c9150ccfb507c86361d17e5513cc45de9b",
+  "ab_v5_qualification_inherited": false,
+  "after": {
+    "bytes": 49150,
+    "git_blob": "1a7d66d4bde3a6031ca95a2eac32bcc895d843f8",
+    "sha256": "8bfb3619451075c073fc41a6b03a6a3f2e0a65b2a2766fc23bb914ef2d334c1f"
+  },
+  "all_following_jobs_byte_equal": true,
+  "base_commit": "855cae987c8d8938091a353a11d08e9dd827341f",
+  "before": {
+    "bytes": 46392,
+    "git_blob": "fecc225314dba25741ef2a5a86f4cac8c112e4ab",
+    "sha256": "31ea4954288ece64d3d67f6d2c6d86128d1717785b246961f2d4faee47fa8e03"
+  },
+  "branch": "evidence/hia-r8-original-reader-job900-20261204-a0c846c577cc-v1",
+  "clock_after": {
+    "bytes": 15796,
+    "git_blob": "f031eab05dea1dce7d69c5eac183ff1ba2f0aae2",
+    "sha256": "11ca78e978ea357882c3d6dd28eeb33c704bfa30b8c981bb802b5b20f730d4b3"
+  },
+  "clock_before": {
+    "bytes": 15870,
+    "git_blob": "72d35327d72151b2b7a4e324dead310f5797a560",
+    "sha256": "25cf7a7ded66ba1f9daf0360bfd8789b8fa67975941486b9ab05f5c3a469a509"
+  },
+  "clock_only_difference": {
+    "after": "JOB_NAME = \"Admit every native partition and seal original inputs\"",
+    "before": "JOB_NAME = (\"Original Runtime native and eight full original groups / \"\n            \"Admit every native partition and seal original inputs\")"
+  },
+  "edits": [
+    {
+      "after": "name: R8 original collector with explicit job-bound reader pair",
+      "before": "name: R8 original artifact continuation with unchanged native gates",
+      "label": "observer name"
+    },
+    {
+      "after": "      - evidence/hia-r8-original-reader-job900-20261204-a0c846c577cc-v1\n",
+      "before": "      - evidence/hia-r8-original-artifact-continuation-20261204-a0c846c577cc-v1\n",
+      "label": "only private trigger"
+    },
+    {
+      "after": "  group: hia-r8-original-reader-job900-${{ github.run_id }}-${{ github.run_attempt }}",
+      "before": "  group: hia-r8-original-continuation-${{ github.run_id }}-${{ github.run_attempt }}",
+      "label": "separate concurrency"
+    },
+    {
+      "after": "      - name: Checkout exact approved reader observer separately from R8 product\n        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1\n        with:\n          path: observer\n          ref: ${{ github.sha }}\n          persist-credentials: false\n          sparse-checkout: .github/scripts/r8_reader_gate\n      - name: Bind complete observer source before the original seal entry\n        run: |\n          printf '%s\\n' \\\n            '87b58e697d4f4c2166522a10d879c18f35d5481e7e9e5dca1e83067723ee20b5  observer/.github/scripts/r8_reader_gate/manifest.json' \\\n            '94791a539d0150729e5014667a3547626156912fd180f0d242375de3bc814301  observer/.github/scripts/r8_reader_gate/gate.py' \\\n            | sha256sum --check --strict\n\n      - name: Seal unchanged full native evidence for original groups\n",
+      "before": "      - name: Seal unchanged full native evidence for original groups\n",
+      "label": "separate observer checkout and full pin"
+    },
+    {
+      "after": "        id: original_inputs\n        env:\n          GITHUB_TOKEN: ${{ github.token }}\n        run: |\n          python3 -I -B observer/.github/scripts/r8_reader_gate/gate.py \\\n            --profile hepta.runtime.original-reader-pair.r8-job900.v1 --phase seal \\\n            --manifest-sha256 87b58e697d4f4c2166522a10d879c18f35d5481e7e9e5dca1e83067723ee20b5 -- \\\n            runtime/.github/scripts/hia_native_observer_pipeline.py \\\n",
+      "before": "        id: original_inputs\n        run: |\n          python3 -I -B runtime/.github/scripts/hia_native_observer_pipeline.py \\\n",
+      "label": "explicit seal launcher, original remainder unchanged"
+    },
+    {
+      "after": "        id: transport\n        env:\n          READER_CLOCK_SHA256: ${{ steps.original_inputs.outputs.reader_clock_sha256 }}\n          READER_SEAL_REPORT_SHA256: ${{ steps.original_inputs.outputs.reader_seal_report_sha256 }}\n          ORIGINAL_NATIVE_SHA256: ${{ steps.original_inputs.outputs.native_sha256 }}\n        run: |\n          python3 -I -B observer/.github/scripts/r8_reader_gate/gate.py \\\n            --profile hepta.runtime.original-reader-pair.r8-job900.v1 --phase transport \\\n            --manifest-sha256 87b58e697d4f4c2166522a10d879c18f35d5481e7e9e5dca1e83067723ee20b5 -- \\\n            runtime/.github/scripts/hia_native_collector_transport.py pack \\\n",
+      "before": "        id: transport\n        run: |\n          python3 -I -B runtime/.github/scripts/hia_native_collector_transport.py pack \\\n",
+      "label": "same clock transport launcher, original remainder unchanged"
+    },
+    {
+      "after": "      - name: Retain complete selected-reader values, original Owner and job clock\n        if: always()\n        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02\n        with:\n          name: hia-r8-original-reader-job900-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}\n          path: ${{ runner.temp }}/hia-r8-original-reader-job/\n          include-hidden-files: true\n          if-no-files-found: error\n          retention-days: 14\n          compression-level: 1\n\n      - name: Require completion before the same original collector job deadline\n        if: success()\n        env:\n          READER_CLOCK_SHA256: ${{ steps.original_inputs.outputs.reader_clock_sha256 }}\n          READER_SEAL_REPORT_SHA256: ${{ steps.original_inputs.outputs.reader_seal_report_sha256 }}\n          READER_TRANSPORT_REPORT_SHA256: ${{ steps.transport.outputs.reader_transport_report_sha256 }}\n        run: |\n          python3 -I -B observer/.github/scripts/r8_reader_gate/gate.py \\\n            --profile hepta.runtime.original-reader-pair.r8-job900.v1 --phase final \\\n            --manifest-sha256 87b58e697d4f4c2166522a10d879c18f35d5481e7e9e5dca1e83067723ee20b5\n\n  original_bytes:\n",
+      "before": "  original_bytes:\n",
+      "label": "complete observer upload then final same-clock check"
+    }
+  ],
+  "implementation": {
+    "cleanup_seconds": 3,
+    "compiler": "d3e2c90173cf733e42b299d0c4274df4b593a12f",
+    "current_F23_R9_qualified": false,
+    "files": {
+      "gate.py": {
+        "bytes": 28011,
+        "git_blob": "d64864b5f1598c1319918e3423016dce0fbcee89",
+        "sha256": "94791a539d0150729e5014667a3547626156912fd180f0d242375de3bc814301"
+      },
+      "gate_contract.py": {
+        "bytes": 15796,
+        "git_blob": "f031eab05dea1dce7d69c5eac183ff1ba2f0aae2",
+        "sha256": "11ca78e978ea357882c3d6dd28eeb33c704bfa30b8c981bb802b5b20f730d4b3"
+      },
+      "parallel_reader.py": {
+        "bytes": 64081,
+        "git_blob": "b555432dd472c77e385b5acd8cad28bc50cee978",
+        "sha256": "699e5e5f3d179e199a9189e9b4e4ddf16d2606dcd43e19307912f9393c4bdd25"
+      },
+      "plan.json": {
+        "bytes": 267296,
+        "git_blob": "fe70609007ce198d24ba023a87e72f9f96fb04d8",
+        "sha256": "6aa571f647e073697c54ace164be7baaa1bdfbd457f78b4201ba783de386f8c0"
+      },
+      "reader_profile.py": {
+        "bytes": 10657,
+        "git_blob": "22a823122a8cb0589d624fa3ee82ae235cf62349",
+        "sha256": "9f2566b873d29490782bbf7e7cfeafd40ba1831502849c04f15bfebf5830779f"
+      }
+    },
+    "invocation": "47239181793-1",
+    "original_job_seconds": 900,
+    "profile": "hepta.runtime.original-reader-pair.r8-job900.v1",
+    "runtime": "6f91f697f1025281f428267b1a871d46bc71fdec",
+    "runtime_tree": "16636b86ff8632d18444d9ff1b61c54b88cd8726",
+    "schema": "hepta.runtime.r8-original-reader-job900.implementation.v1"
+  },
+  "manifest": {
+    "bytes": 1447,
+    "git_blob": "ed58c0ea9f1048606c51aaa6594fe9aefc25fee2",
+    "sha256": "87b58e697d4f4c2166522a10d879c18f35d5481e7e9e5dca1e83067723ee20b5"
+  },
+  "new_timeout_lines": [
+    "    timeout-minutes: 5",
+    "    timeout-minutes: 10",
+    "    timeout-minutes: 5",
+    "    timeout-minutes: 15",
+    "    timeout-minutes: 60",
+    "    timeout-minutes: 360",
+    "    timeout-minutes: 5"
+  ],
+  "original_timeout_lines": [
+    "    timeout-minutes: 5",
+    "    timeout-minutes: 10",
+    "    timeout-minutes: 5",
+    "    timeout-minutes: 15",
+    "    timeout-minutes: 60",
+    "    timeout-minutes: 360",
+    "    timeout-minutes: 5"
+  ],
+  "schema": "hepta.runtime.r8-original900.exact-workflow-successor.v1",
+  "status": "SOURCE_ONLY_NOT_RUN",
+  "whole_forward_inverse_equal": true,
+  "workflow_path": ".github/workflows/r8-original-artifact-continuation.yml"
+}
