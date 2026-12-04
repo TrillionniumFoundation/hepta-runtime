@@ -70,7 +70,7 @@ def git(root, *args):
 
 def read_sources(root):
     result = {}
-    rows = git(root, "ls-tree", "-r", "-z", "HEAD", "--", "src").split(b"\0")
+    rows = git(root, "ls-tree", "-r", "-z", "HEAD", "--", "src", "Cargo.toml", "Cargo.lock", "rustfmt.toml").split(b"\0")
     for row in rows:
         if not row:
             continue

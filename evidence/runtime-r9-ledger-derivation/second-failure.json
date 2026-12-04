@@ -1,0 +1,37 @@
+{
+  "schema": "hepta.runtime.r9-ledger-preflight-failure.v1",
+  "delivery": "d028a93b0e6e0cf4d0507548e815ad2b954b1b1e",
+  "run": 47263167496,
+  "job": 144807377222,
+  "raw_job_log_blob": "6ad567af108fd9a3ffc392947db6a387c0af93cb",
+  "full_report": {
+    "failure": "Traceback (most recent call last):\n  File \"/home/runner/work/hepta-runtime/hepta-runtime/preparation/.github/scripts/runtime_r9_ledger_derivation.py\", line 171, in main\n    before = read_sources(root)\n             ^^^^^^^^^^^^^^^^^^\n  File \"/home/runner/work/hepta-runtime/hepta-runtime/preparation/.github/scripts/runtime_r9_ledger_derivation.py\", line 96, in read_sources\n    require(len(result) == 515, \"complete race-fix source extent changed\")\n  File \"/home/runner/work/hepta-runtime/hepta-runtime/preparation/.github/scripts/runtime_r9_ledger_derivation.py\", line 53, in require\n    raise ValueError(reason)\nValueError: complete race-fix source extent changed\n",
+    "installed_image_qualified": false,
+    "original_runtime_19_gates_qualified": false,
+    "product": "7e85dbfa7aff2c99fad1c2cb31ea9f7c9ee9d9d7",
+    "product_tree": "56ba60340e704d531c0dda8851136f31e9100d14",
+    "production_activated": false,
+    "schema": "hepta.runtime.r9-ledger-projection-preflight.v1",
+    "status": "FAIL",
+    "upstream_behavior_parity_claimed": false
+  },
+  "artifact": {
+    "id": 15807133100,
+    "bytes": 610,
+    "sha256": "b24cb965045b560ba9f4c35951db3c85dc67b6cac9e20ee4fd35b32e2bf4bf0f"
+  },
+  "actual_failure_scope": "preflight inventoried only 512 src entries against original 515-source guard extent; original scope is src + Cargo.toml + Cargo.lock + rustfmt.toml; original 29 and mapping not yet run",
+  "independent_source_extent": {
+    "git_tree": "8bff88d3c3a6ba43b00d61398b64530d2278c607",
+    "tree_truncated": false,
+    "src_blobs": 512,
+    "original_full_capture": "156b068a676f5816bafd6d65ddb8627f2b2d96ca",
+    "original_source_files": 515,
+    "non_src": [
+      "Cargo.lock",
+      "Cargo.toml",
+      "rustfmt.toml"
+    ]
+  },
+  "fix": "Include exact original three source/build configuration files in physical before/after inventory; original 515 guard preserved; no product or frozen ledger changed"
+}
