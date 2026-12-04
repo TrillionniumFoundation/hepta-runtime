@@ -1,0 +1,3 @@
+# Public diagnostic projection
+
+The two public RESULT documents retain the observed return codes, durations, complete source pins, source-stability comparisons and original stream hashes. They omit the local absolute command prefixes and bind the complete private original RESULT bytes by size, SHA-256 and Git blob identity. The first stderr is explicitly a projection replacing two local directory prefixes with named placeholders; all other bytes, including the original EPERM failure and counts, remain unchanged. The second stderr and the empty stdout are the complete original bytes. Original RESULT and stderr files remain unmodified in the private task evidence. No successful socket execution, materializer benchmark, native product execution or qualification is claimed.

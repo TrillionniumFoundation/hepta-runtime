@@ -1,0 +1,111 @@
+{
+  "complete_original_fixture_functions": [
+    {
+      "name": "require",
+      "sha256": "c40d3ac8196e4ffcd6b0aab606bca6595c6543ec0f53f3274de08d4dd26b8445",
+      "whole_function_bytes": 80,
+      "whole_source_equal": true
+    },
+    {
+      "name": "pin",
+      "sha256": "39fa2a2ed7fa2559e6dc8cc0239fd150871b6bfccdacaaeb2f42d21d2f14421a",
+      "whole_function_bytes": 185,
+      "whole_source_equal": true
+    },
+    {
+      "name": "regular",
+      "sha256": "eb03e2c87e2d98d1434f214127b80b58626013ed2511880a8dfad111fdde15e8",
+      "whole_function_bytes": 415,
+      "whole_source_equal": true
+    },
+    {
+      "name": "identity",
+      "sha256": "0f310ba879a246993d66f03fcab41c05ccb6d6fed0e51d409a6f0d2db5803e62",
+      "whole_function_bytes": 99,
+      "whole_source_equal": true
+    },
+    {
+      "name": "file_names",
+      "sha256": "83edf2b63b9faa45634159eade3fa92c03690b5ec8f5d7a3cf31331a7056aadb",
+      "whole_function_bytes": 695,
+      "whole_source_equal": true
+    },
+    {
+      "name": "snapshot",
+      "sha256": "a30a371dbb031fde95537d3b2d923f30b8219089051db2e90f917062422caa2f",
+      "whole_function_bytes": 88,
+      "whole_source_equal": true
+    }
+  ],
+  "findings": [
+    "Every call hashes every selected regular file completely with fresh SHA256 and Git blob SHA1 state; no digest/result persists across calls.",
+    "The originally observed file size, one extra EOF byte, and full fstat plus pathname stamp reject truncation, growth and substitutions around each complete read.",
+    "Every ancestor is opened directory-relative with O_NOFOLLOW; selected files and directories also use O_NOFOLLOW. A FIFO swapped in before open cannot block due to O_NONBLOCK and ordinary-type admission.",
+    "Selected directory names and complete physical stamps are retained and checked; terminal traversal reopens every selected file and directory and compares original stamps.",
+    "Absolute lexical root validation and initial/terminal complete ancestor identity vectors prevent a changed root or ancestor alias from silently selecting another tree.",
+    "Outside-source ancestor sibling timestamps and link counts are not frozen, so independent sibling output creation remains possible; ancestor identity/type/permissions/ownership remain frozen.",
+    "Selection matches the original six complete pure functions: .pyc files/cache descendants ignored; ordinary .pyc directories still traversed; explicit root files keep their own original rule; absent top-level/dangling/ELOOP omission retained and rechecked.",
+    "Hardlinks were permitted in the original domain and remain admitted; complete nlink/ctime/identity stamps still participate in mutation checks.",
+    "Descriptors are closed on normal and refusal paths; real finite controls cover EIO, replacement, ABA, ancestor redirection, prior-file changes and 258 files under 48 descriptors.",
+    "No caller or historical qualification is selected implicitly; the owning integration must bind helper bytes and an explicit retained-to-current source relationship.",
+    "This is bounded sequential filesystem observation, not an atomic filesystem snapshot or a claim to defeat a privileged adversary. Full original source-domain equality, installed campaign outcome and measured speed remain separate gates."
+  ],
+  "observed_original_finite_controls": {
+    "actual_socket_fixture_executed": false,
+    "elapsed_ns": 269856338,
+    "original_streams_complete_and_hash_equal": true,
+    "result": {
+      "bytes": 2254,
+      "git_blob": "d341a7e6f87a08a883f99dc564733e877c72b7d5",
+      "sha256": "408ad762732ec62bbcb4f097efbfbb506d900909dd38368e2c283792fa949f78"
+    },
+    "returncode": 0,
+    "reviewer_reexecuted_controls": false,
+    "skipped": 0,
+    "source_before_after_and_current_equal": true,
+    "stderr": {
+      "bytes": 5427,
+      "git_blob": "a18b96b78183299a50b42b98ff019e3337045398",
+      "sha256": "ad06ce776955aac03e908fc24b871d9681238c7bcc1a9d3c9596e09781c202c1"
+    },
+    "stdout": {
+      "bytes": 0,
+      "git_blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "tests_passed": 37,
+    "tests_run": 37
+  },
+  "reviewer": "root",
+  "schema": "hia.fresh-source-scanner.independent-source-review.v1",
+  "scope": {
+    "active_common_candidate_modified": false,
+    "faster_full_source_materialization_proved": false,
+    "helper_and_tests_full_source_read": true,
+    "historical_reader_modified": false,
+    "new_materializer_executions": 0,
+    "new_model_executions": 0,
+    "new_product_native_executions": 0,
+    "original_common_campaign_passed": false,
+    "original_fifteen_minute_gate_passed": false,
+    "six_original_functions_full_text_equal": true
+  },
+  "source_pins": {
+    "complete_original_inode_reader": {
+      "bytes": 21164,
+      "git_blob": "729e85356bfeeda919bba80e278bf900859d16bf",
+      "sha256": "ab9bcb80d18a9d6a9eba4da46ca26ecdd130ef451dfef2fbfd4a8d68de6c0bfc"
+    },
+    "new_controls": {
+      "bytes": 17836,
+      "git_blob": "5c43510d677a09dc98d00631f8b9f87d5d3d0b33",
+      "sha256": "559fbcbeee303f48a9d73d554fac542aed958ca6cbfbd465d5a8a33f1ced955e"
+    },
+    "new_helper": {
+      "bytes": 12165,
+      "git_blob": "32056899a2a80220598d211c7fbc9077ef2323c9",
+      "sha256": "0979b8d4394f438771e5ba624bf6fba1753d69371bd63a847b0faab3e95e18c2"
+    }
+  },
+  "verdict": "no blocking defect found in the two exact new source files; qualification and integration remain separate"
+}

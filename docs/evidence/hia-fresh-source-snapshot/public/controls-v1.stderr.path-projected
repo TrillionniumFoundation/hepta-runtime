@@ -1,0 +1,50 @@
+test_absent_top_level_broken_symlinks_match_original (__main__.FreshSourceSnapshotControls.test_absent_top_level_broken_symlinks_match_original) ... ok
+test_added_source_name_refused (__main__.FreshSourceSnapshotControls.test_added_source_name_refused) ... ok
+test_added_then_deleted_name_refused (__main__.FreshSourceSnapshotControls.test_added_then_deleted_name_refused) ... ok
+test_cache_subtrees_and_ignored_symlinks_match_original (__main__.FreshSourceSnapshotControls.test_cache_subtrees_and_ignored_symlinks_match_original) ... ok
+test_complete_ordinary_outputs_match_original (__main__.FreshSourceSnapshotControls.test_complete_ordinary_outputs_match_original) ... ok
+test_completed_child_directory_replacement_refused (__main__.FreshSourceSnapshotControls.test_completed_child_directory_replacement_refused) ... ok
+test_dangling_top_level_target_appears_elsewhere_refused (__main__.FreshSourceSnapshotControls.test_dangling_top_level_target_appears_elsewhere_refused) ... ok
+test_descriptor_usage_is_bounded_by_depth_not_file_count (__main__.FreshSourceSnapshotControls.test_descriptor_usage_is_bounded_by_depth_not_file_count) ... ok
+test_existing_ignored_file_bytes_are_outside_hash_domain (__main__.FreshSourceSnapshotControls.test_existing_ignored_file_bytes_are_outside_hash_domain) ... ok
+test_external_sibling_creation_is_permitted (__main__.FreshSourceSnapshotControls.test_external_sibling_creation_is_permitted) ... ok
+test_file_grows_while_reading_refused (__main__.FreshSourceSnapshotControls.test_file_grows_while_reading_refused) ... ok
+test_file_rename_aba_refused (__main__.FreshSourceSnapshotControls.test_file_rename_aba_refused) ... ok
+test_file_replaced_by_identical_bytes_while_held_refused (__main__.FreshSourceSnapshotControls.test_file_replaced_by_identical_bytes_while_held_refused) ... ok
+test_file_truncated_before_remaining_chunks_refused (__main__.FreshSourceSnapshotControls.test_file_truncated_before_remaining_chunks_refused) ... ok
+test_fresh_calls_read_all_bytes_and_do_not_cache_hashes (__main__.FreshSourceSnapshotControls.test_fresh_calls_read_all_bytes_and_do_not_cache_hashes) ... ok
+test_ignored_fifo_is_not_opened (__main__.FreshSourceSnapshotControls.test_ignored_fifo_is_not_opened) ... ok
+test_ignored_name_add_delete_is_explicit_stronger_physical_refusal (__main__.FreshSourceSnapshotControls.test_ignored_name_add_delete_is_explicit_stronger_physical_refusal) ... ok
+test_noncanonical_or_ambiguous_selection_refused (__main__.FreshSourceSnapshotControls.test_noncanonical_or_ambiguous_selection_refused) ... ok
+test_ordinary_directory_required_for_directory_selection (__main__.FreshSourceSnapshotControls.test_ordinary_directory_required_for_directory_selection) ... ok
+test_ordinary_file_required_for_root_file_selection (__main__.FreshSourceSnapshotControls.test_ordinary_file_required_for_root_file_selection) ... ok
+test_previously_hashed_file_changed_before_terminal_refused (__main__.FreshSourceSnapshotControls.test_previously_hashed_file_changed_before_terminal_refused) ... ok
+test_pyc_directories_keep_non_pyc_descendants (__main__.FreshSourceSnapshotControls.test_pyc_directories_keep_non_pyc_descendants) ... ok
+test_root_ancestor_redirected_during_read_refused (__main__.FreshSourceSnapshotControls.test_root_ancestor_redirected_during_read_refused) ... ok
+test_root_files_do_not_apply_descendant_cache_filter (__main__.FreshSourceSnapshotControls.test_root_files_do_not_apply_descendant_cache_filter) ... ok
+test_root_replaced_with_same_complete_bytes_refused (__main__.FreshSourceSnapshotControls.test_root_replaced_with_same_complete_bytes_refused) ... ok
+test_root_under_cache_still_selects_root_files (__main__.FreshSourceSnapshotControls.test_root_under_cache_still_selects_root_files) ... ok
+test_same_inode_full_byte_aba_refused (__main__.FreshSourceSnapshotControls.test_same_inode_full_byte_aba_refused) ... ok
+test_same_inode_write_and_mtime_restoration_refused (__main__.FreshSourceSnapshotControls.test_same_inode_write_and_mtime_restoration_refused) ... ok
+test_selected_cache_directory_has_empty_descendant_domain (__main__.FreshSourceSnapshotControls.test_selected_cache_directory_has_empty_descendant_domain) ... ok
+test_selected_fifo_and_socket_refused_without_blocking (__main__.FreshSourceSnapshotControls.test_selected_fifo_and_socket_refused_without_blocking) ... ERROR
+test_selected_nested_dangling_symlink_refused (__main__.FreshSourceSnapshotControls.test_selected_nested_dangling_symlink_refused) ... ok
+test_selected_valid_top_level_symlink_refused (__main__.FreshSourceSnapshotControls.test_selected_valid_top_level_symlink_refused) ... ok
+test_source_ancestor_symlink_refused (__main__.FreshSourceSnapshotControls.test_source_ancestor_symlink_refused) ... ok
+test_source_file_mode_changed_refused (__main__.FreshSourceSnapshotControls.test_source_file_mode_changed_refused) ... ok
+
+======================================================================
+ERROR: test_selected_fifo_and_socket_refused_without_blocking (__main__.FreshSourceSnapshotControls.test_selected_fifo_and_socket_refused_without_blocking)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<study-source>/.github/scripts/test_hia_fresh_source_snapshot.py", line 217, in test_selected_fifo_and_socket_refused_without_blocking
+    endpoint = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "<python-stdlib>/socket.py", line 233, in __init__
+    _socket.socket.__init__(self, family, type, proto, fileno)
+PermissionError: [Errno 1] Operation not permitted
+
+----------------------------------------------------------------------
+Ran 34 tests in 0.138s
+
+FAILED (errors=1)
