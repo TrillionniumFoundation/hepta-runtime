@@ -970,7 +970,16 @@ pub(super) async fn execute(tool: &str, arguments: Value, workdir: &Path) -> Res
 	let original_operation = admit_operation(&prepared, &raw).await?;
 	#[cfg(not(target_os = "linux"))]
 	let original_operation = operation(&prepared, &raw)?;
-	match crate::native::observe_terminal_output(&prepared.params, MAX_WORKER_BYTES).await {
+	let expected_job_id = original_operation["job_id"]
+		.as_str()
+		.context("original HIA operation omitted its bound job ID")?;
+	match crate::native::observe_bound_terminal_output(
+		&prepared.params,
+		expected_job_id,
+		MAX_WORKER_BYTES,
+	)
+	.await
+	{
 		Ok(Some(output)) => {
 			if !output.matches_request(&prepared.params)?
 				|| output.job_id() != original_operation["job_id"]

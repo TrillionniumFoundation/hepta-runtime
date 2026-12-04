@@ -14,6 +14,21 @@ const PRIVATE_ERROR: &str = "fixture-private-token-and-SSH-stderr";
 
 #[derive(Clone, Copy)]
 enum Case {
+	InitialLookupMissing,
+	InitialStatusUnavailable,
+	InitialOwnerUnknown,
+	InitialEffectUnknown,
+	InitialOutcomeUnknown,
+	InitialNonAuthoritative,
+	InitialLaunchUnknown,
+	InitialJobChanged,
+	InitialRunning,
+	InitialActivating,
+	InitialStateMissing,
+	InitialUnknownState,
+	InitialNullState,
+	InitialNullStatus,
+	CompleteUncertainLaunch,
 	Complete,
 	PageTimeout,
 	PageCorruption,
@@ -55,6 +70,17 @@ async fn fixture(
 	Arc<Calls>,
 	ProcessStartParams,
 ) {
+	fixture_with_job(case, None).await
+}
+
+async fn fixture_with_job(
+	case: Case,
+	expected_job_id: Option<&str>,
+) -> (
+	Result<Option<NativeTerminalOutput>>,
+	Arc<Calls>,
+	ProcessStartParams,
+) {
 	let original: ProcessStartParams = serde_json::from_value(json!({
 		"host":"x230","executable":"/usr/bin/python3", "args":["original-read"],
 		"idempotency_key":"original-read-key", "stdin":"same-original-request\n"
@@ -67,7 +93,7 @@ async fn fixture(
 	.unwrap();
 	let envelope = json!({
 		"observation_only":true,"reused":true,"retried_launch":false,"launch":null,
-		"job":{"id":JOB,"host":original.host,"idempotency_key":original.idempotency_key,
+		"job":{"id":JOB,"launch_state":"launched","host":original.host,"idempotency_key":original.idempotency_key,
 			"request_digest":jobs::request_digest(&original).unwrap(),"ssh_target":host.ssh_target,
 			"remote_job_dir":format!("/srv/original-state/jobs/{JOB}"),
 			"execution_mode":host.execution_mode,"executable":original.executable,
@@ -91,6 +117,51 @@ async fn fixture(
 		assert!(index < 2, "original lookup was retried");
 		let mut envelope = envelope.clone();
 		async move {
+			if matches!(case, Case::CompleteUncertainLaunch) {
+				envelope["job"]["launch_state"] = json!("launch_unknown");
+			}
+			if index == 0 {
+				match case {
+					Case::InitialLookupMissing => return Ok(None),
+					Case::InitialStatusUnavailable => {
+						envelope["status"] = json!({"job_id":JOB,"state":"status_unavailable",
+							"outcome":"unknown","status_authoritative":false,"automatic_retry":false});
+					}
+					Case::InitialOwnerUnknown => {
+						envelope["status"]["state"] = json!("owner_unknown");
+					}
+					Case::InitialEffectUnknown => {
+						envelope["status"]["effect_outcome"] = json!("unknown");
+					}
+					Case::InitialOutcomeUnknown => {
+						envelope["status"]["outcome"] = json!("unknown");
+					}
+					Case::InitialNonAuthoritative => {
+						envelope["status"]["status_authoritative"] = json!(false);
+					}
+					Case::InitialLaunchUnknown => {
+						envelope["job"]["launch_state"] = json!("launch_unknown");
+						envelope["status"]["state"] = json!("running");
+					}
+					Case::InitialJobChanged => {
+						envelope["job"]["id"] = json!("replacement");
+						envelope["job"]["remote_job_dir"] =
+							json!("/srv/original-state/jobs/replacement");
+						envelope["status"] = json!({"job_id":"replacement","state":"running"});
+					}
+					Case::InitialRunning => envelope["status"]["state"] = json!("running"),
+					Case::InitialActivating => envelope["status"]["state"] = json!("activating"),
+					Case::InitialStateMissing => {
+						envelope["status"].as_object_mut().unwrap().remove("state");
+					}
+					Case::InitialUnknownState => {
+						envelope["status"]["state"] = json!("future-owner-state")
+					}
+					Case::InitialNullState => envelope["status"]["state"] = Value::Null,
+					Case::InitialNullStatus => envelope["status"] = Value::Null,
+					_ => {}
+				}
+			}
 			if index == 1 {
 				match case {
 					Case::FinalLookupMissing => return Ok(None),
@@ -144,8 +215,15 @@ async fn fixture(
 	};
 	// No global runtime initialization and no execute/start callback exist in
 	// this fixture. The unchanged production entry test also counts SSH launches.
-	let result =
-		observe_terminal_output_with(&original, 512 * 1024, || Ok(&host), observe, read).await;
+	let result = observe_terminal_output_with(
+		&original,
+		512 * 1024,
+		expected_job_id,
+		|| Ok(&host),
+		observe,
+		read,
+	)
+	.await;
 	(result, calls, original)
 }
 
@@ -366,4 +444,108 @@ fn diagnostic_is_bounded_even_for_four_failures_and_never_formats_the_source() {
 	assert!(!public.contains(PRIVATE_ERROR));
 	let forged_text = anyhow!("deadline timeout expired {PRIVATE_ERROR}");
 	assert_eq!(Cause::transport(&forged_text), Cause::Unavailable);
+}
+
+#[tokio::test]
+async fn bound_original_job_cannot_hide_fresh_owner_uncertainty_as_pending() {
+	for (case, stage, cause) in [
+		(
+			Case::InitialLookupMissing,
+			Stage::InitialLookup,
+			Cause::Unavailable,
+		),
+		(
+			Case::InitialJobChanged,
+			Stage::InitialBinding,
+			Cause::BindingMismatch,
+		),
+		(
+			Case::InitialStatusUnavailable,
+			Stage::InitialPublication,
+			Cause::Unavailable,
+		),
+		(
+			Case::InitialOwnerUnknown,
+			Stage::InitialPublication,
+			Cause::Unavailable,
+		),
+		(
+			Case::InitialEffectUnknown,
+			Stage::InitialPublication,
+			Cause::Unavailable,
+		),
+		(
+			Case::InitialOutcomeUnknown,
+			Stage::InitialPublication,
+			Cause::Unavailable,
+		),
+		(
+			Case::InitialNonAuthoritative,
+			Stage::InitialPublication,
+			Cause::Unavailable,
+		),
+		(
+			Case::InitialLaunchUnknown,
+			Stage::InitialPublication,
+			Cause::Unavailable,
+		),
+	] {
+		let (result, calls, _) = fixture_with_job(case, Some(JOB)).await;
+		let error = result.err().unwrap();
+		let failure = error.downcast_ref::<Failure>().unwrap();
+		assert_eq!((failure.stage, failure.cause), (stage, cause));
+		assert_eq!(calls.lookups.load(Ordering::SeqCst), 1);
+		assert!(calls.pages.lock().unwrap().is_empty());
+	}
+}
+
+#[tokio::test]
+async fn bound_running_job_and_unbound_unknown_keep_their_pending_semantics() {
+	for case in [Case::InitialLookupMissing, Case::InitialStatusUnavailable] {
+		let (result, calls, _) = fixture(case).await;
+		assert!(result.unwrap().is_none());
+		assert_eq!(calls.lookups.load(Ordering::SeqCst), 1);
+		assert!(calls.pages.lock().unwrap().is_empty());
+	}
+	let (result, calls, _) = fixture_with_job(Case::InitialRunning, Some(JOB)).await;
+	assert!(result.unwrap().is_none());
+	assert_eq!(calls.lookups.load(Ordering::SeqCst), 1);
+	assert!(calls.pages.lock().unwrap().is_empty());
+}
+
+#[tokio::test]
+async fn bound_owner_state_shape_cannot_fall_back_to_an_old_accepted_observation() {
+	for (case, cause) in [
+		(Case::InitialStateMissing, Cause::PublicationInvalid),
+		(Case::InitialUnknownState, Cause::Unavailable),
+		(Case::InitialNullState, Cause::PublicationInvalid),
+		(Case::InitialNullStatus, Cause::PublicationInvalid),
+	] {
+		let (result, calls, _) = fixture_with_job(case, Some(JOB)).await;
+		let error = result.err().unwrap();
+		let failure = error.downcast_ref::<Failure>().unwrap();
+		assert_eq!(
+			(failure.stage, failure.cause),
+			(Stage::InitialPublication, cause)
+		);
+		assert_eq!(calls.lookups.load(Ordering::SeqCst), 1);
+		assert!(calls.pages.lock().unwrap().is_empty());
+	}
+	// The original public API continues to use None for a nonterminal state.
+	let (result, _, _) = fixture(Case::InitialUnknownState).await;
+	assert!(result.unwrap().is_none());
+	let (result, _, _) = fixture_with_job(Case::InitialActivating, Some(JOB)).await;
+	assert!(result.unwrap().is_none());
+}
+
+#[tokio::test]
+async fn bound_complete_terminal_witness_resolves_an_old_uncertain_launch() {
+	let (result, calls, original) =
+		fixture_with_job(Case::CompleteUncertainLaunch, Some(JOB)).await;
+	let output = result.unwrap().unwrap();
+	assert!(output.matches_request(&original).unwrap());
+	assert_eq!(output.job_id(), JOB);
+	assert_eq!(output.outcome(), NativeJobOutcome::Succeeded);
+	assert_eq!(calls.lookups.load(Ordering::SeqCst), 2);
+	assert_eq!(calls.pages.lock().unwrap().len(), 5);
 }
