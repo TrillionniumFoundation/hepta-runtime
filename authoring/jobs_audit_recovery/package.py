@@ -25,7 +25,9 @@ def main():
     parser.add_argument("--manifest", required=True, type=Path)
     parser.add_argument("--manifest-sha256", required=True)
     parser.add_argument("--output", required=True, type=Path)
-    parser.add_argument("--inspect", action="store_true", help="link the read-only intent diagnostic")
+    modes = parser.add_mutually_exclusive_group()
+    modes.add_argument("--inspect", action="store_true", help="link the read-only intent diagnostic")
+    modes.add_argument("--export", action="store_true", help="link the sealed offline evidence exporter")
     args = parser.parse_args()
     manifest_path = args.manifest.absolute()
     manifest = json.loads(load_pinned(manifest_path, args.manifest_sha256))
@@ -34,8 +36,12 @@ def main():
             "hepta.runtime.native-module.v1", "hepta.runtime.borrowed-bytes.linux-x86_64.v1",
             "history.v1", "original_native_cold_admission", "module.image.bin", None):
         raise ValueError("requires an admitted Linux x86-64 native callable module")
-    target = "jobs_audit_inspection" if args.inspect else "jobs_audit_recovery"
-    executable_name = "hia-audit-inspect" if args.inspect else "hia-audit-recover"
+    if args.export:
+        target, executable_name = "jobs_audit_export", "hia-audit-export"
+    elif args.inspect:
+        target, executable_name = "jobs_audit_inspection", "hia-audit-inspect"
+    else:
+        target, executable_name = "jobs_audit_recovery", "hia-audit-recover"
     source = load_pinned(args.authored / f"{target}.hepta", manifest["source_sha256"])
     image = load_pinned(manifest_path.parent / "module.image.bin", manifest["image_sha256"])
     author = json.loads((args.authored / "AUTHOR.json").read_bytes())
@@ -50,11 +56,13 @@ def main():
     (output / "module.image.bin").write_bytes(image)
     (output / "kernel.S").write_bytes(kernel_bytes)
     assembler = ["as", "--64"]
-    if args.inspect:
+    if args.inspect or args.export:
         effect = "inspect_effect.S"
         effect_hash = author["source_inputs"][f"authoring/jobs_audit_recovery/{effect}"]["sha256"]
         (output / effect).write_bytes(load_pinned(HERE / effect, effect_hash))
         assembler += ["--defsym", "AUDIT_INSPECTION=1"]
+        if args.export:
+            assembler += ["--defsym", "AUDIT_EXPORT=1"]
     commands = []
 
     def run(argv):
@@ -84,6 +92,9 @@ def main():
     }
     if args.inspect:
         report["read_only_intent_inspection"] = True
+        report["effect_sha256"] = effect_hash
+    if args.export:
+        report["sealed_intent_evidence_export"] = True
         report["effect_sha256"] = effect_hash
     (output / "PACKAGE.json").write_text(json.dumps(report, indent=2, sort_keys=True)+"\n")
     print(json.dumps(report, sort_keys=True))

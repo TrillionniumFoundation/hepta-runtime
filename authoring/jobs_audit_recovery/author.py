@@ -66,11 +66,35 @@ def inspector(hepta, literal):
     return sources, constants, (HERE / "inspect_intent.pseudo", HERE / "inspect_effect.S", journal, timed), (
         str(common.relative_to(hepta)), common_bytes)
 
+def exporter(inspection_source):
+    path = HERE / "export_evidence.pseudo"
+    # Reuse the same probe and its exact alias verification branch. Only
+    # replace the terminal response with the private export state machine.
+    report = functions(HERE / "inspect_intent.pseudo")["inspect_report"]
+    alias_verification = "        return start_stream_scan(o,w)"
+    header_verification = "        return directory_next(o,w)\n    if phase>=20"
+    if any(inspection_source.count(anchor) != 1 for anchor in (report, alias_verification, header_verification)):
+        raise ValueError("inspect/export source anchors differ")
+    inspection_source = inspection_source.replace(report, "").replace(
+        alias_verification, "        put(w,ALIAS_VERIFIED,1)\n" + alias_verification).replace(
+        header_verification, "        put(w,HEADER_BOUND,1)\n" + header_verification)
+    constants = {
+        "ALIAS_VERIFIED": 1496, "OUTPUT_READY": 1504, "OUTPUT_DEV": 1512, "OUTPUT_INO": 1520,
+        "MARKER_KIND": 1528, "MARKER_BYTES": 1536, "ALIAS_BYTES": 1544, "ARCHIVE_BYTES": 1552,
+        "COMPARE_MODE": 1560, "SECTION": 1568, "SECTION_OFFSET": 1576, "BUNDLE_OFFSET": 1584,
+        "CHUNK_BUFFER": 1592, "CHUNK_SIZE": 1600, "CHUNK_DONE": 1608, "HEADER_BOUND": 1616,
+        "BUNDLE_HEADER": 3072, "BUNDLE_HEADER_SIZE": 256, "VERIFY_BUFFER": 8192,
+        "MAX_AUDIT": 64 * 1024 * 1024, "MAX_MARKER": 1024 * 1024,
+    }
+    return [path.read_text(), inspection_source], constants, path
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--hepta", required=True, type=Path)
     parser.add_argument("--output", required=True, type=Path)
-    parser.add_argument("--inspect", action="store_true", help="author the read-only intent diagnostic")
+    modes = parser.add_mutually_exclusive_group()
+    modes.add_argument("--inspect", action="store_true", help="author the read-only intent diagnostic")
+    modes.add_argument("--export", action="store_true", help="author the sealed offline evidence exporter")
     args = parser.parse_args()
     support_path = ROOT / "authoring/public_publication_v1/source_support.py"
     audit = ROOT / "authoring/jobs_audit_event"
@@ -96,12 +120,18 @@ def main():
                  "EFFECT": 16, "AGAIN": 17, "SIGN": 1 << 63,
                  "NEG2": (1 << 64) - 2, "NEG4": (1 << 64) - 4}
     extra = {}
-    if args.inspect:
+    if args.inspect or args.export:
         sources, inspection, extra_inputs, (common_name, common_bytes) = inspector(args.hepta, author.literal)
         request, response, target = "HIAIRQ01", "HIAIRW01", "jobs_audit_inspection"
         constants.update(inspection, JOURNAL=support.WORD("HIAAI001"))
         inputs += extra_inputs
         extra[common_name] = support.identity(common_bytes)
+        if args.export:
+            prefix, extension, export_input = exporter(sources[0])
+            sources = [*prefix, *sources[1:]]
+            constants.update(extension, BUNDLE_MAGIC=support.WORD("HIAEVA01"))
+            request, response, target = "HIAEFQ01", "HIAEFW01", "jobs_audit_export"
+            inputs += (export_input,)
     else:
         sources = [recovery_path.read_text()]
     pseudo = "\n\n".join((*sources, *common_sources))

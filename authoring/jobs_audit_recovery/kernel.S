@@ -7,7 +7,11 @@
 .equ FRAME_BYTES,128
 .equ WORK_BYTES,16384
 .ifdef AUDIT_INSPECTION
+.ifdef AUDIT_EXPORT
+.equ RESPONSE_MAGIC,0x3130574645414948  /* HIAEFW01 */
+.else
 .equ RESPONSE_MAGIC,0x3130575249414948  /* HIAIRW01 */
+.endif
 .else
 .equ RESPONSE_MAGIC,0x3130575252414948  /* HIARRW01 */
 .endif
@@ -62,7 +66,11 @@ advance:
     cmp eax, 2
     je refusal
 .ifdef AUDIT_INSPECTION
+.ifdef AUDIT_EXPORT
+    test eax, eax
+.else
     cmp eax, 8
+.endif
 .else
     cmp eax, 4
 .endif
