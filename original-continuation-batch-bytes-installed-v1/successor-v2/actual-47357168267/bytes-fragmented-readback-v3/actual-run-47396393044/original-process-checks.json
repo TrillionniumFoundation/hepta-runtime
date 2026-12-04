@@ -1,0 +1,2705 @@
+[
+  {
+    "command": [
+      "/home/runner/work/_temp/hia-runtime-native/codec-rust-oracle/target/release/hia-binary-codec-reference"
+    ],
+    "elapsed_seconds": 0.24459022500002447,
+    "exit_code": 0,
+    "name": "binary-codec-rust-compare",
+    "phase": "original_rust_comparison",
+    "stderr_bytes": 0,
+    "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "stdout_bytes": 185,
+    "stdout_sha256": "fd3cf8da4cb9e915a2f308a3c59b9dbdf196be947e577243212421b568903bef",
+    "summary": {
+      "counts": {
+        "operation_1": 28,
+        "operation_10": 5380,
+        "operation_2": 27,
+        "operation_7": 559,
+        "operation_8": 5380,
+        "operation_9": 5380,
+        "stream_digest": 211
+      },
+      "rust_oracle_cases": 16965,
+      "status": "PASS"
+    },
+    "timed_out": false,
+    "timeout_seconds": 90
+  },
+  {
+    "command": [
+      "/home/runner/.cargo/bin/cargo",
+      "build",
+      "--locked",
+      "--release",
+      "--manifest-path",
+      "/home/runner/work/_temp/hia-historical-public58/tests/hia_native/codec_oracle/Cargo.toml",
+      "--target-dir",
+      "/home/runner/work/_temp/hia-runtime-native/codec-rust-oracle/target"
+    ],
+    "elapsed_seconds": 3.276946592999934,
+    "exit_code": 0,
+    "name": "binary-codec-rust-compile",
+    "phase": "original_rust_comparison",
+    "stderr_bytes": 966,
+    "stderr_sha256": "c06f3c914c56c81d9e94652ff8a7f26ffa7fd24ce28dbf280b999fef5cb4091f",
+    "stdout_bytes": 0,
+    "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "timed_out": false,
+    "timeout_seconds": 180
+  },
+  {
+    "command": [
+      "/home/runner/work/_temp/hia-runtime-native/delta-rust-oracle/oracle"
+    ],
+    "elapsed_seconds": 0.07615336300000308,
+    "exit_code": 0,
+    "name": "delta-rust-compare",
+    "phase": "original_rust_comparison",
+    "stderr_bytes": 0,
+    "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "stdout_bytes": 2530734,
+    "stdout_sha256": "76d5f6a9c50ee13d1735020a5802a70501966b85d2a20fa252aeec61e90e074b",
+    "timed_out": false,
+    "timeout_seconds": 60
+  },
+  {
+    "command": [
+      "/home/runner/.rustup/toolchains/1.95.0-x86_64-unknown-linux-gnu/bin/rustc",
+      "-O",
+      "--edition=2021",
+      "-C",
+      "overflow-checks=off",
+      "/home/runner/work/_temp/hia-historical-public58/tests/hia_native/oracle_delta.rs",
+      "-o",
+      "/home/runner/work/_temp/hia-runtime-native/delta-rust-oracle/oracle"
+    ],
+    "elapsed_seconds": 0.3838096109999469,
+    "exit_code": 0,
+    "name": "delta-rust-compile",
+    "phase": "original_rust_comparison",
+    "stderr_bytes": 0,
+    "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "stdout_bytes": 0,
+    "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "timed_out": false,
+    "timeout_seconds": 120
+  },
+  {
+    "command": [
+      "/home/runner/work/_temp/hia-runtime-native/editable-rust-oracle/target/release/hia-editable-original-reference"
+    ],
+    "elapsed_seconds": 1.040929460999962,
+    "exit_code": 0,
+    "name": "editable-content-rust-compare",
+    "phase": "original_rust_comparison",
+    "stderr_bytes": 0,
+    "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "stdout_bytes": 33372572,
+    "stdout_sha256": "0fb989170d57877d131dd2a7fe91d7e33456bfaa5c7afe8d0d38024764dc5c52",
+    "timed_out": false,
+    "timeout_seconds": 60
+  },
+  {
+    "command": [
+      "/home/runner/.cargo/bin/cargo",
+      "build",
+      "--locked",
+      "--release",
+      "--manifest-path",
+      "/home/runner/work/_temp/hia-historical-public58/tests/hia_native/editable_oracle/Cargo.toml",
+      "--target-dir",
+      "/home/runner/work/_temp/hia-runtime-native/editable-rust-oracle/target"
+    ],
+    "elapsed_seconds": 0.8168005310000126,
+    "exit_code": 0,
+    "name": "editable-content-rust-compile",
+    "phase": "original_rust_comparison",
+    "stderr_bytes": 308,
+    "stderr_sha256": "4511ddeaa627db826a9314462dd330374c9a96a8b875759214809ffdc520462f",
+    "stdout_bytes": 0,
+    "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "timed_out": false,
+    "timeout_seconds": 180
+  },
+  {
+    "command": [
+      "/home/runner/work/_temp/hia-native-python/bin/python3",
+      "-I",
+      "-B",
+      "/home/runner/work/_temp/hia-runtime-native.filesystem-hex-v1/tests/hia_native/test_filesystem_public_original.py",
+      "--output",
+      "/home/runner/work/_temp/hia-runtime-native",
+      "--rustc",
+      "/home/runner/.rustup/toolchains/1.95.0-x86_64-unknown-linux-gnu/bin/rustc",
+      "--cargo",
+      "/home/runner/.rustup/toolchains/1.95.0-x86_64-unknown-linux-gnu/bin/cargo",
+      "--strace",
+      "/usr/bin/strace"
+    ],
+    "elapsed_seconds": 53.67527966799992,
+    "exit_code": 0,
+    "name": "filesystem-public-original",
+    "phase": "original_rust_comparison",
+    "stderr_bytes": 0,
+    "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "stdout_bytes": 2799,
+    "stdout_sha256": "dbfdb30c64dd92bf4a338df0283e78104748916ceec45518c340a58e66d577d8",
+    "summary": {
+      "actual_processes": 32,
+      "actual_rust_replays": 28,
+      "all_paths_equal_to_native_inputs": true,
+      "binary": {
+        "bytes": 4680016,
+        "path": "/home/runner/work/_temp/hia-runtime-native/filesystem-public/original/target/release/hepta-filesystem-sdk-original",
+        "sha256": "a81f401c006c3c8aee5717aea4fee0534b886b47fc28ee1b6c3d90df01b8fb9b"
+      },
+      "cargo_executable": {
+        "bytes": 42185192,
+        "captured_file": "tool-cargo.bin",
+        "path": "/home/runner/.rustup/toolchains/1.95.0-x86_64-unknown-linux-gnu/bin/cargo",
+        "resolved_path": "/home/runner/.rustup/toolchains/1.95.0-x86_64-unknown-linux-gnu/bin/cargo",
+        "sha256": "841072d1d92f9e841d9ba5b0814182a0adf064acf4527cd120967b7bc49dcb66"
+      },
+      "compiler_sysroot": "/home/runner/.rustup/toolchains/1.95.0-x86_64-unknown-linux-gnu",
+      "elapsed_seconds": 53.59712681399992,
+      "fixture_root": "/home/runner/work/_temp/hia-runtime-native/filesystem-public/native/fixtures",
+      "fresh_locked_builds": 1,
+      "monotonic_finished_ns": 992699837104,
+      "monotonic_started_ns": 939102709173,
+      "native_admission": {
+        "bytes": 2351817,
+        "path": "/home/runner/work/_temp/hia-runtime-native/filesystem-public/NATIVE-ADMISSION.json",
+        "sha256": "d8f220fb767d2ad78e8a04c9a6a114083f8e1a7f216c56753a1fbe23015d5261"
+      },
+      "native_capture_read_root": "/home/runner/work/_temp/hia-runtime-native/filesystem-public/native",
+      "native_capture_root": "/home/runner/work/_temp/hia-runtime-native/filesystem-public/native",
+      "native_comparison_executed": false,
+      "native_producer_admission_is_separate": true,
+      "new_native_calls": 0,
+      "original_counts": {
+        "cases": 332,
+        "complete_method_body_bytes": 8411206,
+        "handler": 221,
+        "helper": 123,
+        "invalidations": 24,
+        "metadata_errors": 1,
+        "outer": 321,
+        "private_controls": 9,
+        "public_calls": 323,
+        "string_errors": 182,
+        "string_successes": 39,
+        "transport_response": 322,
+        "transport_write-error": 1,
+        "typed_errors": 100
+      },
+      "original_scenarios": 28,
+      "reference_source_root": "/home/runner/work/_temp/hia-runtime-native/filesystem-public/reference-source",
+      "response_path_string_substitutions": 0,
+      "rustc_executable": {
+        "bytes": 644784,
+        "captured_file": "tool-rustc.bin",
+        "path": "/home/runner/.rustup/toolchains/1.95.0-x86_64-unknown-linux-gnu/bin/rustc",
+        "resolved_path": "/home/runner/.rustup/toolchains/1.95.0-x86_64-unknown-linux-gnu/bin/rustc",
+        "sha256": "bff349e72704ff70bc08a234a3847338e797065bbedde5e556808bc87b7bf7c6"
+      },
+      "schema": "hepta.runtime.filesystem-sdk-followup-original-capture.v1",
+      "status": "ORIGINAL_EXECUTION_COMPLETE",
+      "strace_executable": {
+        "bytes": 2087432,
+        "captured_file": "tool-strace.bin",
+        "path": "/usr/bin/strace",
+        "resolved_path": "/usr/bin/strace",
+        "sha256": "28f957c227012de0b18d1bd7fff2d396cb693ea60ed8013be68de071e84b5001"
+      },
+      "target_rustc_info": {
+        "bytes": 1040,
+        "sha256": "c559c6e581fa6952c957541c56bd773ce4a13e2951cf3c372a621758df1bc942"
+      },
+      "version_processes": 3
+    },
+    "timed_out": false,
+    "timeout_seconds": 180
+  },
+  {
+    "command": [
+      "/home/runner/work/_temp/hia-runtime-native/endpoint-rust-oracle/target/release/hia-line-endpoint-reference"
+    ],
+    "elapsed_seconds": 0.017203170000016144,
+    "exit_code": 0,
+    "name": "line-endpoint-rust-compare",
+    "phase": "original_rust_comparison",
+    "stderr_bytes": 0,
+    "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "stdout_bytes": 43,
+    "stdout_sha256": "3962847ef2bae1eae83f011d1fdd46bcd2da8d717041e3d14b5244b5c900d7a3",
+    "summary": {
+      "rust_oracle_cases": 6155,
+      "status": "PASS"
+    },
+    "timed_out": false,
+    "timeout_seconds": 60
+  },
+  {
+    "command": [
+      "/home/runner/.cargo/bin/cargo",
+      "build",
+      "--locked",
+      "--release",
+      "--manifest-path",
+      "/home/runner/work/_temp/hia-historical-public58/tests/hia_native/endpoint_oracle/Cargo.toml",
+      "--target-dir",
+      "/home/runner/work/_temp/hia-runtime-native/endpoint-rust-oracle/target"
+    ],
+    "elapsed_seconds": 2.985702223999965,
+    "exit_code": 0,
+    "name": "line-endpoint-rust-compile",
+    "phase": "original_rust_comparison",
+    "stderr_bytes": 366,
+    "stderr_sha256": "9e216e15f1edd5c9d25a227f8f9461bf4e7248e4ef68d7bf40584d66d90eaf32",
+    "stdout_bytes": 0,
+    "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "timed_out": false,
+    "timeout_seconds": 180
+  },
+  {
+    "command": [
+      "/home/runner/work/_temp/hia-runtime-native/line-verify-rust-oracle/oracle"
+    ],
+    "elapsed_seconds": 0.4387659239999948,
+    "exit_code": 0,
+    "name": "line-verify-rust-compare",
+    "phase": "original_rust_comparison",
+    "stderr_bytes": 0,
+    "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "stdout_bytes": 12105180,
+    "stdout_sha256": "b4eebfc47fe61a9928261e5eecebc212b13511e95b3511e6186c3d7de285108b",
+    "timed_out": false,
+    "timeout_seconds": 60
+  },
+  {
+    "command": [
+      "/home/runner/.rustup/toolchains/1.95.0-x86_64-unknown-linux-gnu/bin/rustc",
+      "-O",
+      "--edition=2021",
+      "-C",
+      "overflow-checks=off",
+      "/home/runner/work/_temp/hia-historical-public58/tests/hia_native/oracle_line_verify.rs",
+      "-o",
+      "/home/runner/work/_temp/hia-runtime-native/line-verify-rust-oracle/oracle"
+    ],
+    "elapsed_seconds": 0.2546975959999713,
+    "exit_code": 0,
+    "name": "line-verify-rust-compile",
+    "phase": "original_rust_comparison",
+    "stderr_bytes": 0,
+    "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "stdout_bytes": 0,
+    "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "timed_out": false,
+    "timeout_seconds": 120
+  },
+  {
+    "command": [
+      "/home/runner/work/_temp/hia-runtime-native/policy-rust-oracle/oracle"
+    ],
+    "elapsed_seconds": 0.06173239600002489,
+    "exit_code": 0,
+    "name": "policy-rust-compare",
+    "phase": "original_rust_comparison",
+    "stderr_bytes": 0,
+    "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "stdout_bytes": 1550158,
+    "stdout_sha256": "7d7147a69f9f2e46543b412726393c54ef5a6fcde20111521f54f40d128bb588",
+    "timed_out": false,
+    "timeout_seconds": 60
+  },
+  {
+    "command": [
+      "/home/runner/.rustup/toolchains/1.95.0-x86_64-unknown-linux-gnu/bin/rustc",
+      "-O",
+      "--edition=2021",
+      "-C",
+      "overflow-checks=off",
+      "/home/runner/work/_temp/hia-historical-public58/tests/hia_native/oracle_policy.rs",
+      "-o",
+      "/home/runner/work/_temp/hia-runtime-native/policy-rust-oracle/oracle"
+    ],
+    "elapsed_seconds": 0.5316558969999505,
+    "exit_code": 0,
+    "name": "policy-rust-compile",
+    "phase": "original_rust_comparison",
+    "stderr_bytes": 805,
+    "stderr_sha256": "52107cb5699314f6e1647d3cdd76dec03d60c91d7d1c484d9adc269da3b630f2",
+    "stdout_bytes": 0,
+    "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "timed_out": false,
+    "timeout_seconds": 120
+  },
+  {
+    "command": [
+      "/home/runner/work/_temp/hia-runtime-native/rust-oracle/oracle"
+    ],
+    "elapsed_seconds": 0.003986588999964624,
+    "exit_code": 0,
+    "name": "runtime-bytes-rust-compare",
+    "phase": "original_rust_comparison",
+    "stderr_bytes": 0,
+    "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "stdout_bytes": 601173,
+    "stdout_sha256": "fefe5fe7a280e077e2dd2d78020dabb35e36720ebb56944e22e78bda5f6d105b",
+    "timed_out": false,
+    "timeout_seconds": 60
+  },
+  {
+    "command": [
+      "/home/runner/.rustup/toolchains/1.95.0-x86_64-unknown-linux-gnu/bin/rustc",
+      "-O",
+      "--edition=2021",
+      "/home/runner/work/_temp/hia-historical-public58/tests/hia_native/oracle_runtime_bytes.rs",
+      "-o",
+      "/home/runner/work/_temp/hia-runtime-native/rust-oracle/oracle"
+    ],
+    "elapsed_seconds": 0.21687678399996457,
+    "exit_code": 0,
+    "name": "runtime-bytes-rust-compile",
+    "phase": "original_rust_comparison",
+    "stderr_bytes": 0,
+    "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "stdout_bytes": 0,
+    "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "timed_out": false,
+    "timeout_seconds": 120
+  },
+  {
+    "command": [
+      "/home/runner/work/_temp/hia-native-python/bin/python3",
+      "-I",
+      "-B",
+      "/home/runner/work/_temp/hia-historical-public58/tests/hia_native/runtime_mcp_oracle/run.py",
+      "--runtime-root",
+      "/home/runner/work/_temp/hia-historical-public58",
+      "--native-output",
+      "/home/runner/work/_temp/hia-runtime-native",
+      "--view-original",
+      "/home/runner/work/_temp/hia-runtime-native/view-call-original",
+      "--workdir-original",
+      "/home/runner/work/_temp/hia-runtime-native/workdir-original",
+      "--output",
+      "/home/runner/work/_temp/hia-runtime-native/runtime-mcp-original"
+    ],
+    "elapsed_seconds": 14.971674865999944,
+    "exit_code": 0,
+    "name": "runtime-mcp-original-replay",
+    "phase": "original_rust_comparison",
+    "stderr_bytes": 0,
+    "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "stdout_bytes": 815,
+    "stdout_sha256": "73ef11f94c972a1a1ba75473cd6ce4216a910f0c7ea2d7528229918c3a9ce9f2",
+    "summary": {
+      "actual_original_replays": 43,
+      "configuration_loader_original_executed": false,
+      "elapsed_seconds": 14.862412887000005,
+      "execution": {
+        "native_output_root": "/home/runner/work/_temp/hia-runtime-native",
+        "output_root": "/home/runner/work/_temp/hia-runtime-native/runtime-mcp-original",
+        "runtime_root": "/home/runner/work/_temp/hia-historical-public58"
+      },
+      "full_native_public_comparison_executed": false,
+      "native_evidence_sha256": "7b147cb40dbe988d0fafe3a55d599eb6da033a1e2f6c44ff6628f61f42fcd85f",
+      "new_native_calls": 0,
+      "new_rust_builds": 0,
+      "original_workdir_handler_executed": true,
+      "schema": "hepta.runtime.mcp-original-supplement.v1",
+      "shared_view_processes": 9,
+      "shared_workdir_processes": 10,
+      "status": "REFERENCE_READY",
+      "whole_runtime_original_executed": false,
+      "whole_view_handler_original_executed": false
+    },
+    "timed_out": false,
+    "timeout_seconds": 180
+  },
+  {
+    "command": [
+      "/home/runner/work/_temp/hia-native-python/bin/python3",
+      "-I",
+      "-B",
+      "/home/runner/work/_temp/hia-historical-public58/tests/hia_native/workdir_oracle/run.py",
+      "--runtime-root",
+      "/home/runner/work/_temp/hia-historical-public58",
+      "--output",
+      "/home/runner/work/_temp/hia-runtime-native/workdir-original",
+      "--cargo",
+      "/home/runner/.rustup/toolchains/1.95.0-x86_64-unknown-linux-gnu/bin/cargo",
+      "--rustc",
+      "/home/runner/.rustup/toolchains/1.95.0-x86_64-unknown-linux-gnu/bin/rustc",
+      "--strace",
+      "/usr/bin/strace"
+    ],
+    "elapsed_seconds": 40.16218488000004,
+    "exit_code": 0,
+    "name": "runtime-mcp-workdir-original",
+    "phase": "original_rust_comparison",
+    "stderr_bytes": 0,
+    "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "stdout_bytes": 452,
+    "stdout_sha256": "fbfb105b287c5512c12e6064da65913aaea825a4b7a2fa0d6688c3d0f8087458",
+    "summary": {
+      "actual_original_rust_replays": 7,
+      "recorded_processes": 10,
+      "status": "REFERENCE_READY",
+      "summary": {
+        "body_bytes": 27117339,
+        "case_steps": 427,
+        "handler_entries": 325,
+        "helper_calls": 26,
+        "kernel_file_and_network_records": 3636,
+        "kernel_markers": 2949,
+        "largest_body_bytes": 16777316,
+        "outer_call_tool_entries": 363,
+        "poison_steps": 1,
+        "private_controls": 10,
+        "public_calls": 373,
+        "render_body_bytes": 18656927,
+        "render_cases": 18,
+        "scenarios": 65
+      }
+    },
+    "timed_out": false,
+    "timeout_seconds": 180
+  },
+  {
+    "command": [
+      "/home/runner/.rustup/toolchains/1.95.0-x86_64-unknown-linux-gnu/bin/rustc",
+      "--version"
+    ],
+    "elapsed_seconds": 0.011302361000048222,
+    "exit_code": 0,
+    "name": "span-raw-value-rustc-version",
+    "phase": "original_rust_comparison",
+    "stderr_bytes": 0,
+    "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "stdout_bytes": 36,
+    "stdout_sha256": "f4d034f5660bb49f22bfcba3f3445be67e25b704c193ff421b53863b4faee148",
+    "timed_out": false,
+    "timeout_seconds": 180
+  },
+  {
+    "command": [
+      "/home/runner/.rustup/toolchains/1.95.0-x86_64-unknown-linux-gnu/bin/cargo",
+      "build",
+      "--locked",
+      "--release",
+      "--manifest-path",
+      "/home/runner/work/_temp/hia-runtime-native/runtime-mcp-raw-value/original/sdk/Cargo.toml",
+      "--target-dir",
+      "/home/runner/work/_temp/hia-runtime-native/runtime-mcp-raw-value/original/sdk/target"
+    ],
+    "elapsed_seconds": 27.370022594000034,
+    "exit_code": 0,
+    "name": "span-sdk-rust-compile",
+    "phase": "original_rust_comparison",
+    "stderr_bytes": 1814,
+    "stderr_sha256": "cbeed48d43f9bbcef9bbd73d85c9cb5ccdb0d4b64d6fc771579a9bcd38a9788c",
+    "stdout_bytes": 0,
+    "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "timed_out": false,
+    "timeout_seconds": 180
+  },
+  {
+    "command": [
+      "/home/runner/work/_temp/hia-runtime-native/runtime-mcp-raw-value/original/sdk/target/release/hepta-workdir-original-oracle"
+    ],
+    "elapsed_seconds": 0.008269532999975127,
+    "exit_code": 0,
+    "name": "span-sdk-rust-replay",
+    "phase": "original_rust_comparison",
+    "stderr_bytes": 0,
+    "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "stdin_bytes": 25564,
+    "stdin_sha256": "2d2989fed66d6dc638615d4770ea6cd96a0c2a7c6dc7a286b0d306d206cd7e2a",
+    "stdout_bytes": 151462,
+    "stdout_sha256": "e47695ce2389817d2e38d63a025ce3cb39c40f70cc889836cdb895de0884fd6d",
+    "timed_out": false,
+    "timeout_seconds": 180
+  },
+  {
+    "command": [
+      "/home/runner/.rustup/toolchains/1.95.0-x86_64-unknown-linux-gnu/bin/cargo",
+      "build",
+      "--locked",
+      "--release",
+      "--manifest-path",
+      "/home/runner/work/_temp/hia-runtime-native/runtime-mcp-raw-value/original/value/Cargo.toml",
+      "--target-dir",
+      "/home/runner/work/_temp/hia-runtime-native/runtime-mcp-raw-value/original/value/target"
+    ],
+    "elapsed_seconds": 3.8586978250000357,
+    "exit_code": 0,
+    "name": "span-value-rust-compile",
+    "phase": "original_rust_comparison",
+    "stderr_bytes": 517,
+    "stderr_sha256": "62b7e8b28974d024bf2c77841526b134858b7fae0baa203080035942c3a94593",
+    "stdout_bytes": 0,
+    "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "timed_out": false,
+    "timeout_seconds": 180
+  },
+  {
+    "command": [
+      "/home/runner/work/_temp/hia-runtime-native/runtime-mcp-raw-value/original/value/target/release/hia-serde-json-reference"
+    ],
+    "elapsed_seconds": 0.044135912000001554,
+    "exit_code": 0,
+    "name": "span-value-rust-replay",
+    "phase": "original_rust_comparison",
+    "stderr_bytes": 0,
+    "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "stdin_bytes": 17778409,
+    "stdin_sha256": "0130363a8cabb3c07c03ea45957f8a9c56b19ea4a718074fb425dab1e5ea3dfc",
+    "stdout_bytes": 540126,
+    "stdout_sha256": "b6de313d11f502ac4d1e9e153cc520ca1ab3c626e2ce4b04e59c588512ca30e5",
+    "timed_out": false,
+    "timeout_seconds": 180
+  },
+  {
+    "command": [
+      "/home/runner/work/_temp/hia-native-python/bin/python3",
+      "-I",
+      "-B",
+      "/home/runner/work/_temp/hia-runtime-native.filesystem-hex-v1/tests/hia_native/test_filesystem_public_original_evidence.py",
+      "--plan",
+      "/home/runner/work/_temp/hia-runtime-native/filesystem-public/original-controls-plan.json",
+      "--output",
+      "/home/runner/work/_temp/hia-runtime-native/filesystem-public/original-controls"
+    ],
+    "elapsed_seconds": 126.43039527200006,
+    "exit_code": 0,
+    "name": "test_filesystem_public_original_evidence.py",
+    "phase": "original_rust_comparison",
+    "stderr_bytes": 0,
+    "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "stdout_bytes": 123,
+    "stdout_sha256": "ee3666971fa1ced7b2d40cdad8150e9c7bb027798431f01cb2263c05a53bb87d",
+    "summary": {
+      "actual_reader_child_processes": 2,
+      "controls": 42,
+      "elapsed_seconds": 126.24503261699988,
+      "groups": 6,
+      "status": "PASS"
+    },
+    "timed_out": false,
+    "timeout_seconds": 180
+  },
+  {
+    "command": [
+      "/home/runner/work/_temp/hia-native-python/bin/python3",
+      "-I",
+      "-B",
+      "/home/runner/work/_temp/hia-historical-public58/tests/hia_native/test_runtime_mcp_original_evidence.py"
+    ],
+    "elapsed_seconds": 94.14501985499999,
+    "exit_code": 0,
+    "name": "test_runtime_mcp_original_evidence.py",
+    "phase": "original_rust_comparison",
+    "stderr_bytes": 591,
+    "stderr_sha256": "40b7e0122dfcedd0e8c92faac8eda0de2150da631c12fdf2a01690af206b3f3a",
+    "stdout_bytes": 349,
+    "stdout_sha256": "4cd03c009a7e77e636ebd670ffd77166e6db429d8d39b094d10ebc34578b9417",
+    "summary": {
+      "counts": {
+        "groups": 4,
+        "new_native_processes": 0,
+        "new_rust_processes": 0,
+        "no_live_fixture_copied": true,
+        "physical_refusals": 12,
+        "portable_artifacts": 3470,
+        "portable_source_files": 165,
+        "two_new_roots_positive": 1
+      },
+      "elapsed_seconds": 94.06667237700003,
+      "groups": 4,
+      "schema": "hepta.runtime.mcp-original-evidence-tests.v1",
+      "status": "PASS"
+    },
+    "timed_out": false,
+    "timeout_seconds": 180
+  },
+  {
+    "command": [
+      "/home/runner/work/_temp/hia-native-python/bin/python3",
+      "-I",
+      "-B",
+      "/home/runner/work/_temp/hia-historical-public58/tests/hia_native/test_view_regex_search_original_evidence.py"
+    ],
+    "elapsed_seconds": 0.7200798769999892,
+    "exit_code": 0,
+    "name": "test_view_regex_search_original_evidence.py",
+    "phase": "original_rust_comparison",
+    "stderr_bytes": 686,
+    "stderr_sha256": "98086dedad7444e69ae31eac76c92bdd3e4d206d8ed112fd3e302a053372c156",
+    "stdout_bytes": 7859,
+    "stdout_sha256": "8aa4ec9bfe0f13f418e40cb3006634d5ed5145db6f791d46ccb15a25dfb13f10",
+    "summary": {
+      "actual_hia_calls": 0,
+      "actual_rust_processes": 0,
+      "baseline_sha256": "b2c354ae80bab3401006168b477f21e85fdbe5f9d96ba743925dc50d07503ed9",
+      "control_records_are_execution_claims": false,
+      "controls": 42,
+      "controls_detail": [
+        {
+          "error_type": "AssertionError",
+          "group": "test_01_typed_json",
+          "message": "duplicate JSON field",
+          "name": "duplicate-key",
+          "rejected": true
+        },
+        {
+          "error_type": "AssertionError",
+          "group": "test_01_typed_json",
+          "message": "nonfinite JSON token",
+          "name": "nan-token",
+          "rejected": true
+        },
+        {
+          "error_type": "AssertionError",
+          "group": "test_01_typed_json",
+          "message": "nonfinite JSON token",
+          "name": "infinity-token",
+          "rejected": true
+        },
+        {
+          "error_type": "AssertionError",
+          "group": "test_01_typed_json",
+          "message": "nonfinite JSON number",
+          "name": "overflow-float",
+          "rejected": true
+        },
+        {
+          "error_type": "AssertionError",
+          "group": "test_01_typed_json",
+          "message": "case id must be an unsigned integer",
+          "name": "boolean-is-not-uint",
+          "rejected": true
+        },
+        {
+          "error_type": "AssertionError",
+          "group": "test_01_typed_json",
+          "message": "typed nested count.counts[0] type differs",
+          "name": "nested-boolean-is-not-count",
+          "rejected": true
+        },
+        {
+          "error_type": "AssertionError",
+          "group": "test_02_actual_process_receipts",
+          "message": "process receipt fields differ",
+          "name": "missing-timed_out",
+          "rejected": true
+        },
+        {
+          "error_type": "AssertionError",
+          "group": "test_02_actual_process_receipts",
+          "message": "process receipt fields differ",
+          "name": "missing-timeout_seconds",
+          "rejected": true
+        },
+        {
+          "error_type": "AssertionError",
+          "group": "test_02_actual_process_receipts",
+          "message": "process spawn error type differs",
+          "name": "spawn-error",
+          "rejected": true
+        },
+        {
+          "error_type": "AssertionError",
+          "group": "test_02_actual_process_receipts",
+          "message": "process exit type differs",
+          "name": "boolean-exit",
+          "rejected": true
+        },
+        {
+          "error_type": "AssertionError",
+          "group": "test_02_actual_process_receipts",
+          "message": "actual process deadline type differs",
+          "name": "float-deadline",
+          "rejected": true
+        },
+        {
+          "error_type": "AssertionError",
+          "group": "test_02_actual_process_receipts",
+          "message": "actual process elapsed time differs",
+          "name": "zero-elapsed",
+          "rejected": true
+        },
+        {
+          "error_type": "AssertionError",
+          "group": "test_02_actual_process_receipts",
+          "message": "actual command length differs",
+          "name": "different-command",
+          "rejected": true
+        },
+        {
+          "error_type": "AssertionError",
+          "group": "test_02_actual_process_receipts",
+          "message": "stdout.sha256 differs",
+          "name": "malformed-stream-pin",
+          "rejected": true
+        },
+        {
+          "error_type": "AssertionError",
+          "group": "test_03_artifact_paths",
+          "message": "artifact path must be canonical and relative",
+          "name": "parent-traversal",
+          "rejected": true
+        },
+        {
+          "error_type": "AssertionError",
+          "group": "test_03_artifact_paths",
+          "message": "artifact path must be canonical and relative",
+          "name": "absolute-path",
+          "rejected": true
+        },
+        {
+          "error_type": "AssertionError",
+          "group": "test_03_artifact_paths",
+          "message": "artifact traverses a symlink",
+          "name": "inward-file-symlink",
+          "rejected": true
+        },
+        {
+          "error_type": "AssertionError",
+          "group": "test_03_artifact_paths",
+          "message": "artifact traverses a symlink",
+          "name": "inward-parent-symlink",
+          "rejected": true
+        },
+        {
+          "error_type": "AssertionError",
+          "group": "test_03_artifact_paths",
+          "message": "artifact is not an owned regular file",
+          "name": "directory-artifact",
+          "rejected": true
+        },
+        {
+          "error_type": "AssertionError",
+          "group": "test_03_artifact_paths",
+          "message": "artifact is not an owned regular file",
+          "name": "fifo-artifact",
+          "rejected": true
+        },
+        {
+          "error_type": "AssertionError",
+          "group": "test_04_actual_io_and_complete_records",
+          "message": "case case_id type differs",
+          "name": "boolean-case-id",
+          "rejected": true
+        },
+        {
+          "error_type": "AssertionError",
+          "group": "test_04_actual_io_and_complete_records",
+          "message": "I/O occurrence differs",
+          "name": "io-occurrence-gap",
+          "rejected": true
+        },
+        {
+          "error_type": "AssertionError",
+          "group": "test_04_actual_io_and_complete_records",
+          "message": "raw read snapshot complete length differs",
+          "name": "raw-snapshot-length",
+          "rejected": true
+        },
+        {
+          "error_type": "AssertionError",
+          "group": "test_04_actual_io_and_complete_records",
+          "message": "I/O count must be an unsigned integer",
+          "name": "boolean-read-count",
+          "rejected": true
+        },
+        {
+          "error_type": "AssertionError",
+          "group": "test_04_actual_io_and_complete_records",
+          "message": "successful result body differs",
+          "name": "complete-visible-body-byte",
+          "rejected": true
+        },
+        {
+          "error_type": "AssertionError",
+          "group": "test_04_actual_io_and_complete_records",
+          "message": "every original output blob must be referenced differs",
+          "name": "unreferenced-output-blob",
+          "rejected": true
+        },
+        {
+          "error_type": "AssertionError",
+          "group": "test_04_actual_io_and_complete_records",
+          "message": "I/O count reconstruction fields differ",
+          "name": "missing-actual-read-event",
+          "rejected": true
+        },
+        {
+          "error_type": "AssertionError",
+          "group": "test_04_actual_io_and_complete_records",
+          "message": "mutation occurrence differs",
+          "name": "mutation-at-wrong-io",
+          "rejected": true
+        },
+        {
+          "error_type": "AssertionError",
+          "group": "test_05_cancel_and_cache",
+          "message": "cancel outcome.publication_bytes type differs",
+          "name": "boolean-publication-count",
+          "rejected": true
+        },
+        {
+          "error_type": "AssertionError",
+          "group": "test_05_cancel_and_cache",
+          "message": "render success type differs",
+          "name": "missing-cancel-base",
+          "rejected": true
+        },
+        {
+          "error_type": "AssertionError",
+          "group": "test_05_cancel_and_cache",
+          "message": "render hints length differs",
+          "name": "unexpected-cancel-hint",
+          "rejected": true
+        },
+        {
+          "error_type": "AssertionError",
+          "group": "test_05_cancel_and_cache",
+          "message": "cancelled original base differs",
+          "name": "cancel-base-byte-differs",
+          "rejected": true
+        },
+        {
+          "error_type": "AssertionError",
+          "group": "test_05_cancel_and_cache",
+          "message": "search left session cache unchanged[0] differs",
+          "name": "search-mutated-existing-cache",
+          "rejected": true
+        },
+        {
+          "error_type": "AssertionError",
+          "group": "test_05_cancel_and_cache",
+          "message": "original result gate status differs",
+          "name": "error-status-below-result-limit",
+          "rejected": true
+        },
+        {
+          "error_type": "AssertionError",
+          "group": "test_06_complete_byte_comparison",
+          "message": "30003: complete independent input differs",
+          "name": "full-byte-input.gz",
+          "rejected": true
+        },
+        {
+          "error_type": "AssertionError",
+          "group": "test_06_complete_byte_comparison",
+          "message": "30003: complete visible body differs",
+          "name": "full-byte-body.gz",
+          "rejected": true
+        },
+        {
+          "error_type": "AssertionError",
+          "group": "test_06_complete_byte_comparison",
+          "message": "30003: complete base after result gate differs",
+          "name": "full-byte-base.gz",
+          "rejected": true
+        },
+        {
+          "error_type": "AssertionError",
+          "group": "test_06_complete_byte_comparison",
+          "message": "30003: complete raw read snapshot differs",
+          "name": "full-byte-snapshot.gz",
+          "rejected": true
+        },
+        {
+          "error_type": "AssertionError",
+          "group": "test_06_complete_byte_comparison",
+          "message": "I/O order or occurrence differs",
+          "name": "native-io-order",
+          "rejected": true
+        },
+        {
+          "error_type": "AssertionError",
+          "group": "test_06_complete_byte_comparison",
+          "message": "result success type/value differs",
+          "name": "native-success-not-boolean",
+          "rejected": true
+        },
+        {
+          "error_type": "AssertionError",
+          "group": "test_06_complete_byte_comparison",
+          "message": "actual HIA reader operation differs",
+          "name": "search-used-text-read",
+          "rejected": true
+        },
+        {
+          "error_type": "AssertionError",
+          "group": "test_06_complete_byte_comparison",
+          "message": "actual HIA reader operation differs",
+          "name": "whole-prime-used-raw-read",
+          "rejected": true
+        }
+      ],
+      "expected_controls": 42,
+      "expected_groups": 6,
+      "groups": 6,
+      "reader_sha256": "38c1f4d7ccea4f53c1d8d5388ee96c19fdbeac362e3de4ece94fceb3bb712420",
+      "rejected": 42,
+      "schema": "hepta.runtime.view-regex-search-original-controls.v1",
+      "status": "PASS",
+      "test_sha256": "586dca4155a3abdad0dc21c7ad36358f9db96ac4efbf2c6463f6014159d55813",
+      "whole_runtime_replaced": false,
+      "whole_view_migrated": false
+    },
+    "timed_out": false,
+    "timeout_seconds": 180
+  },
+  {
+    "command": [
+      "/home/runner/work/_temp/hia-native-python/bin/python3",
+      "-I",
+      "-B",
+      "/home/runner/work/_temp/hia-historical-public58/tests/hia_native/test_view_search_original_evidence.py"
+    ],
+    "elapsed_seconds": 0.7539415439999857,
+    "exit_code": 0,
+    "name": "test_view_search_original_evidence.py",
+    "phase": "original_rust_comparison",
+    "stderr_bytes": 686,
+    "stderr_sha256": "3d0c3b3507c26f3952e1eb23caa2a03bffec9c2c35aab282ddf53119f73f74a1",
+    "stdout_bytes": 7853,
+    "stdout_sha256": "a8146b1e4a8bd1993fdddbbae8aca54de61d6200f55272acd1cbae8cf99d3690",
+    "summary": {
+      "actual_hia_calls": 0,
+      "actual_rust_processes": 0,
+      "baseline_sha256": "f4401679f12b3e402901b330e9c14b4a2f1acacc7df3a7fb3837619e99b77b3d",
+      "control_records_are_execution_claims": false,
+      "controls": 42,
+      "controls_detail": [
+        {
+          "error_type": "AssertionError",
+          "group": "test_01_typed_json",
+          "message": "duplicate JSON field",
+          "name": "duplicate-key",
+          "rejected": true
+        },
+        {
+          "error_type": "AssertionError",
+          "group": "test_01_typed_json",
+          "message": "nonfinite JSON token",
+          "name": "nan-token",
+          "rejected": true
+        },
+        {
+          "error_type": "AssertionError",
+          "group": "test_01_typed_json",
+          "message": "nonfinite JSON token",
+          "name": "infinity-token",
+          "rejected": true
+        },
+        {
+          "error_type": "AssertionError",
+          "group": "test_01_typed_json",
+          "message": "nonfinite JSON number",
+          "name": "overflow-float",
+          "rejected": true
+        },
+        {
+          "error_type": "AssertionError",
+          "group": "test_01_typed_json",
+          "message": "case id must be an unsigned integer",
+          "name": "boolean-is-not-uint",
+          "rejected": true
+        },
+        {
+          "error_type": "AssertionError",
+          "group": "test_01_typed_json",
+          "message": "typed nested count.counts[0] type differs",
+          "name": "nested-boolean-is-not-count",
+          "rejected": true
+        },
+        {
+          "error_type": "AssertionError",
+          "group": "test_02_actual_process_receipts",
+          "message": "process receipt fields differ",
+          "name": "missing-timed_out",
+          "rejected": true
+        },
+        {
+          "error_type": "AssertionError",
+          "group": "test_02_actual_process_receipts",
+          "message": "process receipt fields differ",
+          "name": "missing-timeout_seconds",
+          "rejected": true
+        },
+        {
+          "error_type": "AssertionError",
+          "group": "test_02_actual_process_receipts",
+          "message": "process spawn error type differs",
+          "name": "spawn-error",
+          "rejected": true
+        },
+        {
+          "error_type": "AssertionError",
+          "group": "test_02_actual_process_receipts",
+          "message": "process exit type differs",
+          "name": "boolean-exit",
+          "rejected": true
+        },
+        {
+          "error_type": "AssertionError",
+          "group": "test_02_actual_process_receipts",
+          "message": "actual process deadline type differs",
+          "name": "float-deadline",
+          "rejected": true
+        },
+        {
+          "error_type": "AssertionError",
+          "group": "test_02_actual_process_receipts",
+          "message": "actual process elapsed time differs",
+          "name": "zero-elapsed",
+          "rejected": true
+        },
+        {
+          "error_type": "AssertionError",
+          "group": "test_02_actual_process_receipts",
+          "message": "actual command length differs",
+          "name": "different-command",
+          "rejected": true
+        },
+        {
+          "error_type": "AssertionError",
+          "group": "test_02_actual_process_receipts",
+          "message": "stdout.sha256 differs",
+          "name": "malformed-stream-pin",
+          "rejected": true
+        },
+        {
+          "error_type": "AssertionError",
+          "group": "test_03_artifact_paths",
+          "message": "artifact path must be canonical and relative",
+          "name": "parent-traversal",
+          "rejected": true
+        },
+        {
+          "error_type": "AssertionError",
+          "group": "test_03_artifact_paths",
+          "message": "artifact path must be canonical and relative",
+          "name": "absolute-path",
+          "rejected": true
+        },
+        {
+          "error_type": "AssertionError",
+          "group": "test_03_artifact_paths",
+          "message": "artifact traverses a symlink",
+          "name": "inward-file-symlink",
+          "rejected": true
+        },
+        {
+          "error_type": "AssertionError",
+          "group": "test_03_artifact_paths",
+          "message": "artifact traverses a symlink",
+          "name": "inward-parent-symlink",
+          "rejected": true
+        },
+        {
+          "error_type": "AssertionError",
+          "group": "test_03_artifact_paths",
+          "message": "artifact is not an owned regular file",
+          "name": "directory-artifact",
+          "rejected": true
+        },
+        {
+          "error_type": "AssertionError",
+          "group": "test_03_artifact_paths",
+          "message": "artifact is not an owned regular file",
+          "name": "fifo-artifact",
+          "rejected": true
+        },
+        {
+          "error_type": "AssertionError",
+          "group": "test_04_actual_io_and_complete_records",
+          "message": "case case_id type differs",
+          "name": "boolean-case-id",
+          "rejected": true
+        },
+        {
+          "error_type": "AssertionError",
+          "group": "test_04_actual_io_and_complete_records",
+          "message": "I/O occurrence differs",
+          "name": "io-occurrence-gap",
+          "rejected": true
+        },
+        {
+          "error_type": "AssertionError",
+          "group": "test_04_actual_io_and_complete_records",
+          "message": "raw read snapshot complete length differs",
+          "name": "raw-snapshot-length",
+          "rejected": true
+        },
+        {
+          "error_type": "AssertionError",
+          "group": "test_04_actual_io_and_complete_records",
+          "message": "I/O count must be an unsigned integer",
+          "name": "boolean-read-count",
+          "rejected": true
+        },
+        {
+          "error_type": "AssertionError",
+          "group": "test_04_actual_io_and_complete_records",
+          "message": "successful result body differs",
+          "name": "complete-visible-body-byte",
+          "rejected": true
+        },
+        {
+          "error_type": "AssertionError",
+          "group": "test_04_actual_io_and_complete_records",
+          "message": "every original output blob must be referenced differs",
+          "name": "unreferenced-output-blob",
+          "rejected": true
+        },
+        {
+          "error_type": "AssertionError",
+          "group": "test_04_actual_io_and_complete_records",
+          "message": "I/O count reconstruction fields differ",
+          "name": "missing-actual-read-event",
+          "rejected": true
+        },
+        {
+          "error_type": "AssertionError",
+          "group": "test_04_actual_io_and_complete_records",
+          "message": "mutation occurrence differs",
+          "name": "mutation-at-wrong-io",
+          "rejected": true
+        },
+        {
+          "error_type": "AssertionError",
+          "group": "test_05_cancel_and_cache",
+          "message": "cancel outcome.publication_bytes type differs",
+          "name": "boolean-publication-count",
+          "rejected": true
+        },
+        {
+          "error_type": "AssertionError",
+          "group": "test_05_cancel_and_cache",
+          "message": "render success type differs",
+          "name": "missing-cancel-base",
+          "rejected": true
+        },
+        {
+          "error_type": "AssertionError",
+          "group": "test_05_cancel_and_cache",
+          "message": "render hints length differs",
+          "name": "unexpected-cancel-hint",
+          "rejected": true
+        },
+        {
+          "error_type": "AssertionError",
+          "group": "test_05_cancel_and_cache",
+          "message": "cancelled original base differs",
+          "name": "cancel-base-byte-differs",
+          "rejected": true
+        },
+        {
+          "error_type": "AssertionError",
+          "group": "test_05_cancel_and_cache",
+          "message": "search left session cache unchanged[0] differs",
+          "name": "search-mutated-existing-cache",
+          "rejected": true
+        },
+        {
+          "error_type": "AssertionError",
+          "group": "test_05_cancel_and_cache",
+          "message": "original result gate status differs",
+          "name": "error-status-below-result-limit",
+          "rejected": true
+        },
+        {
+          "error_type": "AssertionError",
+          "group": "test_06_complete_byte_comparison",
+          "message": "10003: complete independent input differs",
+          "name": "full-byte-input.gz",
+          "rejected": true
+        },
+        {
+          "error_type": "AssertionError",
+          "group": "test_06_complete_byte_comparison",
+          "message": "10003: complete visible body differs",
+          "name": "full-byte-body.gz",
+          "rejected": true
+        },
+        {
+          "error_type": "AssertionError",
+          "group": "test_06_complete_byte_comparison",
+          "message": "10003: complete base after result gate differs",
+          "name": "full-byte-base.gz",
+          "rejected": true
+        },
+        {
+          "error_type": "AssertionError",
+          "group": "test_06_complete_byte_comparison",
+          "message": "10003: complete raw read snapshot differs",
+          "name": "full-byte-snapshot.gz",
+          "rejected": true
+        },
+        {
+          "error_type": "AssertionError",
+          "group": "test_06_complete_byte_comparison",
+          "message": "I/O order or occurrence differs",
+          "name": "native-io-order",
+          "rejected": true
+        },
+        {
+          "error_type": "AssertionError",
+          "group": "test_06_complete_byte_comparison",
+          "message": "result success type/value differs",
+          "name": "native-success-not-boolean",
+          "rejected": true
+        },
+        {
+          "error_type": "AssertionError",
+          "group": "test_06_complete_byte_comparison",
+          "message": "actual HIA reader operation differs",
+          "name": "search-used-text-read",
+          "rejected": true
+        },
+        {
+          "error_type": "AssertionError",
+          "group": "test_06_complete_byte_comparison",
+          "message": "actual HIA reader operation differs",
+          "name": "whole-prime-used-raw-read",
+          "rejected": true
+        }
+      ],
+      "expected_controls": 42,
+      "expected_groups": 6,
+      "groups": 6,
+      "reader_sha256": "ee0ee03693f8dd3120464d96493f52c708ae298e02d63fe45f352263d6eb75c2",
+      "rejected": 42,
+      "schema": "hepta.runtime.view-search-original-controls.v1",
+      "status": "PASS",
+      "test_sha256": "e2f90cef9c849860d0b8daea375cd6323ad5e943835eed0a2f52c5cb8628ac1d",
+      "whole_runtime_replaced": false,
+      "whole_view_migrated": false
+    },
+    "timed_out": false,
+    "timeout_seconds": 180
+  },
+  {
+    "command": [
+      "/home/runner/work/_temp/hia-runtime-native/text-rust-oracle/oracle"
+    ],
+    "elapsed_seconds": 0.041789844999982506,
+    "exit_code": 0,
+    "name": "text-budget-rust-compare",
+    "phase": "original_rust_comparison",
+    "stderr_bytes": 0,
+    "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "stdout_bytes": 1531374,
+    "stdout_sha256": "af1e657161d593fca8a672d52310d0d344dd8734d5e87e7fe22c34fc9dff4c8f",
+    "timed_out": false,
+    "timeout_seconds": 60
+  },
+  {
+    "command": [
+      "/home/runner/.rustup/toolchains/1.95.0-x86_64-unknown-linux-gnu/bin/rustc",
+      "-O",
+      "--edition=2021",
+      "-C",
+      "overflow-checks=off",
+      "/home/runner/work/_temp/hia-historical-public58/tests/hia_native/oracle_text_budget.rs",
+      "-o",
+      "/home/runner/work/_temp/hia-runtime-native/text-rust-oracle/oracle"
+    ],
+    "elapsed_seconds": 0.17960109000000557,
+    "exit_code": 0,
+    "name": "text-budget-rust-compile",
+    "phase": "original_rust_comparison",
+    "stderr_bytes": 0,
+    "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "stdout_bytes": 0,
+    "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "timed_out": false,
+    "timeout_seconds": 120
+  },
+  {
+    "command": [
+      "/home/runner/work/_temp/hia-runtime-native/text-editor-params/original/target/release/hepta-text-editor-params-original-oracle"
+    ],
+    "cwd": "/home/runner/work/_temp/hia-historical-public58",
+    "elapsed_seconds": 0.05840038399992409,
+    "environment_binding": {
+      "CARGO_BUILD_JOBS": "2",
+      "CARGO_ENCODED_RUSTFLAGS": "",
+      "CARGO_TARGET_DIR": "/home/runner/work/_temp/hia-runtime-native/text-editor-params/original/target",
+      "LC_ALL": "C",
+      "PATH": "/home/runner/.rustup/toolchains/1.95.0-x86_64-unknown-linux-gnu/bin:/usr/bin:/bin",
+      "RUSTC": "/home/runner/.rustup/toolchains/1.95.0-x86_64-unknown-linux-gnu/bin/rustc",
+      "RUSTFLAGS": ""
+    },
+    "exit_code": 0,
+    "input_identity": {
+      "bytes": 5040093,
+      "sha256": "c03f45f91a760b5baca3075c789182930577d4e3138b16f1a5993b2a134cf7ef"
+    },
+    "name": "text-editor-params-original",
+    "phase": "original_rust_comparison",
+    "pid": 13143,
+    "stderr_bytes": 0,
+    "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "stdout_bytes": 14081132,
+    "stdout_sha256": "983efa859a270a508c847006ec281effe543d66bfe75c9e4b81894f3c357a230",
+    "timed_out": false,
+    "timeout_seconds": 180
+  },
+  {
+    "command": [
+      "/home/runner/.rustup/toolchains/1.95.0-x86_64-unknown-linux-gnu/bin/cargo",
+      "build",
+      "--release",
+      "--locked",
+      "--offline",
+      "--manifest-path",
+      "/home/runner/work/_temp/hia-runtime-native/text-editor-params/original/source/Cargo.toml"
+    ],
+    "cwd": "/home/runner/work/_temp/hia-historical-public58",
+    "elapsed_seconds": 7.357808135000141,
+    "environment_binding": {
+      "CARGO_BUILD_JOBS": "2",
+      "CARGO_ENCODED_RUSTFLAGS": "",
+      "CARGO_TARGET_DIR": "/home/runner/work/_temp/hia-runtime-native/text-editor-params/original/target",
+      "LC_ALL": "C",
+      "PATH": "/home/runner/.rustup/toolchains/1.95.0-x86_64-unknown-linux-gnu/bin:/usr/bin:/bin",
+      "RUSTC": "/home/runner/.rustup/toolchains/1.95.0-x86_64-unknown-linux-gnu/bin/rustc",
+      "RUSTFLAGS": ""
+    },
+    "exit_code": 0,
+    "name": "text-editor-params-rust-build",
+    "phase": "original_rust_comparison",
+    "pid": 12650,
+    "stderr_bytes": 736,
+    "stderr_sha256": "e0be2b7d4feea7504d72c834be91c743f28b3b519eef0fec8a1c02c6f6b26355",
+    "stdout_bytes": 0,
+    "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "timed_out": false,
+    "timeout_seconds": 180
+  },
+  {
+    "command": [
+      "/home/runner/.rustup/toolchains/1.95.0-x86_64-unknown-linux-gnu/bin/rustc",
+      "--version"
+    ],
+    "cwd": "/home/runner/work/_temp/hia-historical-public58",
+    "elapsed_seconds": 0.006642416999966372,
+    "environment_binding": {
+      "CARGO_BUILD_JOBS": "2",
+      "CARGO_ENCODED_RUSTFLAGS": "",
+      "CARGO_TARGET_DIR": "/home/runner/work/_temp/hia-runtime-native/text-editor-params/original/target",
+      "LC_ALL": "C",
+      "PATH": "/home/runner/.rustup/toolchains/1.95.0-x86_64-unknown-linux-gnu/bin:/usr/bin:/bin",
+      "RUSTC": "/home/runner/.rustup/toolchains/1.95.0-x86_64-unknown-linux-gnu/bin/rustc",
+      "RUSTFLAGS": ""
+    },
+    "exit_code": 0,
+    "name": "text-editor-params-rust-version",
+    "phase": "original_rust_comparison",
+    "pid": 12648,
+    "stderr_bytes": 0,
+    "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "stdout_bytes": 36,
+    "stdout_sha256": "f4d034f5660bb49f22bfcba3f3445be67e25b704c193ff421b53863b4faee148",
+    "timed_out": false,
+    "timeout_seconds": 180
+  },
+  {
+    "command": [
+      "/home/runner/work/_temp/hia-native-python/bin/python3",
+      "-I",
+      "-B",
+      "/home/runner/work/_temp/hia-historical-public58/tests/hia_native/compare_view_original.py",
+      "--source",
+      "/home/runner/work/_temp/hia-historical-public58/tests/hia_native/oracle_view_render.rs",
+      "--binary",
+      "/home/runner/work/_temp/hia-runtime-native/view-render-growth/original-view.elf",
+      "--requests",
+      "/home/runner/work/_temp/hia-runtime-native/view-render-growth/requests.hex.gz",
+      "--expected",
+      "/home/runner/work/_temp/hia-runtime-native/view-render-growth/native-output.txt.gz",
+      "--metadata",
+      "/home/runner/work/_temp/hia-runtime-native/view-render-growth/native-corpus.json",
+      "--output",
+      "/home/runner/work/_temp/hia-runtime-native/view-render-growth/original-replay"
+    ],
+    "elapsed_seconds": 0.6806157970000299,
+    "exit_code": 0,
+    "name": "view-render-growth-rust-compare",
+    "phase": "original_rust_comparison",
+    "stderr_bytes": 0,
+    "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "stdout_bytes": 3131,
+    "stdout_sha256": "504bf1269dec267cbf304d082c1d80119241a1c89a91786286e9a891d100b88d",
+    "summary": {
+      "cases": 2705,
+      "comparison": "exact bytes for every complete output line",
+      "compile_exit_code": 0,
+      "compile_flags": [],
+      "compiled_by_qualification_recipe": true,
+      "compiler": null,
+      "driver": {
+        "bytes": 6326,
+        "path": "/home/runner/work/_temp/hia-historical-public58/tests/hia_native/compare_view_original.py",
+        "sha256": "cac487ac9315bba3fc02b6f35eeb445ca71f084db94cf271bdac161692a18aff"
+      },
+      "executable": {
+        "bytes": 4474024,
+        "path": "/home/runner/work/_temp/hia-runtime-native/view-render-growth/original-view.elf",
+        "sha256": "28d652a48684ddd62268a60c6a3576da4a08e730384acd7723e2359892d530da"
+      },
+      "fixture_boundary": "typed endpoint and independent read snapshots; original range/file/cache/result gate functions",
+      "inputs_after": {
+        "binary": {
+          "bytes": 4474024,
+          "path": "/home/runner/work/_temp/hia-runtime-native/view-render-growth/original-view.elf",
+          "sha256": "28d652a48684ddd62268a60c6a3576da4a08e730384acd7723e2359892d530da"
+        },
+        "expected": {
+          "bytes": 34865,
+          "path": "/home/runner/work/_temp/hia-runtime-native/view-render-growth/native-output.txt.gz",
+          "sha256": "58407e5fa6379b12224be7598dc15a0bc2b23a686a01000c3a8426039c8124db"
+        },
+        "metadata": {
+          "bytes": 910,
+          "path": "/home/runner/work/_temp/hia-runtime-native/view-render-growth/native-corpus.json",
+          "sha256": "d90e34fe48f45a550e036893646f48db9765704e8c22a26991e1dc3d8fbc30b9"
+        },
+        "requests": {
+          "bytes": 180830,
+          "path": "/home/runner/work/_temp/hia-runtime-native/view-render-growth/requests.hex.gz",
+          "sha256": "285f411eb76f76d21b00ddd8a85b500ce39eda74f056cae7e84930f0e375861c"
+        },
+        "source": {
+          "bytes": 29720,
+          "path": "/home/runner/work/_temp/hia-historical-public58/tests/hia_native/oracle_view_render.rs",
+          "sha256": "36efacf6a1d418c10251afed788f52b20127c62fa39a3f2534882461cce8d585"
+        }
+      },
+      "inputs_before": {
+        "binary": {
+          "bytes": 4474024,
+          "path": "/home/runner/work/_temp/hia-runtime-native/view-render-growth/original-view.elf",
+          "sha256": "28d652a48684ddd62268a60c6a3576da4a08e730384acd7723e2359892d530da"
+        },
+        "expected": {
+          "bytes": 34865,
+          "path": "/home/runner/work/_temp/hia-runtime-native/view-render-growth/native-output.txt.gz",
+          "sha256": "58407e5fa6379b12224be7598dc15a0bc2b23a686a01000c3a8426039c8124db"
+        },
+        "metadata": {
+          "bytes": 910,
+          "path": "/home/runner/work/_temp/hia-runtime-native/view-render-growth/native-corpus.json",
+          "sha256": "d90e34fe48f45a550e036893646f48db9765704e8c22a26991e1dc3d8fbc30b9"
+        },
+        "requests": {
+          "bytes": 180830,
+          "path": "/home/runner/work/_temp/hia-runtime-native/view-render-growth/requests.hex.gz",
+          "sha256": "285f411eb76f76d21b00ddd8a85b500ce39eda74f056cae7e84930f0e375861c"
+        },
+        "source": {
+          "bytes": 29720,
+          "path": "/home/runner/work/_temp/hia-historical-public58/tests/hia_native/oracle_view_render.rs",
+          "sha256": "36efacf6a1d418c10251afed788f52b20127c62fa39a3f2534882461cce8d585"
+        }
+      },
+      "native_and_rust_output_sha256": "6770742d493aa09accb8e3ec9e9696cc6d68e8e0ed02240120ec2b49b7d094b8",
+      "original_function_bodies_unchanged": true,
+      "raw_output_bytes": 1173696,
+      "requests": {
+        "bytes": 139170251,
+        "sha256": "b9185e085ece0a3abc1271ba50979cba00d438051bd6a603413e07b5dbb57ac3"
+      },
+      "run_exit_code": 0,
+      "seconds": 0.642361148999953,
+      "status": "PASS",
+      "whole_view_migrated": false
+    },
+    "timed_out": false,
+    "timeout_seconds": 60
+  },
+  {
+    "command": [
+      "/home/runner/.rustup/toolchains/1.95.0-x86_64-unknown-linux-gnu/bin/rustc",
+      "-O",
+      "--edition=2021",
+      "-C",
+      "overflow-checks=off",
+      "/home/runner/work/_temp/hia-historical-public58/tests/hia_native/oracle_view_render.rs",
+      "-o",
+      "/home/runner/work/_temp/hia-runtime-native/view-render-growth/original-view.elf"
+    ],
+    "elapsed_seconds": 0.6510150149999845,
+    "exit_code": 0,
+    "name": "view-render-growth-rust-compile",
+    "phase": "original_rust_comparison",
+    "stderr_bytes": 0,
+    "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "stdout_bytes": 0,
+    "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "timed_out": false,
+    "timeout_seconds": 120
+  },
+  {
+    "command": [
+      "/home/runner/work/_temp/hia-native-python/bin/python3",
+      "-I",
+      "-B",
+      "/home/runner/work/_temp/hia-historical-public58/tests/hia_native/compare_view_original.py",
+      "--source",
+      "/home/runner/work/_temp/hia-historical-public58/tests/hia_native/oracle_view_render.rs",
+      "--binary",
+      "/home/runner/work/_temp/hia-runtime-native/view-rust-oracle/original-view.elf",
+      "--requests",
+      "/home/runner/work/_temp/hia-runtime-native/view-rust-oracle/requests.hex.gz",
+      "--expected",
+      "/home/runner/work/_temp/hia-runtime-native/view-rust-oracle/native-output.txt.gz",
+      "--metadata",
+      "/home/runner/work/_temp/hia-runtime-native/view-rust-oracle/native-corpus.json",
+      "--output",
+      "/home/runner/work/_temp/hia-runtime-native/view-rust-oracle/original-replay"
+    ],
+    "elapsed_seconds": 12.733278030999998,
+    "exit_code": 0,
+    "name": "view-render-rust-compare",
+    "phase": "original_rust_comparison",
+    "stderr_bytes": 0,
+    "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "stdout_bytes": 3120,
+    "stdout_sha256": "f53aa23fd43525fa9afaa18097663a6cc46b459888b367e61629b86754d83281",
+    "summary": {
+      "cases": 3125,
+      "comparison": "exact bytes for every complete output line",
+      "compile_exit_code": 0,
+      "compile_flags": [],
+      "compiled_by_qualification_recipe": true,
+      "compiler": null,
+      "driver": {
+        "bytes": 6326,
+        "path": "/home/runner/work/_temp/hia-historical-public58/tests/hia_native/compare_view_original.py",
+        "sha256": "cac487ac9315bba3fc02b6f35eeb445ca71f084db94cf271bdac161692a18aff"
+      },
+      "executable": {
+        "bytes": 4474024,
+        "path": "/home/runner/work/_temp/hia-runtime-native/view-rust-oracle/original-view.elf",
+        "sha256": "28d652a48684ddd62268a60c6a3576da4a08e730384acd7723e2359892d530da"
+      },
+      "fixture_boundary": "typed endpoint and independent read snapshots; original range/file/cache/result gate functions",
+      "inputs_after": {
+        "binary": {
+          "bytes": 4474024,
+          "path": "/home/runner/work/_temp/hia-runtime-native/view-rust-oracle/original-view.elf",
+          "sha256": "28d652a48684ddd62268a60c6a3576da4a08e730384acd7723e2359892d530da"
+        },
+        "expected": {
+          "bytes": 7433194,
+          "path": "/home/runner/work/_temp/hia-runtime-native/view-rust-oracle/native-output.txt.gz",
+          "sha256": "2b90369a2b95d91ffbfebc4515900ada201f0d5bbbff924bf2573ac739a21821"
+        },
+        "metadata": {
+          "bytes": 763,
+          "path": "/home/runner/work/_temp/hia-runtime-native/view-rust-oracle/native-corpus.json",
+          "sha256": "e266e340795fae885cd358ca83e64e10116297938cda771382f622aa7f29a2c9"
+        },
+        "requests": {
+          "bytes": 284999,
+          "path": "/home/runner/work/_temp/hia-runtime-native/view-rust-oracle/requests.hex.gz",
+          "sha256": "a422dbe2d1967589e139b63e545454c41d394a8a381ad2ced71fb338dd6738f1"
+        },
+        "source": {
+          "bytes": 29720,
+          "path": "/home/runner/work/_temp/hia-historical-public58/tests/hia_native/oracle_view_render.rs",
+          "sha256": "36efacf6a1d418c10251afed788f52b20127c62fa39a3f2534882461cce8d585"
+        }
+      },
+      "inputs_before": {
+        "binary": {
+          "bytes": 4474024,
+          "path": "/home/runner/work/_temp/hia-runtime-native/view-rust-oracle/original-view.elf",
+          "sha256": "28d652a48684ddd62268a60c6a3576da4a08e730384acd7723e2359892d530da"
+        },
+        "expected": {
+          "bytes": 7433194,
+          "path": "/home/runner/work/_temp/hia-runtime-native/view-rust-oracle/native-output.txt.gz",
+          "sha256": "2b90369a2b95d91ffbfebc4515900ada201f0d5bbbff924bf2573ac739a21821"
+        },
+        "metadata": {
+          "bytes": 763,
+          "path": "/home/runner/work/_temp/hia-runtime-native/view-rust-oracle/native-corpus.json",
+          "sha256": "e266e340795fae885cd358ca83e64e10116297938cda771382f622aa7f29a2c9"
+        },
+        "requests": {
+          "bytes": 284999,
+          "path": "/home/runner/work/_temp/hia-runtime-native/view-rust-oracle/requests.hex.gz",
+          "sha256": "a422dbe2d1967589e139b63e545454c41d394a8a381ad2ced71fb338dd6738f1"
+        },
+        "source": {
+          "bytes": 29720,
+          "path": "/home/runner/work/_temp/hia-historical-public58/tests/hia_native/oracle_view_render.rs",
+          "sha256": "36efacf6a1d418c10251afed788f52b20127c62fa39a3f2534882461cce8d585"
+        }
+      },
+      "native_and_rust_output_sha256": "3d432e0350eb351df875bcc8fa7d195fbefe2e64460a117a6e3c92c601417c17",
+      "original_function_bodies_unchanged": true,
+      "raw_output_bytes": 139202296,
+      "requests": {
+        "bytes": 237318931,
+        "sha256": "25ee9795db24913b4d2bb717711f613242b51b629203a1588e79bc7dba71a8db"
+      },
+      "run_exit_code": 0,
+      "seconds": 12.698183099999994,
+      "status": "PASS",
+      "whole_view_migrated": false
+    },
+    "timed_out": false,
+    "timeout_seconds": 60
+  },
+  {
+    "command": [
+      "/home/runner/.rustup/toolchains/1.95.0-x86_64-unknown-linux-gnu/bin/rustc",
+      "-O",
+      "--edition=2021",
+      "-C",
+      "overflow-checks=off",
+      "/home/runner/work/_temp/hia-historical-public58/tests/hia_native/oracle_view_render.rs",
+      "-o",
+      "/home/runner/work/_temp/hia-runtime-native/view-rust-oracle/original-view.elf"
+    ],
+    "elapsed_seconds": 0.5729636400000118,
+    "exit_code": 0,
+    "name": "view-render-rust-compile",
+    "phase": "original_rust_comparison",
+    "stderr_bytes": 0,
+    "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "stdout_bytes": 0,
+    "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "timed_out": false,
+    "timeout_seconds": 120
+  },
+  {
+    "command": [
+      "/home/runner/work/_temp/hia-native-python/bin/python3",
+      "-I",
+      "-B",
+      "/home/runner/work/_temp/hia-historical-public58/tests/hia_native/view_call_oracle/run.py",
+      "--runtime-root",
+      "/home/runner/work/_temp/hia-historical-public58",
+      "--output",
+      "/home/runner/work/_temp/hia-runtime-native/view-call-original",
+      "--cargo",
+      "/home/runner/.rustup/toolchains/1.95.0-x86_64-unknown-linux-gnu/bin/cargo",
+      "--rustc",
+      "/home/runner/.rustup/toolchains/1.95.0-x86_64-unknown-linux-gnu/bin/rustc",
+      "--native-corpus",
+      "/home/runner/work/_temp/hia-runtime-native/view-call/caller",
+      "--params-corpus",
+      "/home/runner/work/_temp/hia-runtime-native/view-call/params",
+      "--wide-corpus",
+      "/home/runner/work/_temp/hia-runtime-native/view-call/wide"
+    ],
+    "elapsed_seconds": 59.856987027999935,
+    "exit_code": 0,
+    "name": "view_call_original",
+    "phase": "original_rust_comparison",
+    "stderr_bytes": 0,
+    "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "stdout_bytes": 13374,
+    "stdout_sha256": "0d6cacfc7b7b0534300b0da625fac0fa8d8970cd48cc7403665a9123dd527cb0",
+    "summary": {
+      "additional_inputs": {
+        "info-input.jsonl": {
+          "bytes": 4231,
+          "sha256": "c00dbe4c148faaddfd106ec3cf541a57277557e34f1fd48c41288714b32cb28e"
+        },
+        "parameter-input.jsonl": {
+          "bytes": 15560,
+          "sha256": "a4d68afcf0f5fb8fc546345cb9f2457d1bcb7db34a3d4e877602b7adcd77a154"
+        },
+        "router-input.jsonl": {
+          "bytes": 22808,
+          "sha256": "0a0e724ed5a4beb8ed639393ef3e7dab5fde883da461f29f5ecd18a429b8d803"
+        },
+        "wide-input.bin": {
+          "bytes": 5000334,
+          "sha256": "8f787f38a80da45799c6a8e73dd624cbcfe84530584efe631653610c8fc149ba"
+        }
+      },
+      "additional_outputs": {
+        "info.stdout": {
+          "bytes": 12583,
+          "sha256": "381511b6033e05404d856bc78824933bed3ace36da6900b078d44d102d9101f5"
+        },
+        "parameter.stdout": {
+          "bytes": 26751,
+          "sha256": "1f1284dd543a4aa58a733120f4e6989dde57503345718330a0a1075dd7c227fa"
+        },
+        "public-schema.stdout": {
+          "bytes": 4475,
+          "sha256": "1891876176a8a764e2f57b7a074b067a5569bed7b0a355a4712aa0c68fc886b3"
+        },
+        "router.stdout": {
+          "bytes": 48291,
+          "sha256": "26e90e3866cf5200975fc2149553b6f25d5358b1c56626a20404265913b2d98a"
+        },
+        "wide.stdout": {
+          "bytes": 38000849,
+          "sha256": "82196028f0db6585b243cd3d4f4056351e45b146247384287ca6c9a2b5a23851"
+        }
+      },
+      "additional_reference": {
+        "info": {
+          "cases": 13,
+          "handler_observations": 10,
+          "original_view_body_executed": false,
+          "responses": 22
+        },
+        "parameter": {
+          "cases": 39,
+          "handler_observations": 39,
+          "original_view_body_executed": false,
+          "responses": 78
+        },
+        "router": {
+          "cases": 54,
+          "handler_observations": 28,
+          "original_view_body_executed": false,
+          "responses": 95
+        },
+        "schema": {
+          "original_full_list_tools_executed": false,
+          "original_functions_executed": true,
+          "published": {
+            "bytes": 2077,
+            "sha256": "5ccee76a373db641f89469860f0b495a84ee53efced81c67bcd1259e611eff27"
+          },
+          "raw": {
+            "bytes": 2398,
+            "sha256": "a27462bcf7b1274a9eb91b0e3462f6b2feb41e65a98a39182a83b4a16add900b"
+          }
+        },
+        "wide": {
+          "actual_tokio_io": true,
+          "case_id": 1000,
+          "cases": 1,
+          "error_body": {
+            "bytes": 19000091,
+            "sha256": "1ca74ad5c61c3e890e3506233ecf47c6a9b0cb38ffb822632720b11d4dcb290d"
+          },
+          "ordinary_58_cases_counted": 0
+        }
+      },
+      "binaries": {
+        "hepta-view-call-original-oracle": {
+          "bytes": 1644488,
+          "sha256": "fe6a1ca6abc8fe8c6c321e7d4b567ca0ce330567d4658c2daf54a1d9d8ad6b77"
+        },
+        "view_call_info_sdk": {
+          "bytes": 3996328,
+          "sha256": "a60cbb85108ab1b52532047f7b599987507c460202a8f3efbcdf4afe5f022c32"
+        },
+        "view_call_public_schema": {
+          "bytes": 1107240,
+          "sha256": "35b441441df3a23e80f71df9a27caee33ed639a055dc4a360e9507f19a451e78"
+        },
+        "view_call_router_sdk": {
+          "bytes": 4035552,
+          "sha256": "6e497e0c9afffcb08258a407cc82a5543e8838cbf594a252637acf4ae695dd09"
+        },
+        "view_call_sdk": {
+          "bytes": 4005928,
+          "sha256": "886015fa3b9207174b863aefe114c8295c9b12387ed5f2ca3784febdd7fedb8b"
+        }
+      },
+      "build_environment": {
+        "CARGO_BUILD_JOBS": "2",
+        "CARGO_TARGET_DIR": "/home/runner/work/_temp/hia-runtime-native/view-call-original/target",
+        "RUSTC": "/home/runner/.rustup/toolchains/1.95.0-x86_64-unknown-linux-gnu/bin/rustc"
+      },
+      "explicit_offline": false,
+      "harness_inputs": {
+        "Cargo.lock": {
+          "bytes": 17877,
+          "sha256": "6932ec85da80777fd533f446c78e176f65b37b5dd353b8be8c9bfce19d2c3615"
+        },
+        "Cargo.toml": {
+          "bytes": 513,
+          "sha256": "033a2cbc482001ea4e2d8ea069a338f24d0c87cc2b6d05800b7184fc47e86af4"
+        },
+        "README.md": {
+          "bytes": 8629,
+          "sha256": "bd7a1e45002a237c7cc9394d5f17b49838609d5fd1b20dd8453e07324c04fe97"
+        },
+        "cases.py": {
+          "bytes": 9917,
+          "sha256": "dac0467a1e82098d2f48fa3e24dc79347b294de6edcae3a012d87ecd25c19399"
+        },
+        "info_sdk_cases.py": {
+          "bytes": 2179,
+          "sha256": "313a7f73ec672a2d15b470b6a79b36baa1bfae9e94e058afd992c60fa804316d"
+        },
+        "parameter_sdk_cases.py": {
+          "bytes": 2394,
+          "sha256": "2f9bed61aeae8015d5335280fb63f2e975d9be755b63608e7e6ba5fbfc25eba1"
+        },
+        "replay_compare.py": {
+          "bytes": 9517,
+          "sha256": "430cc1dd9b4a4736d599e60d71777c7856947483337daf0d41664e5f4f507655"
+        },
+        "router_sdk_cases.py": {
+          "bytes": 2213,
+          "sha256": "d816374c1978f6099b4c03ebc1a3b552382e5fdc7e9bb7e83dc3c22620e13449"
+        },
+        "run.py": {
+          "bytes": 13903,
+          "sha256": "19ed876d121a1c917c667ccc3ead4dae1ed25c4a5b7cf1744625773c921ca33b"
+        },
+        "sdk_cases.py": {
+          "bytes": 4584,
+          "sha256": "b330bca3a3dd3b152d311ee292555ac7c1b0a72eeeb1d9ddae02a6bfb98cbc32"
+        },
+        "source_manifest.json": {
+          "bytes": 5949,
+          "sha256": "5ba38b2d0505e4260de3ee13573f2b42f9097bfec3582a758b6bba21c4d539e4"
+        },
+        "src/driver.rs": {
+          "bytes": 10820,
+          "sha256": "1653ccd7ce4a73ff108fc0038560774e1e845c08fcd800c13c19127b2215739e"
+        },
+        "src/info_driver.rs": {
+          "bytes": 5411,
+          "sha256": "34e8c9211f7fa0a1bfb0e4fb6115cdef2d0d0a163b25309575f105f52d5cdb24"
+        },
+        "src/public_schema_driver.rs": {
+          "bytes": 2600,
+          "sha256": "723d3bbc7e724618f914c7124409894b0a7d7adb8f768a7f105a5e1f2387f5a7"
+        },
+        "src/sdk_driver.rs": {
+          "bytes": 3665,
+          "sha256": "bf73b12cc7292459ee27044e88ad17962f4072883cc094b843750653ba498b13"
+        },
+        "src/sdk_router_driver.rs": {
+          "bytes": 4645,
+          "sha256": "8d590fa06a3992079b3241959079fee39e3065b4f738f8ce08ecc6db52ce3a9d"
+        },
+        "verify_sources.py": {
+          "bytes": 14395,
+          "sha256": "2118c3d91971887451bd3d72f468dfcfeb8e74f853c54f9273829fa676e4356c"
+        },
+        "wide_endpoint_case.py": {
+          "bytes": 1342,
+          "sha256": "0867c3724f129a7bc3bff23c9d2fcaa5cb81ff2621ef4b1ff0a82d22a793c133"
+        }
+      },
+      "harness_unchanged": true,
+      "independent_input": {
+        "bytes": 77745640,
+        "sha256": "8e8e9a03b3e66087220dcfee95198d9312f32bcc633c862093e70e1291c6d47e"
+      },
+      "materialization": {
+        "actual_original_get_info": true,
+        "actual_original_public_schema_functions": true,
+        "actual_sdk_parameters_adapter_fixture": true,
+        "actual_tokio_filesystem_io": true,
+        "additional_sources": {
+          "view_call_info_sdk": {
+            "bytes": 5411,
+            "sha256": "34e8c9211f7fa0a1bfb0e4fb6115cdef2d0d0a163b25309575f105f52d5cdb24"
+          },
+          "view_call_public_schema": {
+            "bytes": 5274,
+            "sha256": "1ea4bf7023497756eab9bb427974ffc9016dd83e0e7b72c7b9009b277c3ad884"
+          },
+          "view_call_router_sdk": {
+            "bytes": 7319,
+            "sha256": "d141e40c67ba155bb5094fd6201eebb027f73fa7599e07857b6fdb5ed04b3bf3"
+          }
+        },
+        "extracted_original_bodies_unchanged": true,
+        "original_full_tool_catalog_executed": false,
+        "original_source_files_match": true,
+        "original_view_handler_body_executed": false,
+        "registry_dependencies": 74,
+        "sdk_source": {
+          "bytes": 6339,
+          "sha256": "06fc7d117966546075f2802dce2adb0206cfce80aeddb83e52f212b6a450e8c7"
+        },
+        "source": {
+          "bytes": 60952,
+          "sha256": "8af898eff39c2922ae33769f246e5f6bcfdf249eb5c6a33205f3e0a8d52f6c30"
+        },
+        "source_commit": "70df0bca4c5062ee0565fb1feacc1f7e3e4864df",
+        "unsupported_branches_abort": true,
+        "whole_view_migrated": false
+      },
+      "native_comparison": {
+        "caller": {
+          "cases": 58,
+          "compared": {
+            "base_bytes": 5311326,
+            "body_bytes": 5311476,
+            "cache_bytes": 4260274,
+            "cancelled_base_bytes": 99,
+            "read_snapshot_bytes": 61932189
+          },
+          "every_after_render_base_byte_equal": true,
+          "every_cache_probe_byte_equal": true,
+          "every_input_byte_equal": true,
+          "every_logical_io_observation_equal": true,
+          "every_visible_body_byte_equal": true,
+          "private_raw_path_cases": 2,
+          "public_prelude_cases": 56
+        },
+        "params": {
+          "actual_sdk_parameters_router_claimed": false,
+          "additional_typed_cases": 39,
+          "cases": 63,
+          "complete_diagnostic_bytes": 2436,
+          "complete_projection_bytes": 8674,
+          "every_input_byte_equal": true,
+          "every_original_diagnostic_byte_equal": true,
+          "every_original_typed_value_equal": true,
+          "formal_sdk_typed_cases": 24,
+          "typed_errors": 51,
+          "typed_successful": 12
+        },
+        "wide": {
+          "cases": 1,
+          "compared": {
+            "base_bytes": 19000091,
+            "body_bytes": 19000091,
+            "cache_bytes": 0,
+            "cancelled_base_bytes": 0,
+            "read_snapshot_bytes": 0
+          },
+          "every_after_render_base_byte_equal": true,
+          "every_cache_probe_byte_equal": true,
+          "every_input_byte_equal": true,
+          "every_logical_io_observation_equal": true,
+          "every_visible_body_byte_equal": true,
+          "ordinary_58_cases_counted": 0
+        }
+      },
+      "original_output": {
+        "bytes": 117647707,
+        "sha256": "58f0009e5fefe7591d6d131785ce8310a098e14c089f4d1aa009be10d7c3c42c"
+      },
+      "processes": [
+        {
+          "command": [
+            "/home/runner/.rustup/toolchains/1.95.0-x86_64-unknown-linux-gnu/bin/rustc",
+            "--version"
+          ],
+          "cwd": "/home/runner/work/_temp/hia-runtime-native/view-call-original/crate",
+          "elapsed_seconds": 0.007826050999995005,
+          "exit_code": 0,
+          "name": "rust-version",
+          "spawn_error": null,
+          "stderr": {
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          "stdout": {
+            "bytes": 36,
+            "sha256": "f4d034f5660bb49f22bfcba3f3445be67e25b704c193ff421b53863b4faee148"
+          },
+          "timed_out": false,
+          "timeout_seconds": 180
+        },
+        {
+          "command": [
+            "/home/runner/.rustup/toolchains/1.95.0-x86_64-unknown-linux-gnu/bin/cargo",
+            "build",
+            "--locked",
+            "--manifest-path",
+            "/home/runner/work/_temp/hia-runtime-native/view-call-original/crate/Cargo.toml",
+            "--release"
+          ],
+          "cwd": "/home/runner/work/_temp/hia-runtime-native/view-call-original/crate",
+          "elapsed_seconds": 57.93784246399997,
+          "exit_code": 0,
+          "name": "build",
+          "spawn_error": null,
+          "stderr": {
+            "bytes": 3487,
+            "sha256": "2fa74fb22c999fe1e04ebece0bdbf760a9b5a52b1b6165339056986114020823"
+          },
+          "stdout": {
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          "timed_out": false,
+          "timeout_seconds": 180
+        },
+        {
+          "command": [
+            "/home/runner/work/_temp/hia-runtime-native/view-call-original/target/release/hepta-view-call-original-oracle",
+            "/home/runner/work/_temp/hia-runtime-native/view-call-original/fixtures"
+          ],
+          "cwd": "/home/runner/work/_temp/hia-runtime-native/view-call-original/crate",
+          "elapsed_seconds": 0.8154152629999771,
+          "exit_code": 0,
+          "name": "original",
+          "spawn_error": null,
+          "stderr": {
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          "stdout": {
+            "bytes": 117647707,
+            "sha256": "58f0009e5fefe7591d6d131785ce8310a098e14c089f4d1aa009be10d7c3c42c"
+          },
+          "timed_out": false,
+          "timeout_seconds": 180
+        },
+        {
+          "command": [
+            "/home/runner/work/_temp/hia-runtime-native/view-call-original/target/release/view_call_sdk"
+          ],
+          "cwd": "/home/runner/work/_temp/hia-runtime-native/view-call-original/crate",
+          "elapsed_seconds": 0.0037026049999440147,
+          "exit_code": 0,
+          "name": "sdk",
+          "spawn_error": null,
+          "stderr": {
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          "stdout": {
+            "bytes": 30166,
+            "sha256": "f4ec73f82ab16ff728d359c6cbd6d5a0bca1a945f5dfbb2281163b933fc5c607"
+          },
+          "timed_out": false,
+          "timeout_seconds": 180
+        },
+        {
+          "command": [
+            "/home/runner/work/_temp/hia-runtime-native/view-call-original/target/release/view_call_sdk"
+          ],
+          "cwd": "/home/runner/work/_temp/hia-runtime-native/view-call-original/crate",
+          "elapsed_seconds": 0.0035398530000065875,
+          "exit_code": 0,
+          "name": "parameter",
+          "spawn_error": null,
+          "stderr": {
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          "stdout": {
+            "bytes": 26751,
+            "sha256": "1f1284dd543a4aa58a733120f4e6989dde57503345718330a0a1075dd7c227fa"
+          },
+          "timed_out": false,
+          "timeout_seconds": 180
+        },
+        {
+          "command": [
+            "/home/runner/work/_temp/hia-runtime-native/view-call-original/target/release/hepta-view-call-original-oracle",
+            "/home/runner/work/_temp/hia-runtime-native/view-call-original/wide-fixtures"
+          ],
+          "cwd": "/home/runner/work/_temp/hia-runtime-native/view-call-original/crate",
+          "elapsed_seconds": 0.21414172599997983,
+          "exit_code": 0,
+          "name": "wide",
+          "spawn_error": null,
+          "stderr": {
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          "stdout": {
+            "bytes": 38000849,
+            "sha256": "82196028f0db6585b243cd3d4f4056351e45b146247384287ca6c9a2b5a23851"
+          },
+          "timed_out": false,
+          "timeout_seconds": 180
+        },
+        {
+          "command": [
+            "/home/runner/work/_temp/hia-runtime-native/view-call-original/target/release/view_call_router_sdk"
+          ],
+          "cwd": "/home/runner/work/_temp/hia-runtime-native/view-call-original/crate",
+          "elapsed_seconds": 0.003655730999980733,
+          "exit_code": 0,
+          "name": "router",
+          "spawn_error": null,
+          "stderr": {
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          "stdout": {
+            "bytes": 48291,
+            "sha256": "26e90e3866cf5200975fc2149553b6f25d5358b1c56626a20404265913b2d98a"
+          },
+          "timed_out": false,
+          "timeout_seconds": 180
+        },
+        {
+          "command": [
+            "/home/runner/work/_temp/hia-runtime-native/view-call-original/target/release/view_call_public_schema"
+          ],
+          "cwd": "/home/runner/work/_temp/hia-runtime-native/view-call-original/crate",
+          "elapsed_seconds": 0.0014527849999694809,
+          "exit_code": 0,
+          "name": "public-schema",
+          "spawn_error": null,
+          "stderr": {
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          "stdout": {
+            "bytes": 4475,
+            "sha256": "1891876176a8a764e2f57b7a074b067a5569bed7b0a355a4712aa0c68fc886b3"
+          },
+          "timed_out": false,
+          "timeout_seconds": 180
+        },
+        {
+          "command": [
+            "/home/runner/work/_temp/hia-runtime-native/view-call-original/target/release/view_call_info_sdk"
+          ],
+          "cwd": "/home/runner/work/_temp/hia-runtime-native/view-call-original/crate",
+          "elapsed_seconds": 0.0035007259999702,
+          "exit_code": 0,
+          "name": "info",
+          "spawn_error": null,
+          "stderr": {
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          "stdout": {
+            "bytes": 12583,
+            "sha256": "381511b6033e05404d856bc78824933bed3ace36da6900b078d44d102d9101f5"
+          },
+          "timed_out": false,
+          "timeout_seconds": 180
+        }
+      ],
+      "reference": {
+        "actual_io": {
+          "body_bytes": 5311476,
+          "cancelled": 1,
+          "cases": 58,
+          "errors": 20,
+          "metadata_calls": 70,
+          "read_calls": 66,
+          "successful": 37,
+          "successful_read_bytes": 61932189
+        },
+        "actual_rmcp_transport": true,
+        "actual_sdk": {
+          "cases": 36,
+          "handler_observations": 34,
+          "requests": 68
+        },
+        "actual_tokio_io": true,
+        "whole_view_migrated": false
+      },
+      "schema": "hepta.runtime.view-call-original-reference.v1",
+      "sdk_input": {
+        "bytes": 14806,
+        "sha256": "38884b454ab617100eee71cde34ddf7291201400c869d87b614985e6173ef3ba"
+      },
+      "sdk_output": {
+        "bytes": 30166,
+        "sha256": "f4ec73f82ab16ff728d359c6cbd6d5a0bca1a945f5dfbb2281163b933fc5c607"
+      },
+      "status": "PASS",
+      "whole_runtime_replaced": false,
+      "whole_view_migrated": false
+    },
+    "timed_out": false,
+    "timeout_seconds": 180
+  },
+  {
+    "command": [
+      "/home/runner/work/_temp/hia-native-python/bin/python3",
+      "-I",
+      "-B",
+      "/home/runner/work/_temp/hia-historical-public58/tests/hia_native/view_regex_search_oracle/run.py",
+      "--runtime-root",
+      "/home/runner/work/_temp/hia-historical-public58",
+      "--output",
+      "/home/runner/work/_temp/hia-runtime-native/view-regex-search-original",
+      "--cargo",
+      "/home/runner/.rustup/toolchains/1.95.0-x86_64-unknown-linux-gnu/bin/cargo",
+      "--rustc",
+      "/home/runner/.rustup/toolchains/1.95.0-x86_64-unknown-linux-gnu/bin/rustc",
+      "--native-corpus",
+      "/home/runner/work/_temp/hia-runtime-native/view-regex-search"
+    ],
+    "elapsed_seconds": 38.825204380999935,
+    "exit_code": 0,
+    "name": "view_regex_search_original",
+    "phase": "original_rust_comparison",
+    "stderr_bytes": 0,
+    "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "stdout_bytes": 5892,
+    "stdout_sha256": "6628b804bb146f2c9ee2403b392a040f3b48d8202234242d47cc269a207999c0",
+    "summary": {
+      "binary": {
+        "bytes": 4014040,
+        "sha256": "520af8f4c68fc961476e42fd2e08a4ec50a57fbbaa4583b460c3ca3ed868f647"
+      },
+      "build_environment": {
+        "CARGO_BUILD_JOBS": "2",
+        "CARGO_TARGET_DIR": "/home/runner/work/_temp/hia-runtime-native/view-regex-search-original/target",
+        "RUSTC": "/home/runner/.rustup/toolchains/1.95.0-x86_64-unknown-linux-gnu/bin/rustc",
+        "RUSTUP_TOOLCHAIN": "1.95.0"
+      },
+      "case_summary": {
+        "bytes": 55916,
+        "sha256": "ec718cad5c00927ad685e6f9ced9ad3dfb2d3a535372ae1c98a4eebb186bba42"
+      },
+      "companion_inputs": {
+        "source_manifest.json": {
+          "bytes": 5949,
+          "sha256": "5ba38b2d0505e4260de3ee13573f2b42f9097bfec3582a758b6bba21c4d539e4"
+        },
+        "src/driver.rs": {
+          "bytes": 10820,
+          "sha256": "1653ccd7ce4a73ff108fc0038560774e1e845c08fcd800c13c19127b2215739e"
+        },
+        "verify_sources.py": {
+          "bytes": 14395,
+          "sha256": "2118c3d91971887451bd3d72f468dfcfeb8e74f853c54f9273829fa676e4356c"
+        }
+      },
+      "explicit_offline": false,
+      "harness_inputs": {
+        "Cargo.lock": {
+          "bytes": 18854,
+          "sha256": "23f42a84ac1d25f492c03c662a38d7b3b6d278e4bb143101403e00ad343cced0"
+        },
+        "Cargo.toml": {
+          "bytes": 539,
+          "sha256": "bc025a32fdfc1b45245b34c671f41991317ffda7ab40b25b1767dac0f8cda5ed"
+        },
+        "README.md": {
+          "bytes": 816,
+          "sha256": "418b60af67f6f7b10057cc8f57024e87d6d94eb9ff0f8c3a39accf78782f77e9"
+        },
+        "cases.py": {
+          "bytes": 18599,
+          "sha256": "69f6d7e6070e41347dec355704f4ce5ee0e35af750154736ecad19fca4e0fddc"
+        },
+        "replay_compare.py": {
+          "bytes": 7949,
+          "sha256": "9d6d38aa04762da70b41842d5a5353e5b7f5c24860f99c857f222fce484dcbf1"
+        },
+        "run.py": {
+          "bytes": 10349,
+          "sha256": "d5f588bba956661fd7ca7d5a89f2ef5d077d3a28888a8514c54c5a7ccf8189d0"
+        },
+        "source_manifest.json": {
+          "bytes": 2951,
+          "sha256": "71cbfdeed84c66b2f2635b89a2bd7f0b66b8ea9369a13b6dbc98f399bd36e875"
+        },
+        "verify_sources.py": {
+          "bytes": 6860,
+          "sha256": "a8160408fbc857395216191af24ba7b5a4138f2a4a1e866f4f7161c5d93a1982"
+        }
+      },
+      "harness_unchanged": true,
+      "independent_input": {
+        "bytes": 47423473,
+        "sha256": "68c70b6a0cccdd157d29607562805db651293a969ea68c6d728f1016e47227da"
+      },
+      "materialization": {
+        "actual_tokio_filesystem_io": true,
+        "extracted_original_bodies_unchanged": true,
+        "original_mcp_router_executed": false,
+        "original_source_files_match": true,
+        "registry_dependencies": 78,
+        "source": {
+          "bytes": 67042,
+          "sha256": "98dc145e5a4ec0cff9627b723faec5efb2f3692c9fcc56151714b5696111c2a2"
+        },
+        "source_commit": "70df0bca4c5062ee0565fb1feacc1f7e3e4864df",
+        "unsupported_branches_abort": true,
+        "whole_runtime_replaced": false,
+        "whole_view_migrated": false
+      },
+      "native_comparison": {
+        "cases": 271,
+        "compared": {
+          "base_bytes": 16933324,
+          "body_bytes": 16933306,
+          "cache_bytes": 165,
+          "cancelled_base_bytes": 18,
+          "logical_io": 1595,
+          "read_snapshot_bytes": 36837013
+        },
+        "every_after_gate_base_byte_equal": true,
+        "every_cache_probe_byte_equal": true,
+        "every_input_byte_equal": true,
+        "every_logical_io_observation_equal": true,
+        "every_raw_read_snapshot_byte_equal": true,
+        "every_visible_body_byte_equal": true,
+        "native_producer_requires_separate_admission": true,
+        "regex_search_cases": 270,
+        "whole_preparation_cases": 1,
+        "whole_runtime_replaced": false,
+        "whole_view_migrated": false
+      },
+      "original_output": {
+        "bytes": 79373355,
+        "sha256": "13d8bc75841fc61384f24b06270276860fb9f48eebc49631081b3af11cc6c597"
+      },
+      "processes": [
+        {
+          "command": [
+            "/home/runner/.rustup/toolchains/1.95.0-x86_64-unknown-linux-gnu/bin/rustc",
+            "--version"
+          ],
+          "cwd": "/home/runner/work/_temp/hia-runtime-native/view-regex-search-original/crate",
+          "elapsed_seconds": 0.007864680000011504,
+          "exit_code": 0,
+          "name": "rust-version",
+          "spawn_error": null,
+          "stderr": {
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          "stdin": null,
+          "stdout": {
+            "bytes": 36,
+            "sha256": "f4d034f5660bb49f22bfcba3f3445be67e25b704c193ff421b53863b4faee148"
+          },
+          "timed_out": false,
+          "timeout_seconds": 180
+        },
+        {
+          "command": [
+            "/home/runner/.rustup/toolchains/1.95.0-x86_64-unknown-linux-gnu/bin/cargo",
+            "build",
+            "--locked",
+            "--manifest-path",
+            "/home/runner/work/_temp/hia-runtime-native/view-regex-search-original/crate/Cargo.toml",
+            "--release"
+          ],
+          "cwd": "/home/runner/work/_temp/hia-runtime-native/view-regex-search-original/crate",
+          "elapsed_seconds": 37.688244546999954,
+          "exit_code": 0,
+          "name": "build",
+          "spawn_error": null,
+          "stderr": {
+            "bytes": 1952,
+            "sha256": "fdf3cc5958ed14df99a1d91f71a42c3da43195389c049ed49b5c87c38f95c9bb"
+          },
+          "stdin": null,
+          "stdout": {
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          "timed_out": false,
+          "timeout_seconds": 180
+        },
+        {
+          "command": [
+            "/home/runner/work/_temp/hia-runtime-native/view-regex-search-original/target/release/hepta-view-regex-search-original-oracle",
+            "/home/runner/work/_temp/hia-runtime-native/view-regex-search-original/fixtures"
+          ],
+          "cwd": "/home/runner/work/_temp/hia-runtime-native/view-regex-search-original/crate",
+          "elapsed_seconds": 0.46484379000003173,
+          "exit_code": 0,
+          "name": "original",
+          "spawn_error": null,
+          "stderr": {
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          "stdin": {
+            "bytes": 47423473,
+            "sha256": "68c70b6a0cccdd157d29607562805db651293a969ea68c6d728f1016e47227da"
+          },
+          "stdout": {
+            "bytes": 79373355,
+            "sha256": "13d8bc75841fc61384f24b06270276860fb9f48eebc49631081b3af11cc6c597"
+          },
+          "timed_out": false,
+          "timeout_seconds": 180
+        }
+      ],
+      "reference": {
+        "actual_original_mcp_router": false,
+        "actual_tokio_io": true,
+        "actual_unchanged_search": true,
+        "alternative_path_search": false,
+        "body_bytes": 16933306,
+        "cache_probe_bytes": 165,
+        "cancelled": 1,
+        "cases": 271,
+        "directory_search": false,
+        "errors": 158,
+        "logical_io": 1595,
+        "metadata_calls": 264,
+        "raw_read_bytes": 36837013,
+        "read_calls": 261,
+        "regex_search": true,
+        "regex_search_cases": 270,
+        "rendered_bytes": 25300337,
+        "successful": 112,
+        "whole_preparation_cases": 1,
+        "whole_runtime_replaced": false,
+        "whole_view_migrated": false
+      },
+      "schema": "hepta.runtime.view-regex-search-original-reference.v1",
+      "status": "BYTES_EQUAL_REQUIRES_NATIVE_ADMISSION",
+      "whole_runtime_replaced": false,
+      "whole_view_migrated": false
+    },
+    "timed_out": false,
+    "timeout_seconds": 180
+  },
+  {
+    "command": [
+      "/home/runner/work/_temp/hia-native-python/bin/python3",
+      "-I",
+      "-B",
+      "/home/runner/work/_temp/hia-historical-public58/tests/hia_native/view_search_oracle/run.py",
+      "--runtime-root",
+      "/home/runner/work/_temp/hia-historical-public58",
+      "--output",
+      "/home/runner/work/_temp/hia-runtime-native/view-search-original",
+      "--cargo",
+      "/home/runner/.rustup/toolchains/1.95.0-x86_64-unknown-linux-gnu/bin/cargo",
+      "--rustc",
+      "/home/runner/.rustup/toolchains/1.95.0-x86_64-unknown-linux-gnu/bin/rustc",
+      "--native-corpus",
+      "/home/runner/work/_temp/hia-runtime-native/view-search"
+    ],
+    "elapsed_seconds": 38.53192842300007,
+    "exit_code": 0,
+    "name": "view_search_original",
+    "phase": "original_rust_comparison",
+    "stderr_bytes": 0,
+    "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "stdout_bytes": 5834,
+    "stdout_sha256": "e67f4b7e6949a7ca7cdd34619409d5eb96a321ea028a5e7cb4976308ab96853f",
+    "summary": {
+      "binary": {
+        "bytes": 4012920,
+        "sha256": "096f146acddd12f1d72f4bbf7ee30b92e01a38778565c6aa01b7e44f05084145"
+      },
+      "build_environment": {
+        "CARGO_BUILD_JOBS": "2",
+        "CARGO_TARGET_DIR": "/home/runner/work/_temp/hia-runtime-native/view-search-original/target",
+        "RUSTC": "/home/runner/.rustup/toolchains/1.95.0-x86_64-unknown-linux-gnu/bin/rustc",
+        "RUSTUP_TOOLCHAIN": "1.95.0"
+      },
+      "case_summary": {
+        "bytes": 15103,
+        "sha256": "8ee97b0a30e6ed2cb24943c5dd15592f1d00a8e5dfa8726751e32331537560b2"
+      },
+      "companion_inputs": {
+        "source_manifest.json": {
+          "bytes": 5949,
+          "sha256": "5ba38b2d0505e4260de3ee13573f2b42f9097bfec3582a758b6bba21c4d539e4"
+        },
+        "src/driver.rs": {
+          "bytes": 10820,
+          "sha256": "1653ccd7ce4a73ff108fc0038560774e1e845c08fcd800c13c19127b2215739e"
+        },
+        "verify_sources.py": {
+          "bytes": 14395,
+          "sha256": "2118c3d91971887451bd3d72f468dfcfeb8e74f853c54f9273829fa676e4356c"
+        }
+      },
+      "explicit_offline": false,
+      "harness_inputs": {
+        "Cargo.lock": {
+          "bytes": 18848,
+          "sha256": "d959b22516b0d665c2a7d906aad69f84da9d4bb2bff89d4fd8bd06d52f02bbf7"
+        },
+        "Cargo.toml": {
+          "bytes": 533,
+          "sha256": "b26912a961d517c643f08e20d633a5bb481ba21c7475de5139ac2ae99b2f99ea"
+        },
+        "README.md": {
+          "bytes": 2571,
+          "sha256": "5ebdc8227bc643f0676065d8c03fb86698a6d3f95afad65e762dd0aeff24605a"
+        },
+        "cases.py": {
+          "bytes": 11650,
+          "sha256": "d560ecde1f0afd78fb30709626dbffe20a59af2d277f1da05036ca6a5504f2d4"
+        },
+        "replay_compare.py": {
+          "bytes": 7955,
+          "sha256": "318f0afd91fec48a392c34c210637f9a15722e92ce0f17258e99b8f0eaaa2552"
+        },
+        "run.py": {
+          "bytes": 10345,
+          "sha256": "c47e21138fe3b6a6464aa954ddfb67d0af5eb5329ceb592936444b5067562af8"
+        },
+        "source_manifest.json": {
+          "bytes": 2947,
+          "sha256": "06ecdb5792fea1f290662356dc56ba6842bdf60163797bb97fe1405245b8c58c"
+        },
+        "verify_sources.py": {
+          "bytes": 6854,
+          "sha256": "a99f49f93a5dc05b00441b6d5162710e5c4de41468a54f04dde26e726a571363"
+        }
+      },
+      "harness_unchanged": true,
+      "independent_input": {
+        "bytes": 47345844,
+        "sha256": "1b2f8661ee9fde9b1a362a8a866a921645c36dbc5d821f916e91183c34b59742"
+      },
+      "materialization": {
+        "actual_tokio_filesystem_io": true,
+        "extracted_original_bodies_unchanged": true,
+        "original_mcp_router_executed": false,
+        "original_source_files_match": true,
+        "registry_dependencies": 78,
+        "source": {
+          "bytes": 67042,
+          "sha256": "98dc145e5a4ec0cff9627b723faec5efb2f3692c9fcc56151714b5696111c2a2"
+        },
+        "source_commit": "70df0bca4c5062ee0565fb1feacc1f7e3e4864df",
+        "unsupported_branches_abort": true,
+        "whole_runtime_replaced": false,
+        "whole_view_migrated": false
+      },
+      "native_comparison": {
+        "cases": 72,
+        "compared": {
+          "base_bytes": 16910991,
+          "body_bytes": 16910973,
+          "cache_bytes": 165,
+          "cancelled_base_bytes": 18,
+          "logical_io": 401,
+          "read_snapshot_bytes": 36832143
+        },
+        "every_after_gate_base_byte_equal": true,
+        "every_cache_probe_byte_equal": true,
+        "every_input_byte_equal": true,
+        "every_logical_io_observation_equal": true,
+        "every_raw_read_snapshot_byte_equal": true,
+        "every_visible_body_byte_equal": true,
+        "literal_search_cases": 71,
+        "native_producer_requires_separate_admission": true,
+        "whole_preparation_cases": 1,
+        "whole_runtime_replaced": false,
+        "whole_view_migrated": false
+      },
+      "original_output": {
+        "bytes": 79116590,
+        "sha256": "ffe6060f778edad32ef67a93f33357ab47a94901545cfb3b17104e099aa7f11c"
+      },
+      "processes": [
+        {
+          "command": [
+            "/home/runner/.rustup/toolchains/1.95.0-x86_64-unknown-linux-gnu/bin/rustc",
+            "--version"
+          ],
+          "cwd": "/home/runner/work/_temp/hia-runtime-native/view-search-original/crate",
+          "elapsed_seconds": 0.007796440999982224,
+          "exit_code": 0,
+          "name": "rust-version",
+          "spawn_error": null,
+          "stderr": {
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          "stdin": null,
+          "stdout": {
+            "bytes": 36,
+            "sha256": "f4d034f5660bb49f22bfcba3f3445be67e25b704c193ff421b53863b4faee148"
+          },
+          "timed_out": false,
+          "timeout_seconds": 180
+        },
+        {
+          "command": [
+            "/home/runner/.rustup/toolchains/1.95.0-x86_64-unknown-linux-gnu/bin/cargo",
+            "build",
+            "--locked",
+            "--manifest-path",
+            "/home/runner/work/_temp/hia-runtime-native/view-search-original/crate/Cargo.toml",
+            "--release"
+          ],
+          "cwd": "/home/runner/work/_temp/hia-runtime-native/view-search-original/crate",
+          "elapsed_seconds": 37.695538092000106,
+          "exit_code": 0,
+          "name": "build",
+          "spawn_error": null,
+          "stderr": {
+            "bytes": 2123,
+            "sha256": "2d547b8b8d96d2627a6788b42977a9a054dde22e14449226aa13b51b2ca4c21e"
+          },
+          "stdin": null,
+          "stdout": {
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          "timed_out": false,
+          "timeout_seconds": 180
+        },
+        {
+          "command": [
+            "/home/runner/work/_temp/hia-runtime-native/view-search-original/target/release/hepta-view-search-original-oracle",
+            "/home/runner/work/_temp/hia-runtime-native/view-search-original/fixtures"
+          ],
+          "cwd": "/home/runner/work/_temp/hia-runtime-native/view-search-original/crate",
+          "elapsed_seconds": 0.31464498699995147,
+          "exit_code": 0,
+          "name": "original",
+          "spawn_error": null,
+          "stderr": {
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          "stdin": {
+            "bytes": 47345844,
+            "sha256": "1b2f8661ee9fde9b1a362a8a866a921645c36dbc5d821f916e91183c34b59742"
+          },
+          "stdout": {
+            "bytes": 79116590,
+            "sha256": "ffe6060f778edad32ef67a93f33357ab47a94901545cfb3b17104e099aa7f11c"
+          },
+          "timed_out": false,
+          "timeout_seconds": 180
+        }
+      ],
+      "reference": {
+        "actual_original_mcp_router": false,
+        "actual_tokio_io": true,
+        "actual_unchanged_search": true,
+        "alternative_path_search": false,
+        "body_bytes": 16910973,
+        "cache_probe_bytes": 165,
+        "cancelled": 1,
+        "cases": 72,
+        "directory_search": false,
+        "errors": 13,
+        "literal_search_cases": 71,
+        "logical_io": 401,
+        "metadata_calls": 65,
+        "raw_read_bytes": 36832143,
+        "read_calls": 62,
+        "regex_search": false,
+        "rendered_bytes": 25298812,
+        "successful": 58,
+        "whole_preparation_cases": 1,
+        "whole_runtime_replaced": false,
+        "whole_view_migrated": false
+      },
+      "schema": "hepta.runtime.view-search-original-reference.v1",
+      "status": "BYTES_EQUAL_REQUIRES_NATIVE_ADMISSION",
+      "whole_runtime_replaced": false,
+      "whole_view_migrated": false
+    },
+    "timed_out": false,
+    "timeout_seconds": 180
+  }
+]
