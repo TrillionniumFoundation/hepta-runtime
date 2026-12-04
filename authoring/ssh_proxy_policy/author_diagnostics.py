@@ -106,6 +106,7 @@ def encoded_literals():
         "PORT_RANGE": "port must be an integer between 1 and 65535",
     })
     layout_rows, constants = help_literals(values)
+    values["OPTION_HELP_SHORT"] = "-h"
     encoded = b""
     for label, value in values.items():
         raw = value.encode("ascii")
@@ -151,6 +152,7 @@ def main():
         "CLI_PATH": 9000, "CLI_PEER": 9008, "CLI_PORT": 9016, "CLI_MODE": 9024, "CLI_VERBOSE": 9032,
         "A_HELP": 1, "A_INVENTORY": 2, "A_PEER": 4, "A_PORT": 8,
         "A_SHOW": 16, "A_PROBE": 32, "A_VERBOSE": 64, "UNKNOWN_OPTION": 128, "END_OPTIONS": 256,
+        "A_SHORT_HELP": 512,
         **literals,
     }
     assert len(UNPRINTABLE_RANGES) * 8 <= 8192

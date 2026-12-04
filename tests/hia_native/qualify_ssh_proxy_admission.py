@@ -133,6 +133,7 @@ def cli_cases(work):
         ("cluster-help", ["-hhh"]), ("cluster-unknown-after-help", ["-hhhx"]),
         ("unknown-before-help", ["--wat", "--help"]), ("extra-before-help", ["pos", "-h"]),
         ("help-before-error", ["--help", "--port=bad", "--p"]),
+        ("help-before-single-prefix-ambiguity", ["--help", "-=late"]),
         ("end-mark-after-help", ["-h", "--"]),
     ):
         yield "cli-" + name, path, flags, 0, False
@@ -162,6 +163,10 @@ def cli_cases(work):
         ("ambiguous", [*required, "--p", "--help"]),
         ("ambiguous-joined", [*required, "--p=hello", "--show"]),
         ("all-long-ambiguous", ["--=😀", "--help"]),
+        ("all-short-prefix-ambiguous", ["-=", "--help"]),
+        ("all-short-prefix-with-space", [*required, "--show", "-=deferred help"]),
+        ("single-prefix-not-a-value", [*required, "--port", "-=22", "--show"]),
+        ("single-prefix-after-end-options", [*required, "--show", "--", "-=late"]),
         ("help-explicit-empty", ["--help="]), ("short-help-explicit", ["-h=值"]),
         ("cluster-equals", ["-hh="]), ("cluster-dash", ["-hh-flag"]),
         ("cluster-dash-equals", ["-h-=x"]),

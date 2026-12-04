@@ -144,6 +144,10 @@ def classify_cli(s:readbuf, w:mutbuf, at:u64, end:u64, name_end:u64) -> u64:
     if end - at < 2 or byte(s, at) != 45:
         return 0
     second = byte(s, at + 1)
+    # A bare "-" is positional, but "-=..." looks up the one-character
+    # prefix against both the short help alias and all long option spellings.
+    if name_end == at + 1:
+        return A_SHORT_HELP | matching_options(s, w, at, name_end)
     if second == 104:
         return A_HELP
     if second == 45:
@@ -216,7 +220,9 @@ def ambiguous_cli(s:readbuf, w:mutbuf, at:u64, end:u64, mask:u64) -> u64:
     p = cli_text(s, w, literal(w, cli_error(w), J_AMBIGUOUS), at, end)
     p = literal(w, p, J_COULD_MATCH)
     kind = A_HELP
-    listed = False
+    listed = (mask & A_SHORT_HELP) != 0
+    if listed:
+        p = literal(w, p, J_OPTION_HELP_SHORT)
     while kind <= A_VERBOSE:
         if (mask & kind) != 0:
             if listed:
