@@ -1,0 +1,90 @@
+name: R8 cancelled collector complete original readback
+on:
+  push:
+    branches:
+      - 'evidence/hia-r8-continuation-collector-complete-readback-20261204-a0c846c577cc-v1'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  original-collector-readback:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Install the fixed complete JSON decoder and Unix transport tool
+        run: |
+          sudo apt-get update
+          sudo apt-get install --no-install-recommends -y zstd
+          python3 -m venv "$RUNNER_TEMP/r8-readback-python"
+          "$RUNNER_TEMP/r8-readback-python/bin/python" -m pip install --only-binary=:all: 'ijson==3.6.0'
+      - name: Verify complete frozen and retargeted sources before the original read
+        run: |
+          python3 -I -B - <<'PY'
+          from pathlib import Path
+          import hashlib
+          pins = {
+            "read_r8_continuation_collector.py": "0731e40cdf3c0ad95aacebdbf14d8dd3a6bbcba94013969600608591e814efbf",
+            "read_hia_filesystem_failure_artifact.py": "1df3f15e71d7d5289b16ed4c924eb2fdfdcad0f2884d67d6e9bf81f64a079674",
+            "read_hia_native_artifact.py": "92507df915f6da06e689c2f2a9e35ab887fb58ef3f756a49ad047853d15c25ce",
+            "test_read_hia_native_artifact.py": "63a2ecc1d690bc5b8d655b21394dbedfef93498fb9964fdb78a396f395582b44",
+            "check_fixed_api.py": "b99f765cffa793bdc181e6de45dc854ff73bd6caadc4dfe7e74fd2f81bb43d67",
+            "api-fixtures.json": "0ac526fc5b844ba5fd463d9a5eebe0ad3e9a70eba59fa16321f37afa3a90e408",
+          }
+          for name, digest in pins.items():
+              raw = (Path(".github/scripts") / name).read_bytes()
+              assert hashlib.sha256(raw).hexdigest() == digest, name
+          print("complete fixed source pins verified")
+          PY
+      - name: Original 24 complete reader controls and fixed original API refusals
+        run: |
+          set -euo pipefail
+          mkdir -m 700 "$RUNNER_TEMP/r8-collector-readback-controls"
+          "$RUNNER_TEMP/r8-readback-python/bin/python" -I -B .github/scripts/test_read_hia_native_artifact.py -v > "$RUNNER_TEMP/r8-collector-readback-controls/original24.stdout" 2> "$RUNNER_TEMP/r8-collector-readback-controls/original24.stderr"
+          "$RUNNER_TEMP/r8-readback-python/bin/python" -I -B .github/scripts/check_fixed_api.py > "$RUNNER_TEMP/r8-collector-readback-controls/api94.stdout" 2> "$RUNNER_TEMP/r8-collector-readback-controls/api94.stderr"
+          cat "$RUNNER_TEMP/r8-collector-readback-controls/original24.stderr"
+          cat "$RUNNER_TEMP/r8-collector-readback-controls/api94.stdout"
+      - name: Read both original ZIPs and the entire Unix payload without product execution
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          "$RUNNER_TEMP/r8-readback-python/bin/python" -I -B .github/scripts/read_r8_continuation_collector.py --output "$RUNNER_TEMP/r8-continuation-collector-readback"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: hia-r8-continuation-collector-complete-readback
+          path: |
+            ${{ runner.temp }}/r8-continuation-collector-readback/reports/
+            ${{ runner.temp }}/r8-collector-readback-controls/
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 30
+  complete-original-transport-receipts:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Verify the full read-only transport receipt reader
+        run: |
+          python3 -I -B - <<'PY'
+          from pathlib import Path
+          import hashlib
+          assert hashlib.sha256(Path(".github/scripts/read_transport_originals.py").read_bytes()).hexdigest() == "00f669841605a5058d88319a39444fa5cc9295e358579befcbc5a174aa227968"
+          PY
+      - name: Independently read all original transport receipts and cancelled summary
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 -I -B .github/scripts/read_transport_originals.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: hia-r8-continuation-complete-transport-receipts
+          path: ${{ runner.temp }}/hia-r8-continuation-transport-originals/
+          if-no-files-found: error
+          retention-days: 30
