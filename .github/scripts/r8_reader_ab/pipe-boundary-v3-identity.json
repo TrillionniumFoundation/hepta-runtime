@@ -1,0 +1,142 @@
+{
+  "actual_pipe_events": [
+    {
+      "arm": "baseline",
+      "descriptor": 4,
+      "dev": 12,
+      "flags": 524865,
+      "inode": 1164396,
+      "mode": "w",
+      "nlink": 1,
+      "pipe": true,
+      "st_mode": 4480,
+      "target": "pipe:[1164396]"
+    },
+    {
+      "arm": "candidate",
+      "descriptor": 6,
+      "dev": 12,
+      "flags": 524865,
+      "inode": 1164401,
+      "mode": "w",
+      "nlink": 1,
+      "pipe": true,
+      "st_mode": 4480,
+      "target": "pipe:[1164401]"
+    },
+    {
+      "arm": "candidate",
+      "descriptor": 8,
+      "dev": 12,
+      "flags": 524288,
+      "inode": 1164402,
+      "mode": "r",
+      "nlink": 1,
+      "pipe": true,
+      "st_mode": 4480,
+      "target": "pipe:[1164402]"
+    },
+    {
+      "arm": "candidate",
+      "descriptor": 10,
+      "dev": 12,
+      "flags": 524288,
+      "inode": 1164403,
+      "mode": "r",
+      "nlink": 1,
+      "pipe": true,
+      "st_mode": 4480,
+      "target": "pipe:[1164403]"
+    }
+  ],
+  "arms": {
+    "baseline": {
+      "elapsed_seconds": 0.002372990000367281,
+      "error": {
+        "message": "read-only original reader attempted a filesystem write",
+        "traceback": "Traceback (most recent call last):\n  File \"/tmp/hia-r8-parallel-reader-a0c846c577cc-v1/record_pipe_boundary_v3.py\", line 77, in <module>\n    result = env['_request'](request)\n             ^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/tmp/hia-r8-parallel-reader-a0c846c577cc-v1/frozen_batch_recipe.py\", line 141, in _request\n    process = subprocess.Popen(command, cwd=root(), env=environment(None), stdin=subprocess.PIPE,\n              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/subprocess.py\", line 1010, in __init__\n    self.stdin = io.open(p2cwrite, 'wb', bufsize)\n                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/tmp/hia-r8-parallel-reader-a0c846c577cc-v1/pipe-audit-v3-before/parallel_reader.py\", line 479, in audit\n    require(not (isinstance(mode, str) and any(x in mode for x in \"wax+\"))\n  File \"/tmp/hia-r8-parallel-reader-a0c846c577cc-v1/pipe-audit-v3-before/parallel_reader.py\", line 48, in require\n    raise ValueError(message)\nValueError: read-only original reader attempted a filesystem write\n",
+        "type": "ValueError"
+      },
+      "source": {
+        "bytes": 50932,
+        "git_blob": "2b663db76377f4b3a7378ed0309c9f390c9551bc",
+        "sha256": "88938d8fce46c6e6800a77770fb28799abe4095c119a060cdd1b2ef2bfdb0cea"
+      }
+    },
+    "candidate": {
+      "elapsed_seconds": 0.02614128800087201,
+      "result": {
+        "module": "control",
+        "name": "identity",
+        "value": [
+          0,
+          255,
+          9223372036854775825
+        ]
+      },
+      "source": {
+        "bytes": 51922,
+        "git_blob": "bbcfad23c5fb9a528d2da340db6428b38986cfb5",
+        "sha256": "a7fb3cf77e8372cf43e5442a2c0ac6b7ba6ef70cfa8746b615008609ddc9adcf"
+      }
+    }
+  },
+  "budget_seconds": 60,
+  "elapsed_seconds": 0.06225183900096454,
+  "fd_evidence": "actual os.fstat and kernel /proc/self/fd readlink",
+  "frozen_source": {
+    "bytes": 10975,
+    "git_blob": "e6b1974e990cf62ef11e711870b29665ee9780e2",
+    "sha256": "e42165584ff50929a34f7daf8ac5f8c101e10347589b2ca1e49d574d44290637"
+  },
+  "original900_qualified": false,
+  "original_request_body": "def _request(request: dict):\n    before = receipt()\n    command = [sys.executable, \"-I\", \"-B\", str(Path(__file__).resolve()), \"--child\"]\n    process = subprocess.Popen(command, cwd=root(), env=environment(None), stdin=subprocess.PIPE,\n                               stdout=subprocess.PIPE, stderr=subprocess.PIPE, start_new_session=True)\n    try:\n        stdout, stderr = process.communicate(json.dumps(_encode(request), sort_keys=True).encode(), timeout=180)\n    except subprocess.TimeoutExpired:\n        try:\n            os.killpg(process.pid, signal.SIGKILL)\n        except ProcessLookupError:\n            pass\n        stdout, stderr = process.communicate()\n        raise RuntimeError(\"original batch recipe helper timed out; child group reaped: \"\n                           + request[\"module\"] + \".\" + request[\"name\"] + \"\\n\"\n                           + stderr.decode(\"utf-8\", \"replace\"))\n    if process.returncode != 0 or stderr:\n        raise RuntimeError(\"original batch recipe helper failed: \" + request[\"module\"] + \".\"\n                           + request[\"name\"] + \"\\n\" + stderr.decode(\"utf-8\", \"replace\"))\n    result = json.loads(stdout)\n    if result.get(\"custody\") != before or receipt() != before:\n        raise ValueError(\"original batch recipe changed during execution\")\n    return _decode(result[\"result\"])",
+  "python": "3.12.16 (main, Oct 26 2026, 14:08:45) [Clang 23.1.3 ]",
+  "request": {
+    "module": "control",
+    "name": "identity",
+    "value": [
+      0,
+      255,
+      9223372036854775825
+    ]
+  },
+  "schema": "runtime.r8-anonymous-pipe-wrapper.identity-diagnostic.v1",
+  "scope": "original Python request body with explicit tiny child fixture; no archived/native/Worker execution",
+  "source_after": {
+    "/tmp/hia-r8-parallel-reader-a0c846c577cc-v1/frozen_batch_recipe.py": {
+      "bytes": 10975,
+      "git_blob": "e6b1974e990cf62ef11e711870b29665ee9780e2",
+      "sha256": "e42165584ff50929a34f7daf8ac5f8c101e10347589b2ca1e49d574d44290637"
+    },
+    "/tmp/hia-r8-parallel-reader-a0c846c577cc-v1/parallel_reader.py": {
+      "bytes": 51922,
+      "git_blob": "bbcfad23c5fb9a528d2da340db6428b38986cfb5",
+      "sha256": "a7fb3cf77e8372cf43e5442a2c0ac6b7ba6ef70cfa8746b615008609ddc9adcf"
+    },
+    "/tmp/hia-r8-parallel-reader-a0c846c577cc-v1/pipe-audit-v3-before/parallel_reader.py": {
+      "bytes": 50932,
+      "git_blob": "2b663db76377f4b3a7378ed0309c9f390c9551bc",
+      "sha256": "88938d8fce46c6e6800a77770fb28799abe4095c119a060cdd1b2ef2bfdb0cea"
+    }
+  },
+  "source_before": {
+    "/tmp/hia-r8-parallel-reader-a0c846c577cc-v1/frozen_batch_recipe.py": {
+      "bytes": 10975,
+      "git_blob": "e6b1974e990cf62ef11e711870b29665ee9780e2",
+      "sha256": "e42165584ff50929a34f7daf8ac5f8c101e10347589b2ca1e49d574d44290637"
+    },
+    "/tmp/hia-r8-parallel-reader-a0c846c577cc-v1/parallel_reader.py": {
+      "bytes": 51922,
+      "git_blob": "bbcfad23c5fb9a528d2da340db6428b38986cfb5",
+      "sha256": "a7fb3cf77e8372cf43e5442a2c0ac6b7ba6ef70cfa8746b615008609ddc9adcf"
+    },
+    "/tmp/hia-r8-parallel-reader-a0c846c577cc-v1/pipe-audit-v3-before/parallel_reader.py": {
+      "bytes": 50932,
+      "git_blob": "2b663db76377f4b3a7378ed0309c9f390c9551bc",
+      "sha256": "88938d8fce46c6e6800a77770fb28799abe4095c119a060cdd1b2ef2bfdb0cea"
+    }
+  },
+  "status": "PASS_TINY_ORIGINAL_REQUEST_TRANSPORT_ONLY",
+  "syscall_trace_claimed": false
+}

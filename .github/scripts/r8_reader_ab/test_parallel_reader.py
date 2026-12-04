@@ -663,5 +663,161 @@ class SchedulerControls(unittest.TestCase):
             event.set(); thread.join(timeout=1)
 
 
+class AnonymousPipeControls(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory(prefix="reader-anonymous-pipe-control-")
+        self.root = Path(self.temp.name)
+        self.fds_before = set(os.listdir("/proc/self/fd"))
+    def tearDown(self):
+        self.assertFalse(m.descendants(), "pipe control left a live or unreaped child")
+        self.assertEqual(set(os.listdir("/proc/self/fd")), self.fds_before)
+        self.temp.cleanup()
+
+    def test_original_request_body_uses_real_anonymous_pipe_transport(self):
+        raw = (ROOT / "frozen_batch_recipe.py").read_bytes()
+        self.assertEqual(m.pin(raw), {"bytes": 10975,
+            "git_blob": "e6b1974e990cf62ef11e711870b29665ee9780e2",
+            "sha256": "e42165584ff50929a34f7daf8ac5f8c101e10347589b2ca1e49d574d44290637"})
+        compiled = compile(raw, str(ROOT / "frozen_batch_recipe.py"), "exec", dont_inherit=True, optimize=0)
+        child = self.root / "tiny-original-request-transport.py"
+        child.write_text("import json,sys\nvalue=json.load(sys.stdin)\n"
+                         "print(json.dumps({'custody':{'tiny':True},'result':value},sort_keys=True))\n")
+        env = dict(__file__=str(child), sys=sys, Path=Path, subprocess=subprocess,
+                   os=os, signal=signal, json=json,
+                   receipt=lambda: {"tiny": True}, root=lambda: self.root,
+                   environment=lambda inherited: dict(os.environ))
+        for name in ("_encode", "_decode", "_request"):
+            env[name] = types.FunctionType(code_named(compiled, name), env)
+        before = m.pin(raw)
+        request = {"module": "source-only-control", "name": "complete-pipe-roundtrip",
+                   "input": [0, 255, 2**63 + 17, "\u03b1"]}
+        audit_events = []
+        original = m.ReadOnlyCalls._anonymous_pipe_fd
+        def observed(descriptor):
+            info = os.fstat(descriptor)
+            audit_events.append((descriptor, stat.S_ISFIFO(info.st_mode),
+                                 os.readlink("/proc/self/fd/" + str(descriptor)), info.st_ino))
+            return original(descriptor)
+        with patch.object(m.ReadOnlyCalls, "_anonymous_pipe_fd", staticmethod(observed)):
+            with m.ReadOnlyCalls():
+                self.assertEqual(env["_request"](request), request)
+        self.assertTrue(audit_events)
+        self.assertTrue(all(fifo and target == "pipe:[" + str(ino) + "]"
+                            for _, fifo, target, ino in audit_events))
+        self.assertEqual(m.pin((ROOT / "frozen_batch_recipe.py").read_bytes()), before)
+
+    def test_two_owned_reader_groups_keep_actual_popen_pipe_transport(self):
+        p = engine_fixture()
+        def callback(group, index, output, report):
+            if group in m.GROUPS and index == p.indexes(group)[0]:
+                child = subprocess.Popen([sys.executable, "-I", "-B", "-c",
+                    "import sys;sys.stdout.buffer.write(sys.stdin.buffer.read());sys.stderr.buffer.write(b'complete-stderr')"],
+                    stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                    start_new_session=True)
+                try:
+                    stdout, stderr = child.communicate(b"complete-original-pipe-input", timeout=5)
+                finally:
+                    if child.poll() is None:
+                        child.kill()
+                        child.wait(timeout=1)
+                self.assertEqual(child.returncode, 0)
+                self.assertEqual(stdout, b"complete-original-pipe-input")
+                self.assertEqual(stderr, b"complete-stderr")
+        result = m.run(engine_fixture(callback), self.root, {"scope": "pipe-control"},
+                       self.root / "owned", time.monotonic() + 8,
+                       original_owner(), OWNER, mode="parallel")
+        self.assertTrue(result["cleanup"]["complete"])
+        self.assertTrue(result["cleanup"]["observed_echild"])
+        self.assertEqual(len(result["children"]), 2)
+        self.assertTrue(all(value == 0 for value in result["exit_codes"].values()))
+        self.assertEqual(len(m.semantic_results(self.root / "owned")["complete_reader_values"]), 144)
+
+    def test_path_regular_fd_and_proc_fd_writes_remain_refused(self):
+        path = self.root / "regular"
+        path.write_bytes(b"unchanged-complete-source")
+        descriptor = os.open(path, os.O_RDWR)
+        before = m.identity(os.fstat(descriptor))
+        try:
+            with m.ReadOnlyCalls():
+                for target in (path, descriptor, "/proc/self/fd/" + str(descriptor)):
+                    with self.subTest(target=target), self.assertRaisesRegex(ValueError, "filesystem write"):
+                        open(target, "wb", closefd=not isinstance(target, int))
+            self.assertEqual(m.identity(os.fstat(descriptor)), before)
+            self.assertEqual(path.read_bytes(), b"unchanged-complete-source")
+        finally:
+            os.close(descriptor)
+
+    def test_named_fifo_and_anonymous_pipe_path_alias_remain_refused(self):
+        path = self.root / "named-fifo"
+        os.mkfifo(path, 0o600)
+        named = os.open(path, os.O_RDWR | os.O_NONBLOCK)
+        read, write = os.pipe()
+        before = m.identity(os.fstat(named))
+        try:
+            with m.ReadOnlyCalls():
+                for target in (path, named, "/proc/self/fd/" + str(named), "/proc/self/fd/" + str(write)):
+                    with self.subTest(target=target), self.assertRaisesRegex(ValueError, "filesystem write"):
+                        open(target, "wb", closefd=not isinstance(target, int))
+            self.assertEqual(m.identity(os.fstat(named)), before)
+        finally:
+            os.close(named); os.close(read); os.close(write)
+
+    def test_pipe_descriptor_replaced_by_regular_between_identity_reads_refuses(self):
+        path = self.root / "outside"
+        path.write_bytes(b"outside-stays-unchanged")
+        regular = os.open(path, os.O_RDWR)
+        read, write = os.pipe()
+        before = m.identity(os.fstat(regular))
+        readlink = os.readlink
+        def replace(target, *args, **kwargs):
+            value = readlink(target, *args, **kwargs)
+            if target == "/proc/self/fd/" + str(write):
+                os.dup2(regular, write)
+            return value
+        try:
+            with patch.object(m.os, "readlink", side_effect=replace):
+                with m.ReadOnlyCalls(), self.assertRaisesRegex(ValueError, "filesystem write"):
+                    open(write, "wb", closefd=False)
+            self.assertEqual(m.identity(os.fstat(regular)), before)
+            self.assertEqual(path.read_bytes(), b"outside-stays-unchanged")
+        finally:
+            os.close(regular); os.close(read); os.close(write)
+
+    def test_pipe_descriptor_replaced_by_another_pipe_refuses(self):
+        first_read, first_write = os.pipe()
+        second_read, second_write = os.pipe()
+        readlink = os.readlink
+        def replace(target, *args, **kwargs):
+            value = readlink(target, *args, **kwargs)
+            if target == "/proc/self/fd/" + str(first_write):
+                os.dup2(second_write, first_write)
+            return value
+        try:
+            with patch.object(m.os, "readlink", side_effect=replace):
+                with m.ReadOnlyCalls(), self.assertRaisesRegex(ValueError, "filesystem write"):
+                    open(first_write, "wb", closefd=False)
+        finally:
+            for descriptor in (first_read, first_write, second_read, second_write):
+                os.close(descriptor)
+
+    def test_missing_pipe_link_or_descriptor_error_remains_refused(self):
+        read, write = os.pipe()
+        try:
+            for error in (OSError(errno.ENOENT, "controlled missing proc link"),
+                          OSError(errno.EACCES, "controlled denied proc link")):
+                with self.subTest(errno=error.errno), patch.object(m.os, "readlink", side_effect=error):
+                    with m.ReadOnlyCalls(), self.assertRaisesRegex(ValueError, "filesystem write"):
+                        open(write, "wb", closefd=False)
+            os.close(write)
+            with m.ReadOnlyCalls(), self.assertRaisesRegex(ValueError, "filesystem write"):
+                open(write, "wb", closefd=False)
+        finally:
+            os.close(read)
+            try:
+                os.close(write)
+            except OSError as error:
+                self.assertEqual(error.errno, errno.EBADF)
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

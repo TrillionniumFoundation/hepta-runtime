@@ -471,14 +471,34 @@ class ReadOnlyCalls:
     def __init__(self):
         self.active = False
         sys.addaudithook(self.audit)
+    @staticmethod
+    def _anonymous_pipe_fd(descriptor):
+        # io.open(fd, "wb") wraps Popen's existing anonymous stdin pipe; it
+        # neither opens a pathname nor writes to a filesystem object here.
+        # Named FIFOs, regular/memfd files, sockets, devices and path aliases
+        # remain refused. Check the same live descriptor on both sides of the
+        # kernel procfs link read so descriptor replacement cannot qualify.
+        if type(descriptor) is not int or descriptor < 0:
+            return False
+        try:
+            before = os.fstat(descriptor)
+            if not stat.S_ISFIFO(before.st_mode):
+                return False
+            target = os.readlink("/proc/self/fd/" + str(descriptor))
+            after = os.fstat(descriptor)
+        except OSError:
+            return False
+        return (target == "pipe:[" + str(before.st_ino) + "]"
+                and identity(before) == identity(after))
     def audit(self, event, args):
         if not self.active:
             return
         if event == "open" and len(args) >= 3:
             mode, flags = args[1], args[2]
-            require(not (isinstance(mode, str) and any(x in mode for x in "wax+"))
-                    and not (isinstance(flags, int) and flags & (
-                        os.O_WRONLY | os.O_RDWR | os.O_CREAT | os.O_TRUNC | os.O_APPEND)),
+            writing = (isinstance(mode, str) and any(x in mode for x in "wax+")) or (
+                isinstance(flags, int) and flags & (
+                    os.O_WRONLY | os.O_RDWR | os.O_CREAT | os.O_TRUNC | os.O_APPEND))
+            require(not writing or self._anonymous_pipe_fd(args[0]),
                     "read-only original reader attempted a filesystem write")
         require(event not in {"os.remove", "os.rmdir", "os.mkdir", "os.chmod", "os.chown",
                               "os.truncate", "os.utime", "os.rename", "os.link", "os.symlink"},
