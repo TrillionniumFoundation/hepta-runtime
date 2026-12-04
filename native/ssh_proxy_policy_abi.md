@@ -59,9 +59,11 @@ order. The typed policy consumes it independently. Internal qualification
 operation 0 ignores the peer and port, and returns `HSINVJ01` and the number of
 lexically admitted values. Operation 2 is the capsule's version of operation 1. On a duplicate key it
 returns `HSINVE01`, one key-length word and exactly the decoded key bytes.
-Other diagnosed rejections return `HSINVE02`, one message-length word and
-the exact decoded error text. Neither response admits a plan. Both planning
-operations use the same parser. The first duplicate in an object is diagnosed
+Ordinary diagnosed rejections return `HSINVE02`, one message-length word
+and the decoded error text. Integer resource failures return `HSINVE03`,
+one message-length word and a complete newline-terminated stderr line.
+None admits a plan. Both planning operations use the same parser. The first
+duplicate in an object is diagnosed
 on its closing brace, after parsing its nested values, like the original
 `object_pairs_hook`. Invalid input in operations 0 and 1, insufficient
 capacity and invalid framing publish no result.
@@ -91,6 +93,16 @@ spans and an equality-checked key table. For `n` values, the raw document
 needs at least `2n-1` bytes (value tokens, container closers and separators).
 The arena therefore covers the entire declared byte bound without imposing a
 separate fixed nesting limit.
+
+A JSON integer token with more than 4300 digits (excluding the sign) fails
+even in an unselected value. A selected integer timeout that cannot round to
+a finite binary64 value fails at the original field's point in projection.
+At the exact midpoint between the largest finite binary64 and 2^1024, it
+overflows; the preceding integer is an ordinary out-of-range timeout. A JSON
+float literal is not subject to the integer digit limit. The capsule forwards
+the HIA resource diagnostic and exits 1, matching the original exception
+class and magnitude without emitting a Python traceback or VM-specific advice.
+Ordinary inventory refusals still exit 2.
 
 This does not reproduce CPython's platform-dependent C stack exhaustion:
 the installed original failed with `RecursionError` on a 64,000-level nested

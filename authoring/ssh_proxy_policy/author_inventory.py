@@ -11,6 +11,9 @@ sys.path.insert(0, str(HERE))
 from author import ROOT, WORD, bits, compile_new, tools
 from unicode_data import DECIMAL_ZEROES
 
+# Round-to-nearest ties-to-even overflows from this integer midpoint onward.
+INTEGER_FLOAT_BOUND = str((1 << 1024) - (1 << 970))
+
 
 def decimal_table():
     body = ["", "def initial_decimal_zeroes(w:mutbuf) -> u64:"]
@@ -70,6 +73,10 @@ def error_tables():
         "UTF8_START": ": invalid start byte",
         "UTF8_CONT": ": invalid continuation byte",
         "UTF8_SHORT": ": unexpected end of data",
+        "INTEGER_DIGITS": "ValueError: Exceeds the limit (4300 digits) for integer string conversion: value has ",
+        "DIGITS": " digits",
+        "INTEGER_OVERFLOW": "OverflowError: int too large to convert to float",
+        "INTEGER_FLOAT_BOUND": INTEGER_FLOAT_BOUND,
     }
     codes = {}
     blob = b""
@@ -126,6 +133,7 @@ def main():
         "K_TRUE": WORD("true"), "K_FALSE": WORD("false"), "K_NULL": WORD("null"),
         "K_NAN": WORD("NaN"), "K_INF": WORD("Infinity"), "DECODED": 8168,
         "ERROR_REPLY": WORD("HSINVE01"), "CONFIG_ERROR": WORD("HSINVE02"),
+        "RESOURCE_ERROR": WORD("HSINVE03"), "INTEGER_FLOAT_DIGITS": len(INTEGER_FLOAT_BOUND),
         "ARG_REPLY": WORD("HSINVA01"), "ZERO_COUNT": len(DECIMAL_ZEROES), "DECIMAL_TABLE": 11 << 20,
         "ERROR_CODE": 8112, "ERROR_AUX": 8120, "ERROR_OBJ": 8128,
         "DUP_START": 8136, "DUP_SIZE": 8144, "COMMA_POS": 8152, "UTF8_BOM": 12565487,

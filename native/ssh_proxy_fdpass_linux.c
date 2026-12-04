@@ -30,6 +30,7 @@ enum {
     DIAG_SHOW = 0, DIAG_REPORT = 1, DIAG_ERROR = 2,
     ERROR_TEXT = 0, ERROR_DUPLICATE, ERROR_ERRNO, ERROR_PATH,
     ERROR_REGULAR, ERROR_OWNER, ERROR_SIZE, ERROR_CHANGED, ERROR_PEER, ERROR_PORT, ERROR_CONFIG,
+    ERROR_INTEGER_RESOURCE,
     DIAG_PAYLOAD_MAX = INVENTORY_MAX + 1024, PORT_OUT_OF_RANGE = 65536,
     MODE_FDPASS = 0, MODE_SHOW = 1, MODE_PROBE = 2,
     CLI_HEADER = 16, CLI_ROW = 16, CLI_REPLY = 56, CLI_SCRATCH_PREFIX = 24576,
@@ -278,6 +279,8 @@ static ssize_t inventory_plan(const struct inventory_options *config, unsigned c
                 refusal->kind = ERROR_DUPLICATE;
             else if (memcmp(reply, "HSINVE02", 8) == 0)
                 refusal->kind = ERROR_CONFIG;
+            else if (produced > 16 && memcmp(reply, "HSINVE03", 8) == 0)
+                refusal->kind = ERROR_INTEGER_RESOURCE;
             else
                 return -1;
             refusal->message = reply + 16;
@@ -590,6 +593,11 @@ static int fatal_inventory(const struct inventory_options *config, struct invent
         const char *message = strerror(error);
         return fatal_diagnostic(config->peer, message, strlen(message), refusal.kind, error,
                                 refusal.kind == ERROR_PATH ? path : NULL);
+    }
+    if (refusal.kind == ERROR_INTEGER_RESOURCE) {
+        if (fwrite(refusal.message, 1, refusal.size, stderr) == refusal.size && fflush(stderr) == 0)
+            return 1;
+        return 2;
     }
     return fatal_diagnostic(config->peer, refusal.message, refusal.size, refusal.kind, 0, NULL);
 }

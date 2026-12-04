@@ -27,7 +27,7 @@ def project_inventory(s:readbuf, o:mutbuf, w:mutbuf) -> u64:
     if timeout != 0:
         total = timeout_bits(s, w, timeout)
         if total == NONE:
-            return reject(w, timeout_error(w, timeout), TOTAL_KIND, 0)
+            return reject(w, timeout_error(s, w, timeout), TOTAL_KIND, 0)
     check = TRUE
     if banner != 0:
         check = get(w, banner)
@@ -101,7 +101,7 @@ def project_options(s:readbuf, w:mutbuf, at:u64, tier:u64, port:u64, timeout:u64
     if timeout != 0:
         duration = timeout_bits(s, w, timeout)
         if duration == NONE:
-            return fail(w, timeout_error(w, timeout), owner, 0)
+            return fail(w, timeout_error(s, w, timeout), owner, 0)
     put(w, at, tier)
     put(w, at + 8, duration)
     put(w, at + 24, choose(override == NONE, selected, override))
@@ -167,14 +167,35 @@ def load_defaults(s:readbuf, w:mutbuf, defaults:u64) -> u64:
         tier = tier_id(w, get(w, node + KEY), get(w, node + KEYLEN))
         bits = timeout_bits(s, w, node)
         if bits == NONE:
-            return fail(w, timeout_error(w, node), DEFAULTS_KIND, node)
+            return fail(w, timeout_error(s, w, node), DEFAULTS_KIND, node)
         put(w, TMP_END + tier * 8, bits)
         node = get(w, node + NEXT)
     return 1
 
-def timeout_error(w:mutbuf, node:u64) -> u64:
+def timeout_error(s:readbuf, w:mutbuf, node:u64) -> u64:
     t = get(w, node)
+    if t == NUMBER and timeout_integer_overflows(s, w, node):
+        return E_INTEGER_OVERFLOW
     return choose(t == NUMBER or t == NONFINITE, E_TIMEOUT_RANGE, E_TIMEOUT_TYPE)
+
+def timeout_integer_overflows(s:readbuf, w:mutbuf, node:u64) -> bool:
+    start = get(w, node + VALUE)
+    end = start + get(w, node + SIZE)
+    start = start + choose(byte(s, start) == 45, 1, 0)
+    if end - start < INTEGER_FLOAT_DIGITS or decimal_integer(s, start, end) == False:
+        return False
+    if end - start > INTEGER_FLOAT_DIGITS:
+        return True
+    initial_errors(w)
+    error_literal(w, ERR_BUFFER, E_INTEGER_FLOAT_BOUND)
+    i = 0
+    while i < end - start:
+        actual = byte(s, start + i)
+        bound = byte(w, ERR_BUFFER + i)
+        if actual != bound:
+            return actual > bound
+        i = i + 1
+    return True
 
 def tier_id(w:mutbuf, start:u64, size:u64) -> u64:
     if size == 4 and text_word(w, start, 4, T_USB):

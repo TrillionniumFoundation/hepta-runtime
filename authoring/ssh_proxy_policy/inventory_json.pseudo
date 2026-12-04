@@ -154,7 +154,7 @@ def json_value(s:readbuf, w:mutbuf, pos:u64, node:u64) -> u64:
     if end == NONE or end <= pos:
         return fail_item(w, E_VALUE, pos)
     if end - after_sign > 4300 and decimal_integer(s, after_sign, end):
-        return NONE
+        return fail_item(w, E_INTEGER_DIGITS, end - after_sign)
     put(w, node, NUMBER)
     put(w, node + VALUE, pos)
     put(w, node + SIZE, end - pos)

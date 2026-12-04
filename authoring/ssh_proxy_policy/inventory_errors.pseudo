@@ -19,6 +19,8 @@ def config_reply(s:readbuf, o:mutbuf, w:mutbuf) -> u32:
     kind = get(w, ERROR_AUX)
     object = get(w, ERROR_OBJ)
     at = ERR_BUFFER
+    if code == E_INTEGER_DIGITS or code == E_INTEGER_OVERFLOW:
+        return integer_resource_reply(o, w, code, kind)
     if code >= E_UTF8_START:
         at = utf8_error(s, w, at, code, kind, object)
     else:
@@ -26,10 +28,20 @@ def config_reply(s:readbuf, o:mutbuf, w:mutbuf) -> u32:
             at = json_error(s, w, at, code, kind)
         else:
             at = projection_error(s, w, at, code, kind, object)
-    size = at - ERR_BUFFER
+    return error_text_reply(o, w, CONFIG_ERROR, at)
+
+def integer_resource_reply(o:mutbuf, w:mutbuf, code:u64, digits:u64) -> u32:
+    end = error_literal(w, ERR_BUFFER, code)
+    if code == E_INTEGER_DIGITS:
+        end = error_literal(w, error_number(w, end, digits), E_DIGITS)
+    store(w, end, 10)
+    return error_text_reply(o, w, RESOURCE_ERROR, end + 1)
+
+def error_text_reply(o:mutbuf, w:mutbuf, magic:u64, end:u64) -> u32:
+    size = end - ERR_BUFFER
     if length(o) < 16 + size:
         return CAPACITY
-    put(o, 0, CONFIG_ERROR)
+    put(o, 0, magic)
     put(o, 8, size)
     copy_range(o, w, 16, ERR_BUFFER, size)
     return 16 + size
