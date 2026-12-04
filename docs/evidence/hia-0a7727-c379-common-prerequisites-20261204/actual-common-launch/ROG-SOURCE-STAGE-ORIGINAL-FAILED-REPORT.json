@@ -1,0 +1,62 @@
+{
+  "commands": [
+    {
+      "argv": [
+        "/usr/bin/git",
+        "init",
+        "/home/qian-qi/HeptaRuntimeTasks/hia-common-0a7727-c379-rog-20261204-b1359-v1/runtime"
+      ],
+      "elapsed_ns": 4702165,
+      "label": "runtime-init",
+      "returncode": 0,
+      "stderr": {
+        "bytes": 586,
+        "path": "/home/qian-qi/HeptaRuntimeTasks/hia-common-0a7727-c379-rog-20261204-b1359-v1/source-stage-v1/runtime-init.stderr",
+        "sha256": "3e70934f1909b0f5a846d62237fcc1509d733b9fb0321187024723dfc67176d3"
+      },
+      "stdout": {
+        "bytes": 127,
+        "path": "/home/qian-qi/HeptaRuntimeTasks/hia-common-0a7727-c379-rog-20261204-b1359-v1/source-stage-v1/runtime-init.stdout",
+        "sha256": "c16c5f42947fb2a9beaad67f77bb051eb56bd7b962d5d6a066b9ea56be1b20b0"
+      },
+      "timed_out": false,
+      "timeout_seconds": 15
+    },
+    {
+      "argv": [
+        "/usr/bin/git",
+        "--no-replace-objects",
+        "-C",
+        "/home/qian-qi/HeptaRuntimeTasks/hia-common-0a7727-c379-rog-20261204-b1359-v1/runtime",
+        "fetch",
+        "--depth=1",
+        "--no-tags",
+        "https://github.com/TrillionniumFoundation/hepta-runtime.git",
+        "0a7727ea05da105dc13269b87c437d8f38c682f3"
+      ],
+      "elapsed_ns": 240102047640,
+      "label": "runtime-fetch",
+      "stderr": {
+        "bytes": 0,
+        "path": "/home/qian-qi/HeptaRuntimeTasks/hia-common-0a7727-c379-rog-20261204-b1359-v1/source-stage-v1/runtime-fetch.stderr",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "stdout": {
+        "bytes": 0,
+        "path": "/home/qian-qi/HeptaRuntimeTasks/hia-common-0a7727-c379-rog-20261204-b1359-v1/source-stage-v1/runtime-fetch.stdout",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "timed_out": true,
+      "timeout_seconds": 240
+    }
+  ],
+  "common_started": false,
+  "elapsed_ns": 240108419779,
+  "error": "Traceback (most recent call last):\n  File \"<string>\", line 34, in <module>\n    run(name+'-fetch',git+['fetch','--depth=1','--no-tags','https://github.com/TrillionniumFoundation/'+repo+'.git',head],240)\n    ~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"<string>\", line 21, in run\n    try:p=subprocess.run(argv,stdout=subprocess.PIPE,stderr=subprocess.PIPE,timeout=limit,env=ENV)\n          ~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/usr/lib/python3.14/subprocess.py\", line 557, in run\n    stdout, stderr = process.communicate(input, timeout=timeout)\n                     ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/usr/lib/python3.14/subprocess.py\", line 1221, in communicate\n    stdout, stderr = self._communicate(input, endtime, timeout)\n                     ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/usr/lib/python3.14/subprocess.py\", line 2154, in _communicate\n    self._check_timeout(endtime, orig_timeout, stdout, stderr)\n    ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/usr/lib/python3.14/subprocess.py\", line 1268, in _check_timeout\n    raise TimeoutExpired(\n    ...<2 lines>...\n            stderr=b''.join(stderr_seq) if stderr_seq else None)\nsubprocess.TimeoutExpired: Command '['/usr/bin/git', '--no-replace-objects', '-C', '/home/qian-qi/HeptaRuntimeTasks/hia-common-0a7727-c379-rog-20261204-b1359-v1/runtime', 'fetch', '--depth=1', '--no-tags', 'https://github.com/TrillionniumFoundation/hepta-runtime.git', '0a7727ea05da105dc13269b87c437d8f38c682f3']' timed out after 240 seconds\n",
+  "model_calls": 0,
+  "native_product_calls": 0,
+  "passed": false,
+  "schema": "hepta.runtime.0a7727-c379-rog-source-stage.v1",
+  "sources": {},
+  "whole_common_qualified": false
+}
