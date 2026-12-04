@@ -1,0 +1,13 @@
+{"stage": "ownership_refusals", "status": "START"}
+{"stage": "ownership_refusals", "status": "PASS", "cases": 8}
+{"stage": "concurrency", "status": "START"}
+{"case": "two_detached_requests_restore_in_original_owner", "owner": {"allocated": 2, "freed": 2, "spawned": 2, "reaped": 2}, "native_pending_incremented_once": true, "saved_borrows_immutable": true, "idle_gateway_mappings_released": true, "other_high_word_and_rows_preserved": true, "all_three_mappings_per_request_retired": true}
+{"stage": "borrow", "status": "START"}
+{"case": "borrow_identity_and_single_drop", "wrong_pointer_refused": true, "wrong_extent_refused": true, "duplicate_submit_refused": true, "active_destroy_refused": true, "duplicate_drop_refused": true, "owner": {"allocated": 1, "freed": 1, "spawned": 1, "reaped": 1}}
+{"stage": "eof", "status": "START"}
+{"case": "actual_pipe_eof_destroys_two_owned_handlers", "context_token_alone_did_not_drop": true, "non_eof_byte_did_not_close_scope": true, "repeated_eof_did_not_release_twice": true, "original_children_absent": true, "owner": {"allocated": 2, "freed": 2, "spawned": 2, "reaped": 2}, "all_request_mappings_retired": true, "enclosing_service_send_drain_policy_exercised": false}
+{"stage": "loopback", "status": "START"}
+{"case": "real_ssh_native_helper_through_public_capture", "fixture": {"bytes": 20090, "sha256": "1985f61e7986d61ba811e0631c32474bd9cfb3c541f63c3edc31e5ac1acaeaf1"}, "actual_helper_plus_32_bytes": {"bytes": 143704, "sha256": "d8c6b772409ce1ac014834ade4473b67399d7c39efbb76ad669f622accc9393f"}, "stdout": {"bytes": 220, "sha256": "f653b9c0c1632011d87402b7711074cd7f214da1c6a1e5fba42bd08d47d1bfe6"}, "owner": {"allocated": 1, "freed": 1, "spawned": 1, "reaped": 1}, "scheduler_wait": true}
+{"stage": "release_fault", "status": "START"}
+{"case": "completed_unpolled_release_munmap_eio", "actual_kernel_errno": 5, "public_return": 4294967292, "retained_context_errno": 18446744073709551611, "caller_handle_cleared": true, "duplicate_public_drop": 4294967295, "final_reference_count": 0, "reset_and_retire_did_not_release_twice": true, "owner": {"allocated": 1, "freed": 1, "spawned": 1, "reaped": 1}, "injected_request_mapping_reclaimed_at_driver_exit": true}
+{"status": "PASS", "cases": 13, "full_public_service_qualified": false}

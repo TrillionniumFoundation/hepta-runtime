@@ -1,0 +1,1209 @@
+{
+  "baseline_archive": {
+    "bytes": 348238,
+    "sha256": "575a50dec83e4709cd88387b1679eb67b779cfd3bbd0abfb870807fb45d3c4dd"
+  },
+  "baseline_final_combined": {
+    "bytes": 1059591,
+    "sha256": "2ba35a2292f92a1dd095c6342861e246300633a7dcd1322ff544a00f70efb990"
+  },
+  "bridge_changes": [
+    {
+      "after": "    /* The qualified transport starts its own fixed20s clock before preparation. */\n",
+      "before": "    mov edi,1\n    lea rsi,[rsp+24]\n    mov eax,228\n    syscall\n    test rax,rax\n    jnz svcp_resource_active\n",
+      "occurrences": 1
+    },
+    {
+      "after": "    /* Qualified start takes context, hub, borrowed request and extent. */\n",
+      "before": "    mov r8,[rsp+24]\n    mov r9,[rsp+32]\n",
+      "occurrences": 1
+    },
+    {
+      "after": "runtime_processes_public_",
+      "before": "runtime_service_public_",
+      "occurrences": 8
+    },
+    {
+      "after": "host_processes_hub_create",
+      "before": "runtime_service_hub_create_flat",
+      "occurrences": 1
+    },
+    {
+      "after": "host_processes_hub_shutdown",
+      "before": "runtime_service_hub_shutdown_flat",
+      "occurrences": 1
+    },
+    {
+      "after": "host_processes_request_start",
+      "before": "runtime_service_request_start_flat",
+      "occurrences": 1
+    },
+    {
+      "after": "host_processes_request_poll",
+      "before": "runtime_service_request_poll_flat",
+      "occurrences": 1
+    },
+    {
+      "after": "host_processes_request_drop",
+      "before": "runtime_service_request_drop_flat",
+      "occurrences": 1
+    },
+    {
+      "after": "host_processes_request_reset",
+      "before": "runtime_service_request_reset_flat",
+      "occurrences": 2
+    },
+    {
+      "after": "ppcp_",
+      "before": "svcp_",
+      "occurrences": 63
+    },
+    {
+      "after": "HP_CAPTURE_SLOT*64",
+      "before": "121*64",
+      "occurrences": 3
+    },
+    {
+      "after": "HP_CAPTURE_SLOT*8",
+      "before": "121*8",
+      "occurrences": 1
+    },
+    {
+      "after": "HP_BOOTSTRAP_SLOT*8",
+      "before": "79*8",
+      "occurrences": 1
+    },
+    {
+      "after": "HP_WIRE_SLOT*8",
+      "before": "123*8",
+      "occurrences": 1
+    },
+    {
+      "after": "HP_HELPER_SLOT*8",
+      "before": "124*8",
+      "occurrences": 1
+    },
+    {
+      "after": "HP_PROCESS_CELL",
+      "before": "RG_SERVICE_CELL",
+      "occurrences": 1
+    },
+    {
+      "after": "[r15+HP_WORK_WORD],HP_CAPTURE_BIT",
+      "before": "[r15+RG_WORK_HIGH],57",
+      "occurrences": 1
+    },
+    {
+      "after": "    cmp rcx,64\n",
+      "before": "    cmp rcx,128\n",
+      "occurrences": 1
+    },
+    {
+      "after": "    mov eax,64\n",
+      "before": "    mov eax,128\n",
+      "occurrences": 1
+    },
+    {
+      "after": "    call host_processes_request_drop\n    test rax,rax\n    jz ppcp_drop_consumed\n    /* Release consumed its reference even if final physical cleanup failed. */\n    cmp qword ptr [r12+8],3\n    jne ppcp_invalid_active\n    cmp qword ptr [r12+24],0\n    jne ppcp_invalid_active\n    /* Context+464 retains the exact release errno until final reset. */\n    mov qword ptr [rbx+32],0\n    mov qword ptr [rbx+40],0\n    jmp ppcp_resource_active\nppcp_drop_consumed:\n",
+      "before": "    call host_processes_request_drop\n    test rax,rax\n    jnz ppcp_invalid_active\n",
+      "occurrences": 1
+    }
+  ],
+  "bridge_original": {
+    "bytes": 5053,
+    "sha256": "ccfc5fc27c74aa5016545f1822eb470bc537a652d0a1d90811c9051c7b10bd59"
+  },
+  "constants": {
+    "HP_BOOTSTRAP_SLOT": 79,
+    "HP_CAPTURE_BIT": 1,
+    "HP_CAPTURE_SLOT": 129,
+    "HP_GATEWAY_BIT": 0,
+    "HP_GATEWAY_SLOT": 128,
+    "HP_HELPER_SLOT": 136,
+    "HP_OUTPUT_WORD": 25304,
+    "HP_PENDING_KIND": 11,
+    "HP_PROCESS_CELL": 25320,
+    "HP_WIRE_SLOT": 135,
+    "HP_WORK_WORD": 25288,
+    "PM_PROCESSES_HUB": 1256,
+    "PN_HP_ACTIVE": 3264,
+    "PN_HP_CONTEXT": 3552,
+    "PN_HP_CONTINUATIONS": 3424,
+    "PN_HP_DESCRIPTORS": 3296,
+    "PN_HP_OUTMAP": 3568,
+    "PN_HP_WORKMAP": 3560
+  },
+  "engine_regions": [
+    [
+      0,
+      512
+    ],
+    [
+      512,
+      9408
+    ],
+    [
+      16384,
+      25280
+    ],
+    [
+      25280,
+      25296
+    ],
+    [
+      25296,
+      25312
+    ],
+    [
+      25312,
+      25320
+    ],
+    [
+      25320,
+      25328
+    ]
+  ],
+  "final_release_errno_context_offset": 464,
+  "input_pins": {
+    "/home/qian-qi/HeptaRuntimeTasks/hia-native-continuation-029db-20261204/host-processes-public-transport/baseline-v2.json.gz": {
+      "bytes": 348238,
+      "sha256": "575a50dec83e4709cd88387b1679eb67b779cfd3bbd0abfb870807fb45d3c4dd"
+    },
+    "/home/qian-qi/HeptaRuntimeTasks/hia-native-continuation-029db-20261204/host-processes-public-transport/source-v2/author.py": {
+      "bytes": 13968,
+      "sha256": "401a86d89bbb6358ae21a60ea5202473b20dd171a218b086e7021cba4cdca343"
+    },
+    "/home/qian-qi/HeptaRuntimeTasks/hia-native-continuation-029db-20261204/host-processes-public-transport/source-v2/layout.json": {
+      "bytes": 399,
+      "sha256": "56b485fd70e98dffb2f8a9b8a5eb474939384d307db8f91dbad5b1cb8bc4ea86"
+    },
+    "/home/qian-qi/HeptaRuntimeTasks/hia-service-recovery-748d-20261204/default-current325-v2/build/public-task-batch-extract/combined.S": {
+      "bytes": 1059591,
+      "sha256": "2ba35a2292f92a1dd095c6342861e246300633a7dcd1322ff544a00f70efb990"
+    },
+    "/home/qian-qi/HeptaRuntimeTasks/hia-service-recovery-748d-20261204/runtime-current-compiler-v2/asm/public_health_ssh.S": {
+      "bytes": 13515,
+      "sha256": "9a10de8f2edc2e20ea9e096551b4f64def26f52813ece72cd2b43ca30b0cd2b6"
+    },
+    "/home/qian-qi/HeptaRuntimeTasks/hia-service-recovery-748d-20261204/runtime-current-compiler-v2/asm/public_read_ssh.S": {
+      "bytes": 14829,
+      "sha256": "4b21c0c839227e4eca9b8cdd54078259005d68c8478b106363ec9ab95cc5872f"
+    },
+    "/home/qian-qi/HeptaRuntimeTasks/hia-service-recovery-748d-20261204/runtime-current-compiler-v2/authoring/host_health/health_bridge_abi.md": {
+      "bytes": 8942,
+      "sha256": "a9965568d410a5afddf2c9927b1a89eaf276476e41faaa6b14f7a767318134f0"
+    },
+    "/home/qian-qi/HeptaRuntimeTasks/hia-service-recovery-748d-20261204/runtime-current-compiler-v2/scripts/runtime_mcp_extra_engine.S": {
+      "bytes": 76951,
+      "sha256": "82962d9e3dc2de4b60ebcac3f2298b4d69d9fd69b13b6f6adf0bcb74e2a1e88b"
+    },
+    "/home/qian-qi/HeptaRuntimeTasks/hia-service-recovery-748d-20261204/runtime-current-compiler-v2/scripts/runtime_mcp_health_bridge.S": {
+      "bytes": 5139,
+      "sha256": "ce47c7fda1c916fbb14d9365367ec6455ffc2a870eca7f03cab0a6c623e99faa"
+    },
+    "/home/qian-qi/HeptaRuntimeTasks/hia-service-recovery-748d-20261204/runtime-current-compiler-v2/scripts/runtime_mcp_task_health.S": {
+      "bytes": 10977,
+      "sha256": "1f2a2c5c160141cb630f48d16ee91edd981d9eabadba1f6be0a7b8a972834062"
+    },
+    "/home/qian-qi/HeptaRuntimeTasks/hia-service-recovery-748d-20261204/runtime-current-compiler-v2/scripts/runtime_mcp_task_policy.S": {
+      "bytes": 9134,
+      "sha256": "fa1af5b8b6bb059258bb5264856bcced05e28160e2b559365e818206a6296eab"
+    },
+    "/home/qian-qi/HeptaRuntimeTasks/hia-service-recovery-748d-20261204/runtime-current-compiler-v2/scripts/runtime_mcp_task_publication.S": {
+      "bytes": 18154,
+      "sha256": "4be2a90c96f360d03975c6f3c832aca3f340e7c231c3c2f8db86245c54337f77"
+    },
+    "/home/qian-qi/HeptaRuntimeTasks/hia-service-recovery-748d-20261204/runtime-current-compiler-v2/scripts/runtime_mcp_task_read.S": {
+      "bytes": 10935,
+      "sha256": "cf52aa08495c95b7a21c254a52d3a7aeb5fde68ae0d319ad8caa99db1fba68c0"
+    },
+    "/home/qian-qi/HeptaRuntimeTasks/hia-service-recovery-748d-20261204/runtime-current-compiler-v2/scripts/runtime_mcp_task_storage.S": {
+      "bytes": 27443,
+      "sha256": "881ebd70defd622dd24fe7e2971bdf2f7e64ea911d3849fcb64da2f69809b1a7"
+    },
+    "/home/qian-qi/HeptaRuntimeTasks/hia-service-recovery-748d-20261204/runtime-current-compiler-v2/scripts/runtime_mcp_task_teardown.S": {
+      "bytes": 5506,
+      "sha256": "15805694d5d45b3988e42dbad1f4ffec81fd25b07871d56ee2bbf4ecc78d113b"
+    },
+    "/home/qian-qi/HeptaRuntimeTasks/hia-service-recovery-748d-20261204/runtime-current-compiler-v2/scripts/runtime_mcp_task_trace.S": {
+      "bytes": 11034,
+      "sha256": "b413b94a5621bb6fdbbf83c30b12e51e4671403a396d965e128da7a38456ab05"
+    },
+    "/home/qian-qi/HeptaRuntimeTasks/hia-service-recovery-748d-20261204/runtime-current-compiler-v2/scripts/runtime_mcp_task_worker.S": {
+      "bytes": 5063,
+      "sha256": "34ebbb26549844c29d20c82dc2d104b1fa38f0ec57b616b4fe99c74ae7e8203e"
+    },
+    "/home/qian-qi/HeptaRuntimeTasks/hia-service-recovery-748d-20261204/runtime-current-compiler-v2/scripts/view_call_engine.S": {
+      "bytes": 24723,
+      "sha256": "b138920b829acb0ad2bd6b116735ea86cc87f0bc7dea4e6bd4c86f006c70bde5"
+    }
+  },
+  "layout": {
+    "bootstrap_slot": 79,
+    "capture_slot": 129,
+    "descriptor_table": 16384,
+    "engine_bytes": 32768,
+    "gateway_slot": 128,
+    "helper_slot": 136,
+    "high_bytes": 16,
+    "output_high": 25296,
+    "pending_kind": 11,
+    "process_cell": 25320,
+    "schema": "hepta.runtime.host-processes-public-transport.layout.v1",
+    "service_cell": 25312,
+    "slot_count": 139,
+    "wire_slot": 135,
+    "work_high": 25280
+  },
+  "memory": {
+    "new_pm_interval": {
+      "end": 1264,
+      "name": "PM_PROCESSES_HUB",
+      "start": 1256
+    },
+    "new_pn_intervals": [
+      {
+        "end": 3272,
+        "name": "PN_HP_ACTIVE",
+        "start": 3264
+      },
+      {
+        "end": 3424,
+        "name": "PN_HP_DESCRIPTORS",
+        "start": 3296
+      },
+      {
+        "end": 3552,
+        "name": "PN_HP_CONTINUATIONS",
+        "start": 3424
+      },
+      {
+        "end": 3560,
+        "name": "PN_HP_CONTEXT",
+        "start": 3552
+      },
+      {
+        "end": 3568,
+        "name": "PN_HP_WORKMAP",
+        "start": 3560
+      },
+      {
+        "end": 3576,
+        "name": "PN_HP_OUTMAP",
+        "start": 3568
+      }
+    ],
+    "original_constants": {
+      "PM_ALL": 296,
+      "PM_BARRIER": 344,
+      "PM_BORROW": 384,
+      "PM_CURRENT": 320,
+      "PM_DRAIN_START": 880,
+      "PM_EPOCH": 336,
+      "PM_FLAGS_SET": 832,
+      "PM_HEALTH_HUB": 1232,
+      "PM_HIA_HUB": 1240,
+      "PM_IN_FLAGS": 352,
+      "PM_JOBS_AUDIT_HUB": 1224,
+      "PM_JOURNAL": 280,
+      "PM_JOURNAL_OWNED": 848,
+      "PM_NODE_SEQUENCE": 440,
+      "PM_OUT_FLAGS": 360,
+      "PM_PENDING": 816,
+      "PM_PHASE": 328,
+      "PM_POLL": 768,
+      "PM_PORT": 272,
+      "PM_READY_CAP": 424,
+      "PM_READY_COPY": 416,
+      "PM_READY_LEN": 432,
+      "PM_READ_ENV": 1208,
+      "PM_READ_HUB": 1216,
+      "PM_REG_REPLY": 512,
+      "PM_SCRATCH": 256,
+      "PM_SCRATCH_CAP": 264,
+      "PM_SEND_HEAD": 304,
+      "PM_SEND_TAIL": 312,
+      "PM_SERVICE_HUB": 1248,
+      "PM_TIME": 368,
+      "PM_TRACE_A_PTR": 1152,
+      "PM_TRACE_B_PTR": 1160,
+      "PM_TRACE_C_LEN": 1176,
+      "PM_TRACE_C_PTR": 1168,
+      "PM_TRACE_FD": 712,
+      "PM_TRACE_HEADER": 1024,
+      "PM_TRACE_SEQUENCE": 720,
+      "PM_TRACE_STATE_CAP": 1184,
+      "PM_WAKE": 288,
+      "PN_BEFORE_MODE": 408,
+      "PN_BOOTSTRAP": 384,
+      "PN_CONTINUATION": 152,
+      "PN_DESCRIPTOR": 88,
+      "PN_ENGINE": 392,
+      "PN_EXTENT": 240,
+      "PN_FUTURE_DROPPED": 424,
+      "PN_F_CONTINUATION": 3648,
+      "PN_F_DESCRIPTOR": 3584,
+      "PN_F_HUB": 3736,
+      "PN_F_INSTALLED": 3712,
+      "PN_F_NATIVE": 3728,
+      "PN_F_OWNERSHIP": 3720,
+      "PN_GENERATION": 32,
+      "PN_HIA_ACTIVE": 2608,
+      "PN_HIA_CONTEXT": 2896,
+      "PN_HIA_CONTINUATIONS": 2768,
+      "PN_HIA_DESCRIPTORS": 2640,
+      "PN_HIA_OUTMAP": 2912,
+      "PN_HIA_WORKMAP": 2904,
+      "PN_HOST_GENERATION": 400,
+      "PN_H_ACTIVE": 2272,
+      "PN_H_CONTEXT": 2560,
+      "PN_H_CONTINUATIONS": 2432,
+      "PN_H_DESCRIPTORS": 2304,
+      "PN_H_OUTMAP": 2576,
+      "PN_H_WORKMAP": 2568,
+      "PN_INPUT": 64,
+      "PN_INPUT_CAPACITY": 80,
+      "PN_INPUT_LENGTH": 72,
+      "PN_JOB": 48,
+      "PN_KIND": 232,
+      "PN_LF": 248,
+      "PN_NEXT": 8,
+      "PN_OWNERSHIP": 216,
+      "PN_PUBLICATION": 256,
+      "PN_P_ACTIVE": 1184,
+      "PN_P_CONTEXT": 1856,
+      "PN_P_CONTINUATIONS": 1536,
+      "PN_P_DESCRIPTORS": 1216,
+      "PN_P_JOB": 1888,
+      "PN_P_OUTMAP": 1872,
+      "PN_P_TAG": 1880,
+      "PN_P_WORKMAP": 1864,
+      "PN_R_ACTIVE": 1952,
+      "PN_R_CONTEXT": 2240,
+      "PN_R_CONTINUATIONS": 2112,
+      "PN_R_DESCRIPTORS": 1984,
+      "PN_R_OUTMAP": 2256,
+      "PN_R_WORKMAP": 2248,
+      "PN_SEND_NEXT": 16,
+      "PN_SEND_PHASE": 448,
+      "PN_SENT": 224,
+      "PN_SEQUENCE": 56,
+      "PN_STATE": 24,
+      "PN_SVC_ACTIVE": 2944,
+      "PN_SVC_CONTEXT": 3232,
+      "PN_SVC_CONTINUATIONS": 3104,
+      "PN_SVC_DESCRIPTORS": 2976,
+      "PN_SVC_OUTMAP": 3248,
+      "PN_SVC_WORKMAP": 3240,
+      "PN_S_CONTEXT": 3808,
+      "PN_S_DESCRIPTOR": 3744,
+      "PN_S_OWNERSHIP": 3872,
+      "PN_S_VIEW": 3880,
+      "PN_TAG": 40,
+      "PN_TOKEN_CANCELLED": 416,
+      "PN_WRITE_KIND": 464,
+      "PN_WRITE_RESULT": 456,
+      "PN_X_ACTIVE": 480,
+      "PN_X_CONTEXT": 1152,
+      "PN_X_CONTINUATIONS": 832,
+      "PN_X_DESCRIPTORS": 512,
+      "PN_X_INSTALLED": 1160,
+      "PN_X_OUTMAP": 1176,
+      "PN_X_WORKMAP": 1168
+    },
+    "original_intervals": {
+      "PM": [
+        {
+          "end": 256,
+          "name": "public_host_base",
+          "start": 0
+        },
+        {
+          "end": 264,
+          "name": "PM_SCRATCH",
+          "start": 256
+        },
+        {
+          "end": 272,
+          "name": "PM_SCRATCH_CAP",
+          "start": 264
+        },
+        {
+          "end": 280,
+          "name": "PM_PORT",
+          "start": 272
+        },
+        {
+          "end": 288,
+          "name": "PM_JOURNAL",
+          "start": 280
+        },
+        {
+          "end": 296,
+          "name": "PM_WAKE",
+          "start": 288
+        },
+        {
+          "end": 304,
+          "name": "PM_ALL",
+          "start": 296
+        },
+        {
+          "end": 312,
+          "name": "PM_SEND_HEAD",
+          "start": 304
+        },
+        {
+          "end": 320,
+          "name": "PM_SEND_TAIL",
+          "start": 312
+        },
+        {
+          "end": 328,
+          "name": "PM_CURRENT",
+          "start": 320
+        },
+        {
+          "end": 336,
+          "name": "PM_PHASE",
+          "start": 328
+        },
+        {
+          "end": 344,
+          "name": "PM_EPOCH",
+          "start": 336
+        },
+        {
+          "end": 352,
+          "name": "PM_BARRIER",
+          "start": 344
+        },
+        {
+          "end": 360,
+          "name": "PM_IN_FLAGS",
+          "start": 352
+        },
+        {
+          "end": 368,
+          "name": "PM_OUT_FLAGS",
+          "start": 360
+        },
+        {
+          "end": 384,
+          "name": "PM_TIME",
+          "start": 368
+        },
+        {
+          "end": 416,
+          "name": "PM_BORROW",
+          "start": 384
+        },
+        {
+          "end": 424,
+          "name": "PM_READY_COPY",
+          "start": 416
+        },
+        {
+          "end": 432,
+          "name": "PM_READY_CAP",
+          "start": 424
+        },
+        {
+          "end": 440,
+          "name": "PM_READY_LEN",
+          "start": 432
+        },
+        {
+          "end": 448,
+          "name": "PM_NODE_SEQUENCE",
+          "start": 440
+        },
+        {
+          "end": 704,
+          "name": "PM_REG_REPLY",
+          "start": 512
+        },
+        {
+          "end": 720,
+          "name": "PM_TRACE_FD",
+          "start": 712
+        },
+        {
+          "end": 728,
+          "name": "PM_TRACE_SEQUENCE",
+          "start": 720
+        },
+        {
+          "end": 800,
+          "name": "PM_POLL",
+          "start": 768
+        },
+        {
+          "end": 824,
+          "name": "PM_PENDING",
+          "start": 816
+        },
+        {
+          "end": 840,
+          "name": "PM_FLAGS_SET",
+          "start": 832
+        },
+        {
+          "end": 856,
+          "name": "PM_JOURNAL_OWNED",
+          "start": 848
+        },
+        {
+          "end": 888,
+          "name": "PM_DRAIN_START",
+          "start": 880
+        },
+        {
+          "end": 1152,
+          "name": "PM_TRACE_HEADER",
+          "start": 1024
+        },
+        {
+          "end": 1160,
+          "name": "PM_TRACE_A_PTR",
+          "start": 1152
+        },
+        {
+          "end": 1168,
+          "name": "PM_TRACE_B_PTR",
+          "start": 1160
+        },
+        {
+          "end": 1176,
+          "name": "PM_TRACE_C_PTR",
+          "start": 1168
+        },
+        {
+          "end": 1184,
+          "name": "PM_TRACE_C_LEN",
+          "start": 1176
+        },
+        {
+          "end": 1192,
+          "name": "PM_TRACE_STATE_CAP",
+          "start": 1184
+        },
+        {
+          "end": 1216,
+          "name": "PM_READ_ENV",
+          "start": 1208
+        },
+        {
+          "end": 1224,
+          "name": "PM_READ_HUB",
+          "start": 1216
+        },
+        {
+          "end": 1232,
+          "name": "PM_JOBS_AUDIT_HUB",
+          "start": 1224
+        },
+        {
+          "end": 1240,
+          "name": "PM_HEALTH_HUB",
+          "start": 1232
+        },
+        {
+          "end": 1248,
+          "name": "PM_HIA_HUB",
+          "start": 1240
+        },
+        {
+          "end": 1256,
+          "name": "PM_SERVICE_HUB",
+          "start": 1248
+        }
+      ],
+      "PN": [
+        {
+          "end": 8,
+          "name": "pending_node_magic",
+          "start": 0
+        },
+        {
+          "end": 16,
+          "name": "PN_NEXT",
+          "start": 8
+        },
+        {
+          "end": 24,
+          "name": "PN_SEND_NEXT",
+          "start": 16
+        },
+        {
+          "end": 32,
+          "name": "PN_STATE",
+          "start": 24
+        },
+        {
+          "end": 40,
+          "name": "PN_GENERATION",
+          "start": 32
+        },
+        {
+          "end": 48,
+          "name": "PN_TAG",
+          "start": 40
+        },
+        {
+          "end": 56,
+          "name": "PN_JOB",
+          "start": 48
+        },
+        {
+          "end": 64,
+          "name": "PN_SEQUENCE",
+          "start": 56
+        },
+        {
+          "end": 72,
+          "name": "PN_INPUT",
+          "start": 64
+        },
+        {
+          "end": 80,
+          "name": "PN_INPUT_LENGTH",
+          "start": 72
+        },
+        {
+          "end": 88,
+          "name": "PN_INPUT_CAPACITY",
+          "start": 80
+        },
+        {
+          "end": 152,
+          "name": "PN_DESCRIPTOR",
+          "start": 88
+        },
+        {
+          "end": 216,
+          "name": "PN_CONTINUATION",
+          "start": 152
+        },
+        {
+          "end": 224,
+          "name": "PN_OWNERSHIP",
+          "start": 216
+        },
+        {
+          "end": 232,
+          "name": "PN_SENT",
+          "start": 224
+        },
+        {
+          "end": 240,
+          "name": "PN_KIND",
+          "start": 232
+        },
+        {
+          "end": 248,
+          "name": "PN_EXTENT",
+          "start": 240
+        },
+        {
+          "end": 256,
+          "name": "PN_LF",
+          "start": 248
+        },
+        {
+          "end": 384,
+          "name": "PN_PUBLICATION",
+          "start": 256
+        },
+        {
+          "end": 392,
+          "name": "PN_BOOTSTRAP",
+          "start": 384
+        },
+        {
+          "end": 400,
+          "name": "PN_ENGINE",
+          "start": 392
+        },
+        {
+          "end": 408,
+          "name": "PN_HOST_GENERATION",
+          "start": 400
+        },
+        {
+          "end": 416,
+          "name": "PN_BEFORE_MODE",
+          "start": 408
+        },
+        {
+          "end": 424,
+          "name": "PN_TOKEN_CANCELLED",
+          "start": 416
+        },
+        {
+          "end": 432,
+          "name": "PN_FUTURE_DROPPED",
+          "start": 424
+        },
+        {
+          "end": 456,
+          "name": "PN_SEND_PHASE",
+          "start": 448
+        },
+        {
+          "end": 464,
+          "name": "PN_WRITE_RESULT",
+          "start": 456
+        },
+        {
+          "end": 472,
+          "name": "PN_WRITE_KIND",
+          "start": 464
+        },
+        {
+          "end": 488,
+          "name": "PN_X_ACTIVE",
+          "start": 480
+        },
+        {
+          "end": 832,
+          "name": "PN_X_DESCRIPTORS",
+          "start": 512
+        },
+        {
+          "end": 1152,
+          "name": "PN_X_CONTINUATIONS",
+          "start": 832
+        },
+        {
+          "end": 1160,
+          "name": "PN_X_CONTEXT",
+          "start": 1152
+        },
+        {
+          "end": 1168,
+          "name": "PN_X_INSTALLED",
+          "start": 1160
+        },
+        {
+          "end": 1176,
+          "name": "PN_X_WORKMAP",
+          "start": 1168
+        },
+        {
+          "end": 1184,
+          "name": "PN_X_OUTMAP",
+          "start": 1176
+        },
+        {
+          "end": 1192,
+          "name": "PN_P_ACTIVE",
+          "start": 1184
+        },
+        {
+          "end": 1536,
+          "name": "PN_P_DESCRIPTORS",
+          "start": 1216
+        },
+        {
+          "end": 1856,
+          "name": "PN_P_CONTINUATIONS",
+          "start": 1536
+        },
+        {
+          "end": 1864,
+          "name": "PN_P_CONTEXT",
+          "start": 1856
+        },
+        {
+          "end": 1872,
+          "name": "PN_P_WORKMAP",
+          "start": 1864
+        },
+        {
+          "end": 1880,
+          "name": "PN_P_OUTMAP",
+          "start": 1872
+        },
+        {
+          "end": 1888,
+          "name": "PN_P_TAG",
+          "start": 1880
+        },
+        {
+          "end": 1896,
+          "name": "PN_P_JOB",
+          "start": 1888
+        },
+        {
+          "end": 1960,
+          "name": "PN_R_ACTIVE",
+          "start": 1952
+        },
+        {
+          "end": 2112,
+          "name": "PN_R_DESCRIPTORS",
+          "start": 1984
+        },
+        {
+          "end": 2240,
+          "name": "PN_R_CONTINUATIONS",
+          "start": 2112
+        },
+        {
+          "end": 2248,
+          "name": "PN_R_CONTEXT",
+          "start": 2240
+        },
+        {
+          "end": 2256,
+          "name": "PN_R_WORKMAP",
+          "start": 2248
+        },
+        {
+          "end": 2264,
+          "name": "PN_R_OUTMAP",
+          "start": 2256
+        },
+        {
+          "end": 2280,
+          "name": "PN_H_ACTIVE",
+          "start": 2272
+        },
+        {
+          "end": 2432,
+          "name": "PN_H_DESCRIPTORS",
+          "start": 2304
+        },
+        {
+          "end": 2560,
+          "name": "PN_H_CONTINUATIONS",
+          "start": 2432
+        },
+        {
+          "end": 2568,
+          "name": "PN_H_CONTEXT",
+          "start": 2560
+        },
+        {
+          "end": 2576,
+          "name": "PN_H_WORKMAP",
+          "start": 2568
+        },
+        {
+          "end": 2584,
+          "name": "PN_H_OUTMAP",
+          "start": 2576
+        },
+        {
+          "end": 2616,
+          "name": "PN_HIA_ACTIVE",
+          "start": 2608
+        },
+        {
+          "end": 2768,
+          "name": "PN_HIA_DESCRIPTORS",
+          "start": 2640
+        },
+        {
+          "end": 2896,
+          "name": "PN_HIA_CONTINUATIONS",
+          "start": 2768
+        },
+        {
+          "end": 2904,
+          "name": "PN_HIA_CONTEXT",
+          "start": 2896
+        },
+        {
+          "end": 2912,
+          "name": "PN_HIA_WORKMAP",
+          "start": 2904
+        },
+        {
+          "end": 2920,
+          "name": "PN_HIA_OUTMAP",
+          "start": 2912
+        },
+        {
+          "end": 2952,
+          "name": "PN_SVC_ACTIVE",
+          "start": 2944
+        },
+        {
+          "end": 3104,
+          "name": "PN_SVC_DESCRIPTORS",
+          "start": 2976
+        },
+        {
+          "end": 3232,
+          "name": "PN_SVC_CONTINUATIONS",
+          "start": 3104
+        },
+        {
+          "end": 3240,
+          "name": "PN_SVC_CONTEXT",
+          "start": 3232
+        },
+        {
+          "end": 3248,
+          "name": "PN_SVC_WORKMAP",
+          "start": 3240
+        },
+        {
+          "end": 3256,
+          "name": "PN_SVC_OUTMAP",
+          "start": 3248
+        },
+        {
+          "end": 3648,
+          "name": "PN_F_DESCRIPTOR",
+          "start": 3584
+        },
+        {
+          "end": 3712,
+          "name": "PN_F_CONTINUATION",
+          "start": 3648
+        },
+        {
+          "end": 3720,
+          "name": "PN_F_INSTALLED",
+          "start": 3712
+        },
+        {
+          "end": 3728,
+          "name": "PN_F_OWNERSHIP",
+          "start": 3720
+        },
+        {
+          "end": 3736,
+          "name": "PN_F_NATIVE",
+          "start": 3728
+        },
+        {
+          "end": 3744,
+          "name": "PN_F_HUB",
+          "start": 3736
+        },
+        {
+          "end": 3808,
+          "name": "PN_S_DESCRIPTOR",
+          "start": 3744
+        },
+        {
+          "end": 3872,
+          "name": "PN_S_CONTEXT",
+          "start": 3808
+        },
+        {
+          "end": 3880,
+          "name": "PN_S_OWNERSHIP",
+          "start": 3872
+        },
+        {
+          "end": 3888,
+          "name": "PN_S_VIEW",
+          "start": 3880
+        }
+      ]
+    },
+    "pm_allocation_bytes": 4096,
+    "pn_data_bytes": 4096,
+    "pn_guarded_mapping_bytes": 8192,
+    "preserved_pn_gaps": [
+      [
+        3256,
+        3264
+      ],
+      [
+        3576,
+        3584
+      ]
+    ],
+    "reserved_pn_interval": [
+      3264,
+      3576
+    ]
+  },
+  "native_qualified": false,
+  "new_author_identity": true,
+  "not_a_restoration_of_unreadable_local_author": true,
+  "prior_local_v1_generated_bytes_equal": true,
+  "public_registered": false,
+  "public_selector_assigned": false,
+  "request_context_bytes": 4096,
+  "retained_mechanics": {
+    "allocator_functions": {
+      "view_allocate": {
+        "current": {
+          "bytes": 869,
+          "sha256": "f9e90154b7afdc15f717d676a530f94be257fbdb8f8499b4d8df3af6dd3c39c5"
+        },
+        "original": {
+          "bytes": 849,
+          "sha256": "1c60ac7d13d5ed8ea6af766acbc11ec1a0f452f681cb7b2027afe6a29ed70972"
+        },
+        "whole_inverse_exact": true
+      },
+      "view_resize": {
+        "current": {
+          "bytes": 823,
+          "sha256": "b9bdb7d8710afd5dd62fd20afb864e1f057a905c77cac66e49847b4d46c099a8"
+        },
+        "original": {
+          "bytes": 800,
+          "sha256": "cb5548749159522b797ad9fc5924f15f5ad82f39c2355ac5f4618c3a16ea25f3"
+        },
+        "whole_inverse_exact": true
+      }
+    },
+    "duplicate_allocator_functions_required": false,
+    "original_pm_macros": ".macro PM_SAVE\n    push rbp\n    push rbx\n    push r13\n    push r14\n    sub rsp,8\n.endm\n.macro PM_RETURN\n    add rsp,8\n    pop r14\n    pop r13\n    pop rbx\n    pop rbp\n    ret\n.endm\n",
+    "original_pm_macros_identity": {
+      "bytes": 180,
+      "sha256": "7ab058ed5c6631c7a1d8d843b27cb07f50deb4318193db2d6e5cbfe9dcbb4bbe"
+    }
+  },
+  "saved_continuation_rows": 2,
+  "saved_descriptor_rows": 2,
+  "schema": "hepta.runtime.host-processes-public-transport.author.v2",
+  "shared_engine_modified": false,
+  "sources": {
+    "bridge.S": {
+      "bytes": 5539,
+      "sha256": "58ed4e23d749a51415efece9c7efb766f40fbbbae4f5c767244b3317857da36c"
+    },
+    "definitions.S": {
+      "bytes": 446,
+      "sha256": "a9c3de208bb5a4adb52ffd0b7c467795b45e0b415c98291204ca8eeb33e4c27e"
+    },
+    "task.S": {
+      "bytes": 11257,
+      "sha256": "a05a3d2f3e7b0915f0f5382b603866126ae97aad107511f53caf8a3dfa52f4ea"
+    }
+  },
+  "stable_borrow_pointer_and_extent": true,
+  "task_changes": [
+    {
+      "after": "pump_processes_",
+      "before": "pump_service_status_",
+      "occurrences": 7
+    },
+    {
+      "after": "pump_resume_processes",
+      "before": "pump_resume_service_status",
+      "occurrences": 1
+    },
+    {
+      "after": "pump_close_processes",
+      "before": "pump_close_service_status",
+      "occurrences": 1
+    },
+    {
+      "after": "pps_",
+      "before": "psv_",
+      "occurrences": 64
+    },
+    {
+      "after": "PPS_",
+      "before": "PSV_",
+      "occurrences": 11
+    },
+    {
+      "after": "PN_HP_",
+      "before": "PN_SVC_",
+      "occurrences": 38
+    },
+    {
+      "after": "PM_PROCESSES_HUB",
+      "before": "PM_SERVICE_HUB",
+      "occurrences": 1
+    },
+    {
+      "after": "host_processes_request_poll",
+      "before": "runtime_service_request_poll_flat",
+      "occurrences": 1
+    },
+    {
+      "after": "host_processes_request_reset",
+      "before": "runtime_service_request_reset_flat",
+      "occurrences": 1
+    },
+    {
+      "after": "runtime_processes_public_close",
+      "before": "runtime_service_public_close",
+      "occurrences": 1
+    },
+    {
+      "after": "HP_WORK_WORD",
+      "before": "RG_WORK_HIGH",
+      "occurrences": 6
+    },
+    {
+      "after": "HP_OUTPUT_WORD",
+      "before": "RG_OUTPUT_HIGH",
+      "occurrences": 6
+    },
+    {
+      "after": "HP_GATEWAY_SLOT*64",
+      "before": "120*64",
+      "occurrences": 6
+    },
+    {
+      "after": "[r14+24],HP_CAPTURE_SLOT",
+      "before": "[r14+24],121",
+      "occurrences": 1
+    },
+    {
+      "after": "[rbp+PN_CONTINUATION+24],HP_GATEWAY_SLOT",
+      "before": "[rbp+PN_CONTINUATION+24],120",
+      "occurrences": 1
+    },
+    {
+      "after": "[r15+HP_WORK_WORD],HP_CAPTURE_BIT",
+      "before": "[r15+HP_WORK_WORD],57",
+      "occurrences": 1
+    },
+    {
+      "after": "[r15+HP_OUTPUT_WORD],HP_CAPTURE_BIT",
+      "before": "[r15+HP_OUTPUT_WORD],57",
+      "occurrences": 1
+    },
+    {
+      "after": "[r15+HP_WORK_WORD],HP_GATEWAY_BIT",
+      "before": "[r15+HP_WORK_WORD],56",
+      "occurrences": 2
+    },
+    {
+      "after": "[r15+HP_OUTPUT_WORD],HP_GATEWAY_BIT",
+      "before": "[r15+HP_OUTPUT_WORD],56",
+      "occurrences": 2
+    },
+    {
+      "after": ".equ PPS_MASK,(1<<HP_GATEWAY_BIT)|(1<<HP_CAPTURE_BIT)",
+      "before": ".equ PPS_MASK,216172782113783808",
+      "occurrences": 1
+    },
+    {
+      "after": ".equ PPS_OUTPUT,1<<HP_GATEWAY_BIT",
+      "before": ".equ PPS_OUTPUT,72057594037927936",
+      "occurrences": 1
+    },
+    {
+      "after": "mov rax,~PPS_MASK",
+      "before": "mov rax,-216172782113783809",
+      "occurrences": 2
+    },
+    {
+      "after": "[rbp+PN_KIND],HP_PENDING_KIND",
+      "before": "[rbp+PN_KIND],10",
+      "occurrences": 1
+    }
+  ],
+  "task_original": {
+    "bytes": 11128,
+    "sha256": "d584d81d88369480ebeefca82fb6d8cb59b1da661f72eb084256ba9d3fb4e41e"
+  },
+  "whole_bridge_predecessor_inverse_exact": true,
+  "whole_task_predecessor_inverse_exact": true
+}
