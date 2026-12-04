@@ -1,0 +1,35 @@
+test_diff_source_identity_survives_fixture_lifecycle (__main__.Lifecycle.test_diff_source_identity_survives_fixture_lifecycle) ... ERROR
+test_params_source_identity_survives_fixture_lifecycle (__main__.Lifecycle.test_params_source_identity_survives_fixture_lifecycle) ... ERROR
+
+======================================================================
+ERROR: test_diff_source_identity_survives_fixture_lifecycle (__main__.Lifecycle.test_diff_source_identity_survives_fixture_lifecycle)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/scratch/a0c846c577cc/runtime-batch-source-fixture-copy-v1/test_physical_fixture_lifecycle.py", line 173, in test_diff_source_identity_survives_fixture_lifecycle
+    self.exercise('diff')
+  File "/workspace/scratch/a0c846c577cc/runtime-batch-source-fixture-copy-v1/test_physical_fixture_lifecycle.py", line 160, in exercise
+    GUARD(f.identity)
+  File "/workspace/scratch/a0c846c577cc/runtime-v2-batch-original-independent-v1/source/hia_native_filesystem_hex_profile.py", line 467, in guard_source_only
+    require(_identities(self.source, self.expected) == self.source_files, "original source member identity changed")
+  File "/workspace/scratch/a0c846c577cc/runtime-v2-batch-original-independent-v1/source/hia_native_filesystem_hex_profile.py", line 63, in require
+    raise ValueError(message)
+ValueError: original source member identity changed
+
+======================================================================
+ERROR: test_params_source_identity_survives_fixture_lifecycle (__main__.Lifecycle.test_params_source_identity_survives_fixture_lifecycle)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/scratch/a0c846c577cc/runtime-batch-source-fixture-copy-v1/test_physical_fixture_lifecycle.py", line 170, in test_params_source_identity_survives_fixture_lifecycle
+    self.exercise('params')
+  File "/workspace/scratch/a0c846c577cc/runtime-batch-source-fixture-copy-v1/test_physical_fixture_lifecycle.py", line 160, in exercise
+    GUARD(f.identity)
+  File "/workspace/scratch/a0c846c577cc/runtime-v2-batch-original-independent-v1/source/hia_native_filesystem_hex_profile.py", line 467, in guard_source_only
+    require(_identities(self.source, self.expected) == self.source_files, "original source member identity changed")
+  File "/workspace/scratch/a0c846c577cc/runtime-v2-batch-original-independent-v1/source/hia_native_filesystem_hex_profile.py", line 63, in require
+    raise ValueError(message)
+ValueError: original source member identity changed
+
+----------------------------------------------------------------------
+Ran 2 tests in 0.046s
+
+FAILED (errors=2)

@@ -1,0 +1,81 @@
+{
+  "native_rust_or_original_gate_executed": false,
+  "original_guard_changed": false,
+  "rows": [
+    {
+      "after": {
+        "bytes": 10565,
+        "git_blob": "44e0c3a74961038e94de9a673707e4372208c6d2",
+        "sha256": "2f91ce54302d1f0208c10422c045dc2c251273615ff7ac295f96b9b163dc4171"
+      },
+      "before": {
+        "bytes": 10488,
+        "git_blob": "89f31c919d094d8ed5a03291a3802819ced62387",
+        "sha256": "2608489ee9533c0ea9062d6904559c3841205c25b1d3a9b30679d97c3ce21307"
+      },
+      "edits": [
+        {
+          "after": "            new.parent.mkdir(parents=True,exist_ok=True)\n            if namespace=='source':shutil.copyfile(old,new)\n            else:os.link(old,new)\n",
+          "before": "            new.parent.mkdir(parents=True,exist_ok=True);os.link(old,new)\n"
+        }
+      ],
+      "original_full_suite_executed_here": false,
+      "original_refusals": 12,
+      "original_relocations": 2,
+      "original_timeout_seconds": 180,
+      "path": "tests/hia_native/test_batch_edit_params_original_evidence.py",
+      "unchanged_original_class_body": "EvidenceTests",
+      "unchanged_other_definitions_ast": [
+        "replace",
+        "change_json",
+        "process_change",
+        "physical_record",
+        "original_body",
+        "EvidenceTests"
+      ],
+      "unchanged_worker_full_bytes": true,
+      "whole_inverse_equal": true
+    },
+    {
+      "after": {
+        "bytes": 11633,
+        "git_blob": "1465f9fef609eacfa2791180b7a045c2482a357e",
+        "sha256": "9e39733301005e97c6dce1955fcaca379b0d3febbd1cb003ec44f6fe9acfadcb"
+      },
+      "before": {
+        "bytes": 11552,
+        "git_blob": "2f459711e18d75a4d8fedc73cdf76e5b6feda9a9",
+        "sha256": "76e50dce406e841f57793f4a96ac49085069f3bad1e0297d28a5a2c31a5f8cf3"
+      },
+      "edits": [
+        {
+          "after": "            new.parent.mkdir(parents=True,exist_ok=True)\n            if namespace=='source':shutil.copyfile(old,new)\n            else:os.link(old,new)\n",
+          "before": "            new.parent.mkdir(parents=True,exist_ok=True);os.link(old,new)\n"
+        },
+        {
+          "after": "    # Snapshots may contain private hard links. Never mutate a shared inode.\n",
+          "before": "    # All snapshots are private hard links. Never mutate a shared inode.\n"
+        }
+      ],
+      "original_full_suite_executed_here": false,
+      "original_refusals": 12,
+      "original_relocations": 2,
+      "original_timeout_seconds": 180,
+      "path": "tests/hia_native/test_batch_diff_original_evidence.py",
+      "unchanged_original_class_body": "EvidenceTests",
+      "unchanged_other_definitions_ast": [
+        "sha",
+        "pin",
+        "replace",
+        "change_json",
+        "physical_call",
+        "resigned_original_body",
+        "EvidenceTests"
+      ],
+      "unchanged_worker_full_bytes": true,
+      "whole_inverse_equal": true
+    }
+  ],
+  "schema": "hia.runtime.batch-source-fixture-copy-successor.v1",
+  "scope": "copy source fixtures; keep original output hardlinks and all original assertions"
+}
