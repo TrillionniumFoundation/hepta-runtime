@@ -21,6 +21,9 @@ mod rational;
 mod schema;
 pub(crate) mod verifier;
 
+#[path = "weight_reset_roundtrip.rs"]
+pub mod roundtrip;
+
 use super::weight_artifact::reset;
 pub use schema::SourceContent;
 use verifier::check_deadline;
@@ -136,7 +139,7 @@ async fn execute(
 	params: ResetCertificateParams,
 	roots: Vec<PathBuf>,
 	state: PathBuf,
-	permit: OwnedSemaphorePermit,
+	permit: Arc<OwnedSemaphorePermit>,
 	end: Instant,
 ) -> Result<String> {
 	let (request_sha256, request_bytes) = admit(&params, end)?;
@@ -220,7 +223,7 @@ pub async fn verify(params: ResetCertificateParams) -> Result<String> {
 			params,
 			config.controller_workspace_roots.clone(),
 			config.state_dir.clone(),
-			permit,
+			Arc::new(permit),
 			end,
 		)
 	})

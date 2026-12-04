@@ -20,6 +20,10 @@ const HEADER: &[u8; 64] = br#"{"reset_r":{"data_offsets":[0,4],"dtype":"F32","sh
 const LENGTH: usize = 76;
 const OFFSET: usize = 72;
 
+#[cfg(target_os = "linux")]
+#[path = "weight_artifact_reset_roundtrip.rs"]
+pub(crate) mod roundtrip;
+
 pub(crate) fn fixed_baseline() -> [u8; LENGTH] {
 	let mut bytes = [0_u8; LENGTH];
 	bytes[..8].copy_from_slice(&64_u64.to_le_bytes());

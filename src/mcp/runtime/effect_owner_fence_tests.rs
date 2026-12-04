@@ -240,6 +240,7 @@ fn all_mcp_mutating_tools_are_classified_for_owner_fencing() {
 		"weight_cohort_patch",
 		"weight_cohort_restore",
 		"weight_guarded_linear_patch",
+		"weight_reset_scalar_roundtrip",
 		"weight_open",
 		"weight_call",
 		"weight_close",
@@ -347,6 +348,9 @@ fn all_mcp_mutating_tools_are_classified_for_owner_fencing() {
 				format!("{{self.dispatch_hia(\"{name}\",arguments,&context).await}}"),
 				"{name} must transfer to the audited native HIA route"
 			);
+		} else if name == "weight_reset_scalar_roundtrip" {
+			assert_eq!(body.chars().filter(|v| !v.is_ascii_whitespace()).collect::<String>(),
+				"{weight_reset::roundtrip::evaluate(params).await.map_err(|error|error.to_string())}");
 		} else if cohort_native.contains(name) {
 			assert!(
 				body.contains("weight_artifact::cohort::"),
@@ -401,7 +405,20 @@ fn all_mcp_mutating_tools_are_classified_for_owner_fencing() {
 		actual, expected,
 		"MCP mutation contract expanded without owner audit"
 	);
-	assert_eq!(actual.difference(&retained).count(), 54);
+	assert_eq!(actual.difference(&retained).count(), 55);
+	let reset = include_str!("../weight_reset_roundtrip.rs");
+	let ingress = compact_owner_body(reset, "evaluate(");
+	let admission_at = ingress
+		.find("runtime::effect_owner_fence::admit_new_effect().await?")
+		.unwrap();
+	let retained_at = ingress.find("run_owned(").unwrap();
+	assert!(admission_at < retained_at);
+	assert!(ingress
+		.replace(",)", ")")
+		.contains("workers,admission).await"));
+	let owner = compact_owner_body(reset, "run_owned<");
+	assert!(owner.contains("super::run_retained(workers,move|permit,end|asyncmove{"));
+	assert!(owner.contains("let_admission=admission;retained(params,roots,state,permit,end).await"));
 	let cohort = include_str!("../weight_artifact_cohort.rs");
 	assert!(cohort.contains("runtime::effect_owner_fence::admit_new_effect().await?"));
 	assert_eq!(

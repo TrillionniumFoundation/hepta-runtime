@@ -1,0 +1,64 @@
+{
+  "schema": "hepta.reset-native-roundtrip.nextest.v2",
+  "argv": [
+    "/home/qian-qi/.cargo/bin/cargo",
+    "+1.95.0",
+    "nextest",
+    "run",
+    "--locked",
+    "--offline",
+    "--no-default-features",
+    "--lib",
+    "-E",
+    "test(/^mcp::weight_reset::/) | test(/^mcp::weight_artifact::reset::/) | test(/^mcp::weight_guard_journal::/) | test(/^mcp::runtime::effect_owner_fence::/)",
+    "--test-threads",
+    "1",
+    "--retries",
+    "0",
+    "--no-fail-fast",
+    "--success-output",
+    "immediate"
+  ],
+  "exit_code": 0,
+  "elapsed_seconds": 432.7287567059975,
+  "hostname": "qian-qi-ROG-Flow-Z13-GZ302EA-GZ302EA",
+  "platform": "Linux-7.0.0-44-generic-x86_64-with-glibc2.43",
+  "umask": "022",
+  "source_commit": "050d736c409bb09147ec37cbcc2b3728fd7a2501",
+  "source_plus": "Reset single owner edit/proof/inverse and durable reconciliation",
+  "source_manifest_sha256": "9cd88365dd06930933a853e77ffb72e228de7719720897332a057934cfdd927a",
+  "source_file_count": 641,
+  "source_unchanged": true,
+  "environment_overrides": {
+    "CARGO_BUILD_JOBS": "1",
+    "CARGO_INCREMENTAL": "0",
+    "CARGO_PROFILE_DEV_DEBUG": "0",
+    "CARGO_PROFILE_TEST_DEBUG": "0",
+    "CARGO_TARGET_DIR": "/home/qian-qi/work/wsp-reset-roundtrip-20261204-v1/target",
+    "TMPDIR": "/home/qian-qi/work/wsp-reset-roundtrip-20261204-v1/tmp",
+    "PATH": "/home/qian-qi/work/wsp-darwin-linux-20261204-v1/tooling/bin:/home/qian-qi/.cargo/bin:/home/qian-qi/.cargo/bin:/home/qian-qi/.local/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/games:/usr/local/games:/snap/bin:/snap/bin"
+  },
+  "streams": {
+    "nextest-v2.stdout": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "nextest-v2.stderr": {
+      "bytes": 38086,
+      "sha256": "8e6a6ecfdc7d902850df94e765b390401333cf7c3c203ec96c828131f5e1a366"
+    }
+  },
+  "test_binaries_emitted": [
+    {
+      "path": "/home/qian-qi/work/wsp-reset-roundtrip-20261204-v1/target/debug/deps/hepta_runtime-96cb39eb4cdb4caf",
+      "bytes": 103623592,
+      "sha256": "fc4ca97af3ecc8c552a653d47ca75e434855a31ad6f47c8f04538b0bc360dddd"
+    }
+  ],
+  "formatted_changes_sha256": "06ad06433547f36a116c9f6c27f5239caa75d97e67fada16ea355f7a571fa1a5",
+  "formatted_changes_bytes": 84422,
+  "host_mem_available_before_bytes": 10460811264,
+  "memory_cap_bytes": 6442450944,
+  "live_services_modified": false,
+  "test_only_sigkill_hooks_in_shipped_binary": false
+}

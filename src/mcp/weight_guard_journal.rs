@@ -1,3 +1,4 @@
+// Copyright 2026 Muvon Un Limited
 // Copyright 2026 TrillionniumFoundation
 // SPDX-License-Identifier: Apache-2.0
 //! Durable fixed-request guard receipts and explicit same-request reconciliation.
@@ -27,7 +28,7 @@ pub(super) async fn evaluate_with_roots(
 }
 
 #[cfg(target_os = "linux")]
-mod linux {
+pub(super) mod linux {
 	use super::*;
 	use anyhow::{anyhow, Context};
 	use serde::Serialize;
@@ -184,7 +185,10 @@ mod linux {
 		Ok(())
 	}
 
-	fn absolute_directory(path: &Path, private: bool) -> Result<(PathBuf, File)> {
+	pub(in crate::mcp) fn absolute_directory(
+		path: &Path,
+		private: bool,
+	) -> Result<(PathBuf, File)> {
 		if !path.is_absolute() || path.as_os_str().as_bytes().len() > 4096 {
 			bail!("guard journal requires bounded absolute directory paths");
 		}
@@ -314,7 +318,11 @@ mod linux {
 		Ok(result)
 	}
 
-	fn read_optional(dir: &File, name: &str, max: usize) -> Result<Option<Vec<u8>>> {
+	pub(in crate::mcp) fn read_optional(
+		dir: &File,
+		name: &str,
+		max: usize,
+	) -> Result<Option<Vec<u8>>> {
 		let mut file = match open_at(dir, name, libc::O_RDONLY, 0) {
 			Ok(file) => file,
 			Err(error)
@@ -362,14 +370,14 @@ mod linux {
 		Ok(())
 	}
 
-	pub(super) struct Journal {
+	pub(in crate::mcp) struct Journal {
 		state_path: PathBuf,
 		state: File,
 		root: File,
 	}
 
 	impl Journal {
-		pub(super) async fn open(state: &Path) -> Result<Self> {
+		pub(in crate::mcp) async fn open(state: &Path) -> Result<Self> {
 			let (state_path, state) = absolute_directory(state, true)?;
 			match mkdir_at(&state, ROOT_NAME) {
 				Ok(()) => state.sync_all()?,
@@ -466,7 +474,7 @@ mod linux {
 			Ok(())
 		}
 
-		fn entry(&self, id: &str, intent: &[u8]) -> Result<(File, bool)> {
+		pub(in crate::mcp) fn entry(&self, id: &str, intent: &[u8]) -> Result<(File, bool)> {
 			self.check_root()?;
 			match open_at(&self.root, id, libc::O_RDONLY | libc::O_DIRECTORY, 0) {
 				Ok(dir) => {
@@ -511,7 +519,12 @@ mod linux {
 			}
 		}
 
-		fn check_entry(&self, id: &str, dir: &File, intent: &[u8]) -> Result<()> {
+		pub(in crate::mcp) fn check_entry(
+			&self,
+			id: &str,
+			dir: &File,
+			intent: &[u8],
+		) -> Result<()> {
 			self.check_root()?;
 			let current = open_at(&self.root, id, libc::O_RDONLY | libc::O_DIRECTORY, 0)?;
 			owned_directory(&current)?;
@@ -524,7 +537,7 @@ mod linux {
 			Ok(())
 		}
 
-		fn write_record(
+		pub(in crate::mcp) fn write_record(
 			&self,
 			dir: &File,
 			name: &str,
@@ -541,8 +554,16 @@ mod linux {
 		}
 	}
 
-	fn parse_record(bytes: &[u8]) -> Result<Value> {
+	pub(in crate::mcp) fn parse_record(bytes: &[u8]) -> Result<Value> {
 		super::super::rea_evidence::parse_unique_json(bytes)
+	}
+
+	/// Reuse the existing journal's bounded canonical encoding without enlarging
+	/// its record, directory or total-byte quotas for another fixed semantics.
+	pub(in crate::mcp) fn canonical_bytes(value: &impl Serialize) -> Result<Vec<u8>> {
+		let mut encoded = Bounded(Vec::new());
+		serde_json::to_writer(&mut encoded, value)?;
+		Ok(encoded.0)
 	}
 
 	fn semantic_guard(report: &Value) -> Result<Value> {
@@ -719,7 +740,7 @@ mod linux {
 	}
 
 	#[cfg(test)]
-	async fn failpoint(name: &str) -> Result<()> {
+	pub(in crate::mcp) async fn failpoint(name: &str) -> Result<()> {
 		if std::env::var("HEPTA_TEST_JOURNAL_PHASE").as_deref() == Ok(name) {
 			let marker = PathBuf::from(std::env::var("HEPTA_TEST_JOURNAL_MARKER")?);
 			let mut options = std::fs::OpenOptions::new();
@@ -732,7 +753,13 @@ mod linux {
 			let mut file = options.open(marker)?;
 			file.write_all(name.as_bytes())?;
 			file.sync_all()?;
+			let release = std::env::var_os("HEPTA_TEST_JOURNAL_RELEASE").map(PathBuf::from);
 			loop {
+				if let Some(path) = &release {
+					if tokio::fs::try_exists(path).await? {
+						return Ok(());
+					}
+				}
 				tokio::time::sleep(Duration::from_secs(1)).await;
 			}
 		}
@@ -740,7 +767,7 @@ mod linux {
 	}
 
 	#[cfg(not(test))]
-	async fn failpoint(_: &str) -> Result<()> {
+	pub(in crate::mcp) async fn failpoint(_: &str) -> Result<()> {
 		Ok(())
 	}
 

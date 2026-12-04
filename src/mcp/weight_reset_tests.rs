@@ -171,7 +171,7 @@ async fn run(
 	roots: Vec<PathBuf>,
 ) -> Result<String> {
 	run_retained(Arc::new(Semaphore::new(1)), move |permit, end| {
-		execute(request, roots, state, permit, end)
+		execute(request, roots, state, Arc::new(permit), end)
 	})
 	.await
 }
