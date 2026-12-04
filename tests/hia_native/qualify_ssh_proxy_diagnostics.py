@@ -44,21 +44,25 @@ def stable_report(report):
 
 
 def fixtures(args, work, records):
-    def command(label, arm, inventory, peer, flags, socket_fault):
+    def command(label, arm, inventory, peer, flags, socket_fault, completion_delay):
         prefix = ([sys.executable, "-I", "-S", "-B", str(args.original)] if arm == "original"
                   else [str(args.capsule)])
         stem = work / f"{label}-{arm}"
-        argv = [support["TRACE"], "--kill-on-exit", "-ff", "-e", "trace=connect,getsockopt,sendmsg,recvmsg,execve",
+        argv = [support["TRACE"], "--kill-on-exit", "-ff", "-e",
+                "trace=connect,getsockopt,sendmsg,recvfrom,recvmsg,execve",
                 "-o", str(stem) + ".trace"]
         if socket_fault:
             argv.extend(("-e", f"inject=getsockopt:error={socket_fault}:when=1"))
+        if completion_delay:
+            argv.extend(("-e", f"inject=getsockopt:delay_exit={completion_delay}:when=1"))
         argv.extend((*prefix, "--inventory", str(inventory), "--peer", peer, *flags))
         return stem, argv
 
-    def pair(label, inventory, peer, flags, statuses=(0, 0), *, tcp=0, rights=0, received=None, socket_fault=None):
+    def pair(label, inventory, peer, flags, statuses=(0, 0), *, tcp=0, rights=0, received=None,
+             socket_fault=None, completion_delay=None):
         outputs = {}
         for arm, expected in zip(("original", "native"), statuses, strict=True):
-            stem, argv = command(label, arm, inventory, peer, flags, socket_fault)
+            stem, argv = command(label, arm, inventory, peer, flags, socket_fault, completion_delay)
             if received is None:
                 code, stdout = run(argv, stem)
             else:
@@ -77,8 +81,10 @@ def fixtures(args, work, records):
                                   "trace_pids": [int(path.suffix[1:]) for path in traces],
                                   "stdout_sha256": hashlib.sha256(stdout).hexdigest(),
                                   "stderr_sha256": hashlib.sha256(stderr).hexdigest()}
-            if socket_fault:
+            if socket_fault or completion_delay:
                 reads = [row for row in rows if row.startswith("getsockopt(") and ", SOL_SOCKET, SO_ERROR, " in row]
+                records[stem.name]["so_error_reads"] = reads
+            if socket_fault:
                 want = 2 if socket_fault == "EINTR" else 1
                 demand(len(reads) == want and f"= -1 {socket_fault} " in reads[0] and "(INJECTED)" in reads[0],
                        f"{stem.name}: the intended socket observation was not exercised: {reads}")
@@ -86,7 +92,11 @@ def fixtures(args, work, records):
                     demand(", SO_ERROR, [0], " in reads[1] and reads[1].endswith(" = 0")
                            and reads[1].split(",", 1)[0] == reads[0].split(",", 1)[0],
                            f"{stem.name}: retry did not observe the same successful TCP socket: {reads}")
-                records[stem.name]["so_error_reads"] = reads
+            if completion_delay:
+                demand(len(reads) == 1 and "SO_ERROR, [0]" in reads[0] and "= 0 (DELAYED)" in reads[0],
+                       f"{stem.name}: delayed observation was not a successful connect")
+                demand(not any("MSG_PEEK" in row for row in rows),
+                       f"{stem.name}: tried peeking after the attempt deadline")
             outputs[arm] = stdout, stderr
         return outputs["original"], outputs["native"]
 
@@ -145,6 +155,16 @@ def fixtures(args, work, records):
             else:
                 demand(report["selected"] is None and report["attempts"][0]["errno"] == errno.EIO,
                        "a hard I/O error did not terminate the attempt")
+
+        late = inventory("connect-observed-past-deadline", [{"transport": "wifi", "address": "127.0.0.1",
+                                                            "port": good, "timeout": 0.12}])
+        old, new = pair("expired-before-banner-read", late, "fixture", ["--probe"],
+                        (1, 1), tcp=1, completion_delay="240ms")
+        report = stable_report(json.loads(new[0]))
+        demand(not old[1] and not new[1] and report == stable_report(json.loads(old[0]))
+               and report["selected"] is None
+               and report["attempts"][0]["error"] == "SSH banner deadline exceeded",
+               "an attempt already expired at banner entry must not report a read timeout")
 
         old, new = pair("verbose", selected, "fixture", ["--verbose"], tcp=2, rights=1, received=good_payload)
         demand(stable_report(json.loads(old[1])) == stable_report(json.loads(new[1])),

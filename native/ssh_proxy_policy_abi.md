@@ -309,6 +309,10 @@ If Linux interrupts the `getsockopt(SO_ERROR)` call after a nonblocking
 connect, retry the observation on the same socket within the original
 attempt deadline. A returned socket error or a different syscall error
 is still a failed attempt; no read of `SO_ERROR` starts a new dial.
+If the attempt deadline is already past when the connected socket reaches
+banner checking, report that the banner deadline was exceeded. This differs
+from timing out while waiting for an initially silent banner; both use the
+same original attempt deadline.
 If a diagnostic is required before an FD transfer, a failed write closes
 the TCP socket without attempting to send it. A quiet successful handoff
 still needs only the Unix channel. An interrupted Linux `sendmsg` is

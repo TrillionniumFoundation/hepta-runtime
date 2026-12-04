@@ -26,6 +26,7 @@ enum {
     INVENTORY_HEADER = 96, INVENTORY_MAX = 256 * 1024, INVENTORY_WORK = 13 * 1024 * 1024,
     PLAN = 0, START = 1, ATTEMPT = 2, REMAINING = 3, BANNER = 4,
     EXPIRED = 1, NEED_MORE = 2, PEER_CLOSED = 3,
+    EXPIRED_BEFORE_POLL = -2,
     HAS_SOURCE = 1, REQUIRE_INTERFACE = 2, CHECK_BANNER = 4,
     TARGET_SCOPE = 8, SOURCE_SCOPE = 16,
     DIAG_HEADER = 128, DIAG_WORK = 2 * 1024 * 1024,
@@ -407,11 +408,13 @@ static struct timespec kernel_timeout(double budget)
 static int wait_socket(int fd, short events, uint64_t deadline)
 {
     struct pollfd poll = {.fd = fd, .events = events};
+    int waited = 0;
     for (;;) {
         double budget;
         if (clock_policy(REMAINING, deadline, 0, &deadline, &budget) < 0)
-            return -1;
+            return !waited && errno == ETIMEDOUT ? EXPIRED_BEFORE_POLL : -1;
         struct timespec limit = kernel_timeout(budget);
+        waited = 1;
         int ready = ppoll(&poll, 1, &limit, NULL);
         if (ready > 0)
             return 0;
@@ -442,9 +445,10 @@ static int peek_banner(int fd, uint64_t deadline, struct observation *observed)
     int partial = 0;
     request(input, BANNER);
     for (;;) {
-        if (wait_socket(fd, POLLIN, deadline) < 0) {
+        int ready = wait_socket(fd, POLLIN, deadline);
+        if (ready < 0) {
             if (errno == ETIMEDOUT)
-                observed->kind = partial ? ERR_BANNER_TIMEOUT : ERR_TIMEOUT;
+                observed->kind = partial || ready == EXPIRED_BEFORE_POLL ? ERR_BANNER_TIMEOUT : ERR_TIMEOUT;
             return -1;
         }
         ssize_t count = recv(fd, input + BANNER_HEADER, BANNER_MAX, MSG_PEEK);
