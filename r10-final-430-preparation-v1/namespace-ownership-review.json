@@ -1,0 +1,546 @@
+{
+  "alias_sets_disjoint": true,
+  "complete_relevant_definitions": {
+    "hia_native_aggregate_mutation_profile.py:Binding.__enter__": {
+      "complete_definition": "def __enter__(self):\n        with self.lock:\n            require(not self.used, \"aggregate source epoch binding is single-use\")\n            self.used = True\n            self._verify_selections()\n            self.current = capture_source(self.source, self.inventory)\n            self._owner()\n            for ordinal, stage in enumerate(STAGES):\n                name = stage[\"function\"]\n                wrapper = self._wrapper(ordinal)\n                self.wrappers[name] = wrapper\n                self.wrapper_codes[name] = wrapper.__code__\n                self.wrapper_closures[name] = tuple(cell.cell_contents for cell in wrapper.__closure__)\n            for name, wrapper in self.wrappers.items():\n                setattr(self.rust, name, wrapper)\n            self.active = True\n            try:\n                self._owner()\n            except BaseException:\n                for name, wrapper in self.wrappers.items():\n                    if getattr(self.rust, name) is wrapper:\n                        setattr(self.rust, name, self.originals[name])\n                self.active = False\n                raise\n            return self",
+      "definition_pin": {
+        "bytes": 1135,
+        "git_blob": "e292000142b4b40f2afbfe6e79398cddd57a29d4",
+        "sha256": "c4d117d89c87623776bddec1c44fd5691a08be3dcf7db722fbf08e25223a81d7"
+      },
+      "first_line": 767,
+      "last_line": 791,
+      "source_pin": {
+        "bytes": 48225,
+        "git_blob": "4004d326d4a490179c7efaa6a8dfb3813cb13b78",
+        "sha256": "1d52a04684c882f36dd487829a3e41880c24a0315b20511e1230b336018bb7d1"
+      }
+    },
+    "hia_native_aggregate_mutation_profile.py:Binding.__exit__": {
+      "complete_definition": "def __exit__(self, kind, error, trace):\n        with self.lock:\n            primary = self.first_error if self.first_error is not None else error\n            secondary = None\n            try:\n                self._owner()\n                self._verify_selections()\n                same(capture_source(self.source, self.inventory), self.current,\n                     \"source changed while leaving the original aggregate scope\")\n                if primary is None:\n                    require(self.finished, \"aggregate epoch receipts were not completely admitted\")\n            except BaseException as failure:\n                secondary = failure\n            finally:\n                for name, wrapper in self.wrappers.items():\n                    if getattr(self.rust, name, None) is wrapper:\n                        setattr(self.rust, name, self.originals[name])\n                self.active = False\n            if primary is not None:\n                if secondary is not None and secondary is not primary:\n                    BaseException.add_note(primary, \"Aggregate source epoch cleanup: \" + repr(secondary))\n                if primary is not error:\n                    raise BaseException.with_traceback(primary, primary.__traceback__)\n                return False\n            if secondary is not None:\n                raise secondary\n            return False",
+      "definition_pin": {
+        "bytes": 1361,
+        "git_blob": "5efafe00bf5d7d6eac7d92c78ff15a5c2f10570d",
+        "sha256": "96208dfef476304a6e229788ff3da547db0b416ad5df56e8324783928e524153"
+      },
+      "first_line": 876,
+      "last_line": 902,
+      "source_pin": {
+        "bytes": 48225,
+        "git_blob": "4004d326d4a490179c7efaa6a8dfb3813cb13b78",
+        "sha256": "1d52a04684c882f36dd487829a3e41880c24a0315b20511e1230b336018bb7d1"
+      }
+    },
+    "hia_native_aggregate_mutation_profile.py:Binding.__init__": {
+      "complete_definition": "def __init__(self, pipeline, source, output, inventory, arguments, selections):\n        require(type(pipeline) is types.ModuleType and pipeline.__name__ == \"hia_native_rust_pipeline\",\n                \"actual original aggregate module required\")\n        require(type(arguments) is list and arguments and arguments[0] == \"collect\"\n                and all(type(value) is str for value in arguments),\n                \"explicit original collect arguments required\")\n        require(type(selections) is tuple and len(selections) == 3\n                and type(selections[0]) is filesystem.Selection\n                and type(selections[1]) is view.Selection\n                and type(selections[2]) is batch.Selection,\n                \"the held filesystem, view and batch source owners are required\")\n        self.pipeline, self.rust = pipeline, pipeline.r\n        self.source, self.output = Path(source).absolute(), Path(output).absolute()\n        self.inventory = filesystem.unique_json(encoded(inventory))\n        self.arguments = arguments[:]\n        self.selections = selections\n        self.implementation_root = Path(__file__).absolute().parent\n        self.implementations = implementation_identity(self.implementation_root)\n        own_raw = read_file(self.implementation_root, Path(__file__).name)[0]\n        self.configuration = implementation_configuration(own_raw)\n        self.own_codes = compiled_functions(own_raw, __file__)\n        self.method_codes = {item.co_name: item for item in self.own_codes[\"Binding\"].co_consts\n                             if type(item) is types.CodeType and item.co_name.isidentifier()}\n        self.root = self.output / TRANSPORT\n        require(not self.root.exists() and not self.root.is_symlink(),\n                \"aggregate source epoch destination must be new\")\n        require(self.source.resolve(strict=True) == self.source\n                and self.output.resolve(strict=True) == self.output\n                and self.source != self.output and self.source not in self.output.parents,\n                \"distinct canonical source and output required\")\n        self.originals = {stage[\"function\"]: getattr(self.rust, stage[\"function\"]) for stage in STAGES}\n        self.original_namespace = dict(self.rust.__dict__)\n        self.wrappers = {}\n        self.wrapper_codes = {}\n        self.wrapper_closures = {}\n        self.active = False\n        self.used = False\n        self.finished = False\n        self.next_stage = 0\n        self.first_error = None\n        self.report = None\n        self.records = {}\n        self.current = None\n        self.original_stdout = None\n        self.published = False\n        self.entry_called = False\n        self.lock = threading.RLock()\n        self._source_codes()",
+      "definition_pin": {
+        "bytes": 2740,
+        "git_blob": "655275ea357f99793650a7174860efac0b63e221",
+        "sha256": "c06b6fb64cc16da8c55d63135a8bc8afd6a5504e89b4ea29905366f5d771f468"
+      },
+      "first_line": 529,
+      "last_line": 576,
+      "source_pin": {
+        "bytes": 48225,
+        "git_blob": "4004d326d4a490179c7efaa6a8dfb3813cb13b78",
+        "sha256": "1d52a04684c882f36dd487829a3e41880c24a0315b20511e1230b336018bb7d1"
+      }
+    },
+    "hia_native_aggregate_mutation_profile.py:Binding._owner": {
+      "complete_definition": "def _owner(self):\n        require(implementation_identity(self.implementation_root) == self.implementations,\n                \"selected epoch implementation changed\")\n        same({name: globals()[name] for name in self.configuration}, self.configuration,\n             \"fixed mutation configuration changed in memory\")\n        require(RUST_FUNCTIONS == tuple(stage[\"function\"] for stage in STAGES)\n                + (\"result_values_control_command\", \"result_values_control_evidence\",\n                   \"public_registry_control_command\", \"public_registry_control_evidence\")\n                and STORAGE_FUNCTIONS == (\"run_controls\", \"control_command\", \"execute_controls\", \"control_evidence\"),\n                \"fixed reader function set changed\")\n        for name, code in self.own_codes.items():\n            if name == \"Binding\":\n                continue\n            value = globals().get(name)\n            require(type(value) is types.FunctionType and value.__globals__ is globals()\n                    and public.same_code(value.__code__, code),\n                    \"aggregate profile function code changed: \" + name)\n        for name, code in self.method_codes.items():\n            value = getattr(type(self), name, None)\n            require(type(value) is types.FunctionType and value.__globals__ is globals()\n                    and public.same_code(value.__code__, code),\n                    \"aggregate profile method code changed: \" + name)\n        require(sys.modules.get(self.pipeline.__name__) is self.pipeline\n                and sys.modules.get(self.rust.__name__) is self.rust\n                and self.pipeline.r is self.rust\n                and self.pipeline.collect.__code__ is self.collect_code\n                and self.pipeline.main is self.original_main\n                and public.same_code(self.original_main.__code__,\n                    self.codes[\"scripts/hia_native_rust_pipeline.py\"][\"main\"]),\n                \"original aggregate owner changed\")\n        expected = dict(self.original_namespace)\n        if self.active:\n            expected.update(self.wrappers)\n        require(set(self.rust.__dict__) == set(expected)\n                and all(self.rust.__dict__[name] is value for name, value in expected.items()),\n                \"comparison namespace ownership changed\")\n        for name, original in self.originals.items():\n            exact_function(original, self.codes[\"scripts/compare_hia_runtime_rust.py\"][name], self.rust, name)\n            require(original.__defaults__ is None and original.__kwdefaults__ is None,\n                    \"original control defaults changed\")\n        require(self.rust.storage_pipeline is self.storage\n                and sys.modules.get(self.storage.__name__) is self.storage\n                and set(self.storage.__dict__) == set(self.storage_namespace)\n                and all(self.storage.__dict__[name] is value\n                        for name, value in self.storage_namespace.items()),\n                \"original storage module namespace changed\")\n        for (kind, name), (value, code, defaults, kwdefaults) in self.support_functions.items():\n            module = self.rust if kind == \"rust\" else self.storage\n            selected = self.originals[name] if name in self.originals else getattr(module, name)\n            require(selected is value and value.__code__ is code\n                    and value.__defaults__ == defaults and value.__kwdefaults__ == kwdefaults,\n                    \"original evidence reader or command builder changed\")\n        for name, wrapper in self.wrappers.items():\n            require(wrapper.__code__ is self.wrapper_codes[name]\n                    and wrapper.__defaults__ is None and wrapper.__kwdefaults__ is None\n                    and wrapper.__closure__ is not None\n                    and len(wrapper.__closure__) == len(self.wrapper_closures[name])\n                    and all(cell.cell_contents is held for cell, held in\n                            zip(wrapper.__closure__, self.wrapper_closures[name])),\n                    \"selected epoch wrapper code or closure changed\")\n        for selection in self.selections:\n            require(selection.source == self.source, \"held source selection changed root\")\n            same(selection.expected, self.inventory, \"held source selection changed its complete inventory\")\n            if self.current is not None:\n                require(selection.source_files == {name: legacy(row) for name, row in self.current.items()},\n                        \"held source epoch was changed outside the admitted original control\")",
+      "definition_pin": {
+        "bytes": 4569,
+        "git_blob": "bd1876e8cd39c475c42febff7fb9ffb4132de9f3",
+        "sha256": "7532666322ad6d8e44254d3ba0a8dbc8d7ab040a06c01b2867fa330f0ad71d91"
+      },
+      "first_line": 625,
+      "last_line": 690,
+      "source_pin": {
+        "bytes": 48225,
+        "git_blob": "4004d326d4a490179c7efaa6a8dfb3813cb13b78",
+        "sha256": "1d52a04684c882f36dd487829a3e41880c24a0315b20511e1230b336018bb7d1"
+      }
+    },
+    "hia_native_batch_fixture_copy_profile.py:Binding.__enter__": {
+      "complete_definition": "def __enter__(self):\n        with self.lock:\n            require(not self.used, \"batch fixture binding is single-use\")\n            self.used = True\n            self._pipeline()\n            self.selection.verify_source()\n            try:\n                for path in SUPPORT:\n                    self.support_modules[path] = self._module(Path(path).stem, path)\n                for kind in KINDS:\n                    _, qualification_path, pipeline_path = paths(kind)\n                    qualification_name = Path(qualification_path).stem\n                    pipeline_name = Path(pipeline_path).stem\n                    qualification = self._module(qualification_name, qualification_path)\n                    pipeline = self._module(pipeline_name, pipeline_path)\n                    require(pipeline.reader is qualification,\n                            \"original pipeline qualification alias differs\")\n                    self.saved_modules[pipeline_name] = sys.modules.get(pipeline_name)\n                    self.originals[pipeline_name] = pipeline\n                    self.original_qualifications[pipeline_name] = qualification\n                    self.original_namespaces[pipeline_name] = dict(pipeline.__dict__)\n                    self.original_namespaces[qualification_name] = dict(qualification.__dict__)\n                    selected_qualification = types.ModuleType(qualification_name)\n                    selected_qualification.__dict__.update(qualification.__dict__)\n                    selected_qualification.__file__ = str(self.selection.private / qualification_path)\n                    namespace = dict(selected_qualification.__dict__, _fixture=self.selection)\n                    namespace, changed = definitions(self.selection.successors[qualification_path],\n                        selected_qualification.__file__, namespace, FUNCTIONS[qualification_path])\n                    qualified = changed[\"qualification_evidence\"]\n                    qualify = self._qualification_wrapper(kind, qualified)\n                    self.all_wrappers.append((qualify, qualify.__code__, tuple(\n                        cell.cell_contents for cell in qualify.__closure__)))\n                    selected_qualification.__dict__.update(changed)\n                    selected_qualification.qualification_evidence = qualify\n                    self.derived_namespaces.append((namespace, dict(namespace)))\n                    self.derived_namespaces.append((selected_qualification.__dict__,\n                                                    dict(selected_qualification.__dict__)))\n                    self.derived_functions.extend((function, function.__code__,\n                        copy.deepcopy(function.__defaults__), copy.deepcopy(function.__kwdefaults__))\n                        for function in changed.values())\n                    selected = types.ModuleType(pipeline_name)\n                    selected.__dict__.update(pipeline.__dict__)\n                    selected.__file__ = str(self.selection.private / pipeline_path)\n                    selected.reader = selected_qualification\n                    namespace = dict(selected.__dict__, _fixture=self.selection)\n                    namespace, changed = definitions(self.selection.successors[pipeline_path],\n                        selected.__file__, namespace, FUNCTIONS[pipeline_path])\n                    execute = self._execution_wrapper(kind, \"execute_original\", changed[\"execute_original\"])\n                    retained = self._execution_wrapper(kind, \"retained_original\", changed[\"retained_original\"])\n                    for wrapper in (execute, retained):\n                        self.all_wrappers.append((wrapper, wrapper.__code__, tuple(\n                            cell.cell_contents for cell in wrapper.__closure__)))\n                    # Calls inside the selected execute use the same guarded retained reader.\n                    namespace.update(execute_original=execute, retained_original=retained)\n                    selected.execute_original, selected.retained_original = execute, retained\n                    self.selected[pipeline_name] = selected\n                    self.namespaces[pipeline_name] = dict(selected.__dict__)\n                    self.wrapper_codes[(pipeline_name, \"execute_original\")] = execute.__code__\n                    self.wrapper_codes[(pipeline_name, \"retained_original\")] = retained.__code__\n                    self.wrapper_closures[(pipeline_name, \"execute_original\")] = tuple(\n                        cell.cell_contents for cell in execute.__closure__)\n                    self.wrapper_closures[(pipeline_name, \"retained_original\")] = tuple(\n                        cell.cell_contents for cell in retained.__closure__)\n                    self.derived_namespaces.append((namespace, dict(namespace)))\n                    self.derived_functions.extend((function, function.__code__,\n                        copy.deepcopy(function.__defaults__), copy.deepcopy(function.__kwdefaults__))\n                        for function in changed.values())\n                for name, module in self.selected.items():\n                    sys.modules[name] = module\n                self.active = True\n                self._verify_owner(complete=True)\n                return self\n            except BaseException:\n                for name, selected in self.selected.items():\n                    if sys.modules.get(name) is selected:\n                        sys.modules[name] = self.saved_modules[name]\n                self.active = False\n                raise",
+      "definition_pin": {
+        "bytes": 5540,
+        "git_blob": "a5435bb58ebf4859ecdbe88b5fb6e01a3a3ae8da",
+        "sha256": "202ff21b108d72baba29e2299d9a88740203a71f411019953cbb8f4f31d59431"
+      },
+      "first_line": 704,
+      "last_line": 781,
+      "source_pin": {
+        "bytes": 54035,
+        "git_blob": "23e3a13246f998d8114e6cecc9f8a2b646b24c9b",
+        "sha256": "8bf3a23f7e825e94491535eae99d0c1c62423cafb4c6c3f078af3ab6f8f3f5c9"
+      }
+    },
+    "hia_native_batch_fixture_copy_profile.py:Binding.__exit__": {
+      "complete_definition": "def __exit__(self, kind, error, trace):\n        with self.lock:\n            failure = None\n            try:\n                self._verify_owner(complete=True)\n            except BaseException as secondary:\n                failure = secondary\n            finally:\n                for name, selected in self.selected.items():\n                    if sys.modules.get(name) is selected:\n                        sys.modules[name] = self.saved_modules[name]\n                self.active = False\n            if failure is None:\n                try:\n                    require(all(sys.modules.get(name) is module\n                                for name, module in self.saved_modules.items()),\n                            \"original batch module restoration differs\")\n                    self.selection.verify_source()\n                except BaseException as secondary:\n                    failure = secondary\n            if failure is not None:\n                if error is not None:\n                    BaseException.add_note(error, \"Batch fixture restoration also refused: \"\n                                           + type(failure).__name__ + \": \" + str(failure))\n                    return False\n                raise failure\n        return False",
+      "definition_pin": {
+        "bytes": 1240,
+        "git_blob": "819899fe12039054c6d2b6b7b4b59444bb52eff1",
+        "sha256": "a1ff47b3c5c7c0ceb195034c60804b83bf7bb2926003717e5fd518c90189d062"
+      },
+      "first_line": 855,
+      "last_line": 881,
+      "source_pin": {
+        "bytes": 54035,
+        "git_blob": "23e3a13246f998d8114e6cecc9f8a2b646b24c9b",
+        "sha256": "8bf3a23f7e825e94491535eae99d0c1c62423cafb4c6c3f078af3ab6f8f3f5c9"
+      }
+    },
+    "hia_native_batch_fixture_copy_profile.py:Binding._pipeline": {
+      "complete_definition": "def _pipeline(self):\n        raw, mode = view.read_file(self.source, PIPELINE_SOURCE)\n        same(view.pin(raw), PIPELINE_PIN, \"complete original pipeline differs\")\n        same(view.filesystem.inventory_pin(raw, mode), self.selection.expected[PIPELINE_SOURCE],\n             \"original pipeline source inventory differs\")\n        require(sys.modules.get(self.pipeline.__name__) is self.pipeline\n                and Path(self.pipeline.__file__).absolute() == self.source / PIPELINE_SOURCE\n                and self.pipeline.q.ROOT == self.source,\n                \"original pipeline module or source-root ownership differs\")\n        require(set(self.pipeline.groups()) == GROUPS,\n                \"original eight-group domain differs\")\n        _, expected_functions = definitions(raw, self.pipeline.__file__, self.pipeline.__dict__,\n                                             (\"groups\", \"shard_binding\"))\n        for name, expected in expected_functions.items():\n            actual = getattr(self.pipeline, name)\n            require(type(actual) is types.FunctionType\n                    and actual.__globals__ is self.pipeline.__dict__\n                    and same_code(actual.__code__, expected.__code__)\n                    and actual.__defaults__ == expected.__defaults__\n                    and actual.__kwdefaults__ == expected.__kwdefaults__,\n                    \"original group admission function changed\")\n        stable = (self.pipeline.groups, self.pipeline.shard_binding,\n                  self.pipeline.r, self.pipeline.q, self.pipeline.p)\n        if self.initial_pipeline is None:\n            self.initial_pipeline = stable\n        require(all(a is b for a, b in zip(stable, self.initial_pipeline)),\n                \"original pipeline dependency ownership changed\")",
+      "definition_pin": {
+        "bytes": 1777,
+        "git_blob": "a9e799a51c44ccca3d06799238767bfaa40288d6",
+        "sha256": "c154cdbb6092329710dd1d930006c85c8decebe91668d2d81482c53d0f562877"
+      },
+      "first_line": 514,
+      "last_line": 540,
+      "source_pin": {
+        "bytes": 54035,
+        "git_blob": "23e3a13246f998d8114e6cecc9f8a2b646b24c9b",
+        "sha256": "8bf3a23f7e825e94491535eae99d0c1c62423cafb4c6c3f078af3ab6f8f3f5c9"
+      }
+    },
+    "hia_native_batch_fixture_copy_profile.py:Binding._verify_owner": {
+      "complete_definition": "def _verify_owner(self, *, complete=False):\n        require(self.active, \"batch fixture binding is not active\")\n        self._pipeline()\n        for path, module in self.support_modules.items():\n            require(sys.modules.get(module.__name__) is module,\n                    \"original supporting module ownership changed\")\n            check_functions(module, self.selection.support[path])\n        for name, original in self.originals.items():\n            selected = self.selected[name]\n            require(sys.modules.get(name) is selected,\n                    \"selected batch module ownership changed: \" + name)\n            require(set(selected.__dict__) == set(self.namespaces[name])\n                    and all(selected.__dict__[key] is value\n                            for key, value in self.namespaces[name].items()),\n                    \"selected batch module namespace changed: \" + name)\n            path = \"scripts/\" + name + \".py\"\n            check_functions(original, self.selection.original[path])\n            namespace = self.original_namespaces[name]\n            require(set(original.__dict__) == set(namespace)\n                    and all(original.__dict__[key] is value for key, value in namespace.items()),\n                    \"original pipeline namespace changed\")\n            qualification = self.original_qualifications[name]\n            qualification_path = \"scripts/\" + qualification.__name__ + \".py\"\n            check_functions(qualification, self.selection.original[qualification_path])\n            namespace = self.original_namespaces[qualification.__name__]\n            require(sys.modules.get(qualification.__name__) is qualification\n                    and set(qualification.__dict__) == set(namespace)\n                    and all(qualification.__dict__[key] is value for key, value in namespace.items()),\n                    \"original qualification namespace changed\")\n            for member in (\"execute_original\", \"retained_original\"):\n                function = getattr(selected, member)\n                require(function.__code__ is self.wrapper_codes[(name, member)]\n                        and function.__defaults__ is None and function.__kwdefaults__ is None\n                        and tuple(cell.cell_contents for cell in function.__closure__)\n                            == self.wrapper_closures[(name, member)],\n                        \"selected batch wrapper code changed\")\n        for namespace, expected in self.derived_namespaces:\n            require(set(namespace) == set(expected)\n                    and all(namespace[key] is value for key, value in expected.items()),\n                    \"selected definition globals changed\")\n        for function, code, defaults, kwdefaults in self.derived_functions:\n            require(same_code(function.__code__, code) and function.__defaults__ == defaults\n                    and function.__kwdefaults__ == kwdefaults and function.__closure__ is None,\n                    \"selected definition code or defaults changed\")\n        for function, code, contents in self.all_wrappers:\n            require(function.__code__ is code and function.__defaults__ is None\n                    and function.__kwdefaults__ is None\n                    and function.__closure__ is not None\n                    and len(function.__closure__) == len(contents)\n                    and all(cell.cell_contents is value\n                            for cell, value in zip(function.__closure__, contents)),\n                    \"selected wrapper closure or code changed\")\n        if complete:\n            self.selection.verify_source()\n        if self.selection.identities is not None:\n            self.selection.verify()",
+      "definition_pin": {
+        "bytes": 3684,
+        "git_blob": "de719803bc9ba6fa29d7d08a76c24da799d014b9",
+        "sha256": "7e100135fdfe9206d0d7dfafcc1d178f9b8e98cd4d3a346309de81313e19163a"
+      },
+      "first_line": 586,
+      "last_line": 641,
+      "source_pin": {
+        "bytes": 54035,
+        "git_blob": "23e3a13246f998d8114e6cecc9f8a2b646b24c9b",
+        "sha256": "8bf3a23f7e825e94491535eae99d0c1c62423cafb4c6c3f078af3ab6f8f3f5c9"
+      }
+    },
+    "hia_native_filesystem_hex_profile.py:Selection.bind": {
+      "complete_definition": "def bind(self, qualification):\n        \"\"\"Route only the original filesystem entry points and process CWD.\n\n        The outer dispatcher must first admit the original prepared source. It\n        must transport this receipt and reopen the same closure for collection.\n        Original record_check code is cloned with only its ROOT global changed;\n        it still writes the unprojected report and retains its original budgets.\n        \"\"\"\n        require(qualification.ROOT == self.source, \"qualification original source differs\")\n        require(PIPELINE in self.expected and BUILD_PIPELINE in self.expected,\n                \"complete original inventory omits filesystem readers\")\n        self.verify()\n        previous_module = sys.modules.get(MODULE)\n        original_record = qualification.record_check\n        require(isinstance(original_record, types.FunctionType), \"original record_check function required\")\n        globals_view = dict(original_record.__globals__)\n        require(globals_view.get(\"ROOT\") == self.source, \"record_check original source global differs\")\n        globals_view[\"ROOT\"] = self.private\n        private_record = types.FunctionType(original_record.__code__, globals_view, original_record.__name__,\n                                            original_record.__defaults__, original_record.__closure__)\n        private_record.__kwdefaults__ = copy.copy(original_record.__kwdefaults__)\n        private_record.__annotations__ = dict(original_record.__annotations__)\n        native_commands, native_claimed = set(), set()\n        native_lock = threading.Lock()\n\n        def record(output, report, **options):\n            name, command = options.get(\"name\"), options.get(\"command\")\n            script = command[3] if type(command) is list and len(command) >= 4 else None\n            selected_scripts = {str(self.private / path) for path in CHECKS.values()}\n            if name in CHECKS or script in selected_scripts:\n                require(name in CHECKS and type(command) is list and len(command) >= 4\n                        and all(type(value) is str for value in command)\n                        and command[1:3] == [\"-I\", \"-B\"] and script == str(self.private / CHECKS[name])\n                        and type(options.get(\"timeout\")) in (int, float) and options[\"timeout\"] == 180,\n                        \"original filesystem process identity or 180-second budget differs\")\n                if \"source_sha256\" in report:\n                    self.project_report(report)\n                else:\n                    # The unchanged partition scheduler owns one two-key report\n                    # per early process. Its whole parent report was admitted\n                    # while registering the exact command below. Keep this\n                    # private report byte domain for original Checks.collect.\n                    key = (str(Path(output).absolute()), tuple(command))\n                    require(name == \"test_filesystem_public.py\" and type(report) is dict\n                            and report == {\"phase\": \"native_components\", \"checks\": []}\n                            and set(options) == {\"name\", \"command\", \"timeout\", \"env\", \"report_path\", \"record_identity\"}\n                            and type(options[\"timeout\"]) is int and type(options[\"env\"]) is dict\n                            and options[\"record_identity\"] is False\n                            and options[\"report_path\"] == Path(output) / \"current-native-schedule-view\" / (name + \".execution.json\"),\n                            \"original early filesystem execution receipt differs\")\n                    with native_lock:\n                        require(key in native_commands and key not in native_claimed,\n                                \"early filesystem command was not selected from an admitted parent report\")\n                        native_claimed.add(key)\n                return private_record(output, report, **options)\n            return original_record(output, report, **options)\n\n        raw = ordinary(self.private, PIPELINE)\n        require(raw == ordinary(self.source, PIPELINE), \"filesystem pipeline source must remain unchanged\")\n        selected = types.ModuleType(\"_explicit_filesystem_even_hex_v1\")\n        selected.__file__ = str(self.private / PIPELINE)\n        exec(compile(raw, selected.__file__, \"exec\"), selected.__dict__)\n        # The unchanged build reader records its own __file__ as an artifact.\n        # Keep that actual identity inside the selected source, without changing\n        # the shared build module used concurrently by unrelated owners.\n        build_raw = ordinary(self.private, BUILD_PIPELINE)\n        require(build_raw == ordinary(self.source, BUILD_PIPELINE),\n                \"filesystem build reader source must remain unchanged\")\n        build = types.ModuleType(\"_explicit_filesystem_even_hex_build_v1\")\n        build.__file__ = str(self.private / BUILD_PIPELINE)\n        exec(compile(build_raw, build.__file__, \"exec\"), build.__dict__)\n        def scoped_build_for(function):\n            def call(*args, **kwargs):\n                # Each unchanged build reader adds a private scripts path. End\n                # that effect at this call, before its caller imports anything.\n                scripts = str(self.private / \"scripts\")\n                previous_count = sys.path.count(scripts)\n                try:\n                    return function(*args, **kwargs)\n                finally:\n                    for _ in range(max(0, sys.path.count(scripts) - previous_count)):\n                        sys.path.remove(scripts)\n            call.__wrapped__ = function\n            return call\n\n        selected.dual_build_evidence = scoped_build_for(build.dual_build_evidence)\n        original_load = selected.load\n\n        def selected_load(root, name, namespace):\n            loaded = original_load(root, name, namespace)\n            if name != \"tests/hia_native/filesystem_public/strict_native.py\":\n                return loaded\n            require(Path(root).absolute() == self.private\n                    and namespace in (\"_hia_filesystem_public_native\", \"_hia_filesystem_public_complete\")\n                    and Path(loaded.__file__) == self.private / name,\n                    \"selected filesystem SDK loader identity differs\")\n            original_sdk_load = loaded.load\n\n            def selected_sdk_load(path, name, expected=None):\n                graph = original_sdk_load(path, name, expected)\n                if Path(path).absolute() == self.private / BUILD_PIPELINE:\n                    require(name == \"_fs_final_dual_build\"\n                            and expected == self.expected[BUILD_PIPELINE][\"sha256\"]\n                            and Path(graph.__file__) == self.private / BUILD_PIPELINE,\n                            \"selected nested build reader identity differs\")\n                    graph.dual_build_evidence = scoped_build_for(graph.dual_build_evidence)\n                return graph\n\n            selected_sdk_load.__wrapped__ = original_sdk_load\n            loaded.load = selected_sdk_load\n            return loaded\n\n        selected_load.__wrapped__ = original_load\n        selected.load = selected_load\n        adapter = types.ModuleType(MODULE)\n        adapter.__dict__.update(selected.__dict__)\n        adapter.__name__ = MODULE\n\n        def root(value):\n            require(Path(value).absolute() in (self.source, self.private), \"unselected filesystem source root\")\n            return self.private\n\n        def simple(name):\n            original = getattr(selected, name)\n            def call(source, *args, **kwargs):\n                return original(root(source), *args, **kwargs)\n            return call\n\n        def with_report(name):\n            original = getattr(selected, name)\n            def call(source, output, report, *args, **kwargs):\n                result = original(root(source), output, self.project_report(report), *args, **kwargs)\n                if name == \"test_commands\":\n                    require(type(result) is dict and \"test_filesystem_public.py\" in result,\n                            \"original filesystem command inventory differs\")\n                    command = result[\"test_filesystem_public.py\"]\n                    require(type(command) is list and len(command) >= 4\n                            and all(type(value) is str for value in command)\n                            and command[1:3] == [\"-I\", \"-B\"]\n                            and command[3] == str(self.private / CHECKS[\"test_filesystem_public.py\"]),\n                            \"selected original filesystem command differs\")\n                    with native_lock:\n                        native_commands.add((str(Path(output).absolute()), tuple(command)))\n                return result\n            return call\n\n        for name in (\"producer_sources\", \"prepare_native\", \"original_command\", \"full_original\"):\n            setattr(adapter, name, simple(name))\n        for name in (\"test_commands\", \"native_evidence\", \"native_fixture_evidence\", \"retained_original\"):\n            setattr(adapter, name, with_report(name))\n\n        def execute(source, output, report, rustc, callback, completed):\n            require(callback in (original_record, record), \"unselected filesystem record_check alias\")\n            projected = self.project_report(report)\n            def check(actual_output, actual_report, **options):\n                require(actual_report is projected and actual_output == output, \"filesystem report projection escaped\")\n                return record(actual_output, report, **options)\n            return selected.execute_original(root(source), output, projected, rustc, check, completed)\n\n        adapter.execute_original = execute\n        rust = sys.modules.get(\"compare_hia_runtime_rust\")\n        if rust is not None:\n            require(rust.record_check is original_record, \"unknown cached Rust record_check alias\")\n        sys.modules[MODULE] = adapter\n        qualification.record_check = record\n        if rust is not None:\n            rust.record_check = record\n        try:\n            yield self\n        finally:\n            qualification.record_check = original_record\n            imported_rust = sys.modules.get(\"compare_hia_runtime_rust\")\n            if imported_rust is not None and imported_rust.record_check is record:\n                imported_rust.record_check = original_record\n            if previous_module is None:\n                sys.modules.pop(MODULE, None)\n            else:\n                sys.modules[MODULE] = previous_module\n            self.verify()",
+      "definition_pin": {
+        "bytes": 10557,
+        "git_blob": "176316f35e0d5042269fa67260beee3055a153f4",
+        "sha256": "32d19a0653ca28d1a103c6dd16f36c7b9aa99fde97c709512b2ac15853c8f708"
+      },
+      "first_line": 490,
+      "last_line": 668,
+      "source_pin": {
+        "bytes": 34281,
+        "git_blob": "bb489cce7476362a8c999c2c5c1cb777b7ea65f7",
+        "sha256": "becd7fd76ac8fa918f4e57fbeaec9eb92db3b331667821a36ec82f6bb877fcc0"
+      }
+    },
+    "hia_native_observer_pipeline.py:FilesystemBinding.__exit__": {
+      "complete_definition": "def __exit__(self, kind, error, trace):\n        self.pipeline.admit_prepared = self.original_prepared\n        self.pipeline.export_shard = self.original_export\n        self.pipeline.admit_shard = self.original_admit\n        if self.binding is not None:\n            return self.binding.__exit__(kind, error, trace)\n        return False",
+      "definition_pin": {
+        "bytes": 334,
+        "git_blob": "fcc6d6df352ca62be97556b4864d29abae5ec2b5",
+        "sha256": "03e82099de0e840ed1d401b44d20af36d2a13c2a20f1a71551c1d454556d95df"
+      },
+      "first_line": 436,
+      "last_line": 442,
+      "source_pin": {
+        "bytes": 37258,
+        "git_blob": "038576907c8eca72ed76cf712cdb20820c712ffb",
+        "sha256": "ea14e4853e1a1d1336af540ad4dab01905170dd5abf83bb7dd69ee74072f91fa"
+      }
+    },
+    "hia_native_observer_pipeline.py:FilesystemBinding.activate": {
+      "complete_definition": "def activate(self, selection, view_selection=None):\n        require(self.selection is None, \"filesystem profile was already selected\")\n        require((view_selection is not None) == self.view_fixture_profile,\n                \"explicit combined view fixture profile selection differs\")\n        binding = ExitStack()\n        binding.__enter__()\n        try:\n            # The original filesystem record wrapper must bind first. The view\n            # wrapper delegates every other command to that exact owner.\n            binding.enter_context(selection.bind(self.pipeline.q))\n            if self.view_fixture_profile:\n                filesystem_record = self.pipeline.q.record_check\n                binding.enter_context(view_selection.bind(self.pipeline.q))\n                binding.enter_context(bind_filesystem_original_callback(\n                    self.pipeline.q, filesystem_record, self.pipeline.q.record_check))\n        except BaseException:\n            binding.__exit__(*sys.exc_info())\n            raise\n        self.selection, self.view_selection, self.binding = selection, view_selection, binding",
+      "definition_pin": {
+        "bytes": 1107,
+        "git_blob": "863c3e3ce039aa102a0a527f98963775f8ceb236",
+        "sha256": "51bf2e61460cc8484f0388343337e13377f107a28fa6c9bea217df055ee9bb1a"
+      },
+      "first_line": 329,
+      "last_line": 347,
+      "source_pin": {
+        "bytes": 37258,
+        "git_blob": "038576907c8eca72ed76cf712cdb20820c712ffb",
+        "sha256": "ea14e4853e1a1d1336af540ad4dab01905170dd5abf83bb7dd69ee74072f91fa"
+      }
+    },
+    "hia_native_observer_pipeline.py:main": {
+      "complete_definition": "def main():\n    parser = argparse.ArgumentParser(description=__doc__)\n    parser.add_argument(\"--profile\", choices=(PROFILE,), required=True)\n    parser.add_argument(\"--shell-real-os-profile\", choices=(REAL_OS_PROFILE,))\n    parser.add_argument(\"--batch-fixture-profile\", choices=(BATCH_FIXTURE_PROFILE,))\n    parser.add_argument(\"--view-public-profile\", choices=(VIEW_PUBLIC_PROFILE,))\n    parser.add_argument(\"--aggregate-mutation-profile\", choices=(AGGREGATE_MUTATION_PROFILE,))\n    parser.add_argument(\"--source\", type=Path, required=True)\n    parser.add_argument(\"--entry\", choices=(\"native\", \"partition\", \"original\"), required=True)\n    parser.add_argument(\"arguments\", nargs=argparse.REMAINDER)\n    args = parser.parse_args()\n    require(not args.batch_fixture_profile or args.entry == \"original\",\n            \"batch fixture profile requires an explicit original entry\")\n    require(not args.view_public_profile or args.entry == \"original\",\n            \"public view profile requires an explicit original entry\")\n    source = args.source.absolute()\n    supplied = args.arguments[1:] if args.arguments[:1] == [\"--\"] else args.arguments\n    arguments = selected_arguments(args.entry, source, supplied)\n    require(not args.aggregate_mutation_profile or (args.entry == \"original\" and arguments[0] == \"collect\"\n            and args.batch_fixture_profile and args.view_public_profile),\n            \"aggregate mutation epochs require the explicit original collect and held fixture profiles\")\n    require(source.resolve(strict=True) == source, \"ordinary complete original source root required\")\n    before = preparation.snapshot(source)\n    require(all(before.get(name, {}).get(\"sha256\") == pin for name, pin in shell.HISTORICAL.items()),\n            \"original pipeline or qualification source changed\")\n    initial_implementation = implementation_identity(\n        shell_real_os_profile=bool(args.shell_real_os_profile),\n        batch_fixture_profile=bool(args.batch_fixture_profile),\n        **({\"aggregate_mutation_profile\": True} if args.aggregate_mutation_profile else {}))\n    aggregate_binding, aggregate_complete = None, False\n    saved_path, saved_argv = sys.path[:], sys.argv[:]\n    sys.path.insert(0, str(source / \"scripts\"))\n    try:\n        with ExitStack() as contexts:\n            required = []\n            if args.entry == \"partition\":\n                root = Path(__file__).resolve().parent\n                entry = shell.load_module(root, \"hia_native_partition.py\", \"hia_native_partition\")\n                chosen = contexts.enter_context(PartitionBinding(entry, source, arguments, before,\n                                                                  view_fixture_profile=True,\n                    **({\"shell_real_os_profile\": True} if args.shell_real_os_profile else {})))\n                required.append(chosen)\n            else:\n                output = shell.output_argument(arguments)\n                pipeline = shell.load_module(source, \"scripts/hia_native_pipeline.py\", \"hia_native_pipeline\")\n                require(pipeline.q.ROOT == source, \"loaded original qualification source differs\")\n                shell_binding = contexts.enter_context(shell.PipelineBinding(\n                    pipeline, source, output, before,\n                    create=args.entry == \"native\" and arguments[0] == \"shard\"))\n                required.append(shell_binding)\n                real_os_binding = None\n                if args.shell_real_os_profile:\n                    import hia_native_shell_real_os_pipeline as real_os\n                    real_os_binding = contexts.enter_context(real_os.PipelineBinding(\n                        pipeline, source, output, before,\n                        create=args.entry == \"native\" and arguments[0] == \"shard\"))\n                    required.append(real_os_binding)\n                if args.entry == \"original\" or arguments[0] == \"collect\":\n                    fs_binding = contexts.enter_context(FilesystemBinding(\n                        pipeline, source, output, before, create=False, view_fixture_profile=True))\n                    required.append(fs_binding)\n                if args.entry == \"original\":\n                    shell_binding.activate(shell.reopen(source, shell_binding.private, before, output))\n                    if real_os_binding is not None:\n                        real_os_binding.activate(real_os.reopen(source, real_os_binding.private, before, output))\n                    fs_binding.activate(reopen_filesystem(source, fs_binding.private, before, output),\n                        reopen_view_fixtures(source, fs_binding.view_private, before, output))\n                    if args.view_public_profile:\n                        public_binding = contexts.enter_context(view_public.Binding(fs_binding.view_selection, output))\n                    entry = shell.load_module(source, \"scripts/hia_native_rust_pipeline.py\", \"hia_native_rust_pipeline\")\n                    if args.view_public_profile:\n                        required.append(contexts.enter_context(view_original.Binding(entry, public_binding, arguments)))\n                    if args.batch_fixture_profile:\n                        import hia_native_batch_fixture_copy_profile as batch_fixtures\n                        batch_binding = contexts.enter_context(batch_fixtures.Binding(\n                            entry, source, output, before, arguments))\n                        required.append(batch_binding)\n                    if real_os_binding is not None:\n                        contexts.enter_context(real_os_binding.selection.bind_original(entry.r))\n                    if args.aggregate_mutation_profile:\n                        import hia_native_aggregate_mutation_profile as mutation_epochs\n                        aggregate_binding = contexts.enter_context(mutation_epochs.Binding(\n                            entry, source, output, before, arguments,\n                            (fs_binding.selection, fs_binding.view_selection, batch_binding.selection)))\n                        required.append(aggregate_binding)\n                else:\n                    entry = pipeline\n            sys.argv = [entry.__file__, *arguments]\n            result = entry.main() if aggregate_binding is None else aggregate_binding.capture_main()\n            require(result == 0, \"original selected pipeline entry failed\")\n            for chosen in required:\n                chosen.require_output()\n        require(shell_profile.encoded(preparation.snapshot(source)) == shell_profile.encoded(before),\n                \"complete original source changed during explicit profile execution\")\n        aggregate_complete = True\n        return result\n    finally:\n        sys.path[:], sys.argv[:] = saved_path, saved_argv\n        if aggregate_binding is None:\n            require(shell_profile.encoded(preparation.snapshot(source)) == shell_profile.encoded(before)\n                    and implementation_identity(shell_real_os_profile=bool(args.shell_real_os_profile),\n                        batch_fixture_profile=bool(args.batch_fixture_profile)) == initial_implementation,\n                    \"original source or explicit observer implementation changed\")\n        else:\n            def original_guard():\n                require(shell_profile.encoded(preparation.snapshot(source)) == shell_profile.encoded(before)\n                        and implementation_identity(shell_real_os_profile=bool(args.shell_real_os_profile),\n                            batch_fixture_profile=bool(args.batch_fixture_profile),\n                            aggregate_mutation_profile=True) == initial_implementation,\n                        \"original source or explicit observer implementation changed\")\n            aggregate_binding.final_source_guard(sys.exc_info()[1], original_guard)\n            if aggregate_complete:\n                aggregate_binding.publish_stdout()",
+      "definition_pin": {
+        "bytes": 7865,
+        "git_blob": "7ae232d3236b26d92fd1586f49ecab12cc24b9a0",
+        "sha256": "75735f6f1b6871587ce3a0f8b801acf2489a6992499983a894412c41fa35f4c9"
+      },
+      "first_line": 554,
+      "last_line": 666,
+      "source_pin": {
+        "bytes": 37258,
+        "git_blob": "038576907c8eca72ed76cf712cdb20820c712ffb",
+        "sha256": "ea14e4853e1a1d1336af540ad4dab01905170dd5abf83bb7dd69ee74072f91fa"
+      }
+    },
+    "hia_native_shell_real_os_pipeline.py:PipelineBinding.__enter__": {
+      "complete_definition": "def __enter__(self):\n        def prepared(output, hepta, expected, invocation, *, exact=True):\n            result = self.original_prepared(output, hepta, expected, invocation, exact=exact)\n            if self.create and self.selection is None:\n                require(exact is True and Path(output).absolute() == self.output,\n                        \"real-OS source selection requires original complete prepared admission\")\n                exists = self.private.exists() or self.private.is_symlink()\n                self.activate(profile.Selection(self.source, self.private, self.inventory, create=not exists))\n            return result\n\n        def export(output, destination, seal, report):\n            require(Path(output).absolute() == self.output and self.selection is not None\n                    and report.get(\"qualification_shard\", {}).get(\"group\") == \"shell\",\n                    \"only the selected shell partition may publish real-OS source\")\n            transport(self.selection, output)\n            return self.original_export(output, destination, seal, report)\n\n        def admit(data, receipt_path, report_path, prepared, expected, invocation, group, *, exact_files):\n            if group == \"shell\":\n                values = admit_transport(self.pipeline, data, receipt_path, report_path,\n                                         expected, invocation, exact_files=exact_files)\n                selection = reopen(self.source, self.private, self.inventory, data)\n                if self.selection is None:\n                    self.activate(selection)\n                else:\n                    require(profile.encoded(selection.description) == profile.encoded(self.selection.description),\n                            \"one pipeline contains mixed real-OS source profiles\")\n                    self.selection.verify()\n            elif exact_files:\n                require(not (Path(data) / profile.TRANSPORT).exists()\n                        and not (Path(data) / profile.TRANSPORT).is_symlink(),\n                        \"only the shell shard may carry the real-OS observer closure\")\n            result = self.original_admit(data, receipt_path, report_path, prepared,\n                                         expected, invocation, group, exact_files=exact_files)\n            if group == \"shell\":\n                require(profile.closure(Path(data) / profile.TRANSPORT) == values,\n                        \"real-OS transport changed during original whole-shard admission\")\n                self.selection.verify()\n            return result\n\n        self.pipeline.admit_prepared, self.pipeline.export_shard, self.pipeline.admit_shard = prepared, export, admit\n        return self",
+      "definition_pin": {
+        "bytes": 2685,
+        "git_blob": "a5fe5207d92902bae4448791c4354b89cfe86eb4",
+        "sha256": "07f76a74bcfdb4e9878d621dbb2115ba6bc6847a8b0618e35b6368efe0712ca9"
+      },
+      "first_line": 106,
+      "last_line": 147,
+      "source_pin": {
+        "bytes": 8401,
+        "git_blob": "4dc41140c9e35fa76a1628cafe0dabafb2efdb9a",
+        "sha256": "1d591349f8fd49baaf9e550da7056158d709f2cf1f3bda0c10b8393da46da9e8"
+      }
+    },
+    "hia_native_shell_real_os_pipeline.py:PipelineBinding.__exit__": {
+      "complete_definition": "def __exit__(self, kind, error, trace):\n        self.pipeline.admit_prepared = self.original_prepared\n        self.pipeline.export_shard = self.original_export\n        self.pipeline.admit_shard = self.original_admit\n        if self.binding is not None:\n            return self.binding.__exit__(kind, error, trace)\n        return False",
+      "definition_pin": {
+        "bytes": 334,
+        "git_blob": "fcc6d6df352ca62be97556b4864d29abae5ec2b5",
+        "sha256": "03e82099de0e840ed1d401b44d20af36d2a13c2a20f1a71551c1d454556d95df"
+      },
+      "first_line": 155,
+      "last_line": 161,
+      "source_pin": {
+        "bytes": 8401,
+        "git_blob": "4dc41140c9e35fa76a1628cafe0dabafb2efdb9a",
+        "sha256": "1d591349f8fd49baaf9e550da7056158d709f2cf1f3bda0c10b8393da46da9e8"
+      }
+    },
+    "hia_native_shell_real_os_profile.py:Selection.bind": {
+      "complete_definition": "def bind(self, qualification):\n        require(qualification.ROOT == self.source, \"real-OS qualification root differs\")\n        self.verify()\n        commands, modules = qualification.shell_process_test_commands, qualification._shell_test_module\n        previous = sys.modules.get(READER_MODULE)\n        if previous is not None:\n            require(Path(previous.__file__).absolute() == self.source / READER,\n                    \"unknown existing shell real-OS reader owner\")\n        selected_reader = self.module(READER)\n\n        def selected_commands(output, report):\n            result = dict(commands(output, report))\n            for relative in (RUNNER, CONTROLS):\n                name = Path(relative).name\n                require(name in result, \"original real-OS command inventory omitted a required member\")\n                result[name] = self.command(result[name], relative, timeout_seconds=180)\n            return result\n\n        def selected_module(name):\n            return self.module(CONTROLS) if name == Path(CONTROLS).name else modules(name)\n\n        qualification.shell_process_test_commands = selected_commands\n        qualification._shell_test_module = selected_module\n        sys.modules[READER_MODULE] = selected_reader\n        try:\n            yield self\n        finally:\n            qualification.shell_process_test_commands, qualification._shell_test_module = commands, modules\n            if previous is None:\n                sys.modules.pop(READER_MODULE, None)\n            else:\n                sys.modules[READER_MODULE] = previous\n            self.verify()",
+      "definition_pin": {
+        "bytes": 1586,
+        "git_blob": "d95028714837c00d638ffd38a87ae7a57a587f97",
+        "sha256": "1dc2c38e97092d3d771f85a101bccc527faecf5dc58189420e7b2b6d5b438ff7"
+      },
+      "first_line": 298,
+      "last_line": 330,
+      "source_pin": {
+        "bytes": 17586,
+        "git_blob": "77ae40ab5bf0a075fb44123172008b9df8c404f4",
+        "sha256": "f7a8512f0e033548a2a1b21c67db37c9e43a1b5df58ee3df5dfd23b2193b2ba8"
+      }
+    },
+    "hia_native_shell_real_os_profile.py:Selection.bind_original": {
+      "complete_definition": "def bind_original(self, original):\n        require(original.ROOT == self.source, \"original Rust comparison source differs\")\n        commands = original.shell_process_original_commands\n\n        def selected_commands(output, report, rustc):\n            result = dict(commands(output, report, rustc))\n            require(\"shell-process-rust-compare\" in result,\n                    \"original 38-case Rust comparison command is missing\")\n            result[\"shell-process-rust-compare\"] = self.command(\n                result[\"shell-process-rust-compare\"], RUNNER, timeout_seconds=180)\n            return result\n\n        original.shell_process_original_commands = selected_commands\n        try:\n            yield self\n        finally:\n            original.shell_process_original_commands = commands\n            self.verify()",
+      "definition_pin": {
+        "bytes": 819,
+        "git_blob": "7c50252437f5a323f598654797618ac57cf43f1a",
+        "sha256": "b2b00d55d61e0a09ef113cdf5afb7b00a6b8e548050d0703d2584208e091330c"
+      },
+      "first_line": 333,
+      "last_line": 350,
+      "source_pin": {
+        "bytes": 17586,
+        "git_blob": "77ae40ab5bf0a075fb44123172008b9df8c404f4",
+        "sha256": "f7a8512f0e033548a2a1b21c67db37c9e43a1b5df58ee3df5dfd23b2193b2ba8"
+      }
+    },
+    "hia_native_view_fixture_profile.py:Selection.bind": {
+      "complete_definition": "def bind(self, qualification):\n        \"\"\"Select three commands/consumers without changing ROOT, CWD or reports.\"\"\"\n        require(qualification.ROOT == self.source, \"original qualification root differs\")\n        self.verify()\n        original_record = qualification.record_check\n        original_commands = qualification.native_commands\n        originals = {CHECKS[name][1]: getattr(qualification, CHECKS[name][1]) for name in CHECKS}\n        wrappers = {}\n        registered, claimed = set(), set()\n        lock = threading.Lock()\n\n        def commands(output, report, tests):\n            actual = original_commands(output, report, tests)\n            require(type(actual) is dict, \"original native command map differs\")\n            result = dict(actual)\n            selected = set(tests) & set(CHECKS)\n            if selected:\n                self.original_report(report)\n                self.verify_selected()\n            for name in selected:\n                old = [sys.executable, \"-I\", \"-B\", str(self.source / \"tests/hia_native\" / name)]\n                exact(actual.get(name, old), old, \"original view fixture invocation differs\")\n                result[name] = self.command(name)\n                with lock:\n                    registered.add((str(Path(output).absolute()), name, tuple(result[name])))\n            return result\n\n        def record(output, report, **options):\n            name, command = options.get(\"name\"), options.get(\"command\")\n            selected_paths = {str(self.private / \"tests/hia_native\" / item) for item in CHECKS}\n            script = command[3] if type(command) is list and len(command) >= 4 else None\n            private_script = type(script) is str and Path(script).is_relative_to(self.private)\n            if name in CHECKS or script in selected_paths or private_script:\n                require(name in CHECKS, \"selected view fixture was bound to another case\")\n                exact(command, self.command(name), \"selected fixture process arguments differ\")\n                require(type(options.get(\"timeout\")) is int and options[\"timeout\"] == 180,\n                        \"selected fixture process must keep the original 180 seconds\")\n                key = (str(Path(output).absolute()), name, tuple(command))\n                with lock:\n                    require(key in registered, \"fixture command lacks original admitted parent selection\")\n                if \"source_sha256\" in report:\n                    self.original_report(report)\n                else:\n                    exact(report, {\"phase\": \"native_components\", \"checks\": []},\n                          \"original private fixture execution report differs\")\n                    require(set(options) == {\"name\", \"command\", \"timeout\", \"env\", \"report_path\", \"record_identity\"}\n                            and type(options[\"env\"]) is dict and options[\"record_identity\"] is False\n                            and options[\"report_path\"] == Path(output) / \"current-native-schedule-view\" / (name + \".execution.json\"),\n                            \"original private fixture execution owner differs\")\n                    with lock:\n                        require(key not in claimed, \"private fixture execution was already claimed\")\n                        claimed.add(key)\n                self.verify_selected()\n                try:\n                    return original_record(output, report, **options)\n                finally:\n                    self.verify_selected()\n            return original_record(output, report, **options)\n\n        def consumer(name):\n            def call(output, report):\n                return self.qualified(name, output, report, qualification.completed_test_summary)\n            return call\n\n        wrappers.update({CHECKS[name][1]: consumer(name) for name in CHECKS})\n        wrappers[\"record_check\"], wrappers[\"native_commands\"] = record, commands\n        originals[\"record_check\"], originals[\"native_commands\"] = original_record, original_commands\n        rust = sys.modules.get(\"compare_hia_runtime_rust\")\n        rust_names = set(originals) - {\"native_commands\"}\n        if rust is not None:\n            require(all(getattr(rust, name, None) is originals[name] for name in rust_names),\n                    \"unknown cached original Rust view consumer alias\")\n        for name, value in wrappers.items():\n            setattr(qualification, name, value)\n        if rust is not None:\n            for name in rust_names:\n                setattr(rust, name, wrappers[name])\n        try:\n            yield self\n        finally:\n            changed = qualification.ROOT != self.source\n            for name, original in originals.items():\n                changed = changed or getattr(qualification, name, None) is not wrappers[name]\n                if getattr(qualification, name, None) is wrappers[name]:\n                    setattr(qualification, name, original)\n            imported = sys.modules.get(\"compare_hia_runtime_rust\")\n            if imported is not None:\n                for name in rust_names:\n                    value = getattr(imported, name, None)\n                    if value is wrappers[name]:\n                        setattr(imported, name, originals[name])\n                    elif value is not originals[name]:\n                        changed = True\n            self.verify()\n            require(not changed, \"view fixture profile ownership changed during selection\")",
+      "definition_pin": {
+        "bytes": 5413,
+        "git_blob": "343b808cea7336b1fdd976e6029bb9ad006c880e",
+        "sha256": "6f7238425069d7fdd6e1aaaa9aceff17424aced0ec421024f6f01baf1621b040"
+      },
+      "first_line": 458,
+      "last_line": 552,
+      "source_pin": {
+        "bytes": 28908,
+        "git_blob": "f0c14eb1f92dfa561ab63853679bb40a7954023f",
+        "sha256": "978ac248a7caaa6247faeb7859ada9023674d45ef1cbe70c794bf682d954caef"
+      }
+    },
+    "hia_native_view_public_original_profile.py:Binding.__exit__": {
+      "complete_definition": "def __exit__(self, kind, error, trace):\n        with self.lock:\n            failure = None\n            try:\n                self._owner(complete=True)\n            except BaseException as secondary:\n                failure = secondary\n            finally:\n                for name, value in self.wrappers.items():\n                    if getattr(self.pipeline, name, None) is value:\n                        setattr(self.pipeline, name, self.originals[name])\n                self.active = False\n            if failure is None:\n                try:\n                    self._owner()\n                except BaseException as secondary:\n                    failure = secondary\n            if failure is not None:\n                if error is not None:\n                    BaseException.add_note(error, \"Public original restoration also refused: \"\n                                           + type(failure).__name__ + \": \" + str(failure))\n                    return False\n                raise failure\n        return False",
+      "definition_pin": {
+        "bytes": 1013,
+        "git_blob": "e13064f6410cf0487c775f5374ee749a1fd80226",
+        "sha256": "8f2a4dc643c37ae089368e57506039ccdaabeec1fa599e1b9171c07aa76e7a6c"
+      },
+      "first_line": 323,
+      "last_line": 346,
+      "source_pin": {
+        "bytes": 18285,
+        "git_blob": "050fcc2e5935b8b43bcd334c1b97e87ff2d3763f",
+        "sha256": "b6ac43c1173c2da994113a0ac999400428488bc214ea57f415c70b9c28b80d0e"
+      }
+    },
+    "hia_native_view_public_original_profile.py:Binding.__init__": {
+      "complete_definition": "def __init__(self, pipeline, consumer, arguments):\n        require(type(consumer) is public.Binding, \"the held public consumer is required\")\n        require(type(pipeline) is types.ModuleType and pipeline.__name__ == MODULE,\n                \"the complete original pipeline module is required\")\n        require(type(arguments) is list and bool(arguments)\n                and all(type(item) is str for item in arguments)\n                and arguments[0] in (\"prepare\", \"shard\", \"collect\"),\n                \"one original entry phase is required\")\n        self.pipeline, self.consumer = pipeline, consumer\n        self.selection = consumer.selection\n        self.source, self.output = consumer.source, consumer.output\n        self.phase = arguments[0]\n        self.group = None\n        if self.phase == \"shard\":\n            require(arguments.count(\"--group\") == 1, \"one original shard group is required\")\n            position = arguments.index(\"--group\")\n            require(position + 1 < len(arguments), \"original shard group is missing\")\n            self.group = arguments[position + 1]\n        self.implementation_root = Path(__file__).absolute().parent\n        self.implementation_name = Path(__file__).name\n        self.implementation = public.view.pin(public.view.read_file(\n            self.implementation_root, self.implementation_name)[0])\n        self.originals = {name: getattr(pipeline, name) for name in ALIASES}\n        self.namespace = dict(pipeline.__dict__)\n        self.wrappers = {}\n        self.codes = None\n        self.active = False\n        self.used = False\n        self.published = {}\n        self.admitted = {}\n        self.lock = threading.RLock()",
+      "definition_pin": {
+        "bytes": 1671,
+        "git_blob": "9960e2bf8c7c31241f71437f0b3311ec5dc39036",
+        "sha256": "b49f7613ec0ebb4181787b93a5620a401201177ddfd31471a5be3717f51bcb9b"
+      },
+      "first_line": 56,
+      "last_line": 86,
+      "source_pin": {
+        "bytes": 18285,
+        "git_blob": "050fcc2e5935b8b43bcd334c1b97e87ff2d3763f",
+        "sha256": "b6ac43c1173c2da994113a0ac999400428488bc214ea57f415c70b9c28b80d0e"
+      }
+    },
+    "hia_native_view_public_original_profile.py:Binding._owner": {
+      "complete_definition": "def _owner(self, *, complete=False):\n        raw = self._source(complete=complete)\n        module = self.pipeline\n        require(sys.modules.get(MODULE) is module\n                and module.__name__ == MODULE\n                and Path(module.__file__).absolute() == self.source / SOURCE,\n                \"original shard module ownership changed\")\n        expected = dict(self.namespace)\n        if self.active:\n            expected.update(self.wrappers)\n        require(set(module.__dict__) == set(expected)\n                and all(module.__dict__[name] is value for name, value in expected.items()),\n                \"original shard namespace ownership changed\")\n        codes = self.codes if self.codes is not None else functions(raw, module.__file__)\n        for name, code in codes.items():\n            value = self.originals[name] if name in self.originals else getattr(module, name, None)\n            require(type(value) is types.FunctionType and value.__globals__ is module.__dict__\n                    and value.__closure__ is None and value.__defaults__ is None\n                    and value.__name__ == name and value.__module__ == MODULE\n                    and public.same_code(value.__code__, code),\n                    \"original shard function changed: \" + name)\n            same(value.__kwdefaults__, {\"create\": False} if name == \"view_original_retirement\" else None,\n                 \"original shard function defaults changed: \" + name)\n        if self.active:\n            require(all(self.wrappers[name].__code__ is self.wrapper_codes[name]\n                        for name in ALIASES), \"selected original wrapper code changed\")",
+      "definition_pin": {
+        "bytes": 1644,
+        "git_blob": "5f7f0dae37b2eea1df038d4dd6e7a84b9be6ec01",
+        "sha256": "21083580c4455f98c87f4ad584675754e1c50a91e872333f7ab526caab77bd2d"
+      },
+      "first_line": 102,
+      "last_line": 127,
+      "source_pin": {
+        "bytes": 18285,
+        "git_blob": "050fcc2e5935b8b43bcd334c1b97e87ff2d3763f",
+        "sha256": "b6ac43c1173c2da994113a0ac999400428488bc214ea57f415c70b9c28b80d0e"
+      }
+    },
+    "hia_native_view_public_pipeline_profile.py:Binding.__enter__": {
+      "complete_definition": "def __enter__(self):\n        with self._lock:\n            require(not self._used, \"a public binding context is single-use\")\n            self._used = True\n            raw = self._verify_files(complete=True)\n            module = importlib.import_module(MODULE)\n            require(Path(module.__file__).absolute() == self.source / PIPELINE\n                    and module.__name__ == MODULE,\n                    \"public pipeline was imported from another source\")\n            self.module = module\n            self._functions = compiled_functions(raw, module.__file__)\n            require(set(self._functions) == set(FUNCTION_KEYWORDS),\n                    \"original function signature domain differs\")\n            self.original = module.native_binding\n            self._namespace = dict(module.__dict__)\n            self._verify_owner()\n\n            def selected_binding(root, output, report, completed, *, native=None,\n                                 literal=None, regex=None):\n                with self._lock:\n                    require(self._active, \"selected consumer used outside its owned context\")\n                    self._verify_owner()\n                    require(Path(root).absolute() == self.source\n                            and Path(output).absolute() == self.output,\n                            \"selected consumer belongs to another source or output\")\n                    self.selection.original_report(report)\n                    qualified = self.selection.qualified(CASE, output, report, completed)\n                    supplied = regex is not None\n                    if supplied:\n                        same(regex, qualified,\n                             \"precomputed public evidence differs from the complete selected consumer\")\n                    else:\n                        regex = qualified\n                    result = self.original(root, output, report, completed,\n                                           native=native, literal=literal, regex=regex)\n                    require(type(result) is tuple and len(result) == 2\n                            and type(result[0]) is dict\n                            and result[0].get(\"view_regex_search_public\") is regex,\n                            \"original public binding did not retain the selected value\")\n                    self._verify_owner()\n                    self._calls.append({\n                        \"sequence\": len(self._calls),\n                        \"case\": CASE,\n                        \"actual_command\": self.selection.command(CASE),\n                        \"complete_qualified_value\": view.pin(view.encoded(qualified)),\n                        \"fixture_execution_profile\": copy.deepcopy(qualified[\"fixture_execution_profile\"]),\n                        \"precomputed_regex_compared\": supplied,\n                        \"original_native_binding_completed\": True,\n                        \"native_argument_supplied\": native is not None,\n                        \"literal_argument_supplied\": literal is not None,\n                        \"completed_callback_supplied\": completed is not None,\n                        \"native_report_rewritten\": False,\n                    })\n                    return result\n\n            self.wrapper = selected_binding\n            self._wrapper_code = selected_binding.__code__\n            module.native_binding = selected_binding\n            self._active = True\n            try:\n                self._verify_owner()\n            except BaseException:\n                if module.native_binding is selected_binding:\n                    module.native_binding = self.original\n                self._active = False\n                raise\n            return self",
+      "definition_pin": {
+        "bytes": 3671,
+        "git_blob": "95dab426713fb6d9493ce359b5fcd642ee64732b",
+        "sha256": "df21c5320d4e5ab31c9a57d6a79f8307eb83b44dd8f33cf4b1d91277a3a4175a"
+      },
+      "first_line": 172,
+      "last_line": 238,
+      "source_pin": {
+        "bytes": 14064,
+        "git_blob": "d011435f980f667c758e8e9639540b3d4db1f03d",
+        "sha256": "e889f138e305d9e3732e84ea3fba119c02559ad6850e373b5d96e7916eb0343c"
+      }
+    },
+    "hia_native_view_public_pipeline_profile.py:Binding.__exit__": {
+      "complete_definition": "def __exit__(self, exc_type, exc_value, traceback):\n        with self._lock:\n            owner_error = None\n            try:\n                self._verify_owner(complete=True)\n            except BaseException as error:\n                owner_error = error\n            finally:\n                if self.module is not None and self.module.native_binding is self.wrapper:\n                    self.module.native_binding = self.original\n                self._active = False\n            if owner_error is None:\n                try:\n                    self._verify_owner(complete=True)\n                except BaseException as error:\n                    owner_error = error\n            if owner_error is not None:\n                self._closed = False\n                if exc_value is not None:\n                    BaseException.add_note(exc_value, \"view public binding ownership also refused: \"\n                                           + type(owner_error).__name__ + \": \" + str(owner_error))\n                    return False\n                raise owner_error\n            self._closed = exc_value is None\n        return False",
+      "definition_pin": {
+        "bytes": 1115,
+        "git_blob": "63968c6cd29d1c2e2a962f7104208436f1d89d8d",
+        "sha256": "c6b96b5702b97992cfd6108a30cb7d4d102b601a2a9e5b82858fb59eb583fdce"
+      },
+      "first_line": 270,
+      "last_line": 294,
+      "source_pin": {
+        "bytes": 14064,
+        "git_blob": "d011435f980f667c758e8e9639540b3d4db1f03d",
+        "sha256": "e889f138e305d9e3732e84ea3fba119c02559ad6850e373b5d96e7916eb0343c"
+      }
+    },
+    "hia_native_view_public_pipeline_profile.py:Binding._verify_owner": {
+      "complete_definition": "def _verify_owner(self, *, complete=False):\n        self._verify_files(complete=complete)\n        require(sys.modules.get(MODULE) is self.module,\n                \"loaded public pipeline module was replaced\")\n        require(Path(self.module.__file__).absolute() == self.source / PIPELINE\n                and self.module.__name__ == MODULE,\n                \"public pipeline was imported from another source\")\n        self._verify_original_function()\n        expected = dict(self._namespace)\n        expected[\"native_binding\"] = self.wrapper if self._active else self.original\n        require(set(self.module.__dict__) == set(expected)\n                and all(self.module.__dict__[name] is value for name, value in expected.items()),\n                \"public pipeline namespace ownership changed\")\n        for name, code in self._functions.items():\n            function = self.original if name == \"native_binding\" else getattr(self.module, name, None)\n            require(type(function) is types.FunctionType\n                    and function.__globals__ is self.module.__dict__\n                    and function.__name__ == name and function.__module__ == MODULE\n                    and function.__closure__ is None and function.__defaults__ is None\n                    and same_code(function.__code__, code),\n                    \"another original pipeline function changed: \" + name)\n            same(function.__kwdefaults__, FUNCTION_KEYWORDS[name],\n                 \"original pipeline function defaults changed: \" + name)\n        if self._active:\n            require(self.wrapper.__code__ is self._wrapper_code,\n                    \"selected public binding code changed\")",
+      "definition_pin": {
+        "bytes": 1670,
+        "git_blob": "89d12710314d40fd42bc41ba143d1cfd2c347e56",
+        "sha256": "904f99330919b6bc419ecce32a70c109484f7deac1f6b1dfbd34a282cbbf5eae"
+      },
+      "first_line": 145,
+      "last_line": 170,
+      "source_pin": {
+        "bytes": 14064,
+        "git_blob": "d011435f980f667c758e8e9639540b3d4db1f03d",
+        "sha256": "e889f138e305d9e3732e84ea3fba119c02559ad6850e373b5d96e7916eb0343c"
+      }
+    },
+    "hia_shell_process_observer_pipeline.py:PipelineBinding.__enter__": {
+      "complete_definition": "def __enter__(self):\n        def prepared(output, hepta, expected, invocation, *, exact=True):\n            result = self.original_prepared(output, hepta, expected, invocation, exact=exact)\n            if self.create and self.selection is None:\n                require(exact is True and Path(output).absolute() == self.output,\n                        \"first source selection requires the original complete prepared admission\")\n                exists = self.private.exists() or self.private.is_symlink()\n                self.activate(profile.Selection(self.source, self.private, self.inventory,\n                                                create=not exists))\n            return result\n\n        def export(output, destination, seal, report):\n            require(Path(output).absolute() == self.output\n                    and report.get(\"qualification_shard\", {}).get(\"group\") == \"shell\"\n                    and self.selection is not None,\n                    \"only the selected shell shard may publish this source closure\")\n            transport(self.selection, output)\n            return self.original_export(output, destination, seal, report)\n\n        def admit(data, receipt_path, report_path, prepared, expected, invocation, group, *, exact_files):\n            if group == \"shell\":\n                admitted = admit_transport(self.pipeline, data, receipt_path, report_path,\n                                             expected, invocation, exact_files=exact_files)\n                selection = reopen(self.source, self.private, self.inventory, data)\n                if self.selection is None:\n                    self.activate(selection)\n                else:\n                    require(selection.description == self.selection.description,\n                            \"one pipeline contains mixed shell observer profiles\")\n                    self.selection.verify()\n            elif exact_files:\n                require(not (Path(data) / TRANSPORT).exists()\n                        and not (Path(data) / TRANSPORT).is_symlink(),\n                        \"only the shell shard may supply the private observer\")\n            result = self.original_admit(data, receipt_path, report_path, prepared, expected,\n                                         invocation, group, exact_files=exact_files)\n            if group == \"shell\":\n                require(closure(Path(data) / TRANSPORT) == admitted,\n                        \"transported private source changed during original shard admission\")\n                self.selection.verify()\n            return result\n\n        self.pipeline.admit_prepared = prepared\n        self.pipeline.export_shard = export\n        self.pipeline.admit_shard = admit\n        return self",
+      "definition_pin": {
+        "bytes": 2710,
+        "git_blob": "5ddc15290727bcc54933547c08d1aaf592e4ae19",
+        "sha256": "21da9c66067d62d93885e631212084a29707acccb0a69806813c5ab26d165231"
+      },
+      "first_line": 170,
+      "last_line": 215,
+      "source_pin": {
+        "bytes": 15544,
+        "git_blob": "715b94d6428e14274fa2ad38f0969114833b8b6e",
+        "sha256": "eee504a2b69946535bd7e760e06c59219470024662db423b7f3b1fa420359235"
+      }
+    },
+    "hia_shell_process_observer_pipeline.py:PipelineBinding.__exit__": {
+      "complete_definition": "def __exit__(self, kind, error, trace):\n        self.pipeline.admit_prepared = self.original_prepared\n        self.pipeline.export_shard = self.original_export\n        self.pipeline.admit_shard = self.original_admit\n        if self.binding is not None:\n            return self.binding.__exit__(kind, error, trace)\n        return False",
+      "definition_pin": {
+        "bytes": 334,
+        "git_blob": "fcc6d6df352ca62be97556b4864d29abae5ec2b5",
+        "sha256": "03e82099de0e840ed1d401b44d20af36d2a13c2a20f1a71551c1d454556d95df"
+      },
+      "first_line": 223,
+      "last_line": 229,
+      "source_pin": {
+        "bytes": 15544,
+        "git_blob": "715b94d6428e14274fa2ad38f0969114833b8b6e",
+        "sha256": "eee504a2b69946535bd7e760e06c59219470024662db423b7f3b1fa420359235"
+      }
+    },
+    "hia_shell_process_observer_profile.py:Selection.bind": {
+      "complete_definition": "def bind(self, qualification):\n        \"\"\"Select the same source for original command and evidence calculation.\n\n        The enclosing explicit pipeline caller must admit the unchanged prepared\n        root before creating this private closure, transport all three private\n        files, and reopen it against the same complete original inventory during\n        collection. This binding does not alter an original report or its keys.\n        \"\"\"\n        require(qualification.ROOT == self.source, \"qualification source root differs\")\n        commands = qualification.shell_process_test_commands\n        modules = qualification._shell_test_module\n        selected_name = Path(OBSERVER).name\n\n        def selected_commands(output, report):\n            result = commands(output, report)\n            require(selected_name in result, \"original command set omitted the observer\")\n            result = dict(result)\n            result[selected_name] = self.command(result[selected_name], timeout_seconds=180)\n            return result\n\n        def selected_module(name):\n            return self.module() if name == selected_name else modules(name)\n\n        qualification.shell_process_test_commands = selected_commands\n        qualification._shell_test_module = selected_module\n        try:\n            yield self\n        finally:\n            qualification.shell_process_test_commands = commands\n            qualification._shell_test_module = modules\n            self.verify()",
+      "definition_pin": {
+        "bytes": 1468,
+        "git_blob": "2e188fe142b3a701e1118fef8bcedc997fa41ab1",
+        "sha256": "35b51712025c5794089025360f9f30442dc1aaa6f1e6879add7af25f06e5443b"
+      },
+      "first_line": 223,
+      "last_line": 253,
+      "source_pin": {
+        "bytes": 12286,
+        "git_blob": "418f35f35783e2a9b3881d0dd4f233ffceb0c329",
+        "sha256": "3c06d4c80b3880df460ad7c89134612bc0c6a9b0da40f653796c5fe9ac78e9f8"
+      }
+    }
+  },
+  "contexts_entered_after_filesystem_view_activation": [
+    "view_public.Binding(",
+    "view_original.Binding(",
+    "batch_fixtures.Binding(",
+    "real_os_binding.selection.bind_original(",
+    "mutation_epochs.Binding("
+  ],
+  "contexts_exit_in_reverse_order": true,
+  "exact_sources": {
+    "hia_native_aggregate_mutation_profile.py": {
+      "bytes": 48225,
+      "git_blob": "4004d326d4a490179c7efaa6a8dfb3813cb13b78",
+      "sha256": "1d52a04684c882f36dd487829a3e41880c24a0315b20511e1230b336018bb7d1"
+    },
+    "hia_native_batch_fixture_copy_profile.py": {
+      "bytes": 54035,
+      "git_blob": "23e3a13246f998d8114e6cecc9f8a2b646b24c9b",
+      "sha256": "8bf3a23f7e825e94491535eae99d0c1c62423cafb4c6c3f078af3ab6f8f3f5c9"
+    },
+    "hia_native_filesystem_hex_profile.py": {
+      "bytes": 34281,
+      "git_blob": "bb489cce7476362a8c999c2c5c1cb777b7ea65f7",
+      "sha256": "becd7fd76ac8fa918f4e57fbeaec9eb92db3b331667821a36ec82f6bb877fcc0"
+    },
+    "hia_native_observer_pipeline.py": {
+      "bytes": 37258,
+      "git_blob": "038576907c8eca72ed76cf712cdb20820c712ffb",
+      "sha256": "ea14e4853e1a1d1336af540ad4dab01905170dd5abf83bb7dd69ee74072f91fa"
+    },
+    "hia_native_shell_real_os_pipeline.py": {
+      "bytes": 8401,
+      "git_blob": "4dc41140c9e35fa76a1628cafe0dabafb2efdb9a",
+      "sha256": "1d591349f8fd49baaf9e550da7056158d709f2cf1f3bda0c10b8393da46da9e8"
+    },
+    "hia_native_shell_real_os_profile.py": {
+      "bytes": 17586,
+      "git_blob": "77ae40ab5bf0a075fb44123172008b9df8c404f4",
+      "sha256": "f7a8512f0e033548a2a1b21c67db37c9e43a1b5df58ee3df5dfd23b2193b2ba8"
+    },
+    "hia_native_view_fixture_profile.py": {
+      "bytes": 28908,
+      "git_blob": "f0c14eb1f92dfa561ab63853679bb40a7954023f",
+      "sha256": "978ac248a7caaa6247faeb7859ada9023674d45ef1cbe70c794bf682d954caef"
+    },
+    "hia_native_view_public_original_profile.py": {
+      "bytes": 18285,
+      "git_blob": "050fcc2e5935b8b43bcd334c1b97e87ff2d3763f",
+      "sha256": "b6ac43c1173c2da994113a0ac999400428488bc214ea57f415c70b9c28b80d0e"
+    },
+    "hia_native_view_public_pipeline_profile.py": {
+      "bytes": 14064,
+      "git_blob": "d011435f980f667c758e8e9639540b3d4db1f03d",
+      "sha256": "e889f138e305d9e3732e84ea3fba119c02559ad6850e373b5d96e7916eb0343c"
+    },
+    "hia_shell_process_observer_pipeline.py": {
+      "bytes": 15544,
+      "git_blob": "715b94d6428e14274fa2ad38f0969114833b8b6e",
+      "sha256": "eee504a2b69946535bd7e760e06c59219470024662db423b7f3b1fa420359235"
+    },
+    "hia_shell_process_observer_profile.py": {
+      "bytes": 12286,
+      "git_blob": "418f35f35783e2a9b3881d0dd4f233ffceb0c329",
+      "sha256": "3c06d4c80b3880df460ad7c89134612bc0c6a9b0da40f653796c5fe9ac78e9f8"
+    }
+  },
+  "existing_rust_aliases": [
+    "shell_process_original_commands",
+    "record_check",
+    "view_search_evidence",
+    "view_regex_search_evidence",
+    "view_regex_search_public_evidence"
+  ],
+  "limits": [
+    "This is an exact-source namespace/alias analysis, not execution of aggregate business evidence.",
+    "The independent physical source identity checks remain active and can still reject changed files.",
+    "A foreign namespace or alias replacement remains a rejection; this review creates no exemption."
+  ],
+  "new_rust_aliases": [
+    "run_result_values_controls",
+    "run_public_registry_controls",
+    "run_result_storage_controls"
+  ],
+  "owner_domains": [
+    {
+      "complete_namespace": "hia_native_rust_pipeline",
+      "entry_r_dependency": "same module object; not its attribute namespace",
+      "owned_aliases": [
+        "export",
+        "admit_shard"
+      ],
+      "scope": "public-original"
+    },
+    {
+      "complete_namespace": "hia_native_runtime_mcp_pipeline",
+      "owned_aliases": [
+        "native_binding"
+      ],
+      "scope": "public-consumer"
+    },
+    {
+      "additional_namespaces": "selected private modules and definition globals",
+      "complete_namespaces": [
+        "hia_native_batch_edit_params_pipeline",
+        "hia_native_batch_edit_params_qualification",
+        "hia_native_batch_diff_pipeline",
+        "hia_native_batch_diff_qualification"
+      ],
+      "entry_dependencies": [
+        "groups",
+        "shard_binding",
+        "r",
+        "q",
+        "p"
+      ],
+      "entry_r_namespace_captured": false,
+      "scope": "batch-fixtures"
+    },
+    {
+      "complete_rust_namespace_captured": false,
+      "owned_aliases": [
+        "shell_process_original_commands"
+      ],
+      "scope": "real-os-original"
+    },
+    {
+      "complete_rust_namespace_captured": false,
+      "owned_rust_aliases": [
+        "record_check",
+        "view_search_evidence",
+        "view_regex_search_evidence",
+        "view_regex_search_public_evidence"
+      ],
+      "scope": "filesystem/view"
+    },
+    {
+      "capture_point": "after all previous contexts including real-os-original",
+      "complete_namespace": "compare_hia_runtime_rust",
+      "owned_aliases": [
+        "run_result_values_controls",
+        "run_public_registry_controls",
+        "run_result_storage_controls"
+      ],
+      "restore_point": "before all previous contexts leave",
+      "scope": "aggregate"
+    }
+  ],
+  "project_modules_imported": false,
+  "schema": "hia.r10.aggregate-three-wrappers-source-ownership-review.v1",
+  "source_controls_or_native_executed": false,
+  "source_only": true,
+  "status": "SOURCE_OWNERSHIP_COMPATIBLE"
+}
