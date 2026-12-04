@@ -1,0 +1,122 @@
+name: Read original 0a Rust campaign failure evidence
+on:
+  push:
+    branches: [evidence/hia-0a-rust-original-read-20261204-b1359]
+    paths: ['.github/workflows/hia-0a-rust-original-failure-read.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  read-original:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Download the exact retained original artifact
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api repos/TrillionniumFoundation/hepta-runtime/actions/artifacts/15857842852 > "$RUNNER_TEMP/original-artifact.json"
+          gh api repos/TrillionniumFoundation/hepta-runtime/actions/artifacts/15857842852/zip > "$RUNNER_TEMP/original-artifact.zip"
+      - name: Verify archive identity and copy complete original reports and streams
+        run: |
+          python3 -I -S -B - <<'PY'
+          from pathlib import Path, PurePosixPath
+          import hashlib,json,os,stat,time,zipfile
+          start=time.monotonic_ns()
+          root=Path(os.environ['RUNNER_TEMP'])
+          archive=root/'original-artifact.zip'
+          metadata_raw=(root/'original-artifact.json').read_bytes()
+          metadata=json.loads(metadata_raw)
+          expected_bytes=3013470386
+          expected_sha='63acacaca4ccc34015141e8eaaf940503d960c6c0845ff6d1bfa3cb8b8c81160'
+          expected_head='0a7727ea05da105dc13269b87c437d8f38c682f3'
+          assert metadata['id']==15857842852
+          assert metadata['name']=='hia-current-rust-native-'+expected_head+'-1'
+          assert metadata['workflow_run']['id']==47337595887
+          assert metadata['workflow_run']['head_sha']==expected_head
+          assert metadata['expired'] is False
+          assert metadata['size_in_bytes']==archive.stat().st_size==expected_bytes
+          assert metadata['digest']=='sha256:'+expected_sha
+          before=archive.stat()
+          with archive.open('rb') as stream:
+              assert hashlib.file_digest(stream,'sha256').hexdigest()==expected_sha
+          out=root/'original-failure-readback'
+          out.mkdir(mode=0o700)
+          (out/'original-artifact.json').write_bytes(metadata_raw)
+          selected={}
+          inventory={}
+          exported=0
+          limit=256<<20
+          leaves={'report.json','result.json','RESULT.json','STATUS.json',
+                  'stdout','stderr','stdout.bin','stderr.bin',
+                  'stdout.txt','stderr.txt','command.json'}
+          with zipfile.ZipFile(archive) as zipped:
+              for item in zipped.infolist():
+                  name=item.filename
+                  path=PurePosixPath(name)
+                  assert name and name not in inventory
+                  assert not path.is_absolute() and '..' not in path.parts and '\\' not in name
+                  assert path.as_posix()==name.rstrip('/')
+                  mode=item.external_attr>>16
+                  kind=stat.S_IFMT(mode)
+                  assert kind in (0,stat.S_IFREG,stat.S_IFDIR)
+                  assert not item.flag_bits&1
+                  inventory[name]={'bytes':item.file_size,'compressed_bytes':item.compress_size,
+                                   'crc32':item.CRC,'mode':mode,'directory':item.is_dir(),
+                                   'member_bytes_read':False}
+                  wanted=(not item.is_dir() and path.parts[0]=='hia-current-rust-native'
+                          and (path.name in leaves or path.name.endswith(('.stdout','.stderr','.command.json'))))
+                  if not wanted:
+                      continue
+                  assert item.file_size<=64<<20
+                  assert exported+item.file_size<=limit
+                  destination=out/'original-files'/path
+                  destination.parent.mkdir(parents=True,exist_ok=True)
+                  digest=hashlib.sha256()
+                  git=hashlib.sha1(b'blob '+str(item.file_size).encode()+b'\0')
+                  count=0
+                  with zipped.open(item) as source, destination.open('xb') as target:
+                      while raw:=source.read(1<<20):
+                          count+=len(raw)
+                          assert count<=item.file_size
+                          digest.update(raw)
+                          git.update(raw)
+                          target.write(raw)
+                  assert count==item.file_size
+                  with destination.open('rb') as stream:
+                      assert hashlib.file_digest(stream,'sha256').hexdigest()==digest.hexdigest()
+                  selected[name]={'bytes':count,'sha256':digest.hexdigest(),
+                                  'git_blob':git.hexdigest(),'zip_crc32_checked':True}
+                  inventory[name]['member_bytes_read']=True
+                  exported+=count
+          assert 'hia-current-rust-native/report.json' in selected
+          after=archive.stat()
+          fields=('st_dev','st_ino','st_mode','st_size','st_mtime_ns','st_ctime_ns')
+          assert all(getattr(before,k)==getattr(after,k) for k in fields)
+          assert (root/'original-artifact.json').read_bytes()==metadata_raw
+          (out/'ZIP-DIRECTORY.json').write_text(json.dumps(inventory,sort_keys=True,indent=2)+'\n')
+          proof={'schema':'hia.original-rust-campaign.failure-readback.v1',
+                 'status':'COMPLETE_ORIGINAL_ARCHIVE_HASH_AND_SELECTED_REPORT_READBACK',
+                 'original_run':47337595887,'original_job':145072906649,
+                 'original_artifact':15857842852,'original_head':expected_head,
+                 'archive':{'bytes':expected_bytes,'sha256':expected_sha},
+                 'all_zip_directory_entries':len(inventory),'selected_files':selected,
+                 'selected_bytes':exported,'archive_unchanged':True,
+                 'all_archive_members_decompressed':False,
+                 'scope':'Only original report/terminal metadata and stdout/stderr ZIP members are opened; source and executable members are listed but not opened.',
+                 'native_executions':0,'mcp_calls':0,'source_modified':False,
+                 'original_campaign_rerun':False,'original_failure_reclassified_as_pass':False,
+                 'elapsed_ns':time.monotonic_ns()-start}
+          (out/'READBACK.json').write_text(json.dumps(proof,sort_keys=True,indent=2)+'\n')
+          print(json.dumps({'status':proof['status'],'files':len(selected),'bytes':exported,
+                            'original_artifact':15857842852,'native_executions':0}))
+          PY
+      - name: Retain exact original reports and explicit read scope
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: hia-0a-original-rust-failure-readback-20261204-b1359
+          path: ${{ runner.temp }}/original-failure-readback/
+          compression-level: 6
+          retention-days: 14
+          if-no-files-found: error

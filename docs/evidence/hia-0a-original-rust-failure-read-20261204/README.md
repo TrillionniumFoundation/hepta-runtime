@@ -1,0 +1,9 @@
+# Original 0a Rust campaign failure: read-only extraction
+
+The original installed-rust-native job is [145072906649](https://github.com/TrillionniumFoundation/hepta-runtime/actions/runs/47337595887/job/145072906649), Runtime `0a7727ea05da105dc13269b87c437d8f38c682f3`, Hepta `c3796719e1a57028d33ae3de28a67a39c14466d1`. Step 11 returned exit 1/HOLD; the complete log records only the complete same-source private Rust release admission as passed. Its inner failure must be read from its original reports and must not be conflated with the separate AI395 run's SSH host-key refusal.
+
+The exact original artifact is `15857842852`, 3013470386 bytes, SHA256 `63acacaca4ccc34015141e8eaaf940503d960c6c0845ff6d1bfa3cb8b8c81160`. This new workflow downloads that immutable artifact using the repository's existing read permissions, checks its run/head/name/size/full ZIP hash, inventories its ZIP directory, and reads complete report/terminal/stdout/stderr members with CRC, SHA256, Git blob SHA and written-file readback. Other members are listed without being opened. The original archive and evidence remain unchanged.
+
+The new read job has a 15-minute limit and launches no native target, compiler, materializer, MCP session, or model. Its success means evidence was read, not that the original job passed. It does not restart or reclassify the original campaign, change either candidate, change host trust, or widen any original qualification budget. A failure remains a failure and partial exports remain explicitly partial.
+
+ORIGINAL-JOB.log contains the complete original GitHub job log, already fetched and read back in full before this workflow was authored. Its immutable Git blob is `79c7c4192489f2650562ece5913fb07ec6ac110d`. The original GitHub artifact metadata and step listing are retained alongside it. Exact exported bytes and the reader's outcome will be appended after the original read job terminates.
