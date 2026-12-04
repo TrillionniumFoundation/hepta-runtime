@@ -1,0 +1,142 @@
+# The capsule reports terminal facts without interpreting environment policy.
+def terminal_layout(s:readbuf, w:mutbuf) -> u64:
+    start = load(s, CLI_TTY_HEADER)
+    n = load(s, CLI_TTY_HEADER + 8)
+    columns = bounded_decimal_argument(s, w, start, start + n)
+    if columns == 0 or columns == NONE:
+        columns = load(s, 16)
+    if columns == 0:
+        columns = 80
+    # A two-column margin precedes all wrapping. Widths below zero behave
+    # identically to zero here; text/option prose has its own minimum.
+    put(w, CLI_WIDTH, choose(columns > 2, columns - 2, 0))
+    row = CLI_TTY_HEADER + 16
+    offset = load(s, row)
+    size = load(s, row + 8)
+    if size == 1 and byte(s, offset) == 48:
+        return 0
+    if size == 1 and byte(s, offset) == 49:
+        put(w, CLI_COLOR, 1)
+        return 1
+    if load(s, row + 24) != 0:
+        return 0
+    if load(s, row + 40) != 0:
+        put(w, CLI_COLOR, 1)
+        return 1
+    term = load(s, row + 48)
+    dumb = load(s, row + 56) == 4 and byte(s, term) == 100 and byte(s, term + 1) == 117 and byte(s, term + 2) == 109 and byte(s, term + 3) == 98
+    put(w, CLI_COLOR, choose(dumb, 0, load(s, 24)))
+    return 1
+
+def layout_token(w:mutbuf, row:u64) -> u64:
+    pair = get(w, CLI_LAYOUT + row * 16)
+    return (pair >> (32 * get(w, CLI_COLOR))) & 4294967295
+
+def layout_size(w:mutbuf, row:u64) -> u64:
+    return get(w, CLI_LAYOUT + row * 16) & 65535
+
+def layout_indent(w:mutbuf, p:u64, spaces:u64) -> u64:
+    end = p + spaces
+    fill_range(w, p, spaces, 32)
+    return end
+
+def render_usage(w:mutbuf) -> u64:
+    width = get(w, CLI_WIDTH)
+    indent = layout_size(w, 0) + layout_size(w, 1) + 1
+    short = 4 * (indent - 1) <= 3 * width
+    p = literal(w, BEGIN, layout_token(w, 1))
+    p = literal(w, p, layout_token(w, 0))
+    line = indent - 1
+    if short == False:
+        indent = layout_size(w, 1)
+        p = layout_indent(w, emit_byte(w, p, 10), indent)
+        line = indent
+    row = CLI_USAGE_START
+    while row < CLI_OPTION_START:
+        size = layout_size(w, row)
+        occupied = line != indent or (short and row == CLI_USAGE_START)
+        if occupied:
+            if line + 1 + size > width:
+                p = layout_indent(w, emit_byte(w, p, 10), indent)
+                line = indent
+            else:
+                p = emit_byte(w, p, 32)
+                line = line + 1
+        p = literal(w, p, layout_token(w, row))
+        line = line + size
+        row = row + 1
+    return emit_byte(w, p, 10)
+
+def render_help(w:mutbuf) -> u64:
+    width = get(w, CLI_WIDTH)
+    p = emit_byte(w, render_usage(w), 10)
+    p = wrap_prose(w, p, J_DESCRIPTION, choose(width < 11, 11, width), 0)
+    p = emit_byte(w, emit_byte(w, p, 10), 10)
+    p = literal(w, p, layout_token(w, 2))
+    indent = choose(width >= 44, 24, choose(width >= 24, width - 20, 4))
+    room = choose(width < indent + 11, 11, width - indent)
+    row = CLI_OPTION_START
+    while row < CLI_LAYOUT_END:
+        p = layout_indent(w, emit_byte(w, p, 10), 2)
+        p = literal(w, p, layout_token(w, row))
+        detail = get(w, CLI_LAYOUT + row * 16 + 8)
+        if (detail & 65535) != 0:
+            size = layout_size(w, row)
+            if size <= indent - 4:
+                p = layout_indent(w, p, indent - 2 - size)
+            else:
+                p = layout_indent(w, emit_byte(w, p, 10), indent)
+            p = wrap_prose(w, p, detail, room, indent)
+        row = row + 1
+    return p
+
+def wrap_prose(w:mutbuf, p:u64, token:u64, width:u64, indent:u64) -> u64:
+    pos = TABLE + (token >> 16)
+    end = pos + (token & 65535)
+    line = p
+    used = 0
+    last = p
+    # A prose chunk is a word or a space. The fixed description's
+    # single hyphenated compound is breakable after its hyphen.
+    while pos < end:
+        n = prose_chunk(w, pos, end)
+        if used + n > width:
+            if n > width:
+                take = width - used
+                copy_range(w, w, p, pos, take)
+                p = p + take
+                pos = pos + take
+                if take != 0:
+                    last = p
+            p = last
+            pos = skip_prose_space(w, pos, end)
+            if pos < end:
+                p = layout_indent(w, emit_byte(w, p, 10), indent)
+            line = p
+            used = 0
+            last = p
+        else:
+            space = byte(w, pos) == 32
+            if space == False or p != line:
+                copy_range(w, w, p, pos, n)
+                p = p + n
+                used = used + n
+                if space == False:
+                    last = p
+            pos = pos + n
+    return last
+
+def prose_chunk(w:mutbuf, pos:u64, end:u64) -> u64:
+    if byte(w, pos) == 32:
+        return 1
+    at = pos
+    while at < end and byte(w, at) != 32:
+        if byte(w, at) == 45:
+            return at + 1 - pos
+        at = at + 1
+    return at - pos
+
+def skip_prose_space(w:mutbuf, pos:u64, end:u64) -> u64:
+    if pos < end and byte(w, pos) == 32:
+        return pos + 1
+    return pos

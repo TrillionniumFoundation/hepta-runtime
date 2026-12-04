@@ -13,6 +13,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <sys/ioctl.h>
 #include <sys/socket.h>
 #include <sys/stat.h>
 #include <time.h>
@@ -33,7 +34,7 @@ enum {
     ERROR_INTEGER_RESOURCE,
     DIAG_PAYLOAD_MAX = INVENTORY_MAX + 1024, PORT_OUT_OF_RANGE = 65536,
     MODE_FDPASS = 0, MODE_SHOW = 1, MODE_PROBE = 2,
-    CLI_HEADER = 16, CLI_ROW = 16, CLI_REPLY = 56, CLI_SCRATCH_PREFIX = 24576,
+    CLI_HEADER = 32, CLI_ROW = 16, CLI_REPLY = 56, CLI_SCRATCH_PREFIX = 24576,
     ERR_GENERIC = 0, ERR_CLOSED, ERR_BAD_BANNER, ERR_BANNER_LIMIT,
     ERR_TIMEOUT, ERR_BANNER_TIMEOUT,
 };
@@ -190,10 +191,29 @@ static int inventory_peer(const char *peer, uint64_t *valid)
     return 0;
 }
 
+static size_t pack_cli_item(unsigned char *input, size_t row, size_t pos, const char *value)
+{
+    if (!value)
+        value = "";
+    size_t n = strlen(value);
+    put(input + row, pos);
+    put(input + row + 8, n);
+    memcpy(input + pos, value, n + 1);
+    return pos + n + 1;
+}
+
 static unsigned char *pack_argv(int argc, char **argv, size_t *size, size_t *payload)
 {
-    *payload = CLI_HEADER + (size_t)argc * CLI_ROW;
+    // Forward raw environment strings and terminal observations to HIA.
+    const char *settings[] = {
+        getenv("COLUMNS"), getenv("PYTHON_COLORS"), getenv("NO_COLOR"),
+        getenv("FORCE_COLOR"), getenv("TERM"),
+    };
+    const size_t count = sizeof(settings) / sizeof(settings[0]);
+    *payload = CLI_HEADER + (count + (size_t)argc) * CLI_ROW;
     *size = *payload;
+    for (size_t i = 0; i < count; ++i)
+        *size += (settings[i] ? strlen(settings[i]) : 0) + 1;
     for (int i = 0; i < argc; ++i)
         *size += strlen(argv[i]) + 1;
     // Linux exec has a much smaller aggregate limit. Also keep the maximum
@@ -203,17 +223,17 @@ static unsigned char *pack_argv(int argc, char **argv, size_t *size, size_t *pay
     unsigned char *input = malloc(*size);
     if (!input)
         return NULL;
-    memcpy(input, "HSPCLQ01", 8);
+    struct winsize geometry = {0};
+    int columns = ioctl(STDOUT_FILENO, TIOCGWINSZ, &geometry) == 0 ? geometry.ws_col : 0;
+    memcpy(input, "HSPCLQ02", 8);
     put(input + 8, (uint64_t)argc);
+    put(input + 16, (uint64_t)columns);
+    put(input + 24, isatty(STDOUT_FILENO) == 1);
     size_t pos = *payload;
-    for (int i = 0; i < argc; ++i) {
-        size_t n = strlen(argv[i]);
-        size_t row = CLI_HEADER + (size_t)i * CLI_ROW;
-        put(input + row, pos);
-        put(input + row + 8, n);
-        memcpy(input + pos, argv[i], n + 1);
-        pos += n + 1;
-    }
+    for (size_t i = 0; i < count; ++i)
+        pos = pack_cli_item(input, CLI_HEADER + i * CLI_ROW, pos, settings[i]);
+    for (int i = 0; i < argc; ++i)
+        pos = pack_cli_item(input, CLI_HEADER + (count + (size_t)i) * CLI_ROW, pos, argv[i]);
     return input;
 }
 

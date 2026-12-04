@@ -156,14 +156,24 @@ Malformed frames and insufficient capacity publish nothing to the output buffer.
 
 ### Public CLI argv entry
 
-The diagnostic image also accepts `HSPCLQ01` followed by the argument count
+The diagnostic image accepts `HSPCLQ01` followed by the argument count
 (not including argv[0]), then one `(offset, byte length)` pair per argument.
-Offsets index the full input and the payload contains exactly the listed
-strings in order, each with a single terminating NUL. All words are little
-endian u64. The capsule copies argv without classifying any public option.
-HIA checks the frame, applies exact/abbreviated options, converts the port,
-handles repeat/conflict and help precedence, and emits the original plain
-`ssh_transport.py` help/error text without opening an inventory.
+This entry retains the original plain 80-column presentation for existing
+callers. The Linux capsule uses `HSPCLQ02`: the same count, followed by two
+words for observed stdout columns (zero when unavailable) and stdout TTY
+(0 or 1). Five string pairs precede the argv pairs in the order `COLUMNS`,
+`PYTHON_COLORS`, `NO_COLOR`, `FORCE_COLOR`, `TERM`. Missing settings are
+empty strings. Offsets index the full input and the payload contains exactly
+the listed strings in order, each with a single terminating NUL. All words
+are little endian u64.
+
+The capsule copies argv and environment bytes and reports OS terminal facts.
+HIA checks the frame, resolves width and colour policy, classifies options,
+converts the port, and handles repetition, conflict and help precedence. The
+English `ssh_transport.py` usage and help are rendered in HIA, including
+narrow wrapping and the CPython 3.14 ANSI theme, without opening an inventory.
+Both help and command errors consult stdout for terminal presentation, even
+when the error itself is written to stderr.
 
 The reply is `HSPCLP01` and six words: status (0 parsed, 1 help, 2 command
 error), path offset, peer offset, port (same sentinel values as the inventory
@@ -218,14 +228,17 @@ transfer. Default and verbose modes require OpenSSH's Unix fd-pass stdout;
 verbose mode and interface warnings write reports on stderr. A successful
 fallback without a warning stays quiet by default. The explicit single argument `--native-typed-plan=PATH` retains the private
 typed-plan qualification arm without treating public positionals as files.
-Help and CLI errors match the captured plain, default-width CPython 3.14 wire;
-argparse TTY color, custom-width layout, other interpreter resource limits,
-and other platforms' system diagnostics are not covered.
+Help and CLI errors are qualified against the installed Linux CPython 3.14
+selector on pipes and real PTYs, including narrow and custom widths and the
+ANSI environment precedence. Other locales/themes, interpreter resource
+limits and system diagnostics on other platforms are not covered.
 
 `tests/hia_native/test_ssh_proxy_inventory.py` and `test_ssh_proxy_policy.py`
 exercise the actual standalone ELFs with the independent original selector.
 `qualify_ssh_proxy_admission.py` compares argument and refusal wires against
 the same original and verifies no TCP/fd path is reached.
+`qualify_ssh_proxy_terminal.py` compares complete Linux stdout and stderr
+bytes with the original under terminal geometry and colour controls.
 `qualify_ssh_proxy_diagnostics.py` separately compares stdout/stderr and
 actual TCP/FD custody for show, probe, quiet and verbose modes.
 `qualify_ssh_proxy_fdpass.py --raw-native` adds loopback and authenticated

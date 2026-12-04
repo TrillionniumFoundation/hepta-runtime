@@ -1,6 +1,8 @@
 def diagnostics(s:readbuf, o:mutbuf, w:mutbuf) -> u32:
-    if length(s) >= 8 and load(s, 0) == CLI_REQUEST:
-        return cli(s, o, w)
+    if length(s) >= 8:
+        magic = load(s, 0)
+        if magic == CLI_REQUEST or magic == CLI_TERMINAL:
+            return cli(s, o, w)
     if length(s) < HEADER or load(s, 0) != REQUEST or load(s, 56) > 64:
         return INVALID
     mode = load(s, 8)
@@ -15,6 +17,9 @@ def diagnostics(s:readbuf, o:mutbuf, w:mutbuf) -> u32:
         if mode == 3:
             if length(s) > HEADER + ARG_MAX:
                 return INVALID
+            initial_help(w)
+            put(w, CLI_WIDTH, 78)
+            put(w, CLI_COLOR, 0)
             p = literal(w, option_error(w, A_PORT), J_BAD_INT)
             end = python_repr(s, w, p, HEADER, length(s) - HEADER, False)
         else:
