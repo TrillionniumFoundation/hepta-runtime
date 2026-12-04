@@ -1,0 +1,97 @@
+{
+  "schema": "hepta.runtime.current-distribution-chain-source-relation.v1",
+  "scope": "three complete retained execution functions qualified into a distinct current dependency namespace; no native argv, stage budget or output admission removed",
+  "historical": {
+    "path": "tests/hia_native_execution_chain.py",
+    "bytes": 13670,
+    "sha256": "31aefa3a8c55ed828f669607d5c5c2efcc1a8abbb18f97bfccc0d93bea66860f",
+    "blob": "190d2a3a64c6c7ea2c9460b9b337a7aaba2b28b1"
+  },
+  "current": {
+    "path": "tests/hia_current_native_execution_chain.py",
+    "bytes": 21279,
+    "sha256": "ec90ef25cd7367c28e37a3ccb8868d4588234119659d7630d9f7565abbc7455e",
+    "blob": "7f5c27a88b89d140967e6ced19e56b0f0ef26ab9"
+  },
+  "historical_functions_start": "def recipe_layout(",
+  "qualifying_indentation": 4,
+  "transforms": [
+    {
+      "before": "def recipe_layout(",
+      "after": "def recipe_layout(self, ",
+      "count": 1
+    },
+    {
+      "before": "def admit_construction(",
+      "after": "def admit_construction(self, ",
+      "count": 1
+    },
+    {
+      "before": "def admit_chain(*,",
+      "after": "def admit_chain(self, *,",
+      "count": 1
+    },
+    {
+      "before": "custody.",
+      "after": "self.custody.",
+      "count": 39
+    },
+    {
+      "before": "distribution_reader.",
+      "after": "self.distribution_reader.",
+      "count": 8
+    },
+    {
+      "before": "observer.",
+      "after": "self.observer.",
+      "count": 9
+    },
+    {
+      "before": " = recipe_layout(",
+      "after": " = self.recipe_layout(",
+      "count": 1
+    },
+    {
+      "before": " = admit_construction(",
+      "after": " = self.admit_construction(",
+      "count": 2
+    },
+    {
+      "before": "    \"\"\"Select all four entries/argv from F/D and native predecessor products.\"\"\"\n",
+      "after": "    \"\"\"Select all four entries/argv from F/D and native predecessor products.\"\"\"\n    self.verify()\n",
+      "count": 1
+    },
+    {
+      "before": "        hepta, distribution, source, distribution_commit, staging)\n",
+      "after": "        hepta, distribution, source, distribution_commit, staging,\n        runtime_source=self.runtime, expected_runtime_source=self.expected)\n",
+      "count": 1
+    },
+    {
+      "before": "    return result\n",
+      "after": "    self.verify()\n    return result\n",
+      "count": 1
+    }
+  ],
+  "legacy_sources": {
+    "tests/hia_native_execution_chain.py": {
+      "bytes": 13670,
+      "sha256": "31aefa3a8c55ed828f669607d5c5c2efcc1a8abbb18f97bfccc0d93bea66860f",
+      "blob": "190d2a3a64c6c7ea2c9460b9b337a7aaba2b28b1"
+    },
+    "tests/hia_native_bootstrap_distribution.py": {
+      "bytes": 15459,
+      "sha256": "b002bc78b2fa4d17321002e3bdb55547911f978160ce252834c4bfbb3683d512",
+      "blob": "ebb9d62e4317265de32a99a9e3c326d708a66825"
+    },
+    "tests/hia_native_helper_mcp_integration.py": {
+      "bytes": 70715,
+      "sha256": "776672041617fc64198997cad7ff0d269a3cbd694051afc4be31025acdf13dc7",
+      "blob": "2620cd95b456420af1fc532733b0a12763741351"
+    },
+    "tests/hia_native_execution_trace.py": {
+      "bytes": 16024,
+      "sha256": "f44cb510253ba5c7491ece4fcc8efee0649cfa235435de723866177e9f99fd90",
+      "blob": "2e2f1de79b34ed702da6f20fa3866c8bf308bd44"
+    }
+  }
+}

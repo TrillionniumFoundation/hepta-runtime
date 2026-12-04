@@ -1,0 +1,51 @@
+{
+  "schema": "hepta.runtime.current-distribution-selector-source-relation.v1",
+  "scope": "exact original selector preserved for historical v1; explicit current v2 additions only",
+  "old": {
+    "bytes": 10854,
+    "sha256": "a218b784c4769cfea4c96f92ba08fe3d05ec5adfa8546950ea2a2425a88da147",
+    "blob": "b41cbf3c1d07e48d60870041317a577a43a86ec5"
+  },
+  "current": {
+    "bytes": 14682,
+    "sha256": "abdd31d4fe78d598f2829d4ecdfab7da936817ab354e682796732386a3f1d1d3",
+    "blob": "b0d038365815160475320b570b44b52c51df1cb6"
+  },
+  "edits": [
+    {
+      "before": "CATALOG_PATH = \"src/mcp/hia_tool_catalog.json\"\n",
+      "after": "CATALOG_PATH = \"src/mcp/hia_tool_catalog.json\"\nCURRENT_CANDIDATE_PATH = \".github/hia-current-native-candidate.json\"\nCURRENT_DISTRIBUTION_PROFILE = \"committed-seven-roots-thirteen-delivery-v1\"\nCURRENT_TUPLE_SCHEMA = \"hepta.runtime.common-native-source-tuple.v2\"\n",
+      "count": 1
+    },
+    {
+      "before": "def contract(raw):\n    value = strict_json(raw)\n",
+      "after": "def contract(raw):\n    value = strict_json(raw)\n    if type(value) is dict and value.get(\"schema\") == CURRENT_TUPLE_SCHEMA:\n        require(set(value) == {\"schema\", \"target\", \"current\", \"historical_references\"}\n                and type(value.get(\"current\")) is dict\n                and set(value[\"current\"]) == {\"hepta_source\", \"bootstrap_distribution\", \"distribution_profile\"}\n                and value[\"current\"][\"distribution_profile\"] == CURRENT_DISTRIBUTION_PROFILE,\n                \"current committed-root tuple requires its explicit complete profile\")\n        retained = dict(value, schema=\"hepta.runtime.common-native-source-tuple.v1\")\n        retained[\"current\"] = {key: value[\"current\"][key]\n                               for key in (\"hepta_source\", \"bootstrap_distribution\")}\n        contract(json.dumps(retained))\n        return value\n",
+      "count": 1
+    },
+    {
+      "before": "    return {\"classification\": kind, \"hepta_source\": source,\n            \"bootstrap_distribution\": distribution}\n",
+      "after": "    selected = {\"classification\": kind, \"hepta_source\": source,\n                \"bootstrap_distribution\": distribution}\n    if kind == \"current_candidate\" and value[\"schema\"] == CURRENT_TUPLE_SCHEMA:\n        selected[\"distribution_profile\"] = value[\"current\"][\"distribution_profile\"]\n    return selected\n",
+      "count": 1
+    },
+    {
+      "before": "\ndef write_report(path, value):\n",
+      "after": "\n\ndef current_candidate(raw, selected):\n    \"\"\"Bind current F/D to the independently selected installed-delivery D.\"\"\"\n    require(selected.get(\"distribution_profile\") == CURRENT_DISTRIBUTION_PROFILE\n            and selected[\"classification\"] == \"current_candidate\"\n            and selected[\"bootstrap_distribution\"] is not None,\n            \"current delivery comparison requires a complete explicitly selected tuple\")\n    value = strict_json(raw)\n    require(type(value) is dict and set(value) == {\"schema\", \"profile\", \"target\", \"hepta\"}\n            and value[\"schema\"] == \"hepta.runtime.current-native-candidate.v1\"\n            and value[\"profile\"] == \"committed_seven_roots_and_derived_native_frontend\"\n            and value[\"target\"] == \"linux-x86_64\",\n            \"installed candidate has another complete profile\")\n    distribution = selected[\"bootstrap_distribution\"]\n    require(value[\"hepta\"] == {\"commit\": distribution[\"commit\"], \"tree\": distribution[\"tree\"],\n                               \"catalog_sha256\": selected[\"hepta_source\"][\"catalog_sha256\"]},\n            \"current F/D and installed-candidate selectors differ\")\n    return value\n\n\ndef selected_current_candidate(root, runtime_commit, selected):\n    raw = (Path(root) / CURRENT_CANDIDATE_PATH).read_bytes()\n    require(raw == git(root, \"show\", runtime_commit + \":\" + CURRENT_CANDIDATE_PATH),\n            \"installed candidate differs from the exact Runtime commit\")\n    current_candidate(raw, selected)\n    return {\"path\": CURRENT_CANDIDATE_PATH, \"bytes\": len(raw), \"sha256\": sha(raw)}\n\ndef write_report(path, value):\n",
+      "count": 1
+    },
+    {
+      "before": "        if not report[\"blockers\"]:\n            report[\"status\"] = \"ADMITTED\"\n",
+      "after": "        if not report[\"blockers\"]:\n            if \"distribution_profile\" in selected:\n                report[\"current_native_candidate\"] = selected_current_candidate(\n                    root, args.expected_runtime_source, selected)\n            report[\"status\"] = \"ADMITTED\"\n",
+      "count": 1
+    },
+    {
+      "before": "                stream.write(\"HEPTA_BOOTSTRAP_DISTRIBUTION_SHA=\" + distribution[\"commit\"] + \"\\n\")\n",
+      "after": "                stream.write(\"HEPTA_BOOTSTRAP_DISTRIBUTION_SHA=\" + distribution[\"commit\"] + \"\\n\")\n                if \"distribution_profile\" in selected:\n                    stream.write(\"HIA_DISTRIBUTION_PROFILE=\" + selected[\"distribution_profile\"] + \"\\n\")\n",
+      "count": 1
+    },
+    {
+      "before": "    require(runtime == admission[\"runtime_source\"], \"Runtime tree differs from tuple admission\")\n",
+      "after": "    require(runtime == admission[\"runtime_source\"], \"Runtime tree differs from tuple admission\")\n    if \"distribution_profile\" in selected:\n        raw = (Path(args.runtime_source) / CONTRACT_PATH).read_bytes()\n        require(raw == git(args.runtime_source, \"show\", runtime[\"commit\"] + \":\" + CONTRACT_PATH)\n                and sha(raw) == admission[\"tuple_contract_sha256\"],\n                \"current tuple changed after selection\")\n        require(select_tuple(contract(raw), \"push\", \"\", \"\") == selected,\n                \"current selection is not the exact committed F/D profile\")\n        require(selected_current_candidate(args.runtime_source, runtime[\"commit\"], selected)\n                == admission.get(\"current_native_candidate\"),\n                \"installed-candidate binding changed after selection\")\n",
+      "count": 1
+    }
+  ]
+}

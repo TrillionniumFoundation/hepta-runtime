@@ -18,6 +18,9 @@ import sys
 
 CONTRACT_PATH = ".github/hia-common-source-tuple.json"
 CATALOG_PATH = "src/mcp/hia_tool_catalog.json"
+CURRENT_CANDIDATE_PATH = ".github/hia-current-native-candidate.json"
+CURRENT_DISTRIBUTION_PROFILE = "committed-seven-roots-thirteen-delivery-v1"
+CURRENT_TUPLE_SCHEMA = "hepta.runtime.common-native-source-tuple.v2"
 
 
 def require(value, message):
@@ -61,6 +64,17 @@ def identity(root, expected):
 
 def contract(raw):
     value = strict_json(raw)
+    if type(value) is dict and value.get("schema") == CURRENT_TUPLE_SCHEMA:
+        require(set(value) == {"schema", "target", "current", "historical_references"}
+                and type(value.get("current")) is dict
+                and set(value["current"]) == {"hepta_source", "bootstrap_distribution", "distribution_profile"}
+                and value["current"]["distribution_profile"] == CURRENT_DISTRIBUTION_PROFILE,
+                "current committed-root tuple requires its explicit complete profile")
+        retained = dict(value, schema="hepta.runtime.common-native-source-tuple.v1")
+        retained["current"] = {key: value["current"][key]
+                               for key in ("hepta_source", "bootstrap_distribution")}
+        contract(json.dumps(retained))
+        return value
     require(type(value) is dict and set(value) == {
         "schema", "target", "current", "historical_references"}
         and value["schema"] == "hepta.runtime.common-native-source-tuple.v1"
@@ -111,9 +125,39 @@ def select_tuple(value, event, requested_source, requested_distribution):
                           "bootstrap_distribution_commit": requested_distribution}
             kind = ("historical_reference" if historical in value["historical_references"]
                     else "explicit_manual_tuple")
-    return {"classification": kind, "hepta_source": source,
-            "bootstrap_distribution": distribution}
+    selected = {"classification": kind, "hepta_source": source,
+                "bootstrap_distribution": distribution}
+    if kind == "current_candidate" and value["schema"] == CURRENT_TUPLE_SCHEMA:
+        selected["distribution_profile"] = value["current"]["distribution_profile"]
+    return selected
 
+
+
+def current_candidate(raw, selected):
+    """Bind current F/D to the independently selected installed-delivery D."""
+    require(selected.get("distribution_profile") == CURRENT_DISTRIBUTION_PROFILE
+            and selected["classification"] == "current_candidate"
+            and selected["bootstrap_distribution"] is not None,
+            "current delivery comparison requires a complete explicitly selected tuple")
+    value = strict_json(raw)
+    require(type(value) is dict and set(value) == {"schema", "profile", "target", "hepta"}
+            and value["schema"] == "hepta.runtime.current-native-candidate.v1"
+            and value["profile"] == "committed_seven_roots_and_derived_native_frontend"
+            and value["target"] == "linux-x86_64",
+            "installed candidate has another complete profile")
+    distribution = selected["bootstrap_distribution"]
+    require(value["hepta"] == {"commit": distribution["commit"], "tree": distribution["tree"],
+                               "catalog_sha256": selected["hepta_source"]["catalog_sha256"]},
+            "current F/D and installed-candidate selectors differ")
+    return value
+
+
+def selected_current_candidate(root, runtime_commit, selected):
+    raw = (Path(root) / CURRENT_CANDIDATE_PATH).read_bytes()
+    require(raw == git(root, "show", runtime_commit + ":" + CURRENT_CANDIDATE_PATH),
+            "installed candidate differs from the exact Runtime commit")
+    current_candidate(raw, selected)
+    return {"path": CURRENT_CANDIDATE_PATH, "bytes": len(raw), "sha256": sha(raw)}
 
 def write_report(path, value):
     with Path(path).open("x", encoding="utf-8") as stream:
@@ -151,10 +195,15 @@ def select(args):
         if expected_catalog is not None and expected_catalog != report["runtime_catalog_sha256"]:
             report["blockers"].append("current_hepta_and_runtime_catalog_bytes_differ")
         if not report["blockers"]:
+            if "distribution_profile" in selected:
+                report["current_native_candidate"] = selected_current_candidate(
+                    root, args.expected_runtime_source, selected)
             report["status"] = "ADMITTED"
             with Path(args.github_env).open("a", encoding="utf-8") as stream:
                 stream.write("HEPTA_SOURCE_SHA=" + selected["hepta_source"]["commit"] + "\n")
                 stream.write("HEPTA_BOOTSTRAP_DISTRIBUTION_SHA=" + distribution["commit"] + "\n")
+                if "distribution_profile" in selected:
+                    stream.write("HIA_DISTRIBUTION_PROFILE=" + selected["distribution_profile"] + "\n")
     except (ValueError, OSError, subprocess.SubprocessError) as exc:
         report["blockers"].append(str(exc))
     write_report(args.output, report)
@@ -172,6 +221,16 @@ def verify(args):
         ("hepta_source", "bootstrap_distribution"))
     runtime = identity(args.runtime_source, admission["runtime_source"]["commit"])
     require(runtime == admission["runtime_source"], "Runtime tree differs from tuple admission")
+    if "distribution_profile" in selected:
+        raw = (Path(args.runtime_source) / CONTRACT_PATH).read_bytes()
+        require(raw == git(args.runtime_source, "show", runtime["commit"] + ":" + CONTRACT_PATH)
+                and sha(raw) == admission["tuple_contract_sha256"],
+                "current tuple changed after selection")
+        require(select_tuple(contract(raw), "push", "", "") == selected,
+                "current selection is not the exact committed F/D profile")
+        require(selected_current_candidate(args.runtime_source, runtime["commit"], selected)
+                == admission.get("current_native_candidate"),
+                "installed-candidate binding changed after selection")
     source = identity(args.hepta, expected_source["commit"])
     distribution = identity(args.distribution_root, expected_distribution["commit"])
     for expected, observed in ((expected_source, source), (expected_distribution, distribution)):
