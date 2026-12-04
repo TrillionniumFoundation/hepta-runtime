@@ -1,0 +1,31 @@
+{
+  "schema": "hepta.runtime.r9.independent-data-reader-corrections.v1",
+  "product_or_original_controls_changed": false,
+  "first_reader_error": {
+    "reason": "independent reader compared native_comparison current pins against historical base instead of actual product",
+    "location": "read_exact_input.py line 113",
+    "classification": "diagnostic data-model mistake; no original controls executed"
+  },
+  "second_reader_error": {
+    "chunk_id": "6537f8",
+    "wall_time_seconds": 0.794239397,
+    "exit_code": 1,
+    "original_token_count": 136,
+    "output": "Traceback (most recent call last):\n  File \"/tmp/runtime-r9-current-input-independent-v1/read_exact_input.py\", line 162, in <module>\n    if __name__=='__main__':main()\n                            ^^^^^^\n  File \"/tmp/runtime-r9-current-input-independent-v1/read_exact_input.py\", line 124, in main\n    assert common['current']['hepta_source']=={'commit':current['hepta_source'],'tree':current['hepta_source_tree']}\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError\n"
+  },
+  "final_source_review_actual": {
+    "chunk_id": "152899",
+    "wall_time_seconds": 0.851768399,
+    "exit_code": 0,
+    "original_token_count": 63,
+    "output": "{\"status\": \"SOURCE_INPUT_GO_NOT_195_OR_NATIVE_QUALIFICATION\", \"report\": {\"bytes\": 29989, \"sha256\": \"251ea932b83b22d1cab95c289e733db9c475a2feeaad5b8cc62c88593ce34c56\", \"git_blob\": \"748ca214bbf83e3a90fa51a73d5b681b24592c7a\"}, \"elapsed_ns\": \"908006692\"}\n"
+  },
+  "literal_order_diagnostic_actual": {
+    "chunk_id": "a0ce7e",
+    "wall_time_seconds": 0.644088218,
+    "exit_code": 0,
+    "original_token_count": 79,
+    "output": "{\"status\": \"EXACT_TWO_ASSIGNMENT_ORDER_ROOT_CAUSE\", \"report\": {\"bytes\": 3230, \"sha256\": \"2c93dfc2dfb576a742a6d4539f23d3254d83931d32d51586fbe232f46a8c87d4\", \"git_blob\": \"02e5709772a51198f2ceb57ad1a0d5b58defaab2\"}, \"owner_methods\": [\"__init__\", \"on_signal\", \"launch\", \"observe\", \"reap\", \"tick\", \"cleanup\", \"close\"]}\n"
+  },
+  "original_195_first_preflight_error_is_separate": true
+}
