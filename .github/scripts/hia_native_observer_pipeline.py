@@ -28,6 +28,8 @@ import hia_native_view_fixture_profile as view_fixtures
 
 PROFILE = "hepta.runtime.current-source-observers.v2"
 FILESYSTEM_TRANSPORT = "current-filesystem-hex-v1"
+REAL_OS_PROFILE = "hepta.runtime.shell-real-os-esrch.v1"
+REAL_OS_IMPLEMENTATIONS = ("hia_native_shell_real_os_profile.py", "hia_native_shell_real_os_pipeline.py")
 IMPLEMENTATIONS = (
     "hia_native_observer_pipeline.py",
     "hia_shell_process_observer_profile.py",
@@ -369,9 +371,10 @@ class FilesystemBinding:
         return False
 
 
-def implementation_identity():
+def implementation_identity(*, shell_real_os_profile=False):
     root = Path(__file__).resolve().parent
-    return {name: list(shell_profile.pin(shell_profile.ordinary(root, name))) for name in IMPLEMENTATIONS}
+    names = IMPLEMENTATIONS + (REAL_OS_IMPLEMENTATIONS if shell_real_os_profile else ())
+    return {name: list(shell_profile.pin(shell_profile.ordinary(root, name))) for name in names}
 
 
 class PartitionBinding:
@@ -383,8 +386,9 @@ class PartitionBinding:
     functions execute unchanged; they call the three bound functions below.
     """
 
-    def __init__(self, module, source, arguments, inventory, *, view_fixture_profile=False):
+    def __init__(self, module, source, arguments, inventory, *, view_fixture_profile=False, shell_real_os_profile=False):
         self.module, self.source, self.arguments, self.inventory = module, source, arguments, inventory
+        self.shell_real_os_profile = shell_real_os_profile
         self.view_fixture_profile = view_fixture_profile
         self.original_identity = module.identity
         self.original_command = module.worker_command
@@ -392,13 +396,16 @@ class PartitionBinding:
         self.contexts = ExitStack()
         self.selection = None
         self.loaded = False
-        self.initial_implementation = implementation_identity()
+        self.initial_implementation = (implementation_identity(shell_real_os_profile=True)
+                                       if self.shell_real_os_profile else implementation_identity())
 
     def __enter__(self):
         def identity(source):
-            actual = implementation_identity()
+            actual = (implementation_identity(shell_real_os_profile=True)
+                      if self.shell_real_os_profile else implementation_identity())
             require(actual == self.initial_implementation, "explicit observer implementation changed")
             return {"schema": PROFILE, "original_partition": self.original_identity(source),
+                    **({"shell_real_os_profile": REAL_OS_PROFILE} if self.shell_real_os_profile else {}),
                     "implementations": actual,
                     "shell_profile": shell_profile.PROFILE, "filesystem_profile": filesystem.PROFILE,
                     "view_fixture_profile": view_fixtures.PROFILE if self.view_fixture_profile else None,
@@ -411,7 +418,9 @@ class PartitionBinding:
             require(original[1:3] == ["-I", "-B"] and original[3] == self.module.__file__
                     and original[4] == "worker", "original owner worker entry changed")
             return [*original[:3], str(Path(__file__).resolve()), "--profile", PROFILE,
-                    "--source", str(Path(source).absolute()), "--entry", "partition", "--", *original[3:]]
+                    "--source", str(Path(source).absolute()), "--entry", "partition",
+                    *(["--shell-real-os-profile", REAL_OS_PROFILE] if self.shell_real_os_profile else []),
+                    "--", *original[3:]]
 
         def load(source):
             require(not self.loaded and Path(source).absolute() == self.source,
@@ -435,7 +444,8 @@ class PartitionBinding:
             if one_argument(self.arguments, "--group") == "view":
                 require(self.selection is not None, "view partition did not bind its selected source")
                 self.selection.require_output()
-        require(implementation_identity() == self.initial_implementation,
+        require((implementation_identity(shell_real_os_profile=True)
+                 if self.shell_real_os_profile else implementation_identity()) == self.initial_implementation,
                 "explicit observer implementation changed during partition execution")
 
     def __exit__(self, kind, error, trace):
@@ -471,6 +481,7 @@ def selected_arguments(kind, source, supplied):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--profile", choices=(PROFILE,), required=True)
+    parser.add_argument("--shell-real-os-profile", choices=(REAL_OS_PROFILE,))
     parser.add_argument("--source", type=Path, required=True)
     parser.add_argument("--entry", choices=("native", "partition", "original"), required=True)
     parser.add_argument("arguments", nargs=argparse.REMAINDER)
@@ -482,7 +493,8 @@ def main():
     before = preparation.snapshot(source)
     require(all(before.get(name, {}).get("sha256") == pin for name, pin in shell.HISTORICAL.items()),
             "original pipeline or qualification source changed")
-    initial_implementation = implementation_identity()
+    initial_implementation = (implementation_identity(shell_real_os_profile=True)
+                              if args.shell_real_os_profile else implementation_identity())
     saved_path, saved_argv = sys.path[:], sys.argv[:]
     sys.path.insert(0, str(source / "scripts"))
     try:
@@ -492,7 +504,8 @@ def main():
                 root = Path(__file__).resolve().parent
                 entry = shell.load_module(root, "hia_native_partition.py", "hia_native_partition")
                 chosen = contexts.enter_context(PartitionBinding(entry, source, arguments, before,
-                                                                  view_fixture_profile=True))
+                                                                  view_fixture_profile=True,
+                    **({"shell_real_os_profile": True} if args.shell_real_os_profile else {})))
                 required.append(chosen)
             else:
                 output = shell.output_argument(arguments)
@@ -502,15 +515,26 @@ def main():
                     pipeline, source, output, before,
                     create=args.entry == "native" and arguments[0] == "shard"))
                 required.append(shell_binding)
+                real_os_binding = None
+                if args.shell_real_os_profile:
+                    import hia_native_shell_real_os_pipeline as real_os
+                    real_os_binding = contexts.enter_context(real_os.PipelineBinding(
+                        pipeline, source, output, before,
+                        create=args.entry == "native" and arguments[0] == "shard"))
+                    required.append(real_os_binding)
                 if args.entry == "original" or arguments[0] == "collect":
                     fs_binding = contexts.enter_context(FilesystemBinding(
                         pipeline, source, output, before, create=False, view_fixture_profile=True))
                     required.append(fs_binding)
                 if args.entry == "original":
                     shell_binding.activate(shell.reopen(source, shell_binding.private, before, output))
+                    if real_os_binding is not None:
+                        real_os_binding.activate(real_os.reopen(source, real_os_binding.private, before, output))
                     fs_binding.activate(reopen_filesystem(source, fs_binding.private, before, output),
                         reopen_view_fixtures(source, fs_binding.view_private, before, output))
                     entry = shell.load_module(source, "scripts/hia_native_rust_pipeline.py", "hia_native_rust_pipeline")
+                    if real_os_binding is not None:
+                        contexts.enter_context(real_os_binding.selection.bind_original(entry.r))
                 else:
                     entry = pipeline
             sys.argv = [entry.__file__, *arguments]
@@ -524,7 +548,8 @@ def main():
     finally:
         sys.path[:], sys.argv[:] = saved_path, saved_argv
         require(shell_profile.encoded(preparation.snapshot(source)) == shell_profile.encoded(before)
-                and implementation_identity() == initial_implementation,
+                and (implementation_identity(shell_real_os_profile=True)
+                     if args.shell_real_os_profile else implementation_identity()) == initial_implementation,
                 "original source or explicit observer implementation changed")
 
 

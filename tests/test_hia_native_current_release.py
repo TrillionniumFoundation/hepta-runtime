@@ -531,7 +531,11 @@ class InstalledCollectionCustodyTests(unittest.TestCase):
                 path.chmod(mode)
             installation.chmod(0o500)
         if label == "installed-source-rebuild":
-            path = output / "installed-rebuild/store.hiapack"
+            target = Path(argv[argv.index("--output") + 1])
+            self.assertEqual(target, output / "installed-rebuild")
+            self.assertFalse(os.path.lexists(target), "native release entry requires an absent output")
+            target.mkdir(mode=0o700)
+            path = target / "store.hiapack"
             path.write_bytes(self.raw)
             path.chmod(0o400)
             stdout = self.finalize_raw
@@ -598,6 +602,33 @@ class InstalledCollectionCustodyTests(unittest.TestCase):
         with self.assertRaisesRegex(RuntimeError, "installed verifier differs"):
             self.admit()
         self.assertEqual(len(self.calls), 1)
+
+    def test_preexisting_rebuild_directory_is_preserved_before_native_launch(self):
+        target = self.output / "current-release-set/installed-rebuild"
+        def change(label, installation):
+            if label == "release-verify":
+                target.mkdir(mode=0o700)
+                (target / "keep").write_bytes(b"existing private output")
+        self.mutate = change
+        with self.assertRaisesRegex(RuntimeError, "rebuild output must not exist"):
+            self.admit()
+        self.assertEqual(len(self.calls), 2)
+        self.assertEqual(set(target.iterdir()), {target / "keep"})
+        self.assertEqual((target / "keep").read_bytes(), b"existing private output")
+
+    def test_dangling_rebuild_symlink_is_preserved_before_native_launch(self):
+        target = self.output / "current-release-set/installed-rebuild"
+        destination = self.root / "absent-link-target"
+        def change(label, installation):
+            if label == "release-verify":
+                target.symlink_to(destination, target_is_directory=True)
+        self.mutate = change
+        with self.assertRaisesRegex(RuntimeError, "rebuild output must not exist"):
+            self.admit()
+        self.assertEqual(len(self.calls), 2)
+        self.assertTrue(target.is_symlink())
+        self.assertEqual(target.readlink(), destination)
+        self.assertFalse(destination.exists())
 
     def test_rebuild_output_must_match_every_original_byte(self):
         def change(label, installation):

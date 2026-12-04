@@ -187,9 +187,9 @@ def historical_workflows(source):
 
 
 FUSION_PRODUCT_MAP = ".github/scripts/hia_runtime_fusion_source_relation.json"
-FUSION_PRODUCT_MAP_PIN = {'bytes': 1293, 'sha256': '5fb5e0144c7cd3be9581375a1a37ac92c1fcb0148140d80144229c9fed6bdd03', 'git_blob': 'bca44144f4f65cee8cb235e348f0b762d1644207'}
+FUSION_PRODUCT_MAP_PIN = {'bytes': 1313, 'sha256': '2f9ddbcbc43ec3e145ff19a519eecebcc7d75e4411cf414512a1d64f04713e25', 'git_blob': '2f38c0b387b99e59464852d91ec8f18905babb3c'}
 FUSION_RELATION_FORMAT = 'hepta.runtime.fusion-historical-input-pages.v2'
-FUSION_RELATION_LOGICAL_PIN = {'bytes': 1400175, 'sha256': 'bd841cad107e844752b318d45e04a4bd5ee28e55b88be98b08075b6b7e6ca068', 'files': 126}
+FUSION_RELATION_LOGICAL_PIN = {'bytes': 1497017, 'sha256': '0eb586253d486883660f54b7bdc10793f3c4a610687441c99dd65a1b0317f249', 'files': 133}
 FUSION_RELATION_PAGE_PATHS = ('.github/scripts/hia_runtime_fusion_source_relation.pages/0000.json', '.github/scripts/hia_runtime_fusion_source_relation.pages/0001.json')
 FUSION_RELATION_READER_PIN = {'bytes': 12174, 'sha256': 'c89a362248a9539ca9ec7f3cda9be1d526107e5a7a85c307ce0dc635ffc55dba', 'git_blob': '7049421517ece18d7f1cecf9b779d5ec20ba6600'}
 FUSION_RELATION_READER_SOURCE = '# Copyright 2026 Muvon Un Limited\n# Copyright 2026 TrillionniumFoundation\n# SPDX-License-Identifier: Apache-2.0\n"""Complete versioned relation pages under the original one-MiB member bound.\n\nThis is a transport for one exact logical v1 relation, not a replacement for\nits source tuple, full forward/inverse replay, or qualification predicates.\nThe caller supplies frozen index, logical-map and ordered-page identities.\nAll pages and their namespace are consumed before the original checker runs.\n"""\nfrom __future__ import annotations\n\nfrom contextlib import contextmanager\nimport hashlib\nimport json\nimport os\nfrom pathlib import Path\nimport stat\n\nINDEX_SCHEMA = "hepta.runtime.fusion-historical-input-pages.v2"\nPAGE_SCHEMA = "hepta.runtime.fusion-historical-input-page.v2"\nLOGICAL_SCHEMA = "hepta.runtime.fusion-historical-input-relation.v1"\nPAGE_ROOT = ".github/scripts/hia_runtime_fusion_source_relation.pages"\nMEMBER_BOUND = 1 << 20\nMAX_PAGES = 64\n\n\ndef require(value, message):\n    if not value:\n        raise ValueError(message)\n\n\ndef encoded(value):\n    return (json.dumps(value, ensure_ascii=True, sort_keys=True, separators=(",", ":"),\n                       allow_nan=False) + "\\n").encode("utf-8")\n\n\ndef unique_json(raw):\n    def pairs(items):\n        result = {}\n        for key, value in items:\n            require(key not in result, "duplicate relation page JSON key")\n            result[key] = value\n        return result\n    return json.loads(raw.decode("utf-8", "strict"), object_pairs_hook=pairs,\n                      parse_constant=lambda value: (_ for _ in ()).throw(ValueError(value)))\n\n\ndef pin(raw):\n    return {"bytes": len(raw), "sha256": hashlib.sha256(raw).hexdigest()}\n\n\ndef valid_pin(value, *, bound):\n    require(type(value) is dict and set(value) == {"bytes", "sha256"}\n            and type(value["bytes"]) is int and 0 < value["bytes"] <= bound\n            and type(value["sha256"]) is str and len(value["sha256"]) == 64\n            and all(c in "0123456789abcdef" for c in value["sha256"]),\n            "complete bounded relation byte identity required")\n\n\ndef page_paths(count):\n    require(type(count) is int and 1 <= count <= MAX_PAGES, "bounded nonempty relation page count required")\n    return tuple(PAGE_ROOT + "/" + format(index, "04d") + ".json" for index in range(count))\n\n\ndef logical_pin(raw, count):\n    valid_pin(pin(raw), bound=MEMBER_BOUND * MAX_PAGES)\n    require(type(count) is int and count > 0, "complete nonempty relation row count required")\n    return dict(pin(raw), files=count)\n\n\ndef paginate(relation):\n    """Author deterministic full-row pages; refuse a row that cannot fit a page."""\n    require(type(relation) is dict and relation.get("schema") == LOGICAL_SCHEMA\n            and type(relation.get("files")) is dict and relation["files"],\n            "one complete logical v1 relation required")\n    logical = encoded(relation)\n    expected_logical = logical_pin(logical, len(relation["files"]))\n    blocks, pending = [], {}\n    for name, row in sorted(relation["files"].items()):\n        require(type(name) is str and name and type(row) is dict, "complete named relation row required")\n        candidate = dict(pending, **{name: row})\n        value = {"schema": PAGE_SCHEMA, "index": len(blocks), "files": candidate}\n        if len(encoded(value)) > MEMBER_BOUND:\n            require(pending, "one complete relation row exceeds the unchanged page member bound")\n            blocks.append(pending)\n            pending = {name: row}\n            require(len(encoded({"schema": PAGE_SCHEMA, "index": len(blocks), "files": pending})) <= MEMBER_BOUND,\n                    "one complete relation row exceeds the unchanged page member bound")\n        else:\n            pending = candidate\n    if pending:\n        blocks.append(pending)\n    paths = page_paths(len(blocks))\n    pages, descriptors = {}, []\n    for index, (path, rows) in enumerate(zip(paths, blocks)):\n        raw = encoded({"schema": PAGE_SCHEMA, "index": index, "files": rows})\n        valid_pin(pin(raw), bound=MEMBER_BOUND)\n        names = sorted(rows)\n        pages[path] = raw\n        descriptors.append(dict(pin(raw), path=path, mode=0o644, index=index,\n                                files=len(rows), first=names[0], last=names[-1]))\n    header = {name: value for name, value in relation.items() if name != "files"}\n    index_raw = encoded({"schema": INDEX_SCHEMA, "header": header,\n                         "logical_relation": expected_logical, "pages": descriptors})\n    valid_pin(pin(index_raw), bound=MEMBER_BOUND)\n    return index_raw, pages, expected_logical\n\n\ndef _stamp(info):\n    return (info.st_dev, info.st_ino, info.st_mode, info.st_nlink, info.st_size,\n            info.st_mtime_ns, info.st_ctime_ns)\n\n\n@contextmanager\ndef page_namespace(root, paths):\n    """Hold each directory while proving exactly the fixed page members exist."""\n    require(type(paths) is tuple and paths == page_paths(len(paths)),\n            "exact ordered derived page paths required")\n    root = Path(root).absolute()\n    require(root.resolve(strict=True) == root, "relation source root alias refused")\n    flags = os.O_RDONLY | os.O_DIRECTORY | os.O_CLOEXEC | os.O_NOFOLLOW\n    descriptor = os.open(root, flags)\n    held = [(descriptor, None, None, os.fstat(descriptor))]\n    try:\n        for name in Path(PAGE_ROOT).parts:\n            child = os.open(name, flags, dir_fd=descriptor)\n            held.append((child, descriptor, name, os.fstat(child)))\n            descriptor = child\n        expected = {Path(path).name for path in paths}\n\n        def inspect():\n            with os.scandir(descriptor) as entries:\n                names = {entry.name for entry in entries}\n            require(names == expected, "relation page namespace is omitted, additional or unbound")\n            for name in names:\n                info = os.stat(name, dir_fd=descriptor, follow_symlinks=False)\n                require(stat.S_ISREG(info.st_mode) and info.st_nlink == 1,\n                        "ordinary unique relation page required")\n        inspect()\n        yield\n        inspect()\n        for current, parent, name, before in reversed(held):\n            named = os.stat(root, follow_symlinks=False) if parent is None else os.stat(\n                name, dir_fd=parent, follow_symlinks=False)\n            require(_stamp(os.fstat(current)) == _stamp(before) == _stamp(named),\n                    "relation page namespace changed during complete observation")\n    finally:\n        for current, _parent, _name, _before in reversed(held):\n            os.close(current)\n\n\ndef read_relation(root, index_path, expected_index, expected_logical, paths, regular):\n    """Return complete canonical logical bytes and a separately scoped v2 receipt.\n\n    regular is the original held-FD fusion_regular reader. It retains its\n    one-MiB bound for the index, every page, and each subsequent source member.\n    """\n    valid_pin(expected_index, bound=MEMBER_BOUND)\n    require(type(expected_logical) is dict and set(expected_logical) == {"bytes", "sha256", "files"}\n            and type(expected_logical["files"]) is int and expected_logical["files"] > 0,\n            "frozen complete logical relation identity required")\n    valid_pin({key: expected_logical[key] for key in ("bytes", "sha256")},\n              bound=MEMBER_BOUND * MAX_PAGES)\n    require(type(index_path) is str and index_path == ".github/scripts/hia_runtime_fusion_source_relation.json",\n            "explicit frozen v2 index location required")\n    require(type(paths) is tuple and paths == page_paths(len(paths)),\n            "explicit frozen ordered page paths required")\n\n    def read(name, expected):\n        observed = regular(Path(root), name)\n        require(observed is not None, "missing complete relation member: " + name)\n        raw, mode = observed\n        require(type(raw) is bytes and len(raw) <= MEMBER_BOUND and type(mode) is int\n                and mode == 0o644 and pin(raw) == expected,\n                "complete relation member bytes or mode differ: " + name)\n        return raw\n\n    raw = read(index_path, expected_index)\n    index = unique_json(raw)\n    require(type(index) is dict and set(index) == {"schema", "header", "logical_relation", "pages"}\n            and index["schema"] == INDEX_SCHEMA and encoded(index) == raw\n            and type(index["header"]) is dict and "files" not in index["header"]\n            and index["header"].get("schema") == LOGICAL_SCHEMA\n            and encoded(index["logical_relation"]) == encoded(expected_logical)\n            and type(index["pages"]) is list and len(index["pages"]) == len(paths),\n            "explicit versioned complete relation index differs")\n    rows, full_pages, page_pins, last = {}, {}, {}, None\n    with page_namespace(root, paths):\n        for ordinal, (name, descriptor) in enumerate(zip(paths, index["pages"])):\n            require(type(descriptor) is dict and set(descriptor) == {\n                "path", "index", "bytes", "sha256", "mode", "files", "first", "last"}\n                and descriptor["path"] == name and type(descriptor["index"]) is int\n                and descriptor["index"] == ordinal and type(descriptor["mode"]) is int\n                and descriptor["mode"] == 0o644 and type(descriptor["files"]) is int\n                and 0 < descriptor["files"] <= expected_logical["files"]\n                and type(descriptor["first"]) is str and type(descriptor["last"]) is str,\n                "frozen relation page order, type or member scope differs")\n            expected = {key: descriptor[key] for key in ("bytes", "sha256")}\n            valid_pin(expected, bound=MEMBER_BOUND)\n            page_raw = read(name, expected)\n            page = unique_json(page_raw)\n            require(type(page) is dict and set(page) == {"schema", "index", "files"}\n                    and page["schema"] == PAGE_SCHEMA and type(page["index"]) is int\n                    and page["index"] == ordinal and type(page["files"]) is dict\n                    and page["files"] and encoded(page) == page_raw,\n                    "complete canonical relation page differs")\n            names = sorted(page["files"])\n            require(all(type(key) is str and key and type(page["files"][key]) is dict for key in names)\n                    and len(names) == descriptor["files"] and names[0] == descriptor["first"]\n                    and names[-1] == descriptor["last"] and (last is None or last < names[0])\n                    and not (set(rows) & set(names)),\n                    "relation page rows overlap, are missing or are reordered")\n            rows.update(page["files"])\n            require(len(rows) <= expected_logical["files"], "relation row count exceeds its frozen complete domain")\n            last = names[-1]\n            full_pages[name], page_pins[name] = page_raw, dict(expected, mode=0o644)\n        relation = dict(index["header"], files=rows)\n        logical = encoded(relation)\n        require(logical_pin(logical, len(rows)) == expected_logical,\n                "reassembled complete logical relation bytes, rows or hash differ")\n        # Reopen every complete physical member after reconstruction, before\n        # letting the existing source tuple and inverse checker consume it.\n        require(read(index_path, expected_index) == raw, "relation index changed at terminal readback")\n        for name in paths:\n            require(read(name, {key: page_pins[name][key] for key in ("bytes", "sha256")}) == full_pages[name],\n                    "relation page changed at terminal complete readback")\n    return logical, {\n        "schema": INDEX_SCHEMA,\n        "index": dict(expected_index, path=index_path, mode=0o644),\n        "ordered_pages": list(paths),\n        "pages": page_pins,\n        "logical_relation": expected_logical,\n        "all_physical_members_fully_read_twice": True,\n        "original_member_bound_bytes": MEMBER_BOUND,\n        "legacy_single_map_qualified": False,\n        "historical_admission_only": True,\n        "current_product_qualified": False,\n        "current_workflow_qualified": False,\n        "historical_pass_relabelled": False,\n        "production_activated": False,\n    }\n'
@@ -329,11 +329,95 @@ def fusion_relation_payload(source):
         FUSION_RELATION_LOGICAL_PIN, FUSION_RELATION_PAGE_PATHS, fusion_regular)
 
 
+def fusion_projected_workflows(source, selected, inputs, actual):
+    """Verify one complete native or historical workflow tuple after projection.
+
+    The historical mapping is itself a full native491 member of the frozen
+    fusion relation. Its exact native bytes determine all nine workflows and
+    both directions of every transformation. Files cannot independently choose
+    a native or historical representation inside this projected boundary.
+    """
+    mapping_input = inputs[MAP]
+    require(mapping_input is not None and selected[MAP]["native"] is not None
+            and actual[MAP] == selected[MAP]["native"],
+            "projected workflow mapping differs from its complete native boundary")
+    mapping = json.loads(mapping_input[0])
+    require(mapping["schema"] == "hepta.runtime.native-preparation-historical-input-map.v1"
+            and mapping["historical_pass_relabelled"] is False
+            and mapping["current_workflow_qualified"] is False
+            and len(mapping["files"]) == 9
+            and ".github/workflows/hia-runtime-native.yml" in mapping["files"],
+            "projected workflow mapping scope changed")
+    workflow_inputs, native_files, historical_files = {}, {}, {}
+    for name, record in mapping["files"].items():
+        require(name.startswith(".github/workflows/") and name.endswith(".yml"),
+                "only frozen workflow inputs may compose the projected boundary")
+        value = inputs[name] if name in inputs else fusion_regular(source, name)
+        require(value is not None and value[1] == 0o644,
+                "complete ordinary projected workflow required: " + name)
+        workflow_inputs[name] = value
+        # Reconstruct native bytes from the completely pinned historical input,
+        # then verify both whole transformations. Each edit
+        # contains its complete preimage; no source text is accepted by prefix.
+        previous = value[0]
+        if pin(previous) != record["historical_input"]:
+            for edit in reversed(record["edits"]):
+                old, new = edit["old"].encode(), edit["current"].encode()
+                require(new and previous.count(new) == edit["count"] and edit["count"] > 0,
+                        "projected native workflow inverse differs: " + name)
+                previous = previous.replace(new, old)
+        require(pin(previous) == record["historical_input"],
+                "complete projected historical workflow differs: " + name)
+        replay = previous
+        for edit in record["edits"]:
+            old, new = edit["old"].encode(), edit["current"].encode()
+            require(old and replay.count(old) == edit["count"] and edit["count"] > 0,
+                    "projected workflow forward edit differs: " + name)
+            replay = replay.replace(old, new)
+        reverse = replay
+        for edit in reversed(record["edits"]):
+            old, new = edit["old"].encode(), edit["current"].encode()
+            require(new and reverse.count(new) == edit["count"] and edit["count"] > 0,
+                    "projected workflow reverse edit differs: " + name)
+            reverse = reverse.replace(new, old)
+        require(reverse == previous,
+                "complete projected workflow roundtrip differs: " + name)
+        native_files[name] = {**pin(replay), "mode": 0o644}
+        historical_files[name] = {**pin(previous), "mode": 0o644}
+        if name in selected:
+            require(native_files[name] == selected[name]["native"],
+                    "workflow composition changes the frozen native boundary: " + name)
+    observed = {name: {**pin(value[0]), "mode": value[1]}
+                for name, value in workflow_inputs.items()}
+    native = observed == native_files
+    historical = observed == historical_files
+    require(sum((native, historical)) == 1,
+            "projected workflow tuple is partial or differs from both complete boundaries")
+    expected = {name: row["native"] for name, row in selected.items() if name not in FUSION_CORE}
+    if historical:
+        expected.update({name: row for name, row in historical_files.items() if name in expected})
+    require(all(actual[name] == row for name, row in expected.items()),
+            "fusion source tuple differs from its complete frozen boundary")
+    require(fusion_regular(source, MAP) == mapping_input
+            and all(fusion_regular(source, name) == value for name, value in workflow_inputs.items()),
+            "projected workflow inputs changed during complete admission")
+    return {
+        "schema": "hepta.runtime.projected-workflow-boundary.v1",
+        "profile": "complete-historical-workflows" if historical else "complete-native-workflows",
+        "mapping": actual[MAP], "workflow_count": len(workflow_inputs),
+        "observed_workflows": observed, "native_workflows": native_files,
+        "historical_workflows": historical_files,
+        "complete_workflow_forward_and_inverse_checked": True,
+        "current_workflow_qualified": False, "historical_pass_relabelled": False,
+        "production_activated": False,
+    }
+
+
 def fusion_projection(source):
     """Admit the full frozen product layer before the original native inverse.
 
-    Full checkouts prove all 126 changed paths. The original reader's sparse
-    domain proves all 118 selected paths and the explicit absence of its eight
+    Full checkouts prove all 133 changed paths. The original reader's sparse
+    domain proves all 125 selected paths and the explicit absence of its eight
     excluded documentation paths. Neither profile is a runtime qualification.
     """
     observed = fusion_relation_payload(source)
@@ -342,8 +426,8 @@ def fusion_projection(source):
     raw, relation_transport = observed
     relation = json.loads(raw)
     require(relation["schema"] == "hepta.runtime.fusion-historical-input-relation.v1"
-            and relation["current_product_source_commit"] == "15878b433087e2a5163dd56d5508c1c135e060a8"
-            and relation["current_product_source_tree"] == "e64fea9ff718c3bdec8685b705d891df29c66104"
+            and relation["current_product_source_commit"] == "4274432adce2458e2f232a825019ecd1071f1f9f"
+            and relation["current_product_source_tree"] == "7b13a080175187741f78ea22b2b10dc23be5fc0d"
             and relation["native_input_commit"] == "491884d89956953e6d1cc279d14c2794f6056669"
             and relation["native_input_tree"] == "8b90da0e6331d50e43175bccceff96da5ce7f915"
             and relation["historical_admission_only"] is True
@@ -353,7 +437,7 @@ def fusion_projection(source):
     files = relation["files"]
     selected = {name: row for name, row in files.items() if row["selected_by_original_historical_domain"]}
     excluded = sorted(set(files) - set(selected))
-    require(len(files) == 126 and len(selected) == 118 and excluded == sorted(FUSION_DOCS)
+    require(len(files) == 133 and len(selected) == 125 and excluded == sorted(FUSION_DOCS)
             and all((name in ROOT_FILES or name.split("/", 1)[0] in DIRECTORIES)
                     == row["selected_by_original_historical_domain"] for name, row in files.items()),
             "fusion relation changes the original reader domain")
@@ -379,17 +463,25 @@ def fusion_projection(source):
                     "complete fusion forward replay differs: " + name)
             if name in selected:
                 inverse[name] = previous if row["native"] is not None else None
-        profile = "complete-fusion-126" if all(documentation_present) else "original-domain-fusion-118"
+        profile = "complete-fusion-133" if all(documentation_present) else "original-domain-fusion-125"
     else:
         # A private normalized root retains this relation but has already had
         # every non-core selected member restored to 491884. The unchanged
         # three-input native relation still admits/refuses the exact core tuple.
-        require(not any(documentation_present)
-                and all(actual[name] == row["native"] for name, row in selected.items() if name not in FUSION_CORE),
+        require(not any(documentation_present),
                 "fusion source tuple differs from its complete frozen boundary")
+        projected_workflows = None
+        if MAP in selected and ".github/workflows/hia-runtime-native.yml" in selected:
+            projected_workflows = fusion_projected_workflows(source, selected, inputs, actual)
+        else:
+            require(all(actual[name] == row["native"] for name, row in selected.items() if name not in FUSION_CORE),
+                    "fusion source tuple differs from its complete frozen boundary")
         inverse = {}
         observed_names = sorted(selected)
-        profile = "already-projected-native-members"
+        profile = ("already-projected-historical-workflows-v1"
+                   if projected_workflows is not None
+                   and projected_workflows["profile"] == "complete-historical-workflows"
+                   else "already-projected-native-members")
     receipt = {
         "relation": pin(raw), "profile": profile,
         "current_product_source_commit": relation["current_product_source_commit"] if current else None,
@@ -407,6 +499,8 @@ def fusion_projection(source):
     }
     if relation_transport is not None:
         receipt["relation_transport"] = relation_transport
+    if not current and projected_workflows is not None:
+        receipt["projected_workflow_boundary"] = projected_workflows
     return inverse, receipt
 
 
@@ -417,7 +511,10 @@ def historical_products(source):
         return products, native
     return products, {
         "relation": fusion["relation"],
-        "source_pair": "fusion-15878b4-via-native-491884" if inverse else "projected-native-members-via-original-core",
+        "source_pair": "fusion-4274432-via-native-491884" if inverse
+        else ("composed-historical-workflows-via-original-core"
+              if fusion["profile"] == "already-projected-historical-workflows-v1"
+              else "projected-native-members-via-original-core"),
         "current_product_source_commit": fusion["current_product_source_commit"],
         "native_input_commit": fusion["native_input_commit"],
         "historical_input_commit": native["historical_input_commit"],

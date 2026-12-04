@@ -442,20 +442,20 @@ class FusionProductInputControls(unittest.TestCase):
         for name in prepare.FUSION_DOCS:
             self.assertEqual(fusion_documentation_fixture(name, self.relation), self.current[name])
 
-    def test_complete_126_inverse_matches_exact_native_boundary_before_original_inverse(self):
+    def test_complete_133_inverse_matches_exact_native_boundary_before_original_inverse(self):
         before = prepare.snapshot(self.source)
         inverse, receipt = self.inverse()
-        self.assertEqual(len(inverse), 118)
-        self.assertEqual(receipt["profile"], "complete-fusion-126")
-        self.assertEqual(receipt["observed_member_count"], 126)
+        self.assertEqual(len(inverse), 125)
+        self.assertEqual(receipt["profile"], "complete-fusion-133")
+        self.assertEqual(receipt["observed_member_count"], 133)
         self.assertTrue(receipt["excluded_documentation_observed"])
         self.assertTrue(receipt["complete_forward_and_inverse_checked"])
-        self.assertEqual(sum(value is None for value in inverse.values()), 52)
+        self.assertEqual(sum(value is None for value in inverse.values()), 57)
         for name, value in inverse.items():
             expected = self.relation["files"][name]["native"]
             self.assertEqual({**prepare.pin(value), "mode": 0o644} if value is not None else None, expected)
         products, relation = prepare.historical_products(self.source)
-        self.assertEqual(relation["source_pair"], "fusion-15878b4-via-native-491884")
+        self.assertEqual(relation["source_pair"], "fusion-4274432-via-native-491884")
         self.assertEqual(relation["native_boundary_relation"]["source_pair"], "frozen-current-9d6f0f2")
         self.assertEqual(relation["historical_input_commit"], "6a4b29ab7cf21111b4dcf5769bdb73ace07c6e62")
         self.assertEqual(set(products), {"src/mcp/mod.rs", "src/mcp/runtime/jobs.rs", "src/mcp/server.rs"})
@@ -463,13 +463,13 @@ class FusionProductInputControls(unittest.TestCase):
         for claim in ("current_product_qualified", "historical_pass_relabelled", "production_activated"):
             self.assertFalse(relation[claim])
 
-    def test_original_118_domain_explicitly_excludes_all_eight_documentation_members(self):
+    def test_original_125_domain_explicitly_excludes_all_eight_documentation_members(self):
         for name in prepare.FUSION_DOCS:
             (self.source / name).unlink()
         inverse, receipt = self.inverse()
-        self.assertEqual(len(inverse), 118)
-        self.assertEqual(receipt["profile"], "original-domain-fusion-118")
-        self.assertEqual(receipt["observed_member_count"], 118)
+        self.assertEqual(len(inverse), 125)
+        self.assertEqual(receipt["profile"], "original-domain-fusion-125")
+        self.assertEqual(receipt["observed_member_count"], 125)
         self.assertFalse(receipt["excluded_documentation_observed"])
         self.assertEqual(set(receipt["excluded_original_domain"]), set(prepare.FUSION_DOCS))
         self.assertTrue(set(prepare.FUSION_DOCS).isdisjoint(receipt["observed_members"]))
@@ -545,17 +545,18 @@ class FusionProductInputControls(unittest.TestCase):
         before = prepare.snapshot(self.source)
         inverse, _ = self.inverse()
         products, _ = prepare.historical_products(self.source)
+        projected = {**prepare.historical_workflows(self.source), **products}
         output, evidence = self.base / "historical", self.base / "evidence"
         receipt = prepare.normalize_source(self.source, output, evidence)
         self.assertEqual(prepare.verify_source_map(self.source, output, evidence), receipt)
         self.assertEqual(prepare.snapshot(self.source), before)
-        self.assertEqual(len(prepare.snapshot(output)), len(before) - 52)
+        self.assertEqual(len(prepare.snapshot(output)), len(before) - 57)
         for name, previous in inverse.items():
             target = output / name
             if previous is None:
                 self.assertFalse(target.exists())
             else:
-                self.assertEqual(target.read_bytes(), products.get(name, previous))
+                self.assertEqual(target.read_bytes(), projected.get(name, previous))
         self.assertTrue(all(not (output / name).exists() for name in prepare.FUSION_DOCS))
         retained, relation = prepare.historical_products(output)
         legacy = json.loads((self.source / prepare.PRODUCT_MAP).read_bytes())

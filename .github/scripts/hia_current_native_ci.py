@@ -31,7 +31,7 @@ ORIGINAL_SHARD_BLOB = "eced676fc198d6e1c2c15868b5c920b9f270cc2d"
 CURRENT_WRAPPER = ".github/workflows/hia-current-native-original-runtime.yml"
 CURRENT_SHARD = ".github/workflows/hia-current-native-original-shard.yml"
 TRANSPORT_DERIVATION = ".github/scripts/hia_native_collector_workflow.py"
-TRANSPORT_DERIVATION_SHA256 = "1f4a3994c72afb00f1f3aa5e62eed4a02bf25b62c12582c69fa71b86d6d337e2"
+TRANSPORT_DERIVATION_SHA256 = '6b4551ecaaa6693ef6fc204c27f8d8af8223ee813e26a9c2532383cc5b59d80b'
 ORIGINAL_HEAD = "${{ github.event.pull_request.head.sha || github.sha }}"
 SELECTED_HEAD = "${{ inputs.runtime-source }}"
 ORIGINAL_COMPILER = "d3e2c90173cf733e42b299d0c4274df4b593a12f"
@@ -255,12 +255,13 @@ def validate_requested(value, event, requested):
 
 def validate_original_wrapper(control, runtime):
     original_pin, original = read_file(Path(runtime) / ORIGINAL_WORKFLOW, 1 << 20)
-    require(original_pin["sha256"] == ORIGINAL_WORKFLOW_PIN, "Runtime original workflow differs from the reviewed baseline")
     wrapper_pin, wrapper = read_file(Path(control) / CURRENT_WRAPPER, 1 << 20)
     derivation_pin, derivation = read_file(Path(control) / TRANSPORT_DERIVATION, 1 << 20)
     require(derivation_pin["sha256"] == TRANSPORT_DERIVATION_SHA256, "reviewed complete transport derivation differs")
     namespace = {"__name__": "_reviewed_complete_native_transport"}
     exec(compile(derivation, TRANSPORT_DERIVATION, "exec"), namespace)
+    original, regular_selection = namespace["regular_materializer_original"](original)
+    require(digest(original) == ORIGINAL_WORKFLOW_PIN, "Runtime original workflow differs from the reviewed baseline")
     original_wrapper = namespace["transform"]("runtime", wrapper, inverse=True)
     body = original_wrapper[original_wrapper.index(b"jobs:\n"):]
     require(body.count(SELECTED_HEAD.encode()) == original[original.index(b"jobs:\n"):].count(ORIGINAL_HEAD.encode()),
@@ -275,6 +276,7 @@ def validate_original_wrapper(control, runtime):
         require(namespace["transform"]("shard", current_shard, inverse=True) == original_shard,
                 "complete transport changed nested original jobs, budgets or assertions")
     return {"original": original_pin, "wrapper": wrapper_pin, "original_jobs_sha256": ORIGINAL_JOBS_PIN,
+            "regular_workflow_selection": regular_selection,
             "original_compiler_scope": ORIGINAL_COMPILER, "prepare_seconds": 900, "collect_seconds": 900,
             "original_native_partitions": 11, "original_rust_groups": 8,
             "original_pipeline_argv_and_assertions_preserved": True,
