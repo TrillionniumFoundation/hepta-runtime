@@ -1,0 +1,88 @@
+# Port and peer arrive as opaque argv bytes, never as C-parsed values.
+def argument(s:readbuf, o:mutbuf, w:mutbuf, operation:u64) -> u32:
+    if operation == 4:
+        if length(s) != HEADER:
+            return INVALID
+        value = choose(valid_peer(s, load(s, 24)), 1, 0)
+    else:
+        initial_decimal_zeroes(w)
+        value = port_argument(s, w)
+        if value == NONE:
+            return INVALID
+    if length(o) < 16:
+        return CAPACITY
+    put(o, 0, ARG_REPLY)
+    put(o, 8, value)
+    return 16
+
+def port_argument(s:readbuf, w:mutbuf) -> u64:
+    pos = argument_space(s, HEADER)
+    if pos == length(s):
+        return NONE
+    sign = byte(s, pos)
+    pos = pos + choose(sign == 43 or sign == 45, 1, 0)
+    value = 0
+    count = 0
+    previous_digit = False
+    while pos < length(s):
+        decoded = argument_codepoint(s, pos)
+        c = decoded >> 3
+        if c == 95 and previous_digit:
+            previous_digit = False
+        else:
+            d = decimal_digit(w, c)
+            if d == NONE:
+                return finish_port(s, pos, value, count, previous_digit, sign)
+            if value <= 65535:
+                value = value * 10 + d
+            count = count + 1
+            previous_digit = True
+        pos = pos + (decoded & 7)
+    return finish_port(s, pos, value, count, previous_digit, sign)
+
+def finish_port(s:readbuf, pos:u64, value:u64, count:u64, previous_digit:bool, sign:u64) -> u64:
+    if previous_digit == False or count > 4300 or argument_space(s, pos) != length(s):
+        return NONE
+    return choose(sign == 45 or value == 0 or value > 65535, 65536, value)
+
+def argument_space(s:readbuf, pos:u64) -> u64:
+    while pos < length(s):
+        decoded = argument_codepoint(s, pos)
+        c = decoded >> 3
+        if c == 32 or (c >= 9 and c <= 13) or c == 133 or c == 160 or c == 5760 or (c >= 8192 and c <= 8202) or c == 8232 or c == 8233 or c == 8239 or c == 8287 or c == 12288:
+            pos = pos + (decoded & 7)
+        else:
+            return pos
+    return pos
+
+def argument_codepoint(s:readbuf, pos:u64) -> u64:
+    first = byte(s, pos)
+    if first < 128:
+        return (first << 3) | 1
+    width = utf8_width(s, pos, first)
+    if width == 0:
+        return (1114112 << 3) | 1
+    value = first & (127 >> width)
+    i = 1
+    while i < width:
+        value = (value << 6) | (byte(s, pos + i) & 63)
+        i = i + 1
+    return (value << 3) | width
+
+def decimal_digit(w:mutbuf, c:u64) -> u64:
+    if digit(c):
+        return c - 48
+    if c < 128:
+        return NONE
+    lo = 0
+    hi = ZERO_COUNT
+    while lo < hi:
+        mid = (lo + hi) // 2
+        start = get(w, HASH + mid * 8)
+        if c < start:
+            hi = mid
+        else:
+            if c < start + 10:
+                return c - start
+            lo = mid + 1
+    return NONE

@@ -10,6 +10,7 @@ import sys
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 from author import ROOT, WORD, bits, compile_new, tools
+from unicode_data import UNPRINTABLE_RANGES
 
 
 def encoded_literals():
@@ -32,6 +33,16 @@ def encoded_literals():
         "CLOSED": "endpoint closed before SSH banner",
         "TIMEOUT_TEXT": "timed out", "BANNER_TIMEOUT": "SSH banner deadline exceeded",
         "DUPLICATE": "duplicate JSON key: ",
+        "CLI_PORT": ("usage: ssh_transport.py [-h] --inventory INVENTORY --peer PEER [--port PORT]\n"
+                     "                        [--show | --probe] [--verbose]\n"
+                     "ssh_transport.py: error: argument --port: invalid int value: "),
+        "PATH_SEPARATOR": ": ",
+        "FILE_REGULAR": "inventory must be a regular file",
+        "FILE_OWNER": "inventory must be owned by this user/root and not group/world writable",
+        "FILE_SIZE": "inventory exceeds 256 KiB",
+        "FILE_CHANGED": "inventory changed during safe read",
+        "PEER_NAME": "peer must be an exact inventory name",
+        "PORT_RANGE": "port must be an integer between 1 and 65535",
     })
     constants = {}
     encoded = b""
@@ -54,14 +65,26 @@ def main():
     constants = {
         "REQUEST": WORD("HSPDRQ01"), "INVALID": 0xffffffff, "CAPACITY": 0xfffffffe,
         "HEADER": 128, "ROW": 136, "OBS": 768, "WORK": 2 << 20, "TABLE": 8192 + 4096,
-        "BEGIN": 16384, "ERROR_MAX": 262144,
+        "REPR_TABLE": 16384, "REPR_COUNT": len(UNPRINTABLE_RANGES),
+        "BEGIN": 24576, "ERROR_MAX": 263168, "ARG_MAX": 131072,
         "MIN_DURATION": bits(0.05), "MAX_DURATION": bits(60.0),
         **literals,
     }
-    pseudo = (HERE / "diagnostics.pseudo").read_text() + initialization
+    assert len(UNPRINTABLE_RANGES) * 8 <= 8192
+    chunks = range(0, len(UNPRINTABLE_RANGES), 48)
+    initialization += "\ndef initial_repr(w:mutbuf) -> u64:\n"
+    initialization += "".join(f"    init_repr_{start}(w)\n" for start in chunks)
+    initialization += "    return 0\n"
+    for start in chunks:
+        initialization += f"\ndef init_repr_{start}(w:mutbuf) -> u64:\n"
+        for i, (a, b) in enumerate(UNPRINTABLE_RANGES[start:start + 48], start):
+            initialization += f"    put(w, REPR_TABLE + {i * 8}, {(a << 32) | b})\n"
+        initialization += "    return 0\n"
+    pseudo = "\n".join((HERE / name).read_text()
+                       for name in ("diagnostics.pseudo", "diagnostic_repr.pseudo")) + initialization
     src = (ROOT / "native/serde_json.hepta").read_bytes()
     raw, _, proof = compile_new(tools(args.hepta), src,
-                                  {"load": "f21", "put": "f15", "float_text": "f16"},
+                                  {"load": "f21", "get": "f14", "put": "f15", "float_text": "f16"},
                                   pseudo, constants, "ssh_proxy_diagnostics")
     with args.output.open("xb") as stream:
         stream.write(raw)

@@ -57,15 +57,30 @@ Operation 1 selects the exact peer, applies the defaults and optional port
 override, and returns a complete `HSPPRQ01` operation-0 request in inventory
 order. The typed policy consumes it independently. Internal qualification
 operation 0 ignores the peer and port, and returns `HSINVJ01` and the number of
-lexically admitted values. Operation 2 is the capsule's version of operation
-1: on a duplicate key it returns `HSINVE01`, one key-length word and exactly
-the decoded key bytes. This is not an admitted plan. Both planning operations
-use the same parser. The first duplicate in an object is diagnosed on its
-closing brace, after admitting its nested values, like the original
-`object_pairs_hook`. Other invalid input and insufficient capacity publish
-no result.
+lexically admitted values. Operation 2 is the capsule's version of operation 1. On a duplicate key it
+returns `HSINVE01`, one key-length word and exactly the decoded key bytes.
+Other diagnosed rejections return `HSINVE02`, one message-length word and
+the exact decoded error text. Neither response admits a plan. Both planning
+operations use the same parser. The first duplicate in an object is diagnosed
+on its closing brace, after parsing its nested values, like the original
+`object_pairs_hook`. Invalid input in operations 0 and 1, insufficient
+capacity and invalid framing publish no result.
 
-The parser checks all decoded object keys for duplicates, including escaped
+Operations 3 and 4 validate CLI arguments before the capsule opens a file.
+Operation 3 carries the exact port-argument bytes after the header; it
+returns `HSINVA01` and one word giving a port 1–65535 or the range-rejection
+sentinel 65536. Malformed integer spellings publish no result. The CLI
+numeric grammar uses Unicode 16.0.0 decimal digits, optional ASCII sign,
+integer separators, and compatible surrounding whitespace; it uses the
+original 4300-digit limit without computing a large integer. Operation 4
+takes just the header and returns the same magic with a 0/1 answer for the
+inline peer name. Long peer names are rejected without copying into the
+64-byte field. This preflight separates argv type errors from range/name
+errors and occurs before any file open. Raw file admission checks remain
+in effect; a port override does not excuse an invalid configured port.
+
+The parser first checks the whole input for valid UTF-8 before parsing. It then
+checks all decoded object keys for duplicates, including escaped
 spellings and unselected peer data. It deliberately does not use the generic
 Rust-compatible JSON Value projection, which would discard earlier duplicates.
 It handles the legacy JSON lexical nonfinite tokens in unselected data, while
@@ -111,11 +126,22 @@ the sorted 136-byte plan rows. Report (mode 1) appends those rows and one
 In report mode the summary kind is 1 when the total deadline expired, 0
 otherwise. Failure kinds 0–5 denote system errno, closed before banner,
 unsupported banner, banner-size limit, socket timeout and banner deadline.
-Error mode 2 appends the error text or decoded duplicate key instead of plan
-and observation records. Kind 0 quotes plain text, 1 prefixes a duplicate
-key, and 2 uses the selected word for the system errno prefix. The output is
-one newline-terminated JSON value. Malformed frames and insufficient output
-or scratch capacity publish nothing.
+Error mode 2 appends error text, decoded duplicate key, or system errno
+text. Its count and attempt words instead hold overflow peer length and
+pathname length. The payload is text followed by optional pathname bytes
+and optional peer bytes (used only when the inline name cannot hold them).
+Kinds 0–2 retain the original 256 KiB text bound: plain text, duplicate key,
+or system errno. Kind 3 formats a filesystem errno plus the original
+pathname as Python's string representation, using filesystem surrogateescape.
+Kinds 4–9 consume no text and identify regular-file, ownership, size,
+concurrent-file-change, peer and port-range rejections respectively. Kind 10
+renders the HIA inventory diagnostic; a structural error's short message
+prefix can extend slightly beyond the admitted bytes. The total payload is
+still bounded to 256 KiB plus 1 KiB; an individual argv field is bounded
+to 128 KiB. Mode 3 renders an invalid integer's raw CLI diagnostic for the
+original selector name; its only payload is the original port token.
+Malformed frames and insufficient capacity publish nothing. Successful
+outputs are newline terminated; only mode 3 outputs text instead of JSON.
 
 ## Build and scope
 
@@ -162,11 +188,13 @@ transfer. Default and verbose modes require OpenSSH's Unix fd-pass stdout;
 verbose mode and interface warnings write reports on stderr. A successful
 fallback without a warning stays quiet by default. The earlier single
 positional typed-plan input remains a private qualification arm. Exact
-Python argparse help/invalid-integer spellings, every malformed-inventory
+Python argparse help and general option grammar, every malformed-inventory
 message and every platform's system diagnostic text are not qualified.
 
 `tests/hia_native/test_ssh_proxy_inventory.py` and `test_ssh_proxy_policy.py`
 exercise the actual standalone ELFs with the independent original selector.
+`qualify_ssh_proxy_admission.py` compares argument and refusal wires against
+the same original and verifies no TCP/fd path is reached.
 `qualify_ssh_proxy_diagnostics.py` separately compares stdout/stderr and
 actual TCP/FD custody for show, probe, quiet and verbose modes.
 `qualify_ssh_proxy_fdpass.py --raw-native` adds loopback and authenticated

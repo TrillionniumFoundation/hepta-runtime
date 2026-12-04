@@ -6,22 +6,46 @@ def diagnostics(s:readbuf, o:mutbuf, w:mutbuf) -> u32:
         return CAPACITY
     initial_literals(w)
     if mode == 2:
-        if length(s) > HEADER + ERROR_MAX or load(s, 48) > 2:
+        if valid_error(s) == False:
             return INVALID
         end = diagnostic_error(s, w)
     else:
-        if valid_report(s, mode) == False:
-            return INVALID
-        if mode == 0:
-            end = show(s, w)
+        if mode == 3:
+            if length(s) > HEADER + ARG_MAX:
+                return INVALID
+            end = cli_port_error(s, w)
         else:
-            end = report(s, w)
+            if valid_report(s, mode) == False:
+                return INVALID
+            if mode == 0:
+                end = show(s, w)
+            else:
+                end = report(s, w)
     end = emit_byte(w, end, 10)
     size = end - BEGIN
     if length(o) < size:
         return CAPACITY
     copy_range(o, w, 0, BEGIN, size)
     return size
+
+def valid_error(s:readbuf) -> bool:
+    kind = load(s, 48)
+    peer_size = load(s, 16)
+    path_size = load(s, 24)
+    if length(s) > HEADER + ERROR_MAX or kind > 10 or peer_size > ARG_MAX or path_size > ARG_MAX:
+        return False
+    if (kind != 3 and path_size != 0) or (peer_size != 0 and load(s, 56) != 0):
+        return False
+    appended = peer_size + path_size
+    if appended > length(s) - HEADER:
+        return False
+    text_size = length(s) - HEADER - appended
+    if kind < 3:
+        return text_size <= 262144
+    if kind >= 4 and kind <= 9:
+        return text_size == 0
+    return True
+
 
 def valid_report(s:readbuf, mode:u64) -> bool:
     count = load(s, 16)
@@ -87,18 +111,50 @@ def diagnostic_error(s:readbuf, w:mutbuf) -> u64:
     p = literal(w, emit_byte(w, BEGIN, 123), J_ERROR)
     p = emit_byte(w, p, 34)
     kind = load(s, 48)
+    path_size = load(s, 24)
+    peer_size = load(s, 16)
+    path_start = length(s) - peer_size - path_size
     if kind == 1:
         p = literal(w, p, J_DUPLICATE)
-    if kind == 2:
+    if kind == 2 or kind == 3:
         p = errno_prefix(w, p, load(s, 32))
-    p = text_body(s, w, p, HEADER, length(s) - HEADER, False)
+    if kind >= 4 and kind <= 9:
+        p = literal(w, p, admission_error(kind))
+    else:
+        p = text_body(s, w, p, HEADER, path_start - HEADER, False)
+    if kind == 3:
+        p = literal(w, p, J_PATH_SEPARATOR)
+        p = python_repr(s, w, p, path_start, path_size, True)
+    p = peer_label(w, emit_byte(w, p, 34))
     p = emit_byte(w, p, 34)
-    p = peer(s, w, p)
-    return emit_byte(w, p, 125)
+    if peer_size == 0:
+        p = filesystem_text(s, w, p, 64, load(s, 56))
+    else:
+        p = filesystem_text(s, w, p, length(s) - peer_size, peer_size)
+    return emit_byte(w, emit_byte(w, p, 34), 125)
+
+def admission_error(kind:u64) -> u64:
+    if kind == 4:
+        return J_FILE_REGULAR
+    if kind == 5:
+        return J_FILE_OWNER
+    if kind == 6:
+        return J_FILE_SIZE
+    if kind == 7:
+        return J_FILE_CHANGED
+    if kind == 8:
+        return J_PEER_NAME
+    return J_PORT_RANGE
+
+def cli_port_error(s:readbuf, w:mutbuf) -> u64:
+    p = literal(w, BEGIN, J_CLI_PORT)
+    return python_repr(s, w, p, HEADER, length(s) - HEADER, False)
 
 def peer(s:readbuf, w:mutbuf, p:u64) -> u64:
-    p = literal(w, literal(w, p, J_SEP), J_PEER)
-    return quote(s, w, p, 64, load(s, 56), False)
+    return quote(s, w, peer_label(w, p), 64, load(s, 56), False)
+
+def peer_label(w:mutbuf, p:u64) -> u64:
+    return literal(w, literal(w, p, J_SEP), J_PEER)
 
 def endpoints(s:readbuf, w:mutbuf, p:u64, count:u64, observed:bool) -> u64:
     p = emit_byte(w, p, 91)

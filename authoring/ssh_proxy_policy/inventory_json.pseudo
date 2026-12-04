@@ -1,21 +1,33 @@
 # All document values are checked, including unselected peers.
 def inventory(s:readbuf, o:mutbuf, w:mutbuf) -> u32:
-    if length(s) <= HEADER or length(s) > HEADER + LIMIT or load(s, 0) != REQUEST:
+    if length(s) < HEADER or length(s) > HEADER + LIMIT or load(s, 0) != REQUEST:
         return INVALID
     operation = load(s, 8)
-    if operation > 2:
+    if operation > 4:
         return INVALID
     if length(w) < WORK:
         return CAPACITY
+    if operation >= 3:
+        return argument(s, o, w, operation)
+    if length(s) == HEADER and operation != 2:
+        return INVALID
+    put(w, ERROR_CODE, 0)
     fill_range(w, HASH, HASH_COUNT * 16, 0)
     put(w, DUP_START, 0)
-    count = parse_json(s, w)
+    count = 0
+    if json_utf8(s, w):
+        count = parse_json(s, w)
     if count == 0:
         if operation == 2 and get(w, DUP_START) != 0:
             return duplicate_reply(o, w)
+        if operation == 2 and get(w, ERROR_CODE) != 0:
+            return config_reply(s, o, w)
         return INVALID
     if operation != 0:
-        return project_inventory(s, o, w)
+        result = project_inventory(s, o, w)
+        if operation == 2 and result == INVALID and get(w, ERROR_CODE) != 0:
+            return config_reply(s, o, w)
+        return result
     if length(o) < 16:
         return CAPACITY
     put(o, 0, LEXICAL)
@@ -41,13 +53,20 @@ def parse_json(s:readbuf, w:mutbuf) -> u64:
     while True:
         pos = json_space(s, pos)
         if parent == 0 and phase == 2:
-            return choose(pos == length(s), (node - NODE) // CELL, 0)
-        if pos == length(s):
-            return 0
-        mark = byte(s, pos)
+            if pos != length(s):
+                return fail(w, E_EXTRA_DATA, pos, 0)
+            return (node - NODE) // CELL
         parent_kind = choose(parent == 0, 0, get(w, parent))
+        if pos == length(s):
+            if phase == 2:
+                return fail(w, E_DELIMITER, pos, 0)
+            return fail(w, choose(parent_kind == OBJECT, E_PROPERTY, E_VALUE), pos, 0)
+        mark = byte(s, pos)
         closing = (parent_kind == OBJECT and mark == 125) or (parent_kind == ARRAY and mark == 93)
-        if closing and phase != 1:
+        if closing:
+            if phase == 1:
+                code = choose(parent_kind == OBJECT, E_TRAILING_OBJECT, E_TRAILING_ARRAY)
+                return fail(w, code, get(w, COMMA_POS), 0)
             if parent_kind == OBJECT and closed_duplicate(w, parent) != 0:
                 return 0
             parent = get(w, parent + PARENT)
@@ -56,7 +75,8 @@ def parse_json(s:readbuf, w:mutbuf) -> u64:
         else:
             if phase == 2:
                 if mark != 44:
-                    return 0
+                    return fail(w, E_DELIMITER, pos, 0)
+                put(w, COMMA_POS, pos)
                 pos = pos + 1
                 phase = 1
             else:
@@ -81,7 +101,7 @@ def json_item(s:readbuf, w:mutbuf, pos:u64, parent:u64, node:u64) -> u64:
     if parent != 0:
         if get(w, parent) == OBJECT:
             if byte(s, pos) != 34:
-                return NONE
+                return fail_item(w, E_PROPERTY, pos)
             after = json_string(s, w, pos)
             if after == NONE:
                 return NONE
@@ -90,10 +110,10 @@ def json_item(s:readbuf, w:mutbuf, pos:u64, parent:u64, node:u64) -> u64:
             register_key(w, node, parent)
             pos = json_space(s, after)
             if pos == length(s) or byte(s, pos) != 58:
-                return NONE
+                return fail_item(w, E_COLON, pos)
             pos = json_space(s, pos + 1)
             if pos == length(s):
-                return NONE
+                return fail_item(w, E_VALUE, pos)
         last = get(w, parent + LAST)
         if last == 0:
             put(w, parent + CHILD, node)
@@ -130,15 +150,42 @@ def json_value(s:readbuf, w:mutbuf, pos:u64, node:u64) -> u64:
     if raw_word(s, after_sign, 8, K_INF):
         put(w, node, NONFINITE)
         return after_sign + 8
-    end = number_end(s, pos)
+    end = json_number_end(s, pos)
     if end == NONE or end <= pos:
-        return NONE
+        return fail_item(w, E_VALUE, pos)
     if end - after_sign > 4300 and decimal_integer(s, after_sign, end):
         return NONE
     put(w, node, NUMBER)
     put(w, node + VALUE, pos)
     put(w, node + SIZE, end - pos)
     return end
+
+# CPython scans only a complete numeric prefix. A trailing incomplete exponent
+# is a delimiter error at the exponent, not a failure at the first digit.
+def json_number_end(s:readbuf, pos:u64) -> u64:
+    if byte(s, pos) == 45:
+        pos = pos + 1
+    if pos == length(s) or digit(byte(s, pos)) == False:
+        return NONE
+    if byte(s, pos) == 48:
+        end = pos + 1
+    else:
+        end = json_digits(s, pos)
+    if end + 1 < length(s) and byte(s, end) == 46 and digit(byte(s, end + 1)):
+        end = json_digits(s, end + 1)
+    if end < length(s) and (byte(s, end) == 69 or byte(s, end) == 101):
+        start = end + 1
+        if start < length(s) and (byte(s, start) == 43 or byte(s, start) == 45):
+            start = start + 1
+        after = json_digits(s, start)
+        if after > start:
+            end = after
+    return end
+
+def json_digits(s:readbuf, pos:u64) -> u64:
+    while pos < length(s) and digit(byte(s, pos)):
+        pos = pos + 1
+    return pos
 
 def register_key(w:mutbuf, node:u64, parent:u64) -> u64:
     start = get(w, node + KEY)
@@ -219,9 +266,9 @@ def json_string(s:readbuf, w:mutbuf, start:u64) -> u64:
             put(w, DECODED, at - STR - start)
             return pos + 1
         if c < 32:
-            return NONE
+            return fail_item(w, E_CONTROL, pos)
         if c == 92:
-            pos = escaped(s, w, pos + 1, at)
+            pos = escaped(s, w, pos + 1, at, start)
             if pos == NONE:
                 return NONE
             at = at + get(w, DECODED)
@@ -232,11 +279,11 @@ def json_string(s:readbuf, w:mutbuf, start:u64) -> u64:
             copy_range(w, s, at, pos, width)
             at = at + width
             pos = pos + width
-    return NONE
+    return fail_item(w, E_UNTERMINATED, start)
 
-def escaped(s:readbuf, w:mutbuf, pos:u64, at:u64) -> u64:
+def escaped(s:readbuf, w:mutbuf, pos:u64, at:u64, start:u64) -> u64:
     if pos >= length(s):
-        return NONE
+        return fail_item(w, E_UNTERMINATED, start)
     c = byte(s, pos)
     if c == 117:
         return escaped_unicode(s, w, pos + 1, at)
@@ -256,7 +303,7 @@ def escaped(s:readbuf, w:mutbuf, pos:u64, at:u64) -> u64:
                         c = 9
                     else:
                         if c != 34 and c != 47 and c != 92:
-                            return NONE
+                            return fail_item(w, E_ESCAPE, pos - 1)
     store(w, at, c)
     put(w, DECODED, 1)
     return pos + 1
@@ -264,7 +311,7 @@ def escaped(s:readbuf, w:mutbuf, pos:u64, at:u64) -> u64:
 def escaped_unicode(s:readbuf, w:mutbuf, pos:u64, at:u64) -> u64:
     cp = hex_quad(s, pos)
     if cp == NONE:
-        return NONE
+        return fail_item(w, E_U_ESCAPE, pos - 1)
     pos = pos + 4
     # CPython's JSON accepts escaped lone surrogates. Internal key bytes
     # use surrogatepass; the raw input validator never accepts them as UTF-8.
@@ -316,22 +363,58 @@ def store_codepoint(w:mutbuf, at:u64, cp:u64) -> u64:
     store(w, at + 3, 128 | (cp & 63))
     return 4
 
+# The original decodes the whole file before examining any JSON token.
+def json_utf8(s:readbuf, w:mutbuf) -> bool:
+    pos = HEADER
+    while pos < length(s):
+        first = byte(s, pos)
+        width = utf8_width(s, pos, first)
+        if width == 0:
+            utf8_fail(s, w, pos, first)
+            return False
+        pos = pos + width
+    if raw_word(s, HEADER, 3, UTF8_BOM):
+        fail(w, E_BOM, HEADER, 0)
+        return False
+    return True
+
+def utf8_fail(s:readbuf, w:mutbuf, pos:u64, first:u64) -> u64:
+    if first < 194 or first > 244:
+        return fail(w, E_UTF8_START, pos, 1)
+    width = utf8_size(first)
+    i = 1
+    while i < width:
+        if pos + i == length(s):
+            return fail(w, E_UTF8_SHORT, pos, i)
+        if utf8_continuation(first, byte(s, pos + i), i) == False:
+            return fail(w, E_UTF8_CONT, pos, i)
+        i = i + 1
+    return 0
+
+def utf8_size(first:u64) -> u64:
+    return choose(first < 224, 2, choose(first < 240, 3, 4))
+
+def utf8_continuation(first:u64, c:u64, index:u64) -> bool:
+    if (c & 192) != 128:
+        return False
+    if index == 1:
+        if (first == 224 and c < 160) or (first == 237 and c >= 160):
+            return False
+        if (first == 240 and c < 144) or (first == 244 and c >= 144):
+            return False
+    return True
+
 def utf8_width(s:readbuf, pos:u64, first:u64) -> u64:
     if first < 128:
         return 1
     if first < 194 or first > 244:
         return 0
-    width = choose(first < 224, 2, choose(first < 240, 3, 4))
+    width = utf8_size(first)
     if pos + width > length(s):
-        return 0
-    second = byte(s, pos + 1)
-    if (first == 224 and second < 160) or (first == 237 and second >= 160):
-        return 0
-    if (first == 240 and second < 144) or (first == 244 and second >= 144):
         return 0
     i = 1
     while i < width:
-        if (byte(s, pos + i) & 192) != 128:
+        if utf8_continuation(first, byte(s, pos + i), i) == False:
             return 0
         i = i + 1
     return width

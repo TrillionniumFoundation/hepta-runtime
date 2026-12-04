@@ -3,7 +3,6 @@
 // Linux x86-64 syscall capsule for the HIA typed SSH proxy policy.
 #define _GNU_SOURCE
 #include <arpa/inet.h>
-#include <ctype.h>
 #include <errno.h>
 #include <fcntl.h>
 #include <getopt.h>
@@ -29,7 +28,10 @@ enum {
     HAS_SOURCE = 1, REQUIRE_INTERFACE = 2, CHECK_BANNER = 4,
     TARGET_SCOPE = 8, SOURCE_SCOPE = 16,
     DIAG_HEADER = 128, DIAG_WORK = 2 * 1024 * 1024,
-    DIAG_SHOW = 0, DIAG_REPORT = 1, DIAG_ERROR = 2,
+    DIAG_SHOW = 0, DIAG_REPORT = 1, DIAG_ERROR = 2, DIAG_PORT_SYNTAX = 3,
+    ERROR_TEXT = 0, ERROR_DUPLICATE, ERROR_ERRNO, ERROR_PATH,
+    ERROR_REGULAR, ERROR_OWNER, ERROR_SIZE, ERROR_CHANGED, ERROR_PEER, ERROR_PORT, ERROR_CONFIG,
+    DIAG_PAYLOAD_MAX = INVENTORY_MAX + 1024, PORT_OUT_OF_RANGE = 65536,
     MODE_FDPASS, MODE_SHOW, MODE_PROBE,
     ERR_GENERIC = 0, ERR_CLOSED, ERR_BAD_BANNER, ERR_BANNER_LIMIT,
     ERR_TIMEOUT, ERR_BANNER_TIMEOUT,
@@ -93,19 +95,29 @@ static ssize_t policy(const void *input, size_t size, unsigned char *output, siz
     return (ssize_t)produced;
 }
 
-static ssize_t read_input(const char *path, unsigned char *input, size_t limit)
+static ssize_t read_input(const char *path, unsigned char *input, size_t limit, int *failure)
 {
     int descriptor = open(path, O_RDONLY | O_NOFOLLOW | O_NONBLOCK | O_CLOEXEC);
-    if (descriptor < 0)
+    if (descriptor < 0) {
+        *failure = ERROR_PATH;
         return -1;
+    }
+    *failure = ERROR_ERRNO;
     struct stat before, after;
     int saved_errno;
     ssize_t used = -1;
     if (fstat(descriptor, &before) < 0)
         goto done;
-    if (!S_ISREG(before.st_mode) || (before.st_uid != 0 && before.st_uid != geteuid())
-        || (before.st_mode & 022) || before.st_size < 0 || (uint64_t)before.st_size > limit) {
-        errno = EINVAL;
+    if (!S_ISREG(before.st_mode)) {
+        *failure = ERROR_REGULAR;
+        goto done;
+    }
+    if ((before.st_uid != 0 && before.st_uid != geteuid()) || (before.st_mode & 022)) {
+        *failure = ERROR_OWNER;
+        goto done;
+    }
+    if (before.st_size < 0 || (uint64_t)before.st_size > limit) {
+        *failure = ERROR_SIZE;
         goto done;
     }
     size_t at = 0;
@@ -120,6 +132,10 @@ static ssize_t read_input(const char *path, unsigned char *input, size_t limit)
         }
         at += (size_t)got;
     }
+    if (at > limit) {
+        *failure = ERROR_SIZE;
+        goto done;
+    }
     if (fstat(descriptor, &after) < 0)
         goto done;
     if (at != (size_t)before.st_size || before.st_size != after.st_size
@@ -128,7 +144,7 @@ static ssize_t read_input(const char *path, unsigned char *input, size_t limit)
         || before.st_mtim.tv_nsec != after.st_mtim.tv_nsec
         || before.st_ctim.tv_sec != after.st_ctim.tv_sec
         || before.st_ctim.tv_nsec != after.st_ctim.tv_nsec) {
-        errno = EINVAL;
+        *failure = ERROR_CHANGED;
         goto done;
     }
     used = (ssize_t)at;
@@ -143,9 +159,42 @@ done:
 struct inventory_options {
     const char *path;
     const char *peer;
+    const char *invalid_port;
     uint64_t port;
     int mode, verbose;
 };
+
+static unsigned char inventory_workspace[INVENTORY_WORK];
+
+static void inventory_header(unsigned char *input, uint64_t operation, uint64_t port, const char *peer)
+{
+    size_t size = peer ? strlen(peer) : 0;
+    memset(input, 0, INVENTORY_HEADER);
+    memcpy(input, "HSINVR01", 8);
+    put(input + 8, operation);
+    put(input + 16, port);
+    put(input + 24, size);
+    if (size <= 64 && size)
+        memcpy(input + 32, peer, size);
+}
+
+static int inventory_argument(const char *argument, uint64_t operation, uint64_t *value)
+{
+    static unsigned char input[INVENTORY_HEADER + INVENTORY_MAX];
+    unsigned char reply[16];
+    size_t bytes = operation == 3 ? strlen(argument) : 0;
+    if (bytes > INVENTORY_MAX)
+        return -1;
+    inventory_header(input, operation, UINT64_MAX, operation == 4 ? argument : NULL);
+    if (bytes)
+        memcpy(input + INVENTORY_HEADER, argument, bytes);
+    uint64_t produced = hepta_ssh_proxy_inventory(input, INVENTORY_HEADER + bytes,
+        reply, sizeof(reply), inventory_workspace, sizeof(inventory_workspace));
+    if (produced != sizeof(reply) || memcmp(reply, "HSINVA01", 8) != 0)
+        return -1;
+    *value = word(reply + 8);
+    return 0;
+}
 
 static int inventory_args(int argc, char **argv, struct inventory_options *config)
 {
@@ -155,15 +204,20 @@ static int inventory_args(int argc, char **argv, struct inventory_options *confi
         {"probe", no_argument, NULL, 'r'}, {"verbose", no_argument, NULL, 'v'},
         {"help", no_argument, NULL, 'h'}, {0}
     };
-    const char *port = NULL;
     int flag;
+    config->port = UINT64_MAX;
     config->mode = MODE_FDPASS;
     opterr = 0;
     while ((flag = getopt_long(argc, argv, "h", flags, NULL)) != -1) {
         switch (flag) {
         case 'i': config->path = optarg; break;
         case 'n': config->peer = optarg; break;
-        case 'p': port = optarg; break;
+        case 'p':
+            if (inventory_argument(optarg, 3, &config->port) < 0) {
+                config->invalid_port = optarg;
+                return -1;
+            }
+            break;
         case 'v': config->verbose = 1; break;
         case 's':
             if (config->mode == MODE_PROBE)
@@ -179,54 +233,40 @@ static int inventory_args(int argc, char **argv, struct inventory_options *confi
         default: return -1;
         }
     }
-    config->port = UINT64_MAX;
-    if (!config->path || !config->peer || optind != argc)
-        return -1;
-    if (port) {
-        while (isspace((unsigned char)*port))
-            ++port;
-        if (*port == '-')
-            return -1;
-        char *end;
-        errno = 0;
-        unsigned long long value = strtoull(port, &end, 10);
-        // An explicit port never uses the frame's UINT64_MAX absence sentinel.
-        if (errno || end == port || value == UINT64_MAX)
-            return -1;
-        while (isspace((unsigned char)*end))
-            ++end;
-        if (*end)
-            return -1;
-        config->port = value;
-    }
-    return 0;
+    return config->path && config->peer && optind == argc ? 0 : -1;
 }
 
+struct inventory_refusal {
+    const unsigned char *message;
+    size_t size;
+    int kind;
+};
+
 static ssize_t inventory_plan(const struct inventory_options *config, unsigned char *output,
-                              const unsigned char **duplicate, size_t *duplicate_size)
+                              struct inventory_refusal *refusal)
 {
     static unsigned char input[INVENTORY_HEADER + INVENTORY_MAX + 1];
-    static unsigned char workspace[INVENTORY_WORK];
-    static unsigned char reply[INVENTORY_MAX + 16];
-    size_t peer_length = strlen(config->peer);
-    memcpy(input, "HSINVR01", 8);
-    put(input + 8, 2);
-    put(input + 16, config->port);
-    put(input + 24, peer_length);
-    if (peer_length <= 64)
-        memcpy(input + 32, config->peer, peer_length);
-    ssize_t read = read_input(config->path, input + INVENTORY_HEADER, INVENTORY_MAX);
+    static unsigned char reply[DIAG_PAYLOAD_MAX + 16];
+    inventory_header(input, 2, config->port, config->peer);
+    ssize_t read = read_input(config->path, input + INVENTORY_HEADER, INVENTORY_MAX, &refusal->kind);
     if (read < 0)
         return -1;
     uint64_t produced = hepta_ssh_proxy_inventory(input, INVENTORY_HEADER + (size_t)read,
-        reply, sizeof(reply), workspace, sizeof(workspace));
-    if (produced >= 16 && produced <= sizeof(reply) && memcmp(reply, "HSINVE01", 8) == 0
-        && word(reply + 8) == produced - 16) {
-        *duplicate = reply + 16;
-        *duplicate_size = (size_t)produced - 16;
-    }
+        reply, sizeof(reply), inventory_workspace, sizeof(inventory_workspace));
     if (produced < HEADER || produced > PLAN_MAX || memcmp(reply, "HSPPRQ01", 8) != 0) {
-        errno = EPROTO;
+        refusal->kind = ERROR_TEXT;
+        refusal->message = (const unsigned char *)"invalid SSH inventory or peer";
+        refusal->size = strlen((const char *)refusal->message);
+        if (produced >= 16 && produced <= sizeof(reply) && word(reply + 8) == produced - 16) {
+            if (memcmp(reply, "HSINVE01", 8) == 0)
+                refusal->kind = ERROR_DUPLICATE;
+            else if (memcmp(reply, "HSINVE02", 8) == 0)
+                refusal->kind = ERROR_CONFIG;
+            else
+                return -1;
+            refusal->message = reply + 16;
+            refusal->size = (size_t)produced - 16;
+        }
         return -1;
     }
     memcpy(output, reply, produced);
@@ -468,7 +508,7 @@ static int observe_address(int fd, int remote, struct observed_address *out)
     return 0;
 }
 
-static unsigned char diag_input[DIAG_HEADER + INVENTORY_MAX];
+static unsigned char diag_input[DIAG_HEADER + DIAG_PAYLOAD_MAX];
 
 static void diag_header(const char *peer, uint64_t mode)
 {
@@ -493,27 +533,60 @@ static int write_diagnostics(size_t size, FILE *stream)
     return fwrite(output, 1, n, stream) == n && fflush(stream) == 0 ? 0 : -1;
 }
 
-static int fatal_bytes(const char *peer, const void *message, size_t size, uint64_t kind, uint64_t error)
+static int fatal_diagnostic(const char *peer, const void *message, size_t size, int kind,
+                            int error, const char *path)
 {
-    if (size > INVENTORY_MAX)
+    size_t peer_size = peer ? strlen(peer) : 0;
+    size_t path_size = path ? strlen(path) : 0;
+    size_t extra_peer = peer_size > 64 ? peer_size : 0;
+    if (size + path_size + extra_peer > DIAG_PAYLOAD_MAX)
         return 2;
-    diag_header(peer, DIAG_ERROR);
-    put(diag_input + 32, error);
-    put(diag_input + 48, kind);
-    memcpy(diag_input + DIAG_HEADER, message, size);
-    write_diagnostics(DIAG_HEADER + size, stderr);
+    diag_header(extra_peer ? NULL : peer, DIAG_ERROR);
+    put(diag_input + 16, extra_peer);
+    put(diag_input + 24, path_size);
+    put(diag_input + 32, (uint64_t)error);
+    put(diag_input + 48, (uint64_t)kind);
+    if (size)
+        memcpy(diag_input + DIAG_HEADER, message, size);
+    if (path_size)
+        memcpy(diag_input + DIAG_HEADER + size, path, path_size);
+    if (extra_peer)
+        memcpy(diag_input + DIAG_HEADER + size + path_size, peer, extra_peer);
+    write_diagnostics(DIAG_HEADER + size + path_size + extra_peer, stderr);
     return 2;
 }
 
 static int fatal(const char *peer, const char *message)
 {
-    return fatal_bytes(peer, message, strlen(message), 0, 0);
+    return fatal_diagnostic(peer, message, strlen(message), ERROR_TEXT, 0, NULL);
 }
 
 static int fatal_errno(const char *peer, int error)
 {
     const char *message = strerror(error);
-    return fatal_bytes(peer, message, strlen(message), 2, (uint64_t)error);
+    return fatal_diagnostic(peer, message, strlen(message), ERROR_ERRNO, error, NULL);
+}
+
+static int fatal_port_syntax(const char *argument)
+{
+    size_t size = strlen(argument);
+    if (size <= DIAG_PAYLOAD_MAX) {
+        diag_header(NULL, DIAG_PORT_SYNTAX);
+        memcpy(diag_input + DIAG_HEADER, argument, size);
+        write_diagnostics(DIAG_HEADER + size, stderr);
+    }
+    return 2;
+}
+
+static int fatal_inventory(const struct inventory_options *config, struct inventory_refusal refusal,
+                           const char *path, int error)
+{
+    if (refusal.kind == ERROR_PATH || refusal.kind == ERROR_ERRNO) {
+        const char *message = strerror(error);
+        return fatal_diagnostic(config->peer, message, strlen(message), refusal.kind, error,
+                                refusal.kind == ERROR_PATH ? path : NULL);
+    }
+    return fatal_diagnostic(config->peer, refusal.message, refusal.size, refusal.kind, 0, NULL);
 }
 
 static int write_show(const char *peer, const unsigned char *plan, size_t count)
@@ -607,21 +680,28 @@ int main(int argc, char **argv)
     int typed = argc == 2 && argv[1][0] != '-';
     int parsed = typed ? 0 : inventory_args(argc, argv, &config);
     if (parsed != 0) {
+        if (config.invalid_port)
+            return fatal_port_syntax(config.invalid_port);
         fputs("usage: hepta-ssh-fdpass --inventory PATH --peer NAME [--port PORT] [--show | --probe] [--verbose]\n",
               parsed > 0 ? stdout : stderr);
         return parsed > 0 ? 0 : 2;
     }
-    unsigned char input[PLAN_MAX + 1], plan[PLAN_MAX];
-    const unsigned char *duplicate = NULL;
-    size_t duplicate_size = 0;
-    ssize_t size = typed ? read_input(argv[1], input, PLAN_MAX)
-                         : inventory_plan(&config, input, &duplicate, &duplicate_size);
-    if (size < 0) {
-        if (duplicate)
-            return fatal_bytes(config.peer, duplicate, duplicate_size, 1, 0);
-        return errno == EPROTO ? fatal(config.peer, "invalid SSH inventory or peer")
-                               : fatal_errno(config.peer, errno);
+    if (!typed) {
+        uint64_t peer;
+        if (inventory_argument(config.peer, 4, &peer) < 0)
+            return fatal(config.peer, "refused HIA argument frame");
+        if (!peer)
+            return fatal_diagnostic(config.peer, NULL, 0, ERROR_PEER, 0, NULL);
+        if (config.port == PORT_OUT_OF_RANGE)
+            return fatal_diagnostic(config.peer, NULL, 0, ERROR_PORT, 0, NULL);
     }
+    unsigned char input[PLAN_MAX + 1], plan[PLAN_MAX];
+    struct inventory_refusal refusal = {0};
+    const char *path = typed ? argv[1] : config.path;
+    ssize_t size = typed ? read_input(path, input, PLAN_MAX, &refusal.kind)
+                         : inventory_plan(&config, input, &refusal);
+    if (size < 0)
+        return fatal_inventory(&config, refusal, path, errno);
     if (size < HEADER || word(input + 8) != PLAN)
         return fatal(config.peer, "not an HIA plan request");
     ssize_t produced = policy(input, (size_t)size, plan, sizeof(plan));
