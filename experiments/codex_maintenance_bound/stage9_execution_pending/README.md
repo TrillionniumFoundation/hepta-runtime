@@ -22,7 +22,12 @@ A subsequent independent review found Python boolean/integer and float/integer
 JSON equality was too permissive in the new reader; the production Rust and old
 inspection-only guard were not changed or bypassed. Version 2 adds canonical
 JSON-type comparisons and receipt integer checks, plus two adversarial groups.
-The new 37-group successor has not yet been executed at this checkpoint.
+The 37-group successor passed under durable Mac job 1a23e5dbcd1-e37d-6cf2
+in 82.9 ms, with zero failures, errors or skips. Two additional old/new causal
+controls reproduce the v1 boolean request-sequence and floating-point count
+false admissions and verify v2 rejects both. Original report SHA256:
+fb8d44c5a454cb0c8a26ae7c59d8e970ea0fbce7b2dfee866e74e15e35ed117a.
+All source files are unchanged before and after; no provider or CLI is invoked.
 
 ## Integration contract
 
