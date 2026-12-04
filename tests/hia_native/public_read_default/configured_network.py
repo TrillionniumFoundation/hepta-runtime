@@ -44,10 +44,17 @@ TRACE_CALLS = "execve,execveat,wait4,connect,clone,clone3,fork,vfork,sendmsg,rec
 class NativeProxy(NamedTuple):
     launcher: Path
     argv: tuple
-    inventory: Path | None
+    input_path: Path
+    raw_inventory: bool
     option: str
     command: str
     artifacts: dict
+
+
+class ProxyCustody(NamedTuple):
+    manifest_sha256: str
+    capsule: dict
+    input_sha256: str
 
 
 def require(condition, message):
@@ -63,6 +70,12 @@ def pin(raw):
     return {"bytes": len(raw), "sha256": hashlib.sha256(raw).hexdigest()}
 
 
+def sha256_pin(value):
+    if not re.fullmatch(r"[0-9a-f]{64}", value):
+        raise argparse.ArgumentTypeError("expected a full lowercase SHA-256 digest")
+    return value
+
+
 def head():
     return subprocess.check_output(
         ["git", "--no-replace-objects", "-C", str(ROOT), "rev-parse", "HEAD", "HEAD^{tree}"],
@@ -70,7 +83,7 @@ def head():
     ).splitlines()
 
 
-def admit_build(path, expected_commit):
+def admit_build(path, expected_commit, expected_manifest_sha=None):
     sys.path.insert(0, str(ROOT / "scripts"))
     from public_nine_build import source_check
 
@@ -83,7 +96,12 @@ def admit_build(path, expected_commit):
             timeout=30,
         )
         require((ROOT / source).read_bytes() == tracked, f"tracked source bytes differ: {source}")
-    build = json.loads(path.read_bytes())
+    manifest = path.read_bytes()
+    manifest_identity = pin(manifest)
+    if expected_manifest_sha is not None:
+        require(manifest_identity["sha256"] == expected_manifest_sha,
+                "public build manifest SHA-256 differs from the trusted pin")
+    build = json.loads(manifest)
     require(build["schema"] == "hepta.runtime.public-task-batch-extract-build.v1"
             and build["status"] == "PASS", "a complete default public build is required")
     require(Path(build["source_root"]).resolve(strict=True) == ROOT
@@ -97,11 +115,11 @@ def admit_build(path, expected_commit):
             <= set(build["source_registered_tools"]), "public119 source routes differ")
     require(build["elf"] == "runtime-mcp.elf", "unexpected default public executable name")
     elf = path.parent / build["elf"]
-    identity = {"bytes": build["elf_bytes"], "sha256": build["elf_sha256"]}
-    require(elf.is_file() and not elf.is_symlink() and pin(elf.read_bytes()) == identity,
+    elf_identity = {"bytes": build["elf_bytes"], "sha256": build["elf_sha256"]}
+    require(elf.is_file() and not elf.is_symlink() and pin(elf.read_bytes()) == elf_identity,
             "physical default public executable differs")
-    return elf, {"commit": commit, "tree": tree, "manifest": pin(path.read_bytes()),
-                 "elf": identity, "binding": build["source_binding"]["manifest_sha256"],
+    return elf, {"commit": commit, "tree": tree, "manifest": manifest_identity,
+                 "elf": elf_identity, "binding": build["source_binding"]["manifest_sha256"],
                  "compiler": build["compiler_commit"], "graph": build["runtime_hia_images"]}
 
 
@@ -242,14 +260,28 @@ def make_config(folder, target, root):
     }
 
 
-def prepare_native_proxy(folder, target, paths):
+def admit_proxy_custody(expected_commit, bundle, manifest_sha, input_sha):
+    # Use the same receipt and ordinary-file checks as offline staging.
+    from hia_native_ssh_proxy_stage import capsule_snapshot
+
+    _, raw = capsule_snapshot(Path(bundle), expected_commit, manifest_sha)
+    return ProxyCustody(manifest_sha, pin(raw), input_sha)
+
+
+def prepare_native_proxy(folder, target, paths, custody=None):
     capsule, source = (Path(arg).resolve(strict=True) for arg in paths[:2])
-    inventory = None
-    if len(paths) == 3:
+    require(capsule.is_file() and source.is_file(), "native proxy executable and input must be ordinary files")
+    artifacts = {str(path): pin(path.read_bytes()) for path in (capsule, source)}
+    if custody is not None:
+        require(artifacts[str(capsule)] == custody.capsule and stat.S_IMODE(capsule.stat().st_mode) == 0o500,
+                "staged native capsule differs from the verified bundle")
+        require(artifacts[str(source)]["sha256"] == custody.input_sha256,
+                "native proxy input SHA-256 differs from the trusted pin")
+    raw_inventory = len(paths) == 3
+    if raw_inventory:
         peer = paths[2]
         require(re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.-]{0,63}", peer), "invalid native inventory peer")
-        inventory = source
-        argv = (str(capsule), "--inventory", str(inventory), "--peer", peer)
+        argv = (str(capsule), "--inventory", str(source), "--peer", peer)
     else:
         argv = (str(capsule), f"--native-typed-plan={source}")
     proxy_command = shlex.join(argv)
@@ -285,8 +317,8 @@ def prepare_native_proxy(folder, target, paths):
     require(len(differences) == 1 and differences[0][0].startswith(b"proxycommand ")
             and differences[0][1] == b"proxycommand " + proxy_command.encode()
             and b"proxyusefdpass yes" in selected, "effective settings changed beyond ProxyCommand")
-    artifacts = {str(path): pin(path.read_bytes()) for path in (launcher, capsule, source)}
-    return NativeProxy(launcher, argv, inventory, option, proxy_command, artifacts)
+    artifacts[str(launcher)] = pin(launcher.read_bytes())
+    return NativeProxy(launcher, argv, source, raw_inventory, option, proxy_command, artifacts)
 
 
 @contextmanager
@@ -447,11 +479,10 @@ def observe_ssh(folder, label, target, expected_count, elf=None, native_proxy=No
             require(len(capsules) == 1, "expected one configured native capsule execution per OpenSSH")
             capsule = capsules[0]
             required_images.update(((ssh, str(native_proxy.launcher)), (capsule, native_proxy.argv[0])))
-            if native_proxy.inventory:
-                opening = f'openat(AT_FDCWD, {json.dumps(str(native_proxy.inventory))}, '
-                opens = [line for line in traces[capsule].splitlines()
-                         if line.startswith(opening) and "O_NOFOLLOW" in line and re.search(r" = \d+$", line)]
-                require(len(opens) == 1, "native capsule did not securely open the pinned original inventory")
+            opening = f'openat(AT_FDCWD, {json.dumps(str(native_proxy.input_path))}, '
+            opens = [line for line in traces[capsule].splitlines()
+                     if line.startswith(opening) and "O_NOFOLLOW" in line and re.search(r" = \d+$", line)]
+            require(len(opens) == 1, "native capsule did not securely open the selected proxy input")
         topology.append({
             "proxy_execs": Counter(command for pid in proxies for command in successful[pid]),
             "proxy_fd_sends": sum(fdpass_count(traces[pid], "sendmsg") for pid in proxies),
@@ -472,6 +503,8 @@ def fdpass_count(trace, syscall):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--manifest", type=Path, required=True)
+    parser.add_argument("--manifest-sha256", type=sha256_pin,
+                        help="bind the public build manifest to a digest from the trusted build receipt")
     parser.add_argument("--runtime-commit", required=True)
     parser.add_argument("--target", required=True, help="existing SSH config alias")
     parser.add_argument("--root", required=True, help="allowed remote Linux read root")
@@ -483,6 +516,8 @@ def main():
                         help="prove a separate Python-free proxy scope using a private SSH argv adapter")
     proxies.add_argument("--native-inventory-proxy", nargs=3, metavar=("CAPSULE", "JSON_INVENTORY", "PEER"),
                          help="give the native proxy unconverted JSON inventory through the private argv adapter")
+    parser.add_argument("--native-custody", nargs=3, metavar=("BUNDLE", "MANIFEST_SHA256", "INPUT_SHA256"),
+                        help="bind the selected capsule and proxy input to independent build and input pins")
     parser.add_argument("paths", nargs=2, help="two distinct small regular UTF-8 files")
     args = parser.parse_args()
     require(sys.flags.isolated and not sys.flags.optimize and sys.dont_write_bytecode,
@@ -492,6 +527,16 @@ def main():
     proxy_options = args.native_proxy or args.native_inventory_proxy
     require(not (args.require_direct_ssh and proxy_options),
             "configured proxy qualification is not the direct-SSH gate")
+    if args.native_custody:
+        if not (proxy_options and args.manifest_sha256):
+            parser.error("--native-custody requires a native proxy arm and --manifest-sha256")
+        bundle, manifest_sha, input_sha = args.native_custody
+        try:
+            native_custody = (bundle, sha256_pin(manifest_sha), sha256_pin(input_sha))
+        except argparse.ArgumentTypeError as error:
+            parser.error(str(error))
+    else:
+        native_custody = None
     root = PurePosixPath(args.root)
     paths = [PurePosixPath(path) for path in args.paths]
     require(root.is_absolute() and root != PurePosixPath("/") and str(root) == args.root
@@ -507,9 +552,11 @@ def main():
     loaded = None
     try:
         manifest = args.manifest.resolve(strict=True)
-        elf, identity = admit_build(manifest, args.runtime_commit)
+        elf, identity = admit_build(manifest, args.runtime_commit, args.manifest_sha256)
         report.update(identity)
-        staged = prepare_native_proxy(output, args.target, proxy_options) if proxy_options else None
+        report["public_manifest_custody"] = "PINNED" if args.manifest_sha256 else "LOCAL_ONLY"
+        custody = admit_proxy_custody(args.runtime_commit, *native_custody) if native_custody else None
+        staged = prepare_native_proxy(output, args.target, proxy_options, custody) if proxy_options else None
         oracle = read_oracle(output, "original-before", args.target, args.root, args.paths)
         reference, = observe_ssh(output, "original-before", args.target, 1)
         config = output / "runtime.json"
@@ -562,8 +609,9 @@ def main():
                     "private launcher, capsule or typed plan changed during qualification")
             report["staged_native_proxy"] = {"status": "PASS", "artifacts": staged.artifacts,
                                              "changed_effective_settings": ["proxycommand"],
-                                             "input": "raw_inventory" if staged.inventory else "typed_plan",
+                                             "input": "raw_inventory" if staged.raw_inventory else "typed_plan",
                                              "proxy_python_execs": 0, "actual": actual}
+            report["native_proxy_custody"] = custody._asdict() if custody else "LOCAL_ONLY"
         else:
             require(all(topology == reference for topology in actual),
                     "native calls used different executables from the independent SSH control")
@@ -571,7 +619,7 @@ def main():
                 "remote comparison files changed during qualification")
         require(observe_ssh(output, "original-after", args.target, 1) == [reference],
                 "configured SSH executable dependencies changed during qualification")
-        require(admit_build(manifest, args.runtime_commit) == (elf, identity),
+        require(admit_build(manifest, args.runtime_commit, args.manifest_sha256) == (elf, identity),
                 "source or executable changed during qualification")
         proxy = bool(reference["proxy_execs"])
         report.update(native_remote_tool_calls=3, actual_provider_calls=0,

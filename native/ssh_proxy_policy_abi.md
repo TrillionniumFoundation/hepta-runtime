@@ -316,7 +316,17 @@ arm, the qualifier briefly delays exec returns under strace and hashes the
 files opened via `/proc/PID/exe`. It reconciles the Runtime, launcher and
 capsule observations against the successful exec traces and pinned file
 identities. This proves the kernel-selected backing files, not the contents
-of live mapped memory. The tests retain
+of live mapped memory. Both the raw inventory and the typed plan must be
+observed being opened with `O_NOFOLLOW` by the selected capsule.
+
+For approval-pinned qualification, pass `--manifest-sha256` with the
+trusted public build's manifest digest. For a native proxy arm, also pass
+`--native-custody BUNDLE CAPSULE_MANIFEST_SHA256 INPUT_SHA256` using
+independently recorded digests, not checksums from a transferred directory.
+This reuses the staging receipt validation for the same Runtime commit and
+checks the staged ELF and chosen inventory or plan before any SSH connection.
+Unpinned invocations remain local comparisons and record `LOCAL_ONLY`.
+The tests retain
 the host-key/authentication settings and the separate `--require-direct-ssh`
 gate. They do not change deployed configuration, prove other platforms or
 exercise a provider call. OpenSSH's own ProxyCommand launcher can still
