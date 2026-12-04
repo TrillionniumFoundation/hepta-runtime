@@ -1,0 +1,172 @@
+def entry(s:readbuf,o:mutbuf,w:mutbuf) -> u32:
+    if length(o)<48:
+        return CAPACITY
+    payload=measure(s)
+    if payload==0:
+        return INVALID
+    needed=48+payload
+    if needed>length(o):
+        reply(o,3,0,needed)
+        return 48
+    reply(o,0,payload,0)
+    emit_payload(s,o)
+    return 48
+
+def reply(o:mutbuf,status:u64,size:u64,needed:u64) -> u64:
+    put(o,0,RESPONSE)
+    put(o,8,status)
+    put(o,16,size)
+    put(o,24,needed)
+    put(o,32,0)
+    put(o,40,0)
+    return 0
+
+def valid_utf8_binding(s:readbuf,at:u64,size:u64) -> u64:
+    if size==0 or at>length(s) or size>length(s)-at:
+        return 0
+    end=at+size
+    cursor=at
+    while cursor<end:
+        lead=byte(s,cursor)
+        if lead==0:
+            return 0
+        width=1
+        if lead>=128:
+            width=0
+            if lead>=194 and lead<=223:
+                width=2
+            if lead>=224 and lead<=239:
+                width=3
+            if lead>=240 and lead<=244:
+                width=4
+            if width==0 or width>end-cursor:
+                return 0
+            first=byte(s,cursor+1)
+            if first<128 or first>191:
+                return 0
+            if lead==224 and first<160:
+                return 0
+            if lead==237 and first>159:
+                return 0
+            if lead==240 and first<144:
+                return 0
+            if lead==244 and first>143:
+                return 0
+            index=2
+            while index<width:
+                value=byte(s,cursor+index)
+                if value<128 or value>191:
+                    return 0
+                index=index+1
+        cursor=cursor+width
+    return 1
+
+def lower_hex(s:readbuf,at:u64) -> u64:
+    index=0
+    while index<64:
+        value=byte(s,at+index)
+        if (value<48 or value>57) and (value<97 or value>102):
+            return 0
+        index=index+1
+    return 1
+
+def measure(s:readbuf) -> u64:
+    if length(s)<224 or load(s,0)!=REQUEST or load(s,88)!=0:
+        return 0
+    kind=load(s,8)
+    if kind<1 or kind>3:
+        return 0
+    total=0
+    index=0
+    while index<4:
+        size=load(s,16+index*8)
+        if size==0 or size>65456-total:
+            return 0
+        total=total+size
+        index=index+1
+    authority=load(s,72)
+    writer=load(s,80)
+    if kind==3:
+        if authority<64 or authority>1048576 or writer<64 or writer>1048576:
+            return 0
+        if load(s,48)>18446744073 or load(s,56)!=0 or load(s,64)!=0:
+            return 0
+        if lower_hex(s,96)==0 or lower_hex(s,160)==0:
+            return 0
+    else:
+        if authority!=0 or writer!=0:
+            return 0
+        index=96
+        while index<224:
+            if byte(s,index)!=0:
+                return 0
+            index=index+1
+        if kind==2 and (load(s,48)!=0 or load(s,56)!=63 or load(s,64)!=0):
+            return 0
+    if length(s)!=224+total+authority+writer:
+        return 0
+    cursor=224
+    index=0
+    while index<4:
+        size=load(s,16+index*8)
+        if valid_utf8_binding(s,cursor,size)==0:
+            return 0
+        cursor=cursor+size
+        index=index+1
+    payload=80+total
+    if kind==3:
+        payload=payload+64+authority+writer
+        if payload>2162688:
+            return 0
+    return payload
+
+def hex_digit(value:u64) -> u64:
+    if value<=57:
+        return value-48
+    return value-87
+
+def raw_digest(s:readbuf,o:mutbuf,source:u64,destination:u64) -> u64:
+    index=0
+    while index<32:
+        high=hex_digit(byte(s,source+index*2))
+        low=hex_digit(byte(s,source+index*2+1))
+        store(o,destination+index,high*16+low)
+        index=index+1
+    return 0
+
+def emit_payload(s:readbuf,o:mutbuf) -> u64:
+    kind=load(s,8)
+    at=48
+    index=0
+    while index<80:
+        put(o,at+index,0)
+        index=index+8
+    if kind==3:
+        put(o,at,CANCEL)
+        put(o,at+8,load(s,48)*1000000000)
+        put(o,at+16,load(s,72))
+        put(o,at+24,load(s,80))
+    else:
+        put(o,at,OBSERVATION)
+        if kind==2:
+            put(o,at+8,1)
+            put(o,at+32,16384)
+            put(o,at+72,63)
+        else:
+            put(o,at+16,load(s,48))
+            put(o,at+24,load(s,56))
+            put(o,at+32,load(s,64))
+    total=0
+    index=0
+    while index<4:
+        size=load(s,16+index*8)
+        put(o,at+40+index*8,size)
+        total=total+size
+        index=index+1
+    copy_range(o,s,at+80,224,total)
+    if kind==3:
+        cursor=at+80+total
+        raw_digest(s,o,96,cursor)
+        raw_digest(s,o,160,cursor+32)
+        copy_range(o,s,cursor+64,224+total,load(s,72)+load(s,80))
+    return 0

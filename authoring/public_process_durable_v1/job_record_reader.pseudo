@@ -1,0 +1,219 @@
+def entry(s:readbuf,o:mutbuf,w:mutbuf) -> u32:
+    if length(w)<142606336:
+        return CAPACITY
+    if length(s)<33 or length(s)>160:
+        return INVALID
+    count=load(s,8)
+    if load(s,0)!=REQUEST or count==0 or count>128 or count!=length(s)-32:
+        return INVALID
+    if load(s,16)!=0 or load(s,24)!=0:
+        return INVALID
+    if load(w,0)==0:
+        if load(w,8)!=0 or load(w,56)!=0 or load(w,96)!=0:
+            return INVALID
+        i=0
+        while i<count:
+            b=byte(s,32+i)
+            if allowed(b)==0:
+                return INVALID
+            i=i+1
+        put(w,96,STATE)
+        put(w,64,count)
+        put(w,88,length(s))
+        copy_range(w,s,1024,0,length(s))
+        copy_range(w,s,512,32,count)
+        put(w,512+count,JSON_SUFFIX)
+        return issue(w,1,2048,144,0)
+    if load(w,96)!=STATE or load(w,88)!=length(s) or load(w,64)!=count:
+        return INVALID
+    i=0
+    while i<length(s):
+        if byte(w,1024+i)!=byte(s,i):
+            return INVALID
+        i=i+1
+    phase=load(w,0)
+    if phase>8 or phase==0 or load(w,80)!=1:
+        return INVALID
+    if load(w,304)!=load(w,8) or load(w,304)==0:
+        return INVALID
+    i=0
+    while i<48:
+        if load(w,256+i)!=load(w,128+i):
+            return INVALID
+        i=i+8
+    if load(w,328)!=0 or load(w,336)!=0 or load(w,344)!=0:
+        return INVALID
+    if phase!=3 and load(w,320)!=0:
+        return INVALID
+    result=load(w,312)
+    put(w,80,0)
+    if phase==1:
+        if result!=0:
+            return io_failure(w,result)
+        if (load(w,2072)&61440)!=32768:
+            return finish(w,UNSAFE_TYPE,0)
+        return issue(w,2,512,count+5,657408)
+    if phase==2:
+        if (result>>63)!=0:
+            return io_failure(w,result)
+        put(w,56,1)
+        return issue(w,3,2208,144,0)
+    if phase==3:
+        if result!=0:
+            return io_failure(w,result)
+        if (load(w,2232)&61440)!=32768 or load(w,2256)>4194304:
+            return finish(w,INVALID_OPENED,0)
+        if load(w,2224)!=1 or (load(w,2232)>>32)!=load(w,320):
+            return finish(w,UNSAFE_OWNER,0)
+        if load(w,2048)!=load(w,2208) or load(w,2056)!=load(w,2216):
+            return finish(w,UNSAFE_OWNER,0)
+        put(w,24,0)
+        return issue(w,4,4136,4194305,0)
+    if phase==4:
+        total=load(w,24)
+        if result==18446744073709551612:
+            return issue(w,4,4136+total,4194305-total,0)
+        if (result>>63)!=0:
+            return io_failure(w,result)
+        if result>4194305-total:
+            return finish(w,INVALID_ACTION,0)
+        if result!=0:
+            total=total+result
+            put(w,24,total)
+            if total>4194304:
+                return finish(w,OVERSIZED,0)
+            return issue(w,4,4136+total,4194305-total,0)
+        return issue(w,5,2368,144,0)
+    if phase==5:
+        if result!=0:
+            return io_failure(w,result)
+        return issue(w,6,2528,144,0)
+    if phase==6:
+        if result!=0:
+            return io_failure(w,result)
+        if same_stamp(w,2208,2368)==0 or same_stamp(w,2368,2528)==0:
+            return finish(w,CHANGED,0)
+        put(w,4096,RECORD_REQUEST)
+        put(w,4104,2)
+        put(w,4112,111)
+        put(w,4120,0)
+        put(w,4128,load(w,24))
+        return issue(w,7,4096,40+load(w,24),8388608)
+    if phase==7:
+        if result>=4294967040:
+            return finish(w,DECODE,0)
+        if result>134217728 or result<128:
+            return finish(w,INVALID_ARENA,0)
+        if valid_arena(w,result)==0:
+            return finish(w,INVALID_ARENA,0)
+        if same_id(s,w,result)==0:
+            return finish(w,IDENTITY,0)
+        put(w,32,result)
+        return finish(w,0,0)
+    put(w,56,0)
+    put(w,0,9)
+    code=load(w,40)
+    if code!=0:
+        return code
+    size=load(w,32)
+    if size>length(o):
+        return CAPACITY
+    copy_range(o,w,0,8388608,size)
+    return size
+
+def allowed(b:u64) -> u64:
+    if (b>=48 and b<=57) or (b>=65 and b<=90) or (b>=97 and b<=122):
+        return 1
+    if b==46 or b==95 or b==45 or b==64:
+        return 1
+    return 0
+
+def issue(w:mutbuf,kind:u64,offset:u64,count:u64,arg:u64) -> u64:
+    seq=load(w,8)
+    if seq==18446744073709551615:
+        return INVALID
+    seq=seq+1
+    put(w,0,kind)
+    put(w,8,seq)
+    put(w,80,1)
+    put(w,256,ACTION)
+    put(w,264,seq)
+    put(w,272,kind)
+    put(w,280,offset)
+    put(w,288,count)
+    put(w,296,arg)
+    i=0
+    while i<48:
+        put(w,128+i,load(w,256+i))
+        i=i+8
+    i=304
+    while i<352:
+        put(w,i,0)
+        i=i+8
+    return PENDING
+
+def finish(w:mutbuf,code:u64,number:u64) -> u64:
+    put(w,40,code)
+    put(w,48,number)
+    if load(w,56)==1:
+        return issue(w,8,0,0,0)
+    put(w,0,9)
+    return code
+
+def io_failure(w:mutbuf,result:u64) -> u64:
+    if (result>>63)==0:
+        return finish(w,INVALID_ACTION,0)
+    return finish(w,OS_ERROR,18446744073709551615-result+1)
+
+def same_stamp(w:mutbuf,a:u64,b:u64) -> u64:
+    if load(w,a)!=load(w,b) or load(w,a+8)!=load(w,b+8):
+        return 0
+    if load(w,a+16)!=load(w,b+16) or load(w,a+24)!=load(w,b+24):
+        return 0
+    if load(w,a+48)!=load(w,b+48):
+        return 0
+    if load(w,a+88)!=load(w,b+88) or load(w,a+96)!=load(w,b+96):
+        return 0
+    if load(w,a+104)!=load(w,b+104) or load(w,a+112)!=load(w,b+112):
+        return 0
+    return 1
+
+def valid_arena(w:mutbuf,size:u64) -> u64:
+    base=8388608
+    if load(w,base)!=RECORD_ARENA or load(w,base+8)!=size:
+        return 0
+    if load(w,base+16)!=128 or load(w,base+24)!=111 or size<192:
+        return 0
+    i=32
+    while i<128:
+        if load(w,base+i)!=0:
+            return 0
+        i=i+8
+    if load(w,base+128)!=111 or load(w,base+152)!=17:
+        return 0
+    fields=load(w,base+144)
+    if fields<192 or fields>size or 1088>size-fields or (fields&7)!=0:
+        return 0
+    node=base+fields+128
+    if load(w,node)!=1:
+        return 0
+    at=load(w,node+32)
+    count=load(w,node+40)
+    if at<128 or at>size or count>size-at:
+        return 0
+    return 1
+
+def same_id(s:readbuf,w:mutbuf,size:u64) -> u64:
+    base=8388608
+    fields=load(w,base+144)
+    node=base+fields+128
+    count=load(w,node+40)
+    if count!=load(s,8):
+        return 0
+    at=base+load(w,node+32)
+    i=0
+    while i<count:
+        if byte(w,at+i)!=byte(s,32+i):
+            return 0
+        i=i+1
+    return 1

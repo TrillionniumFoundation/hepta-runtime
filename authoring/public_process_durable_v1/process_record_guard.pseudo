@@ -1,0 +1,186 @@
+def entry(s:readbuf,o:mutbuf,w:mutbuf) -> u32:
+    if length(o)<48:
+        return CAPACITY
+    if valid_frame(s)==0:
+        return INVALID
+    op=load(s,8)
+    code=0
+    if op==1:
+        code=launch_guard(s)
+    else:
+        if op==3 and field_equal_tail(s,3,2)==0:
+            code=8
+        else:
+            code=host_guard(s)
+            if code==0 and op==3:
+                mode=node_at(s,0)
+                if load(s,mode+24)!=load(s,56):
+                    code=6
+                else:
+                    if field_equal_tail(s,3,3)==0:
+                        code=7
+    put(o,0,RESPONSE)
+    put(o,8,op)
+    put(o,16,code)
+    put(o,24,0)
+    put(o,32,0)
+    put(o,40,0)
+    return 48
+
+def valid_utf8(s:readbuf,at:u64,size:u64) -> u64:
+    if at>length(s) or size>length(s)-at:
+        return 0
+    end=at+size
+    cursor=at
+    while cursor<end:
+        lead=byte(s,cursor)
+        width=1
+        if lead>=128:
+            width=0
+            if lead>=194 and lead<=223:
+                width=2
+            if lead>=224 and lead<=239:
+                width=3
+            if lead>=240 and lead<=244:
+                width=4
+            if width==0 or width>end-cursor:
+                return 0
+            first=byte(s,cursor+1)
+            if first<128 or first>191:
+                return 0
+            if lead==224 and first<160:
+                return 0
+            if lead==237 and first>159:
+                return 0
+            if lead==240 and first<144:
+                return 0
+            if lead==244 and first>143:
+                return 0
+            index=2
+            while index<width:
+                value=byte(s,cursor+index)
+                if value<128 or value>191:
+                    return 0
+                index=index+1
+        cursor=cursor+width
+    return 1
+
+def node_at(s:readbuf,index:u64) -> u64:
+    return 80+load(s,224)+index*64
+
+def string_at(s:readbuf,index:u64) -> u64:
+    return 80+load(s,node_at(s,index)+32)
+
+def string_size(s:readbuf,index:u64) -> u64:
+    return load(s,node_at(s,index)+40)
+
+def tail_at(s:readbuf,index:u64) -> u64:
+    at=80+load(s,16)
+    i=0
+    while i<index:
+        at=at+load(s,24+i*8)
+        i=i+1
+    return at
+
+def string_valid(s:readbuf,index:u64,arena:u64) -> u64:
+    node=node_at(s,index)
+    if load(s,node)!=1:
+        return 0
+    at=load(s,node+32)
+    size=load(s,node+40)
+    if at<128 or at>arena or size>arena-at:
+        return 0
+    return valid_utf8(s,80+at,size)
+
+def valid_frame(s:readbuf) -> u64:
+    if length(s)<1360 or load(s,0)!=REQUEST:
+        return 0
+    op=load(s,8)
+    if op<1 or op>3 or load(s,56)>1 or load(s,64)!=0 or load(s,72)!=0:
+        return 0
+    arena=load(s,16)
+    if arena<1280 or arena>length(s)-80:
+        return 0
+    if load(s,80)!=ARENA or load(s,88)!=arena or load(s,96)!=128 or load(s,104)!=111:
+        return 0
+    index=112
+    while index<208:
+        if byte(s,index)!=0:
+            return 0
+        index=index+1
+    if load(s,208)!=111 or load(s,232)!=17:
+        return 0
+    nodes=load(s,224)
+    if nodes<192 or nodes%8!=0 or nodes>arena-1088:
+        return 0
+    mode=node_at(s,0)
+    if load(s,mode)!=11 or load(s,mode+24)>1:
+        return 0
+    if string_valid(s,2,arena)==0 or string_valid(s,3,arena)==0:
+        return 0
+    if string_valid(s,4,arena)==0 or string_valid(s,6,arena)==0 or string_valid(s,15,arena)==0:
+        return 0
+    cursor=80+arena
+    index=0
+    while index<4:
+        size=load(s,24+index*8)
+        if size>length(s)-cursor or valid_utf8(s,cursor,size)==0:
+            return 0
+        cursor=cursor+size
+        index=index+1
+    if cursor!=length(s):
+        return 0
+    return 1
+
+def equal(s:readbuf,a:u64,b:u64,size:u64) -> u64:
+    i=0
+    while i<size:
+        if byte(s,a+i)!=byte(s,b+i):
+            return 0
+        i=i+1
+    return 1
+
+def constant_equal(s:readbuf,at:u64,value:u64,size:u64) -> u64:
+    i=0
+    while i<size:
+        if byte(s,at+i)!=((value>>(i*8))&255):
+            return 0
+        i=i+1
+    return 1
+
+def field_equal_tail(s:readbuf,field:u64,tail:u64) -> u64:
+    size=string_size(s,field)
+    if size!=load(s,24+tail*8):
+        return 0
+    return equal(s,string_at(s,field),tail_at(s,tail),size)
+
+def launch_guard(s:readbuf) -> u64:
+    size=string_size(s,15)
+    at=string_at(s,15)
+    if size==8 and constant_equal(s,at,LAUNCHED,8)==1:
+        return 0
+    if size==7 and constant_equal(s,at,PENDING,7)==1:
+        return 3
+    if size==13 and constant_equal(s,at,LAUNCH_F,8)==1 and constant_equal(s,at+8,AILED,5)==1:
+        return 3
+    return 4
+
+def host_guard(s:readbuf) -> u64:
+    if field_equal_tail(s,4,0)==0:
+        return 5
+    state=tail_at(s,1)
+    size=load(s,32)
+    while size>0 and byte(s,state+size-1)==47:
+        size=size-1
+    identity=string_at(s,2)
+    identity_size=string_size(s,2)
+    remote=string_at(s,6)
+    if string_size(s,6)!=size+6+identity_size:
+        return 5
+    if equal(s,remote,state,size)==0:
+        return 5
+    if constant_equal(s,remote+size,JOBS,6)==0:
+        return 5
+    if equal(s,remote+size+6,identity,identity_size)==0:
+        return 5
+    return 0
