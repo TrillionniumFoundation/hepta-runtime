@@ -118,6 +118,81 @@ def cases(work):
         yield name, one_endpoint(name, fields), "fixture", [], 2
 
 
+def cli_cases(work):
+    path = work / "cli-fixture.json"
+    path.write_text(json.dumps({
+        "version": 1,
+        "peers": {"fixture": {"endpoints": [{"transport": "wifi", "address": "127.0.0.1", "port": 1}]}},
+    }))
+    required = ["--inventory", str(path), "--peer", "fixture"]
+    for name, flags in (
+        ("help", ["--help"]), ("short-help", ["-h"]), ("abbrev-help", ["--he"]),
+        ("cluster-help", ["-hhh"]), ("cluster-unknown-after-help", ["-hhhx"]),
+        ("unknown-before-help", ["--wat", "--help"]), ("extra-before-help", ["pos", "-h"]),
+        ("help-before-error", ["--help", "--port=bad", "--p"]),
+        ("end-mark-after-help", ["-h", "--"]),
+    ):
+        yield "cli-" + name, path, flags, 0, False
+    for name, flags in (
+        ("no-args", []), ("only-positional", [str(path)]), ("only-empty", [""]),
+        ("required-before-extra", ["--wat", "other"]),
+        ("only-inventory", required[:2]), ("only-peer", required[2:]),
+        ("unknown-in-value", ["--inventory", "--unknown", "--help"]),
+        ("missing-value-before-help", ["--peer", "-h"]),
+        ("bad-integer-before-help", ["--port=bad", "-h"]),
+        ("missing-port-value", [*required, "--port"]),
+        ("port-before-flag", [*required, "--port", "--show"]),
+        ("port-before-end-options", [*required, "--port", "--", "22"]),
+        ("dash-not-port", [*required, "--port", "-", "--show"]),
+        ("negative-prefix-not-int", [*required, "--port", "-22x", "--show"]),
+        ("negative-fraction-not-int", [*required, "--port", "-.1", "--show"]),
+        ("unknown-dash-not-port", [*required, "--port", "-x", "--show"]),
+        ("both-modes", [*required, "--show", "--probe"]),
+        ("both-modes-reversed", [*required, "--probe", "--show"]),
+        ("explicit-error-before-conflict", [*required, "--show", "--probe="]),
+        ("positional", [*required, "--show", "extra"]),
+        ("empty-positional", [*required, "--show", ""]),
+        ("unknown-long", [*required, "--show", "--wat"]),
+        ("unknown-short", [*required, "--show", "-vx"]),
+        ("unknown-plus-positional", ["--a", *required, "b", "--show", "-x", "c"]),
+        ("end-options", [*required, "--show", "--", "--help", "extra"]),
+        ("ambiguous", [*required, "--p", "--help"]),
+        ("ambiguous-joined", [*required, "--p=hello", "--show"]),
+        ("all-long-ambiguous", ["--=😀", "--help"]),
+        ("help-explicit-empty", ["--help="]), ("short-help-explicit", ["-h=值"]),
+        ("cluster-equals", ["-hh="]), ("cluster-dash", ["-hh-flag"]),
+        ("cluster-dash-equals", ["-h-=x"]),
+        ("explicit-empty-show", [*required, "--show="]),
+        ("explicit-escaped-show", [*required, "--show='\"\t😀\u2028"]),
+        ("bad-utf8-repr", [*required, "--show=" + os.fsdecode(b"\xff\xc3")]),
+        ("bad-utf8-extra", [*required, "--show", os.fsdecode(b"\xff\xc3-\xf0\x9f\x98\x80")]),
+        ("long-positional", [*required, "--show", os.fsdecode(b"\xff" * 130000)]),
+        ("multiple-long-extras", [*required, "--show", "z" * 65536, "m" * 65536]),
+        ("large-empty-argv", [*required, "--show", *([""] * 1024)]),
+        ("unrecognized-option-with-newline", [*required, "--show", "--x\nq"]),
+        ("name-takes-option", [*required[:2], "--peer", "--bad mode", "--show"]),
+        ("negative-unicode-port-range", [*required, "--port", "-٣", "--show"]),
+    ):
+        yield "cli-" + name, path, flags, 2, False
+    for name, flags in (
+        ("abbreviations", ["--inv", str(path), "--pee", "fixture", "--sh"]),
+        ("joined-prefixes", [f"--i={path}", "--pe=fixture", "--por=123", "--s", "--v"]),
+        ("repeat-flags", [*required, "--show", "--show", "--verbose", "--verbose"]),
+        ("replace-required", ["--inventory=earlier", "--peer", "earlier", *required, "--show"]),
+        ("replace-range", [*required, "--port", "-22", "--port", "22", "--show"]),
+    ):
+        yield "cli-" + name, path, flags, 0, True
+
+
+def all_cases(work):
+    for name, path, peer, flags, expected in cases(work):
+        options = ([f"--inventory={path}", f"--peer={peer}", "--show"] if flags is None
+                   else ["--inventory", str(path), "--peer", peer, "--show", *flags])
+        before_open = ("peer-before-path", "port-before-path", "first-invalid-port")
+        yield name, path, options, expected, False if name in before_open else None
+    yield from cli_cases(work)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     for param in ("capsule", "original", "evidence"):
@@ -129,9 +204,7 @@ def main():
     capsule = args.capsule.resolve(strict=True)
     demand(sha(original) == support["fixture"]["ORIGINAL"], "frozen original does not match")
     results, mismatches = {}, []
-    for name, path, peer, flags, expected in cases(work):
-        options = ([f"--inventory={path}", f"--peer={peer}", "--show"] if flags is None
-                   else ["--inventory", str(path), "--peer", peer, "--show", *flags])
+    for name, path, options, expected, opens_inventory in all_cases(work):
         observations = []
         for arm, program in (("original", [sys.executable, "-I", "-S", "-B", str(original)]),
                              ("native", [str(capsule)])):
@@ -144,10 +217,12 @@ def main():
                                       (line.startswith("connect(") and "sa_family=AF_INET" in line)
                                       for trace in traces for line in trace.read_text().splitlines()),
                    f"{stem.name}: observation reached a network connection or fd handoff")
-            if name in ("peer-before-path", "port-before-path", "first-invalid-port"):
+            if opens_inventory is not None:
                 quoted_path = json.dumps(str(path))
-                demand(not any(f"openat(AT_FDCWD, {quoted_path}," in trace.read_text() for trace in traces),
-                       f"{stem.name}: admission attempted to open the inventory")
+                opens = sum(f"openat(AT_FDCWD, {quoted_path}," in line
+                            for trace in traces for line in trace.read_text().splitlines())
+                demand(opens == int(opens_inventory),
+                       f"{stem.name}: expected inventory opens {int(opens_inventory)}, got {opens}")
         a, b = observations
         exact = a == b and a[0] == expected
         if not exact:

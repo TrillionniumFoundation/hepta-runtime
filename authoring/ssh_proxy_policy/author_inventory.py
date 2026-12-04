@@ -12,6 +12,12 @@ from author import ROOT, WORD, bits, compile_new, tools
 from unicode_data import DECIMAL_ZEROES
 
 
+def decimal_table():
+    body = ["", "def initial_decimal_zeroes(w:mutbuf) -> u64:"]
+    body += [f"    put(w, DECIMAL_TABLE + {i * 8}, {cp})" for i, cp in enumerate(DECIMAL_ZEROES)]
+    return "\n".join(body + ["    return 0", ""])
+
+
 def error_tables():
     messages = {
         "PEER_NAME": "peer must be an exact inventory name",
@@ -101,12 +107,8 @@ def main():
     args = parser.parse_args()
     src = (ROOT / "native/serde_json.hepta").read_bytes()
     files = ("inventory_json.pseudo", "inventory_plan.pseudo",
-             "inventory_args.pseudo", "inventory_errors.pseudo")
-    pseudo = "\n".join((HERE / name).read_text() for name in files)
-    pseudo += "\ndef initial_decimal_zeroes(w:mutbuf) -> u64:\n"
-    pseudo += "".join(f"    put(w, HASH + {i * 8}, {codepoint})\n"
-                      for i, codepoint in enumerate(DECIMAL_ZEROES))
-    pseudo += "    return 0\n"
+             "inventory_args.pseudo", "argument_decimal.pseudo", "inventory_errors.pseudo")
+    pseudo = "\n".join((HERE / name).read_text() for name in files) + decimal_table()
     errors, error_source = error_tables()
     pseudo += error_source
     constants = {
@@ -124,7 +126,7 @@ def main():
         "K_TRUE": WORD("true"), "K_FALSE": WORD("false"), "K_NULL": WORD("null"),
         "K_NAN": WORD("NaN"), "K_INF": WORD("Infinity"), "DECODED": 8168,
         "ERROR_REPLY": WORD("HSINVE01"), "CONFIG_ERROR": WORD("HSINVE02"),
-        "ARG_REPLY": WORD("HSINVA01"), "ZERO_COUNT": len(DECIMAL_ZEROES),
+        "ARG_REPLY": WORD("HSINVA01"), "ZERO_COUNT": len(DECIMAL_ZEROES), "DECIMAL_TABLE": 11 << 20,
         "ERROR_CODE": 8112, "ERROR_AUX": 8120, "ERROR_OBJ": 8128,
         "DUP_START": 8136, "DUP_SIZE": 8144, "COMMA_POS": 8152, "UTF8_BOM": 12565487,
         "ERR_TABLE": (11 << 20) - 65536, "ERR_BUFFER": (10 << 20) + 262400,

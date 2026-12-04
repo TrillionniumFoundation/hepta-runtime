@@ -184,7 +184,7 @@ def prepare_native_proxy(folder, target, paths):
         inventory = source
         argv = (str(capsule), "--inventory", str(inventory), "--peer", peer)
     else:
-        argv = (str(capsule), str(source))
+        argv = (str(capsule), f"--native-typed-plan={source}")
     proxy_command = shlex.join(argv)
     require(proxy_command.isascii() and "%" not in proxy_command and "\n" not in proxy_command,
             "native proxy paths contain an unsupported OpenSSH expansion")

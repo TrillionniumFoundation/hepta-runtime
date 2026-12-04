@@ -10,7 +10,8 @@ import sys
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 from author import ROOT, WORD, bits, compile_new, tools
-from unicode_data import UNPRINTABLE_RANGES
+from author_inventory import decimal_table
+from unicode_data import DECIMAL_ZEROES, UNPRINTABLE_RANGES
 
 
 def encoded_literals():
@@ -33,9 +34,15 @@ def encoded_literals():
         "CLOSED": "endpoint closed before SSH banner",
         "TIMEOUT_TEXT": "timed out", "BANNER_TIMEOUT": "SSH banner deadline exceeded",
         "DUPLICATE": "duplicate JSON key: ",
-        "CLI_PORT": ("usage: ssh_transport.py [-h] --inventory INVENTORY --peer PEER [--port PORT]\n"
-                     "                        [--show | --probe] [--verbose]\n"
-                     "ssh_transport.py: error: argument --port: invalid int value: "),
+        "OPTION_HELP": "--help", "OPTION_HELP_BOTH": "-h/--help",
+        "OPTION_INVENTORY": "--inventory", "OPTION_PEER": "--peer", "OPTION_PORT": "--port",
+        "OPTION_SHOW": "--show", "OPTION_PROBE": "--probe", "OPTION_VERBOSE": "--verbose",
+        "CLI_ERROR": "ssh_transport.py: error: ",
+        "ARGUMENT": "argument ", "OPTION_SEPARATOR": ": ", "BAD_INT": "invalid int value: ",
+        "EXPECTED": "expected one argument", "IGNORED": "ignored explicit argument ",
+        "CONFLICT": "not allowed with argument ", "REQUIRED_ARGS": "the following arguments are required: ",
+        "AMBIGUOUS": "ambiguous option: ", "COULD_MATCH": " could match ",
+        "UNRECOGNIZED": "unrecognized arguments: ",
         "PATH_SEPARATOR": ": ",
         "FILE_REGULAR": "inventory must be a regular file",
         "FILE_OWNER": "inventory must be owned by this user/root and not group/world writable",
@@ -44,6 +51,10 @@ def encoded_literals():
         "PEER_NAME": "peer must be an exact inventory name",
         "PORT_RANGE": "port must be an integer between 1 and 65535",
     })
+    help_text = (HERE / "cli_help.txt").read_text()
+    values["USAGE"], _, _ = help_text.partition("\n\n")
+    values["USAGE"] += "\n"
+    values["HELP"] = help_text.removesuffix("\n")
     constants = {}
     encoded = b""
     for label, value in values.items():
@@ -51,9 +62,16 @@ def encoded_literals():
         constants["J_" + label] = len(encoded) * 65536 + len(raw)
         encoded += raw
     assert len(encoded) <= 4096
-    body = "\n".join(f"    put(w, TABLE + {i}, {int.from_bytes(encoded[i:i + 8], 'little')})"
-                     for i in range(0, len(encoded), 8))
-    return constants, "\ndef initial_literals(w:mutbuf) -> u64:\n" + body + "\n    return 0\n"
+    chunks = range(0, len(encoded), 384)
+    body = ["", "def initial_literals(w:mutbuf) -> u64:"]
+    body += [f"    setup_literals_{start}(w)" for start in chunks]
+    body += ["    return 0"]
+    for start in chunks:
+        body += ["", f"def setup_literals_{start}(w:mutbuf) -> u64:"]
+        for i in range(start, min(start + 384, len(encoded)), 8):
+            body.append(f"    put(w, TABLE + {i}, {int.from_bytes(encoded[i:i + 8], 'little')})")
+        body += ["    return 0"]
+    return constants, "\n".join(body + [""])
 
 
 def main():
@@ -68,6 +86,13 @@ def main():
         "REPR_TABLE": 16384, "REPR_COUNT": len(UNPRINTABLE_RANGES),
         "BEGIN": 24576, "ERROR_MAX": 263168, "ARG_MAX": 131072,
         "MIN_DURATION": bits(0.05), "MAX_DURATION": bits(60.0),
+        "CLI_REQUEST": WORD("HSPCLQ01"), "CLI_REPLY": WORD("HSPCLP01"),
+        "CLI_HEADER": 16, "CLI_REPLY_HEADER": 56, "CLI_MAX_RAW": (2**32 - 1 - 4096) // 6,
+        "DECIMAL_TABLE": 8192,
+        "ZERO_COUNT": len(DECIMAL_ZEROES), "NONE": 2**64 - 1,
+        "CLI_PATH": 9000, "CLI_PEER": 9008, "CLI_PORT": 9016, "CLI_MODE": 9024, "CLI_VERBOSE": 9032,
+        "A_HELP": 1, "A_INVENTORY": 2, "A_PEER": 4, "A_PORT": 8,
+        "A_SHOW": 16, "A_PROBE": 32, "A_VERBOSE": 64, "UNKNOWN_OPTION": 128, "END_OPTIONS": 256,
         **literals,
     }
     assert len(UNPRINTABLE_RANGES) * 8 <= 8192
@@ -80,8 +105,9 @@ def main():
         for i, (a, b) in enumerate(UNPRINTABLE_RANGES[start:start + 48], start):
             initialization += f"    put(w, REPR_TABLE + {i * 8}, {(a << 32) | b})\n"
         initialization += "    return 0\n"
-    pseudo = "\n".join((HERE / name).read_text()
-                       for name in ("diagnostics.pseudo", "diagnostic_repr.pseudo")) + initialization
+    pseudo = "\n".join((HERE / name).read_text() for name in (
+        "diagnostics.pseudo", "diagnostic_repr.pseudo", "cli.pseudo", "argument_decimal.pseudo",
+    )) + initialization + decimal_table()
     src = (ROOT / "native/serde_json.hepta").read_bytes()
     raw, _, proof = compile_new(tools(args.hepta), src,
                                   {"load": "f21", "get": "f14", "put": "f15", "float_text": "f16"},

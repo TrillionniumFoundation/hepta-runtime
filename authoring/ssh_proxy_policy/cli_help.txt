@@ -1,0 +1,18 @@
+usage: ssh_transport.py [-h] --inventory INVENTORY --peer PEER [--port PORT]
+                        [--show | --probe] [--verbose]
+
+Select a trusted peer endpoint and pass its TCP socket to OpenSSH. Use with
+ProxyUseFdpass=yes. This program never relays application bytes, performs SSH
+authentication, scans networks, or caches a selected transport. Python 3.8+;
+Linux and macOS. Inventory files must be owned by this user or root, be
+regular non-symlink files, and not be group/world writable.
+
+options:
+  -h, --help            show this help message and exit
+  --inventory INVENTORY
+  --peer PEER
+  --port PORT           override each endpoint port (e.g. OpenSSH %p)
+  --show                show validated ordered endpoints; no connections
+  --probe               select a reachable endpoint, report JSON, then close
+                        it
+  --verbose             write proxy selection diagnostics to stderr

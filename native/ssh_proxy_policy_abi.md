@@ -138,10 +138,28 @@ concurrent-file-change, peer and port-range rejections respectively. Kind 10
 renders the HIA inventory diagnostic; a structural error's short message
 prefix can extend slightly beyond the admitted bytes. The total payload is
 still bounded to 256 KiB plus 1 KiB; an individual argv field is bounded
-to 128 KiB. Mode 3 renders an invalid integer's raw CLI diagnostic for the
-original selector name; its only payload is the original port token.
-Malformed frames and insufficient capacity publish nothing. Successful
-outputs are newline terminated; only mode 3 outputs text instead of JSON.
+to 128 KiB. Retained mode 3 renders a standalone invalid integer diagnostic;
+the public argv entry below handles the same diagnostic with option precedence.
+Malformed frames and insufficient capacity publish nothing to the output buffer.
+
+### Public CLI argv entry
+
+The diagnostic image also accepts `HSPCLQ01` followed by the argument count
+(not including argv[0]), then one `(offset, byte length)` pair per argument.
+Offsets index the full input and the payload contains exactly the listed
+strings in order, each with a single terminating NUL. All words are little
+endian u64. The capsule copies argv without classifying any public option.
+HIA checks the frame, applies exact/abbreviated options, converts the port,
+handles repeat/conflict and help precedence, and emits the original plain
+`ssh_transport.py` help/error text without opening an inventory.
+
+The reply is `HSPCLP01` and six words: status (0 parsed, 1 help, 2 command
+error), path offset, peer offset, port (same sentinel values as the inventory
+owner), mode (0 fd-pass, 1 show, 2 probe), and verbose flag. A successful parse
+has only the 56-byte header; help/error add the exact newline-terminated
+wire for stdout/stderr. Offsets may start within an argument for `--name=value`.
+The workspace needs 24 KiB plus six times the argv payload size and 2 KiB
+for text, covering escape expansion without reducing the kernel argv limit.
 
 ## Build and scope
 
@@ -186,10 +204,11 @@ Show admits and sorts the inventory but makes no connections. Probe opens
 the selected socket, writes its report on stdout and closes it without an FD
 transfer. Default and verbose modes require OpenSSH's Unix fd-pass stdout;
 verbose mode and interface warnings write reports on stderr. A successful
-fallback without a warning stays quiet by default. The earlier single
-positional typed-plan input remains a private qualification arm. Exact
-Python argparse help and general option grammar, every malformed-inventory
-message and every platform's system diagnostic text are not qualified.
+fallback without a warning stays quiet by default. The explicit single argument `--native-typed-plan=PATH` retains the private
+typed-plan qualification arm without treating public positionals as files.
+Help and CLI errors match the captured plain, default-width CPython 3.14 wire;
+argparse TTY color, custom-width layout, other interpreter resource limits,
+and other platforms' system diagnostics are not covered.
 
 `tests/hia_native/test_ssh_proxy_inventory.py` and `test_ssh_proxy_policy.py`
 exercise the actual standalone ELFs with the independent original selector.

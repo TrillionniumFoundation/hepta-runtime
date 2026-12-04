@@ -1,4 +1,6 @@
 def diagnostics(s:readbuf, o:mutbuf, w:mutbuf) -> u32:
+    if length(s) >= 8 and load(s, 0) == CLI_REQUEST:
+        return cli(s, o, w)
     if length(s) < HEADER or load(s, 0) != REQUEST or load(s, 56) > 64:
         return INVALID
     mode = load(s, 8)
@@ -13,7 +15,8 @@ def diagnostics(s:readbuf, o:mutbuf, w:mutbuf) -> u32:
         if mode == 3:
             if length(s) > HEADER + ARG_MAX:
                 return INVALID
-            end = cli_port_error(s, w)
+            p = literal(w, option_error(w, A_PORT), J_BAD_INT)
+            end = python_repr(s, w, p, HEADER, length(s) - HEADER, False)
         else:
             if valid_report(s, mode) == False:
                 return INVALID
@@ -145,10 +148,6 @@ def admission_error(kind:u64) -> u64:
     if kind == 8:
         return J_PEER_NAME
     return J_PORT_RANGE
-
-def cli_port_error(s:readbuf, w:mutbuf) -> u64:
-    p = literal(w, BEGIN, J_CLI_PORT)
-    return python_repr(s, w, p, HEADER, length(s) - HEADER, False)
 
 def peer(s:readbuf, w:mutbuf, p:u64) -> u64:
     return quote(s, w, peer_label(w, p), 64, load(s, 56), False)
