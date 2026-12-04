@@ -112,7 +112,10 @@ class HistoricalInputControls(unittest.TestCase):
         helper = json.loads((ROOT / prepare.HELPER_PRODUCT_MAP).read_bytes())
         cwd = json.loads((ROOT / prepare.OPERATOR_CWD_MAP).read_bytes())
         main = json.loads((ROOT / prepare.MAIN_PRODUCT_MAP).read_bytes())
-        for name in [prepare.MAIN_PRODUCT_MAP, *main["files"], prepare.OPERATOR_CWD_MAP, *cwd["files"], *mapping["files"], prepare.MAP, prepare.SELF, prepare.PRODUCT_MAP,
+        for name in [prepare.OWNER_CONTROLS_WORKFLOW_RELATION,
+                     prepare.OWNER_REFERENCE, prepare.TUPLE_SOURCE_MAP, prepare.INSTALLED_SELECTOR,
+                     prepare.LAUNCH_PRODUCT_MAP, *prepare.LAUNCH_PRODUCT_FILES,
+                     prepare.MAIN_PRODUCT_MAP, *main["files"], prepare.OPERATOR_CWD_MAP, *cwd["files"], *mapping["files"], prepare.MAP, prepare.SELF, prepare.PRODUCT_MAP,
                      prepare.HELPER_PRODUCT_MAP, *product["files"], *helper["files"],
                      prepare.CATALOG, prepare.CATALOG_REFERENCE,
                      prepare.CATALOG_TESTS, prepare.CATALOG_TESTS_REFERENCE]:
@@ -123,6 +126,16 @@ class HistoricalInputControls(unittest.TestCase):
         # even when this test is invoked from the separately frozen helper tree.
         restored, _ = prepare.historical_products(ROOT)
         for name, previous in restored.items():
+            (self.source / name).write_bytes(previous)
+        # Keep both native selectors on the same reviewed historical pair.
+        tuple_inputs, _ = prepare.historical_native_tuple_source(ROOT)
+        (self.source / prepare.INSTALLED_SELECTOR).write_bytes(tuple_inputs[prepare.INSTALLED_SELECTOR])
+        # Keep the original controls on their original complete b304384 tuple.
+        main_files, _ = prepare.historical_main_composition(ROOT)
+        for name, previous in main_files.items():
+            if name in main["files"]:
+                for edit in main["files"][name]["edits"]:
+                    previous = previous.replace(edit["historical"].encode(), edit["current"].encode())
             (self.source / name).write_bytes(previous)
         (self.source / "native").mkdir()
         (self.source / "native/fixture.hepta").write_text("fixture source; never executed\n")
@@ -1020,6 +1033,230 @@ class MainCompositionInputControls(unittest.TestCase):
             prepare.verify_source_map(self.source, output, evidence)
 
 
+class LaunchObservationInputControls(unittest.TestCase):
+    """One new full tuple has an exact inverse into the unchanged old roots."""
+
+    def setUp(self):
+        HistoricalInputControls.setUp(self)
+        self.names = tuple(dict.fromkeys((*prepare.MAIN_PRODUCT_FILES, *prepare.LAUNCH_PRODUCT_FILES)))
+        self.relation = json.loads((ROOT / prepare.LAUNCH_PRODUCT_MAP).read_bytes())
+        self.main = json.loads((ROOT / prepare.MAIN_PRODUCT_MAP).read_bytes())
+        # Complete the fixed directory domain with inert fixture members.
+        # Selected inputs always retain the actual complete repository bytes.
+        for directory, entries in self.relation["directory_entries"].items():
+            parent = self.source / directory
+            parent.mkdir(parents=True, exist_ok=True)
+            for name in entries:
+                path = parent / name
+                if not path.exists():
+                    path.write_bytes(b"")
+        self.current = {name: (ROOT / name).read_bytes() for name in self.names}
+        # These original controls keep their complete fb558 selector preimage;
+        # the separately loaded tuple controls exercise the new actual pair.
+        tuple_inputs, _ = prepare.historical_native_tuple_source(ROOT)
+        self.current.update({name: value for name, value in tuple_inputs.items() if name in self.current})
+        self.restore_current()
+        self.previous, self.receipt = prepare.historical_main_composition(self.source)
+
+    def restore_current(self):
+        for name, raw in self.current.items():
+            path = self.source / name
+            path.write_bytes(raw)
+            path.chmod(0o644)
+
+    def test_complete_new_tuple_maps_to_the_same_unchanged_frozen_roots(self):
+        before = prepare.snapshot(self.source)
+        self.assertEqual(self.receipt["source_pair"], "current-fb5584f")
+        self.assertEqual(self.receipt["current_product_source_commit"],
+                         "fb5584f91188190c68c9eb3bab598202f514da4c")
+        self.assertEqual(self.receipt["relation_current_product_source_commit"],
+                         "b304384adc70cfd61b542732d1d5f886f573deef")
+        self.assertEqual(self.receipt["historical_input_commit"],
+                         "bb0737776df39df6348e33ae2ed18a8bd6f16c16")
+        self.assertEqual(set(self.previous), set(self.names))
+        for name, raw in self.previous.items():
+            expected = (self.main["files"][name] if name in self.main["files"]
+                        else self.relation["files"][name])["historical_input"]
+            self.assertEqual({**prepare.pin(raw), "mode": 0o644}, expected)
+        self.assertEqual(prepare.snapshot(self.source), before)
+        self.assertEqual(self.receipt["relation"], prepare.MAIN_PRODUCT_MAP_PIN)
+        for record in (self.receipt, self.receipt["launch_observation_input_relation"]):
+            self.assertTrue(record["historical_admission_only"])
+            for flag in ("current_product_qualified", "current_workflow_qualified",
+                         "historical_pass_relabelled", "production_activated"):
+                self.assertFalse(record[flag])
+
+    def test_complete_copy_and_terminal_verification_keep_all_bytes_and_modes(self):
+        before = prepare.snapshot(self.source)
+        output, evidence = self.base / "new-input", self.base / "new-evidence"
+        receipt = prepare.normalize_source(self.source, output, evidence)
+        self.assertEqual(prepare.verify_source_map(self.source, output, evidence), receipt)
+        self.assertEqual(prepare.snapshot(self.source), before)
+        for name, raw in self.previous.items():
+            self.assertEqual((output / name).read_bytes(), raw)
+            self.assertEqual((output / name).stat().st_mode & 0o777, 0o644)
+        self.assertEqual((output / "native/fixture.hepta").read_bytes(),
+                         (self.source / "native/fixture.hepta").read_bytes())
+        target = output / "src/native_observation.rs"
+        target.write_bytes(target.read_bytes() + b"\n")
+        with self.assertRaisesRegex(ValueError, "complete inventory changed"):
+            prepare.verify_source_map(self.source, output, evidence)
+
+    def test_original_current_and_retained_profiles_remain_exact_and_distinct(self):
+        for name, row in self.relation["files"].items():
+            raw = self.current[name]
+            for edit in reversed(row["edits"]):
+                raw = raw.replace(edit["current"].encode(), edit["historical"].encode())
+            (self.source / name).write_bytes(raw)
+        previous, receipt = prepare.historical_main_composition(self.source)
+        self.assertEqual(previous, self.previous)
+        self.assertEqual(receipt["source_pair"], "current-b304384")
+        for name, raw in previous.items():
+            (self.source / name).write_bytes(raw)
+        retained, receipt = prepare.historical_main_composition(self.source)
+        self.assertEqual(retained, self.previous)
+        self.assertEqual(receipt["source_pair"], "retained-bb07377")
+
+    def test_all_sixty_two_partial_new_previous_tuples_are_refused(self):
+        names = prepare.LAUNCH_PRODUCT_FILES
+        previous = {}
+        for name, row in self.relation["files"].items():
+            raw = self.current[name]
+            for edit in reversed(row["edits"]):
+                raw = raw.replace(edit["current"].encode(), edit["historical"].encode())
+            previous[name] = raw
+        for selected in range(1, (1 << len(names)) - 1):
+            self.restore_current()
+            for index, name in enumerate(names):
+                if selected & (1 << index):
+                    (self.source / name).write_bytes(previous[name])
+            with self.subTest(selected=selected):
+                with self.assertRaisesRegex(ValueError, "complete frozen relation"):
+                    prepare.historical_main_composition(self.source)
+
+    def test_each_complete_source_byte_mode_missing_path_and_alias_is_refused(self):
+        for name in self.names:
+            target = self.source / name
+            for kind in ("bytes", "mode", "missing", "symlink"):
+                self.restore_current()
+                if kind == "bytes":
+                    target.write_bytes(self.current[name] + b"\n")
+                elif kind == "mode":
+                    target.chmod(0o600)
+                else:
+                    target.unlink()
+                    if kind == "symlink":
+                        held = self.base / "untrusted-alias"
+                        held.write_bytes(self.current[name])
+                        target.symlink_to(held)
+                with self.subTest(name=name, kind=kind):
+                    with self.assertRaises(ValueError):
+                        prepare.historical_main_composition(self.source)
+                if target.is_symlink():
+                    target.unlink()
+                target.write_bytes(self.current[name])
+                target.chmod(0o644)
+
+    def test_preexisting_added_or_deleted_parent_member_is_refused(self):
+        for directory in prepare.LAUNCH_SOURCE_DIRECTORIES:
+            parent = self.source / directory
+            added = parent / "unreviewed-source-member"
+            added.write_bytes(b"unbound")
+            with self.subTest(directory=directory, kind="added"):
+                with self.assertRaisesRegex(ValueError, "directory membership differs"):
+                    prepare.historical_main_composition(self.source)
+            added.unlink()
+            removed = next(path for path in parent.iterdir()
+                           if path.is_file() and path.read_bytes() == b"")
+            held = self.base / "removed-member"
+            removed.rename(held)
+            with self.subTest(directory=directory, kind="deleted"):
+                with self.assertRaisesRegex(ValueError, "directory membership differs"):
+                    prepare.historical_main_composition(self.source)
+            held.rename(removed)
+
+    def test_existing_excluded_python_caches_do_not_expand_the_source_domain(self):
+        before = prepare.snapshot(self.source)
+        for directory in prepare.LAUNCH_SOURCE_DIRECTORIES:
+            parent = self.source / directory
+            (parent / "__pycache__").mkdir()
+            (parent / "__pycache__/ignored.pyc").write_bytes(b"not source; never imported")
+            (parent / "ignored.pyc").write_bytes(b"not source; never imported")
+        self.assertEqual(prepare.historical_main_composition(self.source)[0], self.previous)
+        self.assertEqual(prepare.snapshot(self.source), before)
+
+    def test_both_ledgers_are_fixed_including_path_scope_and_old_roots(self):
+        for name in (prepare.MAIN_PRODUCT_MAP, prepare.LAUNCH_PRODUCT_MAP):
+            path = self.source / name
+            original = path.read_bytes()
+            for field in ("historical_input_commit", "files-add", "files-delete", "current-self-description"):
+                value = json.loads(original)
+                if field == "historical_input_commit":
+                    value[field] = "0" * 40
+                elif field == "files-add":
+                    value["files"]["src/unreviewed.rs"] = next(iter(value["files"].values()))
+                elif field == "files-delete":
+                    del value["files"][next(iter(value["files"]))]
+                else:
+                    row = next(iter(value["files"].values()))
+                    row["current"]["sha256"] = "0" * 64
+                path.write_text(json.dumps(value))
+                with self.subTest(name=name, field=field):
+                    with self.assertRaisesRegex(ValueError, "complete frozen .* input relation changed"):
+                        prepare.historical_main_composition(self.source)
+                path.write_bytes(original)
+            path.chmod(0o600)
+            with self.assertRaisesRegex(ValueError, "complete frozen .* input relation changed"):
+                prepare.historical_main_composition(self.source)
+            path.chmod(0o644)
+
+    def test_each_new_input_and_ledger_drift_is_refused_at_terminal_readback(self):
+        reader = prepare._main_source_content
+        for name in (prepare.LAUNCH_PRODUCT_MAP, *prepare.LAUNCH_PRODUCT_FILES):
+            target = self.source / name
+            original = target.read_bytes()
+            for kind in ("bytes", "mode"):
+                changed = False
+                def capture(root, selected):
+                    nonlocal changed
+                    value = reader(root, selected)
+                    if not changed and selected == prepare.LAUNCH_PRODUCT_FILES[-1]:
+                        changed = True
+                        if kind == "bytes":
+                            target.write_bytes(original + b"\n")
+                        else:
+                            target.chmod(0o600)
+                    return value
+                with self.subTest(name=name, kind=kind):
+                    with mock.patch.object(prepare, "_main_source_content", capture):
+                        with self.assertRaisesRegex(ValueError, "terminal readback"):
+                            prepare.historical_main_composition(self.source)
+                self.assertTrue(changed)
+                target.write_bytes(original)
+                target.chmod(0o644)
+
+    def test_invalid_current_tuple_is_refused_before_a_historical_copy_exists(self):
+        (self.source / "src/native_observation.rs").write_bytes(b"unknown source")
+        output, evidence = self.base / "refused-output", self.base / "refused-evidence"
+        with self.assertRaisesRegex(ValueError, "complete frozen relation"):
+            prepare.normalize_source(self.source, output, evidence)
+        self.assertFalse(output.exists())
+        self.assertFalse(evidence.exists())
+
+    def test_current_trigger_expansion_has_the_exact_original_workflow_inverse(self):
+        name = ".github/workflows/hia-historical-source-custody.yml"
+        restored = prepare.historical_workflows(ROOT)
+        self.assertEqual(prepare.pin(restored[name]), {
+            "bytes": 3107, "git_blob": "251cc77c096d29368444ddf68a083b2ea0e1da5f",
+            "sha256": "4ceee84312de1de811b0772b4638514064d69da692ee197492fd4e84f3580913"})
+        workflow = (ROOT / name).read_text()
+        for path in (prepare.SELF, prepare.MAP, prepare.MAIN_PRODUCT_MAP, prepare.LAUNCH_PRODUCT_MAP,
+                     ".github/scripts/test_hia_native_prepare.py"):
+            self.assertEqual(workflow.count("      - '" + path + "'\n"), 2)
+        self.assertIn("    timeout-minutes: 10\n", workflow)
+        self.assertEqual(workflow.count("      - name:"), 6)
+
+
 class SourceModuleCacheControls(unittest.TestCase):
     """Real valid caches execute under the old loader but not these two imports."""
 
@@ -1111,6 +1348,272 @@ loaded = module.load_prepare(source)
 assert loaded.SELF == '.github/scripts/hia_native_prepare.py'
 assert callable(loaded.verify_source_map) and not hasattr(loaded, 'CACHE_EXECUTED')
 """)
+
+
+class RetainedOwnerInputControls(unittest.TestCase):
+    def setUp(self):
+        self.temporary = tempfile.TemporaryDirectory(prefix="hia-retained-owner-")
+        self.addCleanup(self.temporary.cleanup)
+        self.root = Path(self.temporary.name)
+        self.source = self.root / "source"
+        for name in (prepare.SELF, prepare.OWNER_REFERENCE):
+            path = self.source / name
+            path.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(ROOT / name, path)
+
+    def test_complete_fixed_reference_and_current_coordinator_stay_distinct(self):
+        before = prepare.snapshot(self.source)
+        restored, receipt = prepare.historical_owner_source(self.source)
+        self.assertEqual(restored, {prepare.SELF: (ROOT / prepare.OWNER_REFERENCE).read_bytes()})
+        self.assertEqual(receipt["historical_execution_owner"], {"path": prepare.SELF,
+                         **prepare.OWNER_REFERENCE_PIN})
+        self.assertNotEqual(receipt["current_coordinator"]["sha256"],
+                            receipt["historical_execution_owner"]["sha256"])
+        self.assertEqual(set(receipt["preserved_execution_members"]), set(prepare.OWNER_EXECUTION_MEMBERS))
+        self.assertTrue(receipt["historical_admission_only"])
+        for key in ("native_or_rust_executed", "current_product_qualified", "current_workflow_qualified",
+                    "historical_pass_relabelled", "production_activated"):
+            self.assertFalse(receipt[key])
+        self.assertEqual(prepare.snapshot(self.source), before)
+
+    def test_complete_reference_byte_and_mode_drift_are_refused(self):
+        path = self.source / prepare.OWNER_REFERENCE
+        original = path.read_bytes()
+        path.write_bytes(original + b"\n")
+        with self.assertRaisesRegex(ValueError, "reference bytes or mode"):
+            prepare.historical_owner_source(self.source)
+        path.write_bytes(original)
+        path.chmod(0o755)
+        with self.assertRaisesRegex(ValueError, "reference bytes or mode"):
+            prepare.historical_owner_source(self.source)
+
+    def test_unknown_current_source_cannot_fall_back_to_the_reference(self):
+        path = self.source / prepare.SELF
+        path.write_bytes(path.read_bytes() + b"\n# unknown current source\n")
+        with self.assertRaisesRegex(ValueError, "coordinator differs"):
+            prepare.historical_owner_source(self.source)
+
+    def test_changed_current_owner_logic_cannot_be_projected_to_old_logic(self):
+        path = self.source / prepare.SELF
+        raw = path.read_bytes()
+        before, after = b"def proc_table():\n    result = {}", b"def proc_table():\n    result = {123: {}}"
+        self.assertEqual(raw.count(before), 1)
+        path.write_bytes(raw.replace(before, after))
+        spec = importlib.util.spec_from_file_location("changed_owner_fixture", path)
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        with self.assertRaisesRegex(ValueError, "execution differs"):
+            module.historical_owner_source(self.source)
+
+    def test_redirected_or_hardlinked_reference_is_refused(self):
+        path = self.source / prepare.OWNER_REFERENCE
+        outside = self.root / "outside.txt"
+        outside.write_bytes(path.read_bytes())
+        path.unlink()
+        path.symlink_to(outside)
+        with self.assertRaisesRegex(ValueError, "missing or redirected"):
+            prepare.historical_owner_source(self.source)
+        path.unlink()
+        path.hardlink_to(outside)
+        with self.assertRaisesRegex(ValueError, "single-link"):
+            prepare.historical_owner_source(self.source)
+
+    def test_late_same_length_reference_replacement_is_reread(self):
+        path = self.source / prepare.OWNER_REFERENCE
+        raw = path.read_bytes()
+        delegate = prepare._owner_execution_members
+        calls = []
+
+        def mutate_after_members(data):
+            value = delegate(data)
+            calls.append(True)
+            if len(calls) == 2:
+                path.write_bytes(bytes([raw[0] ^ 1]) + raw[1:])
+            return value
+
+        with mock.patch.object(prepare, "_owner_execution_members", side_effect=mutate_after_members):
+            with self.assertRaisesRegex(ValueError, "terminal complete readback"):
+                prepare.historical_owner_source(self.source)
+
+    def test_late_parent_directory_change_is_reread(self):
+        delegate = prepare._owner_execution_members
+        calls = []
+
+        def mutate_parent(data):
+            value = delegate(data)
+            calls.append(True)
+            if len(calls) == 2:
+                (self.source / "tests/fixtures/unexpected").write_bytes(b"late directory member")
+            return value
+
+        with mock.patch.object(prepare, "_owner_execution_members", side_effect=mutate_parent):
+            with self.assertRaisesRegex(ValueError, "terminal complete readback"):
+                prepare.historical_owner_source(self.source)
+
+
+def load_tests(loader, tests, pattern):
+    suites = [tests]
+    for name in ("test_hia_native_tuple_source", "test_hia_owner_controls_workflow"):
+        path = ROOT / "tests/fixtures" / (name + ".py")
+        spec = importlib.util.spec_from_file_location(name + "_controls", path)
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        suites.append(loader.loadTestsFromModule(module))
+    return unittest.TestSuite(suites)
+
+
+class RetainedOwnerControlSourceControls(unittest.TestCase):
+    def setUp(self):
+        self.temporary = tempfile.TemporaryDirectory(prefix="hia-owner-control-source-")
+        self.addCleanup(self.temporary.cleanup)
+        self.root = Path(self.temporary.name)
+        self.source = self.root / "source"
+        self.output = self.root / "owner-controls"
+        for name in (prepare.SELF, prepare.OWNER_REFERENCE):
+            path = self.source / name
+            path.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(ROOT / name, path)
+        self.payload = self.source / "scripts/unchanged-control.py"
+        self.payload.parent.mkdir(parents=True)
+        self.payload.write_bytes(bytes(range(256)) * 17 + b"\x00\xffcomplete final bytes\n")
+        self.payload.chmod(0o755)
+        zero = self.source / "native/empty-input"
+        zero.parent.mkdir()
+        zero.write_bytes(b"")
+        zero.chmod(0o640)
+
+    def test_complete_copy_changes_only_fixed_owner_and_preserves_every_test_byte(self):
+        before = prepare.snapshot(self.source)
+        original = self.payload.read_bytes()
+        receipt = prepare.materialize_owner_controls(self.source, self.output)
+        expected = dict(before)
+        retained = (self.source / prepare.OWNER_REFERENCE).read_bytes()
+        expected[prepare.SELF] = {**prepare.pin(retained), "mode": 0o644}
+        self.assertEqual(prepare.snapshot(self.output), expected)
+        self.assertEqual(receipt["current_files"], before)
+        self.assertEqual(receipt["control_input_files"], expected)
+        self.assertEqual(receipt["changed_files"], [prepare.SELF])
+        self.assertEqual((self.output / prepare.SELF).read_bytes(), retained)
+        self.assertEqual((self.output / "scripts/unchanged-control.py").read_bytes(), original)
+        self.assertEqual(self.output.stat().st_mode & 0o777, 0o700)
+        self.assertEqual(prepare.snapshot(self.source), before)
+        for name in expected:
+            self.assertEqual((self.output / name).stat().st_nlink, 1)
+            self.assertNotEqual((self.output / name).stat().st_ino, (self.source / name).stat().st_ino)
+        self.assertTrue(receipt["source_transport_only"] and receipt["control_fixture_only"])
+        for key in ("tests_executed", "native_or_rust_executed", "current_product_qualified",
+                    "current_workflow_qualified", "historical_pass_relabelled", "production_activated"):
+            self.assertIs(receipt[key], False)
+
+    def test_real_cli_materializes_source_without_executing_payload(self):
+        marker = self.root / "must-not-run"
+        self.payload.write_text("from pathlib import Path\nPath(" + repr(str(marker)) + ").touch()\n")
+        result = subprocess.run([sys.executable, "-I", "-B", str(LAUNCHER), "owner-controls",
+                                 "--source", str(self.source), "--output", str(self.output)],
+                                stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=10)
+        self.assertEqual(result.returncode, 0, result.stderr.decode())
+        value = json.loads(result.stdout)
+        self.assertEqual(value["status"], "OWNER_CONTROL_SOURCE_MATERIALIZED")
+        self.assertFalse(marker.exists())
+        self.assertFalse(value["native_or_rust_executed"])
+        self.assertEqual(prepare.snapshot(self.output), value["control_input_files"])
+
+    def test_existing_nested_and_redirected_outputs_are_refused(self):
+        self.output.mkdir()
+        (self.output / "keep").write_bytes(b"existing output stays intact")
+        alias = self.root / "redirected"
+        alias.symlink_to(self.root, target_is_directory=True)
+        for output in (self.output, self.source / "nested-output", alias / "fresh-output"):
+            with self.subTest(output=output), self.assertRaisesRegex(ValueError, "fresh independent"):
+                prepare.materialize_owner_controls(self.source, output)
+        self.assertEqual((self.output / "keep").read_bytes(), b"existing output stays intact")
+        self.assertFalse((self.source / "nested-output").exists())
+
+    def test_source_symbolic_link_is_refused_before_output(self):
+        target = self.root / "real-payload"
+        self.payload.rename(target)
+        self.payload.symlink_to(target)
+        with self.assertRaises(ValueError):
+            prepare.materialize_owner_controls(self.source, self.output)
+        self.assertFalse(self.output.exists())
+
+    def test_source_hardlink_is_refused_before_output(self):
+        (self.root / "payload-alias").hardlink_to(self.payload)
+        with self.assertRaisesRegex(ValueError, "single-link"):
+            prepare.materialize_owner_controls(self.source, self.output)
+        self.assertFalse(self.output.exists())
+
+    def test_changed_retained_reference_cannot_materialize_a_control_source(self):
+        target = self.source / prepare.OWNER_REFERENCE
+        raw = target.read_bytes()
+        target.write_bytes(raw[:-1] + bytes((raw[-1] ^ 1,)))
+        with self.assertRaisesRegex(ValueError, "reference bytes or mode"):
+            prepare.materialize_owner_controls(self.source, self.output)
+        self.assertFalse(self.output.exists())
+
+    def test_late_current_source_bytes_are_reread(self):
+        original = prepare._main_source_content
+        changed = False
+        def mutate(root, name):
+            nonlocal changed
+            result = original(root, name)
+            if Path(root) == self.source and name == "scripts/unchanged-control.py" and not changed:
+                changed = True
+                self.payload.write_bytes(self.payload.read_bytes() + b"changed after copy read")
+            return result
+        with mock.patch.object(prepare, "_main_source_content", side_effect=mutate):
+            with self.assertRaisesRegex(ValueError, "source changed at terminal"):
+                prepare.materialize_owner_controls(self.source, self.output)
+        self.assertTrue(changed)
+
+    def test_late_same_bytes_rewrite_changes_physical_source_custody(self):
+        original = prepare._main_source_content
+        changed = False
+        def rewrite(root, name):
+            nonlocal changed
+            result = original(root, name)
+            if Path(root) == self.source and name == "scripts/unchanged-control.py" and not changed:
+                changed = True
+                raw = self.payload.read_bytes()
+                replacement = self.payload.with_name("replacement")
+                replacement.write_bytes(raw)
+                replacement.chmod(0o755)
+                replacement.replace(self.payload)
+            return result
+        with mock.patch.object(prepare, "_main_source_content", side_effect=rewrite):
+            with self.assertRaisesRegex(ValueError, "source changed at terminal|retained input changed"):
+                prepare.materialize_owner_controls(self.source, self.output)
+        self.assertTrue(changed)
+
+    def test_complete_output_readback_rejects_late_byte_corruption(self):
+        original = prepare.snapshot
+        changed = False
+        def corrupt(root):
+            nonlocal changed
+            if Path(root) == self.output and not changed:
+                changed = True
+                target = self.output / "scripts/unchanged-control.py"
+                raw = target.read_bytes()
+                target.write_bytes(raw[:-1] + bytes((raw[-1] ^ 1,)))
+            return original(root)
+        with mock.patch.object(prepare, "snapshot", side_effect=corrupt):
+            with self.assertRaisesRegex(ValueError, "complete owner-control output bytes or modes"):
+                prepare.materialize_owner_controls(self.source, self.output)
+        self.assertTrue(changed)
+
+    def test_output_hardlink_with_identical_bytes_cannot_pass_custody(self):
+        original = prepare.snapshot
+        linked = False
+        def alias(root):
+            nonlocal linked
+            if Path(root) == self.output and not linked:
+                linked = True
+                (self.root / "output-alias").hardlink_to(self.output / "scripts/unchanged-control.py")
+            return original(root)
+        with mock.patch.object(prepare, "snapshot", side_effect=alias):
+            with self.assertRaisesRegex(ValueError, "single-link"):
+                prepare.materialize_owner_controls(self.source, self.output)
+        self.assertTrue(linked)
 
 
 if __name__ == "__main__":

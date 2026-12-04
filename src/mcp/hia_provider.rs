@@ -758,6 +758,29 @@ enum PendingReason<'a> {
 	ObservationUnavailable(&'a str),
 }
 
+fn owner_state_flags(raw: &Value) -> u8 {
+	// A durable identity may precede remote mkdir. A lost launch acknowledgement
+	// is `launch_unknown`, and the first response has no status observation.
+	// Preserve the existing three-bit native pending frame; its final bit now
+	// covers every owner observation that lacks a confirmed launched state.
+	let uncertain_owner =
+		raw["job"]["launch_state"] != "launched"
+			|| raw["launch"]["outcome"] == "unknown"
+			|| raw["status"]["status_authoritative"] == false
+			|| matches!(
+				raw["status"]["state"].as_str(),
+				Some(
+					"unknown"
+						| "owner_unknown" | "status_unavailable"
+						| "completed_unknown"
+						| "effect_unknown" | "launch_unknown"
+				)
+			);
+	u8::from(raw["status"]["effect_outcome"] == "unknown")
+		| (u8::from(raw["status"]["outcome"] == "unknown") << 1)
+		| (u8::from(uncertain_owner) << 2)
+}
+
 impl PendingReason<'_> {
 	#[cfg(target_os = "linux")]
 	fn observations(&self) -> (u64, u64, &str) {
@@ -833,6 +856,19 @@ async fn pending(
 	}
 	hia_contract::validate_output(&prepared.worker.tool, &response)?;
 	Ok(response)
+}
+
+async fn pending_from_observation(
+	prepared: &PreparedRequest,
+	operation: Value,
+	raw: &Value,
+) -> Result<Value> {
+	pending(
+		prepared,
+		operation,
+		PendingReason::OwnerState(owner_state_flags(raw)),
+	)
+	.await
 }
 
 async fn observation_unavailable(
@@ -934,7 +970,16 @@ pub(super) async fn execute(tool: &str, arguments: Value, workdir: &Path) -> Res
 	let original_operation = admit_operation(&prepared, &raw).await?;
 	#[cfg(not(target_os = "linux"))]
 	let original_operation = operation(&prepared, &raw)?;
-	match crate::native::observe_terminal_output(&prepared.params, MAX_WORKER_BYTES).await {
+	let expected_job_id = original_operation["job_id"]
+		.as_str()
+		.context("original HIA operation omitted its bound job ID")?;
+	match crate::native::observe_bound_terminal_output(
+		&prepared.params,
+		expected_job_id,
+		MAX_WORKER_BYTES,
+	)
+	.await
+	{
 		Ok(Some(output)) => {
 			if !output.matches_request(&prepared.params)?
 				|| output.job_id() != original_operation["job_id"]
@@ -988,17 +1033,7 @@ pub(super) async fn execute(tool: &str, arguments: Value, workdir: &Path) -> Res
 				}
 			}
 		}
-		Ok(None) => {
-			let flags = u8::from(raw["status"]["effect_outcome"] == "unknown")
-				| (u8::from(raw["status"]["outcome"] == "unknown") << 1)
-				| (u8::from(raw["job"]["launch_state"] == "unknown") << 2);
-			pending(
-				&prepared,
-				original_operation,
-				PendingReason::OwnerState(flags),
-			)
-			.await
-		}
+		Ok(None) => pending_from_observation(&prepared, original_operation, &raw).await,
 		Err(error) => observation_unavailable(&prepared, original_operation, &error).await,
 	}
 }

@@ -8,6 +8,7 @@ replaced. Scheduling logs live outside the native build's sealed inventory.
 from __future__ import annotations
 
 import argparse
+import ast
 import ctypes
 import hashlib
 import json
@@ -21,6 +22,14 @@ import time
 
 
 SELF = ".github/scripts/hia_native_prepare.py"
+OWNER_REFERENCE = "tests/fixtures/hia_native_prepare_owner_715ad252.txt"
+OWNER_REFERENCE_PIN = {"bytes": 57999,
+    "sha256": "386529ae8578858a57b10b74f2e75a8b52338ed2f05c065500afac6a822d5d3f",
+    "git_blob": "715ad252483b51612305d061a29d38859f2538f1", "mode": 0o644}
+OWNER_EXECUTION_MEMBERS = ("require", "pin", "regular", "proc_table", "Owner", "cold_owner_ready")
+OWNER_CONTROLS_WORKFLOW = ".github/workflows/hia-runtime-native.yml"
+OWNER_CONTROLS_WORKFLOW_RELATION = "tests/fixtures/hia_runtime_owner_controls_workflow_v1.json"
+OWNER_CONTROLS_WORKFLOW_RELATION_PIN = {"bytes":2878,"sha256":"d5f43144bc9a8945ee6ba394fb85943fc97e28e5d054ce2ec0db29164eb1ee41","git_blob":"453d92deb310547563dbf8ab04a901c5ffc036c2","mode":420}
 MAP = ".github/scripts/hia_native_prepare_projection.json"
 PRODUCT_MAP = ".github/scripts/hia_runtime_product_source_relation.json"
 PRODUCT_MAP_PIN = {"bytes": 5936, "sha256": "2b2976f8432aa2decaecf689c88102b8c7662da1510695cb4daf244447c1734f",
@@ -36,6 +45,16 @@ MAIN_PRODUCT_MAP_PIN = {"bytes": 19534,
 MAIN_PRODUCT_FILES = ("src/mcp/hia_provider.rs", "src/mcp/hia_provider_tests.rs",
     "src/mcp/hia_scoped_proof_fixture.json", "tests/hia_native_helper_mcp_integration.py",
     "tests/test_hia_native_helper_mcp_integration.py")
+LAUNCH_PRODUCT_MAP = '.github/scripts/hia_runtime_launch_observation_source_relation.json'
+LAUNCH_PRODUCT_MAP_PIN = {'bytes': 54588, 'sha256': 'b939edfce0f385cf32ed6b38334c4c21a6a50f93d1927a0395b018bdcb3b7451', 'git_blob': 'c8e402c6ed90c0aaf7d5e9d5345a77ee89ebbe01', 'mode': 420}
+LAUNCH_PRODUCT_FILES = ('.github/hia-common-source-tuple.json', 'src/mcp/hia_provider.rs', 'src/mcp/hia_provider_tests.rs', 'src/native.rs', 'src/native_observation.rs', 'src/native_observation_tests.rs')
+LAUNCH_SOURCE_DIRECTORIES = ('.github', '.github/scripts', 'src', 'src/mcp', 'tests')
+TUPLE_SOURCE_MAP = "tests/fixtures/hia_runtime_native_tuple_source_relation_v1.json"
+TUPLE_SOURCE_MAP_PIN = {"bytes": 4243,
+    "sha256": "7aeb2bc8ef1e8533919d77dfe00a4ddd80ba6ea96e328e91a21ecc361c14b4cd",
+    "git_blob": "16e043bb5b272692a279edd75baa6f5549a0901e", "mode": 0o644}
+INSTALLED_SELECTOR = ".github/hia-current-native-candidate.json"
+TUPLE_SOURCE_FILES = (".github/hia-common-source-tuple.json", INSTALLED_SELECTOR)
 CATALOG = "src/mcp/hia_tool_catalog.json"
 CATALOG_REFERENCE = "tests/fixtures/hia_protocol_reference_catalog_d022649.json"
 CATALOG_CURRENT_PIN = {"bytes": 233965, "sha256": "bc2f7371ba118e25a99b76f4cd81ac99417e061ab4cf21c75f51ebc13efd7b26",
@@ -178,6 +197,59 @@ def write_json(path, value, *, exclusive=True):
         stream.write("\n")
 
 
+def owner_controls_workflow_input(source, current):
+    """Read one complete archive-control workflow before the unchanged inverse."""
+    names = (OWNER_CONTROLS_WORKFLOW_RELATION, OWNER_CONTROLS_WORKFLOW)
+    captured = {name: _main_source_content(source, name) for name in names}
+    raw, identity, _ = captured[OWNER_CONTROLS_WORKFLOW_RELATION]
+    require(identity == OWNER_CONTROLS_WORKFLOW_RELATION_PIN,
+            "complete archive-control workflow relation differs")
+    relation = json.loads(raw)
+    require(relation["schema"] == "hepta.runtime.owner-controls-workflow-source-relation.v1"
+            and relation["current_workflow_source_commit"] == "727d0270c546e9d3b3107d4c943b4f8ecc6e040c"
+            and relation["current_workflow_source_tree"] == "c6ce978cd71a17b3f20db39f70e939364d54116c"
+            and relation["historical_workflow_source_commit"] == "2f3f361f1acacf928b8b17d3096c39649354dd98"
+            and relation["historical_workflow_source_tree"] == "08b2bb23c1f66514d5b20dd93dc31f328ee3c54a"
+            and set(relation["files"]) == {OWNER_CONTROLS_WORKFLOW}
+            and relation["source_identity_only"] is True
+            and relation["historical_admission_only"] is True
+            and all(relation[key] is False for key in ("original_test_bodies_changed",
+                "original_job_and_process_limits_changed", "current_product_qualified",
+                "current_workflow_qualified", "historical_pass_relabelled", "production_activated")),
+            "archive-control workflow relation scope differs")
+    actual, actual_identity, _ = captured[OWNER_CONTROLS_WORKFLOW]
+    require(actual == current, "archive-control workflow differs before projection")
+    require(all(physical["file"][3] == os.geteuid() and physical["file"][5] == 1
+                for _, _, physical in captured.values()),
+            "archive-control workflow inputs must be owned single-link ordinary files")
+    row = relation["files"][OWNER_CONTROLS_WORKFLOW]
+    profiles = [name for name in ("current", "historical_input") if actual_identity == row[name]]
+    require(len(profiles) == 1, "archive-control workflow differs from complete fixed inputs")
+    previous = current
+    if profiles[0] == "current":
+        for edit in reversed(row["edits"]):
+            before, after = edit["historical"].encode(), edit["current"].encode()
+            require(before and after and type(edit["count"]) is int and edit["count"] > 0
+                    and previous.count(after) == edit["count"],
+                    "archive-control workflow complete inverse differs")
+            previous = previous.replace(after, before)
+    require({**pin(previous), "mode": actual_identity["mode"]} == row["historical_input"],
+            "archive-control workflow complete historical input differs")
+    replay = previous
+    for edit in row["edits"]:
+        before, after = edit["historical"].encode(), edit["current"].encode()
+        require(before and after and type(edit["count"]) is int and edit["count"] > 0
+                and replay.count(before) == edit["count"],
+                "archive-control workflow complete forward occurrence differs")
+        replay = replay.replace(before, after)
+    require({**pin(replay), "mode": actual_identity["mode"]} == row["current"]
+            and (profiles[0] != "current" or replay == current),
+            "archive-control workflow complete forward bytes differ")
+    require({name: _main_source_content(source, name) for name in names} == captured,
+            "archive-control workflow changed at terminal complete readback")
+    return previous
+
+
 def historical_workflows(source):
     raw, _ = regular(source, MAP)
     mapping = json.loads(raw)
@@ -189,6 +261,8 @@ def historical_workflows(source):
         require(name.startswith(".github/workflows/") and name.endswith(".yml"),
                 "only declared current workflow inputs may be mapped")
         current, _ = regular(source, name)
+        if name == OWNER_CONTROLS_WORKFLOW:
+            current = owner_controls_workflow_input(source, current)
         previous = current
         for edit in reversed(record["edits"]):
             old, new = edit["old"].encode(), edit["current"].encode()
@@ -405,6 +479,185 @@ def _main_source_content(root, name):
             os.close(descriptor)
 
 
+def _native_tuple_projection(captured):
+    """Bind both complete selectors before composing the frozen source inverse."""
+    raw, identity, _ = captured[TUPLE_SOURCE_MAP]
+    require(identity == TUPLE_SOURCE_MAP_PIN, "complete native-tuple relation changed")
+    relation = json.loads(raw)
+    require(relation["schema"] == "hepta.runtime.native-tuple-historical-input-relation.v1"
+            and relation["current_selector_source_commit"] == "4f73b6393b2ef9b691883f2b83d7fe01c5e151b9"
+            and relation["current_selector_source_tree"] == "d4e1107442fe0f91840ded250c865ee7b75d2759"
+            and relation["historical_selector_source_commit"] == "a911119a803123967b7ca5f9784334a51c29c615"
+            and relation["historical_selector_source_tree"] == "533b42f5a8fcded6701fd6e32d85afe26b52d6d3"
+            and relation["frozen_launch_relation"] == {"path": LAUNCH_PRODUCT_MAP, **LAUNCH_PRODUCT_MAP_PIN}
+            and relation["source_identity_only"] is True
+            and relation["historical_admission_only"] is True
+            and all(relation[key] is False for key in ("current_product_qualified", "current_workflow_qualified",
+                                                       "historical_pass_relabelled", "production_activated"))
+            and set(relation["files"]) == set(TUPLE_SOURCE_FILES),
+            "native-tuple relation scope changed")
+    launch_raw, launch_identity, _ = captured[LAUNCH_PRODUCT_MAP]
+    require(launch_identity == LAUNCH_PRODUCT_MAP_PIN,
+            "complete frozen launch-observation input relation changed")
+    launch = json.loads(launch_raw)
+    common = TUPLE_SOURCE_FILES[0]
+    require(relation["files"][common]["historical_input"] == launch["files"][common]["current"]
+            and relation["legacy_selector_pair"] == {
+                common: launch["files"][common]["historical_input"],
+                INSTALLED_SELECTOR: relation["files"][INSTALLED_SELECTOR]["historical_input"]},
+            "native-tuple preimage does not meet the frozen launch relation")
+    custody_names = (TUPLE_SOURCE_MAP, LAUNCH_PRODUCT_MAP, *TUPLE_SOURCE_FILES)
+    require(all(captured[name][2]["file"][3] == os.geteuid()
+                and captured[name][2]["file"][5] == 1 for name in custody_names),
+            "native-tuple sources must be owned single-link ordinary files")
+    actual = {name: captured[name][1] for name in TUPLE_SOURCE_FILES}
+    profiles = {
+        "current-4f73b639": {name: row["current"] for name, row in relation["files"].items()},
+        "retained-a911119a": {name: row["historical_input"] for name, row in relation["files"].items()},
+        "retained-legacy-0a7727ea": relation["legacy_selector_pair"],
+    }
+    matching = [name for name, pair in profiles.items() if pair == actual]
+    require(len(matching) == 1, "native selector pair differs from every complete frozen relation")
+    profile = matching[0]
+    normalized, restored = dict(captured), {}
+    for name, row in relation["files"].items():
+        data, current_identity, physical = captured[name]
+        previous = data
+        if profile == "current-4f73b639":
+            for edit in reversed(row["edits"]):
+                before, after = edit["historical"].encode(), edit["current"].encode()
+                require(before and after and type(edit["count"]) is int and edit["count"] > 0
+                        and previous.count(after) == edit["count"],
+                        "native-tuple complete inverse occurrence differs")
+                previous = previous.replace(after, before)
+        # The older null-distribution common selector has its own complete pair.
+        # Prove its unchanged forward relation, but leave that original input
+        # intact for the frozen b304384/bb07377 branch.
+        old_pair_input = previous
+        if profile == "retained-legacy-0a7727ea" and name == common:
+            for edit in launch["files"][common]["edits"]:
+                before, after = edit["historical"].encode(), edit["current"].encode()
+                require(before and after and type(edit["count"]) is int and edit["count"] > 0
+                        and previous.count(before) == edit["count"],
+                        "native-tuple retained legacy forward occurrence differs")
+                previous = previous.replace(before, after)
+        require({**pin(previous), "mode": current_identity["mode"]} == row["historical_input"],
+                "native-tuple complete historical preimage differs")
+        replay = previous
+        for edit in row["edits"]:
+            before, after = edit["historical"].encode(), edit["current"].encode()
+            require(before and after and type(edit["count"]) is int and edit["count"] > 0
+                    and replay.count(before) == edit["count"],
+                    "native-tuple complete forward occurrence differs")
+            replay = replay.replace(before, after)
+        require({**pin(replay), "mode": current_identity["mode"]} == row["current"]
+                and (profile != "current-4f73b639" or replay == data),
+                "native-tuple complete current forward bytes differ")
+        restored[name] = old_pair_input if profile == "retained-legacy-0a7727ea" else previous
+        normalized[name] = (restored[name],
+                            {**pin(restored[name]), "mode": current_identity["mode"]}, physical)
+    return normalized, restored, {
+        "schema": "hepta.runtime.native-tuple-historical-input.v1",
+        "relation": identity, "source_profile": profile,
+        "current_selector_source_commit": relation["current_selector_source_commit"],
+        "historical_selector_source_commit": relation["historical_selector_source_commit"],
+        "current_frontend": relation["current_frontend"],
+        "current_distribution": relation["current_distribution"],
+        "current_files": actual,
+        "historical_input_files": {name: normalized[name][1] for name in TUPLE_SOURCE_FILES},
+        "physical_input_custody": {name: captured[name][2] for name in custody_names},
+        "historical_admission_only": True, "current_product_qualified": False,
+        "current_workflow_qualified": False, "historical_pass_relabelled": False,
+        "production_activated": False,
+    }
+
+
+def historical_native_tuple_source(source):
+    """Retain both reviewed selector preimages only in the historical copy."""
+    names = (TUPLE_SOURCE_MAP, LAUNCH_PRODUCT_MAP, *TUPLE_SOURCE_FILES)
+    captured = {name: _main_source_content(source, name) for name in names}
+    _, restored, relation = _native_tuple_projection(captured)
+    require({name: _main_source_content(source, name) for name in names} == captured,
+            "native selector or relation changed at terminal complete readback")
+    return restored, relation
+
+
+def _historical_launch_observation(captured, main):
+    """Undo one reviewed complete delta before the original frozen main inverse."""
+    raw, identity, _ = captured[LAUNCH_PRODUCT_MAP]
+    require(identity == LAUNCH_PRODUCT_MAP_PIN,
+            "complete frozen launch-observation input relation changed")
+    relation = json.loads(raw)
+    require(relation["schema"] == "hepta.runtime.launch-observation-historical-input-relation.v1"
+            and relation["current_product_source_commit"] == "fb5584f91188190c68c9eb3bab598202f514da4c"
+            and relation["historical_input_commit"] == "0a7727ea05da105dc13269b87c437d8f38c682f3"
+            and relation["frozen_main_relation"] == {"path": MAIN_PRODUCT_MAP, **MAIN_PRODUCT_MAP_PIN}
+            and relation["historical_admission_only"] is True
+            and all(relation[key] is False for key in ("current_product_qualified", "current_workflow_qualified",
+                                                       "historical_pass_relabelled", "production_activated"))
+            and set(relation["files"]) == set(LAUNCH_PRODUCT_FILES)
+            and set(relation["directory_entries"]) == set(LAUNCH_SOURCE_DIRECTORIES),
+            "launch-observation input relation scope changed")
+    actual = {name: captured[name][1] for name in set(MAIN_PRODUCT_FILES) | set(LAUNCH_PRODUCT_FILES)}
+    added = set(LAUNCH_PRODUCT_FILES) - set(MAIN_PRODUCT_FILES)
+    updated = (all(actual[name] == row["current"] for name, row in relation["files"].items())
+               and all(actual[name] == main["files"][name]["current"]
+                       for name in set(MAIN_PRODUCT_FILES) - set(LAUNCH_PRODUCT_FILES)))
+    current = (all(actual[name] == row["current"] for name, row in main["files"].items())
+               and all(actual[name] == relation["files"][name]["historical_input"] for name in added))
+    retained = (all(actual[name] == row["historical_input"] for name, row in main["files"].items())
+                and all(actual[name] == relation["files"][name]["historical_input"] for name in added))
+    require(sum((updated, current, retained)) == 1,
+            "main-composition source tuple differs from complete frozen relation")
+    if updated:
+        directories = {parent["path"]: [name for name in parent["names"]
+                       if name != "__pycache__" and Path(name).suffix != ".pyc"]
+                       for _, _, physical in captured.values()
+                       for parent in physical["parents"] if parent["path"] in LAUNCH_SOURCE_DIRECTORIES}
+        require(directories == relation["directory_entries"],
+                "launch-observation source directory membership differs")
+    restored = {}
+    for name, row in relation["files"].items():
+        data, identity, _ = captured[name]
+        previous = data
+        if updated:
+            for edit in reversed(row["edits"]):
+                before, after = edit["historical"].encode(), edit["current"].encode()
+                require(after and type(edit["count"]) is int and edit["count"] > 0
+                        and previous.count(after) == edit["count"], "launch-observation complete inverse differs")
+                previous = previous.replace(after, before)
+        elif retained and name in main["files"]:
+            # Establish the unchanged b304384 preimage even for an already
+            # retained main tuple; the main inverse still returns bb07377.
+            for edit in main["files"][name]["edits"]:
+                before, after = edit["historical"].encode(), edit["current"].encode()
+                require(before and type(edit["count"]) is int and edit["count"] > 0
+                        and previous.count(before) == edit["count"], "retained main forward occurrence differs")
+                previous = previous.replace(before, after)
+        require({**pin(previous), "mode": identity["mode"]} == row["historical_input"],
+                "complete launch-observation historical preimage differs")
+        if name in main["files"]:
+            require(row["historical_input"] == main["files"][name]["current"],
+                    "launch-observation preimage does not meet the frozen main relation")
+        replay = previous
+        for edit in row["edits"]:
+            before, after = edit["historical"].encode(), edit["current"].encode()
+            require(before and type(edit["count"]) is int and edit["count"] > 0
+                    and replay.count(before) == edit["count"], "launch-observation complete forward occurrence differs")
+            replay = replay.replace(before, after)
+        require({**pin(replay), "mode": identity["mode"]} == row["current"]
+                and (not updated or replay == data), "complete launch-observation forward source differs")
+        restored[name] = previous
+    profile = "current-fb5584f" if updated else "current-b304384" if current else "retained-bb07377"
+    return restored, {"relation": captured[LAUNCH_PRODUCT_MAP][1], "source_profile": profile,
+        "current_product_source_commit": relation["current_product_source_commit"],
+        "historical_input_commit": relation["historical_input_commit"],
+        "current_files": {name: actual[name] for name in LAUNCH_PRODUCT_FILES},
+        "historical_input_files": {name: row["historical_input"] for name, row in relation["files"].items()},
+        "historical_admission_only": True, "current_product_qualified": False,
+        "current_workflow_qualified": False, "historical_pass_relabelled": False, "production_activated": False}
+
+
 def historical_main_composition(source):
     """Map one complete reviewed main tuple solely for the unchanged old reader.
 
@@ -412,7 +665,8 @@ def historical_main_composition(source):
     and its replay refusals. Neither this inverse nor the retained tuple claims
     product qualification. Whole bytes, modes and physical custody are reread.
     """
-    names = (MAIN_PRODUCT_MAP, *MAIN_PRODUCT_FILES)
+    names = tuple(dict.fromkeys((MAIN_PRODUCT_MAP, LAUNCH_PRODUCT_MAP, TUPLE_SOURCE_MAP,
+                                    *MAIN_PRODUCT_FILES, *LAUNCH_PRODUCT_FILES, INSTALLED_SELECTOR)))
     captured = {name: _main_source_content(source, name) for name in names}
     require(captured[MAIN_PRODUCT_MAP][1] == MAIN_PRODUCT_MAP_PIN,
             "complete frozen main-composition input relation changed")
@@ -426,13 +680,19 @@ def historical_main_composition(source):
                                                        "historical_pass_relabelled", "production_activated"))
             and set(relation["files"]) == set(MAIN_PRODUCT_FILES),
             "main-composition input relation scope changed")
-    actual = {name: captured[name][1] for name in MAIN_PRODUCT_FILES}
+    tuple_captured, _, tuple_relation = _native_tuple_projection(captured)
+    launch_files, launch_relation = _historical_launch_observation(tuple_captured, relation)
+    updated = launch_relation["source_profile"] == "current-fb5584f"
+    main_input = {name: launch_files.get(name, captured[name][0]) if updated else captured[name][0]
+                  for name in MAIN_PRODUCT_FILES}
+    actual = {name: {**pin(main_input[name]), "mode": captured[name][1]["mode"]}
+              for name in MAIN_PRODUCT_FILES}
     current = all(actual[name] == row["current"] for name, row in relation["files"].items())
     retained = all(actual[name] == row["historical_input"] for name, row in relation["files"].items())
     require(current != retained, "main-composition source tuple differs from complete frozen relation")
     restored = {}
     for name, row in relation["files"].items():
-        raw, identity, _ = captured[name]
+        raw, identity = main_input[name], captured[name][1]
         previous = raw
         if current:
             for edit in reversed(row["edits"]):
@@ -453,16 +713,72 @@ def historical_main_composition(source):
         restored[name] = previous
     require({name: _main_source_content(source, name) for name in names} == captured,
             "main-composition source or relation changed at terminal readback")
-    return restored, {"relation": captured[MAIN_PRODUCT_MAP][1],
-        "source_pair": "current-b304384" if current else "retained-bb07377",
-        "current_product_source_commit": relation["current_product_source_commit"] if current
-            else relation["historical_input_commit"],
+    return {**launch_files, **restored}, {"relation": captured[MAIN_PRODUCT_MAP][1],
+        "source_pair": launch_relation["source_profile"],
+        "current_product_source_commit": launch_relation["current_product_source_commit"] if updated
+            else relation["current_product_source_commit"] if current else relation["historical_input_commit"],
         "relation_current_product_source_commit": relation["current_product_source_commit"],
-        "historical_input_commit": relation["historical_input_commit"], "current_files": actual,
+        "historical_input_commit": relation["historical_input_commit"],
+        "current_files": {name: captured[name][1] for name in MAIN_PRODUCT_FILES},
+        "main_composition_input_files": actual, "launch_observation_input_relation": launch_relation,
+        "native_tuple_input_relation": tuple_relation,
         "historical_input_files": {name: row["historical_input"] for name, row in relation["files"].items()},
         "physical_input_custody": {name: captured[name][2] for name in names},
         "historical_admission_only": True, "current_product_qualified": False,
         "current_workflow_qualified": False, "historical_pass_relabelled": False, "production_activated": False}
+
+
+
+def _owner_execution_members(raw):
+    """Identify the complete unchanged owner and its repository-local callees."""
+    text = raw.decode("utf-8")
+    module = ast.parse(text)
+    selected = {}
+    for node in module.body:
+        if isinstance(node, (ast.FunctionDef, ast.ClassDef)) and node.name in OWNER_EXECUTION_MEMBERS:
+            require(node.name not in selected, "duplicate retained owner execution member")
+            selected[node.name] = ast.get_source_segment(text, node).encode("utf-8")
+    require(set(selected) == set(OWNER_EXECUTION_MEMBERS), "retained owner execution member missing")
+    return selected
+
+
+def historical_owner_source(source):
+    """Supply one fixed owner source only to the historical execution copy.
+
+    The current coordinator keeps its selected source and new admission logic.
+    The old lane/reader consumers execute their original complete owner source.
+    Their six owner dependencies must remain byte-identical to the current
+    coordinator; source projection cannot silently replace changed owner logic.
+    """
+    names = (SELF, OWNER_REFERENCE)
+    captured = {name: _main_source_content(source, name) for name in names}
+    current, reference = captured[SELF], captured[OWNER_REFERENCE]
+    require(current[0] == Path(__file__).read_bytes() and current[1]["mode"] == 0o644,
+            "current owner coordinator differs from executing source")
+    require(reference[1] == OWNER_REFERENCE_PIN,
+            "complete retained owner reference bytes or mode changed")
+    for _, _, physical in captured.values():
+        require(physical["file"][3] == os.geteuid() and physical["file"][5] == 1,
+                "owner source must be owned single-link ordinary files")
+    current_members = _owner_execution_members(current[0])
+    reference_members = _owner_execution_members(reference[0])
+    require(current_members == reference_members,
+            "current owner execution differs from the fixed retained source")
+    require({name: _main_source_content(source, name) for name in names} == captured
+            and Path(__file__).read_bytes() == current[0],
+            "owner source or reference changed at terminal complete readback")
+    return {SELF: reference[0]}, {
+        "schema": "hepta.runtime.retained-owner-input-relation.v1",
+        "current_coordinator": {"path": SELF, **current[1]},
+        "historical_execution_owner": {"path": SELF, **reference[1]},
+        "retained_reference": {"path": OWNER_REFERENCE, **reference[1]},
+        "reference_source_commit": "0a7727ea05da105dc13269b87c437d8f38c682f3",
+        "preserved_execution_members": {name: pin(raw) for name, raw in current_members.items()},
+        "physical_input_custody": {name: value[2] for name, value in captured.items()},
+        "historical_admission_only": True, "native_or_rust_executed": False,
+        "current_product_qualified": False, "current_workflow_qualified": False,
+        "historical_pass_relabelled": False, "production_activated": False,
+    }
 
 
 def historical_catalog(source):
@@ -525,7 +841,9 @@ def normalize_source(source, output, evidence):
     catalogs, catalog_relation = historical_catalog(source)
     cwd_files, cwd_relation = historical_operator_cwd(source)
     main_files, main_relation = historical_main_composition(source)
-    restore = {**workflows, **products, **catalogs, **cwd_files, **main_files}
+    tuple_files, tuple_relation = historical_native_tuple_source(source)
+    owner_files, owner_relation = historical_owner_source(source)
+    restore = {**tuple_files, **workflows, **products, **catalogs, **cwd_files, **main_files, **owner_files}
     before = snapshot(source)
     expected = dict(before)
     for name, raw in restore.items():
@@ -551,6 +869,10 @@ def normalize_source(source, output, evidence):
             "operator cwd input relation changed at terminal readback")
     require(historical_main_composition(source) == (main_files, main_relation),
             "main-composition input relation changed at terminal readback")
+    require(historical_owner_source(source) == (owner_files, owner_relation),
+            "owner execution input changed at terminal readback")
+    require(historical_native_tuple_source(source) == (tuple_files, tuple_relation),
+            "native selector input changed at terminal readback")
     write_json(evidence / "source-files.json", {"current_files": before, "historical_input_files": expected})
     receipt = {
         "schema": "hepta.runtime.native-preparation-source-map.v6",
@@ -563,6 +885,8 @@ def normalize_source(source, output, evidence):
         "catalog_input_relation": catalog_relation,
         "operator_cwd_input_relation": cwd_relation,
         "main_composition_input_relation": main_relation,
+        "owner_execution_input_relation": owner_relation,
+        "native_tuple_input_relation": tuple_relation,
         "source_inventory": pin((evidence / "source-files.json").read_bytes()),
         "source_files": len(before), "complete_input_and_output_bytes_and_modes_checked": True,
         "historical_admission_only": True, "current_workflow_qualified": False,
@@ -590,7 +914,9 @@ def verify_source_map(source, historical_input, evidence):
     catalogs, catalog_relation = historical_catalog(source)
     cwd_files, cwd_relation = historical_operator_cwd(source)
     main_files, main_relation = historical_main_composition(source)
-    restore = {**workflows, **products, **catalogs, **cwd_files, **main_files}
+    tuple_files, tuple_relation = historical_native_tuple_source(source)
+    owner_files, owner_relation = historical_owner_source(source)
+    restore = {**tuple_files, **workflows, **products, **catalogs, **cwd_files, **main_files, **owner_files}
     for name, raw in restore.items():
         expected[name] = {**pin(raw), "mode": current[name]["mode"]}
     require(inventory == {"current_files": current, "historical_input_files": expected}
@@ -602,7 +928,9 @@ def verify_source_map(source, historical_input, evidence):
             and receipt["product_input_relation"] == product_relation
             and receipt["catalog_input_relation"] == catalog_relation
             and receipt["operator_cwd_input_relation"] == cwd_relation
-            and receipt["main_composition_input_relation"] == main_relation,
+            and receipt["main_composition_input_relation"] == main_relation
+            and receipt["owner_execution_input_relation"] == owner_relation
+            and receipt["native_tuple_input_relation"] == tuple_relation,
             "source-map current identity changed")
     return receipt
 
@@ -893,6 +1221,87 @@ def mapped_paths(output):
     return output.with_name(output.name + ".preparation-input"), output.with_name(output.name + ".preparation-evidence")
 
 
+def materialize_owner_controls(source, output):
+    """Copy complete selected source, retaining the fixed owner for old controls.
+
+    This input view preserves every original test and consumer byte. Only SELF
+    receives the already admitted retained owner. No test, native program or
+    Rust program is executed and no product or workflow qualification is given.
+    """
+    source, output = Path(source).absolute(), Path(output).absolute()
+    require(source.resolve(strict=True) == source and source.is_dir(),
+            "ordinary owner-control source required")
+    require(output.parent.resolve(strict=True) == output.parent
+            and not output.exists() and not output.is_symlink()
+            and not output.is_relative_to(source) and not source.is_relative_to(output),
+            "fresh independent owner-control output required")
+    owner_files, owner_relation = historical_owner_source(source)
+    require(set(owner_files) == {SELF}, "owner-control restoration domain differs")
+    before = snapshot(source)
+    require(SELF in before and OWNER_REFERENCE in before,
+            "owner-control source omitted the complete owner inputs")
+
+    def custody(root, files):
+        result = {}
+        for name in files:
+            path = root / name
+            info = path.lstat()
+            require(path.resolve(strict=True) == path and stat.S_ISREG(info.st_mode)
+                    and info.st_uid == os.geteuid() and info.st_nlink == 1,
+                    "owner-control input must be owned single-link ordinary source: " + name)
+            result[name] = [info.st_dev, info.st_ino, info.st_mode, info.st_uid, info.st_gid,
+                            info.st_nlink, info.st_size, info.st_mtime_ns, info.st_ctime_ns]
+        return result
+
+    source_custody = custody(source, before)
+    expected = dict(before)
+    expected[SELF] = {**pin(owner_files[SELF]), "mode": before[SELF]["mode"]}
+    output.mkdir(mode=0o700)
+    output_identity = output.lstat()
+    for name, identity in before.items():
+        raw, actual, physical = _main_source_content(source, name)
+        require(actual == identity and physical["file"] == source_custody[name],
+                "owner-control source changed before complete copy: " + name)
+        target = output / name
+        target.parent.mkdir(parents=True, exist_ok=True)
+        with target.open("xb") as stream:
+            stream.write(owner_files[SELF] if name == SELF else raw)
+        target.chmod(identity["mode"])
+    require(snapshot(output) == expected,
+            "complete owner-control output bytes or modes differ")
+    output_custody = custody(output, expected)
+    require(historical_owner_source(source) == (owner_files, owner_relation),
+            "owner-control retained input changed at terminal readback")
+    require(snapshot(output) == expected and custody(output, expected) == output_custody,
+            "owner-control output changed at terminal complete readback")
+    terminal_output = output.lstat()
+    fields = ("st_dev", "st_ino", "st_mode", "st_uid", "st_gid")
+    require(all(getattr(terminal_output, field) == getattr(output_identity, field) for field in fields)
+            and stat.S_ISDIR(terminal_output.st_mode)
+            and stat.S_IMODE(terminal_output.st_mode) == 0o700
+            and terminal_output.st_uid == os.geteuid() and output.resolve(strict=True) == output,
+            "owner-control private output root changed")
+    require(snapshot(source) == before and custody(source, before) == source_custody,
+            "owner-control source changed at terminal complete readback")
+    changed = sorted(name for name in before if before[name] != expected[name])
+    require(changed == [SELF], "owner-control copy must change only the fixed owner input")
+    return {
+        "schema": "hepta.runtime.retained-owner-control-source.v1",
+        "status": "OWNER_CONTROL_SOURCE_MATERIALIZED",
+        "source": str(source), "control_source": str(output),
+        "source_files": len(before), "changed_files": changed,
+        "current_files": before, "control_input_files": expected,
+        "owner_execution_input_relation": owner_relation,
+        "complete_input_and_output_bytes_and_modes_checked": True,
+        "terminal_source_unchanged": True, "owned_single_link_inputs_and_outputs": True,
+        "source_transport_only": True, "control_fixture_only": True,
+        "historical_admission_only": True, "tests_executed": False,
+        "native_or_rust_executed": False, "current_product_qualified": False,
+        "current_workflow_qualified": False, "historical_pass_relabelled": False,
+        "production_activated": False,
+    }
+
+
 def materialize(args):
     source, output = args.source.absolute(), args.output.absolute()
     historical_input, evidence = mapped_paths(output)
@@ -1012,7 +1421,7 @@ def main():
             "current preparation requires -I -B and enabled assertions")
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest="action", required=True)
-    for name in ("materialize", "retained"):
+    for name in ("materialize", "retained", "owner-controls"):
         command = commands.add_parser(name)
         command.add_argument("--source", type=Path, required=True)
         command.add_argument("--output", type=Path, required=True)
@@ -1021,6 +1430,9 @@ def main():
         command.add_argument("--" + option, type=Path, required=True)
     command.add_argument("--invocation", required=True)
     args = parser.parse_args()
+    if args.action == "owner-controls":
+        print(json.dumps(materialize_owner_controls(args.source, args.output), sort_keys=True))
+        return 0
     return prepare(args) if args.action == "prepare" else materialize(args)
 
 
