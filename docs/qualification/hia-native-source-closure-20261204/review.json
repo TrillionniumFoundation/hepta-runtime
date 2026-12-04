@@ -1,0 +1,195 @@
+{
+  "schema": "hepta.runtime.native-source-closure-review.v1",
+  "purpose": "Source-admission and transport changes for the actual native tuple. This document is not an installed-product qualification or activation receipt.",
+  "base_commit": "a911119a803123967b7ca5f9784334a51c29c615",
+  "actual_tuple_commit": "4f73b6393b2ef9b691883f2b83d7fe01c5e151b9",
+  "actual_tuple_tree": "d4e1107442fe0f91840ded250c865ee7b75d2759",
+  "actual_frontend": {
+    "commit": "31d0243bb21602af401ed578d94c701997ed245c",
+    "tree": "e80c27bec20fd393387405ca3b206a6d8002feb4"
+  },
+  "actual_distribution": {
+    "commit": "67addb8bf0b92e6620da7c7ec7b126ac6464c957",
+    "tree": "07bfe4154e66185395dd182f2387c5fce5f21bde",
+    "sole_parent": "31d0243bb21602af401ed578d94c701997ed245c"
+  },
+  "source_files": [
+    {
+      "path": ".github/scripts/hia_native_prepare.py",
+      "bytes": 76461,
+      "sha256": "224e9b8e336916e7814d93f3b8da5b8d7f9e13901545f8e0141d6499acac8715",
+      "mode": "100644"
+    },
+    {
+      "path": ".github/scripts/test_hia_native_prepare.py",
+      "bytes": 79734,
+      "sha256": "e3f7ee021b0fc03c53794f61651853f5c6de5ba6e84ff41f53198ba5dbdfa640",
+      "mode": "100644"
+    },
+    {
+      "path": ".github/scripts/hia_native_partition.py",
+      "bytes": 53708,
+      "sha256": "e48b05a16bead43a24af2213afe92e610ea50691c9fa8a64a22bf561d2c679bf",
+      "mode": "100644"
+    },
+    {
+      "path": ".github/scripts/test_hia_native_partition.py",
+      "bytes": 35583,
+      "sha256": "d8d71f5e58639b2b71a6686f69f787f5d1ab5406fc970cff6a3cd676adf0a232",
+      "mode": "100644"
+    },
+    {
+      "path": ".github/scripts/test_hia_native_prepare_transport.py",
+      "bytes": 18094,
+      "sha256": "407813076f0673fad0e4ee5b45b5b645a165cd20046b36a9555960102bc33b9e",
+      "mode": "100644"
+    },
+    {
+      "path": "tests/fixtures/hia_runtime_native_tuple_source_relation_v1.json",
+      "bytes": 4243,
+      "sha256": "7aeb2bc8ef1e8533919d77dfe00a4ddd80ba6ea96e328e91a21ecc361c14b4cd",
+      "mode": "100644"
+    },
+    {
+      "path": "tests/fixtures/test_hia_native_tuple_source.py",
+      "bytes": 15727,
+      "sha256": "5edc44f8bb9244934372a043acfbc3694ea087bf2749e6e1eab4bad270015eb4",
+      "mode": "100644"
+    },
+    {
+      "path": ".github/hia-common-source-tuple.json",
+      "bytes": 764,
+      "sha256": "7953d1118cae2c5ac44e75eac51e5e696610400853c7c77942f964696d5e8c16",
+      "mode": "100644"
+    },
+    {
+      "path": ".github/hia-current-native-candidate.json",
+      "bytes": 375,
+      "sha256": "6fcac31a009f01c0955012f6f2cf2f3f952530fe3c628c8d4bc99c4937efdbb6",
+      "mode": "100644"
+    },
+    {
+      "path": "tests/fixtures/hia_native_prepare_owner_715ad252.txt",
+      "bytes": 57999,
+      "sha256": "386529ae8578858a57b10b74f2e75a8b52338ed2f05c065500afac6a822d5d3f",
+      "mode": "100644"
+    },
+    {
+      "path": "tests/hia_native_bootstrap_distribution.py",
+      "bytes": 33277,
+      "sha256": "4f7a167ce08ea84af5894380d4869392c8856326aa1fdae6b88092f47d2f2582",
+      "mode": "100644"
+    },
+    {
+      "path": "tests/test_hia_native_bootstrap_distribution.py",
+      "bytes": 30220,
+      "sha256": "0b5b511dbab64d9183f09f70e5c9c5e7661687485dd162276594ac2fb207b36c",
+      "mode": "100644"
+    }
+  ],
+  "controls": {
+    "tuple_standalone": {
+      "passed": 24,
+      "failed": 0,
+      "job": "ai395:1a24260cde9-e37d-af5f"
+    },
+    "integrated_original_attempt": {
+      "passed": 95,
+      "failed": 2,
+      "job": "ai395:1a24260cde9-e37d-af5f",
+      "failure": "Audit harness PYTHONPYCACHEPREFIX separated py_compile from the original isolated -I negative-control cache paths.",
+      "original_failure_preserved": true
+    },
+    "integrated_clean_environment": {
+      "passed": 97,
+      "failed": 0,
+      "job": "ai395:1a24267517c-e37d-afc6",
+      "test_seconds": 6.391,
+      "source_and_test_bytes_unchanged": true
+    },
+    "bootstrap_admission": {
+      "passed": 25,
+      "failed": 0,
+      "job": "ai395:1a242530bf9-e37d-ae9a"
+    },
+    "actual_clean_F_D_transport": {
+      "job": "ai395:1a2425c0a85-e37d-af2e",
+      "steps": [
+        "admit_distribution",
+        "stage_distribution",
+        "admit_staged_distribution"
+      ],
+      "passed": true,
+      "source_files": 1910,
+      "complete_prefix_files": 19,
+      "retained_historical_evidence_files": 6,
+      "native_executed": false,
+      "current_construction_evidence_relabelled": false
+    },
+    "owner_first_attempt": {
+      "passed": 72,
+      "errors": 1,
+      "job": "ai395:1a2425e5895-e37d-af49",
+      "error": "Errno 122 Disk quota exceeded in default temporary directory while writing one source-map fixture",
+      "original_failure_preserved": true
+    },
+    "additional_source_transport_partition_attempt": {
+      "job": "ai395:1a242637283-e37d-af87",
+      "request_digest": "73fe5f88da7c71b51328adfb9c4594aed6eda97c13b52e2c9ad3c5c68ffb27c9",
+      "state": "UNKNOWN",
+      "launch_state": "launch_unknown",
+      "original_status_and_read": "FileNotFound for original durable job directory",
+      "not_replayed": true,
+      "qualification_claimed": false
+    }
+  },
+  "frozen_dependencies": {
+    "original_owner_bytes": 57999,
+    "original_owner_sha256": "386529ae8578858a57b10b74f2e75a8b52338ed2f05c065500afac6a822d5d3f",
+    "original_owner_blob": "715ad252483b51612305d061a29d38859f2538f1",
+    "owner_execution_definitions_preserved": [
+      "require",
+      "pin",
+      "regular",
+      "proc_table",
+      "Owner",
+      "cold_owner_ready"
+    ],
+    "old_build_execution_relation_changed": false,
+    "old_five_file_relation_changed": false,
+    "old_six_file_relation_changed": false,
+    "current_coordinator_replaced_by_historical_source": false
+  },
+  "rea_source_projection": {
+    "changed_source_files": [
+      "src/native_observation.rs"
+    ],
+    "before": {
+      "bytes": 792077,
+      "sha256": "52463779b9b5748732e23cab20098547a28f81d5331d93412c8ed1c54eb7e2cc"
+    },
+    "after": {
+      "bytes": 792077,
+      "sha256": "8182b6f23b576f1029af802ac50640544cb7f4cc6b069a59188a0607b1aacd3c"
+    },
+    "original_source_manifest": "8ee453e87c369fe2b92b147af33f6a39f0087a0398eb57037e1f37eec52ae382",
+    "current_source_manifest": "b7f1af7bcd0e05411518dccb382e26949090a3faa550a1457961ff27bb6a5b12",
+    "all_tool_rows_and_non_source_fields_equal": true,
+    "published_tools": 229,
+    "qualified_tools": 0,
+    "open_tools": 229,
+    "original_controls_passed": 29,
+    "mapping_check_exit": 0,
+    "parity_exit": 3,
+    "raw_evidence_reverified": false
+  },
+  "remaining_gates": [
+    "Independent exact-commit source transport and partition workflow controls",
+    "Full current native integration and installed-MCP acceptance",
+    "Full exact-head and prospective-merge Rust qualification",
+    "New source copies and original business jobs retain separate identities"
+  ],
+  "whole_native_product_qualified": false,
+  "whole_runtime_qualified": false,
+  "production_activated": false
+}

@@ -1,0 +1,316 @@
+{
+  "schema": "hepta.runtime.native-observation-source-projection-review.v1",
+  "purpose": "New review projection of the original complete generator/check results; only source identities are refreshed.",
+  "result": {
+    "label": "native382",
+    "source_head": "a911119a803123967b7ca5f9784334a51c29c615",
+    "source_tree": "533b42f5a8fcded6701fd6e32d85afe26b52d6d3",
+    "commands": [
+      {
+        "label": "native382-clone",
+        "argv": [
+          "git",
+          "clone",
+          "--no-hardlinks",
+          "--no-checkout",
+          "/home/qq/.cache/hia-audit/runtime380-bound-b97a4df5-0tl552w5/source",
+          "/home/qq/.cache/hia-audit/root-downstream-native382-b97a4df5-v2/native382"
+        ],
+        "returncode": 0,
+        "expected_returncode": 0,
+        "elapsed_seconds": 3.3972849887795746,
+        "stdout": {
+          "path": "/home/qq/.cache/hia-audit/root-downstream-native382-b97a4df5-v2/native382-clone.stdout",
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "stderr": {
+          "path": "/home/qq/.cache/hia-audit/root-downstream-native382-b97a4df5-v2/native382-clone.stderr",
+          "bytes": 92,
+          "sha256": "ff8bfa8035913fba04ab935a5fee1f21ac77e51ab456ca44067e386aa76a5ca9"
+        }
+      },
+      {
+        "label": "native382-fetch-exact",
+        "argv": [
+          "git",
+          "fetch",
+          "--no-tags",
+          "--no-recurse-submodules",
+          "--depth=1",
+          "https://github.com/TrillionniumFoundation/hepta-runtime.git",
+          "a911119a803123967b7ca5f9784334a51c29c615"
+        ],
+        "returncode": 0,
+        "expected_returncode": 0,
+        "elapsed_seconds": 25.320449996273965,
+        "stdout": {
+          "path": "/home/qq/.cache/hia-audit/root-downstream-native382-b97a4df5-v2/native382-fetch-exact.stdout",
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "stderr": {
+          "path": "/home/qq/.cache/hia-audit/root-downstream-native382-b97a4df5-v2/native382-fetch-exact.stderr",
+          "bytes": 137,
+          "sha256": "937ba8650eaed92e475a35145238acc96ba4044c90cf1584e571e5324d0e0549"
+        }
+      },
+      {
+        "label": "native382-checkout",
+        "argv": [
+          "git",
+          "checkout",
+          "--detach",
+          "a911119a803123967b7ca5f9784334a51c29c615"
+        ],
+        "returncode": 0,
+        "expected_returncode": 0,
+        "elapsed_seconds": 15.584239547140896,
+        "stdout": {
+          "path": "/home/qq/.cache/hia-audit/root-downstream-native382-b97a4df5-v2/native382-checkout.stdout",
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "stderr": {
+          "path": "/home/qq/.cache/hia-audit/root-downstream-native382-b97a4df5-v2/native382-checkout.stderr",
+          "bytes": 94,
+          "sha256": "4d71fced4c80f7f800dde7fe413dc90c5726e1fcd07e4a1191098132bea42a71"
+        }
+      },
+      {
+        "label": "native382-original-mapping",
+        "argv": [
+          "python3",
+          "-B",
+          "scripts/rea_compatibility_ledger.py",
+          "check-mapping"
+        ],
+        "returncode": 2,
+        "expected_returncode": 2,
+        "elapsed_seconds": 0.0615471382625401,
+        "stdout": {
+          "path": "/home/qq/.cache/hia-audit/root-downstream-native382-b97a4df5-v2/native382-original-mapping.stdout",
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "stderr": {
+          "path": "/home/qq/.cache/hia-audit/root-downstream-native382-b97a4df5-v2/native382-original-mapping.stderr",
+          "bytes": 112,
+          "sha256": "1ec02c7c93f45c92174cb0d8bf4858c630c9f1dddbb2ba30e2339c50a99f8190"
+        }
+      },
+      {
+        "label": "native382-mapping",
+        "argv": [
+          "python3",
+          "-B",
+          "scripts/rea_compatibility_ledger.py",
+          "check-mapping"
+        ],
+        "returncode": 0,
+        "expected_returncode": 0,
+        "elapsed_seconds": 0.06198327289894223,
+        "stdout": {
+          "path": "/home/qq/.cache/hia-audit/root-downstream-native382-b97a4df5-v2/native382-mapping.stdout",
+          "bytes": 1329,
+          "sha256": "29da3fd905c5efb998bd1c324431b63b3db13dd4f72f26e7d01c711ce41c1c33"
+        },
+        "stderr": {
+          "path": "/home/qq/.cache/hia-audit/root-downstream-native382-b97a4df5-v2/native382-mapping.stderr",
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      },
+      {
+        "label": "native382-parity",
+        "argv": [
+          "python3",
+          "-B",
+          "scripts/rea_compatibility_ledger.py",
+          "check-mapping",
+          "--require-parity"
+        ],
+        "returncode": 3,
+        "expected_returncode": 3,
+        "elapsed_seconds": 0.06124172918498516,
+        "stdout": {
+          "path": "/home/qq/.cache/hia-audit/root-downstream-native382-b97a4df5-v2/native382-parity.stdout",
+          "bytes": 1329,
+          "sha256": "29da3fd905c5efb998bd1c324431b63b3db13dd4f72f26e7d01c711ce41c1c33"
+        },
+        "stderr": {
+          "path": "/home/qq/.cache/hia-audit/root-downstream-native382-b97a4df5-v2/native382-parity.stderr",
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      },
+      {
+        "label": "native382-ledger-tests",
+        "argv": [
+          "python3",
+          "-B",
+          "tests/rea_compatibility_ledger_tests.py",
+          "-v"
+        ],
+        "returncode": 0,
+        "expected_returncode": 0,
+        "elapsed_seconds": 0.2832220229320228,
+        "stdout": {
+          "path": "/home/qq/.cache/hia-audit/root-downstream-native382-b97a4df5-v2/native382-ledger-tests.stdout",
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "stderr": {
+          "path": "/home/qq/.cache/hia-audit/root-downstream-native382-b97a4df5-v2/native382-ledger-tests.stderr",
+          "bytes": 4786,
+          "sha256": "79061cc40307805680e350d5a89872923e5d159de808593d7d9ff35ae63b3ff0"
+        }
+      }
+    ],
+    "source": {
+      "commit": "a911119a803123967b7ca5f9784334a51c29c615",
+      "tree": "533b42f5a8fcded6701fd6e32d85afe26b52d6d3",
+      "tracked_files": 29882,
+      "complete_blob_and_mode_readback": true
+    },
+    "before": {
+      "bytes": 792077,
+      "sha256": "52463779b9b5748732e23cab20098547a28f81d5331d93412c8ed1c54eb7e2cc"
+    },
+    "original_git_blob": "b79b67ab5ec4faf6ef9f6854c754a5f43317446b",
+    "changed_source_files": [
+      {
+        "path": "src/native_observation.rs",
+        "before": {
+          "path": "src/native_observation.rs",
+          "sha256": "a64c16b0555df11e2443081c6bf3e5e7b428d06067d714f270ecf081416d8bb7",
+          "bytes": 10386
+        },
+        "after": {
+          "path": "src/native_observation.rs",
+          "sha256": "1b9aa226ec5088adf41f2bfb0cff148c42df1adf14b76d2ace10c7c9c5ee6594",
+          "bytes": 12043
+        }
+      }
+    ],
+    "after": {
+      "bytes": 792077,
+      "sha256": "8182b6f23b576f1029af802ac50640544cb7f4cc6b069a59188a0607b1aacd3c"
+    },
+    "new_git_blob": "6bf552cda6f9b86899df69cc9b1dd3ab49804cf2",
+    "catalog_snapshot_sha256": "1997c90ca7c68bbaa89803b2c9b57299df8418b3212a97da0a2c2058e99e2815",
+    "summary": {
+      "published_tools": 229,
+      "families": 18,
+      "native_interfaces": 37,
+      "implementation_counts": {
+        "absent": 187,
+        "partial_operation": 23,
+        "related_facility": 19
+      },
+      "qualified_tools": 0,
+      "open_tools": 229,
+      "by_family": {
+        "direct": {
+          "upstream_tools": 41,
+          "qualified_tools": 0
+        },
+        "enhanced": {
+          "upstream_tools": 15,
+          "qualified_tools": 0
+        },
+        "native": {
+          "upstream_tools": 32,
+          "qualified_tools": 0
+        },
+        "artifact": {
+          "upstream_tools": 23,
+          "qualified_tools": 0
+        },
+        "managed": {
+          "upstream_tools": 7,
+          "qualified_tools": 0
+        },
+        "firmware": {
+          "upstream_tools": 2,
+          "qualified_tools": 0
+        },
+        "android": {
+          "upstream_tools": 5,
+          "qualified_tools": 0
+        },
+        "pcap": {
+          "upstream_tools": 2,
+          "qualified_tools": 0
+        },
+        "flutter": {
+          "upstream_tools": 2,
+          "qualified_tools": 0
+        },
+        "frida": {
+          "upstream_tools": 9,
+          "qualified_tools": 0
+        },
+        "apktool": {
+          "upstream_tools": 2,
+          "qualified_tools": 0
+        },
+        "jeb": {
+          "upstream_tools": 4,
+          "qualified_tools": 0
+        },
+        "adb": {
+          "upstream_tools": 24,
+          "qualified_tools": 0
+        },
+        "browser": {
+          "upstream_tools": 12,
+          "qualified_tools": 0
+        },
+        "electron": {
+          "upstream_tools": 6,
+          "qualified_tools": 0
+        },
+        "javascript-runtime": {
+          "upstream_tools": 2,
+          "qualified_tools": 0
+        },
+        "application": {
+          "upstream_tools": 18,
+          "qualified_tools": 0
+        },
+        "session": {
+          "upstream_tools": 23,
+          "qualified_tools": 0
+        }
+      }
+    },
+    "all_tool_rows_and_non_source_fields_equal": true,
+    "original_source_manifest_sha256": "8ee453e87c369fe2b92b147af33f6a39f0087a0398eb57037e1f37eec52ae382",
+    "current_source_manifest_sha256": "b7f1af7bcd0e05411518dccb382e26949090a3faa550a1457961ff27bb6a5b12",
+    "delta": [
+      {
+        "old_start": 1627,
+        "old_end": 1629,
+        "new_start": 1627,
+        "new_end": 1629,
+        "before": "        \"sha256\": \"a64c16b0555df11e2443081c6bf3e5e7b428d06067d714f270ecf081416d8bb7\",\n        \"bytes\": 10386\n",
+        "after": "        \"sha256\": \"1b9aa226ec5088adf41f2bfb0cff148c42df1adf14b76d2ace10c7c9c5ee6594\",\n        \"bytes\": 12043\n"
+      },
+      {
+        "old_start": 2076,
+        "old_end": 2077,
+        "new_start": 2076,
+        "new_end": 2077,
+        "before": "    \"source_manifest_sha256\": \"8ee453e87c369fe2b92b147af33f6a39f0087a0398eb57037e1f37eec52ae382\"\n",
+        "after": "    \"source_manifest_sha256\": \"b7f1af7bcd0e05411518dccb382e26949090a3faa550a1457961ff27bb6a5b12\"\n"
+      }
+    ],
+    "changed_paths": [
+      "docs/rea-native/compatibility/REA_6_8_0_LEDGER.json"
+    ],
+    "status": "MAPPING_REFRESH_VERIFIED_NOT_RUNTIME_QUALIFICATION"
+  },
+  "raw_evidence_reverified": false,
+  "original_business_qualification_changed": false
+}

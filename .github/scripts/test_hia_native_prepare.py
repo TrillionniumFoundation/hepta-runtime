@@ -112,7 +112,8 @@ class HistoricalInputControls(unittest.TestCase):
         helper = json.loads((ROOT / prepare.HELPER_PRODUCT_MAP).read_bytes())
         cwd = json.loads((ROOT / prepare.OPERATOR_CWD_MAP).read_bytes())
         main = json.loads((ROOT / prepare.MAIN_PRODUCT_MAP).read_bytes())
-        for name in [prepare.LAUNCH_PRODUCT_MAP, *prepare.LAUNCH_PRODUCT_FILES,
+        for name in [prepare.OWNER_REFERENCE, prepare.TUPLE_SOURCE_MAP, prepare.INSTALLED_SELECTOR,
+                     prepare.LAUNCH_PRODUCT_MAP, *prepare.LAUNCH_PRODUCT_FILES,
                      prepare.MAIN_PRODUCT_MAP, *main["files"], prepare.OPERATOR_CWD_MAP, *cwd["files"], *mapping["files"], prepare.MAP, prepare.SELF, prepare.PRODUCT_MAP,
                      prepare.HELPER_PRODUCT_MAP, *product["files"], *helper["files"],
                      prepare.CATALOG, prepare.CATALOG_REFERENCE,
@@ -125,6 +126,9 @@ class HistoricalInputControls(unittest.TestCase):
         restored, _ = prepare.historical_products(ROOT)
         for name, previous in restored.items():
             (self.source / name).write_bytes(previous)
+        # Keep both native selectors on the same reviewed historical pair.
+        tuple_inputs, _ = prepare.historical_native_tuple_source(ROOT)
+        (self.source / prepare.INSTALLED_SELECTOR).write_bytes(tuple_inputs[prepare.INSTALLED_SELECTOR])
         # Keep the original controls on their original complete b304384 tuple.
         main_files, _ = prepare.historical_main_composition(ROOT)
         for name, previous in main_files.items():
@@ -1046,6 +1050,10 @@ class LaunchObservationInputControls(unittest.TestCase):
                 if not path.exists():
                     path.write_bytes(b"")
         self.current = {name: (ROOT / name).read_bytes() for name in self.names}
+        # These original controls keep their complete fb558 selector preimage;
+        # the separately loaded tuple controls exercise the new actual pair.
+        tuple_inputs, _ = prepare.historical_native_tuple_source(ROOT)
+        self.current.update({name: value for name, value in tuple_inputs.items() if name in self.current})
         self.restore_current()
         self.previous, self.receipt = prepare.historical_main_composition(self.source)
 
@@ -1339,6 +1347,115 @@ loaded = module.load_prepare(source)
 assert loaded.SELF == '.github/scripts/hia_native_prepare.py'
 assert callable(loaded.verify_source_map) and not hasattr(loaded, 'CACHE_EXECUTED')
 """)
+
+
+class RetainedOwnerInputControls(unittest.TestCase):
+    def setUp(self):
+        self.temporary = tempfile.TemporaryDirectory(prefix="hia-retained-owner-")
+        self.addCleanup(self.temporary.cleanup)
+        self.root = Path(self.temporary.name)
+        self.source = self.root / "source"
+        for name in (prepare.SELF, prepare.OWNER_REFERENCE):
+            path = self.source / name
+            path.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(ROOT / name, path)
+
+    def test_complete_fixed_reference_and_current_coordinator_stay_distinct(self):
+        before = prepare.snapshot(self.source)
+        restored, receipt = prepare.historical_owner_source(self.source)
+        self.assertEqual(restored, {prepare.SELF: (ROOT / prepare.OWNER_REFERENCE).read_bytes()})
+        self.assertEqual(receipt["historical_execution_owner"], {"path": prepare.SELF,
+                         **prepare.OWNER_REFERENCE_PIN})
+        self.assertNotEqual(receipt["current_coordinator"]["sha256"],
+                            receipt["historical_execution_owner"]["sha256"])
+        self.assertEqual(set(receipt["preserved_execution_members"]), set(prepare.OWNER_EXECUTION_MEMBERS))
+        self.assertTrue(receipt["historical_admission_only"])
+        for key in ("native_or_rust_executed", "current_product_qualified", "current_workflow_qualified",
+                    "historical_pass_relabelled", "production_activated"):
+            self.assertFalse(receipt[key])
+        self.assertEqual(prepare.snapshot(self.source), before)
+
+    def test_complete_reference_byte_and_mode_drift_are_refused(self):
+        path = self.source / prepare.OWNER_REFERENCE
+        original = path.read_bytes()
+        path.write_bytes(original + b"\n")
+        with self.assertRaisesRegex(ValueError, "reference bytes or mode"):
+            prepare.historical_owner_source(self.source)
+        path.write_bytes(original)
+        path.chmod(0o755)
+        with self.assertRaisesRegex(ValueError, "reference bytes or mode"):
+            prepare.historical_owner_source(self.source)
+
+    def test_unknown_current_source_cannot_fall_back_to_the_reference(self):
+        path = self.source / prepare.SELF
+        path.write_bytes(path.read_bytes() + b"\n# unknown current source\n")
+        with self.assertRaisesRegex(ValueError, "coordinator differs"):
+            prepare.historical_owner_source(self.source)
+
+    def test_changed_current_owner_logic_cannot_be_projected_to_old_logic(self):
+        path = self.source / prepare.SELF
+        raw = path.read_bytes()
+        before, after = b"def proc_table():\n    result = {}", b"def proc_table():\n    result = {123: {}}"
+        self.assertEqual(raw.count(before), 1)
+        path.write_bytes(raw.replace(before, after))
+        spec = importlib.util.spec_from_file_location("changed_owner_fixture", path)
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        with self.assertRaisesRegex(ValueError, "execution differs"):
+            module.historical_owner_source(self.source)
+
+    def test_redirected_or_hardlinked_reference_is_refused(self):
+        path = self.source / prepare.OWNER_REFERENCE
+        outside = self.root / "outside.txt"
+        outside.write_bytes(path.read_bytes())
+        path.unlink()
+        path.symlink_to(outside)
+        with self.assertRaisesRegex(ValueError, "missing or redirected"):
+            prepare.historical_owner_source(self.source)
+        path.unlink()
+        path.hardlink_to(outside)
+        with self.assertRaisesRegex(ValueError, "single-link"):
+            prepare.historical_owner_source(self.source)
+
+    def test_late_same_length_reference_replacement_is_reread(self):
+        path = self.source / prepare.OWNER_REFERENCE
+        raw = path.read_bytes()
+        delegate = prepare._owner_execution_members
+        calls = []
+
+        def mutate_after_members(data):
+            value = delegate(data)
+            calls.append(True)
+            if len(calls) == 2:
+                path.write_bytes(bytes([raw[0] ^ 1]) + raw[1:])
+            return value
+
+        with mock.patch.object(prepare, "_owner_execution_members", side_effect=mutate_after_members):
+            with self.assertRaisesRegex(ValueError, "terminal complete readback"):
+                prepare.historical_owner_source(self.source)
+
+    def test_late_parent_directory_change_is_reread(self):
+        delegate = prepare._owner_execution_members
+        calls = []
+
+        def mutate_parent(data):
+            value = delegate(data)
+            calls.append(True)
+            if len(calls) == 2:
+                (self.source / "tests/fixtures/unexpected").write_bytes(b"late directory member")
+            return value
+
+        with mock.patch.object(prepare, "_owner_execution_members", side_effect=mutate_parent):
+            with self.assertRaisesRegex(ValueError, "terminal complete readback"):
+                prepare.historical_owner_source(self.source)
+
+
+def load_tests(loader, tests, pattern):
+    path = ROOT / "tests/fixtures/test_hia_native_tuple_source.py"
+    spec = importlib.util.spec_from_file_location("hia_native_tuple_source_controls", path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return unittest.TestSuite((tests, loader.loadTestsFromModule(module)))
 
 
 if __name__ == "__main__":

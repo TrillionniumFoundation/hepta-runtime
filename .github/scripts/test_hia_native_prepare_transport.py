@@ -179,7 +179,10 @@ class InvocationTransportControls(unittest.TestCase):
         mapping = json.loads((ROOT / self.reader.MAP).read_bytes())
         cwd = json.loads((ROOT / self.reader.OPERATOR_CWD_MAP).read_bytes())
         main = json.loads((ROOT / self.reader.MAIN_PRODUCT_MAP).read_bytes())
-        names = [self.reader.MAIN_PRODUCT_MAP, *main["files"], self.reader.OPERATOR_CWD_MAP, *cwd["files"], *mapping["files"], self.reader.SELF, self.reader.MAP, self.reader.PRODUCT_MAP,
+        launch = json.loads((ROOT / self.reader.LAUNCH_PRODUCT_MAP).read_bytes())
+        names = [self.reader.OWNER_REFERENCE, self.reader.TUPLE_SOURCE_MAP, self.reader.INSTALLED_SELECTOR,
+                 self.reader.LAUNCH_PRODUCT_MAP, *self.reader.LAUNCH_PRODUCT_FILES,
+                 self.reader.MAIN_PRODUCT_MAP, *main["files"], self.reader.OPERATOR_CWD_MAP, *cwd["files"], *mapping["files"], self.reader.SELF, self.reader.MAP, self.reader.PRODUCT_MAP,
                  self.reader.HELPER_PRODUCT_MAP, transport.SELF,
                  self.reader.CATALOG, self.reader.CATALOG_REFERENCE,
                  self.reader.CATALOG_TESTS, self.reader.CATALOG_TESTS_REFERENCE,
@@ -188,6 +191,15 @@ class InvocationTransportControls(unittest.TestCase):
             target = self.source / name
             target.parent.mkdir(parents=True, exist_ok=True)
             shutil.copy2(ROOT / name, target)
+        # Retain the frozen parent-directory domains in this synthetic source.
+        # Selected inputs above always carry their actual complete bytes.
+        for directory, entries in launch["directory_entries"].items():
+            parent = self.source / directory
+            parent.mkdir(parents=True, exist_ok=True)
+            for name in entries:
+                path = parent / name
+                if not path.exists():
+                    path.write_bytes(b"")
         subprocess.run(["git", "init", "-q", str(self.source)], check=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
         subprocess.run(["git", "-C", str(self.source), "add", "."], check=True)
         subprocess.run(["git", "-C", str(self.source), "-c", "user.name=Source transport fixture",
@@ -307,3 +319,4 @@ class InvocationTransportControls(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+

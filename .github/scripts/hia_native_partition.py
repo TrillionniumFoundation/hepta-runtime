@@ -22,13 +22,35 @@ import time
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 _preparation_path = Path(__file__).absolute().with_name("hia_native_prepare.py")
+PREPARATION_SOURCE_PINS = {
+    "current-coordinator": {'bytes': 76461, 'sha256': '224e9b8e336916e7814d93f3b8da5b8d7f9e13901545f8e0141d6499acac8715', 'git_blob': 'e19bb4189a464c52fef79ed5795819dd6e12f555'},
+    "retained-historical-owner": {"bytes": 57999,
+        "sha256": "386529ae8578858a57b10b74f2e75a8b52338ed2f05c065500afac6a822d5d3f",
+        "git_blob": "715ad252483b51612305d061a29d38859f2538f1"},
+}
+_preparation_info = _preparation_path.lstat()
+if (not stat.S_ISREG(_preparation_info.st_mode)
+        or _preparation_info.st_nlink != 1 or _preparation_info.st_uid != os.geteuid()
+        or stat.S_IMODE(_preparation_info.st_mode) != 0o644
+        or _preparation_path.resolve(strict=True) != _preparation_path):
+    raise ValueError("partition preparation must be an owned single-link ordinary source")
 _preparation_raw = _preparation_path.read_bytes()
-if (len(_preparation_raw) != 57999
-        or hashlib.sha256(_preparation_raw).hexdigest()
-        != "386529ae8578858a57b10b74f2e75a8b52338ed2f05c065500afac6a822d5d3f"
-        or hashlib.sha1(b"blob 57999\0" + _preparation_raw).hexdigest()
-        != "715ad252483b51612305d061a29d38859f2538f1"):
-    raise ValueError("partition requires the complete fixed preparation source")
+_preparation_pin = {"bytes": len(_preparation_raw),
+    "sha256": hashlib.sha256(_preparation_raw).hexdigest(),
+    "git_blob": hashlib.sha1(b"blob " + str(len(_preparation_raw)).encode("ascii")
+                             + b"\0" + _preparation_raw).hexdigest()}
+_preparation_profiles = [name for name, expected in PREPARATION_SOURCE_PINS.items()
+                         if expected == _preparation_pin]
+if len(_preparation_profiles) != 1:
+    raise ValueError("partition requires a complete fixed preparation source profile")
+PREPARATION_SOURCE_PROFILE = _preparation_profiles[0]
+_preparation_after = _preparation_path.lstat()
+_preparation_fields = ("st_dev", "st_ino", "st_mode", "st_uid", "st_gid", "st_nlink",
+                       "st_size", "st_mtime_ns", "st_ctime_ns")
+if (any(getattr(_preparation_info, field) != getattr(_preparation_after, field)
+        for field in _preparation_fields)
+        or _preparation_path.read_bytes() != _preparation_raw):
+    raise ValueError("partition preparation changed during complete source readback")
 preparation = type(sys)("_partition_actual_preparation")
 preparation.__file__ = str(_preparation_path)
 exec(compile(_preparation_raw, str(_preparation_path), "exec"), preparation.__dict__)
@@ -858,3 +880,4 @@ def main():
 
 if __name__ == "__main__":
     raise SystemExit(main())
+

@@ -583,5 +583,107 @@ class PipelineSourceIdentityControls(unittest.TestCase):
         self.assertEqual(len(list(Path("/proc/self/fd").iterdir())), before)
 
 
+
+class PreparationSourceControls(unittest.TestCase):
+    """Import exactly either declared owner profile and refuse changed sources."""
+
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory(prefix="hia-partition-preparation-")
+        self.addCleanup(self.temp.cleanup)
+        self.root = Path(self.temp.name)
+        self.module = self.root / "hia_native_partition.py"
+        self.module.write_bytes(MODULE.read_bytes())
+        self.source = self.root / "hia_native_prepare.py"
+        self.current = (MODULE.parent / self.source.name).read_bytes()
+        self.retained = (ROOT / "tests/fixtures/hia_native_prepare_owner_715ad252.txt").read_bytes()
+
+    def invoke(self, raw, *, race=False):
+        if self.source.is_symlink():
+            self.source.unlink()
+        self.source.write_bytes(raw)
+        self.source.chmod(0o644)
+        return self.read_module(race=race)
+
+    def read_module(self, *, race=False):
+        harness = """
+from pathlib import Path
+import hashlib,importlib.util,json,sys
+if sys.argv[2] == 'race':
+    original = Path.read_bytes
+    def replacing_read(path):
+        raw = original(path)
+        if path.name == 'hia_native_prepare.py':
+            path.write_bytes(raw + b'\\n')
+        return raw
+    Path.read_bytes = replacing_read
+spec=importlib.util.spec_from_file_location('fixed_partition_import',sys.argv[1])
+module=importlib.util.module_from_spec(spec)
+spec.loader.exec_module(module)
+print(json.dumps({'profile':module.PREPARATION_SOURCE_PROFILE,
+                  'pin':module._preparation_pin}))
+"""
+        return subprocess.run([sys.executable, "-I", "-B", "-c", harness,
+                               str(self.module), "race" if race else "ordinary"],
+                              stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=10)
+
+    def test_current_selected_source_matches_one_complete_known_profile(self):
+        result = self.invoke(self.current)
+        self.assertEqual(result.returncode, 0, result.stderr.decode())
+        actual = json.loads(result.stdout)
+        self.assertEqual(actual["profile"], m.PREPARATION_SOURCE_PROFILE)
+        self.assertEqual(actual["pin"], m.PREPARATION_SOURCE_PINS[actual["profile"]])
+        self.assertNotEqual(m.PREPARATION_SOURCE_PINS["current-coordinator"],
+                            m.PREPARATION_SOURCE_PINS["retained-historical-owner"])
+        self.assertEqual(self.source.read_bytes(), self.current)
+
+    def test_retained_complete_owner_import_preserves_its_original_bytes(self):
+        result = self.invoke(self.retained)
+        self.assertEqual(result.returncode, 0, result.stderr.decode())
+        actual = json.loads(result.stdout)
+        self.assertEqual(actual["profile"], "retained-historical-owner")
+        self.assertEqual(actual["pin"], m.PREPARATION_SOURCE_PINS["retained-historical-owner"])
+        self.assertEqual(self.source.read_bytes(), self.retained)
+
+    def test_unknown_bytes_cannot_select_either_known_profile(self):
+        for raw in (self.current, self.retained):
+            with self.subTest(bytes=len(raw)):
+                result = self.invoke(raw + b"\n")
+                self.assertNotEqual(result.returncode, 0)
+                self.assertIn(b"complete fixed preparation source profile", result.stderr)
+                self.assertEqual(result.stdout, b"")
+
+    def test_changed_source_mode_is_refused_before_import(self):
+        self.source.write_bytes(self.current)
+        self.source.chmod(0o755)
+        result = self.read_module()
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn(b"owned single-link ordinary source", result.stderr)
+        self.assertEqual(result.stdout, b"")
+
+    def test_source_links_are_refused_before_import(self):
+        outside = self.root / "outside"
+        outside.write_bytes(self.current)
+        outside.chmod(0o644)
+        for link in ("symbolic", "hard"):
+            with self.subTest(link=link):
+                if self.source.exists() or self.source.is_symlink():
+                    self.source.unlink()
+                if link == "symbolic":
+                    self.source.symlink_to(outside)
+                else:
+                    self.source.hardlink_to(outside)
+                result = self.read_module()
+                self.assertNotEqual(result.returncode, 0)
+                self.assertIn(b"owned single-link ordinary source", result.stderr)
+                self.assertEqual(result.stdout, b"")
+
+    def test_source_change_during_import_is_refused(self):
+        result = self.invoke(self.current, race=True)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn(b"preparation changed during complete source readback", result.stderr)
+        self.assertEqual(result.stdout, b"")
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)
+
