@@ -36,6 +36,10 @@ MAIN_PRODUCT_MAP_PIN = {"bytes": 19534,
 MAIN_PRODUCT_FILES = ("src/mcp/hia_provider.rs", "src/mcp/hia_provider_tests.rs",
     "src/mcp/hia_scoped_proof_fixture.json", "tests/hia_native_helper_mcp_integration.py",
     "tests/test_hia_native_helper_mcp_integration.py")
+LAUNCH_PRODUCT_MAP = '.github/scripts/hia_runtime_launch_observation_source_relation.json'
+LAUNCH_PRODUCT_MAP_PIN = {'bytes': 54588, 'sha256': 'b939edfce0f385cf32ed6b38334c4c21a6a50f93d1927a0395b018bdcb3b7451', 'git_blob': 'c8e402c6ed90c0aaf7d5e9d5345a77ee89ebbe01', 'mode': 420}
+LAUNCH_PRODUCT_FILES = ('.github/hia-common-source-tuple.json', 'src/mcp/hia_provider.rs', 'src/mcp/hia_provider_tests.rs', 'src/native.rs', 'src/native_observation.rs', 'src/native_observation_tests.rs')
+LAUNCH_SOURCE_DIRECTORIES = ('.github', '.github/scripts', 'src', 'src/mcp', 'tests')
 CATALOG = "src/mcp/hia_tool_catalog.json"
 CATALOG_REFERENCE = "tests/fixtures/hia_protocol_reference_catalog_d022649.json"
 CATALOG_CURRENT_PIN = {"bytes": 233965, "sha256": "bc2f7371ba118e25a99b76f4cd81ac99417e061ab4cf21c75f51ebc13efd7b26",
@@ -405,6 +409,82 @@ def _main_source_content(root, name):
             os.close(descriptor)
 
 
+def _historical_launch_observation(captured, main):
+    """Undo one reviewed complete delta before the original frozen main inverse."""
+    raw, identity, _ = captured[LAUNCH_PRODUCT_MAP]
+    require(identity == LAUNCH_PRODUCT_MAP_PIN,
+            "complete frozen launch-observation input relation changed")
+    relation = json.loads(raw)
+    require(relation["schema"] == "hepta.runtime.launch-observation-historical-input-relation.v1"
+            and relation["current_product_source_commit"] == "fb5584f91188190c68c9eb3bab598202f514da4c"
+            and relation["historical_input_commit"] == "0a7727ea05da105dc13269b87c437d8f38c682f3"
+            and relation["frozen_main_relation"] == {"path": MAIN_PRODUCT_MAP, **MAIN_PRODUCT_MAP_PIN}
+            and relation["historical_admission_only"] is True
+            and all(relation[key] is False for key in ("current_product_qualified", "current_workflow_qualified",
+                                                       "historical_pass_relabelled", "production_activated"))
+            and set(relation["files"]) == set(LAUNCH_PRODUCT_FILES)
+            and set(relation["directory_entries"]) == set(LAUNCH_SOURCE_DIRECTORIES),
+            "launch-observation input relation scope changed")
+    actual = {name: captured[name][1] for name in set(MAIN_PRODUCT_FILES) | set(LAUNCH_PRODUCT_FILES)}
+    added = set(LAUNCH_PRODUCT_FILES) - set(MAIN_PRODUCT_FILES)
+    updated = (all(actual[name] == row["current"] for name, row in relation["files"].items())
+               and all(actual[name] == main["files"][name]["current"]
+                       for name in set(MAIN_PRODUCT_FILES) - set(LAUNCH_PRODUCT_FILES)))
+    current = (all(actual[name] == row["current"] for name, row in main["files"].items())
+               and all(actual[name] == relation["files"][name]["historical_input"] for name in added))
+    retained = (all(actual[name] == row["historical_input"] for name, row in main["files"].items())
+                and all(actual[name] == relation["files"][name]["historical_input"] for name in added))
+    require(sum((updated, current, retained)) == 1,
+            "main-composition source tuple differs from complete frozen relation")
+    if updated:
+        directories = {parent["path"]: [name for name in parent["names"]
+                       if name != "__pycache__" and Path(name).suffix != ".pyc"]
+                       for _, _, physical in captured.values()
+                       for parent in physical["parents"] if parent["path"] in LAUNCH_SOURCE_DIRECTORIES}
+        require(directories == relation["directory_entries"],
+                "launch-observation source directory membership differs")
+    restored = {}
+    for name, row in relation["files"].items():
+        data, identity, _ = captured[name]
+        previous = data
+        if updated:
+            for edit in reversed(row["edits"]):
+                before, after = edit["historical"].encode(), edit["current"].encode()
+                require(after and type(edit["count"]) is int and edit["count"] > 0
+                        and previous.count(after) == edit["count"], "launch-observation complete inverse differs")
+                previous = previous.replace(after, before)
+        elif retained and name in main["files"]:
+            # Establish the unchanged b304384 preimage even for an already
+            # retained main tuple; the main inverse still returns bb07377.
+            for edit in main["files"][name]["edits"]:
+                before, after = edit["historical"].encode(), edit["current"].encode()
+                require(before and type(edit["count"]) is int and edit["count"] > 0
+                        and previous.count(before) == edit["count"], "retained main forward occurrence differs")
+                previous = previous.replace(before, after)
+        require({**pin(previous), "mode": identity["mode"]} == row["historical_input"],
+                "complete launch-observation historical preimage differs")
+        if name in main["files"]:
+            require(row["historical_input"] == main["files"][name]["current"],
+                    "launch-observation preimage does not meet the frozen main relation")
+        replay = previous
+        for edit in row["edits"]:
+            before, after = edit["historical"].encode(), edit["current"].encode()
+            require(before and type(edit["count"]) is int and edit["count"] > 0
+                    and replay.count(before) == edit["count"], "launch-observation complete forward occurrence differs")
+            replay = replay.replace(before, after)
+        require({**pin(replay), "mode": identity["mode"]} == row["current"]
+                and (not updated or replay == data), "complete launch-observation forward source differs")
+        restored[name] = previous
+    profile = "current-fb5584f" if updated else "current-b304384" if current else "retained-bb07377"
+    return restored, {"relation": captured[LAUNCH_PRODUCT_MAP][1], "source_profile": profile,
+        "current_product_source_commit": relation["current_product_source_commit"],
+        "historical_input_commit": relation["historical_input_commit"],
+        "current_files": {name: actual[name] for name in LAUNCH_PRODUCT_FILES},
+        "historical_input_files": {name: row["historical_input"] for name, row in relation["files"].items()},
+        "historical_admission_only": True, "current_product_qualified": False,
+        "current_workflow_qualified": False, "historical_pass_relabelled": False, "production_activated": False}
+
+
 def historical_main_composition(source):
     """Map one complete reviewed main tuple solely for the unchanged old reader.
 
@@ -412,7 +492,8 @@ def historical_main_composition(source):
     and its replay refusals. Neither this inverse nor the retained tuple claims
     product qualification. Whole bytes, modes and physical custody are reread.
     """
-    names = (MAIN_PRODUCT_MAP, *MAIN_PRODUCT_FILES)
+    names = tuple(dict.fromkeys((MAIN_PRODUCT_MAP, LAUNCH_PRODUCT_MAP,
+                                    *MAIN_PRODUCT_FILES, *LAUNCH_PRODUCT_FILES)))
     captured = {name: _main_source_content(source, name) for name in names}
     require(captured[MAIN_PRODUCT_MAP][1] == MAIN_PRODUCT_MAP_PIN,
             "complete frozen main-composition input relation changed")
@@ -426,13 +507,18 @@ def historical_main_composition(source):
                                                        "historical_pass_relabelled", "production_activated"))
             and set(relation["files"]) == set(MAIN_PRODUCT_FILES),
             "main-composition input relation scope changed")
-    actual = {name: captured[name][1] for name in MAIN_PRODUCT_FILES}
+    launch_files, launch_relation = _historical_launch_observation(captured, relation)
+    updated = launch_relation["source_profile"] == "current-fb5584f"
+    main_input = {name: launch_files.get(name, captured[name][0]) if updated else captured[name][0]
+                  for name in MAIN_PRODUCT_FILES}
+    actual = {name: {**pin(main_input[name]), "mode": captured[name][1]["mode"]}
+              for name in MAIN_PRODUCT_FILES}
     current = all(actual[name] == row["current"] for name, row in relation["files"].items())
     retained = all(actual[name] == row["historical_input"] for name, row in relation["files"].items())
     require(current != retained, "main-composition source tuple differs from complete frozen relation")
     restored = {}
     for name, row in relation["files"].items():
-        raw, identity, _ = captured[name]
+        raw, identity = main_input[name], captured[name][1]
         previous = raw
         if current:
             for edit in reversed(row["edits"]):
@@ -453,12 +539,14 @@ def historical_main_composition(source):
         restored[name] = previous
     require({name: _main_source_content(source, name) for name in names} == captured,
             "main-composition source or relation changed at terminal readback")
-    return restored, {"relation": captured[MAIN_PRODUCT_MAP][1],
-        "source_pair": "current-b304384" if current else "retained-bb07377",
-        "current_product_source_commit": relation["current_product_source_commit"] if current
-            else relation["historical_input_commit"],
+    return {**launch_files, **restored}, {"relation": captured[MAIN_PRODUCT_MAP][1],
+        "source_pair": launch_relation["source_profile"],
+        "current_product_source_commit": launch_relation["current_product_source_commit"] if updated
+            else relation["current_product_source_commit"] if current else relation["historical_input_commit"],
         "relation_current_product_source_commit": relation["current_product_source_commit"],
-        "historical_input_commit": relation["historical_input_commit"], "current_files": actual,
+        "historical_input_commit": relation["historical_input_commit"],
+        "current_files": {name: captured[name][1] for name in MAIN_PRODUCT_FILES},
+        "main_composition_input_files": actual, "launch_observation_input_relation": launch_relation,
         "historical_input_files": {name: row["historical_input"] for name, row in relation["files"].items()},
         "physical_input_custody": {name: captured[name][2] for name in names},
         "historical_admission_only": True, "current_product_qualified": False,
