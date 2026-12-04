@@ -199,6 +199,30 @@ fn public_native_profile_owns_start_and_status_without_reserved_keys() {
 		}
 	}
 
+	// The selected environment travels in the original full request binding and
+	// the original submit metadata; ordinary callers above retain their bytes.
+	let mut explicit = params(Some("explicit-public-request"), Some("original input\n"));
+	explicit.hia_environment_profile = Some(HiaEnvironmentProfile::ExplicitRequestV1);
+	let explicit_record = record(&explicit);
+	let request = launch_request(&host, &explicit_record, &explicit).unwrap();
+	assert_eq!(request["hia_environment_profile"], "explicit-request-v1");
+	let prepared = prepare(&host, NativeJobOperation::Submit(&request)).unwrap();
+	let frame = prepared.input.wire().unwrap();
+	let payload = &frame[96 + word(&frame, 16) as usize..];
+	let metadata: Value =
+		serde_json::from_slice(&payload[64..64 + word(payload, 8) as usize]).unwrap();
+	assert_eq!(metadata["hia_environment_profile"], "explicit-request-v1");
+	assert_eq!(metadata["request_digest"], request_digest(&explicit).unwrap());
+	assert_eq!(metadata["env"], json!(explicit.env));
+	assert!(payload.ends_with(b"original input\n"));
+	let mut old_environment = explicit.clone();
+	old_environment.hia_environment_profile = None;
+	assert_ne!(
+		request_digest(&old_environment).unwrap(),
+		request_digest(&explicit).unwrap()
+	);
+	assert!(launch_request(&legacy, &explicit_record, &explicit).is_err());
+
 	// Even an unused role must match; the native-only selection never falls back.
 	for role in ["entry", "submit", "observation", "cancel", "launcher"] {
 		let mut invalid = serde_json::to_value(&host).unwrap();

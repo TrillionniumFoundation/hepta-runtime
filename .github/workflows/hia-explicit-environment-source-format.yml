@@ -1,0 +1,81 @@
+name: HIA explicit environment caller source format
+
+on:
+  push:
+    branches: [evidence/hia-explicit-environment-caller-format-20261204-b1359]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  format:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+          ref: ${{ github.sha }}
+      - name: Install the existing pinned formatter
+        run: |
+          rustup toolchain install 1.95.0 --profile minimal --component rustfmt
+          rustup default 1.95.0
+          rustfmt --version
+      - name: Format exact candidate and preserve full output bytes
+        env:
+          EXPECTED_HEAD: ${{ github.sha }}
+        run: |
+          python3 - <<'PY'
+          import hashlib,json,os,pathlib,subprocess
+          source=pathlib.Path.cwd()
+          assert subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip()==os.environ['EXPECTED_HEAD']
+          allowed={
+            'src/mcp/runtime/jobs.rs','src/mcp/hia_provider.rs','src/mcp/rea_provider.rs',
+            'src/mcp/weight.rs','src/mcp/runtime/operator.rs',
+            'src/mcp/runtime/jobs_security_tests.rs','src/mcp/runtime/jobs_tests.rs',
+            'src/mcp/runtime/jobs_environment_profile_tests.rs',
+            'src/mcp/hia_provider_tests.rs','src/mcp/runtime/jobs_native_profile_tests.rs',
+          }
+          out=pathlib.Path(os.environ['RUNNER_TEMP'])/'environment-caller-format'
+          out.mkdir()
+          def pin(raw):
+            return {'bytes':len(raw),'sha256':hashlib.sha256(raw).hexdigest(),
+                    'git_blob':hashlib.sha1(b'blob '+str(len(raw)).encode()+b'\0'+raw).hexdigest()}
+          originals={name:(source/name).read_bytes() for name in sorted(allowed)}
+          before={name:pin(raw) for name,raw in originals.items()}
+          run=subprocess.run(['cargo','fmt','--all'],capture_output=True)
+          (out/'formatter.stdout').write_bytes(run.stdout)
+          (out/'formatter.stderr').write_bytes(run.stderr)
+          changed=subprocess.check_output(['git','diff','--name-only','-z']).decode().split('\0')
+          changed=[name for name in changed if name]
+          assert set(changed)<=allowed,changed
+          (out/'FORMAT.patch').write_bytes(subprocess.check_output(['git','diff','--binary']))
+          after={}
+          for name in sorted(allowed):
+            raw=(source/name).read_bytes()
+            target=out/'formatted'/name
+            target.parent.mkdir(parents=True,exist_ok=True)
+            target.write_bytes(raw)
+            original=out/'original'/name
+            original.parent.mkdir(parents=True,exist_ok=True)
+            original.write_bytes(originals[name])
+            after[name]=pin(raw)
+          check=subprocess.run(['cargo','fmt','--all','--','--check'],capture_output=True)
+          (out/'check.stdout').write_bytes(check.stdout)
+          (out/'check.stderr').write_bytes(check.stderr)
+          result={'schema':'hepta.explicit-environment.caller-format.v1',
+                  'source_commit':os.environ['EXPECTED_HEAD'],'before':before,'after':after,
+                  'changed_paths':changed,'formatter_returncode':run.returncode,
+                  'check_returncode':check.returncode,'native_executed':False,'rust_compiled':False}
+          (out/'RESULT.json').write_text(json.dumps(result,sort_keys=True,indent=2)+'\n')
+          assert run.returncode==check.returncode==0
+          PY
+      - name: Preserve original and formatted exact source
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: environment-caller-format
+          path: ${{ runner.temp }}/environment-caller-format
+          if-no-files-found: error
+          retention-days: 7

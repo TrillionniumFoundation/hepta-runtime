@@ -475,6 +475,7 @@ fn prepare_request(
 		.as_bytes(),
 	);
 	Ok(ProcessStartParams {
+		hia_environment_profile: None,
 		host: worker.profile.host.clone(),
 		executable: worker.profile.runtime_executable.clone(),
 		args: vec!["rea-static-worker".into()],

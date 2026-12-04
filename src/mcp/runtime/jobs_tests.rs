@@ -7,6 +7,7 @@ use super::*;
 #[test]
 fn macos_detached_resource_bounds_reject_before_new_job_identity() {
 	let mut params = ProcessStartParams {
+		hia_environment_profile: None,
 		host: "mac".into(),
 		executable: "/usr/bin/python3".into(),
 		args: vec!["-c".into(), "print(42)".into()],
@@ -596,6 +597,7 @@ fn ids_are_valid_and_unique() {
 #[test]
 fn fingerprint_binds_stdin_and_resource_limits() {
 	let mut base = ProcessStartParams {
+		hia_environment_profile: None,
 		host: "rog".into(),
 		executable: "/usr/bin/printf".into(),
 		args: vec!["ok".into()],

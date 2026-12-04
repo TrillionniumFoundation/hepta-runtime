@@ -56,6 +56,24 @@ const MAX_JOB_RECORD_BYTES: u64 = 4 * 1024 * 1024;
 const MAX_STDIN_BYTES: usize = 1024 * 1024;
 const MAX_LOG_READ_BYTES: u64 = 16 * 1024;
 
+/// Administrator-admitted native workload environment semantics.
+#[derive(Debug, Clone, Copy, Deserialize, Serialize, PartialEq, Eq, schemars::JsonSchema)]
+pub enum HiaEnvironmentProfile {
+	#[serde(rename = "explicit-request-v1")]
+	ExplicitRequestV1,
+}
+
+// Missing preserves the original identity. Explicit null must not silently
+// select inheritance when the caller intended a bounded native environment.
+pub(crate) fn deserialize_hia_environment_profile<'de, D>(
+	deserializer: D,
+) -> std::result::Result<Option<HiaEnvironmentProfile>, D::Error>
+where
+	D: serde::Deserializer<'de>,
+{
+	HiaEnvironmentProfile::deserialize(deserializer).map(Some)
+}
+
 #[derive(Debug, Clone, Deserialize, Serialize, schemars::JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct ProcessStartParams {
@@ -69,6 +87,15 @@ pub struct ProcessStartParams {
 	pub cwd: Option<String>,
 	#[serde(default)]
 	pub env: BTreeMap<String, String>,
+	/// Optional native Linux environment selection. explicit-request-v1 uses
+	/// only env and the two native owner fields; omission preserves inheritance.
+	#[serde(
+		default,
+		skip_serializing_if = "Option::is_none",
+		deserialize_with = "deserialize_hia_environment_profile"
+	)]
+	#[schemars(with = "HiaEnvironmentProfile")]
+	pub hia_environment_profile: Option<HiaEnvironmentProfile>,
 	/// Optional standard input written once at process start (max 1 MiB).
 	#[serde(default)]
 	pub stdin: Option<String>,
@@ -1764,6 +1791,8 @@ struct RequestBinding<'a> {
 	cwd: Option<&'a str>,
 	env: &'a BTreeMap<String, String>,
 	executable: &'a str,
+	#[serde(skip_serializing_if = "Option::is_none")]
+	hia_environment_profile: Option<HiaEnvironmentProfile>,
 	host: &'a str,
 	memory_max_bytes: Option<u64>,
 	nice: Option<u8>,
@@ -1777,6 +1806,7 @@ fn request_binding(params: &ProcessStartParams) -> RequestBinding<'_> {
 		cwd: params.cwd.as_deref(),
 		env: &params.env,
 		executable: &params.executable,
+		hia_environment_profile: params.hia_environment_profile,
 		host: &params.host,
 		memory_max_bytes: params.memory_max_bytes,
 		nice: params.nice,
@@ -4824,6 +4854,47 @@ finally:
     if writer is not None: writer.close()
 "#;
 
+fn validate_hia_environment_profile(
+	host: &HostConfig,
+	params: &ProcessStartParams,
+) -> Result<()> {
+	if params.hia_environment_profile.is_none() {
+		return Ok(());
+	}
+	if host.platform != Platform::Linux
+		|| host.execution_mode != ExecutionMode::Operator
+		|| host.native_jobs.is_none()
+	{
+		bail!("explicit HIA environment requires an admitted native Linux operator host");
+	}
+	// Two entries belong to the native owner. Preserve the original 64-entry
+	// workload bound and 8192-byte entry bound before publishing a new intent.
+	if params.env.len() > 62 {
+		bail!("explicit HIA environment permits at most 62 requested entries");
+	}
+	for (key, value) in &params.env {
+		if matches!(
+			key.as_str(),
+			"INVOCATION_ID"
+				| "HEPTA_RUNTIME_JOB_ID"
+				| "HEPTA_RUNTIME_WORKER_ENTRY_FD"
+				| "HEPTA_RUNTIME_ENGINE_SCRATCH"
+		) {
+			bail!("explicit HIA environment cannot override native owner field {key}");
+		}
+		if value.contains('\0')
+			|| key
+				.len()
+				.checked_add(value.len())
+				.and_then(|size| size.checked_add(1))
+				.is_none_or(|size| size > 8192)
+		{
+			bail!("explicit HIA environment entry exceeds its original native bound");
+		}
+	}
+	Ok(())
+}
+
 fn validate_start(params: &ProcessStartParams) -> Result<()> {
 	match params.idempotency_key.as_deref() {
 		Some(key) if !key.trim().is_empty() && key.len() <= 256 => {}
@@ -4837,6 +4908,7 @@ fn validate_start(params: &ProcessStartParams) -> Result<()> {
 		false,
 	)?;
 	check_environment(&params.host, &params.env)?;
+	validate_hia_environment_profile(runtime_config()?.host(&params.host)?, params)?;
 	if params.args.len() > 256 {
 		bail!("at most 256 arguments are allowed");
 	}
@@ -5834,7 +5906,10 @@ fn launch_request(
 		);
 	}
 	let native = super::native_jobs::admit(host)?;
-	let request = json!({
+	if params.hia_environment_profile.is_some() && native.is_none() {
+		bail!("explicit HIA environment requires admitted native submission; no fallback");
+	}
+	let mut request = json!({
 		"job_id": record.id,
 		"job_dir": record.remote_job_dir,
 		"request_digest": record.request_digest,
@@ -5855,8 +5930,9 @@ fn launch_request(
 		"allow_job_network": host.allow_job_network,
 		"allow_detached_fallback": host.allow_detached_fallback,
 	});
-	#[cfg(target_os = "linux")]
-	let mut request = request;
+	if let Some(profile) = params.hia_environment_profile {
+		request["hia_environment_profile"] = serde_json::to_value(profile)?;
+	}
 	#[cfg(target_os = "linux")]
 	{
 		use crate::mcp::hia_request_prepare as hia;
@@ -6733,6 +6809,10 @@ fn job_inventory_response(records: &[JobRecord]) -> Result<String> {
 #[cfg(test)]
 #[path = "jobs_tests.rs"]
 mod tests;
+
+#[cfg(test)]
+#[path = "jobs_environment_profile_tests.rs"]
+mod environment_profile_tests;
 
 #[cfg(test)]
 #[path = "jobs_registry_decode_tests.rs"]

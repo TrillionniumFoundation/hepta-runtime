@@ -278,6 +278,7 @@ fn worker_start(intent: &SessionIntent) -> Result<ProcessStartParams> {
 		.as_u64()
 		.ok_or_else(|| anyhow!("stored thread budget missing"))?;
 	Ok(ProcessStartParams {
+		hia_environment_profile: None,
 		host: p.host.clone(),
 		executable: p.python_executable.clone(),
 		args: with_package_pin(
@@ -365,6 +366,7 @@ fn client_start(
 		env.insert("TOKIO_WORKER_THREADS".into(), "1".into());
 	}
 	Ok(ProcessStartParams {
+		hia_environment_profile: None,
 		host: p.host.clone(),
 		executable,
 		args,
