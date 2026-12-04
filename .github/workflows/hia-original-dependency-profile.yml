@@ -1,0 +1,54 @@
+name: HIA original dependency read-only profile
+
+on:
+  push:
+    branches:
+      - evidence/hia-original-dependency-profile-20261204-b1359
+
+permissions:
+  contents: read
+
+jobs:
+  original-reader:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    env:
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - name: Checkout the fixed observer
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          path: observer
+          persist-credentials: false
+      - name: Checkout the exact unchanged Runtime
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: 0a7727ea05da105dc13269b87c437d8f38c682f3
+          path: runtime
+          persist-credentials: false
+      - name: Checkout its original pinned compiler source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: TrillionniumFoundation/Hepta
+          ref: d3e2c90173cf733e42b299d0c4274df4b593a12f
+          path: compiler
+          persist-credentials: false
+      - name: Select the original observer interpreter
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.12.14'
+      - name: Profile only original dependency reads
+        run: |
+          mkdir "$RUNNER_TEMP/original-dependency-profile"
+          python -I -B observer/.github/scripts/hia_original_dependency_profile.py \
+            "$GITHUB_WORKSPACE/runtime" "$GITHUB_WORKSPACE/compiler" \
+            "$RUNNER_TEMP/original-dependency-profile"
+      - name: Retain the complete read-only report
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: hia-original-dependency-readonly-profile-${{ github.sha }}
+          path: ${{ runner.temp }}/original-dependency-profile/
+          if-no-files-found: error
+          retention-days: 14
+          compression-level: 0
