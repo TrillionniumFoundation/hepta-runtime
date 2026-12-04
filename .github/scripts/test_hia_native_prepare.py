@@ -151,6 +151,23 @@ class HistoricalInputControls(unittest.TestCase):
                 # setup and retention. Additional archive controls have 5.
                 expected.update(archive_controls=b"5")
             self.assertEqual(budgets(current), expected, name)
+        workflow = (ROOT / ".github/workflows/hia-runtime-native.yml").read_text()
+        archive = workflow.split("  archive_controls:\n", 1)[1].split("  prepare:\n", 1)[0]
+        preparation = workflow.split("  prepare:\n", 1)[1].split("  native:\n", 1)[0]
+        self.assertIn("    needs: archive_controls\n", preparation)
+        self.assertNotIn("continue-on-error:", archive)
+        self.assertNotIn("if:", archive)
+        self.assertNotIn("if:", preparation.split("    steps:", 1)[0])
+        for command in (
+                "python3 -I -B runtime/.github/scripts/test_hia_native_prepare.py -v",
+                "python3 -I -B runtime/.github/scripts/test_hia_native_prepare_transport.py -v",
+                "python3 -I -S -B runtime/tests/hia_native/test_ssh_proxy_build.py -v",
+                "python3 -I -S -B runtime/tests/hia_native/test_ssh_proxy_stage.py -v"):
+            self.assertEqual(workflow.count(command), 1)
+            self.assertIn(command, archive)
+            self.assertNotIn(command, preparation)
+        checkout = preparation.split("          sparse-checkout: |\n", 1)[1].split("      - name:", 1)[0]
+        self.assertIn("          sparse-checkout: |\n" + checkout, archive)
         self.assertIn(b'path: ${{ runner.temp }}/hia-runtime-native/\n',
                       (ROOT / ".github/workflows/hia-runtime-native.yml").read_bytes())
 
