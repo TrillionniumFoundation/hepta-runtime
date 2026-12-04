@@ -1,0 +1,268 @@
+# The public parser owns option classification, value precedence and the
+# plain ssh_transport.py wire. The capsule supplies only NUL-terminated argv bytes.
+def cli(s:readbuf, o:mutbuf, w:mutbuf) -> u32:
+    if length(s) < CLI_HEADER:
+        return INVALID
+    argc = load(s, 8)
+    terminal = load(s, 0) == CLI_TERMINAL
+    rows = choose(terminal, CLI_TTY_HEADER, CLI_HEADER)
+    argv = rows + choose(terminal, CLI_ENV_COUNT * 16, 0)
+    if length(s) < argv or argc > (length(s) - argv) // 16:
+        return INVALID
+    if terminal and (load(s, 16) > 65535 or load(s, 24) > 1):
+        return INVALID
+    raw = argv + argc * 16
+    if valid_argv(s, rows, raw) == False:
+        return INVALID
+    raw_size = length(s) - raw
+    if raw_size > CLI_MAX_RAW:
+        return INVALID
+    # Surrogateescape can expand a single raw byte to six output bytes.
+    bound = raw_size * 6 + 2048
+    if length(w) < BEGIN + bound:
+        return CAPACITY
+    initial_literals(w)
+    initial_decimal_zeroes(w)
+    initial_help(w)
+    put(w, CLI_WIDTH, 78)
+    put(w, CLI_COLOR, 0)
+    if terminal:
+        terminal_layout(s, w)
+    put(w, CLI_PATH, 0)
+    put(w, CLI_PEER, 0)
+    put(w, CLI_PORT, NONE)
+    put(w, CLI_MODE, 0)
+    put(w, CLI_VERBOSE, 0)
+    packed = parse_cli(s, w, argc, argv)
+    status = packed & 3
+    end = packed >> 2
+    size = end - BEGIN
+    if length(o) < CLI_REPLY_HEADER + size:
+        return CAPACITY
+    put(o, 0, CLI_REPLY)
+    put(o, 8, status)
+    put(o, 16, get(w, CLI_PATH))
+    put(o, 24, get(w, CLI_PEER))
+    put(o, 32, get(w, CLI_PORT))
+    put(o, 40, get(w, CLI_MODE))
+    put(o, 48, get(w, CLI_VERBOSE))
+    copy_range(o, w, CLI_REPLY_HEADER, BEGIN, size)
+    return CLI_REPLY_HEADER + size
+
+def valid_argv(s:readbuf, row:u64, raw:u64) -> bool:
+    end = raw
+    while row < end:
+        if load(s, row) != raw or raw >= length(s):
+            return False
+        size = load(s, row + 8)
+        if size >= length(s) - raw or byte(s, raw + size) != 0:
+            return False
+        j = raw
+        while j < raw + size:
+            if byte(s, j) == 0:
+                return False
+            j = j + 1
+        raw = raw + size + 1
+        row = row + 16
+    return raw == length(s)
+
+def parse_cli(s:readbuf, w:mutbuf, argc:u64, argv:u64) -> u64:
+    i = 0
+    extras = BEGIN
+    positional_only = False
+    while i < argc:
+        row = argv + i * 16
+        at = load(s, row)
+        end = at + load(s, row + 8)
+        name_end = cli_name_end(s, at, end)
+        kind = choose(positional_only, 0, classify_cli(s, w, at, end, name_end))
+        if kind == END_OPTIONS:
+            positional_only = True
+            kind = 0
+        if kind == 0 or kind == UNKNOWN_OPTION:
+            extras = add_extra(s, w, extras, at, end)
+        else:
+            if (kind & (kind - 1)) != 0:
+                return ambiguous_cli(s, w, at, end, kind)
+            if kind == A_HELP:
+                return cli_help(s, w, at, end, name_end)
+            if kind <= A_PORT:
+                value = name_end + 1
+                value_end = end
+                if name_end == end:
+                    if i + 1 == argc:
+                        return finish_cli(w, 2, literal(w, option_error(w, kind), J_EXPECTED))
+                    next = load(s, row + 16)
+                    next_end = next + load(s, row + 24)
+                    if classify_cli(s, w, next, next_end, cli_name_end(s, next, next_end)) != 0:
+                        return finish_cli(w, 2, literal(w, option_error(w, kind), J_EXPECTED))
+                    value = next
+                    value_end = next_end
+                    i = i + 1
+                if kind == A_PORT:
+                    port = port_argument(s, w, value, value_end)
+                    if port == NONE:
+                        p = literal(w, option_error(w, kind), J_BAD_INT)
+                        return finish_cli(w, 2, python_repr(s, w, p, value, value_end - value, False))
+                    put(w, CLI_PORT, port)
+                else:
+                    put(w, choose(kind == A_INVENTORY, CLI_PATH, CLI_PEER), value)
+            else:
+                if name_end < end:
+                    return ignored_cli(s, w, kind, name_end + 1, end)
+                if kind == A_VERBOSE:
+                    put(w, CLI_VERBOSE, 1)
+                else:
+                    mode = choose(kind == A_SHOW, 1, 2)
+                    previous = get(w, CLI_MODE)
+                    if previous != 0 and previous != mode:
+                        p = literal(w, option_error(w, kind), J_CONFLICT)
+                        return finish_cli(w, 2, literal(w, p, option_label(choose(previous == 1, A_SHOW, A_PROBE))))
+                    put(w, CLI_MODE, mode)
+        i = i + 1
+    path = get(w, CLI_PATH)
+    peer = get(w, CLI_PEER)
+    if path == 0 or peer == 0:
+        p = literal(w, cli_error(w), J_REQUIRED_ARGS)
+        if path == 0:
+            p = literal(w, p, J_OPTION_INVENTORY)
+        if path == 0 and peer == 0:
+            p = literal(w, p, J_SEP)
+        if peer == 0:
+            p = literal(w, p, J_OPTION_PEER)
+        return finish_cli(w, 2, p)
+    if extras > BEGIN:
+        return finish_cli(w, 2, extras)
+    return BEGIN << 2
+
+def cli_name_end(s:readbuf, at:u64, end:u64) -> u64:
+    while at < end and byte(s, at) != 61:
+        at = at + 1
+    return at
+
+def classify_cli(s:readbuf, w:mutbuf, at:u64, end:u64, name_end:u64) -> u64:
+    if end - at < 2 or byte(s, at) != 45:
+        return 0
+    second = byte(s, at + 1)
+    if second == 104:
+        return A_HELP
+    if second == 45:
+        if end - at == 2:
+            return END_OPTIONS
+        mask = matching_options(s, w, at, name_end)
+        if mask != 0:
+            return mask
+    else:
+        number = at + choose(second == 46, 2, 1)
+        if number < end and decimal_digit(w, filesystem_codepoint(s, number, end) >> 3) != NONE:
+            return 0
+    while at < end:
+        if byte(s, at) == 32:
+            return 0
+        at = at + 1
+    return UNKNOWN_OPTION
+
+def matching_options(s:readbuf, w:mutbuf, at:u64, end:u64) -> u64:
+    kind = A_HELP
+    mask = 0
+    size = end - at
+    while kind <= A_VERBOSE:
+        label = long_option_label(kind)
+        if size <= (label & 65535) and literal_prefix(s, w, at, size, label):
+            if size == (label & 65535):
+                return kind
+            mask = mask | kind
+        kind = kind << 1
+    return mask
+
+def literal_prefix(s:readbuf, w:mutbuf, at:u64, size:u64, label:u64) -> bool:
+    start = TABLE + (label >> 16)
+    i = 0
+    while i < size:
+        if byte(s, at + i) != (get(w, start + i) & 255):
+            return False
+        i = i + 1
+    return True
+
+def cli_help(s:readbuf, w:mutbuf, at:u64, end:u64, name_end:u64) -> u64:
+    if byte(s, at + 1) == 45:
+        if name_end < end:
+            return ignored_cli(s, w, A_HELP, name_end + 1, end)
+    else:
+        # argparse checks the short-option cluster before running any -h.
+        tail = at + 2
+        while tail < end and byte(s, tail) == 104:
+            tail = tail + 1
+        if tail < end:
+            c = byte(s, tail)
+            if c == 61:
+                return ignored_cli(s, w, A_HELP, tail + 1, end)
+            if c == 45:
+                return ignored_cli(s, w, A_HELP, tail, end)
+    return finish_cli(w, 1, render_help(w))
+
+def cli_error(w:mutbuf) -> u64:
+    return literal(w, render_usage(w), J_CLI_ERROR)
+
+def option_error(w:mutbuf, kind:u64) -> u64:
+    p = literal(w, cli_error(w), J_ARGUMENT)
+    return literal(w, literal(w, p, option_label(kind)), J_OPTION_SEPARATOR)
+
+def ignored_cli(s:readbuf, w:mutbuf, kind:u64, at:u64, end:u64) -> u64:
+    p = literal(w, option_error(w, kind), J_IGNORED)
+    return finish_cli(w, 2, python_repr(s, w, p, at, end - at, False))
+
+def ambiguous_cli(s:readbuf, w:mutbuf, at:u64, end:u64, mask:u64) -> u64:
+    p = cli_text(s, w, literal(w, cli_error(w), J_AMBIGUOUS), at, end)
+    p = literal(w, p, J_COULD_MATCH)
+    kind = A_HELP
+    listed = False
+    while kind <= A_VERBOSE:
+        if (mask & kind) != 0:
+            if listed:
+                p = literal(w, p, J_SEP)
+            p = literal(w, p, long_option_label(kind))
+            listed = True
+        kind = kind << 1
+    return finish_cli(w, 2, p)
+
+def add_extra(s:readbuf, w:mutbuf, p:u64, at:u64, end:u64) -> u64:
+    if p == BEGIN:
+        p = literal(w, cli_error(w), J_UNRECOGNIZED)
+    else:
+        p = emit_byte(w, p, 32)
+    return cli_text(s, w, p, at, end)
+
+def cli_text(s:readbuf, w:mutbuf, p:u64, at:u64, end:u64) -> u64:
+    while at < end:
+        decoded = filesystem_codepoint(s, at, end)
+        c = decoded >> 3
+        width = decoded & 7
+        if c >= 56448 and c <= 56575:
+            p = hex_quad(w, p, c)
+        else:
+            copy_range(w, s, p, at, width)
+            p = p + width
+        at = at + width
+    return p
+
+def finish_cli(w:mutbuf, status:u64, end:u64) -> u64:
+    return (emit_byte(w, end, 10) << 2) | status
+
+def option_label(kind:u64) -> u64:
+    return choose(kind == A_HELP, J_OPTION_HELP_BOTH, long_option_label(kind))
+
+def long_option_label(kind:u64) -> u64:
+    if kind == A_HELP:
+        return J_OPTION_HELP
+    if kind == A_INVENTORY:
+        return J_OPTION_INVENTORY
+    if kind == A_PEER:
+        return J_OPTION_PEER
+    if kind == A_PORT:
+        return J_OPTION_PORT
+    if kind == A_SHOW:
+        return J_OPTION_SHOW
+    if kind == A_PROBE:
+        return J_OPTION_PROBE
+    return J_OPTION_VERBOSE

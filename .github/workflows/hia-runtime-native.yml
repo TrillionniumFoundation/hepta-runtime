@@ -323,6 +323,11 @@ jobs:
           python3 -I -B runtime/.github/scripts/test_hia_native_prepare.py -v
           python3 -I -B runtime/.github/scripts/test_hia_native_prepare_transport.py -v
 
+      - name: Check source-bound SSH build ownership and ELF mappings
+        run: |
+          python3 -I -S -B runtime/tests/hia_native/test_ssh_proxy_build.py -v
+          python3 -I -S -B runtime/tests/hia_native/test_ssh_proxy_stage.py -v
+
       - name: Materialize explicit historical public58 qualification source
         run: |
           python3 -I -B runtime/.github/scripts/hia_native_prepare.py materialize --source "$GITHUB_WORKSPACE/runtime" --output "$RUNNER_TEMP/hia-historical-public58" > "$RUNNER_TEMP/hia-historical-public58-profile.json"

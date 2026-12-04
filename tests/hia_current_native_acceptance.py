@@ -22,6 +22,7 @@ import signal
 import struct
 import subprocess
 import sys
+import tempfile
 import time
 import traceback
 
@@ -225,46 +226,242 @@ def cancellation_frame(query, authority, writer):
             + bytes.fromhex(digest(authority)) + bytes.fromhex(digest(writer)) + authority + writer)
 
 
+# This program is part of the caller's admitted source buffer. Reopening
+# __file__ here would reintroduce a source-replacement/bytecode-cache window.
+_OWNED_COMMAND_PROGRAM = r'''
+import ctypes
+import json
+import os
+from pathlib import Path
+import select
+import signal
+import subprocess
+import sys
+import time
+
+
+def require(condition, message):
+    if not condition:
+        raise ValueError(message)
+
+
+def _local_process_identity(pid):
+    """Use the same Linux start identity as the repository's lifecycle probes."""
+    raw = Path(f"/proc/{pid}/stat").read_bytes()
+    fields = raw[raw.rfind(b")") + 2:].split()
+    require(len(fields) >= 20, "incomplete owned process identity")
+    return {"pid": pid, "parent_pid": int(fields[1]),
+            "start_time_ticks": int(fields[19])}
+
+
+def _owned_command_main(control_fd, receipt_fd, command):
+    """A private subreaper owns only this invocation, including setsid orphans.
+
+    The controller closes its cancellation pipe on timeout, interruption or
+    death. Only identity-checked direct children of this dedicated subreaper
+    can be signalled; newly orphaned descendants are adopted and handled next.
+    ECHILD, after reaping the leader, proves that no local subtree remains.
+    Remote durable jobs are never enumerated or signalled by this owner.
+    """
+    os.set_inheritable(control_fd, False)
+    os.set_inheritable(receipt_fd, False)
+    receipt = os.fdopen(receipt_fd, "w")
+    result = {"schema": "hia.local-command-owner.v1",
+              "owner": _local_process_identity(os.getpid()),
+              "leader": None, "leader_exit_code": None,
+              "pidfd_ready": False, "subreaper_enabled": False,
+              "cancelled": False, "descendants_after_leader_exit": False,
+              "owned_tree_empty": False, "closure_proof": None,
+              "signals": [], "reaped_descendants": 0}
+    leader = None
+    error = None
+
+    def reap():
+        while True:
+            try:
+                pid, status = os.waitpid(-1, os.WNOHANG)
+            except ChildProcessError:
+                return True
+            if pid == 0:
+                return False
+            if leader is not None and leader.returncode is None and pid == leader.pid:
+                leader.returncode = os.waitstatus_to_exitcode(status)
+                result["leader_exit_code"] = leader.returncode
+            else:
+                result["reaped_descendants"] += 1
+
+    def signal_children(number, sent):
+        # Prefer the kernel's direct-child lists. Some Linux sandboxes omit
+        # them; the fallback admits only stat rows with this exact live PPID.
+        children = set()
+        try:
+            for task in Path(f"/proc/{os.getpid()}/task").iterdir():
+                children.update(map(int, (task / "children").read_text().split()))
+        except FileNotFoundError:
+            for entry in Path("/proc").iterdir():
+                if not entry.name.isdecimal():
+                    continue
+                try:
+                    identity = _local_process_identity(int(entry.name))
+                except (FileNotFoundError, ProcessLookupError):
+                    continue
+                if identity["parent_pid"] == os.getpid():
+                    children.add(identity["pid"])
+        for pid in sorted(children):
+            before = _local_process_identity(pid)
+            require(before["parent_pid"] == os.getpid(), "local child ownership changed")
+            key = (pid, before["start_time_ticks"], number)
+            if key in sent:
+                continue
+            # No wait/reap occurs between this identity and pidfd admission:
+            # even an exited direct child cannot have its PID recycled here.
+            descriptor = os.pidfd_open(pid)
+            try:
+                require(_local_process_identity(pid) == before,
+                        "owned child changed identity before pidfd admission")
+                try:
+                    signal.pidfd_send_signal(descriptor, number)
+                except ProcessLookupError:
+                    pass  # The next waitpid, not signal delivery, proves exit.
+                sent.add(key)
+                result["signals"].append({"identity": before, "signal": number,
+                                          "delivery": "pidfd"})
+            finally:
+                os.close(descriptor)
+
+    try:
+        require(hasattr(os, "pidfd_open") and hasattr(signal, "pidfd_send_signal"),
+                "local command ownership requires Linux pidfds")
+        # API names alone do not prove that the running kernel permits them.
+        # Refuse before launching a command if safe cleanup is unavailable.
+        probe = os.pidfd_open(os.getpid())
+        try:
+            signal.pidfd_send_signal(probe, 0)
+        finally:
+            os.close(probe)
+        result["pidfd_ready"] = True
+        signal.signal(signal.SIGCHLD, signal.SIG_DFL)
+        libc = ctypes.CDLL(None, use_errno=True)
+        if libc.prctl(36, 1, 0, 0, 0) != 0:  # PR_SET_CHILD_SUBREAPER
+            code = ctypes.get_errno()
+            raise OSError(code, os.strerror(code))
+        result["subreaper_enabled"] = True
+        leader = subprocess.Popen(command, start_new_session=True)
+        result["leader"] = _local_process_identity(leader.pid)
+        # Only the command retains the input pipe. This preserves broken-pipe
+        # and binary communicate semantics when it exits before consuming input.
+        os.close(0)
+        while True:
+            empty = reap()
+            if result["leader_exit_code"] is not None:
+                result["descendants_after_leader_exit"] = not empty
+                if empty:
+                    result["owned_tree_empty"] = True
+                break
+            if select.select([control_fd], [], [], 0.02)[0]:
+                os.read(control_fd, 1)
+                result["cancelled"] = True
+                break
+    except BaseException as exc:
+        error = exc
+        result["error"] = {"type": type(exc).__name__, "message": str(exc)}
+        if isinstance(exc, OSError):
+            result["error"].update(errno=exc.errno, filename=exc.filename)
+    finally:
+        # Waiting for the leader alone would miss both term-ignoring children
+        # and double-fork/setsid descendants. Reap and rescan adopted children
+        # until the kernel reports ECHILD, including after every escalation.
+        sent = set()
+        try:
+            for number in (signal.SIGTERM, signal.SIGKILL):
+                deadline = time.monotonic() + 10
+                while True:
+                    if reap():
+                        result["owned_tree_empty"] = True
+                        break
+                    signal_children(number, sent)
+                    if time.monotonic() >= deadline:
+                        break
+                    time.sleep(0.01)
+                if result["owned_tree_empty"]:
+                    break
+            if result["owned_tree_empty"]:
+                result["closure_proof"] = "waitpid_echild"
+            else:
+                result["cleanup_error"] = "local command tree did not close within TERM/KILL budgets"
+        except BaseException as exc:
+            result["cleanup_error"] = type(exc).__name__ + ": " + str(exc)
+        receipt.write(json.dumps(result, sort_keys=True) + "\n")
+        receipt.close()
+        os.close(control_fd)
+    return 0 if result["owned_tree_empty"] and error is None else 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(_owned_command_main(int(sys.argv[1]), int(sys.argv[2]), sys.argv[3:]))
+'''
+
+
 def capture_owned(command, output, label, *, cwd, env, timeout, packet=None):
-    """Keep a single invocation and reap it on timeout or interruption."""
+    """Capture one invocation only after its private local owner has closed."""
     row = {"argv": list(map(str, command)), "timeout_seconds": timeout,
            "automatic_retry": False, "timed_out": False}
     started = time.monotonic_ns()
     out, err = output / (label + ".stdout"), output / (label + ".stderr")
     child = None
     caught = None
+    control_read = control_write = None
+    receipt = tempfile.TemporaryFile()
     try:
         with out.open("xb") as stdout, err.open("xb") as stderr:
             if packet is not None:
                 (output / (label + ".stdin")).write_bytes(packet)
                 row["stdin"] = pin(packet)
-            child = subprocess.Popen(row["argv"], cwd=cwd, env=env,
+            control_read, control_write = os.pipe()
+            child = subprocess.Popen([sys.executable, "-I", "-B", "-c", _OWNED_COMMAND_PROGRAM,
+                str(control_read), str(receipt.fileno()), *row["argv"]],
+                cwd=cwd, env=env, pass_fds=(control_read, receipt.fileno()),
                 stdin=subprocess.PIPE if packet is not None else subprocess.DEVNULL,
                 stdout=stdout, stderr=stderr, start_new_session=True)
-            row["pid"] = child.pid
+            row["owner_pid"] = child.pid
+            os.close(control_read)
+            control_read = None
             child.communicate(packet, timeout=timeout)
     except BaseException as exc:
         caught = exc
+        if isinstance(exc, subprocess.TimeoutExpired):
+            exc.cmd = row["argv"]
         row["error"] = {"type": type(exc).__name__, "message": str(exc)}
         row["timed_out"] = isinstance(exc, subprocess.TimeoutExpired)
     finally:
+        for descriptor in (control_read, control_write):
+            if descriptor is not None:
+                os.close(descriptor)
         if child is not None:
-            if child.poll() is None:
-                try:
-                    os.killpg(child.pid, signal.SIGTERM)
-                except ProcessLookupError:
-                    pass
-                try:
-                    child.wait(timeout=10)
-                except subprocess.TimeoutExpired:
-                    try:
-                        os.killpg(child.pid, signal.SIGKILL)
-                    except ProcessLookupError:
-                        pass
-                    child.wait(timeout=10)
+            try:
+                child.wait(timeout=22)
+            except BaseException as exc:
+                row["owner_cleanup_error"] = type(exc).__name__ + ": " + str(exc)
             if child.stdin is not None and not child.stdin.closed:
                 child.stdin.close()
-            row["exit_code"] = child.returncode
+            row["owner_exit_code"] = child.returncode
+            try:
+                receipt.seek(0)
+                owned = read_json(receipt.read())
+                require(owned["schema"] == "hia.local-command-owner.v1"
+                        and owned["owner"]["pid"] == child.pid,
+                        "local command owner receipt identity differs")
+                row["owner"] = owned
+                if owned["leader"] is not None:
+                    row["pid"] = owned["leader"]["pid"]
+                row["exit_code"] = owned["leader_exit_code"]
+            except BaseException as exc:
+                row["owner_cleanup_error"] = type(exc).__name__ + ": " + str(exc)
+        receipt.close()
+        row["output_finalized"] = (row.get("owner_exit_code") is not None
+            and row.get("owner", {}).get("owned_tree_empty") is True
+            and row.get("owner", {}).get("closure_proof") == "waitpid_echild"
+            and "owner_cleanup_error" not in row)
         row["elapsed_ns"] = time.monotonic_ns() - started
         for name, path in (("stdout", out), ("stderr", err)):
             if path.exists():
@@ -272,6 +469,16 @@ def capture_owned(command, output, label, *, cwd, env, timeout, packet=None):
         (output / (label + ".command.json")).write_text(json.dumps(row, sort_keys=True, indent=2) + "\n")
     if caught is not None:
         raise caught
+    owned = row.get("owner", {})
+    if "error" in owned:
+        error = owned["error"]
+        if error.get("errno") is not None:
+            raise OSError(error["errno"], error["message"], error.get("filename"))
+        raise ValueError(error["message"])
+    require(row["output_finalized"] and row["owner_exit_code"] == 0,
+            label + " local command owner did not confirm complete closure")
+    require(not owned.get("descendants_after_leader_exit") and not owned.get("cancelled"),
+            label + " left local descendants after its leader exited; original captures are retained")
     require(row["exit_code"] == 0, label + " failed; original captures are retained")
     return row
 
@@ -402,7 +609,9 @@ def load_runtime(root, name):
     require(path.read_bytes() == expected, "consumer dependency differs from exact Runtime source: " + name)
     spec = importlib.util.spec_from_file_location(name.replace(".py", ""), path)
     module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
+    # -B still reads a timestamp-valid cache. Execute the bytes just admitted
+    # against Git, without reopening a pathname that may now name other bytes.
+    exec(compile(expected, str(path), "exec", dont_inherit=True), module.__dict__)
     return module
 
 

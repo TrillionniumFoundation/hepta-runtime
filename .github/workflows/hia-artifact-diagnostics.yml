@@ -1,0 +1,61 @@
+name: HIA Original Artifact Diagnostics
+
+on:
+  push:
+    branches: ['codex/hia-native-closure-20261204-c523']
+    paths:
+      - '.github/scripts/hia_selected_artifact.py'
+      - '.github/workflows/hia-artifact-diagnostics.yml'
+
+permissions:
+  actions: read
+  contents: read
+
+jobs:
+  original-archive-diagnostics:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Read complete ZIP directory and selected original receipts
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          python3 -I -B - <<'PY'
+          from pathlib import Path
+          import json, os, subprocess, sys
+          base = [sys.executable, '-I', '-B', '.github/scripts/hia_selected_artifact.py',
+                  '--repository', os.environ['GITHUB_REPOSITORY'],
+                  '--artifact', '15847083854', '--expected-run', '47325550313',
+                  '--expected-head', '1feb3a7e2df2a48bdf1f48c7afbb5d9e1eb9eb64',
+                  '--expected-size', '4062008003', '--expected-digest',
+                  'sha256:163d02203850202fea23b294f1d901333e10366e2af0dded407bfef7c5215454']
+          subprocess.run(base + ['--output', 'artifact-index'], check=True)
+          index = json.loads(Path('artifact-index/central-directory.json').read_text())
+          exact_roots = ['manifest.json', 'initial.json', 'diagnostics.json',
+                         'archive-owner.process.json', 'archive-owner.stdout', 'archive-owner.stderr',
+                         'tar.process.json', 'tar.stderr', 'compression.stderr',
+                         'archive-stream-copy.json', 'archive-stream-copy.stderr',
+                         'archive-readback.stderr', 'archive-members.stderr', 'archive-members.stdout']
+          observed = {entry['name']: entry for entry in index}
+          chosen = [name for name in exact_roots if name in observed]
+          assert 'manifest.json' in chosen and 'archive-owner.process.json' in chosen
+          assert all(observed[name]['bytes'] <= (32 if name == 'archive-members.stdout' else 2) * 1024**2 for name in chosen)
+          print(json.dumps({'observed_selected_names': chosen,
+                            'absent_optional_names': sorted(set(exact_roots) - set(chosen))}), flush=True)
+          selected = sum((['--member', name] for name in chosen), [])
+          subprocess.run(base + ['--output', 'artifact-selected', '--member-bytes', '33554432'] + selected, check=True)
+          PY
+      - name: Preserve bounded readback and complete directory
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: hia-original-archive-diagnostics-${{ github.sha }}-${{ github.run_attempt }}
+          path: |
+            artifact-index/
+            artifact-selected/
+          if-no-files-found: error
+          compression-level: 1
+          retention-days: 14

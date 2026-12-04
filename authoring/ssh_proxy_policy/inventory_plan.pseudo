@@ -1,0 +1,443 @@
+def project_inventory(s:readbuf, o:mutbuf, w:mutbuf) -> u64:
+    size = load(s, 24)
+    port = load(s, 16)
+    if valid_peer(s, size) == False:
+        return reject(w, E_PEER_NAME, 0, 0)
+    if port != NONE and (port == 0 or port > 65535):
+        return reject(w, E_PORT, 0, 0)
+    if get(w, NODE) != OBJECT:
+        return reject(w, E_OBJECT, ROOT_KIND, 0)
+    version = field(w, NODE, 7, K_VERSION, 0)
+    peers = field(w, NODE, 5, K_PEERS, 0)
+    defaults = field(w, NODE, 8, K_TIMEOUTS, 0)
+    timeout = field(w, NODE, 13, K_TOTAL1, K_TOTAL2)
+    banner = field(w, NODE, 16, K_BANNER1, K_BANNER2)
+    if degree(w, NODE) != present(version) + present(peers) + present(defaults) + present(timeout) + present(banner):
+        return reject(w, E_UNKNOWN_KEYS, ROOT_KIND, NODE)
+    if version == 0 or port_number(s, w, version) != 1:
+        return reject(w, E_VERSION, 0, 0)
+    if peers == 0 or get(w, peers) != OBJECT:
+        return reject(w, E_UNKNOWN_PEER, 0, 0)
+    spec = find_peer(s, w, peers, size)
+    if spec == 0:
+        return reject(w, E_UNKNOWN_PEER, 0, 0)
+    if load_defaults(s, w, defaults) == 0:
+        return INVALID
+    total = DEFAULT_TOTAL
+    if timeout != 0:
+        total = timeout_bits(s, w, timeout)
+        if total == NONE:
+            return reject(w, timeout_error(s, w, timeout), TOTAL_KIND, 0)
+    check = TRUE
+    if banner != 0:
+        check = get(w, banner)
+        if check != TRUE and check != FALSE:
+            return reject(w, E_BOOL, ROOT_KIND, 0)
+    if get(w, spec) != OBJECT:
+        return reject(w, E_OBJECT, PEER_KIND, 0)
+    rows = field(w, spec, 9, K_ENDPOINT, 115)
+    if degree(w, spec) != present(rows):
+        return reject(w, E_UNKNOWN_KEYS, PEER_KIND, spec)
+    if rows == 0 or get(w, rows) != ARRAY:
+        return reject(w, E_ENDPOINTS, 0, 0)
+    return project_rows(s, o, w, rows, port, check, total)
+
+def project_rows(s:readbuf, o:mutbuf, w:mutbuf, rows:u64, port:u64, check:u64, total:u64) -> u64:
+    count = degree(w, rows)
+    if count == 0 or count > 16:
+        return reject(w, E_ENDPOINTS, 0, 0)
+    at = TMP_PLAN + 32
+    row = get(w, rows + CHILD)
+    i = 0
+    while row != 0:
+        if project_row(s, w, row, at, port, check, ENDPOINT_KIND + i) == 0:
+            return INVALID
+        at = at + 136
+        i = i + 1
+        row = get(w, row + NEXT)
+    if length(o) < at - TMP_PLAN:
+        return CAPACITY
+    put(w, TMP_PLAN, PLAN)
+    put(w, TMP_PLAN + 8, 0)
+    put(w, TMP_PLAN + 16, total)
+    put(w, TMP_PLAN + 24, count)
+    copy_range(o, w, 0, TMP_PLAN, at - TMP_PLAN)
+    return at - TMP_PLAN
+
+def project_row(s:readbuf, w:mutbuf, row:u64, at:u64, override:u64, check:u64, owner:u64) -> u64:
+    if get(w, row) != OBJECT:
+        return fail(w, E_OBJECT, owner, 0)
+    transport = field(w, row, 9, K_TRANSPOR, 116)
+    port = field(w, row, 4, K_PORT, 0)
+    timeout = field(w, row, 7, K_TIMEOUT, 0)
+    banner = field(w, row, 16, K_BANNER1, K_BANNER2)
+    addr = field(w, row, 7, K_ADDRESS, 0)
+    source = field(w, row, 6, K_SOURCE, 0)
+    interface = field(w, row, 9, K_INTER1, 101)
+    policy = field(w, row, 16, K_INTER1, K_POLICY2)
+    if degree(w, row) != present(transport) + present(port) + present(timeout) + present(banner) + present(addr) + present(source) + present(interface) + present(policy):
+        return fail(w, E_UNKNOWN_KEYS, owner, row)
+    if transport == 0 or get(w, transport) != STRING:
+        return fail(w, E_TRANSPORT, owner, 0)
+    tier = tier_id(w, get(w, transport + VALUE), get(w, transport + SIZE))
+    if tier == NONE:
+        return fail(w, E_TRANSPORT, owner, 0)
+    fill_range(w, at, 136, 0)
+    if project_addresses(w, at, addr, source, interface, policy, owner) == 0:
+        return 0
+    return project_options(s, w, at, tier, port, timeout, banner, override, check, owner)
+
+def project_options(s:readbuf, w:mutbuf, at:u64, tier:u64, port:u64, timeout:u64, banner:u64, override:u64, check:u64, owner:u64) -> u64:
+    selected = 22
+    if port != 0:
+        selected = port_number(s, w, port)
+        if selected == NONE:
+            return fail(w, E_PORT, 0, 0)
+    if banner != 0:
+        check = get(w, banner)
+        if check != TRUE and check != FALSE:
+            return fail(w, E_BOOL, owner, 0)
+    duration = get(w, TMP_END + tier * 8)
+    if timeout != 0:
+        duration = timeout_bits(s, w, timeout)
+        if duration == NONE:
+            return fail(w, timeout_error(s, w, timeout), owner, 0)
+    put(w, at, tier)
+    put(w, at + 8, duration)
+    put(w, at + 24, choose(override == NONE, selected, override))
+    put(w, at + 32, get(w, at + 32) | choose(check == TRUE, 4, 0))
+    return 1
+
+def project_addresses(w:mutbuf, at:u64, addr:u64, source:u64, interface:u64, policy:u64, owner:u64) -> u64:
+    family = address(w, addr, at + 40)
+    if family < 4:
+        return fail(w, E_IP_TYPE + family, owner, 0)
+    flags = 0
+    scope = family == 6 and scoped(w, at + 40)
+    if source != 0:
+        source_family = address(w, source, at + 56)
+        if source_family < 4:
+            return fail(w, E_IP_TYPE + source_family, owner, 1)
+        if source_family != family:
+            return fail(w, E_FAMILY, owner, 0)
+        flags = 1
+        scope = scope or (family == 6 and scoped(w, at + 56))
+    length = 0
+    if interface != 0 and get(w, interface) != NULL:
+        if get(w, interface) != STRING:
+            return fail(w, E_INTERFACE, owner, 0)
+        length = get(w, interface + SIZE)
+        start = get(w, interface + VALUE)
+        if interface_name(w, start, length) == False:
+            return fail(w, E_INTERFACE, owner, 0)
+        copy_range(w, w, at + 72, start, length)
+    required = True
+    if policy != 0:
+        if get(w, policy) != STRING:
+            return fail(w, E_POLICY, owner, 0)
+        start = get(w, policy + VALUE)
+        size = get(w, policy + SIZE)
+        if size == 11 and text_word(w, start, 8, P_BEST1) and text_word(w, start + 8, 3, P_BEST2):
+            required = False
+        else:
+            if size != 8 or text_word(w, start, 8, P_REQUIRED) == False:
+                return fail(w, E_POLICY, owner, 0)
+    if scope and (required == False or length == 0):
+        return fail(w, E_SCOPE, owner, 0)
+    put(w, at + 16, family)
+    put(w, at + 32, flags | choose(required, 2, 0))
+    return 1
+
+def load_defaults(s:readbuf, w:mutbuf, defaults:u64) -> u64:
+    put(w, TMP_END, LOCAL_TIMEOUT)
+    put(w, TMP_END + 8, LOCAL_TIMEOUT)
+    put(w, TMP_END + 16, LOCAL_TIMEOUT)
+    put(w, TMP_END + 24, TAIL_TIMEOUT)
+    if defaults == 0:
+        return 1
+    if get(w, defaults) != OBJECT:
+        return fail(w, E_OBJECT, DEFAULTS_KIND, 0)
+    node = get(w, defaults + CHILD)
+    while node != 0:
+        if tier_id(w, get(w, node + KEY), get(w, node + KEYLEN)) == NONE:
+            return fail(w, E_UNKNOWN_KEYS, DEFAULTS_KIND, defaults)
+        node = get(w, node + NEXT)
+    node = get(w, defaults + CHILD)
+    while node != 0:
+        tier = tier_id(w, get(w, node + KEY), get(w, node + KEYLEN))
+        bits = timeout_bits(s, w, node)
+        if bits == NONE:
+            return fail(w, timeout_error(s, w, node), DEFAULTS_KIND, node)
+        put(w, TMP_END + tier * 8, bits)
+        node = get(w, node + NEXT)
+    return 1
+
+def timeout_error(s:readbuf, w:mutbuf, node:u64) -> u64:
+    t = get(w, node)
+    if t == NUMBER and timeout_integer_overflows(s, w, node):
+        return E_INTEGER_OVERFLOW
+    return choose(t == NUMBER or t == NONFINITE, E_TIMEOUT_RANGE, E_TIMEOUT_TYPE)
+
+def timeout_integer_overflows(s:readbuf, w:mutbuf, node:u64) -> bool:
+    start = get(w, node + VALUE)
+    end = start + get(w, node + SIZE)
+    start = start + choose(byte(s, start) == 45, 1, 0)
+    if end - start < INTEGER_FLOAT_DIGITS or decimal_integer(s, start, end) == False:
+        return False
+    if end - start > INTEGER_FLOAT_DIGITS:
+        return True
+    initial_errors(w)
+    error_literal(w, ERR_BUFFER, E_INTEGER_FLOAT_BOUND)
+    i = 0
+    while i < end - start:
+        actual = byte(s, start + i)
+        bound = byte(w, ERR_BUFFER + i)
+        if actual != bound:
+            return actual > bound
+        i = i + 1
+    return True
+
+def tier_id(w:mutbuf, start:u64, size:u64) -> u64:
+    if size == 4 and text_word(w, start, 4, T_USB):
+        return 0
+    if size == 8 and text_word(w, start, 8, T_ETH):
+        return 1
+    if size == 4 and text_word(w, start, 4, T_WIFI):
+        return 2
+    if size == 9 and text_word(w, start, 8, T_TAIL1) and byte(w, start + 8) == 101:
+        return 3
+    return NONE
+
+def valid_peer(s:readbuf, size:u64) -> bool:
+    if size == 0 or size > 64 or alpha_digit(byte(s, 32)) == False:
+        return False
+    i = 1
+    while i < size:
+        c = byte(s, 32 + i)
+        if alpha_digit(c) == False and c != 45 and c != 46 and c != 95:
+            return False
+        i = i + 1
+    return True
+
+def alpha_digit(c:u64) -> bool:
+    return digit(c) or (c >= 65 and c <= 90) or (c >= 97 and c <= 122)
+
+def interface_name(w:mutbuf, start:u64, size:u64) -> bool:
+    if size == 0 or size > 63:
+        return False
+    i = 0
+    while i < size:
+        c = byte(w, start + i)
+        if alpha_digit(c) == False and c != 45 and c != 46 and c != 58 and c != 95:
+            return False
+        i = i + 1
+    return True
+
+def find_peer(s:readbuf, w:mutbuf, peers:u64, size:u64) -> u64:
+    node = get(w, peers + CHILD)
+    while node != 0:
+        if get(w, node + KEYLEN) == size and peer_bytes(s, w, get(w, node + KEY), size):
+            return node
+        node = get(w, node + NEXT)
+    return 0
+
+def peer_bytes(s:readbuf, w:mutbuf, start:u64, size:u64) -> bool:
+    i = 0
+    while i < size:
+        if byte(s, 32 + i) != byte(w, start + i):
+            return False
+        i = i + 1
+    return True
+
+def present(node:u64) -> u64:
+    return choose(node == 0, 0, 1)
+
+def degree(w:mutbuf, node:u64) -> u64:
+    count = 0
+    pos = get(w, node + CHILD)
+    while pos != 0:
+        count = count + 1
+        pos = get(w, pos + NEXT)
+    return count
+
+def field(w:mutbuf, node:u64, size:u64, first:u64, second:u64) -> u64:
+    pos = get(w, node + CHILD)
+    while pos != 0:
+        if get(w, pos + KEYLEN) == size:
+            start = get(w, pos + KEY)
+            if text_word(w, start, choose(size < 8, size, 8), first):
+                if size <= 8 or text_word(w, start + 8, size - 8, second):
+                    return pos
+        pos = get(w, pos + NEXT)
+    return 0
+
+def text_word(w:mutbuf, pos:u64, size:u64, word:u64) -> bool:
+    i = 0
+    while i < size:
+        if byte(w, pos + i) != ((word >> (i * 8)) & 255):
+            return False
+        i = i + 1
+    return True
+
+def port_number(s:readbuf, w:mutbuf, node:u64) -> u64:
+    if get(w, node) != NUMBER:
+        return NONE
+    size = get(w, node + SIZE)
+    if size == 0 or size > 5:
+        return NONE
+    pos = get(w, node + VALUE)
+    until = pos + size
+    value = 0
+    while pos < until:
+        c = byte(s, pos)
+        if digit(c) == False:
+            return NONE
+        value = value * 10 + c - 48
+        pos = pos + 1
+    return choose(value >= 1 and value <= 65535, value, NONE)
+
+def timeout_bits(s:readbuf, w:mutbuf, node:u64) -> u64:
+    if get(w, node) != NUMBER:
+        return NONE
+    start = get(w, node + VALUE)
+    if convert_decimal(s, w, start, start + get(w, node + SIZE)) != 0:
+        return NONE
+    tag = get(w, 7008)
+    value = get(w, 7000)
+    if tag == 3 and value >= 1 and value <= 60:
+        return positive_timeout_integer(value)
+    if tag == 5 and value >= SHORTEST and value <= LONGEST:
+        return value
+    return NONE
+
+def positive_timeout_integer(value:u64) -> u64:
+    power = 0
+    cursor = value
+    while cursor > 1:
+        power = power + 1
+        cursor = cursor >> 1
+    return ((1023 + power) << 52) | ((value - (1 << power)) << (52 - power))
+
+# Return family on success, or a classified address rejection (0..2).
+def address(w:mutbuf, node:u64, out:u64) -> u64:
+    if node == 0 or get(w, node) != STRING:
+        return 0
+    start = get(w, node + VALUE)
+    size = get(w, node + SIZE)
+    end = start + size
+    pos = start
+    v6 = False
+    while pos < end:
+        c = byte(w, pos)
+        if c == 37:
+            return 0
+        v6 = v6 or c == 58
+        pos = pos + 1
+    if size == 0 or size > 45:
+        return 1
+    if v6:
+        if ipv6(w, start, end, out):
+            return choose(unicast6(w, out), 6, 2)
+    else:
+        if ipv4(w, start, end, out):
+            return choose(unicast4(w, out), 4, 2)
+    return 1
+
+def ipv4(w:mutbuf, pos:u64, end:u64, out:u64) -> bool:
+    octet = 0
+    while octet < 4:
+        start = pos
+        value = 0
+        while pos < end and digit(byte(w, pos)):
+            if pos - start == 3:
+                return False
+            value = value * 10 + byte(w, pos) - 48
+            pos = pos + 1
+        size = pos - start
+        if size == 0 or value > 255 or (size > 1 and byte(w, start) == 48):
+            return False
+        store(w, out + octet, value)
+        octet = octet + 1
+        if octet != 4:
+            if pos == end or byte(w, pos) != 46:
+                return False
+            pos = pos + 1
+    return pos == end
+
+def ipv6(w:mutbuf, pos:u64, end:u64, out:u64) -> bool:
+    gap = NONE
+    used = 0
+    if byte(w, pos) == 58:
+        if pos + 1 == end or byte(w, pos + 1) != 58:
+            return False
+        gap = 0
+        pos = pos + 2
+    while pos < end:
+        if used == 16:
+            return False
+        stop = group_end(w, pos, end)
+        if pos == stop:
+            return False
+        part = hex_group(w, pos, stop)
+        if part == NONE:
+            if stop != end or used > 12 or ipv4(w, pos, stop, out + used) == False:
+                return False
+            used = used + 4
+        else:
+            store(w, out + used, part >> 8)
+            store(w, out + used + 1, part & 255)
+            used = used + 2
+        pos = stop
+        if pos != end:
+            pos = pos + 1
+            if pos == end:
+                return False
+            if byte(w, pos) == 58:
+                if gap != NONE:
+                    return False
+                gap = used
+                pos = pos + 1
+    if gap == NONE:
+        return used == 16
+    if used >= 16:
+        return False
+    remaining = used - gap
+    copy_range(w, w, out + 16 - remaining, out + gap, remaining)
+    fill_range(w, out + gap, 16 - used, 0)
+    return True
+
+def group_end(w:mutbuf, pos:u64, end:u64) -> u64:
+    while pos < end and byte(w, pos) != 58:
+        pos = pos + 1
+    return pos
+
+def hex_group(w:mutbuf, pos:u64, end:u64) -> u64:
+    if end - pos > 4:
+        return NONE
+    part = 0
+    while pos < end:
+        value = hex_digit(byte(w, pos))
+        if value == NONE:
+            return NONE
+        part = (part << 4) | value
+        pos = pos + 1
+    return part
+
+def mapped(w:mutbuf, at:u64) -> bool:
+    return get(w, at) == 0 and (get(w, at + 8) & 4294967295) == 4294901760
+
+def unicast4(w:mutbuf, at:u64) -> bool:
+    first = byte(w, at)
+    return (get(w, at) & 4294967295) != 0 and (first < 224 or first > 239)
+
+def unicast6(w:mutbuf, at:u64) -> bool:
+    if mapped(w, at):
+        dest = get(w, at + 8) >> 32
+        first = dest & 255
+        return dest != 0 and (first < 224 or first > 239)
+    return (get(w, at) | get(w, at + 8)) != 0 and byte(w, at) != 255
+
+def scoped(w:mutbuf, at:u64) -> bool:
+    if mapped(w, at):
+        return byte(w, at + 12) == 169 and byte(w, at + 13) == 254
+    return byte(w, at) == 254 and (byte(w, at + 1) & 192) == 128

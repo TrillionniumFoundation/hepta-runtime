@@ -1,0 +1,99 @@
+# Linux argv and pathname bytes use CPython's filesystem surrogateescape.
+# Semantic JSON field bytes are handled separately (including surrogatepass).
+def filesystem_codepoint(s:readbuf, at:u64, end:u64) -> u64:
+    c = byte(s, at)
+    if c < 128:
+        return (c << 3) | 1
+    decoded = codepoint(s, at, end)
+    cp = decoded >> 3
+    if (decoded & 7) == 1 or (cp >= 55296 and cp <= 57343):
+        return ((56320 + c) << 3) | 1
+    return decoded
+
+def filesystem_text(s:readbuf, w:mutbuf, p:u64, at:u64, size:u64) -> u64:
+    end = at + size
+    while at < end:
+        decoded = filesystem_codepoint(s, at, end)
+        c = decoded >> 3
+        if c < 128:
+            p = ascii_byte(w, p, c)
+        else:
+            p = unicode_json(w, p, c)
+        at = at + (decoded & 7)
+    return p
+
+def python_repr(s:readbuf, w:mutbuf, p:u64, at:u64, size:u64, in_json:bool) -> u64:
+    initial_repr(w)
+    end = at + size
+    delimiter = repr_delimiter(s, at, end)
+    p = repr_ascii(w, p, delimiter, in_json)
+    while at < end:
+        decoded = filesystem_codepoint(s, at, end)
+        c = decoded >> 3
+        width = decoded & 7
+        if c == 92 or c == delimiter:
+            p = repr_ascii(w, p, 92, in_json)
+            p = repr_ascii(w, p, c, in_json)
+        else:
+            if not_printable(w, c):
+                p = repr_escape(w, p, c, in_json)
+            else:
+                if c < 128:
+                    p = repr_ascii(w, p, c, in_json)
+                else:
+                    if in_json:
+                        p = unicode_json(w, p, c)
+                    else:
+                        copy_range(w, s, p, at, width)
+                        p = p + width
+        at = at + width
+    return repr_ascii(w, p, delimiter, in_json)
+
+def repr_delimiter(s:readbuf, at:u64, end:u64) -> u64:
+    single = False
+    while at < end:
+        c = byte(s, at)
+        if c == 34:
+            return 39
+        single = single or c == 39
+        at = at + 1
+    return choose(single, 34, 39)
+
+def not_printable(w:mutbuf, c:u64) -> bool:
+    if c < 128:
+        return c < 32 or c == 127
+    lo = 0
+    hi = REPR_COUNT
+    while lo < hi:
+        mid = (lo + hi) // 2
+        range = read_repr(w, mid)
+        if c < (range >> 32):
+            hi = mid
+        else:
+            if c <= (range & 4294967295):
+                return True
+            lo = mid + 1
+    return False
+
+def read_repr(w:mutbuf, index:u64) -> u64:
+    return get(w, REPR_TABLE + index * 8)
+
+def repr_ascii(w:mutbuf, p:u64, c:u64, in_json:bool) -> u64:
+    if in_json:
+        return ascii_byte(w, p, c)
+    return emit_byte(w, p, c)
+
+def repr_escape(w:mutbuf, p:u64, c:u64, in_json:bool) -> u64:
+    p = repr_ascii(w, p, 92, in_json)
+    if c == 9 or c == 10 or c == 13:
+        return emit_byte(w, p, short_escape(c))
+    if c < 256:
+        p = emit_byte(w, p, 120)
+        p = emit_byte(w, p, hex_digit(c >> 4))
+        return emit_byte(w, p, hex_digit(c & 15))
+    p = emit_byte(w, p, choose(c < 65536, 117, 85))
+    digits = choose(c < 65536, 4, 8)
+    while digits > 0:
+        digits = digits - 1
+        p = emit_byte(w, p, hex_digit((c >> (digits * 4)) & 15))
+    return p

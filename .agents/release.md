@@ -19,6 +19,13 @@ on manual dispatch. It cancels superseded runs for the same branch or PR.
   --no-fail-fast`. Some tests change process-global state, so each test needs a
   separate process; running the complete suite with `cargo test` is not the
   equivalent gate.
+- Both jobs also select the exact current Hepta source from the admitted Runtime
+  tuple and construct its Worker encoder through the original seven bootstrap
+  inputs and sixteen native calls. They explicitly run the ignored
+  `native_admission_errors_match_the_original_rust_owner` test in both feature
+  modes, with zero retries and an empty test selection treated as failure. The
+  complete construction records and Rust output are retained. This component
+  differential does not replace cold, release, installation or MCP qualification.
 - Additional steps check descriptor-relative file safety, frozen REA mapping,
   evidence and control-plane regressions, release binaries/examples, and
   controlled local MCP/parser behavior. Preserve failures and skipped platform
@@ -66,6 +73,21 @@ witnesses and real MCP/SSH campaign retain their original checks and deadlines.
 These helper/hosted-Worker checks do not qualify a whole native Worker or an
 installed running image; those require their own exact-source execution records.
 
+Current historical preparation supplies the original inode reader with its
+complete 1,539-source input. The current catalog relation reproduces all source
+bytes before the private copy restores the retained binding and public builder.
+Only the explicitly reviewed catalog validator and SSH native source tuples are
+omitted from that historical copy; their full current identities remain in the
+source inventory. Unknown members, mixed tuples, changed modes and changed
+reference bytes are refused. The migration target follows the independently
+reviewed main source, while a separate two-file relation supplies the old
+migration reader with its exact original inputs. These mappings preserve the
+original readers, assertions and budgets and do not qualify current products.
+The provider and runtime configuration reference relation also restores three
+complete preimages required by the frozen 131-path reference authority. The
+unchanged deepest reader still checks its entire original reference domain;
+the current provider and configuration remain subject to current Rust tests.
+
 
 The post-cold language and MCP consumers derive their exact installed tool
 inventory from the selected source's cold-source-bootstrap recipe and its full
@@ -74,6 +96,18 @@ admitted only when that frozen recipe declares it. The build receipt must bind
 the exact recipe stage count, tool inventory, file sizes, digests and published
 modes; a self-consistent output manifest cannot choose extra or missing roles.
 The required consumer roles and original native budgets remain enforced.
+
+The MCP consumer selects the format from the exact Git source's build plan when
+that file exists. Historical sources without it retain the original ordinary
+package path and its admitted `hia-release` recipe role; removing a tracked plan
+cannot select that historical path. A collection uses its source-bound `hia-release-set`
+role and complete upstream format reader, including canonical member and volume
+ordering, digests and terminal bytes. The reader admits at most four 256 MiB
+volumes and a 128 KiB collection manifest; the ordinary-package limit remains
+256 MiB. After collection installation, all members are compared with the complete package,
+including bytes, modes, owner and single-link identity. Verification executes
+the checked installed successor and repeats the member readback. Both native
+operations retain their original 180-second deadlines.
 
 The cold observer explicitly selects the original ordinary runner account and
 captures all of that caller's resource limits before invoking the external

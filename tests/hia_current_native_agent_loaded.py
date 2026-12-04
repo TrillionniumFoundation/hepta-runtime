@@ -116,7 +116,7 @@ def load_runtime(root, filename, expected):
             "show", expected + ":tests/" + filename]), "product observer dependency differs from Git")
     module = types.ModuleType("loaded_" + path.stem)
     module.__file__ = str(path)
-    exec(compile(raw, str(path), "exec"), module.__dict__)
+    exec(compile(raw, str(path), "exec", dont_inherit=True), module.__dict__)
     return module
 
 

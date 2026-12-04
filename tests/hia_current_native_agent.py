@@ -838,7 +838,7 @@ def load_runtime(root, name, expected):
     require(ordinary(path, 4 << 20) == raw, "Runtime helper differs from its exact source")
     module = types.ModuleType("fresh_" + name.replace(".py", ""))
     module.__file__ = str(path)
-    exec(compile(raw, str(path), "exec"), module.__dict__)
+    exec(compile(raw, str(path), "exec", dont_inherit=True), module.__dict__)
     return module
 
 

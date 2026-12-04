@@ -10,6 +10,7 @@ import importlib.util
 import json
 import os
 from pathlib import Path
+import py_compile
 import select
 import signal
 import subprocess
@@ -28,6 +29,88 @@ HEPTA = "b" * 40
 SOURCE = "c" * 64
 ROLES = {name: lifecycle.pin(name.encode()) for name in
          ("hia-job-launch", "hia-job-cancel", "hia-worker-prepare", "hia-job-receipt", "hia-job-supervisor")}
+
+
+class SourceBufferControls(unittest.TestCase):
+    def setUp(self):
+        temporary = tempfile.TemporaryDirectory(prefix="hia-current-source-buffer-")
+        self.addCleanup(temporary.cleanup)
+        self.root = Path(temporary.name).resolve()
+        (self.root / "tests").mkdir()
+        self.path = self.root / "tests/probe.py"
+        annotated = b"\ndef identity(x: int) -> int:\n    return x\n"
+        self.expected = b"SOURCE = 'admitted'\n" + annotated
+        self.cached = b"SOURCE = 'cached!!'\n" + annotated
+        self.assertEqual(len(self.expected), len(self.cached))
+        self.path.write_bytes(self.expected)
+        environment = {**os.environ, "GIT_CONFIG_NOSYSTEM": "1", "GIT_CONFIG_GLOBAL": os.devnull}
+        def git(*arguments):
+            return subprocess.run(["git", "-c", "core.hooksPath=" + os.devnull,
+                "-c", "user.name=HIA source control", "-c", "user.email=hia-source-control@example.invalid",
+                *arguments], cwd=self.root, env=environment, check=True, capture_output=True, timeout=10)
+        git("init", "--quiet", "--template=")
+        git("add", "tests/probe.py")
+        git("commit", "--quiet", "--no-gpg-sign", "-m", "Freeze the admitted test source")
+        acceptance_path = PATH.with_name("hia_current_native_acceptance.py")
+        spec = importlib.util.spec_from_file_location("source_buffer_acceptance", acceptance_path)
+        acceptance = importlib.util.module_from_spec(spec)
+        exec(compile(acceptance_path.read_bytes(), str(acceptance_path), "exec", dont_inherit=True),
+             acceptance.__dict__)
+        self.loaders = (("acceptance", acceptance.load_runtime), ("lifecycle", lifecycle.load_runtime))
+        source = git("rev-parse", "HEAD").stdout.decode().strip()
+        self.annotation_loaders = [(name, loader, ()) for name, loader in self.loaders]
+        for name in ("campaign", "agent", "agent_loaded"):
+            path = PATH.with_name("hia_current_native_" + name + ".py")
+            spec = importlib.util.spec_from_file_location("source_buffer_" + name, path)
+            module = importlib.util.module_from_spec(spec)
+            exec(compile(path.read_bytes(), str(path), "exec", dont_inherit=True), module.__dict__)
+            self.annotation_loaders.append((name, module.load_runtime, (source,)))
+
+    def test_source_does_not_inherit_the_consumers_future_flags(self):
+        for name, loader, arguments in self.annotation_loaders:
+            with self.subTest(consumer=name):
+                loaded = loader(self.root, self.path.name, *arguments)
+                self.assertIs(loaded.identity.__annotations__["x"], int)
+                self.assertIs(loaded.identity.__annotations__["return"], int)
+
+    def test_timestamp_valid_bytecode_cannot_replace_the_admitted_source(self):
+        stamp = self.path.stat()
+        self.path.write_bytes(self.cached)
+        os.utime(self.path, ns=(stamp.st_atime_ns, stamp.st_mtime_ns))
+        cache = Path(py_compile.compile(str(self.path), doraise=True,
+            invalidation_mode=py_compile.PycInvalidationMode.TIMESTAMP))
+        self.path.write_bytes(self.expected)
+        os.utime(self.path, ns=(stamp.st_atime_ns, stamp.st_mtime_ns))
+        original_cache = cache.read_bytes()
+        self.assertEqual(self.path.read_bytes(), self.expected)
+        ordinary_spec = importlib.util.spec_from_file_location("timestamp_cached_control", self.path)
+        ordinary = importlib.util.module_from_spec(ordinary_spec)
+        ordinary_spec.loader.exec_module(ordinary)
+        self.assertEqual(ordinary.SOURCE, "cached!!", "the real bytecode substitution must be effective")
+        for name, loader in self.loaders:
+            with self.subTest(consumer=name):
+                self.assertEqual(loader(self.root, self.path.name).SOURCE, "admitted")
+        self.assertEqual(cache.read_bytes(), original_cache)
+
+    def test_changed_source_is_refused_before_execution(self):
+        marker = self.root / "unexpected-execution"
+        self.path.write_text("from pathlib import Path\nPath(" + repr(str(marker)) + ").touch()\n")
+        for name, loader in self.loaders:
+            with self.subTest(consumer=name), self.assertRaises(ValueError):
+                loader(self.root, self.path.name)
+        self.assertFalse(marker.exists())
+
+    def test_execution_uses_the_admitted_buffer_after_source_replacement(self):
+        original_read = Path.read_bytes
+        def replace_after_read(path):
+            raw = original_read(path)
+            if path == self.path:
+                path.write_bytes(self.cached)
+            return raw
+        for name, loader in self.loaders:
+            self.path.write_bytes(self.expected)
+            with self.subTest(consumer=name), mock.patch.object(Path, "read_bytes", replace_after_read):
+                self.assertEqual(loader(self.root, self.path.name).SOURCE, "admitted")
 
 
 def parent():

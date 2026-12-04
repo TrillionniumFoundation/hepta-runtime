@@ -552,6 +552,101 @@ fn pre_execution_admission_errors_offer_correction_without_an_operation_claim() 
 	assert_eq!(response["error"]["retry_action"], "correct_input");
 }
 
+#[cfg(target_os = "linux")]
+async fn compare_native_admission(
+	image: &std::fs::File,
+	tool: &str,
+	arguments: &Value,
+	profile: &RuntimeConfig,
+	error: &str,
+) {
+	let preimage = canonical(&json!({"tool":tool,"arguments":arguments})).unwrap();
+	let native = super::super::hia_request_prepare::admission_failure_with(
+		image,
+		&preimage,
+		tool,
+		profile
+			.hia_worker
+			.as_ref()
+			.map(|worker| worker.catalog_sha256.as_str()),
+		arguments["catalog_sha256"].as_str(),
+		error,
+	)
+	.await
+	.unwrap();
+	hia_contract::validate_output(tool, &native).unwrap();
+	assert_eq!(
+		native,
+		admission_failure(tool, arguments, profile, error).unwrap()
+	);
+}
+
+#[cfg(target_os = "linux")]
+#[tokio::test]
+#[ignore = "requires the exact-source HIA_TEST_WORKER_PREPARE_EXE and its SHA256"]
+async fn native_admission_errors_match_the_original_rust_owner() {
+	let image = super::super::hia_wire_candidate::admit_executable(
+		"HIA_TEST_WORKER_PREPARE_EXE",
+		"HIA_TEST_WORKER_PREPARE_SHA256",
+	)
+	.expect("admit and seal the independently constructed exact-source Worker executable");
+	let mut profiles = [config(), config(), config()];
+	profiles[0].hia_worker = None;
+	profiles[2].hia_worker.as_mut().unwrap().catalog_sha256 = "é".repeat(150_000);
+	let arguments = [
+		json!({}),
+		json!(null),
+		json!(false),
+		json!([]),
+		json!({"catalog_sha256":null}),
+		json!({"catalog_sha256":17}),
+		json!({"catalog_sha256":hia_contract::catalog_sha256(), "float":-0.0,
+			"exponent":1e-7, "large":u64::MAX, "unicode":"中🚀\0"}),
+		json!({"catalog_sha256":"f".repeat(64)}),
+	];
+	let error = "\0\u{1}\u{8}\t\n\u{c}\r\u{1f}\"\\/é中🚀e\u{301}\u{2028}".repeat(137);
+	for tool in [
+		"hia_describe",
+		"hia_resource_read",
+		"hia_artifact",
+		"hia_read",
+		"hia_context",
+		"hia_inspect",
+		"hia_candidate",
+		"hia_verify",
+		"hia_emit",
+		"hia_evaluate",
+		"hia_adopt",
+		"hia_rollback",
+	] {
+		for profile in &profiles {
+			for args in &arguments {
+				compare_native_admission(&image, tool, args, profile, &error).await;
+			}
+		}
+	}
+	let profile = config();
+	let args =
+		json!({"catalog_sha256":hia_contract::catalog_sha256(), "text":"x".repeat((8 << 20) + 19)});
+	for error in [
+		"x".to_owned() + &"🚀".repeat(2048),
+		"\0".repeat(2049),
+		"中".repeat(2049),
+	] {
+		compare_native_admission(&image, "hia_artifact", &args, &profile, &error).await;
+	}
+	let profile = &profiles[2];
+	let args = json!({"catalog_sha256":profile.hia_worker.as_ref().unwrap().catalog_sha256});
+	compare_native_admission(
+		&image,
+		"hia_artifact",
+		&args,
+		profile,
+		"same catalog across multiple frames",
+	)
+	.await;
+}
+
 #[test]
 fn maximum_utf8_capture_survives_json_escaping_within_the_full_worker_bound() {
 	let config = config();
@@ -742,6 +837,8 @@ fn scoped_checker_receipts_bind_the_selected_native_helper_installation() {
 	report["response"] = old_report["response"].clone();
 	report["response"]["result"]["checks"][0]["checker"]["installation"]["native_helpers_sha256"] =
 		json!("e".repeat(64));
+	report["response"]["result"]["checks"][0]["checker"]["native_selection_sha256"] =
+		json!("ef5a5cc010aaf77cc9056e0835e5faeb7edcf0e4b87a3c1b69173ca3308f44c0");
 	validate_report(&request, &serde_json::to_vec(&report).unwrap(), 0).unwrap();
 
 	let mut unbound = report.clone();
@@ -769,4 +866,53 @@ fn scoped_checker_receipts_bind_the_selected_native_helper_installation() {
 		.unwrap()
 		.remove("native_selection_sha256");
 	assert!(validate_report(&request, &serde_json::to_vec(&legacy_proof).unwrap(), 0).is_err());
+}
+
+#[test]
+fn scoped_checker_selection_digest_cannot_be_replayed_across_installations() {
+	let (legacy, original) = scoped_verification_report();
+	validate_report(&legacy, &serde_json::to_vec(&original).unwrap(), 0).unwrap();
+	let selected = prepare_request(
+		&native_config(),
+		"hia_verify",
+		legacy.worker.arguments.clone(),
+		Path::new("/controller"),
+	)
+	.unwrap();
+	// These expected values use the Python producer's canonical UTF-8 JSON.
+	for (request, expected, other) in [
+		(
+			legacy,
+			"6604a2c95cdcabf1c136d786b1d10dea92eacea91e53a930d35507608dc785b6",
+			"ef5a5cc010aaf77cc9056e0835e5faeb7edcf0e4b87a3c1b69173ca3308f44c0",
+		),
+		(
+			selected,
+			"ef5a5cc010aaf77cc9056e0835e5faeb7edcf0e4b87a3c1b69173ca3308f44c0",
+			"6604a2c95cdcabf1c136d786b1d10dea92eacea91e53a930d35507608dc785b6",
+		),
+	] {
+		let mut report = rejected_report(&request);
+		report["response"] = original["response"].clone();
+		if let Some(digest) = &request.profile.native_helpers_sha256 {
+			report["native_helpers_sha256"] = json!(digest);
+			report["response"]["result"]["checks"][0]["checker"]["installation"]
+				["native_helpers_sha256"] = json!(digest);
+		}
+		report["response"]["result"]["checks"][0]["checker"]["native_selection_sha256"] =
+			json!(expected);
+		validate_report(&request, &serde_json::to_vec(&report).unwrap(), 0).unwrap();
+		for foreign in [
+			other,
+			"ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+		] {
+			let mut changed = report.clone();
+			changed["response"]["result"]["checks"][0]["checker"]["native_selection_sha256"] =
+				json!(foreign);
+			hia_contract::validate_output("hia_verify", &changed["response"]).unwrap();
+			let error =
+				validate_report(&request, &serde_json::to_vec(&changed).unwrap(), 0).unwrap_err();
+			assert!(error.to_string().contains("proof native selection differs"));
+		}
+	}
 }
