@@ -1,0 +1,63 @@
+{
+  "actual_physical_qualified": false,
+  "author": {
+    "bytes": 4248,
+    "sha256": "5f3e28259594b0462f824689787ae165a92191e9cffb04a3b4e84d729cab136a"
+  },
+  "canonical": {
+    "bytes": 15093,
+    "sha256": "31d39cc120befeb4028b53d9785339e3818d855b17e9649e0d07738f510abf5b"
+  },
+  "exact_semantic_free_boundary_edits": [
+    {
+      "after": "    cmp rax, 23\n    ja ja_invoke_bad\n",
+      "before": "    cmp rax, 22\n    ja ja_invoke_bad\n"
+    },
+    {
+      "after": "    mov rcx, 0x31303052464c5048 /* HPLFR001 */\n    cmp [rdx], rcx\n    je ja_ledger_result\n    mov rcx, 0x31304d4746435248 /* HRCFGM01 */\n",
+      "before": "    mov rcx, 0x31304d4746435248 /* HRCFGM01 */\n"
+    },
+    {
+      "after": "\n/* The new byte frame carries opaque complete record bytes or original text.\n * It grants no audit publication readiness. Only HIA selects its status. */\nja_ledger_result:\n    cmp rax,64\n    jb ja_invoke_bad\n    cmp qword ptr [rdx+8],1\n    jne ja_invoke_bad\n    cmp qword ptr [rdx+16],3\n    ja ja_invoke_bad\n    lea rcx,[rax-64]\n    cmp [rdx+24],rcx\n    jne ja_invoke_bad\n    mov rcx,[rdx+32]\n    or rcx,[rdx+40]\n    or rcx,[rdx+48]\n    or rcx,[rdx+56]\n    jnz ja_invoke_bad\n    mov rcx,[rdx+16]\n    cmp rcx,1\n    je ja_ledger_empty\n    cmp rcx,2\n    jne ja_ledger_admitted\nja_ledger_empty:\n    cmp rax,64\n    jne ja_invoke_bad\nja_ledger_admitted:\n    mov qword ptr [rbx+128],0\n    jmp ja_result_ready\n\nja_namespace_return:\n",
+      "before": "\nja_namespace_return:\n"
+    },
+    {
+      "after": "\n/* Op 23: rename two independently checked NUL-terminated workspace paths. */\nja_rename:\n    JA_ZEROS 56,1\n    mov rdi,[r14+24]\n    mov rsi,[r14+32]\n    call ja_path\n    mov r12,rax\n    mov rdi,[r14+40]\n    mov rsi,[r14+48]\n    call ja_path\n    mov rdi,r12\n    mov rsi,rax\n    mov eax,82\n    syscall\n    jmp ja_kernel_return\n\n/* Canonicalization is an effectful fixed child.",
+      "before": "\n/* Canonicalization is an effectful fixed child."
+    },
+    {
+      "after": "    .long ja_namespace - ja_effect_table, ja_errno - ja_effect_table\n    .long ja_rename - ja_effect_table\n",
+      "before": "    .long ja_namespace - ja_effect_table, ja_errno - ja_effect_table\n"
+    }
+  ],
+  "independent_namespace": "host_ledger_fs_",
+  "new_effect": {
+    "arguments": [
+      "old_offset",
+      "old_length",
+      "new_offset",
+      "new_length",
+      0
+    ],
+    "opcode": 23,
+    "syscall": "rename"
+  },
+  "new_response_magic": "HPLFR001",
+  "original_22_effects_preserved": true,
+  "original_canonical": {
+    "bytes": 15061,
+    "sha256": "deca6d609186edba299e868ccf94fb13fce208151cb743fa89cd6a3556a631e1"
+  },
+  "original_pump": {
+    "bytes": 28694,
+    "sha256": "521e18f1f521208699b4e746d868f30b812e6adfa670e305cdcb25e5540e3ffd"
+  },
+  "pump": {
+    "bytes": 30604,
+    "sha256": "2fd0c3798e69fe06fced7567f6286385445e490c40da00e4ebd05fc8111b751d"
+  },
+  "runtime_libraries_required": false,
+  "schema": "hepta.runtime.host-privileged-ledger-fs.pump-author.v1",
+  "whole_original_canonical_namespace_inverse_exact": true,
+  "whole_original_pump_inverse_exact": true
+}

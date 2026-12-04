@@ -1,0 +1,839 @@
+def entry(s:readbuf,o:mutbuf,w:mutbuf) -> u32:
+    if length(s)<128 or length(w)<8192 or length(o)<128:
+        return INVALID
+    if load(s,0)!=REQUEST or load(s,8)!=1:
+        return INVALID
+    if get(w,0)==0 or (get(w,0)==WORK and get(w,8)==99):
+        result=initialize(s,w)
+        if result!=AGAIN:
+            return result
+    if get(w,0)!=WORK or get(w,INLEN)!=length(s):
+        return INVALID
+    while True:
+        phase=get(w,8)
+        if phase<20:
+            result=prepare(w)
+        elif phase<40:
+            result=child(w)
+        elif phase<60:
+            result=parent(w)
+        elif phase<80:
+            result=capture(w)
+        elif phase<90:
+            result=reap(w)
+        else:
+            result=finish(o,w)
+        if result!=AGAIN:
+            return result
+    return INVALID
+
+def vector_valid(s:readbuf,at:u64,n:u64,count:u64) -> bool:
+    if at>length(s) or n>length(s)-at or count>n//8:
+        return False
+    end=at+n
+    i=0
+    while i<count:
+        if end-at<8:
+            return False
+        size=load(s,at)
+        at=at+8
+        if size>end-at:
+            return False
+        j=0
+        while j<size:
+            if byte(s,at+j)==0:
+                return False
+            j=j+1
+        at=at+size
+        i=i+1
+    return at==end
+
+def path_source(s:readbuf,w:mutbuf,at:u64,count:u64) -> u64:
+    found=0
+    i=0
+    while i<count:
+        n=load(s,at)
+        at=at+8
+        if n>=5:
+            if byte(s,at)==80 and byte(s,at+1)==65 and byte(s,at+2)==84 and byte(s,at+3)==72 and byte(s,at+4)==61:
+                put(w,PATHAT,at+5)
+                put(w,PATHLEN,n-5)
+                found=1
+        at=at+n
+        i=i+1
+    return found
+
+def copy_vector(s:readbuf,w:mutbuf,at:u64,count:u64,table:u64,strings:u64,env:u64) -> u64:
+    put(w,table,count)
+    i=0
+    while i<count:
+        n=load(s,at)
+        at=at+8
+        put(w,table+8+i*16,strings)
+        put(w,table+16+i*16,n)
+        copy_range(w,s,strings,at,n)
+        store(w,strings+n,0)
+        if env==1 and n>=5:
+            if byte(s,at)==80 and byte(s,at+1)==65 and byte(s,at+2)==84 and byte(s,at+3)==72 and byte(s,at+4)==61:
+                put(w,PATHAT,strings+5)
+                put(w,PATHLEN,n-5)
+        strings=strings+n+1
+        at=at+n
+        i=i+1
+    return strings
+
+def initialize(s:readbuf,w:mutbuf) -> u64:
+    argc=load(s,16)
+    envc=load(s,24)
+    args=load(s,32)
+    envs=load(s,40)
+    stdin_mode=load(s,48)
+    stdin_size=load(s,56)
+    timeout=load(s,64)
+    if argc==0 or stdin_mode>1 or timeout==0:
+        return INVALID
+    if stdin_mode==0 and stdin_size!=0:
+        return INVALID
+    i=72
+    while i<128:
+        if load(s,i)!=0:
+            return INVALID
+        i=i+8
+    if args>length(s)-128 or envs>length(s)-128-args or stdin_size!=length(s)-128-args-envs:
+        return INVALID
+    if vector_valid(s,128,args,argc)==False or vector_valid(s,128+args,envs,envc)==False:
+        return INVALID
+    put(w,PATHAT,0)
+    put(w,PATHLEN,13)
+    found=path_source(s,w,128+args,envc)
+    path_size=get(w,PATHLEN)
+    first_size=load(s,128)
+    count=argc+envc
+    if count>1152921504606846975:
+        return INVALID
+    tables=69632+16+count*16
+    if tables<69632:
+        return INVALID
+    strings=args+envs-count*7
+    if strings>MAX-tables or stdin_size>MAX-tables-strings:
+        return INVALID
+    tail=tables+strings+stdin_size
+    if tail>MAX-16-path_size or first_size>MAX-18-path_size-tail:
+        return INVALID
+    pathbuf=tail+16
+    logbase=(pathbuf+path_size+first_size+2+15)//16*16
+    if logbase<pathbuf or logbase>MAX-65552:
+        return INVALID
+    if length(w)<logbase+65552:
+        put(w,208,logbase+65552)
+        return GROW_WORK
+    if get(w,0)==0 and get(w,16)!=0:
+        return INVALID
+    i=24
+    while i<256:
+        put(w,i,0)
+        i=i+8
+    i=384
+    while i<672:
+        put(w,i,0)
+        i=i+8
+    put(w,0,WORK)
+    put(w,8,1)
+    put(w,INLEN,length(s))
+    put(w,ARGC,argc)
+    put(w,ENVC,envc)
+    put(w,ARGV,69632)
+    envtable=69632+8+argc*16
+    put(w,ENVV,envtable)
+    put(w,STDINSIZE,stdin_size)
+    put(w,STDINMODE,stdin_mode)
+    put(w,TIMEOUT,timeout)
+    put(w,PATHBUF,pathbuf)
+    put(w,LOGBASE,logbase)
+    put(w,LOGEND,logbase)
+    end=copy_vector(s,w,128,argc,69632,tables,0)
+    end=copy_vector(s,w,128+args,envc,envtable,end,1)
+    put(w,STDINAT,end)
+    copy_range(w,s,end,128+args+envs,stdin_size)
+    if found==0:
+        put(w,tail,DEFAULT_PATH_A)
+        put(w,tail+8,DEFAULT_PATH_B)
+        put(w,PATHAT,tail)
+        put(w,PATHLEN,13)
+    arg0=get(w,69640)
+    put(w,ARG0AT,arg0)
+    put(w,ARG0LEN,first_size)
+    i=0
+    while i<first_size:
+        if byte(w,arg0+i)==47:
+            put(w,HASSLASH,1)
+        i=i+1
+    return AGAIN
+
+def pipe_issue(w:mutbuf,phase:u64) -> u64:
+    put(w,8,phase)
+    return issue(w,24,PIPEPAIR,16,524288,0,0)
+
+def pipe_reply(w:mutbuf,first:u64,second:u64,next:u64) -> u64:
+    if acknowledged(w,24)==False:
+        return INVALID
+    if get(w,336)!=0:
+        return failure(w,1,get(w,336))
+    a=get(w,PIPEPAIR)
+    b=get(w,PIPEPAIR+8)
+    if get(w,328)!=0 or a==0 or b==0 or a==b:
+        return INVALID
+    put(w,first,a)
+    put(w,second,b)
+    put(w,8,next)
+    return AGAIN
+
+def prepare(w:mutbuf) -> u64:
+    phase=get(w,8)
+    if phase==1:
+        return pipe_issue(w,2)
+    if phase==2:
+        return pipe_reply(w,OUTR,OUTW,3)
+    if phase==3:
+        return pipe_issue(w,4)
+    if phase==4:
+        return pipe_reply(w,ERRR,ERRW,5)
+    if phase==5:
+        return pipe_issue(w,6)
+    if phase==6:
+        return pipe_reply(w,EXECR,EXECW,7)
+    if phase==7:
+        if get(w,STDINMODE)==1:
+            return pipe_issue(w,8)
+        put(w,8,9)
+        return AGAIN
+    if phase==8:
+        return pipe_reply(w,INR,INW,9)
+    if phase==9:
+        put(w,8,10)
+        return issue(w,25,get(w,EXECW),0,0,0,0)
+    if phase==10:
+        if acknowledged(w,25)==False:
+            return INVALID
+        if get(w,336)!=0:
+            return failure(w,1,get(w,336))
+        token=get(w,328)
+        put(w,CHILD,token)
+        put(w,8,choose(token==0,20,40))
+        return AGAIN
+    return INVALID
+
+def child_error(w:mutbuf,error:u64) -> u64:
+    if error==0 or error>4095:
+        return INVALID
+    put(w,ERRNO,error)
+    put(w,ERRORBUF,error)
+    put(w,EXECGOT,0)
+    put(w,8,35)
+    return AGAIN
+
+def child(w:mutbuf) -> u64:
+    phase=get(w,8)
+    if phase==20:
+        put(w,8,21)
+        return issue(w,27,get(w,OUTW),1,0,0,0)
+    if phase==21 or phase==22 or phase==23:
+        if acknowledged(w,27)==False:
+            return INVALID
+        if get(w,336)!=0:
+            return child_error(w,get(w,336))
+        if phase==21:
+            put(w,8,22)
+            return issue(w,27,get(w,ERRW),2,0,0,0)
+        if phase==22 and get(w,STDINMODE)==1:
+            put(w,8,23)
+            return issue(w,27,get(w,INR),0,0,0,0)
+        put(w,8,24)
+        return AGAIN
+    if phase==24:
+        put(w,8,25)
+        return issue(w,28,3,4294967295,4,0,0)
+    if phase==25:
+        if acknowledged(w,28)==False:
+            return INVALID
+        if get(w,336)!=0:
+            return child_error(w,get(w,336))
+        put(w,8,26)
+        return issue(w,35,13,0,0,0,0)
+    if phase==26 or phase==27:
+        if acknowledged(w,35)==False:
+            return INVALID
+        if get(w,336)!=0:
+            return child_error(w,get(w,336))
+        if phase==26:
+            put(w,8,27)
+            return issue(w,35,25,0,0,0,0)
+        put(w,8,28)
+        return AGAIN
+    if phase==28:
+        return child_path(w)
+    if phase==29:
+        if acknowledged(w,29)==False or get(w,336)==0:
+            return INVALID
+        error=get(w,336)
+        if get(w,HASSLASH)==1:
+            return child_error(w,error)
+        if error!=2 and error!=20 and get(w,EXECFIRST)==0:
+            put(w,EXECFIRST,error)
+        put(w,ERRNO,error)
+        put(w,8,28)
+        return AGAIN
+    if phase==35:
+        put(w,8,36)
+        return issue(w,8,get(w,EXECW),ERRORBUF+get(w,EXECGOT),8-get(w,EXECGOT),0,0)
+    if phase==36:
+        if acknowledged(w,8)==False:
+            return INVALID
+        error=get(w,336)
+        if error==4:
+            put(w,8,35)
+            return AGAIN
+        if error==0:
+            got=get(w,328)
+            if got>8-get(w,EXECGOT):
+                return INVALID
+            put(w,EXECGOT,get(w,EXECGOT)+got)
+            if get(w,EXECGOT)<8:
+                put(w,8,35)
+                return AGAIN
+        put(w,8,37)
+        return issue(w,30,255,0,0,0,0)
+    return INVALID
+
+def child_path(w:mutbuf) -> u64:
+    target=get(w,PATHBUF)
+    n=get(w,ARG0LEN)
+    if get(w,HASSLASH)==1:
+        copy_range(w,w,target,get(w,ARG0AT),n)
+        size=n
+    else:
+        pos=get(w,PATHCURSOR)
+        maximum=get(w,PATHLEN)
+        if pos>maximum:
+            error=choose(get(w,EXECFIRST)!=0,get(w,EXECFIRST),get(w,ERRNO))
+            return child_error(w,choose(error==0,2,error))
+        end=pos
+        while end<maximum and byte(w,get(w,PATHAT)+end)!=58:
+            end=end+1
+        count=end-pos
+        copy_range(w,w,target,get(w,PATHAT)+pos,count)
+        if count!=0 and byte(w,target+count-1)!=47:
+            store(w,target+count,47)
+            count=count+1
+        copy_range(w,w,target+count,get(w,ARG0AT),n)
+        size=count+n
+        put(w,PATHCURSOR,end+1)
+    store(w,target+size,0)
+    put(w,EXECPATHLEN,size)
+    put(w,8,29)
+    return issue(w,29,target,size,get(w,ARGV),get(w,ENVV),0)
+
+def close_next(w:mutbuf,field:u64,next:u64) -> u64:
+    token=get(w,field)
+    put(w,field,0)
+    put(w,8,next)
+    return issue(w,11,token,0,0,0,0)
+
+def parent(w:mutbuf) -> u64:
+    phase=get(w,8)
+    if phase==40:
+        return close_next(w,OUTW,41)
+    if phase>=41 and phase<=44:
+        if acknowledged(w,11)==False:
+            return INVALID
+        if phase==41:
+            return close_next(w,ERRW,42)
+        if phase==42:
+            return close_next(w,EXECW,43)
+        if phase==43 and get(w,INR)!=0:
+            return close_next(w,INR,44)
+        put(w,8,45)
+        return AGAIN
+    if phase==45:
+        put(w,8,46)
+        return issue(w,14,get(w,EXECR),ERRORBUF+get(w,EXECGOT),8-get(w,EXECGOT),0,0)
+    if phase==46:
+        if acknowledged(w,14)==False:
+            return INVALID
+        error=get(w,336)
+        if error==4:
+            put(w,8,45)
+            return AGAIN
+        if error!=0:
+            return failure(w,3,error)
+        got=get(w,328)
+        if got>8-get(w,EXECGOT):
+            return INVALID
+        if got!=0:
+            put(w,EXECGOT,get(w,EXECGOT)+got)
+            if get(w,EXECGOT)==8:
+                error=get(w,ERRORBUF)
+                if error==0 or error>4095:
+                    return INVALID
+                return failure(w,1,error)
+            put(w,8,45)
+            return AGAIN
+        if get(w,EXECGOT)!=0:
+            return failure(w,3,5)
+        return close_next(w,EXECR,47)
+    if phase==47:
+        if acknowledged(w,11)==False:
+            return INVALID
+        put(w,8,48)
+        return issue(w,31,CLOCKBUF,16,0,0,0)
+    if phase==48:
+        if acknowledged(w,31)==False:
+            return INVALID
+        error=get(w,336)
+        if error==4:
+            return issue(w,31,CLOCKBUF,16,0,0,0)
+        if error!=0:
+            return failure(w,3,error)
+        now=nanoseconds(w)
+        if now==MAX:
+            return INVALID
+        put(w,START,now)
+        deadline=choose(get(w,TIMEOUT)>MAX-now,MAX,now+get(w,TIMEOUT))
+        put(w,DEADLINE,deadline)
+        put(w,8,49)
+        return issue(w,26,get(w,OUTR),3,0,0,0)
+    if phase==49 or phase==51 or phase==53:
+        if acknowledged(w,26)==False:
+            return INVALID
+        error=get(w,336)
+        token=choose(phase==49,get(w,OUTR),choose(phase==51,get(w,ERRR),get(w,INW)))
+        if error==4:
+            return issue(w,26,token,3,0,0,0)
+        if error!=0:
+            return failure(w,3,error)
+        flags=get(w,328)
+        flags=flags-(flags//2048%2)*2048+2048
+        put(w,8,phase+1)
+        return issue(w,26,token,4,flags,0,0)
+    if phase==50 or phase==52 or phase==54:
+        if acknowledged(w,26)==False:
+            return INVALID
+        error=get(w,336)
+        if error==4:
+            return issue(w,26,get(w,280),4,get(w,296),0,0)
+        if error!=0:
+            return failure(w,3,error)
+        if phase==50:
+            put(w,8,51)
+            return issue(w,26,get(w,ERRR),3,0,0,0)
+        if phase==52 and get(w,INW)!=0:
+            put(w,8,53)
+            return issue(w,26,get(w,INW),3,0,0,0)
+        put(w,8,60)
+        return AGAIN
+    return INVALID
+
+def nanoseconds(w:mutbuf) -> u64:
+    seconds=get(w,CLOCKBUF)
+    ns=get(w,CLOCKBUF+8)
+    if seconds>MAX//1000000000 or ns>=1000000000:
+        return MAX
+    value=seconds*1000000000
+    if ns>MAX-value:
+        return MAX
+    return value+ns
+
+def poll_request(w:mutbuf,timeout:u64,next:u64,count:u64) -> u64:
+    put(w,POLLROWS,get(w,OUTR))
+    put(w,POLLROWS+8,1)
+    put(w,POLLROWS+16,get(w,ERRR))
+    put(w,POLLROWS+24,1)
+    put(w,POLLROWS+32,get(w,INW))
+    put(w,POLLROWS+40,4)
+    put(w,8,next)
+    return issue(w,32,POLLROWS,count,timeout,POLLEVENTS,0)
+
+def capture(w:mutbuf) -> u64:
+    phase=get(w,8)
+    if phase==60:
+        if get(w,INW)!=0 and get(w,STDINPOS)==get(w,STDINSIZE):
+            put(w,NEXTPHASE,60)
+            return close_next(w,INW,67)
+        if get(w,OUTR)==0 and get(w,ERRR)==0 and get(w,INW)==0:
+            put(w,8,80)
+            return AGAIN
+        put(w,8,61)
+        return issue(w,31,CLOCKBUF,16,0,0,0)
+    if phase==61:
+        if acknowledged(w,31)==False:
+            return INVALID
+        error=get(w,336)
+        if error==4:
+            return issue(w,31,CLOCKBUF,16,0,0,0)
+        if error!=0:
+            return failure(w,3,error)
+        now=nanoseconds(w)
+        if now==MAX:
+            return INVALID
+        if get(w,STATUS)==0 and now>=get(w,DEADLINE):
+            put(w,STATUS,2)
+            put(w,8,83)
+            return AGAIN
+        delay=MAX
+        if get(w,STATUS)==0:
+            remaining=get(w,DEADLINE)-now
+            delay=remaining//1000000+choose(remaining%1000000==0,0,1)
+            if delay>2147483647:
+                delay=2147483647
+        return poll_request(w,delay,62,3)
+    if phase==62:
+        if acknowledged(w,32)==False:
+            return INVALID
+        if get(w,336)==4:
+            put(w,8,60)
+            return AGAIN
+        if get(w,336)!=0:
+            return failure(w,3,get(w,336))
+        if get(w,328)>3:
+            return INVALID
+        put(w,POLLINDEX,0)
+        put(w,8,63)
+        return AGAIN
+    if phase==63:
+        return ready_channel(w)
+    if phase==64:
+        return read_reply(w)
+    if phase==65:
+        return write_reply(w)
+    if phase==67:
+        if acknowledged(w,11)==False:
+            return INVALID
+        if get(w,336)!=0:
+            return failure(w,3,get(w,336))
+        put(w,8,get(w,NEXTPHASE))
+        return AGAIN
+    return INVALID
+
+def ready_channel(w:mutbuf) -> u64:
+    while get(w,POLLINDEX)<3:
+        index=get(w,POLLINDEX)
+        put(w,POLLINDEX,index+1)
+        if get(w,POLLEVENTS+index*8)!=0:
+            field=choose(index==0,OUTR,choose(index==1,ERRR,INW))
+            if get(w,field)!=0:
+                put(w,IOFIELD,field)
+                if index<2:
+                    needed=get(w,LOGEND)+65552
+                    if needed<get(w,LOGEND):
+                        return INVALID
+                    if length(w)<needed:
+                        put(w,POLLINDEX,index)
+                        grown=choose(length(w)>MAX//2,needed,length(w)*2)
+                        if grown<needed:
+                            grown=needed
+                        put(w,208,grown)
+                        return GROW_WORK
+                    put(w,8,64)
+                    return issue(w,14,get(w,field),READBUF,65536,0,0)
+                left=get(w,STDINSIZE)-get(w,STDINPOS)
+                if left==0:
+                    put(w,NEXTPHASE,63)
+                    return close_next(w,INW,67)
+                size=choose(left>65536,65536,left)
+                copy_range(w,w,READBUF,get(w,STDINAT)+get(w,STDINPOS),size)
+                put(w,8,65)
+                return issue(w,8,get(w,INW),READBUF,size,0,0)
+    put(w,8,60)
+    return AGAIN
+
+def read_reply(w:mutbuf) -> u64:
+    if acknowledged(w,14)==False:
+        return INVALID
+    error=get(w,336)
+    field=get(w,IOFIELD)
+    if field!=OUTR and field!=ERRR:
+        return INVALID
+    if error==4:
+        return issue(w,14,get(w,field),READBUF,65536,0,0)
+    if error==11:
+        put(w,8,63)
+        return AGAIN
+    if error!=0:
+        return failure(w,3,error)
+    got=get(w,328)
+    if got>65536:
+        return INVALID
+    if got==0:
+        put(w,NEXTPHASE,63)
+        return close_next(w,field,67)
+    at=get(w,LOGEND)
+    put(w,at,choose(field==OUTR,1,2))
+    put(w,at+8,got)
+    copy_range(w,w,at+16,READBUF,got)
+    put(w,LOGEND,at+16+got)
+    total=choose(field==OUTR,OUTTOTAL,ERRTOTAL)
+    if got>MAX-get(w,total):
+        return INVALID
+    put(w,total,get(w,total)+got)
+    put(w,8,63)
+    return AGAIN
+
+def write_reply(w:mutbuf) -> u64:
+    if acknowledged(w,8)==False:
+        return INVALID
+    error=get(w,336)
+    if error==4:
+        return issue(w,8,get(w,INW),READBUF,get(w,296),0,0)
+    if error==11:
+        put(w,8,63)
+        return AGAIN
+    if error==32:
+        put(w,NEXTPHASE,63)
+        return close_next(w,INW,67)
+    if error!=0:
+        return failure(w,3,error)
+    got=get(w,328)
+    if got>get(w,296) or got>get(w,STDINSIZE)-get(w,STDINPOS):
+        return INVALID
+    put(w,STDINPOS,get(w,STDINPOS)+got)
+    put(w,8,63)
+    return AGAIN
+
+def reap(w:mutbuf) -> u64:
+    phase=get(w,8)
+    if phase==80:
+        put(w,WAITBUF,0)
+        put(w,8,81)
+        return issue(w,33,get(w,CHILD),WAITBUF,choose(get(w,STATUS)==0,1,0),0,0)
+    if phase==81:
+        if acknowledged(w,33)==False:
+            return INVALID
+        error=get(w,336)
+        if error==4:
+            put(w,8,80)
+            return AGAIN
+        if error!=0:
+            if error==10:
+                put(w,CHILD,0)
+            return failure(w,3,error)
+        if get(w,328)==1:
+            put(w,WAITSTATUS,get(w,WAITBUF))
+            put(w,CHILD,0)
+            put(w,8,90)
+            return AGAIN
+        if get(w,328)!=0:
+            return INVALID
+        put(w,8,85)
+        return issue(w,31,CLOCKBUF,16,0,0,0)
+    if phase==85:
+        if acknowledged(w,31)==False:
+            return INVALID
+        if get(w,336)==4:
+            return issue(w,31,CLOCKBUF,16,0,0,0)
+        if get(w,336)!=0:
+            return failure(w,3,get(w,336))
+        now=nanoseconds(w)
+        if now==MAX:
+            return INVALID
+        if now>=get(w,DEADLINE):
+            put(w,STATUS,2)
+            put(w,8,83)
+            return AGAIN
+        remaining=get(w,DEADLINE)-now
+        delay=remaining//1000000+choose(remaining%1000000==0,0,1)
+        if delay>10:
+            delay=10
+        return poll_request(w,delay,82,0)
+    if phase==82:
+        if acknowledged(w,32)==False:
+            return INVALID
+        if get(w,336)!=0 and get(w,336)!=4:
+            return failure(w,3,get(w,336))
+        put(w,8,80)
+        return AGAIN
+    if phase==83:
+        if get(w,CHILD)==0:
+            put(w,8,90)
+            return AGAIN
+        put(w,8,84)
+        return issue(w,34,get(w,CHILD),9,0,0,0)
+    if phase==84:
+        if acknowledged(w,34)==False:
+            return INVALID
+        error=get(w,336)
+        if error==4:
+            return issue(w,34,get(w,CHILD),9,0,0,0)
+        put(w,KILLED,1)
+        if error!=0 and error!=3:
+            return failure(w,3,error)
+        put(w,8,choose(get(w,STATUS)==3,90,80))
+        return AGAIN
+    return INVALID
+
+def failure(w:mutbuf,status:u64,error:u64) -> u64:
+    if status<1 or status>3 or error==0 or error>4095:
+        return INVALID
+    put(w,STATUS,status)
+    put(w,ERRNO,error)
+    put(w,8,90)
+    return AGAIN
+
+def cleanup_field(w:mutbuf) -> u64:
+    if get(w,OUTR)!=0:
+        return OUTR
+    if get(w,OUTW)!=0:
+        return OUTW
+    if get(w,ERRR)!=0:
+        return ERRR
+    if get(w,ERRW)!=0:
+        return ERRW
+    if get(w,EXECR)!=0:
+        return EXECR
+    if get(w,EXECW)!=0:
+        return EXECW
+    if get(w,INR)!=0:
+        return INR
+    if get(w,INW)!=0:
+        return INW
+    return 0
+
+def finish(o:mutbuf,w:mutbuf) -> u64:
+    phase=get(w,8)
+    if phase==90:
+        field=cleanup_field(w)
+        if field!=0:
+            return close_next(w,field,91)
+        if get(w,CHILD)!=0:
+            if get(w,STATUS)==3 and get(w,KILLED)==0:
+                put(w,8,83)
+                return AGAIN
+            put(w,WAITBUF,0)
+            put(w,8,92)
+            return issue(w,33,get(w,CHILD),WAITBUF,0,0,0)
+        put(w,8,94)
+        return AGAIN
+    if phase==91:
+        if acknowledged(w,11)==False:
+            return INVALID
+        put(w,8,90)
+        return AGAIN
+    if phase==92:
+        if acknowledged(w,33)==False:
+            return INVALID
+        error=get(w,336)
+        if error==4:
+            put(w,8,90)
+            return AGAIN
+        if error!=0:
+            return INVALID
+        if get(w,328)!=1:
+            return INVALID
+        put(w,WAITSTATUS,get(w,WAITBUF))
+        put(w,CHILD,0)
+        put(w,8,94)
+        return AGAIN
+    if phase==94:
+        put(w,8,95)
+        return issue(w,31,CLOCKBUF,16,0,0,0)
+    if phase==95:
+        if acknowledged(w,31)==False:
+            return INVALID
+        if get(w,336)==4:
+            return issue(w,31,CLOCKBUF,16,0,0,0)
+        if get(w,336)!=0:
+            return INVALID
+        now=nanoseconds(w)
+        if now==MAX:
+            return INVALID
+        put(w,FINISH,now)
+        put(w,8,96)
+        return AGAIN
+    if phase==96:
+        return complete(o,w)
+    return INVALID
+
+def complete(o:mutbuf,w:mutbuf) -> u64:
+    base=(get(w,LOGEND)+15)//16*16
+    outsize=get(w,OUTTOTAL)
+    errsize=get(w,ERRTOTAL)
+    if base<get(w,LOGEND) or outsize>MAX-base or errsize>MAX-base-outsize:
+        return INVALID
+    needed=base+outsize+errsize
+    if length(w)<needed:
+        put(w,208,needed)
+        return GROW_WORK
+    first=base
+    second=base+outsize
+    at=get(w,LOGBASE)
+    while at<get(w,LOGEND):
+        if get(w,LOGEND)-at<16:
+            return INVALID
+        kind=get(w,at)
+        n=get(w,at+8)
+        if n>get(w,LOGEND)-at-16:
+            return INVALID
+        if kind==1:
+            if n>base+outsize-first:
+                return INVALID
+            copy_range(w,w,first,at+16,n)
+            first=first+n
+        elif kind==2:
+            if n>needed-second:
+                return INVALID
+            copy_range(w,w,second,at+16,n)
+            second=second+n
+        else:
+            return INVALID
+        at=at+16+n
+    if at!=get(w,LOGEND) or first!=base+outsize or second!=needed:
+        return INVALID
+    put(o,0,RESPONSE)
+    put(o,8,1)
+    put(o,16,get(w,STATUS))
+    put(o,24,get(w,ERRNO))
+    put(o,32,get(w,WAITSTATUS))
+    put(o,40,base)
+    put(o,48,outsize)
+    put(o,56,base+outsize)
+    put(o,64,errsize)
+    put(o,72,get(w,START))
+    put(o,80,get(w,FINISH))
+    i=88
+    while i<128:
+        put(o,i,0)
+        i=i+8
+    put(w,8,99)
+    return 128
+
+def acknowledged(w:mutbuf,operation:u64) -> bool:
+    if get(w,256)!=ACTION or get(w,264)!=get(w,16) or get(w,320)!=get(w,16) or get(w,272)!=operation:
+        return False
+    if get(w,336)>4095:
+        return False
+    if get(w,336)!=0 and get(w,328)!=0:
+        return False
+    i=344
+    while i<384:
+        if get(w,i)!=0:
+            return False
+        i=i+8
+    return True
+
+def issue(w:mutbuf,operation:u64,a:u64,b:u64,c:u64,d:u64,e:u64) -> u64:
+    sequence=get(w,16)+1
+    if sequence==0:
+        return INVALID
+    put(w,16,sequence)
+    put(w,256,ACTION)
+    put(w,264,sequence)
+    put(w,272,operation)
+    put(w,280,a)
+    put(w,288,b)
+    put(w,296,c)
+    put(w,304,d)
+    put(w,312,e)
+    i=320
+    while i<384:
+        put(w,i,0)
+        i=i+8
+    return EFFECT

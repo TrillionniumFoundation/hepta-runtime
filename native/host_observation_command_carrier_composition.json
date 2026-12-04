@@ -1,0 +1,68 @@
+{
+  "author": {
+    "bytes": 3919,
+    "sha256": "e5b20e56e2f1b63412a50f06c69e0f719c6c965435cb10c120175750eba2511f"
+  },
+  "business_decoding_in_assembly": false,
+  "edits": [
+    [
+      "    mov rcx, 0x3130535249424f48 /* HOBIRS01 */\n",
+      "    mov rcx, 0x3130535243424f48 /* HOBCRS01 */\n    cmp [rdx], rcx\n    je ca_command_result\n    mov rcx, 0x3130535249424f48 /* HOBIRS01 */\n"
+    ],
+    [
+      "    cmp rax, 23\n    ja ja_invoke_bad\n",
+      "    cmp rax, 36\n    ja ja_invoke_bad\n"
+    ],
+    [
+      "ja_invoke_abort:\n",
+      "ja_invoke_abort:\n    mov [r15 + JA_NATIVE_RETURN],rax\n    call ca_child_abort\n    mov rax,[r15 + JA_NATIVE_RETURN]\n"
+    ],
+    [
+      "ja_cleanup_descriptors:\n    JA_SAVE\n    xor ebp, ebp\n",
+      "ja_cleanup_descriptors:\n    JA_SAVE\n    call ca_cleanup_child\n    mov rbp,rax\n"
+    ],
+    [
+      "    mov r13d, 9\nja_destroy_pair:\n",
+      "    mov r13d, 11\nja_destroy_pair:\n"
+    ],
+    [
+      "    .quad JA_CANONICAL_CONTEXT, JA_CANONICAL_CONTEXT + 16, JA_CANONICAL_CONTEXT + 32\n",
+      "    .quad JA_CANONICAL_CONTEXT, JA_CANONICAL_CONTEXT + 16, JA_CANONICAL_CONTEXT + 32\n    .quad CA_ARGV, CA_ENV\n"
+    ],
+    [
+      "    .long ja_uname - ja_effect_table\n",
+      "    .long ja_uname - ja_effect_table\n    .long ca_pipe - ja_effect_table, ca_fork - ja_effect_table\n    .long ca_fcntl - ja_effect_table, ca_dup_stdio - ja_effect_table\n    .long ca_close_range - ja_effect_table, ca_exec - ja_effect_table\n    .long ca_exit - ja_effect_table, ca_monotonic - ja_effect_table\n    .long ca_poll - ja_effect_table, ca_wait - ja_effect_table\n    .long ca_kill - ja_effect_table, ca_default_signal - ja_effect_table\n    .long ca_getuid - ja_effect_table\n"
+    ]
+  ],
+  "effect_source": {
+    "bytes": 12652,
+    "sha256": "cfbb265374b7ea11131b86bdba50e09a4c8c47f1194ac4a5c30c3c556e5622e9"
+  },
+  "new_effects": {
+    "24": "pipe2 owned pair",
+    "25": "fork owned child",
+    "26": "fcntl flags",
+    "27": "child dup2 stdio",
+    "28": "child close_range CLOEXEC",
+    "29": "child execve",
+    "30": "child exit",
+    "31": "monotonic clock",
+    "32": "poll owned handles",
+    "33": "wait4 owned child",
+    "34": "kill owned child",
+    "35": "restore child signals",
+    "36": "getuid"
+  },
+  "predecessor": {
+    "bytes": 45290,
+    "sha256": "cdbc34eb860954f35572fe9a3b7e67203f058f7926c780edc48b1a9dd1a91501"
+  },
+  "production_public_qualified": false,
+  "raw_stdout_stderr_borrow": true,
+  "schema": "hepta.runtime.host-observation-command.carrier.v1",
+  "source": {
+    "bytes": 58970,
+    "sha256": "1680681d89cf816074c1875bd62002aa5271f8f377cb76d3615d152a7bff9e55"
+  },
+  "whole_original_boundary_inverse": true
+}

@@ -1,0 +1,95 @@
+{
+  "changes_locks": false,
+  "closes_descriptors": false,
+  "duplicates_descriptors": false,
+  "every_call_rechecks_installed_pair": true,
+  "failure_abi": "rax -22; all result registers unusable",
+  "installed_publication_authority": {
+    "arena_length_offset": 8,
+    "arena_offset_relative_to_region2": 24,
+    "block": "b48",
+    "function": "f5",
+    "outer_length_relative_to_region2": 16,
+    "region_geometry_function": "f47",
+    "reserve_geometry_function": "f49",
+    "source": "native/host_config_projection_owner.hepta",
+    "typed_length_workspace_offset": 32
+  },
+  "opens_descriptors": false,
+  "original_complete_boundary_inverse_exact": true,
+  "original_inputs": {
+    "native/host_config_projection_owner.hepta": {
+      "bytes": 427084,
+      "sha256": "5178893b8acf0e366f89118c5a9b03d03af8ba6f3103d8f1ebe4e67419177116"
+    },
+    "scripts/runtime_mcp_configuration_borrow.S": {
+      "bytes": 1861,
+      "sha256": "2779e6e35e4e3f5781e0e95f97c9babf8d52dc8882b2d6824471d5f2695bf02d"
+    },
+    "scripts/runtime_mcp_configuration_snapshot_borrow.S": {
+      "bytes": 2056,
+      "sha256": "66f32fd3fee6483fda92d3dbfb3f45495226c6e26cbadc12151f72384a5672df"
+    }
+  },
+  "original_pair_lookup_exact": true,
+  "public_route_qualified": false,
+  "schema": "hepta.runtime.installed-typed-borrow-author.v1",
+  "source": {
+    "bytes": 2521,
+    "sha256": "7b46f3f1b4ca8f2aec21fa1edefc26cb6abdaa87aec8c29e40b2ae952f517e33"
+  },
+  "status": "PASS",
+  "substitutions": [
+    {
+      "after": "Borrow only the complete installed typed arena owned by the original",
+      "before": "Borrow only the exact installed capture already owned by the original",
+      "count": 1
+    },
+    {
+      "after": "allocates replacement configuration, or changes descriptor ownership.",
+      "before": "allocates a replacement capture, or changes descriptor ownership.",
+      "count": 1
+    },
+    {
+      "after": "r8=typed pointer,\n *          r9=typed extent, r10=workspace-relative typed offset",
+      "before": "r8=raw pointer,\n *          r9=raw extent, r10=workspace-relative raw offset",
+      "count": 1
+    },
+    {
+      "after": "runtime_configuration_borrow_typed",
+      "before": "runtime_configuration_borrow_snapshot",
+      "count": 2
+    },
+    {
+      "after": "rcbt_",
+      "before": "rcbs_",
+      "count": 20
+    },
+    {
+      "after": "    mov r9,[r11+32]\n    cmp r9,128\n    jb rcbt_invalid\n",
+      "before": "    cmp qword ptr [r11+65104],1\n    jne rcbt_invalid\n    mov r9,[r11+65096]\n    test r9,r9\n    jz rcbt_invalid\n",
+      "count": 1
+    },
+    {
+      "after": "    sub rax,24\n",
+      "before": "    sub rax,64\n",
+      "count": 1
+    },
+    {
+      "after": "    mov ecx,2\n",
+      "before": "    mov ecx,7\n",
+      "count": 1
+    },
+    {
+      "after": "    add rax,1048600\n",
+      "before": "    add rax,1048624\n",
+      "count": 1
+    },
+    {
+      "after": "    lea r8,[r11+r10]\n    cmp [r8-8],r9\n    jne rcbt_invalid\n    mov rax,0x3130414746435248 /* HRCFGA01 */\n    cmp [r8],rax\n    jne rcbt_invalid\n    cmp [r8+8],r9\n    jne rcbt_invalid\n    cmp qword ptr [r8+24],100\n    jne rcbt_invalid\n    mov r15,[r8+16]\n    cmp r15,128\n    jb rcbt_invalid\n    mov rax,r9\n    sub rax,64\n    cmp r15,rax\n    ja rcbt_invalid\n    cmp qword ptr [r8+r15],100\n    jne rcbt_invalid\n    mov ecx,32\nrcbt_reserved:\n    cmp qword ptr [r8+rcx],0\n    jne rcbt_invalid\n    add rcx,8\n    cmp rcx,128\n    jb rcbt_reserved\n    mov rdx,r13\n",
+      "before": "    lea r8,[r11+r10]\n    mov rdx,r13\n",
+      "count": 1
+    }
+  ],
+  "success_abi": "rax0; rdx ownerFD; rcx legacyFD; r8 complete typed pointer; r9 typed extent; r10 workspace offset; r11 workspace"
+}

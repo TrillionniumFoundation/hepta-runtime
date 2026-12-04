@@ -1,0 +1,225 @@
+def ledger(s:readbuf,o:mutbuf,w:mutbuf) -> u32:
+    if length(s)<64 or length(s)>536870912 or read64(s,0)!=REQUEST or read64(s,8)!=1 or read64(s,16)!=length(s)-64:
+        return INVALID
+    mode=read64(s,24)
+    if mode>2 or read64(s,32)!=0 or read64(s,40)!=0 or read64(s,48)!=0 or read64(s,56)!=0:
+        return INVALID
+    if length(o)<64:
+        return CAPACITY
+    bound=scan(s)
+    if bound==0:
+        return MALFORMED
+    depth=bound>>32
+    count=bound&4294967295
+    base=65536+depth*40
+    end=base+count*96
+    needed=end+length(s)*2+4096
+    if length(w)<needed:
+        return reply(o,4,needed,0,0)
+    fill_range(w,META,256,0)
+    put(w,META+72,base)
+    put(w,META+80,count)
+    put(w,META+88,depth)
+    fill_range(w,base,count*96,0)
+    if parse(s,w,1)==0:
+        return MALFORMED
+    id=1
+    while id<=get(w,P):
+        at=node(w,id)
+        if get(w,at)==3:
+            if classify(s,w,get(w,at+8),get(w,at+16))!=0:
+                return MALFORMED
+            put(w,at+80,get(w,7008))
+            put(w,at+88,get(w,7000))
+        id=id+1
+    ignored=init_fields(w)
+    if kind(w,1)!=6 or children(w,1)!=7:
+        return INVALID
+    host=field(s,w,1,1)
+    action=field(s,w,1,2)
+    key=field(s,w,1,3)
+    payload=field(s,w,1,4)
+    record=field(s,w,1,5)
+    digest=field(s,w,1,6)
+    result=field(s,w,1,7)
+    if kind(w,host)!=4 or kind(w,action)!=4 or kind(w,key)!=4 or payload==0 or record==0 or result==0:
+        return INVALID
+    if mode!=0 and valid_digest(s,w,digest)==False:
+        return INVALID
+    put(w,18016,end)
+    put(w,18024,end)
+    put(w,18040,host)
+    put(w,18048,action)
+    put(w,18056,key)
+    put(w,18064,payload)
+    put(w,18072,record)
+    put(w,18080,digest)
+    put(w,18088,result)
+    if mode==2:
+        ignored=write_record(s,w,True)
+        return finish_record(o,w)
+    if valid_key(s,w,key)==False:
+        return semantic_error(o,w,1)
+    if kind(w,payload)!=6:
+        return semantic_error(o,w,2)
+    if mode==0:
+        ignored=literal(w,11)
+        ignored=append(s,w,host)
+        ignored=literal(w,12)
+        ignored=append(s,w,key)
+        ignored=literal(w,13)
+        first=get(w,18024)-end
+        ignored=literal(w,14)
+        ignored=append(s,w,action)
+        ignored=literal(w,15)
+        ignored=append(s,w,host)
+        ignored=literal(w,16)
+        ignored=append(s,w,payload)
+        ignored=literal(w,17)
+        return finish(o,w,3,first)
+    if kind(w,record)==0:
+        ignored=write_record(s,w,False)
+        return finish_record(o,w)
+    if valid_record(s,w,record)==False:
+        return INVALID
+    version=field(s,w,record,8)
+    if get(w,node(w,version)+88)!=2 or string_equal(s,w,field(s,w,record,1),host)==False or string_equal(s,w,field(s,w,record,2),action)==False or string_equal(s,w,field(s,w,record,9),key)==False or string_equal(s,w,field(s,w,record,10),digest)==False:
+        return semantic_error(o,w,3)
+    state=field(s,w,record,11)
+    observed=field(s,w,record,7)
+    if string_is(s,w,state,12) and kind(w,observed)!=0:
+        ignored=append(s,w,observed)
+        return finish(o,w,1,0)
+    if string_is(s,w,state,13) and kind(w,observed)==0:
+        return semantic_error(o,w,4)
+    return semantic_error(o,w,5)
+
+def kind(w:mutbuf,id:u64) -> u64:
+    if id==0:
+        return 0
+    return get(w,node(w,id))
+
+def field(s:readbuf,w:mutbuf,parent:u64,key:u64) -> u64:
+    if kind(w,parent)!=6:
+        return 0
+    return find_field(s,w,parent,key)
+
+def string_is(s:readbuf,w:mutbuf,id:u64,key:u64) -> bool:
+    if kind(w,id)!=4:
+        return False
+    at=node(w,id)
+    return text_is(s,w,get(w,at+8),get(w,at+16),key)!=0
+
+def string_equal(s:readbuf,w:mutbuf,left:u64,right:u64) -> bool:
+    if kind(w,left)!=4 or kind(w,right)!=4:
+        return False
+    a=node(w,left)
+    b=node(w,right)
+    x=get(w,a+8)+1
+    y=get(w,b+8)+1
+    xe=get(w,a+16)-1
+    ye=get(w,b+16)-1
+    while x<xe and y<ye:
+        x=decoded(s,w,x,xe)
+        value=get(w,P+72)
+        y=decoded(s,w,y,ye)
+        if get(w,P+72)!=value:
+            return False
+    return x==xe and y==ye
+
+def valid_key(s:readbuf,w:mutbuf,id:u64) -> bool:
+    at=node(w,id)
+    cursor=get(w,at+8)+1
+    end=get(w,at+16)-1
+    size=0
+    nonblank=False
+    while cursor<end:
+        cursor=decoded(s,w,cursor,end)
+        c=get(w,P+72)
+        if c==0:
+            return False
+        size=size+choose(c<128,1,choose(c<2048,2,choose(c<65536,3,4)))
+        nonblank=nonblank or whitespace(c)==False
+    return size>=1 and size<=256 and nonblank
+
+def whitespace(cp:u64) -> bool:
+    return (cp>=9 and cp<=13) or cp==32 or cp==133 or cp==160 or cp==5760 or (cp>=8192 and cp<=8202) or cp==8232 or cp==8233 or cp==8239 or cp==8287 or cp==12288
+
+def valid_digest(s:readbuf,w:mutbuf,id:u64) -> bool:
+    if kind(w,id)!=4:
+        return False
+    at=node(w,id)
+    cursor=get(w,at+8)+1
+    end=get(w,at+16)-1
+    count=0
+    while cursor<end:
+        cursor=decoded(s,w,cursor,end)
+        c=get(w,P+72)
+        if (c<48 or c>57) and (c<97 or c>102):
+            return False
+        count=count+1
+    return count==64
+
+def valid_record(s:readbuf,w:mutbuf,id:u64) -> bool:
+    if kind(w,id)!=6 or children(w,id)!=7:
+        return False
+    version=field(s,w,id,8)
+    if kind(w,version)!=3 or get(w,node(w,version)+80)!=3 or get(w,node(w,version)+88)>255:
+        return False
+    if kind(w,field(s,w,id,1))!=4 or kind(w,field(s,w,id,2))!=4 or kind(w,field(s,w,id,9))!=4 or kind(w,field(s,w,id,10))!=4 or kind(w,field(s,w,id,11))!=4 or field(s,w,id,7)==0:
+        return False
+    return True
+
+def append(s:readbuf,w:mutbuf,id:u64) -> u64:
+    at=node(w,id)
+    start=get(w,at+8)
+    size=get(w,at+16)-start
+    to=get(w,18024)
+    copy_range(w,s,to,start,size)
+    put(w,18024,to+size)
+    return 0
+
+def write_record(s:readbuf,w:mutbuf,observed:bool) -> u64:
+    ignored=literal(w,18)
+    ignored=append(s,w,get(w,18040))
+    ignored=literal(w,19)
+    ignored=append(s,w,get(w,18048))
+    ignored=literal(w,20)
+    ignored=append(s,w,get(w,18056))
+    ignored=literal(w,21)
+    ignored=append(s,w,get(w,18080))
+    ignored=literal(w,choose(observed,23,22))
+    if observed:
+        ignored=append(s,w,get(w,18088))
+    else:
+        ignored=literal(w,24)
+    return literal(w,17)
+
+def finish_record(o:mutbuf,w:mutbuf) -> u32:
+    if get(w,18024)-get(w,18016)>3145728:
+        return semantic_error(o,w,6)
+    return finish(o,w,0,0)
+
+def semantic_error(o:mutbuf,w:mutbuf,which:u64) -> u32:
+    put(w,18024,get(w,18016))
+    ignored=literal(w,which)
+    return finish(o,w,2,0)
+
+def reply(o:mutbuf,status:u64,required:u64,first:u64,second:u64) -> u32:
+    fill_range(o,0,64,0)
+    put(o,0,RESPONSE)
+    put(o,8,status)
+    put(o,16,first)
+    put(o,24,second)
+    put(o,32,required)
+    return 64
+
+def finish(o:mutbuf,w:mutbuf,status:u64,first:u64) -> u32:
+    size=get(w,18024)-get(w,18016)
+    if length(o)<64+size:
+        return reply(o,5,64+size,0,0)
+    if status!=3:
+        first=size
+    ignored=reply(o,status,0,first,size-first)
+    copy_range(o,w,64,get(w,18016),size)
+    return 64

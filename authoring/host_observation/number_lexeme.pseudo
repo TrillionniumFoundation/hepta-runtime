@@ -1,0 +1,168 @@
+def entry(s:readbuf,o:mutbuf,w:mutbuf) -> u32:
+    if length(s)<64 or load(s,0)!=REQUEST or load(s,8)!=1:
+        return INVALID
+    present=load(s,16)
+    if present>1 or load(s,24)!=length(s)-64:
+        return INVALID
+    if load(s,32)!=0 or load(s,40)!=0 or load(s,48)!=0 or load(s,56)!=0:
+        return INVALID
+    if present==0 and length(s)!=64:
+        return INVALID
+    if length(o)<64 or length(w)<96:
+        return SHORT
+    if present==0:
+        header(o,1,0,0)
+        return 64
+    at=64
+    first=length(s)
+    last=length(s)
+    while at<length(s):
+        start=at
+        at=decode(s,w,at,length(s))
+        if get(w,8)!=0:
+            header(o,1,0,0)
+            return 64
+        c=get(w,0)
+        if whitespace(c)==False:
+            if first==length(s):
+                first=start
+            last=at
+    if first==length(s):
+        header(o,1,0,0)
+        return 64
+    negative=0
+    if byte(s,first)==43 or byte(s,first)==45:
+        negative=choose(byte(s,first)==45,1,0)
+        first=first+1
+    if first==last:
+        header(o,1,0,0)
+        return 64
+    kind=special(s,first,last)
+    if kind!=0:
+        header(o,kind,0,negative)
+        return 64
+    size=finite(s,o,w,first,last,negative,0)
+    if size==INVALID:
+        header(o,1,0,0)
+        return 64
+    if size>length(o)-64:
+        return SHORT
+    header(o,0,size,negative)
+    made=finite(s,o,w,first,last,negative,1)
+    if made!=size:
+        return FAULT
+    return 64+size
+
+def header(o:mutbuf,kind:u64,n:u64,negative:u64) -> u64:
+    put(o,0,RESPONSE)
+    put(o,8,kind)
+    put(o,16,n)
+    put(o,24,negative)
+    put(o,32,0)
+    put(o,40,0)
+    put(o,48,0)
+    put(o,56,0)
+    return 0
+
+def lower(c:u64) -> u64:
+    if c>=65 and c<=90:
+        return c+32
+    return c
+
+def special(s:readbuf,at:u64,end:u64) -> u64:
+    n=end-at
+    if n==3:
+        if lower(byte(s,at))==110 and lower(byte(s,at+1))==97 and lower(byte(s,at+2))==110:
+            return 2
+    if n==3 or n==8:
+        if lower(byte(s,at))==105 and lower(byte(s,at+1))==110 and lower(byte(s,at+2))==102:
+            if n==3:
+                return 3
+            if lower(byte(s,at+3))==105 and lower(byte(s,at+4))==110 and lower(byte(s,at+5))==105 and lower(byte(s,at+6))==116 and lower(byte(s,at+7))==121:
+                return 3
+    return 0
+
+def emit(o:mutbuf,at:u64,c:u64,write:u64) -> u64:
+    if write!=0:
+        store(o,at,c)
+    return at+1
+
+def finite(s:readbuf,o:mutbuf,w:mutbuf,at:u64,end:u64,negative:u64,write:u64) -> u64:
+    out=64
+    if negative!=0:
+        out=emit(o,out,45,write)
+    at=digits(s,o,w,at,end,out,1,write)
+    if at==INVALID:
+        return INVALID
+    integer_count=get(w,72)
+    out=get(w,80)
+    fractional_count=0
+    dot=0
+    exponent=0
+    if at<end and byte(s,at)==46:
+        dot=1
+        out=emit(o,out,46,write)
+        at=digits(s,o,w,at+1,end,out,2,write)
+        if at==INVALID:
+            return INVALID
+        fractional_count=get(w,72)
+        out=get(w,80)
+        if fractional_count==0:
+            out=emit(o,out,48,write)
+    if integer_count==0 and fractional_count==0:
+        return INVALID
+    if at<end and lower(byte(s,at))==101:
+        exponent=1
+        out=emit(o,out,101,write)
+        at=at+1
+        if at<end and (byte(s,at)==43 or byte(s,at)==45):
+            out=emit(o,out,byte(s,at),write)
+            at=at+1
+        at=digits(s,o,w,at,end,out,2,write)
+        if at==INVALID or get(w,72)==0:
+            return INVALID
+        out=get(w,80)
+    if at!=end:
+        return INVALID
+    if dot==0 and exponent==0:
+        out=emit(o,out,46,write)
+        out=emit(o,out,48,write)
+    return out-64
+
+def digits(s:readbuf,o:mutbuf,w:mutbuf,at:u64,end:u64,out:u64,mode:u64,write:u64) -> u64:
+    count=0
+    made=0
+    previous=0
+    while at<end:
+        next=decode(s,w,at,end)
+        if get(w,8)!=0:
+            return INVALID
+        c=get(w,0)
+        digit=decimal(c)
+        if digit<10:
+            count=count+1
+            previous=1
+            if mode!=1 or made!=0 or digit!=0:
+                out=emit(o,out,48+digit,write)
+                made=made+1
+            at=next
+        elif c==95:
+            if previous==0:
+                return INVALID
+            previous=0
+            at=next
+        else:
+            if previous==0 and count!=0:
+                return INVALID
+            put(w,72,count)
+            if mode==1 and made==0:
+                out=emit(o,out,48,write)
+            put(w,80,out)
+            return at
+    if previous==0 and count!=0:
+        return INVALID
+    put(w,72,count)
+    if mode==1 and made==0:
+        out=emit(o,out,48,write)
+    put(w,80,out)
+    return at

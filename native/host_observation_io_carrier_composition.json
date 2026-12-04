@@ -1,0 +1,58 @@
+{
+  "author": {
+    "bytes": 4366,
+    "sha256": "34b6b3aee8baf95fb59c72076130d4bf146738295d8235e5649f88d1122be6b8"
+  },
+  "exact_edits": [
+    [
+      "    mov rcx, 0x31304d4746435248 /* HRCFGM01 */\n    cmp [rdx], rcx\n    jne ja_invoke_bad\n",
+      "    mov rcx, 0x3130535249424f48 /* HOBIRS01 */\n    cmp [rdx], rcx\n    je ja_observation_result\n    mov rcx, 0x31304d4746435248 /* HRCFGM01 */\n    cmp [rdx], rcx\n    jne ja_invoke_bad\n"
+    ],
+    [
+      "ja_result_error:\n",
+      "/* A separate complete raw-observation response. Original audit result\n * admission remains intact above. This branch does not interpret file data. */\nja_observation_result:\n    cmp eax, 64\n    jb ja_invoke_bad\n    mov rcx, [rdx + 8]\n    dec rcx\n    cmp rcx, 4\n    ja ja_invoke_bad\n    cmp qword ptr [rdx + 16], 1\n    ja ja_invoke_bad\n    lea rcx, [rax - 64]\n    cmp [rdx + 32], rcx\n    jne ja_invoke_bad\n    cmp qword ptr [rdx + 40], 0\n    jne ja_invoke_bad\n    cmp qword ptr [rdx + 48], 0\n    jne ja_invoke_bad\n    cmp qword ptr [rdx + 56], 0\n    jne ja_invoke_bad\n    cmp qword ptr [r15 + JA_LIVE], 0\n    jne ja_invoke_bad\n    cmp qword ptr [rdx + 16], 0\n    jne ja_observation_error\n    cmp qword ptr [rdx + 24], 0\n    jne ja_invoke_bad\n    jmp ja_result_ready\nja_observation_error:\n    cmp eax, 64\n    jne ja_invoke_bad\n    mov rcx, [rdx + 24]\n    dec rcx\n    cmp rcx, 4094\n    ja ja_invoke_bad\n    jmp ja_result_ready\nja_result_error:\n"
+    ],
+    [
+      "    cmp rax, 22\n    ja ja_invoke_bad\n",
+      "    cmp rax, 23\n    ja ja_invoke_bad\n"
+    ],
+    [
+      "ja_mkdir:\n",
+      "/* The sole new effect writes the exact Linux utsname structure. */\nja_uname:\n    cmp qword ptr [r14 + 32], 390\n    jne ja_invoke_bad\n    JA_ZEROS 40,3\n    mov rdi, [r14 + 24]\n    mov esi, 390\n    call ja_span\n    mov rdi, rax\n    mov eax, 63\n    syscall\n    jmp ja_kernel_return\nja_mkdir:\n"
+    ],
+    [
+      "    .long ja_namespace - ja_effect_table, ja_errno - ja_effect_table\n",
+      "    .long ja_namespace - ja_effect_table, ja_errno - ja_effect_table\n    .long ja_uname - ja_effect_table\n"
+    ]
+  ],
+  "hardware_network_public_qualified": false,
+  "new_effect": {
+    "name": "uname",
+    "opcode": 23,
+    "workspace_output_bytes": 390
+  },
+  "new_response": "HOBIRS01: 64-byte complete raw observation header and payload",
+  "no_business_decoding_in_assembly": true,
+  "old_audit_result_admission_retained": true,
+  "old_closed_effects_retained": 22,
+  "original_sources": {
+    "asm/jobs_audit_canonical.S": {
+      "bytes": 15061,
+      "sha256": "deca6d609186edba299e868ccf94fb13fce208151cb743fa89cd6a3556a631e1"
+    },
+    "asm/jobs_audit_pump.S": {
+      "bytes": 28694,
+      "sha256": "521e18f1f521208699b4e746d868f30b812e6adfa670e305cdcb25e5540e3ffd"
+    }
+  },
+  "schema": "hepta.runtime.host-observation-io.carrier.v1",
+  "source": {
+    "bytes": 45290,
+    "sha256": "cdbc34eb860954f35572fe9a3b7e67203f058f7926c780edc48b1a9dd1a91501"
+  },
+  "symbol_prefix": [
+    "jobs_audit_",
+    "host_observation_"
+  ],
+  "whole_original_sources_inverse": true
+}

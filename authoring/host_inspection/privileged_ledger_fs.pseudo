@@ -1,0 +1,345 @@
+def ledger_fs(s:readbuf,o:mutbuf,w:mutbuf) -> u32:
+    if length(w)<8192:
+        return SHORT
+    if get(w,0)==0:
+        fill_range(w,0,8192,0)
+        put(w,0,STATE)
+    if get(w,0)!=STATE:
+        return INVALID
+    phase=get(w,8)
+    if phase==0:
+        return begin(s,o,w)
+    if phase==999:
+        return publish(o,w)
+    if get(w,256)!=ACTION or get(w,320)!=get(w,16) or get(w,264)!=get(w,16):
+        return INVALID
+    error=get(w,336)
+    value=get(w,328)
+    if error>4095:
+        return INVALID
+    if phase==11:
+        store(w,get(w,40)+get(w,136),get(w,192))
+        if error==0:
+            return mkdir_done(w)
+        put(w,112,error)
+        if error==2 and get(w,144)==0 and get(w,136)>1:
+            at=get(w,136)-1
+            while at>0 and byte(w,get(w,40)+at)!=47:
+                at=at-1
+            if at==0:
+                at=1
+            put(w,136,at)
+            return issue_mkdir(w)
+        at=get(w,40)+get(w,136)
+        put(w,192,byte(w,at))
+        store(w,at,0)
+        return effect(w,12,3,get(w,40),get(w,136),512,0,0)
+    if phase==12:
+        store(w,get(w,40)+get(w,136),get(w,192))
+        if error==0 and (get(w,536)&61440)==16384:
+            return mkdir_done(w)
+        return fail(s,o,w,get(w,112),0)
+    if phase==20:
+        if error!=0:
+            return fail(s,o,w,error,0)
+        if (get(w,536)&61440)!=16384:
+            return fail(s,o,w,0,1)
+        if (get(w,536)&63)!=0:
+            return fail(s,o,w,0,2)
+        if get(w,24)==1:
+            return effect(w,30,3,get(w,56),get(w,64),512,256,0)
+        if read64(s,40)>3145728:
+            return fail(s,o,w,0,6)
+        return effect(w,40,4,get(w,72),get(w,80),524481,384,0)
+    if phase==30:
+        if error==2:
+            return finish(o,w,1,0,0)
+        if error!=0:
+            return fail(s,o,w,error,8)
+        if (get(w,536)&61440)!=32768:
+            return fail(s,o,w,0,3)
+        return effect(w,31,4,get(w,56),get(w,64),655360,0,0)
+    if phase==31:
+        if error==4:
+            return effect(w,31,4,get(w,56),get(w,64),655360,0,0)
+        if error!=0:
+            return fail(s,o,w,error,0)
+        if value==0:
+            return INVALID
+        put(w,104,value)
+        return effect(w,32,5,value,512,0,0,0)
+    if phase==32:
+        if error!=0:
+            return fail(s,o,w,error,0)
+        if (get(w,536)&61440)!=32768 or get(w,560)>3145728:
+            return fail(s,o,w,0,4)
+        put(w,96,0)
+        return issue_read(w)
+    if phase==33:
+        if error==4:
+            return issue_read(w)
+        if error!=0:
+            return fail(s,o,w,error,0)
+        if value>3145729-get(w,96):
+            return INVALID
+        if value==0:
+            return effect(w,34,11,get(w,104),0,0,0,0)
+        put(w,96,get(w,96)+value)
+        if get(w,96)>3145728:
+            return fail(s,o,w,0,5)
+        return issue_read(w)
+    if phase==34:
+        put(w,104,0)
+        return finish(o,w,0,get(w,88),get(w,96))
+    if phase==40:
+        if error==4:
+            return effect(w,40,4,get(w,72),get(w,80),524481,384,0)
+        if error!=0:
+            return fail(s,o,w,error,0)
+        if value==0:
+            return INVALID
+        put(w,104,value)
+        put(w,96,0)
+        return issue_write(s,w)
+    if phase==41:
+        if error==4:
+            return issue_write(s,w)
+        if error!=0:
+            return fail(s,o,w,error,0)
+        if value==0:
+            return fail(s,o,w,0,7)
+        if value>read64(s,40)-get(w,96):
+            return INVALID
+        put(w,96,get(w,96)+value)
+        return issue_write(s,w)
+    if phase==42:
+        if error==4:
+            return effect(w,42,10,get(w,104),0,0,0,0)
+        if error!=0:
+            return fail(s,o,w,error,0)
+        return effect(w,43,11,get(w,104),0,0,0,0)
+    if phase==43:
+        put(w,104,0)
+        return effect(w,44,23,get(w,72),get(w,80),get(w,56),get(w,64),0)
+    if phase==44:
+        if error!=0:
+            return fail(s,o,w,error,0)
+        return effect(w,45,4,get(w,40),get(w,48),524288,0,0)
+    if phase==45:
+        if error==4:
+            return effect(w,45,4,get(w,40),get(w,48),524288,0,0)
+        if error!=0:
+            return fail(s,o,w,error,0)
+        if value==0:
+            return INVALID
+        put(w,104,value)
+        return effect(w,46,10,value,0,0,0,0)
+    if phase==46:
+        if error==4:
+            return effect(w,46,10,get(w,104),0,0,0,0)
+        if error!=0:
+            return fail(s,o,w,error,0)
+        return effect(w,47,11,get(w,104),0,0,0,0)
+    if phase==47:
+        put(w,104,0)
+        return finish(o,w,2,0,0)
+    if phase==900:
+        put(w,104,0)
+        return begin_error(s,o,w)
+    if phase==901:
+        if error!=0 or value<24 or value>4096 or get(w,704)!=ERR_RESPONSE or get(w,712)!=get(w,112) or get(w,720)!=value-24:
+            return INVALID
+        return render_error(s,o,w)
+    return INVALID
+
+def begin(s:readbuf,o:mutbuf,w:mutbuf) -> u32:
+    if length(s)<160 or length(s)>536870912 or read64(s,0)!=REQUEST or read64(s,8)!=1:
+        return INVALID
+    mode=read64(s,16)
+    root=read64(s,24)
+    data=read64(s,40)
+    if mode<1 or mode>2 or root==0 or root>length(s)-160 or read64(s,32)!=64 or data!=length(s)-160-root:
+        return INVALID
+    if mode==1 and data!=0:
+        return INVALID
+    at=48
+    while at<96:
+        if read64(s,at)!=0:
+            return INVALID
+        at=at+8
+    if byte(s,96)!=47:
+        return INVALID
+    at=0
+    while at<root:
+        if byte(s,96+at)==0:
+            return INVALID
+        if at>0 and byte(s,96+at)==47 and byte(s,95+at)==47:
+            return INVALID
+        at=at+1
+    if root>1 and byte(s,95+root)==47:
+        return INVALID
+    at=0
+    while at<64:
+        c=byte(s,96+root+at)
+        if (c<48 or c>57) and (c<97 or c>102):
+            return INVALID
+        at=at+1
+    dirsize=root+18+choose(root==1,0,1)
+    directory=8192
+    record=directory+dirsize+1
+    recordsize=dirsize+70
+    temporary=record+recordsize+1
+    tempsize=recordsize+4
+    bytes_at=(temporary+tempsize+8)&18446744073709551608
+    error_at=bytes_at+3145729
+    needed=error_at+root*3+2048
+    if length(w)<needed:
+        put(w,208,needed)
+        return GROW_WORK
+    fill_range(w,24,232,0)
+    put(w,24,mode)
+    put(w,32,root)
+    put(w,40,directory)
+    put(w,48,dirsize)
+    put(w,56,record)
+    put(w,64,recordsize)
+    put(w,72,temporary)
+    put(w,80,tempsize)
+    put(w,88,bytes_at)
+    put(w,152,error_at)
+    copy_range(w,s,directory,96,root)
+    at=directory+root
+    if root!=1:
+        store(w,at,47)
+        at=at+1
+    at=literal(w,at,10)
+    store(w,at,0)
+    copy_range(w,w,record,directory,dirsize)
+    store(w,record+dirsize,47)
+    copy_range(w,s,record+dirsize+1,96+root,64)
+    at=literal(w,record+dirsize+65,11)
+    store(w,at,0)
+    copy_range(w,w,temporary,record,recordsize)
+    at=literal(w,temporary+recordsize,12)
+    store(w,at,0)
+    if mode==2 and data<=3145728:
+        copy_range(w,s,bytes_at,160+root,data)
+    put(w,136,dirsize)
+    return issue_mkdir(w)
+
+def issue_mkdir(w:mutbuf) -> u32:
+    at=get(w,40)+get(w,136)
+    put(w,192,byte(w,at))
+    store(w,at,0)
+    return effect(w,11,2,get(w,40),get(w,136),448,0,0)
+
+def mkdir_done(w:mutbuf) -> u32:
+    current=get(w,136)
+    if current<get(w,48):
+        at=current
+        if at!=1:
+            at=at+1
+        while at<get(w,48) and byte(w,get(w,40)+at)!=47:
+            at=at+1
+        put(w,136,at)
+        put(w,144,1)
+        return issue_mkdir(w)
+    return effect(w,20,3,get(w,40),get(w,48),512,256,0)
+
+def issue_read(w:mutbuf) -> u32:
+    return effect(w,33,14,get(w,104),get(w,88)+get(w,96),3145729-get(w,96),0,0)
+
+def issue_write(s:readbuf,w:mutbuf) -> u32:
+    if get(w,96)==read64(s,40):
+        return effect(w,42,10,get(w,104),0,0,0,0)
+    return effect(w,41,8,get(w,104),get(w,88)+get(w,96),read64(s,40)-get(w,96),0,0)
+
+def effect(w:mutbuf,next:u64,opcode:u64,a:u64,b:u64,c:u64,d:u64,e:u64) -> u32:
+    sequence=get(w,16)+1
+    if sequence==0:
+        return INVALID
+    fill_range(w,256,128,0)
+    put(w,8,next)
+    put(w,16,sequence)
+    put(w,256,ACTION)
+    put(w,264,sequence)
+    put(w,272,opcode)
+    put(w,280,a)
+    put(w,288,b)
+    put(w,296,c)
+    put(w,304,d)
+    put(w,312,e)
+    return EFFECT
+
+def fail(s:readbuf,o:mutbuf,w:mutbuf,error:u64,kind:u64) -> u32:
+    put(w,112,error)
+    put(w,120,kind)
+    if get(w,104)!=0:
+        return effect(w,900,11,get(w,104),0,0,0,0)
+    return begin_error(s,o,w)
+
+def begin_error(s:readbuf,o:mutbuf,w:mutbuf) -> u32:
+    if get(w,112)==0:
+        return render_error(s,o,w)
+    put(w,672,ERR_REQUEST)
+    put(w,680,get(w,112))
+    return effect(w,901,22,672,16,704,4096,0)
+
+def error_path(s:readbuf,w:mutbuf,at:u64) -> u64:
+    at=lossy(s,w,at,96,96+get(w,32))
+    if get(w,32)!=1:
+        store(w,at,47)
+        at=at+1
+    at=literal(w,at,10)
+    store(w,at,47)
+    at=at+1
+    copy_range(w,s,at,96+get(w,32),64)
+    at=at+64
+    return literal(w,at,11)
+
+def render_error(s:readbuf,o:mutbuf,w:mutbuf) -> u32:
+    start=get(w,152)
+    at=start
+    kind=get(w,120)
+    if get(w,112)!=0:
+        if kind==8:
+            at=literal(w,at,8)
+            at=error_path(s,w,at)
+            at=literal(w,at,13)
+        count=get(w,720)
+        copy_range(w,w,at,728,count)
+        at=at+count
+    else:
+        at=literal(w,at,kind)
+        if kind==3 or kind==5:
+            at=error_path(s,w,at)
+    return finish(o,w,3,start,at-start)
+
+def finish(o:mutbuf,w:mutbuf,kind:u64,at:u64,size:u64) -> u32:
+    put(w,168,kind)
+    put(w,176,at)
+    put(w,184,size)
+    put(w,8,999)
+    return publish(o,w)
+
+def publish(o:mutbuf,w:mutbuf) -> u32:
+    size=get(w,184)
+    if length(o)<64+size:
+        put(w,216,64+size)
+        return GROW_OUTPUT
+    fill_range(o,0,64,0)
+    put(o,0,RESPONSE)
+    put(o,8,1)
+    put(o,16,get(w,168))
+    put(o,24,size)
+    copy_range(o,w,64,get(w,176),size)
+    put(w,8,0)
+    return 64+size
+
+def get(w:mutbuf,at:u64) -> u64:
+    value=0
+    i=0
+    while i<8:
+        value=value|(byte(w,at+i)<<(8*i))
+        i=i+1
+    return value

@@ -1,0 +1,210 @@
+def diagnostic(s:readbuf,o:mutbuf,w:mutbuf) -> u32:
+    if length(o)<64:
+        return CAPACITY
+    if length(s)<128 or load(s,0)!=REQUEST or load(s,8)!=1:
+        return INVALID
+    mode=load(s,16)
+    status=load(s,24)
+    target=load(s,32)
+    stdout=load(s,40)
+    stderr=load(s,48)
+    error=load(s,56)
+    at=64
+    while at<128:
+        if load(s,at)!=0:
+            return INVALID
+        at=at+8
+    if mode<1 or mode>5 or status>4294967295:
+        return INVALID
+    left=length(s)-128
+    if target>left:
+        return INVALID
+    left=left-target
+    if stdout>left:
+        return INVALID
+    left=left-stdout
+    if stderr>left or error!=left-stderr:
+        return INVALID
+    begin=128+target
+    errbegin=begin+stdout
+    diagnostic=errbegin+stderr
+    if utf8(s,128,target)==0 or utf8(s,diagnostic,error)==0:
+        return INVALID
+    if mode<=2:
+        if status!=0 or target!=0 or stderr!=0 or error!=0:
+            return INVALID
+    elif mode==3:
+        if status==0 or error!=0:
+            return INVALID
+    elif mode==4:
+        if status!=0 or stderr!=0 or error==0:
+            return INVALID
+    else:
+        if status==0 or target!=0 or stdout!=0 or error!=0:
+            return INVALID
+    a=begin
+    ae=begin+stdout
+    b=errbegin
+    be=errbegin+stderr
+    if mode==2 or mode==3:
+        a=trim_start(s,a,ae)
+        ae=trim_end(s,a,ae)
+    if mode==3:
+        b=trim_start(s,b,be)
+        be=trim_end(s,b,be)
+    size=measure(s,a,ae)
+    other=measure(s,b,be)
+    if size==MAXIMUM or other==MAXIMUM or size>MAXIMUM-other:
+        return grow(o,3,0)
+    size=size+other
+    extra=0
+    if mode==3:
+        extra=J_REMOTE_SIZE+target+J_FAILED_SIZE+J_STDOUT_SIZE+J_STDERR_SIZE+exit_width(status)
+    elif mode==4:
+        extra=J_REMOTE_SIZE+target+J_INVALID_SIZE+error+J_OUTPUT_SIZE
+    elif mode==5:
+        extra=J_PROCESS_SIZE
+    if extra>MAXIMUM-64 or size>MAXIMUM-64-extra:
+        return grow(o,3,0)
+    total=64+size+extra
+    if length(o)<total:
+        return grow(o,2,total)
+    clear(o,0,64)
+    put(o,0,RESPONSE)
+    put(o,8,choose(mode<=2,0,1))
+    put(o,16,total-64)
+    pos=64
+    if mode==3 or mode==4:
+        pos=literal(o,pos,J_REMOTE)
+        copy_range(o,s,pos,128,target)
+        pos=pos+target
+    if mode==3:
+        pos=literal(o,pos,J_FAILED)
+        pos=exit_text(o,pos,status)
+        pos=literal(o,pos,J_STDOUT)
+    elif mode==4:
+        pos=literal(o,pos,J_INVALID)
+        copy_range(o,s,pos,diagnostic,error)
+        pos=literal(o,pos+error,J_OUTPUT)
+    elif mode==5:
+        pos=literal(o,pos,J_PROCESS)
+    pos=lossy(s,o,pos,a,ae)
+    if mode==3:
+        pos=literal(o,pos,J_STDERR)
+    pos=lossy(s,o,pos,b,be)
+    if pos!=total:
+        return INVALID
+    return 64
+
+def clear(o:mutbuf,start:u64,count:u64) -> u64:
+    at=0
+    while at<count:
+        store(o,start+at,0)
+        at=at+1
+    return 0
+
+def decoded(s:readbuf,at:u64,end:u64) -> u64:
+    first=byte(s,at)
+    if first<128:
+        return (first<<8)|1
+    width=0
+    if first>=194 and first<=223:
+        width=2
+    elif first>=224 and first<=239:
+        width=3
+    elif first>=240 and first<=244:
+        width=4
+    if width==0 or at+1>=end:
+        return REPLACEMENT|1
+    second=byte(s,at+1)
+    if second<128 or second>191:
+        return REPLACEMENT|1
+    if (first==224 and second<160) or (first==237 and second>159) or (first==240 and second<144) or (first==244 and second>143):
+        return REPLACEMENT|1
+    cp=((first&choose(width==2,31,choose(width==3,15,7)))<<6)|(second&63)
+    if width==2:
+        return (cp<<8)|2
+    if at+2>=end:
+        return REPLACEMENT|2
+    third=byte(s,at+2)
+    if third<128 or third>191:
+        return REPLACEMENT|2
+    cp=(cp<<6)|(third&63)
+    if width==3:
+        return (cp<<8)|3
+    if at+3>=end:
+        return REPLACEMENT|3
+    fourth=byte(s,at+3)
+    if fourth<128 or fourth>191:
+        return REPLACEMENT|3
+    return (((cp<<6)|(fourth&63))<<8)|4
+
+def whitespace(cp:u64) -> bool:
+    return (cp>=9 and cp<=13) or cp==32 or cp==133 or cp==160 or cp==5760 or (cp>=8192 and cp<=8202) or cp==8232 or cp==8233 or cp==8239 or cp==8287 or cp==12288
+
+def trim_start(s:readbuf,at:u64,end:u64) -> u64:
+    while at<end:
+        value=decoded(s,at,end)
+        if whitespace(value>>8)==False:
+            return at
+        at=at+(value&7)
+    return end
+
+def trim_end(s:readbuf,at:u64,end:u64) -> u64:
+    last=at
+    while at<end:
+        value=decoded(s,at,end)
+        at=at+(value&7)
+        if whitespace(value>>8)==False:
+            last=at
+    return last
+
+def measure(s:readbuf,at:u64,end:u64) -> u64:
+    size=0
+    while at<end:
+        value=decoded(s,at,end)
+        width=value&7
+        count=choose((value&128)!=0,3,width)
+        if size>MAXIMUM-count:
+            return MAXIMUM
+        size=size+count
+        at=at+width
+    return size
+
+def lossy(s:readbuf,o:mutbuf,pos:u64,at:u64,end:u64) -> u64:
+    while at<end:
+        value=decoded(s,at,end)
+        width=value&7
+        if (value&128)!=0:
+            store(o,pos,239)
+            store(o,pos+1,191)
+            store(o,pos+2,189)
+            pos=pos+3
+        else:
+            copy_range(o,s,pos,at,width)
+            pos=pos+width
+        at=at+width
+    return pos
+
+def exit_width(status:u64) -> u64:
+    if (status&127)!=0:
+        return 2
+    code=(status>>8)&255
+    return choose(code>=100,3,choose(code>=10,2,1))
+
+def exit_text(o:mutbuf,at:u64,status:u64) -> u64:
+    if (status&127)!=0:
+        store(o,at,45)
+        store(o,at+1,49)
+        return at+2
+    code=(status>>8)&255
+    if code>=100:
+        store(o,at,48+code//100)
+        at=at+1
+        store(o,at,48+(code//10)%10)
+        at=at+1
+    elif code>=10:
+        store(o,at,48+code//10)
+        at=at+1
+    store(o,at,48+code%10)
+    return at+1

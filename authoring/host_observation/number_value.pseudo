@@ -1,0 +1,82 @@
+def entry(s:readbuf,o:mutbuf,w:mutbuf) -> u32:
+    if length(s)<96 or load(s,0)!=REQUEST or load(s,24)!=0:
+        return INVALID
+    scale=load(s,8)
+    if scale<1 or scale>3 or load(s,16)!=length(s)-32:
+        return INVALID
+    if load(s,32)!=LEXEME:
+        return INVALID
+    kind=load(s,40)
+    size=load(s,48)
+    negative=load(s,56)
+    if kind>3 or negative>1 or size!=length(s)-96:
+        return INVALID
+    if load(s,64)!=0 or load(s,72)!=0 or load(s,80)!=0 or load(s,88)!=0:
+        return INVALID
+    if kind!=0 and size!=0:
+        return INVALID
+    if kind==1 and negative!=0:
+        return INVALID
+    if length(o)<64 or length(w)<8192:
+        return SHORT
+    bits=0
+    if kind==0:
+        if size==0 or choose(byte(s,96)==45,1,0)!=negative:
+            return INVALID
+        code=parse_decimal(s,w,96,length(s))
+        if code==4294967292:
+            bits=(negative<<63)|9218868437227405312
+            kind=3
+        elif code==0:
+            bits=get(w,7000)
+            divisor=4607182418800017408
+            if scale==2:
+                divisor=4652007308841189376
+            elif scale==3:
+                divisor=4696837146684686336
+            bits=binary_divide(bits,divisor)
+        else:
+            return INVALID
+    elif kind==2:
+        bits=(negative<<63)|9221120237041090560
+    elif kind==3:
+        bits=(negative<<63)|9218868437227405312
+    n=0
+    if kind==0:
+        n=format_bits(w,bits)
+        if n>128:
+            return FAULT
+    elif kind==1:
+        n=4
+    elif kind==2:
+        n=3
+    else:
+        n=8+negative
+    if n>length(o)-64:
+        return SHORT
+    put(o,0,RESPONSE)
+    put(o,8,kind)
+    put(o,16,bits)
+    put(o,24,n)
+    put(o,32,0)
+    put(o,40,0)
+    put(o,48,0)
+    put(o,56,0)
+    if kind==0:
+        copy_range(o,w,64,6144,n)
+    elif kind==1:
+        store(o,64,110)
+        store(o,65,117)
+        store(o,66,108)
+        store(o,67,108)
+    elif kind==2:
+        store(o,64,78)
+        store(o,65,97)
+        store(o,66,78)
+    else:
+        at=64
+        if negative!=0:
+            store(o,at,45)
+            at=at+1
+        put(o,at,INFINITY_TEXT)
+    return 64+n

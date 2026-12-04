@@ -1,0 +1,62 @@
+{
+  "author": {
+    "bytes": 3465,
+    "sha256": "57229c687d72a4f26a4ac2702b51770f193d3424e2d61906c1164a1bb1c4075d"
+  },
+  "edits": [
+    [
+      "    cmp rax, 36\n    ja ja_invoke_bad\n",
+      "    cmp rax, 37\n    ja ja_invoke_bad\n"
+    ],
+    [
+      "    mov rcx, 0x3130535243424f48 /* HOBCRS01 */\n",
+      "    mov rcx, 0x313053524c424f48 /* HOBLRS01 */\n    cmp [rdx],rcx\n    je ba_result\n    mov rcx, 0x3130535243424f48 /* HOBCRS01 */\n"
+    ],
+    [
+      "ja_result_ready:\n    mov [r15 + JA_EXTENT], rax\n",
+      "ja_result_ready:\n    cmp qword ptr [r15 + BA_PENDING],0\n    jne ja_invoke_bad\n    mov [r15 + JA_EXTENT], rax\n"
+    ],
+    [
+      "    call ca_cleanup_child\n    mov rbp,rax\n",
+      "    call ca_cleanup_child\n    mov rbp,rax\n    call ba_cleanup_children\n    test rbp,rbp\n    cmovz rbp,rax\n"
+    ],
+    [
+      "    mov r13d, 11\nja_destroy_pair:\n",
+      "    mov r13d, 14\nja_destroy_pair:\n"
+    ],
+    [
+      "    .quad CA_ARGV, CA_ENV\n",
+      "    .quad CA_ARGV, CA_ENV\n    .quad BA_REQUEST, BA_RESULT, BA_PURE_WORK\n"
+    ],
+    [
+      "    .long ca_getuid - ja_effect_table\n",
+      "    .long ca_getuid - ja_effect_table\n    .long ba_child_call - ja_effect_table\n"
+    ]
+  ],
+  "effect37": "role,input_offset,input_extent,output_offset,output_capacity; complete required extent in action result",
+  "extra": {
+    "bytes": 9323,
+    "sha256": "89c650d8c4fe988b2e844cecf62a636a1b465ea6884913a27482d10e2c6fd6a2"
+  },
+  "fixed_roles": {
+    "1": "system-io",
+    "2": "raw-command",
+    "3": "text",
+    "4": "fields",
+    "5": "number-lexeme",
+    "6": "number-value"
+  },
+  "packed_command_frame": "HOBCRP01 with frame-relative stdout/stderr offsets",
+  "predecessor": {
+    "bytes": 59042,
+    "sha256": "30f73eeb2d1420366984a0b1e4936d90258f9e977e818fe8395e07856d18d1f8"
+  },
+  "production_public_qualified": false,
+  "retained_child_result_until_complete_delivery": true,
+  "schema": "hepta.runtime.host-observation-bundle.carrier.v1",
+  "source": {
+    "bytes": 68787,
+    "sha256": "06194ca562280aceb8187f75d827ae637d0caba58af6ddb3fc911273fe5adfa8"
+  },
+  "whole_predecessor_inverse": true
+}

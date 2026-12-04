@@ -1,0 +1,190 @@
+def entry(s:readbuf,o:mutbuf,w:mutbuf) -> u32:
+    if length(s)<64 or load(s,0)!=REQUEST or load(s,8)!=1:
+        return INVALID
+    mode=load(s,16)
+    if mode<1 or mode>3 or load(s,24)!=length(s)-64:
+        return INVALID
+    if load(s,32)!=0 or load(s,40)!=0 or load(s,48)!=0 or load(s,56)!=0:
+        return INVALID
+    if length(o)<64 or length(w)<192:
+        return SHORT
+    at=64
+    while at<length(s):
+        at=decode(s,w,at,length(s))
+        if get(w,8)!=0:
+            return INVALID
+    i=64
+    while i<160:
+        put(w,i,0)
+        i=i+8
+    at=64
+    while at<length(s):
+        next=line_end(s,w,at,length(s))
+        end=get(w,16)
+        separator=58
+        if mode==3:
+            separator=61
+        pos=at
+        while pos<end and byte(s,pos)!=separator:
+            pos=pos+1
+        if pos<end:
+            if mode==1:
+                if model_prefix(s,at,end)!=0:
+                    trim_span(s,w,pos+1,end)
+                    put(w,64,get(w,32))
+                    put(w,72,get(w,40)-get(w,32))
+                    at=length(s)
+                else:
+                    at=next
+            else:
+                which=field_index(s,at,pos,mode)
+                if which<6:
+                    start=pos+1
+                    finish=end
+                    if mode==2:
+                        trim_span(s,w,start,finish)
+                        start=get(w,32)
+                        finish=get(w,40)
+                    put(w,64+which*16,start)
+                    put(w,72+which*16,finish-start)
+                at=next
+        else:
+            at=next
+    size=render(s,o,w,mode,0)
+    if size>length(o)-64:
+        return SHORT
+    put(o,0,RESPONSE)
+    put(o,8,mode)
+    put(o,16,size)
+    put(o,24,0)
+    put(o,32,0)
+    put(o,40,0)
+    put(o,48,0)
+    put(o,56,0)
+    made=render(s,o,w,mode,1)
+    if made!=size:
+        return FAULT
+    return 64+size
+
+def line_end(s:readbuf,w:mutbuf,at:u64,end:u64) -> u64:
+    while at<end:
+        start=at
+        at=decode(s,w,at,end)
+        c=get(w,0)
+        if (c>=10 and c<=13) or (c>=28 and c<=30) or c==133 or c==8232 or c==8233:
+            put(w,16,start)
+            if c==13 and at<end and byte(s,at)==10:
+                at=at+1
+            return at
+    put(w,16,end)
+    return end
+
+def trim_span(s:readbuf,w:mutbuf,at:u64,end:u64) -> u64:
+    first=end
+    last=end
+    while at<end:
+        start=at
+        at=decode(s,w,at,end)
+        if whitespace(get(w,0))==False:
+            if first==end:
+                first=start
+            last=at
+    put(w,32,first)
+    put(w,40,last)
+    return 0
+
+def model_prefix(s:readbuf,at:u64,end:u64) -> u64:
+    if end-at<10:
+        return 0
+    if lower(byte(s,at))!=109 or lower(byte(s,at+1))!=111 or lower(byte(s,at+2))!=100 or lower(byte(s,at+3))!=101 or lower(byte(s,at+4))!=108:
+        return 0
+    if byte(s,at+5)!=32 or lower(byte(s,at+6))!=110 or lower(byte(s,at+7))!=97 or lower(byte(s,at+8))!=109 or lower(byte(s,at+9))!=101:
+        return 0
+    return 1
+
+def lower(c:u64) -> u64:
+    if c>=65 and c<=90:
+        return c+32
+    return c
+
+def emit(o:mutbuf,at:u64,c:u64,write:u64) -> u64:
+    if write!=0:
+        store(o,at,c)
+    return at+1
+
+def hex_digit(c:u64) -> u64:
+    if c<10:
+        return 48+c
+    return 87+c
+
+def escaped_unit(o:mutbuf,at:u64,c:u64,write:u64) -> u64:
+    at=emit(o,at,92,write)
+    at=emit(o,at,117,write)
+    at=emit(o,at,hex_digit((c>>12)&15),write)
+    at=emit(o,at,hex_digit((c>>8)&15),write)
+    at=emit(o,at,hex_digit((c>>4)&15),write)
+    return emit(o,at,hex_digit(c&15),write)
+
+def quoted(s:readbuf,o:mutbuf,w:mutbuf,start:u64,size:u64,out:u64,write:u64) -> u64:
+    end=start+size
+    out=emit(o,out,34,write)
+    at=start
+    while at<end:
+        at=decode(s,w,at,end)
+        c=get(w,0)
+        if c==34 or c==92:
+            out=emit(o,out,92,write)
+            out=emit(o,out,c,write)
+        elif c==8 or c==9 or c==10 or c==12 or c==13:
+            tail=98
+            if c==9:
+                tail=116
+            elif c==10:
+                tail=110
+            elif c==12:
+                tail=102
+            elif c==13:
+                tail=114
+            out=emit(o,out,92,write)
+            out=emit(o,out,tail,write)
+        elif c<32 or c>=127:
+            if c<65536:
+                out=escaped_unit(o,out,c,write)
+            else:
+                value=c-65536
+                out=escaped_unit(o,out,55296+(value>>10),write)
+                out=escaped_unit(o,out,56320+(value&1023),write)
+        else:
+            out=emit(o,out,c,write)
+    return emit(o,out,34,write)
+
+def render(s:readbuf,o:mutbuf,w:mutbuf,mode:u64,write:u64) -> u64:
+    out=64
+    if mode==1:
+        start=get(w,64)
+        if start==0:
+            out=emit(o,out,110,write)
+            out=emit(o,out,117,write)
+            out=emit(o,out,108,write)
+            out=emit(o,out,108,write)
+        else:
+            out=quoted(s,o,w,start,get(w,72),out,write)
+        return out-64
+    out=emit(o,out,123,write)
+    total=choose(mode==2,4,6)
+    i=0
+    count=0
+    while i<total:
+        start=get(w,64+i*16)
+        if start!=0:
+            if count!=0:
+                out=emit(o,out,44,write)
+                out=emit(o,out,32,write)
+            out=field_name(o,out,mode,i,write)
+            out=emit(o,out,58,write)
+            out=emit(o,out,32,write)
+            out=quoted(s,o,w,start,get(w,72+i*16),out,write)
+            count=count+1
+        i=i+1
+    out=emit(o,out,125,write)
+    return out-64

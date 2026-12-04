@@ -1,0 +1,71 @@
+{
+  "actual_public_qualified": false,
+  "aliases": {
+    "acknowledged": "f2",
+    "entry": "f0",
+    "fail": "f1",
+    "get": "f5",
+    "issue": "f3",
+    "load": "f4",
+    "put": "f6"
+  },
+  "author": {
+    "bytes": 3266,
+    "sha256": "cef7d7ef084d5763cd3da3f2938c87815a62d794396ad37ad2868f2dd8165851"
+  },
+  "blocks": 185,
+  "edits": [
+    [
+      "kind>5",
+      "kind>7"
+    ],
+    [
+      "if kind>=4 and n!=0:",
+      "if (kind==4 or kind==5 or kind==7) and n!=0:"
+    ],
+    [
+      "        if kind==2:\n",
+      "        if kind==2 or kind==6:\n"
+    ],
+    [
+      "return issue(w,3,512,n,base,0,0)",
+      "return issue(w,3,512,n,base,choose(kind==6,256,0),0)"
+    ],
+    [
+      "        put(w,8,8)\n        return issue(w,23,base,390,0,0,0)",
+      "        if kind==7:\n            put(w,8,11)\n            return issue(w,36,0,0,0,0,0)\n        put(w,8,8)\n        return issue(w,23,base,390,0,0,0)"
+    ],
+    [
+      "    elif phase!=3 and phase!=5 and phase!=10:\n",
+      "    elif phase==11:\n        if acknowledged(w,36)==False:\n            return INVALID\n        error=get(w,336)\n        if error==4:\n            return issue(w,36,0,0,0,0,0)\n        if error!=0:\n            fail(w,error)\n        else:\n            if get(w,328)>4294967295:\n                return INVALID\n            put(w,base,get(w,328))\n            put(w,48,8)\n            put(w,8,10)\n    elif phase!=3 and phase!=5 and phase!=10:\n"
+    ]
+  ],
+  "functions": 7,
+  "generated_functions": [
+    "f0"
+  ],
+  "new_io_kinds": {
+    "6": "lstat",
+    "7": "getuid"
+  },
+  "old_five_io_kinds_retained": true,
+  "operations": 732,
+  "predecessor": {
+    "bytes": 45565,
+    "sha256": "6c42171d4624c9bceb53daac24a5e41a07d1abca4cbe54a38ac10916c293e219"
+  },
+  "retained_exact_functions": {
+    "f1": "17628c265d31fffb358caecdf2c352696390ed17c7fd1f986f57bc9ae02c8a49",
+    "f2": "3a76226cc291f06132f211b338bdc4787fa534d93dbc02db564deb32aea45618",
+    "f3": "678b6e5e35746915b8ebfc3baa646ad03ff214ec34df131a656b34d4113bfe2a",
+    "f4": "bece74f22fdd386b38d81c555562d9c5f23b6e72d02ec4be8684c8aedd1f11b1",
+    "f5": "797ea6e611017841a1ca0abfb6b8e754d1979f76f0619ec035bbe4c8600381c2",
+    "f6": "00654a9c537660d144278f206b7f2b438bf16328615ef48105cd635c099303a4"
+  },
+  "schema": "hepta.runtime.host-observation-system-io.author.v1",
+  "source": {
+    "bytes": 49351,
+    "sha256": "c379877d72eb4b91c0c776dbd66024811bb6d9a15f42c61b0f5518bedc981dec"
+  },
+  "whole_author_inverse": true
+}

@@ -1,0 +1,114 @@
+{
+  "aliases": {
+    "clear": "f1",
+    "decoded": "f2",
+    "diagnostic": "f0",
+    "exit_text": "f9",
+    "exit_width": "f8",
+    "grow": "f13",
+    "literal": "f10",
+    "load": "f11",
+    "lossy": "f7",
+    "measure": "f6",
+    "put": "f12",
+    "trim_end": "f5",
+    "trim_start": "f4",
+    "utf8": "f14",
+    "whitespace": "f3"
+  },
+  "author": {
+    "bytes": 4156,
+    "sha256": "98f0b3db383b4b65a2110bfda8e1177044e63b98827caad10151ad85b916a14a"
+  },
+  "blocks": 171,
+  "constants": {
+    "CAPACITY": 4294967294,
+    "INVALID": 4294967295,
+    "J_FAILED": 2,
+    "J_FAILED_SIZE": 13,
+    "J_INVALID": 5,
+    "J_INVALID_SIZE": 24,
+    "J_OUTPUT": 6,
+    "J_OUTPUT_SIZE": 9,
+    "J_PROCESS": 7,
+    "J_PROCESS_SIZE": 65,
+    "J_REMOTE": 1,
+    "J_REMOTE_SIZE": 17,
+    "J_STDERR": 4,
+    "J_STDERR_SIZE": 9,
+    "J_STDOUT": 3,
+    "J_STDOUT_SIZE": 9,
+    "MAXIMUM": 18446744073709551615,
+    "REPLACEMENT": 16776576,
+    "REQUEST": 3544386032337373256,
+    "RESPONSE": 3544424519723665480
+  },
+  "covered_semantics": [
+    "whole Rust String::from_utf8_lossy",
+    "whole Rust str::trim",
+    "nonzero decode_remote_json error",
+    "invalid-json error envelope with original parser diagnostic",
+    "nonzero process_rpc error"
+  ],
+  "functions": 15,
+  "import_aliases": {
+    "grow": "f4",
+    "load": "f1",
+    "put": "f3",
+    "utf8": "f34"
+  },
+  "imports_inverse_ast_exact": {
+    "f1": {
+      "ast_sha256": "8e315bc756bf6cd8eb3f1c0daf7019399ca3723419df40a19f36e10274782e9d",
+      "destination": "f11"
+    },
+    "f3": {
+      "ast_sha256": "cd09fcbb6e2bfa35cb9261f22c62ea8252664834353217d4f0e6330b16250b3d",
+      "destination": "f12"
+    },
+    "f34": {
+      "ast_sha256": "f84739333286939db11a3892f9b0587f3f17c37a1dc90c1464f79ae47f1adaa2",
+      "destination": "f14"
+    },
+    "f4": {
+      "ast_sha256": "7bddd5c7938411f5d5d06a7539f4cc99edcb48437db9dfdffbc5aebad69760f4",
+      "destination": "f13"
+    }
+  },
+  "json_parser_diagnostic_must_come_from_original_semantics": true,
+  "operations": 867,
+  "original_complete_functions": {
+    "decode_remote_json": {
+      "bytes": 643,
+      "sha256": "467a77038000fc7c6928c88e26e19434959342e92a298e987d1e6d134c306197"
+    },
+    "process_rpc": {
+      "bytes": 650,
+      "sha256": "fe538083e2b4a79e4669c2f07cd1243fbe6b382888a686202d045424dc2aae86"
+    }
+  },
+  "original_operator": {
+    "bytes": 11434,
+    "sha256": "f9adf20f5cb6bdcfd15f993c1a548c5f35936fc060e0844a22742025b0afcaa3"
+  },
+  "original_ssh": {
+    "bytes": 24240,
+    "sha256": "4967d444813acebf1b716713528df63a55e34907041662dfd13e7743b7cea063"
+  },
+  "pseudo": {
+    "bytes": 7052,
+    "sha256": "0abde4749090596035d578b3f512d2374b0db3c097247dbd770c646d397d730e"
+  },
+  "public_route_qualified": false,
+  "runtime_python_required": false,
+  "runtime_rust_required": false,
+  "schema": "hepta.runtime.host-remote-diagnostic.author.v1",
+  "source": {
+    "bytes": 51467,
+    "sha256": "f13962eb430ee215c6c71a3f5377459c96fc966af67e0a387ea7d5f7c34a1b0f"
+  },
+  "source_import": {
+    "bytes": 98825,
+    "sha256": "fc8624cc760735a0fdaea46fb5c7434c09cc1fe96d8b218d510a3858fe3305bc"
+  }
+}

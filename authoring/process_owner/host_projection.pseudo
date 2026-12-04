@@ -1,0 +1,78 @@
+def emit(w:mutbuf,o:mutbuf,c:u64) -> u64:
+    if get(w,112) == 3:
+        at=get(w,120)
+        store(o,64+at,c)
+        put(w,120,at+1)
+        return at+1
+    return retained_emit(w,o,c)
+
+def growth(o:mutbuf,kind:u64,required:u64) -> u32:
+    if length(o) < 32:
+        return CAPACITY
+    put(o,0,GROW_MAGIC)
+    put(o,8,kind)
+    put(o,16,required)
+    put(o,24,0)
+    return GROW
+
+def selected_host(w:mutbuf,opaque:u64,kind:u64) -> u64:
+    root=node(w,16)
+    fields=node(w,root+16)
+    entry=node(w,fields+144)
+    while entry != 0:
+        if node(w,entry) != 101 or node(w,entry+24) != 20:
+            return 0
+        selected=entry
+        if kind == 1:
+            selected=node(w,entry+16)
+        if selected == opaque:
+            return entry
+        entry=node(w,entry+8)
+    return 0
+
+def entry(s:readbuf,o:mutbuf,w:mutbuf) -> u32:
+    if length(s) < 152:
+        return INVALID
+    tag=read_word(s,0)
+    kind=0
+    if tag == FIELD_REQUEST:
+        kind=1
+    if tag == NODE_REQUEST:
+        kind=2
+    if kind == 0:
+        return INVALID
+    opaque=read_word(s,8)
+    size=read_word(s,16)
+    if opaque == 0 or size != length(s)-24:
+        return INVALID
+    if size > 18446744073709518847:
+        return INVALID
+    if length(w) < 32768+size:
+        return growth(o,1,32768+size)
+    fill_range(w,0,4096,0)
+    schema_init(w)
+    if validate_arena(s,w) == False:
+        return INVALID
+    copy_range(w,s,32768,24,size)
+    host=selected_host(w,opaque,kind)
+    if host == 0:
+        return INVALID
+    put(w,112,0)
+    measured=serialize(w,o,host)
+    if measured >= 4294967293:
+        return measured
+    if length(o) < 64+measured:
+        return growth(o,2,64+measured)
+    put(w,112,3)
+    written=serialize(w,o,host)
+    if written != measured:
+        return INVALID
+    put(o,0,RESPONSE)
+    put(o,8,0)
+    put(o,16,written)
+    put(o,24,opaque)
+    put(o,32,host)
+    put(o,40,kind)
+    put(o,48,0)
+    put(o,56,0)
+    return 64

@@ -1,0 +1,143 @@
+def entry(s:readbuf,o:mutbuf,w:mutbuf) -> u32:
+    if length(s)<64 or load(s,0)!=REQUEST or load(s,8)!=1:
+        return INVALID
+    mode=load(s,16)
+    present=load(s,24)
+    if mode<1 or mode>2 or present>1 or load(s,32)!=length(s)-64:
+        return INVALID
+    if load(s,40)!=0 or load(s,48)!=0 or load(s,56)!=0:
+        return INVALID
+    if present==0 and length(s)!=64:
+        return INVALID
+    if length(o)<64 or length(w)<16:
+        return SHORT
+    if present==0:
+        header(o,1,0,0,0,0)
+        return 64
+    at=64
+    first=length(s)
+    last=length(s)
+    count=0
+    required=0
+    while at<length(s):
+        start=at
+        at=decode(s,w,at,length(s))
+        reason=get(w,8)
+        if reason!=0 and mode==2:
+            header(o,2,0,start-64,at-64,reason)
+            return 64
+        value=get(w,0)
+        if value==13:
+            value=10
+            if at<length(s) and byte(s,at)==10:
+                at=at+1
+        if whitespace(value)==False and first==length(s):
+            first=start
+        if first!=length(s):
+            count=count+encoded_width(value)
+            if whitespace(value)==False:
+                required=count
+                last=at
+    if required>length(o)-64:
+        return SHORT
+    header(o,0,required,0,0,0)
+    at=first
+    out=64
+    while at<last:
+        at=decode(s,w,at,last)
+        value=get(w,0)
+        if value==13:
+            value=10
+            if at<last and byte(s,at)==10:
+                at=at+1
+        out=encode(o,out,value)
+    return 64+required
+
+def header(o:mutbuf,kind:u64,n:u64,start:u64,end:u64,reason:u64) -> u64:
+    put(o,0,RESPONSE)
+    put(o,8,kind)
+    put(o,16,n)
+    put(o,24,start)
+    put(o,32,end)
+    put(o,40,reason)
+    put(o,48,0)
+    put(o,56,0)
+    return 0
+
+def decode(s:readbuf,w:mutbuf,at:u64,end:u64) -> u64:
+    c=byte(s,at)
+    put(w,8,0)
+    if c<128:
+        put(w,0,c)
+        return at+1
+    size=0
+    value=0
+    if c>=194 and c<=223:
+        size=2
+        value=c&31
+    elif c>=224 and c<=239:
+        size=3
+        value=c&15
+    elif c>=240 and c<=244:
+        size=4
+        value=c&7
+    else:
+        put(w,0,65533)
+        put(w,8,1)
+        return at+1
+    i=1
+    while i<size:
+        if at+i>=end:
+            put(w,0,65533)
+            put(w,8,3)
+            return at+i
+        d=byte(s,at+i)
+        valid=d>=128 and d<=191
+        if i==1:
+            if c==224 and d<160:
+                valid=False
+            if c==237 and d>=160:
+                valid=False
+            if c==240 and d<144:
+                valid=False
+            if c==244 and d>=144:
+                valid=False
+        if valid==False:
+            put(w,0,65533)
+            put(w,8,2)
+            return at+i
+        value=(value<<6)|(d&63)
+        i=i+1
+    put(w,0,value)
+    return at+size
+
+def whitespace(c:u64) -> bool:
+    return (c>=9 and c<=13) or (c>=28 and c<=32) or c==133 or c==160 or c==5760 or (c>=8192 and c<=8202) or c==8232 or c==8233 or c==8239 or c==8287 or c==12288
+
+def encoded_width(c:u64) -> u64:
+    if c<128:
+        return 1
+    if c<2048:
+        return 2
+    if c<65536:
+        return 3
+    return 4
+
+def encode(o:mutbuf,at:u64,c:u64) -> u64:
+    if c<128:
+        store(o,at,c)
+        return at+1
+    if c<2048:
+        store(o,at,192|(c>>6))
+        store(o,at+1,128|(c&63))
+        return at+2
+    if c<65536:
+        store(o,at,224|(c>>12))
+        store(o,at+1,128|((c>>6)&63))
+        store(o,at+2,128|(c&63))
+        return at+3
+    store(o,at,240|(c>>18))
+    store(o,at+1,128|((c>>12)&63))
+    store(o,at+2,128|((c>>6)&63))
+    store(o,at+3,128|(c&63))
+    return at+4

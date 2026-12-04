@@ -1,0 +1,117 @@
+def entry(s:readbuf,o:mutbuf,w:mutbuf) -> u32:
+    if length(s)<64 or length(w)<8192 or length(o)<32:
+        return INVALID
+    if load(s,0)!=REQUEST or load(s,8)!=1 or load(s,16)<1 or load(s,16)>6:
+        return INVALID
+    if load(s,24)!=length(s)-64 or load(s,40)>6 or load(s,48)!=0 or load(s,56)!=0:
+        return INVALID
+    base=(8192+load(s,24)+15)//16*16
+    if base<8192 or base>MAX-128 or load(s,32)>MAX-base:
+        return INVALID
+    if length(w)<base+load(s,32):
+        put(w,208,base+load(s,32))
+        return GROW_WORK
+    if get(w,0)==0 or (get(w,0)==WORK and get(w,8)==99):
+        if get(w,0)==0 and get(w,16)!=0:
+            return INVALID
+        put(w,0,WORK)
+        put(w,8,1)
+        put(w,24,length(s))
+        put(w,32,load(s,16))
+        put(w,40,load(s,24))
+        put(w,48,base)
+        put(w,56,load(s,32))
+        put(w,64,load(s,40))
+        put(w,72,0)
+        put(w,80,0)
+        put(w,128,0)
+        copy_range(w,s,8192,64,load(s,24))
+    if get(w,0)!=WORK or get(w,24)!=length(s):
+        return INVALID
+    if get(w,8)==1:
+        return dispatch(w)
+    if get(w,8)==2:
+        if acknowledged(w)==False:
+            return INVALID
+        if get(w,328)>get(w,56):
+            return retry(w,o)
+        put(w,80,get(w,328))
+        put(w,8,4)
+    if get(w,8)!=4:
+        return INVALID
+    if get(w,80)>4294901727:
+        return INVALID
+    if length(o)<32+get(w,80):
+        put(w,216,32+get(w,80))
+        return GROW_OUTPUT
+    put(o,0,RESPONSE)
+    put(o,8,1)
+    put(o,16,get(w,80))
+    put(o,24,0)
+    copy_range(o,w,32,get(w,48),get(w,80))
+    put(w,8,99)
+    return 32+get(w,80)
+
+def retry(w:mutbuf,o:mutbuf) -> u32:
+    put(w,72,get(w,72)+1)
+    if get(w,72)==1:
+        if get(w,64)==1:
+            if get(w,40)==0:
+                return INVALID
+            store(w,8192,byte(w,8192)^1)
+        elif get(w,64)==2:
+            put(w,32,choose(get(w,32)==1,2,1))
+        elif get(w,64)==3:
+            return INVALID
+        elif get(w,64)==4:
+            put(o,0,RESPONSE)
+            put(o,8,1)
+            put(o,16,0)
+            put(o,24,0)
+            return 32
+        elif get(w,64)==5:
+            put(w,48,get(w,48)+64)
+    if get(w,64)==6 and get(w,72)<3:
+        put(w,56,get(w,328)-1)
+    else:
+        put(w,56,get(w,328))
+    put(w,8,1)
+    return dispatch(w)
+
+def dispatch(w:mutbuf) -> u32:
+    if get(w,56)>MAX-get(w,48):
+        return INVALID
+    if length(w)<get(w,48)+get(w,56):
+        put(w,208,get(w,48)+get(w,56))
+        return GROW_WORK
+    put(w,8,2)
+    return issue(w,get(w,32),8192,get(w,40),get(w,48),get(w,56))
+
+def acknowledged(w:mutbuf) -> bool:
+    if get(w,256)!=ACTION or get(w,264)!=get(w,16) or get(w,320)!=get(w,16) or get(w,272)!=37 or get(w,336)!=0:
+        return False
+    i=344
+    while i<384:
+        if get(w,i)!=0:
+            return False
+        i=i+8
+    return True
+
+def issue(w:mutbuf,a:u64,b:u64,c:u64,d:u64,e:u64) -> u32:
+    sequence=get(w,16)+1
+    if sequence==0:
+        return INVALID
+    put(w,16,sequence)
+    put(w,256,ACTION)
+    put(w,264,sequence)
+    put(w,272,37)
+    put(w,280,a)
+    put(w,288,b)
+    put(w,296,c)
+    put(w,304,d)
+    put(w,312,e)
+    i=320
+    while i<384:
+        put(w,i,0)
+        i=i+8
+    return EFFECT

@@ -1,0 +1,62 @@
+def command(s:readbuf,o:mutbuf,w:mutbuf) -> u32:
+    if length(o)<64:
+        return CAPACITY
+    if length(s)<64 or load(s,0)!=REQUEST:
+        return INVALID
+    target=load(s,8)
+    remote=load(s,16)
+    environment=load(s,24)
+    count=load(s,32)
+    remaining=length(s)-64
+    if target>remaining:
+        return INVALID
+    remaining=remaining-target
+    if remote>remaining or environment!=remaining-remote:
+        return INVALID
+    if load(s,40)!=0 or load(s,48)!=0 or load(s,56)!=0:
+        return INVALID
+    if utf8(s,64,target)==0 or utf8(s,64+target,remote)==0 or count>environment//9:
+        return INVALID
+    if valid_environment(s,64+target+remote,count)==0:
+        return INVALID
+    if contains_nul(s,64,target+remote)!=0:
+        clear(o,0,64)
+        put(o,0,RESULT)
+        put(o,8,1)
+        put(o,16,205)
+        put(o,24,22)
+        return 64
+    if target>MAXIMUM-FIXED_FRAME_BYTES or remote>MAXIMUM-FIXED_FRAME_BYTES-target or environment>MAXIMUM-FIXED_FRAME_BYTES-target-remote:
+        return grow(o,3,0)
+    frame=FIXED_FRAME_BYTES+target+remote+environment
+    if frame>=4294901696:
+        return grow(o,3,0)
+    if length(o)<64+frame:
+        return grow(o,2,64+frame)
+    clear(o,0,64)
+    put(o,0,RESULT)
+    put(o,16,frame)
+    clear(o,64,64)
+    put(o,64,COMMAND)
+    put(o,72,3)
+    put(o,80,ARGC)
+    put(o,88,count)
+    put(o,96,7)
+    put(o,104,frame)
+    store(o,128,115)
+    store(o,129,115)
+    store(o,130,104)
+    store(o,131,0)
+    at=emit_prefix(o,132)
+    put(o,at,target)
+    copy_range(o,s,at+8,64,target)
+    store(o,at+8+target,0)
+    at=at+9+target
+    put(o,at,remote)
+    copy_range(o,s,at+8,64+target,remote)
+    store(o,at+8+remote,0)
+    at=at+9+remote
+    copy_range(o,s,at,64+target+remote,environment)
+    if at+environment!=64+frame:
+        return INVALID
+    return 64
