@@ -227,7 +227,7 @@ def main():
  checks=[]
  with contextlib.ExitStack() as stack:
   mods=[]
-  for name in ("certificate-public-gateway-v2","certificate-public-params-callable-v1","certificate-public-diagnostic-callable-v1","certificate-public-value-v1"):
+  for name in ("certificate-public-gateway-v3","certificate-public-params-callable-v1","certificate-public-diagnostic-callable-v1","certificate-public-value-v1"):
    path=a.build/"modules"/name/"manifest.json";mods.append(stack.enter_context(NativeModule(path,manifest_sha256=sha(path.read_bytes()))))
   pure=[Pure(m) for m in mods[1:3]];value=Pure(mods[3],True);bridge=Bridge(a.runtime,a.port,a.output/"bridge")
   for index,((name,raw,modern),want) in enumerate(zip(rows,wants,strict=True)):

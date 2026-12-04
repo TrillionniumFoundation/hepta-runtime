@@ -29,12 +29,13 @@ def main():
         ("old-input-plus-one",lambda:checkpoint(old_payload+1)),
         ("row-projection-over-64MiB",lambda:row(False)),
         ("checkpoint-hash-before-large-canonical-budget",lambda:row(True)),
-        ("original-value-output-maximum",lambda:checkpoint(max_payload))]
+        ("original-value-output-maximum",lambda:checkpoint(max_payload)),
+        ("original-value-maximum-unknown-key",lambda:canonical({"x"*(max_payload-6):0}))]
  if a.case:cases=[x for x in cases if x[0] in a.case];assert len(cases)==len(a.case)
  worker=json.loads((a.worker/"component.json").read_bytes());checks=[]
  with contextlib.ExitStack() as stack:
   mods=[]
-  for name in ("certificate-public-gateway-v2","certificate-public-params-callable-v1","certificate-public-diagnostic-callable-v1","certificate-public-value-v1"):
+  for name in ("certificate-public-gateway-v3","certificate-public-params-callable-v1","certificate-public-diagnostic-callable-v1","certificate-public-value-v1"):
    path=a.build/"modules"/name/"manifest.json";mods.append(stack.enter_context(NativeModule(path,manifest_sha256=h.sha(path.read_bytes()))))
   pure=[h.Pure(m) for m in mods[1:3]];value=h.Pure(mods[3],True);bridge=h.Bridge(a.runtime,a.port,a.output/"bridge")
   for name,build in cases:
@@ -49,8 +50,9 @@ def main():
    assert h.q(wire,8)==0 and wire[32:]==encoded,(name,"original Value domain",wire[:32])
    del wire,want["canonical_value"],raw
    before=bridge.starts;request=h.Request(mods[0],pure,bridge,encoded,version=3,caps=b'{"sampling":{}}');result=request.wait()
-   h.compare_result(result,want,worker);assert bridge.starts==before+1
-   assert [x["target"] for x in request.calls]==[0,2]
+   h.compare_result(result,want,worker)
+   if want["kind"]==1:assert bridge.starts==before and [x["target"] for x in request.calls]==[0,1]
+   else:assert bridge.starts==before+1 and [x["target"] for x in request.calls]==[0,2]
    check={"name":name,"status":"PASS","canonical_bytes":len(encoded),"canonical_sha256":encoded_sha,
       "original_result":want,"calls":request.calls,"seconds":time.monotonic()-started,
       "public_stdio_qualified":False}

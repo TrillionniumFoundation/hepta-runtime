@@ -70,7 +70,10 @@ def enter_request(s:readbuf, o:mutbuf, w:mutbuf) -> u64:
     return 6
 
 def admit_request(s:readbuf, w:mutbuf) -> u64:
-    if length(s) < 144 or uint(s, 0) != HUB_REQUEST_MAGIC or uint(s, 8) != 1:
+    if length(s) < 144 or uint(s, 0) != HUB_REQUEST_MAGIC:
+        return 0
+    profile = uint(s, 8)
+    if profile != 1 and profile != 2:
         return 0
     request = uint(s, 16)
     raw = uint(s, 24)
@@ -79,8 +82,23 @@ def admit_request(s:readbuf, w:mutbuf) -> u64:
     legacy = uint(s, 48)
     if request < 48 or request > REQUEST_CAP or raw == 0 or raw > CONFIG_CAP:
         return 0
-    if path == 0 or path > 4095 or owner < 3 or owner > 2147483647 or legacy < 3 or legacy > 2147483647 or owner == legacy:
+    if path == 0 or path > 4095:
         return 0
+    if profile == 1:
+        # Retain the already qualified direct-descriptor component domain.
+        if owner < 3 or owner > 2147483647 or legacy < 3 or legacy > 2147483647 or owner == legacy:
+            return 0
+    else:
+        # Public HIA supplies opaque configuration tokens. The fixed bridge
+        # resolves only this installed pair through the original host registry.
+        if owner == 0 or legacy == 0 or owner == legacy:
+            return 0
+        if get(w, H_BORROW_MAGIC) != BORROW_MAGIC or get(w, H_BORROW_OWNER_TOKEN) != owner or get(w, H_BORROW_LEGACY_TOKEN) != legacy:
+            return 0
+        owner = get(w, H_BORROW_OWNER_FD)
+        legacy = get(w, H_BORROW_LEGACY_FD)
+        if owner > 2147483647 or legacy > 2147483647 or owner == legacy:
+            return 0
     if uint(s, 56) != 1 or uint(s, 64) != 0 or uint(s, 72) != 0 or uint(s, 80) != 0 or uint(s, 88) != 0:
         return 0
     if request > length(s) - 96 or raw > length(s) - 96 - request or path != length(s) - 96 - request - raw:

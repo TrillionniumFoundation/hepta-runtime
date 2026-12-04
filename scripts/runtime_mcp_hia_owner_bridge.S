@@ -113,6 +113,37 @@ rhp_reset:
     test rax,rax
     jnz rhp_invalid_active
 rhp_start:
+    /* Token-to-descriptor translation uses only the same installed config
+     * control and its original private registry. Caller bytes remain intact. */
+    cmp qword ptr [rsp+8],144
+    jb rhp_invalid_active
+    mov rsi,[rsp]
+    mov rax,0x31305148594c5248 /* HRLYHQ01 */
+    cmp [rsi],rax
+    jne rhp_invalid_active
+    cmp qword ptr [rsi+8],2
+    jne rhp_invalid_active
+    mov rdi,[r15+24]
+    mov rdx,[rsi+48]
+    mov rsi,[rsi+40]
+    call runtime_configuration_borrow_pair
+    test rax,rax
+    jnz rhp_invalid_active
+    mov rax,0x3158544342554848 /* HHUBCTX1 */
+    cmp [r13],rax
+    jne rhp_invalid_active
+    mov r10,[r13+8]
+    test r10,r10
+    jz rhp_invalid_active
+    mov [r10+32960],rdx
+    mov [r10+32968],rcx
+    mov rdi,[rsp]
+    mov rax,[rdi+40]
+    mov [r10+32944],rax
+    mov rax,[rdi+48]
+    mov [r10+32952],rax
+    mov rax,0x3130524246435248 /* HRCFBR01 */
+    mov [r10+32936],rax
     mov qword ptr [rbx+32],0
     mov qword ptr [rbx+40],0
     mov [r12+456],r15

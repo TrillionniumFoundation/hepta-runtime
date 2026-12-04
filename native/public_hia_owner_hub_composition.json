@@ -9,18 +9,24 @@
   },
   "actual_worker_business_qualified": false,
   "author": {
-    "bytes": 8704,
-    "sha256": "221e7d4a9d53a8a7aa683044cc635278f1335e86a328f0ea5e2b42d49a2e8a6f"
+    "bytes": 9116,
+    "sha256": "83cfd4c9e99dec4d2dc34ce259f0c637058c1168d66805b5f6c2f75a6e6c4831"
   },
   "constants": {
     "ARENA": 83886080,
     "ARENA_BYTES": 33554432,
+    "BORROW_MAGIC": 3544423351340716616,
     "CANCELLED": 4294967287,
     "CONFIG_CAP": 33554432,
     "CONFIG_RAW": 167772160,
     "CONFIG_SHA": 22272,
     "HUB_REQUEST_MAGIC": 3544422277918249544,
     "H_ACTUAL": 32792,
+    "H_BORROW_LEGACY_FD": 32968,
+    "H_BORROW_LEGACY_TOKEN": 32952,
+    "H_BORROW_MAGIC": 32936,
+    "H_BORROW_OWNER_FD": 32960,
+    "H_BORROW_OWNER_TOKEN": 32944,
     "H_BUSY": 32800,
     "H_CURRENT": 32808,
     "H_FAILED": 32928,
@@ -70,8 +76,8 @@
       "sha256": "5e2d3c15c4adeb61e05bae6d4c550a14463765861575d9062d52852c36401919"
     },
     "authoring/public_hia_owner/hub.pseudo": {
-      "bytes": 31077,
-      "sha256": "ab036b52b3b0e8b252969ed74adf7624907666523bc7efce1467cce00b21352e"
+      "bytes": 31844,
+      "sha256": "fbfda97cf09e50ca2eb780fa6fd055f4fcf63b21d8fe6d73b6f2a782525b47d4"
     },
     "compiler/examples/hia_bootstrap/sha256_stream.hepta": {
       "bytes": 30747,
@@ -136,7 +142,9 @@
       "original HRLYRQ01",
       "original captured configuration",
       "canonical state path"
-    ]
+    ],
+    "version1": "qualified direct raw-descriptor component profile",
+    "version2": "public opaque tokens with original-registry trusted raw-descriptor metadata"
   },
   "schema": "hepta.runtime.public-hia-owner.persistent-hub-author.v1",
   "sha_source": {
@@ -144,22 +152,22 @@
     "sha256": "5818184f4decbde6a56741238a9d017fda66a3ed41136f9ceb9533a81c552a20"
   },
   "source": {
-    "bytes": 229349,
-    "sha256": "63dd1373858fb47dbb30fae2fc4ec7de4860c611c7538ba4a65965888fbccad0"
+    "bytes": 232637,
+    "sha256": "d88d943ad17ffca11148dc7dea8e9ca48e24c038b6a8828bacfb920158ed3891"
   },
   "stats": {
-    "blocks": 863,
+    "blocks": 876,
     "functions": 64,
-    "operations": 3964
+    "operations": 3999
   },
   "word_memory_byte_lowering": {
     "after": {
-      "bytes": 44237,
-      "sha256": "53b88fbbb222cbc4cbc24b9e3ee438847c363552255239603f8ac728a4855e66"
+      "bytes": 44711,
+      "sha256": "6f1a3b64488d8d62d7f205842b20f8fee938e9a96436f2095a75ea6bca497229"
     },
     "before": {
-      "bytes": 43302,
-      "sha256": "2b622bc143a1d5e0e2041bd688ffa0ba877d6628dceb12032dbbf961b033fbd4"
+      "bytes": 44011,
+      "sha256": "9d8170d630279bd73723ac6de3b711ef74068a6d8acd9a75cc99f6e9d29d4a66"
     },
     "complete_ast_inverse": true,
     "helpers": {
@@ -170,21 +178,21 @@
       {
         "buffer": "mutbuf",
         "function": "get",
-        "line": 964,
+        "line": 982,
         "primitive": "word_load",
         "replacement": "relay_word_mut"
       },
       {
         "buffer": "mutbuf",
         "function": "put",
-        "line": 967,
+        "line": 985,
         "primitive": "word_store",
         "replacement": "relay_word_store"
       },
       {
         "buffer": "readbuf",
         "function": "uint",
-        "line": 971,
+        "line": 989,
         "primitive": "word_load",
         "replacement": "relay_word_read"
       }

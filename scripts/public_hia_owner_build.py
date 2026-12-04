@@ -44,6 +44,7 @@ MEMBERS = [(name, {"owner": "public_hia_held_configuration",
 EXTRA = [*prior.EXTRA, "hia_registry", "hia_gateway", "certificate_gateway", None, None,
          None, "certificate_params", "certificate_diagnostic", None, None, None]
 BOUNDARY_FILES = [
+    "scripts/runtime_mcp_configuration_borrow.S",
     "scripts/runtime_mcp_hia_owner_bridge.S",
     "scripts/runtime_mcp_generic_owner_tasks.S",
     "scripts/runtime_mcp_hia_owner_admin.S",

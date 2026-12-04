@@ -18,7 +18,7 @@ MODULES={
 "caller":("certificate-private-caller-v1","native/continuation_certificate_private_caller.hepta","batch-plan.v1"),
 "public_params":("continuation-certificate-public-params-v1","native/continuation_certificate_public_params.hepta","batch-plan.v1"),
 "public_diagnostic":("continuation-certificate-public-diagnostic-v1","native/continuation_certificate_public_diagnostic.hepta","batch-plan.v1"),
-"slot100":("certificate-public-gateway-v2","native/continuation_certificate_public_gateway.hepta","batch-plan.v1"),
+"slot100":("certificate-public-gateway-v3","native/continuation_certificate_public_gateway.hepta","batch-plan.v1"),
 "slot104":("certificate-public-params-callable-v1","native/continuation_certificate_public_params_callable.hepta","batch-plan.v1"),
 "slot105":("certificate-public-diagnostic-callable-v1","native/continuation_certificate_public_diagnostic_callable.hepta","batch-plan.v1"),
 "value":("certificate-public-value-v1","native/serde_json_span.hepta","history.v1")}

@@ -36,7 +36,7 @@ def outputs(runtime, hepta):
     pseudo = pseudo_path.read_text()
     constants = {"INVALID": 0xFFFFFFFF, "CANCELLED": 0xFFFFFFF7, "MAXIMUM": (1 << 64) - 1,
                  "CONFIG_REQUEST": support.WORD("HRCFGQ01"), "CONFIG_RESULT": support.WORD("HRCFGM01"),
-                 "SNAPSHOT": support.WORD("HRCFLY01"), "HUB_REQUEST": support.WORD("HRLYHQ01"),
+                 "SNAPSHOT": support.WORD("HRCFLT01"), "HUB_REQUEST": support.WORD("HRLYHQ01"),
                  "RESULT_MAGIC": support.WORD("HRTCRS01")}
     raw, aliases, proof = support.compile_delta(api, original, composition["aliases"], pseudo,
                                                 constants, "runtime_public_hia_owner_gateway")
@@ -69,7 +69,9 @@ def outputs(runtime, hepta):
                                "admit_growth", "delivery_again", "finish")},
               "local_children": {"0": {"global": 11, "operations": [17, 6]},
                                  "1": {"global": 102, "request": "HRLYHQ01"}},
-              "configuration": "original held raw bytes and original held lock descriptors",
+              "configuration": "original held raw bytes and original opaque lock tokens",
+              "hub_request_version": 2,
+              "kernel_descriptor_resolution": "original configuration registry, by the mechanical public bridge",
               "public_native_execution_qualified": False, "actual_worker_execution_qualified": False}
     return {"native/public_hia_owner_gateway.hepta": raw,
             "native/public_hia_owner_gateway_composition.json": ENCODE(report)}

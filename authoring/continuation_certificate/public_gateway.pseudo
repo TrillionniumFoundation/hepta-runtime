@@ -197,9 +197,10 @@ def after_worker(o:mutbuf,w:mutbuf,code:u64,size:u64) -> u32:
 
 def finish(o:mutbuf,w:mutbuf) -> u32:
     size=get(w,112)
-    if size>(MAXIMUM-512)//6:
+    encoded=quoted_size(w,region(w,3),size)
+    if encoded>MAXIMUM-512:
         return request_grow(o,w,3,0)
-    if reserve(w,4,size*6+512)==0:
+    if reserve(w,4,encoded+512)==0:
         return pending_grow(o,w)
     at=region(w,4)
     kind=get(w,96)
@@ -231,6 +232,22 @@ def finish(o:mutbuf,w:mutbuf) -> u32:
     put(w,8,0)
     put(w,128,0)
     return 64
+
+def quoted_size(w:mutbuf,source:u64,size:u64) -> u64:
+    i=0
+    n=0
+    while i<size:
+        value=byte(w,source+i)
+        amount=1
+        if value==34 or value==92 or value==8 or value==9 or value==10 or value==12 or value==13:
+            amount=2
+        elif value<32:
+            amount=6
+        if n>MAXIMUM-amount:
+            return MAXIMUM
+        n=n+amount
+        i=i+1
+    return n
 
 def quoted(w:mutbuf,to:u64,source:u64,size:u64) -> u64:
     i=0

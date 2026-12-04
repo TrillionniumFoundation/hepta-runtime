@@ -9980,14 +9980,14 @@ block b13(v89:readbuf,v90:mutbuf,v91:mutbuf,v92:u64,v93:u64,v94:u64)
 block b14(v96:readbuf,v97:mutbuf,v98:mutbuf,v99:u64,v100:u64,v101:u64,v102:bool)
   branch v102 b16(v96,v97,v98,v99,v100,v101,v102) b15(v96,v97,v98,v99,v100,v101)
 block b15(v107:readbuf,v108:mutbuf,v109:mutbuf,v110:u64,v111:u64,v112:u64)
-  v121:u64 = const() {"value":3}
-  v122:bool = compare.lt(v111,v121)
+  v121:u64 = const() {"value":0}
+  v122:bool = compare.eq(v111,v121)
   jump b16(v107,v108,v109,v110,v111,v112,v122)
 block b16(v114:readbuf,v115:mutbuf,v116:mutbuf,v117:u64,v118:u64,v119:u64,v120:bool)
   branch v120 b18(v114,v115,v116,v117,v118,v119,v120) b17(v114,v115,v116,v117,v118,v119)
 block b17(v123:readbuf,v124:mutbuf,v125:mutbuf,v126:u64,v127:u64,v128:u64)
-  v137:u64 = const() {"value":3}
-  v138:bool = compare.lt(v128,v137)
+  v137:u64 = const() {"value":0}
+  v138:bool = compare.eq(v128,v137)
   jump b18(v123,v124,v125,v126,v127,v128,v138)
 block b18(v130:readbuf,v131:mutbuf,v132:mutbuf,v133:u64,v134:u64,v135:u64,v136:bool)
   branch v136 b20(v130,v131,v132,v133,v134,v135,v136) b19(v130,v131,v132,v133,v134,v135)
@@ -10002,7 +10002,7 @@ block b21(v154:readbuf,v155:mutbuf,v156:mutbuf)
 block b22(v160:readbuf,v161:mutbuf,v162:mutbuf,v163:u64,v164:u64,v165:u64)
   v167:u64 = const() {"value":7}
   v168:u64 = call(v162,v167) {"function":"f47"}
-  v169:u64 = const() {"value":3544431090871784008}
+  v169:u64 = const() {"value":3544425593313645128}
   v170:u64 = call(v162,v168,v169) {"function":"f42"}
   v171:u64 = const() {"value":8}
   v172:u64 = int.add.wrap(v168,v171)

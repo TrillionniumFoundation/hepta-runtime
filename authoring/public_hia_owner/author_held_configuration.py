@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Retain exact captured configuration bytes and export only original held FDs."""
+"""Retain exact captured configuration bytes and original opaque lock tokens."""
 from __future__ import annotations
 import argparse
 import copy
@@ -47,7 +47,7 @@ def outputs(runtime, hepta):
     pseudo_path = runtime / "authoring/public_hia_owner/held_configuration.pseudo"
     generated, names, proof = support.compile_delta(api, render(seed).encode(), aliases,
         pseudo_path.read_text(), {"REQUEST": support.WORD("HRCFGQ01"),
-            "SNAPSHOT": support.WORD("HRCFLY01"), "INVALID": 0xFFFFFFFF},
+            "SNAPSHOT": support.WORD("HRCFLT01"), "INVALID": 0xFFFFFFFF},
         "runtime_held_configuration_owner")
     doc = assemble(generated).as_dict()
     now = {function["name"]: function for function in doc["functions"]}
@@ -120,7 +120,7 @@ def outputs(runtime, hepta):
                             for function in inverse["functions"] if function["name"] in old]
     require(inverse == original and render(inverse).encode() == raw,
             "Whole original installed owner source inverse differs.")
-    report = {"schema": "hepta.runtime.held-configuration-owner.v1", **stats,
+    report = {"schema": "hepta.runtime.held-configuration-owner.v2", **stats,
         "source": PIN(result), "baseline": SOURCE_PIN, "aliases": names,
         "inputs": {SOURCE: SOURCE_PIN, "native/config_rea_profiles_owner_composition.json": PIN(prior_raw),
                    str(support_path.relative_to(runtime)): PIN(support_path.read_bytes()),
@@ -131,9 +131,9 @@ def outputs(runtime, hepta):
         "source_bytes_captured_at_original_successful_fs_reply": True,
         "first_installed_bytes_not_replaced_by_reinstallation_attempt": True,
         "query_requires_original_installed_generation": True,
-        "original_held_lock_cells": [48, 56], "new_snapshot_cells": [65096, 65104],
-        "snapshot_payload": {"magic": "HRCFLY01", "header_bytes": 48,
-            "fields": ["magic", "generation", "raw_bytes", "owner_lock_fd", "legacy_lock_fd", "reserved"],
+        "original_held_lock_token_cells": [48, 56], "new_snapshot_cells": [65096, 65104],
+        "snapshot_payload": {"magic": "HRCFLT01", "header_bytes": 48,
+            "fields": ["magic", "generation", "raw_bytes", "owner_lock_token", "legacy_lock_token", "reserved"],
             "payload": "exact original captured configuration bytes"},
         "original_query_relocation_exact": True, "whole_original_program_inverse_exact": True,
         "retained_exact_functions": {name: support.SHA(support.CANON(function))

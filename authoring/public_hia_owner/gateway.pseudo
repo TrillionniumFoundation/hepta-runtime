@@ -1,4 +1,4 @@
-# Private HIA gateway: captured administrator bytes and actual held lock FDs.
+# Private HIA gateway: captured administrator bytes and original opaque lock tokens.
 # The generic public registry supplies the original HRLYRQ01 request unchanged.
 def prepare(s:readbuf, o:mutbuf, w:mutbuf, phase:u64) -> u32:
     # The retained entry guard checks this identity on every growth replay.
@@ -28,7 +28,7 @@ def prepare(s:readbuf, o:mutbuf, w:mutbuf, phase:u64) -> u32:
         captured = region(w, 2)
         at = region(w, 0)
         put(w, at, HUB_REQUEST)
-        put(w, at + 8, 1)
+        put(w, at + 8, 2)
         put(w, at + 16, request)
         put(w, at + 24, raw)
         put(w, at + 32, path)
@@ -60,7 +60,7 @@ def after_params(s:readbuf, o:mutbuf, w:mutbuf, code:u64, size:u64) -> u32:
         return INVALID
     owner = get(w, captured + 24)
     legacy = get(w, captured + 32)
-    if size == 80 or owner < 3 or legacy < 3 or owner == legacy or get(w, captured + 40) != 0:
+    if size == 80 or owner == 0 or legacy == 0 or owner == legacy or get(w, captured + 40) != 0:
         return INVALID
     if reserve(w, 2, size - 32) == 0:
         return pending_grow(o, w)

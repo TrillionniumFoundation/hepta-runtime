@@ -23,7 +23,7 @@ def held_configuration_query(s:readbuf, o:mutbuf, w:mutbuf) -> u64:
     size = get(w, 65096)
     owner = get(w, 48)
     legacy = get(w, 56)
-    if get(w, 65104) != 1 or size == 0 or size > quantum(w) - 64 or owner < 3 or legacy < 3 or owner == legacy:
+    if get(w, 65104) != 1 or size == 0 or size > quantum(w) - 64 or owner == 0 or legacy == 0 or owner == legacy:
         return INVALID
     at = region(w, 7)
     put(w, at, SNAPSHOT)
