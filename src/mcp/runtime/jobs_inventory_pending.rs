@@ -702,8 +702,11 @@ pub(super) fn resume(
 			..
 		}) => {
 			let response_started = Instant::now();
-			let remaining =
-				remaining.min(request.deadline().saturating_duration_since(response_started));
+			let remaining = remaining.min(
+				request
+					.deadline()
+					.saturating_duration_since(response_started),
+			);
 			if snapshot.expired(Instant::now()) {
 				Err(anyhow::anyhow!(
 					"inventory snapshot expired or invalidated; restart from the first page"
@@ -746,11 +749,16 @@ pub(super) fn resume(
 			bail!("inventory progress cursor already claimed; restart from the first page")
 		}
 	};
-	// Owned completion payloads have left the match before reservation removal.
-	let mut state = cache
-		.lock()
-		.map_err(|_| anyhow::anyhow!("inventory snapshot cache unavailable"))?;
-	retire(&mut state, &pending);
+	#[cfg(test)]
+	claim_cleanup_tests::before_cleanup(&pending.root);
+	// The owned completion payloads have dropped. Retirement must not wait
+	// for the global cache after a captured lease has already committed.
+	// A busy cache keeps the original reservation; prune releases it only
+	// after this claim drops its active Arc and the original worker finished.
+	pending.invalidated.store(true, Ordering::Release);
+	if let Ok(mut state) = cache.try_lock() {
+		retire(&mut state, &pending);
+	}
 	request.check()?;
 	result
 }
@@ -762,3 +770,7 @@ pub(super) mod tests;
 #[cfg(test)]
 #[path = "jobs_inventory_request_tests.rs"]
 mod request_tests;
+
+#[cfg(test)]
+#[path = "jobs_inventory_claim_cleanup_tests.rs"]
+pub(super) mod claim_cleanup_tests;

@@ -346,5 +346,114 @@ fn an_expired_poll_cannot_claim_validation_or_renew_the_captured_lease() {
 	assert_eq!(held.renewals, previous.renewals);
 	let page: Value = serde_json::from_str(&fixture.claim(&request).unwrap()).unwrap();
 	assert_eq!(page["jobs"][0]["id"], "b");
-	assert_eq!(snapshot.lease.lock().unwrap().renewals, previous.renewals + 1);
+	assert_eq!(
+		snapshot.lease.lock().unwrap().renewals,
+		previous.renewals + 1
+	);
+}
+
+#[test]
+fn completed_validation_cleanup_does_not_wait_for_the_global_cache_lock() {
+	let test = "lease::completed_validation_cleanup_does_not_wait_for_the_global_cache_lock";
+	const KEY: &str = "HEPTA_CAPTURE_TEST_CHILD";
+	if std::env::var(KEY).ok().as_deref() != Some(test) {
+		let qualified = format!(
+			"{}::completed_validation_cleanup_does_not_wait_for_the_global_cache_lock",
+			module_path!()
+		);
+		let name = qualified.split_once("::").unwrap().1;
+		let output = std::process::Command::new(std::env::current_exe().unwrap())
+			.args([name, "--exact", "--nocapture", "--test-threads=1"])
+			.env(KEY, test)
+			.output()
+			.unwrap();
+		print!("{}", String::from_utf8_lossy(&output.stdout));
+		eprint!("{}", String::from_utf8_lossy(&output.stderr));
+		assert!(output.status.success());
+		return;
+	}
+	let legacy = std::env::var("HEPTA_INVENTORY_LEGACY_CLEANUP_CONTROL")
+		.ok()
+		.as_deref()
+		== Some("0602c93a3eca8d5296d7f27e43766110b4e6aefb");
+	let fixture = Fixture::new();
+	let snapshot = fixture.snapshot();
+	let previous = *snapshot.lease.lock().unwrap();
+	let poll = fixture.queue(InventoryLimits::default());
+	pending::tests::wait_finished(&fixture.cache);
+	let mut gate = pending::claim_cleanup_tests::block_cleanup(&fixture.root);
+	let root = fixture.root.clone();
+	let cache = fixture.cache.clone();
+	let clock = InventoryRequestStart {
+		started: Instant::now() - INVENTORY_REQUEST_LIMIT + Duration::from_secs(2),
+		unix_ms: now_ms().try_into().unwrap(),
+	};
+	let (finished, observed) = std::sync::mpsc::channel();
+	let worker = std::thread::spawn(move || {
+		let result = request_at_started(&root, &poll, InventoryLimits::default(), &cache, clock);
+		finished.send(result).unwrap();
+	});
+	gate.wait();
+	let held = fixture.cache.lock().unwrap();
+	assert_eq!(
+		snapshot.lease.lock().unwrap().renewals,
+		previous.renewals + 1
+	);
+	let charged = held.bytes;
+	assert!(charged > snapshot.retained_bytes);
+	assert_eq!(held.pending.len(), 1);
+	gate.release();
+	let early = observed.recv_timeout(Duration::from_millis(500));
+	let replied_while_cache_held = early.is_ok();
+	if legacy {
+		assert!(!replied_while_cache_held);
+		std::thread::sleep(
+			clock.deadline().saturating_duration_since(Instant::now())
+				+ Duration::from_millis(20),
+		);
+	}
+	let charged_while_locked = held.bytes;
+	let retired_without_uncharge = held.pending[0].expired(Instant::now());
+	drop(held);
+	let result = match early {
+		Ok(result) => result,
+		Err(_) => observed.recv_timeout(Duration::from_secs(5)).unwrap(),
+	};
+	worker.join().unwrap();
+	let renewals = snapshot.lease.lock().unwrap().renewals;
+	eprintln!(
+		"{}",
+		json!({
+			"control":"post_lease_commit_cache_cleanup",
+			"legacy_0602_witness":legacy,
+			"reply_before_cache_unlock":replied_while_cache_held,
+			"request_expired":clock.check().is_err(),
+			"result_ok":result.is_ok(),
+			"error":result.as_ref().err().map(ToString::to_string),
+			"lease_renewals_before":previous.renewals,
+			"lease_renewals_after":renewals,
+			"snapshot_invalidated":snapshot.invalidated.load(Ordering::Acquire),
+			"charged_before":charged,
+			"charged_while_locked":charged_while_locked,
+			"retired_without_uncharge":retired_without_uncharge
+		})
+	);
+	if legacy {
+		assert!(result.unwrap_err().to_string().contains("request deadline"));
+		assert_eq!(renewals, previous.renewals + 1);
+		assert!(!snapshot.invalidated.load(Ordering::Acquire));
+	} else {
+		assert!(
+			replied_while_cache_held,
+			"cleanup waited for the global cache lock"
+		);
+		let page: Value = serde_json::from_str(&result.unwrap()).unwrap();
+		assert_eq!(page["jobs"][0]["id"], "b");
+		assert_eq!(charged_while_locked, charged);
+		assert!(retired_without_uncharge);
+	}
+	let mut state = fixture.cache.lock().unwrap();
+	state.prune(Instant::now());
+	assert!(state.pending.is_empty());
+	assert_eq!(state.bytes, snapshot.retained_bytes);
 }

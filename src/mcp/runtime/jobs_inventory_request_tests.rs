@@ -257,7 +257,10 @@ fn unrelated_directory_entries_do_not_exhaust_the_original_record_bound() {
 		assert_eq!(value["validation_pending"], false);
 		let rows = value["jobs"].as_array().unwrap();
 		assert!(!rows.is_empty() && rows.len() <= 2);
-		ids.extend(rows.iter().map(|row| row["id"].as_str().unwrap().to_owned()));
+		ids.extend(
+			rows.iter()
+				.map(|row| row["id"].as_str().unwrap().to_owned()),
+		);
 		pages += 1;
 		request.cursor = value["next_cursor"].as_str().map(str::to_owned);
 		if request.cursor.is_none() {
@@ -269,6 +272,8 @@ fn unrelated_directory_entries_do_not_exhaust_the_original_record_bound() {
 	assert_eq!(pages, 3);
 	assert_eq!(
 		ids,
-		(0..5).map(|index| format!("job-{index}")).collect::<Vec<_>>()
+		(0..5)
+			.map(|index| format!("job-{index}"))
+			.collect::<Vec<_>>()
 	);
 }
