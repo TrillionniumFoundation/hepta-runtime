@@ -39,15 +39,49 @@ def pin(raw):
     return {"bytes": len(raw), "sha256": hashlib.sha256(raw).hexdigest()}
 
 
-def load(root, name, expected):
-    path = root / "tests" / name
+def capture_current_runtime(root, expected):
+    """Bootstrap only the selected, captured source helper; never read bytecode."""
+    name = "tests/hia_current_runtime_source_scope.py"
+    path = root / name
     raw = subprocess.check_output(["git", "--no-replace-objects", "-C", str(root),
-                                   "show", expected + ":tests/" + name])
-    require(path.read_bytes() == raw, "selected Runtime dependency differs: " + name)
-    spec = importlib.util.spec_from_file_location(name.removesuffix(".py"), path)
+                                   "show", expected + ":" + name], timeout=20,
+        env=dict(os.environ, GIT_NO_LAZY_FETCH="1", GIT_OPTIONAL_LOCKS="0", GIT_NO_REPLACE_OBJECTS="1"))
+    if not 0 < len(raw) <= 512 << 10:
+        raise RuntimeError("current Runtime scope helper exceeds its source bound")
+    descriptors = []
+    try:
+        descriptors.append(os.open("/", os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW | os.O_CLOEXEC))
+        for component in root.parts[1:]:
+            descriptors.append(os.open(component, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW | os.O_CLOEXEC,
+                                       dir_fd=descriptors[-1]))
+        descriptors.append(os.open("tests", os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW | os.O_CLOEXEC,
+                                   dir_fd=descriptors[-1]))
+        parent_before = os.fstat(descriptors[-1])
+        descriptors.append(os.open(path.name, os.O_RDONLY | os.O_NOFOLLOW | os.O_CLOEXEC | os.O_NONBLOCK,
+                                   dir_fd=descriptors[-1]))
+        before = os.fstat(descriptors[-1])
+        actual = bytearray()
+        while len(actual) <= len(raw):
+            part = os.read(descriptors[-1], min(65536, len(raw) + 1 - len(actual)))
+            if not part:
+                break
+            actual.extend(part)
+        after = os.fstat(descriptors[-1])
+        parent_after = os.fstat(descriptors[-2])
+        stamp = lambda item: (item.st_dev, item.st_ino, item.st_mode, item.st_uid, item.st_gid,
+                              item.st_nlink, item.st_size, item.st_mtime_ns, item.st_ctime_ns)
+        if not (before.st_mode & 0o170000 == 0o100000 and before.st_mode & 0o7777 == 0o644
+                and before.st_nlink == 1 and bytes(actual) == raw
+                and stamp(before) == stamp(after) and stamp(parent_before) == stamp(parent_after)
+                and stamp(path.lstat()) == stamp(before)):
+            raise RuntimeError("current Runtime scope helper differs from its captured Git source")
+    finally:
+        for descriptor in reversed(descriptors):
+            os.close(descriptor)
+    spec = importlib.util.spec_from_file_location("hia_current_runtime_source_scope", path)
     module = importlib.util.module_from_spec(spec)
     exec(compile(raw, str(path), "exec"), module.__dict__)
-    return module
+    return module.SourceScope.capture(root, expected)
 
 
 def archive_name(name):
@@ -162,6 +196,28 @@ def rust_result(value, sources, parent_pin, release_pin):
             "the complete Rust/native consumer did not qualify the same installation and release")
 
 
+def current_rust_result(value, sources, parent_pin, release_pin):
+    required = {"same_sources_private_rust_release_cold_package_and_installation",
+        "original_eleven_tool_scenario_with_rollback_after_rust_restart",
+        "original_responses_recovered_without_new_or_rewritten_jobs",
+        "final_declared_source_scopes_and_installation_unchanged"}
+    claims = {"actual_rust_mcp_entry", "all_eleven_native_hia_tools",
+              "rollback_after_rust_restart", "original_request_recovery"}
+    require(type(value) is dict and value.get("schema") == "hepta.runtime.current-rust-native-installed-consumer.v2"
+            and value.get("status") == "PASS" and value.get("cleanup_errors") == []
+            and type(value.get("runtime_source_scope")) is dict
+            and value["runtime_source_scope"].get("schema") == "hepta.runtime.current-runtime-source-scope.v1"
+            and value["runtime_source_scope"].get("profile") == "current-native-observer-execution-closure-v1"
+            and value["runtime_source_scope"].get("whole_runtime_physical_inventory") is False
+            and value.get("sources") == sources and set(value.get("checks", {})) == required
+            and all(value["checks"][name] is True for name in required)
+            and all(value.get("claims", {}).get(name) is True for name in claims)
+            and {key: value.get("parent", {}).get(key) for key in ("bytes", "sha256")} == parent_pin
+            and {key: value.get("private_rust_release", {}).get("manifest", {}).get(key)
+                 for key in ("bytes", "sha256")} == release_pin,
+            "the complete Rust/native consumer did not qualify the same installation and release")
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     for name in ("runtime-source", "hepta", "runtime-release-archive", "runtime-release-manifest", "output"):
@@ -221,18 +277,21 @@ def main(argv=None):
         require(Path(__file__).absolute() == runtime / SELF and Path(__file__).read_bytes()
                 == subprocess.check_output(["git", "--no-replace-objects", "-C", str(runtime),
                     "show", args.expected_runtime_source + ":" + SELF]), "outer campaign source differs")
-        rust = load(runtime, "hia_current_rust_native_acceptance.py", args.expected_runtime_source)
-        common = load(runtime, "hia_native_helper_mcp_integration.py", args.expected_runtime_source)
-        original = load(runtime, "hia_current_native_campaign.py", args.expected_runtime_source)
-        consumer = load(runtime, "hia_current_native_acceptance.py", args.expected_runtime_source)
-        public = load(runtime, "hia_installed_public_jobs_integration.py", args.expected_runtime_source)
-        report["sources"] = {name: common.source_identity(root, head) for name, root, head in (
-            ("runtime", runtime, args.expected_runtime_source), ("hepta", source, args.expected_hepta_source))}
-        snapshots = {name: rust.checkout_inventory(root, head, public.ordinary) for name, root, head in (
-            ("runtime", runtime, args.expected_runtime_source), ("hepta", source, args.expected_hepta_source))}
-        inventory_raw = rust.encoded(snapshots) + b"\n"
-        (output / "complete-source-inventory.json").write_bytes(inventory_raw)
-        report["complete_source_inventory"] = pin(inventory_raw)
+        runtime_scope = capture_current_runtime(runtime, args.expected_runtime_source)
+        report["runtime_source_scope"] = runtime_scope.binding
+        rust = runtime_scope.load("hia_current_rust_native_acceptance.py")
+        common = runtime_scope.load("hia_native_helper_mcp_integration.py")
+        original = runtime_scope.load("hia_current_native_campaign.py")
+        consumer = runtime_scope.load("hia_current_native_acceptance.py")
+        public = runtime_scope.load("hia_installed_public_jobs_integration.py")
+        report["sources"] = {"runtime": runtime_scope.identity,
+                             "hepta": common.source_identity(source, args.expected_hepta_source)}
+        snapshots = {"runtime": runtime_scope.inventory,
+                     "hepta": rust.checkout_inventory(source, args.expected_hepta_source, public.ordinary)}
+        inventory_raw = rust.encoded({"runtime_selected_scope": runtime_scope.binding,
+                                      "hepta_complete_inventory": snapshots["hepta"]}) + b"\n"
+        (output / "declared-source-scopes.json").write_bytes(inventory_raw)
+        report["declared_source_scopes"] = pin(inventory_raw)
         selected = original.candidate(rust.strict_json(public.ordinary(runtime / original.PIN_PATH, 1 << 20)))
         require(selected["commit"] == args.expected_hepta_source
                 and selected["tree"] == report["sources"]["hepta"]["tree"], "selected Hepta source pair differs")
@@ -298,13 +357,15 @@ def main(argv=None):
                 save()
             raw = public.ordinary((native_output if label == "native" else rust_output) / "report.json", 64 << 20)
             actual = rust.strict_json(raw)
+            require(actual.get("runtime_source_scope") == report["runtime_source_scope"],
+                    "child selected Runtime execution-source closure differs")
             if label == "native":
                 native_result(actual, report["sources"], original.PROFILE)
                 require(actual.get("ssh", {}).get("target") == target
                         and actual["ssh"].get("disposable_owned_by_campaign") is False,
                         "the original native campaign did not use the outer transport")
             else:
-                rust_result(actual, report["sources"], report["parent_acceptance"], pin(manifest_raw))
+                current_rust_result(actual, report["sources"], report["parent_acceptance"], pin(manifest_raw))
             report["checks"][label + "_complete_consumer_passed"] = True
             report[label + "_report"] = pin(raw)
             save()
@@ -315,11 +376,11 @@ def main(argv=None):
                 and public.ordinary(archive_path, 512 << 20) == archive_raw
                 and release_inventory(release_root, extracted, public.ordinary) == release_before,
                 "original parent or complete private release changed during the common campaign")
-        for name, root, head in (("runtime", runtime, args.expected_runtime_source),
-                                 ("hepta", source, args.expected_hepta_source)):
-            require(rust.checkout_inventory(root, head, public.ordinary) == snapshots[name],
-                    "complete source bytes, modes or physical custody changed: " + name)
-        report["checks"]["terminal_sources_parent_and_release_unchanged"] = True
+        require(runtime_scope.verify() == report["runtime_source_scope"],
+                "selected Runtime execution-source bytes, modes or physical custody changed")
+        require(rust.checkout_inventory(source, args.expected_hepta_source, public.ordinary) == snapshots["hepta"],
+                "complete Hepta source bytes, modes or physical custody changed")
+        report["checks"]["terminal_declared_source_scopes_parent_and_release_unchanged"] = True
         report["status"] = "PASS"
     except BaseException as exc:
         report["status"] = "HOLD"

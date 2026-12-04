@@ -106,17 +106,49 @@ def acceptance_parent(parent, sources, catalog_sha256):
             "installed acceptance changed the common source or catalog")
 
 
-def load_runtime(root, name, expected_source):
-    path = root / "tests" / name
-    expected = subprocess.check_output(["git", "--no-replace-objects", "-C", str(root),
-                                       "show", expected_source + ":tests/" + name])
-    require(path.read_bytes() == expected, "campaign dependency differs from exact Runtime source: " + name)
-    spec = importlib.util.spec_from_file_location(name.replace(".py", ""), path)
+def capture_current_runtime(root, expected):
+    """Bootstrap only the selected, captured source helper; never read bytecode."""
+    name = "tests/hia_current_runtime_source_scope.py"
+    path = root / name
+    raw = subprocess.check_output(["git", "--no-replace-objects", "-C", str(root),
+                                   "show", expected + ":" + name], timeout=20,
+        env=dict(os.environ, GIT_NO_LAZY_FETCH="1", GIT_OPTIONAL_LOCKS="0", GIT_NO_REPLACE_OBJECTS="1"))
+    if not 0 < len(raw) <= 512 << 10:
+        raise RuntimeError("current Runtime scope helper exceeds its source bound")
+    descriptors = []
+    try:
+        descriptors.append(os.open("/", os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW | os.O_CLOEXEC))
+        for component in root.parts[1:]:
+            descriptors.append(os.open(component, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW | os.O_CLOEXEC,
+                                       dir_fd=descriptors[-1]))
+        descriptors.append(os.open("tests", os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW | os.O_CLOEXEC,
+                                   dir_fd=descriptors[-1]))
+        parent_before = os.fstat(descriptors[-1])
+        descriptors.append(os.open(path.name, os.O_RDONLY | os.O_NOFOLLOW | os.O_CLOEXEC | os.O_NONBLOCK,
+                                   dir_fd=descriptors[-1]))
+        before = os.fstat(descriptors[-1])
+        actual = bytearray()
+        while len(actual) <= len(raw):
+            part = os.read(descriptors[-1], min(65536, len(raw) + 1 - len(actual)))
+            if not part:
+                break
+            actual.extend(part)
+        after = os.fstat(descriptors[-1])
+        parent_after = os.fstat(descriptors[-2])
+        stamp = lambda item: (item.st_dev, item.st_ino, item.st_mode, item.st_uid, item.st_gid,
+                              item.st_nlink, item.st_size, item.st_mtime_ns, item.st_ctime_ns)
+        if not (before.st_mode & 0o170000 == 0o100000 and before.st_mode & 0o7777 == 0o644
+                and before.st_nlink == 1 and bytes(actual) == raw
+                and stamp(before) == stamp(after) and stamp(parent_before) == stamp(parent_after)
+                and stamp(path.lstat()) == stamp(before)):
+            raise RuntimeError("current Runtime scope helper differs from its captured Git source")
+    finally:
+        for descriptor in reversed(descriptors):
+            os.close(descriptor)
+    spec = importlib.util.spec_from_file_location("hia_current_runtime_source_scope", path)
     module = importlib.util.module_from_spec(spec)
-    # -B prevents writes, but it still permits timestamp-valid bytecode reads.
-    # Execute the exact admitted source buffer rather than a cached substitute.
-    exec(compile(expected, str(path), "exec"), module.__dict__)
-    return module
+    exec(compile(raw, str(path), "exec"), module.__dict__)
+    return module.SourceScope.capture(root, expected)
 
 
 def retain_installed_images(output, parent, public):
@@ -203,10 +235,12 @@ def main(argv=None):
         require(subprocess.check_output(["git", "--no-replace-objects", "-C", str(runtime),
                     "rev-parse", "HEAD"], text=True).strip() == args.expected_runtime_source,
                 "Runtime HEAD differs before loading campaign dependencies")
-        common = load_runtime(runtime, "hia_native_helper_mcp_integration.py", args.expected_runtime_source)
-        consumer = load_runtime(runtime, "hia_current_native_acceptance.py", args.expected_runtime_source)
-        public = load_runtime(runtime, "hia_installed_public_jobs_integration.py", args.expected_runtime_source)
-        report["sources"] = {"runtime": common.source_identity(runtime, args.expected_runtime_source),
+        runtime_scope = capture_current_runtime(runtime, args.expected_runtime_source)
+        report["runtime_source_scope"] = runtime_scope.binding
+        common = runtime_scope.load("hia_native_helper_mcp_integration.py")
+        consumer = runtime_scope.load("hia_current_native_acceptance.py")
+        public = runtime_scope.load("hia_installed_public_jobs_integration.py")
+        report["sources"] = {"runtime": runtime_scope.identity,
                              "hepta": common.source_identity(source, args.expected_hepta_source)}
         raw = (runtime / PIN_PATH).read_bytes()
         selected = candidate(read_json(raw))
@@ -258,12 +292,14 @@ def main(argv=None):
             require(actual.get("status") == "PASS" and actual.get("cleanup_errors") == [],
                     label + " did not pass with confirmed cleanup")
             require(actual["sources"] == report["sources"], label + " source tuple changed")
+            require(actual.get("runtime_source_scope") == report["runtime_source_scope"],
+                    label + " selected Runtime execution-source closure changed")
             report["checks"][label] = True
             save()
         require(pin((acceptance / "report.json").read_bytes()) == report["parent_acceptance"],
                 "parent report changed during lifecycle qualification")
         report["installed_images"] = retain_installed_images(output, parent, public)
-        require(common.source_identity(runtime, args.expected_runtime_source) == report["sources"]["runtime"]
+        require(runtime_scope.verify() == report["runtime_source_scope"]
                 and common.source_identity(source, args.expected_hepta_source) == report["sources"]["hepta"],
                 "source tuple changed after the complete campaign")
         report["checks"]["same_parent_and_complete_installed_images_retained"] = True

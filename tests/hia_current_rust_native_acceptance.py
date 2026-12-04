@@ -25,7 +25,7 @@ import time
 import traceback
 
 
-SCHEMA = "hepta.runtime.current-rust-native-installed-consumer.v1"
+SCHEMA = "hepta.runtime.current-rust-native-installed-consumer.v2"
 SELF = "tests/hia_current_rust_native_acceptance.py"
 RUST_RELEASE_SCHEMA = "hepta-runtime-release-manifest-v1"
 
@@ -62,15 +62,49 @@ def digest_argument(value):
     return value
 
 
-def load_runtime(root, name, expected):
-    path = root / "tests" / name
+def capture_current_runtime(root, expected):
+    """Bootstrap only the selected, captured source helper; never read bytecode."""
+    name = "tests/hia_current_runtime_source_scope.py"
+    path = root / name
     raw = subprocess.check_output(["git", "--no-replace-objects", "-C", str(root),
-                                   "show", expected + ":tests/" + name])
-    require(path.read_bytes() == raw, "Runtime consumer dependency changed: " + name)
-    spec = importlib.util.spec_from_file_location(name.removesuffix(".py"), path)
+                                   "show", expected + ":" + name], timeout=20,
+        env=dict(os.environ, GIT_NO_LAZY_FETCH="1", GIT_OPTIONAL_LOCKS="0", GIT_NO_REPLACE_OBJECTS="1"))
+    if not 0 < len(raw) <= 512 << 10:
+        raise RuntimeError("current Runtime scope helper exceeds its source bound")
+    descriptors = []
+    try:
+        descriptors.append(os.open("/", os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW | os.O_CLOEXEC))
+        for component in root.parts[1:]:
+            descriptors.append(os.open(component, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW | os.O_CLOEXEC,
+                                       dir_fd=descriptors[-1]))
+        descriptors.append(os.open("tests", os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW | os.O_CLOEXEC,
+                                   dir_fd=descriptors[-1]))
+        parent_before = os.fstat(descriptors[-1])
+        descriptors.append(os.open(path.name, os.O_RDONLY | os.O_NOFOLLOW | os.O_CLOEXEC | os.O_NONBLOCK,
+                                   dir_fd=descriptors[-1]))
+        before = os.fstat(descriptors[-1])
+        actual = bytearray()
+        while len(actual) <= len(raw):
+            part = os.read(descriptors[-1], min(65536, len(raw) + 1 - len(actual)))
+            if not part:
+                break
+            actual.extend(part)
+        after = os.fstat(descriptors[-1])
+        parent_after = os.fstat(descriptors[-2])
+        stamp = lambda item: (item.st_dev, item.st_ino, item.st_mode, item.st_uid, item.st_gid,
+                              item.st_nlink, item.st_size, item.st_mtime_ns, item.st_ctime_ns)
+        if not (before.st_mode & 0o170000 == 0o100000 and before.st_mode & 0o7777 == 0o644
+                and before.st_nlink == 1 and bytes(actual) == raw
+                and stamp(before) == stamp(after) and stamp(parent_before) == stamp(parent_after)
+                and stamp(path.lstat()) == stamp(before)):
+            raise RuntimeError("current Runtime scope helper differs from its captured Git source")
+    finally:
+        for descriptor in reversed(descriptors):
+            os.close(descriptor)
+    spec = importlib.util.spec_from_file_location("hia_current_runtime_source_scope", path)
     module = importlib.util.module_from_spec(spec)
     exec(compile(raw, str(path), "exec"), module.__dict__)
-    return module
+    return module.SourceScope.capture(root, expected)
 
 
 def checkout_inventory(root, expected, ordinary):
@@ -224,12 +258,12 @@ def main(argv=None):
                 "the original native installation changed")
         inputs.unchanged()
         if complete_sources:
-            for name, root, head in (("runtime", runtime, args.expected_runtime_source),
-                                    ("hepta", source, args.expected_hepta_source)):
-                require(checkout_inventory(root, head, public.ordinary) == source_files[name],
-                        "complete source identity changed: " + name)
-            require([common.source_import_inventory(root) for root in (source, runtime)]
-                    == report["source_imports"], "source import inventory changed")
+            require(runtime_scope.verify() == report["runtime_source_scope"],
+                    "selected Runtime execution-source closure changed")
+            require(checkout_inventory(source, args.expected_hepta_source, public.ordinary) == source_files["hepta"],
+                    "complete Hepta source identity changed")
+            require([common.source_import_inventory(source)]
+                    == report["hepta_source_imports"], "Hepta source import inventory changed")
 
     def close_transport():
         nonlocal transport
@@ -374,19 +408,22 @@ def main(argv=None):
         require(Path(__file__).resolve() == runtime / SELF and Path(__file__).read_bytes()
             == subprocess.check_output(["git", "--no-replace-objects", "-C", str(runtime),
                 "show", args.expected_runtime_source + ":" + SELF]), "consumer is not from the selected Runtime commit")
-        common = load_runtime(runtime, "hia_native_helper_mcp_integration.py", args.expected_runtime_source)
-        consumer = load_runtime(runtime, "hia_current_native_acceptance.py", args.expected_runtime_source)
-        public = load_runtime(runtime, "hia_installed_public_jobs_integration.py", args.expected_runtime_source)
-        campaign = load_runtime(runtime, "hia_current_native_campaign.py", args.expected_runtime_source)
-        lifecycle = load_runtime(runtime, "hia_current_native_lifecycle.py", args.expected_runtime_source)
-        report["sources"] = {"runtime": common.source_identity(runtime, args.expected_runtime_source),
+        runtime_scope = capture_current_runtime(runtime, args.expected_runtime_source)
+        report["runtime_source_scope"] = runtime_scope.binding
+        common = runtime_scope.load("hia_native_helper_mcp_integration.py")
+        consumer = runtime_scope.load("hia_current_native_acceptance.py")
+        public = runtime_scope.load("hia_installed_public_jobs_integration.py")
+        campaign = runtime_scope.load("hia_current_native_campaign.py")
+        lifecycle = runtime_scope.load("hia_current_native_lifecycle.py")
+        report["sources"] = {"runtime": runtime_scope.identity,
                              "hepta": common.source_identity(source, args.expected_hepta_source)}
-        source_files = {name: checkout_inventory(root, head, public.ordinary) for name, root, head in (
-            ("runtime", runtime, args.expected_runtime_source), ("hepta", source, args.expected_hepta_source))}
-        source_raw = encoded(source_files) + b"\n"
-        (output / "complete-source-inventory.json").write_bytes(source_raw)
-        report["complete_source_inventory"] = pin(source_raw)
-        report["source_imports"] = common.prepare_source_imports([source, runtime], private / "import-cache")
+        source_files = {"runtime": runtime_scope.inventory,
+                        "hepta": checkout_inventory(source, args.expected_hepta_source, public.ordinary)}
+        source_raw = encoded({"runtime_selected_scope": runtime_scope.binding,
+                              "hepta_complete_inventory": source_files["hepta"]}) + b"\n"
+        (output / "declared-source-scopes.json").write_bytes(source_raw)
+        report["declared_source_scopes"] = pin(source_raw)
+        report["hepta_source_imports"] = common.prepare_source_imports([source], private / "import-cache")
         sys.path.insert(0, str(source))
         from tools.hia_agent_native_transport import MCPStdio
         from tools.hia_agent_native_qualification import ToolClient, Session, scripted_loop, campaign_binding
@@ -398,6 +435,8 @@ def main(argv=None):
         parent = lifecycle.validate_parent(strict_json(parent_raw), args.expected_runtime_source, args.expected_hepta_source)
         catalog_raw = keep(source / "docs/HIA_AGENT_NATIVE_TOOL_CATALOG.json", 1 << 20)
         campaign.acceptance_parent(parent, report["sources"], pin(catalog_raw)["sha256"])
+        require(parent.get("runtime_source_scope") == report["runtime_source_scope"],
+                "parent selected Runtime execution-source closure differs")
         selected_pin = campaign.candidate(strict_json(keep(runtime / campaign.PIN_PATH, 1 << 20)))
         require(selected_pin["commit"] == args.expected_hepta_source
                 and selected_pin["tree"] == report["sources"]["hepta"]["tree"], "candidate source pair differs")
@@ -493,8 +532,8 @@ def main(argv=None):
         report["checks"]["same_sources_private_rust_release_cold_package_and_installation"] = True
         open_transport()
         listing = transport.list_tools()
-        sys.path.insert(0, str(runtime / "deploy"))
-        from hia_mcp_catalog import freeze, verify_native
+        catalog_observer = runtime_scope.load_catalog()
+        freeze, verify_native = catalog_observer.freeze, catalog_observer.verify_native
         verify_native(listing)
         require(strict_json(keep(runtime / "deploy/contracts/hepta-hia-agent-native-v1.json")) == freeze(), "Rust registered HIA family differs")
         expected_hia = {row["name"] for row in strict_json(catalog_raw)["tools"]}
@@ -525,7 +564,7 @@ def main(argv=None):
         close_transport()
         unchanged(complete_sources=True)
         report["checks"].update(original_responses_recovered_without_new_or_rewritten_jobs=True,
-                                final_complete_sources_and_installation_unchanged=True)
+                                final_declared_source_scopes_and_installation_unchanged=True)
         report["claims"]["original_request_recovery"] = True
         report["status"] = "PASS"
     except BaseException as exc:

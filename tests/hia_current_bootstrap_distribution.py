@@ -557,9 +557,20 @@ def validate_manifests(*, identity, source_rows, original_manifest, bootstrap_ra
     return bootstrap, frontend
 
 
+def runtime_metadata_identity(root, expected):
+    """Runtime metadata only; Capture separately reads the fixed reader inputs."""
+    require(type(expected) is str and re.fullmatch("[0-9a-f]{40}", expected),
+            "complete Runtime commit required")
+    actual = git(root, "rev-parse", "HEAD").decode("ascii").strip()
+    tree = git(root, "rev-parse", "HEAD^{tree}").decode("ascii").strip()
+    require(actual == expected and re.fullmatch("[0-9a-f]{40}", tree),
+            "Runtime Git metadata differs from the exact selected source")
+    return {"commit": actual, "tree": tree}
+
+
 def admitted_runtime(runtime, expected, capture):
     runtime = Path(runtime).absolute()
-    identity = source_identity(runtime, expected)
+    identity = runtime_metadata_identity(runtime, expected)
     tree = git_tree(runtime)
     own_name = "tests/hia_current_bootstrap_distribution.py"
     require(Path(__file__).absolute() == runtime / own_name, "reader is outside the exact Runtime checkout")
@@ -618,13 +629,19 @@ def admit_distribution(hepta, distribution, expected_source, expected_distributi
         products=products, reference_author=reference)
     require(source_identity(hepta, expected_source) == source
             and source_identity(distribution, expected_distribution) == published
-            and source_identity(runtime_source, expected_runtime_source) == runtime
+            and runtime_metadata_identity(runtime_source, expected_runtime_source) == runtime
             and git_tree(hepta) == source_tree and git_tree(distribution) == delivery_tree,
             "source identities or full tree inventories changed")
     capture.finish()
     binding = {
         "profile": PROFILE, "runtime": runtime, "source": source, "distribution": published,
         "selection": selection,
+        "runtime_source_scope": {"profile": "current-distribution-runtime-inputs-v1",
+            "whole_runtime_physical_inventory": False,
+            "git_tree_metadata": True,
+            "physical_paths": ["tests/hia_current_bootstrap_distribution.py",
+                ".github/hia-common-source-tuple.json", ".github/hia-current-native-candidate.json",
+                "src/mcp/hia_tool_catalog.json"]},
         "manifest_sha256": pin(delivery[BOOTSTRAP + "/manifest.json"])["sha256"],
         "manifest_bytes": len(delivery[BOOTSTRAP + "/manifest.json"]),
         "native_source_count": len(rows), "native_source_bytes": sum(row["bytes"] for row in rows.values()),

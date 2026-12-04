@@ -1,0 +1,378 @@
+{
+  "base": "e08893240e3ed4384d101aebfb4e0668dd00aa1e",
+  "bootstrap_sha256": "a8205097e420a72e02cf49a4c8011f21ceb595aadd30e0304cc2fb70f3960b6d",
+  "files": {
+    "hia_current_bootstrap_distribution.py": {
+      "after": {
+        "bytes": 45614,
+        "git_blob": "2f4ba681636383903b7b97d9d13df6df209538a0",
+        "sha256": "186a5f7d95b61c67028177a28e79d9557017842b8748b5a0694121cf8cfad338"
+      },
+      "before": {
+        "bytes": 44595,
+        "git_blob": "c7e3c1e3838c36b73fe6f246cc5a4abe3768772d",
+        "sha256": "1ad88806a8e49262e4683f52fe3eaef055ff3131a00d41d15f00b44dad5f03f5"
+      },
+      "edits": [
+        {
+          "after": "def runtime_metadata_identity(root, expected):\n    \"\"\"Runtime metadata only; Capture separately reads the fixed reader inputs.\"\"\"\n    require(type(expected) is str and re.fullmatch(\"[0-9a-f]{40}\", expected),\n            \"complete Runtime commit required\")\n    actual = git(root, \"rev-parse\", \"HEAD\").decode(\"ascii\").strip()\n    tree = git(root, \"rev-parse\", \"HEAD^{tree}\").decode(\"ascii\").strip()\n    require(actual == expected and re.fullmatch(\"[0-9a-f]{40}\", tree),\n            \"Runtime Git metadata differs from the exact selected source\")\n    return {\"commit\": actual, \"tree\": tree}\n\n\ndef admitted_runtime(runtime, expected, capture):",
+          "before": "def admitted_runtime(runtime, expected, capture):",
+          "count": 1
+        },
+        {
+          "after": "identity = runtime_metadata_identity(runtime, expected)",
+          "before": "identity = source_identity(runtime, expected)",
+          "count": 1
+        },
+        {
+          "after": "and runtime_metadata_identity(runtime_source, expected_runtime_source) == runtime",
+          "before": "and source_identity(runtime_source, expected_runtime_source) == runtime",
+          "count": 1
+        },
+        {
+          "after": "\"selection\": selection,\n        \"runtime_source_scope\": {\"profile\": \"current-distribution-runtime-inputs-v1\",\n            \"whole_runtime_physical_inventory\": False,\n            \"git_tree_metadata\": True,\n            \"physical_paths\": [\"tests/hia_current_bootstrap_distribution.py\",\n                \".github/hia-common-source-tuple.json\", \".github/hia-current-native-candidate.json\",\n                \"src/mcp/hia_tool_catalog.json\"]},\n",
+          "before": "\"selection\": selection,\n",
+          "count": 1
+        }
+      ]
+    },
+    "hia_current_native_acceptance.py": {
+      "after": {
+        "bytes": 58208,
+        "git_blob": "dbced0092220006176b8b125df2d3850f8f94218",
+        "sha256": "b28700a93dc92c403821cf0ed231b2f59774d86f1e1d461792e3d0cc30ddecb8"
+      },
+      "before": {
+        "bytes": 56050,
+        "git_blob": "8e5532953744c54c952e92157cc246633a65109c",
+        "sha256": "862e34265c3c17f37dbd46bb2121605373f32d65e5096bdfc150a2f1b82b7835"
+      },
+      "edits": [
+        {
+          "after": "def capture_current_runtime(root, expected):\n    \"\"\"Bootstrap only the selected, captured source helper; never read bytecode.\"\"\"\n    name = \"tests/hia_current_runtime_source_scope.py\"\n    path = root / name\n    raw = subprocess.check_output([\"git\", \"--no-replace-objects\", \"-C\", str(root),\n                                   \"show\", expected + \":\" + name], timeout=20,\n        env=dict(os.environ, GIT_NO_LAZY_FETCH=\"1\", GIT_OPTIONAL_LOCKS=\"0\", GIT_NO_REPLACE_OBJECTS=\"1\"))\n    if not 0 < len(raw) <= 512 << 10:\n        raise RuntimeError(\"current Runtime scope helper exceeds its source bound\")\n    descriptors = []\n    try:\n        descriptors.append(os.open(\"/\", os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW | os.O_CLOEXEC))\n        for component in root.parts[1:]:\n            descriptors.append(os.open(component, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW | os.O_CLOEXEC,\n                                       dir_fd=descriptors[-1]))\n        descriptors.append(os.open(\"tests\", os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW | os.O_CLOEXEC,\n                                   dir_fd=descriptors[-1]))\n        parent_before = os.fstat(descriptors[-1])\n        descriptors.append(os.open(path.name, os.O_RDONLY | os.O_NOFOLLOW | os.O_CLOEXEC | os.O_NONBLOCK,\n                                   dir_fd=descriptors[-1]))\n        before = os.fstat(descriptors[-1])\n        actual = bytearray()\n        while len(actual) <= len(raw):\n            part = os.read(descriptors[-1], min(65536, len(raw) + 1 - len(actual)))\n            if not part:\n                break\n            actual.extend(part)\n        after = os.fstat(descriptors[-1])\n        parent_after = os.fstat(descriptors[-2])\n        stamp = lambda item: (item.st_dev, item.st_ino, item.st_mode, item.st_uid, item.st_gid,\n                              item.st_nlink, item.st_size, item.st_mtime_ns, item.st_ctime_ns)\n        if not (before.st_mode & 0o170000 == 0o100000 and before.st_mode & 0o7777 == 0o644\n                and before.st_nlink == 1 and bytes(actual) == raw\n                and stamp(before) == stamp(after) and stamp(parent_before) == stamp(parent_after)\n                and stamp(path.lstat()) == stamp(before)):\n            raise RuntimeError(\"current Runtime scope helper differs from its captured Git source\")\n    finally:\n        for descriptor in reversed(descriptors):\n            os.close(descriptor)\n    spec = importlib.util.spec_from_file_location(\"hia_current_runtime_source_scope\", path)\n    module = importlib.util.module_from_spec(spec)\n    exec(compile(raw, str(path), \"exec\"), module.__dict__)\n    return module.SourceScope.capture(root, expected)",
+          "before": "def load_runtime(root, name):\n    path = root / \"tests\" / name\n    expected = subprocess.check_output([\"git\", \"--no-replace-objects\", \"-C\", str(root),\n                                       \"show\", \"HEAD:tests/\" + name])\n    require(path.read_bytes() == expected, \"consumer dependency differs from exact Runtime source: \" + name)\n    spec = importlib.util.spec_from_file_location(name.replace(\".py\", \"\"), path)\n    module = importlib.util.module_from_spec(spec)\n    spec.loader.exec_module(module)\n    return module",
+          "count": 1
+        },
+        {
+          "after": "        runtime_scope = capture_current_runtime(runtime, args.expected_runtime_source)\n        report[\"runtime_source_scope\"] = runtime_scope.binding\n        common = load_runtime(runtime, ",
+          "before": "        common = load_runtime(runtime, ",
+          "count": 1
+        },
+        {
+          "after": "runtime_scope.load(\"",
+          "before": "load_runtime(runtime, \"",
+          "count": 2
+        },
+        {
+          "after": "\"runtime\": runtime_scope.identity",
+          "before": "\"runtime\": common.source_identity(runtime, args.expected_runtime_source)",
+          "count": 1
+        },
+        {
+          "after": "        require(runtime_scope.verify() == report[\"runtime_source_scope\"]\n                and common.source_identity(source, args.expected_hepta_source) == report[\"sources\"][\"hepta\"],\n                \"declared source scopes changed during execution\")\n        require([common.source_import_inventory(source)] == report[\"hepta_source_imports\"],\n                \"Hepta qualification Python imports changed during execution\")",
+          "before": "        for root, expected in ((runtime, args.expected_runtime_source), (source, args.expected_hepta_source)):\n            require(common.source_identity(root, expected) == report[\"sources\"][\"runtime\" if root == runtime else \"hepta\"],\n                    \"selected source identity changed during execution\")\n        require([common.source_import_inventory(root) for root in (source, runtime)] == report[\"source_imports\"],\n                \"qualification Python imports changed during execution\")",
+          "count": 1
+        },
+        {
+          "after": "report[\"hepta_source_imports\"] = common.prepare_source_imports(\n            [source],",
+          "before": "report[\"source_imports\"] = common.prepare_source_imports(\n            [source, runtime],",
+          "count": 1
+        }
+      ]
+    },
+    "hia_current_native_campaign.py": {
+      "after": {
+        "bytes": 18299,
+        "git_blob": "31c6801d4b24171ae4c23c286d9766793be790a4",
+        "sha256": "10293d6463b6af488bcae4c82dad6364e5b672b9a8d9869881b5ca8f9a1456b2"
+      },
+      "before": {
+        "bytes": 16240,
+        "git_blob": "0d7d115862eadc5b8a17823a7c40a55245439494",
+        "sha256": "489fb78a18d76c14b81bc4048319b8784c8b27be39c4bc2d8a2017d813c22bb0"
+      },
+      "edits": [
+        {
+          "after": "def capture_current_runtime(root, expected):\n    \"\"\"Bootstrap only the selected, captured source helper; never read bytecode.\"\"\"\n    name = \"tests/hia_current_runtime_source_scope.py\"\n    path = root / name\n    raw = subprocess.check_output([\"git\", \"--no-replace-objects\", \"-C\", str(root),\n                                   \"show\", expected + \":\" + name], timeout=20,\n        env=dict(os.environ, GIT_NO_LAZY_FETCH=\"1\", GIT_OPTIONAL_LOCKS=\"0\", GIT_NO_REPLACE_OBJECTS=\"1\"))\n    if not 0 < len(raw) <= 512 << 10:\n        raise RuntimeError(\"current Runtime scope helper exceeds its source bound\")\n    descriptors = []\n    try:\n        descriptors.append(os.open(\"/\", os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW | os.O_CLOEXEC))\n        for component in root.parts[1:]:\n            descriptors.append(os.open(component, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW | os.O_CLOEXEC,\n                                       dir_fd=descriptors[-1]))\n        descriptors.append(os.open(\"tests\", os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW | os.O_CLOEXEC,\n                                   dir_fd=descriptors[-1]))\n        parent_before = os.fstat(descriptors[-1])\n        descriptors.append(os.open(path.name, os.O_RDONLY | os.O_NOFOLLOW | os.O_CLOEXEC | os.O_NONBLOCK,\n                                   dir_fd=descriptors[-1]))\n        before = os.fstat(descriptors[-1])\n        actual = bytearray()\n        while len(actual) <= len(raw):\n            part = os.read(descriptors[-1], min(65536, len(raw) + 1 - len(actual)))\n            if not part:\n                break\n            actual.extend(part)\n        after = os.fstat(descriptors[-1])\n        parent_after = os.fstat(descriptors[-2])\n        stamp = lambda item: (item.st_dev, item.st_ino, item.st_mode, item.st_uid, item.st_gid,\n                              item.st_nlink, item.st_size, item.st_mtime_ns, item.st_ctime_ns)\n        if not (before.st_mode & 0o170000 == 0o100000 and before.st_mode & 0o7777 == 0o644\n                and before.st_nlink == 1 and bytes(actual) == raw\n                and stamp(before) == stamp(after) and stamp(parent_before) == stamp(parent_after)\n                and stamp(path.lstat()) == stamp(before)):\n            raise RuntimeError(\"current Runtime scope helper differs from its captured Git source\")\n    finally:\n        for descriptor in reversed(descriptors):\n            os.close(descriptor)\n    spec = importlib.util.spec_from_file_location(\"hia_current_runtime_source_scope\", path)\n    module = importlib.util.module_from_spec(spec)\n    exec(compile(raw, str(path), \"exec\"), module.__dict__)\n    return module.SourceScope.capture(root, expected)",
+          "before": "def load_runtime(root, name, expected_source):\n    path = root / \"tests\" / name\n    expected = subprocess.check_output([\"git\", \"--no-replace-objects\", \"-C\", str(root),\n                                       \"show\", expected_source + \":tests/\" + name])\n    require(path.read_bytes() == expected, \"campaign dependency differs from exact Runtime source: \" + name)\n    spec = importlib.util.spec_from_file_location(name.replace(\".py\", \"\"), path)\n    module = importlib.util.module_from_spec(spec)\n    # -B prevents writes, but it still permits timestamp-valid bytecode reads.\n    # Execute the exact admitted source buffer rather than a cached substitute.\n    exec(compile(expected, str(path), \"exec\"), module.__dict__)\n    return module",
+          "count": 1
+        },
+        {
+          "after": "        runtime_scope = capture_current_runtime(runtime, args.expected_runtime_source)\n        report[\"runtime_source_scope\"] = runtime_scope.binding\n        common = load_runtime(runtime, ",
+          "before": "        common = load_runtime(runtime, ",
+          "count": 1
+        },
+        {
+          "after": "runtime_scope.load(\"",
+          "before": "load_runtime(runtime, \"",
+          "count": 3
+        },
+        {
+          "after": "        common = runtime_scope.load(\"hia_native_helper_mcp_integration.py\")\n",
+          "before": "        common = runtime_scope.load(\"hia_native_helper_mcp_integration.py\", args.expected_runtime_source)\n",
+          "count": 1
+        },
+        {
+          "after": "        consumer = runtime_scope.load(\"hia_current_native_acceptance.py\")\n",
+          "before": "        consumer = runtime_scope.load(\"hia_current_native_acceptance.py\", args.expected_runtime_source)\n",
+          "count": 1
+        },
+        {
+          "after": "        public = runtime_scope.load(\"hia_installed_public_jobs_integration.py\")\n",
+          "before": "        public = runtime_scope.load(\"hia_installed_public_jobs_integration.py\", args.expected_runtime_source)\n",
+          "count": 1
+        },
+        {
+          "after": "\"runtime\": runtime_scope.identity",
+          "before": "\"runtime\": common.source_identity(runtime, args.expected_runtime_source)",
+          "count": 1
+        },
+        {
+          "after": "require(runtime_scope.verify() == report[\"runtime_source_scope\"]\n",
+          "before": "require(common.source_identity(runtime, args.expected_runtime_source) == report[\"sources\"][\"runtime\"]\n",
+          "count": 1
+        },
+        {
+          "after": "            require(actual[\"sources\"] == report[\"sources\"], label + \" source tuple changed\")\n            require(actual.get(\"runtime_source_scope\") == report[\"runtime_source_scope\"],\n                    label + \" selected Runtime execution-source closure changed\")\n",
+          "before": "            require(actual[\"sources\"] == report[\"sources\"], label + \" source tuple changed\")\n",
+          "count": 1
+        }
+      ]
+    },
+    "hia_current_native_lifecycle.py": {
+      "after": {
+        "bytes": 67779,
+        "git_blob": "6a50187d2c74a5b8bfa1880add52c7b315fde688",
+        "sha256": "dd2c110d6eaf691b9dd0e7ffe56c5e34ff3d31f29d8f351b75b2da58e4c5eb00"
+      },
+      "before": {
+        "bytes": 65440,
+        "git_blob": "5efe6417ca55f7d1c21c2930867fd636eeeb388d",
+        "sha256": "b81458b2966881ed125b5b734bbac0012d90d731ebaf9c9e7517f9ee2116ee2a"
+      },
+      "edits": [
+        {
+          "after": "def capture_current_runtime(root, expected):\n    \"\"\"Bootstrap only the selected, captured source helper; never read bytecode.\"\"\"\n    name = \"tests/hia_current_runtime_source_scope.py\"\n    path = root / name\n    raw = subprocess.check_output([\"git\", \"--no-replace-objects\", \"-C\", str(root),\n                                   \"show\", expected + \":\" + name], timeout=20,\n        env=dict(os.environ, GIT_NO_LAZY_FETCH=\"1\", GIT_OPTIONAL_LOCKS=\"0\", GIT_NO_REPLACE_OBJECTS=\"1\"))\n    if not 0 < len(raw) <= 512 << 10:\n        raise RuntimeError(\"current Runtime scope helper exceeds its source bound\")\n    descriptors = []\n    try:\n        descriptors.append(os.open(\"/\", os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW | os.O_CLOEXEC))\n        for component in root.parts[1:]:\n            descriptors.append(os.open(component, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW | os.O_CLOEXEC,\n                                       dir_fd=descriptors[-1]))\n        descriptors.append(os.open(\"tests\", os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW | os.O_CLOEXEC,\n                                   dir_fd=descriptors[-1]))\n        parent_before = os.fstat(descriptors[-1])\n        descriptors.append(os.open(path.name, os.O_RDONLY | os.O_NOFOLLOW | os.O_CLOEXEC | os.O_NONBLOCK,\n                                   dir_fd=descriptors[-1]))\n        before = os.fstat(descriptors[-1])\n        actual = bytearray()\n        while len(actual) <= len(raw):\n            part = os.read(descriptors[-1], min(65536, len(raw) + 1 - len(actual)))\n            if not part:\n                break\n            actual.extend(part)\n        after = os.fstat(descriptors[-1])\n        parent_after = os.fstat(descriptors[-2])\n        stamp = lambda item: (item.st_dev, item.st_ino, item.st_mode, item.st_uid, item.st_gid,\n                              item.st_nlink, item.st_size, item.st_mtime_ns, item.st_ctime_ns)\n        if not (before.st_mode & 0o170000 == 0o100000 and before.st_mode & 0o7777 == 0o644\n                and before.st_nlink == 1 and bytes(actual) == raw\n                and stamp(before) == stamp(after) and stamp(parent_before) == stamp(parent_after)\n                and stamp(path.lstat()) == stamp(before)):\n            raise RuntimeError(\"current Runtime scope helper differs from its captured Git source\")\n    finally:\n        for descriptor in reversed(descriptors):\n            os.close(descriptor)\n    spec = importlib.util.spec_from_file_location(\"hia_current_runtime_source_scope\", path)\n    module = importlib.util.module_from_spec(spec)\n    exec(compile(raw, str(path), \"exec\"), module.__dict__)\n    return module.SourceScope.capture(root, expected)",
+          "before": "def load_runtime(root, name):\n    path = root / \"tests\" / name\n    expected = subprocess.check_output([\"git\", \"--no-replace-objects\", \"-C\", str(root),\n                                       \"show\", \"HEAD:tests/\" + name])\n    require(path.read_bytes() == expected, \"Runtime helper differs from the frozen source: \" + name)\n    spec = importlib.util.spec_from_file_location(name.removesuffix(\".py\"), path)\n    module = importlib.util.module_from_spec(spec)\n    spec.loader.exec_module(module)\n    return module",
+          "count": 1
+        },
+        {
+          "after": "        runtime_scope = capture_current_runtime(runtime, args.expected_runtime_source)\n        report[\"runtime_source_scope\"] = runtime_scope.binding\n        common = load_runtime(runtime, ",
+          "before": "        common = load_runtime(runtime, ",
+          "count": 1
+        },
+        {
+          "after": "runtime_scope.load(\"",
+          "before": "load_runtime(runtime, \"",
+          "count": 3
+        },
+        {
+          "after": "\"runtime\": runtime_scope.identity",
+          "before": "\"runtime\": common.source_identity(runtime, args.expected_runtime_source)",
+          "count": 1
+        },
+        {
+          "after": "require(runtime_scope.verify() == report[\"runtime_source_scope\"]\n",
+          "before": "require(common.source_identity(runtime, args.expected_runtime_source) == report[\"sources\"][\"runtime\"]\n",
+          "count": 1
+        },
+        {
+          "after": "[common.source_import_inventory(source)] == report[\"hepta_source_imports\"]",
+          "before": "[common.source_import_inventory(root) for root in (source, runtime)] == report[\"source_imports\"]",
+          "count": 1
+        },
+        {
+          "after": "report[\"hepta_source_imports\"] = common.prepare_source_imports([source],",
+          "before": "report[\"source_imports\"] = common.prepare_source_imports([source, runtime],",
+          "count": 1
+        },
+        {
+          "after": "        require(parent[\"sources\"] == report[\"sources\"], \"parent source trees differ\")\n        require(parent.get(\"runtime_source_scope\") == report[\"runtime_source_scope\"],\n                \"parent selected Runtime execution-source closure differs\")\n",
+          "before": "        require(parent[\"sources\"] == report[\"sources\"], \"parent source trees differ\")\n",
+          "count": 1
+        }
+      ]
+    },
+    "hia_current_rust_native_acceptance.py": {
+      "after": {
+        "bytes": 35219,
+        "git_blob": "b6cd2ff827d1910e162da78d708ee60d9dd2e1b6",
+        "sha256": "27d85fe4e940fda6bf2009bccb54d69541fad6e868e55157886cae252e7eb3bf"
+      },
+      "before": {
+        "bytes": 32913,
+        "git_blob": "3beba23c8c7ad53cf089916573ff60010911c9b8",
+        "sha256": "7732da5f19f2e45c078fe58aa0cf8500d7499bc74f472542552eade0d7a73b2a"
+      },
+      "edits": [
+        {
+          "after": "def capture_current_runtime(root, expected):\n    \"\"\"Bootstrap only the selected, captured source helper; never read bytecode.\"\"\"\n    name = \"tests/hia_current_runtime_source_scope.py\"\n    path = root / name\n    raw = subprocess.check_output([\"git\", \"--no-replace-objects\", \"-C\", str(root),\n                                   \"show\", expected + \":\" + name], timeout=20,\n        env=dict(os.environ, GIT_NO_LAZY_FETCH=\"1\", GIT_OPTIONAL_LOCKS=\"0\", GIT_NO_REPLACE_OBJECTS=\"1\"))\n    if not 0 < len(raw) <= 512 << 10:\n        raise RuntimeError(\"current Runtime scope helper exceeds its source bound\")\n    descriptors = []\n    try:\n        descriptors.append(os.open(\"/\", os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW | os.O_CLOEXEC))\n        for component in root.parts[1:]:\n            descriptors.append(os.open(component, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW | os.O_CLOEXEC,\n                                       dir_fd=descriptors[-1]))\n        descriptors.append(os.open(\"tests\", os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW | os.O_CLOEXEC,\n                                   dir_fd=descriptors[-1]))\n        parent_before = os.fstat(descriptors[-1])\n        descriptors.append(os.open(path.name, os.O_RDONLY | os.O_NOFOLLOW | os.O_CLOEXEC | os.O_NONBLOCK,\n                                   dir_fd=descriptors[-1]))\n        before = os.fstat(descriptors[-1])\n        actual = bytearray()\n        while len(actual) <= len(raw):\n            part = os.read(descriptors[-1], min(65536, len(raw) + 1 - len(actual)))\n            if not part:\n                break\n            actual.extend(part)\n        after = os.fstat(descriptors[-1])\n        parent_after = os.fstat(descriptors[-2])\n        stamp = lambda item: (item.st_dev, item.st_ino, item.st_mode, item.st_uid, item.st_gid,\n                              item.st_nlink, item.st_size, item.st_mtime_ns, item.st_ctime_ns)\n        if not (before.st_mode & 0o170000 == 0o100000 and before.st_mode & 0o7777 == 0o644\n                and before.st_nlink == 1 and bytes(actual) == raw\n                and stamp(before) == stamp(after) and stamp(parent_before) == stamp(parent_after)\n                and stamp(path.lstat()) == stamp(before)):\n            raise RuntimeError(\"current Runtime scope helper differs from its captured Git source\")\n    finally:\n        for descriptor in reversed(descriptors):\n            os.close(descriptor)\n    spec = importlib.util.spec_from_file_location(\"hia_current_runtime_source_scope\", path)\n    module = importlib.util.module_from_spec(spec)\n    exec(compile(raw, str(path), \"exec\"), module.__dict__)\n    return module.SourceScope.capture(root, expected)",
+          "before": "def load_runtime(root, name, expected):\n    path = root / \"tests\" / name\n    raw = subprocess.check_output([\"git\", \"--no-replace-objects\", \"-C\", str(root),\n                                   \"show\", expected + \":tests/\" + name])\n    require(path.read_bytes() == raw, \"Runtime consumer dependency changed: \" + name)\n    spec = importlib.util.spec_from_file_location(name.removesuffix(\".py\"), path)\n    module = importlib.util.module_from_spec(spec)\n    exec(compile(raw, str(path), \"exec\"), module.__dict__)\n    return module",
+          "count": 1
+        },
+        {
+          "after": "        runtime_scope = capture_current_runtime(runtime, args.expected_runtime_source)\n        report[\"runtime_source_scope\"] = runtime_scope.binding\n        common = load_runtime(runtime, ",
+          "before": "        common = load_runtime(runtime, ",
+          "count": 1
+        },
+        {
+          "after": "runtime_scope.load(\"",
+          "before": "load_runtime(runtime, \"",
+          "count": 5
+        },
+        {
+          "after": "        common = runtime_scope.load(\"hia_native_helper_mcp_integration.py\")\n",
+          "before": "        common = runtime_scope.load(\"hia_native_helper_mcp_integration.py\", args.expected_runtime_source)\n",
+          "count": 1
+        },
+        {
+          "after": "        consumer = runtime_scope.load(\"hia_current_native_acceptance.py\")\n",
+          "before": "        consumer = runtime_scope.load(\"hia_current_native_acceptance.py\", args.expected_runtime_source)\n",
+          "count": 1
+        },
+        {
+          "after": "        public = runtime_scope.load(\"hia_installed_public_jobs_integration.py\")\n",
+          "before": "        public = runtime_scope.load(\"hia_installed_public_jobs_integration.py\", args.expected_runtime_source)\n",
+          "count": 1
+        },
+        {
+          "after": "        campaign = runtime_scope.load(\"hia_current_native_campaign.py\")\n",
+          "before": "        campaign = runtime_scope.load(\"hia_current_native_campaign.py\", args.expected_runtime_source)\n",
+          "count": 1
+        },
+        {
+          "after": "        lifecycle = runtime_scope.load(\"hia_current_native_lifecycle.py\")\n",
+          "before": "        lifecycle = runtime_scope.load(\"hia_current_native_lifecycle.py\", args.expected_runtime_source)\n",
+          "count": 1
+        },
+        {
+          "after": "\"runtime\": runtime_scope.identity",
+          "before": "\"runtime\": common.source_identity(runtime, args.expected_runtime_source)",
+          "count": 1
+        },
+        {
+          "after": "            require(runtime_scope.verify() == report[\"runtime_source_scope\"],\n                    \"selected Runtime execution-source closure changed\")\n            require(checkout_inventory(source, args.expected_hepta_source, public.ordinary) == source_files[\"hepta\"],\n                    \"complete Hepta source identity changed\")\n            require([common.source_import_inventory(source)]\n                    == report[\"hepta_source_imports\"], \"Hepta source import inventory changed\")",
+          "before": "            for name, root, head in ((\"runtime\", runtime, args.expected_runtime_source),\n                                    (\"hepta\", source, args.expected_hepta_source)):\n                require(checkout_inventory(root, head, public.ordinary) == source_files[name],\n                        \"complete source identity changed: \" + name)\n            require([common.source_import_inventory(root) for root in (source, runtime)]\n                    == report[\"source_imports\"], \"source import inventory changed\")",
+          "count": 1
+        },
+        {
+          "after": "        source_files = {\"runtime\": runtime_scope.inventory,\n                        \"hepta\": checkout_inventory(source, args.expected_hepta_source, public.ordinary)}\n        source_raw = encoded({\"runtime_selected_scope\": runtime_scope.binding,\n                              \"hepta_complete_inventory\": source_files[\"hepta\"]}) + b\"\\n\"\n        (output / \"declared-source-scopes.json\").write_bytes(source_raw)\n        report[\"declared_source_scopes\"] = pin(source_raw)\n        report[\"hepta_source_imports\"] = common.prepare_source_imports([source], private / \"import-cache\")",
+          "before": "        source_files = {name: checkout_inventory(root, head, public.ordinary) for name, root, head in (\n            (\"runtime\", runtime, args.expected_runtime_source), (\"hepta\", source, args.expected_hepta_source))}\n        source_raw = encoded(source_files) + b\"\\n\"\n        (output / \"complete-source-inventory.json\").write_bytes(source_raw)\n        report[\"complete_source_inventory\"] = pin(source_raw)\n        report[\"source_imports\"] = common.prepare_source_imports([source, runtime], private / \"import-cache\")",
+          "count": 1
+        },
+        {
+          "after": "final_declared_source_scopes_and_installation_unchanged",
+          "before": "final_complete_sources_and_installation_unchanged",
+          "count": 1
+        },
+        {
+          "after": "SCHEMA = \"hepta.runtime.current-rust-native-installed-consumer.v2\"",
+          "before": "SCHEMA = \"hepta.runtime.current-rust-native-installed-consumer.v1\"",
+          "count": 1
+        },
+        {
+          "after": "        campaign.acceptance_parent(parent, report[\"sources\"], pin(catalog_raw)[\"sha256\"])\n        require(parent.get(\"runtime_source_scope\") == report[\"runtime_source_scope\"],\n                \"parent selected Runtime execution-source closure differs\")\n",
+          "before": "        campaign.acceptance_parent(parent, report[\"sources\"], pin(catalog_raw)[\"sha256\"])\n",
+          "count": 1
+        },
+        {
+          "after": "        catalog_observer = runtime_scope.load_catalog()\n        freeze, verify_native = catalog_observer.freeze, catalog_observer.verify_native",
+          "before": "        sys.path.insert(0, str(runtime / \"deploy\"))\n        from hia_mcp_catalog import freeze, verify_native",
+          "count": 1
+        }
+      ]
+    },
+    "hia_current_rust_native_campaign.py": {
+      "after": {
+        "bytes": 24613,
+        "git_blob": "d8a25e3596eb7e4288f246e1811726b6b2a72b55",
+        "sha256": "15861446e41d5043d7aa7f1438c60a7c2e1a792a2d915c5bff5337cce54d5e14"
+      },
+      "before": {
+        "bytes": 20539,
+        "git_blob": "fb2d888e302ff28d2c5102ccaa568c476c1df975",
+        "sha256": "eddea1ec702272d02e1fbdf1321f49095a9122660fc076bc5bb16d6368fa2a7d"
+      },
+      "edits": [
+        {
+          "after": "def capture_current_runtime(root, expected):\n    \"\"\"Bootstrap only the selected, captured source helper; never read bytecode.\"\"\"\n    name = \"tests/hia_current_runtime_source_scope.py\"\n    path = root / name\n    raw = subprocess.check_output([\"git\", \"--no-replace-objects\", \"-C\", str(root),\n                                   \"show\", expected + \":\" + name], timeout=20,\n        env=dict(os.environ, GIT_NO_LAZY_FETCH=\"1\", GIT_OPTIONAL_LOCKS=\"0\", GIT_NO_REPLACE_OBJECTS=\"1\"))\n    if not 0 < len(raw) <= 512 << 10:\n        raise RuntimeError(\"current Runtime scope helper exceeds its source bound\")\n    descriptors = []\n    try:\n        descriptors.append(os.open(\"/\", os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW | os.O_CLOEXEC))\n        for component in root.parts[1:]:\n            descriptors.append(os.open(component, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW | os.O_CLOEXEC,\n                                       dir_fd=descriptors[-1]))\n        descriptors.append(os.open(\"tests\", os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW | os.O_CLOEXEC,\n                                   dir_fd=descriptors[-1]))\n        parent_before = os.fstat(descriptors[-1])\n        descriptors.append(os.open(path.name, os.O_RDONLY | os.O_NOFOLLOW | os.O_CLOEXEC | os.O_NONBLOCK,\n                                   dir_fd=descriptors[-1]))\n        before = os.fstat(descriptors[-1])\n        actual = bytearray()\n        while len(actual) <= len(raw):\n            part = os.read(descriptors[-1], min(65536, len(raw) + 1 - len(actual)))\n            if not part:\n                break\n            actual.extend(part)\n        after = os.fstat(descriptors[-1])\n        parent_after = os.fstat(descriptors[-2])\n        stamp = lambda item: (item.st_dev, item.st_ino, item.st_mode, item.st_uid, item.st_gid,\n                              item.st_nlink, item.st_size, item.st_mtime_ns, item.st_ctime_ns)\n        if not (before.st_mode & 0o170000 == 0o100000 and before.st_mode & 0o7777 == 0o644\n                and before.st_nlink == 1 and bytes(actual) == raw\n                and stamp(before) == stamp(after) and stamp(parent_before) == stamp(parent_after)\n                and stamp(path.lstat()) == stamp(before)):\n            raise RuntimeError(\"current Runtime scope helper differs from its captured Git source\")\n    finally:\n        for descriptor in reversed(descriptors):\n            os.close(descriptor)\n    spec = importlib.util.spec_from_file_location(\"hia_current_runtime_source_scope\", path)\n    module = importlib.util.module_from_spec(spec)\n    exec(compile(raw, str(path), \"exec\"), module.__dict__)\n    return module.SourceScope.capture(root, expected)",
+          "before": "def load(root, name, expected):\n    path = root / \"tests\" / name\n    raw = subprocess.check_output([\"git\", \"--no-replace-objects\", \"-C\", str(root),\n                                   \"show\", expected + \":tests/\" + name])\n    require(path.read_bytes() == raw, \"selected Runtime dependency differs: \" + name)\n    spec = importlib.util.spec_from_file_location(name.removesuffix(\".py\"), path)\n    module = importlib.util.module_from_spec(spec)\n    exec(compile(raw, str(path), \"exec\"), module.__dict__)\n    return module",
+          "count": 1
+        },
+        {
+          "after": "        runtime_scope = capture_current_runtime(runtime, args.expected_runtime_source)\n        report[\"runtime_source_scope\"] = runtime_scope.binding\n        rust = load(runtime, ",
+          "before": "        rust = load(runtime, ",
+          "count": 1
+        },
+        {
+          "after": "runtime_scope.load(\"",
+          "before": "load(runtime, \"",
+          "count": 5
+        },
+        {
+          "after": "        rust = runtime_scope.load(\"hia_current_rust_native_acceptance.py\")\n",
+          "before": "        rust = runtime_scope.load(\"hia_current_rust_native_acceptance.py\", args.expected_runtime_source)\n",
+          "count": 1
+        },
+        {
+          "after": "        common = runtime_scope.load(\"hia_native_helper_mcp_integration.py\")\n",
+          "before": "        common = runtime_scope.load(\"hia_native_helper_mcp_integration.py\", args.expected_runtime_source)\n",
+          "count": 1
+        },
+        {
+          "after": "        original = runtime_scope.load(\"hia_current_native_campaign.py\")\n",
+          "before": "        original = runtime_scope.load(\"hia_current_native_campaign.py\", args.expected_runtime_source)\n",
+          "count": 1
+        },
+        {
+          "after": "        consumer = runtime_scope.load(\"hia_current_native_acceptance.py\")\n",
+          "before": "        consumer = runtime_scope.load(\"hia_current_native_acceptance.py\", args.expected_runtime_source)\n",
+          "count": 1
+        },
+        {
+          "after": "        public = runtime_scope.load(\"hia_installed_public_jobs_integration.py\")\n",
+          "before": "        public = runtime_scope.load(\"hia_installed_public_jobs_integration.py\", args.expected_runtime_source)\n",
+          "count": 1
+        },
+        {
+          "after": "        report[\"sources\"] = {\"runtime\": runtime_scope.identity,\n                             \"hepta\": common.source_identity(source, args.expected_hepta_source)}\n        snapshots = {\"runtime\": runtime_scope.inventory,\n                     \"hepta\": rust.checkout_inventory(source, args.expected_hepta_source, public.ordinary)}\n        inventory_raw = rust.encoded({\"runtime_selected_scope\": runtime_scope.binding,\n                                      \"hepta_complete_inventory\": snapshots[\"hepta\"]}) + b\"\\n\"\n        (output / \"declared-source-scopes.json\").write_bytes(inventory_raw)\n        report[\"declared_source_scopes\"] = pin(inventory_raw)",
+          "before": "        report[\"sources\"] = {name: common.source_identity(root, head) for name, root, head in (\n            (\"runtime\", runtime, args.expected_runtime_source), (\"hepta\", source, args.expected_hepta_source))}\n        snapshots = {name: rust.checkout_inventory(root, head, public.ordinary) for name, root, head in (\n            (\"runtime\", runtime, args.expected_runtime_source), (\"hepta\", source, args.expected_hepta_source))}\n        inventory_raw = rust.encoded(snapshots) + b\"\\n\"\n        (output / \"complete-source-inventory.json\").write_bytes(inventory_raw)\n        report[\"complete_source_inventory\"] = pin(inventory_raw)",
+          "count": 1
+        },
+        {
+          "after": "        require(runtime_scope.verify() == report[\"runtime_source_scope\"],\n                \"selected Runtime execution-source bytes, modes or physical custody changed\")\n        require(rust.checkout_inventory(source, args.expected_hepta_source, public.ordinary) == snapshots[\"hepta\"],\n                \"complete Hepta source bytes, modes or physical custody changed\")",
+          "before": "        for name, root, head in ((\"runtime\", runtime, args.expected_runtime_source),\n                                 (\"hepta\", source, args.expected_hepta_source)):\n            require(rust.checkout_inventory(root, head, public.ordinary) == snapshots[name],\n                    \"complete source bytes, modes or physical custody changed: \" + name)",
+          "count": 1
+        },
+        {
+          "after": "def rust_result(value, sources, parent_pin, release_pin):\n    required = {\"same_sources_private_rust_release_cold_package_and_installation\",\n        \"original_eleven_tool_scenario_with_rollback_after_rust_restart\",\n        \"original_responses_recovered_without_new_or_rewritten_jobs\",\n        \"final_complete_sources_and_installation_unchanged\"}\n    claims = {\"actual_rust_mcp_entry\", \"all_eleven_native_hia_tools\",\n              \"rollback_after_rust_restart\", \"original_request_recovery\"}\n    require(type(value) is dict and value.get(\"schema\") == \"hepta.runtime.current-rust-native-installed-consumer.v1\"\n            and value.get(\"status\") == \"PASS\" and value.get(\"cleanup_errors\") == []\n            and value.get(\"sources\") == sources and set(value.get(\"checks\", {})) == required\n            and all(value[\"checks\"][name] is True for name in required)\n            and all(value.get(\"claims\", {}).get(name) is True for name in claims)\n            and {key: value.get(\"parent\", {}).get(key) for key in (\"bytes\", \"sha256\")} == parent_pin\n            and {key: value.get(\"private_rust_release\", {}).get(\"manifest\", {}).get(key)\n                 for key in (\"bytes\", \"sha256\")} == release_pin,\n            \"the complete Rust/native consumer did not qualify the same installation and release\")\n\n\ndef current_rust_result(value, sources, parent_pin, release_pin):\n    required = {\"same_sources_private_rust_release_cold_package_and_installation\",\n        \"original_eleven_tool_scenario_with_rollback_after_rust_restart\",\n        \"original_responses_recovered_without_new_or_rewritten_jobs\",\n        \"final_declared_source_scopes_and_installation_unchanged\"}\n    claims = {\"actual_rust_mcp_entry\", \"all_eleven_native_hia_tools\",\n              \"rollback_after_rust_restart\", \"original_request_recovery\"}\n    require(type(value) is dict and value.get(\"schema\") == \"hepta.runtime.current-rust-native-installed-consumer.v2\"\n            and value.get(\"status\") == \"PASS\" and value.get(\"cleanup_errors\") == []\n            and type(value.get(\"runtime_source_scope\")) is dict\n            and value[\"runtime_source_scope\"].get(\"schema\") == \"hepta.runtime.current-runtime-source-scope.v1\"\n            and value[\"runtime_source_scope\"].get(\"profile\") == \"current-native-observer-execution-closure-v1\"\n            and value[\"runtime_source_scope\"].get(\"whole_runtime_physical_inventory\") is False\n            and value.get(\"sources\") == sources and set(value.get(\"checks\", {})) == required\n            and all(value[\"checks\"][name] is True for name in required)\n            and all(value.get(\"claims\", {}).get(name) is True for name in claims)\n            and {key: value.get(\"parent\", {}).get(key) for key in (\"bytes\", \"sha256\")} == parent_pin\n            and {key: value.get(\"private_rust_release\", {}).get(\"manifest\", {}).get(key)\n                 for key in (\"bytes\", \"sha256\")} == release_pin,\n            \"the complete Rust/native consumer did not qualify the same installation and release\")",
+          "before": "def rust_result(value, sources, parent_pin, release_pin):\n    required = {\"same_sources_private_rust_release_cold_package_and_installation\",\n        \"original_eleven_tool_scenario_with_rollback_after_rust_restart\",\n        \"original_responses_recovered_without_new_or_rewritten_jobs\",\n        \"final_complete_sources_and_installation_unchanged\"}\n    claims = {\"actual_rust_mcp_entry\", \"all_eleven_native_hia_tools\",\n              \"rollback_after_rust_restart\", \"original_request_recovery\"}\n    require(type(value) is dict and value.get(\"schema\") == \"hepta.runtime.current-rust-native-installed-consumer.v1\"\n            and value.get(\"status\") == \"PASS\" and value.get(\"cleanup_errors\") == []\n            and value.get(\"sources\") == sources and set(value.get(\"checks\", {})) == required\n            and all(value[\"checks\"][name] is True for name in required)\n            and all(value.get(\"claims\", {}).get(name) is True for name in claims)\n            and {key: value.get(\"parent\", {}).get(key) for key in (\"bytes\", \"sha256\")} == parent_pin\n            and {key: value.get(\"private_rust_release\", {}).get(\"manifest\", {}).get(key)\n                 for key in (\"bytes\", \"sha256\")} == release_pin,\n            \"the complete Rust/native consumer did not qualify the same installation and release\")",
+          "count": 1
+        },
+        {
+          "after": "                current_rust_result(actual, report[\"sources\"], report[\"parent_acceptance\"], pin(manifest_raw))",
+          "before": "                rust_result(actual, report[\"sources\"], report[\"parent_acceptance\"], pin(manifest_raw))",
+          "count": 1
+        },
+        {
+          "after": "            actual = rust.strict_json(raw)\n            require(actual.get(\"runtime_source_scope\") == report[\"runtime_source_scope\"],\n                    \"child selected Runtime execution-source closure differs\")\n",
+          "before": "            actual = rust.strict_json(raw)\n",
+          "count": 1
+        },
+        {
+          "after": "terminal_declared_source_scopes_parent_and_release_unchanged",
+          "before": "terminal_sources_parent_and_release_unchanged",
+          "count": 1
+        }
+      ]
+    }
+  },
+  "helper": {
+    "bytes": 29006,
+    "git_blob": "04a9648c4572ae63458d63c3e1a0d7b235dad21e",
+    "sha256": "7287f4bbadbfa1215824954cf10c12a73ace721b65bfa84c4d98a316ed98146d"
+  },
+  "native_qualified": false,
+  "runtime_scope": "selected execution and release inputs only; complete Git metadata",
+  "schema": "runtime.current-source-scope-source-relation.v1"
+}
