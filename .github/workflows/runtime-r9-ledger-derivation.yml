@@ -1,0 +1,46 @@
+name: Runtime R9 frozen ledger derivation
+
+on:
+  push:
+    branches:
+      - 'evidence/runtime-r9-ledger-derivation-20261204-a0c846c577cc-v1'
+
+permissions:
+  contents: read
+
+jobs:
+  data-projection:
+    name: Original REA data projection and immutable source controls
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Checkout exact private preparation inputs
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+          ref: ${{ github.sha }}
+          path: preparation
+
+      - name: Checkout exact unchanged race-fix product
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+          ref: 7e85dbfa7aff2c99fad1c2cb31ea9f7c9ee9d9d7
+          path: product
+
+      - name: Derive and independently read the new ledger with original code
+        run: |
+          python3 -B preparation/.github/scripts/runtime_r9_ledger_derivation.py \
+            --repo product \
+            --output "$RUNNER_TEMP/runtime-r9-ledger-derivation" \
+            --proposal preparation/.github/evidence/runtime-r9-candidate-ledger.json \
+            --command-identities preparation/.github/evidence/runtime-r9-original-command-identities.json
+
+      - name: Preserve complete original streams and source projections
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: runtime-r9-ledger-derivation-${{ github.sha }}
+          path: ${{ runner.temp }}/runtime-r9-ledger-derivation/
+          if-no-files-found: error
+          retention-days: 14
