@@ -1,0 +1,157 @@
+class MaterializationInputs:
+    """Hold the existing constructor directories; never create or repair them.
+
+    The original admission has completed before this guard is constructed.
+    Only the original later constructor's existing-directory branch is
+    admissible during overlap. Every complete file is physically reopened;
+    these pins are guards, never reader return-value caches.
+    """
+    def __init__(self, output, report, deadline, record):
+        self.deadline, self.directories, self.record = deadline, {}, record
+        self.record.update(schema="hepta.runtime.original-materialization-existing-inputs.v1",
+                           directories={}, files={}, complete_before=False)
+        try:
+            for name in ("", "build", "build/bootstrap"):
+                remaining(deadline)
+                directory = Directory(Path(output) / name)
+                self.directories[name] = directory
+                stamp = list(identity(os.fstat(directory.fd)))
+                require(stat.S_ISDIR(stamp[2]), "existing constructor input is not a directory")
+                self.record["directories"][name] = stamp
+            for name in ("bootstrap.json", "B1.image.bin", "B2.image.bin", "B3.image.bin"):
+                expected = report.get("compiler_bootstrap_sha256" if name == "bootstrap.json"
+                                      else "compiler_image_sha256")
+                require(type(expected) is str and len(expected) == 64
+                        and all(letter in "0123456789abcdef" for letter in expected),
+                        "original admitted bootstrap digest is required")
+                row = self.file(name)
+                require(row["pin"]["sha256"] == expected,
+                        "existing constructor input differs from original admission")
+                self.record["files"][name] = row
+            self.verify()
+            self.record["complete_before"] = True
+        except BaseException:
+            try:
+                self.close()
+            except BaseException as error:
+                self.record.setdefault("additional_errors", []).append(failure(error))
+            raise
+
+    def file(self, name):
+        remaining(self.deadline)
+        directory = self.directories["build/bootstrap"]
+        before = identity(os.stat(name, dir_fd=directory.fd, follow_symlinks=False))
+        raw = directory.read(name, limit=1 << 20)
+        require(identity(os.stat(name, dir_fd=directory.fd, follow_symlinks=False)) == before,
+                "existing bootstrap file changed around its complete read")
+        return {"identity": list(before), "pin": pin(raw)}
+
+    def verify(self):
+        remaining(self.deadline)
+        for name, directory in self.directories.items():
+            directory.verify()
+            require(list(identity(os.fstat(directory.fd))) == self.record["directories"][name]
+                    and list(identity(os.stat(directory.path, follow_symlinks=False)))
+                        == self.record["directories"][name],
+                    "existing constructor directory changed during overlap")
+        for name, expected in self.record["files"].items():
+            require(self.file(name) == expected,
+                    "complete constructor input bytes or identity changed during overlap")
+        remaining(self.deadline)
+
+    def close(self):
+        errors = []
+        for directory in reversed(list(self.directories.values())):
+            try:
+                directory.close()
+            except BaseException as error:
+                errors.append(error)
+        if errors:
+            raise errors[0]
+
+
+class ReaderExitFailure(BaseException):
+    """An owned worker failure must not look like a recoverable file OSError."""
+
+
+@contextmanager
+def reader_exit_during_materialization(owner, children):
+    """Notice only these pidfd-owned readers while the parent performs work.
+
+    WNOWAIT is deliberate: original NativeBuild validation runs Git children,
+    whose Popen waiters retain their own exit status. This handler neither
+    reaps those children nor replaces any of the eight original Owner methods.
+    A failed reader raises at Python signal dispatch; the enclosing original
+    helper immediately enters its single shared cleanup on unwinding.
+    """
+    require(hasattr(os, "P_PIDFD") and hasattr(os, "WNOWAIT"),
+            "overlap requires non-reaping pidfd exit observation")
+    blocked = signal.pthread_sigmask(signal.SIG_BLOCK, {signal.SIGCHLD})
+    previous = signal.getsignal(signal.SIGCHLD)
+    installed, first = False, None
+    observed, checking, pending, failed = set(), False, False, None
+
+    def check(signum=None, frame=None):
+        nonlocal checking, pending, failed
+        if failed is not None:
+            # A second SIGCHLD must not interrupt the original temporary-file
+            # cleanup already unwinding from the first failed reader. Explicit
+            # boundary checks still re-raise if a caller swallowed that error.
+            if signum is None:
+                raise failed
+            return
+        if checking:
+            pending = True
+            return
+        checking = True
+        try:
+            while True:
+                pending = False
+                for group, child in children.items():
+                    descriptor = owner.direct_pidfds[child.pid]
+                    result = os.waitid(os.P_PIDFD, descriptor, os.WEXITED | os.WNOHANG | os.WNOWAIT)
+                    if result is None:
+                        continue
+                    require(result.si_pid == child.pid, "pidfd exit observer returned another process")
+                    if child.pid not in observed:
+                        owner.events.append({"kind": "reader_exit_observed_without_reaping",
+                                             "reader_group": group, "pid": child.pid,
+                                             "si_code": result.si_code, "si_status": result.si_status,
+                                             "at_ns": time.monotonic_ns()})
+                        observed.add(child.pid)
+                    if result.si_code != os.CLD_EXITED or result.si_status != 0:
+                        failed = ReaderExitFailure("reader " + group + " failed during parent materialization: "
+                                                   + str(result.si_code) + ":" + str(result.si_status))
+                        raise failed
+                if not pending:
+                    break
+        finally:
+            checking = False
+
+    try:
+        require(previous == signal.SIG_DFL and signal.SIGCHLD not in blocked,
+                "overlap cannot replace another child observer or blocked SIGCHLD")
+        signal.signal(signal.SIGCHLD, check)
+        installed = True
+        signal.pthread_sigmask(signal.SIG_SETMASK, blocked)
+        check()
+        yield
+        check()
+    except BaseException as error:
+        first = error
+        raise
+    finally:
+        # Close the install/restore signal windows, including a failed check()
+        # before the caller's body is entered. Retain the first original error.
+        signal.pthread_sigmask(signal.SIG_BLOCK, {signal.SIGCHLD})
+        try:
+            if installed:
+                signal.signal(signal.SIGCHLD, previous)
+        except BaseException as error:
+            if first is None:
+                raise
+            owner.events.append({"kind": "additional_child_handler_restore_error", **failure(error)})
+        finally:
+            signal.pthread_sigmask(signal.SIG_SETMASK, blocked)
+
+

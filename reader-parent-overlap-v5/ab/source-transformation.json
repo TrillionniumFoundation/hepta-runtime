@@ -1,0 +1,183 @@
+{
+  "base_candidate": "2ed60e86a4b3c8c3808422c76d9bcfd10cfede7f",
+  "budgets": {
+    "job_minutes": 45,
+    "one_result_bytes": 67108864,
+    "parallel": 600,
+    "serial": 600,
+    "single_shared_cleanup": 3,
+    "total_result_bytes": 134217728
+  },
+  "files": {
+    "ab-manifest.json": {
+      "after": {
+        "bytes": 1393,
+        "git_blob": "d2e4aa20a3ececacb94558ef2d07d48fc18ef0cf",
+        "sha256": "92f7c671413ef22be413ab860a708a5ad9b259d7425a0f16ff108578250969af"
+      },
+      "before": {
+        "bytes": 1349,
+        "git_blob": "f78862db2e76531f5975a3136c98d2de65313c19",
+        "sha256": "b33e3c789c0d43194f06e27ed7b6f428082f1ff1db18c526a99f17523665132d"
+      }
+    },
+    "all_tests.py": {
+      "after": {
+        "bytes": 597,
+        "git_blob": "27e0536f1d3b3e5fb4a736d4e6ac6b4b39516816",
+        "sha256": "09ce4a94cf2961ed0b36bf0ddc26c5231e9f5c38f6d29df23c6bc682fdeaabd9"
+      },
+      "before": {
+        "bytes": 543,
+        "git_blob": "385248376c2aa8a65c4b96856c44d4114ee4bb32",
+        "sha256": "25c797a3151098c09db9419c4d2879159f77968f03b59bcea22eb85773a68252"
+      },
+      "edits": [
+        {
+          "after": "(\"test_parallel_reader\", \"test_reader_profile\", \"test_parent_overlap\", \"test_parent_overlap_profile\")",
+          "before": "(\"test_parallel_reader\", \"test_reader_profile\")"
+        }
+      ]
+    },
+    "observe_ab.py": {
+      "after": {
+        "bytes": 18613,
+        "git_blob": "299160960d1ba69e294604a34181ab18b4c13118",
+        "sha256": "12da3352deb24315cd558b8baa3167c44cdc87c3051cc671b7ceda141ae8c839"
+      },
+      "before": {
+        "bytes": 18211,
+        "git_blob": "3ab5ccc56bed8e89c47447e63496bc911e8cd6d7",
+        "sha256": "1303c44e8285b1ae8fe33e2639dddb4c7fa93f21d0ea5f170a92eb6336a5399d"
+      },
+      "edits": [
+        {
+          "after": "    parser.add_argument(\"--parent-overlap\", action=\"store_true\")\n    parser.add_argument(\"--evidence\", type=Path, required=True)\n",
+          "before": "    parser.add_argument(\"--evidence\", type=Path, required=True)\n"
+        },
+        {
+          "after": "    args = parser.parse_args()\n    require(not args.parent_overlap or args.mode == \"parallel\",\n            \"parent overlap requires the explicit parallel diagnostic arm\")\n",
+          "before": "    args = parser.parse_args()\n"
+        },
+        {
+          "after": "              \"mode\": args.mode, \"parent_materialization_overlap\": args.parent_overlap,\n              \"diagnostic_seconds\": SECONDS, \"cleanup_seconds\": 3,\n",
+          "before": "              \"mode\": args.mode, \"diagnostic_seconds\": SECONDS, \"cleanup_seconds\": 3,\n"
+        },
+        {
+          "after": "                        and previous[\"mode\"] == \"serial\" and previous[\"selected_entry_returncode\"] == 0\n                        and previous[\"parent_materialization_overlap\"] is False\n",
+          "before": "                        and previous[\"mode\"] == \"serial\" and previous[\"selected_entry_returncode\"] == 0\n"
+        },
+        {
+          "after": "            evidence.path / \"reader-execution\", deadline, args.mode,\n            parent_overlap=args.parent_overlap)\n",
+          "before": "            evidence.path / \"reader-execution\", deadline, args.mode)\n"
+        }
+      ]
+    },
+    "reader_ab_workflow.yml": {
+      "after": {
+        "bytes": 5906,
+        "git_blob": "b301e2ee1da3b10539aef938e7de913885204794",
+        "sha256": "67a8b4f019b159623515f3c2f0bc0d8b9a360e743607f1eb9b5fd131b38889a5"
+      },
+      "before": {
+        "bytes": 5889,
+        "git_blob": "113db57dd9df24e2ade0c70a2cf404d31a05e24e",
+        "sha256": "552672907c6d506167d6f6247ef5c985b75cced1bf72ffe44f745a4b186a658b"
+      },
+      "edits": [
+        {
+          "after": "evidence/hia-r8-original-reader-pair-ab-20261204-a0c846c577cc-v5",
+          "before": "evidence/hia-r8-original-reader-pair-ab-20261204-a0c846c577cc-v4"
+        },
+        {
+          "after": "--mode parallel --parent-overlap --evidence \"$RUNNER_TEMP/hia-r8-reader-parallel\"",
+          "before": "--mode parallel --evidence \"$RUNNER_TEMP/hia-r8-reader-parallel\""
+        },
+        {
+          "after": "--manifest-sha256 92f7c671413ef22be413ab860a708a5ad9b259d7425a0f16ff108578250969af\n      - name: Execute the same complete readers",
+          "before": "--manifest-sha256 b33e3c789c0d43194f06e27ed7b6f428082f1ff1db18c526a99f17523665132d\n      - name: Execute the same complete readers"
+        },
+        {
+          "after": "--manifest-sha256 92f7c671413ef22be413ab860a708a5ad9b259d7425a0f16ff108578250969af\n      - name: Retain complete values",
+          "before": "--manifest-sha256 b33e3c789c0d43194f06e27ed7b6f428082f1ff1db18c526a99f17523665132d\n      - name: Retain complete values"
+        }
+      ]
+    },
+    "reader_profile.py": {
+      "after": {
+        "bytes": 10657,
+        "git_blob": "22a823122a8cb0589d624fa3ee82ae235cf62349",
+        "sha256": "9f2566b873d29490782bbf7e7cfeafd40ba1831502849c04f15bfebf5830779f"
+      },
+      "before": {
+        "bytes": 10000,
+        "git_blob": "5fe7de8e5f0df8644715b9c67174c2b0d1f48298",
+        "sha256": "cc3fb5bdac9656b9e3ebdd6978212d8d1a28f1b54482ac6879dff3b4c0f052c0"
+      },
+      "edits": [
+        {
+          "after": "    def __init__(self, entry, arguments, source, preparation, plan_raw, evidence, deadline, mode, *, parent_overlap=False):\n",
+          "before": "    def __init__(self, entry, arguments, source, preparation, plan_raw, evidence, deadline, mode):\n"
+        },
+        {
+          "after": "        self.deadline, self.mode, self.calls = deadline, mode, 0\n        readers.require(type(parent_overlap) is bool and (not parent_overlap or mode == \"parallel\"),\n                        \"parent overlap requires the explicit two-reader mode\")\n        self.parent_overlap = parent_overlap\n",
+          "before": "        self.deadline, self.mode, self.calls = deadline, mode, 0\n"
+        },
+        {
+          "after": "                    self.preparation.Owner, self.owner_raw, mode=self.mode,\n                    **({\"parent_overlap\": True} if self.parent_overlap else {}))\n",
+          "before": "                    self.preparation.Owner, self.owner_raw, mode=self.mode)\n"
+        },
+        {
+          "after": "def selected_main(module, original_source, plan_raw, directory, evidence, deadline, mode, *, parent_overlap=False):\n",
+          "before": "def selected_main(module, original_source, plan_raw, directory, evidence, deadline, mode):\n"
+        },
+        {
+          "after": "    readers.require(type(parent_overlap) is bool and (not parent_overlap or mode == \"parallel\"),\n                    \"parent overlap requires the explicit two-reader mode\")\n    raw, transformation = transformed_main(original_source)\n    transformation[\"parent_materialization_overlap\"] = parent_overlap\n",
+          "before": "    raw, transformation = transformed_main(original_source)\n"
+        },
+        {
+          "after": "        binding = Binding(entry, arguments, source, preparation, plan_raw, evidence, deadline, mode,\n                          parent_overlap=parent_overlap)\n",
+          "before": "        binding = Binding(entry, arguments, source, preparation, plan_raw, evidence, deadline, mode)\n"
+        }
+      ]
+    },
+    "run_controls_all.py": {
+      "after": {
+        "bytes": 4256,
+        "git_blob": "197aa1c5a9e43bae3e93e85650a679121319c00e",
+        "sha256": "7be77fb2c40aa235de32793442f659b81f530aa22165b20a7d21e82d507023af"
+      },
+      "before": {
+        "bytes": 4127,
+        "git_blob": "15bbd5c21433ac9353c7a5fbe37efdfef79b26e0",
+        "sha256": "ea7635e01835c6aecadcf0906d218532253946e82d77e011bba142d82cfa7ca6"
+      },
+      "edits": [
+        {
+          "after": "         \"frozen_hia_native_directory_service_build.py\", \"frozen_hia_native_workdir_service_build.py\",\n         \"test_parent_overlap.py\", \"test_parent_overlap_profile.py\")",
+          "before": "         \"frozen_hia_native_directory_service_build.py\", \"frozen_hia_native_workdir_service_build.py\")"
+        },
+        {
+          "after": "(\"test_parallel_reader.py\", \"test_reader_profile.py\", \"test_parent_overlap.py\", \"test_parent_overlap_profile.py\")]",
+          "before": "(\"test_parallel_reader.py\", \"test_reader_profile.py\")]"
+        }
+      ]
+    }
+  },
+  "helper": {
+    "bytes": 64081,
+    "git_blob": "b555432dd472c77e385b5acd8cad28bc50cee978",
+    "sha256": "699e5e5f3d179e199a9189e9b4e4ddf16d2606dcd43e19307912f9393c4bdd25"
+  },
+  "helper_whole_inverse": {
+    "bytes": 17365,
+    "git_blob": "249824590e8a721a2b3399a5a29395ec0f98ba0b",
+    "sha256": "79602b22006435af0b7af13f388ba071f525e0e43dab060e4041ff9ffc52d1c9"
+  },
+  "original52_tests_unchanged": true,
+  "original900_qualified": false,
+  "plan_and_owner_unchanged": true,
+  "r9_owner_qualified": false,
+  "schema": "runtime.r8-reader-parent-overlap-ab-source.v1",
+  "status": "NOT_RUN_NOT_PUBLISHED"
+}

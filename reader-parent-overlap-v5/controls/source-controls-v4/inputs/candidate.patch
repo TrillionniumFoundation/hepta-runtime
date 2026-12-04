@@ -1,0 +1,308 @@
+--- V4/parallel_reader.py
++++ candidate/parallel_reader.py
+@@ -559,7 +559,7 @@
+             signal.signal(signum, handler)
+ 
+ 
+-def execute_group(program, group, output, report, directory, deadline):
++def execute_group(program, group, output, report, directory, deadline, *, boundary_check=None):
+     record = Recording(directory, group, program.indexes(group), deadline)
+     result = {"schema": "hepta.runtime.original-reader-group.v1", "status": "HOLD",
+               "group": group, "identity": process_identity(os.getpid()),
+@@ -567,7 +567,16 @@
+               "deadline_monotonic": deadline, "input_report": pin(encoded(report))}
+     first = None
+     try:
+-        function, generated = program.compile_group(group, record.begin, record.end, record.call)
++        begin, end = record.begin, record.end
++        if boundary_check is not None:
++            require(group == "serial_materialization", "child-exit check is parent-materialization-only")
++            def begin(index):
++                boundary_check()
++                record.begin(index)
++            def end(index):
++                record.end(index)
++                boundary_check()
++        function, generated = program.compile_group(group, begin, end, record.call)
+         result["generated"] = generated
+         if group in (*GROUPS, "readers_serial"):
+             with ReadOnlyCalls():
+@@ -611,6 +620,178 @@
+     return result
+ 
+ 
++class MaterializationInputs:
++    """Hold the existing constructor directories; never create or repair them.
++
++    The original admission has completed before this guard is constructed.
++    Only the original later constructor's existing-directory branch is
++    admissible during overlap. Every complete file is physically reopened;
++    these pins are guards, never reader return-value caches.
++    """
++    def __init__(self, output, report, deadline, record):
++        self.deadline, self.directories, self.record = deadline, {}, record
++        self.record.update(schema="hepta.runtime.original-materialization-existing-inputs.v1",
++                           directories={}, files={}, complete_before=False)
++        try:
++            for name in ("", "build", "build/bootstrap"):
++                remaining(deadline)
++                directory = Directory(Path(output) / name)
++                self.directories[name] = directory
++                stamp = list(identity(os.fstat(directory.fd)))
++                require(stat.S_ISDIR(stamp[2]), "existing constructor input is not a directory")
++                self.record["directories"][name] = stamp
++            for name in ("bootstrap.json", "B1.image.bin", "B2.image.bin", "B3.image.bin"):
++                expected = report.get("compiler_bootstrap_sha256" if name == "bootstrap.json"
++                                      else "compiler_image_sha256")
++                require(type(expected) is str and len(expected) == 64
++                        and all(letter in "0123456789abcdef" for letter in expected),
++                        "original admitted bootstrap digest is required")
++                row = self.file(name)
++                require(row["pin"]["sha256"] == expected,
++                        "existing constructor input differs from original admission")
++                self.record["files"][name] = row
++            self.verify()
++            self.record["complete_before"] = True
++        except BaseException:
++            try:
++                self.close()
++            except BaseException as error:
++                self.record.setdefault("additional_errors", []).append(failure(error))
++            raise
++
++    def file(self, name):
++        remaining(self.deadline)
++        directory = self.directories["build/bootstrap"]
++        before = identity(os.stat(name, dir_fd=directory.fd, follow_symlinks=False))
++        raw = directory.read(name, limit=1 << 20)
++        require(identity(os.stat(name, dir_fd=directory.fd, follow_symlinks=False)) == before,
++                "existing bootstrap file changed around its complete read")
++        return {"identity": list(before), "pin": pin(raw)}
++
++    def verify(self):
++        remaining(self.deadline)
++        for name, directory in self.directories.items():
++            directory.verify()
++            require(list(identity(os.fstat(directory.fd))) == self.record["directories"][name]
++                    and list(identity(os.stat(directory.path, follow_symlinks=False)))
++                        == self.record["directories"][name],
++                    "existing constructor directory changed during overlap")
++        for name, expected in self.record["files"].items():
++            require(self.file(name) == expected,
++                    "complete constructor input bytes or identity changed during overlap")
++        remaining(self.deadline)
++
++    def close(self):
++        errors = []
++        for directory in reversed(list(self.directories.values())):
++            try:
++                directory.close()
++            except BaseException as error:
++                errors.append(error)
++        if errors:
++            raise errors[0]
++
++
++class ReaderExitFailure(BaseException):
++    """An owned worker failure must not look like a recoverable file OSError."""
++
++
++@contextmanager
++def reader_exit_during_materialization(owner, children):
++    """Notice only these pidfd-owned readers while the parent performs work.
++
++    WNOWAIT is deliberate: original NativeBuild validation runs Git children,
++    whose Popen waiters retain their own exit status. This handler neither
++    reaps those children nor replaces any of the eight original Owner methods.
++    A failed reader raises at Python signal dispatch; the enclosing original
++    helper immediately enters its single shared cleanup on unwinding.
++    """
++    require(hasattr(os, "P_PIDFD") and hasattr(os, "WNOWAIT"),
++            "overlap requires non-reaping pidfd exit observation")
++    blocked = signal.pthread_sigmask(signal.SIG_BLOCK, {signal.SIGCHLD})
++    previous = signal.getsignal(signal.SIGCHLD)
++    installed, first = False, None
++    observed, checking, pending, failed = set(), False, False, None
++
++    def check(signum=None, frame=None):
++        nonlocal checking, pending, failed
++        if failed is not None:
++            # A second SIGCHLD must not interrupt the original temporary-file
++            # cleanup already unwinding from the first failed reader. Explicit
++            # boundary checks still re-raise if a caller swallowed that error.
++            if signum is None:
++                raise failed
++            return
++        if checking:
++            pending = True
++            return
++        checking = True
++        try:
++            while True:
++                pending = False
++                for group, child in children.items():
++                    descriptor = owner.direct_pidfds[child.pid]
++                    result = os.waitid(os.P_PIDFD, descriptor, os.WEXITED | os.WNOHANG | os.WNOWAIT)
++                    if result is None:
++                        continue
++                    require(result.si_pid == child.pid, "pidfd exit observer returned another process")
++                    if child.pid not in observed:
++                        owner.events.append({"kind": "reader_exit_observed_without_reaping",
++                                             "reader_group": group, "pid": child.pid,
++                                             "si_code": result.si_code, "si_status": result.si_status,
++                                             "at_ns": time.monotonic_ns()})
++                        observed.add(child.pid)
++                    if result.si_code != os.CLD_EXITED or result.si_status != 0:
++                        failed = ReaderExitFailure("reader " + group + " failed during parent materialization: "
++                                                   + str(result.si_code) + ":" + str(result.si_status))
++                        active = sys.exception()
++                        if signum is not None and active is not None:
++                            # Preserve a parent exception already being saved or
++                            # unwound. If its caller handles it, the next exact
++                            # statement boundary still refuses the failed child.
++                            owner.events.append({"kind": "reader_exit_deferred_for_active_parent_exception",
++                                                 "reader_group": group, "pid": child.pid,
++                                                 "parent_error_type": type(active).__name__,
++                                                 "parent_error_message": str(active),
++                                                 "at_ns": time.monotonic_ns()})
++                            return
++                        raise failed
++                if not pending:
++                    break
++        finally:
++            checking = False
++
++    try:
++        require(previous == signal.SIG_DFL and signal.SIGCHLD not in blocked,
++                "overlap cannot replace another child observer or blocked SIGCHLD")
++        signal.signal(signal.SIGCHLD, check)
++        installed = True
++        signal.pthread_sigmask(signal.SIG_SETMASK, blocked)
++        check()
++        yield check
++        check()
++    except BaseException as error:
++        first = error
++        raise
++    finally:
++        # Close the install/restore signal windows, including a failed check()
++        # before the caller's body is entered. Retain the first original error.
++        restoration_errors = []
++        actions = [("block_restore_window", lambda: signal.pthread_sigmask(signal.SIG_BLOCK, {signal.SIGCHLD}))]
++        if installed:
++            actions.append(("restore_handler", lambda: signal.signal(signal.SIGCHLD, previous)))
++        actions.append(("restore_mask", lambda: signal.pthread_sigmask(signal.SIG_SETMASK, blocked)))
++        for boundary, action in actions:
++            try:
++                action()
++            except BaseException as error:
++                restoration_errors.append(error)
++                owner.events.append({"kind": "additional_child_handler_restore_error",
++                                     "boundary": boundary, **failure(error)})
++        if first is None and restoration_errors:
++            raise restoration_errors[0]
++
++
+ class ForkChild:
+     def __init__(self, pid):
+         self.pid, self.returncode = pid, None
+@@ -630,7 +811,7 @@
+     return json.loads(raw)
+ 
+ 
+-def run_children(program, groups, output, report, directories, deadline, owner, outcome):
++def run_children(program, groups, output, report, directories, deadline, owner, outcome, *, during_readers=None):
+     children, readiness, descriptors = {}, {}, set()
+     def owned_pipe():
+         pair = os.pipe2(os.O_CLOEXEC)
+@@ -730,6 +911,10 @@
+         for _, go_w in readiness.values():
+             require(os.write(go_w, b"G") == 1, "child was not released")
+             close(go_w)
++        if during_readers is not None:
++            with reader_exit_during_materialization(owner, children) as child_exit_check:
++                during_readers(child_exit_check)
++            remaining(deadline)
+         while any(child.returncode is None for child in children.values()):
+             remaining(deadline)
+             owner.tick()
+@@ -778,7 +963,7 @@
+     return value.value
+ 
+ 
+-def run(program, output, report, evidence, deadline, owner_type, owner_raw, *, mode):
++def run(program, output, report, evidence, deadline, owner_type, owner_raw, *, mode, parent_overlap=False):
+     """Original admission -> parent materialization -> readers -> final checks.
+ 
+     The caller supplies its already-running absolute deadline. The original
+@@ -786,6 +971,8 @@
+     complete source rereads remain outside this helper, in their original order.
+     """
+     remaining(deadline)
++    require(type(parent_overlap) is bool and (not parent_overlap or mode == "parallel"),
++            "parent overlap requires the explicit two-reader profile")
+     require(type(program) is Program and mode in {"serial", "parallel"}, "explicit fixed reader profile required")
+     require(sys.platform == "linux" and threading.active_count() == 1
+             and len(list(Path("/proc/self/task").iterdir())) == 1 and not descendants(),
+@@ -799,6 +986,7 @@
+     all_groups = ("serial_admission", "serial_materialization", *groups, "serial_final")
+     root = Directory(evidence, create=True)
+     directories, owner, first, original_subreaper = {}, None, None, subreaper()
++    materialization_inputs = None
+     outcome = {"schema": "hepta.runtime.original-readers.selected-processes.v1", "status": "HOLD",
+                "mode": mode, "absolute_deadline_monotonic": deadline, "cleanup_seconds": 3,
+                "identity": process_identity(os.getpid()),
+@@ -820,9 +1008,32 @@
+         owner = owner_type()
+         with work_budget(owner, deadline):
+             execute_group(program, "serial_admission", output, report, directories["serial_admission"], deadline)
+-            execute_group(program, "serial_materialization", output, report,
+-                          directories["serial_materialization"], deadline)
+-            run_children(program, groups, output, report, directories, deadline, owner, outcome)
++            if parent_overlap:
++                outcome["parent_schedule"] = "after_reader_release_before_join"
++                outcome["materialization_inputs"] = {}
++                materialization_inputs = MaterializationInputs(
++                    output, report, deadline, outcome["materialization_inputs"])
++                def materialize(child_exit_check):
++                    completed = False
++                    owner.events.append({"kind": "parent_materialization_started",
++                                         "at_ns": time.monotonic_ns()})
++                    try:
++                        materialization_inputs.verify()
++                        execute_group(program, "serial_materialization", output, report,
++                                      directories["serial_materialization"], deadline,
++                                      boundary_check=child_exit_check)
++                        materialization_inputs.verify()
++                        completed = True
++                    finally:
++                        owner.events.append({"kind": "parent_materialization_finished",
++                                             "complete": completed, "at_ns": time.monotonic_ns()})
++                run_children(program, groups, output, report, directories, deadline, owner, outcome,
++                             during_readers=materialize)
++                materialization_inputs.verify()
++            else:
++                execute_group(program, "serial_materialization", output, report,
++                              directories["serial_materialization"], deadline)
++                run_children(program, groups, output, report, directories, deadline, owner, outcome)
+             # This barrier precedes every original final statement. A surviving
+             # adopted descendant is a failure, never a completed reader result.
+             owner.tick()
+@@ -864,6 +1075,17 @@
+                             "cannot restore the parent's original subreaper state")
+                 except BaseException as error:
+                     note(error, "original_subreaper_restore")
++        if materialization_inputs is not None:
++            try:
++                materialization_inputs.verify()
++                outcome["materialization_inputs"]["complete_after"] = True
++            except BaseException as error:
++                note(error, "overlapped_materialization_input_recheck")
++            finally:
++                try:
++                    materialization_inputs.close()
++                except BaseException as error:
++                    note(error, "overlapped_materialization_input_close")
+         # Preserve partial group streams and their original failures as well as
+         # all successful values. Every retained file is completely reopened.
+         total = 0

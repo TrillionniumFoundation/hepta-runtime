@@ -1,0 +1,26 @@
+--- first/test_parent_overlap.py
++++ fixed/test_parent_overlap.py
+@@ -70,8 +70,9 @@
+         parent = os.getpid()
+         materialized = []
+         started = set()
+-        def callback(group, index, output, report):
+-            if group in m.GROUPS and index == t.program().indexes(group)[0]:
++        first_indexes = {group: t.program().indexes(group)[0] for group in m.GROUPS}
++        def callback(group, index, output, report):
++            if group in first_indexes and index == first_indexes[group]:
+                 os.write(write, b"A" if group == "readers_a" else b"B")
+             if group == "serial_materialization" and index == 56:
+                 self.assertEqual(os.getpid(), parent)
+@@ -114,8 +115,9 @@
+     def test_failing_reader_interrupts_parent_and_preserves_first_failure(self):
+         read, write = os.pipe()
+         paths = []
+-        def callback(group, index, output, report):
+-            if group in m.GROUPS and index == t.program().indexes(group)[0]:
++        first_indexes = {group: t.program().indexes(group)[0] for group in m.GROUPS}
++        def callback(group, index, output, report):
++            if group in first_indexes and index == first_indexes[group]:
+                 os.read(read, 1)
+                 if group == "readers_a":
+                     os._exit(7)
