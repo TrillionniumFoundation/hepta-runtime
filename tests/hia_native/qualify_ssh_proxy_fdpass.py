@@ -43,6 +43,12 @@ def convert_plan(original, inventory, peer, path):
     return path
 
 
+def native_command(args, original, inventory, peer, plan):
+    if args.raw_native:
+        return [str(args.capsule), "--inventory", str(inventory), "--peer", peer]
+    return [str(args.capsule), str(convert_plan(original, inventory, peer, plan))]
+
+
 def run(argv, output, env=None):
     output.with_suffix(".argv.json").write_text(json.dumps(argv, indent=2) + "\n")
     with output.with_suffix(".stdout").open("xb") as stdout, output.with_suffix(".stderr").open("xb") as stderr:
@@ -158,7 +164,7 @@ def unix_call(argv, stem, received, *, drop=False):
 
 
 def controls(args, original, work):
-    def pair(case, endpoints, expected, *, total=2, flags=None, received=b"", drop=False):
+    def pair(case, endpoints, expected, *, total=2, flags=None, received=b"", drop=False, port=None):
         steps = {}
         for arm in ("original", "native"):
             stem = work / f"{case}-{arm}"
@@ -166,15 +172,17 @@ def controls(args, original, work):
             plan = stem.with_suffix(".plan")
             inventory.write_text(json.dumps({"version": 1, "total_timeout": total,
                                              "peers": {"peer": {"endpoints": endpoints}}}))
-            convert_plan(original, inventory, "peer", plan)
             if arm == "original":
                 argv = [sys.executable, "-I", "-S", "-B", str(args.original), "--inventory",
                         str(inventory), "--peer", "peer", "--verbose"]
             else:
-                argv = [str(args.capsule), str(plan)]
+                argv = native_command(args, original, inventory, "peer", plan)
+            if port is not None:
+                argv.extend(["--port", str(port)])
             if flags is not None:
-                plan.chmod(flags)
                 inventory.chmod(flags)
+                if plan.exists():
+                    plan.chmod(flags)
             code, elapsed = unix_call(argv, stem, received, drop=drop)
             demand(code == expected, f"{case}/{arm} exited {code}, expected {expected}")
             steps[arm] = {"exit": code, "elapsed_seconds": elapsed}
@@ -226,19 +234,39 @@ def controls(args, original, work):
     with server([(0, BANNER)]) as (port, accepts, _):
         inventory = work / "non-unix.json"
         inventory.write_text(json.dumps({"version": 1, "peers": {"peer": {"endpoints": [peer_row(port)]}}}))
-        plan = convert_plan(original, inventory, "peer", work / "non-unix.plan")
         pairs = ([sys.executable, "-I", "-S", "-B", str(args.original), "--inventory",
-                  str(inventory), "--peer", "peer"], [str(args.capsule), str(plan)])
+                  str(inventory), "--peer", "peer"],
+                 native_command(args, original, inventory, "peer", work / "non-unix.plan"))
         results["non_unix"] = {}
         for label, argv in zip(("original", "native"), pairs):
             code, out = run(argv, work / f"non-unix-{label}")
             demand((code, out) == (2, b""), f"{label} did not refuse a non-Unix stdout")
             results["non_unix"][label] = {"exit": code}
         demand(not accepts, "non-Unix stdout led to outgoing TCP")
+        if args.raw_native:
+            symlink = work / "symlink.json"
+            symlink.symlink_to(inventory)
+            fifo = work / "inventory-fifo"
+            os.mkfifo(fifo, 0o600)
+            invalid = work / "duplicate-inactive.json"
+            raw = inventory.read_bytes()
+            invalid.write_bytes(raw.replace(b'"peer"', b'"other":{"a":1,"a":2},"peer"', 1))
+            for label, path in (("symlink", symlink), ("fifo", fifo), ("duplicate-inactive", invalid)):
+                argv = [str(args.capsule), "--inventory", str(path), "--peer", "peer"]
+                code, elapsed = unix_call(argv, work / f"{label}-native", b"")
+                demand(code == 2 and not accepts, f"{label}: untrusted inventory reached TCP")
+                results[label] = {"native": {"exit": code, "elapsed_seconds": elapsed}}
+    if args.raw_native:
+        with server([(0, BANNER)]) as (dialed, dialed_accepts, _), \
+             server([(0, BANNER)]) as (ignored, ignored_accepts, _):
+            results["port_override"] = pair("port-override", [peer_row(ignored)], 0,
+                                             received=BANNER, port=dialed)
+            demand(dialed_accepts == ["127.0.0.1"] * 2 and not ignored_accepts,
+                   "explicit port did not replace the configured port")
     return results
 
 
-def trace_summary(stem, necessary, forbidden):
+def trace_summary(stem, necessary, forbidden, inventory=None):
     logs = sorted(stem.parent.glob(stem.name + ".trace.*"))
     demand(logs, f"{stem.name}: no physical syscall traces")
     by_pid = {int(log.suffix[1:]): log.read_text().splitlines() for log in logs}
@@ -259,8 +287,15 @@ def trace_summary(stem, necessary, forbidden):
     destinations = [match[1] for row in by_pid[proxy_pid]
                     if (match := re.match(r"^connect\(\d+, (\{sa_family=AF_INET6?, .*?\}),", row))]
     demand(destinations, f"{stem.name}: TCP destination not observed")
+    inventory_opens = []
+    if inventory:
+        prefix = f"openat(AT_FDCWD, {json.dumps(str(inventory))}, "
+        inventory_opens = [row for row in by_pid[proxy_pid] if row.startswith(prefix)
+                           and "O_NOFOLLOW" in row and re.search(r" = \d+$", row)]
+        demand(len(inventory_opens) == 1, f"{stem.name}: capsule did not open the raw trusted inventory")
     return {"images_by_pid": images, "tcp_destinations": destinations,
             "rights_send": sends, "rights_receive": receives,
+            "raw_inventory_opens": inventory_opens,
             "trace_pids": [int(log.suffix[1:]) for log in logs]}
 
 
@@ -268,10 +303,10 @@ def configured(args, original, work):
     env = {"PATH": "/usr/bin:/bin", "LC_ALL": "C"}
     if "SSH_AUTH_SOCK" in os.environ:
         env["SSH_AUTH_SOCK"] = os.environ["SSH_AUTH_SOCK"]
-    plan = convert_plan(original, args.inventory, args.peer, work / "configured.plan")
+    native_argv = native_command(args, original, args.inventory, args.peer, work / "configured.plan")
     base = [SSH, *SSH_FLAGS]
     # OpenSSH prefixes the command with its own "exec" in fd-pass mode.
-    override = "ProxyCommand=" + shlex.join([str(args.capsule), str(plan)])
+    override = "ProxyCommand=" + shlex.join(native_argv)
     demand("%" not in override, "private artifact path contains an OpenSSH expansion")
     other = [*base, "-o", override]
 
@@ -287,7 +322,7 @@ def configured(args, original, work):
 
     before, installed = effective("original", base)
     after, replacement = effective("native", other)
-    demand(before == after and replacement == [str(args.capsule), str(plan)],
+    demand(before == after and replacement == native_argv,
            "effective OpenSSH settings differ beyond the authorized ProxyCommand")
     demand(len(installed) == 6 and installed[0] == "/usr/bin/python3"
            and installed[2] == "--inventory" and installed[4:] == ["--peer", args.peer],
@@ -299,14 +334,15 @@ def configured(args, original, work):
     outputs = set()
     for label, command in (("original-before", base), ("native", other), ("original-after", base)):
         stem = work / label
-        code, output = run([TRACE, "-ff", "-s", "4096", "-e", "trace=execve,connect,sendmsg,recvmsg",
+        code, output = run([TRACE, "-ff", "-s", "4096", "-e", "trace=execve,connect,sendmsg,recvmsg,openat",
                             "-o", str(stem) + ".trace", *command, "--", args.target, witness], stem, env)
         demand(code == 0 and re.fullmatch(rb"Linux x86_64\n[0-9a-f]{64}  /etc/os-release\n", output),
                f"{label}: authenticated remote read witness failed ({code})")
         outputs.add(output)
         native = label == "native"
         require_image, forbid_image = (str(args.capsule), installed[0]) if native else (installed[0], str(args.capsule))
-        reports[label] = trace_summary(stem, require_image, forbid_image)
+        reports[label] = trace_summary(stem, require_image, forbid_image,
+                                      args.inventory if native and args.raw_native else None)
         reports[label]["stdout_sha256"] = sha(stem.with_suffix(".stdout"))
     demand(len(outputs) == 1, "authenticated configured SSH output differed")
     demand(reports["original-before"]["tcp_destinations"] == reports["native"]["tcp_destinations"]
@@ -320,6 +356,7 @@ def main():
         args.add_argument(f"--{name}", required=True, type=Path)
     args.add_argument("--peer", required=True)
     args.add_argument("--target", help="run authenticated original/native/original SSH against a configured alias")
+    args.add_argument("--raw-native", action="store_true", help="supply original JSON bytes, never a converted plan")
     config = args.parse_args()
     for name in ("capsule", "original", "inventory"):
         setattr(config, name, getattr(config, name).resolve(strict=True))
@@ -327,7 +364,8 @@ def main():
     work = config.evidence.resolve()
     work.mkdir(mode=0o700)
     report = {"status": "FAIL", "capsule_sha256": sha(config.capsule),
-              "original_sha256": sha(config.original), "inventory_sha256": sha(config.inventory)}
+              "original_sha256": sha(config.original), "inventory_sha256": sha(config.inventory),
+              "native_input": "raw_inventory" if config.raw_native else "pre_admitted_typed_plan"}
     try:
         original = runpy.run_path(str(config.original))
         report["loopback"] = controls(config, original, work)

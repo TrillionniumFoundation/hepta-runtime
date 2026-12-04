@@ -10,4 +10,11 @@
 hepta_ssh_proxy_policy:
 .incbin "module.image.bin"
 .size hepta_ssh_proxy_policy, .-hepta_ssh_proxy_policy
+.p2align 4
+.global hepta_ssh_proxy_inventory
+.hidden hepta_ssh_proxy_inventory
+.type hepta_ssh_proxy_inventory,@function
+hepta_ssh_proxy_inventory:
+.incbin "ssh_proxy_inventory.image.bin"
+.size hepta_ssh_proxy_inventory, .-hepta_ssh_proxy_inventory
 .section .note.GNU-stack,"",@progbits

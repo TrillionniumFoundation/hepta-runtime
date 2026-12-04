@@ -77,6 +77,9 @@ def valid_address(s:readbuf, at:u64, family:u64) -> u64:
         if hi != 0 or (lo >> 32) != 0:
             return 0
         return choose(first < 224 or first > 239, 1, 0)
+    if mapped_ipv4(s, at):
+        first = byte(s, at + 12)
+        return choose((hi >> 32) != 0 and (first < 224 or first > 239), 1, 0)
     return choose(first != 255, 1, 0)
 
 def valid_interface(s:readbuf, at:u64) -> u64:
@@ -109,7 +112,12 @@ def endpoint_flags(s:readbuf, at:u64) -> u64:
     return flags
 
 def link_local(s:readbuf, at:u64) -> bool:
+    if mapped_ipv4(s, at):
+        return byte(s, at + 12) == 169 and byte(s, at + 13) == 254
     return byte(s, at) == 254 and (byte(s, at + 1) & 192) == 128
+
+def mapped_ipv4(s:readbuf, at:u64) -> bool:
+    return load(s, at) == 0 and (load(s, at + 8) & 4294967295) == 4294901760
 
 # Unsigned bit ordering matches numeric ordering for nonnegative finite binary64.
 def valid_duration(value:u64) -> u64:

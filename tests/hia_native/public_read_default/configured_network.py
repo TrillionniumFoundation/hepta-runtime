@@ -37,13 +37,13 @@ CATALOG_WIRES = {
 }
 EXCHANGE_SECONDS = 60
 APPLICATION_SECONDS = 180
-TRACE_CALLS = "execve,execveat,wait4,connect,clone,clone3,fork,vfork,sendmsg,recvmsg"
+TRACE_CALLS = "execve,execveat,wait4,connect,clone,clone3,fork,vfork,sendmsg,recvmsg,openat"
 
 
 class NativeProxy(NamedTuple):
     launcher: Path
-    capsule: Path
-    plan: Path
+    argv: tuple
+    inventory: Path | None
     option: str
     command: str
     artifacts: dict
@@ -176,8 +176,16 @@ def make_config(folder, target, root):
 
 
 def prepare_native_proxy(folder, target, paths):
-    capsule, plan = (arg.resolve(strict=True) for arg in paths)
-    proxy_command = shlex.join([str(capsule), str(plan)])
+    capsule, source = (Path(arg).resolve(strict=True) for arg in paths[:2])
+    inventory = None
+    if len(paths) == 3:
+        peer = paths[2]
+        require(re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.-]{0,63}", peer), "invalid native inventory peer")
+        inventory = source
+        argv = (str(capsule), "--inventory", str(inventory), "--peer", peer)
+    else:
+        argv = (str(capsule), str(source))
+    proxy_command = shlex.join(argv)
     require(proxy_command.isascii() and "%" not in proxy_command and "\n" not in proxy_command,
             "native proxy paths contain an unsupported OpenSSH expansion")
     option = "ProxyCommand=" + proxy_command
@@ -196,7 +204,10 @@ def prepare_native_proxy(folder, target, paths):
     outputs = {}
     for label, command in commands.items():
         (folder / f"{label}.command.json").write_bytes(encode(command) + b"\n")
-        result = subprocess.run(command, capture_output=True, timeout=30, env=clean_environment())
+        env = clean_environment()
+        if label == "launcher":
+            env["TMPDIR"] = str(folder)
+        result = subprocess.run(command, capture_output=True, timeout=30, env=env)
         (folder / f"{label}.stdout").write_bytes(result.stdout)
         (folder / f"{label}.stderr").write_bytes(result.stderr)
         (folder / f"{label}.exit").write_text(f"{result.returncode}\n")
@@ -207,8 +218,8 @@ def prepare_native_proxy(folder, target, paths):
     require(len(differences) == 1 and differences[0][0].startswith(b"proxycommand ")
             and differences[0][1] == b"proxycommand " + proxy_command.encode()
             and b"proxyusefdpass yes" in selected, "effective settings changed beyond ProxyCommand")
-    artifacts = {str(path): pin(path.read_bytes()) for path in (launcher, capsule, plan)}
-    return NativeProxy(launcher, capsule, plan, option, proxy_command, artifacts)
+    artifacts = {str(path): pin(path.read_bytes()) for path in (launcher, capsule, source)}
+    return NativeProxy(launcher, argv, inventory, option, proxy_command, artifacts)
 
 
 @contextmanager
@@ -355,6 +366,13 @@ def observe_ssh(folder, label, target, expected_count, elf=None, native_proxy=No
                         for pid in subtree if successful[pid]),
                 "configured SSH connection or executable closure not observed")
         proxies = subtree - {ssh}
+        if native_proxy and native_proxy.inventory:
+            opening = f'openat(AT_FDCWD, {json.dumps(str(native_proxy.inventory))}, '
+            native_argv = f'execve("{native_proxy.argv[0]}", {json.dumps(list(native_proxy.argv))}'
+            opens = [line for pid in proxies if native_argv in successful[pid]
+                     for line in traces[pid].splitlines()
+                     if line.startswith(opening) and "O_NOFOLLOW" in line and re.search(r" = \d+$", line)]
+            require(len(opens) == 1, "native capsule did not securely open the pinned original inventory")
         topology.append({
             "proxy_execs": Counter(command for pid in proxies for command in successful[pid]),
             "proxy_fd_sends": sum(fdpass_count(traces[pid], "sendmsg") for pid in proxies),
@@ -379,15 +397,19 @@ def main():
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--require-direct-ssh", action="store_true",
                         help="fail if OpenSSH uses any additional configured executable")
-    parser.add_argument("--native-proxy", nargs=2, type=Path, metavar=("CAPSULE", "TYPED_PLAN"),
+    proxies = parser.add_mutually_exclusive_group()
+    proxies.add_argument("--native-proxy", nargs=2, type=Path, metavar=("CAPSULE", "TYPED_PLAN"),
                         help="prove a separate Python-free proxy scope using a private SSH argv adapter")
+    proxies.add_argument("--native-inventory-proxy", nargs=3, metavar=("CAPSULE", "JSON_INVENTORY", "PEER"),
+                         help="give the native proxy unconverted JSON inventory through the private argv adapter")
     parser.add_argument("paths", nargs=2, help="two distinct small regular UTF-8 files")
     args = parser.parse_args()
     require(sys.flags.isolated and not sys.flags.optimize and sys.dont_write_bytecode,
             "run in isolated Python with assertions and without cache writes")
     require(re.fullmatch(r"[0-9a-f]{40}", args.runtime_commit), "complete Runtime commit required")
     require(re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.-]*", args.target), "use an existing SSH config alias")
-    require(not (args.require_direct_ssh and args.native_proxy),
+    proxy_options = args.native_proxy or args.native_inventory_proxy
+    require(not (args.require_direct_ssh and proxy_options),
             "configured proxy qualification is not the direct-SSH gate")
     root = PurePosixPath(args.root)
     paths = [PurePosixPath(path) for path in args.paths]
@@ -405,7 +427,7 @@ def main():
         manifest = args.manifest.resolve(strict=True)
         elf, identity = admit_build(manifest, args.runtime_commit)
         report.update(identity)
-        staged = prepare_native_proxy(output, args.target, args.native_proxy) if args.native_proxy else None
+        staged = prepare_native_proxy(output, args.target, proxy_options) if proxy_options else None
         oracle = read_oracle(output, "original-before", args.target, args.root, args.paths)
         reference, = observe_ssh(output, "original-before", args.target, 1)
         config = output / "runtime.json"
@@ -443,7 +465,7 @@ def main():
         if staged:
             permitted = {f'execve("{shell}", {json.dumps([shell, "-c", "exec " + staged.command])}'
                          for shell in ("/bin/sh", "/usr/bin/sh")}
-            native_exec = f'execve("{staged.capsule}", {json.dumps([str(staged.capsule), str(staged.plan)])}'
+            native_exec = f'execve("{staged.argv[0]}", {json.dumps(list(staged.argv))}'
             for topology in actual:
                 images = topology["proxy_execs"]
                 require(sum(images.values()) == 2 and images[native_exec] == 1
@@ -454,6 +476,7 @@ def main():
                     "private launcher, capsule or typed plan changed during qualification")
             report["staged_native_proxy"] = {"status": "PASS", "artifacts": staged.artifacts,
                                              "changed_effective_settings": ["proxycommand"],
+                                             "input": "raw_inventory" if staged.inventory else "typed_plan",
                                              "proxy_python_execs": 0, "actual": actual}
         else:
             require(all(topology == reference for topology in actual),

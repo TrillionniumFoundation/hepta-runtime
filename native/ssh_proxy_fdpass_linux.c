@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 // Linux x86-64 syscall capsule for the HIA typed SSH proxy policy.
 #define _GNU_SOURCE
+#include <ctype.h>
 #include <errno.h>
 #include <fcntl.h>
 #include <net/if.h>
@@ -9,6 +10,7 @@
 #include <poll.h>
 #include <stdint.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 #include <sys/socket.h>
 #include <sys/stat.h>
@@ -18,6 +20,7 @@
 enum {
     HEADER = 32, ROW = 136, PLAN_MAX = HEADER + 16 * ROW,
     BANNER_HEADER = 16, BANNER_MAX = 8192,
+    INVENTORY_HEADER = 96, INVENTORY_MAX = 256 * 1024, INVENTORY_WORK = 13 * 1024 * 1024,
     PLAN = 0, START = 1, ATTEMPT = 2, REMAINING = 3, BANNER = 4,
     EXPIRED = 1, NEED_MORE = 2, PEER_CLOSED = 3,
     HAS_SOURCE = 1, REQUIRE_INTERFACE = 2, CHECK_BANNER = 4,
@@ -26,6 +29,7 @@ enum {
 
 // The exact flat HIA image is linked in an RX section as one SysV ABI entry.
 extern uint64_t hepta_ssh_proxy_policy(const void *, uint64_t, void *, uint64_t, void *, uint64_t);
+extern uint64_t hepta_ssh_proxy_inventory(const void *, uint64_t, void *, uint64_t, void *, uint64_t);
 
 static uint64_t word(const unsigned char *raw)
 {
@@ -63,7 +67,7 @@ static ssize_t policy(const void *input, size_t size, unsigned char *output, siz
     return (ssize_t)produced;
 }
 
-static ssize_t read_plan(const char *path, unsigned char *input)
+static ssize_t read_input(const char *path, unsigned char *input, size_t limit)
 {
     int descriptor = open(path, O_RDONLY | O_NOFOLLOW | O_NONBLOCK | O_CLOEXEC);
     if (descriptor < 0)
@@ -74,13 +78,13 @@ static ssize_t read_plan(const char *path, unsigned char *input)
     if (fstat(descriptor, &before) < 0)
         goto done;
     if (!S_ISREG(before.st_mode) || (before.st_uid != 0 && before.st_uid != geteuid())
-        || (before.st_mode & 022) || before.st_size < HEADER || before.st_size > PLAN_MAX) {
+        || (before.st_mode & 022) || before.st_size < 0 || (uint64_t)before.st_size > limit) {
         errno = EINVAL;
         goto done;
     }
     size_t at = 0;
-    while (at < PLAN_MAX + 1) {
-        ssize_t got = read(descriptor, input + at, PLAN_MAX + 1 - at);
+    while (at <= limit) {
+        ssize_t got = read(descriptor, input + at, limit + 1 - at);
         if (got == 0)
             break;
         if (got < 0) {
@@ -108,6 +112,72 @@ done:
     close(descriptor);
     errno = saved_errno;
     return used;
+}
+
+struct inventory_options {
+    const char *path;
+    const char *peer;
+    uint64_t port;
+};
+
+static int inventory_args(int argc, char **argv, struct inventory_options *config)
+{
+    const char *port = NULL;
+    for (int i = 1; i + 1 < argc; i += 2) {
+        const char *arg = argv[i];
+        if (!strcmp(arg, "--inventory") && !config->path)
+            config->path = argv[i + 1];
+        else if (!strcmp(arg, "--peer") && !config->peer)
+            config->peer = argv[i + 1];
+        else if (!strcmp(arg, "--port") && !port)
+            port = argv[i + 1];
+        else
+            return -1;
+    }
+    config->port = UINT64_MAX;
+    if (!config->path || !config->peer || argc % 2 == 0)
+        return -1;
+    if (port) {
+        while (isspace((unsigned char)*port))
+            ++port;
+        if (*port == '-')
+            return -1;
+        char *end;
+        errno = 0;
+        unsigned long long value = strtoull(port, &end, 10);
+        // An explicit port never uses the frame's UINT64_MAX absence sentinel.
+        if (errno || end == port || value == UINT64_MAX)
+            return -1;
+        while (isspace((unsigned char)*end))
+            ++end;
+        if (*end)
+            return -1;
+        config->port = value;
+    }
+    return 0;
+}
+
+static ssize_t inventory_plan(const struct inventory_options *config, unsigned char *output)
+{
+    static unsigned char input[INVENTORY_HEADER + INVENTORY_MAX + 1];
+    static unsigned char workspace[INVENTORY_WORK];
+    size_t peer_length = strlen(config->peer);
+    memcpy(input, "HSINVR01", 8);
+    put(input + 8, 1);
+    put(input + 16, config->port);
+    put(input + 24, peer_length);
+    if (peer_length <= 64)
+        memcpy(input + 32, config->peer, peer_length);
+    ssize_t read = read_input(config->path, input + INVENTORY_HEADER, INVENTORY_MAX);
+    if (read < 0)
+        return -1;
+    uint64_t produced = hepta_ssh_proxy_inventory(input, INVENTORY_HEADER + (size_t)read,
+        output, PLAN_MAX, workspace, sizeof(workspace));
+    if (produced < HEADER || produced > PLAN_MAX || memcmp(output, "HSPPRQ01", 8) != 0) {
+        errno = EPROTO;
+        return -1;
+    }
+    return (ssize_t)produced;
 }
 
 static int clock_policy(uint64_t operation, uint64_t end, uint64_t duration,
@@ -284,8 +354,10 @@ static int report(const char *operation, int status)
 
 int main(int argc, char **argv)
 {
-    if (argc != 2) {
-        fputs("usage: hepta-ssh-fdpass <admitted-typed-plan>\n", stderr);
+    struct inventory_options config = {0};
+    int typed = argc == 2 && strncmp(argv[1], "--", 2) != 0;
+    if (!typed && inventory_args(argc, argv, &config) < 0) {
+        fputs("usage: hepta-ssh-fdpass --inventory PATH --peer NAME [--port PORT]\n", stderr);
         return 2;
     }
     int domain;
@@ -297,10 +369,10 @@ int main(int argc, char **argv)
         return report("stdout is not a Unix fd-pass channel", 2);
     }
     unsigned char input[PLAN_MAX + 1], plan[PLAN_MAX];
-    ssize_t size = read_plan(argv[1], input);
+    ssize_t size = typed ? read_input(argv[1], input, PLAN_MAX) : inventory_plan(&config, input);
     if (size < 0)
-        return report("read typed plan", 2);
-    if (word(input + 8) != PLAN) {
+        return report(typed ? "read typed plan" : "read/admit JSON inventory", 2);
+    if (size < HEADER || word(input + 8) != PLAN) {
         errno = EPROTO;
         return report("not an HIA plan request", 2);
     }
