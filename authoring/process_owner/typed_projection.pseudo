@@ -1,0 +1,114 @@
+def entry(s:readbuf,o:mutbuf,w:mutbuf) -> u32:
+    if length(s)<8:
+        return retained_typed(s,o,w)
+    if read64(s,0)!=PROJECT_REQUEST:
+        return retained_typed(s,o,w)
+    result=wide(project_typed(s,o,w))
+    if result==CAPACITY and length(o)>=32 and length(o)<128:
+        return project_grow(o,2,128)
+    if result!=128:
+        return result
+    if get(o,8)==2:
+        needed=get(o,24)
+        if needed<=length(w):
+            return INVALID
+        return project_grow(o,1,needed)
+    if get(o,8)!=0:
+        return result
+    method=read64(s,24)
+    host=project_field(s,w,HOST_FIELD,0,method<=10)
+    job=project_field(s,w,JOB_FIELD,1,method>=2 and method<=5)
+    host_size=project_string_size(s,w,host)
+    job_size=project_string_size(s,w,job)
+    total=128+host_size+job_size
+    if length(o)<total:
+        return project_grow(o,2,total)
+    fill_range(o,0,128,0)
+    put(o,0,PROJECT_RESULT)
+    put(o,16,host_size+job_size)
+    put(o,24,method)
+    put(o,32,project_present(w,host))
+    put(o,40,host_size)
+    put(o,48,project_present(w,job))
+    put(o,56,job_size)
+    at=project_string(s,o,w,host,128)
+    at=project_string(s,o,w,job,at)
+    if at!=total:
+        return INVALID
+    return total
+
+def project_field(s:readbuf,w:mutbuf,field:u64,index:u64,enabled:bool) -> u64:
+    if enabled==False:
+        return 0
+    root=node(w,1)
+    child=get(w,root+24)
+    if get(w,root)==5:
+        i=0
+        while child!=0 and i<index:
+            child=get(w,node(w,child)+40)
+            i=i+1
+        return child
+    while child!=0:
+        if key_is(s,w,child,field)!=0:
+            return child
+        child=get(w,node(w,child)+40)
+    return 0
+
+def project_present(w:mutbuf,identifier:u64) -> u64:
+    if identifier==0:
+        return 0
+    if get(w,node(w,identifier))==0:
+        return 0
+    return 1
+
+def project_string_size(s:readbuf,w:mutbuf,identifier:u64) -> u64:
+    if project_present(w,identifier)==0:
+        return 0
+    at=node(w,identifier)
+    cursor=get(w,at+8)+1
+    end=get(w,at+16)-1
+    size=0
+    while cursor<end:
+        cursor=decoded(s,w,cursor,end)
+        value=get(w,P+72)
+        size=size+choose(value<128,1,choose(value<2048,2,choose(value<65536,3,4)))
+    return size
+
+def project_string(s:readbuf,o:mutbuf,w:mutbuf,identifier:u64,to:u64) -> u64:
+    if project_present(w,identifier)==0:
+        return to
+    at=node(w,identifier)
+    cursor=get(w,at+8)+1
+    end=get(w,at+16)-1
+    while cursor<end:
+        cursor=decoded(s,w,cursor,end)
+        value=get(w,P+72)
+        if value<128:
+            store(o,to,value)
+            to=to+1
+        elif value<2048:
+            store(o,to,192|(value>>6))
+            store(o,to+1,128|(value&63))
+            to=to+2
+        elif value<65536:
+            store(o,to,224|(value>>12))
+            store(o,to+1,128|((value>>6)&63))
+            store(o,to+2,128|(value&63))
+            to=to+3
+        else:
+            store(o,to,240|(value>>18))
+            store(o,to+1,128|((value>>12)&63))
+            store(o,to+2,128|((value>>6)&63))
+            store(o,to+3,128|(value&63))
+            to=to+4
+    return to
+
+def project_grow(o:mutbuf,kind:u64,needed:u64) -> u32:
+    put(o,0,GROW_MAGIC)
+    put(o,8,kind)
+    put(o,16,needed)
+    put(o,24,0)
+    return GROW
+
+def wide(value:u32) -> u64:
+    return value

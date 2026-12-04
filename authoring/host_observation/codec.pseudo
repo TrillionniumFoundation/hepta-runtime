@@ -1,0 +1,104 @@
+def entry(s:readbuf,o:mutbuf,w:mutbuf) -> u32:
+    if length(s)>=8 and load(s,0)==OLD_REQUEST:
+        return prior_entry(s,o,w)
+    if length(s)<64 or load(s,0)!=REQUEST or load(s,8)!=1:
+        return INVALID
+    codec=load(s,16)
+    operation=load(s,24)
+    present=load(s,32)
+    if codec<1 or codec>2 or operation<1 or operation>3 or present>1:
+        return INVALID
+    if load(s,40)!=length(s)-64 or load(s,48)!=0 or load(s,56)!=0:
+        return INVALID
+    if present==0 and (length(s)!=64 or operation==3):
+        return INVALID
+    if length(o)<64 or length(w)<16:
+        return SHORT
+    if present==0:
+        codec_header(o,1,0,0,0,0,codec,operation)
+        return 64
+    if operation==3:
+        return filesystem(s,o,w,codec)
+    at=64
+    first=length(s)
+    last=length(s)
+    count=0
+    required=0
+    while at<length(s):
+        start=at
+        at=decode_as(s,w,at,length(s),codec,operation)
+        if get(w,8)!=0 and operation==2:
+            codec_header(o,2,0,start-64,at-64,get(w,8),codec,operation)
+            return 64
+        value=get(w,0)
+        if value==13:
+            value=10
+            if at<length(s) and byte(s,at)==10:
+                at=at+1
+        if whitespace(value)==False and first==length(s):
+            first=start
+        if first!=length(s):
+            count=count+encoded_width(value)
+            if whitespace(value)==False:
+                required=count
+                last=at
+    if required>length(o)-64:
+        return SHORT
+    codec_header(o,0,required,0,0,0,codec,operation)
+    at=first
+    out=64
+    while at<last:
+        at=decode_as(s,w,at,last,codec,operation)
+        value=get(w,0)
+        if value==13:
+            value=10
+            if at<last and byte(s,at)==10:
+                at=at+1
+        out=encode(o,out,value)
+    return 64+required
+
+def decode_as(s:readbuf,w:mutbuf,at:u64,end:u64,codec:u64,operation:u64) -> u64:
+    if codec==2:
+        c=byte(s,at)
+        put(w,8,0)
+        if c<128:
+            put(w,0,c)
+        elif operation==3:
+            put(w,0,56320+c)
+        else:
+            put(w,0,65533)
+            put(w,8,4)
+        return at+1
+    next=decode(s,w,at,end)
+    if operation==3 and get(w,8)!=0:
+        put(w,0,56320+byte(s,at))
+        put(w,8,0)
+        return at+1
+    return next
+
+def filesystem(s:readbuf,o:mutbuf,w:mutbuf,codec:u64) -> u32:
+    required=0
+    at=64
+    while at<length(s):
+        at=decode_as(s,w,at,length(s),codec,3)
+        required=required+encoded_width(get(w,0))
+    if required>length(o)-64:
+        return SHORT
+    codec_header(o,0,required,0,0,0,codec,3)
+    at=64
+    out=64
+    while at<length(s):
+        at=decode_as(s,w,at,length(s),codec,3)
+        out=encode(o,out,get(w,0))
+    return 64+required
+
+def codec_header(o:mutbuf,kind:u64,n:u64,start:u64,end:u64,reason:u64,codec:u64,operation:u64) -> u64:
+    put(o,0,RESPONSE)
+    put(o,8,kind)
+    put(o,16,n)
+    put(o,24,start)
+    put(o,32,end)
+    put(o,40,reason)
+    put(o,48,codec)
+    put(o,56,operation)
+    return 0
