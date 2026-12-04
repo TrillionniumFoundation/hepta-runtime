@@ -341,8 +341,10 @@ def main():
             ("native-fields-pointer", native_jobs + 16, len(typed) + 8),
             ("native-field-count", native_jobs + 24, 4), ("pin-type", pin, 999),
             ("pin-fields-pointer", pin + 16, len(typed) + 8), ("pin-field-count", pin + 24, 1),
-            ("path-type", pin_fields, 999), ("path-data-pointer", pin_fields + 16, len(typed) + 8),
-            ("digest-type", pin_fields + 64, 999), ("digest-data-pointer", pin_fields + 80, len(typed) + 8)]
+            ("path-type", pin_fields, 999), ("path-reserved-word", pin_fields + 16, len(typed) + 8),
+            ("path-data-pointer", pin_fields + 32, len(typed) + 8), ("path-byte-length", pin_fields + 40, U64),
+            ("digest-type", pin_fields + 64, 999), ("digest-reserved-word", pin_fields + 80, len(typed) + 8),
+            ("digest-data-pointer", pin_fields + 96, len(typed) + 8), ("digest-byte-length", pin_fields + 104, U64)]
         for label, offset, replacement in mutations:
             changed = bytearray(typed); struct.pack_into("<Q", changed, offset, replacement)
             for owner in ("identity", "validation"):

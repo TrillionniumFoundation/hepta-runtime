@@ -51,13 +51,13 @@ Source roundtrips and budget checks do not qualify native execution.
 `build.py` invokes the unchanged admitted current compiler and verifies the
 actual manifest, source, image and captured compiler input identities.
 
-The separate `qualification/native/RESULT.json` now records actual execution of
+The separate `qualification/native-v2/RESULT.json` records actual execution of
 all three new native images on ROG through the admitted D6056 compiler. The
 1,406 independently executed Rust observations are all compared: 1,032 typed
 compact serializations and 374 typed refusals. The native run also checks 961
 complete configuration serialization/digest pairs, 899 validation outcomes, and
-116 capacity, growth, malformed-frame and new typed-arena corruption controls.
-It makes 7,584 actual native calls. Every source and image is rechecked after
+124 capacity, growth, malformed-frame and new typed-arena corruption controls.
+It makes 7,592 actual native calls. Every source and image is rechecked after
 execution; original and native runtime binaries are distinct observations.
 
 `qualification/original/` retains the independently executed Rust 1.95 oracle,
@@ -67,6 +67,16 @@ all 7,584 native call records, compiler admission, manifests, source/image bytes
 and the durable original job outcome. The readback is pinned to one file
 version across 46 individually hashed chunks and a final full-file identity
 check. No unknown earlier ROG task was replayed to obtain this qualification.
+
+The follow-up `qualification/native-v2/` runs the identical three compiled images.
+The initial two string-node controls mutated reserved words; their labels are
+now explicit. Additional controls mutate the actual string data pointers and
+lengths at offsets32/40 and96/104. All eight additional native calls reject the
+corrupt arenas. The complete six-member follow-up archive was read in21 hashed
+chunks, with unchanged file identity before and after. The original job exit
+and its separate terminal witness were read and matched; execution completed
+with exit0 and complete durable, untruncated logs. The initial compilation and
+execution records remain unchanged under `qualification/native/`.
 
 The three native images have SHA256 identities:
 
