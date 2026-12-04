@@ -1,0 +1,160 @@
+{
+  "schema": "hepta.rea.compatibility-source-projection-refresh.v1",
+  "source_commit": "0e3f835b5a537da7cc5f3525e76ea91007f980d8",
+  "source_tree": "f8f654fed90e0f3f4f1c4f22d8a150d1935ceda2",
+  "old_ledger": {
+    "path": "docs/rea-native/compatibility/REA_6_8_0_LEDGER.json",
+    "bytes": 792075,
+    "sha256": "1f311f7d55c6398de8ab19f696398332d70e343b975eb718de121c74746bfded",
+    "git_blob": "acafc10a2306db4bafcf84f3e16c4fafd40a6662",
+    "retained_in_commit": "0e3f835b5a537da7cc5f3525e76ea91007f980d8"
+  },
+  "refreshed_ledger": {
+    "bytes": 792075,
+    "sha256": "b8dd3371f8509233f7fc02f722fce048a5d587016c28f728de245def108dc768",
+    "git_blob": "93be469f38d1bf380c1ae6e570b8a97522fb4cc9"
+  },
+  "catalog_snapshot_sha256": "1997c90ca7c68bbaa89803b2c9b57299df8418b3212a97da0a2c2058e99e2815",
+  "method": [
+    "published_pin",
+    "snapshot_rows",
+    "assemble_ledger",
+    "check_mapping"
+  ],
+  "raw_reference_authenticity": "NOT_REVERIFIED",
+  "changed_mapped_files": [
+    {
+      "path": "src/native_observation.rs",
+      "before": {
+        "path": "src/native_observation.rs",
+        "sha256": "a64c16b0555df11e2443081c6bf3e5e7b428d06067d714f270ecf081416d8bb7",
+        "bytes": 10386
+      },
+      "after": {
+        "path": "src/native_observation.rs",
+        "sha256": "1b9aa226ec5088adf41f2bfb0cff148c42df1adf14b76d2ace10c7c9c5ee6594",
+        "bytes": 12043
+      }
+    }
+  ],
+  "unchanged": {
+    "all_tool_rows": true,
+    "qualification_fields": true,
+    "non_source_fields": true,
+    "mapped_file_domain": true,
+    "generator": true,
+    "inputs": true,
+    "capability_map": true,
+    "environment": true
+  },
+  "summary": {
+    "published_tools": 229,
+    "native_interfaces": 37,
+    "qualified_tools": 0,
+    "open_tools": 229
+  },
+  "old_source_manifest_sha256": "9e98a472a0af64178e3d5e5a9652c705d4ccfcb0e6d289498cbb7c4bbf10134d",
+  "new_source_manifest_sha256": "41e992f5c7bf22d4affcbcb13aba37478dd525ac16406539a919473aa181c566",
+  "validation": {
+    "host": "ai395",
+    "source": {
+      "commit": "0e3f835b5a537da7cc5f3525e76ea91007f980d8",
+      "tree": "f8f654fed90e0f3f4f1c4f22d8a150d1935ceda2",
+      "tracked_files": 5306,
+      "complete_blob_and_mode_readback": true
+    },
+    "commands": [
+      {
+        "argv": [
+          "python3",
+          "-B",
+          "scripts/rea_compatibility_ledger.py",
+          "check-mapping"
+        ],
+        "returncode": 2,
+        "elapsed_seconds": 0.061724521685391665,
+        "stdout": {
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "stderr": {
+          "bytes": 112,
+          "sha256": "1ec02c7c93f45c92174cb0d8bf4858c630c9f1dddbb2ba30e2339c50a99f8190"
+        }
+      },
+      {
+        "argv": [
+          "python3",
+          "-B",
+          "scripts/rea_compatibility_ledger.py",
+          "check-mapping"
+        ],
+        "returncode": 0,
+        "elapsed_seconds": 0.06017516693100333,
+        "stdout": {
+          "bytes": 1329,
+          "sha256": "29da3fd905c5efb998bd1c324431b63b3db13dd4f72f26e7d01c711ce41c1c33"
+        },
+        "stderr": {
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      },
+      {
+        "argv": [
+          "python3",
+          "-B",
+          "scripts/rea_compatibility_ledger.py",
+          "check-mapping",
+          "--require-parity"
+        ],
+        "returncode": 3,
+        "elapsed_seconds": 0.05896905902773142,
+        "stdout": {
+          "bytes": 1329,
+          "sha256": "29da3fd905c5efb998bd1c324431b63b3db13dd4f72f26e7d01c711ce41c1c33"
+        },
+        "stderr": {
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      },
+      {
+        "argv": [
+          "python3",
+          "-B",
+          "tests/rea_compatibility_ledger_tests.py",
+          "-v"
+        ],
+        "returncode": 0,
+        "elapsed_seconds": 0.11731661017984152,
+        "stdout": {
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "stderr": {
+          "bytes": 4786,
+          "sha256": "e9cb861bb7b9ef7641b8d046e1710370e283191c6344284033d9fcf143d25495"
+        }
+      }
+    ],
+    "ledger_tests_passed": 29
+  },
+  "original_controller": {
+    "host": "ai395",
+    "job_id": "1a24243d5b8-e37d-add9",
+    "request_digest": "e0ef12574000fc5d224cc0a4de0f4cff0c1822169dde64d927369616394c972d",
+    "whole_job": "FAILED",
+    "main380_case": "MAPPING_REFRESH_VERIFIED_NOT_RUNTIME_QUALIFICATION",
+    "whole_job_failure": "The later independent uri383 case was already byte-identical; the batch harness incorrectly required one changed path. The native382 case was not reached."
+  },
+  "root_review": {
+    "complete_git_source_and_modes": true,
+    "actual_native_observation_full_readback": true,
+    "complete_ledger_forward_inverse": true,
+    "all_other_fields_equal": true
+  },
+  "runtime_qualified": false,
+  "whole_native_delivery_qualified": false,
+  "production_activated": false
+}
