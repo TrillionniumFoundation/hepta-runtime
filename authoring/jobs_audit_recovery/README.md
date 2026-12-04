@@ -49,6 +49,51 @@ recovered, and prepared; exit 2 accompanies refusal, exit 3 accompanies unknown.
 A mechanical framing failure can return exit 65 without a receipt. Never
 treat absent output as success or remove the only preserved sidecar.
 
+## Read-only diagnosis of an active intent
+
+Build the separate **`hia-audit-inspect`** ELF by passing `--inspect` to
+both `author.py` and `package.py` and compiling the emitted
+`jobs_audit_inspection.hepta` instead. The inspection ELF does not contain
+the recovery write-effect dispatcher. Lend the same admitted directory on fd
+3. The input is exactly 128 bytes followed by EOF: `HIAIRQ01` and 120 zero
+bytes. No path, host, key, digest, or request is supplied or printed.
+
+Inspection opens the audit file read-only and takes its nonblocking exclusive
+lock, without acquiring controller ownership. It checks the fixed nofollow
+active marker against the named audit inode, looks for its one ordinary
+reservation alias, and reconstructs the exact v1 intent row. It checks the
+reserved starting boundary, counts exact complete rows, and identifies a
+matching partial row. Before reporting, it checks that the named stream,
+directory, and marker have not changed. Only up to 4 MiB of directory entries
+and 8 MiB of audit bytes from the reserved offset are inspected; exceeding
+either bound makes the classification inconclusive.
+
+The reply has magic `HIAIRW01`, a u64 status, and fourteen u64 words: audit
+device, inode and extent; marker device, inode and link count; reserved
+offset, job creation time (ms), original PID, audit time (ms) and row length;
+trailing line length from the scan, directory bytes inspected, and reserved
+zero. Unobserved fields are zero. Status **2** zeroes all detail words.
+
+| Status | Interpretation |
+| --- | --- |
+| 0 | No active marker; this does not certify the audit tail. |
+| 1 | A named reservation is consistent and its row has not started. |
+| 2 | Refused: held lock, I/O error, invalid input, or changing identity. |
+| 3 | Missing or unexpected reservation alias/link count. |
+| 4 | Invalid marker, journal header, or reconstructed row length. |
+| 5 | The audit boundary, trailing bytes, or repeated exact row conflict with the reservation. |
+| 6 | Exact trailing prefix of the uniquely identified intended row. |
+| 7 | Exactly one complete matching intent row. |
+| 8 | A scan bound was reached before the classification was complete. |
+
+Exit 0 means a diagnostic record was produced, **not** that replay was
+authorized or that a launch occurred. Exit 2 means refused, and exit 65
+without a record means a mechanical framing/effect failure. Statuses 1, 6
+and 7 describe the observed files; only the existing bridge with the original
+request can check the request binding, deadline, and launch state. A missing,
+malformed, or mismatched reservation is not permission to truncate, clear
+the marker, replace it, or submit a fresh job.
+
 ## Build
 
 ```sh

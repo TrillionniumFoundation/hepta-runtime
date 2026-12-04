@@ -6,7 +6,11 @@
 .intel_syntax noprefix
 .equ FRAME_BYTES,128
 .equ WORK_BYTES,16384
+.ifdef AUDIT_INSPECTION
+.equ RESPONSE_MAGIC,0x3130575249414948  /* HIAIRW01 */
+.else
 .equ RESPONSE_MAGIC,0x3130575252414948  /* HIARRW01 */
+.endif
 .text
 .global _start
 _start:
@@ -57,7 +61,11 @@ advance:
     je advance
     cmp eax, 2
     je refusal
+.ifdef AUDIT_INSPECTION
+    cmp eax, 8
+.else
     cmp eax, 4
+.endif
     ja invalid
     mov rbx, RESPONSE_MAGIC
     cmp [r14], rbx
@@ -65,10 +73,14 @@ advance:
     cmp [r14 + 8], rax
     jne invalid
     xor r13d, r13d
+.ifdef AUDIT_INSPECTION
+    jmp start_reply
+.else
     cmp eax, 4
     jne start_reply
     mov r13d, 3
     jmp start_reply
+.endif
 
 refusal:
     /* Refusal need not expose any unfinished effect frame or untrusted data. */
@@ -101,6 +113,9 @@ write_reply:
 
 /* Effect registers follow the Linux syscall ABI. The trusted HIA image only
  * receives offsets into its own work buffer, never arbitrary host addresses. */
+.ifdef AUDIT_INSPECTION
+.include "inspect_effect.S"
+.else
 effect:
     cmp qword ptr [r14 + 40], 0
     jne invalid
@@ -334,6 +349,7 @@ run_effect:
     syscall
     mov [r15 + 8], rax
     jmp advance
+.endif
 invalid:
     mov edi, 65
 exit:
@@ -344,7 +360,11 @@ exit:
 audit_literal: .asciz "audit"
 sink_literal: .asciz "events.jsonl"
 marker_literal: .asciz ".hia-intent.active"
+.ifdef AUDIT_INSPECTION
+reservation_literal: .ascii ".hia-intent-"
+.else
 sidecar_literal: .ascii ".events-recovery-v1-"
+.endif
 
 .balign 16
 recovery_image:

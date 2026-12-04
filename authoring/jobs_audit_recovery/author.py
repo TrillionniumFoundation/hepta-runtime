@@ -2,23 +2,75 @@
 """Emit a sealed-input recovery program through the existing HIA source author."""
 import argparse
 import ast
-import importlib.util
+from hashlib import sha256
 import json
 from pathlib import Path
+from types import ModuleType
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 
 def load(name, path):
-    spec = importlib.util.spec_from_file_location(name, path)
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
+    module = ModuleType(name)
+    module.__file__ = str(path)
+    exec(compile(path.read_bytes(), str(path), "exec"), module.__dict__)
     return module
+
+def functions(path):
+    text = path.read_text()
+    return {node.name: ast.get_source_segment(text, node) for node in ast.parse(text).body
+            if isinstance(node, ast.FunctionDef)}
+
+def inspector(hepta, literal):
+    common = hepta / "tools/generate_hia_mcp_job_bridge_common.py"
+    journal = HERE.parent / "jobs_audit_intent/journal.pseudo"
+    timed = HERE.parent / "jobs_audit_intent/timed_audit_base.py"
+    recovery = functions(HERE / "recovery.pseudo")
+    # Extract writer literals and the exact same scan and name grammar; no
+    # independent JSON serialization or Turing-machine model of the scan.
+    audit_text = next(node.value for node in ast.parse(timed.read_text()).body
+                      if isinstance(node, ast.Assign)
+                      and any(isinstance(item, ast.Name) and item.id == "TEXT" for item in node.targets))
+    strings = {node.arg: ast.literal_eval(node.value) for node in audit_text.keywords}
+    common_bytes = common.read_bytes()
+    if sha256(common_bytes).hexdigest() != "50482b732907a7b369678af468f10337754bdb3ba9e0efa7376df8136768cd64":
+        raise ValueError("intent diagnosis requires the reviewed D6056 writer name grammar")
+    common_text = ast.parse(common_bytes)
+    helper_source = next(ast.literal_eval(node.value) for node in common_text.body
+                         if isinstance(node, ast.Assign)
+                         and any(isinstance(item, ast.Name) and item.id == "COMMON" for item in node.targets))
+    grammar = {node.name: ast.get_source_segment(helper_source, node) for node in ast.parse(helper_source).body
+               if isinstance(node, ast.FunctionDef)}
+    texts = {
+        "name_reservation": ".hia-intent-", "name_key": "hia-agent-",
+        "row_start": strings["open"] + strings["start_intent"] + strings["time"],
+        "row_host": strings["host"] + '"',
+        "row_subject": '"' + strings["intent"] + strings["subject"] + '"',
+        "row_end": '-1"' + strings["end"],
+    }
+    sources = [(HERE / "inspect_intent.pseudo").read_text(), functions(journal)["journal_scan"],
+                grammar["name_ok"], grammar["lowerhex"]]
+    sources.extend(recovery[name] for name in (
+        "safe_directory", "safe_regular", "same_identity", "bad_fd", "descriptor_stat", "named_stat",
+        "effect", "begin_read", "read_call", "read_progress", "window",
+    ))
+    sources.extend(literal(name, value.encode()) for name, value in texts.items())
+    constants = {
+        "NO_ACTIVE": 0, "ROW_NOT_STARTED": 1, "ORPHAN": 3, "INVALID_MARKER": 4, "ROW_MISMATCH": 5,
+        "ROW_PREFIX": 6, "ROW_COMPLETE": 7, "SCAN_LIMIT": 8, "DIR_LIMIT": 4 * 1024 * 1024,
+        "STREAM_LIMIT": 8 * 1024 * 1024, "MARKER_STAT": 1152, "MARKER_PRESENT": 1408, "RESULT": 1416,
+        "FOUND_NAMES": 1424, "FOUND_MARKERS": 1432, "DIR_BYTES": 1440, "HOST_SIZE": 1448, "SCAN_OFFSET": 1456,
+        "J_LINE": 1464, "J_MATCH": 1472, "J_FOUND": 1480, "J_LENGTH": 1792 + 56, "HEADER": 1792,
+        "RESERVATION_NAME": 2048, "DIR_BUFFER": 12288, "J_READ": 4096, "JSON": 3072,
+    }
+    return sources, constants, (HERE / "inspect_intent.pseudo", HERE / "inspect_effect.S", journal, timed), (
+        str(common.relative_to(hepta)), common_bytes)
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--hepta", required=True, type=Path)
     parser.add_argument("--output", required=True, type=Path)
+    parser.add_argument("--inspect", action="store_true", help="author the read-only intent diagnostic")
     args = parser.parse_args()
     support_path = ROOT / "authoring/public_publication_v1/source_support.py"
     audit = ROOT / "authoring/jobs_audit_event"
@@ -28,10 +80,8 @@ def main():
     recovery_path = HERE / "recovery.pseudo"
     support = load("recovery_support", support_path)
     author = load("recovery_literals", author_path)
-    event = event_path.read_text()
-    nodes = {node.name: ast.get_source_segment(event, node) for node in ast.parse(event).body}
-    pseudo = "\n\n".join((
-        recovery_path.read_text(),
+    nodes = functions(event_path)
+    common_sources = (
         nodes["read64"].replace("def read64", "def get"),
         nodes["read64"].replace("def read64", "def read_input"),
         nodes["put"],
@@ -39,23 +89,35 @@ def main():
         author.literal("name_sink", b"events.jsonl\0"),
         author.literal("name_snapshot", b".events-recovery-v1-"),
         author.literal("name_active", b".hia-intent.active\0"),
-    ))
+    )
+    request, response, target = "HIARRQ01", "HIARRW01", "jobs_audit_recovery"
+    inputs = (support_path, author_path, event_path, seed, recovery_path, Path(__file__), HERE / "kernel.S")
+    constants = {"CLEAN": 0, "RECOVERED": 1, "REFUSE": 2, "PREPARED": 3, "UNKNOWN": 4,
+                 "EFFECT": 16, "AGAIN": 17, "SIGN": 1 << 63,
+                 "NEG2": (1 << 64) - 2, "NEG4": (1 << 64) - 4}
+    extra = {}
+    if args.inspect:
+        sources, inspection, extra_inputs, (common_name, common_bytes) = inspector(args.hepta, author.literal)
+        request, response, target = "HIAIRQ01", "HIAIRW01", "jobs_audit_inspection"
+        constants.update(inspection, JOURNAL=support.WORD("HIAAI001"))
+        inputs += extra_inputs
+        extra[common_name] = support.identity(common_bytes)
+    else:
+        sources = [recovery_path.read_text()]
+    pseudo = "\n\n".join((*sources, *common_sources))
     api = support.tools(args.hepta)
     program, names, proof = support.compile_new(api, seed.read_bytes(), {}, pseudo, {
-        "REQUEST": support.WORD("HIARRQ01"), "RESPONSE": support.WORD("HIARRW01"),
-        "CLEAN": 0, "RECOVERED": 1, "REFUSE": 2, "PREPARED": 3, "UNKNOWN": 4,
-        "EFFECT": 16, "AGAIN": 17, "SIGN": 1 << 63,
-        "NEG2": (1 << 64) - 2, "NEG4": (1 << 64) - 4,
-    }, "runtime_jobs_audit_recovery")
+        **constants, "REQUEST": support.WORD(request), "RESPONSE": support.WORD(response),
+    }, f"runtime_{target}")
     provenance = {
         "schema": "hepta.runtime.jobs-audit-recovery-author.v1", "names": names, **proof,
-        "source_inputs": {str(path.relative_to(ROOT)): support.identity(path.read_bytes()) for path in
-                          (support_path, author_path, event_path, seed, recovery_path, Path(__file__),
-                           HERE / "kernel.S")},
+        "source_inputs": {str(path.relative_to(ROOT)): support.identity(path.read_bytes()) for path in inputs},
         "production_activated": False,
     }
     args.output.mkdir(mode=0o700)
-    (args.output / "jobs_audit_recovery.hepta").write_bytes(program)
+    if extra:
+        provenance["hepta_inputs"] = extra
+    (args.output / f"{target}.hepta").write_bytes(program)
     (args.output / "AUTHOR.json").write_bytes(support.ENCODE(provenance))
     print(json.dumps(proof, sort_keys=True))
 

@@ -25,6 +25,7 @@ def main():
     parser.add_argument("--manifest", required=True, type=Path)
     parser.add_argument("--manifest-sha256", required=True)
     parser.add_argument("--output", required=True, type=Path)
+    parser.add_argument("--inspect", action="store_true", help="link the read-only intent diagnostic")
     args = parser.parse_args()
     manifest_path = args.manifest.absolute()
     manifest = json.loads(load_pinned(manifest_path, args.manifest_sha256))
@@ -33,7 +34,9 @@ def main():
             "hepta.runtime.native-module.v1", "hepta.runtime.borrowed-bytes.linux-x86_64.v1",
             "history.v1", "original_native_cold_admission", "module.image.bin", None):
         raise ValueError("requires an admitted Linux x86-64 native callable module")
-    source = load_pinned(args.authored / "jobs_audit_recovery.hepta", manifest["source_sha256"])
+    target = "jobs_audit_inspection" if args.inspect else "jobs_audit_recovery"
+    executable_name = "hia-audit-inspect" if args.inspect else "hia-audit-recover"
+    source = load_pinned(args.authored / f"{target}.hepta", manifest["source_sha256"])
     image = load_pinned(manifest_path.parent / "module.image.bin", manifest["image_sha256"])
     author = json.loads((args.authored / "AUTHOR.json").read_bytes())
     kernel = HERE / "kernel.S"
@@ -46,6 +49,12 @@ def main():
     output.mkdir(mode=0o700)
     (output / "module.image.bin").write_bytes(image)
     (output / "kernel.S").write_bytes(kernel_bytes)
+    assembler = ["as", "--64"]
+    if args.inspect:
+        effect = "inspect_effect.S"
+        effect_hash = author["source_inputs"][f"authoring/jobs_audit_recovery/{effect}"]["sha256"]
+        (output / effect).write_bytes(load_pinned(HERE / effect, effect_hash))
+        assembler += ["--defsym", "AUDIT_INSPECTION=1"]
     commands = []
 
     def run(argv):
@@ -57,12 +66,12 @@ def main():
         proc.check_returncode()
         return proc.stdout
 
-    run(["as", "--64", "-o", "boundary.o", "kernel.S"])
+    run([*assembler, "-o", "boundary.o", "kernel.S"])
     run(["ld", "-nostdlib", "-z", "noexecstack", "--build-id=none",
-         "-o", "hia-audit-recover", "boundary.o"])
-    executable = output / "hia-audit-recover"
+         "-o", executable_name, "boundary.o"])
+    executable = output / executable_name
     executable.chmod(0o500)
-    segments = run(["readelf", "-lW", "hia-audit-recover"])
+    segments = run(["readelf", "-lW", executable_name])
     if b"INTERP" in segments or b"RWE" in segments:
         raise ValueError("unexpected dynamic interpreter or writable executable segment")
     report = {
@@ -73,6 +82,9 @@ def main():
         "elf_bytes": executable.stat().st_size, "elf_sha256": digest(executable.read_bytes()),
         "commands": commands, "installed": False,
     }
+    if args.inspect:
+        report["read_only_intent_inspection"] = True
+        report["effect_sha256"] = effect_hash
     (output / "PACKAGE.json").write_text(json.dumps(report, indent=2, sort_keys=True)+"\n")
     print(json.dumps(report, sort_keys=True))
 
