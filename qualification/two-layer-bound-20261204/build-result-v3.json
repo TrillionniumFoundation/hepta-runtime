@@ -1,0 +1,82 @@
+{
+  "schema": "hepta.two-layer.scalar-build.v1",
+  "host": "desktop",
+  "steps": [
+    {
+      "args": [
+        "fmt",
+        "--all",
+        "--",
+        "--check"
+      ],
+      "exit_code": 0,
+      "wall_seconds": 0.07906111609190702
+    },
+    {
+      "args": [
+        "check",
+        "--locked",
+        "--offline"
+      ],
+      "exit_code": 0,
+      "wall_seconds": 0.06665351893752813
+    },
+    {
+      "args": [
+        "test",
+        "--locked",
+        "--offline"
+      ],
+      "exit_code": 0,
+      "wall_seconds": 0.7384370050858706
+    },
+    {
+      "args": [
+        "clippy",
+        "--locked",
+        "--offline",
+        "--all-targets",
+        "--",
+        "-D",
+        "warnings"
+      ],
+      "exit_code": 0,
+      "wall_seconds": 0.5406014211475849
+    },
+    {
+      "args": [
+        "build",
+        "--locked",
+        "--offline",
+        "--release"
+      ],
+      "exit_code": 0,
+      "wall_seconds": 0.10722164995968342
+    }
+  ],
+  "all_passed": true,
+  "change_since_v2": "test module documentation header only; arithmetic source unchanged",
+  "source_sha256": {
+    "src/main.rs": "2987987afadc8f7da5b4a500c4acaa20d698a9c3899cba36057e27e5e20cff0f",
+    "src/scalar_certificate.rs": "ec6c1d8b1607729f9affbba99d77a49e51dfa3b528695ca8f0b5a402ece24ab0",
+    "src/scalar_certificate_tests.rs": "57d3263e075949e1b836de1b19c693e345d3149f68f66890cae35e4007337f70"
+  },
+  "cargo_lock_sha256": "acb7f62940da185a367a4d8868421d2405c43caa80ca2a80209b4942458bade4",
+  "binary_sha256": "f14ee84ed158546bca3b69d9fc561a0744e2f57ae26535ddfafa52f18c743ee9",
+  "binary_bytes": 664616,
+  "public_crosscheck_exit_code": 0,
+  "v2_private_scalar_exit_code": 0,
+  "v2_private_scalar_summary": {
+    "rows_checked": 32,
+    "conditional_exclusions": 31,
+    "indeterminate_rows": 1,
+    "planning_hard_reject": false,
+    "effect_authority": false,
+    "production_admission": false,
+    "result_sha256": "f4a864100d43c46c4a2c1b5506f038b9607b22a233c46a32e656435dc84dc91a",
+    "result_bytes": 19599,
+    "checker_source_sha256": "ec6c1d8b1607729f9affbba99d77a49e51dfa3b528695ca8f0b5a402ece24ab0",
+    "certificate_sha256": "1b8e2daa2bd55190e03b43f3dc4337fca5985b1fa2f3c2628d4faf437c8c4cf7",
+    "external_evidence_sha256": "333658aaa7dfcc4196b56fa483e7896864f44a6c55eed737b916c95b6ae4790a"
+  }
+}
