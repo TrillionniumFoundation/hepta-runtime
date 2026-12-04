@@ -315,3 +315,36 @@ fn renewed_captured_observations_remain_subject_to_the_idle_count_and_byte_bound
 		"renewal must not pin an idle snapshot against eviction"
 	);
 }
+
+#[test]
+fn an_expired_poll_cannot_claim_validation_or_renew_the_captured_lease() {
+	if child("lease::an_expired_poll_cannot_claim_validation_or_renew_the_captured_lease") {
+		return;
+	}
+	let fixture = Fixture::new();
+	assert_eq!(fixture.first["cursor_protocol"], "captured-membership-v1");
+	let snapshot = fixture.snapshot();
+	let previous = *snapshot.lease.lock().unwrap();
+	let request = fixture.queue(InventoryLimits::default());
+	pending::tests::wait_finished(&fixture.cache);
+	let expired = InventoryRequestStart {
+		started: Instant::now() - INVENTORY_REQUEST_LIMIT - Duration::from_millis(1),
+		unix_ms: now_ms().try_into().unwrap(),
+	};
+	let error = request_at_started(
+		&fixture.root,
+		&request,
+		InventoryLimits::default(),
+		&fixture.cache,
+		expired,
+	)
+	.unwrap_err();
+	assert!(error.to_string().contains("request deadline"));
+	let held = *snapshot.lease.lock().unwrap();
+	assert_eq!(held.validated, previous.validated);
+	assert_eq!(held.validated_unix_ms, previous.validated_unix_ms);
+	assert_eq!(held.renewals, previous.renewals);
+	let page: Value = serde_json::from_str(&fixture.claim(&request).unwrap()).unwrap();
+	assert_eq!(page["jobs"][0]["id"], "b");
+	assert_eq!(snapshot.lease.lock().unwrap().renewals, previous.renewals + 1);
+}

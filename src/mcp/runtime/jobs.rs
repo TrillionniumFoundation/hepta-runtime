@@ -6464,15 +6464,83 @@ pub fn list_jobs(params: ProcessListParams) -> Result<String> {
 	job_inventory_rows_response(&rows)
 }
 
+const INVENTORY_REQUEST_LIMIT: Duration = Duration::from_secs(30);
+
+/// One request clock, captured before dispatch and never restarted by a worker.
+#[derive(Clone, Copy)]
+pub(crate) struct InventoryRequestStart {
+	started: std::time::Instant,
+	unix_ms: u64,
+}
+
+impl InventoryRequestStart {
+	pub(crate) fn new() -> Result<Self> {
+		let started = std::time::Instant::now();
+		let unix_ms = now_ms()
+			.try_into()
+			.context("inventory clock exceeds JSON range")?;
+		Ok(Self { started, unix_ms })
+	}
+
+	pub(crate) fn deadline(self) -> std::time::Instant {
+		self.started + INVENTORY_REQUEST_LIMIT
+	}
+
+	pub(crate) fn check(self) -> Result<()> {
+		if self.started.elapsed() >= INVENTORY_REQUEST_LIMIT {
+			bail!("durable inventory request deadline exceeded; no partial inventory returned");
+		}
+		Ok(())
+	}
+}
+
+pub(crate) async fn dispatch_jobs_page(params: ProcessListPageParams) -> Result<String> {
+	dispatch_jobs_page_started(params, InventoryRequestStart::new()?).await
+}
+
+async fn dispatch_jobs_page_started(
+	params: ProcessListPageParams,
+	request: InventoryRequestStart,
+) -> Result<String> {
+	request.check()?;
+	let mut worker = tokio::task::spawn_blocking(move || list_jobs_page_started(params, request));
+	let result = match tokio::time::timeout_at(request.deadline().into(), &mut worker).await {
+		Ok(result) => result.context("durable job inventory worker unavailable")?,
+		Err(_) => {
+			// Abort prevents work that is still queued from starting. A running
+			// blocking call retains its own payloads and checks the same clock.
+			worker.abort();
+			bail!("durable inventory request deadline exceeded; no partial inventory returned");
+		}
+	};
+	request.check()?;
+	result
+}
+
+#[cfg(test)]
+#[path = "jobs_inventory_dispatch_tests.rs"]
+mod inventory_dispatch_tests;
+
 /// The old unpaginated API remains unchanged; this API never silently truncates it.
 pub fn list_jobs_page(params: ProcessListPageParams) -> Result<String> {
+	list_jobs_page_started(params, InventoryRequestStart::new()?)
+}
+
+pub(crate) fn list_jobs_page_started(
+	params: ProcessListPageParams,
+	request: InventoryRequestStart,
+) -> Result<String> {
+	request.check()?;
 	let config = runtime_config()?;
 	if let Some(host) = params.host.as_deref() {
 		config.host(host)?;
 	}
+	request.check()?;
 	#[cfg(unix)]
 	{
-		inventory_cache::list(&config.state_dir, &params)
+		let result = inventory_cache::list_started(&config.state_dir, &params, request);
+		request.check()?;
+		result
 	}
 	#[cfg(not(unix))]
 	{

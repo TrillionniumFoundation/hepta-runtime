@@ -7,7 +7,7 @@ use inventory_source::Progress;
 use std::sync::atomic::AtomicUsize;
 use std::thread::JoinHandle;
 
-pub(super) const MAX_OBSERVATION_TIME: Duration = Duration::from_secs(30);
+pub(super) const MAX_OBSERVATION_TIME: Duration = INVENTORY_REQUEST_LIMIT;
 const MAX_ERROR_BYTES: usize = 2048;
 
 enum Work {
@@ -81,7 +81,13 @@ impl Pending {
 		self.reserved.load(Ordering::Acquire)
 	}
 
-	fn new(root: &Path, host: Option<&str>, work: &Work) -> Result<Self> {
+	fn new(
+		root: &Path,
+		host: Option<&str>,
+		work: &Work,
+		request: InventoryRequestStart,
+	) -> Result<Self> {
+		request.check()?;
 		let root = root.to_path_buf();
 		let host = host.map(str::to_owned);
 		let token = random_token()?;
@@ -97,12 +103,16 @@ impl Pending {
 			+ host.as_ref().map_or(0, String::capacity)
 			+ token.capacity()
 			+ extra + MAX_ERROR_BYTES;
+		let started = OnceLock::new();
+		if started.set((request.started, request.unix_ms)).is_err() {
+			bail!("inventory observation clock already initialized");
+		}
 		Ok(Self {
 			root,
 			host,
 			token,
-			created: Instant::now(),
-			started: OnceLock::new(),
+			created: request.started,
+			started,
 			invalidated: AtomicBool::new(false),
 			reserved: AtomicUsize::new(fixed_bytes),
 			fixed_bytes,
@@ -112,8 +122,32 @@ impl Pending {
 		})
 	}
 
-	fn response(&self) -> Result<String> {
-		Ok(serde_json::to_string(&json!({
+	fn observation_deadline(&self) -> Result<Instant> {
+		let (started, _) = self
+			.started
+			.get()
+			.context("inventory observation clock unavailable")?;
+		#[cfg(test)]
+		let total_budget = tests::observation_limit(&self.root).unwrap_or(MAX_OBSERVATION_TIME);
+		#[cfg(not(test))]
+		let total_budget = MAX_OBSERVATION_TIME;
+		started
+			.checked_add(total_budget)
+			.context("inventory work deadline exceeds monotonic range")
+	}
+
+	fn remaining(&self) -> Result<Duration> {
+		let now = Instant::now();
+		let remaining = self.observation_deadline()?.saturating_duration_since(now);
+		if remaining.is_zero() || self.expired(now) {
+			bail!("durable inventory observation deadline exceeded; no partial inventory returned");
+		}
+		Ok(remaining)
+	}
+
+	fn response(&self, request: InventoryRequestStart) -> Result<String> {
+		request.check()?;
+		let text = serde_json::to_string(&json!({
 			"jobs":[], "total":null, "next_cursor":format!("pending:{}:0", self.token),
 			"has_more":true, "inventory_complete":false, "validation_pending":true,
 			"status_authoritative":false, "snapshot_sha256":null,
@@ -122,7 +156,9 @@ impl Pending {
 			"observer_mode":"continuous_background", "observation_atomic":false,
 			"snapshot_semantics":"registry_metadata_at_observation",
 			"lease":self.original.as_ref().map(|snapshot| snapshot.lease_status(Instant::now())).transpose()?
-		}))?)
+		}))?;
+		request.check()?;
+		Ok(text)
 	}
 }
 
@@ -154,12 +190,19 @@ pub(super) fn remove_idle_entry(state: &mut SnapshotCache) -> bool {
 	false
 }
 
-fn admit(cache: &Arc<Mutex<SnapshotCache>>, pending: Pending) -> Result<Arc<Pending>> {
+fn admit(
+	cache: &Arc<Mutex<SnapshotCache>>,
+	pending: Pending,
+	request: InventoryRequestStart,
+) -> Result<Arc<Pending>> {
+	request.check()?;
 	let pending = Arc::new(pending);
 	let mut state = cache
 		.lock()
 		.map_err(|_| anyhow::anyhow!("inventory snapshot cache unavailable"))?;
+	request.check()?;
 	state.prune(Instant::now());
+	request.check()?;
 	if state
 		.pending
 		.iter()
@@ -186,12 +229,14 @@ fn admit(cache: &Arc<Mutex<SnapshotCache>>, pending: Pending) -> Result<Arc<Pend
 			break;
 		}
 	}
+	request.check()?;
 	state.bytes += pending.reserved_bytes();
 	state.pending.push_back(pending.clone());
 	Ok(pending)
 }
 
 fn reserve(cache: &Mutex<SnapshotCache>, pending: &Pending, payload: usize) -> Result<()> {
+	pending.remaining()?;
 	let needed = payload
 		.checked_add(pending.fixed_bytes)
 		.context("durable inventory progress byte overflow")?;
@@ -208,13 +253,16 @@ fn reserve(cache: &Mutex<SnapshotCache>, pending: &Pending, payload: usize) -> R
 	let mut state = cache
 		.lock()
 		.map_err(|_| anyhow::anyhow!("inventory snapshot cache unavailable"))?;
+	pending.remaining()?;
 	state.prune(Instant::now());
+	pending.remaining()?;
 	let extra = charged.saturating_sub(pending.reserved_bytes());
 	while state.bytes + extra > MAX_SNAPSHOT_BYTES {
 		if !remove_idle_entry(&mut state) {
 			bail!("durable inventory snapshot byte budget in use; retry a fresh first page");
 		}
 	}
+	pending.remaining()?;
 	pending.reserved.store(charged, Ordering::Release);
 	state.bytes += extra;
 	Ok(())
@@ -252,22 +300,13 @@ fn run_work(
 	cache: &Mutex<SnapshotCache>,
 	limits: InventoryLimits,
 ) -> Result<Completed> {
-	let started = Instant::now();
-	let unix = now_ms()
-		.try_into()
-		.context("inventory clock exceeds JSON range")?;
-	if pending.started.set((started, unix)).is_err() {
-		bail!("inventory observation worker already started");
-	}
+	let (started, unix) = *pending
+		.started
+		.get()
+		.context("inventory observation clock unavailable")?;
 	#[cfg(test)]
 	tests::worker_started(&pending.root);
-	#[cfg(test)]
-	let total_budget = tests::observation_limit(&pending.root).unwrap_or(MAX_OBSERVATION_TIME);
-	#[cfg(not(test))]
-	let total_budget = MAX_OBSERVATION_TIME;
-	let deadline = started
-		.checked_add(total_budget)
-		.context("inventory work deadline exceeds monotonic range")?;
+	let deadline = pending.observation_deadline()?;
 	loop {
 		let total_remaining = deadline.saturating_duration_since(Instant::now());
 		if total_remaining.is_zero() || pending.expired(Instant::now()) {
@@ -469,8 +508,21 @@ fn start(
 	limits: InventoryLimits,
 	cache: &Arc<Mutex<SnapshotCache>>,
 	work: Work,
+	request: InventoryRequestStart,
 ) -> Result<String> {
-	let pending = admit(cache, Pending::new(root, params.host.as_deref(), &work)?)?;
+	let pending = admit(
+		cache,
+		Pending::new(root, params.host.as_deref(), &work, request)?,
+		request,
+	)?;
+	if let Err(error) = request.check() {
+		drop(work);
+		let mut state = cache
+			.lock()
+			.map_err(|_| anyhow::anyhow!("inventory snapshot cache unavailable"))?;
+		retire(&mut state, &pending);
+		return Err(error);
+	}
 	let owner = pending.clone();
 	let worker_cache = cache.clone();
 	let worker = std::thread::Builder::new()
@@ -486,7 +538,11 @@ fn start(
 				.worker
 				.lock()
 				.map_err(|_| anyhow::anyhow!("inventory worker handle unavailable"))? = Some(worker);
-			pending.response()
+			let result = pending.response(request);
+			if result.is_err() {
+				pending.invalidated.store(true, Ordering::Release);
+			}
+			result
 		}
 		Err(error) => {
 			let mut state = cache
@@ -503,8 +559,9 @@ pub(super) fn start_observation(
 	params: &ProcessListPageParams,
 	limits: InventoryLimits,
 	cache: &Arc<Mutex<SnapshotCache>>,
+	request: InventoryRequestStart,
 ) -> Result<String> {
-	start(root, params, limits, cache, Work::Observe(None))
+	start(root, params, limits, cache, Work::Observe(None), request)
 }
 
 pub(super) fn start_validation(
@@ -514,6 +571,7 @@ pub(super) fn start_validation(
 	cache: &Arc<Mutex<SnapshotCache>>,
 	snapshot: Arc<Snapshot>,
 	after: &str,
+	request: InventoryRequestStart,
 ) -> Result<String> {
 	start(
 		root,
@@ -525,6 +583,7 @@ pub(super) fn start_validation(
 			snapshot,
 			after: after.to_owned(),
 		},
+		request,
 	)
 }
 
@@ -534,10 +593,12 @@ fn consume_observation(
 	params: &ProcessListPageParams,
 	cache: &Mutex<SnapshotCache>,
 	remaining: Duration,
+	request: InventoryRequestStart,
 ) -> Result<String> {
 	let response_started = Instant::now();
 	let response_budget = remaining.min(InventoryLimits::default().time);
 	let check = || -> Result<()> {
+		request.check()?;
 		if response_started.elapsed() >= response_budget {
 			bail!("durable inventory source time budget exceeded; no partial inventory returned");
 		}
@@ -594,7 +655,9 @@ pub(super) fn resume(
 	cache: &Arc<Mutex<SnapshotCache>>,
 	token: &str,
 	step: u64,
+	request: InventoryRequestStart,
 ) -> Result<String> {
+	request.check()?;
 	if step != 0 {
 		bail!("invalid inventory pending cursor");
 	}
@@ -602,7 +665,9 @@ pub(super) fn resume(
 		let mut state = cache
 			.lock()
 			.map_err(|_| anyhow::anyhow!("inventory snapshot cache unavailable"))?;
+		request.check()?;
 		state.prune(Instant::now());
+		request.check()?;
 		state.pending.iter().find(|entry| entry.root == root && entry.host == params.host
 			&& entry.token == token && !entry.expired(Instant::now())).cloned()
 			.context("inventory progress cursor unavailable, expired or invalidated; restart from the first page")?
@@ -610,13 +675,14 @@ pub(super) fn resume(
 	// Polls neither advance nor restart work. The thread-completion fence also
 	// covers result publication and the retained payload reservation's lifetime.
 	if !pending.finished() {
-		return pending.response();
+		return pending.response(request);
 	}
 	let completed = {
 		let mut state = pending
 			.state
 			.lock()
 			.map_err(|_| anyhow::anyhow!("inventory result unavailable"))?;
+		request.check()?;
 		std::mem::replace(&mut *state, State::Claimed)
 	};
 	let result = match completed {
@@ -625,7 +691,7 @@ pub(super) fn resume(
 			remaining,
 			..
 		}) => {
-			return consume_observation(snapshot, &pending, params, cache, remaining);
+			return consume_observation(snapshot, &pending, params, cache, remaining, request);
 		}
 		State::Ready(Completed::Validate {
 			snapshot,
@@ -636,26 +702,32 @@ pub(super) fn resume(
 			..
 		}) => {
 			let response_started = Instant::now();
+			let remaining =
+				remaining.min(request.deadline().saturating_duration_since(response_started));
 			if snapshot.expired(Instant::now()) {
 				Err(anyhow::anyhow!(
 					"inventory snapshot expired or invalidated; restart from the first page"
 				))
 			} else {
 				prepare_validation_page(&snapshot, params, &after, interval).and_then(|bounded| {
+					request.check()?;
 					snapshot.consume_validation(
 						validated,
 						interval,
 						response_started,
 						remaining,
 						|lease| {
-							render_with_lease(
+							request.check()?;
+							let result = render_with_lease(
 								&snapshot,
 								&bounded,
 								Some(&after),
 								Some(interval),
 								lease,
 							)
-							.map(|(text, _, _)| text)
+							.map(|(text, _, _)| text);
+							request.check()?;
+							result
 						},
 					)
 				})
@@ -679,9 +751,14 @@ pub(super) fn resume(
 		.lock()
 		.map_err(|_| anyhow::anyhow!("inventory snapshot cache unavailable"))?;
 	retire(&mut state, &pending);
+	request.check()?;
 	result
 }
 
 #[cfg(test)]
 #[path = "jobs_inventory_pending_tests.rs"]
 pub(super) mod tests;
+
+#[cfg(test)]
+#[path = "jobs_inventory_request_tests.rs"]
+mod request_tests;
