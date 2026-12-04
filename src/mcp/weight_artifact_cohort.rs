@@ -314,6 +314,8 @@ async fn write_record(directory: &Path, name: &str, bytes: &[u8]) -> Result<()> 
 				bail!("cohort journal temporary record must be private and singly linked");
 			}
 		}
+		#[cfg(target_os = "macos")]
+		super::require_private_path(&temporary, &metadata).await?;
 		tokio::fs::remove_file(&temporary).await?;
 	}
 	let mut file = create_private(&temporary).await?;
@@ -380,6 +382,8 @@ async fn read_cohort(root: &Path, id: &str) -> Result<CohortManifest> {
 			bail!("retained cohort must be private, owned and singly linked");
 		}
 	}
+	#[cfg(target_os = "macos")]
+	super::require_private_tokio(&file).await?;
 	if before.len() != manifest.source_size_bytes
 		|| file_hash(&mut file, before.len()).await? != manifest.target_sha256
 	{
@@ -420,6 +424,8 @@ async fn reset_stage(
 					bail!("interrupted cohort stage must contain private single-link files");
 				}
 			}
+			#[cfg(target_os = "macos")]
+			super::require_private_path(&entry.path(), &meta).await?;
 		}
 		if tokio::fs::try_exists(stage.join("manifest.json")).await? {
 			read_exact_record(&stage.join("manifest.json"), stage, manifest_bytes).await?;
@@ -439,8 +445,8 @@ async fn apply_with_roots(
 	restored_sha: Option<String>,
 	interrupt: Boundary,
 ) -> Result<Value> {
-	if !cfg!(target_os = "linux") {
-		bail!("native cohort publication requires Linux");
+	if !cfg!(any(target_os = "linux", target_os = "macos")) {
+		bail!("native cohort publication requires Linux or macOS with exclusive rename");
 	}
 	validate(&mut params)?;
 	let (mut source, before) =
@@ -524,6 +530,8 @@ async fn apply_with_roots(
 		&[
 			include_bytes!("weight_artifact_cohort.rs").as_slice(),
 			include_bytes!("weight_artifact.rs").as_slice(),
+			include_bytes!("weight_atomic_publish.rs").as_slice(),
+			include_bytes!("rea_files.rs").as_slice(),
 			include_bytes!("weight_tensor.rs").as_slice(),
 			include_bytes!("weight_norm.rs").as_slice(),
 		]
@@ -615,12 +623,14 @@ pub(super) async fn open_pinned(
 	let (file, metadata) =
 		super::super::rea_files::open_confined(&root.join(id).join("model.safetensors"), &[root])
 			.await?;
+	#[cfg(target_os = "macos")]
+	super::require_private_tokio(&file).await?;
 	Ok((file, metadata, saved.target_sha256))
 }
 
 // The spawned transaction owns BOTH the concurrency permit and the effect
 // fence. Dropping/timing out the RPC join cannot drop either guard while an
-// uncancellable renameat2 worker can still execute. No abort handle is exposed.
+// uncancellable exclusive-rename worker can still execute. No abort handle is exposed.
 async fn retained_transaction<G, F>(guard: G, operation: F) -> Result<Value>
 where
 	G: Send + 'static,
@@ -730,6 +740,6 @@ pub(super) fn before_rename_test_hook(from: &Path, to: &Path) -> Result<()> {
 	Ok(())
 }
 
-#[cfg(all(test, target_os = "linux"))]
+#[cfg(all(test, any(target_os = "linux", target_os = "macos")))]
 #[path = "weight_artifact_cohort_tests.rs"]
 mod tests;

@@ -15,19 +15,19 @@ pub(super) async fn evaluate_with_roots(
 	roots: &[PathBuf],
 	state: &Path,
 ) -> Result<Value> {
-	#[cfg(target_os = "linux")]
+	#[cfg(any(target_os = "linux", target_os = "macos"))]
 	{
-		linux::evaluate(params, roots, state).await
+		platform::evaluate(params, roots, state).await
 	}
-	#[cfg(not(target_os = "linux"))]
+	#[cfg(not(any(target_os = "linux", target_os = "macos")))]
 	{
 		let _ = (params, roots, state);
-		bail!("durable guarded weight requests require Linux");
+		bail!("durable guarded weight requests require Linux or macOS with exclusive rename");
 	}
 }
 
-#[cfg(target_os = "linux")]
-mod linux {
+#[cfg(any(target_os = "linux", target_os = "macos"))]
+mod platform {
 	use super::*;
 	use anyhow::{anyhow, Context};
 	use serde::Serialize;
@@ -87,6 +87,10 @@ mod linux {
 			("forward", include_bytes!("weight_forward.rs").as_slice()),
 			("tensor", include_bytes!("weight_tensor.rs").as_slice()),
 			("artifact", include_bytes!("weight_artifact.rs").as_slice()),
+			(
+				"atomic_publish",
+				include_bytes!("weight_atomic_publish.rs").as_slice(),
+			),
 			("config", include_bytes!("weight_config.rs").as_slice()),
 			("rea_files", include_bytes!("rea_files.rs").as_slice()),
 			("rea_model", include_bytes!("rea_model.rs").as_slice()),
@@ -170,10 +174,11 @@ mod linux {
 		if !m.is_dir() || m.uid() != unsafe { libc::geteuid() } || m.mode() & 0o777 != 0o700 {
 			bail!("guard journal directory must be owned mode 0700");
 		}
+		super::super::weight_atomic_publish::require_private_descriptor(file)?;
 		Ok(())
 	}
 
-	fn owned_file(meta: &Metadata) -> Result<()> {
+	fn owned_file(meta: &Metadata, file: &File) -> Result<()> {
 		if !meta.is_file()
 			|| meta.uid() != unsafe { libc::geteuid() }
 			|| meta.mode() & 0o777 != 0o600
@@ -181,6 +186,7 @@ mod linux {
 		{
 			bail!("guard journal file must be owned, regular, single-linked mode 0600");
 		}
+		super::super::weight_atomic_publish::require_private_descriptor(file)?;
 		Ok(())
 	}
 
@@ -241,18 +247,12 @@ mod linux {
 	fn rename_exclusive(from_dir: &File, from: &str, to_dir: &File, to: &str) -> Result<()> {
 		let from = CString::new(from)?;
 		let to = CString::new(to)?;
-		if unsafe {
-			libc::renameat2(
-				from_dir.as_raw_fd(),
-				from.as_ptr(),
-				to_dir.as_raw_fd(),
-				to.as_ptr(),
-				libc::RENAME_NOREPLACE,
-			)
-		} != 0
-		{
-			return Err(std::io::Error::last_os_error().into());
-		}
+		super::super::weight_atomic_publish::rename_exclusive_at(
+			from_dir.as_raw_fd(),
+			&from,
+			to_dir.as_raw_fd(),
+			&to,
+		)?;
 		Ok(())
 	}
 
@@ -289,9 +289,7 @@ mod linux {
 		let stream = Stream(raw);
 		let mut result = Vec::new();
 		loop {
-			unsafe {
-				*libc::__errno_location() = 0;
-			}
+			super::super::weight_atomic_publish::clear_directory_errno();
 			let entry = unsafe { libc::readdir(stream.0) };
 			if entry.is_null() {
 				let error = std::io::Error::last_os_error();
@@ -327,7 +325,7 @@ mod linux {
 			Err(error) => return Err(error),
 		};
 		let before = file.metadata()?;
-		owned_file(&before)?;
+		owned_file(&before, &file)?;
 		if before.len() > max as u64 {
 			bail!("guard journal record byte cap exceeded");
 		}
@@ -350,7 +348,7 @@ mod linux {
 			libc::O_WRONLY | libc::O_CREAT | libc::O_EXCL,
 			0o600,
 		)?;
-		owned_file(&file.metadata()?)?;
+		owned_file(&file.metadata()?, &file)?;
 		file.write_all(bytes)?;
 		file.sync_all()?;
 		drop(file);
@@ -448,7 +446,7 @@ mod linux {
 					}
 					let file = open_at(&dir, &member, libc::O_RDONLY, 0)?;
 					let meta = file.metadata()?;
-					owned_file(&meta)?;
+					owned_file(&meta, &file)?;
 					if meta.len() > MAX_RECORD_BYTES as u64 {
 						bail!("guard journal member exceeds byte cap");
 					}
@@ -926,6 +924,6 @@ mod linux {
 	}
 }
 
-#[cfg(all(test, target_os = "linux"))]
+#[cfg(all(test, any(target_os = "linux", target_os = "macos")))]
 #[path = "weight_guard_journal_tests.rs"]
 mod tests;

@@ -1,0 +1,32 @@
+{
+  "command": [
+    "<operator-home>/.cargo/bin/cargo-nextest",
+    "nextest",
+    "run",
+    "--manifest-path",
+    "<operator-home>/hepta-wsp-darwin-119312d02645-20261204/owner-runtime-001/Cargo.toml",
+    "--locked",
+    "--no-default-features",
+    "--lib",
+    "-j",
+    "2",
+    "-E",
+    "test(/^mcp::weight_artifact::/) | test(/^mcp::weight_guard_journal::/)",
+    "--test-threads",
+    "1",
+    "--retries",
+    "0",
+    "--no-fail-fast",
+    "--status-level",
+    "pass",
+    "--failure-output",
+    "immediate-final"
+  ],
+  "exit_code": 2,
+  "elapsed_seconds": 0.005101625000000002,
+  "log_sha256": "9d3b897e8b959ba8448962ae85e424f5ce5d53630f19b7306b8565ebe2f30c42",
+  "compiler": "rustc 1.98.0 (88d9e12ae 2026-08-18)",
+  "nextest": "0.9.143",
+  "features": "no-default-features",
+  "scope": "actual existing artifact/cohort/guard journal owner tests, isolated cloned source, no live service"
+}

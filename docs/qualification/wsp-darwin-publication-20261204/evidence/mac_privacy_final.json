@@ -1,0 +1,101 @@
+{
+  "schema": "hepta.darwin.privacy.qualification.v1",
+  "passed": 11,
+  "total": 11,
+  "all_passed": true,
+  "elapsed_seconds": 0.9115823750000001,
+  "records": [
+    {
+      "case": "plain_0700_directory",
+      "exit_code": 0,
+      "stdout": "{\n  \"accepted\": true,\n  \"stat_size\": 144\n}\n",
+      "stderr": "",
+      "expected_acceptance": true,
+      "observed_mode": "0o700"
+    },
+    {
+      "case": "plain_0600_file",
+      "exit_code": 0,
+      "stdout": "{\n  \"accepted\": true,\n  \"stat_size\": 144\n}\n",
+      "stderr": "",
+      "expected_acceptance": true,
+      "observed_mode": "0o600"
+    },
+    {
+      "case": "explicit_directory_acl",
+      "exit_code": 1,
+      "stdout": "",
+      "stderr": "Error: Custom { kind: PermissionDenied, error: \"private weight storage rejects any extended ACL property\" }\n",
+      "expected_acceptance": false,
+      "observed_mode": "0o700"
+    },
+    {
+      "case": "inherited_directory_acl",
+      "exit_code": 1,
+      "stdout": "",
+      "stderr": "Error: Custom { kind: PermissionDenied, error: \"private weight storage rejects any extended ACL property\" }\n",
+      "expected_acceptance": false,
+      "observed_mode": "0o700"
+    },
+    {
+      "case": "inherited_file_acl",
+      "exit_code": 1,
+      "stdout": "",
+      "stderr": "Error: Custom { kind: PermissionDenied, error: \"private weight storage rejects any extended ACL property\" }\n",
+      "expected_acceptance": false,
+      "observed_mode": "0o600"
+    },
+    {
+      "case": "zero_entry_acl_native_presence_False",
+      "exit_code": 0,
+      "stdout": "{\n  \"accepted\": true,\n  \"stat_size\": 144\n}\n",
+      "stderr": "",
+      "expected_acceptance": true,
+      "observed_mode": "0o600"
+    },
+    {
+      "case": "real_kernel_nonfilesystem_fd_error",
+      "exit_code": 0,
+      "stdout": "{\n  \"api_failure_rejected\": true,\n  \"errno\": 22,\n  \"error\": \"Invalid argument (os error 22)\"\n}\n",
+      "stderr": "",
+      "expected_acceptance": true,
+      "observed_mode": "0o700"
+    },
+    {
+      "case": "removed_acl_member",
+      "exit_code": 0,
+      "stdout": "{\n  \"accepted\": true,\n  \"stat_size\": 144\n}\n",
+      "stderr": "",
+      "expected_acceptance": true,
+      "observed_mode": "0o600"
+    },
+    {
+      "case": "removed_acl_child",
+      "exit_code": 0,
+      "stdout": "{\n  \"accepted\": true,\n  \"stat_size\": 144\n}\n",
+      "stderr": "",
+      "expected_acceptance": true,
+      "observed_mode": "0o700"
+    },
+    {
+      "case": "removed_acl_inherited",
+      "exit_code": 0,
+      "stdout": "{\n  \"accepted\": true,\n  \"stat_size\": 144\n}\n",
+      "stderr": "",
+      "expected_acceptance": true,
+      "observed_mode": "0o700"
+    },
+    {
+      "case": "removed_acl_explicit-empty",
+      "exit_code": 0,
+      "stdout": "{\n  \"accepted\": true,\n  \"stat_size\": 144\n}\n",
+      "stderr": "",
+      "expected_acceptance": true,
+      "observed_mode": "0o600"
+    }
+  ],
+  "binary_sha256": "69e013d6c41376153579e6effbdac26b9f5c1b29f624f3213977b0148d24be35",
+  "zero_entry_acl_property_present_after_set": false,
+  "ignore_ownership_negative_mount_executed": false,
+  "no_online_state_changed": true
+}

@@ -72,6 +72,10 @@ pub mod runtime;
 pub mod server;
 pub mod weight;
 pub mod weight_artifact;
+#[cfg(any(target_os = "linux", target_os = "macos"))]
+pub(super) mod weight_atomic_publish;
+#[cfg(all(test, target_os = "macos"))]
+mod weight_atomic_publish_tests;
 pub mod weight_bellman;
 pub mod weight_certificate;
 pub mod weight_config;

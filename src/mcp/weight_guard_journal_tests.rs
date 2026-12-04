@@ -48,9 +48,12 @@ fn hex(value: f32) -> String {
 fn fixture() -> (tempfile::TempDir, Case, Vec<u8>) {
 	let temp = tempfile::tempdir().unwrap();
 	fs::set_permissions(temp.path(), fs::Permissions::from_mode(0o700)).unwrap();
-	let state = temp.path().join("state");
+	// Darwin temp roots can begin with /var, a symlink. Keep production
+	// descriptor walking strict and bind this fixture to its physical directory.
+	let canonical = fs::canonicalize(temp.path()).unwrap();
+	let state = canonical.join("state");
 	mkdir(&state);
-	let source = temp.path().join("parent.safetensors");
+	let source = canonical.join("parent.safetensors");
 	let mut header =
 		serde_json::to_vec(&json!({"weight":{"dtype":"F32","shape":[1,2],"data_offsets":[0,8]}}))
 			.unwrap();
@@ -65,7 +68,7 @@ fn fixture() -> (tempfile::TempDir, Case, Vec<u8>) {
 	let params = GuardedPatchParams {
 		patch: PatchTensorParams {
 			path: source.to_string_lossy().into_owned(),
-			expected_sha256: linux::digest(&original),
+			expected_sha256: platform::digest(&original),
 			tensor_name: "weight".into(),
 			edits: vec![ExactElementEdit {
 				index: 0,
@@ -84,7 +87,7 @@ fn fixture() -> (tempfile::TempDir, Case, Vec<u8>) {
 	};
 	let case = Case {
 		params,
-		roots: vec![temp.path().to_owned()],
+		roots: vec![canonical],
 		state,
 	};
 	private_write(
@@ -101,7 +104,7 @@ async fn run(case: &Case) -> Value {
 }
 
 fn entries(case: &Case) -> Vec<PathBuf> {
-	let root = case.state.join(linux::ROOT_NAME);
+	let root = case.state.join(platform::ROOT_NAME);
 	if !root.exists() {
 		return Vec::new();
 	}
@@ -168,8 +171,9 @@ async fn ordinary_acceptance_is_durable_and_completed_retry_reruns_authenticatio
 #[test]
 fn canonical_identity_binds_full_request_roots_state_and_named_semantics() {
 	let (_temp, case, _) = fixture();
-	let hash =
-		|c: &Case| linux::digest(&linux::canonical_request(&c.params, &c.roots, &c.state).unwrap());
+	let hash = |c: &Case| {
+		platform::digest(&platform::canonical_request(&c.params, &c.roots, &c.state).unwrap())
+	};
 	let baseline = hash(&case);
 	let mut mutations = Vec::new();
 	let mut c = case.clone();
@@ -212,7 +216,7 @@ fn canonical_identity_binds_full_request_roots_state_and_named_semantics() {
 	mutations.push(c);
 	assert!(mutations.iter().all(|c| hash(c) != baseline));
 	let v: Value = serde_json::from_slice(
-		&linux::canonical_request(&case.params, &case.roots, &case.state).unwrap(),
+		&platform::canonical_request(&case.params, &case.roots, &case.state).unwrap(),
 	)
 	.unwrap();
 	for name in [
@@ -221,6 +225,7 @@ fn canonical_identity_binds_full_request_roots_state_and_named_semantics() {
 		"forward",
 		"tensor",
 		"artifact",
+		"atomic_publish",
 		"journal",
 		"cargo_lock",
 	] {
@@ -270,13 +275,13 @@ async fn private_root_symlink_hardlink_and_changed_intent_are_denied() {
 	fs::set_permissions(&case.state, fs::Permissions::from_mode(0o700)).unwrap();
 	let outside = temp.path().join("elsewhere");
 	mkdir(&outside);
-	symlink(&outside, case.state.join(linux::ROOT_NAME)).unwrap();
+	symlink(&outside, case.state.join(platform::ROOT_NAME)).unwrap();
 	assert!(
 		evaluate_with_roots(case.params.clone(), &case.roots, &case.state)
 			.await
 			.is_err()
 	);
-	fs::remove_file(case.state.join(linux::ROOT_NAME)).unwrap();
+	fs::remove_file(case.state.join(platform::ROOT_NAME)).unwrap();
 	let passed = run(&case).await;
 	assert_eq!(passed["accepted"], true);
 	let dir = entries(&case).pop().unwrap();
@@ -336,7 +341,7 @@ async fn altered_completed_metrics_are_detected_and_force_restore() {
 	let mut saved: Value = serde_json::from_slice(&fs::read(&path).unwrap()).unwrap();
 	saved["semantic_result"]["guard"]["primary_after"] = json!(999);
 	// Even a self-consistent unkeyed envelope cannot replace current evaluation.
-	saved["semantic_sha256"] = json!(linux::digest(
+	saved["semantic_sha256"] = json!(platform::digest(
 		&serde_json::to_vec(&saved["semantic_result"]).unwrap()
 	));
 	fs::write(&path, serde_json::to_vec(&saved).unwrap()).unwrap();
@@ -355,9 +360,9 @@ async fn altered_completed_metrics_are_detected_and_force_restore() {
 #[tokio::test]
 async fn count_quota_and_abandoned_bytes_are_bounded() {
 	let (_temp, case, _) = fixture();
-	let root = case.state.join(linux::ROOT_NAME);
+	let root = case.state.join(platform::ROOT_NAME);
 	mkdir(&root);
-	for i in 0..linux::MAX_ENTRIES {
+	for i in 0..platform::MAX_ENTRIES {
 		mkdir(&root.join(format!(".pending-entry-{i}")));
 	}
 	let error = evaluate_with_roots(case.params.clone(), &case.roots, &case.state)
@@ -366,7 +371,7 @@ async fn count_quota_and_abandoned_bytes_are_bounded() {
 	assert!(error.to_string().contains("quota"));
 	assert_eq!(artifact_count(&case), 0);
 	let (_temp, case, _) = fixture();
-	let root = case.state.join(linux::ROOT_NAME);
+	let root = case.state.join(platform::ROOT_NAME);
 	mkdir(&root);
 	for i in 0..64 {
 		let stage = root.join(format!(".pending-entry-{i}"));
@@ -634,5 +639,42 @@ fn live_cross_process_lock_prevents_concurrent_duplicate_evaluation() {
 		json!({"live_cross_process_flock":true,
         "second_process_rejected_busy":true,"model_artifacts_while_locked":0,
         "owner_killed_signal":libc::SIGKILL,"fresh_process_recovery_verified":true})
+	);
+}
+
+#[cfg(target_os = "macos")]
+#[tokio::test]
+async fn darwin_journal_private_state_and_completion_refuse_extended_acls() {
+	fn acl(path: &Path, inherit: bool) {
+		let rule = if inherit {
+			"everyone allow read,write,execute,file_inherit,directory_inherit"
+		} else {
+			"everyone allow read,write"
+		};
+		assert!(Command::new("/bin/chmod")
+			.args(["+a", rule])
+			.arg(path)
+			.status()
+			.unwrap()
+			.success());
+	}
+	let (_temp, case, _) = fixture();
+	acl(&case.state, true);
+	assert!(
+		evaluate_with_roots(case.params.clone(), &case.roots, &case.state)
+			.await
+			.is_err()
+	);
+	assert_eq!(artifact_count(&case), 0);
+
+	let (_temp, case, _) = fixture();
+	acl(Path::new(&case.params.patch.path), false);
+	assert_eq!(run(&case).await["accepted"], true);
+	let entry = entries(&case).pop().unwrap();
+	acl(&entry.join("completion.json"), false);
+	assert!(
+		evaluate_with_roots(case.params.clone(), &case.roots, &case.state)
+			.await
+			.is_err()
 	);
 }

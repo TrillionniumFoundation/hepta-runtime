@@ -1,0 +1,89 @@
+{
+  "schema": "hepta.darwin.qualification-costs.v1",
+  "actual_owner_attempts_with_elapsed_receipt": [
+    {
+      "receipt": "results/owner-tests-001.json",
+      "exit_code": 2,
+      "build_and_nextest_seconds": 0.005101625000000002,
+      "summary_lines": []
+    },
+    {
+      "receipt": "results/owner-tests-003.json",
+      "exit_code": 101,
+      "build_and_nextest_seconds": 98.557361208,
+      "summary_lines": []
+    },
+    {
+      "receipt": "results/owner-tests-004.json",
+      "exit_code": 100,
+      "build_and_nextest_seconds": 208.905876667,
+      "summary_lines": []
+    },
+    {
+      "receipt": "results/owner-tests-005.json",
+      "exit_code": 100,
+      "build_and_nextest_seconds": 155.995959333,
+      "summary_lines": []
+    },
+    {
+      "receipt": "results/owner-tests-006.json",
+      "exit_code": 0,
+      "build_and_nextest_seconds": 153.139437291,
+      "summary_lines": [
+        "Summary [  13.899s] 45 tests run: 45 passed, 2114 skipped"
+      ]
+    }
+  ],
+  "sum_of_these_owner_build_and_nextest_seconds": 616.603736124,
+  "final_harness_processes": [
+    {
+      "argv": [
+        "<operator-home>/.rustup/toolchains/1.98.0-aarch64-apple-darwin/bin/cargo",
+        "build",
+        "--locked",
+        "--offline",
+        "--manifest-path",
+        "<operator-home>/hepta-wsp-darwin-119312d02645-20261204/Cargo.toml"
+      ],
+      "exit_code": 0,
+      "elapsed_seconds": 0.28857425000000003,
+      "stdout": "",
+      "stderr": "   Compiling hepta-darwin-publication-qualification v0.1.0 (<operator-home>/hepta-wsp-darwin-119312d02645-20261204)\n    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.28s\n"
+    },
+    {
+      "argv": [
+        "/usr/bin/python3",
+        "<operator-home>/hepta-wsp-darwin-119312d02645-20261204/run_privacy_qualification.py",
+        "--binary",
+        "<operator-home>/hepta-wsp-darwin-119312d02645-20261204/target/debug/hepta-darwin-publication-qualification",
+        "--root",
+        "<operator-home>/hepta-wsp-darwin-119312d02645-20261204/privacy-qualification-003"
+      ],
+      "exit_code": 0,
+      "elapsed_seconds": 0.946704375,
+      "stdout": "{\"passed\": 11, \"total\": 11, \"all_passed\": true, \"elapsed_seconds\": 0.9115823750000001, \"binary_sha256\": \"69e013d6c41376153579e6effbdac26b9f5c1b29f624f3213977b0148d24be35\"}\n",
+      "stderr": ""
+    },
+    {
+      "argv": [
+        "/usr/bin/python3",
+        "<operator-home>/hepta-wsp-darwin-119312d02645-20261204/run_qualification.py",
+        "--binary",
+        "<operator-home>/hepta-wsp-darwin-119312d02645-20261204/target/debug/hepta-darwin-publication-qualification",
+        "--root",
+        "<operator-home>/hepta-wsp-darwin-119312d02645-20261204/qualification-004"
+      ],
+      "exit_code": 0,
+      "elapsed_seconds": 1.740413917,
+      "stdout": "{\"binary_sha256\": \"69e013d6c41376153579e6effbdac26b9f5c1b29f624f3213977b0148d24be35\", \"platform\": \"macOS-26.6.2-arm64-arm-64bit\", \"elapsed_seconds\": 1.70317225, \"passed\": 28, \"total\": 28, \"all_passed\": true}\n",
+      "stderr": ""
+    }
+  ],
+  "exclusions": [
+    "The cancelled cold owner build has no completed elapsed receipt. Its complete partial log and authoritative cancelled status are preserved.",
+    "A separate harness rebuild hit an internal 120-second timeout while another cargo build was active. It is a failure, not a passed test.",
+    "Earlier standalone baseline builds and probes are separately preserved; the totals above are not the entire research or development wall time.",
+    "Source preparation, transfers, reviews, ledger checks, and metadata/hash captures are separate work, not included in build_and_nextest_seconds."
+  ],
+  "claim": "No claim of zero-gradient compute savings or model quality follows from these storage timings."
+}

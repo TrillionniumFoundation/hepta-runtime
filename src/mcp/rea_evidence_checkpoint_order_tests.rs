@@ -5,10 +5,13 @@
 //! Round trips start from the real JSON parser, including duplicate/index keys.
 
 use super::*;
+#[cfg(target_os = "linux")]
 use crate::mcp::rea_evidence_file::parse_checkpoint_json;
 use serde_json::json;
+#[cfg(target_os = "linux")]
 use tokio_util::sync::CancellationToken;
 
+#[cfg(target_os = "linux")]
 #[test]
 fn physical_numeric_order_and_duplicate_replacement_round_trip() {
 	let bytes = br#"{"2":{"discarded":0},"1":1,"z":0,"2":{"b":2,"a":1},"01":3,"4294967295":4}"#;
@@ -32,6 +35,7 @@ fn physical_numeric_order_and_duplicate_replacement_round_trip() {
 	);
 }
 
+#[cfg(target_os = "linux")]
 #[test]
 fn schema_stripped_proto_does_not_invalidate_retained_order() {
 	let (mut value, order) = parse_checkpoint_json(
@@ -49,6 +53,7 @@ fn schema_stripped_proto_does_not_invalidate_retained_order() {
 	);
 }
 
+#[cfg(target_os = "linux")]
 #[test]
 fn every_actual_object_requires_one_complete_unambiguous_sidecar_entry() {
 	let (value, order) = parse_checkpoint_json(
@@ -80,4 +85,45 @@ fn every_actual_object_requires_one_complete_unambiguous_sidecar_entry() {
 	)
 	.is_err());
 	assert!(order.checkpoint_order(&value, &mut 0).is_err());
+}
+
+#[test]
+fn portable_index_key_boundaries_preserve_checkpoint_order() {
+	for (key, expected) in [
+		("0", Some(0)),
+		("1", Some(1)),
+		("4294967294", Some(4294967294)),
+		("", None),
+		("00", None),
+		("01", None),
+		("-1", None),
+		("+1", None),
+		("1.0", None),
+		("4294967295", None),
+		("4294967296", None),
+		("１", None),
+	] {
+		assert_eq!(array_index(key), expected, "{key}");
+	}
+	let value = json!({"0":0,"4294967294":1,"01":2,"4294967295":3,"name":4});
+	let keys: Vec<String> = ["0", "4294967294", "01", "4294967295", "name"]
+		.into_iter()
+		.map(str::to_owned)
+		.collect();
+	let retained = vec![StoredObjectOrder {
+		path: Vec::new(),
+		keys: keys.clone(),
+	}];
+	let restored = ObjectOrder::from_checkpoint_order(&value, retained).unwrap();
+	assert_eq!(restored.keys(&[]), Some(keys.clone()));
+	let mut reordered = keys;
+	reordered.swap(0, 1);
+	assert!(ObjectOrder::from_checkpoint_order(
+		&value,
+		vec![StoredObjectOrder {
+			path: Vec::new(),
+			keys: reordered
+		}]
+	)
+	.is_err());
 }

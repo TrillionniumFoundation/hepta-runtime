@@ -254,3 +254,87 @@ async fn corruption_is_detected_before_restore_and_source_size_is_bounded() {
 	.await
 	.is_err());
 }
+
+#[cfg(target_os = "macos")]
+#[tokio::test]
+async fn darwin_private_publication_and_retained_members_refuse_acls() {
+	fn acl(path: &Path, inherit: bool) {
+		let rule = if inherit {
+			"everyone allow read,write,execute,file_inherit,directory_inherit"
+		} else {
+			"everyone allow read,write"
+		};
+		assert!(std::process::Command::new("/bin/chmod")
+			.args(["+a", rule])
+			.arg(path)
+			.status()
+			.unwrap()
+			.success());
+	}
+	// A private-looking child of an ACL-bearing state directory is not admitted.
+	let temp = tempfile::tempdir().unwrap();
+	let state = temp.path().join("state");
+	tokio::fs::create_dir(&state).await.unwrap();
+	acl(&state, true);
+	let source = temp.path().join("parent.safetensors");
+	let original = encoded("F32", &1.0f32.to_le_bytes(), 1);
+	tokio::fs::write(&source, &original).await.unwrap();
+	assert!(apply_with_roots(
+		parameters(
+			&source,
+			&original,
+			&1.0f32.to_le_bytes(),
+			&2.0f32.to_le_bytes()
+		),
+		&[temp.path().to_owned()],
+		&state,
+		None,
+		None
+	)
+	.await
+	.is_err());
+	assert_eq!(tokio::fs::read(&source).await.unwrap(), original);
+
+	for field in ["artifact_path", "manifest_path"] {
+		let temp = tempfile::tempdir().unwrap();
+		let state = temp.path().join("state");
+		let source = temp.path().join("parent.safetensors");
+		tokio::fs::write(&source, &original).await.unwrap();
+		// Source authorization is public/constrained-by-root, not private storage.
+		acl(&source, false);
+		let params = parameters(
+			&source,
+			&original,
+			&1.0f32.to_le_bytes(),
+			&2.0f32.to_le_bytes(),
+		);
+		let receipt = apply_with_roots(
+			params.clone(),
+			&[temp.path().to_owned()],
+			&state,
+			None,
+			None,
+		)
+		.await
+		.unwrap();
+		acl(Path::new(receipt[field].as_str().unwrap()), false);
+		assert!(
+			apply_with_roots(params, &[temp.path().to_owned()], &state, None, None)
+				.await
+				.is_err()
+		);
+	}
+}
+
+#[cfg(target_os = "macos")]
+#[tokio::test]
+async fn darwin_final_lock_descriptor_cannot_bypass_private_acl_admission() {
+	let temp = tempfile::tempdir().unwrap();
+	assert!(std::process::Command::new("/bin/chmod")
+		.args(["+a", "everyone allow read,write,execute"])
+		.arg(temp.path())
+		.status()
+		.unwrap()
+		.success());
+	assert!(lock_store(temp.path()).await.is_err());
+}
