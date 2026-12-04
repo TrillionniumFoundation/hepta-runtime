@@ -31,9 +31,9 @@ import time
 import traceback
 import types
 
-SCHEMA = "hepta.runtime.current-native-agent-loaded.v1"
+SCHEMA = "hepta.runtime.current-native-agent-loaded.v2"
 CHILD_SCHEMA = "hepta.runtime.current-native-agent-loaded-child.v1"
-AGENT_SCHEMA = "hepta.runtime.current-native-fresh-agent.v1"
+AGENT_SCHEMA = "hepta.runtime.current-native-fresh-agent.v2"
 MAX_ARTIFACT = 8 << 20
 SOLVER_TIMEOUT_MS = 15000
 NATIVE_WALL_SECONDS = 10
@@ -872,6 +872,7 @@ def consume(args):
         public = load_runtime(runtime, "hia_installed_public_jobs_integration.py", args.expected_runtime_source)
         campaign = load_runtime(runtime, "hia_current_native_campaign.py", args.expected_runtime_source)
         lifecycle = load_runtime(runtime, "hia_current_native_lifecycle.py", args.expected_runtime_source)
+        mode8 = load_runtime(runtime, "hia_current_native_installation.py", args.expected_runtime_source)
         report["sources"] = {"runtime": common.source_identity(runtime, args.expected_runtime_source),
                              "hepta": common.source_identity(source, args.expected_hepta_source)}
         report["source_imports"] = common.prepare_source_imports([source, runtime], private / "import-cache")
@@ -942,6 +943,15 @@ def consume(args):
                 and config["state_dir"] == str(parent_path.parent / "private/controller-state")
                 and config["hia_worker"]["timeout_seconds"] == 120,
                 "original Agent changed installed authority or original worker deadline")
+        admission = mode8.admit_installation(acceptance=acceptance, acceptance_output=acceptance_path.parent,
+            runtime=runtime, source=source, public=public, common=common, consumer=consumer,
+            expected=acceptance["worker_installation_admission"])
+        require(admission == parent["worker_installation_admission"], "Agent mode-8 authority differs")
+        selected_profile = mode8.bind_runtime_config(admission=admission, runtime_config=config_path,
+            source=source, public=public)
+        require(selected_profile == parent["current_installed_profile"], "Agent installed profile differs")
+        report["worker_installation_admission"] = admission
+        report["current_installed_profile"] = selected_profile
         selected = acceptance["distribution_inputs"][0]
         depot = Path(selected["depot"])
         service = depot / "hia-mcp-service"
@@ -1080,6 +1090,11 @@ def consume(args):
             complete_actual_rx_bytes_observed_before_and_after=True,
             all_256_registered_inputs_executed_on_original_agent_image=True,
             product_runtime_and_observer_source_authorities_separate=True)
+        mode8.admit_installation(acceptance=acceptance, acceptance_output=acceptance_path.parent,
+            runtime=runtime, source=source, public=public, common=common, consumer=consumer, expected=admission)
+        require(mode8.bind_runtime_config(admission=admission, runtime_config=config_path,
+            source=source, public=public) == selected_profile, "loaded observer installed selection changed")
+        require(time.monotonic() <= deadline, "loaded observer original complete work deadline expired")
         report["claims"]["agent_candidate_live_loaded_memory_bytes_proved"] = True
         report["status"] = "PASS"
     except BaseException as exc:
