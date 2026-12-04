@@ -114,7 +114,8 @@ class HistoricalInputControls(unittest.TestCase):
         main = json.loads((ROOT / prepare.MAIN_PRODUCT_MAP).read_bytes())
         for name in [prepare.URI_SOURCE_MAP, *prepare.URI_SOURCE_FILES,
                      prepare.OWNER_CONTROLS_WORKFLOW_RELATION,
-                     prepare.OWNER_REFERENCE, prepare.TUPLE_SOURCE_MAP, prepare.INSTALLED_SELECTOR,
+                     prepare.OWNER_REFERENCE, prepare.TUPLE_SOURCE_MAP, prepare.TUPLE_SUCCESSOR_MAP,
+                     prepare.INSTALLED_SELECTOR,
                      prepare.LAUNCH_PRODUCT_MAP, *prepare.LAUNCH_PRODUCT_FILES,
                      prepare.MAIN_PRODUCT_MAP, *main["files"], prepare.OPERATOR_CWD_MAP, *cwd["files"], *mapping["files"], prepare.MAP, prepare.SELF, prepare.PRODUCT_MAP,
                      prepare.HELPER_PRODUCT_MAP, *product["files"], *helper["files"],
