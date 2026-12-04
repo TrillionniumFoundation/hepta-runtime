@@ -131,6 +131,51 @@ non-HIA controls retain the original unprivileged refusal, credential/limit
 comparison, ignored-SIGTERM cleanup and directory-replacement refusal. These
 controls do not qualify a native product or change its 180-plus-3 deadline.
 
+## Fresh current public graph build
+
+`.github/workflows/hia-current-public-build.yml` checks out the exact Runtime
+head, runs the complete current source reader, and selects the service compiler
+only from `native/public_hia_service_compiler.json`. A changed compiler requires
+an explicitly reviewed profile and regeneration of the current native source
+binding by its original generator. A missing or mismatched source, profile or
+cold receipt fails; this lane cannot select a historical fallback.
+
+Two dependent Ubuntu 24.04 jobs use CPython 3.14.4 and each retain a separate
+15-minute hosted ceiling. The first invokes the selected compiler's original
+`tools/replay_hia_native_cold.py` with a fresh output. Its native owner keeps the
+180-second cold and three-second cleanup limits. The existing adapter keeps
+its original stage observers and 756-second outer limit. The second constructs
+the separate fixed d3e development bootstrap and invokes the original default
+`scripts/hia_native_runtime_mcp_build.py` with no reusable module manifests.
+The original builder checks all 325 runtime images, including 151 fresh direct
+compiles, 64 fresh service compiles, eight fresh service helper compiles and
+eight freshly packed Worker images. Passing source inventory alone is not this
+build result.
+
+The first job reads the complete cold inputs through `CurrentServiceCompiler`
+before archiving every cold file, hidden file, empty directory, original path
+and permission mode. The transfer manifest binds the exact Runtime commit/tree,
+full source check, service profile, original absolute cold root and workflow
+run/attempt. The consumer uses only the dependent job's complete manifest digest
+and the same run's artifact. It rejects symbolic or hard links, special files,
+duplicates, missing or extra members, changed bytes or modes, and unreviewed
+archive metadata. After restoring to the identical absolute path, it executes
+the original `CurrentServiceCompiler` constructor and terminal readback again.
+All report paths and complete phase archives remain original; transport does
+not grant a qualification or rewrite native receipts.
+
+The four CI implementation and contract files are outside the native graph's
+source manifest. Their physical bytes and executable modes, the source manifest,
+compiler profile and original reader entrypoints are separately checked against
+the selected Git tree before the source reader runs and at terminal readback.
+Index flags cannot hide a changed input from this check.
+
+Cold failures retain their complete files without a success seal. Build
+failures retain the original stdout, stderr and available process receipts.
+The fresh graph result does not qualify the complete public runtime, an
+installed Worker, a production service, or the historical acceptance lanes.
+Those existing consumers and their original deadlines remain separate gates.
+
 ## Current installed native candidate
 
 The hia-current-native-campaign.yml workflow consumes the separate explicit

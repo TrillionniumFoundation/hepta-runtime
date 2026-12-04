@@ -1,20 +1,27 @@
-"""Source contract for the current exact-HEAD and PR-merge Rust CI lanes.
+"""CI source contracts and complete current cold transport controls.
 
-These offline assertions check workflow configuration, not a GitHub runner or
-native-runtime execution result. Runtime behavior has its own Rust regressions.
+These offline fixtures exercise workflow configuration, actual shell commands
+and archive transport. They do not qualify a GitHub runner or a native product.
+Runtime behavior and original native owners retain their independent gates.
 """
 
 from pathlib import Path
+import copy
 import hashlib
 import importlib.util
+import io
 import json
 import os
 import re
+import shutil
 import subprocess
+import sys
+import tarfile
 import tempfile
 import textwrap
 from types import SimpleNamespace
 import unittest
+from unittest import mock
 
 from local_qualification import CHECKS, NEXTEST_VERSION, RUST_VERSION
 
@@ -23,6 +30,8 @@ WORKFLOW = Path(__file__).resolve().parents[1] / ".github/workflows/ci.yml"
 COMMON_WORKFLOW = WORKFLOW.with_name("hia-common-native-integration.yml")
 COMMON_TUPLE = WORKFLOW.parents[1] / "hia-common-source-tuple.json"
 COMMON_SELECTOR = WORKFLOW.parents[1] / "scripts/hia_common_candidate.py"
+CURRENT_WORKFLOW = WORKFLOW.with_name("hia-current-public-build.yml")
+CURRENT_DRIVER = WORKFLOW.parents[1] / "scripts/hia_current_public_build.py"
 GUARD_SUITES = (
     "test_runtime_ci_contract.py",
     "test_source_byte_boundary.py",
@@ -364,6 +373,346 @@ class CommonNativeCandidateContractTests(unittest.TestCase):
         ):
             self.assertIn(required, self.source)
         self.assertNotIn("continue-on-error: true", self.source)
+
+
+class CurrentPublicTransportTests(unittest.TestCase):
+    """Exercise real archive bytes; native qualification stays with its owner.
+
+    Only compiler/source admission is replaced in these transport fixtures.
+    The workflow must separately execute the real cold and CurrentServiceCompiler.
+    """
+
+    @classmethod
+    def setUpClass(cls):
+        spec = importlib.util.spec_from_file_location("current_public_transport", CURRENT_DRIVER)
+        cls.driver = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(cls.driver)
+
+    def setUp(self):
+        self.temporary = tempfile.TemporaryDirectory(prefix="hia-current-transport-")
+        self.addCleanup(self.temporary.cleanup)
+        self.root = Path(self.temporary.name)
+        self.source, self.artifact = self.root / "cold", self.root / "artifact"
+        self.source.mkdir(mode=0o750)
+        (self.source / "empty").mkdir(mode=0o711)
+        (self.source / "data").mkdir(mode=0o750)
+        for name, body, mode in (
+            ("cold.json", b'{"fixture":"transport-only"}\n', 0o640),
+            ("data/payload", b"\x00\xffHIA\r\n\x00", 0o640),
+            (".hidden", b"complete hidden evidence\n", 0o600),
+            ("runner", b"#!/bin/sh\nexit 0\n", 0o500),
+            ("data/" + "long" * 40, b"long original path", 0o644),
+            ("data/a:b\nname", b"Unix original name", 0o640),
+            ("zero", b"", 0o600),
+        ):
+            (self.source / name).write_bytes(body)
+            (self.source / name).chmod(mode)
+        self.identity = {"runtime_commit": "a" * 40, "runtime_tree": "b" * 40,
+            "service_profile": {"bytes": 7, "sha256": "c" * 64}, "service_commit": "d" * 40}
+        self.identity_mock = mock.patch.object(self.driver, "runtime_identity",
+            side_effect=lambda *_: copy.deepcopy(self.identity)).start()
+        self.reader_mock = mock.patch.object(self.driver, "verify_service",
+            return_value={"fixture": "original-reader-boundary-only"}).start()
+        self.addCleanup(mock.patch.stopall)
+
+    def pack(self):
+        self.digest = self.driver.pack(self.root, "a" * 40, self.root, self.source,
+                                       self.artifact, "123-1")
+        self.document = self.driver.decode((self.artifact / self.driver.MANIFEST).read_bytes())
+        self.original = self.root / "original"
+        self.source.rename(self.original)
+        self.entries = []
+        with tarfile.open(self.artifact / self.driver.ARCHIVE, "r:") as archive:
+            for member in archive.getmembers():
+                self.entries.append((copy.deepcopy(member),
+                    archive.extractfile(member).read() if member.isfile() else None))
+
+    def rewrite(self, *, document=None, entries=None, trailing=b""):
+        document = copy.deepcopy(document or self.document)
+        if entries is not None:
+            with tarfile.open(self.artifact / self.driver.ARCHIVE, "w:", format=tarfile.PAX_FORMAT) as archive:
+                for member, body in entries:
+                    archive.addfile(member, io.BytesIO(body) if body is not None else None)
+        if trailing:
+            with (self.artifact / self.driver.ARCHIVE).open("ab") as stream:
+                stream.write(trailing)
+        document["archive"] = self.driver.file_pin(self.artifact / self.driver.ARCHIVE)
+        raw = self.driver.canonical(document)
+        (self.artifact / self.driver.MANIFEST).write_bytes(raw)
+        self.digest = self.driver.sha(raw)
+
+    def restore(self, **changes):
+        kwargs = dict(runtime=self.root, expected="a" * 40, service=self.root,
+            artifact=self.artifact, output=self.source, invocation="123-1",
+            expected_transport=self.digest, admission=self.root / "consumer-reader")
+        kwargs.update(changes)
+        return self.driver.restore(**kwargs)
+
+    def test_complete_actual_tar_roundtrip_keeps_bytes_paths_modes_and_empty_directories(self):
+        self.pack()
+        result = self.restore()
+        self.assertEqual(self.driver.snapshot(self.source), self.driver.snapshot(self.original))
+        self.assertEqual(result["status"], "RESTORED_AND_ORIGINAL_COMPILER_ADMITTED")
+        self.assertFalse(result["qualification_granted_by_transport"])
+        self.assertEqual(self.reader_mock.call_count, 2)
+        self.assertEqual(self.reader_mock.call_args.args[2], self.source / "cold.json")
+        self.assertEqual(self.document["source_members_excluded"], [])
+
+    def test_wrong_run_root_runtime_profile_or_job_digest_refuses_before_restore(self):
+        self.pack()
+        for key, value in (("invocation", "123-2"), ("source_root", str(self.root / "other")),
+                           ("identity", dict(self.identity, runtime_commit="e" * 40)),
+                           ("identity", dict(self.identity, service_profile={"sha256": "f" * 64})),
+                           ("source_members_excluded", [".hidden"]),
+                           ("qualification_granted_by_transport", True)):
+            with self.subTest(field=key, value=value):
+                self.rewrite(document=dict(self.document, **{key: value}))
+                with self.assertRaises(ValueError):
+                    self.restore()
+                self.assertFalse(self.source.exists())
+        self.rewrite()
+        with self.assertRaisesRegex(ValueError, "job output"):
+            self.restore(expected_transport="0" * 64)
+
+    def test_duplicate_extra_missing_file_and_missing_empty_directory_refuse(self):
+        self.pack()
+        extra = tarfile.TarInfo("undeclared-cache")
+        for entries in (self.entries + [self.entries[-1]], self.entries + [(extra, b"")],
+                        [(m, b) for m, b in self.entries if m.name != "zero"],
+                        [(m, b) for m, b in self.entries if m.name != "empty"]):
+            with self.subTest(members=[m.name for m, _ in entries]):
+                self.rewrite(entries=entries)
+                with self.assertRaisesRegex(ValueError, "duplicate, extra or missing"):
+                    self.restore()
+                self.assertFalse(self.source.exists())
+
+    def test_links_special_types_and_archive_modes_refuse(self):
+        self.pack()
+        for kind in (tarfile.SYMTYPE, tarfile.LNKTYPE, tarfile.FIFOTYPE,
+                     tarfile.GNUTYPE_SPARSE, "mode", "pax"):
+            entries = copy.deepcopy(self.entries)
+            for member, _ in entries:
+                if member.name != "runner":
+                    continue
+                if kind == "mode":
+                    member.mode = 0o700
+                elif kind == "pax":
+                    member.pax_headers["unreviewed"] = "metadata"
+                else:
+                    member.type = kind
+                    if kind in (tarfile.SYMTYPE, tarfile.LNKTYPE):
+                        member.linkname = "data/payload"
+            with self.subTest(kind=kind):
+                self.rewrite(entries=entries)
+                with self.assertRaises(ValueError):
+                    self.restore()
+                self.assertFalse(self.source.exists())
+
+    def test_altered_payload_refuses_even_if_archive_and_manifest_are_resealed(self):
+        self.pack()
+        entries = [(m, b"x" * len(b) if m.name == "data/payload" else b) for m, b in self.entries]
+        self.rewrite(entries=entries)
+        with self.assertRaisesRegex(ValueError, "cold file bytes differ"):
+            self.restore()
+        self.assertEqual(self.reader_mock.call_count, 1)
+
+    def test_unsafe_paths_and_untyped_modes_refuse(self):
+        self.pack()
+        for path in ("../escape", "/absolute", "./alias", "a//b", "."):
+            document = copy.deepcopy(self.document)
+            document["source"]["files"][path] = document["source"]["files"].pop("zero")
+            with self.subTest(path=path):
+                self.rewrite(document=document)
+                with self.assertRaises(ValueError):
+                    self.restore()
+                self.assertFalse(self.source.exists())
+        document = copy.deepcopy(self.document)
+        document["source"]["files"]["runner"]["mode"] = True
+        self.rewrite(document=document)
+        with self.assertRaisesRegex(ValueError, "file identity"):
+            self.restore()
+
+    def test_unknown_transport_files_and_trailing_archive_bytes_refuse(self):
+        self.pack()
+        (self.artifact / "unexpected").write_bytes(b"undeclared")
+        with self.assertRaisesRegex(ValueError, "extra or missing files"):
+            self.restore()
+        (self.artifact / "unexpected").unlink()
+        for trailing in (b"hidden payload", b"\0" * tarfile.RECORDSIZE):
+            with self.subTest(trailing=trailing[:20]):
+                self.rewrite(entries=self.entries, trailing=trailing)
+                with self.assertRaisesRegex(ValueError, "trailing data"):
+                    self.restore()
+
+    def test_duplicate_json_fields_and_nonfinite_numbers_refuse(self):
+        for raw in (b'{"a":1,"a":2}', b'{"a":NaN}', b'{"a":Infinity}'):
+            with self.subTest(raw=raw), self.assertRaises(ValueError):
+                self.driver.decode(raw)
+
+    def test_source_links_and_special_permissions_refuse_before_sealing(self):
+        for kind in ("symbolic", "hard", "fifo", "mode", "root_mode"):
+            with self.subTest(kind=kind):
+                path = self.source / "bad"
+                if kind == "symbolic":
+                    path.symlink_to("zero")
+                elif kind == "hard":
+                    os.link(self.source / "zero", path)
+                elif kind == "fifo":
+                    os.mkfifo(path)
+                elif kind == "mode":
+                    path.write_bytes(b"bad mode")
+                    path.chmod(0o1644)
+                else:
+                    self.source.chmod(0o1750)
+                with self.assertRaises(ValueError):
+                    self.driver.pack(self.root, "a" * 40, self.root, self.source,
+                                     self.artifact, "123-1")
+                self.assertFalse(self.artifact.exists())
+                if path.exists() or path.is_symlink():
+                    path.unlink()
+                self.source.chmod(0o750)
+
+    def test_source_or_runtime_changes_at_original_reader_boundary_refuse(self):
+        self.pack()
+        def change(*_):
+            (self.source / "zero").write_bytes(b"changed during original reader")
+            return {"fixture": "changed"}
+        self.reader_mock.side_effect = change
+        with self.assertRaisesRegex(ValueError, "terminal original-reader boundary"):
+            self.restore()
+        shutil.rmtree(self.source)
+        self.reader_mock.side_effect = None
+        self.identity_mock.side_effect = [copy.deepcopy(self.identity), dict(self.identity, runtime_tree="f" * 40)]
+        with self.assertRaisesRegex(ValueError, "terminal original-reader boundary"):
+            self.restore()
+
+
+class CurrentPublicCommandTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.source = CURRENT_WORKFLOW.read_text(encoding="utf-8")
+        spec = importlib.util.spec_from_file_location("current_public_commands", CURRENT_DRIVER)
+        cls.driver = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(cls.driver)
+
+    @classmethod
+    def script(cls, name):
+        block = cls.source.split("      - name: " + name + "\n", 1)[1].split("\n      - name: ", 1)[0]
+        return textwrap.dedent(block.split("        run: |\n", 1)[1])
+
+    def test_two_dependent_jobs_preserve_original_separate_budgets_and_same_run_artifact(self):
+        jobs = re.findall(r"^  ([a-z-]+):\n(.*?)(?=^  [a-z-]+:\n|\Z)",
+                          self.source.split("\njobs:\n", 1)[1], re.MULTILINE | re.DOTALL)
+        self.assertEqual([name for name, _ in jobs], ["service-cold", "current-graph"])
+        for _, job in jobs:
+            self.assertEqual(re.findall(r"^    timeout-minutes: (\d+)$", job, re.MULTILINE), ["15"])
+            self.assertNotIn("continue-on-error", job)
+        self.assertIn("    needs: service-cold\n", jobs[1][1])
+        artifact = "current325-cold-${{ env.RUNTIME_SOURCE_SHA }}-${{ github.run_id }}-${{ github.run_attempt }}"
+        self.assertEqual(self.source.count("name: " + artifact + "\n"), 2)
+        self.assertNotIn("run-id:", self.source)
+        self.assertNotIn("--reuse-manifests", self.source)
+
+    def test_actual_workflow_commands_pass_original_entrypoints_and_propagate_failures(self):
+        commands = (
+            ("Construct a fresh fixed development bootstrap from d3e", "scripts/hia_native_build.py", ["-I", "-S", "-B"]),
+            ("Execute the complete current default graph with all members freshly compiled", "scripts/hia_native_runtime_mcp_build.py", ["-I", "-B"]),
+        )
+        with tempfile.TemporaryDirectory(prefix="hia-current-command-") as temporary:
+            root = Path(temporary)
+            (root / "bin").mkdir()
+            (root / "current325-build").mkdir()
+            wrapper = root / "bin/python"
+            wrapper.write_text("#!" + sys.executable + "\nimport json, os, sys\n"
+                "with open(os.environ['COMMAND_RECORD'], 'a') as stream: stream.write(json.dumps(sys.argv[1:])+'\\n')\n"
+                "print('original-command-fixture')\nsys.exit(int(os.environ['COMMAND_EXIT']))\n")
+            wrapper.chmod(0o700)
+            record = root / "commands.jsonl"
+            environment = dict(os.environ, PATH=str(root / "bin") + os.pathsep + os.environ["PATH"],
+                RUNNER_TEMP=str(root), GITHUB_WORKSPACE=str(root), COMMAND_RECORD=str(record))
+            for name, entry, flags in commands:
+                for status in (0, 17):
+                    with self.subTest(entry=entry, status=status):
+                        result = subprocess.run(["/bin/bash", "--noprofile", "--norc", "-c", self.script(name)],
+                            env=dict(environment, COMMAND_EXIT=str(status)), cwd=root,
+                            capture_output=True, text=True, timeout=5, check=False)
+                        self.assertEqual(result.returncode, status, result.stderr)
+                        self.assertIn("original-command-fixture", result.stdout)
+                        arguments = json.loads(record.read_text().splitlines()[-1])
+                        self.assertEqual(arguments[:len(flags) + 1], flags + ["runtime/" + entry])
+                        options = dict(zip(arguments[len(flags) + 1::2], arguments[len(flags) + 2::2]))
+                        if entry.endswith("mcp_build.py"):
+                            self.assertEqual(options, {"--source": str(root / "runtime"),
+                                "--hepta": str(root / "legacy-compiler"),
+                                "--bootstrap": str(root / "current325-build/legacy-bootstrap/bootstrap"),
+                                "--service-hepta": str(root / "service-compiler"),
+                                "--service-cold": str(root / "current325-cold/cold.json"),
+                                "--output": str(root / "current325-build/current-graph")})
+                        else:
+                            self.assertEqual(options, {"--hepta": str(root / "legacy-compiler"),
+                                "--build-root": str(root / "current325-build/legacy-bootstrap")})
+
+    def test_all_multiline_workflow_scripts_are_actual_valid_bash(self):
+        blocks = re.findall(r"^        run: \|\n((?:          .*\n|\n)+)", self.source, re.MULTILINE)
+        self.assertGreaterEqual(len(blocks), 9)
+        for block in blocks:
+            result = subprocess.run(["/bin/bash", "--noprofile", "--norc", "-n"],
+                input=textwrap.dedent(block), capture_output=True, text=True, timeout=5, check=False)
+            self.assertEqual(result.returncode, 0, result.stderr)
+
+    def test_wrong_exact_runtime_refuses_before_any_source_module_import(self):
+        with tempfile.TemporaryDirectory(prefix="hia-current-identity-") as temporary:
+            root = Path(temporary)
+            subprocess.run(["git", "-C", str(root), "init", "--quiet"], check=True)
+            subprocess.run(["git", "-C", str(root), "-c", "user.name=Fixture",
+                "-c", "user.email=fixture@example.invalid", "commit", "--allow-empty", "--quiet",
+                "--message", "Fixture"], check=True)
+            with self.assertRaisesRegex(ValueError, "not the selected commit"):
+                self.driver.runtime_identity(root, "0" * 40)
+
+    def test_original_reader_subprocess_keeps_isolation_recheck_and_stderr_refusal(self):
+        with tempfile.TemporaryDirectory(prefix="hia-current-reader-") as temporary:
+            root = Path(temporary)
+            (root / "scripts").mkdir()
+            fixture = root / "scripts/public_hia_service_compiler.py"
+            fixture.write_text("import sys\nclass CurrentServiceCompiler:\n"
+                " def __init__(self, runtime, source, cold, area):\n"
+                "  assert sys.flags.isolated and not sys.flags.optimize and sys.dont_write_bytecode\n"
+                "  assert cold.read_bytes() == b'complete fixture'\n"
+                "  self.identity = {'fixture': 'original constructor called'}\n"
+                " def _recheck(self):\n  self.identity['terminal_recheck'] = True\n")
+            cold = root / "cold.json"
+            cold.write_bytes(b"complete fixture")
+            result = self.driver.verify_service(root, root, cold, root / "admission")
+            self.assertTrue(result["terminal_recheck"])
+            cold.write_bytes(b"altered fixture")
+            with self.assertRaisesRegex(ValueError, "original CurrentServiceCompiler refused"):
+                self.driver.verify_service(root, root, cold, root / "refused")
+            self.assertIn(b"AssertionError", (root / "refused/reader.stderr").read_bytes())
+
+    def test_index_hidden_runtime_bytes_and_modes_cannot_change_selected_inputs(self):
+        with tempfile.TemporaryDirectory(prefix="hia-current-git-bytes-") as temporary:
+            root = Path(temporary)
+            path = root / "input.py"
+            path.write_bytes(b"selected source\n")
+            def git(*args):
+                return subprocess.check_output(["git", "-C", str(root), "-c", "user.name=Fixture",
+                    "-c", "user.email=fixture@example.invalid", *args], stderr=subprocess.PIPE).decode().strip()
+            git("init", "--quiet")
+            git("add", "input.py")
+            git("commit", "--quiet", "--message", "Original input")
+            head = git("rev-parse", "HEAD")
+            self.assertEqual(self.driver.committed_file(root, head, "input.py")["sha256"],
+                             hashlib.sha256(b"selected source\n").hexdigest())
+            git("update-index", "--assume-unchanged", "input.py")
+            path.write_bytes(b"altered source\n")
+            self.assertEqual(git("status", "--porcelain", "--untracked-files=no"), "")
+            with self.assertRaisesRegex(ValueError, "physical Runtime input differs"):
+                self.driver.committed_file(root, head, "input.py")
+            path.write_bytes(b"selected source\n")
+            path.chmod(0o755)
+            with self.assertRaisesRegex(ValueError, "physical Runtime input differs"):
+                self.driver.committed_file(root, head, "input.py")
 
 
 if __name__ == "__main__":
