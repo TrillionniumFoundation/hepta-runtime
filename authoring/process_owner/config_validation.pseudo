@@ -1,0 +1,60 @@
+def validate_host_header(a:readbuf,w:mutbuf,host:u64) -> u64:
+    jobs=field(a,host,20)
+    if present(a,jobs):
+        if number(a,field(a,host,5)) != 0:
+            return 70
+        index=1
+        while index <= 5:
+            pin=field(a,jobs,index)
+            if native_role_path(a,w,field(a,pin,1),index) == False:
+                return 71
+            if valid_sha(a,field(a,pin,2)) == False:
+                return 71
+            index=index+1
+    return current_host_header(a,w,host)
+
+def native_role_path(a:readbuf,w:mutbuf,path:u64,index:u64) -> bool:
+    at=data(a,path)
+    size=slen(a,path)
+    if size == 0 or size > 4096:
+        return False
+    if byte(a,at) != 47:
+        return False
+    cursor=1
+    start=1
+    while cursor < size:
+        value=byte(a,at+cursor)
+        if value < 32 or value == 127:
+            return False
+        if value == 194:
+            if cursor+1 < size:
+                following=byte(a,at+cursor+1)
+                if following >= 128 and following <= 159:
+                    return False
+        if value == 47:
+            if native_component(a,at+start,cursor-start) == False:
+                return False
+            start=cursor+1
+        cursor=cursor+1
+    if native_component(a,at+start,size-start) == False:
+        return False
+    expected=literal_offset(w,255+index)
+    length=literal_length(w,255+index)
+    if size-start != length:
+        return False
+    cursor=0
+    while cursor < length:
+        if byte(a,at+start+cursor) != byte(w,expected+cursor):
+            return False
+        cursor=cursor+1
+    return True
+
+def native_component(a:readbuf,at:u64,size:u64) -> bool:
+    if size == 0:
+        return False
+    if byte(a,at) == 46:
+        if size == 1:
+            return False
+        if size == 2 and byte(a,at+1) == 46:
+            return False
+    return True

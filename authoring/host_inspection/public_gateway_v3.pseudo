@@ -1,0 +1,545 @@
+def entry(s:readbuf,o:mutbuf,w:mutbuf) -> u32:
+    if length(o)<32:
+        return CAPACITY
+    if length(w)<4096:
+        return request_grow(o,w,1,4096)
+    if valid_input(s)==False:
+        return INVALID
+    if get(w,0)==0:
+        fill_range(w,0,1024,0)
+        put(w,0,STATE_MAGIC)
+        put(w,384,4096)
+    if get(w,0)!=STATE_MAGIC:
+        return INVALID
+    phase=get(w,8)
+    if phase==0:
+        put(w,24,length(s))
+        put(w,32,length(o))
+        put(w,40,length(w))
+        put(w,64,load(s,8))
+        put(w,72,load(s,16))
+        put(w,80,name_code(s,48+load(s,16)+load(s,32),load(s,40)))
+        put(w,128,0)
+        put(w,8,101)
+        return prepare_typed(s,o,w)
+    if get(w,24)!=length(s) or get(w,64)!=load(s,8) or get(w,72)!=load(s,16):
+        return INVALID
+    if get(w,128)!=0 and same_input(s,w)==False:
+        return INVALID
+    if admit_growth(o,w)==False:
+        return INVALID
+    if phase==101:
+        return prepare_typed(s,o,w)
+    if phase==102:
+        return prepare_diagnostic(o,w)
+    if phase==103:
+        return prepare_worker(o,w)
+    if phase==104:
+        return prepare_config(o,w,18)
+    if phase==105:
+        return prepare_config(o,w,6)
+    if phase==110:
+        return finish(o,w)
+    if phase<1 or phase>5:
+        return INVALID
+    if get(w,256)!=ACTION_MAGIC or get(w,264)!=get(w,16) or get(w,320)!=get(w,16):
+        return INVALID
+    if get(w,272)!=get(w,48) or get(w,280)>1 or get(w,288)!=region(w,0):
+        return INVALID
+    if get(w,296)!=get(w,56) or get(w,304)!=region(w,1) or get(w,312)!=region_capacity(w,1):
+        return INVALID
+    if get(w,336)!=0 or get(w,344)!=0 or get(w,360)!=0:
+        return INVALID
+    code=get(w,328)
+    if code==DELIVERY:
+        return delivery_again(o,w)
+    size=get(w,352)
+    if code>=FIRST_ERROR:
+        if size!=0:
+            return INVALID
+        put(w,8,0)
+        return code
+    if size>region_capacity(w,1):
+        return INVALID
+    if phase==1:
+        return after_typed(o,w,code,size)
+    if phase==2:
+        return after_diagnostic(o,w,code,size)
+    if phase==3:
+        return after_worker(o,w,code,size)
+    return after_config(o,w,code,size,phase)
+
+def valid_input(s:readbuf) -> bool:
+    size=length(s)
+    if size<61 or load(s,0)!=REQUEST_MAGIC:
+        return False
+    version=load(s,8)
+    if version!=2 and version!=3:
+        return False
+    args=load(s,16)
+    present=load(s,24)
+    caps=load(s,32)
+    name=load(s,40)
+    if args<2 or args>size-48 or present>1 or caps>size-48-args:
+        return False
+    if present==0 and caps!=0:
+        return False
+    if name!=size-48-args-caps:
+        return False
+    if byte(s,48)!=123 or byte(s,47+args)!=125:
+        return False
+    return name_code(s,48+args+caps,name)!=0
+
+def same_input(s:readbuf,w:mutbuf) -> bool:
+    at=region(w,2)
+    i=0
+    while i<length(s):
+        if byte(s,i)!=byte(w,at+i):
+            return False
+        i=i+1
+    return True
+
+def prepare_typed(s:readbuf,o:mutbuf,w:mutbuf) -> u32:
+    size=length(s)
+    if get(w,128)==0:
+        if reserve(w,2,size)==0:
+            return pending_grow(o,w)
+        copy_range(w,s,region(w,2),0,size)
+        put(w,128,1)
+    args=get(w,72)
+    if args>MAXIMUM-64:
+        return request_grow(o,w,3,0)
+    if reserve(w,0,64+args)==0 or reserve(w,1,128)==0:
+        return pending_grow(o,w)
+    at=region(w,0)
+    fill_range(w,at,64,0)
+    put(w,at,TYPED_REQUEST)
+    put(w,at+8,1)
+    put(w,at+16,args)
+    put(w,at+24,typed_method(get(w,80)))
+    copy_range(w,w,at+64,region(w,2)+48,args)
+    return child(w,0,64+args,1)
+
+def after_typed(o:mutbuf,w:mutbuf,code:u64,size:u64) -> u32:
+    at=region(w,1)
+    if code!=size or size<128:
+        return INVALID
+    if size==128:
+        if get(w,at)!=TYPED_RESULT or get(w,at+8)!=1:
+            return INVALID
+        if reserve(w,3,128)==0:
+            return pending_grow(o,w)
+        copy_range(w,w,region(w,3),region(w,1),128)
+        put(w,8,102)
+        return prepare_diagnostic(o,w)
+    if projection_valid(w,at,size)==False:
+        return INVALID
+    if reserve(w,7,size)==0:
+        return pending_grow(o,w)
+    copy_range(w,w,region(w,7),region(w,1),size)
+    put(w,152,size)
+    if get(w,80)==4 and privileged_args_valid(w)==False:
+        return business_refusal(o,w,9,0,0)
+    put(w,8,104)
+    return prepare_config(o,w,18)
+
+def prepare_diagnostic(o:mutbuf,w:mutbuf) -> u32:
+    args=get(w,72)
+    if args>MAXIMUM-192:
+        return request_grow(o,w,3,0)
+    if reserve(w,0,192+args)==0 or reserve(w,1,64)==0:
+        return pending_grow(o,w)
+    at=region(w,0)
+    copy_range(w,w,at,region(w,3),128)
+    fill_range(w,at+128,64,0)
+    put(w,at+128,TYPED_REQUEST)
+    put(w,at+136,1)
+    put(w,at+144,args)
+    put(w,at+152,typed_method(get(w,80)))
+    copy_range(w,w,at+192,region(w,2)+48,args)
+    return child(w,1,192+args,2)
+
+def after_diagnostic(o:mutbuf,w:mutbuf,code:u64,size:u64) -> u32:
+    at=region(w,1)
+    if code!=size or size<64 or get(w,at)!=DIAGNOSTIC_RESULT or get(w,at+8)!=0 or get(w,at+16)!=size-64:
+        return INVALID
+    i=24
+    while i<64:
+        if get(w,at+i)!=0:
+            return INVALID
+        i=i+8
+    if reserve(w,3,size-64)==0:
+        return pending_grow(o,w)
+    copy_range(w,w,region(w,3),at+64,size-64)
+    put(w,96,1)
+    put(w,104,0)
+    put(w,112,size-64)
+    put(w,8,110)
+    return finish(o,w)
+
+def prepare_config(o:mutbuf,w:mutbuf,operation:u64) -> u32:
+    payload=choose(operation==18,get(w,160),0)
+    size=choose(operation==18,64+payload,24)
+    if reserve(w,0,size)==0 or reserve(w,1,96)==0:
+        return pending_grow(o,w)
+    at=region(w,0)
+    fill_range(w,at,size,0)
+    put(w,at,CONFIG_REQUEST)
+    put(w,at+8,operation)
+    put(w,at+16,choose(operation==18,40+payload,0))
+    if operation==18:
+        put(w,at+48,payload)
+        copy_range(w,w,at+64,region(w,7)+192,payload)
+    return child(w,3,size,choose(operation==18,4,5))
+
+def after_config(o:mutbuf,w:mutbuf,code:u64,size:u64,phase:u64) -> u32:
+    at=region(w,1)
+    if code!=size or size<32 or get(w,at)!=CONFIG_RESULT or get(w,at+24)!=size-32:
+        return INVALID
+    status=get(w,at+8)
+    diagnostic=get(w,at+16)
+    if status==1:
+        if diagnostic!=0 and diagnostic!=9:
+            return INVALID
+        return business_refusal(o,w,1,at+32,size-32)
+    if diagnostic!=0:
+        return INVALID
+    if status==2:
+        if phase!=4 or size!=32:
+            return INVALID
+        return business_refusal(o,w,2,region(w,7)+192,get(w,160))
+    if status!=0:
+        return INVALID
+    if phase==4:
+        if size<96 or get(w,at+32)!=CONFIG_PROJECTION:
+            return INVALID
+        if get(w,at+40)>1 or get(w,at+48)>1 or get(w,at+56)>1:
+            return INVALID
+        target=get(w,at+64)
+        remote=get(w,at+72)
+        if target==0 or target>size-96 or remote!=size-96-target:
+            return INVALID
+        owner=get(w,at+80)
+        legacy=get(w,at+88)
+        if owner==0 or legacy==0 or owner==legacy:
+            return INVALID
+        if reserve(w,8,size-32)==0:
+            return pending_grow(o,w)
+        copy_range(w,w,region(w,8),region(w,1)+32,size-32)
+        put(w,208,size-32)
+        return after_host(o,w)
+    if size<=32 or size>4127:
+        return INVALID
+    if reserve(w,6,size-32)==0:
+        return pending_grow(o,w)
+    copy_range(w,w,region(w,6),region(w,1)+32,size-32)
+    put(w,144,size-32)
+    put(w,8,103)
+    return prepare_worker(o,w)
+
+def prepare_worker(o:mutbuf,w:mutbuf) -> u32:
+    original=get(w,24)
+    params=get(w,152)
+    host=get(w,208)
+    path=get(w,144)
+    if original>MAXIMUM-96 or params>MAXIMUM-96-original or host>MAXIMUM-96-original-params or path>MAXIMUM-96-original-params-host:
+        return request_grow(o,w,3,0)
+    size=96+original+params+host+path
+    if reserve(w,0,size)==0 or reserve(w,1,64)==0:
+        return pending_grow(o,w)
+    at=region(w,0)
+    captured=region(w,8)
+    fill_range(w,at,96,0)
+    put(w,at,WORKER_REQUEST)
+    put(w,at+8,2)
+    put(w,at+16,original)
+    put(w,at+24,params)
+    put(w,at+32,host)
+    put(w,at+40,get(w,captured+48))
+    put(w,at+48,get(w,captured+56))
+    put(w,at+56,get(w,80))
+    put(w,at+64,path)
+    copy_range(w,w,at+96,region(w,2),original)
+    copy_range(w,w,at+96+original,region(w,7),params)
+    copy_range(w,w,at+96+original+params,captured,host)
+    copy_range(w,w,at+96+original+params+host,region(w,6),path)
+    return child(w,2,size,3)
+
+def after_worker(o:mutbuf,w:mutbuf,code:u64,size:u64) -> u32:
+    at=region(w,1)
+    if code!=64 or size<64 or get(w,at)!=WORKER_RESULT:
+        return INVALID
+    status=get(w,at+8)
+    if status>1 or get(w,at+16)!=size-64:
+        return INVALID
+    i=24
+    while i<64:
+        if get(w,at+i)!=0:
+            return INVALID
+        i=i+8
+    if reserve(w,3,size-64)==0:
+        return pending_grow(o,w)
+    copy_range(w,w,region(w,3),region(w,1)+64,size-64)
+    put(w,96,0)
+    put(w,104,status)
+    put(w,112,size-64)
+    put(w,8,110)
+    return finish(o,w)
+
+def typed_method(method:u64) -> u64:
+    if method==1 or method==3:
+        return 1
+    if method==2:
+        return 2
+    return method-1
+
+def finish(o:mutbuf,w:mutbuf) -> u32:
+    size=get(w,112)
+    if size>(MAXIMUM-512)//6:
+        return request_grow(o,w,3,0)
+    if reserve(w,4,quoted_size(w,region(w,3),size)+512)==0:
+        return pending_grow(o,w)
+    at=region(w,4)
+    kind=get(w,96)
+    if kind==1:
+        n=error_prefix(w,at)
+    elif get(w,64)==3:
+        n=modern_result_prefix(w,at)
+    else:
+        n=result_prefix(w,at)
+    n=n+quoted(w,at+n,region(w,3),size)
+    if kind==1:
+        n=n+error_suffix(w,at+n)
+    elif get(w,104)==1:
+        n=n+business_suffix(w,at+n)
+    else:
+        n=n+success_suffix(w,at+n)
+    if n>MAXIMUM-64:
+        return request_grow(o,w,3,0)
+    if length(o)<64+n:
+        return request_grow(o,w,2,64+n)
+    fill_range(o,0,64,0)
+    put(o,0,RESULT_MAGIC)
+    put(o,8,kind)
+    put(o,16,get(w,104))
+    put(o,24,get(w,64)-1)
+    put(o,32,64)
+    put(o,40,n)
+    copy_range(o,w,64,at,n)
+    put(w,8,0)
+    put(w,128,0)
+    return 64
+
+def quoted(w:mutbuf,to:u64,source:u64,size:u64) -> u64:
+    i=0
+    n=0
+    while i<size:
+        value=byte(w,source+i)
+        if value==34 or value==92:
+            store(w,to+n,92)
+            store(w,to+n+1,value)
+            n=n+2
+        elif value==8 or value==9 or value==10 or value==12 or value==13:
+            store(w,to+n,92)
+            code=choose(value==8,98,choose(value==9,116,choose(value==10,110,choose(value==12,102,114))))
+            store(w,to+n+1,code)
+            n=n+2
+        elif value<32:
+            store(w,to+n,92)
+            store(w,to+n+1,117)
+            store(w,to+n+2,48)
+            store(w,to+n+3,48)
+            store(w,to+n+4,hex_digit(value>>4))
+            store(w,to+n+5,hex_digit(value&15))
+            n=n+6
+        else:
+            store(w,to+n,value)
+            n=n+1
+        i=i+1
+    return n
+
+def hex_digit(value:u64) -> u64:
+    return choose(value<10,value+48,value+87)
+
+def child(w:mutbuf,target:u64,size:u64,phase:u64) -> u32:
+    seq=get(w,16)
+    if seq==MAXIMUM:
+        return INVALID
+    seq=seq+1
+    put(w,16,seq)
+    put(w,8,phase)
+    put(w,48,target)
+    put(w,56,size)
+    fill_range(w,256,112,0)
+    put(w,256,ACTION_MAGIC)
+    put(w,264,seq)
+    put(w,272,target)
+    put(w,288,region(w,0))
+    put(w,296,size)
+    put(w,304,region(w,1))
+    put(w,312,region_capacity(w,1))
+    return CALL
+
+def quoted_size(w:mutbuf,source:u64,size:u64) -> u64:
+    i=0
+    n=0
+    while i<size:
+        value=byte(w,source+i)
+        if value==34 or value==92 or value==8 or value==9 or value==10 or value==12 or value==13:
+            n=n+2
+        elif value<32:
+            n=n+6
+        else:
+            n=n+1
+        i=i+1
+    return n
+
+def projection_valid(w:mutbuf,at:u64,size:u64) -> bool:
+    if size<192 or get(w,at)!=PROJECTION or get(w,at+8)!=0 or get(w,at+16)!=0:
+        return False
+    if get(w,at+24)!=typed_method(get(w,80)) or get(w,at+152)!=size-192:
+        return False
+    i=160
+    while i<192:
+        if get(w,at+i)!=0:
+            return False
+        i=i+8
+    if get(w,at+72)>1 or get(w,at+88)>1 or get(w,at+112)>1 or get(w,at+128)>1 or get(w,at+144)>1:
+        return False
+    if get(w,at+80)>4294967295 or get(w,at+96)>65535 or get(w,at+104)>4294967295:
+        return False
+    signal=get(w,at+120)
+    if signal>2147483647 and signal<18446744071562067968:
+        return False
+    if (get(w,at+72)==0 and get(w,at+80)!=0) or (get(w,at+88)==0 and get(w,at+96)!=0) or (get(w,at+112)==0 and signal!=0) or (get(w,at+128)==0 and get(w,at+136)!=0):
+        return False
+    method=get(w,at+24)
+    if method!=2 and get(w,at+40)!=0:
+        return False
+    if method!=3 and (get(w,at+48)!=0 or get(w,at+56)!=0 or get(w,at+64)!=0):
+        return False
+    if method!=4 and (get(w,at+72)!=0 or get(w,at+80)!=0 or get(w,at+88)!=0 or get(w,at+96)!=0):
+        return False
+    if method!=5 and (get(w,at+104)!=0 or get(w,at+112)!=0 or get(w,at+120)!=0 or get(w,at+128)!=0 or get(w,at+136)!=0 or get(w,at+144)!=0):
+        return False
+    host=get(w,at+32)
+    if host>size-192:
+        return False
+    cursor=192+host
+    put(w,160,host)
+    put(w,168,cursor)
+    cursor=vector_end(w,at,cursor,size,get(w,at+40))
+    if cursor==MAXIMUM:
+        return False
+    put(w,176,cursor)
+    action=get(w,at+48)
+    if action>size-cursor:
+        return False
+    cursor=cursor+action
+    put(w,184,cursor)
+    key=get(w,at+56)
+    if key>size-cursor:
+        return False
+    cursor=cursor+key
+    put(w,192,cursor)
+    cursor=vector_end(w,at,cursor,size,get(w,at+64))
+    if cursor==MAXIMUM:
+        return False
+    put(w,200,cursor)
+    return get(w,at+136)==size-cursor
+
+def vector_end(w:mutbuf,base:u64,at:u64,end:u64,count:u64) -> u64:
+    if at>end or count>(end-at)//8:
+        return MAXIMUM
+    i=0
+    while i<count:
+        if end-at<8:
+            return MAXIMUM
+        size=get(w,base+at)
+        at=at+8
+        if size>end-at:
+            return MAXIMUM
+        at=at+size
+        i=i+1
+    return at
+
+def privileged_args_valid(w:mutbuf) -> bool:
+    at=region(w,7)
+    count=get(w,at+64)
+    if count>32:
+        return False
+    cursor=get(w,192)
+    i=0
+    while i<count:
+        size=get(w,at+cursor)
+        if size>8192:
+            return False
+        cursor=cursor+8
+        j=0
+        while j<size:
+            if byte(w,at+cursor+j)==0:
+                return False
+            j=j+1
+        cursor=cursor+size
+        i=i+1
+    return True
+
+def after_host(o:mutbuf,w:mutbuf) -> u32:
+    method=get(w,80)
+    params=region(w,7)
+    host=region(w,8)
+    if method==2:
+        count=get(w,params+40)
+        if count==0 or count>64:
+            return business_refusal(o,w,10,0,0)
+        cursor=get(w,168)
+        i=0
+        while i<count:
+            size=get(w,params+cursor)
+            cursor=cursor+8
+            if valid_service_name(w,params+cursor,size)==False:
+                return business_refusal(o,w,11,params+cursor,size)
+            cursor=cursor+size
+            i=i+1
+    if method==5 or method==6:
+        if get(w,host+16)!=1:
+            return business_refusal(o,w,3,params+192,get(w,160))
+        if get(w,host+24)==0:
+            return business_refusal(o,w,choose(method==5,4,5),0,0)
+    if method==6:
+        pid=get(w,params+104)
+        if pid==0 or pid>2147483647:
+            return business_refusal(o,w,6,0,0)
+        number=choose(get(w,params+112)==0,15,get(w,params+120))
+        if number>64:
+            return business_refusal(o,w,7,0,0)
+        if get(w,params+128)!=0 and (get(w,params+136)==0 or get(w,params+136)>256):
+            return business_refusal(o,w,8,0,0)
+    put(w,8,105)
+    return prepare_config(o,w,6)
+
+def valid_service_name(w:mutbuf,at:u64,size:u64) -> bool:
+    if size==0 or size>128:
+        return False
+    i=0
+    while i<size:
+        value=byte(w,at+i)
+        if (value<48 or value>57) and (value<65 or value>90) and (value<97 or value>122) and value!=46 and value!=95 and value!=45 and value!=64:
+            return False
+        i=i+1
+    return True
+
+def business_refusal(o:mutbuf,w:mutbuf,kind:u64,source:u64,size:u64) -> u32:
+    if size>MAXIMUM-256:
+        return request_grow(o,w,3,0)
+    if reserve(w,3,size+256)==0:
+        return pending_grow(o,w)
+    at=region(w,3)
+    prefix=business_prefix(w,at,kind)
+    copy_range(w,w,at+prefix,source,size)
+    suffix=business_suffix_text(w,at+prefix+size,kind)
+    put(w,96,0)
+    put(w,104,1)
+    put(w,112,prefix+size+suffix)
+    put(w,8,110)
+    return finish(o,w)

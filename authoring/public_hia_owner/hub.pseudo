@@ -1,0 +1,931 @@
+# One HIA-owned service process shared by the original public task pump.
+# All fork/exec/pipe/lease/cancel/wait decisions are emitted HIA policy.
+def advance(s:readbuf, o:mutbuf, w:mutbuf) -> u32:
+    if length(w) != STATE_BYTES or length(o) < 128:
+        return INVALID
+    if get(w, H_BUSY) == 0:
+        entered = enter_request(s, o, w)
+        if entered != 6:
+            return entered
+    phase = get(w, 0)
+    result = get(w, 8)
+    if phase >= 900:
+        return failed_shutdown(o, w, phase, result)
+    if phase >= 700:
+        return normal_shutdown(o, w, phase, result)
+    if phase >= 100:
+        return service_io(s, o, w, phase, result)
+    if phase >= 40:
+        return child_start(o, w, phase, result)
+    return bootstrap(o, w, phase, result)
+
+def enter_request(s:readbuf, o:mutbuf, w:mutbuf) -> u64:
+    op = get(w, H_OP)
+    state = get(w, H_STATE)
+    put(w, H_ACTUAL, 0)
+    put(w, H_OUT_TOKEN, 0)
+    row = 0
+    if op == 1:
+        if state >= 4:
+            return INVALID
+        row = admit_request(s, w)
+        if row == 0:
+            return INVALID
+        if row == NONE:
+            return RESOURCE
+    elif op == 2 or op == 3:
+        row = find_row(w, get(w, H_TOKEN))
+        if row == 0 or get(w, row + 48) != length(s):
+            return INVALID
+        if op == 3:
+            put(w, row + 24, 1)
+    elif op == 4:
+        if length(s) != 0 or active_rows(w) != 0:
+            return INVALID
+    else:
+        return INVALID
+    put(w, H_BUSY, 1)
+    put(w, H_CURRENT, row)
+    if row != 0:
+        put(w, H_OUT_TOKEN, get(w, row))
+    if state == 6:
+        if row != 0:
+            put(w, row, 0)
+        code = choose(op == 4 and get(w, H_FAILED) == 0, 0, INVALID)
+        return terminal(w, code, 0)
+    if state == 4 or state == 5:
+        return 6
+    if op == 4:
+        if state == 0:
+            put(w, H_STATE, 6)
+            return terminal(w, 0, 0)
+        put(w, H_STATE, 4)
+        put(w, 0, 700)
+        return 6
+    if state == 0:
+        put(w, H_STATE, 1)
+        put(w, 0, 0)
+        return 6
+    put(w, 0, 100)
+    return 6
+
+def admit_request(s:readbuf, w:mutbuf) -> u64:
+    if length(s) < 144 or uint(s, 0) != HUB_REQUEST_MAGIC:
+        return 0
+    profile = uint(s, 8)
+    if profile != 1 and profile != 2:
+        return 0
+    request = uint(s, 16)
+    raw = uint(s, 24)
+    path = uint(s, 32)
+    owner = uint(s, 40)
+    legacy = uint(s, 48)
+    if request < 48 or request > REQUEST_CAP or raw == 0 or raw > CONFIG_CAP:
+        return 0
+    if path == 0 or path > 4095:
+        return 0
+    if profile == 1:
+        # Retain the already qualified direct-descriptor component domain.
+        if owner < 3 or owner > 2147483647 or legacy < 3 or legacy > 2147483647 or owner == legacy:
+            return 0
+    else:
+        # Public HIA supplies opaque configuration tokens. The fixed bridge
+        # resolves only this installed pair through the original host registry.
+        if owner == 0 or legacy == 0 or owner == legacy:
+            return 0
+        if get(w, H_BORROW_MAGIC) != BORROW_MAGIC or get(w, H_BORROW_OWNER_TOKEN) != owner or get(w, H_BORROW_LEGACY_TOKEN) != legacy:
+            return 0
+        owner = get(w, H_BORROW_OWNER_FD)
+        legacy = get(w, H_BORROW_LEGACY_FD)
+        if owner > 2147483647 or legacy > 2147483647 or owner == legacy:
+            return 0
+    if uint(s, 56) != 1 or uint(s, 64) != 0 or uint(s, 72) != 0 or uint(s, 80) != 0 or uint(s, 88) != 0:
+        return 0
+    if request > length(s) - 96 or raw > length(s) - 96 - request or path != length(s) - 96 - request - raw:
+        return 0
+    if uint(s, 96) != REQUEST_MAGIC:
+        return 0
+    version = uint(s, 104)
+    arguments = uint(s, 112)
+    present = uint(s, 120)
+    capabilities = uint(s, 128)
+    name = uint(s, 136)
+    if version < 2 or version > 3 or present > 1 or arguments > request - 48:
+        return 0
+    if capabilities > request - 48 - arguments or name != request - 48 - arguments - capabilities:
+        return 0
+    if name == 0 or name > 128 or (present == 0 and capabilities != 0):
+        return 0
+    if arguments < 2 or byte(s, 144) != 123 or byte(s, 143 + arguments) != 125:
+        return 0
+    if present == 1:
+        if capabilities < 2 or byte(s, 144 + arguments) != 123 or byte(s, 143 + arguments + capabilities) != 125:
+            return 0
+    # Retain the original direct-descriptor component rejection. The public
+    # validated frontend represents an empty ClientCapabilities as absent.
+    if profile == 1 and version == 3 and present == 0:
+        return 0
+    copy_input(s, w, 144 + arguments + capabilities, H_NAME, name)
+    selected = tool_id(w, H_NAME, name)
+    if selected == 0:
+        return 0
+    if byte(s, 96 + request + raw) != 47:
+        return 0
+    index = 0
+    while index < path:
+        if byte(s, 96 + request + raw + index) == 0:
+            return 0
+        index = index + 1
+    if get(w, H_STATE) == 0:
+        copy_input(s, w, 96, REQUEST, request)
+        copy_input(s, w, 96 + request, CONFIG_RAW, raw)
+        copy_input(s, w, 96 + request + raw, STATE_PATH, path)
+        store(w, STATE_PATH + path, 0)
+        put(w, H_RAW_BYTES, raw)
+        put(w, H_PATH_BYTES, path)
+        put(w, H_OWNER_FD, owner)
+        put(w, H_LEGACY_FD, legacy)
+        put(w, H_NEXT_ID, 2)
+    else:
+        if raw != get(w, H_RAW_BYTES) or path != get(w, H_PATH_BYTES) or owner != get(w, H_OWNER_FD) or legacy != get(w, H_LEGACY_FD):
+            return 0
+        if equal_input(s, w, 96 + request, CONFIG_RAW, raw) == False or equal_input(s, w, 96 + request + raw, STATE_PATH, path) == False:
+            return 0
+    row = free_row(w)
+    id = get(w, H_NEXT_ID)
+    if row == 0 or id < 2 or id >= 9007199254740991:
+        return NONE
+    index = 0
+    while index < 16:
+        put(w, row + index * 8, 0)
+        index = index + 1
+    put(w, row, id)
+    put(w, row + 8, 1)
+    put(w, row + 16, version - 1)
+    put(w, row + 48, length(s))
+    put(w, row + 56, arguments)
+    put(w, row + 64, capabilities)
+    put(w, row + 72, present)
+    put(w, row + 80, name)
+    put(w, row + 88, selected)
+    put(w, H_NEXT_ID, id + 1)
+    return row
+
+def equal_input(s:readbuf, w:mutbuf, source:u64, target:u64, size:u64) -> bool:
+    index = 0
+    while index < size:
+        if byte(s, source + index) != byte(w, target + index):
+            return False
+        index = index + 1
+    return True
+
+def find_row(w:mutbuf, id:u64) -> u64:
+    if id < 2:
+        return 0
+    index = 0
+    while index < ROW_COUNT:
+        row = ROWS + index * ROW_BYTES
+        if get(w, row) == id:
+            return row
+        index = index + 1
+    return 0
+
+def free_row(w:mutbuf) -> u64:
+    index = 0
+    while index < ROW_COUNT:
+        row = ROWS + index * ROW_BYTES
+        if get(w, row) == 0:
+            return row
+        index = index + 1
+    return 0
+
+def active_rows(w:mutbuf) -> u64:
+    total = 0
+    index = 0
+    while index < ROW_COUNT:
+        if get(w, ROWS + index * ROW_BYTES) != 0:
+            total = total + 1
+        index = index + 1
+    return total
+
+def terminal(w:mutbuf, code:u64, actual:u64) -> u32:
+    put(w, H_ACTUAL, actual)
+    put(w, H_BUSY, 0)
+    return code
+
+def pending(w:mutbuf) -> u32:
+    return terminal(w, PENDING, 0)
+
+def bootstrap(o:mutbuf, w:mutbuf, phase:u64, result:u64) -> u32:
+    if phase == 0:
+        index = 0
+        while index < 11:
+            put(w, 512 + index * 8, NONE)
+            index = index + 1
+        if get(w, 112) != 4 or get(w, 120) < 64 or get(w, 120) > IMAGE_CAP:
+            return hub_fail(o, w)
+        if get(w, 2088) == 0 or get(w, 2088) > 4095 or get(w, 2104) != 64 or lowerhex(w, get(w, 2096), 64) == False:
+            return hub_fail(o, w)
+        if getn(w, IMAGE, 7) != 282584257676671 or getn(w, IMAGE + 16, 2) != 2 or getn(w, IMAGE + 18, 2) != 62:
+            return hub_fail(o, w)
+        put(w, 1024, 1)
+        put(w, 1032, 0)
+        put(w, 1040, 0)
+        put(w, 1048, 0)
+        return call(o, w, 1, 13, 13, 1024, 0, 8, 0, 0, 12)
+    if phase == 1:
+        if failed(result):
+            return hub_fail(o, w)
+        return call(o, w, 2, 39, 0, 0, 0, 0, 0, 0, 0)
+    if phase == 2:
+        if result == 0 or failed(result):
+            return hub_fail(o, w)
+        put(w, 24, result)
+        text_image_name(w, 16384)
+        return call(o, w, 3, 319, 16384, 3, 0, 0, 0, 0, 3)
+    if phase == 3:
+        if result < 3 or failed(result):
+            return hub_fail(o, w)
+        put(w, 560, result)
+        put(w, 136, 0)
+        return image_write(o, w)
+    if phase == 4:
+        if result == NEG4:
+            return image_write(o, w)
+        left = get(w, 120) - get(w, 136)
+        if result == 0 or failed(result) or result > left:
+            return hub_fail(o, w)
+        put(w, 136, get(w, 136) + result)
+        if get(w, 136) != get(w, 120):
+            return image_write(o, w)
+        return call(o, w, 5, 91, get(w, 560), 320, 0, 0, 0, 0, 0)
+    if phase == 5:
+        if failed(result):
+            return hub_fail(o, w)
+        return call(o, w, 6, 72, get(w, 560), 1033, 15, 0, 0, 0, 0)
+    if phase == 6:
+        if failed(result):
+            return hub_fail(o, w)
+        return call(o, w, 7, 72, get(w, 560), 1034, 0, 0, 0, 0, 0)
+    if phase == 7:
+        if result != 15:
+            return hub_fail(o, w)
+        text_config_name(w, 16384)
+        return call(o, w, 13, 319, 16384, 3, 0, 0, 0, 0, 3)
+    if phase >= 13:
+        return configure_lease(o, w, phase, result)
+    if phase == 9:
+        if failed(result):
+            return hub_fail(o, w)
+        first = getn(w, 4096, 4)
+        second = getn(w, 4100, 4)
+        if first < 3 or second < 3 or first == second:
+            return hub_fail(o, w)
+        index = get(w, 128)
+        put(w, 512 + index * 16, first)
+        put(w, 520 + index * 16, second)
+        put(w, 128, index + 1)
+        if index < 2:
+            return make_pipe(o, w)
+        return call(o, w, 10, 57, 0, 0, 0, 0, 0, 0, 0)
+    if phase == 10:
+        if failed(result):
+            return hub_fail(o, w)
+        if result == 0:
+            put(w, 0, 40)
+            return 6
+        put(w, 40, result)
+        put(w, 48, 1)
+        put(w, 272, 0)
+        return close_child_end(o, w)
+    if phase == 11:
+        if failed(result):
+            return hub_fail(o, w)
+        index = get(w, 272)
+        put(w, 512 + choose(index == 0, 0, choose(index == 1, 3, 5)) * 8, NONE)
+        put(w, 272, index + 1)
+        if index < 2:
+            return close_child_end(o, w)
+        put(w, 272, 0)
+        return parent_nonblock(o, w)
+    if phase == 12:
+        if failed(result):
+            return hub_fail(o, w)
+        put(w, 272, get(w, 272) + 1)
+        if get(w, 272) < 3:
+            return parent_nonblock(o, w)
+        put(w, H_STATE, 2)
+        put(w, 0, 100)
+        return 6
+    return hub_fail(o, w)
+
+def configure_lease(o:mutbuf, w:mutbuf, phase:u64, result:u64) -> u32:
+    if phase == 13:
+        if result < 3 or failed(result):
+            return hub_fail(o, w)
+        put(w, 568, result)
+        put(w, 136, 0)
+        return config_write(o, w)
+    if phase == 14:
+        if result == NEG4:
+            return config_write(o, w)
+        if result == 0 or failed(result) or result > get(w, H_RAW_BYTES) - get(w, 136):
+            return hub_fail(o, w)
+        put(w, 136, get(w, 136) + result)
+        if get(w, 136) != get(w, H_RAW_BYTES):
+            return config_write(o, w)
+        return call(o, w, 15, 91, get(w, 568), 384, 0, 0, 0, 0, 0)
+    if phase == 15:
+        if failed(result):
+            return hub_fail(o, w)
+        return call(o, w, 16, 72, get(w, 568), 1033, 15, 0, 0, 0, 0)
+    if phase == 16:
+        if failed(result):
+            return hub_fail(o, w)
+        return call(o, w, 17, 72, get(w, 568), 1034, 0, 0, 0, 0, 0)
+    if phase == 17:
+        if result != 15:
+            return hub_fail(o, w)
+        return call(o, w, 18, 257, NEG100, STATE_PATH, 589824, 0, 0, 0, 12)
+    if phase == 18:
+        if result < 3 or failed(result):
+            return hub_fail(o, w)
+        put(w, 576, result)
+        return call(o, w, 19, 72, get(w, H_OWNER_FD), 1030, 3, 0, 0, 0, 0)
+    if phase == 19:
+        if result < 3 or failed(result):
+            return hub_fail(o, w)
+        put(w, 584, result)
+        return call(o, w, 20, 72, get(w, H_LEGACY_FD), 1030, 3, 0, 0, 0, 0)
+    if phase == 20:
+        if result < 3 or failed(result):
+            return hub_fail(o, w)
+        put(w, 592, result)
+        put(w, H_SHA_AT, 0)
+        return sha(o, w, 21, 0, 1)
+    if phase == 21:
+        if result != 0:
+            return hub_fail(o, w)
+        return config_sha_update(o, w)
+    if phase == 22:
+        if result != 0:
+            return hub_fail(o, w)
+        put(w, H_SHA_AT, get(w, H_SHA_AT) + get(w, H_SHA_CHUNK))
+        return config_sha_update(o, w)
+    if phase == 23:
+        if result != 32:
+            return hub_fail(o, w)
+        index = 0
+        while index < 32:
+            value = byte(w, SHA_OUTPUT + index)
+            high = value >> 4
+            low = value & 15
+            store(w, CONFIG_SHA + index * 2, choose(high < 10, high + 48, high + 87))
+            store(w, CONFIG_SHA + index * 2 + 1, choose(low < 10, low + 48, low + 87))
+            index = index + 1
+        store(w, CONFIG_SHA + 64, 0)
+        end = text_lease_prefix(w, LEASE_ARG)
+        index = 0
+        while index < 4:
+            if index != 0:
+                store(w, end, 58)
+                end = end + 1
+            end = decimal(w, end, get(w, 568 + index * 8))
+            index = index + 1
+        store(w, end, 0)
+        put(w, 2048, LEASE_ARG)
+        put(w, 2056, end - LEASE_ARG)
+        put(w, 2064, CONFIG_SHA)
+        put(w, 2072, 64)
+        end = text_initialize_prefix(w, WIRE)
+        if get(w, REQUEST + 24) == 1:
+            end = copy_state(w, REQUEST + 48 + get(w, REQUEST + 16), end, get(w, REQUEST + 32))
+        else:
+            end = text_empty_object(w, end)
+        end = text_initialize_suffix(w, end)
+        put(w, 192, end - WIRE)
+        put(w, 136, 0)
+        put(w, H_WRITER_ID, 1)
+        put(w, H_WRITER_KIND, 3)
+        put(w, 128, 0)
+        return make_pipe(o, w)
+    return hub_fail(o, w)
+
+def image_write(o:mutbuf, w:mutbuf) -> u32:
+    size = get(w, 120) - get(w, 136)
+    if size > 65536:
+        size = 65536
+    return call(o, w, 4, 1, get(w, 560), IMAGE + get(w, 136), size, 0, 0, 0, 12)
+
+def config_write(o:mutbuf, w:mutbuf) -> u32:
+    size = get(w, H_RAW_BYTES) - get(w, 136)
+    if size > 65536:
+        size = 65536
+    return call(o, w, 14, 1, get(w, 568), CONFIG_RAW + get(w, 136), size, 0, 0, 0, 12)
+
+def config_sha_update(o:mutbuf, w:mutbuf) -> u32:
+    left = get(w, H_RAW_BYTES) - get(w, H_SHA_AT)
+    if left == 0:
+        return sha(o, w, 23, 2, 1)
+    size = choose(left > 65536, 65536, left)
+    copy_state(w, CONFIG_RAW + get(w, H_SHA_AT), SHA_INPUT + 1, size)
+    put(w, H_SHA_CHUNK, size)
+    return sha(o, w, 22, 1, size + 1)
+
+def make_pipe(o:mutbuf, w:mutbuf) -> u32:
+    return call(o, w, 9, 293, 4096, 524288, 0, 0, 0, 0, 3)
+
+def close_child_end(o:mutbuf, w:mutbuf) -> u32:
+    index = get(w, 272)
+    slot = 512 + choose(index == 0, 0, choose(index == 1, 3, 5)) * 8
+    return call(o, w, 11, 3, get(w, slot), 0, 0, 0, 0, 0, 0)
+
+def parent_nonblock(o:mutbuf, w:mutbuf) -> u32:
+    index = get(w, 272)
+    slot = 512 + choose(index == 0, 1, choose(index == 1, 2, 4)) * 8
+    return call(o, w, 12, 72, get(w, slot), 4, 2048, 0, 0, 0, 0)
+
+def child_start(o:mutbuf, w:mutbuf, phase:u64, result:u64) -> u32:
+    if phase == 40:
+        return call(o, w, 41, 157, 1, 9, 0, 0, 0, 0, 0)
+    if phase == 41:
+        if failed(result):
+            return child_fail(o, w)
+        return call(o, w, 42, 110, 0, 0, 0, 0, 0, 0, 0)
+    if phase == 42:
+        if result != get(w, 24):
+            return child_fail(o, w)
+        put(w, 272, 0)
+        return child_dup(o, w)
+    if phase == 43:
+        if failed(result):
+            return child_fail(o, w)
+        put(w, 272, get(w, 272) + 1)
+        if get(w, 272) < 3:
+            return child_dup(o, w)
+        put(w, 272, 0)
+        return child_close(o, w)
+    if phase == 44:
+        if failed(result):
+            return child_fail(o, w)
+        put(w, 272, get(w, 272) + 1)
+        if get(w, 272) < 6:
+            return child_close(o, w)
+        put(w, 272, 0)
+        return child_inherit(o, w)
+    if phase == 48:
+        if failed(result):
+            return child_fail(o, w)
+        put(w, 272, get(w, 272) + 1)
+        if get(w, 272) < 4:
+            return child_inherit(o, w)
+        text_service_name(w, 16512)
+        put(w, 8192, 16512)
+        index = 0
+        while index < 4:
+            put(w, 8200 + index * 8, get(w, 2048 + index * 16))
+            index = index + 1
+        put(w, 8232, NONE)
+        return relocate(o, w, 45, 8192, 6, 8256)
+    if phase == 45:
+        if result != 0:
+            return child_fail(o, w)
+        return relocate(o, w, 46, 53248, get(w, 104) + 1, 54336)
+    if phase == 46:
+        if result != 0:
+            return child_fail(o, w)
+        store(w, 16576, 0)
+        return call(o, w, 47, 322, get(w, 560), 16576, 8256, 54336, 4096, 0, 252)
+    return child_fail(o, w)
+
+def child_dup(o:mutbuf, w:mutbuf) -> u32:
+    index = get(w, 272)
+    slot = 512 + choose(index == 0, 0, choose(index == 1, 3, 5)) * 8
+    return call(o, w, 43, 292, get(w, slot), index, 0, 0, 0, 0, 0)
+
+def child_close(o:mutbuf, w:mutbuf) -> u32:
+    return call(o, w, 44, 3, get(w, 512 + get(w, 272) * 8), 0, 0, 0, 0, 0, 0)
+
+def child_inherit(o:mutbuf, w:mutbuf) -> u32:
+    return call(o, w, 48, 72, get(w, 568 + get(w, 272) * 8), 2, 0, 0, 0, 0, 0)
+
+def child_fail(o:mutbuf, w:mutbuf) -> u32:
+    return call(o, w, 980, 60, 127, 0, 0, 0, 0, 0, 0)
+
+def service_io(s:readbuf, o:mutbuf, w:mutbuf, phase:u64, result:u64) -> u32:
+    if phase == 100:
+        return service_turn(s, o, w)
+    if phase == 101:
+        if result == NEG4:
+            return pending(w)
+        if failed(result):
+            return hub_fail(o, w)
+        if get(w, 136) < get(w, 192) and getn(w, 4134, 2) & 60 != 0:
+            return call(o, w, 102, 1, get(w, 520), WIRE + get(w, 136), get(w, 192) - get(w, 136), 0, 0, 0, 12)
+        return stdout_read(o, w)
+    if phase == 102:
+        if result == NEG4 or result == NEG11:
+            return stdout_read(o, w)
+        if result == 0 or failed(result) or result > get(w, 192) - get(w, 136):
+            return hub_fail(o, w)
+        put(w, 136, get(w, 136) + result)
+        if get(w, 136) == get(w, 192):
+            writer_complete(w)
+        return stdout_read(o, w)
+    if phase == 103:
+        if result == NEG4 or result == NEG11:
+            return stderr_read(o, w)
+        if result == 0 or failed(result) or result > RESPONSE_CAP - get(w, 200):
+            return hub_fail(o, w)
+        put(w, 200, get(w, 200) + result)
+        return consume_line(o, w)
+    if phase == 104:
+        if result == NEG4 or result == NEG11:
+            return pending(w)
+        if failed(result) or result > 32768:
+            return hub_fail(o, w)
+        if result == 0:
+            put(w, 232, 1)
+        else:
+            if get(w, 304) > 1048576 - result:
+                return hub_fail(o, w)
+            put(w, 304, get(w, 304) + result)
+        return pending(w)
+    if phase == 110:
+        if result >= 4294967292 or response(w) == False:
+            return hub_fail(o, w)
+        if get(w, H_RESPONSE_ID) == 1:
+            if get(w, H_STATE) != 2 or get(w, 280) != 0:
+                return hub_fail(o, w)
+            consume_response(w)
+            put(w, H_STATE, 3)
+            return pending(w)
+        row = find_row(w, get(w, H_RESPONSE_ID))
+        if row == 0 or get(w, row + 8) < 2 or get(w, row + 8) > 3:
+            return hub_fail(o, w)
+        put(w, row + 8, 4)
+        put(w, H_RESPONSE_ROW, row)
+        if get(w, H_CURRENT) == row:
+            return deliver(o, w)
+        return pending(w)
+    if phase == 120:
+        if result != 0:
+            return hub_fail(o, w)
+        return deliver(o, w)
+    return hub_fail(o, w)
+
+def service_turn(s:readbuf, o:mutbuf, w:mutbuf) -> u32:
+    row = get(w, H_CURRENT)
+    if row == 0:
+        return hub_fail(o, w)
+    if get(w, H_RESPONSE_ROW) == row:
+        return deliver(o, w)
+    if get(w, row + 24) == 1 and get(w, row + 8) == 1:
+        put(w, row, 0)
+        return terminal(w, CANCELLED, 0)
+    if get(w, H_RESPONSE_ROW) == 0:
+        line = find_line(w)
+        if line != NONE:
+            put(w, H_LINE_BYTES, line)
+            return decode(o, w, 110, RESPONSE, line)
+    if get(w, 136) == get(w, 192):
+        if prepare_writer(s, w) == False:
+            return hub_fail(o, w)
+    return poll_io(o, w)
+
+def prepare_writer(s:readbuf, w:mutbuf) -> bool:
+    if get(w, H_STATE) == 3 and get(w, H_NOTIFIED) == 0:
+        put(w, 192, text_initialized(w, WIRE) - WIRE)
+        put(w, 136, 0)
+        put(w, H_WRITER_KIND, 4)
+        put(w, H_WRITER_ID, 1)
+        return True
+    if get(w, H_STATE) != 3 or get(w, H_NOTIFIED) != 1:
+        return True
+    index = 0
+    while index < ROW_COUNT:
+        row = ROWS + index * ROW_BYTES
+        if get(w, row) != 0 and get(w, row + 8) == 3 and get(w, row + 24) == 1 and get(w, row + 32) == 0:
+            at = text_cancel_prefix(w, WIRE)
+            at = decimal(w, at, get(w, row))
+            at = text_cancel_end(w, at)
+            put(w, 192, at - WIRE)
+            put(w, 136, 0)
+            put(w, H_WRITER_ID, get(w, row))
+            put(w, H_WRITER_KIND, 2)
+            return True
+        index = index + 1
+    row = get(w, H_CURRENT)
+    if row == 0 or get(w, row + 8) != 1 or get(w, row + 24) != 0:
+        return True
+    request = uint(s, 16)
+    copy_input(s, w, 96, REQUEST, request)
+    at = text_call_prefix(w, WIRE)
+    at = decimal(w, at, get(w, row))
+    at = text_call_middle(w, at)
+    at = copy_state(w, REQUEST + 48 + get(w, row + 56) + get(w, row + 64), at, get(w, row + 80))
+    at = text_quote(w, at)
+    at = text_arguments(w, at)
+    at = copy_state(w, REQUEST + 48, at, get(w, row + 56))
+    if get(w, row + 72) != 0 or get(w, row + 16) == 2:
+        if get(w, row + 16) == 2:
+            at = text_inline_modern(w, at)
+        else:
+            at = text_inline_legacy(w, at)
+        if get(w, row + 72) != 0:
+            at = copy_state(w, REQUEST + 48 + get(w, row + 56), at, get(w, row + 64))
+        else:
+            at = text_empty_object(w, at)
+        at = text_close_object(w, at)
+    at = text_call_end(w, at)
+    if at > RESPONSE:
+        return False
+    put(w, 192, at - WIRE)
+    put(w, 136, 0)
+    put(w, H_WRITER_ID, get(w, row))
+    put(w, H_WRITER_KIND, 1)
+    put(w, row + 8, 2)
+    return True
+
+def writer_complete(w:mutbuf) -> u64:
+    kind = get(w, H_WRITER_KIND)
+    row = find_row(w, get(w, H_WRITER_ID))
+    if kind == 1 and row != 0:
+        put(w, row + 8, 3)
+    if kind == 2 and row != 0:
+        put(w, row + 32, 1)
+    if kind == 4:
+        put(w, H_NOTIFIED, 1)
+    put(w, 192, 0)
+    put(w, 136, 0)
+    put(w, H_WRITER_ID, 0)
+    put(w, H_WRITER_KIND, 0)
+    return 0
+
+def poll_io(o:mutbuf, w:mutbuf) -> u32:
+    sending = get(w, 136) < get(w, 192)
+    put(w, 4128, choose(sending, get(w, 520), 4294967295) | (4 << 32))
+    put(w, 4136, choose(get(w, H_RESPONSE_ROW) == 0, get(w, 528), 4294967295) | (1 << 32))
+    put(w, 4144, choose(get(w, 232) == 0, get(w, 544), 4294967295) | (1 << 32))
+    return call(o, w, 101, 7, 4128, 3, 0, 0, 0, 0, 3)
+
+def stdout_read(o:mutbuf, w:mutbuf) -> u32:
+    if get(w, H_RESPONSE_ROW) != 0 or getn(w, 4142, 2) & 57 == 0:
+        return stderr_read(o, w)
+    size = RESPONSE_CAP - get(w, 200)
+    if size == 0:
+        return hub_fail(o, w)
+    if size > 65536:
+        size = 65536
+    return call(o, w, 103, 0, get(w, 528), RESPONSE + get(w, 200), size, 0, 0, 0, 12)
+
+def stderr_read(o:mutbuf, w:mutbuf) -> u32:
+    if get(w, 232) != 0 or getn(w, 4150, 2) & 57 == 0:
+        return pending(w)
+    return call(o, w, 104, 0, get(w, 544), READ_CHUNK, 32768, 0, 0, 0, 12)
+
+def find_line(w:mutbuf) -> u64:
+    size = get(w, 200)
+    if size > RESPONSE_CAP:
+        return NONE
+    at = 0
+    while at < size:
+        if byte(w, RESPONSE + at) == 10:
+            return at
+        at = at + 1
+    return NONE
+
+def consume_line(o:mutbuf, w:mutbuf) -> u32:
+    line = find_line(w)
+    if line == NONE:
+        return stderr_read(o, w)
+    if line == 0:
+        return hub_fail(o, w)
+    put(w, H_LINE_BYTES, line)
+    return decode(o, w, 110, RESPONSE, line)
+
+def response(w:mutbuf) -> bool:
+    root = ARENA + 64
+    if get(w, root) != 6 or get(w, root + 32) != 3:
+        return False
+    rpc = relay_lookup(w, root, 2)
+    id = relay_lookup(w, root, 1)
+    if rpc == NONE or id == NONE or get(w, rpc) != 4 or get(w, id) != 3:
+        return False
+    if get(w, rpc + 32) != 3 or getn(w, ARENA + get(w, rpc + 24), 3) != 3157554:
+        return False
+    count = get(w, id + 32)
+    if count == 0 or count > 16:
+        return False
+    start = RESPONSE + get(w, id + 24)
+    if byte(w, start) < 49 or byte(w, start) > 57:
+        return False
+    value = 0
+    index = 0
+    while index < count:
+        digit = byte(w, start + index)
+        if digit < 48 or digit > 57:
+            return False
+        value = value * 10 + digit - 48
+        index = index + 1
+    if value == 0 or value >= 9007199254740991:
+        return False
+    result = relay_lookup(w, root, 3)
+    error = relay_lookup(w, root, 4)
+    if (result == NONE) == (error == NONE):
+        return False
+    selected = choose(error == NONE, result, error)
+    if get(w, selected) != 6:
+        return False
+    kind = choose(error == NONE, 0, 1)
+    is_error = 0
+    if value != 1:
+        if kind == 0:
+            content = relay_lookup(w, selected, 6)
+            flag = relay_lookup(w, selected, 5)
+            if content == NONE or flag == NONE or get(w, content) != 5 or (get(w, flag) != 1 and get(w, flag) != 2):
+                return False
+            is_error = choose(get(w, flag) == 2, 1, 0)
+        else:
+            code = relay_lookup(w, selected, 7)
+            message = relay_lookup(w, selected, 8)
+            if code == NONE or message == NONE or get(w, code) != 3 or get(w, message) != 4:
+                return False
+    size = get(w, selected + 64)
+    if size == 0 or size > RESPONSE_CAP - 64:
+        return False
+    put(w, H_RESPONSE_ID, value)
+    put(w, 280, kind)
+    put(w, 288, is_error)
+    put(w, 320, RESPONSE + get(w, selected + 56))
+    put(w, 328, size)
+    return True
+
+def relay_lookup(w:mutbuf, parent:u64, key:u64) -> u64:
+    child = get(w, parent + 24)
+    found = NONE
+    while child != NONE:
+        row = ARENA + 64 + child * 72
+        if relay_key(w, ARENA + get(w, row + 40), get(w, row + 48)) == key:
+            if found != NONE:
+                return NONE
+            found = row
+        child = get(w, row + 16)
+    return found
+
+def consume_response(w:mutbuf) -> u64:
+    used = get(w, H_LINE_BYTES) + 1
+    size = get(w, 200)
+    copy_state(w, RESPONSE + used, RESPONSE, size - used)
+    put(w, 200, size - used)
+    put(w, H_LINE_BYTES, 0)
+    put(w, H_RESPONSE_ID, 0)
+    put(w, H_RESPONSE_ROW, 0)
+    return 0
+
+def deliver(o:mutbuf, w:mutbuf) -> u32:
+    row = get(w, H_CURRENT)
+    if row == 0 or get(w, H_RESPONSE_ROW) != row or get(w, row + 8) != 4:
+        return hub_fail(o, w)
+    if get(w, row + 24) == 1:
+        consume_response(w)
+        put(w, row, 0)
+        return terminal(w, CANCELLED, 0)
+    size = get(w, 328)
+    if length(o) < size + 64:
+        put(o, 0, size + 64)
+        put(w, 0, 120)
+        return 8
+    put(o, 0, RESULT_MAGIC)
+    put(o, 8, get(w, 280))
+    put(o, 16, get(w, 288))
+    put(o, 24, get(w, row + 16))
+    put(o, 32, 64)
+    put(o, 40, size)
+    put(o, 48, 0)
+    put(o, 56, 0)
+    copy_output(w, o, get(w, 320), 64, size)
+    consume_response(w)
+    put(w, row, 0)
+    return terminal(w, 64, 64 + size)
+
+def copy_output(w:mutbuf, o:mutbuf, source:u64, target:u64, size:u64) -> u64:
+    index = 0
+    while index + 8 <= size:
+        put(o, target + index, get(w, source + index))
+        index = index + 8
+    while index < size:
+        store(o, target + index, byte(w, source + index))
+        index = index + 1
+    return target + size
+
+def hub_fail(o:mutbuf, w:mutbuf) -> u32:
+    put(w, H_FAILED, 1)
+    put(w, H_STATE, 5)
+    if get(w, 48) == 1:
+        return call(o, w, 900, 62, get(w, 40), 9, 0, 0, 0, 0, 0)
+    put(w, 272, 0)
+    return close_resources(o, w)
+
+def failed_shutdown(o:mutbuf, w:mutbuf, phase:u64, result:u64) -> u32:
+    if phase == 900:
+        return call(o, w, 901, 61, get(w, 40), 4160, 1, 0, 0, 0, 12)
+    if phase == 901:
+        if result == NEG4 or result == 0:
+            put(w, 0, 902)
+            return pending(w)
+        if result != get(w, 40):
+            return terminal(w, INVALID, 0)
+        put(w, 48, 0)
+        put(w, 272, 0)
+        return close_resources(o, w)
+    if phase == 902:
+        return call(o, w, 901, 61, get(w, 40), 4160, 1, 0, 0, 0, 12)
+    if phase == 903:
+        if failed(result):
+            return terminal(w, INVALID, 0)
+        put(w, 512 + get(w, 272) * 8, NONE)
+        put(w, 272, get(w, 272) + 1)
+        return close_resources(o, w)
+    return terminal(w, INVALID, 0)
+
+def close_resources(o:mutbuf, w:mutbuf) -> u32:
+    index = get(w, 272)
+    while index < 11:
+        fd = get(w, 512 + index * 8)
+        if fd != NONE:
+            put(w, 272, index)
+            return call(o, w, 903, 3, fd, 0, 0, 0, 0, 0, 0)
+        index = index + 1
+    put(w, H_STATE, 6)
+    row = get(w, H_CURRENT)
+    if row != 0:
+        put(w, row, 0)
+    return terminal(w, choose(get(w, H_FAILED) == 0, 0, INVALID), 0)
+
+def normal_shutdown(o:mutbuf, w:mutbuf, phase:u64, result:u64) -> u32:
+    if phase == 700:
+        if get(w, 520) == NONE:
+            return shutdown_poll(o, w)
+        return call(o, w, 706, 3, get(w, 520), 0, 0, 0, 0, 0, 0)
+    if phase == 706:
+        if failed(result):
+            return hub_fail(o, w)
+        put(w, 520, NONE)
+        return shutdown_poll(o, w)
+    if phase == 701:
+        if result == NEG4:
+            return shutdown_pending(w)
+        if failed(result):
+            return hub_fail(o, w)
+        if get(w, 224) == 0 and getn(w, 4142, 2) & 57 != 0:
+            return call(o, w, 702, 0, get(w, 528), READ_CHUNK, 32768, 0, 0, 0, 12)
+        return shutdown_stderr(o, w)
+    if phase == 702:
+        if result == NEG4 or result == NEG11:
+            return shutdown_stderr(o, w)
+        if failed(result) or result > 32768:
+            return hub_fail(o, w)
+        if result == 0:
+            put(w, 224, 1)
+        return shutdown_stderr(o, w)
+    if phase == 703:
+        if result == NEG4 or result == NEG11:
+            return shutdown_wait(o, w)
+        if failed(result) or result > 32768:
+            return hub_fail(o, w)
+        if result == 0:
+            put(w, 232, 1)
+        return shutdown_wait(o, w)
+    if phase == 704:
+        if result == NEG4 or result == 0:
+            return shutdown_pending(w)
+        if result != get(w, 40):
+            return hub_fail(o, w)
+        put(w, 48, 0)
+        if getn(w, 4160, 4) != 0:
+            return hub_fail(o, w)
+        return shutdown_wait(o, w)
+    return hub_fail(o, w)
+
+def shutdown_poll(o:mutbuf, w:mutbuf) -> u32:
+    put(w, 4136, choose(get(w, 224) == 0, get(w, 528), 4294967295) | (1 << 32))
+    put(w, 4144, choose(get(w, 232) == 0, get(w, 544), 4294967295) | (1 << 32))
+    return call(o, w, 701, 7, 4136, 2, 10, 0, 0, 0, 3)
+
+def shutdown_stderr(o:mutbuf, w:mutbuf) -> u32:
+    if get(w, 232) == 0 and getn(w, 4150, 2) & 57 != 0:
+        return call(o, w, 703, 0, get(w, 544), READ_CHUNK, 32768, 0, 0, 0, 12)
+    return shutdown_wait(o, w)
+
+def shutdown_wait(o:mutbuf, w:mutbuf) -> u32:
+    if get(w, 48) == 1:
+        return call(o, w, 704, 61, get(w, 40), 4160, 1, 0, 0, 0, 12)
+    if get(w, 224) == 0 or get(w, 232) == 0:
+        return shutdown_pending(w)
+    put(w, 272, 0)
+    return close_resources(o, w)
+
+def shutdown_pending(w:mutbuf) -> u32:
+    put(w, 0, 700)
+    return pending(w)

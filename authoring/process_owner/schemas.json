@@ -1,0 +1,400 @@
+{
+  "schema": "hepta.runtime.process-public-params.schemas.v1",
+  "types": {
+    "string": 1,
+    "strings": 2,
+    "string_map": 3,
+    "u64": 4,
+    "u32": 5,
+    "u16": 6,
+    "u8": 7,
+    "bool": 8,
+    "checkpoint_action": 9,
+    "checkpoint_identity": 10
+  },
+  "optional_bit": 256,
+  "methods": [
+    {
+      "id": 1,
+      "name": "ProcessStartParams",
+      "source": "src/mcp/runtime/jobs.rs",
+      "fields": [
+        [
+          "host",
+          1,
+          true
+        ],
+        [
+          "executable",
+          1,
+          true
+        ],
+        [
+          "args",
+          2,
+          false
+        ],
+        [
+          "cwd",
+          257,
+          false
+        ],
+        [
+          "env",
+          3,
+          false
+        ],
+        [
+          "stdin",
+          257,
+          false
+        ],
+        [
+          "timeout_seconds",
+          260,
+          false
+        ],
+        [
+          "idempotency_key",
+          257,
+          false
+        ],
+        [
+          "nice",
+          263,
+          false
+        ],
+        [
+          "cpu_quota_percent",
+          262,
+          false
+        ],
+        [
+          "memory_max_bytes",
+          260,
+          false
+        ]
+      ],
+      "sequence_required": [
+        "host",
+        "executable",
+        "idempotency_key"
+      ]
+    },
+    {
+      "id": 2,
+      "name": "ProcessRefParams",
+      "source": "src/mcp/runtime/jobs.rs",
+      "fields": [
+        [
+          "host",
+          1,
+          true
+        ],
+        [
+          "job_id",
+          1,
+          true
+        ]
+      ]
+    },
+    {
+      "id": 3,
+      "name": "ProcessReadParams",
+      "source": "src/mcp/runtime/jobs.rs",
+      "fields": [
+        [
+          "host",
+          1,
+          true
+        ],
+        [
+          "job_id",
+          1,
+          true
+        ],
+        [
+          "stdout_offset",
+          260,
+          false
+        ],
+        [
+          "stderr_offset",
+          260,
+          false
+        ],
+        [
+          "limit",
+          260,
+          false
+        ]
+      ]
+    },
+    {
+      "id": 4,
+      "name": "ProcessWaitParams",
+      "source": "src/mcp/runtime/jobs.rs",
+      "fields": [
+        [
+          "host",
+          1,
+          true
+        ],
+        [
+          "job_id",
+          1,
+          true
+        ],
+        [
+          "timeout_seconds",
+          260,
+          false
+        ]
+      ]
+    },
+    {
+      "id": 5,
+      "name": "ProcessCancelParams",
+      "source": "src/mcp/runtime/jobs.rs",
+      "fields": [
+        [
+          "host",
+          1,
+          true
+        ],
+        [
+          "job_id",
+          1,
+          true
+        ],
+        [
+          "grace_seconds",
+          260,
+          false
+        ]
+      ]
+    },
+    {
+      "id": 6,
+      "name": "ProcessListParams",
+      "source": "src/mcp/runtime/jobs.rs",
+      "fields": [
+        [
+          "host",
+          257,
+          false
+        ]
+      ]
+    },
+    {
+      "id": 7,
+      "name": "ProcessListPageParams",
+      "source": "src/mcp/runtime/jobs.rs",
+      "fields": [
+        [
+          "host",
+          257,
+          false
+        ],
+        [
+          "cursor",
+          257,
+          false
+        ],
+        [
+          "limit",
+          262,
+          false
+        ]
+      ]
+    },
+    {
+      "id": 8,
+      "name": "CheckpointParams",
+      "source": "src/mcp/runtime/checkpoint.rs",
+      "fields": [
+        [
+          "host",
+          1,
+          true
+        ],
+        [
+          "action",
+          9,
+          true
+        ],
+        [
+          "pid",
+          261,
+          false
+        ],
+        [
+          "expected_identity",
+          266,
+          false
+        ],
+        [
+          "checkpoint_id",
+          257,
+          false
+        ],
+        [
+          "acknowledge_process_stop",
+          8,
+          false
+        ],
+        [
+          "acknowledge_resume",
+          8,
+          false
+        ]
+      ]
+    },
+    {
+      "id": 9,
+      "name": "ShellStartParams",
+      "source": "src/mcp/runtime/operator.rs",
+      "fields": [
+        [
+          "host",
+          1,
+          true
+        ],
+        [
+          "command",
+          1,
+          true
+        ],
+        [
+          "shell",
+          257,
+          false
+        ],
+        [
+          "cwd",
+          257,
+          false
+        ],
+        [
+          "env",
+          3,
+          false
+        ],
+        [
+          "timeout_seconds",
+          260,
+          false
+        ],
+        [
+          "idempotency_key",
+          257,
+          false
+        ]
+      ]
+    },
+    {
+      "id": 10,
+      "name": "SudoStartParams",
+      "source": "src/mcp/runtime/operator.rs",
+      "fields": [
+        [
+          "host",
+          1,
+          true
+        ],
+        [
+          "executable",
+          1,
+          true
+        ],
+        [
+          "args",
+          2,
+          false
+        ],
+        [
+          "cwd",
+          257,
+          false
+        ],
+        [
+          "env",
+          3,
+          false
+        ],
+        [
+          "run_as",
+          257,
+          false
+        ],
+        [
+          "non_interactive",
+          8,
+          false
+        ],
+        [
+          "fresh_auth",
+          8,
+          false
+        ],
+        [
+          "rows",
+          262,
+          false
+        ],
+        [
+          "cols",
+          262,
+          false
+        ]
+      ]
+    },
+    {
+      "id": 11,
+      "name": "ShellParams",
+      "source": "src/mcp/server.rs",
+      "deny_unknown_fields": false,
+      "fields": [
+        [
+          "command",
+          1,
+          true
+        ]
+      ]
+    },
+    {
+      "id": 12,
+      "name": "CheckpointIdentity",
+      "source": "src/mcp/runtime/checkpoint.rs",
+      "internal": true,
+      "fields": [
+        [
+          "pid",
+          5,
+          true
+        ],
+        [
+          "uid",
+          5,
+          true
+        ],
+        [
+          "boot_id",
+          1,
+          true
+        ],
+        [
+          "start_ticks",
+          4,
+          true
+        ]
+      ]
+    }
+  ],
+  "original_sources": {
+    "src/mcp/runtime/jobs.rs": "f3887a9d5cc8d997bff230be1296242c7bf0f110680a5e6479066b20f5ab8c0c",
+    "src/mcp/runtime/operator.rs": "f9adf20f5cb6bdcfd15f993c1a548c5f35936fc060e0844a22742025b0afcaa3",
+    "src/mcp/runtime/checkpoint.rs": "a9001785f0612fbc0986a0d10c9287737d9de7abe4c4ce2f026a2a0a63bfbd03",
+    "src/mcp/server.rs": "109cf2117aae4738752cf746197542ac604e29caad84268fd6e8cfa488c0b0cd"
+  }
+}

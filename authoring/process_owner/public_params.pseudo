@@ -1,0 +1,243 @@
+def entry(s:readbuf,o:mutbuf,w:mutbuf) -> u32:
+    if length(s)<64 or length(s)>536870912:
+        return INVALID
+    if read64(s,0)!=REQUEST or read64(s,8)!=1 or read64(s,16)!=length(s)-64:
+        return INVALID
+    method=read64(s,24)
+    if method<1 or method>12 or read64(s,32)!=0 or read64(s,40)!=0 or read64(s,48)!=0 or read64(s,56)!=0:
+        return INVALID
+    if length(o)<128:
+        return CAPACITY
+    bound=scan(s)
+    if bound==0:
+        return MALFORMED
+    depth=bound>>32
+    count=bound&4294967295
+    base=65536+depth*40
+    needed=base+count*96
+    if length(w)<needed:
+        return reply(o,2,needed)
+    fill_range(w,META,256,0)
+    put(w,META+72,base)
+    put(w,META+80,count)
+    put(w,META+88,depth)
+    fill_range(w,base,count*96,0)
+    if parse(s,w,1)==0:
+        return MALFORMED
+    identifier=1
+    while identifier<=get(w,P):
+        at=node(w,identifier)
+        if get(w,at)==3:
+            if classify(s,w,get(w,at+8),get(w,at+16))!=0:
+                return MALFORMED
+            put(w,at+80,get(w,7008))
+            put(w,at+88,get(w,7000))
+        identifier=identifier+1
+    ignored=init_fields(w)
+    ignored=init_schemas(w)
+    if typed_record(s,w,1,method)==0:
+        ignored=reply(o,1,0)
+        copy_range(o,w,40,META,64)
+        return 128
+    return reply(o,0,0)
+
+def reply(o:mutbuf,status:u64,required:u64) -> u32:
+    fill_range(o,0,128,0)
+    put(o,0,RESULT)
+    put(o,8,status)
+    put(o,24,required)
+    return 128
+
+def schema(w:mutbuf,method:u64) -> u64:
+    return SCHEMAS+method*512
+
+def field(w:mutbuf,method:u64,index:u64) -> u64:
+    return schema(w,method)+16+index*24
+
+def typed_string(w:mutbuf,identifier:u64) -> u64:
+    if get(w,node(w,identifier))!=4:
+        return type_error(w,identifier,13,1)
+    return 1
+
+def typed_strings(w:mutbuf,identifier:u64) -> u64:
+    at=node(w,identifier)
+    if get(w,at)!=5:
+        return type_error(w,identifier,14,1)
+    child=get(w,at+24)
+    while child!=0:
+        if typed_string(w,child)==0:
+            return 0
+        child=get(w,node(w,child)+40)
+    return 1
+
+def typed_map(w:mutbuf,identifier:u64) -> u64:
+    at=node(w,identifier)
+    if get(w,at)!=6:
+        return type_error(w,identifier,15,1)
+    child=get(w,at+24)
+    while child!=0:
+        if typed_string(w,child)==0:
+            return 0
+        child=get(w,node(w,child)+40)
+    return 1
+
+def typed_unsigned(w:mutbuf,identifier:u64,maximum:u64,expected:u64) -> u64:
+    at=node(w,identifier)
+    if get(w,at)!=3:
+        return type_error(w,identifier,expected,1)
+    tag=get(w,at+80)
+    bits=get(w,at+88)
+    if tag==5:
+        return type_error(w,identifier,expected,1)
+    if tag!=3 or bits>maximum:
+        return type_error(w,identifier,expected,2)
+    return 1
+
+def action_variant(s:readbuf,w:mutbuf,start:u64,end:u64) -> u64:
+    i=100
+    while i<105:
+        if text_is(s,w,start,end,i)!=0:
+            return 1
+        i=i+1
+    put(w,META,6)
+    put(w,META+32,start)
+    put(w,META+40,end)
+    return 0
+
+def typed_action(s:readbuf,w:mutbuf,identifier:u64) -> u64:
+    at=node(w,identifier)
+    kind=get(w,at)
+    if kind==4:
+        return action_variant(s,w,get(w,at+8),get(w,at+16))
+    if kind==6:
+        if children(w,identifier)!=1:
+            return type_error(w,identifier,23,2)
+        child=get(w,at+24)
+        item=node(w,child)
+        if action_variant(s,w,get(w,item+56),get(w,item+64))==0:
+            return 0
+        if get(w,item)!=0:
+            return type_error(w,child,22,1)
+        return 1
+    return type_error(w,identifier,21,1)
+
+def typed_scalar(s:readbuf,w:mutbuf,identifier:u64,type_code:u64) -> u64:
+    kind=get(w,node(w,identifier))
+    if (type_code&256)!=0 and kind==0:
+        return 1
+    type_code=type_code&255
+    if type_code==1:
+        return typed_string(w,identifier)
+    if type_code==2:
+        return typed_strings(w,identifier)
+    if type_code==3:
+        return typed_map(w,identifier)
+    if type_code==4:
+        return typed_unsigned(w,identifier,18446744073709551615,17)
+    if type_code==5:
+        return typed_unsigned(w,identifier,4294967295,18)
+    if type_code==6:
+        return typed_unsigned(w,identifier,65535,19)
+    if type_code==7:
+        return typed_unsigned(w,identifier,255,20)
+    if type_code==8:
+        if kind!=1 and kind!=2:
+            return type_error(w,identifier,16,1)
+        return 1
+    return typed_action(s,w,identifier)
+
+def typed_field(s:readbuf,w:mutbuf,identifier:u64,type_code:u64) -> u64:
+    if type_code==266:
+        if get(w,node(w,identifier))==0:
+            return 1
+        return typed_identity(s,w,identifier)
+    return typed_scalar(s,w,identifier,type_code)
+
+def typed_identity(s:readbuf,w:mutbuf,identifier:u64) -> u64:
+    method=12
+    at=node(w,identifier)
+    kind=get(w,at)
+    child=get(w,at+24)
+    count=get(w,schema(w,method))
+    if kind==5:
+        i=0
+        while i<count:
+            item=field(w,method,i)
+            if child==0:
+                if (get(w,item+16)&2)!=0:
+                    return length_error(w,i,32+method)
+            else:
+                if typed_scalar(s,w,child,get(w,item+8))==0:
+                    return 0
+                child=get(w,node(w,child)+40)
+            i=i+1
+        if child!=0:
+            return length_error(w,children(w,identifier),45)
+        return 1
+    if kind!=6:
+        return type_error(w,identifier,method,1)
+    seen=0
+    while child!=0:
+        i=0
+        while i<count and key_is(s,w,child,get(w,field(w,method,i)))==0:
+            i=i+1
+        if i==count:
+            if get(w,schema(w,method)+8)!=0:
+                return unknown(w,child,method)
+        else:
+            item=field(w,method,i)
+            if typed_scalar(s,w,child,get(w,item+8))==0:
+                return 0
+            seen=seen|(1<<i)
+        child=get(w,node(w,child)+40)
+    i=0
+    while i<count:
+        item=field(w,method,i)
+        if (seen&(1<<i))==0 and (get(w,item+16)&1)!=0:
+            return missing(w,get(w,item))
+        i=i+1
+    return 1
+
+def typed_record(s:readbuf,w:mutbuf,identifier:u64,method:u64) -> u64:
+    at=node(w,identifier)
+    kind=get(w,at)
+    child=get(w,at+24)
+    count=get(w,schema(w,method))
+    if kind==5:
+        i=0
+        while i<count:
+            item=field(w,method,i)
+            if child==0:
+                if (get(w,item+16)&2)!=0:
+                    return length_error(w,i,32+method)
+            else:
+                if typed_field(s,w,child,get(w,item+8))==0:
+                    return 0
+                child=get(w,node(w,child)+40)
+            i=i+1
+        if child!=0:
+            return length_error(w,children(w,identifier),45)
+        return 1
+    if kind!=6:
+        return type_error(w,identifier,method,1)
+    seen=0
+    while child!=0:
+        i=0
+        while i<count and key_is(s,w,child,get(w,field(w,method,i)))==0:
+            i=i+1
+        if i==count:
+            if get(w,schema(w,method)+8)!=0:
+                return unknown(w,child,method)
+        else:
+            item=field(w,method,i)
+            if typed_field(s,w,child,get(w,item+8))==0:
+                return 0
+            seen=seen|(1<<i)
+        child=get(w,node(w,child)+40)
+    i=0
+    while i<count:
+        item=field(w,method,i)
+        if (seen&(1<<i))==0 and (get(w,item+16)&1)!=0:
+            return missing(w,get(w,item))
+        i=i+1
+    return 1

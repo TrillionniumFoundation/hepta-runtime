@@ -1,0 +1,132 @@
+def ignored_member(s:readbuf,w:mutbuf,parent:u64) -> u64:
+    if read64(s,8)!=2 or parent==0:
+        return 0
+    at=node(w,parent)
+    if get(w,at)!=6:
+        return 0
+    first=0
+    count=0
+    if parent==1:
+        first=22
+        count=5
+    elif get(w,at+48)==1:
+        root=node(w,1)
+        selected=0
+        if get(w,root)==6:
+            selected=text_is(s,w,get(w,at+56),get(w,at+64),26)
+        elif get(w,root)==5:
+            selected=choose(children(w,1)==5,1,0)
+        if selected!=0:
+            first=27
+            count=2
+    if first==0:
+        return 0
+    i=0
+    while i<count:
+        if text_is(s,w,get(w,P+48),get(w,P+56),first+i)!=0:
+            return 0
+        i=i+1
+    return 1
+
+def ignored_string(s:readbuf,p:u64) -> u64:
+    if p>=length(s) or byte(s,p)!=34:
+        return 0
+    p=p+1
+    while p<length(s):
+        c=byte(s,p)
+        if c==34:
+            return p+1
+        if c<32:
+            return 0
+        if c==92:
+            if p+1>=length(s):
+                return 0
+            c=byte(s,p+1)
+            if c==117:
+                if hex4(s,p+2,length(s))>65535:
+                    return 0
+                p=p+6
+            elif c==34 or c==92 or c==47 or c==98 or c==102 or c==110 or c==114 or c==116:
+                p=p+2
+            else:
+                return 0
+        else:
+            p=p+1
+    return 0
+
+def ignored_atom(s:readbuf,p:u64) -> u64:
+    p=space(s,p)
+    if p>=length(s):
+        return 0
+    c=byte(s,p)
+    if c==34:
+        return ignored_string(s,p)
+    if c==91:
+        return (5<<32)|(p+1)
+    if c==123:
+        return (6<<32)|(p+1)
+    if c==45 or digit(c):
+        return number_end(s,p)
+    if c==110 and p+4<=length(s):
+        if byte(s,p+1)==117 and byte(s,p+2)==108 and byte(s,p+3)==108:
+            return p+4
+    if c==116 and p+4<=length(s):
+        if byte(s,p+1)==114 and byte(s,p+2)==117 and byte(s,p+3)==101:
+            return p+4
+    if c==102 and p+5<=length(s):
+        if byte(s,p+1)==97 and byte(s,p+2)==108 and byte(s,p+3)==115 and byte(s,p+4)==101:
+            return p+5
+    return 0
+
+def ignored_value(s:readbuf,w:mutbuf,p:u64) -> u64:
+    stack=65536+(get(w,P+40)+1)*40
+    depth=0
+    need=1
+    while True:
+        if need!=0:
+            atom=ignored_atom(s,p)
+            if atom==0:
+                return 0
+            p=atom&4294967295
+            kind=atom>>32
+            if kind!=0:
+                frame=stack+depth*2
+                if frame+2>get(w,META+72):
+                    return 0
+                store(w,frame,kind)
+                store(w,frame+1,0)
+                depth=depth+1
+            elif depth==0:
+                return p
+            need=0
+        else:
+            frame=stack+(depth-1)*2
+            kind=byte(w,frame)
+            state=byte(w,frame+1)
+            p=space(s,p)
+            if p>=length(s):
+                return 0
+            c=byte(s,p)
+            terminal=choose(kind==5,93,125)
+            if c==terminal and state!=2:
+                depth=depth-1
+                p=p+1
+                if depth==0:
+                    return p
+            elif state==1:
+                if c!=44:
+                    return 0
+                store(w,frame+1,2)
+                p=p+1
+            else:
+                if kind==6:
+                    p=ignored_string(s,p)
+                    if p==0:
+                        return 0
+                    p=space(s,p)
+                    if p>=length(s) or byte(s,p)!=58:
+                        return 0
+                    p=p+1
+                store(w,frame+1,1)
+                need=1
+    return 0

@@ -1,0 +1,105 @@
+# One public relay continuation. Original growth and owned delivery stay HIA.
+def relay_header_invalid(s:readbuf, w:mutbuf) -> bool:
+    version = load(s, 8)
+    name = load(s, 40)
+    if version < 2 or version > 5 or name == 0 or name > 128:
+        return True
+    if get(w, 0) == STATE_MAGIC and get(w, 8) != 0 and get(w, 1024) != name:
+        return True
+    if version >= 4:
+        if length(s) < 56:
+            return True
+        raw_size = load(s, length(s) - 8)
+        if raw_size == 0:
+            return True
+        if get(w, 0) == STATE_MAGIC and get(w, 8) != 0 and get(w, 1040) != raw_size:
+            return True
+    return False
+
+def relay_policy(version:u64) -> u64:
+    return version - 1 - choose(version >= 4, 2, 0)
+
+def relay_args_invalid(s:readbuf) -> bool:
+    arguments = load(s, 16)
+    capabilities = load(s, 32)
+    left = length(s) - 48
+    suffix = choose(load(s, 8) >= 4, 8, 0)
+    if left < suffix:
+        return True
+    left = left - suffix
+    if arguments > left:
+        return True
+    left = left - arguments
+    if capabilities > left:
+        return True
+    return load(s, 40) != left - capabilities
+
+def prepare(s:readbuf, o:mutbuf, w:mutbuf, phase:u64) -> u32:
+    if phase != 1:
+        return INVALID
+    put(w, 8, 101)
+    put(w, 1024, load(s, 40))
+    raw_size = 0
+    suffix = choose(load(s, 8) >= 4, 8, 0)
+    if suffix != 0:
+        raw_size = load(s, length(s) - 8)
+    put(w, 1040, raw_size)
+    name_at = 48 + load(s, 16) + load(s, 32)
+    ordinal = registry_name(s, name_at, load(s, 40))
+    selected = registry_owner(ordinal)
+    refused = selected == 0 and raw_size > 8388608
+    if selected == MAXIMUM or refused:
+        if reserve(w, 0, 128) == 0:
+            return pending_grow(o, w)
+        at = region(w, 0)
+        size = registry_error(w, at + 64, refused)
+        put(w, at, RESULT_MAGIC)
+        put(w, at + 8, 1)
+        put(w, at + 16, 0)
+        put(w, at + 24, relay_policy(load(s, 8)))
+        put(w, at + 32, 64)
+        put(w, at + 40, size)
+        put(w, at + 48, 0)
+        put(w, at + 56, 0)
+        return finish(o, w, 0, at, 64 + size)
+    forward_size = length(s) - suffix
+    if reserve(w, 0, forward_size) == 0 or reserve(w, 1, 64) == 0:
+        return pending_grow(o, w)
+    put(w, 1032, selected)
+    copy_range(w, s, region(w, 0), 0, forward_size)
+    put(w, region(w, 0) + 8, relay_policy(load(s, 8)) + 1)
+    return child(w, selected, forward_size, 1)
+
+def after_params(s:readbuf, o:mutbuf, w:mutbuf, code:u64, size:u64) -> u32:
+    if get(w, 48) != get(w, 1032):
+        return INVALID
+    if code == CANCELLED and size == 0:
+        return finish(o, w, 3, 0, 0)
+    at = region(w, 1)
+    if code != 64 or size < 64 or get(w, at) != RESULT_MAGIC:
+        return INVALID
+    if get(w, at + 8) > 1 or get(w, at + 16) > 1 or get(w, at + 24) != relay_policy(get(w, 64)):
+        return INVALID
+    if get(w, at + 32) != 64 or get(w, at + 40) != size - 64 or get(w, at + 48) != 0 or get(w, at + 56) != 0:
+        return INVALID
+    return finish(o, w, 0, at, size)
+
+def finish(o:mutbuf, w:mutbuf, kind:u64, at:u64, size:u64) -> u32:
+    if get(w, 120) != 0:
+        return INVALID
+    if kind == 3:
+        if size != 0:
+            return INVALID
+        put(w, 8, 0)
+        return CANCELLED
+    if kind != 0 or size < 64 or at > length(w) or size > length(w) - at:
+        return INVALID
+    put(w, 8, 99)
+    put(w, 176, kind)
+    put(w, 184, at)
+    put(w, 192, size)
+    if length(o) < size:
+        return request_grow(o, w, 2, size)
+    copy_range(o, w, 0, at, size)
+    put(w, 8, 0)
+    return 64

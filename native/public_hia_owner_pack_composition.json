@@ -1,0 +1,34 @@
+{
+  "added_certificate_address_slots": 1,
+  "added_hia_component_address_slots": 4,
+  "all_original_patch_tables_retained": true,
+  "author": {
+    "bytes": 3089,
+    "sha256": "1b846c93eea5a5c31ce94f1a7d7afc7c8cf770ad22b2586ad80bdb72be31d12f"
+  },
+  "current": {
+    "bytes": 6846,
+    "path": "scripts/public_hia_owner_pack.py",
+    "sha256": "7edb6f438f4e1882fd9b97cc28cbe759907b7d1edf3c0cc7be23f8dccca22b72"
+  },
+  "edits": [
+    [
+      "def pack(out,native,physical,configuration,images,view_images,view_slots,execute,source_root,*,create_images,body_images,authority_images,batch_images,extract_images):",
+      "def pack(out,native,physical,configuration,images,view_images,view_slots,execute,source_root,*,create_images,body_images,authority_images,batch_images,extract_images, hia_images, certificate_port):"
+    ],
+    [
+      "    raw_images=[image.read_bytes() for image in ordered]\n",
+      "    if len(hia_images)!=4:raise ValueError('fixed HIA service table differs')\n    for slot,image in enumerate(hia_images):\n        patches.append((1,256+symbols['runtime_hia_owner_images']+slot*8,indices[image]))\n    patches.append((1,256+symbols['runtime_certificate_port_image'],indices[certificate_port]))\n    raw_images=[image.read_bytes() for image in ordered]\n"
+    ]
+  ],
+  "original_native_elf_linker_retained": true,
+  "original_native_image_packer_retained": true,
+  "prior": {
+    "bytes": 6507,
+    "path": "scripts/text_editor_create_private_pack.py",
+    "sha256": "8e83ddc5348aac1373dc6bef16b2f61aee9ef8b5d6a095cc17a5d944bed35c49"
+  },
+  "public_route_qualified": false,
+  "schema": "hepta.runtime.public-native-component-pack.v1",
+  "whole_original_inverse_exact": true
+}

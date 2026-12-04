@@ -1,0 +1,529 @@
+def entry(s:readbuf,o:mutbuf,w:mutbuf) -> u32:
+    if length(s)<64 or read64(s,0)!=REQUEST or read64(s,8)<1 or read64(s,8)>2:
+        return INVALID
+    if read64(s,16)!=length(s)-64 or read64(s,32)!=0 or read64(s,40)!=0 or read64(s,48)!=0 or read64(s,56)!=0:
+        return INVALID
+    if length(o)<67108864 or length(w)<65536:
+        return CAPACITY
+    if read64(s,8)==1 and read64(s,24)!=0:
+        return INVALID
+    fill_range(w,META,256,0)
+    bound=scan(s)
+    if bound==0:
+        return response(o,w,100,128)
+    depth=bound>>32
+    count=bound&4294967295
+    base=65536+depth*40
+    end=base+count*96
+    if end>length(w):
+        return CAPACITY
+    put(w,META+72,base)
+    put(w,META+80,count)
+    put(w,META+88,127)
+    fill_range(w,base,count*96,0)
+    ignored=init_fields(w)
+    if parse(s,w,1)==0:
+        return response(o,w,100,128)
+    if read64(s,8)==2:
+        return checkpoint(s,o,w)
+    if typed_outer(s,w)==0:
+        return response(o,w,101,128)
+    if text_is(s,w,get(w,node(w,get(w,ROOT_REF))+8),get(w,node(w,get(w,ROOT_REF))+16),29)==0:
+        return response(o,w,11,128)
+    cp=get(w,ROOT_REF+8)
+    cp_size=string_size(s,w,cp)
+    if cp_size==0 or cp_size>1048576:
+        return response(o,w,12,128)
+    rows=get(w,ROOT_REF+40)
+    count=children(w,rows)
+    if count==0 or count>8192:
+        return response(o,w,13,128)
+    index=0
+    while index<6:
+        identifier=0
+        if index<2:
+            identifier=get(w,ROOT_REF+16+index*8)
+        else:
+            identifier=get(w,SOURCE_REF+(index-1)*8)
+        if digest_shape(s,w,identifier)==0:
+            return response(o,w,14,128)
+        index=index+1
+    fill_range(o,0,256+count*128,0)
+    at=256+count*128
+    index=0
+    while index<8:
+        identifier=0
+        if index<4:
+            identifier=get(w,ROOT_REF+index*8)
+        else:
+            identifier=get(w,SOURCE_REF+(index-3)*8)
+        begin=at
+        at=write_string(s,o,w,at,identifier,0)
+        put(o,128+index*16,begin)
+        put(o,136+index*16,at-begin)
+        index=index+1
+    child=get(w,node(w,rows)+24)
+    index=0
+    while child!=0:
+        ignored=struct_fields(s,w,child,3,ROW_REF)
+        record=256+index*128
+        put(o,record,get(w,node(w,get(w,ROW_REF))+88))
+        put(o,record+8,get(w,node(w,get(w,ROW_REF+64))+88))
+        put(o,record+16,get(w,node(w,get(w,ROW_REF+72))+88))
+        put(o,record+24,get(w,node(w,get(w,ROW_REF+56))+88))
+        field=0
+        while field<6:
+            begin=at
+            at=write_string(s,o,w,at,get(w,ROW_REF+8+field*8),0)
+            put(o,record+32+field*16,begin)
+            put(o,record+40+field*16,at-begin)
+            field=field+1
+        child=get(w,node(w,child)+40)
+        index=index+1
+    canonical=at
+    at=serialize_outer(s,o,w,at)
+    put(o,24,count)
+    put(o,32,canonical)
+    put(o,40,at-canonical)
+    put(o,56,get(w,node(w,get(w,SOURCE_REF))+88))
+    return response(o,w,0,at)
+
+def response(o:mutbuf,w:mutbuf,code:u64,size:u64) -> u32:
+    put(o,0,RESULT)
+    put(o,8,1)
+    put(o,16,code)
+    put(o,48,size)
+    if code!=0:
+        put(o,24,0)
+        put(o,32,0)
+        put(o,40,0)
+        put(o,56,0)
+    put(o,64,get(w,META))
+    put(o,72,get(w,META+8))
+    put(o,80,get(w,META+16))
+    put(o,88,get(w,META+24))
+    put(o,96,0)
+    put(o,104,0)
+    put(o,112,0)
+    put(o,120,0)
+    return size
+
+def typed_error(w:mutbuf,code:u64,field:u64,kind:u64) -> u64:
+    put(w,META,code)
+    put(w,META+8,field)
+    put(w,META+16,kind)
+    return 0
+
+def struct_fields(s:readbuf,w:mutbuf,identifier:u64,schema:u64,out:u64) -> u64:
+    first=1
+    count=6
+    if schema==2:
+        first=7
+        count=5
+    elif schema==3:
+        first=12
+        count=10
+    elif schema==4:
+        first=22
+        count=5
+    elif schema==5:
+        first=27
+        count=2
+    at=node(w,identifier)
+    kind=get(w,at)
+    child=get(w,at+24)
+    fill_range(w,out,count*8,0)
+    if kind==5:
+        i=0
+        while i<count:
+            if child==0:
+                return typed_error(w,3,schema,i)
+            put(w,out+i*8,child)
+            child=get(w,node(w,child)+40)
+            i=i+1
+        if child!=0:
+            return typed_error(w,3,schema,count+1)
+        return 1
+    if kind!=6:
+        return typed_error(w,1,schema,kind)
+    seen=0
+    while child!=0:
+        i=0
+        while i<count and key_is(s,w,child,first+i)==0:
+            i=i+1
+        if i==count:
+            if schema<4:
+                return typed_error(w,4,schema,child)
+        else:
+            mask=1<<i
+            if (seen&mask)!=0:
+                return typed_error(w,5,first+i,child)
+            seen=seen|mask
+            put(w,out+i*8,child)
+        child=get(w,node(w,child)+40)
+    i=0
+    while i<count:
+        if get(w,out+i*8)==0:
+            return typed_error(w,2,first+i,0)
+        i=i+1
+    return 1
+
+def is_string(w:mutbuf,identifier:u64,field:u64) -> u64:
+    kind=get(w,node(w,identifier))
+    if kind!=4:
+        return typed_error(w,1,field,kind)
+    return 1
+
+def numeric(s:readbuf,w:mutbuf,identifier:u64,maximum:u64,float_mode:u64) -> u64:
+    at=node(w,identifier)
+    if get(w,at)!=3:
+        return typed_error(w,1,32,get(w,at))
+    if classify(s,w,get(w,at+8),get(w,at+16))!=0:
+        return typed_error(w,6,32,0)
+    tag=get(w,7008)
+    value=get(w,7000)
+    if float_mode==0:
+        if tag!=3 or value>maximum:
+            return typed_error(w,6,32,tag)
+    else:
+        if tag==4:
+            value=unsigned_float(0-value,1)
+        elif tag==3:
+            value=unsigned_float(value,0)
+        elif tag!=5:
+            return typed_error(w,6,32,tag)
+    put(w,at+80,tag)
+    put(w,at+88,value)
+    return 1
+
+def typed_outer(s:readbuf,w:mutbuf) -> u64:
+    if struct_fields(s,w,1,1,ROOT_REF)==0:
+        return 0
+    i=0
+    while i<4:
+        if is_string(w,get(w,ROOT_REF+i*8),i+1)==0:
+            return 0
+        i=i+1
+    if struct_fields(s,w,get(w,ROOT_REF+32),2,SOURCE_REF)==0:
+        return 0
+    if numeric(s,w,get(w,SOURCE_REF),4294967295,0)==0:
+        return 0
+    i=1
+    while i<5:
+        if is_string(w,get(w,SOURCE_REF+i*8),i+7)==0:
+            return 0
+        i=i+1
+    rows=get(w,ROOT_REF+40)
+    if get(w,node(w,rows))!=5:
+        return typed_error(w,1,6,get(w,node(w,rows)))
+    child=get(w,node(w,rows)+24)
+    while child!=0:
+        if struct_fields(s,w,child,3,ROW_REF)==0:
+            return 0
+        if numeric(s,w,get(w,ROW_REF),4294967295,0)==0:
+            return 0
+        i=1
+        while i<7:
+            if is_string(w,get(w,ROW_REF+i*8),i+12)==0:
+                return 0
+            i=i+1
+        if legal_mask(w,get(w,ROW_REF+56))==0:
+            return 0
+        if numeric(s,w,get(w,ROW_REF+64),255,0)==0:
+            return 0
+        if numeric(s,w,get(w,ROW_REF+72),255,0)==0:
+            return 0
+        child=get(w,node(w,child)+40)
+    return 1
+
+def legal_mask(w:mutbuf,identifier:u64) -> u64:
+    at=node(w,identifier)
+    if get(w,at)!=5:
+        return typed_error(w,1,19,get(w,at))
+    child=get(w,at+24)
+    mask=0
+    i=0
+    while i<6:
+        if child==0:
+            return typed_error(w,3,19,i)
+        kind=get(w,node(w,child))
+        if kind!=1 and kind!=2:
+            return typed_error(w,1,19,kind)
+        if kind==2:
+            mask=mask|(1<<i)
+        child=get(w,node(w,child)+40)
+        i=i+1
+    if child!=0:
+        return typed_error(w,3,19,7)
+    put(w,at+88,mask)
+    return 1
+
+def string_size(s:readbuf,w:mutbuf,identifier:u64) -> u64:
+    at=node(w,identifier)
+    p=get(w,at+8)+1
+    end=get(w,at+16)-1
+    size=0
+    while p<end:
+        p=decoded(s,w,p,end)
+        value=get(w,P+72)
+        size=size+choose(value<128,1,choose(value<2048,2,choose(value<65536,3,4)))
+    return size
+
+def digest_shape(s:readbuf,w:mutbuf,identifier:u64) -> u64:
+    at=node(w,identifier)
+    p=get(w,at+8)+1
+    end=get(w,at+16)-1
+    size=0
+    while p<end:
+        p=decoded(s,w,p,end)
+        value=get(w,P+72)
+        if (value<48 or value>57) and (value<97 or value>102):
+            return 0
+        size=size+1
+    return choose(size==64,1,0)
+
+def utf8_write(o:mutbuf,at:u64,value:u64) -> u64:
+    if value<128:
+        store(o,at,value)
+        return at+1
+    if value<2048:
+        store(o,at,192|(value>>6))
+        store(o,at+1,128|(value&63))
+        return at+2
+    if value<65536:
+        store(o,at,224|(value>>12))
+        store(o,at+1,128|((value>>6)&63))
+        store(o,at+2,128|(value&63))
+        return at+3
+    store(o,at,240|(value>>18))
+    store(o,at+1,128|((value>>12)&63))
+    store(o,at+2,128|((value>>6)&63))
+    store(o,at+3,128|(value&63))
+    return at+4
+
+def write_string(s:readbuf,o:mutbuf,w:mutbuf,at:u64,identifier:u64,quoted:u64) -> u64:
+    row=node(w,identifier)
+    p=get(w,row+8)+1
+    end=get(w,row+16)-1
+    if quoted!=0:
+        store(o,at,34)
+        at=at+1
+    while p<end:
+        p=decoded(s,w,p,end)
+        value=get(w,P+72)
+        if quoted!=0 and (value<32 or value==34 or value==92):
+            escape=0
+            if value==34 or value==92:
+                escape=value
+            elif value==8:
+                escape=98
+            elif value==9:
+                escape=116
+            elif value==10:
+                escape=110
+            elif value==12:
+                escape=102
+            elif value==13:
+                escape=114
+            store(o,at,92)
+            if escape!=0:
+                store(o,at+1,escape)
+                at=at+2
+            else:
+                store(o,at+1,117)
+                store(o,at+2,48)
+                store(o,at+3,48)
+                v=value>>4
+                store(o,at+4,choose(v<10,48+v,87+v))
+                v=value&15
+                store(o,at+5,choose(v<10,48+v,87+v))
+                at=at+6
+        else:
+            at=utf8_write(o,at,value)
+    if quoted!=0:
+        store(o,at,34)
+        at=at+1
+    return at
+
+def decimal(o:mutbuf,at:u64,value:u64) -> u64:
+    factor=1
+    while value//factor>=10:
+        factor=factor*10
+    while factor!=0:
+        store(o,at,48+(value//factor)%10)
+        at=at+1
+        factor=factor//10
+    return at
+
+def field_key(o:mutbuf,w:mutbuf,at:u64,field:u64) -> u64:
+    store(o,at,34)
+    src=get(w,FIELDS+field*16)
+    size=get(w,FIELDS+field*16+8)
+    copy_range(o,w,at+1,src,size)
+    store(o,at+1+size,34)
+    store(o,at+2+size,58)
+    return at+size+3
+
+def serialize_source(s:readbuf,o:mutbuf,w:mutbuf,at:u64) -> u64:
+    store(o,at,123)
+    at=at+1
+    i=0
+    while i<5:
+        if i!=0:
+            store(o,at,44)
+            at=at+1
+        at=field_key(o,w,at,7+i)
+        if i==0:
+            at=decimal(o,at,get(w,node(w,get(w,SOURCE_REF))+88))
+        else:
+            at=write_string(s,o,w,at,get(w,SOURCE_REF+i*8),1)
+        i=i+1
+    store(o,at,125)
+    return at+1
+
+def serialize_row(s:readbuf,o:mutbuf,w:mutbuf,at:u64,identifier:u64) -> u64:
+    ignored=struct_fields(s,w,identifier,3,ROW_REF)
+    store(o,at,123)
+    at=at+1
+    i=0
+    while i<10:
+        if i!=0:
+            store(o,at,44)
+            at=at+1
+        at=field_key(o,w,at,12+i)
+        value=get(w,ROW_REF+i*8)
+        if i==0 or i>=8:
+            at=decimal(o,at,get(w,node(w,value)+88))
+        elif i==7:
+            mask=get(w,node(w,value)+88)
+            store(o,at,91)
+            at=at+1
+            j=0
+            while j<6:
+                if j!=0:
+                    store(o,at,44)
+                    at=at+1
+                if (mask&(1<<j))!=0:
+                    put(o,at,1702195828)
+                    at=at+4
+                else:
+                    put(o,at,435728179558)
+                    at=at+5
+                j=j+1
+            store(o,at,93)
+            at=at+1
+        else:
+            at=write_string(s,o,w,at,value,1)
+        i=i+1
+    store(o,at,125)
+    return at+1
+
+def serialize_outer(s:readbuf,o:mutbuf,w:mutbuf,at:u64) -> u64:
+    store(o,at,123)
+    at=at+1
+    i=0
+    while i<6:
+        if i!=0:
+            store(o,at,44)
+            at=at+1
+        at=field_key(o,w,at,1+i)
+        if i<4:
+            at=write_string(s,o,w,at,get(w,ROOT_REF+i*8),1)
+        elif i==4:
+            at=serialize_source(s,o,w,at)
+        else:
+            store(o,at,91)
+            at=at+1
+            child=get(w,node(w,get(w,ROOT_REF+40))+24)
+            first=1
+            while child!=0:
+                if first==0:
+                    store(o,at,44)
+                    at=at+1
+                at=serialize_row(s,o,w,at,child)
+                first=0
+                child=get(w,node(w,child)+40)
+            store(o,at,93)
+            at=at+1
+        i=i+1
+    store(o,at,125)
+    return at+1
+
+def checkpoint(s:readbuf,o:mutbuf,w:mutbuf) -> u32:
+    if struct_fields(s,w,1,4,CHECKPOINT_REF)==0:
+        return response(o,w,102,128)
+    if is_string(w,get(w,CHECKPOINT_REF),22)==0 or is_string(w,get(w,CHECKPOINT_REF+8),23)==0:
+        return response(o,w,102,128)
+    if numeric(s,w,get(w,CHECKPOINT_REF+16),4294967295,0)==0:
+        return response(o,w,102,128)
+    dims=get(w,CHECKPOINT_REF+24)
+    if get(w,node(w,dims))!=5 or children(w,dims)!=3:
+        return response(o,w,102,128)
+    child=get(w,node(w,dims)+24)
+    while child!=0:
+        if numeric(s,w,child,MAXIMUM,0)==0:
+            return response(o,w,102,128)
+        child=get(w,node(w,child)+40)
+    if struct_fields(s,w,get(w,CHECKPOINT_REF+32),5,NETWORK_REF)==0:
+        return response(o,w,102,128)
+    w2=get(w,NETWORK_REF)
+    b2=get(w,NETWORK_REF+8)
+    if get(w,node(w,w2))!=5 or get(w,node(w,b2))!=5:
+        return response(o,w,102,128)
+    rows=get(w,node(w,w2)+24)
+    while rows!=0:
+        if get(w,node(w,rows))!=5:
+            return response(o,w,102,128)
+        child=get(w,node(w,rows)+24)
+        while child!=0:
+            if numeric(s,w,child,MAXIMUM,1)==0:
+                return response(o,w,102,128)
+            child=get(w,node(w,child)+40)
+        rows=get(w,node(w,rows)+40)
+    child=get(w,node(w,b2)+24)
+    while child!=0:
+        if numeric(s,w,child,MAXIMUM,1)==0:
+            return response(o,w,102,128)
+        child=get(w,node(w,child)+40)
+    schema=get(w,CHECKPOINT_REF)
+    family=get(w,CHECKPOINT_REF+8)
+    if text_is(s,w,get(w,node(w,schema)+8),get(w,node(w,schema)+16),30)==0:
+        return response(o,w,16,128)
+    if text_is(s,w,get(w,node(w,family)+8),get(w,node(w,family)+16),31)==0:
+        return response(o,w,16,128)
+    if get(w,node(w,get(w,CHECKPOINT_REF+16))+88)!=read64(s,24):
+        return response(o,w,16,128)
+    if children(w,w2)!=4 or children(w,b2)!=4:
+        return response(o,w,16,128)
+    child=get(w,node(w,dims)+24)
+    if get(w,node(w,child)+88)!=85:
+        return response(o,w,16,128)
+    child=get(w,node(w,child)+40)
+    if get(w,node(w,child)+88)!=48:
+        return response(o,w,16,128)
+    child=get(w,node(w,child)+40)
+    if get(w,node(w,child)+88)!=4:
+        return response(o,w,16,128)
+    rows=get(w,node(w,w2)+24)
+    while rows!=0:
+        if children(w,rows)!=48:
+            return response(o,w,16,128)
+        rows=get(w,node(w,rows)+40)
+    fill_range(o,0,128,0)
+    rows=get(w,node(w,w2)+24)
+    bias=get(w,node(w,b2)+24)
+    at=128
+    i=0
+    while i<3:
+        child=get(w,node(w,rows)+24)
+        while child!=0:
+            put(o,at,get(w,node(w,child)+88))
+            at=at+8
+            child=get(w,node(w,child)+40)
+        put(o,at,get(w,node(w,bias)+88))
+        at=at+8
+        rows=get(w,node(w,rows)+40)
+        bias=get(w,node(w,bias)+40)
+        i=i+1
+    put(o,24,147)
+    return response(o,w,0,at)

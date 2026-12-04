@@ -1,0 +1,62 @@
+# This private frame is made only from the actual administrator argv.
+def advance(s:readbuf, o:mutbuf, w:mutbuf) -> u32:
+    if length(s) < 80 or length(o) < 64:
+        return INVALID
+    if uint(s, 0) != ADMIN_REQUEST or uint(s, 8) != 7 or uint(s, 16) != 0:
+        return INVALID
+    at = 80
+    index = 0
+    while index < 7:
+        size = uint(s, 24 + index * 8)
+        if size == 0 or size > 4095 or size > length(s) - at:
+            return INVALID
+        end = at + size
+        while at < end:
+            if byte(s, at) == 0:
+                return INVALID
+            at = at + 1
+        index = index + 1
+    if at != length(s):
+        return INVALID
+    if option(s, argument_at(s, 1), uint(s, 32)) != 1:
+        return INVALID
+    if option(s, argument_at(s, 3), uint(s, 48)) != 2:
+        return INVALID
+    if option(s, argument_at(s, 5), uint(s, 64)) != 3:
+        return INVALID
+    config = argument_at(s, 2)
+    manifest = argument_at(s, 4)
+    pin = argument_at(s, 6)
+    if byte(s, manifest) != 47 or uint(s, 72) != 64:
+        return INVALID
+    index = 0
+    while index < 64:
+        ch = byte(s, pin + index)
+        if (ch < 48 or ch > 57) and (ch < 97 or ch > 102):
+            return INVALID
+        index = index + 1
+    put(o, 0, ADMIN_RESULT)
+    put(o, 8, config)
+    put(o, 16, uint(s, 40))
+    put(o, 24, manifest)
+    put(o, 32, uint(s, 56))
+    put(o, 40, pin)
+    put(o, 48, 64)
+    put(o, 56, 0)
+    return 64
+
+def argument_at(s:readbuf, selected:u64) -> u64:
+    at = 80
+    index = 0
+    while index < selected:
+        at = at + uint(s, 24 + index * 8)
+        index = index + 1
+    return at
+
+def small_uint(s:readbuf, at:u64, count:u64) -> u64:
+    value = 0
+    index = 0
+    while index < count:
+        value = value | (byte(s, at + index) << (index * 8))
+        index = index + 1
+    return value

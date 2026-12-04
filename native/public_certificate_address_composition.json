@@ -1,0 +1,74 @@
+{
+  "address_table_bytes": 8,
+  "author": {
+    "bytes": 3741,
+    "sha256": "ebf71bba3b6a2deb4f7c665792bd051be028d25b71007561c47f1611070c1a5d"
+  },
+  "component": {
+    "bytes": 21969,
+    "sha256": "185e86081173beef8005dcc52bffe39e67ba6a42c4c313b70d261cdf70b12e99"
+  },
+  "current": {
+    "bytes": 6595,
+    "path": "scripts/runtime_mcp_certificate_address_bridge.S",
+    "sha256": "f377fd9086c8920749167b5138c231bcabe8aa77887ba004ef0d20c4eea2cde7"
+  },
+  "edits": [
+    [
+      "runtime_certificate_\\name:\n    lea rax,[rip+runtime_certificate_port_image+CPX_\\name]\n",
+      "runtime_certificate_\\name:\nruntime_certificate_\\name\\()_flat:\n    mov rax,[rip+runtime_certificate_port_image]\n    add rax,CPX_\\name\n"
+    ],
+    [
+      "    lea rax,[rip+runtime_certificate_port_image+CPX_hub_bind]\n",
+      "    mov rax,[rip+runtime_certificate_port_image]\n    add rax,CPX_hub_bind\n"
+    ],
+    [
+      "    lea rax,[rip+runtime_certificate_port_image+CPX_hub_unbind]\n",
+      "    mov rax,[rip+runtime_certificate_port_image]\n    add rax,CPX_hub_unbind\n"
+    ]
+  ],
+  "exports": {
+    "hub_bind": {
+      "offset": 5043
+    },
+    "hub_close": {
+      "offset": 5532
+    },
+    "hub_create": {
+      "offset": 4816
+    },
+    "hub_destroy": {
+      "offset": 5646
+    },
+    "hub_service": {
+      "offset": 5251
+    },
+    "hub_unbind": {
+      "offset": 5151
+    },
+    "hub_wake_fd": {
+      "offset": 5448
+    },
+    "request_drop": {
+      "offset": 7141
+    },
+    "request_poll": {
+      "offset": 6903
+    },
+    "request_reset": {
+      "offset": 7310
+    },
+    "request_start": {
+      "offset": 5788
+    }
+  },
+  "prior": {
+    "bytes": 5971,
+    "path": "scripts/runtime_mcp_certificate_bridge.S",
+    "sha256": "f33283f2ad300ab79c86822c50088ade6d28446c944671e045b64de390d7ca8b"
+  },
+  "public_route_qualified": false,
+  "schema": "hepta.runtime.certificate-public-image-address.v1",
+  "suffix": "\n/* Fixed exported names also bind the original public packer's local aliases. */\n.global runtime_certificate_hub_create\n.global runtime_certificate_hub_service\n.global runtime_certificate_hub_wake_fd\n.global runtime_certificate_hub_close\n.global runtime_certificate_hub_destroy\n.global runtime_certificate_request_start\n.global runtime_certificate_request_poll\n.global runtime_certificate_request_drop\n.global runtime_certificate_request_reset\n.balign 8\nruntime_certificate_port_image:\n    .zero 8 /* Complete bound HIA-packed certificate port ELF. */\n",
+  "whole_prior_inverse_exact": true
+}

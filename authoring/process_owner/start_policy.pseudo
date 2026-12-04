@@ -1,0 +1,470 @@
+def entry(s:readbuf,o:mutbuf,w:mutbuf) -> u32:
+    if length(s)<64 or length(s)>536870912 or read64(s,0)!=POLICY_REQUEST or read64(s,8)!=1 or read64(s,16)!=length(s)-64:
+        return 4294967295
+    mode=read64(s,24)
+    if mode<1 or mode>2 or read64(s,32)!=0 or read64(s,40)!=0 or read64(s,48)!=0 or read64(s,56)!=0:
+        return 4294967295
+    if length(o)<128:
+        return 4294967294
+    bound=scan(s)
+    if bound==0:
+        return 4294967293
+    depth=bound>>32
+    count=bound&4294967295
+    base=65536+depth*40
+    needed=base+count*96
+    if length(w)<needed:
+        return policy_reply(o,2,needed,0)
+    fill_range(w,8192,256,0)
+    put(w,8264,base)
+    put(w,8272,count)
+    put(w,8280,depth)
+    fill_range(w,base,count*96,0)
+    if parse(s,w,1)==0:
+        return 4294967293
+    identifier=1
+    while identifier<=get(w,16384):
+        at=node(w,identifier)
+        if get(w,at)==3:
+            if classify(s,w,get(w,at+8),get(w,at+16))!=0:
+                return 4294967293
+            put(w,at+80,get(w,7008))
+            put(w,at+88,get(w,7000))
+        identifier=identifier+1
+    ignored=init_fields(w)
+    ignored=init_schemas(w)
+    ignored=init_policy_keys(w)
+    if get(w,node(w,1))!=6:
+        return 4294967295
+    params=find_member(s,w,1,110)
+    host=find_member(s,w,1,111)
+    if params==0 or host==0:
+        return 4294967295
+    put(w,12080,params)
+    put(w,12088,host)
+    if typed_record(s,w,params,1)==0:
+        ignored=policy_reply(o,4,0,0)
+        copy_range(o,w,40,8192,64)
+        return 128
+    ignored=init_policy_literals(w)
+    if get(w,node(w,host))!=6 and get(w,node(w,host))!=0:
+        return 4294967295
+    put(w,12104,0)
+    put(w,12112,0)
+    put(w,12120,0)
+    put(w,12128,0)
+    if mode==1:
+        code=validate_start(s,w)
+    else:
+        code=validate_new_limits(s,w)
+    if code==0:
+        return policy_reply(o,0,0,0)
+    put(w,12000,128)
+    put(w,12008,0)
+    ignored=render_error(s,o,w,code)
+    needed=get(w,12000)
+    if length(o)<needed:
+        return policy_reply(o,3,needed,code)
+    put(w,12000,128)
+    put(w,12008,1)
+    ignored=render_error(s,o,w,code)
+    if get(w,12000)!=needed:
+        return 4294967293
+    ignored=policy_reply(o,1,0,code)
+    put(o,16,needed-128)
+    return 128
+
+def policy_reply(o:mutbuf,status:u64,required:u64,code:u64) -> u32:
+    fill_range(o,0,128,0)
+    put(o,0,POLICY_RESULT)
+    put(o,8,status)
+    put(o,24,required)
+    put(o,32,code)
+    return 128
+
+def find_member(s:readbuf,w:mutbuf,parent:u64,key:u64) -> u64:
+    if parent==0 or get(w,node(w,parent))!=6:
+        return 0
+    child=get(w,node(w,parent)+24)
+    while child!=0:
+        if key_is(s,w,child,key)!=0:
+            return child
+        child=get(w,node(w,child)+40)
+    return 0
+
+def request_field(s:readbuf,w:mutbuf,field_id:u64,sequence_index:u64) -> u64:
+    top=node(w,get(w,12080))
+    child=get(w,top+24)
+    if get(w,top)==5:
+        index=0
+        while child!=0 and index<sequence_index:
+            child=get(w,node(w,child)+40)
+            index=index+1
+        return child
+    while child!=0:
+        if key_is(s,w,child,field_id)!=0:
+            return child
+        child=get(w,node(w,child)+40)
+    return 0
+
+def host_field(s:readbuf,w:mutbuf,key:u64) -> u64:
+    return find_member(s,w,get(w,12088),key)
+
+def absent(w:mutbuf,id:u64) -> bool:
+    return id==0 or get(w,node(w,id))==0
+
+def span_size(s:readbuf,w:mutbuf,start:u64,end:u64) -> u64:
+    at=start+1
+    count=0
+    while at+1<end:
+        at=decoded(s,w,at,end-1)
+        value=get(w,16456)
+        count=count+choose(value<128,1,choose(value<2048,2,choose(value<65536,3,4)))
+    return count
+
+def string_size(s:readbuf,w:mutbuf,id:u64) -> u64:
+    if absent(w,id):
+        return 0
+    at=node(w,id)
+    return span_size(s,w,get(w,at+8),get(w,at+16))
+
+def is_blank(s:readbuf,w:mutbuf,id:u64) -> bool:
+    if absent(w,id):
+        return True
+    item=node(w,id)
+    at=get(w,item+8)+1
+    end=get(w,item+16)-1
+    while at<end:
+        at=decoded(s,w,at,end)
+        v=get(w,16456)
+        space=(v>=9 and v<=13) or v==32 or v==133 or v==160 or v==5760 or (v>=8192 and v<=8202) or v==8232 or v==8233 or v==8239 or v==8287 or v==12288
+        if space==False:
+            return False
+    return True
+
+def has_nul(s:readbuf,w:mutbuf,id:u64) -> bool:
+    item=node(w,id)
+    at=get(w,item+8)+1
+    end=get(w,item+16)-1
+    while at<end:
+        at=decoded(s,w,at,end)
+        if get(w,16456)==0:
+            return True
+    return False
+
+def path_ok(s:readbuf,w:mutbuf,id:u64) -> bool:
+    item=node(w,id)
+    at=get(w,item+8)+1
+    end=get(w,item+16)-1
+    if at==end:
+        return False
+    at=decoded(s,w,at,end)
+    if get(w,16456)!=47:
+        return False
+    count=0
+    dots=0
+    while at<end:
+        at=decoded(s,w,at,end)
+        v=get(w,16456)
+        if v==0:
+            return False
+        if v==47:
+            if count==2 and dots==2:
+                return False
+            count=0
+            dots=0
+        else:
+            count=count+1
+            if v==46:
+                dots=dots+1
+    return count!=2 or dots!=2
+
+def span_prefix(s:readbuf,w:mutbuf,a:u64,ae:u64,b:u64,be:u64) -> bool:
+    ai=a+1
+    bi=b+1
+    while bi+1<be:
+        if ai+1>=ae:
+            return False
+        ai=decoded(s,w,ai,ae-1)
+        av=get(w,16456)
+        bi=decoded(s,w,bi,be-1)
+        if av!=get(w,16456):
+            return False
+    put(w,12360,ai)
+    return True
+
+def span_equal(s:readbuf,w:mutbuf,a:u64,ae:u64,b:u64,be:u64) -> bool:
+    return span_prefix(s,w,a,ae,b,be) and get(w,12360)==ae-1
+
+def string_equal(s:readbuf,w:mutbuf,a:u64,b:u64) -> bool:
+    left=node(w,a)
+    right=node(w,b)
+    return span_equal(s,w,get(w,left+8),get(w,left+16),get(w,right+8),get(w,right+16))
+
+def span_contains(s:readbuf,w:mutbuf,start:u64,end:u64,ps:u64,pe:u64) -> bool:
+    at=start+1
+    while at+1<end:
+        if span_prefix(s,w,at-1,end,ps,pe):
+            return True
+        at=decoded(s,w,at,end-1)
+    return False
+
+def protected_value(s:readbuf,w:mutbuf,id:u64) -> bool:
+    item=node(w,id)
+    start=get(w,item+8)
+    end=get(w,item+16)
+    field_id=118
+    while field_id<=119:
+        list=host_field(s,w,field_id)
+        if list!=0:
+            child=get(w,node(w,list)+24)
+            while child!=0:
+                part=node(w,child)
+                ps=get(w,part+8)
+                pe=get(w,part+16)
+                if pe>ps+2 and span_contains(s,w,start,end,ps,pe):
+                    put(w,12120,ps)
+                    put(w,12128,pe)
+                    return True
+                child=get(w,part+40)
+        field_id=field_id+1
+    return False
+
+def selected_span(s:readbuf,w:mutbuf,field_id:u64,a:u64,ae:u64,b:u64,be:u64) -> bool:
+    list=host_field(s,w,field_id)
+    if list==0:
+        return False
+    child=get(w,node(w,list)+24)
+    while child!=0:
+        row=node(w,child)
+        x=get(w,row+8)
+        xe=get(w,row+16)
+        if span_equal(s,w,a,ae,x,xe) or span_equal(s,w,b,be,x,xe):
+            return True
+        child=get(w,row+40)
+    return False
+
+def literal_span(s:readbuf,w:mutbuf,start:u64,end:u64,first:u64,last:u64) -> bool:
+    id=first
+    while id<last:
+        if text_is(s,w,start,end,id)!=0:
+            return True
+        id=id+1
+    return False
+
+def execution(s:readbuf,w:mutbuf) -> u64:
+    host=get(w,12088)
+    if get(w,node(w,host))==0:
+        return 2
+    allow=host_field(s,w,112)
+    if allow==0 or get(w,node(w,allow))!=2:
+        return 3
+    executable=request_field(s,w,2,1)
+    if is_blank(s,w,executable) or has_nul(s,w,executable):
+        return 4
+    if path_ok(s,w,executable)==False:
+        return 5
+    if protected_value(s,w,executable):
+        return 6
+    item=node(w,executable)
+    start=get(w,item+8)
+    end=get(w,item+16)
+    base=start
+    at=start+1
+    while at+1<end:
+        at=decoded(s,w,at,end-1)
+        if get(w,16456)==47:
+            base=at-1
+    put(w,12104,base)
+    put(w,12112,end)
+    denied=selected_span(s,w,116,base,end,start,end)
+    isolated=host_field(s,w,113)
+    is_isolated=isolated!=0 and text_is(s,w,get(w,node(w,isolated)+8),get(w,node(w,isolated)+16),150)!=0
+    if denied or (is_isolated and literal_span(s,w,base,end,200,DANGEROUS_END) and selected_span(s,w,117,base,end,start,end)==False):
+        return 7
+    cwd=request_field(s,w,4,3)
+    roots=host_field(s,w,115)
+    count=0
+    if roots!=0:
+        count=children(w,roots)
+    if absent(w,cwd):
+        if count!=0:
+            return 8
+    else:
+        if path_ok(s,w,cwd)==False:
+            return 9
+        if count!=0 and allowed_cwd(s,w,cwd,roots)==False:
+            return 10
+        if protected_value(s,w,cwd):
+            return 11
+    args=request_field(s,w,3,2)
+    if args!=0:
+        child=get(w,node(w,args)+24)
+        while child!=0:
+            if has_nul(s,w,child):
+                return 12
+            if protected_value(s,w,child):
+                return 13
+            child=get(w,node(w,child)+40)
+    env=request_field(s,w,5,4)
+    if env!=0:
+        child=get(w,node(w,env)+24)
+        while child!=0:
+            row=node(w,child)
+            if has_nul(s,w,child):
+                return 14
+            if is_isolated and literal_span(s,w,get(w,row+56),get(w,row+64),300,DANGEROUS_ENV_END):
+                put(w,12104,get(w,row+56))
+                put(w,12112,get(w,row+64))
+                return 15
+            if protected_value(s,w,child):
+                return 16
+            child=get(w,row+40)
+    return 0
+
+def allowed_cwd(s:readbuf,w:mutbuf,cwd:u64,roots:u64) -> bool:
+    item=node(w,cwd)
+    start=get(w,item+8)
+    end=get(w,item+16)
+    child=get(w,node(w,roots)+24)
+    while child!=0:
+        row=node(w,child)
+        ps=get(w,row+8)
+        pe=get(w,row+16)
+        if span_equal(s,w,start,end,ps,pe):
+            return True
+        at=ps+1
+        last=at
+        while at+1<pe:
+            at=decoded(s,w,at,pe-1)
+            if get(w,16456)!=47:
+                last=at
+        if span_prefix(s,w,start,end,ps,last+1):
+            cursor=get(w,12360)
+            if cursor+1<end:
+                ignored=decoded(s,w,cursor,end-1)
+                if get(w,16456)==47:
+                    return True
+        child=get(w,row+40)
+    return False
+
+def env_name(s:readbuf,w:mutbuf,start:u64,end:u64) -> bool:
+    at=start+1
+    if at+1>=end:
+        return False
+    first=True
+    while at+1<end:
+        at=decoded(s,w,at,end-1)
+        v=get(w,16456)
+        digit=v>=48 and v<=57
+        if (first and digit) or ((v<65 or v>90) and (v<97 or v>122) and digit==False and v!=95):
+            return False
+        first=False
+    return True
+
+def unsigned_value(w:mutbuf,id:u64) -> u64:
+    return get(w,node(w,id)+88)
+
+def validate_start(s:readbuf,w:mutbuf) -> u64:
+    key=request_field(s,w,8,7)
+    if is_blank(s,w,key) or string_size(s,w,key)>256:
+        return 1
+    failure=execution(s,w)
+    if failure!=0:
+        return failure
+    args=request_field(s,w,3,2)
+    if args!=0 and children(w,args)>256:
+        return 17
+    env=request_field(s,w,5,4)
+    if env!=0:
+        if children(w,env)>128:
+            return 18
+        child=get(w,node(w,env)+24)
+        while child!=0:
+            at=node(w,child)
+            if env_name(s,w,get(w,at+56),get(w,at+64))==False:
+                put(w,12104,get(w,at+56))
+                put(w,12112,get(w,at+64))
+                return 19
+            child=get(w,at+40)
+    stdin=request_field(s,w,6,5)
+    if string_size(s,w,stdin)>1048576:
+        return 20
+    timeout=request_field(s,w,7,6)
+    if absent(w,timeout)==False and (unsigned_value(w,timeout)==0 or unsigned_value(w,timeout)>604800):
+        return 21
+    nice=request_field(s,w,9,8)
+    if absent(w,nice)==False and unsigned_value(w,nice)>19:
+        return 22
+    cpu=request_field(s,w,10,9)
+    if absent(w,cpu)==False and (unsigned_value(w,cpu)==0 or unsigned_value(w,cpu)>1000):
+        return 23
+    memory=request_field(s,w,11,10)
+    if absent(w,memory)==False and unsigned_value(w,memory)<16777216:
+        return 24
+    return 0
+
+def validate_new_limits(s:readbuf,w:mutbuf) -> u64:
+    platform=host_field(s,w,114)
+    if platform!=0 and text_is(s,w,get(w,node(w,platform)+8),get(w,node(w,platform)+16),151)!=0:
+        cpu=request_field(s,w,10,9)
+        memory=request_field(s,w,11,10)
+        if absent(w,cpu)==False or absent(w,memory)==False:
+            return 26
+    return 0
+
+def raw_string(s:readbuf,o:mutbuf,w:mutbuf,start:u64,end:u64) -> u64:
+    at=start+1
+    while at+1<end:
+        at=decoded(s,w,at,end-1)
+        ignored=utf8(o,w,get(w,16456))
+    return 0
+
+def raw_node(s:readbuf,o:mutbuf,w:mutbuf,id:u64) -> u64:
+    row=node(w,id)
+    return raw_string(s,o,w,get(w,row+8),get(w,row+16))
+
+def error_text(o:mutbuf,w:mutbuf,id:u64) -> u64:
+    return literal(o,w,get(w,32768+id*16),get(w,32776+id*16))
+
+def render_error(s:readbuf,o:mutbuf,w:mutbuf,code:u64) -> u64:
+    host=request_field(s,w,1,0)
+    executable=request_field(s,w,2,1)
+    cwd=request_field(s,w,4,3)
+    if code==1 or code==4 or code==9 or code==12 or code==14 or (code>=17 and code!=19):
+        return error_text(o,w,400+code)
+    if code==2 or code==3 or code==8:
+        ignored=error_text(o,w,400+code)
+        ignored=raw_node(s,o,w,host)
+        return error_text(o,w,450+code)
+    if code==5:
+        ignored=error_text(o,w,405)
+        ignored=raw_node(s,o,w,executable)
+        return error_text(o,w,455)
+    if code==7:
+        ignored=error_text(o,w,407)
+        ignored=raw_string(s,o,w,get(w,12104),get(w,12112))
+        ignored=error_text(o,w,457)
+        ignored=raw_node(s,o,w,host)
+        return error_text(o,w,467)
+    if code==10:
+        ignored=error_text(o,w,410)
+        ignored=raw_node(s,o,w,cwd)
+        ignored=error_text(o,w,460)
+        ignored=raw_node(s,o,w,host)
+        return error_text(o,w,470)
+    if code==19:
+        ignored=error_text(o,w,419)
+        ignored=raw_string(s,o,w,get(w,12104),get(w,12112))
+        return error_text(o,w,469)
+    if code==15:
+        ignored=error_text(o,w,415)
+        ignored=raw_string(s,o,w,get(w,12104),get(w,12112))
+        ignored=error_text(o,w,465)
+        ignored=raw_node(s,o,w,host)
+        return error_text(o,w,475)
+    ignored=error_text(o,w,400+code)
+    ignored=raw_string(s,o,w,get(w,12120),get(w,12128))
+    ignored=error_text(o,w,480)
+    ignored=raw_node(s,o,w,host)
+    return error_text(o,w,481)

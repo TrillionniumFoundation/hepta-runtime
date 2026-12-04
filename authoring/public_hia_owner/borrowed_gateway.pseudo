@@ -1,0 +1,98 @@
+# Private HIA gateway: a descriptor of the original installed capture and lock tokens.
+# The generic public registry supplies the original HRLYRQ01 request unchanged.
+def prepare(s:readbuf, o:mutbuf, w:mutbuf, phase:u64) -> u32:
+    # The retained entry guard checks this identity on every growth replay.
+    # Commit it before entering the resumable phase or requesting a resize.
+    if phase == 1:
+        put(w, 1024, load(s, 40))
+    put(w, 8, 100 + phase)
+    if phase == 1 or phase == 3:
+        if reserve(w, 0, 24) == 0 or reserve(w, 1, 80) == 0:
+            return pending_grow(o, w)
+        at = region(w, 0)
+        put(w, at, CONFIG_REQUEST)
+        put(w, at + 8, choose(phase == 1, 19, 6))
+        put(w, at + 16, 0)
+        return child(w, 0, 24, phase)
+    if phase == 5:
+        captured = region(w, 2)
+        raw = get(w, 1040)
+        path = get(w, 1048)
+        request = length(s)
+        if request > MAXIMUM - 96 or path > MAXIMUM - 96 - request:
+            return request_grow(o, w, 3, 0)
+        size = 96 + request + path
+        if reserve(w, 0, size) == 0 or reserve(w, 1, 64) == 0:
+            return pending_grow(o, w)
+        # Growth may have moved every private region.
+        captured = region(w, 2)
+        at = region(w, 0)
+        put(w, at, HUB_REQUEST)
+        put(w, at + 8, 3)
+        put(w, at + 16, request)
+        put(w, at + 24, raw)
+        put(w, at + 32, path)
+        put(w, at + 40, get(w, captured + 24))
+        put(w, at + 48, get(w, captured + 32))
+        put(w, at + 56, 1)
+        put(w, at + 64, get(w, captured + 40))
+        put(w, at + 72, 0)
+        put(w, at + 80, 0)
+        put(w, at + 88, 0)
+        copy_range(w, s, at + 96, 0, request)
+        copy_range(w, w, at + 96 + request, region(w, 3), path)
+        return child(w, 1, size, 5)
+    return INVALID
+
+def after_params(s:readbuf, o:mutbuf, w:mutbuf, code:u64, size:u64) -> u32:
+    if get(w, 48) != 0:
+        return INVALID
+    if code == CANCELLED and size == 0:
+        return finish(o, w, 3, 0, 0)
+    at = region(w, 1)
+    if code != size or size != 80 or get(w, at) != CONFIG_RESULT:
+        return INVALID
+    if get(w, at + 8) != 0 or get(w, at + 16) != 0 or get(w, at + 24) != size - 32:
+        return INVALID
+    captured = at + 32
+    if get(w, captured) != SNAPSHOT or get(w, captured + 8) != 1 or get(w, captured + 16) == 0:
+        return INVALID
+    owner = get(w, captured + 24)
+    legacy = get(w, captured + 32)
+    if owner == 0 or legacy == 0 or owner == legacy or get(w, captured + 40) == 0:
+        return INVALID
+    if reserve(w, 2, size - 32) == 0:
+        return pending_grow(o, w)
+    copy_range(w, w, region(w, 2), region(w, 1) + 32, size - 32)
+    put(w, 1040, get(w, region(w, 2) + 16))
+    return prepare(s, o, w, 3)
+
+def after_context(s:readbuf, o:mutbuf, w:mutbuf, code:u64, size:u64) -> u32:
+    if get(w, 48) != 0:
+        return INVALID
+    if code == CANCELLED and size == 0:
+        return finish(o, w, 3, 0, 0)
+    at = region(w, 1)
+    if code != size or size <= 32 or size > 4127 or get(w, at) != CONFIG_RESULT:
+        return INVALID
+    if get(w, at + 8) != 0 or get(w, at + 16) != 0 or get(w, at + 24) != size - 32:
+        return INVALID
+    if reserve(w, 3, size - 32) == 0:
+        return pending_grow(o, w)
+    copy_range(w, w, region(w, 3), region(w, 1) + 32, size - 32)
+    put(w, 1048, size - 32)
+    return prepare(s, o, w, 5)
+
+def after_config(s:readbuf, o:mutbuf, w:mutbuf, code:u64, size:u64) -> u32:
+    if get(w, 48) != 1:
+        return INVALID
+    if code == CANCELLED and size == 0:
+        return finish(o, w, 3, 0, 0)
+    at = region(w, 1)
+    if code != 64 or size < 64 or get(w, at) != RESULT_MAGIC:
+        return INVALID
+    if get(w, at + 8) > 1 or get(w, at + 16) > 1 or get(w, at + 24) != get(w, 64) - 1:
+        return INVALID
+    if get(w, at + 32) != 64 or get(w, at + 40) != size - 64 or get(w, at + 48) != 0 or get(w, at + 56) != 0:
+        return INVALID
+    return finish(o, w, 0, at, size)

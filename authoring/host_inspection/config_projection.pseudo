@@ -1,0 +1,47 @@
+def query(s:readbuf,o:mutbuf,w:mutbuf) -> u64:
+    if length(s)>=24:
+        if load(s,0)==REQUEST and load(s,8)==18:
+            return host_projection(s,o,w)
+    return retained_projection_query(s,o,w)
+
+def host_projection(s:readbuf,o:mutbuf,w:mutbuf) -> u64:
+    if length(s)<64 or load(s,16)!=length(s)-24:
+        return INVALID
+    if load(s,24)!=0 or load(s,32)!=0 or load(s,40)!=0 or load(s,56)!=0:
+        return INVALID
+    size=load(s,48)
+    if size!=length(s)-64 or valid_utf8(s,64,size)==0:
+        return INVALID
+    if length(o)<32:
+        return CAPACITY
+    if get(w,24)==0:
+        return binary_result(s,o,w,1,0,0)
+    if get(w,48)==0 or get(w,56)==0 or get(w,48)==get(w,56):
+        return INVALID
+    host=binary_named_host(s,w,size)
+    if host==0:
+        return reply(o,w,2,0,0,0)
+    base=region(w,2)+24
+    at=base+host
+    target_size=get(w,at+TARGET_LENGTH)
+    state_size=get(w,at+STATE_LENGTH)
+    if target_size>MAXIMUM-96 or state_size>MAXIMUM-96-target_size:
+        return growth(o,3,0)
+    total=96+target_size+state_size
+    if length(o)<total:
+        return growth(o,2,total)
+    put(o,0,RESPONSE)
+    put(o,8,0)
+    put(o,16,0)
+    put(o,24,total-32)
+    put(o,32,PROJECTION)
+    put(o,40,get(w,at+PLATFORM_VALUE))
+    put(o,48,get(w,at+MODE_VALUE))
+    put(o,56,get(w,at+ALLOW_VALUE))
+    put(o,64,target_size)
+    put(o,72,state_size)
+    put(o,80,get(w,48))
+    put(o,88,get(w,56))
+    copy_range(o,w,96,base+get(w,at+TARGET_DATA),target_size)
+    copy_range(o,w,96+target_size,base+get(w,at+STATE_DATA),state_size)
+    return total

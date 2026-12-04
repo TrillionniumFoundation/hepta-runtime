@@ -1,0 +1,343 @@
+def advance(s:readbuf,o:mutbuf,w:mutbuf) -> u32:
+    phase=get(w,0)
+    result=get(w,8)
+    if phase==0:
+        if length(w)<STATE_BYTES or length(w)%4096!=0 or length(o)<64:
+            return INVALID
+        put(w,56,NONE)
+        put(w,64,NONE)
+        put(w,16,0)
+        put(w,216,40960)
+        return read_request(o,w)
+    if phase==1:
+        if result==NEG4:
+            return read_request(o,w)
+        if failed(result) or result>4096-get(w,16):
+            return terminate(o,w,1)
+        if result!=0:
+            put(w,16,get(w,16)+result)
+            if get(w,16)==4096:
+                return terminate(o,w,1)
+            return read_request(o,w)
+        if admit(w)==False:
+            return terminate(o,w,1)
+        return call(o,w,2,434,get(w,24),0,0,0,0,0,0)
+    if phase==2:
+        if failed(result):
+            return finish(o,w,10)
+        put(w,56,result)
+        at=literal(w,4096,15)
+        at=decimal(w,at,get(w,24))
+        at=literal(w,at,16)
+        return call(o,w,3,257,NEG100,4096,524288,0,0,0,12)
+    if phase==3 or phase==6:
+        if failed(result):
+            return finish(o,w,10)
+        put(w,64,result)
+        put(w,72,0)
+        put(w,152,choose(phase==3,0,1))
+        put(w,176,choose(phase==3,STAT,(STAT+get(w,192)+7)&18446744073709551608))
+        if phase==6:
+            put(w,200,get(w,176))
+        return read_identity(o,w)
+    if phase==4 or phase==7:
+        if result==NEG4:
+            return read_identity(o,w)
+        if failed(result) or result>length(w)-get(w,176)-get(w,72)-8:
+            return finish(o,w,10)
+        if result!=0:
+            put(w,72,get(w,72)+result)
+            return read_identity(o,w)
+        if phase==4:
+            put(w,192,get(w,72))
+        fd=get(w,64)
+        put(w,64,NONE)
+        return call(o,w,choose(phase==4,5,8),3,fd,0,0,0,0,0,0)
+    if phase==5:
+        if failed(result) or stat_identity(w)==False:
+            return finish(o,w,10)
+        ignored=literal(w,8192,17)
+        return call(o,w,6,257,NEG100,8192,524288,0,0,0,12)
+    if phase==8:
+        if failed(result):
+            return finish(o,w,10)
+        need=get(w,200)+get(w,72)*8+get(w,168)*8+4096
+        if need>length(w):
+            return grow(o,w,8,need)
+        put(w,208,(get(w,200)+get(w,72)+7)&18446744073709551608)
+        put(w,216,get(w,208)+get(w,72)+get(w,168)+32)
+        if boot_identity(w)==False:
+            return finish(o,w,10)
+        if get(w,40)!=0:
+            if get(w,48)!=get(w,120) or equal(w,REQUEST+64,get(w,208),get(w,120))==False:
+                return finish(o,w,10)
+        put(w,144,1)
+        return call(o,w,9,424,get(w,56),get(w,32),0,0,0,0,0)
+    if phase==9:
+        if result==NEG1 or result==NEG13:
+            return finish(o,w,11)
+        if failed(result):
+            return finish(o,w,13)
+        return call(o,w,10,107,0,0,0,0,0,0,0)
+    if phase==10:
+        if failed(result):
+            return finish(o,w,13)
+        put(w,104,result)
+        return finish(o,w,12)
+    if phase==110:
+        if failed(result):
+            return finish(o,w,10)
+        put(w,0,get(w,184))
+        put(w,8,0)
+        return 6
+    if phase==111:
+        return read_identity(o,w)
+    if phase==19:
+        return close_pidfd(o,w)
+    if phase==20:
+        if result!=0:
+            return terminate(o,w,1)
+        return publish(o,w)
+    if phase==30:
+        if result==NEG4:
+            return write_result(o,w)
+        if failed(result) or result==0 or result>get(w,128)-get(w,136):
+            return terminate(o,w,1)
+        put(w,136,get(w,136)+result)
+        if get(w,136)!=get(w,128):
+            return write_result(o,w)
+        return terminate(o,w,0)
+    return terminate(o,w,1)
+
+def call(o:mutbuf,w:mutbuf,phase:u64,number:u64,a:u64,b:u64,c:u64,d:u64,e:u64,f:u64,pointers:u64) -> u32:
+    put(w,0,phase)
+    put(o,0,number)
+    put(o,8,a)
+    put(o,16,b)
+    put(o,24,c)
+    put(o,32,d)
+    put(o,40,e)
+    put(o,48,f)
+    put(o,56,pointers)
+    return 1
+
+def failed(value:u64) -> bool:
+    return value>>63!=0
+
+def terminate(o:mutbuf,w:mutbuf,status:u64) -> u32:
+    return call(o,w,99,60,status,0,0,0,0,0,0)
+
+def read_request(o:mutbuf,w:mutbuf) -> u32:
+    return call(o,w,1,0,0,REQUEST+get(w,16),4096-get(w,16),0,0,0,12)
+
+def admit(w:mutbuf) -> bool:
+    n=get(w,16)
+    if n<64 or get(w,REQUEST)!=REQUEST_MAGIC or get(w,REQUEST+8)!=1:
+        return False
+    pid=get(w,REQUEST+16)
+    signal=get(w,REQUEST+24)
+    present=get(w,REQUEST+32)
+    size=get(w,REQUEST+40)
+    if pid==0 or pid>2147483647 or signal>64 or signal==32 or signal==33:
+        return False
+    if present>1 or size!=n-64 or (present==0 and size!=0) or get(w,REQUEST+48)!=0 or get(w,REQUEST+56)!=0:
+        return False
+    if utf8(w,REQUEST+64,size)==0:
+        return False
+    put(w,24,pid)
+    put(w,32,signal)
+    put(w,40,present)
+    put(w,48,size)
+    return True
+
+def read_identity(o:mutbuf,w:mutbuf) -> u32:
+    kind=get(w,152)
+    start=get(w,176)
+    if start+get(w,72)+8>=length(w):
+        return grow(o,w,111,length(w)*2)
+    return call(o,w,choose(kind==0,4,7),0,get(w,64),start+get(w,72),length(w)-start-get(w,72)-8,0,0,0,12)
+
+def stat_identity(w:mutbuf) -> bool:
+    n=get(w,192)
+    if utf8(w,STAT,n)==0:
+        return False
+    i=0
+    after=NONE
+    while i+1<n:
+        if byte(w,STAT+i)==41 and byte(w,STAT+i+1)==32:
+            after=STAT+i+2
+        i=i+1
+    if after==NONE:
+        return False
+    end=STAT+n
+    field=0
+    cursor=after
+    while cursor<end:
+        while cursor<end and whitespace(point(w,cursor)):
+            cursor=cursor+width(w,cursor)
+        if cursor==end:
+            return False
+        start=cursor
+        while cursor<end and whitespace(point(w,cursor))==False:
+            cursor=cursor+width(w,cursor)
+        if field==19:
+            put(w,160,start)
+            put(w,168,cursor-start)
+            return True
+        field=field+1
+    return False
+
+def boot_identity(w:mutbuf) -> bool:
+    n=get(w,72)
+    if utf8(w,get(w,200),n)==0:
+        return False
+    read=get(w,200)
+    end=get(w,200)+n
+    write=get(w,200)
+    while read<end:
+        c=byte(w,read)
+        read=read+1
+        if c==13:
+            if read<end and byte(w,read)==10:
+                read=read+1
+            c=10
+        store(w,write,c)
+        write=write+1
+    start=get(w,200)
+    while start<write and whitespace(point(w,start)):
+        start=start+width(w,start)
+    cursor=start
+    last=start
+    while cursor<write:
+        c=point(w,cursor)
+        cursor=cursor+width(w,cursor)
+        if whitespace(c)==False:
+            last=cursor
+    at=literal(w,get(w,208),18)
+    copy_range(w,w,at,start,last-start)
+    at=at+last-start
+    store(w,at,58)
+    at=at+1
+    copy_range(w,w,at,get(w,160),get(w,168))
+    put(w,120,at+get(w,168)-get(w,208))
+    return True
+
+def finish(o:mutbuf,w:mutbuf,kind:u64) -> u32:
+    put(w,96,kind)
+    fd=get(w,64)
+    if fd!=NONE:
+        put(w,64,NONE)
+        return call(o,w,19,3,fd,0,0,0,0,0,0)
+    return close_pidfd(o,w)
+
+def close_pidfd(o:mutbuf,w:mutbuf) -> u32:
+    fd=get(w,56)
+    if fd!=NONE:
+        put(w,56,NONE)
+        return call(o,w,20,3,fd,0,0,0,0,0,0)
+    return publish(o,w)
+
+def publish(o:mutbuf,w:mutbuf) -> u32:
+    kind=get(w,96)
+    if kind==13:
+        return terminate(o,w,1)
+    if kind==10:
+        at=literal(w,get(w,216),9)
+        at=decimal(w,at,get(w,24))
+        at=literal(w,at,10)
+        at=decimal(w,at,get(w,32))
+        at=literal(w,at,11)
+    elif kind==11:
+        at=literal(w,get(w,216),12)
+        at=quoted(w,at,get(w,208),get(w,120))
+        at=literal(w,at,3)
+        at=decimal(w,at,get(w,24))
+        at=literal(w,at,13)
+        at=decimal(w,at,get(w,32))
+        at=literal(w,at,14)
+    elif kind==12:
+        at=literal(w,get(w,216),1)
+        at=decimal(w,at,get(w,104))
+        at=literal(w,at,2)
+        at=quoted(w,at,get(w,208),get(w,120))
+        at=literal(w,at,3)
+        at=decimal(w,at,get(w,24))
+        at=literal(w,at,4)
+        at=literal(w,at,choose(get(w,32)==0,5,6))
+        at=literal(w,at,7)
+        at=decimal(w,at,get(w,32))
+        at=literal(w,at,8)
+    else:
+        return terminate(o,w,1)
+    put(w,128,at-get(w,216))
+    put(w,136,0)
+    return write_result(o,w)
+
+def write_result(o:mutbuf,w:mutbuf) -> u32:
+    return call(o,w,30,1,1,get(w,216)+get(w,136),get(w,128)-get(w,136),0,0,0,12)
+
+def equal(w:mutbuf,left:u64,right:u64,n:u64) -> bool:
+    i=0
+    while i<n:
+        if byte(w,left+i)!=byte(w,right+i):
+            return False
+        i=i+1
+    return True
+
+def decimal(w:mutbuf,at:u64,value:u64) -> u64:
+    if value==0:
+        store(w,at,48)
+        return at+1
+    count=0
+    while value!=0:
+        store(w,16384+count,48+value%10)
+        count=count+1
+        value=value//10
+    while count!=0:
+        count=count-1
+        store(w,at,byte(w,16384+count))
+        at=at+1
+    return at
+
+def quoted(w:mutbuf,at:u64,start:u64,n:u64) -> u64:
+    store(w,at,34)
+    at=at+1
+    i=0
+    while i<n:
+        c=byte(w,start+i)
+        if c==34 or c==92:
+            store(w,at,92)
+            store(w,at+1,c)
+            at=at+2
+        elif c==8 or c==9 or c==10 or c==12 or c==13:
+            e=choose(c==8,98,choose(c==9,116,choose(c==10,110,choose(c==12,102,114))))
+            store(w,at,92)
+            store(w,at+1,e)
+            at=at+2
+        elif c<32:
+            put(w,at,12380)
+            store(w,at+1,117)
+            store(w,at+2,48)
+            store(w,at+3,48)
+            store(w,at+4,choose((c>>4)<10,48+(c>>4),87+(c>>4)))
+            store(w,at+5,choose((c&15)<10,48+(c&15),87+(c&15)))
+            at=at+6
+        else:
+            store(w,at,c)
+            at=at+1
+        i=i+1
+    store(w,at,34)
+    return at+1
+
+def grow(o:mutbuf,w:mutbuf,resume:u64,need:u64) -> u32:
+    capacity=length(w)
+    if need<=capacity:
+        return finish(o,w,10)
+    while capacity<need:
+        if capacity>4611686018427387903:
+            return finish(o,w,10)
+        capacity=capacity*2
+    put(w,184,resume)
+    put(w,0,110)
+    put(o,0,capacity)
+    return 7

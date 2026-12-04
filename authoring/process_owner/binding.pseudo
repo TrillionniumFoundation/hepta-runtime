@@ -1,0 +1,212 @@
+def entry(s:readbuf,o:mutbuf,w:mutbuf) -> u32:
+    if length(s)<64 or read64(s,24)!=1:
+        return 4294967295
+    code=typed_call(s,o,w)
+    if code!=128:
+        return code
+    put(o,0,VALUE_RESULT)
+    if get(o,8)!=0:
+        return 128
+    put(w,12000,128)
+    put(w,12008,0)
+    ignored=binding(s,o,w)
+    needed=get(w,12000)
+    if length(o)<needed:
+        fill_range(o,0,128,0)
+        put(o,0,VALUE_RESULT)
+        put(o,8,3)
+        put(o,24,needed)
+        return 128
+    put(w,12000,128)
+    put(w,12008,1)
+    ignored=binding(s,o,w)
+    if get(w,12000)!=needed:
+        return 4294967293
+    fill_range(o,0,128,0)
+    put(o,0,VALUE_RESULT)
+    put(o,16,needed-128)
+    return 128
+
+def emit(o:mutbuf,w:mutbuf,value:u64) -> u64:
+    at=get(w,12000)
+    if get(w,12008)!=0:
+        store(o,at,value)
+    put(w,12000,at+1)
+    return 0
+
+def decimal(o:mutbuf,w:mutbuf,value:u64) -> u64:
+    count=0
+    while value>=10:
+        store(w,12032+count,48+value%10)
+        count=count+1
+        value=value//10
+    store(w,12032+count,48+value)
+    count=count+1
+    while count!=0:
+        count=count-1
+        ignored=emit(o,w,byte(w,12032+count))
+    return 0
+
+def utf8(o:mutbuf,w:mutbuf,value:u64) -> u64:
+    if value<128:
+        return emit(o,w,value)
+    if value<2048:
+        ignored=emit(o,w,192|(value>>6))
+    elif value<65536:
+        ignored=emit(o,w,224|(value>>12))
+        ignored=emit(o,w,128|((value>>6)&63))
+    else:
+        ignored=emit(o,w,240|(value>>18))
+        ignored=emit(o,w,128|((value>>12)&63))
+        ignored=emit(o,w,128|((value>>6)&63))
+    return emit(o,w,128|(value&63))
+
+def hex_ascii(value:u64) -> u64:
+    return choose(value<10,48+value,87+value)
+
+def quoted(s:readbuf,o:mutbuf,w:mutbuf,start:u64,end:u64) -> u64:
+    ignored=emit(o,w,34)
+    at=start+1
+    while at+1<end:
+        at=decoded(s,w,at,end-1)
+        value=get(w,16456)
+        if value==34 or value==92:
+            ignored=emit(o,w,92)
+            ignored=emit(o,w,value)
+        elif value==8 or value==9 or value==10 or value==12 or value==13:
+            ignored=emit(o,w,92)
+            if value==8:
+                ignored=emit(o,w,98)
+            elif value==9:
+                ignored=emit(o,w,116)
+            elif value==10:
+                ignored=emit(o,w,110)
+            elif value==12:
+                ignored=emit(o,w,102)
+            else:
+                ignored=emit(o,w,114)
+        elif value<32:
+            ignored=emit(o,w,92)
+            ignored=emit(o,w,117)
+            ignored=emit(o,w,48)
+            ignored=emit(o,w,48)
+            ignored=emit(o,w,hex_ascii(value>>4))
+            ignored=emit(o,w,hex_ascii(value&15))
+        else:
+            ignored=utf8(o,w,value)
+    return emit(o,w,34)
+
+def literal(o:mutbuf,w:mutbuf,at:u64,size:u64) -> u64:
+    i=0
+    while i<size:
+        ignored=emit(o,w,byte(w,at+i))
+        i=i+1
+    return 0
+
+def key(o:mutbuf,w:mutbuf,field_id:u64) -> u64:
+    ignored=emit(o,w,34)
+    ignored=literal(o,w,get(w,32768+field_id*16),get(w,32776+field_id*16))
+    ignored=emit(o,w,34)
+    return emit(o,w,58)
+
+def null(o:mutbuf,w:mutbuf) -> u64:
+    ignored=emit(o,w,110)
+    ignored=emit(o,w,117)
+    ignored=emit(o,w,108)
+    return emit(o,w,108)
+
+def request_field(s:readbuf,w:mutbuf,field_id:u64,sequence_index:u64) -> u64:
+    top=node(w,1)
+    child=get(w,top+24)
+    if get(w,top)==5:
+        index=0
+        while child!=0 and index<sequence_index:
+            child=get(w,node(w,child)+40)
+            index=index+1
+        return child
+    while child!=0:
+        if key_is(s,w,child,field_id)!=0:
+            return child
+        child=get(w,node(w,child)+40)
+    return 0
+
+def string_value(s:readbuf,o:mutbuf,w:mutbuf,identifier:u64) -> u64:
+    if identifier==0:
+        return null(o,w)
+    at=node(w,identifier)
+    if get(w,at)==0:
+        return null(o,w)
+    return quoted(s,o,w,get(w,at+8),get(w,at+16))
+
+def number_value(o:mutbuf,w:mutbuf,identifier:u64) -> u64:
+    if identifier==0:
+        return null(o,w)
+    at=node(w,identifier)
+    if get(w,at)==0:
+        return null(o,w)
+    return decimal(o,w,get(w,at+88))
+
+def strings_value(s:readbuf,o:mutbuf,w:mutbuf,identifier:u64) -> u64:
+    ignored=emit(o,w,91)
+    if identifier!=0:
+        child=get(w,node(w,identifier)+24)
+        first=1
+        while child!=0:
+            if first==0:
+                ignored=emit(o,w,44)
+            ignored=string_value(s,o,w,child)
+            first=0
+            child=get(w,node(w,child)+40)
+    return emit(o,w,93)
+
+def map_value(s:readbuf,o:mutbuf,w:mutbuf,identifier:u64) -> u64:
+    ignored=emit(o,w,123)
+    if identifier!=0:
+        child=get(w,node(w,identifier)+24)
+        first=1
+        while child!=0:
+            if first==0:
+                ignored=emit(o,w,44)
+            at=node(w,child)
+            ignored=quoted(s,o,w,get(w,at+56),get(w,at+64))
+            ignored=emit(o,w,58)
+            ignored=string_value(s,o,w,child)
+            first=0
+            child=get(w,at+40)
+    return emit(o,w,125)
+
+def binding(s:readbuf,o:mutbuf,w:mutbuf) -> u64:
+    ignored=emit(o,w,123)
+    ignored=key(o,w,3)
+    ignored=strings_value(s,o,w,request_field(s,w,3,2))
+    ignored=emit(o,w,44)
+    ignored=key(o,w,10)
+    ignored=number_value(o,w,request_field(s,w,10,9))
+    ignored=emit(o,w,44)
+    ignored=key(o,w,4)
+    ignored=string_value(s,o,w,request_field(s,w,4,3))
+    ignored=emit(o,w,44)
+    ignored=key(o,w,5)
+    ignored=map_value(s,o,w,request_field(s,w,5,4))
+    ignored=emit(o,w,44)
+    ignored=key(o,w,2)
+    ignored=string_value(s,o,w,request_field(s,w,2,1))
+    ignored=emit(o,w,44)
+    ignored=key(o,w,1)
+    ignored=string_value(s,o,w,request_field(s,w,1,0))
+    ignored=emit(o,w,44)
+    ignored=key(o,w,11)
+    ignored=number_value(o,w,request_field(s,w,11,10))
+    ignored=emit(o,w,44)
+    ignored=key(o,w,9)
+    ignored=number_value(o,w,request_field(s,w,9,8))
+    ignored=emit(o,w,44)
+    ignored=key(o,w,6)
+    ignored=string_value(s,o,w,request_field(s,w,6,5))
+    ignored=emit(o,w,44)
+    ignored=key(o,w,7)
+    ignored=number_value(o,w,request_field(s,w,7,6))
+    return emit(o,w,125)
+
+def typed_call(s:readbuf,o:mutbuf,w:mutbuf) -> u64:
+    return retained_typed_entry(s,o,w)

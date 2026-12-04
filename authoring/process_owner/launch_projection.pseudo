@@ -1,0 +1,152 @@
+def entry(s:readbuf,o:mutbuf,w:mutbuf) -> u32:
+    if length(s)<64 or read64(s,24)!=1:
+        return 4294967295
+    if length(o)<512:
+        return 4294967294
+    result=policy_call(s,o,w)
+    if result!=128 or get(o,8)!=0:
+        return result
+    ignored=init_projection_keys(w)
+    put(w,12000,512)
+    put(w,12008,0)
+    index=0
+    while index<20:
+        ignored=project_piece(s,o,w,index)
+        index=index+1
+    needed=get(w,12000)
+    if length(o)<needed:
+        fill_range(o,0,512,0)
+        put(o,0,PROJECTION_RESULT)
+        put(o,8,3)
+        put(o,24,needed)
+        return 512
+    fill_range(o,0,512,0)
+    put(w,12000,512)
+    put(w,12008,1)
+    index=0
+    while index<20:
+        start=get(w,12000)
+        ignored=project_piece(s,o,w,index)
+        put(o,160+index*16,start)
+        put(o,168+index*16,get(w,12000)-start)
+        index=index+1
+    if get(w,12000)!=needed:
+        return 4294967293
+    return projection_header(s,o,w,needed)
+
+def projection_header(s:readbuf,o:mutbuf,w:mutbuf,needed:u64) -> u32:
+    put(o,0,PROJECTION_RESULT)
+    put(o,16,needed-512)
+    put(o,32,validate_new_limits(s,w))
+    native=host_field(s,w,122)
+    put(o,40,choose(absent(w,native),0,1))
+    platform=host_field(s,w,114)
+    put(o,48,choose(text_is(s,w,get(w,node(w,platform)+8),get(w,node(w,platform)+16),151)!=0,2,1))
+    mode=host_field(s,w,113)
+    put(o,56,choose(text_is(s,w,get(w,node(w,mode)+8),get(w,node(w,mode)+16),150)!=0,1,2))
+    nice=request_field(s,w,9,8)
+    put(o,64,optional_value(w,nice))
+    ignored=optional_integer(o,w,72,request_field(s,w,10,9))
+    ignored=optional_integer(o,w,88,request_field(s,w,11,10))
+    ignored=optional_integer(o,w,104,request_field(s,w,7,6))
+    put(o,120,choose(absent(w,request_field(s,w,4,3)),0,1))
+    put(o,128,choose(absent(w,request_field(s,w,6,5)),0,1))
+    network=host_field(s,w,123)
+    fallback=host_field(s,w,124)
+    put(o,136,truth(w,network))
+    put(o,144,truth(w,fallback))
+    return 512
+
+def policy_call(s:readbuf,o:mutbuf,w:mutbuf) -> u64:
+    return retained_policy_entry(s,o,w)
+
+def optional_integer(o:mutbuf,w:mutbuf,at:u64,id:u64) -> u64:
+    if absent(w,id)==False:
+        put(o,at,1)
+        put(o,at+8,unsigned_value(w,id))
+    return 0
+
+def raw_optional(s:readbuf,o:mutbuf,w:mutbuf,id:u64) -> u64:
+    if absent(w,id):
+        return 0
+    return raw_node(s,o,w,id)
+
+def compact_node(s:readbuf,o:mutbuf,w:mutbuf,id:u64) -> u64:
+    if id==0:
+        return null(o,w)
+    item=node(w,id)
+    at=get(w,item+8)
+    end=get(w,item+16)
+    while at<end:
+        ignored=emit(o,w,byte(s,at))
+        at=at+1
+    return 0
+
+def environment_keys(s:readbuf,o:mutbuf,w:mutbuf) -> u64:
+    ignored=emit(o,w,91)
+    id=request_field(s,w,5,4)
+    if id!=0:
+        child=get(w,node(w,id)+24)
+        first=True
+        while child!=0:
+            if first==False:
+                ignored=emit(o,w,44)
+            at=node(w,child)
+            ignored=quoted(s,o,w,get(w,at+56),get(w,at+64))
+            first=False
+            child=get(w,at+40)
+    return emit(o,w,93)
+
+def project_piece(s:readbuf,o:mutbuf,w:mutbuf,index:u64) -> u64:
+    if index==0:
+        return binding(s,o,w)
+    if index==1:
+        return raw_node(s,o,w,request_field(s,w,1,0))
+    if index==2:
+        return raw_node(s,o,w,request_field(s,w,2,1))
+    if index==3:
+        return raw_optional(s,o,w,request_field(s,w,4,3))
+    if index==4:
+        return raw_optional(s,o,w,request_field(s,w,6,5))
+    if index==5:
+        return strings_value(s,o,w,request_field(s,w,3,2))
+    if index==6:
+        return map_value(s,o,w,request_field(s,w,5,4))
+    if index==7:
+        return environment_keys(s,o,w)
+    if index==8:
+        return raw_node(s,o,w,request_field(s,w,8,7))
+    if index==9:
+        return raw_node(s,o,w,host_field(s,w,120))
+    if index==10:
+        return raw_node(s,o,w,host_field(s,w,121))
+    if index==11:
+        return compact_node(s,o,w,host_field(s,w,115))
+    if index==12:
+        return compact_node(s,o,w,host_field(s,w,122))
+    if index==13:
+        return compact_node(s,o,w,host_field(s,w,114))
+    if index==14:
+        return compact_node(s,o,w,host_field(s,w,113))
+    if index==15:
+        return number_value(o,w,request_field(s,w,7,6))
+    if index==16:
+        return number_value(o,w,request_field(s,w,11,10))
+    if index==17:
+        nice=request_field(s,w,9,8)
+        if absent(w,nice):
+            return decimal(o,w,0)
+        return number_value(o,w,nice)
+    if index==18:
+        return number_value(o,w,request_field(s,w,10,9))
+    return string_value(s,o,w,request_field(s,w,4,3))
+
+def truth(w:mutbuf,id:u64) -> u64:
+    if id==0:
+        return 0
+    return choose(get(w,node(w,id))==2,1,0)
+
+def optional_value(w:mutbuf,id:u64) -> u64:
+    if absent(w,id):
+        return 0
+    return unsigned_value(w,id)

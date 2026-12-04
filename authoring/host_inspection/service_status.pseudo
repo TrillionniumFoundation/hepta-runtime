@@ -1,0 +1,414 @@
+def result(s:readbuf,o:mutbuf,w:mutbuf) -> u32:
+    if length(s)<112 or read64(s,0)!=REQUEST or read64(s,8)!=1:
+        return INVALID
+    if read64(s,88)!=0 or read64(s,96)!=0 or read64(s,104)!=0:
+        return INVALID
+    if read64(s,24)>3 or read64(s,56)>3:
+        return INVALID
+    remaining=length(s)-112
+    at=16
+    while at<=80:
+        if at==16 or at==40 or at==48 or at==72 or at==80:
+            size=read64(s,at)
+            if size>remaining:
+                return INVALID
+            remaining=remaining-size
+        at=at+8
+    if remaining!=0:
+        return INVALID
+    name=read64(s,16)
+    if valid_name(s,112,name)==False:
+        return INVALID
+    if length(w)<length(s)+2048:
+        return SHORT
+    clear(w,0,2048)
+    copy_range(w,s,1024,112,name)
+    put(w,32,name)
+    source=112+name
+    target=2048
+    target=initialize(s,w,64,0,24,source,target)
+    source=source+read64(s,40)+read64(s,48)
+    target=initialize(s,w,320,1,56,source,target)
+    collect(w,64)
+    collect(w,320)
+    put(w,0,64)
+    put(w,16,0)
+    render_result(o,w)
+    required=get(w,0)
+    if required>length(o):
+        return SHORT
+    put(w,0,64)
+    put(w,16,1)
+    render_result(o,w)
+    clear(o,0,64)
+    put(o,0,RESPONSE)
+    put(o,8,required-64)
+    return required
+
+def clear(w:mutbuf,at:u64,n:u64) -> u64:
+    i=0
+    while i<n:
+        put(w,at+i,0)
+        i=i+8
+    return 0
+
+def valid_name(s:readbuf,at:u64,n:u64) -> bool:
+    if n==0 or n>128:
+        return False
+    i=0
+    while i<n:
+        c=byte(s,at+i)
+        if (c>=48 and c<=57) or (c>=65 and c<=90) or (c>=97 and c<=122) or c==46 or c==95 or c==45 or c==64:
+            i=i+1
+        else:
+            return False
+    return True
+
+def normalize(s:readbuf,w:mutbuf,start:u64,n:u64,target:u64) -> u64:
+    i=0
+    out=0
+    while i<n:
+        c=byte(s,start+i)
+        if c==13:
+            store(w,target+out,10)
+            if i+1<n and byte(s,start+i+1)==10:
+                i=i+1
+        else:
+            store(w,target+out,c)
+        i=i+1
+        out=out+1
+    return out
+
+def initialize(s:readbuf,w:mutbuf,b:u64,scope:u64,h:u64,source:u64,target:u64) -> u64:
+    put(w,b,read64(s,h))
+    put(w,b+8,read64(s,h+8))
+    put(w,b+16,scope)
+    outlen=read64(s,h+16)
+    errlen=read64(s,h+24)
+    if get(w,b)==0:
+        if utf8(s,source,outlen)==0 or utf8(s,source+outlen,errlen)==0:
+            put(w,b,2)
+        else:
+            count=normalize(s,w,source,outlen,target)
+            put(w,b+24,target)
+            put(w,b+32,count)
+            target=target+count
+            count=normalize(s,w,source+outlen,errlen,target)
+            put(w,b+40,target)
+            put(w,b+48,count)
+            put(w,b+88,count)
+            target=target+count
+    return target
+
+def width(w:mutbuf,at:u64) -> u64:
+    c=byte(w,at)
+    if c<128:
+        return 1
+    if c<224:
+        return 2
+    if c<240:
+        return 3
+    return 4
+
+def point(w:mutbuf,at:u64) -> u64:
+    c=byte(w,at)
+    if c<128:
+        return c
+    if c<224:
+        return ((c&31)<<6)|(byte(w,at+1)&63)
+    if c<240:
+        return ((c&15)<<12)|((byte(w,at+1)&63)<<6)|(byte(w,at+2)&63)
+    return ((c&7)<<18)|((byte(w,at+1)&63)<<12)|((byte(w,at+2)&63)<<6)|(byte(w,at+3)&63)
+
+def whitespace(c:u64) -> bool:
+    return (c>=9 and c<=13) or (c>=28 and c<=32) or c==133 or c==160 or c==5760 or (c>=8192 and c<=8202) or c==8232 or c==8233 or c==8239 or c==8287 or c==12288
+
+def boundary(w:mutbuf,at:u64,n:u64,limit:u64) -> u64:
+    if n<=limit:
+        return n
+    end=at+limit
+    while end>at and (byte(w,end)&192)==128:
+        end=end-1
+    return end-at
+
+def strip(w:mutbuf,b:u64) -> u64:
+    at=get(w,b+40)
+    n=get(w,b+48)
+    if n>512:
+        put(w,b+56,1)
+    n=boundary(w,at,n,512)
+    end=at+n
+    while at<end and whitespace(point(w,at)):
+        at=at+width(w,at)
+    cursor=at
+    last=at
+    while cursor<end:
+        c=point(w,cursor)
+        cursor=cursor+width(w,cursor)
+        if whitespace(c)==False:
+            last=cursor
+    put(w,b+40,at)
+    put(w,b+48,last-at)
+    return 0
+
+def line_end(w:mutbuf,at:u64,end:u64) -> u64:
+    while at<end:
+        c=point(w,at)
+        if (c>=10 and c<=13) or (c>=28 and c<=30) or c==133 or c==8232 or c==8233:
+            return at
+        at=at+width(w,at)
+    return end
+
+def value_start(w:mutbuf,at:u64,end:u64) -> u64:
+    while at<end:
+        if byte(w,at)==61:
+            return at+1
+        at=at+1
+    return end+1
+
+def collect(w:mutbuf,b:u64) -> u64:
+    if get(w,b)!=0:
+        return 0
+    strip(w,b)
+    at=get(w,b+24)
+    end=at+get(w,b+32)
+    while at<end:
+        stop=line_end(w,at,end)
+        val=value_start(w,at,stop)
+        if val<=stop:
+            id=property_id(w,at,val-at-1)
+            if id<9:
+                limit=128
+                if id==7:
+                    limit=512
+                n=boundary(w,val,stop-val,limit)
+                put(w,b+96+id*16,val)
+                put(w,b+104+id*16,n)
+                put(w,b+80,get(w,b+80)|(1<<id))
+        at=stop
+        if at<end:
+            at=at+width(w,at)
+    if get(w,b+8)==0 and (get(w,b+80)&1)!=0:
+        at=get(w,b+96)
+        n=get(w,b+104)
+        if load_state_valid(w,at,n):
+            put(w,b+64,1)
+            if equal_literal(w,at,n,30)==False:
+                put(w,b+72,1)
+    return 0
+
+def emit(o:mutbuf,w:mutbuf,c:u64) -> u64:
+    at=get(w,0)
+    if get(w,16)!=0:
+        store(o,at,c)
+    put(w,0,at+1)
+    return 0
+
+def text(o:mutbuf,w:mutbuf,at:u64,n:u64) -> u64:
+    emit(o,w,34)
+    i=0
+    while i<n:
+        c=byte(w,at+i)
+        if c==34 or c==92:
+            emit(o,w,92)
+            emit(o,w,c)
+        elif c==8:
+            emit(o,w,92)
+            emit(o,w,98)
+        elif c==9:
+            emit(o,w,92)
+            emit(o,w,116)
+        elif c==10:
+            emit(o,w,92)
+            emit(o,w,110)
+        elif c==12:
+            emit(o,w,92)
+            emit(o,w,102)
+        elif c==13:
+            emit(o,w,92)
+            emit(o,w,114)
+        elif c<32:
+            emit(o,w,92)
+            emit(o,w,117)
+            emit(o,w,48)
+            emit(o,w,48)
+            emit(o,w,hex_digit(c>>4))
+            emit(o,w,hex_digit(c&15))
+        else:
+            emit(o,w,c)
+        i=i+1
+    emit(o,w,34)
+    return 0
+
+def hex_digit(c:u64) -> u64:
+    if c<10:
+        return 48+c
+    return 87+c
+
+def number(o:mutbuf,w:mutbuf,value:u64) -> u64:
+    if value>=9223372036854775808:
+        emit(o,w,45)
+        value=0-value
+    n=0
+    if value==0:
+        emit(o,w,48)
+        return 0
+    while value>0:
+        store(w,800+n,48+value%10)
+        value=value//10
+        n=n+1
+    while n>0:
+        n=n-1
+        emit(o,w,byte(w,800+n))
+    return 0
+
+def boolean(o:mutbuf,w:mutbuf,value:u64) -> u64:
+    if value==0:
+        literal(o,w,1)
+    else:
+        literal(o,w,2)
+    return 0
+
+def scope(o:mutbuf,w:mutbuf,b:u64) -> u64:
+    if get(w,b+16)==0:
+        literal(o,w,4)
+    else:
+        literal(o,w,5)
+    return 0
+
+def properties(o:mutbuf,w:mutbuf,b:u64) -> u64:
+    emit(o,w,123)
+    i=0
+    count=0
+    while i<9:
+        id=sorted_property(i)
+        if (get(w,b+80)&(1<<id))!=0:
+            if count!=0:
+                emit(o,w,44)
+            literal(o,w,100+id)
+            emit(o,w,58)
+            text(o,w,get(w,b+96+id*16),get(w,b+104+id*16))
+            count=count+1
+        i=i+1
+    emit(o,w,125)
+    return 0
+
+def truncated(o:mutbuf,w:mutbuf,b:u64) -> u64:
+    emit(o,w,91)
+    at=get(w,b+24)
+    end=at+get(w,b+32)
+    count=0
+    while at<end:
+        stop=line_end(w,at,end)
+        val=value_start(w,at,stop)
+        if val<=stop:
+            id=property_id(w,at,val-at-1)
+            if id<9:
+                limit=128
+                if id==7:
+                    limit=512
+                if stop-val>limit:
+                    if count!=0:
+                        emit(o,w,44)
+                    literal(o,w,100+id)
+                    count=count+1
+        at=stop
+        if at<end:
+            at=at+width(w,at)
+    emit(o,w,93)
+    return 0
+
+def observation(o:mutbuf,w:mutbuf,b:u64) -> u64:
+    emit(o,w,123)
+    kind=get(w,b)
+    if kind!=0 or get(w,b+64)==0:
+        literal(o,w,10)
+        if kind==0:
+            literal(o,w,11)
+        elif kind==1:
+            literal(o,w,12)
+        elif kind==2:
+            literal(o,w,13)
+        else:
+            literal(o,w,14)
+        emit(o,w,44)
+    literal(o,w,15)
+    if kind==0:
+        number(o,w,get(w,b+8))
+    else:
+        literal(o,w,3)
+    literal(o,w,16)
+    boolean(o,w,get(w,b+64))
+    literal(o,w,17)
+    properties(o,w,b)
+    literal(o,w,18)
+    truncated(o,w,b)
+    literal(o,w,19)
+    scope(o,w,b)
+    literal(o,w,20)
+    text(o,w,get(w,b+40),get(w,b+48))
+    literal(o,w,21)
+    boolean(o,w,get(w,b+56))
+    emit(o,w,125)
+    return 0
+
+def render_result(o:mutbuf,w:mutbuf) -> u64:
+    complete=get(w,64+64)&get(w,320+64)
+    present=get(w,64+72)+get(w,320+72)
+    selected=64
+    if get(w,320+72)==1:
+        selected=320
+    emit(o,w,123)
+    literal(o,w,15)
+    if present==1:
+        number(o,w,get(w,selected+8))
+    elif present==0 and complete==1:
+        emit(o,w,48)
+    else:
+        literal(o,w,3)
+    literal(o,w,22)
+    text(o,w,1024,get(w,32))
+    literal(o,w,23)
+    observation(o,w,64)
+    emit(o,w,44)
+    observation(o,w,320)
+    emit(o,w,93)
+    literal(o,w,17)
+    if present==1:
+        properties(o,w,selected)
+    elif present==0 and complete==1:
+        literal(o,w,24)
+    else:
+        literal(o,w,25)
+    if present==1:
+        literal(o,w,18)
+        truncated(o,w,selected)
+    literal(o,w,26)
+    if present==1:
+        if complete==1:
+            literal(o,w,27)
+        else:
+            literal(o,w,28)
+    elif present>1:
+        literal(o,w,29)
+    elif complete==1:
+        literal(o,w,31)
+    else:
+        literal(o,w,32)
+    literal(o,w,33)
+    boolean(o,w,complete)
+    literal(o,w,19)
+    if present==1:
+        scope(o,w,selected)
+    else:
+        literal(o,w,3)
+    literal(o,w,20)
+    if present==1:
+        text(o,w,get(w,selected+40),get(w,selected+48))
+    else:
+        literal(o,w,34)
+    if present==1:
+        literal(o,w,21)
+        boolean(o,w,get(w,selected+56))
+    emit(o,w,125)
+    return 0

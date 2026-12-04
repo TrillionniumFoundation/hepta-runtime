@@ -1,0 +1,35 @@
+# Capture the exact first loaded administrator bytes, before JSON reuse.
+def capture_raw_configuration(w:mutbuf, at:u64, size:u64) -> u64:
+    if get(w, 24) != 0:
+        return 0
+    if size > quantum(w) - 64 or at > length(w) or size > length(w) - at:
+        return INVALID
+    copy_range(w, w, region(w, 7) + 48, at, size)
+    put(w, 65096, size)
+    put(w, 65104, 1)
+    return 0
+
+def query(s:readbuf, o:mutbuf, w:mutbuf) -> u64:
+    if length(s) >= 24:
+        if load(s, 0) == REQUEST and load(s, 8) == 17:
+            return held_configuration_query(s, o, w)
+    return retained_held_configuration_query(s, o, w)
+
+def held_configuration_query(s:readbuf, o:mutbuf, w:mutbuf) -> u64:
+    if length(s) != 24 or load(s, 0) != REQUEST or load(s, 8) != 17 or load(s, 16) != 0:
+        return INVALID
+    if get(w, 24) == 0:
+        return binary_result(s, o, w, 1, 0, 0)
+    size = get(w, 65096)
+    owner = get(w, 48)
+    legacy = get(w, 56)
+    if get(w, 65104) != 1 or size == 0 or size > quantum(w) - 64 or owner == 0 or legacy == 0 or owner == legacy:
+        return INVALID
+    at = region(w, 7)
+    put(w, at, SNAPSHOT)
+    put(w, at + 8, 1)
+    put(w, at + 16, size)
+    put(w, at + 24, owner)
+    put(w, at + 32, legacy)
+    put(w, at + 40, 0)
+    return reply(o, w, 0, 0, at, 48 + size)

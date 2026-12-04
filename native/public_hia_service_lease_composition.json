@@ -1,0 +1,212 @@
+{
+  "actual_installed_worker_qualified": false,
+  "argument_count": 4,
+  "author": {
+    "bytes": 17071,
+    "sha256": "991a3996145811eb2d392ff51aa1e825a077e275907ecad1fa797c2f283743ae"
+  },
+  "bootstrap_phases": [
+    80,
+    81,
+    82
+  ],
+  "canonical_state_dir_unchanged": true,
+  "descriptors": {
+    "consumes_four_incoming_fds_on_success": true,
+    "decimal_without_leading_zero": true,
+    "distinct": true,
+    "maximum": 2147483647,
+    "minimum": 3,
+    "own_duplicates_cloexec": true,
+    "preflight_before_duplication": true
+  },
+  "directory_mode": 448,
+  "hepta_source_commit": "0a352be3d9c64eccb9ab7c27c99052bf7899556f",
+  "hepta_source_tree": "19ee4a9f7e9766a0c6c44bf3350a14a4abdd40c3",
+  "inputs": {
+    "docs/HIA_AGENT_NATIVE_TOOL_CATALOG.json": {
+      "bytes": 233965,
+      "sha256": "bc2f7371ba118e25a99b76f4cd81ac99417e061ab4cf21c75f51ebc13efd7b26"
+    },
+    "docs/HIA_MCP_SEALED_CONFIG_BOOTSTRAP_V1.json": {
+      "bytes": 3137,
+      "sha256": "e468469def250ba52bd455483952e35723610f10ab1ff764613789c93c629e38"
+    },
+    "examples/hia_bootstrap/mcp_service_bootstrap.hepta": {
+      "bytes": 102699,
+      "sha256": "6f36219928454c3c5b4adbc3d63a781b406c3115b0d444b8cae0317744c05de4"
+    },
+    "examples/hia_bootstrap/mcp_service_sealed_config_bootstrap_v1.hepta": {
+      "bytes": 122143,
+      "sha256": "8bfbd8e135f3c260eff414a8056e67e366d47f9290cb2f23518e2d89691f41cf"
+    },
+    "examples/hia_bootstrap/mcp_service_state.hepta": {
+      "bytes": 73111,
+      "sha256": "c360aa6212cc4feaa5c5dd4f58e6108aaba741e0f615c44534448b1939c141a3"
+    },
+    "tools/generate_hia_elf_linker.py": {
+      "bytes": 17342,
+      "sha256": "444e2073055450d3a60812cbc32f8a779e4b4226162a661c61ccecaff8753785"
+    },
+    "tools/generate_hia_mcp_service.py": {
+      "bytes": 7459,
+      "sha256": "54eec4c690e15723cdc0e5ec692e442e5b9b3eb911e1bdcda026b19ddacc5e55"
+    },
+    "tools/generate_hia_mcp_service_bootstrap.py": {
+      "bytes": 11237,
+      "sha256": "f6d002e28312779a98523f266d37bce0689e0b361e30fe5511ec072535c5d86d"
+    },
+    "tools/generate_hia_mcp_service_owner_common.py": {
+      "bytes": 19174,
+      "sha256": "1b9a1aeabad4db914fac1630539e4bfe36402af2fc6361b90a644f38db6cae4c"
+    },
+    "tools/generate_hia_mcp_service_sealed_config.py": {
+      "bytes": 11088,
+      "sha256": "561f3dbc2f5ddabe008cb2049964c151a4cc70494229cd002df825aa566d0196"
+    },
+    "tools/generate_hia_mcp_service_state.py": {
+      "bytes": 8284,
+      "sha256": "27ef4570924c7400a7be9b886ed9ee656fec46ac0e06f7c099177afb7b0617ed"
+    },
+    "tools/generate_hia_native_filter.py": {
+      "bytes": 25090,
+      "sha256": "27f3987cf94d33fca43dbfd23948d78cf9f9448dc565bf487e30891672dbcb80"
+    },
+    "tools/hia_mcp_service_syscalls.S": {
+      "bytes": 9246,
+      "sha256": "794187f787dd28b6231f1cc7a16340b6eb6c992aa8b0371238d9ef9494c767a2"
+    }
+  },
+  "lock_mode": 384,
+  "lock_names": [
+    "controller.owner.lock",
+    "controller.lock"
+  ],
+  "lock_regular_nlink_one_current_uid": true,
+  "named_inodes_checked_before_and_after_lock": true,
+  "native_service_constructed": false,
+  "original_exclusive_nonblocking_flock_on_shared_ofd": true,
+  "original_path_and_fd_profiles_retained": true,
+  "private_argument": "lease:CONFIG_FD:STATE_DIR_FD:OWNER_LOCK_FD:LEGACY_LOCK_FD",
+  "public_tool_lease_authority": false,
+  "roles": {
+    "bootstrap": {
+      "changed_functions": [
+        "f0",
+        "f1"
+      ],
+      "compiler_budgets": {
+        "blocks": 502,
+        "functions": 34,
+        "maximum_block_parameters": 11,
+        "maximum_function_blocks": 102,
+        "operations": 2541
+      },
+      "new_function_count": 3,
+      "original": {
+        "bytes": 122143,
+        "path": "examples/hia_bootstrap/mcp_service_sealed_config_bootstrap_v1.hepta",
+        "sha256": "8bfbd8e135f3c260eff414a8056e67e366d47f9290cb2f23518e2d89691f41cf"
+      },
+      "pseudo": {
+        "bytes": 25790,
+        "sha256": "797753c1e46d24a792cde019b64a4d814ea791510610710a55da52b0ee54e271"
+      },
+      "source": {
+        "bytes": 137963,
+        "path": "native/public_hia_service_bootstrap_lease.hepta",
+        "sha256": "2d84592b81816a7d2c300a4a9fa9df9de4affcf34ffbbf0dbd3d2f3d0f34406e"
+      },
+      "source_edits": [
+        [
+          "    result = get(w, 8)\n",
+          "    result = get(w, 8)\n    if phase >= 80 and phase <= 82:\n        return lease_startup(o, w, phase, result)\n"
+        ],
+        [
+          "        if get(w, 1184) != 18446744073709551615:\n",
+          "        if get(w, 1224) == 1:\n            put(w, 1280, 0)\n            return call(o, w, 80, 72, get(w, 1184), 1, 0, 0, 0, 0, 0)\n        if get(w, 1184) != 18446744073709551615:\n"
+        ],
+        [
+          "    fd = snapshot_fd(w, 32768)\n    put(w, 1184, fd)\n",
+          "    put(w, 1224, 0)\n    if get(w, 32776) >= 6 and getn(w, get(w, 32768), 6) == 64207401870700:\n        if lease_arguments(w, 32768) == False:\n            return False\n        fd = get(w, 1184)\n    else:\n        fd = snapshot_fd(w, 32768)\n        put(w, 1184, fd)\n"
+        ]
+      ],
+      "unchanged_original_functions_exact": true,
+      "whole_generated_source_roundtrip": true,
+      "whole_original_source_inverse_exact": true,
+      "whole_original_source_reproduced": true
+    },
+    "state": {
+      "changed_functions": [
+        "f0",
+        "f3"
+      ],
+      "compiler_budgets": {
+        "blocks": 350,
+        "functions": 28,
+        "maximum_block_parameters": 11,
+        "maximum_function_blocks": 77,
+        "operations": 1501
+      },
+      "new_function_count": 3,
+      "original": {
+        "bytes": 73111,
+        "path": "examples/hia_bootstrap/mcp_service_state.hepta",
+        "sha256": "c360aa6212cc4feaa5c5dd4f58e6108aaba741e0f615c44534448b1939c141a3"
+      },
+      "pseudo": {
+        "bytes": 15648,
+        "sha256": "cffaedfd01a7b350c88af5489d03e3c7b3394f37e61275bf428331c0546f295b"
+      },
+      "source": {
+        "bytes": 86311,
+        "path": "native/public_hia_service_state_lease.hepta",
+        "sha256": "20625fa517e7177936387942c7f363a21cd87549d9497a7a13b2fa6adaceb7f1"
+      },
+      "source_edits": [
+        [
+          "    result = get(w, 8)\n",
+          "    result = get(w, 8)\n    if get(w, 1224) > 1:\n        return 0\n    if phase >= 80 and phase <= 86:\n        return lease_state(o, w, phase, result)\n"
+        ],
+        [
+          "        if result == 18446744073709551614:\n",
+          "        if result == 18446744073709551614:\n            if get(w, 1224) == 1:\n                return 0\n"
+        ],
+        [
+          "        put(w, 1440, 0)\n        return next_lock(o, w)\n",
+          "        put(w, 1440, 0)\n        if get(w, 1224) == 1:\n            return call(o, w, 80, 5, get(w, 1256), 9472, 0, 0, 0, 0, 12)\n        return next_lock(o, w)\n"
+        ],
+        [
+          "    return call(o, w, 20, 257, get(w, 384), 12288, 657474, 384, 0, 0, 12)\n",
+          "    if get(w, 1224) == 1:\n        descriptor = get(w, 1264 + index * 8)\n        if descriptor < 3 or descriptor > 2147483647:\n            return 0\n        put(w, 1456, descriptor)\n        return call(o, w, 82, 5, descriptor, 9472, 0, 0, 0, 0, 12)\n    return call(o, w, 20, 257, get(w, 384), 12288, 657474, 384, 0, 0, 12)\n"
+        ]
+      ],
+      "unchanged_original_functions_exact": true,
+      "whole_generated_source_roundtrip": true,
+      "whole_original_source_inverse_exact": true,
+      "whole_original_source_reproduced": true
+    }
+  },
+  "schema": "hepta.runtime.public-hia-owner.service-ofd-lease.v1",
+  "service_asm_and_packet_unchanged": true,
+  "state_fields": {
+    "cursor": 1280,
+    "incoming_directory": 1232,
+    "incoming_legacy_lock": 1248,
+    "incoming_owner_lock": 1240,
+    "lease_mode": 1224,
+    "owned_directory": 1256,
+    "owned_legacy_lock": 1272,
+    "owned_owner_lock": 1264
+  },
+  "state_phases": [
+    80,
+    81,
+    82,
+    83,
+    84,
+    85,
+    86
+  ],
+  "unlock_operation_added": false
+}

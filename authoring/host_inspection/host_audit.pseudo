@@ -1,0 +1,136 @@
+def append_admitted(s:readbuf) -> u64:
+    if length(s)>=8 and read64(s,0)==HOST_REQUEST:
+        return host_admitted(s)
+    return retained_append_admitted(s)
+
+def begin_request(s:readbuf,o:mutbuf,w:mutbuf) -> u64:
+    if read64(s,0)==HOST_REQUEST:
+        return host_begin_request(s,o,w)
+    return retained_begin_request(s,o,w)
+
+def build_event(s:readbuf,w:mutbuf,stamp:u64) -> u64:
+    if read64(s,0)==HOST_REQUEST:
+        return host_build_event(s,w,stamp)
+    return retained_build_event(s,w,stamp)
+
+def host_admitted(s:readbuf) -> u64:
+    if length(s)<80 or read64(s,8)!=1 or read64(s,72)!=0:
+        return 0
+    a=read64(s,16)
+    b=read64(s,24)
+    c=read64(s,32)
+    d=read64(s,64)
+    n=length(s)-80
+    if a==0 or a>n:
+        return 0
+    n=n-a
+    if b>n:
+        return 0
+    n=n-b
+    if c>n or d!=n-c:
+        return 0
+    if byte(s,80)!=47 or utf8(s,80,a)==0 or utf8(s,80+a,b)==0 or utf8(s,80+a+b,c)==0 or utf8(s,80+a+b+c,d)==0:
+        return 0
+    i=0
+    while i<a:
+        if byte(s,80+i)==0:
+            return 0
+        i=i+1
+    kind=read64(s,40)
+    flags=read64(s,48)
+    value=read64(s,56)
+    if kind==1:
+        if flags>3 or value>64 or d!=0:
+            return 0
+    elif kind==2:
+        if flags>1 or value!=0:
+            return 0
+    elif kind==3 or kind==5:
+        if flags!=0 or value!=0 or d!=0:
+            return 0
+    elif kind==4:
+        if flags>7 or d!=0 or (flags&2)==0 and (flags&4)!=0:
+            return 0
+        if (flags&1)==0:
+            if value!=0:
+                return 0
+        elif value>255 and value<18446744073709551488:
+            return 0
+    else:
+        return 0
+    return 1
+
+def host_build_event(s:readbuf,w:mutbuf,stamp:u64) -> u64:
+    base=read64(w,120)
+    kind=read64(s,40)
+    flags=read64(s,48)
+    value=read64(s,56)
+    at=host_action_prefix(w,base)
+    at=host_action(w,at,kind)
+    at=host_timestamp(w,at)
+    at=decimal(w,at,stamp,0)
+    at=literal_host(w,at)
+    source=80+read64(s,16)
+    at=escaped(s,w,source,read64(s,24),at)
+    at=host_outcome(w,at)
+    if kind==1:
+        at=host_signal_intent_prefix(w,at)
+        at=host_boolean(w,at,(flags&2)!=0)
+        at=host_signal_intent_middle(w,at)
+        at=decimal(w,at,value,0)
+        at=host_sudo(w,at)
+        at=host_boolean(w,at,(flags&1)!=0)
+        store(w,at,125)
+        at=at+1
+    elif kind==2:
+        at=host_signal_result_prefix(w,at)
+        at=host_boolean(w,at,(flags&1)!=0)
+        at=host_signal_result_middle(w,at)
+        at=escaped(s,w,source+read64(s,24)+read64(s,32),read64(s,64),at)
+        store(w,at,34)
+        store(w,at+1,125)
+        at=at+2
+    elif kind==3:
+        at=host_privileged_intent(w,at)
+    elif kind==4:
+        at=host_privileged_result_prefix(w,at)
+        if (flags&1)==0:
+            at=host_null(w,at)
+        else:
+            if value>255:
+                store(w,at,45)
+                at=at+1
+                value=18446744073709551615-value+1
+            at=decimal(w,at,value,0)
+        at=host_privileged_result_middle(w,at)
+        if (flags&2)==0:
+            at=host_null(w,at)
+        else:
+            at=host_boolean(w,at,(flags&4)!=0)
+        store(w,at,125)
+        at=at+1
+    else:
+        at=host_reused(w,at)
+    at=host_subject(w,at)
+    at=escaped(s,w,source+read64(s,24),read64(s,32),at)
+    store(w,at,34)
+    store(w,at+1,125)
+    store(w,at+2,10)
+    put(w,112,at+3-base)
+    return at+3
+
+def host_boolean(w:mutbuf,at:u64,value:bool) -> u64:
+    if value:
+        return host_true(w,at)
+    return host_false(w,at)
+
+def host_action(w:mutbuf,at:u64,kind:u64) -> u64:
+    if kind==1:
+        return host_action_1(w,at)
+    if kind==2:
+        return host_action_2(w,at)
+    if kind==3:
+        return host_action_3(w,at)
+    if kind==4:
+        return host_action_4(w,at)
+    return host_action_5(w,at)
