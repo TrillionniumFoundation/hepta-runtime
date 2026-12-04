@@ -702,8 +702,11 @@ pub(super) fn resume(
 			..
 		}) => {
 			let response_started = Instant::now();
-			let remaining =
-				remaining.min(request.deadline().saturating_duration_since(response_started));
+			let remaining = remaining.min(
+				request
+					.deadline()
+					.saturating_duration_since(response_started),
+			);
 			if snapshot.expired(Instant::now()) {
 				Err(anyhow::anyhow!(
 					"inventory snapshot expired or invalidated; restart from the first page"
@@ -746,6 +749,8 @@ pub(super) fn resume(
 			bail!("inventory progress cursor already claimed; restart from the first page")
 		}
 	};
+	#[cfg(test)]
+	claim_cleanup_tests::before_cleanup(&pending.root);
 	// Owned completion payloads have left the match before reservation removal.
 	let mut state = cache
 		.lock()
@@ -762,3 +767,7 @@ pub(super) mod tests;
 #[cfg(test)]
 #[path = "jobs_inventory_request_tests.rs"]
 mod request_tests;
+
+#[cfg(test)]
+#[path = "jobs_inventory_claim_cleanup_tests.rs"]
+pub(super) mod claim_cleanup_tests;
