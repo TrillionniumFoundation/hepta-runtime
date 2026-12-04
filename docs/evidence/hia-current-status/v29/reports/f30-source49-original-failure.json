@@ -1,0 +1,202 @@
+{
+  "schema": "hepta.slot-operations.public-observations.v4.supervisor",
+  "status": "HOLD",
+  "failure": {
+    "message": "complete observation child did not naturally pass: derived7574-vm",
+    "traceback": "Traceback (most recent call last):\n  File \"/home/runner/work/Hepta/Hepta/tools/qualify_hia_slot_public_observations_v4.py\", line 133, in main\n    launch(group, backend, group + '-' + backend)\n    ~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/runner/work/Hepta/Hepta/tools/qualify_hia_slot_public_observations_v4.py\", line 96, in launch\n    raise RuntimeError('complete observation child did not naturally pass: ' + name)\nRuntimeError: complete observation child did not naturally pass: derived7574-vm\n",
+    "type": "builtins.RuntimeError"
+  },
+  "custody_failure": null,
+  "source_stable": true,
+  "wall_seconds": 1800.0631062109996,
+  "old_deadlines_inputs_cases_tests_modified": false,
+  "comparison_pending_independent_reader": false,
+  "children": {
+    "derived7574-original-1": {
+      "elapsed_seconds": 21.05074311999988,
+      "exit_code": 0,
+      "timed_out": false,
+      "owned_cleanup": {
+        "after": [],
+        "before": [],
+        "cleanup_elapsed_seconds": 0.015311403999930917,
+        "middle": [],
+        "reaped": true,
+        "signals": []
+      },
+      "original_timeout_seconds": 180,
+      "effective_timeout_seconds": 180,
+      "cleanup_seconds": 5,
+      "initial_members": [
+        {
+          "pgid": 9207,
+          "pid": 9207,
+          "sid": 9207,
+          "start_ticks": 347832,
+          "state": "R"
+        }
+      ]
+    },
+    "derived7574-original-2": {
+      "elapsed_seconds": 21.088450133999686,
+      "exit_code": 0,
+      "timed_out": false,
+      "owned_cleanup": {
+        "after": [],
+        "before": [],
+        "cleanup_elapsed_seconds": 0.015404631000365043,
+        "middle": [],
+        "reaped": true,
+        "signals": []
+      },
+      "original_timeout_seconds": 180,
+      "effective_timeout_seconds": 180,
+      "cleanup_seconds": 5,
+      "initial_members": [
+        {
+          "pgid": 9210,
+          "pid": 9210,
+          "sid": 9210,
+          "start_ticks": 349967,
+          "state": "R"
+        }
+      ]
+    },
+    "derived7574-vm": {
+      "elapsed_seconds": 1660.1283687159998,
+      "exit_code": -15,
+      "timed_out": true,
+      "owned_cleanup": {
+        "after": [],
+        "before": [
+          {
+            "pgid": 9233,
+            "pid": 9233,
+            "sid": 9233,
+            "start_ticks": 361612,
+            "state": "R"
+          }
+        ],
+        "cleanup_elapsed_seconds": 0.05074075399988942,
+        "middle": [],
+        "reaped": true,
+        "signals": [
+          "SIGTERM"
+        ]
+      },
+      "original_timeout_seconds": 1800,
+      "effective_timeout_seconds": 1660.070377729,
+      "cleanup_seconds": 5,
+      "initial_members": [
+        {
+          "pgid": 9233,
+          "pid": 9233,
+          "sid": 9233,
+          "start_ticks": 361612,
+          "state": "R"
+        }
+      ]
+    },
+    "original248-original-1": {
+      "elapsed_seconds": 1.0387560799999846,
+      "exit_code": 0,
+      "timed_out": false,
+      "owned_cleanup": {
+        "after": [],
+        "before": [],
+        "cleanup_elapsed_seconds": 0.015673227999741357,
+        "middle": [],
+        "reaped": true,
+        "signals": []
+      },
+      "original_timeout_seconds": 180,
+      "effective_timeout_seconds": 180,
+      "cleanup_seconds": 5,
+      "initial_members": [
+        {
+          "pgid": 9205,
+          "pid": 9205,
+          "sid": 9205,
+          "start_ticks": 347620,
+          "state": "R"
+        }
+      ]
+    },
+    "original248-original-2": {
+      "elapsed_seconds": 1.0403028609998728,
+      "exit_code": 0,
+      "timed_out": false,
+      "owned_cleanup": {
+        "after": [],
+        "before": [],
+        "cleanup_elapsed_seconds": 0.015583463999973901,
+        "middle": [],
+        "reaped": true,
+        "signals": []
+      },
+      "original_timeout_seconds": 180,
+      "effective_timeout_seconds": 180,
+      "cleanup_seconds": 5,
+      "initial_members": [
+        {
+          "pgid": 9206,
+          "pid": 9206,
+          "sid": 9206,
+          "start_ticks": 347726,
+          "state": "R"
+        }
+      ]
+    },
+    "original248-vm": {
+      "elapsed_seconds": 94.91408763699974,
+      "exit_code": 0,
+      "timed_out": false,
+      "owned_cleanup": {
+        "after": [],
+        "before": [],
+        "cleanup_elapsed_seconds": 0.01550529899986941,
+        "middle": [],
+        "reaped": true,
+        "signals": []
+      },
+      "original_timeout_seconds": 1800,
+      "effective_timeout_seconds": 1754.996478602,
+      "cleanup_seconds": 5,
+      "initial_members": [
+        {
+          "pgid": 9212,
+          "pid": 9212,
+          "sid": 9212,
+          "start_ticks": 352119,
+          "state": "R"
+        }
+      ]
+    }
+  },
+  "derived_progress": {
+    "path": "hia-slot-operations-source/complete-VM-5o_f5rhl/complete/derived7574-vm/observation/progress.jsonl",
+    "bytes": 698386,
+    "sha256": "ee46e7ad666ab6856b8094bb8c144fc21053e23e0e965765e8c5e61c64556893",
+    "records": 8619,
+    "first": [
+      {
+        "event": "started",
+        "id": "derived.base.execute-direct.outer0.event2.AttributeError"
+      },
+      {
+        "event": "stopped",
+        "id": "derived.base.execute-direct.outer0.event2.AttributeError"
+      }
+    ],
+    "last": [
+      {
+        "event": "stopped",
+        "id": "derived.base.adopt-active.outer1.event93.RuntimeError"
+      },
+      {
+        "event": "started",
+        "id": "derived.base.adopt-active.outer1.event93.MemoryError"
+      }
+    ]
+  }
+}
