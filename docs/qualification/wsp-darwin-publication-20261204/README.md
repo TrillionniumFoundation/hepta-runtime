@@ -12,6 +12,18 @@ bytes and the actual checked-in owner tests. It makes no claim of neural-model
 quality, trading performance, live-pointer activation, or physical power-loss
 qualification.
 
+## Full-service followup found a separate parser blocker
+
+The [deployment bridge qualification](../wsp-darwin-deployment-bridge-20261204/README.md)
+subsequently built the actual Mac CLI and ran its stdio MCP path. Five math tools
+and 15 checks passed, while four model-parser-dependent paths refused at the
+original 768 MiB `RLIMIT_AS` gate. A native C/Mach probe confirmed that current
+virtual mappings already exceed that cap. The gate was not relaxed. The 45 owner
+tests here use test-build parsing and do not prove shipped parser availability.
+The usable editing route keeps the existing Mac controller and runs a pinned
+Linux Runtime owner through the authorized durable process route. Full Mac
+editing and the incomplete legacy-source migration are not claimed.
+
 ## What changes
 
 `src/mcp/weight_atomic_publish.rs` supplies the two existing exclusive-rename
