@@ -1,0 +1,1123 @@
+name: R8 original batch and bytes continuation with strict installed provenance
+
+on:
+  push:
+    branches:
+      - evidence/hia-r8-original-batch-bytes-continuation-20261204-a0c846c577cc-v1
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: hia-r8-original-batch-bytes-continuation-${{ github.run_id }}-${{ github.run_attempt }}
+  cancel-in-progress: false
+
+# The completed collector remains run 47315807199, job 144983929823, 877/900.
+# Its earlier native producer remains 47239181793-1 with retained cancelled API labels.
+# Only failed batch/bytes and their previously skipped aggregate/installed gates execute.
+# Six successful original groups are transported as exact data and re-read in aggregate.
+# R8/historical d3e2 and current R8/F16/D16 installed scope remain distinct.
+jobs:
+  transport_controls:
+    name: Fixed artifact transport refusal controls
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          path: observer
+          persist-credentials: false
+          sparse-checkout: .github/scripts/r8_original_successor/transport
+      - name: Verify complete fixed transport source pins and original manifest
+        run: |
+          printf '%s\n' \
+            '5ea7d833c2fb93f78cf42a1071dca8ad26b9c01fcd3bdc76363a5b4463a89fad  observer/.github/scripts/r8_original_successor/transport/manifest.json' \
+            'c4763fbe6e8c3aecf807c719690412bc5f24183e37ffbc1bead3dc1fc9b85e0d  observer/.github/scripts/r8_original_successor/transport/transport_original_artifact.py' \
+            '0c38e5a8c0fb49ce045c873ae7572d2274904a61010254c28e1bb305d09c39b3  observer/.github/scripts/r8_original_successor/transport/test_transport_original_artifact.py' \
+            | sha256sum --check --strict
+      - name: Run transport-only source controls with original inputs untouched
+        run: |
+          mkdir -m 0700 "$RUNNER_TEMP/hia-r8-transport-controls"
+          timeout --signal=KILL 60 python3 -I -B observer/.github/scripts/r8_original_successor/transport/test_transport_original_artifact.py \
+            > "$RUNNER_TEMP/hia-r8-transport-controls/controls.stdout" \
+            2> "$RUNNER_TEMP/hia-r8-transport-controls/controls.stderr"
+      - name: Retain complete transport control streams
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: hia-r8-continuation-transport-controls-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/hia-r8-transport-controls/
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 14
+
+  transport:
+    name: Complete original artifact transport (${{ matrix.artifact }})
+    needs: transport_controls
+    runs-on: ubuntu-24.04
+    # Each fixed original ZIP has an independent 300-second read-only bound.
+    # This copies existing data; the completed original collector is not rerun.
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      max-parallel: 3
+      matrix:
+        artifact: ["build","prepared-source","toolchain","source","complete-transport","reader-seal","shard-storage","shard-batch_planning","shard-batch_effects","shard-text","shard-shell","shard-view_components","shard-view","shard-json","shard-execution","shard-config","shard-system","original-config","original-state","original-system","original-json","original-storage","original-services"]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          path: observer
+          persist-credentials: false
+          sparse-checkout: .github/scripts/r8_original_successor/transport
+      - name: Verify whole transport implementation before execution
+        run: |
+          printf '%s\n' 'c4763fbe6e8c3aecf807c719690412bc5f24183e37ffbc1bead3dc1fc9b85e0d  observer/.github/scripts/r8_original_successor/transport/transport_original_artifact.py' | sha256sum --check --strict
+      - name: Full original API, ZIP, CRC, SHA, exact payload and post-write readback
+        id: transfer
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 -I -B observer/.github/scripts/r8_original_successor/transport/transport_original_artifact.py \
+            --manifest observer/.github/scripts/r8_original_successor/transport/manifest.json --manifest-sha256 5ea7d833c2fb93f78cf42a1071dca8ad26b9c01fcd3bdc76363a5b4463a89fad \
+            --artifact-key '${{ matrix.artifact }}'
+      - name: Retain the exact original payload under its original invocation name
+        id: original_payload
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: ${{ steps.transfer.outputs.artifact_name }}
+          path: ${{ steps.transfer.outputs.payload_path }}/
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 14
+          compression-level: 1
+      - name: Record actual new transport artifact without changing the original receipt
+        env:
+          ARTIFACT_ID: ${{ steps.original_payload.outputs.artifact-id }}
+          ARTIFACT_DIGEST: ${{ steps.original_payload.outputs.artifact-digest }}
+          ARTIFACT_NAME: ${{ steps.transfer.outputs.artifact_name }}
+          ARTIFACT_KEY: ${{ matrix.artifact }}
+        run: |
+          python3 -I -B - <<'PY'
+          import json, os
+          from pathlib import Path
+          path=Path(os.environ['RUNNER_TEMP'])/('hia-r8-continue-'+os.environ['ARTIFACT_KEY'])/'upload-binding.json'
+          value={'schema':'hepta.r8.original-artifact-retransport.v1','original_run':47315807199,'native_producer_run':47239181793,
+                 'original_invocation':'47239181793-1','original_api_conclusion':'failure',
+                 'native_producer_api_conclusion':'cancelled','completed_collector_seconds':877,
+                 'new_run':os.environ['GITHUB_RUN_ID'],'new_artifact_id':os.environ['ARTIFACT_ID'],
+                 'new_artifact_digest':os.environ['ARTIFACT_DIGEST'],'name':os.environ['ARTIFACT_NAME'],
+                 'native_qualified_by_transport':False,'original_result_reclassified':False}
+          with path.open('x') as stream:
+              json.dump(value,stream,sort_keys=True,indent=2);stream.write('\n');stream.flush();os.fsync(stream.fileno())
+          PY
+      - name: Retain full transport inventory, API receipts and first failures
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: hia-r8-original-transport-${{ matrix.artifact }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/hia-r8-continue-${{ matrix.artifact }}/*.json
+            ${{ runner.temp }}/hia-r8-continue-${{ matrix.artifact }}/*.stderr
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 14
+          compression-level: 1
+
+  archive_controls:
+    name: Complete Unix archive and process ownership controls
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Checkout exact current archive source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          path: runtime
+          ref: 6f91f697f1025281f428267b1a871d46bc71fdec
+          persist-credentials: false
+          sparse-checkout: |
+            .github/scripts
+            scripts
+            native
+            tests/hia_native
+            tests/oracles
+            src
+      - name: Verify complete streaming Unix archive preservation and cleanup
+        env:
+          HIA_ARCHIVE_REQUIRE_SOCKET: '1'
+        run: |
+          test -x /usr/bin/zstd
+          python3 -I -B runtime/.github/scripts/test_hia_native_archive.py
+          python3 -I -B runtime/.github/scripts/test_hia_native_archive_owner.py
+          python3 -I -B runtime/.github/scripts/test_hia_native_partition.py
+          python3 -I -B runtime/.github/scripts/test_hia_native_toolchain.py
+
+  original_batch:
+    name: Complete original batch group with explicit continuation
+    needs: transport
+    runs-on: ubuntu-24.04
+    # Complete immutable native admission and complete post-original evidence
+    # re-reads are additional work outside each recipe's unchanged deadline.
+    timeout-minutes: 45
+    outputs:
+      sha256: ${{ steps.shard.outputs.sha256 }}
+    steps:
+      - name: Install original filesystem syscall trace observer
+        if: ${{ 'batch' == 'batch' || 'batch' == 'config' }}
+        run: |
+          sudo apt-get update
+          sudo apt-get install --no-install-recommends -y strace
+
+      - name: Checkout exact runtime source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          path: runtime
+          ref: 6f91f697f1025281f428267b1a871d46bc71fdec
+          persist-credentials: false
+          sparse-checkout: |
+            native
+            scripts
+            authoring
+            runtime_support
+            src
+            vendor
+            tests/hia_native
+            tests/oracles
+            .github
+
+            tests
+            qualification
+            asm
+      - name: Download this invocation's complete prepared source
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: hia-native-prepared-source-6f91f697f1025281f428267b1a871d46bc71fdec-47239181793-1
+          path: ${{ runner.temp }}/hia-native-prepared-source/
+
+      - name: Verify every prepared source byte, mode and original source assertion
+        run: |
+          python3 -I -B runtime/.github/scripts/hia_native_prepare_transport.py restore \
+            --source "$GITHUB_WORKSPACE/runtime" \
+            --output "$RUNNER_TEMP/hia-historical-public58" \
+            --artifact "$RUNNER_TEMP/hia-native-prepared-source" \
+            --invocation "47239181793-1" \
+            --expected-sha256 "5845dbf1f45382cbb368bb3d7c112dbb692197ea07caa0316768b1198404d9df" \
+            --prepared-sha256 "2f0350629f5c91a614d5b2c96c3858503a790f386219c84d38c52a47c450b425"
+          printf 'HIA_QUALIFICATION_SOURCE=%s\n' "$RUNNER_TEMP/hia-historical-public58" >> "$GITHUB_ENV"
+
+      - name: Checkout pinned HIA compiler
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: TrillionniumFoundation/Hepta
+          path: compiler
+          ref: d3e2c90173cf733e42b299d0c4274df4b593a12f
+          persist-credentials: false
+
+      - name: Install pinned independent Python reference libraries
+        run: |
+          python3 -m venv "$RUNNER_TEMP/hia-native-python"
+          "$RUNNER_TEMP/hia-native-python/bin/python" -m pip install --only-binary=:all: \
+            -r "$HIA_QUALIFICATION_SOURCE"/tests/hia_native/python-reference-requirements.txt
+          echo "$RUNNER_TEMP/hia-native-python/bin" >> "$GITHUB_PATH"
+
+      - name: Verify exact source head
+        env:
+          EXPECTED_RUNTIME_SHA: 6f91f697f1025281f428267b1a871d46bc71fdec
+        run: test "$(git -C runtime rev-parse HEAD)" = "$EXPECTED_RUNTIME_SHA"
+
+
+      - name: Download the producer's exact binutils packages
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: hia-native-toolchain-6f91f697f1025281f428267b1a871d46bc71fdec-47239181793-1
+          path: ${{ runner.temp }}/hia-native-toolchain/
+
+      - name: Restore and verify every original assembler tool identity
+        run: |
+          python3 -I -B runtime/.github/scripts/hia_native_toolchain.py install \
+            --source "$GITHUB_WORKSPACE/runtime" \
+            --output "$RUNNER_TEMP/hia-native-toolchain" \
+            --invocation "47239181793-1" \
+            --expected-sha256 "81cdf7a629ef29bfa6e3f2510a82c052d82be386ef4042a1362feb0fa8beec58"
+
+      - name: Download the complete native transport map and actual collector delta
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: hia-native-complete-transport-v1-6f91f697f1025281f428267b1a871d46bc71fdec-47239181793-1
+          path: ${{ runner.temp }}/hia-native-complete-transport/
+
+      - name: Download the original complete cold and native build backing
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: hia-native-build-6f91f697f1025281f428267b1a871d46bc71fdec-47239181793-1
+          path: ${{ runner.temp }}/hia-native-transport-backings/build/
+
+      - name: Download all eleven complete original native shard backings
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          pattern: hia-native-shard-6f91f697f1025281f428267b1a871d46bc71fdec-47239181793-1-*
+          path: ${{ runner.temp }}/hia-native-transport-backings/shards/
+          merge-multiple: false
+
+      - name: Restore every original evidence byte and mode before unchanged admission
+        run: |
+          python3 -I -B runtime/.github/scripts/hia_native_collector_transport.py restore \
+            --runtime-source "6f91f697f1025281f428267b1a871d46bc71fdec" \
+            --invocation "47239181793-1" \
+            --prepared-sha256 "2f0350629f5c91a614d5b2c96c3858503a790f386219c84d38c52a47c450b425" \
+            --native-sha256 "8874e133ecdfaa1fa6a49d6c64a0c8f21dc2cf37aba52df1261d039a5cbfb0c0" \
+            --expected-sha256 "ac9b7ef7a23b7e0912764f4817337b4dd1332f84cb6d1b75c0a0629aabbfc53c" \
+            --source "$RUNNER_TEMP/hia-native-complete-transport" \
+            --backings "$RUNNER_TEMP/hia-native-transport-backings" \
+            --output "$RUNNER_TEMP/hia-runtime-native" \
+            --report "$RUNNER_TEMP/hia-native-complete-transport-restored.json"
+
+      - name: Checkout the exact explicit continuation observer
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          path: observer
+          ref: ${{ github.sha }}
+          persist-credentials: false
+          sparse-checkout: .github/scripts/r8_original_successor
+
+      - name: Download the completed original collector values and owner receipts
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: hia-r8-original-reader-job900-a02ac3c02af21e49dd51cbb7d577b70fd86a5c38-47315807199-1
+          path: ${{ runner.temp }}/hia-original900-proof/
+
+      - name: Bind full private implementation and the seven immutable producer proofs
+        run: |
+          test "$(git -C observer rev-parse HEAD)" = "$GITHUB_SHA"
+          printf '%s\n' \
+            '485ade63bf986f406de2c2922f8b3d7260c07fea5b2b5322a05e86991563eaa9  observer/.github/scripts/r8_original_successor/continuation_control.py' \
+            'd78d7b4372a2d4cffabb1a6e301693ed0f6ae010f4c29e45a5db87d15b630874  observer/.github/scripts/r8_original_successor/continuation_identity.py' \
+            '3c4a36c0d87b900a46a20b19b3ba4d8b3ad868a06fc53baac663ad1910fbd5ab  observer/.github/scripts/r8_original_successor/batch_continuation_profile.py' \
+            '8245111808107ef8152356ca0a76445702d95c403b5c561fe26afd3fda2592ab  observer/.github/scripts/r8_original_successor/deployment-manifest.json' \
+            | sha256sum --check --strict
+          python3 -I -B observer/.github/scripts/r8_original_successor/continuation_control.py prepare \
+            --manifest "$GITHUB_WORKSPACE/observer/.github/scripts/r8_original_successor/deployment-manifest.json" \
+            --manifest-sha256 8245111808107ef8152356ca0a76445702d95c403b5c561fe26afd3fda2592ab \
+            --runtime "$GITHUB_WORKSPACE/runtime" \
+            --observer "$GITHUB_WORKSPACE/observer/.github/scripts/r8_original_successor" \
+            --reader "$RUNNER_TEMP/hia-original900-proof" \
+            --transport "$RUNNER_TEMP/hia-native-complete-transport" \
+            --control "$RUNNER_TEMP/hia-continuation-control" \
+            --proof "$RUNNER_TEMP/hia-continuation-proofs" \
+            --report "$RUNNER_TEMP/hia-continuation-deployment.json" \
+            --observed-checkout "$GITHUB_SHA"
+
+      - name: Execute every complete original recipe in this group
+        id: shard
+        env:
+          RUSTUP_TOOLCHAIN: 1.95.0
+          CONTINUATION_ACTIONS_TOKEN: ${{ github.token }}
+        run: |
+          rustup toolchain install 1.95.0 --profile minimal --component rustfmt
+          python3 -I -B "$RUNNER_TEMP/hia-continuation-control/hia_native_observer_pipeline.py" \
+            --profile hepta.runtime.current-source-observers.v2 --shell-real-os-profile hepta.runtime.shell-real-os-esrch.v1 \
+            --original-continuation-profile hepta.runtime.original-continuation.v1 \
+            --continuation-proof-root "$RUNNER_TEMP/hia-continuation-proofs" \
+            --continuation-job-name "Complete original batch group with explicit continuation" \
+            --continuation-checkout "$GITHUB_SHA" \
+            --source "$HIA_QUALIFICATION_SOURCE" --entry original -- \
+            "$HIA_QUALIFICATION_SOURCE"/scripts/hia_native_rust_pipeline.py shard \
+            --hepta "$GITHUB_WORKSPACE/compiler" \
+            --output "$RUNNER_TEMP/hia-runtime-native" \
+            --invocation "47239181793-1" \
+            --native-sha256 "8874e133ecdfaa1fa6a49d6c64a0c8f21dc2cf37aba52df1261d039a5cbfb0c0" \
+            --group "batch" \
+            --export "$RUNNER_TEMP/hia-original-shard" \
+            --rustc "$(rustup which --toolchain 1.95.0 rustc)" \
+            --github-output "$GITHUB_OUTPUT"
+
+      - name: Retain complete successful original process and corpus evidence
+        if: success()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: hia-original-shard-6f91f697f1025281f428267b1a871d46bc71fdec-47239181793-1-batch
+          path: ${{ runner.temp }}/hia-original-shard/
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 14
+          compression-level: 1
+
+      - name: Capture original failure bytes without live Cargo caches
+        if: ${{ always() && steps.shard.outcome != 'success' }}
+        run: |
+          python3 -I -B "$HIA_QUALIFICATION_SOURCE"/scripts/hia_native_failure_evidence.py \
+            --source "$RUNNER_TEMP/hia-runtime-native" \
+            --output "$RUNNER_TEMP/hia-original-diagnostics"
+
+      - name: Retain immutable original failure diagnostics
+        if: ${{ always() && steps.shard.outcome != 'success' }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: hia-original-diagnostics-6f91f697f1025281f428267b1a871d46bc71fdec-47239181793-1-batch-attempt-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/hia-original-diagnostics/
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 14
+          compression-level: 1
+
+      - name: Retain complete explicit continuation implementation and deployment receipt
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: hia-r8-explicit-continuation-batch-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/hia-continuation-deployment.json
+            ${{ runner.temp }}/hia-continuation-control/
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 14
+          compression-level: 1
+
+  original_bytes:
+    name: Complete original bytes group with explicit continuation
+    needs: transport
+    runs-on: ubuntu-24.04
+    # Complete immutable native admission and complete post-original evidence
+    # re-reads are additional work outside each recipe's unchanged deadline.
+    timeout-minutes: 45
+    outputs:
+      sha256: ${{ steps.shard.outputs.sha256 }}
+    steps:
+      - name: Install original filesystem syscall trace observer
+        if: ${{ 'bytes' == 'batch' || 'bytes' == 'config' }}
+        run: |
+          sudo apt-get update
+          sudo apt-get install --no-install-recommends -y strace
+
+      - name: Checkout exact runtime source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          path: runtime
+          ref: 6f91f697f1025281f428267b1a871d46bc71fdec
+          persist-credentials: false
+          sparse-checkout: |
+            native
+            scripts
+            authoring
+            runtime_support
+            src
+            vendor
+            tests/hia_native
+            tests/oracles
+            .github
+
+            tests
+            qualification
+            asm
+      - name: Download this invocation's complete prepared source
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: hia-native-prepared-source-6f91f697f1025281f428267b1a871d46bc71fdec-47239181793-1
+          path: ${{ runner.temp }}/hia-native-prepared-source/
+
+      - name: Verify every prepared source byte, mode and original source assertion
+        run: |
+          python3 -I -B runtime/.github/scripts/hia_native_prepare_transport.py restore \
+            --source "$GITHUB_WORKSPACE/runtime" \
+            --output "$RUNNER_TEMP/hia-historical-public58" \
+            --artifact "$RUNNER_TEMP/hia-native-prepared-source" \
+            --invocation "47239181793-1" \
+            --expected-sha256 "5845dbf1f45382cbb368bb3d7c112dbb692197ea07caa0316768b1198404d9df" \
+            --prepared-sha256 "2f0350629f5c91a614d5b2c96c3858503a790f386219c84d38c52a47c450b425"
+          printf 'HIA_QUALIFICATION_SOURCE=%s\n' "$RUNNER_TEMP/hia-historical-public58" >> "$GITHUB_ENV"
+
+      - name: Checkout pinned HIA compiler
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: TrillionniumFoundation/Hepta
+          path: compiler
+          ref: d3e2c90173cf733e42b299d0c4274df4b593a12f
+          persist-credentials: false
+
+      - name: Install pinned independent Python reference libraries
+        run: |
+          python3 -m venv "$RUNNER_TEMP/hia-native-python"
+          "$RUNNER_TEMP/hia-native-python/bin/python" -m pip install --only-binary=:all: \
+            -r "$HIA_QUALIFICATION_SOURCE"/tests/hia_native/python-reference-requirements.txt
+          echo "$RUNNER_TEMP/hia-native-python/bin" >> "$GITHUB_PATH"
+
+      - name: Verify exact source head
+        env:
+          EXPECTED_RUNTIME_SHA: 6f91f697f1025281f428267b1a871d46bc71fdec
+        run: test "$(git -C runtime rev-parse HEAD)" = "$EXPECTED_RUNTIME_SHA"
+
+
+      - name: Download the producer's exact binutils packages
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: hia-native-toolchain-6f91f697f1025281f428267b1a871d46bc71fdec-47239181793-1
+          path: ${{ runner.temp }}/hia-native-toolchain/
+
+      - name: Restore and verify every original assembler tool identity
+        run: |
+          python3 -I -B runtime/.github/scripts/hia_native_toolchain.py install \
+            --source "$GITHUB_WORKSPACE/runtime" \
+            --output "$RUNNER_TEMP/hia-native-toolchain" \
+            --invocation "47239181793-1" \
+            --expected-sha256 "81cdf7a629ef29bfa6e3f2510a82c052d82be386ef4042a1362feb0fa8beec58"
+
+      - name: Download the complete native transport map and actual collector delta
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: hia-native-complete-transport-v1-6f91f697f1025281f428267b1a871d46bc71fdec-47239181793-1
+          path: ${{ runner.temp }}/hia-native-complete-transport/
+
+      - name: Download the original complete cold and native build backing
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: hia-native-build-6f91f697f1025281f428267b1a871d46bc71fdec-47239181793-1
+          path: ${{ runner.temp }}/hia-native-transport-backings/build/
+
+      - name: Download all eleven complete original native shard backings
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          pattern: hia-native-shard-6f91f697f1025281f428267b1a871d46bc71fdec-47239181793-1-*
+          path: ${{ runner.temp }}/hia-native-transport-backings/shards/
+          merge-multiple: false
+
+      - name: Restore every original evidence byte and mode before unchanged admission
+        run: |
+          python3 -I -B runtime/.github/scripts/hia_native_collector_transport.py restore \
+            --runtime-source "6f91f697f1025281f428267b1a871d46bc71fdec" \
+            --invocation "47239181793-1" \
+            --prepared-sha256 "2f0350629f5c91a614d5b2c96c3858503a790f386219c84d38c52a47c450b425" \
+            --native-sha256 "8874e133ecdfaa1fa6a49d6c64a0c8f21dc2cf37aba52df1261d039a5cbfb0c0" \
+            --expected-sha256 "ac9b7ef7a23b7e0912764f4817337b4dd1332f84cb6d1b75c0a0629aabbfc53c" \
+            --source "$RUNNER_TEMP/hia-native-complete-transport" \
+            --backings "$RUNNER_TEMP/hia-native-transport-backings" \
+            --output "$RUNNER_TEMP/hia-runtime-native" \
+            --report "$RUNNER_TEMP/hia-native-complete-transport-restored.json"
+
+      - name: Checkout the exact explicit continuation observer
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          path: observer
+          ref: ${{ github.sha }}
+          persist-credentials: false
+          sparse-checkout: .github/scripts/r8_original_successor
+
+      - name: Download the completed original collector values and owner receipts
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: hia-r8-original-reader-job900-a02ac3c02af21e49dd51cbb7d577b70fd86a5c38-47315807199-1
+          path: ${{ runner.temp }}/hia-original900-proof/
+
+      - name: Bind full private implementation and the seven immutable producer proofs
+        run: |
+          test "$(git -C observer rev-parse HEAD)" = "$GITHUB_SHA"
+          printf '%s\n' \
+            '485ade63bf986f406de2c2922f8b3d7260c07fea5b2b5322a05e86991563eaa9  observer/.github/scripts/r8_original_successor/continuation_control.py' \
+            'd78d7b4372a2d4cffabb1a6e301693ed0f6ae010f4c29e45a5db87d15b630874  observer/.github/scripts/r8_original_successor/continuation_identity.py' \
+            '3c4a36c0d87b900a46a20b19b3ba4d8b3ad868a06fc53baac663ad1910fbd5ab  observer/.github/scripts/r8_original_successor/batch_continuation_profile.py' \
+            '8245111808107ef8152356ca0a76445702d95c403b5c561fe26afd3fda2592ab  observer/.github/scripts/r8_original_successor/deployment-manifest.json' \
+            | sha256sum --check --strict
+          python3 -I -B observer/.github/scripts/r8_original_successor/continuation_control.py prepare \
+            --manifest "$GITHUB_WORKSPACE/observer/.github/scripts/r8_original_successor/deployment-manifest.json" \
+            --manifest-sha256 8245111808107ef8152356ca0a76445702d95c403b5c561fe26afd3fda2592ab \
+            --runtime "$GITHUB_WORKSPACE/runtime" \
+            --observer "$GITHUB_WORKSPACE/observer/.github/scripts/r8_original_successor" \
+            --reader "$RUNNER_TEMP/hia-original900-proof" \
+            --transport "$RUNNER_TEMP/hia-native-complete-transport" \
+            --control "$RUNNER_TEMP/hia-continuation-control" \
+            --proof "$RUNNER_TEMP/hia-continuation-proofs" \
+            --report "$RUNNER_TEMP/hia-continuation-deployment.json" \
+            --observed-checkout "$GITHUB_SHA"
+
+      - name: Execute every complete original recipe in this group
+        id: shard
+        env:
+          RUSTUP_TOOLCHAIN: 1.95.0
+          CONTINUATION_ACTIONS_TOKEN: ${{ github.token }}
+        run: |
+          rustup toolchain install 1.95.0 --profile minimal --component rustfmt
+          python3 -I -B "$RUNNER_TEMP/hia-continuation-control/hia_native_observer_pipeline.py" \
+            --profile hepta.runtime.current-source-observers.v2 --shell-real-os-profile hepta.runtime.shell-real-os-esrch.v1 \
+            --original-continuation-profile hepta.runtime.original-continuation.v1 \
+            --continuation-proof-root "$RUNNER_TEMP/hia-continuation-proofs" \
+            --continuation-job-name "Complete original bytes group with explicit continuation" \
+            --continuation-checkout "$GITHUB_SHA" \
+            --source "$HIA_QUALIFICATION_SOURCE" --entry original -- \
+            "$HIA_QUALIFICATION_SOURCE"/scripts/hia_native_rust_pipeline.py shard \
+            --hepta "$GITHUB_WORKSPACE/compiler" \
+            --output "$RUNNER_TEMP/hia-runtime-native" \
+            --invocation "47239181793-1" \
+            --native-sha256 "8874e133ecdfaa1fa6a49d6c64a0c8f21dc2cf37aba52df1261d039a5cbfb0c0" \
+            --group "bytes" \
+            --export "$RUNNER_TEMP/hia-original-shard" \
+            --rustc "$(rustup which --toolchain 1.95.0 rustc)" \
+            --github-output "$GITHUB_OUTPUT"
+
+      - name: Retain complete successful original process and corpus evidence
+        if: success()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: hia-original-shard-6f91f697f1025281f428267b1a871d46bc71fdec-47239181793-1-bytes
+          path: ${{ runner.temp }}/hia-original-shard/
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 14
+          compression-level: 1
+
+      - name: Capture original failure bytes without live Cargo caches
+        if: ${{ always() && steps.shard.outcome != 'success' }}
+        run: |
+          python3 -I -B "$HIA_QUALIFICATION_SOURCE"/scripts/hia_native_failure_evidence.py \
+            --source "$RUNNER_TEMP/hia-runtime-native" \
+            --output "$RUNNER_TEMP/hia-original-diagnostics"
+
+      - name: Retain immutable original failure diagnostics
+        if: ${{ always() && steps.shard.outcome != 'success' }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: hia-original-diagnostics-6f91f697f1025281f428267b1a871d46bc71fdec-47239181793-1-bytes-attempt-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/hia-original-diagnostics/
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 14
+          compression-level: 1
+
+      - name: Retain complete explicit continuation implementation and deployment receipt
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: hia-r8-explicit-continuation-bytes-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/hia-continuation-deployment.json
+            ${{ runner.temp }}/hia-continuation-control/
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 14
+          compression-level: 1
+
+  qualify:
+    name: Complete original aggregate with explicit continuation profiles
+    needs: [archive_controls, transport, original_bytes, original_batch]
+    runs-on: ubuntu-24.04
+    # The final join reads all eight complete artifacts and repeats the full
+    # semantic evidence gates before and after the unchanged mutation controls.
+    timeout-minutes: 60
+    outputs:
+      aggregate_sha256: ${{ steps.handoff.outputs.aggregate_sha256 }}
+      aggregate_report_sha256: ${{ steps.handoff.outputs.aggregate_report_sha256 }}
+    steps:
+      - name: Checkout exact runtime source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          path: runtime
+          ref: 6f91f697f1025281f428267b1a871d46bc71fdec
+          persist-credentials: false
+          sparse-checkout: |
+            native
+            scripts
+            authoring
+            runtime_support
+            src
+            vendor
+            tests/hia_native
+            tests/oracles
+            .github
+
+            tests
+            qualification
+            asm
+      - name: Download this invocation's complete prepared source
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: hia-native-prepared-source-6f91f697f1025281f428267b1a871d46bc71fdec-47239181793-1
+          path: ${{ runner.temp }}/hia-native-prepared-source/
+
+      - name: Verify every prepared source byte, mode and original source assertion
+        run: |
+          python3 -I -B runtime/.github/scripts/hia_native_prepare_transport.py restore \
+            --source "$GITHUB_WORKSPACE/runtime" \
+            --output "$RUNNER_TEMP/hia-historical-public58" \
+            --artifact "$RUNNER_TEMP/hia-native-prepared-source" \
+            --invocation "47239181793-1" \
+            --expected-sha256 "5845dbf1f45382cbb368bb3d7c112dbb692197ea07caa0316768b1198404d9df" \
+            --prepared-sha256 "2f0350629f5c91a614d5b2c96c3858503a790f386219c84d38c52a47c450b425"
+          printf 'HIA_QUALIFICATION_SOURCE=%s\n' "$RUNNER_TEMP/hia-historical-public58" >> "$GITHUB_ENV"
+
+      - name: Checkout pinned HIA compiler
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: TrillionniumFoundation/Hepta
+          path: compiler
+          ref: d3e2c90173cf733e42b299d0c4274df4b593a12f
+          persist-credentials: false
+
+      - name: Install pinned independent Python reference libraries
+        run: |
+          python3 -m venv "$RUNNER_TEMP/hia-native-python"
+          "$RUNNER_TEMP/hia-native-python/bin/python" -m pip install --only-binary=:all: \
+            -r "$HIA_QUALIFICATION_SOURCE"/tests/hia_native/python-reference-requirements.txt
+          echo "$RUNNER_TEMP/hia-native-python/bin" >> "$GITHUB_PATH"
+
+      - name: Verify exact source head
+        env:
+          EXPECTED_RUNTIME_SHA: 6f91f697f1025281f428267b1a871d46bc71fdec
+        run: test "$(git -C runtime rev-parse HEAD)" = "$EXPECTED_RUNTIME_SHA"
+
+
+      - name: Download the producer's exact binutils packages
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: hia-native-toolchain-6f91f697f1025281f428267b1a871d46bc71fdec-47239181793-1
+          path: ${{ runner.temp }}/hia-native-toolchain/
+
+      - name: Restore and verify every original assembler tool identity
+        run: |
+          python3 -I -B runtime/.github/scripts/hia_native_toolchain.py install \
+            --source "$GITHUB_WORKSPACE/runtime" \
+            --output "$RUNNER_TEMP/hia-native-toolchain" \
+            --invocation "47239181793-1" \
+            --expected-sha256 "81cdf7a629ef29bfa6e3f2510a82c052d82be386ef4042a1362feb0fa8beec58"
+
+      - name: Download the complete native transport map and actual collector delta
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: hia-native-complete-transport-v1-6f91f697f1025281f428267b1a871d46bc71fdec-47239181793-1
+          path: ${{ runner.temp }}/hia-native-complete-transport/
+
+      - name: Download the original complete cold and native build backing
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: hia-native-build-6f91f697f1025281f428267b1a871d46bc71fdec-47239181793-1
+          path: ${{ runner.temp }}/hia-native-transport-backings/build/
+
+      - name: Download all eleven complete original native shard backings
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          pattern: hia-native-shard-6f91f697f1025281f428267b1a871d46bc71fdec-47239181793-1-*
+          path: ${{ runner.temp }}/hia-native-transport-backings/shards/
+          merge-multiple: false
+
+      - name: Restore every original evidence byte and mode before unchanged admission
+        run: |
+          python3 -I -B runtime/.github/scripts/hia_native_collector_transport.py restore \
+            --runtime-source "6f91f697f1025281f428267b1a871d46bc71fdec" \
+            --invocation "47239181793-1" \
+            --prepared-sha256 "2f0350629f5c91a614d5b2c96c3858503a790f386219c84d38c52a47c450b425" \
+            --native-sha256 "8874e133ecdfaa1fa6a49d6c64a0c8f21dc2cf37aba52df1261d039a5cbfb0c0" \
+            --expected-sha256 "ac9b7ef7a23b7e0912764f4817337b4dd1332f84cb6d1b75c0a0629aabbfc53c" \
+            --source "$RUNNER_TEMP/hia-native-complete-transport" \
+            --backings "$RUNNER_TEMP/hia-native-transport-backings" \
+            --output "$RUNNER_TEMP/hia-runtime-native" \
+            --report "$RUNNER_TEMP/hia-native-complete-transport-restored.json"
+
+      - name: Download every successful original group separately
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          pattern: hia-original-shard-6f91f697f1025281f428267b1a871d46bc71fdec-47239181793-1-*
+          path: ${{ runner.temp }}/hia-original-shards/
+          merge-multiple: false
+
+      - name: Checkout the exact explicit continuation observer
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          path: observer
+          ref: ${{ github.sha }}
+          persist-credentials: false
+          sparse-checkout: .github/scripts/r8_original_successor
+
+      - name: Download the completed original collector values and owner receipts
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: hia-r8-original-reader-job900-a02ac3c02af21e49dd51cbb7d577b70fd86a5c38-47315807199-1
+          path: ${{ runner.temp }}/hia-original900-proof/
+
+      - name: Bind full private implementation and the seven immutable producer proofs
+        run: |
+          test "$(git -C observer rev-parse HEAD)" = "$GITHUB_SHA"
+          printf '%s\n' \
+            '485ade63bf986f406de2c2922f8b3d7260c07fea5b2b5322a05e86991563eaa9  observer/.github/scripts/r8_original_successor/continuation_control.py' \
+            'd78d7b4372a2d4cffabb1a6e301693ed0f6ae010f4c29e45a5db87d15b630874  observer/.github/scripts/r8_original_successor/continuation_identity.py' \
+            '3c4a36c0d87b900a46a20b19b3ba4d8b3ad868a06fc53baac663ad1910fbd5ab  observer/.github/scripts/r8_original_successor/batch_continuation_profile.py' \
+            '8245111808107ef8152356ca0a76445702d95c403b5c561fe26afd3fda2592ab  observer/.github/scripts/r8_original_successor/deployment-manifest.json' \
+            | sha256sum --check --strict
+          python3 -I -B observer/.github/scripts/r8_original_successor/continuation_control.py prepare \
+            --manifest "$GITHUB_WORKSPACE/observer/.github/scripts/r8_original_successor/deployment-manifest.json" \
+            --manifest-sha256 8245111808107ef8152356ca0a76445702d95c403b5c561fe26afd3fda2592ab \
+            --runtime "$GITHUB_WORKSPACE/runtime" \
+            --observer "$GITHUB_WORKSPACE/observer/.github/scripts/r8_original_successor" \
+            --reader "$RUNNER_TEMP/hia-original900-proof" \
+            --transport "$RUNNER_TEMP/hia-native-complete-transport" \
+            --control "$RUNNER_TEMP/hia-continuation-control" \
+            --proof "$RUNNER_TEMP/hia-continuation-proofs" \
+            --report "$RUNNER_TEMP/hia-continuation-deployment.json" \
+            --observed-checkout "$GITHUB_SHA"
+
+      - name: Verify every original group and run quiescent evidence controls
+        id: collect
+        env:
+          RUSTUP_TOOLCHAIN: 1.95.0
+          CONTINUATION_ACTIONS_TOKEN: ${{ github.token }}
+        run: |
+          rustup toolchain install 1.95.0 --profile minimal --component rustfmt
+          python3 -I -B "$RUNNER_TEMP/hia-continuation-control/hia_native_observer_pipeline.py" \
+            --profile hepta.runtime.current-source-observers.v2 --shell-real-os-profile hepta.runtime.shell-real-os-esrch.v1 \
+            --original-continuation-profile hepta.runtime.original-continuation.v1 \
+            --continuation-proof-root "$RUNNER_TEMP/hia-continuation-proofs" \
+            --continuation-job-name "Complete original aggregate with explicit continuation profiles" \
+            --continuation-checkout "$GITHUB_SHA" \
+            --source "$HIA_QUALIFICATION_SOURCE" --entry original -- \
+            "$HIA_QUALIFICATION_SOURCE"/scripts/hia_native_rust_pipeline.py collect \
+            --hepta "$GITHUB_WORKSPACE/compiler" \
+            --output "$RUNNER_TEMP/hia-runtime-native" \
+            --invocation "47239181793-1" \
+            --native-sha256 "8874e133ecdfaa1fa6a49d6c64a0c8f21dc2cf37aba52df1261d039a5cbfb0c0" \
+            --shards "$RUNNER_TEMP/hia-original-shards" \
+            --shard-sha256 "bytes=${{ needs.original_bytes.outputs.sha256 }}" \
+            --shard-sha256 "state=754430630dad81a47be6fdc8e754c8f56e79a8ae59b63554488a8060ff44388d" \
+            --shard-sha256 "services=44a570a1e4cf4ceadc27ecc282f329da58f690ecf444c9cebd0214668de1ca62" \
+            --shard-sha256 "json=c6edeeb02ba4072478acb54fe34570c768baed31f7d0891748990b3eb28f8303" \
+            --shard-sha256 "config=61ad8bac76327b85714bbbd8181d002a28b558721f92bd5b811e5e7df90f99bf" \
+            --shard-sha256 "system=070237bf87454acd7574d9b410192481c0ab59632a59eab1ce7a130db4180c4b" \
+            --shard-sha256 "batch=${{ needs.original_batch.outputs.sha256 }}" \
+            --shard-sha256 "storage=8b94d791a205feeb12b2196d4e786e59fbdda1e51191a1170abdbbf8f1cf2265"
+
+      - name: Reject altered filesystem phase evidence
+        run: |
+          timeout --signal=KILL 180 python3 -I -B "$HIA_QUALIFICATION_SOURCE"/tests/hia_native/filesystem_parity/qualify_pipeline.py \
+            --repo "$HIA_QUALIFICATION_SOURCE" \
+            --output "$RUNNER_TEMP/hia-runtime-native" \
+            --report "$RUNNER_TEMP/hia-runtime-native/result.json" \
+            --controls "$RUNNER_TEMP/hia-runtime-native/filesystem-parity/pipeline-controls" \
+            > "$RUNNER_TEMP/hia-runtime-native/filesystem-parity/pipeline-controls.stdout" \
+            2> "$RUNNER_TEMP/hia-runtime-native/filesystem-parity/pipeline-controls.stderr"
+
+      - name: Reject altered configuration and regex evidence
+        id: regex
+        run: |
+          timeout --signal=KILL 180 python3 -I -B "$HIA_QUALIFICATION_SOURCE"/tests/hia_native/check_regex_evidence.py \
+            --repo "$HIA_QUALIFICATION_SOURCE" \
+            --output "$RUNNER_TEMP/hia-runtime-native" \
+            --report "$RUNNER_TEMP/hia-runtime-native/result.json" \
+            --receipt "$RUNNER_TEMP/hia-runtime-native/regex-evidence-controls.json" \
+            > "$RUNNER_TEMP/hia-runtime-native/regex-evidence-controls.stdout" \
+            2> "$RUNNER_TEMP/hia-runtime-native/regex-evidence-controls.stderr"
+
+      - name: Retain the exact completed original aggregate for the installed identity boundary
+        id: handoff
+        run: |
+          python3 -I -B "$RUNNER_TEMP/hia-continuation-control/continuation_control.py" export-aggregate \
+            --output "$RUNNER_TEMP/hia-runtime-native" \
+            --destination "$RUNNER_TEMP/hia-continuation-aggregate-handoff" \
+            --github-output "$GITHUB_OUTPUT"
+
+      - name: Transport complete aggregate report and independent continuation receipt
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: hia-r8-original-aggregate-handoff-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/hia-continuation-aggregate-handoff/
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 14
+          compression-level: 1
+
+      - name: Archive complete evidence with original Unix fixture names
+        if: success()
+        run: |
+          python3 -I -B runtime/.github/scripts/hia_native_archive.py \
+            --retention-source "$HIA_QUALIFICATION_SOURCE" \
+            --source "$RUNNER_TEMP/hia-runtime-native" \
+            --output "$RUNNER_TEMP/hia-native-complete-evidence"
+
+      - name: Retain complete aggregate, originals and immutable shard receipts
+        if: success()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: hia-runtime-native-6f91f697f1025281f428267b1a871d46bc71fdec-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/hia-native-complete-evidence/
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 14
+          compression-level: 1
+
+      - name: Stage failure diagnostics and archive untouched fixtures
+        if: failure()
+        run: |
+          python3 -I -B runtime/.github/scripts/hia_native_archive.py \
+            --retention-source "$HIA_QUALIFICATION_SOURCE" \
+            --source "$RUNNER_TEMP/hia-runtime-native" \
+            --output "$RUNNER_TEMP/hia-native-failure-evidence"
+
+      - name: Retain failure diagnostics and archive, including incomplete archives
+        if: failure()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: hia-native-failure-6f91f697f1025281f428267b1a871d46bc71fdec-${{ github.run_attempt }}-aggregate
+          path: ${{ runner.temp }}/hia-native-failure-evidence/
+          if-no-files-found: error
+          retention-days: 14
+          compression-level: 1
+
+
+      - name: Retain complete explicit continuation implementation and deployment receipt
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: hia-r8-explicit-continuation-aggregate-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/hia-continuation-deployment.json
+            ${{ runner.temp }}/hia-continuation-control/
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 14
+          compression-level: 1
+
+  current_installed:
+    name: Fresh current installed consumers with explicit continuation
+    needs: [transport, qualify]
+    runs-on: ubuntu-24.04
+    # This is a new aggregate ceiling, not the historical common 90-minute gate.
+    # The 330-minute wrapper reserves time for complete original 120s retention.
+    # Every cold/stage/installation/114-pair/79-case/RPC deadline stays unchanged.
+    timeout-minutes: 360
+    steps:
+      - name: Checkout exact admitted Runtime and control source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          path: runtime
+          ref: 6f91f697f1025281f428267b1a871d46bc71fdec
+          persist-credentials: false
+      - name: Checkout actual distribution D and sole parent F
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: TrillionniumFoundation/Hepta
+          path: hepta
+          ref: fc526f913dc38bbeca037711df48863363449f92
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Restore this attempt's exact source admission
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: hia-current-source-6f91f697f1025281f428267b1a871d46bc71fdec-47239181793-1
+          path: ${{ runner.temp }}/hia-current-source
+      - name: Prepare independent complete outcome directories
+        run: |
+          set -euo pipefail
+          umask 022
+          mkdir -p "$RUNNER_TEMP/hia-current-stage"
+      - name: Use the current consumer's original Python profile
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.14'
+      - name: Install original external qualification dependencies and OpenSSH
+        id: dependencies
+        run: |
+          set -euo pipefail
+          curl --fail --location --retry 3 --output "$RUNNER_TEMP/hia-llvm.asc" https://apt.llvm.org/llvm-snapshot.gpg.key
+          fingerprint=$(gpg --show-keys --with-colons "$RUNNER_TEMP/hia-llvm.asc" | awk -F: '$1 == "fpr" { print $10; exit }')
+          test "$fingerprint" = 6084F3CF814B57C1CF12EFD515CF4D18AF4F7421
+          sudo install -m 0644 "$RUNNER_TEMP/hia-llvm.asc" /usr/share/keyrings/hia-llvm.asc
+          printf '%s\n' 'deb [arch=amd64 signed-by=/usr/share/keyrings/hia-llvm.asc] https://apt.llvm.org/noble/ llvm-toolchain-noble-20 main' | sudo tee /etc/apt/sources.list.d/hia-llvm20.list
+          sudo apt-get update
+          sudo apt-get install -y binutils gcc clang-20 libclang-rt-20-dev strace openssh-server zstd
+          printf 'CLANG=/usr/bin/clang-20\nHEPTA_CLANG=/usr/bin/clang-20\n' >> "$GITHUB_ENV"
+          python -m pip install setuptools==78.1.1 wheel==0.46.3 z3-solver==4.15.4.0 jsonschema==4.26.0
+          python --version > "$RUNNER_TEMP/hia-current-stage/python.txt"
+          /usr/bin/clang-20 --version > "$RUNNER_TEMP/hia-current-stage/clang.txt"
+          /usr/bin/ld --version > "$RUNNER_TEMP/hia-current-stage/ld.txt"
+          python -m pip freeze --all > "$RUNNER_TEMP/hia-current-stage/python-packages.txt"
+      - name: Re-admit all actual files on this execution host
+        run: |
+          set -euo pipefail
+          python -I -B runtime/.github/scripts/hia_current_native_ci.py admit \
+            --control-source "$GITHUB_WORKSPACE/runtime" --runtime-source "$GITHUB_WORKSPACE/runtime" \
+            --hepta "$GITHUB_WORKSPACE/hepta" --selection "$RUNNER_TEMP/hia-current-source/selection.json" \
+            --output "$RUNNER_TEMP/hia-current-stage/execution-admission.json"
+      - name: Build the actual selected Runtime validator with pinned Rust
+        id: build
+        working-directory: runtime
+        run: |
+          set -euo pipefail
+          umask 022
+          rustup toolchain install 1.95.0 --profile minimal
+          rustc +1.95.0 --version > "$RUNNER_TEMP/hia-current-stage/rustc.txt"
+          cargo +1.95.0 --version > "$RUNNER_TEMP/hia-current-stage/cargo.txt"
+          cargo +1.95.0 build --locked --all-features --bin hepta-runtime 2>&1 | tee "$RUNNER_TEMP/hia-current-stage/runtime-build.log"
+          install -m 0500 target/debug/hepta-runtime "$RUNNER_TEMP/hia-current-stage/hepta-runtime"
+          cmp target/debug/hepta-runtime "$RUNNER_TEMP/hia-current-stage/hepta-runtime"
+          sha256sum "$RUNNER_TEMP/hia-current-stage/hepta-runtime" > "$RUNNER_TEMP/hia-current-stage/runtime-binary.sha256"
+      - name: Prove corrected operator policies and retain original actual refusals
+        id: operator_config
+        env:
+          RUNTIME_SOURCE: 6f91f697f1025281f428267b1a871d46bc71fdec
+        run: |
+          set -euo pipefail
+          image_sha=$(sha256sum "$RUNNER_TEMP/hia-current-stage/hepta-runtime" | cut -d' ' -f1)
+          python -I -B runtime/tests/check_hia_operator_acceptance_config.py \
+            --runtime-source "$GITHUB_WORKSPACE/runtime" --expected-runtime-source "$RUNTIME_SOURCE" \
+            --runtime "$RUNNER_TEMP/hia-current-stage/hepta-runtime" --runtime-sha256 "$image_sha" \
+            --output "$RUNNER_TEMP/hia-current-stage/operator-config-controls"
+      - name: Download the completed original native seal and complete transport map
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: hia-native-complete-transport-v1-6f91f697f1025281f428267b1a871d46bc71fdec-47239181793-1
+          path: ${{ runner.temp }}/hia-native-complete-transport/
+
+      - name: Download the successful current aggregate's exact full result
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: hia-r8-original-aggregate-handoff-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/hia-continuation-aggregate-handoff/
+
+      - name: Checkout the exact explicit continuation observer
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          path: observer
+          ref: ${{ github.sha }}
+          persist-credentials: false
+          sparse-checkout: .github/scripts/r8_original_successor
+
+      - name: Download the completed original collector values and owner receipts
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: hia-r8-original-reader-job900-a02ac3c02af21e49dd51cbb7d577b70fd86a5c38-47315807199-1
+          path: ${{ runner.temp }}/hia-original900-proof/
+
+      - name: Bind full private implementation and the seven immutable producer proofs
+        run: |
+          test "$(git -C observer rev-parse HEAD)" = "$GITHUB_SHA"
+          printf '%s\n' \
+            '485ade63bf986f406de2c2922f8b3d7260c07fea5b2b5322a05e86991563eaa9  observer/.github/scripts/r8_original_successor/continuation_control.py' \
+            'd78d7b4372a2d4cffabb1a6e301693ed0f6ae010f4c29e45a5db87d15b630874  observer/.github/scripts/r8_original_successor/continuation_identity.py' \
+            '3c4a36c0d87b900a46a20b19b3ba4d8b3ad868a06fc53baac663ad1910fbd5ab  observer/.github/scripts/r8_original_successor/batch_continuation_profile.py' \
+            '8245111808107ef8152356ca0a76445702d95c403b5c561fe26afd3fda2592ab  observer/.github/scripts/r8_original_successor/deployment-manifest.json' \
+            | sha256sum --check --strict
+          python3 -I -B observer/.github/scripts/r8_original_successor/continuation_control.py prepare \
+            --manifest "$GITHUB_WORKSPACE/observer/.github/scripts/r8_original_successor/deployment-manifest.json" \
+            --manifest-sha256 8245111808107ef8152356ca0a76445702d95c403b5c561fe26afd3fda2592ab \
+            --runtime "$GITHUB_WORKSPACE/runtime" \
+            --observer "$GITHUB_WORKSPACE/observer/.github/scripts/r8_original_successor" \
+            --reader "$RUNNER_TEMP/hia-original900-proof" \
+            --transport "$RUNNER_TEMP/hia-native-complete-transport" \
+            --control "$RUNNER_TEMP/hia-continuation-control" \
+            --proof "$RUNNER_TEMP/hia-continuation-proofs" \
+            --report "$RUNNER_TEMP/hia-continuation-deployment.json" \
+            --observed-checkout "$GITHUB_SHA"
+
+      - name: Run fresh current distribution and both original installed consumers on one SSH owner
+        id: installed
+        env:
+          RUNTIME_SOURCE: 6f91f697f1025281f428267b1a871d46bc71fdec
+          ORIGINAL_INVOCATION: 47239181793-1
+          ORIGINAL_PREPARED: 2f0350629f5c91a614d5b2c96c3858503a790f386219c84d38c52a47c450b425
+          ORIGINAL_SOURCE: 5845dbf1f45382cbb368bb3d7c112dbb692197ea07caa0316768b1198404d9df
+          ORIGINAL_TOOLCHAIN: 81cdf7a629ef29bfa6e3f2510a82c052d82be386ef4042a1362feb0fa8beec58
+          ORIGINAL_NATIVE: 8874e133ecdfaa1fa6a49d6c64a0c8f21dc2cf37aba52df1261d039a5cbfb0c0
+          CONTINUATION_ACTIONS_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          python -I -B "$RUNNER_TEMP/hia-continuation-control/hia_native_installed_continuation.py" \
+            --profile hepta.runtime.installed-original-continuation.v1 \
+            --runtime-source "$GITHUB_WORKSPACE/runtime" \
+            --proof-root "$RUNNER_TEMP/hia-continuation-proofs" \
+            --native-root "$RUNNER_TEMP/hia-native-complete-transport/payload" \
+            --aggregate-root "$RUNNER_TEMP/hia-continuation-aggregate-handoff" \
+            --aggregate-sha256 "${{ needs.qualify.outputs.aggregate_sha256 }}" \
+            --report-sha256 "${{ needs.qualify.outputs.aggregate_report_sha256 }}" \
+            --job-name "Fresh current installed consumers with explicit continuation" \
+            --observed-checkout "$GITHUB_SHA" \
+            --private "$RUNNER_TEMP/hia-installed-continuation-private" \
+            -- "$GITHUB_WORKSPACE/runtime/.github/scripts/hia_current_native_run.py" \
+            --control-source "$GITHUB_WORKSPACE/runtime" --runtime-source "$GITHUB_WORKSPACE/runtime" \
+            --hepta "$GITHUB_WORKSPACE/hepta" --expected-runtime-source "$RUNTIME_SOURCE" \
+            --selection "$RUNNER_TEMP/hia-current-source/selection.json" \
+            --admission "$RUNNER_TEMP/hia-current-stage/execution-admission.json" \
+            --invocation "$ORIGINAL_INVOCATION" --prepared-sha256 "$ORIGINAL_PREPARED" \
+            --prepared-source-sha256 "$ORIGINAL_SOURCE" --toolchain-sha256 "$ORIGINAL_TOOLCHAIN" \
+            --native-sha256 "$ORIGINAL_NATIVE" --allow-disposable-sshd \
+            --ssh-private "$RUNNER_TEMP/hia-current-ssh-private" \
+            --output "$RUNNER_TEMP/hia-current-native-execution" \
+            > "$RUNNER_TEMP/hia-current-stage/current-installed.stdout" \
+            2> "$RUNNER_TEMP/hia-current-stage/current-installed.stderr"
+      - name: Retain complete current execution through the original full Unix archive owner
+        if: ${{ always() && steps.installed.outcome != 'skipped' }}
+        id: archive
+        run: |
+          python -I -B runtime/.github/scripts/hia_native_archive.py \
+            --retention-source "$GITHUB_WORKSPACE/runtime" \
+            --source "$RUNNER_TEMP/hia-current-native-execution" \
+            --output "$RUNNER_TEMP/hia-current-native-archive"
+      - name: Record actual step outcomes including every skipped gate
+        if: always()
+        env:
+          STEP_OUTCOMES: ${{ toJSON(steps) }}
+          RUNTIME_SOURCE: 6f91f697f1025281f428267b1a871d46bc71fdec
+          HEPTA_SOURCE: f407afdc6c19bc08ad8d87441ebac761e1fffa55
+          HEPTA_DISTRIBUTION: fc526f913dc38bbeca037711df48863363449f92
+        run: |
+          python -I -B - <<'PY'
+          import json, os
+          from pathlib import Path
+          output=Path(os.environ['RUNNER_TEMP'])/'hia-current-stage'
+          output.mkdir(exist_ok=True)
+          value={'schema':'hepta.runtime.current-native-ci-step-outcomes.v1',
+                 'runtime_source':os.environ['RUNTIME_SOURCE'],'hepta_source':os.environ['HEPTA_SOURCE'],
+                 'hepta_distribution':os.environ['HEPTA_DISTRIBUTION'],
+                 'steps':json.loads(os.environ['STEP_OUTCOMES']),
+                 'historical_common_90_minute_gate_changed':False,'qualification_inherited':False}
+          path=output/'step-outcomes.json'
+          with path.open('x') as stream:
+              json.dump(value,stream,sort_keys=True,indent=2);stream.write('\n');stream.flush();os.fsync(stream.fileno())
+          PY
+      - name: Retain complete execution archive and original capture outcomes
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: hia-current-installed-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/hia-current-stage/
+            ${{ runner.temp }}/hia-current-native-archive/
+            ${{ runner.temp }}/hia-continuation-deployment.json
+            ${{ runner.temp }}/hia-continuation-control/
+            ${{ runner.temp }}/hia-installed-continuation-private/
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 14
+          compression-level: 1
+
+  continuation_summary:
+    name: Retain exact completed producer and actual continuation results
+    needs: ["transport_controls", "transport", "archive_controls", "original_bytes", "original_batch", "qualify", "current_installed"]
+    if: always()
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          path: observer
+          persist-credentials: false
+          sparse-checkout: .github/scripts/r8_original_successor
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          path: runtime
+          ref: 6f91f697f1025281f428267b1a871d46bc71fdec
+          persist-credentials: false
+          sparse-checkout: .github
+      - name: Verify read-only summary source
+        run: |
+          printf '%s\n' 'cd9102aa451ca348ded74a6b772971583ddc678437ab7d59006cd677018b55bb  observer/.github/scripts/r8_original_successor/observe_continuation.py' | sha256sum --check --strict
+          test "$(git -C runtime rev-parse HEAD)" = 6f91f697f1025281f428267b1a871d46bc71fdec
+      - name: Read complete actual attempt job inventory and retain both earlier run outcomes
+        env:
+          GH_TOKEN: ${{ github.token }}
+          HIA_CURRENT_NEEDS: ${{ toJSON(needs) }}
+          HIA_CURRENT_SUMMARY_OUTPUT: ${{ runner.temp }}/hia-r8-continuation-summary
+          R8_RUNTIME_SOURCE: ${{ github.workspace }}/runtime
+        run: python3 -I -B observer/.github/scripts/r8_original_successor/observe_continuation.py
+      - name: Retain complete continuation inventory including skipped gates
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: hia-r8-continuation-summary-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/hia-r8-continuation-summary/
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 14
