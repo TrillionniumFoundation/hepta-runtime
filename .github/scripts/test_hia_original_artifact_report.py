@@ -1,0 +1,127 @@
+"""Offline refusal controls; never execute downloaded artifact members."""
+import hashlib
+import importlib.util
+import io
+import json
+from pathlib import Path
+import stat
+import tempfile
+from types import SimpleNamespace
+import unittest
+import warnings
+import zipfile
+
+
+path = Path(__file__).with_name("hia_original_artifact_report.py")
+spec = importlib.util.spec_from_file_location("original_artifact_report", path)
+reader = importlib.util.module_from_spec(spec)
+exec(compile(path.read_bytes(), str(path), "exec", dont_inherit=True), reader.__dict__)
+
+
+def archive_bytes(entries):
+    value = io.BytesIO()
+    with warnings.catch_warnings(), zipfile.ZipFile(value, "w", compression=zipfile.ZIP_STORED) as archive:
+        warnings.simplefilter("ignore", UserWarning)
+        for name, raw in entries:
+            archive.writestr(name, raw)
+    return value.getvalue()
+
+
+class OriginalArtifactControls(unittest.TestCase):
+    def test_full_stream_refuses_digest_truncation_and_extra_bytes(self):
+        raw = b"complete-original-zip"
+        digest = hashlib.sha256(raw).hexdigest()
+        for supplied, size, expected in ((raw[:-1], len(raw), digest),
+                                         (raw + b"x", len(raw), digest),
+                                         (raw, len(raw), "0" * 64)):
+            with self.subTest(size=size, supplied=len(supplied), expected=expected):
+                with self.assertRaises(ValueError):
+                    reader.copy_verified(io.BytesIO(supplied), io.BytesIO(), size, expected)
+
+    def test_complete_stream_has_bounded_memory_and_preserves_every_byte(self):
+        raw = bytes(range(256)) * 9000
+        class Observed(io.BytesIO):
+            sizes = []
+            def read(self, size=-1):
+                self.sizes.append(size)
+                return super().read(size)
+        source, destination = Observed(raw), io.BytesIO()
+        expected = hashlib.sha256(raw).hexdigest()
+        self.assertEqual(reader.copy_verified(source, destination, len(raw), expected),
+                         {"bytes": len(raw), "sha256": expected})
+        self.assertEqual(destination.read(), raw)
+        self.assertTrue(all(0 < size <= reader.CHUNK_BYTES for size in source.sizes))
+
+    def test_original_hold_is_copied_unchanged_and_code_is_not_executed(self):
+        original = b'{"status":"HOLD","error":{"message":"original native failure"}}\n'
+        raw = archive_bytes([(reader.ROOT_REPORT, original),
+                             ("hia-current-rust-native/execute.py", b"raise AssertionError('must not execute')")])
+        with tempfile.TemporaryDirectory() as directory:
+            output = Path(directory)
+            records = reader.export_reports(io.BytesIO(raw), output)
+            self.assertEqual(len(records), 1)
+            self.assertEqual((output / records[0]["output"]).read_bytes(), original)
+            self.assertEqual(records[0]["sha256"], hashlib.sha256(original).hexdigest())
+            self.assertEqual(records[0]["original_name"], reader.ROOT_REPORT)
+
+    def test_selected_member_crc_corruption_is_refused(self):
+        original = b"unmodified original report payload"
+        raw = archive_bytes([(reader.ROOT_REPORT, original)])
+        position = raw.index(original)
+        corrupt = raw[:position] + b"X" + raw[position + 1:]
+        with tempfile.TemporaryDirectory() as directory:
+            with self.assertRaises(zipfile.BadZipFile):
+                reader.export_reports(io.BytesIO(corrupt), Path(directory))
+
+    def test_duplicate_traversal_and_symlink_members_are_refused(self):
+        symlink = zipfile.ZipInfo("hia-current-rust-native/link")
+        symlink.create_system = 3
+        symlink.external_attr = (stat.S_IFLNK | 0o777) << 16
+        cases = [(reader.ROOT_REPORT, b"duplicate"), ("../escape", b"data"),
+                 ("/absolute", b"data"), ("folder\\report.json", b"data"),
+                 (symlink, b"target")]
+        for entry in cases:
+            with self.subTest(name=str(entry[0])):
+                raw = archive_bytes([(reader.ROOT_REPORT, b"{}"), entry])
+                with zipfile.ZipFile(io.BytesIO(raw)) as archive:
+                    with self.assertRaises(ValueError):
+                        reader.report_members(archive)
+
+    def test_nested_success_cannot_replace_missing_original_outer_report(self):
+        raw = archive_bytes([("hia-current-rust-native/native/report.json", b'{"status":"PASS"}')])
+        with zipfile.ZipFile(io.BytesIO(raw)) as archive:
+            with self.assertRaisesRegex(ValueError, "outer report is absent"):
+                reader.report_members(archive)
+
+    def test_report_byte_bounds_are_checked_before_extraction(self):
+        info = zipfile.ZipInfo(reader.ROOT_REPORT)
+        info.file_size = reader.MEMBER_BYTES + 1
+        info.CRC = 0
+        class Inventory:
+            def infolist(self):
+                return [info]
+        with self.assertRaisesRegex(ValueError, "member byte bound"):
+            reader.report_members(Inventory())
+
+    def test_original_artifact_run_head_size_and_digest_are_bound(self):
+        args = SimpleNamespace(artifact=123, expected_run=456, expected_head="a" * 40,
+                               expected_size=100, expected_sha256="b" * 64)
+        original = {"id": 123, "expired": False, "workflow_run": {"id": 456, "head_sha": "a" * 40},
+                    "size_in_bytes": 100, "digest": "sha256:" + "b" * 64}
+        self.assertEqual(reader.verify_metadata(json.dumps(original).encode(), args), original)
+        for field, value in (("id", 124), ("expired", True), ("size_in_bytes", 99),
+                             ("digest", "sha256:" + "c" * 64),
+                             ("workflow_run", {"id": 456, "head_sha": "c" * 40}),
+                             ("workflow_run", {"id": 457, "head_sha": "a" * 40})):
+            with self.subTest(field=field, value=value):
+                with self.assertRaises(ValueError):
+                    reader.verify_metadata(json.dumps({**original, field: value}).encode(), args)
+
+    def test_ambiguous_and_nonfinite_metadata_are_refused(self):
+        for raw in (b'{"id":123,"id":456}', b'{"id":NaN}', b'{"id":Infinity}'):
+            with self.subTest(raw=raw), self.assertRaises(ValueError):
+                reader.strict_json(raw)
+
+
+if __name__ == "__main__":
+    unittest.main(verbosity=2)

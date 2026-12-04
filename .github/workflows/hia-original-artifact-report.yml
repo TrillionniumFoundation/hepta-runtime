@@ -1,0 +1,49 @@
+name: Read original Rust native campaign reports
+
+on:
+  push:
+    branches: ['audit/hia-original-artifact-report-20261204-b97a4df5']
+    paths:
+      - '.github/scripts/hia_original_artifact_report.py'
+      - '.github/scripts/test_hia_original_artifact_report.py'
+      - '.github/workflows/hia-original-artifact-report.yml'
+  workflow_dispatch:
+
+permissions:
+  actions: read
+  contents: read
+
+jobs:
+  original-reports:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Checkout the exact read-only observer
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+          sparse-checkout: .github/scripts
+      - name: Verify stream and original report refusal controls
+        run: python3 -I -B .github/scripts/test_hia_original_artifact_report.py
+      - name: Hash the complete original ZIP and export bounded original reports
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          python3 -I -B .github/scripts/hia_original_artifact_report.py \
+            --repository TrillionniumFoundation/hepta-runtime \
+            --artifact 15857842852 \
+            --expected-run 47337595887 \
+            --expected-head 0a7727ea05da105dc13269b87c437d8f38c682f3 \
+            --expected-size 3013470386 \
+            --expected-sha256 63acacaca4ccc34015141e8eaaf940503d960c6c0845ff6d1bfa3cb8b8c81160 \
+            --output "$RUNNER_TEMP/hia-original-report-readback"
+      - name: Preserve original reports and independent readback
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: hia-original-rust-native-reports-${{ github.sha }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/hia-original-report-readback/
+          if-no-files-found: error
+          compression-level: 1
+          retention-days: 14

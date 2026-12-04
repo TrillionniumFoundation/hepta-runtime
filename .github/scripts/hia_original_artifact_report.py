@@ -1,0 +1,219 @@
+"""Read an immutable original Actions ZIP and export bounded original reports.
+
+The entire compressed archive is streamed once into a temporary file and checked
+against its caller-pinned byte count and SHA-256 before any member is exported.
+No artifact code, native job or original request is executed by this reader.
+"""
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import os
+from pathlib import Path
+import re
+import shutil
+import stat
+import tempfile
+import urllib.error
+import urllib.parse
+import urllib.request
+import zipfile
+
+
+CHUNK_BYTES = 1024 * 1024
+MEMBER_BYTES = 16 * 1024 * 1024
+TOTAL_SELECTED_BYTES = 128 * 1024 * 1024
+MAX_SELECTED_MEMBERS = 128
+ROOT_REPORT = "hia-current-rust-native/report.json"
+
+
+def require(condition, message):
+    if not condition:
+        raise ValueError(message)
+
+
+def encoded(value):
+    return (json.dumps(value, indent=2, sort_keys=True, allow_nan=False) + "\n").encode()
+
+
+def strict_json(raw):
+    def pairs(items):
+        result = {}
+        for key, value in items:
+            require(key not in result, "duplicate JSON key")
+            result[key] = value
+        return result
+    def constant(_value):
+        raise ValueError("nonfinite JSON")
+    return json.loads(raw, object_pairs_hook=pairs, parse_constant=constant)
+
+
+def copy_verified(source, destination, expected_size, expected_sha256):
+    require(type(expected_size) is int and expected_size > 0, "invalid archive byte bound")
+    require(re.fullmatch(r"[0-9a-f]{64}", expected_sha256) is not None, "invalid archive SHA-256")
+    digest, count = hashlib.sha256(), 0
+    while part := source.read(min(CHUNK_BYTES, expected_size - count + 1)):
+        count += len(part)
+        require(count <= expected_size, "original archive exceeds pinned byte count")
+        digest.update(part)
+        destination.write(part)
+    require(count == expected_size, "original archive is truncated")
+    require(digest.hexdigest() == expected_sha256, "original archive SHA-256 differs")
+    destination.flush()
+    destination.seek(0)
+    return {"bytes": count, "sha256": digest.hexdigest()}
+
+
+def verify_metadata(raw, args):
+    value = strict_json(raw)
+    require(value.get("id") == args.artifact and value.get("expired") is False,
+            "original artifact identity or expiration differs")
+    require(value.get("workflow_run", {}).get("id") == args.expected_run
+            and value["workflow_run"].get("head_sha") == args.expected_head,
+            "original artifact run or source head differs")
+    require(value.get("size_in_bytes") == args.expected_size
+            and value.get("digest") == "sha256:" + args.expected_sha256,
+            "original artifact byte or digest metadata differs")
+    return value
+
+
+def report_members(archive):
+    members = archive.infolist()
+    require(len(members) <= 100000, "archive directory exceeds reader bound")
+    names = [row.filename for row in members]
+    require(len(names) == len(set(names)), "duplicate ZIP member")
+    index = []
+    for row in members:
+        name = row.filename
+        require(len(name) <= 4096 and not name.startswith(("/", "\\"))
+                and "\\" not in name and all(part not in ("", ".", "..")
+                for part in name.rstrip("/").split("/")), "unsafe ZIP member name")
+        mode = row.external_attr >> 16
+        require(not stat.S_ISLNK(mode), "ZIP symlink is not admissible")
+        index.append({"name": name, "bytes": row.file_size,
+                      "compressed_bytes": row.compress_size, "zip_crc32": f"{row.CRC:08x}"})
+    require(ROOT_REPORT in names, "original outer report is absent")
+    basenames = {"report.json", "result.json", "manifest.json", "final-cold.json",
+                 "distribution.json", "process-owner.receipt", "download-pins.json"}
+    chosen = [row for row in members if not row.is_dir()
+              and row.filename.startswith(("hia-current-rust-native/", "hia-rust-release-input/"))
+              and "/private/" not in row.filename and "/source/" not in row.filename
+              and "/source-export/" not in row.filename and "/source-rebuild/" not in row.filename
+              and row.filename.rsplit("/", 1)[-1] in basenames]
+    require(len(chosen) <= MAX_SELECTED_MEMBERS, "selected report count exceeds reader bound")
+    require(all(row.file_size <= MEMBER_BYTES and row.compress_size <= MEMBER_BYTES for row in chosen),
+            "selected original report exceeds member byte bound")
+    require(sum(row.file_size for row in chosen) <= TOTAL_SELECTED_BYTES,
+            "selected original reports exceed aggregate byte bound")
+    return index, chosen
+
+
+def export_reports(source, output):
+    with zipfile.ZipFile(source) as archive:
+        index, chosen = report_members(archive)
+        (output / "central-directory.json").write_bytes(encoded(index))
+        selected = output / "selected"
+        selected.mkdir(mode=0o700)
+        records = []
+        for position, info in enumerate(chosen):
+            target = selected / (f"{position:03d}-" + info.filename.rsplit("/", 1)[-1])
+            count, digest = 0, hashlib.sha256()
+            with archive.open(info) as original, target.open("xb") as result:
+                while part := original.read(65536):
+                    count += len(part)
+                    require(count <= MEMBER_BYTES, "selected original member grew")
+                    digest.update(part)
+                    result.write(part)
+            # Reading to EOF also validates the original member's ZIP CRC.
+            require(count == info.file_size, "selected original member length differs")
+            records.append({"original_name": info.filename, "output": str(target.relative_to(output)),
+                            "bytes": count, "sha256": digest.hexdigest(),
+                            "zip_crc32": f"{info.CRC:08x}"})
+        return records
+
+
+class NoRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, request, response, code, message, headers, newurl):
+        return None
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--repository", required=True)
+    for name in ("artifact", "expected-run", "expected-size"):
+        parser.add_argument("--" + name, type=int, required=True)
+    parser.add_argument("--expected-head", required=True)
+    parser.add_argument("--expected-sha256", required=True)
+    parser.add_argument("--output", type=Path, required=True)
+    args = parser.parse_args(argv)
+    require(re.fullmatch(r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+", args.repository) is not None,
+            "invalid repository")
+    require(re.fullmatch(r"[0-9a-f]{40}", args.expected_head) is not None, "invalid source head")
+    require(0 < args.expected_size <= 8 * 1024**3, "archive exceeds explicit eight-GiB reader bound")
+    token = os.environ.get("GITHUB_TOKEN")
+    require(bool(token), "Actions read token is required")
+    output = args.output.absolute()
+    output.mkdir(mode=0o700, parents=False, exist_ok=False)
+    report = {"schema": "hepta.original-artifact-report-readback.v1", "status": "READ_FAILED",
+              "repository": args.repository, "artifact_id": args.artifact,
+              "run_id": args.expected_run, "source_head": args.expected_head,
+              "whole_zip_digest_verified": False, "native_calls": 0,
+              "original_requests_replayed": 0, "business_result_reclassified": False}
+    endpoint = f"https://api.github.com/repos/{args.repository}/actions/artifacts/{args.artifact}"
+    opener = urllib.request.build_opener(NoRedirect())
+    headers = {"Authorization": "Bearer " + token, "Accept": "application/vnd.github+json",
+               "X-GitHub-Api-Version": "2022-11-28", "User-Agent": "hia-original-report-reader"}
+
+    def metadata():
+        with opener.open(urllib.request.Request(endpoint, headers=headers), timeout=30) as response:
+            require(response.status == 200, "artifact metadata status differs")
+            raw = response.read(1024 * 1024 + 1)
+        require(len(raw) <= 1024 * 1024, "artifact metadata exceeds bound")
+        verify_metadata(raw, args)
+        return raw
+
+    try:
+        original_metadata = metadata()
+        (output / "artifact-metadata.json").write_bytes(original_metadata)
+        try:
+            response = opener.open(urllib.request.Request(endpoint + "/zip", headers=headers), timeout=30)
+        except urllib.error.HTTPError as redirect:
+            require(redirect.code in (301, 302, 303, 307, 308), "artifact redirect was refused")
+            location = redirect.headers.get("Location", "")
+        else:
+            response.close()
+            raise ValueError("expected signed artifact redirect")
+        parsed = urllib.parse.urlsplit(location)
+        require(parsed.scheme == "https" and parsed.hostname and not parsed.username and not parsed.password,
+                "invalid artifact blob location")
+        temporary_root = Path(os.environ.get("RUNNER_TEMP", tempfile.gettempdir()))
+        require(shutil.disk_usage(temporary_root).free >= args.expected_size + 256 * 1024**2,
+                "insufficient scratch space for the pinned original archive")
+        # TemporaryFile is never part of the uploaded directory and is removed
+        # on success or refusal. The GitHub token is not forwarded to this URL.
+        with tempfile.TemporaryFile(dir=temporary_root) as archive:
+            with urllib.request.urlopen(location, timeout=60) as original:
+                require(original.status == 200, "original archive HTTP status differs")
+                if original.headers.get("Content-Length") is not None:
+                    require(int(original.headers["Content-Length"]) == args.expected_size,
+                            "original archive HTTP byte count differs")
+                report["archive"] = copy_verified(original, archive, args.expected_size, args.expected_sha256)
+            report["whole_zip_digest_verified"] = True
+            report["selected_members"] = export_reports(archive, output)
+        after_metadata = metadata()
+        (output / "artifact-metadata-after.json").write_bytes(after_metadata)
+        report["metadata_before_sha256"] = hashlib.sha256(original_metadata).hexdigest()
+        report["metadata_after_sha256"] = hashlib.sha256(after_metadata).hexdigest()
+        report["status"] = "READ_COMPLETE"
+    except Exception as error:
+        report["error"] = {"type": type(error).__name__, "message": str(error)[:1000]}
+        raise
+    finally:
+        (output / "readback.json").write_bytes(encoded(report))
+        print(json.dumps({key: report[key] for key in ("status", "artifact_id", "whole_zip_digest_verified",
+                                                     "native_calls", "original_requests_replayed")}))
+
+
+if __name__ == "__main__":
+    main()
