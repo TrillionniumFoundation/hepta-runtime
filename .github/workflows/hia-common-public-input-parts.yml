@@ -1,0 +1,81 @@
+name: HIA original public input artifact parts
+
+on:
+  push:
+    branches:
+      - evidence/hia-original-public-input-parts-20261204-b1359
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  original-artifact-readback:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - name: Checkout only the fixed data observer
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Select the original observer interpreter
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.12.14'
+      - name: Exercise finite original ZIP and tar refusal controls
+        run: python -I -B .github/scripts/test_hia_common_public_input_parts.py
+      - name: Read the exact original public artifact and split complete ZIP bytes
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python -I -B .github/scripts/hia_common_public_input_parts.py
+      - name: Retain exact original ZIP part 0
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: hia-original-public-input-15848378444-part-00
+          path: ${{ runner.temp }}/hia-public-input-parts/part-00/
+          if-no-files-found: error
+          retention-days: 14
+          compression-level: 0
+      - name: Retain exact original ZIP part 1
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: hia-original-public-input-15848378444-part-01
+          path: ${{ runner.temp }}/hia-public-input-parts/part-01/
+          if-no-files-found: error
+          retention-days: 14
+          compression-level: 0
+      - name: Retain exact original ZIP part 2
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: hia-original-public-input-15848378444-part-02
+          path: ${{ runner.temp }}/hia-public-input-parts/part-02/
+          if-no-files-found: error
+          retention-days: 14
+          compression-level: 0
+      - name: Retain exact original ZIP part 3
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: hia-original-public-input-15848378444-part-03
+          path: ${{ runner.temp }}/hia-public-input-parts/part-03/
+          if-no-files-found: error
+          retention-days: 14
+          compression-level: 0
+      - name: Retain exact original ZIP part 4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: hia-original-public-input-15848378444-part-04
+          path: ${{ runner.temp }}/hia-public-input-parts/part-04/
+          if-no-files-found: error
+          retention-days: 14
+          compression-level: 0
+      - name: Retain original metadata and actual data readback
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: hia-original-public-input-15848378444-readback
+          path: ${{ runner.temp }}/hia-public-input-parts/metadata/
+          if-no-files-found: error
+          retention-days: 14
+          compression-level: 0
