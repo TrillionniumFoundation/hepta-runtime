@@ -1,7 +1,9 @@
 """Native component qualification for an explicit bounded workload environment.
 
-Four original pinned seed ELFs perform all compilation and ELF packing. The
-old launcher must reproduce the entire previously observed original image.
+Four original pinned seed ELFs bootstrap the original selfhost compiler and
+perform ELF packing. Native self-compilation must reproduce the complete
+retained B1/B2/B3 image before that compiler builds either launcher. The old
+launcher must reproduce the entire previously observed original image.
 The new image then runs the eleven original controls and declared opt-in
 controls through the unchanged entry and terminal roles, with full strace.
 This does not qualify a complete cold release, Worker installation or MCP.
@@ -38,6 +40,7 @@ SOURCE_PATHS = (
     'examples/hia_bootstrap/seed_word_backend.hepta',
     'examples/hia_bootstrap/seed_div_word_backend.hepta',
     'examples/hia_bootstrap/seed_backend_filter_packer.hepta',
+    'examples/hia_bootstrap/selfhost.hepta',
     'examples/hia_bootstrap/job_launch.hepta',
     'examples/hia_bootstrap/job_launch_json.hepta',
     'examples/hia_bootstrap/job_launch_packer.hepta',
@@ -254,11 +257,14 @@ def compile_launchers(original_root, current_root, original_sources, current_sou
 
     seeds = CapturedSeeds(original_root, original_root / 'native/bootstrap/linux-x86_64/bin', output / 'seeds')
     flat_cache, compiled = {}, {}
+    compiler_path = None
+    compiler_fixed_point = None
 
     def compile_source(label, raw):
         digest = sha256(raw).hexdigest()
         if digest not in flat_cache:
-            flat_cache[digest] = seeds.compile(raw, 'div-word')
+            assert compiler_path is not None
+            flat_cache[digest] = seeds.invoke(compiler_path, raw)
         flat = flat_cache[digest]
         assert 0 < len(flat) <= 1 << 20
         create(output / (label + '.flat'), flat)
@@ -267,6 +273,40 @@ def compile_launchers(original_root, current_root, original_sources, current_sou
 
     try:
         boot = 'examples/hia_bootstrap/'
+        selfhost = original_sources[boot + 'selfhost.hepta']
+        assert current_sources[boot + 'selfhost.hepta'] == selfhost
+        # The published members use the selfhost emitter, not the independent
+        # seed backend's different machine encoding. All bootstrap compilation
+        # and filter packing remain native; no hosted emitter supplies bytes.
+        seeds.backend('word')
+        predecessor = seeds.compile(selfhost, 'v1')
+        create(output / 'selfhost-B0.flat', predecessor)
+        compiled['selfhost-B0'] = {'source': pin(selfhost), 'image': pin(predecessor)}
+        generations = []
+        expected = (641344, 'acb6478d1a466d17210611c5fcbbd5aeec3109b0813e917f0bb5c8419f3c33a9')
+        for label in ('B1', 'B2', 'B3'):
+            packed = seeds.invoke(seeds.profiles['seed-packer'],
+                                  b'HIAFLT01' + struct.pack('<Q', len(predecessor)) + predecessor)
+            compiler_path = output / ('selfhost-for-' + label)
+            create(compiler_path, packed, 0o500)
+            successor = seeds.invoke(compiler_path, selfhost)
+            assert (len(successor), sha256(successor).hexdigest()) == expected, label
+            if generations:
+                assert successor == predecessor
+            create(output / ('selfhost-' + label + '.flat'), successor)
+            row = {'generation': label, 'source': pin(selfhost),
+                   'predecessor': pin(predecessor), 'executed_filter': pin(packed),
+                   'image': pin(successor)}
+            generations.append(row)
+            compiled['selfhost-' + label] = {'source': pin(selfhost), 'image': pin(successor)}
+            predecessor = successor
+        packed = seeds.invoke(seeds.profiles['seed-packer'],
+                              b'HIAFLT01' + struct.pack('<Q', len(predecessor)) + predecessor)
+        compiler_path = output / 'selfhost-B3-compiler'
+        create(compiler_path, packed, 0o500)
+        compiler_fixed_point = {'generations': generations, 'actual_compiler': pin(predecessor),
+            'actual_compiler_filter': pin(packed), 'retained_complete_image_matches': True,
+            'complete_cold_qualification_claimed': False}
         for name in ('job_launch_json', 'sha256_stream', 'job_launch_packer'):
             path = boot + name + '.hepta'
             assert original_sources[path] == current_sources[path], path
@@ -295,12 +335,14 @@ def compile_launchers(original_root, current_root, original_sources, current_sou
         assert launchers['original'] == read(original.ARTIFACT / 'roles/hia-job-launch')[0]
         assert launchers['explicit'] != launchers['original']
         return launchers, {'compiled': compiled, 'calls': calls,
+                           'compiler_fixed_point': compiler_fixed_point,
                            'original_complete_elf_reproduced': True,
                            'all_machine_emission_and_packing_native': True,
                            'python_machine_emitter_used': False}
     finally:
         seeds.save()
         create(output / 'CONSTRUCTION.json', wire({'compiled': compiled, 'calls': calls,
+                'compiler_fixed_point': compiler_fixed_point,
                 'scope': 'native component construction only; no complete cold or release admission'}))
 
 

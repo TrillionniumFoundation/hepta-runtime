@@ -1,0 +1,47 @@
+{
+  "all_top_level_functions_and_classes_except_compile_launchers_ast_equal": true,
+  "files": [
+    {
+      "bytes": 31046,
+      "path": "tests/hia_explicit_entry_environment.py",
+      "prior_bytes": 28428,
+      "prior_sha256": "126cbe270b8092ffbefab078b34950a3e9b6185c73694f8dd6cdd99242e08e7e",
+      "sha256": "7ad3df49284518894ae019158d052813ebf6f55baa1c4e31f15681c413442a0f"
+    },
+    {
+      "bytes": 5770,
+      "path": ".github/workflows/hia-explicit-entry-environment.yml",
+      "sha256": "9f07ba9d2a500bcd6d6bcaae63b466d1ca3d7dcf8064ed56a0ce2cc6451ed0b5"
+    }
+  ],
+  "findings": [],
+  "original_failed_attempt_retained": true,
+  "passed": true,
+  "reviewed_delta": [
+    "All construction invocations use the original CapturedSeeds.invoke, remaining original deadline and 30 second per compiler cap.",
+    "Original four seed images construct B0; B1, B2 and B3 all match the complete pinned 641344 byte acb6478d1a466d17210611c5fcbbd5aeec3109b0813e917f0bb5c8419f3c33a9 output.",
+    "B2 and B3 are additionally compared byte for byte to their predecessors. The actual B3 compiler is then used for each launch input.",
+    "Old launcher retains its exact 600557 byte / b174 whole image comparison and comparison with the original physical artifact.",
+    "The eleven retained and nineteen explicit environment cases, ownership, readback and 120 plus 3 absolute budget bodies are unchanged.",
+    "Workflow changes only its named candidate branch and adds the unchanged selfhost source to both explicitly captured source lists."
+  ],
+  "reviewer": "root independent source review",
+  "schema": "hepta.hia.explicit-environment-selfhost-constructor-review.v1",
+  "scope": "Source delta and unchanged gate review only; no actual native outcome independently claimed by this review.",
+  "unchanged_functions": [
+    "admit",
+    "captured",
+    "child",
+    "create",
+    "explicit_cases",
+    "git",
+    "main",
+    "pin",
+    "read",
+    "remaining",
+    "run_case",
+    "stamp",
+    "wire"
+  ],
+  "whole_cold_or_release_qualification_granted": false
+}
