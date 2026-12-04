@@ -1,0 +1,570 @@
+# Copyright 2026 Muvon Un Limited
+# Copyright 2026 TrillionniumFoundation
+# SPDX-License-Identifier: Apache-2.0
+"""Construct a complete reviewed product relation and execute original controls.
+
+This is a source-only author/observer, not a native qualification. The original
+assertions and their internal budgets remain unchanged. The reviewed fixture
+and consumer successors have explicit whole-file inverse records. The enclosing
+observer has a 300-second budget and 60 seconds per original module.
+"""
+from __future__ import annotations
+from pathlib import Path
+import argparse
+import ast
+import base64
+import copy
+import difflib
+import gzip
+import hashlib
+import importlib.util
+import json
+import os
+import platform
+import re
+import signal
+import stat
+import subprocess
+import sys
+import tarfile
+import time
+import traceback
+
+INPUT = None  # Replaced only by the complete frozen D20 input before execution.
+MAP = ".github/scripts/hia_runtime_fusion_source_relation.json"
+READER = ".github/scripts/hia_native_prepare.py"
+TEST = ".github/scripts/test_hia_native_prepare.py"
+TRANSPORT = ".github/scripts/test_hia_native_prepare_transport.py"
+PAGE_READER = ".github/scripts/hia_fusion_relation_pages.py"
+INTEGRATION = ".github/scripts/test_hia_fusion_relation_integration.py"
+
+
+def require(value, reason):
+    if not value:
+        raise ValueError(reason)
+
+
+def encoded(value):
+    return (json.dumps(value, sort_keys=True, indent=2, ensure_ascii=True) + "\n").encode()
+
+
+def pin(raw):
+    return {"bytes": len(raw), "sha256": hashlib.sha256(raw).hexdigest(),
+            "git_blob": hashlib.sha1(b"blob " + str(len(raw)).encode() + b"\0" + raw).hexdigest()}
+
+
+def stamp(s):
+    return (s.st_dev, s.st_ino, s.st_mode, s.st_uid, s.st_gid, s.st_nlink,
+            s.st_size, s.st_mtime_ns, s.st_ctime_ns)
+
+
+def read(path):
+    path = Path(path).absolute()
+    require(path.resolve(strict=True) == path, "ordinary canonical input required")
+    descriptors = []
+    directory = os.open("/", os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
+    descriptors.append(directory)
+    try:
+        for part in path.parts[1:-1]:
+            child = os.open(part, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW, dir_fd=directory)
+            descriptors.append(child)
+            require(stat.S_ISDIR(os.fstat(child).st_mode), "ordinary ancestor directory required")
+            directory = child
+        named = os.stat(path.name, dir_fd=directory, follow_symlinks=False)
+        fd = os.open(path.name, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK, dir_fd=directory)
+        with os.fdopen(fd, "rb") as stream:
+            before = os.fstat(stream.fileno())
+            require(stat.S_ISREG(before.st_mode) and before.st_nlink == 1
+                    and stamp(before) == stamp(named), "ordinary single-link source required")
+            raw = stream.read()
+            require(len(raw) == before.st_size and stamp(os.fstat(stream.fileno())) == stamp(before)
+                    and stamp(os.stat(path.name, dir_fd=directory, follow_symlinks=False)) == stamp(before),
+                    "complete held source read changed")
+        for index, child in enumerate(descriptors[1:], 1):
+            parent = descriptors[index - 1]
+            name = path.parts[index]
+            current = os.stat(name, dir_fd=parent, follow_symlinks=False)
+            held = os.fstat(child)
+            require(stat.S_ISDIR(current.st_mode)
+                    and (held.st_dev, held.st_ino) == (current.st_dev, current.st_ino),
+                    "ancestor binding changed")
+        return raw, stat.S_IMODE(before.st_mode)
+    finally:
+        for descriptor in reversed(descriptors):
+            os.close(descriptor)
+
+
+def put(path, raw, *, replace=False):
+    path = Path(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    flags = os.O_WRONLY | os.O_CREAT | os.O_NOFOLLOW | (os.O_TRUNC if replace else os.O_EXCL)
+    descriptor = os.open(path, flags, 0o644)
+    with os.fdopen(descriptor, "wb") as stream:
+        stream.write(raw)
+        stream.flush()
+        os.fsync(stream.fileno())
+    os.chmod(path, 0o644, follow_symlinks=False)
+    require(read(path) == (raw, 0o644), "authored full bytes or mode differ")
+
+
+def snapshot(root):
+    result = {}
+    for path in sorted(root.rglob("*")):
+        require(not path.is_symlink(), "source snapshot refuses symlink")
+        if path.is_file():
+            raw, mode = read(path)
+            result[path.relative_to(root).as_posix()] = dict(pin(raw), mode=mode)
+        else:
+            require(path.is_dir(), "source snapshot refuses special entry")
+    return result
+
+
+def git(root, *argv):
+    return subprocess.check_output(["git", "--no-replace-objects", "-C", str(root), *argv],
+        env=dict(os.environ, GIT_OPTIONAL_LOCKS="0", GIT_NO_LAZY_FETCH="1"), timeout=30)
+
+
+def tree(root, expected_commit, expected_tree):
+    require(git(root, "rev-parse", "HEAD").decode().strip() == expected_commit
+            and git(root, "rev-parse", "HEAD^{tree}").decode().strip() == expected_tree,
+            "checkout Git identity differs")
+    values = {}
+    for row in git(root, "ls-tree", "-r", "-z", "HEAD").split(b"\0"):
+        if not row:
+            continue
+        left, name = row.split(b"\t", 1)
+        mode, kind, blob = left.decode().split()
+        require(kind == "blob", "complete tree ordinary blob required")
+        values[name.decode()] = {"git_blob": blob, "mode": int(mode, 8) & 0o777}
+    return values
+
+
+def load_module(path, name):
+    raw, _ = read(path)
+    module = importlib.util.module_from_spec(importlib.util.spec_from_file_location(name, path))
+    module.__file__ = str(path)
+    exec(compile(raw, str(path), "exec"), module.__dict__)
+    return module
+
+
+def replace_assignment(text, name, value):
+    matches = [n for n in ast.parse(text).body if isinstance(n, ast.Assign)
+               and any(isinstance(t, ast.Name) and t.id == name for t in n.targets)]
+    require(len(matches) == 1, "unique exact assignment required: " + name)
+    lines = text.splitlines(keepends=True)
+    node = matches[0]
+    lines[node.lineno - 1:node.end_lineno] = [name + " = " + repr(value) + "\n"]
+    return "".join(lines)
+
+
+def assignment_value(text, name):
+    return next(ast.literal_eval(n.value) for n in ast.parse(text).body
+                if isinstance(n, ast.Assign)
+                and any(isinstance(t, ast.Name) and t.id == name for t in n.targets))
+
+
+def replace_exact(text, changes):
+    records = []
+    for before, after in changes:
+        count = text.count(before)
+        require(count > 0 and before != after, "missing exact substitution")
+        text = text.replace(before, after)
+        records.append({"before": before, "after": after, "occurrences": count})
+    return text, records
+
+
+def ast_equal(left, right):
+    return ast.dump(ast.parse(left), include_attributes=False) == ast.dump(ast.parse(right), include_attributes=False)
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--base", type=Path, required=True)
+    parser.add_argument("--product", type=Path, required=True)
+    parser.add_argument("--output", type=Path, required=True)
+    args = parser.parse_args()
+    require(isinstance(INPUT, dict) and INPUT.get("schema") == "hepta.runtime.r9-d20-final-relation-author-input.v1",
+            "complete frozen D20 source input is required; a template is not executable qualification")
+    require(sys.flags.isolated and sys.dont_write_bytecode and not sys.flags.optimize,
+            "isolated unoptimized observer required")
+    require(platform.system() == "Linux", "original pidfd controls require Linux")
+    base, product, output = args.base.absolute(), args.product.absolute(), args.output.absolute()
+    require(base.resolve(strict=True) == base and product.resolve(strict=True) == product
+            and not output.exists(), "fresh owned output required")
+    os.umask(0o022)
+    output.mkdir(mode=0o700)
+    start = time.monotonic()
+    deadline = start + 300
+    result = {"schema": "hepta.runtime.r9-d20-final-source-relation-controls.v1",
+              "status": "HOLD", "input": INPUT,
+              "observer_outer_seconds": 300, "observer_module_seconds": 60,
+              "original_temporary_observer_byte_identity_claimed": False,
+              "original_test_internal_budgets_or_assertions_changed": False,
+              "rust_or_native_executed": False, "production_activated": False,
+              "whole_reader_qualified": False, "python": sys.version,
+              "platform": platform.platform(), "groups": []}
+    derived = {}
+
+    def remaining():
+        left = deadline - time.monotonic()
+        require(left > 0, "new source observer original absolute 300-second limit exceeded")
+        return left
+
+    def save():
+        put(output / "report.json", encoded(result), replace=(output / "report.json").exists())
+
+    def run_module(root, name, expected, label, extra=()):
+        remaining()
+        argv = [sys.executable, "-I", "-B", str(root / name), "-v", *extra]
+        before = time.monotonic()
+        proc = subprocess.Popen(argv, cwd=root, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                                start_new_session=True)
+        timed_out = False
+        try:
+            out, err = proc.communicate(timeout=min(60, remaining()))
+        except subprocess.TimeoutExpired:
+            timed_out = True
+            if proc.poll() is None and os.getpgid(proc.pid) == proc.pid:
+                os.killpg(proc.pid, signal.SIGKILL)
+            out, err = proc.communicate(timeout=min(3, max(0.001, deadline - time.monotonic())))
+        finally:
+            if proc.stdout:
+                proc.stdout.close()
+            if proc.stderr:
+                proc.stderr.close()
+        seconds = time.monotonic() - before
+        put(output / (label + ".stdout"), out)
+        put(output / (label + ".stderr"), err)
+        text = err.decode("utf-8", "strict")
+        cases = re.findall(r"^(test_[A-Za-z0-9_]+ \([^\r\n]+\)) \.\.\. ok$", text, re.M)
+        summaries = re.findall(r"^Ran (\d+) tests? in [0-9.]+s$", text, re.M)
+        ok = (proc.returncode == 0 and not timed_out and summaries == [str(expected)]
+              and text.rstrip().endswith("OK") and len(cases) == len(set(cases)) == expected)
+        group = {"label": label, "argv": argv, "expected_tests": expected,
+                 "exit_code": proc.returncode, "timed_out": timed_out,
+                 "seconds": seconds, "actual_unique_ok": len(set(cases)), "cases": cases,
+                 "stdout": pin(out), "stderr": pin(err), "pass": ok}
+        result["groups"].append(group)
+        save()
+        require(ok, "complete original module refused: " + label)
+        remaining()
+
+    try:
+        original_tree = tree(base, INPUT["base_commit"], INPUT["base_tree"])
+        product_tree = tree(product, INPUT["product_commit"], INPUT["product_tree"])
+        source = output / "source"
+        source.mkdir()
+        original_inputs = {}
+        for name in INPUT["base_names"]:
+            raw, mode = read(base / name)
+            require(original_tree[name] == {"git_blob": pin(raw)["git_blob"], "mode": mode}
+                    and mode == 0o644, "base full Git bytes/mode differ: " + name)
+            original_inputs[name] = dict(pin(raw), mode=mode)
+            put(source / name, raw)
+        old_reader_raw = read(source / READER)[0]
+        old_test_raw = read(source / TEST)[0]
+        old_transport = read(source / TRANSPORT)[0]
+        successor = INPUT["functional_consumer_successor"]
+        require(pin(old_reader_raw) == successor["before"],
+                "exact pre-successor whole consumer differs")
+        functional_reader, functional_substitutions = replace_exact(
+            old_reader_raw.decode(), successor["exact_edits"])
+        require(pin(functional_reader.encode()) == successor["after"],
+                "exact reviewed functional successor whole file differs")
+        recovered_functional = functional_reader
+        for previous, current in reversed(successor["exact_edits"]):
+            require(recovered_functional.count(current) == 1,
+                    "functional successor inverse count differs")
+            recovered_functional = recovered_functional.replace(current, previous)
+        require(recovered_functional.encode() == old_reader_raw,
+                "complete functional successor inverse differs")
+        result["functional_consumer_successor"] = dict(
+            successor, exact_forward_and_inverse_equal=True,
+            identity_constants_derived_separately=True,
+            metadata_only_change=False, inherited_reviewed_R7_to_R8_functional_change=True,
+            new_functional_consumer_change_relative_to_R8=False)
+        previous_r8 = INPUT["previous_r8_final_consumer"]
+        reconstructed_r8 = functional_reader
+        for name, value in previous_r8["assignments"].items():
+            if name == "FUSION_RELATION_PAGE_PATHS":
+                value = tuple(value)
+            reconstructed_r8 = replace_assignment(reconstructed_r8, name, value)
+        reconstructed_r8, _ = replace_exact(reconstructed_r8, previous_r8["reader_changes"])
+        require(pin(reconstructed_r8.encode()) == previous_r8["reader_pin"],
+                "the complete final R8 consumer functionality was not inherited")
+        result["complete_previous_R8_consumer_reproduced"] = previous_r8["reader_pin"]
+        reader = load_module(source / READER, "before_exact_r7_prepare")
+        logical_raw, old_receipt = reader.fusion_relation_payload(source)
+        old = json.loads(logical_raw)
+        require(reader.pin(read(source / MAP)[0]) == INPUT["old_map_index_pin"]
+                and old_receipt["logical_relation"] == INPUT["old_logical_pin"]
+                and old["current_product_source_commit"] == INPUT["old_product_commit"]
+                and old["current_product_source_tree"] == INPUT["old_product_tree"]
+                and old["native_input_commit"] == INPUT["native_commit"]
+                and len(old["files"]) == 126,
+                "exact prior full relation binding differs")
+        old_bytes = {name: read(source / name)[0] for name in old["files"]}
+        for name, row in old["files"].items():
+            require(dict(pin(old_bytes[name]), mode=0o644) == row["current"],
+                    "complete base source/map preimage differs: " + name)
+        overlay_names = set()
+        for row in INPUT["overlay"]:
+            name = row["path"]
+            raw, mode = read(product / name)
+            require(mode == 0o644 and pin(raw)["git_blob"] == row["git_blob"]
+                    and product_tree[name] == {"git_blob": row["git_blob"], "mode": mode},
+                    "product full Git bytes/mode differ: " + name)
+            put(source / name, raw, replace=(source / name).exists())
+            overlay_names.add(name)
+        require(len(overlay_names) == 27, "exact reviewed R8 product, eight race fixes, new ledger and D20 tuple product paths required")
+        rows, unchanged = {}, []
+        for compared in INPUT["native_comparison"]:
+            name = compared["path"]
+            current, mode = read(source / name)
+            current_pin = dict(pin(current), mode=mode)
+            require(current_pin["git_blob"] == compared["git_blob"] and mode == 0o644,
+                    "fresh Git native comparison/current bytes differ: " + name)
+            prior = old["files"].get(name)
+            if prior is not None:
+                restored = reader.fusion_replay(old_bytes[name], prior["native_to_current_edits"], reverse=True)
+                native = restored if prior["native"] is not None else None
+                native_pin = dict(pin(native), mode=0o644) if native is not None else None
+                require(native_pin == prior["native"] and restored == (native or b""),
+                        "complete original native byte inverse differs: " + name)
+            elif name in INPUT["new_native_preimages"]:
+                require(compared["status"] == "modified" and name in original_tree,
+                        "newly mapped original native member must already exist")
+                native, native_mode = read(base / name)
+                native_pin = dict(pin(native), mode=native_mode)
+                require(native_pin == INPUT["new_native_preimages"][name]
+                        and original_tree[name] == {
+                            "git_blob": native_pin["git_blob"], "mode": native_mode},
+                        "complete fresh native preimage and original base Git binding differ")
+            else:
+                require(compared["status"] == "added" and name not in original_tree,
+                        "new native absence must be explicit")
+                native = native_pin = None
+            if prior is not None and current_pin == prior["current"]:
+                row = copy.deepcopy(prior)
+                unchanged.append(name)
+            else:
+                left = (native or b"").decode().splitlines(keepends=True)
+                right = current.decode().splitlines(keepends=True)
+                edits = [{"native_lines": [a, b], "current_lines": [c, d],
+                          "native_text": "".join(left[a:b]), "current_text": "".join(right[c:d])}
+                         for kind, a, b, c, d in difflib.SequenceMatcher(a=left, b=right, autojunk=False).get_opcodes()
+                         if kind != "equal"]
+                row = {"current": current_pin, "native": native_pin,
+                       "selected_by_original_historical_domain":
+                           name in reader.ROOT_FILES or name.split("/", 1)[0] in reader.DIRECTORIES,
+                       "native_to_current_edits": edits}
+            require(reader.fusion_replay(current, row["native_to_current_edits"], reverse=True) == (native or b"")
+                    and reader.fusion_replay(native or b"", row["native_to_current_edits"], reverse=False) == current,
+                    "full native/current bidirectional replay differs: " + name)
+            rows[name] = row
+        selected = sorted(name for name, row in rows.items() if row["selected_by_original_historical_domain"])
+        excluded = sorted(set(rows) - set(selected))
+        deleted = sorted(name for name in selected if rows[name]["native"] is None)
+        require(len(rows) == 136 and len(selected) == 128 and len(deleted) == 60
+                and len(unchanged) == 109 and len(excluded) == 8
+                and excluded == sorted(reader.FUSION_DOCS)
+                and set(rows) - set(unchanged) == overlay_names,
+                "complete new source relation cardinality/domain differs")
+        mapping = dict(old, current_product_source_commit=INPUT["product_commit"],
+                       current_product_source_tree=INPUT["product_tree"], files=rows)
+        pages = load_module(source / PAGE_READER, "exact_original_pages_author")
+        require(dict(pin(read(source / PAGE_READER)[0]), mode=0o644) == INPUT["page_reader_pin"],
+                "original complete page helper changed")
+        index_raw, physical, logical_pin = pages.paginate(mapping)
+        require(len(physical) == 2 and len(index_raw) <= 1 << 20
+                and all(len(raw) <= 1 << 20 for raw in physical.values()),
+                "original physical one-MiB bounds exceeded")
+        put(source / MAP, index_raw, replace=True)
+        for name, raw in physical.items():
+            put(source / name, raw, replace=(source / name).exists())
+        new_reader = functional_reader
+        assignments = {"FUSION_PRODUCT_MAP_PIN": pin(index_raw),
+                       "FUSION_RELATION_LOGICAL_PIN": logical_pin,
+                       "FUSION_RELATION_PAGE_PATHS": tuple(physical)}
+        for name, value in assignments.items():
+            new_reader = replace_assignment(new_reader, name, value)
+        reader_changes = [
+            (INPUT["old_product_commit"], INPUT["product_commit"]),
+            (INPUT["old_product_tree"], INPUT["product_tree"]),
+            ("fusion-15878b4-via-native-491884", "fusion-" + INPUT["product_commit"][:7] + "-via-native-491884"),
+            ("all 126 changed paths", "all 136 changed paths"),
+            ("all 118 selected paths", "all 128 selected paths"),
+            ("len(files) == 126 and len(selected) == 118", "len(files) == 136 and len(selected) == 128"),
+            ("complete-fusion-126", "complete-fusion-136"),
+            ("original-domain-fusion-118", "original-domain-fusion-128"),
+        ]
+        new_reader, reader_substitutions = replace_exact(new_reader, reader_changes)
+        normalized = new_reader
+        for before, after in reversed(reader_changes):
+            normalized = normalized.replace(after, before)
+        for name in assignments:
+            normalized = replace_assignment(normalized, name, assignment_value(functional_reader, name))
+        require(ast_equal(normalized, functional_reader),
+                "identity derivation changed the reviewed functional consumer AST")
+        for previous, current in reversed(successor["exact_edits"]):
+            require(normalized.count(current) == 1, "terminal functional inverse count differs")
+            normalized = normalized.replace(current, previous)
+        require(normalized.encode() == old_reader_raw
+                and ast_equal(normalized, old_reader_raw.decode()),
+                "entire original reader differs after the two explicit inverse layers")
+        put(source / READER, new_reader.encode(), replace=True)
+        test_changes = [
+            ("fusion-15878b4-via-native-491884", "fusion-" + INPUT["product_commit"][:7] + "-via-native-491884"),
+            ("test_complete_126_inverse", "test_complete_136_inverse"),
+            ("test_original_118_domain", "test_original_128_domain"),
+            ("len(inverse), 118", "len(inverse), 128"),
+            ("complete-fusion-126", "complete-fusion-136"),
+            ("original-domain-fusion-118", "original-domain-fusion-128"),
+            ('receipt["observed_member_count"], 126', 'receipt["observed_member_count"], 136'),
+            ('receipt["observed_member_count"], 118', 'receipt["observed_member_count"], 128'),
+            ("sum(value is None for value in inverse.values()), 52", "sum(value is None for value in inverse.values()), 60"),
+            ("len(before) - 52", "len(before) - 60"),
+        ]
+        test_fixture = INPUT["test_fixture_successor"]
+        require(pin(old_test_raw) == test_fixture["before"], "complete original fixture test differs")
+        functional_test = old_test_raw.decode()
+        for previous, current in test_fixture["exact_edits"]:
+            require(functional_test.count(previous) == 1, "fixture successor exact forward count differs")
+            functional_test = functional_test.replace(previous, current)
+        require(pin(functional_test.encode()) == test_fixture["after"],
+                "complete reviewed workflow-composition fixture successor differs")
+        reconstructed_r8_test, _ = replace_exact(functional_test, previous_r8["test_changes"])
+        require(pin(reconstructed_r8_test.encode()) == previous_r8["test_pin"],
+                "the complete final R8 tests were not inherited")
+        new_test, test_substitutions = replace_exact(functional_test, test_changes)
+        fixture = INPUT["ledger_fixture_successor"]
+        require(fixture["key"] == "docs/rea-native/compatibility/REA_6_8_0_LEDGER.json"
+                and fixture["previous_full_test"] == previous_r8["test_pin"]
+                and fixture["current_document"] == pin(read(source / fixture["key"])[0])
+                and new_test.count(fixture["previous_encoded"]) == 1,
+                "one exact complete ledger documentation fixture successor required")
+        new_test = new_test.replace(fixture["previous_encoded"], fixture["current_encoded"])
+        require(new_test.count(fixture["current_encoded"]) == 1,
+                "unique complete new ledger fixture required")
+        normalized = new_test.replace(fixture["current_encoded"], fixture["previous_encoded"])
+        for before, after in reversed(test_changes):
+            normalized = normalized.replace(after, before)
+        require(normalized == functional_test and ast_equal(normalized, functional_test),
+                "test identity derivation changed the reviewed fixture successor")
+        for previous, current in reversed(test_fixture["exact_edits"]):
+            require(normalized.count(current) == 1, "fixture successor exact inverse count differs")
+            normalized = normalized.replace(current, previous)
+        require(normalized.encode() == old_test_raw and ast_equal(normalized, old_test_raw.decode()),
+                "entire original test differs after the fixture and identity inverse layers")
+        previous_docs = assignment_value(old_test_raw.decode(), "FUSION_DOC_FIXTURES")
+        require(len(previous_docs) == 8 and previous_docs[fixture["key"]] == fixture["previous_encoded"]
+                and pin(gzip.decompress(base64.b64decode(fixture["previous_encoded"], validate=True))) == fixture["previous_document"],
+                "complete original ledger fixture preimage differs")
+        expected_docs = dict(previous_docs, **{fixture["key"]: fixture["current_encoded"]})
+        require(assignment_value(new_test, "FUSION_DOC_FIXTURES") == expected_docs
+                and gzip.decompress(base64.b64decode(fixture["current_encoded"], validate=True)) == read(source / fixture["key"])[0],
+                "one complete ledger successor or another unchanged documentation fixture differs")
+        result["complete_ledger_fixture_successor"] = fixture
+        result["other_seven_compressed_documentation_fixtures_unchanged"] = True
+        for name, encoded_doc in assignment_value(new_test, "FUSION_DOC_FIXTURES").items():
+            require(gzip.decompress(base64.b64decode(encoded_doc, validate=True)) == read(source / name)[0],
+                    "complete original documentation fixture mismatch")
+        put(source / TEST, new_test.encode(), replace=True)
+        require(read(source / TRANSPORT)[0] == old_transport, "original transport tests changed")
+        derived_names = [MAP, READER, TEST, TRANSPORT, *physical]
+        for name in derived_names:
+            raw, mode = read(source / name)
+            derived[name] = dict(pin(raw), mode=mode, text=raw.decode())
+        consumer_patch = "".join("".join(difflib.unified_diff(
+            read(base / name)[0].decode().splitlines(keepends=True),
+            read(source / name)[0].decode().splitlines(keepends=True),
+            fromfile="a/" + name, tofile="b/" + name)) for name in (READER, TEST, TRANSPORT))
+        put(output / "derived-consumer.patch", consumer_patch.encode())
+        full_before = snapshot(source)
+        require(len(full_before) == 155, "complete source control member set differs")
+        sparse = output / "sparse-source"
+        sparse.mkdir()
+        for name, entry in full_before.items():
+            if name in excluded:
+                continue
+            put(sparse / name, read(source / name)[0])
+        sparse_before = snapshot(sparse)
+        require(set(sparse_before) == set(full_before) - set(excluded), "sparse original domain changed")
+        result.update(product_commit=INPUT["product_commit"], product_tree=INPUT["product_tree"],
+                      original_inputs=original_inputs, full_paths=136, original_domain_paths=128,
+                      excluded_documentation=excluded, private_projection_deleted_paths=deleted,
+                      unchanged_old_rows=unchanged, complete_forward_and_inverse_checked=True,
+                      native_source_bytes_recovered_from_original_frozen_relation=True,
+                      new_native_preimages_verified_from_fresh_git_pins=INPUT["new_native_preimages"],
+                      original_reader_whole_AST_preserved=False,
+                      original_reader_whole_AST_preserved_after_explicit_successor_inverse=True,
+                      original_tests_whole_AST_preserved=False,
+                      original_tests_whole_AST_preserved_after_explicit_fixture_inverse=True,
+                      test_fixture_successor=test_fixture,
+                      reader_substitutions=reader_substitutions, test_substitutions=test_substitutions,
+                      map_index=pin(index_raw), logical_relation=logical_pin,
+                      page_pins={name: pin(raw) for name, raw in physical.items()},
+                      full_source_before=full_before, sparse_source_before=sparse_before,
+                      derived_pins={name: {k: v for k, v in entry.items() if k != "text"} for name, entry in derived.items()},
+                      consumer_patch=pin(consumer_patch.encode()))
+        save()
+        for root, label in [(source, "full"), (sparse, "sparse")]:
+            run_module(root, TEST, 42, label + "-reader")
+            run_module(root, TRANSPORT, 16, label + "-transport")
+        run_module(source, INTEGRATION, 12, "paged-integration")
+        run_module(source, ".github/scripts/test_hia_current_native_ci.py", 21, "current-ci")
+        run_module(source, ".github/scripts/test_hia_native_collector_workflow.py", 12, "workflow-inverse")
+        run_module(source, ".github/scripts/test_hia_native_single_working_source.py", 26,
+                   "single-working", ("--original-prepare", str(source / READER)))
+        run_module(source, ".github/scripts/test_hia_native_regular_materializer.py", 8, "regular-materializer")
+        full_after, sparse_after = snapshot(source), snapshot(sparse)
+        require(full_after == full_before and sparse_after == sparse_before,
+                "complete control source changed during original tests")
+        for name, expected in original_inputs.items():
+            raw, mode = read(base / name)
+            require(dict(pin(raw), mode=mode) == expected, "original frozen base input changed")
+        for row in INPUT["overlay"]:
+            raw, mode = read(product / row["path"])
+            require(pin(raw)["git_blob"] == row["git_blob"] and mode == 0o644,
+                    "original frozen product input changed")
+        result.update(full_source_after=full_after, sparse_source_after=sparse_after,
+                      all_128_controls_passed=True, original_116_passed=True,
+                      paged_12_passed=True, additional_59_controls_passed=True, original_187_controls_passed=True,
+                      regular_materializer_8_passed=True, tests_passed=195, status="PASS")
+    except BaseException as error:
+        result["error"] = {"type": type(error).__name__, "message": str(error),
+                           "traceback": traceback.format_exc()}
+    result["seconds"] = time.monotonic() - start
+    save()
+    if time.monotonic() >= deadline:
+        put(output / "report-before-late-save.json", read(output / "report.json")[0])
+        result.update(status="HOLD", deadline_exceeded=True)
+        save()
+    members = {}
+    for path in sorted(output.iterdir()):
+        if path.is_file():
+            raw, mode = read(path)
+            members[path.name] = dict(pin(raw), mode=mode, text=raw.decode())
+    packet = encoded({"schema": "hepta.runtime.r9-d20-final-relation-complete-packet.v1",
+                      "report": result, "derived": derived, "files": members})
+    put(output / "complete-packet.json", packet)
+    chunks = [packet[index:index + 32768] for index in range(0, len(packet), 32768)]
+    print("HIA_RELATION_PACKET_PIN " + json.dumps(pin(packet), sort_keys=True), flush=True)
+    for index, chunk in enumerate(chunks):
+        print("HIA_RELATION_PACKET_PART " + str(index) + " " + str(len(chunks)) + " "
+              + base64.b64encode(chunk).decode(), flush=True)
+    if time.monotonic() >= deadline:
+        result.update(status="HOLD", deadline_exceeded_after_packet=True)
+        save()
+    print("HIA_RELATION_TERMINAL " + json.dumps({"status": result["status"],
+          "seconds": time.monotonic() - start, "tests_passed": result.get("tests_passed", 0),
+          "packet": pin(packet)}, sort_keys=True), flush=True)
+    if time.monotonic() >= deadline:
+        result.update(status="HOLD", deadline_exceeded_after_terminal_flush=True)
+        save()
+        return 1
+    return 0 if result["status"] == "PASS" else 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
