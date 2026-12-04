@@ -1,0 +1,162 @@
+﻿2026-12-04T16:20:12.2097004Z Current runner version: '2.338.2'
+2026-12-04T16:20:12.2121209Z ##[group]Runner Image Provisioner
+2026-12-04T16:20:12.2122192Z Hosted Compute Agent
+2026-12-04T16:20:12.2122744Z Version: 20261111.635
+2026-12-04T16:20:12.2123399Z Commit: b8a594ea514ff44cadb5342986c68b1eac6e22ed
+2026-12-04T16:20:12.2124102Z Build Date: 2026-11-11T01:49:01Z
+2026-12-04T16:20:12.2124769Z Worker ID: {9bceade8-e93f-4497-930c-6bc134cf9746}
+2026-12-04T16:20:12.2125464Z Region: centralus
+2026-12-04T16:20:12.2125974Z Cloud: Azure
+2026-12-04T16:20:12.2126837Z ##[endgroup]
+2026-12-04T16:20:12.2128510Z ##[group]Operating System
+2026-12-04T16:20:12.2129058Z Ubuntu
+2026-12-04T16:20:12.2129616Z 24.04.5
+2026-12-04T16:20:12.2130120Z LTS
+2026-12-04T16:20:12.2130635Z ##[endgroup]
+2026-12-04T16:20:12.2131186Z ##[group]Runner Image
+2026-12-04T16:20:12.2131940Z Image: ubuntu-24.04
+2026-12-04T16:20:12.2132535Z Version: 20261129.29.1
+2026-12-04T16:20:12.2133685Z Included Software: https://github.com/actions/runner-images/blob/ubuntu24/20261129.29/images/ubuntu/Ubuntu2404-Readme.md
+2026-12-04T16:20:12.2135263Z Image Release: https://github.com/actions/runner-images/releases/tag/ubuntu24%2F20261129.29
+2026-12-04T16:20:12.2136145Z ##[endgroup]
+2026-12-04T16:20:12.2137354Z ##[group]GITHUB_TOKEN Permissions
+2026-12-04T16:20:12.2139410Z Actions: read
+2026-12-04T16:20:12.2140100Z Contents: read
+2026-12-04T16:20:12.2140679Z Metadata: read
+2026-12-04T16:20:12.2141227Z ##[endgroup]
+2026-12-04T16:20:12.2143411Z Secret source: Actions
+2026-12-04T16:20:12.2144322Z Cache mode: write
+2026-12-04T16:20:12.2145014Z Prepare workflow directory
+2026-12-04T16:20:12.2410403Z Prepare all required actions
+2026-12-04T16:20:12.2475144Z Getting action download info
+2026-12-04T16:20:12.5172088Z Download action repository 'actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02' (SHA:ea165f8d65b6e75b540449e92b4886f43607fa02)
+2026-12-04T16:20:12.8126875Z Complete job name: read-original
+2026-12-04T16:20:12.8732574Z ##[group]Run gh api repos/TrillionniumFoundation/hepta-runtime/actions/artifacts/15857842852 > "$RUNNER_TEMP/original-artifact.json"
+2026-12-04T16:20:12.8733583Z [36;1mgh api repos/TrillionniumFoundation/hepta-runtime/actions/artifacts/15857842852 > "$RUNNER_TEMP/original-artifact.json"[0m
+2026-12-04T16:20:12.8734507Z [36;1mgh api repos/TrillionniumFoundation/hepta-runtime/actions/artifacts/15857842852/zip > "$RUNNER_TEMP/original-artifact.zip"[0m
+2026-12-04T16:20:12.8774043Z shell: /usr/bin/bash -e {0}
+2026-12-04T16:20:12.8774449Z env:
+2026-12-04T16:20:12.8776576Z   GH_TOKEN: ***
+2026-12-04T16:20:12.8776832Z ##[endgroup]
+2026-12-04T16:21:47.5323332Z ##[group]Run python3 -I -S -B - <<'PY'
+2026-12-04T16:21:47.5323663Z [36;1mpython3 -I -S -B - <<'PY'[0m
+2026-12-04T16:21:47.5323922Z [36;1mfrom pathlib import Path, PurePosixPath[0m
+2026-12-04T16:21:47.5324165Z [36;1mimport hashlib,json,os,stat,time,zipfile[0m
+2026-12-04T16:21:47.5324387Z [36;1mstart=time.monotonic_ns()[0m
+2026-12-04T16:21:47.5324592Z [36;1mroot=Path(os.environ['RUNNER_TEMP'])[0m
+2026-12-04T16:21:47.5324831Z [36;1marchive=root/'original-artifact.zip'[0m
+2026-12-04T16:21:47.5325085Z [36;1mmetadata_raw=(root/'original-artifact.json').read_bytes()[0m
+2026-12-04T16:21:47.5325339Z [36;1mmetadata=json.loads(metadata_raw)[0m
+2026-12-04T16:21:47.5325536Z [36;1mexpected_bytes=3013470386[0m
+2026-12-04T16:21:47.5325820Z [36;1mexpected_sha='63acacaca4ccc34015141e8eaaf940503d960c6c0845ff6d1bfa3cb8b8c81160'[0m
+2026-12-04T16:21:47.5326150Z [36;1mexpected_head='0a7727ea05da105dc13269b87c437d8f38c682f3'[0m
+2026-12-04T16:21:47.5326415Z [36;1massert metadata['id']==15857842852[0m
+2026-12-04T16:21:47.5326686Z [36;1massert metadata['name']=='hia-current-rust-native-'+expected_head+'-1'[0m
+2026-12-04T16:21:47.5326986Z [36;1massert metadata['workflow_run']['id']==47337595887[0m
+2026-12-04T16:21:47.5327260Z [36;1massert metadata['workflow_run']['head_sha']==expected_head[0m
+2026-12-04T16:21:47.5327505Z [36;1massert metadata['expired'] is False[0m
+2026-12-04T16:21:47.5327772Z [36;1massert metadata['size_in_bytes']==archive.stat().st_size==expected_bytes[0m
+2026-12-04T16:21:47.5328273Z [36;1massert metadata['digest']=='sha256:'+expected_sha[0m
+2026-12-04T16:21:47.5328495Z [36;1mbefore=archive.stat()[0m
+2026-12-04T16:21:47.5328688Z [36;1mwith archive.open('rb') as stream:[0m
+2026-12-04T16:21:47.5328954Z [36;1m    assert hashlib.file_digest(stream,'sha256').hexdigest()==expected_sha[0m
+2026-12-04T16:21:47.5329231Z [36;1mout=root/'original-failure-readback'[0m
+2026-12-04T16:21:47.5329435Z [36;1mout.mkdir(mode=0o700)[0m
+2026-12-04T16:21:47.5329661Z [36;1m(out/'original-artifact.json').write_bytes(metadata_raw)[0m
+2026-12-04T16:21:47.5329892Z [36;1mselected={}[0m
+2026-12-04T16:21:47.5330066Z [36;1minventory={}[0m
+2026-12-04T16:21:47.5330228Z [36;1mexported=0[0m
+2026-12-04T16:21:47.5330386Z [36;1mlimit=256<<20[0m
+2026-12-04T16:21:47.5330622Z [36;1mleaves={'report.json','result.json','RESULT.json','STATUS.json',[0m
+2026-12-04T16:21:47.5330914Z [36;1m        'stdout','stderr','stdout.bin','stderr.bin',[0m
+2026-12-04T16:21:47.5331158Z [36;1m        'stdout.txt','stderr.txt','command.json'}[0m
+2026-12-04T16:21:47.5331534Z [36;1mwith zipfile.ZipFile(archive) as zipped:[0m
+2026-12-04T16:21:47.5331858Z [36;1m    for item in zipped.infolist():[0m
+2026-12-04T16:21:47.5332061Z [36;1m        name=item.filename[0m
+2026-12-04T16:21:47.5332254Z [36;1m        path=PurePosixPath(name)[0m
+2026-12-04T16:21:47.5332464Z [36;1m        assert name and name not in inventory[0m
+2026-12-04T16:21:47.5332747Z [36;1m        assert not path.is_absolute() and '..' not in path.parts and '\\' not in name[0m
+2026-12-04T16:21:47.5333044Z [36;1m        assert path.as_posix()==name.rstrip('/')[0m
+2026-12-04T16:21:47.5333270Z [36;1m        mode=item.external_attr>>16[0m
+2026-12-04T16:21:47.5333469Z [36;1m        kind=stat.S_IFMT(mode)[0m
+2026-12-04T16:21:47.5333680Z [36;1m        assert kind in (0,stat.S_IFREG,stat.S_IFDIR)[0m
+2026-12-04T16:21:47.5333905Z [36;1m        assert not item.flag_bits&1[0m
+2026-12-04T16:21:47.5334184Z [36;1m        inventory[name]={'bytes':item.file_size,'compressed_bytes':item.compress_size,[0m
+2026-12-04T16:21:47.5334506Z [36;1m                         'crc32':item.CRC,'mode':mode,'directory':item.is_dir(),[0m
+2026-12-04T16:21:47.5334766Z [36;1m                         'member_bytes_read':False}[0m
+2026-12-04T16:21:47.5335042Z [36;1m        wanted=(not item.is_dir() and path.parts[0]=='hia-current-rust-native'[0m
+2026-12-04T16:21:47.5335564Z [36;1m                and (path.name in leaves or path.name.endswith(('.stdout','.stderr','.command.json'))))[0m
+2026-12-04T16:21:47.5335857Z [36;1m        if not wanted:[0m
+2026-12-04T16:21:47.5336036Z [36;1m            continue[0m
+2026-12-04T16:21:47.5336217Z [36;1m        assert item.file_size<=64<<20[0m
+2026-12-04T16:21:47.5336437Z [36;1m        assert exported+item.file_size<=limit[0m
+2026-12-04T16:21:47.5336665Z [36;1m        destination=out/'original-files'/path[0m
+2026-12-04T16:21:47.5336917Z [36;1m        destination.parent.mkdir(parents=True,exist_ok=True)[0m
+2026-12-04T16:21:47.5337160Z [36;1m        digest=hashlib.sha256()[0m
+2026-12-04T16:21:47.5337401Z [36;1m        git=hashlib.sha1(b'blob '+str(item.file_size).encode()+b'\0')[0m
+2026-12-04T16:21:47.5337638Z [36;1m        count=0[0m
+2026-12-04T16:21:47.5337870Z [36;1m        with zipped.open(item) as source, destination.open('xb') as target:[0m
+2026-12-04T16:21:47.5338138Z [36;1m            while raw:=source.read(1<<20):[0m
+2026-12-04T16:21:47.5338339Z [36;1m                count+=len(raw)[0m
+2026-12-04T16:21:47.5338544Z [36;1m                assert count<=item.file_size[0m
+2026-12-04T16:21:47.5338752Z [36;1m                digest.update(raw)[0m
+2026-12-04T16:21:47.5338946Z [36;1m                git.update(raw)[0m
+2026-12-04T16:21:47.5339163Z [36;1m                target.write(raw)[0m
+2026-12-04T16:21:47.5339363Z [36;1m        assert count==item.file_size[0m
+2026-12-04T16:21:47.5339579Z [36;1m        with destination.open('rb') as stream:[0m
+2026-12-04T16:21:47.5339971Z [36;1m            assert hashlib.file_digest(stream,'sha256').hexdigest()==digest.hexdigest()[0m
+2026-12-04T16:21:47.5340293Z [36;1m        selected[name]={'bytes':count,'sha256':digest.hexdigest(),[0m
+2026-12-04T16:21:47.5340574Z [36;1m                        'git_blob':git.hexdigest(),'zip_crc32_checked':True}[0m
+2026-12-04T16:21:47.5340835Z [36;1m        inventory[name]['member_bytes_read']=True[0m
+2026-12-04T16:21:47.5341051Z [36;1m        exported+=count[0m
+2026-12-04T16:21:47.5341285Z [36;1massert 'hia-current-rust-native/report.json' in selected[0m
+2026-12-04T16:21:47.5341668Z [36;1mafter=archive.stat()[0m
+2026-12-04T16:21:47.5341900Z [36;1mfields=('st_dev','st_ino','st_mode','st_size','st_mtime_ns','st_ctime_ns')[0m
+2026-12-04T16:21:47.5342197Z [36;1massert all(getattr(before,k)==getattr(after,k) for k in fields)[0m
+2026-12-04T16:21:47.5342495Z [36;1massert (root/'original-artifact.json').read_bytes()==metadata_raw[0m
+2026-12-04T16:21:47.5342847Z [36;1m(out/'ZIP-DIRECTORY.json').write_text(json.dumps(inventory,sort_keys=True,indent=2)+'\n')[0m
+2026-12-04T16:21:47.5343216Z [36;1mproof={'schema':'hia.original-rust-campaign.failure-readback.v1',[0m
+2026-12-04T16:21:47.5343541Z [36;1m       'status':'COMPLETE_ORIGINAL_ARCHIVE_HASH_AND_SELECTED_REPORT_READBACK',[0m
+2026-12-04T16:21:47.5343839Z [36;1m       'original_run':47337595887,'original_job':145072906649,[0m
+2026-12-04T16:21:47.5344117Z [36;1m       'original_artifact':15857842852,'original_head':expected_head,[0m
+2026-12-04T16:21:47.5344402Z [36;1m       'archive':{'bytes':expected_bytes,'sha256':expected_sha},[0m
+2026-12-04T16:21:47.5344696Z [36;1m       'all_zip_directory_entries':len(inventory),'selected_files':selected,[0m
+2026-12-04T16:21:47.5344985Z [36;1m       'selected_bytes':exported,'archive_unchanged':True,[0m
+2026-12-04T16:21:47.5345234Z [36;1m       'all_archive_members_decompressed':False,[0m
+2026-12-04T16:21:47.5345653Z [36;1m       'scope':'Only original report/terminal metadata and stdout/stderr ZIP members are opened; source and executable members are listed but not opened.',[0m
+2026-12-04T16:21:47.5346102Z [36;1m       'native_executions':0,'mcp_calls':0,'source_modified':False,[0m
+2026-12-04T16:21:47.5346421Z [36;1m       'original_campaign_rerun':False,'original_failure_reclassified_as_pass':False,[0m
+2026-12-04T16:21:47.5346715Z [36;1m       'elapsed_ns':time.monotonic_ns()-start}[0m
+2026-12-04T16:21:47.5347001Z [36;1m(out/'READBACK.json').write_text(json.dumps(proof,sort_keys=True,indent=2)+'\n')[0m
+2026-12-04T16:21:47.5347463Z [36;1mprint(json.dumps({'status':proof['status'],'files':len(selected),'bytes':exported,[0m
+2026-12-04T16:21:47.5347784Z [36;1m                  'original_artifact':15857842852,'native_executions':0}))[0m
+2026-12-04T16:21:47.5348014Z [36;1mPY[0m
+2026-12-04T16:21:47.5385069Z shell: /usr/bin/bash -e {0}
+2026-12-04T16:21:47.5385248Z ##[endgroup]
+2026-12-04T16:21:49.3264427Z {"status": "COMPLETE_ORIGINAL_ARCHIVE_HASH_AND_SELECTED_REPORT_READBACK", "files": 132, "bytes": 2783007, "original_artifact": 15857842852, "native_executions": 0}
+2026-12-04T16:21:49.3414014Z ##[group]Run actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+2026-12-04T16:21:49.3414270Z with:
+2026-12-04T16:21:49.3414454Z   name: hia-0a-original-rust-failure-readback-20261204-b1359
+2026-12-04T16:21:49.3414707Z   path: /home/runner/work/_temp/original-failure-readback/
+2026-12-04T16:21:49.3414903Z   compression-level: 6
+2026-12-04T16:21:49.3415035Z   retention-days: 14
+2026-12-04T16:21:49.3415170Z   if-no-files-found: error
+2026-12-04T16:21:49.3415306Z   overwrite: false
+2026-12-04T16:21:49.3415436Z   include-hidden-files: false
+2026-12-04T16:21:49.3415612Z ##[endgroup]
+2026-12-04T16:21:49.6686788Z (node:2038) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+2026-12-04T16:21:49.6687256Z (Use `node --trace-deprecation ...` to show where the warning was created)
+2026-12-04T16:21:49.6927072Z With the provided path, there will be 135 files uploaded
+2026-12-04T16:21:49.6930736Z Artifact name is valid!
+2026-12-04T16:21:49.6931255Z Root directory input is valid!
+2026-12-04T16:21:49.9568600Z Beginning upload of artifact content to blob storage
+2026-12-04T16:21:50.0736346Z (node:2038) [DEP0169] DeprecationWarning: `url.parse()` behavior is not standardized and prone to errors that have security implications. Use the WHATWG URL API instead. CVEs are not issued for `url.parse()` vulnerabilities.
+2026-12-04T16:21:50.4489644Z Uploaded bytes 791109
+2026-12-04T16:21:50.4990304Z Finished uploading artifact content to blob storage!
+2026-12-04T16:21:50.4991275Z SHA256 digest of uploaded artifact zip is 843fada4db6cae0a5642ab8f59b63fb2fdd540360bf49adcedf3e7e1c549543b
+2026-12-04T16:21:50.4993331Z Finalizing artifact upload
+2026-12-04T16:21:50.8622991Z Artifact hia-0a-original-rust-failure-readback-20261204-b1359.zip successfully finalized. Artifact ID 15859264185
+2026-12-04T16:21:50.8623900Z Artifact hia-0a-original-rust-failure-readback-20261204-b1359 has been successfully uploaded! Final size is 791109 bytes. Artifact ID is 15859264185
+2026-12-04T16:21:50.8632398Z Artifact download URL: https://github.com/TrillionniumFoundation/hepta-runtime/actions/runs/47370544867/artifacts/15859264185
+2026-12-04T16:21:50.8805530Z Cleaning up orphan processes
+2026-12-04T16:21:50.9111896Z ##[warning]Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/

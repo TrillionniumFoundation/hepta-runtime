@@ -1,0 +1,432 @@
+{
+  "claims": {
+    "eleven_hia_tools_completed": false,
+    "final_loaded_candidate_bytes_proved": false,
+    "original_failure_reclassified": false,
+    "original_native_job_cleanly_reaped": false,
+    "original_native_job_completed": false,
+    "same_source_installed_rust_native_mcp_recovery": false,
+    "target_native_executions_by_this_reader": 0,
+    "whole_native_delivery_qualified": false
+  },
+  "followup": "Read only the two already pinned original control stdin records before selecting a narrow source fix or a separately identified diagnostic; never replay the unknown original native job under a new key.",
+  "hepta_source": "c3796719e1a57028d33ae3de28a67a39c14466d1",
+  "interpretation": [
+    "The original client already re-observed the exact same request and job. This is not evidence of a missing client retry loop.",
+    "The original observation contains no starter identity and reports the named user unit not found. It does not establish whether the worker started then disappeared or never started.",
+    "The original cancellation attempt exited 65 and did not supply a terminal job record. Its cleanup failure is retained.",
+    "The original public-default builds and installed worker roles succeeded in this GHA campaign, but the common MCP/recovery milestone remains HOLD.",
+    "A separate AI395 campaign stopped earlier on an expired SSH-alias trust path; that is a different observed failure and is not substituted for this GHA evidence."
+  ],
+  "observations": {
+    "acceptance_checks": {
+      "both_public_builds_installs_and_full_source_rebuilds": true,
+      "ordinary_native_worker_install_and_nineteen_roles": true
+    },
+    "acceptance_elapsed_ns": 8305019750342,
+    "acceptance_status": "HOLD",
+    "all_hia_describe_arguments_identical": true,
+    "all_hia_describe_responses_identical": true,
+    "archive_entries": 7908,
+    "complete_protocol_entries": 139,
+    "independent_job_state_archive_members": [],
+    "initialize_calls": 1,
+    "mcp_session_count": 1,
+    "native_status": "HOLD",
+    "original_acceptance_commands": [
+      {
+        "argv": [
+          "/opt/hostedtoolcache/Python/3.12.14/x64/bin/python",
+          "-I",
+          "-B",
+          "-c",
+          "import importlib.machinery, importlib.util, runpy, sys\nfrom pathlib import Path\nroot, module, cache = sys.argv[1:4]\nsys.pycache_prefix = cache\nsys.path.insert(0, root)\nspec = importlib.machinery.PathFinder.find_spec('tools', [root])\nassert spec is not None\nassert list(spec.submodule_search_locations or []) == [str(Path(root) / 'tools')]\nsys.modules['tools'] = importlib.util.module_from_spec(spec)\nif spec.loader is not None:\n    spec.loader.exec_module(sys.modules['tools'])\nsys.argv = [module, *sys.argv[4:]]\nrunpy.run_module(module, run_name='__main__', alter_sys=True)\n",
+          "/home/runner/work/hepta-runtime/hepta-runtime/hia-source",
+          "tools.qualify_hia_native_default_distribution",
+          "/home/runner/work/_temp/hia-current-rust-native/native/acceptance/private/default-import-cache",
+          "--source",
+          "/home/runner/work/hepta-runtime/hepta-runtime/hia-source",
+          "--output",
+          "/home/runner/work/_temp/hia-current-rust-native/native/acceptance/default-distribution",
+          "--build-default",
+          "--reuse-cold-for-false"
+        ],
+        "automatic_retry": false,
+        "elapsed_ns": 6443948665716,
+        "exit_code": 0,
+        "pid": 3618,
+        "stderr": {
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "stdout": {
+          "bytes": 236,
+          "sha256": "cf9c4ce206397e3bb723f9b99681b44fc51ca9d9a2ae48b6a38ce9cb3e1b7310"
+        },
+        "timed_out": false,
+        "timeout_seconds": 20178
+      },
+      {
+        "argv": [
+          "ssh",
+          "-T",
+          "-o",
+          "BatchMode=yes",
+          "-o",
+          "ConnectTimeout=8",
+          "-o",
+          "StrictHostKeyChecking=yes",
+          "-o",
+          "ForwardAgent=no",
+          "ssh://runner@127.0.0.1:37623",
+          "/usr/bin/stat -c '%d:%i:%u:%a' -- /home/runner/work/_temp/hia-current-rust-native/native/acceptance/private/same-host-sentinel"
+        ],
+        "automatic_retry": false,
+        "elapsed_ns": 465037130,
+        "exit_code": 0,
+        "pid": 86756,
+        "stderr": {
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "stdout": {
+          "bytes": 23,
+          "sha256": "e3eddbf22c3922c6baf6fc53422e4a171be97efb0b0df4645469ab0aec3fc8e9"
+        },
+        "timed_out": false,
+        "timeout_seconds": 15
+      },
+      {
+        "argv": [
+          "ssh",
+          "-T",
+          "-o",
+          "BatchMode=yes",
+          "-o",
+          "ConnectTimeout=8",
+          "-o",
+          "StrictHostKeyChecking=yes",
+          "-o",
+          "ForwardAgent=no",
+          "ssh://runner@127.0.0.1:37623",
+          "/usr/bin/cat -- /proc/sys/kernel/random/boot_id /home/runner/work/_temp/hia-current-rust-native/native/acceptance/private/same-host-sentinel"
+        ],
+        "automatic_retry": false,
+        "elapsed_ns": 264501779,
+        "exit_code": 0,
+        "pid": 86954,
+        "stderr": {
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "stdout": {
+          "bytes": 69,
+          "sha256": "dc105d3ecb427bc1e03e60ea84c97a7f2e4b61da6a6aa577e2bf0089f93850a5"
+        },
+        "timed_out": false,
+        "timeout_seconds": 15
+      },
+      {
+        "argv": [
+          "/usr/bin/strace",
+          "-f",
+          "-qq",
+          "-s",
+          "4096",
+          "-e",
+          "trace=execve,execveat",
+          "-o",
+          "/home/runner/work/_temp/hia-current-rust-native/native/acceptance/native-worker-install.exec.trace",
+          "/home/runner/work/_temp/hia-current-rust-native/native/acceptance/default-distribution/omitted/ordinary-depot/4e02e8f2582607c014b42d2e4582451b0b8ef3fb949ce226e749b3e77a2cb10e/hia-worker-install",
+          "--source",
+          "/home/runner/work/hepta-runtime/hepta-runtime/hia-source",
+          "--output",
+          "/home/runner/work/_temp/hia-current-rust-native/native/acceptance/private/native-installation",
+          "--compiler",
+          "/home/runner/work/_temp/hia-current-rust-native/native/acceptance/default-distribution/omitted/work-0/cold.native-cold/cold/qualification/base/B3.flat",
+          "--cold-report",
+          "/home/runner/work/_temp/hia-current-rust-native/native/acceptance/default-distribution/omitted/work-0/cold.json",
+          "--package",
+          "/home/runner/work/_temp/hia-current-rust-native/native/acceptance/default-distribution/omitted/work-0/release/release/store.hiapack",
+          "--package-sha256",
+          "4e02e8f2582607c014b42d2e4582451b0b8ef3fb949ce226e749b3e77a2cb10e",
+          "--runtime-config",
+          "/home/runner/work/_temp/hia-current-rust-native/native/acceptance/private/input-runtime-config.json",
+          "--artifact-root",
+          "/home/runner/work/_temp/hia-current-rust-native/native/acceptance/private/inputs",
+          "--timeout-seconds",
+          "3600"
+        ],
+        "automatic_retry": false,
+        "elapsed_ns": 1642552118426,
+        "exit_code": 0,
+        "pid": 87102,
+        "stderr": {
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "stdout": {
+          "bytes": 2688,
+          "sha256": "49d9c7bcccdab7b71b24ad6810f2142e68ba887e098531b0b15671a2b6e2cf0d"
+        },
+        "timed_out": false,
+        "timeout_seconds": 3630
+      }
+    ],
+    "original_accepted_response": {
+      "contract_version": "hepta.hia.agent-native.v1",
+      "operation": {
+        "host": "public_native",
+        "job_id": "1a241b0d8ea-17bd6-1",
+        "report_artifact": null,
+        "request_sha256": "60819f558614d2a8596af166d69d110c6a9e9313e6d8b1a7fd40eaef23530a20"
+      },
+      "request_id": "hia_60819f558614d2a8596af166d69d110c6a9e9313e6d8b1a7fd40eaef23530a20",
+      "status": "accepted"
+    },
+    "original_cancel_command": {
+      "argv": [
+        "/home/runner/work/_temp/hia-current-rust-native/native/acceptance/private/native-installation/controller/53ee019dc9ea2c78cde2ca5371e67384729cbd35a4dacfeecbbef708f70ab3d3/hia-job-cancel"
+      ],
+      "automatic_retry": false,
+      "elapsed_ns": 65074799,
+      "exit_code": 65,
+      "pid": 111389,
+      "stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "stdin": {
+        "bytes": 508989,
+        "sha256": "169081c308474b233742cadf7c2da255411dba7871880114e2e012675a5031c4"
+      },
+      "stdout": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "timed_out": false,
+      "timeout_seconds": 14.998478281
+    },
+    "original_cleanup_errors": [
+      "original native job 1a241b0d8ea-17bd6-1.json: native-control-2 failed; original captures are retained"
+    ],
+    "original_native_commands": [
+      {
+        "argv": [
+          "/opt/hostedtoolcache/Python/3.12.14/x64/bin/python",
+          "-I",
+          "-B",
+          "/home/runner/work/hepta-runtime/hepta-runtime/tests/hia_current_native_acceptance.py",
+          "--runtime-source",
+          "/home/runner/work/hepta-runtime/hepta-runtime",
+          "--hepta",
+          "/home/runner/work/hepta-runtime/hepta-runtime/hia-source",
+          "--expected-runtime-source",
+          "0a7727ea05da105dc13269b87c437d8f38c682f3",
+          "--expected-hepta-source",
+          "c3796719e1a57028d33ae3de28a67a39c14466d1",
+          "--output",
+          "/home/runner/work/_temp/hia-current-rust-native/native/acceptance",
+          "--ssh-target",
+          "ssh://runner@127.0.0.1:37623"
+        ],
+        "automatic_retry": false,
+        "elapsed_ns": 8305253062645,
+        "exit_code": 1,
+        "pid": 3509,
+        "stderr": {
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "stdout": {
+          "bytes": 243,
+          "sha256": "a2becbd81a96a73dc5c6ea72ecb34dd498c84255ce9443514a3075a6bc4f9393"
+        },
+        "timed_out": false,
+        "timeout_seconds": 43200
+      }
+    ],
+    "original_native_job_metadata_pin": {
+      "bytes": 1709,
+      "sha256": "43419b7e9cfab13e18ccc86a05501b64c28561b9815e2cee6ac26fcdb0fa8236"
+    },
+    "original_native_observation": {
+      "_hia_lifecycle": {
+        "observations": {
+          "effective_uid": 1001,
+          "expected_kind": "proc_start_ticks",
+          "observed_identity": null,
+          "observed_kind": null,
+          "observed_uid": null,
+          "request_job": "1a241b0d8ea-17bd6-1",
+          "request_nonce": "1988dfbac94d04e4b0df71b9b724c574",
+          "request_witness": true,
+          "starter_identity": null,
+          "starter_invocation": null,
+          "starter_job": null,
+          "starter_kind": null,
+          "starter_nonce": null,
+          "starter_pid": null,
+          "starter_uid": null
+        },
+        "systemd": {
+          "ActiveState": "inactive",
+          "Description": "hepta-runtime-job-1a241b0d8ea-17bd6-1.service",
+          "ExecMainCode": "0",
+          "ExecMainPID": "0",
+          "ExecMainStatus": "0",
+          "InvocationID": "",
+          "LoadState": "not-found",
+          "Result": "success",
+          "SubState": "dead"
+        }
+      },
+      "job_id": "1a241b0d8ea-17bd6-1"
+    },
+    "original_outer_commands": [
+      {
+        "argv": [
+          "/opt/hostedtoolcache/Python/3.12.14/x64/bin/python",
+          "-I",
+          "-B",
+          "/home/runner/work/hepta-runtime/hepta-runtime/tests/hia_current_native_campaign.py",
+          "--runtime-source",
+          "/home/runner/work/hepta-runtime/hepta-runtime",
+          "--hepta",
+          "/home/runner/work/hepta-runtime/hepta-runtime/hia-source",
+          "--expected-runtime-source",
+          "0a7727ea05da105dc13269b87c437d8f38c682f3",
+          "--expected-hepta-source",
+          "c3796719e1a57028d33ae3de28a67a39c14466d1",
+          "--output",
+          "/home/runner/work/_temp/hia-current-rust-native/native",
+          "--ssh-target",
+          "ssh://runner@127.0.0.1:37623"
+        ],
+        "automatic_retry": false,
+        "elapsed_ns": 8306856579358,
+        "exit_code": 1,
+        "pid": 3426,
+        "stderr": {
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "stdout": {
+          "bytes": 113,
+          "sha256": "1d11699fb8da857a46458f8176447968f8dab4171e9a6ed9ed2163dc31770522"
+        },
+        "timed_out": false,
+        "timeout_seconds": 51300
+      }
+    ],
+    "original_worker_install_receipt": {
+      "hia_controller_manifest": "/home/runner/work/_temp/hia-current-rust-native/native/acceptance/private/native-installation/controller/53ee019dc9ea2c78cde2ca5371e67384729cbd35a4dacfeecbbef708f70ab3d3/hia-controller.json",
+      "hia_controller_sha256": "6d5d04b5281f7c9bb51126dd22665a65b93fc8fab6ee9ab01482086ba74d4150",
+      "installed": true,
+      "native_evaluate_full_worker_manifest": "/home/runner/work/_temp/hia-current-rust-native/native/acceptance/private/native-installation/evaluate-full-worker.json",
+      "native_evaluate_full_worker_sha256": "e68240abb25b5604e0271b0edaf974c4101c8c7c1909168527eb4b6c26263279",
+      "native_evaluate_intake_worker_manifest": "/home/runner/work/_temp/hia-current-rust-native/native/acceptance/private/native-installation/evaluate-intake-worker.json",
+      "native_evaluate_intake_worker_sha256": "7eab4fa153a33442af068c59f51df636b808229d45f7d01315a4cfb1a722504a",
+      "native_evaluate_replay_worker_manifest": "/home/runner/work/_temp/hia-current-rust-native/native/acceptance/private/native-installation/evaluate-replay-worker.json",
+      "native_evaluate_replay_worker_sha256": "a30228145a2cba47aa99df20a736f7913738878173c507febc09a403d3985858",
+      "native_helpers_manifest": "/home/runner/work/_temp/hia-current-rust-native/native/acceptance/private/native-installation/worker.json",
+      "native_helpers_sha256": "8fb9d80b57aa6ad614e799b8ac1e713b10d3d90e790d02ed55dd148750eccc9d",
+      "native_native_worker_manifest": "/home/runner/work/_temp/hia-current-rust-native/native/acceptance/private/native-installation/native-worker.json",
+      "native_native_worker_sha256": "8567c2f704d66df32ad1666d8f87423b1b48cc908c13ddef4630077778cf0739",
+      "native_read_worker_manifest": "/home/runner/work/_temp/hia-current-rust-native/native/acceptance/private/native-installation/read-worker.json",
+      "native_read_worker_sha256": "68229912a62cae9c1d9e4b568bab68dcc254266cd03ae9e15b96ec8a72f602b8",
+      "native_readonly_worker_manifest": "/home/runner/work/_temp/hia-current-rust-native/native/acceptance/private/native-installation/readonly-worker.json",
+      "native_readonly_worker_sha256": "1ec302afc9d2e6c5a4166a5d2e21eb14ba8db685ad60067ea939987e9de95832",
+      "native_worker_executable_sha256": "41f65c9898a8faeeda32db768456d7466da87fddbdc9387b09310eade87e1e4e",
+      "package_sha256": "4e02e8f2582607c014b42d2e4582451b0b8ef3fb949ce226e749b3e77a2cb10e",
+      "production_activated": false,
+      "python_executable": "/home/runner/work/_temp/hia-current-rust-native/native/acceptance/private/native-installation/hia-agent-worker",
+      "runtime_config": "/home/runner/work/_temp/hia-current-rust-native/native/acceptance/private/native-installation/runtime-config.json",
+      "schema": "hepta.hia.native-worker-install.v1",
+      "source_attested": true
+    },
+    "original_worker_install_trace": {
+      "bytes": 2207703,
+      "descriptor_attempts": 9837,
+      "descriptor_execs": 9837,
+      "descriptor_failures": 0,
+      "pathname_execs": 1,
+      "sha256": "b3e1d566a2a6f4e7e25757db85a6f2810b094dde127d2e17896e079b1504192d"
+    },
+    "outer_status": "HOLD",
+    "same_hia_describe_calls": 137,
+    "tools_list_calls": 1,
+    "tools_list_names": [
+      "hia_describe",
+      "hia_artifact",
+      "hia_read",
+      "hia_context",
+      "hia_inspect",
+      "hia_candidate",
+      "hia_verify",
+      "hia_emit",
+      "hia_evaluate",
+      "hia_adopt",
+      "hia_rollback",
+      "request_history",
+      "request_archive",
+      "usage_stats"
+    ]
+  },
+  "original_artifact": 15857842852,
+  "original_files": {
+    "native/acceptance/native-control-1.command.json": {
+      "bytes": 712,
+      "git_blob": "0e76e97b3e85a50a8e1a76cc994e0ff094bdfc4b",
+      "sha256": "d317eae94a60e812f5af2a5b3b262ff5da8819715e8490cfd27ee1e508738f53"
+    },
+    "native/acceptance/native-control-1.stderr": {
+      "bytes": 0,
+      "git_blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "native/acceptance/native-control-1.stdout": {
+      "bytes": 685,
+      "git_blob": "9e2cacf605935b6b2a50f6e54d0bdbe205edfe22",
+      "sha256": "ebd984c0ed69817e3f0b182873f517aaeabf50eab534aca0dd5b4e9c71be2551"
+    },
+    "native/acceptance/native-control-2.command.json": {
+      "bytes": 710,
+      "git_blob": "2b372298f33ae99a3cc12528c6c0f45af6d2490f",
+      "sha256": "349cccf005294118d0279a90f59a771ffff3d52f48e12543458a293662264222"
+    },
+    "native/acceptance/native-control-2.stderr": {
+      "bytes": 0,
+      "git_blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "native/acceptance/native-control-2.stdout": {
+      "bytes": 0,
+      "git_blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "native/acceptance/report.json": {
+      "bytes": 918234,
+      "git_blob": "1a564dc79a1e24629a2b653e40220e3f929fb64a",
+      "sha256": "d5a22c3f953710b5a47ff7025ea13719909d4856608f23db07f6663b12f2b8e0"
+    },
+    "native/report.json": {
+      "bytes": 3921,
+      "git_blob": "8110ea610d0af357c3ae9320d7cff50b7f95d0f7",
+      "sha256": "a2d729487a6d76e90e49d33801cf068070175dcf11cffe0f4486d4af01350ee8"
+    },
+    "report.json": {
+      "bytes": 43161,
+      "git_blob": "20083010629cb79ad7563dfc4273fe0098c8f505",
+      "sha256": "9d529c058e607622d56057c9d0898eac2c0f952e3d1406f726347e748e60ea04"
+    }
+  },
+  "original_job": 145072906649,
+  "original_run": 47337595887,
+  "reader_artifact": 15859264185,
+  "reader_job": 145171935692,
+  "reader_run": 47370544867,
+  "reader_source": "bcff5546192879c7526d2f53d0c3b0eb0b88da29",
+  "runtime_source": "0a7727ea05da105dc13269b87c437d8f38c682f3",
+  "schema": "hia.original-0a-native-start-failure.review.v1"
+}

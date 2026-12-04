@@ -1,0 +1,107 @@
+{
+  "candidate": {
+    "bytes": 375,
+    "path": ".github/hia-current-native-candidate.json",
+    "selection": {
+      "catalog_sha256": "bc2f7371ba118e25a99b76f4cd81ac99417e061ab4cf21c75f51ebc13efd7b26",
+      "commit": "c3796719e1a57028d33ae3de28a67a39c14466d1",
+      "tree": "b12552eafd58fa5fe742761ad9228889cde56f2c"
+    },
+    "sha256": "07099738da64f77ddc31640f465bba11a9612aefda6de7321e8cecbcc593a836"
+  },
+  "catalogs": {
+    "deployment": {
+      "bytes": 233059,
+      "sha256": "227a37f5d73133b98fec398a9d6f1b46a0f9adb4c25c5664d25540bdbd3498d2"
+    },
+    "native": {
+      "bytes": 233965,
+      "sha256": "bc2f7371ba118e25a99b76f4cd81ac99417e061ab4cf21c75f51ebc13efd7b26"
+    },
+    "runtime": {
+      "bytes": 233965,
+      "sha256": "bc2f7371ba118e25a99b76f4cd81ac99417e061ab4cf21c75f51ebc13efd7b26"
+    },
+    "tools": [
+      "hia_adopt",
+      "hia_artifact",
+      "hia_candidate",
+      "hia_context",
+      "hia_describe",
+      "hia_emit",
+      "hia_evaluate",
+      "hia_inspect",
+      "hia_read",
+      "hia_rollback",
+      "hia_verify"
+    ]
+  },
+  "checks": {},
+  "claims": {
+    "general_136_routes_replaced": false,
+    "historical_1146_protocol_qualified": false,
+    "historical_F_D_qualified": false,
+    "production_activated": false,
+    "whole_worker_qualified": false
+  },
+  "cleanup_errors": [],
+  "commands": [
+    {
+      "argv": [
+        "/opt/hostedtoolcache/Python/3.12.14/x64/bin/python",
+        "-I",
+        "-B",
+        "/home/runner/work/hepta-runtime/hepta-runtime/tests/hia_current_native_acceptance.py",
+        "--runtime-source",
+        "/home/runner/work/hepta-runtime/hepta-runtime",
+        "--hepta",
+        "/home/runner/work/hepta-runtime/hepta-runtime/hia-source",
+        "--expected-runtime-source",
+        "0a7727ea05da105dc13269b87c437d8f38c682f3",
+        "--expected-hepta-source",
+        "c3796719e1a57028d33ae3de28a67a39c14466d1",
+        "--output",
+        "/home/runner/work/_temp/hia-current-rust-native/native/acceptance",
+        "--ssh-target",
+        "ssh://runner@127.0.0.1:37623"
+      ],
+      "automatic_retry": false,
+      "elapsed_ns": 8305253062645,
+      "exit_code": 1,
+      "pid": 3509,
+      "stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "stdout": {
+        "bytes": 243,
+        "sha256": "a2becbd81a96a73dc5c6ea72ecb34dd498c84255ce9443514a3075a6bc4f9393"
+      },
+      "timed_out": false,
+      "timeout_seconds": 43200
+    }
+  ],
+  "error": {
+    "message": "acceptance failed; original captures are retained",
+    "traceback": "Traceback (most recent call last):\n  File \"/home/runner/work/hepta-runtime/hepta-runtime/tests/hia_current_native_campaign.py\", line 250, in main\n    consumer.capture_owned([sys.executable, \"-I\", \"-B\", runtime / \"tests\" / script, *arguments],\n  File \"/home/runner/work/hepta-runtime/hepta-runtime/tests/hia_current_native_acceptance.py\", line 388, in capture_owned\n    require(row[\"exit_code\"] == 0, label + \" failed; original captures are retained\")\n  File \"/home/runner/work/hepta-runtime/hepta-runtime/tests/hia_current_native_acceptance.py\", line 45, in require\n    raise ValueError(message)\nValueError: acceptance failed; original captures are retained\n",
+    "type": "ValueError"
+  },
+  "profile": "committed_seven_roots_and_derived_native_frontend",
+  "schema": "hepta.runtime.current-native-campaign.v1",
+  "sources": {
+    "hepta": {
+      "commit": "c3796719e1a57028d33ae3de28a67a39c14466d1",
+      "tree": "b12552eafd58fa5fe742761ad9228889cde56f2c"
+    },
+    "runtime": {
+      "commit": "0a7727ea05da105dc13269b87c437d8f38c682f3",
+      "tree": "73517c4b4313dad8d7eece4bd9d3463026717e01"
+    }
+  },
+  "ssh": {
+    "disposable_owned_by_campaign": false,
+    "shared_by_original_consumers": true,
+    "target": "ssh://runner@127.0.0.1:37623"
+  },
+  "status": "HOLD"
+}

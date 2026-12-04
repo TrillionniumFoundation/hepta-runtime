@@ -1,0 +1,1171 @@
+{
+  "catalogs": {
+    "deployment": {
+      "bytes": 233059,
+      "sha256": "227a37f5d73133b98fec398a9d6f1b46a0f9adb4c25c5664d25540bdbd3498d2"
+    },
+    "native": {
+      "bytes": 233965,
+      "sha256": "bc2f7371ba118e25a99b76f4cd81ac99417e061ab4cf21c75f51ebc13efd7b26"
+    },
+    "runtime": {
+      "bytes": 233965,
+      "sha256": "bc2f7371ba118e25a99b76f4cd81ac99417e061ab4cf21c75f51ebc13efd7b26"
+    },
+    "tools": [
+      "hia_adopt",
+      "hia_artifact",
+      "hia_candidate",
+      "hia_context",
+      "hia_describe",
+      "hia_emit",
+      "hia_evaluate",
+      "hia_inspect",
+      "hia_read",
+      "hia_rollback",
+      "hia_verify"
+    ]
+  },
+  "checks": {
+    "complete_same_source_private_rust_release_admitted": true
+  },
+  "claims": {
+    "NDU_advantage_qualified": false,
+    "final_loaded_candidate_bytes_proved": false,
+    "general_runtime_host_replacement": false,
+    "historical_F_D_qualified": false,
+    "production_activated": false,
+    "real_fresh_agent": false,
+    "same_source_installed_rust_native_mcp_recovery": false
+  },
+  "cleanup_errors": [],
+  "commands": [
+    {
+      "argv": [
+        "/opt/hostedtoolcache/Python/3.12.14/x64/bin/python",
+        "-I",
+        "-B",
+        "/home/runner/work/hepta-runtime/hepta-runtime/tests/hia_current_native_campaign.py",
+        "--runtime-source",
+        "/home/runner/work/hepta-runtime/hepta-runtime",
+        "--hepta",
+        "/home/runner/work/hepta-runtime/hepta-runtime/hia-source",
+        "--expected-runtime-source",
+        "0a7727ea05da105dc13269b87c437d8f38c682f3",
+        "--expected-hepta-source",
+        "c3796719e1a57028d33ae3de28a67a39c14466d1",
+        "--output",
+        "/home/runner/work/_temp/hia-current-rust-native/native",
+        "--ssh-target",
+        "ssh://runner@127.0.0.1:37623"
+      ],
+      "automatic_retry": false,
+      "elapsed_ns": 8306856579358,
+      "exit_code": 1,
+      "pid": 3426,
+      "stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "stdout": {
+        "bytes": 113,
+        "sha256": "1d11699fb8da857a46458f8176447968f8dab4171e9a6ed9ed2163dc31770522"
+      },
+      "timed_out": false,
+      "timeout_seconds": 51300
+    }
+  ],
+  "complete_source_inventory": {
+    "bytes": 12557864,
+    "sha256": "7cc2d39a7acd4f944b39a1bf140f304b4e8c0681d932742b37f9325cce4ae23b"
+  },
+  "error": {
+    "message": "native failed; original captures are retained",
+    "traceback": "Traceback (most recent call last):\n  File \"/home/runner/work/hepta-runtime/hepta-runtime/tests/hia_current_rust_native_campaign.py\", line 292, in main\n    consumer.capture_owned([sys.executable, \"-I\", \"-B\", runtime / \"tests\" / script, *arguments],\n  File \"/home/runner/work/hepta-runtime/hepta-runtime/tests/hia_current_native_acceptance.py\", line 388, in capture_owned\n    require(row[\"exit_code\"] == 0, label + \" failed; original captures are retained\")\n  File \"/home/runner/work/hepta-runtime/hepta-runtime/tests/hia_current_native_acceptance.py\", line 45, in require\n    raise ValueError(message)\nValueError: native failed; original captures are retained\n",
+    "type": "ValueError"
+  },
+  "private_rust_release": {
+    "archive": {
+      "bytes": 11039262,
+      "sha256": "3bc868433bed11ae9535edfe57064bcfebfb29c032a77a59bac8e1079f533cf1"
+    },
+    "manifest": {
+      "bytes": 21401,
+      "sha256": "b262d1f080c93538d78eabed74d2a4453524ac227bbd53692393f07527102fff"
+    },
+    "members": {
+      "hepta-runtime/bin/hepta-runtime": {
+        "bytes": 24764968,
+        "ctime_ns": 1796390309487694453,
+        "device": 66305,
+        "inode": 4789589,
+        "mode": 493,
+        "mtime_ns": 1796390309482445454,
+        "sha256": "8ed7b5df5d62865d6390d8c9bf5f775187fd1c054c87a470a4830f7500d09c60"
+      },
+      "hepta-runtime/bin/hepta-runtime-jobctl": {
+        "bytes": 879232,
+        "ctime_ns": 1796390309488694408,
+        "device": 66305,
+        "inode": 4789590,
+        "mode": 493,
+        "mtime_ns": 1796390309488560114,
+        "sha256": "27941946e254292fa130281df4f1506376d0f700c91332b9ee2d07bbf1847ddf"
+      },
+      "hepta-runtime/deploy/README.md": {
+        "bytes": 5757,
+        "ctime_ns": 1796390309488863693,
+        "device": 66305,
+        "inode": 4789599,
+        "mode": 420,
+        "mtime_ns": 1796390309488863693,
+        "sha256": "852ebea02391a6bf62968ebf7e9eca36db4dddbcd99524936dd658d058c6661b"
+      },
+      "hepta-runtime/deploy/activate_dc_parity_v4.py": {
+        "bytes": 15823,
+        "ctime_ns": 1796390309488909888,
+        "device": 66305,
+        "inode": 4789600,
+        "mode": 420,
+        "mtime_ns": 1796390309488909888,
+        "sha256": "1ffbd628b683fe171eb9719ed659270b1cd1300daea02360016a1a491041e88c"
+      },
+      "hepta-runtime/deploy/build_tunnel_client.py": {
+        "bytes": 6657,
+        "ctime_ns": 1796390309488950485,
+        "device": 66305,
+        "inode": 4789601,
+        "mode": 420,
+        "mtime_ns": 1796390309488950485,
+        "sha256": "d90eed5e078728a509db2507d3a353963c11d59cd4e7df63090e21b0d585b4e2"
+      },
+      "hepta-runtime/deploy/chatgpt/hepta-chatgpt-bridge.service": {
+        "bytes": 626,
+        "ctime_ns": 1796390309489000146,
+        "device": 66305,
+        "inode": 4789616,
+        "mode": 420,
+        "mtime_ns": 1796390309489000146,
+        "sha256": "dadf399b55f1ee3151ae07bccf3bf9a901b3493a566deb0a4d5eb7bb9151248c"
+      },
+      "hepta-runtime/deploy/chatgpt/hepta-chatgpt-tunnel-bind": {
+        "bytes": 4074,
+        "ctime_ns": 1796390309489032086,
+        "device": 66305,
+        "inode": 4789623,
+        "mode": 493,
+        "mtime_ns": 1796390309489032086,
+        "sha256": "05fda32cc459e7752881c1d2f942e5b2c7ba4dfdd5ab6d76223b180e51a157a4"
+      },
+      "hepta-runtime/deploy/chatgpt/hepta-chatgpt.yaml": {
+        "bytes": 670,
+        "ctime_ns": 1796390309489062501,
+        "device": 66305,
+        "inode": 4789630,
+        "mode": 420,
+        "mtime_ns": 1796390309489062501,
+        "sha256": "b6b0148945f7558f776edaa7aa4e6305abdd46652d28c15cb799dddda67a09fb"
+      },
+      "hepta-runtime/deploy/chatgpt/hepta-openai-tunnel.service": {
+        "bytes": 843,
+        "ctime_ns": 1796390309489094000,
+        "device": 66305,
+        "inode": 4789635,
+        "mode": 420,
+        "mtime_ns": 1796390309489094000,
+        "sha256": "0ae97bbb47756dd72695492b1d0634f0172b43129521bfc3406a63412daf6093"
+      },
+      "hepta-runtime/deploy/chatgpt_computer_http.py": {
+        "bytes": 19562,
+        "ctime_ns": 1796390309489127972,
+        "device": 66305,
+        "inode": 4789642,
+        "mode": 420,
+        "mtime_ns": 1796390309489127972,
+        "sha256": "9d8b4a8150c155ed5c550a6a101eecd01f0f9f79f9adf6c86e02909613b30ac1"
+      },
+      "hepta-runtime/deploy/chatgpt_computer_operator.py": {
+        "bytes": 10806,
+        "ctime_ns": 1796390309489167530,
+        "device": 66305,
+        "inode": 4789649,
+        "mode": 420,
+        "mtime_ns": 1796390309489167530,
+        "sha256": "6477d2a6cde99781d36b7b76c240291460833b1eedce08c2e7ae72b0d5f0fabf"
+      },
+      "hepta-runtime/deploy/chatgpt_full_operator.py": {
+        "bytes": 45789,
+        "ctime_ns": 1796390309489201840,
+        "device": 66305,
+        "inode": 4789656,
+        "mode": 420,
+        "mtime_ns": 1796390309489201840,
+        "sha256": "7d0482be022d09e2c4d4dd766d79466ea9fca9e582ea5306ee32a2ca93d4acf9"
+      },
+      "hepta-runtime/deploy/chatgpt_mcp_bridge.py": {
+        "bytes": 743,
+        "ctime_ns": 1796390309489246120,
+        "device": 66305,
+        "inode": 4789662,
+        "mode": 420,
+        "mtime_ns": 1796390309489246120,
+        "sha256": "747689deb9042d1dca52944182e6c15a33ea3b8b3cc94c27bdcae539e4a775b1"
+      },
+      "hepta-runtime/deploy/chatgpt_support_snapshot.py": {
+        "bytes": 8180,
+        "ctime_ns": 1796390309489277950,
+        "device": 66305,
+        "inode": 4791047,
+        "mode": 420,
+        "mtime_ns": 1796390309489277950,
+        "sha256": "05ff6051cc405d1daa48667bc7771cf42f0d3e34855f776f7d8531a9c882427e"
+      },
+      "hepta-runtime/deploy/chatgpt_v10_dual_read.py": {
+        "bytes": 47826,
+        "ctime_ns": 1796390309489307656,
+        "device": 66305,
+        "inode": 4791093,
+        "mode": 420,
+        "mtime_ns": 1796390309489307656,
+        "sha256": "0f839ecb34385c38e95b741af99a6f48186d1e38bf9d9ca22b527677d243ee27"
+      },
+      "hepta-runtime/deploy/chatgpt_v11_layered_read.py": {
+        "bytes": 34826,
+        "ctime_ns": 1796390309489345617,
+        "device": 66305,
+        "inode": 4791094,
+        "mode": 420,
+        "mtime_ns": 1796390309489345617,
+        "sha256": "b95ce28d9216cfd167a0a4e7f35ba9492b11a4831045937f544faaae9208ba80"
+      },
+      "hepta-runtime/deploy/cloud_gateway_https.py": {
+        "bytes": 3013,
+        "ctime_ns": 1796390309489379405,
+        "device": 66305,
+        "inode": 4791095,
+        "mode": 420,
+        "mtime_ns": 1796390309489379405,
+        "sha256": "40880f37a5a4a8d61165153e84e7db310c35f707f25c245ea8bb13fec6fb3985"
+      },
+      "hepta-runtime/deploy/cloud_gateway_jwt_verifier.py": {
+        "bytes": 10758,
+        "ctime_ns": 1796390309489404880,
+        "device": 66305,
+        "inode": 4791096,
+        "mode": 420,
+        "mtime_ns": 1796390309489404880,
+        "sha256": "94080617d484335e9f15b8a4ebee969d3f9521c10bd4d2acd654f24233de5abb"
+      },
+      "hepta-runtime/deploy/cloud_gateway_mcp_catalog.py": {
+        "bytes": 5800,
+        "ctime_ns": 1796390309489433724,
+        "device": 66305,
+        "inode": 4791097,
+        "mode": 420,
+        "mtime_ns": 1796390309489433724,
+        "sha256": "93c284b76eb49638c4a3e6555022d5a3ed77a5bd64ba04baf2553280c79a00d4"
+      },
+      "hepta-runtime/deploy/cloud_gateway_mtls.py": {
+        "bytes": 9799,
+        "ctime_ns": 1796390309489461230,
+        "device": 66305,
+        "inode": 4791098,
+        "mode": 420,
+        "mtime_ns": 1796390309489461230,
+        "sha256": "3e158bb4f9e40ed555ee483a07062bcac9bd62d7eaf826f4fcdff5f1293407d0"
+      },
+      "hepta-runtime/deploy/cloud_gateway_policy.py": {
+        "bytes": 23011,
+        "ctime_ns": 1796390309489489464,
+        "device": 66305,
+        "inode": 4791099,
+        "mode": 420,
+        "mtime_ns": 1796390309489489464,
+        "sha256": "d381d45e572a72621d8e7fb57932f809e02c0453777a7af83cad013c6bf15e55"
+      },
+      "hepta-runtime/deploy/configure-document-worker.py": {
+        "bytes": 3998,
+        "ctime_ns": 1796390309489521627,
+        "device": 66305,
+        "inode": 4791100,
+        "mode": 420,
+        "mtime_ns": 1796390309489521627,
+        "sha256": "1be8d0bd941dfd459f20f9a062f720500e83aad9c973fab20b50220584fd36d9"
+      },
+      "hepta-runtime/deploy/contracts/hepta-computer-operator-contract.json": {
+        "bytes": 68761,
+        "ctime_ns": 1796390309489555145,
+        "device": 66305,
+        "inode": 4791102,
+        "mode": 420,
+        "mtime_ns": 1796390309489555145,
+        "sha256": "65086f9a4cdb19c2db16173bbb81fa0660635cc8e604b19768ae1e648be8072b"
+      },
+      "hepta-runtime/deploy/contracts/hepta-hia-agent-native-v1.json": {
+        "bytes": 233059,
+        "ctime_ns": 1796390309489597701,
+        "device": 66305,
+        "inode": 4791103,
+        "mode": 420,
+        "mtime_ns": 1796390309489597701,
+        "sha256": "227a37f5d73133b98fec398a9d6f1b46a0f9adb4c25c5664d25540bdbd3498d2"
+      },
+      "hepta-runtime/deploy/contracts/hepta-runtime-full-operator-v1.json": {
+        "bytes": 67983,
+        "ctime_ns": 1796390309489673635,
+        "device": 66305,
+        "inode": 4791104,
+        "mode": 420,
+        "mtime_ns": 1796390309489673635,
+        "sha256": "7e9b4f0769e5496738a16001710e584817bad7fae979218d276f09f06ea3c81e"
+      },
+      "hepta-runtime/deploy/contracts/hepta-runtime-full-operator-v10.json": {
+        "bytes": 109728,
+        "ctime_ns": 1796390309489714348,
+        "device": 66305,
+        "inode": 4791105,
+        "mode": 420,
+        "mtime_ns": 1796390309489714348,
+        "sha256": "12994454084369fb31e44f0e1ceb7a7f2ace5bbed33057789399cf895e70d553"
+      },
+      "hepta-runtime/deploy/contracts/hepta-runtime-full-operator-v11.json": {
+        "bytes": 115792,
+        "ctime_ns": 1796390309489793142,
+        "device": 66305,
+        "inode": 4791106,
+        "mode": 420,
+        "mtime_ns": 1796390309489793142,
+        "sha256": "e1baf61535260ab1e7da200e8e3e09d64c5264ed25eaef54cdef641b7326553f"
+      },
+      "hepta-runtime/deploy/contracts/hepta-runtime-full-operator-v12.json": {
+        "bytes": 145536,
+        "ctime_ns": 1796390309489848059,
+        "device": 66305,
+        "inode": 4791107,
+        "mode": 420,
+        "mtime_ns": 1796390309489848059,
+        "sha256": "e8a0b577a9fc66f1f31874abbb5a0a8f03e05e2e1fb7ad21f45a4d5b728c882b"
+      },
+      "hepta-runtime/deploy/contracts/hepta-runtime-full-operator-v2.json": {
+        "bytes": 69947,
+        "ctime_ns": 1796390309489903385,
+        "device": 66305,
+        "inode": 4791108,
+        "mode": 420,
+        "mtime_ns": 1796390309489903385,
+        "sha256": "0e7f9890fa769d72f262da29addedeb9501b92a5c4006ed3703ebb2fd97a9014"
+      },
+      "hepta-runtime/deploy/contracts/hepta-runtime-full-operator-v3.json": {
+        "bytes": 71961,
+        "ctime_ns": 1796390309489944821,
+        "device": 66305,
+        "inode": 4791109,
+        "mode": 420,
+        "mtime_ns": 1796390309489944821,
+        "sha256": "43ff1985c26555ea4e8edbe76031696e5d7e3bf0804b47ce4c75c6c58213e5eb"
+      },
+      "hepta-runtime/deploy/contracts/hepta-runtime-full-operator-v4.json": {
+        "bytes": 73209,
+        "ctime_ns": 1796390309489986049,
+        "device": 66305,
+        "inode": 4791110,
+        "mode": 420,
+        "mtime_ns": 1796390309489986049,
+        "sha256": "d36610d575146805f4c02d89210abd360b4d42acc8736d1966f20d0d724704b1"
+      },
+      "hepta-runtime/deploy/contracts/hepta-runtime-full-operator-v5.json": {
+        "bytes": 81995,
+        "ctime_ns": 1796390309490027258,
+        "device": 66305,
+        "inode": 4791111,
+        "mode": 420,
+        "mtime_ns": 1796390309490027258,
+        "sha256": "f3fd365ae69e1189c550c4314c4fdfb12f4c80d8cc86d1bc0aca6bd1bf7c4cba"
+      },
+      "hepta-runtime/deploy/contracts/hepta-runtime-full-operator-v6.json": {
+        "bytes": 84123,
+        "ctime_ns": 1796390309490072426,
+        "device": 66305,
+        "inode": 4791112,
+        "mode": 420,
+        "mtime_ns": 1796390309490072426,
+        "sha256": "de23cec290a0c22d248575c92b656d2a194a8306b85cc92b68aedea4fe0db3c8"
+      },
+      "hepta-runtime/deploy/contracts/hepta-runtime-full-operator-v7.json": {
+        "bytes": 85211,
+        "ctime_ns": 1796390309490115051,
+        "device": 66305,
+        "inode": 4791113,
+        "mode": 420,
+        "mtime_ns": 1796390309490115051,
+        "sha256": "8ad53842e4aa41bbd1567ed99e956088baafea108b6fb0b9a8df979c72c794cc"
+      },
+      "hepta-runtime/deploy/contracts/hepta-runtime-full-operator-v8.json": {
+        "bytes": 88419,
+        "ctime_ns": 1796390309490158304,
+        "device": 66305,
+        "inode": 4791114,
+        "mode": 420,
+        "mtime_ns": 1796390309490158304,
+        "sha256": "b64769210b9913fbdab28f7d0e95b7ef300d8710b3f1eeea74afcfac25b08318"
+      },
+      "hepta-runtime/deploy/contracts/hepta-runtime-full-operator-v9.json": {
+        "bytes": 93621,
+        "ctime_ns": 1796390309490203849,
+        "device": 66305,
+        "inode": 4791115,
+        "mode": 420,
+        "mtime_ns": 1796390309490203849,
+        "sha256": "3eb628812d0c70b9af8393ecf9d0ce47f69b1438a134148f75ae2dd3132e6761"
+      },
+      "hepta-runtime/deploy/dc_compat/__init__.py": {
+        "bytes": 374,
+        "ctime_ns": 1796390309490264108,
+        "device": 66305,
+        "inode": 4791117,
+        "mode": 420,
+        "mtime_ns": 1796390309490264108,
+        "sha256": "539eb85d324a50004c054b1a6508ab004c17e0001c0cb79f1d3e74d4929dadd3"
+      },
+      "hepta-runtime/deploy/dc_compat/catalog.json": {
+        "bytes": 73362,
+        "ctime_ns": 1796390309490289008,
+        "device": 66305,
+        "inode": 4791118,
+        "mode": 420,
+        "mtime_ns": 1796390309490289008,
+        "sha256": "c90de9d0ee69c060f544434f2b72ec10f72855df91b9db2494016bd1e2598761"
+      },
+      "hepta-runtime/deploy/dc_compat/chromium_capture.py": {
+        "bytes": 30582,
+        "ctime_ns": 1796390309490329925,
+        "device": 66305,
+        "inode": 4791119,
+        "mode": 420,
+        "mtime_ns": 1796390309490329925,
+        "sha256": "57464a810839e0498295c09dc8a5cff1d4f042b85fa00dad59872cd16b2ef592"
+      },
+      "hepta-runtime/deploy/dc_compat/chromium_pdf.py": {
+        "bytes": 28481,
+        "ctime_ns": 1796390309490364568,
+        "device": 66305,
+        "inode": 4791120,
+        "mode": 420,
+        "mtime_ns": 1796390309490364568,
+        "sha256": "551585af720577b7b9d7b02e051104ca9df63800f107f97f197f55c68b53b09b"
+      },
+      "hepta-runtime/deploy/dc_compat/clipboard_transaction.py": {
+        "bytes": 23719,
+        "ctime_ns": 1796390309490400309,
+        "device": 66305,
+        "inode": 4791121,
+        "mode": 420,
+        "mtime_ns": 1796390309490400309,
+        "sha256": "036a52d4592cf22e7c0f36db6156fea16e616090bd70574ccd5b387b59b57791"
+      },
+      "hepta-runtime/deploy/dc_compat/computer.py": {
+        "bytes": 74254,
+        "ctime_ns": 1796390309490430321,
+        "device": 66305,
+        "inode": 4791122,
+        "mode": 420,
+        "mtime_ns": 1796390309490430321,
+        "sha256": "5c51926b303300658aec5bc0572d4e346054964f7047a5c257ad6a2c6534b944"
+      },
+      "hepta-runtime/deploy/dc_compat/computer_eis.py": {
+        "bytes": 26298,
+        "ctime_ns": 1796390309490472420,
+        "device": 66305,
+        "inode": 4791123,
+        "mode": 420,
+        "mtime_ns": 1796390309490472420,
+        "sha256": "3d592f926b6ce954e28db7e329e9cb57f2a6e1efae046d0c4516e11a34baf4b3"
+      },
+      "hepta-runtime/deploy/dc_compat/configuration.py": {
+        "bytes": 8200,
+        "ctime_ns": 1796390309490504813,
+        "device": 66305,
+        "inode": 4791124,
+        "mode": 420,
+        "mtime_ns": 1796390309490504813,
+        "sha256": "b3bb9f8265bb38a3f0f0360f9dd063697c5f397ca2d636802e6de29fc379dedc"
+      },
+      "hepta-runtime/deploy/dc_compat/engine.py": {
+        "bytes": 14000,
+        "ctime_ns": 1796390309490531932,
+        "device": 66305,
+        "inode": 4791125,
+        "mode": 420,
+        "mtime_ns": 1796390309490531932,
+        "sha256": "089387321c115feede183d92c81de407f9536d5b5c0804eba5ec82f23fde8c8c"
+      },
+      "hepta-runtime/deploy/dc_compat/filesystem.py": {
+        "bytes": 21905,
+        "ctime_ns": 1796390309490560403,
+        "device": 66305,
+        "inode": 4791126,
+        "mode": 420,
+        "mtime_ns": 1796390309490560403,
+        "sha256": "c49fdcbc6837aaeafd23e5643efbc946bdb0e342b54ed9f6ee3da3f68adf3c78"
+      },
+      "hepta-runtime/deploy/dc_compat/filesystem_document_helper.py": {
+        "bytes": 36145,
+        "ctime_ns": 1796390309490591704,
+        "device": 66305,
+        "inode": 4791127,
+        "mode": 420,
+        "mtime_ns": 1796390309490591704,
+        "sha256": "6ec97a8e27fa70424638970bc530540cf6d44acff4ab8abc1543ddcb9286f8dd"
+      },
+      "hepta-runtime/deploy/dc_compat/gnome_window_extension/extension.js": {
+        "bytes": 2147,
+        "ctime_ns": 1796390309490642194,
+        "device": 66305,
+        "inode": 4791129,
+        "mode": 420,
+        "mtime_ns": 1796390309490642194,
+        "sha256": "13f7e45aa93e656ab87257fd8e64213bf63b8892cabee8908f918e25ab414d70"
+      },
+      "hepta-runtime/deploy/dc_compat/gnome_window_extension/logic.js": {
+        "bytes": 5343,
+        "ctime_ns": 1796390309490667773,
+        "device": 66305,
+        "inode": 4791130,
+        "mode": 420,
+        "mtime_ns": 1796390309490667773,
+        "sha256": "a2e1d27fe53ff075a18ea9a3fb3b29dcf73147a66d5a4a3fdd7ca77e46ba87c6"
+      },
+      "hepta-runtime/deploy/dc_compat/gnome_window_extension/metadata.json": {
+        "bytes": 399,
+        "ctime_ns": 1796390309490695069,
+        "device": 66305,
+        "inode": 4791131,
+        "mode": 420,
+        "mtime_ns": 1796390309490695069,
+        "sha256": "e6ff654446d0124e9995e1432da4839acf805e6acebcf5654ea2a952e579493f"
+      },
+      "hepta-runtime/deploy/dc_compat/gnome_window_extension/service.js": {
+        "bytes": 5418,
+        "ctime_ns": 1796390309490719795,
+        "device": 66305,
+        "inode": 4791132,
+        "mode": 420,
+        "mtime_ns": 1796390309490719795,
+        "sha256": "e6a215932da3e2391e91b29982417c70417231c8da572d86ca9a1957a83823df"
+      },
+      "hepta-runtime/deploy/dc_compat/gnome_window_install.py": {
+        "bytes": 5186,
+        "ctime_ns": 1796390309490759878,
+        "device": 66305,
+        "inode": 4791133,
+        "mode": 420,
+        "mtime_ns": 1796390309490759878,
+        "sha256": "3bc246297239b7cf21e19a80209019081eb8f1f0c218e7cc505ddbeebafe1d09"
+      },
+      "hepta-runtime/deploy/dc_compat/gnome_window_provider.py": {
+        "bytes": 9122,
+        "ctime_ns": 1796390309490793615,
+        "device": 66305,
+        "inode": 4791134,
+        "mode": 420,
+        "mtime_ns": 1796390309490793615,
+        "sha256": "869ae7f63fa279bd35207c8cb3775dc98cf9231c0724c4e1484fee7616ef6222"
+      },
+      "hepta-runtime/deploy/dc_compat/http_server.py": {
+        "bytes": 12694,
+        "ctime_ns": 1796390309490823297,
+        "device": 66305,
+        "inode": 4791135,
+        "mode": 420,
+        "mtime_ns": 1796390309490823297,
+        "sha256": "0f258bb106a2e25ae330fac52b5430963e9218f58614cf29ad06ab6394da7f3a"
+      },
+      "hepta-runtime/deploy/dc_compat/input_context.py": {
+        "bytes": 405,
+        "ctime_ns": 1796390309490852322,
+        "device": 66305,
+        "inode": 4791136,
+        "mode": 420,
+        "mtime_ns": 1796390309490852322,
+        "sha256": "7e92c9052e17418111161e5fc02111711dc7eb4d01a42e26ee56cbd723c7cc01"
+      },
+      "hepta-runtime/deploy/dc_compat/journal.py": {
+        "bytes": 12689,
+        "ctime_ns": 1796390309490878786,
+        "device": 66305,
+        "inode": 4791137,
+        "mode": 420,
+        "mtime_ns": 1796390309490878786,
+        "sha256": "3aa99215211525283e508e07a2962f18f5b50f52bd1a9b63a04b38bc239aff33"
+      },
+      "hepta-runtime/deploy/dc_compat/maintenance.py": {
+        "bytes": 734,
+        "ctime_ns": 1796390309490909104,
+        "device": 66305,
+        "inode": 4791138,
+        "mode": 420,
+        "mtime_ns": 1796390309490909104,
+        "sha256": "5a3f34bfbc4fa790785db4ae45ea5217b807e8179648ca29190ae8b970c03fef"
+      },
+      "hepta-runtime/deploy/dc_compat/processes.py": {
+        "bytes": 38282,
+        "ctime_ns": 1796390309490933208,
+        "device": 66305,
+        "inode": 4791139,
+        "mode": 420,
+        "mtime_ns": 1796390309490933208,
+        "sha256": "b928b23190014708af8c903a30debb530d866c7a52600fefb5a0bc78485b79f5"
+      },
+      "hepta-runtime/deploy/dc_compat/registry.py": {
+        "bytes": 3318,
+        "ctime_ns": 1796390309490968982,
+        "device": 66305,
+        "inode": 4791140,
+        "mode": 420,
+        "mtime_ns": 1796390309490968982,
+        "sha256": "35a01d0bbc85fcaef32bd861f435a514fffe26fb5d451fbfb1b8e9cadc3a30ba"
+      },
+      "hepta-runtime/deploy/dc_compat/searches.py": {
+        "bytes": 34583,
+        "ctime_ns": 1796390309490995209,
+        "device": 66305,
+        "inode": 4791141,
+        "mode": 420,
+        "mtime_ns": 1796390309490995209,
+        "sha256": "700a05bcbda7dd9a4e4a8d0a9ec93b3f91953849cae91ec918d4e15f7e7e8869"
+      },
+      "hepta-runtime/deploy/dc_compat/server.py": {
+        "bytes": 4675,
+        "ctime_ns": 1796390309491028092,
+        "device": 66305,
+        "inode": 4791142,
+        "mode": 420,
+        "mtime_ns": 1796390309491028092,
+        "sha256": "6585bf3581d2a05a1faa20e48bd4226acf8021ab6a55635de8bb8277bca3844c"
+      },
+      "hepta-runtime/deploy/dc_compat/x11_keyboard.py": {
+        "bytes": 30639,
+        "ctime_ns": 1796390309491054075,
+        "device": 66305,
+        "inode": 4791143,
+        "mode": 420,
+        "mtime_ns": 1796390309491054075,
+        "sha256": "2a8ce6895a84756d8f78de8f7e1a25b13446f91c62ab8e82cda49ffc5fe921d7"
+      },
+      "hepta-runtime/deploy/dc_compat/x11_selection.py": {
+        "bytes": 74589,
+        "ctime_ns": 1796390309491087961,
+        "device": 66305,
+        "inode": 4791144,
+        "mode": 420,
+        "mtime_ns": 1796390309491087961,
+        "sha256": "6bdf2b3ca87c07a6fed2fb64c55e993104372d329c4e2cb49019086411281d3a"
+      },
+      "hepta-runtime/deploy/dc_handoff_owner.py": {
+        "bytes": 17100,
+        "ctime_ns": 1796390309491132707,
+        "device": 66305,
+        "inode": 4791145,
+        "mode": 420,
+        "mtime_ns": 1796390309491132707,
+        "sha256": "07a9d10bd72a6819dd99da3eb3597d1013b420ca55ceda7d40eff835c83ed6a3"
+      },
+      "hepta-runtime/deploy/dc_readonly_inventory.py": {
+        "bytes": 20616,
+        "ctime_ns": 1796390309491166061,
+        "device": 66305,
+        "inode": 4791146,
+        "mode": 420,
+        "mtime_ns": 1796390309491166061,
+        "sha256": "e319f5e1b77dd88b9a0120545f5f6ce2c0353e79f819598f217205dce096ad53"
+      },
+      "hepta-runtime/deploy/dc_replacement_gate.py": {
+        "bytes": 14912,
+        "ctime_ns": 1796390309491196377,
+        "device": 66305,
+        "inode": 4791147,
+        "mode": 420,
+        "mtime_ns": 1796390309491196377,
+        "sha256": "e2ba7f18590f73f0f52c37f117c0c2ad70ce37c42d06c2764b890148f61516f9"
+      },
+      "hepta-runtime/deploy/dc_successor_inventory.py": {
+        "bytes": 40157,
+        "ctime_ns": 1796390309491224782,
+        "device": 66305,
+        "inode": 4791148,
+        "mode": 420,
+        "mtime_ns": 1796390309491224782,
+        "sha256": "a198944235a8b71763a612d077bf41c8915028487beb96888da003868e24e5c9"
+      },
+      "hepta-runtime/deploy/effect_owner_enrollment.py": {
+        "bytes": 12891,
+        "ctime_ns": 1796390309491258296,
+        "device": 66305,
+        "inode": 4791149,
+        "mode": 420,
+        "mtime_ns": 1796390309491258296,
+        "sha256": "e8aacf2acfec98df14d695a03a6aa3ecec0cee835464f7fbdbf9cf8a86c9b335"
+      },
+      "hepta-runtime/deploy/hepta-runtime-tunnel.service": {
+        "bytes": 839,
+        "ctime_ns": 1796390309491286961,
+        "device": 66305,
+        "inode": 4791150,
+        "mode": 420,
+        "mtime_ns": 1796390309491286961,
+        "sha256": "bac939bc5570707bb62f95742e709674688e8820e3b68f8d62fdd7f304478c2c"
+      },
+      "hepta-runtime/deploy/hepta-runtime.service": {
+        "bytes": 882,
+        "ctime_ns": 1796390309491311263,
+        "device": 66305,
+        "inode": 4791151,
+        "mode": 420,
+        "mtime_ns": 1796390309491311263,
+        "sha256": "057e7d0e635771cf1a0b022842b8bdf8f649e1d020539afe03b5d3787fc76b10"
+      },
+      "hepta-runtime/deploy/hepta_browser_capture.py": {
+        "bytes": 1817,
+        "ctime_ns": 1796390309491341221,
+        "device": 66305,
+        "inode": 4791152,
+        "mode": 420,
+        "mtime_ns": 1796390309491341221,
+        "sha256": "7ef7c2073fc5708851ed21b4cc4a2be02c43a045d0ac955290de8d7ad93d5b92"
+      },
+      "hepta-runtime/deploy/hepta_computer_client.py": {
+        "bytes": 6113,
+        "ctime_ns": 1796390309491366949,
+        "device": 66305,
+        "inode": 4791153,
+        "mode": 420,
+        "mtime_ns": 1796390309491366949,
+        "sha256": "1145e71dddbc99c32d648f5256e66c061d5151cf13c758b49d6ff624dbd9106b"
+      },
+      "hepta-runtime/deploy/hepta_computer_operator.py": {
+        "bytes": 2732,
+        "ctime_ns": 1796390309491393385,
+        "device": 66305,
+        "inode": 4791154,
+        "mode": 420,
+        "mtime_ns": 1796390309491393385,
+        "sha256": "04b6255e8798322b05835f7df526e653969441884881d9cce039a6b94331520c"
+      },
+      "hepta-runtime/deploy/hia_mcp_catalog.py": {
+        "bytes": 3890,
+        "ctime_ns": 1796390309491422491,
+        "device": 66305,
+        "inode": 4791155,
+        "mode": 420,
+        "mtime_ns": 1796390309491422491,
+        "sha256": "2bea236d4733608e003f99e3c15ef96da3194da954d009cd3b390f61e00384aa"
+      },
+      "hepta-runtime/deploy/independent_observer.py": {
+        "bytes": 3703,
+        "ctime_ns": 1796390309491446481,
+        "device": 66305,
+        "inode": 4791156,
+        "mode": 420,
+        "mtime_ns": 1796390309491446481,
+        "sha256": "22c7b6f5da0d0f3c2a0c2dea8a4a978db00b9d610951726cf9bc6b3ad3ae8d27"
+      },
+      "hepta-runtime/deploy/install-controller.sh": {
+        "bytes": 1963,
+        "ctime_ns": 1796390309491470525,
+        "device": 66305,
+        "inode": 4791157,
+        "mode": 493,
+        "mtime_ns": 1796390309491470525,
+        "sha256": "1ac4a5c77eefdafe759e65f72cd8230c5a30ed2126d87e18bf8e4324c66ab25e"
+      },
+      "hepta-runtime/deploy/install-jobctl.sh": {
+        "bytes": 2305,
+        "ctime_ns": 1796390309491494920,
+        "device": 66305,
+        "inode": 4791158,
+        "mode": 493,
+        "mtime_ns": 1796390309491494920,
+        "sha256": "ec13afc01f6763496ac038a30377256f2719b76cf1bc5bcdbf822c96dbf5deec"
+      },
+      "hepta-runtime/deploy/install-operator-user.py": {
+        "bytes": 9422,
+        "ctime_ns": 1796390309491519269,
+        "device": 66305,
+        "inode": 4791159,
+        "mode": 420,
+        "mtime_ns": 1796390309491519269,
+        "sha256": "a37224d32f7af58e7df36b7d4d5907cc9e8467ef30d9daa6a3c2328b1ed38b0a"
+      },
+      "hepta-runtime/deploy/install-target.sh": {
+        "bytes": 1314,
+        "ctime_ns": 1796390309491547992,
+        "device": 66305,
+        "inode": 4791160,
+        "mode": 493,
+        "mtime_ns": 1796390309491547992,
+        "sha256": "ca31e2bd404032c245fd16f12cfe944bb09af32629260a3e4bc54dcda4a6e236"
+      },
+      "hepta-runtime/deploy/install-tunnel-client.sh": {
+        "bytes": 149,
+        "ctime_ns": 1796390309491573096,
+        "device": 66305,
+        "inode": 4791161,
+        "mode": 493,
+        "mtime_ns": 1796390309491573096,
+        "sha256": "6a052c557aaeff4ef9bf3bc9658de683c607c1d24b8129b5e9b2ba367da6c889"
+      },
+      "hepta-runtime/deploy/install_local_scope_canary.py": {
+        "bytes": 7319,
+        "ctime_ns": 1796390309491596711,
+        "device": 66305,
+        "inode": 4791162,
+        "mode": 420,
+        "mtime_ns": 1796390309491596711,
+        "sha256": "433429dc9b52856def1b7e0992b897bc0961407032f8a94aa6e945f964508d6e"
+      },
+      "hepta-runtime/deploy/inventory_host_readonly.py": {
+        "bytes": 9102,
+        "ctime_ns": 1796390309491625033,
+        "device": 66305,
+        "inode": 4791163,
+        "mode": 420,
+        "mtime_ns": 1796390309491625033,
+        "sha256": "368e22815101534070aec400a61811e3bb687ff1b323155169c5321e541f785b"
+      },
+      "hepta-runtime/deploy/mac_hia_activation.py": {
+        "bytes": 60432,
+        "ctime_ns": 1796390309491653032,
+        "device": 66305,
+        "inode": 4791164,
+        "mode": 420,
+        "mtime_ns": 1796390309491653032,
+        "sha256": "1ac27e49c0a225821fe30c80d3b8975ef7d1b4a16ccb1124f7b17f049e18cc42"
+      },
+      "hepta-runtime/deploy/maintenance_20261017/README.md": {
+        "bytes": 9477,
+        "ctime_ns": 1796390309491704452,
+        "device": 66305,
+        "inode": 4791166,
+        "mode": 420,
+        "mtime_ns": 1796390309491704452,
+        "sha256": "7860af3ae4f56ed0b23281f372fcf57d6cef979fe045a7cef9f16253e4bff1df"
+      },
+      "hepta-runtime/deploy/maintenance_20261017/actual_job_fields_fixture.json": {
+        "bytes": 1169,
+        "ctime_ns": 1796390309491732049,
+        "device": 66305,
+        "inode": 4791167,
+        "mode": 420,
+        "mtime_ns": 1796390309491732049,
+        "sha256": "6f1082b83c0adf3c067f088f906191a94362e247c651c784dd0c898ea2f014f5"
+      },
+      "hepta-runtime/deploy/maintenance_20261017/native_benchmark.py": {
+        "bytes": 32182,
+        "ctime_ns": 1796390309491770992,
+        "device": 66305,
+        "inode": 4791168,
+        "mode": 420,
+        "mtime_ns": 1796390309491770992,
+        "sha256": "593469156a2afcd66b4ba7317199ad079f1f8668aeb09332627d3e4f83dd76e8"
+      },
+      "hepta-runtime/deploy/maintenance_20261017/native_rollout.py": {
+        "bytes": 30841,
+        "ctime_ns": 1796390309491806985,
+        "device": 66305,
+        "inode": 4791169,
+        "mode": 420,
+        "mtime_ns": 1796390309491806985,
+        "sha256": "49dfad8402d11f0719fd5daa92c8c51fd17953cf4e379e3d1b4909d7e90f51be"
+      },
+      "hepta-runtime/deploy/maintenance_20261017/native_rollout_tests.py": {
+        "bytes": 16415,
+        "ctime_ns": 1796390309491839622,
+        "device": 66305,
+        "inode": 4791170,
+        "mode": 420,
+        "mtime_ns": 1796390309491839622,
+        "sha256": "c10df0fcdc6ecead2814a506239aaa52a7eba5ab51b2edca60e84fe6728bd3df"
+      },
+      "hepta-runtime/deploy/maintenance_20261017/pager_acceptance.py": {
+        "bytes": 6227,
+        "ctime_ns": 1796390309491869160,
+        "device": 66305,
+        "inode": 4791171,
+        "mode": 420,
+        "mtime_ns": 1796390309491869160,
+        "sha256": "b85760d658769978495a14045fa8e0b39d65a0ca11f3862da3d2716beefad2a2"
+      },
+      "hepta-runtime/deploy/maintenance_20261017/recover_control_channel.py": {
+        "bytes": 14775,
+        "ctime_ns": 1796390309491895053,
+        "device": 66305,
+        "inode": 4791172,
+        "mode": 420,
+        "mtime_ns": 1796390309491895053,
+        "sha256": "8d416254ead97202462c14cf6bfe752ab0727c4420946eea139206f99d8605ec"
+      },
+      "hepta-runtime/deploy/maintenance_20261017/recover_control_channel_tests.py": {
+        "bytes": 20070,
+        "ctime_ns": 1796390309491923808,
+        "device": 66305,
+        "inode": 4791173,
+        "mode": 420,
+        "mtime_ns": 1796390309491923808,
+        "sha256": "06c08ac179483113a29ffeb78f832883811b5b5b471c825af0757cd34551cd79"
+      },
+      "hepta-runtime/deploy/maintenance_20261017/source-manifest.json": {
+        "bytes": 2123,
+        "ctime_ns": 1796390309491952379,
+        "device": 66305,
+        "inode": 4791174,
+        "mode": 420,
+        "mtime_ns": 1796390309491952379,
+        "sha256": "f452e62af932912f91053400e925183fccd21c5e1a5c7961d52fcf5f51d49685"
+      },
+      "hepta-runtime/deploy/maintenance_inventory.py": {
+        "bytes": 12098,
+        "ctime_ns": 1796390309491977248,
+        "device": 66305,
+        "inode": 4791175,
+        "mode": 420,
+        "mtime_ns": 1796390309491977248,
+        "sha256": "1b68948b529024f6098d77129132a24b4131648585a226315a24475ef7e1425e"
+      },
+      "hepta-runtime/deploy/maintenance_readiness.py": {
+        "bytes": 15959,
+        "ctime_ns": 1796390309492007196,
+        "device": 66305,
+        "inode": 4791176,
+        "mode": 420,
+        "mtime_ns": 1796390309492007196,
+        "sha256": "30839a116ae3192c82c3a43fb9470269d6736d2e4ba56d8c905b68b4d7d11816"
+      },
+      "hepta-runtime/deploy/mcp_tool_contract.py": {
+        "bytes": 4590,
+        "ctime_ns": 1796390309492036813,
+        "device": 66305,
+        "inode": 4791177,
+        "mode": 420,
+        "mtime_ns": 1796390309492036813,
+        "sha256": "e2b29f987d3aaa863d7bf6879d0d6a835a807c133c5c355b6a4e69bce9c3e216"
+      },
+      "hepta-runtime/deploy/operator-call.py": {
+        "bytes": 3393,
+        "ctime_ns": 1796390309492066755,
+        "device": 66305,
+        "inode": 4791178,
+        "mode": 420,
+        "mtime_ns": 1796390309492066755,
+        "sha256": "70bf5c7e127d4b05a03eda4b7a7cb904866622ebcbe6688a75ef7c041cc2b6a4"
+      },
+      "hepta-runtime/deploy/patches/tunnel-client-v0.0.19-unbounded.patch": {
+        "bytes": 17270,
+        "ctime_ns": 1796390309492098399,
+        "device": 66305,
+        "inode": 4791180,
+        "mode": 420,
+        "mtime_ns": 1796390309492098399,
+        "sha256": "d2a8e8ec047de59b3ac8c2619e6d62b3f0c8b6b62fe09daa89d2ff23378ac6c8"
+      },
+      "hepta-runtime/deploy/preflight_dc_successor.py": {
+        "bytes": 75225,
+        "ctime_ns": 1796390309492128378,
+        "device": 66305,
+        "inode": 4791181,
+        "mode": 420,
+        "mtime_ns": 1796390309492128378,
+        "sha256": "7bfcf63208db6992fd31bd398caf4fb5635e5f8253803b1141f71bd0d2d7fb61"
+      },
+      "hepta-runtime/deploy/probe_state_upgrade.py": {
+        "bytes": 37954,
+        "ctime_ns": 1796390309492170250,
+        "device": 66305,
+        "inode": 4791182,
+        "mode": 420,
+        "mtime_ns": 1796390309492170250,
+        "sha256": "34baf8370c2cc886ee6857b02c507b43be8337b64922ff48faac54bae2c4bc02"
+      },
+      "hepta-runtime/deploy/provision-tunnel.py": {
+        "bytes": 3630,
+        "ctime_ns": 1796390309492205166,
+        "device": 66305,
+        "inode": 4791183,
+        "mode": 420,
+        "mtime_ns": 1796390309492205166,
+        "sha256": "2677309904ea95e6ff79cc95dde448c695e8e3120a32bdd09d597d24aa0724b6"
+      },
+      "hepta-runtime/deploy/readonly-bridge/bridge.py": {
+        "bytes": 19979,
+        "ctime_ns": 1796390309492239663,
+        "device": 66305,
+        "inode": 4791185,
+        "mode": 420,
+        "mtime_ns": 1796390309492239663,
+        "sha256": "69efe77eb0620648fcd3c6fd545ae162c9b9e62e99bd2acf249f03e12443918b"
+      },
+      "hepta-runtime/deploy/requirements-cloud-gateway-verifier.txt": {
+        "bytes": 178,
+        "ctime_ns": 1796390309492269758,
+        "device": 66305,
+        "inode": 4791186,
+        "mode": 420,
+        "mtime_ns": 1796390309492269758,
+        "sha256": "a8d1b8c7f2c816b3777c92f44560b56d175bbe97f717d5ccbdfffe9e1b9b6456"
+      },
+      "hepta-runtime/deploy/requirements-documents.txt": {
+        "bytes": 590,
+        "ctime_ns": 1796390309492295400,
+        "device": 66305,
+        "inode": 4791187,
+        "mode": 420,
+        "mtime_ns": 1796390309492295400,
+        "sha256": "8a5ec6fb7c8425ae7e350b4fa60b604c9cd9c693e9c0806e79fcc64e4f5a73e7"
+      },
+      "hepta-runtime/deploy/rollback_dc_parity_v4.py": {
+        "bytes": 6774,
+        "ctime_ns": 1796390309492325613,
+        "device": 66305,
+        "inode": 4791188,
+        "mode": 420,
+        "mtime_ns": 1796390309492325613,
+        "sha256": "b2c8e14abd7ef7ad8823c56a8d83f49ef2d12119d258813bf72620e175aadc0b"
+      },
+      "hepta-runtime/deploy/runtime_capacity.py": {
+        "bytes": 7131,
+        "ctime_ns": 1796390309492352366,
+        "device": 66305,
+        "inode": 4791189,
+        "mode": 420,
+        "mtime_ns": 1796390309492352366,
+        "sha256": "d025a520e7e2e03978e5ab049e728d874c1719aaf203466c1aa07570c51e176f"
+      },
+      "hepta-runtime/deploy/runtime_http_probe.py": {
+        "bytes": 4860,
+        "ctime_ns": 1796390309492379286,
+        "device": 66305,
+        "inode": 4791190,
+        "mode": 420,
+        "mtime_ns": 1796390309492379286,
+        "sha256": "687902a67abbddcb65a1d0edd60fa546750b717ddd77de9e741421cc9af22a65"
+      },
+      "hepta-runtime/deploy/runtime_registry_page.py": {
+        "bytes": 18309,
+        "ctime_ns": 1796390309492405685,
+        "device": 66305,
+        "inode": 4791191,
+        "mode": 420,
+        "mtime_ns": 1796390309492405685,
+        "sha256": "905443512f5b59fbc1b6bd86523329cc9ea548aca06cd97117a1e3aab9f95678"
+      },
+      "hepta-runtime/deploy/runtime_workflow_owner.py": {
+        "bytes": 11330,
+        "ctime_ns": 1796390309492438158,
+        "device": 66305,
+        "inode": 4791192,
+        "mode": 420,
+        "mtime_ns": 1796390309492438158,
+        "sha256": "cd14d988aa17920fb3e8139709c0e36a501075d1625281593cf2e8c3813ba9dc"
+      },
+      "hepta-runtime/deploy/ssh_config.example": {
+        "bytes": 590,
+        "ctime_ns": 1796390309492469469,
+        "device": 66305,
+        "inode": 4791193,
+        "mode": 420,
+        "mtime_ns": 1796390309492469469,
+        "sha256": "013a10fc4371b32182d966e635358f137444e604fa742668940093c049769736"
+      },
+      "hepta-runtime/deploy/stage_dc_parity_v4.py": {
+        "bytes": 8825,
+        "ctime_ns": 1796390309492494144,
+        "device": 66305,
+        "inode": 4791194,
+        "mode": 420,
+        "mtime_ns": 1796390309492494144,
+        "sha256": "42680fdd3e0cae498ae4592aa7a89143f0921ecaaf32f0d21d768980f93f791a"
+      },
+      "hepta-runtime/deploy/stage_dc_successor.py": {
+        "bytes": 27828,
+        "ctime_ns": 1796390309492522711,
+        "device": 66305,
+        "inode": 4791195,
+        "mode": 420,
+        "mtime_ns": 1796390309492522711,
+        "sha256": "80fb34a7d55157032a5a8da007d31f289eb2862746ea16747de7b3cb305f0582"
+      },
+      "hepta-runtime/deploy/stream_handoff.py": {
+        "bytes": 10390,
+        "ctime_ns": 1796390309492554458,
+        "device": 66305,
+        "inode": 4791196,
+        "mode": 420,
+        "mtime_ns": 1796390309492554458,
+        "sha256": "755e343e37aaa76f09fab5dcd22d49957b6fb77144f2aa20a1e90a8ff4232d05"
+      },
+      "hepta-runtime/deploy/sudoers.example": {
+        "bytes": 452,
+        "ctime_ns": 1796390309492582454,
+        "device": 66305,
+        "inode": 4791197,
+        "mode": 420,
+        "mtime_ns": 1796390309492582454,
+        "sha256": "985415a022d6d8ddc8bca5583d7576bf00d0bf29a2486f7b1b20235b0c5fb44e"
+      },
+      "hepta-runtime/deploy/tunnel-client-source.json": {
+        "bytes": 367,
+        "ctime_ns": 1796390309492608609,
+        "device": 66305,
+        "inode": 4791198,
+        "mode": 420,
+        "mtime_ns": 1796390309492608609,
+        "sha256": "28ad14f2fa2b7b51a307733f81eb7d4e782414e56d975aace4eeb15311232dee"
+      },
+      "hepta-runtime/deploy/tunnel.env.example": {
+        "bytes": 673,
+        "ctime_ns": 1796390309492634610,
+        "device": 66305,
+        "inode": 4791199,
+        "mode": 420,
+        "mtime_ns": 1796390309492634610,
+        "sha256": "1d3ec1eff5c35b5836d44a40e94751e1d5a0161a6e27c489ad50ee464c7dbeea"
+      },
+      "hepta-runtime/deploy/upgrade-operator-user.py": {
+        "bytes": 12521,
+        "ctime_ns": 1796390309492660500,
+        "device": 66305,
+        "inode": 4791200,
+        "mode": 420,
+        "mtime_ns": 1796390309492660500,
+        "sha256": "38d4808a1405ee5d0554d937eac4a003b78fa3b78976d0eccf6a4ccff50470b8"
+      },
+      "hepta-runtime/manifest.json": {
+        "bytes": 21401,
+        "ctime_ns": 1796390309492692992,
+        "device": 66305,
+        "inode": 4791201,
+        "mode": 420,
+        "mtime_ns": 1796390309492692992,
+        "sha256": "b262d1f080c93538d78eabed74d2a4453524ac227bbd53692393f07527102fff"
+      }
+    },
+    "source_commit": "0a7727ea05da105dc13269b87c437d8f38c682f3",
+    "source_tree": "73517c4b4313dad8d7eece4bd9d3463026717e01"
+  },
+  "schema": "hepta.runtime.current-rust-native-campaign.v1",
+  "sources": {
+    "hepta": {
+      "commit": "c3796719e1a57028d33ae3de28a67a39c14466d1",
+      "tree": "b12552eafd58fa5fe742761ad9228889cde56f2c"
+    },
+    "runtime": {
+      "commit": "0a7727ea05da105dc13269b87c437d8f38c682f3",
+      "tree": "73517c4b4313dad8d7eece4bd9d3463026717e01"
+    }
+  },
+  "ssh": {
+    "disposable_owned_by_outer_campaign": true,
+    "shared_by_original_native_campaign_and_rust_consumer": true,
+    "target": "ssh://runner@127.0.0.1:37623"
+  },
+  "status": "HOLD"
+}
