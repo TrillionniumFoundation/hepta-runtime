@@ -54,7 +54,28 @@ same ordinary filesystem. This change does not establish provider behavior,
 remote submission recovery, power-loss qualification, or whole-service
 installation.
 
-The outer projection includes the reviewed 3888–3912 request-node allocation.
-After composing **all** public adapters, validate and freeze their final
-assembly with `authoring/public_audit_await/node_layout.py` before invoking
-the assembler. A projection alone is not a checked final layout.
+## Composition with the final scheduler layout
+
+`COMPOSED_LAYOUT.json` explicitly relates the unchanged original intent profile
+to the continuation layout from PR 379. Only the four audit words in the
+projected task storage move, to 3888/3896/3904/3912; all seven original
+mechanical-source identities and the HIA ownership program remain checked.
+The original `PROFILE.json` stays byte for byte unchanged. The author verifies
+the complete original profile, continuation profile and layout guard, applies
+the single stated storage-identity transition, and reverses that transition
+to recover the original profile exactly.
+
+The author executes pinned support/guard code from captured source bytes and
+rechecks composition inputs. This prevents a timestamp-valid bytecode cache
+from silently selecting another directly loaded module.
+
+ROG reproduced the composed source with D6056, reran the 15 layout controls,
+then guarded and assembled the actual round-26 current325 `combined.S`.
+All 80 fields passed; the resulting 360,208-byte object was byte-identical
+to the physically qualified round-26 object, SHA-256
+`6a2b5699b0b61770ef1d7243b187818ee3c27b5fc4d7dc117c72106f4d3d28ee`.
+The complete receipt is in
+`docs/qualification/hia-audit-intent-layout-composed-20261204.json`.
+The final layout guard must still run after every adapter in a default full
+build. This source composition does not activate a writer or replace the
+remaining paired rollout, recovery, provider and whole-service gates.

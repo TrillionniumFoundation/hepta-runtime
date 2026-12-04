@@ -47,7 +47,7 @@ def main():
               for path in (OWNER, COMPOSITION, ORIGINAL, SUPPORT)}
     spec = importlib.util.spec_from_file_location("audit_source_support", ROOT / SUPPORT)
     support = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(support)
+    exec(compile(inputs[SUPPORT], str(ROOT / SUPPORT), "exec"), support.__dict__)
     api = support.tools(args.hepta.resolve(strict=True))
     composition = json.loads(inputs[COMPOSITION])
     names = composition["names"]
@@ -97,10 +97,10 @@ def main():
     for path, identity in projected.items():
         checked(out / path, identity["after"])
     guard_path = HERE / "node_layout.py"
-    checked(guard_path, profile["node_layout_guard"])
+    guard_bytes = checked(guard_path, profile["node_layout_guard"])
     guard_spec = importlib.util.spec_from_file_location("audit_node_layout", guard_path)
     guard = importlib.util.module_from_spec(guard_spec)
-    guard_spec.loader.exec_module(guard)
+    exec(compile(guard_bytes, str(guard_path), "exec"), guard.__dict__)
     node_layout = guard.validate((out / "scripts/runtime_mcp_task_storage.S").read_text())
     (out / OWNER).parent.mkdir()
     (out / OWNER).write_bytes(source)
