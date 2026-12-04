@@ -1,0 +1,61 @@
+{
+  "schema": "hepta.runtime.fixed-bytes-fragmented-readback-publication.v2",
+  "status": "AWAITING_EXACT_PARENT_REVIEW_NOT_PUBLISHED",
+  "repository_full_name": "TrillionniumFoundation/hepta-runtime",
+  "branch": "evidence/hia-r8-bytes-original-fragmented-readback-20261204-a0c846c577cc-v2",
+  "base": "8b1833b94983c444ff26ffaba4c8dc05792ad3aa",
+  "base_tree": "66438225a89a8a35dc1ebde8cf6ac2f4dcd1261a",
+  "candidate": "7cd1209fe87a78f6b748e9ae4d3442f64b44ea9d",
+  "expected_tree": "201173b462c57b1199a9e00414312264a132c30a",
+  "exact_changed_paths": [
+    {
+      "path": ".github/scripts/read_fixed_bytes_fragments.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "c9ae8c7ee99a711955112117e50bc08204a61755"
+    },
+    {
+      "path": ".github/scripts/test_fixed_bytes_fragments.py",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "8e81a02760f08b9dc01d6b8f393c34fa6c6ec899"
+    },
+    {
+      "path": ".github/workflows/read-r8-fixed-bytes-fragments.yml",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "f394eed7507c6d10a2b099f2f3fc8e42af82f97e"
+    }
+  ],
+  "workflow": ".github/workflows/read-r8-fixed-bytes-fragments.yml",
+  "handoff_git": "5219c604e116874e34c73c07399a123bce72106d",
+  "budgets": {
+    "reader_seconds": 300,
+    "cleanup_seconds": 3,
+    "job_minutes": 10,
+    "source_controls_seconds": 60,
+    "fragment_encoded_bytes": 67108864,
+    "total_retained_base64_bytes": 134217728,
+    "all_decoded_passes_bytes": 17179869184,
+    "raw_fragment_target": 33554432
+  },
+  "original": {
+    "repository": "TrillionniumFoundation/hepta-runtime",
+    "run": 47357168267,
+    "head": "68c938c834a7d88be8a902d6039ec9de0e5da9ce",
+    "job": 145138295484,
+    "artifact": 15856709000,
+    "bytes": 686980631,
+    "sha256": "8ee37b0580b38acffe20d2d969486d4814afb34bd0897e05d7da429bb94d83a6",
+    "original_bytes_result": "SUCCESS",
+    "recipes": 16,
+    "old_plain_reader": "HOLD preserved"
+  },
+  "action_sequence": [
+    "Fresh-read the exact new ref; only if absent create it at the exact recorded base.",
+    "Fresh-read base, then one force:false update_ref with expected_sha=base to candidate.",
+    "If an acknowledgement is uncertain, read the exact ref/commit/run; never repeat a mutation blindly.",
+    "Fresh-read candidate and observe only that newly produced workflow; no native or business gate rerun."
+  ],
+  "qualification_granted": false
+}

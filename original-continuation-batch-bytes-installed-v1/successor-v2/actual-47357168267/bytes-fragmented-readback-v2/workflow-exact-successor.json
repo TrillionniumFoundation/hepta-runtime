@@ -1,0 +1,85 @@
+{
+  "after": {
+    "bytes": 2807,
+    "git_blob": "f394eed7507c6d10a2b099f2f3fc8e42af82f97e",
+    "sha256": "4b01f1224ffeea63257439c3400377d2870d16d5546cb21fe50d221612bcf0d4"
+  },
+  "artifact_code_execution": false,
+  "before": {
+    "bytes": 2579,
+    "git_blob": "76886928494a9860468f60492e177e62de27c4ff",
+    "sha256": "e4278a4d0c2bc90be8df545310416ba51ab2e6d0b989290c01ff309c67b5afea"
+  },
+  "budgets_unchanged": {
+    "cleanup_seconds": 3,
+    "controls_seconds": 60,
+    "encoded_fragment_bytes": 67108864,
+    "job_minutes": 10,
+    "reader_seconds": 300,
+    "total_decoded_bytes": 17179869184,
+    "total_encoded_bytes": 134217728
+  },
+  "edits": [
+    {
+      "after": "name: Read fixed original bytes ZIP with lossless fragments",
+      "before": "name: Inventory fixed original bytes ZIP completely",
+      "count": 1
+    },
+    {
+      "after": "evidence/hia-r8-bytes-original-fragmented-readback-20261204-a0c846c577cc-v2",
+      "before": "evidence/hia-r8-bytes-original-stream-inventory-20261204-a0c846c577cc-v1",
+      "count": 1
+    },
+    {
+      "after": "name: Read all fixed original bytes and reconstruct selected complete streams",
+      "before": "name: Inventory one fixed bytes ZIP without interpreting results",
+      "count": 1
+    },
+    {
+      "after": "read_fixed_bytes_fragments.py",
+      "before": "read_fixed_bytes_inventory.py",
+      "count": 3
+    },
+    {
+      "after": "test_fixed_bytes_fragments.py",
+      "before": "test_fixed_bytes_inventory.py",
+      "count": 3
+    },
+    {
+      "after": "            .github/scripts/read_fixed_bytes_fragments.py\n            .github/scripts/read_fixed_bytes_inventory.py\n",
+      "before": "            .github/scripts/read_fixed_bytes_fragments.py\n",
+      "count": 1
+    },
+    {
+      "after": "85104c311235deb127ffcf4ec4f325d790cac2dab5a8c40e0319944e65a0c8eb  .github/scripts/read_fixed_bytes_fragments.py",
+      "before": "9a9ef0f3a5fbd639fb4ffc83eb27db482141ca42b099ad3d787e71c2387dc3a9  .github/scripts/read_fixed_bytes_fragments.py",
+      "count": 1
+    },
+    {
+      "after": "9fd7717de59bc40d9e5f8a495891bb57abd59c0367c5769619cbf0fad6470b72  .github/scripts/test_fixed_bytes_fragments.py",
+      "before": "680f007208ac14231aff021325e729c75ac7197daeabcf8e6c88537baa176c2f  .github/scripts/test_fixed_bytes_fragments.py",
+      "count": 1
+    },
+    {
+      "after": "' '9a9ef0f3a5fbd639fb4ffc83eb27db482141ca42b099ad3d787e71c2387dc3a9  .github/scripts/read_fixed_bytes_inventory.py' | sha256sum --check",
+      "before": "' | sha256sum --check",
+      "count": 1
+    },
+    {
+      "after": "Stream every original member and retain exact full originals as gzip fragments",
+      "before": "Stream every original ZIP member and retain the complete inventory",
+      "count": 1
+    },
+    {
+      "after": "Retain complete inventory original streams fragments and unchanged API bindings",
+      "before": "Retain complete data-only inventory and unchanged API bindings",
+      "count": 1
+    },
+    {
+      "after": "hia-fixed-original-bytes-fragmented-readback-",
+      "before": "hia-fixed-original-bytes-stream-inventory-",
+      "count": 1
+    }
+  ],
+  "whole_inverse_equal": true
+}

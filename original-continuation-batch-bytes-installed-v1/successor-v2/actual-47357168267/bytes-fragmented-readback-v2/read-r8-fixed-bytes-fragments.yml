@@ -1,0 +1,52 @@
+name: Read fixed original bytes ZIP with lossless fragments
+on:
+  push:
+    branches:
+      - evidence/hia-r8-bytes-original-fragmented-readback-20261204-a0c846c577cc-v2
+permissions:
+  contents: read
+  actions: read
+jobs:
+  read:
+    name: Read all fixed original bytes and reconstruct selected complete streams
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 1
+          persist-credentials: false
+          sparse-checkout: |
+            .github/scripts/read_fixed_bytes_fragments.py
+            .github/scripts/read_fixed_bytes_inventory.py
+            .github/scripts/test_fixed_bytes_fragments.py
+            .github/scripts/transport_original_artifact.py
+          sparse-checkout-cone-mode: false
+      - name: Verify the complete fixed reader sources
+        run: |
+          printf '%s\n' '85104c311235deb127ffcf4ec4f325d790cac2dab5a8c40e0319944e65a0c8eb  .github/scripts/read_fixed_bytes_fragments.py' '9fd7717de59bc40d9e5f8a495891bb57abd59c0367c5769619cbf0fad6470b72  .github/scripts/test_fixed_bytes_fragments.py' 'c4763fbe6e8c3aecf807c719690412bc5f24183e37ffbc1bead3dc1fc9b85e0d  .github/scripts/transport_original_artifact.py' '9a9ef0f3a5fbd639fb4ffc83eb27db482141ca42b099ad3d787e71c2387dc3a9  .github/scripts/read_fixed_bytes_inventory.py' | sha256sum --check
+      - name: Check fixed data-only reader boundaries
+        run: |
+          mkdir -m 700 "$RUNNER_TEMP/fixed-bytes-reader-controls"
+          timeout --signal=TERM --kill-after=3s 60s python3 -I -B .github/scripts/test_fixed_bytes_fragments.py >"$RUNNER_TEMP/fixed-bytes-reader-controls/stdout" 2>"$RUNNER_TEMP/fixed-bytes-reader-controls/stderr"
+      - name: Stream every original member and retain exact full originals as gzip fragments
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: >-
+          python3 -I -B .github/scripts/read_fixed_bytes_fragments.py
+          --output "$RUNNER_TEMP/fixed-bytes-success-readback"
+      - name: Retain complete inventory original streams fragments and unchanged API bindings
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: hia-fixed-original-bytes-fragmented-readback-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/fixed-bytes-reader-controls/
+            ${{ runner.temp }}/fixed-bytes-success-readback/*.json
+            ${{ runner.temp }}/fixed-bytes-success-readback/*.stderr
+            ${{ runner.temp }}/fixed-bytes-success-readback/selected/
+          include-hidden-files: true
+          if-no-files-found: error
+          compression-level: 6
+          retention-days: 14

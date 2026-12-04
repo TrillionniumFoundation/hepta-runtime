@@ -1,0 +1,393 @@
+class DecodedBudget:
+    """Count every ZIP and retained-fragment decode, including repeated reads."""
+    def __init__(self, budget):
+        self.budget, self.bytes = budget, 0
+
+    def add(self, size):
+        self.budget.remaining()
+        require(type(size) is int and size >= 0, "invalid decoded byte increment")
+        self.bytes += size
+        require(self.bytes <= MAX_LOGICAL, "all decode passes exceed original 16 GiB bound")
+
+
+class MemberDigest:
+    def __init__(self, size):
+        require(type(size) is int and size >= 0, "invalid declared member length")
+        self.declared, self.size, self.crc = size, 0, 0
+        self.sha = hashlib.sha256()
+        self.git = hashlib.sha1(b"blob " + str(size).encode("ascii") + b"\0")
+
+    def add(self, raw):
+        self.size += len(raw)
+        require(self.size <= self.declared, "decoded bytes exceed declared complete length")
+        self.sha.update(raw)
+        self.git.update(raw)
+        self.crc = zlib.crc32(raw, self.crc)
+
+    def finish(self, crc=None):
+        require(self.size == self.declared, "short complete member or fragment")
+        require(crc is None or self.crc & 0xffffffff == crc,
+                "complete original member CRC differs")
+        return {"bytes": self.size, "sha256": self.sha.hexdigest(),
+                "git_blob": self.git.hexdigest(), "crc32": "%08x" % (self.crc & 0xffffffff)}
+
+
+def hash_member(source, entry, budget, decoded):
+    digest = MemberDigest(entry.file_size)
+    while True:
+        budget.remaining()
+        raw = source.read(1 << 20)
+        if not raw:
+            break
+        decoded.add(len(raw))
+        digest.add(raw)
+    return digest.finish(entry.CRC)
+
+
+def decode_fragment(source, row, budget, decoded, accept):
+    """One bounded gzip frame; no trailing or concatenated member is accepted."""
+    require(type(row["raw"]["bytes"]) is int and 0 <= row["raw"]["bytes"] <= RAW_FRAGMENT,
+            "fragment raw length differs")
+    require(type(row["encoded"]["bytes"]) is int
+            and 0 < row["encoded"]["bytes"] <= MAX_MEMBER,
+            "fragment encoded length exceeds original 64 MiB bound")
+    compressed = MemberDigest(row["encoded"]["bytes"])
+    expanded = MemberDigest(row["raw"]["bytes"])
+    decoder = zlib.decompressobj(31)
+    first = True
+    while True:
+        budget.remaining()
+        block = source.read(1 << 20)
+        if not block:
+            break
+        if first:
+            require(len(block) >= 10 and block[:4] == b"\x1f\x8b\x08\x00"
+                    and block[4:8] == b"\0\0\0\0",
+                    "fragment must use one anonymous gzip frame with mtime zero")
+            first = False
+        compressed.add(block)
+        pending = block
+        while pending:
+            budget.remaining()
+            raw = decoder.decompress(pending, 1 << 20)
+            pending = decoder.unconsumed_tail
+            require(not decoder.unused_data, "trailing or concatenated gzip fragment")
+            decoded.add(len(raw))
+            expanded.add(raw)
+            if raw:
+                accept(raw)
+            require(not decoder.eof or not pending, "gzip stream ended before input exhausted")
+    require(not first and decoder.eof and not decoder.unused_data
+            and not decoder.unconsumed_tail, "incomplete gzip fragment")
+    require(compressed.finish() == row["encoded"], "retained compressed fragment pin differs")
+    require(expanded.finish() == row["raw"], "complete decoded fragment pin differs")
+
+
+class Fragments:
+    """Independent frames in a held, exact, fixed-index output namespace."""
+    def __init__(self, helper, destination, budget, decoded):
+        self.helper, self.destination = helper, destination
+        self.budget, self.decoded = budget, decoded
+        self.anchor = helper.AnchoredDirectory(destination, create=True)
+        self.payload = helper.Payload(self.anchor, budget)
+        self.members, self.encoded = {}, 0
+        self.closed = False
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, kind, first, traceback):
+        errors = []
+        try:
+            self.anchor.fence()
+        except BaseException as error:
+            errors.append(error)
+        try:
+            self.anchor.close()
+        except BaseException as error:
+            errors.append(error)
+        self.closed = True
+        if first is not None:
+            for error in errors:
+                BaseException.add_note(first, "Fragment output cleanup: " + repr(error))
+            return False
+        if errors:
+            for error in errors[1:]:
+                BaseException.add_note(errors[0], "Additional fragment output cleanup: " + repr(error))
+            raise errors[0]
+        return False
+
+    def write_member(self, name, member_index, entry, source):
+        require(not self.closed and name not in self.members, "duplicate or closed selected member")
+        require(type(member_index) is int and 0 <= member_index < 1000000,
+                "selected member index differs")
+        digest = MemberDigest(entry.file_size)
+        fragments, offset = [], 0
+        while offset < entry.file_size or not fragments:
+            target = min(RAW_FRAGMENT, entry.file_size - offset)
+            chunks, size = [], 0
+            while size < target:
+                self.budget.remaining()
+                raw = source.read(min(1 << 20, target - size))
+                require(raw, "short original selected member")
+                self.decoded.add(len(raw))
+                digest.add(raw)
+                chunks.append(raw)
+                size += len(raw)
+            raw = b"".join(chunks)
+            self.budget.remaining()
+            encoded = gzip.compress(raw, compresslevel=1, mtime=0)
+            self.budget.remaining()
+            require(len(encoded) <= MAX_MEMBER, "gzip fragment exceeds original 64 MiB bound")
+            self.encoded += 4 * ((len(encoded) + 2) // 3)
+            require(self.encoded <= MAX_RETAINED_ENCODED,
+                    "retained fragments exceed original 128 MiB encoded bound")
+            parts = ("%06d" % member_index, "%06d.gz" % len(fragments))
+            encoded_digest = MemberDigest(len(encoded))
+            encoded_digest.add(encoded)
+            encoded_pin = encoded_digest.finish()
+            raw_digest = MemberDigest(len(raw))
+            raw_digest.add(raw)
+            row = {"index": len(fragments), "path": "/".join(parts),
+                   "raw_offset": offset, "raw": raw_digest.finish(), "encoded": encoded_pin}
+            actual = self.payload.write(parts, io.BytesIO(encoded), len(encoded),
+                                        int(encoded_pin["crc32"], 16))
+            require(actual == {key: encoded_pin[key] for key in ("bytes", "sha256", "crc32")},
+                    "compressed fragment writer identity differs")
+            fragments.append(row)
+            offset += len(raw)
+        self.budget.remaining()
+        extra = source.read(1)
+        self.decoded.add(len(extra))
+        require(not extra, "selected original member exceeds declared length")
+        identity = digest.finish(entry.CRC)
+        value = {"name": name, "member_index": member_index, **identity, "fragments": fragments}
+        self.members[name] = value
+        return identity
+
+    def reconstruct(self, name, accept=lambda raw: None):
+        require(not self.closed and name in self.members, "unknown or closed selected member")
+        member = self.members[name]
+        require(type(member["fragments"]) is list and member["fragments"],
+                "selected member has no complete fragment")
+        expected_count = max(1, (member["bytes"] + RAW_FRAGMENT - 1) // RAW_FRAGMENT)
+        require(len(member["fragments"]) == expected_count, "selected fragment count differs")
+        whole = MemberDigest(member["bytes"])
+        offset = 0
+        for index, row in enumerate(member["fragments"]):
+            require(row["index"] == index and row["raw_offset"] == offset,
+                    "fragment order or contiguous offset differs")
+            require(row["path"] == "%06d/%06d.gz" % (member["member_index"], index),
+                    "fixed selected fragment path differs")
+            require(row["raw"]["bytes"] == min(RAW_FRAGMENT, member["bytes"] - offset),
+                    "fragment raw boundary differs")
+            parts = self.helper.member_parts(row["path"])
+            require(parts in self.payload.files, "fragment was not written by this owner")
+            expected = self.payload.files[parts]
+            with self.payload.parent(parts[:-1]) as parent:
+                fd = os.open(parts[-1], os.O_RDONLY | os.O_NOFOLLOW, dir_fd=parent)
+                with os.fdopen(fd, "rb") as source:
+                    before = os.fstat(source.fileno())
+                    require(self.helper.stamp(before) == expected["stamp"]
+                            and stat.S_ISREG(before.st_mode) and before.st_nlink == 1
+                            and stat.S_IMODE(before.st_mode) == 0o644,
+                            "retained fragment identity changed before decode")
+                    def consume(raw):
+                        whole.add(raw)
+                        accept(raw)
+                    decode_fragment(source, row, self.budget, self.decoded, consume)
+                    require(self.helper.stamp(before) == self.helper.stamp(os.fstat(source.fileno()))
+                            == self.helper.stamp(os.stat(parts[-1], dir_fd=parent, follow_symlinks=False)),
+                            "retained fragment changed during independent decode")
+            offset += row["raw"]["bytes"]
+        identity = whole.finish()
+        require(identity == {key: member[key] for key in identity},
+                "reconstructed complete selected member differs")
+        self.budget.remaining()
+        return identity
+
+    def raw_json(self, name, fixed):
+        chunks = []
+        actual = self.reconstruct(name, chunks.append)
+        require({key: actual[key] for key in ("bytes", "sha256", "git_blob")} == fixed,
+                "fixed complete original root report pin differs")
+        raw = b"".join(chunks)
+        self.budget.remaining()
+        require(pin(raw) == fixed, "reconstructed root report byte buffer differs")
+        return raw, self.helper.strict_json(raw)
+
+    def verify_all(self, selected):
+        require(set(self.members) == set(selected), "selected fragment member namespace differs")
+        observed = {name: self.reconstruct(name) for name in sorted(selected)}
+        complete = self.payload.verify()
+        require(complete["files"] == sum(len(x["fragments"]) for x in self.members.values()),
+                "fragment file inventory differs")
+        self.anchor.fence()
+        return {"members": observed, "encoded_files": complete,
+                "all_selected_raw_bytes_reconstructed": True}
+
+    def final_physical_verify(self):
+        require(self.closed, "final transport guard must independently reopen all output")
+        with self.helper.AnchoredDirectory(self.destination) as anchor:
+            payload = self.helper.Payload(anchor, self.budget)
+            payload.directories = dict(self.payload.directories)
+            payload.files = dict(self.payload.files)
+            return payload.verify()
+
+
+def scan_zip(helper, archive, expected, destination, budget, report):
+    """Original semantic checks, all raw ZIP bytes, explicit lossless transport v2."""
+    inventory = []
+    decoded = DecodedBudget(budget)
+    report["completed_member_count"] = 0
+    report["complete_original_semantics_verified"] = False
+    fd = os.open(archive, os.O_RDONLY | os.O_NOFOLLOW)
+    with os.fdopen(fd, "rb") as held:
+        before = os.fstat(held.fileno())
+        require(stat.S_ISREG(before.st_mode) and before.st_nlink == 1,
+                "original ZIP must be an ordinary held file")
+        require(full_hash(held, budget) == expected, "complete original ZIP pin differs")
+        held.seek(0)
+        with zipfile.ZipFile(held) as zipped:
+            entries = zipped.infolist()
+            require(0 < len(entries) <= 1000000
+                    and len({x.filename for x in entries}) == len(entries),
+                    "original ZIP member set is empty, duplicate or oversized")
+            require(sum(x.file_size for x in entries) <= MAX_LOGICAL,
+                    "original ZIP logical domain exceeds 16 GiB")
+            for entry in entries:
+                helper.member_parts(entry.filename)
+                require(not entry.is_dir() and not entry.flag_bits & 1
+                        and stat.S_IFMT(entry.external_attr >> 16) in (0, stat.S_IFREG),
+                        "special, encrypted or directory ZIP member")
+            by_name = {x.filename: x for x in entries}
+            positions = {x.filename: i for i, x in enumerate(entries)}
+            require(SEAL in by_name and RESULT in by_name, "two original root reports are missing")
+            with Fragments(helper, destination, budget, decoded) as fragments:
+                for name in (SEAL, RESULT):
+                    with zipped.open(by_name[name]) as source:
+                        fragments.write_member(name, positions[name], by_name[name], source)
+                seal_raw, seal = fragments.raw_json(SEAL, ROOT_PINS[SEAL])
+                result_raw, result = fragments.raw_json(RESULT, ROOT_PINS[RESULT])
+                files, selected, checks = report_domain(helper, seal, result, result_raw, seal_raw)
+                require(set(by_name) == {SEAL, RESULT, *("data/" + name for name in files)},
+                        "original ZIP omits or adds a declared shard member")
+                report["central_directory_count"] = len(entries)
+                for entry in entries:
+                    budget.remaining()
+                    report["active_member"] = entry.filename
+                    with zipped.open(entry) as source:
+                        if entry.filename in selected and entry.filename not in fragments.members:
+                            identity = fragments.write_member(entry.filename, positions[entry.filename],
+                                                              entry, source)
+                        else:
+                            identity = hash_member(source, entry, budget, decoded)
+                            if entry.filename in fragments.members:
+                                require(identity == {key: fragments.members[entry.filename][key]
+                                                     for key in identity},
+                                        "root report differs on second complete ZIP read")
+                    if entry.filename.startswith("data/"):
+                        expected_leaf = files[entry.filename[5:]]
+                        require(identity["bytes"] == expected_leaf["bytes"]
+                                and identity["sha256"] == expected_leaf["sha256"],
+                                "complete original shard payload pin differs: " + entry.filename)
+                    inventory.append({"name": entry.filename, **identity,
+                        "compressed_bytes": entry.compress_size, "compression_method": entry.compress_type,
+                        "local_header_offset": entry.header_offset,
+                        "original_external_attr": entry.external_attr, "fully_streamed": True,
+                        "raw_bytes_retained_as_fragments": entry.filename in selected})
+                    report["completed_member_count"] = len(inventory)
+                report["active_member"] = None
+                report["selected_readback"] = fragments.verify_all(selected)
+                report["selected_member_count"] = len(selected)
+                report["retained_fragment_base64_bytes"] = fragments.encoded
+                report["original_reports"] = {SEAL: pin(seal_raw), RESULT: pin(result_raw)}
+                report["original_binding"] = seal["binding"]
+                report["original_recipe_process_checks"] = checks
+                report["original_recipe_statuses"] = {
+                    key: result["original_rust_comparisons"][key]["status"] for key in RECIPES}
+                report["original_elapsed_seconds"] = result.get("original_shard_elapsed_seconds")
+                report["original_process_map"] = result["rust_recipe_processes"]
+                report["declared_directories"] = seal["directories"]
+                report["original_scope_flags"] = {key: result.get(key) for key in
+                    ("production_activated", "whole_runtime_replaced", "old_stack_removal_qualified")}
+                report["declared_permission_bits_verified_as_metadata_not_restored"] = True
+        require(full_hash(held, budget) == expected, "original ZIP changed after complete scan")
+        require(stamp(before) == stamp(os.fstat(held.fileno())) == stamp(archive.lstat()),
+                "original ZIP identity changed while scanning")
+    require(len(inventory) == len(entries), "incomplete original member inventory")
+    report["original_zip_identity"] = stamp(before)
+    document = {"schema": "hepta.runtime.fixed-bytes-original-zip-stream-inventory.v2",
+                "original_zip": expected, "member_count": len(inventory),
+                "logical_bytes": sum(x["bytes"] for x in inventory), "members": inventory}
+    index = {"schema": "hepta.runtime.lossless-gzip-fragments.v2", "original_zip": expected,
+             "member_count": len(fragments.members), "raw_fragment_target_bytes": RAW_FRAGMENT,
+             "encoded_fragment_limit_bytes": MAX_MEMBER, "base64_total_limit_bytes": MAX_RETAINED_ENCODED,
+             "all_decoded_passes_limit_bytes": MAX_LOGICAL,
+             "members": [fragments.members[name] for name in sorted(fragments.members)]}
+    metadata_encoded = 0
+    for name, value, field in (("complete-member-inventory.json", document, "inventory_report"),
+                               ("fragment-index.json", index, "fragment_index")):
+        raw = (json.dumps(value, sort_keys=True, indent=2) + "\n").encode()
+        require(len(raw) <= MAX_MEMBER, "complete transport metadata exceeds original 64 MiB bound")
+        metadata_encoded += 4 * ((len(raw) + 2) // 3)
+        require(fragments.encoded + metadata_encoded <= MAX_RETAINED_ENCODED,
+                "fragments plus metadata exceed original 128 MiB encoded bound")
+        budget.remaining()
+        observed = helper.durable_json(destination.parent / name, value)
+        require(observed == {key: pin(raw)[key] for key in ("bytes", "sha256")},
+                "transport metadata persistence differs")
+        report[field] = pin(raw)
+    report["all_zip_members_crc_sha_git_and_namespace_checked"] = True
+    report["logical_bytes"] = document["logical_bytes"]
+    report["member_count"] = document["member_count"]
+    report["all_decoded_passes_bytes"] = decoded.bytes
+    report["complete_original_semantics_verified"] = True
+    report["legacy_plain_reader_pass_claimed"] = False
+    report["fragment_transport_schema"] = index["schema"]
+    report["old_plain_reader_hold_preserved"] = True
+    budget.remaining()
+    return fragments
+
+
+def final_retention_bound(helper, root, report, budget, fragments):
+    """Count all actually retained data and metadata after the final report exists."""
+    require(fragments is not None, "complete fragment transport is absent")
+    physical = fragments.final_physical_verify()
+    metadata = {"original-run.json", "original-run.json.stderr", "original-jobs.json",
+                "original-jobs.json.stderr", "original-artifact.json", "original-artifact.json.stderr",
+                "original-commit.json", "original-commit.json.stderr", "original.zip.stderr",
+                "complete-member-inventory.json", "fragment-index.json", "report.json"}
+    encoded = fragments.encoded
+    members = []
+    with helper.AnchoredDirectory(root) as anchor:
+        require(set(os.listdir(anchor.root)) == metadata | {"original.zip", "selected"},
+                "final retained output namespace differs")
+        require(stamp(os.stat("original.zip", dir_fd=anchor.root, follow_symlinks=False))
+                == tuple(report["original_zip_identity"]), "original ZIP changed before final publication")
+        for name in sorted(metadata):
+            budget.remaining()
+            fd = os.open(name, os.O_RDONLY | os.O_NOFOLLOW, dir_fd=anchor.root)
+            with os.fdopen(fd, "rb") as source:
+                before = os.fstat(source.fileno())
+                require(stat.S_ISREG(before.st_mode) and before.st_nlink == 1
+                        and before.st_size <= MAX_MEMBER, "retained metadata is not a bounded regular file")
+                digest = MemberDigest(before.st_size)
+                while True:
+                    budget.remaining()
+                    raw = source.read(1 << 20)
+                    if not raw:
+                        break
+                    digest.add(raw)
+                identity = digest.finish()
+                require(stamp(before) == stamp(os.fstat(source.fileno()))
+                        == stamp(os.stat(name, dir_fd=anchor.root, follow_symlinks=False)),
+                        "retained metadata changed while fully reread")
+            encoded += 4 * ((identity["bytes"] + 2) // 3)
+            require(encoded <= MAX_RETAINED_ENCODED,
+                    "all retained fragments and metadata exceed original 128 MiB encoded bound")
+            members.append({"name": name, **identity})
+        anchor.fence()
+    budget.remaining()
+    return {"all_actual_retained_base64_bytes": encoded, "metadata": members,
+            "final_complete_fragment_readback": physical}
