@@ -1,0 +1,42 @@
+{
+  "after_git": "149f2b8afc69dd7a1f54facb62b7210f3adcd1f7",
+  "before_git": "809faf4028b7ee0317dc31a7fec96d3958868a75",
+  "edits": [
+    {
+      "after": "SOURCE_FILES = sorted({p for directory in ('before', 'after', 'selected-source', 'reference')\n                       for p in (ROOT.parent / 'runtime-batch-fixture-execution-profile-v1' / directory).rglob('*') if p.is_file()}\n                      | {p for p in (ROOT.parent / 'runtime-r9-public-pipeline-product-v1/after').glob('*.py')}\n                      | {p for p in (ROOT.parent / 'runtime-bytes-root-review/before').rglob('*') if p.is_file()}\n                      | {ROOT.parent / 'runtime-r9-filesystem-callback-product-v1/reference' / name\n                         for name in ('hia_native_runtime_mcp_pipeline.py','hia_native_rust_pipeline.py')}\n                      | {ROOT.parent/'runtime-r9-public-pipeline-product-v1/test_public_original_binding.py',\n                         ROOT.parent/'runtime-batch-fixture-execution-profile-v1/test_batch_fixture_profile.py',\n                         ROOT/'test_composed_bindings.py',Path(__file__).absolute()})",
+      "before": "SOURCE_FILES = sorted({p for directory in ('before', 'after', 'selected-source', 'reference')\n                       for p in (ROOT / directory).rglob('*') if p.is_file()}\n                      | {ROOT / name for name in ('derive_sources.py', 'derive_dispatcher.py',\n                            'derive_workflows.py', 'profile_body.py.txt', 'test_batch_fixture_profile.py',\n                            'run_source_controls.py')})",
+      "count": 1
+    },
+    {
+      "after": "path.relative_to(ROOT.parent)",
+      "before": "path.relative_to(ROOT)",
+      "count": 1
+    },
+    {
+      "after": "hepta.runtime.batch-public-composition.source-controls.v1",
+      "before": "hepta.runtime.batch-fixture-profile.source-controls.v1",
+      "count": 1
+    },
+    {
+      "after": "'expected_tests': 7",
+      "before": "'expected_tests': 33",
+      "count": 1
+    },
+    {
+      "after": "ROOT / 'test_composed_bindings.py'",
+      "before": "ROOT / 'test_batch_fixture_profile.py'",
+      "count": 1
+    },
+    {
+      "after": "len(set(cases)) == 7",
+      "before": "len(set(cases)) == 33",
+      "count": 1
+    },
+    {
+      "after": "== ['7']",
+      "before": "== ['33']",
+      "count": 1
+    }
+  ],
+  "inverse_equal": true
+}

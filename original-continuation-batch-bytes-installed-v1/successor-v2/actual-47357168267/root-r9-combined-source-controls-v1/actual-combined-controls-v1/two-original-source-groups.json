@@ -1,0 +1,32 @@
+{
+  "argv": [
+    "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python",
+    "-I",
+    "-B",
+    "-c",
+    "import importlib.util,sys,unittest\nfrom pathlib import Path\nroot=Path.cwd()\nsys.path.insert(0,str(root/'runtime-bytes-root-review/before/.github/scripts'))\nspec=importlib.util.spec_from_file_location('hia_native_observer_pipeline',root/'runtime-r9-combined-source-controls-v1/after/hia_native_observer_pipeline.py')\nmodule=importlib.util.module_from_spec(spec);sys.modules[spec.name]=module;spec.loader.exec_module(module)\nsuite=unittest.defaultTestLoader.loadTestsFromNames(['test_hia_native_observer_pipeline','test_hia_native_view_fixture_profile'])\nresult=unittest.TextTestRunner(verbosity=2).run(suite)\nsys.exit(not result.wasSuccessful())\n"
+  ],
+  "cleanup_elapsed_ns": 0,
+  "cleanup_seconds": 3,
+  "cwd": "/workspace/scratch/a0c846c577cc",
+  "elapsed_ns": 1918209739,
+  "label": "two-original-source-groups",
+  "leader_reaped": true,
+  "observed_echild": true,
+  "owned_process_group_absent": true,
+  "pid": 7,
+  "pid_starttime_ticks": "1143412",
+  "qualification_seconds": 60,
+  "returncode": 0,
+  "stderr": {
+    "bytes": 12149,
+    "git_blob": "f717779b993d7cc56f811c8067c0bc5b0062ac05",
+    "sha256": "62fd885b97f284e9156472bead0585162dffc7c053f2d56ec29b52cb5f38f5c5"
+  },
+  "stdout": {
+    "bytes": 0,
+    "git_blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "timed_out": false
+}

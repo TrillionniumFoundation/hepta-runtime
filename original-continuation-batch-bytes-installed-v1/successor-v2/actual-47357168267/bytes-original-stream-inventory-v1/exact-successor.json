@@ -1,0 +1,88 @@
+{
+  "schema": "hia.bytes-inventory-only-exact-successor.v1",
+  "before_reader": {
+    "git_blob": "18ad7c0fed8fe2068dbff195b38ba7032c21beef",
+    "bytes": 22676,
+    "sha256": "30bb0d96392dc8062850a50a1c009046a17a9e6d01c820e1be9a7581883ed068"
+  },
+  "after_reader": {
+    "path": ".github/scripts/read_fixed_bytes_inventory.py",
+    "bytes": 22586,
+    "sha256": "9a9ef0f3a5fbd639fb4ffc83eb27db482141ca42b099ad3d787e71c2387dc3a9",
+    "git_blob": "97a5f59671b41b884be28bbabb55b03788fdf726"
+  },
+  "edits": [
+    {
+      "before": "def scan_zip(helper, archive, expected, destination, budget, report):\n    selected_rows = []\n    inventory = []\n    report[\"inventory\"] = inventory\n    report[\"selected\"] = selected_rows\n    fd = os.open(archive, os.O_RDONLY | os.O_NOFOLLOW)\n    with os.fdopen(fd, \"rb\") as held:\n        before = os.fstat(held.fileno())\n        require(stat.S_ISREG(before.st_mode) and before.st_nlink == 1,\n                \"original ZIP must be an ordinary held file\")\n        require(full_hash(held, budget) == expected, \"complete original ZIP pin differs\")\n        held.seek(0)\n        with zipfile.ZipFile(held) as zipped:\n            entries = zipped.infolist()\n            require(0 < len(entries) <= 1000000\n                    and len({x.filename for x in entries}) == len(entries),\n                    \"original ZIP member set is empty, duplicate or oversized\")\n            require(sum(x.file_size for x in entries) <= MAX_LOGICAL,\n                    \"original ZIP logical domain exceeds 16 GiB\")\n            for entry in entries:\n                helper.member_parts(entry.filename)\n                require(not entry.is_dir() and not entry.flag_bits & 1\n                        and stat.S_IFMT(entry.external_attr >> 16) in (0, stat.S_IFREG),\n                        \"special, encrypted or directory ZIP member\")\n            by_name = {x.filename: x for x in entries}\n            require(SEAL in by_name and RESULT in by_name, \"two original root reports are missing\")\n            seal_raw = read_member(zipped, by_name[SEAL], budget)\n            result_raw = read_member(zipped, by_name[RESULT], budget)\n            seal, result = helper.strict_json(seal_raw), helper.strict_json(result_raw)\n            files, selected, checks = report_domain(helper, seal, result, result_raw, seal_raw)\n            require(set(by_name) == {SEAL, RESULT, *(\"data/\" + name for name in files)},\n                    \"original ZIP omits or adds a declared shard member\")\n            encoded = 0\n            for name in selected:\n                size = by_name[name].file_size\n                require(size <= MAX_MEMBER, \"selected complete original member exceeds 64 MiB: \" + name)\n                encoded += 4 * ((size + 2) // 3)\n            require(encoded <= MAX_RETAINED_ENCODED, \"selected full originals exceed 128 MiB encoded domain\")\n            with helper.AnchoredDirectory(destination, create=True) as anchor:\n                payload = helper.Payload(anchor, budget)\n                for entry in entries:\n                    budget.remaining()\n                    parts = helper.member_parts(entry.filename)\n                    with zipped.open(entry) as stream:\n                        if entry.filename in selected:\n                            identity = payload.write(parts, stream, entry.file_size, entry.CRC)\n                            selected_rows.append({\"name\": entry.filename, **identity})\n                        else:\n                            digest, crc, size = hashlib.sha256(), 0, 0\n                            while True:\n                                budget.remaining()\n                                raw = stream.read(1 << 20)\n                                if not raw:\n                                    break\n                                size += len(raw)\n                                require(size <= entry.file_size, \"original ZIP member exceeds its length\")\n                                digest.update(raw)\n                                crc = zlib.crc32(raw, crc)\n                            require(size == entry.file_size and (crc & 0xffffffff) == entry.CRC,\n                                    \"original ZIP member CRC or length differs\")\n                            identity = {\"bytes\": size, \"sha256\": digest.hexdigest(),\n                                        \"crc32\": \"%08x\" % (crc & 0xffffffff)}\n                    if entry.filename.startswith(\"data/\"):\n                        expected_leaf = files[entry.filename[5:]]\n                        require(identity[\"bytes\"] == expected_leaf[\"bytes\"]\n                                and identity[\"sha256\"] == expected_leaf[\"sha256\"],\n                                \"complete original shard payload pin differs: \" + entry.filename)\n                    inventory.append({\"name\": entry.filename, **identity,\n                                      \"compressed_bytes\": entry.compress_size,\n                                      \"original_external_attr\": entry.external_attr})\n                report[\"selected_readback\"] = payload.verify()\n                anchor.fence()\n            report[\"retained_encoded_bytes\"] = encoded\n            report[\"original_reports\"] = {SEAL: pin(seal_raw), RESULT: pin(result_raw)}\n            report[\"original_binding\"] = seal[\"binding\"]\n            report[\"original_recipe_process_checks\"] = checks\n            report[\"original_recipe_statuses\"] = {\n                key: result[\"original_rust_comparisons\"][key][\"status\"] for key in RECIPES}\n            report[\"original_elapsed_seconds\"] = result.get(\"original_shard_elapsed_seconds\")\n            report[\"original_process_map\"] = result[\"rust_recipe_processes\"]\n            report[\"declared_directories\"] = seal[\"directories\"]\n            report[\"original_scope_flags\"] = {key: result.get(key) for key in\n                    (\"production_activated\", \"whole_runtime_replaced\", \"old_stack_removal_qualified\")}\n            report[\"declared_permission_bits_verified_as_metadata_not_restored\"] = True\n        require(full_hash(held, budget) == expected, \"original ZIP changed after complete scan\")\n        require(stamp(before) == stamp(os.fstat(held.fileno())) == stamp(archive.lstat()),\n                \"original ZIP identity changed while scanning\")\n    require(len(inventory) == len(entries), \"incomplete original member inventory\")\n    report[\"all_zip_members_crc_sha_and_namespace_checked\"] = True\n    report[\"logical_bytes\"] = sum(x[\"bytes\"] for x in inventory)\n    report[\"member_count\"] = len(inventory)\n    budget.remaining()\n\n",
+      "after": "def scan_zip(helper, archive, expected, destination, budget, report):\n    \"\"\"Full fixed ZIP stream inventory only; no report parsing or payload export.\n\n    MAX_MEMBER retains its original meaning for an exported complete report.\n    An original member larger than it is hashed as data and is not retained.\n    This profile deliberately does not establish the original semantic result.\n    \"\"\"\n    inventory = []\n    report[\"completed_member_count\"] = 0\n    report[\"selected\"] = []\n    report[\"complete_original_semantics_verified\"] = False\n    report[\"original_member_bytes_retained\"] = 0\n    fd = os.open(archive, os.O_RDONLY | os.O_NOFOLLOW)\n    with os.fdopen(fd, \"rb\") as held:\n        before = os.fstat(held.fileno())\n        require(stat.S_ISREG(before.st_mode) and before.st_nlink == 1,\n                \"original ZIP must be an ordinary held file\")\n        require(full_hash(held, budget) == expected, \"complete original ZIP pin differs\")\n        held.seek(0)\n        with zipfile.ZipFile(held) as zipped:\n            entries = zipped.infolist()\n            require(0 < len(entries) <= 1000000\n                    and len({x.filename for x in entries}) == len(entries),\n                    \"original ZIP member set is empty, duplicate or oversized\")\n            require(sum(x.file_size for x in entries) <= MAX_LOGICAL,\n                    \"original ZIP logical domain exceeds 16 GiB\")\n            for entry in entries:\n                helper.member_parts(entry.filename)\n                require(not entry.is_dir() and not entry.flag_bits & 1\n                        and stat.S_IFMT(entry.external_attr >> 16) in (0, stat.S_IFREG),\n                        \"special, encrypted or directory ZIP member\")\n            by_name = {x.filename: x for x in entries}\n            require(SEAL in by_name and RESULT in by_name, \"two original root reports are missing\")\n            report[\"central_directory_count\"] = len(entries)\n            report[\"oversized_member_headers\"] = [\n                {\"name\": x.filename, \"declared_bytes\": x.file_size,\n                 \"compressed_bytes\": x.compress_size, \"declared_crc32\": \"%08x\" % x.CRC}\n                for x in entries if x.file_size > MAX_MEMBER]\n            for entry in entries:\n                budget.remaining()\n                report[\"active_member\"] = entry.filename\n                digest, crc, size = hashlib.sha256(), 0, 0\n                git = hashlib.sha1(b\"blob \" + str(entry.file_size).encode(\"ascii\") + b\"\\0\")\n                with zipped.open(entry) as stream:\n                    while True:\n                        budget.remaining()\n                        raw = stream.read(1 << 20)\n                        if not raw:\n                            break\n                        size += len(raw)\n                        require(size <= entry.file_size, \"original member exceeds declared length\")\n                        digest.update(raw)\n                        git.update(raw)\n                        crc = zlib.crc32(raw, crc)\n                require(size == entry.file_size and (crc & 0xffffffff) == entry.CRC,\n                        \"complete original member CRC or length differs\")\n                inventory.append({\"name\": entry.filename, \"bytes\": size,\n                                  \"sha256\": digest.hexdigest(), \"git_blob\": git.hexdigest(),\n                                  \"crc32\": \"%08x\" % (crc & 0xffffffff),\n                                  \"compressed_bytes\": entry.compress_size,\n                                  \"compression_method\": entry.compress_type,\n                                  \"local_header_offset\": entry.header_offset,\n                                  \"original_external_attr\": entry.external_attr,\n                                  \"fully_streamed\": True, \"raw_bytes_retained\": False})\n                report[\"completed_member_count\"] = len(inventory)\n            report[\"active_member\"] = None\n        require(full_hash(held, budget) == expected, \"original ZIP changed after complete scan\")\n        require(stamp(before) == stamp(os.fstat(held.fileno())) == stamp(archive.lstat()),\n                \"original ZIP identity changed while scanning\")\n    require(len(inventory) == len(entries), \"incomplete original member inventory\")\n    document = {\"schema\": \"hepta.runtime.fixed-bytes-original-zip-stream-inventory.v1\",\n                \"original_zip\": expected, \"member_count\": len(inventory),\n                \"logical_bytes\": sum(x[\"bytes\"] for x in inventory), \"members\": inventory}\n    raw = (json.dumps(document, sort_keys=True, indent=2) + \"\\n\").encode(\"utf-8\")\n    require(len(raw) <= MAX_MEMBER, \"complete inventory report exceeds original 64 MiB retained-member bound\")\n    retained_encoded = 4 * ((len(raw) + 2) // 3)\n    require(retained_encoded <= MAX_RETAINED_ENCODED,\n            \"complete inventory report exceeds original 128 MiB encoded bound\")\n    budget.remaining()\n    inventory_path = destination.parent / \"complete-member-inventory.json\"\n    observed = helper.durable_json(inventory_path, document)\n    require(observed == {key: pin(raw)[key] for key in (\"bytes\", \"sha256\")},\n            \"complete inventory persistence identity differs\")\n    with inventory_path.open(\"rb\") as check:\n        require(full_hash(check, budget) == observed, \"complete inventory actual readback differs\")\n    report[\"inventory_report\"] = dict(observed, git_blob=pin(raw)[\"git_blob\"])\n    report[\"oversized_members\"] = [row for row in inventory if row[\"bytes\"] > MAX_MEMBER]\n    report[\"original_root_report_pins\"] = {row[\"name\"]: row for row in inventory\n                                         if row[\"name\"] in (SEAL, RESULT)}\n    report[\"all_zip_members_crc_sha_git_and_namespace_checked\"] = True\n    report[\"logical_bytes\"] = document[\"logical_bytes\"]\n    report[\"member_count\"] = document[\"member_count\"]\n    report[\"retained_encoded_bytes\"] = retained_encoded\n    budget.remaining()\n\n"
+    },
+    {
+      "before": "\"\"\"Read one completed original bytes-group ZIP as data; never run an archive member.\"\"\"",
+      "after": "\"\"\"Inventory every byte of one fixed successful bytes ZIP; no semantic qualification.\"\"\""
+    },
+    {
+      "before": "hepta.runtime.r8-fixed-bytes-success-readback.v1",
+      "after": "hepta.runtime.r8-fixed-bytes-stream-inventory.v1"
+    },
+    {
+      "before": "COMPLETE_FIXED_SUCCESS_ARCHIVE_READBACK",
+      "after": "COMPLETE_FIXED_BYTES_ZIP_STREAM_INVENTORY",
+      "count": 2
+    }
+  ],
+  "workflow_edits": [
+    {
+      "before": "name: Read fixed successful original bytes artifact completely",
+      "after": "name: Inventory fixed original bytes ZIP completely",
+      "count": 1
+    },
+    {
+      "before": "evidence/hia-r8-bytes-original-success-readback-20261204-a0c846c577cc-v1",
+      "after": "evidence/hia-r8-bytes-original-stream-inventory-20261204-a0c846c577cc-v1",
+      "count": 1
+    },
+    {
+      "before": "Read one fixed original bytes success without executing members",
+      "after": "Inventory one fixed bytes ZIP without interpreting results",
+      "count": 1
+    },
+    {
+      "before": "read_fixed_bytes_success.py",
+      "after": "read_fixed_bytes_inventory.py",
+      "count": 3
+    },
+    {
+      "before": "test_fixed_bytes_success.py",
+      "after": "test_fixed_bytes_inventory.py",
+      "count": 3
+    },
+    {
+      "before": "30bb0d96392dc8062850a50a1c009046a17a9e6d01c820e1be9a7581883ed068",
+      "after": "9a9ef0f3a5fbd639fb4ffc83eb27db482141ca42b099ad3d787e71c2387dc3a9",
+      "count": 1
+    },
+    {
+      "before": "de08768a9cc69d2f7091a74cf9143c52d933d30f62a2d4e4b92edc59395c9f65",
+      "after": "680f007208ac14231aff021325e729c75ac7197daeabcf8e6c88537baa176c2f",
+      "count": 1
+    },
+    {
+      "before": "Read complete original ZIP and every sealed shard member",
+      "after": "Stream every original ZIP member and retain the complete inventory",
+      "count": 1
+    },
+    {
+      "before": "Retain complete inventories and original selected bytes",
+      "after": "Retain complete data-only inventory and unchanged API bindings",
+      "count": 1
+    },
+    {
+      "before": "hia-fixed-original-bytes-success-readback-",
+      "after": "hia-fixed-original-bytes-stream-inventory-",
+      "count": 1
+    }
+  ],
+  "reader_whole_inverse_equal": true,
+  "workflow_whole_inverse_equal": true,
+  "boundary": "No archived program or semantic reader executed; member contents fully streamed for CRC/SHA/Git, no original member retained or parsed. Original 64 MiB applies unchanged to an exported complete inventory report; original raw members larger than 64 MiB only produce complete content identities. Semantic readback and native qualification remain false."
+}
