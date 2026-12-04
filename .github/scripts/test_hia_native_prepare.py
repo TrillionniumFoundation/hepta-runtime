@@ -112,7 +112,8 @@ class HistoricalInputControls(unittest.TestCase):
         helper = json.loads((ROOT / prepare.HELPER_PRODUCT_MAP).read_bytes())
         cwd = json.loads((ROOT / prepare.OPERATOR_CWD_MAP).read_bytes())
         main = json.loads((ROOT / prepare.MAIN_PRODUCT_MAP).read_bytes())
-        for name in [prepare.OWNER_REFERENCE, prepare.TUPLE_SOURCE_MAP, prepare.INSTALLED_SELECTOR,
+        for name in [prepare.OWNER_CONTROLS_WORKFLOW_RELATION,
+                     prepare.OWNER_REFERENCE, prepare.TUPLE_SOURCE_MAP, prepare.INSTALLED_SELECTOR,
                      prepare.LAUNCH_PRODUCT_MAP, *prepare.LAUNCH_PRODUCT_FILES,
                      prepare.MAIN_PRODUCT_MAP, *main["files"], prepare.OPERATOR_CWD_MAP, *cwd["files"], *mapping["files"], prepare.MAP, prepare.SELF, prepare.PRODUCT_MAP,
                      prepare.HELPER_PRODUCT_MAP, *product["files"], *helper["files"],
@@ -1451,11 +1452,168 @@ class RetainedOwnerInputControls(unittest.TestCase):
 
 
 def load_tests(loader, tests, pattern):
-    path = ROOT / "tests/fixtures/test_hia_native_tuple_source.py"
-    spec = importlib.util.spec_from_file_location("hia_native_tuple_source_controls", path)
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
-    return unittest.TestSuite((tests, loader.loadTestsFromModule(module)))
+    suites = [tests]
+    for name in ("test_hia_native_tuple_source", "test_hia_owner_controls_workflow"):
+        path = ROOT / "tests/fixtures" / (name + ".py")
+        spec = importlib.util.spec_from_file_location(name + "_controls", path)
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        suites.append(loader.loadTestsFromModule(module))
+    return unittest.TestSuite(suites)
+
+
+class RetainedOwnerControlSourceControls(unittest.TestCase):
+    def setUp(self):
+        self.temporary = tempfile.TemporaryDirectory(prefix="hia-owner-control-source-")
+        self.addCleanup(self.temporary.cleanup)
+        self.root = Path(self.temporary.name)
+        self.source = self.root / "source"
+        self.output = self.root / "owner-controls"
+        for name in (prepare.SELF, prepare.OWNER_REFERENCE):
+            path = self.source / name
+            path.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(ROOT / name, path)
+        self.payload = self.source / "scripts/unchanged-control.py"
+        self.payload.parent.mkdir(parents=True)
+        self.payload.write_bytes(bytes(range(256)) * 17 + b"\x00\xffcomplete final bytes\n")
+        self.payload.chmod(0o755)
+        zero = self.source / "native/empty-input"
+        zero.parent.mkdir()
+        zero.write_bytes(b"")
+        zero.chmod(0o640)
+
+    def test_complete_copy_changes_only_fixed_owner_and_preserves_every_test_byte(self):
+        before = prepare.snapshot(self.source)
+        original = self.payload.read_bytes()
+        receipt = prepare.materialize_owner_controls(self.source, self.output)
+        expected = dict(before)
+        retained = (self.source / prepare.OWNER_REFERENCE).read_bytes()
+        expected[prepare.SELF] = {**prepare.pin(retained), "mode": 0o644}
+        self.assertEqual(prepare.snapshot(self.output), expected)
+        self.assertEqual(receipt["current_files"], before)
+        self.assertEqual(receipt["control_input_files"], expected)
+        self.assertEqual(receipt["changed_files"], [prepare.SELF])
+        self.assertEqual((self.output / prepare.SELF).read_bytes(), retained)
+        self.assertEqual((self.output / "scripts/unchanged-control.py").read_bytes(), original)
+        self.assertEqual(self.output.stat().st_mode & 0o777, 0o700)
+        self.assertEqual(prepare.snapshot(self.source), before)
+        for name in expected:
+            self.assertEqual((self.output / name).stat().st_nlink, 1)
+            self.assertNotEqual((self.output / name).stat().st_ino, (self.source / name).stat().st_ino)
+        self.assertTrue(receipt["source_transport_only"] and receipt["control_fixture_only"])
+        for key in ("tests_executed", "native_or_rust_executed", "current_product_qualified",
+                    "current_workflow_qualified", "historical_pass_relabelled", "production_activated"):
+            self.assertIs(receipt[key], False)
+
+    def test_real_cli_materializes_source_without_executing_payload(self):
+        marker = self.root / "must-not-run"
+        self.payload.write_text("from pathlib import Path\nPath(" + repr(str(marker)) + ").touch()\n")
+        result = subprocess.run([sys.executable, "-I", "-B", str(LAUNCHER), "owner-controls",
+                                 "--source", str(self.source), "--output", str(self.output)],
+                                stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=10)
+        self.assertEqual(result.returncode, 0, result.stderr.decode())
+        value = json.loads(result.stdout)
+        self.assertEqual(value["status"], "OWNER_CONTROL_SOURCE_MATERIALIZED")
+        self.assertFalse(marker.exists())
+        self.assertFalse(value["native_or_rust_executed"])
+        self.assertEqual(prepare.snapshot(self.output), value["control_input_files"])
+
+    def test_existing_nested_and_redirected_outputs_are_refused(self):
+        self.output.mkdir()
+        (self.output / "keep").write_bytes(b"existing output stays intact")
+        alias = self.root / "redirected"
+        alias.symlink_to(self.root, target_is_directory=True)
+        for output in (self.output, self.source / "nested-output", alias / "fresh-output"):
+            with self.subTest(output=output), self.assertRaisesRegex(ValueError, "fresh independent"):
+                prepare.materialize_owner_controls(self.source, output)
+        self.assertEqual((self.output / "keep").read_bytes(), b"existing output stays intact")
+        self.assertFalse((self.source / "nested-output").exists())
+
+    def test_source_symbolic_link_is_refused_before_output(self):
+        target = self.root / "real-payload"
+        self.payload.rename(target)
+        self.payload.symlink_to(target)
+        with self.assertRaises(ValueError):
+            prepare.materialize_owner_controls(self.source, self.output)
+        self.assertFalse(self.output.exists())
+
+    def test_source_hardlink_is_refused_before_output(self):
+        (self.root / "payload-alias").hardlink_to(self.payload)
+        with self.assertRaisesRegex(ValueError, "single-link"):
+            prepare.materialize_owner_controls(self.source, self.output)
+        self.assertFalse(self.output.exists())
+
+    def test_changed_retained_reference_cannot_materialize_a_control_source(self):
+        target = self.source / prepare.OWNER_REFERENCE
+        raw = target.read_bytes()
+        target.write_bytes(raw[:-1] + bytes((raw[-1] ^ 1,)))
+        with self.assertRaisesRegex(ValueError, "reference bytes or mode"):
+            prepare.materialize_owner_controls(self.source, self.output)
+        self.assertFalse(self.output.exists())
+
+    def test_late_current_source_bytes_are_reread(self):
+        original = prepare._main_source_content
+        changed = False
+        def mutate(root, name):
+            nonlocal changed
+            result = original(root, name)
+            if Path(root) == self.source and name == "scripts/unchanged-control.py" and not changed:
+                changed = True
+                self.payload.write_bytes(self.payload.read_bytes() + b"changed after copy read")
+            return result
+        with mock.patch.object(prepare, "_main_source_content", side_effect=mutate):
+            with self.assertRaisesRegex(ValueError, "source changed at terminal"):
+                prepare.materialize_owner_controls(self.source, self.output)
+        self.assertTrue(changed)
+
+    def test_late_same_bytes_rewrite_changes_physical_source_custody(self):
+        original = prepare._main_source_content
+        changed = False
+        def rewrite(root, name):
+            nonlocal changed
+            result = original(root, name)
+            if Path(root) == self.source and name == "scripts/unchanged-control.py" and not changed:
+                changed = True
+                raw = self.payload.read_bytes()
+                replacement = self.payload.with_name("replacement")
+                replacement.write_bytes(raw)
+                replacement.chmod(0o755)
+                replacement.replace(self.payload)
+            return result
+        with mock.patch.object(prepare, "_main_source_content", side_effect=rewrite):
+            with self.assertRaisesRegex(ValueError, "source changed at terminal|retained input changed"):
+                prepare.materialize_owner_controls(self.source, self.output)
+        self.assertTrue(changed)
+
+    def test_complete_output_readback_rejects_late_byte_corruption(self):
+        original = prepare.snapshot
+        changed = False
+        def corrupt(root):
+            nonlocal changed
+            if Path(root) == self.output and not changed:
+                changed = True
+                target = self.output / "scripts/unchanged-control.py"
+                raw = target.read_bytes()
+                target.write_bytes(raw[:-1] + bytes((raw[-1] ^ 1,)))
+            return original(root)
+        with mock.patch.object(prepare, "snapshot", side_effect=corrupt):
+            with self.assertRaisesRegex(ValueError, "complete owner-control output bytes or modes"):
+                prepare.materialize_owner_controls(self.source, self.output)
+        self.assertTrue(changed)
+
+    def test_output_hardlink_with_identical_bytes_cannot_pass_custody(self):
+        original = prepare.snapshot
+        linked = False
+        def alias(root):
+            nonlocal linked
+            if Path(root) == self.output and not linked:
+                linked = True
+                (self.root / "output-alias").hardlink_to(self.output / "scripts/unchanged-control.py")
+            return original(root)
+        with mock.patch.object(prepare, "snapshot", side_effect=alias):
+            with self.assertRaisesRegex(ValueError, "single-link"):
+                prepare.materialize_owner_controls(self.source, self.output)
+        self.assertTrue(linked)
 
 
 if __name__ == "__main__":

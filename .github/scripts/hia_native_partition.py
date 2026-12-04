@@ -23,7 +23,7 @@ import time
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 _preparation_path = Path(__file__).absolute().with_name("hia_native_prepare.py")
 PREPARATION_SOURCE_PINS = {
-    "current-coordinator": {'bytes': 76461, 'sha256': '224e9b8e336916e7814d93f3b8da5b8d7f9e13901545f8e0141d6499acac8715', 'git_blob': 'e19bb4189a464c52fef79ed5795819dd6e12f555'},
+    "current-coordinator": {'bytes': 85364, 'sha256': '6344e939ff3ba41a908983fc2e318ce928b1e7b89de4c108b925fef222236423', 'git_blob': '6f31e598a68c709a0b9c97f9e23cc62c017984ac'},
     "retained-historical-owner": {"bytes": 57999,
         "sha256": "386529ae8578858a57b10b74f2e75a8b52338ed2f05c065500afac6a822d5d3f",
         "git_blob": "715ad252483b51612305d061a29d38859f2538f1"},

@@ -1,0 +1,53 @@
+{
+  "schema": "hepta.runtime.owner-controls-workflow-source-relation.v1",
+  "current_workflow_source_commit": "727d0270c546e9d3b3107d4c943b4f8ecc6e040c",
+  "current_workflow_source_tree": "c6ce978cd71a17b3f20db39f70e939364d54116c",
+  "historical_workflow_source_commit": "2f3f361f1acacf928b8b17d3096c39649354dd98",
+  "historical_workflow_source_tree": "08b2bb23c1f66514d5b20dd93dc31f328ee3c54a",
+  "files": {
+    ".github/workflows/hia-runtime-native.yml": {
+      "historical_input": {
+        "bytes": 51705,
+        "sha256": "bc1b4c1d3f21f455e5883fc50940846bdd74c997e3b8fdb2c341a2da188a7bdc",
+        "git_blob": "305219fecd0c814abb6151b49334e465323ed77b",
+        "mode": 420
+      },
+      "current": {
+        "bytes": 52188,
+        "sha256": "433d389b7e9fa70fd66f62f1e99016f78d349bacef392adb84829ddbe107f734",
+        "git_blob": "64dedf30086e3368a775a889088cd7a0267f0301",
+        "mode": 420
+      },
+      "edits": [
+        {
+          "historical": "            tests/oracles\n            src\n      - name: Verify complete streaming Unix archive preservation and cleanup\n",
+          "current": "            tests/oracles\n            tests/fixtures\n            src\n      - name: Materialize fixed owner inputs for original archive controls\n        run: |\n          python3 -I -B runtime/.github/scripts/hia_native_prepare.py owner-controls \\\n            --source \"$GITHUB_WORKSPACE/runtime\" \\\n            --output \"$RUNNER_TEMP/hia-archive-owner-controls\" \\\n            > \"$RUNNER_TEMP/hia-archive-owner-controls.json\"\n      - name: Verify complete streaming Unix archive preservation and cleanup\n",
+          "count": 1
+        },
+        {
+          "historical": "          python3 -I -B runtime/tests/hia_native/test_native_build_source.py\n",
+          "current": "          python3 -I -B \"$RUNNER_TEMP/hia-archive-owner-controls/tests/hia_native/test_native_build_source.py\"\n",
+          "count": 1
+        },
+        {
+          "historical": "          python3 -I -B runtime/.github/scripts/test_hia_native_build_partition.py\n",
+          "current": "          python3 -I -B \"$RUNNER_TEMP/hia-archive-owner-controls/.github/scripts/test_hia_native_build_partition.py\"\n",
+          "count": 1
+        },
+        {
+          "historical": "          python3 -I -B runtime/tests/hia_native/test_native_original_current.py\n",
+          "current": "          python3 -I -B \"$RUNNER_TEMP/hia-archive-owner-controls/tests/hia_native/test_native_original_current.py\"\n",
+          "count": 1
+        }
+      ]
+    }
+  },
+  "original_test_bodies_changed": false,
+  "original_job_and_process_limits_changed": false,
+  "source_identity_only": true,
+  "historical_admission_only": true,
+  "current_product_qualified": false,
+  "current_workflow_qualified": false,
+  "historical_pass_relabelled": false,
+  "production_activated": false
+}

@@ -27,6 +27,9 @@ OWNER_REFERENCE_PIN = {"bytes": 57999,
     "sha256": "386529ae8578858a57b10b74f2e75a8b52338ed2f05c065500afac6a822d5d3f",
     "git_blob": "715ad252483b51612305d061a29d38859f2538f1", "mode": 0o644}
 OWNER_EXECUTION_MEMBERS = ("require", "pin", "regular", "proc_table", "Owner", "cold_owner_ready")
+OWNER_CONTROLS_WORKFLOW = ".github/workflows/hia-runtime-native.yml"
+OWNER_CONTROLS_WORKFLOW_RELATION = "tests/fixtures/hia_runtime_owner_controls_workflow_v1.json"
+OWNER_CONTROLS_WORKFLOW_RELATION_PIN = {"bytes":2878,"sha256":"d5f43144bc9a8945ee6ba394fb85943fc97e28e5d054ce2ec0db29164eb1ee41","git_blob":"453d92deb310547563dbf8ab04a901c5ffc036c2","mode":420}
 MAP = ".github/scripts/hia_native_prepare_projection.json"
 PRODUCT_MAP = ".github/scripts/hia_runtime_product_source_relation.json"
 PRODUCT_MAP_PIN = {"bytes": 5936, "sha256": "2b2976f8432aa2decaecf689c88102b8c7662da1510695cb4daf244447c1734f",
@@ -194,6 +197,59 @@ def write_json(path, value, *, exclusive=True):
         stream.write("\n")
 
 
+def owner_controls_workflow_input(source, current):
+    """Read one complete archive-control workflow before the unchanged inverse."""
+    names = (OWNER_CONTROLS_WORKFLOW_RELATION, OWNER_CONTROLS_WORKFLOW)
+    captured = {name: _main_source_content(source, name) for name in names}
+    raw, identity, _ = captured[OWNER_CONTROLS_WORKFLOW_RELATION]
+    require(identity == OWNER_CONTROLS_WORKFLOW_RELATION_PIN,
+            "complete archive-control workflow relation differs")
+    relation = json.loads(raw)
+    require(relation["schema"] == "hepta.runtime.owner-controls-workflow-source-relation.v1"
+            and relation["current_workflow_source_commit"] == "727d0270c546e9d3b3107d4c943b4f8ecc6e040c"
+            and relation["current_workflow_source_tree"] == "c6ce978cd71a17b3f20db39f70e939364d54116c"
+            and relation["historical_workflow_source_commit"] == "2f3f361f1acacf928b8b17d3096c39649354dd98"
+            and relation["historical_workflow_source_tree"] == "08b2bb23c1f66514d5b20dd93dc31f328ee3c54a"
+            and set(relation["files"]) == {OWNER_CONTROLS_WORKFLOW}
+            and relation["source_identity_only"] is True
+            and relation["historical_admission_only"] is True
+            and all(relation[key] is False for key in ("original_test_bodies_changed",
+                "original_job_and_process_limits_changed", "current_product_qualified",
+                "current_workflow_qualified", "historical_pass_relabelled", "production_activated")),
+            "archive-control workflow relation scope differs")
+    actual, actual_identity, _ = captured[OWNER_CONTROLS_WORKFLOW]
+    require(actual == current, "archive-control workflow differs before projection")
+    require(all(physical["file"][3] == os.geteuid() and physical["file"][5] == 1
+                for _, _, physical in captured.values()),
+            "archive-control workflow inputs must be owned single-link ordinary files")
+    row = relation["files"][OWNER_CONTROLS_WORKFLOW]
+    profiles = [name for name in ("current", "historical_input") if actual_identity == row[name]]
+    require(len(profiles) == 1, "archive-control workflow differs from complete fixed inputs")
+    previous = current
+    if profiles[0] == "current":
+        for edit in reversed(row["edits"]):
+            before, after = edit["historical"].encode(), edit["current"].encode()
+            require(before and after and type(edit["count"]) is int and edit["count"] > 0
+                    and previous.count(after) == edit["count"],
+                    "archive-control workflow complete inverse differs")
+            previous = previous.replace(after, before)
+    require({**pin(previous), "mode": actual_identity["mode"]} == row["historical_input"],
+            "archive-control workflow complete historical input differs")
+    replay = previous
+    for edit in row["edits"]:
+        before, after = edit["historical"].encode(), edit["current"].encode()
+        require(before and after and type(edit["count"]) is int and edit["count"] > 0
+                and replay.count(before) == edit["count"],
+                "archive-control workflow complete forward occurrence differs")
+        replay = replay.replace(before, after)
+    require({**pin(replay), "mode": actual_identity["mode"]} == row["current"]
+            and (profiles[0] != "current" or replay == current),
+            "archive-control workflow complete forward bytes differ")
+    require({name: _main_source_content(source, name) for name in names} == captured,
+            "archive-control workflow changed at terminal complete readback")
+    return previous
+
+
 def historical_workflows(source):
     raw, _ = regular(source, MAP)
     mapping = json.loads(raw)
@@ -205,6 +261,8 @@ def historical_workflows(source):
         require(name.startswith(".github/workflows/") and name.endswith(".yml"),
                 "only declared current workflow inputs may be mapped")
         current, _ = regular(source, name)
+        if name == OWNER_CONTROLS_WORKFLOW:
+            current = owner_controls_workflow_input(source, current)
         previous = current
         for edit in reversed(record["edits"]):
             old, new = edit["old"].encode(), edit["current"].encode()
@@ -1163,6 +1221,87 @@ def mapped_paths(output):
     return output.with_name(output.name + ".preparation-input"), output.with_name(output.name + ".preparation-evidence")
 
 
+def materialize_owner_controls(source, output):
+    """Copy complete selected source, retaining the fixed owner for old controls.
+
+    This input view preserves every original test and consumer byte. Only SELF
+    receives the already admitted retained owner. No test, native program or
+    Rust program is executed and no product or workflow qualification is given.
+    """
+    source, output = Path(source).absolute(), Path(output).absolute()
+    require(source.resolve(strict=True) == source and source.is_dir(),
+            "ordinary owner-control source required")
+    require(output.parent.resolve(strict=True) == output.parent
+            and not output.exists() and not output.is_symlink()
+            and not output.is_relative_to(source) and not source.is_relative_to(output),
+            "fresh independent owner-control output required")
+    owner_files, owner_relation = historical_owner_source(source)
+    require(set(owner_files) == {SELF}, "owner-control restoration domain differs")
+    before = snapshot(source)
+    require(SELF in before and OWNER_REFERENCE in before,
+            "owner-control source omitted the complete owner inputs")
+
+    def custody(root, files):
+        result = {}
+        for name in files:
+            path = root / name
+            info = path.lstat()
+            require(path.resolve(strict=True) == path and stat.S_ISREG(info.st_mode)
+                    and info.st_uid == os.geteuid() and info.st_nlink == 1,
+                    "owner-control input must be owned single-link ordinary source: " + name)
+            result[name] = [info.st_dev, info.st_ino, info.st_mode, info.st_uid, info.st_gid,
+                            info.st_nlink, info.st_size, info.st_mtime_ns, info.st_ctime_ns]
+        return result
+
+    source_custody = custody(source, before)
+    expected = dict(before)
+    expected[SELF] = {**pin(owner_files[SELF]), "mode": before[SELF]["mode"]}
+    output.mkdir(mode=0o700)
+    output_identity = output.lstat()
+    for name, identity in before.items():
+        raw, actual, physical = _main_source_content(source, name)
+        require(actual == identity and physical["file"] == source_custody[name],
+                "owner-control source changed before complete copy: " + name)
+        target = output / name
+        target.parent.mkdir(parents=True, exist_ok=True)
+        with target.open("xb") as stream:
+            stream.write(owner_files[SELF] if name == SELF else raw)
+        target.chmod(identity["mode"])
+    require(snapshot(output) == expected,
+            "complete owner-control output bytes or modes differ")
+    output_custody = custody(output, expected)
+    require(historical_owner_source(source) == (owner_files, owner_relation),
+            "owner-control retained input changed at terminal readback")
+    require(snapshot(output) == expected and custody(output, expected) == output_custody,
+            "owner-control output changed at terminal complete readback")
+    terminal_output = output.lstat()
+    fields = ("st_dev", "st_ino", "st_mode", "st_uid", "st_gid")
+    require(all(getattr(terminal_output, field) == getattr(output_identity, field) for field in fields)
+            and stat.S_ISDIR(terminal_output.st_mode)
+            and stat.S_IMODE(terminal_output.st_mode) == 0o700
+            and terminal_output.st_uid == os.geteuid() and output.resolve(strict=True) == output,
+            "owner-control private output root changed")
+    require(snapshot(source) == before and custody(source, before) == source_custody,
+            "owner-control source changed at terminal complete readback")
+    changed = sorted(name for name in before if before[name] != expected[name])
+    require(changed == [SELF], "owner-control copy must change only the fixed owner input")
+    return {
+        "schema": "hepta.runtime.retained-owner-control-source.v1",
+        "status": "OWNER_CONTROL_SOURCE_MATERIALIZED",
+        "source": str(source), "control_source": str(output),
+        "source_files": len(before), "changed_files": changed,
+        "current_files": before, "control_input_files": expected,
+        "owner_execution_input_relation": owner_relation,
+        "complete_input_and_output_bytes_and_modes_checked": True,
+        "terminal_source_unchanged": True, "owned_single_link_inputs_and_outputs": True,
+        "source_transport_only": True, "control_fixture_only": True,
+        "historical_admission_only": True, "tests_executed": False,
+        "native_or_rust_executed": False, "current_product_qualified": False,
+        "current_workflow_qualified": False, "historical_pass_relabelled": False,
+        "production_activated": False,
+    }
+
+
 def materialize(args):
     source, output = args.source.absolute(), args.output.absolute()
     historical_input, evidence = mapped_paths(output)
@@ -1282,7 +1421,7 @@ def main():
             "current preparation requires -I -B and enabled assertions")
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest="action", required=True)
-    for name in ("materialize", "retained"):
+    for name in ("materialize", "retained", "owner-controls"):
         command = commands.add_parser(name)
         command.add_argument("--source", type=Path, required=True)
         command.add_argument("--output", type=Path, required=True)
@@ -1291,6 +1430,9 @@ def main():
         command.add_argument("--" + option, type=Path, required=True)
     command.add_argument("--invocation", required=True)
     args = parser.parse_args()
+    if args.action == "owner-controls":
+        print(json.dumps(materialize_owner_controls(args.source, args.output), sort_keys=True))
+        return 0
     return prepare(args) if args.action == "prepare" else materialize(args)
 
 
