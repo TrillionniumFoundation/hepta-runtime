@@ -1,0 +1,244 @@
+# The trusted caller has applied the original public audit. This program
+# observes a prepare intent; it does not reserve it or launch its owner.
+def prepare(s:readbuf,o:mutbuf,w:mutbuf) -> u32:
+    if length(o)!=64 or length(w)!=WORK or length(s)<24 or read64(s,0)!=REQUEST:
+        return 2
+    phase=get(w,0)
+    result=get(w,8)
+    if phase==0:
+        return begin(s,o,w)
+    if phase==1:
+        put(w,16,result)
+        return next_step(o,w,2,2,0,0,0,0)
+    if phase==2:
+        now=clock_ns(w,result)
+        if now==0:
+            return answer(o,w,2,8)
+        put(w,DEADLINE,now+20000000000)
+        return next_step(o,w,3,3,0,0,0,0)
+    if phase==3:
+        if valid_boot(w,result)==False:
+            return answer(o,w,2,3)
+        copy_range(w,w,BOOT,PROC_BOOT,36)
+        return next_step(o,w,4,5,get(w,KEY_LEN),0,0,0)
+    if phase==4:
+        if result!=32:
+            return answer(o,w,2,8)
+        at=stream_prefix(w,SESSION)
+        at=append_hex(w,at,32)
+        store(w,at,0)
+        copy_range(w,w,HASH,SESSION,71)
+        return next_step(o,w,5,5,71,0,0,0)
+    if phase==5:
+        if result!=32:
+            return answer(o,w,2,8)
+        at=socket_prefix(w,SOCKET)
+        at=archive_decimal(w,at,get(w,16))
+        at=socket_directory(w,at)
+        at=append_hex(w,at,12)
+        put(w,ROOT_LEN,at-SOCKET)
+        dir_name(w,BASE)
+        request_name(w,RECORD)
+        return sample_pid(o,w,get(w,PIDS))
+    if phase==6:
+        if within_deadline(w,result)==False:
+            return answer(o,w,2,8)
+        return next_step(o,w,7,4,1-(get(w,MODE)&1),0,0,0)
+    if phase==7:
+        return accept_process(o,w,result)
+    if phase>=20:
+        return finish_snapshot(o,w,phase,result)
+    return inspect_state(o,w,phase,result)
+
+def begin(s:readbuf,o:mutbuf,w:mutbuf) -> u32:
+    key=read64(s,8)
+    count=read64(s,16)
+    if key==0 or key>256 or count==0 or count>64 or length(s)!=24+key+count*8:
+        return answer(o,w,2,1)
+    if utf8(s,24,key)==0:
+        return answer(o,w,2,1)
+    i=0
+    while i<count:
+        pid=read64(s,24+key+i*8)
+        if pid<=1 or pid>4294967295:
+            return answer(o,w,2,1)
+        j=0
+        while j<i:
+            if pid==get(w,PIDS+j*8):
+                return answer(o,w,2,2)
+            j=j+1
+        put(w,PIDS+i*8,pid)
+        i=i+1
+    put(w,COUNT,count)
+    put(w,KEY_LEN,key)
+    copy_range(w,s,HASH,24,key)
+    return next_step(o,w,1,1,0,0,0,0)
+
+def next_step(o:mutbuf,w:mutbuf,phase:u64,kind:u64,fd:u64,a:u64,b:u64,c:u64) -> u32:
+    put(w,0,phase)
+    put(o,0,kind)
+    put(o,8,fd)
+    put(o,16,a)
+    put(o,24,b)
+    put(o,32,c)
+    return 16
+
+def answer(o:mutbuf,w:mutbuf,status:u64,reason:u64) -> u32:
+    put(o,0,RESPONSE)
+    put(o,8,status)
+    put(o,16,reason)
+    put(o,24,choose(status==0,get(w,BODY_LEN),0))
+    put(o,32,choose(status==0,get(w,REUSED),0))
+    return status
+
+def valid_boot(w:mutbuf,count:u64) -> bool:
+    if count!=37 or byte(w,PROC_BOOT+36)!=10:
+        return False
+    i=0
+    while i<36:
+        c=byte(w,PROC_BOOT+i)
+        if i==8 or i==13 or i==18 or i==23:
+            if c!=45:
+                return False
+        elif ((c>=48 and c<=57) or (c>=97 and c<=102))==False:
+            return False
+        i=i+1
+    return True
+
+def within_deadline(w:mutbuf,result:u64) -> bool:
+    now=clock_ns(w,result)
+    return now!=0 and now<get(w,DEADLINE)
+
+def sample_pid(o:mutbuf,w:mutbuf,pid:u64) -> u32:
+    put(w,CURRENT,pid)
+    at=archive_decimal(w,PROC_PATH,pid)
+    store(w,at,0)
+    return next_step(o,w,6,2,0,0,0,0)
+
+def stable_process(w:mutbuf,at:u64,count:u64,pid:u64,out:u64) -> bool:
+    end=at+count
+    if count<32 or count>=4096 or proc_decimal(w,at,end)!=pid:
+        return False
+    close=end-1
+    while close>at and byte(w,close)!=41:
+        close=close-1
+    if close==at or close+4>=end or byte(w,close+1)!=32 or byte(w,close+2)==90 or byte(w,close+2)==88 or byte(w,close+3)!=32:
+        return False
+    start=close+4
+    stop=decimal_end(w,start,end)
+    parent=proc_decimal(w,start,stop)
+    if stop==end or byte(w,stop)!=32 or parent>4294967295:
+        return False
+    field=4
+    while start<end and field<22:
+        if byte(w,start)==32:
+            field=field+1
+        start=start+1
+    stop=decimal_end(w,start,end)
+    ticks=proc_decimal(w,start,stop)
+    if field!=22 or stop==end or byte(w,stop)!=32 or ticks==BAD_NUMBER or ticks==0:
+        return False
+    put(w,out,parent)
+    put(w,out+8,ticks)
+    return True
+
+def accept_process(o:mutbuf,w:mutbuf,result:u64) -> u32:
+    mode=get(w,MODE)
+    pid=get(w,CURRENT)
+    problem=choose(mode==0,3,choose(mode==1,4,5))
+    if result!=0 or stable_process(w,PROC_STAT_A,get(w,M_STAT_A_LEN),pid,PAIR_A)==False or stable_process(w,PROC_STAT_B,get(w,M_STAT_B_LEN),pid,PAIR_B)==False:
+        return answer(o,w,2,problem)
+    if bytes_equal(w,PAIR_A,PAIR_B,16)==False:
+        return answer(o,w,2,5)
+    if mode!=1 and mode!=3 and same_uids(w,get(w,M_STATUS_LEN),get(w,16))==False:
+        return answer(o,w,2,problem)
+    row=get(w,ROW)
+    slot=ROWS+row*16
+    if mode==0:
+        copy_range(w,w,slot,PAIR_A,16)
+        if row+1<get(w,COUNT):
+            put(w,ROW,row+1)
+            return sample_pid(o,w,get(w,PIDS+(row+1)*8))
+        put(w,MODE,1)
+        return check_ancestor(o,w,1,0)
+    if mode==1 or mode==3:
+        parent=get(w,PAIR_A)
+        if parent<=1 or parent==pid:
+            return answer(o,w,2,problem)
+        return check_ancestor(o,w,row,parent)
+    if bytes_equal(w,slot,PAIR_A,16)==False:
+        return answer(o,w,2,5)
+    if row+1==get(w,COUNT):
+        if mode==2:
+            put(w,MODE,3)
+            return check_ancestor(o,w,1,0)
+        return next_step(o,w,20,10,0,0,0,0)
+    put(w,ROW,row+1)
+    return sample_pid(o,w,get(w,PIDS+(row+1)*8))
+
+def check_ancestor(o:mutbuf,w:mutbuf,row:u64,parent:u64) -> u32:
+    # The total wall deadline also bounds a traversal under PID reuse.
+    if parent==get(w,PIDS):
+        row=row+1
+        parent=0
+    problem=choose(get(w,MODE)==1,4,5)
+    while parent==0:
+        if row==get(w,COUNT):
+            if get(w,MODE)==3:
+                put(w,MODE,4)
+                put(w,ROW,0)
+                return sample_pid(o,w,get(w,PIDS))
+            render_intent(w)
+            return next_step(o,w,8,6,3,STAT,0,0)
+        parent=get(w,ROWS+row*16)
+        if parent==0:
+            return answer(o,w,2,problem)
+        if parent==get(w,PIDS):
+            row=row+1
+            parent=0
+    if parent<=1 or parent==get(w,PIDS+row*8):
+        return answer(o,w,2,problem)
+    put(w,ROW,row)
+    return sample_pid(o,w,parent)
+
+def render_intent(w:mutbuf) -> bool:
+    at=intent_head(w,BODY)
+    put(w,IDS_AT,at)
+    store(w,at,91)
+    at=at+1
+    i=0
+    while i<get(w,COUNT):
+        if i!=0:
+            store(w,at,44)
+            at=at+1
+        at=identity_head(w,at)
+        copy_range(w,w,at,BOOT,36)
+        at=identity_pid(w,at+36)
+        at=archive_decimal(w,at,get(w,PIDS+i*8))
+        at=identity_ticks(w,at)
+        at=archive_decimal(w,at,get(w,ROWS+i*16+8))
+        at=identity_uid(w,at)
+        at=archive_decimal(w,at,get(w,16))
+        store(w,at,125)
+        at=at+1
+        i=i+1
+    store(w,at,93)
+    put(w,IDS_SIZE,at+1-get(w,IDS_AT))
+    at=intent_middle(w,at+1)
+    copy_range(w,w,at,SESSION,71)
+    at=intent_socket(w,at+71)
+    size=get(w,ROOT_LEN)
+    copy_range(w,w,at,SOCKET,size)
+    store(w,at+size,34)
+    store(w,at+size+1,125)
+    put(w,BODY_LEN,at+size+2-BODY)
+    return True
+
+def append_hex(w:mutbuf,at:u64,count:u64) -> u64:
+    i=0
+    while i<count:
+        v=byte(w,DIGEST+i)
+        store(w,at+i*2,archive_hex(v>>4))
+        store(w,at+i*2+1,archive_hex(v&15))
+        i=i+1
+    return at+count*2
