@@ -787,7 +787,9 @@ class PublicHiaServiceInputControls(unittest.TestCase):
             'native/host_processes_result_error.hepta',
             'native/host_processes_result_pretty.hepta',
             'native/host_processes_wire.hepta',
+            'native/jobs_audit_await_intent.hepta',
             'native/mcp_service_inherited_controller_state_v1.hepta',
+            'native/public_host_processes_frontend.hepta',
             'native/public_hia_raw_config_digest_v1.hepta',
             'native/public_hia_worker_frontend_v1.hepta',
             'native/public_hia_worker_gateway_v1.hepta',
@@ -855,6 +857,10 @@ class PublicHiaServiceInputControls(unittest.TestCase):
                      'native/config_validation_span_native_jobs_current_catalog.hepta',
                      'native/config_identity_native_jobs.hepta',
                      'native/rea_profiles_value_native_jobs.hepta',
+                     'native/public_host_processes_frontend.hepta', 'native/jobs_audit_await_intent.hepta',
+                     'native/public_hia_service_compiler.json', 'scripts/public_host_processes_build.py',
+                     'authoring/host_processes_public/author_integration.py',
+                     'authoring/host_processes_public/audit_generated/scripts/runtime_mcp_task_storage.S',
                      *self.replacements,
                      *(replacement["fixture"] for replacement in self.replacements.values())):
             path = self.source / name

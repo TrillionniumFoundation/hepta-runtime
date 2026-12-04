@@ -1,0 +1,61 @@
+def tool_kind(w:mutbuf,at:u64,size:u64) -> u64:
+    kind=0
+    if size==8:
+        kind=choose(get(w,at+0)==7233174018434623848,25,0)+choose(get(w,at+0)==8388356063113603432,30,0)
+    if size==10:
+        kind=choose(get(w,at+0)==7598247080408213864,29,0)*choose(byte(w,at+8)==102,1,0)*choose(byte(w,at+9)==121,1,0)
+    if size==9:
+        kind=choose(get(w,at)==INFO_WORD,14,0)*choose(byte(w,at+8)==111,1,0)
+        hia=choose(get(w,at+0)==8101804624037636456,32,0)*choose(byte(w,at+8)==116,1,0)
+        kind=choose(hia!=0,hia,kind)
+    if size==11:
+        kind=choose(get(w,at)==READ_WORD,15,0)*choose(byte(w,at+8)==101,1,0)*choose(byte(w,at+9)==97,1,0)*choose(byte(w,at+10)==100,1,0)
+        health=choose(get(w,at)==HEALTH_WORD,18,0)*choose(byte(w,at+8)==108,1,0)*choose(byte(w,at+9)==116,1,0)*choose(byte(w,at+10)==104,1,0)
+        kind=choose(health!=0,health,kind)
+        hia=choose(get(w,at+0)==8389765628430477672,26,0)*choose(byte(w,at+8)==101,1,0)*choose(byte(w,at+9)==120,1,0)*choose(byte(w,at+10)==116,1,0)+choose(get(w,at+0)==8102941553420495208,27,0)*choose(byte(w,at+8)==101,1,0)*choose(byte(w,at+9)==99,1,0)*choose(byte(w,at+10)==116,1,0)
+        kind=choose(hia!=0,hia,kind)
+    if size==12:
+        kind=choose(get(w,at)==WRITE_WORD,17,0)*choose(byte(w,at+8)==114,1,0)*choose(byte(w,at+9)==105,1,0)*choose(byte(w,at+10)==116,1,0)*choose(byte(w,at+11)==101,1,0)
+        hia=choose(get(w,at+0)==7166182913847945576,23,0)*choose(byte(w,at+8)==114,1,0)*choose(byte(w,at+9)==105,1,0)*choose(byte(w,at+10)==98,1,0)*choose(byte(w,at+11)==101,1,0)+choose(get(w,at+0)==7598824233818483048,24,0)*choose(byte(w,at+8)==102,1,0)*choose(byte(w,at+9)==97,1,0)*choose(byte(w,at+10)==99,1,0)*choose(byte(w,at+11)==116,1,0)+choose(get(w,at+0)==7809653406601144680,31,0)*choose(byte(w,at+8)==117,1,0)*choose(byte(w,at+9)==97,1,0)*choose(byte(w,at+10)==116,1,0)*choose(byte(w,at+11)==101,1,0)+choose(get(w,at+0)==7812741990598142312,33,0)*choose(byte(w,at+8)==98,1,0)*choose(byte(w,at+9)==97,1,0)*choose(byte(w,at+10)==99,1,0)*choose(byte(w,at+11)==107,1,0)
+        kind=choose(hia!=0,hia,kind)
+    if size==13:
+        kind=choose(get(w,at)==UPLOAD_WORD0,21,0)*choose(get(w,at+5)==UPLOAD_WORD1,1,0)
+        hia=choose(get(w,at+0)==7236828730660841832,28,0)*choose(byte(w,at+8)==105,1,0)*choose(byte(w,at+9)==100,1,0)*choose(byte(w,at+10)==97,1,0)*choose(byte(w,at+11)==116,1,0)*choose(byte(w,at+12)==101,1,0)
+        kind=choose(hia!=0,hia,kind)
+    if size==15:
+        kind=choose(get(w,at)==WEIGHT_WORD0,19,0)*choose(get(w,at+7)==WEIGHT_WORD1,1,0)
+    if size==18:
+        kind=choose(get(w,at)==INODE_WORD0,22,0)*choose(get(w,at+8)==INODE_WORD1,1,0)*choose(byte(w,at+16)==100,1,0)*choose(byte(w,at+17)==101,1,0)
+    if size==19:
+        kind=choose(get(w,at)==MULTI_WORD0,16,0)*choose(get(w,at+8)==MULTI_WORD1,1,0)*choose(byte(w,at+16)==108,1,0)*choose(byte(w,at+17)==101,1,0)*choose(byte(w,at+18)==115,1,0)
+        rea=choose(get(w,at)==REA_WORD0,20,0)*choose(get(w,at+8)==REA_WORD1,1,0)*choose(byte(w,at+16)==108,1,0)*choose(byte(w,at+17)==101,1,0)*choose(byte(w,at+18)==115,1,0)
+        kind=choose(rea!=0,rea,kind)
+    if size==14:
+        kind=choose(get(w,at)==6874009710860854643,40,0)*choose(byte(w,at+8)==115,1,0)*choose(byte(w,at+9)==116,1,0)*choose(byte(w,at+10)==97,1,0)*choose(byte(w,at+11)==116,1,0)*choose(byte(w,at+12)==117,1,0)*choose(byte(w,at+13)==115,1,0)
+        processes=choose(get(w,at)==8030604640832941928,41,0)*choose(byte(w,at+8)==99,1,0)*choose(byte(w,at+9)==101,1,0)*choose(byte(w,at+10)==115,1,0)*choose(byte(w,at+11)==115,1,0)*choose(byte(w,at+12)==101,1,0)*choose(byte(w,at+13)==115,1,0)
+        kind=choose(processes!=0,processes,kind)
+    if kind!=0:
+        return kind
+    return retained_read_tool_kind(w,at,size)
+
+def prepare(s:readbuf,o:mutbuf,w:mutbuf,phase:u64) -> u32:
+    if phase==6 and ((get(w,112)>=14 and get(w,112)<=33) or (get(w,112)&18446744073709551614)==40):
+        put(w,8,106)
+        if reserve(w,1,192)==0:
+            return pending_grow(o,w)
+        if get(w,112)==14:
+            return prepare_file_info(s,o,w)
+        return prepare_binary_read(s,o,w)
+    return retained_read_prepare(s,o,w,phase)
+
+def binary_request_magic(w:mutbuf) -> u64:
+    return choose(get(w,112)==41,3616443626424586312,choose(get(w,112)==40,3616443626424587859,choose(get(w,112)==33,3544667365797611592,choose(get(w,112)==32,3472609771759683656,choose(get(w,112)==31,4120846643124324424,choose(get(w,112)==30,4048789049086396488,choose(get(w,112)==29,3976731455048468552,choose(get(w,112)==28,3904673861010540616,choose(get(w,112)==27,3832616266972612680,choose(get(w,112)==26,3760558672934684744,choose(get(w,112)==25,3688501078896756808,choose(get(w,112)==24,3616443484858828872,choose(get(w,112)==23,3544385890820900936,choose(get(w,112)==22,INODE_REQUEST,choose(get(w,112)==21,UPLOAD_REQUEST,choose(get(w,112)==20,REA_REQUEST,choose(get(w,112)==19,WEIGHT_REQUEST,choose(get(w,112)==18,HEALTH_REQUEST,choose(get(w,112)==16,MULTI_REQUEST,choose(get(w,112)==17,WRITE_REQUEST,READ_REQUEST))))))))))))))))))))
+
+def after_tool(s:readbuf,o:mutbuf,w:mutbuf,code:u64,size:u64) -> u32:
+    extended=choose(get(w,48)>=23,1,0)*choose(get(w,48)<=33,1,0)
+    if code==4294967287 and size==0 and get(w,8)==6 and ((get(w,48)>=17 and get(w,48)<=18) or get(w,48)==21 or get(w,48)==22 or extended!=0 or (get(w,48)&18446744073709551614)==40):
+        put(w,152,0)
+        return finish(o,w,0,0,0,0)
+    if extended!=0:
+        return after_catalog(s,o,w,code,size)
+    return retained_read_after_tool(s,o,w,code,size)

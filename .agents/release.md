@@ -147,10 +147,13 @@ Two dependent Ubuntu 24.04 jobs use CPython 3.14.4 and each retain a separate
 its original stage observers and 756-second outer limit. The second constructs
 the separate fixed d3e development bootstrap and invokes the original default
 `scripts/hia_native_runtime_mcp_build.py` with no reusable module manifests.
-The original builder checks all 325 runtime images, including 151 fresh direct
+The original builder checks all 340 runtime HIA images, including 151 fresh direct
 compiles, 64 fresh service compiles, eight fresh service helper compiles and
-eight freshly packed Worker images. Passing source inventory alone is not this
-build result.
+eight freshly packed Worker images. The complete host-processes owner adds sixteen
+fresh compiles, including its unused bootstrap control; fifteen are runtime HIA
+image instances packed into eleven additional physical images. Its frontend,
+audit inputs and complete preceding adapter are reproduced before packing.
+Passing source inventory alone is not this build result.
 
 The graph job explicitly selects the GNU hash layout used by the original
 retained health actor. It copies the complete resolved system GNU linker into a

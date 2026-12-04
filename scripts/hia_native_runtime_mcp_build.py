@@ -4,7 +4,8 @@ The default build includes 151 direct HIA members, the exact eight-member
 shared worker capability, and ninety-three native I/O dependency image instances plus four additional
 full-catalog HIA images inside the retained-catalog capability. Its freshly compiled HIA service
 adds 61 runtime images, and its service-status helper adds eight. It needs no existing worker
-or public binary. The
+or public binary. The independently compiled host-processes helper, SSH owner and pure roles
+add fifteen runtime HIA image instances and eleven physical images. The
 previous 58/91/102 graph qualifications keep their explicit frozen source views.
 """
 from pathlib import Path
@@ -85,7 +86,7 @@ def main():
         require(SHA((args.bootstrap / "B3.image.bin").read_bytes()) == B3_SHA256, "Verified B3 bytes differ.")
     output.mkdir(parents=True)
     started = time.monotonic()
-    report = dict(schema="hepta.runtime.public325-hia-service-route.build.v1", status="RUNNING",
+    report = dict(schema="hepta.runtime.public340-hia-service-host-processes-route.build.v1", status="RUNNING",
         source_binding_sha256=source_identity["manifest_sha256"], rust_executed=False,
         actual_target_handshake_compared=False, full_async_runtime_qualified=False,
         full_sdk_qualified=False, independent_cold_qualified=False, production_activated=False,
@@ -100,7 +101,7 @@ def main():
 
     save()
     try:
-        require(len(MEMBERS) == 151 and len(EXTRA) == 128, "Fixed combined graph count changed.")
+        require(len(MEMBERS) == 151 and len(EXTRA) == 139, "Fixed combined graph count changed.")
         require(EXTRA[47:53] == ["batch_gateway", "batch_params", "batch_call", "batch_adapter", "batch_input", None]
                 and EXTRA[53:59] == ["target_shutdown", "current_get_info", "target_connection", None, None, "request_tasks"]
                 and EXTRA[59:64] == ["extract_gateway", "extract_params", "extract_call", "extract_adapter", None]
@@ -115,8 +116,11 @@ def main():
                 and EXTRA[98:101] == ["hia_gateway", None, "hia_result"]
                 and EXTRA[101:120] == [None] * 19
                 and EXTRA[120:128] == ["service_gateway", "read_ssh", "service_params",
-                    "service_wire", "service_helpers", "service_pretty", None, None],
-                "Fixed Batch/SDK and public HIA/service descriptor bindings changed.")
+                    "service_wire", "service_helpers", "service_pretty", None, None]
+                and EXTRA[128:139] == ["processes_gateway", "processes_capture", "processes_params",
+                    "processes_config", "processes_result", "processes_pretty", "processes_error",
+                    "processes_wire", "processes_helper", "processes_json", "processes_diagnostic"],
+                "Fixed Batch/SDK and public HIA/service/host-processes descriptor bindings changed.")
         package = source / "runtime_support/bellman_port"
         require(SHA((package / "PACKAGE.json").read_bytes()) == PORT_PACKAGE_SHA256, "Fixed dependency package changed.")
         python = [sys.executable, "-I", "-S", "-B"]
@@ -139,19 +143,22 @@ def main():
             service_hepta=service_hepta, service_cold=service_cold)
         raw = manifest.read_bytes()
         md = json.loads(raw)
-        require(md["physical_images"] == 157 and len(md["members"]) == 151 and md["runtime_hia_images"] == 325,
+        require(md["physical_images"] == 168 and len(md["members"]) == 151 and md["runtime_hia_images"] == 340,
                 "Combined physical or HIA count changed.")
         fresh = sum(row["fresh_compile"] is True for row in md["members"])
         require(fresh == 151 - len(reuse), "Direct member compile/reuse count changed.")
         binary = manifest.parent / md["elf"]
         require(SHA(binary.read_bytes()) == md["elf_sha256"], "Actual public binary identity changed.")
-        report.update(status="NATIVE_BUILD_PASS", physical_images=157, runtime_hia_images=325,
+        report.update(status="NATIVE_BUILD_PASS", physical_images=168, runtime_hia_images=340,
             direct_hia_members=151, packed_hia_members=8, manifest=str(manifest),
             manifest_sha256=SHA(raw), elf=str(binary), elf_bytes=binary.stat().st_size,
             elf_sha256=md["elf_sha256"], fresh_member_compiles=fresh, checked_reused_members=len(reuse),
             fresh_packed_member_compiles=8, bootstrap_reused=args.bootstrap is not None,
             fresh_embedded_service_compiles=64, embedded_service_runtime_images=61,
             fresh_service_helper_compiles=8, service_helper_runtime_images=8,
+            fresh_host_processes_compiles=16, host_processes_runtime_images=15,
+            host_processes_slots=list(range(128,139)), host_processes_public_selector=41,
+            host_processes_public_source_registered=True, host_processes_public_qualified=False,
             hia_worker_slots=[98,99,100], service_status_slots=list(range(120,126)),
             public_hia_service_source_registered=True, public_hia_service_qualified=False,
             fresh_hia_link_and_pack=True, dependency_processes={"worker": worker_process, "port": port_process},
