@@ -3,8 +3,8 @@ import base64, gzip, hashlib, json, os, pathlib, stat, struct, subprocess, time,
 
 REPO = "TrillionniumFoundation/hepta-runtime"
 HEAD = "6f91f697f1025281f428267b1a871d46bc71fdec"
-ITEMS = [{"label":"r8-common-push-cold","run":47237816883,"job":144721305832,"artifact":15790650762,"bytes":321628213,"sha256":"0be88f3c8909c0a5fbab96811651feea9da8419a987754c9f68e287fe0510c1a","conclusion":"failure"},{"label":"r8-current-source-admission","run":47239181793,"job":144725945738,"artifact":15790383387,"bytes":21654,"sha256":"9117f3cdc61ccf8e82a8fbb569d1f505d03615610f75c8268930ebcdb8e5fcec","conclusion":"success"}]
-OUT = pathlib.Path(os.environ["RUNNER_TEMP"]) / "hia-r8-original-readback"
+ITEMS = [{"label":"r8-current-system-owner","run":47239181793,"job":144732116931,"artifact":15792101506,"bytes":6002,"sha256":"52570bdd0e61c056cd07603528f7ad9087ddc0af0cc6b0e068658665493633fc","conclusion":"cancelled"},{"label":"r8-current-execution-shard","run":47239181793,"job":144732116973,"artifact":15792020718,"bytes":16170384,"sha256":"320e5fea5c8ff96800f6cb9e09bc2e05fb7c147957aef55dc461aafd68ee2a08","conclusion":"cancelled"},{"label":"r8-current-system-shard","run":47239181793,"job":144732116931,"artifact":15792346432,"bytes":81783987,"sha256":"71d96b0071a6ae6c9d435893324248904857d24e37da64a0806647f9d94c5672","conclusion":"cancelled"}]
+OUT = pathlib.Path(os.environ["RUNNER_TEMP"]) / "hia-r8-current-completed-partitions-readback"
 OUT.mkdir(mode=0o700, exist_ok=False)
 START = time.monotonic_ns()
 

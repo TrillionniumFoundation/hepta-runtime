@@ -1,8 +1,8 @@
-name: R8 complete original artifact readback
+name: R8 current completed partition original readback
 on:
   push:
     branches:
-      - 'evidence/hia-r8-common-original-readback-20261204-a0c846c577cc-v1'
+      - 'evidence/hia-r8-current-completed-partitions-readback-20261204-a0c846c577cc-v1'
   workflow_dispatch:
 permissions:
   contents: read
@@ -23,7 +23,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: hia-r8-complete-original-readback
-          path: ${{ runner.temp }}/hia-r8-original-readback
+          name: hia-r8-current-completed-partitions-readback
+          path: ${{ runner.temp }}/hia-r8-current-completed-partitions-readback
           if-no-files-found: error
           retention-days: 30
