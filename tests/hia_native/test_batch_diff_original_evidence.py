@@ -33,7 +33,7 @@ def pin(path):
 
 
 def replace(path,raw):
-    # All snapshots are private hard links. Never mutate a shared inode.
+    # Snapshots may contain private hard links. Never mutate a shared inode.
     path.unlink();path.write_bytes(raw)
 
 
@@ -46,7 +46,9 @@ def snapshot(folder):
         for name,digest in files.items():
             old=origin/name;new=folder/namespace/name
             assert pin(old)['sha256']==digest
-            new.parent.mkdir(parents=True,exist_ok=True);os.link(old,new)
+            new.parent.mkdir(parents=True,exist_ok=True)
+            if namespace=='source':shutil.copyfile(old,new)
+            else:os.link(old,new)
     return folder/'source',folder/'output'
 
 

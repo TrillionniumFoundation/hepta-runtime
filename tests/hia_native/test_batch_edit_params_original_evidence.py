@@ -35,7 +35,9 @@ def snapshot(folder,baseline):
         for relative,digest in files.items():
             old=origin/relative;new=folder/namespace/relative
             assert sha(old.read_bytes())==digest
-            new.parent.mkdir(parents=True,exist_ok=True);os.link(old,new)
+            new.parent.mkdir(parents=True,exist_ok=True)
+            if namespace=='source':shutil.copyfile(old,new)
+            else:os.link(old,new)
     # The global process report is an input object, not a self-referential artifact.
     os.link(OUTPUT/'processes.json',output/'processes.json')
     return source,output

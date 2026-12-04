@@ -100,6 +100,16 @@ for _kind, _changes in REAL_OS_CHANGES.items():
     CHANGES[_kind] += _changes
 
 
+# This profile only selects the two copied batch fixtures. Prepare and
+# nonbatch phases retain their original output and create no fixture files.
+BATCH_FIXTURE_CHANGES = {
+    'runtime': (('            --source "$HIA_QUALIFICATION_SOURCE" --entry original -- \\\n', '            --batch-fixture-profile hepta.runtime.batch-fixture-copy.v1 \\\n            --source "$HIA_QUALIFICATION_SOURCE" --entry original -- \\\n', 2),),
+    'shard': (('            --source "$HIA_QUALIFICATION_SOURCE" --entry original -- \\\n', '            --batch-fixture-profile hepta.runtime.batch-fixture-copy.v1 \\\n            --source "$HIA_QUALIFICATION_SOURCE" --entry original -- \\\n', 1),),
+}
+for _kind, _changes in BATCH_FIXTURE_CHANGES.items():
+    CHANGES[_kind] += _changes
+
+
 # The regular pipeline selects the already reviewed materializer explicitly.
 # Only these two complete workflow byte strings are admitted. The current
 # wrapper continues to prove its unchanged original baseline after the inverse.

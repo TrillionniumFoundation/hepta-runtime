@@ -12,7 +12,7 @@ does not qualify a native case, transfer an earlier PASS, or change a budget.
 from __future__ import annotations
 
 import argparse
-from contextlib import ExitStack
+from contextlib import ExitStack, contextmanager
 import hashlib
 import os
 from pathlib import Path
@@ -25,17 +25,23 @@ import hia_shell_process_observer_profile as shell_profile
 import hia_shell_process_observer_pipeline as shell
 import hia_native_filesystem_hex_profile as filesystem
 import hia_native_view_fixture_profile as view_fixtures
+import hia_native_view_public_pipeline_profile as view_public
+import hia_native_view_public_original_profile as view_original
 
 PROFILE = "hepta.runtime.current-source-observers.v2"
 FILESYSTEM_TRANSPORT = "current-filesystem-hex-v1"
 REAL_OS_PROFILE = "hepta.runtime.shell-real-os-esrch.v1"
 REAL_OS_IMPLEMENTATIONS = ("hia_native_shell_real_os_profile.py", "hia_native_shell_real_os_pipeline.py")
+BATCH_FIXTURE_PROFILE = "hepta.runtime.batch-fixture-copy.v1"
+BATCH_FIXTURE_IMPLEMENTATIONS = ("hia_native_batch_fixture_copy_profile.py",)
 IMPLEMENTATIONS = (
     "hia_native_observer_pipeline.py",
     "hia_shell_process_observer_profile.py",
     "hia_shell_process_observer_pipeline.py",
     "hia_native_filesystem_hex_profile.py",
     "hia_native_view_fixture_profile.py",
+    "hia_native_view_public_pipeline_profile.py",
+    "hia_native_view_public_original_profile.py",
 )
 
 
@@ -242,6 +248,65 @@ def reopen_view_fixtures(source, private, inventory, data):
     return selection
 
 
+@contextmanager
+def bind_filesystem_original_callback(qualification, filesystem_record, view_record):
+    """Connect the two held record owners for the original filesystem caller."""
+    adapter = sys.modules.get(filesystem.MODULE)
+    require(adapter is not None and qualification.record_check is view_record
+            and filesystem_record is not view_record,
+            "combined filesystem/view callback owners are missing")
+    original = adapter.execute_original
+    active = True
+
+    def owned():
+        require(active and sys.modules.get(filesystem.MODULE) is adapter
+                and adapter.execute_original is execute
+                and qualification.record_check is view_record,
+                "combined filesystem/view callback ownership changed")
+        rust = sys.modules.get("compare_hia_runtime_rust")
+        require(rust is None or rust.record_check is view_record,
+                "combined original filesystem caller alias changed")
+
+    def execute(source, output, report, rustc, callback, completed):
+        owned()
+        # The admitted view wrapper delegates filesystem commands to this
+        # exact filesystem owner. Unknown callbacks still reach the original
+        # filesystem allowlist unchanged and are refused by that owner.
+        selected_callback = filesystem_record if callback is view_record else callback
+        try:
+            result = original(source, output, report, rustc, selected_callback, completed)
+        except BaseException as primary:
+            try:
+                owned()
+            except BaseException as secondary:
+                BaseException.add_note(primary, "Filesystem callback ownership: " + repr(secondary))
+            raise
+        owned()
+        return result
+
+    adapter.execute_original = execute
+    primary = None
+    try:
+        owned()
+        yield
+    except BaseException as error:
+        primary = error
+        raise
+    finally:
+        failure = None
+        try:
+            owned()
+        except BaseException as error:
+            failure = error
+        if adapter.execute_original is execute:
+            adapter.execute_original = original
+        active = False
+        if failure is not None:
+            if primary is None:
+                raise failure
+            BaseException.add_note(primary, "Filesystem callback restoration: " + repr(failure))
+
+
 class FilesystemBinding:
     """Admit the original source first; retain every original reader invocation."""
 
@@ -269,7 +334,10 @@ class FilesystemBinding:
             # wrapper delegates every other command to that exact owner.
             binding.enter_context(selection.bind(self.pipeline.q))
             if self.view_fixture_profile:
+                filesystem_record = self.pipeline.q.record_check
                 binding.enter_context(view_selection.bind(self.pipeline.q))
+                binding.enter_context(bind_filesystem_original_callback(
+                    self.pipeline.q, filesystem_record, self.pipeline.q.record_check))
         except BaseException:
             binding.__exit__(*sys.exc_info())
             raise
@@ -371,9 +439,10 @@ class FilesystemBinding:
         return False
 
 
-def implementation_identity(*, shell_real_os_profile=False):
+def implementation_identity(*, shell_real_os_profile=False, batch_fixture_profile=False):
     root = Path(__file__).resolve().parent
-    names = IMPLEMENTATIONS + (REAL_OS_IMPLEMENTATIONS if shell_real_os_profile else ())
+    names = (IMPLEMENTATIONS + (REAL_OS_IMPLEMENTATIONS if shell_real_os_profile else ())
+             + (BATCH_FIXTURE_IMPLEMENTATIONS if batch_fixture_profile else ()))
     return {name: list(shell_profile.pin(shell_profile.ordinary(root, name))) for name in names}
 
 
@@ -482,10 +551,13 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--profile", choices=(PROFILE,), required=True)
     parser.add_argument("--shell-real-os-profile", choices=(REAL_OS_PROFILE,))
+    parser.add_argument("--batch-fixture-profile", choices=(BATCH_FIXTURE_PROFILE,))
     parser.add_argument("--source", type=Path, required=True)
     parser.add_argument("--entry", choices=("native", "partition", "original"), required=True)
     parser.add_argument("arguments", nargs=argparse.REMAINDER)
     args = parser.parse_args()
+    require(not args.batch_fixture_profile or args.entry == "original",
+            "batch fixture profile requires an explicit original entry")
     source = args.source.absolute()
     supplied = args.arguments[1:] if args.arguments[:1] == ["--"] else args.arguments
     arguments = selected_arguments(args.entry, source, supplied)
@@ -493,8 +565,9 @@ def main():
     before = preparation.snapshot(source)
     require(all(before.get(name, {}).get("sha256") == pin for name, pin in shell.HISTORICAL.items()),
             "original pipeline or qualification source changed")
-    initial_implementation = (implementation_identity(shell_real_os_profile=True)
-                              if args.shell_real_os_profile else implementation_identity())
+    initial_implementation = implementation_identity(
+        shell_real_os_profile=bool(args.shell_real_os_profile),
+        batch_fixture_profile=bool(args.batch_fixture_profile))
     saved_path, saved_argv = sys.path[:], sys.argv[:]
     sys.path.insert(0, str(source / "scripts"))
     try:
@@ -532,7 +605,13 @@ def main():
                         real_os_binding.activate(real_os.reopen(source, real_os_binding.private, before, output))
                     fs_binding.activate(reopen_filesystem(source, fs_binding.private, before, output),
                         reopen_view_fixtures(source, fs_binding.view_private, before, output))
+                    public_binding = contexts.enter_context(view_public.Binding(fs_binding.view_selection, output))
                     entry = shell.load_module(source, "scripts/hia_native_rust_pipeline.py", "hia_native_rust_pipeline")
+                    required.append(contexts.enter_context(view_original.Binding(entry, public_binding, arguments)))
+                    if args.batch_fixture_profile:
+                        import hia_native_batch_fixture_copy_profile as batch_fixtures
+                        required.append(contexts.enter_context(batch_fixtures.Binding(
+                            entry, source, output, before, arguments)))
                     if real_os_binding is not None:
                         contexts.enter_context(real_os_binding.selection.bind_original(entry.r))
                 else:
@@ -548,8 +627,8 @@ def main():
     finally:
         sys.path[:], sys.argv[:] = saved_path, saved_argv
         require(shell_profile.encoded(preparation.snapshot(source)) == shell_profile.encoded(before)
-                and (implementation_identity(shell_real_os_profile=True)
-                     if args.shell_real_os_profile else implementation_identity()) == initial_implementation,
+                and implementation_identity(shell_real_os_profile=bool(args.shell_real_os_profile),
+                    batch_fixture_profile=bool(args.batch_fixture_profile)) == initial_implementation,
                 "original source or explicit observer implementation changed")
 
 
