@@ -3,6 +3,7 @@
 # SPDX-License-Identifier: Apache-2.0
 """Differential diagnostic and descriptor-custody tests on the same inventory."""
 import argparse
+import errno
 import hashlib
 import json
 from pathlib import Path
@@ -43,18 +44,21 @@ def stable_report(report):
 
 
 def fixtures(args, work, records):
-    def command(label, arm, inventory, peer, flags):
+    def command(label, arm, inventory, peer, flags, socket_fault):
         prefix = ([sys.executable, "-I", "-S", "-B", str(args.original)] if arm == "original"
                   else [str(args.capsule)])
         stem = work / f"{label}-{arm}"
-        argv = [support["TRACE"], "-ff", "-e", "trace=connect,sendmsg,recvmsg,execve",
-                "-o", str(stem) + ".trace", *prefix, "--inventory", str(inventory), "--peer", peer, *flags]
+        argv = [support["TRACE"], "--kill-on-exit", "-ff", "-e", "trace=connect,getsockopt,sendmsg,recvmsg,execve",
+                "-o", str(stem) + ".trace"]
+        if socket_fault:
+            argv.extend(("-e", f"inject=getsockopt:error={socket_fault}:when=1"))
+        argv.extend((*prefix, "--inventory", str(inventory), "--peer", peer, *flags))
         return stem, argv
 
-    def pair(label, inventory, peer, flags, statuses=(0, 0), *, tcp=0, rights=0, received=None):
+    def pair(label, inventory, peer, flags, statuses=(0, 0), *, tcp=0, rights=0, received=None, socket_fault=None):
         outputs = {}
         for arm, expected in zip(("original", "native"), statuses, strict=True):
-            stem, argv = command(label, arm, inventory, peer, flags)
+            stem, argv = command(label, arm, inventory, peer, flags, socket_fault)
             if received is None:
                 code, stdout = run(argv, stem)
             else:
@@ -73,6 +77,16 @@ def fixtures(args, work, records):
                                   "trace_pids": [int(path.suffix[1:]) for path in traces],
                                   "stdout_sha256": hashlib.sha256(stdout).hexdigest(),
                                   "stderr_sha256": hashlib.sha256(stderr).hexdigest()}
+            if socket_fault:
+                reads = [row for row in rows if row.startswith("getsockopt(") and ", SOL_SOCKET, SO_ERROR, " in row]
+                want = 2 if socket_fault == "EINTR" else 1
+                demand(len(reads) == want and f"= -1 {socket_fault} " in reads[0] and "(INJECTED)" in reads[0],
+                       f"{stem.name}: the intended socket observation was not exercised: {reads}")
+                if socket_fault == "EINTR":
+                    demand(", SO_ERROR, [0], " in reads[1] and reads[1].endswith(" = 0")
+                           and reads[1].split(",", 1)[0] == reads[0].split(",", 1)[0],
+                           f"{stem.name}: retry did not observe the same successful TCP socket: {reads}")
+                records[stem.name]["so_error_reads"] = reads
             outputs[arm] = stdout, stderr
         return outputs["original"], outputs["native"]
 
@@ -117,6 +131,20 @@ def fixtures(args, work, records):
         demand(new_report["attempts"][0]["errno"] == 71 and new_report["selected"]["port"] == good
                and new_report["selected"]["ssh_banner"] == 'SSH-2.0-Diagnostic_\\xff\t\\"',
                "probe did not exercise the expected banner/error branches")
+
+        connect = inventory("connect-observation", [{"transport": "wifi", "address": "127.0.0.1", "port": good}])
+        for fault, status in (("EINTR", 0), ("EIO", 1)):
+            old, new = pair(f"so-error-{fault.lower()}", connect, "fixture", ["--probe"],
+                            (status, status), tcp=1, socket_fault=fault)
+            report = stable_report(json.loads(new[0]))
+            demand(not old[1] and not new[1] and report == stable_report(json.loads(old[0])),
+                   f"{fault}: socket observation changed the probe report")
+            if fault == "EINTR":
+                demand(report["selected"] is not None and report["selected"]["port"] == good,
+                       "the interrupted observation did not retain the connected peer")
+            else:
+                demand(report["selected"] is None and report["attempts"][0]["errno"] == errno.EIO,
+                       "a hard I/O error did not terminate the attempt")
 
         old, new = pair("verbose", selected, "fixture", ["--verbose"], tcp=2, rights=1, received=good_payload)
         demand(stable_report(json.loads(old[1])) == stable_report(json.loads(new[1])),

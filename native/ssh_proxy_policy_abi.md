@@ -302,6 +302,10 @@ probe can finish with no stdout; their inventory errors use stdout only
 when stderr is absent. In fd-pass mode, stderr is never substituted with
 the descriptor channel, and a later reused descriptor is not a replacement
 for a missing standard stream.
+If Linux interrupts the `getsockopt(SO_ERROR)` call after a nonblocking
+connect, retry the observation on the same socket within the original
+attempt deadline. A returned socket error or a different syscall error
+is still a failed attempt; no read of `SO_ERROR` starts a new dial.
 If a diagnostic is required before an FD transfer, a failed write closes
 the TCP socket without attempting to send it. A quiet successful handoff
 still needs only the Unix channel. An interrupted Linux `sendmsg` is
@@ -316,7 +320,8 @@ the same original and verifies no TCP/fd path is reached.
 `qualify_ssh_proxy_terminal.py` compares complete Linux stdout and stderr
 bytes with the original under terminal geometry and colour controls.
 `qualify_ssh_proxy_diagnostics.py` separately compares stdout/stderr and
-actual TCP/FD custody for show, probe, quiet and verbose modes.
+actual TCP/FD custody for show, probe, quiet and verbose modes. It also
+distinguishes an interrupted `SO_ERROR` read from an ordinary I/O failure.
 `qualify_ssh_proxy_output_failures.py` compares those outcomes with real
 closed pipes, a full nonblocking pipe, `/dev/full`, a disconnected client,
 and descriptors closed before launch. It also interrupts the first

@@ -520,9 +520,20 @@ static int connect_endpoint(int fd, int family, const unsigned char *row, uint64
             return -1;
         }
         int error;
-        length = sizeof(error);
-        if (getsockopt(fd, SOL_SOCKET, SO_ERROR, &error, &length) < 0)
-            return -1;
+        for (;;) {
+            length = sizeof(error);
+            if (getsockopt(fd, SOL_SOCKET, SO_ERROR, &error, &length) == 0)
+                break;
+            if (errno != EINTR)
+                return -1;
+            // An interrupted observation is not a completed connection error.
+            // Keep observing this socket within the original attempt deadline.
+            if (clock_policy(REMAINING, deadline, 0, &deadline, NULL) < 0) {
+                if (errno == ETIMEDOUT)
+                    observed->kind = ERR_TIMEOUT;
+                return -1;
+            }
+        }
         if (error) {
             errno = error;
             return -1;
