@@ -1,0 +1,198 @@
+{
+  "aliases": {
+    "entry": "f0",
+    "get": "f38",
+    "growth": "f51",
+    "node": "f24",
+    "put": "f39",
+    "read_word": "f40",
+    "retained_host_entry": "f53",
+    "schema_init": "f32",
+    "serialize": "f26",
+    "validate_arena": "f6"
+  },
+  "author": {
+    "bytes": 6165,
+    "sha256": "8c04b3f6c348cccc3c49a03f7b43e8b1f0108b4794c41b09cfcdbeb628cd60d3"
+  },
+  "blocks": 477,
+  "borrowing": {
+    "bytes": 40,
+    "legacy_token_offset": 32,
+    "magic": "HCFCBQ01",
+    "opaque": 0,
+    "owner_token_offset": 24,
+    "selector": "HCFCPQ01",
+    "strict_pair_lookup_on_every_call": true
+  },
+  "functions": 54,
+  "generated_functions": [
+    "f0"
+  ],
+  "hosts_borrowing": {
+    "bytes": 40,
+    "legacy_token_offset": 32,
+    "magic": "HCFMBQ01",
+    "opaque": 0,
+    "owner_token_offset": 24,
+    "selector": "HCFMPQ01",
+    "strict_pair_lookup_on_every_call": true
+  },
+  "hosts_request": {
+    "arena_length_offset": 16,
+    "header_bytes": 24,
+    "magic": "HCFMPQ01",
+    "opaque": 0,
+    "opaque_offset": 8,
+    "payload": "complete installed schema100 arena",
+    "selected_node": "root field table + 2*64, exact type300 hosts map"
+  },
+  "hosts_response": {
+    "header_bytes": 64,
+    "kind": 4,
+    "kind_offset": 40,
+    "magic": "HCFHPR01",
+    "opaque": 0,
+    "payload": "exact complete original hosts BTreeMap Serialize JSON",
+    "payload_length_offset": 16,
+    "raw_return": 64,
+    "reserved_offsets": [
+      48,
+      56
+    ],
+    "selected_map_node_offset": 32,
+    "unrelated_non_utf8_state_path_does_not_serialize": true
+  },
+  "mechanical_successor": {
+    "bytes": 3869,
+    "path": "scripts/runtime_mcp_process_configuration_bridge.S",
+    "replacement": {
+      "after": "    mov rax,0x3130514243464348 /* HCFCBQ01 */\n    cmp [rdi],rax\n    jne rph_hosts_map_selector\n    mov rax,0x3130515043464348 /* HCFCPQ01 */\n    cmp [rdi+8],rax\n    jne rph_invalid\n    jmp rph_configuration_zero_selector\nrph_hosts_map_selector:\n    mov rax,0x313051424d464348 /* HCFMBQ01 */\n    cmp [rdi],rax\n    jne rph_original_host_selector\n    mov rax,0x313051504d464348 /* HCFMPQ01 */\n    cmp [rdi+8],rax\n    jne rph_invalid\nrph_configuration_zero_selector:\n    cmp qword ptr [rdi+16],0\n    jne rph_invalid\n    jmp rph_selector_ready\nrph_original_host_selector:\n    mov rax,0x3130514248464348 /* HCFHBQ01 */\n    cmp [rdi],rax\n    jne rph_invalid\n",
+      "before": "    mov rax,0x3130514248464348 /* HCFHBQ01 */\n    cmp [rdi],rax\n    jne rph_invalid\n"
+    },
+    "sha256": "488a14999a90c9bf25b66afeab3342e6ced474d57d4386a8f6f0ed6ad08d4d6c",
+    "whole_inverse_exact": true
+  },
+  "new_payload_cap": null,
+  "new_request": {
+    "arena_length_offset": 16,
+    "header_bytes": 24,
+    "magic": "HCFCPQ01",
+    "opaque": 0,
+    "opaque_offset": 8,
+    "payload": "complete HRCFGA01 RuntimeConfig schema100 arena"
+  },
+  "new_response": {
+    "header_bytes": 64,
+    "kind": 3,
+    "kind_offset": 40,
+    "magic": "HCFHPR01",
+    "opaque": 0,
+    "payload": "exact original complete RuntimeConfig Serialize JSON",
+    "payload_length_offset": 16,
+    "raw_return": 64,
+    "reserved_offsets": [
+      48,
+      56
+    ],
+    "root_node_offset": 32,
+    "status": 0
+  },
+  "operations": 3818,
+  "original_complete_arena_validation_exact": "f6",
+  "original_complete_serializer_exact": "f26",
+  "original_inputs": {
+    "authoring/public_publication_v1/source_support.py": {
+      "bytes": 10613,
+      "sha256": "2587e4a96e56ca33fb92c719fbb11a9a294e3f10c69dea24c679615fb66deda8"
+    },
+    "native/process_host_projection.hepta": {
+      "bytes": 193759,
+      "sha256": "537763b9bddf3d7b1aae3eb9551a02c4b05483f3910d4dc1cbd8f5c0a519d903"
+    },
+    "scripts/runtime_mcp_process_host_bridge.S": {
+      "bytes": 3302,
+      "sha256": "bff331f28e755259b5d90f48709f80c7f2e43be225a41db9d5f591190b97653e"
+    },
+    "src/mcp/runtime/config.rs": {
+      "bytes": 29552,
+      "sha256": "229b014811d8f79fdcf6b51da405db460a291af487cdb790827f2ba2dd2481bc"
+    }
+  },
+  "prior_host_selectors_unchanged": [
+    "HCFHPQ01",
+    "HCFHPQ02"
+  ],
+  "prior_source": {
+    "bytes": 193759,
+    "sha256": "537763b9bddf3d7b1aae3eb9551a02c4b05483f3910d4dc1cbd8f5c0a519d903"
+  },
+  "pseudo": {
+    "bytes": 1304,
+    "sha256": "f11850807abee4a0077f46ff958790cfb2f8ace77dbf2fefd78eedeb06c58c9d"
+  },
+  "public_method_qualified": false,
+  "public_slot": 113,
+  "retained_entry": "f53",
+  "retained_exact_functions": {
+    "f1": "373727ebcc7e63daf24670f0f2774385769dfa23e6e678244069be83630c154b",
+    "f10": "310aa77e9108913cd596d911dfce5ef7ebc5862192caa5883864915c9e5b90e8",
+    "f11": "1a8519f6f503a4bad44d8f1ffdfef6e29f67be5476ca0c1e87caa48afcbf2728",
+    "f12": "a8896453907822b1ebdcabb4cfafb60f3ff1978057a6859ef8cd593432509ded",
+    "f13": "2939b932cd0ce15501fb24ecca1842eef8fc692944c1dbe26c7c7a5b813a3102",
+    "f14": "e2bd1d83ec6a06ae641d0023216fb9a4abedd40f4a298a01ab87e0a022cd2f38",
+    "f15": "5f6884650bbe6931e992f4fe90c1c3e73037e34a9fdefdfa7913d704b9bad19c",
+    "f16": "39577641ee8c25b9ec4dad080692a58a8071a20a21c6c5a7024499eae86336d4",
+    "f17": "bdadc17b90b7dd71b891244b842f215292fb78d46de4e51330631ef6aeeef37f",
+    "f18": "55619100c851287daf8f57932c1398e170b9f78666647caace2b207d74750c09",
+    "f19": "becd19de466e591489a7076174caa2a10ec1ba5e1f0bd47b165d25b9163adc02",
+    "f2": "8ca38b9f999f957fa3ad365aba4c3e6fcd439ac5ba2c9dc82da7145115aa8e94",
+    "f20": "ddbcd3ff69e94d92d7988987b58f5c4165874b16e87761a607da7d25ff270cfc",
+    "f21": "c6605898ced4a5d28e85b20afe2c78de926c4bff0dd99961a1c92929e7d757cb",
+    "f22": "91eaf23ab12796f9e9f1d89015c3e2f80640e3394a6cc762cf028af0f62331d8",
+    "f23": "92d278a8cc7f7f0de4579bf5ecb60ee8091c9c11e3b843c47f022d4da3309d54",
+    "f24": "386df250f71a2011fff4e4af8034c0abb7bce7d17e95f53f24c2c7adb51d0a34",
+    "f25": "d832b27d0d05741c23f9554f5357327457599ddcdb20d04d57bfadce02d1e496",
+    "f26": "739f9593bde5df560ebf47c4e0360df3b33efc64dca205688d89f1f220e7afe8",
+    "f27": "efdf3ef2ddf4c6c25c0d9b286d9d1bb747c50a26486f0aea3d5f9ff39665d36b",
+    "f28": "9eba5ede851685e44a94ecf37b6704939d43341d89c348939a009c4ad438575e",
+    "f29": "54490562e09a8dc4f472ee6ea50005aa1676f4377648ff4437113150d5c2c9a7",
+    "f3": "cac565149b67b98ece3cbb0f22dda867a94441cf5b1fdd9e6e14ff08f14503ed",
+    "f30": "9a3782a877a6d1391d100997a9d8edbd463cf68f50deaac0ec4c3dee5313dfbe",
+    "f31": "a3c2c16a85302cbf37733444a5fcceb1561afaa5869629fcf9103f7ffc5fc62d",
+    "f32": "82a64b055a5d40031a1006bb989385825b99e41cedaf7ae1072da0294f6f813f",
+    "f33": "6b02e85fdb817637b93d216235efc99f12de015f1105fe6df1c8b3c242cf21f5",
+    "f34": "d6e5ae4a486ce1ac2d44feaa0bcab51afe67d0426aa81cef4d7e9cabd6bf5f18",
+    "f35": "c4878167943c7e039dc6eaccdfcd8cf6cbe414214bd0eeba1251581d502f7a0d",
+    "f36": "3774b6a3a85f05a51e4e783f9810216d712f1d8c4f9367ea323b150b1c30db0a",
+    "f37": "5efbbcccaa28e8ff2de6f0e540c7e293e1f1824b1220acafdcb3beb868e47097",
+    "f38": "9ed63c7e585a9ad40f954565f767abb60eafd462f15a4ad2aabe16b4f644e104",
+    "f39": "410635f054d562b57e57cf35d6f01cf7e6cb011be0136ba8581c86960c1bc9c0",
+    "f4": "6de7a697a00b5f1c0975b1d31d1d84a686a597b36455d27a90d2d7bedbabd2e5",
+    "f40": "accef940d622797af87f680f91aab2d3d26b07575a127a0faeb6af51e8bb8a12",
+    "f41": "40d7fb6058f317e5dc626663195d84a0044838748e5dad544cfd2c812b0764ea",
+    "f42": "d889d90ce1e4fd581ad2d0f450c7154a6a06d23ff68296d3ab6913fe77688e51",
+    "f43": "474c7391c44e8242cdc47b299bcd5f83e9d8b593995b88f55002722cc80aa654",
+    "f44": "3a4c056724e4778bfe43703b7391909853c90d46b32874a9303774bcbc635c76",
+    "f45": "28a8a64c9e2a6248f43cbdf58433083e6d09c39b0e626a8b6ec78a247b64605e",
+    "f46": "dcf9e93d4dc7a2ca6571b8c05cff874998c7b8da8df5aff16b5ca80d144197dd",
+    "f47": "dc4278a16212e1632b2cf2f1ffeed7a940818fb4904e3cbc4ac6f0aa3160ecf0",
+    "f48": "d77834a76fefa0107d637cebf1be92e5869e15ef01d754716976418f01bd45db",
+    "f49": "f1af7a3405d5c18ff2477c2da70f42a14945a6c7dccf40a6066526296bc84f8b",
+    "f5": "01055e2bc1cddaea2268b82bf4ad115434f896a0bfa0d220c4f9692761d43323",
+    "f50": "2956e52d349e9265eb5a5a4be01cf5e22d5f8e86ed00d579a254bfa923276a32",
+    "f51": "e699a875a47fdfb9fcee6c4bf3207a76271979d5b7367e340f960878b4b0b14c",
+    "f52": "2604fe47ef4eca1212695c06df1c7851ae8c060177b70a3dc747a5560379d43a",
+    "f53": "86eedbf569834f92130c576d0b3a992f74a534f25a5b1b5c87cda7d0b2056da0",
+    "f6": "47bf781c332c2b8dc5e5df53258da932cfd3aea9164b32bbc278609a9a4dc2ad",
+    "f7": "d61c7157a9e8fe780d3f8618063cb1badc2318814861f705cdb51e9be2dffbf4",
+    "f8": "b9b2747f4ecba36d37410bc02374a761211a4d557a86a0ae7d418fd2a940e6b6",
+    "f9": "d90106ba391d08f0ec851994cbd43869ca19b0baf0f0ef7f8d498b45e9a1f116"
+  },
+  "schema": "hepta.runtime.complete-config-projection-author.v1",
+  "source": {
+    "bytes": 201515,
+    "sha256": "ec5c86cd4e95deb43b75ce55de27b48d1fedb1eb483d4a999d9b0935703e59c6"
+  },
+  "whole_predecessor_program_inverse_exact": true
+}

@@ -1,0 +1,159 @@
+{
+  "aliases": {
+    "argz": "f20",
+    "argz_count": "f2",
+    "build_graph": "f9",
+    "by_rank": "f10",
+    "clear": "f16",
+    "count_bits": "f3",
+    "emit": "f22",
+    "emit_graph": "f12",
+    "entry": "f0",
+    "equal": "f19",
+    "explode": "f17",
+    "filename_at": "f5",
+    "filename_compare": "f6",
+    "frame_begin": "f1",
+    "get": "f25",
+    "graph_explode": "f13",
+    "graph_filename": "f4",
+    "graph_normal_codeset": "f14",
+    "live_successors": "f11",
+    "load": "f24",
+    "move_bytes": "f7",
+    "normal_codeset": "f18",
+    "part": "f23",
+    "prior_paths_entry": "f15",
+    "put": "f26",
+    "return_frame": "f8",
+    "select": "f21"
+  },
+  "author": {
+    "bytes": 5492,
+    "sha256": "d224ecc1bc50f9258e53f8e32be3b46fc31f0c75899dae9741f84158d0c1c1e0"
+  },
+  "blocks": 439,
+  "constants": {
+    "GROW_OUTPUT": 4294967278,
+    "GROW_WORK": 4294967279,
+    "INVALID": 4294967295,
+    "NODE": 3544408009734899528,
+    "REQUEST": 3544422320565929800,
+    "RESPONSE": 3544424519589185352,
+    "STATE": 3544425623395780424
+  },
+  "full_findlocale_alias_archive_charset_policy_qualified": false,
+  "functions": 27,
+  "helper_derivations": {
+    "explode": {
+      "changes": [
+        "owned metadata slots add512",
+        "normalization scratch and returned length use the same current arena base",
+        "helper aliases only"
+      ],
+      "derived_ast": "FunctionDef(name='graph_explode', args=arguments(args=[arg(arg='s', annotation=Name(id='readbuf', ctx=Load())), arg(arg='w', annotation=Name(id='mutbuf', ctx=Load())), arg(arg='start', annotation=Name(id='u64', ctx=Load())), arg(arg='n', annotation=Name(id='u64', ctx=Load()))]), body=[Assign(targets=[Name(id='end', ctx=Store())], value=BinOp(left=Name(id='start', ctx=Load()), op=Add(), right=Name(id='n', ctx=Load()))), Assign(targets=[Name(id='at', ctx=Store())], value=Name(id='start', ctx=Load())), While(test=BoolOp(op=And(), values=[Compare(left=Name(id='at', ctx=Load()), ops=[Lt()], comparators=[Name(id='end', ctx=Load())]), Compare(left=Call(func=Name(id='byte', ctx=Load()), args=[Name(id='s', ctx=Load()), Name(id='at', ctx=Load())]), ops=[NotEq()], comparators=[Constant(value=95)]), Compare(left=Call(func=Name(id='byte', ctx=Load()), args=[Name(id='s', ctx=Load()), Name(id='at', ctx=Load())]), ops=[NotEq()], comparators=[Constant(value=46)]), Compare(left=Call(func=Name(id='byte', ctx=Load()), args=[Name(id='s', ctx=Load()), Name(id='at', ctx=Load())]), ops=[NotEq()], comparators=[Constant(value=64)])]), body=[Assign(targets=[Name(id='at', ctx=Store())], value=BinOp(left=Name(id='at', ctx=Load()), op=Add(), right=Constant(value=1)))]), Expr(value=Call(func=Name(id='put', ctx=Load()), args=[Name(id='w', ctx=Load()), Constant(value=520), Name(id='start', ctx=Load())])), Expr(value=Call(func=Name(id='put', ctx=Load()), args=[Name(id='w', ctx=Load()), Constant(value=528), BinOp(left=Name(id='at', ctx=Load()), op=Sub(), right=Name(id='start', ctx=Load()))])), If(test=Compare(left=Name(id='at', ctx=Load()), ops=[Eq()], comparators=[Name(id='start', ctx=Load())]), body=[Expr(value=Call(func=Name(id='put', ctx=Load()), args=[Name(id='w', ctx=Load()), Constant(value=528), Name(id='n', ctx=Load())])), Return(value=Constant(value=0))]), Assign(targets=[Name(id='mask', ctx=Store())], value=Constant(value=0)), If(test=BoolOp(op=And(), values=[Compare(left=Name(id='at', ctx=Load()), ops=[Lt()], comparators=[Name(id='end', ctx=Load())]), Compare(left=Call(func=Name(id='byte', ctx=Load()), args=[Name(id='s', ctx=Load()), Name(id='at', ctx=Load())]), ops=[Eq()], comparators=[Constant(value=95)])]), body=[Assign(targets=[Name(id='at', ctx=Store())], value=BinOp(left=Name(id='at', ctx=Load()), op=Add(), right=Constant(value=1))), Expr(value=Call(func=Name(id='put', ctx=Load()), args=[Name(id='w', ctx=Load()), Constant(value=536), Name(id='at', ctx=Load())])), Assign(targets=[Name(id='saved', ctx=Store())], value=Name(id='at', ctx=Load())), While(test=BoolOp(op=And(), values=[Compare(left=Name(id='at', ctx=Load()), ops=[Lt()], comparators=[Name(id='end', ctx=Load())]), Compare(left=Call(func=Name(id='byte', ctx=Load()), args=[Name(id='s', ctx=Load()), Name(id='at', ctx=Load())]), ops=[NotEq()], comparators=[Constant(value=46)]), Compare(left=Call(func=Name(id='byte', ctx=Load()), args=[Name(id='s', ctx=Load()), Name(id='at', ctx=Load())]), ops=[NotEq()], comparators=[Constant(value=64)])]), body=[Assign(targets=[Name(id='at', ctx=Store())], value=BinOp(left=Name(id='at', ctx=Load()), op=Add(), right=Constant(value=1)))]), Expr(value=Call(func=Name(id='put', ctx=Load()), args=[Name(id='w', ctx=Load()), Constant(value=544), BinOp(left=Name(id='at', ctx=Load()), op=Sub(), right=Name(id='saved', ctx=Load()))])), If(test=Compare(left=Name(id='at', ctx=Load()), ops=[Gt()], comparators=[Name(id='saved', ctx=Load())]), body=[Assign(targets=[Name(id='mask', ctx=Store())], value=BinOp(left=Name(id='mask', ctx=Load()), op=BitOr(), right=Constant(value=4)))])]), If(test=BoolOp(op=And(), values=[Compare(left=Name(id='at', ctx=Load()), ops=[Lt()], comparators=[Name(id='end', ctx=Load())]), Compare(left=Call(func=Name(id='byte', ctx=Load()), args=[Name(id='s', ctx=Load()), Name(id='at', ctx=Load())]), ops=[Eq()], comparators=[Constant(value=46)])]), body=[Assign(targets=[Name(id='at', ctx=Store())], value=BinOp(left=Name(id='at', ctx=Load()), op=Add(), right=Constant(value=1))), Expr(value=Call(func=Name(id='put', ctx=Load()), args=[Name(id='w', ctx=Load()), Constant(value=552), Name(id='at', ctx=Load())])), Expr(value=Call(func=Name(id='put', ctx=Load()), args=[Name(id='w', ctx=Load()), Constant(value=592), Constant(value=1)])), Assign(targets=[Name(id='saved', ctx=Store())], value=Name(id='at', ctx=Load())), While(test=BoolOp(op=And(), values=[Compare(left=Name(id='at', ctx=Load()), ops=[Lt()], comparators=[Name(id='end', ctx=Load())]), Compare(left=Call(func=Name(id='byte', ctx=Load()), args=[Name(id='s', ctx=Load()), Name(id='at', ctx=Load())]), ops=[NotEq()], comparators=[Constant(value=64)])]), body=[Assign(targets=[Name(id='at', ctx=Store())], value=BinOp(left=Name(id='at', ctx=Load()), op=Add(), right=Constant(value=1)))]), Expr(value=Call(func=Name(id='put', ctx=Load()), args=[Name(id='w', ctx=Load()), Constant(value=560), BinOp(left=Name(id='at', ctx=Load()), op=Sub(), right=Name(id='saved', ctx=Load()))])), If(test=Compare(left=Name(id='at', ctx=Load()), ops=[Gt()], comparators=[Name(id='saved', ctx=Load())]), body=[Assign(targets=[Name(id='mask', ctx=Store())], value=BinOp(left=Name(id='mask', ctx=Load()), op=BitOr(), right=Constant(value=2))), Assign(targets=[Name(id='normal', ctx=Store())], value=Call(func=Name(id='graph_normal_codeset', ctx=Load()), args=[Name(id='s', ctx=Load()), Name(id='w', ctx=Load()), Name(id='saved', ctx=Load()), BinOp(left=Name(id='at', ctx=Load()), op=Sub(), right=Name(id='saved', ctx=Load()))])), If(test=BoolOp(op=Or(), values=[Compare(left=Name(id='at', ctx=Load()), ops=[Lt()], comparators=[Name(id='end', ctx=Load())]), Compare(left=Call(func=Name(id='equal', ctx=Load()), args=[Name(id='s', ctx=Load()), Name(id='w', ctx=Load()), Name(id='saved', ctx=Load()), Call(func=Name(id='get', ctx=Load()), args=[Name(id='w', ctx=Load()), Constant(value=32)]), BinOp(left=Name(id='at', ctx=Load()), op=Sub(), right=Name(id='saved', ctx=Load())), Name(id='normal', ctx=Load())]), ops=[Eq()], comparators=[Constant(value=False)])]), body=[Expr(value=Call(func=Name(id='put', ctx=Load()), args=[Name(id='w', ctx=Load()), Constant(value=584), Name(id='normal', ctx=Load())])), Assign(targets=[Name(id='mask', ctx=Store())], value=BinOp(left=Name(id='mask', ctx=Load()), op=BitOr(), right=Constant(value=1)))])])]), If(test=BoolOp(op=And(), values=[Compare(left=Name(id='at', ctx=Load()), ops=[Lt()], comparators=[Name(id='end', ctx=Load())]), Compare(left=Call(func=Name(id='byte', ctx=Load()), args=[Name(id='s', ctx=Load()), Name(id='at', ctx=Load())]), ops=[Eq()], comparators=[Constant(value=64)])]), body=[Assign(targets=[Name(id='at', ctx=Store())], value=BinOp(left=Name(id='at', ctx=Load()), op=Add(), right=Constant(value=1))), Expr(value=Call(func=Name(id='put', ctx=Load()), args=[Name(id='w', ctx=Load()), Constant(value=568), Name(id='at', ctx=Load())])), Expr(value=Call(func=Name(id='put', ctx=Load()), args=[Name(id='w', ctx=Load()), Constant(value=576), BinOp(left=Name(id='end', ctx=Load()), op=Sub(), right=Name(id='at', ctx=Load()))])), If(test=Compare(left=Name(id='at', ctx=Load()), ops=[Lt()], comparators=[Name(id='end', ctx=Load())]), body=[Assign(targets=[Name(id='mask', ctx=Store())], value=BinOp(left=Name(id='mask', ctx=Load()), op=BitOr(), right=Constant(value=8)))])]), Expr(value=Call(func=Name(id='put', ctx=Load()), args=[Name(id='w', ctx=Load()), Constant(value=512), Name(id='mask', ctx=Load())])), Return(value=Constant(value=0))], returns=Name(id='u64', ctx=Load()))",
+      "original_ast": "FunctionDef(name='explode', args=arguments(args=[arg(arg='s', annotation=Name(id='readbuf', ctx=Load())), arg(arg='w', annotation=Name(id='mutbuf', ctx=Load())), arg(arg='start', annotation=Name(id='u64', ctx=Load())), arg(arg='n', annotation=Name(id='u64', ctx=Load()))]), body=[Assign(targets=[Name(id='end', ctx=Store())], value=BinOp(left=Name(id='start', ctx=Load()), op=Add(), right=Name(id='n', ctx=Load()))), Assign(targets=[Name(id='at', ctx=Store())], value=Name(id='start', ctx=Load())), While(test=BoolOp(op=And(), values=[Compare(left=Name(id='at', ctx=Load()), ops=[Lt()], comparators=[Name(id='end', ctx=Load())]), Compare(left=Call(func=Name(id='byte', ctx=Load()), args=[Name(id='s', ctx=Load()), Name(id='at', ctx=Load())]), ops=[NotEq()], comparators=[Constant(value=95)]), Compare(left=Call(func=Name(id='byte', ctx=Load()), args=[Name(id='s', ctx=Load()), Name(id='at', ctx=Load())]), ops=[NotEq()], comparators=[Constant(value=46)]), Compare(left=Call(func=Name(id='byte', ctx=Load()), args=[Name(id='s', ctx=Load()), Name(id='at', ctx=Load())]), ops=[NotEq()], comparators=[Constant(value=64)])]), body=[Assign(targets=[Name(id='at', ctx=Store())], value=BinOp(left=Name(id='at', ctx=Load()), op=Add(), right=Constant(value=1)))]), Expr(value=Call(func=Name(id='put', ctx=Load()), args=[Name(id='w', ctx=Load()), Constant(value=8), Name(id='start', ctx=Load())])), Expr(value=Call(func=Name(id='put', ctx=Load()), args=[Name(id='w', ctx=Load()), Constant(value=16), BinOp(left=Name(id='at', ctx=Load()), op=Sub(), right=Name(id='start', ctx=Load()))])), If(test=Compare(left=Name(id='at', ctx=Load()), ops=[Eq()], comparators=[Name(id='start', ctx=Load())]), body=[Expr(value=Call(func=Name(id='put', ctx=Load()), args=[Name(id='w', ctx=Load()), Constant(value=16), Name(id='n', ctx=Load())])), Return(value=Constant(value=0))]), Assign(targets=[Name(id='mask', ctx=Store())], value=Constant(value=0)), If(test=BoolOp(op=And(), values=[Compare(left=Name(id='at', ctx=Load()), ops=[Lt()], comparators=[Name(id='end', ctx=Load())]), Compare(left=Call(func=Name(id='byte', ctx=Load()), args=[Name(id='s', ctx=Load()), Name(id='at', ctx=Load())]), ops=[Eq()], comparators=[Constant(value=95)])]), body=[Assign(targets=[Name(id='at', ctx=Store())], value=BinOp(left=Name(id='at', ctx=Load()), op=Add(), right=Constant(value=1))), Expr(value=Call(func=Name(id='put', ctx=Load()), args=[Name(id='w', ctx=Load()), Constant(value=24), Name(id='at', ctx=Load())])), Assign(targets=[Name(id='saved', ctx=Store())], value=Name(id='at', ctx=Load())), While(test=BoolOp(op=And(), values=[Compare(left=Name(id='at', ctx=Load()), ops=[Lt()], comparators=[Name(id='end', ctx=Load())]), Compare(left=Call(func=Name(id='byte', ctx=Load()), args=[Name(id='s', ctx=Load()), Name(id='at', ctx=Load())]), ops=[NotEq()], comparators=[Constant(value=46)]), Compare(left=Call(func=Name(id='byte', ctx=Load()), args=[Name(id='s', ctx=Load()), Name(id='at', ctx=Load())]), ops=[NotEq()], comparators=[Constant(value=64)])]), body=[Assign(targets=[Name(id='at', ctx=Store())], value=BinOp(left=Name(id='at', ctx=Load()), op=Add(), right=Constant(value=1)))]), Expr(value=Call(func=Name(id='put', ctx=Load()), args=[Name(id='w', ctx=Load()), Constant(value=32), BinOp(left=Name(id='at', ctx=Load()), op=Sub(), right=Name(id='saved', ctx=Load()))])), If(test=Compare(left=Name(id='at', ctx=Load()), ops=[Gt()], comparators=[Name(id='saved', ctx=Load())]), body=[Assign(targets=[Name(id='mask', ctx=Store())], value=BinOp(left=Name(id='mask', ctx=Load()), op=BitOr(), right=Constant(value=4)))])]), If(test=BoolOp(op=And(), values=[Compare(left=Name(id='at', ctx=Load()), ops=[Lt()], comparators=[Name(id='end', ctx=Load())]), Compare(left=Call(func=Name(id='byte', ctx=Load()), args=[Name(id='s', ctx=Load()), Name(id='at', ctx=Load())]), ops=[Eq()], comparators=[Constant(value=46)])]), body=[Assign(targets=[Name(id='at', ctx=Store())], value=BinOp(left=Name(id='at', ctx=Load()), op=Add(), right=Constant(value=1))), Expr(value=Call(func=Name(id='put', ctx=Load()), args=[Name(id='w', ctx=Load()), Constant(value=40), Name(id='at', ctx=Load())])), Expr(value=Call(func=Name(id='put', ctx=Load()), args=[Name(id='w', ctx=Load()), Constant(value=80), Constant(value=1)])), Assign(targets=[Name(id='saved', ctx=Store())], value=Name(id='at', ctx=Load())), While(test=BoolOp(op=And(), values=[Compare(left=Name(id='at', ctx=Load()), ops=[Lt()], comparators=[Name(id='end', ctx=Load())]), Compare(left=Call(func=Name(id='byte', ctx=Load()), args=[Name(id='s', ctx=Load()), Name(id='at', ctx=Load())]), ops=[NotEq()], comparators=[Constant(value=64)])]), body=[Assign(targets=[Name(id='at', ctx=Store())], value=BinOp(left=Name(id='at', ctx=Load()), op=Add(), right=Constant(value=1)))]), Expr(value=Call(func=Name(id='put', ctx=Load()), args=[Name(id='w', ctx=Load()), Constant(value=48), BinOp(left=Name(id='at', ctx=Load()), op=Sub(), right=Name(id='saved', ctx=Load()))])), If(test=Compare(left=Name(id='at', ctx=Load()), ops=[Gt()], comparators=[Name(id='saved', ctx=Load())]), body=[Assign(targets=[Name(id='mask', ctx=Store())], value=BinOp(left=Name(id='mask', ctx=Load()), op=BitOr(), right=Constant(value=2))), Assign(targets=[Name(id='normal', ctx=Store())], value=Call(func=Name(id='normal_codeset', ctx=Load()), args=[Name(id='s', ctx=Load()), Name(id='w', ctx=Load()), Name(id='saved', ctx=Load()), BinOp(left=Name(id='at', ctx=Load()), op=Sub(), right=Name(id='saved', ctx=Load()))])), If(test=BoolOp(op=Or(), values=[Compare(left=Name(id='at', ctx=Load()), ops=[Lt()], comparators=[Name(id='end', ctx=Load())]), Compare(left=Call(func=Name(id='equal', ctx=Load()), args=[Name(id='s', ctx=Load()), Name(id='w', ctx=Load()), Name(id='saved', ctx=Load()), Constant(value=512), BinOp(left=Name(id='at', ctx=Load()), op=Sub(), right=Name(id='saved', ctx=Load())), Name(id='normal', ctx=Load())]), ops=[Eq()], comparators=[Constant(value=False)])]), body=[Expr(value=Call(func=Name(id='put', ctx=Load()), args=[Name(id='w', ctx=Load()), Constant(value=72), Name(id='normal', ctx=Load())])), Assign(targets=[Name(id='mask', ctx=Store())], value=BinOp(left=Name(id='mask', ctx=Load()), op=BitOr(), right=Constant(value=1)))])])]), If(test=BoolOp(op=And(), values=[Compare(left=Name(id='at', ctx=Load()), ops=[Lt()], comparators=[Name(id='end', ctx=Load())]), Compare(left=Call(func=Name(id='byte', ctx=Load()), args=[Name(id='s', ctx=Load()), Name(id='at', ctx=Load())]), ops=[Eq()], comparators=[Constant(value=64)])]), body=[Assign(targets=[Name(id='at', ctx=Store())], value=BinOp(left=Name(id='at', ctx=Load()), op=Add(), right=Constant(value=1))), Expr(value=Call(func=Name(id='put', ctx=Load()), args=[Name(id='w', ctx=Load()), Constant(value=56), Name(id='at', ctx=Load())])), Expr(value=Call(func=Name(id='put', ctx=Load()), args=[Name(id='w', ctx=Load()), Constant(value=64), BinOp(left=Name(id='end', ctx=Load()), op=Sub(), right=Name(id='at', ctx=Load()))])), If(test=Compare(left=Name(id='at', ctx=Load()), ops=[Lt()], comparators=[Name(id='end', ctx=Load())]), body=[Assign(targets=[Name(id='mask', ctx=Store())], value=BinOp(left=Name(id='mask', ctx=Load()), op=BitOr(), right=Constant(value=8)))])]), Expr(value=Call(func=Name(id='put', ctx=Load()), args=[Name(id='w', ctx=Load()), Constant(value=0), Name(id='mask', ctx=Load())])), Return(value=Constant(value=0))], returns=Name(id='u64', ctx=Load()))",
+      "original_source": {
+        "bytes": 1119,
+        "sha256": "b2818928d47f2d8f4e053877935419e36dc1ac68d14c3880607621641675ad04"
+      }
+    },
+    "normal_codeset": {
+      "changes": [
+        "owned metadata slots add512",
+        "normalization scratch and returned length use the same current arena base",
+        "helper aliases only"
+      ],
+      "derived_ast": "FunctionDef(name='graph_normal_codeset', args=arguments(args=[arg(arg='s', annotation=Name(id='readbuf', ctx=Load())), arg(arg='w', annotation=Name(id='mutbuf', ctx=Load())), arg(arg='start', annotation=Name(id='u64', ctx=Load())), arg(arg='n', annotation=Name(id='u64', ctx=Load()))]), body=[Assign(targets=[Name(id='alpha', ctx=Store())], value=Constant(value=False)), Assign(targets=[Name(id='i', ctx=Store())], value=Constant(value=0)), While(test=Compare(left=Name(id='i', ctx=Load()), ops=[Lt()], comparators=[Name(id='n', ctx=Load())]), body=[Assign(targets=[Name(id='c', ctx=Store())], value=Call(func=Name(id='byte', ctx=Load()), args=[Name(id='s', ctx=Load()), BinOp(left=Name(id='start', ctx=Load()), op=Add(), right=Name(id='i', ctx=Load()))])), If(test=BoolOp(op=Or(), values=[BoolOp(op=And(), values=[Compare(left=Name(id='c', ctx=Load()), ops=[GtE()], comparators=[Constant(value=65)]), Compare(left=Name(id='c', ctx=Load()), ops=[LtE()], comparators=[Constant(value=90)])]), BoolOp(op=And(), values=[Compare(left=Name(id='c', ctx=Load()), ops=[GtE()], comparators=[Constant(value=97)]), Compare(left=Name(id='c', ctx=Load()), ops=[LtE()], comparators=[Constant(value=122)])])]), body=[Assign(targets=[Name(id='alpha', ctx=Store())], value=Constant(value=True))]), Assign(targets=[Name(id='i', ctx=Store())], value=BinOp(left=Name(id='i', ctx=Load()), op=Add(), right=Constant(value=1)))]), Assign(targets=[Name(id='dest', ctx=Store())], value=Call(func=Name(id='get', ctx=Load()), args=[Name(id='w', ctx=Load()), Constant(value=32)])), If(test=Compare(left=Name(id='alpha', ctx=Load()), ops=[Eq()], comparators=[Constant(value=False)]), body=[Expr(value=Call(func=Name(id='store', ctx=Load()), args=[Name(id='w', ctx=Load()), Name(id='dest', ctx=Load()), Constant(value=105)])), Expr(value=Call(func=Name(id='store', ctx=Load()), args=[Name(id='w', ctx=Load()), BinOp(left=Name(id='dest', ctx=Load()), op=Add(), right=Constant(value=1)), Constant(value=115)])), Expr(value=Call(func=Name(id='store', ctx=Load()), args=[Name(id='w', ctx=Load()), BinOp(left=Name(id='dest', ctx=Load()), op=Add(), right=Constant(value=2)), Constant(value=111)])), Assign(targets=[Name(id='dest', ctx=Store())], value=BinOp(left=Name(id='dest', ctx=Load()), op=Add(), right=Constant(value=3)))]), Assign(targets=[Name(id='i', ctx=Store())], value=Constant(value=0)), While(test=Compare(left=Name(id='i', ctx=Load()), ops=[Lt()], comparators=[Name(id='n', ctx=Load())]), body=[Assign(targets=[Name(id='c', ctx=Store())], value=Call(func=Name(id='byte', ctx=Load()), args=[Name(id='s', ctx=Load()), BinOp(left=Name(id='start', ctx=Load()), op=Add(), right=Name(id='i', ctx=Load()))])), If(test=BoolOp(op=And(), values=[Compare(left=Name(id='c', ctx=Load()), ops=[GtE()], comparators=[Constant(value=65)]), Compare(left=Name(id='c', ctx=Load()), ops=[LtE()], comparators=[Constant(value=90)])]), body=[Expr(value=Call(func=Name(id='store', ctx=Load()), args=[Name(id='w', ctx=Load()), Name(id='dest', ctx=Load()), BinOp(left=Name(id='c', ctx=Load()), op=Add(), right=Constant(value=32))])), Assign(targets=[Name(id='dest', ctx=Store())], value=BinOp(left=Name(id='dest', ctx=Load()), op=Add(), right=Constant(value=1)))], orelse=[If(test=BoolOp(op=Or(), values=[BoolOp(op=And(), values=[Compare(left=Name(id='c', ctx=Load()), ops=[GtE()], comparators=[Constant(value=97)]), Compare(left=Name(id='c', ctx=Load()), ops=[LtE()], comparators=[Constant(value=122)])]), BoolOp(op=And(), values=[Compare(left=Name(id='c', ctx=Load()), ops=[GtE()], comparators=[Constant(value=48)]), Compare(left=Name(id='c', ctx=Load()), ops=[LtE()], comparators=[Constant(value=57)])])]), body=[Expr(value=Call(func=Name(id='store', ctx=Load()), args=[Name(id='w', ctx=Load()), Name(id='dest', ctx=Load()), Name(id='c', ctx=Load())])), Assign(targets=[Name(id='dest', ctx=Store())], value=BinOp(left=Name(id='dest', ctx=Load()), op=Add(), right=Constant(value=1)))])]), Assign(targets=[Name(id='i', ctx=Store())], value=BinOp(left=Name(id='i', ctx=Load()), op=Add(), right=Constant(value=1)))]), Return(value=BinOp(left=Name(id='dest', ctx=Load()), op=Sub(), right=Call(func=Name(id='get', ctx=Load()), args=[Name(id='w', ctx=Load()), Constant(value=32)])))], returns=Name(id='u64', ctx=Load()))",
+      "original_ast": "FunctionDef(name='normal_codeset', args=arguments(args=[arg(arg='s', annotation=Name(id='readbuf', ctx=Load())), arg(arg='w', annotation=Name(id='mutbuf', ctx=Load())), arg(arg='start', annotation=Name(id='u64', ctx=Load())), arg(arg='n', annotation=Name(id='u64', ctx=Load()))]), body=[Assign(targets=[Name(id='alpha', ctx=Store())], value=Constant(value=False)), Assign(targets=[Name(id='i', ctx=Store())], value=Constant(value=0)), While(test=Compare(left=Name(id='i', ctx=Load()), ops=[Lt()], comparators=[Name(id='n', ctx=Load())]), body=[Assign(targets=[Name(id='c', ctx=Store())], value=Call(func=Name(id='byte', ctx=Load()), args=[Name(id='s', ctx=Load()), BinOp(left=Name(id='start', ctx=Load()), op=Add(), right=Name(id='i', ctx=Load()))])), If(test=BoolOp(op=Or(), values=[BoolOp(op=And(), values=[Compare(left=Name(id='c', ctx=Load()), ops=[GtE()], comparators=[Constant(value=65)]), Compare(left=Name(id='c', ctx=Load()), ops=[LtE()], comparators=[Constant(value=90)])]), BoolOp(op=And(), values=[Compare(left=Name(id='c', ctx=Load()), ops=[GtE()], comparators=[Constant(value=97)]), Compare(left=Name(id='c', ctx=Load()), ops=[LtE()], comparators=[Constant(value=122)])])]), body=[Assign(targets=[Name(id='alpha', ctx=Store())], value=Constant(value=True))]), Assign(targets=[Name(id='i', ctx=Store())], value=BinOp(left=Name(id='i', ctx=Load()), op=Add(), right=Constant(value=1)))]), Assign(targets=[Name(id='dest', ctx=Store())], value=Constant(value=512)), If(test=Compare(left=Name(id='alpha', ctx=Load()), ops=[Eq()], comparators=[Constant(value=False)]), body=[Expr(value=Call(func=Name(id='store', ctx=Load()), args=[Name(id='w', ctx=Load()), Name(id='dest', ctx=Load()), Constant(value=105)])), Expr(value=Call(func=Name(id='store', ctx=Load()), args=[Name(id='w', ctx=Load()), BinOp(left=Name(id='dest', ctx=Load()), op=Add(), right=Constant(value=1)), Constant(value=115)])), Expr(value=Call(func=Name(id='store', ctx=Load()), args=[Name(id='w', ctx=Load()), BinOp(left=Name(id='dest', ctx=Load()), op=Add(), right=Constant(value=2)), Constant(value=111)])), Assign(targets=[Name(id='dest', ctx=Store())], value=BinOp(left=Name(id='dest', ctx=Load()), op=Add(), right=Constant(value=3)))]), Assign(targets=[Name(id='i', ctx=Store())], value=Constant(value=0)), While(test=Compare(left=Name(id='i', ctx=Load()), ops=[Lt()], comparators=[Name(id='n', ctx=Load())]), body=[Assign(targets=[Name(id='c', ctx=Store())], value=Call(func=Name(id='byte', ctx=Load()), args=[Name(id='s', ctx=Load()), BinOp(left=Name(id='start', ctx=Load()), op=Add(), right=Name(id='i', ctx=Load()))])), If(test=BoolOp(op=And(), values=[Compare(left=Name(id='c', ctx=Load()), ops=[GtE()], comparators=[Constant(value=65)]), Compare(left=Name(id='c', ctx=Load()), ops=[LtE()], comparators=[Constant(value=90)])]), body=[Expr(value=Call(func=Name(id='store', ctx=Load()), args=[Name(id='w', ctx=Load()), Name(id='dest', ctx=Load()), BinOp(left=Name(id='c', ctx=Load()), op=Add(), right=Constant(value=32))])), Assign(targets=[Name(id='dest', ctx=Store())], value=BinOp(left=Name(id='dest', ctx=Load()), op=Add(), right=Constant(value=1)))], orelse=[If(test=BoolOp(op=Or(), values=[BoolOp(op=And(), values=[Compare(left=Name(id='c', ctx=Load()), ops=[GtE()], comparators=[Constant(value=97)]), Compare(left=Name(id='c', ctx=Load()), ops=[LtE()], comparators=[Constant(value=122)])]), BoolOp(op=And(), values=[Compare(left=Name(id='c', ctx=Load()), ops=[GtE()], comparators=[Constant(value=48)]), Compare(left=Name(id='c', ctx=Load()), ops=[LtE()], comparators=[Constant(value=57)])])]), body=[Expr(value=Call(func=Name(id='store', ctx=Load()), args=[Name(id='w', ctx=Load()), Name(id='dest', ctx=Load()), Name(id='c', ctx=Load())])), Assign(targets=[Name(id='dest', ctx=Store())], value=BinOp(left=Name(id='dest', ctx=Load()), op=Add(), right=Constant(value=1)))])]), Assign(targets=[Name(id='i', ctx=Store())], value=BinOp(left=Name(id='i', ctx=Load()), op=Add(), right=Constant(value=1)))]), Return(value=BinOp(left=Name(id='dest', ctx=Load()), op=Sub(), right=Constant(value=512)))], returns=Name(id='u64', ctx=Load()))",
+      "original_source": {
+        "bytes": 624,
+        "sha256": "32c2aad5761e752f8ce9044988a05e4fb49a1cf8863915359c543c0c06fbc1b0"
+      }
+    }
+  },
+  "import_aliases": {
+    "argz": "f5",
+    "clear": "f1",
+    "emit": "f7",
+    "equal": "f4",
+    "explode": "f2",
+    "get": "f10",
+    "load": "f9",
+    "normal_codeset": "f3",
+    "part": "f8",
+    "prior_paths_entry": "f0",
+    "put": "f11",
+    "select": "f6"
+  },
+  "imports_inverse_ast_exact": {
+    "f0": {
+      "ast_sha256": "8785ce522cffe65e541e79e28165b270d8714ca9af51100745f162f148e79d77",
+      "destination": "f15"
+    },
+    "f1": {
+      "ast_sha256": "133e0bc6857bdb6b873380f472d924b430c1359c83f003ca8cdee28a08b0451d",
+      "destination": "f16"
+    },
+    "f10": {
+      "ast_sha256": "160ec5722632b2e234e269874c4af04ed7e32cfc6ca184a968f50707a688e1b5",
+      "destination": "f25"
+    },
+    "f11": {
+      "ast_sha256": "01a6357d76e0499042825a11f521be1a7d375ce067ea3c38ba9d29745818d9b2",
+      "destination": "f26"
+    },
+    "f2": {
+      "ast_sha256": "a0cb8d281cdf03f7afadb297a20265bee7c68bbef70d0a2a57edd0fbf46b8e24",
+      "destination": "f17"
+    },
+    "f3": {
+      "ast_sha256": "f80b93482c0c82146910b3bf41db10d49c7bdb4171f7bdf5627c5bd83faf5502",
+      "destination": "f18"
+    },
+    "f4": {
+      "ast_sha256": "65ca735ed9ed0a852d72a45ddad96880b32b27558adeb31d82d5ad5ddea0caf1",
+      "destination": "f19"
+    },
+    "f5": {
+      "ast_sha256": "4ca1ddcabf4ae346518a3558d3c4ec488cb95df252743fbbc6bc21a733ca2f64",
+      "destination": "f20"
+    },
+    "f6": {
+      "ast_sha256": "ba3b1536455c7d7660509a3e826aa0df203253ca5d8a2a5c68565ef3261427d3",
+      "destination": "f21"
+    },
+    "f7": {
+      "ast_sha256": "b8d41fbc10892434b57acedd59e14a20922b86c3dd2fb8bbf0d74ebb184678bc",
+      "destination": "f22"
+    },
+    "f8": {
+      "ast_sha256": "343a2e824368e0b129f0ed98f2eaf54d8b91bba66f2c4062e7dbbd5028a79da3",
+      "destination": "f23"
+    },
+    "f9": {
+      "ast_sha256": "efc54c2f28e17d8c88e0754f67fd623c7e34b9ac513c9d29209df1252d119a30",
+      "destination": "f24"
+    }
+  },
+  "mutable_state": "persistent owned workspace; cache persists across successful invocations; growth resumes current construction",
+  "operations": 1906,
+  "original_malloc_success_domain": true,
+  "original_source_commit": "04e750e75b73957cf1c791535a3f4319534a52fc",
+  "pseudo": {
+    "bytes": 13504,
+    "sha256": "03a2e94ea47126ef49bc02a3abbe670955d832c87422a1e21ad7da5f9f78979a"
+  },
+  "request": "HGLGRQ01/64: version1, operation1 make + locale/argz/category or operation2 mark-decided/data or operation3 successor0 update",
+  "response": "HGLGRS01/64 + complete sorted filename cache and successor indices",
+  "schema": "hepta.runtime.gnu-locale-graph.author.v1",
+  "source": {
+    "bytes": 122221,
+    "sha256": "00899ed20f7a5727a3ca661625c6fb548563f7a52d6b5ef88b8bf89e54267559"
+  },
+  "source_import": {
+    "bytes": 43295,
+    "sha256": "1799084670af2248879b2a125319c538edb58e7dcc35568ad0196f1cd820d46f"
+  },
+  "whole_twelve_function_and_source_inverse": true
+}

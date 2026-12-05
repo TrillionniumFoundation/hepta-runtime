@@ -1,0 +1,48 @@
+def entry(s:readbuf,o:mutbuf,w:mutbuf) -> u32:
+    if length(s)<24:
+        return retained_host_entry(s,o,w)
+    tag=read_word(s,0)
+    if tag!=CONFIGURATION_REQUEST and tag!=HOSTS_REQUEST:
+        return retained_host_entry(s,o,w)
+    size=read_word(s,16)
+    if read_word(s,8)!=0 or size!=length(s)-24 or size<128:
+        return INVALID
+    if size>18446744073709518847:
+        return INVALID
+    if length(w)<32768+size:
+        return growth(o,1,32768+size)
+    fill_range(w,0,4096,0)
+    schema_init(w)
+    if validate_arena(s,w)==False:
+        return INVALID
+    copy_range(w,s,32768,24,size)
+    root=node(w,16)
+    if node(w,root)!=100:
+        return INVALID
+    selected=root
+    kind=3
+    if tag==HOSTS_REQUEST:
+        fields=node(w,root+16)
+        selected=fields+128
+        if node(w,selected)!=300:
+            return INVALID
+        kind=4
+    put(w,112,0)
+    measured=serialize(w,o,selected)
+    if measured>=4294967293:
+        return measured
+    if length(o)<64+measured:
+        return growth(o,2,64+measured)
+    put(w,112,3)
+    written=serialize(w,o,selected)
+    if written!=measured:
+        return INVALID
+    put(o,0,RESPONSE)
+    put(o,8,0)
+    put(o,16,written)
+    put(o,24,0)
+    put(o,32,selected)
+    put(o,40,kind)
+    put(o,48,0)
+    put(o,56,0)
+    return 64

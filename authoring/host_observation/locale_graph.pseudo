@@ -1,0 +1,392 @@
+# GNU locale filename cache and successor graph; all paths, masks and mutations are HIA.
+# Offsets are relative to the owned workspace. No production pointers are serialized.
+
+def entry(s:readbuf,o:mutbuf,w:mutbuf) -> u32:
+    if length(w)<224:
+        return INVALID
+    if length(w)<4096:
+        put(w,208,4096)
+        return GROW_WORK
+    if length(s)<64 or load(s,0)!=REQUEST or load(s,8)!=1:
+        return INVALID
+    if get(w,0)==0:
+        if get(w,8)!=0:
+            return INVALID
+        put(w,0,STATE)
+        put(w,8,0)
+        put(w,16,0)
+        put(w,24,0)
+        put(w,32,4096)
+    if get(w,0)!=STATE or get(w,32)<4096 or get(w,32)>length(w):
+        return INVALID
+    phase=get(w,8)
+    if phase>2:
+        return INVALID
+    if phase==0:
+        op=load(s,16)
+        if op==1:
+            n=load(s,24)
+            dirs=load(s,32)
+            file=load(s,40)
+            if n>length(s)-64 or dirs>length(s)-64-n or file!=length(s)-64-n-dirs:
+                return INVALID
+            if dirs==0 or load(s,48)>1 or load(s,56)!=0:
+                return INVALID
+            at=64
+            while at<64+n:
+                if byte(s,at)==0:
+                    return INVALID
+                at=at+1
+            at=64+n+dirs
+            while at<length(s):
+                if byte(s,at)==0:
+                    return INVALID
+                at=at+1
+            if byte(s,63+n+dirs)!=0:
+                return INVALID
+            put(w,80,0)
+            frame_begin(w,2048,0,64+n,dirs,0)
+            put(w,8,1)
+        elif op==2:
+            if length(s)!=64 or load(s,32)>1 or load(s,48)!=0 or load(s,56)!=0:
+                return INVALID
+            node=by_rank(w,load(s,24))
+            if node==0:
+                return INVALID
+            put(w,node+16,load(s,32))
+            put(w,node+24,load(s,40))
+            put(w,56,node)
+            put(w,72,0)
+            put(w,8,2)
+        elif op==3:
+            if length(s)!=64 or load(s,40)!=0 or load(s,48)!=0 or load(s,56)!=0:
+                return INVALID
+            node=by_rank(w,load(s,24))
+            if node==0:
+                return INVALID
+            other=0
+            if load(s,32)!=0:
+                other=by_rank(w,load(s,32))
+                if other==0:
+                    return INVALID
+            put(w,node+64,other)
+            put(w,56,node)
+            put(w,72,0)
+            put(w,8,2)
+        else:
+            return INVALID
+        put(w,40,length(s))
+        put(w,48,op)
+    else:
+        if get(w,40)!=length(s) or get(w,48)!=load(s,16):
+            return INVALID
+    if get(w,8)==1:
+        code=build_graph(s,w)
+        if code!=0:
+            return code
+    return emit_graph(o,w)
+
+def frame_begin(w:mutbuf,at:u64,mask:u64,dir:u64,n:u64,parent:u64) -> u64:
+    put(w,at,0)
+    put(w,at+8,mask)
+    put(w,at+16,dir)
+    put(w,at+24,n)
+    put(w,at+32,0)
+    put(w,at+40,0)
+    put(w,at+48,0)
+    put(w,at+56,parent)
+    return 0
+
+def argz_count(s:readbuf,at:u64,n:u64) -> u64:
+    count=0
+    end=at+n
+    while at<end:
+        if byte(s,at)==0:
+            count=count+1
+        at=at+1
+    return count
+
+def count_bits(mask:u64) -> u64:
+    count=0
+    while mask!=0:
+        count=count+(mask&1)
+        mask=mask>>1
+    return count
+
+def graph_filename(s:readbuf,w:mutbuf,frame:u64,dest:u64) -> u64:
+    start=dest
+    dir=get(w,frame+16)
+    n=get(w,frame+24)
+    i=0
+    while i<n:
+        c=byte(s,dir+i)
+        if c==0:
+            c=choose(i+1==n,47,58)
+        store(w,dest,c)
+        dest=dest+1
+        i=i+1
+    copy_range(w,s,dest,get(w,520),get(w,528))
+    dest=dest+get(w,528)
+    mask=get(w,frame+8)
+    if (mask&4)!=0:
+        store(w,dest,95)
+        copy_range(w,s,dest+1,get(w,536),get(w,544))
+        dest=dest+1+get(w,544)
+    if (mask&2)!=0:
+        store(w,dest,46)
+        copy_range(w,s,dest+1,get(w,552),get(w,560))
+        dest=dest+1+get(w,560)
+    if (mask&1)!=0:
+        store(w,dest,46)
+        copy_range(w,w,dest+1,get(w,32),get(w,584))
+        dest=dest+1+get(w,584)
+    if (mask&8)!=0:
+        store(w,dest,64)
+        copy_range(w,s,dest+1,get(w,568),get(w,576))
+        dest=dest+1+get(w,576)
+    store(w,dest,47)
+    dest=dest+1
+    file=64+load(s,24)+load(s,32)
+    n=load(s,40)
+    copy_range(w,s,dest,file,n)
+    dest=dest+n
+    store(w,dest,0)
+    return dest-start
+
+def filename_at(w:mutbuf,node:u64) -> u64:
+    return node+64+(get(w,node+48)+1)*8
+
+def filename_compare(w:mutbuf,node:u64,path:u64,n:u64) -> u64:
+    at=filename_at(w,node)
+    other=get(w,node+32)
+    i=0
+    while i<n and i<other:
+        left=byte(w,at+i)
+        right=byte(w,path+i)
+        if left<right:
+            return 1
+        if left>right:
+            return 2
+        i=i+1
+    if other<n:
+        return 1
+    if other>n:
+        return 2
+    return 0
+
+def move_bytes(w:mutbuf,dest:u64,source:u64,n:u64) -> u64:
+    if dest>source:
+        i=n
+        while i>0:
+            i=i-1
+            store(w,dest+i,byte(w,source+i))
+    else:
+        i=0
+        while i<n:
+            store(w,dest+i,byte(w,source+i))
+            i=i+1
+    return 0
+
+def return_frame(w:mutbuf,result:u64) -> u64:
+    depth=get(w,80)
+    if depth==0:
+        put(w,56,result)
+        put(w,8,2)
+        return 0
+    depth=depth-1
+    frame=2048+depth*64
+    node=get(w,frame+32)
+    index=get(w,node+40)
+    put(w,node+64+index*8,result)
+    put(w,node+40,index+1)
+    put(w,frame,1)
+    put(w,80,depth)
+    return 0
+
+def build_graph(s:readbuf,w:mutbuf) -> u64:
+    while get(w,8)==1:
+        depth=get(w,80)
+        if depth>5:
+            return INVALID
+        frame=2048+depth*64
+        stage=get(w,frame)
+        if stage==0:
+            size=length(s)
+            end=get(w,32)
+            if size>6148914691236517190 or end>18446744073709551615-size*3-64:
+                return INVALID
+            need=end+size*3+64
+            if need>length(w):
+                put(w,208,need)
+                return GROW_WORK
+            at=512
+            while at<608:
+                put(w,at,0)
+                at=at+8
+            graph_explode(s,w,64,load(s,24))
+            if depth==0:
+                put(w,frame+8,get(w,512))
+                put(w,72,get(w,512))
+            path=end+load(s,24)+8
+            amount=graph_filename(s,w,frame,path)
+            node=get(w,24)
+            last=0
+            searching=True
+            while node!=0 and searching:
+                compare=filename_compare(w,node,path,amount)
+                if compare==0:
+                    searching=False
+                elif compare==1:
+                    node=0
+                    searching=False
+                else:
+                    last=node
+                    node=get(w,node)
+            allocate=choose(depth==0,load(s,48),1)
+            if node!=0 or allocate==0:
+                return_frame(w,node)
+            else:
+                mask=get(w,frame+8)
+                dirs=argz_count(s,get(w,frame+16),get(w,frame+24))
+                slots=dirs*(1<<count_bits(mask))
+                if slots>2305843009213693935:
+                    return INVALID
+                record=64+(slots+1)*8
+                if amount>18446744073709551615-record-8:
+                    return INVALID
+                record=((record+amount+1+7)//8)*8
+                if end>18446744073709551615-record:
+                    return INVALID
+                if end+record>length(w):
+                    put(w,208,end+record)
+                    return GROW_WORK
+                node=end
+                target=node+64+(slots+1)*8
+                move_bytes(w,target,path,amount+1)
+                i=0
+                while i<64+(slots+1)*8:
+                    put(w,node+i,0)
+                    i=i+8
+                put(w,node+16,choose(dirs!=1 or (mask&3)==3,1,0))
+                put(w,node+32,amount)
+                put(w,node+48,slots)
+                put(w,node+56,NODE)
+                if last==0:
+                    put(w,node,get(w,24))
+                    put(w,24,node)
+                else:
+                    put(w,node,get(w,last))
+                    put(w,last,node)
+                put(w,16,get(w,16)+1)
+                put(w,32,end+record)
+                put(w,frame+32,node)
+                first=mask
+                if dirs==1:
+                    first=mask-1
+                put(w,frame+40,first)
+                put(w,frame+48,get(w,frame+16))
+                put(w,frame,1)
+        elif stage==1:
+            mask=get(w,frame+8)
+            candidate=get(w,frame+40)
+            node=get(w,frame+32)
+            if candidate>15:
+                put(w,node+64+get(w,node+40)*8,0)
+                return_frame(w,node)
+            elif (candidate&mask)!=candidate:
+                put(w,frame+40,candidate-1)
+                put(w,frame+48,get(w,frame+16))
+            else:
+                cursor=get(w,frame+48)
+                limit=get(w,frame+16)+get(w,frame+24)
+                if cursor==limit:
+                    put(w,frame+40,candidate-1)
+                    put(w,frame+48,get(w,frame+16))
+                else:
+                    stop=cursor
+                    while stop<limit and byte(s,stop)!=0:
+                        stop=stop+1
+                    if stop==limit or depth==5:
+                        return INVALID
+                    put(w,frame+48,stop+1)
+                    put(w,frame,2)
+                    frame_begin(w,frame+64,candidate,cursor,stop+1-cursor,node)
+                    put(w,80,depth+1)
+        else:
+            return INVALID
+    return 0
+
+def by_rank(w:mutbuf,rank:u64) -> u64:
+    if rank==0 or rank>get(w,16):
+        return 0
+    node=get(w,24)
+    index=1
+    while index<rank and node!=0:
+        node=get(w,node)
+        index=index+1
+    return node
+
+def live_successors(w:mutbuf,node:u64) -> u64:
+    count=0
+    while count<=get(w,node+48):
+        if get(w,node+64+count*8)==0:
+            return count
+        count=count+1
+    return count
+
+def emit_graph(o:mutbuf,w:mutbuf) -> u32:
+    if get(w,8)!=2:
+        return INVALID
+    node=get(w,24)
+    count=0
+    need=64
+    while node!=0:
+        count=count+1
+        if count>get(w,16) or node<4096 or node>get(w,32)-64 or get(w,node+56)!=NODE:
+            return INVALID
+        successors=live_successors(w,node)
+        if successors>get(w,node+48):
+            return INVALID
+        put(w,node+8,count)
+        amount=32+get(w,node+32)+(successors+1)*8
+        if need>18446744073709551615-amount:
+            return INVALID
+        need=need+amount
+        node=get(w,node)
+    if count!=get(w,16) or need>=4294901760:
+        return INVALID
+    if need>length(o):
+        put(w,216,need)
+        return GROW_OUTPUT
+    put(o,0,RESPONSE)
+    put(o,8,1)
+    put(o,16,get(w,48))
+    result=get(w,56)
+    put(o,24,choose(result==0,0,get(w,result+8)))
+    put(o,32,count)
+    put(o,40,need-64)
+    put(o,48,get(w,72))
+    put(o,56,0)
+    node=get(w,24)
+    at=64
+    while node!=0:
+        n=get(w,node+32)
+        successors=live_successors(w,node)
+        put(o,at,n)
+        put(o,at+8,get(w,node+16))
+        put(o,at+16,get(w,node+24))
+        put(o,at+24,successors)
+        at=at+32
+        copy_range(o,w,at,filename_at(w,node),n)
+        at=at+n
+        i=0
+        while i<successors:
+            target=get(w,node+64+i*8)
+            put(o,at,get(w,target+8))
+            at=at+8
+            i=i+1
+        put(o,at,0)
+        at=at+8
+        node=get(w,node)
+    put(w,8,0)
+    return need
