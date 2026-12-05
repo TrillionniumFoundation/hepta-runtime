@@ -1,0 +1,200 @@
+def entry(s:readbuf,o:mutbuf,w:mutbuf) -> u32:
+    if length(s)>=8 and load(s,0)==OLD_REQUEST:
+        return prior_entry(s,o,w)
+    if options_valid(s)==False:
+        return INVALID
+    if length(o)<128 or length(w)<256:
+        return SHORT
+    put(w,64,4300)
+    put(w,72,0)
+    put(w,80,0)
+    put(w,88,NONE)
+    put(w,96,0)
+    put(w,104,0)
+    put(w,112,0)
+    put(w,120,0)
+    put(w,128,1)
+    put(w,136,1)
+    error=options_hash(s,w)
+    if error==0:
+        error=options_gil(s,w)
+    if error==0:
+        error=options_numeric(s,w)
+    if error==0:
+        error=options_frozen(s,w)
+    return options_render(o,w,error)
+
+def options_valid(s:readbuf) -> bool:
+    if length(s)<64 or load(s,0)!=REQUEST or load(s,8)!=1:
+        return False
+    count=load(s,16)
+    size=load(s,24)
+    if size!=length(s)-64 or count>size//8:
+        return False
+    if load(s,32)!=0 or load(s,40)!=0 or load(s,48)!=0 or load(s,56)!=0:
+        return False
+    index=0
+    at=64
+    while index<count:
+        if at>length(s) or length(s)-at<8:
+            return False
+        n=load(s,at)
+        at=at+8
+        if n>length(s)-at:
+            return False
+        j=0
+        while j<n:
+            if byte(s,at+j)==0:
+                return False
+            j=j+1
+        at=at+n
+        index=index+1
+    return at==length(s)
+
+def options_locate(s:readbuf,w:mutbuf,key:u64) -> u64:
+    index=0
+    at=64
+    keysize=option_length(key)
+    put(w,0,0)
+    put(w,8,0)
+    while index<load(s,16):
+        n=load(s,at)
+        at=at+8
+        if n>keysize and byte(s,at+keysize)==61 and option_equal(s,at,keysize,key):
+            put(w,0,at+keysize+1)
+            put(w,8,n-keysize-1)
+            return 0
+        at=at+n
+        index=index+1
+    return 0
+
+def options_number(s:readbuf,w:mutbuf,unsigned:u64) -> bool:
+    at=get(w,0)
+    end=at+get(w,8)
+    scanning=1
+    while at<end and scanning!=0:
+        c=byte(s,at)
+        if c==32 or (c>=9 and c<=13):
+            at=at+1
+        else:
+            scanning=0
+    negative=0
+    if at<end:
+        c=byte(s,at)
+        if c==43 or c==45:
+            negative=choose(c==45,1,0)
+            at=at+1
+    if at==end:
+        return False
+    limit=2147483647+negative
+    if unsigned!=0:
+        limit=NONE
+    value=0
+    while at<end:
+        c=byte(s,at)
+        if c<48 or c>57:
+            return False
+        digit=c-48
+        if value>limit//10 or (value==limit//10 and digit>limit%10):
+            return False
+        value=value*10+digit
+        at=at+1
+    put(w,16,value)
+    put(w,24,negative)
+    return True
+
+def options_hash(s:readbuf,w:mutbuf) -> u64:
+    options_locate(s,w,KEY_HASH)
+    if get(w,8)==0 or option_equal(s,get(w,0),get(w,8),RANDOM):
+        return 0
+    if options_number(s,w,1)==False:
+        return ERR_HASH
+    value=get(w,16)
+    if get(w,24)!=0 and value!=0:
+        value=NONE-value+1
+    if value>4294967295:
+        return ERR_HASH
+    put(w,72,1)
+    put(w,80,value)
+    return 0
+
+def options_gil(s:readbuf,w:mutbuf) -> u64:
+    options_locate(s,w,KEY_GIL)
+    if get(w,8)==0:
+        return 0
+    if get(w,8)==1:
+        if byte(s,get(w,0))==49:
+            return 0
+        if byte(s,get(w,0))==48:
+            return ERR_GIL_DISABLED
+    return ERR_GIL
+
+def options_numeric(s:readbuf,w:mutbuf) -> u64:
+    index=0
+    while index<6:
+        key=KEY_IMPORT+index
+        options_locate(s,w,key)
+        if get(w,8)!=0:
+            if index!=3 or option_equal(s,get(w,0),get(w,8),DEFAULT)==False:
+                valid=options_number(s,w,0)
+                value=get(w,16)
+                negative=get(w,24)
+                if valid==False:
+                    if index==0:
+                        value=1
+                        negative=0
+                    else:
+                        return ERR_IMPORT+index
+                if negative!=0 and value!=0:
+                    return ERR_IMPORT+index
+                if index==0 and value>2:
+                    return ERR_IMPORT
+                if index==2 and value!=0 and value<640:
+                    return ERR_INTMAX
+                if index==3 and value==0:
+                    return ERR_CPU
+                if index>=4 and value>1:
+                    return ERR_IMPORT+index
+                destination=96
+                if index==1:
+                    destination=104
+                elif index==2:
+                    destination=64
+                elif index==3:
+                    destination=88
+                elif index==4:
+                    destination=112
+                elif index==5:
+                    destination=120
+                put(w,destination,value)
+        index=index+1
+    return 0
+
+def options_frozen(s:readbuf,w:mutbuf) -> u64:
+    options_locate(s,w,KEY_FROZEN)
+    if get(w,8)==0 or option_equal(s,get(w,0),get(w,8),ON):
+        return 0
+    if option_equal(s,get(w,0),get(w,8),OFF):
+        put(w,136,0)
+        return 0
+    return ERR_FROZEN
+
+def options_render(o:mutbuf,w:mutbuf,error:u64) -> u32:
+    n=0
+    if error!=0:
+        n=option_length(error)
+    if n>length(o)-128:
+        return SHORT
+    put(o,0,RESPONSE)
+    put(o,8,choose(error==0,0,1))
+    index=0
+    while index<10:
+        put(o,16+index*8,get(w,64+index*8))
+        index=index+1
+    put(o,96,error)
+    put(o,104,n)
+    put(o,112,0)
+    put(o,120,0)
+    if error!=0:
+        option_write(o,128,error)
+    return 128+n

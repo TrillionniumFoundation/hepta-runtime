@@ -1,0 +1,554 @@
+def entry(s:readbuf,o:mutbuf,w:mutbuf) -> u32:
+    if length(s)==32 and read64(s,0)==FLOAT_REQUEST:
+        return float_entry(s,o,w)
+    if length(s)<64 or read64(s,0)!=REQUEST or read64(s,8)!=1:
+        return INVALID
+    if read64(s,40)!=length(s)-64 or read64(s,48)!=0 or read64(s,56)!=0:
+        return INVALID
+    limit=read64(s,16)
+    if limit!=0 and (limit<640 or limit>2147483647):
+        return INVALID
+    if read64(s,24)>2147483647 or read64(s,32)>2147483647:
+        return INVALID
+    if length(o)<32:
+        return SHORT
+    if length(w)<65536:
+        return grow(o,1,65536)
+    p=64
+    while p<length(s):
+        p=text_codepoint(s,w,p,length(s))
+        if p==0:
+            return INVALID
+    put(w,9032,limit)
+    put(w,9040,read64(s,32))
+    return parse_and_render(s,o,w)
+
+def grow(o:mutbuf,kind:u64,extent:u64) -> u32:
+    put(o,0,GROW_MAGIC)
+    put(o,8,kind)
+    put(o,16,extent)
+    put(o,24,0)
+    return GROW
+
+def parse_and_render(s:readbuf,o:mutbuf,w:mutbuf) -> u32:
+    bound=py_scan(s)
+    put(w,P,0)
+    if bound==0 or (bound>>32)>read64(s,24):
+        return render_value(s,o,w,1)
+    capacity=bound&4294967295
+    depth=bound>>32
+    base=(65536+depth*40+15)&18446744073709551600
+    if capacity>(MAX-base)//96:
+        return RESOURCE
+    needed=base+capacity*96
+    if length(w)<needed:
+        return grow(o,1,needed)
+    fill_range(w,base,capacity*96,0)
+    put(w,META+72,base)
+    put(w,META+80,capacity)
+    put(w,META+88,depth)
+    if json_parse(s,w,1)==0:
+        return render_value(s,o,w,1)
+    identifier=1
+    while identifier<=get(w,P):
+        if get(w,json_node(w,identifier))==3:
+            if prepare_number(s,w,identifier)==False:
+                return render_value(s,o,w,1)
+        identifier=identifier+1
+    identifier=1
+    while identifier<=get(w,P):
+        if get(w,json_node(w,identifier))==6:
+            sort_object(s,w,identifier)
+        identifier=identifier+1
+    return render_value(s,o,w,0)
+
+def prepare_number(s:readbuf,w:mutbuf,identifier:u64) -> bool:
+    at=json_node(w,identifier)
+    start=get(w,at+8)
+    end=get(w,at+16)
+    negative=byte(s,start)==45
+    first=byte(s,start+choose(negative,1,0))
+    bits=0
+    integer=True
+    if first==78:
+        bits=9221120237041090560
+        integer=False
+    elif first==73:
+        bits=9218868437227405312|(choose(negative,1,0)<<63)
+        integer=False
+    else:
+        cursor=start
+        while cursor<end:
+            c=byte(s,cursor)
+            if c==46 or c==101 or c==69:
+                integer=False
+            cursor=cursor+1
+        if integer:
+            digits=end-start-choose(negative,1,0)
+            if get(w,9032)!=0 and digits>get(w,9032):
+                return False
+        else:
+            code=parse_decimal(s,w,start,end)
+            if code==4294967292:
+                bits=9218868437227405312|(choose(negative,1,0)<<63)
+            elif code==0:
+                bits=get(w,7000)
+            else:
+                return False
+    put(w,at+80,choose(integer,1,2))
+    put(w,at+88,bits)
+    return True
+
+def py_number_end(s:readbuf,p:u64) -> u64:
+    if byte(s,p)==45 and length(s)-p>=9:
+        if read64(s,p+1)==INFINITY:
+            return p+9
+    return json_number_end(s,p)
+
+def py_key_order(s:readbuf,w:mutbuf,a:u64,ae:u64,b:u64,be:u64) -> u64:
+    return 1
+
+def text_codepoint(s:readbuf,w:mutbuf,p:u64,end:u64) -> u64:
+    if p>=end:
+        return 0
+    c=byte(s,p)
+    if c<128:
+        put(w,P+72,c)
+        return p+1
+    width=0
+    value=0
+    minimum=0
+    if c>=194 and c<=223:
+        width=2
+        value=c&31
+        minimum=128
+    elif c>=224 and c<=239:
+        width=3
+        value=c&15
+        minimum=2048
+    elif c>=240 and c<=244:
+        width=4
+        value=c&7
+        minimum=65536
+    if width==0 or width>end-p:
+        return 0
+    i=1
+    while i<width:
+        d=byte(s,p+i)
+        if d<128 or d>191:
+            return 0
+        value=(value<<6)|(d&63)
+        i=i+1
+    if value<minimum or value>1114111:
+        return 0
+    put(w,P+72,value)
+    return p+width
+
+def compare_keys(s:readbuf,w:mutbuf,left:u64,right:u64) -> u64:
+    a=get(w,json_node(w,left)+56)+1
+    ae=get(w,json_node(w,left)+64)-1
+    b=get(w,json_node(w,right)+56)+1
+    be=get(w,json_node(w,right)+64)-1
+    while a<ae and b<be:
+        a=py_decoded(s,w,a,ae)
+        av=get(w,P+72)
+        b=py_decoded(s,w,b,be)
+        bv=get(w,P+72)
+        if av<bv:
+            return 1
+        if av>bv:
+            return 3
+    return choose(a==ae,choose(b==be,2,1),3)
+
+def merge_object(s:readbuf,w:mutbuf,head:u64) -> u64:
+    width=1
+    merged=2
+    while merged>1:
+        p=head
+        first=0
+        tail=0
+        merged=0
+        while p!=0:
+            merged=merged+1
+            q=p
+            left=0
+            while left<width and q!=0:
+                left=left+1
+                q=get(w,json_node(w,q)+40)
+            right=width
+            while left>0 or (right>0 and q!=0):
+                if left==0:
+                    value=q
+                    q=get(w,json_node(w,q)+40)
+                    right=right-1
+                elif right==0 or q==0:
+                    value=p
+                    p=get(w,json_node(w,p)+40)
+                    left=left-1
+                elif compare_keys(s,w,p,q)<=2:
+                    value=p
+                    p=get(w,json_node(w,p)+40)
+                    left=left-1
+                else:
+                    value=q
+                    q=get(w,json_node(w,q)+40)
+                    right=right-1
+                if tail==0:
+                    first=value
+                else:
+                    put(w,json_node(w,tail)+40,value)
+                tail=value
+            p=q
+        put(w,json_node(w,tail)+40,0)
+        head=first
+        width=width*2
+    return head
+
+def sort_object(s:readbuf,w:mutbuf,identifier:u64) -> u64:
+    at=json_node(w,identifier)
+    head=get(w,at+24)
+    if head==0:
+        return 0
+    head=merge_object(s,w,head)
+    first=0
+    tail=0
+    p=head
+    while p!=0:
+        q=get(w,json_node(w,p)+40)
+        while q!=0 and compare_keys(s,w,p,q)==2:
+            p=q
+            q=get(w,json_node(w,q)+40)
+        if tail==0:
+            first=p
+        else:
+            put(w,json_node(w,tail)+40,p)
+        tail=p
+        p=q
+    put(w,json_node(w,tail)+40,0)
+    put(w,at+24,first)
+    put(w,at+32,tail)
+    return 0
+
+def emitted(o:mutbuf,w:mutbuf,value:u64) -> u64:
+    at=get(w,9008)
+    if at>=4294901759:
+        put(w,9016,3)
+        return at
+    if get(w,9000)==1:
+        if at>=length(o):
+            put(w,9016,3)
+            return at
+        store(o,at,value)
+    put(w,9008,at+1)
+    return at+1
+
+def emit_hex(o:mutbuf,w:mutbuf,value:u64) -> u64:
+    emitted(o,w,92)
+    emitted(o,w,117)
+    shift=12
+    running=True
+    while running:
+        digit=(value>>shift)&15
+        emitted(o,w,choose(digit<10,48+digit,87+digit))
+        if shift==0:
+            running=False
+        else:
+            shift=shift-4
+    return 0
+
+def escaped(o:mutbuf,w:mutbuf,value:u64) -> u64:
+    if value>=32 and value<=126 and value!=34 and value!=92:
+        return emitted(o,w,value)
+    if value==34 or value==92:
+        emitted(o,w,92)
+        return emitted(o,w,value)
+    small=0
+    if value==8:
+        small=98
+    elif value==9:
+        small=116
+    elif value==10:
+        small=110
+    elif value==12:
+        small=102
+    elif value==13:
+        small=114
+    if small!=0:
+        emitted(o,w,92)
+        return emitted(o,w,small)
+    if value>=65536:
+        adjusted=value-65536
+        emit_hex(o,w,55296+(adjusted>>10))
+        return emit_hex(o,w,56320+(adjusted&1023))
+    return emit_hex(o,w,value)
+
+def quote_span(s:readbuf,o:mutbuf,w:mutbuf,start:u64,end:u64,raw:u64) -> u64:
+    emitted(o,w,34)
+    p=start+choose(raw==0,1,0)
+    end=end-choose(raw==0,1,0)
+    while p<end:
+        if raw==1:
+            p=text_codepoint(s,w,p,end)
+        else:
+            p=py_decoded(s,w,p,end)
+        if p==0:
+            put(w,9016,3)
+            return 0
+        escaped(o,w,get(w,P+72))
+    return emitted(o,w,34)
+
+def emit_read(s:readbuf,o:mutbuf,w:mutbuf,start:u64,size:u64) -> u64:
+    i=0
+    while i<size:
+        emitted(o,w,byte(s,start+i))
+        i=i+1
+    return 0
+
+def emit_work(o:mutbuf,w:mutbuf,start:u64,size:u64) -> u64:
+    i=0
+    while i<size:
+        emitted(o,w,byte(w,start+i))
+        i=i+1
+    return 0
+
+def atom(s:readbuf,o:mutbuf,w:mutbuf,identifier:u64) -> u64:
+    at=json_node(w,identifier)
+    kind=get(w,at)
+    if kind==4:
+        return quote_span(s,o,w,get(w,at+8),get(w,at+16),0)
+    if kind==3:
+        if get(w,at+80)==1:
+            start=get(w,at+8)
+            end=get(w,at+16)
+            if end-start==2 and byte(s,start)==45 and byte(s,start+1)==48:
+                return emitted(o,w,48)
+            return emit_read(s,o,w,start,end-start)
+        size=python_float(w,get(w,at+88))
+        if size>128:
+            put(w,9016,3)
+            return 0
+        return emit_work(o,w,7168,size)
+    if kind<3:
+        return emit_read(s,o,w,get(w,at+8),get(w,at+16)-get(w,at+8))
+    return emitted(o,w,choose(kind==5,91,123))
+
+def render_tree(s:readbuf,o:mutbuf,w:mutbuf) -> u64:
+    identifier=1
+    depth=0
+    phase=0
+    running=True
+    while running:
+        at=json_node(w,identifier)
+        kind=get(w,at)
+        if phase==0:
+            parent=get(w,at+48)
+            if parent!=0 and get(w,json_node(w,parent))==6:
+                quote_span(s,o,w,get(w,at+56),get(w,at+64),0)
+                emitted(o,w,58)
+                emitted(o,w,32)
+            if kind==5 or kind==6:
+                if depth>=get(w,9040):
+                    put(w,9016,2)
+                    return 0
+            atom(s,o,w,identifier)
+            if kind==5 or kind==6:
+                if get(w,at+24)!=0:
+                    identifier=get(w,at+24)
+                    depth=depth+1
+                else:
+                    emitted(o,w,choose(kind==5,93,125))
+                    phase=1
+            else:
+                phase=1
+        else:
+            next=get(w,at+40)
+            if next!=0:
+                emitted(o,w,44)
+                emitted(o,w,32)
+                identifier=next
+                phase=0
+            else:
+                parent=get(w,at+48)
+                if parent==0:
+                    running=False
+                else:
+                    identifier=parent
+                    depth=depth-1
+                    emitted(o,w,choose(get(w,json_node(w,identifier))==5,93,125))
+    return 0
+
+def render_value(s:readbuf,o:mutbuf,w:mutbuf,status:u64) -> u32:
+    put(w,9000,0)
+    put(w,9008,64)
+    put(w,9016,0)
+    if status==1:
+        quote_span(s,o,w,64,length(s),1)
+    else:
+        render_tree(s,o,w)
+    if get(w,9016)==3:
+        return RESOURCE
+    if get(w,9016)==2:
+        status=2
+        put(w,9008,64)
+    extent=get(w,9008)
+    if length(o)<extent:
+        return grow(o,2,extent)
+    if status!=2:
+        put(w,9000,1)
+        put(w,9008,64)
+        if status==1:
+            quote_span(s,o,w,64,length(s),1)
+        else:
+            render_tree(s,o,w)
+        if get(w,9016)!=0 or get(w,9008)!=extent:
+            return INVALID
+    put(o,0,RESPONSE)
+    put(o,8,1)
+    put(o,16,status)
+    put(o,24,extent-64)
+    put(o,32,choose(status==0,get(w,P),0))
+    put(o,40,0)
+    put(o,48,0)
+    put(o,56,0)
+    return extent
+
+def float_entry(s:readbuf,o:mutbuf,w:mutbuf) -> u32:
+    if read64(s,16)!=0 or read64(s,24)!=0:
+        return INVALID
+    if length(o)<32:
+        return SHORT
+    if length(w)<8192:
+        return grow(o,1,8192)
+    n=python_float(w,read64(s,8))
+    if n>128:
+        return RESOURCE
+    if length(o)<32+n:
+        return grow(o,2,32+n)
+    put(o,0,FLOAT_RESPONSE)
+    put(o,8,1)
+    put(o,16,n)
+    put(o,24,0)
+    copy_range(o,w,32,7168,n)
+    return 32+n
+
+def python_float(w:mutbuf,bits:u64) -> u64:
+    negative=(bits>>63)!=0
+    absolute=bits&9223372036854775807
+    at=7168
+    if absolute>9218868437227405312:
+        store(w,at,78)
+        store(w,at+1,97)
+        store(w,at+2,78)
+        return 3
+    if negative:
+        store(w,at,45)
+        at=at+1
+    if absolute==9218868437227405312:
+        put(w,at,INFINITY)
+        return at+8-7168
+    if absolute==0:
+        store(w,at,48)
+        store(w,at+1,46)
+        store(w,at+2,48)
+        return at+3-7168
+    size=format_bits(w,bits)
+    if size>128:
+        return MAX
+    return float_parts(w,size,choose(negative,1,0))
+
+def float_exponent(w:mutbuf,at:u64,end:u64) -> u64:
+    if at==end:
+        return 512
+    at=at+1
+    negative=False
+    if byte(w,at)==45:
+        negative=True
+        at=at+1
+    elif byte(w,at)==43:
+        at=at+1
+    magnitude=0
+    while at<end:
+        magnitude=magnitude*10+byte(w,at)-48
+        at=at+1
+    return choose(negative,512-magnitude,512+magnitude)
+
+def float_parts(w:mutbuf,size:u64,negative:u64) -> u64:
+    p=6144+negative
+    end=6144+size
+    digits=0
+    decimal=0
+    seen=False
+    while p<end and byte(w,p)!=101:
+        c=byte(w,p)
+        if c==46:
+            seen=True
+        else:
+            store(w,6400+digits,c)
+            digits=digits+1
+            if seen==False:
+                decimal=decimal+1
+        p=p+1
+    exponent=float_exponent(w,p,end)
+    lead=0
+    while lead+1<digits and byte(w,6400+lead)==48:
+        lead=lead+1
+    while digits>lead+1 and byte(w,6400+digits-1)==48:
+        digits=digits-1
+    exponent=exponent+decimal-lead-1
+    return float_render(w,negative,6400+lead,digits-lead,exponent)
+
+def decimal_exponent(w:mutbuf,at:u64,value:u64) -> u64:
+    divisor=1
+    while value//divisor>=10:
+        divisor=divisor*10
+    if value<10:
+        store(w,at,48)
+        at=at+1
+    while divisor!=0:
+        store(w,at,48+(value//divisor)%10)
+        at=at+1
+        divisor=divisor//10
+    return at
+
+def float_render(w:mutbuf,negative:u64,start:u64,digits:u64,exponent:u64) -> u64:
+    at=7168+negative
+    if negative!=0:
+        store(w,7168,45)
+    if exponent<508 or exponent>=528:
+        store(w,at,byte(w,start))
+        at=at+1
+        if digits>1:
+            store(w,at,46)
+            copy_range(w,w,at+1,start+1,digits-1)
+            at=at+digits
+        store(w,at,101)
+        store(w,at+1,choose(exponent<512,45,43))
+        at=decimal_exponent(w,at+2,choose(exponent<512,512-exponent,exponent-512))
+        return at-7168
+    if exponent<512:
+        store(w,at,48)
+        store(w,at+1,46)
+        at=at+2
+        zeros=511-exponent
+        while zeros!=0:
+            store(w,at,48)
+            at=at+1
+            zeros=zeros-1
+        copy_range(w,w,at,start,digits)
+        return at+digits-7168
+    places=exponent-511
+    if digits<=places:
+        copy_range(w,w,at,start,digits)
+        at=at+digits
+        zeros=places-digits
+        while zeros!=0:
+            store(w,at,48)
+            at=at+1
+            zeros=zeros-1
+        store(w,at,46)
+        store(w,at+1,48)
+        return at+2-7168
+    copy_range(w,w,at,start,places)
+    store(w,at+places,46)
+    copy_range(w,w,at+places+1,start+places,digits-places)
+    return at+digits+1-7168

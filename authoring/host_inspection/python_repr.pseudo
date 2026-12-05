@@ -1,0 +1,118 @@
+def entry(s:readbuf,o:mutbuf,w:mutbuf) -> u32:
+    if length(s)<32 or read64(s,0)!=REQUEST or read64(s,8)!=1:
+        return INVALID
+    if read64(s,16)!=length(s)-32 or read64(s,24)!=0:
+        return INVALID
+    if length(o)<32:
+        return SHORT
+    if length(w)<32768:
+        return grow(o,1,32768)
+    p=32
+    flags=0
+    while p<length(s):
+        p=decode(s,w,p,length(s))
+        if p==0:
+            return INVALID
+        codepoint=get(w,16456)
+        if codepoint==39:
+            flags=flags|1
+        if codepoint==34:
+            flags=flags|2
+    put(w,16,choose(flags==1,34,39))
+    table(w)
+    put(w,0,0)
+    put(w,8,32)
+    render(s,o,w)
+    needed=get(w,8)
+    if needed>=4294901760:
+        return RESOURCE
+    if needed>length(o):
+        return grow(o,2,needed)
+    put(w,0,1)
+    put(w,8,32)
+    render(s,o,w)
+    if get(w,8)!=needed:
+        return INVALID
+    put(o,0,RESPONSE)
+    put(o,8,1)
+    put(o,16,needed-32)
+    put(o,24,0)
+    return needed
+
+def grow(o:mutbuf,kind:u64,extent:u64) -> u32:
+    put(o,0,GROW_MAGIC)
+    put(o,8,kind)
+    put(o,16,extent)
+    put(o,24,0)
+    return GROW
+
+def printable(w:mutbuf,value:u64) -> bool:
+    low=0
+    high=RANGES
+    while low<high:
+        middle=(low+high)//2
+        packed=get(w,1024+middle*8)
+        start=packed>>21
+        end=packed&2097151
+        if value<start:
+            high=middle
+        elif value>end:
+            low=middle+1
+        else:
+            return False
+    return True
+
+def emitted(o:mutbuf,w:mutbuf,value:u64) -> u64:
+    at=get(w,8)
+    if get(w,0)!=0:
+        store(o,at,value)
+    put(w,8,at+1)
+    return 0
+
+def hexadecimal(o:mutbuf,w:mutbuf,value:u64,digits:u64) -> u64:
+    while digits!=0:
+        digits=digits-1
+        d=(value>>(digits*4))&15
+        emitted(o,w,choose(d<10,48+d,87+d))
+    return 0
+
+def escaped(o:mutbuf,w:mutbuf,value:u64) -> u64:
+    if value==92 or value==get(w,16):
+        emitted(o,w,92)
+        return emitted(o,w,value)
+    if value==9 or value==10 or value==13:
+        emitted(o,w,92)
+        return emitted(o,w,choose(value==9,116,choose(value==10,110,114)))
+    if printable(w,value):
+        return encoded(o,w,value)
+    emitted(o,w,92)
+    if value<=255:
+        emitted(o,w,120)
+        return hexadecimal(o,w,value,2)
+    if value<=65535:
+        emitted(o,w,117)
+        return hexadecimal(o,w,value,4)
+    emitted(o,w,85)
+    return hexadecimal(o,w,value,8)
+
+def encoded(o:mutbuf,w:mutbuf,value:u64) -> u64:
+    if value<128:
+        return emitted(o,w,value)
+    if value<2048:
+        emitted(o,w,192|(value>>6))
+    elif value<65536:
+        emitted(o,w,224|(value>>12))
+        emitted(o,w,128|((value>>6)&63))
+    else:
+        emitted(o,w,240|(value>>18))
+        emitted(o,w,128|((value>>12)&63))
+        emitted(o,w,128|((value>>6)&63))
+    return emitted(o,w,128|(value&63))
+
+def render(s:readbuf,o:mutbuf,w:mutbuf) -> u64:
+    emitted(o,w,get(w,16))
+    p=32
+    while p<length(s):
+        p=decode(s,w,p,length(s))
+        escaped(o,w,get(w,16456))
+    return emitted(o,w,get(w,16))
