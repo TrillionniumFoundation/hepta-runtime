@@ -100,6 +100,41 @@ FRONT_NATIVE_SOURCE_PROFILES = {
     "nonalias-sha256-v1": FRONT_NATIVE_SOURCES,
     "rolling-nonalias-sha256-v1": FRONT_NATIVE_SOURCES_ROLLING,
 }
+
+# The normal frontend constructor intentionally uses the original
+# cold-endian-shift backend for the rolling SHA fast path. The current cold
+# driver instead consumes the preseed cold-direct SHA product. They are distinct
+# recipes, even when their input SHA algorithm is the same.
+#
+# This is a complete transport profile, recorded from both independent native
+# frontend constructions for F=9bd85598 / D=f021ba67. It binds the complete
+# fourteen-source HIASXM01, both actual constructor files, and the complete SHA
+# output. It does not import a construction receipt as execution qualification.
+# Every source row, constructor byte and embedded output is physically checked
+# against F or D by the caller; no file is executed by this reader.
+FRONT_ROLLING_SHA_RECIPE = {
+    "profile": "rolling-cold-endian-shift-sha256-v1",
+    "source_profile": "rolling-nonalias-sha256-v1",
+    "source_manifest": {
+        "bytes": 1422,
+        "sha256": "5b26cf71ea36d17d4b92beec3cc83e1d54394ff0607e6423876b75c7010222ed",
+    },
+    "authors": {
+        "tools/construct_hia_native_distribution_frontend.py": {
+            "bytes": 29474,
+            "sha256": "6374c05001d52a6582c9bdb2f5fc1775a88e3abc2081bf49ecb41ede54baeb1e",
+        },
+        "tools/hia_native_cold_preseed.py": {
+            "bytes": 13782,
+            "sha256": "8c00a162c7f91b879e953944a5c0233e3ff1388e842cabbfed59391e9df34a5a",
+        },
+    },
+    "native_sha": {
+        "bytes": 98779,
+        "sha256": "c3c23328a771b9449a500f0c2127cba3cf40a5af0ae127e24bfe237f2de3b203",
+    },
+}
+
 COLD_CHECKS = frozenset([
     "export_manifest_matches_qualification",
     "native_hia_toolchain_only",
@@ -267,7 +302,32 @@ def check_root_derivation(hepta, boot, products, source_tree, custody, source_ro
     return d
 
 
-def check_frontend(front, boot, boot_raw, delivered, sources, source_rows, custody):
+def frontend_sha_recipe(source_profile, source_manifest, image, driver_image, authors):
+    """Check two separate complete SHA recipe domains without executing either."""
+    require(source_profile in FRONT_NATIVE_SOURCE_PROFILES,
+            "frontend SHA recipe source profile differs")
+    source_manifest, image, driver_image = (
+        pin(source_manifest, MIB), pin(image), pin(driver_image))
+    recipe = FRONT_ROLLING_SHA_RECIPE
+    # Once either complete endpoint identifies the explicit new recipe, a
+    # mismatched source, image or author must not fall back to the old equality.
+    if source_manifest == recipe["source_manifest"] or image == recipe["native_sha"]:
+        require(source_profile == recipe["source_profile"]
+                and source_manifest == recipe["source_manifest"]
+                and image == recipe["native_sha"],
+                "frontend SHA recipe source/output tuple differs")
+        record(authors, recipe["authors"], "frontend SHA recipe authors")
+        for name, expected in recipe["authors"].items():
+            require(pin(authors[name]) == expected,
+                    "frontend SHA recipe complete author differs: " + name)
+        return recipe["profile"]
+    require(type(authors) is dict and not authors,
+            "shared frontend SHA recipe cannot import separate authors")
+    require(image == driver_image, "frontend native SHA image differs from current driver")
+    return "shared-current-driver-sha256-v1"
+
+
+def check_frontend(front, boot, boot_raw, delivered, sources, source_rows, custody, hepta, source_tree):
     record(front, FRONT_FIELDS, "frontend")
     require(front["schema"] == "hepta.hia.native-distribution-frontend.v1"
             and front["target"] == "linux-x86_64"
@@ -325,7 +385,17 @@ def check_frontend(front, boot, boot_raw, delivered, sources, source_rows, custo
     require(entry[832:832 + 32*9] == b"".join(bytes.fromhex(x) for x in pins),
             "frontend actual entry table differs from all nine bound roles")
     p, s = pin(front["native_policy"]), pin(front["native_sha"])
-    require(s == pin(boot["current_root_derivation"]["sha256_flat"]), "frontend native SHA image differs from current driver")
+    source_pin = actual_pin(source_manifest_bytes(rows))
+    authors = {}
+    recipe = FRONT_ROLLING_SHA_RECIPE
+    if source_pin == recipe["source_manifest"] or s == recipe["native_sha"]:
+        authors = {
+            name: actual_pin(git_bytes(hepta, name, "100644", source_tree, custody))
+            for name in recipe["authors"]
+        }
+    sha_recipe = frontend_sha_recipe(
+        source_profile, source_pin, s,
+        boot["current_root_derivation"]["sha256_flat"], authors)
     require(p["bytes"] + s["bytes"] < len(entry) and actual_pin(entry[-s["bytes"]:]) == s
             and actual_pin(entry[-s["bytes"]-p["bytes"]:-s["bytes"]]) == p,
             "frontend native policy/SHA complete bytes differ")
@@ -333,7 +403,7 @@ def check_frontend(front, boot, boot_raw, delivered, sources, source_rows, custo
     w = pin(front["subprocess_policy"])
     require(w["bytes"] < len(wheel) and actual_pin(wheel[-w["bytes"]:]) == w,
             "frontend subprocess policy complete bytes differ")
-    return source_profile
+    return source_profile, sha_recipe
 
 
 def admit(hepta, distribution, source, published, source_tree, distribution_tree, boot_raw, boot, custody):
@@ -415,7 +485,8 @@ def admit(hepta, distribution, source, published, source_tree, distribution_tree
     check_root_derivation(hepta, boot, products, source_tree, custody, source_rows, base)
     front_raw = delivered[FRONT + "/manifest.json"]
     front = custody.native_json(front_raw)
-    frontend_profile = check_frontend(front, boot, boot_raw, delivered, sources, source_rows, custody)
+    frontend_profile, sha_recipe = check_frontend(
+        front, boot, boot_raw, delivered, sources, source_rows, custody, hepta, source_tree)
     return {"source": source, "distribution": published, "distribution_profile": PROFILE,
         "manifest_sha256": sha256(boot_raw).hexdigest(), "manifest_bytes": len(boot_raw),
         "native_source_count": len(sources), "native_source_bytes": total,
@@ -427,6 +498,7 @@ def admit(hepta, distribution, source, published, source_tree, distribution_tree
                             for name, raw in delivered.items()},
         "frontend_manifest": actual_pin(front_raw),
         "frontend_native_source_profile": frontend_profile,
+        "frontend_native_sha_recipe": sha_recipe,
         "retained_historical_evidence": history,
         "retained_history_is_current_construction_evidence": False,
         "delivered_executable_count": 10,
