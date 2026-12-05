@@ -1,0 +1,49 @@
+{
+  "schema": "hepta.ndu-owner.ai395-v3-terminal-audit.v1",
+  "job_id": "1a2438a56b7-e37d-c479",
+  "source_snapshot_sha256": "62858524121813be3f50f2fb39b2d951ff7958ecf8153769087a101472673b54",
+  "commands": [
+    {
+      "args": [
+        "journalctl",
+        "--user",
+        "-u",
+        "hepta-runtime-job-1a2438a56b7-e37d-c479",
+        "--no-pager",
+        "-n",
+        "60",
+        "-o",
+        "short-iso"
+      ],
+      "exit_code": 0,
+      "stdout": "2026-12-05T08:11:10+08:00 ai395 systemd[2570]: Started hepta-runtime-job-1a2438a56b7-e37d-c479.service - Hepta Runtime job 1a2438a56b7-e37d-c479 fd453284999c5ad2144a51027f7c5f8a.\n2026-12-05T08:18:48+08:00 ai395 systemd[2570]: hepta-runtime-job-1a2438a56b7-e37d-c479.service: The kernel OOM killer killed some processes in this unit.\n2026-12-05T08:18:48+08:00 ai395 systemd[2570]: hepta-runtime-job-1a2438a56b7-e37d-c479.service: Main process exited, code=exited, status=1/FAILURE\n2026-12-05T08:18:48+08:00 ai395 systemd[2570]: hepta-runtime-job-1a2438a56b7-e37d-c479.service: Failed with result 'oom-kill'.\n2026-12-05T08:18:48+08:00 ai395 systemd[2570]: hepta-runtime-job-1a2438a56b7-e37d-c479.service: Consumed 7min 38.042s CPU time over 7min 38.509s wall clock time, 6G memory peak.\n",
+      "stderr": ""
+    },
+    {
+      "args": [
+        "journalctl",
+        "-k",
+        "--since",
+        "2026-12-05 00:10:00 UTC",
+        "--until",
+        "2026-12-05 00:20:00 UTC",
+        "--no-pager",
+        "-o",
+        "short-iso"
+      ],
+      "exit_code": 0,
+      "stdout": "2026-12-05T08:18:48+08:00 ai395 kernel: opt cgu.000 invoked oom-killer: gfp_mask=0x100cca(GFP_HIGHUSER_MOVABLE), order=0, oom_score_adj=200\n2026-12-05T08:18:48+08:00 ai395 kernel: Memory cgroup stats for /user.slice/user-1000.slice/user@1000.service/app.slice/hepta-runtime-job-1a2438a56b7-e37d-c479.service:\n2026-12-05T08:18:48+08:00 ai395 kernel: oom-kill:constraint=CONSTRAINT_MEMCG,nodemask=(null),cpuset=user.slice,mems_allowed=0,oom_memcg=/user.slice/user-1000.slice/user@1000.service/app.slice/hepta-runtime-job-1a2438a56b7-e37d-c479.service,task_memcg=/user.slice/user-1000.slice/user@1000.service/app.slice/hepta-runtime-job-1a2438a56b7-e37d-c479.service,task=rustc,pid=4168297,uid=1000\n2026-12-05T08:18:48+08:00 ai395 kernel: Memory cgroup out of memory: Killed process 4168297 (rustc) total-vm:8747512kB, anon-rss:6157272kB, file-rss:161424kB, shmem-rss:0kB, UID:1000 pgtables:14308kB oom_score_adj:200",
+      "stderr": ""
+    }
+  ],
+  "BUILD_NDU_AI395_V3_PROGRESS.json": {
+    "sha256": "9c9c8071f81cc5140f81d06bb183637cfff8e9fe53e970a13a8dadf26bd8e86c",
+    "bytes": 5169,
+    "tail": "4bfbac14d7976d7e4a3860\\ncommit-date: 2026-04-14\\nhost: x86_64-unknown-linux-gnu\\nrelease: 1.95.0\\nLLVM version: 22.1.2\\n\",\n  \"cargo\": \"cargo 1.95.0 (f2d3ce0bd 2026-03-21)\\n\",\n  \"nextest\": {\n    \"path\": \"/home/qq/work/wsp-reference-ndu-owner-20261204-30796-v1/tooling/bin/cargo-nextest\",\n    \"sha256\": \"9c05bd3c7c5da1286b193873f12b37db386485fa483d8fa0554e68a53d9df550\",\n    \"version\": \"cargo-nextest 0.9.137 (75ddba7e9 2026-05-26)\\nrelease: 0.9.137\\ncommit-hash: 75ddba7e911b44c5c0700dac0415d824403de9bd\\ncommit-date: 2026-05-26\\nhost: x86_64-unknown-linux-gnu\",\n    \"archive_sha256\": \"38fd6275e111b200bbbed1bd2ae91cbb0d7edd28504879875cff2b3d96f3f311\",\n    \"official_release_url\": \"https://github.com/nextest-rs/nextest/releases/download/cargo-nextest-0.9.137/cargo-nextest-0.9.137-x86_64-unknown-linux-gnu.tar.gz\"\n  },\n  \"preceding_builds\": [\n    {\n      \"path\": \"BUILD_NDU_AI395_V1.json\",\n      \"sha256\": \"65983ab239041b3d9424f127486a8eaa3754a067c88ae498e8be090830c5cc73\",\n      \"status\": \"FAIL\"\n    },\n    {\n      \"path\": \"BUILD_NDU_AI395_V2.json\",\n      \"sha256\": \"225e39c0a59fc2cb0fe1d798c38f7f3808be1a3a3bcc8426291cead1fb515507\",\n      \"status\": \"FAIL\"\n    }\n  ],\n  \"recovery_reason\": \"Retain failed ambient-plugin dispatch and true variant dead_code lint. New source changes only Audit's explanatory lint attribute. Re-run every check against new snapshot.\",\n  \"clippy_version\": \"clippy 0.1.95 (59807616e1 2026-04-14)\\n\",\n  \"rustfmt_version\": \"rustfmt 1.9.0-stable (59807616e1 2026-04-14)\\n\"\n}\n"
+  },
+  "nextest-ndu-ai395-v3.stderr": {
+    "sha256": "328a0022fa0809c6315164c8e4c902137b36924c3011cefacd1b41b2929fbf4e",
+    "bytes": 10924,
+    "tail": "\n   Compiling twox-hash v2.1.5\n   Compiling hex-literal v1.1.0\n   Compiling hepta-numpy-exp-compat v0.1.0 (/home/qq/work/wsp-reference-ndu-owner-20261204-30796-v1/source/crates/weight-program-native/kernels/exp)\n   Compiling matchit v0.8.4\n   Compiling hepta-weight-program-numpy-tanh-compat v0.1.0 (/home/qq/work/wsp-reference-ndu-owner-20261204-30796-v1/source/crates/weight-program-native/kernels/tanh)\n   Compiling hepta-weight-program-native v0.1.0 (/home/qq/work/wsp-reference-ndu-owner-20261204-30796-v1/source/crates/weight-program-native)\n   Compiling axum v0.8.9\n   Compiling russh v0.65.0\n   Compiling ruzstd v0.9.1 (/home/qq/work/wsp-reference-ndu-owner-20261204-30796-v1/source/vendor/ruzstd)\n   Compiling rmcp v3.9.0\n   Compiling oxc_parser v0.144.0\n   Compiling tempfile v3.27.0\n   Compiling x509-parser v0.18.1\n   Compiling oxc_semantic v0.144.0\n   Compiling russh-sftp v3.0.0\n   Compiling serial_test v3.5.0\n   Compiling rayon v1.12.0\n   Compiling hepta-renewal-fixed-b-source-bridge-research v0.1.0 (/home/qq/work/wsp-reference-ndu-owner-20261204-30796-v1/source/qualification/renewal_fixed_b_source_bridge_20261130)\n   Compiling ignore v0.4.33\n   Compiling clap v4.6.7\n   Compiling redb v4.4.0\n   Compiling regex v1.13.1\n   Compiling hepta-avtext-lookup-text-research v0.1.0 (/home/qq/work/wsp-reference-ndu-owner-20261204-30796-v1/source/qualification/avtext_lookup_text_20261128)\n   Compiling hepta-runtime v0.1.0 (/home/qq/work/wsp-reference-ndu-owner-20261204-30796-v1/source)\n"
+  }
+}

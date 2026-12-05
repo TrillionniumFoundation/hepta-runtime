@@ -1,0 +1,20 @@
+--- audit_retained_v5.py
++++ audit_retained_v5_v2.py
+@@ -8,7 +8,7 @@
+ 
+ ROOT=Path('/home/qq/work/wsp-reference-ndu-owner-20261204-30796-v1')
+ RUN=ROOT/'owner-qualification-ai395-v1'
+-OUT=ROOT/'independent-retained-owner-v5-literature-v1.json'
++OUT=ROOT/'independent-retained-owner-v5-literature-v2.json'
+ IMPL='7a9319b85fafafef8cf7e9e00dff2d9759ce35248a958139f5e5e2e091c58072'
+ TOP='0b4a81bc12ceea87c85ceec18c0d27bac319455e862d276e347fc2bfd5d6a878'
+ BUILD='a5ee0fdebdae34235ac3da51a64723c278d2a68a691e75b8b636abb238835699'
+@@ -68,6 +68,8 @@
+     if 'environment_reference' in value:
+         value['environment_reference']={k:a['environment_reference'][k] for k in ('packet_json','expected_packet_sha256')}
+     value['worlds']=[{k:w[k] for k in ('public_json','expected_public_sha256')} for w in a['worlds']]
++    # Rust Params parses JSON integer zero into its declared f64 fields.
++    for key in ('maximum_update_l2_norm','declared_edit_cost','minimum_net_gain'):value[key]=float(value[key])
+     return enc(value,sort=False,ascii=False)
+ 
+ 

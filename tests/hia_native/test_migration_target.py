@@ -273,5 +273,190 @@ class MigrationTargetTests(unittest.TestCase):
         self.assertTrue(value["target_checkout_verified"])
 
 
+    def target_git(self, *arguments):
+        return subprocess.run(
+            ["git", "-C", str(self.target), "-c", "user.name=HIA current source fixture",
+             "-c", "user.email=hia-current-source-fixture@invalid",
+             "-c", "commit.gpgsign=false", "-c", "core.hooksPath=/dev/null", *arguments],
+            capture_output=True, check=True).stdout
+
+    def write_current_epoch(self):
+        raw = (json.dumps(self.current_snapshot, indent=2) + "\n").encode()
+        (self.root / "native/migration_current_target.json").write_bytes(raw)
+        self.current_epoch["current_target"] = {
+            "path": "native/migration_current_target.json",
+            "sha256": hashlib.sha256(raw).hexdigest()}
+        (self.root / "native/migration_current_epoch.json").write_text(
+            json.dumps(self.current_epoch, indent=2) + "\n")
+
+    def current_production_fixture(self):
+        self.independent_history()
+        self.frozen_bytes = {
+            name: (self.root / name).read_bytes()
+            for name in ("native/migration.json", "native/migration_target.json")}
+        (self.target / "src/mcp/current_owner.rs").write_text("pub fn current_owner() {}\n")
+        server = self.target / "src/mcp/server.rs"
+        server.write_text(server.read_text()
+                          + '#[tool(description = "current")]\nasync fn weight_current_epoch() {}\n')
+        self.target_git("init", "-q", "--template=")
+        self.target_git("add", "--", ".")
+        self.target_git("commit", "-qm", "Independent current production source")
+        files = actual_sources(self.target)
+        self.current_snapshot = copy.deepcopy(self.snapshot)
+        self.current_snapshot.update(
+            target_commit=self.target_git("rev-parse", "HEAD").decode().strip(),
+            target_tree=self.target_git("rev-parse", "HEAD^{tree}").decode().strip(),
+            target_src_tree=source_tree(files), source_files=list(files.values()),
+            tools=["view", "weight_bellman_plan", "weight_current_epoch"])
+        self.current_epoch = {
+            "schema": "hepta.runtime.hia-current-production-source-epoch.v1",
+            "epoch": 1, "target_ref": "refs/heads/main",
+            "current_target": {},
+            "frozen_target": copy.deepcopy(self.inventory["migration_target"]),
+            "behavior_evidence_transfer": False}
+        self.write_current_epoch()
+
+    def check_current_production(self):
+        return inspect_target(self.root, target_root=self.target,
+                              historical_root=self.history, current_production=True)
+
+    def test_explicit_current_epoch_retains_frozen_authority_and_does_not_transfer_behavior(self):
+        self.current_production_fixture()
+        value = self.check_current_production()
+        self.assertTrue(value["current_production_git_identity_verified"])
+        self.assertTrue(value["historical_checkout_verified"])
+        self.assertEqual(value["target_commit"], self.current_snapshot["target_commit"])
+        self.assertEqual(value["current_production_source_epoch"], 1)
+        self.assertEqual(value["frozen_behavior_target"]["target_commit"], self.snapshot["target_commit"])
+        self.assertEqual(value["frozen_behavior_target"]["sha256"],
+                         self.inventory["migration_target"]["sha256"])
+        self.assertEqual(value["target_handler_count"], 3)
+        self.assertEqual(value["native_production_handler_count"], 0)
+        for name, raw in self.frozen_bytes.items():
+            self.assertEqual((self.root / name).read_bytes(), raw)
+        for key in ("behavior_evidence_transferred", "target_behavior_qualified",
+                    "production_activated", "whole_runtime_replaced", "old_stack_removal_qualified"):
+            self.assertIs(value[key], False)
+
+    def test_original_target_branch_remains_bound_to_its_frozen_source(self):
+        self.current_production_fixture()
+        with self.assertRaisesRegex(ValueError, "migration target checkout differs"):
+            self.check_independent_history()
+
+    def test_current_epoch_requires_actual_separate_current_and_historical_checkouts(self):
+        self.current_production_fixture()
+        with self.assertRaisesRegex(ValueError, "requires independent"):
+            inspect_target(self.root, current_production=True)
+        with self.assertRaisesRegex(ValueError, "requires independent"):
+            inspect_target(self.root, target_root=self.target, current_production=True)
+        with self.assertRaisesRegex(ValueError, "must be an independent"):
+            inspect_target(self.root, target_root=self.root, historical_root=self.history,
+                           current_production=True)
+
+    def test_missing_current_epoch_does_not_fall_back_to_frozen_target(self):
+        self.current_production_fixture()
+        (self.root / "native/migration_current_epoch.json").unlink()
+        with self.assertRaises(FileNotFoundError):
+            self.check_current_production()
+
+    def test_current_snapshot_and_frozen_binding_both_remain_authenticated(self):
+        self.current_production_fixture()
+        path = self.root / "native/migration_current_target.json"
+        before = path.read_bytes()
+        path.write_bytes(before + b" ")
+        with self.assertRaisesRegex(ValueError, "inventory binding"):
+            self.check_current_production()
+        path.write_bytes(before)
+        self.current_epoch["frozen_target"]["sha256"] = "0" * 64
+        self.write_current_epoch()
+        with self.assertRaisesRegex(ValueError, "retain the frozen"):
+            self.check_current_production()
+
+    def test_current_source_epoch_cannot_claim_behavior_transfer_or_another_ref(self):
+        self.current_production_fixture()
+        before = copy.deepcopy(self.current_epoch)
+        for key, value in (("behavior_evidence_transfer", True), ("epoch", True),
+                           ("epoch", 0), ("target_ref", "refs/heads/candidate")):
+            with self.subTest(key=key, value=value):
+                self.current_epoch = copy.deepcopy(before)
+                self.current_epoch[key] = value
+                self.write_current_epoch()
+                with self.assertRaisesRegex(ValueError, "invalid current production source epoch"):
+                    self.check_current_production()
+
+    def test_current_commit_identity_is_required_for_an_identical_tree(self):
+        self.current_production_fixture()
+        self.target_git("commit", "--allow-empty", "-qm", "Different commit with unchanged source")
+        with self.assertRaisesRegex(ValueError, "current production checkout commit"):
+            self.check_current_production()
+
+    def test_resealed_current_tree_and_omitted_source_do_not_override_real_git_identity(self):
+        self.current_production_fixture()
+        before = copy.deepcopy(self.current_snapshot)
+        self.current_snapshot["target_tree"] = "0" * 40
+        self.write_current_epoch()
+        with self.assertRaisesRegex(ValueError, "current production checkout tree"):
+            self.check_current_production()
+        self.current_snapshot = copy.deepcopy(before)
+        self.current_snapshot["source_files"] = [
+            row for row in self.current_snapshot["source_files"]
+            if row["path"] != "src/mcp/current_owner.rs"]
+        self.current_snapshot["target_src_tree"] = source_tree(
+            {row["path"]: row for row in self.current_snapshot["source_files"]})
+        self.write_current_epoch()
+        with self.assertRaisesRegex(ValueError, "migration target checkout differs"):
+            self.check_current_production()
+        # Removing the omitted working file too cannot forge the real Git tree.
+        (self.target / "src/mcp/current_owner.rs").unlink()
+        with self.assertRaisesRegex(ValueError, "current production checkout src tree"):
+            self.check_current_production()
+
+    def test_current_replacement_objects_do_not_rebind_the_independent_checkout(self):
+        self.current_production_fixture()
+        original = self.current_snapshot["target_commit"]
+        path = self.target / "src/mcp/current_owner.rs"
+        path.write_text("pub fn forged_owner() {}\n")
+        self.target_git("add", "--", "src/mcp/current_owner.rs")
+        self.target_git("commit", "-qm", "Replacement source object")
+        replacement = self.target_git("rev-parse", "HEAD").decode().strip()
+        self.target_git("checkout", "--detach", "-q", original)
+        self.target_git("replace", original, replacement)
+        self.assertTrue(self.check_current_production()["current_production_git_identity_verified"])
+
+    def test_current_epoch_keeps_full_working_source_and_dependency_checks(self):
+        self.current_production_fixture()
+        for name in ("src/mcp/current_owner.rs", "Cargo.toml", "Cargo.lock"):
+            with self.subTest(path=name):
+                path = self.target / name
+                before = path.read_bytes()
+                path.write_bytes(before + b"\n")
+                with self.assertRaisesRegex(ValueError, "migration target checkout differs"):
+                    self.check_current_production()
+                path.write_bytes(before)
+        (self.target / "src/unregistered.rs").write_text("pub fn hidden() {}\n")
+        with self.assertRaisesRegex(ValueError, "unregistered.rs"):
+            self.check_current_production()
+
+    def test_current_epoch_keeps_old_unqualified_handler_rejection(self):
+        self.current_production_fixture()
+        self.inventory["legacy_tool_handlers"][0]["status"] = "ported"
+        self.write_snapshot()
+        with self.assertRaisesRegex(ValueError, "unqualified historical handler"):
+            self.check_current_production()
+
+    def test_current_epoch_require_complete_still_returns_two(self):
+        self.current_production_fixture()
+        run = subprocess.run(
+            [sys.executable, "-B", str(ROOT / "scripts/check_hia_native_target.py"),
+             "--root", str(self.root), "--target-root", str(self.target),
+             "--historical-root", str(self.history), "--current-production", "--require-complete"],
+            capture_output=True, text=True, timeout=10)
+        self.assertEqual(run.returncode, 2, run.stderr)
+        value = json.loads(run.stdout)
+        self.assertEqual(value["completion_check"], "INCOMPLETE")
+        self.assertTrue(value["current_production_git_identity_verified"])
+        self.assertIs(value["target_behavior_qualified"], False)
+
+
 if __name__ == "__main__":
     unittest.main()
