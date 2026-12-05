@@ -1,0 +1,28 @@
+test_all_complete_bytes_modes_and_inside_manifest_survive (__main__.CompleteArchive.test_all_complete_bytes_modes_and_inside_manifest_survive) ... ok
+test_duplicate_missing_and_additional_members_do_not_pass (__main__.CompleteArchive.test_duplicate_missing_and_additional_members_do_not_pass) ... ok
+test_permissions_and_declared_length_are_not_repaired (__main__.CompleteArchive.test_permissions_and_declared_length_are_not_repaired) ... ok
+test_same_length_payload_tampering_fails_before_any_executable_write (__main__.CompleteArchive.test_same_length_payload_tampering_fails_before_any_executable_write) ... ok
+test_symlink_hardlink_and_special_file_cannot_supply_a_member (__main__.CompleteArchive.test_symlink_hardlink_and_special_file_cannot_supply_a_member) ... ok
+test_terminal_custody_detects_same_bytes_on_a_new_inode (__main__.CompleteArchive.test_terminal_custody_detects_same_bytes_on_a_new_inode) ... ok
+test_terminal_custody_rejects_extra_directories_and_symlinks (__main__.CompleteArchive.test_terminal_custody_rejects_extra_directories_and_symlinks) ... ok
+test_the_inside_manifest_must_match_the_complete_outside_copy (__main__.CompleteArchive.test_the_inside_manifest_must_match_the_complete_outside_copy) ... ok
+test_traversal_absolute_and_ambiguous_member_names_are_refused (__main__.CompleteArchive.test_traversal_absolute_and_ambiguous_member_names_are_refused) ... ok
+test_complete_original_consumers_bind_the_same_pair_parent_and_release (__main__.CompleteChildReports.test_complete_original_consumers_bind_the_same_pair_parent_and_release) ... ok
+test_every_original_check_is_required_and_integer_true_is_rejected (__main__.CompleteChildReports.test_every_original_check_is_required_and_integer_true_is_rejected) ... ok
+test_failed_cleanup_or_another_source_cannot_be_relabelled (__main__.CompleteChildReports.test_failed_cleanup_or_another_source_cannot_be_relabelled) ... ok
+test_rust_cannot_substitute_another_parent_release_or_partial_tool_scenario (__main__.CompleteChildReports.test_rust_cannot_substitute_another_parent_release_or_partial_tool_scenario) ... ok
+test_complete_original_private_release_job_is_an_unchanged_prefix (__main__.PreservedWorkflowGates.test_complete_original_private_release_job_is_an_unchanged_prefix) ... FAIL
+
+======================================================================
+FAIL: test_complete_original_private_release_job_is_an_unchanged_prefix (__main__.PreservedWorkflowGates.test_complete_original_private_release_job_is_an_unchanged_prefix)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/runner/work/hepta-runtime/hepta-runtime/tests/test_hia_current_rust_native_campaign.py", line 240, in test_complete_original_private_release_job_is_an_unchanged_prefix
+    self.assertEqual(release.split("permissions:", 1)[1], original.split("permissions:", 1)[1])
+AssertionError: '\n  [13 chars]d\n\nenv:\n  RUNTIME_SOURCE_SHA: ${{ inputs.ru[4918 chars] 0\n' != '\n  [13 chars]d\n\njobs:\n  verify-release:\n    runs-on: ub[4778 chars] 0\n'
+Diff is 5301 characters long. Set self.maxDiff to None to see it.
+
+----------------------------------------------------------------------
+Ran 14 tests in 0.024s
+
+FAILED (failures=1)

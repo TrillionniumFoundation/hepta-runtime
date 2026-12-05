@@ -236,6 +236,29 @@ class PreservedWorkflowGates(unittest.TestCase):
     def test_complete_original_private_release_job_is_an_unchanged_prefix(self):
         original = (ROOT / ".github/workflows/release.yml").read_text()
         current = (ROOT / ".github/workflows/hia-current-rust-native-campaign.yml").read_text()
+        # The current workflow has an explicit caller source and F/D admission.
+        # Check its complete fixed relation before running every original
+        # release/native assertion against the exact retained endpoint.
+        relation = json.loads((ROOT / ".github/scripts/hia_current_rust_native_workflow_relation.json").read_bytes())
+        self.assertEqual(relation["schema"],
+                         "hepta.runtime.current-rust-native-workflow-relation.v1")
+        self.assertEqual(relation["path"], ".github/workflows/hia-current-rust-native-campaign.yml")
+        self.assertEqual(relation["original"], {'bytes': 11188, 'sha256': '0ee6fcbad15e390b3c4b2b2cfdd6ff692cbb4f069f284919a79646338fcf684c', 'blob': '77b80e389fefd3a8d42ce5b31e6eb79415cee80d'})
+        self.assertEqual(relation["current"], {'bytes': 14825, 'sha256': '0e9cc61d8b9a06d398df66c55979ca4b972617fea13a1f1c9256710e12cc95ec', 'blob': '049890f4ed04793dfa6c613b71a743cbac9f7ddc'})
+        raw = current.encode()
+        self.assertEqual(campaign.pin(raw), {key: relation["current"][key] for key in ("bytes", "sha256")})
+        retained = current
+        for edit in reversed(relation["edits"]):
+            self.assertEqual(retained.count(edit["after"]), edit["count"])
+            retained = retained.replace(edit["after"], edit["before"])
+        self.assertEqual(campaign.pin(retained.encode()),
+                         {key: relation["original"][key] for key in ("bytes", "sha256")})
+        forward = retained
+        for edit in relation["edits"]:
+            self.assertEqual(forward.count(edit["before"]), edit["count"])
+            forward = forward.replace(edit["before"], edit["after"])
+        self.assertEqual(forward.encode(), raw)
+        current = retained
         release, native = current.split("\n  installed-rust-native:\n")
         self.assertEqual(release.split("permissions:", 1)[1], original.split("permissions:", 1)[1])
         self.assertIn("branches: ['codex/hia-common-rust-native-qualified-*']", release)

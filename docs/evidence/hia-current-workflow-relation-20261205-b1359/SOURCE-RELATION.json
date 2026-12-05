@@ -1,0 +1,57 @@
+{
+  "actual_controls_executed": false,
+  "base": "bcb6149756c63ee8bafa62caff228f3d6ac756c9",
+  "original_ci": {
+    "business_mcp_workspace45_artifact26_executed": false,
+    "failed_methods": 1,
+    "job": 145515926398,
+    "run": 47467817812,
+    "status": "FAILED"
+  },
+  "production_workflow_changed": false,
+  "relation": {
+    "blob": "e1fc31bbf4a78d74e4bb8041f5fb317de7cb76ff",
+    "bytes": 11003,
+    "path": ".github/scripts/hia_current_rust_native_workflow_relation.json",
+    "sha256": "7047bb8b86645f9607886a2c3debf263066759925bc76c980c58c6aa6aed7071"
+  },
+  "schema": "hepta.runtime.workflow-gate-repair-source-relation.v1",
+  "test": {
+    "all_original_assertion_asts_preserved_in_order": true,
+    "current": {
+      "blob": "886ee6a2a79c86165633b03c7f09899b13caac67",
+      "bytes": 14998,
+      "sha256": "adce6481399c9643a2f71b0c7f459aaa925fe1b31c6cd02e918fef707f4a6f0a"
+    },
+    "edits": [
+      {
+        "after": "        current = (ROOT / \".github/workflows/hia-current-rust-native-campaign.yml\").read_text()\n        # The current workflow has an explicit caller source and F/D admission.\n        # Check its complete fixed relation before running every original\n        # release/native assertion against the exact retained endpoint.\n        relation = json.loads((ROOT / \".github/scripts/hia_current_rust_native_workflow_relation.json\").read_bytes())\n        self.assertEqual(relation[\"schema\"],\n                         \"hepta.runtime.current-rust-native-workflow-relation.v1\")\n        self.assertEqual(relation[\"path\"], \".github/workflows/hia-current-rust-native-campaign.yml\")\n        self.assertEqual(relation[\"original\"], {'bytes': 11188, 'sha256': '0ee6fcbad15e390b3c4b2b2cfdd6ff692cbb4f069f284919a79646338fcf684c', 'blob': '77b80e389fefd3a8d42ce5b31e6eb79415cee80d'})\n        self.assertEqual(relation[\"current\"], {'bytes': 14825, 'sha256': '0e9cc61d8b9a06d398df66c55979ca4b972617fea13a1f1c9256710e12cc95ec', 'blob': '049890f4ed04793dfa6c613b71a743cbac9f7ddc'})\n        raw = current.encode()\n        self.assertEqual(campaign.pin(raw), {key: relation[\"current\"][key] for key in (\"bytes\", \"sha256\")})\n        retained = current\n        for edit in reversed(relation[\"edits\"]):\n            self.assertEqual(retained.count(edit[\"after\"]), edit[\"count\"])\n            retained = retained.replace(edit[\"after\"], edit[\"before\"])\n        self.assertEqual(campaign.pin(retained.encode()),\n                         {key: relation[\"original\"][key] for key in (\"bytes\", \"sha256\")})\n        forward = retained\n        for edit in relation[\"edits\"]:\n            self.assertEqual(forward.count(edit[\"before\"]), edit[\"count\"])\n            forward = forward.replace(edit[\"before\"], edit[\"after\"])\n        self.assertEqual(forward.encode(), raw)\n        current = retained\n",
+        "before": "        current = (ROOT / \".github/workflows/hia-current-rust-native-campaign.yml\").read_text()\n",
+        "count": 1
+      }
+    ],
+    "methods_unchanged": 14,
+    "old": {
+      "blob": "032a8c62209294c5e90cbc493a962f18df2e6349",
+      "bytes": 13242,
+      "sha256": "87b0b55002e5e8a11ded67b16cde382e91f63487a276f3c1a97253d78b454fcc"
+    },
+    "other_methods_byte_unchanged": 13,
+    "path": "tests/test_hia_current_rust_native_campaign.py"
+  },
+  "workflow": {
+    "complete_forward_equal": true,
+    "complete_inverse_equal": true,
+    "current": {
+      "blob": "049890f4ed04793dfa6c613b71a743cbac9f7ddc",
+      "bytes": 14825,
+      "sha256": "0e9cc61d8b9a06d398df66c55979ca4b972617fea13a1f1c9256710e12cc95ec"
+    },
+    "groups": 9,
+    "old": {
+      "blob": "77b80e389fefd3a8d42ce5b31e6eb79415cee80d",
+      "bytes": 11188,
+      "sha256": "0ee6fcbad15e390b3c4b2b2cfdd6ff692cbb4f069f284919a79646338fcf684c"
+    }
+  }
+}
