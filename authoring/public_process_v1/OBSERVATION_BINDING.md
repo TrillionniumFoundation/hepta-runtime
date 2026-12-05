@@ -357,6 +357,49 @@ deadline. This leaf owns the policy and ordered effects, not the mechanism
 for locating the installed release, reading sealed descriptors, or
 driving the transport.
 
+### Process-owned sealed role cache
+
+`PJSCQ001` carries action (1 release query, 2 pin query, 3 capture), role,
+admitted release protocol and nonzero process release epoch (both zero if
+uninstalled), inventory presence bits, installed pin and configured pin.
+The two pin fields are fixed 64-byte spans; absent pins are zero-filled.
+The startup owner supplies the installed side and the already sealed role
+descriptor, never a path from the tool request. Ordinals 0–4 match native
+release admission; 5–7 are prepare, receipt and supervisor. Query responses
+never read a descriptor. The result is the same `PJNRR001` consumed by
+admission; it exposes neither a descriptor nor bytes. A configured pin
+mismatch is returned before reading a cached role or descriptor.
+
+The private `PJSCX001` effect frame at workspace offset 256 holds sequence,
+operation, span offset, span length, argument, release epoch and role. The
+mechanical Linux bridge changes it to `PJSCA001` with raw result/extra words;
+it cannot repeat an already acknowledged effect. HIA binds the receipt to
+the pending frame, requires all four seals including `F_SEAL_WRITE`, checks
+the exact original 1/2/4 MiB role extent, retries only interrupted reads,
+finishes partial reads at the exact offset, and compares all 32 digest bytes
+from the retained native SHA-256 image. Only then does it accept the kernel
+read-only protection verdict for the cache. The bridge only moves spans and
+issues syscalls or calls the two HIA children. It never closes the borrowed
+installed descriptor, reopens a mutable path, or picks an artifact by name.
+
+The process owner must serialize each role's capture state and allocate the
+page-aligned stable workspace (8192 header/scratch bytes plus the role
+limit). It may lend the data extent starting at 8192 only after phase 7
+has returned capture success. The role allocation remains live for any
+queued consumers and is not relocated or reused by another release epoch.
+A caller dropping interest does not reset an in-flight role effect or let
+a stale receipt authorize the next role. No transport or audit effect is
+owned by this cache, and an incomplete capture does not authorize either.
+The startup manifest installer and integration into the process transport
+pump are still separate; the public route does not call this owner yet.
+
+Regenerate via `author_observation_capture.py` and build it alongside the
+exact declared compiler's SHA source, original errno leaf and native
+admission. `qualify_capture.py` passes real sealed descriptors through the
+mechanical bridge and checks complete bytes/errors against original Rust
+capture functions, with explicit receipt fault controls and distinct
+real-admission refusals. It does not install a release in the public runtime.
+
 ### Native observation envelope
 
 `PJNEQ001` contains seven little-endian words after the magic: pooled flag,
