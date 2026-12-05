@@ -267,6 +267,16 @@
           "count": 1,
           "current": "          python3 -I -B runtime/.github/scripts/hia_native_prepare.py materialize --historical-materializer-profile single-working-v1 --source \"$GITHUB_WORKSPACE/runtime\" --output \"$RUNNER_TEMP/hia-historical-public58\" > \"$RUNNER_TEMP/hia-historical-public58-profile.json\"\n",
           "old": "          python3 -I -B runtime/.github/scripts/hia_native_prepare.py materialize --source \"$GITHUB_WORKSPACE/runtime\" --output \"$RUNNER_TEMP/hia-historical-public58\" > \"$RUNNER_TEMP/hia-historical-public58-profile.json\"\n"
+        },
+        {
+          "count": 1,
+          "current": "      - name: Admit both original source controls and materialize independent historical source\n        env:\n          EXPECTED_RUNTIME_SHA: ${{ github.event.pull_request.head.sha || github.sha }}\n        run: |\n          python3 -I -B runtime/.github/scripts/hia_native_prepare_source_pair.py \\\n            --profile source-admission-overlap-v1 \\\n            --source \"$GITHUB_WORKSPACE/runtime\" \\\n            --expected-source-head \"$EXPECTED_RUNTIME_SHA\" \\\n            --output \"$RUNNER_TEMP/hia-historical-public58\" \\\n            --profile-output \"$RUNNER_TEMP/hia-historical-public58-profile.json\" \\\n            --evidence \"$RUNNER_TEMP/hia-source-admission-overlap\"\n",
+          "old": "      - name: Check current preparation source mapping and process ownership\n        run: |\n          python3 -I -B runtime/.github/scripts/test_hia_native_prepare.py -v\n          python3 -I -B runtime/.github/scripts/test_hia_native_prepare_transport.py -v\n\n      - name: Materialize explicit historical public58 qualification source\n        run: |\n          python3 -I -B runtime/.github/scripts/hia_native_prepare.py materialize --historical-materializer-profile single-working-v1 --source \"$GITHUB_WORKSPACE/runtime\" --output \"$RUNNER_TEMP/hia-historical-public58\" > \"$RUNNER_TEMP/hia-historical-public58-profile.json\"\n"
+        },
+        {
+          "count": 1,
+          "current": "            ${{ runner.temp }}/hia-historical-public58.preparation-evidence/\n            ${{ runner.temp }}/hia-source-admission-overlap/\n",
+          "old": "            ${{ runner.temp }}/hia-historical-public58.preparation-evidence/\n"
         }
       ],
       "historical_input": {
