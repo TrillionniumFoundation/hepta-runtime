@@ -353,6 +353,152 @@ fn replacing_the_admitted_archive_shard_refuses_completion_without_replaying() {
 }
 
 #[test]
+fn archive_marker_reader_waits_for_complete_publication() {
+	use std::sync::mpsc;
+	use std::time::Duration;
+
+	let root = private_root();
+	let legacy = open_store(root.path()).unwrap();
+	let reader_directory = legacy.try_clone().unwrap();
+	let path = root.path().join(STORE_NAME).join(ARCHIVE_MARKER);
+	let expected = ArchiveMarker {
+		schema: 2,
+		anchor_sha256: binding(),
+	};
+	let raw = serde_json::to_vec(&expected).unwrap();
+	let publication = archive_publication_write().unwrap();
+	let mut file = OpenOptions::new()
+		.write(true)
+		.create_new(true)
+		.mode(0o600)
+		.open(&path)
+		.unwrap();
+	assert_eq!(file.metadata().unwrap().len(), 0);
+	let (started, ready) = mpsc::channel();
+	let (finished, result) = mpsc::channel();
+	let reader = std::thread::spawn(move || {
+		started.send(()).unwrap();
+		finished
+			.send(read_archive_marker(&reader_directory))
+			.unwrap();
+	});
+	ready.recv_timeout(Duration::from_secs(5)).unwrap();
+	assert!(matches!(
+		result.recv_timeout(Duration::from_millis(100)),
+		Err(mpsc::RecvTimeoutError::Timeout)
+	));
+	file.write_all(&raw).unwrap();
+	file.sync_all().unwrap();
+	legacy.sync_all().unwrap();
+	let completed_pin = pin(&path);
+	drop(publication);
+	let observed = result
+		.recv_timeout(Duration::from_secs(5))
+		.unwrap()
+		.unwrap()
+		.unwrap();
+	reader.join().unwrap();
+	assert_eq!(observed.schema, expected.schema);
+	assert_eq!(observed.anchor_sha256, expected.anchor_sha256);
+	assert_eq!(pin(&path), completed_pin);
+}
+
+#[test]
+fn archive_anchor_reader_waits_for_temporary_link_removal() {
+	use std::sync::mpsc;
+	use std::time::Duration;
+
+	let root = private_root();
+	let identity = request(10_000, 1, "host_health");
+	audit(root.path(), &identity);
+	let original = store_original(admit_required(root.path(), &identity));
+	let base = open_root(root.path()).unwrap();
+	let reader_directory = base.try_clone().unwrap();
+	let path = root.path().join(ARCHIVE_ANCHOR);
+	let temporary = root.path().join("fixture-publishing-anchor");
+	let original_pin = pin(&path);
+	let publication = archive_publication_write().unwrap();
+	fs::hard_link(&path, &temporary).unwrap();
+	assert_eq!(path.metadata().unwrap().nlink(), 2);
+	let (started, ready) = mpsc::channel();
+	let (finished, result) = mpsc::channel();
+	let reader = std::thread::spawn(move || {
+		started.send(()).unwrap();
+		finished.send(read_anchor(&reader_directory)).unwrap();
+	});
+	ready.recv_timeout(Duration::from_secs(5)).unwrap();
+	assert!(matches!(
+		result.recv_timeout(Duration::from_millis(100)),
+		Err(mpsc::RecvTimeoutError::Timeout)
+	));
+	fs::remove_file(&temporary).unwrap();
+	base.sync_all().unwrap();
+	drop(publication);
+	let observed = result
+		.recv_timeout(Duration::from_secs(5))
+		.unwrap()
+		.unwrap();
+	reader.join().unwrap();
+	assert_eq!(observed.sha256, digest(&original_pin.5));
+	assert_eq!(
+		serde_json::to_vec(&observed.anchor).unwrap(),
+		original_pin.5
+	);
+	assert_eq!(pin(&path), original_pin);
+	assert_original(root.path(), &identity, &original);
+}
+
+#[test]
+fn incomplete_archive_markers_outside_publication_are_refused_without_repair() {
+	for raw in [b"".as_slice(), b"{invalid-marker".as_slice()] {
+		let root = private_root();
+		let identity = request(10_000, 1, "host_health");
+		audit(root.path(), &identity);
+		store_original(admit_required(root.path(), &identity));
+		let record = record_path(root.path(), &identity);
+		let record_pin = pin(&record);
+		let legacy = open_store(root.path()).unwrap();
+		let expected = read_anchor(&open_root(root.path()).unwrap()).unwrap();
+		let path = root.path().join(STORE_NAME).join(ARCHIVE_MARKER);
+		fs::write(&path, raw).unwrap();
+		let damaged_pin = pin(&path);
+		let next = request(20_000, 1, "host_list");
+		audit(root.path(), &next);
+		assert!(read_archive_marker(&legacy).is_err());
+		assert!(ensure_archive_marker(&legacy, &expected.sha256).is_err());
+		assert!(admit_synchronous_at(root.path(), next.clone(), binding()).is_err());
+		assert!(lookup_at(root.path(), &identity, &binding()).is_err());
+		assert!(!record_path(root.path(), &next).exists());
+		assert_eq!(pin(&path), damaged_pin);
+		assert_eq!(pin(&record), record_pin);
+	}
+}
+
+#[test]
+fn multiply_linked_archive_anchor_outside_publication_is_refused_without_repair() {
+	let root = private_root();
+	let identity = request(10_000, 1, "host_health");
+	audit(root.path(), &identity);
+	store_original(admit_required(root.path(), &identity));
+	let record = record_path(root.path(), &identity);
+	let record_pin = pin(&record);
+	let path = root.path().join(ARCHIVE_ANCHOR);
+	let alias = root.path().join("fixture-unowned-anchor-link");
+	fs::hard_link(&path, &alias).unwrap();
+	let damaged_pin = pin(&path);
+	assert_eq!(damaged_pin.4, 2);
+	let next = request(20_000, 1, "host_list");
+	audit(root.path(), &next);
+	assert!(read_anchor(&open_root(root.path()).unwrap()).is_err());
+	assert!(admit_synchronous_at(root.path(), next.clone(), binding()).is_err());
+	assert!(lookup_at(root.path(), &identity, &binding()).is_err());
+	assert!(!record_path(root.path(), &next).exists());
+	assert_eq!(pin(&path), damaged_pin);
+	assert_eq!(pin(&alias), damaged_pin);
+	assert_eq!(pin(&record), record_pin);
+}
+
+#[test]
 fn concurrent_32_and_64_new_admissions_keep_independent_original_results() {
 	for concurrency in [32, 64] {
 		let root = private_root();

@@ -37,12 +37,67 @@ fn all_tools_expose_the_exact_reviewed_schemas() {
 
 #[test]
 fn embedded_catalog_matches_the_current_hepta_native_profile() {
-	// Complete catalog bytes from Hepta source ea4cc583d7fa88051284376481b76b234685d7f4
-	// and its derived distribution ce9b4f6ce75949e4d9c7b3a9ca02e76ecdd4dc70.
+	// Complete catalog bytes from frozen Hepta source f5451b31978f949a59ff851af21615cab26cc460
+	// and its derived distribution 7cefea36b70420a8e9d69b0c36a6f013335c6f12.
 	assert_eq!(
 		catalog_sha256(),
-		"bc2f7371ba118e25a99b76f4cd81ac99417e061ab4cf21c75f51ebc13efd7b26"
+		"faa057a2318d88a0b4cd296f3eaf315c3a1dbbfd98909dc63c8bfa78a8398e74"
 	);
+}
+
+fn canonical_tool_value(value: &Value) -> Value {
+	match value {
+		Value::Object(fields) => Value::Object(
+			fields
+				.iter()
+				.map(|(name, value)| (name.clone(), canonical_tool_value(value)))
+				.collect::<BTreeMap<_, _>>()
+				.into_iter()
+				.collect(),
+		),
+		Value::Array(values) => Value::Array(values.iter().map(canonical_tool_value).collect()),
+		other => other.clone(),
+	}
+}
+
+fn tool_contract_digest(tools: &[Value]) -> String {
+	let mut tools = tools.to_vec();
+	tools.sort_by(|left, right| {
+		left["name"]
+			.as_str()
+			.unwrap()
+			.cmp(right["name"].as_str().unwrap())
+	});
+	sha256(&serde_json::to_vec(&canonical_tool_value(&Value::Array(tools))).unwrap())
+}
+
+fn deployed_digest_matches_registered_tools(deployed: &Value) -> bool {
+	let source: Value = serde_json::from_slice(CATALOG_BYTES).unwrap();
+	let mut registered = source["tools"].as_array().unwrap().clone();
+	for tool in &mut registered {
+		let title = tool["name"]
+			.as_str()
+			.unwrap()
+			.replace('_', " ")
+			.to_uppercase();
+		assert!(tool
+			.as_object_mut()
+			.unwrap()
+			.insert("title".into(), json!(title))
+			.is_none());
+	}
+	let expected = tool_contract_digest(&registered);
+	assert_eq!(
+		expected,
+		"7272bd1d18578f5b9dcdf1c0b9c3794e4c062af5ec4dac059181dbfdfaebef7a"
+	);
+	let Some(declared) = deployed["tools"].as_array() else {
+		return false;
+	};
+	deployed["schema"] == "hepta-native-tool-contract-v1"
+		&& deployed["tool_count"].as_u64() == Some(TOOLS.len() as u64)
+		&& deployed["catalog_sha256"] == expected
+		&& tool_contract_digest(declared) == expected
 }
 
 #[test]
@@ -52,7 +107,10 @@ fn deployed_catalog_binds_the_actual_embedded_bytes_and_all_eleven_tools() {
 		"../../deploy/contracts/hepta-hia-agent-native-v1.json"
 	))
 	.unwrap();
-	assert_eq!(deployed["catalog_sha256"], catalog_sha256());
+	// The complete source-file hash and the sorted, titled tool-contract hash
+	// intentionally bind different bytes. Verify both against their own authority.
+	assert!(deployed_digest_matches_registered_tools(&deployed));
+	assert_ne!(deployed["catalog_sha256"], catalog_sha256());
 	assert_eq!(deployed["tool_count"], TOOLS.len());
 	let expected: BTreeMap<_, _> = source["tools"]
 		.as_array()
@@ -74,6 +132,47 @@ fn deployed_catalog_binds_the_actual_embedded_bytes_and_all_eleven_tools() {
 		assert_eq!(title, name.replace('_', " ").to_uppercase());
 		assert_eq!(&Value::Object(application), expected[name]);
 	}
+}
+
+#[test]
+fn deployed_catalog_digest_domains_and_rehashed_tool_drift_are_rejected() {
+	let deployed: Value = serde_json::from_str(include_str!(
+		"../../deploy/contracts/hepta-hia-agent-native-v1.json"
+	))
+	.unwrap();
+	for wrong_digest in [
+		catalog_sha256(),
+		sha256(include_bytes!(
+			"../../deploy/contracts/hepta-hia-agent-native-v1.json"
+		)),
+	] {
+		let mut changed = deployed.clone();
+		changed["catalog_sha256"] = json!(wrong_digest);
+		assert!(!deployed_digest_matches_registered_tools(&changed));
+	}
+	for pointer in [
+		"/tools/0/title",
+		"/tools/0/description",
+		"/tools/0/annotations/readOnlyHint",
+		"/tools/0/inputSchema/additionalProperties",
+	] {
+		let mut changed = deployed.clone();
+		let field = changed.pointer_mut(pointer).unwrap();
+		*field = if field.is_boolean() {
+			json!(1)
+		} else {
+			json!("unreviewed drift")
+		};
+		changed["catalog_sha256"] =
+			json!(tool_contract_digest(changed["tools"].as_array().unwrap()));
+		assert!(
+			!deployed_digest_matches_registered_tools(&changed),
+			"{pointer}"
+		);
+	}
+	let mut reversed = deployed.clone();
+	reversed["tools"].as_array_mut().unwrap().reverse();
+	assert!(deployed_digest_matches_registered_tools(&reversed));
 }
 
 #[test]
