@@ -328,6 +328,18 @@ and refusal text, and exercises the 64 KiB field and command-plus-input
 thresholds, nullable bindings, escape expansion and uint64 offsets. The
 fixture never launches the legacy program.
 
+`qualify_owned_delivery.py` joins the schedule, original native observer,
+both projections, completion codec and actual append pump. It takes three
+real observer snapshots in separate processes (running, before the witness,
+and succeeded), with the original poll delay and per-observation deadline.
+A fixture requester sends the frozen event over a private Unix socket and
+exits by SIGTERM while the separate append owner is waiting. Ordinary
+runs cover both pending tokens; the separate `--sync-failure` run uses
+first-`fdatasync` EIO injection as above. The surviving owner resumes the
+same token, never resubmits the event, and a fresh pump appends only a new
+event after inspecting the original bytes. This is a private physical
+fixture, not an installed gateway cancellation or production restart.
+
 These leaf qualifications do not establish installed configuration
 startup, trusted remote lifecycle projection, whole-service installation
 or public activation. The remote owner's original read/status
