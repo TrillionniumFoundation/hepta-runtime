@@ -1,4 +1,4 @@
-name: HIA b622 retained bytes failure transport
+name: HIA b622 normal Git source transport
 
 on:
   push:
@@ -16,132 +16,403 @@ concurrency:
 
 jobs:
   retain:
-    name: Preserve the exact failed archive in bounded transport parts
+    name: Transport exact b9 and deb normal Git objects
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
-      - name: Read the fixed original artifact and verify its complete ZIP
-        env:
-          GH_TOKEN: ${{ github.token }}
+      - name: Fetch normal Git and verify complete source transport
+        id: transport
         run: |
           python3 -I -B - <<'PY'
           from pathlib import Path
+          import gzip
           import hashlib
           import json
           import os
-          import urllib.error
-          import urllib.parse
-          import urllib.request
-
-          class NoRedirect(urllib.request.HTTPRedirectHandler):
-              def redirect_request(self, request, stream, code, message, headers, newurl):
-                  return None
-
-          spec = {
-              "id": 15923690241,
-              "name": "hia-original-diagnostics-0d476425ac7ff264b8522477d96149442db59008-47492141925-1-bytes-attempt-1",
-              "bytes": 1192994073,
-              "sha256": "7c0a0d6ff17d2a60f9cf7b223c4b688c4d1f0b2c0477b33cffc4e32a207b1f98",
-              "run_id": 47492141925,
-              "head_sha": "0d476425ac7ff264b8522477d96149442db59008",
-          }
+          import shutil
+          import signal
+          import subprocess
+          import time
+          
           os.umask(0o077)
-          root = Path(os.environ["RUNNER_TEMP"]) / "b622-bytes-failure-transport"
+          root = Path(os.environ["RUNNER_TEMP"]) / "b622-source-git-transport"
           root.mkdir(mode=0o700)
-          api = "https://api.github.com/repos/TrillionniumFoundation/hepta-runtime/actions/artifacts/" + str(spec["id"])
-          headers = {
-              "Authorization": "Bearer " + os.environ["GH_TOKEN"],
-              "Accept": "application/vnd.github+json",
-              "X-GitHub-Api-Version": "2022-11-28",
+          meta = root / "metadata"
+          parts_dir = root / "parts"
+          meta.mkdir(mode=0o700)
+          parts_dir.mkdir(mode=0o700)
+          repo = root / "repository.git"
+          verify_repo = root / "bundle-verification.git"
+          url = "https://github.com/TrillionniumFoundation/hepta-runtime.git"
+          specs = {
+              "b9": {
+                  "commit": "b9ae25390dae3cd673a4b5dcff6ee293903cc0d3",
+                  "tree": "23751d17cffc7f21f826a5cd267f5a459d310ac5",
+                  "parents": ["2dcbe1498ba2eae36e35b8ee9ea6daf4fa6610b1"],
+              },
+              "deb": {
+                  "commit": "deb98438d2ad2898b0e466381cf81e74a8dc8f3c",
+                  "tree": "3d055d6ceb132d517798b8974ae820c7fc4e68e7",
+                  "parents": [
+                      "ec0a8c42b199d7a5d789b07bbb322ee301222f81",
+                      "11bf3c5de0ecbb1acd2e034c854f2d509ce28632",
+                      "8894beab5dbdf41c0dd94dcd6a8f054bde5b4e6d",
+                      "c2100cf5f87e9842cb245e493ce15f1a06522321",
+                      "b981920f5c4ca7e39c4e0204ed87dee611687051",
+                  ],
+              },
           }
-          with urllib.request.urlopen(urllib.request.Request(api, headers=headers), timeout=60) as stream:
-              actual = json.load(stream)
-          assert actual["id"] == spec["id"] and actual["name"] == spec["name"]
-          assert actual["size_in_bytes"] == spec["bytes"] and not actual["expired"]
-          assert actual["digest"] == "sha256:" + spec["sha256"]
-          assert actual["workflow_run"]["id"] == spec["run_id"]
-          assert actual["workflow_run"]["head_sha"] == spec["head_sha"]
-          opener = urllib.request.build_opener(NoRedirect)
+          env = os.environ.copy()
+          env.update(GIT_TERMINAL_PROMPT="0", LC_ALL="C", LANG="C")
+          report = {
+              "schema": "hia.b622.normal-git-source-transport.v1",
+              "source": url,
+              "expected": specs,
+              "transport_only": True,
+              "source_scripts_or_qualification_executed": False,
+              "git_config_credentials_or_environment_archived": False,
+              "remote_refs_changed": False,
+              "permissions_changed": False,
+              "source_git_transport_verified": False,
+              "commands": [],
+              "components": [],
+              "parts": [],
+          }
+          def save():
+              (meta / "MANIFEST.json").write_text(json.dumps(report, indent=2, sort_keys=True) + "\n")
+          def digest(path):
+              h = hashlib.sha256()
+              size = 0
+              with path.open("rb") as stream:
+                  while data := stream.read(1024 * 1024):
+                      size += len(data)
+                      h.update(data)
+              return {"bytes": size, "sha256": h.hexdigest()}
+          def run(args, *, timeout=120):
+              index = len(report["commands"])
+              stdout_path = meta / ("command-%02d.stdout" % index)
+              stderr_path = meta / ("command-%02d.stderr" % index)
+              row = {"argv": args, "timeout_seconds": timeout}
+              report["commands"].append(row)
+              save()
+              started = time.monotonic()
+              with stdout_path.open("wb") as stdout, stderr_path.open("wb") as stderr:
+                  process = subprocess.Popen(args, env=env, stdout=stdout, stderr=stderr,
+                                             start_new_session=True)
+                  try:
+                      rc = process.wait(timeout=timeout)
+                  except subprocess.TimeoutExpired:
+                      os.killpg(process.pid, signal.SIGKILL)
+                      process.wait()
+                      rc = 124
+                      row["timed_out"] = True
+              row.update(returncode=rc, elapsed_seconds=time.monotonic() - started,
+                         stdout=digest(stdout_path), stderr=digest(stderr_path))
+              save()
+              if rc:
+                  raise RuntimeError("normal Git command %d failed: %d" % (index, rc))
+              return stdout_path.read_bytes()
+          def git(args, *, path=repo, timeout=120):
+              return run(["git", "-C", str(path), *args], timeout=timeout)
+          def verify_identity(path, label, expected):
+              commit = expected["commit"]
+              raw = git(["cat-file", "-p", commit], path=path)
+              headers = raw.split(b"\n\n", 1)[0].splitlines()
+              trees = [line[5:].decode("ascii") for line in headers if line.startswith(b"tree ")]
+              parents = [line[7:].decode("ascii") for line in headers if line.startswith(b"parent ")]
+              if trees != [expected["tree"]] or parents != expected["parents"]:
+                  raise ValueError(label + ": actual normal Git tree or ordered parents differ")
+              if git(["cat-file", "-t", commit], path=path).strip() != b"commit":
+                  raise ValueError(label + ": expected a commit object")
+              return {"commit": commit, "tree": trees[0], "parents": parents,
+                      "raw_commit_bytes": len(raw), "raw_commit_sha256": hashlib.sha256(raw).hexdigest()}
+          def source_inventory(label, expected):
+              raw = git(["ls-tree", "-r", "-z", "--full-tree", expected["commit"]])
+              records = []
+              for item in raw.split(b"\0"):
+                  if not item:
+                      continue
+                  fields, path = item.split(b"\t", 1)
+                  mode, kind, object_id = fields.decode("ascii").split()
+                  name = path.decode("utf-8")
+                  if ".git" in Path(name).parts:
+                      raise ValueError("Git administration path cannot enter source archive")
+                  records.append({"path": name, "mode": mode, "type": kind, "git_object": object_id})
+              target = meta / (label.upper() + "_SOURCE_FILES.json")
+              target.write_text(json.dumps({"commit": expected["commit"], "tree": expected["tree"],
+                                           "files": records}, indent=2, sort_keys=True) + "\n")
+              return {"entries": len(records), "inventory": target.name, **digest(target)}
+          def archive_b9():
+              target = root / "b9-source.tar.gz"
+              stderr_path = meta / "git-archive-b9.stderr"
+              argv = ["git", "-C", str(repo), "archive", "--format=tar", "--prefix=b9/",
+                      specs["b9"]["commit"]]
+              started = time.monotonic()
+              with stderr_path.open("wb") as stderr:
+                  process = subprocess.Popen(argv, env=env, stdout=subprocess.PIPE, stderr=stderr,
+                                             start_new_session=True)
+                  try:
+                      with target.open("wb") as output:
+                          with gzip.GzipFile(filename="", fileobj=output, mode="wb",
+                                             compresslevel=1, mtime=0) as compressed:
+                              shutil.copyfileobj(process.stdout, compressed, 1024 * 1024)
+                      process.stdout.close()
+                      rc = process.wait(timeout=120)
+                  except BaseException:
+                      os.killpg(process.pid, signal.SIGKILL)
+                      process.wait()
+                      raise
+              report["archive"] = {"argv": argv, "returncode": rc,
+                                   "elapsed_seconds": time.monotonic() - started,
+                                   "stderr": digest(stderr_path),
+                                   "source_extracted_or_executed": False}
+              if rc:
+                  raise RuntimeError("normal Git archive failed")
+              return target
           try:
-              opener.open(urllib.request.Request(api + "/zip", headers=headers), timeout=60)
-          except urllib.error.HTTPError as error:
-              assert error.code in (301, 302, 303, 307, 308)
-              download_url = error.headers["Location"]
-          else:
-              raise AssertionError("The original artifact endpoint did not return a download location")
-          assert urllib.parse.urlparse(download_url).scheme == "https"
-          part_limit = 400 * 1024 * 1024
-          total = 0
-          whole = hashlib.sha256()
-          parts = []
-          # Only the first-party API request receives the GitHub token.
-          # The archive is data: no source, test, binary, or member is executed.
-          with urllib.request.urlopen(download_url, timeout=60) as stream:
-              while total < spec["bytes"]:
-                  index = len(parts)
-                  target = root / ("part-%03d.bin" % index)
-                  remaining = min(part_limit, spec["bytes"] - total)
-                  digest = hashlib.sha256()
-                  length = 0
-                  offset = total
-                  with target.open("xb") as writer:
-                      while remaining:
-                          chunk = stream.read(min(1 << 20, remaining))
-                          if not chunk:
-                              raise ValueError("Original archive ended before its declared complete extent")
-                          writer.write(chunk)
-                          whole.update(chunk)
-                          digest.update(chunk)
-                          remaining -= len(chunk)
-                          length += len(chunk)
-                          total += len(chunk)
-                  parts.append({"path": target.name, "offset": offset, "bytes": length,
-                                "sha256": digest.hexdigest()})
-              assert stream.read(1) == b"", "Original archive exceeds its fixed complete extent"
-          assert total == spec["bytes"] and whole.hexdigest() == spec["sha256"]
-          assert len(parts) == 3
-          receipt = {
-              "schema": "hepta.runtime.b622-retained-failure-transport.v1",
-              "status": "EXACT_ORIGINAL_ZIP_TRANSPORTED",
-              "artifact": spec,
-              "actual_zip": {"bytes": total, "sha256": whole.hexdigest()},
-              "parts": parts,
-              "original_failure_reclassified_as_pass": False,
-              "native_or_rust_executed": False,
-              "repository_or_original_artifact_changed": False,
-          }
-          (root / "TRANSPORT.json").write_text(json.dumps(receipt, sort_keys=True, indent=2) + "\n")
-          print(json.dumps(receipt, sort_keys=True), flush=True)
+              report["phase"] = "normal_git_fetch"
+              save()
+              run(["git", "init", "--bare", str(repo)])
+              git(["fetch", "--no-tags", "--no-write-fetch-head", "--no-recurse-submodules",
+                   url, specs["deb"]["commit"], specs["b9"]["commit"]], timeout=600)
+              if (repo / "shallow").exists() or (repo / "objects/info/alternates").exists():
+                  raise ValueError("transport requires complete normal Git, without shallow or alternate objects")
+              report["normal_git_identities"] = {
+                  label: verify_identity(repo, label, spec) for label, spec in specs.items()
+              }
+              git(["merge-base", "--is-ancestor", specs["b9"]["commit"], specs["deb"]["commit"]])
+              for label, spec in specs.items():
+                  git(["update-ref", "refs/heads/transport-" + label, spec["commit"]])
+              git(["fsck", "--full", "--no-dangling"], timeout=180)
+              report["source_inventories"] = {
+                  label: source_inventory(label, spec) for label, spec in specs.items()
+              }
+              report["phase"] = "complete_git_bundle"
+              save()
+              bundle = root / "runtime-b9-and-deb-complete.bundle"
+              refs = ["refs/heads/transport-b9", "refs/heads/transport-deb"]
+              git(["bundle", "create", str(bundle), *refs], timeout=240)
+              header = []
+              with bundle.open("rb") as stream:
+                  while True:
+                      line = stream.readline()
+                      if not line or line == b"\n":
+                          break
+                      header.append(line.decode("ascii").rstrip("\n"))
+                      if len(header) > 32:
+                          raise ValueError("unexpected bundle header")
+              if any(line.startswith("-") for line in header):
+                  raise ValueError("complete transport bundle must have no external prerequisite")
+              actual_refs = git(["bundle", "list-heads", str(bundle)]).decode().splitlines()
+              wanted_refs = [specs[label]["commit"] + " refs/heads/transport-" + label
+                             for label in specs]
+              if sorted(actual_refs) != sorted(wanted_refs):
+                  raise ValueError("normal Git bundle heads differ")
+              run(["git", "init", "--bare", str(verify_repo)])
+              git(["bundle", "verify", str(bundle)], path=verify_repo, timeout=180)
+              git(["bundle", "unbundle", str(bundle)], path=verify_repo, timeout=240)
+              for label, spec in specs.items():
+                  git(["update-ref", "refs/heads/transport-" + label, spec["commit"]], path=verify_repo)
+              git(["fsck", "--full", "--no-dangling"], path=verify_repo, timeout=180)
+              report["independent_unbundle_identities"] = {
+                  label: verify_identity(verify_repo, label, spec) for label, spec in specs.items()
+              }
+              if report["independent_unbundle_identities"] != report["normal_git_identities"]:
+                  raise ValueError("normal unbundle changed source identity")
+              report["bundle"] = {"header": header, "heads": actual_refs,
+                                  "external_prerequisites": [], "verified_in_empty_repository": True}
+              report["phase"] = "source_archive_and_transport_parts"
+              save()
+              archive = archive_b9()
+              part_size = 256 * 1024 * 1024
+              for component in [bundle, archive]:
+                  whole = digest(component)
+                  first = len(report["parts"])
+                  reconstructed = hashlib.sha256()
+                  total = 0
+                  with component.open("rb") as source:
+                      ordinal = 0
+                      while data := source.read(part_size):
+                          index = len(report["parts"])
+                          if index >= 16:
+                              raise ValueError("transport exceeds the fixed sixteen 256 MiB artifact parts")
+                          name = "payload-%02d.bin" % index
+                          target = parts_dir / name
+                          target.write_bytes(data)
+                          pin = digest(target)
+                          if pin != {"bytes": len(data), "sha256": hashlib.sha256(data).hexdigest()}:
+                              raise ValueError("transport part readback differs")
+                          reconstructed.update(data)
+                          total += len(data)
+                          report["parts"].append({"file": name, "index": index,
+                                                  "component": component.name, "ordinal": ordinal, **pin})
+                          ordinal += 1
+                  if {"bytes": total, "sha256": reconstructed.hexdigest()} != whole:
+                      raise ValueError("transport parts do not reconstruct the exact component")
+                  report["components"].append({"file": component.name, **whole,
+                                                "part_indexes": list(range(first, len(report["parts"])))})
+              report["source_git_transport_verified"] = True
+              report["phase"] = "complete"
+              save()
+              with open(os.environ["GITHUB_OUTPUT"], "a") as output:
+                  output.write("parts=%d\n" % len(report["parts"]))
+              print(json.dumps({"transport_verified": True, "parts": len(report["parts"]),
+                                "expected": specs, "qualification_executed": False}, sort_keys=True))
+          except BaseException as error:
+              report["error"] = {"type": type(error).__name__, "message": str(error)}
+              save()
+              raise
           PY
-      - name: Retain exact archive part zero
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
-        with:
-          name: b622-bytes-original-15923690241-part-000
-          path: ${{ runner.temp }}/b622-bytes-failure-transport/part-000.bin
-          if-no-files-found: error
-          compression-level: 0
-          retention-days: 14
-      - name: Retain exact archive part one
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
-        with:
-          name: b622-bytes-original-15923690241-part-001
-          path: ${{ runner.temp }}/b622-bytes-failure-transport/part-001.bin
-          if-no-files-found: error
-          compression-level: 0
-          retention-days: 14
-      - name: Retain exact archive part two
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
-        with:
-          name: b622-bytes-original-15923690241-part-002
-          path: ${{ runner.temp }}/b622-bytes-failure-transport/part-002.bin
-          if-no-files-found: error
-          compression-level: 0
-          retention-days: 14
-      - name: Retain complete original-to-part custody
+      - name: Preserve source identities and transport manifest
         if: always()
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        uses: actions/upload-artifact@v4
         with:
-          name: b622-bytes-original-15923690241-transport
-          path: ${{ runner.temp }}/b622-bytes-failure-transport/TRANSPORT.json
+          name: hia-b622-source-git-transport-${{ github.run_id }}-manifest
+          path: ${{ runner.temp }}/b622-source-git-transport/metadata/
           if-no-files-found: error
-          retention-days: 14
+          compression-level: 6
+          retention-days: 30
+      - name: Preserve exact transport part 00
+        if: ${{ always() && steps.transport.outcome == 'success' && steps.transport.outputs.parts > 0 }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: hia-b622-source-git-transport-${{ github.run_id }}-part-00
+          path: ${{ runner.temp }}/b622-source-git-transport/parts/payload-00.bin
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 30
+      - name: Preserve exact transport part 01
+        if: ${{ always() && steps.transport.outcome == 'success' && steps.transport.outputs.parts > 1 }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: hia-b622-source-git-transport-${{ github.run_id }}-part-01
+          path: ${{ runner.temp }}/b622-source-git-transport/parts/payload-01.bin
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 30
+      - name: Preserve exact transport part 02
+        if: ${{ always() && steps.transport.outcome == 'success' && steps.transport.outputs.parts > 2 }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: hia-b622-source-git-transport-${{ github.run_id }}-part-02
+          path: ${{ runner.temp }}/b622-source-git-transport/parts/payload-02.bin
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 30
+      - name: Preserve exact transport part 03
+        if: ${{ always() && steps.transport.outcome == 'success' && steps.transport.outputs.parts > 3 }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: hia-b622-source-git-transport-${{ github.run_id }}-part-03
+          path: ${{ runner.temp }}/b622-source-git-transport/parts/payload-03.bin
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 30
+      - name: Preserve exact transport part 04
+        if: ${{ always() && steps.transport.outcome == 'success' && steps.transport.outputs.parts > 4 }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: hia-b622-source-git-transport-${{ github.run_id }}-part-04
+          path: ${{ runner.temp }}/b622-source-git-transport/parts/payload-04.bin
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 30
+      - name: Preserve exact transport part 05
+        if: ${{ always() && steps.transport.outcome == 'success' && steps.transport.outputs.parts > 5 }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: hia-b622-source-git-transport-${{ github.run_id }}-part-05
+          path: ${{ runner.temp }}/b622-source-git-transport/parts/payload-05.bin
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 30
+      - name: Preserve exact transport part 06
+        if: ${{ always() && steps.transport.outcome == 'success' && steps.transport.outputs.parts > 6 }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: hia-b622-source-git-transport-${{ github.run_id }}-part-06
+          path: ${{ runner.temp }}/b622-source-git-transport/parts/payload-06.bin
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 30
+      - name: Preserve exact transport part 07
+        if: ${{ always() && steps.transport.outcome == 'success' && steps.transport.outputs.parts > 7 }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: hia-b622-source-git-transport-${{ github.run_id }}-part-07
+          path: ${{ runner.temp }}/b622-source-git-transport/parts/payload-07.bin
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 30
+      - name: Preserve exact transport part 08
+        if: ${{ always() && steps.transport.outcome == 'success' && steps.transport.outputs.parts > 8 }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: hia-b622-source-git-transport-${{ github.run_id }}-part-08
+          path: ${{ runner.temp }}/b622-source-git-transport/parts/payload-08.bin
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 30
+      - name: Preserve exact transport part 09
+        if: ${{ always() && steps.transport.outcome == 'success' && steps.transport.outputs.parts > 9 }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: hia-b622-source-git-transport-${{ github.run_id }}-part-09
+          path: ${{ runner.temp }}/b622-source-git-transport/parts/payload-09.bin
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 30
+      - name: Preserve exact transport part 10
+        if: ${{ always() && steps.transport.outcome == 'success' && steps.transport.outputs.parts > 10 }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: hia-b622-source-git-transport-${{ github.run_id }}-part-10
+          path: ${{ runner.temp }}/b622-source-git-transport/parts/payload-10.bin
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 30
+      - name: Preserve exact transport part 11
+        if: ${{ always() && steps.transport.outcome == 'success' && steps.transport.outputs.parts > 11 }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: hia-b622-source-git-transport-${{ github.run_id }}-part-11
+          path: ${{ runner.temp }}/b622-source-git-transport/parts/payload-11.bin
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 30
+      - name: Preserve exact transport part 12
+        if: ${{ always() && steps.transport.outcome == 'success' && steps.transport.outputs.parts > 12 }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: hia-b622-source-git-transport-${{ github.run_id }}-part-12
+          path: ${{ runner.temp }}/b622-source-git-transport/parts/payload-12.bin
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 30
+      - name: Preserve exact transport part 13
+        if: ${{ always() && steps.transport.outcome == 'success' && steps.transport.outputs.parts > 13 }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: hia-b622-source-git-transport-${{ github.run_id }}-part-13
+          path: ${{ runner.temp }}/b622-source-git-transport/parts/payload-13.bin
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 30
+      - name: Preserve exact transport part 14
+        if: ${{ always() && steps.transport.outcome == 'success' && steps.transport.outputs.parts > 14 }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: hia-b622-source-git-transport-${{ github.run_id }}-part-14
+          path: ${{ runner.temp }}/b622-source-git-transport/parts/payload-14.bin
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 30
+      - name: Preserve exact transport part 15
+        if: ${{ always() && steps.transport.outcome == 'success' && steps.transport.outputs.parts > 15 }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: hia-b622-source-git-transport-${{ github.run_id }}-part-15
+          path: ${{ runner.temp }}/b622-source-git-transport/parts/payload-15.bin
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 30
