@@ -1,3 +1,4 @@
+// Copyright 2026 Muvon Un Limited
 // Copyright 2026 TrillionniumFoundation
 //
 // Licensed under the Apache License, Version 2.0 (the "License");
@@ -15,6 +16,51 @@
 //! File-descriptor admission and traversal regression tests.
 
 use super::*;
+
+#[test]
+#[cfg(target_os = "linux")]
+fn equal_metadata_does_not_authenticate_changed_shared_mapping_bytes() {
+	use std::os::fd::{AsRawFd, FromRawFd};
+	use std::os::unix::fs::FileExt;
+
+	let fd = unsafe { libc::memfd_create(c"rea-metadata-boundary".as_ptr(), libc::MFD_CLOEXEC) };
+	assert!(fd >= 0, "create owned memory file");
+	let file = unsafe { std::fs::File::from_raw_fd(fd) };
+	file.set_len(1).unwrap();
+	let address = unsafe {
+		libc::mmap(
+			std::ptr::null_mut(),
+			1,
+			libc::PROT_READ | libc::PROT_WRITE,
+			libc::MAP_SHARED,
+			file.as_raw_fd(),
+			0,
+		)
+	};
+	assert_ne!(address, libc::MAP_FAILED);
+	struct Mapping(*mut libc::c_void);
+	impl Drop for Mapping {
+		fn drop(&mut self) {
+			assert_eq!(unsafe { libc::munmap(self.0, 1) }, 0);
+		}
+	}
+	let mapping = Mapping(address);
+	// Dirty the shared page before taking the baseline. A subsequent store to
+	// this already writable memory page does not require a filesystem write.
+	unsafe { std::ptr::write_volatile(mapping.0.cast::<u8>(), b'A') };
+	let mut original = [0_u8; 1];
+	assert_eq!(file.read_at(&mut original, 0).unwrap(), 1);
+	let before = file.metadata().unwrap();
+	unsafe { std::ptr::write_volatile(mapping.0.cast::<u8>(), b'B') };
+	let after = file.metadata().unwrap();
+	let mut changed = [0_u8; 1];
+	assert_eq!(file.read_at(&mut changed, 0).unwrap(), 1);
+	assert_eq!(original, [b'A']);
+	assert_eq!(changed, [b'B']);
+	// Success here is only an equality check on metadata. It must not be
+	// interpreted as a claim that the actual descriptor bytes stayed equal.
+	assert!(ensure_unchanged(&before, &after).is_ok());
+}
 
 #[tokio::test]
 #[cfg(unix)]

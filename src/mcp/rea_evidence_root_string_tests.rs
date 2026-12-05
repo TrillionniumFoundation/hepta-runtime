@@ -467,6 +467,7 @@ fn no_root_candidate_survives_real_descriptor_or_named_source_changes() {
 		let directory = tempfile::tempdir().unwrap();
 		let path = directory.path().join("mutated.json");
 		std::fs::write(&path, br#""\uD800""#).unwrap();
+		super::tests::establish_distinct_initial_mtime(&path);
 		let stop = CancellationToken::new();
 		let roots = [directory.path().to_owned()];
 		let (mut file, before) = open_confined(&path, &roots, &stop).unwrap();
@@ -502,6 +503,74 @@ fn no_root_candidate_survives_real_descriptor_or_named_source_changes() {
 			"{change}"
 		);
 	}
+}
+
+#[test]
+fn complete_read_fence_rejects_different_actual_descriptor_passes() {
+	let directory = tempfile::tempdir().unwrap();
+	let path = directory.path().join("two-passes.json");
+	let original = br#""\uD800""#;
+	let replacement = br#""\uDC00""#;
+	std::fs::write(&path, original).unwrap();
+	let mut file = std::fs::File::open(&path).unwrap();
+	let first = Rc::new(RefCell::new(State::new(
+		CancellationToken::new(),
+		NativeJsonLimits::default(),
+		true,
+	)));
+	{
+		let mut reader =
+			CheckedReader::new(&mut file, original.len() as u64, Rc::clone(&first), false);
+		io::copy(&mut reader, &mut io::sink()).unwrap();
+	}
+	let first_digest = first.borrow().digest();
+	assert!(first.borrow().eof);
+	assert_eq!(first_digest, digest(original));
+	std::fs::write(&path, replacement).unwrap();
+	file.seek(SeekFrom::Start(0)).unwrap();
+	let second = Rc::new(RefCell::new(State::new(
+		CancellationToken::new(),
+		NativeJsonLimits::default(),
+		true,
+	)));
+	assert!(matches!(
+		parse_reader(&mut file, replacement.len() as u64, Rc::clone(&second)),
+		Err(FileReadError::NativeProfileGap { .. })
+	));
+	let second = second.borrow();
+	let replacement_digest = digest(replacement);
+	assert!(second.eof);
+	assert_eq!(second.input_bytes, replacement.len() as u64);
+	assert_eq!(second.digest(), replacement_digest);
+	assert!(
+		ensure_complete_read(&second, replacement.len() as u64, Some(&replacement_digest),).is_ok()
+	);
+	assert!(matches!(
+		ensure_complete_read(&second, replacement.len() as u64, Some(&first_digest)),
+		Err(FileReadError::File {
+			errno: Some(libc::ESTALE),
+			..
+		})
+	));
+}
+
+#[test]
+fn consistent_new_source_reads_bind_only_the_actual_replacement_bytes() {
+	let directory = tempfile::tempdir().unwrap();
+	let path = directory.path().join("new-source.json");
+	let original = br#""\uD800""#;
+	let replacement = br#""\uDC00""#;
+	std::fs::write(&path, original).unwrap();
+	std::fs::write(&path, replacement).unwrap();
+	let Err(FileReadError::RootString(proof)) =
+		load(&path, directory.path(), NativeJsonLimits::default())
+	else {
+		panic!("complete replacement root-string evidence required");
+	};
+	assert_eq!(proof.selected_path, path.to_str().unwrap());
+	assert_eq!(proof.input_bytes, replacement.len() as u64);
+	assert_eq!(proof.sha256, digest(replacement));
+	assert_ne!(proof.sha256, digest(original));
 }
 
 #[test]

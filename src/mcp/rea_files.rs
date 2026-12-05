@@ -23,9 +23,11 @@ use std::path::{Path, PathBuf};
 use tokio::io::AsyncReadExt;
 
 /// Compare two snapshots of the *same open descriptor*, not path lookups.
-/// This detects ordinary concurrent truncation, append, in-place writes and
-/// metadata substitution. A malicious same-UID writer with enough control to
-/// restore metadata or race both snapshots remains outside this guarantee.
+/// Reject only differences visible in these metadata fields. Equal metadata
+/// does not authenticate content: even ordinary same-size writes can share
+/// mtime/ctime values, and writes through an existing shared mapping may not
+/// update them. Callers requiring byte identity must bind the actual bytes;
+/// this comparison alone does not establish an immutable or atomic snapshot.
 #[cfg(unix)]
 pub(super) fn ensure_unchanged(
 	before: &std::fs::Metadata,
@@ -175,9 +177,10 @@ fn open_beneath_root(_path: &Path, _roots: &[PathBuf]) -> Result<std::fs::File> 
 }
 
 /// Read one chosen fd, limiting bytes even when the underlying file grows.
-/// A same-descriptor metadata snapshot also rejects ordinary concurrent writes.
-/// A privileged writer restoring metadata or racing the snapshots remains an
-/// explicit open limitation; the returned hash binds only the captured bytes.
+/// The same-descriptor metadata fence rejects observed metadata changes, not
+/// every content change. Same-size writes can preserve all compared fields.
+/// The returned bytes are the actual read stream, not an authenticated or
+/// necessarily atomic file snapshot; any caller digest binds that stream only.
 pub async fn read_bounded(path: &Path, roots: &[PathBuf], max_bytes: u64) -> Result<Vec<u8>> {
 	read_bounded_impl(path, roots, max_bytes, false).await
 }
