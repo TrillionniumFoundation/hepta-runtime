@@ -8,6 +8,33 @@ schema; it cannot replace either Runtime tool. The existing Hepta
 
 ## Private call sequence
 
+The private `observation_preflight` continuation now owns steps 1–3 and
+prepares the wire plan in step 4. It receives `PJOGQ001`, u64 kind,
+installed pooling selection, raw argument extent, and a zero word, then
+the argument bytes. This is not a public endpoint. The existing native
+Value child canonicalizes those bytes before the typed child sees them.
+Typed diagnostics are returned without the RMCP prefix; the public
+formatter will add the prefix once.
+
+The continuation gets the trusted state root from configuration operation 6
+after validating the job ID. It only asks the directory owner to prepare
+that root's `jobs` directory, then opens the exact bound filename through
+the existing record I/O owner. The filesystem failure around the record
+itself is reported with the original `load_record` context. The
+directory owner's failure remains separate. After record projection,
+operation 16 is read once; both stored-host queries use that one frozen
+snapshot and the stored name. Neither the caller's host nor a path field
+can select the configuration or registry.
+
+The result is `PJOGR001` followed by seven u64s: outcome (0 ready,
+1 business diagnostic, 2 typed diagnostic), kind, and five byte extents.
+The spans are the wire plan or diagnostic, typed parameters, projected
+record, configured host profile, and (native routes only) configured five
+role pins. This is a plan, not an installed release admission or transport
+effect. The request owner validates each child reply against the current
+sequence. A cancellation ends the preflight, and growth may not replay
+directory preparation or record I/O.
+
 The gateway must run these stages in order. None of these plans grants a
 connector permission or authorizes a launch:
 
@@ -372,6 +399,14 @@ compiler admission for the new parser and binding and the original parser,
 record projection and legacy codec. It compares typed bytes and the resulting
 direct/pooled legacy wire against the original implementations without
 registering the observation routes.
+
+Run `author_observation_preflight.py` to generate the continuation and
+import receipt, then compile it and its current children with the declared
+compiler. `qualify_preflight.py` exercises the actual canonicalizer,
+parameter and binding images, native configuration arena and host
+projection, and physical native record I/O. The test uses fixture
+configuration-operation and directory-owner adapters; their production
+activation is not established by those cases.
 
 ## Reproduction
 
