@@ -228,8 +228,8 @@ class CurrentWorkspacePairControls(unittest.TestCase):
     def test_exact_f3_external_pair_is_preserved(self):
         value = self.valid()
         self.assertEqual(q.pair_contract(q.encoded(value)), value)
-        self.assertEqual(q.SOURCE_F, ("87a3cdc42a8dcefefa2f2ccfb1ed28b7126f5cb2",
-                                    "44d1bb1819ee4655756edbfec3c11e6885897c8a"))
+        self.assertEqual(q.SOURCE_F, ("9aee93004823d66220334aa0157922eaa1ef8226",
+                                    "ed9a0bd801cce6457a94916478af751d33b2fd56"))
 
     def test_any_two_commit_labels_equal_are_rejected(self):
         for first, second in (("source", "distribution"), ("source", "runtime"),

@@ -6,7 +6,7 @@ name: Current scoped Rust, native MCP and installed workspace artifact qualifica
 on:
   push:
     branches:
-      - evidence/hia-current-source-root-common-20261205-b1359-v2
+      - evidence/hia-current-source-root-common-20261205-b1359-v3
   workflow_dispatch:
   workflow_call:
     inputs:
@@ -495,9 +495,9 @@ jobs:
           assert source_tuple["schema"] == "hepta.runtime.common-native-source-tuple.v2"
           assert selected["distribution_profile"] == "committed-seven-roots-thirteen-delivery-v1"
           assert (source["commit"], source["tree"]) == (
-              "87a3cdc42a8dcefefa2f2ccfb1ed28b7126f5cb2", "44d1bb1819ee4655756edbfec3c11e6885897c8a")
+              "9aee93004823d66220334aa0157922eaa1ef8226", "ed9a0bd801cce6457a94916478af751d33b2fd56")
           assert (distribution["commit"], distribution["tree"], distribution["parent"]) == (
-              "c86e82fc60fc5d9676541b012d08cf9b8cfc761d", "260d666109eba89507c12b5a8b4a8eb923852a7e", source["commit"])
+              "e730a4679dadbeacb78f6f651295a9bcc801d74a", "3e30c475045f9c4f5fb5a94913c21e2bced49361", source["commit"])
           assert source["catalog_sha256"] == "bc2f7371ba118e25a99b76f4cd81ac99417e061ab4cf21c75f51ebc13efd7b26"
           tree = subprocess.check_output(
               ["git", "--no-replace-objects", "rev-parse", expected + "^{tree}"], text=True).strip()
@@ -522,7 +522,7 @@ jobs:
           parent = common / "native/acceptance/report.json"
           parent_raw = parent.read_bytes()
           observer = committed("tests/hia_current_installed_workspace_toolchain.py")
-          assert hashlib.sha256(observer).hexdigest() == "811f1da2cca7cf5b723a9f2bfad8f51e4188476bc1aa6f8d372f3380b10fab63"
+          assert hashlib.sha256(observer).hexdigest() == "78db055219fd299c5cf55d6103db9270a447d7e288084df6c254a716f4014403"
           record = {"pair_sha256": hashlib.sha256(raw).hexdigest(),
               "parent_sha256": hashlib.sha256(parent_raw).hexdigest(),
               "observer_sha256": hashlib.sha256(observer).hexdigest()}

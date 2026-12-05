@@ -10,7 +10,7 @@ tests can execute. Complete Runtime Git metadata is recorded separately; no
 whole Runtime worktree observation is claimed.
 
 This separate profile binds the normal setup's compiler and shared-linker
-bytes to the same installed package. Its source F is the exact reviewed 87a3cdc42a8d
+bytes to the same installed package. Its source F is the exact reviewed 9aee93004823
 commit. After all original 45 methods, one separate native artifact case spends
 only this same owner\'s remaining interval; its 26 original command receipts and
 the complete caller terminal readback are both required. The caller must freeze an external full-byte pair contract naming the
@@ -44,10 +44,10 @@ import unittest
 
 
 SCHEMA = "hepta.runtime.current-installed-workspace-native-artifact.v1"
-PROFILE = "current-87a3cdc42a8d-installed-workspace-native-artifact-scoped-runtime-v1"
+PROFILE = "current-9aee93004823-installed-workspace-native-artifact-scoped-runtime-v1"
 PAIR_SCHEMA = "hepta.runtime.installed-workspace-pair.v1"
 DISTRIBUTION_PROFILE = "committed-seven-roots-thirteen-delivery-v1"
-SOURCE_F = ("87a3cdc42a8dcefefa2f2ccfb1ed28b7126f5cb2", "44d1bb1819ee4655756edbfec3c11e6885897c8a")
+SOURCE_F = ("9aee93004823d66220334aa0157922eaa1ef8226", "ed9a0bd801cce6457a94916478af751d33b2fd56")
 CATALOG_SHA256 = "bc2f7371ba118e25a99b76f4cd81ac99417e061ab4cf21c75f51ebc13efd7b26"
 AGGREGATE_SECONDS = 1800
 CLEANUP_SECONDS = 3
