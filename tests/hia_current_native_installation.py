@@ -24,6 +24,18 @@ FROZEN_SHA256 = "bdbe61b7f7a5c427d0cef140582a9e6c04b857031909d3086d4fe6757301abe
 LABEL = "native-worker-install"
 
 
+def load_receipt_profile():
+    path = Path(__file__).with_name("hia_current_native_receipt_profile.py")
+    raw = path.read_bytes()
+    spec = importlib.util.spec_from_file_location("hia_current_native_receipt_profile", path)
+    module = importlib.util.module_from_spec(spec)
+    exec(compile(raw, str(path), "exec", dont_inherit=True), module.__dict__)
+    return module
+
+
+receipts = load_receipt_profile()
+
+
 def require(value, message):
     if not value:
         raise ValueError(message)
@@ -59,6 +71,7 @@ def load_profile(public, source, commit):
     module = importlib.util.module_from_spec(spec)
     # Execute the admitted source buffer; -B alone does not prohibit pyc reads.
     exec(compile(raw, str(source / READER), "exec", dont_inherit=True), module.__dict__)
+    receipts.admit_profile(module, public=public, source=source, commit=commit, git_reader=git_bytes)
     return module, pin(raw)
 
 
@@ -90,8 +103,12 @@ def verify_command(row, expected_argv, stdout, stderr):
 def mode8_image_identity(raw, *, current, frozen, package_sha256):
     """Select the dynamic expected digest from unchanged producer bytes only."""
     value = current.strict_json(raw)
-    require(type(value) is dict and not ({"schema", "installed", "source_attested"} & set(value)),
-            "native mode-8 stdout acquired synthetic wrapper fields")
+    generation = receipts.selected(current)
+    if generation is None:
+        require(type(value) is dict and not ({"schema", "installed", "source_attested"} & set(value)),
+                "native mode-8 stdout acquired synthetic wrapper fields")
+    else:
+        receipts.project_original_fields(value)
     require(value.get("package_sha256") == package_sha256
             and current.is_pin(value.get("native_worker_executable_sha256")),
             "native mode-8 stdout selected another package or omitted its Worker digest")
@@ -105,7 +122,12 @@ def mode8_image_identity(raw, *, current, frozen, package_sha256):
         observation.update(accepted=False, error={"type": type(exc).__name__, "message": str(exc)})
     else:
         observation.update(accepted=True)
-    require(observation["accepted"] is False, "historical wrapper reader unexpectedly admitted native mode-8")
+    if generation is None:
+        require(observation["accepted"] is False, "historical wrapper reader unexpectedly admitted native mode-8")
+    else:
+        require(observation["accepted"] is True, "historical reader rejected the complete native receipt")
+        observation["native_receipt_generation"] = receipts.proof(current)
+        generation.recheck()
     return value, value["native_worker_executable_sha256"], observation
 
 
@@ -290,6 +312,7 @@ def admit_installation(*, acceptance, acceptance_output, runtime, source, public
     # It is stable when a successor legitimately imports additional modules.
     python_inputs = common.source_import_inventory(source)
     cold.unchanged()
+    receipts.recheck(current)
     require(public.ordinary(stdout_path, 262144) == stdout
             and public.ordinary(command_path, 4 << 20) == command_raw
             and public.ordinary(trace_path, 64 << 20) == trace_raw,
@@ -311,6 +334,9 @@ def admit_installation(*, acceptance, acceptance_output, runtime, source, public
         "runtime_import_inventory": common.source_import_inventory(runtime),
         "hepta_import_inventory": common.source_import_inventory(source),
         "public_calls_qualified_by_this_reader": False}
+    generation = receipts.proof(current)
+    if generation is not None:
+        result["native_receipt_generation"] = generation
     if expected is not None:
         require(type(expected) is dict and expected.get("schema") == SCHEMA
                 and exact(result, expected), "original current mode-8 installation authority changed")
@@ -323,10 +349,12 @@ def bind_runtime_config(*, admission, runtime_config, source, public):
     current, reader_pin = load_profile(public, source, sources["hepta"]["commit"])
     require(exact(reader_pin, {key: admission["reader"][key] for key in ("bytes", "sha256")}),
             "successor selected another current reader")
+    require(exact(receipts.proof(current), admission.get("native_receipt_generation")),
+            "successor selected another native receipt generation")
     installed = admission["installed_profile"]
     raw = public.ordinary(runtime_config, 64 << 20, mode=0o600)
     installation = Path(admission["native_stdout"]["path"]).parent / "private/native-installation"
-    return current.bind_installed_profile(
+    result = current.bind_installed_profile(
         release=Path(admission["installer"]["path"]).parent, source=source, installation=installation,
         expected_source_head=sources["hepta"]["commit"], expected_source_tree=sources["hepta"]["tree"],
         expected_profile_sha256=installed["profile"]["sha256"], runtime_config=runtime_config,
@@ -338,3 +366,5 @@ def bind_runtime_config(*, admission, runtime_config, source, public):
         expected_worker_install_receipt_sha256=admission["native_stdout"]["sha256"],
         expected_package_sha256=admission["package"]["sha256"],
         expected_worker_entry_sha256=admission["worker_image_authority"]["expected_sha256"])
+    receipts.recheck(current)
+    return result

@@ -848,6 +848,8 @@ def main(argv=None):
         parser.add_argument("--" + name, type=Path, required=True)
     for name in ("expected-runtime-source", "expected-hepta-source", "parent-report-sha256", "model"):
         parser.add_argument("--" + name, required=True)
+    parser.add_argument("--service-profile", choices=("original-14", "job-control-v1"),
+                        default="original-14")
     args = parser.parse_args(argv)
     require(sys.platform == "linux" and os.uname().machine == "x86_64" and os.geteuid() != 0,
             "fresh native Agent requires the selected non-root Linux x86-64 machine")
@@ -879,6 +881,7 @@ def main(argv=None):
               "commands": [], "transport_sessions": []}
     captured = {}
     common = consumer = public = campaign = lifecycle = None
+    service_profiles = service_admission = None
     config = binding = installation = target = transport = None
     control_sequence = 0
     started = time.monotonic_ns()
@@ -892,6 +895,8 @@ def main(argv=None):
         report["elapsed_ns"] = time.monotonic_ns() - started
         save(output / "report.json", report)
     def unchanged():
+        if service_admission is not None:
+            service_profiles.recheck(service_admission)
         for path, raw in captured.items():
             require(ordinary(path, max(1, len(raw))) == raw, "physical input changed: " + str(path))
         if common is not None and "sources" in report:
@@ -1008,6 +1013,8 @@ def main(argv=None):
         campaign = load_runtime(runtime, "hia_current_native_campaign.py", args.expected_runtime_source)
         lifecycle = load_runtime(runtime, "hia_current_native_lifecycle.py", args.expected_runtime_source)
         mode8 = load_runtime(runtime, "hia_current_native_installation.py", args.expected_runtime_source)
+        if args.service_profile != "original-14":
+            service_profiles = load_runtime(runtime, "hia_current_native_service_profile.py", args.expected_runtime_source)
         report["sources"] = {"runtime": common.source_identity(runtime, args.expected_runtime_source),
                              "hepta": common.source_identity(source, args.expected_hepta_source)}
         report["source_imports"] = common.prepare_source_imports([source, runtime], private / "import-cache")
@@ -1024,7 +1031,7 @@ def main(argv=None):
                                           args.expected_runtime_source, args.expected_hepta_source)
         catalog_raw = keep(source / "docs/HIA_AGENT_NATIVE_TOOL_CATALOG.json", 1 << 20)
         catalog_sha = pin(catalog_raw)["sha256"]
-        campaign.acceptance_parent(parent, report["sources"], catalog_sha)
+        campaign.acceptance_parent(parent, report["sources"], catalog_sha, args.service_profile)
         selected_pin = campaign.candidate(strict_json(keep(runtime / campaign.PIN_PATH, 1 << 20)))
         require(selected_pin["commit"] == args.expected_hepta_source, "common candidate selected another source")
         report["catalogs"] = campaign.catalogs(selected_pin, catalog_raw,
@@ -1051,6 +1058,12 @@ def main(argv=None):
         installation = parent_path.parent / "private/native-installation"
         _, original_config, manifest, binding = public.installed_binding(installation, base, catalog_raw)
         require(binding == parent["installed_binding"], "actual nineteen-role installation changed")
+        if service_profiles is not None:
+            service_admission = service_profiles.admit(profile=args.service_profile, selected=selected,
+                source=source, manifest=manifest, binding=binding)
+            require(service_admission == parent.get("native_service_selection"),
+                    "Agent did not select the parent's complete versioned service")
+            report["native_service_selection"] = service_admission
         for name, expected in binding["roles"].items():
             require(pin(keep(Path(binding["controller_directory"]) / name, 2 << 20)) == expected,
                     "installed controller role differs")
@@ -1077,7 +1090,8 @@ def main(argv=None):
         environment = {key: value for key, value in common.clean_environment().items()
             if not key.startswith(("HIA_LOCAL_MCP_", "HEPTA_RUNTIME_WORKER_", "HEPTA_EFFECT_OWNER_"))}
         environment["PYTHONDONTWRITEBYTECODE"] = "1"
-        service = depot / "hia-mcp-service"
+        service = depot / ("hia-mcp-service" if service_admission is None
+                           else service_admission["selected_executable"])
         command = [str(service), str(config_path), pin(config_raw)["sha256"],
                    str(manifest), binding["controller_manifest_sha256"]]
         namespace = fresh_namespace(output, args.expected_runtime_source, args.expected_hepta_source)

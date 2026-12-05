@@ -88,7 +88,7 @@ jobs:
         run: |
           set -euo pipefail
           mkdir "$RUNNER_TEMP/hia-current-controls"
-          for module in test_hia_current_native_protocol test_hia_current_native_acceptance test_hia_current_native_lifecycle test_hia_current_native_campaign test_hia_current_native_agent test_hia_current_native_installation; do
+          for module in test_hia_current_native_protocol test_hia_current_native_acceptance test_hia_current_native_lifecycle test_hia_current_native_campaign test_hia_current_native_agent test_hia_current_native_installation test_hia_current_native_service_profile; do
             python -I -B "tests/$module.py" -v 2>&1 | tee "$RUNNER_TEMP/hia-current-controls/$module.log"
           done
 
@@ -106,6 +106,7 @@ jobs:
             --hepta "$GITHUB_WORKSPACE/hia-source" \
             --expected-runtime-source "$RUNTIME_SOURCE_SHA" \
             --expected-hepta-source "$HEPTA_SOURCE_SHA" \
+            --service-profile job-control-v1 \
             --output "$RUNNER_TEMP/hia-current-campaign" \
             --allow-disposable-sshd
 

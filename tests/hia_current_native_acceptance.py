@@ -622,6 +622,8 @@ def main(argv=None):
         parser.add_argument("--" + name, type=Path, required=True)
     parser.add_argument("--expected-runtime-source", required=True)
     parser.add_argument("--expected-hepta-source", required=True)
+    parser.add_argument("--service-profile", choices=("original-14", "job-control-v1"),
+                        default="original-14")
     connection = parser.add_mutually_exclusive_group(required=True)
     connection.add_argument("--ssh-target")
     connection.add_argument("--allow-disposable-sshd", action="store_true")
@@ -655,6 +657,7 @@ def main(argv=None):
                   "production_activated": False}}
     started = time.monotonic_ns()
     common = public = transport = ssh = config = installation = binding = None
+    service_profiles = service_admission = None
     target = None
     native_control_sequence = 0
     cleanup_errors = []
@@ -665,6 +668,8 @@ def main(argv=None):
         (output / "report.json").write_text(json.dumps(report, sort_keys=True, indent=2) + "\n")
 
     def unchanged():
+        if service_admission is not None:
+            service_profiles.recheck(service_admission)
         for root, expected in ((runtime, args.expected_runtime_source), (source, args.expected_hepta_source)):
             require(common.source_identity(root, expected) == report["sources"]["runtime" if root == runtime else "hepta"],
                     "selected source identity changed during execution")
@@ -793,6 +798,8 @@ def main(argv=None):
         common = load_runtime(runtime, "hia_native_helper_mcp_integration.py")
         public = load_runtime(runtime, "hia_installed_public_jobs_integration.py")
         mode8 = load_runtime(runtime, "hia_current_native_installation.py")
+        if args.service_profile != "original-14":
+            service_profiles = load_runtime(runtime, "hia_current_native_service_profile.py")
         own_consumer = types.SimpleNamespace(content=content, validate_default_report=validate_default_report, HOST=HOST)
         require(Path(__file__).resolve() == runtime / "tests/hia_current_native_acceptance.py"
                 and Path(__file__).read_bytes() == subprocess.check_output([
@@ -886,7 +893,9 @@ def main(argv=None):
 
         selected = physical[0]
         depot = Path(selected["depot"])
-        native_installer, service = depot / "hia-worker-install", depot / "hia-mcp-service"
+        service_member = ("hia-mcp-service" if args.service_profile == "original-14"
+                          else service_profiles.service_name(args.service_profile))
+        native_installer, service = depot / "hia-worker-install", depot / service_member
         for executable in (native_installer, service):
             require(public.ordinary(executable, 64 << 20, mode=0o500)[:7] == b"\x7fELF\x02\x01\x01",
                     "installed current entry is not a native ELF")
@@ -946,6 +955,10 @@ def main(argv=None):
         report["legacy_runtime_catalog_sha256"] = digest((runtime / "src/mcp/hia_tool_catalog.json").read_bytes())
         report["legacy_runtime_catalog_identical"] = report["native_catalog_sha256"] == report["legacy_runtime_catalog_sha256"]
         report["checks"]["ordinary_native_worker_install_and_nineteen_roles"] = True
+        if service_profiles is not None:
+            service_admission = service_profiles.admit(profile=args.service_profile, selected=selected,
+                source=source, manifest=manifest_path, binding=binding)
+            report["native_service_selection"] = service_admission
         command = [str(service), str(config_path), binding["runtime_config_sha256"],
                    str(manifest_path), binding["controller_manifest_sha256"]]
 
@@ -961,6 +974,8 @@ def main(argv=None):
         expected_hia = {row["name"] for row in read_json(catalog)["tools"]}
         require(len(expected_hia) == 11 and expected_hia | AUDIT_TOOLS <= tool_names,
                 "current native service omitted its HIA or metadata routes")
+        if service_admission is not None:
+            service_profiles.validate_listing(listing, service_admission)
         report["tools_list"] = listing
         client = ToolClient(transport.call, catalog_path=source / "docs/HIA_AGENT_NATIVE_TOOL_CATALOG.json",
                             journal=lambda row: common.record(journal, row))
@@ -1006,7 +1021,7 @@ def main(argv=None):
             ["--service", service, "--config", config_path, "--manifest", manifest_path, "--output", owner]), 3600)
         owner_report = read_json((owner / "qualification.json").read_bytes())
         require(owner_report.get("passed") is True
-                and owner_report.get("service_sha256") == selected["members"]["hia-mcp-service"]["sha256"]
+                and owner_report.get("service_sha256") == selected["members"][service_member]["sha256"]
                 and {"pending-ping-and-cancellation", "concurrent-64-rejections-and-fd-release"}
                     <= {row["name"] for row in owner_report.get("cases", [])},
                 "original native custody/cancellation/concurrency suite did not complete")

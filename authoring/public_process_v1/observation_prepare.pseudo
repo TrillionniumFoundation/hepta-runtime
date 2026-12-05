@@ -1,0 +1,226 @@
+# One request owns this continuation. Release identity and byte custody come
+# only from the installed-cell child; the image itself stays in its shared cache.
+def entry(s:readbuf,o:mutbuf,w:mutbuf) -> u32:
+    if length(s)<72 or load(s,0)!=REQUEST or load(s,32)!=0:
+        return INVALID
+    pool=load(s,8)
+    profile=load(s,16)
+    payload=load(s,24)
+    if pool>1 or profile<32 or profile>length(s)-40 or payload!=length(s)-40-profile:
+        return INVALID
+    if length(s)>MAX_WORK-INPUT-RESULT_CAP-263:
+        return INVALID
+    result=(INPUT+256+length(s)+7)&BYTE_ALIGN
+    if length(o)<64:
+        return SHORT
+    if length(w)<result+RESULT_CAP:
+        return request_grow(o,w,1,result+RESULT_CAP)
+    if get(w,0)==0:
+        fill_range(w,0,512,0)
+        put(w,0,STATE)
+        put(w,24,length(s))
+        put(w,32,pool)
+        put(w,40,profile)
+        put(w,48,payload)
+        put(w,120,result)
+        return prepare_admission(s,w)
+    if get(w,0)!=STATE or get(w,24)!=length(s) or get(w,32)!=pool or get(w,40)!=profile or get(w,48)!=payload:
+        return INVALID
+    if get(w,120)!=result:
+        return INVALID
+    phase=get(w,8)
+    if phase==4:
+        return deliver(s,o,w)
+    if phase<1 or phase>3:
+        return INVALID
+    if get(w,ACTION)!=ACK or get(w,ACTION+8)!=get(w,16) or get(w,ACTION+16)!=phase:
+        return INVALID
+    if get(w,ACTION+24)!=INPUT or get(w,ACTION+32)!=get(w,192):
+        return INVALID
+    if get(w,ACTION+40)!=result or get(w,ACTION+48)!=RESULT_CAP or get(w,ACTION+56)!=0:
+        return INVALID
+    code=get(w,ACTION+64)
+    count=get(w,ACTION+72)
+    if code>=FIRST_ERROR:
+        if count!=0 or get(w,ACTION+80)!=0 or get(w,ACTION+88)!=0:
+            return INVALID
+        put(w,8,255)
+        return code
+    if code!=count or count>RESULT_CAP:
+        return INVALID
+    if phase!=2 and (get(w,ACTION+80)!=0 or get(w,ACTION+88)!=0):
+        return INVALID
+    if phase==1:
+        return after_admission(s,o,w,result,count)
+    if phase==2:
+        return after_release(s,o,w,result,count)
+    return after_wire(s,o,w,result,count)
+
+def prepare_admission(s:readbuf,w:mutbuf) -> u32:
+    profile=get(w,40)
+    count=get(w,80)
+    put(w,INPUT,ADMISSION_REQUEST)
+    put(w,INPUT+8,1)
+    put(w,INPUT+16,get(w,56))
+    put(w,INPUT+24,profile)
+    put(w,INPUT+32,count)
+    put(w,INPUT+40,0)
+    copy_range(w,s,INPUT+48,40,profile)
+    if count!=0:
+        copy_range(w,w,INPUT+48+profile,get(w,120),count)
+    return effect(w,1,48+profile+count)
+
+def after_admission(s:readbuf,o:mutbuf,w:mutbuf,at:u64,count:u64) -> u32:
+    if count<48 or get(w,at)!=ADMISSION_RESPONSE or get(w,at+24)!=count-48 or get(w,at+40)!=0:
+        return INVALID
+    action=get(w,at+8)
+    role=get(w,at+16)
+    if action==5:
+        if role!=0 or count==48 or get(w,at+32)==0:
+            return INVALID
+        return failure(s,o,w,at+48,count-48)
+    if get(w,at+32)!=0:
+        return INVALID
+    if action==4:
+        if role!=0 or count!=48 or get(w,56)!=11 or get(w,88)==0 or get(w,96)==0:
+            return INVALID
+        return prepare_wire(s,w)
+    if action<1 or action>3 or role>4 or (action==1 and role!=0):
+        return INVALID
+    if count!=choose(action==3,112,48):
+        return INVALID
+    put(w,64,action)
+    put(w,72,role)
+    put(w,INPUT,RELEASE_REQUEST)
+    put(w,INPUT+8,action)
+    put(w,INPUT+16,role)
+    fill_range(w,INPUT+24,64,0)
+    if action==3:
+        copy_range(w,w,INPUT+24,at+48,64)
+    return effect(w,2,88)
+
+def after_release(s:readbuf,o:mutbuf,w:mutbuf,at:u64,count:u64) -> u32:
+    if count<40 or get(w,at)!=RELEASE_RESPONSE or get(w,at+32)!=count-40:
+        return INVALID
+    status=get(w,at+8)
+    action=get(w,64)
+    role=get(w,72)
+    if status>1 or get(w,at+16)!=action or get(w,at+24)!=role:
+        return INVALID
+    extent=get(w,ACTION+80)
+    epoch=get(w,ACTION+88)
+    if status==0 and action==3:
+        if count!=40 or extent==0 or epoch==0:
+            return INVALID
+        if role==2:
+            put(w,88,extent)
+            put(w,96,epoch)
+    else:
+        if extent!=0 or epoch!=0:
+            return INVALID
+    phase=get(w,56)+1
+    if phase>11:
+        return INVALID
+    put(w,56,phase)
+    put(w,80,count)
+    return prepare_admission(s,w)
+
+def prepare_wire(s:readbuf,w:mutbuf) -> u32:
+    path=load(s,72)
+    payload=get(w,48)
+    at=152
+    i=0
+    while i<2:
+        at=at+load(s,72+16*i)+load(s,80+16*i)
+        i=i+1
+    pin=at+load(s,104)
+    if load(s,112)!=64:
+        return INVALID
+    put(w,104,pin)
+    put(w,INPUT,WIRE_REQUEST)
+    put(w,INPUT+8,get(w,32))
+    put(w,INPUT+16,path)
+    put(w,INPUT+24,get(w,88))
+    put(w,INPUT+32,payload)
+    fill_range(w,INPUT+40,24,0)
+    copy_range(w,s,INPUT+64,pin,64)
+    copy_range(w,s,INPUT+128,152,path)
+    copy_range(w,s,INPUT+128+path,40+get(w,40),payload)
+    return effect(w,3,128+path+payload)
+
+def after_wire(s:readbuf,o:mutbuf,w:mutbuf,at:u64,count:u64) -> u32:
+    if count<48 or get(w,at)!=WIRE_RESPONSE:
+        return INVALID
+    status=get(w,at+8)
+    command=get(w,at+16)
+    header=get(w,at+24)
+    payload=get(w,at+32)
+    if status==1:
+        if command!=0 or header!=0 or payload!=count-48 or payload==0:
+            return INVALID
+        return failure(s,o,w,at+48,payload)
+    if status!=0 or count<144 or header!=96 or command!=count-144:
+        return INVALID
+    if payload!=get(w,48) or get(w,at+40)!=0 or get(w,at+48)!=ENVELOPE:
+        return INVALID
+    if get(w,at+56)!=2 or get(w,at+64)!=get(w,88) or get(w,at+72)!=payload:
+        return INVALID
+    i=0
+    while i<64:
+        if get(w,at+80+i)!=load(s,get(w,104)+i):
+            return INVALID
+        i=i+8
+    put(w,144,0)
+    put(w,152,command)
+    put(w,8,4)
+    return deliver(s,o,w)
+
+def failure(s:readbuf,o:mutbuf,w:mutbuf,at:u64,count:u64) -> u32:
+    put(w,144,1)
+    put(w,152,count)
+    put(w,184,at)
+    put(w,8,4)
+    return deliver(s,o,w)
+
+def deliver(s:readbuf,o:mutbuf,w:mutbuf) -> u32:
+    failed=get(w,144)
+    count=get(w,152)
+    total=64+count
+    if failed==0:
+        total=total+96+get(w,48)
+    if total>length(o):
+        return SHORT
+    fill_range(o,0,64,0)
+    put(o,0,RESPONSE)
+    put(o,8,failed)
+    if failed==1:
+        put(o,32,count)
+        copy_range(o,w,64,get(w,184),count)
+    else:
+        put(o,16,count)
+        put(o,24,96)
+        put(o,32,get(w,48))
+        put(o,40,get(w,88))
+        put(o,48,get(w,96))
+        put(o,56,2)
+        at=get(w,120)
+        copy_range(o,w,64,at+144,count)
+        copy_range(o,w,64+count,at+48,96)
+        copy_range(o,s,160+count,40+get(w,40),get(w,48))
+    put(w,8,255)
+    return total
+
+def effect(w:mutbuf,phase:u64,count:u64) -> u32:
+    seq=get(w,16)+1
+    put(w,16,seq)
+    put(w,8,phase)
+    put(w,192,count)
+    put(w,ACTION,EFFECT)
+    put(w,ACTION+8,seq)
+    put(w,ACTION+16,phase)
+    put(w,ACTION+24,INPUT)
+    put(w,ACTION+32,count)
+    put(w,ACTION+40,get(w,120))
+    put(w,ACTION+48,RESULT_CAP)
+    fill_range(w,ACTION+56,40,0)
+    return CALL

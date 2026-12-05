@@ -1,0 +1,235 @@
+# Fixed Rust 1.95 Linux GNU FileAttr construction and try_statx availability.
+# Only the mechanical effect carrier touches the actual shared atomic cell.
+def entry(s:readbuf,o:mutbuf,w:mutbuf) -> u32:
+    if length(s)<64 or load(s,0)!=REQUEST or load(s,8)<1 or load(s,8)>2:
+        return INVALID
+    mode=load(s,16)
+    descriptor=load(s,24)
+    count=load(s,32)
+    if mode>2 or count!=length(s)-64 or (mode==0 and count!=0):
+        return INVALID
+    if descriptor>2147483647 and descriptor<18446744071562067968:
+        return INVALID
+    if load(s,40)!=0 or load(s,48)!=0 or load(s,56)!=0:
+        return INVALID
+    if count>18446744073709550590 or length(w)<1025+count or length(o)<224:
+        return SHORT
+    if load(s,8)==1:
+        if get(w,0)==STATE:
+            return INVALID
+        fill_range(w,0,1024,0)
+        put(w,0,STATE)
+        put(w,8,mode)
+        put(w,16,descriptor)
+        put(w,24,count)
+        copy_range(w,s,1024,64,count)
+        store(w,1024+count,0)
+        at=0
+        while at<count:
+            if byte(s,64+at)==0:
+                finish(w,2,0)
+                return output(o,w)
+            at=at+1
+        put(w,32,1)
+        issue(w,5)
+    else:
+        if valid(s,w)==0:
+            return INVALID
+        if get(w,96)==1:
+            return output(o,w)
+        if get(w,192)==0:
+            return PENDING
+        action=get(w,48)
+        value=get(w,200)
+        error=get(w,208)
+        consume(w,action,value,error)
+    if get(w,96)==1:
+        return output(o,w)
+    return PENDING
+
+def valid(s:readbuf,w:mutbuf) -> u64:
+    if get(w,0)!=STATE or get(w,8)!=load(s,16) or get(w,16)!=load(s,24) or get(w,24)!=load(s,32):
+        return 0
+    at=0
+    while at<get(w,24):
+        if byte(w,1024+at)!=byte(s,64+at):
+            return 0
+        at=at+1
+    if byte(w,1024+at)!=0 or get(w,56)>2 or get(w,64)>4095 or get(w,72)>1 or get(w,80)>2 or get(w,96)>1:
+        return 0
+    if get(w,104)!=0 or get(w,112)!=0 or get(w,120)!=0:
+        return 0
+    if get(w,96)==1:
+        if get(w,32)!=0 or get(w,48)!=0:
+            return 0
+        if get(w,80)==1:
+            return choose(get(w,88)>0 and get(w,88)<=4095,1,0)
+        return choose(get(w,88)==0,1,0)
+    phase=get(w,32)
+    action=get(w,48)
+    if phase<1 or phase>8 or get(w,40)==0 or get(w,40)==MAXIMUM:
+        return 0
+    expected=choose(phase==1 or phase==3,5,choose(phase==2,1,choose(phase==4,2,choose(phase==5,choose(get(w,8)==0,3,4),6))))
+    if action!=expected or get(w,128)!=EFFECT or get(w,136)!=get(w,40) or get(w,144)!=action:
+        return 0
+    fd=0
+    path=0
+    count=0
+    flags=0
+    mask=0
+    if action==1 or action==4:
+        fd=get(w,16)
+        path=1024
+        count=get(w,24)
+        flags=choose(get(w,8)==0,4096,choose(get(w,8)==2,256,0))
+        mask=choose(action==1,4095,0)
+    elif action==2:
+        mask=4095
+    elif action==3:
+        fd=get(w,16)
+    elif action==6:
+        mask=choose(phase==8,2,1)
+    if get(w,152)!=fd or get(w,160)!=path or get(w,168)!=count or get(w,176)!=flags or get(w,184)!=mask:
+        return 0
+    if get(w,192)>1:
+        return 0
+    value=get(w,200)
+    error=get(w,208)
+    extent=get(w,216)
+    if get(w,192)==0:
+        return choose(value==0 and error==0 and extent==0,1,0)
+    if action==5:
+        return choose(value<=2 and error==0 and extent==0,1,0)
+    if action==6:
+        return choose(value==0 and error==0 and extent==0,1,0)
+    if error>4095 or value!=choose(error==0,0,0-error):
+        return 0
+    return choose(extent==choose(error!=0 or action==2,0,choose(action==1,256,144)),1,0)
+
+def consume(w:mutbuf,action:u64,value:u64,error:u64) -> u64:
+    phase=get(w,32)
+    if action==5:
+        if phase==1:
+            put(w,56,value)
+            if value==2:
+                return fallback(w)
+            put(w,32,2)
+            return issue(w,1)
+        if value==1:
+            return finish(w,1,get(w,64))
+        put(w,32,4)
+        return issue(w,2)
+    if action==1:
+        if error!=0:
+            put(w,64,error)
+            put(w,32,3)
+            return issue(w,5)
+        from_statx(w)
+        if get(w,56)==0:
+            put(w,32,6)
+            return issue(w,6)
+        return finish(w,0,0)
+    if action==2:
+        put(w,32,choose(error==14,7,8))
+        return issue(w,6)
+    if action==6:
+        if phase==6:
+            return finish(w,0,0)
+        if phase==7:
+            return finish(w,1,get(w,64))
+        return fallback(w)
+    if error!=0:
+        return finish(w,1,error)
+    copy_range(w,w,768,256,144)
+    put(w,72,0)
+    return finish(w,0,0)
+
+def fallback(w:mutbuf) -> u64:
+    put(w,32,5)
+    return issue(w,choose(get(w,8)==0,3,4))
+
+def issue(w:mutbuf,action:u64) -> u64:
+    fill_range(w,128,96,0)
+    fill_range(w,256,256,0)
+    put(w,40,get(w,40)+1)
+    put(w,48,action)
+    put(w,128,EFFECT)
+    put(w,136,get(w,40))
+    put(w,144,action)
+    if action==1 or action==4:
+        put(w,152,get(w,16))
+        put(w,160,1024)
+        put(w,168,get(w,24))
+        put(w,176,choose(get(w,8)==0,4096,choose(get(w,8)==2,256,0)))
+        put(w,184,choose(action==1,4095,0))
+    elif action==2:
+        put(w,184,4095)
+    elif action==3:
+        put(w,152,get(w,16))
+    elif action==6:
+        put(w,184,choose(get(w,32)==8,2,1))
+    return 0
+
+def from_statx(w:mutbuf) -> u64:
+    # GNU x86_64 stat64 is fully zeroed before the original field assignment.
+    fill_range(w,768,176,0)
+    put(w,768,device(narrow(w,392,4),narrow(w,396,4)))
+    put(w,776,get(w,288))
+    put(w,784,narrow(w,272,4))
+    short_store(w,792,narrow(w,284,2),4)
+    short_store(w,796,narrow(w,276,4),4)
+    short_store(w,800,narrow(w,280,4),4)
+    put(w,808,device(narrow(w,384,4),narrow(w,388,4)))
+    put(w,816,get(w,296))
+    put(w,824,narrow(w,260,4))
+    put(w,832,get(w,304))
+    put(w,840,get(w,320))
+    put(w,848,narrow(w,328,4))
+    put(w,856,get(w,368))
+    put(w,864,narrow(w,376,4))
+    put(w,872,get(w,352))
+    put(w,880,narrow(w,360,4))
+    put(w,912,narrow(w,256,4))
+    put(w,920,get(w,336))
+    put(w,928,narrow(w,344,4))
+    put(w,72,1)
+    return 0
+
+def narrow(w:mutbuf,at:u64,count:u64) -> u64:
+    value=0
+    i=0
+    while i<count:
+        value=value|(byte(w,at+i)<<(8*i))
+        i=i+1
+    return value
+
+def short_store(w:mutbuf,at:u64,value:u64,count:u64) -> u64:
+    i=0
+    while i<count:
+        store(w,at+i,value>>(8*i))
+        i=i+1
+    return 0
+
+def device(major:u64,minor:u64) -> u64:
+    return ((major&4294963200)<<32)|((major&4095)<<8)|((minor&4294967040)<<12)|(minor&255)
+
+def finish(w:mutbuf,kind:u64,error:u64) -> u64:
+    fill_range(w,128,96,0)
+    put(w,32,0)
+    put(w,48,0)
+    put(w,80,kind)
+    put(w,88,error)
+    put(w,96,1)
+    return 0
+
+def output(o:mutbuf,w:mutbuf) -> u32:
+    fill_range(o,0,224,0)
+    put(o,0,RESPONSE)
+    put(o,8,get(w,80))
+    put(o,16,get(w,88))
+    if get(w,80)==0:
+        put(o,24,get(w,72))
+        copy_range(o,w,32,768,144)
+        if get(w,72)==1:
+            copy_range(o,w,176,912,24)
+    return 224

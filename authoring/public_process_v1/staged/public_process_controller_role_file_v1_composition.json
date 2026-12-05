@@ -1,0 +1,118 @@
+{
+  "admits_release_manifest": false,
+  "aliases": {
+    "accept_read": "f3",
+    "accept_write": "f7",
+    "admit_bytes": "f6",
+    "begin_read": "f2",
+    "byte": "f11",
+    "catalog_matches": "f10",
+    "close_image": "f8",
+    "close_input": "f4",
+    "effect": "f14",
+    "entry": "f0",
+    "finish": "f15",
+    "get": "f18",
+    "hex_digit": "f12",
+    "input_closed": "f5",
+    "load": "f17",
+    "pin_matches": "f9",
+    "put": "f19",
+    "request_grow": "f16",
+    "resume": "f1",
+    "role_limit": "f13"
+  },
+  "author": {
+    "bytes": 4866,
+    "sha256": "98c36818fb3c7d5fa13fe5a41f5c92339f043370c02cab1145182ebb5c6ad4bc"
+  },
+  "blocks": 171,
+  "effects": [
+    "open",
+    "metadata",
+    "geteuid",
+    "read",
+    "close-input",
+    "hia-sha256",
+    "memfd",
+    "write",
+    "mode",
+    "seal",
+    "rewind",
+    "close-image"
+  ],
+  "functions": 20,
+  "import_aliases": {
+    "get": "f13",
+    "load": "f12",
+    "put": "f14",
+    "request_grow": "f7"
+  },
+  "imports_inverse_ast_exact": {
+    "f12": {
+      "ast_sha256": "538773c32d90faaa2800f95256251baba49d2d420e4e40424bc74a3961287e04",
+      "destination": "f17"
+    },
+    "f13": {
+      "ast_sha256": "86464574a32c1cef5d62627143b2d0585aba8a58d6a02de7f9ad562aca6f7bf7",
+      "destination": "f18"
+    },
+    "f14": {
+      "ast_sha256": "b058bf540253092104979eabb12f051ae824375d3fe5dd38b14d9cd5980d1343",
+      "destination": "f19"
+    },
+    "f7": {
+      "ast_sha256": "a3a1c630bc7d31f9683dc120cd75b5e4bafabd108ecc2b9560d44113e97dff63",
+      "destination": "f16"
+    }
+  },
+  "operations": 674,
+  "pseudo": {
+    "bytes": 6649,
+    "sha256": "3622adbefac932d6e41a06545fbe2a8e5ccc95eb6e6d0f925ae5f73b79086ee2"
+  },
+  "public_route_qualified": false,
+  "role_order": [
+    "hia-controller.json",
+    "HIA_AGENT_NATIVE_TOOL_CATALOG.json",
+    "hia-agent-mcp-request",
+    "hia-agent-mcp-reply",
+    "hia-agent-mcp-terminal",
+    "hia-agent-mcp-negotiation",
+    "hia-agent-mcp-catalog",
+    "hia-agent-mcp-uri",
+    "hia-agent-mcp-input-schema",
+    "hia-agent-mcp-response-schema",
+    "hia-agent-mcp-proof-schema",
+    "hia-worker-prepare",
+    "hia-job-receipt",
+    "hia-agent-job-terminal-receipt",
+    "hia-job-supervisor",
+    "hia-job-entry",
+    "hia-job-submit",
+    "hia-job-observation",
+    "hia-job-cancel",
+    "hia-job-launch"
+  ],
+  "runtime_references": {
+    "authoring/public_process_v1/controller_role_file_bridge.S": "31c9eba206377d7b3a1a79450fb7997312606a28fe6f13a62bcf96c5fcfc2b6e",
+    "authoring/public_publication_v1/source_support.py": "2587e4a96e56ca33fb92c719fbb11a9a294e3f10c69dea24c679615fb66deda8",
+    "native/extract_body_adapter.hepta": "eaf02170ba525dcae0be7d6fb6735b8ec78513c8fbf1ff66e9eeca7a016a0964",
+    "native/extract_body_adapter_composition.json": "15863e3f24fc01e24071484fc8fff428a622815a1d582768cc5c6c657225a64b",
+    "src/mcp/hia_controller_release.rs": "4cdd185f8903e6a3cd7262c41fdf77d079b2fcdd88ece9fdb65bdb590bb15df0",
+    "src/mcp/hia_helper_process.rs": "cb062f12a9f21abbcef52457db6a287023ee2e9cc9dff8f7d0a62bc07b84dba2",
+    "src/mcp/hia_tool_catalog.json": "bc2f7371ba118e25a99b76f4cd81ac99417e061ab4cf21c75f51ebc13efd7b26"
+  },
+  "schema": "hepta.runtime.public-process.controller-role-file-author.v1",
+  "sha256_child": {
+    "examples/hia_bootstrap/sha256.hepta": "93e97ac37f91fea4e0fa927f1af3b197bff31fb5f8edd2bfd4e70566fdc23c80"
+  },
+  "source": {
+    "bytes": 41305,
+    "sha256": "6089986ac1538528ffd4dd1fcdd8830157e0e1b06bd509effe1e13585cd59880"
+  },
+  "source_import": {
+    "bytes": 58780,
+    "sha256": "eaf02170ba525dcae0be7d6fb6735b8ec78513c8fbf1ff66e9eeca7a016a0964"
+  }
+}

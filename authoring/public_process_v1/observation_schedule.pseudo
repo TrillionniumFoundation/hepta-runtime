@@ -1,0 +1,279 @@
+# Trusted coordinator freezes the route and capabilities, owns the monotonic
+# clock and wakes this leaf with the same request and the exact child reply.
+def entry(s:readbuf,o:mutbuf,w:mutbuf) -> u32:
+    if length(s)<72 or load(s,0)!=REQUEST:
+        return INVALID
+    phase=load(s,8)
+    route=load(s,16)
+    flags=load(s,24)
+    wait=load(s,32)
+    age=load(s,40)
+    body=load(s,48)
+    extra=load(s,56)
+    if phase>5 or route<3 or route>5 or load(s,64)!=0 or body>length(s)-72 or extra!=length(s)-72-body:
+        return INVALID
+    if length(o)<48 or length(w)<64:
+        return SHORT
+    if phase==0:
+        if flags>63 or age!=0 or extra!=0:
+            return INVALID
+        return plan(s,o,route,flags,wait,body)
+    if valid_plan(route,flags)==False:
+        return INVALID
+    if phase==5:
+        if route!=3 or age!=0 or body!=0 or extra!=0 or wait!=0:
+            return INVALID
+        if remote_facts(flags)!=63:
+            return header(o,ERROR,2,0,0)
+        return header(o,READY,63,0,0)
+    if (flags & CONTROLLER)==0 or (phase==1 or phase==3) and extra!=0:
+        return INVALID
+    if phase<=2:
+        if age!=0 or body!=0:
+            return INVALID
+        return window(s,o,phase,flags,wait,extra)
+    if wait>30 or body==0:
+        return INVALID
+    put(w,0,72+body)
+    put(w,8,wait)
+    put(w,16,age)
+    put(w,24,choose(route==4,1,2))
+    row=lookup(s,72,72+body,STATE_KEY)
+    if row!=0 and byte(s,row)!=34:
+        row=0
+    put(w,32,row)
+    stop=0
+    if row!=0:
+        stop=quoted_end(s,row+1,72+body)
+    put(w,40,stop)
+    pending=literal_bool(s,lookup(s,72,72+body,PUBLICATION_KEY),72+body)==1
+    put(w,48,choose(pending,1,0))
+    if phase==4:
+        if (flags & NATIVE_POLL)==0:
+            return INVALID
+        return poll_result(s,o,w,extra)
+    if (flags & NATIVE_POLL)!=0:
+        return sample(s,o,w)
+    return fallback(s,o,w)
+
+# The stored key qualifies only the original keyed selectors. Release receipt
+# and lifecycle-owner selections are unkeyed and meaningful only for their
+# respective projections. Native-job routing forces both projections/poll.
+def plan(s:readbuf,o:mutbuf,route:u64,caps:u64,wait:u64,body:u64) -> u32:
+    if length(o)<72:
+        return SHORT
+    keyed=key_qualified(s,body)
+    native=route==3
+    system=route==4
+    poll=native or keyed and (caps & CAP_POLL)!=0
+    terminal=system==False and (native or keyed and (caps & CAP_TERMINAL)!=0)
+    lifecycle=system==False and (native or keyed and (caps & CAP_LIFECYCLE)!=0)
+    witness=terminal and (native or keyed and (caps & CAP_WITNESS)!=0)
+    raw=witness and (caps & CAP_RAW)!=0
+    owner=lifecycle and (caps & CAP_OWNER)!=0
+    controller=system or poll or terminal or lifecycle
+    flags=choose(poll,NATIVE_POLL,0)|choose(controller,CONTROLLER,0)
+    flags=flags|choose(terminal,TERMINAL,0)|choose(lifecycle,LIFECYCLE,0)
+    flags=flags|choose(witness,WITNESS,0)|choose(raw,RAW,0)|choose(owner,OWNER,0)
+    window=choose(controller,0,choose(wait>30,30,wait))
+    projection=choose(system,0,remote_facts(flags))
+    put(o,48,choose(system,20,window+10))
+    put(o,56,projection)
+    put(o,64,flags & (TERMINAL|LIFECYCLE|WITNESS))
+    return header(o,PLAN,window,24,flags)
+
+def key_qualified(s:readbuf,body:u64) -> bool:
+    if body!=74 or load(s,72)!=KEY_HEAD or byte(s,80)!=116 or byte(s,81)!=45:
+        return False
+    i=82
+    while i<146:
+        c=byte(s,i)
+        if (c>=48 and c<=57 or c>=97 and c<=102)==False:
+            return False
+        i=i+1
+    return True
+
+def remote_facts(flags:u64) -> u64:
+    return ((flags & CONTROLLER)>>1)|((flags & TERMINAL)>>1)|((flags & WITNESS)>>2)|((flags & RAW)>>2)|((flags & LIFECYCLE)<<1)|((flags & OWNER)>>1)
+
+def valid_plan(route:u64,flags:u64) -> bool:
+    if flags>127 or (flags & RAW)!=0 and (flags & WITNESS)==0:
+        return False
+    if (flags & OWNER)!=0 and (flags & LIFECYCLE)==0 or (flags & WITNESS)!=0 and (flags & TERMINAL)==0:
+        return False
+    if route==3:
+        return (flags & 31)==31
+    if route==4:
+        return flags==CONTROLLER or flags==(CONTROLLER|NATIVE_POLL)
+    return flags==0 or (flags & CONTROLLER)!=0 and (flags & (NATIVE_POLL|TERMINAL|LIFECYCLE))!=0
+
+def window(s:readbuf,o:mutbuf,phase:u64,flags:u64,wait:u64,extra:u64) -> u32:
+    native=(flags & NATIVE_POLL)!=0
+    if phase==2:
+        if native==False:
+            return INVALID
+        decision=reply(s,72,extra,0)
+        if decision>30:
+            return header(o,ERROR,1,0,0)
+        return header(o,WINDOW,decision,0,0)
+    if native==False:
+        return header(o,WINDOW,choose(wait>30,30,wait),0,0)
+    if length(o)<120:
+        return SHORT
+    child_header(o,0,wait,0)
+    return header(o,CHILD,0,72,0)
+
+def child_header(o:mutbuf,stage:u64,wait:u64,age:u64) -> u64:
+    put(o,48,POLL_REQUEST)
+    put(o,56,stage)
+    put(o,64,wait)
+    put(o,72,age)
+    put(o,80,0)
+    put(o,88,0)
+    put(o,96,0)
+    put(o,104,0)
+    put(o,112,0)
+    return 120
+
+def sample(s:readbuf,o:mutbuf,w:mutbuf) -> u32:
+    if length(o)<120:
+        return SHORT
+    stage=get(w,24)
+    child_header(o,stage,get(w,8),get(w,16))
+    put(o,88,get(w,48))
+    row=get(w,32)
+    stop=get(w,40)
+    at=row+1
+    size=0
+    while at<stop and size<24:
+        store(o,96+size,decoded_byte(s,at))
+        at=at+encoded_size(s,at)
+        size=size+1
+    put(o,80,size)
+    return header(o,CHILD,stage,72,0)
+
+def fallback(s:readbuf,o:mutbuf,w:mutbuf) -> u32:
+    row=get(w,32)
+    end=get(w,40)
+    running=state_is(s,row,end,RUNNING,7)
+    operator=get(w,24)==2
+    ending=operator and (state_is(s,row,end,FINALIZING,10) or state_is(s,row,end,COMPLETED,17))
+    activating=operator and state_is(s,row,end,ACTIVATING,10)
+    expired=get(w,16)>=get(w,8)*1000000000
+    if expired==False and (running or ending or activating):
+        return header(o,SLEEP,100,0,0)
+    if expired and ending and get(w,48)==0:
+        return lost(s,o,w)
+    return retain(s,o,get(w,0)-72)
+
+def state_is(s:readbuf,row:u64,stop:u64,name:u64,n:u64) -> bool:
+    # Known states are unescaped ASCII in canonical Value JSON.
+    if row==0 or stop-row!=1+n:
+        return False
+    i=0
+    while i<n:
+        if byte(s,row+1+i)!=state_byte(name,i):
+            return False
+        i=i+1
+    return True
+
+def reply(s:readbuf,end:u64,extra:u64,stage:u64) -> u64:
+    if extra!=24 or load(s,end)!=POLL_REPLY or load(s,end+8)!=stage:
+        return BAD
+    return load(s,end+16)
+
+def poll_result(s:readbuf,o:mutbuf,w:mutbuf,extra:u64) -> u32:
+    end=get(w,0)
+    stage=get(w,24)
+    decision=reply(s,end,extra,stage)
+    if decision==0:
+        return retain(s,o,end-72)
+    if decision==100:
+        return header(o,SLEEP,100,0,0)
+    if decision==101 and stage==2:
+        return lost(s,o,w)
+    return header(o,ERROR,1,0,0)
+
+def retain(s:readbuf,o:mutbuf,size:u64) -> u32:
+    if size>length(o)-48:
+        return SHORT
+    copy_range(o,s,48,72,size)
+    return header(o,VALUE,0,size,0)
+
+def lost(s:readbuf,o:mutbuf,w:mutbuf) -> u32:
+    if get(w,32)==0:
+        return header(o,ERROR,1,0,0)
+    size=rewrite(s,o,get(w,0)-1,0)
+    if size==0:
+        return header(o,ERROR,1,0,0)
+    if size>length(o):
+        return SHORT
+    rewrite(s,o,get(w,0)-1,1)
+    return header(o,VALUE,0,size-48,0)
+
+def rewrite(s:readbuf,o:mutbuf,end:u64,write:u64) -> u64:
+    at=73
+    dst=49
+    reason=False
+    while at<end:
+        stop=quoted_end(s,at+1,end)
+        limit=value_end(s,stop+2,end)
+        if stop>=end or limit<=stop+2 or limit>end:
+            return 0
+        is_reason=reason_order(s,at+1,stop)
+        if reason==False and is_reason!=0:
+            dst=separator(o,dst,write)
+            if write==1:
+                write_reason(o,dst)
+            dst=dst+REASON_SIZE
+            reason=True
+        if is_reason!=1:
+            dst=separator(o,dst,write)
+            if stop-at==6 and key_word(s,at+1,5)==STATE_WORD:
+                if write==1:
+                    write_state(o,dst)
+                dst=dst+STATE_SIZE
+            else:
+                if write==1:
+                    copy_range(o,s,dst,at,limit-at)
+                dst=dst+limit-at
+        at=limit+1
+    if reason==False:
+        dst=separator(o,dst,write)
+        if write==1:
+            write_reason(o,dst)
+        dst=dst+REASON_SIZE
+    if write==1:
+        store(o,48,123)
+        store(o,dst,125)
+    return dst+1
+
+def reason_order(s:readbuf,at:u64,end:u64) -> u64:
+    i=0
+    while i<6 and at+i<end:
+        a=byte(s,at+i)
+        b=(REASON_WORD>>(i*8))&255
+        if a==92 or a<b:
+            return 0
+        if a>b:
+            return 2
+        i=i+1
+    if at+i<end:
+        return 2
+    return choose(i==6,1,0)
+
+def separator(o:mutbuf,at:u64,write:u64) -> u64:
+    if at==49:
+        return at
+    if write==1:
+        store(o,at,44)
+    return at+1
+
+def header(o:mutbuf,action:u64,value:u64,size:u64,flags:u64) -> u32:
+    put(o,0,RESPONSE)
+    put(o,8,action)
+    put(o,16,value)
+    put(o,24,size)
+    put(o,32,flags)
+    put(o,40,0)
+    return 48+size

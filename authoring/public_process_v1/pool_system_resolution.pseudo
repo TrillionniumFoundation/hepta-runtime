@@ -1,0 +1,650 @@
+# Only the two original fixed system entries can select this descriptor walk.
+# Profile-supplied paths do not become resolver entry points.
+def entry(s:readbuf,o:mutbuf,w:mutbuf) -> u32:
+    if length(s)<32 or length(s)>MAX_TRACE+MAX_PATH+96 or load(s,0)!=REQUEST:
+        return INVALID
+    if load(s,8)>1 or load(s,16)!=length(s)-32 or load(s,24)!=0:
+        return INVALID
+    if load(s,16)!=0 and prior_valid(s)==0:
+        return INVALID
+    if length(o)<32:
+        return SHORT
+    need=FIXED_WORK+((length(s)+7)&ALIGN_MASK)
+    if length(w)<8:
+        return growth(o,1,need)
+    if get(w,0)==0:
+        if length(w)<need:
+            return growth(o,1,need)
+        fill_range(w,0,512,0)
+        put(w,0,STATE)
+        put(w,24,length(s))
+        put(w,32,NO_FD)
+        put(w,40,NO_FD)
+        put(w,48,NO_FD)
+        put(w,56,NO_FD)
+        put(w,88,8)
+        copy_range(w,s,SOURCE,0,length(s))
+        literal_entry(w,load(s,8))
+        return effect(w,P_ROOT,1,0,0,0,0,0,0,0)
+    if length(w)<need or get(w,0)!=STATE or get(w,24)!=length(s) or get(w,152)!=0:
+        return INVALID
+    if same_input(s,w)==0:
+        return INVALID
+    if get(w,8)==P_TERMINAL:
+        return deliver(o,w)
+    if acknowledge(w)==0:
+        return INVALID
+    phase=get(w,8)
+    if phase==P_CLOSE:
+        result=get(w,ACTION+80)
+        if get(w,ACTION+88)!=0 or (result!=0 and result<NEGATIVE_ERRNO):
+            return INVALID
+        put(w,get(w,160),NO_FD)
+        return advance(o,w,get(w,168))
+    if phase==P_ROOT or phase==P_NODE_OPEN or phase==P_LINK_REOPEN or phase==P_ALIAS_ROOT or phase==P_WALK_ROOT or phase==P_WALK_OPEN:
+        return opened(o,w,phase)
+    if phase==P_DIR_STAT or phase==P_NODE_STAT or phase==P_LINK_OLD_STAT or phase==P_LINK_NEW_STAT:
+        return stated(o,w,phase)
+    if phase==P_LINK_READ:
+        return link_read(o,w)
+    if phase==P_POLICY:
+        return policy_done(o,w)
+    if phase==P_ERRNO:
+        return errno_done(o,w)
+    return INVALID
+
+def byte(s:readbuf,at:u64) -> u64:
+    start=choose(at<=length(s)-8,at,length(s)-8)
+    return (load(s,start)>>((at-start)*8))&255
+
+def same(s:readbuf,a:u64,b:u64,n:u64) -> u64:
+    i=0
+    while i<n:
+        if byte(s,a+i)!=byte(s,b+i):
+            return 0
+        i=i+1
+    return 1
+
+def same_input(s:readbuf,w:mutbuf) -> u64:
+    i=0
+    while i<length(s):
+        if byte(s,i)!=byte(w,SOURCE+i):
+            return 0
+        i=i+1
+    return 1
+
+# The original comparison is Path/OsStr component equality, including for the
+# stored link target. It is not byte equality for repeated '/' or interior '.'.
+def path_equal(s:readbuf,a:u64,an:u64,b:u64,bn:u64) -> u64:
+    ar=0
+    br=0
+    if an!=0:
+        ar=choose(byte(s,a)==47,1,0)
+    if bn!=0:
+        br=choose(byte(s,b)==47,1,0)
+    if ar!=br:
+        return 0
+    ai=ar
+    bi=br
+    while ai<an or bi<bn:
+        ax=0
+        bx=0
+        av=ai
+        bv=bi
+        adone=0
+        bdone=0
+        while ai<an and adone==0:
+            while ai<an and byte(s,a+ai)==47:
+                ai=ai+1
+            av=ai
+            while ai<an and byte(s,a+ai)!=47:
+                ai=ai+1
+            ax=ai-av
+            if ax!=1 or byte(s,a+av)!=46 or av==0:
+                adone=1
+            else:
+                ax=0
+        while bi<bn and bdone==0:
+            while bi<bn and byte(s,b+bi)==47:
+                bi=bi+1
+            bv=bi
+            while bi<bn and byte(s,b+bi)!=47:
+                bi=bi+1
+            bx=bi-bv
+            if bx!=1 or byte(s,b+bv)!=46 or bv==0:
+                bdone=1
+            else:
+                bx=0
+        if ax!=bx:
+            return 0
+        if ax==0:
+            return 1
+        if same(s,a+av,b+bv,ax)==0:
+            return 0
+    return 1
+
+def base(w:mutbuf) -> u64:
+    return SOURCE+((get(w,24)+7)&ALIGN_MASK)
+
+def growth(o:mutbuf,kind:u64,need:u64) -> u32:
+    put(o,0,GROW_MAGIC)
+    put(o,8,kind)
+    put(o,16,need)
+    put(o,24,0)
+    return GROW
+
+def prior_valid(s:readbuf) -> u64:
+    if length(s)<96 or load(s,32)!=RESPONSE or load(s,40)!=0 or load(s,48)!=load(s,8):
+        return 0
+    if load(s,56)!=0 or load(s,64)!=0 or load(s,72)<1 or load(s,72)>MAX_PATH:
+        return 0
+    if load(s,80)>72 or load(s,88)>MAX_TRACE:
+        return 0
+    if load(s,72)>length(s)-96 or load(s,88)!=length(s)-96-load(s,72):
+        return 0
+    at=96+load(s,72)
+    count=0
+    while at<length(s):
+        if length(s)-at<112 or load(s,at)>1 or load(s,at+24)!=0:
+            return 0
+        path=load(s,at+8)
+        link=load(s,at+16)
+        if path<1 or path>MAX_PATH or path>length(s)-at-112:
+            return 0
+        if link>4096 or link>length(s)-at-112-path:
+            return 0
+        if (load(s,at)==0 and link!=0) or (load(s,at)==1 and link==0):
+            return 0
+        if load(s,at+48)>4294967295 or load(s,at+56)>4294967295:
+            return 0
+        at=at+112+path+link
+        count=count+1
+    if at==length(s) and count==load(s,80):
+        return 1
+    return 0
+
+def effect(w:mutbuf,phase:u64,kind:u64,fd:u64,a:u64,b:u64,source:u64,size:u64,dest:u64,capacity:u64) -> u32:
+    sequence=get(w,16)
+    if sequence==MAXIMUM:
+        return INVALID
+    put(w,16,sequence+1)
+    put(w,8,phase)
+    put(w,ACTION,EFFECT)
+    put(w,ACTION+8,sequence+1)
+    put(w,ACTION+16,kind)
+    put(w,ACTION+24,fd)
+    put(w,ACTION+32,a)
+    put(w,ACTION+40,b)
+    put(w,ACTION+48,source)
+    put(w,ACTION+56,size)
+    put(w,ACTION+64,dest)
+    put(w,ACTION+72,capacity)
+    fill_range(w,ACTION+80,48,0)
+    copy_range(w,w,SHADOW,ACTION,128)
+    return CALL
+
+def acknowledge(w:mutbuf) -> u64:
+    if get(w,ACTION)!=ACK or get(w,ACTION+8)!=get(w,16):
+        return 0
+    i=8
+    while i<128:
+        if i!=80 and i!=88:
+            if get(w,ACTION+i)!=get(w,SHADOW+i):
+                return 0
+        i=i+8
+    return 1
+
+def close_then(o:mutbuf,w:mutbuf,slot:u64,next:u64) -> u32:
+    if get(w,slot)==NO_FD:
+        return advance(o,w,next)
+    put(w,160,slot)
+    put(w,168,next)
+    return effect(w,P_CLOSE,3,get(w,slot),0,0,0,0,0,0)
+
+def fail(o:mutbuf,w:mutbuf,code:u64) -> u32:
+    n=error_text(w,base(w)+ERROR_OUT,code)
+    put(w,128,1)
+    put(w,136,0)
+    put(w,144,n)
+    return cleanup(o,w)
+
+def io_error(w:mutbuf,result:u64) -> u32:
+    if result<NEGATIVE_ERRNO:
+        return INVALID
+    value=0-result
+    put(w,136,value)
+    at=base(w)+POLICY_IN
+    put(w,at,ERRNO_REQUEST)
+    put(w,at+8,value)
+    return effect(w,P_ERRNO,7,0,0,0,at,16,base(w)+ERROR_OUT,4096)
+
+def errno_done(o:mutbuf,w:mutbuf) -> u32:
+    result=get(w,ACTION+80)
+    at=base(w)+ERROR_OUT
+    if result<24 or result>4096 or get(w,ACTION+88)!=result:
+        return INVALID
+    if get(w,at)!=ERRNO_RESPONSE or get(w,at+8)!=get(w,136) or get(w,at+16)!=result-24:
+        return INVALID
+    n=result-24
+    i=0
+    while i<n:
+        store(w,at+i,byte(w,at+24+i))
+        i=i+1
+    put(w,128,1)
+    put(w,144,n)
+    return cleanup(o,w)
+
+def cleanup(o:mutbuf,w:mutbuf) -> u32:
+    return close_then(o,w,48,A_CLEAN_NODE)
+
+def advance(o:mutbuf,w:mutbuf,next:u64) -> u32:
+    if next==A_CLEAN_NODE:
+        return close_then(o,w,40,A_CLEAN_WALK)
+    if next==A_CLEAN_WALK:
+        return close_then(o,w,56,A_CLEAN_DIR)
+    if next==A_CLEAN_DIR:
+        return close_then(o,w,32,A_TERMINAL)
+    if next==A_TERMINAL:
+        put(w,8,P_TERMINAL)
+        return deliver(o,w)
+    if next==A_ALIAS_NODE:
+        return close_then(o,w,40,A_NEXT_DIRECTORY)
+    if next==A_ALIAS_CLOSE:
+        return close_then(o,w,48,A_ALIAS_NODE)
+    if next==A_MOVE_ALIAS_ROOT:
+        put(w,32,get(w,56))
+        put(w,56,NO_FD)
+        return advance(o,w,A_ALIAS_CLOSE)
+    if next==A_MOVE_DIRECTORY:
+        put(w,32,get(w,56))
+        put(w,56,NO_FD)
+        return next_directory(o,w)
+    if next==A_MOVE_WALK:
+        put(w,56,get(w,40))
+        put(w,40,NO_FD)
+        return walk_next(o,w)
+    if next==A_NEXT_DIRECTORY:
+        return next_directory(o,w)
+    return INVALID
+
+def literal_entry(w:mutbuf,entry:u64) -> u64:
+    at=base(w)+NAME
+    if entry==0:
+        put(w,at,SHELL_PARTS)
+        put(w,184,6)
+    else:
+        put(w,at,REFUSAL_PARTS)
+        put(w,at+8,REFUSAL_TAIL)
+        put(w,184,13)
+    prepend(w,at,get(w,184))
+    store(w,base(w)+CURRENT,47)
+    put(w,96,1)
+    return 0
+
+# Rust Path::components removes repeated separators and interior CurDir, while
+# retaining a leading relative CurDir and each ParentDir. It never resolves '..'.
+def canonical(w:mutbuf,source:u64,n:u64,dest:u64) -> u64:
+    cursor=0
+    i=0
+    if n!=0 and byte(w,source)==47:
+        store(w,dest,47)
+        cursor=1
+        while i<n and byte(w,source+i)==47:
+            i=i+1
+    first=choose(i==0,1,0)
+    while i<n:
+        start=i
+        while i<n and byte(w,source+i)!=47:
+            i=i+1
+        size=i-start
+        include=1
+        if size==1 and byte(w,source+start)==46 and first==0:
+            include=0
+        if size!=0 and include!=0:
+            if cursor!=0 and byte(w,dest+cursor-1)!=47:
+                store(w,dest+cursor,47)
+                cursor=cursor+1
+            copy_range(w,w,dest+cursor,source+start,size)
+            cursor=cursor+size
+        first=0
+        while i<n and byte(w,source+i)==47:
+            i=i+1
+    return cursor
+
+# Nodes are allocated monotonically in the bounded original eight-alias area.
+# Their links implement VecDeque::push_front without any overlapping copy.
+def prepend(w:mutbuf,source:u64,n:u64) -> u64:
+    i=0
+    reverse=0
+    while i<n:
+        while i<n and byte(w,source+i)==47:
+            i=i+1
+        start=i
+        while i<n and byte(w,source+i)!=47:
+            i=i+1
+        size=i-start
+        if size!=0:
+            cursor=get(w,88)
+            need=(24+size+7)&ALIGN_MASK
+            if cursor>QUEUE_CAP or need>QUEUE_CAP-cursor:
+                return 0
+            at=base(w)+cursor
+            put(w,at,reverse)
+            put(w,at+8,size)
+            put(w,at+16,0)
+            copy_range(w,w,at+24,source+start,size)
+            reverse=cursor
+            put(w,88,cursor+need)
+    previous=get(w,80)
+    while reverse!=0:
+        at=base(w)+reverse
+        next=get(w,at)
+        put(w,at,previous)
+        previous=reverse
+        reverse=next
+    put(w,80,previous)
+    return 1
+
+def next_directory(o:mutbuf,w:mutbuf) -> u32:
+    if get(w,64)>=64:
+        return fail(o,w,8)
+    put(w,64,get(w,64)+1)
+    return effect(w,P_DIR_STAT,4,get(w,32),0,0,0,0,base(w)+METADATA,224)
+
+def append_component(w:mutbuf,kind:u64) -> u64:
+    path=get(w,96)
+    extra=0
+    link=0
+    if kind!=0:
+        extra=get(w,184)+choose(path==1,0,1)
+        link=get(w,104)
+    at=base(w)+TRACE+get(w,120)
+    size=112+path+extra+link
+    if size>MAX_TRACE-get(w,120) or get(w,112)>=72:
+        return 0
+    put(w,at,kind)
+    put(w,at+8,path+extra)
+    put(w,at+16,link)
+    put(w,at+24,0)
+    copy_range(w,w,at+32,base(w)+STAT,80)
+    copy_range(w,w,at+112,base(w)+CURRENT,path)
+    cursor=at+112+path
+    if kind!=0:
+        if path!=1:
+            store(w,cursor,47)
+            cursor=cursor+1
+        copy_range(w,w,cursor,base(w)+NAME,get(w,184))
+        cursor=cursor+get(w,184)
+        copy_range(w,w,cursor,base(w)+LINK,link)
+    put(w,112,get(w,112)+1)
+    put(w,120,get(w,120)+size)
+    return 1
+
+def append_path(w:mutbuf) -> u64:
+    n=get(w,96)
+    extra=choose(n==1,0,1)
+    if get(w,184)>MAX_PATH-n-extra:
+        return 0
+    if extra!=0:
+        store(w,base(w)+CURRENT+n,47)
+        n=n+1
+    copy_range(w,w,base(w)+CURRENT+n,base(w)+NAME,get(w,184))
+    put(w,96,n+get(w,184))
+    return 1
+
+def nul_error(o:mutbuf,w:mutbuf,position:u64) -> u32:
+    at=base(w)+ERROR_OUT
+    n=error_text(w,at,10)
+    digits=0
+    value=position
+    while value>=10:
+        store(w,base(w)+POLICY_OUT+digits,48+(value%10))
+        digits=digits+1
+        value=value//10
+    store(w,base(w)+POLICY_OUT+digits,48+value)
+    digits=digits+1
+    count=digits
+    while digits!=0:
+        digits=digits-1
+        store(w,at+n+count-digits-1,byte(w,base(w)+POLICY_OUT+digits))
+    put(w,128,1)
+    put(w,136,0)
+    put(w,144,n+count)
+    return cleanup(o,w)
+
+def pop_component(o:mutbuf,w:mutbuf) -> u32:
+    top=get(w,80)
+    if top==0:
+        return fail(o,w,2)
+    at=base(w)+top
+    n=get(w,at+8)
+    put(w,80,get(w,at))
+    copy_range(w,w,base(w)+NAME,at+24,n)
+    put(w,184,n)
+    if n==1 and byte(w,base(w)+NAME)==46:
+        return next_directory(o,w)
+    if n==2 and byte(w,base(w)+NAME)==46 and byte(w,base(w)+NAME+1)==46:
+        plen=get(w,96)
+        if plen==1:
+            return fail(o,w,3)
+        while plen>1 and byte(w,base(w)+CURRENT+plen-1)!=47:
+            plen=plen-1
+        put(w,96,choose(plen==1,1,plen-1))
+        return absolute_policy(w)
+    i=0
+    while i<n:
+        if byte(w,base(w)+NAME+i)==0:
+            return nul_error(o,w,i)
+        i=i+1
+    store(w,base(w)+NAME+n,0)
+    return effect(w,P_NODE_OPEN,2,get(w,32),NODE_FLAGS,0,base(w)+NAME,n+1,0,0)
+
+def opened(o:mutbuf,w:mutbuf,phase:u64) -> u32:
+    value=get(w,ACTION+80)
+    if get(w,ACTION+88)!=0 or value==0:
+        return INVALID
+    if value>=NEGATIVE_ERRNO:
+        return io_error(w,value)
+    if phase==P_ROOT:
+        put(w,32,value)
+        return next_directory(o,w)
+    if phase==P_NODE_OPEN:
+        put(w,40,value)
+        return effect(w,P_NODE_STAT,4,value,0,0,0,0,base(w)+METADATA,224)
+    if phase==P_LINK_REOPEN:
+        put(w,48,value)
+        return effect(w,P_LINK_OLD_STAT,4,get(w,40),0,0,0,0,base(w)+METADATA,224)
+    if phase==P_ALIAS_ROOT:
+        put(w,56,value)
+        return close_then(o,w,32,A_MOVE_ALIAS_ROOT)
+    if phase==P_WALK_ROOT:
+        put(w,56,value)
+        put(w,192,1)
+        return walk_next(o,w)
+    if phase==P_WALK_OPEN:
+        put(w,40,value)
+        return close_then(o,w,56,A_MOVE_WALK)
+    return INVALID
+
+def stated(o:mutbuf,w:mutbuf,phase:u64) -> u32:
+    value=get(w,ACTION+80)
+    if value!=224 or get(w,ACTION+88)!=224:
+        return INVALID
+    raw=base(w)+METADATA
+    if get(w,raw)!=METADATA_RESPONSE or get(w,raw+8)>1 or get(w,raw+24)>1:
+        return INVALID
+    if get(w,raw+200)!=0 or get(w,raw+208)!=0 or get(w,raw+216)!=0:
+        return INVALID
+    if get(w,raw+8)==1:
+        eno=get(w,raw+16)
+        if eno==0 or eno>4095:
+            return INVALID
+        return io_error(w,0-eno)
+    if get(w,raw+16)!=0:
+        return INVALID
+    at=base(w)+STAT
+    target=at
+    if phase==P_LINK_OLD_STAT or phase==P_LINK_NEW_STAT:
+        target=at+80
+    # Stamp::of reads the actual GNU FileAttr fields; HIA, not the syscall
+    # carrier, converts uid/mode widths and preserves all signed time bits.
+    put(w,target,get(w,raw+32))
+    put(w,target+8,get(w,raw+40))
+    put(w,target+16,get(w,raw+56)>>32)
+    put(w,target+24,get(w,raw+56)&4294967295)
+    put(w,target+32,get(w,raw+48))
+    put(w,target+40,get(w,raw+80))
+    put(w,target+48,get(w,raw+120))
+    put(w,target+56,get(w,raw+128))
+    put(w,target+64,get(w,raw+136))
+    put(w,target+72,get(w,raw+144))
+    if phase==P_DIR_STAT:
+        if (get(w,at+24)&61440)!=16384 or get(w,at+16)!=0 or (get(w,at+24)&3090)!=0:
+            return fail(o,w,1)
+        if append_component(w,0)==0:
+            return INVALID
+        return pop_component(o,w)
+    if phase==P_LINK_OLD_STAT:
+        if same(w,at,at+80,80)==0:
+            return fail(o,w,6)
+        return effect(w,P_LINK_NEW_STAT,4,get(w,48),0,0,0,0,base(w)+METADATA,224)
+    if phase==P_LINK_NEW_STAT:
+        if same(w,at,at+80,80)==0:
+            return fail(o,w,6)
+        if append_component(w,1)==0:
+            return INVALID
+        n=canonical(w,base(w)+LINK,get(w,104),base(w)+NAME)
+        if prepend(w,base(w)+NAME,n)==0:
+            return INVALID
+        if byte(w,base(w)+LINK)==47:
+            store(w,base(w)+CURRENT,47)
+            put(w,96,1)
+            return effect(w,P_ALIAS_ROOT,1,0,0,0,0,0,0,0)
+        return advance(o,w,A_ALIAS_CLOSE)
+    kind=get(w,at+24)&61440
+    if kind==40960:
+        links=get(w,72)+1
+        put(w,72,links)
+        if links>8 or get(w,at+16)!=0 or get(w,at+32)!=1:
+            return fail(o,w,4)
+        return effect(w,P_LINK_READ,5,get(w,40),0,0,0,0,base(w)+LINK,4097)
+    if kind==16384 and get(w,80)!=0:
+        if append_path(w)==0:
+            return INVALID
+        put(w,56,get(w,40))
+        put(w,40,NO_FD)
+        return close_then(o,w,32,A_MOVE_DIRECTORY)
+    if kind==32768 and get(w,80)==0:
+        if append_path(w)==0:
+            return INVALID
+        return cleanup(o,w)
+    return fail(o,w,7)
+
+def link_read(o:mutbuf,w:mutbuf) -> u32:
+    count=get(w,ACTION+80)
+    extent=get(w,ACTION+88)
+    if count>=NEGATIVE_ERRNO:
+        if extent!=0:
+            return INVALID
+        return fail(o,w,5)
+    if count>4097 or extent!=count:
+        return INVALID
+    if count==0 or count>4096:
+        return fail(o,w,5)
+    put(w,104,count)
+    return effect(w,P_LINK_REOPEN,2,get(w,32),NODE_FLAGS,0,base(w)+NAME,get(w,184)+1,0,0)
+
+def absolute_policy(w:mutbuf) -> u32:
+    at=base(w)+POLICY_IN
+    put(w,at,POLICY_REQUEST)
+    fill_range(w,at+8,40,0)
+    put(w,at+48,get(w,96))
+    put(w,at+56,0)
+    return effect(w,P_POLICY,6,0,0,0,at,64+get(w,96),base(w)+POLICY_OUT,256)
+
+def policy_done(o:mutbuf,w:mutbuf) -> u32:
+    result=get(w,ACTION+80)
+    at=base(w)+POLICY_OUT
+    if result<64 or result>256 or get(w,ACTION+88)!=result:
+        return INVALID
+    if get(w,at)!=POLICY_RESPONSE or get(w,at+8)!=0 or get(w,at+40)!=result-64:
+        return INVALID
+    if get(w,at+48)!=0 or get(w,at+56)!=0:
+        return INVALID
+    if get(w,at+16)!=0:
+        copy_range(w,w,base(w)+ERROR_OUT,at+64,result-64)
+        put(w,128,1)
+        put(w,136,0)
+        put(w,144,result-64)
+        return cleanup(o,w)
+    if result!=64:
+        return INVALID
+    return effect(w,P_WALK_ROOT,1,0,0,0,0,0,0,0)
+
+def walk_next(o:mutbuf,w:mutbuf) -> u32:
+    cursor=get(w,192)
+    if cursor>=get(w,96):
+        return close_then(o,w,32,A_MOVE_DIRECTORY)
+    start=cursor
+    while cursor<get(w,96) and byte(w,base(w)+CURRENT+cursor)!=47:
+        cursor=cursor+1
+    n=cursor-start
+    copy_range(w,w,base(w)+NAME,base(w)+CURRENT+start,n)
+    store(w,base(w)+NAME+n,0)
+    put(w,192,cursor+1)
+    return effect(w,P_WALK_OPEN,2,get(w,56),WALK_FLAGS,0,base(w)+NAME,n+1,0,0)
+
+def prior_equal(w:mutbuf) -> u64:
+    if get(w,SOURCE+16)==0:
+        return 1
+    if get(w,SOURCE+80)!=get(w,112):
+        return 0
+    if path_equal(w,SOURCE+96,get(w,SOURCE+72),base(w)+CURRENT,get(w,96))==0:
+        return 0
+    old=SOURCE+96+get(w,SOURCE+72)
+    fresh=base(w)+TRACE
+    i=0
+    while i<get(w,112):
+        if get(w,old)!=get(w,fresh):
+            return 0
+        n=get(w,old+8)
+        fn=get(w,fresh+8)
+        if path_equal(w,old+112,n,fresh+112,fn)==0:
+            return 0
+        stamp_size=choose(get(w,old)==0,32,80)
+        if same(w,old+32,fresh+32,stamp_size)==0:
+            return 0
+        if get(w,old)!=0:
+            if path_equal(w,old+112+n,get(w,old+16),fresh+112+fn,get(w,fresh+16))==0:
+                return 0
+        old=old+112+n+get(w,old+16)
+        fresh=fresh+112+fn+get(w,fresh+16)
+        i=i+1
+    return 1
+
+def deliver(o:mutbuf,w:mutbuf) -> u32:
+    if get(w,128)==0 and prior_equal(w)==0:
+        n=error_text(w,base(w)+ERROR_OUT,9)
+        put(w,128,1)
+        put(w,136,0)
+        put(w,144,n)
+    body=get(w,144)
+    if get(w,128)==0:
+        body=get(w,96)+get(w,120)
+    if length(o)<64+body:
+        return growth(o,2,64+body)
+    put(o,0,RESPONSE)
+    put(o,8,get(w,128))
+    put(o,16,get(w,SOURCE+8))
+    put(o,24,get(w,136))
+    put(o,32,get(w,144))
+    put(o,40,choose(get(w,128)==0,get(w,96),0))
+    put(o,48,choose(get(w,128)==0,get(w,112),0))
+    put(o,56,choose(get(w,128)==0,get(w,120),0))
+    if get(w,128)!=0:
+        copy_range(o,w,64,base(w)+ERROR_OUT,body)
+    else:
+        copy_range(o,w,64,base(w)+CURRENT,get(w,96))
+        copy_range(o,w,64+get(w,96),base(w)+TRACE,get(w,120))
+    put(w,152,1)
+    return 64+body

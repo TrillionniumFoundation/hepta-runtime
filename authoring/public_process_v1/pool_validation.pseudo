@@ -1,0 +1,377 @@
+# The owner prefix and each ticket are exclusively held by the carrier's mutex.
+# HIA owns every phase, lease transition, deadline comparison and freeze choice.
+def entry(s:readbuf,o:mutbuf,w:mutbuf) -> u32:
+    if length(s)<128 or length(s)>4294966271:
+        return INVALID
+    if load(s,0)!=REQUEST or load(s,8)>18 or load(s,16)==0:
+        return INVALID
+    if load(s,48)>1 or load(s,56)==0 or load(s,80)>2:
+        return INVALID
+    if load(s,88)!=0 or load(s,104)!=0 or load(s,112)==0 or load(s,120)!=0:
+        return INVALID
+    if load(s,96)!=length(s)-128:
+        return INVALID
+    op=load(s,8)
+    if op!=1 and (load(s,64)!=0 or load(s,72)!=0):
+        return INVALID
+    if op!=3 and op!=7 and op!=13 and op!=15 and op!=16:
+        if load(s,80)!=0 or load(s,96)!=0:
+            return INVALID
+    if load(s,80)==0 and load(s,96)!=0:
+        return INVALID
+    if length(o)<32:
+        return SHORT
+    if length(w)<256:
+        return growth(o,1,512)
+    if op==0:
+        if load(s,24)!=0 or zero(w,0,256)==0:
+            return INVALID
+    else:
+        if owner_valid(s,w)==0:
+            return INVALID
+        if op==1 or op==10 or op==11 or op==12:
+            if load(s,24)!=0 or zero(w,64,192)==0:
+                return INVALID
+            if op==1 and get(w,32)==MAXIMUM:
+                return INVALID
+        else:
+            if ticket_valid(s,w)==0 or phase_valid(op,w)==0:
+                return INVALID
+    capacity=256
+    if load(s,96)+64>capacity:
+        capacity=load(s,96)+64
+    if get(w,144)>capacity:
+        capacity=get(w,144)
+    if length(w)<256+capacity:
+        return growth(o,1,256+capacity)
+    if length(o)<96+capacity:
+        return growth(o,2,96+capacity)
+    if op==0:
+        return initialize(s,o,w)
+    if load(s,48)!=0:
+        put(w,40,1)
+    if op==1:
+        return admit(s,o,w)
+    if op==10:
+        put(w,40,1)
+        return reply(o,w,op,0,WAKE,0)
+    if op==11:
+        return reply(o,w,op,choose(get(w,24)==0,0,2),0,0)
+    if op==12:
+        return reply(o,w,op,0,0,0)
+    if op==2:
+        return worker_start(s,o,w)
+    if op==3 or op==13:
+        return worker_done(s,o,w,op)
+    if op==4:
+        return caller_drop(o,w)
+    if op==5:
+        return poll(s,o,w)
+    if op==6 or op==14:
+        return owner_begin(s,o,w,op)
+    if op==7 or op==15 or op==16:
+        return owner_done(s,o,w,op)
+    if op==17:
+        return owner_finish(s,o,w,op)
+    if op==18:
+        if current(s,w)==0:
+            return literal_reply(o,w,op,1,0,1)
+        return reply(o,w,op,0,0,0)
+    return INVALID
+
+def zero(s:readbuf,at:u64,n:u64) -> u64:
+    i=0
+    while i<n:
+        if load(s,at+i)!=0:
+            return 0
+        i=i+8
+    return 1
+
+def growth(o:mutbuf,kind:u64,need:u64) -> u32:
+    put(o,0,GROW_MAGIC)
+    put(o,8,kind)
+    put(o,16,need)
+    put(o,24,0)
+    return GROW
+
+def owner_valid(s:readbuf,w:mutbuf) -> u64:
+    if get(w,0)!=OWNER or get(w,8)!=load(s,16) or get(w,16)==0:
+        return 0
+    if get(w,32)==0 or get(w,40)>1 or get(w,48)!=0 or get(w,56)!=load(s,112):
+        return 0
+    return 1
+
+def ticket_valid(s:readbuf,w:mutbuf) -> u64:
+    if get(w,64)!=TICKET or get(w,72)!=get(w,8) or get(w,80)==0:
+        return 0
+    if get(w,80)!=load(s,24) or get(w,80)>=get(w,32):
+        return 0
+    if get(w,88)<1 or get(w,88)>9 or get(w,112)>1 or get(w,120)>1 or get(w,128)>1:
+        return 0
+    if zero(w,152,104)==0 or get(w,144)>length(w)-256:
+        return 0
+    if get(w,24)<get(w,112):
+        return 0
+    phase=get(w,88)
+    if phase==9:
+        if get(w,112)!=0 or get(w,120)!=1 or get(w,128)!=0:
+            return 0
+        if get(w,136)==0:
+            return 0
+    else:
+        if get(w,112)!=1 or get(w,136)!=0 or get(w,144)!=0:
+            return 0
+        if phase<=2:
+            if get(w,128)!=1:
+                return 0
+        else:
+            if get(w,128)!=0:
+                return 0
+            if phase<=4:
+                if get(w,120)!=1:
+                    return 0
+            else:
+                if get(w,120)!=0:
+                    return 0
+    return 1
+
+def phase_valid(op:u64,w:mutbuf) -> u64:
+    phase=get(w,88)
+    if op==2 or op==13:
+        return choose(phase==1,1,0)
+    if op==3:
+        return choose(phase==2,1,0)
+    if op==4:
+        if get(w,120)!=1:
+            return 0
+        if phase<=4 or phase==9:
+            return 1
+        return 0
+    if op==5:
+        if get(w,120)!=1:
+            return 0
+        if phase<=3 or phase==9:
+            return 1
+        return 0
+    if op==6 or op==14:
+        return choose(phase==4,1,0)
+    if op==7:
+        return choose(phase==5,1,0)
+    if op==15:
+        return choose(phase==6,1,0)
+    if op==16:
+        return choose(phase==7,1,0)
+    if op==17:
+        return choose(phase==8,1,0)
+    if op==18:
+        if phase==2 or phase==5 or phase==6 or phase==7:
+            return 1
+        return 0
+    return 0
+
+def initialize(s:readbuf,o:mutbuf,w:mutbuf) -> u32:
+    put(w,0,OWNER)
+    put(w,8,load(s,16))
+    put(w,16,load(s,56))
+    put(w,24,0)
+    put(w,32,1)
+    put(w,40,load(s,48))
+    put(w,48,0)
+    put(w,56,load(s,112))
+    return reply(o,w,0,0,0,0)
+
+def expired(s:readbuf,w:mutbuf) -> u64:
+    high=load(s,40)
+    if high>get(w,104):
+        return 1
+    if high==get(w,104) and load(s,32)>=get(w,96):
+        return 1
+    return 0
+
+def current(s:readbuf,w:mutbuf) -> u64:
+    if get(w,40)!=0 or expired(s,w)!=0:
+        return 0
+    return 1
+
+def release(w:mutbuf) -> u64:
+    if get(w,112)==0:
+        return 0
+    put(w,112,0)
+    active=get(w,24)-1
+    put(w,24,active)
+    return choose(active==0,IDLE,0)
+
+def retire(w:mutbuf) -> u64:
+    if get(w,112)==0 and get(w,120)==0 and get(w,128)==0:
+        put(w,88,10)
+        return UNLINK
+    return 0
+
+def literal(w:mutbuf,code:u64) -> u64:
+    n=error_text(w,256,code)
+    put(w,136,code)
+    put(w,144,n)
+    return n
+
+def child_error(s:readbuf,w:mutbuf,worker:u64) -> u64:
+    n=load(s,96)
+    prefix=0
+    code=100
+    if load(s,80)==2:
+        code=102
+        if worker!=0:
+            prefix=error_text(w,256,7)
+            code=101
+    copy_range(w,s,256+prefix,128,n)
+    put(w,136,code)
+    put(w,144,prefix+n)
+    return prefix+n
+
+def reply(o:mutbuf,w:mutbuf,op:u64,status:u64,effects:u64,body:u64) -> u32:
+    frozen=choose(get(w,40)!=0,STOP,0)
+    error=0
+    if status==1 or status==8:
+        error=get(w,136)
+    put(o,0,RESPONSE)
+    put(o,8,op)
+    put(o,16,status)
+    put(o,24,effects|frozen)
+    put(o,32,get(w,80))
+    put(o,40,error)
+    put(o,48,body)
+    put(o,56,get(w,24))
+    put(o,64,get(w,88))
+    put(o,72,get(w,96))
+    put(o,80,get(w,104))
+    put(o,88,get(w,8))
+    if body!=0:
+        copy_range(o,w,96,256,body)
+    return 96+body
+
+def literal_reply(o:mutbuf,w:mutbuf,op:u64,status:u64,effects:u64,code:u64) -> u32:
+    n=error_text(o,96,code)
+    reply(o,w,op,status,effects,0)
+    put(o,40,code)
+    put(o,48,n)
+    return 96+n
+
+def terminal_error(o:mutbuf,w:mutbuf,op:u64,code:u64) -> u32:
+    put(w,40,1)
+    put(w,120,0)
+    put(w,128,0)
+    n=literal(w,code)
+    effects=release(w)|retire(w)|WAKE
+    return reply(o,w,op,1,effects,n)
+
+def admit(s:readbuf,o:mutbuf,w:mutbuf) -> u32:
+    if get(w,24)==MAXIMUM:
+        return literal_reply(o,w,1,1,UNLINK,2)
+    put(w,64,TICKET)
+    put(w,72,get(w,8))
+    put(w,80,get(w,32))
+    put(w,32,get(w,32)+1)
+    put(w,88,1)
+    put(w,96,load(s,64))
+    put(w,104,load(s,72))
+    put(w,112,1)
+    put(w,120,1)
+    put(w,128,1)
+    put(w,24,get(w,24)+1)
+    if current(s,w)==0:
+        return terminal_error(o,w,1,1)
+    return reply(o,w,1,2,ENQUEUE,0)
+
+def worker_failure(o:mutbuf,w:mutbuf,op:u64) -> u32:
+    put(w,40,1)
+    put(w,128,0)
+    effects=release(w)|WAKE
+    if get(w,120)==0:
+        effects=effects|retire(w)
+        return reply(o,w,op,7,effects,0)
+    put(w,88,9)
+    return reply(o,w,op,1,effects,get(w,144))
+
+def worker_start(s:readbuf,o:mutbuf,w:mutbuf) -> u32:
+    if current(s,w)==0:
+        literal(w,1)
+        return worker_failure(o,w,2)
+    put(w,88,2)
+    return reply(o,w,2,3,0,0)
+
+def worker_done(s:readbuf,o:mutbuf,w:mutbuf,op:u64) -> u32:
+    if load(s,80)!=0:
+        child_error(s,w,1)
+        return worker_failure(o,w,op)
+    if op==13:
+        literal(w,8)
+        return worker_failure(o,w,op)
+    if current(s,w)==0:
+        literal(w,1)
+        return worker_failure(o,w,op)
+    put(w,128,0)
+    if get(w,120)==0:
+        put(w,40,1)
+        effects=release(w)|retire(w)|WAKE
+        return reply(o,w,op,7,effects,0)
+    put(w,88,3)
+    return reply(o,w,op,0,WAKE,0)
+
+def caller_drop(o:mutbuf,w:mutbuf) -> u32:
+    put(w,120,0)
+    if get(w,88)<=2:
+        return reply(o,w,4,7,0,0)
+    if get(w,112)!=0:
+        put(w,40,1)
+    effects=release(w)|retire(w)|WAKE
+    return reply(o,w,4,7,effects,0)
+
+def poll(s:readbuf,o:mutbuf,w:mutbuf) -> u32:
+    phase=get(w,88)
+    if phase==9:
+        put(w,120,0)
+        effects=retire(w)
+        return reply(o,w,5,1,effects,get(w,144))
+    if phase==3:
+        if current(s,w)==0:
+            return terminal_error(o,w,5,1)
+        put(w,88,4)
+        return reply(o,w,5,0,0,0)
+    if get(w,40)!=0:
+        put(w,120,0)
+        return literal_reply(o,w,5,1,0,3)
+    if expired(s,w)!=0:
+        put(w,40,1)
+        put(w,120,0)
+        return literal_reply(o,w,5,1,WAKE,4)
+    return reply(o,w,5,2,0,0)
+
+def owner_begin(s:readbuf,o:mutbuf,w:mutbuf,op:u64) -> u32:
+    if current(s,w)==0:
+        return terminal_error(o,w,op,1)
+    if op==14 and load(s,56)!=get(w,16):
+        return terminal_error(o,w,op,5)
+    put(w,120,0)
+    put(w,88,choose(op==14,6,5))
+    return reply(o,w,op,4,0,0)
+
+def owner_done(s:readbuf,o:mutbuf,w:mutbuf,op:u64) -> u32:
+    if load(s,80)!=0:
+        child_error(s,w,0)
+        put(w,40,1)
+        effects=release(w)|retire(w)|WAKE
+        return reply(o,w,op,choose(load(s,80)==2,8,1),effects,get(w,144))
+    if op==7:
+        return owner_finish(s,o,w,op)
+    if op==15:
+        put(w,88,7)
+        return reply(o,w,op,5,0,0)
+    if current(s,w)==0:
+        return terminal_error(o,w,op,6)
+    put(w,88,8)
+    return reply(o,w,op,6,0,0)
+
+def owner_finish(s:readbuf,o:mutbuf,w:mutbuf,op:u64) -> u32:
+    if current(s,w)==0:
+        return terminal_error(o,w,op,1)
+    effects=release(w)|retire(w)
+    return reply(o,w,op,0,effects,0)

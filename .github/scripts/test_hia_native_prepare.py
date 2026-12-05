@@ -570,7 +570,8 @@ class NativeGraphInputControls(unittest.TestCase):
         binding_raw = (ROOT / prepare.NATIVE_BINDING).read_bytes()
         # Keep every existing assertion below on its complete old 1,554-source
         # current-catalog input. The new public graph has separate controls.
-        public_successor = prepare.pin(binding_raw) == prepare.NATIVE_PUBLIC_BINDING_PIN
+        public_successor = any(prepare.pin(binding_raw) == profile["binding"]
+                               for profile in prepare.NATIVE_PUBLIC_PROFILES.values())
         replacements = {}
         if public_successor:
             binding_raw = (ROOT / (prepare.NATIVE_PUBLIC_PRIOR_ROOT + prepare.NATIVE_BINDING)).read_bytes()
@@ -763,7 +764,10 @@ class PublicHiaServiceInputControls(unittest.TestCase):
     def setUp(self):
         NativeGraphInputControls.setUp(self)
         binding_raw = (ROOT / prepare.NATIVE_BINDING).read_bytes()
-        self.assertEqual(prepare.pin(binding_raw), prepare.NATIVE_PUBLIC_BINDING_PIN)
+        profiles = [name for name, profile in prepare.NATIVE_PUBLIC_PROFILES.items()
+                    if prepare.pin(binding_raw) == profile["binding"]]
+        self.assertEqual(len(profiles), 1)
+        self.public_profile = profiles[0]
         binding = json.loads(binding_raw)
         names = set(binding["sources"]) | {prepare.NATIVE_BINDING}
         for name in sorted(names):
@@ -773,6 +777,38 @@ class PublicHiaServiceInputControls(unittest.TestCase):
         mapping = json.loads((self.source / prepare.NATIVE_PUBLIC_MAP).read_bytes())
         self.added_native = set(mapping["native_implementation_additions"])
         self.replacements = mapping["replacement_files"]
+        self.process_list_additions = set()
+        if self.public_profile in {"public-process-list-v1", "public-process-list-service-host-v1"}:
+            self.process_list_additions = {
+                "authoring/public_process_v1/author_frontend.py",
+                "authoring/public_process_v1/author_integration.py",
+                "authoring/public_process_v1/author_list_gateway.py",
+                "authoring/public_process_v1/list_gateway.pseudo",
+                "authoring/public_process_v1/list_registry_bridge.S",
+                "authoring/public_process_v1/public_registry_carrier.S",
+                "authoring/public_process_v1/record_io_bridge.S",
+                "native/public_process_list_frontend.hepta",
+                "native/public_process_list_frontend_composition.json",
+                "native/public_process_list_gateway_v1.hepta",
+                "native/public_process_list_gateway_v1_composition.json",
+                "native/public_process_list_registry_v1.hepta",
+                "native/public_process_list_rows_v1.hepta",
+                "native/public_process_original_errno_v1.hepta",
+                "native/public_process_params_v1.hepta",
+                "native/public_process_record_io_v1.hepta",
+                "native/public_process_record_v1.hepta",
+                "scripts/public_process_list_build.py",
+            }
+            self.assertTrue(self.process_list_additions <= set(mapping["additions"]))
+        self.service_host_changes = set()
+        if self.public_profile == "public-process-list-service-host-v1":
+            self.service_host_changes = {
+                "authoring/public_service_status_v1/author_gateway.py",
+                "authoring/public_service_status_v1/gateway.pseudo",
+                "native/public_service_gateway.hepta",
+                "native/public_service_gateway_composition.json",
+            }
+            self.assertTrue(self.service_host_changes <= set(mapping["additions"]))
         self.assertEqual(self.added_native, {
             'native/config_identity_native_jobs.hepta',
             'native/config_json_span_native_jobs.hepta',
@@ -802,7 +838,7 @@ class PublicHiaServiceInputControls(unittest.TestCase):
             'native/service_status_command.hepta',
             'native/service_status_controller.hepta',
             'native/service_status_observation.hepta',
-        })
+        } | {name for name in self.process_list_additions if name.endswith(".hepta")})
 
     def test_complete_successor_physical_projection_preserves_every_original_domain(self):
         before = prepare.snapshot(self.source)
@@ -849,7 +885,9 @@ class PublicHiaServiceInputControls(unittest.TestCase):
 
     def test_source_relation_and_complete_new_members_cannot_be_substituted(self):
         prepare.historical_native_graph(self.source)
-        for name in (prepare.NATIVE_PUBLIC_HELPER, prepare.NATIVE_PUBLIC_MAP,
+        for name in (prepare.NATIVE_BINDING, prepare.NATIVE_PUBLIC_HELPER, prepare.NATIVE_PUBLIC_MAP,
+                     *sorted(self.process_list_additions),
+                     *sorted(self.service_host_changes - {"native/public_service_gateway.hepta"}),
                      "native/public_hia_worker_gateway_v1.hepta", "native/public_service_gateway.hepta",
                      'native/config_json_span_native_jobs.hepta',
                      'native/config_validation_span_native_jobs_current_catalog.hepta',
@@ -872,6 +910,56 @@ class PublicHiaServiceInputControls(unittest.TestCase):
                 prepare.historical_native_graph(self.source)
         finally:
             path.chmod(0o644)
+        # Exact but mismatched reviewed helpers cannot cross public profiles.
+        path = self.source / prepare.NATIVE_PUBLIC_HELPER
+        helper_raw = path.read_bytes()
+        selected = prepare.NATIVE_PUBLIC_PROFILES[self.public_profile]
+        selected_map = {key: selected["map"][key] for key in ("bytes", "sha256")}
+        selected_line = ("MAP_PIN = " + repr(selected_map) + "\n").encode()
+        self.assertEqual(helper_raw.count(selected_line), 1)
+        for name, profile in prepare.NATIVE_PUBLIC_PROFILES.items():
+            if name == self.public_profile:
+                continue
+            alternate_map = {key: profile["map"][key] for key in ("bytes", "sha256")}
+            alternate_line = ("MAP_PIN = " + repr(alternate_map) + "\n").encode()
+            alternate = helper_raw.replace(selected_line, alternate_line)
+            self.assertEqual(prepare.pin(alternate), profile["helper"])
+            try:
+                path.write_bytes(alternate)
+                with self.subTest(mixed_profile=name), self.assertRaisesRegex(
+                        ValueError, "complete reviewed public source relation changed"):
+                    prepare.historical_native_graph(self.source)
+            finally:
+                path.write_bytes(helper_raw)
+        for name in (prepare.NATIVE_BINDING, prepare.NATIVE_PUBLIC_HELPER,
+                     prepare.NATIVE_PUBLIC_MAP, *sorted(self.process_list_additions),
+                     *sorted(self.service_host_changes)):
+            path = self.source / name
+            raw = path.read_bytes()
+            mode = path.stat().st_mode & 0o777
+            try:
+                path.chmod(0o600)
+                with self.subTest(mode=name), self.assertRaises(ValueError):
+                    prepare.historical_native_graph(self.source)
+            finally:
+                path.chmod(mode)
+            try:
+                path.unlink()
+                with self.subTest(missing=name):
+                    if name == prepare.NATIVE_BINDING:
+                        # Preserve the existing, explicitly unqualified small
+                        # scheduling fixture; it admits no historical graph.
+                        restored, excluded, relation = prepare.historical_native_graph(self.source)
+                        self.assertEqual((restored, excluded), ({}, {}))
+                        self.assertEqual(relation["source_profile"], "no-native-source-binding")
+                        self.assertTrue(relation["historical_admission_only"])
+                        self.assertFalse(relation["current_product_qualified"])
+                    else:
+                        with self.assertRaises((ValueError, FileNotFoundError)):
+                            prepare.historical_native_graph(self.source)
+            finally:
+                path.write_bytes(raw)
+                path.chmod(mode)
         unknown = self.source / "native/unreviewed_public_input.S"
         unknown.write_bytes(b"unknown native carrier\n")
         try:

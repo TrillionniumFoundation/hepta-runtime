@@ -1,0 +1,69 @@
+def effect(o:mutbuf,w:mutbuf,phase:u64,kind:u64,a:u64,b:u64,c:u64,d:u64,e:u64,f:u64) -> u32:
+    if get(w,16)==MAXIMUM:
+        return INVALID
+    put(w,8,phase)
+    put(w,16,get(w,16)+1)
+    put(w,368,kind)
+    fill_range(w,ACK_AT,64,0)
+    fill_range(o,0,128,0)
+    put(o,0,EFFECT)
+    put(o,8,kind)
+    put(o,16,get(w,16))
+    put(o,24,a)
+    put(o,32,b)
+    put(o,40,c)
+    put(o,48,d)
+    put(o,56,e)
+    put(o,64,f)
+    return 128
+
+
+def expired(w:mutbuf,seconds:u64,nanos:u64,at:u64) -> bool:
+    return seconds>get(w,at) or (seconds==get(w,at) and nanos>=get(w,at+8))
+
+
+def sleep_tick(o:mutbuf,w:mutbuf,phase:u64) -> u32:
+    return effect(o,w,phase,SLEEP,0,20000000,0,0,0,0)
+
+
+def done(o:mutbuf,w:mutbuf) -> u32:
+    fill_range(o,0,64,0)
+    put(o,0,DONE)
+    put(o,8,get(w,328))
+    put(o,16,get(w,184))
+    put(o,24,get(w,192))
+    put(o,32,get(w,320))
+    return 64
+
+def begin_result(o:mutbuf,w:mutbuf,post_phase:u64,ack_phase:u64,kind:u64,error:u64,literal:u64,incomplete:u64,confirmed:u64) -> u32:
+    fill_range(w,DIAG_AT,80,0)
+    put(w,DIAG_AT,DIAGNOSTIC_REQUEST)
+    put(w,DIAG_AT+8,kind)
+    put(w,DIAG_AT+16,error)
+    put(w,DIAG_AT+24,literal)
+    put(w,DIAG_AT+32,incomplete)
+    put(w,DIAG_AT+40,confirmed)
+    if kind==0:
+        put(w,DIAG_AT+48,get(w,312))
+        put(w,DIAG_AT+64,get(w,128))
+        put(w,DIAG_AT+72,get(w,144))
+    put(w,440,post_phase)
+    return effect(o,w,ack_phase,FORMAT,DIAG_AT,80,RESULT_AT,768,0,0)
+
+def after_result(o:mutbuf,w:mutbuf,error:u64,value:u64) -> u32:
+    if error!=0 or value<64 or value>768 or get(w,RESULT_AT)!=RESPONSE:
+        return INVALID
+    if get(w,RESULT_AT+48)!=value-64 or get(w,RESULT_AT+56)!=get(w,DIAG_AT+40):
+        return INVALID
+    kind=get(w,DIAG_AT+8)
+    number=get(w,DIAG_AT+16)
+    if get(w,DIAG_AT+32)==1:
+        kind=2
+        number=0
+    if get(w,RESULT_AT+8)!=kind or get(w,RESULT_AT+16)!=number:
+        return INVALID
+    if get(w,RESULT_AT+24)!=get(w,DIAG_AT+48) or get(w,RESULT_AT+32)!=get(w,DIAG_AT+64) or get(w,RESULT_AT+40)!=get(w,DIAG_AT+72):
+        return INVALID
+    return effect(o,w,get(w,440),POST,RESULT_AT,value,0,0,0,0)
+
+

@@ -64,10 +64,15 @@ records the Runtime commit/tree, the selected Hepta and distribution identities,
 the tuple file digest, and the separate unexecuted installed acceptance scope.
 
 After admission, the actual distribution must have the selected source as its
-sole parent. The existing complete distribution reader still requires its
-original add-only bootstrap-directory source relationship. It does not admit a
-current Hepta source that already contains that directory by deleting or
-weakening this historical condition. The native prebuild, cold 180-second plus
+sole parent. The reader admits two explicit profiles. The historical profile
+keeps its original add-only bootstrap-directory relationship. The current
+source-derived profile admits exactly thirteen declared delivery paths from a
+source that already contains its preceding delivery; every other source path
+and all six retained historical records must remain unchanged between F and D.
+It checks the complete delivered bytes and Git modes, native source manifest,
+exact frontend source inventory, root derivation and entry binding table.
+These transport checks do not grant construction or execution qualification.
+The native prebuild, cold 180-second plus
 3-second cleanup gate, post-cold build, 1800-second release owner, language
 witnesses and real MCP/SSH campaign retain their original checks and deadlines.
 These helper/hosted-Worker checks do not qualify a whole native Worker or an
@@ -206,12 +211,26 @@ source-F/distribution-D reader and its add-only relationship unchanged.
 
 The tests/hia_current_native_campaign.py owner first requires the exact Runtime
 commit, frozen Hepta commit/tree, byte-identical native and Runtime catalogs,
-and complete deployment tool contract. It runs the existing current acceptance
-and original-job lifecycle scripts unchanged, on the same installed package.
+and complete deployment tool contract. It runs the complete current acceptance
+and original-job lifecycle cases on the same installed package.
 Its temporary SSH owner remains alive across both consumers, and cleanup errors
 keep the combined result at HOLD. The parent report is passed by complete SHA256
 and read back after lifecycle verification. Exports contain the exact admitted
 controller, Worker and service image bytes; private SSH material is excluded.
+
+The current D11 workflow explicitly selects `--service-profile job-control-v1`.
+The ordinary native package publishes `hia-mcp-service-jobs-v1` separately from
+the retained fourteen-route `hia-mcp-service`. The versioned service admits the
+operator configuration with its original directory bounds. Before starting it,
+the reader binds the exact D11 commit/tree, normal native release author, all
+74 source files, both complete product families, the catalog extension, and
+the installed v26 manifest with all nineteen role names. It requires the exact
+sixteen public descriptors and rereads every bound input at completion. The
+original eleven HIA tools, three audit tools, custody cases, job lifecycle
+checks and deadlines remain in force. The additional status/cancel descriptors
+alone do not qualify execution of those two routes. Direct commands retain the
+`original-14` default; a parent from either domain cannot silently select the
+other. No executable is renamed or substituted, and no cwd bound is removed.
 
 The original cold 180-second plus 3-second cleanup, component, release, Worker
 and lifecycle deadlines remain unchanged. Aggregate campaign observers are
@@ -226,6 +245,24 @@ pair. Qualification requires retained PASS reports from both actual consumers
 and their combined owner, with all source and installation identities intact.
 It does not replace all 136 general Runtime routes, qualify the historical 1146
 protocol, activate production services, or establish a whole native Worker.
+
+The current mode-8 installation reader selects the complete native receipt
+domain only for the exact D10 `f021ba67f1bda1c433359304ae729b5e24da8fad`
+and D11 `53e240fdf392353b3a0a00956d130c9d9e47dbb2` commit/tree pairs.
+The current candidate selects D11 with its sole source parent F11
+`e1c9c8163ac11adaa1bc55f56b50a235bfeb5feb`; the original D10 reader domain
+remains available. The two admitted trees are explicit constants, and the
+five receipt-source files are identical in both committed trees. It binds five complete
+Git source files, the original receipt-history fixture, and the reversible
+whole-author change that adds the native protocol-03 success fields. It
+validates those three fields with exact types, then passes every original
+field to the unchanged historical profile validator. The complete original
+stdout, command ownership, package, installed ELF, source and capsule checks
+remain in force; neither the receipt file nor the historical source reader is
+rewritten. Other source commits retain the original refusal behavior.
+The adapter's source relationship is rechecked at the end of installation and
+successor admission. This read-only compatibility rule does not execute the
+native receipt qualification or grant an installed/public campaign result.
 
 ## Fresh Agent on the same installed candidate
 

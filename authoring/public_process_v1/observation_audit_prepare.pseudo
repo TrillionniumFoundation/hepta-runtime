@@ -1,0 +1,84 @@
+# Split only the original directory preparation from the shared append lease.
+# The frozen root and JSONL event are never recomputed from current globals.
+def entry(s:readbuf,o:mutbuf,w:mutbuf) -> u32:
+    if length(s)<128 or load(s,0)!=REQUEST or load(s,8)>1:
+        return INVALID
+    mode=load(s,8)
+    extent=load(s,16)
+    extra=choose(mode==0,0,32)
+    if extent<64 or extent>length(s)-64 or extra!=length(s)-64-extent:
+        return INVALID
+    if load(s,24)!=extra or load(s,32)!=0 or load(s,40)!=0 or load(s,48)!=0 or load(s,56)!=0:
+        return INVALID
+    if frozen(s,extent)==0:
+        return INVALID
+    if mode==0:
+        root=load(s,80)
+        tail=root-choose(byte(s,127+root)==47,1,0)
+        count=tail+6
+        used=96+count
+        if used>=FIRST_ERROR or length(o)<used:
+            return SHORT
+        fill_range(o,0,96,0)
+        put(o,0,RESPONSE)
+        put(o,16,64+count)
+        put(o,32,MKDIR_REQUEST)
+        put(o,40,1)
+        put(o,56,count)
+        copy_range(o,s,96,128,tail)
+        suffix(o,96+tail)
+        return used
+    result=64+extent
+    if load(s,result)!=MKDIR_RESPONSE or load(s,result+8)>1 or load(s,result+24)!=0:
+        return INVALID
+    error=load(s,result+16)
+    if load(s,result+8)==0:
+        if error!=0:
+            return INVALID
+    elif error==0 or error>4095:
+        return INVALID
+    if extent>=FIRST_ERROR-32 or length(o)<extent+32:
+        return SHORT
+    put(o,0,RESPONSE)
+    put(o,8,1)
+    put(o,16,extent)
+    put(o,24,0)
+    copy_range(o,s,32,64,extent)
+    put(o,32,PREPARED)
+    put(o,64,error)
+    put(o,72,1)
+    return extent+32
+
+def frozen(s:readbuf,extent:u64) -> u64:
+    if load(s,64)!=FROZEN or load(s,72)!=1 or load(s,96)!=0 or load(s,104)!=0 or load(s,112)!=0 or load(s,120)!=0:
+        return 0
+    root=load(s,80)
+    line=load(s,88)
+    if root==0 or root>extent-64 or line!=extent-64-root or line<4:
+        return 0
+    if byte(s,128)!=47 or utf8(s,128,root)==0:
+        return 0
+    at=0
+    while at<root:
+        if byte(s,128+at)==0:
+            return 0
+        at=at+1
+    at=128+root
+    end=64+extent-1
+    if byte(s,at)!=123 or byte(s,end-1)!=125 or byte(s,end)!=10 or utf8(s,at,line)==0:
+        return 0
+    while at<end:
+        if byte(s,at)<32:
+            return 0
+        at=at+1
+    return 1
+
+def suffix(o:mutbuf,at:u64) -> u64:
+    store(o,at,47)
+    store(o,at+1,97)
+    store(o,at+2,117)
+    store(o,at+3,100)
+    store(o,at+4,105)
+    store(o,at+5,116)
+    return at+6
+
