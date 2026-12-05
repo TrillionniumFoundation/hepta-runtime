@@ -229,6 +229,30 @@ not keep polling a cancelled observation. After the separate append owner
 accepts a frozen event, caller cancellation no longer owns that append.
 This leaf neither sleeps nor opens a connection.
 
+### Legacy compatibility control bytes
+
+`PJLWQ001` accepts only an already-bound route 4 or 5, never a rejected
+native route. Its sixteen little-endian words are route, tool (1 read or 2
+status), pooling selected, scheduled remote wait, scheduled six-bit facts,
+stdout offset, stderr offset, caller-limit presence, caller-limit value,
+digest presence, job-ID length, directory length, unit length, digest
+length, fixed command byte length, and zero. Exact stored job ID, directory,
+unit and digest bytes follow. System jobctl does not need the last three
+spans. The command comes from the existing trusted transport capability;
+only its final byte length is lent when pooling is active. Direct mode
+does not submit a command length.
+
+`PJLWR001` returns status, payload length, transport deadline seconds,
+legacy route, and diagnostic. On success it carries the original compact
+JSON, plus one newline for system jobctl only. It does not translate a
+refused native request into a legacy one. System read keeps the original
+caller limit (default 16384); operator read clamps it at 16384. Both keep
+the full unsigned offsets. Unpooled operator records without a digest
+encode JSON null; the pooled route refuses those records. Pooled requests
+enforce both the original raw-field 64 KiB check and the exact
+command-plus-serialized-input 64 KiB check, in that order. The codec reads
+no environment variables and neither chooses nor executes a program.
+
 ## Reproduction
 
 Run `author_observation_binding.py --runtime RUNTIME --hepta HEPTA --output OUT`
@@ -296,6 +320,13 @@ controlled clock and the same real native worker. It verifies ordered
 preflight/snapshot/projection/sleep events, exact classifier requests,
 legacy and native deadlines, refusal and lost/unknown output. This does
 not qualify public cancellation, an SSH connection, or restart.
+
+Generate the legacy control codec with `author_observation_legacy_wire.py`.
+Rebuild its exact HIA source under the same strict compiler admission and
+run `qualify_legacy_wire.py`. It compares literal output bytes, deadlines
+and refusal text, and exercises the 64 KiB field and command-plus-input
+thresholds, nullable bindings, escape expansion and uint64 offsets. The
+fixture never launches the legacy program.
 
 These leaf qualifications do not establish installed configuration
 startup, trusted remote lifecycle projection, whole-service installation
