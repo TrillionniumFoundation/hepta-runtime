@@ -108,8 +108,10 @@ def oracle(runtime, output, originals):
         versions = [actual for dep, actual, _ in pinned if dep == name and actual.startswith(req)]
         assert len(versions) == 1, (name, versions)
         attrs = f'version = "={versions[0]}"'
-        if name == "serde":
-            attrs += ', features = ["derive"]'
+        if isinstance(version, dict):
+            attrs += ", features = " + json.dumps(version.get("features", []))
+            if not version.get("default-features", True):
+                attrs += ", default-features = false"
         deps.append(f"{name} = {{ {attrs} }}")
     (source.parent / "Cargo.toml").write_text(
         '[package]\nname = "original-controller-role-file"\nversion = "0.0.0"\n'

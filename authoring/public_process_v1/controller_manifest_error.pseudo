@@ -1,0 +1,391 @@
+# The only grammar here is the original deny_unknown_fields Manifest derive:
+# a two-field struct (object or sequence) containing String and BTreeMap<String,String>.
+# The imported lexer retains serde_json's error precedence and byte positions.
+def entry(s:readbuf, o:mutbuf, w:mutbuf) -> u32:
+    n = length(s)
+    if n < 24 or n > 16408 or load(s, 0) != REQUEST:
+        return INVALID
+    if load(s, 8) != 1 or load(s, 16) != n - 24:
+        return INVALID
+    if length(o) < 64 or length(w) < DATA + 2 * (n - 24) + 8:
+        return SHORT
+    clear(w, P, 256)
+    copy_range(w, s, DATA, 24, n - 24)
+    pput(w, 0, DATA)
+    pput(w, 8, DATA)
+    pput(w, 16, DATA + n - 24)
+    pput(w, 80, DATA + n - 24)
+    result = manifest(w)
+    if result != 0:
+        return result
+    if pget(w, 48) == 0 and space(w) != 256:
+        fail(w, 21, peek_position(w), 0)
+    return publish_manifest(o, w)
+
+def manifest(w:mutbuf) -> u64:
+    ch = space(w)
+    if ch == 123:
+        next_byte(w)
+        return manifest_object(w)
+    if ch == 91:
+        next_byte(w)
+        return manifest_sequence(w)
+    return unexpected_typed(w, ch, 3)
+
+def manifest_object(w:mutbuf) -> u64:
+    seen = 0
+    first = True
+    while pget(w, 48) == 0:
+        ch = space(w)
+        if ch == 256:
+            return fail(w, 2, peek_position(w), 0)
+        if ch == 125:
+            next_byte(w)
+            if seen & 1 == 0:
+                return fail(w, 313, pget(w, 0), 3)
+            if seen & 2 == 0:
+                return fail(w, 314, pget(w, 0), 3)
+            return 0
+        if first == False:
+            if ch != 44:
+                return fail(w, 7, peek_position(w), 0)
+            next_byte(w)
+            ch = space(w)
+            if ch == 256:
+                return fail(w, 4, peek_position(w), 0)
+            if ch == 125:
+                return fail(w, 20, peek_position(w), 0)
+        if ch != 34:
+            return fail(w, 16, peek_position(w), 0)
+        next_byte(w)
+        result = string(w, 2)
+        if result != 0 or pget(w, 48) != 0:
+            return result
+        field = manifest_field(w)
+        if field == 0:
+            return derived_field_error(w, 310)
+        if seen & field != 0:
+            return derived_field_error(w, 310 + field)
+        seen = seen | field
+        colon(w)
+        if pget(w, 48) != 0:
+            return 0
+        result = typed_value(w, field)
+        if result != 0:
+            return result
+        first = False
+    return 0
+
+def derived_field_error(w:mutbuf, code:u64) -> u64:
+    ch = space(w)
+    if ch == 125:
+        next_byte(w)
+    return fail(w, code, pget(w, 0), 3)
+
+def manifest_field(w:mutbuf) -> u64:
+    at = pget(w, 88)
+    n = pget(w, 96)
+    if n == 6:
+        if get(w, at) & 281474976710655 == FIELD_SCHEMA:
+            return 1
+    if n == 5:
+        if get(w, at) & 1099511627775 == FIELD_FILES:
+            return 2
+    return 0
+
+def manifest_sequence(w:mutbuf) -> u64:
+    index = 0
+    while index < 2:
+        ch = space(w)
+        if ch == 256:
+            return fail(w, 1, peek_position(w), 0)
+        if ch == 93:
+            next_byte(w)
+            return fail(w, 315 + index, pget(w, 0), 3)
+        if index != 0:
+            if ch != 44:
+                return fail(w, 6, peek_position(w), 0)
+            next_byte(w)
+            ch = space(w)
+            if ch == 256:
+                return fail(w, 4, peek_position(w), 0)
+            if ch == 93:
+                return fail(w, 20, peek_position(w), 0)
+        result = typed_value(w, index + 1)
+        if result != 0 or pget(w, 48) != 0:
+            return result
+        index = index + 1
+    ch = space(w)
+    if ch == 93:
+        next_byte(w)
+        return 0
+    if ch == 256:
+        return fail(w, 1, peek_position(w), 0)
+    if ch == 44:
+        next_byte(w)
+        ch = space(w)
+        if ch == 93:
+            return fail(w, 20, peek_position(w), 0)
+    return fail(w, 21, peek_position(w), 0)
+
+def typed_value(w:mutbuf, expected:u64) -> u64:
+    ch = space(w)
+    if expected == 1 and ch == 34:
+        next_byte(w)
+        return string(w, 2)
+    if expected == 2 and ch == 123:
+        next_byte(w)
+        return string_map(w)
+    return unexpected_typed(w, ch, expected)
+
+def string_map(w:mutbuf) -> u64:
+    first = True
+    while pget(w, 48) == 0:
+        ch = space(w)
+        if ch == 256:
+            return fail(w, 2, peek_position(w), 0)
+        if ch == 125:
+            next_byte(w)
+            return 0
+        if first == False:
+            if ch != 44:
+                return fail(w, 7, peek_position(w), 0)
+            next_byte(w)
+            ch = space(w)
+            if ch == 256:
+                return fail(w, 4, peek_position(w), 0)
+            if ch == 125:
+                return fail(w, 20, peek_position(w), 0)
+        if ch != 34:
+            return fail(w, 16, peek_position(w), 0)
+        next_byte(w)
+        result = string(w, 2)
+        if result != 0 or pget(w, 48) != 0:
+            return result
+        colon(w)
+        if pget(w, 48) != 0:
+            return 0
+        result = typed_value(w, 1)
+        if result != 0:
+            return result
+        first = False
+    return 0
+
+def colon(w:mutbuf) -> u64:
+    ch = space(w)
+    if ch == 256:
+        return fail(w, 2, peek_position(w), 0)
+    if ch != 58:
+        return fail(w, 5, peek_position(w), 0)
+    next_byte(w)
+    return 0
+
+def unexpected_typed(w:mutbuf, ch:u64, expected:u64) -> u64:
+    pput(w, 208, expected)
+    if ch == 256:
+        return fail(w, 4, peek_position(w), 0)
+    code = 0
+    if ch == 110 or ch == 116 or ch == 102:
+        next_byte(w)
+        ident(w, ch)
+        code = 300
+        if ch == 116:
+            code = 301
+        if ch == 102:
+            code = 302
+    else:
+        if ch == 91:
+            code = 303
+        else:
+            if ch == 123:
+                code = 304
+            else:
+                if ch == 45 or (ch >= 48 and ch <= 57):
+                    number(w)
+                    if pget(w, 48) != 0:
+                        return 0
+                    result = number_text(w)
+                    if result != 0:
+                        return result
+                    code = 305
+                    if pget(w, 160) == 5:
+                        code = 306
+                else:
+                    if ch == 34:
+                        next_byte(w)
+                        result = string(w, 2)
+                        if result != 0:
+                            return result
+                        code = 307
+                    else:
+                        return fail(w, 9, peek_position(w), 0)
+    if pget(w, 48) != 0:
+        return 0
+    return fail(w, code, pget(w, 0), 3)
+
+def publish_manifest(o:mutbuf, w:mutbuf) -> u64:
+    code = pget(w, 48)
+    if code < 300:
+        used = publish_syntax(o, w)
+        if used < SHORT:
+            put(o, 0, RESPONSE)
+        return used
+    at = literal(w, MESSAGE, code)
+    if code == 305 or code == 306:
+        copy_range(w, w, at, NUMBER_TEXT, pget(w, 192))
+        at = at + pget(w, 192)
+        store(w, at, 96)
+        at = at + 1
+    if code == 307:
+        at = debug_string(w, at)
+    if code == 310:
+        copy_range(w, w, at, pget(w, 88), pget(w, 96))
+        at = at + pget(w, 96)
+        at = literal(w, at, 317)
+    if code >= 300 and code <= 307:
+        at = literal(w, at, 320 + pget(w, 208))
+    line = 1
+    column = 0
+    scan = pget(w, 64)
+    end = pget(w, 56)
+    while scan < end:
+        ch = byte(w, scan)
+        if ch == 10:
+            line = line + 1
+            column = 0
+        else:
+            column = column + 1
+        scan = scan + 1
+    at = literal(w, at, 324)
+    at = decimal(w, at, line)
+    at = literal(w, at, 325)
+    at = decimal(w, at, column)
+    count = at - MESSAGE
+    if count > length(o) - 64:
+        return SHORT
+    clear(o, 0, 64)
+    put(o, 0, RESPONSE)
+    put(o, 8, 1)
+    put(o, 16, 3)
+    put(o, 24, line)
+    put(o, 32, column)
+    put(o, 40, count)
+    copy_range(o, w, 64, MESSAGE, count)
+    return 64 + count
+
+def debug_string(w:mutbuf, at:u64) -> u64:
+    init_debug_ranges(w)
+    store(w, at, 34)
+    at = at + 1
+    start = pget(w, 88)
+    end = start + pget(w, 96)
+    while start < end:
+        decoded = codepoint(w, start)
+        scalar = decoded >> 3
+        width = decoded & 7
+        if scalar == 34 or scalar == 92:
+            store(w, at, 92)
+            store(w, at + 1, scalar)
+            at = at + 2
+        else:
+            if scalar == 0 or scalar == 9 or scalar == 10 or scalar == 13:
+                ch = 48
+                if scalar == 9:
+                    ch = 116
+                if scalar == 10:
+                    ch = 110
+                if scalar == 13:
+                    ch = 114
+                store(w, at, 92)
+                store(w, at + 1, ch)
+                at = at + 2
+            else:
+                if scalar < 32 or scalar == 127 or debug_escaped(w, scalar) == 1:
+                    at = unicode_escape(w, at, scalar)
+                else:
+                    copy_range(w, w, at, start, width)
+                    at = at + width
+        start = start + width
+    store(w, at, 34)
+    return at + 1
+
+def codepoint(w:mutbuf, at:u64) -> u64:
+    ch = byte(w, at)
+    if ch < 128:
+        return (ch << 3) | 1
+    n = 2
+    value = ch & 31
+    if ch >= 224:
+        n = 3
+        value = ch & 15
+    if ch >= 240:
+        n = 4
+        value = ch & 7
+    index = 1
+    while index < n:
+        value = (value << 6) | (byte(w, at + index) & 63)
+        index = index + 1
+    return (value << 3) | n
+
+def debug_escaped(w:mutbuf, scalar:u64) -> u64:
+    lo = 0
+    hi = RANGE_COUNT
+    while lo < hi:
+        mid = (lo + hi) // 2
+        range = get(w, RANGES + mid * 8)
+        if scalar < range >> 32:
+            hi = mid
+        else:
+            if scalar <= range & 4294967295:
+                return 1
+            lo = mid + 1
+    return 0
+
+def unicode_escape(w:mutbuf, at:u64, scalar:u64) -> u64:
+    store(w, at, 92)
+    store(w, at + 1, 117)
+    store(w, at + 2, 123)
+    at = at + 3
+    shift = 20
+    while shift > 0 and scalar >> shift == 0:
+        shift = shift - 4
+    running = True
+    while running:
+        digit = (scalar >> shift) & 15
+        store(w, at, choose(digit < 10, digit + 48, digit + 87))
+        at = at + 1
+        if shift == 0:
+            running = False
+        else:
+            shift = shift - 4
+    store(w, at, 125)
+    return at + 1
+
+def init_debug_ranges(w:mutbuf) -> u64:
+    init_debug_encoded(w)
+    index = 0
+    cursor = ENCODED_RANGES
+    previous = 0
+    while index < RANGE_COUNT:
+        decoded = varint(w, cursor)
+        cursor = decoded >> 32
+        start = previous + (decoded & 4294967295)
+        decoded = varint(w, cursor)
+        cursor = decoded >> 32
+        end = start + (decoded & 4294967295)
+        put(w, RANGES + index * 8, (start << 32) | end)
+        previous = end + 1
+        index = index + 1
+    return 0
+
+def varint(w:mutbuf, cursor:u64) -> u64:
+    value = 0
+    shift = 0
+    running = True
+    while running:
+        ch = byte(w, cursor)
+        cursor = cursor + 1
+        value = value | ((ch & 127) << shift)
+        running = ch & 128 != 0
+        shift = shift + 7
+    return (cursor << 32) | value
