@@ -64,10 +64,15 @@ records the Runtime commit/tree, the selected Hepta and distribution identities,
 the tuple file digest, and the separate unexecuted installed acceptance scope.
 
 After admission, the actual distribution must have the selected source as its
-sole parent. The existing complete distribution reader still requires its
-original add-only bootstrap-directory source relationship. It does not admit a
-current Hepta source that already contains that directory by deleting or
-weakening this historical condition. The native prebuild, cold 180-second plus
+sole parent. The reader admits two explicit profiles. The historical profile
+keeps its original add-only bootstrap-directory relationship. The current
+source-derived profile admits exactly thirteen declared delivery paths from a
+source that already contains its preceding delivery; every other source path
+and all six retained historical records must remain unchanged between F and D.
+It checks the complete delivered bytes and Git modes, native source manifest,
+exact frontend source inventory, root derivation and entry binding table.
+These transport checks do not grant construction or execution qualification.
+The native prebuild, cold 180-second plus
 3-second cleanup gate, post-cold build, 1800-second release owner, language
 witnesses and real MCP/SSH campaign retain their original checks and deadlines.
 These helper/hosted-Worker checks do not qualify a whole native Worker or an
