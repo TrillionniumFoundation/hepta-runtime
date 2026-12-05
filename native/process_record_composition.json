@@ -1,0 +1,486 @@
+{
+  "aliases": {
+    "allocate": "f4",
+    "div10": "f18",
+    "emit": "f14",
+    "entry": "f0",
+    "get": "f37",
+    "initialize_fields": "f2",
+    "node": "f6",
+    "node_put": "f7",
+    "number_span": "f34",
+    "parse_value": "f1",
+    "put": "f38",
+    "read_word": "f39",
+    "record_entry": "f55",
+    "record_parse": "f56",
+    "retained_entry": "f49",
+    "retained_initialize_fields": "f51",
+    "retained_parse_value": "f50",
+    "retained_schema_init": "f53",
+    "retained_schema_type": "f54",
+    "retained_serialize_scalar": "f52",
+    "schema_init": "f19",
+    "schema_type": "f24",
+    "serialize_scalar": "f13"
+  },
+  "author": {
+    "bytes": 10435,
+    "sha256": "c21251908d6742ec0d66bfe38256983d4387fa402c35072ecced2ca3f321d38f"
+  },
+  "blocks": 872,
+  "constant_interpreter_delta": {
+    "after": "   elif o[\"op\"]==\"buffer.store\":memory[a[1]]=a[2]\n   elif o[\"op\"]==\"buffer.move_within\":memory[a[1]:a[1]+a[3]]=bytes(memory[a[2]:a[2]+a[3]])",
+    "before": "   elif o[\"op\"]==\"buffer.store\":memory[a[1]]=a[2]"
+  },
+  "constant_interpreter_whole_inverse_exact": true,
+  "explicit_closed_delta": [
+    {
+      "after": {
+        "args": [],
+        "attrs": {
+          "value": 3544422320499216456
+        },
+        "op": "const",
+        "out": [
+          {
+            "name": "v29",
+            "type": "u64"
+          }
+        ]
+      },
+      "before": {
+        "args": [],
+        "attrs": {
+          "value": 3544414576722530888
+        },
+        "op": "const",
+        "out": [
+          {
+            "name": "v29",
+            "type": "u64"
+          }
+        ]
+      },
+      "block": "b3",
+      "function": "f55",
+      "index": 2
+    },
+    {
+      "after": {
+        "args": [
+          "v129",
+          "v130",
+          "v131"
+        ],
+        "attrs": {
+          "function": "f56"
+        },
+        "op": "call",
+        "out": [
+          {
+            "name": "v196",
+            "type": "u64"
+          }
+        ]
+      },
+      "before": {
+        "args": [
+          "v129",
+          "v130",
+          "v131"
+        ],
+        "attrs": {
+          "function": "f40"
+        },
+        "op": "call",
+        "out": [
+          {
+            "name": "v196",
+            "type": "u64"
+          }
+        ]
+      },
+      "block": "b16",
+      "function": "f55",
+      "index": 0
+    },
+    {
+      "after": {
+        "args": [],
+        "attrs": {
+          "value": 3544422320499216456
+        },
+        "op": "const",
+        "out": [
+          {
+            "name": "v16",
+            "type": "u64"
+          }
+        ]
+      },
+      "before": {
+        "args": [],
+        "attrs": {
+          "value": 3544414576722530888
+        },
+        "op": "const",
+        "out": [
+          {
+            "name": "v16",
+            "type": "u64"
+          }
+        ]
+      },
+      "block": "b2",
+      "function": "f56",
+      "index": 2
+    },
+    {
+      "after": {
+        "args": [
+          "v49"
+        ],
+        "attrs": {
+          "function": "f54"
+        },
+        "op": "call",
+        "out": [
+          {
+            "name": "v70",
+            "type": "u64"
+          }
+        ]
+      },
+      "before": {
+        "args": [
+          "v49"
+        ],
+        "attrs": {
+          "function": "f24"
+        },
+        "op": "call",
+        "out": [
+          {
+            "name": "v70",
+            "type": "u64"
+          }
+        ]
+      },
+      "block": "b6",
+      "function": "f40",
+      "index": 17
+    }
+  ],
+  "fields": [
+    {
+      "name": "execution_mode",
+      "native_type": 11,
+      "required": false,
+      "rust_type": "ExecutionMode",
+      "serde_attribute": "#[serde(default)]"
+    },
+    {
+      "name": "system_jobctl",
+      "native_type": 2,
+      "required": false,
+      "rust_type": "bool",
+      "serde_attribute": "#[serde(default)]"
+    },
+    {
+      "name": "id",
+      "native_type": 1,
+      "required": true,
+      "rust_type": "String",
+      "serde_attribute": ""
+    },
+    {
+      "name": "host",
+      "native_type": 1,
+      "required": true,
+      "rust_type": "String",
+      "serde_attribute": ""
+    },
+    {
+      "name": "ssh_target",
+      "native_type": 1,
+      "required": true,
+      "rust_type": "String",
+      "serde_attribute": ""
+    },
+    {
+      "name": "unit",
+      "native_type": 1,
+      "required": true,
+      "rust_type": "String",
+      "serde_attribute": ""
+    },
+    {
+      "name": "remote_job_dir",
+      "native_type": 1,
+      "required": true,
+      "rust_type": "String",
+      "serde_attribute": ""
+    },
+    {
+      "name": "executable",
+      "native_type": 1,
+      "required": true,
+      "rust_type": "String",
+      "serde_attribute": ""
+    },
+    {
+      "name": "args",
+      "native_type": 201,
+      "required": true,
+      "rust_type": "Vec<String>",
+      "serde_attribute": ""
+    },
+    {
+      "name": "cwd",
+      "native_type": 1001,
+      "required": false,
+      "rust_type": "Option<String>",
+      "serde_attribute": ""
+    },
+    {
+      "name": "env_keys",
+      "native_type": 201,
+      "required": true,
+      "rust_type": "Vec<String>",
+      "serde_attribute": ""
+    },
+    {
+      "name": "created_unix_ms",
+      "native_type": 8,
+      "required": true,
+      "rust_type": "u128",
+      "serde_attribute": ""
+    },
+    {
+      "name": "idempotency_key",
+      "native_type": 1001,
+      "required": false,
+      "rust_type": "Option<String>",
+      "serde_attribute": ""
+    },
+    {
+      "name": "request_fingerprint",
+      "native_type": 3,
+      "required": true,
+      "rust_type": "u64",
+      "serde_attribute": ""
+    },
+    {
+      "name": "request_digest",
+      "native_type": 1001,
+      "required": false,
+      "rust_type": "Option<String>",
+      "serde_attribute": "#[serde(default)]"
+    },
+    {
+      "name": "launch_state",
+      "native_type": 1,
+      "required": false,
+      "rust_type": "String",
+      "serde_attribute": "#[serde(default = \"default_launch_state\")]"
+    },
+    {
+      "name": "launch_error",
+      "native_type": 1001,
+      "required": false,
+      "rust_type": "Option<String>",
+      "serde_attribute": "#[serde(default)]"
+    }
+  ],
+  "functions": 57,
+  "generated_functions": [
+    "f0",
+    "f1",
+    "f2",
+    "f13",
+    "f19",
+    "f24"
+  ],
+  "new_payload_cap": null,
+  "new_schema_region": [
+    21632,
+    23552
+  ],
+  "new_u128_scratch": [
+    4096,
+    4416
+  ],
+  "operations": 5352,
+  "original_configuration_domain_workspaces_preserved": true,
+  "original_inputs": {
+    "authoring/process_owner/config_author.py": {
+      "bytes": 11871,
+      "sha256": "2233926240825e4a46aef118f7147024b4f4cea57bbc72b590a01e060691bbb8"
+    },
+    "authoring/public_publication_v1/source_support.py": {
+      "bytes": 10613,
+      "sha256": "2587e4a96e56ca33fb92c719fbb11a9a294e3f10c69dea24c679615fb66deda8"
+    },
+    "native/process_config_json.hepta": {
+      "bytes": 246168,
+      "sha256": "e63cb7e6807c1d5d3d3b330f105780735d68830cdfc74ad1c74ffa2537345040"
+    },
+    "src/mcp/runtime/config.rs": {
+      "bytes": 29552,
+      "sha256": "229b014811d8f79fdcf6b51da405db460a291af487cdb790827f2ba2dd2481bc"
+    },
+    "src/mcp/runtime/jobs.rs": {
+      "bytes": 262681,
+      "sha256": "f3887a9d5cc8d997bff230be1296242c7bf0f110680a5e6479066b20f5ab8c0c"
+    }
+  },
+  "original_target_commit": "f3986ecaa99efcd38c99728113cc3406167ffbb3",
+  "prior_source": {
+    "bytes": 246168,
+    "sha256": "e63cb7e6807c1d5d3d3b330f105780735d68830cdfc74ad1c74ffa2537345040"
+  },
+  "pseudo": {
+    "bytes": 4702,
+    "sha256": "fba9cd17f9162dd85a870636c949481ac2e440dcd1160db1780cb0d5df7bc44c"
+  },
+  "public_method_qualified": false,
+  "raw_ignored_fields_retained": true,
+  "record_parser_flag_insertion": {
+    "block": "b19",
+    "function": "f56",
+    "ops": [
+      {
+        "args": [],
+        "attrs": {
+          "value": 2000
+        },
+        "op": "const",
+        "out": [
+          {
+            "name": "v4097",
+            "type": "u64"
+          }
+        ]
+      },
+      {
+        "args": [],
+        "attrs": {
+          "value": 120
+        },
+        "op": "const",
+        "out": [
+          {
+            "name": "v4098",
+            "type": "u64"
+          }
+        ]
+      },
+      {
+        "args": [
+          "v194",
+          "v4097",
+          "v4098"
+        ],
+        "attrs": {
+          "function": "f38"
+        },
+        "op": "call",
+        "out": [
+          {
+            "name": "v4099",
+            "type": "u64"
+          }
+        ]
+      }
+    ]
+  },
+  "request": {
+    "default_length": 0,
+    "default_length_offset": 24,
+    "header_bytes": 40,
+    "json_length_offset": 32,
+    "magic": "HPRCRQ01",
+    "operation_offset": 8,
+    "operations": [
+      1,
+      2
+    ],
+    "payload": "original raw JobRecord bytes",
+    "type": 120,
+    "type_offset": 16
+  },
+  "retained_clones": {
+    "f0": "f49",
+    "f1": "f50",
+    "f13": "f52",
+    "f19": "f53",
+    "f2": "f51",
+    "f24": "f54"
+  },
+  "retained_exact_functions": {
+    "f10": "4ca64aeda64b3133db0fc81f863e5dcf9d95b5555b5bf86bda6ff3c5972c3745",
+    "f11": "573cda5c4bd838affdd27e6e87f7d314e9f2e35c933b009ee6274055cd8498a4",
+    "f12": "0cbd90847100c7e19a2d7a6777ab711310aa43d9201edff42eaea96d05beaec9",
+    "f14": "f10d3a0592bf64bdcbd7d633c759d94a84abd3b26a7707b1a8a1237ee7f19023",
+    "f15": "4c6e8640463725df6bca1756bafa400c43b59475bdd97a0c46b4078cd94110a4",
+    "f16": "7f191c39a38ea712b91f562a78f490921fc04b19d4e8aa41975841339ed70496",
+    "f17": "780c8470a8b16e1a67e3f98b71aecacd40047a8be8152b657a379774d06c39e6",
+    "f18": "edbe4b25405de21135494031f7095595d8cc5446833b9ca1379821d4a45ca31c",
+    "f20": "fe61a429ddb476faf42016501293dbb846415b158651a64ba541ac97f91cafcc",
+    "f21": "52deb2d001d930d9c7d4c537de8f305127b7ff8e9c4b9f7ba4f0c0eca3b54479",
+    "f22": "47f00efe253892d858d590272f1de3bf0e5dbc73ede24adf598eaf720e08ab16",
+    "f23": "7aa14eed06072fec4592a36a963194269916dd275f664f9de5e47b7543178877",
+    "f25": "6347d4efe8ad97ca300a6d844d505a0c04cbfd5abfeb428b52a9ae9a6e04a0e7",
+    "f26": "70a01d1f70173b3239b726655abf6063ff4e7273a3a2fa39384d929d88780cf5",
+    "f27": "74ce451cfc609e4977f1b1e843d914b388c25cfb4d88cf20f69919f897f435e9",
+    "f28": "aa1e64e54a4a5c67c2abf1db8ce1cd2d768bcda4c4f489fdcadb29a26ab2a562",
+    "f29": "e2bfd0aa1b15c305b57fc34933789f437bda0f8c12f7c0c65a705a11bbe84871",
+    "f3": "a92ed9e2cf40208c8835167fda123cba6b9503cee470b0db617e88cabc0b4ff4",
+    "f30": "930478453dad0f5633bdd086d924b3f4149ad9bcd7b4124a2dd3b956d6394b6f",
+    "f31": "28c9598502f57984783c15fc1030dac5ee3367e5c4ef4bbd97145d82fe16c8a7",
+    "f32": "b72bde830461607bab5d8c7e98d413b4fee785e03894b10238abefff6f603b33",
+    "f33": "fbe1826f561a4c7e51169eddfb1b5a835c77e2896c4ae728210f67e76cbe1008",
+    "f34": "19524701a21fd8dab427d0000c42b91caa2e823c769905d37eb315cabaa5d84d",
+    "f35": "8623494fdca64b7b92e17d03e3f8e0febc67d6c1058e36a85926062951544f34",
+    "f36": "e31f7107d2e0ad747583403dbf4b905b25800ebe7852832417c36d12d4d3ef93",
+    "f37": "0ef4213ddb70607ae7a16d4e4d3b3c6327ba0b147a71aa84aadc803756a2682e",
+    "f38": "7257122e89b975897b366689a762aa3a0a15b1bf11ca3a145f9c1706ee48a1b9",
+    "f39": "595e6ab681ffab4b31ebe5bb70c36d3ba497b6739236350acf136f8be5794059",
+    "f4": "a89cbfd3f78f37a37d3544cd6e628fa1d153cb2667661cbc9748ecd662bb8f6d",
+    "f40": "b262f10fead585644e1a7f8e372af2f974853b1e5f4b1b9c2f3d3a144e2f521c",
+    "f41": "b86a8e0bcbe3b1b4ccc130810a388876c165e9a2127c6fd62e6758ef67077a9a",
+    "f42": "8a6086f23b3db70634e703f83b5c02c16b8a1238b40795cf92709d1a51ed9a43",
+    "f43": "34f6fe812b9083701bc0057bd029c608611d29a5ea421ab8ee43a388c9dabc0b",
+    "f44": "be49235bb7cb40b38e4ccb4d4f9ca9a94176b91b9225f3605a5c81897c36b7e9",
+    "f45": "28a8a64c9e2a6248f43cbdf58433083e6d09c39b0e626a8b6ec78a247b64605e",
+    "f46": "1ccf08c788a84f481d1777a91c36723d326c300cb7132f7b72ce690014261a57",
+    "f47": "6343b4777934174b1af5c3fe94bf55e8e0ade00e44f7add9b3ce1071b963c3e6",
+    "f48": "0e0fc5e1b60dbc438a33c2451ecf7be0dc24409c262072a97ea49beff961bf1c",
+    "f49": "b3197eca864716b075dca8576fcb46bc0b28c85ab5cd7bd0c08b1aa18389b062",
+    "f5": "3a98cfb92de43dcd51923b48144bcf44a1a9915e63610c7b433963303ec2caeb",
+    "f50": "3867a585db3c19707080cef3432b2b03c6f4eb3acb09dcb72bf3e7c044257427",
+    "f51": "67ccd472f753501f6485369ce73b8e2beeee05d60267111f167989e2f518f9ad",
+    "f52": "8ab84ec287faa0aa437b85d9c5ab12c4cfc98e7191f25787407a7a6ace4f7883",
+    "f53": "0226d1796e9dac0d6a063aeefd0c5e8c7942d07ce2ebfa4003b21c753548dfcb",
+    "f54": "5a006e5434c04799b88845c5e493cd7fbdb6d04eb757db70c774d5256687b62b",
+    "f55": "2b88a71d22c2152b3566edbce86489ed552c6f9a15daa9c69401eba3286149c3",
+    "f56": "a21c9bc8a7d5eb216de41334c4504da4a400aec48e302ba7c91bd799e4fbbc8f",
+    "f6": "ed8fb11f56367dd3617a4479cc7f448843f2efcfc235a92f2554c26323ecd784",
+    "f7": "24334e7336759b80828a88bfdd6e0d02500c5c50fbdbe59d28c99ac33f9a4347",
+    "f8": "6e80db9a6f5f36b5680940155fcab53cd939a333c0ccf59d9c16b81a74ba5a9e",
+    "f9": "f81c5aa65fd2d78a812f622cb5e1211d69136937406d6f9132405a4c655ba7c1"
+  },
+  "schema": "hepta.runtime.complete-record-schema-author.v1",
+  "source": {
+    "bytes": 299320,
+    "sha256": "dfd8a24d2737a667c7606d13ef77a60ba403f29ee43336d72cd4e75746c1d4b7"
+  },
+  "u128_domain_complete": true,
+  "whole_original_program_inverse_exact": true,
+  "whole_record_declaration": {
+    "bytes": 837,
+    "sha256": "86c228fb1656fdbd296f5f83373aa0a7e0a6f29699db73100faeab8e3ed817df",
+    "text": "macro_rules! job_record_schema {\n\t($name:ident $(<$parameter:ident>)?, $text:ident $(, $attribute:meta)?) => {\n\t\t#[derive(Debug, Clone, Deserialize, Serialize, PartialEq, Eq)]\n\t\t$(#[$attribute])?\n\t\tstruct $name $(<$parameter>)? {\n\t\t\t#[serde(default)]\n\t\t\texecution_mode: ExecutionMode,\n\t\t\t#[serde(default)]\n\t\t\tsystem_jobctl: bool,\n\t\t\tid: String,\n\t\t\thost: String,\n\t\t\tssh_target: $text,\n\t\t\tunit: $text,\n\t\t\tremote_job_dir: $text,\n\t\t\texecutable: $text,\n\t\t\targs: Vec<$text>,\n\t\t\tcwd: Option<$text>,\n\t\t\tenv_keys: Vec<$text>,\n\t\t\tcreated_unix_ms: u128,\n\t\t\tidempotency_key: Option<String>,\n\t\t\trequest_fingerprint: u64,\n\t\t\t#[serde(default)]\n\t\t\trequest_digest: Option<$text>,\n\t\t\t#[serde(default = \"default_launch_state\")]\n\t\t\tlaunch_state: String,\n\t\t\t#[serde(default)]\n\t\t\tlaunch_error: Option<$text>,\n\t\t}\n\n\t};\n}\n\njob_record_schema!(JobRecord, String);"
+  }
+}

@@ -1,0 +1,44 @@
+def entry(s:readbuf,o:mutbuf,w:mutbuf) -> u32:
+    if length(s)<8:
+        return retained_reference(s,o,w)
+    if read64(s,0)!=REFERENCE_REQUEST:
+        return retained_reference(s,o,w)
+    result=wide(reference_projection(s,o,w))
+    if result<128 or result>=FIRST_ERROR:
+        return result
+    if get(o,0)!=PROJECT_RESULT:
+        return result
+    method=read64(s,24)
+    valid=0
+    delay=0
+    if method>=2 and method<=5:
+        job=project_field(s,w,JOB_FIELD,1,True)
+        valid=choose(reference_name(s,w,job),1,0)
+    if method==4:
+        delay=10
+        timeout=project_field(s,w,WAIT_FIELD,2,True)
+        if project_present(w,timeout)!=0:
+            delay=get(w,node(w,timeout)+88)
+        if delay>30:
+            delay=30
+    put(o,0,REFERENCE_RESULT)
+    put(o,64,valid)
+    put(o,72,delay)
+    return result
+
+def reference_name(s:readbuf,w:mutbuf,identifier:u64) -> bool:
+    if project_present(w,identifier)==0:
+        return False
+    size=project_string_size(s,w,identifier)
+    if size==0 or size>128:
+        return False
+    item=node(w,identifier)
+    at=get(w,item+8)+1
+    end=get(w,item+16)-1
+    while at<end:
+        at=decoded(s,w,at,end)
+        cp=get(w,P+72)
+        allowed=(cp>=48 and cp<=57) or (cp>=65 and cp<=90) or (cp>=97 and cp<=122) or cp==46 or cp==95 or cp==45 or cp==64
+        if allowed==False:
+            return False
+    return True

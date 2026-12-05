@@ -1,0 +1,95 @@
+def entry(s:readbuf,o:mutbuf,w:mutbuf) -> u32:
+    if length(s)>=40 and read_word(s,0)==RECORD_REQUEST:
+        if read_word(s,16)!=120 or read_word(s,24)!=0:
+            return INVALID
+        return record_entry(s,o,w)
+    return retained_entry(s,o,w)
+
+def schema_type(kind:u64) -> u64:
+    if kind==120:
+        return 21632
+    return retained_schema_type(kind)
+
+def initialize_fields(w:mutbuf,at:u64,kind:u64) -> u64:
+    result=retained_initialize_fields(w,at,kind)
+    if result!=0 or kind!=120:
+        return result
+    allocated=allocate(w,8)
+    if allocated==0:
+        return NEED_WORKSPACE
+    put(w,32768+allocated,LAUNCHED)
+    fields=node(w,at+16)
+    state=fields+15*64
+    node_put(w,state+32,allocated)
+    node_put(w,state+40,8)
+    return 0
+
+def parse_value(s:readbuf,w:mutbuf,position:u64,kind:u64,at:u64) -> u64:
+    if kind!=8:
+        return retained_parse_value(s,w,position,kind,at)
+    if position>=length(s):
+        return INVALID
+    end=number_span(s,position)
+    if end==ALL:
+        return INVALID
+    cursor=position
+    a=0
+    b=0
+    c=0
+    d=0
+    while cursor<end:
+        digit=byte(s,cursor)
+        if digit<48 or digit>57:
+            return INVALID
+        v=a*10+digit-48
+        a=v&4294967295
+        v=b*10+(v>>32)
+        b=v&4294967295
+        v=c*10+(v>>32)
+        c=v&4294967295
+        v=d*10+(v>>32)
+        d=v&4294967295
+        if v>>32!=0:
+            return INVALID
+        cursor=cursor+1
+    node_put(w,at,8)
+    node_put(w,at+16,0)
+    node_put(w,at+24,a|(b<<32))
+    node_put(w,at+32,c|(d<<32))
+    node_put(w,at+40,0)
+    return end
+
+def serialize_scalar(w:mutbuf,o:mutbuf,at:u64) -> u64:
+    if node(w,at)!=8:
+        return retained_serialize_scalar(w,o,at)
+    low=node(w,at+24)
+    high=node(w,at+32)
+    a=low&4294967295
+    b=low>>32
+    c=high&4294967295
+    d=high>>32
+    count=0
+    while a!=0 or b!=0 or c!=0 or d!=0:
+        next_d=div10(d)
+        rest=d-next_d*10
+        value=(rest<<32)|c
+        next_c=div10(value)
+        rest=value-next_c*10
+        value=(rest<<32)|b
+        next_b=div10(value)
+        rest=value-next_b*10
+        value=(rest<<32)|a
+        next_a=div10(value)
+        rest=value-next_a*10
+        put(w,4096+count*8,rest)
+        count=count+1
+        a=next_a
+        b=next_b
+        c=next_c
+        d=next_d
+    if count==0:
+        emit(w,o,48)
+    while count!=0:
+        count=count-1
+        emit(w,o,get(w,4096+count*8)+48)
+    return 0

@@ -1,0 +1,497 @@
+# Complete GNU locale.alias cache and fixed-byte FILE read policy.
+# The caller supplies the current LC_CTYPE 256-bit isspace projection; alias comparison remains C locale.
+
+def entry(s:readbuf,o:mutbuf,w:mutbuf) -> u32:
+    if length(s)>=8 and load(s,0)==OLD_REQUEST:
+        return prior_alias_entry(s,o,w)
+    if length(w)<224 or alias_admit(s)==0:
+        return INVALID
+    path_size=load(s,16)
+    minimum=16384+path_size*2+24
+    if minimum<16384 or path_size>9223372036854767600:
+        return INVALID
+    if length(w)<minimum:
+        put(w,208,minimum)
+        return GROW_WORK
+    if get(w,0)==0:
+        at=0
+        while at<512:
+            put(w,at,0)
+            at=at+8
+        put(w,0,WORK)
+        put(w,56,minimum)
+        put(w,64,16384)
+        put(w,72,path_size)
+        put(w,384,16384+path_size+1)
+        copy_range(w,s,16384,64,path_size)
+        store(w,16384+path_size,0)
+    if get(w,0)!=WORK or get(w,72)!=path_size or get(w,56)>length(w):
+        return INVALID
+    at=0
+    while at<path_size:
+        if byte(w,get(w,64)+at)!=byte(s,64+at):
+            return INVALID
+        at=at+1
+    if load(s,40)==2:
+        if get(w,8)!=0:
+            return INVALID
+        return alias_snapshot(o,w)
+    if get(w,8)==0:
+        put(w,24,load(s,32))
+        put(w,88,length(s))
+        put(w,96,load(s,24))
+        put(w,232,0)
+        copy_range(w,s,512,64+path_size+load(s,24),32)
+        put(w,8,1)
+    elif get(w,88)!=length(s) or get(w,96)!=load(s,24):
+        return INVALID
+    while True:
+        phase=get(w,8)
+        if phase<10:
+            code=cache_step(s,w)
+        elif phase<20:
+            code=stdio_step(w)
+        elif phase<30:
+            code=line_step(w)
+        elif phase<40:
+            code=file_step(w)
+        elif phase==80:
+            return alias_finish(o,w)
+        else:
+            return INVALID
+        if code!=0:
+            return code
+    return INVALID
+
+def alias_admit(s:readbuf) -> u64:
+    if length(s)<96 or load(s,0)!=REQUEST or load(s,8)!=1:
+        return 0
+    path=load(s,16)
+    name=load(s,24)
+    if path>length(s)-96 or name!=length(s)-96-path:
+        return 0
+    if load(s,32)>4294967295 or load(s,48)!=32 or load(s,56)!=0:
+        return 0
+    op=load(s,40)
+    if op!=1 and op!=2:
+        return 0
+    if op==2 and name!=0:
+        return 0
+    at=64
+    while at<64+path+name:
+        if byte(s,at)==0:
+            return 0
+        at=at+1
+    if (byte(s,64+path+name)&1)!=0:
+        return 0
+    return 1
+
+def lookup(s:readbuf,w:mutbuf) -> u64:
+    low=0
+    high=get(w,32)
+    table=get(w,48)
+    while low<high:
+        middle=(low+high)//2
+        node=get(w,table+middle*8)
+        order=compare_name(s,w,64+load(s,16),load(s,24),node+16,get(w,node))
+        if order==0:
+            return node
+        if order==1:
+            high=middle
+        else:
+            low=middle+1
+    return 0
+
+def compare_name(s:readbuf,w:mutbuf,a:u64,an:u64,b:u64,bn:u64) -> u64:
+    at=0
+    while at<an and at<bn:
+        x=byte(s,a+at)
+        y=byte(w,b+at)
+        if x>=65 and x<=90:
+            x=x+32
+        if y>=65 and y<=90:
+            y=y+32
+        if x<y:
+            return 1
+        if x>y:
+            return 2
+        at=at+1
+    return choose(an==bn,0,choose(an<bn,1,2))
+
+def compare_rows(w:mutbuf,left:u64,right:u64) -> u64:
+    an=get(w,left)
+    bn=get(w,right)
+    at=0
+    while at<an and at<bn:
+        x=byte(w,left+16+at)
+        y=byte(w,right+16+at)
+        if x>=65 and x<=90:
+            x=x+32
+        if y>=65 and y<=90:
+            y=y+32
+        if x<y:
+            return 1
+        if x>y:
+            return 2
+        at=at+1
+    return choose(an==bn,0,choose(an<bn,1,2))
+
+def cache_step(s:readbuf,w:mutbuf) -> u64:
+    phase=get(w,8)
+    if phase==1:
+        found=lookup(s,w)
+        if found!=0:
+            put(w,232,found)
+            put(w,8,80)
+        else:
+            put(w,8,2)
+        return 0
+    if phase==2:
+        at=get(w,80)
+        length=get(w,72)
+        base=get(w,64)
+        while at<length and byte(w,base+at)==58:
+            at=at+1
+        start=at
+        while at<length and byte(w,base+at)!=58:
+            at=at+1
+        put(w,80,at)
+        if start==at:
+            put(w,8,80)
+            return 0
+        count=at-start
+        target=get(w,384)
+        copy_range(w,w,target,base+start,count)
+        put(w,target+count,ALIASFILE_0)
+        put(w,target+count+8,ALIASFILE_1)
+        put(w,240,count+13)
+        put(w,8,3)
+        return issue(w,4,target,count+13,524288,0,0)
+    if phase==3:
+        if acknowledged(w,4)==False:
+            return INVALID
+        if get(w,336)!=0:
+            put(w,24,get(w,336))
+            put(w,8,2)
+            return 0
+        if get(w,328)==0:
+            return INVALID
+        put(w,112,get(w,328))
+        put(w,104,0)
+        put(w,120,8192)
+        put(w,128,0)
+        put(w,136,0)
+        put(w,144,0)
+        put(w,168,0)
+        put(w,8,4)
+        return issue(w,5,get(w,112),768,0,0,0)
+    if phase==4:
+        if acknowledged(w,5)==False:
+            return INVALID
+        if get(w,336)!=0:
+            put(w,24,get(w,336))
+        else:
+            if get(w,328)!=0:
+                return INVALID
+            block=get(w,824)
+            if block>0 and block<8192:
+                put(w,120,block)
+            mode=get(w,792)&61440
+            if mode==8192:
+                device=get(w,808)
+                major=((device&1048320)>>8)|((device&18446726481523507200)>>32)
+                tty=major>=136 and major<=143
+                if tty==False:
+                    put(w,424,get(w,24))
+                    put(w,8,5)
+                    return issue(w,46,get(w,112),2150388778,1536,44,0)
+        put(w,8,10)
+        return 0
+    if phase==5:
+        if acknowledged(w,46)==False:
+            return INVALID
+        put(w,24,get(w,424))
+        put(w,8,10)
+        return 0
+    return INVALID
+
+def stdio_step(w:mutbuf) -> u64:
+    phase=get(w,8)
+    if phase==10:
+        put(w,160,0)
+        put(w,8,11)
+        return 0
+    if phase==11:
+        amount=get(w,160)
+        if amount==399:
+            put(w,8,20)
+            return 0
+        cursor=get(w,128)
+        extent=get(w,136)
+        if cursor>extent or extent>get(w,120) or get(w,120)>8192:
+            return INVALID
+        if cursor<extent:
+            while cursor<extent and amount<399:
+                c=byte(w,2048+cursor)
+                store(w,1024+amount,c)
+                amount=amount+1
+                cursor=cursor+1
+                if c==10:
+                    put(w,128,cursor)
+                    put(w,160,amount)
+                    put(w,8,20)
+                    return 0
+            put(w,128,cursor)
+            put(w,160,amount)
+            return 0
+        if get(w,144)!=0:
+            put(w,8,choose(amount==0,30,20))
+            return 0
+        put(w,128,0)
+        put(w,136,0)
+        put(w,8,12)
+        return issue(w,14,get(w,112),2048,get(w,120),0,0)
+    if phase==12:
+        if acknowledged(w,14)==False:
+            return INVALID
+        error=get(w,336)
+        amount=get(w,328)
+        if error!=0:
+            put(w,24,error)
+            partial=error==11 and get(w,160)>0
+            if partial:
+                put(w,8,20)
+            elif get(w,168)==1:
+                # A failed inner drain FGETS breaks only that do/while.
+                # The original outer !FEOF loop starts its next FGETS.
+                put(w,168,0)
+                put(w,8,10)
+            else:
+                put(w,8,30)
+            return 0
+        if amount>get(w,120):
+            return INVALID
+        if amount==0:
+            put(w,144,1)
+        put(w,128,0)
+        put(w,136,amount)
+        put(w,8,11)
+        return 0
+    return INVALID
+
+def byte_space(w:mutbuf,c:u64) -> bool:
+    return ((byte(w,512+c//8)>>(c&7))&1)!=0
+
+def line_step(w:mutbuf) -> u64:
+    phase=get(w,8)
+    if phase==20:
+        size=get(w,160)
+        if size==0 or size>399:
+            return INVALID
+        shown=0
+        complete=0
+        while shown<size and byte(w,1024+shown)!=0:
+            if byte(w,1024+shown)==10:
+                complete=1
+            shown=shown+1
+        put(w,416,complete)
+        if get(w,168)==1:
+            put(w,8,22)
+            return 0
+        at=0
+        while at<shown and byte_space(w,byte(w,1024+at)):
+            at=at+1
+        if at==shown or byte(w,1024+at)==35:
+            put(w,8,22)
+            return 0
+        alias=at
+        at=at+1
+        while at<shown and byte_space(w,byte(w,1024+at))==False:
+            at=at+1
+        alias_size=at-alias
+        if at<shown:
+            at=at+1
+        while at<shown and byte_space(w,byte(w,1024+at)):
+            at=at+1
+        if at==shown:
+            put(w,8,22)
+            return 0
+        value=at
+        at=at+1
+        while at<shown and byte_space(w,byte(w,1024+at))==False:
+            at=at+1
+        put(w,184,1024+alias)
+        put(w,192,alias_size)
+        put(w,200,1024+value)
+        put(w,224,at-value)
+        put(w,8,21)
+        return 0
+    if phase==21:
+        count=get(w,32)
+        capacity=get(w,40)
+        maximum=capacity
+        if count>=capacity:
+            if count!=capacity or capacity>2305843009213693951:
+                return INVALID
+            maximum=choose(capacity==0,100,capacity*2)
+        extra=choose(maximum==capacity,0,maximum*8)
+        names=get(w,192)+get(w,224)
+        base=get(w,56)
+        if extra>18446744073709551599-base or names>18446744073709551599-base-extra:
+            return INVALID
+        need=base+extra+16+names
+        if need>length(w):
+            put(w,208,need)
+            return GROW_WORK
+        if extra!=0:
+            copy_range(w,w,base,get(w,48),count*8)
+            put(w,48,base)
+            put(w,40,maximum)
+            base=base+extra
+        put(w,base,get(w,192))
+        put(w,base+8,get(w,224))
+        copy_range(w,w,base+16,get(w,184),get(w,192))
+        copy_range(w,w,base+16+get(w,192),get(w,200),get(w,224))
+        put(w,get(w,48)+count*8,base)
+        put(w,32,count+1)
+        put(w,56,need)
+        put(w,104,get(w,104)+1)
+        put(w,8,22)
+        return 0
+    if phase==22:
+        put(w,168,choose(get(w,416)==0,1,0))
+        put(w,8,choose(get(w,144)!=0,30,10))
+        return 0
+    return INVALID
+
+def file_step(w:mutbuf) -> u64:
+    phase=get(w,8)
+    if phase==30:
+        if get(w,112)==0:
+            return INVALID
+        put(w,8,31)
+        return issue(w,11,get(w,112),0,0,0,0)
+    if phase==31:
+        if acknowledged(w,11)==False or get(w,328)!=0:
+            return INVALID
+        if get(w,336)!=0:
+            put(w,24,get(w,336))
+        put(w,112,0)
+        put(w,8,choose(get(w,104)==0,2,32))
+        return 0
+    if phase==32:
+        code=sort_map(w)
+        if code!=0:
+            return code
+        put(w,8,1)
+        return 0
+    return INVALID
+
+def sort_map(w:mutbuf) -> u64:
+    count=get(w,32)
+    if count<2:
+        return 0
+    table=get(w,48)
+    scratch=get(w,56)
+    if count>2305843009213693951 or count*8>18446744073709551615-scratch:
+        return INVALID
+    need=scratch+count*8
+    if need>length(w):
+        put(w,208,need)
+        return GROW_WORK
+    width=1
+    while width<count:
+        start=0
+        while start<count:
+            middle=choose(start+width<count,start+width,count)
+            end=choose(middle+width<count,middle+width,count)
+            left=start
+            right=middle
+            at=start
+            while left<middle and right<end:
+                one=get(w,table+left*8)
+                two=get(w,table+right*8)
+                order=compare_rows(w,one,two)
+                if order!=2:
+                    put(w,scratch+at*8,one)
+                    left=left+1
+                else:
+                    put(w,scratch+at*8,two)
+                    right=right+1
+                at=at+1
+            while left<middle:
+                put(w,scratch+at*8,get(w,table+left*8))
+                left=left+1
+                at=at+1
+            while right<end:
+                put(w,scratch+at*8,get(w,table+right*8))
+                right=right+1
+                at=at+1
+            start=end
+        copy_range(w,w,table,scratch,count*8)
+        width=width*2
+    return 0
+
+def alias_finish(o:mutbuf,w:mutbuf) -> u32:
+    node=get(w,232)
+    size=0
+    if node!=0:
+        size=get(w,node+8)
+    if size>4294901696:
+        return INVALID
+    need=64+size
+    if need>length(o):
+        put(w,216,need)
+        return GROW_OUTPUT
+    put(o,0,RESPONSE)
+    put(o,8,1)
+    put(o,16,32+size)
+    put(o,24,0)
+    put(o,32,ALIAS_RESPONSE)
+    put(o,40,choose(node!=0,1,0))
+    put(o,48,size)
+    put(o,56,get(w,24))
+    if size!=0:
+        copy_range(o,w,64,node+16+get(w,node),size)
+    put(w,8,0)
+    return need
+
+def alias_snapshot(o:mutbuf,w:mutbuf) -> u32:
+    count=get(w,32)
+    table=get(w,48)
+    total=get(w,72)
+    at=0
+    while at<count:
+        node=get(w,table+at*8)
+        names=get(w,node)+get(w,node+8)
+        if names>4294901664-total:
+            return INVALID
+        total=total+16+names
+        at=at+1
+    need=80+total
+    if need>length(o):
+        put(w,216,need)
+        return GROW_OUTPUT
+    put(o,0,RESPONSE)
+    put(o,8,1)
+    put(o,16,48+total)
+    put(o,24,0)
+    put(o,32,SNAPSHOT_RESPONSE)
+    put(o,40,count)
+    put(o,48,get(w,80))
+    put(o,56,get(w,72))
+    put(o,64,total)
+    put(o,72,0)
+    copy_range(o,w,80,get(w,64),get(w,72))
+    at=80+get(w,72)
+    index=0
+    while index<count:
+        node=get(w,table+index*8)
+        name=get(w,node)
+        value=get(w,node+8)
+        put(o,at,name)
+        put(o,at+8,value)
+        copy_range(o,w,at+16,node+16,name+value)
+        at=at+16+name+value
+        index=index+1
+    return need

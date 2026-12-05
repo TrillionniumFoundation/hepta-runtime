@@ -1,0 +1,63 @@
+{
+  "all_policy_in_HIA": true,
+  "appendix": {
+    "bytes": 1958,
+    "sha256": "ca80548a4a11e6c4c6d5829c0624ea5b009e305e4c13d499cd5fc5912bbc2bff"
+  },
+  "author": {
+    "bytes": 4455,
+    "sha256": "b9ada441805431f7ab057b8c58337d06b905d1c8e983387beb90f8e15747fa2d"
+  },
+  "changes": [
+    {
+      "after": {
+        "bytes": 37,
+        "sha256": "cfc68775068f1a56c37763ec650369aa7146be2433c2b5214848d7fb273d4b07"
+      },
+      "before": {
+        "bytes": 37,
+        "sha256": "3ed6b301742f66343d4c675965b0062e212b0866b3937d7890f46783d6879209"
+      },
+      "new": "    cmp rax, 46\n    ja ja_invoke_bad\n",
+      "old": "    cmp rax, 44\n    ja ja_invoke_bad\n"
+    },
+    {
+      "after": {
+        "bytes": 189,
+        "sha256": "e92082761a9b600191ad64e1e0e5fddde4b50b6f99675537c72b83c66ec27a1e"
+      },
+      "before": {
+        "bytes": 53,
+        "sha256": "35ea57d6ce6a9365d882afcbac5756b43a0ac84c0ce011ba121de0d1cc2a7542"
+      },
+      "new": "    .long lm_reader_effect - ja_effect_table\n    .long ja_invoke_bad - ja_effect_table /* effect45 belongs to another explicit scope */\n    .long ga_isatty_effect - ja_effect_table\nja_dot:\n",
+      "old": "    .long lm_reader_effect - ja_effect_table\nja_dot:\n"
+    }
+  ],
+  "context_bytes": 16384,
+  "new_effect": {
+    "arguments": [
+      "owned descriptor token",
+      "TCGETS2 0x802c542a",
+      "workspace offset",
+      44,
+      0
+    ],
+    "opcode": 46,
+    "syscall": "ioctl"
+  },
+  "old_effect45_rejected": true,
+  "prior": {
+    "bytes": 100539,
+    "sha256": "b5b9c441048b42bb095e35894e45e5d1476332c68ed201b5829109767d742f34"
+  },
+  "prior_path": "asm/host_observation_gnu_locale_mapping.S",
+  "schema": "hepta.runtime.gnu-alias.carrier.v1",
+  "scope": "HGLAVC01/version1/exact256",
+  "scope_offset": 13248,
+  "source": {
+    "bytes": 102633,
+    "sha256": "2f709f265934e4a131759a8f28677fa38faac31c4a8c1b0c414fd558820825d9"
+  },
+  "whole_original_source_inverse": true
+}

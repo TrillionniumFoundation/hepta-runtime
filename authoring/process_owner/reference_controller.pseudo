@@ -1,0 +1,196 @@
+def advance(s:readbuf,o:mutbuf,w:mutbuf) -> u32:
+    phase=get(w,0)
+    result=get(w,8)
+    if phase==0:
+        source=get(w,S_PROFILE)
+        size=get(w,S_PROFILE+8)
+        if get(w,INITIAL+64)!=3 or get(w,264)!=1 or size<16:
+            return 0
+        if get(w,source)!=REFERENCE_REQUEST or get(w,source+8)!=size-16:
+            return 0
+        bind(w,S_JOB_ID,source+16,size-16)
+        put(w,REF_FD,NONE)
+        put(w,REF_BYTES,0)
+        put(w,REF_SCRATCH_CAP,0)
+        if name_ok(w,source+16,size-16)==False:
+            return reference_error(o,w,2)
+        return walk(w,2,100,get(w,S_STATE_ROOT),get(w,S_STATE_ROOT+8),0)
+    if phase==10:
+        at=text_jobs_name(w,REF_JOBS)
+        store(w,at,0)
+        return call(o,w,11,258,get(w,1200),REF_JOBS,511,0,0,0,12)
+    if phase==11:
+        if result==NEG17:
+            return call(o,w,12,262,get(w,1200),REF_JOBS,REF_STAT0,0,0,0,60)
+        if failed(result):
+            put(w,REF_ERRNO,0-result)
+            return reference_error(o,w,3)
+        return reference_begin(o,w)
+    if phase==12:
+        if failed(result) or getn(w,REF_STAT0+24,4)&61440!=16384:
+            put(w,REF_ERRNO,17)
+            return reference_error(o,w,3)
+        return reference_begin(o,w)
+    if phase==20:
+        if failed(result) or getn(w,REF_STAT0+24,4)&61440!=32768:
+            return reference_error(o,w,1)
+        return call(o,w,21,257,get(w,1200),REF_NAME,657408,0,0,0,12)
+    if phase==21:
+        if failed(result):
+            return reference_error(o,w,1)
+        put(w,REF_FD,result)
+        return call(o,w,22,5,result,REF_STAT1,0,0,0,0,12)
+    if phase==22:
+        if failed(result) or getn(w,REF_STAT1+24,4)&61440!=32768 or get(w,REF_STAT1+48)>RECORD_MAX:
+            return reference_error(o,w,1)
+        if get(w,REF_STAT1+16)!=1 or getn(w,REF_STAT1+28,4)!=get(w,24):
+            return reference_error(o,w,1)
+        if get(w,REF_STAT0)!=get(w,REF_STAT1) or get(w,REF_STAT0+8)!=get(w,REF_STAT1+8):
+            return reference_error(o,w,1)
+        return reference_read(o,w)
+    if phase==23:
+        if result==NEG4:
+            return reference_read(o,w)
+        if failed(result) or result>RECORD_MAX+1-get(w,REF_BYTES):
+            return reference_error(o,w,1)
+        if result!=0:
+            put(w,REF_BYTES,get(w,REF_BYTES)+result)
+            if get(w,REF_BYTES)>RECORD_MAX:
+                return reference_error(o,w,1)
+            return reference_read(o,w)
+        return call(o,w,24,5,get(w,REF_FD),REF_STAT2,0,0,0,0,12)
+    if phase==24:
+        if failed(result) or reference_stamp(w,REF_STAT1,REF_STAT2)==False:
+            return reference_error(o,w,1)
+        return call(o,w,25,262,get(w,1200),REF_NAME,REF_STAT3,256,0,0,60)
+    if phase==25:
+        if failed(result) or reference_stamp(w,REF_STAT2,REF_STAT3)==False:
+            return reference_error(o,w,1)
+        fd=get(w,REF_FD)
+        put(w,REF_FD,NONE)
+        return call(o,w,26,3,fd,0,0,0,0,0,0)
+    if phase==26:
+        put(w,PROJECTION_INPUT,RECORD_REQUEST)
+        put(w,PROJECTION_INPUT+8,2)
+        put(w,PROJECTION_INPUT+16,120)
+        put(w,PROJECTION_INPUT+24,0)
+        put(w,PROJECTION_INPUT+32,get(w,REF_BYTES))
+        copy_state(w,REF_RAW,PROJECTION_INPUT+40,get(w,REF_BYTES))
+        return reference_parse(o,w)
+    if phase==30:
+        if result==GROW and get(w,PROJECTION_OUTPUT)==GROW_MAGIC and get(w,PROJECTION_OUTPUT+24)==0:
+            if get(w,PROJECTION_OUTPUT+8)!=1:
+                return 0
+            required=get(w,PROJECTION_OUTPUT+16)
+            capacity=get(w,REF_SCRATCH_CAP)
+            if required<=capacity or required>>63!=0:
+                return 0
+            target=required
+            if target<65536:
+                target=65536
+            if capacity<=4611686018427387903 and capacity*2>target:
+                target=capacity*2
+            put(w,REF_SCRATCH_CAP,target)
+            put(w,0,31)
+            put(o,0,target)
+            return 9
+        if result>=4294901760:
+            return reference_error(o,w,1)
+        if result<128 or result>PROJECTION_CAP or get(w,PROJECTION_OUTPUT)!=RECORD_ARENA or get(w,PROJECTION_OUTPUT+8)!=result or get(w,PROJECTION_OUTPUT+24)!=120:
+            return 0
+        put(w,REF_ARENA_BYTES,result)
+        return reference_ready(o,w)
+    if phase==31:
+        if failed(result):
+            return reference_error(o,w,1)
+        return reference_parse(o,w)
+    if phase==98:
+        return reference_error_output(o,w)
+    return 0
+
+def reference_begin(o:mutbuf,w:mutbuf) -> u32:
+    at=text_jobs_prefix(w,REF_NAME)
+    at=cp(w,S_JOB_ID,at)
+    at=text_json_suffix(w,at)
+    store(w,at,0)
+    return call(o,w,20,262,get(w,1200),REF_NAME,REF_STAT0,256,0,0,60)
+
+def reference_read(o:mutbuf,w:mutbuf) -> u32:
+    size=RECORD_MAX+1-get(w,REF_BYTES)
+    return call(o,w,23,0,get(w,REF_FD),REF_RAW+get(w,REF_BYTES),size,0,0,0,12)
+
+def reference_stamp(w:mutbuf,a:u64,b:u64) -> bool:
+    return get(w,a)==get(w,b) and get(w,a+8)==get(w,b+8) and get(w,a+16)==get(w,b+16) and getn(w,a+24,4)==getn(w,b+24,4) and getn(w,a+28,4)==getn(w,b+28,4) and get(w,a+48)==get(w,b+48) and get(w,a+88)==get(w,b+88) and get(w,a+96)==get(w,b+96) and get(w,a+104)==get(w,b+104) and get(w,a+112)==get(w,b+112)
+
+def reference_parse(o:mutbuf,w:mutbuf) -> u32:
+    put(w,0,30)
+    put(o,0,PROJECTION_INPUT)
+    put(o,8,40+get(w,REF_BYTES))
+    put(o,16,PROJECTION_OUTPUT)
+    put(o,24,PROJECTION_CAP)
+    return 10
+
+def reference_ready(o:mutbuf,w:mutbuf) -> u32:
+    size=get(w,REF_ARENA_BYTES)
+    root=get(w,PROJECTION_OUTPUT+16)
+    if root>size-64 or get(w,PROJECTION_OUTPUT+root)!=120 or get(w,PROJECTION_OUTPUT+root+24)!=17:
+        return 0
+    fields=get(w,PROJECTION_OUTPUT+root+16)
+    if size<1088 or fields>size-1088:
+        return 0
+    id=PROJECTION_OUTPUT+fields+128
+    host=PROJECTION_OUTPUT+fields+192
+    if get(w,id)!=1 or get(w,host)!=1:
+        return 0
+    id_at=get(w,id+32)
+    id_size=get(w,id+40)
+    host_at=get(w,host+32)
+    host_size=get(w,host+40)
+    if id_at>size or id_size>size-id_at or host_at>size or host_size>size-host_at:
+        return 0
+    if id_size!=get(w,S_JOB_ID+8) or equal(w,PROJECTION_OUTPUT+id_at,get(w,S_JOB_ID),id_size)==False:
+        return reference_error(o,w,1)
+    payload=64+get(w,REF_BYTES)+host_size
+    put(w,REF_OUTPUT,BUSINESS_RESULT)
+    put(w,REF_OUTPUT+8,2)
+    put(w,REF_OUTPUT+16,payload)
+    put(w,REF_OUTPUT+24,0)
+    put(w,REF_OUTPUT+32,REFERENCE_RESULT)
+    put(w,REF_OUTPUT+40,get(w,REF_BYTES))
+    put(w,REF_OUTPUT+48,host_size)
+    index=56
+    while index<96:
+        put(w,REF_OUTPUT+index,0)
+        index=index+8
+    at=copy_state(w,REF_RAW,REF_OUTPUT+96,get(w,REF_BYTES))
+    at=copy_state(w,PROJECTION_OUTPUT+host_at,at,host_size)
+    return finish(o,w,REF_OUTPUT,at-REF_OUTPUT)
+
+def reference_error(o:mutbuf,w:mutbuf,kind:u64) -> u32:
+    put(w,REF_ERROR,kind)
+    fd=get(w,REF_FD)
+    if fd!=NONE:
+        put(w,REF_FD,NONE)
+        return call(o,w,98,3,fd,0,0,0,0,0,0)
+    return reference_error_output(o,w)
+
+def reference_error_output(o:mutbuf,w:mutbuf) -> u32:
+    at=REF_OUTPUT+32
+    kind=get(w,REF_ERROR)
+    if kind==1:
+        at=text_unknown(w,at)
+        at=cp(w,S_JOB_ID,at)
+        at=text_backtick(w,at)
+    elif kind==2:
+        at=text_invalid_id(w,at)
+        at=cp(w,S_JOB_ID,at)
+        at=text_backtick(w,at)
+    elif kind==3:
+        at=record_os_message(w,at,get(w,REF_ERRNO))
+    else:
+        return 0
+    put(w,REF_OUTPUT,BUSINESS_RESULT)
+    put(w,REF_OUTPUT+8,1)
+    put(w,REF_OUTPUT+16,at-REF_OUTPUT-32)
+    put(w,REF_OUTPUT+24,0)
+    return finish(o,w,REF_OUTPUT,at-REF_OUTPUT)
