@@ -682,6 +682,137 @@ fn scoped_verification_report() -> (PreparedRequest, Value) {
 	(request, report)
 }
 
+fn native_checker_report() -> (PreparedRequest, Value) {
+	let (original, old_report) = scoped_verification_report();
+	let request = prepare_request(
+		&native_config(),
+		"hia_verify",
+		original.worker.arguments,
+		Path::new("/controller"),
+	)
+	.unwrap();
+	let mut report = rejected_report(&request);
+	report["native_helpers_sha256"] = json!("e".repeat(64));
+	report["response"] = old_report["response"].clone();
+	let checker = report["response"]["result"]["checks"][0]["checker"]
+		.as_object_mut()
+		.unwrap();
+	checker.remove("python");
+	checker.insert(
+		"native".into(),
+		json!({"profile":"hepta.hia.agent.native-proof-checker.v1", "image_sha256":"d".repeat(64)}),
+	);
+	checker.get_mut("installation").unwrap()["native_helpers_sha256"] = json!("e".repeat(64));
+	checker.insert(
+		"native_selection_sha256".into(),
+		json!("ef5a5cc010aaf77cc9056e0835e5faeb7edcf0e4b87a3c1b69173ca3308f44c0"),
+	);
+	(request, report)
+}
+
+#[test]
+fn installed_native_entry_keeps_the_original_fixed_worker_argv() {
+	let mut configuration = native_config();
+	configuration.hia_worker.as_mut().unwrap().python_executable =
+		"/srv/hia-install/hia-agent-worker".into();
+	let request = prepare_request(
+		&configuration,
+		"hia_describe",
+		json!({"section":"language", "language_schema":"hepta.hia.program.v9"}),
+		Path::new("/controller"),
+	)
+	.unwrap();
+	assert_eq!(
+		request.params.executable,
+		"/srv/hia-install/hia-agent-worker"
+	);
+	assert_eq!(
+		request
+			.params
+			.args
+			.iter()
+			.take(5)
+			.map(String::as_str)
+			.collect::<Vec<_>>(),
+		vec!["-B", "-E", "-s", "-m", "hepta.hia_agent_worker"]
+	);
+	assert_eq!(request.params.args.last().unwrap(), "--request-json-stdin");
+	assert!(request
+		.params
+		.args
+		.contains(&"--expected-native-helpers-sha256".into()));
+	assert!(!request.params.env.contains_key("PYTHONPATH"));
+	assert_eq!(request.params.timeout_seconds, Some(120));
+	assert_eq!(request.params.memory_max_bytes, Some(1073741824));
+	for field in ["executable", "python_executable", "native_helpers_manifest"] {
+		let mut arguments = request.worker.arguments.clone();
+		arguments[field] = json!("/caller-selected/worker");
+		assert!(prepare_request(
+			&configuration,
+			"hia_describe",
+			arguments,
+			Path::new("/controller")
+		)
+		.is_err());
+	}
+}
+
+#[test]
+fn native_checker_reports_keep_the_original_installation_and_subject_binding() {
+	let (request, report) = native_checker_report();
+	validate_report(&request, &serde_json::to_vec(&report).unwrap(), 0).unwrap();
+	for path in [
+		"/subject/candidate/sha256",
+		"/subject/context/sha256",
+		"/profile/sha256",
+		"/validator/sha256",
+		"/checker/installation/worker_sha256",
+		"/checker/installation/backend_sha256",
+		"/checker/installation/catalog_sha256",
+		"/checker/installation/native_helpers_sha256",
+		"/checker/native_selection_sha256",
+	] {
+		let mut changed = report.clone();
+		*changed["response"]["result"]["checks"][0]
+			.pointer_mut(path)
+			.unwrap() = json!("f".repeat(64));
+		hia_contract::validate_output("hia_verify", &changed["response"]).unwrap();
+		assert!(
+			validate_report(&request, &serde_json::to_vec(&changed).unwrap(), 0).is_err(),
+			"{path}"
+		);
+	}
+	for field in ["request_sha256", "profile_sha256", "native_helpers_sha256"] {
+		let mut changed = report.clone();
+		changed[field] = json!("f".repeat(64));
+		assert!(
+			validate_report(&request, &serde_json::to_vec(&changed).unwrap(), 0).is_err(),
+			"{field}"
+		);
+	}
+}
+
+#[test]
+fn replayed_native_reports_cannot_omit_or_mix_checker_provenance() {
+	let (request, valid) = native_checker_report();
+	validate_report(&request, &serde_json::to_vec(&valid).unwrap(), 0).unwrap();
+	let mut mixed = valid.clone();
+	mixed["response"]["result"]["checks"][0]["checker"]["python"] =
+		json!({"implementation":"CPython", "version":"3.12.0"});
+	assert!(validate_report(&request, &serde_json::to_vec(&mixed).unwrap(), 0).is_err());
+	for field in ["native", "native_selection_sha256", "installation"] {
+		let mut changed = valid.clone();
+		changed["response"]["result"]["checks"][0]["checker"]
+			.as_object_mut()
+			.unwrap()
+			.remove(field);
+		assert!(
+			validate_report(&request, &serde_json::to_vec(&changed).unwrap(), 0).is_err(),
+			"{field}"
+		);
+	}
+}
+
 #[test]
 fn worker_report_replay_cannot_restore_an_unscoped_legacy_proof() {
 	let (request, report) = scoped_verification_report();

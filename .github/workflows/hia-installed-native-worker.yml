@@ -1,0 +1,605 @@
+name: HIA current installed native Worker integration
+'on':
+  pull_request:
+    paths:
+    - src/**
+    - Cargo.toml
+    - Cargo.lock
+    - build.rs
+    - .cargo/**
+    - vendor/**
+    - deploy/hia_mcp_catalog.py
+    - deploy/contracts/hepta-hia-agent-native-v1.json
+    - tests/hia*.py
+    - tests/test_hia*.py
+    - .github/workflows/hia-installed-native-worker.yml
+  workflow_dispatch: null
+permissions:
+  contents: read
+jobs:
+  native-cold:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      HIA_EXPECTED_HEAD: f6acf5aa334bfe6d1559974fd4249819c4142932
+      PYTHONDONTWRITEBYTECODE: '1'
+      RUNTIME_SOURCE_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+    steps:
+    - name: Select the isolated development output
+      shell: bash
+      run: echo "HIA_DERIVATION=${RUNNER_TEMP}/hia-front-word-c2-current-cold" >> "$GITHUB_ENV"
+    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      with:
+        ref: f6acf5aa334bfe6d1559974fd4249819c4142932
+        repository: TrillionniumFoundation/Hepta
+        persist-credentials: false
+    - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+      with:
+        python-version: 3.12.14
+    - name: Install explicit native-source prerequisites within the original job deadline
+      run: |
+        set -euo pipefail
+        sudo apt-get update
+        sudo apt-get install --no-install-recommends -y binutils strace
+        python -m pip install setuptools==78.1.1 wheel==0.46.3 z3-solver==4.15.4.0 jsonschema==4.26.0 PyYAML==6.0.3
+    - name: Bind the clean exact source and original construction roots
+      id: inputs
+      shell: bash
+      run: |
+        set -euo pipefail
+        command -v strace
+        command -v as
+        command -v objcopy
+        git fetch --no-tags --depth=2 origin 10d5d035788cf61cad9db5cb83063d4d0e777fa7
+        python -I -B - <<'PY'
+        from pathlib import Path
+        from hashlib import sha1, sha256
+        import json, os, re, subprocess
+        source = Path(os.environ['GITHUB_WORKSPACE'])
+        output = Path(os.environ['HIA_DERIVATION'])
+        output.mkdir(mode=0o700, exist_ok=False)
+        def git(*args):
+            return subprocess.check_output(['/usr/bin/git', '--no-replace-objects', *args], cwd=source)
+        def pin(raw):
+            return {'bytes': len(raw), 'sha256': sha256(raw).hexdigest()}
+        expected = os.environ['HIA_EXPECTED_HEAD']
+        assert re.fullmatch('[0-9a-f]{40}', expected)
+        identity = {'head': git('rev-parse', 'HEAD').decode().strip(),
+                    'tree': git('rev-parse', 'HEAD^{tree}').decode().strip(),
+                    'tracked_status': git('status', '--porcelain=v1', '--untracked-files=no').decode()}
+        assert identity['head'] == expected and not identity['tracked_status']
+        assert not list(source.rglob('*.pyc')) and not list(source.rglob('*.pyo'))
+        (output / 'source-identity.json').write_text(json.dumps(identity, indent=2) + '\n')
+        carrier = '10d5d035788cf61cad9db5cb83063d4d0e777fa7'
+        parent = '5622dafbcfa10ad0c6f99214994ee7dcf71523e0'
+        commit = git('cat-file', 'commit', carrier)
+        assert sha1(b'commit ' + str(len(commit)).encode() + b'\0' + commit).hexdigest() == carrier
+        assert [line.split()[1] for line in commit.decode().splitlines() if line.startswith('parent ')] == [parent]
+        assert git('rev-parse', parent + '^{tree}').decode().strip() == '3987d656b5baf0138abe2ad8500f798a72bd45f5'
+        roots = (
+            ('hia-seed-assembly', 2253647, '671a968198e651e79e87a17a1ca3cf2fddcfaaf37572666479b9057ff670968c'),
+            ('hia-seed-projector', 418284, 'bded06c364aa15811da6f3d005b31e06342df6261705db636692d73f41e37369'),
+            ('hia-seed-backend', 150975, 'd7d02d3dcd889c18e95645857df2b36871319ed11734df2ab4d9a8f42a1b66fb'),
+            ('hia-seed-filter-pack', 14373, 'bd9f7c5d09a044737c549f860a581bb44e9d5e007fd9dd1ce15524cafff918f0'),
+            ('hia-cold-qualification-driver', 515477, 'a741e4a0bc27f7f5bd4820080913f80a999957e4fa51b49df1655c26977693de'),
+            ('hia-independent-subprocess', 155730, '85d1e1a6b05351a4bc35ec210b69fa86d32ea7f63dfb629c477d93af606ee99b'),
+            ('hia-cold-process-owner', 169691, 'c1afe45376530e8a59b40164b85ee54a129d158fccf33fc45d0f7f91818d49c6'),
+        )
+        directory = output / 'original-roots'
+        directory.mkdir(mode=0o700)
+        rows, custody = [], []
+        for name, size, digest in roots:
+            member = 'native/bootstrap/linux-x86_64/bin/' + name
+            blob = git('rev-parse', carrier + ':' + member).decode().strip()
+            raw = git('cat-file', 'blob', blob)
+            assert sha1(b'blob ' + str(len(raw)).encode() + b'\0' + raw).hexdigest() == blob
+            assert pin(raw) == {'bytes': size, 'sha256': digest}
+            path = directory / name
+            with path.open('xb') as stream:
+                stream.write(raw)
+            path.chmod(0o500)
+            assert path.read_bytes() == raw and path.stat().st_nlink == 1
+            rows.append({'name': name, 'path': str(path), **pin(raw)})
+            custody.append({'name': name, 'member': member, 'git_blob': blob, **pin(raw)})
+        receipt = {'schema': 'hepta.hia.native-cold-bootstrap-inputs.v1',
+                   'historical_qualification_reused': False, 'bootstrap': rows}
+        (directory / 'original-roots.json').write_text(json.dumps(receipt, indent=2) + '\n')
+        (directory / 'custody.json').write_text(json.dumps({
+            'carrier_commit': carrier, 'actual_parent': parent, 'commit_object': pin(commit),
+            'source': identity, 'historical_qualification_reused': False, 'files': custody,
+        }, indent=2) + '\n')
+        print(json.dumps({'source': identity, 'original_root_count': len(rows)}))
+        PY
+    - name: Preserve all original topology and custody controls
+      id: source_controls
+      shell: bash
+      run: |
+        set -euo pipefail
+        python -B tools/run_hia_unittest_gate.py \
+          tests.test_hia_front_word_c2_profile \
+          tests.test_hia_cold_qualification_helpers \
+          tests.test_hia_front_word_c2_source_capture \
+          tests.test_hia_front_inline_reads \
+          tests.test_hia_reference_word_access tests.test_hia_front_word_c2_workflow \
+          tests.test_hia_cold_source_phase_plans tests.test_hia_native_prepare_process \
+          tests.test_hia_cold_catalog_consumers tests.test_hia_native_preparation_products \
+          tests.test_hia_native_source_manifest \
+          tests.test_hia_native_page_composition \
+          tests.test_hia_artifact_page_native_source_profile \
+          tests.test_hia_page_profile_composition \
+          2>&1 | tee "$HIA_DERIVATION/source-controls.log"
+    - name: Reconstruct both original and guarded VMs through the original roots
+      id: vm_component_build
+      shell: bash
+      run: |
+        set -euo pipefail
+        timeout --signal=TERM --kill-after=3s 240s \
+          python -I -B tools/build_hia_reference_words_native.py \
+          --bootstrap "$HIA_DERIVATION/original-roots" \
+          --output "$HIA_DERIVATION/reference-word-component-build" \
+          --expected-head "$HIA_EXPECTED_HEAD" \
+          2>&1 | tee "$HIA_DERIVATION/reference-word-component-build.log"
+    - name: Retain every original guarded-word native boundary and partial write
+      id: vm_component_boundaries
+      shell: bash
+      run: |
+        set -euo pipefail
+        timeout --signal=TERM --kill-after=3s 240s \
+          python -I -B tools/qualify_hia_reference_word_boundaries.py \
+          --construction "$HIA_DERIVATION/reference-word-component-build" \
+          --output "$HIA_DERIVATION/reference-word-component-boundaries" \
+          --expected-head "$HIA_EXPECTED_HEAD" \
+          2>&1 | tee "$HIA_DERIVATION/reference-word-component-boundaries.log"
+    - name: Capture the complete committed source inputs before preparation
+      id: source_capture
+      shell: bash
+      run: |
+        set -euo pipefail
+        python -I -B tools/capture_hia_front_word_c2_source_manifest.py \
+          --authority-profile inline-read-guarded-word-c2-1910 \
+          --source "$GITHUB_WORKSPACE" --expected-head "$HIA_EXPECTED_HEAD" \
+          --expected-tree "$(git rev-parse HEAD^{tree})" \
+          --output "$HIA_DERIVATION/source-input" \
+          2>&1 | tee "$HIA_DERIVATION/source-input.log"
+    - name: Observe actual trace support
+      id: tracing
+      shell: bash
+      run: |
+        set -euo pipefail
+        strace -D -f --seccomp-bpf -qq -e trace=execve,execveat \
+          -o "$HIA_DERIVATION/trace-preflight.trace" /usr/bin/true \
+          > "$HIA_DERIVATION/trace-preflight.stdout" 2> "$HIA_DERIVATION/trace-preflight.stderr"
+        python -I -B - <<'PY'
+        import os
+        from pathlib import Path
+        root = Path(os.environ['HIA_DERIVATION'])
+        assert not (root / 'trace-preflight.stderr').read_bytes()
+        assert b'execve("/usr/bin/true"' in (root / 'trace-preflight.trace').read_bytes()
+        PY
+    - name: Execute all original native preseed calls
+      id: preseed
+      shell: bash
+      run: |
+        set -euo pipefail
+        python -I -B tools/hia_native_cold_preseed.py \
+          --source "$GITHUB_WORKSPACE" --output "$HIA_DERIVATION/preseed" \
+          --root-receipt "$HIA_DERIVATION/original-roots/original-roots.json" \
+          2>&1 | tee "$HIA_DERIVATION/preseed.log"
+    - name: Prepare and read back the complete current source authority
+      id: preparation
+      shell: bash
+      run: |
+        set -euo pipefail
+        python -I -B tools/hia_native_front_word_c2_prepare.py \
+          --source "$GITHUB_WORKSPACE" --base "$HIA_EXPECTED_HEAD" \
+          --preseed "$HIA_DERIVATION/preseed" --output "$HIA_DERIVATION/preparation" \
+          --frontend-vm-profile inline-read-guarded-word-c2-v1 \
+          2>&1 | tee "$HIA_DERIVATION/preparation.log"
+        python -I -B - <<'PY'
+        from pathlib import Path
+        from hashlib import sha256
+        import json, os, subprocess
+        root = Path(os.environ['HIA_DERIVATION'])
+        seeds = json.loads((root / 'preseed/report.json').read_bytes())
+        prep = json.loads((root / 'preparation/report.json').read_bytes())
+        assert seeds['passed'] and len(seeds['sources']) == 14 and len(seeds['invocations']) == 53
+        assert prep['passed'] and not prep['changed_sources'] and prep['source_count'] == 1910
+        assert prep['frontend_vm_profile'] == 'inline-read-guarded-word-c2-v1'
+        assert not prep['changed_development_artifacts']
+        assert prep['phase_count'] == 60 and prep['qualification_nodes'] == 479890
+        expected_manifest = (root / 'source-input/source-manifest.hiasxm').read_bytes()
+        captured = json.loads((root / 'source-input/report.json').read_bytes())
+        identity = json.loads((root / 'source-identity.json').read_bytes())
+        assert captured['source_before'] == captured['source_after'] == identity
+        assert identity['head'] == os.environ['HIA_EXPECTED_HEAD']
+        assert captured['all_git_blob_and_descriptor_bytes_verified'] is True
+        assert captured['authority_profile'] == {'name': 'inline-read-guarded-word-c2-1910', 'paths': 1910,
+        'complete_authority': {'bytes': 115086, 'sha256': '6c78183b76f8e322552a43a31c5be2a3fa9cafd94ec64a939c06411d5e377e45'}}
+        assert captured['manifest'] == {'bytes': len(expected_manifest), 'sha256': sha256(expected_manifest).hexdigest()}
+        assert (root / 'preparation/source-manifest.hiasxm').read_bytes() == expected_manifest
+        assert prep['source_manifest'] == captured['manifest']
+        assert not subprocess.check_output(['/usr/bin/git', 'status', '--porcelain=v1', '--untracked-files=no'])
+        PY
+    - name: Preserve actual preparation products for independent freezing
+      id: preparation_products
+      if: always()
+      shell: bash
+      run: |
+        set -euo pipefail
+        mkdir -p "$HIA_DERIVATION"
+        python -I -B tools/capture_hia_native_preparation_products.py \
+          --source "$GITHUB_WORKSPACE" --expected-head "$HIA_EXPECTED_HEAD" \
+          --preparation "$HIA_DERIVATION/preparation" \
+          --source-input "$HIA_DERIVATION/source-input" \
+          --output "$HIA_DERIVATION/preparation-products" \
+          2>&1 | tee "$HIA_DERIVATION/preparation-products.log"
+    - name: Execute the original seven-stage construction and 180 plus 3 gate
+      id: construction
+      shell: bash
+      run: |
+        set -euo pipefail
+        python -I -B - <<'PY'
+        import json, os
+        from pathlib import Path
+        root = Path(os.environ['HIA_DERIVATION'])
+        snapshot = {'cpu_count': os.cpu_count(), 'affinity': sorted(os.sched_getaffinity(0)),
+                    'load_average': os.getloadavg(),
+                    'pressure': {name: (Path('/proc/pressure') / name).read_text() for name in ('cpu', 'memory', 'io')},
+                    'memory': Path('/proc/meminfo').read_text(),
+                    'cgroup': {name: (Path('/sys/fs/cgroup') / name).read_text()
+                               for name in ('cpu.max', 'cpu.stat', 'memory.max')
+                               if (Path('/sys/fs/cgroup') / name).is_file()}}
+        (root / 'construction-hardware-before.json').write_text(json.dumps(snapshot, indent=2) + '\n')
+        print(json.dumps(snapshot))
+        PY
+        python -I -B tools/hia_native_cold_construct.py \
+          --source "$GITHUB_WORKSPACE" --head "$HIA_EXPECTED_HEAD" \
+          --preparation "$HIA_DERIVATION/preparation" --preseed "$HIA_DERIVATION/preseed" \
+          --output "$HIA_DERIVATION/build" 2>&1 | tee "$HIA_DERIVATION/construction.log"
+    - name: Bind all six predecessor and two new complete native images
+      id: frontend_images
+      shell: bash
+      run: |
+        set -euo pipefail
+        python -I -B - <<'PY_IMAGES'
+        from pathlib import Path
+        from hashlib import sha256
+        import json, os
+        root = Path(os.environ['HIA_DERIVATION'])
+        expected = (
+            ('artifact-007-vm', 708381, '1f164447c5407662ccf2b4829189adab51d2cd7bcfa023785902e9607c94af69'),
+            ('artifact-033-vm_30m', 708381, '86bb8987049bc6a5b6b18deddbcaecfd41f56198fd5bda1559e7ccc1610f5d42'),
+            ('artifact-053-qualification_assembly', 1172649, '0f1533c963f8a71840ab0afc8e3182c6ac682d221d5c5509404d147b861c8ae0'),
+            ('artifact-054-qualification_projector', 194621, 'e574dbb1d589aa77da81c61588917281389539e3d6fdbce7488d85abd3e7a059'),
+            ('artifact-055-inline_read_assembly', 1175318, '6f84f559510aeb55096dc2ffb72f36dbfb4ffa68801dff2e399e188aff2f528f'),
+            ('artifact-056-inline_read_projector', 198748, '665594af87440092a9121724e42e74458c0d73d2fa3c1e6962adacffed11c209'),
+            ('artifact-057-reference_word_vm', 721640, '28462635b84b92bcb18a20e801c0f867603bb0c26a44841b1aff7358f5841a03'),
+            ('artifact-058-reference_word_vm_30m', 721640, '2e3e2e2c525ec3a4f01cb357403be46917476d86ee7cb8d327ecd6fee45ac24e'),
+        )
+        rows = []
+        build = json.loads((root / 'build/qualification.json').read_bytes())
+        assert build['passed'] and build['source_head'] == os.environ['HIA_EXPECTED_HEAD']
+        for name, size, digest in expected:
+            path = root / 'build/toolchain/roots' / name
+            raw = path.read_bytes()
+            actual = {'bytes': len(raw), 'sha256': sha256(raw).hexdigest()}
+            assert actual == {'bytes': size, 'sha256': digest}
+            assert actual == build['installed']['roots/' + name]
+            assert raw[:4] == b'\x7fELF' and path.stat().st_nlink == 1 and not path.is_symlink()
+            rows.append({'name': name, **actual})
+        result = {'passed': True, 'source_head': os.environ['HIA_EXPECTED_HEAD'],
+                  'independent_component_sources': {'frontend': '1a2a8ebdeebcafb78d307c1a484fec11265f2fda',
+                                                    'reference_vm': '4821f9b8c6c0541c13276521e58c056c30078897'},
+                  'all_six_predecessor_complete_images_retained': True, 'files': rows,
+                  'whole_cold_qualified': False, 'installation_authority_granted': False}
+        (root / 'frontend-images.json').write_text(json.dumps(result, indent=2) + '\n')
+        print(json.dumps(result, sort_keys=True))
+        PY_IMAGES
+    - name: Export every current source through the actual native exporter
+      id: source_export
+      shell: bash
+      run: |
+        set -euo pipefail
+        python -I -B tools/hia_native_cold_export.py \
+          --source "$GITHUB_WORKSPACE" --build "$HIA_DERIVATION/build" \
+          --preparation "$HIA_DERIVATION/preparation" --output "$HIA_DERIVATION/source-export" \
+          2>&1 | tee "$HIA_DERIVATION/source-export.log"
+    - name: Execute all sixty original cold phases under the original 180 plus 3 gate
+      id: cold
+      shell: bash
+      run: |
+        set -euo pipefail
+        python -I -B tools/hia_native_cold_chain.py \
+          --source "$GITHUB_WORKSPACE" --head "$HIA_EXPECTED_HEAD" \
+          --preparation "$HIA_DERIVATION/preparation" --build "$HIA_DERIVATION/build" \
+          --export "$HIA_DERIVATION/source-export" --output "$HIA_DERIVATION/cold-chain" \
+          --stop-after-cold \
+          2>&1 | tee "$HIA_DERIVATION/cold-chain.log"
+    - name: Read the original compiler identity and current scope
+      id: current_readback
+      shell: bash
+      run: |
+        set -euo pipefail
+        python -I -B - <<'PY_READBACK'
+        from pathlib import Path
+        from hashlib import sha256
+        import json, os, subprocess
+        root = Path(os.environ['HIA_DERIVATION'])
+        chain = json.loads((root / 'cold-chain/qualification.json').read_bytes())
+        cold = json.loads((root / 'cold-chain/cold/final-cold.json').read_bytes())
+        assert chain['passed'] and chain['whole_cold_qualified']
+        assert chain['qualification_scope'] == 'NATIVE_COLD_COMPILER_ONLY'
+        assert chain['source_head'] == os.environ['HIA_EXPECTED_HEAD']
+        assert chain['source_count'] == 1910 and chain['qualification_nodes'] == 479890
+        assert len(chain['phases']) == 60 and not chain['whole_native_delivery_qualified']
+        assert cold['qualification_wall_limit_seconds'] == 180 and cold['cleanup_wall_limit_seconds'] == 3
+        source_root = Path(os.environ['GITHUB_WORKSPACE'])
+        declaration_raw = (source_root / 'docs/HIA_NATIVE_NDU_RANK_BUILD.json').read_bytes()
+        assert {'bytes': len(declaration_raw), 'sha256': sha256(declaration_raw).hexdigest()} == {
+            'bytes': 18096, 'sha256': 'd8197dbc670c6d316e49025070d0584aab5895c8d063e7467253476d1228ee76'}
+        declaration = json.loads(declaration_raw)
+        compiler_source = (source_root / 'examples/hia_bootstrap/selfhost.hepta').read_bytes()
+        assert {'bytes': len(compiler_source), 'sha256': sha256(compiler_source).hexdigest()} == {
+            'bytes': 474309, 'sha256': '658c26bc76979999701c7f94d52bf65bf27d94bbb50c70c3a915c69b32b0d48e'}
+        assert declaration['source_files']['examples/hia_bootstrap/selfhost.hepta'] == sha256(compiler_source).hexdigest()
+        expected = declaration['current_construction']['compiler']
+        for name in ('B1', 'B2', 'B3'):
+            raw = (root / 'cold-chain/cold/qualification/base' / (name + '.flat')).read_bytes()
+            assert {'bytes': len(raw), 'sha256': sha256(raw).hexdigest()} == expected == chain['generations'][name]
+        assert not subprocess.check_output(['/usr/bin/git', 'status', '--porcelain=v1', '--untracked-files=no'])
+        result = {'passed': True, 'source_head': os.environ['HIA_EXPECTED_HEAD'],
+                  'profile': 'inline-read-guarded-word-c2-v1', 'phases': 60, 'qualification_nodes': 479890,
+                  'compiler': expected, 'nested_wall_elapsed_ns': cold['nested_wall_elapsed_ns'],
+                  'cleanup_wall_elapsed_ns': cold['cleanup_wall_elapsed_ns'],
+                  'qualification_wall_limit_seconds': 180, 'cleanup_wall_limit_seconds': 3,
+                  'scope': 'NATIVE_COLD_COMPILER_ONLY', 'whole_native_delivery_qualified': False,
+                  'installation_authority_granted': False}
+        (root / 'current-cold-readback.json').write_text(json.dumps(result, indent=2) + '\n')
+        print(json.dumps(result, sort_keys=True))
+        PY_READBACK
+    - name: Preserve actual step outcomes and retained failures
+      if: always()
+      shell: bash
+      env:
+        HIA_STEP_RESULTS: ${{ toJSON(steps) }}
+      run: |
+        python -I -B - <<'PY_OUTCOMES'
+        from pathlib import Path
+        import json, os
+        root = Path(os.environ['HIA_DERIVATION'])
+        root.mkdir(mode=0o700, parents=True, exist_ok=True)
+        steps = json.loads(os.environ['HIA_STEP_RESULTS'])
+        value = {'expected_head': os.environ['HIA_EXPECTED_HEAD'], 'profile': 'inline-read-guarded-word-c2-v1',
+                 'steps': {name: {key: row.get(key) for key in ('outcome', 'conclusion')}
+                           for name, row in steps.items()},
+                 'whole_native_delivery_qualified': False, 'installation_authority_granted': False}
+        (root / 'ci-outcomes.json').write_text(json.dumps(value, indent=2, sort_keys=True) + '\n')
+        print(json.dumps(value, sort_keys=True))
+        PY_OUTCOMES
+    - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+      if: always()
+      with:
+        name: hia-front-word-c2-current-cold-${{ github.run_id }}-${{ github.run_attempt }}
+        path: ${{ env.HIA_DERIVATION }}
+        if-no-files-found: error
+        retention-days: 14
+        include-hidden-files: true
+        compression-level: 1
+    - name: Checkout the exact Runtime transport client after successful cold readback
+      uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      with:
+        repository: TrillionniumFoundation/hepta-runtime
+        ref: ${{ env.RUNTIME_SOURCE_SHA }}
+        path: runtime-export-client
+        persist-credentials: false
+    - name: Keep the Hepta checkout clean and export the complete admitted input closure
+      id: export_inputs
+      run: |
+        set -euo pipefail
+        test ! -e "$RUNNER_TEMP/hia-runtime-export-client"
+        mv "$GITHUB_WORKSPACE/runtime-export-client" "$RUNNER_TEMP/hia-runtime-export-client"
+        test "$(git -C "$RUNNER_TEMP/hia-runtime-export-client" rev-parse HEAD)" = "$RUNTIME_SOURCE_SHA"
+        test -z "$(git status --porcelain=v1 --untracked-files=all)"
+        python -I -B "$RUNNER_TEMP/hia-runtime-export-client/tests/hia_installed_native_inputs.py" export   --hepta "$GITHUB_WORKSPACE" --expected-hepta-source "$HIA_EXPECTED_HEAD"   --expected-runtime-source "$RUNTIME_SOURCE_SHA"   --cold-chain "$HIA_DERIVATION/cold-chain"   --output "$RUNNER_TEMP/hia-installed-native-transfer"   2>&1 | tee "$RUNNER_TEMP/hia-installed-native-export.log"
+        digest=$(sha256sum "$RUNNER_TEMP/hia-installed-native-transfer/manifest.json" | cut -d ' ' -f 1)
+        printf 'transfer_sha256=%s\n' "$digest" >> "$GITHUB_OUTPUT"
+    - name: Retain the exact complete transfer only after successful original gates
+      uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+      with:
+        name: hia-installed-native-transfer-${{ github.run_id }}-${{ github.run_attempt }}
+        path: ${{ runner.temp }}/hia-installed-native-transfer/
+        if-no-files-found: error
+        include-hidden-files: true
+        retention-days: 14
+    - name: Retain actual export diagnostics, including refusal
+      if: always()
+      uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+      with:
+        name: hia-installed-native-export-${{ github.run_id }}-${{ github.run_attempt }}
+        path: ${{ runner.temp }}/hia-installed-native-export.log
+        if-no-files-found: warn
+        retention-days: 14
+    name: F6 original full native cold workflow - unchanged 20 minute bound
+    outputs:
+      transfer_sha256: ${{ steps.export_inputs.outputs.transfer_sha256 }}
+  installed-worker:
+    name: Current Runtime and F6 installed ELF - complete native MCP lifecycle
+    needs: native-cold
+    if: ${{ always() }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 150
+    env:
+      HEPTA_SOURCE_SHA: f6acf5aa334bfe6d1559974fd4249819c4142932
+      HEPTA_SOURCE_TREE: 38da55d2985381d50940788bcab441126552c858
+      RUNTIME_SOURCE_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+      TRANSFER_SHA256: ${{ needs.native-cold.outputs.transfer_sha256 }}
+      CARGO_INCREMENTAL: '0'
+      CARGO_PROFILE_DEV_DEBUG: '0'
+      CARGO_PROFILE_TEST_DEBUG: '0'
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+    - name: Fail closed unless the original cold job completed and published its exact input digest
+      id: prerequisite
+      env:
+        COLD_JOB_RESULT: ${{ needs.native-cold.result }}
+      run: |
+        python3 -I -B - <<'PY'
+        import json, os, re
+        from pathlib import Path
+        root = Path(os.environ['RUNNER_TEMP']) / 'hia-installed-stage'
+        root.mkdir(mode=0o700)
+        result = {'schema': 'hepta.runtime.hia-installed-cold-prerequisite.v1',
+                  'cold_job_result': os.environ['COLD_JOB_RESULT'],
+                  'transfer_sha256': os.environ.get('TRANSFER_SHA256', ''),
+                  'copied_files_are_new_cold_execution': False}
+        result['passed'] = (result['cold_job_result'] == 'success'
+                            and re.fullmatch('[0-9a-f]{64}', result['transfer_sha256']) is not None)
+        (root / 'cold-prerequisite.json').write_text(json.dumps(result, indent=2) + '\n')
+        if not result['passed']:
+            raise SystemExit('required original cold qualification or its complete transfer is missing')
+        PY
+    - name: Checkout exact current Runtime
+      uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      with:
+        ref: ${{ env.RUNTIME_SOURCE_SHA }}
+        persist-credentials: false
+    - name: Checkout the same immutable Hepta source
+      uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      with:
+        repository: TrillionniumFoundation/Hepta
+        ref: f6acf5aa334bfe6d1559974fd4249819c4142932
+        path: hia-source
+        persist-credentials: false
+    - name: Install qualification Python
+      uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+      with:
+        python-version: 3.12.14
+    - name: Preserve exact source identities
+      id: source
+      run: |
+        set -euo pipefail
+        test "$(git rev-parse HEAD)" = "$RUNTIME_SOURCE_SHA"
+        test "$(git -C hia-source rev-parse HEAD)" = "$HEPTA_SOURCE_SHA"
+        test "$(git -C hia-source rev-parse 'HEAD^{tree}')" = "$HEPTA_SOURCE_TREE"
+        test -z "$(git status --porcelain --untracked-files=no)"
+        test -z "$(git -C hia-source status --porcelain --untracked-files=all)"
+        git rev-parse HEAD > "$RUNNER_TEMP/hia-installed-stage/runtime-commit.txt"
+        git rev-parse 'HEAD^{tree}' > "$RUNNER_TEMP/hia-installed-stage/runtime-tree.txt"
+        git -C hia-source rev-parse HEAD > "$RUNNER_TEMP/hia-installed-stage/hepta-commit.txt"
+        git -C hia-source rev-parse 'HEAD^{tree}' > "$RUNNER_TEMP/hia-installed-stage/hepta-tree.txt"
+    - name: Install native prerequisites and real OpenSSH
+      id: dependencies
+      run: |
+        set -euo pipefail
+        curl --fail --location --retry 3 --output "$RUNNER_TEMP/hia-llvm.asc" https://apt.llvm.org/llvm-snapshot.gpg.key
+        fingerprint=$(gpg --show-keys --with-colons "$RUNNER_TEMP/hia-llvm.asc" | awk -F: '$1 == "fpr" { print $10; exit }')
+        test "$fingerprint" = 6084F3CF814B57C1CF12EFD515CF4D18AF4F7421
+        sudo install -m 0644 "$RUNNER_TEMP/hia-llvm.asc" /usr/share/keyrings/hia-llvm.asc
+        printf '%s\n' 'deb [arch=amd64 signed-by=/usr/share/keyrings/hia-llvm.asc] https://apt.llvm.org/noble/ llvm-toolchain-noble-20 main' | sudo tee /etc/apt/sources.list.d/hia-llvm20.list
+        sudo apt-get update
+        sudo apt-get install -y binutils gcc clang-20 libclang-rt-20-dev strace openssh-server
+        printf 'CLANG=/usr/bin/clang-20\nHEPTA_CLANG=/usr/bin/clang-20\n' >> "$GITHUB_ENV"
+        python -m pip install setuptools==78.1.1 wheel==0.46.3 z3-solver==4.15.4.0 jsonschema==4.26.0 PyYAML==6.0.3
+        python --version > "$RUNNER_TEMP/hia-installed-stage/python.txt"
+        /usr/bin/clang-20 --version > "$RUNNER_TEMP/hia-installed-stage/clang.txt"
+        /usr/bin/ld --version > "$RUNNER_TEMP/hia-installed-stage/ld.txt"
+    - name: Preserve original client controls and check native transport and installed role boundaries
+      id: source_controls
+      run: |
+        set -euo pipefail
+        python -I -B tests/test_hia_native_helper_mcp_integration.py -v 2>&1 | tee "$RUNNER_TEMP/hia-installed-stage/original-client-controls.log"
+        python -I -B tests/test_hia_installed_worker_mcp_integration.py -v 2>&1 | tee "$RUNNER_TEMP/hia-installed-stage/installed-client-controls.log"
+        python -I -B tests/test_hia_installed_native_inputs.py -v 2>&1 | tee "$RUNNER_TEMP/hia-installed-stage/transfer-controls.log"
+        python -I -B tests/test_hia_installed_worker_workflow.py -v 2>&1 | tee "$RUNNER_TEMP/hia-installed-stage/workflow-controls.log"
+    - name: Download only this run's successful native input transfer
+      uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+      with:
+        name: hia-installed-native-transfer-${{ github.run_id }}-${{ github.run_attempt }}
+        path: ${{ runner.temp }}/hia-installed-native-transfer
+    - name: Read the complete original closure and re-admit actual copied native generations
+      id: admission
+      run: |
+        set -euo pipefail
+        python -I -B tests/hia_installed_native_inputs.py import   --hepta "$GITHUB_WORKSPACE/hia-source" --expected-hepta-source "$HEPTA_SOURCE_SHA"   --expected-runtime-source "$RUNTIME_SOURCE_SHA"   --transfer "$RUNNER_TEMP/hia-installed-native-transfer"   --expected-transfer-sha256 "$TRANSFER_SHA256"   --output "$RUNNER_TEMP/hia-installed-native-inputs"   2>&1 | tee "$RUNNER_TEMP/hia-installed-stage/native-admission.log"
+    - name: Build the complete source-bound Store through the existing public native-input builder
+      id: store
+      timeout-minutes: 35
+      run: |
+        set -euo pipefail
+        python -I -B tests/hia_installed_native_inputs.py build-store   --hepta "$GITHUB_WORKSPACE/hia-source" --expected-hepta-source "$HEPTA_SOURCE_SHA"   --expected-runtime-source "$RUNTIME_SOURCE_SHA"   --cold-inputs "$RUNNER_TEMP/hia-installed-native-inputs"   --expected-transfer-sha256 "$TRANSFER_SHA256"   --output "$RUNNER_TEMP/hia-installed-native-store"   2>&1 | tee "$RUNNER_TEMP/hia-installed-stage/store-build.log"
+    - name: Install pinned Runtime toolchain
+      run: |
+        set -euo pipefail
+        rustup toolchain install 1.95.0 --profile minimal
+        rustup default 1.95.0
+        rustc --version > "$RUNNER_TEMP/hia-installed-stage/rustc.txt"
+        cargo --version > "$RUNNER_TEMP/hia-installed-stage/cargo.txt"
+    - name: Build the exact current Runtime
+      id: build
+      run: |
+        set -euo pipefail
+        cargo build --locked --all-features --bin hepta-runtime 2>&1 | tee "$RUNNER_TEMP/hia-installed-stage/runtime-build.log"
+        sha256sum target/debug/hepta-runtime > "$RUNNER_TEMP/hia-installed-stage/runtime-binary.sha256"
+    - name: Actual installed ELF, current capsule roles, eleven tools, lease, rollback and restart refusal
+      id: integration
+      timeout-minutes: 45
+      run: |
+        set -euo pipefail
+        package_sha=$(python -I -B - <<'PY'
+        import json, os
+        from pathlib import Path
+        receipt = json.loads((Path(os.environ['RUNNER_TEMP']) / 'hia-installed-native-store/store-build-receipt.json').read_bytes())
+        assert receipt['passed'] is True and receipt['transfer_sha256'] == os.environ['TRANSFER_SHA256']
+        assert receipt['hepta_source_head'] == os.environ['HEPTA_SOURCE_SHA']
+        assert receipt['runtime_source']['commit'] == os.environ['RUNTIME_SOURCE_SHA']
+        print(receipt['package']['sha256'])
+        PY
+        )
+        python -I -B tests/hia_installed_worker_mcp_integration.py   --runtime "$GITHUB_WORKSPACE/target/debug/hepta-runtime"   --runtime-source "$GITHUB_WORKSPACE" --hepta "$GITHUB_WORKSPACE/hia-source"   --expected-runtime-source "$RUNTIME_SOURCE_SHA" --expected-hepta-source "$HEPTA_SOURCE_SHA"   --cold-report "$RUNNER_TEMP/hia-installed-native-inputs/cold-report.json"   --store-package "$RUNNER_TEMP/hia-installed-native-store/package/store.hiapack"   --expected-package-sha256 "$package_sha"   --output "$RUNNER_TEMP/hia-installed-native-mcp" --allow-disposable-sshd   2>&1 | tee "$RUNNER_TEMP/hia-installed-stage/integration.log"
+    - name: Report actual current-source stage outcomes without promoting the historical baseline
+      if: always()
+      env:
+        STEP_RESULTS: ${{ toJSON(steps) }}
+        COLD_JOB_RESULT: ${{ needs.native-cold.result }}
+      run: |
+        python3 -I -B - <<'PY'
+        import json, os
+        from pathlib import Path
+        root = Path(os.environ['RUNNER_TEMP']) / 'hia-installed-stage'
+        root.mkdir(mode=0o700, exist_ok=True)
+        steps = json.loads(os.environ['STEP_RESULTS'])
+        required = ('prerequisite', 'source', 'dependencies', 'source_controls', 'admission', 'store', 'build', 'integration')
+        outcomes = {name: steps.get(name, {}).get('outcome') for name in required}
+        path = Path(os.environ['RUNNER_TEMP']) / 'hia-installed-native-mcp/report.json'
+        integration = json.loads(path.read_bytes()) if path.is_file() else None
+        passed = (os.environ['COLD_JOB_RESULT'] == 'success' and all(value == 'success' for value in outcomes.values())
+                  and type(integration) is dict and integration.get('status') == 'PASS')
+        report = {'schema': 'hepta.runtime.hia-installed-native-stages.v1', 'status': 'PASS' if passed else 'HOLD',
+                  'runtime_source': os.environ['RUNTIME_SOURCE_SHA'], 'hepta_source': os.environ['HEPTA_SOURCE_SHA'],
+                  'hepta_tree': os.environ['HEPTA_SOURCE_TREE'], 'transfer_sha256': os.environ.get('TRANSFER_SHA256'),
+                  'original_cold_job_result': os.environ['COLD_JOB_RESULT'], 'stage_outcomes': outcomes,
+                  'historical_baseline_counted_as_current': False, 'copied_inputs_are_new_cold_execution': False,
+                  'pure_native_distribution_tail_executed': False, 'production_activated': False,
+                  'word_lowering_refinement_proved': False}
+        (root / 'stage-outcomes.json').write_text(json.dumps(report, indent=2, sort_keys=True) + '\n')
+        with open(os.environ['GITHUB_STEP_SUMMARY'], 'a') as stream:
+            stream.write('## Current Runtime / F6 installed native lane: ' + report['status'] + '\n\n'
+                         'Original cold execution, copied-input admission, public Store build, installed ELF and '
+                         'MCP lifecycle have distinct receipts. The F914/R8d baseline does not qualify this source.\n')
+        if not passed:
+            raise SystemExit('current installed-native qualification incomplete; retain all failed stages')
+        PY
+    - name: Retain every actual receipt, package, installed role, refusal and owner observation
+      if: always()
+      uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+      with:
+        name: hia-installed-current-${{ github.run_id }}-${{ github.run_attempt }}
+        path: |
+          ${{ runner.temp }}/hia-installed-stage/
+          ${{ runner.temp }}/hia-installed-native-transfer/
+          ${{ runner.temp }}/hia-installed-native-inputs/
+          ${{ runner.temp }}/hia-installed-native-store/
+          ${{ runner.temp }}/hia-installed-native-mcp/
+        if-no-files-found: error
+        include-hidden-files: true
+        retention-days: 14

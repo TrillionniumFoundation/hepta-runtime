@@ -170,6 +170,19 @@ fn scoped_verification_response() -> Value {
 	serde_json::from_str(include_str!("hia_scoped_proof_fixture.json")).unwrap()
 }
 
+fn native_scoped_verification_response() -> Value {
+	let mut response = scoped_verification_response();
+	let checker = response["result"]["checks"][0]["checker"]
+		.as_object_mut()
+		.unwrap();
+	checker.remove("python");
+	checker.insert(
+		"native".into(),
+		json!({"profile":"hepta.hia.agent.native-proof-checker.v1", "image_sha256":"e".repeat(64)}),
+	);
+	response
+}
+
 #[test]
 fn every_proof_outcome_carries_its_scope_without_global_authority() {
 	for status in ["proved", "refuted", "unknown", "unsupported", "not_run"] {
@@ -305,5 +318,131 @@ fn lowering_plan_and_native_proofs_retain_the_exact_selected_subject() {
 				"{kind}/{name}"
 			);
 		}
+	}
+}
+
+#[test]
+fn native_and_hosted_proofs_keep_the_same_outcome_and_scope_contract() {
+	for original in [
+		scoped_verification_response(),
+		native_scoped_verification_response(),
+	] {
+		for status in ["proved", "refuted", "unknown", "unsupported", "not_run"] {
+			let mut response = original.clone();
+			response["result"]["checks"][0]["status"] = json!(status);
+			validate_output("hia_verify", &response).unwrap();
+			let encoded = wire(response).unwrap();
+			assert!(serde_json::to_vec(&encoded).unwrap().len() < MAX_WORKER_BYTES);
+		}
+	}
+}
+
+#[test]
+fn native_checker_provenance_is_exclusive_complete_and_closed() {
+	let valid = native_scoped_verification_response();
+	validate_output("hia_verify", &valid).unwrap();
+	let mut mixed = valid.clone();
+	mixed["result"]["checks"][0]["checker"]["python"] =
+		scoped_verification_response()["result"]["checks"][0]["checker"]["python"].clone();
+	assert!(validate_output("hia_verify", &mixed).is_err());
+	for (path, field) in [
+		("/checker", "native"),
+		("/checker/native", "profile"),
+		("/checker/native", "image_sha256"),
+	] {
+		let mut changed = valid.clone();
+		changed["result"]["checks"][0]
+			.pointer_mut(path)
+			.unwrap()
+			.as_object_mut()
+			.unwrap()
+			.remove(field);
+		assert!(
+			validate_output("hia_verify", &changed).is_err(),
+			"{path}/{field}"
+		);
+	}
+	for value in [
+		Value::Null,
+		json!(true),
+		json!("e".repeat(63)),
+		json!("E".repeat(64)),
+	] {
+		let mut changed = valid.clone();
+		changed["result"]["checks"][0]["checker"]["native"]["image_sha256"] = value;
+		assert!(validate_output("hia_verify", &changed).is_err());
+	}
+	for value in [json!(""), json!("n".repeat(129))] {
+		let mut changed = valid.clone();
+		changed["result"]["checks"][0]["checker"]["native"]["profile"] = value;
+		assert!(validate_output("hia_verify", &changed).is_err());
+	}
+	let mut authority = valid;
+	authority["result"]["checks"][0]["checker"]["native"]["executable"] =
+		json!("/caller-selected/checker");
+	assert!(validate_output("hia_verify", &authority).is_err());
+}
+
+#[test]
+fn supplied_machine_methods_require_native_checker_provenance() {
+	let mut native = native_scoped_verification_response();
+	let subject = json!({"kind":"native_artifact", "backend_profile":profile(),
+		"native_artifact":reference(), "build_receipt":reference()});
+	native["result"]["subject"] = subject.clone();
+	for (name, value) in subject.as_object().unwrap() {
+		native["result"]["checks"][0]["subject"][name] = value.clone();
+	}
+	native["result"]["checks"][0]["claim"] = json!("lowering_refinement");
+	native["result"]["checks"][0]["property"]["id"] = json!("lowering_refinement");
+	for (method, status) in [
+		("checked_supplied_machine_bytes", "proved"),
+		("supplied_machine_outside_profile", "unsupported"),
+		("supplied_machine_deadline", "unknown"),
+		("supplied_machine_incomplete", "unknown"),
+	] {
+		native["result"]["checks"][0]["checker"]["method"] = json!(method);
+		native["result"]["checks"][0]["status"] = json!(status);
+		validate_output("hia_verify", &native).unwrap();
+		let mut hosted = native.clone();
+		let checker = hosted["result"]["checks"][0]["checker"]
+			.as_object_mut()
+			.unwrap();
+		checker.remove("native");
+		checker.insert(
+			"python".into(),
+			scoped_verification_response()["result"]["checks"][0]["checker"]["python"].clone(),
+		);
+		assert!(validate_output("hia_verify", &hosted).is_err(), "{method}");
+	}
+	native["result"]["checks"][0]["checker"]["method"] = json!("unreviewed_native_method");
+	assert!(validate_output("hia_verify", &native).is_err());
+}
+
+#[test]
+fn native_proofs_cannot_drop_scope_or_obligations_or_grant_authority() {
+	let valid = native_scoped_verification_response();
+	for field in [
+		"subject",
+		"property",
+		"profile",
+		"assumptions",
+		"unproved_obligations",
+	] {
+		let mut changed = valid.clone();
+		changed["result"]["checks"][0]
+			.as_object_mut()
+			.unwrap()
+			.remove(field);
+		assert!(validate_output("hia_verify", &changed).is_err(), "{field}");
+	}
+	for field in ["assumptions", "unproved_obligations"] {
+		let mut changed = valid.clone();
+		changed["result"]["checks"][0][field] = json!([]);
+		assert!(validate_output("hia_verify", &changed).is_err(), "{field}");
+	}
+	for field in ["global_safety_proved", "execution_authority_granted"] {
+		let mut changed = valid.clone();
+		changed["result"]["checks"][0][field] = json!(true);
+		assert!(validate_output("hia_verify", &changed).is_err(), "{field}");
 	}
 }
