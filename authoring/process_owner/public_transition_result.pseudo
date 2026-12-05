@@ -1,0 +1,33 @@
+def reused_response(o:mutbuf,w:mutbuf) -> u32:
+    if get(w,PUBLIC_RETRIED)==0:
+        return checked_reused_response(o,w)
+    at=text_result_open(w,INITIAL+32)
+    if get(w,1688)==0:
+        at=text_true(w,at)
+    else:
+        at=text_false(w,at)
+        at=text_audit_warning(w,at)
+    at=text_result_job(w,at)
+    at=cp(w,S_RECORD,at)
+    at=text_result_launch(w,at)
+    if get(w,1888)==0:
+        at=text_unknown_open(w,at)
+        at=qslot(w,at,S_JOB_ID)
+        at=text_unknown_close(w,at)
+    else:
+        at=cp(w,S_LAUNCH_RESULT,at)
+    at=text_local_pending(w,at)
+    if get(w,1896)==0:
+        at=text_false(w,at)
+    else:
+        at=text_true(w,at)
+        at=text_reconcile_warning(w,at)
+    at=text_public_retry_status(w,at)
+    at=cp(w,S_P_STATUS,at)
+    store(w,at,125)
+    at=at+1
+    put(w,INITIAL,BUSINESS_RESULT)
+    put(w,INITIAL+8,0)
+    put(w,INITIAL+16,at-INITIAL-32)
+    put(w,INITIAL+24,0)
+    return finish(o,w,INITIAL,at-INITIAL)

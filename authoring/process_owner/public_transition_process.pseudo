@@ -1,0 +1,39 @@
+def public_transition(o:mutbuf,w:mutbuf) -> u32:
+    index=0
+    while index<80:
+        put(w,CHILD_IN+index,0)
+        index=index+8
+    put(w,CHILD_IN,TRANSITION_REQUEST)
+    flags=1 | (get(w,SYSTEM_JOBCTL)<<1) | (get(w,HOST_ISOLATED)<<2)
+    put(w,CHILD_IN+8,flags)
+    size=get(w,S_LAUNCH_STATE+8)
+    if size<=56:
+        put(w,CHILD_IN+16,size)
+        cp(w,S_LAUNCH_STATE,CHILD_IN+24)
+    return child(w,3,50,1,80,16,0,5000000000,NONE)
+
+def public_transition_reply(o:mutbuf,w:mutbuf) -> u32:
+    if child_ok(w)==False or get(w,624)!=16 or get(w,CHILD_OUT)!=TRANSITION_RESULT:
+        return 0
+    decision=get(w,CHILD_OUT+8)
+    if decision>2:
+        return 0
+    if decision==2 and (get(w,SYSTEM_JOBCTL)!=1 or get(w,HOST_ISOLATED)!=1):
+        return 0
+    put(w,PUBLIC_RELEASE,choose(decision==1,1,0))
+    if decision==2:
+        put(w,PUBLIC_RETRIED,1)
+        put(w,1600,3)
+        put(w,1608,51)
+        put(w,1616,6)
+        return enter(w,8,0)
+    put(w,1904,0)
+    return enter(w,3,200)
+
+def public_intent_error(o:mutbuf,w:mutbuf) -> u32:
+    end=text_public_intent_error(w,INITIAL+32)
+    put(w,INITIAL,BUSINESS_RESULT)
+    put(w,INITIAL+8,1)
+    put(w,INITIAL+16,end-INITIAL-32)
+    put(w,INITIAL+24,0)
+    return finish(o,w,INITIAL,end-INITIAL)

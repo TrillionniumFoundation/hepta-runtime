@@ -1,0 +1,40 @@
+def entry(s:readbuf,o:mutbuf,w:mutbuf) -> u32:
+    return original_entry(s,o,w)
+
+def path_source(s:readbuf,w:mutbuf,at:u64,count:u64) -> u64:
+    found=0
+    i=0
+    while i<count:
+        n=load(s,at)
+        at=at+8
+        if found==0 and n>=5:
+            if byte(s,at)==80 and byte(s,at+1)==65 and byte(s,at+2)==84 and byte(s,at+3)==72 and byte(s,at+4)==61:
+                put(w,PATHAT,at+5)
+                put(w,PATHLEN,n-5)
+                found=1
+        at=at+n
+        i=i+1
+    return found
+
+
+def copy_vector(s:readbuf,w:mutbuf,at:u64,count:u64,table:u64,strings:u64,env:u64) -> u64:
+    put(w,table,count)
+    i=0
+    found=0
+    while i<count:
+        n=load(s,at)
+        at=at+8
+        put(w,table+8+i*16,strings)
+        put(w,table+16+i*16,n)
+        copy_range(w,s,strings,at,n)
+        store(w,strings+n,0)
+        if env==1 and found==0 and n>=5:
+            if byte(s,at)==80 and byte(s,at+1)==65 and byte(s,at+2)==84 and byte(s,at+3)==72 and byte(s,at+4)==61:
+                found=1
+                put(w,PATHAT,strings+5)
+                put(w,PATHLEN,n-5)
+        strings=strings+n+1
+        at=at+n
+        i=i+1
+    return strings
+

@@ -1,0 +1,81 @@
+{
+  "HGRWS002_complete_explicit_buffer_growth": true,
+  "actual_qualified": false,
+  "all_locale_mapping_43_44_interfaces_unchanged": true,
+  "all_policy_remains_in_HIA": true,
+  "author": {
+    "bytes": 2552,
+    "sha256": "6d75b06f763b4262631fff439b4efe679d901f95a595ef00a812d14aa0e70f58"
+  },
+  "edit_source": {
+    "bytes": 1883,
+    "sha256": "d367ba919f624605faa703cf55b107e4105b08fcdee20cc29f8f5c98eee74c79"
+  },
+  "edits": [
+    [
+      "    .long ja_invoke_bad - ja_effect_table /* reserved effect42 */\n",
+      "    .long ph_glob_call - ja_effect_table /* new HPCMVC01 effect42 only */\n"
+    ],
+    [
+      "    mov rcx, 0x313053524c424f48 /* HOBLRS01 */\n    cmp [rdx],rcx\n    je ba_result\n",
+      "    mov rcx, 0x313053524c424f48 /* HOBLRS01 */\n    cmp [rdx],rcx\n    je ba_result\n    mov rcx, 0x313053524d435048 /* HPCMRS01 */\n    cmp [rdx],rcx\n    je ph_helper_result\n"
+    ],
+    [
+      "    cmp rax,11\n    ja ja_invoke_bad\n    mov rcx,0x323054534c424f48 /* HOBLST02 */\n",
+      "    cmp rax,11\n    ja ph_role_admit\n    mov rcx,0x323054534c424f48 /* HOBLST02 */\n"
+    ],
+    [
+      "    mov [r15 + BA_PENDING],rax\n    cmp rax,2\n    ja ba_pure_begin\n",
+      "    mov [r15 + BA_PENDING],rax\n    cmp rax,17\n    je ph_glob_selected\n    cmp rax,2\n    ja ba_pure_begin\n"
+    ],
+    [
+      "    cmp qword ptr [r15 + BA_PENDING],1\n    je ba_effectful_extent\n    cmp eax,128\n",
+      "    cmp qword ptr [r15 + BA_PENDING],1\n    je ba_effectful_extent\n    cmp qword ptr [r15 + BA_PENDING],17\n    je ba_effectful_extent\n    cmp eax,128\n"
+    ],
+    [
+      "la_pure_selected:\n    sub rax,7\n",
+      "la_pure_selected:\n    cmp rax,12\n    ja ph_pure_selected\n    sub rax,7\n"
+    ],
+    [
+      "    cmp eax,0xfffffffe\n    je la_pure_short\n    cmp qword ptr [r15 + BA_PENDING],7\n",
+      "    cmp eax,0xfffffffe\n    je ph_pure_short\n    cmp qword ptr [r15 + BA_PENDING],13\n    jb ph_pure_original_growth\n    cmp qword ptr [r15 + BA_PENDING],15\n    ja ph_pure_original_growth\n    cmp eax,0xffffffd0\n    je ph_pure_hgrws\nph_pure_original_growth:\n    cmp qword ptr [r15 + BA_PENDING],7\n"
+    ],
+    [
+      "    call lm_cleanup_mappings\n    test rbp,rbp\n    cmovz rbp,rax\n",
+      "    call lm_cleanup_mappings\n    test rbp,rbp\n    cmovz rbp,rax\n    call ph_cleanup_glob\n    test rbp,rbp\n    cmovz rbp,rax\n"
+    ]
+  ],
+  "effect37_still_refuses_roles_17_and_18": true,
+  "extra": {
+    "bytes": 6014,
+    "sha256": "b936218b8036f83d3dd62e51a31f6223ac709ef19939162f3880e2a6902b7da4"
+  },
+  "factory": {
+    "all_original_descriptor_fields_retained": true,
+    "bytes": 256,
+    "magic": "HPCMVC01",
+    "retained_factory": "HLOMVC01",
+    "scope_context": 13064,
+    "version": 1
+  },
+  "fixed_pure_roles": [
+    13,
+    14,
+    15,
+    16
+  ],
+  "nested_glob_context": 13056,
+  "new_effect42_only_role17": true,
+  "original_HLOMVC01_role_and_effect42_refusals_preserved": true,
+  "schema": "hepta.runtime.host-python-helper.carrier.v1",
+  "source": {
+    "bytes": 98753,
+    "sha256": "d58fa57b005e66eb93afc811cea3da033294c59d75c6f243967231671c436e8f"
+  },
+  "whole_predecessor": {
+    "bytes": 92171,
+    "sha256": "03fd0bc1017d33e5e294f47cebb5d1c405c240ffd5e8f798f3833d39768fd556"
+  },
+  "whole_predecessor_inverse_exact": true,
+  "whole_public_Host_qualified": false
+}

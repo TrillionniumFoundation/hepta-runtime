@@ -1,0 +1,500 @@
+def entry(s:readbuf,o:mutbuf,w:mutbuf) -> u32:
+    if length(w)<8192:
+        return SHORT
+    if get(w,0)==0:
+        fill_range(w,0,8192,0)
+        put(w,0,STATE)
+    if get(w,0)!=STATE:
+        return INVALID
+    while True:
+        phase=get(w,8)
+        if phase==0:
+            code=admit(s,w)
+        elif phase==1:
+            code=command_request(s,w)
+        elif phase==2:
+            code=command_response(w)
+        elif phase==3 or phase==5:
+            code=decode_request(w,phase)
+        elif phase==4 or phase==6:
+            code=decode_response(w,phase)
+        elif phase==7:
+            code=data_request(w)
+        elif phase==8:
+            code=data_response(w)
+        elif phase==9:
+            code=quote_request(w,get(w,ERR_TEXT),get(w,ERR_SIZE),10)
+        elif phase==10:
+            code=stderr_response(w)
+        elif phase==20:
+            code=timeout_request(s,w)
+        elif phase==21:
+            code=strerror_request(w)
+        elif phase==22:
+            code=decode_error_request(w)
+        elif phase==23:
+            code=strerror_response(w)
+        elif phase==24:
+            code=oserror_request(s,w)
+        elif phase==25:
+            code=exception_response(w)
+        elif phase==26:
+            code=quote_request(w,get(w,MESSAGE),get(w,MESSAGE_SIZE),27)
+        elif phase==27:
+            code=stderr_response(w)
+        elif phase==99:
+            return publish(o,w)
+        elif phase==998:
+            return retry_child(w)
+        else:
+            return INVALID
+        if code!=AGAIN:
+            return code
+    return INVALID
+
+def admit(s:readbuf,w:mutbuf) -> u64:
+    if length(s)<128 or length(s)>536870912 or read64(s,0)!=REQUEST or read64(s,8)!=1:
+        return INVALID
+    kind=read64(s,16)
+    codec=read64(s,24)
+    argc=read64(s,32)
+    envc=read64(s,40)
+    args=read64(s,48)
+    envs=read64(s,56)
+    if kind<1 or kind>2 or codec<1 or codec>2 or argc==0:
+        return INVALID
+    if args>length(s)-128 or envs!=length(s)-128-args:
+        return INVALID
+    if vector_valid(s,128,args,argc)==False or vector_valid(s,128+args,envs,envc)==False:
+        return INVALID
+    limit=read64(s,64)
+    if limit!=0 and (limit<640 or limit>2147483647):
+        return INVALID
+    if read64(s,72)>2147483647 or read64(s,80)>2147483647 or read64(s,88)>2:
+        return INVALID
+    at=96
+    while at<128:
+        if read64(s,at)!=0:
+            return INVALID
+        at=at+8
+    at=128
+    index=0
+    while index<argc:
+        size=read64(s,at)
+        at=at+8
+        if index==0 and size==0:
+            return INVALID
+        j=0
+        while j<size:
+            c=byte(s,at+j)
+            if c>127 or (index==0 and c==47):
+                return INVALID
+            j=j+1
+        at=at+size
+        index=index+1
+    fill_range(w,24,232,0)
+    fill_range(w,384,640,0)
+    put(w,KIND,kind)
+    put(w,CODEC,codec)
+    put(w,ARGC,argc)
+    put(w,ENVC,envc)
+    put(w,ARGSIZE,args)
+    put(w,ENVSIZE,envs)
+    put(w,INTMAXDIGITS,limit)
+    put(w,PARSEBUDGET,read64(s,72))
+    put(w,ENCODEBUDGET,read64(s,80))
+    put(w,CLOEXEC,read64(s,88))
+    put(w,TAIL,8192)
+    put(w,8,1)
+    return AGAIN
+
+def reserve(w:mutbuf,size:u64) -> u64:
+    start=get(w,TAIL)
+    if start>MAX-15 or size>MAX-start-15:
+        return INVALID
+    reply=(start+size+15)&18446744073709551600
+    if reply>MAX-16384:
+        return INVALID
+    needed=reply+16384
+    if needed>1207959552:
+        return RESOURCE
+    if length(w)<needed:
+        put(w,208,needed)
+        return GROW_WORK
+    put(w,REQUEST_AT,start)
+    put(w,REQUEST_SIZE,size)
+    put(w,REPLY_AT,reply)
+    return AGAIN
+
+def invoke(w:mutbuf,phase:u64,role:u64) -> u64:
+    put(w,TAIL,get(w,REPLY_AT)+16384)
+    return child(w,phase,37,role,get(w,REQUEST_AT),get(w,REQUEST_SIZE),get(w,REPLY_AT),16384)
+
+def after(w:mutbuf) -> u64:
+    code=check_child(w,37)
+    if code!=AGAIN:
+        return code
+    end=get(w,168)+get(w,328)
+    if end>MAX-15:
+        return INVALID
+    put(w,TAIL,(end+15)&18446744073709551600)
+    return AGAIN
+
+def command_request(s:readbuf,w:mutbuf) -> u64:
+    code=reserve(w,length(s))
+    if code!=AGAIN:
+        return code
+    q=get(w,REQUEST_AT)
+    fill_range(w,q,128,0)
+    put(w,q,CAPTURE_REQUEST)
+    put(w,q+8,1)
+    put(w,q+16,get(w,ARGC))
+    put(w,q+24,get(w,ENVC))
+    put(w,q+32,get(w,ARGSIZE))
+    put(w,q+40,get(w,ENVSIZE))
+    put(w,q+64,choose(get(w,KIND)==1,EIGHT,TEN))
+    put(w,q+72,get(w,CLOEXEC))
+    copy_range(w,s,q+128,128,length(s)-128)
+    return invoke(w,2,2)
+
+def command_response(w:mutbuf) -> u64:
+    code=after(w)
+    if code!=AGAIN:
+        return code
+    r=get(w,168)
+    n=get(w,328)
+    if n<128 or get(w,r)!=CAPTURE_RESPONSE or get(w,r+8)!=1:
+        return INVALID
+    status=get(w,r+16)
+    error=get(w,r+24)
+    raw=get(w,r+32)
+    if status>3 or raw>4294967295 or get(w,r+80)<get(w,r+72):
+        return INVALID
+    if get(w,r+40)!=128 or get(w,r+48)>n-128:
+        return INVALID
+    errstart=128+get(w,r+48)
+    if get(w,r+56)!=errstart or get(w,r+64)!=n-errstart:
+        return INVALID
+    if get(w,r+88)!=ERROR_META or get(w,r+120)!=0:
+        return INVALID
+    origin=get(w,r+96)
+    operation=get(w,r+104)
+    filename=get(w,r+112)
+    if status==0 or status==2:
+        if error!=0 or origin!=0 or operation!=0 or filename!=0:
+            return INVALID
+    else:
+        if error==0 or error>4095 or origin==0 or origin>228 or operation==0 or operation>41 or filename>1:
+            return INVALID
+        if filename==1 and ((origin!=28 and origin!=29) or operation!=29):
+            return INVALID
+    put(w,OUT_RAW,r+128)
+    put(w,OUT_RAW_SIZE,get(w,r+48))
+    put(w,ERR_RAW,r+errstart)
+    put(w,ERR_RAW_SIZE,get(w,r+64))
+    if status==0:
+        if (raw&127)==0:
+            value=(raw>>8)&255
+        elif (raw&127)<127:
+            value=0-(raw&127)
+        else:
+            return INVALID
+        put(w,RETURNCODE,value)
+        put(w,8,3)
+        return AGAIN
+    if status==2:
+        put(w,8,20)
+        return AGAIN
+    put(w,ERROR_NUMBER,error)
+    put(w,ERROR_FILENAME,filename)
+    put(w,8,21)
+    return AGAIN
+
+def decode_request(w:mutbuf,phase:u64) -> u64:
+    at=choose(phase==3,get(w,OUT_RAW),get(w,ERR_RAW))
+    n=choose(phase==3,get(w,OUT_RAW_SIZE),get(w,ERR_RAW_SIZE))
+    code=reserve(w,64+n)
+    if code!=AGAIN:
+        return code
+    q=get(w,REQUEST_AT)
+    fill_range(w,q,64,0)
+    put(w,q,CODEC_REQUEST)
+    put(w,q+8,1)
+    put(w,q+16,get(w,CODEC))
+    put(w,q+24,2)
+    put(w,q+32,1)
+    put(w,q+40,n)
+    copy_range(w,w,q+64,at,n)
+    return invoke(w,phase+1,12)
+
+def decode_response(w:mutbuf,phase:u64) -> u64:
+    code=after(w)
+    if code!=AGAIN:
+        return code
+    r=get(w,168)
+    n=get(w,328)
+    if n<64 or get(w,r)!=CODEC_RESPONSE or get(w,r+48)!=get(w,CODEC) or get(w,r+56)!=2:
+        return INVALID
+    status=get(w,r+8)
+    count=get(w,r+16)
+    start=get(w,r+24)
+    end=get(w,r+32)
+    reason=get(w,r+40)
+    if count!=n-64:
+        return INVALID
+    if status==0:
+        if start!=0 or end!=0 or reason!=0:
+            return INVALID
+        if phase==4:
+            put(w,OUT_TEXT,r+64)
+            put(w,OUT_SIZE,count)
+            put(w,8,5)
+        else:
+            put(w,ERR_TEXT,r+64)
+            put(w,ERR_SIZE,count)
+            put(w,8,7)
+        return AGAIN
+    raw=choose(phase==4,get(w,OUT_RAW),get(w,ERR_RAW))
+    size=choose(phase==4,get(w,OUT_RAW_SIZE),get(w,ERR_RAW_SIZE))
+    if status!=2 or count!=0 or start>=end or end>size or reason==0 or reason>4:
+        return INVALID
+    if (get(w,CODEC)==1 and reason==4) or (get(w,CODEC)==2 and reason!=4):
+        return INVALID
+    put(w,BAD_RAW,raw)
+    put(w,BAD_SIZE,size)
+    put(w,DECODE_START,start)
+    put(w,DECODE_END,end)
+    put(w,DECODE_REASON,reason)
+    put(w,8,22)
+    return AGAIN
+
+def data_request(w:mutbuf) -> u64:
+    if get(w,KIND)==1:
+        return quote_request(w,get(w,OUT_TEXT),get(w,OUT_SIZE),8)
+    n=get(w,OUT_SIZE)
+    code=reserve(w,64+n)
+    if code!=AGAIN:
+        return code
+    q=get(w,REQUEST_AT)
+    fill_range(w,q,64,0)
+    put(w,q,JSON_REQUEST)
+    put(w,q+8,1)
+    put(w,q+16,get(w,INTMAXDIGITS))
+    put(w,q+24,get(w,PARSEBUDGET))
+    put(w,q+32,get(w,ENCODEBUDGET))
+    put(w,q+40,n)
+    copy_range(w,w,q+64,get(w,OUT_TEXT),n)
+    return invoke(w,8,13)
+
+def data_response(w:mutbuf) -> u64:
+    code=after(w)
+    if code!=AGAIN:
+        return code
+    r=get(w,168)
+    n=get(w,328)
+    if get(w,KIND)==1:
+        if quote_valid(w,r,n)==False:
+            return INVALID
+        put(w,DATA,r+32)
+        put(w,DATA_SIZE,n-32)
+    else:
+        if n<64 or get(w,r)!=JSON_RESPONSE or get(w,r+8)!=1 or get(w,r+16)>2 or get(w,r+24)!=n-64:
+            return INVALID
+        if get(w,r+40)!=0 or get(w,r+48)!=0 or get(w,r+56)!=0:
+            return INVALID
+        if get(w,r+16)==2:
+            if n!=64:
+                return INVALID
+            put(w,RESULT_STATUS,2)
+            put(w,8,99)
+            return AGAIN
+        put(w,DATA,r+64)
+        put(w,DATA_SIZE,n-64)
+    put(w,8,9)
+    return AGAIN
+
+def quote_request(w:mutbuf,at:u64,n:u64,phase:u64) -> u64:
+    code=reserve(w,32+n)
+    if code!=AGAIN:
+        return code
+    q=get(w,REQUEST_AT)
+    put(w,q,QUOTE_REQUEST)
+    put(w,q+8,1)
+    put(w,q+16,n)
+    put(w,q+24,0)
+    copy_range(w,w,q+32,at,n)
+    return invoke(w,phase,13)
+
+def quote_valid(w:mutbuf,at:u64,n:u64) -> bool:
+    return n>=34 and get(w,at)==QUOTE_RESPONSE and get(w,at+8)==1 and get(w,at+16)==n-32 and get(w,at+24)==0 and byte(w,at+32)==34 and byte(w,at+n-1)==34
+
+def stderr_response(w:mutbuf) -> u64:
+    code=after(w)
+    if code!=AGAIN:
+        return code
+    r=get(w,168)
+    n=get(w,328)
+    if quote_valid(w,r,n)==False:
+        return INVALID
+    put(w,STDERR_JSON,r+32)
+    put(w,STDERR_JSON_SIZE,n-32)
+    put(w,8,99)
+    return AGAIN
+
+def exception_header(w:mutbuf,kind:u64) -> u64:
+    q=get(w,REQUEST_AT)
+    fill_range(w,q,128,0)
+    put(w,q,EXCEPTION_REQUEST)
+    put(w,q+8,1)
+    put(w,q+16,kind)
+    return q
+
+def timeout_request(s:readbuf,w:mutbuf) -> u64:
+    n=get(w,ARGSIZE)
+    code=reserve(w,128+n)
+    if code!=AGAIN:
+        return code
+    q=exception_header(w,2)
+    put(w,q+24,choose(get(w,KIND)==1,8,10))
+    put(w,q+40,n)
+    put(w,q+48,get(w,ARGC))
+    copy_range(w,s,q+128,128,n)
+    return invoke(w,25,15)
+
+def strerror_request(w:mutbuf) -> u64:
+    code=reserve(w,128)
+    if code!=AGAIN:
+        return code
+    q=exception_header(w,5)
+    put(w,q+24,get(w,ERROR_NUMBER))
+    put(w,q+32,1)
+    return invoke(w,23,15)
+
+def exception_valid(w:mutbuf,at:u64,n:u64) -> bool:
+    return n>=32 and get(w,at)==EXCEPTION_RESPONSE and get(w,at+8)==1 and get(w,at+16)==n-32 and get(w,at+24)==0
+
+def strerror_response(w:mutbuf) -> u64:
+    code=after(w)
+    if code!=AGAIN:
+        return code
+    r=get(w,168)
+    n=get(w,328)
+    if exception_valid(w,r,n)==False:
+        return INVALID
+    put(w,MESSAGE,r+32)
+    put(w,MESSAGE_SIZE,n-32)
+    put(w,8,24)
+    return AGAIN
+
+def oserror_request(s:readbuf,w:mutbuf) -> u64:
+    n=get(w,MESSAGE_SIZE)
+    filename=choose(get(w,ERROR_FILENAME)==1,read64(s,128),0)
+    code=reserve(w,128+n+filename)
+    if code!=AGAIN:
+        return code
+    q=exception_header(w,1)
+    put(w,q+24,get(w,ERROR_NUMBER))
+    put(w,q+32,get(w,ERROR_FILENAME))
+    put(w,q+40,n)
+    put(w,q+48,filename)
+    copy_range(w,w,q+128,get(w,MESSAGE),n)
+    copy_range(w,s,q+128+n,136,filename)
+    return invoke(w,25,15)
+
+def decode_error_request(w:mutbuf) -> u64:
+    size=get(w,BAD_SIZE)
+    codec=choose(get(w,CODEC)==1,8,9)
+    reason=9+get(w,DECODE_REASON)
+    codec_size=literal_size(codec)
+    reason_size=literal_size(reason)
+    code=reserve(w,128+size+codec_size+reason_size)
+    if code!=AGAIN:
+        return code
+    q=exception_header(w,3)
+    put(w,q+40,size)
+    put(w,q+48,codec_size)
+    put(w,q+56,reason_size)
+    put(w,q+64,get(w,DECODE_START))
+    put(w,q+72,get(w,DECODE_END))
+    copy_range(w,w,q+128,get(w,BAD_RAW),size)
+    at=literal(w,q+128+size,codec)
+    literal(w,at,reason)
+    return invoke(w,25,15)
+
+def exception_response(w:mutbuf) -> u64:
+    code=after(w)
+    if code!=AGAIN:
+        return code
+    r=get(w,168)
+    n=get(w,328)
+    if exception_valid(w,r,n)==False:
+        return INVALID
+    put(w,MESSAGE,r+32)
+    put(w,MESSAGE_SIZE,n-32)
+    put(w,RETURNCODE,MAX)
+    literal(w,768,7)
+    put(w,DATA,768)
+    put(w,DATA_SIZE,2)
+    put(w,8,26)
+    return AGAIN
+
+def signed_width(value:u64) -> u64:
+    negative=value>9223372036854775807
+    if negative:
+        value=0-value
+    width=1+choose(negative,1,0)
+    while value>=10:
+        width=width+1
+        value=value//10
+    return width
+
+def signed_decimal(o:mutbuf,at:u64,value:u64) -> u64:
+    if value>9223372036854775807:
+        store(o,at,45)
+        at=at+1
+        value=0-value
+    return decimal(o,at,value)
+
+def publish(o:mutbuf,w:mutbuf) -> u64:
+    if get(w,RESULT_STATUS)==2:
+        if length(o)<32:
+            put(w,216,32)
+            return GROW_OUTPUT
+        put(o,0,RESPONSE)
+        put(o,8,1)
+        put(o,16,0)
+        put(o,24,2)
+        put(w,8,0)
+        return 32
+    prefix=choose(get(w,KIND)==1,1,5)
+    middle=choose(get(w,KIND)==1,3,6)
+    needed=32+literal_size(prefix)+literal_size(middle)+literal_size(2)+1+signed_width(get(w,RETURNCODE))+get(w,DATA_SIZE)+get(w,STDERR_JSON_SIZE)
+    if needed>=4294901760:
+        return RESOURCE
+    if length(o)<needed:
+        put(w,216,needed)
+        return GROW_OUTPUT
+    put(o,0,RESPONSE)
+    put(o,8,1)
+    put(o,16,needed-32)
+    put(o,24,0)
+    at=literal(o,32,prefix)
+    if get(w,KIND)==1:
+        at=signed_decimal(o,at,get(w,RETURNCODE))
+        at=literal(o,at,2)
+        copy_range(o,w,at,get(w,STDERR_JSON),get(w,STDERR_JSON_SIZE))
+        at=literal(o,at+get(w,STDERR_JSON_SIZE),3)
+        copy_range(o,w,at,get(w,DATA),get(w,DATA_SIZE))
+        at=at+get(w,DATA_SIZE)
+    else:
+        copy_range(o,w,at,get(w,DATA),get(w,DATA_SIZE))
+        at=literal(o,at+get(w,DATA_SIZE),6)
+        at=signed_decimal(o,at,get(w,RETURNCODE))
+        at=literal(o,at,2)
+        copy_range(o,w,at,get(w,STDERR_JSON),get(w,STDERR_JSON_SIZE))
+        at=at+get(w,STDERR_JSON_SIZE)
+    store(o,at,125)
+    if at+1!=needed:
+        return INVALID
+    put(w,8,0)
+    return needed
