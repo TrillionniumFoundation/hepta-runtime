@@ -103,6 +103,18 @@ def load_observer(path):
 def reject_constant(text):
     raise ValueError("nonfinite JSON token: " + text)
 
+def original_clock(reference, observer, inventory):
+    path = Path(__file__).with_name("host_hardware_timestamp_reference.py").absolute()
+    raw = observer.ordinary(path)
+    inventory[str(path)] = observer.identity(raw)
+    module = types.ModuleType("host_renderer_original_timestamp_reference")
+    module.__file__ = str(path)
+    sys.modules[module.__name__] = module
+    exec(compile(raw, str(path), "exec", dont_inherit=True), module.__dict__)
+    if observer.ordinary(path) != raw:
+        raise ValueError("captured original clock reader changed")
+    return module.OriginalClock(reference, observer.ordinary, observer.identity, inventory)
+
 def original_fixtures(path, observer, inventory):
     raw = observer.ordinary(path)
     if hashlib.sha256(raw).hexdigest() != FIXTURE_REPORT_SHA:
@@ -187,6 +199,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--native-observer", type=Path, required=True)
     parser.add_argument("--original-fixture-receipt", type=Path, required=True)
+    parser.add_argument("--timestamp-reference", type=Path, required=True)
     parser.add_argument("--build-receipt", type=Path, required=True)
     parser.add_argument("--build-sha256", required=True)
     parser.add_argument("--source-root", type=Path, required=True)
@@ -200,6 +213,7 @@ def main():
     ordinary, identity, pin = observer.ordinary, observer.identity, observer.pin
     binary, expected, inventory = admit(args)
     fixtures = original_fixtures(args.original_fixture_receipt, observer, inventory)
+    clock = original_clock(args.timestamp_reference, observer, inventory)
     inventory[str(args.native_observer.absolute())] = pin(args.native_observer)
     os.umask(0o077)
     args.output.mkdir(mode=0o700, parents=False, exist_ok=False)
@@ -209,11 +223,11 @@ def main():
         actual = json.loads(stdout, parse_constant=reject_constant)
         wanted = json.loads(reference, parse_constant=reject_constant)
         words = struct.unpack_from("<8Q", facts)
-        ms = words[3] * 1000 + words[4] // 1000000
+        ms = clock.milliseconds(words[3], words[4])
         wanted["sampled_at_unix_ms"] = ms
         exact = (json.dumps(wanted, sort_keys=True) + "\n").encode()
         row.update(case=label, original_complete_reference=identity(reference), original_complete_facts=identity(facts),
-            recorded_clock_ms=ms, timestamp_rule="Use the independently captured native sample clock; all other original helper bytes must match",
+            recorded_clock_ms=ms, timestamp_rule="Original CPython C API conversion of the captured signed timespec; all other original helper bytes must match",
             expected_json=identity(exact), original_helper_json_equal=stdout == exact,
             passed=row["returncode"] == 0 and row["stderr"]["bytes"] == 0 and actual == wanted and stdout == exact
                 and all(event["syscall"] in (0, 1, 60) for event in row["syscalls"]))
@@ -228,11 +242,13 @@ def main():
             and all(event["syscall"] in (0, 60) for event in row["syscalls"]))
         rows.append(row)
         print(json.dumps({"case": label, "passed": row["passed"]}), flush=True)
+    clock.check()
     for path, expected in inventory.items():
         if pin(path) != expected:
             raise ValueError("original producer or reference bytes changed during renderer controls: " + path)
     report = {"schema": "hepta.runtime.host-hardware-linux.actual-native-renderer-controls.v1",
         "driver": pin(Path(__file__)), "observer": pin(args.native_observer), "inventory": inventory,
+        "timestamp_reference": clock.evidence(),
         "source_terminal_readback": True, "controls": rows, "original_fixture_count": len(fixtures),
         "malformed_facts_count": len(bad), "total": len(rows), "passed": sum(row["passed"] for row in rows),
         "actual_native_execution": True, "source_interpreter_qualification": False,

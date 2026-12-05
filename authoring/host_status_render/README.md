@@ -7,7 +7,7 @@ converter. Its mechanical transport only reads stdin, calls those images, writes
 the completed JSON, and exits. Runtime Python, Rust, libc and subprocesses are
 not used.
 
-The renderer is an independent module: 59 functions, 1,100 blocks and 4,059
+The renderer is an independent module: 63 functions, 1,131 blocks and 4,252
 operations. The original 128-function, 1,536-block and 8,192-operation limits,
 per-function block limit and block-parameter limit remain unchanged. Source
 authoring preserves the imported scalar helpers and proves their inverse before
@@ -17,22 +17,25 @@ whose bytes the original native compiler consumed.
 
 ## Current qualification
 
-The actual native executable passed **24 of 24 controls**: all ten original
-acquisition fixtures and fourteen malformed-facts refusals. Each invocation
+The current native executable passed **265 of 265 controls**: all ten original
+acquisition fixtures, fourteen malformed-facts refusals, 235 original CPython C
+API clock vectors and six signed-clock domain refusals. Each invocation
 captured the complete ELF through `/proc/<own-child>/exe` at its first exec trap
 and compared it with the original producer's whole ELF identity. The whole HIA
 source, producer/admission receipts, number qualification and retained
 facts/reference input inventory were read again at the end. The original
-20-second per-invocation limit was retained;
-the 24 observed runs totaled 0.352121358 seconds, with a maximum of 0.279222811
+20-second per-invocation limit was retained. The 241 clock runs totaled
+0.422849236 seconds, with a maximum of 0.004544421 seconds. The separate 24
+schema/refusal runs totaled 0.3629099999 seconds, with a maximum of 0.274483579
 seconds.
 
 For each positive case, the bytes of the JSON output match the complete original
 Python helper's output after replacing only the independently sampled timestamp
-with the clock already present in the native facts. Both original outputs remain
-unchanged on disk. This is explicit sample-clock normalization, not a claim that
-two calls sample time simultaneously or that integer nanosecond flooring has
-already been proved equivalent to every binary64 timestamp boundary.
+with the original C API conversion of the signed clock already present in the
+native facts. Both original outputs remain unchanged on disk. The separate
+clock controls compare the complete JSON bytes for each fixed time, including
+negative times and binary64 rounding boundaries. Two independent real-time
+samples are not required to return the same timestamp.
 
 The ten fixtures cover empty hardware, scalar values, hardware-monitor ordering
 and read failures, GPU glob/vendor gates, power and firmware attributes,
@@ -71,6 +74,41 @@ for every possible original filesystem input. In particular, very large
 ignored CPU/memory text, unusual filename domains and complete platform routing
 remain separate closure work.
 
+## Original clock semantics
+
+The original helper emits `int(time.time() * 1000)`. CPython 3.14.4 converts
+non-integral seconds by first rounding its signed 64-bit nanosecond value to
+binary64, then dividing by one billion. Multiplication by one thousand rounds
+again before integer truncation. For example, the actual C API maps
+1,001,000,000 nanoseconds to 1,000 milliseconds; integer flooring would return
+1,001. The original C implementations are
+[PyTime_AsSecondsDouble](https://github.com/python/cpython/blob/v3.14.4/Python/pytime.c)
+and [time_time](https://github.com/python/cpython/blob/v3.14.4/Modules/timemodule.c).
+Their complete Git blob and SHA256 identities are retained in the timestamp
+milestone receipt.
+
+`time.pseudo` implements these three round-to-nearest-even steps with bounded
+integer arithmetic. It preserves CPython's integral-seconds fast path, handles
+negative times without unsigned wraparound, and refuses times outside the
+original signed PyTime domain. The native image does not call Python or use
+host floating-point instructions to implement this conversion.
+
+The observer calls the actual `PyTime_AsSecondsDouble` C symbol and checks all
+235 retained C API vectors before and after native execution. It binds the
+running interpreter through its own `/proc/self/exe`, and binds the C symbol's
+loaded read/execute mapping to the complete physical interpreter/library image.
+Both the official private Desktop runtime and ROG's original Python 3.14.4
+runtime produced the same retained vectors. This reference machinery runs only
+in the qualification observer.
+
+The previous native renderer was run through the same clock controls and
+failed 136 of 241 cases. Its complete failed receipts and old ELF are retained.
+An initial clock observer accidentally reused `seconds` for the sample clock,
+overwriting the original elapsed-time metadata. That report was retained,
+the field was renamed to `sample_seconds`, and both old/new 241-case suites
+were executed again. The current report preserves the original elapsed-time
+field and per-invocation budget. The original 24-case observer was unaffected.
+
 ## Producer and retained failures
 
 The native source was compiled with the actual original D2c source/profile/cold
@@ -101,8 +139,10 @@ run produced no native image and did not execute a complete Desktop cold reader.
 The published HIA source was copied from that private author output and its whole
 bytes equal the later actual ROG native producer's source identity.
 
-All complete artifact identities, actual jobs and scope flags are in
-`tests/data/hia_host_status_linux/renderer-milestone-20261204.json`.
+The historical renderer milestone remains in
+`tests/data/hia_host_status_linux/renderer-milestone-20261204.json`. Current
+source/image identities, actual jobs, retained failures and scope flags are in
+`tests/data/hia_host_status_linux/timestamp-milestone-20261204.json`.
 
 ## Reproduction
 
@@ -124,11 +164,22 @@ python3.14 -I -S -B authoring/host_status_render/build.py \
 python3.14 -I -S -B tests/hia_native/host_hardware_linux_render.py \
   --native-observer tests/hia_native/host_hardware_linux.py \
   --original-fixture-receipt "$ORIGINAL_COLLECTOR_FIXTURES" \
+  --timestamp-reference tests/data/hia_host_status_linux/timestamp-cpython-3.14.4.json \
   --build-receipt "$NEW_RENDERER_BUILD/build.json" \
   --build-sha256 "$ACTUAL_RENDERER_BUILD_SHA256" \
   --source-root "$RUNTIME_SOURCE_ROOT" \
   --elf-sha256 "$ACTUAL_RENDERER_ELF_SHA256" \
   --output "$NEW_RENDERER_CONTROLS"
+
+python3.14 -I -S -B tests/hia_native/host_hardware_linux_timestamp.py \
+  --native-observer tests/hia_native/host_hardware_linux.py \
+  --original-fixture-receipt "$ORIGINAL_COLLECTOR_FIXTURES" \
+  --timestamp-reference tests/data/hia_host_status_linux/timestamp-cpython-3.14.4.json \
+  --build-receipt "$NEW_RENDERER_BUILD/build.json" \
+  --build-sha256 "$ACTUAL_RENDERER_BUILD_SHA256" \
+  --source-root "$RUNTIME_SOURCE_ROOT" \
+  --elf-sha256 "$ACTUAL_RENDERER_ELF_SHA256" \
+  --output "$NEW_TIMESTAMP_CONTROLS"
 ```
 
 Use the actual hashes from a new producer when reproducing. The historical

@@ -159,7 +159,7 @@ def main():
     number, number_inventory = admit_number(args)
     python = Path(sys.executable).resolve(strict=True)
     source_inputs = {str(p): pin(p) for p in (
-        Path(__file__), HERE / "author.py", HERE / "render.pseudo", HERE / "text.pseudo", HERE / "kernel.S",
+        Path(__file__), HERE / "author.py", HERE / "render.pseudo", HERE / "text.pseudo", HERE / "time.pseudo", HERE / "kernel.S",
         HERE.parents[1] / "native/host_processes_linux.hepta",
         HERE.parents[1] / "authoring/public_publication_v1/source_support.py")}
     tools = {}

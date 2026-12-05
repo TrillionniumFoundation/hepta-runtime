@@ -1,5 +1,5 @@
 {
-  "blocks": 1100,
+  "blocks": 1131,
   "constants": {
     "ACTIVE": 184,
     "BAD_UTF8": 18446744073709551615,
@@ -103,7 +103,7 @@
   "effects": [
     "admitted_integer_HIA_binary64_module"
   ],
-  "functions": 59,
+  "functions": 63,
   "import_aliases": {
     "decode": "f18",
     "get": "f28",
@@ -114,31 +114,31 @@
   "imports_inverse_ast_exact": {
     "f18": {
       "ast_sha256": "09e36e9a35da720fb3bffd97c6c22ae24c0a7ffebeec16dbeb9f610f71c7e4c2",
-      "destination": "f54"
+      "destination": "f58"
     },
     "f19": {
       "ast_sha256": "2c0491f13405a617cae4031b5af73fac8d84b110b672d6bb54f4f0098f83d51b",
-      "destination": "f55"
+      "destination": "f59"
     },
     "f27": {
       "ast_sha256": "f1982368478377efb15ee110868ec745378251e7ff41b514f722a3d8e91bf415",
-      "destination": "f56"
+      "destination": "f60"
     },
     "f28": {
       "ast_sha256": "72394e023ec07804685a23d740300615b3309a80f0907142abea8624d497fdeb",
-      "destination": "f57"
+      "destination": "f61"
     },
     "f29": {
       "ast_sha256": "d427a6389afa69dc6ca8eb621197c8d641adcf27a166660e8539cf055da8e277",
-      "destination": "f58"
+      "destination": "f62"
     }
   },
   "names": {
     "basename": "f28",
     "bounds": "f18",
     "cpu_prefix": "f34",
-    "cpu_prefix_byte": "f53",
-    "decode": "f54",
+    "cpu_prefix_byte": "f57",
+    "decode": "f58",
     "emit_accel": "f6",
     "emit_cpu": "f35",
     "emit_hwmon": "f9",
@@ -150,6 +150,7 @@
     "emit_supplies": "f11",
     "emit_text": "f24",
     "emit_thunderbolt": "f15",
+    "emit_timestamp": "f47",
     "emit_uname": "f5",
     "emit_unsigned": "f30",
     "emit_values": "f10",
@@ -159,8 +160,8 @@
     "find_kind": "f36",
     "find_named": "f37",
     "find_value": "f33",
-    "get": "f57",
-    "gpu_index": "f50",
+    "get": "f61",
+    "gpu_index": "f54",
     "gpu_start": "f7",
     "group_end": "f2",
     "hex_digit": "f21",
@@ -169,19 +170,19 @@
     "index_sift": "f41",
     "index_sort": "f42",
     "index_swap": "f40",
-    "key_match": "f49",
-    "legacy_kind": "f51",
+    "key_match": "f53",
+    "legacy_kind": "f55",
     "line_span": "f31",
-    "literal": "f48",
-    "literal_bank_0": "f44",
-    "literal_bank_1": "f45",
-    "literal_bank_2": "f46",
-    "literal_bank_3": "f47",
+    "literal": "f52",
+    "literal_bank_0": "f48",
+    "literal_bank_1": "f49",
+    "literal_bank_2": "f50",
+    "literal_bank_3": "f51",
     "name_compare": "f38",
     "number_ready": "f3",
     "progress": "f16",
-    "put": "f58",
-    "read64": "f56",
+    "put": "f62",
+    "read64": "f60",
     "record_data": "f25",
     "record_next": "f26",
     "render_gpus": "f8",
@@ -189,21 +190,24 @@
     "replaced": "f17",
     "sensor_unit": "f13",
     "separator": "f32",
-    "thunderbolt_index": "f52",
-    "unicode_space": "f55",
+    "thunderbolt_index": "f56",
+    "time_divide_billion": "f45",
+    "time_integer_bits": "f44",
+    "time_multiply_thousand": "f46",
+    "unicode_space": "f59",
     "validate_facts": "f1",
     "write_byte": "f19"
   },
   "native_executed": false,
-  "operations": 4059,
+  "operations": 4252,
   "public_route_qualified": false,
   "runtime_libc_required": false,
   "runtime_python_required": false,
   "runtime_rust_required": false,
   "schema": "hepta.runtime.host-hardware-linux.renderer-author.v1",
   "source": {
-    "bytes": 251189,
-    "sha256": "1844afabdfa66289c12a29a9b3019740d083cf016c522f7c1f33f1ac6d867e67"
+    "bytes": 260574,
+    "sha256": "f800390cd8338bea26311936c2fa83595db5830549aca27605f5d592644650de"
   },
   "source_import": {
     "bytes": 130926,
@@ -211,20 +215,24 @@
   },
   "source_inputs": {
     "authoring/host_status_render/author.py": {
-      "bytes": 9487,
-      "sha256": "8fa9ad41d3adbc45c3d9fb4361cfd43eab0bf0b4d177f066d6f9b3ab28085485"
+      "bytes": 9565,
+      "sha256": "810d4595e1e27bf1193ee95c5e27185d57250dbad4106a6a3225bf34f6796321"
     },
     "authoring/host_status_render/kernel.S": {
       "bytes": 2594,
       "sha256": "de676f0807bd72c9c977bf2cb5081fc8f9924b7b6e9cfc98e569db1f0f1364e0"
     },
     "authoring/host_status_render/render.pseudo": {
-      "bytes": 17973,
-      "sha256": "53227f8d047bb63f068c73e6d62447498798308256c45865885d2c3578e36faf"
+      "bytes": 17831,
+      "sha256": "feae4fddf1a56b9fe0bcb06b1cdd4be03b04367ba1eca5964926cb747b94a4e3"
     },
     "authoring/host_status_render/text.pseudo": {
       "bytes": 10256,
       "sha256": "97bef5ad58ed05551a61a9e33700124c7655fd18c8799e5f62cad2c6770e62cf"
+    },
+    "authoring/host_status_render/time.pseudo": {
+      "bytes": 3108,
+      "sha256": "8f886e6802ec488ad20da7e486fe800bc4930202505160f2eb18c48dcbb79624"
     },
     "authoring/public_publication_v1/source_support.py": {
       "bytes": 10613,

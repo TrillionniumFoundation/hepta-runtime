@@ -148,12 +148,13 @@ def main():
     literal, literal_constants = literal_source()
     key, key_constants = key_source()
     pseudo = (HERE / "render.pseudo").read_text() + "\n" + (HERE / "text.pseudo").read_text()
+    pseudo += "\n" + (HERE / "time.pseudo").read_text()
     pseudo += "\n" + literal + "\n" + key + "\n" + table_source()
     values = {**constants(), **literal_constants, **key_constants}
     roots = {"read64": "f27", "get": "f28", "put": "f29", "decode": "f18", "unicode_space": "f19"}
     program, names, proof = support.compile_new(support.tools(args.hepta), seed, roots,
         pseudo, values, "runtime_host_hardware_linux_render")
-    inputs = [ROOT / SEED, ROOT / SUPPORT, HERE / "render.pseudo", HERE / "text.pseudo", Path(__file__), HERE / "kernel.S"]
+    inputs = [ROOT / SEED, ROOT / SUPPORT, HERE / "render.pseudo", HERE / "text.pseudo", HERE / "time.pseudo", Path(__file__), HERE / "kernel.S"]
     report = {"schema": "hepta.runtime.host-hardware-linux.renderer-author.v1", "names": names,
         **proof, "constants": values,
         "source_inputs": {str(path.relative_to(ROOT)): identity(path.read_bytes()) for path in inputs},

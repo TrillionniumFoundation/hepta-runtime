@@ -515,11 +515,7 @@ def progress(s:readbuf,o:mutbuf,w:mutbuf) -> u64:
         emit_literal(o,w,L_PRODUCT)
         emit_record(s,o,w,get(w,FIXED+16))
         emit_literal(o,w,L_TIME)
-        sec=read64(s,56)
-        ms=read64(s,64)//1000000
-        if sec>(18446744073709551615-ms)//1000:
-            return INVALID
-        emit_unsigned(o,w,sec*1000+ms)
+        emit_timestamp(s,o,w)
         emit_literal(o,w,L_SCHEMA)
         emit_literal(o,w,L_SENSORS)
         emit_literal(o,w,L_ARRAY)
