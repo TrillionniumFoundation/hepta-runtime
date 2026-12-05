@@ -112,6 +112,9 @@ INSTALLED_9E_MEMBERS = frozenset({
 # One completed historical native invocation; this is not current installed qualification.
 # Names follow the exact original archive producer. Optional absence remains explicit.
 FINAL_7AE_ROOT_REPORT = 'manifest.json'
+# Exact selected total from original reader 47449165305, artifact 15900438455.
+# Only the one identity-pinned chunk profile uses this measured byte ceiling.
+FINAL_7AE_CHUNK_SELECTED_BYTES = 161_390_763
 FINAL_7AE_IDENTITY = {'repository': 'TrillionniumFoundation/hepta-runtime', 'artifact': 15899730620, 'expected_run': 47426050106, 'expected_head': '7ae9cb7ff5e653318040bdfb627b1533877fd775', 'expected_size': 4060869580, 'expected_sha256': '329bd7cbf70913086dc7cba1685468c1e5a2ddd66d14ad89ed9e2aae36029e46'}
 FINAL_7AE_REQUIRED = frozenset(['manifest.json', 'diagnostics.json', 'tar.process.json', 'diagnostics/result.json'])
 FINAL_7AE_MEMBERS = frozenset({
@@ -258,7 +261,7 @@ def export_reports(source, output, *, installed_9e=False, final_7ae=False):
 
 
 def final_7ae_chunk_members(archive, output):
-    """Index the fixed allowlist before refusing its unchanged total bound."""
+    """Index the fixed allowlist before enforcing its measured total bound."""
     members = archive.infolist()
     require(len(members) <= 100000, "archive directory exceeds reader bound")
     names = [row.filename for row in members]
@@ -292,20 +295,20 @@ def final_7ae_chunk_members(archive, output):
     bounds = {"schema": "hepta.original-final7ae-chunk-selection.v1",
               "selection_profile": "fixed-original-final-7ae-chunks",
               "selected_members": sizes, "selected_member_count": len(chosen),
-              "selected_total_bytes": cumulative, "aggregate_byte_limit": TOTAL_SELECTED_BYTES,
+              "selected_total_bytes": cumulative, "aggregate_byte_limit": FINAL_7AE_CHUNK_SELECTED_BYTES,
               "output_chunk_byte_limit": MEMBER_BYTES, "selected_member_limit": MAX_SELECTED_MEMBERS,
               "required_missing": missing,
               "members_above_default_member_bound": [row for row in sizes
                   if row["bytes"] > MEMBER_BYTES or row["compressed_bytes"] > MEMBER_BYTES],
-              "aggregate_excess_bytes": max(0, cumulative - TOTAL_SELECTED_BYTES),
+              "aggregate_excess_bytes": max(0, cumulative - FINAL_7AE_CHUNK_SELECTED_BYTES),
               "first_aggregate_crossing": next((row for row in sizes
-                  if row["cumulative_selected_bytes"] > TOTAL_SELECTED_BYTES), None),
+                  if row["cumulative_selected_bytes"] > FINAL_7AE_CHUNK_SELECTED_BYTES), None),
               "selected_payloads_opened_at_preflight": 0}
     (output / "selection-bounds.json").write_bytes(encoded(bounds))
     require(FINAL_7AE_ROOT_REPORT in names, "original outer report is absent")
     require(not missing, "final-7ae required original reports are absent")
     require(len(chosen) <= MAX_SELECTED_MEMBERS, "selected report count exceeds reader bound")
-    require(cumulative <= TOTAL_SELECTED_BYTES, "selected original reports exceed aggregate byte bound")
+    require(cumulative <= FINAL_7AE_CHUNK_SELECTED_BYTES, "selected original reports exceed aggregate byte bound")
     return chosen
 
 
@@ -333,7 +336,7 @@ def copy_original_member_chunks(archive, info, output, selected, position, aggre
             while part := original.read(65536):
                 count += len(part)
                 require(count <= info.file_size, "selected original member grew")
-                require(aggregate_before + count <= TOTAL_SELECTED_BYTES,
+                require(aggregate_before + count <= FINAL_7AE_CHUNK_SELECTED_BYTES,
                         "selected original reports exceed live aggregate byte bound")
                 digest.update(part)
                 at = 0

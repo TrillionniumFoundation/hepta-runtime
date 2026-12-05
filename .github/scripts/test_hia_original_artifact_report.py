@@ -303,6 +303,49 @@ class Final7aeChunkedOriginalArtifactControls(unittest.TestCase):
             args.extend(["--" + name.replace("_", "-"), str(value)])
         return args + ["--output", str(output), "--final-7ae-chunks"]
 
+
+    def test_measured_chunk_budget_keeps_original_profile_bounds_and_exact_overflow(self):
+        self.assertEqual(reader.TOTAL_SELECTED_BYTES, 128 * 1024 * 1024)
+        self.assertEqual(reader.MEMBER_BYTES, 16 * 1024 * 1024)
+        self.assertEqual(reader.FINAL_7AE_CHUNK_SELECTED_BYTES, 161_390_763)
+        remaining, infos = reader.FINAL_7AE_CHUNK_SELECTED_BYTES, []
+        for name in sorted(reader.FINAL_7AE_MEMBERS):
+            info = zipfile.ZipInfo(name)
+            info.CRC = 0
+            info.file_size = min(reader.MEMBER_BYTES, remaining)
+            remaining -= info.file_size
+            infos.append(info)
+        self.assertEqual(remaining, 0)
+        self.assertTrue(all(info.file_size <= reader.MEMBER_BYTES for info in infos))
+        class Inventory:
+            def infolist(self):
+                return infos
+            def open(self, *_args, **_kwargs):
+                raise AssertionError("budget preflight opened a payload")
+        with self.assertRaisesRegex(ValueError, "aggregate byte bound"):
+            reader.report_members(Inventory(), final_7ae=True)
+        with tempfile.TemporaryDirectory() as directory:
+            output = Path(directory)
+            chosen = reader.final_7ae_chunk_members(Inventory(), output)
+            bounds = json.loads((output / "selection-bounds.json").read_bytes())
+            self.assertEqual({info.filename for info in chosen}, reader.FINAL_7AE_MEMBERS)
+            self.assertEqual(bounds["selected_total_bytes"], 161_390_763)
+            self.assertEqual(bounds["aggregate_byte_limit"], 161_390_763)
+            self.assertEqual(bounds["aggregate_excess_bytes"], 0)
+            self.assertIsNone(bounds["first_aggregate_crossing"])
+            self.assertEqual(bounds["selected_payloads_opened_at_preflight"], 0)
+            self.assertFalse((output / "selected").exists())
+        infos[-1].file_size += 1
+        with tempfile.TemporaryDirectory() as directory:
+            output = Path(directory)
+            with self.assertRaisesRegex(ValueError, "aggregate byte bound"):
+                reader.final_7ae_chunk_members(Inventory(), output)
+            bounds = json.loads((output / "selection-bounds.json").read_bytes())
+            self.assertEqual(bounds["selected_total_bytes"], 161_390_764)
+            self.assertEqual(bounds["aggregate_excess_bytes"], 1)
+            self.assertEqual(bounds["selected_payloads_opened_at_preflight"], 0)
+            self.assertFalse((output / "selected").exists())
+
     def test_chunk_boundaries_stream_full_hashes_small_records_and_no_nested_reads(self):
         from unittest import mock
         chunk_limit = 65536 + 3
@@ -374,8 +417,8 @@ class Final7aeChunkedOriginalArtifactControls(unittest.TestCase):
         for name in sorted(reader.FINAL_7AE_REQUIRED):
             info = zipfile.ZipInfo(name)
             info.CRC = 0
-            info.file_size = (reader.TOTAL_SELECTED_BYTES // 2 if name == "diagnostics.json" else
-                              reader.TOTAL_SELECTED_BYTES // 2 + 1 if name == "diagnostics/result.json" else 0)
+            info.file_size = (reader.FINAL_7AE_CHUNK_SELECTED_BYTES // 2 if name == "diagnostics.json" else
+                              reader.FINAL_7AE_CHUNK_SELECTED_BYTES - reader.FINAL_7AE_CHUNK_SELECTED_BYTES // 2 + 1 if name == "diagnostics/result.json" else 0)
             infos.append(info)
         ignored = zipfile.ZipInfo("failure-evidence.tar.zst")
         ignored.CRC = 0
@@ -393,7 +436,7 @@ class Final7aeChunkedOriginalArtifactControls(unittest.TestCase):
             index = json.loads((output / "central-directory.json").read_bytes())
             bounds = json.loads((output / "selection-bounds.json").read_bytes())
             self.assertEqual({row["name"] for row in index}, {info.filename for info in infos})
-            self.assertEqual(bounds["selected_total_bytes"], reader.TOTAL_SELECTED_BYTES + 1)
+            self.assertEqual(bounds["selected_total_bytes"], reader.FINAL_7AE_CHUNK_SELECTED_BYTES + 1)
             self.assertEqual(bounds["aggregate_excess_bytes"], 1)
             self.assertEqual(bounds["first_aggregate_crossing"]["original_name"], "diagnostics/result.json")
             self.assertEqual({row["original_name"]: row["bytes"] for row in bounds["selected_members"]},
@@ -431,7 +474,7 @@ class Final7aeChunkedOriginalArtifactControls(unittest.TestCase):
         for declared, payload, previous, message in (
                 (5, b"123456", 0, "member grew"),
                 (7, b"123456", 0, "length differs"),
-                (6, b"123456", reader.TOTAL_SELECTED_BYTES - 5, "live aggregate")):
+                (6, b"123456", reader.FINAL_7AE_CHUNK_SELECTED_BYTES - 5, "live aggregate")):
             info = zipfile.ZipInfo("diagnostics/result.json")
             info.file_size, info.CRC = declared, 0
             class Original:
