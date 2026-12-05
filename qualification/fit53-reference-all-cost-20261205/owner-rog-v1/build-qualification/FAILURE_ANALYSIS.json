@@ -1,0 +1,378 @@
+{
+  "schema": "hepta.runtime.all-cost-rog-v1-nextest-failure-analysis.v1",
+  "source_log_sha256": "c778de27114ec08a529b2d7442068b2a5f3768770c471c62107a8935c1b728d6",
+  "actual_selected": 88,
+  "pass": 33,
+  "fail": 55,
+  "all_55_panic_payloads_same_quota_error": true,
+  "all_cost_core_passed": [
+    "mcp::weight_semantic::core::policy::cost_only_ndu::graph::all_cost::tests::complete_suffixes_are_checked_at_all_adjacent_interval_endpoints",
+    "mcp::weight_semantic::core::policy::cost_only_ndu::graph::all_cost::tests::deadline_and_budget_fail_before_partial_coverage_is_returned",
+    "mcp::weight_semantic::core::policy::cost_only_ndu::graph::all_cost::tests::every_native_state_is_covered_even_when_root_never_reaches_it",
+    "mcp::weight_semantic::core::policy::cost_only_ndu::graph::all_cost::tests::finite_cost_closure_can_pass_while_complete_all_cost_knots_refuse",
+    "mcp::weight_semantic::core::policy::cost_only_ndu::graph::all_cost::tests::identical_uncertain_policies_cancel_at_every_knot_and_dependency",
+    "mcp::weight_semantic::core::policy::cost_only_ndu::graph::all_cost::tests::malformed_fee_probability_dag_and_missing_selected_branch_refuse",
+    "mcp::weight_semantic::core::policy::cost_only_ndu::graph::all_cost::tests::nested_suffix_fees_and_absorption_do_not_require_illegal_costs",
+    "mcp::weight_semantic::core::policy::cost_only_ndu::graph::all_cost::tests::stop_and_submission_have_different_hinge_thresholds",
+    "mcp::weight_semantic::core::policy::cost_only_ndu::graph::all_cost::tests::suffixes_produce_exact_union_and_shifted_dependency_queries"
+  ],
+  "all_cost_owner_failed_fixture": [
+    "mcp::weight_policy::reference_tests::all_cost_ndu_uses_its_own_journal_and_preserves_full_native_inverse"
+  ],
+  "test_cases": {
+    "mcp::runtime::effect_owner_fence::tests::all_mcp_mutating_tools_are_classified_for_owner_fencing": {
+      "outcome": "PASS",
+      "index": 1
+    },
+    "mcp::runtime::effect_owner_fence::tests::authority_root_rebinding_is_detected": {
+      "outcome": "FAIL",
+      "index": 2
+    },
+    "mcp::runtime::effect_owner_fence::tests::belief_roundtrip_moves_its_single_admission_into_the_retained_owner": {
+      "outcome": "PASS",
+      "index": 3
+    },
+    "mcp::runtime::effect_owner_fence::tests::confidence_gauge_roundtrip_retains_one_owner_and_uses_only_the_standard_budget": {
+      "outcome": "PASS",
+      "index": 4
+    },
+    "mcp::runtime::effect_owner_fence::tests::controller_state_root_rebinding_is_detected": {
+      "outcome": "FAIL",
+      "index": 5
+    },
+    "mcp::runtime::effect_owner_fence::tests::forged_authority_root_or_lock_hardlink_refuses": {
+      "outcome": "FAIL",
+      "index": 6
+    },
+    "mcp::runtime::effect_owner_fence::tests::frozen_admission_fails_closed_and_preserves_no_new_effect": {
+      "outcome": "FAIL",
+      "index": 7
+    },
+    "mcp::runtime::effect_owner_fence::tests::hia_routes_retain_native_owner_admission_and_never_relaunch_an_existing_binding": {
+      "outcome": "PASS",
+      "index": 8
+    },
+    "mcp::runtime::effect_owner_fence::tests::in_flight_old_submission_blocks_exclusive_handoff_until_release": {
+      "outcome": "FAIL",
+      "index": 9
+    },
+    "mcp::runtime::effect_owner_fence::tests::invalid_or_extra_authority_fields_and_unknown_phase_refuse": {
+      "outcome": "FAIL",
+      "index": 10
+    },
+    "mcp::runtime::effect_owner_fence::tests::isolated_pty_replay_tests::original_v4_unfenced_replay_check_does_not_require_idempotency_key": {
+      "outcome": "FAIL",
+      "index": 11
+    },
+    "mcp::runtime::effect_owner_fence::tests::isolated_pty_replay_tests::successor_can_start_first_keyed_pty_when_old_terminal_store_absent": {
+      "outcome": "FAIL",
+      "index": 12
+    },
+    "mcp::runtime::effect_owner_fence::tests::isolated_pty_replay_tests::successor_rejects_predecessor_pty_key_before_new_session": {
+      "outcome": "FAIL",
+      "index": 13
+    },
+    "mcp::runtime::effect_owner_fence::tests::isolated_pty_replay_tests::successor_rejects_untrusted_predecessor_terminal_alias_and_permissions": {
+      "outcome": "FAIL",
+      "index": 14
+    },
+    "mcp::runtime::effect_owner_fence::tests::malformed_metadata_and_missing_files_refuse": {
+      "outcome": "FAIL",
+      "index": 15
+    },
+    "mcp::runtime::effect_owner_fence::tests::matching_owner_receives_epoch_bound_shared_admission": {
+      "outcome": "FAIL",
+      "index": 16
+    },
+    "mcp::runtime::effect_owner_fence::tests::native_neutral_and_owned_gauge_have_distinct_retained_effect_admissions": {
+      "outcome": "PASS",
+      "index": 17
+    },
+    "mcp::runtime::effect_owner_fence::tests::owner_controller_state_root_must_exist_and_remain_private": {
+      "outcome": "FAIL",
+      "index": 18
+    },
+    "mcp::runtime::effect_owner_fence::tests::owner_epoch_transition_denies_prior_owner_and_enables_successor": {
+      "outcome": "FAIL",
+      "index": 19
+    },
+    "mcp::runtime::effect_owner_fence::tests::owner_metadata_replacement_under_open_fd_is_rejected": {
+      "outcome": "FAIL",
+      "index": 20
+    },
+    "mcp::runtime::effect_owner_fence::tests::policy_roundtrip_moves_its_single_admission_into_the_retained_owner": {
+      "outcome": "PASS",
+      "index": 21
+    },
+    "mcp::runtime::effect_owner_fence::tests::session_weight_moves_one_admission_and_one_cutoff_into_the_existing_owner": {
+      "outcome": "PASS",
+      "index": 22
+    },
+    "mcp::runtime::effect_owner_fence::tests::successor_replay_cache_cannot_be_used_by_second_authority_epoch": {
+      "outcome": "FAIL",
+      "index": 23
+    },
+    "mcp::runtime::effect_owner_fence::tests::successor_replay_cache_uses_same_pinned_authority_and_denies_stale_registry": {
+      "outcome": "FAIL",
+      "index": 24
+    },
+    "mcp::runtime::effect_owner_fence::tests::successor_replay_can_scan_predecessor_past_old_32768_job_limit": {
+      "outcome": "FAIL",
+      "index": 25
+    },
+    "mcp::runtime::effect_owner_fence::tests::successor_replay_denies_uncertain_or_corrupt_legacy_registry": {
+      "outcome": "FAIL",
+      "index": 26
+    },
+    "mcp::runtime::effect_owner_fence::tests::successor_replay_rejects_predecessor_host_and_key_but_allows_new_key": {
+      "outcome": "FAIL",
+      "index": 27
+    },
+    "mcp::runtime::effect_owner_fence::tests::successor_without_predecessor_root_is_not_an_effect_owner": {
+      "outcome": "FAIL",
+      "index": 28
+    },
+    "mcp::runtime::effect_owner_fence::tests::symlinked_ancestor_refuses_even_with_private_final_directory": {
+      "outcome": "FAIL",
+      "index": 29
+    },
+    "mcp::runtime::effect_owner_fence::tests::symlinks_wrong_modes_and_replaced_lock_are_denied": {
+      "outcome": "FAIL",
+      "index": 30
+    },
+    "mcp::runtime::effect_owner_fence::tests::terminal_structural_program_routes_retain_effect_ownership_without_tensor_authority": {
+      "outcome": "PASS",
+      "index": 31
+    },
+    "mcp::runtime::effect_owner_fence::tests::unreadable_or_oversized_owner_record_refuses": {
+      "outcome": "FAIL",
+      "index": 32
+    },
+    "mcp::runtime::effect_owner_fence::tests::wrong_owner_or_wrong_state_root_fail_before_effect": {
+      "outcome": "FAIL",
+      "index": 33
+    },
+    "mcp::weight_guard_journal::tests::altered_completed_metrics_are_detected_and_force_restore": {
+      "outcome": "FAIL",
+      "index": 34
+    },
+    "mcp::weight_guard_journal::tests::canonical_identity_binds_full_request_roots_state_and_named_semantics": {
+      "outcome": "FAIL",
+      "index": 35
+    },
+    "mcp::weight_guard_journal::tests::completed_candidate_tampering_and_source_change_never_reuse_acceptance": {
+      "outcome": "FAIL",
+      "index": 36
+    },
+    "mcp::weight_guard_journal::tests::count_quota_and_abandoned_bytes_are_bounded": {
+      "outcome": "FAIL",
+      "index": 37
+    },
+    "mcp::weight_guard_journal::tests::interrupted_prepublication_budget_or_label_refusal_does_not_apply_any_candidate": {
+      "outcome": "FAIL",
+      "index": 38
+    },
+    "mcp::weight_guard_journal::tests::killed_request_with_missing_changed_source_or_artifact_quota_stays_unverified": {
+      "outcome": "FAIL",
+      "index": 39
+    },
+    "mcp::weight_guard_journal::tests::live_cross_process_lock_prevents_concurrent_duplicate_evaluation": {
+      "outcome": "FAIL",
+      "index": 40
+    },
+    "mcp::weight_guard_journal::tests::ordinary_acceptance_is_durable_and_completed_retry_reruns_authentication": {
+      "outcome": "FAIL",
+      "index": 41
+    },
+    "mcp::weight_guard_journal::tests::oversized_and_nonfinite_requests_fail_before_intent_or_artifact": {
+      "outcome": "FAIL",
+      "index": 42
+    },
+    "mcp::weight_guard_journal::tests::private_root_symlink_hardlink_and_changed_intent_are_denied": {
+      "outcome": "FAIL",
+      "index": 43
+    },
+    "mcp::weight_guard_journal::tests::real_sigkill_and_fresh_process_reconcile_cover_four_durable_boundaries": {
+      "outcome": "FAIL",
+      "index": 44
+    },
+    "mcp::weight_policy::reference_tests::all_cost_ndu_uses_its_own_journal_and_preserves_full_native_inverse": {
+      "outcome": "FAIL",
+      "index": 45
+    },
+    "mcp::weight_policy::reference_tests::cancelled_caller_keeps_real_fence_and_shared_worker_through_inverse": {
+      "outcome": "FAIL",
+      "index": 46
+    },
+    "mcp::weight_policy::reference_tests::candidate_manifest_or_parameter_tamper_never_reuses_completion": {
+      "outcome": "FAIL",
+      "index": 47
+    },
+    "mcp::weight_policy::reference_tests::changed_complete_checkpoint_cannot_reuse_network_only_identity": {
+      "outcome": "FAIL",
+      "index": 48
+    },
+    "mcp::weight_policy::reference_tests::completed_missing_inverse_is_refused_without_republication": {
+      "outcome": "FAIL",
+      "index": 49
+    },
+    "mcp::weight_policy::reference_tests::cost_only_ndu_uses_distinct_profile_journal_and_complete_native_inverse": {
+      "outcome": "FAIL",
+      "index": 50
+    },
+    "mcp::weight_policy::reference_tests::crash::reference_inverse_store_failure_is_not_marked_restored_and_is_recoverable": {
+      "outcome": "FAIL",
+      "index": 51
+    },
+    "mcp::weight_policy::reference_tests::crash::reference_real_sigkill_reconciles_five_boundaries_and_preserves_first_failure": {
+      "outcome": "FAIL",
+      "index": 52
+    },
+    "mcp::weight_policy::reference_tests::reference_negative_is_native_restored_and_completion_revalidated_exactly": {
+      "outcome": "FAIL",
+      "index": 53
+    },
+    "mcp::weight_policy::reference_tests::reference_packet_and_profile_fail_before_any_candidate_effect": {
+      "outcome": "FAIL",
+      "index": 54
+    },
+    "mcp::weight_policy::tests::dense_parameter_program_has_bounded_preview_and_complete_typed_inverse": {
+      "outcome": "FAIL",
+      "index": 55
+    },
+    "mcp::weight_policy::tests::exact_full_network_budget_admits_body_and_protects_physics": {
+      "outcome": "FAIL",
+      "index": 56
+    },
+    "mcp::weight_policy::tests::exact_zero_but_unresolved_terminal_change_is_not_clamped_to_acceptance": {
+      "outcome": "FAIL",
+      "index": 57
+    },
+    "mcp::weight_policy::tests::incomplete_numerical_admission_still_recovers_published_candidate": {
+      "outcome": "FAIL",
+      "index": 58
+    },
+    "mcp::weight_policy::tests::negative_one_step_advantage_is_compensated_by_full_policy_value_and_restored": {
+      "outcome": "FAIL",
+      "index": 59
+    },
+    "mcp::weight_policy::tests::normalized_profile_uses_internal_law_and_recovers_across_failure_boundaries": {
+      "outcome": "FAIL",
+      "index": 60
+    },
+    "mcp::weight_policy::tests::numerical_certificates_and_unknown_laws_are_not_caller_parameters": {
+      "outcome": "FAIL",
+      "index": 61
+    },
+    "mcp::weight_policy::tests::read_only_plan_and_forged_words_preserve_artifact_boundary": {
+      "outcome": "FAIL",
+      "index": 62
+    },
+    "mcp::weight_policy::tests::wrong_terminal_control_or_excessive_edit_cost_refuses_and_restores": {
+      "outcome": "FAIL",
+      "index": 63
+    },
+    "mcp::weight_semantic::core::policy::cost_only_ndu::graph::all_cost::tests::complete_suffixes_are_checked_at_all_adjacent_interval_endpoints": {
+      "outcome": "PASS",
+      "index": 64
+    },
+    "mcp::weight_semantic::core::policy::cost_only_ndu::graph::all_cost::tests::deadline_and_budget_fail_before_partial_coverage_is_returned": {
+      "outcome": "PASS",
+      "index": 65
+    },
+    "mcp::weight_semantic::core::policy::cost_only_ndu::graph::all_cost::tests::every_native_state_is_covered_even_when_root_never_reaches_it": {
+      "outcome": "PASS",
+      "index": 66
+    },
+    "mcp::weight_semantic::core::policy::cost_only_ndu::graph::all_cost::tests::finite_cost_closure_can_pass_while_complete_all_cost_knots_refuse": {
+      "outcome": "PASS",
+      "index": 67
+    },
+    "mcp::weight_semantic::core::policy::cost_only_ndu::graph::all_cost::tests::identical_uncertain_policies_cancel_at_every_knot_and_dependency": {
+      "outcome": "PASS",
+      "index": 68
+    },
+    "mcp::weight_semantic::core::policy::cost_only_ndu::graph::all_cost::tests::malformed_fee_probability_dag_and_missing_selected_branch_refuse": {
+      "outcome": "PASS",
+      "index": 69
+    },
+    "mcp::weight_semantic::core::policy::cost_only_ndu::graph::all_cost::tests::nested_suffix_fees_and_absorption_do_not_require_illegal_costs": {
+      "outcome": "PASS",
+      "index": 70
+    },
+    "mcp::weight_semantic::core::policy::cost_only_ndu::graph::all_cost::tests::stop_and_submission_have_different_hinge_thresholds": {
+      "outcome": "PASS",
+      "index": 71
+    },
+    "mcp::weight_semantic::core::policy::cost_only_ndu::graph::all_cost::tests::suffixes_produce_exact_union_and_shifted_dependency_queries": {
+      "outcome": "PASS",
+      "index": 72
+    },
+    "mcp::weight_semantic::core::policy::cost_only_ndu::tests::complete_cost_closure_refuses_when_all_zero_cost_states_are_nonnegative": {
+      "outcome": "PASS",
+      "index": 73
+    },
+    "mcp::weight_semantic::core::policy::cost_only_ndu::tests::exact_binary64_canonical_arithmetic_retains_subnormal_and_sign": {
+      "outcome": "PASS",
+      "index": 74
+    },
+    "mcp::weight_semantic::core::policy::cost_only_ndu::tests::identical_policy_cancels_exactly_including_uncertain_probability_rows": {
+      "outcome": "PASS",
+      "index": 75
+    },
+    "mcp::weight_semantic::core::policy::cost_only_ndu::tests::individual_fee_rounding_is_ties_even_not_rounding_accumulated_charges": {
+      "outcome": "PASS",
+      "index": 76
+    },
+    "mcp::weight_semantic::core::policy::cost_only_ndu::tests::positive_root_does_not_override_negative_causal_states": {
+      "outcome": "PASS",
+      "index": 77
+    },
+    "mcp::weight_semantic::core::policy::cost_only_ndu::tests::resource_deadline_and_out_of_domain_edge_refuse_without_partial_coverage": {
+      "outcome": "PASS",
+      "index": 78
+    },
+    "mcp::weight_semantic::core::policy::cost_only_ndu::tests::simplex_extrema_are_exact_and_infeasible_probability_rows_refuse": {
+      "outcome": "PASS",
+      "index": 79
+    },
+    "mcp::weight_semantic::core::policy::cost_only_ndu::tests::terminal_atoms_are_clipped_before_expectation": {
+      "outcome": "PASS",
+      "index": 80
+    },
+    "mcp::weight_semantic::core::policy_normalized::tests::raw_mass_above_one_is_not_clipped_before_the_change_of_law": {
+      "outcome": "PASS",
+      "index": 81
+    },
+    "mcp::weight_semantic::core::policy_reference::tests::environment_reuses_the_exact_native_distribution_kernel": {
+      "outcome": "PASS",
+      "index": 82
+    },
+    "mcp::weight_semantic::core::policy_reference::tests::fixed_packet_requires_actual_bytes_and_exact_decoded_words": {
+      "outcome": "PASS",
+      "index": 83
+    },
+    "mcp::weight_semantic::core::policy_reference::tests::physical_candidate_edits_and_structural_same_law_shortcuts_remain_rejected": {
+      "outcome": "PASS",
+      "index": 84
+    },
+    "mcp::weight_semantic::core::policy_reference::tests::policy_physics_changes_features_but_cannot_change_environment_graph": {
+      "outcome": "PASS",
+      "index": 85
+    },
+    "mcp::weight_semantic::core::policy_reference::tests::reference_checks_second_world_even_when_first_has_a_negative_state": {
+      "outcome": "PASS",
+      "index": 86
+    },
+    "mcp::weight_semantic::core::policy_reference::tests::reference_deadline_and_absent_schedule_table_fail_closed": {
+      "outcome": "PASS",
+      "index": 87
+    },
+    "mcp::weight_semantic::core::policy_reference::tests::same_law_matches_old_generic_delta_without_claiming_strict_gain_for_noop": {
+      "outcome": "PASS",
+      "index": 88
+    }
+  },
+  "rust_source_changed": false,
+  "proposed_remedy": "explicit task-private TMPDIR on already verified output filesystem; identical test filter; correct planned expected count upward87->88"
+}

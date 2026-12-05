@@ -17,7 +17,9 @@ use serde_json::{json, Value};
 
 #[path = "policy_ndu.rs"]
 mod cost_only_ndu;
-pub use cost_only_ndu::{compare_reference_cost_only, NDU_PROFILE};
+pub use cost_only_ndu::{
+	compare_reference_all_cost, compare_reference_cost_only, ALL_COST_NDU_PROFILE, NDU_PROFILE,
+};
 
 #[path = "policy_reference_replay.rs"]
 mod reference_replay;

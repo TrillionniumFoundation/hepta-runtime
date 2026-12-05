@@ -1,0 +1,920 @@
+{
+  "commands": [
+    {
+      "argv": [
+        "/home/qian-qi/.cargo/bin/cargo",
+        "+1.95.0",
+        "fmt",
+        "--all",
+        "--",
+        "--check"
+      ],
+      "child_cpu_seconds": 1.548744,
+      "exit_code": 0,
+      "first_error": null,
+      "label": "rustfmt",
+      "owned_child_reaped": true,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "wall_seconds": 1.7520748659735546
+    },
+    {
+      "argv": [
+        "/home/qian-qi/.cargo/bin/cargo",
+        "+1.95.0",
+        "clippy",
+        "--locked",
+        "--offline",
+        "--no-default-features",
+        "--lib",
+        "--tests",
+        "--",
+        "-D",
+        "warnings"
+      ],
+      "child_cpu_seconds": 113.085987,
+      "exit_code": 0,
+      "first_error": null,
+      "label": "clippy-nodefault",
+      "owned_child_reaped": true,
+      "stderr_sha256": "87402bef6d2be5504b435f496aef6f620355a15d9e1e22a84e130dc8d34684b6",
+      "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "wall_seconds": 114.57138096401468
+    },
+    {
+      "argv": [
+        "/home/qian-qi/.cargo/bin/cargo",
+        "+1.95.0",
+        "nextest",
+        "run",
+        "--locked",
+        "--offline",
+        "--no-default-features",
+        "--lib",
+        "-E",
+        "test(/^mcp::weight_policy::/) | test(/^mcp::weight_guard_journal::/) | test(/^mcp::weight_semantic::core::policy_reference::tests::/) | test(/^mcp::weight_semantic::core::policy_normalized::tests::/) | test(/^mcp::weight_semantic::core::policy::cost_only_ndu::tests::/) | test(/^mcp::runtime::effect_owner_fence::tests::/) | test(/^mcp::weight_semantic::core::policy::cost_only_ndu::graph::all_cost::tests::/)",
+        "--test-threads",
+        "1",
+        "--retries",
+        "0",
+        "--no-fail-fast",
+        "--success-output",
+        "immediate"
+      ],
+      "child_cpu_seconds": 127.828513,
+      "exit_code": 100,
+      "first_error": null,
+      "label": "nextest-nodefault",
+      "owned_child_reaped": true,
+      "stderr_sha256": "c778de27114ec08a529b2d7442068b2a5f3768770c471c62107a8935c1b728d6",
+      "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "wall_seconds": 130.20404669700656
+    }
+  ],
+  "disk_free_before_stage": 298923278336,
+  "error": "AssertionError('nextest-nodefault failed')",
+  "final_identity_errors": [],
+  "host": "rog",
+  "maximum_child_rss_kib": 4975308,
+  "model_training_calls": 0,
+  "normal_release_qualified": false,
+  "owner_implementation_sha256": "3e9105a2d6ecd7995c7d57dc8e8ed3da2912366b9a5360122b5e20842d2bfcee",
+  "phase": "nextest-nodefault",
+  "plan_sha256": "8d97793044236fbbe196723c9333b0844ef0d20bb965bf648c6820fc361dcc7c",
+  "production_deployment": false,
+  "qualification_build_profile": {
+    "codegen_units": 256,
+    "debug": 0,
+    "dev_opt_level": 0,
+    "incremental": 0,
+    "lto": false,
+    "normal_release_qualified": false,
+    "rust_min_stack_bytes": 16777216,
+    "test_opt_level": 0
+  },
+  "resource_samples": [
+    {
+      "MemAvailable": 9519616000,
+      "MemTotal": 131738951680,
+      "SwapFree": 188416,
+      "memory_full_avg10": 0.06,
+      "memory_psi_raw": "some avg10=0.06 avg60=0.03 avg300=0.04 total=4645905657\nfull avg10=0.06 avg60=0.03 avg300=0.03 total=4584676524\n",
+      "monotonic_seconds": 485592.30633107,
+      "own_cgroup": {
+        "memory.current": "104140800\n",
+        "memory.events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\nsock_throttled 0\n",
+        "memory.peak": "104140800\n",
+        "memory.pressure": "some avg10=0.00 avg60=0.00 avg300=0.00 total=0\nfull avg10=0.00 avg60=0.00 avg300=0.00 total=0\n",
+        "memory.swap.current": "0\n"
+      },
+      "stage": "rustfmt"
+    },
+    {
+      "MemAvailable": 10350223360,
+      "MemTotal": 131738951680,
+      "SwapFree": 188416,
+      "memory_full_avg10": 0.05,
+      "memory_psi_raw": "some avg10=0.05 avg60=0.02 avg300=0.04 total=4645905768\nfull avg10=0.05 avg60=0.02 avg300=0.03 total=4584676635\n",
+      "monotonic_seconds": 485594.084113631,
+      "own_cgroup": {
+        "memory.current": "130150400\n",
+        "memory.events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\nsock_throttled 0\n",
+        "memory.peak": "318902272\n",
+        "memory.pressure": "some avg10=0.00 avg60=0.00 avg300=0.00 total=0\nfull avg10=0.00 avg60=0.00 avg300=0.00 total=0\n",
+        "memory.swap.current": "0\n"
+      },
+      "stage": "clippy-nodefault"
+    },
+    {
+      "MemAvailable": 9911861248,
+      "MemTotal": 131738951680,
+      "SwapFree": 188416,
+      "memory_full_avg10": 0.03,
+      "memory_psi_raw": "some avg10=0.03 avg60=0.02 avg300=0.04 total=4645905786\nfull avg10=0.03 avg60=0.02 avg300=0.03 total=4584676648\n",
+      "monotonic_seconds": 485599.086849694,
+      "own_cgroup": {
+        "memory.current": "337453056\n",
+        "memory.events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\nsock_throttled 0\n",
+        "memory.peak": "540848128\n",
+        "memory.pressure": "some avg10=0.00 avg60=0.00 avg300=0.00 total=0\nfull avg10=0.00 avg60=0.00 avg300=0.00 total=0\n",
+        "memory.swap.current": "0\n"
+      },
+      "stage": "clippy-nodefault"
+    },
+    {
+      "MemAvailable": 10198462464,
+      "MemTotal": 131738951680,
+      "SwapFree": 188416,
+      "memory_full_avg10": 0.01,
+      "memory_psi_raw": "some avg10=0.01 avg60=0.02 avg300=0.03 total=4645905813\nfull avg10=0.01 avg60=0.02 avg300=0.03 total=4584676675\n",
+      "monotonic_seconds": 485604.089235351,
+      "own_cgroup": {
+        "memory.current": "409329664\n",
+        "memory.events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\nsock_throttled 0\n",
+        "memory.peak": "540848128\n",
+        "memory.pressure": "some avg10=0.00 avg60=0.00 avg300=0.00 total=0\nfull avg10=0.00 avg60=0.00 avg300=0.00 total=0\n",
+        "memory.swap.current": "0\n"
+      },
+      "stage": "clippy-nodefault"
+    },
+    {
+      "MemAvailable": 10267164672,
+      "MemTotal": 131738951680,
+      "SwapFree": 188416,
+      "memory_full_avg10": 0.01,
+      "memory_psi_raw": "some avg10=0.01 avg60=0.02 avg300=0.03 total=4645908015\nfull avg10=0.01 avg60=0.02 avg300=0.03 total=4584678876\n",
+      "monotonic_seconds": 485609.091473452,
+      "own_cgroup": {
+        "memory.current": "628215808\n",
+        "memory.events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\nsock_throttled 0\n",
+        "memory.peak": "628215808\n",
+        "memory.pressure": "some avg10=0.00 avg60=0.00 avg300=0.00 total=0\nfull avg10=0.00 avg60=0.00 avg300=0.00 total=0\n",
+        "memory.swap.current": "0\n"
+      },
+      "stage": "clippy-nodefault"
+    },
+    {
+      "MemAvailable": 10765762560,
+      "MemTotal": 131738951680,
+      "SwapFree": 188416,
+      "memory_full_avg10": 0.0,
+      "memory_psi_raw": "some avg10=0.00 avg60=0.01 avg300=0.03 total=4645909739\nfull avg10=0.00 avg60=0.01 avg300=0.03 total=4584680600\n",
+      "monotonic_seconds": 485614.093797273,
+      "own_cgroup": {
+        "memory.current": "595558400\n",
+        "memory.events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\nsock_throttled 0\n",
+        "memory.peak": "694857728\n",
+        "memory.pressure": "some avg10=0.00 avg60=0.00 avg300=0.00 total=0\nfull avg10=0.00 avg60=0.00 avg300=0.00 total=0\n",
+        "memory.swap.current": "0\n"
+      },
+      "stage": "clippy-nodefault"
+    },
+    {
+      "MemAvailable": 10321301504,
+      "MemTotal": 131738951680,
+      "SwapFree": 188416,
+      "memory_full_avg10": 0.0,
+      "memory_psi_raw": "some avg10=0.00 avg60=0.01 avg300=0.03 total=4645910246\nfull avg10=0.00 avg60=0.01 avg300=0.03 total=4584681096\n",
+      "monotonic_seconds": 485619.096197258,
+      "own_cgroup": {
+        "memory.current": "552722432\n",
+        "memory.events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\nsock_throttled 0\n",
+        "memory.peak": "801308672\n",
+        "memory.pressure": "some avg10=0.00 avg60=0.00 avg300=0.00 total=286\nfull avg10=0.00 avg60=0.00 avg300=0.00 total=286\n",
+        "memory.swap.current": "0\n"
+      },
+      "stage": "clippy-nodefault"
+    },
+    {
+      "MemAvailable": 10220855296,
+      "MemTotal": 131738951680,
+      "SwapFree": 188416,
+      "memory_full_avg10": 0.0,
+      "memory_psi_raw": "some avg10=0.00 avg60=0.01 avg300=0.03 total=4645912394\nfull avg10=0.00 avg60=0.01 avg300=0.02 total=4584683244\n",
+      "monotonic_seconds": 485624.098523114,
+      "own_cgroup": {
+        "memory.current": "558075904\n",
+        "memory.events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\nsock_throttled 0\n",
+        "memory.peak": "801308672\n",
+        "memory.pressure": "some avg10=0.00 avg60=0.00 avg300=0.00 total=286\nfull avg10=0.00 avg60=0.00 avg300=0.00 total=286\n",
+        "memory.swap.current": "0\n"
+      },
+      "stage": "clippy-nodefault"
+    },
+    {
+      "MemAvailable": 9918763008,
+      "MemTotal": 131738951680,
+      "SwapFree": 188416,
+      "memory_full_avg10": 0.0,
+      "memory_psi_raw": "some avg10=0.00 avg60=0.01 avg300=0.03 total=4645912396\nfull avg10=0.00 avg60=0.01 avg300=0.02 total=4584683247\n",
+      "monotonic_seconds": 485629.118180714,
+      "own_cgroup": {
+        "memory.current": "627826688\n",
+        "memory.events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\nsock_throttled 0\n",
+        "memory.peak": "801308672\n",
+        "memory.pressure": "some avg10=0.00 avg60=0.00 avg300=0.00 total=286\nfull avg10=0.00 avg60=0.00 avg300=0.00 total=286\n",
+        "memory.swap.current": "0\n"
+      },
+      "stage": "clippy-nodefault"
+    },
+    {
+      "MemAvailable": 9768706048,
+      "MemTotal": 131738951680,
+      "SwapFree": 188416,
+      "memory_full_avg10": 0.0,
+      "memory_psi_raw": "some avg10=0.00 avg60=0.01 avg300=0.03 total=4645912490\nfull avg10=0.00 avg60=0.01 avg300=0.02 total=4584683337\n",
+      "monotonic_seconds": 485634.120414318,
+      "own_cgroup": {
+        "memory.current": "1021632512\n",
+        "memory.events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\nsock_throttled 0\n",
+        "memory.peak": "1021644800\n",
+        "memory.pressure": "some avg10=0.00 avg60=0.00 avg300=0.00 total=286\nfull avg10=0.00 avg60=0.00 avg300=0.00 total=286\n",
+        "memory.swap.current": "0\n"
+      },
+      "stage": "clippy-nodefault"
+    },
+    {
+      "MemAvailable": 9636732928,
+      "MemTotal": 131738951680,
+      "SwapFree": 188416,
+      "memory_full_avg10": 0.0,
+      "memory_psi_raw": "some avg10=0.00 avg60=0.01 avg300=0.03 total=4645976577\nfull avg10=0.00 avg60=0.01 avg300=0.02 total=4584746813\n",
+      "monotonic_seconds": 485639.122690392,
+      "own_cgroup": {
+        "memory.current": "688898048\n",
+        "memory.events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\nsock_throttled 0\n",
+        "memory.peak": "1155686400\n",
+        "memory.pressure": "some avg10=0.00 avg60=0.00 avg300=0.00 total=286\nfull avg10=0.00 avg60=0.00 avg300=0.00 total=286\n",
+        "memory.swap.current": "0\n"
+      },
+      "stage": "clippy-nodefault"
+    },
+    {
+      "MemAvailable": 10157162496,
+      "MemTotal": 131738951680,
+      "SwapFree": 188416,
+      "memory_full_avg10": 0.36,
+      "memory_psi_raw": "some avg10=0.36 avg60=0.10 avg300=0.04 total=4645989223\nfull avg10=0.36 avg60=0.10 avg300=0.04 total=4584759261\n",
+      "monotonic_seconds": 485644.124925881,
+      "own_cgroup": {
+        "memory.current": "825016320\n",
+        "memory.events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\nsock_throttled 0\n",
+        "memory.peak": "1155686400\n",
+        "memory.pressure": "some avg10=0.00 avg60=0.00 avg300=0.00 total=286\nfull avg10=0.00 avg60=0.00 avg300=0.00 total=286\n",
+        "memory.swap.current": "0\n"
+      },
+      "stage": "clippy-nodefault"
+    },
+    {
+      "MemAvailable": 9696600064,
+      "MemTotal": 131738951680,
+      "SwapFree": 589824,
+      "memory_full_avg10": 0.24,
+      "memory_psi_raw": "some avg10=0.24 avg60=0.09 avg300=0.04 total=4645989223\nfull avg10=0.24 avg60=0.09 avg300=0.04 total=4584759261\n",
+      "monotonic_seconds": 485649.12719314,
+      "own_cgroup": {
+        "memory.current": "1278660608\n",
+        "memory.events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\nsock_throttled 0\n",
+        "memory.peak": "1278660608\n",
+        "memory.pressure": "some avg10=0.00 avg60=0.00 avg300=0.00 total=286\nfull avg10=0.00 avg60=0.00 avg300=0.00 total=286\n",
+        "memory.swap.current": "0\n"
+      },
+      "stage": "clippy-nodefault"
+    },
+    {
+      "MemAvailable": 9401950208,
+      "MemTotal": 131738951680,
+      "SwapFree": 589824,
+      "memory_full_avg10": 0.13,
+      "memory_psi_raw": "some avg10=0.13 avg60=0.08 avg300=0.04 total=4645991629\nfull avg10=0.13 avg60=0.08 avg300=0.04 total=4584761667\n",
+      "monotonic_seconds": 485654.129724935,
+      "own_cgroup": {
+        "memory.current": "1598251008\n",
+        "memory.events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\nsock_throttled 0\n",
+        "memory.peak": "1598251008\n",
+        "memory.pressure": "some avg10=0.00 avg60=0.00 avg300=0.00 total=286\nfull avg10=0.00 avg60=0.00 avg300=0.00 total=286\n",
+        "memory.swap.current": "0\n"
+      },
+      "stage": "clippy-nodefault"
+    },
+    {
+      "MemAvailable": 8711856128,
+      "MemTotal": 131738951680,
+      "SwapFree": 8192,
+      "memory_full_avg10": 0.08,
+      "memory_psi_raw": "some avg10=0.08 avg60=0.07 avg300=0.04 total=4645999552\nfull avg10=0.08 avg60=0.07 avg300=0.04 total=4584769581\n",
+      "monotonic_seconds": 485659.132156604,
+      "own_cgroup": {
+        "memory.current": "2154565632\n",
+        "memory.events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\nsock_throttled 0\n",
+        "memory.peak": "2154569728\n",
+        "memory.pressure": "some avg10=0.00 avg60=0.00 avg300=0.00 total=286\nfull avg10=0.00 avg60=0.00 avg300=0.00 total=286\n",
+        "memory.swap.current": "0\n"
+      },
+      "stage": "clippy-nodefault"
+    },
+    {
+      "MemAvailable": 8681324544,
+      "MemTotal": 131738951680,
+      "SwapFree": 36864,
+      "memory_full_avg10": 0.04,
+      "memory_psi_raw": "some avg10=0.04 avg60=0.07 avg300=0.04 total=4646000550\nfull avg10=0.04 avg60=0.07 avg300=0.04 total=4584770579\n",
+      "monotonic_seconds": 485664.134499247,
+      "own_cgroup": {
+        "memory.current": "2368458752\n",
+        "memory.events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\nsock_throttled 0\n",
+        "memory.peak": "2368458752\n",
+        "memory.pressure": "some avg10=0.00 avg60=0.00 avg300=0.00 total=286\nfull avg10=0.00 avg60=0.00 avg300=0.00 total=286\n",
+        "memory.swap.current": "0\n"
+      },
+      "stage": "clippy-nodefault"
+    },
+    {
+      "MemAvailable": 10243690496,
+      "MemTotal": 131738951680,
+      "SwapFree": 36864,
+      "memory_full_avg10": 0.03,
+      "memory_psi_raw": "some avg10=0.03 avg60=0.06 avg300=0.04 total=4646002402\nfull avg10=0.03 avg60=0.06 avg300=0.04 total=4584772357\n",
+      "monotonic_seconds": 485669.136911671,
+      "own_cgroup": {
+        "memory.current": "1194835968\n",
+        "memory.events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\nsock_throttled 0\n",
+        "memory.peak": "2466349056\n",
+        "memory.pressure": "some avg10=0.00 avg60=0.00 avg300=0.00 total=3426\nfull avg10=0.00 avg60=0.00 avg300=0.00 total=3426\n",
+        "memory.swap.current": "0\n"
+      },
+      "stage": "clippy-nodefault"
+    },
+    {
+      "MemAvailable": 8926265344,
+      "MemTotal": 131738951680,
+      "SwapFree": 36864,
+      "memory_full_avg10": 0.01,
+      "memory_psi_raw": "some avg10=0.01 avg60=0.05 avg300=0.04 total=4646002402\nfull avg10=0.01 avg60=0.05 avg300=0.03 total=4584772357\n",
+      "monotonic_seconds": 485674.139351919,
+      "own_cgroup": {
+        "memory.current": "1808687104\n",
+        "memory.events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\nsock_throttled 0\n",
+        "memory.peak": "2466349056\n",
+        "memory.pressure": "some avg10=0.00 avg60=0.00 avg300=0.00 total=3426\nfull avg10=0.00 avg60=0.00 avg300=0.00 total=3426\n",
+        "memory.swap.current": "0\n"
+      },
+      "stage": "clippy-nodefault"
+    },
+    {
+      "MemAvailable": 8787931136,
+      "MemTotal": 131738951680,
+      "SwapFree": 36864,
+      "memory_full_avg10": 0.01,
+      "memory_psi_raw": "some avg10=0.01 avg60=0.05 avg300=0.04 total=4646002402\nfull avg10=0.01 avg60=0.05 avg300=0.03 total=4584772357\n",
+      "monotonic_seconds": 485679.141687573,
+      "own_cgroup": {
+        "memory.current": "2032799744\n",
+        "memory.events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\nsock_throttled 0\n",
+        "memory.peak": "2466349056\n",
+        "memory.pressure": "some avg10=0.00 avg60=0.00 avg300=0.00 total=3426\nfull avg10=0.00 avg60=0.00 avg300=0.00 total=3426\n",
+        "memory.swap.current": "0\n"
+      },
+      "stage": "clippy-nodefault"
+    },
+    {
+      "MemAvailable": 8776327168,
+      "MemTotal": 131738951680,
+      "SwapFree": 36864,
+      "memory_full_avg10": 0.0,
+      "memory_psi_raw": "some avg10=0.00 avg60=0.04 avg300=0.04 total=4646002402\nfull avg10=0.00 avg60=0.04 avg300=0.03 total=4584772357\n",
+      "monotonic_seconds": 485684.14386974,
+      "own_cgroup": {
+        "memory.current": "2245222400\n",
+        "memory.events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\nsock_throttled 0\n",
+        "memory.peak": "2466349056\n",
+        "memory.pressure": "some avg10=0.00 avg60=0.00 avg300=0.00 total=3426\nfull avg10=0.00 avg60=0.00 avg300=0.00 total=3426\n",
+        "memory.swap.current": "0\n"
+      },
+      "stage": "clippy-nodefault"
+    },
+    {
+      "MemAvailable": 8803917824,
+      "MemTotal": 131738951680,
+      "SwapFree": 36864,
+      "memory_full_avg10": 0.0,
+      "memory_psi_raw": "some avg10=0.00 avg60=0.04 avg300=0.03 total=4646003107\nfull avg10=0.00 avg60=0.04 avg300=0.03 total=4584773063\n",
+      "monotonic_seconds": 485689.14615389,
+      "own_cgroup": {
+        "memory.current": "2700922880\n",
+        "memory.events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\nsock_throttled 0\n",
+        "memory.peak": "2700922880\n",
+        "memory.pressure": "some avg10=0.00 avg60=0.00 avg300=0.00 total=3426\nfull avg10=0.00 avg60=0.00 avg300=0.00 total=3426\n",
+        "memory.swap.current": "0\n"
+      },
+      "stage": "clippy-nodefault"
+    },
+    {
+      "MemAvailable": 8452657152,
+      "MemTotal": 131738951680,
+      "SwapFree": 36864,
+      "memory_full_avg10": 0.0,
+      "memory_psi_raw": "some avg10=0.00 avg60=0.04 avg300=0.03 total=4646005629\nfull avg10=0.00 avg60=0.04 avg300=0.03 total=4584775584\n",
+      "monotonic_seconds": 485694.148408977,
+      "own_cgroup": {
+        "memory.current": "3394834432\n",
+        "memory.events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\nsock_throttled 0\n",
+        "memory.peak": "3394834432\n",
+        "memory.pressure": "some avg10=0.00 avg60=0.00 avg300=0.00 total=3426\nfull avg10=0.00 avg60=0.00 avg300=0.00 total=3426\n",
+        "memory.swap.current": "0\n"
+      },
+      "stage": "clippy-nodefault"
+    },
+    {
+      "MemAvailable": 7529844736,
+      "MemTotal": 131738951680,
+      "SwapFree": 36864,
+      "memory_full_avg10": 0.0,
+      "memory_psi_raw": "some avg10=0.00 avg60=0.03 avg300=0.03 total=4646009828\nfull avg10=0.00 avg60=0.03 avg300=0.03 total=4584779780\n",
+      "monotonic_seconds": 485699.150439305,
+      "own_cgroup": {
+        "memory.current": "3814477824\n",
+        "memory.events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\nsock_throttled 0\n",
+        "memory.peak": "3820298240\n",
+        "memory.pressure": "some avg10=0.00 avg60=0.00 avg300=0.00 total=3426\nfull avg10=0.00 avg60=0.00 avg300=0.00 total=3426\n",
+        "memory.swap.current": "0\n"
+      },
+      "stage": "clippy-nodefault"
+    },
+    {
+      "MemAvailable": 6650441728,
+      "MemTotal": 131738951680,
+      "SwapFree": 36864,
+      "memory_full_avg10": 0.18,
+      "memory_psi_raw": "some avg10=0.18 avg60=0.06 avg300=0.04 total=4646056522\nfull avg10=0.18 avg60=0.06 avg300=0.03 total=4584825809\n",
+      "monotonic_seconds": 485704.153823048,
+      "own_cgroup": {
+        "memory.current": "3725217792\n",
+        "memory.events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\nsock_throttled 0\n",
+        "memory.peak": "3820298240\n",
+        "memory.pressure": "some avg10=0.00 avg60=0.00 avg300=0.00 total=4103\nfull avg10=0.00 avg60=0.00 avg300=0.00 total=4103\n",
+        "memory.swap.current": "0\n"
+      },
+      "stage": "clippy-nodefault"
+    },
+    {
+      "MemAvailable": 8708136960,
+      "MemTotal": 131738951680,
+      "SwapFree": 36864,
+      "memory_full_avg10": 0.12,
+      "memory_psi_raw": "some avg10=0.12 avg60=0.06 avg300=0.04 total=4646070958\nfull avg10=0.12 avg60=0.06 avg300=0.03 total=4584840206\n",
+      "monotonic_seconds": 485708.716489824,
+      "own_cgroup": {
+        "memory.current": "371126272\n",
+        "memory.events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\nsock_throttled 0\n",
+        "memory.peak": "3820298240\n",
+        "memory.pressure": "some avg10=0.00 avg60=0.00 avg300=0.00 total=4103\nfull avg10=0.00 avg60=0.00 avg300=0.00 total=4103\n",
+        "memory.swap.current": "0\n"
+      },
+      "stage": "nextest-nodefault"
+    },
+    {
+      "MemAvailable": 9681350656,
+      "MemTotal": 131738951680,
+      "SwapFree": 36864,
+      "memory_full_avg10": 0.06,
+      "memory_psi_raw": "some avg10=0.06 avg60=0.05 avg300=0.04 total=4646070959\nfull avg10=0.06 avg60=0.05 avg300=0.03 total=4584840208\n",
+      "monotonic_seconds": 485713.719470637,
+      "own_cgroup": {
+        "memory.current": "732127232\n",
+        "memory.events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\nsock_throttled 0\n",
+        "memory.peak": "3820298240\n",
+        "memory.pressure": "some avg10=0.00 avg60=0.00 avg300=0.00 total=4103\nfull avg10=0.00 avg60=0.00 avg300=0.00 total=4103\n",
+        "memory.swap.current": "0\n"
+      },
+      "stage": "nextest-nodefault"
+    },
+    {
+      "MemAvailable": 10700206080,
+      "MemTotal": 131738951680,
+      "SwapFree": 36864,
+      "memory_full_avg10": 0.04,
+      "memory_psi_raw": "some avg10=0.04 avg60=0.05 avg300=0.03 total=4646074571\nfull avg10=0.04 avg60=0.05 avg300=0.03 total=4584843811\n",
+      "monotonic_seconds": 485718.721928774,
+      "own_cgroup": {
+        "memory.current": "782704640\n",
+        "memory.events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\nsock_throttled 0\n",
+        "memory.peak": "3820298240\n",
+        "memory.pressure": "some avg10=0.00 avg60=0.00 avg300=0.00 total=4175\nfull avg10=0.00 avg60=0.00 avg300=0.00 total=4175\n",
+        "memory.swap.current": "0\n"
+      },
+      "stage": "nextest-nodefault"
+    },
+    {
+      "MemAvailable": 10106286080,
+      "MemTotal": 131738951680,
+      "SwapFree": 36864,
+      "memory_full_avg10": 0.02,
+      "memory_psi_raw": "some avg10=0.02 avg60=0.04 avg300=0.03 total=4646074571\nfull avg10=0.02 avg60=0.04 avg300=0.03 total=4584843811\n",
+      "monotonic_seconds": 485723.724552252,
+      "own_cgroup": {
+        "memory.current": "726413312\n",
+        "memory.events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\nsock_throttled 0\n",
+        "memory.peak": "3820298240\n",
+        "memory.pressure": "some avg10=0.00 avg60=0.00 avg300=0.00 total=4175\nfull avg10=0.00 avg60=0.00 avg300=0.00 total=4175\n",
+        "memory.swap.current": "0\n"
+      },
+      "stage": "nextest-nodefault"
+    },
+    {
+      "MemAvailable": 9655046144,
+      "MemTotal": 131738951680,
+      "SwapFree": 36864,
+      "memory_full_avg10": 0.01,
+      "memory_psi_raw": "some avg10=0.01 avg60=0.04 avg300=0.03 total=4646094216\nfull avg10=0.01 avg60=0.04 avg300=0.03 total=4584863448\n",
+      "monotonic_seconds": 485728.727035019,
+      "own_cgroup": {
+        "memory.current": "837824512\n",
+        "memory.events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\nsock_throttled 0\n",
+        "memory.peak": "3820298240\n",
+        "memory.pressure": "some avg10=0.00 avg60=0.00 avg300=0.00 total=5398\nfull avg10=0.00 avg60=0.00 avg300=0.00 total=5398\n",
+        "memory.swap.current": "0\n"
+      },
+      "stage": "nextest-nodefault"
+    },
+    {
+      "MemAvailable": 10394877952,
+      "MemTotal": 131738951680,
+      "SwapFree": 36864,
+      "memory_full_avg10": 0.0,
+      "memory_psi_raw": "some avg10=0.00 avg60=0.03 avg300=0.03 total=4646103455\nfull avg10=0.00 avg60=0.03 avg300=0.03 total=4584872666\n",
+      "monotonic_seconds": 485733.729366956,
+      "own_cgroup": {
+        "memory.current": "802222080\n",
+        "memory.events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\nsock_throttled 0\n",
+        "memory.peak": "3820298240\n",
+        "memory.pressure": "some avg10=0.00 avg60=0.00 avg300=0.00 total=11171\nfull avg10=0.00 avg60=0.00 avg300=0.00 total=11171\n",
+        "memory.swap.current": "0\n"
+      },
+      "stage": "nextest-nodefault"
+    },
+    {
+      "MemAvailable": 9988726784,
+      "MemTotal": 131738951680,
+      "SwapFree": 36864,
+      "memory_full_avg10": 0.0,
+      "memory_psi_raw": "some avg10=0.00 avg60=0.03 avg300=0.03 total=4646112308\nfull avg10=0.00 avg60=0.03 avg300=0.03 total=4584881505\n",
+      "monotonic_seconds": 485738.731782381,
+      "own_cgroup": {
+        "memory.current": "1299480576\n",
+        "memory.events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\nsock_throttled 0\n",
+        "memory.peak": "3820298240\n",
+        "memory.pressure": "some avg10=0.00 avg60=0.00 avg300=0.00 total=11171\nfull avg10=0.00 avg60=0.00 avg300=0.00 total=11171\n",
+        "memory.swap.current": "0\n"
+      },
+      "stage": "nextest-nodefault"
+    },
+    {
+      "MemAvailable": 8908632064,
+      "MemTotal": 131738951680,
+      "SwapFree": 36864,
+      "memory_full_avg10": 0.0,
+      "memory_psi_raw": "some avg10=0.00 avg60=0.02 avg300=0.03 total=4646113956\nfull avg10=0.00 avg60=0.02 avg300=0.02 total=4584883153\n",
+      "monotonic_seconds": 485743.734274332,
+      "own_cgroup": {
+        "memory.current": "979529728\n",
+        "memory.events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\nsock_throttled 0\n",
+        "memory.peak": "3820298240\n",
+        "memory.pressure": "some avg10=0.00 avg60=0.00 avg300=0.00 total=12384\nfull avg10=0.00 avg60=0.00 avg300=0.00 total=12384\n",
+        "memory.swap.current": "0\n"
+      },
+      "stage": "nextest-nodefault"
+    },
+    {
+      "MemAvailable": 8808558592,
+      "MemTotal": 131738951680,
+      "SwapFree": 36864,
+      "memory_full_avg10": 0.0,
+      "memory_psi_raw": "some avg10=0.00 avg60=0.02 avg300=0.03 total=4646113956\nfull avg10=0.00 avg60=0.02 avg300=0.02 total=4584883153\n",
+      "monotonic_seconds": 485748.736750816,
+      "own_cgroup": {
+        "memory.current": "1641725952\n",
+        "memory.events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\nsock_throttled 0\n",
+        "memory.peak": "3820298240\n",
+        "memory.pressure": "some avg10=0.00 avg60=0.00 avg300=0.00 total=12384\nfull avg10=0.00 avg60=0.00 avg300=0.00 total=12384\n",
+        "memory.swap.current": "0\n"
+      },
+      "stage": "nextest-nodefault"
+    },
+    {
+      "MemAvailable": 8681697280,
+      "MemTotal": 131738951680,
+      "SwapFree": 36864,
+      "memory_full_avg10": 0.0,
+      "memory_psi_raw": "some avg10=0.00 avg60=0.02 avg300=0.03 total=4646113956\nfull avg10=0.00 avg60=0.02 avg300=0.02 total=4584883153\n",
+      "monotonic_seconds": 485753.73948232,
+      "own_cgroup": {
+        "memory.current": "2153615360\n",
+        "memory.events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\nsock_throttled 0\n",
+        "memory.peak": "3820298240\n",
+        "memory.pressure": "some avg10=0.00 avg60=0.00 avg300=0.00 total=12384\nfull avg10=0.00 avg60=0.00 avg300=0.00 total=12384\n",
+        "memory.swap.current": "0\n"
+      },
+      "stage": "nextest-nodefault"
+    },
+    {
+      "MemAvailable": 8705269760,
+      "MemTotal": 131738951680,
+      "SwapFree": 36864,
+      "memory_full_avg10": 0.0,
+      "memory_psi_raw": "some avg10=0.00 avg60=0.02 avg300=0.02 total=4646113956\nfull avg10=0.00 avg60=0.02 avg300=0.02 total=4584883153\n",
+      "monotonic_seconds": 485758.742208587,
+      "own_cgroup": {
+        "memory.current": "2386948096\n",
+        "memory.events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\nsock_throttled 0\n",
+        "memory.peak": "3820298240\n",
+        "memory.pressure": "some avg10=0.00 avg60=0.00 avg300=0.00 total=12384\nfull avg10=0.00 avg60=0.00 avg300=0.00 total=12384\n",
+        "memory.swap.current": "0\n"
+      },
+      "stage": "nextest-nodefault"
+    },
+    {
+      "MemAvailable": 8946155520,
+      "MemTotal": 131738951680,
+      "SwapFree": 36864,
+      "memory_full_avg10": 0.0,
+      "memory_psi_raw": "some avg10=0.00 avg60=0.02 avg300=0.02 total=4646113956\nfull avg10=0.00 avg60=0.02 avg300=0.02 total=4584883153\n",
+      "monotonic_seconds": 485763.744707932,
+      "own_cgroup": {
+        "memory.current": "2658390016\n",
+        "memory.events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\nsock_throttled 0\n",
+        "memory.peak": "3820298240\n",
+        "memory.pressure": "some avg10=0.00 avg60=0.00 avg300=0.00 total=12384\nfull avg10=0.00 avg60=0.00 avg300=0.00 total=12384\n",
+        "memory.swap.current": "0\n"
+      },
+      "stage": "nextest-nodefault"
+    },
+    {
+      "MemAvailable": 8098910208,
+      "MemTotal": 131738951680,
+      "SwapFree": 40960,
+      "memory_full_avg10": 0.0,
+      "memory_psi_raw": "some avg10=0.00 avg60=0.01 avg300=0.02 total=4646114239\nfull avg10=0.00 avg60=0.01 avg300=0.02 total=4584883432\n",
+      "monotonic_seconds": 485768.747038774,
+      "own_cgroup": {
+        "memory.current": "3068186624\n",
+        "memory.events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\nsock_throttled 0\n",
+        "memory.peak": "3820298240\n",
+        "memory.pressure": "some avg10=0.00 avg60=0.00 avg300=0.00 total=12384\nfull avg10=0.00 avg60=0.00 avg300=0.00 total=12384\n",
+        "memory.swap.current": "0\n"
+      },
+      "stage": "nextest-nodefault"
+    },
+    {
+      "MemAvailable": 6844116992,
+      "MemTotal": 131738951680,
+      "SwapFree": 40960,
+      "memory_full_avg10": 0.0,
+      "memory_psi_raw": "some avg10=0.00 avg60=0.01 avg300=0.02 total=4646117254\nfull avg10=0.00 avg60=0.01 avg300=0.02 total=4584886369\n",
+      "monotonic_seconds": 485773.749443367,
+      "own_cgroup": {
+        "memory.current": "3521261568\n",
+        "memory.events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\nsock_throttled 0\n",
+        "memory.peak": "3820298240\n",
+        "memory.pressure": "some avg10=0.00 avg60=0.00 avg300=0.00 total=12384\nfull avg10=0.00 avg60=0.00 avg300=0.00 total=12384\n",
+        "memory.swap.current": "0\n"
+      },
+      "stage": "nextest-nodefault"
+    },
+    {
+      "MemAvailable": 7146156032,
+      "MemTotal": 131738951680,
+      "SwapFree": 40960,
+      "memory_full_avg10": 0.0,
+      "memory_psi_raw": "some avg10=0.00 avg60=0.01 avg300=0.02 total=4646118626\nfull avg10=0.00 avg60=0.01 avg300=0.02 total=4584887729\n",
+      "monotonic_seconds": 485778.75167068,
+      "own_cgroup": {
+        "memory.current": "3992064000\n",
+        "memory.events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\nsock_throttled 0\n",
+        "memory.peak": "3992064000\n",
+        "memory.pressure": "some avg10=0.00 avg60=0.00 avg300=0.00 total=12384\nfull avg10=0.00 avg60=0.00 avg300=0.00 total=12384\n",
+        "memory.swap.current": "0\n"
+      },
+      "stage": "nextest-nodefault"
+    },
+    {
+      "MemAvailable": 7194787840,
+      "MemTotal": 131738951680,
+      "SwapFree": 40960,
+      "memory_full_avg10": 0.59,
+      "memory_psi_raw": "some avg10=0.59 avg60=0.13 avg300=0.05 total=4646213782\nfull avg10=0.59 avg60=0.13 avg300=0.04 total=4584981930\n",
+      "monotonic_seconds": 485783.754138107,
+      "own_cgroup": {
+        "memory.current": "3656429568\n",
+        "memory.events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\nsock_throttled 0\n",
+        "memory.peak": "4030930944\n",
+        "memory.pressure": "some avg10=0.00 avg60=0.00 avg300=0.00 total=19683\nfull avg10=0.00 avg60=0.00 avg300=0.00 total=19683\n",
+        "memory.swap.current": "0\n"
+      },
+      "stage": "nextest-nodefault"
+    },
+    {
+      "MemAvailable": 6544527360,
+      "MemTotal": 131738951680,
+      "SwapFree": 40960,
+      "memory_full_avg10": 0.39,
+      "memory_psi_raw": "some avg10=0.39 avg60=0.12 avg300=0.04 total=4646216052\nfull avg10=0.39 avg60=0.12 avg300=0.04 total=4584984138\n",
+      "monotonic_seconds": 485788.756588634,
+      "own_cgroup": {
+        "memory.current": "4160843776\n",
+        "memory.events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\nsock_throttled 0\n",
+        "memory.peak": "4160847872\n",
+        "memory.pressure": "some avg10=0.00 avg60=0.00 avg300=0.00 total=19683\nfull avg10=0.00 avg60=0.00 avg300=0.00 total=19683\n",
+        "memory.swap.current": "0\n"
+      },
+      "stage": "nextest-nodefault"
+    },
+    {
+      "MemAvailable": 5914079232,
+      "MemTotal": 131738951680,
+      "SwapFree": 40960,
+      "memory_full_avg10": 0.21,
+      "memory_psi_raw": "some avg10=0.21 avg60=0.11 avg300=0.04 total=4646216466\nfull avg10=0.21 avg60=0.11 avg300=0.04 total=4584984537\n",
+      "monotonic_seconds": 485793.759017003,
+      "own_cgroup": {
+        "memory.current": "4665856000\n",
+        "memory.events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\nsock_throttled 0\n",
+        "memory.peak": "4665856000\n",
+        "memory.pressure": "some avg10=0.00 avg60=0.00 avg300=0.00 total=19683\nfull avg10=0.00 avg60=0.00 avg300=0.00 total=19683\n",
+        "memory.swap.current": "0\n"
+      },
+      "stage": "nextest-nodefault"
+    },
+    {
+      "MemAvailable": 4785561600,
+      "MemTotal": 131738951680,
+      "SwapFree": 40960,
+      "memory_full_avg10": 0.14,
+      "memory_psi_raw": "some avg10=0.14 avg60=0.10 avg300=0.04 total=4646235950\nfull avg10=0.14 avg60=0.10 avg300=0.04 total=4585002848\n",
+      "monotonic_seconds": 485798.76145863,
+      "own_cgroup": {
+        "memory.current": "4794257408\n",
+        "memory.events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\nsock_throttled 0\n",
+        "memory.peak": "5168934912\n",
+        "memory.pressure": "some avg10=0.00 avg60=0.00 avg300=0.00 total=19683\nfull avg10=0.00 avg60=0.00 avg300=0.00 total=19683\n",
+        "memory.swap.current": "0\n"
+      },
+      "stage": "nextest-nodefault"
+    },
+    {
+      "MemAvailable": 5784289280,
+      "MemTotal": 131738951680,
+      "SwapFree": 40960,
+      "memory_full_avg10": 0.07,
+      "memory_psi_raw": "some avg10=0.07 avg60=0.09 avg300=0.04 total=4646242857\nfull avg10=0.07 avg60=0.09 avg300=0.04 total=4585009748\n",
+      "monotonic_seconds": 485803.764062053,
+      "own_cgroup": {
+        "memory.current": "4762361856\n",
+        "memory.events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\nsock_throttled 0\n",
+        "memory.peak": "5168934912\n",
+        "memory.pressure": "some avg10=0.00 avg60=0.00 avg300=0.00 total=33287\nfull avg10=0.00 avg60=0.00 avg300=0.00 total=33287\n",
+        "memory.swap.current": "0\n"
+      },
+      "stage": "nextest-nodefault"
+    },
+    {
+      "MemAvailable": 6381973504,
+      "MemTotal": 131738951680,
+      "SwapFree": 40960,
+      "memory_full_avg10": 0.05,
+      "memory_psi_raw": "some avg10=0.05 avg60=0.09 avg300=0.04 total=4646273857\nfull avg10=0.05 avg60=0.09 avg300=0.04 total=4585040552\n",
+      "monotonic_seconds": 485808.766547939,
+      "own_cgroup": {
+        "memory.current": "4691431424\n",
+        "memory.events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\nsock_throttled 0\n",
+        "memory.peak": "5168934912\n",
+        "memory.pressure": "some avg10=0.12 avg60=0.02 avg300=0.00 total=50818\nfull avg10=0.12 avg60=0.02 avg300=0.00 total=50818\n",
+        "memory.swap.current": "0\n"
+      },
+      "stage": "nextest-nodefault"
+    },
+    {
+      "MemAvailable": 6070247424,
+      "MemTotal": 131738951680,
+      "SwapFree": 528384,
+      "memory_full_avg10": 0.02,
+      "memory_psi_raw": "some avg10=0.02 avg60=0.08 avg300=0.04 total=4646298001\nfull avg10=0.02 avg60=0.08 avg300=0.03 total=4585064693\n",
+      "monotonic_seconds": 485813.768966162,
+      "own_cgroup": {
+        "memory.current": "4756385792\n",
+        "memory.events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\nsock_throttled 0\n",
+        "memory.peak": "5168934912\n",
+        "memory.pressure": "some avg10=0.08 avg60=0.02 avg300=0.00 total=60867\nfull avg10=0.08 avg60=0.02 avg300=0.00 total=60867\n",
+        "memory.swap.current": "73728\n"
+      },
+      "stage": "nextest-nodefault"
+    },
+    {
+      "MemAvailable": 5510451200,
+      "MemTotal": 131738951680,
+      "SwapFree": 40960,
+      "memory_full_avg10": 0.31,
+      "memory_psi_raw": "some avg10=0.31 avg60=0.13 avg300=0.05 total=4646373046\nfull avg10=0.31 avg60=0.13 avg300=0.05 total=4585139595\n",
+      "monotonic_seconds": 485818.771742258,
+      "own_cgroup": {
+        "memory.current": "4738105344\n",
+        "memory.events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\nsock_throttled 0\n",
+        "memory.peak": "5168934912\n",
+        "memory.pressure": "some avg10=0.04 avg60=0.02 avg300=0.00 total=84162\nfull avg10=0.04 avg60=0.02 avg300=0.00 total=84162\n",
+        "memory.swap.current": "561152\n"
+      },
+      "stage": "nextest-nodefault"
+    },
+    {
+      "MemAvailable": 5643882496,
+      "MemTotal": 131738951680,
+      "SwapFree": 40960,
+      "memory_full_avg10": 0.17,
+      "memory_psi_raw": "some avg10=0.17 avg60=0.12 avg300=0.05 total=4646399517\nfull avg10=0.17 avg60=0.12 avg300=0.05 total=4585166037\n",
+      "monotonic_seconds": 485823.776201018,
+      "own_cgroup": {
+        "memory.current": "4758171648\n",
+        "memory.events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\nsock_throttled 0\n",
+        "memory.peak": "5168934912\n",
+        "memory.pressure": "some avg10=0.02 avg60=0.02 avg300=0.00 total=94424\nfull avg10=0.02 avg60=0.02 avg300=0.00 total=94424\n",
+        "memory.swap.current": "561152\n"
+      },
+      "stage": "nextest-nodefault"
+    },
+    {
+      "MemAvailable": 6239154176,
+      "MemTotal": 131738951680,
+      "SwapFree": 40960,
+      "memory_full_avg10": 0.26,
+      "memory_psi_raw": "some avg10=0.26 avg60=0.14 avg300=0.06 total=4646444781\nfull avg10=0.26 avg60=0.14 avg300=0.05 total=4585211012\n",
+      "monotonic_seconds": 485828.778716323,
+      "own_cgroup": {
+        "memory.current": "4740091904\n",
+        "memory.events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\nsock_throttled 0\n",
+        "memory.peak": "5168934912\n",
+        "memory.pressure": "some avg10=0.01 avg60=0.02 avg300=0.00 total=104469\nfull avg10=0.01 avg60=0.02 avg300=0.00 total=104469\n",
+        "memory.swap.current": "561152\n"
+      },
+      "stage": "nextest-nodefault"
+    },
+    {
+      "MemAvailable": 6572535808,
+      "MemTotal": 131738951680,
+      "SwapFree": 40960,
+      "memory_full_avg10": 0.14,
+      "memory_psi_raw": "some avg10=0.14 avg60=0.13 avg300=0.06 total=4646455559\nfull avg10=0.14 avg60=0.13 avg300=0.05 total=4585221770\n",
+      "monotonic_seconds": 485833.781096548,
+      "own_cgroup": {
+        "memory.current": "4466712576\n",
+        "memory.events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\nsock_throttled 0\n",
+        "memory.peak": "5168934912\n",
+        "memory.pressure": "some avg10=0.00 avg60=0.01 avg300=0.00 total=119119\nfull avg10=0.00 avg60=0.01 avg300=0.00 total=119119\n",
+        "memory.swap.current": "561152\n"
+      },
+      "stage": "nextest-nodefault"
+    },
+    {
+      "MemAvailable": 9691512832,
+      "MemTotal": 131738951680,
+      "SwapFree": 40960,
+      "memory_full_avg10": 0.09,
+      "memory_psi_raw": "some avg10=0.09 avg60=0.12 avg300=0.05 total=4646456388\nfull avg10=0.09 avg60=0.12 avg300=0.05 total=4585222595\n",
+      "monotonic_seconds": 485839.069904605,
+      "own_cgroup": {
+        "memory.current": "583077888\n",
+        "memory.events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\nsock_throttled 0\n",
+        "memory.peak": "5168934912\n",
+        "memory.pressure": "some avg10=0.00 avg60=0.01 avg300=0.00 total=119150\nfull avg10=0.00 avg60=0.01 avg300=0.00 total=119150\n",
+        "memory.swap.current": "561152\n"
+      },
+      "stage": "final"
+    }
+  ],
+  "schema": "hepta.runtime.all-cost-owner-build.v1",
+  "scientific_checkpoint_quality_calls": 0,
+  "source_file_count": 759,
+  "source_manifest_sha256": "e43b2069856f7b13cb8944cdc67f12386ea9eec4d6c565e3fa73cc017cf96099",
+  "status": "FAIL",
+  "traceback": "Traceback (most recent call last):\n  File \"/home/qian-qi/work/wsp-fit53-all-cost-owner-20261205-v1/owner_build.py\", line 169, in main\n    assert code == 0, stage['label'] + ' failed'\n           ^^^^^^^^^\nAssertionError: nextest-nodefault failed\n",
+  "wall_seconds": 246.94716110796435
+}

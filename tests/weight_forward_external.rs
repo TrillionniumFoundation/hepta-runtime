@@ -461,6 +461,18 @@ fn full_policy_guard_fixture(profile: &str) {
 	})).unwrap()).unwrap();
 	let sources: &[(&str, &[u8])] = &[
 		(
+			"src/mcp/weight_semantic/policy_ndu_all_cost.rs",
+			include_bytes!("../src/mcp/weight_semantic/policy_ndu_all_cost.rs"),
+		),
+		(
+			"src/mcp/weight_semantic/policy_ndu_all_cost_cohort.rs",
+			include_bytes!("../src/mcp/weight_semantic/policy_ndu_all_cost_cohort.rs"),
+		),
+		(
+			"src/mcp/weight_semantic/policy_ndu_all_cost_domain.rs",
+			include_bytes!("../src/mcp/weight_semantic/policy_ndu_all_cost_domain.rs"),
+		),
+		(
 			"src/mcp/weight_semantic/policy_ndu.rs",
 			include_bytes!("../src/mcp/weight_semantic/policy_ndu.rs"),
 		),

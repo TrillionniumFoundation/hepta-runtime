@@ -11,6 +11,9 @@ use sha2::{Digest, Sha256};
 use std::collections::HashMap;
 use std::time::Instant;
 
+#[path = "policy_ndu_all_cost.rs"]
+pub(super) mod all_cost;
+
 pub(super) const S: u64 = 1 << 32;
 pub(super) const MAX_WORLD_AUGMENTED: usize = 65_536;
 

@@ -320,3 +320,25 @@ async fn cost_only_ndu_uses_distinct_profile_journal_and_complete_native_inverse
 	assert_eq!(replay["completion_sha256"], ndu["completion_sha256"]);
 	assert_eq!(replay["quality"], ndu["quality"]);
 }
+
+#[tokio::test]
+async fn all_cost_ndu_uses_its_own_journal_and_preserves_full_native_inverse() {
+	let temp = tempfile::tempdir().unwrap();
+	let state = state(temp.path());
+	let mut p = fixture(temp.path());
+	p.profile = policy::NDU_PROFILE.into();
+	let finite = run(p.clone(), temp.path(), &state).await.unwrap();
+	p.profile = policy::ALL_COST_NDU_PROFILE.into();
+	let all = run(p.clone(), temp.path(), &state).await.unwrap();
+	assert_ne!(finite["journal_id"], all["journal_id"]);
+	assert_eq!(all["quality"]["profile"], policy::ALL_COST_NDU_PROFILE);
+	assert_eq!(all["accepted"], false, "{all}");
+	assert_eq!(all["restored_original_bytes"], true, "{all}");
+	assert_eq!(all["current_durable_completion"], true);
+	assert_eq!(all["quality"]["strict_gain_at_every_cost_claimed"], false);
+	let replay = run(p.clone(), temp.path(), &state).await.unwrap();
+	assert_eq!(replay["completion_sha256"], all["completion_sha256"]);
+	assert_eq!(replay["quality"], all["quality"]);
+	p.environment_reference = None;
+	assert!(prepare(&p).is_err());
+}

@@ -1,0 +1,1457 @@
+   Compiling serde v1.0.229
+   Compiling zerofrom v0.1.8
+   Compiling yoke v0.8.4
+   Compiling zerovec v0.11.9
+   Compiling smallvec v1.16.2
+   Compiling tinystr v0.8.5
+   Compiling icu_locale_core v2.4.0
+   Compiling potential_utf v0.1.6
+   Compiling zerotrie v0.2.5
+   Compiling icu_provider v2.4.0
+   Compiling icu_locale_fallback v2.4.0
+   Compiling icu_collections v2.4.0
+   Compiling icu_segmenter v2.4.0
+   Compiling textwrap v0.16.4
+   Compiling oxc-miette v4.0.0
+   Compiling futures-util v0.3.34
+   Compiling tokio v1.53.3
+   Compiling oxc_span v0.144.0
+   Compiling oxc_index v5.0.0
+   Compiling oxc_diagnostics v0.144.0
+   Compiling thiserror v2.0.21
+   Compiling oxc_regular_expression v0.144.0
+   Compiling oxc_syntax v0.144.0
+   Compiling oxc_ast v0.144.0
+   Compiling asn1-rs v0.7.2
+   Compiling futures-executor v0.3.34
+   Compiling hyper v1.11.1
+   Compiling ref-cast v1.0.27
+   Compiling oxc_ecmascript v0.144.0
+   Compiling parking_lot_core v0.9.12
+   Compiling chrono v0.4.45
+   Compiling schemars v1.2.2
+   Compiling der-parser v10.0.0
+   Compiling parking_lot v0.12.5
+   Compiling hyper-util v0.1.21
+   Compiling oid-registry v0.8.1
+   Compiling tower v0.5.3
+   Compiling futures v0.3.34
+   Compiling sse-stream v0.2.6
+   Compiling oxc_ast_visit v0.144.0
+   Compiling tokio-util v0.7.19
+   Compiling tokio-stream v0.1.19
+   Compiling axum v0.8.9
+   Compiling oxc_parser v0.144.0
+   Compiling x509-parser v0.18.1
+   Compiling ruzstd v0.9.1 (/home/qian-qi/work/wsp-fit53-all-cost-owner-20261205-v1/source/vendor/ruzstd)
+   Compiling ring v0.17.14
+   Compiling rmcp v3.9.0
+   Compiling oxc_semantic v0.144.0
+   Compiling serial_test v3.5.0
+   Compiling clap v4.6.7
+   Compiling redb v4.4.0
+   Compiling hepta-runtime v0.1.0 (/home/qian-qi/work/wsp-fit53-all-cost-owner-20261205-v1/source)
+    Finished `test` profile [unoptimized] target(s) in 2m 08s
+────────────
+ Nextest run ID 29c351b5-ad08-4713-a80b-e78351886ca2 with nextest profile: default
+    Starting 88 tests across 1 binary (2734 tests skipped)
+        PASS [   0.022s] ( 1/88) hepta-runtime mcp::runtime::effect_owner_fence::tests::all_mcp_mutating_tools_are_classified_for_owner_fencing
+  stdout ───
+
+    running 1 test
+    test mcp::runtime::effect_owner_fence::tests::all_mcp_mutating_tools_are_classified_for_owner_fencing ... ok
+
+    test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 2821 filtered out; finished in 0.02s
+
+
+        FAIL [   0.007s] ( 2/88) hepta-runtime mcp::runtime::effect_owner_fence::tests::authority_root_rebinding_is_detected
+  stdout ───
+
+    running 1 test
+    test mcp::runtime::effect_owner_fence::tests::authority_root_rebinding_is_detected ... FAILED
+
+    failures:
+
+    failures:
+        mcp::runtime::effect_owner_fence::tests::authority_root_rebinding_is_detected
+
+    test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 2821 filtered out; finished in 0.00s
+
+  stderr ───
+
+    thread 'mcp::runtime::effect_owner_fence::tests::authority_root_rebinding_is_detected' (698555) panicked at src/mcp/runtime/effect_owner_fence_tests.rs:56:63:
+    called `Result::unwrap()` on an `Err` value: Os { code: 122, kind: QuotaExceeded, message: "Disk quota exceeded" }
+    note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+        PASS [   0.004s] ( 3/88) hepta-runtime mcp::runtime::effect_owner_fence::tests::belief_roundtrip_moves_its_single_admission_into_the_retained_owner
+  stdout ───
+
+    running 1 test
+    test mcp::runtime::effect_owner_fence::tests::belief_roundtrip_moves_its_single_admission_into_the_retained_owner ... ok
+
+    test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 2821 filtered out; finished in 0.00s
+
+
+        PASS [   0.004s] ( 4/88) hepta-runtime mcp::runtime::effect_owner_fence::tests::confidence_gauge_roundtrip_retains_one_owner_and_uses_only_the_standard_budget
+  stdout ───
+
+    running 1 test
+    test mcp::runtime::effect_owner_fence::tests::confidence_gauge_roundtrip_retains_one_owner_and_uses_only_the_standard_budget ... ok
+
+    test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 2821 filtered out; finished in 0.00s
+
+
+        FAIL [   0.004s] ( 5/88) hepta-runtime mcp::runtime::effect_owner_fence::tests::controller_state_root_rebinding_is_detected
+  stdout ───
+
+    running 1 test
+    test mcp::runtime::effect_owner_fence::tests::controller_state_root_rebinding_is_detected ... FAILED
+
+    failures:
+
+    failures:
+        mcp::runtime::effect_owner_fence::tests::controller_state_root_rebinding_is_detected
+
+    test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 2821 filtered out; finished in 0.00s
+
+  stderr ───
+
+    thread 'mcp::runtime::effect_owner_fence::tests::controller_state_root_rebinding_is_detected' (698563) panicked at src/mcp/runtime/effect_owner_fence_tests.rs:56:63:
+    called `Result::unwrap()` on an `Err` value: Os { code: 122, kind: QuotaExceeded, message: "Disk quota exceeded" }
+    note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+        FAIL [   0.003s] ( 6/88) hepta-runtime mcp::runtime::effect_owner_fence::tests::forged_authority_root_or_lock_hardlink_refuses
+  stdout ───
+
+    running 1 test
+    test mcp::runtime::effect_owner_fence::tests::forged_authority_root_or_lock_hardlink_refuses ... FAILED
+
+    failures:
+
+    failures:
+        mcp::runtime::effect_owner_fence::tests::forged_authority_root_or_lock_hardlink_refuses
+
+    test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 2821 filtered out; finished in 0.00s
+
+  stderr ───
+
+    thread 'mcp::runtime::effect_owner_fence::tests::forged_authority_root_or_lock_hardlink_refuses' (698565) panicked at src/mcp/runtime/effect_owner_fence_tests.rs:56:63:
+    called `Result::unwrap()` on an `Err` value: Os { code: 122, kind: QuotaExceeded, message: "Disk quota exceeded" }
+    note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+        FAIL [   0.003s] ( 7/88) hepta-runtime mcp::runtime::effect_owner_fence::tests::frozen_admission_fails_closed_and_preserves_no_new_effect
+  stdout ───
+
+    running 1 test
+    test mcp::runtime::effect_owner_fence::tests::frozen_admission_fails_closed_and_preserves_no_new_effect ... FAILED
+
+    failures:
+
+    failures:
+        mcp::runtime::effect_owner_fence::tests::frozen_admission_fails_closed_and_preserves_no_new_effect
+
+    test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 2821 filtered out; finished in 0.00s
+
+  stderr ───
+
+    thread 'mcp::runtime::effect_owner_fence::tests::frozen_admission_fails_closed_and_preserves_no_new_effect' (698567) panicked at src/mcp/runtime/effect_owner_fence_tests.rs:56:63:
+    called `Result::unwrap()` on an `Err` value: Os { code: 122, kind: QuotaExceeded, message: "Disk quota exceeded" }
+    note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+        PASS [   0.004s] ( 8/88) hepta-runtime mcp::runtime::effect_owner_fence::tests::hia_routes_retain_native_owner_admission_and_never_relaunch_an_existing_binding
+  stdout ───
+
+    running 1 test
+    test mcp::runtime::effect_owner_fence::tests::hia_routes_retain_native_owner_admission_and_never_relaunch_an_existing_binding ... ok
+
+    test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 2821 filtered out; finished in 0.00s
+
+
+        FAIL [   0.004s] ( 9/88) hepta-runtime mcp::runtime::effect_owner_fence::tests::in_flight_old_submission_blocks_exclusive_handoff_until_release
+  stdout ───
+
+    running 1 test
+    test mcp::runtime::effect_owner_fence::tests::in_flight_old_submission_blocks_exclusive_handoff_until_release ... FAILED
+
+    failures:
+
+    failures:
+        mcp::runtime::effect_owner_fence::tests::in_flight_old_submission_blocks_exclusive_handoff_until_release
+
+    test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 2821 filtered out; finished in 0.00s
+
+  stderr ───
+
+    thread 'mcp::runtime::effect_owner_fence::tests::in_flight_old_submission_blocks_exclusive_handoff_until_release' (698571) panicked at src/mcp/runtime/effect_owner_fence_tests.rs:56:63:
+    called `Result::unwrap()` on an `Err` value: Os { code: 122, kind: QuotaExceeded, message: "Disk quota exceeded" }
+    note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+        FAIL [   0.006s] (10/88) hepta-runtime mcp::runtime::effect_owner_fence::tests::invalid_or_extra_authority_fields_and_unknown_phase_refuse
+  stdout ───
+
+    running 1 test
+    test mcp::runtime::effect_owner_fence::tests::invalid_or_extra_authority_fields_and_unknown_phase_refuse ... FAILED
+
+    failures:
+
+    failures:
+        mcp::runtime::effect_owner_fence::tests::invalid_or_extra_authority_fields_and_unknown_phase_refuse
+
+    test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 2821 filtered out; finished in 0.00s
+
+  stderr ───
+
+    thread 'mcp::runtime::effect_owner_fence::tests::invalid_or_extra_authority_fields_and_unknown_phase_refuse' (698573) panicked at src/mcp/runtime/effect_owner_fence_tests.rs:56:63:
+    called `Result::unwrap()` on an `Err` value: Os { code: 122, kind: QuotaExceeded, message: "Disk quota exceeded" }
+    note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+        FAIL [   0.004s] (11/88) hepta-runtime mcp::runtime::effect_owner_fence::tests::isolated_pty_replay_tests::original_v4_unfenced_replay_check_does_not_require_idempotency_key
+  stdout ───
+
+    running 1 test
+    test mcp::runtime::effect_owner_fence::tests::isolated_pty_replay_tests::original_v4_unfenced_replay_check_does_not_require_idempotency_key ... FAILED
+
+    failures:
+
+    failures:
+        mcp::runtime::effect_owner_fence::tests::isolated_pty_replay_tests::original_v4_unfenced_replay_check_does_not_require_idempotency_key
+
+    test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 2821 filtered out; finished in 0.00s
+
+  stderr ───
+
+    thread 'mcp::runtime::effect_owner_fence::tests::isolated_pty_replay_tests::original_v4_unfenced_replay_check_does_not_require_idempotency_key' (698575) panicked at src/mcp/runtime/effect_owner_fence_tests.rs:1121:85:
+    called `Result::unwrap()` on an `Err` value: Os { code: 122, kind: QuotaExceeded, message: "Disk quota exceeded" }
+    note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+        FAIL [   0.003s] (12/88) hepta-runtime mcp::runtime::effect_owner_fence::tests::isolated_pty_replay_tests::successor_can_start_first_keyed_pty_when_old_terminal_store_absent
+  stdout ───
+
+    running 1 test
+    test mcp::runtime::effect_owner_fence::tests::isolated_pty_replay_tests::successor_can_start_first_keyed_pty_when_old_terminal_store_absent ... FAILED
+
+    failures:
+
+    failures:
+        mcp::runtime::effect_owner_fence::tests::isolated_pty_replay_tests::successor_can_start_first_keyed_pty_when_old_terminal_store_absent
+
+    test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 2821 filtered out; finished in 0.00s
+
+  stderr ───
+
+    thread 'mcp::runtime::effect_owner_fence::tests::isolated_pty_replay_tests::successor_can_start_first_keyed_pty_when_old_terminal_store_absent' (698577) panicked at src/mcp/runtime/effect_owner_fence_tests.rs:1121:85:
+    called `Result::unwrap()` on an `Err` value: Os { code: 122, kind: QuotaExceeded, message: "Disk quota exceeded" }
+    note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+        FAIL [   0.003s] (13/88) hepta-runtime mcp::runtime::effect_owner_fence::tests::isolated_pty_replay_tests::successor_rejects_predecessor_pty_key_before_new_session
+  stdout ───
+
+    running 1 test
+    test mcp::runtime::effect_owner_fence::tests::isolated_pty_replay_tests::successor_rejects_predecessor_pty_key_before_new_session ... FAILED
+
+    failures:
+
+    failures:
+        mcp::runtime::effect_owner_fence::tests::isolated_pty_replay_tests::successor_rejects_predecessor_pty_key_before_new_session
+
+    test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 2821 filtered out; finished in 0.00s
+
+  stderr ───
+
+    thread 'mcp::runtime::effect_owner_fence::tests::isolated_pty_replay_tests::successor_rejects_predecessor_pty_key_before_new_session' (698580) panicked at src/mcp/runtime/effect_owner_fence_tests.rs:1121:85:
+    called `Result::unwrap()` on an `Err` value: Os { code: 122, kind: QuotaExceeded, message: "Disk quota exceeded" }
+    note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+        FAIL [   0.003s] (14/88) hepta-runtime mcp::runtime::effect_owner_fence::tests::isolated_pty_replay_tests::successor_rejects_untrusted_predecessor_terminal_alias_and_permissions
+  stdout ───
+
+    running 1 test
+    test mcp::runtime::effect_owner_fence::tests::isolated_pty_replay_tests::successor_rejects_untrusted_predecessor_terminal_alias_and_permissions ... FAILED
+
+    failures:
+
+    failures:
+        mcp::runtime::effect_owner_fence::tests::isolated_pty_replay_tests::successor_rejects_untrusted_predecessor_terminal_alias_and_permissions
+
+    test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 2821 filtered out; finished in 0.00s
+
+  stderr ───
+
+    thread 'mcp::runtime::effect_owner_fence::tests::isolated_pty_replay_tests::successor_rejects_untrusted_predecessor_terminal_alias_and_permissions' (698582) panicked at src/mcp/runtime/effect_owner_fence_tests.rs:1121:85:
+    called `Result::unwrap()` on an `Err` value: Os { code: 122, kind: QuotaExceeded, message: "Disk quota exceeded" }
+    note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+        FAIL [   0.003s] (15/88) hepta-runtime mcp::runtime::effect_owner_fence::tests::malformed_metadata_and_missing_files_refuse
+  stdout ───
+
+    running 1 test
+    test mcp::runtime::effect_owner_fence::tests::malformed_metadata_and_missing_files_refuse ... FAILED
+
+    failures:
+
+    failures:
+        mcp::runtime::effect_owner_fence::tests::malformed_metadata_and_missing_files_refuse
+
+    test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 2821 filtered out; finished in 0.00s
+
+  stderr ───
+
+    thread 'mcp::runtime::effect_owner_fence::tests::malformed_metadata_and_missing_files_refuse' (698584) panicked at src/mcp/runtime/effect_owner_fence_tests.rs:56:63:
+    called `Result::unwrap()` on an `Err` value: Os { code: 122, kind: QuotaExceeded, message: "Disk quota exceeded" }
+    note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+        FAIL [   0.003s] (16/88) hepta-runtime mcp::runtime::effect_owner_fence::tests::matching_owner_receives_epoch_bound_shared_admission
+  stdout ───
+
+    running 1 test
+    test mcp::runtime::effect_owner_fence::tests::matching_owner_receives_epoch_bound_shared_admission ... FAILED
+
+    failures:
+
+    failures:
+        mcp::runtime::effect_owner_fence::tests::matching_owner_receives_epoch_bound_shared_admission
+
+    test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 2821 filtered out; finished in 0.00s
+
+  stderr ───
+
+    thread 'mcp::runtime::effect_owner_fence::tests::matching_owner_receives_epoch_bound_shared_admission' (698587) panicked at src/mcp/runtime/effect_owner_fence_tests.rs:56:63:
+    called `Result::unwrap()` on an `Err` value: Os { code: 122, kind: QuotaExceeded, message: "Disk quota exceeded" }
+    note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+        PASS [   0.003s] (17/88) hepta-runtime mcp::runtime::effect_owner_fence::tests::native_neutral_and_owned_gauge_have_distinct_retained_effect_admissions
+  stdout ───
+
+    running 1 test
+    test mcp::runtime::effect_owner_fence::tests::native_neutral_and_owned_gauge_have_distinct_retained_effect_admissions ... ok
+
+    test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 2821 filtered out; finished in 0.00s
+
+
+        FAIL [   0.006s] (18/88) hepta-runtime mcp::runtime::effect_owner_fence::tests::owner_controller_state_root_must_exist_and_remain_private
+  stdout ───
+
+    running 1 test
+    test mcp::runtime::effect_owner_fence::tests::owner_controller_state_root_must_exist_and_remain_private ... FAILED
+
+    failures:
+
+    failures:
+        mcp::runtime::effect_owner_fence::tests::owner_controller_state_root_must_exist_and_remain_private
+
+    test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 2821 filtered out; finished in 0.00s
+
+  stderr ───
+
+    thread 'mcp::runtime::effect_owner_fence::tests::owner_controller_state_root_must_exist_and_remain_private' (698592) panicked at src/mcp/runtime/effect_owner_fence_tests.rs:56:63:
+    called `Result::unwrap()` on an `Err` value: Os { code: 122, kind: QuotaExceeded, message: "Disk quota exceeded" }
+    note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+        FAIL [   0.004s] (19/88) hepta-runtime mcp::runtime::effect_owner_fence::tests::owner_epoch_transition_denies_prior_owner_and_enables_successor
+  stdout ───
+
+    running 1 test
+    test mcp::runtime::effect_owner_fence::tests::owner_epoch_transition_denies_prior_owner_and_enables_successor ... FAILED
+
+    failures:
+
+    failures:
+        mcp::runtime::effect_owner_fence::tests::owner_epoch_transition_denies_prior_owner_and_enables_successor
+
+    test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 2821 filtered out; finished in 0.00s
+
+  stderr ───
+
+    thread 'mcp::runtime::effect_owner_fence::tests::owner_epoch_transition_denies_prior_owner_and_enables_successor' (698594) panicked at src/mcp/runtime/effect_owner_fence_tests.rs:56:63:
+    called `Result::unwrap()` on an `Err` value: Os { code: 122, kind: QuotaExceeded, message: "Disk quota exceeded" }
+    note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+        FAIL [   0.004s] (20/88) hepta-runtime mcp::runtime::effect_owner_fence::tests::owner_metadata_replacement_under_open_fd_is_rejected
+  stdout ───
+
+    running 1 test
+    test mcp::runtime::effect_owner_fence::tests::owner_metadata_replacement_under_open_fd_is_rejected ... FAILED
+
+    failures:
+
+    failures:
+        mcp::runtime::effect_owner_fence::tests::owner_metadata_replacement_under_open_fd_is_rejected
+
+    test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 2821 filtered out; finished in 0.00s
+
+  stderr ───
+
+    thread 'mcp::runtime::effect_owner_fence::tests::owner_metadata_replacement_under_open_fd_is_rejected' (698596) panicked at src/mcp/runtime/effect_owner_fence_tests.rs:56:63:
+    called `Result::unwrap()` on an `Err` value: Os { code: 122, kind: QuotaExceeded, message: "Disk quota exceeded" }
+    note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+        PASS [   0.004s] (21/88) hepta-runtime mcp::runtime::effect_owner_fence::tests::policy_roundtrip_moves_its_single_admission_into_the_retained_owner
+  stdout ───
+
+    running 1 test
+    test mcp::runtime::effect_owner_fence::tests::policy_roundtrip_moves_its_single_admission_into_the_retained_owner ... ok
+
+    test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 2821 filtered out; finished in 0.00s
+
+
+        PASS [   0.005s] (22/88) hepta-runtime mcp::runtime::effect_owner_fence::tests::session_weight_moves_one_admission_and_one_cutoff_into_the_existing_owner
+  stdout ───
+
+    running 1 test
+    test mcp::runtime::effect_owner_fence::tests::session_weight_moves_one_admission_and_one_cutoff_into_the_existing_owner ... ok
+
+    test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 2821 filtered out; finished in 0.00s
+
+
+        FAIL [   0.003s] (23/88) hepta-runtime mcp::runtime::effect_owner_fence::tests::successor_replay_cache_cannot_be_used_by_second_authority_epoch
+  stdout ───
+
+    running 1 test
+    test mcp::runtime::effect_owner_fence::tests::successor_replay_cache_cannot_be_used_by_second_authority_epoch ... FAILED
+
+    failures:
+
+    failures:
+        mcp::runtime::effect_owner_fence::tests::successor_replay_cache_cannot_be_used_by_second_authority_epoch
+
+    test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 2821 filtered out; finished in 0.00s
+
+  stderr ───
+
+    thread 'mcp::runtime::effect_owner_fence::tests::successor_replay_cache_cannot_be_used_by_second_authority_epoch' (698603) panicked at src/mcp/runtime/effect_owner_fence_tests.rs:56:63:
+    called `Result::unwrap()` on an `Err` value: Os { code: 122, kind: QuotaExceeded, message: "Disk quota exceeded" }
+    note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+        FAIL [   0.003s] (24/88) hepta-runtime mcp::runtime::effect_owner_fence::tests::successor_replay_cache_uses_same_pinned_authority_and_denies_stale_registry
+  stdout ───
+
+    running 1 test
+    test mcp::runtime::effect_owner_fence::tests::successor_replay_cache_uses_same_pinned_authority_and_denies_stale_registry ... FAILED
+
+    failures:
+
+    failures:
+        mcp::runtime::effect_owner_fence::tests::successor_replay_cache_uses_same_pinned_authority_and_denies_stale_registry
+
+    test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 2821 filtered out; finished in 0.00s
+
+  stderr ───
+
+    thread 'mcp::runtime::effect_owner_fence::tests::successor_replay_cache_uses_same_pinned_authority_and_denies_stale_registry' (698605) panicked at src/mcp/runtime/effect_owner_fence_tests.rs:56:63:
+    called `Result::unwrap()` on an `Err` value: Os { code: 122, kind: QuotaExceeded, message: "Disk quota exceeded" }
+    note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+        FAIL [   0.003s] (25/88) hepta-runtime mcp::runtime::effect_owner_fence::tests::successor_replay_can_scan_predecessor_past_old_32768_job_limit
+  stdout ───
+
+    running 1 test
+    test mcp::runtime::effect_owner_fence::tests::successor_replay_can_scan_predecessor_past_old_32768_job_limit ... FAILED
+
+    failures:
+
+    failures:
+        mcp::runtime::effect_owner_fence::tests::successor_replay_can_scan_predecessor_past_old_32768_job_limit
+
+    test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 2821 filtered out; finished in 0.00s
+
+  stderr ───
+
+    thread 'mcp::runtime::effect_owner_fence::tests::successor_replay_can_scan_predecessor_past_old_32768_job_limit' (698607) panicked at src/mcp/runtime/effect_owner_fence_tests.rs:56:63:
+    called `Result::unwrap()` on an `Err` value: Os { code: 122, kind: QuotaExceeded, message: "Disk quota exceeded" }
+    note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+        FAIL [   0.006s] (26/88) hepta-runtime mcp::runtime::effect_owner_fence::tests::successor_replay_denies_uncertain_or_corrupt_legacy_registry
+  stdout ───
+
+    running 1 test
+    test mcp::runtime::effect_owner_fence::tests::successor_replay_denies_uncertain_or_corrupt_legacy_registry ... FAILED
+
+    failures:
+
+    failures:
+        mcp::runtime::effect_owner_fence::tests::successor_replay_denies_uncertain_or_corrupt_legacy_registry
+
+    test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 2821 filtered out; finished in 0.00s
+
+  stderr ───
+
+    thread 'mcp::runtime::effect_owner_fence::tests::successor_replay_denies_uncertain_or_corrupt_legacy_registry' (698609) panicked at src/mcp/runtime/effect_owner_fence_tests.rs:56:63:
+    called `Result::unwrap()` on an `Err` value: Os { code: 122, kind: QuotaExceeded, message: "Disk quota exceeded" }
+    note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+        FAIL [   0.004s] (27/88) hepta-runtime mcp::runtime::effect_owner_fence::tests::successor_replay_rejects_predecessor_host_and_key_but_allows_new_key
+  stdout ───
+
+    running 1 test
+    test mcp::runtime::effect_owner_fence::tests::successor_replay_rejects_predecessor_host_and_key_but_allows_new_key ... FAILED
+
+    failures:
+
+    failures:
+        mcp::runtime::effect_owner_fence::tests::successor_replay_rejects_predecessor_host_and_key_but_allows_new_key
+
+    test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 2821 filtered out; finished in 0.00s
+
+  stderr ───
+
+    thread 'mcp::runtime::effect_owner_fence::tests::successor_replay_rejects_predecessor_host_and_key_but_allows_new_key' (698611) panicked at src/mcp/runtime/effect_owner_fence_tests.rs:56:63:
+    called `Result::unwrap()` on an `Err` value: Os { code: 122, kind: QuotaExceeded, message: "Disk quota exceeded" }
+    note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+        FAIL [   0.004s] (28/88) hepta-runtime mcp::runtime::effect_owner_fence::tests::successor_without_predecessor_root_is_not_an_effect_owner
+  stdout ───
+
+    running 1 test
+    test mcp::runtime::effect_owner_fence::tests::successor_without_predecessor_root_is_not_an_effect_owner ... FAILED
+
+    failures:
+
+    failures:
+        mcp::runtime::effect_owner_fence::tests::successor_without_predecessor_root_is_not_an_effect_owner
+
+    test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 2821 filtered out; finished in 0.00s
+
+  stderr ───
+
+    thread 'mcp::runtime::effect_owner_fence::tests::successor_without_predecessor_root_is_not_an_effect_owner' (698613) panicked at src/mcp/runtime/effect_owner_fence_tests.rs:56:63:
+    called `Result::unwrap()` on an `Err` value: Os { code: 122, kind: QuotaExceeded, message: "Disk quota exceeded" }
+    note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+        FAIL [   0.003s] (29/88) hepta-runtime mcp::runtime::effect_owner_fence::tests::symlinked_ancestor_refuses_even_with_private_final_directory
+  stdout ───
+
+    running 1 test
+    test mcp::runtime::effect_owner_fence::tests::symlinked_ancestor_refuses_even_with_private_final_directory ... FAILED
+
+    failures:
+
+    failures:
+        mcp::runtime::effect_owner_fence::tests::symlinked_ancestor_refuses_even_with_private_final_directory
+
+    test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 2821 filtered out; finished in 0.00s
+
+  stderr ───
+
+    thread 'mcp::runtime::effect_owner_fence::tests::symlinked_ancestor_refuses_even_with_private_final_directory' (698615) panicked at src/mcp/runtime/effect_owner_fence_tests.rs:56:63:
+    called `Result::unwrap()` on an `Err` value: Os { code: 122, kind: QuotaExceeded, message: "Disk quota exceeded" }
+    note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+        FAIL [   0.005s] (30/88) hepta-runtime mcp::runtime::effect_owner_fence::tests::symlinks_wrong_modes_and_replaced_lock_are_denied
+  stdout ───
+
+    running 1 test
+    test mcp::runtime::effect_owner_fence::tests::symlinks_wrong_modes_and_replaced_lock_are_denied ... FAILED
+
+    failures:
+
+    failures:
+        mcp::runtime::effect_owner_fence::tests::symlinks_wrong_modes_and_replaced_lock_are_denied
+
+    test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 2821 filtered out; finished in 0.00s
+
+  stderr ───
+
+    thread 'mcp::runtime::effect_owner_fence::tests::symlinks_wrong_modes_and_replaced_lock_are_denied' (698617) panicked at src/mcp/runtime/effect_owner_fence_tests.rs:56:63:
+    called `Result::unwrap()` on an `Err` value: Os { code: 122, kind: QuotaExceeded, message: "Disk quota exceeded" }
+    note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+        PASS [   0.004s] (31/88) hepta-runtime mcp::runtime::effect_owner_fence::tests::terminal_structural_program_routes_retain_effect_ownership_without_tensor_authority
+  stdout ───
+
+    running 1 test
+    test mcp::runtime::effect_owner_fence::tests::terminal_structural_program_routes_retain_effect_ownership_without_tensor_authority ... ok
+
+    test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 2821 filtered out; finished in 0.00s
+
+
+        FAIL [   0.003s] (32/88) hepta-runtime mcp::runtime::effect_owner_fence::tests::unreadable_or_oversized_owner_record_refuses
+  stdout ───
+
+    running 1 test
+    test mcp::runtime::effect_owner_fence::tests::unreadable_or_oversized_owner_record_refuses ... FAILED
+
+    failures:
+
+    failures:
+        mcp::runtime::effect_owner_fence::tests::unreadable_or_oversized_owner_record_refuses
+
+    test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 2821 filtered out; finished in 0.00s
+
+  stderr ───
+
+    thread 'mcp::runtime::effect_owner_fence::tests::unreadable_or_oversized_owner_record_refuses' (698621) panicked at src/mcp/runtime/effect_owner_fence_tests.rs:56:63:
+    called `Result::unwrap()` on an `Err` value: Os { code: 122, kind: QuotaExceeded, message: "Disk quota exceeded" }
+    note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+        FAIL [   0.003s] (33/88) hepta-runtime mcp::runtime::effect_owner_fence::tests::wrong_owner_or_wrong_state_root_fail_before_effect
+  stdout ───
+
+    running 1 test
+    test mcp::runtime::effect_owner_fence::tests::wrong_owner_or_wrong_state_root_fail_before_effect ... FAILED
+
+    failures:
+
+    failures:
+        mcp::runtime::effect_owner_fence::tests::wrong_owner_or_wrong_state_root_fail_before_effect
+
+    test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 2821 filtered out; finished in 0.00s
+
+  stderr ───
+
+    thread 'mcp::runtime::effect_owner_fence::tests::wrong_owner_or_wrong_state_root_fail_before_effect' (698623) panicked at src/mcp/runtime/effect_owner_fence_tests.rs:56:63:
+    called `Result::unwrap()` on an `Err` value: Os { code: 122, kind: QuotaExceeded, message: "Disk quota exceeded" }
+    note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+        FAIL [   0.004s] (34/88) hepta-runtime mcp::weight_guard_journal::tests::altered_completed_metrics_are_detected_and_force_restore
+  stdout ───
+
+    running 1 test
+    test mcp::weight_guard_journal::tests::altered_completed_metrics_are_detected_and_force_restore ... FAILED
+
+    failures:
+
+    failures:
+        mcp::weight_guard_journal::tests::altered_completed_metrics_are_detected_and_force_restore
+
+    test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 2821 filtered out; finished in 0.00s
+
+  stderr ───
+
+    thread 'mcp::weight_guard_journal::tests::altered_completed_metrics_are_detected_and_force_restore' (698625) panicked at src/mcp/weight_guard_journal_tests.rs:36:27:
+    called `Result::unwrap()` on an `Err` value: Os { code: 122, kind: QuotaExceeded, message: "Disk quota exceeded" }
+    note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+        FAIL [   0.003s] (35/88) hepta-runtime mcp::weight_guard_journal::tests::canonical_identity_binds_full_request_roots_state_and_named_semantics
+  stdout ───
+
+    running 1 test
+    test mcp::weight_guard_journal::tests::canonical_identity_binds_full_request_roots_state_and_named_semantics ... FAILED
+
+    failures:
+
+    failures:
+        mcp::weight_guard_journal::tests::canonical_identity_binds_full_request_roots_state_and_named_semantics
+
+    test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 2821 filtered out; finished in 0.00s
+
+  stderr ───
+
+    thread 'mcp::weight_guard_journal::tests::canonical_identity_binds_full_request_roots_state_and_named_semantics' (698627) panicked at src/mcp/weight_guard_journal_tests.rs:36:27:
+    called `Result::unwrap()` on an `Err` value: Os { code: 122, kind: QuotaExceeded, message: "Disk quota exceeded" }
+    note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+        FAIL [   0.003s] (36/88) hepta-runtime mcp::weight_guard_journal::tests::completed_candidate_tampering_and_source_change_never_reuse_acceptance
+  stdout ───
+
+    running 1 test
+    test mcp::weight_guard_journal::tests::completed_candidate_tampering_and_source_change_never_reuse_acceptance ... FAILED
+
+    failures:
+
+    failures:
+        mcp::weight_guard_journal::tests::completed_candidate_tampering_and_source_change_never_reuse_acceptance
+
+    test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 2821 filtered out; finished in 0.00s
+
+  stderr ───
+
+    thread 'mcp::weight_guard_journal::tests::completed_candidate_tampering_and_source_change_never_reuse_acceptance' (698629) panicked at src/mcp/weight_guard_journal_tests.rs:36:27:
+    called `Result::unwrap()` on an `Err` value: Os { code: 122, kind: QuotaExceeded, message: "Disk quota exceeded" }
+    note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+        FAIL [   0.004s] (37/88) hepta-runtime mcp::weight_guard_journal::tests::count_quota_and_abandoned_bytes_are_bounded
+  stdout ───
+
+    running 1 test
+    test mcp::weight_guard_journal::tests::count_quota_and_abandoned_bytes_are_bounded ... FAILED
+
+    failures:
+
+    failures:
+        mcp::weight_guard_journal::tests::count_quota_and_abandoned_bytes_are_bounded
+
+    test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 2821 filtered out; finished in 0.00s
+
+  stderr ───
+
+    thread 'mcp::weight_guard_journal::tests::count_quota_and_abandoned_bytes_are_bounded' (698631) panicked at src/mcp/weight_guard_journal_tests.rs:36:27:
+    called `Result::unwrap()` on an `Err` value: Os { code: 122, kind: QuotaExceeded, message: "Disk quota exceeded" }
+    note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+        FAIL [   0.004s] (38/88) hepta-runtime mcp::weight_guard_journal::tests::interrupted_prepublication_budget_or_label_refusal_does_not_apply_any_candidate
+  stdout ───
+
+    running 1 test
+    test mcp::weight_guard_journal::tests::interrupted_prepublication_budget_or_label_refusal_does_not_apply_any_candidate ... FAILED
+
+    failures:
+
+    failures:
+        mcp::weight_guard_journal::tests::interrupted_prepublication_budget_or_label_refusal_does_not_apply_any_candidate
+
+    test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 2821 filtered out; finished in 0.00s
+
+  stderr ───
+
+    thread 'mcp::weight_guard_journal::tests::interrupted_prepublication_budget_or_label_refusal_does_not_apply_any_candidate' (698633) panicked at src/mcp/weight_guard_journal_tests.rs:36:27:
+    called `Result::unwrap()` on an `Err` value: Os { code: 122, kind: QuotaExceeded, message: "Disk quota exceeded" }
+    note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+        FAIL [   0.003s] (39/88) hepta-runtime mcp::weight_guard_journal::tests::killed_request_with_missing_changed_source_or_artifact_quota_stays_unverified
+  stdout ───
+
+    running 1 test
+    test mcp::weight_guard_journal::tests::killed_request_with_missing_changed_source_or_artifact_quota_stays_unverified ... FAILED
+
+    failures:
+
+    failures:
+        mcp::weight_guard_journal::tests::killed_request_with_missing_changed_source_or_artifact_quota_stays_unverified
+
+    test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 2821 filtered out; finished in 0.00s
+
+  stderr ───
+
+    thread 'mcp::weight_guard_journal::tests::killed_request_with_missing_changed_source_or_artifact_quota_stays_unverified' (698636) panicked at src/mcp/weight_guard_journal_tests.rs:36:27:
+    called `Result::unwrap()` on an `Err` value: Os { code: 122, kind: QuotaExceeded, message: "Disk quota exceeded" }
+    note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+        FAIL [   0.003s] (40/88) hepta-runtime mcp::weight_guard_journal::tests::live_cross_process_lock_prevents_concurrent_duplicate_evaluation
+  stdout ───
+
+    running 1 test
+    test mcp::weight_guard_journal::tests::live_cross_process_lock_prevents_concurrent_duplicate_evaluation ... FAILED
+
+    failures:
+
+    failures:
+        mcp::weight_guard_journal::tests::live_cross_process_lock_prevents_concurrent_duplicate_evaluation
+
+    test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 2821 filtered out; finished in 0.00s
+
+  stderr ───
+
+    thread 'mcp::weight_guard_journal::tests::live_cross_process_lock_prevents_concurrent_duplicate_evaluation' (698638) panicked at src/mcp/weight_guard_journal_tests.rs:36:27:
+    called `Result::unwrap()` on an `Err` value: Os { code: 122, kind: QuotaExceeded, message: "Disk quota exceeded" }
+    note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+        FAIL [   0.004s] (41/88) hepta-runtime mcp::weight_guard_journal::tests::ordinary_acceptance_is_durable_and_completed_retry_reruns_authentication
+  stdout ───
+
+    running 1 test
+    test mcp::weight_guard_journal::tests::ordinary_acceptance_is_durable_and_completed_retry_reruns_authentication ... FAILED
+
+    failures:
+
+    failures:
+        mcp::weight_guard_journal::tests::ordinary_acceptance_is_durable_and_completed_retry_reruns_authentication
+
+    test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 2821 filtered out; finished in 0.00s
+
+  stderr ───
+
+    thread 'mcp::weight_guard_journal::tests::ordinary_acceptance_is_durable_and_completed_retry_reruns_authentication' (698641) panicked at src/mcp/weight_guard_journal_tests.rs:36:27:
+    called `Result::unwrap()` on an `Err` value: Os { code: 122, kind: QuotaExceeded, message: "Disk quota exceeded" }
+    note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+        FAIL [   0.003s] (42/88) hepta-runtime mcp::weight_guard_journal::tests::oversized_and_nonfinite_requests_fail_before_intent_or_artifact
+  stdout ───
+
+    running 1 test
+    test mcp::weight_guard_journal::tests::oversized_and_nonfinite_requests_fail_before_intent_or_artifact ... FAILED
+
+    failures:
+
+    failures:
+        mcp::weight_guard_journal::tests::oversized_and_nonfinite_requests_fail_before_intent_or_artifact
+
+    test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 2821 filtered out; finished in 0.00s
+
+  stderr ───
+
+    thread 'mcp::weight_guard_journal::tests::oversized_and_nonfinite_requests_fail_before_intent_or_artifact' (698643) panicked at src/mcp/weight_guard_journal_tests.rs:36:27:
+    called `Result::unwrap()` on an `Err` value: Os { code: 122, kind: QuotaExceeded, message: "Disk quota exceeded" }
+    note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+        FAIL [   0.004s] (43/88) hepta-runtime mcp::weight_guard_journal::tests::private_root_symlink_hardlink_and_changed_intent_are_denied
+  stdout ───
+
+    running 1 test
+    test mcp::weight_guard_journal::tests::private_root_symlink_hardlink_and_changed_intent_are_denied ... FAILED
+
+    failures:
+
+    failures:
+        mcp::weight_guard_journal::tests::private_root_symlink_hardlink_and_changed_intent_are_denied
+
+    test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 2821 filtered out; finished in 0.00s
+
+  stderr ───
+
+    thread 'mcp::weight_guard_journal::tests::private_root_symlink_hardlink_and_changed_intent_are_denied' (698645) panicked at src/mcp/weight_guard_journal_tests.rs:36:27:
+    called `Result::unwrap()` on an `Err` value: Os { code: 122, kind: QuotaExceeded, message: "Disk quota exceeded" }
+    note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+        FAIL [   0.003s] (44/88) hepta-runtime mcp::weight_guard_journal::tests::real_sigkill_and_fresh_process_reconcile_cover_four_durable_boundaries
+  stdout ───
+
+    running 1 test
+    test mcp::weight_guard_journal::tests::real_sigkill_and_fresh_process_reconcile_cover_four_durable_boundaries ... FAILED
+
+    failures:
+
+    failures:
+        mcp::weight_guard_journal::tests::real_sigkill_and_fresh_process_reconcile_cover_four_durable_boundaries
+
+    test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 2821 filtered out; finished in 0.00s
+
+  stderr ───
+
+    thread 'mcp::weight_guard_journal::tests::real_sigkill_and_fresh_process_reconcile_cover_four_durable_boundaries' (698647) panicked at src/mcp/weight_guard_journal_tests.rs:36:27:
+    called `Result::unwrap()` on an `Err` value: Os { code: 122, kind: QuotaExceeded, message: "Disk quota exceeded" }
+    note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+        FAIL [   0.012s] (45/88) hepta-runtime mcp::weight_policy::reference_tests::all_cost_ndu_uses_its_own_journal_and_preserves_full_native_inverse
+  stdout ───
+
+    running 1 test
+    test mcp::weight_policy::reference_tests::all_cost_ndu_uses_its_own_journal_and_preserves_full_native_inverse ... FAILED
+
+    failures:
+
+    failures:
+        mcp::weight_policy::reference_tests::all_cost_ndu_uses_its_own_journal_and_preserves_full_native_inverse
+
+    test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 2821 filtered out; finished in 0.01s
+
+  stderr ───
+
+    thread 'mcp::weight_policy::reference_tests::all_cost_ndu_uses_its_own_journal_and_preserves_full_native_inverse' (698649) panicked at src/mcp/weight_policy_tests.rs:59:35:
+    called `Result::unwrap()` on an `Err` value: Os { code: 122, kind: QuotaExceeded, message: "Disk quota exceeded" }
+    note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+        FAIL [   0.012s] (46/88) hepta-runtime mcp::weight_policy::reference_tests::cancelled_caller_keeps_real_fence_and_shared_worker_through_inverse
+  stdout ───
+
+    running 1 test
+    test mcp::weight_policy::reference_tests::cancelled_caller_keeps_real_fence_and_shared_worker_through_inverse ... FAILED
+
+    failures:
+
+    failures:
+        mcp::weight_policy::reference_tests::cancelled_caller_keeps_real_fence_and_shared_worker_through_inverse
+
+    test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 2821 filtered out; finished in 0.01s
+
+  stderr ───
+
+    thread 'mcp::weight_policy::reference_tests::cancelled_caller_keeps_real_fence_and_shared_worker_through_inverse' (698660) panicked at src/mcp/weight_policy_tests.rs:59:35:
+    called `Result::unwrap()` on an `Err` value: Os { code: 122, kind: QuotaExceeded, message: "Disk quota exceeded" }
+    note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+        FAIL [   0.012s] (47/88) hepta-runtime mcp::weight_policy::reference_tests::candidate_manifest_or_parameter_tamper_never_reuses_completion
+  stdout ───
+
+    running 1 test
+    test mcp::weight_policy::reference_tests::candidate_manifest_or_parameter_tamper_never_reuses_completion ... FAILED
+
+    failures:
+
+    failures:
+        mcp::weight_policy::reference_tests::candidate_manifest_or_parameter_tamper_never_reuses_completion
+
+    test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 2821 filtered out; finished in 0.01s
+
+  stderr ───
+
+    thread 'mcp::weight_policy::reference_tests::candidate_manifest_or_parameter_tamper_never_reuses_completion' (698700) panicked at src/mcp/weight_policy_tests.rs:59:35:
+    called `Result::unwrap()` on an `Err` value: Os { code: 122, kind: QuotaExceeded, message: "Disk quota exceeded" }
+    note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+        FAIL [   0.013s] (48/88) hepta-runtime mcp::weight_policy::reference_tests::changed_complete_checkpoint_cannot_reuse_network_only_identity
+  stdout ───
+
+    running 1 test
+    test mcp::weight_policy::reference_tests::changed_complete_checkpoint_cannot_reuse_network_only_identity ... FAILED
+
+    failures:
+
+    failures:
+        mcp::weight_policy::reference_tests::changed_complete_checkpoint_cannot_reuse_network_only_identity
+
+    test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 2821 filtered out; finished in 0.01s
+
+  stderr ───
+
+    thread 'mcp::weight_policy::reference_tests::changed_complete_checkpoint_cannot_reuse_network_only_identity' (698724) panicked at src/mcp/weight_policy_tests.rs:59:35:
+    called `Result::unwrap()` on an `Err` value: Os { code: 122, kind: QuotaExceeded, message: "Disk quota exceeded" }
+    note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+        FAIL [   0.013s] (49/88) hepta-runtime mcp::weight_policy::reference_tests::completed_missing_inverse_is_refused_without_republication
+  stdout ───
+
+    running 1 test
+    test mcp::weight_policy::reference_tests::completed_missing_inverse_is_refused_without_republication ... FAILED
+
+    failures:
+
+    failures:
+        mcp::weight_policy::reference_tests::completed_missing_inverse_is_refused_without_republication
+
+    test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 2821 filtered out; finished in 0.01s
+
+  stderr ───
+
+    thread 'mcp::weight_policy::reference_tests::completed_missing_inverse_is_refused_without_republication' (698727) panicked at src/mcp/weight_policy_tests.rs:59:35:
+    called `Result::unwrap()` on an `Err` value: Os { code: 122, kind: QuotaExceeded, message: "Disk quota exceeded" }
+    note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+        FAIL [   0.015s] (50/88) hepta-runtime mcp::weight_policy::reference_tests::cost_only_ndu_uses_distinct_profile_journal_and_complete_native_inverse
+  stdout ───
+
+    running 1 test
+    test mcp::weight_policy::reference_tests::cost_only_ndu_uses_distinct_profile_journal_and_complete_native_inverse ... FAILED
+
+    failures:
+
+    failures:
+        mcp::weight_policy::reference_tests::cost_only_ndu_uses_distinct_profile_journal_and_complete_native_inverse
+
+    test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 2821 filtered out; finished in 0.01s
+
+  stderr ───
+
+    thread 'mcp::weight_policy::reference_tests::cost_only_ndu_uses_distinct_profile_journal_and_complete_native_inverse' (698729) panicked at src/mcp/weight_policy_tests.rs:59:35:
+    called `Result::unwrap()` on an `Err` value: Os { code: 122, kind: QuotaExceeded, message: "Disk quota exceeded" }
+    note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+        FAIL [   0.011s] (51/88) hepta-runtime mcp::weight_policy::reference_tests::crash::reference_inverse_store_failure_is_not_marked_restored_and_is_recoverable
+  stdout ───
+
+    running 1 test
+    test mcp::weight_policy::reference_tests::crash::reference_inverse_store_failure_is_not_marked_restored_and_is_recoverable ... FAILED
+
+    failures:
+
+    failures:
+        mcp::weight_policy::reference_tests::crash::reference_inverse_store_failure_is_not_marked_restored_and_is_recoverable
+
+    test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 2821 filtered out; finished in 0.01s
+
+  stderr ───
+
+    thread 'mcp::weight_policy::reference_tests::crash::reference_inverse_store_failure_is_not_marked_restored_and_is_recoverable' (698731) panicked at src/mcp/weight_policy_tests.rs:59:35:
+    called `Result::unwrap()` on an `Err` value: Os { code: 122, kind: QuotaExceeded, message: "Disk quota exceeded" }
+    note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+        FAIL [   0.013s] (52/88) hepta-runtime mcp::weight_policy::reference_tests::crash::reference_real_sigkill_reconciles_five_boundaries_and_preserves_first_failure
+  stdout ───
+
+    running 1 test
+    test mcp::weight_policy::reference_tests::crash::reference_real_sigkill_reconciles_five_boundaries_and_preserves_first_failure ... FAILED
+
+    failures:
+
+    failures:
+        mcp::weight_policy::reference_tests::crash::reference_real_sigkill_reconciles_five_boundaries_and_preserves_first_failure
+
+    test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 2821 filtered out; finished in 0.01s
+
+  stderr ───
+
+    thread 'mcp::weight_policy::reference_tests::crash::reference_real_sigkill_reconciles_five_boundaries_and_preserves_first_failure' (698735) panicked at src/mcp/weight_policy_tests.rs:59:35:
+    called `Result::unwrap()` on an `Err` value: Os { code: 122, kind: QuotaExceeded, message: "Disk quota exceeded" }
+    note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+        FAIL [   0.013s] (53/88) hepta-runtime mcp::weight_policy::reference_tests::reference_negative_is_native_restored_and_completion_revalidated_exactly
+  stdout ───
+
+    running 1 test
+    test mcp::weight_policy::reference_tests::reference_negative_is_native_restored_and_completion_revalidated_exactly ... FAILED
+
+    failures:
+
+    failures:
+        mcp::weight_policy::reference_tests::reference_negative_is_native_restored_and_completion_revalidated_exactly
+
+    test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 2821 filtered out; finished in 0.01s
+
+  stderr ───
+
+    thread 'mcp::weight_policy::reference_tests::reference_negative_is_native_restored_and_completion_revalidated_exactly' (698737) panicked at src/mcp/weight_policy_tests.rs:59:35:
+    called `Result::unwrap()` on an `Err` value: Os { code: 122, kind: QuotaExceeded, message: "Disk quota exceeded" }
+    note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+        FAIL [   0.013s] (54/88) hepta-runtime mcp::weight_policy::reference_tests::reference_packet_and_profile_fail_before_any_candidate_effect
+  stdout ───
+
+    running 1 test
+    test mcp::weight_policy::reference_tests::reference_packet_and_profile_fail_before_any_candidate_effect ... FAILED
+
+    failures:
+
+    failures:
+        mcp::weight_policy::reference_tests::reference_packet_and_profile_fail_before_any_candidate_effect
+
+    test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 2821 filtered out; finished in 0.01s
+
+  stderr ───
+
+    thread 'mcp::weight_policy::reference_tests::reference_packet_and_profile_fail_before_any_candidate_effect' (698739) panicked at src/mcp/weight_policy_tests.rs:59:35:
+    called `Result::unwrap()` on an `Err` value: Os { code: 122, kind: QuotaExceeded, message: "Disk quota exceeded" }
+    note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+        FAIL [   0.015s] (55/88) hepta-runtime mcp::weight_policy::tests::dense_parameter_program_has_bounded_preview_and_complete_typed_inverse
+  stdout ───
+
+    running 1 test
+    test mcp::weight_policy::tests::dense_parameter_program_has_bounded_preview_and_complete_typed_inverse ... FAILED
+
+    failures:
+
+    failures:
+        mcp::weight_policy::tests::dense_parameter_program_has_bounded_preview_and_complete_typed_inverse
+
+    test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 2821 filtered out; finished in 0.01s
+
+  stderr ───
+
+    thread 'mcp::weight_policy::tests::dense_parameter_program_has_bounded_preview_and_complete_typed_inverse' (698741) panicked at src/mcp/weight_policy_tests.rs:59:35:
+    called `Result::unwrap()` on an `Err` value: Os { code: 122, kind: QuotaExceeded, message: "Disk quota exceeded" }
+    note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+        FAIL [   0.011s] (56/88) hepta-runtime mcp::weight_policy::tests::exact_full_network_budget_admits_body_and_protects_physics
+  stdout ───
+
+    running 1 test
+    test mcp::weight_policy::tests::exact_full_network_budget_admits_body_and_protects_physics ... FAILED
+
+    failures:
+
+    failures:
+        mcp::weight_policy::tests::exact_full_network_budget_admits_body_and_protects_physics
+
+    test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 2821 filtered out; finished in 0.01s
+
+  stderr ───
+
+    thread 'mcp::weight_policy::tests::exact_full_network_budget_admits_body_and_protects_physics' (698743) panicked at src/mcp/weight_policy_tests.rs:59:35:
+    called `Result::unwrap()` on an `Err` value: Os { code: 122, kind: QuotaExceeded, message: "Disk quota exceeded" }
+    note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+        FAIL [   0.012s] (57/88) hepta-runtime mcp::weight_policy::tests::exact_zero_but_unresolved_terminal_change_is_not_clamped_to_acceptance
+  stdout ───
+
+    running 1 test
+    test mcp::weight_policy::tests::exact_zero_but_unresolved_terminal_change_is_not_clamped_to_acceptance ... FAILED
+
+    failures:
+
+    failures:
+        mcp::weight_policy::tests::exact_zero_but_unresolved_terminal_change_is_not_clamped_to_acceptance
+
+    test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 2821 filtered out; finished in 0.01s
+
+  stderr ───
+
+    thread 'mcp::weight_policy::tests::exact_zero_but_unresolved_terminal_change_is_not_clamped_to_acceptance' (698745) panicked at src/mcp/weight_policy_tests.rs:59:35:
+    called `Result::unwrap()` on an `Err` value: Os { code: 122, kind: QuotaExceeded, message: "Disk quota exceeded" }
+    note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+        FAIL [   0.013s] (58/88) hepta-runtime mcp::weight_policy::tests::incomplete_numerical_admission_still_recovers_published_candidate
+  stdout ───
+
+    running 1 test
+    test mcp::weight_policy::tests::incomplete_numerical_admission_still_recovers_published_candidate ... FAILED
+
+    failures:
+
+    failures:
+        mcp::weight_policy::tests::incomplete_numerical_admission_still_recovers_published_candidate
+
+    test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 2821 filtered out; finished in 0.01s
+
+  stderr ───
+
+    thread 'mcp::weight_policy::tests::incomplete_numerical_admission_still_recovers_published_candidate' (698748) panicked at src/mcp/weight_policy_tests.rs:59:35:
+    called `Result::unwrap()` on an `Err` value: Os { code: 122, kind: QuotaExceeded, message: "Disk quota exceeded" }
+    note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+        FAIL [   0.012s] (59/88) hepta-runtime mcp::weight_policy::tests::negative_one_step_advantage_is_compensated_by_full_policy_value_and_restored
+  stdout ───
+
+    running 1 test
+    test mcp::weight_policy::tests::negative_one_step_advantage_is_compensated_by_full_policy_value_and_restored ... FAILED
+
+    failures:
+
+    failures:
+        mcp::weight_policy::tests::negative_one_step_advantage_is_compensated_by_full_policy_value_and_restored
+
+    test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 2821 filtered out; finished in 0.01s
+
+  stderr ───
+
+    thread 'mcp::weight_policy::tests::negative_one_step_advantage_is_compensated_by_full_policy_value_and_restored' (698764) panicked at src/mcp/weight_policy_tests.rs:59:35:
+    called `Result::unwrap()` on an `Err` value: Os { code: 122, kind: QuotaExceeded, message: "Disk quota exceeded" }
+    note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+        FAIL [   0.012s] (60/88) hepta-runtime mcp::weight_policy::tests::normalized_profile_uses_internal_law_and_recovers_across_failure_boundaries
+  stdout ───
+
+    running 1 test
+    test mcp::weight_policy::tests::normalized_profile_uses_internal_law_and_recovers_across_failure_boundaries ... FAILED
+
+    failures:
+
+    failures:
+        mcp::weight_policy::tests::normalized_profile_uses_internal_law_and_recovers_across_failure_boundaries
+
+    test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 2821 filtered out; finished in 0.01s
+
+  stderr ───
+
+    thread 'mcp::weight_policy::tests::normalized_profile_uses_internal_law_and_recovers_across_failure_boundaries' (698785) panicked at src/mcp/weight_policy_tests.rs:59:35:
+    called `Result::unwrap()` on an `Err` value: Os { code: 122, kind: QuotaExceeded, message: "Disk quota exceeded" }
+    note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+        FAIL [   0.011s] (61/88) hepta-runtime mcp::weight_policy::tests::numerical_certificates_and_unknown_laws_are_not_caller_parameters
+  stdout ───
+
+    running 1 test
+    test mcp::weight_policy::tests::numerical_certificates_and_unknown_laws_are_not_caller_parameters ... FAILED
+
+    failures:
+
+    failures:
+        mcp::weight_policy::tests::numerical_certificates_and_unknown_laws_are_not_caller_parameters
+
+    test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 2821 filtered out; finished in 0.01s
+
+  stderr ───
+
+    thread 'mcp::weight_policy::tests::numerical_certificates_and_unknown_laws_are_not_caller_parameters' (698808) panicked at src/mcp/weight_policy_tests.rs:59:35:
+    called `Result::unwrap()` on an `Err` value: Os { code: 122, kind: QuotaExceeded, message: "Disk quota exceeded" }
+    note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+        FAIL [   0.011s] (62/88) hepta-runtime mcp::weight_policy::tests::read_only_plan_and_forged_words_preserve_artifact_boundary
+  stdout ───
+
+    running 1 test
+    test mcp::weight_policy::tests::read_only_plan_and_forged_words_preserve_artifact_boundary ... FAILED
+
+    failures:
+
+    failures:
+        mcp::weight_policy::tests::read_only_plan_and_forged_words_preserve_artifact_boundary
+
+    test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 2821 filtered out; finished in 0.01s
+
+  stderr ───
+
+    thread 'mcp::weight_policy::tests::read_only_plan_and_forged_words_preserve_artifact_boundary' (698826) panicked at src/mcp/weight_policy_tests.rs:59:35:
+    called `Result::unwrap()` on an `Err` value: Os { code: 122, kind: QuotaExceeded, message: "Disk quota exceeded" }
+    note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+        FAIL [   0.012s] (63/88) hepta-runtime mcp::weight_policy::tests::wrong_terminal_control_or_excessive_edit_cost_refuses_and_restores
+  stdout ───
+
+    running 1 test
+    test mcp::weight_policy::tests::wrong_terminal_control_or_excessive_edit_cost_refuses_and_restores ... FAILED
+
+    failures:
+
+    failures:
+        mcp::weight_policy::tests::wrong_terminal_control_or_excessive_edit_cost_refuses_and_restores
+
+    test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 2821 filtered out; finished in 0.01s
+
+  stderr ───
+
+    thread 'mcp::weight_policy::tests::wrong_terminal_control_or_excessive_edit_cost_refuses_and_restores' (698854) panicked at src/mcp/weight_policy_tests.rs:59:35:
+    called `Result::unwrap()` on an `Err` value: Os { code: 122, kind: QuotaExceeded, message: "Disk quota exceeded" }
+    note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+        PASS [   0.004s] (64/88) hepta-runtime mcp::weight_semantic::core::policy::cost_only_ndu::graph::all_cost::tests::complete_suffixes_are_checked_at_all_adjacent_interval_endpoints
+  stdout ───
+
+    running 1 test
+    test mcp::weight_semantic::core::policy::cost_only_ndu::graph::all_cost::tests::complete_suffixes_are_checked_at_all_adjacent_interval_endpoints ... ok
+
+    test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 2821 filtered out; finished in 0.00s
+
+
+        PASS [   0.004s] (65/88) hepta-runtime mcp::weight_semantic::core::policy::cost_only_ndu::graph::all_cost::tests::deadline_and_budget_fail_before_partial_coverage_is_returned
+  stdout ───
+
+    running 1 test
+    test mcp::weight_semantic::core::policy::cost_only_ndu::graph::all_cost::tests::deadline_and_budget_fail_before_partial_coverage_is_returned ... ok
+
+    test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 2821 filtered out; finished in 0.00s
+
+
+        PASS [   0.003s] (66/88) hepta-runtime mcp::weight_semantic::core::policy::cost_only_ndu::graph::all_cost::tests::every_native_state_is_covered_even_when_root_never_reaches_it
+  stdout ───
+
+    running 1 test
+    test mcp::weight_semantic::core::policy::cost_only_ndu::graph::all_cost::tests::every_native_state_is_covered_even_when_root_never_reaches_it ... ok
+
+    test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 2821 filtered out; finished in 0.00s
+
+
+        PASS [   0.004s] (67/88) hepta-runtime mcp::weight_semantic::core::policy::cost_only_ndu::graph::all_cost::tests::finite_cost_closure_can_pass_while_complete_all_cost_knots_refuse
+  stdout ───
+
+    running 1 test
+    test mcp::weight_semantic::core::policy::cost_only_ndu::graph::all_cost::tests::finite_cost_closure_can_pass_while_complete_all_cost_knots_refuse ... ok
+
+    test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 2821 filtered out; finished in 0.00s
+
+
+        PASS [   0.004s] (68/88) hepta-runtime mcp::weight_semantic::core::policy::cost_only_ndu::graph::all_cost::tests::identical_uncertain_policies_cancel_at_every_knot_and_dependency
+  stdout ───
+
+    running 1 test
+    test mcp::weight_semantic::core::policy::cost_only_ndu::graph::all_cost::tests::identical_uncertain_policies_cancel_at_every_knot_and_dependency ... ok
+
+    test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 2821 filtered out; finished in 0.00s
+
+
+        PASS [   0.003s] (69/88) hepta-runtime mcp::weight_semantic::core::policy::cost_only_ndu::graph::all_cost::tests::malformed_fee_probability_dag_and_missing_selected_branch_refuse
+  stdout ───
+
+    running 1 test
+    test mcp::weight_semantic::core::policy::cost_only_ndu::graph::all_cost::tests::malformed_fee_probability_dag_and_missing_selected_branch_refuse ... ok
+
+    test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 2821 filtered out; finished in 0.00s
+
+
+        PASS [   0.004s] (70/88) hepta-runtime mcp::weight_semantic::core::policy::cost_only_ndu::graph::all_cost::tests::nested_suffix_fees_and_absorption_do_not_require_illegal_costs
+  stdout ───
+
+    running 1 test
+    test mcp::weight_semantic::core::policy::cost_only_ndu::graph::all_cost::tests::nested_suffix_fees_and_absorption_do_not_require_illegal_costs ... ok
+
+    test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 2821 filtered out; finished in 0.00s
+
+
+        PASS [   0.007s] (71/88) hepta-runtime mcp::weight_semantic::core::policy::cost_only_ndu::graph::all_cost::tests::stop_and_submission_have_different_hinge_thresholds
+  stdout ───
+
+    running 1 test
+    test mcp::weight_semantic::core::policy::cost_only_ndu::graph::all_cost::tests::stop_and_submission_have_different_hinge_thresholds ... ok
+
+    test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 2821 filtered out; finished in 0.00s
+
+
+        PASS [   0.003s] (72/88) hepta-runtime mcp::weight_semantic::core::policy::cost_only_ndu::graph::all_cost::tests::suffixes_produce_exact_union_and_shifted_dependency_queries
+  stdout ───
+
+    running 1 test
+    test mcp::weight_semantic::core::policy::cost_only_ndu::graph::all_cost::tests::suffixes_produce_exact_union_and_shifted_dependency_queries ... ok
+
+    test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 2821 filtered out; finished in 0.00s
+
+
+        PASS [   0.006s] (73/88) hepta-runtime mcp::weight_semantic::core::policy::cost_only_ndu::tests::complete_cost_closure_refuses_when_all_zero_cost_states_are_nonnegative
+  stdout ───
+
+    running 1 test
+    test mcp::weight_semantic::core::policy::cost_only_ndu::tests::complete_cost_closure_refuses_when_all_zero_cost_states_are_nonnegative ... ok
+
+    test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 2821 filtered out; finished in 0.00s
+
+
+        PASS [   0.005s] (74/88) hepta-runtime mcp::weight_semantic::core::policy::cost_only_ndu::tests::exact_binary64_canonical_arithmetic_retains_subnormal_and_sign
+  stdout ───
+
+    running 1 test
+    test mcp::weight_semantic::core::policy::cost_only_ndu::tests::exact_binary64_canonical_arithmetic_retains_subnormal_and_sign ... ok
+
+    test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 2821 filtered out; finished in 0.00s
+
+
+        PASS [   0.004s] (75/88) hepta-runtime mcp::weight_semantic::core::policy::cost_only_ndu::tests::identical_policy_cancels_exactly_including_uncertain_probability_rows
+  stdout ───
+
+    running 1 test
+    test mcp::weight_semantic::core::policy::cost_only_ndu::tests::identical_policy_cancels_exactly_including_uncertain_probability_rows ... ok
+
+    test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 2821 filtered out; finished in 0.00s
+
+
+        PASS [   0.004s] (76/88) hepta-runtime mcp::weight_semantic::core::policy::cost_only_ndu::tests::individual_fee_rounding_is_ties_even_not_rounding_accumulated_charges
+  stdout ───
+
+    running 1 test
+    test mcp::weight_semantic::core::policy::cost_only_ndu::tests::individual_fee_rounding_is_ties_even_not_rounding_accumulated_charges ... ok
+
+    test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 2821 filtered out; finished in 0.00s
+
+
+        PASS [   0.004s] (77/88) hepta-runtime mcp::weight_semantic::core::policy::cost_only_ndu::tests::positive_root_does_not_override_negative_causal_states
+  stdout ───
+
+    running 1 test
+    test mcp::weight_semantic::core::policy::cost_only_ndu::tests::positive_root_does_not_override_negative_causal_states ... ok
+
+    test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 2821 filtered out; finished in 0.00s
+
+
+        PASS [   0.004s] (78/88) hepta-runtime mcp::weight_semantic::core::policy::cost_only_ndu::tests::resource_deadline_and_out_of_domain_edge_refuse_without_partial_coverage
+  stdout ───
+
+    running 1 test
+    test mcp::weight_semantic::core::policy::cost_only_ndu::tests::resource_deadline_and_out_of_domain_edge_refuse_without_partial_coverage ... ok
+
+    test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 2821 filtered out; finished in 0.00s
+
+
+        PASS [   0.004s] (79/88) hepta-runtime mcp::weight_semantic::core::policy::cost_only_ndu::tests::simplex_extrema_are_exact_and_infeasible_probability_rows_refuse
+  stdout ───
+
+    running 1 test
+    test mcp::weight_semantic::core::policy::cost_only_ndu::tests::simplex_extrema_are_exact_and_infeasible_probability_rows_refuse ... ok
+
+    test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 2821 filtered out; finished in 0.00s
+
+
+        PASS [   0.003s] (80/88) hepta-runtime mcp::weight_semantic::core::policy::cost_only_ndu::tests::terminal_atoms_are_clipped_before_expectation
+  stdout ───
+
+    running 1 test
+    test mcp::weight_semantic::core::policy::cost_only_ndu::tests::terminal_atoms_are_clipped_before_expectation ... ok
+
+    test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 2821 filtered out; finished in 0.00s
+
+
+        PASS [   0.003s] (81/88) hepta-runtime mcp::weight_semantic::core::policy_normalized::tests::raw_mass_above_one_is_not_clipped_before_the_change_of_law
+  stdout ───
+
+    running 1 test
+    test mcp::weight_semantic::core::policy_normalized::tests::raw_mass_above_one_is_not_clipped_before_the_change_of_law ... ok
+
+    test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 2821 filtered out; finished in 0.00s
+
+
+        PASS [   0.029s] (82/88) hepta-runtime mcp::weight_semantic::core::policy_reference::tests::environment_reuses_the_exact_native_distribution_kernel
+  stdout ───
+
+    running 1 test
+    test mcp::weight_semantic::core::policy_reference::tests::environment_reuses_the_exact_native_distribution_kernel ... ok
+
+    test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 2821 filtered out; finished in 0.02s
+
+
+        PASS [   0.040s] (83/88) hepta-runtime mcp::weight_semantic::core::policy_reference::tests::fixed_packet_requires_actual_bytes_and_exact_decoded_words
+  stdout ───
+
+    running 1 test
+    test mcp::weight_semantic::core::policy_reference::tests::fixed_packet_requires_actual_bytes_and_exact_decoded_words ... ok
+
+    test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 2821 filtered out; finished in 0.04s
+
+
+        PASS [   0.053s] (84/88) hepta-runtime mcp::weight_semantic::core::policy_reference::tests::physical_candidate_edits_and_structural_same_law_shortcuts_remain_rejected
+  stdout ───
+
+    running 1 test
+    test mcp::weight_semantic::core::policy_reference::tests::physical_candidate_edits_and_structural_same_law_shortcuts_remain_rejected ... ok
+
+    test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 2821 filtered out; finished in 0.05s
+
+
+        PASS [   0.268s] (85/88) hepta-runtime mcp::weight_semantic::core::policy_reference::tests::policy_physics_changes_features_but_cannot_change_environment_graph
+  stdout ───
+
+    running 1 test
+    test mcp::weight_semantic::core::policy_reference::tests::policy_physics_changes_features_but_cannot_change_environment_graph ... ok
+
+    test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 2821 filtered out; finished in 0.26s
+
+
+        PASS [   0.287s] (86/88) hepta-runtime mcp::weight_semantic::core::policy_reference::tests::reference_checks_second_world_even_when_first_has_a_negative_state
+  stdout ───
+
+    running 1 test
+    test mcp::weight_semantic::core::policy_reference::tests::reference_checks_second_world_even_when_first_has_a_negative_state ... ok
+
+    test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 2821 filtered out; finished in 0.28s
+
+
+        PASS [   0.059s] (87/88) hepta-runtime mcp::weight_semantic::core::policy_reference::tests::reference_deadline_and_absent_schedule_table_fail_closed
+  stdout ───
+
+    running 1 test
+    test mcp::weight_semantic::core::policy_reference::tests::reference_deadline_and_absent_schedule_table_fail_closed ... ok
+
+    test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 2821 filtered out; finished in 0.05s
+
+
+        PASS [   0.352s] (88/88) hepta-runtime mcp::weight_semantic::core::policy_reference::tests::same_law_matches_old_generic_delta_without_claiming_strict_gain_for_noop
+  stdout ───
+
+    running 1 test
+    test mcp::weight_semantic::core::policy_reference::tests::same_law_matches_old_generic_delta_without_claiming_strict_gain_for_noop ... ok
+
+    test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 2821 filtered out; finished in 0.35s
+
+
+────────────
+     Summary [   1.593s] 88 tests run: 33 passed, 55 failed, 2734 skipped
+        FAIL [   0.007s] ( 2/88) hepta-runtime mcp::runtime::effect_owner_fence::tests::authority_root_rebinding_is_detected
+        FAIL [   0.004s] ( 5/88) hepta-runtime mcp::runtime::effect_owner_fence::tests::controller_state_root_rebinding_is_detected
+        FAIL [   0.003s] ( 6/88) hepta-runtime mcp::runtime::effect_owner_fence::tests::forged_authority_root_or_lock_hardlink_refuses
+        FAIL [   0.003s] ( 7/88) hepta-runtime mcp::runtime::effect_owner_fence::tests::frozen_admission_fails_closed_and_preserves_no_new_effect
+        FAIL [   0.004s] ( 9/88) hepta-runtime mcp::runtime::effect_owner_fence::tests::in_flight_old_submission_blocks_exclusive_handoff_until_release
+        FAIL [   0.006s] (10/88) hepta-runtime mcp::runtime::effect_owner_fence::tests::invalid_or_extra_authority_fields_and_unknown_phase_refuse
+        FAIL [   0.004s] (11/88) hepta-runtime mcp::runtime::effect_owner_fence::tests::isolated_pty_replay_tests::original_v4_unfenced_replay_check_does_not_require_idempotency_key
+        FAIL [   0.003s] (12/88) hepta-runtime mcp::runtime::effect_owner_fence::tests::isolated_pty_replay_tests::successor_can_start_first_keyed_pty_when_old_terminal_store_absent
+        FAIL [   0.003s] (13/88) hepta-runtime mcp::runtime::effect_owner_fence::tests::isolated_pty_replay_tests::successor_rejects_predecessor_pty_key_before_new_session
+        FAIL [   0.003s] (14/88) hepta-runtime mcp::runtime::effect_owner_fence::tests::isolated_pty_replay_tests::successor_rejects_untrusted_predecessor_terminal_alias_and_permissions
+        FAIL [   0.003s] (15/88) hepta-runtime mcp::runtime::effect_owner_fence::tests::malformed_metadata_and_missing_files_refuse
+        FAIL [   0.003s] (16/88) hepta-runtime mcp::runtime::effect_owner_fence::tests::matching_owner_receives_epoch_bound_shared_admission
+        FAIL [   0.006s] (18/88) hepta-runtime mcp::runtime::effect_owner_fence::tests::owner_controller_state_root_must_exist_and_remain_private
+        FAIL [   0.004s] (19/88) hepta-runtime mcp::runtime::effect_owner_fence::tests::owner_epoch_transition_denies_prior_owner_and_enables_successor
+        FAIL [   0.004s] (20/88) hepta-runtime mcp::runtime::effect_owner_fence::tests::owner_metadata_replacement_under_open_fd_is_rejected
+        FAIL [   0.003s] (23/88) hepta-runtime mcp::runtime::effect_owner_fence::tests::successor_replay_cache_cannot_be_used_by_second_authority_epoch
+        FAIL [   0.003s] (24/88) hepta-runtime mcp::runtime::effect_owner_fence::tests::successor_replay_cache_uses_same_pinned_authority_and_denies_stale_registry
+        FAIL [   0.003s] (25/88) hepta-runtime mcp::runtime::effect_owner_fence::tests::successor_replay_can_scan_predecessor_past_old_32768_job_limit
+        FAIL [   0.006s] (26/88) hepta-runtime mcp::runtime::effect_owner_fence::tests::successor_replay_denies_uncertain_or_corrupt_legacy_registry
+        FAIL [   0.004s] (27/88) hepta-runtime mcp::runtime::effect_owner_fence::tests::successor_replay_rejects_predecessor_host_and_key_but_allows_new_key
+        FAIL [   0.004s] (28/88) hepta-runtime mcp::runtime::effect_owner_fence::tests::successor_without_predecessor_root_is_not_an_effect_owner
+        FAIL [   0.003s] (29/88) hepta-runtime mcp::runtime::effect_owner_fence::tests::symlinked_ancestor_refuses_even_with_private_final_directory
+        FAIL [   0.005s] (30/88) hepta-runtime mcp::runtime::effect_owner_fence::tests::symlinks_wrong_modes_and_replaced_lock_are_denied
+        FAIL [   0.003s] (32/88) hepta-runtime mcp::runtime::effect_owner_fence::tests::unreadable_or_oversized_owner_record_refuses
+        FAIL [   0.003s] (33/88) hepta-runtime mcp::runtime::effect_owner_fence::tests::wrong_owner_or_wrong_state_root_fail_before_effect
+        FAIL [   0.004s] (34/88) hepta-runtime mcp::weight_guard_journal::tests::altered_completed_metrics_are_detected_and_force_restore
+        FAIL [   0.003s] (35/88) hepta-runtime mcp::weight_guard_journal::tests::canonical_identity_binds_full_request_roots_state_and_named_semantics
+        FAIL [   0.003s] (36/88) hepta-runtime mcp::weight_guard_journal::tests::completed_candidate_tampering_and_source_change_never_reuse_acceptance
+        FAIL [   0.004s] (37/88) hepta-runtime mcp::weight_guard_journal::tests::count_quota_and_abandoned_bytes_are_bounded
+        FAIL [   0.004s] (38/88) hepta-runtime mcp::weight_guard_journal::tests::interrupted_prepublication_budget_or_label_refusal_does_not_apply_any_candidate
+        FAIL [   0.003s] (39/88) hepta-runtime mcp::weight_guard_journal::tests::killed_request_with_missing_changed_source_or_artifact_quota_stays_unverified
+        FAIL [   0.003s] (40/88) hepta-runtime mcp::weight_guard_journal::tests::live_cross_process_lock_prevents_concurrent_duplicate_evaluation
+        FAIL [   0.004s] (41/88) hepta-runtime mcp::weight_guard_journal::tests::ordinary_acceptance_is_durable_and_completed_retry_reruns_authentication
+        FAIL [   0.003s] (42/88) hepta-runtime mcp::weight_guard_journal::tests::oversized_and_nonfinite_requests_fail_before_intent_or_artifact
+        FAIL [   0.004s] (43/88) hepta-runtime mcp::weight_guard_journal::tests::private_root_symlink_hardlink_and_changed_intent_are_denied
+        FAIL [   0.003s] (44/88) hepta-runtime mcp::weight_guard_journal::tests::real_sigkill_and_fresh_process_reconcile_cover_four_durable_boundaries
+        FAIL [   0.012s] (45/88) hepta-runtime mcp::weight_policy::reference_tests::all_cost_ndu_uses_its_own_journal_and_preserves_full_native_inverse
+        FAIL [   0.012s] (46/88) hepta-runtime mcp::weight_policy::reference_tests::cancelled_caller_keeps_real_fence_and_shared_worker_through_inverse
+        FAIL [   0.012s] (47/88) hepta-runtime mcp::weight_policy::reference_tests::candidate_manifest_or_parameter_tamper_never_reuses_completion
+        FAIL [   0.013s] (48/88) hepta-runtime mcp::weight_policy::reference_tests::changed_complete_checkpoint_cannot_reuse_network_only_identity
+        FAIL [   0.013s] (49/88) hepta-runtime mcp::weight_policy::reference_tests::completed_missing_inverse_is_refused_without_republication
+        FAIL [   0.015s] (50/88) hepta-runtime mcp::weight_policy::reference_tests::cost_only_ndu_uses_distinct_profile_journal_and_complete_native_inverse
+        FAIL [   0.011s] (51/88) hepta-runtime mcp::weight_policy::reference_tests::crash::reference_inverse_store_failure_is_not_marked_restored_and_is_recoverable
+        FAIL [   0.013s] (52/88) hepta-runtime mcp::weight_policy::reference_tests::crash::reference_real_sigkill_reconciles_five_boundaries_and_preserves_first_failure
+        FAIL [   0.013s] (53/88) hepta-runtime mcp::weight_policy::reference_tests::reference_negative_is_native_restored_and_completion_revalidated_exactly
+        FAIL [   0.013s] (54/88) hepta-runtime mcp::weight_policy::reference_tests::reference_packet_and_profile_fail_before_any_candidate_effect
+        FAIL [   0.015s] (55/88) hepta-runtime mcp::weight_policy::tests::dense_parameter_program_has_bounded_preview_and_complete_typed_inverse
+        FAIL [   0.011s] (56/88) hepta-runtime mcp::weight_policy::tests::exact_full_network_budget_admits_body_and_protects_physics
+        FAIL [   0.012s] (57/88) hepta-runtime mcp::weight_policy::tests::exact_zero_but_unresolved_terminal_change_is_not_clamped_to_acceptance
+        FAIL [   0.013s] (58/88) hepta-runtime mcp::weight_policy::tests::incomplete_numerical_admission_still_recovers_published_candidate
+        FAIL [   0.012s] (59/88) hepta-runtime mcp::weight_policy::tests::negative_one_step_advantage_is_compensated_by_full_policy_value_and_restored
+        FAIL [   0.012s] (60/88) hepta-runtime mcp::weight_policy::tests::normalized_profile_uses_internal_law_and_recovers_across_failure_boundaries
+        FAIL [   0.011s] (61/88) hepta-runtime mcp::weight_policy::tests::numerical_certificates_and_unknown_laws_are_not_caller_parameters
+        FAIL [   0.011s] (62/88) hepta-runtime mcp::weight_policy::tests::read_only_plan_and_forged_words_preserve_artifact_boundary
+        FAIL [   0.012s] (63/88) hepta-runtime mcp::weight_policy::tests::wrong_terminal_control_or_excessive_edit_cost_refuses_and_restores
+error: test run failed

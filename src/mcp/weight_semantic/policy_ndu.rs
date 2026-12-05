@@ -15,6 +15,10 @@ mod exact;
 mod graph;
 use exact::{Exact, Interval};
 
+#[path = "policy_ndu_all_cost_cohort.rs"]
+mod all_cost_cohort;
+pub use all_cost_cohort::{compare_reference_all_cost, ALL_COST_NDU_PROFILE};
+
 pub const NDU_PROFILE: &str = "hepta.joint-renewal.fit53-fixed-reference-cost-only-ndu-guard.v1";
 const MAX_TOTAL_AUGMENTED: usize = 131_072;
 const NATIVE_PATH_SOURCE: &str = "8f5b71cbbc217d4b07a0d4797944eedf5d3c3bd3884cd6fbcb304a48318102fb";

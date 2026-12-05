@@ -1,0 +1,62 @@
+--- frozen-owner-build-v1.py
++++ owner-build-v2.py
+@@ -69,11 +69,11 @@
+ def main():
+     os.umask(0o022)
+     start = time.monotonic()
+-    raw_plan = (HERE / 'BUILD_PLAN.json').read_bytes()
++    raw_plan = (HERE / 'BUILD_PLAN_V2.json').read_bytes()
+     assert len(sys.argv) == 2 and sha(raw_plan) == sys.argv[1]
+     plan = json.loads(raw_plan)
+     assert sha(Path(__file__).read_bytes()) == plan['runner_sha256']
+-    output = HERE / 'build-qualification'
++    output = HERE / 'build-qualification-v2'
+     output.mkdir(mode=0o700, exist_ok=False)
+     report = {'schema': 'hepta.runtime.all-cost-owner-build.v1', 'status': 'RUNNING',
+               'plan_sha256': sha(raw_plan), 'commands': [], 'resource_samples': [], 'phase': 'preflight',
+@@ -96,6 +96,27 @@
+         assert sha(manifest_raw) == plan['source_manifest_sha256'] == preparation['source_manifest_sha256']
+         manifest = json.loads(manifest_raw)
+         assert len(manifest) == 759
++        inherited_raw = Path(plan['inherited_qualification']['result_path']).read_bytes()
++        assert sha(inherited_raw) == plan['inherited_qualification']['result_sha256']
++        inherited = json.loads(inherited_raw)
++        old_plan_raw = Path(plan['inherited_qualification']['plan_path']).read_bytes()
++        assert sha(old_plan_raw) == plan['inherited_qualification']['plan_sha256']
++        old_plan = json.loads(old_plan_raw)
++        assert inherited['status'] == 'FAIL' and inherited['phase'] == 'nextest-nodefault'
++        assert inherited['error'] == "AssertionError('host memory/PSI abort')"
++        assert inherited['final_identity_errors'] == []
++        assert inherited['source_manifest_sha256'] == plan['source_manifest_sha256']
++        assert inherited['commands'][-1]['owned_child_reaped'] is True
++        for key in ('profile', 'environment', 'cached_tool_inputs', 'resource_gate', 'memory_max_bytes',
++                    'cpu_quota_percent', 'owner_implementation_sha256', 'source_manifest_sha256'):
++            assert old_plan[key] == plan[key], key
++        assert plan['commands'] == old_plan['commands'][2:]
++        completed = inherited['commands'][:2]
++        assert [c['label'] for c in completed] == ['rustfmt', 'clippy-nodefault']
++        assert all(c['exit_code'] == 0 and c['owned_child_reaped'] for c in completed)
++        report['inherited_completed_commands'] = completed
++        report['inherited_qualification_result_sha256'] = sha(inherited_raw)
++        report['inherited_failure_preserved'] = True
+         source = HERE / 'source'
+ 
+         def source_check():
+@@ -175,7 +196,7 @@
+         source_check()
+         executable = target / 'debug/hepta-runtime'
+         binary_raw_hash = file_hash(executable)
+-        qualified = HERE / 'qualified-cli'
++        qualified = HERE / 'qualified-cli-v2'
+         qualified.mkdir(mode=0o700, exist_ok=False)
+         copy = qualified / 'hepta-runtime'
+         with executable.open('rb') as src, copy.open('xb') as dst:
+@@ -194,7 +215,7 @@
+         try:
+             if source_check is not None:
+                 source_check()
+-            assert (HERE / 'BUILD_PLAN.json').read_bytes() == raw_plan
++            assert (HERE / 'BUILD_PLAN_V2.json').read_bytes() == raw_plan
+         except BaseException as exc:
+             errors.append(repr(exc))
+         report['final_identity_errors'] = errors

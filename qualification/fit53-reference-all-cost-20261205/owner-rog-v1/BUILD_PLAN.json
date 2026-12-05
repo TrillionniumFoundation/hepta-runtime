@@ -1,0 +1,210 @@
+{
+  "cached_tool_inputs": {
+    "cargo": {
+      "bytes": 42185192,
+      "path": "/home/qian-qi/.rustup/toolchains/1.95.0-x86_64-unknown-linux-gnu/bin/cargo",
+      "sha256": "841072d1d92f9e841d9ba5b0814182a0adf064acf4527cd120967b7bc49dcb66"
+    },
+    "nextest": {
+      "bytes": 27850008,
+      "path": "/home/qian-qi/work/wsp-darwin-linux-20261204-v1/tooling/bin/cargo-nextest",
+      "sha256": "e5a7a990c08c34dec5184f30fc3cbc21860f0a0dc89d0aa09efd19b53e910aa8"
+    },
+    "rustc": {
+      "bytes": 644784,
+      "path": "/home/qian-qi/.rustup/toolchains/1.95.0-x86_64-unknown-linux-gnu/bin/rustc",
+      "sha256": "bff349e72704ff70bc08a234a3847338e797065bbedde5e556808bc87b7bf7c6"
+    }
+  },
+  "cargo_home": "/home/qian-qi/.cargo",
+  "cloud_carrier_status": "No active, usable carrier is currently authenticated in this session; old Colab unknown allocations are not retried. Uses already authorized existing ROG host and isolated cache.",
+  "commands": [
+    {
+      "argv": [
+        "/home/qian-qi/.cargo/bin/cargo",
+        "+1.95.0",
+        "fmt",
+        "--all",
+        "--",
+        "--check"
+      ],
+      "label": "rustfmt",
+      "maximum_seconds": 30
+    },
+    {
+      "argv": [
+        "/home/qian-qi/.cargo/bin/cargo",
+        "+1.95.0",
+        "clippy",
+        "--locked",
+        "--offline",
+        "--no-default-features",
+        "--lib",
+        "--tests",
+        "--",
+        "-D",
+        "warnings"
+      ],
+      "label": "clippy-nodefault",
+      "maximum_seconds": 400
+    },
+    {
+      "argv": [
+        "/home/qian-qi/.cargo/bin/cargo",
+        "+1.95.0",
+        "nextest",
+        "run",
+        "--locked",
+        "--offline",
+        "--no-default-features",
+        "--lib",
+        "-E",
+        "test(/^mcp::weight_policy::/) | test(/^mcp::weight_guard_journal::/) | test(/^mcp::weight_semantic::core::policy_reference::tests::/) | test(/^mcp::weight_semantic::core::policy_normalized::tests::/) | test(/^mcp::weight_semantic::core::policy::cost_only_ndu::tests::/) | test(/^mcp::runtime::effect_owner_fence::tests::/) | test(/^mcp::weight_semantic::core::policy::cost_only_ndu::graph::all_cost::tests::/)",
+        "--test-threads",
+        "1",
+        "--retries",
+        "0",
+        "--no-fail-fast",
+        "--success-output",
+        "immediate"
+      ],
+      "expected_tests": 87,
+      "label": "nextest-nodefault",
+      "maximum_seconds": 400
+    },
+    {
+      "argv": [
+        "/home/qian-qi/.cargo/bin/cargo",
+        "+1.95.0",
+        "clippy",
+        "--locked",
+        "--offline",
+        "--all-features",
+        "--test",
+        "weight_forward_external",
+        "--",
+        "-D",
+        "warnings"
+      ],
+      "label": "clippy-external",
+      "maximum_seconds": 300
+    },
+    {
+      "argv": [
+        "/home/qian-qi/.cargo/bin/cargo",
+        "+1.95.0",
+        "build",
+        "--locked",
+        "--offline",
+        "--all-features",
+        "--bin",
+        "hepta-runtime"
+      ],
+      "label": "build-cli",
+      "maximum_seconds": 300
+    },
+    {
+      "argv": [
+        "/home/qian-qi/.cargo/bin/cargo",
+        "+1.95.0",
+        "nextest",
+        "run",
+        "--locked",
+        "--offline",
+        "--all-features",
+        "--test",
+        "weight_forward_external",
+        "-E",
+        "test(/^native_full_policy_guard_accepts_compensated_negative_advantage_and_recovers$/) | test(/^native_normalized_policy_guard_accepts_compensation_and_restores_bad_direction$/)",
+        "--test-threads",
+        "1",
+        "--retries",
+        "0",
+        "--no-fail-fast",
+        "--success-output",
+        "immediate"
+      ],
+      "expected_tests": 2,
+      "label": "nextest-external",
+      "maximum_seconds": 180
+    }
+  ],
+  "cpu_quota_percent": 100,
+  "disk_free_minimum_bytes": 8589934592,
+  "environment": {
+    "CARGO_BUILD_JOBS": "1",
+    "CARGO_INCREMENTAL": "0",
+    "CARGO_NET_OFFLINE": "true",
+    "CARGO_PROFILE_DEV_CODEGEN_UNITS": "256",
+    "CARGO_PROFILE_DEV_DEBUG": "0",
+    "CARGO_PROFILE_DEV_INCREMENTAL": "false",
+    "CARGO_PROFILE_DEV_LTO": "false",
+    "CARGO_PROFILE_DEV_OPT_LEVEL": "0",
+    "CARGO_PROFILE_TEST_CODEGEN_UNITS": "256",
+    "CARGO_PROFILE_TEST_DEBUG": "0",
+    "CARGO_PROFILE_TEST_INCREMENTAL": "false",
+    "CARGO_PROFILE_TEST_LTO": "false",
+    "CARGO_PROFILE_TEST_OPT_LEVEL": "0",
+    "CARGO_TERM_COLOR": "never",
+    "RAYON_NUM_THREADS": "1",
+    "RUST_MIN_STACK": "16777216",
+    "TOKIO_WORKER_THREADS": "2"
+  },
+  "failed_predecessors": [
+    {
+      "host": "pocket4",
+      "job": "1a2446d073e-e37d-d60d",
+      "phase": "nextest-nodefault compilation",
+      "reason": "host full memory PSI >1% sustained10s; own process group SIGTERM/reaped; no tests started",
+      "result_sha256": "2509067bf42c908ff98b0526cfbdbb8738f9d7ab94c0d1316c455b4eb1555828",
+      "wall_seconds": 131.462706
+    },
+    {
+      "host": "pocket4",
+      "job": "1a244780033-e37d-d746",
+      "phase": "stage admission",
+      "reason": "full memory PSI6.82%; zero compilation/tests/child spawn",
+      "result_sha256": "07a289d80a53d30ac63aefe4c4e92d493b13142a99ac8a50de00b406072eca09",
+      "wall_seconds": 0.2726585369091481
+    }
+  ],
+  "host": "rog",
+  "internal_deadline_seconds": 900,
+  "live_service_changes": false,
+  "memory_max_bytes": 5368709120,
+  "model_training_calls": 0,
+  "nice": 19,
+  "normal_release_qualified": false,
+  "outer_timeout_seconds": 960,
+  "owner_implementation_sha256": "3e9105a2d6ecd7995c7d57dc8e8ed3da2912366b9a5360122b5e20842d2bfcee",
+  "preparation_result_sha256": "17cadc378833fc46cbaef4bdb94d2b097c3fd840d6ae58f422d6abefcbda9307",
+  "profile": {
+    "codegen_units": 256,
+    "debug": 0,
+    "dev_opt_level": 0,
+    "incremental": 0,
+    "lto": false,
+    "normal_release_qualified": false,
+    "rust_min_stack_bytes": 16777216,
+    "test_opt_level": 0
+  },
+  "qualified_numerical_implementation_sha256": "ac06fce76ce312dbd470ad5b27c85018862479819ad975f55251794ba5b489fa",
+  "remote": "/home/qian-qi/work/wsp-fit53-all-cost-owner-20261205-v1",
+  "resource_gate": {
+    "abort_memory_available_bytes": 4294967296,
+    "maximum_full_psi_avg10_percent": 1.0,
+    "sample_seconds": 5,
+    "stage_admission_memory_available_bytes": 6442450944,
+    "sustained_violation_seconds": 10
+  },
+  "runner_sha256": "dc596edebac4f3b043299f45eeac0eb872f8e21eb1664fb25ae8a815e9daea25",
+  "scheduling": "No build dispatch until root review and Neuron T scientific native task terminal; one CPU only.",
+  "schema": "hepta.runtime.all-cost-rog-full-owner-build-plan.v1",
+  "scientific_checkpoint_quality_calls": 0,
+  "scope": "Full Runtime dev/test opt0, source-bounded full owner unit tests, all33 effect-owner tests including original5 actual SIGKILL, and 2 external MCP profile regressions. Actual all-C checkpoint owner transaction is a separate subsequent qualification; no release/production gate is claimed.",
+  "source_files": 759,
+  "source_manifest_sha256": "e43b2069856f7b13cb8944cdc67f12386ea9eec4d6c565e3fa73cc017cf96099",
+  "target_cache": "/home/qian-qi/work/wsp-fit53-reference-owner-20261204-v1/target",
+  "target_reuse": "Existing terminated task-owned ROG target; all prior native executables copied and rehashed in PREPARATION_RESULT. Same 759 source bytes as pocket edition, new path and host; every six stage gate rerun on the pinned ROG tools. No inherited host PASS is claimed.",
+  "tool_path": "/home/qian-qi/work/wsp-darwin-linux-20261204-v1/tooling/bin:/home/qian-qi/.cargo/bin:/usr/local/bin:/usr/bin:/bin"
+}

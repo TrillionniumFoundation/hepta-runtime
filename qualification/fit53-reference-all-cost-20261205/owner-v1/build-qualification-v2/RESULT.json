@@ -1,0 +1,110 @@
+{
+  "commands": [],
+  "disk_free_before_stage": 1181737091072,
+  "error": "AssertionError()",
+  "final_identity_errors": [],
+  "host": "pocket4",
+  "inherited_completed_commands": [
+    {
+      "argv": [
+        "/home/alex/.cargo/bin/cargo",
+        "+1.95.0",
+        "fmt",
+        "--all",
+        "--",
+        "--check"
+      ],
+      "child_cpu_seconds": 2.229161,
+      "exit_code": 0,
+      "first_error": null,
+      "label": "rustfmt",
+      "owned_child_reaped": true,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "wall_seconds": 2.5025654489872977
+    },
+    {
+      "argv": [
+        "/home/alex/.cargo/bin/cargo",
+        "+1.95.0",
+        "clippy",
+        "--locked",
+        "--offline",
+        "--no-default-features",
+        "--lib",
+        "--tests",
+        "--",
+        "-D",
+        "warnings"
+      ],
+      "child_cpu_seconds": 72.30626500000001,
+      "exit_code": 0,
+      "first_error": null,
+      "label": "clippy-nodefault",
+      "owned_child_reaped": true,
+      "stderr_sha256": "f402c7678949c1eb5d86b5e22e2ee1a14d1fbe02b1128df9d40689c2f089be39",
+      "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "wall_seconds": 73.29684613493737
+    }
+  ],
+  "inherited_failure_preserved": true,
+  "inherited_qualification_result_sha256": "2509067bf42c908ff98b0526cfbdbb8738f9d7ab94c0d1316c455b4eb1555828",
+  "maximum_child_rss_kib": 0,
+  "model_training_calls": 0,
+  "normal_release_qualified": false,
+  "owner_implementation_sha256": "3e9105a2d6ecd7995c7d57dc8e8ed3da2912366b9a5360122b5e20842d2bfcee",
+  "phase": "nextest-nodefault",
+  "plan_sha256": "9c065fb001d8a65c8cf61ce90514cefa73e08b8dbd445a55c2e9213c7224d19f",
+  "production_deployment": false,
+  "qualification_build_profile": {
+    "codegen_units": 256,
+    "debug": 0,
+    "dev_opt_level": 0,
+    "incremental": 0,
+    "lto": false,
+    "normal_release_qualified": false,
+    "rust_min_stack_bytes": 16777216,
+    "test_opt_level": 0
+  },
+  "resource_samples": [
+    {
+      "MemAvailable": 12526743552,
+      "MemTotal": 32171085824,
+      "SwapFree": 18714619904,
+      "memory_full_avg10": 6.82,
+      "memory_psi_raw": "some avg10=7.10 avg60=3.85 avg300=1.09 total=27608143616\nfull avg10=6.82 avg60=3.70 avg300=1.05 total=26963596548\n",
+      "monotonic_seconds": 666406.791797155,
+      "own_cgroup": {
+        "memory.current": "79953920\n",
+        "memory.events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\nsock_throttled 0\n",
+        "memory.peak": "79953920\n",
+        "memory.pressure": "some avg10=0.00 avg60=0.00 avg300=0.00 total=12990\nfull avg10=0.00 avg60=0.00 avg300=0.00 total=12990\n",
+        "memory.swap.current": "0\n"
+      },
+      "stage": "nextest-nodefault"
+    },
+    {
+      "MemAvailable": 12535775232,
+      "MemTotal": 32171085824,
+      "SwapFree": 18700886016,
+      "memory_full_avg10": 6.82,
+      "memory_psi_raw": "some avg10=7.10 avg60=3.85 avg300=1.09 total=27608148655\nfull avg10=6.82 avg60=3.70 avg300=1.05 total=26963601587\n",
+      "monotonic_seconds": 666406.817601567,
+      "own_cgroup": {
+        "memory.current": "79949824\n",
+        "memory.events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\nsock_throttled 0\n",
+        "memory.peak": "79953920\n",
+        "memory.pressure": "some avg10=0.00 avg60=0.00 avg300=0.00 total=12990\nfull avg10=0.00 avg60=0.00 avg300=0.00 total=12990\n",
+        "memory.swap.current": "0\n"
+      },
+      "stage": "final"
+    }
+  ],
+  "schema": "hepta.runtime.all-cost-owner-build.v1",
+  "scientific_checkpoint_quality_calls": 0,
+  "source_file_count": 759,
+  "source_manifest_sha256": "e43b2069856f7b13cb8944cdc67f12386ea9eec4d6c565e3fa73cc017cf96099",
+  "status": "FAIL",
+  "traceback": "Traceback (most recent call last):\n  File \"/home/alex/.local/state/wsp-fit53-reference-ndu-owner-20261205-v1/edition-all-cost-v1/owner_build_v2.py\", line 151, in main\n    assert sample['memory_full_avg10'] <= gate['maximum_full_psi_avg10_percent']\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError\n",
+  "wall_seconds": 0.2726585369091481
+}
