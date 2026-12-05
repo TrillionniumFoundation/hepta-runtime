@@ -1,0 +1,53 @@
+test_actual_declared_zip_size_and_combined_decoded_bound_refuse (__main__.InputControls.test_actual_declared_zip_size_and_combined_decoded_bound_refuse) ... ok
+test_actual_tiny_transport_sixteen_payloads_and_restore_join (__main__.InputControls.test_actual_tiny_transport_sixteen_payloads_and_restore_join) ... FAIL
+test_actual_whole_zip_digest_crc_payload_and_original_modes (__main__.InputControls.test_actual_whole_zip_digest_crc_payload_and_original_modes) ... ok
+test_actual_whole_zip_digest_mismatch_refuses_before_output (__main__.InputControls.test_actual_whole_zip_digest_mismatch_refuses_before_output) ... ok
+test_actual_zip_member_crc_corruption_is_not_hidden_by_new_container_digest (__main__.InputControls.test_actual_zip_member_crc_corruption_is_not_hidden_by_new_container_digest) ... ok
+test_already_exhausted_clock_does_not_launch_or_reset (__main__.InputControls.test_already_exhausted_clock_does_not_launch_or_reset) ... ok
+test_api_identity_boolean_duplicate_partial_and_changed_digest_refuse (__main__.InputControls.test_api_identity_boolean_duplicate_partial_and_changed_digest_refuse) ... ok
+test_cleanup_error_never_overwrites_the_original_download_failure (__main__.InputControls.test_cleanup_error_never_overwrites_the_original_download_failure) ... ok
+test_complete_stream_replacement_is_rejected (__main__.InputControls.test_complete_stream_replacement_is_rejected) ... ok
+test_current_run_attempt_head_and_artifact_complete_binding (__main__.InputControls.test_current_run_attempt_head_and_artifact_complete_binding) ... ok
+test_download_failure_reaps_live_companion_and_preserves_exit_code (__main__.InputControls.test_download_failure_reaps_live_companion_and_preserves_exit_code) ... ok
+test_exact_sixteen_original_names_and_disjoint_destinations (__main__.InputControls.test_exact_sixteen_original_names_and_disjoint_destinations) ... ok
+test_integrated_download_failure_all_cleanup_and_original_first_error (__main__.InputControls.test_integrated_download_failure_all_cleanup_and_original_first_error) ... ok
+test_integrated_registered_pidfd_failure_keeps_original_error_and_full_streams (__main__.InputControls.test_integrated_registered_pidfd_failure_keeps_original_error_and_full_streams) ... ok
+test_integrated_restore_failure_all_cleanup_and_original_first_error (__main__.InputControls.test_integrated_restore_failure_all_cleanup_and_original_first_error) ... FAIL
+test_integrated_stream_open_failure_preserves_first_and_secondary_separately (__main__.InputControls.test_integrated_stream_open_failure_preserves_first_and_secondary_separately) ... ok
+test_late_fifo_stream_refuses_without_blocking_and_closes_acquired_fd (__main__.InputControls.test_late_fifo_stream_refuses_without_blocking_and_closes_acquired_fd) ... ok
+test_launch_missing_executable_preserves_first_error_and_created_streams (__main__.InputControls.test_launch_missing_executable_preserves_first_error_and_created_streams) ... ok
+test_live_restore_expiry_uses_same_deadline_and_single_cleanup (__main__.InputControls.test_live_restore_expiry_uses_same_deadline_and_single_cleanup) ... ok
+test_original_restore_argument_words_and_source_pin_remain_exact (__main__.InputControls.test_original_restore_argument_words_and_source_pin_remain_exact) ... ok
+test_pidfd_open_failure_keeps_real_registered_child_and_first_exception (__main__.InputControls.test_pidfd_open_failure_keeps_real_registered_child_and_first_exception) ... ok
+test_real_download_children_overlap_and_all_raw_streams_are_preserved (__main__.InputControls.test_real_download_children_overlap_and_all_raw_streams_are_preserved) ... ok
+test_registered_child_absent_from_proc_table_still_uses_original_cleanup (__main__.InputControls.test_registered_child_absent_from_proc_table_still_uses_original_cleanup) ... ok
+test_restore_failure_does_not_create_a_fresh_owner_or_allow_continuation (__main__.InputControls.test_restore_failure_does_not_create_a_fresh_owner_or_allow_continuation) ... ok
+test_second_stream_open_failure_retains_first_descriptor_and_caller_fd (__main__.InputControls.test_second_stream_open_failure_retains_first_descriptor_and_caller_fd) ... ok
+test_stream_fstat_failure_closes_acquired_fd_and_reaps_real_child (__main__.InputControls.test_stream_fstat_failure_closes_acquired_fd_and_reaps_real_child) ... ok
+test_stream_open_failure_keeps_original_exception_and_real_child (__main__.InputControls.test_stream_open_failure_keeps_original_exception_and_real_child) ... ok
+
+======================================================================
+FAIL: test_actual_tiny_transport_sixteen_payloads_and_restore_join (__main__.InputControls.test_actual_tiny_transport_sixteen_payloads_and_restore_join)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/alex/HeptaRuntimeTasks/hia-r11-input-overlap-source-controls-a0c846c577cc-v3/test_inputs.py", line 264, in test_actual_tiny_transport_sixteen_payloads_and_restore_join
+    self.assertEqual(result,0);self.assertEqual(report["status"],"COMPLETE_CURRENT_INPUTS")
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^
+AssertionError: 1 != 0
+
+======================================================================
+FAIL: test_integrated_restore_failure_all_cleanup_and_original_first_error (__main__.InputControls.test_integrated_restore_failure_all_cleanup_and_original_first_error)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/alex/HeptaRuntimeTasks/hia-r11-input-overlap-source-controls-a0c846c577cc-v3/test_inputs.py", line 275, in test_integrated_restore_failure_all_cleanup_and_original_first_error
+    self.assertEqual(report["error"]["type"],"ChildFailure");self.assertIn("restore-prepared-source",report["error"]["message"])
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 'ValueError' != 'ChildFailure'
+- ValueError
++ ChildFailure
+
+
+----------------------------------------------------------------------
+Ran 27 tests in 2.801s
+
+FAILED (failures=2)
