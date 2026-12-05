@@ -460,6 +460,91 @@ fn full_policy_guard_fixture(profile: &str) {
 		"weight_workers":{}
 	})).unwrap()).unwrap();
 	let sources: &[(&str, &[u8])] = &[
+		// Keep this independent list complete; never take the expected pin from a tool reply.
+		(
+			"src/mcp/weight_session.rs",
+			include_bytes!("../src/mcp/weight_session.rs"),
+		),
+		(
+			"src/mcp/weight_semantic/policy_cost_only.rs",
+			include_bytes!("../src/mcp/weight_semantic/policy_cost_only.rs"),
+		),
+		(
+			"src/mcp/weight_semantic/policy_cost_only_replay.rs",
+			include_bytes!("../src/mcp/weight_semantic/policy_cost_only_replay.rs"),
+		),
+		(
+			"src/mcp/weight_semantic/terminal_permutation.rs",
+			include_bytes!("../src/mcp/weight_semantic/terminal_permutation.rs"),
+		),
+		(
+			"src/mcp/weight_semantic/analytic_terminal.rs",
+			include_bytes!("../src/mcp/weight_semantic/analytic_terminal.rs"),
+		),
+		(
+			"src/mcp/weight_semantic/policy_selector.rs",
+			include_bytes!("../src/mcp/weight_semantic/policy_selector.rs"),
+		),
+		(
+			"src/mcp/weight_semantic/selector_exact.rs",
+			include_bytes!("../src/mcp/weight_semantic/selector_exact.rs"),
+		),
+		(
+			"src/mcp/weight_semantic/selector_graph.rs",
+			include_bytes!("../src/mcp/weight_semantic/selector_graph.rs"),
+		),
+		(
+			"src/mcp/weight_semantic/policy_endpoint_cache.rs",
+			include_bytes!("../src/mcp/weight_semantic/policy_endpoint_cache.rs"),
+		),
+		(
+			"src/mcp/rea_evidence.rs",
+			include_bytes!("../src/mcp/rea_evidence.rs"),
+		),
+		(
+			"src/mcp/unique_json.rs",
+			include_bytes!("../src/mcp/unique_json.rs"),
+		),
+		(
+			"src/mcp/weight_config.rs",
+			include_bytes!("../src/mcp/weight_config.rs"),
+		),
+		("Cargo.toml", include_bytes!("../Cargo.toml")),
+		(
+			"src/mcp/weight_semantic/policy_reference.rs",
+			include_bytes!("../src/mcp/weight_semantic/policy_reference.rs"),
+		),
+		(
+			"src/mcp/weight_semantic/policy_reference_replay.rs",
+			include_bytes!("../src/mcp/weight_semantic/policy_reference_replay.rs"),
+		),
+		(
+			"src/mcp/weight_policy_reference_owner.rs",
+			include_bytes!("../src/mcp/weight_policy_reference_owner.rs"),
+		),
+		(
+			"src/mcp/weight_policy_reference_records.rs",
+			include_bytes!("../src/mcp/weight_policy_reference_records.rs"),
+		),
+		(
+			"src/mcp/weight_artifact_policy_reference.rs",
+			include_bytes!("../src/mcp/weight_artifact_policy_reference.rs"),
+		),
+		(
+			"src/mcp/weight_guard_journal.rs",
+			include_bytes!("../src/mcp/weight_guard_journal.rs"),
+		),
+		(
+			"src/mcp/runtime/effect_owner_fence.rs",
+			include_bytes!("../src/mcp/runtime/effect_owner_fence.rs"),
+		),
+		("src/mcp/server.rs", include_bytes!("../src/mcp/server.rs")),
+		(
+			"qualification/fit53-fixed-reference-20261204/ENVIRONMENT_REFERENCE.json",
+			include_bytes!(
+				"../qualification/fit53-fixed-reference-20261204/ENVIRONMENT_REFERENCE.json"
+			),
+		),
 		(
 			"src/mcp/weight_semantic/confidence_gauge.rs",
 			include_bytes!("../src/mcp/weight_semantic/confidence_gauge.rs"),

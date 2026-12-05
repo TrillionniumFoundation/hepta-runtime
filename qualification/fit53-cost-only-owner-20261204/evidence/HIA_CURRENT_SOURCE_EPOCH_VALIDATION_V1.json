@@ -1,0 +1,122 @@
+{
+  "schema": "hepta.owner-successor.validation.v1",
+  "status": "PASS",
+  "base": "1e9dbb9999aa6f477376b27a232637ed6430df7e",
+  "source_implementation_sha256": "7a9319b85fafafef8cf7e9e00dff2d9759ce35248a958139f5e5e2e091c58072",
+  "current_main": "0d6496483b0119bc8a55ee08779ac4e4d4ec0366",
+  "current_main_tree": "d6b9a47719781b41a9660420ba44b2311b9ef63f",
+  "source_epoch_sha256": "2356c9d5133fc8b5cf345b330d40b5d9407986aea12a22c3a3ac24c2028e1448",
+  "current_snapshot_sha256": "73a925cf6e62b6e79c05b08420dde9c1f8657ff2d2d5ebb309bab8564432509c",
+  "protected_historical_files": {
+    "native/migration.json": "81d7d16ed6a3ef782b1c159df430cb4ac540e8ee38706f9ded7c7ff54f05ac22",
+    "native/migration_target.json": "bd9f0bb49581c14ae1705d424931c009a056d2079168c46b1ae0cac104805b72",
+    "native/canonical_path_target.json": "b47952022d6a56add8c284c631a82e3e30a74a031c778f73bd26ff194dbe5397",
+    "scripts/hia_native_canonical_target.py": "01d4259ece40ba3a95853ab1a26383eb6f23ba852842a8297eab53a2c4151e16"
+  },
+  "files": [
+    {
+      "path": "scripts/check_hia_native_target.py",
+      "sha256": "74385d5dfe50216b8aee119382a6d1805f43bd81f6ee808a13d66d9099538798"
+    },
+    {
+      "path": "tests/hia_native/test_migration_target.py",
+      "sha256": "d9ed4257dc22065b13b5f44fd5b31089874060fecb5166068aeca86c4ce62e62"
+    },
+    {
+      "path": "tests/weight_forward_external.rs",
+      "sha256": "2505bcdce5135a763e24a314ac343c2d930274a35615482082d7e9078737a339"
+    },
+    {
+      "path": ".github/workflows/hia-migration-target.yml",
+      "sha256": "5df62c5281b34caf7ae4e436280352fdcf0a26558d7055dae4bf95af3ea3a198"
+    },
+    {
+      "path": "native/migration_current_target.json",
+      "sha256": "73a925cf6e62b6e79c05b08420dde9c1f8657ff2d2d5ebb309bab8564432509c"
+    },
+    {
+      "path": "native/migration_current_epoch.json",
+      "sha256": "2356c9d5133fc8b5cf345b330d40b5d9407986aea12a22c3a3ac24c2028e1448"
+    }
+  ],
+  "commands": [
+    {
+      "name": "reader-34-tests",
+      "argv": [
+        "/usr/bin/python3",
+        "-B",
+        "tests/hia_native/test_migration_target.py"
+      ],
+      "exit_code": 0,
+      "expected_exit_code": 0,
+      "wall_seconds": 0.40338609274476767,
+      "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderr_sha256": "1c0e979bfcb52b0841cf42002d9b0e08bf66be409c42f26db6fddf302fef1bed"
+    },
+    {
+      "name": "frozen-original-main-drift-preserved",
+      "argv": [
+        "/usr/bin/python3",
+        "-B",
+        "scripts/check_hia_native_target.py",
+        "--historical-root",
+        "/home/qq/work/wsp-reference-ndu-owner-20261204-30796-v1/migration-target-successor-v1/historical",
+        "--target-root",
+        "/home/qq/work/wsp-reference-ndu-owner-20261204-30796-v1/migration-target-successor-v1/main"
+      ],
+      "exit_code": 1,
+      "expected_exit_code": 1,
+      "wall_seconds": 0.21874578017741442,
+      "stdout_sha256": "c869b8f4b7e5391f1fe27028111958768217931eb6cc77c0c97b7f58903d757e",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "name": "current-production-source-epoch",
+      "argv": [
+        "/usr/bin/python3",
+        "-B",
+        "scripts/check_hia_native_target.py",
+        "--historical-root",
+        "/home/qq/work/wsp-reference-ndu-owner-20261204-30796-v1/migration-target-successor-v1/historical",
+        "--target-root",
+        "/home/qq/work/wsp-reference-ndu-owner-20261204-30796-v1/migration-target-successor-v1/main",
+        "--current-production",
+        "--output",
+        "/home/qq/work/wsp-reference-ndu-owner-20261204-30796-v1/migration-target-successor-v1/evidence-v1/CURRENT_SOURCE_COVERAGE.json"
+      ],
+      "exit_code": 0,
+      "expected_exit_code": 0,
+      "wall_seconds": 0.11397666297852993,
+      "stdout_sha256": "5be472ea680116a056952f7bcf073a5134fdd564b243930a1df2cb7ab2245c58",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "name": "current-production-not-complete",
+      "argv": [
+        "/usr/bin/python3",
+        "-B",
+        "scripts/check_hia_native_target.py",
+        "--historical-root",
+        "/home/qq/work/wsp-reference-ndu-owner-20261204-30796-v1/migration-target-successor-v1/historical",
+        "--target-root",
+        "/home/qq/work/wsp-reference-ndu-owner-20261204-30796-v1/migration-target-successor-v1/main",
+        "--current-production",
+        "--require-complete"
+      ],
+      "exit_code": 2,
+      "expected_exit_code": 2,
+      "wall_seconds": 0.11367703275755048,
+      "stdout_sha256": "650ac88452a571eef0b7a6400e8ecae07c2bbd5c62dd9321ee66a68f33ef9e73",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }
+  ],
+  "behavior_qualified": false,
+  "new_native_calls": 0,
+  "old_gate_drift_preserved": true,
+  "all_historical_protected_bytes_unchanged": true,
+  "all_38_compiled_sources_unchanged": true,
+  "python_modules": {
+    "torch": false,
+    "safetensors": false
+  }
+}

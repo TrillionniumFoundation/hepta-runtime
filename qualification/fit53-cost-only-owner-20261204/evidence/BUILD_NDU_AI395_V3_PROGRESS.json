@@ -1,0 +1,118 @@
+{
+  "schema": "hepta.ndu-owner.ai395-build.v1",
+  "base": "65ece1fa3cdd329edcf8ff8449b7f3f086712ea0",
+  "base_tree": "bbe7581f9b9f12f1169a4a6622f59a5be3739f45",
+  "source_snapshot_sha256": "62858524121813be3f50f2fb39b2d951ff7958ecf8153769087a101472673b54",
+  "implementation_sha256": "7a9319b85fafafef8cf7e9e00dff2d9759ce35248a958139f5e5e2e091c58072",
+  "cargo_lock_sha256": "67b75fa9c17be0f877669f69039a39bfede7d48473f3d9c6a142437d343b6014",
+  "source_scope": "HIA + distinct NDU owner, not ROG v8's HIA-only source",
+  "rog_v8_status": "UNKNOWN_SSH_UNREACHABLE_NOT_RESTARTED",
+  "resource_limits": {
+    "cpu_quota_percent": 200,
+    "memory_max_bytes": 6442450944,
+    "cargo_jobs": 1,
+    "linker_threads": 1
+  },
+  "environment_overrides": {
+    "RUSTUP_TOOLCHAIN": "1.95.0",
+    "RUSTC": "/home/qq/.rustup/toolchains/1.95.0-x86_64-unknown-linux-gnu/bin/rustc",
+    "RUSTDOC": "/home/qq/.rustup/toolchains/1.95.0-x86_64-unknown-linux-gnu/bin/rustdoc",
+    "CARGO_TARGET_DIR": "/home/qq/work/wsp-reference-ndu-owner-20261204-30796-v1/target",
+    "CARGO_BUILD_JOBS": "1",
+    "CARGO_INCREMENTAL": "0",
+    "CARGO_PROFILE_DEV_DEBUG": "0",
+    "CARGO_PROFILE_TEST_DEBUG": "0",
+    "TMPDIR": "/home/qq/work/wsp-reference-ndu-owner-20261204-30796-v1/tmp",
+    "RUSTFLAGS": "-C link-arg=-Wl,--threads=1"
+  },
+  "commands": [
+    {
+      "name": "fetch-offline-verification",
+      "argv": [
+        "/home/qq/.rustup/toolchains/1.95.0-x86_64-unknown-linux-gnu/bin/cargo",
+        "fetch",
+        "--locked",
+        "--offline"
+      ],
+      "exit_code": 0,
+      "wall_seconds": 0.2790635609999299,
+      "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "name": "fmt",
+      "argv": [
+        "/home/qq/.rustup/toolchains/1.95.0-x86_64-unknown-linux-gnu/bin/cargo",
+        "fmt",
+        "--all",
+        "--",
+        "--check"
+      ],
+      "exit_code": 0,
+      "wall_seconds": 2.605833880137652,
+      "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "name": "check",
+      "argv": [
+        "/home/qq/.rustup/toolchains/1.95.0-x86_64-unknown-linux-gnu/bin/cargo",
+        "check",
+        "--locked",
+        "--offline",
+        "--all-features",
+        "--lib",
+        "--tests"
+      ],
+      "exit_code": 0,
+      "wall_seconds": 78.43757170205936,
+      "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderr_sha256": "ac79db2f68ae9654258e0e689af8f7b9381d32c22d27e5ea98a472898da1a6a2"
+    },
+    {
+      "name": "clippy",
+      "argv": [
+        "/home/qq/.rustup/toolchains/1.95.0-x86_64-unknown-linux-gnu/bin/cargo",
+        "clippy",
+        "--locked",
+        "--offline",
+        "--all-features",
+        "--lib",
+        "--tests",
+        "--",
+        "-D",
+        "warnings"
+      ],
+      "exit_code": 0,
+      "wall_seconds": 94.99191838502884,
+      "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderr_sha256": "5b33059ec52d6efe729fe3254e742720d6b0eaaad9fe62356f48332fd7d7b2ae"
+    }
+  ],
+  "status": "RUNNING",
+  "previous_setup_failure": "ledger setup v1 used unsupported git sparse-checkout add --no-cone; v2 official ledger PASS, later fetch receipt used wrong logfile name; original jobs retained. Offline fetch below independently checks complete cache.",
+  "rustc": "rustc 1.95.0 (59807616e 2026-04-14)\nbinary: rustc\ncommit-hash: 59807616e1fa2540724bfbac14d7976d7e4a3860\ncommit-date: 2026-04-14\nhost: x86_64-unknown-linux-gnu\nrelease: 1.95.0\nLLVM version: 22.1.2\n",
+  "cargo": "cargo 1.95.0 (f2d3ce0bd 2026-03-21)\n",
+  "nextest": {
+    "path": "/home/qq/work/wsp-reference-ndu-owner-20261204-30796-v1/tooling/bin/cargo-nextest",
+    "sha256": "9c05bd3c7c5da1286b193873f12b37db386485fa483d8fa0554e68a53d9df550",
+    "version": "cargo-nextest 0.9.137 (75ddba7e9 2026-05-26)\nrelease: 0.9.137\ncommit-hash: 75ddba7e911b44c5c0700dac0415d824403de9bd\ncommit-date: 2026-05-26\nhost: x86_64-unknown-linux-gnu",
+    "archive_sha256": "38fd6275e111b200bbbed1bd2ae91cbb0d7edd28504879875cff2b3d96f3f311",
+    "official_release_url": "https://github.com/nextest-rs/nextest/releases/download/cargo-nextest-0.9.137/cargo-nextest-0.9.137-x86_64-unknown-linux-gnu.tar.gz"
+  },
+  "preceding_builds": [
+    {
+      "path": "BUILD_NDU_AI395_V1.json",
+      "sha256": "65983ab239041b3d9424f127486a8eaa3754a067c88ae498e8be090830c5cc73",
+      "status": "FAIL"
+    },
+    {
+      "path": "BUILD_NDU_AI395_V2.json",
+      "sha256": "225e39c0a59fc2cb0fe1d798c38f7f3808be1a3a3bcc8426291cead1fb515507",
+      "status": "FAIL"
+    }
+  ],
+  "recovery_reason": "Retain failed ambient-plugin dispatch and true variant dead_code lint. New source changes only Audit's explanatory lint attribute. Re-run every check against new snapshot.",
+  "clippy_version": "clippy 0.1.95 (59807616e1 2026-04-14)\n",
+  "rustfmt_version": "rustfmt 1.9.0-stable (59807616e1 2026-04-14)\n"
+}

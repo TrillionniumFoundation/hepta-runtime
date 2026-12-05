@@ -1,0 +1,50 @@
+{
+  "schema": "hepta.owner-build.resource-supplement-admission.v1",
+  "purpose": "Inspect whether the previous 6GiB task limit was self-imposed; no host policy changes",
+  "requested_next_memory_max_bytes": 12884901888,
+  "meminfo": [
+    "MemTotal:       128650956 kB",
+    "MemAvailable:   38804660 kB",
+    "SwapFree:       70269352 kB"
+  ],
+  "load": [
+    5.45361328125,
+    3.82080078125,
+    3.77294921875
+  ],
+  "ancestors": [
+    {
+      "path": "/sys/fs/cgroup/user.slice/user-1000.slice/user@1000.service/app.slice/hepta-runtime-job-1a243976011-e37d-c5d6.service",
+      "memory.max": "536870912",
+      "memory.current": "16646144",
+      "cpu.max": "100000 100000"
+    },
+    {
+      "path": "/sys/fs/cgroup/user.slice/user-1000.slice/user@1000.service/app.slice",
+      "memory.max": "max",
+      "memory.current": "93973217280",
+      "cpu.max": "max 100000"
+    },
+    {
+      "path": "/sys/fs/cgroup/user.slice/user-1000.slice/user@1000.service",
+      "memory.max": "max",
+      "memory.current": "94042255360",
+      "cpu.max": "max 100000"
+    },
+    {
+      "path": "/sys/fs/cgroup/user.slice/user-1000.slice",
+      "memory.max": "max",
+      "memory.current": "98037460992",
+      "cpu.max": "max 100000"
+    },
+    {
+      "path": "/sys/fs/cgroup/user.slice",
+      "memory.max": "max",
+      "memory.current": "98264895488",
+      "cpu.max": "max 100000"
+    },
+    {
+      "path": "/sys/fs/cgroup"
+    }
+  ]
+}

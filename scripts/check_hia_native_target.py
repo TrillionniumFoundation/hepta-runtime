@@ -17,7 +17,11 @@ import subprocess
 ROOT = Path(__file__).resolve().parents[1]
 SNAPSHOT = "native/migration_target.json"
 SCHEMA = "hepta.runtime.hia-migration-target.v1"
+CURRENT_SNAPSHOT = "native/migration_current_target.json"
+CURRENT_EPOCH = "native/migration_current_epoch.json"
+EPOCH_SCHEMA = "hepta.runtime.hia-current-production-source-epoch.v1"
 GIT_ID = re.compile(r"[0-9a-f]{40}\Z")
+SHA256 = re.compile(r"[0-9a-f]{64}\Z")
 TOOL = re.compile(r"#\[tool\(.*?\)\]\s*async fn (\w+)", re.S)
 
 
@@ -91,7 +95,11 @@ def read_snapshot(root, inventory):
     binding = inventory.get("migration_target")
     if not isinstance(binding, dict) or binding.get("path") != SNAPSHOT:
         raise ValueError("missing migration target binding")
-    raw, mode = _regular(root, SNAPSHOT)
+    return _read_snapshot_file(root, inventory, binding)
+
+
+def _read_snapshot_file(root, inventory, binding):
+    raw, mode = _regular(root, binding["path"])
     if mode != "100644" or hashlib.sha256(raw).hexdigest() != binding.get("sha256"):
         raise ValueError("migration target snapshot differs from inventory binding")
     snapshot = _json(raw)
@@ -133,6 +141,69 @@ def read_snapshot(root, inventory):
     if source_tree(files) != snapshot["target_src_tree"]:
         raise ValueError("target source entries do not reconstruct the declared Git tree")
     return snapshot, files
+
+
+def read_current_epoch(root, inventory):
+    """Bind a new source-only epoch without resealing historical behavior pins."""
+    raw, mode = _regular(root, CURRENT_EPOCH)
+    epoch = _json(raw)
+    if (mode != "100644" or set(epoch) != {
+            "schema", "epoch", "target_ref", "current_target", "frozen_target",
+            "behavior_evidence_transfer"}
+            or epoch.get("schema") != EPOCH_SCHEMA
+            or type(epoch.get("epoch")) is not int or epoch["epoch"] < 1
+            or epoch.get("target_ref") != "refs/heads/main"
+            or epoch.get("behavior_evidence_transfer") is not False):
+        raise ValueError("invalid current production source epoch")
+    if epoch["frozen_target"] != inventory["migration_target"]:
+        raise ValueError("current epoch does not retain the frozen target binding")
+    binding = epoch["current_target"]
+    if (not isinstance(binding, dict) or set(binding) != {"path", "sha256"}
+            or binding.get("path") != CURRENT_SNAPSHOT
+            or not isinstance(binding.get("sha256"), str)
+            or not SHA256.fullmatch(binding["sha256"])):
+        raise ValueError("invalid current production target binding")
+    snapshot, files = _read_snapshot_file(root, inventory, binding)
+    return epoch, hashlib.sha256(raw).hexdigest(), snapshot, files
+
+
+def verify_current_git_source(root, snapshot, expected):
+    """Require the independent current checkout's real Git identity and closure.
+
+    Working bytes alone cannot authenticate a declared commit, nor can a valid
+    HEAD authorize resealed, omitted, changed or untracked production sources.
+    Git replacement objects are disabled for every identity read.
+    """
+    def git(*arguments):
+        process = subprocess.run(
+            ["git", "--no-replace-objects", "--literal-pathspecs", "-C", str(root),
+             *arguments], stdout=subprocess.PIPE, stderr=subprocess.PIPE, check=False)
+        if process.returncode:
+            raise ValueError("cannot read current production Git checkout: "
+                             + process.stderr.decode("utf-8", "replace").strip())
+        return process.stdout
+
+    for ref, key, label in (("HEAD^{commit}", "target_commit", "commit"),
+                            ("HEAD^{tree}", "target_tree", "tree"),
+                            ("HEAD:src", "target_src_tree", "src tree")):
+        if git("rev-parse", "--verify", ref).decode().strip() != snapshot[key]:
+            raise ValueError("current production checkout " + label
+                             + " differs from its source epoch")
+    tracked = {}
+    for record in git("ls-tree", "-r", "-l", "-z", "HEAD", "--",
+                      "src", "Cargo.lock", "Cargo.toml").split(b"\0"):
+        if not record:
+            continue
+        metadata, path = record.split(b"\t", 1)
+        mode, kind, digest, size = metadata.decode().split()
+        name = path.decode()
+        if (mode not in ("100644", "100755") or kind != "blob"
+                or not GIT_ID.fullmatch(digest) or name in tracked):
+            raise ValueError("invalid current production Git source entry: " + name)
+        tracked[name] = {"path": name, "mode": mode, "git_blob": digest,
+                         "bytes": int(size)}
+    if tracked != expected:
+        raise ValueError("current production source epoch differs from its Git closure")
 
 
 def actual_sources(root):
@@ -212,11 +283,18 @@ def historical_sources(root, inventory):
     return actual
 
 
-def inspect_target(root, inventory=None, target_root=None, historical_root=None):
+def inspect_target(root, inventory=None, target_root=None, historical_root=None,
+                   current_production=False):
     root = root.resolve(strict=True)
     if inventory is None:
         inventory = _json(_regular(root, "native/migration.json")[0])
-    snapshot, expected = read_snapshot(root, inventory)
+    frozen_snapshot, frozen_files = read_snapshot(root, inventory)
+    snapshot, expected = frozen_snapshot, frozen_files
+    epoch = None
+    if current_production:
+        if target_root is None or historical_root is None:
+            raise ValueError("current production requires independent target and historical checkouts")
+        epoch, epoch_sha256, snapshot, expected = read_current_epoch(root, inventory)
     candidate = actual_sources(root)
     historical_checkout_verified = historical_root is not None
     if historical_checkout_verified:
@@ -238,6 +316,8 @@ def inspect_target(root, inventory=None, target_root=None, historical_root=None)
     actual_target_verified = False
     if target_root is not None:
         target_root = target_root.resolve(strict=True)
+        if current_production and target_root in (root, historical_root):
+            raise ValueError("current production target must be an independent checkout")
         actual = actual_sources(target_root)
         if actual != expected:
             changed = sorted(name for name in actual.keys() & expected.keys()
@@ -246,6 +326,8 @@ def inspect_target(root, inventory=None, target_root=None, historical_root=None)
                              + json.dumps({"missing": sorted(expected.keys() - actual.keys()),
                                            "extra": sorted(actual.keys() - expected.keys()),
                                            "changed": changed}))
+        if current_production:
+            verify_current_git_source(target_root, snapshot, expected)
         names = TOOL.findall(_regular(target_root, "src/mcp/server.rs")[0].decode())
         if names != snapshot["tools"] or len(set(names)) != len(names):
             raise ValueError("target handler list differs from independently read server")
@@ -256,7 +338,7 @@ def inspect_target(root, inventory=None, target_root=None, historical_root=None)
     for name in target_set - old_set:
         family_by_name[name] = ("weights" if name.startswith("weight_") else
                                 "reverse_engineering" if name.startswith("rea_") else "unclassified")
-    return {
+    result = {
         "schema": "hepta.runtime.hia-target-coverage.v1",
         "target_commit": snapshot["target_commit"],
         "target_tree": snapshot["target_tree"],
@@ -290,6 +372,23 @@ def inspect_target(root, inventory=None, target_root=None, historical_root=None)
         "old_stack_removal_qualified": False,
         "production_activated": False,
     }
+    if epoch is not None:
+        result.update(
+            current_production_source_epoch=epoch["epoch"],
+            current_production_epoch_sha256=epoch_sha256,
+            current_production_snapshot=epoch["current_target"],
+            current_production_ref=epoch["target_ref"],
+            current_production_git_identity_verified=actual_target_verified,
+            frozen_behavior_target={
+                **inventory["migration_target"],
+                "target_commit": frozen_snapshot["target_commit"],
+                "target_tree": frozen_snapshot["target_tree"],
+                "target_src_tree": frozen_snapshot["target_src_tree"],
+                "source_file_count": len(frozen_files),
+            },
+            behavior_evidence_transferred=False,
+        )
+    return result
 
 
 def main():
@@ -299,12 +398,15 @@ def main():
                         help="independent checkout of the target production source")
     parser.add_argument("--historical-root", type=Path,
                         help="independent exact checkout of the pinned historical comparison source")
+    parser.add_argument("--current-production", action="store_true",
+                        help="require the explicit current-main source epoch while retaining frozen behavior pins")
     parser.add_argument("--output", type=Path)
     parser.add_argument("--require-complete", action="store_true")
     args = parser.parse_args()
     try:
         result = inspect_target(args.root, target_root=args.target_root,
-                                historical_root=args.historical_root)
+                                historical_root=args.historical_root,
+                                current_production=args.current_production)
         if args.require_complete:
             result["completion_check"] = "INCOMPLETE"
         raw = json.dumps(result, indent=2, sort_keys=True) + "\n"

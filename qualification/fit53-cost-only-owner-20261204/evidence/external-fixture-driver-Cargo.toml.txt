@@ -1,0 +1,25 @@
+[package]
+name = "hepta-owner-external-fixture-qualification"
+version = "0.0.0"
+edition = "2021"
+rust-version = "1.95"
+
+[workspace]
+
+[lib]
+path = "../candidate/tests/weight_forward_external.rs"
+
+[features]
+default = ["remote-fs"]
+remote-fs = []
+
+[dependencies]
+serde_json = { version = "=1.0.151", features = ["float_roundtrip", "raw_value"] }
+sha2 = "=0.11.0"
+tempfile = "=3.27.0"
+
+[profile.dev]
+opt-level = 1
+codegen-units = 256
+debug-assertions = true
+overflow-checks = true
