@@ -773,5 +773,479 @@ class NativeSealedInputControls(unittest.TestCase):
             os.close(fd)
 
 
+class OwnerPublicationMetadataControls(unittest.TestCase):
+    """Temporary data and mocked observers only; no owner or native invocation."""
+    setUp = OriginalFailureEvidenceControls.setUp
+    fake_capture = OriginalFailureEvidenceControls.fake_capture
+    BOOT = "01234567-89ab-cdef-0123-456789abcdef"
+    OWNER_PID = 987601
+    CHILD_PID = 987602
+
+    def write_publication(self, name, value):
+        raw = value if type(value) is bytes else (json.dumps(value, sort_keys=True) + "\n").encode()
+        path = self.directory / name
+        path.write_bytes(raw)
+        path.chmod(0o600)
+        return raw
+
+    def populate(self):
+        self.directory.mkdir(parents=True, mode=0o700)
+        for path in (self.directory.parent.parent, self.directory.parent):
+            path.chmod(0o700)
+        query = consumer.job_query(self.record, self.config, self.installed, "same-host")
+        request = {**query, "launch_nonce": "c" * 32,
+                   "env": {"TOKEN": "secret-owner-value", "LANG": "C"}, "stdin": "secret-payload"}
+        owner = {"at_unix_ms": 1, "invocation_id": "d" * 32,
+                 "job_id": query["job_id"], "launch_nonce": request["launch_nonce"],
+                 "supervisor_pid": self.OWNER_PID, "supervisor_uid": os.geteuid(),
+                 "supervisor_identity": {"kind": "proc_start_ticks", "value": self.BOOT + ":42"}}
+        child = {"pid": self.CHILD_PID,
+                 "identity": {"kind": "proc_start_ticks", "value": self.BOOT + ":43"}}
+        for name, value in (("request.json", request), ("owner-intent.json", owner),
+                            ("started.json", owner), ("child.json", child)):
+            self.write_publication(name, value)
+        return request, owner, child
+
+    def diagnose_data(self, *, ordinary=None, process=None, deadline=None):
+        spec = importlib.util.spec_from_file_location("diagnostic_public_source",
+            PATH.with_name("hia_installed_public_jobs_integration.py"))
+        public = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(public)
+        original_ordinary = public.ordinary
+        if ordinary is not None:
+            public.ordinary = lambda path, limit, **options: ordinary(
+                original_ordinary, path, limit, **options)
+        self.process_calls = []
+        def observe(pid, identity, uid, deadline_ns, **options):
+            self.process_calls.append((pid, identity, uid, deadline_ns, options))
+            if process is not None:
+                return process(pid, identity, uid, deadline_ns, **options)
+            return {"available": True, "pid": pid, "identity": identity,
+                    "environment_names": {"names": ["TOKEN"], "count": 1}}
+        index = len(list(self.root.glob("diagnostic-output-*")))
+        output = self.root / ("diagnostic-output-" + str(index))
+        output.mkdir(mode=0o700)
+        with mock.patch.object(consumer, "capture_owned", side_effect=self.fake_capture), \
+                mock.patch.object(consumer, "diagnostic_process", side_effect=observe):
+            return consumer.original_owner_diagnostics(self.record, self.config, self.installed, "same-host",
+                public=public, output=output, cwd=self.root, env={"OBSERVER_TOKEN": "secret-observer-value"},
+                deadline_ns=consumer.time.monotonic_ns() + 1000000000 if deadline is None else deadline)
+
+    def test_exact_new_publications_keep_full_bytes_and_real_metadata(self):
+        _, owner, child = self.populate()
+        receipt = struct.pack("<8sq14Q", b"HIASBR01", -15, 0, 15, self.CHILD_PID,
+                              0, 0, 0, 0, 0, 0, 0, 1, 1, 4000, 1)
+        self.write_publication("native-exit.bin", receipt)
+        before = {path.name: path.read_bytes() for path in self.directory.iterdir()}
+        bounds = {}
+        def ordinary(original, path, limit, **options):
+            bounds.setdefault(path.name, set()).add(limit)
+            return original(path, limit, **options)
+        result = self.diagnose_data(ordinary=ordinary)
+        observed = result["observation"]
+        for name in ("owner-intent.json", "started.json", "child.json"):
+            self.assertEqual(bounds[name], {16384})
+        self.assertEqual(bounds["native-exit.bin"], {128})
+        self.assertEqual(set(observed["files"]), {"request.json", "launch.json", "exit.json",
+            "exit.witness.json", "owner-intent.json", "started.json", "child.json", "native-exit.bin"})
+        for name, raw in before.items():
+            self.assertEqual({field: observed["files"][name][field] for field in ("bytes", "sha256")},
+                             consumer.pin(raw))
+            self.assertEqual(observed["files"][name]["physical"]["mode"], 0o600)
+            self.assertEqual((self.directory / name).read_bytes(), raw)
+        self.assertEqual(observed["files"]["started.json"]["identity_projection"]["supervisor_identity"],
+                         owner["supervisor_identity"])
+        self.assertEqual(observed["files"]["child.json"]["identity_projection"]["identity"], child["identity"])
+        native = observed["files"]["native-exit.bin"]["receipt_projection"]
+        self.assertEqual(bytes.fromhex(native["raw_hex"]), receipt)
+        self.assertEqual(native["fields"]["exit_code"], -15)
+        self.assertFalse(native["execution_or_terminal_authority"])
+        self.assertFalse(observed["execution_or_terminal_authority"])
+        self.assertFalse(observed["original_job_mutated"])
+        for name in ("owner-intent.json", "started.json", "child.json"):
+            self.assertEqual(bytes.fromhex(observed["files"][name]["safe_complete_raw_hex"]), before[name])
+            self.assertTrue(observed["files"][name]["initial_publication_binding_valid"])
+            self.assertTrue(observed["files"][name]["final_publication_binding_valid"])
+        self.assertNotIn("safe_complete_raw_hex", observed["files"]["request.json"])
+
+    def test_original_three_parent_modes_are_observed_without_changing_them(self):
+        self.populate()
+        self.directory.parent.chmod(0o755)
+        observation = self.diagnose_data()["observation"]
+        for name, path in (("owner_state", self.directory.parent.parent),
+                           ("jobs", self.directory.parent), ("job", self.directory)):
+            row = observation["parents_before"][name]
+            self.assertEqual(row["inode"], path.stat().st_ino)
+            self.assertEqual(row["uid"], os.geteuid())
+            self.assertEqual(row["path"], str(path))
+        self.assertEqual(observation["parents_before"]["jobs"]["mode"], 0o755)
+        self.assertEqual(self.directory.parent.stat().st_mode & 0o7777, 0o755)
+        self.assertFalse(observation["execution_or_terminal_authority"])
+
+    def test_child_without_bound_owner_cannot_select_a_process(self):
+        self.populate()
+        for name in ("owner-intent.json", "started.json"):
+            (self.directory / name).unlink()
+        observed = self.diagnose_data()["observation"]
+        self.assertFalse(observed["original_processes"]["available"])
+        self.assertTrue(all(options.get("observer") is True for *_, options in self.process_calls))
+        self.assertTrue(observed["files"]["child.json"]["exists"])
+
+    def test_foreign_job_nonce_uid_or_process_identity_refuses_process_capture(self):
+        _, owner, _ = self.populate()
+        variants = [("job_id", "other"), ("launch_nonce", "e" * 32),
+                    ("supervisor_uid", os.geteuid() + 1), ("supervisor_pid", True),
+                    ("supervisor_identity", {"kind": "proc_start_ticks", "value": "42"}),
+                    ("invocation_id", "not-an-invocation")]
+        for key, replacement in variants:
+            with self.subTest(field=key):
+                self.write_publication("started.json", {**owner, key: replacement})
+                observed = self.diagnose_data()["observation"]
+                self.assertFalse(observed["original_processes"]["available"])
+                self.assertTrue(all(options.get("observer") is True for *_, options in self.process_calls))
+        self.write_publication("started.json", owner)
+
+    def test_two_valid_but_different_owner_publications_refuse_process_capture(self):
+        _, owner, _ = self.populate()
+        self.write_publication("started.json", {**owner, "supervisor_pid": self.OWNER_PID + 10})
+        observed = self.diagnose_data()["observation"]
+        self.assertFalse(observed["original_processes"]["available"])
+        self.assertTrue(all(options.get("observer") is True for *_, options in self.process_calls))
+
+    def test_incomplete_request_cannot_supply_an_owner_nonce(self):
+        request, _, _ = self.populate()
+        del request["request_digest"]
+        self.write_publication("request.json", request)
+        observed = self.diagnose_data()["observation"]
+        self.assertFalse(observed["original_processes"]["available"])
+        self.assertTrue(all(options.get("observer") is True for *_, options in self.process_calls))
+
+    def test_changed_bound_request_discards_collected_process_details(self):
+        self.populate()
+        reads = 0
+        def changing(original, path, limit, **options):
+            nonlocal reads
+            if path.name == "request.json":
+                reads += 1
+                if reads == 3:
+                    path.write_bytes(path.read_bytes().replace(b"secret-owner-value", b"secret-other-value"))
+            return original(path, limit, **options)
+        def process(pid, identity, uid, deadline_ns, **options):
+            return {"available": True, "pid": pid,
+                    "environment_names": {"names": ["DO_NOT_RETAIN_STALE_CONTEXT"], "count": 1}} \
+                if not options.get("observer") else {"available": True, "pid": pid}
+        observed = self.diagnose_data(ordinary=changing, process=process)["observation"]
+        self.assertFalse(observed["original_processes"]["available"])
+        for name in ("owner-intent.json", "started.json", "child.json"):
+            self.assertTrue(observed["files"][name]["initial_publication_binding_valid"])
+            self.assertFalse(observed["files"][name]["final_publication_binding_valid"])
+        self.assertNotIn("DO_NOT_RETAIN_STALE_CONTEXT", json.dumps(observed))
+        self.assertGreaterEqual(reads, 3)
+
+    def test_replaced_job_directory_discards_collected_process_details(self):
+        self.populate()
+        changed = False
+        def process(pid, identity, uid, deadline_ns, **options):
+            nonlocal changed
+            if not options.get("observer") and not changed:
+                changed = True
+                old = self.directory.with_name("retained-original")
+                self.directory.rename(old)
+                self.directory.mkdir(mode=0o700)
+                for path in old.iterdir():
+                    self.write_publication(path.name, path.read_bytes())
+            return {"available": True, "pid": pid,
+                    "environment_names": {"names": ["DO_NOT_RETAIN_REBOUND_CONTEXT"], "count": 1}} \
+                if not options.get("observer") else {"available": True, "pid": pid}
+        observed = self.diagnose_data(process=process)["observation"]
+        self.assertFalse(observed["original_processes"]["available"])
+        self.assertNotIn("DO_NOT_RETAIN_REBOUND_CONTEXT", json.dumps(observed))
+        self.assertTrue(changed)
+
+    def test_new_publications_keep_symlink_hardlink_and_mode_refusals(self):
+        _, owner, _ = self.populate()
+        path = self.directory / "owner-intent.json"
+        outside = self.root / "unrelated.json"
+        outside.write_bytes((json.dumps(owner) + "\n").encode())
+        outside.chmod(0o600)
+        for kind in ("symlink", "hardlink", "mode"):
+            with self.subTest(kind=kind):
+                path.unlink()
+                if kind == "symlink":
+                    path.symlink_to(outside)
+                elif kind == "hardlink":
+                    os.link(outside, path)
+                else:
+                    self.write_publication(path.name, owner)
+                    path.chmod(0o644)
+                observed = self.diagnose_data()["observation"]
+                self.assertFalse(observed["files"][path.name]["available"])
+                self.assertNotIn("identity_projection", observed["files"][path.name])
+                self.assertTrue(all(options.get("observer") is True for *_, options in self.process_calls))
+        self.assertEqual(outside.stat().st_nlink, 1)
+
+    def test_duplicate_json_and_invalid_native_receipt_keep_failure_without_raw_secrets(self):
+        self.populate()
+        secret = "secret-parser-input-value"
+        self.write_publication("owner-intent.json",
+            ('{"' + secret + '":0,"' + secret + '":1}').encode())
+        self.write_publication("native-exit.bin", b"secret-native-invalid")
+        observed = self.diagnose_data()["observation"]
+        for name in ("owner-intent.json", "native-exit.bin"):
+            self.assertFalse(observed["files"][name]["available"])
+            self.assertIn("sha256", observed["files"][name])
+        self.assertNotIn(secret, json.dumps(observed))
+        self.assertNotIn("secret-native-invalid", json.dumps(observed))
+        self.assertNotIn("receipt_projection", observed["files"]["native-exit.bin"])
+
+    def test_over_extent_receipt_is_not_retained_as_a_valid_prefix(self):
+        self.populate()
+        self.write_publication("native-exit.bin", b"HIASBR01" + b"\0" * 121)
+        observed = self.diagnose_data()["observation"]
+        row = observed["files"]["native-exit.bin"]
+        self.assertEqual(row["physical"]["bytes"], 129)
+        self.assertFalse(row["available"])
+        self.assertNotIn("sha256", row)
+        self.assertNotIn("receipt_projection", row)
+
+    def test_environment_has_names_and_counts_without_values_or_absence_inference(self):
+        self.populate()
+        observed = self.diagnose_data()["observation"]
+        declared = observed["files"]["request.json"]["declared_environment_names"]
+        self.assertEqual(declared["names"], ["LANG", "TOKEN"])
+        self.assertEqual(declared["count"], 2)
+        command = observed["observer_context"]["command_environment_names"]
+        self.assertEqual(command["names"], ["OBSERVER_TOKEN"])
+        self.assertNotIn("secret-", json.dumps(observed))
+        self.assertEqual(consumer.diagnostic_environment(None, present=False), {"present": False})
+        self.assertFalse(consumer.diagnostic_environment(None)["available"])
+        self.assertEqual(consumer.diagnostic_environment({})["count"], 0)
+        malformed = consumer.diagnostic_environment({"BAD\nsecret-key": "secret-value", "OK": "secret-value"})
+        self.assertEqual(malformed["names"], ["OK"])
+        self.assertEqual(malformed["omitted_names"], 1)
+        self.assertNotIn("secret", json.dumps(malformed))
+
+    def test_missing_live_supervisor_does_not_read_child_environment(self):
+        self.populate()
+        def process(pid, identity, uid, deadline_ns, **options):
+            return {"available": False, "pid": pid}
+        observed = self.diagnose_data(process=process)["observation"]
+        self.assertFalse(observed["original_processes"]["supervisor"]["available"])
+        self.assertFalse(observed["original_processes"]["child"]["attempted"])
+        self.assertNotIn(self.CHILD_PID, [row[0] for row in self.process_calls])
+
+    def test_absolute_deadline_exhaustion_stops_new_files_and_original_commands(self):
+        self.populate()
+        now, deadline = [1], 100
+        reads = []
+        def ordinary(original, path, limit, **options):
+            reads.append(path.name)
+            raw = original(path, limit, **options)
+            if path.name == "owner-intent.json":
+                now[0] = deadline
+            return raw
+        with mock.patch.object(consumer.time, "monotonic_ns", side_effect=lambda: now[0]):
+            observed = self.diagnose_data(ordinary=ordinary, deadline=deadline)["observation"]
+        self.assertNotIn("started.json", reads)
+        self.assertNotIn("child.json", reads)
+        self.assertTrue(all(row["attempted"] is False for row in observed["commands"].values()))
+        self.assertEqual(self.calls, [])
+        self.assertTrue(all(row[3] == deadline for row in self.process_calls))
+        self.assertFalse(observed["original_processes"]["available"])
+
+    def test_only_two_original_unit_commands_remain_and_never_request_environment_values(self):
+        self.populate()
+        self.diagnose_data()
+        self.assertEqual(len(self.calls), 2)
+        unit, journal = [row[0] for row in self.calls]
+        self.assertEqual(unit[:4], ["/usr/bin/systemctl", "--user", "show", "--no-pager"])
+        properties = next(arg for arg in unit if arg.startswith("--property=")).split("=", 1)[1].split(",")
+        self.assertTrue({"NoNewPrivileges", "CapabilityBoundingSet", "AmbientCapabilities"} <= set(properties))
+        self.assertNotIn("Environment", properties)
+        self.assertEqual(unit[-1], "hepta-runtime-job-original-1.service")
+        self.assertIn("--lines=64", journal)
+        self.assertIn("--unit=hepta-runtime-job-original-1.service", journal)
+        self.assertTrue(all(options["timeout"] <= 5 and options["diagnostic_limit"] == 65536
+                            for _, options in self.calls))
+
+
+    def test_same_bytes_new_publication_inode_cannot_rebind_process_context(self):
+        self.populate()
+        changed = False
+        def process(pid, identity, uid, deadline_ns, **options):
+            nonlocal changed
+            if not options.get("observer") and not changed:
+                changed = True
+                path = self.directory / "started.json"
+                raw = path.read_bytes()
+                path.rename(path.with_name("started.retained"))
+                self.write_publication(path.name, raw)
+            return {"available": True, "pid": pid}
+        observed = self.diagnose_data(process=process)["observation"]
+        self.assertFalse(observed["original_processes"]["available"])
+        for name in ("owner-intent.json", "started.json", "child.json"):
+            self.assertTrue(observed["files"][name]["initial_publication_binding_valid"])
+            self.assertFalse(observed["files"][name]["final_publication_binding_valid"])
+        self.assertTrue(changed)
+
+    def test_vanished_publication_keeps_initial_metadata_without_claiming_it_never_existed(self):
+        self.populate()
+        def disappearing(original, path, limit, **options):
+            if path.name == "started.json":
+                path.unlink()
+            return original(path, limit, **options)
+        observed = self.diagnose_data(ordinary=disappearing)["observation"]
+        row = observed["files"]["started.json"]
+        self.assertTrue(row["exists"])
+        self.assertTrue(row["vanished_during_capture"])
+        self.assertFalse(row["available"])
+        self.assertIn("physical", row)
+        self.assertFalse(observed["original_processes"]["available"])
+
+    def test_malformed_new_identity_fields_are_not_an_unrestricted_string_projection(self):
+        _, owner, _ = self.populate()
+        self.write_publication("owner-intent.json", {**owner,
+            "supervisor_uid": "secret-uid-value", "invocation_id": "secret-invocation-value",
+            "supervisor_identity": {"kind": "proc_start_ticks", "value": "secret-identity-value"}})
+        observed = self.diagnose_data()["observation"]
+        row = observed["files"]["owner-intent.json"]["identity_projection"]
+        for key in ("supervisor_uid", "invocation_id", "supervisor_identity"):
+            self.assertNotIn(key, row)
+        self.assertNotIn("secret-", json.dumps(observed))
+        self.assertFalse(observed["original_processes"]["available"])
+
+
+    def test_extra_owner_fields_never_turn_safe_projection_into_raw_secret_capture(self):
+        _, owner, _ = self.populate()
+        for name in ("owner-intent.json", "started.json"):
+            self.write_publication(name, {**owner, "env": {"TOKEN": "secret-extra-value"}})
+        observed = self.diagnose_data()["observation"]
+        for name in ("owner-intent.json", "started.json"):
+            self.assertFalse(observed["files"][name]["safe_complete_raw_retained"])
+            self.assertNotIn("safe_complete_raw_hex", observed["files"][name])
+        self.assertNotIn("secret-extra-value", json.dumps(observed))
+        self.assertNotIn("secret-extra-value".encode().hex(), json.dumps(observed))
+
+
+class OwnerProcessMetadataDataControls(unittest.TestCase):
+    """Only synthetic proc bytes and temporary data files, never a native child."""
+    PID, PPID = 987601, 987600
+    BOOT = "01234567-89ab-cdef-0123-456789abcdef"
+
+    def stat_bytes(self, *, tick=42, ppid=None):
+        fields = ["S", str(self.PPID if ppid is None else ppid)] + ["0"] * 17 + [str(tick)]
+        return (str(self.PID) + " (owner with ) parentheses) " + " ".join(fields) + "\n").encode()
+
+    def status_bytes(self, *, uid=None, nnp=1):
+        uid = os.geteuid() if uid is None else uid
+        return (f"Name:\tignored-secret-name\nPid:\t{self.PID}\nUid:\t{uid} {uid} {uid} {uid}\n"
+                "CapInh:\t0000000000000000\nCapPrm:\t0000000000000001\n"
+                "CapEff:\t0000000000000001\nCapBnd:\t000001ffffffffff\n"
+                f"CapAmb:\t0000000000000000\nNoNewPrivs:\t{nnp}\n").encode()
+
+    def observe(self, *, supplied=None, identity=None, parent_pid=None):
+        raw = {"boot": (self.BOOT + "\n").encode(), "stat": self.stat_bytes(),
+               "status": self.status_bytes(), "environ": b"TOKEN=secret-value\0LANG=C\0"}
+        raw.update(supplied or {})
+        calls, counts = [], {}
+        def read(directory_fd, name, limit, deadline_ns):
+            calls.append((directory_fd, name, limit, deadline_ns))
+            key = "boot" if name == "/proc/sys/kernel/random/boot_id" else name
+            count = counts.get(key, 0)
+            counts[key] = count + 1
+            value = raw[key]
+            if isinstance(value, Exception):
+                raise value
+            return value[count] if type(value) is list else value
+        info = SimpleNamespace(st_dev=1, st_ino=2)
+        with mock.patch.object(consumer.os, "open", return_value=31) as opened, \
+                mock.patch.object(consumer.os, "fstat", return_value=info), \
+                mock.patch.object(consumer.os, "close") as closed, \
+                mock.patch.object(consumer.Path, "resolve", autospec=True, side_effect=lambda path, **kw: path), \
+                mock.patch.object(consumer.Path, "lstat", return_value=info), \
+                mock.patch.object(consumer, "diagnostic_read_proc", side_effect=read):
+            result = consumer.diagnostic_process(self.PID,
+                self.BOOT + ":42" if identity is None else identity, os.geteuid(),
+                consumer.time.monotonic_ns() + 1000000000, parent_pid=parent_pid)
+        self.assertEqual(opened.call_count, 1)
+        closed.assert_called_once_with(31)
+        return result, calls
+
+    def test_bound_identity_uid_capabilities_and_environment_names_are_observed(self):
+        observed, calls = self.observe(parent_pid=self.PPID)
+        self.assertTrue(observed["available"])
+        self.assertEqual(observed["identity"], self.BOOT + ":42")
+        self.assertEqual(observed["status_before"]["Uid"], [os.geteuid()] * 4)
+        self.assertEqual(observed["status_after"]["NoNewPrivs"], 1)
+        self.assertEqual(observed["status_before"]["CapEff"], "0000000000000001")
+        self.assertEqual(observed["environment_names"]["names"], ["LANG", "TOKEN"])
+        self.assertNotIn("secret", json.dumps(observed))
+        self.assertFalse(observed["atomic_snapshot"])
+        self.assertEqual([name for _, name, _, _ in calls],
+                         ["/proc/sys/kernel/random/boot_id", "stat", "status", "environ", "stat", "status"])
+
+    def test_wrong_boot_ticks_uid_or_parent_never_reads_environment(self):
+        variants = [
+            {"identity": self.BOOT + ":43"},
+            {"supplied": {"boot": b"fedcba98-7654-3210-fedc-ba9876543210\n"}},
+            {"supplied": {"status": self.status_bytes(uid=os.geteuid() + 1)}},
+            {"parent_pid": self.PPID + 1},
+        ]
+        for options in variants:
+            with self.subTest(options=tuple(options)):
+                observed, calls = self.observe(**options)
+                self.assertFalse(observed["available"])
+                self.assertNotIn("environ", [name for _, name, _, _ in calls])
+                self.assertNotIn("environment_names", observed)
+
+    def test_final_pid_reuse_or_uid_change_discards_previously_read_environment_names(self):
+        variants = [{"stat": [self.stat_bytes(), self.stat_bytes(tick=99)]},
+                    {"status": [self.status_bytes(), self.status_bytes(uid=os.geteuid() + 1)]}]
+        for supplied in variants:
+            with self.subTest(field=tuple(supplied)):
+                observed, calls = self.observe(supplied=supplied)
+                self.assertFalse(observed["available"])
+                self.assertIn("environ", [name for _, name, _, _ in calls])
+                self.assertNotIn("TOKEN", json.dumps(observed))
+                self.assertNotIn("secret", json.dumps(observed))
+
+    def test_missing_or_duplicate_security_status_fields_are_not_fabricated(self):
+        for status in (self.status_bytes().replace(b"NoNewPrivs:\t1\n", b""),
+                       self.status_bytes() + b"Uid:\t0 0 0 0\n", self.status_bytes(nnp=2)):
+            with self.subTest(status_bytes=len(status)):
+                observed, calls = self.observe(supplied={"status": status})
+                self.assertFalse(observed["available"])
+                self.assertNotIn("environ", [name for _, name, _, _ in calls])
+
+    def test_failed_environment_read_cannot_disclose_exception_text_or_secret_values(self):
+        observed, _ = self.observe(supplied={"environ": PermissionError("secret-environment-value")})
+        self.assertFalse(observed["available"])
+        self.assertEqual(observed["error"]["type"], "PermissionError")
+        self.assertNotIn("secret", json.dumps(observed))
+
+    def test_incomplete_environment_and_duplicate_names_are_explicit(self):
+        rejected, _ = self.observe(supplied={"environ": b"TOKEN=secret-without-terminator"})
+        self.assertFalse(rejected["available"])
+        self.assertNotIn("secret", json.dumps(rejected))
+        accepted, _ = self.observe(supplied={"environ": b"TOKEN=secret-one\0TOKEN=secret-two\0"})
+        self.assertEqual(accepted["environment_names"]["count"], 2)
+        self.assertEqual(accepted["environment_names"]["names"], ["TOKEN"])
+
+    def test_bounded_reader_refuses_oversized_data_and_does_not_open_after_deadline(self):
+        with tempfile.TemporaryDirectory(prefix="hia-proc-data-control-") as temporary:
+            directory = Path(temporary)
+            path = directory / "status"
+            path.write_bytes(b"x" * 65)
+            fd = os.open(directory, os.O_RDONLY | os.O_DIRECTORY)
+            try:
+                with self.assertRaises(ValueError):
+                    consumer.diagnostic_read_proc(fd, "status", 64, consumer.time.monotonic_ns() + 1000000000)
+                with mock.patch.object(consumer.os, "open") as opened, self.assertRaises(TimeoutError):
+                    consumer.diagnostic_read_proc(fd, "status", 64, consumer.time.monotonic_ns() - 1)
+                opened.assert_not_called()
+            finally:
+                os.close(fd)
+
+
 if __name__ == "__main__":
     unittest.main()

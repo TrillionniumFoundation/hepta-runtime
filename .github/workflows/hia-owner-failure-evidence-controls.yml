@@ -1,0 +1,251 @@
+name: HIA owner failure evidence source controls
+
+on:
+  push:
+    branches:
+      - 'audit/hia-owner-evidence-controls-20261205-b97a4df5-v2'
+    paths:
+      - 'tests/hia_current_native_acceptance.py'
+      - 'tests/test_hia_current_native_acceptance.py'
+      - '.github/workflows/hia-owner-failure-evidence-controls.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: hia-owner-evidence-controls-${{ github.sha }}
+  cancel-in-progress: false
+
+jobs:
+  source-controls:
+    name: Original 50 and 26 diagnostic data controls
+    if: github.event_name == 'push' && github.ref == 'refs/heads/audit/hia-owner-evidence-controls-20261205-b97a4df5-v2'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    env:
+      PYTHONDONTWRITEBYTECODE: '1'
+      EXPECTED_HEAD: ${{ github.sha }}
+    steps:
+      - name: Checkout only the exact source control inputs
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 2
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /tests/hia_current_native_acceptance.py
+            /tests/test_hia_current_native_acceptance.py
+            /tests/hia_installed_public_jobs_integration.py
+            /.github/workflows/hia-owner-failure-evidence-controls.yml
+
+      - name: Select the original qualification Python version
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: '3.12.14'
+
+      - name: Bind exact base, three-path change and unchanged original controls
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 022
+          export CONTROL_OUTPUT="$RUNNER_TEMP/hia-owner-evidence-controls"
+          export CONTROL_TMP="$RUNNER_TEMP/hia-owner-evidence-control-tmp"
+          printf 'CONTROL_OUTPUT=%s\nCONTROL_TMP=%s\n' "$CONTROL_OUTPUT" "$CONTROL_TMP" >> "$GITHUB_ENV"
+          python -I -B - <<'PY'
+          import ast
+          import hashlib
+          import json
+          import os
+          from pathlib import Path
+          import re
+          import stat
+          import subprocess
+          import sys
+          
+          BASE = "6ed1d5d18417efc51512a98f1b23ae02999072cf"
+          BASE_TREE = "251b9d1bab0199df0381b63aa8acccfb799281bc"
+          WORKFLOW = ".github/workflows/hia-owner-failure-evidence-controls.yml"
+          SOURCE = "tests/hia_current_native_acceptance.py"
+          TESTS = "tests/test_hia_current_native_acceptance.py"
+          PUBLIC = "tests/hia_installed_public_jobs_integration.py"
+          EXPECTED = {
+              SOURCE: (85786, "e2fdc06dec83f78975450abd4a7a40ec2e7d79755d582e7da2eca5f7401ef0f4", "f21d11ccea03a13759ce03812b4bdb64bb777a44"),
+              TESTS: (71052, "5af4a1e4b798c30a058c01ca85a81f8362b36b75770d4e4ed3a872a6a9c45b88", "0a4f8ec87463beeae5b4d7e4a4af4488e1cc1fd7"),
+              PUBLIC: (47169, "bdbe61b7f7a5c427d0cef140582a9e6c04b857031909d3086d4fe6757301abec", "75923cb00c543307dc090f1e620f9069ee984e0c"),
+          }
+          ORIGINAL = {
+              SOURCE: (65947, "692ba9b42991218845b2de99bcdde8f31b841a46f48134552272ba82ef4321f1", "72d13aaaf39a3ade11cacdd4adcfb631c9a90aa6"),
+              TESTS: (43504, "cab009ee4b44014f7b0cbc839feaac73a1722929951fb951f7f5507bce29623c", "7987cb5956ce2c031fb4083b0246cfdf5f951e42"),
+          }
+          CLASSES = {
+              "AdmissionControls": 9, "OwnedControlTests": 4,
+              "OriginalFailureEvidenceControls": 13, "PreTeardownCleanupControls": 4,
+              "NativeTerminalProjectionControls": 12, "NativeProjectionCaptureControls": 5,
+              "NativeSealedInputControls": 3, "OwnerPublicationMetadataControls": 19,
+              "OwnerProcessMetadataDataControls": 7,
+          }
+          root = Path.cwd().resolve()
+          output = Path(os.environ["CONTROL_OUTPUT"])
+          output.mkdir(mode=0o700)
+          Path(os.environ["CONTROL_TMP"]).mkdir(mode=0o700)
+          report = {"schema": "hepta.audit.owner-failure-evidence.source-preflight.v1",
+                    "scope": "SOURCE_CONTROLS_ONLY", "passed": False,
+                    "product_qualified": False, "base": BASE, "expected_tests": 76,
+                    "original_tests": 50, "added_data_tests": 26,
+                    "native_product_invocations_planned": 0, "business_requests_planned": 0}
+          def git(*arguments):
+              return subprocess.check_output(["git", *arguments], cwd=root)
+          def stamp(info):
+              return (info.st_dev, info.st_ino, info.st_mode, info.st_nlink,
+                      info.st_uid, info.st_gid, info.st_size, info.st_mtime_ns, info.st_ctime_ns)
+          def pin(raw):
+              return {"bytes": len(raw), "sha256": hashlib.sha256(raw).hexdigest(),
+                      "git_blob": hashlib.sha1(b"blob " + str(len(raw)).encode() + b"\0" + raw).hexdigest()}
+          try:
+              assert sys.version_info[:3] == (3, 12, 14) and sys.platform == "linux"
+              head = git("rev-parse", "HEAD").decode().strip()
+              assert re.fullmatch(r"[0-9a-f]{40}", head) and head == os.environ["EXPECTED_HEAD"]
+              assert git("show", "-s", "--format=%P", "HEAD").decode().strip() == BASE
+              assert git("rev-parse", BASE + "^{tree}").decode().strip() == BASE_TREE
+              changed = sorted(filter(None, git("diff-tree", "--no-commit-id", "--name-only", "-r", "HEAD").decode().splitlines()))
+              assert changed == sorted([SOURCE, TESTS, WORKFLOW]), changed
+              assert not git("status", "--porcelain", "--untracked-files=no")
+              report.update(head=head, tree=git("rev-parse", "HEAD^{tree}").decode().strip(),
+                            base_tree=BASE_TREE, changed_paths=changed, source_files={})
+              contents = {}
+              for relative in [SOURCE, TESTS, PUBLIC, WORKFLOW]:
+                  path = root / relative
+                  info = path.lstat()
+                  assert stat.S_ISREG(info.st_mode) and stat.S_IMODE(info.st_mode) == 0o644
+                  assert info.st_nlink == 1 and info.st_uid == os.geteuid()
+                  raw = path.read_bytes()
+                  assert stamp(path.lstat()) == stamp(info)
+                  item = pin(raw)
+                  git_entry = git("ls-tree", "HEAD", "--", relative).decode().strip().split()
+                  assert git_entry == ["100644", "blob", item["git_blob"], relative]
+                  if relative in EXPECTED:
+                      assert tuple(item[key] for key in ("bytes", "sha256", "git_blob")) == EXPECTED[relative]
+                      ast.parse(raw, filename=relative)
+                  contents[relative] = raw
+                  report["source_files"][relative] = {**item, "mode": 0o644}
+              originals = {}
+              for relative, expected in ORIGINAL.items():
+                  raw = git("show", BASE + ":" + relative)
+                  assert tuple(pin(raw)[key] for key in ("bytes", "sha256", "git_blob")) == expected
+                  originals[relative] = raw
+              old, new = originals[SOURCE], contents[SOURCE]
+              old_start = old.index(b"def original_owner_diagnostics(")
+              new_start = new.index(b"def diagnostic_error(")
+              tail = b"\ndef validate_default_report("
+              assert old[:old_start] == new[:new_start]
+              assert old[old.index(tail, old_start):] == new[new.index(tail, new_start):]
+              old_tests, new_tests = originals[TESTS], contents[TESTS]
+              main = b'\n\nif __name__ == "__main__":\n    unittest.main()\n'
+              assert old_tests.endswith(main) and new_tests.endswith(main)
+              assert new_tests[:len(old_tests) - len(main)] == old_tests[:-len(main)]
+              tree = ast.parse(new_tests, filename=TESTS)
+              counts = {node.name: sum(isinstance(child, (ast.FunctionDef, ast.AsyncFunctionDef))
+                                     and child.name.startswith("test_") for child in node.body)
+                        for node in tree.body if isinstance(node, ast.ClassDef)}
+              assert counts == CLASSES, counts
+              assert sum(counts.values()) == 76
+              assert len(re.findall(rb"^    def test_", old_tests, re.MULTILINE)) == 50
+              report.update(passed=True, unchanged_original_prefix_and_main=True,
+                            production_outside_collector_and_new_helpers_unchanged=True,
+                            test_class_counts=counts,
+                            ordinary_python_child_fixture_tests=9,
+                            generated_image_fixture_execution=False,
+                            controls_executed_at_preflight=False)
+          finally:
+              (output / "source-preflight.json").write_text(json.dumps(report, sort_keys=True, indent=2) + "\n")
+          print(json.dumps({"scope": report["scope"], "passed": report["passed"], "head": report.get("head")}))
+          PY
+
+      - name: Run all original and added controls once
+        shell: bash
+        env:
+          TMPDIR: ${{ runner.temp }}/hia-owner-evidence-control-tmp
+        run: |
+          set -euo pipefail
+          umask 022
+          # Nine original controls execute ordinary Python fixture children.
+          # Native images, owner services, SSH and product entry points are not run.
+          set +e
+          python -I -B tests/test_hia_current_native_acceptance.py -v \
+            >"$CONTROL_OUTPUT/controls.stdout" 2>"$CONTROL_OUTPUT/controls.stderr"
+          code=$?
+          set -e
+          CONTROL_EXIT_CODE="$code" python -I -B - <<'PY'
+          import hashlib
+          import json
+          import os
+          from pathlib import Path
+          import re
+          import stat
+          import subprocess
+          import sys
+          
+          root = Path.cwd().resolve()
+          output = Path(os.environ["CONTROL_OUTPUT"])
+          before = json.loads((output / "source-preflight.json").read_bytes())
+          stdout = (output / "controls.stdout").read_bytes()
+          stderr = (output / "controls.stderr").read_bytes()
+          exit_code = int(os.environ["CONTROL_EXIT_CODE"])
+          def stamp(info):
+              return (info.st_dev, info.st_ino, info.st_mode, info.st_nlink,
+                      info.st_uid, info.st_gid, info.st_size, info.st_mtime_ns, info.st_ctime_ns)
+          def pin(raw):
+              return {"bytes": len(raw), "sha256": hashlib.sha256(raw).hexdigest(),
+                      "git_blob": hashlib.sha1(b"blob " + str(len(raw)).encode() + b"\0" + raw).hexdigest()}
+          report = {
+              "schema": "hepta.audit.owner-failure-evidence.source-controls.v1",
+              "scope": "SOURCE_CONTROLS_ONLY", "passed": False,
+              "head": before["head"], "tree": before["tree"], "base": before["base"],
+              "command": [sys.executable, "-I", "-B", "tests/test_hia_current_native_acceptance.py", "-v"],
+              "exit_code": exit_code, "original_tests": 50, "added_data_tests": 26,
+              "expected_tests": 76, "ordinary_python_child_fixture_tests": 9,
+              "stdout": pin(stdout), "stderr": pin(stderr),
+              "native_product_invocations_planned": 0, "business_requests_planned": 0,
+              "execution_trace_collected": False, "product_qualified": False,
+              "original_job_status": "NOT_OBSERVED_OR_REINTERPRETED",
+              "no_whole_runtime_or_native_qualification": True,
+          }
+          try:
+              counts = re.findall(rb"^Ran ([0-9]+) tests in [0-9.]+s$", stderr, re.MULTILINE)
+              report["unittest_reported_counts"] = [int(value) for value in counts]
+              assert exit_code == 0, exit_code
+              assert counts == [b"76"], counts
+              assert stderr.endswith(b"\nOK\n"), "failures, skips or incomplete unittest summary"
+              assert not re.search(rb"\.\.\. (?:skipped|expected failure|unexpected success)", stderr)
+              for relative, expected in before["source_files"].items():
+                  path = root / relative
+                  info = path.lstat()
+                  assert stat.S_ISREG(info.st_mode) and stat.S_IMODE(info.st_mode) == expected["mode"]
+                  assert info.st_nlink == 1 and info.st_uid == os.geteuid()
+                  raw = path.read_bytes()
+                  assert stamp(path.lstat()) == stamp(info)
+                  assert pin(raw) == {key: expected[key] for key in ("bytes", "sha256", "git_blob")}
+              def git(*arguments):
+                  return subprocess.check_output(["git", *arguments], cwd=root).decode().strip()
+              assert git("rev-parse", "HEAD") == before["head"]
+              assert git("rev-parse", "HEAD^{tree}") == before["tree"]
+              assert git("show", "-s", "--format=%P", "HEAD") == before["base"]
+              assert not git("status", "--porcelain", "--untracked-files=no")
+              report.update(passed=True, complete_original_streams=True, terminal_source_bytes_unchanged=True)
+          finally:
+              (output / "result.json").write_text(json.dumps(report, sort_keys=True, indent=2) + "\n")
+          print(json.dumps({key: report[key] for key in ("scope", "passed", "exit_code", "head")}))
+          PY
+
+      - name: Retain complete source identity and original control streams
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: hia-owner-evidence-source-controls-${{ github.sha }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/hia-owner-evidence-controls/
+          if-no-files-found: error
+          include-hidden-files: true
+          compression-level: 6
+          overwrite: false
+          retention-days: 14

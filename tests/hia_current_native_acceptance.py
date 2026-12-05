@@ -463,6 +463,234 @@ def capture_recorded(command, output, label, *, retain, **options):
             caught.add_note("original control record could not be retained: " + str(exc))
 
 
+def diagnostic_error(stage, error):
+    """Do not copy parser input, environment values or arbitrary exception text."""
+    result = {"stage": stage, "type": type(error).__name__}
+    if isinstance(error, OSError) and type(error.errno) is int:
+        result["errno"] = error.errno
+    return result
+
+
+def diagnostic_budget(deadline_ns):
+    if time.monotonic_ns() >= deadline_ns:
+        raise TimeoutError("original diagnostic deadline exhausted")
+
+
+def diagnostic_physical(info):
+    return {"device": info.st_dev, "inode": info.st_ino, "uid": info.st_uid,
+            "gid": info.st_gid, "type": stat.S_IFMT(info.st_mode),
+            "mode": stat.S_IMODE(info.st_mode), "links": info.st_nlink,
+            "bytes": info.st_size, "mtime_ns": info.st_mtime_ns, "ctime_ns": info.st_ctime_ns}
+
+
+def diagnostic_parents(directory, deadline_ns):
+    result = {}
+    for name, path in (("owner_state", directory.parent.parent),
+                       ("jobs", directory.parent), ("job", directory)):
+        try:
+            diagnostic_budget(deadline_ns)
+            info = path.lstat()
+            result[name] = {"path": str(path), "exists": True, **diagnostic_physical(info),
+                            "canonical": not stat.S_ISLNK(info.st_mode)
+                            and path.parent.resolve(strict=True) == path.parent}
+        except FileNotFoundError:
+            result[name] = {"path": str(path), "exists": False}
+        except Exception as exc:
+            result[name] = {"path": str(path), "available": False,
+                            "error": diagnostic_error("parent-metadata", exc)}
+    return result
+
+
+def diagnostic_environment(value, *, present=True):
+    """Only names and counts; absence is not an observed empty environment."""
+    if not present:
+        return {"present": False}
+    if type(value) is not dict or len(value) > 4096:
+        return {"present": True, "available": False}
+    names = [name for name in value if type(name) is str
+             and re.fullmatch(r"[A-Za-z_][A-Za-z0-9_.-]{0,255}", name)]
+    return {"present": True, "available": True, "count": len(value),
+            "names": sorted(names), "omitted_names": len(value) - len(names)}
+
+
+def diagnostic_read_proc(directory_fd, name, limit, deadline_ns):
+    """Read a bounded proc file through a held directory, never an executable."""
+    diagnostic_budget(deadline_ns)
+    fd = os.open(name, os.O_RDONLY | os.O_NOFOLLOW | os.O_CLOEXEC | os.O_NONBLOCK,
+                 dir_fd=directory_fd)
+    try:
+        before = os.fstat(fd)
+        require(stat.S_ISREG(before.st_mode), "diagnostic proc member is not regular")
+        parts, size = [], 0
+        while True:
+            diagnostic_budget(deadline_ns)
+            part = os.read(fd, min(4096, limit + 1 - size))
+            if not part:
+                break
+            parts.append(part)
+            size += len(part)
+            require(size <= limit, "diagnostic proc member exceeds its bound")
+        after = os.fstat(fd)
+        require((before.st_dev, before.st_ino, before.st_mode, before.st_uid, before.st_gid)
+                == (after.st_dev, after.st_ino, after.st_mode, after.st_uid, after.st_gid),
+                "diagnostic proc member identity changed")
+        diagnostic_budget(deadline_ns)
+        return b"".join(parts)
+    finally:
+        os.close(fd)
+
+
+def diagnostic_proc_identity(raw, pid, boot):
+    # The comm field can contain spaces and parentheses; field 22 follows the last ") ".
+    end = raw.rfind(b") ")
+    require(end >= 0 and raw.split(b" ", 1)[0] == str(pid).encode(),
+            "diagnostic stat PID differs")
+    fields = raw[end + 2:].split()
+    require(len(fields) >= 20 and re.fullmatch(rb"[1-9][0-9]{0,19}", fields[19])
+            and re.fullmatch(rb"[0-9]{1,10}", fields[1]), "diagnostic stat identity is absent")
+    return boot + ":" + fields[19].decode("ascii"), int(fields[1])
+
+
+def diagnostic_proc_status(raw, pid):
+    wanted = {"Pid", "Uid", "CapInh", "CapPrm", "CapEff", "CapBnd", "CapAmb", "NoNewPrivs"}
+    fields = {}
+    for line in raw.splitlines():
+        key, separator, value = line.partition(b":")
+        name = key.decode("ascii", errors="replace")
+        if separator and name in wanted:
+            require(name not in fields, "diagnostic status repeats a field")
+            fields[name] = value.strip()
+    require(set(fields) == wanted and fields["Pid"] == str(pid).encode(),
+            "diagnostic status fields or PID differ")
+    uid = fields["Uid"].split()
+    require(len(uid) == 4 and all(re.fullmatch(rb"[0-9]{1,10}", value) for value in uid),
+            "diagnostic status UID vector differs")
+    require(fields["NoNewPrivs"] in {b"0", b"1"}, "diagnostic NoNewPrivs is invalid")
+    result = {"Pid": pid, "Uid": list(map(int, uid)), "NoNewPrivs": int(fields["NoNewPrivs"])}
+    for name in ("CapInh", "CapPrm", "CapEff", "CapBnd", "CapAmb"):
+        require(re.fullmatch(rb"[0-9a-fA-F]{1,16}", fields[name]) is not None,
+                "diagnostic capability mask is invalid")
+        result[name] = fields[name].decode("ascii").lower()
+    return result
+
+
+def diagnostic_process(pid, identity, uid, deadline_ns, *, parent_pid=None, observer=False):
+    """Observe only this process or a publication-bound original owner/child."""
+    require(type(pid) is int and 0 < pid <= 2147483647 and type(uid) is int,
+            "invalid diagnostic process identity")
+    require((observer and pid == os.getpid() and identity is None)
+            or (not observer and type(identity) is str
+                and re.fullmatch(r"[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}:[1-9][0-9]{0,19}", identity)),
+            "diagnostic process has no complete original identity")
+    stage, proc_fd = "open-original-process", None
+    try:
+        diagnostic_budget(deadline_ns)
+        path = Path("/proc") / str(pid)
+        require(path.parent.resolve(strict=True) == path.parent,
+                "diagnostic proc root is not canonical")
+        proc_fd = os.open(path, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW | os.O_CLOEXEC)
+        physical = os.fstat(proc_fd)
+        stage = "initial-identity"
+        boot = diagnostic_read_proc(None, "/proc/sys/kernel/random/boot_id", 64, deadline_ns).strip()
+        require(re.fullmatch(rb"[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}", boot) is not None,
+                "diagnostic boot identity is invalid")
+        observed, ppid = diagnostic_proc_identity(
+            diagnostic_read_proc(proc_fd, "stat", 65536, deadline_ns), pid, boot.decode("ascii"))
+        require(observer or observed == identity, "diagnostic process start identity differs")
+        require(parent_pid is None or ppid == parent_pid, "diagnostic child parent differs")
+        stage = "initial-uid"
+        status = diagnostic_proc_status(diagnostic_read_proc(proc_fd, "status", 65536, deadline_ns), pid)
+        require(status["Uid"][1] == uid and (observer or status["Uid"] == [uid] * 4),
+                "diagnostic process UID differs")
+        environment = None
+        if not observer:
+            stage = "environment-names"
+            raw = diagnostic_read_proc(proc_fd, "environ", 131072, deadline_ns)
+            require(not raw or raw.endswith(b"\0"), "diagnostic environment is incomplete")
+            entries = raw[:-1].split(b"\0") if raw else []
+            require(len(entries) <= 4096 and all(b"=" in item for item in entries),
+                    "diagnostic environment records are invalid")
+            names = [item.split(b"=", 1)[0].decode("ascii", errors="replace") for item in entries]
+            selected = [name for name in names if re.fullmatch(r"[A-Za-z_][A-Za-z0-9_.-]{0,255}", name)]
+            environment = {"available": True, "count": len(entries), "names": sorted(set(selected)),
+                           "omitted_names": len(names) - len(selected)}
+            # Never hash, serialize or retain the raw environment or its values.
+            del raw, entries
+        stage = "final-identity-and-uid"
+        final_identity, final_ppid = diagnostic_proc_identity(
+            diagnostic_read_proc(proc_fd, "stat", 65536, deadline_ns), pid, boot.decode("ascii"))
+        final_status = diagnostic_proc_status(
+            diagnostic_read_proc(proc_fd, "status", 65536, deadline_ns), pid)
+        final_physical = os.fstat(proc_fd)
+        current = path.lstat()
+        require(final_identity == observed and final_ppid == ppid
+                and final_status["Uid"] == status["Uid"]
+                and (physical.st_dev, physical.st_ino) == (final_physical.st_dev, final_physical.st_ino)
+                == (current.st_dev, current.st_ino), "diagnostic process changed during capture")
+        diagnostic_budget(deadline_ns)
+        result = {"available": True, "pid": pid, "identity": observed, "parent_pid": ppid,
+                  "atomic_snapshot": False, "status_before": status, "status_after": final_status}
+        if environment is not None:
+            result["environment_names"] = environment
+        return result
+    except Exception as exc:
+        return {"available": False, "pid": pid, "error": diagnostic_error(stage, exc)}
+    finally:
+        if proc_fd is not None:
+            os.close(proc_fd)
+
+
+def diagnostic_owner_bindings(values, files, query):
+    request = values.get("request.json")
+    require(type(request) is dict and all(request.get(key) == value for key, value in query.items()),
+            "diagnostic request does not match the original query")
+    nonce = request.get("launch_nonce")
+    require(type(nonce) is str and re.fullmatch(r"[0-9a-f]{32}", nonce),
+            "diagnostic request nonce is absent")
+    owners = []
+    names = ["request.json"]
+    for name in ("owner-intent.json", "started.json"):
+        if files.get(name, {}).get("exists") is False:
+            continue
+        value = values.get(name)
+        require(type(value) is dict and value.get("job_id") == query["job_id"]
+                and value.get("launch_nonce") == nonce
+                and type(value.get("supervisor_pid")) is int
+                and 0 < value["supervisor_pid"] <= 2147483647
+                and type(value.get("supervisor_uid")) is int
+                and value["supervisor_uid"] == os.geteuid(),
+                "diagnostic owner publication binding differs")
+        identity = value.get("supervisor_identity")
+        require(type(identity) is dict and set(identity) == {"kind", "value"}
+                and identity["kind"] == "proc_start_ticks" and type(identity["value"]) is str
+                and re.fullmatch(r"[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}:[1-9][0-9]{0,19}", identity["value"]),
+                "diagnostic owner start identity is absent")
+        invocation = value.get("invocation_id")
+        require("invocation_id" in value and (invocation is None or (type(invocation) is str
+                and re.fullmatch(r"[0-9a-f]{32}", invocation))),
+                "diagnostic owner invocation identity is invalid")
+        owners.append({"pid": value["supervisor_pid"], "uid": value["supervisor_uid"],
+                       "identity": identity["value"], "invocation_id": invocation})
+        names.append(name)
+    require(owners and all(value == owners[0] for value in owners),
+            "diagnostic owner publications are missing or disagree")
+    result = {"supervisor": owners[0], "publication_names": names}
+    if files.get("child.json", {}).get("exists") is not False:
+        value = values.get("child.json")
+        require(type(value) is dict and type(value.get("pid")) is int
+                and 0 < value["pid"] <= 2147483647
+                and value["pid"] != owners[0]["pid"], "diagnostic child PID differs")
+        identity = value.get("identity")
+        require(type(identity) is dict and set(identity) == {"kind", "value"}
+                and identity["kind"] == "proc_start_ticks" and type(identity["value"]) is str
+                and re.fullmatch(r"[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}:[1-9][0-9]{0,19}", identity["value"]),
+                "diagnostic child start identity is absent")
+        result["child"] = {"pid": value["pid"], "uid": owners[0]["uid"],
+                           "identity": identity["value"], "parent_pid": owners[0]["pid"]}
+        names.append("child.json")
+    return result
+
+
 def original_owner_diagnostics(record, config, installation, target, *, public, output, cwd, env,
                                deadline_ns):
     """Observe one admitted campaign job before teardown, without granting authority."""
@@ -473,9 +701,13 @@ def original_owner_diagnostics(record, config, installation, target, *, public, 
               "observed_unix_ns": time.time_ns(), "atomic_snapshot": False,
               "execution_or_terminal_authority": False, "original_job_mutated": False,
               "journal_scope": "last 64 entries of this exact original user unit; not a complete journal",
+              "unit_security_scope": "configured unit properties; not a departed process measurement",
               "files": {}, "commands": {}}
     directory = Path(query["job_dir"])
+    result["parents_before"] = diagnostic_parents(directory, deadline_ns)
+    values, originals = {}, {}
     try:
+        diagnostic_budget(deadline_ns)
         before = directory.lstat()
         require(directory.resolve(strict=True) == directory and stat.S_ISDIR(before.st_mode)
                 and before.st_uid == os.geteuid(), "original job directory is not canonical and owned")
@@ -485,32 +717,138 @@ def original_owner_diagnostics(record, config, installation, target, *, public, 
             "process_identity_kind", "process_identity", "systemd_invocation_id", "exit_code",
             "timed_out", "cancelled", "at_unix_ms", "terminal_publication_protocol",
             "output_complete", "output_durable", "exit_sha256", "exit_bytes"}
-        for name in ("request.json", "launch.json", "exit.json", "exit.witness.json"):
+        members = (("request.json", 4 << 20), ("launch.json", 4 << 20),
+                   ("exit.json", 4 << 20), ("exit.witness.json", 4 << 20),
+                   ("owner-intent.json", 16384), ("started.json", 16384),
+                   ("child.json", 16384), ("native-exit.bin", 128))
+        limits = dict(members)
+        for name, limit in members:
             try:
-                raw = public.ordinary(directory / name, 4 << 20, mode=0o600)
-                result["files"][name] = {"exists": True, **pin(raw)}
+                diagnostic_budget(deadline_ns)
+                physical = (directory / name).lstat()
+                result["files"][name] = {"exists": True, "physical": diagnostic_physical(physical)}
+                raw = public.ordinary(directory / name, limit, mode=0o600)
+                result["files"][name].update(pin(raw))
+                diagnostic_budget(deadline_ns)
+                require(diagnostic_physical(physical) == diagnostic_physical((directory / name).lstat()),
+                        "original publication metadata changed")
+                if name == "native-exit.bin":
+                    require(len(raw) == 128 and raw[:8] == b"HIASBR01",
+                            "original native receipt has an unknown layout")
+                    names = ("exit_code", "stop_reason", "wait_status", "pid",
+                             "stdout_seen", "stdout_stored", "stderr_seen", "stderr_stored",
+                             "stdout_truncated", "stderr_truncated", "exec_errno",
+                             "output_complete", "output_durable", "elapsed_ns", "reaped")
+                    numbers = list(struct.unpack("<15Q", raw[8:]))
+                    numbers[0] = struct.unpack_from("<q", raw, 8)[0]
+                    result["files"][name]["receipt_projection"] = {
+                        "layout": "HIASBR01", "raw_hex": raw.hex(), "fields": dict(zip(names, numbers)),
+                        "execution_or_terminal_authority": False}
+                    continue
                 value = read_json(raw)
                 require(type(value) is dict, "original publication is not a JSON object")
-                result["files"][name]["identity_projection"] = {
-                    key: item for key, item in value.items()
-                        if key in safe_fields and (item is None or type(item) in (bool, int)
-                            or (type(item) is str and len(item) <= 256))}
-            except FileNotFoundError:
-                result["files"][name] = {"exists": False}
+                projection = {key: item for key, item in value.items()
+                    if key in safe_fields and (item is None or type(item) in (bool, int)
+                        or (type(item) is str and len(item) <= 256))}
+                for key in ("supervisor_pid", "supervisor_uid"):
+                    if type(value.get(key)) is int and 0 <= value[key] <= 4294967295:
+                        projection[key] = value[key]
+                invocation = value.get("invocation_id")
+                if "invocation_id" in value and (invocation is None or (type(invocation) is str
+                        and re.fullmatch(r"[0-9a-f]{32}", invocation))):
+                    projection["invocation_id"] = invocation
+                for key in ("supervisor_identity", "identity"):
+                    item = value.get(key)
+                    if (type(item) is dict and set(item) == {"kind", "value"}
+                            and item["kind"] == "proc_start_ticks" and type(item["value"]) is str
+                            and re.fullmatch(r"[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}:[1-9][0-9]{0,19}",
+                                             item["value"])):
+                        projection[key] = dict(item)
+                result["files"][name]["identity_projection"] = projection
+                if name == "request.json":
+                    result["files"][name]["declared_environment_names"] = diagnostic_environment(
+                        value.get("env"), present="env" in value)
+                values[name], originals[name] = value, raw
+            except FileNotFoundError as exc:
+                if name in result["files"]:
+                    result["files"][name].update({"available": False, "vanished_during_capture": True,
+                        "error": diagnostic_error("publication", exc)})
+                else:
+                    result["files"][name] = {"exists": False}
             except Exception as exc:
                 result["files"].setdefault(name, {}).update({"available": False,
-                    "error": {"type": type(exc).__name__, "message": str(exc)}})
+                    "error": diagnostic_error("publication", exc)})
         after = directory.lstat()
         result["directory"]["same_inode_after_files"] = (before.st_dev, before.st_ino) == (after.st_dev, after.st_ino)
-    except FileNotFoundError:
-        result["directory"] = {"exists": False}
+        result["parents_after_files"] = diagnostic_parents(directory, deadline_ns)
+        try:
+            binding = diagnostic_owner_bindings(values, result["files"], query)
+            def stable_publications():
+                for name in binding["publication_names"]:
+                    diagnostic_budget(deadline_ns)
+                    require(public.ordinary(directory / name, limits[name], mode=0o600) == originals[name]
+                            and diagnostic_physical((directory / name).lstat()) == result["files"][name]["physical"],
+                            "bound original publication changed")
+                current = diagnostic_parents(directory, deadline_ns)
+                result.setdefault("parent_binding_readbacks", []).append(current)
+                identity_fields = ("device", "inode", "uid", "gid", "type", "mode", "canonical")
+                for name, prior in result["parents_before"].items():
+                    require(prior.get("exists") is True and prior.get("canonical") is True
+                            and all(current[name].get(key) == prior.get(key) for key in identity_fields),
+                            "original parent identity changed")
+            stable_publications()
+            safe_owner_fields = {"at_unix_ms", "invocation_id", "job_id", "launch_nonce",
+                                 "supervisor_identity", "supervisor_pid", "supervisor_uid"}
+            for name in binding["publication_names"]:
+                if name == "request.json":
+                    continue
+                value = values[name]
+                safe_complete = ((name == "child.json" and set(value) == {"pid", "identity"})
+                    or (name in {"owner-intent.json", "started.json"} and set(value) == safe_owner_fields
+                        and type(value["at_unix_ms"]) is int and 0 <= value["at_unix_ms"] < 1 << 64))
+                if safe_complete:
+                    result["files"][name].update({"safe_complete_raw_hex": originals[name].hex(),
+                        "initial_publication_binding_valid": True,
+                        "final_publication_binding_valid": False})
+                else:
+                    result["files"][name]["safe_complete_raw_retained"] = False
+            owner = binding["supervisor"]
+            observed = {"binding": {"job_id": query["job_id"], "unit": query["unit"],
+                        "request_digest": query["request_digest"],
+                        "launch_nonce": values["request.json"]["launch_nonce"], **owner},
+                        "supervisor": diagnostic_process(owner["pid"], owner["identity"], owner["uid"],
+                                                          deadline_ns)}
+            child = binding.get("child")
+            if child is not None:
+                if observed["supervisor"]["available"]:
+                    observed["child"] = diagnostic_process(child["pid"], child["identity"], child["uid"],
+                        deadline_ns, parent_pid=child["parent_pid"])
+                else:
+                    observed["child"] = {"attempted": False, "reason": "original live supervisor is unconfirmed"}
+            stable_publications()
+            for name in binding["publication_names"]:
+                if "safe_complete_raw_hex" in result["files"][name]:
+                    result["files"][name]["final_publication_binding_valid"] = True
+            result["original_processes"] = observed
+        except Exception as exc:
+            result["original_processes"] = {"available": False,
+                "error": diagnostic_error("original-process-binding", exc)}
+    except FileNotFoundError as exc:
+        if "directory" in result:
+            result["directory"].update({"available": False, "vanished_during_capture": True,
+                "error": diagnostic_error("job-directory", exc)})
+        else:
+            result["directory"] = {"exists": False}
     except Exception as exc:
-        result["directory"] = {"available": False,
-            "error": {"type": type(exc).__name__, "message": str(exc)}}
+        result["directory"] = {"available": False, "error": diagnostic_error("job-directory", exc)}
+    result["observer_context"] = {
+        "scope": "this acceptance observer; not the original owner or its executed environment",
+        "process": diagnostic_process(os.getpid(), None, os.geteuid(), deadline_ns, observer=True),
+        "command_environment_names": diagnostic_environment(env)}
     unit = query["unit"] + ".service"
     commands = (
         ("unit", ["/usr/bin/systemctl", "--user", "show", "--no-pager",
-            "--property=LoadState,ActiveState,SubState,Result,ExecMainPID,ExecMainCode,ExecMainStatus,InvocationID,StatusErrno",
+            "--property=LoadState,ActiveState,SubState,Result,ExecMainPID,ExecMainCode,ExecMainStatus,InvocationID,StatusErrno,User,Group,NoNewPrivileges,CapabilityBoundingSet,AmbientCapabilities,ControlGroup",
             unit]),
         ("journal", ["/usr/bin/journalctl", "--user", "--no-pager", "--unit=" + unit,
             "--lines=64", "--output=json",
@@ -526,8 +864,7 @@ def original_owner_diagnostics(record, config, installation, target, *, public, 
                 retain=lambda row, name=name: result["commands"].update({name: row}),
                 cwd=cwd, env=env, timeout=min(5, remaining), diagnostic_limit=65536)
         except Exception as exc:
-            result["commands"].setdefault(name, {})["error"] = {
-                "type": type(exc).__name__, "message": str(exc)}
+            result["commands"].setdefault(name, {})["error"] = diagnostic_error("diagnostic-command", exc)
     raw = (json.dumps(result, sort_keys=True, indent=2) + "\n").encode()
     with (destination / "diagnostics.json").open("xb") as retained:
         retained.write(raw)
