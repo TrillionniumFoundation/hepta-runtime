@@ -32,6 +32,13 @@ connector permission or authorizes a launch:
    and status projection in the gateway. A legacy route tag does not dispatch
    legacy code or permit fallback from a refused native profile. Keep the
    original caller limit separately for the legacy system jobctl wire.
+5. After successful transport, Value decoding and (for status) terminal or
+   lifecycle projection, produce the completion event. Freeze the configured
+   audit destination and event before handing them to the append owner.
+   Cancellation after that handoff must not cancel the owned append. The
+   public reply awaits the append verdict; a failed append does not discard
+   the observation, change its cursors or imply replay. Transport or
+   projection errors do not enter completion.
 
 The request is `PJBOQ001`, then three little-endian u64 lengths (params,
 record, profile), then those byte spans. The private profile capsule is
@@ -62,6 +69,32 @@ profile presence flag is not a substitute for admitted artifact pins. The
 input arena must come from the same installed configuration owner, rather
 than a client-provided snapshot or a fresh config reload.
 
+## Observation completion
+
+`PJOCP001` is a 48-byte header: mode, host length, job ID length, argument,
+and extent (all little-endian u64), followed by the host and job ID bytes.
+
+- Mode 1 uses the original request host and job ID. The argument is 1 for
+  `process_read` or 2 for `process_status`; extent is the real frozen
+  wall-clock timestamp in milliseconds. There is no trailing payload.
+  The reply is the original sorted JSONL event with a single final newline.
+- Mode 2 uses the **stored** identity for the non-object fallback. The
+  argument is the settled durability verdict (1 only for a completed audit,
+  otherwise 0). Extent is the length of the immediately following compact
+  canonical Value from the trusted HIA JSON/projection owner. This input is
+  not raw HTTP, SSH or user bytes. It must already have the original
+  serde_json number, escaping, key order and duplicate-key semantics.
+  The reply is compact Value JSON for the existing HIA pretty formatter.
+  An object preserves all unrelated fields, including any existing
+  `audit_warning` on success. Append failure replaces that warning with the
+  fixed redacted text; nested keys and original cursors are unchanged.
+
+The HIA leaf returns the total extent of its `HRCFGM01` frame (status and
+category zero, payload length at byte 24), `0xfffffffe` if the output needs
+more space, or `0xffffffff` on invalid private framing. No caller-supplied
+append diagnostics can enter the result. This leaf does not open a file,
+perform the append, own cancellation or authorize public activation.
+
 ## Reproduction
 
 Run `author_observation_binding.py --runtime RUNTIME --hepta HEPTA --output OUT`
@@ -82,8 +115,17 @@ The latter compares complete profile bytes from actual native parser
 arenas; it does not perform an installed configuration-owner startup.
 The production loader is unchanged.
 
-This leaf does not qualify config startup, record open/read failures,
-remote snapshot projection, completion audit, or public activation. The
-existing remote owner has separate original read/status scripts; passing
-those component tests does not establish that either native public route is
-installed or that legacy readers can be removed.
+Run `author_observation_completion.py` with the same argument names to
+reproduce the completion owner and its import receipt. Build that exact
+source plus the original `serde_json_span` and `public_service_pretty` with
+fresh F863 admission and run `qualify_completion.py`. It extracts the
+unchanged original Rust event and result functions with their locked
+serde_json features, using a fixed clock and explicit settled verdicts for
+deterministic byte comparison. This qualifies the codecs and retention
+decision only, not the real append or cancellation schedule.
+
+These leaf qualifications do not establish installed configuration
+startup, trusted remote terminal/lifecycle projection, whole-service
+installation or public activation. The remote owner's original read/status
+scripts are separate: passing them does not establish that a native public
+route is installed or that legacy readers can be removed.
