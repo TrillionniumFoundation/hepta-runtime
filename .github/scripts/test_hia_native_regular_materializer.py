@@ -23,7 +23,7 @@ ci = load("regular_materializer_admission", ROOT / ".github/scripts/hia_current_
 
 class RegularMaterializerTests(unittest.TestCase):
     def setUp(self):
-        self.selected = (ROOT / ci.ORIGINAL_WORKFLOW).read_bytes()
+        self.selected = w.regular_source_pair_original((ROOT / ci.ORIGINAL_WORKFLOW).read_bytes())
         self.assertEqual(hashlib.sha256(self.selected).hexdigest(), w.REGULAR_WORKFLOW_SELECTED_SHA256)
         self.original, self.selection = w.regular_materializer_original(self.selected)
         self.before, self.after, self.count = w.MATERIALIZER_CHANGES["runtime"][0]

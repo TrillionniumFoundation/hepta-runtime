@@ -30,6 +30,10 @@ on:
       - '.github/scripts/hia_native_prepare.py'
       - '.github/scripts/hia_native_single_working_source.py'
       - '.github/scripts/test_hia_native_single_working_source.py'
+      - '.github/scripts/hia_native_prepare_source_pair.py'
+      - '.github/scripts/test_hia_native_prepare_source_pair.py'
+      - '.github/scripts/test_hia_native_prepare_source_pair_workflow.py'
+      - '.github/scripts/hia_native_reader_pair/**'
       - '.github/scripts/hia_runtime_fusion_source_relation.json'
       - '.github/scripts/hia_runtime_fusion_source_relation.pages/**'
       - '.github/workflows/hia-current-native-*.yml'
@@ -181,6 +185,19 @@ jobs:
           timeout --signal=TERM --kill-after=3s 60s python3 -I -B control/.github/scripts/test_hia_native_aggregate_mutation_profile.py -v \
             > "$RUNNER_TEMP/hia-current-source/aggregate-source-mutation-controls.stdout" \
             2> "$RUNNER_TEMP/hia-current-source/aggregate-source-mutation-controls.stderr"
+          timeout --signal=TERM --kill-after=3s 60s python3 -I -B control/.github/scripts/test_hia_native_prepare_source_pair.py -v \
+            > "$RUNNER_TEMP/hia-current-source/source-pair-controls.stdout" \
+            2> "$RUNNER_TEMP/hia-current-source/source-pair-controls.stderr"
+          timeout --signal=TERM --kill-after=3s 60s python3 -I -B control/.github/scripts/test_hia_native_prepare_source_pair_workflow.py -v \
+            > "$RUNNER_TEMP/hia-current-source/source-pair-workflow-controls.stdout" \
+            2> "$RUNNER_TEMP/hia-current-source/source-pair-workflow-controls.stderr"
+          HIA_INPUT_CONTROLS_EVIDENCE="$RUNNER_TEMP/hia-current-source/input-boundary-evidence" \
+            timeout --signal=TERM --kill-after=3s 60s python3 -I -B control/.github/scripts/hia_native_reader_pair/test_inputs.py -v \
+            > "$RUNNER_TEMP/hia-current-source/input-overlap-controls.stdout" \
+            2> "$RUNNER_TEMP/hia-current-source/input-overlap-controls.stderr"
+          timeout --signal=TERM --kill-after=3s 60s python3 -I -B control/.github/scripts/hia_native_reader_pair/test_gate_current.py -v \
+            > "$RUNNER_TEMP/hia-current-source/current-job-clock-controls.stdout" \
+            2> "$RUNNER_TEMP/hia-current-source/current-job-clock-controls.stderr"
       - name: Select only this event head and the checked-in current F/D
         id: select
         env:
