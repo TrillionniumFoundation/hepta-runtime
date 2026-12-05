@@ -1,0 +1,446 @@
+# Original descriptor-walk, full-read and timestamp/content fences are selected
+# by HIA. Linux executes one bounded effect; it never accepts a profile itself.
+def entry(s:readbuf,o:mutbuf,w:mutbuf) -> u32:
+    if length(s)<192 or load(s,0)!=REQUEST or load(s,8)>2 or load(s,16)>31:
+        return INVALID
+    if load(s,24)>16777216 or load(s,32)>4294967295 or load(s,40)>4096 or load(s,48)>1:
+        return INVALID
+    if load(s,40)!=length(s)-192 or load(s,184)!=0:
+        return INVALID
+    if (load(s,16)&16)!=0 and (load(s,16)&8)==0:
+        return INVALID
+    if load(s,8)!=0 and (load(s,16)&24)!=0:
+        return INVALID
+    if load(s,48)==0 and (load(s,56)!=0 or load(s,64)!=0):
+        return INVALID
+    if load(s,8)==0 and zero_span(s,72,80)==0:
+        return INVALID
+    if load(s,8)==0 and (load(s,16)&8)==0 and zero_span(s,152,32)==0:
+        return INVALID
+    if length(o)<32:
+        return SHORT
+    need=MIN_WORK
+    if load(s,8)==0:
+        need=CAPTURE+load(s,24)+1
+    if length(w)<8:
+        return growth(o,1,need)
+    if get(w,0)==0:
+        if length(w)<need:
+            return growth(o,1,need)
+        fill_range(w,0,512,0)
+        fill_range(w,STAMP,288,0)
+        put(w,0,STATE)
+        put(w,32,length(s))
+        put(w,40,NO_FD)
+        put(w,48,NO_FD)
+        put(w,56,NO_FD)
+        copy_range(w,s,SOURCE,0,length(s))
+        return current(o,w,A_PATH)
+    if length(w)<MIN_WORK or get(w,0)!=STATE or get(w,32)!=length(s) or get(w,144)!=0:
+        return INVALID
+    if length(w)<need or same_input(s,w)==0:
+        return INVALID
+    if get(w,8)==P_TERMINAL:
+        return deliver(o,w)
+    if acknowledge(w)==0:
+        return INVALID
+    phase=get(w,8)
+    if phase<=P_AFTER_CAP_POLICY:
+        return opened(o,w,phase)
+    if phase==P_CURRENT or phase==P_CURRENT_POLICY or phase==P_PATH_POLICY:
+        return observed(o,w,phase)
+    if phase>=P_SHA_INIT and phase<=P_SHA_FINAL:
+        return streamed(o,w,phase)
+    if phase==P_ERRNO:
+        return errno_result(o,w)
+    if phase==P_CLEAN_CURRENT:
+        if get(w,ACTION+88)!=0 or (get(w,ACTION+80)!=0 and get(w,ACTION+80)<NEGATIVE_ERRNO):
+            return INVALID
+        put(w,40,NO_FD)
+        return cleanup(o,w)
+    if phase==P_CLEAN_READ:
+        if get(w,ACTION+88)!=0 or (get(w,ACTION+80)!=0 and get(w,ACTION+80)<NEGATIVE_ERRNO):
+            return INVALID
+        put(w,48,NO_FD)
+        return cleanup(o,w)
+    return INVALID
+
+def zero_span(s:readbuf,at:u64,n:u64) -> u64:
+    i=0
+    while i<n:
+        if load(s,at+i)!=0:
+            return 0
+        i=i+8
+    return 1
+
+def same_input(s:readbuf,w:mutbuf) -> u64:
+    i=0
+    while i<length(s):
+        if byte(s,i)!=byte(w,SOURCE+i):
+            return 0
+        i=i+1
+    return 1
+
+def byte(s:readbuf,at:u64) -> u64:
+    start=choose(at<=length(s)-8,at,length(s)-8)
+    return (load(s,start)>>((at-start)*8))&255
+
+def same(s:readbuf,a:u64,b:u64,n:u64) -> u64:
+    i=0
+    while i<n:
+        if byte(s,a+i)!=byte(s,b+i):
+            return 0
+        i=i+1
+    return 1
+
+def growth(o:mutbuf,kind:u64,need:u64) -> u32:
+    put(o,0,GROW_MAGIC)
+    put(o,8,kind)
+    put(o,16,need)
+    put(o,24,0)
+    return GROW
+
+def acknowledge(w:mutbuf) -> u64:
+    if get(w,ACTION)!=ACK or get(w,ACTION+8)!=get(w,16):
+        return 0
+    i=8
+    while i<128:
+        if i!=80 and i!=88:
+            if get(w,ACTION+i)!=get(w,SHADOW+i):
+                return 0
+        i=i+8
+    return 1
+
+def effect(w:mutbuf,phase:u64,kind:u64,fd:u64,a:u64,b:u64,source:u64,size:u64,dest:u64,capacity:u64) -> u32:
+    sequence=get(w,16)
+    if sequence==MAXIMUM:
+        return INVALID
+    put(w,16,sequence+1)
+    put(w,8,phase)
+    put(w,ACTION,EFFECT)
+    put(w,ACTION+8,sequence+1)
+    put(w,ACTION+16,kind)
+    put(w,ACTION+24,fd)
+    put(w,ACTION+32,a)
+    put(w,ACTION+40,b)
+    put(w,ACTION+48,source)
+    put(w,ACTION+56,size)
+    put(w,ACTION+64,dest)
+    put(w,ACTION+72,capacity)
+    fill_range(w,ACTION+80,48,0)
+    copy_range(w,w,SHADOW,ACTION,128)
+    return CALL
+
+def policy_header(w:mutbuf,op:u64,a:u64,b:u64,c:u64,d:u64,n:u64) -> u64:
+    put(w,POLICY_IN,POLICY_REQUEST)
+    put(w,POLICY_IN+8,op)
+    put(w,POLICY_IN+16,a)
+    put(w,POLICY_IN+24,b)
+    put(w,POLICY_IN+32,c)
+    put(w,POLICY_IN+40,d)
+    put(w,POLICY_IN+48,n)
+    put(w,POLICY_IN+56,0)
+    return 0
+
+def policy(w:mutbuf,phase:u64,n:u64) -> u32:
+    return effect(w,phase,7,0,0,0,POLICY_IN,n,POLICY_OUT,256)
+
+def policy_valid(w:mutbuf,op:u64) -> u64:
+    size=get(w,ACTION+80)
+    if size<64 or size>256 or get(w,ACTION+88)!=size:
+        return 0
+    if get(w,POLICY_OUT)!=POLICY_RESPONSE or get(w,POLICY_OUT+8)!=op:
+        return 0
+    if get(w,POLICY_OUT+40)!=size-64 or get(w,POLICY_OUT+48)!=0 or get(w,POLICY_OUT+56)!=0:
+        return 0
+    return 1
+
+def policy_error(o:mutbuf,w:mutbuf) -> u32:
+    n=get(w,POLICY_OUT+40)
+    copy_range(w,w,ERRNO_OUT,POLICY_OUT+64,n)
+    put(w,104,1)
+    put(w,112,0)
+    put(w,120,n)
+    return cleanup(o,w)
+
+def current(o:mutbuf,w:mutbuf,next:u64) -> u32:
+    if get(w,SOURCE+48)==0:
+        return advance(o,w,next)
+    put(w,128,next)
+    return effect(w,P_CURRENT,1,0,0,0,0,0,CURRENT,24)
+
+def observed(o:mutbuf,w:mutbuf,phase:u64) -> u32:
+    result=get(w,ACTION+80)
+    if phase==P_CURRENT:
+        if result!=0:
+            return io_error(w,result)
+        if get(w,ACTION+88)!=24 or get(w,CURRENT+16)>1:
+            return INVALID
+        policy_header(w,9,get(w,CURRENT),get(w,CURRENT+8),get(w,SOURCE+56),get(w,SOURCE+64),8)
+        put(w,POLICY_IN+64,get(w,CURRENT+16))
+        return policy(w,P_CURRENT_POLICY,72)
+    op=choose(phase==P_PATH_POLICY,0,9)
+    if policy_valid(w,op)==0:
+        return INVALID
+    if get(w,POLICY_OUT+16)!=0:
+        return policy_error(o,w)
+    if get(w,ACTION+80)!=64:
+        return INVALID
+    if phase==P_PATH_POLICY:
+        return advance(o,w,A_OPEN)
+    return advance(o,w,get(w,128))
+
+def advance(o:mutbuf,w:mutbuf,next:u64) -> u32:
+    if next==A_PATH:
+        n=get(w,SOURCE+40)
+        policy_header(w,0,0,0,0,0,n)
+        copy_range(w,w,POLICY_IN+64,SOURCE+192,n)
+        return policy(w,P_PATH_POLICY,64+n)
+    if next==A_OPEN:
+        put(w,88,0)
+        put(w,64,0)
+        return effect(w,P_ROOT,2,0,0,0,0,0,0,0)
+    if next==A_AFTER_STAT:
+        return after_stat(o,w)
+    if next==A_READ_BEFORE:
+        return current(o,w,A_READ)
+    if next==A_READ:
+        remaining=get(w,SOURCE+24)+1-get(w,72)
+        if remaining==0:
+            put(w,80,0)
+            return current(o,w,A_READ_DONE)
+        size=choose(remaining>16384,16384,remaining)
+        return effect(w,P_READ,9,get(w,48),0,0,0,0,CHUNK+1,size)
+    if next==A_READ_DONE:
+        return read_done(o,w)
+    if next==A_VERIFY:
+        if get(w,72)!=get(w,STAMP+40) or get(w,72)>get(w,SOURCE+24):
+            return failed(o,w,1)
+        return effect(w,P_FINAL_STAT,5,get(w,48),0,0,0,0,STAT,80)
+    if next==A_REOPEN:
+        put(w,88,1)
+        put(w,64,0)
+        return effect(w,P_ROOT,2,0,0,0,0,0,0,0)
+    if next==A_SHA_FINAL:
+        store(w,CHUNK,2)
+        return effect(w,P_SHA_FINAL,8,0,2,0,CHUNK,1,SHA_OUT,32)
+    if next==A_DIGEST:
+        return checked_digest(o,w)
+    if next==A_CLOSE:
+        put(w,104,0)
+        put(w,112,0)
+        put(w,120,0)
+        return cleanup(o,w)
+    return INVALID
+
+def next_component(w:mutbuf) -> u32:
+    n=get(w,SOURCE+40)
+    cursor=get(w,64)
+    while cursor<n and byte(w,SOURCE+192+cursor)==47:
+        cursor=cursor+1
+    if cursor==n:
+        if get(w,88)==1:
+            return effect(w,P_REOPEN_STAT,5,get(w,40),0,0,0,0,STAT,80)
+        put(w,48,get(w,40))
+        put(w,40,NO_FD)
+        return effect(w,P_INITIAL_STAT,5,get(w,48),0,0,0,0,STAT,80)
+    end=cursor
+    while end<n and byte(w,SOURCE+192+end)!=47:
+        end=end+1
+    following=end
+    while following<n and byte(w,SOURCE+192+following)==47:
+        following=following+1
+    flags=OPEN_FLAGS+choose(following<n,DIRECTORY_FLAG,0)
+    put(w,64,end)
+    copy_range(w,w,PATH,SOURCE+192+cursor,end-cursor)
+    store(w,PATH+end-cursor,0)
+    return effect(w,P_OPENAT,3,get(w,40),flags,0,PATH,end-cursor+1,0,0)
+
+def opened(o:mutbuf,w:mutbuf,phase:u64) -> u32:
+    result=get(w,ACTION+80)
+    if phase==P_ROOT:
+        if result==INTERRUPTED:
+            return effect(w,P_ROOT,2,0,0,0,0,0,0,0)
+        if result>=NEGATIVE_ERRNO:
+            return io_error(w,result)
+        if result==0 or get(w,ACTION+88)!=0:
+            return INVALID
+        put(w,40,result)
+        return next_component(w)
+    if phase==P_OPENAT:
+        if result>=NEGATIVE_ERRNO:
+            return io_error(w,result)
+        if result==0 or get(w,ACTION+88)!=0:
+            return INVALID
+        put(w,56,result)
+        return effect(w,P_PARENT_CLOSE,4,get(w,40),0,0,0,0,0,0)
+    if phase==P_PARENT_CLOSE:
+        if get(w,ACTION+88)!=0 or (result!=0 and result<NEGATIVE_ERRNO):
+            return INVALID
+        put(w,40,get(w,56))
+        put(w,56,NO_FD)
+        return next_component(w)
+    if phase==P_INITIAL_STAT:
+        if result!=0:
+            return io_error(w,result)
+        if get(w,ACTION+88)!=80:
+            return INVALID
+        copy_range(w,w,STAMP,STAT,80)
+        return file_policy(w,P_FILE_POLICY,1)
+    if phase==P_CAPS:
+        if get(w,ACTION+88)!=0:
+            return INVALID
+        caps=choose(result==NO_ATTRIBUTE,1,2)
+        return file_policy(w,P_AFTER_CAP_POLICY,caps)
+    if phase!=P_FILE_POLICY and phase!=P_AFTER_CAP_POLICY:
+        return INVALID
+    if policy_valid(w,5)==0:
+        return INVALID
+    if get(w,POLICY_OUT+16)!=0:
+        return policy_error(o,w)
+    if get(w,ACTION+80)!=64:
+        return INVALID
+    if phase==P_FILE_POLICY and (get(w,SOURCE+16)&2)!=0:
+        return effect(w,P_CAPS,6,get(w,48),0,0,0,0,0,0)
+    return current(o,w,A_AFTER_STAT)
+
+def file_policy(w:mutbuf,phase:u64,caps:u64) -> u32:
+    policy_header(w,5,get(w,SOURCE+24),get(w,SOURCE+32),get(w,SOURCE+16)&7,caps,80)
+    copy_range(w,w,POLICY_IN+64,STAMP,80)
+    return policy(w,phase,144)
+
+def after_stat(o:mutbuf,w:mutbuf) -> u32:
+    mode=get(w,SOURCE+8)
+    if mode!=0 and same(w,STAMP,SOURCE+72,80)==0:
+        return failed(o,w,choose(mode==2,3,2))
+    if mode==2:
+        copy_range(w,w,SHA_OUT,SOURCE+152,32)
+        return advance(o,w,A_CLOSE)
+    store(w,CHUNK,0)
+    return effect(w,P_SHA_INIT,8,0,0,0,CHUNK,1,SHA_OUT,32)
+
+def streamed(o:mutbuf,w:mutbuf,phase:u64) -> u32:
+    result=get(w,ACTION+80)
+    if phase==P_SHA_INIT or phase==P_SHA_UPDATE:
+        if result!=0 or get(w,ACTION+88)!=0:
+            return INVALID
+        if phase==P_SHA_INIT:
+            return advance(o,w,A_READ_BEFORE)
+        return current(o,w,A_READ_BEFORE)
+    if phase==P_READ:
+        if result==INTERRUPTED:
+            return current(o,w,A_READ_BEFORE)
+        if result>=NEGATIVE_ERRNO:
+            return io_error(w,result)
+        if result>get(w,ACTION+72) or get(w,ACTION+88)!=result:
+            return INVALID
+        put(w,80,result)
+        return current(o,w,A_READ_DONE)
+    if phase==P_FINAL_STAT:
+        if result!=0:
+            return io_error(w,result)
+        if get(w,ACTION+88)!=80:
+            return INVALID
+        if same(w,STAMP,STAT,80)==0:
+            return failed(o,w,1)
+        return advance(o,w,A_REOPEN)
+    if phase==P_REOPEN_STAT:
+        if result!=0:
+            return io_error(w,result)
+        if get(w,ACTION+88)!=80:
+            return INVALID
+        if same(w,STAMP,STAT,80)==0:
+            return failed(o,w,1)
+        return effect(w,P_REOPEN_CLOSE,4,get(w,40),0,0,0,0,0,0)
+    if phase==P_REOPEN_CLOSE:
+        if get(w,ACTION+88)!=0 or (result!=0 and result<NEGATIVE_ERRNO):
+            return INVALID
+        put(w,40,NO_FD)
+        return current(o,w,A_SHA_FINAL)
+    if phase==P_SHA_FINAL:
+        if result!=32 or get(w,ACTION+88)!=32:
+            return INVALID
+        return advance(o,w,A_DIGEST)
+    return INVALID
+
+def read_done(o:mutbuf,w:mutbuf) -> u32:
+    count=get(w,80)
+    if count==0:
+        return current(o,w,A_VERIFY)
+    total=get(w,72)
+    if count>get(w,SOURCE+24)+1-total:
+        return INVALID
+    if get(w,SOURCE+8)==0:
+        copy_range(w,w,CAPTURE+total,CHUNK+1,count)
+    put(w,72,total+count)
+    store(w,CHUNK,1)
+    return effect(w,P_SHA_UPDATE,8,0,1,0,CHUNK,count+1,SHA_OUT,32)
+
+def checked_digest(o:mutbuf,w:mutbuf) -> u32:
+    mode=get(w,SOURCE+8)
+    flags=get(w,SOURCE+16)
+    if mode==0 and (flags&8)!=0:
+        if (flags&16)!=0 or same(w,SHA_OUT,SOURCE+152,32)==0:
+            return failed(o,w,4)
+    if mode==1 and same(w,SHA_OUT,SOURCE+152,32)==0:
+        return failed(o,w,2)
+    return current(o,w,A_CLOSE)
+
+def failed(o:mutbuf,w:mutbuf,code:u64) -> u32:
+    n=error_text(w,ERRNO_OUT,code)
+    put(w,104,1)
+    put(w,112,0)
+    put(w,120,n)
+    return cleanup(o,w)
+
+def io_error(w:mutbuf,result:u64) -> u32:
+    if result<NEGATIVE_ERRNO or get(w,ACTION+88)!=0:
+        return INVALID
+    number=0-result
+    put(w,104,1)
+    put(w,112,number)
+    put(w,POLICY_IN,ERRNO_REQUEST)
+    put(w,POLICY_IN+8,number)
+    return effect(w,P_ERRNO,10,0,0,0,POLICY_IN,16,ERRNO_OUT,4096)
+
+def errno_result(o:mutbuf,w:mutbuf) -> u32:
+    result=get(w,ACTION+80)
+    if result<=24 or result>4096 or get(w,ACTION+88)!=result:
+        return INVALID
+    if get(w,ERRNO_OUT)!=ERRNO_RESPONSE or get(w,ERRNO_OUT+8)!=get(w,112) or get(w,ERRNO_OUT+16)!=result-24:
+        return INVALID
+    copy_range(w,w,ERRNO_OUT,ERRNO_OUT+24,result-24)
+    put(w,120,result-24)
+    return cleanup(o,w)
+
+def cleanup(o:mutbuf,w:mutbuf) -> u32:
+    if get(w,40)!=NO_FD:
+        return effect(w,P_CLEAN_CURRENT,4,get(w,40),0,0,0,0,0,0)
+    if get(w,48)!=NO_FD:
+        return effect(w,P_CLEAN_READ,4,get(w,48),0,0,0,0,0,0)
+    put(w,8,P_TERMINAL)
+    return deliver(o,w)
+
+def deliver(o:mutbuf,w:mutbuf) -> u32:
+    error=get(w,104)
+    size=get(w,120)
+    captured=0
+    if error==0 and get(w,SOURCE+8)==0:
+        captured=get(w,72)
+        size=captured
+    if length(o)<176+size:
+        return growth(o,2,176+size)
+    put(o,0,RESPONSE)
+    put(o,8,error)
+    put(o,16,get(w,112))
+    put(o,24,choose(error==0,0,size))
+    put(o,32,captured)
+    put(o,40,get(w,SOURCE+24))
+    put(o,48,get(w,SOURCE+16)&7)
+    put(o,56,0)
+    copy_range(o,w,64,STAMP,80)
+    copy_range(o,w,144,SHA_OUT,32)
+    if size>0:
+        copy_range(o,w,176,choose(error==0,CAPTURE,ERRNO_OUT),size)
+    put(w,144,1)
+    return 176+size

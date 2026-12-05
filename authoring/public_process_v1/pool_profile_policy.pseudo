@@ -1,0 +1,469 @@
+# Private profile decisions from ssh_observation_profile.rs. The carrier
+# supplies observations; all path/config/frame/identity decisions run in HIA.
+def entry(s:readbuf,o:mutbuf,w:mutbuf) -> u32:
+    if length(s)<64 or load(s,0)!=REQUEST:
+        return INVALID
+    if load(s,48)!=length(s)-64 or load(s,56)!=0:
+        return INVALID
+    op=load(s,8)
+    if op==0:
+        return path_request(s,o)
+    if op==1:
+        return hex_request(s,o)
+    if op==2:
+        return config_request(s,o)
+    if op==3:
+        return name_request(s,o)
+    if op==4:
+        return agent_request(s,o)
+    if op==5:
+        return file_request(s,o)
+    if op==6:
+        return same_request(s,o)
+    if op==7:
+        return socket_request(s,o)
+    if op==8:
+        return directory_request(s,o)
+    if op==9:
+        return deadline_request(s,o)
+    return INVALID
+
+def no_arguments(s:readbuf) -> bool:
+    return load(s,16)==0 and load(s,24)==0 and load(s,32)==0 and load(s,40)==0
+
+def byte(s:readbuf,at:u64) -> u64:
+    return load(s,choose(at<=length(s)-8,at,length(s)-8))>>((at-choose(at<=length(s)-8,at,length(s)-8))*8)&255
+
+def ascii_space(v:u64) -> bool:
+    return v==32 or (v>=9 and v<=13)
+
+def unicode_space(v:u64) -> bool:
+    return ascii_space(v) or v==133 or v==160 or v==5760 or (v>=8192 and v<=8202) or v==8232 or v==8233 or v==8239 or v==8287 or v==12288
+
+def utf8_width(v:u64) -> u64:
+    if v<128:
+        return 1
+    if v<224:
+        return 2
+    if v<240:
+        return 3
+    return 4
+
+def codepoint(s:readbuf,at:u64) -> u64:
+    first=byte(s,at)
+    width=utf8_width(first)
+    if width==1:
+        return first
+    if width==2:
+        return ((first&31)<<6)|(byte(s,at+1)&63)
+    if width==3:
+        return ((first&15)<<12)|((byte(s,at+1)&63)<<6)|(byte(s,at+2)&63)
+    return ((first&7)<<18)|((byte(s,at+1)&63)<<12)|((byte(s,at+2)&63)<<6)|(byte(s,at+3)&63)
+
+def path_request(s:readbuf,o:mutbuf) -> u32:
+    if no_arguments(s)==False:
+        return INVALID
+    return finish(o,0,absolute(s,64,length(s)-64),0,0)
+
+def absolute(s:readbuf,at:u64,n:u64) -> u64:
+    if valid_utf8(s,at,n)==0:
+        return 1
+    if n==0 or n>4096:
+        return 2
+    if byte(s,at)!=47:
+        return 2
+    i=0
+    part=0
+    while i<n:
+        value=codepoint(s,at+i)
+        if value<32 or (value>=127 and value<=159) or unicode_space(value) or value==37 or value==126 or value==36 or value==96 or value==39 or value==34 or value==92:
+            return 2
+        if value==47:
+            if dot_component(s,at+part,i-part)==1:
+                return 2
+            part=i+1
+        i=i+utf8_width(byte(s,at+i))
+    return choose(dot_component(s,at+part,n-part)==1,2,0)
+
+def dot_component(s:readbuf,at:u64,n:u64) -> u64:
+    if n==1:
+        return choose(byte(s,at)==46,1,0)
+    if n==2:
+        return choose(byte(s,at)==46 and byte(s,at+1)==46,1,0)
+    return 0
+
+def hex_request(s:readbuf,o:mutbuf) -> u32:
+    if no_arguments(s)==False:
+        return INVALID
+    if valid_hex(s,64,length(s)-64)==0:
+        return finish(o,1,9,0,0)
+    if length(o)<96:
+        return SHORT
+    header(o,1,0,0,0,32)
+    i=0
+    while i<32:
+        store(o,64+i,hex_digit(byte(s,64+2*i))*16+hex_digit(byte(s,65+2*i)))
+        i=i+1
+    return 96
+
+def hex_digit(v:u64) -> u64:
+    return choose(v<=57,v-48,v-87)
+
+def valid_hex(s:readbuf,at:u64,n:u64) -> u64:
+    if n!=64:
+        return 0
+    i=0
+    while i<n:
+        v=byte(s,at+i)
+        if (v<48 or v>57) and (v<97 or v>102):
+            return 0
+        i=i+1
+    return 1
+
+def name_request(s:readbuf,o:mutbuf) -> u32:
+    if no_arguments(s)==False:
+        return INVALID
+    return finish(o,3,0,valid_name(s,64,length(s)-64),0)
+
+def valid_name(s:readbuf,at:u64,n:u64) -> u64:
+    if n==0 or n>128:
+        return 0
+    i=0
+    while i<n:
+        c=byte(s,at+i)
+        if (c<48 or c>57) and (c<65 or c>90) and (c<97 or c>122) and c!=46 and c!=95 and c!=45 and c!=64:
+            return 0
+        i=i+1
+    return 1
+
+def equal(s:readbuf,a:u64,b:u64,n:u64) -> u64:
+    i=0
+    while i<n:
+        if byte(s,a+i)!=byte(s,b+i):
+            return 0
+        i=i+1
+    return 1
+
+def literal(s:readbuf,at:u64,n:u64,word:u64,lower:u64) -> u64:
+    i=0
+    while i<n:
+        c=byte(s,at+i)
+        if lower==1 and c>=65 and c<=90:
+            c=c+32
+        if c!=(word>>(i*8))&255:
+            return 0
+        i=i+1
+    return 1
+
+def config_request(s:readbuf,o:mutbuf) -> u32:
+    known=load(s,16)
+    if known>length(s)-64 or load(s,24)!=0 or load(s,32)!=0 or load(s,40)!=0:
+        return INVALID
+    at=64+known
+    n=length(s)-at
+    if valid_utf8(s,at,n)==0:
+        position=utf8_error_at(s,at,n)
+        size=utf8_error_size(s,at+position,length(s))
+        return finish(o,2,28,position,size)
+    return finish(o,2,validate_config(s,at,n,64,known),0,0)
+
+def validate_config(s:readbuf,at:u64,n:u64,known:u64,known_n:u64) -> u64:
+    cursor=at
+    end=at+n
+    while cursor<end:
+        stop=cursor
+        while stop<end and byte(s,stop)!=10:
+            stop=stop+1
+        comment=cursor
+        while comment<stop and byte(s,comment)!=35:
+            comment=comment+1
+        first=comment
+        last=comment
+        scan=cursor
+        while scan<comment:
+            width=utf8_width(byte(s,scan))
+            if unicode_space(codepoint(s,scan))==False:
+                if first==comment:
+                    first=scan
+                last=scan+width
+            scan=scan+width
+        if first<last:
+            code=config_line(s,first,last-first,known,known_n)
+            if code!=0:
+                return code
+        cursor=stop+choose(stop<end,1,0)
+    return 0
+
+def config_line(s:readbuf,at:u64,n:u64,known:u64,known_n:u64) -> u64:
+    i=0
+    while i<n:
+        c=byte(s,at+i)
+        if c==39 or c==34 or c==92 or c==37 or c==36 or c==96:
+            return 10
+        i=i+1
+    split=0
+    while split<n and ascii_space(byte(s,at+split))==False and byte(s,at+split)!=61:
+        split=split+1
+    if split==n:
+        return 11
+    key=directive(s,at,split)
+    value=split
+    while value<n and (ascii_space(byte(s,at+value)) or byte(s,at+value)==61):
+        value=value+1
+    if key==0 or value==n:
+        return 12
+    first=value
+    count=0
+    while value<n:
+        if ascii_space(byte(s,at+value)):
+            value=value+1
+        else:
+            stop=value
+            while stop<n and ascii_space(byte(s,at+stop))==False:
+                stop=stop+1
+            if key==6:
+                if stop-value!=1 or byte(s,at+value)!=42:
+                    if valid_name(s,at+value,stop-value)==0:
+                        return 13
+            count=count+1
+            value=stop
+    if key!=6 and count!=1:
+        return 14
+    return directive_value(s,key,at+first,n-first,known,known_n)
+
+def directive_value(s:readbuf,key:u64,at:u64,n:u64,known:u64,known_n:u64) -> u64:
+    if key==12:
+        return choose(n==known_n and equal(s,at,known,n)==1,0,15)
+    if key==5:
+        return choose(n==9 and literal(s,at,8,DEV_NULL,0)==1 and byte(s,at+8)==108,0,16)
+    if key==1 or key==10:
+        return choose(n==3 and literal(s,at,3,YES,0)==1,0,17)
+    if key==4:
+        return choose(n==2 and literal(s,at,2,NO,0)==1,0,18)
+    if key==9:
+        number=port(s,at,n)
+        return choose(number>0 and number<=65535,0,19)
+    if key==2:
+        number=port(s,at,n)
+        return choose(number>0 and number<=60,0,20)
+    if key==3:
+        if (n==2 and literal(s,at,2,NO,0)==1) or (n==3 and literal(s,at,3,YES,0)==1) or (n==4 and literal(s,at,4,AUTO,0)==1):
+            return 0
+        return 21
+    return 0
+
+def port(s:readbuf,at:u64,n:u64) -> u64:
+    if n==0:
+        return 65536
+    i=choose(byte(s,at)==43,1,0)
+    if i==n:
+        return 65536
+    value=0
+    while i<n:
+        c=byte(s,at+i)
+        if c<48 or c>57:
+            return 65536
+        value=value*10+c-48
+        if value>65535:
+            return 65536
+        i=i+1
+    return value
+
+def agent_request(s:readbuf,o:mutbuf) -> u32:
+    if no_arguments(s)==False:
+        return INVALID
+    code=agent_frame(s,64,length(s)-64)
+    count=0
+    if code==0:
+        count=big32(s,65)
+    return finish(o,4,code,count,0)
+
+def big32(s:readbuf,at:u64) -> u64:
+    return (byte(s,at)<<24)|(byte(s,at+1)<<16)|(byte(s,at+2)<<8)|byte(s,at+3)
+
+def agent_frame(s:readbuf,at:u64,n:u64) -> u64:
+    if n<5:
+        return 22
+    if byte(s,at)!=12:
+        return 22
+    count=big32(s,at+1)
+    if count==0 or count>64:
+        return 23
+    pos=5
+    i=0
+    while i<count*2:
+        if pos>n or n-pos<4:
+            return 24
+        size=big32(s,at+pos)
+        pos=pos+4
+        if size>n-pos:
+            return 25
+        pos=pos+size
+        i=i+1
+    return choose(pos==n,0,26)
+
+def valid_stamp(s:readbuf,at:u64) -> bool:
+    return load(s,at+16)<=4294967295 and load(s,at+24)<=4294967295
+
+def file_request(s:readbuf,o:mutbuf) -> u32:
+    if length(s)!=144 or load(s,24)>4294967295 or load(s,32)>7 or load(s,40)>2:
+        return INVALID
+    if valid_stamp(s,64)==False:
+        return INVALID
+    return finish(o,5,checked_file(s,64,load(s,16),load(s,24),load(s,32),load(s,40)),0,0)
+
+def checked_file(s:readbuf,at:u64,maximum:u64,euid:u64,flags:u64,capabilities:u64) -> u64:
+    mode=load(s,at+24)
+    private=flags&1
+    executable=(flags>>1)&1
+    links=load(s,at+32)
+    supported=choose((flags&4)==0,links==1,private==0 and executable==1 and links>0)
+    if (mode&61440)!=32768 or supported==False or load(s,at+40)>maximum:
+        return 3
+    if private==1:
+        if load(s,at+16)!=euid or (mode&4095)!=384:
+            return 3
+    else:
+        if load(s,at+16)!=0 or (mode&3090)!=0:
+            return 3
+    if executable==1:
+        if (mode&73)==0:
+            return 4
+        if capabilities!=1:
+            return 5
+    return 0
+
+def same_request(s:readbuf,o:mutbuf) -> u32:
+    if length(s)!=224 or load(s,16)>1 or load(s,24)!=0 or load(s,32)!=0 or load(s,40)!=0:
+        return INVALID
+    if valid_stamp(s,64)==False or valid_stamp(s,144)==False:
+        return INVALID
+    n=choose(load(s,16)==1,32,80)
+    return finish(o,6,0,equal(s,64,144,n),0)
+
+def socket_request(s:readbuf,o:mutbuf) -> u32:
+    if length(s)!=144 or load(s,16)>4294967295 or load(s,24)>1 or load(s,32)!=0 or load(s,40)!=0:
+        return INVALID
+    if valid_stamp(s,64)==False:
+        return INVALID
+    mode=load(s,88)
+    code=0
+    if (mode&61440)!=49152 or load(s,80)!=load(s,16) or (mode&3584)!=0 or (load(s,24)==1 and (mode&63)!=0):
+        code=7
+    else:
+        if load(s,104)>9223372036854775807:
+            code=8
+    return finish(o,7,code,0,0)
+
+def directory_request(s:readbuf,o:mutbuf) -> u32:
+    if length(s)!=144 or load(s,16)>4294967295 or load(s,24)!=0 or load(s,32)!=0 or load(s,40)!=0:
+        return INVALID
+    if valid_stamp(s,64)==False:
+        return INVALID
+    mode=load(s,88)
+    code=choose((mode&61440)==16384 and load(s,80)==load(s,16) and (mode&4095)==448,0,6)
+    return finish(o,8,code,0,0)
+
+def deadline_request(s:readbuf,o:mutbuf) -> u32:
+    if length(s)!=72 or load(s,64)>1:
+        return INVALID
+    nowlow=load(s,16)
+    nowhigh=load(s,24)
+    endlow=load(s,32)
+    endhigh=load(s,40)
+    if load(s,64)!=0:
+        return finish(o,9,27,0,0)
+    if nowhigh<endhigh:
+        return finish(o,9,0,0,0)
+    if nowhigh==endhigh and nowlow<endlow:
+        return finish(o,9,0,0,0)
+    return finish(o,9,27,0,0)
+
+def utf8_error_width(s:readbuf,at:u64,end:u64) -> u64:
+    first=byte(s,at)
+    left=end-at
+    if first<128:
+        return 1
+    if first<194 or first>244:
+        return 17
+    width=utf8_width(first)
+    if left<2:
+        return 16
+    second=byte(s,at+1)
+    if second<128 or second>191 or (first==224 and second<160) or (first==237 and second>159) or (first==240 and second<144) or (first==244 and second>143):
+        return 17
+    if width==2:
+        return 2
+    if left<3:
+        return 16
+    third=byte(s,at+2)
+    if third<128 or third>191:
+        return 18
+    if width==3:
+        return 3
+    if left<4:
+        return 16
+    fourth=byte(s,at+3)
+    if fourth<128 or fourth>191:
+        return 19
+    return 4
+
+def utf8_error_at(s:readbuf,at:u64,n:u64) -> u64:
+    i=0
+    while i<n:
+        width=utf8_error_width(s,at+i,at+n)
+        if width>=16:
+            return i
+        i=i+width
+    return n
+
+def utf8_error_size(s:readbuf,at:u64,end:u64) -> u64:
+    return utf8_error_width(s,at,end)-16
+
+def header(o:mutbuf,op:u64,code:u64,value:u64,aux:u64,n:u64) -> u64:
+    put(o,0,RESPONSE)
+    put(o,8,op)
+    put(o,16,code)
+    put(o,24,value)
+    put(o,32,aux)
+    put(o,40,n)
+    put(o,48,0)
+    put(o,56,0)
+    return 0
+
+def finish(o:mutbuf,op:u64,code:u64,value:u64,aux:u64) -> u32:
+    size=message(o,64,code,value,aux,0)
+    if length(o)<size:
+        return SHORT
+    header(o,op,code,value,aux,size-64)
+    message(o,64,code,value,aux,1)
+    return size
+
+def decimal(o:mutbuf,at:u64,value:u64,write:u64) -> u64:
+    rest=value
+    power=1
+    while rest>=10:
+        rest=rest//10
+        power=power*10
+    cursor=at
+    rest=value
+    while power>0:
+        if write==1:
+            store(o,cursor,48+rest//power)
+        rest=rest%power
+        power=power//10
+        cursor=cursor+1
+    return cursor
+
+def message(o:mutbuf,at:u64,code:u64,value:u64,aux:u64,write:u64) -> u64:
+    if code==0:
+        return at
+    if code==28:
+        if aux==0:
+            cursor=utf8_incomplete(o,at,write)
+        else:
+            cursor=utf8_invalid(o,at,write)
+            cursor=decimal(o,cursor,aux,write)
+            cursor=utf8_bytes(o,cursor,write)
+        return decimal(o,cursor,value,write)
+    return plain_error(o,at,code,write)
