@@ -1,0 +1,110 @@
+def remember_manifest(w:mutbuf) -> bool:
+    sender=get(w,SENDER_START)
+    sender_size=get(w,SENDER_END)-sender
+    described=get(w,DESC_START)
+    desc_size=get(w,DESC_END)-described
+    if sender_size==0 or sender_size>4096 or desc_size>MAX_RECORD:
+        return False
+    copy_range(w,w,ORIGINAL_SENDER,sender,sender_size)
+    copy_range(w,w,ORIGINAL_DESC,described,desc_size)
+    put(w,ORIGINAL_SENDER_SIZE,sender_size)
+    put(w,ORIGINAL_DESC_SIZE,desc_size)
+    i=0
+    while i<get(w,IN_COUNT):
+        row=IN_BASE+i*ROW
+        role=get(w,row+ROW_ROLE)
+        own=OWN_BASE+role*ROW
+        copy_range(w,w,own,row,ROW)
+        put(w,own+ROW_START,ORIGINAL_DESC+get(w,row+ROW_START)-described)
+        put(w,own+ROW_END,ORIGINAL_DESC+get(w,row+ROW_END)-described)
+        # Ownership moves once: generic pending cleanup can never close an
+        # adopted pipe, including after receipt publication or ACK loss.
+        put(w,row+ROW_FD,BAD)
+        put(w,row+ROW_PRESENT,0)
+        i=i+1
+    put(w,OWNER_MASK,get(w,ROLE_MASK))
+    put(w,OWN_HISTORY_FINALIZED,get(w,HISTORY_FINALIZED))
+    put(w,OWNED_VALID,1)
+    put(w,NONBLOCK_MASK,0)
+    return True
+
+def seed_json(w:mutbuf,at:u64,role:u64) -> u64:
+    row=OWN_BASE+role*ROW
+    reused=get(w,choose(role==3,SEED_OUT,SEED_ERR))
+    at=append_text(w,at,T_SEED)
+    at=append_text(w,at,choose(reused==1,T_TRUE,T_FALSE))
+    at=append_text(w,at,T_SHA)
+    at=hex_output(w,at,row+ROW_HASH,32)
+    at=append_text(w,at,T_SIZE)
+    at=decimal(w,at,get(w,row+ROW_SIZE))
+    store(w,at,125)
+    return at+1
+
+def receipt_json(w:mutbuf) -> u64:
+    at=append_text(w,RECEIPT,T_RECEIPT)
+    at=decimal(w,at,get(w,ACCEPTED_MS))
+    at=append_text(w,at,T_IDS)
+    size=get(w,IDS_END)-get(w,IDS_START)
+    copy_range(w,w,at,get(w,IDS_START),size)
+    at=append_text(w,at+size,T_DESC)
+    size=get(w,ORIGINAL_DESC_SIZE)
+    copy_range(w,w,at,ORIGINAL_DESC,size)
+    at=append_text(w,at+size,T_FINAL)
+    at=append_text(w,at,choose(get(w,OWN_HISTORY_FINALIZED)==1,T_TRUE,T_FALSE))
+    at=append_text(w,at,T_SEED_BEGIN)
+    if get(w,OWN_BASE+4*ROW+ROW_PRESENT)==1:
+        at=append_text(w,at,T_SEED_ERR)
+        at=seed_json(w,at,4)
+        if get(w,OWN_BASE+3*ROW+ROW_PRESENT)==1:
+            store(w,at,44)
+            at=at+1
+    if get(w,OWN_BASE+3*ROW+ROW_PRESENT)==1:
+        at=append_text(w,at,T_SEED_OUT)
+        at=seed_json(w,at,3)
+    at=append_text(w,at,T_SAME)
+    size=get(w,SELF_JSON_SIZE)
+    copy_range(w,w,at,SELF_JSON,size)
+    at=append_text(w,at+size,T_SENDER)
+    size=get(w,ORIGINAL_SENDER_SIZE)
+    copy_range(w,w,at,ORIGINAL_SENDER,size)
+    at=append_text(w,at+size,T_SESSION)
+    copy_range(w,w,at,SESSION,71)
+    at=append_text(w,at+71,T_END)
+    put(w,RECEIPT_SIZE,at-RECEIPT)
+    return at-RECEIPT
+
+def state_json(w:mutbuf,valid:u64) -> u64:
+    at=append_text(w,STATE_BODY,T_STATE)
+    size=get(w,IDS_END)-get(w,IDS_START)
+    copy_range(w,w,at,get(w,IDS_START),size)
+    at=append_text(w,at+size,choose(valid==1,T_OWNER_TRUE,T_OWNER_FALSE))
+    if get(w,COMMITTED)==1:
+        size=get(w,ORIGINAL_SENDER_SIZE)
+        copy_range(w,w,at,ORIGINAL_SENDER,size)
+        at=at+size
+    else:
+        at=append_text(w,at,T_NULL)
+    at=append_text(w,at,T_RECEIVER)
+    size=get(w,SELF_JSON_SIZE)
+    copy_range(w,w,at,SELF_JSON,size)
+    at=append_text(w,at+size,T_SESSION)
+    copy_range(w,w,at,SESSION,71)
+    at=append_text(w,at+71,choose(valid==1,T_STATE_END,T_WAIT_END))
+    put(w,STATE_SIZE,at-STATE_BODY)
+    return at-STATE_BODY
+
+def ready_json(w:mutbuf) -> u64:
+    at=append_text(w,STATE_BODY,T_READY)
+    size=get(w,SELF_JSON_SIZE)
+    copy_range(w,w,at,SELF_JSON,size)
+    at=append_text(w,at+size,T_READY_END)
+    return at-STATE_BODY
+
+def acknowledgement(w:mutbuf) -> u64:
+    at=append_text(w,STATE_BODY,T_ACK)
+    copy_range(w,w,at,SESSION,71)
+    at=append_text(w,at+71,T_ACK_HASH)
+    at=hex_output(w,at,RECEIPT_DIGEST,32)
+    at=append_text(w,at,choose(get(w,RECOVERING)==1,T_ACK_RECOVER,T_ACK_END))
+    put(w,ACK_SIZE,at-STATE_BODY)
+    return at-STATE_BODY

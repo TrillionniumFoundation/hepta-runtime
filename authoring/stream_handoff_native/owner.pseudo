@@ -1,0 +1,207 @@
+def owner(s:readbuf,o:mutbuf,w:mutbuf) -> u32:
+    if length(s)!=8 or read64(s,0)!=START_MAGIC or length(o)!=64 or length(w)!=WORK:
+        return 64
+    phase=get(w,PHASE)
+    result=get(w,RESULT)
+    if phase==0:
+        i=0
+        while i<LITERALS:
+            put(w,i,0)
+            i=i+8
+        literal_pool(w)
+        put(w,REQUEST_FD,BAD)
+        put(w,FILE_FD,BAD)
+        put(w,CONNECTION,BAD)
+        put(w,HANDOFF_FD,BAD)
+        put(w,CONTROL_FD,BAD)
+        i=0
+        while i<6:
+            put(w,IN_BASE+i*ROW+ROW_FD,BAD)
+            if i<5:
+                put(w,OWN_BASE+i*ROW+ROW_FD,BAD)
+            i=i+1
+        return act(o,w,1,1,0,0,0,0)
+    if phase<50:
+        return startup(o,w,phase,result)
+    if phase<100:
+        return network(o,w,phase,result)
+    if phase<200:
+        return admission(o,w,phase,result)
+    if phase<300:
+        return owned_transaction(o,w,phase,result)
+    if phase<350:
+        return history(o,w,phase,result)
+    if phase<400:
+        return publication(o,w,phase,result)
+    if phase<450:
+        return cleanup(o,w,phase,result)
+    return fatal(o,w,99)
+
+def act(o:mutbuf,w:mutbuf,next:u64,kind:u64,a:u64,b:u64,c:u64,d:u64) -> u32:
+    put(w,PHASE,next)
+    put(o,0,kind)
+    put(o,8,a)
+    put(o,16,b)
+    put(o,24,c)
+    put(o,32,d)
+    put(o,40,0)
+    put(o,48,0)
+    return 16
+
+def go(o:mutbuf,w:mutbuf,next:u64) -> u32:
+    return act(o,w,next,30,0,0,0,0)
+
+def fatal(o:mutbuf,w:mutbuf,reason:u64) -> u32:
+    put(o,0,RESULT_MAGIC)
+    put(o,8,2)
+    put(o,16,reason)
+    put(o,24,0)
+    return 2
+
+def startup(o:mutbuf,w:mutbuf,phase:u64,result:u64) -> u32:
+    if phase==1:
+        if result>4294967295:
+            return fatal(o,w,1)
+        put(w,UID,result)
+        return act(o,w,2,2,0,0,0,0)
+    if phase==2:
+        if result<=1 or result>2147483647:
+            return fatal(o,w,1)
+        put(w,PID,result)
+        return act(o,w,3,3,3,JOB_STAT,0,0)
+    if phase==3:
+        if result!=0 or private_node(w,JOB_STAT,16384)==False:
+            return fatal(o,w,2)
+        return act(o,w,4,3,4,ENDPOINT_STAT,0,0)
+    if phase==4:
+        if result!=0 or private_node(w,ENDPOINT_STAT,16384)==False:
+            return fatal(o,w,2)
+        return act(o,w,5,8,0,0,0,0)
+    if phase==5:
+        if result==0 or result>=128:
+            return fatal(o,w,2)
+        put(w,OBS_ROOT_LENGTH,result)
+        return act(o,w,6,4,0,0,0,0)
+    if phase==6:
+        if usable_fd(result)==False:
+            return fatal(o,w,3)
+        put(w,REQUEST_FD,result)
+        return act(o,w,7,3,result,REQUEST_STAT,0,0)
+    if phase==7:
+        size=get(w,REQUEST_STAT+48)
+        if result!=0 or private_node(w,REQUEST_STAT,32768)==False or size==0 or size>MAX_RECORD:
+            return fatal(o,w,3)
+        put(w,REQUEST_SIZE,size)
+        put(w,OFFSET,0)
+        return request_read(o,w)
+    if phase==8:
+        if result==INTR:
+            return request_read(o,w)
+        left=get(w,REQUEST_SIZE)-get(w,OFFSET)
+        if result==0 or result>left:
+            return fatal(o,w,3)
+        put(w,OFFSET,get(w,OFFSET)+result)
+        if result<left:
+            return request_read(o,w)
+        return act(o,w,9,3,get(w,REQUEST_FD),POST_STAT,0,0)
+    if phase==9:
+        if result!=0 or same_record(w,REQUEST_STAT,POST_STAT)==False:
+            return fatal(o,w,3)
+        fd=get(w,REQUEST_FD)
+        put(w,REQUEST_FD,BAD)
+        return act(o,w,10,6,fd,0,0,0)
+    if phase==10:
+        return act(o,w,11,7,0,POST_STAT,0,0)
+    if phase==11:
+        if result!=0 or same_record(w,REQUEST_STAT,POST_STAT)==False:
+            return fatal(o,w,3)
+        json_frame(w,REQUEST_RAW,get(w,REQUEST_SIZE))
+        return act(o,w,12,24,REQUEST_RAW,get(w,REQUEST_SIZE),REQUEST_JSON,0)
+    if phase==12:
+        if json_good(w,REQUEST_JSON,result)==False:
+            return fatal(o,w,3)
+        put(w,REQUEST_JSON_SIZE,get(w,REQUEST_JSON+16))
+        return act(o,w,13,27,0,0,0,0)
+    if phase==13:
+        if valid_boot(w,result)==False or request_contract(w)==False:
+            return fatal(o,w,4)
+        if get(w,OBS_ROOT_LENGTH)!=get(w,SOCKET_ROOT_SIZE) or bytes_equal(w,PATH_LINK,SOCKET_ROOT,get(w,SOCKET_ROOT_SIZE))==False:
+            return fatal(o,w,2)
+        proc_path(w,get(w,PID))
+        return act(o,w,14,28,0,0,0,0)
+    if phase==14:
+        if observe_self(w,result)==False:
+            return fatal(o,w,4)
+        return act(o,w,15,7,1,POST_STAT,0,0)
+    if phase==15:
+        # A new process has no owned pipes. A retained receipt alone never
+        # authorizes it to announce acceptance or replace a previous owner.
+        if result!=MISSING:
+            return fatal(o,w,5)
+        return act(o,w,16,7,11,POST_STAT,0,0)
+    if phase==16:
+        if result!=MISSING:
+            return fatal(o,w,6)
+        return act(o,w,17,7,12,POST_STAT,0,0)
+    if phase==17:
+        if result!=MISSING:
+            return fatal(o,w,6)
+        return act(o,w,18,10,0,0,0,0)
+    if phase==18:
+        if usable_fd(result)==False:
+            return fatal(o,w,6)
+        put(w,HANDOFF_FD,result)
+        return act(o,w,19,11,result,0,0,0)
+    if phase==19:
+        if result!=0:
+            return fatal(o,w,6)
+        return act(o,w,20,12,0,0,0,0)
+    if phase==20:
+        if result!=0:
+            return fatal(o,w,6)
+        return act(o,w,21,13,get(w,HANDOFF_FD),1,0,0)
+    if phase==21:
+        if result!=0:
+            return fatal(o,w,6)
+        return act(o,w,22,7,11,HANDOFF_STAT,0,0)
+    if phase==22:
+        if result!=0 or private_node(w,HANDOFF_STAT,49152)==False:
+            return fatal(o,w,6)
+        return act(o,w,23,10,0,0,0,0)
+    if phase==23:
+        if usable_fd(result)==False:
+            return fatal(o,w,6)
+        put(w,CONTROL_FD,result)
+        return act(o,w,24,11,result,1,0,0)
+    if phase==24:
+        if result!=0:
+            return fatal(o,w,6)
+        return act(o,w,25,12,1,0,0,0)
+    if phase==25:
+        if result!=0:
+            return fatal(o,w,6)
+        return act(o,w,26,13,get(w,CONTROL_FD),16,0,0)
+    if phase==26:
+        if result!=0:
+            return fatal(o,w,6)
+        return act(o,w,27,7,12,CONTROL_STAT,0,0)
+    if phase==27:
+        if result!=0 or private_node(w,CONTROL_STAT,49152)==False:
+            return fatal(o,w,6)
+        return publish(o,w,2,STATE_BODY,state_json(w,0),28)
+    if phase==28:
+        size=ready_json(w)
+        return publish(o,w,9,STATE_BODY,size,29)
+    if phase==29:
+        return go(o,w,50)
+    return fatal(o,w,99)
+
+def request_read(o:mutbuf,w:mutbuf) -> u32:
+    offset=get(w,OFFSET)
+    return act(o,w,8,5,get(w,REQUEST_FD),REQUEST_RAW+offset,get(w,REQUEST_SIZE)-offset,offset)
+
+def json_frame(w:mutbuf,raw:u64,count:u64) -> u64:
+    put(w,raw-24,JSON_REQUEST)
+    put(w,raw-16,1)
+    put(w,raw-8,count)
+    return 0

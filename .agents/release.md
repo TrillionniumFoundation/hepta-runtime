@@ -19,6 +19,13 @@ on manual dispatch. It cancels superseded runs for the same branch or PR.
   --no-fail-fast`. Some tests change process-global state, so each test needs a
   separate process; running the complete suite with `cargo test` is not the
   equivalent gate.
+- Both jobs also select the exact current Hepta source from the admitted Runtime
+  tuple and construct its Worker encoder through the original seven bootstrap
+  inputs and sixteen native calls. They explicitly run the ignored
+  `native_admission_errors_match_the_original_rust_owner` test in both feature
+  modes, with zero retries and an empty test selection treated as failure. The
+  complete construction records and Rust output are retained. This component
+  differential does not replace cold, release, installation or MCP qualification.
 - Additional steps check descriptor-relative file safety, frozen REA mapping,
   evidence and control-plane regressions, release binaries/examples, and
   controlled local MCP/parser behavior. Preserve failures and skipped platform
@@ -66,6 +73,21 @@ witnesses and real MCP/SSH campaign retain their original checks and deadlines.
 These helper/hosted-Worker checks do not qualify a whole native Worker or an
 installed running image; those require their own exact-source execution records.
 
+Current historical preparation supplies the original inode reader with its
+complete 1,539-source input. The current catalog relation reproduces all source
+bytes before the private copy restores the retained binding and public builder.
+Only the explicitly reviewed catalog validator and SSH native source tuples are
+omitted from that historical copy; their full current identities remain in the
+source inventory. Unknown members, mixed tuples, changed modes and changed
+reference bytes are refused. The migration target follows the independently
+reviewed main source, while a separate two-file relation supplies the old
+migration reader with its exact original inputs. These mappings preserve the
+original readers, assertions and budgets and do not qualify current products.
+The provider and runtime configuration reference relation also restores three
+complete preimages required by the frozen 131-path reference authority. The
+unchanged deepest reader still checks its entire original reference domain;
+the current provider and configuration remain subject to current Rust tests.
+
 
 The post-cold language and MCP consumers derive their exact installed tool
 inventory from the selected source's cold-source-bootstrap recipe and its full
@@ -74,6 +96,18 @@ admitted only when that frozen recipe declares it. The build receipt must bind
 the exact recipe stage count, tool inventory, file sizes, digests and published
 modes; a self-consistent output manifest cannot choose extra or missing roles.
 The required consumer roles and original native budgets remain enforced.
+
+The MCP consumer selects the format from the exact Git source's build plan when
+that file exists. Historical sources without it retain the original ordinary
+package path and its admitted `hia-release` recipe role; removing a tracked plan
+cannot select that historical path. A collection uses its source-bound `hia-release-set`
+role and complete upstream format reader, including canonical member and volume
+ordering, digests and terminal bytes. The reader admits at most four 256 MiB
+volumes and a 128 KiB collection manifest; the ordinary-package limit remains
+256 MiB. After collection installation, all members are compared with the complete package,
+including bytes, modes, owner and single-link identity. Verification executes
+the checked installed successor and repeats the member readback. Both native
+operations retain their original 180-second deadlines.
 
 The cold observer explicitly selects the original ordinary runner account and
 captures all of that caller's resource limits before invoking the external
@@ -96,6 +130,72 @@ limits; a receipt cannot opt itself into the privileged mode. Actual compiled
 non-HIA controls retain the original unprivileged refusal, credential/limit
 comparison, ignored-SIGTERM cleanup and directory-replacement refusal. These
 controls do not qualify a native product or change its 180-plus-3 deadline.
+
+## Fresh current public graph build
+
+`.github/workflows/hia-current-public-build.yml` checks out the exact Runtime
+head, runs the complete current source reader, and selects the service compiler
+only from `native/public_hia_service_compiler.json`. A changed compiler requires
+an explicitly reviewed profile and regeneration of the current native source
+binding by its original generator. A missing or mismatched source, profile or
+cold receipt fails; this lane cannot select a historical fallback.
+
+Two dependent Ubuntu 24.04 jobs use CPython 3.14.4 and each retain a separate
+15-minute hosted ceiling. The first invokes the selected compiler's original
+`tools/replay_hia_native_cold.py` with a fresh output. Its native owner keeps the
+180-second cold and three-second cleanup limits. The existing adapter keeps
+its original stage observers and 756-second outer limit. The second constructs
+the separate fixed d3e development bootstrap and invokes the original default
+`scripts/hia_native_runtime_mcp_build.py` with no reusable module manifests.
+The original builder checks all 325 runtime images, including 151 fresh direct
+compiles, 64 fresh service compiles, eight fresh service helper compiles and
+eight freshly packed Worker images. Passing source inventory alone is not this
+build result.
+
+The graph job explicitly selects the GNU hash layout used by the original
+retained health actor. It copies the complete resolved system GNU linker into a
+private read-only input directory and builds a small native ELF entrypoint that
+executes that exact copy with the default argument `--hash-style=gnu` followed
+by every original argument. An original explicit option, including the seed
+compiler's `--hash-style=both`, retains its precedence. Only the original build
+subprocesses receive this private directory at the front of `PATH`; that
+directory contains only `ld`. The native entrypoint preserves the environment
+and process identity through `execve`.
+
+The configuration records the full original and copied linker bytes, resolved
+paths, modes, version output, native entrypoint, assembly and construction
+commands. Its complete manifest is bound to the selected Runtime source and
+this workflow run/attempt. The driver physically rereads those inputs before
+and after each original bootstrap or graph command and records the exact
+command, effective configuration and exit status. The real linker copy must
+work with the runner's existing dynamic loader; no replacement library or
+alternate linker fallback is selected. Historical source projections and
+complete actor byte expectations stay unchanged. Linker configuration controls
+do not qualify a compiler or product.
+
+The first job reads the complete cold inputs through `CurrentServiceCompiler`
+before archiving every cold file, hidden file, empty directory, original path
+and permission mode. The transfer manifest binds the exact Runtime commit/tree,
+full source check, service profile, original absolute cold root and workflow
+run/attempt. The consumer uses only the dependent job's complete manifest digest
+and the same run's artifact. It rejects symbolic or hard links, special files,
+duplicates, missing or extra members, changed bytes or modes, and unreviewed
+archive metadata. After restoring to the identical absolute path, it executes
+the original `CurrentServiceCompiler` constructor and terminal readback again.
+All report paths and complete phase archives remain original; transport does
+not grant a qualification or rewrite native receipts.
+
+The four CI implementation and contract files are outside the native graph's
+source manifest. Their physical bytes and executable modes, the source manifest,
+compiler profile and original reader entrypoints are separately checked against
+the selected Git tree before the source reader runs and at terminal readback.
+Index flags cannot hide a changed input from this check.
+
+Cold failures retain their complete files without a success seal. Build
+failures retain the original stdout, stderr and available process receipts.
+The fresh graph result does not qualify the complete public runtime, an
+installed Worker, a production service, or the historical acceptance lanes.
+Those existing consumers and their original deadlines remain separate gates.
 
 ## Current installed native candidate
 

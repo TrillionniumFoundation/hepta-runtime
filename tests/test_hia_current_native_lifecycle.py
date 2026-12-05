@@ -59,12 +59,15 @@ class SourceBufferControls(unittest.TestCase):
         self.loaders = (("acceptance", acceptance.load_runtime), ("lifecycle", lifecycle.load_runtime))
         source = git("rev-parse", "HEAD").stdout.decode().strip()
         self.annotation_loaders = [(name, loader, ()) for name, loader in self.loaders]
-        for name in ("campaign", "agent", "agent_loaded"):
+        for name in ("campaign", "agent", "agent_loaded", "protocol", "full_campaign"):
             path = PATH.with_name("hia_current_native_" + name + ".py")
             spec = importlib.util.spec_from_file_location("source_buffer_" + name, path)
             module = importlib.util.module_from_spec(spec)
             exec(compile(path.read_bytes(), str(path), "exec", dont_inherit=True), module.__dict__)
             self.annotation_loaders.append((name, module.load_runtime, (source,)))
+            if name in {"protocol", "full_campaign"}:
+                self.loaders += ((name, lambda root, filename, selected=module:
+                                  selected.load_runtime(root, filename, source)),)
 
     def test_source_does_not_inherit_the_consumers_future_flags(self):
         for name, loader, arguments in self.annotation_loaders:
@@ -114,7 +117,7 @@ class SourceBufferControls(unittest.TestCase):
 
 
 def parent():
-    return {"schema": "hepta.runtime.current-native-installed-consumer.v1", "status": "PASS",
+    return {"schema": "hepta.runtime.current-native-installed-consumer.v2", "status": "PASS",
         "sources": {"runtime": {"commit": RUNTIME}, "hepta": {"commit": HEPTA}},
         "checks": dict.fromkeys(lifecycle.PARENT_CHECKS, True), "cleanup_errors": [],
         "claims": {"production_activated": False, "general_runtime_136_handlers_replaced": False},
@@ -157,6 +160,7 @@ class EvidenceControls(unittest.TestCase):
             row["sources"][name]["commit"] = "d" * 40
             changed.append(row)
         for field, value in (("status", "HOLD"), ("cleanup_errors", ["original outcome unknown"]),
+                             ("schema", "hepta.runtime.current-native-installed-consumer.v1"),
                              ("original_native_jobs", {})):
             row = parent()
             row[field] = value

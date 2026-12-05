@@ -10,7 +10,10 @@ on **inherited fd 3**. The program verifies ordinary private directories and
 a private, single-link audit file, opens the fixed names relative to those
 descriptors, and takes the same nonblocking exclusive lock as the writers.
 A held lock, a pending intent marker (including a dangling link), or any
-unmatched file identity is a refusal. An active intent must be replayed using
+unmatched file identity is a refusal. Even an empty or newline-complete stream
+is reported clean only after syncing the held stream and rechecking its full
+identity and timestamps, its nofollow name, the admitted audit directory name,
+and absence of the nofollow active marker. An active intent must be replayed using
 its original request. A legacy writer that does not take the lock must be
 stopped or replaced before this recovery is eligible.
 
@@ -27,9 +30,14 @@ stopped or replaced before this recovery is eligible.
    returned identities unchanged. It reopens the existing sidecar without
    creating or extending it, resyncs it and its directory, and compares every
    original byte. Only then does it truncate the original inode to the
-   last complete newline and sync the data. The sidecar remains recoverable.
-   If the truncate succeeds but the final data sync fails, the response is
-   **unknown**, not permission to retry with a new boundary.
+   last complete newline and sync the data. Before reporting recovered, it
+   checks the held stream's identity and retained length, its nofollow name
+   against the post-truncate stat, the held and named original full sidecar,
+   the admitted audit directory name, and absence of the nofollow active marker.
+   The sidecar remains recoverable. If the truncate succeeds but the final
+   data sync or any of these final checks fails, the response is **unknown**:
+   the truncate has already happened. This is not permission to retry with
+   a new boundary.
 
 This protocol is offline and fixed-width. Standard input must contain exactly
 128 bytes followed by EOF. Field zero is eight ASCII bytes; the remaining
@@ -48,6 +56,45 @@ Receipt statuses: **0** already clean, **1** recovered, **2** refused,
 recovered, and prepared; exit 2 accompanies refusal, exit 3 accompanies unknown.
 A mechanical framing failure can return exit 65 without a receipt. Never
 treat absent output as success or remove the only preserved sidecar.
+
+## Native terminal boundary regression
+
+`tests/hia_native/jobs_audit_recovery_terminal.py` runs the packaged recovery
+ELF on its own private fixtures. On Linux x86-64 it ptraces only its own child
+and stops at the successful `fdatasync` exit of the actual held audit inode.
+It then replaces a name, changes a stream, introduces a marker, or removes or
+replaces the preserved sidecar before the native program resumes. The original
+18 invocations and the two sidecar cases make 22 native invocations, each with
+the original 20-second limit. Requests, receipts, stderr, syscall boundary
+observations, and the final report remain in the new output directory.
+
+Build the recovery mode with the unchanged `author.py`, an admitted
+`history.v1` callable compiler, and `package.py`. Supply the expected digests
+from their retained, reviewed producer receipts. The test checks the full
+physical author input inventory, emitted source, native manifest and image,
+package kernel, and full executable before and after running; it does not
+accept the executable's observed digest as its own expected identity.
+At the initial exec trap of each child it also opens that child's
+`/proc/<pid>/exe`, reads the complete actual executed ELF through the held fd,
+and requires the same producer-bound bytes and SHA256 before continuing.
+
+```bash
+python3 -I -S -B tests/hia_native/jobs_audit_recovery_terminal.py \
+  --runtime "$RUNTIME_SOURCE" \
+  --source-sha256 "$RECOVERY_SOURCE_SHA256" \
+  --authored "$AUTHORED_DIR" --author-sha256 "$AUTHOR_SHA256" \
+  --manifest "$NATIVE_MANIFEST" --manifest-sha256 "$NATIVE_MANIFEST_SHA256" \
+  --package "$RECOVERY_PACKAGE" --package-sha256 "$PACKAGE_SHA256" \
+  --elf-sha256 "$RECOVERY_ELF_SHA256" --output "$NEW_CONTROL_OUTPUT"
+```
+
+Only the repaired terminal semantics pass: changed CLEAN paths must refuse;
+changed commit paths after the actual truncate must report UNKNOWN and keep
+the original prepared provenance. The unchanged prepare/commit path must
+still succeed. The driver contains no historical ELF digest or alternate
+success rule for the old defects. Keep the old failing report separately.
+This checks an offline component and reports `whole_qualified: false`; it is
+not installation, provider, or whole-runtime qualification.
 
 ## Read-only diagnosis of an active intent
 

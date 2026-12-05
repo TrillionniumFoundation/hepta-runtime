@@ -1,0 +1,24 @@
+def input_render(w:mutbuf,at:u64,state:u64,reply:u64,reused:u64) -> u64:
+    start=at
+    at=append_text(w,at,I_T_LENGTH)
+    at=decimal(w,at,get(w,I_DATA_LEN))
+    at=append_text(w,at,I_T_ID)
+    size=get(w,I_ID_LEN)
+    copy_range(w,w,at,I_ID,size)
+    at=append_text(w,at+size,I_T_SHA)
+    at=hex_output(w,at,I_DIGEST,32)
+    at=append_text(w,at,I_T_STATE)
+    text=I_V_INTENT
+    if state==2:
+        text=I_V_CONFIRMED
+    elif state==3:
+        text=I_V_PARTIAL
+    at=append_text(w,at,text)
+    if state!=1:
+        at=append_text(w,at,I_T_WRITTEN)
+        at=decimal(w,at,get(w,I_WRITE_OFF))
+    if reply==1:
+        at=append_text(w,at,I_T_REUSED)
+        at=append_text(w,at,choose(reused==1,T_TRUE,T_FALSE))
+    at=append_text(w,at,I_T_END)
+    return at-start

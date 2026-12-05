@@ -66,6 +66,10 @@
 .equ M_STAT_A_LEN,2680
 .equ M_STAT_B_LEN,2688
 .equ M_STATUS_LEN,2696
+.equ D_PHASE,3200
+.equ D_FD,3216
+.equ D_OUT_FD,3224
+.equ D_ERR_FD,3232
 .text
 .global _start
 _start:
@@ -155,6 +159,8 @@ read_eof:
     test rax, rax
     jne invalid
 advance:
+    cmp byte ptr [rip + durability_active], 1
+    je advance_durability
     mov rdi, r12
     mov rsi, rbx
     mov rdx, r14
@@ -216,6 +222,10 @@ effect:
     je hash_input
     cmp qword ptr [r14], 28
     je decode_input
+    cmp qword ptr [r14], 29
+    je durability_begin
+    cmp qword ptr [r14], 30
+    jae durability_effect
     cmp qword ptr [r14], 21
     jae list_effect
     cmp qword ptr [r14], 11
@@ -635,6 +645,8 @@ open_socket:
     mov eax, 41
     jmp call_os
 monotonic:
+    cmp byte ptr [rip + durability_active], 1
+    je read_monotonic
     cmp qword ptr [r15 + 72], 1
     je read_monotonic
     cmp qword ptr [r15 + L_ENABLED], 1
@@ -910,6 +922,113 @@ call_os:
     xor r8d, r8d
     xor r9d, r9d
     syscall
+    jmp effect_result
+
+/* The helper selects all policy in HIA. This edge only admits its fixed
+ * session directory, opened archive fds, final fd, and syscall buffers. */
+durability_begin:
+    cmp byte ptr [rip + durability_active], 0
+    jne invalid
+    cmp qword ptr [r15], 17
+    jne invalid
+    cmp qword ptr [r15 + D_PHASE], 0
+    jne invalid
+    mov byte ptr [rip + durability_active], 1
+    jmp advance
+advance_durability:
+    mov rdi, r12
+    mov rsi, rbx
+    mov rdx, r14
+    mov ecx, 64
+    mov r8, r15
+    mov r9d, WORK
+    call durability_image
+    cmp eax, 16
+    je effect
+    cmp eax, 2
+    je durability_finished
+    test eax, eax
+    jne invalid
+durability_finished:
+    mov byte ptr [rip + durability_active], 0
+    jmp effect_result
+durability_effect:
+    cmp byte ptr [rip + durability_active], 1
+    jne invalid
+    cmp rdi, 4
+    jb invalid
+    cmp rdi, 0x7fffffff
+    ja invalid
+    cmp qword ptr [r14], 34
+    je durability_open_log
+    cmp qword ptr [r14], 32
+    je durability_name_log
+    cmp qword ptr [r14], 30
+    je durability_sync
+    cmp qword ptr [r14], 33
+    je durability_close_log
+    cmp qword ptr [r14], 31
+    jne invalid
+    cmp rsi, POST
+    jne invalid
+    cmp rdi, [r15 + D_OUT_FD]
+    je durability_stat_ready
+    cmp rdi, [r15 + D_ERR_FD]
+    jne invalid
+durability_stat_ready:
+    add rsi, r15
+    mov eax, 5
+    jmp call_os
+durability_log_path:
+    cmp rdi, [r15 + 32]
+    jne invalid
+    cmp rsi, STDOUT_NAME
+    je durability_log_path_ready
+    cmp rsi, STDERR_NAME
+    jne invalid
+durability_log_path_ready:
+    add rsi, r15
+    ret
+durability_open_log:
+    call durability_log_path
+    mov edx, 657408                /* RDONLY|NONBLOCK|NOFOLLOW|CLOEXEC */
+    xor r10d, r10d
+    mov eax, 257
+    jmp call_os
+durability_name_log:
+    call durability_log_path
+    cmp rdx, POST
+    jne invalid
+    add rdx, r15
+    mov r10d, 256
+    mov eax, 262
+    jmp call_os
+durability_sync:
+    cmp rdi, [r15 + D_FD]
+    jne invalid
+    cmp rdi, [r15 + 32]
+    je durability_sync_ready
+    cmp rdi, [r15 + 48]
+    je durability_sync_ready
+    cmp rdi, [r15 + D_OUT_FD]
+    je durability_sync_ready
+    cmp rdi, [r15 + D_ERR_FD]
+    jne invalid
+durability_sync_ready:
+    mov eax, 74
+    jmp call_os
+durability_close_log:
+    cmp rdi, [r15 + D_FD]
+    jne invalid
+    cmp rdi, [r15 + 24]
+    je invalid
+    cmp rdi, [r15 + 32]
+    je invalid
+    cmp rdi, [r15 + 48]
+    je invalid
+    mov eax, 3
+    jmp call_os
+
 effect_result:
     mov [r15 + 8], rax
     jmp advance
@@ -955,6 +1074,10 @@ proc_status_name: .asciz "status"
 .p2align 4
 status_image:
     .incbin "status.bin"
+.section .text.durability,"ax",@progbits
+.p2align 4
+durability_image:
+    .incbin "durability.bin"
 .section .text.json,"ax",@progbits
 .p2align 4
 json_image:
@@ -983,4 +1106,5 @@ proc_root_fd: .skip 4
 pid_fd: .skip 4
 list_dirfd: .skip 4
 list_socket_root: .skip 4
+durability_active: .skip 1
 .section .note.GNU-stack,"",@progbits

@@ -1,0 +1,100 @@
+def input_write(o:mutbuf,w:mutbuf,phase:u64,result:u64) -> u32:
+    if phase==630:
+        now=input_clock(w,result)
+        if now==0 or now>18446744068709551615:
+            return input_error(o,w,5)
+        put(w,I_DEADLINE,now+5000000000)
+        if get(w,I_DATA_LEN)==0:
+            return input_written(o,w,2)
+        return input_write_call(o,w)
+    if phase==631:
+        if result==INTR or result==AGAIN:
+            return iact(o,w,632,9,1,0,0,0)
+        left=get(w,I_DATA_LEN)-get(w,I_WRITE_OFF)
+        if result==0 or result>left:
+            return input_written(o,w,3)
+        put(w,I_WRITE_OFF,get(w,I_WRITE_OFF)+result)
+        if result==left:
+            return input_written(o,w,2)
+        return iact(o,w,632,9,1,0,0,0)
+    if phase==632:
+        now=input_clock(w,result)
+        deadline=get(w,I_DEADLINE)
+        if now==0 or now>=deadline:
+            return input_written(o,w,3)
+        left=deadline-now
+        fd=get(w,OWN_BASE+ROW_FD)
+        if fd<5 or fd>2147483647:
+            return input_written(o,w,3)
+        put(w,POLL,fd|(4<<32))
+        put(w,POLL_TIME,left//1000000000)
+        put(w,POLL_TIME+8,left%1000000000)
+        return iact(o,w,633,14,1,0,0,0)
+    if phase==633:
+        if result==INTR:
+            return iact(o,w,632,9,1,0,0,0)
+        if result!=1 or (get(w,POLL)>>48)&32!=0:
+            return input_written(o,w,3)
+        return input_write_call(o,w)
+    if phase==640:
+        if result!=0 and result!=INTR:
+            put(w,I_POISON,1)
+            return input_error(o,w,4)
+        size=input_render(w,STATE_BODY,get(w,I_CURRENT_STATE),1,get(w,I_REUSED))
+        put(w,ACK_SIZE,size)
+        put(w,I_PHASE,0)
+        return 0
+    return input_error(o,w,5)
+
+def input_write_call(o:mutbuf,w:mutbuf) -> u32:
+    fd=get(w,OWN_BASE+ROW_FD)
+    if get(w,I_CLOSED)!=0 or fd<5 or fd>2147483647:
+        return input_written(o,w,3)
+    offset=get(w,I_WRITE_OFF)
+    return iact(o,w,631,21,fd,I_DATA+offset,get(w,I_DATA_LEN)-offset,0)
+
+def input_written(o:mutbuf,w:mutbuf,kind:u64) -> u32:
+    put(w,I_CURRENT_STATE,kind)
+    put(w,I_APPEND_KIND,2)
+    return input_append(o,w)
+
+def input_clock(w:mutbuf,result:u64) -> u64:
+    seconds=get(w,CLOCK)
+    nanos=get(w,CLOCK+8)
+    if result!=0 or nanos>=1000000000 or seconds>18446744073:
+        return 0
+    return seconds*1000000000+nanos
+
+def input_close(o:mutbuf,w:mutbuf,phase:u64,result:u64) -> u32:
+    if phase==700:
+        if get(w,I_CLOSED)==0:
+            fd=get(w,OWN_BASE+ROW_FD)
+            if fd<5 or fd>2147483647:
+                return input_error(o,w,6)
+            put(w,I_CLOSED,1)
+            put(w,I_CLOSE_PENDING,1)
+            put(w,OWN_BASE+ROW_FD,BAD)
+            return iact(o,w,701,6,fd,0,0,0)
+        if get(w,I_CLOSE_PENDING)!=0:
+            put(w,I_PHASE,702)
+            return 4
+        return input_close_reply(o,w)
+    if phase==701:
+        put(w,I_CLOSE_RESULT,result)
+        put(w,I_PHASE,702)
+        return 4
+    if phase==702:
+        if get(w,I_CLOSE_PENDING)!=0:
+            return 4
+        return input_close_reply(o,w)
+    return input_error(o,w,6)
+
+def input_close_reply(o:mutbuf,w:mutbuf) -> u32:
+    if get(w,I_CLOSE_RESULT)!=0 and get(w,I_CLOSE_RESULT)!=INTR:
+        return input_error(o,w,6)
+    at=append_text(w,STATE_BODY,I_T_CLOSE)
+    copy_range(w,w,at,SESSION,71)
+    at=append_text(w,at+71,T_END)
+    put(w,ACK_SIZE,at-STATE_BODY)
+    put(w,I_PHASE,0)
+    return 0

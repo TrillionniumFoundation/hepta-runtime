@@ -23,7 +23,7 @@ import time
 import traceback
 import types
 
-SCHEMA = "hepta.runtime.current-native-fresh-agent.v1"
+SCHEMA = "hepta.runtime.current-native-fresh-agent.v2"
 SERVER = "hia_native"
 TOOLS = frozenset(("hia_describe", "hia_artifact", "hia_read", "hia_context",
     "hia_inspect", "hia_candidate", "hia_verify", "hia_emit", "hia_evaluate",
@@ -1007,6 +1007,7 @@ def main(argv=None):
         public = load_runtime(runtime, "hia_installed_public_jobs_integration.py", args.expected_runtime_source)
         campaign = load_runtime(runtime, "hia_current_native_campaign.py", args.expected_runtime_source)
         lifecycle = load_runtime(runtime, "hia_current_native_lifecycle.py", args.expected_runtime_source)
+        mode8 = load_runtime(runtime, "hia_current_native_installation.py", args.expected_runtime_source)
         report["sources"] = {"runtime": common.source_identity(runtime, args.expected_runtime_source),
                              "hepta": common.source_identity(source, args.expected_hepta_source)}
         report["source_imports"] = common.prepare_source_imports([source, runtime], private / "import-cache")
@@ -1056,6 +1057,10 @@ def main(argv=None):
         for name in ("runtime-config.json", "worker.json", "hia-agent-worker"):
             keep(installation / name)
         keep(manifest, 1 << 20)
+        admission = mode8.admit_installation(acceptance=parent, acceptance_output=parent_path.parent,
+            runtime=runtime, source=source, public=public, common=common, consumer=consumer,
+            expected=parent["worker_installation_admission"])
+        report["worker_installation_admission"] = admission
         target = original_config["hosts"][consumer.HOST]["ssh_target"]
         require(original_config["hia_worker"]["timeout_seconds"] == 120, "original worker deadline changed")
         config = copy.deepcopy(original_config)
@@ -1066,6 +1071,9 @@ def main(argv=None):
         require({key: value for key, value in config.items() if key != "state_dir"} ==
                 {key: value for key, value in original_config.items() if key != "state_dir"},
                 "Agent configuration changed installed authority")
+        selected_profile = mode8.bind_runtime_config(admission=admission, runtime_config=config_path,
+            source=source, public=public)
+        report["current_installed_profile"] = selected_profile
         environment = {key: value for key, value in common.clean_environment().items()
             if not key.startswith(("HIA_LOCAL_MCP_", "HEPTA_RUNTIME_WORKER_", "HEPTA_EFFECT_OWNER_"))}
         environment["PYTHONDONTWRITEBYTECODE"] = "1"
@@ -1236,6 +1244,10 @@ def main(argv=None):
                 "original native installation changed")
         inputs.unchanged()
         unchanged()
+        mode8.admit_installation(acceptance=parent, acceptance_output=parent_path.parent,
+            runtime=runtime, source=source, public=public, common=common, consumer=consumer, expected=admission)
+        require(mode8.bind_runtime_config(admission=admission, runtime_config=config_path,
+            source=source, public=public) == selected_profile, "Agent installed selection changed")
         report["claims"]["real_fresh_agent"] = True
         report["checks"]["original_source_cold_installation_and_evidence_retained"] = True
         report["status"] = "PASS"

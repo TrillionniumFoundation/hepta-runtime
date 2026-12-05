@@ -193,8 +193,6 @@ def session_status(o:mutbuf,w:mutbuf) -> u32:
         if get(w,E_MODE)!=0 and get(w,E_SENT)==0 and get(w,88)==1:
             return action(o,w,81,5,get(w,32),FINAL,POST,0)
         if get(w,88)==1:
-            if get(w,E_REFUSED)==1:
-                return reply(o,2,20,0)
             return reply(o,0,0,get(w,VALUE+16))
         if get(w,M_ACTIVE)==1:
             return report_archive_live_end(o,w)
@@ -202,6 +200,11 @@ def session_status(o:mutbuf,w:mutbuf) -> u32:
     if phase==16:
         if result!=0 or same_record(w,STAT,POST)==False:
             return reply(o,2,choose(get(w,E_SENT)==1,19,7),0)
+        put(w,D_PHASE,0)
+        return action(o,w,17,29,0,0,0,0)
+    if phase==17:
+        if result!=0:
+            return reply(o,2,get(w,D_REASON),0)
         if get(w,E_MODE)!=0:
             return effect_final(o,w)
         if get(w,168)==1:

@@ -1,0 +1,65 @@
+def output_application(o:mutbuf,w:mutbuf) -> u32:
+    at=get(w,O_APP_CURSOR)
+    end=get(w,IDS_END)
+    if at==end-1:
+        if get(w,O_ALIVE)!=0:
+            put(w,O_PHASE,0)
+            return 0
+        put(w,O_ROLE,1)
+        return output_act(o,w,510,3,output_log(w),O_STAT,0,0)
+    tail=value_end(w,at,end)
+    if tail==0 or identity_fields(w,at,tail)==False:
+        return output_fault(o,w,20)
+    put(w,O_APP_END,tail)
+    proc_path(w,get(w,CHECK_PID))
+    return output_act(o,w,500,28,0,0,0,0)
+
+def output_terminal(o:mutbuf,w:mutbuf,phase:u64,result:u64) -> u32:
+    if phase==500:
+        # A missing bound PID is gone; other observation errors stay uncertain.
+        if result!=0 and result!=MISSING and result!=18446744073709551613:
+            return output_fault(o,w,21)
+        if result==0 and process_alive(w,result):
+            put(w,O_ALIVE,get(w,O_ALIVE)+1)
+        tail=get(w,O_APP_END)
+        end=get(w,IDS_END)
+        if tail<end-1:
+            if byte(w,tail)!=44:
+                return output_fault(o,w,20)
+            tail=tail+1
+        put(w,O_APP_CURSOR,tail)
+        return output_application(o,w)
+    if phase==510:
+        if result!=0 or same_node(w,output_meta(w),O_STAT)==False or private_node(w,O_STAT,32768)==False or get(w,O_STAT+16)!=1 or get(w,O_STAT+48)!=output_size(w):
+            return output_fault(o,w,22)
+        copy_range(w,w,output_meta(w),O_STAT,144)
+        return output_act(o,w,511,7,get(w,O_ROLE)+2,O_POST,0,0)
+    if phase==511:
+        if result!=0 or same_record(w,output_meta(w),O_POST)==False:
+            return output_fault(o,w,23)
+        return output_act(o,w,512,20,output_log(w),0,0,0)
+    if phase==512:
+        if result==INTR:
+            return output_act(o,w,512,20,output_log(w),0,0,0)
+        if result!=0:
+            return output_fault(o,w,24)
+        return output_act(o,w,513,3,output_log(w),O_POST,0,0)
+    if phase==513:
+        if result!=0 or same_record(w,output_meta(w),O_POST)==False:
+            return output_fault(o,w,25)
+        if get(w,O_ROLE)==1 and usable_fd(get(w,O_ERR_LOG)):
+            put(w,O_ROLE,2)
+            return output_act(o,w,510,3,output_log(w),O_STAT,0,0)
+        return output_act(o,w,518,9,0,0,0,0)
+    if phase==518:
+        now=clock_ns(w,result)
+        if now==0:
+            return output_fault(o,w,26)
+        put(w,O_COMPLETED_MS,now//1000000)
+        size=output_final_json(w)
+        if size==0 or size>O_FINAL_CAP:
+            return output_fault(o,w,27)
+        put(w,O_FINAL_SIZE,size)
+        put(w,O_FINAL_OFFSET,0)
+        return output_act(o,w,520,33,0,0,0,0)
+    return output_fault(o,w,99)

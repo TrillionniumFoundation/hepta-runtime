@@ -1,0 +1,103 @@
+def input_owner(s:readbuf,o:mutbuf,w:mutbuf) -> u32:
+    if length(s)!=8 or read64(s,0)!=START_MAGIC or length(o)!=64 or length(w)!=WORK:
+        return 64
+    phase=get(w,I_PHASE)
+    result=get(w,RESULT)
+    if phase==0:
+        if get(w,I_INITIALIZED)==0:
+            input_literals(w)
+            put(w,I_FD,BAD)
+            return iact(o,w,601,34,0,0,0,0)
+        return input_begin(o,w)
+    if phase==601:
+        if result!=0:
+            return input_error(o,w,5)
+        put(w,I_INITIALIZED,1)
+        put(w,I_SIGPIPE_READY,1)
+        return input_begin(o,w)
+    if phase>=602 and phase<610:
+        return input_decode(o,w,phase,result)
+    if phase>=610 and phase<630:
+        return input_journal(o,w,phase,result)
+    if phase>=630 and phase<650:
+        return input_write(o,w,phase,result)
+    if phase==690:
+        return input_error_reply(o,w)
+    if phase>=700 and phase<710:
+        return input_close(o,w,phase,result)
+    return input_error(o,w,5)
+
+def iact(o:mutbuf,w:mutbuf,next:u64,kind:u64,a:u64,b:u64,c:u64,d:u64) -> u32:
+    put(w,I_PHASE,next)
+    put(o,0,kind)
+    put(o,8,a)
+    put(o,16,b)
+    put(o,24,c)
+    put(o,32,d)
+    put(o,40,0)
+    put(o,48,0)
+    return 16
+
+def input_begin(o:mutbuf,w:mutbuf) -> u32:
+    put(w,I_FD,BAD)
+    put(w,I_DIRTY,0)
+    put(w,I_REUSED,0)
+    body=PACKET_JSON+32
+    end=body+get(w,PACKET_JSON_SIZE)
+    op=field(w,body,end,K_op)
+    if literal_equal(w,op,end,I_V_CLOSE):
+        if get(w,COMMITTED)!=1 or get(w,OWNED_VALID)!=1:
+            return input_error(o,w,1)
+        return input_close(o,w,700,0)
+    if literal_equal(w,op,end,I_V_WRITE)==False:
+        return input_error(o,w,2)
+    if get(w,I_CLOSED)!=0 or get(w,COMMITTED)!=1 or get(w,OWNED_VALID)!=1 or get(w,STATE_PERSISTED)!=1:
+        return input_error(o,w,1)
+    if get(w,I_POISON)!=0:
+        return input_error(o,w,5)
+    if input_request(w,body,end)==False:
+        return input_error(o,w,2)
+    return iact(o,w,602,37,get(w,I_CODEC_LEN),0,0,0)
+
+def input_decode(o:mutbuf,w:mutbuf,phase:u64,result:u64) -> u32:
+    if phase==602:
+        if result>CHUNK:
+            return input_error(o,w,2)
+        put(w,I_DATA_LEN,result)
+        return iact(o,w,603,25,I_DATA,result,I_DIGEST,0)
+    if phase==603:
+        if result!=32:
+            return input_error(o,w,5)
+        put(w,I_CREATED,0)
+        put(w,I_OLD_STATE,0)
+        put(w,I_OLD_WRITTEN,0)
+        return iact(o,w,610,35,0,0,0,0)
+    return input_error(o,w,5)
+
+def input_error(o:mutbuf,w:mutbuf,reason:u64) -> u32:
+    if get(w,I_DIRTY)!=0:
+        put(w,I_POISON,1)
+    put(w,I_ERROR,reason)
+    fd=get(w,I_FD)
+    put(w,I_FD,BAD)
+    if fd>=5 and fd<=2147483647:
+        return iact(o,w,690,6,fd,0,0,0)
+    return input_error_reply(o,w)
+
+def input_error_reply(o:mutbuf,w:mutbuf) -> u32:
+    reason=get(w,I_ERROR)
+    text=I_E_WRITE
+    if reason==1:
+        text=I_E_CLOSED
+    elif reason==2:
+        text=I_E_REQUEST
+    elif reason==3:
+        text=I_E_DIFFERENT
+    elif reason==4:
+        text=I_E_JOURNAL
+    elif reason==6:
+        text=I_E_CLOSE
+    size=append_text(w,STATE_BODY,text)-STATE_BODY
+    put(w,ACK_SIZE,size)
+    put(w,I_PHASE,0)
+    return 0

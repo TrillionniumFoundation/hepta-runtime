@@ -1,0 +1,121 @@
+def network(o:mutbuf,w:mutbuf,phase:u64,result:u64) -> u32:
+    if phase==50:
+        put(w,POLL,get(w,HANDOFF_FD)|(1<<32))
+        put(w,POLL+8,get(w,CONTROL_FD)|(1<<32))
+        put(w,POLL_TIME,0)
+        put(w,POLL_TIME+8,100000000)
+        return act(o,w,51,14,2,0,0,0)
+    if phase==51:
+        if result==0 or result==INTR:
+            return go(o,w,50)
+        if result>2:
+            return fatal(o,w,20)
+        first=get(w,POLL)>>48
+        second=get(w,POLL+8)>>48
+        if (first|second)&32!=0:
+            return fatal(o,w,20)
+        if first&1!=0:
+            put(w,CONTROL_CONNECTION,0)
+            return act(o,w,52,15,get(w,HANDOFF_FD),0,0,0)
+        if second&1!=0:
+            put(w,CONTROL_CONNECTION,1)
+            return act(o,w,52,15,get(w,CONTROL_FD),0,0,0)
+        return fatal(o,w,20)
+    if phase==52:
+        if result==INTR or result==AGAIN:
+            return go(o,w,50)
+        if usable_fd(result)==False:
+            return fatal(o,w,20)
+        put(w,CONNECTION,result)
+        put(w,IN_COUNT,0)
+        put(w,ROLE_MASK,0)
+        put(w,INDEX,0)
+        return act(o,w,53,9,1,0,0,0)
+    if phase==53:
+        now=clock_ns(w,result)
+        if now==0 or now>18446744068709551615:
+            return problem(o,w,20)
+        put(w,CONNECT_DEADLINE,now+5000000000)
+        return act(o,w,54,16,get(w,CONNECTION),0,0,0)
+    if phase==54:
+        peer=get(w,CREDENTIALS)
+        if result!=0 or get(w,CREDENTIALS+16)!=12 or peer&4294967295<=1 or peer&4294967295>2147483647 or peer>>32!=get(w,UID):
+            return problem(o,w,21)
+        return act(o,w,55,17,get(w,CONNECTION),0,0,0)
+    if phase==55:
+        if result==INTR or result==AGAIN:
+            return wait_socket(o,w,55,1)
+        if result>PACKET_CAP:
+            return problem(o,w,20)
+        # Even a zero-byte message may carry rights. Decode and remember
+        # delivered descriptors before rejecting its payload or flags.
+        good=ancillary(w)
+        if good==False or result==0:
+            return problem(o,w,22)
+        if get(w,CONTROL_CONNECTION)==1:
+            if get(w,IN_COUNT)!=0:
+                return problem(o,w,22)
+        elif get(w,IN_COUNT)<2 or get(w,IN_COUNT)>5:
+            return problem(o,w,22)
+        put(w,PACKET_SIZE,result)
+        json_frame(w,PACKET_RAW,result)
+        return act(o,w,56,24,PACKET_RAW,result,PACKET_JSON,0)
+    if phase==56:
+        if json_good(w,PACKET_JSON,result)==False:
+            return problem(o,w,23)
+        put(w,PACKET_JSON_SIZE,get(w,PACKET_JSON+16))
+        if get(w,CONTROL_CONNECTION)==1:
+            body=PACKET_JSON+32
+            end=body+get(w,PACKET_JSON_SIZE)
+            if literal_equal(w,field(w,body,end,K_op),end,V_STATUS)==False:
+                return problem(o,w,24)
+            if get(w,COMMITTED)==0:
+                size=state_json(w,0)
+                put(w,ACK_SIZE,size)
+                return send_response(o,w)
+            if get(w,COMMITTED)!=1 or get(w,OWNED_VALID)!=1 or get(w,STATE_PERSISTED)!=1:
+                return problem(o,w,25)
+            return prove_owned(o,w,270)
+        return go(o,w,100)
+    if phase==90:
+        now=clock_ns(w,result)
+        deadline=get(w,CONNECT_DEADLINE)
+        if now==0 or now>=deadline:
+            return problem(o,w,20)
+        remaining=deadline-now
+        put(w,POLL,get(w,CONNECTION)|(get(w,LAST_MODE)<<32))
+        put(w,POLL_TIME,remaining//1000000000)
+        put(w,POLL_TIME+8,remaining%1000000000)
+        return act(o,w,91,14,1,0,0,0)
+    if phase==91:
+        if result==INTR:
+            return act(o,w,90,9,1,0,0,0)
+        if result!=1 or (get(w,POLL)>>48)&32!=0:
+            return problem(o,w,20)
+        next=get(w,RETURN_PHASE)
+        if next==55:
+            return act(o,w,55,17,get(w,CONNECTION),0,0,0)
+        if next==94:
+            return act(o,w,94,18,get(w,CONNECTION),STATE_BODY,get(w,ACK_SIZE),0)
+        return problem(o,w,99)
+    if phase==93:
+        now=clock_ns(w,result)
+        if now==0 or now>18446744068709551615:
+            return problem(o,w,20)
+        put(w,CONNECT_DEADLINE,now+5000000000)
+        return act(o,w,94,18,get(w,CONNECTION),STATE_BODY,get(w,ACK_SIZE),0)
+    if phase==94:
+        if result==INTR or result==AGAIN:
+            return wait_socket(o,w,94,4)
+        # ACK loss never revokes the live receiver's owned handles. The same
+        # validated identity can explicitly reconnect and recover this receipt.
+        return finish_connection(o,w)
+    return problem(o,w,99)
+
+def wait_socket(o:mutbuf,w:mutbuf,next:u64,events:u64) -> u32:
+    put(w,RETURN_PHASE,next)
+    put(w,LAST_MODE,events)
+    return act(o,w,90,9,1,0,0,0)
+
+def send_response(o:mutbuf,w:mutbuf) -> u32:
+    return act(o,w,93,9,1,0,0,0)

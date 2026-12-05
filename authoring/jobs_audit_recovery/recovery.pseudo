@@ -111,6 +111,22 @@ def inspect(o:mutbuf,w:mutbuf,phase:u64) -> u32:
     if phase==12:
         if value!=0 or get(w,184)!=0:
             return REFUSE
+        return descriptor_stat(o,w,13,get(w,40),944)
+    if phase==13:
+        if value!=0 or safe_regular(w,944)==False or unchanged(w)==False:
+            return REFUSE
+        return named_stat(o,w,14,get(w,32),272)
+    if phase==14:
+        if value!=0 or safe_regular(w,944)==False or unchanged(w)==False:
+            return REFUSE
+        return named_stat(o,w,15,get(w,16),256)
+    if phase==15:
+        if value!=0 or safe_directory(w,944)==False or same_identity(w,512,944)==False:
+            return REFUSE
+        return named_stat(o,w,16,get(w,32),384)
+    if phase==16:
+        if value!=NEG2:
+            return REFUSE
         return report(o,w,CLEAN)
     return REFUSE
 
@@ -193,13 +209,37 @@ def snapshot(o:mutbuf,w:mutbuf,phase:u64) -> u32:
     if phase==31:
         if value!=0:
             return report(o,w,UNKNOWN)
-        return report(o,w,RECOVERED)
+        return descriptor_stat(o,w,33,get(w,40),1152)
     if phase==32:
         if value!=NEG2:
             return REFUSE
         if get(w,184)==0:
             return report(o,w,PREPARED)
         return effect(o,w,30,77,get(w,40),get(w,56),0,0,0)
+    if phase==33:
+        if value!=0 or safe_regular(w,1152)==False or same_identity(w,656,1152)==False or get(w,1200)!=get(w,56):
+            return report(o,w,UNKNOWN)
+        return named_stat(o,w,34,get(w,32),272)
+    if phase==34:
+        if value!=0 or safe_regular(w,944)==False or post_truncate_matches(w)==False:
+            return report(o,w,UNKNOWN)
+        return descriptor_stat(o,w,35,get(w,80),944)
+    if phase==35:
+        if value!=0 or safe_regular(w,944)==False or same_identity(w,800,944)==False or get(w,992)!=get(w,48) or snapshot_matches(w,944)==False:
+            return report(o,w,UNKNOWN)
+        return named_stat(o,w,36,get(w,32),288)
+    if phase==36:
+        if value!=0 or safe_regular(w,944)==False or same_identity(w,800,944)==False or get(w,992)!=get(w,48) or snapshot_matches(w,944)==False:
+            return report(o,w,UNKNOWN)
+        return named_stat(o,w,37,get(w,16),256)
+    if phase==37:
+        if value!=0 or safe_directory(w,944)==False or same_identity(w,512,944)==False:
+            return report(o,w,UNKNOWN)
+        return named_stat(o,w,38,get(w,32),384)
+    if phase==38:
+        if value!=NEG2:
+            return report(o,w,UNKNOWN)
+        return report(o,w,RECOVERED)
     return REFUSE
 
 def begin_compare(o:mutbuf,w:mutbuf,size:u64,next:u64) -> u32:
@@ -294,6 +334,9 @@ def read_progress(o:mutbuf,w:mutbuf,phase:u64) -> u32:
 
 def unchanged(w:mutbuf) -> bool:
     return same_identity(w,656,944) and get(w,704)==get(w,992) and get(w,744)==get(w,1032) and get(w,752)==get(w,1040) and get(w,760)==get(w,1048) and get(w,768)==get(w,1056)
+
+def post_truncate_matches(w:mutbuf) -> bool:
+    return same_identity(w,1152,944) and get(w,1200)==get(w,992) and get(w,1240)==get(w,1032) and get(w,1248)==get(w,1040) and get(w,1256)==get(w,1048) and get(w,1264)==get(w,1056)
 
 def window(n:u64) -> u64:
     if n>4096:

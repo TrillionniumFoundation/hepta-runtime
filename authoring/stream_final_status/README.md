@@ -59,7 +59,9 @@ directory on fd 4, not the list's socket parent. No caller-supplied path,
 operation string or file descriptor data appears on the socket.
 
 The result starts with `HIHSSR01` and three little-endian u64 words: status,
-reason, and body size. Exit 0 carries a compact JSON body; exit 2 is a refusal.
+reason, and body size. Exit 0 carries a compact JSON body; exit 2 carries a
+diagnostic reason that distinguishes admission refusal from an uncertain
+sent effect.
 Malformed frame extent, invalid mechanical ABI, or failed stdout delivery
 exits 64. Reasons are:
 
@@ -74,8 +76,8 @@ exits 64. Reasons are:
 | 14–16 | Unknown archive stream, offset outside the archive, unadmitted archive file |
 | 17 | Directory enumeration or list snapshot failure |
 | 18 | Invalid private write input |
-| 19 | Effect outcome uncertain; not evidence that nothing happened |
-| 20 | Bound broker refusal or write requested after verified finalization |
+| 19 | Sent effect outcome uncertain, including a broker error reply |
+| 20 | Write refused before sending because verified finalization already exists |
 
 HIA validates the session name, private UID/mode and node identities. It
 follows only fixed names under the two borrowed directories. It uses the
@@ -102,6 +104,13 @@ the original request ID, digest, byte length, state and bounded
 legacy broker still owns the durable intent, partial-write deadline and
 deduplication. Recovery, if performed by the caller, uses the same
 request ID and exact input; it is not an implicit second dispatch.
+
+A broker error also leaves the sent effect uncertain: the original broker
+can report an exception after a partial write, or after closing stdin but
+before its state record is persisted. An error string therefore does not
+authorize a fresh request ID or imply that no bytes or EOF reached the
+application. A verified final record observed before sending remains a
+definite write refusal.
 
 The terminal archive edge only reads `stdout.log` or `stderr.log` in the
 bound session. It snapshots the archive inode and extent, uses bounded

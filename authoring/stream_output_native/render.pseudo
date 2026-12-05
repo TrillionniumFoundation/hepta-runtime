@@ -1,0 +1,45 @@
+def output_final_json(w:mutbuf) -> u64:
+    at=append_text(w,O_FINAL,O_T_BEGIN)
+    size=get(w,IDS_END)-get(w,IDS_START)
+    if size==0 or size>65536:
+        return 0
+    copy_range(w,w,at,get(w,IDS_START),size)
+    at=append_text(w,at+size,O_T_STATUS)
+    cursor=get(w,IDS_START)+1
+    end=get(w,IDS_END)
+    while cursor<end-1:
+        stop=value_end(w,cursor,end)
+        if stop==0:
+            return 0
+        at=append_text(w,at,O_T_APP)
+        copy_range(w,w,at,cursor,stop-cursor)
+        at=at+stop-cursor
+        store(w,at,125)
+        at=at+1
+        cursor=stop
+        if cursor<end-1:
+            store(w,at,44)
+            at=at+1
+            cursor=cursor+1
+    at=append_text(w,at,O_T_TIME)
+    at=decimal(w,at,get(w,O_COMPLETED_MS))
+    at=append_text(w,at,O_T_OWNER)
+    size=get(w,ORIGINAL_SENDER_SIZE)
+    if size==0 or size>4096:
+        return 0
+    copy_range(w,w,at,ORIGINAL_SENDER,size)
+    at=append_text(w,at+size,O_T_RECEIVER)
+    size=get(w,SELF_JSON_SIZE)
+    if size==0 or size>512:
+        return 0
+    copy_range(w,w,at,SELF_JSON,size)
+    at=append_text(w,at+size,O_T_SESSION)
+    copy_range(w,w,at,SESSION,71)
+    at=append_text(w,at+71,O_T_STDERR)
+    at=decimal(w,at,get(w,O_ERR_SIZE))
+    at=append_text(w,at,O_T_STDIN)
+    at=append_text(w,at,choose(get(w,I_CLOSED)==1,T_TRUE,T_FALSE))
+    at=append_text(w,at,O_T_STDOUT)
+    at=decimal(w,at,get(w,O_OUT_SIZE))
+    at=append_text(w,at,O_T_END)
+    return at-O_FINAL

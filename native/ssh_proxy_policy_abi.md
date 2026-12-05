@@ -210,7 +210,17 @@ hidden ELF entry points contain those exact bytes in read/execute mappings.
 It publishes `artifact/{hepta-ssh-fdpass,manifest.json,SHA256SUMS}` together
 and retains build logs and compiler receipts under `build/`. SIGINT and
 SIGTERM during linking stop the private tool process group and record the
-interruption. A failure before publication leaves only build evidence;
+interruption. This Linux build driver requires `/proc` and `waitid(WNOWAIT)`:
+it records the tool leader's start time, parent, process group and session,
+observes its exit without reaping it, and signals the private group before
+reaping the leader. Keeping the leader waitable reserves its PID/PGID even
+when a linker descendant outlives it. An unexpected prior reap or identity
+change is a build failure and never authorizes a signal to a reused group.
+Cancellation is deferred while ownership and the final receipt are retired;
+timeouts retain their own classification. The ELF check also rejects any
+other `PT_LOAD` mapping that overlaps an executable page, including zero-fill
+memory, rather than accepting file bytes that the loader would later replace.
+A failure before publication leaves only build evidence;
 retry in a fresh output directory. The manifest is a development
 fixed-point build receipt, not authorization to
 install and not the application, deployment, or Hepta cold qualification.
@@ -335,6 +345,12 @@ distinguishes an interrupted `SO_ERROR` read from an ordinary I/O failure.
 closed pipes, a full nonblocking pipe, `/dev/full`, a disconnected client,
 and descriptors closed before launch. It also interrupts the first
 `sendmsg` before transfer and checks that only one FD is delivered.
+`test_ssh_proxy_build.py` checks the executable mapping boundary and runs the
+short owned-process qualifier. Its real children cover success/error with
+surviving descendants, SIGINT/SIGTERM, spawn and reap boundaries, and timeout;
+changed identities and unexpected reaping must cause refusal without a group
+signal. These build-driver checks do not execute the native compiler or claim
+application or deployment qualification.
 `qualify_ssh_proxy_fdpass.py --raw-native` adds loopback and authenticated
 configured original/native/original SSH controls. The public119 qualifier
 accepts `--native-inventory-proxy CAPSULE JSON_INVENTORY PEER` and verifies the

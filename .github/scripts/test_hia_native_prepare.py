@@ -152,6 +152,23 @@ class HistoricalInputControls(unittest.TestCase):
                 # setup and retention. Additional archive controls have 5.
                 expected.update(archive_controls=b"5")
             self.assertEqual(budgets(current), expected, name)
+        workflow = (ROOT / ".github/workflows/hia-runtime-native.yml").read_text()
+        archive = workflow.split("  archive_controls:\n", 1)[1].split("  prepare:\n", 1)[0]
+        preparation = workflow.split("  prepare:\n", 1)[1].split("  native:\n", 1)[0]
+        self.assertIn("    needs: archive_controls\n", preparation)
+        self.assertNotIn("continue-on-error:", archive)
+        self.assertNotIn("if:", archive)
+        self.assertNotIn("if:", preparation.split("    steps:", 1)[0])
+        for command in (
+                "python3 -I -B runtime/.github/scripts/test_hia_native_prepare.py -v",
+                "python3 -I -B runtime/.github/scripts/test_hia_native_prepare_transport.py -v",
+                "python3 -I -S -B runtime/tests/hia_native/test_ssh_proxy_build.py -v",
+                "python3 -I -S -B runtime/tests/hia_native/test_ssh_proxy_stage.py -v"):
+            self.assertEqual(workflow.count(command), 1)
+            self.assertIn(command, archive)
+            self.assertNotIn(command, preparation)
+        checkout = preparation.split("          sparse-checkout: |\n", 1)[1].split("      - name:", 1)[0]
+        self.assertIn("          sparse-checkout: |\n" + checkout, archive)
         self.assertIn(b'path: ${{ runner.temp }}/hia-runtime-native/\n',
                       (ROOT / ".github/workflows/hia-runtime-native.yml").read_bytes())
 
@@ -540,6 +557,537 @@ class AuditProductInputControls(unittest.TestCase):
         (self.source / prepare.AUDIT_PRODUCT_MAP).write_text(json.dumps(self.mapping))
         with self.assertRaisesRegex(ValueError, "complete frozen audit input relation changed"):
             prepare.historical_products(self.source)
+
+
+class NativeGraphInputControls(unittest.TestCase):
+    """Use the whole real graph and its original reader, including refusals."""
+
+    SSH_PROFILE = "e1acd91"
+
+    def setUp(self):
+        HistoricalInputControls.setUp(self)
+        (self.source / "native/fixture.hepta").unlink()
+        binding_raw = (ROOT / prepare.NATIVE_BINDING).read_bytes()
+        # Keep every existing assertion below on its complete old 1,554-source
+        # current-catalog input. The new public graph has separate controls.
+        public_successor = prepare.pin(binding_raw) == prepare.NATIVE_PUBLIC_BINDING_PIN
+        replacements = {}
+        if public_successor:
+            binding_raw = (ROOT / (prepare.NATIVE_PUBLIC_PRIOR_ROOT + prepare.NATIVE_BINDING)).read_bytes()
+            self.assertEqual(prepare.pin(binding_raw), prepare.NATIVE_BINDING_CURRENT_PIN)
+            replacements = json.loads((ROOT / prepare.NATIVE_PUBLIC_MAP).read_bytes())["replacement_files"]
+        binding = json.loads(binding_raw)
+        profile = json.loads((ROOT / prepare.NATIVE_INODE_PROFILE).read_bytes())
+        prefix = "tests/hia_native/historical_public58/"
+        names = set(binding["sources"]) | {
+            prepare.NATIVE_BINDING, prepare.NATIVE_INODE_PROFILE,
+            prefix + "inode_source_projection.py", prefix + "inode_projection_controls.py",
+        } | set(profile["entry_originals"]) | set(profile["current_native_sources"]) \
+            | set(prepare.NATIVE_SSH_PROFILES[self.SSH_PROFILE])
+        names.update(prefix + "inode_projection_source/" + name for name in profile["fixture_files"])
+        for name in sorted(names):
+            target = self.source / name
+            target.parent.mkdir(parents=True, exist_ok=True)
+            selected = (prepare.NATIVE_PUBLIC_PRIOR_ROOT + name
+                        if public_successor and name in (prepare.NATIVE_BINDING, prepare.NATIVE_PRIOR_BUILDER)
+                        else name)
+            if name in replacements:
+                selected = replacements[name]["fixture"]
+            shutil.copy2(ROOT / selected, target)
+
+    def test_complete_current_graph_supplies_the_unchanged_inode_reader(self):
+        before = prepare.snapshot(self.source)
+        output, evidence = self.base / "native-input", self.base / "native-mapping"
+        receipt = prepare.normalize_source(self.source, output, evidence)
+        self.assertEqual(prepare.verify_source_map(self.source, output, evidence), receipt)
+        relation = receipt["native_graph_input_relation"]
+        self.assertEqual(relation["complete_prior_bound_sources"], 1539)
+        self.assertEqual(relation["current_native_sources"], 300)
+        self.assertEqual(relation["historical_input_native_sources"], 296)
+        self.assertEqual(relation["current_non_hia_implementation_sources"], 2)
+        self.assertEqual(relation["historical_input_non_hia_implementation_sources"], 0)
+        self.assertEqual(relation["reviewed_ssh_source_profile"], self.SSH_PROFILE)
+        self.assertEqual(set(relation["excluded_current_native_files"]),
+                         set(prepare.NATIVE_SSH_PROFILES[self.SSH_PROFILE]) | {prepare.NATIVE_CATALOG_MEMBER})
+        for name in relation["excluded_current_native_files"]:
+            self.assertTrue((self.source / name).is_file())
+            self.assertFalse((output / name).exists())
+        # The original regression copied the C/assembly carrier while excluding
+        # only its HIA inputs. Inspect the physical copy, not just its receipt.
+        self.assertEqual(sorted(path.name for path in (self.source / "native").glob("*.c")),
+                         ["ssh_proxy_fdpass_linux.c"])
+        self.assertEqual(sorted(path.name for path in (self.source / "native").glob("*.S")),
+                         ["ssh_proxy_fdpass_linux.S"])
+        self.assertEqual([path for path in (output / "native").rglob("*")
+                          if path.is_file() and path.suffix not in
+                          {".hepta", ".json", ".md", ".txt", ".pseudo"}], [])
+        # Execute the frozen reader itself from the physical historical copy.
+        # Its original 1,539 source checks, native domain and modes all apply.
+        command = (
+            "from pathlib import Path; import json,sys,types; "
+            "root=Path(sys.argv[1]); "
+            "path=root/'tests/hia_native/historical_public58/inode_source_projection.py'; "
+            "module=types.ModuleType('unchanged_inode_input_control'); module.__file__=str(path); "
+            "exec(compile(path.read_bytes(),str(path),'exec'),module.__dict__); "
+            "profile,current,retained=module.admit(root); "
+            "print(json.dumps({'current':len(current),'retained':len(retained),"
+            "'native':len(profile['current_native_sources'])},sort_keys=True))"
+        )
+        result = subprocess.run([sys.executable, "-I", "-B", "-c", command, str(output)],
+                                capture_output=True, timeout=60)
+        self.assertEqual(result.returncode, 0, result.stderr.decode())
+        self.assertEqual(json.loads(result.stdout), {"current": 1539, "retained": 1420, "native": 296})
+        self.assertEqual(result.stderr, b"")
+        self.assertEqual(prepare.snapshot(self.source), before)
+        self.assertFalse(relation["current_product_qualified"])
+        self.assertFalse(relation["historical_pass_relabelled"])
+        self.assertFalse(relation["production_activated"])
+        # The full inventory retains omitted current sources as evidence.
+        inventory = json.loads((evidence / "source-files.json").read_bytes())
+        self.assertEqual(inventory["current_files"], before)
+        self.assertEqual(inventory["historical_input_files"], prepare.snapshot(output))
+
+    def test_unknown_missing_and_mixed_native_members_are_refused(self):
+        for suffix in (".hepta", ".c", ".S", ".rs", ".py", ".cpp", ".o", ".hia", ".hiaasm", ""):
+            extra = self.source / ("native/unreviewed" + suffix)
+            extra.write_bytes(b"unreviewed source\n")
+            try:
+                with self.subTest(unknown=suffix), self.assertRaisesRegex(ValueError, "unknown or mixed members"):
+                    prepare.historical_native_graph(self.source)
+            finally:
+                extra.unlink()
+        for name in prepare.NATIVE_SSH_PROFILES[self.SSH_PROFILE]:
+            path = self.source / name
+            raw = path.read_bytes()
+            with self.subTest(missing=name):
+                path.unlink()
+                try:
+                    refusal = ("reviewed SSH native source tuple changed" if name.endswith("diagnostics.hepta")
+                               else "unknown or mixed members")
+                    with self.assertRaisesRegex(ValueError, refusal):
+                        prepare.historical_native_graph(self.source)
+                finally:
+                    path.write_bytes(raw)
+                    path.chmod(0o644)
+        path = self.source / "native/ssh_proxy_inventory.hepta"
+        path.write_bytes(path.read_bytes() + b"\n")
+        with self.assertRaisesRegex(ValueError, "reviewed SSH native source tuple changed"):
+            prepare.historical_native_graph(self.source)
+
+    def test_complete_carrier_bytes_and_modes_are_checked_before_exclusion(self):
+        for name in ("native/ssh_proxy_fdpass_linux.c", "native/ssh_proxy_fdpass_linux.S"):
+            path = self.source / name
+            original = path.read_bytes()
+            for changed in (bytes([original[0] ^ 1]) + original[1:], original + b"\n"):
+                with self.subTest(name=name, bytes=len(changed)):
+                    path.write_bytes(changed)
+                    try:
+                        with self.assertRaisesRegex(ValueError, "reviewed SSH native source tuple changed"):
+                            prepare.historical_native_graph(self.source)
+                    finally:
+                        path.write_bytes(original)
+            path.chmod(0o600)
+            try:
+                with self.subTest(mode=name), self.assertRaisesRegex(
+                        ValueError, "reviewed SSH native source tuple changed"):
+                    prepare.historical_native_graph(self.source)
+            finally:
+                path.chmod(0o644)
+
+    def test_no_ssh_profile_requires_all_carrier_inputs_to_be_absent(self):
+        originals = {name: (self.source / name).read_bytes()
+                     for name in prepare.NATIVE_SSH_PROFILES[self.SSH_PROFILE]}
+        for name in originals:
+            (self.source / name).unlink()
+        _, excluded, relation = prepare.historical_native_graph(self.source)
+        self.assertEqual(relation["reviewed_ssh_source_profile"], "none")
+        self.assertEqual(relation["current_native_sources"], 297)
+        self.assertEqual(relation["current_non_hia_implementation_sources"], 0)
+        self.assertEqual(set(excluded), {prepare.NATIVE_CATALOG_MEMBER})
+        for name in ("native/ssh_proxy_fdpass_linux.c", "native/ssh_proxy_fdpass_linux.S"):
+            path = self.source / name
+            path.write_bytes(originals[name])
+            path.chmod(0o644)
+            try:
+                with self.subTest(residual=name), self.assertRaisesRegex(ValueError, "unknown or mixed members"):
+                    prepare.historical_native_graph(self.source)
+            finally:
+                path.unlink()
+
+    def test_original_successor_and_restored_builder_modes_are_all_checked(self):
+        names = (
+            "native/config_directory_owner_span.hepta",
+            prepare.NATIVE_PRIOR_BUILDER,
+            "native/config_validation_span_hia_catalog_v1_composition.json",
+            prepare.NATIVE_PRIOR_ROOT + prepare.NATIVE_PRIOR_BUILDER,
+            "native/ssh_proxy_diagnostics.hepta",
+        )
+        for name in names:
+            with self.subTest(name=name):
+                path = self.source / name
+                mode = path.stat().st_mode & 0o777
+                path.chmod(0o755 if name == prepare.NATIVE_PRIOR_BUILDER else 0o600)
+                try:
+                    with self.assertRaises(ValueError):
+                        prepare.historical_native_graph(self.source)
+                finally:
+                    path.chmod(mode)
+
+    def test_changed_source_authority_and_relation_relabelling_are_refused(self):
+        for name in (prepare.NATIVE_BINDING, prepare.NATIVE_INODE_PROFILE,
+                     prepare.NATIVE_CATALOG_HELPER, prepare.NATIVE_CATALOG_MEMBER):
+            path = self.source / name
+            raw = path.read_bytes()
+            with self.subTest(name=name):
+                path.write_bytes(raw + b"\n")
+                try:
+                    with self.assertRaises(ValueError):
+                        prepare.historical_native_graph(self.source)
+                finally:
+                    path.write_bytes(raw)
+        output, evidence = self.base / "native-input", self.base / "native-mapping"
+        prepare.normalize_source(self.source, output, evidence)
+        path = evidence / "source-map.json"
+        receipt = json.loads(path.read_bytes())
+        receipt["native_graph_input_relation"]["current_product_qualified"] = True
+        path.write_text(json.dumps(receipt))
+        with self.assertRaisesRegex(ValueError, "source-map current identity changed"):
+            prepare.verify_source_map(self.source, output, evidence)
+
+
+class PublicHiaServiceInputControls(unittest.TestCase):
+    """Keep the new complete source tuple distinct from every historical gate."""
+
+    SSH_PROFILE = NativeGraphInputControls.SSH_PROFILE
+
+    def setUp(self):
+        NativeGraphInputControls.setUp(self)
+        binding_raw = (ROOT / prepare.NATIVE_BINDING).read_bytes()
+        self.assertEqual(prepare.pin(binding_raw), prepare.NATIVE_PUBLIC_BINDING_PIN)
+        binding = json.loads(binding_raw)
+        names = set(binding["sources"]) | {prepare.NATIVE_BINDING}
+        for name in sorted(names):
+            target = self.source / name
+            target.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(ROOT / name, target)
+        mapping = json.loads((self.source / prepare.NATIVE_PUBLIC_MAP).read_bytes())
+        self.added_native = set(mapping["native_implementation_additions"])
+        self.replacements = mapping["replacement_files"]
+        self.assertEqual(self.added_native, {
+            'native/config_identity_native_jobs.hepta',
+            'native/config_json_span_native_jobs.hepta',
+            'native/config_validation_span_native_jobs.hepta',
+            'native/config_validation_span_native_jobs_current_catalog.hepta',
+            'native/host_processes_call.hepta',
+            'native/host_processes_config.hepta',
+            'native/host_processes_config_native_jobs.hepta',
+            'native/host_processes_linux.hepta',
+            'native/host_processes_params.hepta',
+            'native/host_processes_result.hepta',
+            'native/host_processes_result_error.hepta',
+            'native/host_processes_result_pretty.hepta',
+            'native/host_processes_wire.hepta',
+            'native/mcp_service_inherited_controller_state_v1.hepta',
+            'native/public_hia_raw_config_digest_v1.hepta',
+            'native/public_hia_worker_frontend_v1.hepta',
+            'native/public_hia_worker_gateway_v1.hepta',
+            'native/public_hia_worker_result_v1.hepta',
+            'native/public_service_frontend.hepta',
+            'native/public_service_gateway.hepta',
+            'native/public_service_params.hepta',
+            'native/public_service_pretty.hepta',
+            'native/public_service_wire.hepta',
+            'native/rea_profiles_value_native_jobs.hepta',
+            'native/service_status_capture_io.hepta',
+            'native/service_status_command.hepta',
+            'native/service_status_controller.hepta',
+            'native/service_status_observation.hepta',
+        })
+
+    def test_complete_successor_physical_projection_preserves_every_original_domain(self):
+        before = prepare.snapshot(self.source)
+        output, evidence = self.base / "public-native-input", self.base / "public-native-mapping"
+        receipt = prepare.normalize_source(self.source, output, evidence)
+        self.assertEqual(prepare.verify_source_map(self.source, output, evidence), receipt)
+        relation = receipt["native_graph_input_relation"]
+        self.assertEqual(relation["source_profile"], "current-public-hia-service-v1")
+        self.assertEqual(relation["public_extension_prior_source_count"], 1554)
+        self.assertEqual(relation["complete_prior_bound_sources"], 1539)
+        self.assertEqual(relation["historical_input_native_sources"], 296)
+        self.assertEqual(relation["current_native_sources"], 300 + len(self.added_native))
+        self.assertEqual(relation["current_non_hia_implementation_sources"], 2)
+        self.assertEqual(relation["historical_input_non_hia_implementation_sources"], 0)
+        self.assertEqual(set(relation["excluded_current_native_files"]), self.added_native
+                         | set(prepare.NATIVE_SSH_PROFILES[self.SSH_PROFILE]) | {prepare.NATIVE_CATALOG_MEMBER})
+        self.assertEqual({path.relative_to(output).as_posix() for path in (output / "native").glob("*.hepta")},
+                         set(json.loads((self.source / prepare.NATIVE_INODE_PROFILE).read_bytes())["current_native_sources"]))
+        for name in relation["excluded_current_native_files"]:
+            self.assertTrue((self.source / name).is_file())
+            self.assertFalse((output / name).exists())
+        for name, replacement in self.replacements.items():
+            self.assertEqual({key: prepare.pin((output / name).read_bytes())[key]
+                              for key in ("bytes", "sha256")}, replacement["prior"])
+            self.assertEqual({key: prepare.pin((self.source / name).read_bytes())[key]
+                              for key in ("bytes", "sha256")}, replacement["current"])
+        self.assertEqual([path for path in (output / "native").rglob("*") if path.is_file()
+                          and path.suffix not in prepare.NATIVE_DATA_SUFFIXES | {".hepta"}], [])
+        command = (
+            "from pathlib import Path; import json,sys,types; root=Path(sys.argv[1]); "
+            "path=root/'tests/hia_native/historical_public58/inode_source_projection.py'; "
+            "module=types.ModuleType('unchanged_current_public_inode_reader'); module.__file__=str(path); "
+            "exec(compile(path.read_bytes(),str(path),'exec'),module.__dict__); "
+            "profile,current,retained=module.admit(root); "
+            "print(json.dumps({'current':len(current),'retained':len(retained),"
+            "'native':len(profile['current_native_sources'])},sort_keys=True))")
+        result = subprocess.run([sys.executable, "-I", "-B", "-c", command, str(output)],
+                                capture_output=True, timeout=60)
+        self.assertEqual(result.returncode, 0, result.stderr.decode())
+        self.assertEqual(json.loads(result.stdout), {"current": 1539, "retained": 1420, "native": 296})
+        self.assertEqual(prepare.snapshot(self.source), before)
+        for name in ("current_product_qualified", "historical_pass_relabelled", "production_activated"):
+            self.assertFalse(relation[name])
+
+    def test_source_relation_and_complete_new_members_cannot_be_substituted(self):
+        prepare.historical_native_graph(self.source)
+        for name in (prepare.NATIVE_PUBLIC_HELPER, prepare.NATIVE_PUBLIC_MAP,
+                     "native/public_hia_worker_gateway_v1.hepta", "native/public_service_gateway.hepta",
+                     'native/config_json_span_native_jobs.hepta',
+                     'native/config_validation_span_native_jobs_current_catalog.hepta',
+                     'native/config_identity_native_jobs.hepta',
+                     'native/rea_profiles_value_native_jobs.hepta',
+                     *self.replacements,
+                     *(replacement["fixture"] for replacement in self.replacements.values())):
+            path = self.source / name
+            raw = path.read_bytes()
+            try:
+                path.write_bytes(raw + b"\n")
+                with self.subTest(changed=name), self.assertRaises(ValueError):
+                    prepare.historical_native_graph(self.source)
+            finally:
+                path.write_bytes(raw)
+        path = self.source / "native/public_hia_worker_gateway_v1.hepta"
+        path.chmod(0o600)
+        try:
+            with self.assertRaises(ValueError):
+                prepare.historical_native_graph(self.source)
+        finally:
+            path.chmod(0o644)
+        unknown = self.source / "native/unreviewed_public_input.S"
+        unknown.write_bytes(b"unknown native carrier\n")
+        try:
+            with self.assertRaisesRegex(ValueError, "unknown or mixed members"):
+                prepare.historical_native_graph(self.source)
+        finally:
+            unknown.unlink()
+        prepare.historical_native_graph(self.source)
+
+
+class MigrationTargetInputControls(unittest.TestCase):
+    def setUp(self):
+        HistoricalInputControls.setUp(self)
+        for name in prepare.MIGRATION_PRIOR_PINS:
+            for path in (name, prepare.MIGRATION_REFERENCE_ROOT + name):
+                target = self.source / path
+                target.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copy2(ROOT / path, target)
+
+    def test_current_main_and_retained_pairs_supply_exact_original_bytes(self):
+        before = prepare.snapshot(self.source)
+        output, evidence = self.base / "migration-input", self.base / "migration-mapping"
+        receipt = prepare.normalize_source(self.source, output, evidence)
+        self.assertEqual(prepare.verify_source_map(self.source, output, evidence), receipt)
+        relation = receipt["migration_target_input_relation"]
+        self.assertEqual(relation["source_profile"], "main-0d64964")
+        for name, expected in prepare.MIGRATION_PRIOR_PINS.items():
+            previous = (self.source / (prepare.MIGRATION_REFERENCE_ROOT + name)).read_bytes()
+            self.assertEqual((output / name).read_bytes(), previous)
+            self.assertEqual(prepare.pin(previous), expected)
+            self.assertNotEqual((self.source / name).read_bytes(), previous)
+        self.assertEqual(prepare.snapshot(self.source), before)
+        for name in ("current_product_qualified", "historical_pass_relabelled", "production_activated"):
+            self.assertFalse(relation[name])
+        for name in prepare.MIGRATION_PRIOR_PINS:
+            (self.source / name).write_bytes((output / name).read_bytes())
+        _, retained = prepare.historical_migration_target(self.source)
+        self.assertEqual(retained["source_profile"], "retained-d3d75c3")
+
+    def test_mixed_unknown_and_changed_reference_pairs_are_refused(self):
+        for name in prepare.MIGRATION_PRIOR_PINS:
+            path = self.source / name
+            current = path.read_bytes()
+            reference = self.source / (prepare.MIGRATION_REFERENCE_ROOT + name)
+            for changed in (reference.read_bytes(), current + b"\n"):
+                with self.subTest(name=name, sha256=hashlib.sha256(changed).hexdigest()):
+                    path.write_bytes(changed)
+                    try:
+                        with self.assertRaisesRegex(ValueError, "migration source tuple differs"):
+                            prepare.historical_migration_target(self.source)
+                    finally:
+                        path.write_bytes(current)
+            old = reference.read_bytes()
+            reference.write_bytes(old + b"\n")
+            try:
+                with self.assertRaisesRegex(ValueError, "original migration fixture changed"):
+                    prepare.historical_migration_target(self.source)
+            finally:
+                reference.write_bytes(old)
+
+    def test_modes_missing_pair_and_relabelled_receipt_are_refused(self):
+        for name in prepare.MIGRATION_PRIOR_PINS:
+            path = self.source / name
+            path.chmod(0o600)
+            try:
+                with self.assertRaises(ValueError):
+                    prepare.historical_migration_target(self.source)
+            finally:
+                path.chmod(0o644)
+        path = self.source / "native/migration_target.json"
+        raw = path.read_bytes()
+        path.unlink()
+        with self.assertRaisesRegex(ValueError, "source pair is incomplete"):
+            prepare.historical_migration_target(self.source)
+        path.write_bytes(raw)
+        path.chmod(0o644)
+        output, evidence = self.base / "migration-input", self.base / "migration-mapping"
+        prepare.normalize_source(self.source, output, evidence)
+        path = evidence / "source-map.json"
+        receipt = json.loads(path.read_bytes())
+        receipt["migration_target_input_relation"]["historical_pass_relabelled"] = True
+        path.write_text(json.dumps(receipt))
+        with self.assertRaisesRegex(ValueError, "source-map current identity changed"):
+            prepare.verify_source_map(self.source, output, evidence)
+
+
+class RuntimeReferenceInputControls(unittest.TestCase):
+    def setUp(self):
+        HistoricalInputControls.setUp(self)
+        names = [prepare.RUNTIME_REFERENCE_PROFILE]
+        for name in prepare.RUNTIME_REFERENCE_PRIOR_PINS:
+            names.extend((name, prepare.RUNTIME_REFERENCE_ROOT + name))
+        for name in names:
+            target = self.source / name
+            target.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(ROOT / name, target)
+
+    def test_complete_reference_tuple_preserves_current_and_original_sources(self):
+        before = prepare.snapshot(self.source)
+        output, evidence = self.base / "reference-input", self.base / "reference-mapping"
+        receipt = prepare.normalize_source(self.source, output, evidence)
+        self.assertEqual(prepare.verify_source_map(self.source, output, evidence), receipt)
+        relation = receipt["runtime_reference_input_relation"]
+        self.assertEqual(relation["source_profile"], "current-pending-owner")
+        self.assertEqual(relation["complete_original_reference_domain"], 131)
+        profile = json.loads((self.source / prepare.RUNTIME_REFERENCE_PROFILE).read_bytes())
+        for name, expected in prepare.RUNTIME_REFERENCE_PRIOR_PINS.items():
+            self.assertEqual(prepare.pin((output / name).read_bytes()), expected)
+            self.assertEqual(expected, profile["current_inputs"].get(
+                name, profile["original_runtime_files"].get(name)))
+            self.assertEqual((output / name).read_bytes(),
+                             (self.source / (prepare.RUNTIME_REFERENCE_ROOT + name)).read_bytes())
+            self.assertNotEqual((output / name).read_bytes(), (self.source / name).read_bytes())
+        self.assertEqual(prepare.snapshot(self.source), before)
+        for claim in ("current_product_qualified", "historical_pass_relabelled", "production_activated"):
+            self.assertFalse(relation[claim])
+        for name in prepare.RUNTIME_REFERENCE_PRIOR_PINS:
+            (self.source / name).write_bytes((output / name).read_bytes())
+        _, old = prepare.historical_runtime_references(self.source)
+        self.assertEqual(old["source_profile"], "retained-reference131")
+
+    def test_every_mixed_or_changed_current_reference_is_refused(self):
+        for name in prepare.RUNTIME_REFERENCE_PRIOR_PINS:
+            path = self.source / name
+            raw = path.read_bytes()
+            original = (self.source / (prepare.RUNTIME_REFERENCE_ROOT + name)).read_bytes()
+            for changed in (original, raw + b"\n"):
+                with self.subTest(name=name, sha256=hashlib.sha256(changed).hexdigest()):
+                    path.write_bytes(changed)
+                    try:
+                        with self.assertRaisesRegex(ValueError, "runtime reference source tuple differs"):
+                            prepare.historical_runtime_references(self.source)
+                    finally:
+                        path.write_bytes(raw)
+            path.chmod(0o755)
+            try:
+                with self.assertRaisesRegex(ValueError, "runtime reference source tuple differs"):
+                    prepare.historical_runtime_references(self.source)
+            finally:
+                path.chmod(0o644)
+
+    def test_original_authority_fixture_and_partial_tuple_are_refused(self):
+        names = [prepare.RUNTIME_REFERENCE_PROFILE]
+        names.extend(prepare.RUNTIME_REFERENCE_ROOT + name for name in prepare.RUNTIME_REFERENCE_PRIOR_PINS)
+        for name in names:
+            path = self.source / name
+            raw = path.read_bytes()
+            with self.subTest(name=name):
+                path.write_bytes(raw + b"\n")
+                try:
+                    with self.assertRaises(ValueError):
+                        prepare.historical_runtime_references(self.source)
+                finally:
+                    path.write_bytes(raw)
+                path.chmod(0o600)
+                try:
+                    with self.assertRaises(ValueError):
+                        prepare.historical_runtime_references(self.source)
+                finally:
+                    path.chmod(0o644)
+        path = self.source / "src/mcp/runtime/config_tests.rs"
+        path.unlink()
+        with self.assertRaisesRegex(ValueError, "runtime reference source tuple is incomplete"):
+            prepare.historical_runtime_references(self.source)
+
+    def test_reference_receipt_relabelling_and_terminal_drift_are_refused(self):
+        output, evidence = self.base / "reference-input", self.base / "reference-mapping"
+        prepare.normalize_source(self.source, output, evidence)
+        path = evidence / "source-map.json"
+        original = path.read_bytes()
+        receipt = json.loads(original)
+        receipt["runtime_reference_input_relation"]["current_product_qualified"] = True
+        path.write_text(json.dumps(receipt))
+        with self.assertRaisesRegex(ValueError, "source-map current identity changed"):
+            prepare.verify_source_map(self.source, output, evidence)
+        path.write_bytes(original)
+        target = self.source / "src/mcp/runtime/config.rs"
+        target.write_bytes(target.read_bytes() + b"\n")
+        with self.assertRaisesRegex(ValueError, "runtime reference source tuple differs"):
+            prepare.verify_source_map(self.source, output, evidence)
+
+
+class HistoricalReaderDiagnosticControls(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory(prefix="hia-reader-diagnostic-")
+        self.addCleanup(self.temp.cleanup)
+        self.evidence = Path(self.temp.name)
+        self.path = self.evidence / "historical-reader.stderr"
+
+    def test_original_failure_is_visible_with_full_retained_identity(self):
+        raw = b"ValueError: complete current native domain changed\n"
+        self.path.write_bytes(raw)
+        message = prepare.historical_reader_failure(self.evidence, 23)
+        self.assertIn("exit 23", message)
+        self.assertIn(raw.decode(), message)
+        self.assertIn(hashlib.sha256(raw).hexdigest(), message)
+        self.assertIn(str(self.path), message)
+        self.assertEqual(self.path.read_bytes(), raw)
+
+    def test_large_failure_is_bounded_without_changing_the_retained_bytes(self):
+        raw = b"omitted-prefix\n" + b"x" * 20000 + b"\xff terminal failure\n"
+        self.path.write_bytes(raw)
+        message = prepare.historical_reader_failure(self.evidence, 1)
+        self.assertNotIn("omitted-prefix", message)
+        self.assertIn("showing the final 16384 bytes", message)
+        self.assertIn("terminal failure", message)
+        self.assertIn(hashlib.sha256(raw).hexdigest(), message)
+        self.assertLess(len(message), 17000)
+        self.assertEqual(self.path.read_bytes(), raw)
+
+    def test_diagnostic_does_not_follow_an_unrelated_file(self):
+        target = self.evidence / "other.stderr"
+        target.write_bytes(b"other log")
+        self.path.symlink_to(target)
+        with self.assertRaisesRegex(ValueError, "ordinary source file required"):
+            prepare.historical_reader_failure(self.evidence, 1)
 
 
 class CurrentProcessControls(unittest.TestCase):

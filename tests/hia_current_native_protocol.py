@@ -139,6 +139,17 @@ def bind_launch(command, kwargs, *, evidence, cases, paths, pins, baselines, par
         "completed": False, "automatic_retry": False}
 
 
+def load_runtime(root, name, expected):
+    path = root / "tests" / name
+    raw = subprocess.check_output(["git", "--no-replace-objects", "-C", str(root),
+        "show", expected + ":tests/" + name])
+    require(path.read_bytes() == raw, "protocol dependency differs from selected Runtime source: " + name)
+    spec = importlib.util.spec_from_file_location(name.replace(".py", ""), path)
+    module = importlib.util.module_from_spec(spec)
+    exec(compile(raw, str(path), "exec", dont_inherit=True), module.__dict__)
+    return module
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     for name in ("runtime-source", "hepta", "reference", "service", "reference-config",
@@ -148,6 +159,8 @@ def main(argv=None):
                  "reference-config-sha256", "reference-manifest-sha256", "native-config-sha256",
                  "native-manifest-sha256"):
         parser.add_argument("--" + name, required=True)
+    parser.add_argument("--parent-report", type=Path, required=True)
+    parser.add_argument("--parent-report-sha256", required=True)
     args = parser.parse_args(argv)
     require(sys.flags.isolated == 1 and sys.dont_write_bytecode and not sys.flags.optimize,
             "dual-manifest protocol requires Python -I -B with assertions enabled")
@@ -156,7 +169,7 @@ def main(argv=None):
     require(not output.is_relative_to(runtime) and not output.is_relative_to(source),
             "protocol evidence must be outside both selected source trees")
     output.mkdir(mode=0o700)
-    report = {"schema": "hepta.runtime.current-native-dual-manifest-protocol.v1", "status": "HOLD",
+    report = {"schema": "hepta.runtime.current-native-dual-manifest-protocol.v2", "status": "HOLD",
         "scope": "complete frozen envelope/framing comparison with separately bound real endpoint bundles",
         "fixture_manifest_constructed": False, "original_single_manifest_profile_qualified": False,
         "original_reference_release_qualified": False, "business_or_full_worker_qualified": False,
@@ -174,15 +187,11 @@ def main(argv=None):
                 and own.read_bytes() == subprocess.check_output(["git", "--no-replace-objects", "-C", str(runtime),
                     "show", args.expected_runtime_source + ":tests/hia_current_native_protocol.py"]),
                 "protocol consumer is not from the exact selected Runtime commit")
-        helper = runtime / "tests/hia_current_native_acceptance.py"
-        require(helper.read_bytes() == subprocess.check_output(["git", "--no-replace-objects", "-C", str(runtime),
-            "show", args.expected_runtime_source + ":tests/hia_current_native_acceptance.py"]),
-            "protocol helper differs from selected Runtime source")
-        spec = importlib.util.spec_from_file_location("current_native_acceptance", helper)
-        consumer = importlib.util.module_from_spec(spec)
-        spec.loader.exec_module(consumer)
+        consumer = load_runtime(runtime, "hia_current_native_acceptance.py", args.expected_runtime_source)
         common = consumer.load_runtime(runtime, "hia_native_helper_mcp_integration.py")
         public = consumer.load_runtime(runtime, "hia_installed_public_jobs_integration.py")
+        lifecycle = consumer.load_runtime(runtime, "hia_current_native_lifecycle.py")
+        mode8 = consumer.load_runtime(runtime, "hia_current_native_installation.py")
         identities = {"runtime": common.source_identity(runtime, args.expected_runtime_source),
                       "hepta": common.source_identity(source, args.expected_hepta_source)}
         inventories = common.prepare_source_imports([source, runtime], output / "import-cache")
@@ -245,6 +254,26 @@ def main(argv=None):
                 bundle[name] = pin(raw)
             bundles[side] = {"manifest": {"path": str(paths[side + "_manifest"]), **pin(manifest_raw)},
                              "roles": bundle}
+        parent_path = args.parent_report.resolve(strict=True)
+        parent_raw = public.ordinary(parent_path, 64 << 20)
+        require(digest(parent_raw) == args.parent_report_sha256, "protocol parent report pin differs")
+        parent = lifecycle.validate_parent(consumer.read_json(parent_raw),
+            args.expected_runtime_source, args.expected_hepta_source)
+        require(parent["sources"] == identities, "protocol parent source tuple differs")
+        admission = mode8.admit_installation(acceptance=parent, acceptance_output=parent_path.parent,
+            runtime=runtime, source=source, public=public, common=common, consumer=consumer,
+            expected=parent["worker_installation_admission"])
+        binding = admission["installed_binding"]
+        require(paths["native"] == Path(admission["installer"]["path"]).parent / "hia-mcp-service"
+            and pins["native"] == parent["distribution_inputs"][0]["members"]["hia-mcp-service"]["sha256"]
+            and paths["native_manifest"] == Path(binding["controller_directory"]) / "hia-controller.json"
+            and pins["native_manifest"] == binding["controller_manifest_sha256"],
+            "protocol native endpoint differs from original installed fourteen-route selection")
+        selected_profile = mode8.bind_runtime_config(admission=admission, runtime_config=paths["native_config"],
+            source=source, public=public)
+        report["parent"] = {"path": str(parent_path), **pin(parent_raw)}
+        report["worker_installation_admission"] = admission
+        report["current_installed_profile"] = selected_profile
         report["endpoint_inputs"] = snapshots
         report["endpoint_bundles"] = bundles
         evidence = output / "original-protocol"
@@ -329,6 +358,11 @@ def main(argv=None):
         report["actual_endpoint_processes"] = 2292
         require(report["original_execution_exit"] == report["original_reader_exit"] == 0 and status.get("passed") is True,
                 "original full protocol comparison failed")
+        require(public.ordinary(parent_path, 64 << 20) == parent_raw, "protocol parent report changed")
+        mode8.admit_installation(acceptance=parent, acceptance_output=parent_path.parent,
+            runtime=runtime, source=source, public=public, common=common, consumer=consumer, expected=admission)
+        require(mode8.bind_runtime_config(admission=admission, runtime_config=paths["native_config"],
+            source=source, public=public) == selected_profile, "protocol installed selection changed")
         report["status"] = "PASS"
     except BaseException as exc:
         report["error"] = {"type": type(exc).__name__, "message": str(exc), "traceback": traceback.format_exc()}

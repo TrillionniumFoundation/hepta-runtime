@@ -23,6 +23,14 @@ from runtime_mcp_publication_async import combine_async
 from text_editor_create_private_pack import pack
 from public_inode_build import source_paths as read_source_paths, constants as read_constants, build_images as read_build_images, verify_base as verify_public_base
 from public_full_catalog_build import source_paths as catalog_source_paths, build_image as build_catalog_image
+from hia_native_current_catalog import (source_paths as current_catalog_source_paths,
+    verify_current as verify_current_catalog, verify_prior as verify_prior_catalog_graph,
+    build_prior_dependencies as build_prior_catalog_dependencies)
+from hia_native_public_source import (source_paths as public_source_paths,
+    verify_current as verify_public_source, verify_prior as verify_prior_public_source,
+    build_prior_dependencies as build_prior_public_dependencies)
+from public_hia_service_build import (extend_adapter, build_dependencies as build_public_dependencies,
+    build_retained_fixture)
 
 sha = lambda raw: hashlib.sha256(raw).hexdigest()
 BASE = 'scripts/config_mcp_grow_adapter.S'
@@ -97,9 +105,9 @@ HELPERS = ['scripts/hia_native_runtime_mcp_build.py',
 MEMBERS = [
     ('owner', 'config_rea_profiles_owner_span', 'history.v1'),
     ('fs', 'config_fs_span', 'history.v1'),
-    ('json', 'config_json_span_rea', 'history.v1'),
-    ('validation', 'config_validation_span_rea', 'history.v1'),
-    ('identity', 'config_identity_rea', 'history.v1'),
+    ('json', 'config_json_span_native_jobs', 'history.v1'),
+    ('validation', 'config_validation_span_native_jobs_current_catalog', 'history.v1'),
+    ('identity', 'config_identity_native_jobs', 'history.v1'),
     ('config_mcp', 'config_mcp', 'history.v1'),
     ('execution', 'execution_controller', 'history.v1'),
     ('execution_json', 'execution_json', 'history.v1'),
@@ -128,7 +136,7 @@ MEMBERS = [
     ('workdir_io', 'workdir_io', 'history.v1'),
     ('workdir_render', 'workdir_render', 'history.v1'),
     ('view_error', 'view_error', 'history.v1'),
-    ('mcp', 'public_inode_frontend', 'history.v1'),
+    ('mcp', 'public_service_frontend', 'history.v1'),
     ('protocol', 'sdk_public_protocol', 'sdk-message-target.v1'),
     ('view', 'view_call', 'history.v1'),
     ('endpoint', 'line_endpoint', 'history.v1'),
@@ -229,11 +237,18 @@ MEMBERS = [
     ('weight_profiles_value', 'weight_profiles_value', 'history.v1'),
     ('weight_profiles_params', 'weight_profiles_params', 'history.v1'),
     ('rea_profiles_gateway', 'public_rea_profiles_gateway', 'history.v1'),
-    ('rea_profiles_value', 'rea_profiles_value', 'history.v1'),
+    ('rea_profiles_value', 'rea_profiles_value_native_jobs', 'history.v1'),
     ('binary_upload_params', 'binary_upload_params', 'history.v1'),
     ('binary_patch_inode_params', 'binary_patch_inode_params', 'history.v1'),
     ('inode_gateway', 'public_inode_gateway', 'history.v1'),
     ('inode_selector', 'public_inode_selector', 'history.v1'),
+    ('hia_gateway', 'public_hia_worker_gateway_v1', 'history.v1'),
+    ('hia_result', 'public_hia_worker_result_v1', 'history.v1'),
+    ('hia_config_digest', 'public_hia_raw_config_digest_v1', 'history.v1'),
+    ('service_gateway', 'public_service_gateway', 'history.v1'),
+    ('service_params', 'public_service_params', 'history.v1'),
+    ('service_wire', 'public_service_wire', 'history.v1'),
+    ('service_pretty', 'public_service_pretty', 'history.v1'),
     ('rf_owner', 'effect_owner_fence', 'standard'),
     ('rf_fs', 'effect_fence_fs', 'standard'),
     ('rf_json', 'fence_json', 'standard'),
@@ -329,11 +344,21 @@ EXTRA.extend(['health_gateway','health_ssh','health_params','health_command','he
 EXTRA.extend(['rea_profiles_gateway','rea_profiles_value'])
 EXTRA.append('binary_upload_params')
 EXTRA.extend(['binary_patch_inode_params', 'inode_gateway', 'inode_selector'])
+if len(EXTRA) != 98:
+    raise ValueError('complete preceding global domain differs')
+EXTRA.extend(['hia_gateway', None, 'hia_result'])
+EXTRA.extend([None] * 19)  # 101..119 belong to separate process/request owners.
+EXTRA.extend(['service_gateway', 'read_ssh', 'service_params', 'service_wire',
+              'service_helpers', 'service_pretty', None, None])
+if len(EXTRA) != 128 or any(EXTRA[slot] is not None for slot in range(101, 120)):
+    raise ValueError('public HIA/service global domains overlap')
 PORT_PACKAGE_SHA256 = '2563acb466285cc6d9fbf3f91508b1ea0785904230263bcdea5866c30f801bb1'
 
 
 def source_check(root: Path) -> dict:
-    verify_public_base(root)
+    public_source = verify_public_source(root)
+    current_catalog, _ = verify_prior_public_source(root, lambda old: (
+        verify_current_catalog(old), verify_prior_catalog_graph(old, verify_public_base)))
     path = root / 'native/runtime_mcp_sources.json'
     raw = path.read_bytes()
     binding = json.loads(raw)
@@ -341,7 +366,7 @@ def source_check(root: Path) -> dict:
         raise ValueError('public source-closure schema differs')
     if type(binding.get('sources')) is not dict:
         raise ValueError('public source list must be an object')
-    required = {BASE, TRANSPORT, *BOUNDARIES, *FIXTURE_BOUNDARIES, *HELPERS, *read_source_paths(root), *catalog_source_paths(root),
+    required = {BASE, TRANSPORT, *BOUNDARIES, *FIXTURE_BOUNDARIES, *HELPERS, *read_source_paths(root), *catalog_source_paths(root), *current_catalog_source_paths(), *public_source_paths(root),
                 'native/runtime_mcp_image_packer.hepta',
                 *('native/' + source + '.hepta' for _, source, _ in MEMBERS)}
     if not required <= binding['sources'].keys():
@@ -358,10 +383,11 @@ def source_check(root: Path) -> dict:
         data = source.read_bytes()
         if expected != {'bytes': len(data), 'sha256': sha(data)}:
             raise ValueError('public source identity differs: ' + name)
-    return {'manifest_sha256': sha(raw), 'files': binding['sources']}
+    return {'manifest_sha256': sha(raw), 'files': binding['sources'],
+            'current_hia_catalog': current_catalog, 'public_hia_service_source': public_source}
 
 
-def adapter_source(root: Path, images=None, *, private_fixture=False,
+def _prior_adapter_source(root: Path, images=None, *, private_fixture=False,
                    private_pump_fixture=False, private_pump_trace=False,
                    private_publication_trace=False) -> str:
     # images is accepted for older evidence-reader callers; this prefix embeds
@@ -401,6 +427,17 @@ def adapter_source(root: Path, images=None, *, private_fixture=False,
     return source
 
 
+def adapter_source(root: Path, images=None, *, private_fixture=False,
+                   private_pump_fixture=False, private_pump_trace=False,
+                   private_publication_trace=False) -> str:
+    previous = verify_prior_public_source(root, lambda old: _prior_adapter_source(
+        old, images, private_fixture=private_fixture, private_pump_fixture=private_pump_fixture,
+        private_pump_trace=private_pump_trace, private_publication_trace=private_publication_trace))
+    if private_fixture or private_pump_fixture or private_pump_trace or private_publication_trace:
+        return previous
+    return extend_adapter(root, previous)
+
+
 def checked_member(build, root, name, source, profile, manifest):
     raw = manifest.read_bytes()
     data = json.loads(raw)
@@ -427,9 +464,20 @@ def build_runtime_mcp(hepta: Path, output: Path, *, name='runtime-mcp',
                       private_pump_trace: bool = False,
                       private_publication_trace: bool = False,
                       bellman_port_build: Path,
-                      bellman_port_package: Path, bellman_worker_build: Path) -> Path:
+                      bellman_port_package: Path, bellman_worker_build: Path,
+                      service_hepta: Path | None = None, service_cold: Path | None = None) -> Path:
     root = source_root.resolve(strict=True)
     binding = source_check(root)
+    if private_fixture or private_pump_fixture or private_pump_trace or private_publication_trace:
+        return build_retained_fixture(root, output, dict(hepta=hepta, name=name, manifests=manifests,
+            private_fixture=private_fixture, private_pump_fixture=private_pump_fixture,
+            private_pump_trace=private_pump_trace, private_publication_trace=private_publication_trace,
+            bellman_port_build=bellman_port_build, bellman_port_package=bellman_port_package,
+            bellman_worker_build=bellman_worker_build))
+    if service_hepta is None or service_cold is None:
+        raise ValueError('normal public builds require explicit service_hepta and service_cold inputs')
+    service_hepta = Path(service_hepta).resolve(strict=True)
+    service_cold = Path(service_cold).resolve(strict=True)
     build = NativeBuild(hepta, output)
     build.bootstrap()
     folder = output / name
@@ -465,9 +513,14 @@ def build_runtime_mcp(hepta: Path, output: Path, *, name='runtime-mcp',
         actual = next(row for row in members if row['name'] == authority_name)
         if any(actual[key] != expected[key] for key in ('source_sha256','image_sha256','image_bytes')):
             raise ValueError('fixed authority source/image identity differs: ' + authority_name)
-    read_images, read_build = read_build_images(root, build, folder)
+    read_images, read_build = build_prior_public_dependencies(
+        root, build, folder, lambda old, native, area: build_prior_catalog_dependencies(
+            old, native, area, read_build_images, verify_public_base), verify_current_catalog)
     images.update(read_images)
     images['catalog'], catalog_build = build_catalog_image(root, build, folder, images['catalog'])
+    public_images, public_build = build_public_dependencies(
+        root, build, folder, service_hepta=service_hepta, service_cold=service_cold)
+    images.update(public_images)
     assembly = adapter_source(root, private_fixture=private_fixture,
                               private_pump_fixture=private_pump_fixture,
                               private_pump_trace=private_pump_trace,
@@ -505,16 +558,19 @@ def build_runtime_mcp(hepta: Path, output: Path, *, name='runtime-mcp',
                          jobs_audit_namespace=images['jobs_audit_namespace'],
                          jobs_audit_canonical=images['jobs_audit_canonical'],
                          jobs_audit_sha=images['rf_sha'],
-                         jobs_audit_errno=images['publisher_errno'])
+                         jobs_audit_errno=images['publisher_errno'],
+                         hia_config_digest=images['hia_config_digest'],
+                         hia_service_image=images['hia_service_image'])
     extra = {slot: images[member] for slot, member in enumerate(EXTRA) if member is not None}
     extra[57] = images['bellman_port']
     view_images = {member: images[member] for member in VIEW}
     physical = {}
     for slot, image in extra.items():
         physical.setdefault(image, []).append('grow_image_' + str(slot))
+    physical.setdefault(images['hia_service_image'], []).append('embedded_hia_service')
     for member, source, profile in MEMBERS:
         physical.setdefault(images[member], []).append('member_' + member)
-    if (len(physical) != len(MEMBERS) + 4 or len(MEMBERS) != 144
+    if (len(physical) != len(MEMBERS) + 6 or len(MEMBERS) != 151
         or list(physical)[-5:] != [images[name] for name in FENCE]):
         raise ValueError('fixed public graph physical images or fence signal range differ')
     elf, link, packed, steps = pack(folder, build, physical, configuration, extra,
@@ -542,7 +598,13 @@ def build_runtime_mcp(hepta: Path, output: Path, *, name='runtime-mcp',
     manifest = folder / 'manifest.json'
     result = {'schema': 'hepta.runtime.public-task-batch-extract-build.v1', 'status': 'PASS',
               'members': members, 'physical_images': len(physical),
-              'runtime_hia_images': len(MEMBERS) + 8 + read_build['runtime_hia_image_instances'] + catalog_build['additional_runtime_hia_images'],
+              'runtime_hia_images': (len(MEMBERS) + 8 + read_build['runtime_hia_image_instances']
+                  + catalog_build['additional_runtime_hia_images'] + public_build['runtime_hia_image_instances']),
+              'public_hia_service_dependencies': public_build,
+              'hia_worker_public_selectors': list(range(23,34)), 'hia_worker_globals': [98,99,100],
+              'service_status_public_selector': 40, 'service_status_globals': list(range(120,126)),
+              'public_hia_service_source_registered': True, 'public_hia_service_qualified': False,
+              'darwin_service_qualified': False, 'arm64_service_native_qualified': False,
               'public_io_dependencies': read_build,
               'public_read_dependencies': read_build['read'],
               'public_catalog_dependency': catalog_build,
@@ -610,7 +672,7 @@ def build_runtime_mcp(hepta: Path, output: Path, *, name='runtime-mcp',
               'authority_fixed_local_members': ['authority','authority_record','authority_kdf','rf_sha','authority_aead','authority_nonce','authority_scope','authority_entropy','authority_loader'],
               'authority_transport_mode': 'stdio', 'authority_public_http_qualified': False,
               'authority_projection_from_current_call': True, 'request_audit_integrated': False,
-              'annotation_integrated': False, 'private_descriptor_base': 8192, 'private_engine_bytes': 16384,
+              'annotation_integrated': False, 'private_descriptor_base': 16384, 'private_engine_bytes': 32768,
               'filesystem_gateway_slot': 21, 'filesystem_caller_slot': 23, 'filesystem_io_slot': 24,
               'filesystem_fence_slot': 27, 'native_fence_slot': 28,
               'view_scope_cache_alias_slots': {'29': 6, '30': 5, '31': 7, '32': 8},
@@ -624,7 +686,8 @@ def build_runtime_mcp(hepta: Path, output: Path, *, name='runtime-mcp',
               'jobs_audit_native_syscalls_integrated': True,
               'binary_write_effects_qualified': False, 'binary_write_audit_qualified': False,
               'binary_write_lifecycle_qualified': False,
-              'private_slots': 98, 'private_work_high': 14464, 'private_output_high': 14472,
+              'private_slots': 128, 'private_work_high': 24576, 'private_output_high': 24584,
+              'service_process_cell_offset': 24592,
               'host_health_slots': [83,84,85,86,87,88], 'host_health_query': 13,
               'host_health_pending_node_span': [2272,2584],
               'host_health_public_route_registered': True, 'host_health_public_route_qualified': False,
@@ -650,11 +713,11 @@ def build_runtime_mcp(hepta: Path, output: Path, *, name='runtime-mcp',
               'json_nesting_depth_policy': 128, 'result_publication_grows': True,
               'public_configuration_from_stdin': False, 'public_private_instance_selectors': False,
               'actual_fixture_private_selectors': private_fixture,
-              'implemented_tools': ['batch_edit', 'binary_patch_inode', 'binary_read', 'binary_upload', 'binary_write', 'directory_create', 'directory_move', 'effective_config', 'execution_shadow_admit', 'extract_lines', 'file_info', 'file_move', 'host_health', 'host_list', 'read_multiple_files', 'rea_static_profiles', 'text_editor', 'text_file_write', 'view', 'weight_bellman_plan', 'weight_profiles', 'workdir'],
+              'implemented_tools': ['batch_edit', 'binary_patch_inode', 'binary_read', 'binary_upload', 'binary_write', 'directory_create', 'directory_move', 'effective_config', 'execution_shadow_admit', 'extract_lines', 'file_info', 'file_move', 'hia_adopt', 'hia_artifact', 'hia_candidate', 'hia_context', 'hia_describe', 'hia_emit', 'hia_evaluate', 'hia_inspect', 'hia_read', 'hia_rollback', 'hia_verify', 'host_health', 'host_list', 'rea_static_profiles', 'read_multiple_files', 'service_status', 'text_editor', 'text_file_write', 'view', 'weight_bellman_plan', 'weight_profiles', 'workdir'],
               'implemented_tools_is_source_registration_only': True,
-              'source_registered_tools': ['batch_edit', 'binary_patch_inode', 'binary_read', 'binary_upload', 'binary_write', 'directory_create', 'directory_move', 'effective_config', 'execution_shadow_admit', 'extract_lines', 'file_info', 'file_move', 'host_health', 'host_list', 'read_multiple_files', 'rea_static_profiles', 'text_editor', 'text_file_write', 'view', 'weight_bellman_plan', 'weight_profiles', 'workdir'],
-              'source_registered_route_count': 22,
-              'source_unregistered_route_count': 114,
+              'source_registered_tools': ['batch_edit', 'binary_patch_inode', 'binary_read', 'binary_upload', 'binary_write', 'directory_create', 'directory_move', 'effective_config', 'execution_shadow_admit', 'extract_lines', 'file_info', 'file_move', 'hia_adopt', 'hia_artifact', 'hia_candidate', 'hia_context', 'hia_describe', 'hia_emit', 'hia_evaluate', 'hia_inspect', 'hia_read', 'hia_rollback', 'hia_verify', 'host_health', 'host_list', 'rea_static_profiles', 'read_multiple_files', 'service_status', 'text_editor', 'text_file_write', 'view', 'weight_bellman_plan', 'weight_profiles', 'workdir'],
+              'source_registered_route_count': 34,
+              'source_unregistered_route_count': 102,
               'filesystem_sdk_semantic_qualification': 'NOT_RUN',
               'runtime_host_semantics': False, 'semantic_qualification': 'NOT_RUN',
               'public_text_editor_route_registered_in_candidate_source': True,
@@ -707,6 +770,8 @@ def build_runtime_mcp(hepta: Path, output: Path, *, name='runtime-mcp',
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--hepta', type=Path, required=True)
+    parser.add_argument('--service-hepta', type=Path)
+    parser.add_argument('--service-cold', type=Path)
     parser.add_argument('--build', type=Path, required=True)
     parser.add_argument('--name', default='runtime-mcp')
     parser.add_argument('--member-manifests-json', type=Path)
@@ -718,6 +783,10 @@ if __name__ == '__main__':
     parser.add_argument('--private-pump-trace', action='store_true')
     parser.add_argument('--private-publication-trace', action='store_true')
     args = parser.parse_args()
+    if not (args.private_filesystem_fixture or args.private_pump_fixture
+            or args.private_pump_trace or args.private_publication_trace):
+        if args.service_hepta is None or args.service_cold is None:
+            parser.error('normal public builds require --service-hepta and --service-cold')
     reused = json.loads(args.member_manifests_json.read_bytes()) if args.member_manifests_json else None
     print(build_runtime_mcp(args.hepta.resolve(), args.build.resolve(), name=args.name, manifests=reused,
                             private_fixture=args.private_filesystem_fixture,
@@ -726,4 +795,5 @@ if __name__ == '__main__':
                             private_publication_trace=args.private_publication_trace,
                             bellman_port_build=args.bellman_port_build,
                             bellman_port_package=args.bellman_port_package,
-                            bellman_worker_build=args.bellman_worker_build))
+                            bellman_worker_build=args.bellman_worker_build,
+                            service_hepta=args.service_hepta, service_cold=args.service_cold))

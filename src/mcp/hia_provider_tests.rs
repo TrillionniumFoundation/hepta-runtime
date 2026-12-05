@@ -449,6 +449,121 @@ async fn runtime_operation_is_bound_to_the_complete_original_process() {
 	assert!(operation(&request, &changed).is_err());
 }
 
+fn original_observation(request: &PreparedRequest, launch_state: &str) -> Value {
+	json!({"job":{"id":"original-job", "host":request.params.host,
+		"idempotency_key":request.params.idempotency_key,
+		"request_digest":super::super::runtime::jobs::request_digest(&request.params).unwrap(),
+		"launch_state":launch_state}})
+}
+
+#[tokio::test]
+async fn first_unacknowledged_launch_preserves_unknown_without_a_status_field() {
+	let request = prepared();
+	let mut raw = original_observation(&request, "launch_unknown");
+	// This is the actual first-response shape from preserve_launch_outcome
+	// after a transport failure, including failure before remote mkdir.
+	raw["launch"] = json!({"job_id":"original-job", "state":"launch_unknown",
+		"outcome":"unknown", "status_authoritative":false, "automatic_retry":false,
+		"reconcile_via":"process_status"});
+	assert!(raw.get("status").is_none());
+	let handle = operation(&request, &raw).unwrap();
+	let response = pending_from_observation(&request, handle.clone(), &raw)
+		.await
+		.unwrap();
+	assert_eq!(response["status"], "unknown");
+	assert_eq!(response["operation"], handle);
+	assert_eq!(response["error"]["code"], "HIA_OPERATION_UNKNOWN");
+	assert_eq!(response["error"]["retry_action"], "observe_original");
+	assert!(response.get("result").is_none());
+	hia_contract::validate_output(&request.worker.tool, &response).unwrap();
+}
+
+#[tokio::test]
+async fn incomplete_original_launch_states_never_imply_acceptance_or_completion() {
+	let request = prepared();
+	for state in [
+		"pending",
+		"launch_unknown",
+		"unknown",
+		"launch_failed",
+		"cancelled",
+	] {
+		for status in [
+			None,
+			Some(json!({"state":"status_unavailable", "outcome":"unknown"})),
+		] {
+			let mut raw = original_observation(&request, state);
+			if let Some(status) = status {
+				raw["status"] = status;
+			}
+			let handle = operation(&request, &raw).unwrap();
+			let response = pending_from_observation(&request, handle.clone(), &raw)
+				.await
+				.unwrap();
+			assert_eq!(response["status"], "unknown", "{state}");
+			assert_eq!(response["operation"], handle);
+			assert_eq!(response["error"]["retry_action"], "observe_original");
+			assert!(response.get("result").is_none());
+		}
+	}
+}
+
+#[tokio::test]
+async fn original_job_transition_keeps_acknowledgement_separate_from_terminal_report() {
+	let request = prepared();
+	let mut raw = original_observation(&request, "pending");
+	let handle = operation(&request, &raw).unwrap();
+	let pending = pending_from_observation(&request, handle.clone(), &raw)
+		.await
+		.unwrap();
+	assert_eq!(pending["status"], "unknown");
+	raw["job"]["launch_state"] = json!("launch_unknown");
+	let unknown = pending_from_observation(&request, handle.clone(), &raw)
+		.await
+		.unwrap();
+	assert_eq!(unknown, pending);
+
+	// A confirmed new launch has no status observation yet. A later running
+	// observation also remains accepted, never a completed HIA domain result.
+	raw["job"]["launch_state"] = json!("launched");
+	let accepted = pending_from_observation(&request, handle.clone(), &raw)
+		.await
+		.unwrap();
+	assert_eq!(accepted["status"], "accepted");
+	raw["status"] = json!({"job_id":"original-job", "state":"running"});
+	assert_eq!(
+		pending_from_observation(&request, handle.clone(), &raw)
+			.await
+			.unwrap(),
+		accepted
+	);
+
+	for status in [
+		json!({"state":"finalizing", "outcome":"unknown", "terminal_publication_confirmed":false}),
+		json!({"state":"owner_unknown", "status_authoritative":false}),
+		json!({"state":"status_unavailable"}),
+		json!({"state":"completed_unknown"}),
+		json!({"state":"unknown"}),
+		json!({"state":"succeeded", "effect_outcome":"unknown"}),
+	] {
+		raw["status"] = status;
+		let response = pending_from_observation(&request, handle.clone(), &raw)
+			.await
+			.unwrap();
+		assert_eq!(response["status"], "unknown");
+		assert_eq!(response["operation"], handle);
+		assert!(response.get("result").is_none());
+	}
+
+	// The completed/rejected domain path still requires the exact worker report;
+	// neither the prior accepted response nor the process exit substitutes for it.
+	let report = rejected_report(&request);
+	let terminal = validate_report(&request, &serde_json::to_vec(&report).unwrap(), 0).unwrap();
+	assert_eq!(terminal["status"], "rejected");
+	assert_eq!(terminal, report["response"]);
+	assert!(validate_report(&request, b"", 0).is_err());
+}
+
 #[cfg(target_os = "linux")]
 #[test]
 fn native_job_operation_frame_keeps_expected_and_observed_identity_separate() {
@@ -550,6 +665,101 @@ fn pre_execution_admission_errors_offer_correction_without_an_operation_claim() 
 	let response =
 		admission_failure("hia_artifact", &arguments, &config, "Capture root refused").unwrap();
 	assert_eq!(response["error"]["retry_action"], "correct_input");
+}
+
+#[cfg(target_os = "linux")]
+async fn compare_native_admission(
+	image: &std::fs::File,
+	tool: &str,
+	arguments: &Value,
+	profile: &RuntimeConfig,
+	error: &str,
+) {
+	let preimage = canonical(&json!({"tool":tool,"arguments":arguments})).unwrap();
+	let native = super::super::hia_request_prepare::admission_failure_with(
+		image,
+		&preimage,
+		tool,
+		profile
+			.hia_worker
+			.as_ref()
+			.map(|worker| worker.catalog_sha256.as_str()),
+		arguments["catalog_sha256"].as_str(),
+		error,
+	)
+	.await
+	.unwrap();
+	hia_contract::validate_output(tool, &native).unwrap();
+	assert_eq!(
+		native,
+		admission_failure(tool, arguments, profile, error).unwrap()
+	);
+}
+
+#[cfg(target_os = "linux")]
+#[tokio::test]
+#[ignore = "requires the exact-source HIA_TEST_WORKER_PREPARE_EXE and its SHA256"]
+async fn native_admission_errors_match_the_original_rust_owner() {
+	let image = super::super::hia_wire_candidate::admit_executable(
+		"HIA_TEST_WORKER_PREPARE_EXE",
+		"HIA_TEST_WORKER_PREPARE_SHA256",
+	)
+	.expect("admit and seal the independently constructed exact-source Worker executable");
+	let mut profiles = [config(), config(), config()];
+	profiles[0].hia_worker = None;
+	profiles[2].hia_worker.as_mut().unwrap().catalog_sha256 = "é".repeat(150_000);
+	let arguments = [
+		json!({}),
+		json!(null),
+		json!(false),
+		json!([]),
+		json!({"catalog_sha256":null}),
+		json!({"catalog_sha256":17}),
+		json!({"catalog_sha256":hia_contract::catalog_sha256(), "float":-0.0,
+			"exponent":1e-7, "large":u64::MAX, "unicode":"中🚀\0"}),
+		json!({"catalog_sha256":"f".repeat(64)}),
+	];
+	let error = "\0\u{1}\u{8}\t\n\u{c}\r\u{1f}\"\\/é中🚀e\u{301}\u{2028}".repeat(137);
+	for tool in [
+		"hia_describe",
+		"hia_resource_read",
+		"hia_artifact",
+		"hia_read",
+		"hia_context",
+		"hia_inspect",
+		"hia_candidate",
+		"hia_verify",
+		"hia_emit",
+		"hia_evaluate",
+		"hia_adopt",
+		"hia_rollback",
+	] {
+		for profile in &profiles {
+			for args in &arguments {
+				compare_native_admission(&image, tool, args, profile, &error).await;
+			}
+		}
+	}
+	let profile = config();
+	let args =
+		json!({"catalog_sha256":hia_contract::catalog_sha256(), "text":"x".repeat((8 << 20) + 19)});
+	for error in [
+		"x".to_owned() + &"🚀".repeat(2048),
+		"\0".repeat(2049),
+		"中".repeat(2049),
+	] {
+		compare_native_admission(&image, "hia_artifact", &args, &profile, &error).await;
+	}
+	let profile = &profiles[2];
+	let args = json!({"catalog_sha256":profile.hia_worker.as_ref().unwrap().catalog_sha256});
+	compare_native_admission(
+		&image,
+		"hia_artifact",
+		&args,
+		profile,
+		"same catalog across multiple frames",
+	)
+	.await;
 }
 
 #[test]
@@ -742,6 +952,8 @@ fn scoped_checker_receipts_bind_the_selected_native_helper_installation() {
 	report["response"] = old_report["response"].clone();
 	report["response"]["result"]["checks"][0]["checker"]["installation"]["native_helpers_sha256"] =
 		json!("e".repeat(64));
+	report["response"]["result"]["checks"][0]["checker"]["native_selection_sha256"] =
+		json!("ef5a5cc010aaf77cc9056e0835e5faeb7edcf0e4b87a3c1b69173ca3308f44c0");
 	validate_report(&request, &serde_json::to_vec(&report).unwrap(), 0).unwrap();
 
 	let mut unbound = report.clone();
@@ -769,4 +981,53 @@ fn scoped_checker_receipts_bind_the_selected_native_helper_installation() {
 		.unwrap()
 		.remove("native_selection_sha256");
 	assert!(validate_report(&request, &serde_json::to_vec(&legacy_proof).unwrap(), 0).is_err());
+}
+
+#[test]
+fn scoped_checker_selection_digest_cannot_be_replayed_across_installations() {
+	let (legacy, original) = scoped_verification_report();
+	validate_report(&legacy, &serde_json::to_vec(&original).unwrap(), 0).unwrap();
+	let selected = prepare_request(
+		&native_config(),
+		"hia_verify",
+		legacy.worker.arguments.clone(),
+		Path::new("/controller"),
+	)
+	.unwrap();
+	// These expected values use the Python producer's canonical UTF-8 JSON.
+	for (request, expected, other) in [
+		(
+			legacy,
+			"6604a2c95cdcabf1c136d786b1d10dea92eacea91e53a930d35507608dc785b6",
+			"ef5a5cc010aaf77cc9056e0835e5faeb7edcf0e4b87a3c1b69173ca3308f44c0",
+		),
+		(
+			selected,
+			"ef5a5cc010aaf77cc9056e0835e5faeb7edcf0e4b87a3c1b69173ca3308f44c0",
+			"6604a2c95cdcabf1c136d786b1d10dea92eacea91e53a930d35507608dc785b6",
+		),
+	] {
+		let mut report = rejected_report(&request);
+		report["response"] = original["response"].clone();
+		if let Some(digest) = &request.profile.native_helpers_sha256 {
+			report["native_helpers_sha256"] = json!(digest);
+			report["response"]["result"]["checks"][0]["checker"]["installation"]
+				["native_helpers_sha256"] = json!(digest);
+		}
+		report["response"]["result"]["checks"][0]["checker"]["native_selection_sha256"] =
+			json!(expected);
+		validate_report(&request, &serde_json::to_vec(&report).unwrap(), 0).unwrap();
+		for foreign in [
+			other,
+			"ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+		] {
+			let mut changed = report.clone();
+			changed["response"]["result"]["checks"][0]["checker"]["native_selection_sha256"] =
+				json!(foreign);
+			hia_contract::validate_output("hia_verify", &changed["response"]).unwrap();
+			let error =
+				validate_report(&request, &serde_json::to_vec(&changed).unwrap(), 0).unwrap_err();
+			assert!(error.to_string().contains("proof native selection differs"));
+		}
+	}
 }

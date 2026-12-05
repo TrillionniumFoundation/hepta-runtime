@@ -1,0 +1,131 @@
+def valid_boot(w:mutbuf,count:u64) -> bool:
+    if count!=37 or byte(w,BOOT+36)!=10:
+        return False
+    i=0
+    while i<36:
+        c=byte(w,BOOT+i)
+        if i==8 or i==13 or i==18 or i==23:
+            if c!=45:
+                return False
+        elif hex_digit(c)==BAD:
+            return False
+        i=i+1
+    return True
+
+def stat_ticks(w:mutbuf,at:u64,count:u64,pid:u64) -> u64:
+    end=at+count
+    if count<32 or count>=4096 or proc_decimal(w,at,end)!=pid:
+        return BAD
+    close=end-1
+    while close>at and byte(w,close)!=41:
+        close=close-1
+    if close==at or close+4>=end or byte(w,close+1)!=32 or byte(w,close+2)==90 or byte(w,close+3)!=32:
+        return BAD
+    field=4
+    cursor=close+4
+    while cursor<end and field<22:
+        if byte(w,cursor)==32:
+            field=field+1
+        cursor=cursor+1
+    stop=decimal_end(w,cursor,end)
+    if field!=22 or stop>=end or byte(w,stop)!=32:
+        return BAD
+    return proc_decimal(w,cursor,stop)
+
+def observe_self(w:mutbuf,result:u64) -> bool:
+    if result!=0:
+        return False
+    ticks=stat_ticks(w,PROC_STAT_A,get(w,OBS_STAT_A),get(w,PID))
+    if ticks==BAD or same_uids(w,get(w,OBS_STATUS),get(w,UID))==False:
+        return False
+    if stat_identity(w,PROC_STAT_B,get(w,OBS_STAT_B),get(w,PID),ticks)==False:
+        return False
+    put(w,SELF_TICKS,ticks)
+    at=append_text(w,SELF_JSON,T_SELF)
+    copy_range(w,w,at,BOOT,36)
+    at=append_text(w,at+36,T_SELF_PID)
+    at=decimal(w,at,get(w,PID))
+    at=append_text(w,at,T_SELF_TICKS)
+    at=decimal(w,at,ticks)
+    at=append_text(w,at,T_SELF_UID)
+    at=decimal(w,at,get(w,UID))
+    store(w,at,125)
+    put(w,SELF_JSON_SIZE,at+1-SELF_JSON)
+    return True
+
+def proc_path(w:mutbuf,pid:u64) -> u64:
+    stop=decimal(w,PROC_PATH,pid)
+    store(w,stop,0)
+    return stop-PROC_PATH
+
+def fdinfo_access(w:mutbuf,count:u64) -> u64:
+    if count==0 or count>=4096:
+        return BAD
+    at=PROC_FDINFO
+    end=at+count
+    while at+6<end:
+        if get(w,at)&281474976710655==PROC_FLAGS:
+            at=at+6
+            while at<end and (byte(w,at)==9 or byte(w,at)==32):
+                at=at+1
+            first=at
+            flags=0
+            while at<end:
+                c=byte(w,at)
+                if c<48 or c>55:
+                    if at>first and c==10:
+                        return flags&3
+                    return BAD
+                if flags>2305843009213693951:
+                    return BAD
+                flags=flags*8+c-48
+                at=at+1
+            return BAD
+        while at<end and byte(w,at)!=10:
+            at=at+1
+        at=at+1
+    return BAD
+
+def stdio_matches(w:mutbuf,row:u64) -> bool:
+    role=get(w,row+ROW_ROLE)
+    if role>=3 or same_node(w,PROC_STDIO_STAT,POST_STAT)==False:
+        return False
+    if (get(w,PROC_STDIO_STAT+24)&61440)!=4096:
+        return False
+    if get(w,PROC_STDIO_STAT)!=get(w,row+ROW_DEV) or get(w,PROC_STDIO_STAT+8)!=get(w,row+ROW_INO):
+        return False
+    return fdinfo_access(w,get(w,FDINFO_LEN))==choose(role==0,0,1)
+
+def private_node(w:mutbuf,at:u64,kind:u64) -> bool:
+    mode=get(w,at+24)&4294967295
+    uid=get(w,at+28)&4294967295
+    return mode&61440==kind and mode&63==0 and uid==get(w,UID)
+
+def same_node(w:mutbuf,a:u64,b:u64) -> bool:
+    return get(w,a)==get(w,b) and get(w,a+8)==get(w,b+8)
+
+def same_record(w:mutbuf,a:u64,b:u64) -> bool:
+    if same_node(w,a,b)==False or get(w,a+16)!=get(w,b+16) or get(w,a+24)!=get(w,b+24) or get(w,a+48)!=get(w,b+48):
+        return False
+    i=88
+    while i<120:
+        if get(w,a+i)!=get(w,b+i):
+            return False
+        i=i+8
+    return True
+
+def same_published(w:mutbuf,a:u64,b:u64) -> bool:
+    # rename changes ctime. Keep inode/type/owner/link/size/mtime fixed, then
+    # bind the post-rename observation. Receipt bytes are also read back before
+    # any accepted ACK or status; this allowance alone never proves a receipt.
+    return same_node(w,a,b) and get(w,a+16)==get(w,b+16) and get(w,a+24)==get(w,b+24) and get(w,a+48)==get(w,b+48) and get(w,a+88)==get(w,b+88) and get(w,a+96)==get(w,b+96)
+
+def usable_fd(fd:u64) -> bool:
+    return fd>=5 and fd<=2147483647
+
+def clock_ns(w:mutbuf,result:u64) -> u64:
+    seconds=get(w,CLOCK)
+    nanos=get(w,CLOCK+8)
+    if result!=0 or seconds>18446744072 or nanos>=1000000000:
+        return 0
+    return seconds*1000000000+nanos

@@ -25,6 +25,7 @@ import sys
 import tempfile
 import time
 import traceback
+import types
 
 
 NATIVE_STAGES = (("bootstrap", 360), ("cold", 360), ("post-bootstrap", 360),
@@ -643,7 +644,7 @@ def main(argv=None):
     output.mkdir(mode=0o700)
     private = output / "private"
     private.mkdir(mode=0o700)
-    report = {"schema": "hepta.runtime.current-native-installed-consumer.v1", "status": "HOLD",
+    report = {"schema": "hepta.runtime.current-native-installed-consumer.v2", "status": "HOLD",
               "profile": "committed_seven_roots_and_derived_native_frontend",
               "checks": {}, "transport_sessions": [], "commands": [],
               "required_scope": {"actual_public_default_and_false_builds": True,
@@ -791,6 +792,8 @@ def main(argv=None):
         save()
         common = load_runtime(runtime, "hia_native_helper_mcp_integration.py")
         public = load_runtime(runtime, "hia_installed_public_jobs_integration.py")
+        mode8 = load_runtime(runtime, "hia_current_native_installation.py")
+        own_consumer = types.SimpleNamespace(content=content, validate_default_report=validate_default_report, HOST=HOST)
         require(Path(__file__).resolve() == runtime / "tests/hia_current_native_acceptance.py"
                 and Path(__file__).read_bytes() == subprocess.check_output([
                     "git", "--no-replace-objects", "-C", str(runtime), "show",
@@ -930,9 +933,12 @@ def main(argv=None):
             "--package-sha256", selected["package_sha256"], "--runtime-config", base_path,
             "--artifact-root", inputs, "--timeout-seconds", "3600"], 3630,
             env={"PATH": "", "LANG": "C", "LC_ALL": "C"})
-        report["worker_install_receipt"] = public.install_receipt(
-            (output / "native-worker-install.stdout").read_bytes(), selected["package_sha256"])
-        report["worker_install_trace"] = public.trace_native_install(output / "native-worker-install.exec.trace", native_installer)
+        admission = mode8.admit_installation(acceptance=report, acceptance_output=output,
+            runtime=runtime, source=source, public=public, common=common, consumer=own_consumer)
+        report["worker_installation_admission"] = admission
+        report["worker_install_receipt"] = admission["native_record"]
+        report["worker_install_trace"] = admission["native_trace"]["execution"]
+        report["frozen_worker_install_reader"] = admission["frozen_reader_observation"]
         catalog = public.ordinary(source / "docs/HIA_AGENT_NATIVE_TOOL_CATALOG.json", 1 << 20)
         config_path, config, manifest_path, binding = public.installed_binding(installation, base, catalog)
         report["installed_binding"] = binding
@@ -1009,6 +1015,9 @@ def main(argv=None):
         require(public.installed_binding(installation, base, catalog)[3] == binding,
                 "native installation changed during acceptance")
         unchanged()
+        mode8.admit_installation(acceptance=report, acceptance_output=output, runtime=runtime,
+            source=source, public=public, common=common, consumer=own_consumer, expected=admission)
+        report["checks"]["current_mode8_and_complete_installed_profile_retained"] = True
         report["checks"]["final_source_and_installed_bytes_retained"] = True
         report["status"] = "PASS"
     except BaseException as exc:
