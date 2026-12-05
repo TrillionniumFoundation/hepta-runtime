@@ -225,11 +225,11 @@ class CurrentWorkspacePairControls(unittest.TestCase):
                 "runtime": {"commit": "5" * 40, "tree": "6" * 40},
                 "catalog_sha256": q.CATALOG_SHA256}
 
-    def test_exact_f2_external_pair_is_preserved(self):
+    def test_exact_f3_external_pair_is_preserved(self):
         value = self.valid()
         self.assertEqual(q.pair_contract(q.encoded(value)), value)
-        self.assertEqual(q.SOURCE_F, ("4783b6fae98d414f58b079385c32f7193c5d5c6f",
-                                    "c00bf22540d06794fedf8f81117a9ebb916d761a"))
+        self.assertEqual(q.SOURCE_F, ("87a3cdc42a8dcefefa2f2ccfb1ed28b7126f5cb2",
+                                    "44d1bb1819ee4655756edbfec3c11e6885897c8a"))
 
     def test_any_two_commit_labels_equal_are_rejected(self):
         for first, second in (("source", "distribution"), ("source", "runtime"),
@@ -258,7 +258,7 @@ class CurrentWorkspacePairControls(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "duplicate"):
             q.pair_contract(raw[:-2] + b',"runtime":null}\n')
 
-    def test_pair_requires_original_f2_and_same_catalog(self):
+    def test_pair_requires_original_f3_and_same_catalog(self):
         for key in ("source", "catalog"):
             value = self.valid()
             if key == "source":
@@ -537,7 +537,8 @@ class CurrentWorkspaceScopeControls(unittest.TestCase):
     def test_remaining_host_responsibility_and_budgets_stay_explicit(self):
         self.assertTrue(q.scope()["python_active_selection_install_copies_and_saved_request_custody_remain"])
         self.assertTrue(q.scope()["host_loader_and_filesystem_request_custody_remain"])
-        self.assertFalse(q.scope()["new_host_responsibility_replaced"])
+        self.assertTrue(q.scope()["native_artifact_payload_case_required"])
+        self.assertTrue(q.scope()["new_host_responsibility_replacement_requires_case_and_terminal_readback"])
         self.assertFalse(q.scope()["whole_runtime_physical_inventory"])
         self.assertFalse(q.scope()["whole_native_delivery_qualified"])
         self.assertEqual((q.AGGREGATE_SECONDS, q.CLEANUP_SECONDS), (1800, 3))

@@ -86,7 +86,7 @@ class SourceScopeControls(unittest.TestCase):
         value = self.capture()
         self.assertEqual(value.identity, {"commit": HEAD, "tree": TREE})
         self.assertEqual(set(value.inventory), set(scope.SELECTED_PATHS))
-        self.assertEqual(len(value.inventory), 127)
+        self.assertEqual(len(value.inventory), 130)
         self.assertEqual(value.verify(), value.binding)
         self.assertFalse(value.binding["whole_runtime_physical_inventory"])
 
@@ -135,7 +135,7 @@ class SourceScopeControls(unittest.TestCase):
         # The first module is this helper, already executed from captured raw
         # bytes above. The other ten are real module bodies, not AST substitutes.
         loaded = ["hia_current_runtime_source_scope.py"]
-        for name in scope.MODULES:
+        for name in scope.CORE_MODULES:
             if name != Path(scope.SELF).name:
                 module = value.load(name)
                 self.assertEqual(Path(module.__file__), self.fixture.root / "tests" / name)
@@ -337,13 +337,15 @@ class SourceScopeControls(unittest.TestCase):
                 "rollback_after_rust_restart", "original_request_recovery")},
             "parent": parent, "private_rust_release": {"manifest": release}, "runtime_source_scope": value.binding}
         campaign.current_rust_result(result, sources, parent, release)
-        for change in ("missing-scope", "whole-label", "v1"):
+        for change in ("missing-scope", "whole-label", "v1", "old-profile"):
             bad = json.loads(json.dumps(result))
             if change == "missing-scope":
                 del bad["runtime_source_scope"]
             elif change == "whole-label":
                 del bad["checks"]["final_declared_source_scopes_and_installation_unchanged"]
                 bad["checks"]["final_complete_sources_and_installation_unchanged"] = True
+            elif change == "old-profile":
+                bad["runtime_source_scope"]["profile"] = "current-native-observer-execution-closure-v1"
             else:
                 bad["schema"] = "hepta.runtime.current-rust-native-installed-consumer.v1"
             with self.subTest(change=change), self.assertRaises(ValueError):

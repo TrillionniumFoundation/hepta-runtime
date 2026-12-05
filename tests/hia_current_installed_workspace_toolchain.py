@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Run the unchanged workspace gate using an installed compiler and linker.
+"""Run the unchanged workspace gate and a separately recorded native artifact case.
 
 This independent observer does not build a distribution, install a Worker,
 start MCP, or qualify its supplied parent. The caller must provide the complete
@@ -10,8 +10,10 @@ tests can execute. Complete Runtime Git metadata is recorded separately; no
 whole Runtime worktree observation is claimed.
 
 This separate profile binds the normal setup's compiler and shared-linker
-bytes to the same installed package. Its source F is the exact reviewed 4783b6fae98d
-commit. The caller must freeze an external full-byte pair contract naming the
+bytes to the same installed package. Its source F is the exact reviewed 87a3cdc42a8d
+commit. After all original 45 methods, one separate native artifact case spends
+only this same owner\'s remaining interval; its 26 original command receipts and
+the complete caller terminal readback are both required. The caller must freeze an external full-byte pair contract naming the
 actual delivery D and Runtime R; both committed selectors and the complete
 thirteen-member distribution reader must admit those same identities. No old
 c379/0a report or ancestor relation can authorize a different installed pair.
@@ -41,11 +43,11 @@ import types
 import unittest
 
 
-SCHEMA = "hepta.runtime.current-installed-workspace-toolchain.v1"
-PROFILE = "current-4783b6fae98d-installed-workspace-scoped-runtime-v1"
+SCHEMA = "hepta.runtime.current-installed-workspace-native-artifact.v1"
+PROFILE = "current-87a3cdc42a8d-installed-workspace-native-artifact-scoped-runtime-v1"
 PAIR_SCHEMA = "hepta.runtime.installed-workspace-pair.v1"
 DISTRIBUTION_PROFILE = "committed-seven-roots-thirteen-delivery-v1"
-SOURCE_F = ("4783b6fae98d414f58b079385c32f7193c5d5c6f", "c00bf22540d06794fedf8f81117a9ebb916d761a")
+SOURCE_F = ("87a3cdc42a8dcefefa2f2ccfb1ed28b7126f5cb2", "44d1bb1819ee4655756edbfec3c11e6885897c8a")
 CATALOG_SHA256 = "bc2f7371ba118e25a99b76f4cd81ac99417e061ab4cf21c75f51ebc13efd7b26"
 AGGREGATE_SECONDS = 1800
 CLEANUP_SECONDS = 3
@@ -77,7 +79,7 @@ RUNTIME_READER_SHA256 = {
     "lifecycle": "d5bb06a4888988da55413b31c48a84b3aa76d724e38ddcfc5f0b8ec5413c68ad"
 }
 RUNTIME_SCOPE_READER = "tests/hia_current_runtime_source_scope.py"
-RUNTIME_SCOPE_READER_SHA256 = "2a3226295393062c6f86f0b06bdf8e45e9bdf76a1db648e5e544400b1965080b"
+RUNTIME_SCOPE_READER_SHA256 = "2e3fe4b71339a4a4f7be7f6d746fb406015840ff1844f6ae6ded05935a58794d"
 DISTRIBUTION_READER = "tests/hia_current_bootstrap_distribution.py"
 DISTRIBUTION_READER_SHA256 = "186a5f7d95b61c67028177a28e79d9557017842b8748b5a0694121cf8cfad338"
 
@@ -493,7 +495,8 @@ def write_new(path, raw, mode=0o600):
 
 
 def scope():
-    return {"original_three_test_modules": True, "new_host_responsibility_replaced": False,
+    return {"original_three_test_modules": True, "native_artifact_payload_case_required": True,
+            "new_host_responsibility_replacement_requires_case_and_terminal_readback": True,
             "requires_installed_compiler_and_shared_linker": True,
             "host_loader_and_filesystem_request_custody_remain": True,
             "explicit_current_F_D_and_Runtime_required": True,
@@ -503,6 +506,110 @@ def scope():
             "untracked_nonimport_sidecars_not_promoted_to_source": True,
             "runtime_physical_scope": "selected_execution_and_release_inputs_only",
             "whole_runtime_physical_inventory": False}
+
+
+def original_workspace_owner_request(captures, output, invocation_path, invocation_raw, observer):
+    """Link the extra case to the original live 1800+3 request and child argv."""
+    path = output.parent / "owner.json.request.json"
+    raw = captures.file(path, maximum=262144, mode=0o600, raw=True)
+    value = parse(raw)
+    require(type(value) is dict and set(value) == {
+        "schema", "command", "cwd", "env", "stdout_path", "stderr_path", "receipt_path",
+        "parent_pid", "started_ns", "deadline_ns", "qualification_seconds", "cleanup_seconds",
+        "implementation_sha256"}, "original workspace owner request shape differs")
+    require(value["schema"] == "hepta.hia.selfhost-process-owner.v1"
+            and value["implementation_sha256"] == OWNER_SHA256
+            and all(type(value[name]) is int for name in (
+                "parent_pid", "started_ns", "deadline_ns", "qualification_seconds", "cleanup_seconds"))
+            and value["parent_pid"] > 0
+            and value["qualification_seconds"] == AGGREGATE_SECONDS
+            and value["cleanup_seconds"] == CLEANUP_SECONDS
+            and value["deadline_ns"] - value["started_ns"] == AGGREGATE_SECONDS * 1_000_000_000
+            and value["started_ns"] <= time.monotonic_ns() < value["deadline_ns"],
+            "the extra case cannot start a new or expired aggregate interval")
+    require(value["command"] == [sys.executable, "-I", "-B", str(observer), "--child",
+                str(invocation_path), "--invocation-sha256", pin(invocation_raw)["sha256"]]
+            and value["cwd"] == str(output.parent)
+            and value["stdout_path"] == str(output.parent / "stdout")
+            and value["stderr_path"] == str(output.parent / "stderr")
+            and value["receipt_path"] == str(output.parent / "owner.json")
+            and type(value["env"]) is dict
+            and all(type(k) is str and type(v) is str for k, v in value["env"].items()),
+            "extra case is not linked to this exact original child invocation")
+    return path, raw, value
+
+
+def run_native_artifact_case(*, runtime_scope, hepta, pair, installed_depot, members,
+                             captures, bindings, original_result, original_module,
+                             invocation_path, invocation_raw, observer, output, record):
+    """Consume actual live 45-case objects; issue no parent qualification."""
+    require(type(record) is dict and not record, "additional case record was already used")
+    record.update(status="NOT_STARTED", automatic_retry=False,
+                  original_45_rerun=False, whole_native_delivery_qualified=False)
+    require(closed_suite_result(original_result, 45) and len(bindings) == 1,
+            "the additional case requires the actual anomaly-free original 45 result")
+    request_path, request_raw, request = original_workspace_owner_request(
+        captures, output, invocation_path, invocation_raw, observer)
+    record["original_owner_request"] = {"path": str(request_path), **pin(request_raw),
+                                      "deadline_ns": request["deadline_ns"]}
+    case_output = output / "native-artifact-case"
+    namespace = runtime_scope.load("hia_workspace_artifact_namespace.py")
+    try:
+        with namespace.load_workspace_profile(runtime_scope, captures, pair["runtime"],
+                hepta_source=hepta, hepta_commit=pair["distribution"]["commit"]) as capability:
+            record["namespace"] = capability.binding
+            # Once the exact helper entry is entered, an absent original effect
+            # receipt remains UNKNOWN. A complete failed prefix may be settled
+            # only after the caller's original terminal readback also succeeds.
+            record["status"] = "UNKNOWN"
+            case = capability.run(hepta=hepta, installed_depot=installed_depot,
+                members=members, captures=captures, bindings=bindings,
+                original_result=original_result, original_module=original_module,
+                owner_path=hepta / OWNER_PATH, outer_request_path=request_path,
+                outer_request_sha256=pin(request_raw)["sha256"], output=case_output)
+            require(case.get("status") == "CASE_COMPLETED_AWAITING_CALLER_TERMINAL_READBACK"
+                    and case.get("original_45_pass_required") is True
+                    and case.get("original_45_rerun") is False
+                    and type(case.get("native_calls")) is list and len(case["native_calls"]) == 26
+                    and all(type(row) is dict and row.get("status") == "CLOSED"
+                            for row in case["native_calls"])
+                    and case.get("same_parent_qualification_issued_by_this_helper") is False
+                    and case.get("whole_native_delivery_qualified") is False,
+                    "additional fixed case did not close its complete original denominator")
+            record["case"] = case
+            record["namespace_terminal"] = capability.check_files()
+        record["status"] = "CASE_COMPLETED_AWAITING_CALLER_TERMINAL_READBACK"
+        return case
+    except BaseException as error:
+        if record["status"] != "NOT_STARTED":
+            record["status"] = "UNKNOWN"
+        failure_path = case_output / "FAILURE.json"
+        try:
+            failure_path.lstat()
+        except FileNotFoundError:
+            pass
+        else:
+            try:
+                raw = captures.file(failure_path, maximum=MAX_JSON, mode=0o600, raw=True)
+                record["failure_original"] = {"path": str(failure_path), **pin(raw)}
+                failure = parse(raw)
+                record["failure"] = failure
+                if (type(failure) is dict
+                        and failure.get("schema") == "hepta.hia.workspace-native-artifact-case.v1"
+                        and failure.get("profile") == "installed-workspace-native-artifact-byte-custody-v1"
+                        and failure.get("status") == "FAILED"
+                        and failure.get("whole_native_delivery_qualified") is False
+                        and type(failure.get("native_calls")) is list
+                        and all(type(row) is dict and row.get("status") == "CLOSED"
+                                for row in failure["native_calls"])):
+                    record["status"] = "FAILED"
+            except BaseException as readback_error:
+                record["status"] = "UNKNOWN"
+                record["failure_readback_error"] = {"type": type(readback_error).__name__,
+                                                    "message": str(readback_error)}
+        record["error"] = {"type": type(error).__name__, "message": str(error),
+                           "traceback": traceback.format_exc()}
+        raise
 
 
 def child(invocation_path, expected_sha):
@@ -662,6 +769,16 @@ def child(invocation_path, expected_sha):
                 and replay_document["whole_native_delivery_qualified"] is False,
                 "original multi-module replay report is incomplete")
         report["original_replay"] = {"path": str(replay), **pin(replay_raw)}
+        artifact_error = None
+        report["native_artifact_case"] = {}
+        try:
+            run_native_artifact_case(runtime_scope=runtime_scope, hepta=hepta, pair=pair,
+                installed_depot=installed_depot, members=members, captures=captures,
+                bindings=bindings, original_result=result, original_module=module,
+                invocation_path=invocation_path, invocation_raw=original_raw, observer=own,
+                output=output, record=report["native_artifact_case"])
+        except BaseException as error:
+            artifact_error = error
         inputs.unchanged()
         require(checked_source_roots(runtime, source, hepta, pair, captures) == root_boundary
                 and runtime_scope.admit_hepta(source, pair["source"]["commit"]) == hepta_boundaries["source"]
@@ -678,9 +795,20 @@ def child(invocation_path, expected_sha):
                 "importable source or cache shadows changed during original gate")
         report["terminal_readback"] = captures.unchanged()
         write_new(output / "INPUTS.json", encoded({"files": captures.files, "directories": captures.directories}))
+        report["post_case_terminal_readback_complete"] = True
+        if artifact_error is not None:
+            raise artifact_error
+        require(report["native_artifact_case"]["status"] ==
+                "CASE_COMPLETED_AWAITING_CALLER_TERMINAL_READBACK",
+                "the additional case lacks its complete original result")
+        report["native_artifact_case_terminal_readback_completed"] = True
         report["status"] = "PASS"
     except BaseException as error:
-        report["status"] = "FAILED"
+        case_state = report.get("native_artifact_case", {}).get("status")
+        unsettled = (case_state == "UNKNOWN" or
+                     (case_state not in (None, "NOT_STARTED") and
+                      report.get("post_case_terminal_readback_complete") is not True))
+        report["status"] = "UNKNOWN" if unsettled else "FAILED"
         report["error"] = {"type": type(error).__name__, "message": str(error), "traceback": traceback.format_exc()}
     finally:
         report["elapsed_ns"] = time.monotonic_ns() - started
@@ -817,6 +945,7 @@ def launch(args):
         require(type(terminal) is dict and terminal.get("schema") == SCHEMA and terminal.get("profile") == PROFILE,
                 "qualification result has another scope")
         report["status"] = ("PASS" if owner_ok and terminal.get("status") == "PASS" else
+                            "UNKNOWN" if terminal.get("status") == "UNKNOWN" else
                             "FAILED" if owner_cleanup_closed(owner_result) else "UNKNOWN")
         return 0 if report["status"] == "PASS" else 1
     except BaseException as error:

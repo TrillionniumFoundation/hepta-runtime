@@ -1,0 +1,48 @@
+{
+  "actual_native_or_common_executed": false,
+  "all_16_original_methods_retained": true,
+  "all_original_test_statements_retained_after_explicit_normalization": true,
+  "current": {
+    "blob": "66eb8e76553631b20089068d35f2010255cbbe7b",
+    "bytes": 33254,
+    "sha256": "3326bf7ae4f78d1b2cae9a2d442550daa2f742cb76ee52221f60d6c0b3378aa9"
+  },
+  "full_forward_inverse_exact": true,
+  "historical": {
+    "blob": "b41cbf3c1d07e48d60870041317a577a43a86ec5",
+    "bytes": 10854,
+    "sha256": "a218b784c4769cfea4c96f92ba08fe3d05ec5adfa8546950ea2a2425a88da147"
+  },
+  "new_relation": {
+    "blob": "57adbdc5756e944a0ad71e57659a08ba7ba4e422",
+    "bytes": 35719,
+    "sha256": "28ad87a8cebb2d5d14596be6ca2ac38bf0f243475569a40f28d9579f332aca20"
+  },
+  "original_selector_production_changed": false,
+  "retained_current": {
+    "blob": "b0d038365815160475320b570b44b52c51df1cb6",
+    "bytes": 14682,
+    "sha256": "abdd31d4fe78d598f2829d4ecdfab7da936817ab354e682796732386a3f1d1d3"
+  },
+  "retained_relation": {
+    "blob": "b3525e407cc1cff3ba1e202cf66451d0c579e387",
+    "bytes": 6175,
+    "sha256": "5c4d4933b5d1f008594842738fb8e76d8222aef8985e4c267cf3b43731130301"
+  },
+  "schema": "hepta.runtime.selector-scope-relation-continuation-proof.v1",
+  "test_after": {
+    "blob": "fccacbf4d6e0e4711f2871f28b85d2f3cab0e3b3",
+    "bytes": 25420,
+    "sha256": "f7e41ecda9e103f387eaf0c98042eca205cfa74db0535135eb56d72009766c55"
+  },
+  "test_before": {
+    "blob": "68422d0b9c621132777679c55e37a9aeb74ad2e9",
+    "bytes": 23836,
+    "sha256": "159398e046d8b5f50049d6e5e50096a40d8a2538f71ce6acb86ce1ae601023cd"
+  },
+  "test_edit": {
+    "after": "        raw = path.read_bytes()\n        # Complete new selected-input/root-boundary body first maps to the\n        # retained current selector. The original relation and all its original\n        # assertions below then map that exact endpoint to the historical body.\n        scope_relation = json.loads(path.with_name(\n            \"hia_current_distribution_selector_scope_relation.json\").read_bytes())\n        self.assertEqual(scope_relation[\"schema\"],\n                         \"hepta.runtime.current-distribution-selector-scope-relation.v1\")\n        self.assertEqual(scope_relation[\"previous_relation\"], {\n            \"path\": \".github/scripts/hia_current_distribution_selector_relation.json\",\n            **whole(path.with_name(\"hia_current_distribution_selector_relation.json\").read_bytes())})\n        self.assertEqual(whole(raw), scope_relation[\"current\"])\n        scoped_original = raw.decode()\n        for edit in reversed(scope_relation[\"edits\"]):\n            self.assertEqual(scoped_original.count(edit[\"after\"]), edit[\"count\"])\n            scoped_original = scoped_original.replace(edit[\"after\"], edit[\"before\"])\n        self.assertEqual(whole(scoped_original.encode()), scope_relation[\"old\"])\n        self.assertEqual(scope_relation[\"old\"], relation[\"current\"])\n        scoped_forward = scoped_original\n        for edit in scope_relation[\"edits\"]:\n            self.assertEqual(scoped_forward.count(edit[\"before\"]), edit[\"count\"])\n            scoped_forward = scoped_forward.replace(edit[\"before\"], edit[\"after\"])\n        self.assertEqual(scoped_forward.encode(), raw)\n        raw = scoped_original.encode()\n        self.assertEqual(whole(raw), relation[\"current\"])",
+    "before": "        raw = path.read_bytes()\n        self.assertEqual(whole(raw), relation[\"current\"])",
+    "count": 1
+  }
+}

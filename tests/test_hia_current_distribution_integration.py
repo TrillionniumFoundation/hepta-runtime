@@ -405,6 +405,29 @@ class WholeSourceRelations(unittest.TestCase):
         path = ROOT / ".github/scripts/hia_common_candidate.py"
         relation = json.loads(path.with_name("hia_current_distribution_selector_relation.json").read_bytes())
         raw = path.read_bytes()
+        # Complete new selected-input/root-boundary body first maps to the
+        # retained current selector. The original relation and all its original
+        # assertions below then map that exact endpoint to the historical body.
+        scope_relation = json.loads(path.with_name(
+            "hia_current_distribution_selector_scope_relation.json").read_bytes())
+        self.assertEqual(scope_relation["schema"],
+                         "hepta.runtime.current-distribution-selector-scope-relation.v1")
+        self.assertEqual(scope_relation["previous_relation"], {
+            "path": ".github/scripts/hia_current_distribution_selector_relation.json",
+            **whole(path.with_name("hia_current_distribution_selector_relation.json").read_bytes())})
+        self.assertEqual(whole(raw), scope_relation["current"])
+        scoped_original = raw.decode()
+        for edit in reversed(scope_relation["edits"]):
+            self.assertEqual(scoped_original.count(edit["after"]), edit["count"])
+            scoped_original = scoped_original.replace(edit["after"], edit["before"])
+        self.assertEqual(whole(scoped_original.encode()), scope_relation["old"])
+        self.assertEqual(scope_relation["old"], relation["current"])
+        scoped_forward = scoped_original
+        for edit in scope_relation["edits"]:
+            self.assertEqual(scoped_forward.count(edit["before"]), edit["count"])
+            scoped_forward = scoped_forward.replace(edit["before"], edit["after"])
+        self.assertEqual(scoped_forward.encode(), raw)
+        raw = scoped_original.encode()
         self.assertEqual(whole(raw), relation["current"])
         original = raw.decode()
         for edit in reversed(relation["edits"]):

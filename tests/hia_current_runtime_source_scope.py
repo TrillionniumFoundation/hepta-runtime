@@ -21,9 +21,9 @@ import subprocess
 import sys
 
 SCHEMA = "hepta.runtime.current-runtime-source-scope.v1"
-PROFILE = "current-native-observer-execution-closure-v1"
+PROFILE = "current-native-workspace-artifact-execution-closure-v1"
 SELF = "tests/hia_current_runtime_source_scope.py"
-MODULES = (
+CORE_MODULES = (
     "hia_current_runtime_source_scope.py",
     "hia_native_helper_mcp_integration.py",
     "hia_installed_public_jobs_integration.py",
@@ -34,6 +34,20 @@ MODULES = (
     "hia_current_rust_native_acceptance.py",
     "hia_current_bootstrap_distribution.py",
 )
+WORKSPACE_MODULES = (
+    "hia_workspace_artifact_namespace.py",
+    "hia_workspace_artifact_transport.py",
+    "hia_workspace_artifact_profile.py",
+)
+WORKSPACE_RAW_MODULES = ("hia_workspace_artifact_transport.py", "hia_workspace_artifact_profile.py")
+MODULES = CORE_MODULES + WORKSPACE_MODULES
+# The added observer closure has full, independently reviewed bodies. These
+# exact hashes grant only the named loaders below, never an open-ended import.
+WORKSPACE_MODULE_SHA256 = {
+    "hia_workspace_artifact_namespace.py": "7c0394e4c4992dbc9b3519bede8a22e6aed22daf020ff3209b10c2dfbaf5ce13",
+    "hia_workspace_artifact_transport.py": "dd6ec47484625a44edca76b1d89899422a7cc124d90389c70ac17bb225b2f3a0",
+    "hia_workspace_artifact_profile.py": "a886b6fa55a3ddb28260847d81b6712734d1aab852c717012e88dc1d4161dcec"
+}
 DEPLOY_MODULES = ("mcp_tool_contract.py", "hia_mcp_catalog.py")
 DEPLOY_FILES = ('deploy/README.md', 'deploy/activate_dc_parity_v4.py', 'deploy/build_tunnel_client.py', 'deploy/chatgpt/hepta-chatgpt-bridge.service', 'deploy/chatgpt/hepta-chatgpt-tunnel-bind', 'deploy/chatgpt/hepta-chatgpt.yaml', 'deploy/chatgpt/hepta-openai-tunnel.service', 'deploy/chatgpt_computer_http.py', 'deploy/chatgpt_computer_operator.py', 'deploy/chatgpt_full_operator.py', 'deploy/chatgpt_mcp_bridge.py', 'deploy/chatgpt_support_snapshot.py', 'deploy/chatgpt_v10_dual_read.py', 'deploy/chatgpt_v11_layered_read.py', 'deploy/cloud_gateway_https.py', 'deploy/cloud_gateway_jwt_verifier.py', 'deploy/cloud_gateway_mcp_catalog.py', 'deploy/cloud_gateway_mtls.py', 'deploy/cloud_gateway_policy.py', 'deploy/configure-document-worker.py', 'deploy/contracts/hepta-computer-operator-contract.json', 'deploy/contracts/hepta-hia-agent-native-v1.json', 'deploy/contracts/hepta-runtime-full-operator-v1.json', 'deploy/contracts/hepta-runtime-full-operator-v10.json', 'deploy/contracts/hepta-runtime-full-operator-v11.json', 'deploy/contracts/hepta-runtime-full-operator-v12.json', 'deploy/contracts/hepta-runtime-full-operator-v2.json', 'deploy/contracts/hepta-runtime-full-operator-v3.json', 'deploy/contracts/hepta-runtime-full-operator-v4.json', 'deploy/contracts/hepta-runtime-full-operator-v5.json', 'deploy/contracts/hepta-runtime-full-operator-v6.json', 'deploy/contracts/hepta-runtime-full-operator-v7.json', 'deploy/contracts/hepta-runtime-full-operator-v8.json', 'deploy/contracts/hepta-runtime-full-operator-v9.json', 'deploy/dc_compat/__init__.py', 'deploy/dc_compat/catalog.json', 'deploy/dc_compat/chromium_capture.py', 'deploy/dc_compat/chromium_pdf.py', 'deploy/dc_compat/clipboard_transaction.py', 'deploy/dc_compat/computer.py', 'deploy/dc_compat/computer_eis.py', 'deploy/dc_compat/configuration.py', 'deploy/dc_compat/engine.py', 'deploy/dc_compat/filesystem.py', 'deploy/dc_compat/filesystem_document_helper.py', 'deploy/dc_compat/gnome_window_extension/extension.js', 'deploy/dc_compat/gnome_window_extension/logic.js', 'deploy/dc_compat/gnome_window_extension/metadata.json', 'deploy/dc_compat/gnome_window_extension/service.js', 'deploy/dc_compat/gnome_window_install.py', 'deploy/dc_compat/gnome_window_provider.py', 'deploy/dc_compat/http_server.py', 'deploy/dc_compat/input_context.py', 'deploy/dc_compat/journal.py', 'deploy/dc_compat/maintenance.py', 'deploy/dc_compat/processes.py', 'deploy/dc_compat/registry.py', 'deploy/dc_compat/searches.py', 'deploy/dc_compat/server.py', 'deploy/dc_compat/x11_keyboard.py', 'deploy/dc_compat/x11_selection.py', 'deploy/dc_handoff_owner.py', 'deploy/dc_readonly_inventory.py', 'deploy/dc_replacement_gate.py', 'deploy/dc_successor_inventory.py', 'deploy/effect_owner_enrollment.py', 'deploy/hepta-runtime-tunnel.service', 'deploy/hepta-runtime.service', 'deploy/hepta_browser_capture.py', 'deploy/hepta_computer_client.py', 'deploy/hepta_computer_operator.py', 'deploy/hia_mcp_catalog.py', 'deploy/independent_observer.py', 'deploy/install-controller.sh', 'deploy/install-jobctl.sh', 'deploy/install-operator-user.py', 'deploy/install-target.sh', 'deploy/install-tunnel-client.sh', 'deploy/install_local_scope_canary.py', 'deploy/inventory_host_readonly.py', 'deploy/mac_hia_activation.py', 'deploy/maintenance_20261017/README.md', 'deploy/maintenance_20261017/actual_job_fields_fixture.json', 'deploy/maintenance_20261017/native_benchmark.py', 'deploy/maintenance_20261017/native_rollout.py', 'deploy/maintenance_20261017/native_rollout_tests.py', 'deploy/maintenance_20261017/pager_acceptance.py', 'deploy/maintenance_20261017/recover_control_channel.py', 'deploy/maintenance_20261017/recover_control_channel_tests.py', 'deploy/maintenance_20261017/source-manifest.json', 'deploy/maintenance_inventory.py', 'deploy/maintenance_readiness.py', 'deploy/mcp_tool_contract.py', 'deploy/operator-call.py', 'deploy/patches/tunnel-client-v0.0.19-unbounded.patch', 'deploy/preflight_dc_successor.py', 'deploy/probe_state_upgrade.py', 'deploy/provision-tunnel.py', 'deploy/readonly-bridge/bridge.py', 'deploy/requirements-cloud-gateway-verifier.txt', 'deploy/requirements-documents.txt', 'deploy/rollback_dc_parity_v4.py', 'deploy/runtime_capacity.py', 'deploy/runtime_http_probe.py', 'deploy/runtime_registry_page.py', 'deploy/runtime_workflow_owner.py', 'deploy/ssh_config.example', 'deploy/stage_dc_parity_v4.py', 'deploy/stage_dc_successor.py', 'deploy/stream_handoff.py', 'deploy/sudoers.example', 'deploy/tunnel-client-source.json', 'deploy/tunnel.env.example', 'deploy/upgrade-operator-user.py')
 DATA_FILES = (
@@ -122,10 +136,56 @@ def metadata(root, expected):
     return {"commit": actual, "tree": tree}, entries, pin(listing)
 
 
+def validate_workspace_program(name, raw):
+    require(name in WORKSPACE_MODULE_SHA256
+            and pin(raw)["sha256"] == WORKSPACE_MODULE_SHA256[name],
+            "workspace observer body differs from the complete reviewed source")
+    tree = ast.parse(raw.decode("utf-8"), filename=name)
+    loaders = {"hia_workspace_artifact_transport.py": {"load_protocol"},
+               "hia_workspace_artifact_namespace.py": {"load_workspace_profile"},
+               "hia_workspace_artifact_profile.py": set()}[name]
+    permitted = set()
+    for node in tree.body:
+        if isinstance(node, ast.FunctionDef) and node.name in loaders:
+            permitted.update(map(id, ast.walk(node)))
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Import):
+            imported = [alias.name for alias in node.names]
+        elif isinstance(node, ast.ImportFrom):
+            if node.level:
+                require(name == "hia_workspace_artifact_profile.py" and node.level == 1
+                        and node.module == "hia_workspace_artifact_transport",
+                        "workspace relative import is outside the private observer namespace")
+                imported = []
+            else:
+                require(node.module is not None, "workspace import module is absent")
+                imported = [node.module]
+        else:
+            imported = []
+        for item in imported:
+            require(item.split(".", 1)[0] in sys.stdlib_module_names
+                    or item == "__future__"
+                    or (name == "hia_workspace_artifact_profile.py" and item == "hepta.hia_program_native"),
+                    "workspace observer import is outside its reviewed source closure")
+        if isinstance(node, ast.Name):
+            require(node.id not in {"__import__", "__builtins__"},
+                    "workspace observer has an opaque builtin execution reference")
+        if isinstance(node, ast.Call):
+            final = ast.unparse(node.func).rsplit(".", 1)[-1]
+            if final in {"__import__", "import_module", "spec_from_file_location", "exec_module",
+                         "load_module", "SourceFileLoader", "SourcelessFileLoader", "run_path", "run_module",
+                         "find_spec", "module_from_spec", "eval", "exec", "compile"}:
+                require(final in {"exec", "compile"} and id(node) in permitted,
+                        "workspace dynamic execution is outside the two exact captured-byte loaders")
+
+
 def validate_program(name, raw):
     require(name in (*MODULES, *DEPLOY_MODULES), "Runtime module is outside the explicit execution closure")
     if name == Path(SELF).name:
         return  # Captured Git bytes already executed by the fixed bootstrap.
+    if name in WORKSPACE_MODULE_SHA256:
+        validate_workspace_program(name, raw)
+        return
     if name in LEGACY_MODULE_SHA256:
         require(pin(raw)["sha256"] == LEGACY_MODULE_SHA256[name],
                 "legacy module changed outside the explicit current profile")
@@ -403,12 +463,13 @@ class SourceScope:
                 "roots": after, "runtime_tracked_names_excluded": True}
 
     def load(self, name):
-        require(name in MODULES and name != Path(SELF).name,
-                "Runtime module is outside the explicit execution closure")
+        require(name in MODULES and name != Path(SELF).name and name not in WORKSPACE_RAW_MODULES,
+                "Runtime module requires its explicit captured namespace or is outside the execution closure")
         return self._load_file("tests/" + name, name.removesuffix(".py"))
 
     def _load_file(self, path_name, module_name):
-        require(path_name in {"tests/" + item for item in MODULES if "tests/" + item != SELF}
+        require(path_name in {"tests/" + item for item in MODULES
+                              if "tests/" + item != SELF and item not in WORKSPACE_RAW_MODULES}
                 or path_name in {"deploy/" + item for item in DEPLOY_MODULES},
                 "Runtime executable file is outside the explicit execution closure")
         metadata_identity, entries, _ = metadata(self.root, self.expected)

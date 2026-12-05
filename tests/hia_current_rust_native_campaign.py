@@ -207,7 +207,7 @@ def current_rust_result(value, sources, parent_pin, release_pin):
             and value.get("status") == "PASS" and value.get("cleanup_errors") == []
             and type(value.get("runtime_source_scope")) is dict
             and value["runtime_source_scope"].get("schema") == "hepta.runtime.current-runtime-source-scope.v1"
-            and value["runtime_source_scope"].get("profile") == "current-native-observer-execution-closure-v1"
+            and value["runtime_source_scope"].get("profile") == "current-native-workspace-artifact-execution-closure-v1"
             and value["runtime_source_scope"].get("whole_runtime_physical_inventory") is False
             and value.get("sources") == sources and set(value.get("checks", {})) == required
             and all(value["checks"][name] is True for name in required)

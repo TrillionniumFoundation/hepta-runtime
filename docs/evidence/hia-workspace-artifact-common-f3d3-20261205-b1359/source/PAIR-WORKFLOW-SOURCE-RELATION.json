@@ -1,0 +1,176 @@
+{
+  "D": {
+    "commit": "c86e82fc60fc5d9676541b012d08cf9b8cfc761d",
+    "parents": [
+      "87a3cdc42a8dcefefa2f2ccfb1ed28b7126f5cb2"
+    ],
+    "tree": "260d666109eba89507c12b5a8b4a8eb923852a7e"
+  },
+  "F": {
+    "commit": "87a3cdc42a8dcefefa2f2ccfb1ed28b7126f5cb2",
+    "tree": "44d1bb1819ee4655756edbfec3c11e6885897c8a"
+  },
+  "common_block_unchanged": true,
+  "edits": [
+    {
+      "after": "name: Current scoped Rust, native MCP and installed workspace artifact qualification",
+      "before": "name: Current scoped Rust, native MCP and installed workspace qualification",
+      "count": 1
+    },
+    {
+      "after": "evidence/hia-current-source-root-common-20261205-b1359-v2",
+      "before": "evidence/hia-current-source-root-common-20261205-b1359-v1",
+      "count": 1
+    },
+    {
+      "after": "              \"workspace_cleanup_seconds\": 3, \"installed_job_minutes\": 360,\n              \"workspace_original_methods\": 45, \"workspace_native_artifact_commands\": 26,\n              \"workspace_native_artifact_shares_original_owner_deadline\": True,\n",
+      "before": "              \"workspace_cleanup_seconds\": 3, \"installed_job_minutes\": 360,\n",
+      "count": 2
+    },
+    {
+      "after": "      - name: Recheck the selected source closure and original-owner workspace wiring\n        timeout-minutes: 7\n        run: |\n          python -I -B - <<'PY'\n          import hashlib, json, os, stat, subprocess, sys, types\n          from pathlib import Path\n          root = Path.cwd()\n          expected = os.environ[\"RUNTIME_SOURCE_SHA\"]\n          hepta = root / \"hia-source\"\n          selected = os.environ[\"HEPTA_BOOTSTRAP_DISTRIBUTION_SHA\"]\n          owner_path = hepta / \"tools/hia_selfhost_process_owner.py\"\n          owner_raw = subprocess.check_output([\"git\", \"--no-replace-objects\", \"-C\", str(hepta),\n              \"show\", selected + \":tools/hia_selfhost_process_owner.py\"], timeout=20)\n          assert hashlib.sha256(owner_raw).hexdigest() == \"36946082b3345f45ee2b28f1f810a22936d182a586cd0404154dfb01b3bd53a2\"\n          assert owner_path.read_bytes() == owner_raw\n          owner = types.ModuleType(\"original_scoped_source_control_owner\")\n          owner.__file__ = str(owner_path)\n          exec(compile(owner_raw, str(owner_path), \"exec\"), owner.__dict__)\n          names = (\n              \"tests/hia_current_runtime_source_scope.py\",\n              \"tests/hia_current_installed_workspace_toolchain.py\",\n              \"tests/test_hia_current_runtime_source_scope.py\",\n              \"tests/test_hia_current_installed_workspace_scope_adapter.py\",\n              \"tests/test_hia_current_workspace_artifact_hook.py\",\n              \"tests/hia_workspace_artifact_namespace.py\",\n              \"tests/hia_workspace_artifact_transport.py\",\n              \"tests/hia_workspace_artifact_profile.py\",\n              \"tests/hia_current_native_campaign.py\",\n              \"tests/hia_current_native_acceptance.py\",\n              \"tests/hia_current_native_lifecycle.py\",\n              \"tests/hia_current_rust_native_campaign.py\",\n              \"tests/hia_current_rust_native_acceptance.py\",\n              \"tests/hia_current_bootstrap_distribution.py\",\n              \"tests/hia_installed_public_jobs_integration.py\",\n              \"tests/hia_native_helper_mcp_integration.py\",\n              \"deploy/hia_mcp_catalog.py\", \"deploy/mcp_tool_contract.py\",\n              \".github/scripts/test_hia_common_candidate_current_scope.py\",\n              \".github/scripts/hia_common_candidate.py\",\n          )\n          def physical(info):\n              return [info.st_dev, info.st_ino, info.st_mode, info.st_uid, info.st_gid,\n                  info.st_nlink, info.st_size, info.st_mtime_ns, info.st_ctime_ns]\n          def inventory():\n              result = {}\n              for name in names:\n                  path = root / name\n                  info = path.lstat()\n                  assert stat.S_ISREG(info.st_mode) and info.st_nlink == 1\n                  raw = path.read_bytes()\n                  assert physical(info) == physical(path.lstat())\n                  original = subprocess.check_output([\"git\", \"--no-replace-objects\", \"show\",\n                      expected + \":\" + name], timeout=20)\n                  assert raw == original\n                  result[name] = {\"bytes\": len(raw), \"sha256\": hashlib.sha256(raw).hexdigest(),\n                                  \"physical\": physical(info)}\n              return result\n          before = inventory()\n          directory = Path(os.environ[\"RUNNER_TEMP\"]) / \"hia-current-controls/workspace-hook\"\n          directory.mkdir()\n          groups = ((\"scope-49\", \"test_hia_current_runtime_source_scope.py\", 49),\n                    (\"workspace-31\", \"test_hia_current_installed_workspace_scope_adapter.py\", 31),\n                    (\"hook-18\", \"test_hia_current_workspace_artifact_hook.py\", 18))\n          rows = []\n          for name, test, count in groups:\n              output = directory / name\n              output.mkdir()\n              result = owner.run_owned([sys.executable, \"-I\", \"-B\", str(root / \"tests\" / test), \"-v\"],\n                  cwd=root, env={\"PATH\": os.environ[\"PATH\"], \"LANG\": \"C.UTF-8\", \"LC_ALL\": \"C.UTF-8\",\n                                 \"PYTHONDONTWRITEBYTECODE\": \"1\"},\n                  stdout_path=output / \"stdout\", stderr_path=output / \"stderr\",\n                  receipt_path=output / \"OWNER.json\", qualification_seconds=120, cleanup_seconds=3)\n              cleanup = result.get(\"cleanup\", {})\n              stderr = (output / \"stderr\").read_bytes()\n              passed = (result.get(\"status\") == \"OWNED_PROCESS_COMPLETED\"\n                  and result.get(\"returncode\") == result.get(\"supervisor_returncode\") == 0\n                  and result.get(\"exit_observed_before_deadline\") is True\n                  and result.get(\"timed_out\") is False and cleanup.get(\"complete\") is True\n                  and cleanup.get(\"observed_echild\") is True and cleanup.get(\"leader_reaped\") is True\n                  and cleanup.get(\"remaining_direct_children\") == [] and cleanup.get(\"errors\") == []\n                  and (\"Ran %d tests\" % count).encode() in stderr and stderr.rstrip().endswith(b\"OK\"))\n              rows.append({\"name\": name, \"tests\": count, \"passed\": passed, \"owner\": result})\n          after = inventory()\n          source_stable = before == after and owner_path.read_bytes() == owner_raw\n          report = {\"schema\": \"hepta.runtime.workspace-artifact-hook-source-controls.v1\",\n              \"passed\": source_stable and all(row[\"passed\"] for row in rows),\n              \"source_before\": before, \"source_after\": after, \"groups\": rows,\n              \"original_business_45_executed\": False, \"original_native_artifact_26_executed\": False,\n              \"mcp_calls\": 0, \"provider_calls\": 0, \"parent_qualification\": False,\n              \"owner_sha256\": hashlib.sha256(owner_raw).hexdigest(),\n              \"qualification_seconds_per_group\": 120, \"cleanup_seconds_per_group\": 3}\n          (directory / \"RESULT.json\").write_text(json.dumps(report, sort_keys=True, indent=2) + \"\\n\")\n          assert report[\"passed\"], \"the complete finite source-control result is retained\"\n          PY\n\n      - name: Check complete native archive transport without changing original consumers\n",
+      "before": "      - name: Check complete native archive transport without changing original consumers\n",
+      "count": 1
+    },
+    {
+      "after": "87a3cdc42a8dcefefa2f2ccfb1ed28b7126f5cb2",
+      "before": "4783b6fae98d414f58b079385c32f7193c5d5c6f",
+      "count": 1
+    },
+    {
+      "after": "44d1bb1819ee4655756edbfec3c11e6885897c8a",
+      "before": "c00bf22540d06794fedf8f81117a9ebb916d761a",
+      "count": 1
+    },
+    {
+      "after": "c86e82fc60fc5d9676541b012d08cf9b8cfc761d",
+      "before": "5c3497f569949bc6ff2043a3bb0f25a5b00f226e",
+      "count": 1
+    },
+    {
+      "after": "260d666109eba89507c12b5a8b4a8eb923852a7e",
+      "before": "ff24da70108ed576e68c68a1d766f3e72bdb4839",
+      "count": 1
+    },
+    {
+      "after": "e4a5ecc662b7dfa7661d7a4fb8c785b3392832b7679fcb6cfa69c32535c0bfd0",
+      "before": "3009bc1bac5b97e30bb6a7c9f5da0befe370f3d0bd4317de40acbd7dacc0d0bf",
+      "count": 1
+    },
+    {
+      "after": "      - name: Run the original forty-five workspace methods then the same-owner native artifact case\n",
+      "before": "      - name: Run all forty-five original workspace methods with the same installed compiler and shared linker\n",
+      "count": 1
+    },
+    {
+      "after": "        # After the actual original 45 pass, 26 native artifact commands use\n        # only that same owner's remaining interval. No Agent or provider runs.\n",
+      "before": "        # No Agent, third native artifact profile or provider task is included.\n",
+      "count": 1
+    }
+  ],
+  "fresh_release_for_this_runtime": "required; not issued by this proof",
+  "full_forward_inverse": true,
+  "mcp_qualification": false,
+  "native_qualification": false,
+  "new_candidate": {
+    "blob": "cffd395e2c8a403e399e67cfc931f9d822c83a58",
+    "bytes": 375,
+    "sha256": "1c02cc50c4281dc675772704fb6f73fa59779c973076e760d6a6b218862b9732"
+  },
+  "new_tuple": {
+    "blob": "d0d05a60ae05b6f8ed1333596e678feca628d200",
+    "bytes": 838,
+    "sha256": "2d24908d5bea8c0576db10ccaf61b6afe7cd2622f5967183abf7cfac7757036e"
+  },
+  "new_workflow": {
+    "blob": "448b43b83b204990852e44c14834f0de729b6afa",
+    "bytes": 30971,
+    "sha256": "07d03aff30ae801712946446c0bc98406d3abe930cc719b483c14137e931949f"
+  },
+  "old_candidate": {
+    "blob": "a1591999690c8526aa3470dbe53cc3aea4781f17",
+    "bytes": 375,
+    "sha256": "0c9d23040aee810c90d0fb99c3a4e4e741fe37acec9fc6fd8780e261396a8a63"
+  },
+  "old_tuple": {
+    "blob": "039ae64f10dd601be79aacf433fc73aa584c242e",
+    "bytes": 838,
+    "sha256": "390953e45b79a9c490c0c6ff2bf401f821dbfd23335906e80cd8ee3ea5425499"
+  },
+  "old_workflow": {
+    "blob": "97e6dbb5b393a576e2fafd9de2cf68b7fd90840c",
+    "bytes": 24602,
+    "sha256": "538de07fbe9fdc0bad98fbc09685d5d26ab45e756e0dc51a632d90d79e16e110"
+  },
+  "original_common_block": {
+    "blob": "3975ca14a60ef2dca0f26ae96e0cb350a02cabc3",
+    "bytes": 1090,
+    "sha256": "786b9de76bc7778833b10aa1fcc4cd638a05898b7f7a57b5e050ad0e16d4fbaf"
+  },
+  "original_workspace_argv": {
+    "blob": "5b9d20ce9106bf5b43709f11422257d3c10631e2",
+    "bytes": 745,
+    "sha256": "f418e0fd707ec0d6488bb7b71bef4c7dfc4c893fa58233b4a3a9f95aded89577"
+  },
+  "python_blocks_static_compiled": [
+    {
+      "line": 42,
+      "pin": {
+        "blob": "2d562660e29e9b4ae5b16411f868691435326747",
+        "bytes": 1784,
+        "sha256": "a2ec9580139cb9e92c047c721bef0fdfcb2675cc8500ba940c23ae9786595794"
+      }
+    },
+    {
+      "line": 106,
+      "pin": {
+        "blob": "91d7d0226f82040d0f702c4d677a8c724c252edb",
+        "bytes": 2344,
+        "sha256": "a0c8cb43766a8bc14337f3bfa5b6868ff942cd005a207d2b15303f570ee7b7b7"
+      }
+    },
+    {
+      "line": 210,
+      "pin": {
+        "blob": "2d562660e29e9b4ae5b16411f868691435326747",
+        "bytes": 1784,
+        "sha256": "a2ec9580139cb9e92c047c721bef0fdfcb2675cc8500ba940c23ae9786595794"
+      }
+    },
+    {
+      "line": 257,
+      "pin": {
+        "blob": "a0e450d83f1a8a9aa2e07c3671c337cbae3d7a83",
+        "bytes": 689,
+        "sha256": "d94ab78f4caace7092dfe4217999b6cc19d88be314468c6cd7e6af2a16cc9777"
+      }
+    },
+    {
+      "line": 284,
+      "pin": {
+        "blob": "d5e9d1e23d59d105a30095b423e862820f77a93b",
+        "bytes": 1548,
+        "sha256": "e007084d2ba1813768bcd161675bc64f7a0fd74e36484818d7a1d997790a8623"
+      }
+    },
+    {
+      "line": 367,
+      "pin": {
+        "blob": "f648bdf9d66517964687d60f4f6a152372d877ab",
+        "bytes": 4899,
+        "sha256": "ebb35a1d005641f7c31a7be398007d176ac9c7edfa10c47334d968eb6e22c13d"
+      }
+    },
+    {
+      "line": 483,
+      "pin": {
+        "blob": "77fcc545c7b076aa7b1a34af26d878c3aff66947",
+        "bytes": 2944,
+        "sha256": "284276139e54256d35d88a2acd4ea94ebc50770ff125d546b546b3e879b3248c"
+      }
+    }
+  ],
+  "runtime_base": "b8b232b6d1332d91ad6ff99eede464907c4c58bf",
+  "schema": "hepta.runtime.f3d3-workflow-source-relation.v1",
+  "workspace_argv_unchanged": true
+}

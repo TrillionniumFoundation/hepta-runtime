@@ -1,4 +1,4 @@
-name: Current scoped Rust, native MCP and installed workspace qualification
+name: Current scoped Rust, native MCP and installed workspace artifact qualification
 
 # Separate selected-Runtime/native/Rust scope. The retained complete Agent
 # workflow and tests are unchanged and are not qualified by this workflow.
@@ -6,7 +6,7 @@ name: Current scoped Rust, native MCP and installed workspace qualification
 on:
   push:
     branches:
-      - evidence/hia-current-source-root-common-20261205-b1359-v1
+      - evidence/hia-current-source-root-common-20261205-b1359-v2
   workflow_dispatch:
   workflow_call:
     inputs:
@@ -69,6 +69,8 @@ jobs:
               "retained_complete_agent_gate_qualified": False,
               "native_campaign_seconds": 19800, "workspace_seconds": 1800,
               "workspace_cleanup_seconds": 3, "installed_job_minutes": 360,
+              "workspace_original_methods": 45, "workspace_native_artifact_commands": 26,
+              "workspace_native_artifact_shares_original_owner_deadline": True,
               "observation_phase": "before_qualification"}
           with (directory / "scope.json").open("x") as stream:
               json.dump(record, stream, sort_keys=True, indent=2)
@@ -235,6 +237,8 @@ jobs:
               "retained_complete_agent_gate_qualified": False,
               "native_campaign_seconds": 19800, "workspace_seconds": 1800,
               "workspace_cleanup_seconds": 3, "installed_job_minutes": 360,
+              "workspace_original_methods": 45, "workspace_native_artifact_commands": 26,
+              "workspace_native_artifact_shares_original_owner_deadline": True,
               "observation_phase": "before_qualification"}
           with (directory / "scope.json").open("x") as stream:
               json.dump(record, stream, sort_keys=True, indent=2)
@@ -357,6 +361,100 @@ jobs:
             python -I -B "tests/$module.py" -v 2>&1 | tee "$RUNNER_TEMP/hia-current-controls/$module.log"
           done
 
+      - name: Recheck the selected source closure and original-owner workspace wiring
+        timeout-minutes: 7
+        run: |
+          python -I -B - <<'PY'
+          import hashlib, json, os, stat, subprocess, sys, types
+          from pathlib import Path
+          root = Path.cwd()
+          expected = os.environ["RUNTIME_SOURCE_SHA"]
+          hepta = root / "hia-source"
+          selected = os.environ["HEPTA_BOOTSTRAP_DISTRIBUTION_SHA"]
+          owner_path = hepta / "tools/hia_selfhost_process_owner.py"
+          owner_raw = subprocess.check_output(["git", "--no-replace-objects", "-C", str(hepta),
+              "show", selected + ":tools/hia_selfhost_process_owner.py"], timeout=20)
+          assert hashlib.sha256(owner_raw).hexdigest() == "36946082b3345f45ee2b28f1f810a22936d182a586cd0404154dfb01b3bd53a2"
+          assert owner_path.read_bytes() == owner_raw
+          owner = types.ModuleType("original_scoped_source_control_owner")
+          owner.__file__ = str(owner_path)
+          exec(compile(owner_raw, str(owner_path), "exec"), owner.__dict__)
+          names = (
+              "tests/hia_current_runtime_source_scope.py",
+              "tests/hia_current_installed_workspace_toolchain.py",
+              "tests/test_hia_current_runtime_source_scope.py",
+              "tests/test_hia_current_installed_workspace_scope_adapter.py",
+              "tests/test_hia_current_workspace_artifact_hook.py",
+              "tests/hia_workspace_artifact_namespace.py",
+              "tests/hia_workspace_artifact_transport.py",
+              "tests/hia_workspace_artifact_profile.py",
+              "tests/hia_current_native_campaign.py",
+              "tests/hia_current_native_acceptance.py",
+              "tests/hia_current_native_lifecycle.py",
+              "tests/hia_current_rust_native_campaign.py",
+              "tests/hia_current_rust_native_acceptance.py",
+              "tests/hia_current_bootstrap_distribution.py",
+              "tests/hia_installed_public_jobs_integration.py",
+              "tests/hia_native_helper_mcp_integration.py",
+              "deploy/hia_mcp_catalog.py", "deploy/mcp_tool_contract.py",
+              ".github/scripts/test_hia_common_candidate_current_scope.py",
+              ".github/scripts/hia_common_candidate.py",
+          )
+          def physical(info):
+              return [info.st_dev, info.st_ino, info.st_mode, info.st_uid, info.st_gid,
+                  info.st_nlink, info.st_size, info.st_mtime_ns, info.st_ctime_ns]
+          def inventory():
+              result = {}
+              for name in names:
+                  path = root / name
+                  info = path.lstat()
+                  assert stat.S_ISREG(info.st_mode) and info.st_nlink == 1
+                  raw = path.read_bytes()
+                  assert physical(info) == physical(path.lstat())
+                  original = subprocess.check_output(["git", "--no-replace-objects", "show",
+                      expected + ":" + name], timeout=20)
+                  assert raw == original
+                  result[name] = {"bytes": len(raw), "sha256": hashlib.sha256(raw).hexdigest(),
+                                  "physical": physical(info)}
+              return result
+          before = inventory()
+          directory = Path(os.environ["RUNNER_TEMP"]) / "hia-current-controls/workspace-hook"
+          directory.mkdir()
+          groups = (("scope-49", "test_hia_current_runtime_source_scope.py", 49),
+                    ("workspace-31", "test_hia_current_installed_workspace_scope_adapter.py", 31),
+                    ("hook-18", "test_hia_current_workspace_artifact_hook.py", 18))
+          rows = []
+          for name, test, count in groups:
+              output = directory / name
+              output.mkdir()
+              result = owner.run_owned([sys.executable, "-I", "-B", str(root / "tests" / test), "-v"],
+                  cwd=root, env={"PATH": os.environ["PATH"], "LANG": "C.UTF-8", "LC_ALL": "C.UTF-8",
+                                 "PYTHONDONTWRITEBYTECODE": "1"},
+                  stdout_path=output / "stdout", stderr_path=output / "stderr",
+                  receipt_path=output / "OWNER.json", qualification_seconds=120, cleanup_seconds=3)
+              cleanup = result.get("cleanup", {})
+              stderr = (output / "stderr").read_bytes()
+              passed = (result.get("status") == "OWNED_PROCESS_COMPLETED"
+                  and result.get("returncode") == result.get("supervisor_returncode") == 0
+                  and result.get("exit_observed_before_deadline") is True
+                  and result.get("timed_out") is False and cleanup.get("complete") is True
+                  and cleanup.get("observed_echild") is True and cleanup.get("leader_reaped") is True
+                  and cleanup.get("remaining_direct_children") == [] and cleanup.get("errors") == []
+                  and ("Ran %d tests" % count).encode() in stderr and stderr.rstrip().endswith(b"OK"))
+              rows.append({"name": name, "tests": count, "passed": passed, "owner": result})
+          after = inventory()
+          source_stable = before == after and owner_path.read_bytes() == owner_raw
+          report = {"schema": "hepta.runtime.workspace-artifact-hook-source-controls.v1",
+              "passed": source_stable and all(row["passed"] for row in rows),
+              "source_before": before, "source_after": after, "groups": rows,
+              "original_business_45_executed": False, "original_native_artifact_26_executed": False,
+              "mcp_calls": 0, "provider_calls": 0, "parent_qualification": False,
+              "owner_sha256": hashlib.sha256(owner_raw).hexdigest(),
+              "qualification_seconds_per_group": 120, "cleanup_seconds_per_group": 3}
+          (directory / "RESULT.json").write_text(json.dumps(report, sort_keys=True, indent=2) + "\n")
+          assert report["passed"], "the complete finite source-control result is retained"
+          PY
+
       - name: Check complete native archive transport without changing original consumers
         run: python -I -B .github/scripts/test_hia_native_complete_transport.py -v
 
@@ -397,9 +495,9 @@ jobs:
           assert source_tuple["schema"] == "hepta.runtime.common-native-source-tuple.v2"
           assert selected["distribution_profile"] == "committed-seven-roots-thirteen-delivery-v1"
           assert (source["commit"], source["tree"]) == (
-              "4783b6fae98d414f58b079385c32f7193c5d5c6f", "c00bf22540d06794fedf8f81117a9ebb916d761a")
+              "87a3cdc42a8dcefefa2f2ccfb1ed28b7126f5cb2", "44d1bb1819ee4655756edbfec3c11e6885897c8a")
           assert (distribution["commit"], distribution["tree"], distribution["parent"]) == (
-              "5c3497f569949bc6ff2043a3bb0f25a5b00f226e", "ff24da70108ed576e68c68a1d766f3e72bdb4839", source["commit"])
+              "c86e82fc60fc5d9676541b012d08cf9b8cfc761d", "260d666109eba89507c12b5a8b4a8eb923852a7e", source["commit"])
           assert source["catalog_sha256"] == "bc2f7371ba118e25a99b76f4cd81ac99417e061ab4cf21c75f51ebc13efd7b26"
           tree = subprocess.check_output(
               ["git", "--no-replace-objects", "rev-parse", expected + "^{tree}"], text=True).strip()
@@ -424,7 +522,7 @@ jobs:
           parent = common / "native/acceptance/report.json"
           parent_raw = parent.read_bytes()
           observer = committed("tests/hia_current_installed_workspace_toolchain.py")
-          assert hashlib.sha256(observer).hexdigest() == "3009bc1bac5b97e30bb6a7c9f5da0befe370f3d0bd4317de40acbd7dacc0d0bf"
+          assert hashlib.sha256(observer).hexdigest() == "e4a5ecc662b7dfa7661d7a4fb8c785b3392832b7679fcb6cfa69c32535c0bfd0"
           record = {"pair_sha256": hashlib.sha256(raw).hexdigest(),
               "parent_sha256": hashlib.sha256(parent_raw).hexdigest(),
               "observer_sha256": hashlib.sha256(observer).hexdigest()}
@@ -436,10 +534,11 @@ jobs:
                   stream.write(key + "=" + value + "\n")
           PY
 
-      - name: Run all forty-five original workspace methods with the same installed compiler and shared linker
+      - name: Run the original forty-five workspace methods then the same-owner native artifact case
         # These remain inside the original 360-minute installed job. The owner
         # has its original 1800-second domain and three-second cleanup.
-        # No Agent, third native artifact profile or provider task is included.
+        # After the actual original 45 pass, 26 native artifact commands use
+        # only that same owner's remaining interval. No Agent or provider runs.
         timeout-minutes: 31
         run: |
           python -I -B tests/hia_current_installed_workspace_toolchain.py \
