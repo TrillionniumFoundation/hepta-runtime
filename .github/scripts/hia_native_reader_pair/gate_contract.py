@@ -135,7 +135,7 @@ def derive_clock(raw, http_date, age, expected, sent, received):
     started = timestamp(job.get("started_at"))
     require(server_second >= started, "HTTP Date precedes the actual job start")
     elapsed_upper = server_second + 1 - started
-    deadline = sent + JOB_SECONDS - elapsed_upper
+    deadline = sent + (JOB_SECONDS - elapsed_upper)
     require(0 < elapsed_upper <= JOB_SECONDS and received < deadline,
             "the original whole-job deadline is already exhausted")
     return {"schema": "hepta.runtime.original-collector-job-clock.v1", "context": expected,

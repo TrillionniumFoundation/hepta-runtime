@@ -420,7 +420,7 @@ jobs:
           /usr/bin/python3 -I -B runtime/.github/scripts/hia_native_reader_pair/gate.py \
             --profile hepta.runtime.original-reader-pair.current-job900.v1 \
             --phase inputs \
-            --manifest-sha256 43a7fd2f0487c4c6adf173ed043038c95a4f267b3071a6391d2d2ff46cec0a00
+            --manifest-sha256 661a73f08c1d1500061fefc81f5b15fb00732e95b719fec664c7d227b21828e3
           printf 'HIA_QUALIFICATION_SOURCE=%s\n' "$RUNNER_TEMP/hia-historical-public58" >> "$GITHUB_ENV"
 
       - name: Checkout pinned HIA compiler
@@ -488,7 +488,7 @@ jobs:
           python3 -I -B runtime/.github/scripts/hia_native_reader_pair/gate.py \
             --profile hepta.runtime.original-reader-pair.current-job900.v1 \
             --phase seal \
-            --manifest-sha256 43a7fd2f0487c4c6adf173ed043038c95a4f267b3071a6391d2d2ff46cec0a00 -- \
+            --manifest-sha256 661a73f08c1d1500061fefc81f5b15fb00732e95b719fec664c7d227b21828e3 -- \
             runtime/.github/scripts/hia_native_observer_pipeline.py \
             --profile hepta.runtime.current-source-observers.v2 --shell-real-os-profile hepta.runtime.shell-real-os-esrch.v1 \
             --batch-fixture-profile hepta.runtime.batch-fixture-copy.v1 \
@@ -514,7 +514,7 @@ jobs:
           python3 -I -B runtime/.github/scripts/hia_native_reader_pair/gate.py \
             --profile hepta.runtime.original-reader-pair.current-job900.v1 \
             --phase transport \
-            --manifest-sha256 43a7fd2f0487c4c6adf173ed043038c95a4f267b3071a6391d2d2ff46cec0a00 -- \
+            --manifest-sha256 661a73f08c1d1500061fefc81f5b15fb00732e95b719fec664c7d227b21828e3 -- \
             runtime/.github/scripts/hia_native_collector_transport.py pack \
             --runtime-source "${{ inputs.runtime-source }}" \
             --invocation "${{ needs.prepare.outputs.invocation }}" \
@@ -598,7 +598,7 @@ jobs:
           python3 -I -B runtime/.github/scripts/hia_native_reader_pair/gate.py \
             --profile hepta.runtime.original-reader-pair.current-job900.v1 \
             --phase final \
-            --manifest-sha256 43a7fd2f0487c4c6adf173ed043038c95a4f267b3071a6391d2d2ff46cec0a00
+            --manifest-sha256 661a73f08c1d1500061fefc81f5b15fb00732e95b719fec664c7d227b21828e3
 
       - name: Capture native collection failure diagnostics
         if: ${{ always() && steps.original_inputs.outcome != 'success' }}
