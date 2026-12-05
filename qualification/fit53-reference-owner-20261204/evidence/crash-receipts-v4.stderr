@@ -1,0 +1,58 @@
+    Finished `test` profile [optimized] target(s) in 0.17s
+────────────
+ Nextest run ID 51ce47be-f4ac-46ca-856e-777d9a172d65 with nextest profile: default
+    Starting 5 tests across 1 binary (2820 tests skipped)
+        PASS [  10.131s] (1/5) hepta-runtime mcp::weight_policy::reference_crash_tests::reference_actual_cross_process_journal_lock_rejects_concurrent_duplicate_owner
+  stdout ───
+
+    running 1 test
+    test mcp::weight_policy::reference_crash_tests::reference_actual_cross_process_journal_lock_rejects_concurrent_duplicate_owner ... ok
+
+    test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 2824 filtered out; finished in 10.13s
+
+
+        PASS [   0.101s] (2/5) hepta-runtime mcp::weight_policy::reference_crash_tests::reference_actual_evaluate_waiter_cancellation_retains_worker_fence_and_inverse
+  stdout ───
+
+    running 1 test
+    test mcp::weight_policy::reference_crash_tests::reference_actual_evaluate_waiter_cancellation_retains_worker_fence_and_inverse ... REFERENCE_CANCEL_RECEIPT={"accepted":true,"actual_evaluate_called":true,"caller_waiter_aborted":true,"complete_inverse_bytes_verified":true,"journal_sha256":"854cdc552f695f31253e91df05946eaf8a158c2843cfc6080e6f616725f4eb17","ok":true,"shared_worker_and_effect_fence_retained_until_compensation":true}
+    ok
+
+    test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 2824 filtered out; finished in 0.09s
+
+
+        PASS [   0.676s] (3/5) hepta-runtime mcp::weight_policy::reference_crash_tests::reference_actual_sigkill_five_persistent_boundaries_reconcile_exact_original_bytes
+  stdout ───
+
+    running 1 test
+    test mcp::weight_policy::reference_crash_tests::reference_actual_sigkill_five_persistent_boundaries_reconcile_exact_original_bytes ... REFERENCE_CRASH_RECEIPT={"accepted":false,"active_model_or_service_changed":false,"artifacts_after_reconcile":2,"artifacts_at_kill":0,"complete_inverse_bytes_verified":true,"completed_replay_authenticated_again":true,"fresh_process_restarted":true,"had_candidate_record_at_kill":false,"had_completion_at_kill":false,"outcome":"interrupted_rejected_and_restored","phase":"reference_after_intent","reference_packet_reauthenticated":true,"signal":9,"source_bytes_unchanged":true,"source_sha256":"6fe638957c0853bf36fc5162eefd50924c4193c44e5daf6c5cbf58e4ed199643","wall_seconds":0.118752521}
+    REFERENCE_CRASH_RECEIPT={"accepted":false,"active_model_or_service_changed":false,"artifacts_after_reconcile":2,"artifacts_at_kill":1,"complete_inverse_bytes_verified":true,"completed_replay_authenticated_again":true,"fresh_process_restarted":true,"had_candidate_record_at_kill":false,"had_completion_at_kill":false,"outcome":"interrupted_rejected_and_restored","phase":"reference_after_publication_before_candidate","reference_packet_reauthenticated":true,"signal":9,"source_bytes_unchanged":true,"source_sha256":"6fe638957c0853bf36fc5162eefd50924c4193c44e5daf6c5cbf58e4ed199643","wall_seconds":0.119228922}
+    REFERENCE_CRASH_RECEIPT={"accepted":false,"active_model_or_service_changed":false,"artifacts_after_reconcile":2,"artifacts_at_kill":1,"complete_inverse_bytes_verified":true,"completed_replay_authenticated_again":true,"fresh_process_restarted":true,"had_candidate_record_at_kill":true,"had_completion_at_kill":false,"outcome":"interrupted_rejected_and_restored","phase":"reference_after_candidate_before_restore","reference_packet_reauthenticated":true,"signal":9,"source_bytes_unchanged":true,"source_sha256":"6fe638957c0853bf36fc5162eefd50924c4193c44e5daf6c5cbf58e4ed199643","wall_seconds":0.139894318}
+    REFERENCE_CRASH_RECEIPT={"accepted":false,"active_model_or_service_changed":false,"artifacts_after_reconcile":2,"artifacts_at_kill":2,"complete_inverse_bytes_verified":true,"completed_replay_authenticated_again":true,"fresh_process_restarted":true,"had_candidate_record_at_kill":true,"had_completion_at_kill":false,"outcome":"interrupted_rejected_and_restored","phase":"reference_after_inverse_before_completion","reference_packet_reauthenticated":true,"signal":9,"source_bytes_unchanged":true,"source_sha256":"6fe638957c0853bf36fc5162eefd50924c4193c44e5daf6c5cbf58e4ed199643","wall_seconds":0.129514717}
+    REFERENCE_CRASH_RECEIPT={"accepted":true,"active_model_or_service_changed":false,"artifacts_after_reconcile":2,"artifacts_at_kill":2,"complete_inverse_bytes_verified":true,"completed_replay_authenticated_again":true,"fresh_process_restarted":true,"had_candidate_record_at_kill":true,"had_completion_at_kill":true,"outcome":"fixed_reference_policy_qualified_and_restored","phase":"reference_after_completion","reference_packet_reauthenticated":true,"signal":9,"source_bytes_unchanged":true,"source_sha256":"6fe638957c0853bf36fc5162eefd50924c4193c44e5daf6c5cbf58e4ed199643","wall_seconds":0.12959597}
+    ok
+
+    test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 2824 filtered out; finished in 0.67s
+
+
+        PASS [   0.092s] (4/5) hepta-runtime mcp::weight_policy::reference_crash_tests::reference_source_same_bytes_replacement_after_publication_is_rejected_and_inverse_verified
+  stdout ───
+
+    running 1 test
+    test mcp::weight_policy::reference_crash_tests::reference_source_same_bytes_replacement_after_publication_is_rejected_and_inverse_verified ... REFERENCE_INODE_REJECTION_RECEIPT={"accepted":false,"inverse_bytes_verified":true,"new_inode_refused_during_retained_owner":true,"same_sha256":"6fe638957c0853bf36fc5162eefd50924c4193c44e5daf6c5cbf58e4ed199643"}
+    ok
+
+    test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 2824 filtered out; finished in 0.09s
+
+
+        PASS [   0.067s] (5/5) hepta-runtime mcp::weight_policy::reference_crash_tests::reference_unverified_candidate_readback_attempts_inverse_and_reports_failure_without_acceptance
+  stdout ───
+
+    running 1 test
+    test mcp::weight_policy::reference_crash_tests::reference_unverified_candidate_readback_attempts_inverse_and_reports_failure_without_acceptance ... ok
+
+    test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 2824 filtered out; finished in 0.06s
+
+
+────────────
+     Summary [  11.070s] 5 tests run: 5 passed, 2820 skipped

@@ -1,0 +1,33 @@
+{
+  "schema": "hepta.ndu-owner.harness-admission-only.v1",
+  "source_snapshot_sha256": "b79261d8d7b9507c145db50d7699d3c381fd2ce7a390e9678fa418910fd730db",
+  "status": "PASS",
+  "cases": [
+    {
+      "argv": [
+        "python3",
+        "-B",
+        "stdio_cost_only.py",
+        "--help"
+      ],
+      "exit_code": 0,
+      "stdout_sha256": "be7234ea50c7457b31b801069f3d2602bd4199bba2c3c25077a4b286b351b728",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "argv": [
+        "python3",
+        "-B",
+        "-O",
+        "stdio_cost_only.py",
+        "--help"
+      ],
+      "exit_code": 1,
+      "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderr_sha256": "f9c08c08741df6e9d4886bf752a8751c1c4a454a437a79082c4c12cbfb69adbc"
+    }
+  ],
+  "native_calls": 0,
+  "new_models": 0,
+  "new_worlds": 0
+}

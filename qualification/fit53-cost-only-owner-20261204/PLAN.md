@@ -1,0 +1,9 @@
+# Native Q32 cost-only owner qualification
+
+Integrate the source-pinned Q32 gate into the full registered Rust MCP artifact owner, with two independently named stored-normalized and fixed-reference profiles. Preserve all old linear profiles and their quality semantics. Q32 objective, environment law, complete request digest, actual candidate bytes, source implementation and inverse bytes belong to one retained durable request. Owner output is always the bounded native Summary; caller graph, hidden state and output mode are forbidden.
+
+The production Q32 arithmetic files are copied byte for byte from root formatted V3 (4fd54b… and 74fcb1…). The integrated HIA Node fixture alone adds two absent optional audit fields. Compilation and tests belong to the final integrated source identity, not the standalone reader.
+
+Use exactly the ten requests sealed by 0d0b278940bc729794855c2858788daef756763a0d1c073ae41140c51ebc7d68 and execution manifest 17eb9a101bd644517aabef9b8328dfeb7b259b3940dfb16f72ff405d9cdcbf3b. Seven changed candidates must reproduce the frozen complete quality JSON after removing only worlds[*].rows. Three identity inputs must refuse before publication and are not counted as recomputed owner value proofs. Every changed model traverses plan, actual artifact roundtrip and exact-request revalidation. Additional controls use the same frozen models/worlds: linear PASS versus 24-negative-context NDU rejection; caller Audit fields; fresh-process completion; real existing-quota inverse failure and sticky identical-request recovery; transplanted completion from another law after deleting inverse.
+
+No optimizer, new model, new world, cloud GPU or live service is used. These are disclosed old-world mechanism regressions, not new generalization evidence, deployment eligibility, market-law proof or general discounted NDU. Failed builds/runs remain retained. All source, binary, input and full wire hashes are required in the final joined receipt.
