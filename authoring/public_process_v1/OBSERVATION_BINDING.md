@@ -25,8 +25,11 @@ connector permission or authorizes a launch:
    It checks the SSH target, remote job directory, execution mode, and only
    then the requested vs. stored host. The remote state path uses the original
    trailing-slash rules. Return a refusal without transport on any failure.
-4. An admitted native route gets the exact `HIAJOBQ1` body. Status is a single
-   snapshot with flags 63 and the original 10-second transport limit. Read
+4. The binding produces the exact `HIAJOBQ1` body. Native status is a
+   single snapshot with flags 63 and the original 10-second transport
+   limit. Do not submit it until the status schedule has admitted the
+   deployment's six facts, completed preflight, and opened its poll window.
+   Read
    retains both unsigned byte offsets and the 15-second limit. Preserve the
    installed artifact pins, absolute deadline, transport/cancellation owner
    and status projection in the gateway. A legacy route tag does not dispatch
@@ -180,6 +183,52 @@ HIA leaf preserves the old 256-byte owner fields, 128-byte state fields and
 Rust Unicode trim plus signed-integer parsing, including overflow fallback.
 It does not look up a live PID, alter systemd, or decide what to launch.
 
+### Status selection and poll continuation
+
+`PJSOQ001` holds eight little-endian words after the magic: phase, bound
+route (3 native, 4 system jobctl, 5 legacy operator), capability/plan flags,
+wait seconds, elapsed nanoseconds, body length, child reply length, and
+zero. The body and reply follow in that order. `PJSOR001` returns action,
+argument, payload length, plan flags, and zero. A short output or invalid
+private frame returns the same explicit error codes as the other leaves.
+
+- **Phase 0 — plan.** The flags are trusted release selections, bits 0–5
+  for terminal, lifecycle, witness, poll, raw receipt, and lifecycle owner.
+  The body is the stored idempotency key, never caller or observer input.
+  Action 0 returns the per-observation remote wait, plus a payload of
+  transport deadline seconds, six wire flags, and required preflight bits.
+  The returned plan flags are, from bit 0, native poll, controller poll,
+  terminal, lifecycle, witness, raw receipt, and lifecycle owner. Run
+  preflight in witness, terminal, lifecycle order, stopping on the original
+  admission error. Pooled vs. unpooled transport remains a binding decision.
+- **Phases 1 and 2 — open a window.** Phase 1 takes the original, unclamped
+  caller wait. The native policy requests the original 72-byte `HIAJPL01`
+  stage 0 (action 1); phase 2 takes the exact admitted `HIAJPO01` reply.
+  Action 2 returns the resulting seconds. The legacy local poll clips at 30
+  without a child; a direct legacy operator call skips these phases, because
+  the remote owner waits. Take the monotonic start only after opening a
+  controller window, not at route dispatch.
+- **Phase 5 — native submission check.** After the window, before any
+  native snapshot, action 6 admits the existing status frame only if all
+  six facts are available (argument 63). Missing receipt or lifecycle
+  facts is action 5, error 2: the same no-fallback native profile refusal.
+- **Phases 3 and 4 — handle a successful snapshot.** Supply the frozen
+  window, real elapsed nanoseconds, and canonical Value after terminal
+  then lifecycle projection. Native policy emits `HIAJPL01` stage 1 for
+  system jobctl or stage 2 for operators; use phase 4 for the exact
+  admitted result. On failed classifier transport, resume with no reply
+  bytes, not a fabricated decision. Action 3 returns the original Value or
+  its original lost state/reason update; explicit unconfirmed terminal
+  publication is never marked lost. Action 4 requests the original 100 ms
+  sleep; after it, take the next snapshot before checking the elapsed
+  budget again. Action 5, error 1 is the original poll-unavailable class.
+
+The gateway owns phase and reply association, request cancellation, and
+transport admission. It must not call snapshot/append on a failure and must
+not keep polling a cancelled observation. After the separate append owner
+accepts a frozen event, caller cancellation no longer owns that append.
+This leaf neither sleeps nor opens a connection.
+
 ## Reproduction
 
 Run `author_observation_binding.py --runtime RUNTIME --hepta HEPTA --output OUT`
@@ -238,6 +287,15 @@ owner and incarnation failures, unknown/awaiting-witness states, and live
 and exited projection cases. The detached passthrough frame comes from the
 physical observer fixture; the systemd snapshots exercise classification,
 not a newly installed systemd owner.
+
+Generate the scheduling leaf with `author_observation_schedule.py`. Build
+it and fresh `serde_json_span` and `worker_prepare` images under the same
+F863 admission, then run `qualify_schedule.py`. It exercises the original
+Rust scheduling, timing, transport-request and poll helpers using a
+controlled clock and the same real native worker. It verifies ordered
+preflight/snapshot/projection/sleep events, exact classifier requests,
+legacy and native deadlines, refusal and lost/unknown output. This does
+not qualify public cancellation, an SSH connection, or restart.
 
 These leaf qualifications do not establish installed configuration
 startup, trusted remote lifecycle projection, whole-service installation
