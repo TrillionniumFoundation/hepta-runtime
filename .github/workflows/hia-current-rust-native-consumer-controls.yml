@@ -1,0 +1,40 @@
+name: Current Rust and native installation consumer controls
+
+on:
+  push:
+    branches: ['codex/**']
+    paths:
+      - 'tests/hia_current_rust_native_acceptance.py'
+      - 'tests/test_hia_current_rust_native_acceptance.py'
+      - 'tests/hia_installed_public_jobs_integration.py'
+      - 'tests/hia_current_native_installation.py'
+      - '.github/workflows/hia-current-rust-native-release.yml'
+      - '.github/workflows/release.yml'
+      - '.github/workflows/hia-current-rust-native-consumer-controls.yml'
+  pull_request:
+    paths:
+      - 'tests/hia_current_rust_native_acceptance.py'
+      - 'tests/test_hia_current_rust_native_acceptance.py'
+      - 'tests/hia_installed_public_jobs_integration.py'
+      - 'tests/hia_current_native_installation.py'
+      - '.github/workflows/hia-current-rust-native-release.yml'
+      - '.github/workflows/release.yml'
+      - '.github/workflows/hia-current-rust-native-consumer-controls.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  controls:
+    name: Complete source custody and original request ownership
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Checkout the exact source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - name: Run real file and ownership controls
+        run: python3 -I -B tests/test_hia_current_rust_native_acceptance.py

@@ -128,5 +128,38 @@ class DualManifestControls(unittest.TestCase):
             protocol.bind_catalogs(old, json.dumps(changed).encode(), json.loads)
 
 
+class CurrentCatalogRelation(unittest.TestCase):
+    def current_bytes(self):
+        reference = PATH.with_name("fixtures").joinpath("hia_protocol_reference_catalog_d022649.json").read_bytes()
+        before = b"MCP, negotiated by existing hepta-runtime rmcp transport"
+        after = protocol.NATIVE_TRANSPORTS[protocol.CURRENT_NATIVE_CATALOG].encode()
+        self.assertEqual(reference.count(before), 1)
+        return reference, reference.replace(before, after)
+
+    def test_authored_current_catalog_preserves_the_complete_reference_contract(self):
+        reference, current = self.current_bytes()
+        self.assertEqual(protocol.digest(current), protocol.CURRENT_NATIVE_CATALOG)
+        relation = protocol.bind_catalogs(reference, current, json.loads)
+        self.assertEqual(relation["tool_count"], 11)
+        self.assertEqual(relation["only_catalog_difference"], "/transport/protocol")
+        self.assertEqual(protocol.NATIVE_CATALOG,
+                         "bc2f7371ba118e25a99b76f4cd81ac99417e061ab4cf21c75f51ebc13efd7b26")
+
+    def test_unknown_transport_and_transplanted_whole_catalog_changes_are_refused(self):
+        from unittest.mock import patch
+        reference, current = self.current_bytes()
+        changed = json.loads(current)
+        changed["transport"]["protocol"] += " altered"
+        with self.assertRaises(ValueError):
+            protocol.bind_catalogs(reference, json.dumps(changed).encode(), json.loads)
+        changed = json.loads(current)
+        changed["tools"][0]["inputSchema"]["unauthorized-field"] = True
+        raw = json.dumps(changed).encode()
+        digest = protocol.digest
+        with patch.object(protocol, "digest", side_effect=lambda b: protocol.CURRENT_NATIVE_CATALOG if b == raw else digest(b)):
+            with self.assertRaises(ValueError):
+                protocol.bind_catalogs(reference, raw, json.loads)
+
+
 if __name__ == "__main__":
     unittest.main()
