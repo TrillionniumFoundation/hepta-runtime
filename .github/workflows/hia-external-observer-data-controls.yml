@@ -43,7 +43,7 @@ jobs:
           output = Path(os.environ["RUNNER_TEMP"]) / "hia-observer-source-controls"
           assert subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip() == os.environ["EXPECTED_HEAD"]
           assert not subprocess.check_output(["git", "status", "--porcelain", "--untracked-files=no"], text=True)
-          expected = {"tests/hia_native_execution_trace.py":{"bytes":28062,"sha256":"9bde00ebe86394619144307df56754c6649543dec3904dab62052b676b2e6c18","git_blob":"5145e5bd107ffc25c5ed836baf3c0e6993793cd4","mode":420},"tests/test_hia_native_execution_trace.py":{"bytes":72398,"sha256":"267959d1715319e30e4a9603efdfe4343d70c2e6d74d6cab138c79ffe2e38e54","git_blob":"79bdb85c617ef4b265367f287eebc3d47fd7fe2e","mode":420},"tests/fixtures/hia_native_trace_privileges.py":{"bytes":26635,"sha256":"7b32961b9708228a8464fdd772fddfc00015698efa39340a09f191726b9e44c0","git_blob":"2fe9ccf57796ba743c3cd93b880308f2ba30524e","mode":420}}
+          expected = {"tests/hia_native_execution_trace.py":{"bytes":28961,"sha256":"925da99362288e346f8009b2b986d9eea948080e3e34abd78a566759d8ecb67f","git_blob":"f828be5c0cdbd60b091be71c1fefc3fc33726a36","mode":420},"tests/test_hia_native_execution_trace.py":{"bytes":94694,"sha256":"bf2c661968cd7177ef56b92f878deac2593a1cc4daabeca0be9b3f7f9bc8bd20","git_blob":"f53534f9245042b7b279ba1f0bd295ebfc72d723","mode":420},"tests/fixtures/hia_native_trace_privileges.py":{"bytes":39465,"sha256":"cf450f644be1a2322547a494a099882860289456b0f887f66bfe2dd6a572ca86","git_blob":"5f63d752df0d73fe4dd889fd6178915b8a7420c0","mode":420}}
           observed = {}
           for name, pin in expected.items():
               path = root / name
@@ -70,18 +70,25 @@ jobs:
           assert len(retained_prefix) == 48921 and retained_prefix.endswith(b"\n\n\n\n")
           retained_tests = retained_prefix[:-1] + original_main
           assert len(retained_tests) == 48967 and hashlib.sha256(retained_tests).hexdigest() == "02f522115f6834491313771769741a84654af3239e98d76c37e7ed268445dd53"
+          binding_marker = b"\n\nclass MeasuredRejectedAttachmentControls("
+          assert tests.count(binding_marker) == 1
+          retained_forty_tests = tests.partition(binding_marker)[0] + b"\n" + original_main
+          assert len(retained_forty_tests) == 72398 and hashlib.sha256(retained_forty_tests).hexdigest() == "267959d1715319e30e4a9603efdfe4343d70c2e6d74d6cab138c79ffe2e38e54"
           classes = {node.name: sum(isinstance(item, ast.FunctionDef) and item.name.startswith("test_")
                                    for item in node.body)
                      for node in ast.parse(tests).body if isinstance(node, ast.ClassDef)}
           assert classes == {"TraceReadbackTests": 7, "ActualExternalObserverControls": 3,
                              "PrivateObserverProfileControls": 10, "RejectedCaptureDataControls": 10,
-                             "RejectedCandidateTerminalControls": 10}
+                             "RejectedCandidateTerminalControls": 10, "MeasuredRejectedAttachmentControls": 9}
           report = {"schema": "hepta.audit.external-observer-source-custody.v1",
                     "source_head": os.environ["EXPECTED_HEAD"], "source_files": observed,
                     "original_controls_prefix_bytes": 14676, "original_control_count": 10,
                     "retained_private_data_control_count": 10,
                     "retained_rejected_capture_data_control_count": 10,
-                    "new_candidate_terminal_data_control_count": 10, "total_control_count": 40,
+                    "retained_candidate_terminal_data_control_count": 10,
+                    "new_measured_binding_data_control_count": 9, "total_control_count": 49,
+                    "complete_retained_forty_tests_bytes": 72398,
+                    "complete_retained_forty_tests_sha256": hashlib.sha256(retained_forty_tests).hexdigest(),
                     "complete_retained_thirty_tests_bytes": 48967,
                     "complete_retained_thirty_tests_sha256": hashlib.sha256(retained_tests).hexdigest(),
                     "complete_retained_tests_bytes": 31844,
@@ -119,7 +126,7 @@ jobs:
           TMPDIR: ${{ runner.temp }}/hia-observer-source-controls/tmp
         run: |
           set -euo pipefail
-          python -I -B tests/test_hia_native_execution_trace.py TraceReadbackTests PrivateObserverProfileControls RejectedCaptureDataControls RejectedCandidateTerminalControls -v 2>&1 | tee "$RUNNER_TEMP/hia-observer-source-controls/data-controls.log"
+          python -I -B tests/test_hia_native_execution_trace.py TraceReadbackTests PrivateObserverProfileControls RejectedCaptureDataControls RejectedCandidateTerminalControls MeasuredRejectedAttachmentControls -v 2>&1 | tee "$RUNNER_TEMP/hia-observer-source-controls/data-controls.log"
       - name: Run the exact unchanged existing ordinary observer fixtures
         id: original_controls
         if: ${{ !cancelled() && steps.custody.outcome == 'success' && steps.tools.outcome == 'success' }}
@@ -146,7 +153,7 @@ jobs:
           output.mkdir(mode=0o700, exist_ok=True)
           outcomes = {name: os.environ[name + "_OUTCOME"] for name in ("CUSTODY", "TOOLS", "DATA", "ORIGINAL")}
           receipts = {}
-          for filename, expected_count in (("data-controls.log", 37), ("original-controls.log", 3)):
+          for filename, expected_count in (("data-controls.log", 46), ("original-controls.log", 3)):
               path = output / filename
               if path.is_file():
                   raw = path.read_bytes()
@@ -164,8 +171,11 @@ jobs:
                     "new_private_tracer_execution": False, "new_undumpable_case_execution": False,
                     "complete_native_cold_executed": False, "current_native_qualified": False,
                     "private_tracer_qualified": False, "absolute_proof": False,
-                    "retained_control_count": 30, "new_candidate_terminal_data_control_count": 10,
-                    "total_control_count": 40, "tracer_terminal_gap_closed": False,
+                    "retained_control_count": 40, "new_measured_binding_data_control_count": 9,
+                    "total_control_count": 49, "tracer_terminal_gap_closed": False,
+                    "measured_relation_mock_controls_only": True,
+                    "actual_measured_attachment_qualified": False,
+                    "actual_same_bound_terminal_qualified": False,
                     "candidate_data_is_tracer_identity": False,
                     "rejected_data_grants_signal_or_admission_authority": False,
                     "original_771e_status": "HOLD"}

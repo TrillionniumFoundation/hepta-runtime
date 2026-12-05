@@ -306,7 +306,7 @@ def retain_rejected_capture(row, directory, captured, profile, entry):
 
 
 def retain_candidate_terminal(row, candidate):
-    """Publish only candidate termination; never upgrade it to tracer identity."""
+    """Publish rejected candidate data and any separate measured relation; never admit."""
     if candidate is None:
         return
     try:
@@ -337,7 +337,8 @@ def retain_candidate_terminal(row, candidate):
             pass
 
 
-def observe(argv, *, directory, source, stage, timeout, result=None, private_required=False):
+def observe(argv, *, directory, source, stage, timeout, result=None, private_required=False,
+            measure_rejected_binding=False):
     directory = Path(directory).absolute()
     directory.mkdir(mode=0o700, parents=False, exist_ok=False)
     require(re.fullmatch(r"[0-9a-f]{40}", source), "execution requires an exact source commit")
@@ -350,6 +351,9 @@ def observe(argv, *, directory, source, stage, timeout, result=None, private_req
     profile = private_tracer(directory)
     require(type(private_required) is bool and (not private_required or profile is not None),
             "required private tracer cannot fall back to an ordinary observer")
+    require(type(measure_rejected_binding) is bool
+            and (not measure_rejected_binding or profile is not None),
+            "measured rejected binding requires the explicit private observer")
     helper = privilege_helper() if profile is not None else None
     native_entry = helper.require_native_entry(argv[0]) if helper is not None else None
     row = {"schema": SCHEMA, "status": "HOLD", "source_commit": source, "stage": stage,
@@ -362,6 +366,8 @@ def observe(argv, *, directory, source, stage, timeout, result=None, private_req
         row.update(private_tracer=profile, tracer_terminal_observed=False,
                    qualified_scope=helper.QUALIFIED_SCOPE,
                    tracer_image_identity_method=helper.TRACER_IDENTITY_METHOD, absolute_proof=False)
+    if measure_rejected_binding:
+        row["rejected_tracer_binding_requested"] = True
     if result is not None:
         row["result_path"] = str(Path(result).absolute())
 
@@ -434,8 +440,13 @@ def observe(argv, *, directory, source, stage, timeout, result=None, private_req
             save()
             try:
                 if profile is not None:
-                    captured, tracer_fd = helper.capture(
-                        child, native_entry, profile, deadline, rejected=rejected_capture)
+                    if measure_rejected_binding:
+                        captured, tracer_fd = helper.capture(
+                            child, native_entry, profile, deadline, rejected=rejected_capture,
+                            measure_rejected_binding=True)
+                    else:
+                        captured, tracer_fd = helper.capture(
+                            child, native_entry, profile, deadline, rejected=rejected_capture)
                     with (directory / "privileges.json").open("x") as stream:
                         json.dump(captured, stream, sort_keys=True, indent=2)
                         stream.write("\n")
@@ -533,12 +544,15 @@ def main():
     parser.add_argument("--stage", choices=("prebuild", "cold", "post", "release"), required=True)
     parser.add_argument("--result", type=Path)
     parser.add_argument("--require-private-tracer", action="store_true")
+    parser.add_argument("--measure-rejected-tracer-binding", action="store_true",
+                        help="Read-only diagnostic relation; never admit a rejected capture")
     parser.add_argument("argv", nargs=argparse.REMAINDER)
     args = parser.parse_args()
     require(args.argv and args.argv[0] == "--", "native invocation must follow --")
     row = observe(args.argv[1:], directory=args.output, source=args.source_commit,
                   stage=args.stage, timeout=1830 if args.stage == "release" else 360,
-                  result=args.result, private_required=args.require_private_tracer)
+                  result=args.result, private_required=args.require_private_tracer,
+                  measure_rejected_binding=args.measure_rejected_tracer_binding)
     print(json.dumps({"status": row["status"], "returncode": row["returncode"],
                       "observation": str(args.output / "observation.json")}))
 

@@ -1207,5 +1207,369 @@ class RejectedCandidateTerminalControls(unittest.TestCase):
                 self.assertLess(kinds.index("candidate_observe_refused"), len(kinds) - 1)
 
 
+
+class MeasuredRejectedAttachmentControls(unittest.TestCase):
+    """Nine new data/mock controls; existing forty methods and C bytes are unchanged."""
+
+    process = staticmethod(PrivateObserverProfileControls.process)
+    fixture = PrivateObserverProfileControls.fixture
+
+    def setUp(self):
+        RejectedCandidateTerminalControls.setUp(self)
+        self.real_terminal = observer.privilege_helper().terminal
+
+    def binding_data(self):
+        data = self.fixture()
+        for name, pid in (("native", 302), ("tracer", 304)):
+            data["record"][name]["status"] += f"NSpid:\t{pid}\n"
+        return data
+
+    def binding_environment(self, data, *, issue=None, refused=False):
+        from contextlib import ExitStack, contextmanager
+        from types import SimpleNamespace
+
+        @contextmanager
+        def environment():
+            events, owned, clock = [], set(), [100.0]
+            child = SimpleNamespace(pid=302, returncode=None)
+            child.poll = lambda: child.returncode
+            child.wait = lambda timeout=None: events.append(("wait", timeout)) or child.returncode
+            counts = {"native": 0, "fdinfo": 0, "namespace": 0, "fstat": 0}
+            original = self.copy(data)
+            if refused:
+                original["record"]["native"]["status"] = original["record"]["native"]["status"].replace(
+                    "NoNewPrivs:\t1", "NoNewPrivs:\t0")
+            real_close, real_fstat, real_stat, real_readlink = os.close, os.fstat, os.stat, os.readlink
+            def duplicate(descriptor):
+                self.assertEqual(descriptor, 700)
+                self.assertNotIn(701, owned)
+                events.append(("dup", descriptor))
+                owned.add(701)
+                return 701
+            def close(descriptor):
+                if descriptor not in (700, 701):
+                    return real_close(descriptor)
+                events.append(("close", descriptor))
+                if descriptor == 701:
+                    self.assertIn(701, owned)
+                    owned.remove(701)
+            def metadata(inode, mode=0o100600):
+                return SimpleNamespace(st_dev=1, st_ino=inode, st_mode=mode, st_uid=1001,
+                    st_gid=1001, st_nlink=1, st_size=0, st_mtime_ns=10, st_ctime_ns=10)
+            def fstat(descriptor):
+                if descriptor != 701:
+                    return real_fstat(descriptor)
+                self.assertIn(701, owned)
+                counts["fstat"] += 1
+                events.append(("fstat", descriptor))
+                return metadata(72 if issue == "fd_identity" and counts["fstat"] >= 2 else 71)
+            def proc_stat(path, *args, **kwargs):
+                if str(path) == "/proc":
+                    return metadata(2, 0o40555)
+                return real_stat(path, *args, **kwargs)
+            def link(path, *args, **kwargs):
+                name = str(path)
+                if name == "/proc/self":
+                    counts["namespace"] += 1
+                    return "999" if issue == "foreign_proc" else "301"
+                if name == "/proc/self/ns/pid":
+                    return "pid:[92]" if issue == "pid_namespace" and counts["namespace"] > 1 else "pid:[91]"
+                if name == "/proc/self/ns/mnt":
+                    return "mnt:[94]" if issue == "mount_namespace" and counts["namespace"] > 1 else "mnt:[93]"
+                return real_readlink(path, *args, **kwargs)
+            def proc(path):
+                name = str(path)
+                events.append(("proc", name))
+                if name == "/proc/sys/kernel/random/boot_id":
+                    return original["record"]["boot_id"]
+                if name == "/proc/304/stat":
+                    return original["record"]["tracer"]["stat_before"]
+                self.assertEqual(name, "/proc/self/fdinfo/701")
+                counts["fdinfo"] += 1
+                if issue == "read_error":
+                    raise OSError(13, "synthetic observation refusal")
+                if issue == "read_memory":
+                    raise MemoryError("synthetic observation collection")
+                if issue == "late_deadline":
+                    clock[0] = 103.0
+                if issue == "pid_reuse" and counts["fdinfo"] == 2:
+                    return "pos:\t0\nflags:\t02000002\nPid:\t-1\nNSpid:\t-1\n"
+                if issue == "zero_pid":
+                    return "Pid:\t0\nNSpid:\t0\n"
+                if issue == "duplicate_pid":
+                    return "Pid:\t304\nPid:\t304\nNSpid:\t304\n"
+                if issue == "missing_nspid":
+                    return "Pid:\t304\n"
+                if issue == "fd_namespace":
+                    return "Pid:\t304\nNSpid:\t305\n"
+                return "pos:\t0\nflags:\t02000002\nPid:\t304\nNSpid:\t304\n"
+            def process(pid, *, executable=False):
+                events.append(("process", pid, executable))
+                value = self.copy(original["record"][{301: "caller", 302: "native", 304: "tracer"}[pid]])
+                if pid == 302 and not executable:
+                    counts["native"] += 1
+                    if issue == "native_birth":
+                        value["stat_before"] = value["stat_before"].removesuffix("12345") + "12346"
+                        value["stat_after"] = value["stat_before"]
+                    if issue == "detach" and counts["native"] == 2:
+                        value["status"] = value["status"].replace("TracerPid:\t304", "TracerPid:\t0")
+                    if issue == "other_tracer" and counts["native"] == 2:
+                        value["status"] = value["status"].replace("TracerPid:\t304", "TracerPid:\t305")
+                    if issue == "native_namespace":
+                        value["status"] = value["status"].replace("NSpid:\t302", "NSpid:\t303")
+                    if issue == "truncated_stat":
+                        value["stat_after"] = "302 (truncated)"
+                if pid == 304 and not executable and issue == "tracer_birth":
+                    value["stat_before"] = value["stat_before"].removesuffix("12345") + "12346"
+                    value["stat_after"] = value["stat_before"]
+                return value
+            with ExitStack() as stack:
+                for context in (
+                    self.mock.patch.object(self.helper.os, "dup", side_effect=duplicate),
+                    self.mock.patch.object(self.helper.os, "close", side_effect=close),
+                    self.mock.patch.object(self.helper.os, "fstat", side_effect=fstat),
+                    self.mock.patch.object(self.helper.os, "stat", side_effect=proc_stat),
+                    self.mock.patch.object(self.helper.os, "readlink", side_effect=link),
+                    self.mock.patch.object(self.helper.os, "getpid", return_value=301),
+                    self.mock.patch.object(self.helper.os, "pidfd_open",
+                        side_effect=lambda pid, flags: events.append(("pidfd", pid, flags)) or 700),
+                    self.mock.patch.object(self.helper, "process_record", side_effect=process),
+                    self.mock.patch.object(self.helper, "proc_text", side_effect=proc),
+                    self.mock.patch.object(self.helper.time, "monotonic", side_effect=lambda: clock[0]),
+                    self.mock.patch.object(self.helper.time, "sleep",
+                        side_effect=AssertionError("binding may not sleep or retry")),
+                    self.mock.patch.object(self.helper.signal, "getsignal",
+                        return_value=self.helper.signal.SIG_IGN if issue == "sigchld" else self.helper.signal.SIG_DFL),
+                ):
+                    stack.enter_context(context)
+                yield SimpleNamespace(child=child, events=events, owned=owned, clock=clock,
+                                      counts=counts, data=original)
+                self.assertEqual(owned, set(), "mocked duplicate leaked")
+
+        return environment()
+
+    def mock_poll(self, context, returned):
+        from contextlib import ExitStack, contextmanager
+        from types import SimpleNamespace
+
+        @contextmanager
+        def polling():
+            def register(descriptor, mask):
+                context.events.append(("register", descriptor, mask))
+            def poll(milliseconds):
+                context.events.append(("poll", milliseconds))
+                return self.copy(returned)
+            with ExitStack() as stack:
+                stack.enter_context(self.mock.patch.object(self.helper, "terminal", self.real_terminal))
+                stack.enter_context(self.mock.patch.object(self.helper.select, "poll",
+                    return_value=SimpleNamespace(register=register, poll=poll)))
+                yield
+        return polling()
+
+    def retain_and_measure(self, context, *, deadline=102.0, record=None):
+        candidate = self.helper.RejectedCandidateTerminal()
+        record = context.data["record"] if record is None else record
+        candidate.retain(700, record)
+        self.helper.os.close(700)
+        candidate.measure_attachment(context.child, context.data["entry"], record, deadline)
+        return candidate
+
+    def test_stable_relation_needs_a_separate_same_fd_terminal_witness(self):
+        with self.binding_environment(self.binding_data()) as context:
+            candidate = self.retain_and_measure(context)
+            bound = candidate.snapshot()["measured_attachment"]
+            self.assertTrue(bound["binding_observed"])
+            self.assertEqual(bound["identity_label"], "attached_tracer_at_measured_binding")
+            self.assertFalse(bound["relation_sampled_atomically"])
+            self.assertIsNone(bound["terminal_observed_on_same_bound_pidfd"])
+            with self.mock_poll(context, [(701, self.helper.select.POLLIN | self.helper.select.POLLHUP)]):
+                candidate.observe(103.0)
+            row = candidate.snapshot()
+            candidate.close()
+            bound = row["measured_attachment"]
+            self.assertTrue(bound["terminal_observed_on_same_bound_pidfd"])
+            self.assertEqual(bound["terminal_witness"]["descriptor"], 701)
+            self.assertEqual(bound["terminal_witness"]["events"],
+                             [[701, self.helper.select.POLLIN | self.helper.select.POLLHUP]])
+            self.assertEqual(bound["terminal_witness"]["deadline"], 103.0)
+            self.assertEqual(row["status"], "REJECTED")
+            self.assertFalse(row["tracer_terminal_authority"])
+            self.assertFalse(row["pidfd_actual_tracer_identity_proved"])
+            self.assertFalse(bound["admission_authority"])
+            self.assertFalse(bound["signal_authority"])
+            self.assertEqual([x for x in context.events if x[0] == "close"], [("close", 700), ("close", 701)])
+
+    def test_recycled_numeric_pid_cannot_rebind_an_old_held_pidfd(self):
+        with self.binding_environment(self.binding_data(), issue="pid_reuse") as context:
+            candidate = self.retain_and_measure(context)
+            self.assertFalse(candidate.snapshot()["measured_attachment"]["binding_observed"])
+            with self.mock_poll(context, [(701, self.helper.select.POLLIN)]):
+                candidate.observe(103.0)
+            row = candidate.snapshot()
+            candidate.close()
+            self.assertTrue(row["candidate_terminal"])
+            self.assertIsNone(row["measured_attachment"]["terminal_observed_on_same_bound_pidfd"])
+            self.assertEqual(context.counts["fdinfo"], 2)
+            self.assertFalse(any(x[0] == "pidfd" for x in context.events))
+
+    def test_changed_native_birth_attachment_and_tracer_birth_stay_unknown(self):
+        for issue in ("native_birth", "detach", "other_tracer", "tracer_birth"):
+            with self.subTest(issue=issue), self.binding_environment(self.binding_data(), issue=issue) as context:
+                candidate = self.retain_and_measure(context)
+                row = candidate.snapshot()["measured_attachment"]
+                candidate.close()
+                self.assertFalse(row["binding_observed"])
+                self.assertIsNone(row["terminal_observed_on_same_bound_pidfd"])
+                self.assertLessEqual(context.counts["native"], 2)
+                self.assertFalse(any(x[0] == "pidfd" for x in context.events))
+
+    def test_namespace_fdinfo_and_truncated_fields_fail_closed_without_retries(self):
+        for issue in ("foreign_proc", "pid_namespace", "mount_namespace", "zero_pid",
+                      "duplicate_pid", "missing_nspid", "fd_namespace", "native_namespace",
+                      "truncated_stat", "fd_identity"):
+            with self.subTest(issue=issue), self.binding_environment(self.binding_data(), issue=issue) as context:
+                candidate = self.retain_and_measure(context)
+                row = candidate.snapshot()["measured_attachment"]
+                candidate.close()
+                self.assertFalse(row["binding_observed"])
+                self.assertIsNone(row["terminal_observed_on_same_bound_pidfd"])
+                self.assertLessEqual(context.counts["fdinfo"], 2)
+
+    def test_ended_candidate_missing_birth_and_nondefault_reaping_never_gain_identity(self):
+        for issue in ("already_terminal", "missing_record", "reaped_child", "sigchld",
+                      "entry_pin", "original_pid"):
+            with self.subTest(issue=issue), self.binding_environment(
+                    self.binding_data(), issue="sigchld" if issue == "sigchld" else None) as context:
+                candidate = self.helper.RejectedCandidateTerminal()
+                candidate.retain(700, context.data["record"])
+                self.helper.os.close(700)
+                if issue == "already_terminal":
+                    with self.mock_poll(context, [(701, self.helper.select.POLLIN)]):
+                        candidate.observe(100.0)
+                if issue == "reaped_child":
+                    context.child.returncode = 0
+                if issue == "entry_pin":
+                    context.data["entry"]["pin"]["sha256"] = "9" * 64
+                if issue == "original_pid":
+                    context.data["record"]["native_pid"] = 999
+                candidate.measure_attachment(context.child, context.data["entry"],
+                    None if issue == "missing_record" else context.data["record"], 102.0)
+                row = candidate.snapshot()["measured_attachment"]
+                candidate.close()
+                self.assertFalse(row["binding_observed"])
+                self.assertEqual(context.counts["fdinfo"], 0)
+                self.assertIsNone(row["terminal_observed_on_same_bound_pidfd"])
+
+    def test_terminal_witness_cannot_select_another_descriptor_or_reopen_by_pid(self):
+        for issue in ("other_poll_fd", "changed_held_descriptor", "invalid_poll_mask"):
+            with self.subTest(issue=issue), self.binding_environment(self.binding_data()) as context:
+                candidate = self.retain_and_measure(context)
+                self.assertTrue(candidate.snapshot()["measured_attachment"]["binding_observed"])
+                if issue == "changed_held_descriptor":
+                    candidate._binding_descriptor = 702
+                mask = self.helper.select.POLLIN
+                if issue == "invalid_poll_mask":
+                    mask |= self.helper.select.POLLNVAL
+                with self.mock_poll(context, [(702 if issue == "other_poll_fd" else 701, mask)]):
+                    candidate.observe(103.0)
+                row = candidate.snapshot()
+                candidate.close()
+                self.assertTrue(row["candidate_terminal"])
+                self.assertIsNone(row["measured_attachment"]["terminal_observed_on_same_bound_pidfd"])
+                self.assertFalse(any(x[0] == "pidfd" for x in context.events))
+                self.assertEqual([x for x in context.events if x[0] == "register"],
+                                 [("register", 701, self.helper.select.POLLIN)])
+
+    def test_original_capture_and_cleanup_deadlines_are_not_extended(self):
+        for issue in ("expired", "late_deadline"):
+            with self.subTest(issue=issue), self.binding_environment(
+                    self.binding_data(), issue=issue) as context:
+                candidate = self.retain_and_measure(context, deadline=99.0 if issue == "expired" else 102.0)
+                row = candidate.snapshot()["measured_attachment"]
+                self.assertFalse(row["binding_observed"])
+                if issue == "expired":
+                    self.assertEqual(context.counts["fdinfo"], 0)
+                with self.mock_poll(context, []):
+                    candidate.observe(context.clock[0])
+                self.assertEqual([x[1] for x in context.events if x[0] == "poll"], [0])
+                candidate.close()
+        with self.binding_environment(self.binding_data()) as context:
+            candidate = self.retain_and_measure(context)
+            before = len(context.events)
+            candidate.measure_attachment(context.child, context.data["entry"], context.data["record"], 999.0)
+            self.assertEqual(len(context.events), before, "a second favorable sampling attempt occurred")
+            candidate.close()
+
+    def test_capture_opt_in_preserves_original_refusal_close_order_and_collector_errors(self):
+        for issue in (None, "read_error", "read_memory"):
+            with self.subTest(issue=issue), self.binding_environment(
+                    self.binding_data(), issue=issue, refused=True) as context:
+                slot = self.helper.RejectedCaptureSlot()
+                with self.assertRaisesRegex(RuntimeError, "actual native/tracer UID, capability"):
+                    self.helper.capture(context.child, context.data["entry"], context.data["profile"], 1000,
+                        rejected=slot, measure_rejected_binding=True)
+                row = slot.candidate.snapshot()
+                slot.candidate.close()
+                self.assertEqual([x for x in context.events if x[0] == "close"],
+                                 [("close", 700), ("close", 701)])
+                close_index = context.events.index(("close", 700))
+                fd_reads = [i for i, x in enumerate(context.events)
+                            if x[0] == "proc" and x[1] == "/proc/self/fdinfo/701"]
+                if fd_reads:
+                    self.assertLess(close_index, min(fd_reads))
+                self.assertEqual(row["measured_attachment"]["binding_observed"], issue is None)
+                self.assertEqual(row["status"], "REJECTED")
+
+    def test_explicit_producer_opt_in_does_not_turn_rejected_evidence_into_admission(self):
+        from types import SimpleNamespace
+        helper = self.helper
+        with tempfile.TemporaryDirectory() as temporary, \
+             self.binding_environment(self.binding_data(), refused=True) as context:
+            root = Path(temporary)
+            entry = root / "nonexecutable-metadata"
+            entry.write_bytes(b"\x7fELF\x02" + b"\0" * 59)
+            output = root / "observation"
+            def kill(pid, sig):
+                self.assertEqual(pid, 302)
+                context.events.append(("signal", pid, int(sig)))
+                context.child.returncode = -int(sig)
+            with self.mock.patch.object(observer, "private_tracer", return_value=context.data["profile"]), \
+                 self.mock.patch.object(observer, "privilege_helper", return_value=helper), \
+                 self.mock.patch.object(helper, "require_native_entry", return_value=context.data["entry"]), \
+                 self.mock.patch.object(observer.subprocess, "Popen", return_value=context.child), \
+                 self.mock.patch.object(observer.os, "killpg", side_effect=kill), \
+                 self.mock.patch.object(observer.signal, "signal", return_value=observer.signal.SIG_DFL), \
+                 self.mock.patch.object(observer, "retain_rejected_capture"), \
+                 self.mock_poll(context, [(701, helper.select.POLLIN)]):
+                with self.assertRaisesRegex(RuntimeError, "actual native/tracer UID, capability"):
+                    observer.observe([str(entry)], directory=output, source="1" * 40,
+                        stage="cold", timeout=360, private_required=True, measure_rejected_binding=True)
+            row = observer.read_json(output / "observation.json")
+            self.assertTrue(row["rejected_tracer_binding_requested"])
+            bound = row["rejected_candidate_terminal"]["measured_attachment"]
+            self.assertTrue(bound["binding_observed"])
+            self.assertTrue(bound["terminal_observed_on_same_bound_pidfd"])
+            self.assertFalse(row["tracer_terminal_observed"])
+            self.assertEqual(row["status"], "HOLD")
+            self.assertEqual([x[1] for x in context.events if x[0] == "signal"], [302])
+            row["status"] = "OBSERVED_NATIVE_EXECUTION_PASS"
+            with self.mock.patch.object(observer, "read_json", return_value=row):
+                with self.assertRaisesRegex(RuntimeError, "rejected candidate terminal evidence cannot"):
+                    observer.admit_execution("/__hia_data_only__/unused", source="1" * 40, stage="cold",
+                        expected_argv=["/__hia_data_only__/entry"],
+                        expected_entry={"bytes": 64, "sha256": "2" * 64})
+            with self.mock.patch.object(observer, "private_tracer", return_value=None):
+                with self.assertRaisesRegex(RuntimeError, "measured rejected binding requires"):
+                    observer.observe([str(entry)], directory=root / "no-private", source="1" * 40,
+                        stage="cold", timeout=360, measure_rejected_binding=True)
+        with self.mock.patch.object(observer.sys, "argv", ["observer", "--output", "/__hia_data_only__/out",
+                "--source-commit", "1" * 40, "--stage", "cold", "--require-private-tracer",
+                "--measure-rejected-tracer-binding", "--", "/__hia_data_only__/entry"]), \
+             self.mock.patch.object(observer, "observe", return_value={"status": "HOLD", "returncode": None}) as called, \
+             self.mock.patch("builtins.print"):
+            observer.main()
+            self.assertIs(called.call_args.kwargs["measure_rejected_binding"], True)
+
+
 if __name__ == "__main__":
     unittest.main()

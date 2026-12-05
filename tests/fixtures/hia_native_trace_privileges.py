@@ -11,10 +11,12 @@ from __future__ import annotations
 import errno
 from hashlib import sha256
 import json
+import math
 import os
 from pathlib import Path
 import re
 import select
+import signal
 import stat
 import struct
 import subprocess
@@ -342,17 +344,145 @@ def validate_capture(record, profile, entry, pid):
             "actual unprivileged process is not the independently admitted native entry")
 
 
+
+def binding_pid_namespace(raw):
+    """Require an explicit namespace tuple; absent support stays unknown."""
+    status_fields(raw)
+    values = [line.partition(":")[2].split() for line in raw.splitlines()
+              if line.partition(":")[0] == "NSpid"]
+    require(len(values) == 1 and values[0] and all(
+        re.fullmatch(r"[1-9][0-9]{0,9}", value) and int(value) <= 2147483647
+        for value in values[0]), "binding process namespace tuple is absent or invalid")
+    return [int(value) for value in values[0]]
+
+
+def binding_fdinfo(raw):
+    """Parse only kernel fdinfo data, never infer a PID from the descriptor number."""
+    require(type(raw) is str and len(raw.encode("ascii")) <= 65536,
+            "binding pidfd fdinfo extent differs")
+    rows = {}
+    for line in raw.splitlines():
+        name, separator, value = line.partition(":")
+        require(separator and name and name not in rows, "binding fdinfo field is invalid or duplicate")
+        rows[name] = value.strip()
+    require(re.fullmatch(r"-?(?:0|[1-9][0-9]{0,9})", rows.get("Pid", "")),
+            "binding fdinfo Pid is absent")
+    values = rows.get("NSpid", "").split()
+    require(values and all(re.fullmatch(r"-?(?:0|[1-9][0-9]{0,9})", value) for value in values),
+            "binding fdinfo NSpid is absent")
+    return {"pid": int(rows["Pid"]), "nspid": [int(value) for value in values]}
+
+
+def binding_namespace_record():
+    """Read only this observer's namespace links, not privileged tracer links."""
+    info = os.stat("/proc", follow_symlinks=False)
+    own = os.getpid()
+    proc_self = os.readlink("/proc/self")
+    pid_namespace = os.readlink("/proc/self/ns/pid")
+    mount_namespace = os.readlink("/proc/self/ns/mnt")
+    boot_id = proc_text("/proc/sys/kernel/random/boot_id").strip()
+    require(stat.S_ISDIR(info.st_mode) and proc_self == str(own)
+            and re.fullmatch(r"pid:\[[1-9][0-9]*\]", pid_namespace)
+            and re.fullmatch(r"mnt:\[[1-9][0-9]*\]", mount_namespace)
+            and re.fullmatch(r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}", boot_id),
+            "binding observer procfs namespace or boot identity differs")
+    return {"proc": [info.st_dev, info.st_ino, info.st_mode], "observer_pid": own,
+            "proc_self": proc_self, "pid_namespace": pid_namespace,
+            "mount_namespace": mount_namespace, "boot_id": boot_id}
+
+
+def measure_rejected_attachment(descriptor, child, entry, record, deadline, evidence):
+    """One bounded, non-atomic read sequence on an already owned duplicate.
+
+    The caller owns the unreaped Popen child and the held descriptor throughout.
+    No external reaper, descriptor closer or hostile same-UID actor is assumed.
+    This observes an attachment relation only; it cannot admit the rejected run.
+    """
+    require(type(deadline) in (int, float) and math.isfinite(deadline),
+            "binding requires the original finite capture deadline")
+
+    def read(stage, operation, *args, **kwargs):
+        evidence["stage"] = stage
+        before = time.monotonic()
+        require(before < deadline, "binding original capture deadline elapsed")
+        value = operation(*args, **kwargs)
+        after = time.monotonic()
+        evidence["samples"][stage] = value
+        evidence["sample_times"][stage] = {"before": before, "after": after}
+        require(after < deadline, "binding original capture deadline elapsed during read")
+        return value
+
+    require(type(record) is dict and type(child.pid) is int and child.pid > 0
+            and child.returncode is None, "binding lacks an unreaped owned child")
+    require(signal.getsignal(signal.SIGCHLD) == signal.SIG_DFL,
+            "binding requires default SIGCHLD and no external reaper")
+    original_native, native_fields = stable_process(record["native"], child.pid)
+    tracer_pid = native_fields["TracerPid"]
+    require(tracer_pid > 0 and tracer_pid != child.pid, "binding original attached PID is invalid")
+    original_tracer, _ = stable_process(record["tracer"], tracer_pid)
+    require(record.get("native_pid") == child.pid
+            and record["native"].get("executable") == {
+                name: entry[name] for name in ("path", "pin", "physical")}
+            and entry.get("capability_hex") == "",
+            "binding original entry image or owned-child identity differs")
+    original_native_ns = binding_pid_namespace(record["native"]["status"])
+    original_tracer_ns = binding_pid_namespace(record["tracer"]["status"])
+    require(original_native_ns[0] == child.pid and original_tracer_ns[0] == tracer_pid,
+            "binding original process namespace projection differs")
+    before_namespace = read("namespace_before", binding_namespace_record)
+    require(before_namespace["boot_id"] == record["boot_id"],
+            "binding original process boot differs")
+    before_fd = read("pidfd_identity_before", lambda: stamp(os.fstat(descriptor)))
+    before_raw = read("pidfd_info_before", proc_text, Path("/proc/self/fdinfo") / str(descriptor))
+    before_info = binding_fdinfo(before_raw)
+    require(before_info["pid"] == tracer_pid and before_info["pid"] > 0
+            and before_info["nspid"] == original_tracer_ns,
+            "binding held pidfd no longer names the captured tracer")
+    first_native = read("native_before", process_record, child.pid)
+    first_stat, first_status = stable_process(first_native, child.pid)
+    require(first_stat == original_native and first_status["TracerPid"] == tracer_pid
+            and binding_pid_namespace(first_native["status"]) == original_native_ns,
+            "binding owned native birth or first attachment differs")
+    fresh_tracer = read("tracer", process_record, tracer_pid)
+    tracer_stat, _ = stable_process(fresh_tracer, tracer_pid)
+    require(tracer_stat == original_tracer
+            and binding_pid_namespace(fresh_tracer["status"]) == original_tracer_ns,
+            "binding captured tracer birth or namespace differs")
+    last_native = read("native_after", process_record, child.pid)
+    last_stat, last_status = stable_process(last_native, child.pid)
+    require(last_stat == original_native and last_status["TracerPid"] == tracer_pid
+            and binding_pid_namespace(last_native["status"]) == original_native_ns,
+            "binding owned native birth or final attachment differs")
+    after_raw = read("pidfd_info_after", proc_text, Path("/proc/self/fdinfo") / str(descriptor))
+    after_info = binding_fdinfo(after_raw)
+    require(after_info == before_info and after_info["pid"] > 0,
+            "binding held pidfd disappeared or namespace changed")
+    after_fd = read("pidfd_identity_after", lambda: stamp(os.fstat(descriptor)))
+    after_namespace = read("namespace_after", binding_namespace_record)
+    require(before_fd == after_fd and before_namespace == after_namespace
+            and child.returncode is None,
+            "binding descriptor, observer namespace or child ownership changed")
+    evidence.update(stage="COMPLETE", binding_observed=True,
+                    identity_label="attached_tracer_at_measured_binding",
+                    original_native_birth=original_native, original_tracer_birth=original_tracer,
+                    descriptor_number=descriptor, descriptor_identity=before_fd,
+                    original_entry_image_checked=True,
+                    same_image_across_future_exec_proved=False)
+
 class RejectedCandidateTerminal:
     """Own at most one duplicate pidfd for rejected, non-authoritative evidence.
 
     The original TracerPid numeric sample and later pidfd_open are not atomic.
-    A terminal event here therefore proves only this candidate's termination.
+    A terminal event alone proves only this candidate's termination. An explicit
+    opt-in may retain a separate bounded attachment relation and same-fd witness.
     This object never supplies a PID or descriptor to a signal/admission path.
     """
-    __slots__ = ("_descriptor", "_row")
+    __slots__ = ("_descriptor", "_row", "_binding", "_binding_descriptor")
 
     def __init__(self):
         self._descriptor = None
+        self._binding = None
+        self._binding_descriptor = None
         self._row = {
             "schema": "hepta.runtime.rejected-candidate-terminal.v1",
             "status": "REJECTED", "scope": "DIAGNOSTIC_DATA_ONLY",
@@ -398,13 +528,78 @@ class RejectedCandidateTerminal:
             # if the following collector/metadata operation failed.
             self.note_error("duplicate_or_metadata", error)
 
+
+    def measure_attachment(self, child, entry, record, deadline):
+        """Opt-in once; any incomplete measurement remains candidate-only."""
+        if self._binding is not None:
+            return
+        self._binding = {
+            "schema": "hepta.runtime.rejected-tracer-measured-binding.v1",
+            "status": "REJECTED", "scope": "DIAGNOSTIC_DATA_ONLY",
+            "identity_label": "attached_tracer_at_measured_binding",
+            "binding_observed": False, "relation_sampled_atomically": False,
+            "terminal_observed_on_same_bound_pidfd": None, "terminal_witness": None,
+            "signal_authority": False, "admission_authority": False,
+            "absolute_proof": False, "stage": "ELIGIBILITY", "samples": {}, "sample_times": {},
+            "trusted_ownership_assumptions": [
+                "The original Popen child has no external reaper and default SIGCHLD.",
+                "The observer exclusively owns the retained dup until its one close.",
+                "Kernel procfs/pidfd and unchanged observer PID/mount namespaces are trusted.",
+                "A measured attachment is not a direct tracer image readback or all-time relation.",
+            ],
+        }
+        try:
+            require(self._descriptor is not None and self._row["candidate_terminal"] is not True,
+                    "binding lacks a still-unobserved retained candidate")
+            measure_rejected_attachment(self._descriptor, child, entry, record, deadline, self._binding)
+            self._binding_descriptor = self._descriptor
+        except BaseException as error:
+            self._binding["binding_observed"] = False
+            self._binding["error"] = {"type": type(error).__name__}
+            if isinstance(error, OSError) and type(error.errno) is int:
+                self._binding["error"]["errno"] = error.errno
+            self.note_error("measured_attachment", error)
+
+    def _record_bound_terminal(self, descriptor, witness):
+        """Keep a separately measured same-held-fd poll result, never authority."""
+        binding = self._binding
+        if binding is None or not binding["binding_observed"]:
+            return
+        require(descriptor == self._descriptor == self._binding_descriptor
+                and stamp(os.fstat(descriptor)) == binding["descriptor_identity"],
+                "bound terminal descriptor ownership or identity differs")
+        require(type(witness) is dict and witness.get("descriptor") == descriptor
+                and type(witness.get("terminal")) is bool
+                and witness.get("terminal") is self._row["candidate_terminal"]
+                and type(witness.get("observed_monotonic")) in (int, float)
+                and math.isfinite(witness["observed_monotonic"])
+                and witness["observed_monotonic"] >= binding["sample_times"]["namespace_after"]["after"]
+                and type(witness.get("events")) is list,
+                "bound terminal poll witness is incomplete")
+        events = witness["events"]
+        if witness["terminal"] is True:
+            require(events and all(type(item) is list and len(item) == 2
+                    and item[0] == descriptor and type(item[1]) is int
+                    and item[1] & select.POLLIN
+                    and not item[1] & (select.POLLERR | select.POLLNVAL) for item in events),
+                    "bound terminal poll does not identify the same held descriptor")
+        else:
+            require(events == [], "nonterminal poll witness contains events")
+        binding["terminal_witness"] = witness
+        binding["terminal_observed_on_same_bound_pidfd"] = witness["terminal"]
+
     def observe(self, deadline):
         """Read only; the caller supplies an already existing cleanup deadline."""
         if self._descriptor is None or self._row["candidate_terminal"] is True:
             return
         try:
             self._row["terminal_poll_attempts"] += 1
-            self._row["candidate_terminal"] = terminal(self._descriptor, deadline)
+            if self._binding_descriptor is None:
+                self._row["candidate_terminal"] = terminal(self._descriptor, deadline)
+            else:
+                descriptor, witness = self._descriptor, {}
+                self._row["candidate_terminal"] = terminal(descriptor, deadline, witness=witness)
+                self._record_bound_terminal(descriptor, witness)
         except BaseException as error:
             self.note_error("terminal_poll", error)
 
@@ -434,7 +629,10 @@ class RejectedCandidateTerminal:
     def snapshot(self):
         if not self._row["retention_attempted"]:
             return None
-        return {**self._row, "errors": [dict(item) for item in self._row["errors"]]}
+        row = {**self._row, "errors": [dict(item) for item in self._row["errors"]]}
+        if self._binding is not None:
+            row["measured_attachment"] = json.loads(json.dumps(self._binding))
+        return row
 
 
 class RejectedCaptureSlot(dict):
@@ -444,8 +642,11 @@ class RejectedCaptureSlot(dict):
         self.candidate = RejectedCandidateTerminal()
 
 
-def capture(child, entry, profile, deadline, *, rejected=None):
+def capture(child, entry, profile, deadline, *, rejected=None, measure_rejected_binding=False):
     """Observe the real exec transition, not the initial privileged strace."""
+    require(type(measure_rejected_binding) is bool
+            and (not measure_rejected_binding or type(rejected) is RejectedCaptureSlot),
+            "measured rejected binding requires the explicit diagnostic slot")
     until = min(deadline, time.monotonic() + 2)
     last_error = None
     while time.monotonic() < until:
@@ -497,6 +698,14 @@ def capture(child, entry, profile, deadline, *, rejected=None):
                             candidate.note_error("original_descriptor_close", error)
                         except BaseException:
                             pass
+            if measure_rejected_binding and candidate is not None:
+                try:
+                    candidate.measure_attachment(child, entry, record, until)
+                except BaseException as error:
+                    try:
+                        candidate.note_error("measured_attachment_collector", error)
+                    except BaseException:
+                        pass
             if rejected is not None and record is not None:
                 try:
                     rejected["record"] = record
@@ -507,7 +716,7 @@ def capture(child, entry, profile, deadline, *, rejected=None):
     raise RuntimeError("actual native/tracer privilege evidence was not obtained: " + str(last_error))
 
 
-def terminal(descriptor, deadline):
+def terminal(descriptor, deadline, *, witness=None):
     poller = select.poll()
     poller.register(descriptor, select.POLLIN)
     while True:
@@ -515,8 +724,15 @@ def terminal(descriptor, deadline):
         events = poller.poll(max(0, int(remaining * 1000)))
         if events:
             require(all(event & select.POLLIN for _, event in events), "tracer pidfd returned an invalid event")
+            if witness is not None:
+                witness.update(descriptor=descriptor, deadline=deadline, terminal=True,
+                               events=[[fd, event] for fd, event in events],
+                               observed_monotonic=time.monotonic())
             return True
         if remaining <= 0 or time.monotonic() >= deadline:
+            if witness is not None:
+                witness.update(descriptor=descriptor, deadline=deadline, terminal=False,
+                               events=[], observed_monotonic=time.monotonic())
             return False
 
 
