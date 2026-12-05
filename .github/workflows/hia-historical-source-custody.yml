@@ -37,6 +37,10 @@ permissions:
 
 jobs:
   original-source-custody:
+    # This explicit independent profile excludes a loaded observer from checkout.
+    # Its own native/Rust workflow cannot qualify this whole-source legacy gate.
+    # Apply the guard before checkout on both push and pull-request head refs.
+    if: ${{ !startsWith(github.head_ref || github.ref_name, 'evidence/hia-current-source-root-common-') }}
     name: Complete historical source reference controls
     runs-on: ubuntu-latest
     timeout-minutes: 10

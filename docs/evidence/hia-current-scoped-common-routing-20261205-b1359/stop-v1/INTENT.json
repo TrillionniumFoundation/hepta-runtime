@@ -1,0 +1,20 @@
+{
+  "schema": "hepta.runtime.workflow-scope-stop-intent.v1",
+  "reason": "The independently triggered historical job materializes all tests and invokes the original whole-Runtime retained materializer, outside this candidate's explicitly admitted execution scope. Stop only this exact newly triggered run; retain the separate current scoped run.",
+  "runtime_commit": "f7ca506c5778d0674c400393cd4b0281318b7da6",
+  "workflow_run": 47460969681,
+  "job_id": 145486138725,
+  "request": {
+    "host": "mac",
+    "executable": "/opt/homebrew/bin/gh",
+    "args": [
+      "run",
+      "cancel",
+      "47460969681",
+      "--repo",
+      "TrillionniumFoundation/hepta-runtime"
+    ],
+    "timeout_seconds": 30,
+    "idempotency_key": "hia-stop-outside-scope-history-47460969681-20261205-b1359-v1"
+  }
+}

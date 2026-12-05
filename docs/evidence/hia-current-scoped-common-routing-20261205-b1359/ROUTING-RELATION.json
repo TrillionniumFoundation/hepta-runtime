@@ -1,0 +1,28 @@
+{
+  "schema": "hepta.runtime.explicit-scope-history-route.v1",
+  "parent_commit": "f7ca506c5778d0674c400393cd4b0281318b7da6",
+  "path": ".github/workflows/hia-historical-source-custody.yml",
+  "original": {
+    "bytes": 3087,
+    "sha256": "7c2e061a1ba89cd7b1c314152c81aba261dee9d53187ded516be868eb7b715b7",
+    "git_blob": "727c7c28a699296c7bcea537515fd4b74a63e8eb"
+  },
+  "candidate": {
+    "bytes": 3436,
+    "sha256": "0b47d7bc331c42193d094c08bba901f869a61fa251992ee320b1753a4112b7a3",
+    "git_blob": "4bfce7e95f5ee74f907765e5872facebccfc7d3b"
+  },
+  "edit": {
+    "before": "  original-source-custody:\n    name: Complete historical source reference controls\n",
+    "after": "  original-source-custody:\n    # This explicit independent profile excludes a loaded observer from checkout.\n    # Its own native/Rust workflow cannot qualify this whole-source legacy gate.\n    # Apply the guard before checkout on both push and pull-request head refs.\n    if: ${{ !startsWith(github.head_ref || github.ref_name, 'evidence/hia-current-source-root-common-') }}\n    name: Complete historical source reference controls\n",
+    "count": 1
+  },
+  "whole_inverse_matches": true,
+  "whole_original_job_body_preserved": true,
+  "scope": "Skip only this original full-source job for the explicitly named independent scoped-candidate branch prefix; legacy/default branch gates remain unchanged.",
+  "active_scoped_run": 47460969827,
+  "unexpected_historical_run": 47460969681,
+  "run_stop_intent": "380dce53a3e4672d25aeaedb56038966e33b4223",
+  "source_only": true,
+  "claim_original_gate_pass": false
+}

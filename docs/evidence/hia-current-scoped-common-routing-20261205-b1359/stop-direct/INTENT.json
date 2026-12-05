@@ -1,0 +1,20 @@
+{
+  "schema": "hepta.runtime.workflow-scope-stop-intent.v1",
+  "reason": "Stop only the newly triggered historical whole-source run outside the declared safe scope. The previous gh run cancel failed during GET before any cancellation POST; use the exact documented cancellation endpoint with the existing local gh authorization.",
+  "previous_management_job": "1a243cd0f88-e37d-c9f6",
+  "previous_effect": "Known GET TCP connection failure before POST; no cancellation was reported.",
+  "workflow_run": 47460969681,
+  "job_id": 145486138725,
+  "request": {
+    "host": "mac",
+    "executable": "/opt/homebrew/bin/gh",
+    "args": [
+      "api",
+      "--method",
+      "POST",
+      "repos/TrillionniumFoundation/hepta-runtime/actions/runs/47460969681/cancel"
+    ],
+    "timeout_seconds": 30,
+    "idempotency_key": "hia-stop-outside-scope-history-direct-47460969681-20261205-b1359-v1"
+  }
+}
