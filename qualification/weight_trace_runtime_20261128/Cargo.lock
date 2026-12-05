@@ -59,10 +59,27 @@ dependencies = [
 ]
 
 [[package]]
+name = "hepta-numpy-tanh-compat"
+version = "0.1.0"
+
+[[package]]
+name = "hepta-renewal-exp235-terminal"
+version = "0.1.0"
+dependencies = [
+ "hepta-renewal-numpy-exp-compat",
+]
+
+[[package]]
+name = "hepta-renewal-numpy-exp-compat"
+version = "0.1.0"
+
+[[package]]
 name = "hepta-smallhcsn-trace-research"
 version = "0.1.0"
 dependencies = [
  "anyhow",
+ "hepta-numpy-tanh-compat",
+ "hepta-renewal-exp235-terminal",
  "libc",
  "serde",
  "serde_json",

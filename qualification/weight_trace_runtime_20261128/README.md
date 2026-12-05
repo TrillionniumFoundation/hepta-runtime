@@ -11,6 +11,21 @@ and cost, boundary before/after, five physical features, and receiver scores.
 Effective drift/cost are held between the original QVI refreshes. Intermediate
 receiver heads are observations only; they do not feed back into the model.
 
+## Shared module and source identity
+
+Both binaries call one standalone library with a real `crate::mcp` ancestor.
+It includes the unchanged production model and its internal feature-provenance
+verifier; production visibility, mathematical operations and admission checks
+remain unchanged. The existing trace and graph-aware inverse tests run once
+against that shared implementation.
+
+The standalone evaluator identity binds all nine ordered source files declared
+by the production evaluator, plus the bridge, both drivers and entry points,
+Cargo manifest and lockfile, with name and byte-length delimiters. A source-closure regression rejects production
+list drift. This identity is deliberately separate from the installed Runtime
+identity; a source hash is not a proof of executable provenance. The late
+program additionally retains its actual running-executable digest as before.
+
 ## Build and run
 
 Use Rust 1.95.0:
@@ -69,8 +84,9 @@ derivatives of the full recurrent rollout or evidence of global optimality.
 
 The sibling production-source tests verify untraced output equality, local
 affine consistency, deadline rejection, and that the opt-in final mark path
-changes scores while preserving probability-derived features. The standalone
-suite is a scoped numerical check. The repository's full two-feature-mode
+changes scores while preserving probability-derived features. The complete-graph integration suite keeps the existing production terminal
+and tanh implementations as local Cargo dev-dependencies; it does not replace
+them with qualification stubs. The standalone suite is a scoped numerical check. The repository's full two-feature-mode
 nextest, typecheck, Clippy and release gates remain separate requirements.
 
 Scientific task protocols, holdout identities, random-edit and gradient
