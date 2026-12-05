@@ -1,0 +1,39 @@
+# The complete retained errno formatter lives in this small HIA image so the
+# process owner remains within the unchanged original module operation budget.
+def entry(s:readbuf,o:mutbuf,w:mutbuf) -> u32:
+    if length(s)!=80 or load(s,0)!=DIAGNOSTIC_REQUEST or load(s,8)>5 or load(s,32)>1 or load(s,40)>1 or load(s,56)!=0:
+        return INVALID
+    kind=load(s,8)
+    if kind==0:
+        if load(s,16)!=0 or load(s,24)!=0 or load(s,32)!=0:
+            return INVALID
+    else:
+        if load(s,48)!=0 or load(s,64)!=0 or load(s,72)!=0:
+            return INVALID
+        if kind==1:
+            if load(s,16)>4095 or load(s,24)!=0:
+                return INVALID
+        elif load(s,16)!=0 or load(s,24)<1 or load(s,24)>17:
+            return INVALID
+    if length(w)<1024 or length(o)<64:
+        return SHORT
+    at=64
+    if kind==1:
+        at=errno_text(w,at,load(s,16))
+    elif kind!=0:
+        at=message(w,at,load(s,24))
+    if load(s,32)==1:
+        at=message(w,at,13)
+    if at>length(o):
+        return SHORT
+    fill_range(o,0,64,0)
+    put(o,0,RESPONSE)
+    put(o,8,choose(load(s,32)==1,2,kind))
+    put(o,16,choose(load(s,32)==1,0,load(s,16)))
+    put(o,24,load(s,48))
+    put(o,32,load(s,64))
+    put(o,40,load(s,72))
+    put(o,48,at-64)
+    put(o,56,load(s,40))
+    copy_range(o,w,64,64,at-64)
+    return at
