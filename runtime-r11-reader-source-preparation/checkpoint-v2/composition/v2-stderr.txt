@@ -1,0 +1,164 @@
+test_first_business_exception_survives_both_foreign_alias_refusals (__main__.ComposedBindings.test_first_business_exception_survives_both_foreign_alias_refusals) ... ERROR
+test_foreign_batch_alias_refuses_without_overwriting_it_or_public_owned_aliases (__main__.ComposedBindings.test_foreign_batch_alias_refuses_without_overwriting_it_or_public_owned_aliases) ... FAIL
+test_foreign_public_alias_refuses_without_overwriting_it_or_batch_owned_aliases (__main__.ComposedBindings.test_foreign_public_alias_refuses_without_overwriting_it_or_batch_owned_aliases) ... FAIL
+test_original_admission_and_repeated_batch_receipt_preserve_both_owners (__main__.ComposedBindings.test_original_admission_and_repeated_batch_receipt_preserve_both_owners) ... ERROR
+test_prepare_enters_in_dispatcher_order_and_requires_outputs_without_batch_files (__main__.ComposedBindings.test_prepare_enters_in_dispatcher_order_and_requires_outputs_without_batch_files) ... ERROR
+test_selected_qualification_and_whole_original_export_satisfy_both_output_guards (__main__.ComposedBindings.test_selected_qualification_and_whole_original_export_satisfy_both_output_guards) ... ERROR
+test_selected_qualification_failure_does_not_promote_execution_or_mask_first_error (__main__.ComposedBindings.test_selected_qualification_failure_does_not_promote_execution_or_mask_first_error) ... ERROR
+
+======================================================================
+ERROR: test_first_business_exception_survives_both_foreign_alias_refusals (__main__.ComposedBindings.test_first_business_exception_survives_both_foreign_alias_refusals)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/alex/HeptaRuntimeTasks/hia-r11-reader-composition-source-a0c846c577cc-v2/runtime-batch-public-composition-controls-v1/test_composed_bindings.py", line 193, in test_first_business_exception_survives_both_foreign_alias_refusals
+    _consumer,first,second=self.enter(stack)
+                           ~~~~~~~~~~^^^^^^^
+  File "/home/alex/HeptaRuntimeTasks/hia-r11-reader-composition-source-a0c846c577cc-v2/runtime-batch-public-composition-controls-v1/test_composed_bindings.py", line 115, in enter
+    first=stack.enter_context(original.Binding(self.pipeline,consumer,self.arguments(phase)))
+  File "/usr/lib/python3.14/contextlib.py", line 530, in enter_context
+    result = _enter(cm)
+  File "/home/alex/HeptaRuntimeTasks/hia-r11-reader-composition-source-a0c846c577cc-v2/runtime-r9-public-pipeline-product-v1/after/hia_native_view_public_original_profile.py", line 221, in __enter__
+    self._owner(complete=True)
+    ~~~~~~~~~~~^^^^^^^^^^^^^^^
+  File "/home/alex/HeptaRuntimeTasks/hia-r11-reader-composition-source-a0c846c577cc-v2/runtime-r9-public-pipeline-product-v1/after/hia_native_view_public_original_profile.py", line 115, in _owner
+    codes = self.codes if self.codes is not None else functions(raw, module.__file__)
+                                                      ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/alex/HeptaRuntimeTasks/hia-r11-reader-composition-source-a0c846c577cc-v2/runtime-r9-public-pipeline-product-v1/after/hia_native_view_public_original_profile.py", line 47, in functions
+    require(child.co_name not in result, "duplicate original top-level function")
+    ~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/alex/HeptaRuntimeTasks/hia-r11-reader-composition-source-a0c846c577cc-v2/runtime-r9-public-pipeline-product-v1/after/hia_native_view_public_original_profile.py", line 35, in require
+    raise ValueError("view public original profile: " + message)
+ValueError: view public original profile: duplicate original top-level function
+
+======================================================================
+ERROR: test_original_admission_and_repeated_batch_receipt_preserve_both_owners (__main__.ComposedBindings.test_original_admission_and_repeated_batch_receipt_preserve_both_owners)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/alex/HeptaRuntimeTasks/hia-r11-reader-composition-source-a0c846c577cc-v2/runtime-batch-public-composition-controls-v1/test_composed_bindings.py", line 171, in test_original_admission_and_repeated_batch_receipt_preserve_both_owners
+    seal_sha,part=self.export_both()
+                  ~~~~~~~~~~~~~~~~^^
+  File "/home/alex/HeptaRuntimeTasks/hia-r11-reader-composition-source-a0c846c577cc-v2/runtime-batch-public-composition-controls-v1/test_composed_bindings.py", line 141, in export_both
+    consumer,first,second=self.enter(stack)
+                          ~~~~~~~~~~^^^^^^^
+  File "/home/alex/HeptaRuntimeTasks/hia-r11-reader-composition-source-a0c846c577cc-v2/runtime-batch-public-composition-controls-v1/test_composed_bindings.py", line 115, in enter
+    first=stack.enter_context(original.Binding(self.pipeline,consumer,self.arguments(phase)))
+  File "/usr/lib/python3.14/contextlib.py", line 530, in enter_context
+    result = _enter(cm)
+  File "/home/alex/HeptaRuntimeTasks/hia-r11-reader-composition-source-a0c846c577cc-v2/runtime-r9-public-pipeline-product-v1/after/hia_native_view_public_original_profile.py", line 221, in __enter__
+    self._owner(complete=True)
+    ~~~~~~~~~~~^^^^^^^^^^^^^^^
+  File "/home/alex/HeptaRuntimeTasks/hia-r11-reader-composition-source-a0c846c577cc-v2/runtime-r9-public-pipeline-product-v1/after/hia_native_view_public_original_profile.py", line 115, in _owner
+    codes = self.codes if self.codes is not None else functions(raw, module.__file__)
+                                                      ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/alex/HeptaRuntimeTasks/hia-r11-reader-composition-source-a0c846c577cc-v2/runtime-r9-public-pipeline-product-v1/after/hia_native_view_public_original_profile.py", line 47, in functions
+    require(child.co_name not in result, "duplicate original top-level function")
+    ~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/alex/HeptaRuntimeTasks/hia-r11-reader-composition-source-a0c846c577cc-v2/runtime-r9-public-pipeline-product-v1/after/hia_native_view_public_original_profile.py", line 35, in require
+    raise ValueError("view public original profile: " + message)
+ValueError: view public original profile: duplicate original top-level function
+
+======================================================================
+ERROR: test_prepare_enters_in_dispatcher_order_and_requires_outputs_without_batch_files (__main__.ComposedBindings.test_prepare_enters_in_dispatcher_order_and_requires_outputs_without_batch_files)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/alex/HeptaRuntimeTasks/hia-r11-reader-composition-source-a0c846c577cc-v2/runtime-batch-public-composition-controls-v1/test_composed_bindings.py", line 160, in test_prepare_enters_in_dispatcher_order_and_requires_outputs_without_batch_files
+    _consumer,first,second=self.enter(stack,'prepare')
+                           ~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "/home/alex/HeptaRuntimeTasks/hia-r11-reader-composition-source-a0c846c577cc-v2/runtime-batch-public-composition-controls-v1/test_composed_bindings.py", line 115, in enter
+    first=stack.enter_context(original.Binding(self.pipeline,consumer,self.arguments(phase)))
+  File "/usr/lib/python3.14/contextlib.py", line 530, in enter_context
+    result = _enter(cm)
+  File "/home/alex/HeptaRuntimeTasks/hia-r11-reader-composition-source-a0c846c577cc-v2/runtime-r9-public-pipeline-product-v1/after/hia_native_view_public_original_profile.py", line 221, in __enter__
+    self._owner(complete=True)
+    ~~~~~~~~~~~^^^^^^^^^^^^^^^
+  File "/home/alex/HeptaRuntimeTasks/hia-r11-reader-composition-source-a0c846c577cc-v2/runtime-r9-public-pipeline-product-v1/after/hia_native_view_public_original_profile.py", line 115, in _owner
+    codes = self.codes if self.codes is not None else functions(raw, module.__file__)
+                                                      ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/alex/HeptaRuntimeTasks/hia-r11-reader-composition-source-a0c846c577cc-v2/runtime-r9-public-pipeline-product-v1/after/hia_native_view_public_original_profile.py", line 47, in functions
+    require(child.co_name not in result, "duplicate original top-level function")
+    ~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/alex/HeptaRuntimeTasks/hia-r11-reader-composition-source-a0c846c577cc-v2/runtime-r9-public-pipeline-product-v1/after/hia_native_view_public_original_profile.py", line 35, in require
+    raise ValueError("view public original profile: " + message)
+ValueError: view public original profile: duplicate original top-level function
+
+======================================================================
+ERROR: test_selected_qualification_and_whole_original_export_satisfy_both_output_guards (__main__.ComposedBindings.test_selected_qualification_and_whole_original_export_satisfy_both_output_guards)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/alex/HeptaRuntimeTasks/hia-r11-reader-composition-source-a0c846c577cc-v2/runtime-batch-public-composition-controls-v1/test_composed_bindings.py", line 168, in test_selected_qualification_and_whole_original_export_satisfy_both_output_guards
+    self.export_both()
+    ~~~~~~~~~~~~~~~~^^
+  File "/home/alex/HeptaRuntimeTasks/hia-r11-reader-composition-source-a0c846c577cc-v2/runtime-batch-public-composition-controls-v1/test_composed_bindings.py", line 141, in export_both
+    consumer,first,second=self.enter(stack)
+                          ~~~~~~~~~~^^^^^^^
+  File "/home/alex/HeptaRuntimeTasks/hia-r11-reader-composition-source-a0c846c577cc-v2/runtime-batch-public-composition-controls-v1/test_composed_bindings.py", line 115, in enter
+    first=stack.enter_context(original.Binding(self.pipeline,consumer,self.arguments(phase)))
+  File "/usr/lib/python3.14/contextlib.py", line 530, in enter_context
+    result = _enter(cm)
+  File "/home/alex/HeptaRuntimeTasks/hia-r11-reader-composition-source-a0c846c577cc-v2/runtime-r9-public-pipeline-product-v1/after/hia_native_view_public_original_profile.py", line 221, in __enter__
+    self._owner(complete=True)
+    ~~~~~~~~~~~^^^^^^^^^^^^^^^
+  File "/home/alex/HeptaRuntimeTasks/hia-r11-reader-composition-source-a0c846c577cc-v2/runtime-r9-public-pipeline-product-v1/after/hia_native_view_public_original_profile.py", line 115, in _owner
+    codes = self.codes if self.codes is not None else functions(raw, module.__file__)
+                                                      ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/alex/HeptaRuntimeTasks/hia-r11-reader-composition-source-a0c846c577cc-v2/runtime-r9-public-pipeline-product-v1/after/hia_native_view_public_original_profile.py", line 47, in functions
+    require(child.co_name not in result, "duplicate original top-level function")
+    ~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/alex/HeptaRuntimeTasks/hia-r11-reader-composition-source-a0c846c577cc-v2/runtime-r9-public-pipeline-product-v1/after/hia_native_view_public_original_profile.py", line 35, in require
+    raise ValueError("view public original profile: " + message)
+ValueError: view public original profile: duplicate original top-level function
+
+======================================================================
+ERROR: test_selected_qualification_failure_does_not_promote_execution_or_mask_first_error (__main__.ComposedBindings.test_selected_qualification_failure_does_not_promote_execution_or_mask_first_error)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/alex/HeptaRuntimeTasks/hia-r11-reader-composition-source-a0c846c577cc-v2/runtime-batch-public-composition-controls-v1/test_composed_bindings.py", line 231, in test_selected_qualification_failure_does_not_promote_execution_or_mask_first_error
+    _consumer,first,second=self.enter(stack)
+                           ~~~~~~~~~~^^^^^^^
+  File "/home/alex/HeptaRuntimeTasks/hia-r11-reader-composition-source-a0c846c577cc-v2/runtime-batch-public-composition-controls-v1/test_composed_bindings.py", line 115, in enter
+    first=stack.enter_context(original.Binding(self.pipeline,consumer,self.arguments(phase)))
+  File "/usr/lib/python3.14/contextlib.py", line 530, in enter_context
+    result = _enter(cm)
+  File "/home/alex/HeptaRuntimeTasks/hia-r11-reader-composition-source-a0c846c577cc-v2/runtime-r9-public-pipeline-product-v1/after/hia_native_view_public_original_profile.py", line 221, in __enter__
+    self._owner(complete=True)
+    ~~~~~~~~~~~^^^^^^^^^^^^^^^
+  File "/home/alex/HeptaRuntimeTasks/hia-r11-reader-composition-source-a0c846c577cc-v2/runtime-r9-public-pipeline-product-v1/after/hia_native_view_public_original_profile.py", line 115, in _owner
+    codes = self.codes if self.codes is not None else functions(raw, module.__file__)
+                                                      ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/alex/HeptaRuntimeTasks/hia-r11-reader-composition-source-a0c846c577cc-v2/runtime-r9-public-pipeline-product-v1/after/hia_native_view_public_original_profile.py", line 47, in functions
+    require(child.co_name not in result, "duplicate original top-level function")
+    ~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/alex/HeptaRuntimeTasks/hia-r11-reader-composition-source-a0c846c577cc-v2/runtime-r9-public-pipeline-product-v1/after/hia_native_view_public_original_profile.py", line 35, in require
+    raise ValueError("view public original profile: " + message)
+ValueError: view public original profile: duplicate original top-level function
+
+======================================================================
+FAIL: test_foreign_batch_alias_refuses_without_overwriting_it_or_public_owned_aliases (__main__.ComposedBindings.test_foreign_batch_alias_refuses_without_overwriting_it_or_public_owned_aliases)
+----------------------------------------------------------------------
+ValueError: view public original profile: duplicate original top-level function
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "/home/alex/HeptaRuntimeTasks/hia-r11-reader-composition-source-a0c846c577cc-v2/runtime-batch-public-composition-controls-v1/test_composed_bindings.py", line 207, in test_foreign_batch_alias_refuses_without_overwriting_it_or_public_owned_aliases
+    with self.assertRaisesRegex(ValueError,'selected batch module ownership'):
+         ~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: "selected batch module ownership" does not match "view public original profile: duplicate original top-level function"
+
+======================================================================
+FAIL: test_foreign_public_alias_refuses_without_overwriting_it_or_batch_owned_aliases (__main__.ComposedBindings.test_foreign_public_alias_refuses_without_overwriting_it_or_batch_owned_aliases)
+----------------------------------------------------------------------
+ValueError: view public original profile: duplicate original top-level function
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "/home/alex/HeptaRuntimeTasks/hia-r11-reader-composition-source-a0c846c577cc-v2/runtime-batch-public-composition-controls-v1/test_composed_bindings.py", line 218, in test_foreign_public_alias_refuses_without_overwriting_it_or_batch_owned_aliases
+    with self.assertRaisesRegex(ValueError,'original shard namespace ownership'):
+         ~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: "original shard namespace ownership" does not match "view public original profile: duplicate original top-level function"
+
+----------------------------------------------------------------------
+Ran 7 tests in 0.284s
+
+FAILED (failures=2, errors=5)
