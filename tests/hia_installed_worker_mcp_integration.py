@@ -80,7 +80,7 @@ def _native_input_helpers():
             raise RuntimeError("native input reader changed during captured read")
     finally:
         os.close(fd)
-    if sha256(raw).hexdigest() != "83a4d6ddcb0e93e40f9473fb6e3d8cdd476b1b927cf979e53a86ab6f40f1e709":
+    if sha256(raw).hexdigest() != "fbf0ca6f0b0029e81179a597ac0b1cfca75735a316d94944a356d0cb33b78383":
         raise RuntimeError("native input reader differs from the reviewed source")
     module = types.ModuleType("hia_installed_worker_native_inputs")
     module.__file__ = str(path)

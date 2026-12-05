@@ -120,6 +120,25 @@ class NativeInputTransportTests(unittest.TestCase):
             self.assertEqual(fixture.captured["files"]["tools/installer.py"]["sha256"],
                              sha256(fixture.author.read_bytes()).hexdigest())
 
+    def test_complete_git_capture_accepts_real_scoped_package_names_without_widening_payloads(self):
+        with self.fixture() as fixture:
+            name = "docs/oracle-metadata/node_modules/@babel/parser/package.json"
+            path = fixture.source / name
+            path.parent.mkdir(parents=True)
+            path.write_bytes(b'{"name":"@babel/parser","fixture_only":true}\n')
+            fixture.git("add", name)
+            tree = fixture.git("write-tree").decode().strip()
+            head = fixture.git("commit-tree", tree, raw=b"tracked scoped package source\n").decode().strip()
+            fixture.git("update-ref", "HEAD", head)
+            captured = subject.capture_committed_source(fixture.source, head)
+            self.assertEqual(captured["file_count"], 3)
+            self.assertEqual(captured["files"][name]["sha256"], sha256(path.read_bytes()).hexdigest())
+            with self.assertRaisesRegex(RuntimeError, "transfer path is not"):
+                subject.relative(name)
+            for invalid in ("/@scope/package", "@scope/../escape", "@scope//package", "@scope/./package"):
+                with self.subTest(invalid=invalid), self.assertRaisesRegex(RuntimeError, "source path is not"):
+                    subject.source_relative(invalid)
+
     def test_same_size_author_change_cannot_hide_behind_git_assume_unchanged(self):
         with self.fixture() as fixture:
             fixture.git("update-index", "--assume-unchanged", "tools/installer.py")

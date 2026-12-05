@@ -65,6 +65,15 @@ def relative(value):
     return value
 
 
+def source_relative(value):
+    """Git sources also include tracked npm @scope directories; payload names do not."""
+    require(type(value) is str and re.fullmatch(r"[A-Za-z0-9_@./-]+", value) is not None
+            and not value.startswith("/")
+            and all(part not in {"", ".", ".."} for part in value.split("/")),
+            "source path is not a normalized relative name")
+    return value
+
+
 def read_regular(path, limit=MAX_FILE, *, allow_empty=False, expected_mode=None):
     """Observe bounded bytes and fresh absolute path bindings, without an atomic snapshot claim."""
     path = Path(path)
@@ -154,7 +163,7 @@ def capture_committed_source(root, expected_head):
             continue
         metadata, raw_name = item.split(b"\t", 1)
         mode, kind, blob = metadata.split(b" ")
-        name = relative(raw_name.decode("ascii"))
+        name = source_relative(raw_name.decode("ascii"))
         require(name not in files and len(files) < MAX_SOURCE_FILES
                 and mode in {b"100644", b"100755"} and kind == b"blob",
                 "complete source must consist of unique tracked ordinary files")
