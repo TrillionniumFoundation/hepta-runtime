@@ -342,13 +342,13 @@ def validate_capture(record, profile, entry, pid):
             "actual unprivileged process is not the independently admitted native entry")
 
 
-def capture(child, entry, profile, deadline):
+def capture(child, entry, profile, deadline, *, rejected=None):
     """Observe the real exec transition, not the initial privileged strace."""
     until = min(deadline, time.monotonic() + 2)
     last_error = None
     while time.monotonic() < until:
         require(child.poll() is None, "native entry ended before actual privilege evidence")
-        descriptor = None
+        descriptor, record = None, None
         try:
             native = process_record(child.pid, executable=True)
             if native["executable"]["path"] != entry["path"]:
@@ -376,6 +376,12 @@ def capture(child, entry, profile, deadline):
         except BaseException:
             if descriptor is not None:
                 os.close(descriptor)
+            if rejected is not None and record is not None:
+                try:
+                    rejected["record"] = record
+                except BaseException:
+                    # Diagnostic storage cannot replace the original rejection.
+                    pass
             raise
     raise RuntimeError("actual native/tracer privilege evidence was not obtained: " + str(last_error))
 

@@ -175,6 +175,8 @@ def admit_execution(directory, *, source, stage, expected_argv, expected_entry,
                     expected_result=None, owner_receipt=None):
     directory = Path(directory).absolute()
     receipt = read_json(directory / "observation.json")
+    require("rejected_privilege_capture" not in receipt,
+            "rejected privilege capture cannot become execution admission")
     argv = receipt.get("argv")
     require(type(expected_argv) is list and bool(expected_argv)
             and all(type(item) is str for item in expected_argv) and Path(expected_argv[0]).is_absolute()
@@ -253,6 +255,54 @@ def admit_execution(directory, *, source, stage, expected_argv, expected_entry,
             "stage": stage, "argv": expected_argv, "whole_stack_native": False}
 
 
+def retain_rejected_capture(row, directory, captured, profile, entry):
+    """Best-effort diagnostic publication, called only after original cleanup.
+
+    This never grants admission, performs another process read, or replaces the
+    original failure if diagnostic construction, serialization or writing fails.
+    """
+    try:
+        row["status"] = "HOLD"
+        evidence = {
+            "schema": "hepta.runtime.rejected-tracer-capture.v1",
+            "status": "REJECTED", "scope": "DIAGNOSTIC_DATA_ONLY",
+            "capture_admitted": False, "execution_authority": False,
+            "terminal_authority": False, "absolute_proof": False,
+            "sample_atomic": False, "process_reads_added": 0,
+            "source": {"observer": row["observer"],
+                       "helper": profile["definition"]["helper"],
+                       "lease": profile["lease"]},
+            "expected_native_entry": entry,
+            "original_error": row.get("error"),
+            "sample": captured["record"],
+        }
+        raw = json.dumps(evidence, sort_keys=True, indent=2) + "\n"
+        path = Path(directory) / "privileges-rejected.json"
+        with path.open("x") as stream:
+            stream.write(raw)
+        row["rejected_privilege_capture"] = {
+            "schema": evidence["schema"], "status": "REJECTED",
+            "scope": "DIAGNOSTIC_DATA_ONLY", "capture_admitted": False,
+            "execution_authority": False, "terminal_authority": False,
+            "absolute_proof": False, "publication_complete": True,
+            "path": str(path), "pin": pin(path),
+        }
+    except BaseException as error:
+        # Even failure to record this diagnostic must leave the original
+        # exception, pidfd closure and process-group cleanup authoritative.
+        try:
+            row["rejected_privilege_capture"] = {
+                "schema": "hepta.runtime.rejected-tracer-capture.v1",
+                "status": "REJECTED", "scope": "DIAGNOSTIC_DATA_ONLY",
+                "capture_admitted": False, "execution_authority": False,
+                "terminal_authority": False, "absolute_proof": False,
+                "publication_complete": False,
+                "diagnostic_error_type": type(error).__name__,
+            }
+        except BaseException:
+            pass
+
+
 def observe(argv, *, directory, source, stage, timeout, result=None, private_required=False):
     directory = Path(directory).absolute()
     directory.mkdir(mode=0o700, parents=False, exist_ok=False)
@@ -287,6 +337,7 @@ def observe(argv, *, directory, source, stage, timeout, result=None, private_req
     child, started, tracer_fd = None, time.monotonic_ns(), None
     deadline = time.monotonic() + timeout
     original_handlers, cleanup_attempted = {}, False
+    rejected_capture = {}
 
     def interrupted(number, frame):
         row["observer_interrupt_signal"] = number
@@ -328,7 +379,8 @@ def observe(argv, *, directory, source, stage, timeout, result=None, private_req
             save()
             try:
                 if profile is not None:
-                    captured, tracer_fd = helper.capture(child, native_entry, profile, deadline)
+                    captured, tracer_fd = helper.capture(
+                        child, native_entry, profile, deadline, rejected=rejected_capture)
                     with (directory / "privileges.json").open("x") as stream:
                         json.dump(captured, stream, sort_keys=True, indent=2)
                         stream.write("\n")
@@ -384,6 +436,8 @@ def observe(argv, *, directory, source, stage, timeout, result=None, private_req
                 except Exception as exc:
                     row.setdefault("evidence_errors", {})[name] = str(exc)
                     row["status"] = "HOLD"
+        if rejected_capture:
+            retain_rejected_capture(row, directory, rejected_capture, profile, native_entry)
         save()
     require(row["status"] == "OBSERVED_NATIVE_EXECUTION_PASS", "native execution evidence remains incomplete")
     return row

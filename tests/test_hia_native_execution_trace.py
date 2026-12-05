@@ -560,5 +560,279 @@ class PrivateObserverProfileControls(unittest.TestCase):
             self.assertFalse((output / "execution.trace").exists())
 
 
+class RejectedCaptureDataControls(unittest.TestCase):
+    """Failure-observation controls using records and mocked effects only."""
+
+    process = staticmethod(PrivateObserverProfileControls.process)
+    fixture = PrivateObserverProfileControls.fixture
+
+    def setUp(self):
+        from copy import deepcopy
+        from unittest import mock
+        self.copy, self.mock = deepcopy, mock
+        self.helper = observer.privilege_helper()
+        for name in ("prepare", "set_capability", "revoke"):
+            guard = mock.patch.object(self.helper, name,
+                side_effect=AssertionError("data-only control cannot grant privileges"))
+            guard.start()
+            self.addCleanup(guard.stop)
+        guard = mock.patch.object(subprocess, "Popen",
+            side_effect=AssertionError("data-only control cannot start a process"))
+        guard.start()
+        self.addCleanup(guard.stop)
+
+    def capture_environment(self, data, *, fail_process=None, late_ticks=False):
+        from contextlib import ExitStack, contextmanager
+        from types import SimpleNamespace
+
+        @contextmanager
+        def environment():
+            events = []
+            child = SimpleNamespace(pid=302, poll=lambda: None)
+            def process(pid, *, executable=False):
+                events.append(("process", pid, executable))
+                if pid == fail_process:
+                    raise RuntimeError("synthetic pre-record refusal")
+                who = {302: "native", 304: "tracer", 301: "caller"}[pid]
+                return self.copy(data["record"][who])
+            def proc(path):
+                if str(path) == "/proc/sys/kernel/random/boot_id":
+                    return data["record"]["boot_id"]
+                self.assertEqual(str(path), "/proc/304/stat")
+                value = data["record"]["tracer"]["stat_before"]
+                return value.removesuffix("12345") + "12346" if late_ticks else value
+            with ExitStack() as stack:
+                for context in (
+                    self.mock.patch.object(self.helper, "process_record", side_effect=process),
+                    self.mock.patch.object(self.helper, "proc_text", side_effect=proc),
+                    self.mock.patch.object(self.helper.os, "getpid", return_value=301),
+                    self.mock.patch.object(self.helper.os, "pidfd_open",
+                        side_effect=lambda pid, flags: events.append(("pidfd", pid, flags)) or 700),
+                    self.mock.patch.object(self.helper.os, "close",
+                        side_effect=lambda fd: events.append(("close", fd))),
+                    self.mock.patch.object(self.helper.time, "monotonic", return_value=100.0),
+                    self.mock.patch.object(self.helper.time, "sleep",
+                        side_effect=AssertionError("this data control permits no retry")),
+                ):
+                    stack.enter_context(context)
+                yield child, events
+        return environment()
+
+    def test_original_guard_rejection_retains_the_complete_unmodified_record(self):
+        base = self.fixture()
+        for who, old, new in (
+            ("native", "NoNewPrivs:\t1", "NoNewPrivs:\t0"),
+            ("native", "CapEff:\t0000000000000000", "CapEff:\t0000000000080000"),
+            ("tracer", "Uid:\t1001\t1001\t1001\t1001", "Uid:\t1002\t1002\t1002\t1002"),
+            ("tracer", "CapPrm:\t0000000000080000", "CapPrm:\t0000000000000000"),
+        ):
+            data = self.copy(base)
+            data["record"][who]["status"] = data["record"][who]["status"].replace(old, new)
+            rejected = {}
+            with self.subTest(who=who, field=old), self.capture_environment(data) as (child, events):
+                with self.assertRaisesRegex(RuntimeError, "actual native/tracer UID, capability"):
+                    self.helper.capture(child, data["entry"], data["profile"], 1000, rejected=rejected)
+            self.assertEqual(rejected, {"record": data["record"]})
+            self.assertEqual([event for event in events if event[0] == "close"], [("close", 700)])
+            self.assertEqual([event[1] for event in events if event[0] == "process"], [302, 304, 301])
+
+    def test_success_and_the_legacy_signature_do_not_create_rejected_evidence(self):
+        data = self.fixture()
+        for enabled in (False, True):
+            rejected = {}
+            with self.subTest(enabled=enabled), self.capture_environment(data) as (child, events):
+                kwargs = {"rejected": rejected} if enabled else {}
+                actual, descriptor = self.helper.capture(child, data["entry"], data["profile"], 1000, **kwargs)
+                self.assertEqual(actual, data["record"])
+                self.assertEqual(descriptor, 700)
+                self.assertFalse(any(event[0] == "close" for event in events))
+            self.assertEqual(rejected, {})
+
+    def test_failure_before_a_complete_record_does_not_invent_evidence(self):
+        data = self.fixture()
+        for pid in (302, 304, 301):
+            rejected = {}
+            with self.subTest(pid=pid), self.capture_environment(data, fail_process=pid) as (child, events):
+                with self.assertRaisesRegex(RuntimeError, "synthetic pre-record refusal"):
+                    self.helper.capture(child, data["entry"], data["profile"], 1000, rejected=rejected)
+            self.assertEqual(rejected, {})
+            expected = [] if pid == 302 else [("close", 700)]
+            self.assertEqual([event for event in events if event[0] == "close"], expected)
+
+    def test_a_prior_oserror_sample_is_not_reused_after_an_incomplete_attempt(self):
+        data, rejected = self.fixture(), {}
+        with self.capture_environment(data) as (child, events):
+            real_process = self.helper.process_record.side_effect
+            native_calls = 0
+            def process(pid, *, executable=False):
+                nonlocal native_calls
+                if pid == 302:
+                    native_calls += 1
+                    if native_calls == 2:
+                        raise RuntimeError("second attempt stopped before record assembly")
+                return real_process(pid, executable=executable)
+            def proc(path):
+                if str(path) == "/proc/sys/kernel/random/boot_id":
+                    return data["record"]["boot_id"]
+                self.assertEqual(str(path), "/proc/304/stat")
+                raise OSError("synthetic original post-sample procfs error")
+            with self.mock.patch.object(self.helper, "process_record", side_effect=process), \
+                 self.mock.patch.object(self.helper, "proc_text", side_effect=proc), \
+                 self.mock.patch.object(self.helper.time, "sleep") as delay:
+                with self.assertRaisesRegex(RuntimeError, "second attempt stopped"):
+                    self.helper.capture(child, data["entry"], data["profile"], 1000, rejected=rejected)
+                delay.assert_called_once_with(0.002)
+            self.assertEqual(native_calls, 2)
+            self.assertEqual(rejected, {})
+            self.assertEqual([event for event in events if event[0] == "close"], [("close", 700)])
+
+    def test_post_pidfd_identity_refusal_keeps_a_sample_without_admission(self):
+        data, rejected = self.fixture(), {}
+        with self.capture_environment(data, late_ticks=True) as (child, events):
+            with self.assertRaisesRegex(RuntimeError, "attached tracer identity changed"):
+                self.helper.capture(child, data["entry"], data["profile"], 1000, rejected=rejected)
+        self.assertEqual(rejected, {"record": data["record"]})
+        self.assertEqual([event for event in events if event[0] == "close"], [("close", 700)])
+
+    def test_rejected_slot_error_cannot_mask_the_original_error_or_skip_close(self):
+        data = self.fixture()
+        data["record"]["native"]["status"] = data["record"]["native"]["status"].replace(
+            "NoNewPrivs:\t1", "NoNewPrivs:\t0")
+        with self.capture_environment(data) as (child, events):
+            class BrokenSlot(dict):
+                def __setitem__(slot, name, value):
+                    events.append(("slot_write", name, events[-1] == ("close", 700)))
+                    raise MemoryError("synthetic rejected-slot error")
+            with self.assertRaisesRegex(RuntimeError, "actual native/tracer UID, capability"):
+                self.helper.capture(child, data["entry"], data["profile"], 1000, rejected=BrokenSlot())
+            self.assertEqual(events[-2:], [("close", 700), ("slot_write", "record", True)])
+
+    def test_complete_diagnostic_records_source_and_raw_sample_without_authority(self):
+        data = self.fixture()
+        row = {"status": "HOLD", "observer": data["source"],
+               "error": {"type": "RuntimeError", "message": "original refusal"}}
+        before = self.copy(data)
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            observer.retain_rejected_capture(row, root, {"record": data["record"]},
+                                             data["profile"], data["entry"])
+            actual = observer.read_json(root / "privileges-rejected.json")
+            self.assertEqual(actual["sample"], data["record"])
+            self.assertEqual(actual["expected_native_entry"], data["entry"])
+            self.assertEqual(actual["source"], {"observer": data["source"],
+                "helper": data["profile"]["definition"]["helper"], "lease": data["profile"]["lease"]})
+            self.assertEqual(actual["original_error"], row["error"])
+            self.assertEqual(actual["process_reads_added"], 0)
+            self.assertFalse(actual["sample_atomic"])
+            for item in (actual, row["rejected_privilege_capture"]):
+                self.assertEqual(item["status"], "REJECTED")
+                self.assertEqual(item["scope"], "DIAGNOSTIC_DATA_ONLY")
+                for key in ("capture_admitted", "execution_authority", "terminal_authority", "absolute_proof"):
+                    self.assertIs(item[key], False)
+            self.assertTrue(row["rejected_privilege_capture"]["publication_complete"])
+            self.assertEqual(row["rejected_privilege_capture"]["pin"],
+                             observer.pin(root / "privileges-rejected.json"))
+            self.assertFalse((root / "privileges.json").exists())
+        self.assertEqual(data, before)
+        self.assertEqual(row["status"], "HOLD")
+
+    def test_diagnostic_serialization_write_and_pin_errors_keep_original_failure(self):
+        data = self.fixture()
+        for target in ("serialization", "write", "pin"):
+            row = {"status": "HOLD", "observer": data["source"],
+                   "error": {"type": "RuntimeError", "message": "original refusal"}}
+            error_before = self.copy(row["error"])
+            with self.subTest(target=target), tempfile.TemporaryDirectory() as temporary:
+                if target == "serialization":
+                    guard = self.mock.patch.object(observer.json, "dumps", side_effect=TypeError("synthetic serialization"))
+                elif target == "write":
+                    guard = self.mock.patch.object(Path, "open", side_effect=OSError("synthetic publication error"))
+                else:
+                    guard = self.mock.patch.object(observer, "pin", side_effect=RuntimeError("synthetic pin refusal"))
+                with guard:
+                    observer.retain_rejected_capture(row, Path(temporary), {"record": data["record"]},
+                                                     data["profile"], data["entry"])
+            self.assertEqual(row["error"], error_before)
+            self.assertEqual(row["status"], "HOLD")
+            evidence = row["rejected_privilege_capture"]
+            self.assertEqual(evidence["status"], "REJECTED")
+            self.assertFalse(evidence["publication_complete"])
+            self.assertFalse(evidence["capture_admitted"])
+            self.assertIn("diagnostic_error_type", evidence)
+
+    def test_rejected_receipt_is_refused_even_if_its_status_is_changed_to_pass(self):
+        for value in ({}, None, {"status": "REJECTED", "publication_complete": True}):
+            row = {"status": "OBSERVED_NATIVE_EXECUTION_PASS", "rejected_privilege_capture": value}
+            with self.subTest(value=value), self.mock.patch.object(observer, "read_json", return_value=row):
+                with self.assertRaisesRegex(RuntimeError, "rejected privilege capture cannot become"):
+                    observer.admit_execution("/__hia_data_only__/not-executed", source="1" * 40, stage="cold",
+                        expected_argv=["/__hia_data_only__/entry"],
+                        expected_entry={"bytes": 64, "sha256": "2" * 64})
+
+    def test_observer_publishes_rejection_only_after_original_cleanup_even_if_json_fails(self):
+        from types import SimpleNamespace
+        data = self.fixture()
+        original_dump, original_retain = json.dumps, observer.retain_rejected_capture
+        for serialization_failure in (False, True):
+            events, original_error = [], RuntimeError("original capture rejection")
+            child = SimpleNamespace(pid=302, returncode=None)
+            child.poll = lambda: child.returncode
+            def wait(timeout=None):
+                events.append(("wait", child.returncode))
+                return child.returncode
+            child.wait = wait
+            def started(*args, **kwargs):
+                events.append(("spawn_mock_only",))
+                return child
+            def failed_capture(actual_child, entry, profile, deadline, *, rejected=None):
+                self.assertIs(actual_child, child)
+                rejected["record"] = self.copy(data["record"])
+                events.append(("capture_rejected",))
+                raise original_error
+            def kill(pid, sig):
+                self.assertEqual(pid, 302)
+                events.append(("signal_mock_only", sig))
+                child.returncode = -int(sig)
+            def publication(*args):
+                self.assertTrue(any(event[0] == "wait" for event in events))
+                self.assertEqual(child.returncode, -15)
+                events.append(("diagnostic_publication",))
+                return original_retain(*args)
+            def dumps(value, *args, **kwargs):
+                if serialization_failure and isinstance(value, dict) and value.get("schema") == "hepta.runtime.rejected-tracer-capture.v1":
+                    raise TypeError("synthetic rejected-diagnostic serialization")
+                return original_dump(value, *args, **kwargs)
+            with self.subTest(serialization_failure=serialization_failure), tempfile.TemporaryDirectory() as temporary:
+                root = Path(temporary)
+                entry = root / "nonexecutable-data"
+                # Existing header-only data shape; Popen and all signal effects
+                # are mocked. This does not construct or execute a native image.
+                entry.write_bytes(b"\x7fELF\x02" + b"\0" * 59)
+                output = root / "observation"
+                with self.mock.patch.object(observer, "private_tracer", return_value=data["profile"]), \
+                     self.mock.patch.object(observer, "privilege_helper", return_value=self.helper), \
+                     self.mock.patch.object(self.helper, "require_native_entry", return_value=data["entry"]), \
+                     self.mock.patch.object(self.helper, "capture", side_effect=failed_capture), \
+                     self.mock.patch.object(observer.subprocess, "Popen", side_effect=started), \
+                     self.mock.patch.object(observer.os, "killpg", side_effect=kill), \
+                     self.mock.patch.object(observer.signal, "signal", return_value=observer.signal.SIG_DFL), \
+                     self.mock.patch.object(observer, "retain_rejected_capture", side_effect=publication), \
+                     self.mock.patch.object(observer.json, "dumps", side_effect=dumps):
+                    with self.assertRaises(RuntimeError) as raised:
+                        observer.observe([str(entry)], directory=output, source="1" * 40,
+                                         stage="cold", timeout=360, private_required=True)
+                    self.assertIs(raised.exception, original_error)
+                row = observer.read_json(output / "observation.json")
+                self.assertEqual(row["error"], {"type": "RuntimeError", "message": "original capture rejection"})
+                self.assertEqual(row["status"], "HOLD")
+                self.assertEqual(row["observer_termination_requests"], ["SIGTERM"])
+                self.assertEqual(row["returncode"], -15)
+                self.assertTrue(row["observed_entry_process_terminal"])
+                self.assertFalse(row["tracer_terminal_observed"])
+                self.assertEqual(row["rejected_privilege_capture"]["publication_complete"], not serialization_failure)
+                self.assertFalse((output / "privileges.json").exists())
+                self.assertEqual(events[-1], ("diagnostic_publication",))
+
+
 if __name__ == "__main__":
     unittest.main()

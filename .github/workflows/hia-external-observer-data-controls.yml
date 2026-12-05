@@ -1,15 +1,15 @@
-name: HIA external observer data and retained fixture controls
+name: HIA rejected capture data and retained fixture controls
 
 on:
   push:
-    branches: ['review/hia-observer-data-controls-20261204-b97a4df5']
+    branches: ['review/hia-observer-rejected-capture-controls-20261205-b97a4df5']
   workflow_dispatch:
 
 permissions:
   contents: read
 
 concurrency:
-  group: hia-observer-data-controls-${{ github.ref }}
+  group: hia-observer-rejected-data-controls-${{ github.ref }}
   cancel-in-progress: false
 
 env:
@@ -43,7 +43,7 @@ jobs:
           output = Path(os.environ["RUNNER_TEMP"]) / "hia-observer-source-controls"
           assert subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip() == os.environ["EXPECTED_HEAD"]
           assert not subprocess.check_output(["git", "status", "--porcelain", "--untracked-files=no"], text=True)
-          expected = {"tests/hia_native_execution_trace.py":{"bytes":22247,"sha256":"8cc000f38f09689b9ea4e1ea23781eeb4fd5f2bf51ad0382288acb85eb7d2b27","git_blob":"8638f133a72c2b267742d5cf0f6cd57a01fb4fc6","mode":420},"tests/test_hia_native_execution_trace.py":{"bytes":31844,"sha256":"6881ae877d5568703761cc4771d9456b80b3fc11c01c63dc1b7fb36ca8161574","git_blob":"edd5b42199b34ed5b5f2eb1ae34582bb6ce62b81","mode":420},"tests/fixtures/hia_native_trace_privileges.py":{"bytes":20975,"sha256":"36beb591d5fb93425656d5ed58e6591ae54f1ecb6b35eb2994596860fcdb0b9a","git_blob":"812c4c03f7ff33088c0c89d6475cfd8e3cb3caa9","mode":420}}
+          expected = {"tests/hia_native_execution_trace.py":{"bytes":24884,"sha256":"0860802c5b7635e2a93d2b7531868b2709ab2dea7605d16ffdcb8c5572b1cb18","git_blob":"c6309ebce22b85a1d2cb736a41b1d88ff3ebc64c","mode":420},"tests/test_hia_native_execution_trace.py":{"bytes":48967,"sha256":"02f522115f6834491313771769741a84654af3239e98d76c37e7ed268445dd53","git_blob":"1cde76abc52295f5d62f9ae5206734f8bc6ed655","mode":420},"tests/fixtures/hia_native_trace_privileges.py":{"bytes":21279,"sha256":"6d8d73ea5502d15abd39d33e3f227ea649621995381ae523a56b677af8c12ba0","git_blob":"fa65b2ec69ddf234df4ba5fc39a1422eed784308","mode":420}}
           observed = {}
           for name, pin in expected.items():
               path = root / name
@@ -58,10 +58,25 @@ jobs:
           tests = (root / "tests/test_hia_native_execution_trace.py").read_bytes()
           assert hashlib.sha256(tests[:14676]).hexdigest() == "56b81097892c551ec7e27e6f813c420c4b7231926f7eef4efb3930b525e75b6a"
           assert b"class ActualUndumpableObserverControls" not in tests
+          marker = b"class RejectedCaptureDataControls("
+          assert tests.count(marker) == 1
+          original_main = b'if __name__ == "__main__":\n    unittest.main()\n'
+          assert tests.endswith(original_main)
+          original_tests = tests.partition(marker)[0] + original_main
+          assert len(original_tests) == 31844 and hashlib.sha256(original_tests).hexdigest() == "6881ae877d5568703761cc4771d9456b80b3fc11c01c63dc1b7fb36ca8161574"
+          classes = {node.name: sum(isinstance(item, ast.FunctionDef) and item.name.startswith("test_")
+                                   for item in node.body)
+                     for node in ast.parse(tests).body if isinstance(node, ast.ClassDef)}
+          assert classes == {"TraceReadbackTests": 7, "ActualExternalObserverControls": 3,
+                             "PrivateObserverProfileControls": 10, "RejectedCaptureDataControls": 10}
           report = {"schema": "hepta.audit.external-observer-source-custody.v1",
                     "source_head": os.environ["EXPECTED_HEAD"], "source_files": observed,
                     "original_controls_prefix_bytes": 14676, "original_control_count": 10,
-                    "new_data_control_count": 10, "new_c_author": False, "capability_setup": False,
+                    "retained_private_data_control_count": 10,
+                    "new_rejected_capture_data_control_count": 10, "total_control_count": 30,
+                    "complete_retained_tests_bytes": 31844,
+                    "complete_retained_tests_sha256": hashlib.sha256(original_tests).hexdigest(),
+                    "new_c_author": False, "capability_setup": False,
                     "qualified_scope": "EXTERNAL_OBSERVER_SOURCE_AND_ORIGINAL_FIXTURES_ONLY",
                     "current_native_qualified": False, "private_tracer_qualified": False}
           (output / "source-custody.json").write_text(json.dumps(report, sort_keys=True, indent=2) + "\n")
@@ -94,7 +109,7 @@ jobs:
           TMPDIR: ${{ runner.temp }}/hia-observer-source-controls/tmp
         run: |
           set -euo pipefail
-          python -I -B tests/test_hia_native_execution_trace.py TraceReadbackTests PrivateObserverProfileControls -v 2>&1 | tee "$RUNNER_TEMP/hia-observer-source-controls/data-controls.log"
+          python -I -B tests/test_hia_native_execution_trace.py TraceReadbackTests PrivateObserverProfileControls RejectedCaptureDataControls -v 2>&1 | tee "$RUNNER_TEMP/hia-observer-source-controls/data-controls.log"
       - name: Run the exact unchanged existing ordinary observer fixtures
         id: original_controls
         if: ${{ !cancelled() && steps.custody.outcome == 'success' && steps.tools.outcome == 'success' }}
@@ -121,7 +136,7 @@ jobs:
           output.mkdir(mode=0o700, exist_ok=True)
           outcomes = {name: os.environ[name + "_OUTCOME"] for name in ("CUSTODY", "TOOLS", "DATA", "ORIGINAL")}
           receipts = {}
-          for filename, expected_count in (("data-controls.log", 17), ("original-controls.log", 3)):
+          for filename, expected_count in (("data-controls.log", 27), ("original-controls.log", 3)):
               path = output / filename
               if path.is_file():
                   raw = path.read_bytes()
@@ -138,7 +153,10 @@ jobs:
                     "new_c_author": False, "capability_setup": False,
                     "new_private_tracer_execution": False, "new_undumpable_case_execution": False,
                     "complete_native_cold_executed": False, "current_native_qualified": False,
-                    "private_tracer_qualified": False, "absolute_proof": False}
+                    "private_tracer_qualified": False, "absolute_proof": False,
+                    "retained_control_count": 20, "new_rejected_capture_data_control_count": 10,
+                    "total_control_count": 30, "tracer_terminal_gap_closed": False,
+                    "original_771e_status": "HOLD"}
           (output / "report.json").write_text(json.dumps(report, sort_keys=True, indent=2) + "\n")
           print(json.dumps(report, sort_keys=True))
           raise SystemExit(0 if passed else 1)
