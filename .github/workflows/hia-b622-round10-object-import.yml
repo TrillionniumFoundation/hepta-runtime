@@ -1,0 +1,78 @@
+name: Preserve original B622 round 10 objects
+on:
+  push:
+    branches: ['work/hia-round10-object-import-20261205-43c846']
+permissions:
+  contents: read
+concurrency:
+  group: hia-round10-object-import-20261205-43c846
+  cancel-in-progress: false
+jobs:
+  preserve:
+    if: github.repository == 'TrillionniumFoundation/hepta-runtime' && github.ref == 'refs/heads/work/hia-round10-object-import-20261205-43c846' && !github.event.deleted
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    permissions:
+      contents: write
+    steps:
+      - name: Read the fixed two-commit transport
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 1
+          sparse-checkout: |
+            .github/hia-object-transfer
+          persist-credentials: true
+      - name: Verify original objects and advance the existing staging ref
+        shell: bash
+        run: |
+          set -euo pipefail
+          bundle=.github/hia-object-transfer/5c0ff5f2-from-a4e.bundle
+          head=5c0ff5f20c06d91159c01858792a735facf84961
+          tree=88d9b5e59af5e7c04c8d25a6803b947dab011a40
+          base=a4e34d12abb864d9b3bb844416de21b74e7fcb97
+          staging=refs/heads/work/hia-round10-object-staging-5c0ff5f2-43c846
+          printf '%s  %s\n' 6d7bb92fd71c121a271a286f1dc71f1536542fadef995ceb3e475ee80d3038be "$bundle" | sha256sum -c -
+          test "$(wc -c < "$bundle")" -eq 49567
+          git -c gc.auto=0 fetch --no-tags --filter=blob:none origin "$base"
+          git bundle verify "$bundle"
+          test "$(git bundle list-heads "$bundle")" = "$head HEAD"
+          git -c gc.auto=0 fetch --no-tags "$bundle" HEAD:refs/heads/verified-round10-import
+          test "$(git rev-parse refs/heads/verified-round10-import)" = "$head"
+          test "$(git rev-parse "$head^{tree}")" = "$tree"
+          git merge-base --is-ancestor "$base" "$head"
+          test "$(git rev-list --count "$head" --not "$base")" -eq 2
+          git diff --quiet "$base" "$head" -- .github/workflows
+          observed="$(git ls-remote --heads origin "$staging" | cut -f1)"
+          if test "$observed" = "$base"; then
+            git push --porcelain --force-with-lease="$staging:$base" origin "$head:$staging"
+          else
+            test "$observed" = "$head"
+          fi
+          test "$(git ls-remote --heads origin "$staging" | cut -f1)" = "$head"
+          printf '%s\n' 'Original round 10 objects preserved; product refs unchanged.'
+      - name: Remove these two exact transport refs after product ancestry is confirmed
+        shell: bash
+        run: |
+          set -euo pipefail
+          head=5c0ff5f20c06d91159c01858792a735facf84961
+          target=refs/heads/codex/hia-native-b622-continuation-runtime
+          staging=refs/heads/work/hia-round10-object-staging-5c0ff5f2-43c846
+          for attempt in $(seq 1 24); do
+            observed="$(git ls-remote --heads origin "$target" | cut -f1)"
+            test -n "$observed"
+            git -c gc.auto=0 fetch --no-tags --filter=blob:none origin "$observed"
+            if git merge-base --is-ancestor "$head" "$observed"; then
+              test "$(git ls-remote --heads origin "$target" | cut -f1)" = "$observed"
+              test "$(git ls-remote --heads origin "$staging" | cut -f1)" = "$head"
+              test "$(git ls-remote --heads origin "$GITHUB_REF" | cut -f1)" = "$GITHUB_SHA"
+              git push --porcelain --atomic \
+                --force-with-lease="$staging:$head" \
+                --force-with-lease="$GITHUB_REF:$GITHUB_SHA" \
+                origin ":$staging" ":$GITHUB_REF"
+              printf '%s\n' 'Both exact transport refs removed after product ancestry verification.'
+              exit 0
+            fi
+            sleep 5
+          done
+          printf '%s\n' 'Product ancestry is not yet confirmed; transport refs retained.'
