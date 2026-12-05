@@ -1,0 +1,210 @@
+{
+  "schema": "hepta.runtime.regular-workflow46.request.v1",
+  "source_handoff": {
+    "bytes": 777489,
+    "sha256": "3bda59cf16c2a143ffd64fab385b8e41f90dcec497520914745790631696b480",
+    "git_blob": "5bc64ac6f481a548b3ed306da609ffcd5fe78a8f"
+  },
+  "source_parent": "0749e0d0cfa4f18b9059df7c3c844741127339b3",
+  "action": {
+    "host": "pocket4",
+    "executable": "/usr/bin/python3",
+    "args": [
+      "-I",
+      "-B",
+      "-c",
+      "from pathlib import Path\nimport hashlib,json,os,sys\npath=Path(sys.argv[1]);raw=path.read_bytes()\nassert len(raw)==707696 and hashlib.sha256(raw).hexdigest()==\"6ffc2104eaaeb0842cb844ec0834086387cd1c960cf5c92a84cbf282f2d9b39a\"\ndata=json.loads(raw)\nassert data[\"schema\"]==\"hepta.runtime.complete-text-input-bundle.v1\" and len(data[\"files\"])==23\nroot=Path(sys.argv[2])\nassert root.is_absolute() and not root.exists() and root.parent.resolve(strict=True)==root.parent\nos.umask(0o022)\nroot.mkdir(mode=0o755)\nfor name,text in data[\"files\"].items():\n parts=name.split(\"/\")\n assert name and not name.startswith(\"/\") and all(p not in (\"\",\".\",\"..\") for p in parts)\n target=root.joinpath(*parts);target.parent.mkdir(mode=0o755,parents=True,exist_ok=True)\n raw=text.encode()\n fd=os.open(target,os.O_CREAT|os.O_EXCL|os.O_WRONLY|os.O_NOFOLLOW,0o644)\n with os.fdopen(fd,\"wb\") as stream:\n  assert stream.write(raw)==len(raw);stream.flush();os.fsync(stream.fileno())\n assert target.read_bytes()==raw and (target.stat().st_mode&0o777)==0o644\nmanifest=json.loads((root/\"manifest.json\").read_bytes())\nassert len(manifest[\"source\"])==21\nfor name,pin in manifest[\"source\"].items():\n raw=(root/\"source\"/name).read_bytes()\n assert len(raw)==pin[\"bytes\"] and hashlib.sha256(raw).hexdigest()==pin[\"sha256\"]\n assert hashlib.sha1(b\"blob \"+str(len(raw)).encode()+b\"\\0\"+raw).hexdigest()==pin[\"git_blob\"]\ncode=(root/\"run_workflow_controls.py\").read_bytes()\nassert hashlib.sha256(code).hexdigest()==\"67fc9948919e0f46afe69f199f2a571970fd33f969d2ce829cdede85ed24dac7\"\nos.execv(sys.executable,[sys.executable,\"-I\",\"-B\",str(root/\"run_workflow_controls.py\")])\n",
+      "/home/alex/HeptaRuntimeTasks/hia-r13-regular-workflow-controls-a0c846c577cc-v1.input.json",
+      "/home/alex/HeptaRuntimeTasks/hia-r13-regular-workflow-controls-a0c846c577cc-v1"
+    ],
+    "cwd": "/home/alex/HeptaRuntimeTasks",
+    "timeout_seconds": 420,
+    "idempotency_key": "hia-r13-regular-workflow46-a0c846c577cc-v1"
+  },
+  "bundle": {
+    "bytes": 707696,
+    "sha256": "6ffc2104eaaeb0842cb844ec0834086387cd1c960cf5c92a84cbf282f2d9b39a",
+    "git_blob": "34fb95783be9c89047df741772072ddc064d6eae"
+  },
+  "controller": {
+    "bytes": 9883,
+    "sha256": "67fc9948919e0f46afe69f199f2a571970fd33f969d2ce829cdede85ed24dac7",
+    "git_blob": "0f0895b7c646416746fccdff064f78c8c5e93d6f"
+  },
+  "manifest": {
+    "schema": "hepta.runtime.regular-real-os.workflow-controls-input.v1",
+    "parent_commit": "0749e0d0cfa4f18b9059df7c3c844741127339b3",
+    "source": {
+      ".github/scripts/test_hia_current_native_ci.py": {
+        "bytes": 15833,
+        "sha256": "e74d9b38de5da2f4ea097b869a9e3522faf62ef91e1283a95ec1170b75d6d248",
+        "git_blob": "dd838aa6e27b785a5636b18f1cb4306d6e88b6c9"
+      },
+      ".github/scripts/hia_current_native_summary.py": {
+        "bytes": 6349,
+        "sha256": "5ef2a71eb3271aa7c085aa92a79dc6e06f7f00062fd9b6208fba9f81937fc697",
+        "git_blob": "81678bc46c1f13c8e40134ab2c1abb41291b5e68"
+      },
+      "tests/check_hia_operator_acceptance_config.py": {
+        "bytes": 16962,
+        "sha256": "d2e1d7aa2548a62fcc751764367e33aa822ad5ef521e6bd0ad4d0386831a696e",
+        "git_blob": "a2e7eecc03984e6d43330c7b9fc67d9d71145f59"
+      },
+      ".github/hia-current-native-source-tuple.json": {
+        "bytes": 4522,
+        "sha256": "ee2b015097bf6eaecf05befb3371b1cd5d4a155c74af82fef46349d2fc47be6f",
+        "git_blob": "1cc5f33fb882dfe95f22f04981ec602bb6060f29"
+      },
+      ".github/workflows/hia-current-native-original-runtime.yml": {
+        "bytes": 46538,
+        "sha256": "3dc361dba83ebcec357bba550675a7e376262853d16e50d14641d4c0a9ad07d9",
+        "git_blob": "271728ac360fb15a7bf38a5f34e44354d2df50d5"
+      },
+      ".github/workflows/hia-current-native-original-shard.yml": {
+        "bytes": 8898,
+        "sha256": "73f844ffdf55fc58e73bb345c9b36f6dfdbf6fb387b2b2ad81f40bd7559ebcf5",
+        "git_blob": "8ce4e575d1103dfbc1efde3e80658c8d7a17dcdb"
+      },
+      ".github/scripts/hia_native_prepare.py": {
+        "bytes": 73704,
+        "sha256": "273dcc716f09b1bb0cb9c29213070d42b0aa68b53765b8dc04e9404723408b3c",
+        "git_blob": "c4965a1fac88b53bc9cea7590cc11fb1fd076e07"
+      },
+      ".github/scripts/hia_current_native_run.py": {
+        "bytes": 14591,
+        "sha256": "7a773e694eb1d347a9093679025fea4c1657ce51e0d3f2011cb411381dd01d14",
+        "git_blob": "e2dbbcd15717815c36e65306a7886346924187b3"
+      },
+      "tests/hia_current_native_acceptance.py": {
+        "bytes": 50365,
+        "sha256": "f31dcca37e4285b07c13e9cf7c240d5f98e34264ec37d7ceb6f6604076270c32",
+        "git_blob": "6fece010820fc154475daaa3a760520269675646"
+      },
+      "tests/hia_installed_public_jobs_integration.py": {
+        "bytes": 47157,
+        "sha256": "ee1540a64d06b174bc02337b7449b84a7a08e6a207cf0d5b3dbdfaf241415315",
+        "git_blob": "6eb286ef2374c9ddd8a7fef159eefd87b5d8cc88"
+      },
+      ".github/workflows/hia-runtime-native.yml": {
+        "bytes": 50078,
+        "sha256": "5deee1c94e98e890cdf73be7cb50b131dabe6dd695d6c12b6f5c40ded4c02e04",
+        "git_blob": "14c68454227cde36d06546ef10d43c587059c9d8"
+      },
+      ".github/workflows/hia-runtime-original-shard.yml": {
+        "bytes": 7061,
+        "sha256": "a0475e2443349cdc06cfc2edaab26b65b56f72cc027926a2d2cd424f1d3037fa",
+        "git_blob": "1d80ebe17928f5507f231dab4487fa5fd0e1f8b9"
+      },
+      ".github/scripts/hia_native_collector_workflow.py": {
+        "bytes": 60374,
+        "sha256": "ec09ca48411761740c7535302a05139dbce73d587ff3a8ba51c769d2894739c1",
+        "git_blob": "ade8ee1305196d0f14a41424ecc45ef4a84308fe"
+      },
+      ".github/scripts/hia_current_native_ci.py": {
+        "bytes": 24317,
+        "sha256": "523bd7e230290a4987b25d9819f16e7a53d719badd1b5f668137b046ada0cddb",
+        "git_blob": "cd6733acc8f40530a0a2fc5af6861a71d67494ef"
+      },
+      ".github/scripts/test_hia_native_regular_materializer.py": {
+        "bytes": 6290,
+        "sha256": "bbf272846c8072fb914e123dece5141b317d9e0511b7904296c8c4623482ae01",
+        "git_blob": "0b0bbef82b6b6b946c111bc5d3d87099664f8cee"
+      },
+      ".github/scripts/test_hia_native_prepare_source_pair_workflow.py": {
+        "bytes": 5641,
+        "sha256": "ede27843c6c477b7f6d2ef7cc65f6962f61dc180b6facb1e8b96df375c5d5104",
+        "git_blob": "540824d8def90a0910ff8f5a7521fd8c21000bfb"
+      },
+      ".github/scripts/test_hia_native_collector_workflow.py": {
+        "bytes": 6343,
+        "sha256": "d9918bb1e5a0cf671806ecede4247fc17348ffa9a4d854a082d7e4b893404b9c",
+        "git_blob": "f83976d8d7e0fba108f5124a2b0171af05d7dc0e"
+      },
+      ".github/scripts/hia_native_prepare_projection.json": {
+        "bytes": 165247,
+        "sha256": "55b72df497dba0985d7f55033dfb2d3f36196973a758517d88e7a2c21974a22e",
+        "git_blob": "eca879579e33e1815f9e5810b21cad6e9152791f"
+      },
+      ".github/workflows/hia-current-native-integration.yml": {
+        "bytes": 25728,
+        "sha256": "52624c4d767a15df264afcb8591d85681bc41339b77bfc58dca67e51299097a5",
+        "git_blob": "527440532eb125b0e5fd0b5faa3dced94765105e"
+      },
+      ".github/scripts/hia_native_regular_shell_profile.py": {
+        "bytes": 5493,
+        "sha256": "ecc8c9bf40a6f4bc7320ea9a5f37785f6f8866c019cac1d043cd9b7cbdb0be08",
+        "git_blob": "0c7c33f0abca41e30435bc13338f842a23a026c7"
+      },
+      ".github/scripts/test_hia_native_regular_shell_profile.py": {
+        "bytes": 18916,
+        "sha256": "d4f1b1e7d4c6f6c28d7b09efeb84f10b2d9b527922b056a3afcff2e3bf409de3",
+        "git_blob": "6cbedbfbccbbc7928692d55a9435a281f784f505"
+      }
+    },
+    "owner": {
+      "bytes": 73704,
+      "sha256": "273dcc716f09b1bb0cb9c29213070d42b0aa68b53765b8dc04e9404723408b3c",
+      "git_blob": "c4965a1fac88b53bc9cea7590cc11fb1fd076e07"
+    },
+    "groups": {
+      "current21": {
+        "path": ".github/scripts/test_hia_current_native_ci.py",
+        "count": 21,
+        "source": {
+          "bytes": 15833,
+          "sha256": "e74d9b38de5da2f4ea097b869a9e3522faf62ef91e1283a95ec1170b75d6d248",
+          "git_blob": "dd838aa6e27b785a5636b18f1cb4306d6e88b6c9"
+        }
+      },
+      "collector12": {
+        "path": ".github/scripts/test_hia_native_collector_workflow.py",
+        "count": 12,
+        "source": {
+          "bytes": 6343,
+          "sha256": "d9918bb1e5a0cf671806ecede4247fc17348ffa9a4d854a082d7e4b893404b9c",
+          "git_blob": "f83976d8d7e0fba108f5124a2b0171af05d7dc0e"
+        }
+      },
+      "materializer8": {
+        "path": ".github/scripts/test_hia_native_regular_materializer.py",
+        "count": 8,
+        "source": {
+          "bytes": 6290,
+          "sha256": "bbf272846c8072fb914e123dece5141b317d9e0511b7904296c8c4623482ae01",
+          "git_blob": "0b0bbef82b6b6b946c111bc5d3d87099664f8cee"
+        }
+      },
+      "source_pair5": {
+        "path": ".github/scripts/test_hia_native_prepare_source_pair_workflow.py",
+        "count": 5,
+        "source": {
+          "bytes": 5641,
+          "sha256": "ede27843c6c477b7f6d2ef7cc65f6962f61dc180b6facb1e8b96df375c5d5104",
+          "git_blob": "540824d8def90a0910ff8f5a7521fd8c21000bfb"
+        }
+      }
+    },
+    "original_tests": 46,
+    "source20_repeated": false,
+    "each_group_seconds": 60,
+    "cleanup_seconds": 3,
+    "whole_seconds": 300,
+    "native_or_rust_workload": false
+  },
+  "controls": {
+    "groups": 4,
+    "count": 46,
+    "each_seconds": 60,
+    "cleanup_seconds": 3,
+    "total_seconds": 300,
+    "original20_not_repeated": true
+  },
+  "scopes": {
+    "original_owner_parent": "0749e0d0cfa4f18b9059df7c3c844741127339b3",
+    "native": false,
+    "rust": false,
+    "source_only": true,
+    "home_inherited": true,
+    "git_fixture_source_tuple": "F31/D31 retained, no R13 tuple claim"
+  }
+}
