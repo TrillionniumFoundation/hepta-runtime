@@ -15,6 +15,21 @@ use super::terminal_permutation::{self as permutation, NonNegativeDeltaBand, Per
 use super::*;
 use serde_json::{json, Value};
 
+#[path = "policy_global_capture.rs"]
+mod global_capture;
+#[path = "policy_global_construct.rs"]
+mod global_construct;
+#[path = "policy_global_q32.rs"]
+mod global_q32;
+#[path = "policy_global_verify.rs"]
+mod global_verify;
+pub(in crate::mcp) use global_capture::CaptureCounters;
+pub(in crate::mcp) use global_construct::{
+	construct_verified as construct_global_program, ConstructionProgress, VerifiedConstructed,
+};
+pub(in crate::mcp) use global_verify::verify as verify_global_program;
+pub const GLOBAL_Q32_PROFILE: &str = global_q32::PROFILE;
+
 #[path = "policy_ndu.rs"]
 mod cost_only_ndu;
 pub use cost_only_ndu::{
@@ -39,6 +54,7 @@ enum Candidate {
 }
 
 enum Evaluator {
+	BaselineIdentity,
 	Network(Box<Engine>),
 	ConfidenceGauge(Box<[f64; 49]>),
 	TerminalPermutation,
@@ -184,6 +200,44 @@ fn nodes(
 	reference: Option<&ReferenceLaw>,
 	retention: AuditRetention,
 ) -> Result<(Vec<Node>, Option<Value>)> {
+	nodes_impl(
+		program,
+		public,
+		deadline,
+		remaining,
+		normalized_requested,
+		reference,
+		retention,
+		None,
+	)
+}
+
+// This private option never comes from a caller graph or score array. The
+// descriptor-bound bridge selects it. Old callers keep the two-encoder path.
+struct BaselineCaptureControl<'a> {
+	expected_states: usize,
+	counters: &'a global_capture::CaptureCounters,
+}
+#[allow(clippy::too_many_arguments)]
+fn nodes_impl(
+	program: &Program,
+	public: Public,
+	deadline: Instant,
+	remaining: usize,
+	normalized_requested: bool,
+	reference: Option<&ReferenceLaw>,
+	retention: AuditRetention,
+	capture: Option<BaselineCaptureControl<'_>>,
+) -> Result<(Vec<Node>, Option<Value>)> {
+	let baseline_only = capture.is_some();
+	ensure!(
+		!baseline_only
+			|| (reference.is_some()
+				&& normalized_requested
+				&& matches!(program.candidate, Candidate::Network(_))
+				&& same_words(&program.before, &program.after)),
+		"baseline capture requires an identical complete network and fixed reference"
+	);
 	let mut engine = Engine::new(program.model.clone(), public.clone(), deadline)?;
 	ensure!(
 		reference.is_none()
@@ -193,19 +247,23 @@ fn nodes(
 	let mut environment = reference
 		.map(|law| law.environment(public.clone(), deadline))
 		.transpose()?;
-	let mut proposed = match &program.candidate {
-		Candidate::Network(candidate) => Evaluator::Network(Box::new(Engine::new(
-			(**candidate).clone(),
-			public,
-			deadline,
-		)?)),
-		Candidate::ConfidenceGauge(head) => Evaluator::ConfidenceGauge(head.clone()),
-		Candidate::TerminalPermutation => {
-			ensure!(
-				normalized_requested,
-				"terminal permutation requires its normalized law"
-			);
-			Evaluator::TerminalPermutation
+	let mut proposed = if baseline_only {
+		Evaluator::BaselineIdentity
+	} else {
+		match &program.candidate {
+			Candidate::Network(candidate) => Evaluator::Network(Box::new(Engine::new(
+				(**candidate).clone(),
+				public,
+				deadline,
+			)?)),
+			Candidate::ConfidenceGauge(head) => Evaluator::ConfidenceGauge(head.clone()),
+			Candidate::TerminalPermutation => {
+				ensure!(
+					normalized_requested,
+					"terminal permutation requires its normalized law"
+				);
+				Evaluator::TerminalPermutation
+			}
 		}
 	};
 	b49::numerical_admission(&engine.model)?;
@@ -285,14 +343,27 @@ fn nodes(
 		edges.push(rows);
 		cursor += 1;
 	}
+	if let Some(control) = &capture {
+		ensure!(
+			(1..=512).contains(&control.expected_states) && states.len() == control.expected_states,
+			"native capture state count differs before any network encoding"
+		);
+	}
 	let mut result = Vec::with_capacity(states.len());
 	for (state, edges) in states.into_iter().zip(edges) {
 		engine.check_deadline()?;
+		if let Some(control) = &capture {
+			control.counters.before_call();
+		}
 		let before = engine.encode_prediction(&state)?;
+		if let Some(control) = &capture {
+			control.counters.completed_call();
+		}
 		let before_scores = scores(&before);
 		let mask = legal(&engine.public, &state);
 		let mut permutation_decision = None;
 		let (after_scores, gauge_scores) = match &mut proposed {
+			Evaluator::BaselineIdentity => (before_scores, None),
 			Evaluator::Network(engine) => {
 				let after = engine.encode_prediction(&state)?;
 				ensure!(

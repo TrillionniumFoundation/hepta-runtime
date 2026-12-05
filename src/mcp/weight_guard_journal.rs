@@ -264,7 +264,7 @@ pub(crate) mod linux {
 		Ok(CString::new(value.as_bytes())?)
 	}
 
-	pub(super) fn open_at(dir: &File, name: &str, flags: i32, mode: u32) -> Result<File> {
+	pub(crate) fn open_at(dir: &File, name: &str, flags: i32, mode: u32) -> Result<File> {
 		let name = CString::new(name)?;
 		let fd = unsafe {
 			libc::openat(
@@ -280,7 +280,7 @@ pub(crate) mod linux {
 		Ok(unsafe { File::from_raw_fd(fd) })
 	}
 
-	pub(super) fn owned_directory(file: &File) -> Result<()> {
+	pub(crate) fn owned_directory(file: &File) -> Result<()> {
 		let m = file.metadata()?;
 		if !m.is_dir() || m.uid() != unsafe { libc::geteuid() } || m.mode() & 0o777 != 0o700 {
 			bail!("guard journal directory must be owned mode 0700");
@@ -288,7 +288,7 @@ pub(crate) mod linux {
 		Ok(())
 	}
 
-	fn owned_file(meta: &Metadata) -> Result<()> {
+	pub(crate) fn owned_file(meta: &Metadata) -> Result<()> {
 		if !meta.is_file()
 			|| meta.uid() != unsafe { libc::geteuid() }
 			|| meta.mode() & 0o777 != 0o600
@@ -345,7 +345,7 @@ pub(crate) mod linux {
 		a.dev() == b.dev() && a.ino() == b.ino()
 	}
 
-	fn mkdir_at(parent: &File, name: &str) -> Result<()> {
+	pub(crate) fn mkdir_at(parent: &File, name: &str) -> Result<()> {
 		let part = CString::new(name)?;
 		if unsafe { libc::mkdirat(parent.as_raw_fd(), part.as_ptr(), 0o700) } != 0 {
 			return Err(std::io::Error::last_os_error().into());
@@ -353,7 +353,12 @@ pub(crate) mod linux {
 		Ok(())
 	}
 
-	fn rename_exclusive(from_dir: &File, from: &str, to_dir: &File, to: &str) -> Result<()> {
+	pub(crate) fn rename_exclusive(
+		from_dir: &File,
+		from: &str,
+		to_dir: &File,
+		to: &str,
+	) -> Result<()> {
 		let from = CString::new(from)?;
 		let to = CString::new(to)?;
 		if unsafe {
@@ -371,7 +376,7 @@ pub(crate) mod linux {
 		Ok(())
 	}
 
-	fn nonce() -> Result<String> {
+	pub(crate) fn nonce() -> Result<String> {
 		Ok(format!(
 			"{}-{}-{}",
 			std::process::id(),
@@ -380,7 +385,7 @@ pub(crate) mod linux {
 		))
 	}
 
-	fn names(dir: &File, limit: usize) -> Result<Vec<String>> {
+	pub(crate) fn names(dir: &File, limit: usize) -> Result<Vec<String>> {
 		struct Stream(*mut libc::DIR);
 		impl Drop for Stream {
 			fn drop(&mut self) {
@@ -457,7 +462,7 @@ pub(crate) mod linux {
 		Ok(Some(bytes))
 	}
 
-	fn publish_file(dir: &File, name: &str, bytes: &[u8]) -> Result<()> {
+	pub(crate) fn publish_file(dir: &File, name: &str, bytes: &[u8]) -> Result<()> {
 		let temporary = format!(".pending-{name}-{}", nonce()?);
 		let mut file = open_at(
 			dir,

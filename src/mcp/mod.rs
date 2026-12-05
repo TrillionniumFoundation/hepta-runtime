@@ -83,6 +83,8 @@ pub mod weight_config;
 pub mod weight_exact_rank;
 pub mod weight_f16_proposal;
 pub mod weight_forward;
+pub mod weight_global_program;
+mod weight_global_program_capture;
 pub mod weight_guard;
 pub mod weight_guard_journal;
 pub mod weight_hidden_scope;
