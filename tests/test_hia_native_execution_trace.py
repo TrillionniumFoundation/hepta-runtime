@@ -834,5 +834,378 @@ class RejectedCaptureDataControls(unittest.TestCase):
                 self.assertEqual(events[-1], ("diagnostic_publication",))
 
 
+
+class RejectedCandidateTerminalControls(unittest.TestCase):
+    """Only mocked pidfd/process effects; no privileges, C, loader or execution."""
+
+    process = staticmethod(PrivateObserverProfileControls.process)
+    fixture = PrivateObserverProfileControls.fixture
+    capture_environment = RejectedCaptureDataControls.capture_environment
+
+    def setUp(self):
+        RejectedCaptureDataControls.setUp(self)
+        for name in ("dup", "pidfd_open"):
+            guard = self.mock.patch.object(self.helper.os, name,
+                side_effect=AssertionError("candidate data control cannot open a real process fd"))
+            guard.start()
+            self.addCleanup(guard.stop)
+        guard = self.mock.patch.object(self.helper, "terminal",
+            side_effect=AssertionError("candidate data control cannot poll a real process fd"))
+        guard.start()
+        self.addCleanup(guard.stop)
+
+    def refused_data(self):
+        data = self.fixture()
+        data["record"]["native"]["status"] = data["record"]["native"]["status"].replace(
+            "NoNewPrivs:\t1", "NoNewPrivs:\t0")
+        return data
+
+    def candidate_environment(self, data, *, fail_process=None, late_ticks=False,
+                              duplicate_error=False, close_error=None):
+        from contextlib import contextmanager
+        import errno
+
+        @contextmanager
+        def environment():
+            with self.capture_environment(data, fail_process=fail_process,
+                                          late_ticks=late_ticks) as (child, events):
+                owned = set()
+                def duplicate(descriptor):
+                    self.assertEqual(descriptor, 700)
+                    events.append(("dup", descriptor))
+                    if duplicate_error:
+                        raise OSError(errno.EMFILE, "synthetic duplicate limit")
+                    self.assertNotIn(701, owned)
+                    owned.add(701)
+                    return 701
+                def close(descriptor):
+                    events.append(("close", descriptor))
+                    self.assertIn(descriptor, (700, 701))
+                    if descriptor == 701:
+                        self.assertIn(descriptor, owned, "duplicate closed more than once")
+                        owned.remove(descriptor)
+                    if descriptor == close_error:
+                        # Linux close reports an error after retiring the fd.
+                        raise OSError(errno.EINTR, "synthetic retired-close error")
+                with self.mock.patch.object(self.helper.os, "dup", side_effect=duplicate), \
+                     self.mock.patch.object(self.helper.os, "close", side_effect=close):
+                    yield child, events, owned
+        return environment()
+
+    def test_original_refusal_keeps_only_candidate_terminal_and_closes_in_order(self):
+        data, slot = self.refused_data(), self.helper.RejectedCaptureSlot()
+        with self.candidate_environment(data) as (child, events, owned):
+            with self.assertRaisesRegex(RuntimeError, "actual native/tracer UID, capability"):
+                self.helper.capture(child, data["entry"], data["profile"], 1000, rejected=slot)
+            self.assertEqual(slot["record"], data["record"])
+            self.assertEqual([event for event in events if event[0] in ("dup", "close")],
+                             [("dup", 700), ("close", 700)])
+            with self.mock.patch.object(self.helper, "terminal", return_value=True) as poll:
+                slot.candidate.observe(103.0)
+                poll.assert_called_once_with(701, 103.0)
+            slot.candidate.close()
+            slot.candidate.close()
+            self.assertEqual(owned, set())
+            evidence = slot.candidate.snapshot()
+        self.assertIs(evidence["candidate_terminal"], True)
+        self.assertEqual(evidence["candidate_pid_from_original_sample"], 304)
+        self.assertEqual(evidence["status"], "REJECTED")
+        self.assertEqual(evidence["scope"], "DIAGNOSTIC_DATA_ONLY")
+        self.assertTrue(evidence["duplicate_close_succeeded"])
+        for key in ("pidfd_actual_tracer_identity_proved", "tracer_terminal_authority",
+                    "signal_authority", "admission_authority", "absolute_proof"):
+            self.assertIs(evidence[key], False)
+        self.assertEqual([event for event in events if event[0] == "close"],
+                         [("close", 700), ("close", 701)])
+
+    def test_success_and_legacy_rejection_do_not_duplicate_or_invent_evidence(self):
+        for success in (False, True):
+            for use_slot in (False, True):
+                if not success and use_slot:
+                    continue
+                data = self.fixture() if success else self.refused_data()
+                slot = self.helper.RejectedCaptureSlot() if use_slot else {}
+                with self.subTest(success=success, use_slot=use_slot), \
+                     self.candidate_environment(data) as (child, events, owned):
+                    if success:
+                        record, descriptor = self.helper.capture(
+                            child, data["entry"], data["profile"], 1000, rejected=slot)
+                        self.assertEqual(record, data["record"])
+                        self.assertEqual(descriptor, 700)
+                        self.assertFalse(any(event[0] == "close" for event in events))
+                    else:
+                        with self.assertRaisesRegex(RuntimeError, "actual native/tracer UID, capability"):
+                            self.helper.capture(child, data["entry"], data["profile"], 1000, rejected=slot)
+                    if use_slot:
+                        self.assertIsNone(slot.candidate.snapshot())
+                        slot.candidate.close()
+                    self.assertFalse(any(event[0] == "dup" for event in events))
+                    self.assertEqual(owned, set())
+
+    def test_partial_capture_cannot_claim_a_tracer_identity_or_a_complete_sample(self):
+        for failed_pid in (302, 304, 301):
+            data, slot = self.fixture(), self.helper.RejectedCaptureSlot()
+            with self.subTest(pid=failed_pid), \
+                 self.candidate_environment(data, fail_process=failed_pid) as (child, events, owned):
+                with self.assertRaisesRegex(RuntimeError, "synthetic pre-record refusal"):
+                    self.helper.capture(child, data["entry"], data["profile"], 1000, rejected=slot)
+                self.assertNotIn("record", slot)
+                slot.candidate.close()
+                self.assertEqual(owned, set())
+                evidence = slot.candidate.snapshot()
+            if failed_pid == 302:
+                self.assertIsNone(evidence)
+                self.assertFalse(any(event[0] in ("dup", "close") for event in events))
+            else:
+                self.assertIsNone(evidence["candidate_pid_from_original_sample"])
+                self.assertIsNone(evidence["candidate_terminal"])
+                self.assertFalse(evidence["pidfd_actual_tracer_identity_proved"])
+                self.assertEqual([event for event in events if event[0] == "close"],
+                                 [("close", 700), ("close", 701)])
+
+    def test_duplicate_failure_preserves_the_original_refusal_and_original_close(self):
+        data, slot = self.refused_data(), self.helper.RejectedCaptureSlot()
+        original = RuntimeError("original capture guard")
+        with self.candidate_environment(data, duplicate_error=True) as (child, events, owned), \
+             self.mock.patch.object(self.helper, "validate_capture", side_effect=original):
+            with self.assertRaises(RuntimeError) as raised:
+                self.helper.capture(child, data["entry"], data["profile"], 1000, rejected=slot)
+            self.assertIs(raised.exception, original)
+            slot.candidate.close()
+            self.assertEqual(owned, set())
+        evidence = slot.candidate.snapshot()
+        self.assertTrue(evidence["retention_attempted"])
+        self.assertFalse(evidence["duplicate_acquired"])
+        self.assertFalse(evidence["duplicate_close_attempted"])
+        self.assertIsNone(evidence["candidate_terminal"])
+        self.assertEqual([event for event in events if event[0] == "close"], [("close", 700)])
+        self.assertEqual(evidence["errors"][0]["stage"], "duplicate_or_metadata")
+
+    def test_collector_failures_before_and_after_duplicate_do_not_leak_or_replace_refusal(self):
+        actual_retain = self.helper.RejectedCandidateTerminal.retain
+        for after_duplicate, broken_error_collector in ((False, False), (True, False), (False, True), (True, True)):
+            data, slot = self.refused_data(), self.helper.RejectedCaptureSlot()
+            original = RuntimeError("original guard remains")
+            def broken(candidate, descriptor, record):
+                if after_duplicate:
+                    actual_retain(candidate, descriptor, record)
+                raise MemoryError("synthetic collector failure")
+            actual_note_error = self.helper.RejectedCandidateTerminal.note_error
+            def note_error(candidate, stage, error):
+                if broken_error_collector:
+                    raise MemoryError("synthetic error collector failure")
+                return actual_note_error(candidate, stage, error)
+            with self.subTest(after_duplicate=after_duplicate, broken_error_collector=broken_error_collector), \
+                 self.candidate_environment(data) as (child, events, owned), \
+                 self.mock.patch.object(self.helper, "validate_capture", side_effect=original), \
+                 self.mock.patch.object(self.helper.RejectedCandidateTerminal, "retain", broken), \
+                 self.mock.patch.object(self.helper.RejectedCandidateTerminal, "note_error", note_error):
+                with self.assertRaises(RuntimeError) as raised:
+                    self.helper.capture(child, data["entry"], data["profile"], 1000, rejected=slot)
+                self.assertIs(raised.exception, original)
+                slot.candidate.close()
+                self.assertEqual(owned, set())
+            expected = [("close", 700)] + ([("close", 701)] if after_duplicate else [])
+            self.assertEqual([event for event in events if event[0] == "close"], expected)
+
+    def test_rejected_record_sink_failure_happens_after_original_close_and_keeps_fd_ownership(self):
+        data, slot = self.refused_data(), self.helper.RejectedCaptureSlot()
+        with self.candidate_environment(data) as (child, events, owned):
+            def broken(actual, name, value):
+                events.append(("slot_write", name))
+                raise MemoryError("synthetic rejected-record collector")
+            with self.mock.patch.object(self.helper.RejectedCaptureSlot, "__setitem__", broken):
+                with self.assertRaisesRegex(RuntimeError, "actual native/tracer UID, capability"):
+                    self.helper.capture(child, data["entry"], data["profile"], 1000, rejected=slot)
+            self.assertEqual(events[-2:], [("close", 700), ("slot_write", "record")])
+            self.assertNotIn("record", slot)
+            slot.candidate.close()
+            self.assertEqual(owned, set())
+        self.assertEqual(events[-1], ("close", 701))
+
+    def test_poll_and_close_errors_are_reported_without_retrying_numeric_descriptors(self):
+        for failure in ("poll", "original_close", "duplicate_close", "close_metadata"):
+            data, slot = self.refused_data(), self.helper.RejectedCaptureSlot()
+            close_error = {"original_close": 700, "duplicate_close": 701}.get(failure)
+            with self.subTest(failure=failure), \
+                 self.candidate_environment(data, close_error=close_error) as (child, events, owned):
+                with self.assertRaisesRegex(RuntimeError, "actual native/tracer UID, capability"):
+                    self.helper.capture(child, data["entry"], data["profile"], 1000, rejected=slot)
+                if failure == "poll":
+                    effect = OSError(9, "synthetic poll refusal")
+                    with self.mock.patch.object(self.helper, "terminal", side_effect=effect):
+                        slot.candidate.observe(103.0)
+                else:
+                    with self.mock.patch.object(self.helper, "terminal", return_value=False):
+                        slot.candidate.observe(103.0)
+                if failure == "close_metadata":
+                    class BrokenMetadata(dict):
+                        def __setitem__(actual, name, value):
+                            if name in ("duplicate_close_attempted", "duplicate_close_succeeded"):
+                                raise MemoryError("synthetic post-close metadata failure")
+                            return dict.__setitem__(actual, name, value)
+                    slot.candidate._row = BrokenMetadata(slot.candidate._row)
+                slot.candidate.close()
+                slot.candidate.close()
+                self.assertEqual(owned, set())
+            evidence = slot.candidate.snapshot()
+            self.assertIs(evidence["candidate_terminal"], None if failure == "poll" else False)
+            self.assertEqual(sum(event == ("close", 700) for event in events), 1)
+            self.assertEqual(sum(event == ("close", 701) for event in events), 1)
+            stage = {"poll": "terminal_poll", "original_close": "original_descriptor_close",
+                     "duplicate_close": "duplicate_close", "close_metadata": "close_metadata"}[failure]
+            self.assertIn(stage, [item["stage"] for item in evidence["errors"]])
+            self.assertEqual(evidence["duplicate_close_succeeded"], failure not in ("duplicate_close", "close_metadata"))
+            self.assertFalse(evidence["pidfd_actual_tracer_identity_proved"])
+
+    def test_candidate_terminal_never_grants_admission_even_after_status_tampering(self):
+        for value in (None, {}, {"candidate_terminal": True, "pidfd_actual_tracer_identity_proved": True}):
+            row = {"status": "OBSERVED_NATIVE_EXECUTION_PASS", "rejected_candidate_terminal": value}
+            with self.subTest(value=value), self.mock.patch.object(observer, "read_json", return_value=row):
+                with self.assertRaisesRegex(RuntimeError, "rejected candidate terminal evidence cannot"):
+                    observer.admit_execution("/__hia_data_only__/not-executed", source="1" * 40, stage="cold",
+                        expected_argv=["/__hia_data_only__/entry"],
+                        expected_entry={"bytes": 64, "sha256": "2" * 64})
+
+    def observer_case(self, *, second_failure=None):
+        from types import SimpleNamespace
+        from contextlib import ExitStack
+        data, events, owned = self.fixture(), [], set()
+        original = RuntimeError("original candidate-only capture refusal")
+        child = SimpleNamespace(pid=302, returncode=None)
+        child.poll = lambda: child.returncode
+        child.wait = lambda timeout=None: events.append(("wait", timeout)) or child.returncode
+        real_close, real_dump = os.close, json.dumps
+        def close(descriptor):
+            if descriptor in (700, 701):
+                events.append(("close", descriptor))
+                if descriptor == 701:
+                    self.assertIn(descriptor, owned)
+                    owned.remove(descriptor)
+            else:
+                real_close(descriptor)
+        def duplicate(descriptor):
+            self.assertEqual(descriptor, 700)
+            events.append(("dup", descriptor))
+            owned.add(701)
+            return 701
+        def capture(actual_child, entry, profile, deadline, *, rejected=None):
+            self.assertIs(actual_child, child)
+            rejected.candidate.retain(700, data["record"])
+            close(700)
+            rejected["record"] = self.copy(data["record"])
+            events.append(("refused",))
+            raise original
+        def kill(pid, number):
+            events.append(("signal", pid, int(number)))
+            self.assertEqual(pid, child.pid)
+            child.returncode = -int(number)
+        def terminal(descriptor, deadline):
+            events.append(("candidate_poll", descriptor, deadline))
+            self.assertEqual(descriptor, 701)
+            if second_failure == "poll":
+                raise OSError(9, "synthetic candidate poll failure")
+            return True
+        def dumps(value, *args, **kwargs):
+            if second_failure == "save" and isinstance(value, dict) and value.get("error"):
+                raise TypeError("synthetic final observation serialization")
+            return real_dump(value, *args, **kwargs)
+        signal_calls = 0
+        def signal_handler(number, handler):
+            nonlocal signal_calls
+            signal_calls += 1
+            if second_failure == "signal_restore" and signal_calls == 7:
+                raise RuntimeError("synthetic final handler restoration failure")
+            return observer.signal.SIG_DFL
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            entry = root / "nonexecutable-data"
+            entry.write_bytes(b"\x7fELF\x02" + b"\0" * 59)
+            output = root / "observation"
+            with ExitStack() as stack:
+                for context in (
+                    self.mock.patch.object(observer, "private_tracer", return_value=data["profile"]),
+                    self.mock.patch.object(observer, "privilege_helper", return_value=self.helper),
+                    self.mock.patch.object(self.helper, "require_native_entry", return_value=data["entry"]),
+                    self.mock.patch.object(self.helper, "capture", side_effect=capture),
+                    self.mock.patch.object(observer.subprocess, "Popen", return_value=child),
+                    self.mock.patch.object(observer.os, "killpg", side_effect=kill),
+                    self.mock.patch.object(observer.signal, "signal", side_effect=signal_handler),
+                    self.mock.patch.object(self.helper.os, "dup", side_effect=duplicate),
+                    self.mock.patch.object(self.helper.os, "close", side_effect=close),
+                    self.mock.patch.object(self.helper, "terminal", side_effect=terminal),
+                    self.mock.patch.object(self.helper.time, "monotonic", return_value=100.0),
+                    self.mock.patch.object(observer.json, "dumps", side_effect=dumps),
+                ):
+                    stack.enter_context(context)
+                if second_failure == "publication":
+                    stack.enter_context(self.mock.patch.object(observer, "retain_rejected_capture",
+                        side_effect=MemoryError("synthetic second diagnostic failure")))
+                if second_failure in ("candidate_collector", "candidate_and_error_collector"):
+                    def broken_observe(candidate, deadline):
+                        events.append(("candidate_observe_refused", deadline))
+                        raise MemoryError("synthetic candidate observer collector failure")
+                    stack.enter_context(self.mock.patch.object(
+                        self.helper.RejectedCandidateTerminal, "observe", broken_observe))
+                    if second_failure == "candidate_and_error_collector":
+                        def broken_error_collector(candidate, stage, error):
+                            events.append(("candidate_error_collector_refused", stage))
+                            raise MemoryError("synthetic candidate error collector failure")
+                        stack.enter_context(self.mock.patch.object(
+                            self.helper.RejectedCandidateTerminal, "note_error", broken_error_collector))
+                with self.assertRaises(RuntimeError) as raised:
+                    observer.observe([str(entry)], directory=output, source="1" * 40,
+                                     stage="cold", timeout=360, private_required=True)
+                self.assertIs(raised.exception, original)
+                self.assertEqual(owned, set())
+            row = observer.read_json(output / "observation.json")
+        return row, events
+
+    def test_observer_uses_only_original_cleanup_deadline_and_never_signals_the_candidate(self):
+        row, events = self.observer_case()
+        self.assertEqual([event for event in events if event[0] == "signal"], [("signal", 302, 15)])
+        self.assertEqual([event for event in events if event[0] == "candidate_poll"],
+                         [("candidate_poll", 701, 103.0)])
+        self.assertEqual([event for event in events if event[0] == "close"],
+                         [("close", 700), ("close", 701)])
+        kinds = [event[0] for event in events]
+        self.assertLess(kinds.index("wait"), kinds.index("candidate_poll"))
+        self.assertEqual(row["status"], "HOLD")
+        self.assertEqual(row["returncode"], -15)
+        self.assertTrue(row["observed_entry_process_terminal"])
+        self.assertFalse(row["tracer_terminal_observed"])
+        self.assertTrue(row["rejected_candidate_terminal"]["candidate_terminal"])
+        self.assertFalse(row["rejected_candidate_terminal"]["pidfd_actual_tracer_identity_proved"])
+        self.assertEqual(row["error"]["message"], "original candidate-only capture refusal")
+
+    def test_secondary_poll_publication_and_save_errors_do_not_leak_or_mask_original_failure(self):
+        for failure in ("poll", "publication", "save", "signal_restore",
+                        "candidate_collector", "candidate_and_error_collector"):
+            with self.subTest(failure=failure):
+                row, events = self.observer_case(second_failure=failure)
+            self.assertEqual([event for event in events if event[0] == "signal"], [("signal", 302, 15)])
+            self.assertEqual([event for event in events if event[0] == "close"],
+                             [("close", 700), ("close", 701)])
+            self.assertEqual(row["status"], "HOLD")
+            self.assertFalse(row["tracer_terminal_observed"])
+            if failure == "poll":
+                evidence = row["rejected_candidate_terminal"]
+                self.assertIsNone(evidence["candidate_terminal"])
+                self.assertTrue(evidence["duplicate_close_succeeded"])
+                self.assertEqual([event[2] for event in events if event[0] == "candidate_poll"], [103.0, 100.0])
+                self.assertIn("terminal_poll", [item["stage"] for item in evidence["errors"]])
+            if failure in ("candidate_collector", "candidate_and_error_collector"):
+                self.assertNotIn("cleanup_error_types", row)
+                self.assertEqual([event[1] for event in events if event[0] == "candidate_observe_refused"],
+                                 [103.0, 100.0])
+                self.assertIsNone(row["rejected_candidate_terminal"]["candidate_terminal"])
+                self.assertFalse(row["rejected_candidate_terminal"]["tracer_terminal_authority"])
+                self.assertFalse(row["rejected_candidate_terminal"]["signal_authority"])
+                self.assertFalse(row["rejected_candidate_terminal"]["admission_authority"])
+                kinds = [event[0] for event in events]
+                self.assertLess(kinds.index("wait"), kinds.index("candidate_observe_refused"))
+                self.assertLess(kinds.index("candidate_observe_refused"), len(kinds) - 1)
+
+
 if __name__ == "__main__":
     unittest.main()

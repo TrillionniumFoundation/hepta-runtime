@@ -177,6 +177,8 @@ def admit_execution(directory, *, source, stage, expected_argv, expected_entry,
     receipt = read_json(directory / "observation.json")
     require("rejected_privilege_capture" not in receipt,
             "rejected privilege capture cannot become execution admission")
+    require("rejected_candidate_terminal" not in receipt,
+            "rejected candidate terminal evidence cannot become execution admission")
     argv = receipt.get("argv")
     require(type(expected_argv) is list and bool(expected_argv)
             and all(type(item) is str for item in expected_argv) and Path(expected_argv[0]).is_absolute()
@@ -303,6 +305,38 @@ def retain_rejected_capture(row, directory, captured, profile, entry):
             pass
 
 
+def retain_candidate_terminal(row, candidate):
+    """Publish only candidate termination; never upgrade it to tracer identity."""
+    if candidate is None:
+        return
+    try:
+        candidate.observe(time.monotonic())
+        candidate.close()
+        evidence = candidate.snapshot()
+        if evidence is not None:
+            row["status"] = "HOLD"
+            row["rejected_candidate_terminal"] = evidence
+    except BaseException as error:
+        try:
+            row["status"] = "HOLD"
+            row["rejected_candidate_terminal"] = {
+                "schema": "hepta.runtime.rejected-candidate-terminal.v1",
+                "status": "REJECTED", "scope": "DIAGNOSTIC_DATA_ONLY",
+                "candidate_terminal": None, "pidfd_actual_tracer_identity_proved": False,
+                "tracer_terminal_authority": False, "signal_authority": False,
+                "admission_authority": False, "absolute_proof": False,
+                "diagnostic_error_type": type(error).__name__,
+            }
+        except BaseException:
+            pass
+    finally:
+        try:
+            candidate.close()
+        except BaseException:
+            # Preserve the original refusal even if diagnostic cleanup failed.
+            pass
+
+
 def observe(argv, *, directory, source, stage, timeout, result=None, private_required=False):
     directory = Path(directory).absolute()
     directory.mkdir(mode=0o700, parents=False, exist_ok=False)
@@ -337,7 +371,9 @@ def observe(argv, *, directory, source, stage, timeout, result=None, private_req
     child, started, tracer_fd = None, time.monotonic_ns(), None
     deadline = time.monotonic() + timeout
     original_handlers, cleanup_attempted = {}, False
-    rejected_capture = {}
+    rejected_capture = helper.RejectedCaptureSlot() if helper is not None else {}
+    candidate_terminal = rejected_capture.candidate if helper is not None else None
+    original_failure = None
 
     def interrupted(number, frame):
         row["observer_interrupt_signal"] = number
@@ -359,6 +395,14 @@ def observe(argv, *, directory, source, stage, timeout, result=None, private_req
                     pass
                 try:
                     child.wait(timeout=max(0, until - time.monotonic()))
+                    if candidate_terminal is not None:
+                        try:
+                            candidate_terminal.observe(until)
+                        except BaseException as error:
+                            try:
+                                candidate_terminal.note_error("cleanup_candidate_observation", error)
+                            except BaseException:
+                                pass
                     if tracer_fd is None or helper.terminal(tracer_fd, until):
                         break
                 except subprocess.TimeoutExpired:
@@ -366,6 +410,17 @@ def observe(argv, *, directory, source, stage, timeout, result=None, private_req
         finally:
             for number, handler in deferred.items():
                 signal.signal(number, handler)
+
+    def terminate_after_error():
+        # A secondary cleanup failure cannot replace the original exception.
+        try:
+            terminate_owned_group()
+        except BaseException as error:
+            try:
+                row.setdefault("cleanup_error_types", []).append(type(error).__name__)
+                row["status"] = "HOLD"
+            except BaseException:
+                pass
 
     save()
     try:
@@ -393,11 +448,11 @@ def observe(argv, *, directory, source, stage, timeout, result=None, private_req
                         raise subprocess.TimeoutExpired(row["trace_argv"], timeout)
             except subprocess.TimeoutExpired:
                 row["observer_timeout"] = True
-                terminate_owned_group()
+                terminate_after_error()
                 raise
             except BaseException:
                 if profile is not None:
-                    terminate_owned_group()
+                    terminate_after_error()
                 raise
         row.update(returncode=child.returncode, observed_entry_process_terminal=child.returncode is not None)
         require(child.returncode == 0, "native entry returned failure")
@@ -410,35 +465,54 @@ def observe(argv, *, directory, source, stage, timeout, result=None, private_req
             require(row["result"] == pin(directory / "stdout"), "native stdout differs from its retained result")
         row["status"] = "OBSERVED_NATIVE_EXECUTION_PASS"
     except BaseException as exc:
+        original_failure = exc
         row["status"] = "HOLD"
         row["error"] = {"type": type(exc).__name__, "message": str(exc)}
         if profile is not None and child is not None and not cleanup_attempted:
-            if child.poll() is None or (tracer_fd is not None and not helper.terminal(tracer_fd, time.monotonic())):
-                terminate_owned_group()
+            try:
+                if child.poll() is None or (tracer_fd is not None and not helper.terminal(tracer_fd, time.monotonic())):
+                    terminate_after_error()
+            except BaseException as error:
+                try:
+                    row.setdefault("cleanup_error_types", []).append(type(error).__name__)
+                except BaseException:
+                    pass
         raise
     finally:
-        if tracer_fd is not None:
-            try:
-                row["tracer_terminal_observed"] = helper.terminal(tracer_fd, time.monotonic())
-                if not row["tracer_terminal_observed"]:
-                    row["status"] = "HOLD"
-            finally:
-                os.close(tracer_fd)
-        for number, handler in original_handlers.items():
-            signal.signal(number, handler)
-        row.update(elapsed_ns=time.monotonic_ns() - started,
-                   returncode=None if child is None else child.poll(),
-                   observed_entry_process_terminal=child is not None and child.returncode is not None)
-        for name in ("stdout", "stderr", "execution.trace"):
-            if (directory / name).exists():
+        try:
+            if tracer_fd is not None:
                 try:
-                    row["trace_raw" if name == "execution.trace" else name] = pin(directory / name)
-                except Exception as exc:
-                    row.setdefault("evidence_errors", {})[name] = str(exc)
-                    row["status"] = "HOLD"
-        if rejected_capture:
-            retain_rejected_capture(row, directory, rejected_capture, profile, native_entry)
-        save()
+                    row["tracer_terminal_observed"] = helper.terminal(tracer_fd, time.monotonic())
+                    if not row["tracer_terminal_observed"]:
+                        row["status"] = "HOLD"
+                finally:
+                    os.close(tracer_fd)
+            for number, handler in original_handlers.items():
+                signal.signal(number, handler)
+            row.update(elapsed_ns=time.monotonic_ns() - started,
+                       returncode=None if child is None else child.poll(),
+                       observed_entry_process_terminal=child is not None and child.returncode is not None)
+            for name in ("stdout", "stderr", "execution.trace"):
+                if (directory / name).exists():
+                    try:
+                        row["trace_raw" if name == "execution.trace" else name] = pin(directory / name)
+                    except Exception as exc:
+                        row.setdefault("evidence_errors", {})[name] = str(exc)
+                        row["status"] = "HOLD"
+            retain_candidate_terminal(row, candidate_terminal)
+            if rejected_capture:
+                retain_rejected_capture(row, directory, rejected_capture, profile, native_entry)
+            save()
+        except BaseException:
+            if original_failure is None:
+                raise
+            # The original capture or execution error remains authoritative.
+        finally:
+            if candidate_terminal is not None:
+                try:
+                    candidate_terminal.close()
+                except BaseException:
+                    pass
     require(row["status"] == "OBSERVED_NATIVE_EXECUTION_PASS", "native execution evidence remains incomplete")
     return row
 

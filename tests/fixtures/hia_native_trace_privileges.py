@@ -342,6 +342,108 @@ def validate_capture(record, profile, entry, pid):
             "actual unprivileged process is not the independently admitted native entry")
 
 
+class RejectedCandidateTerminal:
+    """Own at most one duplicate pidfd for rejected, non-authoritative evidence.
+
+    The original TracerPid numeric sample and later pidfd_open are not atomic.
+    A terminal event here therefore proves only this candidate's termination.
+    This object never supplies a PID or descriptor to a signal/admission path.
+    """
+    __slots__ = ("_descriptor", "_row")
+
+    def __init__(self):
+        self._descriptor = None
+        self._row = {
+            "schema": "hepta.runtime.rejected-candidate-terminal.v1",
+            "status": "REJECTED", "scope": "DIAGNOSTIC_DATA_ONLY",
+            "retention_attempted": False, "duplicate_acquired": False,
+            "candidate_pid_from_original_sample": None,
+            "candidate_terminal": None, "terminal_poll_attempts": 0,
+            "pidfd_actual_tracer_identity_proved": False,
+            "tracer_terminal_authority": False, "signal_authority": False,
+            "admission_authority": False, "absolute_proof": False,
+            "source": "duplicate_of_original_numeric_TracerPid_pidfd",
+            "duplicate_close_attempted": False, "duplicate_close_succeeded": False,
+            "errors": [], "error_overflow": 0,
+        }
+
+    def note_error(self, stage, error):
+        # Diagnostics must not replace the original capture/cleanup exception.
+        try:
+            row = {"stage": stage, "type": type(error).__name__}
+            if isinstance(error, OSError) and type(error.errno) is int:
+                row["errno"] = error.errno
+            if len(self._row["errors"]) < 8:
+                self._row["errors"].append(row)
+            else:
+                self._row["error_overflow"] += 1
+        except BaseException:
+            pass
+
+    def retain(self, descriptor, record):
+        """Take ownership immediately after dup, before fallible metadata work."""
+        if self._row["retention_attempted"]:
+            self.note_error("duplicate_again", RuntimeError("duplicate already attempted"))
+            return
+        self._row["retention_attempted"] = True
+        try:
+            self._descriptor = os.dup(descriptor)
+            self._row["duplicate_acquired"] = True
+            if type(record) is dict and type(record.get("native")) is dict:
+                sampled = status_fields(record["native"]["status"])["TracerPid"]
+                if sampled > 0:
+                    self._row["candidate_pid_from_original_sample"] = sampled
+        except BaseException as error:
+            # A dup already assigned above remains owned until close(), even
+            # if the following collector/metadata operation failed.
+            self.note_error("duplicate_or_metadata", error)
+
+    def observe(self, deadline):
+        """Read only; the caller supplies an already existing cleanup deadline."""
+        if self._descriptor is None or self._row["candidate_terminal"] is True:
+            return
+        try:
+            self._row["terminal_poll_attempts"] += 1
+            self._row["candidate_terminal"] = terminal(self._descriptor, deadline)
+        except BaseException as error:
+            self.note_error("terminal_poll", error)
+
+    def close(self):
+        # Retire ownership before close; never retry a numeric descriptor after
+        # an error, which could otherwise close a reused descriptor on Linux.
+        descriptor, self._descriptor = self._descriptor, None
+        if descriptor is None:
+            return
+        succeeded = False
+        try:
+            os.close(descriptor)
+            succeeded = True
+        except BaseException as error:
+            self.note_error("duplicate_close", error)
+        finally:
+            # Metadata collection must never run before the close syscall.
+            try:
+                self._row["duplicate_close_attempted"] = True
+                self._row["duplicate_close_succeeded"] = succeeded
+            except BaseException as error:
+                try:
+                    self.note_error("close_metadata", error)
+                except BaseException:
+                    pass
+
+    def snapshot(self):
+        if not self._row["retention_attempted"]:
+            return None
+        return {**self._row, "errors": [dict(item) for item in self._row["errors"]]}
+
+
+class RejectedCaptureSlot(dict):
+    """The existing rejected-record dict plus a private owned observation fd."""
+    def __init__(self):
+        super().__init__()
+        self.candidate = RejectedCandidateTerminal()
+
+
 def capture(child, entry, profile, deadline, *, rejected=None):
     """Observe the real exec transition, not the initial privileged strace."""
     until = min(deadline, time.monotonic() + 2)
@@ -374,8 +476,27 @@ def capture(child, entry, profile, deadline, *, rejected=None):
                 os.close(descriptor)
             time.sleep(0.002)
         except BaseException:
+            candidate = rejected.candidate if type(rejected) is RejectedCaptureSlot else None
             if descriptor is not None:
-                os.close(descriptor)
+                try:
+                    if candidate is not None:
+                        try:
+                            candidate.retain(descriptor, record)
+                        except BaseException as error:
+                            try:
+                                candidate.note_error("collector", error)
+                            except BaseException:
+                                pass
+                finally:
+                    try:
+                        os.close(descriptor)
+                    except BaseException as error:
+                        if candidate is None:
+                            raise
+                        try:
+                            candidate.note_error("original_descriptor_close", error)
+                        except BaseException:
+                            pass
             if rejected is not None and record is not None:
                 try:
                     rejected["record"] = record
