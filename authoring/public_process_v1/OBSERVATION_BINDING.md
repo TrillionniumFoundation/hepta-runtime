@@ -651,3 +651,60 @@ extent, and earlier-role error precedence. The private planner and role
 file machine still require a startup owner that binds the exact canonical
 directory, publishes terminal artifacts and all descriptors atomically,
 and exposes them to the live public transport.
+
+### Process-owned controller startup transaction
+
+The private `public_process_controller_startup_v1.hepta` composes the typed
+manifest, ordered plan and per-file HIA machines. Its input is `HCSRQ001`,
+then three little-endian lengths (raw manifest path, manifest pin, and
+embedded catalog), then those three spans. These spans originate in the
+trusted process startup, not a tool request. The process owns the unchanging
+input, zeroed workspace and in-flight transaction until terminal delivery.
+
+The owner checks the original ordered environment selectors (an empty value
+still counts), extracts the manifest parent and compares that parent to the
+resolved path componentwise. The original raw manifest path is passed to the
+first file open, and accepted parents are used with only fixed role names.
+Files and pins are processed in original order, including earlier I/O errors
+before a later missing file. For v6 onward it serializes the exact terminal
+artifact object with immutable lowercase hex and pins; v25 adds the supervisor
+field. Successful sealed descriptors live in a private table until one
+compare-and-exchange publishes the whole workspace. An occupied process cell
+is tested only after the second release has been loaded, preserving the first
+release and the priority of any earlier error. A failed transaction closes
+its own descriptors once without touching any already installed ones.
+
+`HCSRX001` effects at workspace offset 256 contain sequence, phase, ordinal,
+input offset/count, result offset/capacity and two phase arguments. The same
+effect is completed with `HCSRA001`, code at offset 80 and output byte count
+at 88. Phases 1/2/6/7 use the mechanical presence, canonicalization, close
+and atomic pointer bridge. Its getenv/realpath/errno functions are narrow
+host callbacks in the private Linux qualification. Phases 3/4/5 call the
+native role, typed manifest and plan children and return their exact frames.
+The role adapter additionally supplies the admitted raw payload from the
+role's workspace and transfers the sealed FD; exceptional adapter failures
+must not silently abandon an owned descriptor. The publish action receives
+the owned descriptor table at offset 512 (20 rows of FD, extent, 64-byte pin),
+catalog at 512 KiB and optional terminal JSON at 15 MiB. A published workspace
+remains process-owned and is never reused for a second startup.
+
+The Linux LP64 carrier in `controller_startup_carrier.c` supplies those
+effects without a Python or Rust dispatcher. It bounds-checks workspace
+windows against guarded mappings, transfers descriptors only after a complete
+role reply, and closes untransferred descriptors if the machine/effect ABI
+breaks. Publication moves the mapping to the process; its caller retains it
+until there can be no readers. The private carrier proof uses the compiled
+HIA children and two real threads competing for the same process cell.
+It does not register a public tool or replace production startup.
+
+The `HCSRR001` reply carries error stage, ordinal, role-error detail, errno,
+or (on success) manifest version, supervisor protocol, flags, terminal byte
+count and executable count. Error stages 1–10 are environment conflict,
+missing parent, noncanonical/nonabsolute, canonicalization errno, role-file
+error, typed refusal, unsupported schema, wrong inventory count, missing role
+and already installed. Stage 11 is a broken private effect contract, never
+a fallback read. Short/growth requests precede effects; a terminal reply is
+delivered once. The tests compare with stock `install` / `Release::load`
+using real paths, subprocesses, memfds and a release cell. They do not
+qualify the original Serde diagnostic text, whole production startup, or
+public read/status dispatch.
