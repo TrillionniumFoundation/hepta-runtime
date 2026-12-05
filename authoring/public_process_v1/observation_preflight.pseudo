@@ -1,0 +1,416 @@
+# Request-owned work only: normalize, resolve the installed registry, read its
+# one bound record, and produce an observation plan. No transport or append.
+def entry(s:readbuf,o:mutbuf,w:mutbuf) -> u32:
+    if length(s)<40 or load(s,0)!=REQUEST or load(s,32)!=0:
+        return INVALID
+    kind=load(s,8)
+    pool=load(s,16)
+    if kind<1 or kind>2 or pool>1 or load(s,24)!=length(s)-40:
+        return INVALID
+    if length(o)<32:
+        return SHORT
+    if length(w)<4096:
+        return request_grow(o,w,1,4096)
+    if get(w,0)==0:
+        fill_range(w,0,1024,0)
+        put(w,0,STATE)
+        put(w,24,length(s))
+        put(w,32,length(o))
+        put(w,40,length(w))
+        put(w,80,kind)
+        put(w,88,pool)
+        put(w,384,4096)
+        return prepare(s,o,w,1)
+    if get(w,0)!=STATE or get(w,24)!=length(s) or get(w,80)!=kind or get(w,88)!=pool:
+        return INVALID
+    if admit_growth(o,w)==False:
+        return INVALID
+    phase=get(w,8)
+    if phase>=101 and phase<=112:
+        return prepare(s,o,w,phase-100)
+    if phase<1 or phase>12:
+        return INVALID
+    return resume(s,o,w,phase)
+
+def resume(s:readbuf,o:mutbuf,w:mutbuf,phase:u64) -> u32:
+    if get(w,ACTION)!=ACK or get(w,ACTION+8)!=get(w,16) or get(w,ACTION+64)!=get(w,16):
+        return INVALID
+    if get(w,ACTION+16)!=get(w,48) or get(w,ACTION+24)>1 or get(w,ACTION+32)!=region(w,0):
+        return INVALID
+    if get(w,ACTION+40)!=get(w,56) or get(w,ACTION+48)!=region(w,1) or get(w,ACTION+56)!=region_capacity(w,1):
+        return INVALID
+    if get(w,ACTION+80)!=0 or get(w,ACTION+88)!=0 or get(w,ACTION+104)!=0:
+        return INVALID
+    code=get(w,ACTION+72)
+    size=get(w,ACTION+96)
+    if code==DELIVERY:
+        # Directory preparation and record I/O are not replayable deliveries.
+        if phase==5 or phase==6:
+            return INVALID
+        return delivery_again(o,w)
+    if size>region_capacity(w,1):
+        return INVALID
+    if code>=FIRST_ERROR:
+        if size!=0:
+            return INVALID
+        put(w,8,255)
+        return code
+    at=region(w,1)
+    if phase==1:
+        return after_value(s,o,w,at,code,size)
+    if phase==2:
+        return after_params(s,o,w,at,code,size)
+    if phase==3 or phase==8 or phase==11:
+        return after_binding(s,o,w,phase,code,size)
+    if phase==4 or phase==5 or phase==9:
+        return after_configuration(s,o,w,phase,code,size)
+    if phase==6:
+        return after_io(s,o,w,at,code,size)
+    if phase==7:
+        return after_record(s,o,w,at,code,size)
+    return after_profile(s,o,w,phase,code,size)
+
+def after_value(s:readbuf,o:mutbuf,w:mutbuf,at:u64,code:u64,size:u64) -> u32:
+    if code!=32 or size<34 or get(w,at)!=VALUE_RESPONSE or get(w,at+8)!=0:
+        return INVALID
+    if get(w,at+16)!=size-32 or get(w,at+24)!=0 or byte(w,at+32)!=123:
+        return INVALID
+    if stash(w,3,at+32,size-32,104)==0:
+        return pending_grow(o,w)
+    return prepare(s,o,w,2)
+
+def after_params(s:readbuf,o:mutbuf,w:mutbuf,at:u64,code:u64,size:u64) -> u32:
+    if code!=256 or size<256 or get(w,at)!=PARAMS_RESPONSE or get(w,at+16)!=get(w,80):
+        return INVALID
+    status=get(w,at+8)
+    if status==1:
+        if get(w,at+72)!=size-256 or size==256 or zero_words(w,at+24,at+72)==0:
+            return INVALID
+        if zero_words(w,at+80,at+256)==0:
+            return INVALID
+        return finish_error(o,w,2,at+256,size-256)
+    host=get(w,at+56)
+    if status!=0 or host>size-256 or get(w,at+64)!=size-256-host:
+        return INVALID
+    if stash(w,2,at,size,96)==0:
+        return pending_grow(o,w)
+    return prepare(s,o,w,3)
+
+def after_binding(s:readbuf,o:mutbuf,w:mutbuf,phase:u64,code:u64,size:u64) -> u32:
+    at=region(w,1)
+    if code!=64 or size<64 or get(w,at)!=BIND_RESPONSE or get(w,at+24)!=size-64:
+        return INVALID
+    if get(w,at+48)!=0 or get(w,at+56)!=0:
+        return INVALID
+    status=get(w,at+8)
+    tag=get(w,at+16)
+    if status==1:
+        if tag!=0 or get(w,at+32)==0 or get(w,at+40)!=0 or size==64:
+            return INVALID
+        return finish_error(o,w,1,at+64,size-64)
+    if status!=0 or get(w,at+32)!=0:
+        return INVALID
+    if phase==3 or phase==8:
+        if tag!=choose(phase==3,1,2) or get(w,at+40)!=0:
+            return INVALID
+        if phase==3 and check_filename(w,at+64,size-64)==0:
+            return INVALID
+        if stash(w,3,at+64,size-64,104)==0:
+            return pending_grow(o,w)
+        return prepare(s,o,w,phase+1)
+    if tag==3:
+        if size<144 or get(w,at+40)!=choose(get(w,80)==1,15,10):
+            return INVALID
+        if stash(w,7,at,size,136)==0:
+            return pending_grow(o,w)
+        return prepare(s,o,w,12)
+    if (tag==4 and get(w,at+40)==20) or (tag==5 and get(w,at+40)==choose(get(w,80)==1,15,10)):
+        if size==64:
+            return finish_plan(o,w,at,size,0,0)
+    return INVALID
+
+def after_configuration(s:readbuf,o:mutbuf,w:mutbuf,phase:u64,code:u64,size:u64) -> u32:
+    at=region(w,1)
+    if code!=size or size<32 or get(w,at)!=MESSAGE or get(w,at+24)!=size-32:
+        return INVALID
+    if get(w,at+8)==1:
+        if size==32:
+            return INVALID
+        return finish_error(o,w,1,at+32,size-32)
+    if get(w,at+8)!=0 or get(w,at+16)!=0:
+        return INVALID
+    if phase==4:
+        return registry_path(s,o,w,at+32,size-32)
+    if phase==5:
+        if size!=32:
+            return INVALID
+        return prepare(s,o,w,6)
+    if size<56 or get(w,at+32)!=IDENTITY or get(w,at+40)!=3 or get(w,at+48)!=size-56:
+        return INVALID
+    if stash(w,5,at,size,120)==0:
+        return pending_grow(o,w)
+    return prepare(s,o,w,10)
+
+def registry_path(s:readbuf,o:mutbuf,w:mutbuf,root:u64,size:u64) -> u32:
+    if size==0 or byte(w,root)!=47:
+        return INVALID
+    cursor=0
+    while cursor<size:
+        if byte(w,root+cursor)==0:
+            return INVALID
+        cursor=cursor+1
+    separator=choose(byte(w,root+size-1)==47,0,1)
+    name=get(w,104)
+    if size>MAXIMUM-6-name:
+        return INVALID
+    directory=size+separator+4
+    if reserve(w,3,directory+1+name)==0:
+        return pending_grow(o,w)
+    at=region(w,3)
+    copy_range(w,w,at+directory+1,at,name)
+    copy_range(w,w,at,root,size)
+    if separator!=0:
+        store(w,at+size,47)
+    store(w,at+directory-4,106)
+    store(w,at+directory-3,111)
+    store(w,at+directory-2,98)
+    store(w,at+directory-1,115)
+    store(w,at+directory,47)
+    put(w,144,directory)
+    put(w,104,directory+1+name)
+    return prepare(s,o,w,5)
+
+def after_io(s:readbuf,o:mutbuf,w:mutbuf,at:u64,code:u64,size:u64) -> u32:
+    if code!=64 or size<64 or get(w,at)!=IO_RESPONSE or get(w,at+32)!=size-64:
+        return INVALID
+    if get(w,at+48)!=0 or get(w,at+56)!=0:
+        return INVALID
+    if get(w,at+8)==1 and size==64 and get(w,at+16)!=0:
+        return unknown_record(o,w)
+    if get(w,at+8)!=0 or get(w,at+16)!=0 or get(w,at+24)!=0 or size-64>MAX_RECORD:
+        return INVALID
+    if stash(w,3,at+64,size-64,104)==0:
+        return pending_grow(o,w)
+    return prepare(s,o,w,7)
+
+def after_record(s:readbuf,o:mutbuf,w:mutbuf,at:u64,code:u64,size:u64) -> u32:
+    if code!=512 or size<512 or get(w,at)!=RECORD_RESPONSE or get(w,at+16)!=1:
+        return INVALID
+    status=get(w,at+8)
+    if status==1 and size==512 and get(w,at+72)!=0:
+        return unknown_record(o,w)
+    if status!=0 or get(w,at+56)!=size-512:
+        return INVALID
+    cursor=512
+    field=0
+    while field<17:
+        begin=get(w,at+96+field*16)
+        count=get(w,at+104+field*16)
+        if begin!=cursor or count>size-cursor:
+            return INVALID
+        cursor=cursor+count
+        field=field+1
+    if cursor!=size:
+        return INVALID
+    if stash(w,4,at,size,112)==0:
+        return pending_grow(o,w)
+    return prepare(s,o,w,8)
+
+def after_profile(s:readbuf,o:mutbuf,w:mutbuf,phase:u64,code:u64,size:u64) -> u32:
+    at=region(w,1)
+    if code!=size or size<32:
+        return INVALID
+    if get(w,at)==MESSAGE:
+        if get(w,at+8)!=1 or get(w,at+24)!=size-32 or size==32:
+            return INVALID
+        return finish_error(o,w,1,at+32,size-32)
+    if phase==10:
+        if size<64 or get(w,at)!=PROFILE_RESPONSE or get(w,at+24)!=get(w,88):
+            return INVALID
+        if stash(w,6,at,size,128)==0:
+            return pending_grow(o,w)
+        return prepare(s,o,w,11)
+    if size<112 or get(w,at)!=NATIVE_RESPONSE or get(w,at+8)!=2 or get(w,at+24)!=size-112:
+        return INVALID
+    return finish_plan(o,w,region(w,7),get(w,136),at,size)
+
+def prepare(s:readbuf,o:mutbuf,w:mutbuf,phase:u64) -> u32:
+    put(w,8,100+phase)
+    if reserve(w,1,choose(phase==6,64+MAX_RECORD,512))==0:
+        return pending_grow(o,w)
+    if phase<=2:
+        return prepare_params(s,o,w,phase)
+    if phase==3 or phase==8 or phase==11:
+        return prepare_binding(o,w,phase)
+    if phase==4 or phase==9:
+        if reserve(w,0,24)==0:
+            return pending_grow(o,w)
+        at=region(w,0)
+        put(w,at,CFG_REQUEST)
+        put(w,at+8,choose(phase==4,6,16))
+        put(w,at+16,0)
+        return child(w,3,24,phase)
+    if phase<=7:
+        return prepare_registry(o,w,phase)
+    return prepare_profile(o,w,phase)
+
+def prepare_params(s:readbuf,o:mutbuf,w:mutbuf,phase:u64) -> u32:
+    extent=choose(phase==1,length(s)-40,get(w,104))
+    if extent>MAXIMUM-24:
+        return INVALID
+    if reserve(w,0,24+extent)==0:
+        return pending_grow(o,w)
+    at=region(w,0)
+    if phase==1:
+        put(w,at,VALUE_REQUEST)
+        put(w,at+8,1)
+        put(w,at+16,extent)
+        copy_range(w,s,at+24,40,extent)
+    else:
+        put(w,at,PARAMS_REQUEST)
+        put(w,at+8,extent)
+        put(w,at+16,get(w,80))
+        copy_range(w,w,at+24,region(w,3),extent)
+    return child(w,phase-1,24+extent,phase)
+
+def prepare_binding(o:mutbuf,w:mutbuf,phase:u64) -> u32:
+    params=get(w,96)
+    record=choose(phase==3,0,get(w,112))
+    profile=choose(phase==11,get(w,128),0)
+    total=32+params+record+profile
+    if reserve(w,0,total)==0:
+        return pending_grow(o,w)
+    at=region(w,0)
+    put(w,at,BIND_REQUEST)
+    put(w,at+8,params)
+    put(w,at+16,record)
+    put(w,at+24,profile)
+    copy_range(w,w,at+32,region(w,2),params)
+    if record!=0:
+        copy_range(w,w,at+32+params,region(w,4),record)
+    if profile!=0:
+        copy_range(w,w,at+32+params+record,region(w,6),profile)
+    return child(w,2,total,phase)
+
+def prepare_registry(o:mutbuf,w:mutbuf,phase:u64) -> u32:
+    size=get(w,104)
+    if phase==5:
+        size=get(w,144)
+    name=choose(phase==7,job_size(w),0)
+    total=64+name+size
+    if reserve(w,0,total)==0:
+        return pending_grow(o,w)
+    at=region(w,0)
+    fill_range(w,at,64,0)
+    put(w,at+8,1)
+    if phase==7:
+        put(w,at,RECORD_REQUEST)
+        put(w,at+16,name)
+        put(w,at+24,size)
+        copy_range(w,w,at+64,job_start(w),name)
+    else:
+        put(w,at,choose(phase==5,DIRECTORY_REQUEST,IO_REQUEST))
+        put(w,at+16,size)
+    copy_range(w,w,at+64+name,region(w,3),size)
+    return child(w,phase-1,total,phase)
+
+def prepare_profile(o:mutbuf,w:mutbuf,phase:u64) -> u32:
+    name=get(w,104)
+    snapshot=get(w,120)
+    total=32+name+snapshot
+    if reserve(w,0,total)==0:
+        return pending_grow(o,w)
+    at=region(w,0)
+    put(w,at,choose(phase==10,PROFILE_REQUEST,NATIVE_REQUEST))
+    put(w,at+8,name)
+    put(w,at+16,snapshot)
+    put(w,at+24,choose(phase==10,get(w,88),0))
+    copy_range(w,w,at+32,region(w,3),name)
+    copy_range(w,w,at+32+name,region(w,5),snapshot)
+    return child(w,7,total,phase)
+
+def stash(w:mutbuf,slot:u64,at:u64,size:u64,mark:u64) -> u64:
+    if reserve(w,slot,size)==0:
+        return 0
+    copy_range(w,w,region(w,slot),at,size)
+    put(w,mark,size)
+    return 1
+
+def zero_words(w:mutbuf,first:u64,end:u64) -> u64:
+    while first<end:
+        if get(w,first)!=0:
+            return 0
+        first=first+8
+    return 1
+
+def job_size(w:mutbuf) -> u64:
+    return get(w,region(w,2)+64)
+
+def job_start(w:mutbuf) -> u64:
+    at=region(w,2)
+    return at+256+get(w,at+56)
+
+def check_filename(w:mutbuf,at:u64,size:u64) -> u64:
+    name=job_size(w)
+    if name==0 or name>128 or size!=name+5:
+        return 0
+    start=job_start(w)
+    i=0
+    while i<name:
+        if byte(w,at+i)!=byte(w,start+i):
+            return 0
+        i=i+1
+    at=at+name
+    if byte(w,at)!=46 or byte(w,at+1)!=106 or byte(w,at+2)!=115 or byte(w,at+3)!=111 or byte(w,at+4)!=110:
+        return 0
+    return 1
+
+def unknown_record(o:mutbuf,w:mutbuf) -> u32:
+    at=1024
+    put(w,at,UNKNOWN0)
+    put(w,at+8,UNKNOWN8)
+    put(w,at+16,UNKNOWN16)
+    put(w,at+24,UNKNOWN24)
+    name=job_size(w)
+    copy_range(w,w,at+32,job_start(w),name)
+    store(w,at+32+name,96)
+    return finish_error(o,w,1,at,33+name)
+
+def result_header(o:mutbuf,w:mutbuf,verdict:u64,plan:u64,params:u64,record:u64,profile:u64,native:u64) -> u32:
+    put(o,0,RESPONSE)
+    put(o,8,verdict)
+    put(o,16,get(w,80))
+    put(o,24,plan)
+    put(o,32,params)
+    put(o,40,record)
+    put(o,48,profile)
+    put(o,56,native)
+    put(w,8,255)
+    return 64
+
+def finish_error(o:mutbuf,w:mutbuf,verdict:u64,at:u64,size:u64) -> u32:
+    total=64+size
+    if total>length(o):
+        return request_grow(o,w,2,total)
+    result_header(o,w,verdict,size,0,0,0,0)
+    copy_range(o,w,64,at,size)
+    return 64
+
+def finish_plan(o:mutbuf,w:mutbuf,at:u64,plan:u64,native_at:u64,native:u64) -> u32:
+    params=get(w,96)
+    record=get(w,112)
+    profile=get(w,128)
+    total=64+plan+params+record+profile+native
+    if total>length(o):
+        return request_grow(o,w,2,total)
+    result_header(o,w,0,plan,params,record,profile,native)
+    cursor=64+plan
+    copy_range(o,w,64,at,plan)
+    copy_range(o,w,cursor,region(w,2),params)
+    cursor=cursor+params
+    copy_range(o,w,cursor,region(w,4),record)
+    cursor=cursor+record
+    copy_range(o,w,cursor,region(w,6),profile)
+    if native!=0:
+        copy_range(o,w,cursor+profile,native_at,native)
+    return 64
