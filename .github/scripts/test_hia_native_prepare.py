@@ -24,6 +24,11 @@ FIXTURE = r'''
 from pathlib import Path
 import hashlib,json,os,signal,subprocess,sys,time
 root=Path(sys.argv[1]); action=sys.argv[2]; mode=sys.argv[3]
+def publish_pid(name):
+    pending=root/(name+'.pending')
+    with pending.open('x',encoding='ascii') as stream:
+        stream.write(str(os.getpid()))
+    pending.replace(root/name)
 def wait(name):
     limit=time.monotonic()+8
     while not (root/name).exists():
@@ -49,19 +54,19 @@ if action=='producer':
     if mode in ('missing-cold','transport-missing-cold'): sys.exit(0)
     if mode=='observation-failure':
         signal.signal(signal.SIGTERM,signal.SIG_IGN)
-        (root/'producer.pid').write_text(str(os.getpid()))
+        publish_pid('producer.pid')
         while True: time.sleep(.02)
     if mode=='cancel':
         signal.signal(signal.SIGTERM,signal.SIG_IGN)
         child=subprocess.Popen([sys.executable,'-I','-B',__file__,str(root),'descendant',mode],start_new_session=True)
-        (root/'producer.pid').write_text(str(os.getpid()))
+        publish_pid('producer.pid')
         while True: time.sleep(.02)
     ready(False); (root/'cold-pending').touch(); wait('release-cold')
     ready(True); (root/'cold-reaped').touch()
     wait('guard-1'); (root/'native-done').touch()
 elif action=='descendant':
     signal.signal(signal.SIGTERM,signal.SIG_IGN)
-    (root/'descendant.pid').write_text(str(os.getpid()))
+    publish_pid('descendant.pid')
     while True: time.sleep(.02)
 elif action=='transport':
     assert all((root/('guard-'+str(i))).exists() for i in range(1,7))
@@ -442,20 +447,20 @@ class FusionProductInputControls(unittest.TestCase):
         for name in prepare.FUSION_DOCS:
             self.assertEqual(fusion_documentation_fixture(name, self.relation), self.current[name])
 
-    def test_complete_144_inverse_matches_exact_native_boundary_before_original_inverse(self):
+    def test_complete_157_inverse_matches_exact_native_boundary_before_original_inverse(self):
         before = prepare.snapshot(self.source)
         inverse, receipt = self.inverse()
-        self.assertEqual(len(inverse), 136)
-        self.assertEqual(receipt["profile"], "complete-fusion-144")
-        self.assertEqual(receipt["observed_member_count"], 144)
+        self.assertEqual(len(inverse), 149)
+        self.assertEqual(receipt["profile"], "complete-fusion-157")
+        self.assertEqual(receipt["observed_member_count"], 157)
         self.assertTrue(receipt["excluded_documentation_observed"])
         self.assertTrue(receipt["complete_forward_and_inverse_checked"])
-        self.assertEqual(sum(value is None for value in inverse.values()), 66)
+        self.assertEqual(sum(value is None for value in inverse.values()), 79)
         for name, value in inverse.items():
             expected = self.relation["files"][name]["native"]
             self.assertEqual({**prepare.pin(value), "mode": 0o644} if value is not None else None, expected)
         products, relation = prepare.historical_products(self.source)
-        self.assertEqual(relation["source_pair"], "fusion-6f27ba1-via-native-491884")
+        self.assertEqual(relation["source_pair"], "fusion-a380ac6-via-native-491884")
         self.assertEqual(relation["native_boundary_relation"]["source_pair"], "frozen-current-9d6f0f2")
         self.assertEqual(relation["historical_input_commit"], "6a4b29ab7cf21111b4dcf5769bdb73ace07c6e62")
         self.assertEqual(set(products), {"src/mcp/mod.rs", "src/mcp/runtime/jobs.rs", "src/mcp/server.rs"})
@@ -463,13 +468,13 @@ class FusionProductInputControls(unittest.TestCase):
         for claim in ("current_product_qualified", "historical_pass_relabelled", "production_activated"):
             self.assertFalse(relation[claim])
 
-    def test_original_136_domain_explicitly_excludes_all_eight_documentation_members(self):
+    def test_original_149_domain_explicitly_excludes_all_eight_documentation_members(self):
         for name in prepare.FUSION_DOCS:
             (self.source / name).unlink()
         inverse, receipt = self.inverse()
-        self.assertEqual(len(inverse), 136)
-        self.assertEqual(receipt["profile"], "original-domain-fusion-136")
-        self.assertEqual(receipt["observed_member_count"], 136)
+        self.assertEqual(len(inverse), 149)
+        self.assertEqual(receipt["profile"], "original-domain-fusion-149")
+        self.assertEqual(receipt["observed_member_count"], 149)
         self.assertFalse(receipt["excluded_documentation_observed"])
         self.assertEqual(set(receipt["excluded_original_domain"]), set(prepare.FUSION_DOCS))
         self.assertTrue(set(prepare.FUSION_DOCS).isdisjoint(receipt["observed_members"]))
@@ -550,7 +555,7 @@ class FusionProductInputControls(unittest.TestCase):
         receipt = prepare.normalize_source(self.source, output, evidence)
         self.assertEqual(prepare.verify_source_map(self.source, output, evidence), receipt)
         self.assertEqual(prepare.snapshot(self.source), before)
-        self.assertEqual(len(prepare.snapshot(output)), len(before) - 66)
+        self.assertEqual(len(prepare.snapshot(output)), len(before) - 79)
         for name, previous in inverse.items():
             target = output / name
             if previous is None:
