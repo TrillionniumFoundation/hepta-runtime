@@ -1,0 +1,223 @@
+def entry(s:readbuf,o:mutbuf,w:mutbuf) -> u32:
+    stdio=length(s)>=16 and load(s,0)==STDIO_REQUEST and load(s,8)==1
+    lookup=length(s)>=8 and load(s,0)==REQUEST
+    if stdio==False and lookup==False:
+        return prior_entry(s,o,w)
+    if stdio:
+        if registry_stdio_valid(s)==False:
+            return INVALID
+    else:
+        if length(s)<64 or load(s,8)!=1 or load(s,16)!=length(s)-64:
+            return INVALID
+        if load(s,24)!=0 or load(s,32)!=0 or load(s,40)!=0 or load(s,48)!=0 or load(s,56)!=0:
+            return INVALID
+    if length(w)<REQUIRED or length(o)<64:
+        return SHORT
+    status=0
+    if stdio:
+        stdio_select(s,w)
+        if get(w,64)!=0:
+            put(w,256,5)
+            put(w,264,NONE)
+            put(w,272,0)
+            put(w,296,0)
+            store(w,NORM,117)
+            store(w,NORM+1,116)
+            store(w,NORM+2,102)
+            store(w,NORM+3,95)
+            store(w,NORM+4,56)
+        else:
+            status=registry_scan(s,w,get(w,48),get(w,56),load(s,24))
+    else:
+        status=registry_scan(s,w,64,length(s)-64,0)
+    if status==INVALID:
+        return INVALID
+    if status!=2:
+        registry_table(w)
+        if get(w,256)>MAX_KEY:
+            status=1
+        else:
+            member=registry_member(w)
+            if member==0:
+                status=1
+            else:
+                registry_metadata(w,member)
+    if stdio:
+        if status!=0:
+            registry_failure(o,w,status)
+            return 64
+        return registry_stdio_result(s,o,w)
+    if status!=0:
+        registry_header(o,w,status,0)
+        return 64
+    size=get(w,328)
+    if size>length(o)-64:
+        return SHORT
+    registry_header(o,w,0,size)
+    registry_copy(o,w,64,get(w,320),size)
+    return 64+size
+
+def registry_decode(s:readbuf,w:mutbuf,at:u64,end:u64,mode:u64) -> u64:
+    if mode!=0:
+        return decode_as(s,w,at,end,mode,3)
+    if end-at>=3 and byte(s,at)==237 and byte(s,at+1)>=160 and byte(s,at+1)<=191 and byte(s,at+2)>=128 and byte(s,at+2)<=191:
+        put(w,0,((byte(s,at)&15)<<12)|((byte(s,at+1)&63)<<6)|(byte(s,at+2)&63))
+        put(w,8,0)
+        return at+3
+    return decode(s,w,at,end)
+
+def registry_scan(s:readbuf,w:mutbuf,at:u64,size:u64,mode:u64) -> u64:
+    end=at+size
+    count=0
+    output=0
+    punct=False
+    first=NONE
+    last=0
+    bad=0
+    dot=False
+    while at<end:
+        at=registry_decode(s,w,at,end,mode)
+        if get(w,8)!=0:
+            return INVALID
+        c=get(w,0)
+        if c==0:
+            return INVALID
+        surrogate=c>=55296 and c<=57343
+        if surrogate:
+            if bad==0:
+                first=count
+                last=count+1
+                bad=1
+            elif bad==1:
+                last=count+1
+        elif bad==1:
+            bad=2
+        count=count+1
+        alpha=(c>=65 and c<=90) or (c>=97 and c<=122) or (c>=48 and c<=57) or c==46
+        if alpha:
+            if punct and output!=0:
+                if output<=MAX_KEY:
+                    store(w,NORM+output,95)
+                    output=output+1
+            punct=False
+            if output<=MAX_KEY:
+                lower=choose(c>=65 and c<=90,c+32,c)
+                store(w,NORM+output,lower)
+                output=output+1
+            if c==46:
+                dot=True
+        else:
+            punct=True
+    put(w,256,output)
+    put(w,264,first)
+    put(w,272,last)
+    put(w,296,choose(dot,1,0))
+    if first!=NONE:
+        return 2
+    return 0
+
+def registry_find(w:mutbuf,size:u64) -> bool:
+    at=TABLE
+    index=0
+    while index<KEYS:
+        n=get(w,at)&65535
+        equal=n==size
+        i=0
+        while equal and i<n:
+            if (get(w,at+6+i)&255)!=(get(w,NORM+i)&255):
+                equal=False
+            i=i+1
+        if equal:
+            put(w,336,(get(w,at+2)&65535))
+            put(w,344,(get(w,at+4)&65535))
+            return True
+        at=at+6+n
+        index=index+1
+    put(w,336,65535)
+    put(w,344,0)
+    return False
+
+def registry_member(w:mutbuf) -> u64:
+    size=get(w,256)
+    registry_find(w,size)
+    alias=get(w,336)
+    direct=get(w,344)
+    if alias!=65535:
+        if alias!=0:
+            return alias
+        if get(w,296)==0:
+            return direct
+        return 0
+    if get(w,296)==0:
+        return direct
+    i=0
+    while i<size:
+        if (get(w,NORM+i)&255)==46:
+            store(w,NORM+i,95)
+        i=i+1
+    registry_find(w,size)
+    alias=get(w,336)
+    if alias==65535:
+        return 0
+    return alias
+
+def registry_metadata(w:mutbuf,member:u64) -> u64:
+    at=TABLE+CANONICAL
+    index=1
+    while index<member:
+        at=at+4+(get(w,at)&65535)
+        index=index+1
+    put(w,312,(get(w,at+2)&65535))
+    put(w,320,at+4)
+    put(w,328,(get(w,at)&65535))
+    return 0
+
+def registry_header(o:mutbuf,w:mutbuf,status:u64,size:u64) -> u64:
+    put(o,0,RESPONSE)
+    put(o,8,status)
+    put(o,16,size)
+    flags=choose(status==0,get(w,312),0)
+    put(o,24,flags&1)
+    put(o,32,(flags>>1)&1)
+    put(o,40,(flags>>2)&1)
+    put(o,48,choose(status==2,get(w,264),0))
+    put(o,56,choose(status==2,get(w,272),0))
+    return 0
+
+def registry_failure(o:mutbuf,w:mutbuf,status:u64) -> u64:
+    put(o,0,FAILURE)
+    put(o,8,status)
+    put(o,16,choose(status==2,get(w,264),0))
+    put(o,24,choose(status==2,get(w,272),0))
+    put(o,32,0)
+    put(o,40,0)
+    put(o,48,0)
+    put(o,56,0)
+    return 0
+
+def registry_copy(o:mutbuf,w:mutbuf,out:u64,at:u64,size:u64) -> u64:
+    i=0
+    while i<size:
+        store(o,out+i,get(w,at+i)&255)
+        i=i+1
+    return out+size
+
+def registry_stdio_result(s:readbuf,o:mutbuf,w:mutbuf) -> u32:
+    enc=get(w,328)
+    codec=load(s,24)
+    err=stdio_measure(s,w,get(w,72),get(w,80),get(w,88),codec)
+    stderr=stdio_literal_length(BACKSLASH)
+    if enc>length(o)-64 or err>length(o)-64-enc or stderr>length(o)-64-enc-err:
+        return SHORT
+    put(o,0,STDIO_RESPONSE)
+    put(o,8,0)
+    put(o,16,enc)
+    put(o,24,err)
+    put(o,32,stderr)
+    put(o,40,load(s,16))
+    put(o,48,codec)
+    put(o,56,0)
+    at=registry_copy(o,w,64,get(w,320),enc)
+    at=stdio_render(s,o,w,at,get(w,72),get(w,80),get(w,88),codec)
+    at=stdio_literal_write(o,at,BACKSLASH)
+    return at

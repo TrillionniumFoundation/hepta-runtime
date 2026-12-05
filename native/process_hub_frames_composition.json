@@ -1,0 +1,143 @@
+{
+  "aliases": {
+    "bank": "f2",
+    "business": "f7",
+    "capability": "f8",
+    "command": "f5",
+    "controller": "f6",
+    "digit": "f9",
+    "environment": "f4",
+    "grow": "f10",
+    "method": "f12",
+    "prepare": "f0",
+    "program": "f11",
+    "put": "f13",
+    "read64": "f14",
+    "request": "f3",
+    "trusted_fds": "f1"
+  },
+  "blocks": 135,
+  "constants": {
+    "BANK": 3552018773304299592,
+    "BORROWED": 3688534231715236168,
+    "BRIDGE": 3544413455853373768,
+    "BUSINESS": 3544385968013463624,
+    "CAPABILITY": 3544407975659917384,
+    "CAPACITY": 4294967294,
+    "COMMAND": 3544408005372302152,
+    "FRAME_REQUEST": 3544422311959613512,
+    "FRAME_RESPONSE": 3544423411471241288,
+    "GROW": 4294967248,
+    "GROW_MAGIC": 3616443635283937096,
+    "INVALID": 4294967295,
+    "MAXIMUM": 18446744073709551615,
+    "PUBLIC_REQUEST": 3544386032656076872
+  },
+  "functions": 15,
+  "growth": "HGRWS002 kind2 exact output",
+  "import_aliases": {
+    "put": "f15",
+    "read64": "f21"
+  },
+  "imports_inverse_ast_exact": {
+    "f15": {
+      "ast_sha256": "c19d4741ac2927a559a1d0af8444653f7c6361f6015bdb01a49ed331e7761485",
+      "destination": "f13"
+    },
+    "f21": {
+      "ast_sha256": "6ba6a07df5687b660eaa484d8348dbee8f07e10fe1501e5fb8b4f539860f1c02",
+      "destination": "f14"
+    }
+  },
+  "internal_request": {
+    "bank_bytes": 896,
+    "fields": [
+      "magic",
+      "version1",
+      "actual_parent_PID",
+      "owned_duplicate_owner_FD",
+      "owned_duplicate_legacy_FD",
+      "replay_cache_FD",
+      "public_request_bytes",
+      "raw_environment_count",
+      "raw_environment_bytes",
+      "seven_reserved_zero_words"
+    ],
+    "header_bytes": 128,
+    "magic": "HPRFPQ01",
+    "payload": "complete bank with actual received FD slots + complete public request + raw length-prefixed nul-terminated environment"
+  },
+  "literals": {
+    "method": {
+      "bytes": 15,
+      "utf8": "\"process_start\""
+    },
+    "program": {
+      "bytes": 22,
+      "utf8": "hia-process-controller"
+    }
+  },
+  "operations": 730,
+  "original_role_and_parent_lock_admission_remains_in_controller": true,
+  "parent_FD_0_1_2_requires_mechanical_owned_duplicate": true,
+  "production_python": false,
+  "production_rust": false,
+  "public_process_business": false,
+  "public_request": {
+    "fields": [
+      "magic",
+      "version1",
+      "args_bytes",
+      "host_bytes",
+      "caps_bytes",
+      "state_bytes",
+      "owner_token",
+      "legacy_token",
+      "method1",
+      "reserved0"
+    ],
+    "header_bytes": 80,
+    "magic": "HPRWQ001",
+    "payload": "canonical args + complete canonical Host + canonical capabilities (or absent) + actual state path"
+  },
+  "response": {
+    "fields": [
+      "magic",
+      "command_bytes",
+      "stdin_bytes",
+      "capability_bytes",
+      "header64",
+      "payload_bytes",
+      "reserved0",
+      "reserved0"
+    ],
+    "header_bytes": 64,
+    "magic": "HPRFPR01",
+    "payload": "HSDCMD01 + HIAMBI01/HIAOWN03/HPRJB001 + HPEXFD01",
+    "raw_return": 64
+  },
+  "schema": "hepta.runtime.process-hub-frames.author.v1",
+  "source": {
+    "bytes": 38458,
+    "sha256": "760a26d6dccf73f52588f2977d3c74eec553947c0ab3eaa00f7466b3520fd042"
+  },
+  "source_import": {
+    "bytes": 342221,
+    "sha256": "ef9dd3a567acf523257c4245c022b8cefa9b3ddb83075e826f129b1a1f341d18"
+  },
+  "source_inputs": {
+    "authoring/process_owner/hub_frames.pseudo": {
+      "bytes": 6576,
+      "sha256": "070adbf64c05eaee7813bc9f51cd8e2b596c5cd0aa374de1fc5f30d67950c295"
+    },
+    "authoring/public_publication_v1/source_support.py": {
+      "bytes": 10613,
+      "sha256": "2587e4a96e56ca33fb92c719fbb11a9a294e3f10c69dea24c679615fb66deda8"
+    },
+    "native/serde_json.hepta": {
+      "bytes": 342221,
+      "sha256": "ef9dd3a567acf523257c4245c022b8cefa9b3ddb83075e826f129b1a1f341d18"
+    }
+  },
+  "state_directory_FD_not_invented": true
+}

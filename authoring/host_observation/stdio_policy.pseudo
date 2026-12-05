@@ -1,0 +1,166 @@
+def entry(s:readbuf,o:mutbuf,w:mutbuf) -> u32:
+    if length(s)>=8 and (load(s,0)==CODEC_REQUEST or load(s,0)==TEXT_REQUEST):
+        return prior_entry(s,o,w)
+    if stdio_valid(s)==False:
+        return INVALID
+    if length(w)<256 or length(o)<64:
+        return SHORT
+    stdio_select(s,w)
+    codec=load(s,24)
+    enc=stdio_measure(s,w,get(w,48),get(w,56),get(w,64),codec)
+    err=stdio_measure(s,w,get(w,72),get(w,80),get(w,88),codec)
+    stderr=stdio_literal_length(BACKSLASH)
+    if enc>length(o)-64 or err>length(o)-64-enc or stderr>length(o)-64-enc-err:
+        return SHORT
+    put(o,0,RESPONSE)
+    put(o,8,0)
+    put(o,16,enc)
+    put(o,24,err)
+    put(o,32,stderr)
+    put(o,40,load(s,16))
+    put(o,48,codec)
+    put(o,56,0)
+    at=stdio_render(s,o,w,64,get(w,48),get(w,56),get(w,64),codec)
+    at=stdio_render(s,o,w,at,get(w,72),get(w,80),get(w,88),codec)
+    at=stdio_literal_write(o,at,BACKSLASH)
+    return at
+
+def stdio_valid(s:readbuf) -> bool:
+    if length(s)<128 or load(s,0)!=REQUEST or load(s,8)!=1:
+        return False
+    if load(s,16)>1 or load(s,24)<1 or load(s,24)>2 or load(s,32)>1:
+        return False
+    if load(s,72)>1 or load(s,88)>1 or load(s,104)>1 or load(s,112)!=0 or load(s,120)!=0:
+        return False
+    if (load(s,32)==0 and load(s,40)!=0) or (load(s,72)==0 and load(s,80)!=0) or (load(s,88)==0 and load(s,96)!=0):
+        return False
+    if load(s,64)>length(s)-128 or load(s,56)>(load(s,64)>>3):
+        return False
+    end=128+load(s,64)
+    at=128
+    i=0
+    while i<load(s,56):
+        if end-at<8:
+            return False
+        size=load(s,at)
+        at=at+8
+        if size>end-at or stdio_no_nul(s,at,size)==False:
+            return False
+        at=at+size
+        i=i+1
+    if at!=end:
+        return False
+    if load(s,40)>length(s)-at:
+        return False
+    at=at+load(s,40)
+    if load(s,48)>length(s)-at:
+        return False
+    at=at+load(s,48)
+    if load(s,80)>length(s)-at:
+        return False
+    at=at+load(s,80)
+    if load(s,96)!=length(s)-at:
+        return False
+    return stdio_no_nul(s,end,length(s)-end)
+
+def stdio_no_nul(s:readbuf,at:u64,size:u64) -> bool:
+    end=at+size
+    while at<end:
+        if byte(s,at)==0:
+            return False
+        at=at+1
+    return True
+
+def stdio_environment(s:readbuf,w:mutbuf) -> u64:
+    put(w,32,0)
+    put(w,40,0)
+    if load(s,104)==0:
+        return 0
+    at=128
+    i=0
+    found=False
+    keysize=stdio_literal_length(IO_KEY)
+    while i<load(s,56):
+        size=load(s,at)
+        at=at+8
+        if found==False and size>=keysize+1 and byte(s,at+keysize)==61:
+            if stdio_literal_equal(s,at,keysize,IO_KEY):
+                found=True
+                put(w,32,at+keysize+1)
+                put(w,40,size-keysize-1)
+        at=at+size
+        i=i+1
+    return 0
+
+def stdio_select(s:readbuf,w:mutbuf) -> u64:
+    locale_at=128+load(s,64)
+    code_at=locale_at+load(s,40)
+    enc_at=code_at+load(s,48)
+    err_at=enc_at+load(s,80)
+    put(w,48,enc_at)
+    put(w,56,load(s,80))
+    put(w,64,0)
+    put(w,72,err_at)
+    put(w,80,load(s,96))
+    put(w,88,0)
+    have_enc=load(s,72)==1
+    have_err=load(s,88)==1
+    if have_enc and have_err:
+        return 0
+    stdio_environment(s,w)
+    at=get(w,32)
+    size=get(w,40)
+    if size!=0:
+        split=0
+        while split<size and byte(s,at+split)!=58:
+            split=split+1
+        errors_at=at+size
+        errors_size=0
+        if split<size:
+            errors_at=at+split+1
+            errors_size=size-split-1
+        if split!=0:
+            if have_enc==False:
+                put(w,48,at)
+                put(w,56,split)
+                have_enc=True
+            if errors_size==0 and have_err==False:
+                put(w,88,STRICT)
+                have_err=True
+        if errors_size!=0 and have_err==False:
+            put(w,72,errors_at)
+            put(w,80,errors_size)
+            have_err=True
+    if have_enc==False:
+        if load(s,16)==1 or load(s,48)==0:
+            put(w,64,UTF8)
+        else:
+            put(w,48,code_at)
+            put(w,56,load(s,48))
+    if have_err==False:
+        surrogate=load(s,16)==1
+        if load(s,32)==1:
+            size=load(s,40)
+            surrogate=surrogate or stdio_literal_equal(s,locale_at,size,C_LOCALE) or stdio_literal_equal(s,locale_at,size,POSIX)
+            surrogate=surrogate or stdio_literal_equal(s,locale_at,size,C_UTF8) or stdio_literal_equal(s,locale_at,size,C_utf8) or stdio_literal_equal(s,locale_at,size,UPPER_UTF8)
+        put(w,88,choose(surrogate,SURROGATE,STRICT))
+    return 0
+
+def stdio_measure(s:readbuf,w:mutbuf,at:u64,size:u64,kind:u64,codec:u64) -> u64:
+    if kind!=0:
+        return stdio_literal_length(kind)
+    end=at+size
+    result=0
+    while at<end:
+        at=decode_as(s,w,at,end,codec,3)
+        result=result+encoded_width(get(w,0))
+    return result
+
+def stdio_render(s:readbuf,o:mutbuf,w:mutbuf,out:u64,at:u64,size:u64,kind:u64,codec:u64) -> u64:
+    if kind!=0:
+        return stdio_literal_write(o,out,kind)
+    end=at+size
+    while at<end:
+        at=decode_as(s,w,at,end,codec,3)
+        out=encode(o,out,get(w,0))
+    return out

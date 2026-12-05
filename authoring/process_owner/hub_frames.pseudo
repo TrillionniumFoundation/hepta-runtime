@@ -1,0 +1,235 @@
+def prepare(s:readbuf, o:mutbuf, w:mutbuf) -> u32:
+    size = length(s)
+    if size < 1104:
+        return INVALID
+    if read64(s, 0) != FRAME_REQUEST or read64(s, 8) != 1:
+        return INVALID
+    i = 72
+    while i < 128:
+        if read64(s, i) != 0:
+            return INVALID
+        i = i + 8
+    pid = read64(s, 16)
+    if pid == 0 or pid > 2147483647:
+        return INVALID
+    if trusted_fds(s) == False or bank(s) == False:
+        return INVALID
+    request_size = read64(s, 48)
+    environment_size = read64(s, 64)
+    if request_size < 80 or request_size > size - 1024:
+        return INVALID
+    if environment_size != size - 1024 - request_size:
+        return INVALID
+    if request(s, 1024, request_size) == False:
+        return INVALID
+    if environment(s, 1024 + request_size, environment_size, read64(s, 56)) == False:
+        return INVALID
+    command_size = 118 + environment_size
+    args = read64(s, 1040)
+    host = read64(s, 1048)
+    caps = read64(s, 1056)
+    state = read64(s, 1064)
+    if caps == 0:
+        caps = 2
+    business_size = 153 + args + host + caps + state
+    input_size = 864 + business_size
+    needed = 64 + command_size + input_size + 152
+    if needed < size or needed > MAXIMUM - 64:
+        return INVALID
+    if length(o) < needed:
+        return grow(o, needed)
+    put(o, 0, FRAME_RESPONSE)
+    put(o, 8, command_size)
+    put(o, 16, input_size)
+    put(o, 24, 152)
+    put(o, 32, 64)
+    put(o, 40, needed - 64)
+    put(o, 48, 0)
+    put(o, 56, 0)
+    command(s, o, 64, command_size)
+    start = 64 + command_size
+    controller(s, o, start, business_size)
+    business(s, o, start + 864, caps)
+    capability(s, o, start + input_size)
+    return 64
+
+def trusted_fds(s:readbuf) -> bool:
+    i = 24
+    while i < 48:
+        fd = read64(s, i)
+        if fd < 3 or fd > 2147483647:
+            return False
+        j = 24
+        while j < i:
+            if read64(s, j) == fd:
+                return False
+            j = j + 8
+        i = i + 8
+    return True
+
+def bank(s:readbuf) -> bool:
+    if read64(s, 128) != BANK or read64(s, 136) != 1 or read64(s, 144) != 13 or read64(s, 152) != 64:
+        return False
+    i = 0
+    while i < 13:
+        at = 192 + i * 64
+        fd = read64(s, at + 8)
+        if read64(s, at) != i or read64(s, at + 16) == 0 or read64(s, at + 56) != 0:
+            return False
+        if fd < 3 or fd > 2147483647:
+            return False
+        j = 24
+        while j < 48:
+            if read64(s, j) == fd:
+                return False
+            j = j + 8
+        j = 0
+        while j < i:
+            if read64(s, 200 + j * 64) == fd:
+                return False
+            j = j + 1
+        i = i + 1
+    return True
+
+def request(s:readbuf, base:u64, size:u64) -> bool:
+    if read64(s, base) != PUBLIC_REQUEST or read64(s, base + 8) != 1:
+        return False
+    if read64(s, base + 64) != 1 or read64(s, base + 72) != 0:
+        return False
+    if read64(s, base + 48) == 0 or read64(s, base + 56) == 0 or read64(s, base + 48) == read64(s, base + 56):
+        return False
+    left = size - 80
+    i = 16
+    while i < 48:
+        n = read64(s, base + i)
+        if n > left:
+            return False
+        left = left - n
+        i = i + 8
+    return left == 0
+
+def environment(s:readbuf, base:u64, size:u64, count:u64) -> bool:
+    if count > size // 9:
+        return False
+    at = base
+    end = base + size
+    i = 0
+    while i < count:
+        if end - at < 9:
+            return False
+        n = read64(s, at)
+        at = at + 8
+        if n >= end - at:
+            return False
+        limit = at + n
+        while at < limit:
+            if byte(s, at) == 0:
+                return False
+            at = at + 1
+        if byte(s, at) != 0:
+            return False
+        at = at + 1
+        i = i + 1
+    return at == end
+
+def command(s:readbuf, o:mutbuf, at:u64, size:u64) -> u64:
+    put(o, at, COMMAND)
+    put(o, at + 8, 22)
+    put(o, at + 16, 1)
+    put(o, at + 24, read64(s, 56))
+    put(o, at + 32, 7)
+    put(o, at + 40, size)
+    put(o, at + 48, 0)
+    put(o, at + 56, 0)
+    program(o, at + 64)
+    store(o, at + 86, 0)
+    put(o, at + 87, 22)
+    program(o, at + 95)
+    store(o, at + 117, 0)
+    copy_range(o, s, at + 118, 1024 + read64(s, 48), read64(s, 64))
+    return at + size
+
+def controller(s:readbuf, o:mutbuf, at:u64, size:u64) -> u64:
+    put(o, at, BRIDGE)
+    put(o, at + 8, size)
+    put(o, at + 16, read64(s, 16))
+    put(o, at + 24, MAXIMUM)
+    put(o, at + 32, 12)
+    put(o, at + 40, 0)
+    put(o, at + 48, 0)
+    put(o, at + 56, 14)
+    copy_range(o, s, at + 64, 256, 768)
+    put(o, at + 832, BORROWED)
+    put(o, at + 840, read64(s, 24))
+    put(o, at + 848, read64(s, 32))
+    put(o, at + 856, read64(s, 40))
+    return at + 864
+
+def business(s:readbuf, o:mutbuf, at:u64, caps:u64) -> u64:
+    args = read64(s, 1040)
+    host = read64(s, 1048)
+    source_caps = read64(s, 1056)
+    state = read64(s, 1064)
+    put(o, at, BUSINESS)
+    put(o, at + 8, args)
+    put(o, at + 16, host)
+    put(o, at + 24, 2)
+    put(o, at + 32, caps)
+    put(o, at + 40, 15)
+    put(o, at + 48, state)
+    put(o, at + 56, 64)
+    put(o, at + 64, 1)
+    dest = at + 72
+    source = 1104
+    copy_range(o, s, dest, source, args + host)
+    dest = dest + args + host
+    source = source + args + host
+    store(o, dest, 123)
+    store(o, dest + 1, 125)
+    dest = dest + 2
+    if source_caps == 0:
+        store(o, dest, 123)
+        store(o, dest + 1, 125)
+    else:
+        copy_range(o, s, dest, source, source_caps)
+    source = source + source_caps
+    dest = dest + caps
+    method(o, dest)
+    dest = dest + 15
+    copy_range(o, s, dest, source, state)
+    dest = dest + state
+    i = 0
+    while i < 32:
+        c = byte(s, 160 + i)
+        store(o, dest + i * 2, digit(c >> 4))
+        store(o, dest + i * 2 + 1, digit(c & 15))
+        i = i + 1
+    return dest + 64
+
+def capability(s:readbuf, o:mutbuf, at:u64) -> u64:
+    put(o, at, CAPABILITY)
+    put(o, at + 8, read64(s, 200))
+    put(o, at + 16, 15)
+    put(o, at + 24, 0)
+    i = 0
+    while i < 12:
+        put(o, at + 32 + i * 8, read64(s, 264 + i * 64))
+        i = i + 1
+    put(o, at + 128, read64(s, 24))
+    put(o, at + 136, read64(s, 32))
+    put(o, at + 144, read64(s, 40))
+    return at + 152
+
+def digit(c:u64) -> u64:
+    if c < 10:
+        return 48 + c
+    return 87 + c
+
+def grow(o:mutbuf, needed:u64) -> u32:
+    if length(o) < 32:
+        return CAPACITY
+    put(o, 0, GROW_MAGIC)
+    put(o, 8, 2)
+    put(o, 16, needed)
+    put(o, 24, 0)
+    return GROW
