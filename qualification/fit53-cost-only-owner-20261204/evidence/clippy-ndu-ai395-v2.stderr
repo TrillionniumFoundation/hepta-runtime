@@ -1,0 +1,15 @@
+    Checking hepta-runtime v0.1.0 (/home/qq/work/wsp-reference-ndu-owner-20261204-30796-v1/source)
+error: variant `Audit` is never constructed
+  --> src/mcp/weight_semantic/policy_cost_only_replay.rs:12:2
+   |
+10 | pub enum NduOutput {
+   |          --------- variant in this enum
+11 |     Summary,
+12 |     Audit,
+   |     ^^^^^
+   |
+   = note: `NduOutput` has a derived impl for the trait `Clone`, but this is intentionally ignored during dead code analysis
+   = note: `-D dead-code` implied by `-D warnings`
+   = help: to override `-D warnings` add `#[expect(dead_code)]` or `#[allow(dead_code)]`
+
+error: could not compile `hepta-runtime` (lib) due to 1 previous error

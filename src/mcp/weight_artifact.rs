@@ -28,6 +28,10 @@ pub(super) mod program;
 #[path = "weight_artifact_session.rs"]
 pub(super) mod session;
 
+#[cfg(target_os = "linux")]
+#[path = "weight_artifact_policy_reference.rs"]
+pub(super) mod policy_reference;
+
 const MAX_MODEL_BYTES: u64 = 2 * 1024 * 1024 * 1024;
 const MAX_STORE_BYTES: u64 = 8 * 1024 * 1024 * 1024;
 const MAX_MANIFEST_BYTES: u64 = 512 * 1024;

@@ -162,3 +162,77 @@ The dense regression performs actual publication of all 4,324 changed F64 words,
 native value refusal for no strict gain, and a full-byte inverse. The same valid
 file is refused by the generic route at 1,025 elements, and the typed layout
 validator refuses other names, dtypes, dimensions and storage extents.
+
+
+## Independent reference law and Q32 cost-only objectives
+
+The original raw and normalized-linear profiles retain their existing semantics.
+The fixed-reference linear profile additionally requires the exact compiled
+historical transition / TRAIN-decoder packet, independently of either policy
+network. Its owner binds the full source, candidate, request and reference bytes
+and completes the requested cohort even after a scientific negative. It does not
+use the same-law terminal-permutation shortcut.
+
+Two further profile names select the cost-only Q32 objective explicitly:
+
+- `hepta.joint-renewal.cost-only-q32-normalized-policy-delta-guard.v1` uses the
+  baseline checkpoint's row-normalized stored environment and forbids a packet.
+- `hepta.joint-renewal.fit53-fixed-reference-cost-only-q32-policy-delta-guard.v1`
+  requires the exact independently pinned reference packet.
+
+Their quality profile is `hepta.joint-renewal.cost-only-q32-policy-delta.v1`.
+This objective identifier alone is not an admitted owner profile: it cannot
+implicitly choose an environment. All actual policy actions are frozen on their
+complete physical States. Each represented fee must lie in [0,1] and is rounded
+independently to unsigned Q32, ties to even. Every State starts at cost zero and
+all legal continuation edges close the complete accumulated-cost domain through
+the six-tick graph. Terminal utility is `max(-1, reward - cumulative_Q32/2^32)`
+for reward in {-1,0,1}, with unit discount. The coupled and independent interval
+values must prove nonnegative difference at every augmented context, and the
+uniform zero-cost root mean must exceed the declared edit cost and minimum gain
+strictly. A linear-value certificate cannot substitute for this calculation.
+
+The native owner always requests Summary; caller-selected Audit, graph, scores,
+contexts or verdicts are not parameters. The caps are 65,536 contexts per world
+and 262,144 per request, in addition to the existing State and deadline caps.
+This profile does not certify arbitrary discounting, cost-dependent actions,
+external probabilities, calibrated compute cost or a population law.
+
+### Durable completion and replay scope
+
+Reference-linear and both cost-only profiles share the retained immutable
+artifact owner. They authenticate original source bytes and precompute the exact
+candidate identity before publication. Their compact journal intent binds the
+full canonical request digest and length rather than retaining a multi-megabyte
+request or increasing the shared 1 MiB record quota. Q32 intents also carry the
+explicit objective, owner profile and environment law, with transaction semantics
+distinct from reference-linear. Completion from another objective or law cannot
+satisfy this request's binding.
+
+After observed publication the same retained task attempts the complete inverse,
+including for a passing candidate or a canceled caller waiter. Acceptance requires
+verified candidate, source, inverse, value result and durable completion. An
+incomplete request also attempts compensation when the first publication readback
+fails; an unauthenticated inverse is explicitly refused. Failure before source
+admission cannot promise universal recovery or a durable refusal. Exact-request
+resubmission reconciles interruption and remains rejected. Completed requests
+must reauthenticate their existing candidate, inverse, source and value result;
+missing outputs are never recreated. A durably recorded first refusal is sticky
+for that exact request, even after manual restoration of missing artifacts.
+
+The older `finite-weight-session.v1` continues to admit only its original raw and
+normalized-linear profiles, checked before any session state is created. Its
+zero-forward cached replay does not implement the stronger fresh Q32 owner
+contract. A future NDU session requires a separately versioned replay contract
+and its own qualification.
+
+The authoritative ordered identity input remains `weight_policy.rs::SOURCES`.
+The integrated list includes the HIA selector, analytic-terminal and endpoint
+helpers, strict parsers/configuration, Cargo manifests/lock, Q32 arithmetic and
+replay code, and the legacy-session admission boundary. This named-source digest
+is combined with an exact base plus complete changed-file manifest and actual CLI
+SHA256 in qualification records; it is not a standalone proof of an arbitrary
+binary's trustworthiness. Historical source/binary receipts remain historical.
+See `qualification/fit53-reference-owner-20261204/README.md` and
+`qualification/fit53-cost-only-owner-20261204/README.md` for the exact bounded
+mechanism regressions, inverse failures and remaining scientific limits.

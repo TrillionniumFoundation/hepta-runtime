@@ -293,3 +293,31 @@ async fn durable_admission_failure_never_claims_dispatch_or_restarts_incomplete_
 	assert_eq!(refused["this_call_native_guard_calls"], 0);
 	assert!(!state.join("weight-artifacts-v1").exists());
 }
+
+#[tokio::test]
+async fn old_session_refuses_new_cost_objectives_before_private_state_creation() {
+	let temp = tempfile::tempdir().unwrap();
+	let (_, good) = candidates(temp.path());
+	let mut params = fixture(temp.path(), vec![good]).await;
+	for legacy in [
+		weight_semantic::core::policy::PROFILE,
+		weight_semantic::core::policy::NORMALIZED_PROFILE,
+	] {
+		params.policy_profile = legacy.into();
+		assert!(validate(&params).is_ok());
+	}
+	let source = tokio::fs::read(&params.circuit.path).await.unwrap();
+	let state = temp.path().join("state-never-created");
+	for profile in [
+		"hepta.joint-renewal.cost-only-q32-normalized-policy-delta-guard.v1",
+		"hepta.joint-renewal.fit53-fixed-reference-cost-only-q32-policy-delta-guard.v1",
+	] {
+		params.policy_profile = profile.into();
+		let error = run_with_roots(params.clone(), &[temp.path().to_path_buf()], &state)
+			.await
+			.unwrap_err();
+		assert!(format!("{error:#}").contains("linear policy profiles"));
+		assert!(!state.exists());
+		assert_eq!(tokio::fs::read(&params.circuit.path).await.unwrap(), source);
+	}
+}

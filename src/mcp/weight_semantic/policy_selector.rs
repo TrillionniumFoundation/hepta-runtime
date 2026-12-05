@@ -168,6 +168,7 @@ fn evaluate_world(
 		deadline,
 		remaining.min(MAX_WORLD_STATES),
 		false,
+		None,
 		retention,
 	)?;
 	ensure!(

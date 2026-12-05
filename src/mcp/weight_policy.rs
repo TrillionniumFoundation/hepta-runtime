@@ -7,6 +7,8 @@
 //! mode adopts a model. A detached waiter cannot cancel the retained task before
 //! its compensation; a process crash is not claimed to complete compensation.
 //! The unchanged input and the artifact's durable inverse remain authoritative.
+//! The separate fixed-reference profile additionally uses same-request durable
+//! recovery; its source-bound journal never adopts an incumbent.
 
 use anyhow::{ensure, Context, Result};
 use num_bigint::BigInt;
@@ -26,9 +28,26 @@ use super::{
 	weight_tensor::{ExactElementEdit, PatchTensorParams},
 };
 
+#[cfg(target_os = "linux")]
+#[path = "weight_policy_reference_owner.rs"]
+mod reference_owner;
+
 const MAX_REQUEST_BYTES: usize = 3 * 1024 * 1024;
 const MAX_CONTAINER_BYTES: u64 = 3 * 1024 * 1024;
 const TENSOR: &str = "network.f64";
+
+const NDU_NORMALIZED_PROFILE: &str =
+	"hepta.joint-renewal.cost-only-q32-normalized-policy-delta-guard.v1";
+const NDU_REFERENCE_PROFILE: &str =
+	"hepta.joint-renewal.fit53-fixed-reference-cost-only-q32-policy-delta-guard.v1";
+
+fn is_cost_only(profile: &str) -> bool {
+	matches!(profile, NDU_NORMALIZED_PROFILE | NDU_REFERENCE_PROFILE)
+}
+
+fn uses_durable_owner(profile: &str) -> bool {
+	profile == weight_semantic::core::policy_reference::PROFILE || is_cost_only(profile)
+}
 
 /// Not deserializable and not publicly constructible. This module mints the
 /// single-use artifact capability only after full source-overlay authentication.
@@ -60,11 +79,29 @@ pub struct PublicSchedule {
 
 #[derive(Clone, Debug, Deserialize, Serialize, schemars::JsonSchema)]
 #[serde(deny_unknown_fields)]
+pub struct ReferenceInput {
+	/// Exactly the compiled historical benchmark packet; no replacement law is admitted.
+	pub packet_json: String,
+	pub expected_packet_sha256: String,
+}
+
+#[derive(Clone, Debug, Deserialize, Serialize, schemars::JsonSchema)]
+#[serde(deny_unknown_fields)]
 pub struct Params {
 	pub operation: Operation,
 	/// Exactly hepta.joint-renewal.full-policy-delta-guard.v1 (raw) or
-	/// hepta.joint-renewal.normalized-policy-delta-guard.v1 (row-normalized law).
+	/// hepta.joint-renewal.normalized-policy-delta-guard.v1 (row-normalized law), or
+	/// hepta.joint-renewal.fit53-fixed-reference-policy-delta-guard.v1.
+	/// The reference profile separates environment T/C from both policy encoders.
+	/// Separate cost-only Q32 objectives require either
+	/// hepta.joint-renewal.cost-only-q32-normalized-policy-delta-guard.v1 or
+	/// hepta.joint-renewal.fit53-fixed-reference-cost-only-q32-policy-delta-guard.v1.
+	/// They close every legal cumulative-cost context with frozen native actions;
+	/// no general discounted NDU, caller graph or cost-dependent policy is admitted.
 	pub profile: String,
+	/// Required for either fixed-reference profile; forbidden for every stored-law profile.
+	#[serde(default, skip_serializing_if = "Option::is_none")]
+	pub environment_reference: Option<ReferenceInput>,
 	/// SHA256 of the fixed ordered compiled-source identity described in POLICY_DELTA_GUARD.md.
 	pub expected_implementation_sha256: String,
 	/// Workspace-local lossless F64 network overlay with its original full JSON in metadata.
@@ -86,6 +123,84 @@ pub struct Params {
 }
 
 const SOURCES: &[(&str, &[u8])] = &[
+	(
+		"src/mcp/weight_session.rs",
+		include_bytes!("weight_session.rs"),
+	),
+	(
+		"src/mcp/weight_semantic/policy_cost_only.rs",
+		include_bytes!("weight_semantic/policy_cost_only.rs"),
+	),
+	(
+		"src/mcp/weight_semantic/policy_cost_only_replay.rs",
+		include_bytes!("weight_semantic/policy_cost_only_replay.rs"),
+	),
+	(
+		"src/mcp/weight_semantic/terminal_permutation.rs",
+		include_bytes!("weight_semantic/terminal_permutation.rs"),
+	),
+	(
+		"src/mcp/weight_semantic/analytic_terminal.rs",
+		include_bytes!("weight_semantic/analytic_terminal.rs"),
+	),
+	(
+		"src/mcp/weight_semantic/policy_selector.rs",
+		include_bytes!("weight_semantic/policy_selector.rs"),
+	),
+	(
+		"src/mcp/weight_semantic/selector_exact.rs",
+		include_bytes!("weight_semantic/selector_exact.rs"),
+	),
+	(
+		"src/mcp/weight_semantic/selector_graph.rs",
+		include_bytes!("weight_semantic/selector_graph.rs"),
+	),
+	(
+		"src/mcp/weight_semantic/policy_endpoint_cache.rs",
+		include_bytes!("weight_semantic/policy_endpoint_cache.rs"),
+	),
+	("src/mcp/rea_evidence.rs", include_bytes!("rea_evidence.rs")),
+	("src/mcp/unique_json.rs", include_bytes!("unique_json.rs")),
+	(
+		"src/mcp/weight_config.rs",
+		include_bytes!("weight_config.rs"),
+	),
+	("Cargo.toml", include_bytes!("../../Cargo.toml")),
+	(
+		"src/mcp/weight_semantic/policy_reference.rs",
+		include_bytes!("weight_semantic/policy_reference.rs"),
+	),
+	(
+		"src/mcp/weight_semantic/policy_reference_replay.rs",
+		include_bytes!("weight_semantic/policy_reference_replay.rs"),
+	),
+	(
+		"src/mcp/weight_policy_reference_owner.rs",
+		include_bytes!("weight_policy_reference_owner.rs"),
+	),
+	(
+		"src/mcp/weight_policy_reference_records.rs",
+		include_bytes!("weight_policy_reference_records.rs"),
+	),
+	(
+		"src/mcp/weight_artifact_policy_reference.rs",
+		include_bytes!("weight_artifact_policy_reference.rs"),
+	),
+	(
+		"src/mcp/weight_guard_journal.rs",
+		include_bytes!("weight_guard_journal.rs"),
+	),
+	(
+		"src/mcp/runtime/effect_owner_fence.rs",
+		include_bytes!("runtime/effect_owner_fence.rs"),
+	),
+	("src/mcp/server.rs", include_bytes!("server.rs")),
+	(
+		"qualification/fit53-fixed-reference-20261204/ENVIRONMENT_REFERENCE.json",
+		include_bytes!(
+			"../../qualification/fit53-fixed-reference-20261204/ENVIRONMENT_REFERENCE.json"
+		),
+	),
 	(
 		"src/mcp/weight_semantic/confidence_gauge.rs",
 		include_bytes!("weight_semantic/confidence_gauge.rs"),
@@ -177,10 +292,15 @@ fn prepare(params: &Params) -> Result<(policy::Program, Vec<ExactElementEdit>, V
 	ensure!(
 		matches!(
 			params.profile.as_str(),
-			policy::PROFILE | policy::NORMALIZED_PROFILE
+			policy::PROFILE
+				| policy::NORMALIZED_PROFILE
+				| weight_semantic::core::policy_reference::PROFILE
+				| NDU_NORMALIZED_PROFILE
+				| NDU_REFERENCE_PROFILE
 		),
 		"unsupported full-policy semantic profile"
 	);
+	let _reference = admit_reference(params)?;
 	for value in [
 		&params.expected_implementation_sha256,
 		&params.expected_sha256,
@@ -349,6 +469,28 @@ pub(super) async fn authenticate(
 	Ok(())
 }
 
+fn admit_reference(
+	params: &Params,
+) -> Result<Option<weight_semantic::core::policy_reference::ReferenceLaw>> {
+	use weight_semantic::core::policy_reference::{ReferenceLaw, PROFILE};
+	if params.profile == PROFILE || params.profile == NDU_REFERENCE_PROFILE {
+		let reference = params
+			.environment_reference
+			.as_ref()
+			.context("fixed-reference profile requires its typed environment packet")?;
+		Ok(Some(ReferenceLaw::admit(
+			&reference.packet_json,
+			&reference.expected_packet_sha256,
+		)?))
+	} else {
+		ensure!(
+			params.environment_reference.is_none(),
+			"stored-law policy profiles forbid a reference packet"
+		);
+		Ok(None)
+	}
+}
+
 async fn compare(program: policy::Program, params: &Params, deadline: Instant) -> Result<Value> {
 	let worlds: Vec<_> = params
 		.worlds
@@ -358,8 +500,33 @@ async fn compare(program: policy::Program, params: &Params, deadline: Instant) -
 	let cost = params.declared_edit_cost;
 	let minimum = params.minimum_net_gain;
 	let normalized = params.profile == policy::NORMALIZED_PROFILE;
+	let cost_only = is_cost_only(&params.profile);
+	let reference = admit_reference(params)?;
 	tokio::task::spawn_blocking(move || {
-		if normalized {
+		if cost_only {
+			if let Some(reference) = reference {
+				policy::compare_cost_only_reference(
+					&program,
+					&reference,
+					&worlds,
+					cost,
+					minimum,
+					deadline,
+					policy::NduOutput::Summary,
+				)
+			} else {
+				policy::compare_cost_only_normalized(
+					&program,
+					&worlds,
+					cost,
+					minimum,
+					deadline,
+					policy::NduOutput::Summary,
+				)
+			}
+		} else if let Some(reference) = reference {
+			policy::compare_reference(&program, &reference, &worlds, cost, minimum, deadline)
+		} else if normalized {
 			policy::compare_normalized(&program, &worlds, cost, minimum, deadline)
 		} else {
 			policy::compare(&program, &worlds, cost, minimum, deadline)
@@ -448,6 +615,15 @@ async fn run_with_roots_until(
 		"declared_edit_cost":params.declared_edit_cost,"minimum_net_gain":params.minimum_net_gain,
 		"observed_timing_scope":"server elapsed wall seconds; no monetary or task-utility cost calibration",
 		"process_crash_compensation_claimed":false,"independent_holdout_verified":false});
+	if is_cost_only(&params.profile) {
+		result["objective_profile"] = json!(policy::COST_ONLY_NDU_PROFILE);
+		result["environment_law"] = json!(if params.profile == NDU_REFERENCE_PROFILE {
+			"fixed_reference"
+		} else {
+			"stored_normalized"
+		});
+		result["general_ndu_claimed"] = json!(false);
+	}
 	if matches!(params.operation, Operation::Plan) {
 		result["operation"] = json!("plan");
 		result["quality"] = compare(program, &params, deadline).await?;
@@ -455,6 +631,15 @@ async fn run_with_roots_until(
 		result["artifacts_published"] = json!(false);
 		result["wall_seconds"] = json!(start.elapsed().as_secs_f64());
 		return Ok(result);
+	}
+	if uses_durable_owner(&params.profile) {
+		#[cfg(target_os = "linux")]
+		return reference_owner::execute(
+			params, roots, state, program, patch, result, start, deadline,
+		)
+		.await;
+		#[cfg(not(target_os = "linux"))]
+		anyhow::bail!("durable policy owner requires qualified Linux publication");
 	}
 	let before = program.before.clone();
 	let after = program.after.clone();
@@ -557,3 +742,15 @@ pub(super) mod tests;
 /// Read-only complete-body qualification, separate from bounded MCP output.
 #[path = "weight_policy_research.rs"]
 pub mod research;
+
+#[cfg(all(test, target_os = "linux"))]
+#[path = "weight_policy_reference_tests.rs"]
+mod reference_tests;
+
+#[cfg(all(test, target_os = "linux"))]
+#[path = "weight_policy_reference_crash_tests.rs"]
+mod reference_crash_tests;
+
+#[cfg(all(test, target_os = "linux"))]
+#[path = "weight_policy_cost_only_tests.rs"]
+mod cost_only_tests;

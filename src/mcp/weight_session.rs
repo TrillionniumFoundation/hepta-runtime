@@ -54,6 +54,7 @@ pub struct Params {
 	pub session_key: String,
 	pub circuit: weight_circuit::Params,
 	pub expected_circuit_sha256: String,
+	/// Only the original raw or row-normalized linear policy objective.
 	pub policy_profile: String,
 	pub expected_policy_implementation_sha256: String,
 	pub worlds: Vec<weight_policy::PublicSchedule>,
@@ -122,6 +123,16 @@ pub fn parse_research_json(bytes: &[u8]) -> Result<Value> {
 }
 
 fn validate(params: &Params) -> Result<()> {
+	// This session's cached replay predates the stronger per-request Q32 owner.
+	// A new objective must not silently inherit its zero-forward replay contract.
+	ensure!(
+		matches!(
+			params.policy_profile.as_str(),
+			weight_semantic::core::policy::PROFILE
+				| weight_semantic::core::policy::NORMALIZED_PROFILE
+		),
+		"finite-session.v1 admits only its raw or normalized linear policy profiles"
+	);
 	ensure!(
 		cfg!(target_os = "linux")
 			&& params.profile == PROFILE
@@ -199,6 +210,7 @@ fn policy_request(params: &Params, index: usize, bytes: &[u8]) -> Result<weight_
 	Ok(weight_policy::Params {
 		operation: weight_policy::Operation::Roundtrip,
 		profile: params.policy_profile.clone(),
+		environment_reference: None,
 		expected_implementation_sha256: params.expected_policy_implementation_sha256.clone(),
 		path: params.circuit.path.clone(),
 		expected_sha256: params.circuit.expected_sha256.clone(),

@@ -1,0 +1,103 @@
+{
+  "schema": "hepta.reference-owner.build.v1",
+  "base": "1eaaf500e4cbe026ad17dbe411c2ae59ba6ed414",
+  "commands": [
+    {
+      "label": "fmt",
+      "argv": [
+        "/home/qian-qi/.cargo/bin/cargo",
+        "+1.95.0",
+        "fmt",
+        "--all"
+      ],
+      "exit_code": 0,
+      "wall_seconds": 1.9167913780547678,
+      "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "label": "check",
+      "argv": [
+        "/home/qian-qi/.cargo/bin/cargo",
+        "+1.95.0",
+        "check",
+        "--locked",
+        "--offline",
+        "--all-features",
+        "--lib",
+        "--tests"
+      ],
+      "exit_code": 0,
+      "wall_seconds": 33.82370643300237,
+      "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderr_sha256": "d2884c68e4ed7e7e67661ffcb92cf662d7a7ea9264d9bc9c1cf0cac260d57fae"
+    },
+    {
+      "label": "clippy",
+      "argv": [
+        "/home/qian-qi/.cargo/bin/cargo",
+        "+1.95.0",
+        "clippy",
+        "--locked",
+        "--offline",
+        "--all-features",
+        "--lib",
+        "--tests",
+        "--",
+        "-D",
+        "warnings"
+      ],
+      "exit_code": 0,
+      "wall_seconds": 41.88565099402331,
+      "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderr_sha256": "4eb51276fd2c6799e08ac2d5d96d1aa688ed07ab133ac15528bdfedb2c876db5"
+    },
+    {
+      "label": "nextest",
+      "argv": [
+        "/home/qian-qi/.cargo/bin/cargo",
+        "+1.95.0",
+        "nextest",
+        "run",
+        "--locked",
+        "--offline",
+        "--all-features",
+        "--lib",
+        "--test-threads",
+        "1",
+        "--retries",
+        "0",
+        "--no-fail-fast",
+        "-E",
+        "test(mcp::weight_policy::) | test(mcp::weight_semantic::core::policy_reference::) | test(mcp::weight_artifact::) | test(mcp::weight_guard_journal::)"
+      ],
+      "exit_code": 0,
+      "wall_seconds": 332.226975254016,
+      "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderr_sha256": "066ba67609aa5d5b84959009b337a54e54bc98b27f0af9e2b644fbba85f6a3c3"
+    },
+    {
+      "label": "build-cli",
+      "argv": [
+        "/home/qian-qi/.cargo/bin/cargo",
+        "+1.95.0",
+        "build",
+        "--locked",
+        "--offline",
+        "--all-features",
+        "--bin",
+        "hepta-runtime"
+      ],
+      "exit_code": 0,
+      "wall_seconds": 161.65733556402847,
+      "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderr_sha256": "1904f43f0096308b0bfe05d923b1235576463d62dfc868cdeffd6e5ddfc53e82"
+    }
+  ],
+  "host": "qian-qi-ROG-Flow-Z13-GZ302EA-GZ302EA",
+  "gpu_used": false,
+  "live_services_modified": false,
+  "final_source_manifest_sha256": "0a95fdcab81fc0e143e7d5a2f1ba048f8d21dc2e3fc3984d0aebce568d65b3f9",
+  "status": "PASS",
+  "wall_seconds": 571.5158271659748
+}

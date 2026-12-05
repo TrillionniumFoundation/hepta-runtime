@@ -5,7 +5,7 @@
 
 use super::*;
 
-fn model_and_public() -> (Value, Value, Value) {
+pub(super) fn model_and_public() -> (Value, Value, Value) {
 	let envelope = weight_semantic::weight_semantic_tests::fixture();
 	let request: weight_semantic::core::ReplayParams =
 		serde_json::from_str(&envelope.request_json).unwrap();
@@ -39,7 +39,7 @@ fn model_and_public() -> (Value, Value, Value) {
 	(original, candidate, public)
 }
 
-fn params(root: &Path, original: Value, candidate: Value, public: Value) -> Params {
+pub(super) fn params(root: &Path, original: Value, candidate: Value, public: Value) -> Params {
 	let checkpoint_json = original.to_string();
 	let candidate_checkpoint_json = candidate.to_string();
 	let program = policy::admit(original, candidate).unwrap();
@@ -61,6 +61,7 @@ fn params(root: &Path, original: Value, candidate: Value, public: Value) -> Para
 	Params {
 		operation: Operation::Roundtrip,
 		profile: policy::PROFILE.into(),
+		environment_reference: None,
 		expected_implementation_sha256: implementation_sha256(),
 		path: path.display().to_string(),
 		expected_sha256: sha(&bytes),
