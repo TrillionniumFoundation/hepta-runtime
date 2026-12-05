@@ -620,6 +620,123 @@ fn canonical_request_digest_matches_python_unicode_encoding() {
 	);
 }
 
+fn version_transition_report(
+	tool: &str,
+	generation: &str,
+	epoch: &str,
+	next_generation: &str,
+	next_epoch: &str,
+) -> (PreparedRequest, Value) {
+	let artifact = json!({"id":"version-image", "sha256":"d".repeat(64),
+		"uri":"hia://artifacts/version-image"});
+	let previous = json!({"generation":generation, "epoch":epoch});
+	let mut arguments = json!({"catalog_sha256":hia_contract::catalog_sha256(),
+		"context":{"id":"context", "sha256":"c".repeat(64)},
+		"request_key":"version-transition", "target_slot":"main", "expected_current":previous});
+	let mut result = json!({"target_slot":"main", "previous":previous,
+		"current":{"generation":next_generation, "epoch":next_epoch},
+		"active_artifact":artifact, "future_calls_only":true});
+	match tool {
+		"hia_adopt" => {
+			arguments["candidate_artifact"] = artifact.clone();
+			arguments["evaluation_receipt"] = artifact.clone();
+			arguments["verification_receipts"] = json!([artifact.clone()]);
+			result["adoption_receipt"] = artifact;
+		}
+		"hia_rollback" => {
+			arguments["retained_generation"] = json!(next_generation);
+			arguments["reason"] = json!("Restore the selected retained image");
+			result["rollback_receipt"] = artifact;
+			result["past_effects_reversed"] = json!(false);
+		}
+		_ => unreachable!(),
+	}
+	let request = prepare_request(&config(), tool, arguments, Path::new("/controller")).unwrap();
+	let mut report = rejected_report(&request);
+	report["response"] = json!({"contract_version":hia_contract::CONTRACT_VERSION,
+		"request_id":"transition-1", "status":"completed", "result":result});
+	hia_contract::validate_output(tool, &report["response"]).unwrap();
+	(request, report)
+}
+
+#[test]
+fn rollback_result_must_restore_the_requested_retained_generation() {
+	let (request, report) = version_transition_report("hia_rollback", "7", "11", "3", "12");
+	validate_report(&request, &serde_json::to_vec(&report).unwrap(), 0).unwrap();
+	for generation in ["0", "4", "7", "18446744073709551615"] {
+		let mut changed = report.clone();
+		changed["response"]["result"]["current"]["generation"] = json!(generation);
+		hia_contract::validate_output("hia_rollback", &changed["response"]).unwrap();
+		let error =
+			validate_report(&request, &serde_json::to_vec(&changed).unwrap(), 0).unwrap_err();
+		assert!(error.to_string().contains("selected retained generation"));
+	}
+	// Restoring the already selected retained image still consumes a new epoch.
+	let (request, report) = version_transition_report("hia_rollback", "7", "11", "7", "12");
+	validate_report(&request, &serde_json::to_vec(&report).unwrap(), 0).unwrap();
+}
+
+#[test]
+fn completed_version_reports_cannot_replay_or_skip_an_epoch() {
+	for tool in ["hia_adopt", "hia_rollback"] {
+		let (request, report) = version_transition_report(tool, "7", "11", "12", "12");
+		validate_report(&request, &serde_json::to_vec(&report).unwrap(), 0).unwrap();
+		for epoch in ["0", "10", "11", "13", "18446744073709551615"] {
+			let mut changed = report.clone();
+			changed["response"]["result"]["current"]["epoch"] = json!(epoch);
+			hia_contract::validate_output(tool, &changed["response"]).unwrap();
+			let error =
+				validate_report(&request, &serde_json::to_vec(&changed).unwrap(), 0).unwrap_err();
+			assert!(error.to_string().contains("expected epoch exactly once"));
+		}
+	}
+}
+
+#[test]
+fn version_epoch_exhaustion_cannot_be_reported_as_completed() {
+	for tool in ["hia_adopt", "hia_rollback"] {
+		let (request, report) =
+			version_transition_report(tool, "7", "18446744073709551615", "12", "0");
+		let error =
+			validate_report(&request, &serde_json::to_vec(&report).unwrap(), 0).unwrap_err();
+		assert!(error.to_string().contains("cannot advance its u64 epoch"));
+		validate_report(
+			&request,
+			&serde_json::to_vec(&rejected_report(&request)).unwrap(),
+			0,
+		)
+		.unwrap();
+		let (request, report) = version_transition_report(
+			tool,
+			"7",
+			"18446744073709551614",
+			"12",
+			"18446744073709551615",
+		);
+		validate_report(&request, &serde_json::to_vec(&report).unwrap(), 0).unwrap();
+	}
+}
+
+#[test]
+fn adoption_requires_a_fresh_generation_without_assuming_adjacent_versions() {
+	let (request, report) = version_transition_report(
+		"hia_adopt",
+		"9007199254740993",
+		"11",
+		"9007199254740995",
+		"12",
+	);
+	validate_report(&request, &serde_json::to_vec(&report).unwrap(), 0).unwrap();
+	for generation in ["0", "9007199254740992", "9007199254740993"] {
+		let mut changed = report.clone();
+		changed["response"]["result"]["current"]["generation"] = json!(generation);
+		hia_contract::validate_output("hia_adopt", &changed["response"]).unwrap();
+		let error =
+			validate_report(&request, &serde_json::to_vec(&changed).unwrap(), 0).unwrap_err();
+		assert!(error.to_string().contains("fresh generation"));
+	}
+}
+
 #[test]
 fn equivalent_capture_spelling_does_not_change_a_bound_original_request() {
 	let config = config();

@@ -115,6 +115,7 @@ jobs:
           test "$(git -C runtime rev-parse HEAD)" = "$EXPECTED_RUNTIME_SHA"
           rustup toolchain install 1.95.0 --profile minimal
           python3 -I -B runtime/.github/scripts/test_hia_shell_gate.py
+          python3 -I -B runtime/tests/hia_native/test_shell_process_observation.py -v
           if ! command -v strace; then
             sudo apt-get update
             sudo apt-get install --yes strace

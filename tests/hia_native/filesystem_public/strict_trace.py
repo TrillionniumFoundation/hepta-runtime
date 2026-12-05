@@ -33,6 +33,24 @@ PATH_ARGUMENTS = {'execve': (0,), 'fchmodat': (1,), 'getcwd': (0,), 'mkdirat': (
 MODE_TYPES = {key: getattr(stat, key) for key in ('S_IFREG', 'S_IFDIR', 'S_IFLNK', 'S_IFIFO', 'S_IFSOCK', 'S_IFCHR', 'S_IFBLK')}
 
 
+_ARGUMENT_DELIMITERS = re.compile(r'["()\[\]{},]')
+
+
+def split_arguments(q, raw):
+    """Keep the frozen grammar while scanning only its state-changing bytes."""
+    if type(raw) is not str:
+        return q.split_arguments(raw)
+    result = []; start = 0; depth = 0; quoted = False
+    for match in _ARGUMENT_DELIMITERS.finditer(raw):
+        at = match.start(); byte = match.group()
+        if byte == '"': quoted = not quoted
+        elif not quoted:
+            if byte in '([{': depth += 1
+            elif byte in ')]}': depth -= 1; q.need(depth >= 0, 'trace argument nesting')
+            elif byte == ',' and depth == 0: result.append(raw[start:at].strip()); start = at+1
+    q.need(not quoted and depth == 0, 'unfinished trace argument'); result.append(raw[start:].strip()); return result
+
+
 def line(q, raw, number):
     m = re.fullmatch(rb'(\d+)\s+([a-z_0-9]+)\((.*)\)\s+=\s+(-?\d+)(?:\s+([A-Z0-9_]+)\s+\([^\n]*\))?\n', raw)
     q.need(m is not None, 'unparsed complete native trace line '+str(number))
@@ -41,7 +59,7 @@ def line(q, raw, number):
     q.need(pid > 0 and (result == -1) == (error is not None), 'actual syscall PID/return/errno shape')
     error_number = getattr(errno, error, None) if error else 0
     q.need(type(error_number) is int and (not error or error_number > 0), 'actual syscall errno name')
-    return {'pid': pid, 'name': name, 'args': q.split_arguments(m[3].decode('ascii')),
+    return {'pid': pid, 'name': name, 'args': split_arguments(q, m[3].decode('ascii')),
             'return': result, 'errno': error, 'errno_number': error_number,
             'normalized_return': -error_number if error else result,
             'line': number, 'bytes': len(raw), 'sha256': q.sha(raw)}
@@ -93,7 +111,7 @@ def trace_process(q, raw, stdout, stderr, argv, cwd, exchanges, private):
             execs += 1; q.need(number == 1 and execs == 1 and result == 0 and len(args) == 3, 'native initial executable')
             q.need(paths[0] == (os.fsencode(argv[0]), False), 'native trace executable differs')
             q.need(args[1].startswith('[') and args[1].endswith(']'), 'native complete argv rendering')
-            q.need([q.quoted(v)[0] for v in q.split_arguments(args[1][1:-1])] == [os.fsencode(a) for a in argv], 'native trace complete argv')
+            q.need([q.quoted(v)[0] for v in split_arguments(q, args[1][1:-1])] == [os.fsencode(a) for a in argv], 'native trace complete argv')
         elif name == 'getcwd':
             q.need(result > 0 and len(args) == 2 and paths[0] == (os.fsencode(cwd), False)
                    and result == len(os.fsencode(cwd))+1 and int(args[1]) >= result, 'native actual cwd initialization')

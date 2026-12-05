@@ -31,6 +31,7 @@ from hia_native_public_source import (source_paths as public_source_paths,
     build_prior_dependencies as build_prior_public_dependencies)
 from public_hia_service_build import (extend_adapter, build_dependencies as build_public_dependencies,
     build_retained_fixture)
+from public_process_list_build import extend_adapter as extend_process_list_adapter
 
 sha = lambda raw: hashlib.sha256(raw).hexdigest()
 BASE = 'scripts/config_mcp_grow_adapter.S'
@@ -136,7 +137,7 @@ MEMBERS = [
     ('workdir_io', 'workdir_io', 'history.v1'),
     ('workdir_render', 'workdir_render', 'history.v1'),
     ('view_error', 'view_error', 'history.v1'),
-    ('mcp', 'public_service_frontend', 'history.v1'),
+    ('mcp', 'public_process_list_frontend', 'history.v1'),
     ('protocol', 'sdk_public_protocol', 'sdk-message-target.v1'),
     ('view', 'view_call', 'history.v1'),
     ('endpoint', 'line_endpoint', 'history.v1'),
@@ -249,6 +250,13 @@ MEMBERS = [
     ('service_params', 'public_service_params', 'history.v1'),
     ('service_wire', 'public_service_wire', 'history.v1'),
     ('service_pretty', 'public_service_pretty', 'history.v1'),
+    ('process_list_gateway', 'public_process_list_gateway_v1', 'history.v1'),
+    ('process_list_registry', 'public_process_list_registry_v1', 'history.v1'),
+    ('process_params', 'public_process_params_v1', 'history.v1'),
+    ('process_record_io', 'public_process_record_io_v1', 'history.v1'),
+    ('process_record', 'public_process_record_v1', 'history.v1'),
+    ('process_list_rows', 'public_process_list_rows_v1', 'history.v1'),
+    ('process_errno', 'public_process_original_errno_v1', 'history.v1'),
     ('rf_owner', 'effect_owner_fence', 'standard'),
     ('rf_fs', 'effect_fence_fs', 'standard'),
     ('rf_json', 'fence_json', 'standard'),
@@ -352,6 +360,9 @@ EXTRA.extend(['service_gateway', 'read_ssh', 'service_params', 'service_wire',
               'service_helpers', 'service_pretty', None, None])
 if len(EXTRA) != 128 or any(EXTRA[slot] is not None for slot in range(101, 120)):
     raise ValueError('public HIA/service global domains overlap')
+EXTRA.extend(['process_list_gateway', 'process_list_registry', 'process_params', 'process_record_io', 'process_record', 'process_list_rows', 'process_errno'])
+if len(EXTRA) != 135 or EXTRA[128:135] != ['process_list_gateway', 'process_list_registry', 'process_params', 'process_record_io', 'process_record', 'process_list_rows', 'process_errno']:
+    raise ValueError('native process_list fixed global domain differs')
 PORT_PACKAGE_SHA256 = '2563acb466285cc6d9fbf3f91508b1ea0785904230263bcdea5866c30f801bb1'
 
 
@@ -435,7 +446,7 @@ def adapter_source(root: Path, images=None, *, private_fixture=False,
         private_pump_trace=private_pump_trace, private_publication_trace=private_publication_trace))
     if private_fixture or private_pump_fixture or private_pump_trace or private_publication_trace:
         return previous
-    return extend_adapter(root, previous)
+    return extend_process_list_adapter(root, extend_adapter(root, previous))
 
 
 def checked_member(build, root, name, source, profile, manifest):
@@ -465,10 +476,13 @@ def build_runtime_mcp(hepta: Path, output: Path, *, name='runtime-mcp',
                       private_publication_trace: bool = False,
                       bellman_port_build: Path,
                       bellman_port_package: Path, bellman_worker_build: Path,
-                      service_hepta: Path | None = None, service_cold: Path | None = None) -> Path:
+                      service_hepta: Path | None = None, service_cold: Path | None = None,
+                      darwin_helper_archive: Path | None = None) -> Path:
     root = source_root.resolve(strict=True)
     binding = source_check(root)
     if private_fixture or private_pump_fixture or private_pump_trace or private_publication_trace:
+        if darwin_helper_archive is not None:
+            raise ValueError("Darwin artifact cannot be supplied to the retained private fixture")
         return build_retained_fixture(root, output, dict(hepta=hepta, name=name, manifests=manifests,
             private_fixture=private_fixture, private_pump_fixture=private_pump_fixture,
             private_pump_trace=private_pump_trace, private_publication_trace=private_publication_trace,
@@ -519,7 +533,8 @@ def build_runtime_mcp(hepta: Path, output: Path, *, name='runtime-mcp',
     images.update(read_images)
     images['catalog'], catalog_build = build_catalog_image(root, build, folder, images['catalog'])
     public_images, public_build = build_public_dependencies(
-        root, build, folder, service_hepta=service_hepta, service_cold=service_cold)
+        root, build, folder, service_hepta=service_hepta, service_cold=service_cold,
+        darwin_helper_archive=darwin_helper_archive)
     images.update(public_images)
     assembly = adapter_source(root, private_fixture=private_fixture,
                               private_pump_fixture=private_pump_fixture,
@@ -570,7 +585,7 @@ def build_runtime_mcp(hepta: Path, output: Path, *, name='runtime-mcp',
     physical.setdefault(images['hia_service_image'], []).append('embedded_hia_service')
     for member, source, profile in MEMBERS:
         physical.setdefault(images[member], []).append('member_' + member)
-    if (len(physical) != len(MEMBERS) + 6 or len(MEMBERS) != 151
+    if (len(physical) != len(MEMBERS) + 6 or len(MEMBERS) != 158
         or list(physical)[-5:] != [images[name] for name in FENCE]):
         raise ValueError('fixed public graph physical images or fence signal range differ')
     elf, link, packed, steps = pack(folder, build, physical, configuration, extra,
@@ -603,8 +618,14 @@ def build_runtime_mcp(hepta: Path, output: Path, *, name='runtime-mcp',
               'public_hia_service_dependencies': public_build,
               'hia_worker_public_selectors': list(range(23,34)), 'hia_worker_globals': [98,99,100],
               'service_status_public_selector': 40, 'service_status_globals': list(range(120,126)),
+              'process_list_public_selector': 41, 'process_list_globals': list(range(128,135)),
+              'process_list_gateway_children': [130,11,129],
+              'process_list_pending_edges': [[18,128],[128,129]],
+              'process_list_public_source_registered': True, 'process_list_public_qualified': False,
               'public_hia_service_source_registered': True, 'public_hia_service_qualified': False,
               'darwin_service_qualified': False, 'arm64_service_native_qualified': False,
+              'darwin_service_helper_included': darwin_helper_archive is not None,
+              'darwin_full_selfhost_qualified': False,
               'public_io_dependencies': read_build,
               'public_read_dependencies': read_build['read'],
               'public_catalog_dependency': catalog_build,
@@ -686,8 +707,9 @@ def build_runtime_mcp(hepta: Path, output: Path, *, name='runtime-mcp',
               'jobs_audit_native_syscalls_integrated': True,
               'binary_write_effects_qualified': False, 'binary_write_audit_qualified': False,
               'binary_write_lifecycle_qualified': False,
-              'private_slots': 128, 'private_work_high': 24576, 'private_output_high': 24584,
-              'service_process_cell_offset': 24592,
+              'private_slots': 135, 'private_work_high': 28672, 'private_output_high': 28688,
+              'private_high_bitmap_bytes': 16, 'service_process_cell_offset': 28704,
+              'process_list_pending_node_span': [3280,3576],
               'host_health_slots': [83,84,85,86,87,88], 'host_health_query': 13,
               'host_health_pending_node_span': [2272,2584],
               'host_health_public_route_registered': True, 'host_health_public_route_qualified': False,
@@ -713,11 +735,11 @@ def build_runtime_mcp(hepta: Path, output: Path, *, name='runtime-mcp',
               'json_nesting_depth_policy': 128, 'result_publication_grows': True,
               'public_configuration_from_stdin': False, 'public_private_instance_selectors': False,
               'actual_fixture_private_selectors': private_fixture,
-              'implemented_tools': ['batch_edit', 'binary_patch_inode', 'binary_read', 'binary_upload', 'binary_write', 'directory_create', 'directory_move', 'effective_config', 'execution_shadow_admit', 'extract_lines', 'file_info', 'file_move', 'hia_adopt', 'hia_artifact', 'hia_candidate', 'hia_context', 'hia_describe', 'hia_emit', 'hia_evaluate', 'hia_inspect', 'hia_read', 'hia_rollback', 'hia_verify', 'host_health', 'host_list', 'rea_static_profiles', 'read_multiple_files', 'service_status', 'text_editor', 'text_file_write', 'view', 'weight_bellman_plan', 'weight_profiles', 'workdir'],
+              'implemented_tools': ['batch_edit', 'binary_patch_inode', 'binary_read', 'binary_upload', 'binary_write', 'directory_create', 'directory_move', 'effective_config', 'execution_shadow_admit', 'extract_lines', 'file_info', 'file_move', 'hia_adopt', 'hia_artifact', 'hia_candidate', 'hia_context', 'hia_describe', 'hia_emit', 'hia_evaluate', 'hia_inspect', 'hia_read', 'hia_rollback', 'hia_verify', 'host_health', 'host_list', 'process_list', 'rea_static_profiles', 'read_multiple_files', 'service_status', 'text_editor', 'text_file_write', 'view', 'weight_bellman_plan', 'weight_profiles', 'workdir'],
               'implemented_tools_is_source_registration_only': True,
-              'source_registered_tools': ['batch_edit', 'binary_patch_inode', 'binary_read', 'binary_upload', 'binary_write', 'directory_create', 'directory_move', 'effective_config', 'execution_shadow_admit', 'extract_lines', 'file_info', 'file_move', 'hia_adopt', 'hia_artifact', 'hia_candidate', 'hia_context', 'hia_describe', 'hia_emit', 'hia_evaluate', 'hia_inspect', 'hia_read', 'hia_rollback', 'hia_verify', 'host_health', 'host_list', 'rea_static_profiles', 'read_multiple_files', 'service_status', 'text_editor', 'text_file_write', 'view', 'weight_bellman_plan', 'weight_profiles', 'workdir'],
-              'source_registered_route_count': 34,
-              'source_unregistered_route_count': 102,
+              'source_registered_tools': ['batch_edit', 'binary_patch_inode', 'binary_read', 'binary_upload', 'binary_write', 'directory_create', 'directory_move', 'effective_config', 'execution_shadow_admit', 'extract_lines', 'file_info', 'file_move', 'hia_adopt', 'hia_artifact', 'hia_candidate', 'hia_context', 'hia_describe', 'hia_emit', 'hia_evaluate', 'hia_inspect', 'hia_read', 'hia_rollback', 'hia_verify', 'host_health', 'host_list', 'process_list', 'rea_static_profiles', 'read_multiple_files', 'service_status', 'text_editor', 'text_file_write', 'view', 'weight_bellman_plan', 'weight_profiles', 'workdir'],
+              'source_registered_route_count': 35,
+              'source_unregistered_route_count': 101,
               'filesystem_sdk_semantic_qualification': 'NOT_RUN',
               'runtime_host_semantics': False, 'semantic_qualification': 'NOT_RUN',
               'public_text_editor_route_registered_in_candidate_source': True,
@@ -772,6 +794,7 @@ if __name__ == '__main__':
     parser.add_argument('--hepta', type=Path, required=True)
     parser.add_argument('--service-hepta', type=Path)
     parser.add_argument('--service-cold', type=Path)
+    parser.add_argument('--darwin-helper-archive', type=Path)
     parser.add_argument('--build', type=Path, required=True)
     parser.add_argument('--name', default='runtime-mcp')
     parser.add_argument('--member-manifests-json', type=Path)
@@ -796,4 +819,5 @@ if __name__ == '__main__':
                             bellman_port_build=args.bellman_port_build,
                             bellman_port_package=args.bellman_port_package,
                             bellman_worker_build=args.bellman_worker_build,
-                            service_hepta=args.service_hepta, service_cold=args.service_cold))
+                            service_hepta=args.service_hepta, service_cold=args.service_cold,
+                            darwin_helper_archive=args.darwin_helper_archive))

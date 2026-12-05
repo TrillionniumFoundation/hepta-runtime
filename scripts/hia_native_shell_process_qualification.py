@@ -54,7 +54,9 @@ def cases_module(path: Path):
 def process_identity(pid: int) -> dict | None:
     try:
         raw = Path(f"/proc/{pid}/stat").read_text()
-    except FileNotFoundError:
+    except (FileNotFoundError, ProcessLookupError):
+        # procfs reports ESRCH when the child is reaped after open but before
+        # read; both disappearance paths mean no live identity was observed.
         return None
     split = raw.rfind(") ")
     if split < 0:
