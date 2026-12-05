@@ -268,7 +268,8 @@ class CurrentNativeBootstrapDistributionTests(unittest.TestCase):
         self.source.mkdir()
         self.git(self.source, "init", "-q", "--template=", "--initial-branch=fixture")
         self.names = sorted(distribution.REQUIRED_SOURCES | distribution.FRONTEND_SOURCE_NAMES | {
-            "docs/HIA_SELFHOST_CORE_SUPPORT.json", "examples/hia_bootstrap/cold_qualification_driver.hepta"})
+            "docs/HIA_SELFHOST_CORE_SUPPORT.json", "examples/hia_bootstrap/cold_qualification_driver.hepta",
+            "examples/hia_bootstrap/cold_sha256_nonalias.hepta"})
         for name in self.names:
             path = self.source / name
             path.parent.mkdir(parents=True, exist_ok=True)
@@ -464,6 +465,33 @@ class CurrentNativeBootstrapDistributionTests(unittest.TestCase):
         self.write_manifest()
         with self.assertRaisesRegex(RuntimeError, "source table differs"):
             self.admit()
+
+    def test_frontend_requires_rolling_sha_even_when_nonrolling_is_frozen(self):
+        rolling = "examples/hia_bootstrap/cold_sha256_nonalias_rolling.hepta"
+        nonrolling = "examples/hia_bootstrap/cold_sha256_nonalias.hepta"
+        original = copy.deepcopy(self.frontend["native_sources"])
+        self.assertEqual(len(original), 14)
+        self.assertIn(rolling, original)
+        self.assertNotIn(nonrolling, original)
+        self.assertIn(nonrolling, self.source_rows)
+        self.admit()
+        without_rolling = {name: row for name, row in original.items() if name != rolling}
+        cases = {
+            "substituted_frozen_nonrolling": {**without_rolling, nonrolling: self.source_rows[nonrolling]},
+            "missing_rolling": without_rolling,
+            "both_frozen_sha_policies": {**original, nonrolling: self.source_rows[nonrolling]},
+        }
+        for label, rows in cases.items():
+            with self.subTest(case=label):
+                self.frontend["native_sources"] = rows
+                table = self.front / "sources.hiasxm"
+                table.write_bytes(distribution.native_source_manifest(rows))
+                self.frontend["source_manifest"].update(self.row(table))
+                self.write_manifest()
+                # Every substituted row and the rewritten source table are
+                # correctly pinned to F; the exact construction domain rejects.
+                with self.assertRaisesRegex(RuntimeError, "source domain differs"):
+                    self.admit()
 
     def test_frontend_manifest_link_and_actual_embedded_table_cannot_be_rebound(self):
         self.frontend["bootstrap"]["manifest"]["sha256"] = "f" * 64
