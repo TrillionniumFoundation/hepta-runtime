@@ -277,5 +277,288 @@ int main(int argc, char **argv) {
             self.assertIn("stderr", row)
 
 
+class PrivateObserverProfileControls(unittest.TestCase):
+    """Synthetic metadata/readback controls; no native image or privilege grant."""
+
+    def setUp(self):
+        from copy import deepcopy
+        from unittest import mock
+        self.copy = deepcopy
+        self.mock = mock
+        self.helper = observer.privilege_helper()
+        for name in ("prepare", "set_capability", "capture", "revoke"):
+            guard = mock.patch.object(self.helper, name,
+                side_effect=AssertionError("data-only control cannot execute or grant privileges"))
+            guard.start()
+            self.addCleanup(guard.stop)
+        guard = mock.patch.object(subprocess, "Popen",
+            side_effect=AssertionError("data-only control cannot start a process"))
+        guard.start()
+        self.addCleanup(guard.stop)
+
+    @staticmethod
+    def process(pid, *, ppid, tracer=0, caps=0, nnp=0, seccomp=0, group=None, ticks=12345):
+        group = pid if group is None else group
+        status = (f"Pid:\t{pid}\nTgid:\t{pid}\nPPid:\t{ppid}\nTracerPid:\t{tracer}\n"
+                  f"Uid:\t1001\t1001\t1001\t1001\nGid:\t1001\t1001\t1001\t1001\n"
+                  f"CapInh:\t0000000000000000\nCapPrm:\t{caps:016x}\nCapEff:\t{caps:016x}\n"
+                  f"CapBnd:\t0000000000080000\nCapAmb:\t0000000000000000\n"
+                  f"NoNewPrivs:\t{nnp}\nSeccomp:\t{seccomp}\n")
+        tail = ["S", str(ppid), str(group), str(group)] + ["0"] * 15 + [str(ticks)]
+        value = f"{pid} (synthetic metadata only) " + " ".join(tail)
+        return {"stat_before": value, "stat_after": value, "status": status}
+
+    def fixture(self):
+        helper = self.helper
+        directory = Path("/__hia_data_only__/native-trace-observer")
+        def file(path, *, inode, uid=1001, mode=0o100500, digest="a", caps=""):
+            return {"path": str(path), "pin": {"bytes": 4096, "sha256": digest * 64},
+                    "physical": [1, inode, mode, uid, uid, 1, 4096, 10, 10],
+                    "capability_hex": caps}
+        cap = struct.pack("<5I", 0x02000001, 1 << 19, 0, 0, 0).hex()
+        system = file(helper.SYSTEM_STRACE, inode=11, uid=0, mode=0o100755)
+        copied = file(directory / "strace", inode=12, caps=cap)
+        lease_file = file(directory / "lease.json", inode=13, mode=0o100600, digest="b")
+        helper_file = file(helper.__file__, inode=14, mode=0o100644, digest="c")
+        sudo = file(helper.SUDO, inode=15, uid=0, mode=0o104755, digest="d")
+        setcap = file(helper.SETCAP, inode=16, uid=0, mode=0o100755, digest="e")
+        kernel = {"sysname": "Linux", "release": "synthetic", "version": "data-only", "machine": "x86_64"}
+        caller = self.process(301, ppid=1)
+        source = {"bytes": 2048, "sha256": "f" * 64}
+        lease = {"schema": helper.SCHEMA, "observer": source, "helper": helper_file["pin"],
+                 "uid": 1001, "gid": 1001, "caller": caller, "kernel": kernel,
+                 "system_strace": system, "private_strace": copied,
+                 "setup_tools": {"sudo": sudo, "setcap": setcap},
+                 "product_executed": False, "whole_stack_native": False}
+        physical = [1, 10, 0o40700, 1001, 1001]
+        profile = {"lease": lease_file, "definition": lease, "directory_physical": physical}
+        files = {item["path"]: item for item in (system, copied, lease_file, helper_file, sudo, setcap)}
+        entry = file("/__hia_data_only__/native-entry", inode=17, mode=0o100755, digest="1")
+        native = self.process(302, ppid=301, tracer=304, nnp=1, seccomp=2)
+        native["executable"] = {name: entry[name] for name in ("path", "pin", "physical")}
+        tracer = self.process(304, ppid=1, caps=1 << 19, group=302)
+        record = {"schema": "hepta.runtime.actual-tracer-privileges.v2", "native_pid": 302,
+                  "boot_id": "12345678-1234-1234-1234-123456789abc", "caller": caller,
+                  "native": native, "tracer": tracer, "tracer_pidfd_opened": True,
+                  "tracer_image_identity": helper.tracer_image_identity(profile),
+                  "qualified_scope": helper.QUALIFIED_SCOPE, "absolute_proof": False}
+        # Trusted inputs and observed snapshots must not share mutable objects.
+        return {"directory": directory, "source": self.copy(source), "lease": self.copy(lease),
+                "files": self.copy(files), "profile": self.copy(profile), "entry": self.copy(entry),
+                "record": self.copy(record), "kernel": self.copy(kernel), "physical": list(physical)}
+
+    def selected(self, data, *, late_lease=False, late_directory=False):
+        from contextlib import ExitStack
+        helper, mock = self.helper, self.mock
+        lease_reads, directory_reads = 0, 0
+        def record(path, **kwargs):
+            nonlocal lease_reads
+            result = self.copy(data["files"][str(Path(path).absolute())])
+            if Path(path).name == "lease.json":
+                lease_reads += 1
+                if late_lease and lease_reads > 1:
+                    result["physical"][1] += 1
+            return result
+        def directory(path):
+            nonlocal directory_reads
+            directory_reads += 1
+            result = list(data["physical"])
+            if late_directory and directory_reads > 1:
+                result[1] += 1
+            return result
+        with ExitStack() as stack:
+            for context in (
+                mock.patch.object(Path, "exists", return_value=True),
+                mock.patch.object(Path, "is_symlink", return_value=False),
+                mock.patch.object(Path, "iterdir", return_value=iter([
+                    data["directory"] / "strace", data["directory"] / "lease.json"])),
+                mock.patch.object(helper, "private_directory", side_effect=directory),
+                mock.patch.object(helper, "file_record", side_effect=record),
+                mock.patch.object(helper, "load_json", return_value=self.copy(data["lease"])),
+                mock.patch.object(helper, "kernel_identity", return_value=data["kernel"]),
+                mock.patch.object(helper.os, "geteuid", return_value=1001),
+                mock.patch.object(helper.os, "getegid", return_value=1001),
+            ):
+                stack.enter_context(context)
+            return helper.selected(data["directory"].parent / "data-execution", data["source"])
+
+    def test_only_ptrace_effective_permitted_file_capabilities_are_admitted(self):
+        for raw in (struct.pack("<5I", 0x02000001, 1 << 19, 0, 0, 0),
+                    struct.pack("<6I", 0x03000001, 1 << 19, 0, 0, 0, 0)):
+            self.helper.require_ptrace_capability(raw)
+        for raw in (b"", struct.pack("<5I", 0x02000001, (1 << 19) | (1 << 21), 0, 0, 0),
+                    struct.pack("<5I", 0x02000001, 1 << 19, 1 << 19, 0, 0),
+                    struct.pack("<5I", 0x02000000, 1 << 19, 0, 0, 0),
+                    struct.pack("<6I", 0x03000001, 1 << 19, 0, 0, 0, 1001)):
+            with self.subTest(raw=raw.hex()), self.assertRaises(RuntimeError):
+                self.helper.require_ptrace_capability(raw)
+
+    def test_file_metadata_rejects_setid_writable_foreign_and_multiple_link_inputs(self):
+        from types import SimpleNamespace
+        base = {"st_mode": 0o100500, "st_nlink": 1, "st_uid": 1001, "st_size": 4096}
+        self.helper.validate_file_metadata(SimpleNamespace(**base), uid=1001)
+        for delta in ({"st_mode": 0o104500}, {"st_mode": 0o102500}, {"st_mode": 0o100522},
+                      {"st_mode": 0o40700}, {"st_nlink": 2}, {"st_uid": 1002}, {"st_size": 0}):
+            with self.subTest(delta=delta), self.assertRaises(RuntimeError):
+                self.helper.validate_file_metadata(SimpleNamespace(**{**base, **delta}), uid=1001)
+        self.helper.validate_file_metadata(
+            SimpleNamespace(st_mode=0o104755, st_nlink=2, st_uid=0, st_size=4096),
+            uid=1001, system=True, allow_setuid=True)
+
+    def test_selected_profile_accepts_complete_data_and_rejects_changed_copy(self):
+        data = self.fixture()
+        self.assertEqual(self.selected(data), data["profile"])
+        for field, index, replacement in (("pin", "sha256", "2" * 64),
+                                          ("physical", 0, 2), ("physical", 1, 22),
+                                          ("physical", 2, 0o104500), ("capability_hex", None, "")):
+            changed = self.copy(data)
+            copied = changed["files"][str(data["directory"] / "strace")]
+            if index is None:
+                copied[field] = replacement
+            else:
+                copied[field][index] = replacement
+            with self.subTest(field=field, index=index), self.assertRaises(RuntimeError):
+                self.selected(changed)
+
+    def test_selected_profile_rejects_changed_helper_observer_kernel_or_caller(self):
+        data = self.fixture()
+        for target in ("helper", "observer", "kernel", "caller"):
+            changed = self.copy(data)
+            if target == "helper":
+                changed["files"][str(Path(self.helper.__file__).absolute())]["pin"]["sha256"] = "3" * 64
+            elif target == "observer":
+                changed["lease"]["observer"]["sha256"] = "3" * 64
+            elif target == "kernel":
+                changed["lease"]["kernel"]["release"] = "foreign"
+            else:
+                changed["lease"]["caller"]["status"] = changed["lease"]["caller"]["status"].replace(
+                    "CapEff:\t0000000000000000", "CapEff:\t0000000000080000")
+            with self.subTest(target=target), self.assertRaises(RuntimeError):
+                self.selected(changed)
+
+    def test_selected_profile_rejects_schema_claims_setup_and_terminal_reread_changes(self):
+        data = self.fixture()
+        for target in ("schema", "extra", "product", "setup"):
+            changed = self.copy(data)
+            if target == "schema":
+                changed["lease"]["schema"] = "foreign"
+            elif target == "extra":
+                changed["lease"]["undeclared"] = True
+            elif target == "product":
+                changed["lease"]["whole_stack_native"] = True
+            else:
+                changed["files"][str(self.helper.SETCAP)]["pin"]["sha256"] = "4" * 64
+            with self.subTest(target=target), self.assertRaises(RuntimeError):
+                self.selected(changed)
+        for kwargs in ({"late_lease": True}, {"late_directory": True}):
+            with self.subTest(kwargs=kwargs), self.assertRaises(RuntimeError):
+                self.selected(data, **kwargs)
+
+    def test_capture_data_binds_actual_identity_privileges_and_native_entry(self):
+        data = self.fixture()
+        self.helper.validate_capture(data["record"], data["profile"], data["entry"], 302)
+        cases = [
+            ("native", "CapEff:\t0000000000000000", "CapEff:\t0000000000080000"),
+            ("native", "CapPrm:\t0000000000000000", "CapPrm:\t0000000000080000"),
+            ("native", "NoNewPrivs:\t1", "NoNewPrivs:\t0"),
+            ("native", "Seccomp:\t2", "Seccomp:\t0"),
+            ("native", "TracerPid:\t304", "TracerPid:\t305"),
+            ("tracer", "CapEff:\t0000000000080000", "CapEff:\t0000000000280000"),
+            ("tracer", "CapAmb:\t0000000000000000", "CapAmb:\t0000000000080000"),
+            ("tracer", "Uid:\t1001\t1001\t1001\t1001", "Uid:\t1002\t1002\t1002\t1002"),
+        ]
+        for who, old, new in cases:
+            changed = self.copy(data["record"])
+            self.assertIn(old, changed[who]["status"])
+            changed[who]["status"] = changed[who]["status"].replace(old, new)
+            with self.subTest(who=who, old=old), self.assertRaises(RuntimeError):
+                self.helper.validate_capture(changed, data["profile"], data["entry"], 302)
+        for target in ("pidfd", "native_image", "process_group", "start_ticks"):
+            changed = self.copy(data["record"])
+            if target == "pidfd":
+                changed["tracer_pidfd_opened"] = False
+            elif target == "native_image":
+                changed["native"]["executable"]["pin"]["sha256"] = "5" * 64
+            elif target == "process_group":
+                changed["tracer"]["stat_before"] = changed["tracer"]["stat_before"].replace(" 302 302 ", " 999 999 ")
+                changed["tracer"]["stat_after"] = changed["tracer"]["stat_before"]
+            else:
+                changed["tracer"]["stat_after"] = changed["tracer"]["stat_after"].removesuffix("12345") + "12346"
+            with self.subTest(target=target), self.assertRaises(RuntimeError):
+                self.helper.validate_capture(changed, data["profile"], data["entry"], 302)
+
+    def test_tcb_inference_cannot_claim_direct_image_readback_or_absolute_proof(self):
+        data = self.fixture()
+        binding = data["record"]["tracer_image_identity"]
+        self.assertEqual(binding["method"], "not_direct_procfs_image_readback")
+        self.assertFalse(binding["absolute_proof"])
+        for target in ("method", "absolute", "scope", "assumptions", "private_bytes", "lease"):
+            changed = self.copy(data["record"])
+            if target == "method":
+                changed["tracer_image_identity"]["method"] = "direct_procfs_image_readback"
+            elif target == "absolute":
+                changed["absolute_proof"] = True
+            elif target == "scope":
+                changed["qualified_scope"] = "WHOLE_STACK_ABSOLUTE_PROOF"
+            elif target == "assumptions":
+                changed["tracer_image_identity"]["assumptions"] = []
+            elif target == "private_bytes":
+                changed["tracer_image_identity"]["private_strace"]["pin"]["sha256"] = "6" * 64
+            else:
+                changed["tracer_image_identity"]["lease"]["physical"][1] += 1
+            with self.subTest(target=target), self.assertRaises(RuntimeError):
+                self.helper.validate_capture(changed, data["profile"], data["entry"], 302)
+
+    def test_missing_privilege_fields_or_receipt_are_rejected(self):
+        data = self.fixture()
+        for field in ("native", "tracer", "caller", "boot_id", "tracer_pidfd_opened", "tracer_image_identity"):
+            changed = self.copy(data["record"])
+            del changed[field]
+            with self.subTest(field=field), self.assertRaises(RuntimeError):
+                self.helper.validate_capture(changed, data["profile"], data["entry"], 302)
+        case = TraceReadbackTests("test_owner_pid_budget_flags_and_exact_extent_are_bound")
+        case.setUp()
+        self.addCleanup(case.doCleanups)
+        directory, row = case.observation_fixture()
+        profile = data["profile"]
+        row.update(private_tracer=profile, private_tracer_required=True, tracer_terminal_observed=True,
+                   qualified_scope=self.helper.QUALIFIED_SCOPE,
+                   tracer_image_identity_method=self.helper.TRACER_IDENTITY_METHOD, absolute_proof=False)
+        with self.mock.patch.object(observer, "private_tracer", return_value=profile):
+            row["trace_argv"] = observer.command(row["argv"], directory)
+            for missing_file in (False, True):
+                path = directory / "privileges.json"
+                if not missing_file:
+                    path.write_text("{}")
+                elif path.exists():
+                    path.unlink()
+                (directory / "observation.json").write_text(json.dumps(row))
+                with self.subTest(missing_file=missing_file), self.assertRaises((RuntimeError, FileNotFoundError)):
+                    observer.admit_execution(directory, source="1" * 40, stage="cold",
+                        expected_argv=row["argv"], expected_entry=row["entry"])
+
+    def test_new_privilege_profile_never_accepts_an_opaque_or_nonempty_path(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            path = Path(temporary) / "trace"
+            entry = Path(temporary) / "entry"
+            for argument in ('0x7fbc0ba50860', '"not-empty"'):
+                path.write_text(f'101 execve("{entry}", ["entry"], 0x0) = 0\n'
+                                f'102 execveat(25, {argument}, 0x0, 0x0, AT_EMPTY_PATH) = 0\n'
+                                '102 +++ exited with 4 +++\n101 +++ exited with 0 +++\n')
+                with self.subTest(argument=argument), self.assertRaisesRegex(RuntimeError, "empty-path"):
+                    observer.trace_summary(path, entry, expected_pid=101)
+
+    def test_required_private_observer_cannot_fall_back_to_system(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            entry, output = root / "not-executable", root / "not-launched"
+            entry.write_bytes(b"\x7fELF\x02" + b"\0" * 59)
+            with self.assertRaisesRegex(RuntimeError, "required private tracer cannot fall back"):
+                observer.observe([str(entry)], directory=output, source="1" * 40,
+                                 stage="cold", timeout=10, private_required=True)
+            self.assertFalse((output / "stdout").exists())
+            self.assertFalse((output / "execution.trace").exists())
+
+
 if __name__ == "__main__":
     unittest.main()

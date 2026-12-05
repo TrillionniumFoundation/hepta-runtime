@@ -1,0 +1,155 @@
+name: HIA external observer data and retained fixture controls
+
+on:
+  push:
+    branches: ['review/hia-observer-data-controls-20261204-b97a4df5']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: hia-observer-data-controls-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  PYTHONDONTWRITEBYTECODE: '1'
+
+jobs:
+  observer-source-controls:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Checkout the exact source for this independent control run
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          ref: ${{ github.sha }}
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: '3.14'
+      - name: Bind complete candidate source and the unchanged original controls
+        id: custody
+        env:
+          EXPECTED_HEAD: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          mkdir -m 700 "$RUNNER_TEMP/hia-observer-source-controls"
+          mkdir -m 700 "$RUNNER_TEMP/hia-observer-source-controls/tmp"
+          python -I -B - <<'PY'
+          import ast, hashlib, json, os, stat, subprocess
+          from pathlib import Path
+          root = Path.cwd()
+          output = Path(os.environ["RUNNER_TEMP"]) / "hia-observer-source-controls"
+          assert subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip() == os.environ["EXPECTED_HEAD"]
+          assert not subprocess.check_output(["git", "status", "--porcelain", "--untracked-files=no"], text=True)
+          expected = {"tests/hia_native_execution_trace.py":{"bytes":22247,"sha256":"8cc000f38f09689b9ea4e1ea23781eeb4fd5f2bf51ad0382288acb85eb7d2b27","git_blob":"8638f133a72c2b267742d5cf0f6cd57a01fb4fc6","mode":420},"tests/test_hia_native_execution_trace.py":{"bytes":31844,"sha256":"6881ae877d5568703761cc4771d9456b80b3fc11c01c63dc1b7fb36ca8161574","git_blob":"edd5b42199b34ed5b5f2eb1ae34582bb6ce62b81","mode":420},"tests/fixtures/hia_native_trace_privileges.py":{"bytes":20975,"sha256":"36beb591d5fb93425656d5ed58e6591ae54f1ecb6b35eb2994596860fcdb0b9a","git_blob":"812c4c03f7ff33088c0c89d6475cfd8e3cb3caa9","mode":420}}
+          observed = {}
+          for name, pin in expected.items():
+              path = root / name
+              info = path.lstat()
+              assert stat.S_ISREG(info.st_mode) and info.st_nlink == 1
+              assert stat.S_IMODE(info.st_mode) == 0o644
+              raw = path.read_bytes()
+              assert len(raw) == pin["bytes"] and hashlib.sha256(raw).hexdigest() == pin["sha256"]
+              assert hashlib.sha1(b"blob " + str(len(raw)).encode() + b"\0" + raw).hexdigest() == pin["git_blob"]
+              ast.parse(raw, filename=name)
+              observed[name] = pin
+          tests = (root / "tests/test_hia_native_execution_trace.py").read_bytes()
+          assert hashlib.sha256(tests[:14676]).hexdigest() == "56b81097892c551ec7e27e6f813c420c4b7231926f7eef4efb3930b525e75b6a"
+          assert b"class ActualUndumpableObserverControls" not in tests
+          report = {"schema": "hepta.audit.external-observer-source-custody.v1",
+                    "source_head": os.environ["EXPECTED_HEAD"], "source_files": observed,
+                    "original_controls_prefix_bytes": 14676, "original_control_count": 10,
+                    "new_data_control_count": 10, "new_c_author": False, "capability_setup": False,
+                    "qualified_scope": "EXTERNAL_OBSERVER_SOURCE_AND_ORIGINAL_FIXTURES_ONLY",
+                    "current_native_qualified": False, "private_tracer_qualified": False}
+          (output / "source-custody.json").write_text(json.dumps(report, sort_keys=True, indent=2) + "\n")
+          PY
+      - name: Install only the original ordinary fixture prerequisites
+        id: tools
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install --no-install-recommends -y gcc strace
+          gcc --version
+          /usr/bin/strace --version
+          python -I -B - <<'PY'
+          import errno, os
+          assert os.geteuid() > 0
+          fields = dict(line.split(":", 1) for line in open("/proc/self/status") if ":" in line)
+          assert all(int(fields[name].strip(), 16) == 0 for name in ("CapEff", "CapPrm", "CapInh", "CapAmb"))
+          try:
+              value = os.getxattr("/usr/bin/strace", "security.capability", follow_symlinks=False)
+          except OSError as error:
+              assert error.errno == errno.ENODATA
+          else:
+              assert value == b""
+          PY
+      - name: Run original readback controls and new data-only controls
+        id: data_controls
+        if: ${{ !cancelled() && steps.custody.outcome == 'success' && steps.tools.outcome == 'success' }}
+        continue-on-error: true
+        env:
+          TMPDIR: ${{ runner.temp }}/hia-observer-source-controls/tmp
+        run: |
+          set -euo pipefail
+          python -I -B tests/test_hia_native_execution_trace.py TraceReadbackTests PrivateObserverProfileControls -v 2>&1 | tee "$RUNNER_TEMP/hia-observer-source-controls/data-controls.log"
+      - name: Run the exact unchanged existing ordinary observer fixtures
+        id: original_controls
+        if: ${{ !cancelled() && steps.custody.outcome == 'success' && steps.tools.outcome == 'success' }}
+        continue-on-error: true
+        env:
+          TMPDIR: ${{ runner.temp }}/hia-observer-source-controls/tmp
+          HIA_NATIVE_EXECUTION_CONTROL_EVIDENCE: ${{ runner.temp }}/hia-observer-source-controls/original-fixture-evidence
+        run: |
+          set -euo pipefail
+          python -I -B tests/test_hia_native_execution_trace.py ActualExternalObserverControls -v 2>&1 | tee "$RUNNER_TEMP/hia-observer-source-controls/original-controls.log"
+      - name: Retain the exact limited scope and all original outcomes
+        if: always()
+        env:
+          EXPECTED_HEAD: ${{ github.sha }}
+          CUSTODY_OUTCOME: ${{ steps.custody.outcome }}
+          TOOLS_OUTCOME: ${{ steps.tools.outcome }}
+          DATA_OUTCOME: ${{ steps.data_controls.outcome }}
+          ORIGINAL_OUTCOME: ${{ steps.original_controls.outcome }}
+        run: |
+          python -I -B - <<'PY'
+          import hashlib, json, os, re
+          from pathlib import Path
+          output = Path(os.environ["RUNNER_TEMP"]) / "hia-observer-source-controls"
+          output.mkdir(mode=0o700, exist_ok=True)
+          outcomes = {name: os.environ[name + "_OUTCOME"] for name in ("CUSTODY", "TOOLS", "DATA", "ORIGINAL")}
+          receipts = {}
+          for filename, expected_count in (("data-controls.log", 17), ("original-controls.log", 3)):
+              path = output / filename
+              if path.is_file():
+                  raw = path.read_bytes()
+                  count = re.findall(rb"\bRan ([0-9]+) tests? in ", raw)
+                  complete = len(count) == 1 and int(count[0]) == expected_count and re.search(rb"\nOK\s*$", raw) is not None
+                  receipts[filename] = {"bytes": len(raw), "sha256": hashlib.sha256(raw).hexdigest(),
+                                        "expected_count": expected_count, "complete_success": complete}
+          passed = (all(value == "success" for value in outcomes.values()) and len(receipts) == 2
+                    and all(value["complete_success"] for value in receipts.values()))
+          report = {"schema": "hepta.audit.external-observer-limited-controls.v1",
+                    "status": "PASS" if passed else "HOLD", "source_head": os.environ["EXPECTED_HEAD"],
+                    "original_step_outcomes": outcomes, "original_logs": receipts,
+                    "qualified_scope": "EXTERNAL_OBSERVER_SOURCE_AND_ORIGINAL_FIXTURES_ONLY",
+                    "new_c_author": False, "capability_setup": False,
+                    "new_private_tracer_execution": False, "new_undumpable_case_execution": False,
+                    "complete_native_cold_executed": False, "current_native_qualified": False,
+                    "private_tracer_qualified": False, "absolute_proof": False}
+          (output / "report.json").write_text(json.dumps(report, sort_keys=True, indent=2) + "\n")
+          print(json.dumps(report, sort_keys=True))
+          raise SystemExit(0 if passed else 1)
+          PY
+      - name: Keep complete source, logs and unchanged fixture evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: hia-observer-source-controls-${{ github.sha }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/hia-observer-source-controls/
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 14
+          overwrite: false

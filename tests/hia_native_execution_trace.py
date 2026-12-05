@@ -11,6 +11,7 @@ from __future__ import annotations
 import argparse
 from contextlib import contextmanager
 from hashlib import sha256
+import importlib.util
 import json
 import os
 from pathlib import Path
@@ -19,6 +20,7 @@ import signal
 import stat
 import struct
 import subprocess
+import sys
 import time
 
 
@@ -83,8 +85,29 @@ def read_json(path):
         return json.load(stream, object_pairs_hook=unique, parse_constant=invalid)
 
 
+def privilege_helper():
+    path = Path(__file__).with_name("fixtures") / "hia_native_trace_privileges.py"
+    spec = importlib.util.spec_from_file_location("native_trace_privileges", path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def private_tracer(directory):
+    # A fixed sibling of the independently selected execution directory.
+    # Neither a receipt nor native argv chooses a privileged executable path.
+    path = Path(directory).absolute().parent / "native-trace-observer"
+    if not path.exists() and not path.is_symlink():
+        return None
+    return privilege_helper().selected(directory, pin(__file__))
+
+
 def command(argv, directory):
-    return [*TRACE_OPTIONS, "-o", str(directory / "execution.trace"), "--", *argv]
+    options = list(TRACE_OPTIONS)
+    profile = private_tracer(directory)
+    if profile is not None:
+        options[0] = profile["definition"]["private_strace"]["path"]
+    return [*options, "-o", str(directory / "execution.trace"), "--", *argv]
 
 
 def trace_summary(path, entry, *, expected_pid=None, required_pids=()):
@@ -166,12 +189,29 @@ def admit_execution(directory, *, source, stage, expected_argv, expected_entry,
             and type(receipt.get("pid")) is int and receipt["pid"] > 0
             and receipt.get("observed_entry_process_terminal") is True
             and receipt.get("observer_timeout") is False
+            and receipt.get("observer_interrupt_signal") is None
             and receipt.get("observer_termination_requests") == []
             and receipt.get("observer") == pin(__file__)
             and receipt.get("whole_stack_native") is False,
             "native execution receipt is incomplete or belongs to another source/topology")
     require(receipt.get("entry") == expected_entry == pin(expected_argv[0]),
             "native entry differs from its independently admitted tool identity")
+    profile = private_tracer(directory)
+    required = receipt.get("private_tracer_required", False)
+    require(type(required) is bool and (not required or profile is not None),
+            "required private tracer cannot fall back to an ordinary observer")
+    require(receipt.get("private_tracer") == profile, "native tracer source or privilege lease changed")
+    if profile is not None:
+        require(receipt.get("privilege_observation") == pin(directory / "privileges.json")
+                and receipt.get("tracer_terminal_observed") is True,
+                "native execution lacks actual privilege or tracer terminal evidence")
+        helper = privilege_helper()
+        require(receipt.get("qualified_scope") == helper.QUALIFIED_SCOPE
+                and receipt.get("tracer_image_identity_method") == helper.TRACER_IDENTITY_METHOD
+                and receipt.get("absolute_proof") is False,
+                "native privilege receipt overstates its tracer image evidence")
+        helper.validate_capture(read_json(directory / "privileges.json"), profile,
+                                helper.require_native_entry(expected_argv[0]), receipt["pid"])
     for name in ("stdout", "stderr"):
         require(receipt.get(name) == pin(directory / name), "native execution stream changed: " + name)
     require(receipt["stderr"]["bytes"] == 0, "native execution wrote stderr or tracer diagnostics")
@@ -213,7 +253,7 @@ def admit_execution(directory, *, source, stage, expected_argv, expected_entry,
             "stage": stage, "argv": expected_argv, "whole_stack_native": False}
 
 
-def observe(argv, *, directory, source, stage, timeout, result=None):
+def observe(argv, *, directory, source, stage, timeout, result=None, private_required=False):
     directory = Path(directory).absolute()
     directory.mkdir(mode=0o700, parents=False, exist_ok=False)
     require(re.fullmatch(r"[0-9a-f]{40}", source), "execution requires an exact source commit")
@@ -223,53 +263,117 @@ def observe(argv, *, directory, source, stage, timeout, result=None):
         header = stream.read(64)
     require(header[:5] == b"\x7fELF\x02" and 64 <= Path(argv[0]).stat().st_size <= 64 * 1024 * 1024,
             "native entry must be a bounded ELF64 executable")
+    profile = private_tracer(directory)
+    require(type(private_required) is bool and (not private_required or profile is not None),
+            "required private tracer cannot fall back to an ordinary observer")
+    helper = privilege_helper() if profile is not None else None
+    native_entry = helper.require_native_entry(argv[0]) if helper is not None else None
     row = {"schema": SCHEMA, "status": "HOLD", "source_commit": source, "stage": stage,
            "argv": argv, "trace_argv": command(argv, directory), "environment": dict(ENVIRONMENT),
            "entry": pin(argv[0]), "whole_stack_native": False,
-           "observer": pin(__file__),
+           "observer": pin(__file__), "private_tracer_required": private_required,
            "observer_timeout": False, "observer_termination_requests": [],
            "observer_timeout_seconds": timeout, "observed_entry_process_terminal": False}
+    if profile is not None:
+        row.update(private_tracer=profile, tracer_terminal_observed=False,
+                   qualified_scope=helper.QUALIFIED_SCOPE,
+                   tracer_image_identity_method=helper.TRACER_IDENTITY_METHOD, absolute_proof=False)
     if result is not None:
         row["result_path"] = str(Path(result).absolute())
+
     def save():
         (directory / "observation.json").write_text(json.dumps(row, indent=2, sort_keys=True) + "\n")
-    child, started = None, time.monotonic_ns()
+
+    child, started, tracer_fd = None, time.monotonic_ns(), None
+    deadline = time.monotonic() + timeout
+    original_handlers, cleanup_attempted = {}, False
+
+    def interrupted(number, frame):
+        row["observer_interrupt_signal"] = number
+        raise InterruptedError("external observer interrupted by signal " + str(number))
+
+    def terminate_owned_group():
+        nonlocal cleanup_attempted
+        cleanup_attempted = True
+        deferred = {}
+        try:
+            for number in original_handlers:
+                deferred[number] = signal.signal(number, signal.SIG_IGN)
+            for sig in (signal.SIGTERM, signal.SIGKILL):
+                row["observer_termination_requests"].append(sig.name)
+                until = time.monotonic() + 3
+                try:
+                    os.killpg(child.pid, sig)
+                except ProcessLookupError:
+                    pass
+                try:
+                    child.wait(timeout=max(0, until - time.monotonic()))
+                    if tracer_fd is None or helper.terminal(tracer_fd, until):
+                        break
+                except subprocess.TimeoutExpired:
+                    pass
+        finally:
+            for number, handler in deferred.items():
+                signal.signal(number, handler)
+
     save()
     try:
+        if profile is not None:
+            for number in (signal.SIGTERM, signal.SIGINT):
+                original_handlers[number] = signal.signal(number, interrupted)
         with (directory / "stdout").open("xb") as stdout, (directory / "stderr").open("xb") as stderr:
             child = subprocess.Popen(row["trace_argv"], stdin=subprocess.DEVNULL, stdout=stdout,
                                      stderr=stderr, env=ENVIRONMENT, start_new_session=True)
             row["pid"] = child.pid
             save()
             try:
-                child.wait(timeout=timeout)
+                if profile is not None:
+                    captured, tracer_fd = helper.capture(child, native_entry, profile, deadline)
+                    with (directory / "privileges.json").open("x") as stream:
+                        json.dump(captured, stream, sort_keys=True, indent=2)
+                        stream.write("\n")
+                    row["privilege_observation"] = pin(directory / "privileges.json")
+                    save()
+                child.wait(timeout=max(0, deadline - time.monotonic()) if profile is not None else timeout)
+                if tracer_fd is not None:
+                    row["tracer_terminal_observed"] = helper.terminal(tracer_fd, deadline)
+                    if not row["tracer_terminal_observed"]:
+                        raise subprocess.TimeoutExpired(row["trace_argv"], timeout)
             except subprocess.TimeoutExpired:
                 row["observer_timeout"] = True
-                for sig in (signal.SIGTERM, signal.SIGKILL):
-                    row["observer_termination_requests"].append(sig.name)
-                    try:
-                        os.killpg(child.pid, sig)
-                    except ProcessLookupError:
-                        pass
-                    try:
-                        child.wait(timeout=3)
-                        break
-                    except subprocess.TimeoutExpired:
-                        pass
+                terminate_owned_group()
+                raise
+            except BaseException:
+                if profile is not None:
+                    terminate_owned_group()
                 raise
         row.update(returncode=child.returncode, observed_entry_process_terminal=child.returncode is not None)
         require(child.returncode == 0, "native entry returned failure")
         require(pin(directory / "stderr")["bytes"] == 0, "native entry or tracer wrote stderr")
         require(pin(argv[0]) == row["entry"], "native entry changed during execution")
+        require(private_tracer(directory) == profile, "private tracer changed during native execution")
         row["trace"] = trace_summary(directory / "execution.trace", argv[0], expected_pid=child.pid)
         if result is not None:
             row["result"] = pin(result)
             require(row["result"] == pin(directory / "stdout"), "native stdout differs from its retained result")
         row["status"] = "OBSERVED_NATIVE_EXECUTION_PASS"
     except BaseException as exc:
+        row["status"] = "HOLD"
         row["error"] = {"type": type(exc).__name__, "message": str(exc)}
+        if profile is not None and child is not None and not cleanup_attempted:
+            if child.poll() is None or (tracer_fd is not None and not helper.terminal(tracer_fd, time.monotonic())):
+                terminate_owned_group()
         raise
     finally:
+        if tracer_fd is not None:
+            try:
+                row["tracer_terminal_observed"] = helper.terminal(tracer_fd, time.monotonic())
+                if not row["tracer_terminal_observed"]:
+                    row["status"] = "HOLD"
+            finally:
+                os.close(tracer_fd)
+        for number, handler in original_handlers.items():
+            signal.signal(number, handler)
         row.update(elapsed_ns=time.monotonic_ns() - started,
                    returncode=None if child is None else child.poll(),
                    observed_entry_process_terminal=child is not None and child.returncode is not None)
@@ -286,17 +390,27 @@ def observe(argv, *, directory, source, stage, timeout, result=None):
 
 
 def main():
+    if len(sys.argv) > 1 and sys.argv[1] in ("prepare-tracer", "revoke-tracer"):
+        setup = argparse.ArgumentParser(description="Prepare or retire one private external tracer")
+        setup.add_argument("operation", choices=("prepare-tracer", "revoke-tracer"))
+        setup.add_argument("--directory", type=Path, required=True)
+        args = setup.parse_args()
+        helper = privilege_helper()
+        operation = helper.prepare if args.operation == "prepare-tracer" else helper.revoke
+        print(json.dumps(operation(args.directory, pin(__file__)), sort_keys=True))
+        return
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--source-commit", required=True)
     parser.add_argument("--stage", choices=("prebuild", "cold", "post", "release"), required=True)
     parser.add_argument("--result", type=Path)
+    parser.add_argument("--require-private-tracer", action="store_true")
     parser.add_argument("argv", nargs=argparse.REMAINDER)
     args = parser.parse_args()
     require(args.argv and args.argv[0] == "--", "native invocation must follow --")
     row = observe(args.argv[1:], directory=args.output, source=args.source_commit,
                   stage=args.stage, timeout=1830 if args.stage == "release" else 360,
-                  result=args.result)
+                  result=args.result, private_required=args.require_private_tracer)
     print(json.dumps({"status": row["status"], "returncode": row["returncode"],
                       "observation": str(args.output / "observation.json")}))
 
