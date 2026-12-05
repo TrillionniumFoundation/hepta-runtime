@@ -87,7 +87,7 @@ def derive(runtime, hepta):
     constants = {"INVALID": 0xffffffff, "SHORT": 0xfffffffe}
     constants.update({name: support.WORD(magic) for name, magic in {
         "REQUEST": "PJBOQ001", "RESPONSE": "PJBOR001",
-        "PARAMS": "PJPRR001", "RECORD": "PJRCR001",
+        "PARAMS": "PJPRR001", "OBSERVATION_PARAMS": "PJOPR001", "RECORD": "PJRCR001",
         "PROFILE": "PJBOP001", "JOBS": "/jobs/", "NATIVE": "HIAJOBQ1",
     }.items()})
     raw, aliases, proof = support.compile_new(support.tools(hepta), baseline, roots, pseudo,

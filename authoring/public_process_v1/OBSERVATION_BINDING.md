@@ -11,7 +11,8 @@ schema; it cannot replace either Runtime tool. The existing Hepta
 The gateway must run these stages in order. None of these plans grants a
 connector permission or authorizes a launch:
 
-1. Decode public arguments with `public_process_params_v1` (kind 1 or 2).
+1. Decode public arguments with `public_process_observation_params_v1`
+   (kind 1 or 2).
    Invoke the binding with only that successful projection. It validates the
    job ID and returns the exact filename including `.json`. Join it under the
    trusted controller's job registry, not a path from the request. Read it
@@ -60,6 +61,24 @@ jobctl), or 5 (other legacy observation). Failure status 1 carries the
 original diagnostic text. Capacity status 2 carries the required body bytes
 and no body; the minimum workspace is 192 bytes. Malformed private frames
 return `0xffffffff`.
+
+### Read and status typed arguments
+
+The observation parser has private request/response magics `PJOPQ001` and
+`PJOPR001`. It accepts only read (kind 1) and status (kind 2). Its JSON
+semantics, diagnostic and capacity frames, and 256-byte typed header
+otherwise match the original `PJPRQ001` / `PJPRR001` parser. For a
+successful read, byte 88 holds the u64 presence bit for an explicit non-null
+caller limit, and byte 96 holds its original u64 value. Missing and null
+remain absent; zero remains present. The original normalized limit at byte
+48 is still capped at 16384. The legacy system jobctl codec needs the raw
+value; native and legacy operator read keep the cap. Status cannot carry
+read offsets or a caller limit.
+
+The binding accepts the original typed success frame for private reference
+comparisons, but a gateway must retain the new typed frame when routing a
+legacy system read. Both variants must have exactly the declared host and
+job spans and zero unused header words. Neither frame is a public input.
 
 The configuration projection consumes `HPCFQ001`, u64 stored-name length,
 u64 snapshot length, u64 observation-pool selection, stored-name bytes, and
@@ -344,6 +363,15 @@ the pinned Rust configuration validator, original `admit`, and the real
 `prepare` prefix up to payload selection. Its separate local memfd fixtures
 verify capture ordering and refusal when the final role is unsealed; they
 do not stand in for an installed release owner.
+
+Run `author_observation_params.py --runtime RUNTIME --typed-reference REFERENCE
+--hepta HEPTA --output OUT` with the SHA-pinned typed parser sources from the
+process-list handoff. The inverse check restores that entire original HIA
+parser byte-for-byte. `qualify_raw_params.py` uses a complete fresh current
+compiler admission for the new parser and binding and the original parser,
+record projection and legacy codec. It compares typed bytes and the resulting
+direct/pooled legacy wire against the original implementations without
+registering the observation routes.
 
 ## Reproduction
 
