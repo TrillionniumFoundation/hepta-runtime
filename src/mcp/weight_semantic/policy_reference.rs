@@ -12,8 +12,8 @@ use super::*;
 use serde_json::{json, Value};
 
 pub const PROFILE: &str = "hepta.joint-renewal.fit53-fixed-reference-policy-delta-guard.v1";
-pub const PACKET_SHA256: &str = "776d8403bf00e8ed36c9b9d64a4826818e8f37c455b6f364b40ecdc87edcb6b7";
-const PACKET_BYTES: usize = 435_016;
+pub const PACKET_SHA256: &str = "afccf5a275016f6c49c3caff2cc9098a6addc97dd089bbf3035c353a88a8149b";
+const PACKET_BYTES: usize = 434_803;
 const CONFUSION_SHA256: &str = "57f0b6f94ecc52fb7c0f2a4284323b11d53a94610f49bc738bc7af4620692013";
 const TABLE_ARCHIVE_SHA256: &str =
 	"3a62c48272d90b459622ed8818fddf36de983831fbc0c1306fc39b27345228f0";

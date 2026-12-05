@@ -205,3 +205,49 @@ fn reference_deadline_and_absent_schedule_table_fail_closed() {
 	let public: Public = serde_json::from_value(value).unwrap();
 	assert!(reference().environment(public, deadline()).is_err());
 }
+
+#[test]
+fn provenance_aliases_keep_exact_binding_and_reject_the_prior_asset() {
+	let packet: Value = serde_json::from_str(PACKET).unwrap();
+	assert_eq!(
+		packet["training_data"]["path"],
+		"artifact:fit53-training-data"
+	);
+	assert_eq!(
+		packet["training_model"]["path"],
+		"artifact:fit53-trained-model"
+	);
+	let prior = "776d8403bf00e8ed36c9b9d64a4826818e8f37c455b6f364b40ecdc87edcb6b7";
+	assert!(ReferenceLaw::admit(PACKET, prior).is_err());
+	let changed = PACKET.replacen(
+		"artifact:fit53-training-data",
+		"artifact:fit53-training-datx",
+		1,
+	);
+	assert_eq!(changed.len(), PACKET.len());
+	assert!(ReferenceLaw::admit(&changed, &sha(changed.as_bytes())).is_err());
+}
+
+#[test]
+fn metadata_migration_preserves_every_consumed_native_f64_word() {
+	let packet: Packet = serde_json::from_str(PACKET).unwrap();
+	let mut words = Vec::with_capacity(13_117 * 8);
+	for value in packet
+		.coordinates
+		.iter()
+		.chain(packet.confusion.iter().flatten())
+	{
+		words.extend_from_slice(&value.to_le_bytes());
+	}
+	for table in &packet.tables {
+		words.extend_from_slice(&table.dt.to_le_bytes());
+		for value in table.matrix.iter().flatten() {
+			words.extend_from_slice(&value.to_le_bytes());
+		}
+	}
+	assert_eq!(words.len(), 13_117 * 8);
+	assert_eq!(
+		sha(&words),
+		"98b3f741daa1f6084c5628c63d9eef705342143764bf13b55b769ea9a7ddc954"
+	);
+}

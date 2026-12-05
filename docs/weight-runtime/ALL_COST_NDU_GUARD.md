@@ -21,8 +21,11 @@ metadata remain part of the complete checkpoint identity. The request cannot
 supply a preferred graph, probability vector, proof certificate or predicted
 utility in place of native evaluation.
 
-The mandatory `environment_reference` binds the exact historical packet
-`776d8403bf00e8ed36c9b9d64a4826818e8f37c455b6f364b40ecdc87edcb6b7`.
+The mandatory `environment_reference` binds the current metadata edition
+`afccf5a275016f6c49c3caff2cc9098a6addc97dd089bbf3035c353a88a8149b`.
+Two provenance strings use logical artifact names. All 13,117 consumed
+F64 words retain their prior exact identities; the packet, source and
+journal commitments are new. The prior packet is explicitly rejected.
 Environment branching and endpoint probabilities are separated from both policy
 encoders. Each policy continues to use its own checkpoint's unchanged raw-table
 feature construction. The packet combines historical benchmark physics with a
@@ -106,17 +109,32 @@ neither this tool nor its proof receipt adopts an incumbent.
 
 ## Qualification evidence
 
-The separate qualification directory
-`qualification/fit53-reference-all-cost-20261205` contains the exact mathematics,
-38-test numerical qualification, complete fixed joint91 negative experiment,
-the independent Fraction checker, original failures and source-bound owner
-qualification receipts. The actual complete CLI passed 88 targeted library
-tests and two external MCP regressions. Its full64 negative transaction and
-identical-request replay passed 143 checks: native rejection, whole-artifact
-inverse, durable first-failure retention and three pre-effect identity controls.
-The two archive verifiers are read-only and never launch a retained executable.
-This host qualification uses the recorded dev/test build profile; the new PR's
-full release CI is a separate gate.
+The current anonymous projection is in
+`qualification/fixed-reference-metadata-20261205`. It binds the complete new CLI,
+the 30-source owner identity, and the original private qualification receipts.
+A cold build passed 113 focused tests without default features, 32 with all
+features (23 ridge and 9 reference tests), both Clippy configurations, the full
+CLI build, and two external MCP regressions. This qualification used the
+declared dev/test optimization level zero; normal release CI is separate.
+
+The fixed negative full64 transaction and identical-request replay passed 147
+checks with native rejection, complete inverse, durable failure retention and
+four pre-effect identity refusals. The fixed positive full64 transaction passed
+254 checks with native acceptance and complete inverse. Both used the same new
+CLI. Neither harness dispatched a separate patch or restore operation.
+
+The 21 retained mathematical and reader sources under the historical
+qualification directories retain their original bytes. Some require their exact
+old source or packet from the private archive. Their presence is not a claim
+that these historical readers were rebuilt against this metadata edition.
+Raw models, graphs, plans, host receipts and journals are retained separately;
+the public projection verifier does not reauthenticate them. The five synthetic
+all-cost algebra tests remain executable without private inputs.
+
+The earlier QR public summary remains a historical source-bound observation.
+Current metadata and journal identities use this newly qualified edition.
+Previous Git commits and distributed copies remain accessible; current-tree
+narrowing is not erasure of history.
 
 These results establish only the explicit benchmark/profile scope. They do not
 prove a global weight-space optimum, general discounted/clipped production NDU,
