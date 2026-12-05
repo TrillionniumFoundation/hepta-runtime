@@ -319,7 +319,8 @@ complete historical native artifacts and cannot qualify the full collector.
         self.source, self.owners, self.shards = (self.root / n for n in ("source", "owners", "shards"))
         (self.source / "scripts").mkdir(parents=True)
         self.owners.mkdir(); self.shards.mkdir()
-        (self.source / "scripts/hia_native_pipeline.py").write_bytes((ROOT / "scripts/hia_native_pipeline.py").read_bytes())
+        fixture = ROOT / ".github/scripts/fixtures/hia_native_pipeline_6a4b29a.py"
+        (self.source / "scripts/hia_native_pipeline.py").write_bytes(fixture.read_bytes())
         (self.source / "scripts/qualify_hia_runtime_native.py").write_bytes((ROOT /
             "tests/hia_native/historical_public58/batch_routing_projection_source/historical_after/scripts/qualify_hia_runtime_native.py").read_bytes())
         self.identity = m.identity(self.source)
@@ -377,6 +378,19 @@ complete historical native artifacts and cannot qualify the full collector.
 
     def admit(self):
         return m.verify_owners(self.source, self.owners, self.shards, self.invocation, self.prepared)
+
+    def test_current_pipeline_cannot_replace_historical_fixture(self):
+        path = self.source / "scripts/hia_native_pipeline.py"
+        frozen = path.read_bytes()
+        current = (ROOT / "scripts/hia_native_pipeline.py").read_bytes()
+        self.assertNotEqual(frozen, current)
+        path.write_bytes(current)
+        try:
+            with self.assertRaisesRegex(ValueError, "historical pipeline or qualification source differs"):
+                m.identity(self.source)
+        finally:
+            path.write_bytes(frozen)
+        self.assertEqual(m.identity(self.source), self.identity)
 
     def test_schema_baseline_still_requires_historical_collector(self):
         result = self.admit()
