@@ -1,0 +1,50 @@
+name: Read completed original 7ae native aggregate reports
+
+on:
+  push:
+    branches: ['audit/hia-original-artifact-report-20261204-b97a4df5']
+    paths:
+      - '.github/scripts/hia_original_artifact_report.py'
+      - '.github/scripts/test_hia_original_artifact_report.py'
+      - '.github/workflows/hia-original-artifact-report.yml'
+  workflow_dispatch:
+
+permissions:
+  actions: read
+  contents: read
+
+jobs:
+  original-reports:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Checkout the exact read-only observer
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+          sparse-checkout: .github/scripts
+      - name: Verify stream and original report refusal controls
+        run: python3 -I -B .github/scripts/test_hia_original_artifact_report.py
+      - name: Hash the complete original ZIP and export bounded original reports
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          python3 -I -B .github/scripts/hia_original_artifact_report.py \
+            --repository TrillionniumFoundation/hepta-runtime \
+            --artifact 15899730620 \
+            --expected-run 47426050106 \
+            --expected-head 7ae9cb7ff5e653318040bdfb627b1533877fd775 \
+            --expected-size 4060869580 \
+            --expected-sha256 329bd7cbf70913086dc7cba1685468c1e5a2ddd66d14ad89ed9e2aae36029e46 \
+            --final-7ae-chunks \
+            --output "$RUNNER_TEMP/hia-original-final7ae-report-readback"
+      - name: Preserve original reports and independent readback
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: hia-original-final7ae-reports-${{ github.sha }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/hia-original-final7ae-report-readback/
+          if-no-files-found: error
+          compression-level: 1
+          retention-days: 14
