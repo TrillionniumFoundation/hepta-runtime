@@ -555,3 +555,64 @@ startup, trusted remote lifecycle projection, whole-service installation
 or public activation. The remote owner's original read/status
 scripts are separate: passing them does not establish that a native public
 route is installed or that legacy readers can be removed.
+
+### Installed controller role file custody
+
+`staged/public_process_controller_role_file_v1.hepta` owns one private startup
+role transaction. The caller still chooses the canonical absolute release
+directory and resolves the role's **fixed name** in the pinned manifest before
+it borrows that path to the syscall bridge. This is not a client-callable
+filesystem API or a complete release installer. Manifest decoding, total role
+inventory checks, terminal-artifact assembly and atomic all-role installation
+still belong to the missing startup composition.
+
+The immutable `HCRFQ001` request is four little-endian words (magic, ordinal,
+pin byte count, embedded catalog byte count), followed by the pin string and,
+only for ordinal 1, the original runtime's embedded catalog bytes. Ordinals
+0 and 1 identify the manifest and catalog; 2 through 19 identify executables
+in the original startup order, with the role names and exact caps recorded by
+the author. The trusted caller must keep the same request and borrowed
+NUL-terminated path for the entire transaction. The path is consumed by
+`openat` only. The code does not admit a path from a wire body, and the
+catalog bytes come from the installed runtime, not the request or role file.
+
+HIA chooses the original open flags, performs the mode/UID/metadata size
+checks, runs the read loop through EOF or the original cap plus one, and
+rejects a length change before hashing. It compares the full digest against
+the pin, compares the catalog byte for byte (including its unaligned tail),
+and accepts only the original ELF64 little-endian x86-64 ET_EXEC prefix for
+executables. Only then does it allocate an executable memfd, write all bytes,
+select the original mode and seals, and rewind. The bridge implements raw
+syscalls and the fixed ABI of the pinned HIA SHA-256 leaf; it does not select
+a role, interpret errno, or publish a descriptor.
+
+The private workspace is initially zero and is allocated once before any
+effect (`8192 + role cap + 8`, with the extra bytes for bounded unaligned
+reads). `HCRFX001` actions at offset 256 carry, in order, a sequence number,
+effect ordinal, FD, workspace offset, count and effect argument. Offset 64 in
+the action contains the raw result and offsets 72/80 carry raw stat mode/UID
+and extent. The bridge changes the magic to `HCRFA001`; the HIA machine then
+resumes that action. The caller owns the transaction until terminal return:
+it cannot abandon a pending action. Startup must close any previously
+accepted role descriptors if a later role fails. Canceling a client call
+cannot cancel this startup transaction.
+
+The five-word `HCRFR001` result contains magic, disposition, errno, FD and
+extent. Disposition 0 transfers an owned FD exactly once after rewind or
+returns FD `UINT64_MAX` with borrowed data at workspace offset 8192 (manifest
+and catalog). A nonzero disposition never transfers an FD or data. The
+dispositions are: 1 open (attach the original path context), 2 metadata errno,
+3 invalid custody or extent, 4 read errno, 5 changed length, 6 wrong manifest
+or role identity, 7 different catalog bytes, 8 invalid executable, 9 memfd
+errno, 10 write errno, 11 mode errno, 12 seal errno, 13 rewind errno, and
+14 zero write. Retained raw errno is zero for policy refusals and nonzero for
+syscall errors. Failed partial image assembly closes the descriptor before
+reporting the original failure; Drop-style input close errors do not change
+the result. The terminal frame is single-delivery so replay cannot hand out
+the same owned FD twice.
+
+Regenerate with `author_controller_role_file.py`; it checks the referenced
+Rust `Release::load`, original `sealed` and exact embedded catalog. The
+private test extracts and builds the original, compares real files and
+seals, and executes a sealed fixture through the FD. These are startup
+component results, not public `process_read` / `process_status` qualification.
