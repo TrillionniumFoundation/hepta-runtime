@@ -213,5 +213,142 @@ class CurrentMode8Boundary(unittest.TestCase):
             mode8.policy_preserved(base, installed, ["worker_sha256"], "host")
 
 
+
+class CompleteNativeReceiptBoundary(unittest.TestCase):
+    """Component fixtures exercise the explicit new domain; no install is claimed."""
+
+    def setUp(self):
+        self.receipts = mode8.receipts
+        self.old = json.loads(record(mode8.pin(image(b"complete receipt fixture"))["sha256"]))
+        self.value = {**self.old, **self.receipts.FIELDS}
+        self.raw = json.dumps(self.value, sort_keys=True).encode() + b"\n"
+        self.observed = []
+        self.rechecks = []
+        def original_validator(value, **kwargs):
+            self.observed.append(copy.deepcopy(value))
+            mode8.require(mode8.exact(value, self.old), "original complete field guard rejected")
+            return value
+        self.current = types.SimpleNamespace(
+            strict_json=public.strict_json, is_pin=public.is_pin,
+            validate_worker_install_record=original_validator)
+        self.adapter = self.receipts.NativeReceiptProfile(
+            self.current, {"scope": "explicit component fixture", "raw_receipt_rewritten": False},
+            lambda: self.rechecks.append(True))
+        self.current.validate_worker_install_record = self.adapter.validate_worker_install_record
+        self.current._native_receipt_profile = self.adapter
+
+    def select(self, raw=None, frozen=None, package="2" * 64):
+        return mode8.mode8_image_identity(
+            self.raw if raw is None else raw, current=self.current,
+            frozen=public if frozen is None else frozen, package_sha256=package)
+
+    def test_complete_native_fields_reach_both_unchanged_readers_without_rewriting(self):
+        before = mode8.pin(self.raw)
+        value, worker, observation = self.select()
+        returned = self.current.validate_worker_install_record(value)
+        self.assertIs(returned, value)
+        self.assertEqual(value, self.value)
+        self.assertEqual(self.observed, [self.old])
+        self.assertEqual(worker, self.old["native_worker_executable_sha256"])
+        self.assertTrue(observation["accepted"])
+        self.assertEqual(observation["original_stdout"], before)
+        self.assertEqual(mode8.pin(self.raw), before)
+        self.assertFalse(observation["native_receipt_generation"]["raw_receipt_rewritten"])
+        self.assertEqual(self.rechecks, [True])
+
+    def test_each_new_field_requires_exact_presence_type_and_value(self):
+        for key, values in (
+            ("schema", (None, False, True, 1, "", "hepta.hia.native-worker-install.v2")),
+            ("installed", (None, False, 0, 1, "true")),
+            ("source_attested", (None, False, 0, 1, "true")),
+        ):
+            missing = dict(self.value)
+            missing.pop(key)
+            with self.subTest(field=key, missing=True), self.assertRaises(ValueError):
+                self.select(json.dumps(missing).encode())
+            for bad in values:
+                changed = {**self.value, key: bad}
+                with self.subTest(field=key, bad=bad), self.assertRaises(ValueError):
+                    self.select(json.dumps(changed).encode())
+        self.assertEqual(self.rechecks, [])
+        with self.assertRaises(ValueError):
+            self.current.validate_worker_install_record(self.old)
+
+    def test_every_old_field_and_unknown_field_still_reach_the_original_guard(self):
+        for key in self.old:
+            missing = dict(self.value)
+            missing.pop(key)
+            with self.subTest(field=key), self.assertRaisesRegex(ValueError, "original complete field"):
+                self.current.validate_worker_install_record(missing)
+        for changed in ({**self.value, "unknown_receipt_field": True},
+                        {**self.value, "production_activated": 0},
+                        {**self.value, "native_read_worker_sha256": "f" * 64}):
+            with self.assertRaisesRegex(ValueError, "original complete field"):
+                self.current.validate_worker_install_record(changed)
+
+    def test_unknown_source_keeps_original_default_and_refuses_new_receipt(self):
+        for commit in ("0" * 40, self.receipts.SOURCE_COMMIT[:-1] + "0"):
+            current = types.SimpleNamespace(strict_json=public.strict_json, is_pin=public.is_pin)
+            def unexpected(*args, **kwargs):
+                self.fail("an unknown source attempted current source admission")
+            result = self.receipts.admit_profile(
+                current, public=public, source=Path("/explicit-component-fixture/absent"),
+                commit=commit, git_reader=unexpected)
+            self.assertIs(result, current)
+            self.assertIsNone(self.receipts.proof(current))
+            with self.assertRaisesRegex(ValueError, "synthetic wrapper fields"):
+                mode8.mode8_image_identity(self.raw, current=current, frozen=public,
+                                          package_sha256="2" * 64)
+        with self.assertRaisesRegex(ValueError, "synthetic wrapper fields"):
+            mode8.mode8_image_identity(self.raw, current=CURRENT_JSON, frozen=public,
+                                      package_sha256="2" * 64)
+
+    def test_changed_package_and_installed_image_are_still_rejected(self):
+        with self.assertRaisesRegex(ValueError, "another package"):
+            self.select(package="e" * 64)
+        with tempfile.TemporaryDirectory() as td:
+            path = Path(td) / "hia-agent-worker"
+            path.write_bytes(image(b"changed component image"))
+            path.chmod(0o500)
+            _, expected, _ = self.select()
+            with self.assertRaisesRegex(ValueError, "original native producer"):
+                mode8.verify_installed_image(public, path, expected, {"worker_entry_sha256": expected})
+
+    def test_historical_reader_failure_is_never_relabelled_as_current_success(self):
+        def reject(*args):
+            raise RuntimeError("ordinary native installation did not publish a bound success receipt")
+        with self.assertRaisesRegex(ValueError, "rejected the complete"):
+            self.select(frozen=types.SimpleNamespace(install_receipt=reject))
+        def broken(*args):
+            raise OSError("actual reader I/O failure")
+        with self.assertRaisesRegex(ValueError, "outside its preserved"):
+            self.select(frozen=types.SimpleNamespace(install_receipt=broken))
+
+    def test_terminal_source_drift_and_replaced_adapter_are_rejected(self):
+        def changed():
+            raise ValueError("source changed after admission")
+        self.adapter._recheck = changed
+        with self.assertRaisesRegex(ValueError, "source changed"):
+            self.select()
+        self.current._native_receipt_profile = types.SimpleNamespace(proof=self.adapter.proof)
+        with self.assertRaisesRegex(ValueError, "profile was replaced"):
+            self.select()
+
+    def test_incomplete_unknown_and_wrong_whole_source_endpoints_are_rejected(self):
+        with self.assertRaisesRegex(ValueError, "endpoint set differs"):
+            self.receipts.source_relation({})
+        for missing in self.receipts.ENDPOINTS:
+            values = {name: b"explicit wrong whole source" for name in self.receipts.ENDPOINTS}
+            values.pop(missing)
+            with self.subTest(missing=missing), self.assertRaisesRegex(ValueError, "endpoint set differs"):
+                self.receipts.source_relation(values)
+        values = {name: b"explicit wrong whole source" for name in self.receipts.ENDPOINTS}
+        with self.assertRaisesRegex(ValueError, "whole source endpoint differs"):
+            self.receipts.source_relation(values)
+        values["undeclared"] = b"extra"
+        with self.assertRaisesRegex(ValueError, "endpoint set differs"):
+            self.receipts.source_relation(values)
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -232,6 +232,24 @@ and their combined owner, with all source and installation identities intact.
 It does not replace all 136 general Runtime routes, qualify the historical 1146
 protocol, activate production services, or establish a whole native Worker.
 
+The current mode-8 installation reader selects the complete native receipt
+domain only for the exact D10 `f021ba67f1bda1c433359304ae729b5e24da8fad`
+and D11 `53e240fdf392353b3a0a00956d130c9d9e47dbb2` commit/tree pairs.
+The current candidate selects D11 with its sole source parent F11
+`e1c9c8163ac11adaa1bc55f56b50a235bfeb5feb`; the original D10 reader domain
+remains available. The two admitted trees are explicit constants, and the
+five receipt-source files are identical in both committed trees. It binds five complete
+Git source files, the original receipt-history fixture, and the reversible
+whole-author change that adds the native protocol-03 success fields. It
+validates those three fields with exact types, then passes every original
+field to the unchanged historical profile validator. The complete original
+stdout, command ownership, package, installed ELF, source and capsule checks
+remain in force; neither the receipt file nor the historical source reader is
+rewritten. Other source commits retain the original refusal behavior.
+The adapter's source relationship is rechecked at the end of installation and
+successor admission. This read-only compatibility rule does not execute the
+native receipt qualification or grant an installed/public campaign result.
+
 ## Fresh Agent on the same installed candidate
 
 The independent `tests/hia_current_native_agent.py` consumer requires an actual
