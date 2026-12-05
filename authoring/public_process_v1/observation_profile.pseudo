@@ -1,0 +1,87 @@
+# Closed private projection from the installed configuration owner's op-16
+# snapshot. Unlike host_processes, observation needs neither allow_execute
+# nor operator mode. The same complete arena validator is imported unchanged.
+def entry(s:readbuf,o:mutbuf,w:mutbuf) -> u32:
+    if length(o)<32:
+        return SHORT
+    if length(s)<64 or load(s,0)!=REQUEST:
+        return INVALID
+    name=load(s,8)
+    pooled=load(s,24)
+    if name>length(s)-64 or pooled>1:
+        return INVALID
+    snapshot=32+name
+    size=load(s,16)
+    if size!=length(s)-snapshot or valid_utf8(s,32,name)==0:
+        return INVALID
+    if load(s,snapshot)!=MESSAGE:
+        return INVALID
+    if load(s,snapshot+24)!=size-32:
+        return INVALID
+    status=load(s,snapshot+8)
+    if status==1:
+        # Preserve the configuration owner's disabled/unavailable error and
+        # do not convert it to unknown-host or use a different configuration.
+        if valid_utf8(s,snapshot+32,size-32)==0:
+            return INVALID
+        if length(o)<size:
+            return growth(o,2,size)
+        copy_range(o,s,0,snapshot,size)
+        return size
+    if status!=0 or load(s,snapshot+16)!=0 or size<208:
+        return INVALID
+    if load(s,snapshot+32)!=IDENTITY or load(s,snapshot+40)!=3 or load(s,snapshot+48)!=size-56:
+        return INVALID
+    if length(w)<32768:
+        return growth(o,1,32768)
+    fill_range(w,0,4096,0)
+    schema_init(w)
+    if admit_snapshot(s,w)==False:
+        return INVALID
+    return named(s,o,snapshot+56,name,pooled)
+
+def named(s:readbuf,o:mutbuf,arena:u64,name:u64,pooled:u64) -> u32:
+    root=load(s,arena+16)
+    fields=arena+load(s,arena+root+16)
+    node=load(s,fields+144)
+    while node!=0:
+        at=arena+node
+        key=arena+load(s,at+48)
+        if load(s,at+56)==name and equal(s,32,key,name)==1:
+            return project(s,o,arena,load(s,at+16),name,pooled)
+        node=load(s,at+8)
+    if length(o)<64+name:
+        return growth(o,2,64+name)
+    header(o,0,0,pooled,name,0,0,0)
+    copy_range(o,s,64,32,name)
+    return 64+name
+
+def project(s:readbuf,o:mutbuf,arena:u64,host:u64,name:u64,pooled:u64) -> u32:
+    row=arena+host
+    mode=load(s,row+152)
+    target=load(s,row+232)
+    state=load(s,row+360)
+    if mode>1:
+        return INVALID
+    size=64+name+target+state
+    if size>MAX_OUTPUT:
+        return growth(o,3,0)
+    if length(o)<size:
+        return growth(o,2,size)
+    native=choose(load(s,row+1216)==0,0,1)
+    header(o,mode,native,pooled,name,target,state,1)
+    copy_range(o,s,64,32,name)
+    copy_range(o,s,64+name,arena+load(s,row+224),target)
+    copy_range(o,s,64+name+target,arena+load(s,row+352),state)
+    return size
+
+def header(o:mutbuf,mode:u64,native:u64,pooled:u64,name:u64,target:u64,state:u64,found:u64) -> u64:
+    put(o,0,PROFILE)
+    put(o,8,mode)
+    put(o,16,native)
+    put(o,24,pooled)
+    put(o,32,name)
+    put(o,40,target)
+    put(o,48,state)
+    put(o,56,found)
+    return 0

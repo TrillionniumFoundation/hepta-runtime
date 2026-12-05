@@ -18,8 +18,9 @@ connector permission or authorizes a launch:
    with the existing record I/O owner; render read errors and validate the
    whole object and filename identity with the existing record decoder.
 2. Invoke the binding with the same params and successful record projection.
-   Look up the returned **stored** host in the current, admitted config; do
-   not look up the caller-supplied host in its place.
+   Pass the returned **stored** host and the current configuration owner's
+   private operation-16 result to `public_process_observation_profile_v1`.
+   Do not look up the caller-supplied host in its place.
 3. Invoke the binding with both projections and the result of that lookup.
    It checks the SSH target, remote job directory, execution mode, and only
    then the requested vs. stored host. The remote state path uses the original
@@ -50,6 +51,17 @@ original diagnostic text. Capacity status 2 carries the required body bytes
 and no body; the minimum workspace is 192 bytes. Malformed private frames
 return `0xffffffff`.
 
+The configuration projection consumes `HPCFQ001`, u64 stored-name length,
+u64 snapshot length, u64 observation-pool selection, stored-name bytes, and
+the exact private operation-16 response. It returns the `PJBOP001` capsule
+directly on success, or forwards the original `HRCFGM01` error frame without
+altering its diagnostic. It imports the complete native_jobs-aware arena
+validator, so individual field spans are not trusted before arena admission.
+Observation does not require `allow_execute` or operator mode. The native
+profile presence flag is not a substitute for admitted artifact pins. The
+input arena must come from the same installed configuration owner, rather
+than a client-provided snapshot or a fresh config reload.
+
 ## Reproduction
 
 Run `author_observation_binding.py --runtime RUNTIME --hepta HEPTA --output OUT`
@@ -60,7 +72,12 @@ Build the generated binding, original typed params and original record
 projection with the complete F863 cold admission, then run
 `tests/hia_native/public_process_observation/qualify_binding.py` with that
 construction receipt and the pinned F863 qualification-only carrier shared
-with process-list. The production loader is unchanged.
+with process-list. Generate the configuration projection with
+`author_observation_profile.py`, build it alongside the unchanged
+`config_json_span_native_jobs` HIA parser, and run `qualify_profile.py`.
+The latter compares complete profile bytes from actual native parser
+arenas; it does not perform an installed configuration-owner startup.
+The production loader is unchanged.
 
 This leaf does not qualify config startup, record open/read failures,
 remote snapshot projection, completion audit, or public activation. The
