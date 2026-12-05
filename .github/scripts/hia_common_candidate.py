@@ -236,6 +236,69 @@ def capture_current_runtime_inputs(root, expected):
     return binding, contents, {"files": physical, "directories": directories}
 
 
+def source_root_boundary(runtime, sources, runtime_names=()):
+    """Observe source-root identities without opening any source-file contents.
+
+    Hepta checkouts may be children of Runtime, as in the existing workflow.
+    They must not cover Runtime itself, its tracked names, or each other.
+    This is a repeated no-follow observation, not a filesystem lock.
+    """
+    runtime = Path(runtime)
+    require(type(sources) is tuple and 1 <= len(sources) <= 2,
+            "one or two explicit Hepta source roots required")
+    roots = (runtime, *(Path(value) for value in sources))
+    for root in roots:
+        require(root.is_absolute() and root.resolve(strict=True) == root,
+                "original source root must be canonical")
+    for source in roots[1:]:
+        require(source != runtime and not runtime.is_relative_to(source),
+                "Hepta source root must not equal or contain Runtime")
+        if source.is_relative_to(runtime):
+            relative = source.relative_to(runtime).as_posix()
+            require(".git" not in source.relative_to(runtime).parts,
+                    "Hepta source root must not enter Runtime Git metadata")
+            require(not any(name == relative or name.startswith(relative + "/")
+                            for name in runtime_names),
+                    "Hepta source root covers tracked Runtime source")
+    if len(roots) == 3:
+        require(not roots[1].is_relative_to(roots[2])
+                and not roots[2].is_relative_to(roots[1]),
+                "Hepta F and D source roots must not overlap")
+    observed = []
+    for root in roots:
+        descriptor = None
+        chain = []
+        try:
+            descriptor = os.open("/", os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW | os.O_CLOEXEC)
+            prefix = Path("/")
+            for component in (None, *root.parts[1:]):
+                if component is not None:
+                    child = os.open(component, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW | os.O_CLOEXEC,
+                                    dir_fd=descriptor)
+                    os.close(descriptor)
+                    descriptor = child
+                    prefix = prefix / component
+                info = os.fstat(descriptor)
+                current = [info.st_dev, info.st_ino, info.st_mode, info.st_uid, info.st_gid]
+                chain.append({"path": str(prefix), "identity": current})
+            observed.append({"path": str(root), "identity": chain[-1]["identity"], "ancestors": chain})
+        finally:
+            if descriptor is not None:
+                os.close(descriptor)
+    require(len({tuple(row["identity"][:2]) for row in observed}) == len(roots),
+            "source roots must have distinct device/inode identities")
+    for index, row in enumerate(observed[1:], 1):
+        require(tuple(row["identity"][:2]) not in
+                {tuple(item["identity"][:2]) for item in observed[0]["ancestors"]},
+                "Hepta source root physically aliases a Runtime ancestor")
+        for other in range(1, len(observed)):
+            if other != index:
+                require(tuple(row["identity"][:2]) not in
+                        {tuple(item["identity"][:2]) for item in observed[other]["ancestors"]},
+                        "Hepta F and D roots physically overlap")
+    return {"runtime": observed[0], "hepta": observed[1:]}
+
+
 def current_candidate_input(raw, selected):
     current_candidate(raw, selected)
     return {"path": CURRENT_CANDIDATE_PATH, "bytes": len(raw), "sha256": sha(raw)}
@@ -460,6 +523,23 @@ def verify(args):
         require(current_candidate_input(runtime_capture[1][CURRENT_CANDIDATE_PATH], selected)
                 == admission.get("current_native_candidate"),
                 "installed-candidate binding changed after selection")
+    if scoped_runtime:
+        commits = (expected_runtime, expected_source["commit"], expected_distribution["commit"])
+        require(all(pin(value) for value in commits) and len(set(commits)) == 3,
+                "current Runtime, F and D require three distinct complete commits")
+        hepta_roots = (Path(args.hepta), Path(args.distribution_root))
+        roots_before = source_root_boundary(runtime_root, hepta_roots)
+        observed_runtime, runtime_entries, runtime_listing = current_metadata(runtime_root, expected_runtime)
+        require(observed_runtime == runtime
+                and runtime_listing == runtime_capture[0]["complete_git_tree_metadata"]["listing"]
+                and len(runtime_entries) == runtime_capture[0]["complete_git_tree_metadata"]["tracked_entries"],
+                "Runtime metadata changed before Hepta root admission")
+        source_roots = source_root_boundary(runtime_root, hepta_roots, runtime_entries)
+        require(source_roots == roots_before
+                and source_roots["runtime"]["identity"]
+                    == list(runtime_capture[2]["directories"][str(runtime_root)][:5]),
+                "source roots changed during current checkout admission")
+        current_recheck(runtime_root, runtime_capture[2]["files"], runtime_capture[2]["directories"])
     source = identity(args.hepta, expected_source["commit"])
     distribution = identity(args.distribution_root, expected_distribution["commit"])
     for expected, observed in ((expected_source, source), (expected_distribution, distribution)):
@@ -486,7 +566,14 @@ def verify(args):
     if scoped_runtime:
         require(capture_current_runtime_inputs(runtime_root, expected_runtime) == runtime_capture,
                 "selected Runtime inputs changed during checkout verification")
+        require(source_root_boundary(runtime_root, hepta_roots, runtime_entries) == source_roots,
+                "Hepta source root boundary changed during current checkout verification")
+        current_recheck(runtime_root, runtime_capture[2]["files"], runtime_capture[2]["directories"])
         report["runtime_source_scope"] = runtime_capture[0]
+        report["hepta_source_root_boundary"] = {
+            "schema": "hepta.runtime.current-selector-source-roots.v1",
+            "commits": list(commits), "roots": source_roots,
+            "runtime_tracked_names_excluded": True}
     write_report(args.output, report)
     return 0
 

@@ -428,5 +428,201 @@ class MetadataAndWiringControls(unittest.TestCase):
             self.assertIn('"hepta_complete_inventory"', raw)
 
 
+
+class HeptaRootBoundaryControls(unittest.TestCase):
+    """Finite physical root observations; no Hepta reader or product runs."""
+    setUp = SourceScopeControls.setUp
+    tearDown = SourceScopeControls.tearDown
+    capture = SourceScopeControls.capture
+
+    def hepta_root(self, name="hepta"):
+        path = self.fixture.root.parent / name
+        path.mkdir()
+        (path / "README.txt").write_bytes(b"synthetic Hepta root, no product\n")
+        return path
+
+    def test_original_nested_f_and_d_layout_is_admitted(self):
+        f = self.fixture.root / "hia-frozen-source"
+        d = self.fixture.root / "hia-source"
+        f.mkdir()
+        d.mkdir()
+        value = self.capture()
+        f_bound = value.admit_hepta(f, "3" * 40)
+        d_bound = value.admit_hepta(d, "4" * 40)
+        self.assertEqual(f_bound["roots"]["hepta"][0]["path"], str(f))
+        self.assertEqual(d_bound["roots"]["hepta"][0]["path"], str(d))
+        self.assertTrue(f_bound["runtime_tracked_names_excluded"])
+        self.assertEqual(value.verify(), value.binding)
+
+    def test_separate_hepta_root_and_distinct_commit_are_admitted(self):
+        source = self.hepta_root()
+        value = self.capture()
+        before = value.admit_hepta(source, "3" * 40)
+        self.assertEqual(before, value.admit_hepta(source, "3" * 40))
+        self.assertEqual(before["runtime_source"], value.identity)
+        self.assertNotEqual(before["roots"]["runtime"]["identity"][:2],
+                            before["roots"]["hepta"][0]["identity"][:2])
+
+    def test_runtime_commit_cannot_be_mislabeled_as_hepta(self):
+        source = self.hepta_root()
+        value = self.capture()
+        with mock.patch.object(scope, "metadata", side_effect=AssertionError("metadata must not run")):
+            for expected in (HEAD, "0" * 40, "a" * 39, None, 3):
+                with self.subTest(expected=expected), self.assertRaises(scope.ScopeError):
+                    value.admit_hepta(source, expected)
+
+    def test_runtime_root_or_its_ancestor_is_refused_before_metadata(self):
+        value = self.capture()
+        with mock.patch.object(scope, "metadata", side_effect=AssertionError("metadata must not run")):
+            for source in (self.fixture.root, self.fixture.root.parent):
+                with self.subTest(source=source), self.assertRaisesRegex(scope.ScopeError, "contain Runtime"):
+                    value.admit_hepta(source, "3" * 40)
+
+    def test_f_and_d_equal_or_nested_are_refused_without_file_reads(self):
+        f = self.hepta_root("F")
+        nested = f / "D"
+        nested.mkdir()
+        with mock.patch.object(os, "read", side_effect=AssertionError("file content must not be read")):
+            for sources in ((f, f), (f, nested), (nested, f)):
+                with self.subTest(sources=sources), self.assertRaisesRegex(scope.ScopeError, "overlap"):
+                    scope.source_root_boundary(self.fixture.root, sources)
+
+    def test_runtime_tracked_subtree_is_rejected_using_names_only(self):
+        value = self.capture()
+        with mock.patch.object(os, "read", side_effect=AssertionError("file content must not be read")), \
+                mock.patch.object(builtins, "open", side_effect=AssertionError("file content must not be read")):
+            with self.assertRaisesRegex(scope.ScopeError, "tracked Runtime"):
+                value.admit_hepta(self.fixture.root / "tests", "3" * 40)
+
+    def test_untracked_nested_checkout_does_not_promote_unselected_content(self):
+        source = self.fixture.root / "hia-source"
+        source.mkdir()
+        value = self.capture()
+        with mock.patch.object(os, "read", side_effect=AssertionError("file content must not be read")):
+            self.assertEqual(value.admit_hepta(source, "3" * 40)["hepta_commit"], "3" * 40)
+
+    def test_original_hepta_root_symlink_is_rejected(self):
+        source = self.hepta_root()
+        alias = self.fixture.root.parent / "alias"
+        alias.symlink_to(source, target_is_directory=True)
+        value = self.capture()
+        with self.assertRaisesRegex(scope.ScopeError, "canonical"):
+            value.admit_hepta(alias, "3" * 40)
+
+    def test_original_hepta_ancestor_symlink_is_rejected(self):
+        parent = self.fixture.root.parent / "real-parent"
+        parent.mkdir()
+        source = parent / "hepta"
+        source.mkdir()
+        alias = self.fixture.root.parent / "parent-alias"
+        alias.symlink_to(parent, target_is_directory=True)
+        value = self.capture()
+        with self.assertRaisesRegex(scope.ScopeError, "canonical"):
+            value.admit_hepta(alias / "hepta", "3" * 40)
+
+    def test_metadata_window_cannot_redirect_hepta_to_runtime(self):
+        source = self.hepta_root()
+        value = self.capture()
+        actual = self.fixture.metadata
+        moved = source.with_name("retained-hepta")
+        def redirect(root, expected):
+            result = actual(root, expected)
+            source.rename(moved)
+            source.symlink_to(self.fixture.root, target_is_directory=True)
+            return result
+        with mock.patch.object(scope, "metadata", redirect):
+            with self.assertRaises((scope.ScopeError, OSError)):
+                value.admit_hepta(source, "3" * 40)
+
+    def test_metadata_window_same_contents_directory_replacement_is_rejected(self):
+        source = self.hepta_root()
+        value = self.capture()
+        actual = self.fixture.metadata
+        moved = source.with_name("retained-hepta")
+        def replace(root, expected):
+            result = actual(root, expected)
+            source.rename(moved)
+            shutil.copytree(moved, source)
+            return result
+        with mock.patch.object(scope, "metadata", replace):
+            with self.assertRaisesRegex(scope.ScopeError, "root identity changed"):
+                value.admit_hepta(source, "3" * 40)
+
+    def test_source_root_descriptors_close_on_success_and_refusal(self):
+        source = self.hepta_root()
+        before = set(os.listdir("/proc/self/fd"))
+        value = self.capture()
+        value.admit_hepta(source, "3" * 40)
+        alias = self.fixture.root.parent / "alias"
+        alias.symlink_to(source, target_is_directory=True)
+        with self.assertRaises(scope.ScopeError):
+            value.admit_hepta(alias, "3" * 40)
+        self.assertEqual(set(os.listdir("/proc/self/fd")), before)
+
+    def entry_nodes(self, name):
+        raw = (HERE / name).read_text()
+        main = next(node for node in ast.parse(raw).body
+                    if isinstance(node, ast.FunctionDef) and node.name == "main")
+        initial = [node for node in ast.walk(main) if isinstance(node, ast.Assign)
+                   and isinstance(node.value, ast.Call)
+                   and ast.unparse(node.value.func) == "runtime_scope.admit_hepta"]
+        terminal = [node for node in ast.walk(main) if isinstance(node, ast.Expr)
+                    and isinstance(node.value, ast.Call) and ast.unparse(node.value.func) == "require"
+                    and any(isinstance(child, ast.Call)
+                            and ast.unparse(child.func) == "runtime_scope.admit_hepta"
+                            for child in ast.walk(node))]
+        self.assertEqual((len(initial), len(terminal)), (1, 1), name)
+        legacy = [node for node in ast.walk(main) if isinstance(node, ast.Call)
+                  and ast.unparse(node.func) in {"common.source_identity", "common.prepare_source_imports",
+                                                "checkout_inventory", "rust.checkout_inventory"}
+                  and node.lineno > initial[0].lineno]
+        self.assertTrue(legacy, name)
+        self.assertLess(initial[0].lineno, min(node.lineno for node in legacy))
+        return initial[0], terminal[0]
+
+    def test_five_exact_startup_guard_statements_refuse_runtime_alias(self):
+        value = self.capture()
+        for name in ("hia_current_native_campaign.py", "hia_current_native_acceptance.py",
+                     "hia_current_native_lifecycle.py", "hia_current_rust_native_campaign.py",
+                     "hia_current_rust_native_acceptance.py"):
+            initial, _ = self.entry_nodes(name)
+            namespace = {"runtime_scope": value, "source": self.fixture.root, "report": {},
+                         "args": types.SimpleNamespace(expected_hepta_source="3" * 40)}
+            with self.subTest(name=name), self.assertRaises(scope.ScopeError):
+                exec(compile(ast.Module(body=[initial], type_ignores=[]), name, "exec"), namespace)
+
+    def test_five_exact_terminal_guard_statements_reject_same_bytes_new_root(self):
+        source = self.hepta_root()
+        value = self.capture()
+        first = value.admit_hepta(source, "3" * 40)
+        moved = source.with_name("retained-hepta")
+        source.rename(moved)
+        shutil.copytree(moved, source)
+        self.assertEqual((source / "README.txt").read_bytes(), (moved / "README.txt").read_bytes())
+        for name in ("hia_current_native_campaign.py", "hia_current_native_acceptance.py",
+                     "hia_current_native_lifecycle.py", "hia_current_rust_native_campaign.py",
+                     "hia_current_rust_native_acceptance.py"):
+            _, terminal = self.entry_nodes(name)
+            namespace = {"runtime_scope": value, "source": source, "require": scope.require,
+                         "report": {"hepta_source_root_boundary": first},
+                         "args": types.SimpleNamespace(expected_hepta_source="3" * 40)}
+            with self.subTest(name=name), self.assertRaisesRegex(scope.ScopeError, "boundary changed"):
+                exec(compile(ast.Module(body=[terminal], type_ignores=[]), name, "exec"), namespace)
+
+    def test_two_original_resolve_entries_check_raw_source_paths(self):
+        for name in ("hia_current_native_acceptance.py", "hia_current_rust_native_acceptance.py"):
+            tree = ast.parse((HERE / name).read_bytes())
+            main = next(node for node in tree.body if isinstance(node, ast.FunctionDef) and node.name == "main")
+            assignments = [node for node in main.body if isinstance(node, ast.Assign)
+                           and isinstance(node.targets[0], ast.Tuple)
+                           and [item.id for item in node.targets[0].elts if isinstance(item, ast.Name)]
+                               == ["runtime", "source"]]
+            self.assertEqual(len(assignments), 1, name)
+            following = main.body[main.body.index(assignments[0]) + 1]
+            self.assertIn("path.absolute()", ast.unparse(assignments[0]))
+            self.assertIn("path.resolve(strict=True) == path", ast.unparse(following))
+            self.assertIn("original source paths must be canonical", ast.unparse(following))
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

@@ -627,6 +627,8 @@ def main(argv=None):
         return raw
 
     def unchanged():
+        require(runtime_scope.admit_hepta(source, args.expected_hepta_source)
+                == report["hepta_source_root_boundary"], "Hepta source root boundary changed")
         require(runtime_scope.verify() == report["runtime_source_scope"]
                 and common.source_identity(source, args.expected_hepta_source) == report["sources"]["hepta"],
                 "frozen source identity changed")
@@ -917,6 +919,7 @@ def main(argv=None):
         save()
         runtime_scope = capture_current_runtime(runtime, args.expected_runtime_source)
         report["runtime_source_scope"] = runtime_scope.binding
+        report["hepta_source_root_boundary"] = runtime_scope.admit_hepta(source, args.expected_hepta_source)
         common = runtime_scope.load("hia_native_helper_mcp_integration.py")
         public = runtime_scope.load("hia_installed_public_jobs_integration.py")
         consumer = runtime_scope.load("hia_current_native_acceptance.py")

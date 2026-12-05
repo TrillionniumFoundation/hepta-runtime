@@ -510,5 +510,173 @@ class CurrentSelectorControls(unittest.TestCase):
         self.assertEqual(set(os.listdir("/proc/self/fd")), before)
 
 
+
+class CurrentSelectorRootControls(unittest.TestCase):
+    """Explicit root-label controls using only the owned synthetic Git trees."""
+    setUp = CurrentSelectorControls.setUp
+    contract = CurrentSelectorControls.contract
+    make_runtime = CurrentSelectorControls.make_runtime
+    output = CurrentSelectorControls.output
+    select = CurrentSelectorControls.select
+    verify = CurrentSelectorControls.verify
+    selected = CurrentSelectorControls.selected
+    forbid_unselected_reads = CurrentSelectorControls.forbid_unselected_reads
+
+    def arguments(self, selection, *, repo=None, hepta=None, distribution=None):
+        repo = repo or self.r
+        return types.SimpleNamespace(
+            selection=str(selection), runtime_source=str(repo["root"]),
+            hepta=str(hepta if hepta is not None else self.f["root"]),
+            distribution_root=str(distribution if distribution is not None else self.d["root"]),
+            output=str(self.output("root-verified")))
+
+    def refuse_before_identity(self, selection, **roots):
+        with mock.patch.object(self.module, "identity", side_effect=AssertionError("legacy identity reached")), \
+                self.forbid_unselected_reads():
+            with self.assertRaises(ValueError):
+                self.module.verify(self.arguments(selection, **roots))
+
+    def test_original_workflow_nested_f_and_d_layout_is_accepted(self):
+        f = self.r["root"] / "hia-frozen-source"
+        d = self.r["root"] / "hia-source"
+        self.f["root"].rename(f)
+        self.d["root"].rename(d)
+        self.f["root"], self.d["root"] = f, d
+        with self.forbid_unselected_reads():
+            _, selected, _ = self.selected()
+            status, result = self.verify(selected)
+        self.assertEqual(status, 0)
+        boundary = result["hepta_source_root_boundary"]
+        self.assertEqual(boundary["commits"], [self.r["commit"], self.f["commit"], self.d["commit"]])
+        self.assertEqual([row["path"] for row in boundary["roots"]["hepta"]], [str(f), str(d)])
+        self.assertTrue(boundary["runtime_tracked_names_excluded"])
+
+    def test_original_r1_manual_runtime_alias_reaches_legacy_identity(self):
+        original_path = SOURCE.parents[2] / "docs/evidence/hia-current-source-root-boundary-20261204-b1359/ORIGINAL-SELECTOR.py"
+        original = original_path.read_bytes()
+        self.assertEqual(digest(original), "3d6cd72874841bad0f165adbf192bffb7edb2a8b190922e53243e7ab839d1984")
+        candidate = {"schema": "hepta.runtime.current-native-candidate.v1",
+                     "profile": "committed_seven_roots_and_derived_native_frontend",
+                     "target": "linux-x86_64", "hepta": {
+                         "commit": self.d["commit"], "tree": self.d["tree"], "catalog_sha256": digest(CATALOG_RAW)}}
+        repo = fixture_repository(self.base / "R1-original", {
+            SELECTOR: original, CONTRACT: encode(self.contract()), CANDIDATE: encode(candidate),
+            CATALOG: CATALOG_RAW, UNSELECTED: b"synthetic unselected original input\n"})
+        module = captured_module(repo["root"])
+        status, report, path, _ = self.select(repo, module, event="workflow_dispatch",
+                                            source=self.f["commit"], distribution=repo["commit"])
+        self.assertEqual(status, 0, report)
+        actual, reached = module.identity, []
+        def intercepted(root, expected):
+            if Path(root) == repo["root"]:
+                reached.append(expected)
+                # Stop at the original call boundary. No Runtime status or
+                # unselected source read is performed, even in this fixture.
+                raise RuntimeError("original mislabeled Runtime legacy boundary")
+            return actual(root, expected)
+        with mock.patch.object(module, "identity", intercepted):
+            with self.assertRaisesRegex(RuntimeError, "original mislabeled Runtime"):
+                module.verify(self.arguments(path, repo=repo, distribution=repo["root"]))
+        self.assertEqual(reached, [repo["commit"]])
+
+    def test_manual_distribution_cannot_use_runtime_commit(self):
+        status, report, path, _ = self.select(event="workflow_dispatch",
+                                            source=self.f["commit"], distribution=self.r["commit"])
+        self.assertEqual(status, 0, report)
+        self.refuse_before_identity(path, distribution=self.r["root"])
+
+    def test_manual_source_cannot_use_runtime_commit(self):
+        status, report, path, _ = self.select(event="workflow_dispatch",
+                                            source=self.r["commit"], distribution=self.d["commit"])
+        self.assertEqual(status, 0, report)
+        self.refuse_before_identity(path, hepta=self.r["root"])
+
+    def test_equal_f_d_commits_remain_rejected_at_selection(self):
+        status, report, _, environment = self.select(event="workflow_dispatch",
+                                                     source=self.f["commit"], distribution=self.f["commit"])
+        self.assertEqual(status, 1)
+        self.assertEqual(report["status"], "HOLD")
+        self.assertFalse(environment.exists())
+
+    def test_distinct_commit_labels_do_not_allow_runtime_root_aliases(self):
+        _, path, _ = self.selected()
+        self.refuse_before_identity(path, hepta=self.r["root"])
+        self.refuse_before_identity(path, distribution=self.r["root"])
+
+    def test_hepta_root_cannot_contain_runtime(self):
+        _, path, _ = self.selected()
+        self.refuse_before_identity(path, hepta=self.base)
+        self.refuse_before_identity(path, distribution=self.base)
+
+    def test_equal_or_containing_f_d_roots_refuse_before_legacy_reads(self):
+        _, path, _ = self.selected()
+        nested = self.f["root"] / "nested-D"
+        nested.mkdir()
+        for f, d in ((self.f["root"], self.f["root"]),
+                     (self.f["root"], nested), (nested, self.f["root"])):
+            with self.subTest(f=f, d=d):
+                self.refuse_before_identity(path, hepta=f, distribution=d)
+
+    def test_runtime_tracked_subtree_cannot_be_a_hepta_checkout(self):
+        _, path, _ = self.selected()
+        self.refuse_before_identity(path, hepta=self.r["root"] / "tests")
+
+    def test_hepta_root_symlink_refuses_before_legacy_reads(self):
+        _, path, _ = self.selected()
+        alias = self.base / "F-alias"
+        alias.symlink_to(self.f["root"], target_is_directory=True)
+        self.refuse_before_identity(path, hepta=alias)
+
+    def test_hepta_ancestor_symlink_refuses_before_legacy_reads(self):
+        _, path, _ = self.selected()
+        parent = self.base / "nested-parent"
+        parent.mkdir()
+        f = parent / "F"
+        self.f["root"].rename(f)
+        alias = self.base / "parent-alias"
+        alias.symlink_to(parent, target_is_directory=True)
+        self.refuse_before_identity(path, hepta=alias / "F")
+
+    def test_terminal_same_contents_directory_replacement_is_refused(self):
+        _, path, _ = self.selected()
+        actual = self.module.identity
+        replaced = []
+        def identity(root, expected):
+            result = actual(root, expected)
+            if Path(root) == self.d["root"] and not replaced:
+                moved = self.f["root"].with_name("retained-F")
+                self.f["root"].rename(moved)
+                shutil.copytree(moved, self.f["root"])
+                self.assertEqual((moved / "fixture-source.txt").read_bytes(),
+                                 (self.f["root"] / "fixture-source.txt").read_bytes())
+                replaced.append(True)
+            return result
+        with mock.patch.object(self.module, "identity", identity), self.forbid_unselected_reads():
+            with self.assertRaisesRegex(ValueError, "root boundary changed"):
+                self.module.verify(self.arguments(path))
+        self.assertEqual(replaced, [True])
+
+    def test_final_metadata_mutation_still_cannot_escape_selected_file_seal(self):
+        _, path, _ = self.selected()
+        actual = self.module.current_metadata
+        calls = []
+        def metadata(root, expected):
+            result = actual(root, expected)
+            calls.append(True)
+            # Initial Runtime capture calls metadata twice; the added root
+            # admission metadata is the third. Preserve this concrete window.
+            if len(calls) == 3:
+                target = self.r["root"] / CATALOG
+                changed = self.base / "same-byte-catalog"
+                changed.write_bytes(target.read_bytes())
+                changed.chmod(0o644)
+                os.replace(changed, target)
+            return result
+        with mock.patch.object(self.module, "current_metadata", metadata):
+            with self.assertRaisesRegex(ValueError, "changed"):
+                self.module.verify(self.arguments(path))
+        self.assertEqual(len(calls), 3)
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

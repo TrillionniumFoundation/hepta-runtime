@@ -575,7 +575,10 @@ def main(argv=None):
         require(args.ssh_target and not args.ssh_target.startswith("-")
                 and not any(ord(ch) < 32 for ch in args.ssh_target), "invalid existing SSH endpoint")
     os.umask(0o077)
-    runtime, source, output = (path.resolve() for path in (args.runtime_source, args.hepta, args.output))
+    runtime, source = (path.absolute() for path in (args.runtime_source, args.hepta))
+    require(all(path.resolve(strict=True) == path for path in (runtime, source)),
+            "original source paths must be canonical")
+    output = args.output.resolve()
     require(not output.is_relative_to(runtime) and not output.is_relative_to(source),
             "acceptance output must not modify either source tree")
     output.mkdir(mode=0o700)
@@ -602,6 +605,8 @@ def main(argv=None):
         (output / "report.json").write_text(json.dumps(report, sort_keys=True, indent=2) + "\n")
 
     def unchanged():
+        require(runtime_scope.admit_hepta(source, args.expected_hepta_source)
+                == report["hepta_source_root_boundary"], "Hepta source root boundary changed")
         require(runtime_scope.verify() == report["runtime_source_scope"]
                 and common.source_identity(source, args.expected_hepta_source) == report["sources"]["hepta"],
                 "declared source scopes changed during execution")
@@ -737,6 +742,7 @@ def main(argv=None):
         save()
         runtime_scope = capture_current_runtime(runtime, args.expected_runtime_source)
         report["runtime_source_scope"] = runtime_scope.binding
+        report["hepta_source_root_boundary"] = runtime_scope.admit_hepta(source, args.expected_hepta_source)
         common = runtime_scope.load("hia_native_helper_mcp_integration.py")
         public = runtime_scope.load("hia_installed_public_jobs_integration.py")
         require(Path(__file__).resolve() == runtime / "tests/hia_current_native_acceptance.py"

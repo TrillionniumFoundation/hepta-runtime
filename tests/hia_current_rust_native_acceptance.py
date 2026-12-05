@@ -212,8 +212,11 @@ def main(argv=None):
     require(sys.platform == "linux" and os.uname().machine == "x86_64" and os.geteuid() != 0,
             "Rust/native acceptance requires a non-root Linux x86-64 operator")
     os.umask(0o077)
-    runtime, source, parent_path, release_path = (path.resolve(strict=True) for path in (
-        args.runtime_source, args.hepta, args.parent_report, args.runtime_release_manifest))
+    runtime, source = (path.absolute() for path in (args.runtime_source, args.hepta))
+    require(all(path.resolve(strict=True) == path for path in (runtime, source)),
+            "original source paths must be canonical")
+    parent_path, release_path = (path.resolve(strict=True) for path in (
+        args.parent_report, args.runtime_release_manifest))
     output = args.output.absolute()
     require(output.parent.resolve(strict=True) == output.parent and not output.exists()
             and not output.is_relative_to(runtime) and not output.is_relative_to(source)
@@ -258,6 +261,8 @@ def main(argv=None):
                 "the original native installation changed")
         inputs.unchanged()
         if complete_sources:
+            require(runtime_scope.admit_hepta(source, args.expected_hepta_source)
+                    == report["hepta_source_root_boundary"], "Hepta source root boundary changed")
             require(runtime_scope.verify() == report["runtime_source_scope"],
                     "selected Runtime execution-source closure changed")
             require(checkout_inventory(source, args.expected_hepta_source, public.ordinary) == source_files["hepta"],
@@ -410,6 +415,7 @@ def main(argv=None):
                 "show", args.expected_runtime_source + ":" + SELF]), "consumer is not from the selected Runtime commit")
         runtime_scope = capture_current_runtime(runtime, args.expected_runtime_source)
         report["runtime_source_scope"] = runtime_scope.binding
+        report["hepta_source_root_boundary"] = runtime_scope.admit_hepta(source, args.expected_hepta_source)
         common = runtime_scope.load("hia_native_helper_mcp_integration.py")
         consumer = runtime_scope.load("hia_current_native_acceptance.py")
         public = runtime_scope.load("hia_installed_public_jobs_integration.py")

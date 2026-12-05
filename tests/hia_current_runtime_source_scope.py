@@ -284,6 +284,69 @@ def _snapshot(root, expected):
     return binding, sources
 
 
+def source_root_boundary(runtime, sources, runtime_names=()):
+    """Observe source-root identities without opening any source-file contents.
+
+    Hepta checkouts may be children of Runtime, as in the existing workflow.
+    They must not cover Runtime itself, its tracked names, or each other.
+    This is a repeated no-follow observation, not a filesystem lock.
+    """
+    runtime = Path(runtime)
+    require(type(sources) is tuple and 1 <= len(sources) <= 2,
+            "one or two explicit Hepta source roots required")
+    roots = (runtime, *(Path(value) for value in sources))
+    for root in roots:
+        require(root.is_absolute() and root.resolve(strict=True) == root,
+                "original source root must be canonical")
+    for source in roots[1:]:
+        require(source != runtime and not runtime.is_relative_to(source),
+                "Hepta source root must not equal or contain Runtime")
+        if source.is_relative_to(runtime):
+            relative = source.relative_to(runtime).as_posix()
+            require(".git" not in source.relative_to(runtime).parts,
+                    "Hepta source root must not enter Runtime Git metadata")
+            require(not any(name == relative or name.startswith(relative + "/")
+                            for name in runtime_names),
+                    "Hepta source root covers tracked Runtime source")
+    if len(roots) == 3:
+        require(not roots[1].is_relative_to(roots[2])
+                and not roots[2].is_relative_to(roots[1]),
+                "Hepta F and D source roots must not overlap")
+    observed = []
+    for root in roots:
+        descriptor = None
+        chain = []
+        try:
+            descriptor = os.open("/", os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW | os.O_CLOEXEC)
+            prefix = Path("/")
+            for component in (None, *root.parts[1:]):
+                if component is not None:
+                    child = os.open(component, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW | os.O_CLOEXEC,
+                                    dir_fd=descriptor)
+                    os.close(descriptor)
+                    descriptor = child
+                    prefix = prefix / component
+                info = os.fstat(descriptor)
+                current = [info.st_dev, info.st_ino, info.st_mode, info.st_uid, info.st_gid]
+                chain.append({"path": str(prefix), "identity": current})
+            observed.append({"path": str(root), "identity": chain[-1]["identity"], "ancestors": chain})
+        finally:
+            if descriptor is not None:
+                os.close(descriptor)
+    require(len({tuple(row["identity"][:2]) for row in observed}) == len(roots),
+            "source roots must have distinct device/inode identities")
+    for index, row in enumerate(observed[1:], 1):
+        require(tuple(row["identity"][:2]) not in
+                {tuple(item["identity"][:2]) for item in observed[0]["ancestors"]},
+                "Hepta source root physically aliases a Runtime ancestor")
+        for other in range(1, len(observed)):
+            if other != index:
+                require(tuple(row["identity"][:2]) not in
+                        {tuple(item["identity"][:2]) for item in observed[other]["ancestors"]},
+                        "Hepta F and D roots physically overlap")
+    return {"runtime": observed[0], "hepta": observed[1:]}
+
+
 class SourceScope:
     @classmethod
     def capture(cls, root, expected):
@@ -318,6 +381,26 @@ class SourceScope:
         require(current == self._binding and sources == self._sources,
                 "selected Runtime closure changed since admission")
         return self.binding
+
+    def admit_hepta(self, source, expected):
+        """Guard the separately supplied Hepta label before any legacy read."""
+        require(type(expected) is str and re.fullmatch("[0-9a-f]{40}", expected)
+                and expected != "0" * 40 and expected != self.expected,
+                "Hepta and Runtime require distinct complete commits")
+        source = Path(source)
+        before = source_root_boundary(self.root, (source,))
+        identity, entries, listing = metadata(self.root, self.expected)
+        require(identity == self.identity
+                and listing == self._binding["git_metadata"]["complete_tree_listing"]
+                and len(entries) == self._binding["git_metadata"]["tracked_entries"],
+                "Runtime metadata changed before Hepta root admission")
+        after = source_root_boundary(self.root, (source,), entries)
+        require(after == before
+                and after["runtime"]["identity"] == self._binding["directories"][""][:5],
+                "source root identity changed during Hepta admission")
+        return {"schema": "hepta.runtime.hepta-source-root-boundary.v1",
+                "runtime_source": self.identity, "hepta_commit": expected,
+                "roots": after, "runtime_tracked_names_excluded": True}
 
     def load(self, name):
         require(name in MODULES and name != Path(SELF).name,

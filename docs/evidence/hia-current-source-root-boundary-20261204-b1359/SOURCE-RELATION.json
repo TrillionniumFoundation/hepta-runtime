@@ -1,0 +1,373 @@
+{
+  "schema": "hepta.runtime.current-root-boundary-source-relation.v1",
+  "parent": "2a951c4f7d91f280a8ae036533670eda2d570856",
+  "qualification_executed": false,
+  "source_F": {
+    "commit": "4783b6fae98d414f58b079385c32f7193c5d5c6f",
+    "tree": "c00bf22540d06794fedf8f81117a9ebb916d761a"
+  },
+  "delivery_D": null,
+  "runtime_product_candidate": null,
+  "files": [
+    {
+      "path": "tests/hia_current_runtime_source_scope.py",
+      "before": {
+        "bytes": 29081,
+        "sha256": "be568161e1125119feac000c91e8450a63b9ca56acc791cb553aa3eab897623c",
+        "git_blob": "bfce337da2993752c6d5e56240b3c0ffc49114a8"
+      },
+      "after": {
+        "bytes": 33723,
+        "sha256": "2a3226295393062c6f86f0b06bdf8e45e9bdf76a1db648e5e544400b1965080b",
+        "git_blob": "2d400a43c534e20ba8e1dcac341e194ba3e99a65"
+      },
+      "origin": "R1",
+      "edits": [
+        {
+          "before": "class SourceScope:\n",
+          "after": "def source_root_boundary(runtime, sources, runtime_names=()):\n    \"\"\"Observe source-root identities without opening any source-file contents.\n\n    Hepta checkouts may be children of Runtime, as in the existing workflow.\n    They must not cover Runtime itself, its tracked names, or each other.\n    This is a repeated no-follow observation, not a filesystem lock.\n    \"\"\"\n    runtime = Path(runtime)\n    require(type(sources) is tuple and 1 <= len(sources) <= 2,\n            \"one or two explicit Hepta source roots required\")\n    roots = (runtime, *(Path(value) for value in sources))\n    for root in roots:\n        require(root.is_absolute() and root.resolve(strict=True) == root,\n                \"original source root must be canonical\")\n    for source in roots[1:]:\n        require(source != runtime and not runtime.is_relative_to(source),\n                \"Hepta source root must not equal or contain Runtime\")\n        if source.is_relative_to(runtime):\n            relative = source.relative_to(runtime).as_posix()\n            require(\".git\" not in source.relative_to(runtime).parts,\n                    \"Hepta source root must not enter Runtime Git metadata\")\n            require(not any(name == relative or name.startswith(relative + \"/\")\n                            for name in runtime_names),\n                    \"Hepta source root covers tracked Runtime source\")\n    if len(roots) == 3:\n        require(not roots[1].is_relative_to(roots[2])\n                and not roots[2].is_relative_to(roots[1]),\n                \"Hepta F and D source roots must not overlap\")\n    observed = []\n    for root in roots:\n        descriptor = None\n        chain = []\n        try:\n            descriptor = os.open(\"/\", os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW | os.O_CLOEXEC)\n            prefix = Path(\"/\")\n            for component in (None, *root.parts[1:]):\n                if component is not None:\n                    child = os.open(component, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW | os.O_CLOEXEC,\n                                    dir_fd=descriptor)\n                    os.close(descriptor)\n                    descriptor = child\n                    prefix = prefix / component\n                info = os.fstat(descriptor)\n                current = [info.st_dev, info.st_ino, info.st_mode, info.st_uid, info.st_gid]\n                chain.append({\"path\": str(prefix), \"identity\": current})\n            observed.append({\"path\": str(root), \"identity\": chain[-1][\"identity\"], \"ancestors\": chain})\n        finally:\n            if descriptor is not None:\n                os.close(descriptor)\n    require(len({tuple(row[\"identity\"][:2]) for row in observed}) == len(roots),\n            \"source roots must have distinct device/inode identities\")\n    for index, row in enumerate(observed[1:], 1):\n        require(tuple(row[\"identity\"][:2]) not in\n                {tuple(item[\"identity\"][:2]) for item in observed[0][\"ancestors\"]},\n                \"Hepta source root physically aliases a Runtime ancestor\")\n        for other in range(1, len(observed)):\n            if other != index:\n                require(tuple(row[\"identity\"][:2]) not in\n                        {tuple(item[\"identity\"][:2]) for item in observed[other][\"ancestors\"]},\n                        \"Hepta F and D roots physically overlap\")\n    return {\"runtime\": observed[0], \"hepta\": observed[1:]}\n\n\nclass SourceScope:\n"
+        },
+        {
+          "before": "    def load(self, name):\n",
+          "after": "    def admit_hepta(self, source, expected):\n        \"\"\"Guard the separately supplied Hepta label before any legacy read.\"\"\"\n        require(type(expected) is str and re.fullmatch(\"[0-9a-f]{40}\", expected)\n                and expected != \"0\" * 40 and expected != self.expected,\n                \"Hepta and Runtime require distinct complete commits\")\n        source = Path(source)\n        before = source_root_boundary(self.root, (source,))\n        identity, entries, listing = metadata(self.root, self.expected)\n        require(identity == self.identity\n                and listing == self._binding[\"git_metadata\"][\"complete_tree_listing\"]\n                and len(entries) == self._binding[\"git_metadata\"][\"tracked_entries\"],\n                \"Runtime metadata changed before Hepta root admission\")\n        after = source_root_boundary(self.root, (source,), entries)\n        require(after == before\n                and after[\"runtime\"][\"identity\"] == self._binding[\"directories\"][\"\"][:5],\n                \"source root identity changed during Hepta admission\")\n        return {\"schema\": \"hepta.runtime.hepta-source-root-boundary.v1\",\n                \"runtime_source\": self.identity, \"hepta_commit\": expected,\n                \"roots\": after, \"runtime_tracked_names_excluded\": True}\n\n    def load(self, name):\n"
+        }
+      ],
+      "complete_inverse_equal": true
+    },
+    {
+      "path": "tests/hia_current_native_campaign.py",
+      "before": {
+        "bytes": 18299,
+        "sha256": "10293d6463b6af488bcae4c82dad6364e5b672b9a8d9869881b5ca8f9a1456b2",
+        "git_blob": "31c6801d4b24171ae4c23c286d9766793be790a4"
+      },
+      "after": {
+        "bytes": 18581,
+        "sha256": "4821157fc21a7ca1d532cc9fe7b1be008028d94851b6ef1d242eeae7100dc5e5",
+        "git_blob": "850d63ed02cedaa8240e5226f194ad2945cd2c5d"
+      },
+      "origin": "R1",
+      "edits": [
+        {
+          "before": "        report[\"runtime_source_scope\"] = runtime_scope.binding",
+          "after": "        report[\"runtime_source_scope\"] = runtime_scope.binding\n        report[\"hepta_source_root_boundary\"] = runtime_scope.admit_hepta(source, args.expected_hepta_source)"
+        },
+        {
+          "before": "        require(runtime_scope.verify() == report[\"runtime_source_scope\"]",
+          "after": "        require(runtime_scope.admit_hepta(source, args.expected_hepta_source)\n                == report[\"hepta_source_root_boundary\"], \"Hepta source root boundary changed\")\n        require(runtime_scope.verify() == report[\"runtime_source_scope\"]"
+        }
+      ],
+      "complete_inverse_equal": true
+    },
+    {
+      "path": "tests/hia_current_native_acceptance.py",
+      "before": {
+        "bytes": 58208,
+        "sha256": "b28700a93dc92c403821cf0ed231b2f59774d86f1e1d461792e3d0cc30ddecb8",
+        "git_blob": "dbced0092220006176b8b125df2d3850f8f94218"
+      },
+      "after": {
+        "bytes": 58642,
+        "sha256": "be166a86017618ebf3aec74f1132618cfb46a513050af0a6404e4cae62dd0570",
+        "git_blob": "e6a8169e0797ae327bd1524d0e0e4268529d40be"
+      },
+      "origin": "R1",
+      "edits": [
+        {
+          "before": "    runtime, source, output = (path.resolve() for path in (args.runtime_source, args.hepta, args.output))",
+          "after": "    runtime, source = (path.absolute() for path in (args.runtime_source, args.hepta))\n    require(all(path.resolve(strict=True) == path for path in (runtime, source)),\n            \"original source paths must be canonical\")\n    output = args.output.resolve()"
+        },
+        {
+          "before": "        report[\"runtime_source_scope\"] = runtime_scope.binding",
+          "after": "        report[\"runtime_source_scope\"] = runtime_scope.binding\n        report[\"hepta_source_root_boundary\"] = runtime_scope.admit_hepta(source, args.expected_hepta_source)"
+        },
+        {
+          "before": "        require(runtime_scope.verify() == report[\"runtime_source_scope\"]",
+          "after": "        require(runtime_scope.admit_hepta(source, args.expected_hepta_source)\n                == report[\"hepta_source_root_boundary\"], \"Hepta source root boundary changed\")\n        require(runtime_scope.verify() == report[\"runtime_source_scope\"]"
+        }
+      ],
+      "complete_inverse_equal": true
+    },
+    {
+      "path": "tests/hia_current_native_lifecycle.py",
+      "before": {
+        "bytes": 67779,
+        "sha256": "dd2c110d6eaf691b9dd0e7ffe56c5e34ff3d31f29d8f351b75b2da58e4c5eb00",
+        "git_blob": "6a50187d2c74a5b8bfa1880add52c7b315fde688"
+      },
+      "after": {
+        "bytes": 68061,
+        "sha256": "d5bb06a4888988da55413b31c48a84b3aa76d724e38ddcfc5f0b8ec5413c68ad",
+        "git_blob": "1373b4eecb2b1b7225d6cf2bc8803a2744f385a2"
+      },
+      "origin": "R1",
+      "edits": [
+        {
+          "before": "        report[\"runtime_source_scope\"] = runtime_scope.binding",
+          "after": "        report[\"runtime_source_scope\"] = runtime_scope.binding\n        report[\"hepta_source_root_boundary\"] = runtime_scope.admit_hepta(source, args.expected_hepta_source)"
+        },
+        {
+          "before": "        require(runtime_scope.verify() == report[\"runtime_source_scope\"]",
+          "after": "        require(runtime_scope.admit_hepta(source, args.expected_hepta_source)\n                == report[\"hepta_source_root_boundary\"], \"Hepta source root boundary changed\")\n        require(runtime_scope.verify() == report[\"runtime_source_scope\"]"
+        }
+      ],
+      "complete_inverse_equal": true
+    },
+    {
+      "path": "tests/hia_current_rust_native_campaign.py",
+      "before": {
+        "bytes": 24613,
+        "sha256": "15861446e41d5043d7aa7f1438c60a7c2e1a792a2d915c5bff5337cce54d5e14",
+        "git_blob": "d8a25e3596eb7e4288f246e1811726b6b2a72b55"
+      },
+      "after": {
+        "bytes": 24895,
+        "sha256": "a6650e3f6c9750ec5962c890a1005728cca419cce9cea8882692439a6c98442f",
+        "git_blob": "718da2f0513ca614cbd5a0fcc12dfe827f55df8d"
+      },
+      "origin": "R1",
+      "edits": [
+        {
+          "before": "        report[\"runtime_source_scope\"] = runtime_scope.binding",
+          "after": "        report[\"runtime_source_scope\"] = runtime_scope.binding\n        report[\"hepta_source_root_boundary\"] = runtime_scope.admit_hepta(source, args.expected_hepta_source)"
+        },
+        {
+          "before": "        require(runtime_scope.verify() == report[\"runtime_source_scope\"]",
+          "after": "        require(runtime_scope.admit_hepta(source, args.expected_hepta_source)\n                == report[\"hepta_source_root_boundary\"], \"Hepta source root boundary changed\")\n        require(runtime_scope.verify() == report[\"runtime_source_scope\"]"
+        }
+      ],
+      "complete_inverse_equal": true
+    },
+    {
+      "path": "tests/hia_current_rust_native_acceptance.py",
+      "before": {
+        "bytes": 35219,
+        "sha256": "27d85fe4e940fda6bf2009bccb54d69541fad6e868e55157886cae252e7eb3bf",
+        "git_blob": "b6cd2ff827d1910e162da78d708ee60d9dd2e1b6"
+      },
+      "after": {
+        "bytes": 35682,
+        "sha256": "29f35aa7dba9a26f086fb75be2d056e0c88e11647189b73ff0c3cca0b078d7cc",
+        "git_blob": "d7ae780b6e63ce2eaf3cacc72fb2e63ec49a52a6"
+      },
+      "origin": "R1",
+      "edits": [
+        {
+          "before": "    runtime, source, parent_path, release_path = (path.resolve(strict=True) for path in (\n        args.runtime_source, args.hepta, args.parent_report, args.runtime_release_manifest))",
+          "after": "    runtime, source = (path.absolute() for path in (args.runtime_source, args.hepta))\n    require(all(path.resolve(strict=True) == path for path in (runtime, source)),\n            \"original source paths must be canonical\")\n    parent_path, release_path = (path.resolve(strict=True) for path in (\n        args.parent_report, args.runtime_release_manifest))"
+        },
+        {
+          "before": "        report[\"runtime_source_scope\"] = runtime_scope.binding",
+          "after": "        report[\"runtime_source_scope\"] = runtime_scope.binding\n        report[\"hepta_source_root_boundary\"] = runtime_scope.admit_hepta(source, args.expected_hepta_source)"
+        },
+        {
+          "before": "            require(runtime_scope.verify() == report[\"runtime_source_scope\"]",
+          "after": "            require(runtime_scope.admit_hepta(source, args.expected_hepta_source)\n                    == report[\"hepta_source_root_boundary\"], \"Hepta source root boundary changed\")\n            require(runtime_scope.verify() == report[\"runtime_source_scope\"]"
+        }
+      ],
+      "complete_inverse_equal": true
+    },
+    {
+      "path": ".github/scripts/hia_common_candidate.py",
+      "before": {
+        "bytes": 28049,
+        "sha256": "3d6cd72874841bad0f165adbf192bffb7edb2a8b190922e53243e7ab839d1984",
+        "git_blob": "81add87f2b933de57af4fe70c2ce3ebd594f87f8"
+      },
+      "after": {
+        "bytes": 33254,
+        "sha256": "3326bf7ae4f78d1b2cae9a2d442550daa2f742cb76ee52221f60d6c0b3378aa9",
+        "git_blob": "66eb8e76553631b20089068d35f2010255cbbe7b"
+      },
+      "origin": "R1",
+      "edits": [
+        {
+          "before": "def current_candidate_input(raw, selected):\n",
+          "after": "def source_root_boundary(runtime, sources, runtime_names=()):\n    \"\"\"Observe source-root identities without opening any source-file contents.\n\n    Hepta checkouts may be children of Runtime, as in the existing workflow.\n    They must not cover Runtime itself, its tracked names, or each other.\n    This is a repeated no-follow observation, not a filesystem lock.\n    \"\"\"\n    runtime = Path(runtime)\n    require(type(sources) is tuple and 1 <= len(sources) <= 2,\n            \"one or two explicit Hepta source roots required\")\n    roots = (runtime, *(Path(value) for value in sources))\n    for root in roots:\n        require(root.is_absolute() and root.resolve(strict=True) == root,\n                \"original source root must be canonical\")\n    for source in roots[1:]:\n        require(source != runtime and not runtime.is_relative_to(source),\n                \"Hepta source root must not equal or contain Runtime\")\n        if source.is_relative_to(runtime):\n            relative = source.relative_to(runtime).as_posix()\n            require(\".git\" not in source.relative_to(runtime).parts,\n                    \"Hepta source root must not enter Runtime Git metadata\")\n            require(not any(name == relative or name.startswith(relative + \"/\")\n                            for name in runtime_names),\n                    \"Hepta source root covers tracked Runtime source\")\n    if len(roots) == 3:\n        require(not roots[1].is_relative_to(roots[2])\n                and not roots[2].is_relative_to(roots[1]),\n                \"Hepta F and D source roots must not overlap\")\n    observed = []\n    for root in roots:\n        descriptor = None\n        chain = []\n        try:\n            descriptor = os.open(\"/\", os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW | os.O_CLOEXEC)\n            prefix = Path(\"/\")\n            for component in (None, *root.parts[1:]):\n                if component is not None:\n                    child = os.open(component, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW | os.O_CLOEXEC,\n                                    dir_fd=descriptor)\n                    os.close(descriptor)\n                    descriptor = child\n                    prefix = prefix / component\n                info = os.fstat(descriptor)\n                current = [info.st_dev, info.st_ino, info.st_mode, info.st_uid, info.st_gid]\n                chain.append({\"path\": str(prefix), \"identity\": current})\n            observed.append({\"path\": str(root), \"identity\": chain[-1][\"identity\"], \"ancestors\": chain})\n        finally:\n            if descriptor is not None:\n                os.close(descriptor)\n    require(len({tuple(row[\"identity\"][:2]) for row in observed}) == len(roots),\n            \"source roots must have distinct device/inode identities\")\n    for index, row in enumerate(observed[1:], 1):\n        require(tuple(row[\"identity\"][:2]) not in\n                {tuple(item[\"identity\"][:2]) for item in observed[0][\"ancestors\"]},\n                \"Hepta source root physically aliases a Runtime ancestor\")\n        for other in range(1, len(observed)):\n            if other != index:\n                require(tuple(row[\"identity\"][:2]) not in\n                        {tuple(item[\"identity\"][:2]) for item in observed[other][\"ancestors\"]},\n                        \"Hepta F and D roots physically overlap\")\n    return {\"runtime\": observed[0], \"hepta\": observed[1:]}\n\n\ndef current_candidate_input(raw, selected):\n"
+        },
+        {
+          "before": "    source = identity(args.hepta, expected_source[\"commit\"])\n",
+          "after": "    if scoped_runtime:\n        commits = (expected_runtime, expected_source[\"commit\"], expected_distribution[\"commit\"])\n        require(all(pin(value) for value in commits) and len(set(commits)) == 3,\n                \"current Runtime, F and D require three distinct complete commits\")\n        hepta_roots = (Path(args.hepta), Path(args.distribution_root))\n        roots_before = source_root_boundary(runtime_root, hepta_roots)\n        observed_runtime, runtime_entries, runtime_listing = current_metadata(runtime_root, expected_runtime)\n        require(observed_runtime == runtime\n                and runtime_listing == runtime_capture[0][\"complete_git_tree_metadata\"][\"listing\"]\n                and len(runtime_entries) == runtime_capture[0][\"complete_git_tree_metadata\"][\"tracked_entries\"],\n                \"Runtime metadata changed before Hepta root admission\")\n        source_roots = source_root_boundary(runtime_root, hepta_roots, runtime_entries)\n        require(source_roots == roots_before\n                and source_roots[\"runtime\"][\"identity\"]\n                    == list(runtime_capture[2][\"directories\"][str(runtime_root)][:5]),\n                \"source roots changed during current checkout admission\")\n        current_recheck(runtime_root, runtime_capture[2][\"files\"], runtime_capture[2][\"directories\"])\n    source = identity(args.hepta, expected_source[\"commit\"])\n"
+        },
+        {
+          "before": "        report[\"runtime_source_scope\"] = runtime_capture[0]\n    write_report(args.output, report)\n",
+          "after": "        require(source_root_boundary(runtime_root, hepta_roots, runtime_entries) == source_roots,\n                \"Hepta source root boundary changed during current checkout verification\")\n        current_recheck(runtime_root, runtime_capture[2][\"files\"], runtime_capture[2][\"directories\"])\n        report[\"runtime_source_scope\"] = runtime_capture[0]\n        report[\"hepta_source_root_boundary\"] = {\n            \"schema\": \"hepta.runtime.current-selector-source-roots.v1\",\n            \"commits\": list(commits), \"roots\": source_roots,\n            \"runtime_tracked_names_excluded\": True}\n    write_report(args.output, report)\n"
+        }
+      ],
+      "complete_inverse_equal": true
+    },
+    {
+      "path": "tests/test_hia_current_runtime_source_scope.py",
+      "before": {
+        "bytes": 22164,
+        "sha256": "79e0e6f7bbcf5a1678989ba4416c02feeeef0abe70173064eeb4a453ea0890f9",
+        "git_blob": "f1c653d60b17c42fab911d30cd90a96bf09fb32c"
+      },
+      "after": {
+        "bytes": 32913,
+        "sha256": "eee25333e516fc2e84a687ac30957905c07bafa3aeb2caa7ae7056fe4a68ed40",
+        "git_blob": "31f3c85ced298717394fee0f96feeffa7e5d70e3"
+      },
+      "origin": "R1",
+      "edits": [
+        {
+          "before": "if __name__ == \"__main__\":\n",
+          "after": "\nclass HeptaRootBoundaryControls(unittest.TestCase):\n    \"\"\"Finite physical root observations; no Hepta reader or product runs.\"\"\"\n    setUp = SourceScopeControls.setUp\n    tearDown = SourceScopeControls.tearDown\n    capture = SourceScopeControls.capture\n\n    def hepta_root(self, name=\"hepta\"):\n        path = self.fixture.root.parent / name\n        path.mkdir()\n        (path / \"README.txt\").write_bytes(b\"synthetic Hepta root, no product\\n\")\n        return path\n\n    def test_original_nested_f_and_d_layout_is_admitted(self):\n        f = self.fixture.root / \"hia-frozen-source\"\n        d = self.fixture.root / \"hia-source\"\n        f.mkdir()\n        d.mkdir()\n        value = self.capture()\n        f_bound = value.admit_hepta(f, \"3\" * 40)\n        d_bound = value.admit_hepta(d, \"4\" * 40)\n        self.assertEqual(f_bound[\"roots\"][\"hepta\"][0][\"path\"], str(f))\n        self.assertEqual(d_bound[\"roots\"][\"hepta\"][0][\"path\"], str(d))\n        self.assertTrue(f_bound[\"runtime_tracked_names_excluded\"])\n        self.assertEqual(value.verify(), value.binding)\n\n    def test_separate_hepta_root_and_distinct_commit_are_admitted(self):\n        source = self.hepta_root()\n        value = self.capture()\n        before = value.admit_hepta(source, \"3\" * 40)\n        self.assertEqual(before, value.admit_hepta(source, \"3\" * 40))\n        self.assertEqual(before[\"runtime_source\"], value.identity)\n        self.assertNotEqual(before[\"roots\"][\"runtime\"][\"identity\"][:2],\n                            before[\"roots\"][\"hepta\"][0][\"identity\"][:2])\n\n    def test_runtime_commit_cannot_be_mislabeled_as_hepta(self):\n        source = self.hepta_root()\n        value = self.capture()\n        with mock.patch.object(scope, \"metadata\", side_effect=AssertionError(\"metadata must not run\")):\n            for expected in (HEAD, \"0\" * 40, \"a\" * 39, None, 3):\n                with self.subTest(expected=expected), self.assertRaises(scope.ScopeError):\n                    value.admit_hepta(source, expected)\n\n    def test_runtime_root_or_its_ancestor_is_refused_before_metadata(self):\n        value = self.capture()\n        with mock.patch.object(scope, \"metadata\", side_effect=AssertionError(\"metadata must not run\")):\n            for source in (self.fixture.root, self.fixture.root.parent):\n                with self.subTest(source=source), self.assertRaisesRegex(scope.ScopeError, \"contain Runtime\"):\n                    value.admit_hepta(source, \"3\" * 40)\n\n    def test_f_and_d_equal_or_nested_are_refused_without_file_reads(self):\n        f = self.hepta_root(\"F\")\n        nested = f / \"D\"\n        nested.mkdir()\n        with mock.patch.object(os, \"read\", side_effect=AssertionError(\"file content must not be read\")):\n            for sources in ((f, f), (f, nested), (nested, f)):\n                with self.subTest(sources=sources), self.assertRaisesRegex(scope.ScopeError, \"overlap\"):\n                    scope.source_root_boundary(self.fixture.root, sources)\n\n    def test_runtime_tracked_subtree_is_rejected_using_names_only(self):\n        value = self.capture()\n        with mock.patch.object(os, \"read\", side_effect=AssertionError(\"file content must not be read\")), \\\n                mock.patch.object(builtins, \"open\", side_effect=AssertionError(\"file content must not be read\")):\n            with self.assertRaisesRegex(scope.ScopeError, \"tracked Runtime\"):\n                value.admit_hepta(self.fixture.root / \"tests\", \"3\" * 40)\n\n    def test_untracked_nested_checkout_does_not_promote_unselected_content(self):\n        source = self.fixture.root / \"hia-source\"\n        source.mkdir()\n        value = self.capture()\n        with mock.patch.object(os, \"read\", side_effect=AssertionError(\"file content must not be read\")):\n            self.assertEqual(value.admit_hepta(source, \"3\" * 40)[\"hepta_commit\"], \"3\" * 40)\n\n    def test_original_hepta_root_symlink_is_rejected(self):\n        source = self.hepta_root()\n        alias = self.fixture.root.parent / \"alias\"\n        alias.symlink_to(source, target_is_directory=True)\n        value = self.capture()\n        with self.assertRaisesRegex(scope.ScopeError, \"canonical\"):\n            value.admit_hepta(alias, \"3\" * 40)\n\n    def test_original_hepta_ancestor_symlink_is_rejected(self):\n        parent = self.fixture.root.parent / \"real-parent\"\n        parent.mkdir()\n        source = parent / \"hepta\"\n        source.mkdir()\n        alias = self.fixture.root.parent / \"parent-alias\"\n        alias.symlink_to(parent, target_is_directory=True)\n        value = self.capture()\n        with self.assertRaisesRegex(scope.ScopeError, \"canonical\"):\n            value.admit_hepta(alias / \"hepta\", \"3\" * 40)\n\n    def test_metadata_window_cannot_redirect_hepta_to_runtime(self):\n        source = self.hepta_root()\n        value = self.capture()\n        actual = self.fixture.metadata\n        moved = source.with_name(\"retained-hepta\")\n        def redirect(root, expected):\n            result = actual(root, expected)\n            source.rename(moved)\n            source.symlink_to(self.fixture.root, target_is_directory=True)\n            return result\n        with mock.patch.object(scope, \"metadata\", redirect):\n            with self.assertRaises((scope.ScopeError, OSError)):\n                value.admit_hepta(source, \"3\" * 40)\n\n    def test_metadata_window_same_contents_directory_replacement_is_rejected(self):\n        source = self.hepta_root()\n        value = self.capture()\n        actual = self.fixture.metadata\n        moved = source.with_name(\"retained-hepta\")\n        def replace(root, expected):\n            result = actual(root, expected)\n            source.rename(moved)\n            shutil.copytree(moved, source)\n            return result\n        with mock.patch.object(scope, \"metadata\", replace):\n            with self.assertRaisesRegex(scope.ScopeError, \"root identity changed\"):\n                value.admit_hepta(source, \"3\" * 40)\n\n    def test_source_root_descriptors_close_on_success_and_refusal(self):\n        source = self.hepta_root()\n        before = set(os.listdir(\"/proc/self/fd\"))\n        value = self.capture()\n        value.admit_hepta(source, \"3\" * 40)\n        alias = self.fixture.root.parent / \"alias\"\n        alias.symlink_to(source, target_is_directory=True)\n        with self.assertRaises(scope.ScopeError):\n            value.admit_hepta(alias, \"3\" * 40)\n        self.assertEqual(set(os.listdir(\"/proc/self/fd\")), before)\n\n    def entry_nodes(self, name):\n        raw = (HERE / name).read_text()\n        main = next(node for node in ast.parse(raw).body\n                    if isinstance(node, ast.FunctionDef) and node.name == \"main\")\n        initial = [node for node in ast.walk(main) if isinstance(node, ast.Assign)\n                   and isinstance(node.value, ast.Call)\n                   and ast.unparse(node.value.func) == \"runtime_scope.admit_hepta\"]\n        terminal = [node for node in ast.walk(main) if isinstance(node, ast.Expr)\n                    and isinstance(node.value, ast.Call) and ast.unparse(node.value.func) == \"require\"\n                    and any(isinstance(child, ast.Call)\n                            and ast.unparse(child.func) == \"runtime_scope.admit_hepta\"\n                            for child in ast.walk(node))]\n        self.assertEqual((len(initial), len(terminal)), (1, 1), name)\n        legacy = [node for node in ast.walk(main) if isinstance(node, ast.Call)\n                  and ast.unparse(node.func) in {\"common.source_identity\", \"common.prepare_source_imports\",\n                                                \"checkout_inventory\", \"rust.checkout_inventory\"}\n                  and node.lineno > initial[0].lineno]\n        self.assertTrue(legacy, name)\n        self.assertLess(initial[0].lineno, min(node.lineno for node in legacy))\n        return initial[0], terminal[0]\n\n    def test_five_exact_startup_guard_statements_refuse_runtime_alias(self):\n        value = self.capture()\n        for name in (\"hia_current_native_campaign.py\", \"hia_current_native_acceptance.py\",\n                     \"hia_current_native_lifecycle.py\", \"hia_current_rust_native_campaign.py\",\n                     \"hia_current_rust_native_acceptance.py\"):\n            initial, _ = self.entry_nodes(name)\n            namespace = {\"runtime_scope\": value, \"source\": self.fixture.root, \"report\": {},\n                         \"args\": types.SimpleNamespace(expected_hepta_source=\"3\" * 40)}\n            with self.subTest(name=name), self.assertRaises(scope.ScopeError):\n                exec(compile(ast.Module(body=[initial], type_ignores=[]), name, \"exec\"), namespace)\n\n    def test_five_exact_terminal_guard_statements_reject_same_bytes_new_root(self):\n        source = self.hepta_root()\n        value = self.capture()\n        first = value.admit_hepta(source, \"3\" * 40)\n        moved = source.with_name(\"retained-hepta\")\n        source.rename(moved)\n        shutil.copytree(moved, source)\n        self.assertEqual((source / \"README.txt\").read_bytes(), (moved / \"README.txt\").read_bytes())\n        for name in (\"hia_current_native_campaign.py\", \"hia_current_native_acceptance.py\",\n                     \"hia_current_native_lifecycle.py\", \"hia_current_rust_native_campaign.py\",\n                     \"hia_current_rust_native_acceptance.py\"):\n            _, terminal = self.entry_nodes(name)\n            namespace = {\"runtime_scope\": value, \"source\": source, \"require\": scope.require,\n                         \"report\": {\"hepta_source_root_boundary\": first},\n                         \"args\": types.SimpleNamespace(expected_hepta_source=\"3\" * 40)}\n            with self.subTest(name=name), self.assertRaisesRegex(scope.ScopeError, \"boundary changed\"):\n                exec(compile(ast.Module(body=[terminal], type_ignores=[]), name, \"exec\"), namespace)\n\n    def test_two_original_resolve_entries_check_raw_source_paths(self):\n        for name in (\"hia_current_native_acceptance.py\", \"hia_current_rust_native_acceptance.py\"):\n            tree = ast.parse((HERE / name).read_bytes())\n            main = next(node for node in tree.body if isinstance(node, ast.FunctionDef) and node.name == \"main\")\n            assignments = [node for node in main.body if isinstance(node, ast.Assign)\n                           and isinstance(node.targets[0], ast.Tuple)\n                           and [item.id for item in node.targets[0].elts if isinstance(item, ast.Name)]\n                               == [\"runtime\", \"source\"]]\n            self.assertEqual(len(assignments), 1, name)\n            following = main.body[main.body.index(assignments[0]) + 1]\n            self.assertIn(\"path.absolute()\", ast.unparse(assignments[0]))\n            self.assertIn(\"path.resolve(strict=True) == path\", ast.unparse(following))\n            self.assertIn(\"original source paths must be canonical\", ast.unparse(following))\n\n\nif __name__ == \"__main__\":\n"
+        }
+      ],
+      "complete_inverse_equal": true
+    },
+    {
+      "path": ".github/scripts/test_hia_common_candidate_current_scope.py",
+      "before": {
+        "bytes": 24671,
+        "sha256": "7dda45d98ec1964c9090c9e56875ec9441821a1f414be22b9494ea0690557280",
+        "git_blob": "6318e79059ec85fd16b17e3802eb5838efd770af"
+      },
+      "after": {
+        "bytes": 33545,
+        "sha256": "938bee11017731852f9706f3b7cb1c91690870e8d45b7d4613491b88cfc0624e",
+        "git_blob": "fa00df8b59d4eeaf484d53644e784c32cb287372"
+      },
+      "origin": "R1",
+      "edits": [
+        {
+          "before": "if __name__ == \"__main__\":\n",
+          "after": "\nclass CurrentSelectorRootControls(unittest.TestCase):\n    \"\"\"Explicit root-label controls using only the owned synthetic Git trees.\"\"\"\n    setUp = CurrentSelectorControls.setUp\n    contract = CurrentSelectorControls.contract\n    make_runtime = CurrentSelectorControls.make_runtime\n    output = CurrentSelectorControls.output\n    select = CurrentSelectorControls.select\n    verify = CurrentSelectorControls.verify\n    selected = CurrentSelectorControls.selected\n    forbid_unselected_reads = CurrentSelectorControls.forbid_unselected_reads\n\n    def arguments(self, selection, *, repo=None, hepta=None, distribution=None):\n        repo = repo or self.r\n        return types.SimpleNamespace(\n            selection=str(selection), runtime_source=str(repo[\"root\"]),\n            hepta=str(hepta if hepta is not None else self.f[\"root\"]),\n            distribution_root=str(distribution if distribution is not None else self.d[\"root\"]),\n            output=str(self.output(\"root-verified\")))\n\n    def refuse_before_identity(self, selection, **roots):\n        with mock.patch.object(self.module, \"identity\", side_effect=AssertionError(\"legacy identity reached\")), \\\n                self.forbid_unselected_reads():\n            with self.assertRaises(ValueError):\n                self.module.verify(self.arguments(selection, **roots))\n\n    def test_original_workflow_nested_f_and_d_layout_is_accepted(self):\n        f = self.r[\"root\"] / \"hia-frozen-source\"\n        d = self.r[\"root\"] / \"hia-source\"\n        self.f[\"root\"].rename(f)\n        self.d[\"root\"].rename(d)\n        self.f[\"root\"], self.d[\"root\"] = f, d\n        with self.forbid_unselected_reads():\n            _, selected, _ = self.selected()\n            status, result = self.verify(selected)\n        self.assertEqual(status, 0)\n        boundary = result[\"hepta_source_root_boundary\"]\n        self.assertEqual(boundary[\"commits\"], [self.r[\"commit\"], self.f[\"commit\"], self.d[\"commit\"]])\n        self.assertEqual([row[\"path\"] for row in boundary[\"roots\"][\"hepta\"]], [str(f), str(d)])\n        self.assertTrue(boundary[\"runtime_tracked_names_excluded\"])\n\n    def test_original_r1_manual_runtime_alias_reaches_legacy_identity(self):\n        original_path = SOURCE.parents[2] / \"docs/evidence/hia-current-source-root-boundary-20261204-b1359/ORIGINAL-SELECTOR.py\"\n        original = original_path.read_bytes()\n        self.assertEqual(digest(original), \"3d6cd72874841bad0f165adbf192bffb7edb2a8b190922e53243e7ab839d1984\")\n        candidate = {\"schema\": \"hepta.runtime.current-native-candidate.v1\",\n                     \"profile\": \"committed_seven_roots_and_derived_native_frontend\",\n                     \"target\": \"linux-x86_64\", \"hepta\": {\n                         \"commit\": self.d[\"commit\"], \"tree\": self.d[\"tree\"], \"catalog_sha256\": digest(CATALOG_RAW)}}\n        repo = fixture_repository(self.base / \"R1-original\", {\n            SELECTOR: original, CONTRACT: encode(self.contract()), CANDIDATE: encode(candidate),\n            CATALOG: CATALOG_RAW, UNSELECTED: b\"synthetic unselected original input\\n\"})\n        module = captured_module(repo[\"root\"])\n        status, report, path, _ = self.select(repo, module, event=\"workflow_dispatch\",\n                                            source=self.f[\"commit\"], distribution=repo[\"commit\"])\n        self.assertEqual(status, 0, report)\n        actual, reached = module.identity, []\n        def intercepted(root, expected):\n            if Path(root) == repo[\"root\"]:\n                reached.append(expected)\n                # Stop at the original call boundary. No Runtime status or\n                # unselected source read is performed, even in this fixture.\n                raise RuntimeError(\"original mislabeled Runtime legacy boundary\")\n            return actual(root, expected)\n        with mock.patch.object(module, \"identity\", intercepted):\n            with self.assertRaisesRegex(RuntimeError, \"original mislabeled Runtime\"):\n                module.verify(self.arguments(path, repo=repo, distribution=repo[\"root\"]))\n        self.assertEqual(reached, [repo[\"commit\"]])\n\n    def test_manual_distribution_cannot_use_runtime_commit(self):\n        status, report, path, _ = self.select(event=\"workflow_dispatch\",\n                                            source=self.f[\"commit\"], distribution=self.r[\"commit\"])\n        self.assertEqual(status, 0, report)\n        self.refuse_before_identity(path, distribution=self.r[\"root\"])\n\n    def test_manual_source_cannot_use_runtime_commit(self):\n        status, report, path, _ = self.select(event=\"workflow_dispatch\",\n                                            source=self.r[\"commit\"], distribution=self.d[\"commit\"])\n        self.assertEqual(status, 0, report)\n        self.refuse_before_identity(path, hepta=self.r[\"root\"])\n\n    def test_equal_f_d_commits_remain_rejected_at_selection(self):\n        status, report, _, environment = self.select(event=\"workflow_dispatch\",\n                                                     source=self.f[\"commit\"], distribution=self.f[\"commit\"])\n        self.assertEqual(status, 1)\n        self.assertEqual(report[\"status\"], \"HOLD\")\n        self.assertFalse(environment.exists())\n\n    def test_distinct_commit_labels_do_not_allow_runtime_root_aliases(self):\n        _, path, _ = self.selected()\n        self.refuse_before_identity(path, hepta=self.r[\"root\"])\n        self.refuse_before_identity(path, distribution=self.r[\"root\"])\n\n    def test_hepta_root_cannot_contain_runtime(self):\n        _, path, _ = self.selected()\n        self.refuse_before_identity(path, hepta=self.base)\n        self.refuse_before_identity(path, distribution=self.base)\n\n    def test_equal_or_containing_f_d_roots_refuse_before_legacy_reads(self):\n        _, path, _ = self.selected()\n        nested = self.f[\"root\"] / \"nested-D\"\n        nested.mkdir()\n        for f, d in ((self.f[\"root\"], self.f[\"root\"]),\n                     (self.f[\"root\"], nested), (nested, self.f[\"root\"])):\n            with self.subTest(f=f, d=d):\n                self.refuse_before_identity(path, hepta=f, distribution=d)\n\n    def test_runtime_tracked_subtree_cannot_be_a_hepta_checkout(self):\n        _, path, _ = self.selected()\n        self.refuse_before_identity(path, hepta=self.r[\"root\"] / \"tests\")\n\n    def test_hepta_root_symlink_refuses_before_legacy_reads(self):\n        _, path, _ = self.selected()\n        alias = self.base / \"F-alias\"\n        alias.symlink_to(self.f[\"root\"], target_is_directory=True)\n        self.refuse_before_identity(path, hepta=alias)\n\n    def test_hepta_ancestor_symlink_refuses_before_legacy_reads(self):\n        _, path, _ = self.selected()\n        parent = self.base / \"nested-parent\"\n        parent.mkdir()\n        f = parent / \"F\"\n        self.f[\"root\"].rename(f)\n        alias = self.base / \"parent-alias\"\n        alias.symlink_to(parent, target_is_directory=True)\n        self.refuse_before_identity(path, hepta=alias / \"F\")\n\n    def test_terminal_same_contents_directory_replacement_is_refused(self):\n        _, path, _ = self.selected()\n        actual = self.module.identity\n        replaced = []\n        def identity(root, expected):\n            result = actual(root, expected)\n            if Path(root) == self.d[\"root\"] and not replaced:\n                moved = self.f[\"root\"].with_name(\"retained-F\")\n                self.f[\"root\"].rename(moved)\n                shutil.copytree(moved, self.f[\"root\"])\n                self.assertEqual((moved / \"fixture-source.txt\").read_bytes(),\n                                 (self.f[\"root\"] / \"fixture-source.txt\").read_bytes())\n                replaced.append(True)\n            return result\n        with mock.patch.object(self.module, \"identity\", identity), self.forbid_unselected_reads():\n            with self.assertRaisesRegex(ValueError, \"root boundary changed\"):\n                self.module.verify(self.arguments(path))\n        self.assertEqual(replaced, [True])\n\n    def test_final_metadata_mutation_still_cannot_escape_selected_file_seal(self):\n        _, path, _ = self.selected()\n        actual = self.module.current_metadata\n        calls = []\n        def metadata(root, expected):\n            result = actual(root, expected)\n            calls.append(True)\n            # Initial Runtime capture calls metadata twice; the added root\n            # admission metadata is the third. Preserve this concrete window.\n            if len(calls) == 3:\n                target = self.r[\"root\"] / CATALOG\n                changed = self.base / \"same-byte-catalog\"\n                changed.write_bytes(target.read_bytes())\n                changed.chmod(0o644)\n                os.replace(changed, target)\n            return result\n        with mock.patch.object(self.module, \"current_metadata\", metadata):\n            with self.assertRaisesRegex(ValueError, \"changed\"):\n                self.module.verify(self.arguments(path))\n        self.assertEqual(len(calls), 3)\n\n\nif __name__ == \"__main__\":\n"
+        }
+      ],
+      "complete_inverse_equal": true
+    },
+    {
+      "path": "tests/hia_current_installed_workspace_toolchain.py",
+      "before": {
+        "bytes": 45764,
+        "sha256": "85375fca81307e5a09b082095d21c3a318a774c9542106a02acf46444878d76d",
+        "git_blob": "cff1541ae51893a3aedd023573a53c4a2e97bc26"
+      },
+      "after": {
+        "bytes": 49631,
+        "sha256": "3009bc1bac5b97e30bb6a7c9f5da0befe370f3d0bd4317de40acbd7dacc0d0bf",
+        "git_blob": "d8d913a91b2ef5039921b61f298ee8cace983641"
+      },
+      "origin": "previously_frozen_observer_blob_not_in_R1",
+      "edits": [
+        {
+          "before": "The exact\nproduct trees, cold generations, all package members, and nineteen installed\nroles are read again before the original tests can execute.",
+          "after": "The complete Hepta\nsources, selected Runtime execution and release inputs, cold generations, all\npackage members, and nineteen installed roles are read again before the original\ntests can execute. Complete Runtime Git metadata is recorded separately; no\nwhole Runtime worktree observation is claimed."
+        },
+        {
+          "before": "Its source F is the exact reviewed a280\ncommit.",
+          "after": "Its source F is the exact reviewed 4783b6fae98d\ncommit."
+        },
+        {
+          "before": "SOURCE_F = (\"a2801356f4bf1c05caeee0ef88179992b725cd8f\", \"6edaaee43e717aca0b3e7faeea8d086227f59675\")",
+          "after": "SOURCE_F = (\"4783b6fae98d414f58b079385c32f7193c5d5c6f\", \"c00bf22540d06794fedf8f81117a9ebb916d761a\")"
+        },
+        {
+          "before": "PROFILE = \"current-a280-original-three-modules-installed-tool-pair\"",
+          "after": "PROFILE = \"current-4783b6fae98d-installed-workspace-scoped-runtime-v1\""
+        },
+        {
+          "before": "RUNTIME_READER_SHA256 = {\n    \"common\": \"776672041617fc64198997cad7ff0d269a3cbd694051afc4be31025acdf13dc7\",\n    \"consumer\": \"862e34265c3c17f37dbd46bb2121605373f32d65e5096bdfc150a2f1b82b7835\",\n    \"public\": \"bdbe61b7f7a5c427d0cef140582a9e6c04b857031909d3086d4fe6757301abec\",\n    \"campaign\": \"489fb78a18d76c14b81bc4048319b8784c8b27be39c4bc2d8a2017d813c22bb0\",\n    \"lifecycle\": \"b81458b2966881ed125b5b734bbac0012d90d731ebaf9c9e7517f9ee2116ee2a\",\n}",
+          "after": "RUNTIME_READER_SHA256 = {\n    \"common\": \"776672041617fc64198997cad7ff0d269a3cbd694051afc4be31025acdf13dc7\",\n    \"consumer\": \"be166a86017618ebf3aec74f1132618cfb46a513050af0a6404e4cae62dd0570\",\n    \"public\": \"bdbe61b7f7a5c427d0cef140582a9e6c04b857031909d3086d4fe6757301abec\",\n    \"campaign\": \"4821157fc21a7ca1d532cc9fe7b1be008028d94851b6ef1d242eeae7100dc5e5\",\n    \"lifecycle\": \"d5bb06a4888988da55413b31c48a84b3aa76d724e38ddcfc5f0b8ec5413c68ad\"\n}"
+        },
+        {
+          "before": "DISTRIBUTION_READER_SHA256 = \"1ad88806a8e49262e4683f52fe3eaef055ff3131a00d41d15f00b44dad5f03f5\"",
+          "after": "DISTRIBUTION_READER_SHA256 = \"186a5f7d95b61c67028177a28e79d9557017842b8748b5a0694121cf8cfad338\""
+        },
+        {
+          "before": "DISTRIBUTION_READER = \"tests/hia_current_bootstrap_distribution.py\"",
+          "after": "RUNTIME_SCOPE_READER = \"tests/hia_current_runtime_source_scope.py\"\nRUNTIME_SCOPE_READER_SHA256 = \"2a3226295393062c6f86f0b06bdf8e45e9bdf76a1db648e5e544400b1965080b\"\nDISTRIBUTION_READER = \"tests/hia_current_bootstrap_distribution.py\""
+        },
+        {
+          "before": "    require(value[\"distribution\"][\"commit\"] != SOURCE_F[0],\n            \"a real distinct delivery D is required\")",
+          "after": "    require(len({value[name][\"commit\"] for name in (\"source\", \"distribution\", \"runtime\")}) == 3,\n            \"source F, delivery D and Runtime require three distinct commits\")"
+        },
+        {
+          "before": "def checked_runtime_modules(runtime, hepta, captures, cache):\n    # Check every executable dependency before the first captured exec. The\n    # common bootstrap imports only the reviewed standard-library modules.\n    # Its original source-import gate then refuses actual cache/extension\n    # shadows and sets a new private cache prefix before any other reader.\n    for key, name in RUNTIME_MODULES.items():\n        raw = captures.file(runtime / \"tests\" / name, maximum=MAX_JSON, mode=0o644, raw=True)\n        require(pin(raw)[\"sha256\"] == RUNTIME_READER_SHA256[key],\n                \"current Runtime executable reader differs: \" + key)\n    raw = captures.file(runtime / DISTRIBUTION_READER, maximum=MAX_JSON, mode=0o644, raw=True)\n    require(pin(raw)[\"sha256\"] == DISTRIBUTION_READER_SHA256,\n            \"current distribution executable reader differs\")\n    common = checked_module(runtime, \"tests/\" + RUNTIME_MODULES[\"common\"], captures, \"workspace_common\")\n    inventories = common.prepare_source_imports([hepta, runtime], cache)\n    modules = {\"common\": common}\n    for key, name in RUNTIME_MODULES.items():\n        if key != \"common\":\n            modules[key] = checked_module(runtime, \"tests/\" + name, captures, \"workspace_\" + key)\n    reader = checked_module(runtime, DISTRIBUTION_READER, captures, \"workspace_distribution\")\n    return modules, reader, inventories\n",
+          "after": "def captured_runtime_scope_module(runtime, expected, captures):\n    raw = captures.file(runtime / RUNTIME_SCOPE_READER, maximum=MAX_JSON, mode=0o644, raw=True)\n    require(pin(raw)[\"sha256\"] == RUNTIME_SCOPE_READER_SHA256,\n            \"reviewed Runtime execution-scope reader differs\")\n    require(git(runtime, \"show\", expected[0] + \":\" + RUNTIME_SCOPE_READER) == raw,\n            \"Runtime execution-scope reader is not from the selected commit\")\n    require(\"workspace_runtime_scope\" not in sys.modules,\n            \"foreign Runtime scope module was loaded before admission\")\n    module = types.ModuleType(\"workspace_runtime_scope\")\n    module.__file__ = str(runtime / RUNTIME_SCOPE_READER)\n    module.__package__ = \"\"\n    exec(compile(raw, module.__file__, \"exec\"), module.__dict__)\n    return module\n\n\ndef captured_runtime_scope(runtime, expected, captures):\n    module = captured_runtime_scope_module(runtime, expected, captures)\n    selected = module.SourceScope.capture(runtime, expected[0])\n    require(selected.identity == dict(zip((\"commit\", \"tree\"), expected)),\n            \"selected Runtime metadata differs from the external pair\")\n    return selected\n\n\ndef checked_source_roots(runtime, source, hepta, pair, captures):\n    \"\"\"Use the same reviewed root guard before reading an installed owner.\"\"\"\n    expected = tuple(pair[\"runtime\"][name] for name in (\"commit\", \"tree\"))\n    module = captured_runtime_scope_module(runtime, expected, captures)\n    before = module.source_root_boundary(runtime, (source, hepta))\n    identity, entries, listing = module.metadata(runtime, expected[0])\n    require(identity == pair[\"runtime\"], \"Runtime root metadata differs from the pair\")\n    after = module.source_root_boundary(runtime, (source, hepta), entries)\n    require(before == after, \"input root identities changed during admission\")\n    return {\"schema\": \"hepta.runtime.workspace-source-root-boundary.v1\",\n            \"runtime_source\": identity, \"runtime_tree_listing\": listing,\n            \"roots\": after, \"runtime_tracked_names_excluded\": True}\n\n\ndef checked_parent_runtime_scope(parent, runtime_scope):\n    current = runtime_scope.verify()\n    require(type(parent) is dict and parent.get(\"runtime_source_scope\") == current,\n            \"parent acceptance belongs to another physical Runtime execution scope\")\n    return current\n\n\ndef checked_runtime_modules(runtime, hepta, captures, cache, runtime_scope):\n    # Runtime modules execute only from the fixed captured dependency closure.\n    # The original complete import-domain admission remains Hepta-only.\n    for key, name in RUNTIME_MODULES.items():\n        raw = captures.file(runtime / \"tests\" / name, maximum=MAX_JSON, mode=0o644, raw=True)\n        require(pin(raw)[\"sha256\"] == RUNTIME_READER_SHA256[key],\n                \"current Runtime executable reader differs: \" + key)\n    raw = captures.file(runtime / DISTRIBUTION_READER, maximum=MAX_JSON, mode=0o644, raw=True)\n    require(pin(raw)[\"sha256\"] == DISTRIBUTION_READER_SHA256,\n            \"current distribution executable reader differs\")\n    common = runtime_scope.load(RUNTIME_MODULES[\"common\"])\n    inventories = common.prepare_source_imports([hepta], cache)\n    modules = {\"common\": common}\n    for key, name in RUNTIME_MODULES.items():\n        if key != \"common\":\n            modules[key] = runtime_scope.load(name)\n    reader = runtime_scope.load(Path(DISTRIBUTION_READER).name)\n    return modules, reader, inventories"
+        },
+        {
+          "before": "        source_before = {\"hepta\": source_inventory(hepta, selected_hepta, captures),\n                         \"runtime\": source_inventory(runtime, selected_runtime, captures),",
+          "after": "        root_boundary = checked_source_roots(runtime, source, hepta, pair, captures)\n        runtime_scope = captured_runtime_scope(runtime, selected_runtime, captures)\n        hepta_boundaries = {\n            \"source\": runtime_scope.admit_hepta(source, pair[\"source\"][\"commit\"]),\n            \"distribution\": runtime_scope.admit_hepta(hepta, pair[\"distribution\"][\"commit\"])}\n        report[\"source_root_boundary\"] = root_boundary\n        report[\"hepta_source_root_boundaries\"] = hepta_boundaries\n        source_before = {\"hepta\": source_inventory(hepta, selected_hepta, captures),\n                         \"runtime\": runtime_scope.binding,"
+        },
+        {
+          "before": "            runtime, hepta, captures, output / \"import-cache\")",
+          "after": "            runtime, hepta, captures, output / \"import-cache\", runtime_scope)"
+        },
+        {
+          "before": "        for name, path, expected in ((\"hepta\", hepta, selected_hepta[0]),\n                                     (\"runtime\", runtime, selected_runtime[0])):\n            require(common.source_identity(path, expected) == identities[name], \"original source reader differs\")",
+          "after": "        require(common.source_identity(hepta, selected_hepta[0]) == identities[\"hepta\"],\n                \"original Hepta source reader differs\")\n        require(runtime_scope.identity == identities[\"runtime\"], \"Runtime metadata identity differs\")\n        report[\"runtime_source_scope\"] = runtime_scope.binding"
+        },
+        {
+          "before": "        report[\"source_imports\"] = imports",
+          "after": "        report[\"hepta_source_imports\"] = imports"
+        },
+        {
+          "before": "        parent = lifecycle.validate_parent(parse(parent_raw), selected_runtime[0], selected_hepta[0])",
+          "after": "        parent = lifecycle.validate_parent(parse(parent_raw), selected_runtime[0], selected_hepta[0])\n        checked_parent_runtime_scope(parent, runtime_scope)"
+        },
+        {
+          "before": "        require(source_inventory(hepta, selected_hepta, captures) == source_before[\"hepta\"] and\n                source_inventory(runtime, selected_runtime, captures) == source_before[\"runtime\"] and",
+          "after": "        require(checked_source_roots(runtime, source, hepta, pair, captures) == root_boundary\n                and runtime_scope.admit_hepta(source, pair[\"source\"][\"commit\"]) == hepta_boundaries[\"source\"]\n                and runtime_scope.admit_hepta(hepta, pair[\"distribution\"][\"commit\"]) == hepta_boundaries[\"distribution\"],\n                \"source root boundary changed during the original gate\")\n        require(runtime_scope.verify() == source_before[\"runtime\"] and\n                source_inventory(hepta, selected_hepta, captures) == source_before[\"hepta\"] and"
+        },
+        {
+          "before": "\"full source inventory changed during original gate\"",
+          "after": "\"complete Hepta source or selected Runtime execution inputs changed during original gate\""
+        },
+        {
+          "before": "[common.source_import_inventory(path) for path in (hepta, runtime)] == report[\"source_imports\"]",
+          "after": "[common.source_import_inventory(hepta)] == report[\"hepta_source_imports\"]"
+        },
+        {
+          "before": "            \"untracked_nonimport_sidecars_not_promoted_to_source\": True}",
+          "after": "            \"untracked_nonimport_sidecars_not_promoted_to_source\": True,\n            \"runtime_physical_scope\": \"selected_execution_and_release_inputs_only\",\n            \"whole_runtime_physical_inventory\": False}"
+        },
+        {
+          "before": "    pair, pair_raw = read_pair(pair_path, args.pair_contract_sha256, physical)\n",
+          "after": "    pair, pair_raw = read_pair(pair_path, args.pair_contract_sha256, physical)\n    root_boundary = checked_source_roots(runtime, source, hepta, pair, physical)\n"
+        },
+        {
+          "before": "              \"pair_contract\": {\"path\": str(pair_path), **pin(pair_raw), \"selection\": pair}}",
+          "after": "              \"pair_contract\": {\"path\": str(pair_path), **pin(pair_raw), \"selection\": pair},\n              \"source_root_boundary\": root_boundary}"
+        },
+        {
+          "before": "        physical.unchanged()\n        require(type(terminal)",
+          "after": "        require(checked_source_roots(runtime, source, hepta, pair, physical) == root_boundary,\n                \"input root boundary changed before outer terminal\")\n        physical.unchanged()\n        require(type(terminal)"
+        }
+      ],
+      "complete_inverse_equal": true
+    }
+  ],
+  "previous_unavailable_observation": {
+    "scope": "earlier local finite files; not reused to qualify this source",
+    "local_tests_reported": 36,
+    "receipt_unavailable_after_executor_reset": true,
+    "current_source_or_current_controls_claimed_pass": false,
+    "source": {
+      "bytes": 47384,
+      "sha256": "550f5bc98f7881aba13dbb736ef7fb8de91e003ab7da0f5527f6aafbadc2f959"
+    },
+    "tests": {
+      "bytes": 31567,
+      "sha256": "646c86753dc0e5cefcce49b210e7c3b016c3d4e5ff483da125caba5fc99593f8"
+    },
+    "earlier_24_test_source": {
+      "bytes": 19188,
+      "sha256": "40cd404f468e82aa5968b38503bd882435ba2fe77b8549fd5cf8c375491441aa"
+    },
+    "earlier_adapter_relation": {
+      "bytes": 17274,
+      "sha256": "45d3091d6ee66b3cb944f696bbf589c067522ac96ac4f5e8888710dc5fc60645"
+    }
+  },
+  "scope": {
+    "runtime_full_git_metadata": true,
+    "runtime_physical_whole_tree": false,
+    "old_legacy_defaults_unchanged": true,
+    "original_45_native_methods_executed": false,
+    "original_modern_argv_and_budgets_changed": false,
+    "private_authentication_changed": false
+  }
+}

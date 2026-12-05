@@ -237,6 +237,7 @@ def main(argv=None):
                 "Runtime HEAD differs before loading campaign dependencies")
         runtime_scope = capture_current_runtime(runtime, args.expected_runtime_source)
         report["runtime_source_scope"] = runtime_scope.binding
+        report["hepta_source_root_boundary"] = runtime_scope.admit_hepta(source, args.expected_hepta_source)
         common = runtime_scope.load("hia_native_helper_mcp_integration.py")
         consumer = runtime_scope.load("hia_current_native_acceptance.py")
         public = runtime_scope.load("hia_installed_public_jobs_integration.py")
@@ -299,6 +300,8 @@ def main(argv=None):
         require(pin((acceptance / "report.json").read_bytes()) == report["parent_acceptance"],
                 "parent report changed during lifecycle qualification")
         report["installed_images"] = retain_installed_images(output, parent, public)
+        require(runtime_scope.admit_hepta(source, args.expected_hepta_source)
+                == report["hepta_source_root_boundary"], "Hepta source root boundary changed")
         require(runtime_scope.verify() == report["runtime_source_scope"]
                 and common.source_identity(source, args.expected_hepta_source) == report["sources"]["hepta"],
                 "source tuple changed after the complete campaign")

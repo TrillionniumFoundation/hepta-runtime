@@ -279,6 +279,7 @@ def main(argv=None):
                     "show", args.expected_runtime_source + ":" + SELF]), "outer campaign source differs")
         runtime_scope = capture_current_runtime(runtime, args.expected_runtime_source)
         report["runtime_source_scope"] = runtime_scope.binding
+        report["hepta_source_root_boundary"] = runtime_scope.admit_hepta(source, args.expected_hepta_source)
         rust = runtime_scope.load("hia_current_rust_native_acceptance.py")
         common = runtime_scope.load("hia_native_helper_mcp_integration.py")
         original = runtime_scope.load("hia_current_native_campaign.py")
@@ -376,6 +377,8 @@ def main(argv=None):
                 and public.ordinary(archive_path, 512 << 20) == archive_raw
                 and release_inventory(release_root, extracted, public.ordinary) == release_before,
                 "original parent or complete private release changed during the common campaign")
+        require(runtime_scope.admit_hepta(source, args.expected_hepta_source)
+                == report["hepta_source_root_boundary"], "Hepta source root boundary changed")
         require(runtime_scope.verify() == report["runtime_source_scope"],
                 "selected Runtime execution-source bytes, modes or physical custody changed")
         require(rust.checkout_inventory(source, args.expected_hepta_source, public.ordinary) == snapshots["hepta"],

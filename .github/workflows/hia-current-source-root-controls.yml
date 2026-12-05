@@ -1,0 +1,76 @@
+name: Current source-root boundary finite controls
+
+on:
+  push:
+    branches:
+      - evidence/hia-current-source-root-controls-20261205-b1359-v1
+
+permissions:
+  contents: read
+
+jobs:
+  finite-controls:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Checkout only the fixed source and control files
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /.github/scripts/hia_common_candidate.py
+            /.github/scripts/qualify_hia_current_source_root_controls.py
+            /.github/scripts/test_hia_common_candidate_current_scope.py
+            /.github/scripts/verify_hia_current_source_root_relations.py
+            /.github/workflows/hia-current-source-root-controls.yml
+            /deploy/hia_mcp_catalog.py
+            /deploy/mcp_tool_contract.py
+            /docs/evidence/hia-current-source-root-boundary-20261204-b1359/F2-WORKSPACE-CLI.py.txt
+            /docs/evidence/hia-current-source-root-boundary-20261204-b1359/F2-WORKSPACE-NATIVE.py.txt
+            /docs/evidence/hia-current-source-root-boundary-20261204-b1359/F2-WORKSPACE-PIPELINE.py.txt
+            /docs/evidence/hia-current-source-root-boundary-20261204-b1359/FINITE-INPUTS.json
+            /docs/evidence/hia-current-source-root-boundary-20261204-b1359/ORIGINAL-OWNER.py
+            /docs/evidence/hia-current-source-root-boundary-20261204-b1359/ORIGINAL-RETAINED-TOOLCHAIN.py
+            /docs/evidence/hia-current-source-root-boundary-20261204-b1359/ORIGINAL-SELECTOR.py
+            /docs/evidence/hia-current-source-root-boundary-20261204-b1359/ORIGINAL-TOOLCHAIN-10-CONTROLS.py
+            /docs/evidence/hia-current-source-root-boundary-20261204-b1359/ORIGINAL-WORKSPACE-OBSERVER.py
+            /docs/evidence/hia-current-source-root-boundary-20261204-b1359/SOURCE-RELATION.json
+            /tests/hia_current_bootstrap_distribution.py
+            /tests/hia_current_installed_workspace_toolchain.py
+            /tests/hia_current_native_acceptance.py
+            /tests/hia_current_native_campaign.py
+            /tests/hia_current_native_lifecycle.py
+            /tests/hia_current_runtime_source_scope.py
+            /tests/hia_current_rust_native_acceptance.py
+            /tests/hia_current_rust_native_campaign.py
+            /tests/hia_installed_public_jobs_integration.py
+            /tests/hia_native_helper_mcp_integration.py
+            /tests/test_hia_current_installed_workspace_scope_adapter.py
+            /tests/test_hia_current_runtime_source_scope.py
+
+      - name: Install the original qualification interpreter
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.12.14'
+
+      - name: Run source relations and the finite controls under four original 120 plus 3 second owners
+        env:
+          PYTHONDONTWRITEBYTECODE: '1'
+          GIT_OPTIONAL_LOCKS: '0'
+        run: |
+          set -euo pipefail
+          python -I -B .github/scripts/qualify_hia_current_source_root_controls.py \
+            --source "$GITHUB_WORKSPACE" --expected-source "$GITHUB_SHA" \
+            --output "$RUNNER_TEMP/hia-current-source-root-controls"
+
+      - name: Preserve original source-control outcomes and owner receipts
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: current-source-root-controls-${{ github.sha }}-${{ github.run_id }}
+          path: ${{ runner.temp }}/hia-current-source-root-controls
+          if-no-files-found: error
+          retention-days: 30
+          include-hidden-files: true
