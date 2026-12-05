@@ -1,0 +1,98 @@
+def entry(s:readbuf,o:mutbuf,w:mutbuf) -> u32:
+    if length(s)<128 or length(s)>536870912 or length(w)<8192 or length(o)<128:
+        return INVALID
+    if load(s,0)!=POPEN_REQUEST or load(s,8)!=1 or load(s,48)!=0 or load(s,56)!=0:
+        return INVALID
+    if load(s,16)==0:
+        return collect_capture(s,o,w)
+    if get(w,0)==0 or (get(w,0)==WORK and get(w,8)==99):
+        result=initialize(s,w)
+        if result!=AGAIN:
+            return result
+    if get(w,0)!=WORK or get(w,INLEN)!=length(s):
+        return INVALID
+    while True:
+        phase=get(w,8)
+        if phase==260:
+            needed=get(w,LOGBASE)+524352
+            if needed>1207959552:
+                return INVALID
+            if length(w)<needed:
+                put(w,208,needed)
+                return GROW_WORK
+            return issue(w,21,0,0,0,0,0)
+        if phase>=47 and phase<60:
+            result=parent(w)
+        elif phase>=60 and phase<80:
+            result=capture(w)
+        elif phase>=80 and phase<90:
+            result=reap(w)
+        elif phase>=90 and phase<=99:
+            result=finish(o,w)
+        else:
+            return INVALID
+        if result!=AGAIN:
+            return result
+    return INVALID
+
+def initialize(s:readbuf,w:mutbuf) -> u64:
+    result=capture_initialize(s,w)
+    if result!=AGAIN:
+        return result
+    n=get(w,ARG0LEN)
+    at=get(w,ARG0AT)
+    if n==0:
+        return INVALID
+    i=0
+    while i<n:
+        c=byte(w,at+i)
+        if c>127 or c==47:
+            return INVALID
+        i=i+1
+    put(w,8,260)
+    return AGAIN
+
+def complete(o:mutbuf,w:mutbuf) -> u64:
+    result=capture_complete(o,w)
+    if result!=128:
+        return result
+    put(o,0,POPEN_RESPONSE)
+    return 128
+
+def collect_capture(s:readbuf,o:mutbuf,w:mutbuf) -> u64:
+    if length(s)!=128 or load(s,120)!=2:
+        return INVALID
+    at=16
+    while at<120:
+        if load(s,at)!=0:
+            return INVALID
+        at=at+8
+    if length(w)<69696:
+        put(w,208,69696)
+        return GROW_WORK
+    if get(w,0)==0 or (get(w,0)==WORK and get(w,8)==99):
+        if get(w,0)==0 and get(w,16)!=0:
+            return INVALID
+        fill_range(w,24,232,0)
+        put(w,0,WORK)
+        put(w,INLEN,128)
+        put(w,8,480)
+        put(w,LOGBASE,69632)
+        put(w,LOGEND,69664)
+        put(w,OUTTOTAL,16)
+        put(w,WAITSTATUS,0)
+        put(w,FINISH,0)
+        put(w,ORIGIN_PHASE,0)
+        put(w,ORIGIN_OPERATION,0)
+        put(w,ORIGIN_FILENAME,0)
+    if get(w,0)!=WORK or get(w,INLEN)!=128:
+        return INVALID
+    if get(w,8)==480:
+        return issue(w,21,0,0,0,0,0)
+    if get(w,8)!=489:
+        return INVALID
+    put(w,69632,1)
+    put(w,69640,16)
+    put(w,69648,get(w,P_GC_RETIRED))
+    put(w,69656,get(w,P_GC_ACTIVE))
+    return complete(o,w)

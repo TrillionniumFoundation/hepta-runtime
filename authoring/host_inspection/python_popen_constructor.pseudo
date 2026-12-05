@@ -1,0 +1,922 @@
+def entry(s:readbuf,o:mutbuf,w:mutbuf) -> u32:
+    if length(s)<128 or load(s,0)!=POPEN_REQUEST or load(s,8)!=1:
+        return INVALID
+    if load(s,16)==0:
+        return collect_cycles(s,w)
+    if length(w)<8192 or get(w,0)!=WORK or get(w,INLEN)!=length(s):
+        return INVALID
+    if get(w,LOGBASE)>1207435200 or length(w)<get(w,LOGBASE)+524352:
+        return INVALID
+    while True:
+        phase=get(w,8)
+        if phase==260:
+            code=initialize(w)
+        elif (phase>=20 and phase<40) or (phase>=200 and phase<256):
+            code=child(w)
+        elif phase>=300 and phase<=310:
+            code=handles(w)
+        elif phase>=330 and phase<=335:
+            code=fork(w)
+        elif phase>=350 and phase<=361:
+            code=parent(w)
+        elif phase>=380 and phase<=393:
+            code=cleanup(w)
+        elif phase>=410 and phase<=413:
+            code=active(w)
+        elif phase>=430 and phase<=447:
+            code=pipe(w)
+        else:
+            return INVALID
+        if code!=AGAIN:
+            return code
+    return INVALID
+
+def initialize(w:mutbuf) -> u64:
+    if acknowledged(w,21)==False:
+        return INVALID
+    if get(w,P_INIT)!=POPEN_PRIVATE:
+        put(w,P_INIT,POPEN_PRIVATE)
+        put(w,P_IOCTL,MAX)
+    at=P_CTOR
+    while at<P_END:
+        put(w,at,0)
+        at=at+8
+    put(w,P_MASK_SET,ALL_SIGNALS)
+    put(w,P_ABORT_SET,MAX)
+    put(w,P_ERROR_PREFIX,OSERROR_PREFIX)
+    put(w,P_COLON,58)
+    put(w,P_NOEXEC_LITERAL,NOEXEC_LITERAL)
+    put(w,8,410)
+    return AGAIN
+
+def start_pipe(w:mutbuf,readfield:u64,writefield:u64,next:u64) -> u64:
+    if get(w,readfield)!=0 or get(w,writefield)!=0:
+        return INVALID
+    put(w,P_PIPE_RFIELD,readfield)
+    put(w,P_PIPE_WFIELD,writefield)
+    put(w,P_PIPE_NEXT,next)
+    put(w,8,430)
+    return issue(w,45,1,PIPEPAIR,16,524288,0)
+
+def pipe(w:mutbuf) -> u64:
+    phase=get(w,8)
+    if phase==430 or phase==431:
+        if acknowledged(w,45)==False:
+            return INVALID
+        error=get(w,336)
+        if error!=0:
+            if phase==430 and error==38:
+                put(w,8,431)
+                return issue(w,45,1,PIPEPAIR,16,0,0)
+            return constructor_error(w,error)
+        if get(w,328)!=0 or get(w,PIPEPAIR)==0 or get(w,PIPEPAIR+8)==0 or get(w,PIPEPAIR)==get(w,PIPEPAIR+8):
+            return INVALID
+        if phase==430:
+            return pipe_complete(w)
+        put(w,P_PIPE_SELECT,0)
+        put(w,8,432)
+        return AGAIN
+    if phase==432:
+        token=get(w,PIPEPAIR+get(w,P_PIPE_SELECT)*8)
+        if get(w,P_IOCTL)!=0:
+            put(w,8,433)
+            return issue(w,45,16,token,21585,0,0)
+        put(w,8,434)
+        return issue(w,45,2,token,1,0,0)
+    if phase==433:
+        if acknowledged(w,45)==False or get(w,328)!=0:
+            return INVALID
+        error=get(w,336)
+        if error==0:
+            put(w,P_IOCTL,1)
+            return pipe_next_fd(w)
+        if error==25 or error==13:
+            put(w,P_IOCTL,0)
+        elif error!=9:
+            return pipe_failed(w,error)
+        put(w,8,434)
+        return issue(w,45,2,get(w,PIPEPAIR+get(w,P_PIPE_SELECT)*8),1,0,0)
+    if phase==434:
+        if acknowledged(w,45)==False:
+            return INVALID
+        if get(w,336)!=0:
+            return pipe_failed(w,get(w,336))
+        flags=get(w,328)
+        if flags>4294967295:
+            return INVALID
+        if (flags&1)!=0:
+            return pipe_next_fd(w)
+        put(w,8,435)
+        return issue(w,45,2,get(w,PIPEPAIR+get(w,P_PIPE_SELECT)*8),2,flags|1,0)
+    if phase==435:
+        if acknowledged(w,45)==False or get(w,328)!=0:
+            return INVALID
+        if get(w,336)!=0:
+            return pipe_failed(w,get(w,336))
+        return pipe_next_fd(w)
+    if phase==436 or phase==437:
+        if acknowledged(w,11)==False or get(w,328)!=0:
+            return INVALID
+        if phase==436:
+            put(w,8,437)
+            return issue(w,11,get(w,PIPEPAIR+8),0,0,0,0)
+        return constructor_error(w,get(w,P_PIPE_ERROR))
+    return INVALID
+
+def pipe_next_fd(w:mutbuf) -> u64:
+    if get(w,P_PIPE_SELECT)==0:
+        put(w,P_PIPE_SELECT,1)
+        put(w,8,432)
+        return AGAIN
+    return pipe_complete(w)
+
+def pipe_complete(w:mutbuf) -> u64:
+    put(w,get(w,P_PIPE_RFIELD),get(w,PIPEPAIR))
+    put(w,get(w,P_PIPE_WFIELD),get(w,PIPEPAIR+8))
+    put(w,8,get(w,P_PIPE_NEXT))
+    return AGAIN
+
+def pipe_failed(w:mutbuf,error:u64) -> u64:
+    put(w,P_PIPE_ERROR,error)
+    put(w,8,436)
+    return issue(w,11,get(w,PIPEPAIR),0,0,0,0)
+
+def handles(w:mutbuf) -> u64:
+    phase=get(w,8)
+    if phase==300:
+        return start_pipe(w,OUTR,OUTW,301)
+    if phase==301:
+        return start_pipe(w,ERRR,ERRW,303)
+    if phase==303:
+        put(w,P_CTOR,1)
+        put(w,8,304)
+        return issue(w,5,get(w,OUTR),P_STAT,0,0,0)
+    if phase==304 or phase==307:
+        if acknowledged(w,5)==False or get(w,328)!=0:
+            return INVALID
+        error=get(w,336)
+        field=choose(phase==304,OUTR,ERRR)
+        if error==9:
+            return constructor_error(w,error)
+        if error==0 and (get(w,P_STAT+24)&61440)==16384:
+            put(w,8,310)
+            return issue(w,45,15,get(w,field),0,0,0)
+        if error!=0 or (get(w,P_STAT+24)&61440)==8192:
+            put(w,8,phase+1)
+            return issue(w,45,16,get(w,field),2150388778,P_ACTION,44)
+        put(w,8,phase+2)
+        return issue(w,45,3,get(w,field),0,0,0)
+    if phase==305 or phase==308:
+        if acknowledged(w,45)==False:
+            return INVALID
+        put(w,8,phase+1)
+        return issue(w,45,3,get(w,choose(phase==305,OUTR,ERRR)),0,0,0)
+    if phase==306 or phase==309:
+        if acknowledged(w,45)==False:
+            return INVALID
+        if phase==306:
+            put(w,P_OBJECTS,1)
+            put(w,8,307)
+            return issue(w,5,get(w,ERRR),P_STAT,0,0,0)
+        put(w,P_OBJECTS,3)
+        put(w,P_CTOR,2)
+        return start_pipe(w,EXECR,EXECW,330)
+    if phase==310:
+        if acknowledged(w,45)==False or get(w,336)!=0 or get(w,328)>2147483647:
+            return INVALID
+        at=get(w,LOGBASE)+100016
+        end=directory_error_prefix(w,at)
+        end=decimal(w,end,get(w,328))
+        return plain_error(w,at,end-at)
+    return INVALID
+
+def fork(w:mutbuf) -> u64:
+    phase=get(w,8)
+    if phase==330:
+        put(w,8,331)
+        return issue(w,45,0,get(w,ARGC),get(w,ENVC),0,0)
+    if phase==331:
+        if acknowledged(w,45)==False or get(w,336)!=0 or get(w,328)!=0:
+            return INVALID
+        put(w,8,332)
+        return issue(w,45,4,0,P_MASK_SET,P_MASK_OLD,0)
+    if phase==332:
+        if acknowledged(w,45)==False or get(w,328)!=0:
+            return INVALID
+        if get(w,336)!=0:
+            put(w,P_FORK_ERROR,get(w,336))
+            put(w,8,350)
+            return AGAIN
+        put(w,8,333)
+        return issue(w,45,6,get(w,EXECW),0,0,0)
+    if phase==333 or phase==334:
+        if acknowledged(w,45)==False:
+            return INVALID
+        error=get(w,336)
+        if phase==333 and error!=0:
+            put(w,8,334)
+            return issue(w,45,7,get(w,EXECW),0,0,0)
+        put(w,P_FORK_ERROR,error)
+        if error==0:
+            token=get(w,328)
+            if token==0:
+                put(w,8,20)
+                return AGAIN
+            put(w,CHILD,token)
+        elif get(w,328)!=0:
+            return INVALID
+        put(w,8,335)
+        return issue(w,45,4,2,P_MASK_OLD,P_MASK_TEMP,0)
+    if phase==335:
+        if acknowledged(w,45)==False or get(w,328)!=0:
+            return INVALID
+        put(w,8,350)
+        return AGAIN
+    return INVALID
+
+def child(w:mutbuf) -> u64:
+    phase=get(w,8)
+    if phase==205:
+        if get(w,INR)!=0:
+            return INVALID
+        put(w,P_DUP_TARGET,1)
+        put(w,P_DUP_TOKEN,get(w,OUTW))
+        put(w,8,245)
+        return issue(w,45,15,get(w,P_DUP_TOKEN),0,0,0)
+    if phase>=245 and phase<=248:
+        return child_stdio(w)
+    if phase==211:
+        if acknowledged(w,35)==False:
+            return INVALID
+        put(w,P_ACTION,0)
+        put(w,P_ACTION+8,0)
+        put(w,P_ACTION+16,0)
+        put(w,P_ACTION+24,0)
+        put(w,P_SIGNAL,1)
+        put(w,P_SIGNAL_BIT,1)
+        put(w,8,230)
+        return AGAIN
+    if phase>=230 and phase<=239:
+        return child_signals(w)
+    if phase>=240 and phase<=244:
+        return child_report(w)
+    return capture_child(w)
+
+def next_signal(w:mutbuf) -> u64:
+    put(w,P_SIGNAL,get(w,P_SIGNAL)+1)
+    put(w,P_SIGNAL_BIT,get(w,P_SIGNAL_BIT)*2)
+    put(w,8,230)
+    return AGAIN
+
+def sigaction_request(w:mutbuf,mode:u64) -> u64:
+    if get(w,P_SIGNAL)==6:
+        put(w,P_SIG_MODE,mode)
+        put(w,8,235)
+        return issue(w,45,4,0,P_ABORT_SET,P_ABORT_OLD,0)
+    put(w,8,231+mode)
+    return issue(w,45,5,get(w,P_SIGNAL),P_ACTION,P_OLD_ACTION,mode)
+
+def signal_result(w:mutbuf,mode:u64,error:u64) -> u64:
+    if mode==1 or error!=0 or get(w,P_OLD_ACTION)==0 or get(w,P_OLD_ACTION)==1:
+        return next_signal(w)
+    return sigaction_request(w,1)
+
+def child_signals(w:mutbuf) -> u64:
+    phase=get(w,8)
+    if phase==230:
+        sig=get(w,P_SIGNAL)
+        if sig>64:
+            put(w,8,234)
+            return issue(w,45,4,2,P_MASK_OLD,P_MASK_TEMP,0)
+        if sig==9 or sig==19 or sig==32 or sig==33 or (get(w,P_MASK_OLD)&get(w,P_SIGNAL_BIT))!=0:
+            return next_signal(w)
+        return sigaction_request(w,0)
+    if phase==231 or phase==232:
+        if acknowledged(w,45)==False or get(w,328)!=0:
+            return INVALID
+        return signal_result(w,phase-231,get(w,336))
+    if phase==235:
+        if acknowledged(w,45)==False or get(w,328)!=0:
+            return INVALID
+        put(w,8,236)
+        return issue(w,45,5,6,P_ACTION,P_OLD_ACTION,get(w,P_SIG_MODE))
+    if phase==236:
+        if acknowledged(w,45)==False or get(w,328)!=0:
+            return INVALID
+        put(w,P_SIG_ERROR,get(w,336))
+        put(w,8,237)
+        return issue(w,45,4,2,P_ABORT_OLD,P_MASK_TEMP,0)
+    if phase==237:
+        if acknowledged(w,45)==False or get(w,328)!=0:
+            return INVALID
+        return signal_result(w,get(w,P_SIG_MODE),get(w,P_SIG_ERROR))
+    if phase==234:
+        if acknowledged(w,45)==False or get(w,328)!=0:
+            return INVALID
+        if get(w,336)!=0:
+            return child_error(w,get(w,336))
+        put(w,8,212)
+        return issue(w,41,1,get(w,EXECW),0,0,0)
+    return INVALID
+
+def child_error(w:mutbuf,error:u64) -> u64:
+    if error==0 or error>4095:
+        return INVALID
+    phase=get(w,8)
+    put(w,P_NOEXEC,choose(phase==28 or phase==29,0,1))
+    at=P_HEX+8
+    while error!=0:
+        digit=error%16
+        at=at-1
+        store(w,at,choose(digit<10,48+digit,87+digit))
+        error=error//16
+    put(w,P_HEX_AT,at)
+    put(w,P_HEX_SIZE,P_HEX+8-at)
+    put(w,8,240)
+    return AGAIN
+
+def child_report(w:mutbuf) -> u64:
+    phase=get(w,8)
+    if phase==240:
+        put(w,8,241)
+        return issue(w,8,get(w,EXECW),P_ERROR_PREFIX,8,0,0)
+    if acknowledged(w,8)==False or get(w,328)>get(w,296):
+        return INVALID
+    if get(w,336)==4:
+        return issue(w,8,get(w,EXECW),get(w,288),get(w,296),0,0)
+    if phase==241:
+        put(w,8,242)
+        return issue(w,8,get(w,EXECW),get(w,P_HEX_AT),get(w,P_HEX_SIZE),0,0)
+    if phase==242:
+        put(w,8,243)
+        return issue(w,8,get(w,EXECW),P_COLON,1,0,0)
+    if phase==243:
+        put(w,8,244)
+        return issue(w,8,get(w,EXECW),P_NOEXEC_LITERAL,choose(get(w,P_NOEXEC)==1,6,0),0,0)
+    if phase==244:
+        return issue(w,30,255,0,0,0,0)
+    return INVALID
+
+def set_pending(w:mutbuf,error:u64,operation:u64) -> u64:
+    if error==0 or error>4095:
+        return INVALID
+    put(w,P_PENDING_ERROR,error)
+    put(w,ORIGIN_PHASE,get(w,8))
+    put(w,ORIGIN_OPERATION,operation)
+    put(w,ORIGIN_FILENAME,0)
+    return AGAIN
+
+def retire_field(w:mutbuf,field:u64,next:u64,forget:u64) -> u64:
+    token=get(w,field)
+    if token==0:
+        return INVALID
+    put(w,field,0)
+    put(w,8,next)
+    return issue(w,45,9,token,forget,0,0)
+
+def parent(w:mutbuf) -> u64:
+    phase=get(w,8)
+    if phase==350:
+        return close_next(w,EXECW,351)
+    if phase==351:
+        if acknowledged(w,11)==False or get(w,328)!=0:
+            return INVALID
+        error=get(w,336)
+        if error!=0 or get(w,P_FORK_ERROR)!=0:
+            code=set_pending(w,choose(error!=0,error,get(w,P_FORK_ERROR)),choose(error!=0,11,45))
+            if code!=AGAIN:
+                return code
+            return close_next(w,EXECR,359)
+        put(w,8,352)
+        return issue(w,45,8,get(w,ERRW),0,0,0)
+    if phase==352 or phase==353:
+        if acknowledged(w,45)==False or get(w,328)!=0:
+            return INVALID
+        error=get(w,336)
+        if error!=0:
+            put(w,P_CYCLE,1)
+            code=set_pending(w,error,11)
+            if code!=AGAIN:
+                return code
+        if phase==352:
+            put(w,8,353)
+            return issue(w,45,8,get(w,OUTW),0,0,0)
+        if get(w,P_PENDING_ERROR)!=0:
+            return close_next(w,EXECR,359)
+        put(w,P_CHILD_CLOSED,1)
+        return retire_field(w,ERRW,354,0)
+    if phase==354 or phase==355:
+        if acknowledged(w,45)==False or get(w,336)!=0 or get(w,328)!=0:
+            return INVALID
+        if phase==354:
+            return retire_field(w,OUTW,355,0)
+        put(w,8,356)
+        return AGAIN
+    if phase==356:
+        put(w,8,357)
+        return issue(w,14,get(w,EXECR),READBUF,50000,0,0)
+    if phase==357:
+        if acknowledged(w,14)==False:
+            return INVALID
+        error=get(w,336)
+        if error==4:
+            put(w,8,356)
+            return AGAIN
+        if error!=0:
+            code=set_pending(w,error,14)
+            if code!=AGAIN:
+                return code
+            return close_next(w,EXECR,359)
+        got=get(w,328)
+        used=get(w,P_ERROR_USED)
+        if got>50000 or used>50000:
+            return INVALID
+        copy_range(w,w,get(w,LOGBASE)+used,READBUF,got)
+        used=used+got
+        put(w,P_ERROR_USED,used)
+        if got!=0 and used<=50000:
+            put(w,8,356)
+            return AGAIN
+        return close_next(w,EXECR,359)
+    if phase==359:
+        if acknowledged(w,11)==False or get(w,328)!=0:
+            return INVALID
+        if get(w,336)!=0:
+            code=set_pending(w,get(w,336),11)
+            if code!=AGAIN:
+                return code
+        if get(w,P_PENDING_ERROR)!=0:
+            put(w,STATUS,1)
+            put(w,ERRNO,get(w,P_PENDING_ERROR))
+            put(w,LOGEND,get(w,LOGBASE))
+            put(w,P_CLEAN_INDEX,0)
+            put(w,8,380)
+            return AGAIN
+        if get(w,P_ERROR_USED)==0:
+            put(w,8,47)
+            return NAMESPACE_RETURN
+        put(w,8,360)
+        return issue(w,45,17,get(w,CHILD),WAITBUF,0,0)
+    if phase==360:
+        if acknowledged(w,45)==False:
+            return INVALID
+        error=get(w,336)
+        if error==4:
+            return issue(w,45,17,get(w,CHILD),WAITBUF,0,0)
+        if error==10:
+            return parse_error(w)
+        if error!=0:
+            return constructor_error(w,error)
+        if get(w,328)>1:
+            return INVALID
+        put(w,8,361)
+        return issue(w,45,14,get(w,CHILD),0,0,0)
+    if phase==361:
+        if acknowledged(w,45)==False or get(w,336)!=0 or get(w,328)!=0:
+            return INVALID
+        put(w,CHILD,0)
+        return parse_error(w)
+    return INVALID
+
+def parse_error(w:mutbuf) -> u64:
+    at=get(w,LOGBASE)
+    size=get(w,P_ERROR_USED)
+    if size==0 or size>100000:
+        return INVALID
+    first=MAX
+    second=MAX
+    i=0
+    while i<size:
+        if byte(w,at+i)==58:
+            if first==MAX:
+                first=i
+            elif second==MAX:
+                second=i
+        i=i+1
+    temporary=at+100016
+    if second==MAX:
+        end=bad_error_prefix(w,temporary)
+        end=bytes_repr(w,end,at,size)
+        return plain_error(w,temporary,end-temporary)
+    if first!=7 or get(w,at)!=OSERROR_PREFIX:
+        return INVALID
+    start=second+1
+    if second==8:
+        return plain_error(w,at+start,size-start)
+    error=0
+    i=8
+    while i<second:
+        c=byte(w,at+i)
+        if c>=48 and c<=57:
+            digit=c-48
+        elif c>=97 and c<=102:
+            digit=c-87
+        elif c>=65 and c<=70:
+            digit=c-55
+        else:
+            return INVALID
+        if error>255:
+            return INVALID
+        error=error*16+digit
+        i=i+1
+    if error==0 or error>4095:
+        return INVALID
+    noexec=size-start==6
+    if noexec:
+        i=0
+        while i<6:
+            if byte(w,at+start+i)!=byte(w,P_NOEXEC_LITERAL+i):
+                noexec=False
+            i=i+1
+    put(w,STATUS,1)
+    put(w,ERRNO,error)
+    put(w,ORIGIN_FILENAME,choose(noexec,0,1))
+    put(w,ORIGIN_PHASE,choose(noexec,201,28))
+    put(w,ORIGIN_OPERATION,choose(noexec,11,29))
+    put(w,LOGEND,at)
+    put(w,P_CLEAN_INDEX,0)
+    put(w,8,380)
+    return AGAIN
+
+def constructor_error(w:mutbuf,error:u64) -> u64:
+    if error==0 or error>4095:
+        return INVALID
+    put(w,STATUS,1)
+    put(w,ERRNO,error)
+    put(w,ORIGIN_PHASE,get(w,8))
+    put(w,ORIGIN_OPERATION,get(w,272))
+    put(w,ORIGIN_FILENAME,0)
+    put(w,LOGEND,get(w,LOGBASE))
+    put(w,P_CLEAN_INDEX,0)
+    put(w,8,380)
+    return AGAIN
+
+def plain_error(w:mutbuf,at:u64,size:u64) -> u64:
+    if size>400040 or at>length(w) or size>length(w)-at:
+        return INVALID
+    base=get(w,LOGBASE)
+    temporary=base+100016
+    copy_range(w,w,temporary,at,size)
+    copy_range(w,w,base+16,temporary,size)
+    put(w,base,2)
+    put(w,base+8,size)
+    put(w,LOGEND,base+16+size)
+    put(w,ERRTOTAL,size)
+    put(w,STATUS,4)
+    put(w,ERRNO,0)
+    put(w,ORIGIN_PHASE,0)
+    put(w,ORIGIN_OPERATION,0)
+    put(w,ORIGIN_FILENAME,0)
+    put(w,P_CLEAN_INDEX,0)
+    put(w,8,380)
+    return AGAIN
+
+def cleanup_field(index:u64) -> u64:
+    if index==0:
+        return OUTR
+    if index==1:
+        return OUTW
+    if index==2:
+        return ERRR
+    return ERRW
+
+def cleanup(w:mutbuf) -> u64:
+    phase=get(w,8)
+    if phase==380:
+        index=get(w,P_CLEAN_INDEX)
+        if get(w,P_CTOR)==0:
+            if index>=4:
+                put(w,8,390)
+                return AGAIN
+            field=cleanup_field(index)
+            put(w,P_CLEAN_INDEX,index+1)
+            if get(w,field)!=0:
+                return close_next(w,field,381)
+            return AGAIN
+        if index<2:
+            field=choose(index==0,OUTR,ERRR)
+            bit=choose(index==0,1,2)
+            put(w,P_CLEAN_INDEX,index+1)
+            if (get(w,P_OBJECTS)&bit)!=0 and get(w,field)!=0:
+                return close_next(w,field,381)
+            return AGAIN
+        if index<4:
+            field=choose(index==2,OUTR,ERRR)
+            put(w,P_CLEAN_INDEX,index+1)
+            if get(w,field)!=0:
+                return retire_field(w,field,383,1)
+            return AGAIN
+        if index<6:
+            field=choose(index==4,OUTW,ERRW)
+            put(w,P_CLEAN_INDEX,index+1)
+            if get(w,field)!=0:
+                if get(w,P_CHILD_CLOSED)!=0:
+                    return INVALID
+                put(w,P_CLEAN_FIELD,field)
+                put(w,8,384)
+                return issue(w,45,8,get(w,field),0,0,0)
+            return AGAIN
+        put(w,8,390)
+        return AGAIN
+    if phase==381:
+        if acknowledged(w,11)==False or get(w,328)!=0:
+            return INVALID
+        put(w,8,380)
+        return AGAIN
+    if phase==383 or phase==385:
+        if acknowledged(w,45)==False or get(w,336)!=0 or get(w,328)!=0:
+            return INVALID
+        put(w,8,380)
+        return AGAIN
+    if phase==384:
+        if acknowledged(w,45)==False or get(w,328)!=0:
+            return INVALID
+        return retire_field(w,get(w,P_CLEAN_FIELD),385,0)
+    if phase==390:
+        if get(w,OUTR)!=0 or get(w,OUTW)!=0 or get(w,ERRR)!=0 or get(w,ERRW)!=0 or get(w,EXECR)!=0 or get(w,EXECW)!=0:
+            return INVALID
+        if get(w,CHILD)==0:
+            return done(w)
+        if get(w,P_CYCLE)!=0:
+            put(w,8,393)
+            return issue(w,45,10,get(w,CHILD),1,0,0)
+        put(w,8,391)
+        return issue(w,45,17,get(w,CHILD),WAITBUF,1,0)
+    if phase==391:
+        if acknowledged(w,45)==False:
+            return INVALID
+        if get(w,336)==4:
+            return issue(w,45,17,get(w,CHILD),WAITBUF,1,0)
+        if get(w,336)!=0 or get(w,328)==1:
+            put(w,8,392)
+            return issue(w,45,14,get(w,CHILD),0,0,0)
+        if get(w,328)!=0:
+            return INVALID
+        put(w,8,393)
+        return issue(w,45,10,get(w,CHILD),0,0,0)
+    if phase==392 or phase==393:
+        if acknowledged(w,45)==False or get(w,336)!=0:
+            return INVALID
+        if get(w,328)!=choose(phase==392,0,get(w,CHILD)):
+            return INVALID
+        put(w,CHILD,0)
+        return done(w)
+    return INVALID
+
+def done(w:mutbuf) -> u64:
+    put(w,START,0)
+    put(w,FINISH,0)
+    put(w,8,96)
+    return NAMESPACE_RETURN
+
+def active(w:mutbuf) -> u64:
+    phase=get(w,8)
+    if phase==410:
+        put(w,8,411)
+        return issue(w,45,11,get(w,P_CURSOR),0,0,0)
+    if phase==411:
+        if acknowledged(w,45)==False or get(w,336)!=0:
+            return INVALID
+        token=get(w,328)
+        if token==0:
+            put(w,8,300)
+            return AGAIN
+        if token<=get(w,P_CURSOR):
+            return INVALID
+        put(w,P_CURSOR,token)
+        put(w,8,412)
+        return issue(w,45,12,token,WAITBUF,0,0)
+    if phase==412:
+        if acknowledged(w,45)==False:
+            return INVALID
+        if get(w,336)==4:
+            return issue(w,45,12,get(w,P_CURSOR),WAITBUF,0,0)
+        if get(w,336)!=0 or get(w,328)==1:
+            put(w,8,413)
+            return issue(w,45,13,get(w,P_CURSOR),0,0,0)
+        if get(w,328)!=0:
+            return INVALID
+        put(w,8,410)
+        return AGAIN
+    if phase==413:
+        if acknowledged(w,45)==False or get(w,336)!=0 or get(w,328)!=0:
+            return INVALID
+        put(w,8,410)
+        return AGAIN
+    return INVALID
+
+def bytes_repr(w:mutbuf,at:u64,source:u64,size:u64) -> u64:
+    single=False
+    double=False
+    i=0
+    while i<size:
+        c=byte(w,source+i)
+        if c==39:
+            single=True
+        if c==34:
+            double=True
+        i=i+1
+    quote=choose(single and double==False,34,39)
+    store(w,at,98)
+    store(w,at+1,quote)
+    at=at+2
+    i=0
+    while i<size:
+        c=byte(w,source+i)
+        if c==quote or c==92:
+            store(w,at,92)
+            store(w,at+1,c)
+            at=at+2
+        elif c==9 or c==10 or c==13:
+            store(w,at,92)
+            store(w,at+1,choose(c==9,116,choose(c==10,110,114)))
+            at=at+2
+        elif c<32 or c>=127:
+            store(w,at,92)
+            store(w,at+1,120)
+            a=c//16
+            b=c%16
+            store(w,at+2,choose(a<10,48+a,87+a))
+            store(w,at+3,choose(b<10,48+b,87+b))
+            at=at+4
+        else:
+            store(w,at,c)
+            at=at+1
+        i=i+1
+    store(w,at,quote)
+    return at+1
+
+def decimal(w:mutbuf,at:u64,value:u64) -> u64:
+    width=1
+    n=value
+    while n>=10:
+        width=width+1
+        n=n//10
+    end=at+width
+    cursor=end
+    while cursor>at:
+        cursor=cursor-1
+        store(w,cursor,48+value%10)
+        value=value//10
+    return end
+
+def bad_error_prefix(w:mutbuf,at:u64) -> u64:
+    store(w,at+0,66)
+    store(w,at+1,97)
+    store(w,at+2,100)
+    store(w,at+3,32)
+    store(w,at+4,101)
+    store(w,at+5,120)
+    store(w,at+6,99)
+    store(w,at+7,101)
+    store(w,at+8,112)
+    store(w,at+9,116)
+    store(w,at+10,105)
+    store(w,at+11,111)
+    store(w,at+12,110)
+    store(w,at+13,32)
+    store(w,at+14,100)
+    store(w,at+15,97)
+    store(w,at+16,116)
+    store(w,at+17,97)
+    store(w,at+18,32)
+    store(w,at+19,102)
+    store(w,at+20,114)
+    store(w,at+21,111)
+    store(w,at+22,109)
+    store(w,at+23,32)
+    store(w,at+24,99)
+    store(w,at+25,104)
+    store(w,at+26,105)
+    store(w,at+27,108)
+    store(w,at+28,100)
+    store(w,at+29,58)
+    store(w,at+30,32)
+    return at+31
+
+def directory_error_prefix(w:mutbuf,at:u64) -> u64:
+    store(w,at+0,91)
+    store(w,at+1,69)
+    store(w,at+2,114)
+    store(w,at+3,114)
+    store(w,at+4,110)
+    store(w,at+5,111)
+    store(w,at+6,32)
+    store(w,at+7,50)
+    store(w,at+8,49)
+    store(w,at+9,93)
+    store(w,at+10,32)
+    store(w,at+11,73)
+    store(w,at+12,115)
+    store(w,at+13,32)
+    store(w,at+14,97)
+    store(w,at+15,32)
+    store(w,at+16,100)
+    store(w,at+17,105)
+    store(w,at+18,114)
+    store(w,at+19,101)
+    store(w,at+20,99)
+    store(w,at+21,116)
+    store(w,at+22,111)
+    store(w,at+23,114)
+    store(w,at+24,121)
+    store(w,at+25,58)
+    store(w,at+26,32)
+    return at+27
+
+def child_stdio(w:mutbuf) -> u64:
+    phase=get(w,8)
+    if acknowledged(w,45)==False:
+        return INVALID
+    if get(w,336)!=0:
+        return child_error(w,get(w,336))
+    value=get(w,328)
+    if phase==245:
+        if value>2147483647:
+            return INVALID
+        if value==get(w,P_DUP_TARGET):
+            put(w,8,246)
+            return issue(w,45,2,get(w,P_DUP_TOKEN),1,0,0)
+        put(w,8,248)
+        return issue(w,45,18,get(w,P_DUP_TOKEN),get(w,P_DUP_TARGET),0,0)
+    if phase==246:
+        if value>4294967295:
+            return INVALID
+        if (value&1)==0:
+            return child_stdio_next(w)
+        put(w,8,247)
+        return issue(w,45,2,get(w,P_DUP_TOKEN),2,value-1,0)
+    if phase==247:
+        if value!=0:
+            return INVALID
+        return child_stdio_next(w)
+    if phase==248:
+        if value!=get(w,P_DUP_TARGET):
+            return INVALID
+        return child_stdio_next(w)
+    return INVALID
+
+def child_stdio_next(w:mutbuf) -> u64:
+    if get(w,P_DUP_TARGET)==1:
+        put(w,P_DUP_TARGET,2)
+        put(w,P_DUP_TOKEN,get(w,ERRW))
+        put(w,8,245)
+        return issue(w,45,15,get(w,P_DUP_TOKEN),0,0,0)
+    if get(w,P_DUP_TARGET)!=2:
+        return INVALID
+    put(w,8,210)
+    return issue(w,35,13,0,0,0,0)
+
+def collect_cycles(s:readbuf,w:mutbuf) -> u64:
+    if length(s)!=128 or load(s,120)!=2 or length(w)<69696 or get(w,0)!=WORK or get(w,INLEN)!=128:
+        return INVALID
+    at=16
+    while at<120:
+        if load(s,at)!=0:
+            return INVALID
+        at=at+8
+    while True:
+        phase=get(w,8)
+        if phase==480:
+            if acknowledged(w,21)==False:
+                return INVALID
+            put(w,P_GC_CURSOR,0)
+            put(w,P_GC_RETIRED,0)
+            put(w,P_GC_ACTIVE,0)
+            put(w,8,481)
+            return issue(w,45,11,0,1,0,0)
+        if phase==481:
+            if acknowledged(w,45)==False or get(w,336)!=0:
+                return INVALID
+            token=get(w,328)
+            if token==0:
+                put(w,8,489)
+                return NAMESPACE_RETURN
+            if token<=get(w,P_GC_CURSOR):
+                return INVALID
+            put(w,P_GC_CURSOR,token)
+            put(w,8,482)
+            return issue(w,45,12,token,WAITBUF,0,0)
+        if phase==482:
+            if acknowledged(w,45)==False:
+                return INVALID
+            if get(w,336)==4:
+                return issue(w,45,12,get(w,P_GC_CURSOR),WAITBUF,0,0)
+            if get(w,336)!=0 or get(w,328)==1:
+                put(w,8,483)
+                return issue(w,45,13,get(w,P_GC_CURSOR),0,0,0)
+            if get(w,328)!=0:
+                return INVALID
+            put(w,8,484)
+            return issue(w,45,19,get(w,P_GC_CURSOR),0,0,0)
+        if phase==483 or phase==484:
+            if acknowledged(w,45)==False or get(w,336)!=0 or get(w,328)!=0:
+                return INVALID
+            field=choose(phase==483,P_GC_RETIRED,P_GC_ACTIVE)
+            if get(w,field)==MAX:
+                return INVALID
+            put(w,field,get(w,field)+1)
+            put(w,8,481)
+            return issue(w,45,11,get(w,P_GC_CURSOR),1,0,0)
+        return INVALID
+    return INVALID

@@ -1,0 +1,16 @@
+def request(s:readbuf,base:u64,size:u64) -> bool:
+    kind=read64(s,base)
+    if kind==REFERENCE_WORKER:
+        return reference_request(s,base,size)
+    if kind==OBSERVATION_WORKER:
+        return observation_request(s,base,size)
+    return observation_retained_request(s,base,size)
+
+def business(s:readbuf,o:mutbuf,at:u64,caps:u64) -> u64:
+    end=observation_retained_business(s,o,at,caps)
+    kind=read64(s,1024)
+    if kind==REFERENCE_WORKER:
+        put(o,at+64,3)
+    elif kind==OBSERVATION_WORKER:
+        put(o,at+64,4)
+    return end

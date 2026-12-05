@@ -1,0 +1,70 @@
+{
+  "active_orphans_retain_context_until_HIA_retirement": true,
+  "actual_qualified": false,
+  "all_fallback_and_lifetime_policy_in_HIA": true,
+  "all_original_effects_and_factories_unchanged": true,
+  "author": {
+    "bytes": 6768,
+    "sha256": "d40d23324d510171a75f0c2da20ceb9a04aa7cb9fab0a1ea1e7eec16ddedc44e"
+  },
+  "constructor_namespace_entry_offset": 256,
+  "destroy_preflight_preserves_whole_root_and_command_context_while_owned_orphans_exist": true,
+  "edits": [
+    [
+      "    jne ja_destroy_busy\n    call ja_cleanup_descriptors",
+      "    jne ja_destroy_busy\n    call pn_destroy_preflight\n    test rax,rax\n    jnz pn_destroy_refused\n    call ja_cleanup_descriptors"
+    ],
+    [
+      "    cmp rax, 44\n    ja ja_invoke_bad",
+      "    cmp rax, 45\n    ja ja_invoke_bad"
+    ],
+    [
+      "    .long lm_reader_effect - ja_effect_table\nja_dot:",
+      "    .long lm_reader_effect - ja_effect_table\n    .long pn_effect - ja_effect_table\nja_dot:"
+    ],
+    [
+      "ja_cleanup_descriptors:\n    JA_SAVE\n    call ca_cleanup_child\n    mov rbp,rax",
+      "ja_cleanup_descriptors:\n    JA_SAVE\n    call pn_cleanup\n    mov rbp,rax\n    call ca_cleanup_child\n    test rbp,rbp\n    cmovz rbp,rax"
+    ],
+    [
+      "    mov rcx, 0x313053524d435048 /* HPCMRS01 */",
+      "    mov rcx, 0x313053524e505048 /* HPPNRS01 */\n    cmp [rdx],rcx\n    je pn_command_result\n    mov rcx, 0x313053524d505048 /* HPPMRS01 */\n    cmp [rdx],rcx\n    je pn_helper_result\n    mov rcx, 0x313053524d435048 /* HPCMRS01 */"
+    ],
+    [
+      "    mov rcx,0x3130535243504f48 /* HOPCRS01 */\n    cmp [rdx],rcx\n    jne ja_invoke_bad\npc_bundle_command_extent:",
+      "    mov rcx,0x3130535243504f48 /* HOPCRS01 */\n    cmp [rdx],rcx\n    je pc_bundle_command_extent\n    mov rcx,0x313053524e505048 /* HPPNRS01 */\n    cmp [rdx],rcx\n    jne ja_invoke_bad\n    mov rbp,rax\n    call pn_scope\n    mov rax,rbp\npc_bundle_command_extent:"
+    ],
+    [
+      "    cmp [r13],rcx\n    jne pc_bundle_command_packed\n    mov rax,0x3130505243504f48 /* HOPCRP01 */",
+      "    cmp [r13],rcx\n    je pn_packed_original\n    mov rcx,0x313053524e505048 /* HPPNRS01 */\n    cmp [r13],rcx\n    jne pc_bundle_command_packed\n    mov rax,0x313050524e505048 /* HPPNRP01 */\n    jmp pc_bundle_command_packed\npn_packed_original:\n    mov rax,0x3130505243504f48 /* HOPCRP01 */"
+    ],
+    [
+      "    mov rax,0x3130515243504f48 /* HOPCRQ01 */\n    cmp [rdx],rax\n    jne ja_invoke_bad\n    mov rax,[r14 + 24]",
+      "    mov rax,0x3130515243504f48 /* HOPCRQ01 */\n    cmp [rdx],rax\n    je pn_fd_admitted\n    mov rax,0x313051524e505048 /* HPPNRQ01 */\n    cmp [rdx],rax\n    jne ja_invoke_bad\n    call pn_scope\npn_fd_admitted:\n    mov rax,[r14 + 24]"
+    ]
+  ],
+  "effect": 45,
+  "extra": {
+    "bytes": 22178,
+    "sha256": "e619f6e8840fe611fa524b8b3981825df202f7ff5510c71140da7135c05817c0"
+  },
+  "factory_bytes": 272,
+  "native_input_output_work_limits_unchanged": true,
+  "no_automatic_orphan_wait_or_kill": true,
+  "schema": "hepta.runtime.host-python-popen.carrier.v1",
+  "scope": "HPPNVC01",
+  "scope_context": 13400,
+  "source": {
+    "bytes": 125165,
+    "sha256": "2e3f459afae88e6f1d1c50756c1fc9349a682434644f8fa65d472de971ac2e5d"
+  },
+  "vfork_private_full_context_and_all_15_owned_buffer_pairs": true,
+  "vfork_private_stack_bytes": 8388608,
+  "whole_command_borrow_helper_admissions_inverse_exact": true,
+  "whole_predecessor": {
+    "bytes": 98753,
+    "sha256": "d58fa57b005e66eb93afc811cea3da033294c59d75c6f243967231671c436e8f"
+  },
+  "whole_predecessor_inverse_exact": true,
+  "whole_public_Host_qualified": false
+}

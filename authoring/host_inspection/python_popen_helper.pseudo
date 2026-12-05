@@ -1,0 +1,175 @@
+def entry(s:readbuf,o:mutbuf,w:mutbuf) -> u32:
+    if length(s)>=24 and read64(s,0)==REQUEST and read64(s,16)==3:
+        return collect_helper(s,o,w)
+    return helper_entry(s,o,w)
+
+def collect_helper(s:readbuf,o:mutbuf,w:mutbuf) -> u64:
+    if length(s)!=128 or read64(s,8)!=1 or read64(s,24)!=2:
+        return INVALID
+    at=32
+    while at<128:
+        if read64(s,at)!=0:
+            return INVALID
+        at=at+8
+    if length(w)<8192:
+        return SHORT
+    if get(w,0)==0:
+        fill_range(w,0,8192,0)
+        put(w,0,STATE)
+    if get(w,0)!=STATE:
+        return INVALID
+    while True:
+        phase=get(w,8)
+        if phase==0:
+            put(w,TAIL,8192)
+            put(w,8,500)
+        elif phase==500:
+            code=reserve(w,128)
+            if code!=AGAIN:
+                return code
+            q=get(w,REQUEST_AT)
+            fill_range(w,q,128,0)
+            put(w,q,CAPTURE_REQUEST)
+            put(w,q+8,1)
+            put(w,q+120,2)
+            return invoke(w,501,2)
+        elif phase==501:
+            code=after(w)
+            if code!=AGAIN:
+                return code
+            r=get(w,168)
+            if get(w,328)!=144 or get(w,r)!=CAPTURE_RESPONSE or get(w,r+8)!=1:
+                return INVALID
+            if get(w,r+16)!=0 or get(w,r+24)!=0 or get(w,r+32)!=0:
+                return INVALID
+            if get(w,r+40)!=128 or get(w,r+48)!=16 or get(w,r+56)!=144 or get(w,r+64)!=0:
+                return INVALID
+            if get(w,r+72)!=0 or get(w,r+80)!=0 or get(w,r+88)!=ERROR_META:
+                return INVALID
+            at=96
+            while at<128:
+                if get(w,r+at)!=0:
+                    return INVALID
+                at=at+8
+            if get(w,r+128)>9223372036854775807 or get(w,r+136)>9223372036854775807:
+                return INVALID
+            put(w,704,get(w,r+128))
+            put(w,712,get(w,r+136))
+            put(w,8,502)
+        elif phase==502:
+            return collect_publish(o,w)
+        elif phase==998:
+            return retry_child(w)
+        else:
+            return INVALID
+    return INVALID
+
+def collect_publish(o:mutbuf,w:mutbuf) -> u64:
+    needed=32+22+signed_width(get(w,704))+signed_width(get(w,712))
+    if length(o)<needed:
+        put(w,216,needed)
+        return GROW_OUTPUT
+    put(o,0,RESPONSE)
+    put(o,8,1)
+    put(o,16,needed-32)
+    put(o,24,0)
+    at=collect_prefix(o,32)
+    at=signed_decimal(o,at,get(w,704))
+    at=collect_middle(o,at)
+    at=signed_decimal(o,at,get(w,712))
+    store(o,at,125)
+    if at+1!=needed:
+        return INVALID
+    put(w,8,0)
+    return needed
+
+def collect_prefix(o:mutbuf,at:u64) -> u64:
+    store(o,at+0,123)
+    store(o,at+1,34)
+    store(o,at+2,114)
+    store(o,at+3,101)
+    store(o,at+4,116)
+    store(o,at+5,105)
+    store(o,at+6,114)
+    store(o,at+7,101)
+    store(o,at+8,100)
+    store(o,at+9,34)
+    store(o,at+10,58)
+    return at+11
+
+def collect_middle(o:mutbuf,at:u64) -> u64:
+    store(o,at+0,44)
+    store(o,at+1,34)
+    store(o,at+2,97)
+    store(o,at+3,99)
+    store(o,at+4,116)
+    store(o,at+5,105)
+    store(o,at+6,118)
+    store(o,at+7,101)
+    store(o,at+8,34)
+    store(o,at+9,58)
+    return at+10
+
+def command_response(w:mutbuf) -> u64:
+    code=after(w)
+    if code!=AGAIN:
+        return code
+    r=get(w,168)
+    n=get(w,328)
+    if n<128 or get(w,r)!=CAPTURE_RESPONSE or get(w,r+8)!=1:
+        return INVALID
+    status=get(w,r+16)
+    error=get(w,r+24)
+    raw=get(w,r+32)
+    if status>4 or raw>4294967295 or get(w,r+80)<get(w,r+72):
+        return INVALID
+    if get(w,r+40)!=128 or get(w,r+48)>n-128:
+        return INVALID
+    errstart=128+get(w,r+48)
+    if get(w,r+56)!=errstart or get(w,r+64)!=n-errstart:
+        return INVALID
+    if get(w,r+88)!=ERROR_META or get(w,r+120)!=0:
+        return INVALID
+    origin=get(w,r+96)
+    operation=get(w,r+104)
+    filename=get(w,r+112)
+    if status==0 or status==2 or status==4:
+        if error!=0 or origin!=0 or operation!=0 or filename!=0:
+            return INVALID
+    else:
+        if error==0 or error>4095 or origin==0 or origin>512 or operation==0 or operation>45 or filename>1:
+            return INVALID
+        if filename==1 and ((origin!=28 and origin!=29) or operation!=29):
+            return INVALID
+    if status==4:
+        if get(w,r+48)!=0:
+            return INVALID
+        put(w,MESSAGE,r+errstart)
+        put(w,MESSAGE_SIZE,get(w,r+64))
+        put(w,RETURNCODE,MAX)
+        literal(w,768,7)
+        put(w,DATA,768)
+        put(w,DATA_SIZE,2)
+        put(w,8,26)
+        return AGAIN
+    put(w,OUT_RAW,r+128)
+    put(w,OUT_RAW_SIZE,get(w,r+48))
+    put(w,ERR_RAW,r+errstart)
+    put(w,ERR_RAW_SIZE,get(w,r+64))
+    if status==0:
+        if (raw&127)==0:
+            value=(raw>>8)&255
+        elif (raw&127)<127:
+            value=0-(raw&127)
+        else:
+            return INVALID
+        put(w,RETURNCODE,value)
+        put(w,8,3)
+        return AGAIN
+    if status==2:
+        put(w,8,20)
+        return AGAIN
+    put(w,ERROR_NUMBER,error)
+    put(w,ERROR_FILENAME,filename)
+    put(w,8,21)
+    return AGAIN

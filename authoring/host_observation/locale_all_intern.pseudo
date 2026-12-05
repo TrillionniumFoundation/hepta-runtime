@@ -1,0 +1,80 @@
+# Explicit all-category GNU intern profile; complete previous reader remains callable.
+def entry(s:readbuf,o:mutbuf,w:mutbuf) -> u32:
+    if length(w)<4160:
+        return prior_intern_entry(s,o,w)
+    if get(w,4096)!=ALL_REQUEST:
+        return prior_intern_entry(s,o,w)
+    if get(w,4088)!=64 or get(w,4104)!=1 or get(w,4112)!=4:
+        return INVALID
+    at=get(w,4120)
+    n=get(w,4128)
+    category=get(w,4136)
+    if category>=13 or category==6 or get(w,4144)!=0 or get(w,4152)!=0:
+        return INVALID
+    if at>length(s) or n>length(s)-at:
+        return INVALID
+    if length(o)<160:
+        return SHORT
+    reason=all_classify(s,at,n,category)
+    count=0
+    if reason==0:
+        count=u32le(s,at+4)
+        if count>(length(o)-160)//16:
+            return SHORT
+    i=0
+    while i<160:
+        put(o,i,0)
+        i=i+8
+    status=choose(reason==0,0,choose(reason==22,1,2))
+    mapped_header(o,status,96+count*16,choose(reason==0,at,0),choose(reason==0,n,0),0)
+    put(o,64,ALL_RESPONSE)
+    put(o,72,status)
+    put(o,80,choose(reason==22,22,0))
+    put(o,120,category)
+    if reason!=0:
+        if reason!=22:
+            put(o,88,reason)
+        return 64
+    put(o,88,count)
+    put(o,96,n)
+    put(o,104,56+count*8)
+    if category==0:
+        put(o,40,u32le(s,at+u32le(s,at+60)))
+        put(o,112,24)
+        intern_cache(s,o,at)
+    index=0
+    while index<count:
+        offset=u32le(s,at+8+index*4)
+        is_word=category_word(category,index)
+        put(o,160+index*16,choose(is_word,1,0))
+        value=offset
+        if is_word:
+            value=u32le(s,at+offset)
+        put(o,168+index*16,value)
+        index=index+1
+    return 64
+
+def all_classify(s:readbuf,at:u64,n:u64,category:u64) -> u64:
+    if category==0:
+        return intern_classify(s,at,n)
+    if n<8 or u32le(s,at)!=(537462560^category):
+        return 22
+    count=u32le(s,at+4)
+    minimum=category_items(category)
+    if count<minimum or 8+count*4>=n:
+        return 22
+    available=length(s)-at
+    index=0
+    while index<count:
+        offset=u32le(s,at+8+index*4)
+        if offset>n:
+            return 22
+        if index>=minimum:
+            return 22
+        if category_word(category,index):
+            if offset%4!=0:
+                return 22
+            if offset>available or available-offset<4:
+                return 258
+        index=index+1
+    return 0
