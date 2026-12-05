@@ -29,6 +29,11 @@ REFERENCE_TREE = "d1fde2b0f5855dc20e9a0e5791ac88aef97a759d"
 REFERENCE_BINARY = "beb253af13ab729bd8c25c96f2d4b80a2c931c905ad33559ef8997f4cabf43c7"
 REFERENCE_CATALOG = "b6b8054ce46ae9ceac260e99a3d1beaf5d6c9343bc4c6e5d96281eedd3c3edfd"
 NATIVE_CATALOG = "bc2f7371ba118e25a99b76f4cd81ac99417e061ab4cf21c75f51ebc13efd7b26"
+CURRENT_NATIVE_CATALOG = "faa057a2318d88a0b4cd296f3eaf315c3a1dbbfd98909dc63c8bfa78a8398e74"
+NATIVE_TRANSPORTS = {
+    NATIVE_CATALOG: "MCP, negotiated by the native HIA JSON-RPC session owner",
+    CURRENT_NATIVE_CATALOG: "MCP; native HIA owns standalone sessions, and hepta-runtime rmcp owns runtime sessions",
+}
 FROZEN_FILES = {
     "tools/qualify_hia_mcp_service_protocol.py": "058266f4e6bde42896febc93bdb6aeccd232f3927e0821985f80437007425564",
     "tools/read_hia_mcp_service_protocol.py": "8313f775e0ed010561a4ed815dd6ee852c6709b7a5584ce8dabc6be2a1a1c706",
@@ -53,11 +58,11 @@ def pin(raw):
 
 def bind_catalogs(reference, native, parse):
     """The two known catalogs differ in transport identity, not tool schemas."""
-    require(digest(reference) == REFERENCE_CATALOG and digest(native) == NATIVE_CATALOG,
+    require(digest(reference) == REFERENCE_CATALOG and digest(native) in NATIVE_TRANSPORTS,
             "one endpoint catalog differs from this explicit protocol profile")
     old, current = parse(reference), parse(native)
     require(old["transport"]["protocol"] == "MCP, negotiated by existing hepta-runtime rmcp transport"
-            and current["transport"]["protocol"] == "MCP, negotiated by the native HIA JSON-RPC session owner",
+            and current["transport"]["protocol"] == NATIVE_TRANSPORTS[digest(native)],
             "endpoint transport identity differs")
     comparison = copy.deepcopy(current)
     comparison["transport"]["protocol"] = old["transport"]["protocol"]

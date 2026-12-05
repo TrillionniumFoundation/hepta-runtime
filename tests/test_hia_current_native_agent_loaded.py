@@ -486,6 +486,43 @@ except (ValueError, OSError) as error:
             self.assertEqual(queries[row["query_file"]]["sha256"], row["query_sha256"])
 
 
+class SelectedPackageControls(unittest.TestCase):
+    def setUp(self):
+        self.temporary = tempfile.TemporaryDirectory(prefix="hia-selected-package-")
+        self.addCleanup(self.temporary.cleanup)
+        self.root = Path(self.temporary.name).resolve()
+        self.path = self.root / "package.bin"
+        self.raw = b"original complete native release package\n" * 4
+        self.path.write_bytes(self.raw)
+        self.path.chmod(0o400)
+        os.link(self.path, self.root / "publisher-alias")
+        path = Path(__file__).with_name("hia_current_native_lifecycle.py")
+        spec = importlib.util.spec_from_file_location("package_lifecycle", path)
+        self.lifecycle = importlib.util.module_from_spec(spec)
+        exec(compile(path.read_bytes(), str(path), "exec"), self.lifecycle.__dict__)
+        self.digest = observer.pin(self.raw)["sha256"]
+
+    def read(self, digest=None):
+        return observer.captured_input_pin(self.path, {"package": str(self.path), "package_sha256": digest or self.digest}, self.lifecycle)
+
+    def test_actual_two_link_package_preserves_original_ordinary_refusal(self):
+        self.assertEqual(self.path.stat().st_nlink, 2)
+        self.assertEqual(self.read(), observer.pin(self.raw))
+        with self.assertRaises((OSError, RuntimeError, ValueError)):
+            observer.captured_input_pin(self.path, None, self.lifecycle)
+
+    def test_wrong_pin_writable_and_changed_package_bytes_are_rejected(self):
+        with self.assertRaises((OSError, RuntimeError, ValueError)):
+            self.read("0" * 64)
+        self.path.chmod(0o600)
+        with self.assertRaises((OSError, RuntimeError, ValueError)):
+            self.read()
+        self.path.write_bytes(b"X" + self.raw[1:])
+        self.path.chmod(0o400)
+        with self.assertRaises((OSError, RuntimeError, ValueError)):
+            self.read()
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--hepta", type=Path, required=True)

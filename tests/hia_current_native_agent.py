@@ -831,6 +831,11 @@ def cli_command(binary, model, proxy, descriptor_path, descriptor_sha256, worksp
     return [*command, "-"]
 
 
+def selected_release_package(path, expected_sha256, lifecycle):
+    """Use the existing publisher-aware reader only for the pinned package."""
+    return lifecycle.release_package(Path(path), expected_sha256)
+
+
 def load_runtime(root, name, expected):
     path = root / "tests" / name
     raw = subprocess.check_output(["git", "--no-replace-objects", "-C", str(root),
@@ -877,14 +882,20 @@ def main(argv=None):
                           "observed_model_tokens": MODEL_TOKEN_LIMIT,
                           "original_worker_and_distribution_budgets_unchanged": True},
               "commands": [], "transport_sessions": []}
-    captured = {}
+    captured, package_digests = {}, {}
     common = consumer = public = campaign = lifecycle = None
     config = binding = installation = target = transport = None
     control_sequence = 0
     started = time.monotonic_ns()
-    def keep(path, maximum=64 << 20, mode=None):
+    def keep(path, maximum=64 << 20, mode=None, *, package_sha256=None):
         path = Path(path)
-        raw = ordinary(path, maximum, mode)
+        if package_sha256 is None:
+            raw = ordinary(path, maximum, mode)
+        else:
+            raw = selected_release_package(path, package_sha256, lifecycle)
+            require(path not in package_digests or package_digests[path] == package_sha256,
+                    "selected package authority changed")
+            package_digests[path] = package_sha256
         require(path not in captured or captured[path] == raw, "previous physical input changed")
         captured[path] = raw
         return raw
@@ -893,7 +904,9 @@ def main(argv=None):
         save(output / "report.json", report)
     def unchanged():
         for path, raw in captured.items():
-            require(ordinary(path, max(1, len(raw))) == raw, "physical input changed: " + str(path))
+            actual = (selected_release_package(path, package_digests[path], lifecycle)
+                      if path in package_digests else ordinary(path, max(1, len(raw))))
+            require(actual == raw, "physical input changed: " + str(path))
         if common is not None and "sources" in report:
             require(common.source_identity(runtime, args.expected_runtime_source) == report["sources"]["runtime"]
                     and common.source_identity(source, args.expected_hepta_source) == report["sources"]["hepta"],
@@ -1032,7 +1045,7 @@ def main(argv=None):
             keep(runtime / "deploy/contracts/hepta-hia-agent-native-v1.json", 1 << 20))
         report["parent"] = {"path": str(parent_path), **pin(parent_raw)}
         selected = parent["distribution_inputs"][0]
-        package = keep(Path(selected["package"]), 512 << 20)
+        package = keep(Path(selected["package"]), 512 << 20, package_sha256=selected["package_sha256"])
         require(pin(package)["sha256"] == selected["package_sha256"], "actual installed package changed")
         members, _ = collection_members(package, selected["package_sha256"])
         require({name: consumer.content(row) for name, row in members.items()} == selected["members"],

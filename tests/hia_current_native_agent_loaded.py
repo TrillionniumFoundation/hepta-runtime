@@ -102,6 +102,14 @@ def file_pin(path, maximum=2 << 30):
     return {"bytes": count, "sha256": digest.hexdigest()}
 
 
+def captured_input_pin(path, selected_package, lifecycle):
+    """Permit publisher aliases only for the original acceptance's package."""
+    path = Path(path)
+    if selected_package is not None and path == Path(selected_package["package"]):
+        return pin(lifecycle.release_package(path, selected_package["package_sha256"]))
+    return file_pin(path)
+
+
 def save(path, value):
     with Path(path).open("wb") as stream:
         stream.write(encoded(value) + b"\n")
@@ -824,6 +832,7 @@ def consume(args):
                          "ndu_advantage_qualified": False, "python_checker_in_native_wheel": False,
                          "new_model_turn": False, "candidate_reemitted": False}}
     captured, transport, jobs, binding, parent = {}, None, None, None, None
+    selected_package = None
     def persist():
         report["elapsed_seconds"] = time.monotonic() - started
         save(output / "report.json", report)
@@ -836,7 +845,8 @@ def consume(args):
         return raw
     def unchanged():
         for path, expected in {**(parent or {}).get("captured_inputs", {}), **captured}.items():
-            require(file_pin(path) == expected, "original captured input changed: " + path)
+            require(captured_input_pin(path, selected_package, lifecycle) == expected,
+                    "original captured input changed: " + path)
         require(common.source_identity(runtime, args.expected_runtime_source) == report["sources"]["runtime"]
                 and common.source_identity(source, args.expected_hepta_source) == report["sources"]["hepta"],
                 "original product source identity changed")
@@ -890,7 +900,6 @@ def consume(args):
         require(pin(parent_raw)["sha256"] == args.agent_report_sha256, "actual Agent parent digest differs")
         parent = validate_agent_parent(strict_json(parent_raw), report["sources"])
         report["parent"] = {"path": str(parent_path), **pin(parent_raw)}
-        unchanged()
         descriptor_raw = keep(parent_path.parent / "private/proxy-descriptor.json", 1 << 20)
         descriptor = strict_json(descriptor_raw)
         require(descriptor == parent["descriptor"], "Agent's actual service descriptor differs")
@@ -924,6 +933,8 @@ def consume(args):
         acceptance = lifecycle.validate_parent(strict_json(acceptance_raw),
                                                 args.expected_runtime_source, args.expected_hepta_source)
         campaign.acceptance_parent(acceptance, report["sources"], catalog_sha)
+        selected_package = acceptance["distribution_inputs"][0]
+        unchanged()
         selected_pin = campaign.candidate(strict_json(keep(runtime / campaign.PIN_PATH, 1 << 20)))
         require(selected_pin["commit"] == args.expected_hepta_source, "product Runtime pin selected another Hepta")
         report["catalogs"] = campaign.catalogs(selected_pin, catalog_raw,
