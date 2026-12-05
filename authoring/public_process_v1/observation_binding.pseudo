@@ -11,14 +11,10 @@ def entry(s:readbuf,o:mutbuf,w:mutbuf) -> u32:
         return INVALID
     if profile!=length(s)-32-params-record:
         return INVALID
-    if load(s,32)!=PARAMS or load(s,40)!=0 or load(s,56)!=1:
-        return INVALID
     kind=load(s,48)
     host_size=load(s,88)
     job_size=load(s,96)
-    if kind<1 or kind>2 or host_size>params-256 or job_size!=params-256-host_size:
-        return INVALID
-    if load(s,80)>16384:
+    if typed_params(s,params,kind,host_size,job_size)==0:
         return INVALID
     if length(o)<64:
         return SHORT
@@ -50,6 +46,34 @@ def entry(s:readbuf,o:mutbuf,w:mutbuf) -> u32:
     if profile==0:
         return publish_span(s,o,2,get(w,80),get(w,88))
     return decide(s,o,w,at+record,profile)
+
+def typed_params(s:readbuf,params:u64,kind:u64,host:u64,job:u64) -> u64:
+    magic=load(s,32)
+    if magic!=PARAMS and magic!=OBSERVATION_PARAMS:
+        return 0
+    if load(s,40)!=0 or load(s,56)!=1 or load(s,104)!=0 or load(s,112)!=0:
+        return 0
+    if kind<1 or kind>2 or host>params-256 or job!=params-256-host:
+        return 0
+    limit=load(s,80)
+    if limit>16384 or (kind==2 and (load(s,64)!=0 or load(s,72)!=0 or limit!=16384)):
+        return 0
+    reserved=120
+    if magic==OBSERVATION_PARAMS:
+        present=load(s,120)
+        caller=load(s,128)
+        if present>1 or (kind==2 and present!=0):
+            return 0
+        if present==0 and (caller!=0 or limit!=16384):
+            return 0
+        if present==1 and limit!=choose(caller>16384,16384,caller):
+            return 0
+        reserved=136
+    while reserved<288:
+        if load(s,reserved)!=0:
+            return 0
+        reserved=reserved+8
+    return 1
 
 def valid_name(s:readbuf,w:mutbuf) -> u64:
     size=get(w,32)
