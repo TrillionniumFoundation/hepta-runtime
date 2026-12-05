@@ -20,15 +20,32 @@ def after_params(s:readbuf,o:mutbuf,w:mutbuf,code:u64,size:u64) -> u32:
         return pending_grow(o,w)
     copy_range(w,w,region(w,2),region(w,1),size)
     put(w,232,size)
+    put(w,HOST_LOOKUP_PHASE,0)
     return prepare(s,o,w,2)
 
 def after_fence(s:readbuf,o:mutbuf,w:mutbuf,code:u64,size:u64,ending:bool) -> u32:
     at=region(w,1)
-    if ending or code!=size or size<32 or get(w,at)!=MESSAGE or get(w,at+16)!=0 or get(w,at+24)!=size-32:
+    if ending or code!=size or size<32 or get(w,at)!=MESSAGE or get(w,at+24)!=size-32:
         return INVALID
     if get(w,at+8)==1:
         return finish(o,w,1,at+32,size-32)
-    if get(w,at+8)!=0 or size<56 or get(w,at+32)!=CONFIG_RESULT:
+    if get(w,at+8)!=0 or get(w,at+16)!=0:
+        return INVALID
+    if get(w,HOST_LOOKUP_PHASE)==0:
+        if size<64 or get(w,at+32)!=HOST_RESULT or get(w,at+40)!=1 or get(w,at+48)==0:
+            return INVALID
+        host=get(w,at+56)
+        typed=region(w,2)
+        if host!=size-64 or host!=get(w,typed+56):
+            return INVALID
+        i=0
+        while i<host:
+            if byte(w,at+64+i)!=byte(w,typed+256+i):
+                return INVALID
+            i=i+1
+        put(w,HOST_LOOKUP_PHASE,1)
+        return prepare(s,o,w,2)
+    if get(w,HOST_LOOKUP_PHASE)!=1 or size<56 or get(w,at+32)!=CONFIG_RESULT:
         return INVALID
     platform=get(w,at+40)
     target=get(w,at+48)
@@ -167,6 +184,19 @@ def prepare(s:readbuf,o:mutbuf,w:mutbuf,phase:u64) -> u32:
         return child(w,0,size+24,phase)
     if phase==2:
         host=get(w,region(w,2)+56)
+        if get(w,HOST_LOOKUP_PHASE)==0:
+            if host>MAXIMUM-24:
+                return request_grow(o,w,3,0)
+            if reserve(w,0,host+24)==0:
+                return pending_grow(o,w)
+            at=region(w,0)
+            put(w,at,CONFIG_REQUEST)
+            put(w,at+8,4)
+            put(w,at+16,host)
+            copy_range(w,w,at+24,region(w,2)+256,host)
+            return child(w,1,host+24,phase)
+        if get(w,HOST_LOOKUP_PHASE)!=1:
+            return INVALID
         if host>MAXIMUM-64:
             return request_grow(o,w,3,0)
         if reserve(w,0,host+64)==0:
