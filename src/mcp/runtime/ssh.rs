@@ -6,6 +6,7 @@ use anyhow::{anyhow, bail, Context, Result};
 use serde::de::DeserializeOwned;
 use serde::Serialize;
 use std::path::{Component, Path};
+#[cfg(any(not(unix), test))]
 use std::process::Stdio;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::OnceLock;
@@ -17,6 +18,9 @@ use super::config::HostConfig;
 
 #[path = "ssh_direct.rs"]
 mod direct;
+#[cfg(unix)]
+#[path = "ssh_handshake.rs"]
+mod handshake;
 pub use direct::Guard as DirectTransportGuard;
 
 pub fn start_direct_transport() -> Result<DirectTransportGuard> {
@@ -504,6 +508,12 @@ pub fn shell_quote(value: &str) -> String {
 }
 
 pub fn ssh_base(host: &HostConfig) -> Command {
+	let mut command = ssh_options();
+	command.arg(&host.ssh_target);
+	command
+}
+
+fn ssh_options() -> Command {
 	let mut command = Command::new("ssh");
 	command
 		.arg("-T")
@@ -514,8 +524,38 @@ pub fn ssh_base(host: &HostConfig) -> Command {
 		.arg("-o")
 		.arg("StrictHostKeyChecking=yes")
 		.arg("-o")
-		.arg("ForwardAgent=no")
-		.arg(&host.ssh_target);
+		.arg("ForwardAgent=no");
+	command
+}
+
+#[cfg(unix)]
+fn multiplex_command(socket: &Path, master: bool) -> Command {
+	let mut command = ssh_options();
+	command
+		.arg("-o")
+		.arg(if master {
+			"ControlMaster=yes"
+		} else {
+			"ControlMaster=no"
+		})
+		.arg("-S")
+		.arg(socket)
+		.arg("-o")
+		.arg("ControlPersist=no")
+		.arg("-o")
+		.arg("ForkAfterAuthentication=no")
+		.arg("-o")
+		.arg("ClearAllForwardings=yes")
+		.arg("-o")
+		.arg("PermitLocalCommand=no")
+		.arg("-o")
+		.arg("RemoteCommand=none");
+	if master {
+		command.arg("-N").arg("-n");
+	} else {
+		// An unavailable owned socket is never permission to reconnect or replay.
+		command.arg("-o").arg("ProxyCommand=/usr/bin/false");
+	}
 	command
 }
 
@@ -553,14 +593,21 @@ async fn run_capture_until(
 	stdin_data: &[u8],
 	deadline: tokio::time::Instant,
 ) -> Result<std::process::Output> {
-	let mut command = ssh_base(host);
-	command
-		.arg(remote_command)
-		.stdin(Stdio::piped())
-		.stdout(Stdio::piped())
-		.stderr(Stdio::piped())
-		.kill_on_drop(true);
-	direct::capture(&host.ssh_target, command, stdin_data, deadline).await
+	#[cfg(unix)]
+	{
+		direct::capture_ssh(host, remote_command, stdin_data, deadline).await
+	}
+	#[cfg(not(unix))]
+	{
+		let mut command = ssh_base(host);
+		command
+			.arg(remote_command)
+			.stdin(Stdio::piped())
+			.stdout(Stdio::piped())
+			.stderr(Stdio::piped())
+			.kill_on_drop(true);
+		direct::capture(&host.ssh_target, command, stdin_data, deadline).await
+	}
 }
 
 /// Consume the embedding owner's capability in the independent SSH owner,
@@ -577,11 +624,19 @@ where
 	F: FnOnce() -> Result<G> + Send + 'static,
 	G: Send + 'static,
 {
-	let mut command = ssh_base(host);
-	command.arg(remote_command);
-	capture_prepared(command, &host.ssh_target, stdin_data, deadline, enter).await
+	#[cfg(unix)]
+	{
+		direct::capture_ssh_with_entry(host, remote_command, stdin_data, deadline, enter).await
+	}
+	#[cfg(not(unix))]
+	{
+		let mut command = ssh_base(host);
+		command.arg(remote_command);
+		capture_prepared(command, &host.ssh_target, stdin_data, deadline, enter).await
+	}
 }
 
+#[cfg(any(not(unix), test))]
 async fn capture_prepared<F, G>(
 	mut command: Command,
 	target: &str,

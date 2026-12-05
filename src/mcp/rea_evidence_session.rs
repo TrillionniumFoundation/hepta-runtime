@@ -71,6 +71,13 @@ pub(super) struct CheckpointCandidate {
 	state: SessionState,
 }
 
+#[cfg_attr(
+	not(target_os = "linux"),
+	expect(
+		dead_code,
+		reason = "checkpoint state is consumed by the Linux retention owner"
+	)
+)]
 #[path = "rea_evidence_checkpoint_state.rs"]
 mod checkpoint;
 

@@ -269,6 +269,13 @@ type PendingAdmission = Pin<Box<dyn Future<Output = ServerMessage> + Send>>;
 
 enum PreparedFrame {
 	Ready(Box<ServerMessage>),
+	#[cfg_attr(
+		all(not(target_os = "linux"), not(test)),
+		expect(
+			dead_code,
+			reason = "native frame admission is constructed by the Linux owner and portable tests"
+		)
+	)]
 	Admission(PendingAdmission),
 }
 

@@ -15,6 +15,14 @@ use tokio::task::JoinSet;
 use tokio::time::{timeout_at, Instant};
 use tokio_util::sync::CancellationToken;
 
+#[cfg(unix)]
+#[path = "ssh_direct_master.rs"]
+mod master;
+
+#[cfg(target_os = "macos")]
+#[path = "ssh_guardian.rs"]
+mod guardian;
+
 const REAP: Duration = Duration::from_secs(3);
 static DIRECT: OnceLock<std::result::Result<Arc<Proxy>, String>> = OnceLock::new();
 static FROZEN: AtomicBool = AtomicBool::new(false);
@@ -74,6 +82,12 @@ struct Request {
 	cancel: Arc<Cancellation>,
 	reply: oneshot::Sender<Result<Output>>,
 	entry: Option<Entry>,
+	#[cfg(unix)]
+	master_plan: Option<master::Plan>,
+	#[cfg(unix)]
+	isolated_group: bool,
+	#[cfg(target_os = "macos")]
+	guarded_master: bool,
 }
 
 struct ChildState {
@@ -84,6 +98,10 @@ struct ChildState {
 	// The state mutex makes this owned Send guard safe to share through the
 	// child registry without requiring the host capability itself to be Sync.
 	_entry_guard: Option<Box<dyn Send>>,
+	#[cfg(unix)]
+	isolated_group: bool,
+	#[cfg(target_os = "macos")]
+	guardian: Option<guardian::Lease>,
 }
 
 struct OwnedChild {
@@ -96,6 +114,10 @@ struct OwnedChild {
 impl OwnedChild {
 	async fn wait(&self) -> Result<ExitStatus> {
 		let mut state = self.state.lock().await;
+		#[cfg(target_os = "macos")]
+		if state.guardian.is_some() {
+			bail!("a guardian wait is not an SSH command exit status");
+		}
 		if state.wait_failed {
 			bail!("direct SSH original wait is uncertain; reconciliation required");
 		}
@@ -123,6 +145,38 @@ impl OwnedChild {
 		}
 		if state.wait_failed {
 			bail!("direct SSH original wait failed; refusing an uncertain signal");
+		}
+		#[cfg(target_os = "macos")]
+		if state.guardian.is_some() {
+			return Self::stop_guardian(&mut state).await;
+		}
+		#[cfg(unix)]
+		if state.isolated_group {
+			let deadline = *state
+				.cleanup_deadline
+				.get_or_insert_with(|| Instant::now() + REAP);
+			if Instant::now() >= deadline {
+				bail!("owned SSH group original reap deadline exhausted; reconciliation required");
+			}
+			// The original unreaped leader reserves this group identity. These
+			// groups contain only this request's mux passenger or its own master.
+			let pid = state
+				.child
+				.id()
+				.context("owned SSH group leader unavailable")?;
+			let result = unsafe { libc::kill(-(pid as i32), libc::SIGKILL) };
+			let signal_error = (result != 0).then(std::io::Error::last_os_error);
+			// Darwin may reject a second group signal after the original leader
+			// has exited. Only its original wait receipt settles that outcome;
+			// a signal errno must never skip wait or release unconfirmed custody.
+			return match timeout_at(deadline, state.child.wait()).await {
+				Ok(Ok(_)) => { state.reaped = true; Ok(()) },
+				Ok(Err(error)) => {
+					state.wait_failed = true;
+					Err(error).with_context(|| format!("owned SSH group original wait failed; signal_error={signal_error:?}; reconciliation required"))
+				},
+				Err(error) => Err(error).with_context(|| format!("owned SSH group original reap incomplete; signal_error={signal_error:?}; reconciliation required")),
+			};
 		}
 		match state.child.try_wait() {
 			Ok(Some(_)) => {
@@ -161,6 +215,77 @@ impl OwnedChild {
 			}),
 		}
 	}
+
+	#[cfg(target_os = "macos")]
+	async fn stop_guardian(state: &mut ChildState) -> Result<()> {
+		use std::os::unix::process::ExitStatusExt;
+		let deadline = *state
+			.cleanup_deadline
+			.get_or_insert_with(|| Instant::now() + REAP);
+		state
+			.guardian
+			.as_mut()
+			.context("original guardian lease missing")?
+			.request_stop();
+		let mut receipt_error = None;
+		loop {
+			if receipt_error.is_none() {
+				receipt_error = state
+					.guardian
+					.as_mut()
+					.context("original guardian lease missing")?
+					.try_progress()
+					.err();
+			}
+			let waited = match state.child.try_wait() {
+				Ok(value) => value,
+				Err(error) => {
+					state.wait_failed = true;
+					return Err(error).context("original guardian wait failed; custody retained");
+				}
+			};
+			if let Some(status) = waited {
+				let lease = state
+					.guardian
+					.as_mut()
+					.context("original guardian lease missing")?;
+				if receipt_error.is_none() {
+					receipt_error = lease.try_progress().err();
+				}
+				let terminal = lease.terminal();
+				let confirmed = status.success()
+					&& receipt_error.is_none()
+					&& terminal.is_some_and(|value| {
+						value.wait_errno == 0
+							&& value.setup_errno == 0
+							&& value.guardian_pid == lease.guardian_pid()
+							&& value.actual_pid != 0
+							&& value.actual_pid == value.actual_pgid
+							&& value.reason != guardian::GUARDIAN_FAILED
+							&& (value.status.code().is_some() || value.status.signal().is_some())
+							&& matches!(value.signal_errno, 0 | libc::ESRCH | libc::EPERM)
+					});
+				if !confirmed {
+					state.wait_failed = true;
+					bail!("original guardian/SSH wait unconfirmed: guardian={status:?}, actual={terminal:?}, receipt_error={receipt_error:?}; custody retained");
+				}
+				if let Some(actual) = terminal {
+					tracing::debug!(guardian_pid = lease.guardian_pid(), actual_ssh_pid = actual.actual_pid,
+						actual_status = ?actual.status, guardian_status = ?status, signal_errno = actual.signal_errno,
+						exited_before_signal = actual.exited_before_signal, "original SSH guardian custody settled");
+				}
+				// A Darwin zombie group can reject a second signal. Its recorded
+				// errno is retained; actual SSH wait plus guardian wait settle custody.
+				state.reaped = true;
+				return Ok(());
+			}
+			if Instant::now() >= deadline {
+				bail!("original guardian reap deadline exhausted; actual SSH custody retained");
+			}
+			tokio::time::sleep_until(deadline.min(Instant::now() + Duration::from_millis(10)))
+				.await;
+		}
+	}
 }
 
 struct Core {
@@ -191,6 +316,12 @@ impl Core {
 	}
 
 	fn spawn(&self, request: &mut Request) -> Result<Arc<OwnedChild>> {
+		#[cfg(target_os = "macos")]
+		let prepared_guardian = if request.guarded_master {
+			Some(guardian::Prepared::new().context("original SSH guardian preparation failed")?)
+		} else {
+			None
+		};
 		// Acquire the only ownership registry before any child can exist. The
 		// critical section has no await or fallible pipe/identity preparation.
 		let mut children = self.children.lock().map_err(|_| {
@@ -249,10 +380,31 @@ impl Core {
 		// and immediately before physical spawn. Never run it in the caller or
 		// drop its guard on a caller timeout while this original child survives.
 		let entry_guard = request.entry.take().map(|enter| enter()).transpose()?;
+		#[cfg(unix)]
+		if request.isolated_group {
+			request.command.process_group(0);
+		}
+		#[cfg(not(target_os = "macos"))]
 		let child = request
 			.command
 			.spawn()
 			.with_context(|| format!("failed to start ssh for {}", request.target))?;
+		#[cfg(target_os = "macos")]
+		let (child, guardian) = match prepared_guardian {
+			Some(prepared) => {
+				let (child, lease) = prepared.spawn(&mut request.command).with_context(|| {
+					format!("failed to start owned SSH guardian for {}", request.target)
+				})?;
+				(child, Some(lease))
+			}
+			None => (
+				request
+					.command
+					.spawn()
+					.with_context(|| format!("failed to start ssh for {}", request.target))?,
+				None,
+			),
+		};
 		#[cfg(all(test, unix))]
 		{
 			self.hooks.spawned.fetch_add(1, Ordering::AcqRel);
@@ -268,6 +420,10 @@ impl Core {
 				wait_failed: false,
 				cleanup_deadline: None,
 				_entry_guard: entry_guard,
+				#[cfg(unix)]
+				isolated_group: request.isolated_group,
+				#[cfg(target_os = "macos")]
+				guardian,
 			}),
 			#[cfg(all(test, unix))]
 			hooks: child_hooks,
@@ -306,6 +462,13 @@ impl Core {
 	}
 
 	async fn execute(&self, mut request: Request) {
+		#[cfg(unix)]
+		let result = if request.master_plan.is_some() {
+			master::capture(self, &mut request).await
+		} else {
+			self.capture(&mut request).await
+		};
+		#[cfg(not(unix))]
 		let result = self.capture(&mut request).await;
 		let _ = request.reply.send(result);
 	}
@@ -437,6 +600,48 @@ struct JoinReceipt {
 }
 
 impl Proxy {
+	#[cfg(unix)]
+	async fn capture_ssh_owned(
+		&self,
+		host: &super::super::config::HostConfig,
+		remote_command: &str,
+		input: &[u8],
+		deadline: Instant,
+		entry: Option<Entry>,
+	) -> Result<Output> {
+		let cancel = Cancellation::new();
+		let _cancel_on_drop = CancelOnDrop(cancel.clone());
+		self.core.active(deadline, &cancel.token)?;
+		let (reply, receive) = oneshot::channel();
+		let request = Request {
+			target: host.ssh_target.clone(),
+			// Replaced only after this request's independently owned master is ready.
+			command: super::ssh_base(host),
+			input: input.to_vec(),
+			deadline,
+			cancel: cancel.clone(),
+			reply,
+			entry,
+			master_plan: Some(master::Plan {
+				host: host.clone(),
+				command: remote_command.to_owned(),
+			}),
+			isolated_group: true,
+			#[cfg(target_os = "macos")]
+			guarded_master: false,
+		};
+		self.core.active(deadline, &cancel.token)?;
+		self.sender
+			.send(request)
+			.map_err(|_| anyhow!("direct SSH owner unavailable; no command submitted"))?;
+		let output = timeout_at(deadline, receive)
+			.await
+			.context("original SSH deadline expired; original owner retains cleanup; no retry")?
+			.context("direct SSH owner failed; outcome unconfirmed; no retry")??;
+		self.core.active(deadline, &cancel.token)?;
+		Ok(output)
+	}
+
 	fn start() -> Result<Arc<Self>> {
 		let (sender, receiver) = mpsc::unbounded_channel();
 		let core = Arc::new(Core {
@@ -500,6 +705,7 @@ impl Proxy {
 		Ok(proxy)
 	}
 
+	#[cfg(any(not(unix), test))]
 	async fn capture(
 		&self,
 		target: &str,
@@ -511,6 +717,7 @@ impl Proxy {
 			.await
 	}
 
+	#[cfg(any(not(unix), test))]
 	async fn capture_with_entry<F, G>(
 		&self,
 		target: &str,
@@ -529,6 +736,7 @@ impl Proxy {
 			.await
 	}
 
+	#[cfg(any(not(unix), test))]
 	async fn capture_owned(
 		&self,
 		target: &str,
@@ -549,6 +757,12 @@ impl Proxy {
 			cancel: cancel.clone(),
 			reply,
 			entry,
+			#[cfg(unix)]
+			master_plan: None,
+			#[cfg(unix)]
+			isolated_group: false,
+			#[cfg(target_os = "macos")]
+			guarded_master: false,
 		};
 		self.core.active(deadline, &cancel.token)?;
 		self.sender
@@ -662,6 +876,7 @@ pub(super) fn freeze() {
 	}
 }
 
+#[cfg(not(unix))]
 pub(super) async fn capture(
 	target: &str,
 	command: Command,
@@ -671,6 +886,7 @@ pub(super) async fn capture(
 	shared()?.capture(target, command, input, deadline).await
 }
 
+#[cfg(any(not(unix), test))]
 pub(super) async fn capture_with_entry<F, G>(
 	target: &str,
 	command: Command,
@@ -684,6 +900,36 @@ where
 {
 	shared()?
 		.capture_with_entry(target, command, input, deadline, enter)
+		.await
+}
+
+#[cfg(unix)]
+pub(super) async fn capture_ssh(
+	host: &super::super::config::HostConfig,
+	remote_command: &str,
+	input: &[u8],
+	deadline: Instant,
+) -> Result<Output> {
+	shared()?
+		.capture_ssh_owned(host, remote_command, input, deadline, None)
+		.await
+}
+
+#[cfg(unix)]
+pub(super) async fn capture_ssh_with_entry<F, G>(
+	host: &super::super::config::HostConfig,
+	remote_command: &str,
+	input: &[u8],
+	deadline: Instant,
+	enter: F,
+) -> Result<Output>
+where
+	F: FnOnce() -> Result<G> + Send + 'static,
+	G: Send + 'static,
+{
+	let entry: Entry = Box::new(move || enter().map(|guard| Box::new(guard) as Box<dyn Send>));
+	shared()?
+		.capture_ssh_owned(host, remote_command, input, deadline, Some(entry))
 		.await
 }
 

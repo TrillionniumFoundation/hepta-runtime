@@ -284,6 +284,13 @@ async fn run_forward(
 	.context("guarded forward deadline expired")?
 }
 
+#[cfg_attr(
+	not(target_os = "linux"),
+	expect(
+		dead_code,
+		reason = "the journal-backed evaluation pipeline is invoked only on Linux"
+	)
+)]
 pub(super) async fn evaluate_with_roots(
 	params: GuardedPatchParams,
 	roots: &[PathBuf],

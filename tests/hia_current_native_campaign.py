@@ -69,6 +69,15 @@ def candidate(document):
     return selected
 
 
+def tool_contract_sha256(tools):
+    # Match deploy/mcp_tool_contract.make_contract: this domain includes fixed
+    # titles and sorted complete tool definitions, not the source catalog file.
+    encoded = json.dumps(sorted(tools, key=lambda row: row["name"]),
+                         ensure_ascii=False, sort_keys=True, separators=(",", ":"),
+                         allow_nan=False).encode("utf-8")
+    return hashlib.sha256(encoded).hexdigest()
+
+
 def catalogs(selected, native_raw, runtime_raw, deploy_raw):
     require(native_raw == runtime_raw and pin(native_raw)["sha256"] == selected["catalog_sha256"],
             "current Runtime and Hepta catalog bytes must match the frozen digest")
@@ -86,13 +95,16 @@ def catalogs(selected, native_raw, runtime_raw, deploy_raw):
     native_by_name = {row["name"]: row for row in tools}
     deployed_by_name = {row["name"]: {key: value for key, value in row.items() if key != "title"}
                         for row in deployed}
+    expected_tools = [{**row, "title": row["name"].replace("_", " ").upper()} for row in tools]
+    contract_sha256 = tool_contract_sha256(expected_tools)
     require(deploy.get("schema") == "hepta-native-tool-contract-v1"
             and type(deploy.get("tool_count")) is int and deploy["tool_count"] == 11
-            and deploy.get("catalog_sha256") == selected["catalog_sha256"]
+            and deploy.get("catalog_sha256") == contract_sha256
+            and tool_contract_sha256(deployed) == contract_sha256
             and deployed_by_name == native_by_name,
             "deployment contract differs from the complete catalog")
     return {"native": pin(native_raw), "runtime": pin(runtime_raw), "deployment": pin(deploy_raw),
-            "tools": sorted(HIA_TOOLS)}
+            "contract_catalog_sha256": contract_sha256, "tools": sorted(HIA_TOOLS)}
 
 
 def acceptance_parent(parent, sources, catalog_sha256):

@@ -14,6 +14,7 @@ mod entry_tests;
 
 #[derive(Default)]
 pub(super) struct Hooks {
+	pub master_roots: Mutex<Vec<Arc<OwnedChild>>>,
 	pub spawned: AtomicU64,
 	pub last_spawned_pid: AtomicU64,
 	pub after_commit: Mutex<Option<Arc<Gate>>>,
@@ -281,6 +282,10 @@ async fn queued_request(
 			cancel: cancel.clone(),
 			reply,
 			entry: None,
+			master_plan: None,
+			isolated_group: false,
+			#[cfg(target_os = "macos")]
+			guarded_master: false,
 		},
 		cancel,
 		receive,
