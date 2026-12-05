@@ -1,0 +1,21 @@
+Traceback (most recent call last):
+  File "<frozen runpy>", line 198, in _run_module_as_main
+  File "<frozen runpy>", line 88, in _run_code
+  File "/home/qian-qi/HeptaRuntimeTasks/hia-f25-core-package-a0c846c577cc-v1/frozen-source/tools/build_hia_core_edit.py", line 457, in <module>
+    main()
+    ~~~~^^
+  File "/home/qian-qi/HeptaRuntimeTasks/hia-f25-core-package-a0c846c577cc-v1/frozen-source/tools/build_hia_core_edit.py", line 452, in main
+    print(build(args.output.resolve(), args.compiler.resolve(), args.cold_report.resolve(),
+          ~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                release_only=args.release_only))
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/qian-qi/HeptaRuntimeTasks/hia-f25-core-package-a0c846c577cc-v1/frozen-source/tools/build_hia_core_edit.py", line 384, in build
+    products = core_static.build_products(native_tools, admitted, compressor=compressor, release_only=release_only)
+  File "/home/qian-qi/HeptaRuntimeTasks/hia-f25-core-package-a0c846c577cc-v1/frozen-source/tools/build_hia_core_static.py", line 306, in build_products
+    binary, details = product(tools, admitted, codec, kind, inputs, sources, images, suffix, sections)
+                      ~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/qian-qi/HeptaRuntimeTasks/hia-f25-core-package-a0c846c577cc-v1/frozen-source/tools/build_hia_core_static.py", line 228, in product
+    output = call(packer, 'build', wire)
+  File "/home/qian-qi/HeptaRuntimeTasks/hia-f25-core-package-a0c846c577cc-v1/frozen-source/tools/build_hia_core_static.py", line 26, in call
+    raise ValueError(f'native Core application {operation} failed ({result.returncode})')
+ValueError: native Core application build failed (18)

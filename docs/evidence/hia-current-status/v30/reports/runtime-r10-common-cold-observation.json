@@ -1,0 +1,102 @@
+{
+  "argv": [
+    "/home/runner/work/_temp/hia-common-toolchain/hia-cold",
+    "--source",
+    "/home/runner/work/_temp/hia-common-bootstrap/source",
+    "--output",
+    "/home/runner/work/_temp/hia-common-cold",
+    "--toolchain",
+    "/home/runner/work/_temp/hia-common-toolchain",
+    "--bundle",
+    "/home/runner/work/_temp/hia-common-toolchain/cold-bundle.hiadat"
+  ],
+  "elapsed_ns": 196049892942,
+  "entry": {
+    "bytes": 490831,
+    "sha256": "3dcca3fd77d6e24bb6ade82779abbf92f3ca06c0697917776d80f0c296099ba9"
+  },
+  "environment": {
+    "LANG": "C",
+    "LC_ALL": "C",
+    "PATH": "",
+    "TZ": "UTC"
+  },
+  "error": {
+    "message": "native entry returned failure",
+    "type": "RuntimeError"
+  },
+  "observed_entry_process_terminal": true,
+  "observer": {
+    "bytes": 23312,
+    "sha256": "6d532267eac71250f39aca6b6fb81ced8a7f4d2684d0afd253389f42d57f1382"
+  },
+  "observer_cancellation_signals": [],
+  "observer_cleanup": {
+    "budget_nanoseconds": "3000000000",
+    "complete": true,
+    "deadline_monotonic_ns": "799807721992",
+    "elapsed_nanoseconds": "109850",
+    "ended_monotonic_ns": "796807831842",
+    "error": null,
+    "leader_reaped": true,
+    "owned_group_absent": true,
+    "signal_requests": [
+      {
+        "monotonic_ns": "796807756737",
+        "signal": "SIGTERM"
+      },
+      {
+        "monotonic_ns": "796807772866",
+        "signal": "SIGKILL"
+      }
+    ],
+    "started_monotonic_ns": "796807721992",
+    "waitable_child_ownership": true
+  },
+  "observer_termination_requests": [
+    "SIGTERM",
+    "SIGKILL"
+  ],
+  "observer_timeout": false,
+  "observer_timeout_seconds": 360,
+  "pid": 23144,
+  "result_path": "/home/runner/work/_temp/hia-common-cold/final-cold.json",
+  "returncode": 1,
+  "schema": "hepta.runtime.native-execution-observation.v1",
+  "source_commit": "cba82f3bfc9b9ca849d48227d4fcc38dedc5f113",
+  "stage": "cold",
+  "status": "HOLD",
+  "stderr": {
+    "bytes": 0,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "stdout": {
+    "bytes": 0,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "trace_argv": [
+    "/usr/bin/strace",
+    "-D",
+    "-f",
+    "--seccomp-bpf",
+    "-e",
+    "trace=execve,execveat",
+    "-o",
+    "/home/runner/work/_temp/hia-common-stage/cold-execution/execution.trace",
+    "--",
+    "/home/runner/work/_temp/hia-common-toolchain/hia-cold",
+    "--source",
+    "/home/runner/work/_temp/hia-common-bootstrap/source",
+    "--output",
+    "/home/runner/work/_temp/hia-common-cold",
+    "--toolchain",
+    "/home/runner/work/_temp/hia-common-toolchain",
+    "--bundle",
+    "/home/runner/work/_temp/hia-common-toolchain/cold-bundle.hiadat"
+  ],
+  "trace_raw": {
+    "bytes": 9085920,
+    "sha256": "0415dc9145f153e3bc4c69608479a6475d9188de30e1f8a8d41a26a83745e59a"
+  },
+  "whole_stack_native": false
+}

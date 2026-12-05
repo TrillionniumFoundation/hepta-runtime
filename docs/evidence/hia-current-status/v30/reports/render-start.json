@@ -1,0 +1,35 @@
+{
+  "audit_recorded": true,
+  "job": {
+    "args": [
+      "-I",
+      "-B",
+      "-c",
+      "import hashlib,json,os,pathlib\np=json.load(__import__(\"sys\").stdin);raw=p[\"controller\"].encode()\nassert hashlib.sha1(b\"blob \"+str(len(raw)).encode()+b\"\\0\"+raw).hexdigest()==p[\"controller_git_blob\"]\nroot=pathlib.Path(\"/home/alex/HeptaRuntimeTasks/hia-current-status-v30-render-a0c846c577cc-v1\")\nassert root.parent.resolve(strict=True)==root.parent\nassert not root.exists() and not root.is_symlink()\nroot.mkdir(mode=0o700)\nwith (root/\"controller.py\").open(\"xb\") as f:\n assert f.write(raw)==len(raw);f.flush();os.fsync(f.fileno())\nscope={\"__file__\":str(root/\"controller.py\"),\"__name__\":\"hia_status_v30_render\"}\nexec(compile(raw,str(root/\"controller.py\"),\"exec\",dont_inherit=True,optimize=0),scope)\nraise SystemExit(scope[\"main\"](p))\n"
+    ],
+    "created_unix_ms": 1796429222705,
+    "cwd": "/home/alex/HeptaRuntimeTasks",
+    "env_keys": [],
+    "executable": "/usr/bin/python3",
+    "execution_mode": "operator",
+    "host": "pocket4",
+    "id": "1a243869331-e37d-c3ff",
+    "idempotency_key": "hia-current-status-v30-render-a0c846c577cc-v1",
+    "launch_error": null,
+    "launch_state": "launched",
+    "remote_job_dir": "/home/alex/.local/state/hepta-runtime-mac-worker/jobs/1a243869331-e37d-c3ff",
+    "request_digest": "5968ab367b74e75dce91c1a5d516cb88ba84dc3810dc95dfe86bf4ed7aa03d51",
+    "request_fingerprint": 6442587517441337181,
+    "ssh_target": "hepta-pocket4",
+    "system_jobctl": false,
+    "unit": "hepta-runtime-job-1a243869331-e37d-c3ff"
+  },
+  "launch": {
+    "backend": "systemd",
+    "launcher_pid": null,
+    "ok": true,
+    "unit": "hepta-runtime-job-1a243869331-e37d-c3ff"
+  },
+  "local_record_pending": false,
+  "reused": false
+}
