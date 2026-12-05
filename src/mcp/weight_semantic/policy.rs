@@ -10,9 +10,17 @@
 
 use super::policy_interval::Band;
 use super::policy_normalized::NormalizedLaw;
+use super::policy_reference::ReferenceLaw;
 use super::terminal_permutation::{self as permutation, NonNegativeDeltaBand, PermutationDecision};
 use super::*;
 use serde_json::{json, Value};
+
+#[path = "policy_reference_replay.rs"]
+mod reference_replay;
+pub use reference_replay::compare_reference;
+use reference_replay::reference_graph_sha256;
+#[cfg(test)]
+pub use reference_replay::replay_reference_network;
 
 pub const PROFILE: &str = "hepta.joint-renewal.full-policy-delta-guard.v1";
 pub const NORMALIZED_PROFILE: &str = "hepta.joint-renewal.normalized-policy-delta-guard.v1";
@@ -167,9 +175,18 @@ fn nodes(
 	deadline: Instant,
 	remaining: usize,
 	normalized_requested: bool,
+	reference: Option<&ReferenceLaw>,
 	retention: AuditRetention,
-) -> Result<(Vec<Node>, Option<NormalizedLaw>)> {
+) -> Result<(Vec<Node>, Option<Value>)> {
 	let mut engine = Engine::new(program.model.clone(), public.clone(), deadline)?;
+	ensure!(
+		reference.is_none()
+			|| (normalized_requested && matches!(program.candidate, Candidate::Network(_))),
+		"fixed reference admits network policies only, without a same-law permutation proof"
+	);
+	let mut environment = reference
+		.map(|law| law.environment(public.clone(), deadline))
+		.transpose()?;
 	let mut proposed = match &program.candidate {
 		Candidate::Network(candidate) => Evaluator::Network(Box::new(Engine::new(
 			(**candidate).clone(),
@@ -186,7 +203,9 @@ fn nodes(
 		}
 	};
 	b49::numerical_admission(&engine.model)?;
-	let normalized = if normalized_requested {
+	let normalized = if let Some(environment) = &environment {
+		Some(environment.normalized())
+	} else if normalized_requested {
 		Some(NormalizedLaw::new(&engine.model)?)
 	} else {
 		None
@@ -209,7 +228,10 @@ fn nodes(
 			if !mask[action] {
 				continue;
 			}
-			let outcomes = b49::outcomes(&mut engine, &state, action)?;
+			let outcomes = match &mut environment {
+				Some(environment) => environment.outcomes(&state, action)?,
+				None => b49::outcomes(&mut engine, &state, action)?,
+			};
 			let probabilities = match normalized {
 				Some(law) => law.branches(&engine.public, &state, action, &outcomes)?,
 				None => outcomes
@@ -305,8 +327,12 @@ fn nodes(
 			),
 		};
 		let endpoint = before.bank[7];
+		let evaluated_endpoint = match &mut environment {
+			Some(environment) => environment.endpoint(&state)?,
+			None => endpoint,
+		};
 		let endpoint_band = match normalized {
-			Some(law) => law.endpoint(&engine.public, &state, endpoint)?,
+			Some(law) => law.endpoint(&engine.public, &state, evaluated_endpoint)?,
 			None => Band::checked(
 				(endpoint - b49::POSTERIOR_ERROR).next_down(),
 				(endpoint + b49::POSTERIOR_ERROR).next_up(),
@@ -354,7 +380,11 @@ fn nodes(
 			permutation_audit,
 		});
 	}
-	Ok((result, normalized))
+	let law_report = match environment {
+		Some(environment) => Some(environment.report()),
+		None => normalized.map(NormalizedLaw::report),
+	};
+	Ok((result, law_report))
 }
 
 fn words(values: &[f64]) -> String {
@@ -450,6 +480,7 @@ fn compare_world(
 	deadline: Instant,
 	remaining: usize,
 	normalized_requested: bool,
+	reference: Option<&ReferenceLaw>,
 ) -> Result<Value> {
 	ensure!(
 		public_json.len() <= 16 * 1024 && sha(public_json.as_bytes()) == pin,
@@ -463,6 +494,7 @@ fn compare_world(
 		deadline,
 		remaining,
 		normalized_requested,
+		reference,
 		AuditRetention::Omit,
 	)?;
 	let n = nodes.len();
@@ -614,7 +646,12 @@ fn compare_world(
 		}
 	}
 	if let Some(law) = normalized {
-		result["evaluated_law"] = law.report();
+		result["evaluated_law"] = law;
+	}
+	if reference.is_some() {
+		ReferenceLaw::label(&mut result);
+		result["environment_graph_sha256"] = json!(reference_graph_sha256(&nodes)?);
+		result["same_law_permutation_proof_used"] = json!(false);
 	}
 	Ok(result)
 }
@@ -626,6 +663,7 @@ fn compare_law(
 	minimum_gain: f64,
 	deadline: Instant,
 	normalized_requested: bool,
+	reference: Option<&ReferenceLaw>,
 ) -> Result<Value> {
 	ensure!(
 		!worlds.is_empty() && worlds.len() <= 128,
@@ -651,12 +689,13 @@ fn compare_law(
 			deadline,
 			b49::MAX_TOTAL_STATES - checked,
 			normalized_requested,
+			reference,
 		)?;
 		checked += result["states_enumerated"]
 			.as_u64()
 			.context("internal state count")? as usize;
 		let accepted = result["accepted"] == true;
-		if accepted {
+		if accepted || reference.is_some() {
 			sum = sum.add(Band::checked(
 				result["root_gross_gain"]["lo"]
 					.as_f64()
@@ -667,7 +706,7 @@ fn compare_law(
 			)?)?;
 		}
 		rows.push(result);
-		if !accepted {
+		if !accepted && reference.is_none() {
 			let mut result = json!({"accepted":false,"verdict":"POLICY_VALUE_NOT_QUALIFIED",
                 "worlds_requested":worlds.len(),"worlds_checked":rows.len(),"states_enumerated":checked,
                 "complete_requested_cohort_evaluated":rows.len()==worlds.len(),
@@ -678,11 +717,12 @@ fn compare_law(
 	}
 	let mean = sum.divide(worlds.len() as f64)?;
 	let net = mean.sub(Band::point(edit_cost))?;
-	let accepted = net.lo > minimum_gain;
-	let mut result = json!({"accepted":accepted,"verdict":if accepted {"FIXED_COHORT_POLICY_VALUE_GAIN_QUALIFIED"} else {"NO_STRICT_VALUE_GAIN"},
+	let all_state = rows.iter().all(|row| row["accepted"] == true);
+	let accepted = all_state && net.lo > minimum_gain;
+	let mut result = json!({"accepted":accepted,"verdict":if !all_state {"POLICY_VALUE_NOT_QUALIFIED"} else if accepted {"FIXED_COHORT_POLICY_VALUE_GAIN_QUALIFIED"} else {"NO_STRICT_VALUE_GAIN"},
 		"worlds_requested":worlds.len(),"worlds_checked":rows.len(),"states_enumerated":checked,
 		"complete_requested_cohort_evaluated":true,"full_requested_cohort_qualified":accepted,
-		"all_state_gross_noninferiority":true,"uniform_cohort_mean_gross_gain":mean,
+		"all_state_gross_noninferiority":all_state,"uniform_cohort_mean_gross_gain":mean,
 		"declared_edit_cost":edit_cost,"uniform_cohort_mean_net_gain":net,"minimum_net_gain":minimum_gain,
 		"cost_independently_calibrated":false,"posterior_absolute_error_bound":b49::POSTERIOR_ERROR,
 		"branch_law":"exact represented native raw nonnegative branch weights; no renormalization",
@@ -692,6 +732,10 @@ fn compare_law(
 		"proof":"coupled full-policy Delta intersected with independent candidate-minus-baseline value bands",
 		"external_environment_authenticated":false,"market_noninferiority":false,"worlds":rows});
 	label_law(&mut result, normalized_requested);
+	if reference.is_some() {
+		ReferenceLaw::label(&mut result);
+		result["same_law_permutation_proof_used"] = json!(false);
+	}
 	if matches!(program.candidate, Candidate::TerminalPermutation) {
 		result["proof"] = json!("closed nonnegative terminal-word permutation Delta intersected with independent normalized candidate-minus-baseline bands");
 		result["policy_feature_law"] = json!("one unchanged native raw-table encoder; exact terminal score-word permutation using same-state normalized endpoint enclosure");
@@ -724,7 +768,15 @@ pub fn compare(
 	minimum_gain: f64,
 	deadline: Instant,
 ) -> Result<Value> {
-	compare_law(program, worlds, edit_cost, minimum_gain, deadline, false)
+	compare_law(
+		program,
+		worlds,
+		edit_cost,
+		minimum_gain,
+		deadline,
+		false,
+		None,
+	)
 }
 
 pub fn compare_normalized(
@@ -734,7 +786,15 @@ pub fn compare_normalized(
 	minimum_gain: f64,
 	deadline: Instant,
 ) -> Result<Value> {
-	compare_law(program, worlds, edit_cost, minimum_gain, deadline, true)
+	compare_law(
+		program,
+		worlds,
+		edit_cost,
+		minimum_gain,
+		deadline,
+		true,
+		None,
+	)
 }
 
 /// Qualification reader. Inputs remain source checkpoints and public schedules;
@@ -760,6 +820,7 @@ pub fn replay_gauge(
 		deadline,
 		b49::MAX_WORLD_STATES,
 		true,
+		None,
 		AuditRetention::Retain,
 	)?;
 	nodes
@@ -790,6 +851,7 @@ pub fn replay_terminal_permutation(
 		deadline,
 		b49::MAX_WORLD_STATES,
 		true,
+		None,
 		AuditRetention::Retain,
 	)?;
 	nodes
