@@ -1,0 +1,72 @@
+{
+  "actual_qualified": false,
+  "author": {
+    "bytes": 3210,
+    "sha256": "7ca5b64a7b7a0c9548d783c794b86bc139999731973fb07f054a423c05595b53"
+  },
+  "edits": [
+    [
+      "    cmp rax, 41\n    ja ja_invoke_bad\n",
+      "    cmp rax, 44\n    ja ja_invoke_bad\n"
+    ],
+    [
+      "    .long pc_fd_effect - ja_effect_table\n",
+      "    .long pc_fd_effect - ja_effect_table\n    .long ja_invoke_bad - ja_effect_table /* reserved effect42 */\n    .long lm_mapping_effect - ja_effect_table\n    .long lm_reader_effect - ja_effect_table\n"
+    ],
+    [
+      "    call ba_cleanup_children\n    test rbp,rbp\n    cmovz rbp,rax\n",
+      "    call ba_cleanup_children\n    test rbp,rbp\n    cmovz rbp,rax\n    call lm_cleanup_mappings\n    test rbp,rbp\n    cmovz rbp,rax\n"
+    ],
+    [
+      "    mov r13d, 14\nja_destroy_pair:",
+      "    mov r13d, 15\nja_destroy_pair:"
+    ],
+    [
+      "    .quad BA_REQUEST, BA_RESULT, BA_PURE_WORK\n",
+      "    .quad BA_REQUEST, BA_RESULT, BA_PURE_WORK\n    .quad LM_WORK\n"
+    ]
+  ],
+  "extra": {
+    "bytes": 7524,
+    "sha256": "89fe9761109201722b6465a7e0de297ce59a733936ac2a821ae014333ed2a4cc"
+  },
+  "factory": {
+    "bytes": 256,
+    "fixed_roles": {
+      "13": 208,
+      "14": 216,
+      "15": 224,
+      "16": 232,
+      "17": 240,
+      "18": 248
+    },
+    "magic": "HLOMVC01",
+    "version": 1,
+    "whole_retained_prefix_bytes": 208
+  },
+  "failed_munmap_retains_owned_mapping_or_cell": true,
+  "map_only_PROT_READ_MAP_PRIVATE": true,
+  "mapping_context": {
+    "head": 13200,
+    "next_token": 13208,
+    "reader_entry": 13040,
+    "reader_work_pair": 13216,
+    "scope": 13232
+  },
+  "mapping_effect": 43,
+  "mapping_release_retry_policy_in_HIA": true,
+  "no_new_semantic_file_size_or_mapping_count_limit": true,
+  "old_constructor_and_role_domains_unchanged": true,
+  "reader_effect": 44,
+  "reserved_refused_effect": 42,
+  "retained_complete_carrier": {
+    "bytes": 84353,
+    "sha256": "e597f8c629dc1937b05bfab6bfabb037d085c321c556b19ade5b3095693f8c67"
+  },
+  "schema": "hepta.runtime.host-locale-mapping.carrier.v1",
+  "source": {
+    "bytes": 92171,
+    "sha256": "03fd0bc1017d33e5e294f47cebb5d1c405c240ffd5e8f798f3833d39768fd556"
+  },
+  "whole_predecessor_inverse_exact": true
+}

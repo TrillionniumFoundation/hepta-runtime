@@ -1,0 +1,30 @@
+def entry(s:readbuf,o:mutbuf,w:mutbuf) -> u32:
+    if length(s)<8:
+        return retained_projection(s,o,w)
+    if read64(s,0)!=KEY_REQUEST:
+        return retained_projection(s,o,w)
+    result=wide(key_projection(s,o,w))
+    if result<128 or result>=FIRST_ERROR:
+        return result
+    if get(o,0)!=PROJECT_RESULT:
+        return result
+    admitted=0
+    if read64(s,24)==1:
+        key=project_field(s,w,KEY_FIELD,7,True)
+        if project_present(w,key)!=0 and project_string_size(s,w,key)<=256:
+            admitted=choose(key_blank(s,w,key),0,1)
+    put(o,0,KEY_RESULT)
+    put(o,64,admitted)
+    return result
+
+def key_blank(s:readbuf,w:mutbuf,identifier:u64) -> bool:
+    item=node(w,identifier)
+    at=get(w,item+8)+1
+    end=get(w,item+16)-1
+    while at<end:
+        at=decoded(s,w,at,end)
+        value=get(w,P+72)
+        space=(value>=9 and value<=13) or value==32 or value==133 or value==160 or value==5760 or (value>=8192 and value<=8202) or value==8232 or value==8233 or value==8239 or value==8287 or value==12288
+        if space==False:
+            return False
+    return True

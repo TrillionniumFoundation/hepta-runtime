@@ -1,0 +1,71 @@
+# The read buffer is a bounded view of one owned read-only file mapping.
+# A mechanical caller copies the HIA-produced control into private workspace.
+def entry(s:readbuf,o:mutbuf,w:mutbuf) -> u32:
+    if length(w)<4160:
+        return SHORT
+    control=get(w,4088)
+    if control<64 or control>length(w)-4096:
+        return INVALID
+    if get(w,4096)!=REQUEST or get(w,4104)!=1:
+        return INVALID
+    kind=get(w,4112)
+    at=get(w,4120)
+    amount=get(w,4128)
+    n=get(w,4136)
+    if kind>2 or n!=control-64 or get(w,4144)!=0 or get(w,4152)!=0:
+        return INVALID
+    if at>length(s) or amount>length(s)-at:
+        return INVALID
+    if kind!=2 and n!=0:
+        return INVALID
+    i=0
+    while i<n:
+        if byte(w,4160+i)==0:
+            return INVALID
+        i=i+1
+    if length(o)<64:
+        return SHORT
+    if kind==0:
+        if amount>length(o)-64:
+            return SHORT
+        mapped_header(o,0,amount,at,amount,0)
+        copy_range(o,s,64,at,amount)
+        return 64
+    if kind==2:
+        if length(w)<4163 or n>(length(w)-4163)//2:
+            return SHORT
+        put(w,80,4160+n)
+    i=16
+    while i<80:
+        put(w,i,0)
+        i=i+8
+    if kind==1:
+        status=ctype(s,w,at,amount)
+    else:
+        status=mapped_archive(s,w,4160,n,at,amount)
+    payload=choose(status==0,get(w,40),0)
+    if payload>length(o)-64:
+        return SHORT
+    mapped_header(o,status,payload,choose(status==0,get(w,64),0),choose(status==0,get(w,72),0),choose(status==0,get(w,48),0))
+    if status==0:
+        copy_range(o,s,64,get(w,32),payload)
+    return 64
+
+def mapped_header(o:mutbuf,status:u64,size:u64,offset:u64,extent:u64,maximum:u64) -> u64:
+    put(o,0,RESPONSE)
+    put(o,8,status)
+    put(o,16,size)
+    put(o,24,offset)
+    put(o,32,extent)
+    put(o,40,maximum)
+    put(o,48,0)
+    put(o,56,0)
+    return 0
+
+
+def mapped_copy(w:mutbuf,destination:u64,source:u64,n:u64) -> u64:
+    i=0
+    while i<n:
+        store(w,destination+i,byte(w,source+i))
+        i=i+1
+    return 0

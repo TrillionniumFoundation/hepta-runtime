@@ -1,0 +1,50 @@
+{
+  "actual_qualified": false,
+  "all_close_retry_error_time_and_format_policy_in_HIA": true,
+  "author": {
+    "bytes": 3416,
+    "sha256": "eff9f7f1c68276f6c9e44996eccb4a79f8843a2a4a21467bc42de74426ee49ab"
+  },
+  "child_raw_effect": 41,
+  "edits": [
+    [
+      "    cmp rax, 40\n    ja ja_invoke_bad\n",
+      "    cmp rax, 41\n    ja ja_invoke_bad\n"
+    ],
+    [
+      "    .long pt_clock_nanosleep - ja_effect_table\n",
+      "    .long pt_clock_nanosleep - ja_effect_table\n    .long pc_fd_effect - ja_effect_table\n"
+    ],
+    [
+      "    mov rcx, 0x3130535243424f48 /* HOBCRS01 */\n    cmp [rdx], rcx\n    je ca_command_result\n",
+      "    mov rcx, 0x3130535243504f48 /* HOPCRS01 */\n    cmp [rdx], rcx\n    je pc_command_result\n    mov rcx, 0x3130535243424f48 /* HOBCRS01 */\n    cmp [rdx], rcx\n    je ca_command_result\n"
+    ],
+    [
+      "    mov rcx,0x3130535243424f48 /* HOBCRS01 */\n    cmp [rdx],rcx\n    jne ja_invoke_bad\n    mov rax,[rdx + 48]\n",
+      "    mov rcx,0x3130535243424f48 /* HOBCRS01 */\n    cmp [rdx],rcx\n    je pc_bundle_command_extent\n    mov rcx,0x3130535243504f48 /* HOPCRS01 */\n    cmp [rdx],rcx\n    jne ja_invoke_bad\npc_bundle_command_extent:\n    mov rax,[rdx + 48]\n"
+    ],
+    [
+      "    mov rax,0x3130505243424f48 /* HOBCRP01: packed raw buffers */\n    mov [rdx],rax\n",
+      "    mov rax,0x3130505243424f48 /* HOBCRP01: packed raw buffers */\n    mov rcx,0x3130535243504f48 /* HOPCRS01 */\n    cmp [r13],rcx\n    jne pc_bundle_command_packed\n    mov rax,0x3130505243504f48 /* HOPCRP01 */\npc_bundle_command_packed:\n    mov [rdx],rax\n"
+    ]
+  ],
+  "extra": {
+    "bytes": 4958,
+    "sha256": "958ae384d1c288d701e7c12c0ed4102725e47aa0fb8044c23f153b3519f7a550"
+  },
+  "old_descriptor_domains_and_all_old_result_admission_unchanged": true,
+  "packed_response": "HOPCRP01/128",
+  "raw_FD_effect_requires_actual_child_and_HOPCRQ01": true,
+  "request": "HOPCRQ01/128",
+  "response": "HOPCRS01/128",
+  "retained_complete_carrier": {
+    "bytes": 78917,
+    "sha256": "f3b778d7c70e3ff04b5bdb6761f33ef3cea2982fa082dcd711bfce4f594ea750"
+  },
+  "schema": "hepta.runtime.host-python-capture.carrier.v1",
+  "source": {
+    "bytes": 84353,
+    "sha256": "e597f8c629dc1937b05bfab6bfabb037d085c321c556b19ade5b3095693f8c67"
+  },
+  "whole_predecessor_inverse_exact": true
+}

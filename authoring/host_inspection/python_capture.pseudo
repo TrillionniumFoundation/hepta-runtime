@@ -1,0 +1,546 @@
+def entry(s:readbuf,o:mutbuf,w:mutbuf) -> u32:
+    if length(s)<128 or length(w)<8192 or length(o)<128:
+        return INVALID
+    if load(s,0)!=REQUEST or load(s,8)!=1:
+        return INVALID
+    if get(w,0)==0 or (get(w,0)==WORK and get(w,8)==99):
+        result=initialize(s,w)
+        if result!=AGAIN:
+            return result
+    if get(w,0)!=WORK or get(w,INLEN)!=length(s):
+        return INVALID
+    while True:
+        phase=get(w,8)
+        if phase>=200 and phase<240:
+            result=child(w)
+        elif phase<20:
+            result=prepare(w)
+        elif phase<40:
+            result=child(w)
+        elif phase<60:
+            result=parent(w)
+        elif phase<80:
+            result=capture(w)
+        elif phase<90:
+            result=reap(w)
+        else:
+            result=finish(o,w)
+        if result!=AGAIN:
+            return result
+    return INVALID
+
+def initialize(s:readbuf,w:mutbuf) -> u64:
+    timeout=load(s,64)
+    mode=load(s,72)
+    if timeout==0 or timeout>MAX_HELPER_TIMEOUT or mode>2:
+        return INVALID
+    result=initialize_legacy(s,w)
+    if result!=AGAIN:
+        return result
+    at=66208
+    while at<66480:
+        put(w,at,0)
+        at=at+8
+    put(w,FD_CLOEXEC_STATE,choose(mode==0,1,choose(mode==1,MAX,0)))
+    return AGAIN
+
+def failure(w:mutbuf,status:u64,error:u64) -> u64:
+    if status<1 or status>3 or error==0 or error>4095:
+        return INVALID
+    if get(w,ORIGIN_PHASE)==0:
+        put(w,ORIGIN_PHASE,get(w,8))
+        put(w,ORIGIN_OPERATION,get(w,272))
+        put(w,ORIGIN_FILENAME,0)
+    put(w,STATUS,status)
+    put(w,ERRNO,error)
+    put(w,8,90)
+    return AGAIN
+
+def child_error(w:mutbuf,error:u64) -> u64:
+    if error==0 or error>4095:
+        return INVALID
+    phase=get(w,8)
+    filename=choose(phase==28 or phase==29,1,0)
+    operation=choose(filename==1,29,get(w,272))
+    if phase>255 or operation>255:
+        return INVALID
+    put(w,ORIGIN_PHASE,phase)
+    put(w,ORIGIN_OPERATION,operation)
+    put(w,ORIGIN_FILENAME,filename)
+    put(w,ERRNO,error)
+    put(w,ERRORBUF,error+phase*4096+operation*1048576+filename*268435456)
+    put(w,EXECGOT,0)
+    put(w,8,35)
+    return AGAIN
+
+def child(w:mutbuf) -> u64:
+    phase=get(w,8)
+    if phase==20:
+        return close_next(w,OUTR,201)
+    if phase>=201 and phase<=204:
+        if acknowledged(w,11)==False:
+            return INVALID
+        if get(w,336)!=0:
+            return child_error(w,get(w,336))
+        if get(w,328)!=0:
+            return INVALID
+        if phase==201:
+            return close_next(w,ERRR,202)
+        if phase==202:
+            return close_next(w,EXECR,203)
+        if phase==203 and get(w,INW)!=0:
+            return close_next(w,INW,204)
+        put(w,8,205)
+        return AGAIN
+    if phase==205:
+        if get(w,INR)!=0:
+            put(w,8,206)
+            return issue(w,27,get(w,INR),0,0,0,0)
+        put(w,8,207)
+        return AGAIN
+    if phase==206:
+        if acknowledged(w,27)==False:
+            return INVALID
+        if get(w,336)!=0:
+            return child_error(w,get(w,336))
+        put(w,8,207)
+        return AGAIN
+    if phase==207:
+        put(w,8,208)
+        return issue(w,27,get(w,OUTW),1,0,0,0)
+    if phase==208 or phase==209:
+        if acknowledged(w,27)==False:
+            return INVALID
+        if get(w,336)!=0:
+            return child_error(w,get(w,336))
+        if phase==208:
+            put(w,8,209)
+            return issue(w,27,get(w,ERRW),2,0,0,0)
+        put(w,8,210)
+        return issue(w,35,13,0,0,0,0)
+    if phase==210 or phase==211:
+        if acknowledged(w,35)==False:
+            return INVALID
+        if phase==210:
+            put(w,8,211)
+            return issue(w,35,25,0,0,0,0)
+        put(w,8,212)
+        return issue(w,41,1,get(w,EXECW),0,0,0)
+    if phase==212:
+        if acknowledged(w,41)==False or get(w,336)!=0:
+            return INVALID
+        fd=get(w,328)
+        if fd<3 or fd>2147483647:
+            return INVALID
+        put(w,FD_KEEP,fd)
+        put(w,8,213)
+        return issue(w,41,3,3,fd-1,0,0)
+    if phase==213 or phase==214:
+        if acknowledged(w,41)==False or get(w,328)!=0:
+            return INVALID
+        if get(w,336)!=0:
+            return fd_open(w)
+        if phase==213 and get(w,FD_KEEP)<2147483647:
+            put(w,8,214)
+            return issue(w,41,3,get(w,FD_KEEP)+1,2147483647,0,0)
+        put(w,8,28)
+        return AGAIN
+    if phase>=215 and phase<=228:
+        return fd_fallback(w)
+    if phase==28 or phase==29 or phase==35 or phase==36:
+        return child_original(w)
+    return INVALID
+
+def fd_open(w:mutbuf) -> u64:
+    put(w,FD_PATH,PROC_PATH_A)
+    put(w,FD_PATH+8,PROC_PATH_B)
+    put(w,8,215)
+    return issue(w,4,FD_PATH,13,524288,0,0)
+
+def fd_fallback(w:mutbuf) -> u64:
+    phase=get(w,8)
+    if phase==215:
+        if acknowledged(w,4)==False:
+            return INVALID
+        if get(w,336)!=0:
+            put(w,8,221)
+            return issue(w,41,2,7,FD_LIMITBUF,16,0)
+        if get(w,328)==0:
+            return INVALID
+        put(w,FD_DIRECTORY,get(w,328))
+        if get(w,FD_CLOEXEC_STATE)==1:
+            return fd_query_directory(w)
+        put(w,8,choose(get(w,FD_CLOEXEC_STATE)==MAX,224,225))
+        return issue(w,41,5,get(w,FD_DIRECTORY),0,0,0)
+    if phase==216:
+        if acknowledged(w,41)==False or get(w,336)!=0:
+            return INVALID
+        fd=get(w,328)
+        if fd>2147483647:
+            return INVALID
+        put(w,FD_DIRECTORY_RAW,fd)
+        put(w,8,217)
+        return issue(w,17,get(w,FD_DIRECTORY),READBUF,280,0,0)
+    if phase==217:
+        if acknowledged(w,17)==False:
+            return INVALID
+        got=get(w,328)
+        if get(w,336)!=0 or got==0:
+            return close_next(w,FD_DIRECTORY,220)
+        if got>280:
+            return INVALID
+        put(w,FD_USED,got)
+        put(w,FD_POSITION,0)
+        put(w,8,218)
+        return AGAIN
+    if phase==218:
+        return fd_scan(w)
+    if phase==219:
+        if acknowledged(w,41)==False or get(w,328)!=0:
+            return INVALID
+        put(w,8,218)
+        return AGAIN
+    if phase==220:
+        if acknowledged(w,11)==False or get(w,328)!=0:
+            return INVALID
+        put(w,8,28)
+        return AGAIN
+    if phase==221:
+        if acknowledged(w,41)==False or get(w,328)!=0:
+            return INVALID
+        put(w,8,228)
+        return issue(w,41,2,7,FD_LIMITBUF,16,0)
+    if phase==228:
+        if acknowledged(w,41)==False or get(w,328)!=0:
+            return INVALID
+        bound=256
+        if get(w,336)==0:
+            bound=get(w,FD_LIMITBUF)&4294967295
+            if bound==4294967295:
+                bound=256
+            elif bound>=2147483648:
+                bound=0
+        put(w,FD_BOUND,bound)
+        put(w,FD_NEXT,3)
+        put(w,FD_STAGE,0)
+        put(w,8,222)
+        return AGAIN
+    if phase==222:
+        fd=get(w,FD_NEXT)
+        if get(w,FD_STAGE)==0 and fd>=get(w,FD_KEEP):
+            fd=get(w,FD_KEEP)+1
+            put(w,FD_NEXT,fd)
+            put(w,FD_STAGE,1)
+        if get(w,FD_STAGE)==1 and (fd>get(w,FD_BOUND) or fd>2147483647):
+            put(w,8,28)
+            return AGAIN
+        put(w,8,223)
+        return issue(w,41,4,fd,0,0,0)
+    if phase==223:
+        if acknowledged(w,41)==False or get(w,328)!=0:
+            return INVALID
+        put(w,FD_NEXT,get(w,FD_NEXT)+1)
+        put(w,8,222)
+        return AGAIN
+    if phase==224 or phase==225:
+        if acknowledged(w,41)==False:
+            return INVALID
+        if get(w,336)!=0:
+            return close_next(w,FD_DIRECTORY,227)
+        flags=get(w,328)
+        if flags>4294967295:
+            return INVALID
+        if phase==224:
+            put(w,FD_CLOEXEC_STATE,flags&1)
+            if (flags&1)!=0:
+                return fd_query_directory(w)
+            put(w,8,225)
+            return issue(w,41,5,get(w,FD_DIRECTORY),0,0,0)
+        if (flags&1)!=0:
+            return fd_query_directory(w)
+        put(w,8,226)
+        return issue(w,41,6,get(w,FD_DIRECTORY),flags+1,0,0)
+    if phase==226:
+        if acknowledged(w,41)==False or get(w,328)!=0:
+            return INVALID
+        if get(w,336)!=0:
+            return close_next(w,FD_DIRECTORY,227)
+        return fd_query_directory(w)
+    if phase==227:
+        if acknowledged(w,11)==False or get(w,328)!=0:
+            return INVALID
+        put(w,8,221)
+        return issue(w,41,2,7,FD_LIMITBUF,16,0)
+    return INVALID
+
+def fd_scan(w:mutbuf) -> u64:
+    cursor=get(w,FD_POSITION)
+    used=get(w,FD_USED)
+    while cursor<used:
+        if used-cursor<24:
+            return INVALID
+        at=READBUF+cursor
+        size=byte(w,at+16)+byte(w,at+17)*256
+        if size<24 or size%8!=0 or size>used-cursor:
+            return INVALID
+        p=at+19
+        end=at+size
+        value=0
+        valid=True
+        while p<end and byte(w,p)!=0:
+            c=byte(w,p)
+            if c<48 or c>57:
+                valid=False
+            elif valid:
+                value=(value*10+c-48)&4294967295
+            p=p+1
+        if p==end:
+            return INVALID
+        cursor=cursor+size
+        put(w,FD_POSITION,cursor)
+        if valid and value>=3 and value<=2147483647 and value!=get(w,FD_KEEP) and value!=get(w,FD_DIRECTORY_RAW):
+            put(w,8,219)
+            return issue(w,41,4,value,0,0,0)
+    put(w,8,217)
+    return issue(w,17,get(w,FD_DIRECTORY),READBUF,280,0,0)
+
+def complete(o:mutbuf,w:mutbuf) -> u64:
+    result=complete_original(o,w)
+    if result!=128:
+        return result
+    put(o,0,RESPONSE)
+    put(o,88,ERROR_META)
+    put(o,96,get(w,ORIGIN_PHASE))
+    put(o,104,get(w,ORIGIN_OPERATION))
+    put(o,112,get(w,ORIGIN_FILENAME))
+    put(o,120,0)
+    return 128
+
+def parent(w:mutbuf) -> u64:
+    phase=get(w,8)
+    if phase==40:
+        return close_next(w,OUTW,41)
+    if phase>=41 and phase<=44:
+        if acknowledged(w,11)==False:
+            return INVALID
+        if phase==41:
+            return close_next(w,ERRW,42)
+        if phase==42:
+            return close_next(w,EXECW,43)
+        if phase==43 and get(w,INR)!=0:
+            return close_next(w,INR,44)
+        put(w,8,45)
+        return AGAIN
+    if phase==45:
+        put(w,8,46)
+        return issue(w,14,get(w,EXECR),ERRORBUF+get(w,EXECGOT),8-get(w,EXECGOT),0,0)
+    if phase==46:
+        if acknowledged(w,14)==False:
+            return INVALID
+        error=get(w,336)
+        if error==4:
+            put(w,8,45)
+            return AGAIN
+        if error!=0:
+            return failure(w,3,error)
+        got=get(w,328)
+        if got>8-get(w,EXECGOT):
+            return INVALID
+        if got!=0:
+            put(w,EXECGOT,get(w,EXECGOT)+got)
+            if get(w,EXECGOT)==8:
+                word=get(w,ERRORBUF)
+                error=word&4095
+                origin=(word//4096)&255
+                operation=(word//1048576)&255
+                filename=word//268435456
+                if word>=536870912 or error==0 or filename>1:
+                    return INVALID
+                if filename==1:
+                    if (origin!=28 and origin!=29) or operation!=29:
+                        return INVALID
+                else:
+                    if origin==201 or origin==202 or origin==203 or origin==204:
+                        if operation!=11:
+                            return INVALID
+                    elif origin==206 or origin==208 or origin==209:
+                        if operation!=27:
+                            return INVALID
+                    else:
+                        return INVALID
+                put(w,ORIGIN_PHASE,origin)
+                put(w,ORIGIN_OPERATION,operation)
+                put(w,ORIGIN_FILENAME,filename)
+                return failure(w,1,error)
+            put(w,8,45)
+            return AGAIN
+        if get(w,EXECGOT)!=0:
+            return failure(w,3,5)
+        return close_next(w,EXECR,47)
+    if phase==47:
+        if acknowledged(w,11)==False:
+            return INVALID
+        put(w,8,48)
+        return issue(w,31,CLOCKBUF,16,0,0,0)
+    if phase==48:
+        if acknowledged(w,31)==False:
+            return INVALID
+        error=get(w,336)
+        if error==4:
+            return issue(w,31,CLOCKBUF,16,0,0,0)
+        if error!=0:
+            return failure(w,3,error)
+        now=nanoseconds(w)
+        if now>9223372036854775807:
+            return INVALID
+        put(w,START,now)
+        deadline=fp_add(fp_clock(now),get(w,TIMEOUT))
+        if deadline==MAX:
+            return INVALID
+        put(w,DEADLINE,deadline)
+        put(w,8,60)
+        return AGAIN
+    return INVALID
+
+def read_reply(w:mutbuf) -> u64:
+    if acknowledged(w,14)==False:
+        return INVALID
+    error=get(w,336)
+    field=get(w,IOFIELD)
+    if field!=OUTR and field!=ERRR:
+        return INVALID
+    if error==4:
+        return issue(w,14,get(w,field),READBUF,32768,0,0)
+    if error!=0:
+        return failure(w,3,error)
+    got=get(w,328)
+    if got>32768:
+        return INVALID
+    if got==0:
+        put(w,NEXTPHASE,63)
+        return close_next(w,field,67)
+    at=get(w,LOGEND)
+    put(w,at,choose(field==OUTR,1,2))
+    put(w,at+8,got)
+    copy_range(w,w,at+16,READBUF,got)
+    put(w,LOGEND,at+16+got)
+    total=choose(field==OUTR,OUTTOTAL,ERRTOTAL)
+    if got>MAX-get(w,total):
+        return INVALID
+    put(w,total,get(w,total)+got)
+    put(w,8,63)
+    return AGAIN
+
+def write_reply(w:mutbuf) -> u64:
+    if acknowledged(w,8)==False:
+        return INVALID
+    error=get(w,336)
+    if error==4:
+        return issue(w,8,get(w,INW),READBUF,get(w,296),0,0)
+    if error==32:
+        put(w,NEXTPHASE,63)
+        return close_next(w,INW,67)
+    if error!=0:
+        return failure(w,3,error)
+    got=get(w,328)
+    if got>get(w,296) or got>get(w,STDINSIZE)-get(w,STDINPOS):
+        return INVALID
+    put(w,STDINPOS,get(w,STDINPOS)+got)
+    if get(w,STDINPOS)==get(w,STDINSIZE):
+        put(w,NEXTPHASE,63)
+        return close_next(w,INW,67)
+    put(w,8,63)
+    return AGAIN
+
+def initialize_legacy(s:readbuf,w:mutbuf) -> u64:
+    argc=load(s,16)
+    envc=load(s,24)
+    args=load(s,32)
+    envs=load(s,40)
+    stdin_mode=load(s,48)
+    stdin_size=load(s,56)
+    timeout=load(s,64)
+    if argc==0 or stdin_mode>1 or timeout==0:
+        return INVALID
+    if stdin_mode==0 and stdin_size!=0:
+        return INVALID
+    i=80
+    while i<128:
+        if load(s,i)!=0:
+            return INVALID
+        i=i+8
+    if args>length(s)-128 or envs>length(s)-128-args or stdin_size!=length(s)-128-args-envs:
+        return INVALID
+    if vector_valid(s,128,args,argc)==False or vector_valid(s,128+args,envs,envc)==False:
+        return INVALID
+    put(w,PATHAT,0)
+    put(w,PATHLEN,13)
+    found=path_source(s,w,128+args,envc)
+    path_size=get(w,PATHLEN)
+    first_size=load(s,128)
+    count=argc+envc
+    if count>1152921504606846975:
+        return INVALID
+    tables=69632+16+count*16
+    if tables<69632:
+        return INVALID
+    strings=args+envs-count*7
+    if strings>MAX-tables or stdin_size>MAX-tables-strings:
+        return INVALID
+    tail=tables+strings+stdin_size
+    if tail>MAX-16-path_size or first_size>MAX-18-path_size-tail:
+        return INVALID
+    pathbuf=tail+16
+    logbase=(pathbuf+path_size+first_size+2+15)//16*16
+    if logbase<pathbuf or logbase>MAX-65552:
+        return INVALID
+    if length(w)<logbase+65552:
+        put(w,208,logbase+65552)
+        return GROW_WORK
+    if get(w,0)==0 and get(w,16)!=0:
+        return INVALID
+    i=24
+    while i<256:
+        put(w,i,0)
+        i=i+8
+    i=384
+    while i<672:
+        put(w,i,0)
+        i=i+8
+    put(w,0,WORK)
+    put(w,8,1)
+    put(w,INLEN,length(s))
+    put(w,ARGC,argc)
+    put(w,ENVC,envc)
+    put(w,ARGV,69632)
+    envtable=69632+8+argc*16
+    put(w,ENVV,envtable)
+    put(w,STDINSIZE,stdin_size)
+    put(w,STDINMODE,stdin_mode)
+    put(w,TIMEOUT,timeout)
+    put(w,PATHBUF,pathbuf)
+    put(w,LOGBASE,logbase)
+    put(w,LOGEND,logbase)
+    end=copy_vector(s,w,128,argc,69632,tables,0)
+    end=copy_vector(s,w,128+args,envc,envtable,end,1)
+    put(w,STDINAT,end)
+    copy_range(w,s,end,128+args+envs,stdin_size)
+    if found==0:
+        put(w,tail,DEFAULT_PATH_A)
+        put(w,tail+8,DEFAULT_PATH_B)
+        put(w,PATHAT,tail)
+        put(w,PATHLEN,13)
+    arg0=get(w,69640)
+    put(w,ARG0AT,arg0)
+    put(w,ARG0LEN,first_size)
+    i=0
+    while i<first_size:
+        if byte(w,arg0+i)==47:
+            put(w,HASSLASH,1)
+        i=i+1
+    return AGAIN
+
+
+def fd_query_directory(w:mutbuf) -> u64:
+    put(w,8,216)
+    return issue(w,41,1,get(w,FD_DIRECTORY),0,0,0)

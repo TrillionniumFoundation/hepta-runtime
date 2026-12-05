@@ -1,0 +1,77 @@
+#define _GNU_SOURCE
+#include <assert.h>
+#include <errno.h>
+#include <fcntl.h>
+#include <limits.h>
+#include <stdint.h>
+#include <stddef.h>
+#include <stdlib.h>
+#include <sys/resource.h>
+#include <sys/syscall.h>
+#include <sys/types.h>
+#include <unistd.h>
+typedef ssize_t Py_ssize_t;
+typedef void PyObject;
+/* HIA_ORIGINAL_actual_Py_MIN */
+#define Py_None ((void*)0)
+#define PyExc_OSError ((void*)0)
+#define Py_BEGIN_ALLOW_THREADS {
+#define Py_END_ALLOW_THREADS }
+#define Py_DECREF(p) ((void)(p))
+#define PyUnicode_DecodeFSDefault(p) (abort(),(void*)0)
+#define PySys_Audit(...) (abort(),-1)
+#define PyErr_CheckSignals() (abort(),-1)
+#define PyErr_SetFromErrnoWithFilenameObjects(...) abort()
+#define PyErr_SetFromErrno(...) abort()
+#define _Py_atomic_load_int_relaxed(p) (*(p))
+#define _Py_atomic_store_int_relaxed(p,v) (*(p)=(v))
+#define HAVE_CLOSE_RANGE 1
+#define HAVE_ASYNC_SAFE_CLOSE_RANGE 1
+#define FD_DIR "/proc/self/fd"
+static int _Py_open_cloexec_works=1;
+typedef int64_t (*callback_t)(int,uint64_t,uint64_t,uint64_t,void*,uint64_t);
+static callback_t observation;
+static long observed(long r) {if(r<0){errno=(int)-r;return -1;}return r;}
+static int obs_close(int fd) {return observed(observation(4,(unsigned)fd,0,0,NULL,0));}
+static int obs_close_range(unsigned first,unsigned last,int flags) {return observed(observation(1,first,last,flags,NULL,0));}
+static int obs_open(const char *path,int flags,...) {return observed(observation(2,flags,0,0,(void*)path,13));}
+static long obs_syscall(long op,int fd,void *out,size_t n) {assert(op==SYS_getdents64);return observed(observation(3,(unsigned)fd,n,0,out,n));}
+static int obs_getrlimit(int resource,struct rlimit *out) {return observed(observation(5,resource,0,0,out,sizeof(*out)));}
+static int obs_fcntl(int fd,int cmd,...) {uint64_t v=0;if(cmd==F_SETFD){__builtin_va_list ap;__builtin_va_start(ap,cmd);v=(unsigned)__builtin_va_arg(ap,int);__builtin_va_end(ap);}return observed(observation(6,(unsigned)fd,(unsigned)cmd,v,NULL,0));}
+#define close obs_close
+#define close_range obs_close_range
+#define open obs_open
+#define syscall obs_syscall
+#define fcntl obs_fcntl
+#define __getrlimit obs_getrlimit
+#define __getdtablesize original_getdtablesize
+#undef OPEN_MAX
+#define OPEN_MAX 256
+
+/* HIA_ORIGINAL___getdtablesize */
+static long obs_sysconf(int name) {assert(name==_SC_OPEN_MAX);return original_getdtablesize();}
+#define sysconf obs_sysconf
+/* HIA_ORIGINAL_get_inheritable */
+
+/* HIA_ORIGINAL_set_inheritable */
+
+/* HIA_ORIGINAL__Py_open_impl */
+
+/* HIA_ORIGINAL__Py_open_noraise */
+
+/* HIA_ORIGINAL__pos_int_from_ascii */
+
+/* HIA_ORIGINAL__is_fd_in_sorted_fd_sequence */
+
+/* HIA_ORIGINAL_safe_get_max_fd */
+
+/* HIA_ORIGINAL__close_range_except */
+/* HIA_ORIGINAL_linux_dirent64 */
+/* HIA_ORIGINAL__brute_force_closer */
+
+/* HIA_ORIGINAL__close_open_fds_safe */
+#define _close_open_fds_fallback _close_open_fds_safe
+/* HIA_ORIGINAL__close_range_closer */
+
+/* HIA_ORIGINAL__close_open_fds */
+void original_fd_close(callback_t cb,int keep,int state) {assert(cb&&keep>=3);observation=cb;_Py_open_cloexec_works=state;_close_open_fds(3,&keep,1);}

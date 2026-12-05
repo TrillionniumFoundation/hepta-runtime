@@ -1,0 +1,31 @@
+def entry(s:readbuf,o:mutbuf,w:mutbuf) -> u32:
+    if length(s)>=8 and read64(s,0)==STRING_REQUEST:
+        return string_entry(s,o,w)
+    return original_entry(s,o,w)
+
+def string_entry(s:readbuf,o:mutbuf,w:mutbuf) -> u32:
+    if length(s)<32 or read64(s,8)!=1 or read64(s,16)!=length(s)-32 or read64(s,24)!=0:
+        return INVALID
+    if length(o)<32:
+        return SHORT
+    if length(w)<32768:
+        return grow(o,1,32768)
+    put(w,9000,0)
+    put(w,9008,32)
+    put(w,9016,0)
+    quote_span(s,o,w,32,length(s),1)
+    if get(w,9016)!=0:
+        return INVALID
+    needed=get(w,9008)
+    if length(o)<needed:
+        return grow(o,2,needed)
+    put(w,9000,1)
+    put(w,9008,32)
+    quote_span(s,o,w,32,length(s),1)
+    if get(w,9016)!=0 or get(w,9008)!=needed:
+        return INVALID
+    put(o,0,STRING_RESPONSE)
+    put(o,8,1)
+    put(o,16,needed-32)
+    put(o,24,0)
+    return needed
