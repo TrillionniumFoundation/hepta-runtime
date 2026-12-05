@@ -1,0 +1,30 @@
+{
+  "schema": "hepta.runtime.current-scoped-common-cli-fixture-relation.v1",
+  "base_commit": "b863f90c7dcb9f4652d1e5fa40a80e2d5788057b",
+  "path": "scripts/test_runtime_ci_contract.py",
+  "original": {
+    "bytes": 21730,
+    "sha256": "42779c3e1fd995bdf5e252fd3cf5cea3c229dcc626eda77c0e357356eb641dc9",
+    "git_blob": "5a9168f9152a8000c0a5fdad9ce05d6d2528bf84"
+  },
+  "candidate": {
+    "bytes": 22668,
+    "sha256": "f29997a5f5ea0be60f493a960a85bf91a6f0483b29b6ca7b6f6f5997b4da2c60",
+    "git_blob": "762767ef6f561c069e91f460ba4e8447b6a52417"
+  },
+  "edits": [
+    {
+      "before": "            distribution_commit = git(distribution, \"rev-parse\", \"HEAD\")\n            selection = ",
+      "after": "            distribution_commit = git(distribution, \"rev-parse\", \"HEAD\")\n            # verify() selects the legacy/current reader from the committed\n            # contract, just as select() does. This fixture models a real\n            # legacy admission instead of an uncommitted catalog-only tree.\n            tuple_value = self.tuple_contract(source_commit, distribution_commit)\n            tuple_value[\"current\"][\"hepta_source\"][\"tree\"] = git(hepta, \"rev-parse\", \"HEAD^{tree}\")\n            tuple_value[\"current\"][\"bootstrap_distribution\"][\"tree\"] = git(distribution, \"rev-parse\", \"HEAD^{tree}\")\n            tuple_path = runtime / \".github/hia-common-source-tuple.json\"\n            tuple_path.parent.mkdir()\n            tuple_path.write_text(json.dumps(tuple_value), encoding=\"utf-8\")\n            git(runtime, \"add\", \".github/hia-common-source-tuple.json\")\n            git(runtime, \"commit\", \"--quiet\", \"--message\", \"Committed legacy tuple fixture\")\n            selection = "
+    },
+    {
+      "before": "\"tuple_contract_sha256\": \"9\" * 64, \"installed_acceptance\": {\"status\": \"NOT_RUN\"}}",
+      "after": "\"tuple_contract_sha256\": hashlib.sha256(tuple_path.read_bytes()).hexdigest(),\n                \"installed_acceptance\": {\"status\": \"NOT_RUN\"}}"
+    }
+  ],
+  "whole_inverse_matches": true,
+  "original_assertion_lines_unchanged": true,
+  "test_methods": 20,
+  "scope": "Only a synthetic legacy Git fixture gains its actual committed v1 contract. Production tuple selection and all original assertions remain unchanged.",
+  "execution": "not yet run"
+}

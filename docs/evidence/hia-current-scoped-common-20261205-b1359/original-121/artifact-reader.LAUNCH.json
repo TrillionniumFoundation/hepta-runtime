@@ -1,0 +1,36 @@
+{
+  "audit_recorded": true,
+  "job": {
+    "args": [
+      "-I",
+      "-B",
+      "-c",
+      "import base64,hashlib,io,json,os,signal,stat,subprocess,sys,time,zipfile\nfrom pathlib import Path\nartifact=15904176941\nexpected_size=20286\nexpected_sha=\"4cc097a57ec53f00f2dd759dd5ddc7ea88c2d99a0bd6aee6531752e3f06bae2a\"\nroot=Path.home()/\"HeptaRuntimeTasks\"/\"hia-original-source-root-controls-47454585277-read-20261205-b1359-v1\"\nroot.parent.mkdir(mode=0o700,exist_ok=True)\nroot.mkdir(mode=0o700)\nstarted=time.monotonic_ns()\ndef digest(raw):\n return {\"bytes\":len(raw),\"sha256\":hashlib.sha256(raw).hexdigest()}\ndef save(name,raw):\n path=root/name\n with path.open(\"xb\") as f:\n  f.write(raw);f.flush();os.fsync(f.fileno())\n path.chmod(0o400)\n return path\nargv=[\"/opt/homebrew/bin/gh\",\"api\",\"/repos/TrillionniumFoundation/hepta-runtime/actions/artifacts/15904176941/zip\"]\nreport={\"schema\":\"hepta.runtime.original-finite-artifact-readback.v1\",\"artifact_id\":artifact,\"expected\": {\"bytes\":expected_size,\"sha256\":expected_sha},\"source_commit\":\"b863f90c7dcb9f4652d1e5fa40a80e2d5788057b\",\"run_id\":47454585277,\"job_id\":145464700895,\"command\":argv,\"product_native_executions\":0,\"MCP_or_model_calls\":0,\"passed\":False}\ntry:\n with (root/\"ORIGINAL.zip\").open(\"xb\") as out,(root/\"download.stderr\").open(\"xb\") as err:\n  p=subprocess.Popen(argv,stdin=subprocess.DEVNULL,stdout=out,stderr=err,start_new_session=True)\n  timed_out=False\n  try: rc=p.wait(timeout=30)\n  except subprocess.TimeoutExpired:\n   timed_out=True\n   os.killpg(p.pid,signal.SIGTERM)\n   try: rc=p.wait(timeout=1)\n   except subprocess.TimeoutExpired:\n    os.killpg(p.pid,signal.SIGKILL);rc=p.wait(timeout=2)\n  out.flush();os.fsync(out.fileno());err.flush();os.fsync(err.fileno())\n report[\"download\"]={\"returncode\":rc,\"timed_out\":timed_out,\"leader_reaped\":p.returncode is not None}\n try:\n  child,waitstatus=os.waitpid(-1,os.WNOHANG)\n  report[\"download\"][\"observed_echild\"]=False\n  report[\"download\"][\"unexpected_child\"]=[child,waitstatus]\n except ChildProcessError: report[\"download\"][\"observed_echild\"]=True\n assert rc==0 and not timed_out and report[\"download\"][\"observed_echild\"],\"original archive transport did not close\"\n path=root/\"ORIGINAL.zip\"\n before=path.stat()\n with path.open(\"rb\") as f: raw=f.read(expected_size+1)\n assert len(raw)==expected_size and hashlib.sha256(raw).hexdigest()==expected_sha,\"complete original ZIP identity differs\"\n assert stat.S_ISREG(before.st_mode) and before.st_nlink==1\n prefix=tuple((label,name) for label in (\"relations\",\"scope\",\"selector\",\"workspace\") for name in (\"stdout\",\"stderr\",\"owner.json\",\"owner.json.request.json\",\"owner.json.stdout.log\",\"owner.json.stderr.log\"))\n expected={\"SUMMARY.json\"}|{label+\"/\"+name for label,name in prefix}\n rows=[]\n with zipfile.ZipFile(io.BytesIO(raw)) as z:\n  infos=z.infolist()\n  assert len(infos)==len(expected) and {i.filename for i in infos}==expected,\"original finite member domain differs\"\n  assert sum(i.file_size for i in infos)<=2<<20\n  for info in infos:\n   assert not info.is_dir() and not info.flag_bits&1\n   data=z.read(info)\n   assert len(data)==info.file_size\n   rows.append({\"name\":info.filename,\"crc32\":info.CRC,\"external_attr\":info.external_attr,**digest(data),\"raw_base64\":base64.b64encode(data).decode(\"ascii\")})\n  assert z.testzip() is None\n after=path.stat()\n assert (before.st_dev,before.st_ino,before.st_mode,before.st_uid,before.st_gid,before.st_nlink,before.st_size,before.st_mtime_ns,before.st_ctime_ns)==(after.st_dev,after.st_ino,after.st_mode,after.st_uid,after.st_gid,after.st_nlink,after.st_size,after.st_mtime_ns,after.st_ctime_ns)\n assert path.read_bytes()==raw,\"original ZIP changed after complete readback\"\n bundle={\"schema\":\"hepta.runtime.original-finite-artifact-raw-members.v1\",\"artifact_id\":artifact,\"zip\":{**digest(raw),\"raw_base64\":base64.b64encode(raw).decode(\"ascii\")},\"members\":rows}\n bundle_raw=(json.dumps(bundle,sort_keys=True,separators=(\",\",\":\"))+\"\\n\").encode()\n target=save(\"RAW-MEMBERS.json\",bundle_raw)\n report.update(passed=True,zip=digest(raw),member_count=len(rows),member_bytes=sum(r[\"bytes\"] for r in rows),readback={\"path\":str(target),**digest(bundle_raw)})\nexcept BaseException as e:\n report[\"error\"]={\"type\":type(e).__name__,\"message\":str(e)}\nfinally:\n report[\"elapsed_ns\"]=time.monotonic_ns()-started\n report_raw=(json.dumps(report,sort_keys=True,separators=(\",\",\":\"))+\"\\n\").encode()\n report_path=save(\"READBACK.json\",report_raw)\n print(json.dumps({\"report\":str(report_path),**digest(report_raw),\"passed\":report[\"passed\"],\"readback\":report.get(\"readback\")},sort_keys=True),flush=True)\nsys.exit(0 if report[\"passed\"] else 1)\n"
+    ],
+    "created_unix_ms": 1796430835450,
+    "cwd": null,
+    "env_keys": [],
+    "executable": "/usr/bin/python3",
+    "execution_mode": "operator",
+    "host": "mac",
+    "id": "1a2439f2efa-e37d-c6a3",
+    "idempotency_key": "hia-original-source-root-controls-47454585277-read-20261205-b1359-v1",
+    "launch_error": null,
+    "launch_state": "launched",
+    "remote_job_dir": "/Users/qianqi/.local/state/hepta-runtime-mac-worker/jobs/1a2439f2efa-e37d-c6a3",
+    "request_digest": "2f256496a4d3e7dfc389b57de332933fd596f68aa13ddf99f18fc99776432398",
+    "request_fingerprint": 3397232092094130143,
+    "ssh_target": "hepta-mac-local",
+    "system_jobctl": false,
+    "unit": "hepta-runtime-job-1a2439f2efa-e37d-c6a3"
+  },
+  "launch": {
+    "backend": "detached",
+    "launcher_pid": 31091,
+    "ok": true,
+    "systemd_error": "systemd user units unavailable on this platform",
+    "unit": "hepta-runtime-job-1a2439f2efa-e37d-c6a3"
+  },
+  "local_record_pending": false,
+  "reused": false
+}

@@ -317,6 +317,17 @@ class CommonNativeCandidateContractTests(unittest.TestCase):
             git(distribution, "add", "added-bootstrap")
             git(distribution, "commit", "--quiet", "--message", "Distribution fixture")
             distribution_commit = git(distribution, "rev-parse", "HEAD")
+            # verify() selects the legacy/current reader from the committed
+            # contract, just as select() does. This fixture models a real
+            # legacy admission instead of an uncommitted catalog-only tree.
+            tuple_value = self.tuple_contract(source_commit, distribution_commit)
+            tuple_value["current"]["hepta_source"]["tree"] = git(hepta, "rev-parse", "HEAD^{tree}")
+            tuple_value["current"]["bootstrap_distribution"]["tree"] = git(distribution, "rev-parse", "HEAD^{tree}")
+            tuple_path = runtime / ".github/hia-common-source-tuple.json"
+            tuple_path.parent.mkdir()
+            tuple_path.write_text(json.dumps(tuple_value), encoding="utf-8")
+            git(runtime, "add", ".github/hia-common-source-tuple.json")
+            git(runtime, "commit", "--quiet", "--message", "Committed legacy tuple fixture")
             selection = {"schema": "hepta.runtime.common-native-tuple-admission.v1", "status": "ADMITTED",
                 "runtime_source": self.selector.identity(runtime, git(runtime, "rev-parse", "HEAD")),
                 "selection": {"classification": "current_candidate",
@@ -325,7 +336,8 @@ class CommonNativeCandidateContractTests(unittest.TestCase):
                     "bootstrap_distribution": {**self.selector.identity(distribution, distribution_commit),
                         "parent": source_commit}},
                 "runtime_catalog_sha256": hashlib.sha256(b"catalog").hexdigest(),
-                "tuple_contract_sha256": "9" * 64, "installed_acceptance": {"status": "NOT_RUN"}}
+                "tuple_contract_sha256": hashlib.sha256(tuple_path.read_bytes()).hexdigest(),
+                "installed_acceptance": {"status": "NOT_RUN"}}
             selection_path = root / "selection.json"
             selection_path.write_text(json.dumps(selection), encoding="utf-8")
             args = SimpleNamespace(selection=selection_path, runtime_source=runtime,

@@ -1,0 +1,138 @@
+{
+  "schema": "hepta.runtime.scoped-common-workflow-source-relation.v1",
+  "base_commit": "b863f90c7dcb9f4652d1e5fa40a80e2d5788057b",
+  "retained_original": {
+    "path": ".github/workflows/hia-current-rust-native-campaign.yml",
+    "bytes": 14825,
+    "sha256": "0e9cc61d8b9a06d398df66c55979ca4b972617fea13a1f1c9256710e12cc95ec",
+    "git_blob": "049890f4ed04793dfa6c613b71a743cbac9f7ddc"
+  },
+  "new_independent": {
+    "path": ".github/workflows/hia-current-scoped-rust-native-campaign.yml",
+    "bytes": 24602,
+    "sha256": "538de07fbe9fdc0bad98fbc09685d5d26ab45e756e0dc51a632d90d79e16e110",
+    "git_blob": "97e6dbb5b393a576e2fafd9de2cf68b7fd90840c"
+  },
+  "edits": [
+    {
+      "before": "name: Current common Rust and native installed MCP qualification\n\n# Explicit current committed-root profile; historical F/D qualification is unchanged.\n# Pushes enter through hia-common-native-integration.yml, whose codex/hia-*\n# trigger includes the former dedicated branch. One source gets one consumer.\non:\n",
+      "after": "name: Current scoped Rust, native MCP and installed workspace qualification\n\n# Separate selected-Runtime/native/Rust scope. The retained complete Agent\n# workflow and tests are unchanged and are not qualified by this workflow.\n# The excluded loaded observer is neither materialized nor executed.\non:\n  push:\n    branches:\n      - evidence/hia-current-source-root-common-20261205-b1359-v1\n",
+      "count": 1,
+      "after_offsets": [
+        0
+      ]
+    },
+    {
+      "before": "          ref: ${{ env.RUNTIME_SOURCE_SHA }}",
+      "after": "          ref: ${{ env.RUNTIME_SOURCE_SHA }}\n          sparse-checkout-cone-mode: false\n          sparse-checkout: |\n            /*\n            !/tests/hia_current_native_agent_loaded.py",
+      "count": 2,
+      "after_offsets": [
+        985,
+        6164
+      ]
+    },
+    {
+      "before": "          ref: ${{ env.RUNTIME_SOURCE_SHA }}\n          sparse-checkout-cone-mode: false\n          sparse-checkout: |\n            /*\n            !/tests/hia_current_native_agent_loaded.py\n",
+      "after": "          ref: ${{ env.RUNTIME_SOURCE_SHA }}\n          sparse-checkout-cone-mode: false\n          sparse-checkout: |\n            /*\n            !/tests/hia_current_native_agent_loaded.py\n\n      - name: Record this explicit execution scope before any qualification\n        run: |\n          python3 -I -B - <<'PY'\n          import json, os, re, subprocess\n          from pathlib import Path\n          root = Path.cwd()\n          excluded = root / \"tests/hia_current_native_agent_loaded.py\"\n          try:\n              excluded.lstat()\n          except FileNotFoundError:\n              pass\n          else:\n              raise RuntimeError(\"excluded observer must not be materialized\")\n          expected = os.environ[\"RUNTIME_SOURCE_SHA\"]\n          assert re.fullmatch(\"[0-9a-f]{40}\", expected)\n          assert subprocess.check_output(\n              [\"git\", \"--no-replace-objects\", \"rev-parse\", \"HEAD\"], text=True).strip() == expected\n          indexed = subprocess.check_output(\n              [\"git\", \"--no-replace-objects\", \"ls-files\", \"-t\", \"--\", \"tests/hia_current_native_agent_loaded.py\"])\n          assert indexed == b\"S tests/hia_current_native_agent_loaded.py\\n\"\n          directory = Path(os.environ[\"RUNNER_TEMP\"]) / \"hia-current-safe-scope\"\n          directory.mkdir(mode=0o700)\n          record = {\"schema\": \"hepta.runtime.scoped-common-workflow.v1\",\n              \"runtime_commit\": expected, \"excluded_observer_materialized\": False,\n              \"runtime_physical_scope\": \"selected execution and release dependencies\",\n              \"whole_runtime_physical_inventory\": False,\n              \"native_rust_protocol_modules\": 6,\n              \"original_agent_module\": {\"name\": \"test_hia_current_native_agent\",\n                  \"status\": \"NOT_RUN\", \"reason\": \"depends on an excluded loaded observer outside this execution scope\"},\n              \"retained_complete_agent_gate_qualified\": False,\n              \"native_campaign_seconds\": 19800, \"workspace_seconds\": 1800,\n              \"workspace_cleanup_seconds\": 3, \"installed_job_minutes\": 360,\n              \"observation_phase\": \"before_qualification\"}\n          with (directory / \"scope.json\").open(\"x\") as stream:\n              json.dump(record, stream, sort_keys=True, indent=2)\n              stream.write(\"\\n\")\n          PY\n",
+      "count": 2,
+      "after_offsets": [
+        985,
+        8266
+      ]
+    },
+    {
+      "before": "          assert not subprocess.check_output([\"git\", \"--no-replace-objects\", \"status\", \"--porcelain\", \"--untracked-files=no\"], text=True)\n",
+      "after": "",
+      "count": 1,
+      "after_offsets": [
+        12546
+      ]
+    },
+    {
+      "before": "          assert path.read_bytes() == raw\n",
+      "after": "",
+      "count": 1,
+      "after_offsets": [
+        12748
+      ]
+    },
+    {
+      "before": "          value = module.contract((root / module.CONTRACT_PATH).read_bytes())\n",
+      "after": "          captured = module.capture_current_runtime_inputs(root, expected)\n          value = module.contract(captured[1][module.CONTRACT_PATH])\n",
+      "count": 1,
+      "after_offsets": [
+        12958
+      ]
+    },
+    {
+      "before": "      - name: Exercise current source, protocol, parent and lifecycle refusals\n",
+      "after": "      - name: Exercise the declared native and Rust source, protocol, parent and lifecycle refusals\n",
+      "count": 1,
+      "after_offsets": [
+        16242
+      ]
+    },
+    {
+      "before": "test_hia_current_native_campaign test_hia_current_native_agent test_hia_current_rust_native_acceptance",
+      "after": "test_hia_current_native_campaign test_hia_current_rust_native_acceptance",
+      "count": 1,
+      "after_offsets": [
+        17054
+      ]
+    },
+    {
+      "before": "          name: hia-current-rust-native-${{ env.RUNTIME_SOURCE_SHA }}-${{ github.run_attempt }}",
+      "after": "          name: hia-current-scoped-rust-native-${{ env.RUNTIME_SOURCE_SHA }}-${{ github.run_attempt }}",
+      "count": 1,
+      "after_offsets": [
+        18751
+      ]
+    },
+    {
+      "before": "      - name: Retain original outcomes and complete installed image bytes\n",
+      "after": "\n      - name: Freeze the completed parent and this exact installed workspace pair\n        id: workspace\n        run: |\n          python -I -B - <<'PY'\n          import hashlib, json, os, subprocess\n          from pathlib import Path\n          expected = os.environ[\"RUNTIME_SOURCE_SHA\"]\n          def committed(name):\n              return subprocess.check_output([\"git\", \"--no-replace-objects\", \"show\", expected + \":\" + name])\n          assert subprocess.check_output(\n              [\"git\", \"--no-replace-objects\", \"rev-parse\", \"HEAD\"], text=True).strip() == expected\n          source_tuple = json.loads(committed(\".github/hia-common-source-tuple.json\"))\n          selected = source_tuple[\"current\"]\n          source = selected[\"hepta_source\"]\n          distribution = selected[\"bootstrap_distribution\"]\n          assert source_tuple[\"schema\"] == \"hepta.runtime.common-native-source-tuple.v2\"\n          assert selected[\"distribution_profile\"] == \"committed-seven-roots-thirteen-delivery-v1\"\n          assert (source[\"commit\"], source[\"tree\"]) == (\n              \"4783b6fae98d414f58b079385c32f7193c5d5c6f\", \"c00bf22540d06794fedf8f81117a9ebb916d761a\")\n          assert (distribution[\"commit\"], distribution[\"tree\"], distribution[\"parent\"]) == (\n              \"5c3497f569949bc6ff2043a3bb0f25a5b00f226e\", \"ff24da70108ed576e68c68a1d766f3e72bdb4839\", source[\"commit\"])\n          assert source[\"catalog_sha256\"] == \"bc2f7371ba118e25a99b76f4cd81ac99417e061ab4cf21c75f51ebc13efd7b26\"\n          tree = subprocess.check_output(\n              [\"git\", \"--no-replace-objects\", \"rev-parse\", expected + \"^{tree}\"], text=True).strip()\n          pair = {\"schema\": \"hepta.runtime.installed-workspace-pair.v1\",\n              \"profile\": selected[\"distribution_profile\"],\n              \"source\": {name: source[name] for name in (\"commit\", \"tree\")},\n              \"distribution\": {name: distribution[name] for name in (\"commit\", \"tree\")},\n              \"runtime\": {\"commit\": expected, \"tree\": tree},\n              \"catalog_sha256\": source[\"catalog_sha256\"]}\n          directory = Path(os.environ[\"RUNNER_TEMP\"]) / \"hia-current-workspace-input\"\n          directory.mkdir(mode=0o700)\n          raw = (json.dumps(pair, sort_keys=True, separators=(\",\", \":\")) + \"\\n\").encode()\n          pair_path = directory / \"pair.json\"\n          with pair_path.open(\"xb\") as stream:\n              stream.write(raw)\n          pair_path.chmod(0o600)\n          common = Path(os.environ[\"RUNNER_TEMP\"]) / \"hia-current-rust-native\"\n          complete = json.loads((common / \"report.json\").read_bytes())\n          assert complete[\"status\"] == \"PASS\"\n          assert complete[\"claims\"][\"same_source_installed_rust_native_mcp_recovery\"] is True\n          assert complete[\"cleanup_errors\"] == []\n          parent = common / \"native/acceptance/report.json\"\n          parent_raw = parent.read_bytes()\n          observer = committed(\"tests/hia_current_installed_workspace_toolchain.py\")\n          assert hashlib.sha256(observer).hexdigest() == \"3009bc1bac5b97e30bb6a7c9f5da0befe370f3d0bd4317de40acbd7dacc0d0bf\"\n          record = {\"pair_sha256\": hashlib.sha256(raw).hexdigest(),\n              \"parent_sha256\": hashlib.sha256(parent_raw).hexdigest(),\n              \"observer_sha256\": hashlib.sha256(observer).hexdigest()}\n          with (directory / \"pins.json\").open(\"x\") as stream:\n              json.dump(record, stream, sort_keys=True, indent=2)\n              stream.write(\"\\n\")\n          with Path(os.environ[\"GITHUB_OUTPUT\"]).open(\"a\") as stream:\n              for key, value in record.items():\n                  stream.write(key + \"=\" + value + \"\\n\")\n          PY\n\n      - name: Run all forty-five original workspace methods with the same installed compiler and shared linker\n        # These remain inside the original 360-minute installed job. The owner\n        # has its original 1800-second domain and three-second cleanup.\n        # No Agent, third native artifact profile or provider task is included.\n        timeout-minutes: 31\n        run: |\n          python -I -B tests/hia_current_installed_workspace_toolchain.py \\\n            --hepta \"$GITHUB_WORKSPACE/hia-source\" \\\n            --hepta-source \"$GITHUB_WORKSPACE/hia-frozen-source\" \\\n            --runtime-source \"$GITHUB_WORKSPACE\" \\\n            --pair-contract \"$RUNNER_TEMP/hia-current-workspace-input/pair.json\" \\\n            --pair-contract-sha256 \"${{ steps.workspace.outputs.pair_sha256 }}\" \\\n            --parent-report \"$RUNNER_TEMP/hia-current-rust-native/native/acceptance/report.json\" \\\n            --parent-report-sha256 \"${{ steps.workspace.outputs.parent_sha256 }}\" \\\n            --observer-sha256 \"${{ steps.workspace.outputs.observer_sha256 }}\" \\\n            --output \"$RUNNER_TEMP/hia-current-installed-workspace\"\n\n      - name: Retain original outcomes and complete installed image bytes\n",
+      "count": 1,
+      "after_offsets": [
+        18554
+      ]
+    },
+    {
+      "before": "            ${{ runner.temp }}/hia-current-controls/\n",
+      "after": "            ${{ runner.temp }}/hia-current-controls/\n            ${{ runner.temp }}/hia-current-safe-scope/\n            ${{ runner.temp }}/hia-current-workspace-input/\n            ${{ runner.temp }}/hia-current-installed-workspace/\n",
+      "count": 1,
+      "after_offsets": [
+        23622
+      ]
+    },
+    {
+      "before": "\n  installed-rust-native:\n",
+      "after": "\n\n      - name: Retain this release job's explicit workflow scope\n        if: always()\n        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02\n        with:\n          name: hia-scoped-release-boundary-${{ env.RUNTIME_SOURCE_SHA }}-${{ github.run_id }}\n          path: ${{ runner.temp }}/hia-current-safe-scope/\n          if-no-files-found: error\n          retention-days: 14\n\n  installed-rust-native:\n",
+      "count": 1,
+      "after_offsets": [
+        7712
+      ]
+    }
+  ],
+  "whole_inverse_matches": true,
+  "original_common_command": {
+    "bytes": 1087,
+    "sha256": "16c1a12c38c8fa11fd16586ac6492367d6a6b5753c960e46730b39a4b4a2d142"
+  },
+  "original_limits": {
+    "release_job_minutes": 90,
+    "installed_job_minutes": 360,
+    "common_step_minutes": 330,
+    "workspace_seconds": 1800,
+    "workspace_cleanup_seconds": 3
+  },
+  "original_agent_module": {
+    "status": "NOT_RUN",
+    "reason": "An original test executes an excluded loaded observer; retained complete gate remains unqualified."
+  },
+  "claims": {
+    "original_complete_agent_gate_qualified": false,
+    "whole_runtime_physical_inventory": false,
+    "actual_native_run_started": false
+  },
+  "execution_scope": "Declared native/Rust modules and actual same-source common argv; no Agent model, excluded observer, or third-role prototype."
+}

@@ -1,0 +1,472 @@
+name: Current scoped Rust, native MCP and installed workspace qualification
+
+# Separate selected-Runtime/native/Rust scope. The retained complete Agent
+# workflow and tests are unchanged and are not qualified by this workflow.
+# The excluded loaded observer is neither materialized nor executed.
+on:
+  push:
+    branches:
+      - evidence/hia-current-source-root-common-20261205-b1359-v1
+  workflow_dispatch:
+  workflow_call:
+    inputs:
+      runtime_source_sha:
+        description: 'Exact Runtime source already admitted by the common tuple gate'
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+env:
+  RUNTIME_SOURCE_SHA: ${{ inputs.runtime_source_sha || github.event.pull_request.head.sha || github.sha }}
+
+jobs:
+  verify-release:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    env:
+      CARGO_INCREMENTAL: '0'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+          ref: ${{ env.RUNTIME_SOURCE_SHA }}
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /*
+            !/tests/hia_current_native_agent_loaded.py
+
+      - name: Record this explicit execution scope before any qualification
+        run: |
+          python3 -I -B - <<'PY'
+          import json, os, re, subprocess
+          from pathlib import Path
+          root = Path.cwd()
+          excluded = root / "tests/hia_current_native_agent_loaded.py"
+          try:
+              excluded.lstat()
+          except FileNotFoundError:
+              pass
+          else:
+              raise RuntimeError("excluded observer must not be materialized")
+          expected = os.environ["RUNTIME_SOURCE_SHA"]
+          assert re.fullmatch("[0-9a-f]{40}", expected)
+          assert subprocess.check_output(
+              ["git", "--no-replace-objects", "rev-parse", "HEAD"], text=True).strip() == expected
+          indexed = subprocess.check_output(
+              ["git", "--no-replace-objects", "ls-files", "-t", "--", "tests/hia_current_native_agent_loaded.py"])
+          assert indexed == b"S tests/hia_current_native_agent_loaded.py\n"
+          directory = Path(os.environ["RUNNER_TEMP"]) / "hia-current-safe-scope"
+          directory.mkdir(mode=0o700)
+          record = {"schema": "hepta.runtime.scoped-common-workflow.v1",
+              "runtime_commit": expected, "excluded_observer_materialized": False,
+              "runtime_physical_scope": "selected execution and release dependencies",
+              "whole_runtime_physical_inventory": False,
+              "native_rust_protocol_modules": 6,
+              "original_agent_module": {"name": "test_hia_current_native_agent",
+                  "status": "NOT_RUN", "reason": "depends on an excluded loaded observer outside this execution scope"},
+              "retained_complete_agent_gate_qualified": False,
+              "native_campaign_seconds": 19800, "workspace_seconds": 1800,
+              "workspace_cleanup_seconds": 3, "installed_job_minutes": 360,
+              "observation_phase": "before_qualification"}
+          with (directory / "scope.json").open("x") as stream:
+              json.dump(record, stream, sort_keys=True, indent=2)
+              stream.write("\n")
+          PY
+      - name: Install pinned Rust and isolated test runner
+        run: |
+          rustup toolchain install 1.95.0 --profile minimal
+          cargo +1.95.0 install --locked --version '=0.9.137' cargo-nextest
+          cargo +1.95.0 nextest --version
+
+      - name: Install integration test tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install --no-install-recommends -y ripgrep python3-jsonschema
+
+      - name: Test in isolated processes
+        run: |
+          umask 022
+          cargo +1.95.0 nextest run --locked --all-targets --all-features \
+            --test-threads 1 --retries 0 --no-fail-fast
+          python3 tests/file_capabilities.py
+
+      - name: Locked Linux runtime and root-helper build
+        run: |
+          cargo +1.95.0 build --locked --release
+          sha256sum target/release/hepta-runtime target/release/hepta-runtime-jobctl
+
+      - name: Package source-bound private release
+        env:
+          HEPTA_RELEASE_OUTPUT: ${{ runner.temp }}/hepta-runtime-release
+        run: |
+          python3 - <<'PY'
+          import hashlib, json, os, pathlib, shutil, subprocess, tarfile
+
+          root = pathlib.Path.cwd()
+          output = pathlib.Path(os.environ["HEPTA_RELEASE_OUTPUT"])
+          bundle = output / "bundle"
+          bundle.mkdir(parents=True)
+          source_commit = subprocess.check_output(
+              ["git", "rev-parse", "HEAD"], text=True).strip()
+          subprocess.run(
+              ["git", "diff", "--quiet", "HEAD", "--",
+               "Cargo.toml", "Cargo.lock", "src", "deploy"], check=True)
+
+          def sha256(path):
+              with path.open("rb") as stream:
+                  return hashlib.file_digest(stream, "sha256").hexdigest()
+
+          files = {}
+          def stage(relative_source, relative_target):
+              source = root / relative_source
+              target = bundle / relative_target
+              if source.is_symlink() or not source.is_file():
+                  raise RuntimeError("Release input is not a regular file: " + relative_source)
+              target.parent.mkdir(parents=True, exist_ok=True)
+              shutil.copy2(source, target)
+              files[relative_target] = {
+                  "sha256": sha256(target),
+                  "bytes": target.stat().st_size,
+                  "mode": format(target.stat().st_mode & 0o777, "04o"),
+              }
+
+          for name in ("hepta-runtime", "hepta-runtime-jobctl"):
+              stage("target/release/" + name, "bin/" + name)
+          deploy_paths = subprocess.check_output(
+              ["git", "ls-files", "-z", "--", "deploy"]).split(b"\0")
+          for raw_path in deploy_paths:
+              if raw_path:
+                  path = os.fsdecode(raw_path)
+                  stage(path, path)
+          manifest = {
+              "schema": "hepta-runtime-release-manifest-v1",
+              "source_commit": source_commit,
+              "source_tree": subprocess.check_output(
+                  ["git", "rev-parse", "HEAD^{tree}"], text=True).strip(),
+              "cargo_lock_sha256": sha256(root / "Cargo.lock"),
+              "rustc_version": subprocess.check_output(
+                  ["rustc", "+1.95.0", "-vV"], text=True).strip(),
+              "cargo_version": subprocess.check_output(
+                  ["cargo", "+1.95.0", "--version"], text=True).strip(),
+              "build_command": "cargo +1.95.0 build --locked --release",
+              "files": files,
+          }
+          manifest_path = bundle / "manifest.json"
+          manifest_path.write_text(
+              json.dumps(manifest, sort_keys=True, indent=2) + "\n", encoding="utf-8")
+          shutil.copy2(manifest_path, output / "manifest.json")
+          # A tar archive preserves executable bits that an artifact ZIP does not.
+          with tarfile.open(output / "hepta-runtime-release.tar.gz", "w:gz") as archive:
+              archive.add(bundle, arcname="hepta-runtime")
+          PY
+
+      - name: Retain private release artifact
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: hepta-runtime-linux-${{ env.RUNTIME_SOURCE_SHA }}
+          path: |
+            ${{ runner.temp }}/hepta-runtime-release/hepta-runtime-release.tar.gz
+            ${{ runner.temp }}/hepta-runtime-release/manifest.json
+          if-no-files-found: error
+          retention-days: 7
+          compression-level: 0
+
+
+      - name: Retain this release job's explicit workflow scope
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: hia-scoped-release-boundary-${{ env.RUNTIME_SOURCE_SHA }}-${{ github.run_id }}
+          path: ${{ runner.temp }}/hia-current-safe-scope/
+          if-no-files-found: error
+          retention-days: 14
+
+  installed-rust-native:
+    needs: verify-release
+    runs-on: ubuntu-24.04
+    # This new aggregate observer does not alter any inner native deadline.
+    # Incomplete hosted runs remain HOLD; the identical campaign also runs
+    # under the existing durable operator on a named Linux host.
+    timeout-minutes: 360
+    env:
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - name: Checkout the exact Runtime source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          ref: ${{ env.RUNTIME_SOURCE_SHA }}
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /*
+            !/tests/hia_current_native_agent_loaded.py
+
+      - name: Record this explicit execution scope before any qualification
+        run: |
+          python3 -I -B - <<'PY'
+          import json, os, re, subprocess
+          from pathlib import Path
+          root = Path.cwd()
+          excluded = root / "tests/hia_current_native_agent_loaded.py"
+          try:
+              excluded.lstat()
+          except FileNotFoundError:
+              pass
+          else:
+              raise RuntimeError("excluded observer must not be materialized")
+          expected = os.environ["RUNTIME_SOURCE_SHA"]
+          assert re.fullmatch("[0-9a-f]{40}", expected)
+          assert subprocess.check_output(
+              ["git", "--no-replace-objects", "rev-parse", "HEAD"], text=True).strip() == expected
+          indexed = subprocess.check_output(
+              ["git", "--no-replace-objects", "ls-files", "-t", "--", "tests/hia_current_native_agent_loaded.py"])
+          assert indexed == b"S tests/hia_current_native_agent_loaded.py\n"
+          directory = Path(os.environ["RUNNER_TEMP"]) / "hia-current-safe-scope"
+          directory.mkdir(mode=0o700)
+          record = {"schema": "hepta.runtime.scoped-common-workflow.v1",
+              "runtime_commit": expected, "excluded_observer_materialized": False,
+              "runtime_physical_scope": "selected execution and release dependencies",
+              "whole_runtime_physical_inventory": False,
+              "native_rust_protocol_modules": 6,
+              "original_agent_module": {"name": "test_hia_current_native_agent",
+                  "status": "NOT_RUN", "reason": "depends on an excluded loaded observer outside this execution scope"},
+              "retained_complete_agent_gate_qualified": False,
+              "native_campaign_seconds": 19800, "workspace_seconds": 1800,
+              "workspace_cleanup_seconds": 3, "installed_job_minutes": 360,
+              "observation_phase": "before_qualification"}
+          with (directory / "scope.json").open("x") as stream:
+              json.dump(record, stream, sort_keys=True, indent=2)
+              stream.write("\n")
+          PY
+
+      - name: Download the complete private release from this exact workflow source
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: hepta-runtime-linux-${{ env.RUNTIME_SOURCE_SHA }}
+          path: ${{ runner.temp }}/hia-rust-release-input
+
+      - name: Freeze the complete downloaded release bytes before native execution
+        id: release
+        run: |
+          python -I -B - <<'PYCODE'
+          import hashlib, json, os
+          from pathlib import Path
+          root = Path(os.environ["RUNNER_TEMP"]) / "hia-rust-release-input"
+          names = {"archive": "hepta-runtime-release.tar.gz", "manifest": "manifest.json"}
+          records = {}
+          for label, name in names.items():
+              path = root / name
+              assert path.is_file() and not path.is_symlink()
+              raw = path.read_bytes()
+              records[label] = {"bytes": len(raw), "sha256": hashlib.sha256(raw).hexdigest()}
+          (root / "download-pins.json").write_text(json.dumps(records, indent=2, sort_keys=True) + "\n")
+          with Path(os.environ["GITHUB_OUTPUT"]).open("a") as stream:
+              for label, row in records.items():
+                  stream.write(label + "_sha256=" + row["sha256"] + "\n")
+          PYCODE
+
+      - name: Install the qualification interpreter
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: '3.12.14'
+
+      - name: Select the same explicit current F and delivered D
+        id: selected
+        env:
+          HIA_TRIGGER_EVENT: ${{ github.event_name }}
+        run: |
+          python -I -B - <<'PY'
+          import argparse, importlib.util, os, subprocess
+          from pathlib import Path
+          root = Path.cwd()
+          expected = os.environ["RUNTIME_SOURCE_SHA"]
+          assert subprocess.check_output(["git", "--no-replace-objects", "rev-parse", "HEAD"], text=True).strip() == expected
+          path = root / ".github/scripts/hia_common_candidate.py"
+          raw = subprocess.check_output(["git", "--no-replace-objects", "show", expected + ":.github/scripts/hia_common_candidate.py"])
+          spec = importlib.util.spec_from_file_location("current_tuple_selector", path)
+          module = importlib.util.module_from_spec(spec)
+          exec(compile(raw, str(path), "exec"), module.__dict__)
+          captured = module.capture_current_runtime_inputs(root, expected)
+          value = module.contract(captured[1][module.CONTRACT_PATH])
+          assert value["schema"] == module.CURRENT_TUPLE_SCHEMA
+          current = value["current"]
+          assert current["distribution_profile"] == module.CURRENT_DISTRIBUTION_PROFILE
+          output = Path(os.environ["RUNNER_TEMP"]) / "hia-current-tuple"
+          output.mkdir(mode=0o700)
+          args = argparse.Namespace(runtime_source=str(root), expected_runtime_source=expected,
+              event=os.environ["HIA_TRIGGER_EVENT"], source=current["hepta_source"]["commit"],
+              distribution=current["bootstrap_distribution"]["commit"],
+              github_env=os.environ["GITHUB_ENV"], output=str(output / "admission.json"))
+          assert module.select(args) == 0
+          with Path(os.environ["GITHUB_OUTPUT"]).open("a") as stream:
+              stream.write("source_commit=" + current["hepta_source"]["commit"] + "\n")
+              stream.write("commit=" + current["bootstrap_distribution"]["commit"] + "\n")
+          PY
+
+      - name: Checkout the frozen Hepta source F
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: TrillionniumFoundation/Hepta
+          ref: ${{ steps.selected.outputs.source_commit }}
+          path: hia-frozen-source
+          persist-credentials: false
+
+      - name: Checkout the matching Hepta source and delivered roots
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: TrillionniumFoundation/Hepta
+          ref: ${{ steps.selected.outputs.commit }}
+          path: hia-source
+          persist-credentials: false
+
+      - name: Bind the actual sole-child delivery and all thirteen complete files
+        run: |
+          set -euo pipefail
+          python -I -B .github/scripts/hia_common_candidate.py verify \
+            --selection "$RUNNER_TEMP/hia-current-tuple/admission.json" \
+            --runtime-source "$GITHUB_WORKSPACE" --hepta "$GITHUB_WORKSPACE/hia-frozen-source" \
+            --distribution-root "$GITHUB_WORKSPACE/hia-source" \
+            --output "$RUNNER_TEMP/hia-current-tuple/checkouts.json"
+          python -I -B tests/hia_current_bootstrap_distribution.py \
+            --runtime-source "$GITHUB_WORKSPACE" --expected-runtime-source "$RUNTIME_SOURCE_SHA" \
+            --hepta "$GITHUB_WORKSPACE/hia-frozen-source" \
+            --distribution "$GITHUB_WORKSPACE/hia-source" \
+            --expected-hepta-source "$HEPTA_SOURCE_SHA" \
+            --expected-distribution "$HEPTA_BOOTSTRAP_DISTRIBUTION_SHA" \
+            --output "$RUNNER_TEMP/hia-current-tuple-staged" \
+            --report "$RUNNER_TEMP/hia-current-tuple/distribution.json"
+          # Transport admission grants no native qualification. The unchanged
+          # current campaign below still constructs, installs and executes D.
+
+      - name: Install the original verification and local SSH prerequisites
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y binutils build-essential strace openssh-client openssh-server
+          python -m pip install z3-solver==4.15.4.0 jsonschema==4.26.0 setuptools==78.1.1 wheel==0.46.3
+
+      - name: Exercise the declared native and Rust source, protocol, parent and lifecycle refusals
+        run: |
+          set -euo pipefail
+          mkdir "$RUNNER_TEMP/hia-current-controls"
+          python -I -B -m unittest discover -s scripts -p 'test_runtime_ci_contract.py' -v 2>&1 | tee "$RUNNER_TEMP/hia-current-controls/common-source-controls.log"
+          python -I -B tests/test_hia_current_bootstrap_distribution.py -v 2>&1 | tee "$RUNNER_TEMP/hia-current-controls/current-distribution-controls.log"
+          python -I -B tests/test_hia_current_distribution_integration.py -v 2>&1 | tee "$RUNNER_TEMP/hia-current-controls/current-distribution-integration-controls.log"
+          for module in test_hia_current_native_protocol test_hia_current_native_acceptance test_hia_current_native_lifecycle test_hia_current_native_campaign test_hia_current_rust_native_acceptance test_hia_current_rust_native_campaign; do
+            python -I -B "tests/$module.py" -v 2>&1 | tee "$RUNNER_TEMP/hia-current-controls/$module.log"
+          done
+
+      - name: Check complete native archive transport without changing original consumers
+        run: python -I -B .github/scripts/test_hia_native_complete_transport.py -v
+
+      - name: Execute native installation, original lifecycle and real Rust MCP on the same candidate
+        # Preserve time for original-owner cleanup and retained failure evidence.
+        timeout-minutes: 330
+        env:
+          HEPTA_SOURCE_SHA: ${{ steps.selected.outputs.commit }}
+        run: |
+          exec python -I -B tests/hia_current_rust_native_campaign.py \
+            --runtime-source "$GITHUB_WORKSPACE" \
+            --hepta "$GITHUB_WORKSPACE/hia-source" \
+            --expected-runtime-source "$RUNTIME_SOURCE_SHA" \
+            --expected-hepta-source "$HEPTA_SOURCE_SHA" \
+            --runtime-release-archive "$RUNNER_TEMP/hia-rust-release-input/hepta-runtime-release.tar.gz" \
+            --runtime-release-manifest "$RUNNER_TEMP/hia-rust-release-input/manifest.json" \
+            --runtime-release-archive-sha256 "${{ steps.release.outputs.archive_sha256 }}" \
+            --runtime-release-manifest-sha256 "${{ steps.release.outputs.manifest_sha256 }}" \
+            --output "$RUNNER_TEMP/hia-current-rust-native" \
+            --allow-disposable-sshd
+
+
+      - name: Freeze the completed parent and this exact installed workspace pair
+        id: workspace
+        run: |
+          python -I -B - <<'PY'
+          import hashlib, json, os, subprocess
+          from pathlib import Path
+          expected = os.environ["RUNTIME_SOURCE_SHA"]
+          def committed(name):
+              return subprocess.check_output(["git", "--no-replace-objects", "show", expected + ":" + name])
+          assert subprocess.check_output(
+              ["git", "--no-replace-objects", "rev-parse", "HEAD"], text=True).strip() == expected
+          source_tuple = json.loads(committed(".github/hia-common-source-tuple.json"))
+          selected = source_tuple["current"]
+          source = selected["hepta_source"]
+          distribution = selected["bootstrap_distribution"]
+          assert source_tuple["schema"] == "hepta.runtime.common-native-source-tuple.v2"
+          assert selected["distribution_profile"] == "committed-seven-roots-thirteen-delivery-v1"
+          assert (source["commit"], source["tree"]) == (
+              "4783b6fae98d414f58b079385c32f7193c5d5c6f", "c00bf22540d06794fedf8f81117a9ebb916d761a")
+          assert (distribution["commit"], distribution["tree"], distribution["parent"]) == (
+              "5c3497f569949bc6ff2043a3bb0f25a5b00f226e", "ff24da70108ed576e68c68a1d766f3e72bdb4839", source["commit"])
+          assert source["catalog_sha256"] == "bc2f7371ba118e25a99b76f4cd81ac99417e061ab4cf21c75f51ebc13efd7b26"
+          tree = subprocess.check_output(
+              ["git", "--no-replace-objects", "rev-parse", expected + "^{tree}"], text=True).strip()
+          pair = {"schema": "hepta.runtime.installed-workspace-pair.v1",
+              "profile": selected["distribution_profile"],
+              "source": {name: source[name] for name in ("commit", "tree")},
+              "distribution": {name: distribution[name] for name in ("commit", "tree")},
+              "runtime": {"commit": expected, "tree": tree},
+              "catalog_sha256": source["catalog_sha256"]}
+          directory = Path(os.environ["RUNNER_TEMP"]) / "hia-current-workspace-input"
+          directory.mkdir(mode=0o700)
+          raw = (json.dumps(pair, sort_keys=True, separators=(",", ":")) + "\n").encode()
+          pair_path = directory / "pair.json"
+          with pair_path.open("xb") as stream:
+              stream.write(raw)
+          pair_path.chmod(0o600)
+          common = Path(os.environ["RUNNER_TEMP"]) / "hia-current-rust-native"
+          complete = json.loads((common / "report.json").read_bytes())
+          assert complete["status"] == "PASS"
+          assert complete["claims"]["same_source_installed_rust_native_mcp_recovery"] is True
+          assert complete["cleanup_errors"] == []
+          parent = common / "native/acceptance/report.json"
+          parent_raw = parent.read_bytes()
+          observer = committed("tests/hia_current_installed_workspace_toolchain.py")
+          assert hashlib.sha256(observer).hexdigest() == "3009bc1bac5b97e30bb6a7c9f5da0befe370f3d0bd4317de40acbd7dacc0d0bf"
+          record = {"pair_sha256": hashlib.sha256(raw).hexdigest(),
+              "parent_sha256": hashlib.sha256(parent_raw).hexdigest(),
+              "observer_sha256": hashlib.sha256(observer).hexdigest()}
+          with (directory / "pins.json").open("x") as stream:
+              json.dump(record, stream, sort_keys=True, indent=2)
+              stream.write("\n")
+          with Path(os.environ["GITHUB_OUTPUT"]).open("a") as stream:
+              for key, value in record.items():
+                  stream.write(key + "=" + value + "\n")
+          PY
+
+      - name: Run all forty-five original workspace methods with the same installed compiler and shared linker
+        # These remain inside the original 360-minute installed job. The owner
+        # has its original 1800-second domain and three-second cleanup.
+        # No Agent, third native artifact profile or provider task is included.
+        timeout-minutes: 31
+        run: |
+          python -I -B tests/hia_current_installed_workspace_toolchain.py \
+            --hepta "$GITHUB_WORKSPACE/hia-source" \
+            --hepta-source "$GITHUB_WORKSPACE/hia-frozen-source" \
+            --runtime-source "$GITHUB_WORKSPACE" \
+            --pair-contract "$RUNNER_TEMP/hia-current-workspace-input/pair.json" \
+            --pair-contract-sha256 "${{ steps.workspace.outputs.pair_sha256 }}" \
+            --parent-report "$RUNNER_TEMP/hia-current-rust-native/native/acceptance/report.json" \
+            --parent-report-sha256 "${{ steps.workspace.outputs.parent_sha256 }}" \
+            --observer-sha256 "${{ steps.workspace.outputs.observer_sha256 }}" \
+            --output "$RUNNER_TEMP/hia-current-installed-workspace"
+
+      - name: Retain original outcomes and complete installed image bytes
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: hia-current-scoped-rust-native-${{ env.RUNTIME_SOURCE_SHA }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/hia-current-controls/
+            ${{ runner.temp }}/hia-current-safe-scope/
+            ${{ runner.temp }}/hia-current-workspace-input/
+            ${{ runner.temp }}/hia-current-installed-workspace/
+            ${{ runner.temp }}/hia-current-tuple/
+            ${{ runner.temp }}/hia-rust-release-input/download-pins.json
+            ${{ runner.temp }}/hia-current-rust-native/
+            !${{ runner.temp }}/hia-current-rust-native/**/private/**
+          if-no-files-found: error
+          include-hidden-files: true
+          retention-days: 14
