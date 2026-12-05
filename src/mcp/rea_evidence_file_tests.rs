@@ -329,10 +329,22 @@ fn actual_descriptor_fences_reject_writes_growth_truncation_and_name_replacement
 			}
 			_ => unreachable!(),
 		}
-		assert!(
-			rea_files::ensure_unchanged(&before, &file.metadata().unwrap()).is_err(),
-			"real metadata changed: {change}"
-		);
+		if change == "replace" {
+			use std::os::unix::fs::MetadataExt;
+			// Renaming the old inode need not change its descriptor metadata.
+			// This case exercises the separate named-source identity fence.
+			let named = std::fs::metadata(&path).unwrap();
+			assert_ne!(
+				(before.dev(), before.ino()),
+				(named.dev(), named.ino()),
+				"named source replaced"
+			);
+		} else {
+			assert!(
+				rea_files::ensure_unchanged(&before, &file.metadata().unwrap()).is_err(),
+				"real metadata changed: {change}"
+			);
+		}
 		let result = read_admitted(
 			&mut file,
 			&before,
