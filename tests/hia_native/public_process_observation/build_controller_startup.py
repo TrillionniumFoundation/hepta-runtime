@@ -18,6 +18,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     for name in ("runtime", "hepta", "cold", "output"):
         parser.add_argument("--" + name, type=Path, required=True)
+    parser.add_argument("--with-release-capture", action="store_true")
     args = parser.parse_args()
     runtime = args.runtime.resolve(strict=True)
     args.output.mkdir()
@@ -31,6 +32,13 @@ def main():
         "controller_role": runtime / "authoring/public_process_v1/staged/public_process_controller_role_file_v1.hepta",
         "sha256": args.hepta / "examples/hia_bootstrap/sha256.hepta",
     }
+    if args.with_release_capture:
+        members.update(
+            controller_release=runtime / "authoring/public_process_v1/staged/public_process_controller_release_v1.hepta",
+            capture=runtime / "authoring/public_process_v1/staged/public_process_observation_capture_v1.hepta",
+            admission=runtime / "authoring/public_process_v1/staged/public_process_observation_admission_v1.hepta",
+            errno=runtime / "native/public_process_original_errno_v1.hepta",
+        )
     components = {}
     for role, source in members.items():
         pin = identity(source.read_bytes())

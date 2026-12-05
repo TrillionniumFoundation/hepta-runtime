@@ -709,10 +709,13 @@ and already installed. Stage 11 is a broken private effect contract, never
 a fallback read. A stage-6 result appends its exact diagnostic after the
 80-byte header and records that text length in header offset 64; its
 executable count remains zero. Other failures and success remain 80 bytes.
-Workspace growth precedes effects. Output shortage leaves the output wholly
-unchanged and retains the completed diagnostic, allowing a larger output
-without rerunning a child or reopening the pathname. A terminal reply is
-delivered once. The tests compare with stock `install` / `Release::load`
+Workspace growth precedes effects. A direct call to the HIA owner with a
+short output retains the same completed diagnostic and leaves that output
+wholly unchanged. Resuming the retained owner with a larger output does not
+rerun a child or reopen the pathname. The single-call C startup carrier instead
+rolls back and unmaps an unpublished transaction on SHORT; it does not expose
+that continuation for retry. Its public startup caller must supply the full
+131152-byte diagnostic result capacity. A terminal HIA reply is delivered once. The tests compare with stock `install` / `Release::load`
 using real paths, subprocesses, memfds and a release cell, including exact
 Serde diagnostic text. A short-output control changes the physical manifest
 before resuming and still receives the original captured-byte diagnostic.
@@ -729,3 +732,80 @@ The original 27 successful schema/extent cases, 79 rejection/path cases and
 three repeated/rollback cases remain; the carrier adds typed-diagnostic and
 unchanged short-output controls to its real concurrent-publication cases.
 No production source-contract member or public selector is added here.
+
+### Actual installed release to observation admission and capture
+
+`staged/public_process_controller_release_v1.hepta` projects the successful
+startup publication into the existing HIA native-job capture protocol.
+`controller_release_carrier.c` acquire-loads the real process cell and copies
+only immutable startup windows: bytes 0–7 (state tag), 88–127 (flags, supervisor
+protocol, manifest version, role count and terminal extent), and 512–2111
+(the twenty descriptor/extent/pin rows). It does not read the mutable phase
+at byte 8. These fields and all sealed descriptors are complete before the
+startup compare-and-exchange, so an observation may see either no installed
+release or the complete published release.
+
+The HIA projector derives the eight capture-role ordinals from the exact
+startup and capture composition receipts. In order they map to startup rows
+15, 16, 17, 18, 19, 11, 12 and 14. It emits the existing `PJSCQ001` frame and
+the descriptor loan selected from that actual table. The carrier's query API
+accepts an action, role and configured expected pin; it has no parameters for
+an installed protocol, installed pin, descriptor or epoch. The opaque epoch
+comes from the acquire-loaded publication identity. Neither startup paths
+nor environment selectors are consulted while capturing an installed role.
+
+The absence of a release remains distinct from an installed v1–v5 release.
+Those versions deliberately publish supervisor protocol zero, but the capture
+protocol reserves zero for no installed release. The projector therefore
+carries the admitted manifest version into that field. Old installed versions
+retain the original “requires a complete v26” refusal; only an empty cell
+reports “requires an installed HIA controller release.” Version 26 obtains
+the actual installed role pins and seal-protected descriptor loans.
+
+The fixed private `HCRLQ001` request is 1760 bytes: magic, action, role,
+opaque epoch, snapshot count, zero reserved word, 64 expected-pin bytes, then
+the 1648-byte immutable snapshot above. An empty cell has epoch/count zero
+and an all-zero snapshot. Actions 1 and 2 have an all-zero expected pin;
+action 1 uses role zero. A valid `HCRLR001` result is 192 bytes: magic,
+borrowed descriptor (or `UINT64_MAX`), then the complete 176-byte capture
+request. Invalid frames and output capacity below 192 preserve the entire
+output. This private snapshot format is not a public authority claim.
+
+The C carrier retains one guarded, page-aligned HIA capture workspace per
+role. Each role has a mechanical mutex so simultaneous first observations
+cannot race over the same HIA continuation or publish different byte
+allocations. The existing HIA capture owner still decides seal requirements,
+extent limits, reads and EINTR handling, SHA-256 equality, read-only publication
+and cache identity. A successful query returns a borrowed immutable view of
+that role's one cache allocation. Queries and queued consumers retain the
+process-owned cache; cache destruction and installed-release retirement require
+all readers to have finished and occur only at shutdown in the intended
+production lifetime. The qualification explicitly joins readers before freeing
+its isolated fixtures.
+
+Add `--with-release-capture` to `build_controller_startup.py` to construct all
+nine native children under the complete current compiler admission. Then run:
+
+```sh
+python3 tests/hia_native/public_process_observation/qualify_controller_release.py \
+  --runtime "$RUNTIME" --build "$BUILD" --output "$QUALIFICATION"
+```
+
+The suite extracts the pinned original `Release::load`, `install`,
+`native_job_artifact`, pin queries and admission/preparation prefix into a
+persistent Rust oracle with the production locked dependencies and features.
+Both implementations perform real installation before each comparison.
+It covers no release and installed v1, v5, v6, v25 and v26; all eight role
+pins and captured byte identities; complete native preparation through all
+five required roles; the final configured-pin refusal before any capture;
+configuration/platform precedence; and unchanged-output shortages before I/O.
+Every role has a different ELF identity. Replacing all role paths after both
+installations still yields the original sealed bytes. Twelve simultaneous
+first requests return the same read-only allocation with one physical capture
+chain. Separate malformed private-frame controls verify full-output
+preservation. The suite also checks that no descriptors leak.
+
+This closes the installed-cell-to-admission/capture gap. The public read/status
+gateway still needs to compose its installed configuration, transport,
+observation schedule, ownership and audit completion. This receipt does not
+register a selector or authorize deletion of the existing public readers.
