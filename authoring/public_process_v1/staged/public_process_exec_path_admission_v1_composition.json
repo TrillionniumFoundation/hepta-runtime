@@ -1,0 +1,40 @@
+{
+  "author": {
+    "bytes": 2705,
+    "sha256": "784e4f04f4c19045fa1efb54e4d2e28ce7dacb434f2f000f456f824d279b87c6"
+  },
+  "delta": [
+    {
+      "after": "hia-asm.v1 hepta.hia.program.v8 runtime_ssh_exec_path_admission_v1\n",
+      "before": "hia-asm.v1 hepta.hia.program.v8 ssh_request_admission\n"
+    },
+    {
+      "after": "  v243:bool = bool.or(v242,v242)\n",
+      "before": "  v243:bool = bool.or(v240,v242)\n",
+      "block": "b18",
+      "function": "f1"
+    }
+  ],
+  "newly_admitted": "failed spawn with errno0 after confirmed original failed-exec reap",
+  "old_zero_error_refusal_unchanged": true,
+  "original": {
+    "bytes": 57673,
+    "sha256": "b46de2b5d186a21725edeb463a8008eb351e2a300e60ba750e4441dd2052bf2b"
+  },
+  "original_actor_qualification_reused": false,
+  "original_path": "native/ssh_request_admission.hepta",
+  "public_route_qualified": false,
+  "retained_checks": [
+    "explicit failed-spawn tag",
+    "error at most4095",
+    "success capability",
+    "effect sequence",
+    "original request identity",
+    "original guard custody"
+  ],
+  "schema": "hepta.runtime.ssh-exec-search-admission-source.v1",
+  "source": {
+    "bytes": 57686,
+    "sha256": "f47a255248671b33dd7b8a3d83ae18c2201d8d1b663cf88b200bf9f44aa635e6"
+  }
+}

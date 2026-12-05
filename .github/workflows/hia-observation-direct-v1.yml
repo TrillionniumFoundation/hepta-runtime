@@ -1,0 +1,232 @@
+name: Build and compare the HIA direct exec-search actor
+on:
+  push:
+    branches: ['integration/hia-native-closure-20261205-2c241863']
+    paths:
+      - 'authoring/public_process_v1/exec_path*'
+      - 'authoring/public_process_v1/author_exec_path.py'
+      - 'authoring/public_process_v1/author_exec_admission.py'
+      - 'authoring/public_process_v1/staged/public_process_exec_path*'
+      - 'scripts/hia_native_ssh_direct_exec_path_build.py'
+      - 'tests/hia_native/public_process_observation/qualify_exec_path.py'
+      - 'tests/hia_native/public_process_observation/restore_direct_actor_evidence.py'
+      - '.github/workflows/hia-observation-direct-v1.yml'
+permissions:
+  contents: read
+  actions: read
+env:
+  RUNTIME_SOURCE_SHA: ${{ github.sha }}
+  INVOCATION: ${{ github.run_id }}-${{ github.run_attempt }}
+  PYTHONDONTWRITEBYTECODE: '1'
+  LC_ALL: C.UTF-8
+jobs:
+  service-cold:
+    name: Fresh cold for the declared service compiler
+    runs-on: ubuntu-24.04
+    # The native adapter keeps 360+360 stage observers, their 3-second cleanups,
+    # and its 30-second transport allowance. The cold owner remains 180+3.
+    timeout-minutes: 15
+    outputs:
+      service_commit: ${{ steps.selected.outputs.service_commit }}
+      service_tree: ${{ steps.selected.outputs.service_tree }}
+      legacy_commit: ${{ steps.selected.outputs.legacy_commit }}
+      legacy_tree: ${{ steps.selected.outputs.legacy_tree }}
+      transport_sha256: ${{ steps.transport.outputs.transport_sha256 }}
+    steps:
+      - name: Checkout the exact complete Runtime source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          path: runtime
+          ref: ${{ env.RUNTIME_SOURCE_SHA }}
+          persist-credentials: false
+      - name: Install the original current graph interpreter
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.14.4'
+      - name: Admit complete current sources and declared compiler identities
+        id: selected
+        run: |
+          set -euo pipefail
+          umask 022
+          mkdir "$RUNNER_TEMP/exec-path-cold"
+          status=0
+          python -I -B runtime/.github/scripts/hia_current_public_build.py select \
+            --runtime "$GITHUB_WORKSPACE/runtime" --expected-runtime "$RUNTIME_SOURCE_SHA" \
+            --output "$RUNNER_TEMP/exec-path-cold/runtime-source.json" --github-output "$GITHUB_OUTPUT" \
+            > "$RUNNER_TEMP/exec-path-cold/select.stdout" 2> "$RUNNER_TEMP/exec-path-cold/select.stderr" || status=$?
+          cat "$RUNNER_TEMP/exec-path-cold/select.stdout" "$RUNNER_TEMP/exec-path-cold/select.stderr"
+          exit "$status"
+      - name: Checkout the service profile's exact native source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: TrillionniumFoundation/Hepta
+          path: service-compiler
+          ref: ${{ steps.selected.outputs.service_commit }}
+          persist-credentials: false
+      - name: Install original native process and assembler prerequisites
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y binutils build-essential strace
+      - name: Check current build transport and CI refusal controls
+        run: python -I -B -m unittest discover -s runtime/scripts -p test_runtime_ci_contract.py -v
+      - name: Execute the original fresh native cold owner
+        env:
+          SERVICE_SOURCE_SHA: ${{ steps.selected.outputs.service_commit }}
+          SERVICE_SOURCE_TREE: ${{ steps.selected.outputs.service_tree }}
+        run: |
+          set -euo pipefail
+          test "$(git -C service-compiler rev-parse HEAD)" = "$SERVICE_SOURCE_SHA"
+          test "$(git -C service-compiler rev-parse 'HEAD^{tree}')" = "$SERVICE_SOURCE_TREE"
+          status=0
+          python -I -B service-compiler/tools/replay_hia_native_cold.py \
+            --output "$RUNNER_TEMP/exec-path-cold/cold.json" \
+            > "$RUNNER_TEMP/exec-path-cold/cold.stdout" 2> "$RUNNER_TEMP/exec-path-cold/cold.stderr" || status=$?
+          cat "$RUNNER_TEMP/exec-path-cold/cold.stdout" "$RUNNER_TEMP/exec-path-cold/cold.stderr"
+          exit "$status"
+      - name: Read every original cold input and seal this run's complete tree
+        id: transport
+        run: |
+          set -euo pipefail
+          python -I -B runtime/.github/scripts/hia_current_public_build.py pack \
+            --runtime "$GITHUB_WORKSPACE/runtime" --expected-runtime "$RUNTIME_SOURCE_SHA" \
+            --service "$GITHUB_WORKSPACE/service-compiler" \
+            --source "$RUNNER_TEMP/exec-path-cold" --output "$RUNNER_TEMP/exec-path-cold-artifact" \
+            --invocation "$INVOCATION" --github-output "$GITHUB_OUTPUT"
+      - name: Retain complete failure files without publishing a cold seal
+        if: always()
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/exec-path-cold-artifact"
+          if test ! -f "$RUNNER_TEMP/exec-path-cold-artifact/cold-transport.json"; then
+            if test -d "$RUNNER_TEMP/exec-path-cold"; then
+              tar -C "$RUNNER_TEMP" -cf "$RUNNER_TEMP/exec-path-cold-artifact/failure-evidence.tar" exec-path-cold
+            else
+              printf '%s\n' 'No cold output directory was created.' > "$RUNNER_TEMP/exec-path-cold-artifact/startup-failure.txt"
+            fi
+          fi
+      - name: Preserve this invocation's complete cold transport
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: exec-path-cold-${{ env.RUNTIME_SOURCE_SHA }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/exec-path-cold-artifact/
+          if-no-files-found: error
+          include-hidden-files: true
+          compression-level: 0
+          retention-days: 14
+
+  derived-actor:
+    name: Derive the separate actor and compare actual Rust execs
+    needs: service-cold
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          path: runtime
+          ref: ${{ env.RUNTIME_SOURCE_SHA }}
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.14.4'
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: TrillionniumFoundation/Hepta
+          path: service-compiler
+          ref: ${{ needs.service-cold.outputs.service_commit }}
+          persist-credentials: false
+      - name: Install original compiler, trace and native assembly prerequisites
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y binutils build-essential strace
+          rustup toolchain install 1.95.0 --profile minimal --component rust-src
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: exec-path-cold-${{ env.RUNTIME_SOURCE_SHA }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/exec-path-cold-artifact/
+      - name: Restore the same invocation's full cold and rerun its original reader
+        env:
+          COLD_TRANSPORT_SHA256: ${{ needs.service-cold.outputs.transport_sha256 }}
+        run: |
+          set -euo pipefail
+          umask 022
+          mkdir "$RUNNER_TEMP/exec-path-build"
+          status=0
+          python -I -B runtime/.github/scripts/hia_current_public_build.py restore \
+            --runtime "$GITHUB_WORKSPACE/runtime" --expected-runtime "$RUNTIME_SOURCE_SHA" \
+            --service "$GITHUB_WORKSPACE/service-compiler" --invocation "$INVOCATION" \
+            --artifact "$RUNNER_TEMP/exec-path-cold-artifact" --output "$RUNNER_TEMP/exec-path-cold" \
+            --transport-sha256 "$COLD_TRANSPORT_SHA256" --admission "$RUNNER_TEMP/exec-path-build/service-admission" \
+            > "$RUNNER_TEMP/exec-path-build/restore.stdout" 2> "$RUNNER_TEMP/exec-path-build/restore.stderr" || status=$?
+          cat "$RUNNER_TEMP/exec-path-build/restore.stdout" "$RUNNER_TEMP/exec-path-build/restore.stderr"
+          exit "$status"
+      - name: Download and admit the exact complete original actor archive
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          timeout --signal=TERM --kill-after=5s 180s gh api \
+            /repos/TrillionniumFoundation/hepta-runtime/actions/artifacts/14389864062/zip \
+            > "$RUNNER_TEMP/exec-path-build/original.zip"
+          python -I -B runtime/tests/hia_native/public_process_observation/restore_direct_actor_evidence.py \
+            --archive "$RUNNER_TEMP/exec-path-build/original.zip" \
+            --output "$RUNNER_TEMP/exec-path-build/original"
+      - name: Build the new source-bound actor without executing the inspection entry
+        run: |
+          set -euo pipefail
+          status=0
+          timeout --signal=TERM --kill-after=5s 900s python -I -B \
+            runtime/scripts/hia_native_ssh_direct_exec_path_build.py \
+            --source "$GITHUB_WORKSPACE/runtime" --hepta "$GITHUB_WORKSPACE/service-compiler" \
+            --cold "$RUNNER_TEMP/exec-path-cold/cold.json" \
+            --original-evidence "$RUNNER_TEMP/exec-path-build/original" \
+            --output "$RUNNER_TEMP/exec-path-build/derived" \
+            > "$RUNNER_TEMP/exec-path-build/build.stdout" 2> "$RUNNER_TEMP/exec-path-build/build.stderr" || status=$?
+          cat "$RUNNER_TEMP/exec-path-build/build.stdout" "$RUNNER_TEMP/exec-path-build/build.stderr"
+          exit "$status"
+      - name: Compare actual original Rust and HIA PATH execs in the same child
+        run: |
+          set -euo pipefail
+          status=0
+          timeout --signal=TERM --kill-after=5s 180s python -B \
+            runtime/tests/hia_native/public_process_observation/qualify_exec_path.py \
+            --runtime "$GITHUB_WORKSPACE/runtime" \
+            --policy-manifest "$RUNNER_TEMP/exec-path-build/derived/exec-compiler/modules-build/direct-exec-path/manifest.json" \
+            --admission-manifest "$RUNNER_TEMP/exec-path-build/derived/exec-compiler/modules-build/direct-exec-path-admission/manifest.json" \
+            --original-evidence "$RUNNER_TEMP/exec-path-build/original" \
+            --compiler-admission "$RUNNER_TEMP/exec-path-build/derived/exec-compiler/COMPILER_ADMISSION.json" \
+            --actor-build "$RUNNER_TEMP/exec-path-build/derived" \
+            --output "$RUNNER_TEMP/exec-path-build/qualification" \
+            > "$RUNNER_TEMP/exec-path-build/qualify.stdout" 2> "$RUNNER_TEMP/exec-path-build/qualify.stderr" || status=$?
+          cat "$RUNNER_TEMP/exec-path-build/qualify.stdout" "$RUNNER_TEMP/exec-path-build/qualify.stderr"
+          exit "$status"
+      - name: Retain complete new construction and application evidence
+        if: always()
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/exec-path-export"
+          if test -d "$RUNNER_TEMP/exec-path-build"; then
+            tar -C "$RUNNER_TEMP" -czf "$RUNNER_TEMP/exec-path-export/evidence.tar.gz" exec-path-build
+          else
+            printf '%s\n' 'No derived build output directory was created.' > "$RUNNER_TEMP/exec-path-export/startup-failure.txt"
+          fi
+          python -I -B - <<'PY'
+          from pathlib import Path
+          import hashlib,json,os
+          root=Path(os.environ["RUNNER_TEMP"])/"exec-path-export"
+          files={p.name:{"bytes":p.stat().st_size,"sha256":hashlib.sha256(p.read_bytes()).hexdigest()}
+                 for p in root.iterdir() if p.is_file()}
+          (root/"TRANSPORT.json").write_text(json.dumps({"schema":"hepta.runtime.exec-search-ci-transport.v1",
+              "runtime_source":os.environ["RUNTIME_SOURCE_SHA"],"invocation":os.environ["INVOCATION"],
+              "files":files},sort_keys=True,indent=2)+"\n")
+          PY
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: hia-direct-exec-path-${{ env.RUNTIME_SOURCE_SHA }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/exec-path-export/
+          if-no-files-found: error
+          include-hidden-files: true
+          compression-level: 0
+          retention-days: 90
