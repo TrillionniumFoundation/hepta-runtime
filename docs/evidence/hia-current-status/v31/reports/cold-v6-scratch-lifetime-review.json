@@ -1,0 +1,367 @@
+{
+  "adapter": {
+    "bytes": 3316,
+    "git_blob": "c78dd1e9a0bf56aa1333d15374a26d49e7757ef9",
+    "sha256": "a9170a357a669aac5b93dc42bdd72df506a472ccbc5eb22488a806510c357fe1"
+  },
+  "admission": {
+    "advance": "length(o)==128 and length(w)==4194304 required before archive dispatch",
+    "archive_count": "minimum(16384,remaining), optionally reduced at existing partition boundaries",
+    "count64plus_sample": "middle=((count-16)>>1)&~7; six 8-byte windows at 0,8,middle,middle+8,count-16,count-8 are within the current raw chunk for count>=64",
+    "non8_counts": "count&7 participates in OR; six eager loads still valid, predicate cannot be zero",
+    "raw_less64": "original raw-cache lookup and store guards prevent use of prior predicate"
+  },
+  "capture_to_store": {
+    "capture": "phase1100 copies the admitted memory input or completes the original file read into raw[700000,700000+count) before phase1101",
+    "deferred_full_key": "raw_cache_store preserves raw>=64 and amount>=64 guards, then obtains the complete original FNV from unchanged raw when predicate==0",
+    "local_def_use": "slot and fingerprint are existing u64 locals; subsequent original lookup overwrites them before use, fast-miss returns before exposing their temporary values",
+    "memory_inputs": [
+      "journal1000:62000/64",
+      "journal1001:2097152/(n*8+size), bounded by archive_memory against4194304"
+    ],
+    "next_chunk": "1104 advances original counters then1100 captures next input; each next eligible1101 rewrites the predicate",
+    "old_raw_fp": "original1501280 is written at normal1101 and read only in raw_cache_store; deferred calculation uses local fingerprint and need not write old slot",
+    "predicate_write": "phase1101 overwrites[1501288,1501296) for every cache-eligible count>=64 before either normal lookup or fast miss",
+    "raw_stability": "after1101, phases1140,1120,1121,1122,1111 and archive_ready/1110/1103/1104 do not overwrite current raw700000 before raw_cache_store",
+    "store_count": "only1111(backref) and1104(fresh) call raw_cache_store; raw_backref_header clears1501104, so a backref cannot store again at1104"
+  },
+  "changed_original_functions": [
+    "archive_step",
+    "raw_cache_store"
+  ],
+  "complete_current_calls": {
+    "archive_memory": [
+      {
+        "call": "archive_memory(s, o, w, 62000, 64, 1001)",
+        "caller": "journal",
+        "lineno": 834
+      },
+      {
+        "call": "archive_memory(s, o, w, 2097152, word_load(w, 1500032) * 8 + word_load(w, 1500040), 1002)",
+        "caller": "journal",
+        "lineno": 836
+      }
+    ],
+    "raw_backref_header": [
+      {
+        "call": "raw_backref_header(w, 1501296)",
+        "caller": "archive_step",
+        "lineno": 1060
+      },
+      {
+        "call": "raw_backref_header(w, 1501120)",
+        "caller": "archive_step",
+        "lineno": 1127
+      }
+    ],
+    "raw_cache_store": [
+      {
+        "call": "raw_cache_store(w, word_load(w, 1501120), amount)",
+        "caller": "archive_step",
+        "lineno": 1126
+      },
+      {
+        "call": "raw_cache_store(w, word_load(w, 1500128), word_load(w, 1500296))",
+        "caller": "archive_step",
+        "lineno": 1144
+      }
+    ]
+  },
+  "constant_slot_calls": {
+    "1501280": [
+      {
+        "call": "put(w, 1501280, fingerprint)",
+        "caller": "archive_step",
+        "lineno": 1004
+      },
+      {
+        "call": "word_load(w, 1501280)",
+        "caller": "raw_cache_store",
+        "lineno": 1223
+      }
+    ],
+    "1501288": [
+      {
+        "call": "word_store(w, 1501288, fingerprint)",
+        "caller": "archive_step",
+        "lineno": 1000
+      },
+      {
+        "call": "word_load(w, 1501288)",
+        "caller": "raw_cache_store",
+        "lineno": 1224
+      }
+    ],
+    "1501296": [
+      {
+        "call": "word_load(w, 1501296)",
+        "caller": "archive_step",
+        "lineno": 1024
+      },
+      {
+        "call": "word_store(w, 1501296, offset)",
+        "caller": "archive_step",
+        "lineno": 1012
+      },
+      {
+        "call": "put(w, 1501296, offset)",
+        "caller": "archive_step",
+        "lineno": 1015
+      }
+    ]
+  },
+  "disjoint_live_ranges": [
+    {
+      "name": "raw chunk",
+      "range": [
+        700000,
+        716384
+      ]
+    },
+    {
+      "name": "encoded output",
+      "range": [
+        800000,
+        865536
+      ]
+    },
+    {
+      "name": "LZ output",
+      "note": "original decode/LZ lifetime overlap is unchanged",
+      "range": [
+        880000,
+        945504
+      ]
+    },
+    {
+      "name": "decoded output",
+      "range": [
+        940000,
+        1005504
+      ]
+    },
+    {
+      "name": "SHA input envelope",
+      "range": [
+        65536,
+        131073
+      ]
+    },
+    {
+      "name": "SHA output",
+      "range": [
+        4096,
+        4128
+      ]
+    },
+    {
+      "name": "SHA state",
+      "range": [
+        4160,
+        5344
+      ]
+    },
+    {
+      "name": "journal saved SHA",
+      "range": [
+        1008000,
+        1009184
+      ]
+    },
+    {
+      "name": "old raw fingerprint",
+      "range": [
+        1501280,
+        1501288
+      ]
+    },
+    {
+      "name": "new fast-miss predicate",
+      "range": [
+        1501288,
+        1501296
+      ]
+    },
+    {
+      "name": "existing offset",
+      "range": [
+        1501296,
+        1501304
+      ]
+    },
+    {
+      "name": "memo controls",
+      "range": [
+        1501408,
+        1501456
+      ]
+    },
+    {
+      "name": "memo rows",
+      "range": [
+        1507328,
+        1572864
+      ]
+    },
+    {
+      "name": "memo ring",
+      "range": [
+        1572864,
+        2097152
+      ]
+    },
+    {
+      "name": "private LZ dictionary plus preserved trailing6bytes",
+      "range": [
+        3276800,
+        3293190
+      ]
+    },
+    {
+      "name": "physical cache",
+      "range": [
+        3342336,
+        3866624
+      ]
+    },
+    {
+      "name": "physical read buffer",
+      "range": [
+        3866624,
+        3932160
+      ]
+    },
+    {
+      "name": "raw cache",
+      "range": [
+        3932160,
+        4194304
+      ]
+    }
+  ],
+  "evidence_kind": "static full-source review linked to already-completed nine source controls, not a new native qualification",
+  "header_factorization": {
+    "actual_control": "192 complete byte/access-order/first-trap comparisons already passed in source-controls-v2",
+    "cost": "one additional private function call per backref; no observed native performance claim",
+    "offset_registers": [
+      1501296,
+      1501120
+    ],
+    "preserved": "same length guard, ordered seven writes, original offset word_load at fifth write, complete put fallback and first-trap/partial-write behavior",
+    "sites": [
+      1133,
+      1111
+    ]
+  },
+  "model_costs": {
+    "eager_sample_bytes": 18974304,
+    "eager_unaligned_extra_sample_bytes": 600288,
+    "extra_lz_calls": 1199,
+    "extra_pack_calls": 1471,
+    "fnv_scan_bytes_saved": 1613473632,
+    "inferred_net_extra_decoded_bytes": 24068096,
+    "observed_native_speed": null
+  },
+  "native_executed_by_this_reader": false,
+  "new_functions": [
+    "raw_backref_header"
+  ],
+  "policy_after": {
+    "bytes": 77072,
+    "git_blob": "cf5b559a413d5d2308a2f5e1614a767ceee8550b",
+    "sha256": "72a673d13fb5f8135bf03063e2117546279ea2231a834b9c95300f3824836d47"
+  },
+  "policy_before": {
+    "bytes": 77096,
+    "git_blob": "993f986061b315c6b038c4c53fed303069d9e2a3",
+    "sha256": "0b9197d2a82f00cf624fba4c2871ad54fc7aa04c4cd65142dd2c7d8cabeb918b"
+  },
+  "private_bytes": "full workspace may differ at old fingerprint/predicate16bytes; this is not a whole-private-state byte identity claim",
+  "private_mapping_and_no_reentry": {
+    "adapter": "anonymous private mmap flags0x22, STATE_BYTES+4096; each advance call returns before next sequential action",
+    "not_a_general_alias_rule": "only this complete current policy and its two archive_memory call sites are admitted; no checker or range allowance changes",
+    "phase_workers": "separate processes use their own mapping; the claim does not allow concurrent calls on the same workspace",
+    "sha": "synchronous fixed input65536, output4096, state4160/1184; returns before adapter advances again"
+  },
+  "root_reviews": [
+    "585ea5ad8a60901327ab5e2804270a21fd5810bb",
+    "43f228bfeb7d950aa7ae961ca0476ed0157123e1",
+    "0a7e4d6eae306e937de10a3bbb9c2d5b426d2fe8"
+  ],
+  "schema": "hepta.cold.zero-sample.private-lifetime.source-review.v1",
+  "source_controls": "original3 unchanged method bodies plus6 new controls; actual9/9 PASS22.742s, owner23.176277654/60, cleanup.000874460/3, ECHILD and remaining[]; no rerun by this review",
+  "status": "CLOSED_CURRENT_POLICY_SOURCE_REVIEW",
+  "unchanged_original_functions": [
+    "advance",
+    "admit_step",
+    "request",
+    "import_inspect",
+    "dispatch",
+    "node",
+    "argument",
+    "handle",
+    "perform",
+    "number_step",
+    "result_part",
+    "shared",
+    "compare_step",
+    "dropping",
+    "publish_file",
+    "run_start",
+    "running",
+    "job_request",
+    "run_child",
+    "custody",
+    "make_result",
+    "journal_start",
+    "journal",
+    "result_partition",
+    "archive_count",
+    "archive_memory",
+    "archive_file",
+    "chunk_digest_reset",
+    "chunk_digest_lookup",
+    "chunk_digest_store",
+    "archive_ready",
+    "archive_hash",
+    "now",
+    "input_equal",
+    "pack_chunk_rle",
+    "unpack_chunk_rle",
+    "chunk_equal",
+    "pack_lz",
+    "pack_chunk",
+    "unpack_chunk",
+    "copy_forward",
+    "chunk_fingerprint",
+    "chunk_cache_slot",
+    "chunk_cache_store",
+    "writing",
+    "writing_at",
+    "reading",
+    "copying",
+    "transfer",
+    "seal_buffer",
+    "hash_view",
+    "hashing",
+    "frame",
+    "frame_step",
+    "view",
+    "resume",
+    "sha",
+    "call",
+    "finish",
+    "minimum",
+    "arg",
+    "same",
+    "same_input",
+    "copyw",
+    "failed",
+    "uint",
+    "get",
+    "getn",
+    "put",
+    "constants"
+  ],
+  "unchanged_validation": "normal raw keys and all physical keys remain complete original FNV; SHA, physical readback, independent decode, full current raw comparison, original failure predicates all retained"
+}
