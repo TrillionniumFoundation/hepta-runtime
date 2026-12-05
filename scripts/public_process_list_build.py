@@ -4,8 +4,7 @@ from pathlib import Path
 import hashlib
 import types
 
-PREFIX = {"bytes": 1101463, "sha256":
-          "6875595dad31d2b63cb0be20d07d3abda82c055b40d1256721a1e444cb2155f3"}
+PREFIX = {'bytes': 1101506, 'sha256': '742e7503b963d34367e5a3e7d2c580a3ea032871b29ba1b257dbd96c2ebc7bf3'}
 
 
 def extend_adapter(root, previous):

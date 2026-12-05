@@ -12,8 +12,7 @@ import hashlib
 import json
 import re
 
-BASE = {"bytes": 1059591, "sha256":
-        "2ba35a2292f92a1dd095c6342861e246300633a7dcd1322ff544a00f70efb990"}
+BASE = {'bytes': 1059634, 'sha256': 'ad5aead97b4608c4c13b8266d862dfee30a6e3bd2ea466b451c573aa3925a097'}
 
 
 def identity(raw):

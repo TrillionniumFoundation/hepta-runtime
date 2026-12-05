@@ -476,10 +476,13 @@ def build_runtime_mcp(hepta: Path, output: Path, *, name='runtime-mcp',
                       private_publication_trace: bool = False,
                       bellman_port_build: Path,
                       bellman_port_package: Path, bellman_worker_build: Path,
-                      service_hepta: Path | None = None, service_cold: Path | None = None) -> Path:
+                      service_hepta: Path | None = None, service_cold: Path | None = None,
+                      darwin_helper_archive: Path | None = None) -> Path:
     root = source_root.resolve(strict=True)
     binding = source_check(root)
     if private_fixture or private_pump_fixture or private_pump_trace or private_publication_trace:
+        if darwin_helper_archive is not None:
+            raise ValueError("Darwin artifact cannot be supplied to the retained private fixture")
         return build_retained_fixture(root, output, dict(hepta=hepta, name=name, manifests=manifests,
             private_fixture=private_fixture, private_pump_fixture=private_pump_fixture,
             private_pump_trace=private_pump_trace, private_publication_trace=private_publication_trace,
@@ -530,7 +533,8 @@ def build_runtime_mcp(hepta: Path, output: Path, *, name='runtime-mcp',
     images.update(read_images)
     images['catalog'], catalog_build = build_catalog_image(root, build, folder, images['catalog'])
     public_images, public_build = build_public_dependencies(
-        root, build, folder, service_hepta=service_hepta, service_cold=service_cold)
+        root, build, folder, service_hepta=service_hepta, service_cold=service_cold,
+        darwin_helper_archive=darwin_helper_archive)
     images.update(public_images)
     assembly = adapter_source(root, private_fixture=private_fixture,
                               private_pump_fixture=private_pump_fixture,
@@ -620,6 +624,8 @@ def build_runtime_mcp(hepta: Path, output: Path, *, name='runtime-mcp',
               'process_list_public_source_registered': True, 'process_list_public_qualified': False,
               'public_hia_service_source_registered': True, 'public_hia_service_qualified': False,
               'darwin_service_qualified': False, 'arm64_service_native_qualified': False,
+              'darwin_service_helper_included': darwin_helper_archive is not None,
+              'darwin_full_selfhost_qualified': False,
               'public_io_dependencies': read_build,
               'public_read_dependencies': read_build['read'],
               'public_catalog_dependency': catalog_build,
@@ -788,6 +794,7 @@ if __name__ == '__main__':
     parser.add_argument('--hepta', type=Path, required=True)
     parser.add_argument('--service-hepta', type=Path)
     parser.add_argument('--service-cold', type=Path)
+    parser.add_argument('--darwin-helper-archive', type=Path)
     parser.add_argument('--build', type=Path, required=True)
     parser.add_argument('--name', default='runtime-mcp')
     parser.add_argument('--member-manifests-json', type=Path)
@@ -812,4 +819,5 @@ if __name__ == '__main__':
                             bellman_port_build=args.bellman_port_build,
                             bellman_port_package=args.bellman_port_package,
                             bellman_worker_build=args.bellman_worker_build,
-                            service_hepta=args.service_hepta, service_cold=args.service_cold))
+                            service_hepta=args.service_hepta, service_cold=args.service_cold,
+                            darwin_helper_archive=args.darwin_helper_archive))

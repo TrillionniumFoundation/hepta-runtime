@@ -40,6 +40,8 @@ def derive(root):
    for old,new in [('HRSHHUB1','SVSHHUB1'),('HRSSHST1','SVSSHST1')]:
     replace('0x'+int.from_bytes(old.encode(),'little').to_bytes(8,'big').hex(),
             '0x'+int.from_bytes(new.encode(),'little').to_bytes(8,'big').hex())
+   replace('    mov [r12+520],rcx\n',
+           '    mov [r12+520],rcx\n    mov rax,[r14+8]\n    mov [r12+528],rax\n',1)
    name='public_service_ssh_v1.S'
   else:
    for old,new in [('runtime_health_','runtime_service_'),('pump_health_','pump_service_status_'),
@@ -74,7 +76,7 @@ def derive(root):
    else:
     replace('    mov rax,[r15]\n    mov rsi,[rax+121*8]\n    xor edx,edx\n'
             '    mov rcx,[rax+86*8]\n    xor r8d,r8d\n    call runtime_service_hub_create\n',
-            '    mov rax,[r15]\n    mov rsi,[rax+121*8]\n    mov rdx,[rax+79*8]\n'
+            '    mov rax,[r15]\n    mov rsi,[rax+121*8]\n    mov rdx,[rax+123*8]\n'
             '    mov rcx,[rax+123*8]\n    mov r8,[rax+124*8]\n    call runtime_service_hub_create\n',1)
     name='runtime_mcp_service_bridge_v1.S'
   inverse=current
@@ -87,7 +89,7 @@ def derive(root):
                    'transforms':edits,'whole_original_source_inverse_exact':True}
  proof={'schema':'hepta.runtime.public-service-status.async-relocation.v1','files':relations,
         'pair':[120,121],'ownership_bits':[56,57],'outer_ssh_deadline_ns':20000000000,
-        'helper_kinds':{'1':'Linux x86-64','2':'Darwin reserved, not qualified'},'public_route_qualified':False}
+        'helper_kinds':{'1':'Linux x86-64','2':'Darwin arm64, explicit source-artifact profile'},'public_route_qualified':False}
  files['async_composition.json']=(json.dumps(proof,sort_keys=True,indent=2)+'\n').encode()
  return files
 

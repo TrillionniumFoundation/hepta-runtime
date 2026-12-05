@@ -778,7 +778,7 @@ class PublicHiaServiceInputControls(unittest.TestCase):
         self.added_native = set(mapping["native_implementation_additions"])
         self.replacements = mapping["replacement_files"]
         self.process_list_additions = set()
-        if self.public_profile in {"public-process-list-v1", "public-process-list-service-host-v1"}:
+        if self.public_profile in {"public-process-list-v1", "public-process-list-service-host-v1", "public-service-darwin-v1"}:
             self.process_list_additions = {
                 "authoring/public_process_v1/author_frontend.py",
                 "authoring/public_process_v1/author_integration.py",
@@ -801,7 +801,7 @@ class PublicHiaServiceInputControls(unittest.TestCase):
             }
             self.assertTrue(self.process_list_additions <= set(mapping["additions"]))
         self.service_host_changes = set()
-        if self.public_profile == "public-process-list-service-host-v1":
+        if self.public_profile in {"public-process-list-service-host-v1", "public-service-darwin-v1"}:
             self.service_host_changes = {
                 "authoring/public_service_status_v1/author_gateway.py",
                 "authoring/public_service_status_v1/gateway.pseudo",
@@ -809,6 +809,56 @@ class PublicHiaServiceInputControls(unittest.TestCase):
                 "native/public_service_gateway_composition.json",
             }
             self.assertTrue(self.service_host_changes <= set(mapping["additions"]))
+        self.darwin_changes = set()
+        if self.public_profile == "public-service-darwin-v1":
+            self.darwin_changes = {
+                'authoring/public_service_status_v1/author_async.py',
+                'authoring/service_status_darwin_v1/MACHO_OBSERVER_RELATION.json',
+                'authoring/service_status_darwin_v1/README.md',
+                'authoring/service_status_darwin_v1/author_bootstrap_wire.py',
+                'authoring/service_status_darwin_v1/author_observation.py',
+                'authoring/service_status_darwin_v1/author_policies.py',
+                'authoring/service_status_darwin_v1/bootstrap_wire.pseudo',
+                'authoring/service_status_darwin_v1/build_macho.py',
+                'authoring/service_status_darwin_v1/build_owner.py',
+                'authoring/service_status_darwin_v1/command.pseudo',
+                'authoring/service_status_darwin_v1/emit_macho.py',
+                'authoring/service_status_darwin_v1/mac_public_fixture_owner.py',
+                'authoring/service_status_darwin_v1/macho_boundary.py',
+                'authoring/service_status_darwin_v1/macho_loader.py',
+                'authoring/service_status_darwin_v1/observation.pseudo',
+                'authoring/service_status_darwin_v1/own_mac_forward.py',
+                'authoring/service_status_darwin_v1/owner.c',
+                'authoring/service_status_darwin_v1/qualify_bootstrap_wire.py',
+                'authoring/service_status_darwin_v1/qualify_linux_regression.py',
+                'authoring/service_status_darwin_v1/qualify_macho_boundary.py',
+                'authoring/service_status_darwin_v1/qualify_macho_observation.py',
+                'authoring/service_status_darwin_v1/qualify_macho_policies.py',
+                'authoring/service_status_darwin_v1/qualify_normal.py',
+                'authoring/service_status_darwin_v1/qualify_observation.py',
+                'authoring/service_status_darwin_v1/qualify_owner.py',
+                'authoring/service_status_darwin_v1/qualify_policies.py',
+                'authoring/service_status_darwin_v1/qualify_public_darwin.py',
+                'authoring/service_status_darwin_v1/retained/SERVICE_DARWIN_RETAINED_V1.zip',
+                'authoring/service_status_darwin_v1/retained/public_service_wire.hepta',
+                'authoring/service_status_darwin_v1/retained/public_service_wire_composition.json',
+                'authoring/service_status_darwin_v1/sequence.pseudo',
+                'native/public_service_wire.hepta',
+                'native/public_service_wire_composition.json',
+                'native/service_status_darwin_command.hepta',
+                'native/service_status_darwin_command_composition.json',
+                'native/service_status_darwin_controller.hepta',
+                'native/service_status_darwin_controller_composition.json',
+                'native/service_status_darwin_observation.hepta',
+                'native/service_status_darwin_observation_composition.json',
+                'scripts/hia_native_runtime_mcp_build.py',
+                'scripts/public_hia_service_build.py',
+                'scripts/public_nine_build.py',
+                'scripts/public_service_darwin_build.py',
+                'tests/hia_native/public_service_success_original_v1/build_oracle.py',
+                'tests/hia_native/public_service_success_qualification.py',
+            }
+            self.assertTrue(self.darwin_changes <= set(mapping["additions"]) | set(mapping["replacement_files"]) | {"scripts/public_nine_build.py"})
         self.assertEqual(self.added_native, {
             'native/config_identity_native_jobs.hepta',
             'native/config_json_span_native_jobs.hepta',
@@ -838,7 +888,8 @@ class PublicHiaServiceInputControls(unittest.TestCase):
             'native/service_status_command.hepta',
             'native/service_status_controller.hepta',
             'native/service_status_observation.hepta',
-        } | {name for name in self.process_list_additions if name.endswith(".hepta")})
+        } | {name for name in self.process_list_additions if name.endswith(".hepta")}
+          | {name for name in self.darwin_changes if name.startswith("native/") and name.endswith(".hepta")})
 
     def test_complete_successor_physical_projection_preserves_every_original_domain(self):
         before = prepare.snapshot(self.source)
@@ -887,6 +938,7 @@ class PublicHiaServiceInputControls(unittest.TestCase):
         prepare.historical_native_graph(self.source)
         for name in (prepare.NATIVE_BINDING, prepare.NATIVE_PUBLIC_HELPER, prepare.NATIVE_PUBLIC_MAP,
                      *sorted(self.process_list_additions),
+                     *sorted(self.darwin_changes),
                      *sorted(self.service_host_changes - {"native/public_service_gateway.hepta"}),
                      "native/public_hia_worker_gateway_v1.hepta", "native/public_service_gateway.hepta",
                      'native/config_json_span_native_jobs.hepta',
@@ -933,7 +985,7 @@ class PublicHiaServiceInputControls(unittest.TestCase):
                 path.write_bytes(helper_raw)
         for name in (prepare.NATIVE_BINDING, prepare.NATIVE_PUBLIC_HELPER,
                      prepare.NATIVE_PUBLIC_MAP, *sorted(self.process_list_additions),
-                     *sorted(self.service_host_changes)):
+                     *sorted(self.service_host_changes), *sorted(self.darwin_changes)):
             path = self.source / name
             raw = path.read_bytes()
             mode = path.stat().st_mode & 0o777
@@ -1057,6 +1109,16 @@ class RuntimeReferenceInputControls(unittest.TestCase):
             target.parent.mkdir(parents=True, exist_ok=True)
             shutil.copy2(ROOT / name, target)
 
+        # These four original controls retain the exact pending-owner cohort.
+        # A reviewed later provider is reversed, never substituted for that pin.
+        provider = "src/mcp/hia_provider.rs"
+        target = self.source / provider
+        if prepare.pin(target.read_bytes()) != prepare.RUNTIME_REFERENCE_CURRENT_PINS[provider]:
+            previous, _, _ = prepare.reviewed_fourfix_sources(ROOT)
+            self.assertEqual(prepare.pin(previous[provider]),
+                             prepare.RUNTIME_REFERENCE_CURRENT_PINS[provider])
+            target.write_bytes(previous[provider])
+
     def test_complete_reference_tuple_preserves_current_and_original_sources(self):
         before = prepare.snapshot(self.source)
         output, evidence = self.base / "reference-input", self.base / "reference-mapping"
@@ -1139,6 +1201,172 @@ class RuntimeReferenceInputControls(unittest.TestCase):
         target = self.source / "src/mcp/runtime/config.rs"
         target.write_bytes(target.read_bytes() + b"\n")
         with self.assertRaisesRegex(ValueError, "runtime reference source tuple differs"):
+            prepare.verify_source_map(self.source, output, evidence)
+
+
+class ReviewedFourFixInputControls(unittest.TestCase):
+    """Exercise the actual eight-source relation and unchanged historical reader."""
+
+    def setUp(self):
+        HistoricalInputControls.setUp(self)
+        helper = json.loads((ROOT / prepare.HELPER_PRODUCT_MAP).read_bytes())
+        names = {prepare.FOURFIX_MAP, *prepare.FOURFIX_SOURCE_NAMES,
+                 *helper["files"], prepare.RUNTIME_REFERENCE_PROFILE,
+                 *prepare.RUNTIME_REFERENCE_PRIOR_PINS,
+                 *(prepare.RUNTIME_REFERENCE_ROOT + name for name in prepare.RUNTIME_REFERENCE_PRIOR_PINS)}
+        for name in sorted(names):
+            target = self.source / name
+            target.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(ROOT / name, target)
+        self.previous, self.relation, _ = prepare.reviewed_fourfix_sources(self.source)
+        self.audit = json.loads((self.source / prepare.AUDIT_PRODUCT_MAP).read_bytes())
+
+    def test_complete_current_tuple_restores_both_original_authorities(self):
+        before = prepare.snapshot(self.source)
+        output, evidence = self.base / "fourfix-input", self.base / "fourfix-mapping"
+        receipt = prepare.normalize_source(self.source, output, evidence)
+        self.assertEqual(prepare.verify_source_map(self.source, output, evidence), receipt)
+        self.assertEqual(prepare.snapshot(self.source), before)
+        product = receipt["product_input_relation"]
+        reference = receipt["runtime_reference_input_relation"]
+        self.assertEqual(product["source_pair"], "frozen-reviewed-" + prepare.FOURFIX_PROFILE)
+        self.assertIsNone(product["current_product_source_commit"])
+        self.assertEqual(product["reviewed_fix_predecessor_commit"], prepare.FOURFIX_BASE)
+        self.assertEqual(reference["source_profile"], prepare.FOURFIX_PROFILE)
+        self.assertEqual(reference["complete_original_reference_domain"], 131)
+        self.assertEqual(product["reviewed_fix_source_relation"], prepare.FOURFIX_MAP_PIN)
+        self.assertEqual(reference["reviewed_fix_source_relation"], prepare.FOURFIX_MAP_PIN)
+        self.assertEqual(set(product["reviewed_fix_current_sources"]), set(prepare.FOURFIX_SOURCE_NAMES))
+        for name, row in self.audit["files"].items():
+            self.assertEqual({**prepare.pin((output / name).read_bytes()), "mode": 0o644},
+                             row["historical_input"])
+        for name, expected in prepare.RUNTIME_REFERENCE_PRIOR_PINS.items():
+            self.assertEqual(prepare.pin((output / name).read_bytes()), expected)
+            self.assertEqual((output / name).read_bytes(),
+                             (self.source / (prepare.RUNTIME_REFERENCE_ROOT + name)).read_bytes())
+        for record in (product, reference):
+            self.assertTrue(record["historical_admission_only"])
+            for claim in ("current_product_qualified", "historical_pass_relabelled", "production_activated"):
+                self.assertFalse(record[claim])
+        self.assertFalse(receipt["native_or_rust_executed"])
+
+    def test_each_predecessor_member_cannot_mix_with_seven_current_sources(self):
+        for index, name in enumerate(prepare.FOURFIX_SOURCE_NAMES):
+            path = self.source / name
+            current = path.read_bytes()
+            self.assertNotEqual(current, self.previous[name])
+            with self.subTest(name=name):
+                path.write_bytes(self.previous[name])
+                try:
+                    with self.assertRaises(ValueError):
+                        prepare.normalize_source(self.source, self.base / f"mixed-{index}",
+                                                 self.base / f"mixed-evidence-{index}")
+                finally:
+                    path.write_bytes(current)
+
+    def test_legacy_selectors_cannot_hide_a_partial_or_all_predecessor_tuple(self):
+        combinations = (
+            ("src/mcp/runtime/jobs.rs", "src/mcp/hia_provider.rs"),
+            prepare.FOURFIX_SOURCE_NAMES,
+        )
+        for index, names in enumerate(combinations):
+            originals = {name: (self.source / name).read_bytes() for name in names}
+            with self.subTest(predecessors=names):
+                for name in names:
+                    (self.source / name).write_bytes(self.previous[name])
+                try:
+                    with self.assertRaises(ValueError):
+                        prepare.normalize_source(self.source, self.base / f"combined-{index}",
+                                                 self.base / f"combined-evidence-{index}")
+                finally:
+                    for name, raw in originals.items():
+                        (self.source / name).write_bytes(raw)
+
+    def test_every_current_member_refuses_changed_bytes_and_modes(self):
+        for name in prepare.FOURFIX_SOURCE_NAMES:
+            path = self.source / name
+            current = path.read_bytes()
+            with self.subTest(name=name, change="bytes"):
+                path.write_bytes(current + b"\n")
+                try:
+                    with self.assertRaisesRegex(ValueError, "four-fix complete current source tuple differs"):
+                        prepare.reviewed_fourfix_sources(self.source)
+                finally:
+                    path.write_bytes(current)
+            with self.subTest(name=name, change="mode"):
+                path.chmod(0o755)
+                try:
+                    with self.assertRaisesRegex(ValueError, "four-fix complete current source tuple differs"):
+                        prepare.reviewed_fourfix_sources(self.source)
+                finally:
+                    path.chmod(0o644)
+
+    def test_relation_cannot_relabel_changed_source_or_qualification(self):
+        path = self.source / prepare.FOURFIX_MAP
+        original = path.read_bytes()
+        current_name = "src/mcp/runtime/jobs.rs"
+        current_path = self.source / current_name
+        current = current_path.read_bytes()
+        changed = current + b"\n// unreviewed source cannot select its own pin\n"
+        relation = json.loads(original)
+        relation["changes"][current_name]["current"] = {**prepare.pin(changed), "mode": 0o644}
+        relation["product_files"][current_name]["current"] = relation["changes"][current_name]["current"]
+        current_path.write_bytes(changed)
+        path.write_text(json.dumps(relation))
+        try:
+            with self.assertRaisesRegex(ValueError, "complete frozen four-fix source relation changed"):
+                prepare.reviewed_fourfix_sources(self.source)
+        finally:
+            current_path.write_bytes(current)
+            path.write_bytes(original)
+        for claim in ("current_product_qualified", "current_workflow_qualified",
+                      "historical_pass_relabelled", "production_activated"):
+            with self.subTest(claim=claim):
+                relation = json.loads(original)
+                relation[claim] = True
+                path.write_text(json.dumps(relation))
+                try:
+                    with self.assertRaisesRegex(ValueError, "complete frozen four-fix source relation changed"):
+                        prepare.reviewed_fourfix_sources(self.source)
+                finally:
+                    path.write_bytes(original)
+
+    def test_partial_current_tuple_and_changed_relation_mode_are_refused(self):
+        name = "src/mcp/hia_provider_tests.rs"
+        path = self.source / name
+        current = path.read_bytes()
+        path.unlink()
+        try:
+            with self.assertRaises((ValueError, FileNotFoundError)):
+                prepare.reviewed_fourfix_sources(self.source)
+        finally:
+            path.write_bytes(current)
+            path.chmod(0o644)
+        path = self.source / prepare.FOURFIX_MAP
+        path.chmod(0o600)
+        try:
+            with self.assertRaisesRegex(ValueError, "complete frozen four-fix source relation changed"):
+                prepare.reviewed_fourfix_sources(self.source)
+        finally:
+            path.chmod(0o644)
+
+    def test_terminal_readback_refuses_source_and_receipt_drift(self):
+        output, evidence = self.base / "fourfix-input", self.base / "fourfix-mapping"
+        prepare.normalize_source(self.source, output, evidence)
+        path = self.source / "src/mcp/hia_provider.rs"
+        current = path.read_bytes()
+        path.write_bytes(current + b"\n")
+        try:
+            with self.assertRaises(ValueError):
+                prepare.verify_source_map(self.source, output, evidence)
+        finally:
+            path.write_bytes(current)
+        path = evidence / "source-map.json"
+        current = path.read_bytes()
+        receipt = json.loads(current)
+        receipt["product_input_relation"]["current_product_qualified"] = True
+        path.write_text(json.dumps(receipt))
+        with self.assertRaisesRegex(ValueError, "source-map current identity changed"):
             prepare.verify_source_map(self.source, output, evidence)
 
 

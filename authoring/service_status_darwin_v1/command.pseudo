@@ -1,0 +1,44 @@
+def command(s:readbuf,o:mutbuf,w:mutbuf) -> u32:
+    if length(s)<32 or read64(s,0)!=REQUEST:
+        return INVALID
+    size=read64(s,8)
+    envbytes=read64(s,16)
+    count=read64(s,24)
+    if size==0 or size>128 or size>length(s)-32:
+        return INVALID
+    if envbytes!=length(s)-32-size or count>envbytes//9:
+        return INVALID
+    if valid_name(s,32,size)==0 or valid_environment(s,32+size,count)==0:
+        return INVALID
+    if envbytes>18446744073709551429-size:
+        return INVALID
+    if length(o)<186+size+envbytes:
+        return SHORT
+    fill_range(o,0,128,0)
+    put(o,0,RESPONSE)
+    put(o,64,COMMAND)
+    put(o,72,9)
+    put(o,80,3)
+    put(o,88,count)
+    put(o,96,6)
+    copy_literal(o,128,EXECUTABLE)
+    store(o,137,0)
+    at=record(o,138,EXECUTABLE)
+    at=record(o,at,PRINT)
+    put(o,at,7+size)
+    copy_literal(o,at+8,SYSTEM_PREFIX)
+    copy_range(o,s,at+15,32,size)
+    store(o,at+15+size,0)
+    at=at+16+size
+    copy_range(o,s,at,32+size,envbytes)
+    at=at+envbytes
+    put(o,104,at-64)
+    put(o,16,at-64)
+    return 64
+
+def record(o:mutbuf,at:u64,which:u64) -> u64:
+    size=literal_size(which)
+    put(o,at,size)
+    copy_literal(o,at+8,which)
+    store(o,at+8+size,0)
+    return at+9+size

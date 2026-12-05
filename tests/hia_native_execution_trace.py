@@ -240,8 +240,9 @@ def command(argv, directory, *, trace_user=None, observer_pid=None, evidence_dir
 
 def trace_summary(path, entry, *, expected_pid=None, required_pids=(), directory_fd=None):
     """Parse the complete original stream, including paired split syscall lines."""
-    pending, terminated, executed = {}, {}, set()
-    roots, calls = [], 0
+    pending, terminated, attempted, executed = {}, {}, set(), set()
+    roots, calls, successful_calls = [], 0, 0
+    successful_descriptors = {}
     value, extent = sha256(), 0
     entry_literal = json.dumps(str(entry), ensure_ascii=True)
     with ordinary_stream(path, directory_fd=directory_fd) as stream:
@@ -268,7 +269,10 @@ def trace_summary(path, entry, *, expected_pid=None, required_pids=(), directory
                     continue
                 require(re.search(r"\)\s+=\s+(?:0|-1 [A-Z0-9_]+ \([^\n]*\))$", body),
                         "native execution trace has an incomplete syscall result")
-                executed.add(pid)
+                attempted.add(pid)
+                succeeded = re.search(r"\)\s+=\s+0$", body) is not None
+                if succeeded:
+                    executed.add(pid)
                 if kind == "execve":
                     require(body.startswith("execve(" + entry_literal + ", ")
                             and re.search(r"\)\s+=\s+0$", body),
@@ -279,6 +283,9 @@ def trace_summary(path, entry, *, expected_pid=None, required_pids=(), directory
                             and re.search(r", AT_EMPTY_PATH\s*\)\s+=", body),
                             "native descendants must execute through empty-path descriptors")
                     calls += 1
+                    successful_calls += int(succeeded)
+                    if succeeded:
+                        successful_descriptors[pid] = successful_descriptors.get(pid, 0) + 1
             elif body.startswith("+++"):
                 terminal = re.fullmatch(r"\+\+\+ (exited with ([0-9]+)|killed by [A-Z0-9]+(?: \(core dumped\))?) \+\+\+", body)
                 require(terminal is not None and pid not in pending and pid not in terminated,
@@ -288,14 +295,17 @@ def trace_summary(path, entry, *, expected_pid=None, required_pids=(), directory
                 require(body.startswith("--- SIG") and body.endswith(" ---"),
                         "unexpected event in native execution-only trace")
     require(not pending and len(roots) == 1 and terminated.get(roots[0]) == 0
-            and executed <= terminated.keys(),
+            and attempted <= terminated.keys(),
             "native execution trace lacks one complete successful entry and terminal descendants")
     require(expected_pid is None or roots[0] == expected_pid,
             "native execution trace entry PID differs from the waited child")
     require(set(required_pids) <= executed,
             "native execution trace does not contain the retained native owner")
     return {"bytes": extent, "sha256": value.hexdigest(), "entry_pid": roots[0],
-            "execve": 1, "execveat": calls, "executed_processes": len(executed),
+            "execve": 1, "execveat": calls, "successful_execveat": successful_calls,
+            "successful_descendant_execveat": sum(count for pid, count in successful_descriptors.items()
+                                                  if pid != roots[0]),
+            "executed_processes": len(executed),
             "terminal_processes": len(terminated)}
 
 
@@ -379,7 +389,7 @@ def admit_execution(directory, *, source, stage, expected_argv, expected_entry,
                            expected_pid=receipt["pid"], required_pids=required_pids)
     require(receipt.get("trace") == parsed
             and receipt.get("trace_raw") == {key: parsed[key] for key in ("bytes", "sha256")}
-            and parsed["execveat"] > 0,
+            and parsed["successful_descendant_execveat"] > 0,
             "native execution trace changed or contains no native descendants")
     if expected_result is not None:
         expected_result = Path(expected_result).absolute()
@@ -501,6 +511,8 @@ def observe(argv, *, directory, source, stage, timeout, result=None, trace_user=
                                      directory_fd=directory_fd)
         if directory_fd is not None:
             verify_held_directory(directory, directory_fd)
+        require(row["trace"]["successful_descendant_execveat"] > 0,
+                "native execution contains no successful descriptor descendants")
         if result is not None:
             row["result"] = pin(result)
             require(row["result"] == evidence_pin("stdout"), "native stdout differs from its retained result")

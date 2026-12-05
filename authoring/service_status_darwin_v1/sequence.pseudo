@@ -1,0 +1,36 @@
+def sequence(s:readbuf,o:mutbuf,w:mutbuf) -> u32:
+    if length(s)!=24:
+        return INVALID
+    if length(o)<32 or length(w)<64:
+        return SHORT
+    op=read64(s,8)
+    count=read64(s,16)
+    if op==0:
+        if count==0 or count>64 or read64(w,0)==SEQUENCE_WORK:
+            return INVALID
+        fill_range(w,0,64,0)
+        put(w,0,SEQUENCE_WORK)
+        put(w,8,count)
+    else:
+        if read64(w,0)!=SEQUENCE_WORK or count!=0 or read64(w,32)>1 or read64(w,24)!=0:
+            return INVALID
+        if op==1:
+            if read64(w,32)!=0:
+                return INVALID
+            put(w,32,1)
+        elif op==2:
+            if read64(w,32)!=1:
+                return INVALID
+            put(w,16,read64(w,16)+1)
+            put(w,32,0)
+            if read64(w,16)==read64(w,8):
+                put(w,32,2)
+        elif op==3:
+            put(w,32,3)
+        else:
+            return INVALID
+    put(o,0,SEQUENCE_REPLY)
+    put(o,8,read64(w,32)+1)
+    put(o,16,read64(w,16))
+    put(o,24,0)
+    return 32

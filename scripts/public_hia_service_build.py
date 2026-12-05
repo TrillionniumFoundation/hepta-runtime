@@ -22,8 +22,7 @@ HELPER = {"bytes": 977536, "sha256":
           "71b4d05b7c9a752570e6aca924caa066ed4d352868da9481a7fa01741713ab21"}
 REFERENCE = {"bytes": 6019, "sha256":
              "39348053ba5db4e5b788a3b70399128fa9859d61306ec3b6a42b4e45917a95e1"}
-PREFIX = {"bytes": 1059591, "sha256":
-          "2ba35a2292f92a1dd095c6342861e246300633a7dcd1322ff544a00f70efb990"}
+PREFIX = {'bytes': 1059634, 'sha256': 'ad5aead97b4608c4c13b8266d862dfee30a6e3bd2ea466b451c573aa3925a097'}
 
 
 def identity(raw):
@@ -158,7 +157,7 @@ def build_linux_helper(root, build, folder):
     return binary, report
 
 
-def build_dependencies(root, build, folder, *, service_hepta, service_cold):
+def build_dependencies(root, build, folder, *, service_hepta, service_cold, darwin_helper_archive=None):
     root = Path(root).resolve(strict=True)
     require(service_hepta is not None and service_cold is not None,
             "an explicit current service compiler and complete cold receipt are required")
@@ -179,14 +178,30 @@ def build_dependencies(root, build, folder, *, service_hepta, service_cold):
             "fresh embedded HIA service image differs")
     helper, helper_report = build_linux_helper(root, build, folder)
     raw = helper.read_bytes()
+    darwin_raw, darwin_report = b"", None
+    if darwin_helper_archive is not None:
+        darwin = folder / "public-service-darwin-admitted"
+        execute(folder, "darwin-helper-admission", [sys.executable, "-I", "-S", "-B",
+            str(root / "scripts/public_service_darwin_build.py"), "--runtime", str(root),
+            "--hepta", str(service_hepta), "--archive", str(Path(darwin_helper_archive).resolve(strict=True)),
+            "--output", str(darwin)], root, 120)
+        darwin_report = json.loads((darwin / "BUILD.json").read_bytes())
+        darwin_raw = (darwin / "service-status-darwin").read_bytes()
+        require(darwin_report["status"] == "SOURCE_BOUND_DARWIN_NATIVE_ARTIFACT_PASS"
+                and darwin_report["executable"] == identity(darwin_raw)
+                and darwin_report["runtime_hia_image_instances"] == 3
+                and darwin_report["fresh_apple_compiles_in_this_admission"] == 0,
+                "explicit source-bound Darwin helper admission differs")
     bundle = folder / "service-helper-images.bin"
-    bundle.write_bytes(b"SVCHLP01" + struct.pack("<7Q", len(raw), 0, 0, 0, 0, 0, 0) + raw)
+    bundle.write_bytes(b"SVCHLP01" + struct.pack("<7Q", len(raw), len(darwin_raw), 0, 0, 0, 0, 0) + raw + darwin_raw)
     report = {"schema": "hepta.runtime.public-hia-service.fresh-dependencies.v1",
-              "status": "ACTUAL_COMPLETE_SOURCE_NATIVE_PASS", "embedded_hia_service": service_report,
+              "status": ("ACTUAL_COMPLETE_SOURCE_NATIVE_PLUS_ADMITTED_DARWIN_PASS" if darwin_report
+                         else "ACTUAL_COMPLETE_SOURCE_NATIVE_PASS"), "embedded_hia_service": service_report,
               "service_compiler_source": str(service_hepta), "service_cold_receipt": str(service_cold),
               "independent_current_service_compiler_required": True,
               "service_status_helper": helper_report, "helper_bundle": identity(bundle.read_bytes()),
-              "runtime_hia_image_instances": service_report["runtime_hia_image_instances"] + 8,
+              "service_status_darwin_helper": darwin_report,
+              "runtime_hia_image_instances": service_report["runtime_hia_image_instances"] + 8 + (3 if darwin_report else 0),
               "public_routes_qualified": False, "whole_cold_qualified": False,
               "darwin_qualified": False, "arm64_native_qualified": False}
     (folder / "PUBLIC_HIA_SERVICE_BUILD.json").write_bytes(encoded(report))

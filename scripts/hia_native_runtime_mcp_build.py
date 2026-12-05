@@ -70,6 +70,8 @@ def main():
     for name in ("hepta", "output", "service-hepta", "service-cold"):
         parser.add_argument("--" + name, type=Path, required=True)
     parser.add_argument("--bootstrap", type=Path)
+    parser.add_argument("--darwin-helper-archive", type=Path,
+                        help="Explicit complete source-bound Apple arm64 helper construction archive")
     parser.add_argument("--reuse-manifests", type=Path)
     args = parser.parse_args()
     source, hepta, output = args.source.resolve(strict=True), args.hepta.resolve(strict=True), args.output.absolute()
@@ -137,22 +139,27 @@ def main():
         manifest = build_runtime_mcp(hepta, output / "build", name="public-task-batch-extract", source_root=source,
             manifests=reuse or None, bellman_port_build=output / "port/build-v3",
             bellman_port_package=package, bellman_worker_build=output / "worker",
-            service_hepta=service_hepta, service_cold=service_cold)
+            service_hepta=service_hepta, service_cold=service_cold,
+            darwin_helper_archive=args.darwin_helper_archive)
         raw = manifest.read_bytes()
         md = json.loads(raw)
-        require(md["physical_images"] == 164 and len(md["members"]) == 158 and md["runtime_hia_images"] == 332,
+        runtime_images = 335 if args.darwin_helper_archive is not None else 332
+        require(md["physical_images"] == 164 and len(md["members"]) == 158 and md["runtime_hia_images"] == runtime_images,
                 "Combined physical or HIA count changed.")
         fresh = sum(row["fresh_compile"] is True for row in md["members"])
         require(fresh == 158 - len(reuse), "Direct member compile/reuse count changed.")
         binary = manifest.parent / md["elf"]
         require(SHA(binary.read_bytes()) == md["elf_sha256"], "Actual public binary identity changed.")
-        report.update(status="NATIVE_BUILD_PASS", physical_images=164, runtime_hia_images=332,
+        report.update(status="NATIVE_BUILD_PASS", physical_images=164, runtime_hia_images=runtime_images,
             direct_hia_members=158, packed_hia_members=8, manifest=str(manifest),
             manifest_sha256=SHA(raw), elf=str(binary), elf_bytes=binary.stat().st_size,
             elf_sha256=md["elf_sha256"], fresh_member_compiles=fresh, checked_reused_members=len(reuse),
             fresh_packed_member_compiles=8, bootstrap_reused=args.bootstrap is not None,
             fresh_embedded_service_compiles=64, embedded_service_runtime_images=61,
             fresh_service_helper_compiles=8, service_helper_runtime_images=8,
+            darwin_helper_included=args.darwin_helper_archive is not None,
+            admitted_darwin_hia_objects=3 if args.darwin_helper_archive is not None else 0,
+            fresh_darwin_compiles_in_this_build=0, darwin_full_selfhost_qualified=False,
             hia_worker_slots=[98,99,100], service_status_slots=list(range(120,126)),
             process_list_slots=list(range(128,135)), process_list_public_selector=41,
             process_list_public_source_registered=True, process_list_public_qualified=False,

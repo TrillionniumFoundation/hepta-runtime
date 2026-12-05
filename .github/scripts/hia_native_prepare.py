@@ -31,6 +31,20 @@ AUDIT_PRODUCT_MAP = ".github/scripts/hia_runtime_audit_source_relation.json"
 AUDIT_PRODUCT_COMMIT = "75564edd0b690242cc4cf821e8f8eef2526b9155"
 AUDIT_PRODUCT_MAP_PIN = {"bytes": 11999, "sha256": "a46644fc4fcf697998e451e179f12e243683cae53102c165cb9c2ba5644fa497",
                          "git_blob": "74dadab7f9a54b181b8328533820cd28aceb47b0"}
+FOURFIX_MAP = '.github/scripts/hia_runtime_fourfix_source_relation.json'
+FOURFIX_MAP_PIN = {'bytes': 61726, 'sha256': '81cd98c638729b2cf45dd4376ac33da1a58f8e8049cefed5664ba9bb9d194545', 'git_blob': '9a3fd7686860fc68802c811da1a06c30ed839991'}
+FOURFIX_PROFILE = "runtime-four-reviewed-fixes-v1"
+FOURFIX_BASE = "ec0a8c42b199d7a5d789b07bbb322ee301222f81"
+FOURFIX_SOURCE_NAMES = (
+    'src/mcp/fs/remote.rs',
+    'src/mcp/fs/remote_tests.rs',
+    'src/mcp/hia_provider.rs',
+    'src/mcp/hia_provider_tests.rs',
+    'src/mcp/runtime/jobs.rs',
+    'src/mcp/runtime/jobs_output_durability_tests.rs',
+    'tests/hia_native_execution_trace.py',
+    'tests/test_hia_native_execution_trace.py',
+)
 CATALOG = "src/mcp/hia_tool_catalog.json"
 CATALOG_REFERENCE = "tests/fixtures/hia_protocol_reference_catalog_d022649.json"
 CATALOG_CURRENT_PIN = {"bytes": 233965, "sha256": "bc2f7371ba118e25a99b76f4cd81ac99417e061ab4cf21c75f51ebc13efd7b26",
@@ -86,6 +100,7 @@ NATIVE_PUBLIC_PROFILES = {
             "sha256": "f18c07d183c7a47c88548041acf66aa6a567e004b14e391f5cc0ce2d73747994",
             "git_blob": "6fbfde46c0ae4badcbeee1785be406b3c2dcacc2"},
     },
+    "public-service-darwin-v1": {'binding': {'bytes': 391584, 'sha256': '0ec73a77f315673858b88c69a52a69b8f1cce8ccab0b15b6e7915bfe438e8247', 'git_blob': '3c294da083cb2261314bccc56aea560d56fe20e1'}, 'helper': {'bytes': 17598, 'sha256': '69eff21afd3bf0c24423fa6a8371d9ae7dda819d348ee93145135a065489dde2', 'git_blob': 'c4f5d5668fb63ac582715c3052312ccbb5d003d7'}, 'map': {'bytes': 129019, 'sha256': '272d7ef1495916ecf490c6512a267d32a1f36b10e3c8a1d37be5bc0ebf4c9b6d', 'git_blob': 'b48697c0798f7a2dcfda6c4076b676edf2d1e66a'}},
 }
 NATIVE_CATALOG_HELPER = "scripts/hia_native_current_catalog.py"
 NATIVE_CATALOG_HELPER_PIN = {"bytes": 14907, "sha256": "71467327081a446cc0437234ff90f964e395b112dffb004da7db4886afbeab85",
@@ -490,6 +505,56 @@ def historical_workflows(source):
     return restored
 
 
+def reviewed_fourfix_sources(source):
+    """Read all eight reviewed sources and prove their complete ec0 preimages.
+
+    This is admission input custody only. Neither these source identities nor
+    the historical preimages qualify the current Rust/native implementations.
+    """
+    raw, mode = regular(source, FOURFIX_MAP)
+    require(pin(raw) == FOURFIX_MAP_PIN and mode == 0o644,
+            "complete frozen four-fix source relation changed")
+    relation = json.loads(raw)
+    require(relation["schema"] == "hepta.runtime.reviewed-fix-historical-input-relation.v1"
+            and relation["source_profile"] == FOURFIX_PROFILE
+            and relation["base_source_commit"] == FOURFIX_BASE
+            and relation["base_product_source_commit"] == AUDIT_PRODUCT_COMMIT
+            and relation["historical_product_relation"] == AUDIT_PRODUCT_MAP_PIN
+            and relation["historical_input_commit"] == "6a4b29ab7cf21111b4dcf5769bdb73ace07c6e62"
+            and relation["current_product_source_commit"] is None
+            and relation["historical_admission_only"] is True
+            and all(relation[name] is False for name in ("current_product_qualified", "current_workflow_qualified",
+                                                        "historical_pass_relabelled", "production_activated"))
+            and set(relation["changes"]) == set(FOURFIX_SOURCE_NAMES)
+            and set(relation["product_files"]) == {"src/mcp/mod.rs", "src/mcp/runtime/jobs.rs", "src/mcp/server.rs"}
+            and relation["runtime_reference_predecessors"] == {
+                name: {**expected, "mode": 0o644} for name, expected in RUNTIME_REFERENCE_CURRENT_PINS.items()}
+            and set(relation["runtime_reference_files"]) == set(RUNTIME_REFERENCE_CURRENT_PINS),
+            "four-fix complete source relation scope changed")
+    restored = {}
+    for name, row in relation["changes"].items():
+        current, current_mode = regular(source, name)
+        require({**pin(current), "mode": current_mode} == row["current"],
+                "four-fix complete current source tuple differs: " + name)
+        previous = current
+        for edit in reversed(row["edits"]):
+            before, after = edit["historical"].encode(), edit["current"].encode()
+            require(before and after and edit["count"] > 0 and previous.count(after) == edit["count"],
+                    "four-fix complete inverse differs: " + name)
+            previous = previous.replace(after, before)
+        require({**pin(previous), "mode": current_mode} == row["predecessor"],
+                "four-fix complete ec0 source preimage differs: " + name)
+        replay = previous
+        for edit in row["edits"]:
+            before, after = edit["historical"].encode(), edit["current"].encode()
+            require(before and after and edit["count"] > 0 and replay.count(before) == edit["count"],
+                    "four-fix complete forward relation differs: " + name)
+            replay = replay.replace(before, after)
+        require(replay == current, "four-fix complete forward source bytes differ: " + name)
+        restored[name] = previous
+    return restored, relation, raw
+
+
 def historical_products(source):
     """Map complete reviewed product tuples without qualifying their behavior.
 
@@ -546,13 +611,23 @@ def historical_products(source):
     legacy_frozen = (all(complete_actual[name] == row["current"] for name, row in relation["files"].items())
                      and complete_actual["src/mcp/mod.rs"] == helper["files"]["src/mcp/mod.rs"]["historical_input"])
     retained = all(complete_actual[name] == row["historical_input"] for name, row in helper["files"].items())
-    require(sum((audit_frozen, helper_frozen, legacy_frozen, retained)) == 1,
+    fourfix_frozen = False
+    if not any((audit_frozen, helper_frozen, legacy_frozen, retained)) and (source / FOURFIX_MAP).exists():
+        _, fixes, fix_raw = reviewed_fourfix_sources(source)
+        fourfix_frozen = (complete_actual == {name: row["current"]
+                                             for name, row in fixes["product_files"].items()})
+        require(all(fixes["product_files"][name]["historical_input"] == row["historical_input"]
+                    for name, row in audit["files"].items()),
+                "four-fix original product authority differs")
+        if fourfix_frozen:
+            relation, raw = {**fixes, "files": fixes["product_files"]}, fix_raw
+    require(sum((fourfix_frozen, audit_frozen, helper_frozen, legacy_frozen, retained)) == 1,
             "production source tuple differs from complete frozen input relations")
     if audit_frozen:
         relation, raw = audit, audit_raw
     elif helper_frozen:
         relation, raw = helper, helper_raw
-    frozen = audit_frozen or helper_frozen or legacy_frozen
+    frozen = fourfix_frozen or audit_frozen or helper_frozen or legacy_frozen
     restored = {}
     actual = {name: complete_actual[name] for name in relation["files"]}
     for name, row in relation["files"].items():
@@ -577,14 +652,21 @@ def historical_products(source):
                 "complete current production forward replay differs: " + name)
         restored[name] = previous
     return restored, {"relation": pin(raw),
-                      "source_pair": "frozen-current-" + relation["current_product_source_commit"][:7]
-                      if frozen else "retained-6a4b29a",
+                      "source_pair": ("frozen-reviewed-" + FOURFIX_PROFILE) if fourfix_frozen else
+                      ("frozen-current-" + relation["current_product_source_commit"][:7]
+                       if frozen else "retained-6a4b29a"),
                       "current_product_source_commit": relation["current_product_source_commit"] if frozen
                       else relation["historical_input_commit"],
                       "relation_current_product_source_commit": relation["current_product_source_commit"],
                       "historical_input_commit": relation["historical_input_commit"],
                       "current_files": actual,
                       "complete_source_tuple": complete_actual,
+                      **({"current_product_source_profile": FOURFIX_PROFILE,
+                          "reviewed_fix_source_relation": pin(raw),
+                          "reviewed_fix_current_sources": {name: row["current"]
+                              for name, row in relation["changes"].items()},
+                          "reviewed_fix_predecessor_commit": FOURFIX_BASE}
+                         if fourfix_frozen else {}),
                       "historical_input_files": {name: row["historical_input"] for name, row in relation["files"].items()},
                       "historical_admission_only": True, "current_product_qualified": False,
                       "historical_pass_relabelled": False, "production_activated": False}
@@ -846,10 +928,20 @@ def historical_runtime_references(source):
                     for name, expected in RUNTIME_REFERENCE_CURRENT_PINS.items())
     retained = all(actual[name] == {**expected, "mode": 0o644}
                    for name, expected in RUNTIME_REFERENCE_PRIOR_PINS.items())
-    require(successor != retained, "runtime reference source tuple differs from complete frozen profiles")
+    fourfix_successor = False
+    fix_raw = None
+    if not (successor or retained) and (source / FOURFIX_MAP).exists():
+        _, fixes, fix_raw = reviewed_fourfix_sources(source)
+        fourfix_successor = actual == fixes["runtime_reference_files"]
+    require(sum((fourfix_successor, successor, retained)) == 1,
+            "runtime reference source tuple differs from complete frozen profiles")
     return restored, {
         "schema": "hepta.runtime.reference131-historical-input-relation.v1",
-        "source_profile": "current-pending-owner" if successor else "retained-reference131",
+        "source_profile": FOURFIX_PROFILE if fourfix_successor else
+                          ("current-pending-owner" if successor else "retained-reference131"),
+        **({"reviewed_fix_source_relation": pin(fix_raw),
+            "reviewed_fix_predecessor_commit": FOURFIX_BASE}
+           if fourfix_successor else {}),
         "original_reference_authority": {**pin(profile_raw), "mode": profile_mode},
         "complete_original_reference_domain": 131,
         "current_files": actual,
@@ -871,6 +963,10 @@ def normalize_source(source, output, evidence):
             and not evidence.is_symlink() and not evidence.is_relative_to(source)
             and not evidence.is_relative_to(output), "fresh independent source evidence required")
     require(regular(source, SELF)[0] == Path(__file__).read_bytes(), "executing current launcher differs from source")
+    # The complete declared successor cannot select two older subprofiles
+    # while keeping the other six new members and its new relation.
+    if (source / FOURFIX_MAP).exists():
+        reviewed_fourfix_sources(source)
     workflows = historical_workflows(source)
     products, product_relation = historical_products(source)
     catalogs, catalog_relation = historical_catalog(source)
@@ -943,6 +1039,8 @@ def verify_source_map(source, historical_input, evidence):
     require(receipt["source_inventory"] == pin(inventory_raw), "source-map inventory bytes changed")
     inventory = json.loads(inventory_raw)
     current = snapshot(source)
+    if FOURFIX_MAP in current:
+        reviewed_fourfix_sources(source)
     expected = dict(current)
     workflows = historical_workflows(source)
     products, product_relation = historical_products(source)

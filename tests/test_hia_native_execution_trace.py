@@ -43,6 +43,58 @@ class TraceReadbackTests(unittest.TestCase):
         with self.assertRaisesRegex(RuntimeError, "retained native owner"):
             self.parse(required_pids=[999])
 
+    def test_failed_descriptor_attempt_cannot_establish_native_owner(self):
+        failure = '102 <... execveat resumed>) = -1 EBADF (Bad file descriptor)\n'
+        rows = [*self.lines[:2], failure, *self.lines[3:]]
+        with self.assertRaisesRegex(RuntimeError, "retained native owner"):
+            self.parse(rows, required_pids=[102])
+        result = self.parse(rows)
+        self.assertEqual(result["execveat"], 1)
+        self.assertEqual(result["successful_execveat"], 0)
+        self.assertEqual(result["executed_processes"], 1)
+        with self.assertRaisesRegex(RuntimeError, "terminal descendants"):
+            self.parse(rows[:3] + rows[4:])
+        mixed = [*rows[:3], '102 execveat(5, "", ["child"], 0x0, AT_EMPTY_PATH) = 0\n',
+                 *rows[3:]]
+        result = self.parse(mixed, required_pids=[102])
+        self.assertEqual((result["execveat"], result["successful_execveat"],
+                          result["executed_processes"]), (2, 1, 2))
+
+    def test_failed_only_descriptor_trace_cannot_be_admitted(self):
+        directory, row = self.observation_fixture()
+        trace = directory / "execution.trace"
+        raw = trace.read_text().replace(
+            'execveat resumed>) = 0', 'execveat resumed>) = -1 EBADF (Bad file descriptor)')
+        raw = raw.replace('AT_EMPTY_PATH) = 0', 'AT_EMPTY_PATH) = -1 EBADF (Bad file descriptor)')
+        trace.write_text(raw)
+        row["trace"] = observer.trace_summary(trace, self.entry)
+        row["trace_raw"] = observer.pin(trace)
+        (directory / "observation.json").write_text(json.dumps(row))
+        with self.assertRaisesRegex(RuntimeError, "no native descendants"):
+            observer.admit_execution(directory, source="1" * 40, stage="cold",
+                                     expected_argv=row["argv"], expected_entry=row["entry"])
+
+    def test_root_reexecution_is_not_a_native_descendant(self):
+        directory, row = self.observation_fixture()
+        trace = directory / "execution.trace"
+        trace.write_text(self.lines[0]
+                         + '101 execveat(5, "", ["fixture"], 0x0, AT_EMPTY_PATH) = 0\n'
+                         + self.lines[-1])
+        row["trace"] = observer.trace_summary(trace, self.entry)
+        row["trace_raw"] = observer.pin(trace)
+        (directory / "observation.json").write_text(json.dumps(row))
+        self.assertEqual(row["trace"]["successful_execveat"], 1)
+        with self.assertRaisesRegex(RuntimeError, "no native descendants"):
+            observer.admit_execution(directory, source="1" * 40, stage="cold",
+                                     expected_argv=row["argv"], expected_entry=row["entry"])
+
+    def test_root_reexecution_does_not_hide_a_real_descendant(self):
+        rows = [self.lines[0], '101 execveat(5, "", ["fixture"], 0x0, AT_EMPTY_PATH) = 0\n',
+                *self.lines[1:]]
+        result = self.parse(rows, required_pids=[102])
+        self.assertEqual(result["successful_execveat"], 2)
+        self.assertEqual(result["successful_descendant_execveat"], 1)
+
     def test_foreign_path_execution_and_descriptor_flag_spoof_are_refused(self):
         replacements = [
             '102 execve("/usr/bin/python3", ["python3"], 0x0) = 0\n',
@@ -200,6 +252,12 @@ int main(int argc, char **argv) {
   while ((size = read(source, buffer, sizeof buffer)) > 0)
     if (write(image, buffer, size) != size) return 66;
   close(source);
+  if (!strcmp(argv[1], "--root-only")) {
+    char *args[] = {"trace-control-root", "--child", NULL};
+    char *env[] = {NULL};
+    execveat(image, "", args, env, AT_EMPTY_PATH);
+    return 71;
+  }
   int child = fork();
   if (child == 0) {
     char *args[] = {"trace-control-child", "--child", NULL};
@@ -260,6 +318,17 @@ int main(int argc, char **argv) {
         with self.assertRaisesRegex(RuntimeError, "independently admitted tool"):
             observer.admit_execution(output, source="1" * 40, stage="prebuild", expected_argv=argv,
                                      expected_entry=expected, expected_result=result)
+
+    def test_real_root_only_reexecution_is_not_native_descendant_evidence(self):
+        directory = self.root / "root-only"
+        with self.assertRaisesRegex(RuntimeError, "no successful descriptor descendants"):
+            observer.observe([str(self.entry), "--root-only"], directory=directory,
+                             source="1" * 40, stage="cold", timeout=10)
+        row = json.loads((directory / "observation.json").read_bytes())
+        self.assertEqual(row["returncode"], 0)
+        self.assertEqual(row["trace"]["successful_execveat"], 1)
+        self.assertEqual(row["trace"]["successful_descendant_execveat"], 0)
+        self.assertEqual(row["status"], "HOLD")
 
     def test_real_failure_and_observer_timeout_preserve_actual_terminal_receipts(self):
         for name, argument, timeout, expected in [

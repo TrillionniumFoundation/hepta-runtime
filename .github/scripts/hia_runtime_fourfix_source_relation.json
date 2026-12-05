@@ -1,0 +1,445 @@
+{
+  "base_product_source_commit": "75564edd0b690242cc4cf821e8f8eef2526b9155",
+  "base_source_commit": "ec0a8c42b199d7a5d789b07bbb322ee301222f81",
+  "changes": {
+    "src/mcp/fs/remote.rs": {
+      "current": {
+        "bytes": 48233,
+        "git_blob": "84f1c842d8944b829cb26528ba03c7b34f3eee2d",
+        "mode": 420,
+        "sha256": "a2e2d427af197a39cbccb3db7022d70f3680fe6b19b3b586b5435f01323bc462"
+      },
+      "edits": [
+        {
+          "count": 1,
+          "current": "\t\treturn PathSource::Local(PathBuf::from(path));\n\t};\n\n\t// Path components may contain '@'; only the authority can select an SSH user.\n\tlet (authority, remote_path) = match rest.find('/') {\n\t\tSome(idx) => (&rest[..idx], &rest[idx..]),\n\t\tNone => (rest, \"/~\"),\n\t};\n\tlet (user, host_port, user_explicit) = match authority.find('@') {\n\t\tSome(idx) => (authority[..idx].to_string(), &authority[idx + 1..], true),\n\t\tNone => (\n\t\t\tstd::env::var(\"USER\").unwrap_or_else(|_| \"root\".to_string()),\n\t\t\tauthority,\n\t\t\tfalse,\n\t\t),\n\t};\n\n\t// Split host from port \u2014 handle IPv6 brackets\n",
+          "historical": "\t\treturn PathSource::Local(PathBuf::from(path));\n\t};\n\n\t// Split user from host part\n\tlet (user, host_part, user_explicit) = match rest.find('@') {\n\t\tSome(idx) => (rest[..idx].to_string(), &rest[idx + 1..], true),\n\t\tNone => (\n\t\t\tstd::env::var(\"USER\").unwrap_or_else(|_| \"root\".to_string()),\n\t\t\trest,\n\t\t\tfalse,\n\t\t),\n\t};\n\n\t// Split host:port from path (first '/' separates)\n\tlet (host_port, remote_path) = match host_part.find('/') {\n\t\tSome(idx) => (&host_part[..idx], &host_part[idx..]),\n\t\tNone => (host_part, \"/~\"),\n\t};\n\n\t// Split host from port \u2014 handle IPv6 brackets\n"
+        }
+      ],
+      "predecessor": {
+        "bytes": 48236,
+        "git_blob": "cb53bc65bd966d405b8313c06fc13ea381df6293",
+        "mode": 420,
+        "sha256": "a23f810f20d684b2a72cdf40e6fa4f4c3186237fa281ea3a8dcbeeed5039d888"
+      }
+    },
+    "src/mcp/fs/remote_tests.rs": {
+      "current": {
+        "bytes": 18280,
+        "git_blob": "be191b362dfc6d94c7df5401f8787bd408aabe68",
+        "mode": 420,
+        "sha256": "ae2ac23604c20fc4d4f470397a12d6efb165e620aeacfe737b1f056388d6f76f"
+      },
+      "edits": [
+        {
+          "count": 1,
+          "current": "\t// A local workdir keeps relative paths local.\n\tassert!(!resolve_path_source(\"src/main.rs\", Path::new(\"/tmp/w\")).is_remote());\n}\n\n#[test]\nfn remote_path_at_signs_do_not_change_authority_or_override_flags() {\n\tlet default_user = std::env::var(\"USER\").unwrap_or_else(|_| \"root\".to_string());\n\tfor scheme in [\"ssh\", \"sftp\"] {\n\t\tfor (authority, expected_host, expected_port, explicit_user, explicit_port) in [\n\t\t\t(\"ai395\", \"ai395\", 22, None, false),\n\t\t\t(\"alice@ai395\", \"ai395\", 22, Some(\"alice\"), false),\n\t\t\t(\"ai395:2222\", \"ai395\", 2222, None, true),\n\t\t\t(\"alice@ai395:2222\", \"ai395\", 2222, Some(\"alice\"), true),\n\t\t\t(\"[2001:db8::1]\", \"2001:db8::1\", 22, None, false),\n\t\t\t(\"[2001:db8::1]:2222\", \"2001:db8::1\", 2222, None, true),\n\t\t\t(\n\t\t\t\t\"alice@[2001:db8::1]:2222\",\n\t\t\t\t\"2001:db8::1\",\n\t\t\t\t2222,\n\t\t\t\tSome(\"alice\"),\n\t\t\t\ttrue,\n\t\t\t),\n\t\t] {\n\t\t\tfor expected_path in [\n\t\t\t\tconcat!(\n\t\t\t\t\t\"/sys/fs/cgroup/user.slice/user-1000.slice/\",\n\t\t\t\t\t\"user@1000.service/app.slice/\",\n\t\t\t\t\t\"hepta-runtime-job-1a241e24f14-e37d-a892.service/memory.current\"\n\t\t\t\t),\n\t\t\t\t\"/one@two/three@four/file@five\",\n\t\t\t\t\"/@leading@multiple/@trailing/\",\n\t\t\t\t\"/literal%40encoded/at@here:2222\",\n\t\t\t] {\n\t\t\t\tlet url = format!(\"{scheme}://{authority}{expected_path}\");\n\t\t\t\tlet source = parse_path_source(&url);\n\t\t\t\tlet PathSource::Remote {\n\t\t\t\t\thost,\n\t\t\t\t\tport,\n\t\t\t\t\tuser,\n\t\t\t\t\tpath,\n\t\t\t\t\tuser_explicit,\n\t\t\t\t\tport_explicit,\n\t\t\t\t} = &source\n\t\t\t\telse {\n\t\t\t\t\tpanic!(\"expected remote source: {url}\");\n\t\t\t\t};\n\t\t\t\tassert_eq!(host, expected_host, \"{url}\");\n\t\t\t\tassert_eq!(*port, expected_port, \"{url}\");\n\t\t\t\tassert_eq!(user, explicit_user.unwrap_or(&default_user), \"{url}\");\n\t\t\t\tassert_eq!(path, expected_path, \"{url}\");\n\t\t\t\tassert_eq!(*user_explicit, explicit_user.is_some(), \"{url}\");\n\t\t\t\tassert_eq!(*port_explicit, explicit_port, \"{url}\");\n\t\t\t\tassert_eq!(source.sftp_path(), expected_path);\n\t\t\t\tassert_eq!(\n\t\t\t\t\tsource.display(),\n\t\t\t\t\tformat!(\"ssh://{authority}{expected_path}\")\n\t\t\t\t);\n\t\t\t}\n\t\t}\n\t}\n}\n\n#[test]\nfn remote_authority_without_path_keeps_home_default_and_explicit_parts() {\n\tfor scheme in [\"ssh\", \"sftp\"] {\n\t\tfor (authority, expected_host, expected_port, explicit_user, explicit_port) in [\n\t\t\t(\"ai395\", \"ai395\", 22, false, false),\n\t\t\t(\"alice@ai395:2222\", \"ai395\", 2222, true, true),\n\t\t\t(\"[::1]\", \"::1\", 22, false, false),\n\t\t\t(\"alice@[::1]:2222\", \"::1\", 2222, true, true),\n\t\t] {\n\t\t\tlet source = parse_path_source(&format!(\"{scheme}://{authority}\"));\n\t\t\tlet PathSource::Remote {\n\t\t\t\thost,\n\t\t\t\tport,\n\t\t\t\tpath,\n\t\t\t\tuser_explicit,\n\t\t\t\tport_explicit,\n\t\t\t\t..\n\t\t\t} = &source\n\t\t\telse {\n\t\t\t\tpanic!(\"expected remote source\");\n\t\t\t};\n\t\t\tassert_eq!(host, expected_host);\n\t\t\tassert_eq!(*port, expected_port);\n\t\t\tassert_eq!(path, \"/~\");\n\t\t\tassert_eq!(*user_explicit, explicit_user);\n\t\t\tassert_eq!(*port_explicit, explicit_port);\n\t\t\tassert_eq!(source.sftp_path(), \".\");\n\t\t}\n\t}\n}\n\n#[test]\nfn at_signs_in_remote_workdir_and_relative_path_preserve_original_host() {\n\tfor scheme in [\"ssh\", \"sftp\"] {\n\t\tlet workdir = PathBuf::from(format!(\"{scheme}://ai395/root@owner/sub@group\"));\n\t\tlet source = resolve_path_source(\"file@name\", &workdir);\n\t\tlet PathSource::Remote {\n\t\t\thost,\n\t\t\tpath,\n\t\t\tuser_explicit,\n\t\t\tport_explicit,\n\t\t\t..\n\t\t} = source\n\t\telse {\n\t\t\tpanic!(\"expected remote source\");\n\t\t};\n\t\tassert_eq!(host, \"ai395\");\n\t\tassert_eq!(path, \"/root@owner/sub@group/file@name\");\n\t\tassert!(!user_explicit && !port_explicit);\n\t}\n}\n",
+          "historical": "\t// A local workdir keeps relative paths local.\n\tassert!(!resolve_path_source(\"src/main.rs\", Path::new(\"/tmp/w\")).is_remote());\n}\n"
+        }
+      ],
+      "predecessor": {
+        "bytes": 15051,
+        "git_blob": "232a49c630407d7cd3fbb1af2ff629a620bc7543",
+        "mode": 420,
+        "sha256": "8382ba53ab3182cc2cef842543bb0e0a30f7fd88b7b7780501622d2d09067bbc"
+      }
+    },
+    "src/mcp/hia_provider.rs": {
+      "current": {
+        "bytes": 34930,
+        "git_blob": "af3bacbcc60883f5575906024e1df6ddf5f0c168",
+        "mode": 420,
+        "sha256": "cceef507177e27278397699229a3cf4680cb64c0a9cb64f0cc5d24710610d5ed"
+      },
+      "edits": [
+        {
+          "count": 1,
+          "current": "\t\t\tbail!(\"HIA candidate result changed its selected base\");\n\t\t}\n\t}\n\tif matches!(tool, \"hia_adopt\" | \"hia_rollback\") {\n\t\tif result[\"previous\"] != arguments[\"expected_current\"] {\n\t\t\tbail!(\"HIA version result changed its compare-and-swap predecessor\");\n\t\t}\n\t\t// A matching predecessor alone cannot authenticate a transition: an\n\t\t// old epoch would allow an ABA replay even with valid request pins.\n\t\tlet next_epoch = arguments[\"expected_current\"][\"epoch\"]\n\t\t\t.as_str()\n\t\t\t.and_then(|epoch| epoch.parse::<u64>().ok())\n\t\t\t.and_then(|epoch| epoch.checked_add(1))\n\t\t\t.context(\"HIA completed version result cannot advance its u64 epoch\")?\n\t\t\t.to_string();\n\t\tif result[\"current\"][\"epoch\"].as_str() != Some(next_epoch.as_str()) {\n\t\t\tbail!(\"HIA version result did not advance the expected epoch exactly once\");\n\t\t}\n\t\tif tool == \"hia_rollback\"\n\t\t\t&& result[\"current\"][\"generation\"] != arguments[\"retained_generation\"]\n\t\t{\n\t\t\tbail!(\"HIA rollback result changed its selected retained generation\");\n\t\t}\n\t\tif tool == \"hia_adopt\" {\n\t\t\tlet previous = arguments[\"expected_current\"][\"generation\"]\n\t\t\t\t.as_str()\n\t\t\t\t.context(\"HIA adoption predecessor omitted its generation\")?\n\t\t\t\t.parse::<u64>()?;\n\t\t\tlet current = result[\"current\"][\"generation\"]\n\t\t\t\t.as_str()\n\t\t\t\t.context(\"HIA adoption result omitted its generation\")?\n\t\t\t\t.parse::<u64>()?;\n\t\t\t// After rollback, retained versions can exceed the active version.\n\t\t\t// The owner allocates above all of them, not necessarily previous+1.\n\t\t\tif current <= previous {\n\t\t\t\tbail!(\"HIA adoption result did not allocate a fresh generation\");\n\t\t\t}\n\t\t}\n\t}\n\tif tool == \"hia_adopt\" && result[\"active_artifact\"] != arguments[\"candidate_artifact\"] {\n\t\tbail!(\"HIA adoption result changed its selected native artifact\");\n",
+          "historical": "\t\t\tbail!(\"HIA candidate result changed its selected base\");\n\t\t}\n\t}\n\tif matches!(tool, \"hia_adopt\" | \"hia_rollback\")\n\t\t&& result[\"previous\"] != arguments[\"expected_current\"]\n\t{\n\t\tbail!(\"HIA version result changed its compare-and-swap predecessor\");\n\t}\n\tif tool == \"hia_adopt\" && result[\"active_artifact\"] != arguments[\"candidate_artifact\"] {\n\t\tbail!(\"HIA adoption result changed its selected native artifact\");\n"
+        }
+      ],
+      "predecessor": {
+        "bytes": 33603,
+        "git_blob": "a435f3077b30c7d7b2da9c55a74b80d39116cd0e",
+        "mode": 420,
+        "sha256": "95dc45f0d47ee441a5ae945561fb501385d63f656c86248430fec0cc6a835c8a"
+      }
+    },
+    "src/mcp/hia_provider_tests.rs": {
+      "current": {
+        "bytes": 40406,
+        "git_blob": "8cd50266173872eee7c21740f21748e269f361dd",
+        "mode": 420,
+        "sha256": "d0cce4b04410a0ad16bfb7f149ba5aa71aa8528b6ea7be2283b1b3b58eb10023"
+      },
+      "edits": [
+        {
+          "count": 1,
+          "current": "\t);\n}\n\nfn version_transition_report(\n\ttool: &str,\n\tgeneration: &str,\n\tepoch: &str,\n\tnext_generation: &str,\n\tnext_epoch: &str,\n) -> (PreparedRequest, Value) {\n\tlet artifact = json!({\"id\":\"version-image\", \"sha256\":\"d\".repeat(64),\n\t\t\"uri\":\"hia://artifacts/version-image\"});\n\tlet previous = json!({\"generation\":generation, \"epoch\":epoch});\n\tlet mut arguments = json!({\"catalog_sha256\":hia_contract::catalog_sha256(),\n\t\t\"context\":{\"id\":\"context\", \"sha256\":\"c\".repeat(64)},\n\t\t\"request_key\":\"version-transition\", \"target_slot\":\"main\", \"expected_current\":previous});\n\tlet mut result = json!({\"target_slot\":\"main\", \"previous\":previous,\n\t\t\"current\":{\"generation\":next_generation, \"epoch\":next_epoch},\n\t\t\"active_artifact\":artifact, \"future_calls_only\":true});\n\tmatch tool {\n\t\t\"hia_adopt\" => {\n\t\t\targuments[\"candidate_artifact\"] = artifact.clone();\n\t\t\targuments[\"evaluation_receipt\"] = artifact.clone();\n\t\t\targuments[\"verification_receipts\"] = json!([artifact.clone()]);\n\t\t\tresult[\"adoption_receipt\"] = artifact;\n\t\t}\n\t\t\"hia_rollback\" => {\n\t\t\targuments[\"retained_generation\"] = json!(next_generation);\n\t\t\targuments[\"reason\"] = json!(\"Restore the selected retained image\");\n\t\t\tresult[\"rollback_receipt\"] = artifact;\n\t\t\tresult[\"past_effects_reversed\"] = json!(false);\n\t\t}\n\t\t_ => unreachable!(),\n\t}\n\tlet request = prepare_request(&config(), tool, arguments, Path::new(\"/controller\")).unwrap();\n\tlet mut report = rejected_report(&request);\n\treport[\"response\"] = json!({\"contract_version\":hia_contract::CONTRACT_VERSION,\n\t\t\"request_id\":\"transition-1\", \"status\":\"completed\", \"result\":result});\n\thia_contract::validate_output(tool, &report[\"response\"]).unwrap();\n\t(request, report)\n}\n\n#[test]\nfn rollback_result_must_restore_the_requested_retained_generation() {\n\tlet (request, report) = version_transition_report(\"hia_rollback\", \"7\", \"11\", \"3\", \"12\");\n\tvalidate_report(&request, &serde_json::to_vec(&report).unwrap(), 0).unwrap();\n\tfor generation in [\"0\", \"4\", \"7\", \"18446744073709551615\"] {\n\t\tlet mut changed = report.clone();\n\t\tchanged[\"response\"][\"result\"][\"current\"][\"generation\"] = json!(generation);\n\t\thia_contract::validate_output(\"hia_rollback\", &changed[\"response\"]).unwrap();\n\t\tlet error =\n\t\t\tvalidate_report(&request, &serde_json::to_vec(&changed).unwrap(), 0).unwrap_err();\n\t\tassert!(error.to_string().contains(\"selected retained generation\"));\n\t}\n\t// Restoring the already selected retained image still consumes a new epoch.\n\tlet (request, report) = version_transition_report(\"hia_rollback\", \"7\", \"11\", \"7\", \"12\");\n\tvalidate_report(&request, &serde_json::to_vec(&report).unwrap(), 0).unwrap();\n}\n\n#[test]\nfn completed_version_reports_cannot_replay_or_skip_an_epoch() {\n\tfor tool in [\"hia_adopt\", \"hia_rollback\"] {\n\t\tlet (request, report) = version_transition_report(tool, \"7\", \"11\", \"12\", \"12\");\n\t\tvalidate_report(&request, &serde_json::to_vec(&report).unwrap(), 0).unwrap();\n\t\tfor epoch in [\"0\", \"10\", \"11\", \"13\", \"18446744073709551615\"] {\n\t\t\tlet mut changed = report.clone();\n\t\t\tchanged[\"response\"][\"result\"][\"current\"][\"epoch\"] = json!(epoch);\n\t\t\thia_contract::validate_output(tool, &changed[\"response\"]).unwrap();\n\t\t\tlet error =\n\t\t\t\tvalidate_report(&request, &serde_json::to_vec(&changed).unwrap(), 0).unwrap_err();\n\t\t\tassert!(error.to_string().contains(\"expected epoch exactly once\"));\n\t\t}\n\t}\n}\n\n#[test]\nfn version_epoch_exhaustion_cannot_be_reported_as_completed() {\n\tfor tool in [\"hia_adopt\", \"hia_rollback\"] {\n\t\tlet (request, report) =\n\t\t\tversion_transition_report(tool, \"7\", \"18446744073709551615\", \"12\", \"0\");\n\t\tlet error =\n\t\t\tvalidate_report(&request, &serde_json::to_vec(&report).unwrap(), 0).unwrap_err();\n\t\tassert!(error.to_string().contains(\"cannot advance its u64 epoch\"));\n\t\tvalidate_report(\n\t\t\t&request,\n\t\t\t&serde_json::to_vec(&rejected_report(&request)).unwrap(),\n\t\t\t0,\n\t\t)\n\t\t.unwrap();\n\t\tlet (request, report) = version_transition_report(\n\t\t\ttool,\n\t\t\t\"7\",\n\t\t\t\"18446744073709551614\",\n\t\t\t\"12\",\n\t\t\t\"18446744073709551615\",\n\t\t);\n\t\tvalidate_report(&request, &serde_json::to_vec(&report).unwrap(), 0).unwrap();\n\t}\n}\n\n#[test]\nfn adoption_requires_a_fresh_generation_without_assuming_adjacent_versions() {\n\tlet (request, report) = version_transition_report(\n\t\t\"hia_adopt\",\n\t\t\"9007199254740993\",\n\t\t\"11\",\n\t\t\"9007199254740995\",\n\t\t\"12\",\n\t);\n\tvalidate_report(&request, &serde_json::to_vec(&report).unwrap(), 0).unwrap();\n\tfor generation in [\"0\", \"9007199254740992\", \"9007199254740993\"] {\n\t\tlet mut changed = report.clone();\n\t\tchanged[\"response\"][\"result\"][\"current\"][\"generation\"] = json!(generation);\n\t\thia_contract::validate_output(\"hia_adopt\", &changed[\"response\"]).unwrap();\n\t\tlet error =\n\t\t\tvalidate_report(&request, &serde_json::to_vec(&changed).unwrap(), 0).unwrap_err();\n\t\tassert!(error.to_string().contains(\"fresh generation\"));\n\t}\n}\n\n#[test]\nfn equivalent_capture_spelling_does_not_change_a_bound_original_request() {\n\tlet config = config();\n",
+          "historical": "\t);\n}\n\n#[test]\nfn equivalent_capture_spelling_does_not_change_a_bound_original_request() {\n\tlet config = config();\n"
+        }
+      ],
+      "predecessor": {
+        "bytes": 35669,
+        "git_blob": "3a027dcaf3a06bf49cd4347e045893d828e1a1ac",
+        "mode": 420,
+        "sha256": "070ebb8e6ef94a47a01c79da7c8c136133f7b3eeb520c1cdf63319f6a7310b2e"
+      }
+    },
+    "src/mcp/runtime/jobs.rs": {
+      "current": {
+        "bytes": 265859,
+        "git_blob": "f665227b6902f95fec72708f3b233aba3ce39c8c",
+        "mode": 420,
+        "sha256": "e821b57be6c4860c3a7e887dee34c4530add9bc112f5d15cd3640838208b3690"
+      },
+      "edits": [
+        {
+          "count": 1,
+          "current": "            \"timed_out\": False,\n        })\n        raise SystemExit(125)\n    # A failed exec still owns two retained streams. Publish their exact\n    # counts and barriers before the terminal witness, just as for a child\n    # which ran; otherwise native observers cannot authenticate this failure.\n    diagnostic = (str(exc) + \"\\n\").encode(\"utf-8\", errors=\"replace\")\n    log_errors = {\"stdout\": None, \"stderr\": None}\n    log_bytes = {\"stdout\": {\"seen\": 0, \"stored\": 0},\n                 \"stderr\": {\"seen\": len(diagnostic), \"stored\": 0}}\n    log_synced = {\"stdout\": False, \"stderr\": False}\n    try:\n        while log_bytes[\"stderr\"][\"stored\"] < len(diagnostic):\n            stored = err.write(diagnostic[log_bytes[\"stderr\"][\"stored\"]:])\n            if stored is None or stored <= 0:\n                raise OSError(\"launch diagnostic write made no progress\")\n            log_bytes[\"stderr\"][\"stored\"] += stored\n    except Exception as output_error:\n        log_errors[\"stderr\"] = \"write: \" + str(output_error)\n    for label, sink in ((\"stdout\", out), (\"stderr\", err)):\n        try:\n            sink.flush()\n            os.fsync(sink.fileno())\n            log_synced[label] = True\n        except Exception as sync_error:\n            log_errors[label] = log_errors[label] or \"sync: \" + str(sync_error)\n    output_complete = not any(log_errors.values())\n    publish_terminal({\n        \"at_unix_ms\": int(time.time() * 1000),\n        \"exit_code\": 127,\n        \"launch_error\": str(exc),\n        \"cancelled\": False,\n        \"timed_out\": False,\n        \"log_truncated\": {\"stdout\": False, \"stderr\": False},\n        \"log_errors\": log_errors,\n        \"log_bytes\": log_bytes,\n        \"log_synced\": log_synced,\n        \"output_complete\": output_complete,\n        \"output_durable\": output_complete and all(log_synced.values()),\n    })\n    raise SystemExit(127)\nfinally:\n    if cwd_owner is not None:\n",
+          "historical": "            \"timed_out\": False,\n        })\n        raise SystemExit(125)\n    publish_terminal({\n        \"at_unix_ms\": int(time.time() * 1000),\n        \"exit_code\": 127,\n        \"launch_error\": str(exc),\n        \"cancelled\": False,\n        \"timed_out\": False,\n    })\n    err.write((str(exc) + \"\\n\").encode(\"utf-8\", errors=\"replace\"))\n    err.flush()\n    raise SystemExit(127)\nfinally:\n    if cwd_owner is not None:\n"
+        }
+      ],
+      "predecessor": {
+        "bytes": 264389,
+        "git_blob": "11ead7a213940965fc77b582e77be39b54f254f7",
+        "mode": 420,
+        "sha256": "821a8be6322d641021955f6bf12511c53f7c3a9bd2941012a9e3dd36a5a43204"
+      }
+    },
+    "src/mcp/runtime/jobs_output_durability_tests.rs": {
+      "current": {
+        "bytes": 109295,
+        "git_blob": "202477a9890560331238e1dbe9370100043bad30",
+        "mode": 420,
+        "sha256": "011dbcbc0a20d01db5639903ffc6f0b85e00170ccda3029e16238418c3f0d3f7"
+      },
+      "edits": [
+        {
+          "count": 1,
+          "current": "use std::os::unix::fs::PermissionsExt;\n\nconst FIXTURE: &str = r#\"\nimport builtins,io,json,os,pathlib,subprocess,sys,time\nq=json.load(sys.stdin)\njob=pathlib.Path(q['job'])\nreq={'job_id':'output-durability','job_dir':str(job),'launch_nonce':'a'*32,\n     'request_fingerprint':'durability-fixture','executable':sys.executable,\n     'args':['-I','-S','-c',q['child']],'execution_mode':'operator',\n     'timeout_seconds':10,'env':{}}\nif q.get('missing_executable'):\n    req['executable']=str(job/'missing-executable')\n    req['terminal_publication_protocol']=1\n(job/'request.json').write_text(json.dumps(req))\nos.chmod(job/'request.json',0o600)\ninfo=job.stat()\nbinding={'device':info.st_dev,'inode':info.st_ino,'job_id':req['job_id'],\n         'launch_nonce':req['launch_nonce'],'request_fingerprint':req['request_fingerprint']}\nreal_sync,real_popen,real_open=os.fsync,subprocess.Popen,builtins.open\nevents=[]\nspawned=[]\nclass DiagnosticSink:\n    def __init__(self,stream):\n        self.stream=stream\n        self.writes=0\n    def write(self,data):\n        self.writes+=1\n        if q.get('fail')=='diagnostic-write-error' and self.writes>1:\n            raise OSError('injected diagnostic write failure')\n        return self.stream.write(data[:7])\n    def __getattr__(self,name):\n        return getattr(self.stream,name)\ndef opened(path,*args,**kwargs):\n    stream=real_open(path,*args,**kwargs)\n    if pathlib.Path(path).name=='stderr.log' and q.get('fail') in ('diagnostic-short-write','diagnostic-write-error'):\n        return DiagnosticSink(stream)\n    return stream\ndef sync(fd):\n    name=pathlib.Path(os.readlink('/proc/self/fd/'+str(fd))).name\n    events.append(name)\n",
+          "historical": "use std::os::unix::fs::PermissionsExt;\n\nconst FIXTURE: &str = r#\"\nimport io,json,os,pathlib,subprocess,sys,time\nq=json.load(sys.stdin)\njob=pathlib.Path(q['job'])\nreq={'job_id':'output-durability','job_dir':str(job),'launch_nonce':'a'*32,\n     'request_fingerprint':'durability-fixture','executable':sys.executable,\n     'args':['-I','-S','-c',q['child']],'execution_mode':'operator',\n     'timeout_seconds':10,'env':{}}\n(job/'request.json').write_text(json.dumps(req))\nos.chmod(job/'request.json',0o600)\ninfo=job.stat()\nbinding={'device':info.st_dev,'inode':info.st_ino,'job_id':req['job_id'],\n         'launch_nonce':req['launch_nonce'],'request_fingerprint':req['request_fingerprint']}\nreal_sync,real_popen=os.fsync,subprocess.Popen\nevents=[]\nspawned=[]\ndef sync(fd):\n    name=pathlib.Path(os.readlink('/proc/self/fd/'+str(fd))).name\n    events.append(name)\n"
+        },
+        {
+          "count": 1,
+          "current": "            child.kill();child.wait()\n            raise AssertionError('fixture child did not cross the effect boundary')\n    return child\nos.fsync,subprocess.Popen,builtins.open=sync,popen,opened\nsys.argv=['-c',str(job),json.dumps(binding),'detached']\ncode=0\ntry:\n",
+          "historical": "            child.kill();child.wait()\n            raise AssertionError('fixture child did not cross the effect boundary')\n    return child\nos.fsync,subprocess.Popen=sync,popen\nsys.argv=['-c',str(job),json.dumps(binding),'detached']\ncode=0\ntry:\n"
+        },
+        {
+          "count": 1,
+          "current": "except SystemExit as stopped:\n    code=stopped.code if isinstance(stopped.code,int) else 1\nfinally:\n    os.fsync,subprocess.Popen,builtins.open=real_sync,real_popen,real_open\nreceipt=json.loads((job/'exit.json').read_text())\nalive=[p.pid for p in spawned if p.poll() is None]\nfor p in spawned:\n",
+          "historical": "except SystemExit as stopped:\n    code=stopped.code if isinstance(stopped.code,int) else 1\nfinally:\n    os.fsync,subprocess.Popen=real_sync,real_popen\nreceipt=json.loads((job/'exit.json').read_text())\nalive=[p.pid for p in spawned if p.poll() is None]\nfor p in spawned:\n"
+        },
+        {
+          "count": 1,
+          "current": "}\n\nfn exercise(fail: Option<&str>, child: &str) -> Value {\n\texercise_fixture(fail, child, false)\n}\n\nfn exercise_fixture(fail: Option<&str>, child: &str, missing_executable: bool) -> Value {\n\tlet temporary = tempfile::Builder::new()\n\t\t.tempdir_in(std::env::temp_dir().canonicalize().unwrap())\n\t\t.unwrap();\n",
+          "historical": "}\n\nfn exercise(fail: Option<&str>, child: &str) -> Value {\n\tlet temporary = tempfile::Builder::new()\n\t\t.tempdir_in(std::env::temp_dir().canonicalize().unwrap())\n\t\t.unwrap();\n"
+        },
+        {
+          "count": 1,
+          "current": "\t}\n\tpython(\n\t\tFIXTURE,\n\t\t&json!({\"job\":job,\"fail\":fail,\"child\":child,\"missing_executable\":missing_executable,\n\t\t\t\"runner\":runner_source(),\n\t\t\t\"status\":private_remote_code(STATUS_CODE).unwrap()}),\n\t)\n}\n\nconst OUTPUT_CHILD: &str =\n\t\"import sys;sys.stdout.write('original stdout\\\\n');sys.stderr.write('original stderr\\\\n')\";\n\n#[test]\nfn failed_exec_publishes_complete_output_before_the_terminal_witness() {\n\tlet result = exercise_fixture(None, OUTPUT_CHILD, true);\n\tassert_eq!(result[\"supervisor_code\"], 127);\n\tassert_eq!(result[\"status\"][\"state\"], \"failed\");\n\tassert_eq!(result[\"status\"][\"terminal_publication_confirmed\"], true);\n\tassert_eq!(result[\"status\"][\"automatic_retry\"], false);\n\tassert_eq!(result[\"receipt\"][\"output_complete\"], true);\n\tassert_eq!(result[\"receipt\"][\"output_durable\"], true);\n\tassert_eq!(result[\"stdout\"], \"\");\n\tlet diagnostic = result[\"stderr\"].as_str().unwrap();\n\tassert!(diagnostic.contains(\"missing-executable\"));\n\tassert_eq!(\n\t\tdiagnostic.trim_end(),\n\t\tresult[\"receipt\"][\"launch_error\"].as_str().unwrap()\n\t);\n\tassert_eq!(\n\t\tresult[\"receipt\"][\"log_bytes\"][\"stdout\"],\n\t\tjson!({\"seen\":0,\"stored\":0})\n\t);\n\tassert_eq!(\n\t\tresult[\"receipt\"][\"log_bytes\"][\"stderr\"],\n\t\tjson!({\"seen\":diagnostic.len(),\"stored\":diagnostic.len()})\n\t);\n\tlet events = result[\"events\"].as_array().unwrap();\n\tlet terminal = events\n\t\t.iter()\n\t\t.position(|value| value == \"exit.json.tmp\")\n\t\t.unwrap();\n\tfor label in [\"stdout\", \"stderr\"] {\n\t\tassert_eq!(result[\"receipt\"][\"log_truncated\"][label], false);\n\t\tassert_eq!(result[\"receipt\"][\"log_errors\"][label], Value::Null);\n\t\tassert_eq!(result[\"receipt\"][\"log_synced\"][label], true);\n\t\tlet stream = format!(\"{label}.log\");\n\t\tassert_eq!(events.iter().filter(|value| **value == stream).count(), 1);\n\t\tassert!(events.iter().position(|value| *value == stream).unwrap() < terminal);\n\t}\n}\n\n#[test]\nfn failed_exec_retains_sync_errors_without_claiming_durable_output() {\n\tfor label in [\"stdout\", \"stderr\"] {\n\t\tlet result = exercise_fixture(Some(&format!(\"{label}.log\")), OUTPUT_CHILD, true);\n\t\tassert_eq!(result[\"supervisor_code\"], 127);\n\t\tassert_eq!(result[\"receipt\"][\"exit_code\"], 127);\n\t\tassert_eq!(result[\"status\"][\"state\"], \"failed\");\n\t\tassert_eq!(result[\"status\"][\"terminal_publication_confirmed\"], true);\n\t\tassert_eq!(result[\"receipt\"][\"output_complete\"], false);\n\t\tassert_eq!(result[\"receipt\"][\"output_durable\"], false);\n\t\tassert_eq!(result[\"receipt\"][\"log_synced\"][label], false);\n\t\tassert!(result[\"receipt\"][\"log_errors\"][label]\n\t\t\t.as_str()\n\t\t\t.unwrap()\n\t\t\t.contains(\"sync: injected durability failure\"));\n\t\tassert!(result[\"stderr\"]\n\t\t\t.as_str()\n\t\t\t.unwrap()\n\t\t\t.contains(\"missing-executable\"));\n\t}\n}\n\n#[test]\nfn failed_exec_retains_partial_diagnostic_writes_and_records_write_errors() {\n\tfor fail in [\"diagnostic-short-write\", \"diagnostic-write-error\"] {\n\t\tlet result = exercise_fixture(Some(fail), OUTPUT_CHILD, true);\n\t\tlet expected = format!(\"{}\\n\", result[\"receipt\"][\"launch_error\"].as_str().unwrap());\n\t\tlet stored = result[\"stderr\"].as_str().unwrap();\n\t\tassert_eq!(result[\"supervisor_code\"], 127);\n\t\tassert_eq!(result[\"status\"][\"terminal_publication_confirmed\"], true);\n\t\tassert_eq!(\n\t\t\tresult[\"receipt\"][\"log_bytes\"][\"stderr\"][\"seen\"],\n\t\t\texpected.len()\n\t\t);\n\t\tassert_eq!(\n\t\t\tresult[\"receipt\"][\"log_bytes\"][\"stderr\"][\"stored\"],\n\t\t\tstored.len()\n\t\t);\n\t\tassert_eq!(result[\"receipt\"][\"log_synced\"][\"stderr\"], true);\n\t\tif fail == \"diagnostic-short-write\" {\n\t\t\tassert_eq!(stored, expected);\n\t\t\tassert_eq!(result[\"receipt\"][\"output_complete\"], true);\n\t\t\tassert_eq!(result[\"receipt\"][\"output_durable\"], true);\n\t\t} else {\n\t\t\tassert_eq!(stored.as_bytes(), &expected.as_bytes()[..7]);\n\t\t\tassert_eq!(result[\"receipt\"][\"output_complete\"], false);\n\t\t\tassert_eq!(result[\"receipt\"][\"output_durable\"], false);\n\t\t\tassert!(result[\"receipt\"][\"log_errors\"][\"stderr\"]\n\t\t\t\t.as_str()\n\t\t\t\t.unwrap()\n\t\t\t\t.contains(\"write: injected diagnostic write failure\"));\n\t\t}\n\t}\n}\n\n#[test]\nfn completed_output_is_synced_once_before_the_terminal_receipt() {\n",
+          "historical": "\t}\n\tpython(\n\t\tFIXTURE,\n\t\t&json!({\"job\":job,\"fail\":fail,\"child\":child,\"runner\":runner_source(),\n\t\t\t\"status\":private_remote_code(STATUS_CODE).unwrap()}),\n\t)\n}\n\nconst OUTPUT_CHILD: &str =\n\t\"import sys;sys.stdout.write('original stdout\\\\n');sys.stderr.write('original stderr\\\\n')\";\n\n#[test]\nfn completed_output_is_synced_once_before_the_terminal_receipt() {\n"
+        }
+      ],
+      "predecessor": {
+        "bytes": 104695,
+        "git_blob": "1ed1370879d1ee993d70debc500f9755a07b89ff",
+        "mode": 420,
+        "sha256": "e70604f693c470c8b1a20aeb540439b2d45522ad2286e568a3d5ed6c2880c765"
+      }
+    },
+    "tests/hia_native_execution_trace.py": {
+      "current": {
+        "bytes": 31261,
+        "git_blob": "dd456499b06f4f64abeac3a3b772ef280030c078",
+        "mode": 420,
+        "sha256": "8473f425d89b545120d17f8f9dd9584f692bd8d8712a0e65b70873a87753f2e8"
+      },
+      "edits": [
+        {
+          "count": 1,
+          "current": "\ndef trace_summary(path, entry, *, expected_pid=None, required_pids=(), directory_fd=None):\n    \"\"\"Parse the complete original stream, including paired split syscall lines.\"\"\"\n    pending, terminated, attempted, executed = {}, {}, set(), set()\n    roots, calls, successful_calls = [], 0, 0\n    successful_descriptors = {}\n    value, extent = sha256(), 0\n    entry_literal = json.dumps(str(entry), ensure_ascii=True)\n    with ordinary_stream(path, directory_fd=directory_fd) as stream:\n",
+          "historical": "\ndef trace_summary(path, entry, *, expected_pid=None, required_pids=(), directory_fd=None):\n    \"\"\"Parse the complete original stream, including paired split syscall lines.\"\"\"\n    pending, terminated, executed = {}, {}, set()\n    roots, calls = [], 0\n    value, extent = sha256(), 0\n    entry_literal = json.dumps(str(entry), ensure_ascii=True)\n    with ordinary_stream(path, directory_fd=directory_fd) as stream:\n"
+        },
+        {
+          "count": 1,
+          "current": "                    continue\n                require(re.search(r\"\\)\\s+=\\s+(?:0|-1 [A-Z0-9_]+ \\([^\\n]*\\))$\", body),\n                        \"native execution trace has an incomplete syscall result\")\n                attempted.add(pid)\n                succeeded = re.search(r\"\\)\\s+=\\s+0$\", body) is not None\n                if succeeded:\n                    executed.add(pid)\n                if kind == \"execve\":\n                    require(body.startswith(\"execve(\" + entry_literal + \", \")\n                            and re.search(r\"\\)\\s+=\\s+0$\", body),\n",
+          "historical": "                    continue\n                require(re.search(r\"\\)\\s+=\\s+(?:0|-1 [A-Z0-9_]+ \\([^\\n]*\\))$\", body),\n                        \"native execution trace has an incomplete syscall result\")\n                executed.add(pid)\n                if kind == \"execve\":\n                    require(body.startswith(\"execve(\" + entry_literal + \", \")\n                            and re.search(r\"\\)\\s+=\\s+0$\", body),\n"
+        },
+        {
+          "count": 1,
+          "current": "                            and re.search(r\", AT_EMPTY_PATH\\s*\\)\\s+=\", body),\n                            \"native descendants must execute through empty-path descriptors\")\n                    calls += 1\n                    successful_calls += int(succeeded)\n                    if succeeded:\n                        successful_descriptors[pid] = successful_descriptors.get(pid, 0) + 1\n            elif body.startswith(\"+++\"):\n                terminal = re.fullmatch(r\"\\+\\+\\+ (exited with ([0-9]+)|killed by [A-Z0-9]+(?: \\(core dumped\\))?) \\+\\+\\+\", body)\n                require(terminal is not None and pid not in pending and pid not in terminated,\n",
+          "historical": "                            and re.search(r\", AT_EMPTY_PATH\\s*\\)\\s+=\", body),\n                            \"native descendants must execute through empty-path descriptors\")\n                    calls += 1\n            elif body.startswith(\"+++\"):\n                terminal = re.fullmatch(r\"\\+\\+\\+ (exited with ([0-9]+)|killed by [A-Z0-9]+(?: \\(core dumped\\))?) \\+\\+\\+\", body)\n                require(terminal is not None and pid not in pending and pid not in terminated,\n"
+        },
+        {
+          "count": 1,
+          "current": "                require(body.startswith(\"--- SIG\") and body.endswith(\" ---\"),\n                        \"unexpected event in native execution-only trace\")\n    require(not pending and len(roots) == 1 and terminated.get(roots[0]) == 0\n            and attempted <= terminated.keys(),\n            \"native execution trace lacks one complete successful entry and terminal descendants\")\n    require(expected_pid is None or roots[0] == expected_pid,\n            \"native execution trace entry PID differs from the waited child\")\n    require(set(required_pids) <= executed,\n            \"native execution trace does not contain the retained native owner\")\n    return {\"bytes\": extent, \"sha256\": value.hexdigest(), \"entry_pid\": roots[0],\n            \"execve\": 1, \"execveat\": calls, \"successful_execveat\": successful_calls,\n            \"successful_descendant_execveat\": sum(count for pid, count in successful_descriptors.items()\n                                                  if pid != roots[0]),\n            \"executed_processes\": len(executed),\n            \"terminal_processes\": len(terminated)}\n\n\n",
+          "historical": "                require(body.startswith(\"--- SIG\") and body.endswith(\" ---\"),\n                        \"unexpected event in native execution-only trace\")\n    require(not pending and len(roots) == 1 and terminated.get(roots[0]) == 0\n            and executed <= terminated.keys(),\n            \"native execution trace lacks one complete successful entry and terminal descendants\")\n    require(expected_pid is None or roots[0] == expected_pid,\n            \"native execution trace entry PID differs from the waited child\")\n    require(set(required_pids) <= executed,\n            \"native execution trace does not contain the retained native owner\")\n    return {\"bytes\": extent, \"sha256\": value.hexdigest(), \"entry_pid\": roots[0],\n            \"execve\": 1, \"execveat\": calls, \"executed_processes\": len(executed),\n            \"terminal_processes\": len(terminated)}\n\n\n"
+        },
+        {
+          "count": 1,
+          "current": "                           expected_pid=receipt[\"pid\"], required_pids=required_pids)\n    require(receipt.get(\"trace\") == parsed\n            and receipt.get(\"trace_raw\") == {key: parsed[key] for key in (\"bytes\", \"sha256\")}\n            and parsed[\"successful_descendant_execveat\"] > 0,\n            \"native execution trace changed or contains no native descendants\")\n    if expected_result is not None:\n        expected_result = Path(expected_result).absolute()\n",
+          "historical": "                           expected_pid=receipt[\"pid\"], required_pids=required_pids)\n    require(receipt.get(\"trace\") == parsed\n            and receipt.get(\"trace_raw\") == {key: parsed[key] for key in (\"bytes\", \"sha256\")}\n            and parsed[\"execveat\"] > 0,\n            \"native execution trace changed or contains no native descendants\")\n    if expected_result is not None:\n        expected_result = Path(expected_result).absolute()\n"
+        },
+        {
+          "count": 1,
+          "current": "                                     directory_fd=directory_fd)\n        if directory_fd is not None:\n            verify_held_directory(directory, directory_fd)\n        require(row[\"trace\"][\"successful_descendant_execveat\"] > 0,\n                \"native execution contains no successful descriptor descendants\")\n        if result is not None:\n            row[\"result\"] = pin(result)\n            require(row[\"result\"] == evidence_pin(\"stdout\"), \"native stdout differs from its retained result\")\n",
+          "historical": "                                     directory_fd=directory_fd)\n        if directory_fd is not None:\n            verify_held_directory(directory, directory_fd)\n        if result is not None:\n            row[\"result\"] = pin(result)\n            require(row[\"result\"] == evidence_pin(\"stdout\"), \"native stdout differs from its retained result\")\n"
+        }
+      ],
+      "predecessor": {
+        "bytes": 30465,
+        "git_blob": "3c7a790be0843c894fbe1ce2c8577e8e7c8e219a",
+        "mode": 420,
+        "sha256": "c01aa67fc832c8a34e323233a6e4891103539db556630784cf66be1f6f766812"
+      }
+    },
+    "tests/test_hia_native_execution_trace.py": {
+      "current": {
+        "bytes": 18648,
+        "git_blob": "de88dc201880fcca9afa5f8fc17800e72ca0ee0f",
+        "mode": 420,
+        "sha256": "0ffa40977e7de70186e03560a644e08cd85a1e03fc97bc89a44d73fb8b9a04c1"
+      },
+      "edits": [
+        {
+          "count": 1,
+          "current": "        self.assertEqual((result[\"execve\"], result[\"execveat\"], result[\"executed_processes\"]), (1, 1, 2))\n        with self.assertRaisesRegex(RuntimeError, \"retained native owner\"):\n            self.parse(required_pids=[999])\n\n    def test_failed_descriptor_attempt_cannot_establish_native_owner(self):\n        failure = '102 <... execveat resumed>) = -1 EBADF (Bad file descriptor)\\n'\n        rows = [*self.lines[:2], failure, *self.lines[3:]]\n        with self.assertRaisesRegex(RuntimeError, \"retained native owner\"):\n            self.parse(rows, required_pids=[102])\n        result = self.parse(rows)\n        self.assertEqual(result[\"execveat\"], 1)\n        self.assertEqual(result[\"successful_execveat\"], 0)\n        self.assertEqual(result[\"executed_processes\"], 1)\n        with self.assertRaisesRegex(RuntimeError, \"terminal descendants\"):\n            self.parse(rows[:3] + rows[4:])\n        mixed = [*rows[:3], '102 execveat(5, \"\", [\"child\"], 0x0, AT_EMPTY_PATH) = 0\\n',\n                 *rows[3:]]\n        result = self.parse(mixed, required_pids=[102])\n        self.assertEqual((result[\"execveat\"], result[\"successful_execveat\"],\n                          result[\"executed_processes\"]), (2, 1, 2))\n\n    def test_failed_only_descriptor_trace_cannot_be_admitted(self):\n        directory, row = self.observation_fixture()\n        trace = directory / \"execution.trace\"\n        raw = trace.read_text().replace(\n            'execveat resumed>) = 0', 'execveat resumed>) = -1 EBADF (Bad file descriptor)')\n        raw = raw.replace('AT_EMPTY_PATH) = 0', 'AT_EMPTY_PATH) = -1 EBADF (Bad file descriptor)')\n        trace.write_text(raw)\n        row[\"trace\"] = observer.trace_summary(trace, self.entry)\n        row[\"trace_raw\"] = observer.pin(trace)\n        (directory / \"observation.json\").write_text(json.dumps(row))\n        with self.assertRaisesRegex(RuntimeError, \"no native descendants\"):\n            observer.admit_execution(directory, source=\"1\" * 40, stage=\"cold\",\n                                     expected_argv=row[\"argv\"], expected_entry=row[\"entry\"])\n\n    def test_root_reexecution_is_not_a_native_descendant(self):\n        directory, row = self.observation_fixture()\n        trace = directory / \"execution.trace\"\n        trace.write_text(self.lines[0]\n                         + '101 execveat(5, \"\", [\"fixture\"], 0x0, AT_EMPTY_PATH) = 0\\n'\n                         + self.lines[-1])\n        row[\"trace\"] = observer.trace_summary(trace, self.entry)\n        row[\"trace_raw\"] = observer.pin(trace)\n        (directory / \"observation.json\").write_text(json.dumps(row))\n        self.assertEqual(row[\"trace\"][\"successful_execveat\"], 1)\n        with self.assertRaisesRegex(RuntimeError, \"no native descendants\"):\n            observer.admit_execution(directory, source=\"1\" * 40, stage=\"cold\",\n                                     expected_argv=row[\"argv\"], expected_entry=row[\"entry\"])\n\n    def test_root_reexecution_does_not_hide_a_real_descendant(self):\n        rows = [self.lines[0], '101 execveat(5, \"\", [\"fixture\"], 0x0, AT_EMPTY_PATH) = 0\\n',\n                *self.lines[1:]]\n        result = self.parse(rows, required_pids=[102])\n        self.assertEqual(result[\"successful_execveat\"], 2)\n        self.assertEqual(result[\"successful_descendant_execveat\"], 1)\n\n    def test_foreign_path_execution_and_descriptor_flag_spoof_are_refused(self):\n        replacements = [\n",
+          "historical": "        self.assertEqual((result[\"execve\"], result[\"execveat\"], result[\"executed_processes\"]), (1, 1, 2))\n        with self.assertRaisesRegex(RuntimeError, \"retained native owner\"):\n            self.parse(required_pids=[999])\n\n    def test_foreign_path_execution_and_descriptor_flag_spoof_are_refused(self):\n        replacements = [\n"
+        },
+        {
+          "count": 1,
+          "current": "  while ((size = read(source, buffer, sizeof buffer)) > 0)\n    if (write(image, buffer, size) != size) return 66;\n  close(source);\n  if (!strcmp(argv[1], \"--root-only\")) {\n    char *args[] = {\"trace-control-root\", \"--child\", NULL};\n    char *env[] = {NULL};\n    execveat(image, \"\", args, env, AT_EMPTY_PATH);\n    return 71;\n  }\n  int child = fork();\n  if (child == 0) {\n    char *args[] = {\"trace-control-child\", \"--child\", NULL};\n",
+          "historical": "  while ((size = read(source, buffer, sizeof buffer)) > 0)\n    if (write(image, buffer, size) != size) return 66;\n  close(source);\n  int child = fork();\n  if (child == 0) {\n    char *args[] = {\"trace-control-child\", \"--child\", NULL};\n"
+        },
+        {
+          "count": 1,
+          "current": "            observer.admit_execution(output, source=\"1\" * 40, stage=\"prebuild\", expected_argv=argv,\n                                     expected_entry=expected, expected_result=result)\n\n    def test_real_root_only_reexecution_is_not_native_descendant_evidence(self):\n        directory = self.root / \"root-only\"\n        with self.assertRaisesRegex(RuntimeError, \"no successful descriptor descendants\"):\n            observer.observe([str(self.entry), \"--root-only\"], directory=directory,\n                             source=\"1\" * 40, stage=\"cold\", timeout=10)\n        row = json.loads((directory / \"observation.json\").read_bytes())\n        self.assertEqual(row[\"returncode\"], 0)\n        self.assertEqual(row[\"trace\"][\"successful_execveat\"], 1)\n        self.assertEqual(row[\"trace\"][\"successful_descendant_execveat\"], 0)\n        self.assertEqual(row[\"status\"], \"HOLD\")\n\n    def test_real_failure_and_observer_timeout_preserve_actual_terminal_receipts(self):\n        for name, argument, timeout, expected in [\n                (\"failure\", \"--failure\", 10, 7), (\"timeout\", \"--sleep\", 0.1, -15)]:\n",
+          "historical": "            observer.admit_execution(output, source=\"1\" * 40, stage=\"prebuild\", expected_argv=argv,\n                                     expected_entry=expected, expected_result=result)\n\n    def test_real_failure_and_observer_timeout_preserve_actual_terminal_receipts(self):\n        for name, argument, timeout, expected in [\n                (\"failure\", \"--failure\", 10, 7), (\"timeout\", \"--sleep\", 0.1, -15)]:\n"
+        }
+      ],
+      "predecessor": {
+        "bytes": 14724,
+        "git_blob": "5a031c3c79e6337197c29519bca8f26eb09bf54e",
+        "mode": 420,
+        "sha256": "884b3d5b3bc08b506697677aef3db488678e0260d84c52cc9ad2d1de69ef4929"
+      }
+    }
+  },
+  "current_product_qualified": false,
+  "current_product_source_commit": null,
+  "current_workflow_qualified": false,
+  "historical_admission_only": true,
+  "historical_input_commit": "6a4b29ab7cf21111b4dcf5769bdb73ace07c6e62",
+  "historical_pass_relabelled": false,
+  "historical_product_relation": {
+    "bytes": 11999,
+    "git_blob": "74dadab7f9a54b181b8328533820cd28aceb47b0",
+    "sha256": "a46644fc4fcf697998e451e179f12e243683cae53102c165cb9c2ba5644fa497"
+  },
+  "product_files": {
+    "src/mcp/mod.rs": {
+      "current": {
+        "bytes": 3957,
+        "git_blob": "f0f1d8924e6d39c0ac070c2c795aaea00bdf2c4e",
+        "mode": 420,
+        "sha256": "ef1be53e0efa529340bbb6d468c2eb0faf224e7ff44a579b8c330ecc494c02f8"
+      },
+      "edits": [
+        {
+          "count": 1,
+          "current": "pub mod fs;\nmod hia_contract;\n#[cfg(target_os = \"linux\")]\nmod hia_helper_process;\npub mod hia_provider;\n",
+          "historical": "pub mod fs;\nmod hia_contract;\npub mod hia_provider;\n"
+        }
+      ],
+      "historical_input": {
+        "bytes": 3905,
+        "git_blob": "86e8afebcf7f2ba33702271349127ddd6948253f",
+        "mode": 420,
+        "sha256": "f01f003d449af5d92e9e75dcd550a24bb0bbe6774ddd916662af3907ee7d0da5"
+      }
+    },
+    "src/mcp/runtime/jobs.rs": {
+      "current": {
+        "bytes": 265859,
+        "git_blob": "f665227b6902f95fec72708f3b233aba3ce39c8c",
+        "mode": 420,
+        "sha256": "e821b57be6c4860c3a7e887dee34c4530add9bc112f5d15cd3640838208b3690"
+      },
+      "edits": [
+        {
+          "count": 2,
+          "current": "\t]))?;\n\tif wire.len() > MAX_INVENTORY_WIRE_BYTES {\n\t\tbail!(\n\t\t\t\"Durable job inventory exceeds the 1 MiB response budget; use process_list_page and continue next_cursor until null (including pending pages), or narrow using the configured host filter. No partial inventory returned.\"\n\t\t);\n\t}\n\tOk(text)\n",
+          "historical": "\t]))?;\n\tif wire.len() > MAX_INVENTORY_WIRE_BYTES {\n\t\tbail!(\n\t\t\t\"Durable job inventory exceeds the 1 MiB response budget; narrow using the configured host filter. No partial inventory returned.\"\n\t\t);\n\t}\n\tOk(text)\n"
+        },
+        {
+          "count": 1,
+          "current": "\t\tOk(binding)\n\t}\n\n\tfn require_appendable_tail(&self) -> Result<()> {\n\t\tuse std::os::fd::AsRawFd;\n\t\tuse std::os::unix::fs::FileExt;\n\n\t\t// Inspect the fixed marker through the held audit directory, not a\n\t\t// mutable pathname. Even a dangling symlink must block an append.\n\t\tloop {\n\t\t\tlet mut marker = std::mem::MaybeUninit::<libc::stat>::uninit();\n\t\t\tlet result = unsafe {\n\t\t\t\tlibc::fstatat(\n\t\t\t\t\tself.audit_directory.as_raw_fd(),\n\t\t\t\t\tc\".hia-intent.active\".as_ptr(),\n\t\t\t\t\tmarker.as_mut_ptr(),\n\t\t\t\t\tlibc::AT_SYMLINK_NOFOLLOW,\n\t\t\t\t)\n\t\t\t};\n\t\t\tif result == 0 {\n\t\t\t\tbail!(\"audit sink has a pending native intent; retry its owning request\");\n\t\t\t}\n\t\t\tlet error = std::io::Error::last_os_error();\n\t\t\tmatch error.kind() {\n\t\t\t\tstd::io::ErrorKind::Interrupted => continue,\n\t\t\t\tstd::io::ErrorKind::NotFound => break,\n\t\t\t\t_ => return Err(error).context(\"inspect pending native audit intent\"),\n\t\t\t}\n\t\t}\n\n\t\tif let Some(last) = self.file.metadata()?.len().checked_sub(1) {\n\t\t\tlet mut byte = [0];\n\t\t\tself.file.read_exact_at(&mut byte, last)?;\n\t\t\tif byte != [b'\\n'] {\n\t\t\t\tbail!(\"audit sink has an incomplete record; preserved for recovery\");\n\t\t\t}\n\t\t}\n\t\tOk(())\n\t}\n\n\tfn validate(&self) -> Result<()> {\n\t\tlet file_identity = audit_inode(&self.file.metadata()?);\n\t\tif audit_inode(&std::fs::metadata(&self.path)?) != file_identity\n",
+          "historical": "\t\tOk(binding)\n\t}\n\n\tfn validate(&self) -> Result<()> {\n\t\tlet file_identity = audit_inode(&self.file.metadata()?);\n\t\tif audit_inode(&std::fs::metadata(&self.path)?) != file_identity\n"
+        },
+        {
+          "count": 1,
+          "current": "\t{\n\t\tuse std::os::unix::fs::OpenOptionsExt;\n\t\toptions\n\t\t\t.read(true)\n\t\t\t.mode(0o600)\n\t\t\t.custom_flags(libc::O_NOFOLLOW | libc::O_CLOEXEC | libc::O_NONBLOCK);\n\t}\n",
+          "historical": "\t{\n\t\tuse std::os::unix::fs::OpenOptionsExt;\n\t\toptions\n\t\t\t.mode(0o600)\n\t\t\t.custom_flags(libc::O_NOFOLLOW | libc::O_CLOEXEC | libc::O_NONBLOCK);\n\t}\n"
+        },
+        {
+          "count": 1,
+          "current": "\t#[cfg(unix)]\n\t{\n\t\tuse std::os::unix::fs::{MetadataExt, PermissionsExt};\n\t\t// Match the HIA writers' inode flock. The legacy caller has no\n\t\t// interruptible audit continuation; refuse contention rather than\n\t\t// retaining a blocked request or appending outside the protocol.\n\t\tfile.try_lock()\n\t\t\t.context(\"audit sink ownership unavailable\")?;\n\t\tlet metadata = file.metadata()?;\n\t\tif metadata.nlink() != 1 || metadata.uid() != unsafe { libc::geteuid() } {\n\t\t\tbail!(\"audit sink must not be hard-linked: {}\", path.display());\n\t\t}\n",
+          "historical": "\t#[cfg(unix)]\n\t{\n\t\tuse std::os::unix::fs::{MetadataExt, PermissionsExt};\n\t\tif metadata.nlink() != 1 || metadata.uid() != unsafe { libc::geteuid() } {\n\t\t\tbail!(\"audit sink must not be hard-linked: {}\", path.display());\n\t\t}\n"
+        },
+        {
+          "count": 1,
+          "current": "\t\t// freshly opened matching binding cannot restore warm authorization.\n\t\tAuditBinding::open(prepared.path, file)?\n\t};\n\tbinding.require_appendable_tail()?;\n\tbinding.file.write_all(&prepared.line)?;\n\t// The existing per-event fdatasync remains mandatory on both paths.\n\tsynchronize_file(&binding.file)?;\n",
+          "historical": "\t\t// freshly opened matching binding cannot restore warm authorization.\n\t\tAuditBinding::open(prepared.path, file)?\n\t};\n\tbinding.file.write_all(&prepared.line)?;\n\t// The existing per-event fdatasync remains mandatory on both paths.\n\tsynchronize_file(&binding.file)?;\n"
+        },
+        {
+          "count": 1,
+          "current": "\t\tbinding.synchronize_directories(&mut synchronize_directory)?;\n\t}\n\tbinding.validate()?;\n\t// Retained descriptors keep publication identities, not write ownership.\n\t// Before successful unlock, every error drops the locked file instead.\n\tbinding\n\t\t.file\n\t\t.unlock()\n\t\t.context(\"release audit sink ownership\")?;\n\t*readiness = Some(AuditReadiness { binding });\n\tOk(())\n}\n",
+          "historical": "\t\tbinding.synchronize_directories(&mut synchronize_directory)?;\n\t}\n\tbinding.validate()?;\n\t*readiness = Some(AuditReadiness { binding });\n\tOk(())\n}\n"
+        },
+        {
+          "count": 1,
+          "current": "            \"timed_out\": False,\n        })\n        raise SystemExit(125)\n    # A failed exec still owns two retained streams. Publish their exact\n    # counts and barriers before the terminal witness, just as for a child\n    # which ran; otherwise native observers cannot authenticate this failure.\n    diagnostic = (str(exc) + \"\\n\").encode(\"utf-8\", errors=\"replace\")\n    log_errors = {\"stdout\": None, \"stderr\": None}\n    log_bytes = {\"stdout\": {\"seen\": 0, \"stored\": 0},\n                 \"stderr\": {\"seen\": len(diagnostic), \"stored\": 0}}\n    log_synced = {\"stdout\": False, \"stderr\": False}\n    try:\n        while log_bytes[\"stderr\"][\"stored\"] < len(diagnostic):\n            stored = err.write(diagnostic[log_bytes[\"stderr\"][\"stored\"]:])\n            if stored is None or stored <= 0:\n                raise OSError(\"launch diagnostic write made no progress\")\n            log_bytes[\"stderr\"][\"stored\"] += stored\n    except Exception as output_error:\n        log_errors[\"stderr\"] = \"write: \" + str(output_error)\n    for label, sink in ((\"stdout\", out), (\"stderr\", err)):\n        try:\n            sink.flush()\n            os.fsync(sink.fileno())\n            log_synced[label] = True\n        except Exception as sync_error:\n            log_errors[label] = log_errors[label] or \"sync: \" + str(sync_error)\n    output_complete = not any(log_errors.values())\n    publish_terminal({\n        \"at_unix_ms\": int(time.time() * 1000),\n        \"exit_code\": 127,\n        \"launch_error\": str(exc),\n        \"cancelled\": False,\n        \"timed_out\": False,\n        \"log_truncated\": {\"stdout\": False, \"stderr\": False},\n        \"log_errors\": log_errors,\n        \"log_bytes\": log_bytes,\n        \"log_synced\": log_synced,\n        \"output_complete\": output_complete,\n        \"output_durable\": output_complete and all(log_synced.values()),\n    })\n    raise SystemExit(127)\nfinally:\n    if cwd_owner is not None:\n",
+          "historical": "            \"timed_out\": False,\n        })\n        raise SystemExit(125)\n    publish_terminal({\n        \"at_unix_ms\": int(time.time() * 1000),\n        \"exit_code\": 127,\n        \"launch_error\": str(exc),\n        \"cancelled\": False,\n        \"timed_out\": False,\n    })\n    err.write((str(exc) + \"\\n\").encode(\"utf-8\", errors=\"replace\"))\n    err.flush()\n    raise SystemExit(127)\nfinally:\n    if cwd_owner is not None:\n"
+        }
+      ],
+      "historical_input": {
+        "bytes": 262505,
+        "git_blob": "daeb9065454fffe1e1007032fed59f9ede6a80fa",
+        "mode": 420,
+        "sha256": "9641fea246692b7c535816630f40df78c2f240d9093226b02ff5a12b25d57220"
+      }
+    },
+    "src/mcp/server.rs": {
+      "current": {
+        "bytes": 198005,
+        "git_blob": "bff55282a0fe51b3aa5456fc846f0b8b0511c7dc",
+        "mode": 420,
+        "sha256": "109cf2117aae4738752cf746197542ac604e29caad84268fd6e8cfa488c0b0cd"
+      },
+      "edits": [
+        {
+          "count": 1,
+          "current": "\t\t\tidempotent_hint = true,\n\t\t\topen_world_hint = false\n\t\t),\n\t\tdescription = \"List locally persisted durable job identities, optionally restricted to one configured host. Legacy complete-inventory response, bounded to 1 MiB; over-budget inventories fail without returning partial identities. Prefer process_list_page for bounded discovery and continue its next_cursor until null, including pending pages. Use process_status for live state.\"\n\t)]\n\tasync fn process_list(\n\t\t&self,\n\t\tParameters(params): Parameters<runtime::jobs::ProcessListParams>,\n\t) -> Result<String, String> {\n\t\ttokio::task::spawn_blocking(move || runtime::jobs::list_jobs(params))\n\t\t\t.await\n\t\t\t.map_err(|_| \"Durable job inventory worker unavailable\".to_string())?\n\t\t\t.map_err(|error| error.to_string())\n\t}\n\n\t#[tool(\n",
+          "historical": "\t\t\tidempotent_hint = true,\n\t\t\topen_world_hint = false\n\t\t),\n\t\tdescription = \"List locally persisted durable job identities, optionally restricted to one configured host. Use process_status for live state.\"\n\t)]\n\tasync fn process_list(\n\t\t&self,\n\t\tParameters(params): Parameters<runtime::jobs::ProcessListParams>,\n\t) -> Result<String, String> {\n\t\truntime::jobs::list_jobs(params).map_err(|error| error.to_string())\n\t}\n\n\t#[tool(\n"
+        },
+        {
+          "count": 1,
+          "current": "\t\t\tidempotent_hint = false,\n\t\t\topen_world_hint = true\n\t\t),\n\t\tdescription = \"Start a real terminal on a configured host. Operator terminals are owned by a target-account daemon, retain a full disk archive and survive controller restarts. Use an idempotency_key to reconcile uncertain launches. Optional source_identity is caller-supplied, unverified provenance bound to that key; pty_list reveals it only with include_launch_metadata=true. Target reboot does not resume a running program. Isolated-host terminals remain controller-scoped.\"\n\t)]\n\tasync fn pty_start(\n\t\t&self,\n",
+          "historical": "\t\t\tidempotent_hint = false,\n\t\t\topen_world_hint = true\n\t\t),\n\t\tdescription = \"Start a real terminal on a configured host. Operator terminals are owned by a target-account daemon, retain a full disk archive and survive controller restarts. Use an idempotency_key to reconcile uncertain launches. Target reboot does not resume a running program. Isolated-host terminals remain controller-scoped.\"\n\t)]\n\tasync fn pty_start(\n\t\t&self,\n"
+        },
+        {
+          "count": 1,
+          "current": "\t\t\tidempotent_hint = true,\n\t\t\topen_world_hint = false\n\t\t),\n\t\tdescription = \"Page persistent operator terminals and controller-owned PTYs using only local metadata, optionally restricted to one configured host. limit defaults to 128 and is clamped to 1..128; every MCP result is bounded to 64 KiB. Continue next_after_session_id until null with the same host filter; the cursor covers both kinds of session. This is a non-atomic inventory: new IDs before a cursor require a fresh first page. Use pty_read for live status. created_unix_ms records controller launch intent, not confirmed process start or elapsed running time; old receipts return null. Command, cwd and source claims are hidden unless include_launch_metadata=true, which may reveal sensitive command text. Environment values and keys are never returned. source_identity is explicitly caller-supplied and unverified, never a measured source hash.\"\n\t)]\n\tasync fn pty_list(\n\t\t&self,\n",
+          "historical": "\t\t\tidempotent_hint = true,\n\t\t\topen_world_hint = false\n\t\t),\n\t\tdescription = \"List interactive PTY sessions owned by this runtime process, optionally restricted to one configured host.\"\n\t)]\n\tasync fn pty_list(\n\t\t&self,\n"
+        },
+        {
+          "count": 1,
+          "current": "\t\t\t// RMCP signals request cancellation through the context token; it\n\t\t\t// does not drop the handler. Dropping this catalog future cancels\n\t\t\t// the retained helper owner without blocking this executor.\n\t\t\ttokio::select! {\n\t\t\t\tbiased;\n\t\t\t\t_ = context.ct.cancelled() => {\n\t\t\t\t\treturn Err(ErrorData::internal_error(\"HIA tool catalog request cancelled\", None));\n\t\t\t\t}\n\t\t\t\tresult = super::hia_wire_candidate::catalog() => result.map_err(|_| {\n\t\t\t\t\tErrorData::internal_error(\"Installed HIA tool catalog unavailable\", None)\n\t\t\t\t})?,\n\t\t\t}\n",
+          "historical": "\t\t\tsuper::hia_wire_candidate::catalog().map_err(|_| {\n\t\t\t\tErrorData::internal_error(\"Installed HIA tool catalog unavailable\", None)\n\t\t\t})?\n"
+        }
+      ],
+      "historical_input": {
+        "bytes": 196380,
+        "git_blob": "fb1f02b30ec47de34f98bb3fdb387a7b21f85c4d",
+        "mode": 420,
+        "sha256": "a6baf9c8e41ad37da7d5e046674b34c8389c45a9d9de0b56db8278aa896005bd"
+      }
+    }
+  },
+  "production_activated": false,
+  "reviewed_changes": [
+    {
+      "base": "0d6496483b0119bc8a55ee08779ac4e4d4ec0366",
+      "commits": [
+        "8135698d3262f3e4c8a315ae5baf18fcb0fbc565",
+        "11bf3c5de0ecbb1acd2e034c854f2d509ce28632"
+      ],
+      "incoming": "11bf3c5de0ecbb1acd2e034c854f2d509ce28632",
+      "name": "failed_exec",
+      "paths": [
+        "src/mcp/runtime/jobs.rs",
+        "src/mcp/runtime/jobs_output_durability_tests.rs"
+      ]
+    },
+    {
+      "base": "0d6496483b0119bc8a55ee08779ac4e4d4ec0366",
+      "commits": [
+        "8894beab5dbdf41c0dd94dcd6a8f054bde5b4e6d"
+      ],
+      "incoming": "8894beab5dbdf41c0dd94dcd6a8f054bde5b4e6d",
+      "name": "version_binding",
+      "paths": [
+        "src/mcp/hia_provider.rs",
+        "src/mcp/hia_provider_tests.rs"
+      ]
+    },
+    {
+      "base": "0d6496483b0119bc8a55ee08779ac4e4d4ec0366",
+      "commits": [
+        "c2100cf5f87e9842cb245e493ce15f1a06522321"
+      ],
+      "incoming": "c2100cf5f87e9842cb245e493ce15f1a06522321",
+      "name": "remote_authority",
+      "paths": [
+        "src/mcp/fs/remote.rs",
+        "src/mcp/fs/remote_tests.rs"
+      ]
+    },
+    {
+      "base": "ddeb7e9e20ba3a139ad0371b9cc3401500253ee3",
+      "commits": [
+        "6dc9b7d05a77408b1f534d1e29fb77f6f15075e8",
+        "b981920f5c4ca7e39c4e0204ed87dee611687051"
+      ],
+      "incoming": "b981920f5c4ca7e39c4e0204ed87dee611687051",
+      "name": "execution_trace",
+      "paths": [
+        "tests/hia_native_execution_trace.py",
+        "tests/test_hia_native_execution_trace.py"
+      ]
+    }
+  ],
+  "runtime_reference_files": {
+    "src/mcp/hia_provider.rs": {
+      "bytes": 34930,
+      "git_blob": "af3bacbcc60883f5575906024e1df6ddf5f0c168",
+      "mode": 420,
+      "sha256": "cceef507177e27278397699229a3cf4680cb64c0a9cb64f0cc5d24710610d5ed"
+    },
+    "src/mcp/runtime/config.rs": {
+      "bytes": 29552,
+      "git_blob": "99cdba73115841250adc382daee852620e1ca7ec",
+      "mode": 420,
+      "sha256": "229b014811d8f79fdcf6b51da405db460a291af487cdb790827f2ba2dd2481bc"
+    },
+    "src/mcp/runtime/config_tests.rs": {
+      "bytes": 23193,
+      "git_blob": "5f1aa53f83bd2c9ec71d40f42eb55b55f1694bc6",
+      "mode": 420,
+      "sha256": "0774139dcda37c13f95644b68881a4e93d8f8912d646ffd57f6f76c655d4d6bf"
+    }
+  },
+  "runtime_reference_predecessors": {
+    "src/mcp/hia_provider.rs": {
+      "bytes": 33603,
+      "git_blob": "a435f3077b30c7d7b2da9c55a74b80d39116cd0e",
+      "mode": 420,
+      "sha256": "95dc45f0d47ee441a5ae945561fb501385d63f656c86248430fec0cc6a835c8a"
+    },
+    "src/mcp/runtime/config.rs": {
+      "bytes": 29552,
+      "git_blob": "99cdba73115841250adc382daee852620e1ca7ec",
+      "mode": 420,
+      "sha256": "229b014811d8f79fdcf6b51da405db460a291af487cdb790827f2ba2dd2481bc"
+    },
+    "src/mcp/runtime/config_tests.rs": {
+      "bytes": 23193,
+      "git_blob": "5f1aa53f83bd2c9ec71d40f42eb55b55f1694bc6",
+      "mode": 420,
+      "sha256": "0774139dcda37c13f95644b68881a4e93d8f8912d646ffd57f6f76c655d4d6bf"
+    }
+  },
+  "schema": "hepta.runtime.reviewed-fix-historical-input-relation.v1",
+  "source_profile": "runtime-four-reviewed-fixes-v1"
+}
