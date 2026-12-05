@@ -42,6 +42,7 @@ use super::rea_source_map;
 use super::request_ctx;
 use super::runtime;
 use super::weight_bellman;
+use super::weight_cached_readout;
 use super::weight_certificate;
 use super::weight_semantic;
 use super::weight_semantic_certificate;
@@ -311,6 +312,8 @@ const RUNTIME_TOOL_NAMES: &[&str] = &[
 	"weight_continuation_certificate",
 	"weight_semantic_replay",
 	"weight_semantic_certificate",
+	"weight_cached_readout_capacity",
+	"weight_cached_readout_roundtrip",
 	"weight_open",
 	"weight_call",
 	"weight_status",
@@ -2966,6 +2969,43 @@ impl OctofsServer {
 	}
 
 	#[tool(
+		title = "Cached F32 readout capacity planner",
+		annotations(
+			read_only_hint = true,
+			destructive_hint = false,
+			idempotent_hint = true,
+			open_world_hint = false
+		),
+		description = "Authenticate a complete private typed cached-readout packet and prove a conditional raw-accuracy ceiling for the fixed 32 rows, hidden features, base weight, bias and rank-one B. Caller supplies only manifest identity and compiled source identity, never a candidate, score or verdict. The native exact-rational capacity screen includes bounded sequential F32 error and strict target exclusion witnesses, then evaluates the parent with the same software binary32 nested operator and first-class tie rule. Only a native parent accuracy equal to the proved ceiling excludes strict raw-accuracy improvement in the finite A-only family under the exact represented merged-head norm bound. Domain, overflow, deadline or custody failures never grant exclusion. It does not exclude pair-gap loss, calibration, Brier or NDU objectives, changed features/B/other layers, other backends or model families. Retains the shared CPU permit but creates no weight journal, artifact, reservation or activation; normal MCP request auditing is separate. No encoder provenance, HIP equivalence, independent holdout or economic value proof."
+	)]
+	async fn weight_cached_readout_capacity(
+		&self,
+		Parameters(params): Parameters<weight_cached_readout::CapacityParams>,
+	) -> Result<String, String> {
+		weight_cached_readout::evaluate_capacity(params)
+			.await
+			.map_err(|error| error.to_string())
+	}
+	#[tool(
+		title = "Cached F32 readout owner",
+		annotations(
+			read_only_hint = false,
+			destructive_hint = false,
+			idempotent_hint = true,
+			open_world_hint = false
+		),
+		description = "Fixed 32x7x768 cached F32 scorer.3 readout transaction. Plan captures a typed manifest and complete four-tensor adapters, permits only scorer.3.A word changes, and evaluates exact-real pair-gap loss plus ordered software IEEE F32 and fixed merged-weight norm limits. The profile does not certify feature generation, Torch/HIP equivalence, NDU, independent holdout or end-to-end quality. Roundtrip retains the shared worker and effect fence, commits complete bounded parent/candidate bytes in a private intent before publication, reserves both required slots and full byte extents under the unchanged canonical store budget, fsyncs an intent-bound parent reservation before making the candidate visible, authenticates actual immutable candidate bytes, and always attempts canonical inverse promotion after publication. Compensation can authenticate and promote the complete parent reservation even when the candidate is corrupt; it requires no extra slot or feature packet. Reconcile requires only the pinned durable intent ID/hash, never republishes a missing candidate, never recreates missing completed outputs, and grants no new scientific acceptance. Failed or interrupted transactions remain rejected. Original workspace parameters are never overwritten; no live-model activation authority is granted."
+	)]
+	async fn weight_cached_readout_roundtrip(
+		&self,
+		Parameters(params): Parameters<weight_cached_readout::Params>,
+	) -> Result<String, String> {
+		weight_cached_readout::evaluate(params)
+			.await
+			.map_err(|error| error.to_string())
+	}
+
+	#[tool(
 		title = "Evaluate Native Weight Edit With Exact Recovery",
 		annotations(
 			read_only_hint = false,
@@ -4779,3 +4819,7 @@ pub struct WorkdirParams {
 }
 
 // ── Server implementation ───────────────────────────────────────────────────────
+
+#[cfg(test)]
+#[path = "weight_cached_readout_catalog_tests.rs"]
+mod weight_cached_readout_catalog_tests;

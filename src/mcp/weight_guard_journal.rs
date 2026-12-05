@@ -1,3 +1,4 @@
+// Copyright 2026 Muvon Un Limited
 // Copyright 2026 TrillionniumFoundation
 // SPDX-License-Identifier: Apache-2.0
 //! Durable fixed-request guard receipts and explicit same-request reconciliation.
@@ -27,7 +28,7 @@ pub(super) async fn evaluate_with_roots(
 }
 
 #[cfg(target_os = "linux")]
-mod linux {
+pub(crate) mod linux {
 	use super::*;
 	use anyhow::{anyhow, Context};
 	use serde::Serialize;
@@ -184,7 +185,7 @@ mod linux {
 		Ok(())
 	}
 
-	fn absolute_directory(path: &Path, private: bool) -> Result<(PathBuf, File)> {
+	pub(crate) fn absolute_directory(path: &Path, private: bool) -> Result<(PathBuf, File)> {
 		if !path.is_absolute() || path.as_os_str().as_bytes().len() > 4096 {
 			bail!("guard journal requires bounded absolute directory paths");
 		}
@@ -314,7 +315,7 @@ mod linux {
 		Ok(result)
 	}
 
-	fn read_optional(dir: &File, name: &str, max: usize) -> Result<Option<Vec<u8>>> {
+	pub(crate) fn read_optional(dir: &File, name: &str, max: usize) -> Result<Option<Vec<u8>>> {
 		let mut file = match open_at(dir, name, libc::O_RDONLY, 0) {
 			Ok(file) => file,
 			Err(error)
@@ -362,14 +363,14 @@ mod linux {
 		Ok(())
 	}
 
-	pub(super) struct Journal {
+	pub(crate) struct Journal {
 		state_path: PathBuf,
 		state: File,
 		root: File,
 	}
 
 	impl Journal {
-		pub(super) async fn open(state: &Path) -> Result<Self> {
+		pub(crate) async fn open(state: &Path) -> Result<Self> {
 			let (state_path, state) = absolute_directory(state, true)?;
 			match mkdir_at(&state, ROOT_NAME) {
 				Ok(()) => state.sync_all()?,
@@ -402,6 +403,48 @@ mod linux {
 			};
 			journal.check_root()?;
 			Ok(journal)
+		}
+
+		/// Acquire the existing journal owner without creating a root or an intent.
+		/// The retained directory flock excludes any live original guard process.
+		pub(crate) async fn open_existing(state: &Path) -> Result<Self> {
+			let state = state.to_owned();
+			let journal = tokio::task::spawn_blocking(move || {
+				let (state_path, state) = absolute_directory(&state, true)?;
+				let root = open_at(&state, ROOT_NAME, libc::O_RDONLY | libc::O_DIRECTORY, 0)?;
+				owned_directory(&root)?;
+				Ok::<_, anyhow::Error>(Self {
+					state_path,
+					state,
+					root,
+				})
+			})
+			.await
+			.context("existing guard journal admission task failed")??;
+			let deadline = Instant::now() + Duration::from_secs(10);
+			loop {
+				if unsafe { libc::flock(journal.root.as_raw_fd(), libc::LOCK_EX | libc::LOCK_NB) }
+					== 0
+				{
+					break;
+				}
+				let error = std::io::Error::last_os_error();
+				if error.kind() != std::io::ErrorKind::WouldBlock {
+					return Err(error.into());
+				}
+				if Instant::now() >= deadline {
+					bail!(
+						"original guard journal is still owned by a live process; recovery refused"
+					);
+				}
+				tokio::time::sleep(Duration::from_millis(20)).await;
+			}
+			tokio::task::spawn_blocking(move || {
+				journal.check_root()?;
+				Ok::<_, anyhow::Error>(journal)
+			})
+			.await
+			.context("existing guard journal identity task failed")?
 		}
 
 		fn check_root(&self) -> Result<()> {
@@ -466,7 +509,7 @@ mod linux {
 			Ok(())
 		}
 
-		fn entry(&self, id: &str, intent: &[u8]) -> Result<(File, bool)> {
+		pub(crate) fn entry(&self, id: &str, intent: &[u8]) -> Result<(File, bool)> {
 			self.check_root()?;
 			match open_at(&self.root, id, libc::O_RDONLY | libc::O_DIRECTORY, 0) {
 				Ok(dir) => {
@@ -511,7 +554,26 @@ mod linux {
 			}
 		}
 
-		fn check_entry(&self, id: &str, dir: &File, intent: &[u8]) -> Result<()> {
+		/// Read a bounded existing intent under the retained global journal lock.
+		/// Does not create a candidate, entry, record or widened quota.
+		pub(crate) fn existing_entry(&self, id: &str) -> Result<(File, Vec<u8>)> {
+			self.check_root()?;
+			if !id
+				.strip_prefix("wgj1_")
+				.is_some_and(super::super::weight_config::valid_sha256)
+			{
+				bail!("invalid existing guard journal identity");
+			}
+			let dir = open_at(&self.root, id, libc::O_RDONLY | libc::O_DIRECTORY, 0)?;
+			owned_directory(&dir)?;
+			let intent = read_optional(&dir, "intent.json", MAX_REQUEST_BYTES)?
+				.context("existing guard journal intent is missing")?;
+			self.check_entry(id, &dir, &intent)?;
+			self.quota(0, false)?;
+			Ok((dir, intent))
+		}
+
+		pub(crate) fn check_entry(&self, id: &str, dir: &File, intent: &[u8]) -> Result<()> {
 			self.check_root()?;
 			let current = open_at(&self.root, id, libc::O_RDONLY | libc::O_DIRECTORY, 0)?;
 			owned_directory(&current)?;
@@ -524,7 +586,7 @@ mod linux {
 			Ok(())
 		}
 
-		fn write_record(
+		pub(crate) fn write_record(
 			&self,
 			dir: &File,
 			name: &str,
@@ -541,7 +603,7 @@ mod linux {
 		}
 	}
 
-	fn parse_record(bytes: &[u8]) -> Result<Value> {
+	pub(crate) fn parse_record(bytes: &[u8]) -> Result<Value> {
 		super::super::rea_evidence::parse_unique_json(bytes)
 	}
 
@@ -719,7 +781,7 @@ mod linux {
 	}
 
 	#[cfg(test)]
-	async fn failpoint(name: &str) -> Result<()> {
+	pub(crate) async fn failpoint(name: &str) -> Result<()> {
 		if std::env::var("HEPTA_TEST_JOURNAL_PHASE").as_deref() == Ok(name) {
 			let marker = PathBuf::from(std::env::var("HEPTA_TEST_JOURNAL_MARKER")?);
 			let mut options = std::fs::OpenOptions::new();
@@ -733,14 +795,19 @@ mod linux {
 			file.write_all(name.as_bytes())?;
 			file.sync_all()?;
 			loop {
-				tokio::time::sleep(Duration::from_secs(1)).await;
+				if let Ok(release) = std::env::var("HEPTA_TEST_JOURNAL_RELEASE") {
+					if tokio::fs::try_exists(release).await? {
+						break;
+					}
+				}
+				tokio::time::sleep(Duration::from_millis(20)).await;
 			}
 		}
 		Ok(())
 	}
 
 	#[cfg(not(test))]
-	async fn failpoint(_: &str) -> Result<()> {
+	pub(crate) async fn failpoint(_: &str) -> Result<()> {
 		Ok(())
 	}
 
