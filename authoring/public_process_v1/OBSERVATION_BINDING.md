@@ -66,7 +66,10 @@ than a client-provided snapshot or a fresh config reload.
 
 Run `author_observation_binding.py --runtime RUNTIME --hepta HEPTA --output OUT`
 against the pinned Runtime PR #389 reference and Hepta F863. Compare both
-generated files under `OUT` with their checked-in versions. The author pins
+generated files under `OUT` with their checked-in versions in `staged/`.
+The staged sources are authoring inputs, not members of the installed native
+source contract. Move them into the production source domain only alongside
+registration and a new complete materialization. The author pins
 the complete reference files and inversely checks the imported HIA functions.
 Build the generated binding, original typed params and original record
 projection with the complete F863 cold admission, then run
