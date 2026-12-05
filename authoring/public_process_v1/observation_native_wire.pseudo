@@ -1,0 +1,126 @@
+# This boundary prepares only the typed observation envelope and quoted entry.
+# The coordinator supplies a bound HIAJOBQ1, the admitted executable and the
+# pin/extent of the same shared, sealed observation image it will transmit.
+def entry(s:readbuf,o:mutbuf,w:mutbuf) -> u32:
+    if length(s)<208 or load(s,0)!=REQUEST:
+        return INVALID
+    pooled=load(s,8)
+    path=load(s,16)
+    image=load(s,24)
+    payload=load(s,32)
+    if pooled>1 or load(s,40)!=0 or load(s,48)!=0 or load(s,56)!=0:
+        return INVALID
+    if path==0 or path>4096 or path>length(s)-128:
+        return INVALID
+    if payload!=length(s)-128-path or payload<84 or payload>65536:
+        return INVALID
+    start=128+path
+    if valid_payload(s,start,payload)==0 or valid_pin(s)==0:
+        return INVALID
+    if byte(s,128)!=47 or utf8(s,128,path)==0:
+        return INVALID
+    command=quoted_size(s,path)
+    if command==0:
+        return INVALID
+    if image<64 or image>4194304:
+        return reject(o,1)
+    if pooled==1 and command+96+payload>65536:
+        return reject(o,2)
+    if length(o)<144+command:
+        return SHORT
+    response(o,0,command,96,payload,0)
+    put(o,48,ENVELOPE)
+    put(o,56,2)
+    put(o,64,image)
+    put(o,72,payload)
+    copy_range(o,s,80,64,64)
+    quote(o,s,path)
+    return 144+command
+
+def valid_pin(s:readbuf) -> u64:
+    at=64
+    while at<128:
+        b=byte(s,at)
+        if ((b>=48 and b<=57) or (b>=97 and b<=102))==False:
+            return 0
+        at=at+1
+    return 1
+
+def valid_payload(s:readbuf,at:u64,size:u64) -> u64:
+    if load(s,at)!=OBSERVE:
+        return 0
+    mode=load(s,at+8)
+    limit=load(s,at+32)
+    flags=load(s,at+72)
+    if mode==0:
+        if limit>16384 or flags!=0:
+            return 0
+    else:
+        if mode!=1 or load(s,at+16)!=0 or load(s,at+24)!=0 or limit!=16384 or flags!=63:
+            return 0
+    fields=0
+    cursor=at+80
+    i=0
+    while i<4:
+        count=load(s,at+40+8*i)
+        if count==0 or count>size-80-fields:
+            return 0
+        if utf8(s,cursor,count)==0:
+            return 0
+        j=0
+        while j<count:
+            if byte(s,cursor+j)==0:
+                return 0
+            j=j+1
+        fields=fields+count
+        cursor=cursor+count
+        i=i+1
+    return choose(fields==size-80,1,0)
+
+def quoted_size(s:readbuf,path:u64) -> u64:
+    i=0
+    size=2
+    while i<path:
+        b=byte(s,128+i)
+        if b==0:
+            return 0
+        size=size+choose(b==39,5,1)
+        i=i+1
+    return size
+
+def quote(o:mutbuf,s:readbuf,path:u64) -> u64:
+    at=145
+    i=0
+    store(o,144,39)
+    while i<path:
+        b=byte(s,128+i)
+        if b==39:
+            store(o,at,39)
+            store(o,at+1,34)
+            store(o,at+2,39)
+            store(o,at+3,34)
+            store(o,at+4,39)
+            at=at+5
+        else:
+            store(o,at,b)
+            at=at+1
+        i=i+1
+    store(o,at,39)
+    return at+1
+
+def reject(o:mutbuf,code:u64) -> u32:
+    size=error_size(code)
+    if length(o)<48+size:
+        return SHORT
+    response(o,1,0,0,size,code)
+    emit_error(o,48,code,1)
+    return 48+size
+
+def response(o:mutbuf,status:u64,command:u64,header:u64,payload:u64,diagnostic:u64) -> u64:
+    put(o,0,RESPONSE)
+    put(o,8,status)
+    put(o,16,command)
+    put(o,24,header)
+    put(o,32,payload)
+    put(o,40,diagnostic)
+    return 48

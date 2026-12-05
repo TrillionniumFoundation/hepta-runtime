@@ -253,6 +253,45 @@ enforce both the original raw-field 64 KiB check and the exact
 command-plus-serialized-input 64 KiB check, in that order. The codec reads
 no environment variables and neither chooses nor executes a program.
 
+### Native observation envelope
+
+`PJNEQ001` contains seven little-endian words after the magic: pooled flag,
+installed entry path length, sealed observation image length, control length,
+and three zeros. The appended spans are the 64 lowercase SHA-256 characters
+of the borrowed observation image, the already-admitted executable path, and
+the exact `HIAJOBQ1` control. This is a private ABI between trusted owners;
+the caller must bind the release, configuration, path, pin and sealed image
+before constructing it. It is not release admission or a path resolver.
+
+An admitted `PJNER001` response contains status zero, quoted command length,
+header length 96, original control length, and diagnostic zero. The body is
+the exact `HIAJEX01` header (role 2) followed by the quoted command bytes.
+The next owner presents three ordered spans to the existing transport: the
+96-byte header, borrowed sealed image, and the unchanged `HIAJOBQ1` control.
+Neither the borrowed image nor the control is copied into this response. The
+absolute deadline spans admission, queuing and remote capture; this leaf does
+not open, spawn, wait for or cancel a transport.
+
+The old 64-byte through 4 MiB image bound applies to both routes. In pooled
+mode, only the quoted command, 96-byte header and control count toward the
+original 64 KiB queue limit; the shared image does not. Failure status 1
+returns the original diagnostic text and no header or command. Invalid and
+short private frames return `0xffffffff` and `0xfffffffe`, respectively,
+without publishing a partial result. Native failure cannot reach a legacy
+codec. Keep the original status order at the integration boundary: admit
+the entire installed native profile before preflight; prepare/recheck the
+same bundle under each snapshot's absolute deadline before handing the
+envelope to the transport. In pooled status, the optional legacy digest
+refusal precedes preflight but follows the initial native admission check.
+
+`author_observation_native_wire.py` regenerates the source and composition
+from the pinned original Rust and existing HIA primitives. The locked Rust
+comparison in `qualify_native_wire.py` covers the original preparation,
+quoting, pooled limits, and full header/wire against the HIA result. It also
+passes native read and status through freshly packed Hepta entry/observation
+ELFs in a private local fixture and compares the actual observer bytes with
+direct invocation. It does not install a controller or claim end-to-end SSH.
+
 ## Reproduction
 
 Run `author_observation_binding.py --runtime RUNTIME --hepta HEPTA --output OUT`
