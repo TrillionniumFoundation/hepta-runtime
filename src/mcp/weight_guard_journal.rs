@@ -78,7 +78,7 @@ pub(super) async fn evaluate_session_with_roots(
 pub(super) mod recovery;
 
 #[cfg(target_os = "linux")]
-mod linux {
+pub(crate) mod linux {
 	use super::*;
 	use anyhow::{anyhow, Context};
 	use serde::Serialize;
@@ -264,7 +264,7 @@ mod linux {
 		Ok(CString::new(value.as_bytes())?)
 	}
 
-	pub(super) fn open_at(dir: &File, name: &str, flags: i32, mode: u32) -> Result<File> {
+	pub(crate) fn open_at(dir: &File, name: &str, flags: i32, mode: u32) -> Result<File> {
 		let name = CString::new(name)?;
 		let fd = unsafe {
 			libc::openat(
@@ -280,7 +280,7 @@ mod linux {
 		Ok(unsafe { File::from_raw_fd(fd) })
 	}
 
-	pub(super) fn owned_directory(file: &File) -> Result<()> {
+	pub(crate) fn owned_directory(file: &File) -> Result<()> {
 		let m = file.metadata()?;
 		if !m.is_dir() || m.uid() != unsafe { libc::geteuid() } || m.mode() & 0o777 != 0o700 {
 			bail!("guard journal directory must be owned mode 0700");
@@ -288,7 +288,7 @@ mod linux {
 		Ok(())
 	}
 
-	fn owned_file(meta: &Metadata) -> Result<()> {
+	pub(crate) fn owned_file(meta: &Metadata) -> Result<()> {
 		if !meta.is_file()
 			|| meta.uid() != unsafe { libc::geteuid() }
 			|| meta.mode() & 0o777 != 0o600
@@ -299,7 +299,7 @@ mod linux {
 		Ok(())
 	}
 
-	fn absolute_directory(path: &Path, private: bool) -> Result<(PathBuf, File)> {
+	pub(crate) fn absolute_directory(path: &Path, private: bool) -> Result<(PathBuf, File)> {
 		if !path.is_absolute() || path.as_os_str().as_bytes().len() > 4096 {
 			bail!("guard journal requires bounded absolute directory paths");
 		}
@@ -345,7 +345,7 @@ mod linux {
 		a.dev() == b.dev() && a.ino() == b.ino()
 	}
 
-	fn mkdir_at(parent: &File, name: &str) -> Result<()> {
+	pub(crate) fn mkdir_at(parent: &File, name: &str) -> Result<()> {
 		let part = CString::new(name)?;
 		if unsafe { libc::mkdirat(parent.as_raw_fd(), part.as_ptr(), 0o700) } != 0 {
 			return Err(std::io::Error::last_os_error().into());
@@ -353,7 +353,12 @@ mod linux {
 		Ok(())
 	}
 
-	fn rename_exclusive(from_dir: &File, from: &str, to_dir: &File, to: &str) -> Result<()> {
+	pub(crate) fn rename_exclusive(
+		from_dir: &File,
+		from: &str,
+		to_dir: &File,
+		to: &str,
+	) -> Result<()> {
 		let from = CString::new(from)?;
 		let to = CString::new(to)?;
 		if unsafe {
@@ -371,7 +376,7 @@ mod linux {
 		Ok(())
 	}
 
-	fn nonce() -> Result<String> {
+	pub(crate) fn nonce() -> Result<String> {
 		Ok(format!(
 			"{}-{}-{}",
 			std::process::id(),
@@ -380,7 +385,7 @@ mod linux {
 		))
 	}
 
-	fn names(dir: &File, limit: usize) -> Result<Vec<String>> {
+	pub(crate) fn names(dir: &File, limit: usize) -> Result<Vec<String>> {
 		struct Stream(*mut libc::DIR);
 		impl Drop for Stream {
 			fn drop(&mut self) {
@@ -429,7 +434,7 @@ mod linux {
 		Ok(result)
 	}
 
-	pub(super) fn read_optional(dir: &File, name: &str, max: usize) -> Result<Option<Vec<u8>>> {
+	pub(crate) fn read_optional(dir: &File, name: &str, max: usize) -> Result<Option<Vec<u8>>> {
 		let mut file = match open_at(dir, name, libc::O_RDONLY, 0) {
 			Ok(file) => file,
 			Err(error)
@@ -457,7 +462,7 @@ mod linux {
 		Ok(Some(bytes))
 	}
 
-	fn publish_file(dir: &File, name: &str, bytes: &[u8]) -> Result<()> {
+	pub(crate) fn publish_file(dir: &File, name: &str, bytes: &[u8]) -> Result<()> {
 		let temporary = format!(".pending-{name}-{}", nonce()?);
 		let mut file = open_at(
 			dir,
@@ -477,14 +482,14 @@ mod linux {
 		Ok(())
 	}
 
-	pub(super) struct Journal {
+	pub(crate) struct Journal {
 		state_path: PathBuf,
 		state: File,
 		root: File,
 	}
 
 	impl Journal {
-		pub(super) async fn open(state: &Path) -> Result<Self> {
+		pub(crate) async fn open(state: &Path) -> Result<Self> {
 			let (state_path, state) = absolute_directory(state, true)?;
 			match mkdir_at(&state, ROOT_NAME) {
 				Ok(()) => state.sync_all()?,
@@ -627,7 +632,7 @@ mod linux {
 			Ok(())
 		}
 
-		fn entry(&self, id: &str, intent: &[u8]) -> Result<(File, bool)> {
+		pub(crate) fn entry(&self, id: &str, intent: &[u8]) -> Result<(File, bool)> {
 			self.check_root()?;
 			match open_at(&self.root, id, libc::O_RDONLY | libc::O_DIRECTORY, 0) {
 				Ok(dir) => {
@@ -672,7 +677,7 @@ mod linux {
 			}
 		}
 
-		pub(super) fn check_entry(&self, id: &str, dir: &File, intent: &[u8]) -> Result<()> {
+		pub(crate) fn check_entry(&self, id: &str, dir: &File, intent: &[u8]) -> Result<()> {
 			self.check_root()?;
 			let current = open_at(&self.root, id, libc::O_RDONLY | libc::O_DIRECTORY, 0)?;
 			owned_directory(&current)?;
@@ -685,7 +690,7 @@ mod linux {
 			Ok(())
 		}
 
-		fn write_record(
+		pub(crate) fn write_record(
 			&self,
 			dir: &File,
 			name: &str,
@@ -702,7 +707,7 @@ mod linux {
 		}
 	}
 
-	fn parse_record(bytes: &[u8]) -> Result<Value> {
+	pub(crate) fn parse_record(bytes: &[u8]) -> Result<Value> {
 		super::super::rea_evidence::parse_unique_json(bytes)
 	}
 
@@ -880,7 +885,7 @@ mod linux {
 	}
 
 	#[cfg(test)]
-	async fn failpoint(name: &str) -> Result<()> {
+	pub(crate) async fn failpoint(name: &str) -> Result<()> {
 		if std::env::var("HEPTA_TEST_JOURNAL_PHASE").as_deref() == Ok(name) {
 			let marker = PathBuf::from(std::env::var("HEPTA_TEST_JOURNAL_MARKER")?);
 			let mut options = std::fs::OpenOptions::new();
@@ -894,14 +899,19 @@ mod linux {
 			file.write_all(name.as_bytes())?;
 			file.sync_all()?;
 			loop {
-				tokio::time::sleep(Duration::from_secs(1)).await;
+				if let Ok(release) = std::env::var("HEPTA_TEST_JOURNAL_RELEASE") {
+					if tokio::fs::try_exists(release).await? {
+						break;
+					}
+				}
+				tokio::time::sleep(Duration::from_millis(20)).await;
 			}
 		}
 		Ok(())
 	}
 
 	#[cfg(not(test))]
-	async fn failpoint(_: &str) -> Result<()> {
+	pub(crate) async fn failpoint(_: &str) -> Result<()> {
 		Ok(())
 	}
 

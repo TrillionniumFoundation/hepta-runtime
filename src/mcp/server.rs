@@ -46,6 +46,7 @@ use super::weight_bellman;
 use super::weight_certificate;
 use super::weight_confidence_gauge;
 use super::weight_confidence_gauge_owned;
+use super::weight_global_program;
 use super::weight_policy;
 use super::weight_semantic;
 use super::weight_semantic_certificate;
@@ -319,6 +320,8 @@ const RUNTIME_TOOL_NAMES: &[&str] = &[
 	"weight_semantic_certificate",
 	"weight_belief_semantic_roundtrip",
 	"weight_policy_semantic_roundtrip",
+	"weight_global_program_roundtrip",
+	"weight_global_program_construct_roundtrip",
 	"weight_artifact_confidence_gauge_guard",
 	"weight_confidence_gauge_neutral_create",
 	"weight_confidence_gauge_owned_guard",
@@ -2925,7 +2928,7 @@ impl OctofsServer {
 			idempotent_hint = true,
 			open_world_hint = false
 		),
-		description = "Solve a bounded supervised proximal weighted-ridge problem for frozen features in Rust using F64 Cholesky, optionally solve a joint L2 trust region with a bounded shared-multiplier search, then expose F32 lowering and exact element-edit proposals. A budgeted plan requires exact F32 anchors and independently verifies represented-F32 feasibility; it does not certify a F32 optimum. Targets and sample weights are explicit training data, not model inputs. Reports numerical residuals; publishes no files. Caller-supplied initial weights are not authenticated to a checkpoint until a subsequent hash-pinned exact patch. No gradient steps, whole-task optimality or production eligibility claim."
+		description = "Solve a bounded supervised proximal weighted-ridge problem for frozen features in Rust using F64 Cholesky with a bounded centered augmented-QR fallback for the unconstrained path when the formed Gram matrix loses the positive regularizer, optionally solve a joint L2 trust region with a bounded shared-multiplier search, then expose F32 lowering and exact element-edit proposals. A budgeted plan requires exact F32 anchors and independently verifies represented-F32 feasibility; it does not certify a F32 optimum. Targets and sample weights are explicit training data, not model inputs. Reports numerical residuals; publishes no files. Caller-supplied initial weights are not authenticated to a checkpoint until a subsequent hash-pinned exact patch. No gradient steps, whole-task optimality or production eligibility claim."
 	)]
 	async fn weight_linear_ridge_plan(
 		&self,
@@ -3039,7 +3042,7 @@ impl OctofsServer {
 			idempotent_hint = true,
 			open_world_hint = false
 		),
-		description = "Derive exact F64 edits to the complete 4324-word network of the fixed renewal 85/48/4 endpoint model, protecting every physical table and other checkpoint field. Authenticates the complete lossless overlay, exact integer L2 displacement, compiled source and 1..128 public schedules. Reconstructs every positive-support full causal State including charge words; both actual networks execute internally on the same physical inputs. Allows changed STOP and continuation actions and negative one-step advantages only when a coupled full-policy value-difference enclosure, intersected with independent policy-value subtraction, proves all-state gross noninferiority and strict uniform-cohort mean lower gain after the declared edit cost. No caller graph, scores, hidden features or PASS verdict. At most 20000 states per world, 131072 total and a shared 30-second cooperative numerical cutoff. Plan is read-only; roundtrip uses the existing retained artifact owner and always verifies the canonical complete inverse, even for a passing candidate or dropped caller. The explicit raw profile uses represented native edge masses and a raw-table endpoint enclosure. The separate normalized-policy-delta-guard.v1 profile evaluates exact row-normalized stored T/C using internally derived observation history, branch roles and proved scalar-error bands. Both keep the actual raw-table physical encoder and represented fee words inside each weighted branch. Unresolved signs, incomplete coverage or recovery failures refuse. No external law authentication, market guarantee, independent holdout, live activation, original-file overwrite or process-crash compensation claim."
+		description = "Derive exact F64 edits to the complete 4324-word network of the fixed renewal 85/48/4 endpoint model, protecting every physical table and other checkpoint field. Authenticates the complete lossless overlay, exact integer L2 displacement, compiled source and 1..128 public schedules. Reconstructs every positive-support full causal State including charge words; both actual networks execute internally on the same physical inputs. Allows changed STOP and continuation actions and negative one-step advantages only when a coupled full-policy value-difference enclosure, intersected with independent policy-value subtraction, proves all-state gross noninferiority and strict uniform-cohort mean lower gain after the declared edit cost. No caller graph, scores, hidden features or PASS verdict. At most 20000 states per world, 131072 total and a shared 30-second cooperative numerical cutoff. Plan is read-only; roundtrip uses the existing retained artifact owner and always verifies the canonical complete inverse, even for a passing candidate or dropped caller. The explicit raw profile uses represented native edge masses and a raw-table endpoint enclosure. The separate normalized-policy-delta-guard.v1 profile evaluates exact row-normalized stored T/C using internally derived observation history, branch roles and proved scalar-error bands. Both keep the actual raw-table physical encoder and represented fee words inside each weighted branch. Unresolved signs, incomplete coverage or recovery failures refuse. The additional fit53-fixed-reference-policy-delta-guard.v1 profile requires the exact source-pinned historical benchmark T and fixed TRAIN-calibrated decoder packet, row-normalizes that separate environment, keeps each policy encoder unchanged, and completes the requested cohort even after a scientific negative. The additional fit53-fixed-reference-cost-only-ndu-guard.v1 profile uses that same independent environment and a distinct exact unit-discount Q32 objective: each nonnegative F64 fee is separately rounded ties-to-even, terminal realized outcomes are expanded before clipping to [-1,1], and every full State/cumulative-cost pair in all-legal-edge closure is checked. It refuses fees outside [0,1], more than 65536 augmented states per world or 131072 total, and unproved gain; it is not general production NDU. The separate fit53-fixed-reference-all-cost-ndu-guard.v1 profile reconstructs both fixed-policy suffixes and checks every common hinge breakpoint for every native State, proving gross noninferiority for every nonnegative extra accumulated C. C does not enter features, legality or transition law. Values are exactly -1 for C at or above 2 in declared utility units; strict gain is required only for the C=0 cohort mean after the declared external edit cost. It bounds complete suffix terms and the saturated evaluation closure at 65536 queries per world and 131072 total, with no sampled-cost shortcut. The reference profiles share the native owner, which journals the complete request and source identities before publication, authenticates actual candidate and inverse descriptors, and supports explicit identical-request recovery after interruption; interrupted recovery refuses adoption. Completed requests are fully revalidated, never recreated from missing artifacts. Both older profiles retain their original compensation scope. No external market law, population decoder, independent holdout, live activation or original-file overwrite is authenticated."
 	)]
 	async fn weight_policy_semantic_roundtrip(
 		&self,
@@ -3049,6 +3052,44 @@ impl OctofsServer {
 			.await
 			.map_err(|error| error.to_string())
 	}
+	#[tool(
+		title = "Qualify a Native Cost-Dependent Global-Gain Program",
+		annotations(
+			read_only_hint = false,
+			destructive_hint = false,
+			idempotent_hint = true,
+			open_world_hint = false
+		),
+		description = "Authenticate one real lossless 4324-word model overlay and the compiled fixed benchmark reference packet, then rebuild one complete native graph with 1..512 states, tick at most six, at most three branches per action and nonnegative F64 fees at most one. Execute the baseline encoder exactly once per state; no caller graph, scores or hidden features are authoritative. Import bounded certificate, rational auxiliary-network and integer-policy members through confined FDs into an immutable private program artifact. Recompute complete rational Bellman recurrences with separate uncertainty minima, network function identity on every cell, and every inclusive Q32 interval; unit discount and separately rounded fee words are fixed. A single cooperative 30-second deadline covers capture, proof, dry sessions and final source-FD verification. Sandbox sessions accept only bound occurrence indices, never caller actions, fees or successors. The retained owner always creates and verifies the complete baseline inverse, including rejected candidates; cancellation does not release the running worker permit. Explicit identical-request recovery revalidates immutable members and never recreates missing completed artifacts. There is no original encoder edit, active-pointer adoption, market observation authentication or financial action rollback. A gain claim applies only to complete legal episodes of the certified policy and fixed law; a rejected or interrupted episode does not qualify, and no intermediate baseline fallback is allowed."
+	)]
+	async fn weight_global_program_roundtrip(
+		&self,
+		Parameters(params): Parameters<weight_global_program::Params>,
+	) -> Result<String, String> {
+		weight_global_program::evaluate(params)
+			.await
+			.map_err(|error| error.to_string())
+	}
+
+	#[tool(
+		title = "Construct and Qualify a Native Global-Gain Program",
+		annotations(
+			read_only_hint = false,
+			destructive_hint = false,
+			idempotent_hint = true,
+			open_world_hint = false
+		),
+		description = "Authenticate one complete lossless model overlay and the compiled fixed reference, then capture one complete native graph using one baseline encoding per state. The request supplies no graph, hidden features, candidate weights, certificate or integer table. Rust constructs exact rational baseline bounds, global gain curves, an auxiliary ReLU network and an inclusive Q32 decision table; an independent native verifier checks all three members against the same captured graph before immutable publication. The fixed domain is one graph of 1..512 states, tick at most six, at most three branches per action and nine edges per state, unit discount, and nonnegative F64 fees at most one individually rounded ties-to-even to Q32. Complete piecewise functions and all integer intervals are checked, with fixed finite arithmetic and document budgets. Capture, construction, verification, dry sessions and source-FD/publication readback share one cooperative 30-second deadline; graph, constructor and verifier work counters are separate. The stable admission locks the first complete request before construction. Construction failures retain complete bounded errors and partial counters; a failed revalidation cannot replace a completed result. Every candidate publication attempt proceeds to a complete immutable inverse under a separate compensation deadline. A dropped caller does not release the retained worker. Explicit identical-request recovery may create candidate and inverse artifacts but cannot adopt; completed replay never recreates missing members. At most sixteen dry sessions accept only bound full-row occurrence indices. Partitions are constructed and hashed but are not a fourth permanent member. This edits no original encoder, changes no live pointer and authenticates no external observations or financial rollback. Gain and finite-graph optimality-gap bounds concern complete legal episodes under the fixed reference law; there is no intermediate baseline fallback or general weight-space optimality claim."
+	)]
+	async fn weight_global_program_construct_roundtrip(
+		&self,
+		Parameters(params): Parameters<weight_global_program::ConstructParams>,
+	) -> Result<String, String> {
+		weight_global_program::construct(params)
+			.await
+			.map_err(|error| error.to_string())
+	}
+
 	#[tool(
 		title = "Weight confidence-gauge guard",
 		annotations(

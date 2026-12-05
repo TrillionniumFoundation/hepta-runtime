@@ -243,6 +243,8 @@ fn all_mcp_mutating_tools_are_classified_for_owner_fencing() {
 		"weight_guarded_linear_patch",
 		"weight_belief_semantic_roundtrip",
 		"weight_policy_semantic_roundtrip",
+		"weight_global_program_roundtrip",
+		"weight_global_program_construct_roundtrip",
 		"weight_artifact_confidence_gauge_guard",
 		"weight_confidence_gauge_neutral_create",
 		"weight_confidence_gauge_owned_guard",
@@ -376,6 +378,20 @@ fn all_mcp_mutating_tools_are_classified_for_owner_fencing() {
 				"{weight_policy::evaluate(params).await.map_err(|error|error.to_string())}",
 				"Full-policy qualification must delegate to its audited retained owner"
 			);
+		} else if name == "weight_global_program_roundtrip" {
+			assert_eq!(
+				body.chars()
+					.filter(|value| !value.is_ascii_whitespace())
+					.collect::<String>(),
+				"{weight_global_program::evaluate(params).await.map_err(|error|error.to_string())}",
+				"Global program qualification must delegate to its retained owner"
+			);
+		} else if name == "weight_global_program_construct_roundtrip" {
+			assert_eq!(
+				body.chars().filter(|value| !value.is_ascii_whitespace()).collect::<String>(),
+				"{weight_global_program::construct(params).await.map_err(|error|error.to_string())}",
+				"Native construction must delegate to its retained owner"
+			);
 		} else if name == "weight_artifact_confidence_gauge_guard" {
 			assert_eq!(body.chars().filter(|v| !v.is_ascii_whitespace()).collect::<String>(),
 				"{weight_confidence_gauge::evaluate(params).await.map_err(|error|error.to_string())}",
@@ -445,7 +461,7 @@ fn all_mcp_mutating_tools_are_classified_for_owner_fencing() {
 		actual, expected,
 		"MCP mutation contract expanded without owner audit"
 	);
-	assert_eq!(actual.difference(&retained).count(), 62);
+	assert_eq!(actual.difference(&retained).count(), 64);
 	let cohort = include_str!("../weight_artifact_cohort.rs");
 	assert!(cohort.contains("runtime::effect_owner_fence::admit_new_effect().await?"));
 	assert_eq!(
@@ -530,12 +546,19 @@ fn policy_roundtrip_moves_its_single_admission_into_the_retained_owner() {
 		"}else{None};"
 	)));
 	let admission = body.find("letadmission=").unwrap();
-	let owner = body.find("tokio::spawn(asyncmove{").unwrap();
-	let retained = body.find("let_admission=admission;").unwrap();
-	let execution = body
+	let handoff = body
+		.find("run_retained(params,roots,state,worker,admission).await")
+		.unwrap();
+	assert!(admission < handoff);
+	let retained_body = compact_owner_body(source, "run_retained<");
+	assert!(!retained_body.contains("effect_owner_fence::admit_new_effect"));
+	let owner = retained_body.find("tokio::spawn(asyncmove{").unwrap();
+	let retained_worker = retained_body.find("let_worker=worker;").unwrap();
+	let retained = retained_body.find("let_admission=admission;").unwrap();
+	let execution = retained_body
 		.find("run_with_roots(params,&roots,&state).await?")
 		.unwrap();
-	assert!(admission < owner && owner < retained && retained < execution);
+	assert!(owner < retained_worker && retained_worker < retained && retained < execution);
 	let operation = compact_owner_body(source, "run_with_roots(");
 	let authentication = operation.find("authenticate(&mutfile,").unwrap();
 	let forward = operation
@@ -1335,4 +1358,66 @@ fn terminal_structural_program_routes_retain_effect_ownership_without_tensor_aut
 	assert!(!source.contains("AdmittedNetworkPatch"));
 	assert!(!owner.contains("apply_policy_network_with_roots"));
 	assert!(!owner.contains("PatchTensorParams"));
+}
+
+#[test]
+fn global_program_moves_its_single_admission_into_the_retained_owner() {
+	let source = include_str!("../weight_global_program.rs");
+	let body = compact_owner_body(source, "evaluate(");
+	assert_eq!(
+		body.matches("effect_owner_fence::admit_new_effect").count(),
+		1
+	);
+	assert!(body.contains("letworker=Arc::new(weight_semantic::acquire_shared_worker()?);"));
+	assert!(body.contains(
+		"letadmission=Arc::new(runtime::effect_owner_fence::admit_new_effect().await?);"
+	));
+	let validation = body.find("validate(&params)?;").unwrap();
+	let permit = body.find("letworker=").unwrap();
+	let admission = body.find("letadmission=").unwrap();
+	let owner = body.find("tokio::spawn(asyncmove{").unwrap();
+	let custody = body.find("letretained=(worker,admission);").unwrap();
+	let execution = body
+		.find("run_with_roots(params,&roots,&state,retained).await?")
+		.unwrap();
+	assert!(
+		validation < permit
+			&& permit < admission
+			&& admission < owner
+			&& owner < custody
+			&& custody < execution
+	);
+	let execute = compact_owner_body(source, "run_with_roots<");
+	assert!(execute.contains("owner::execute(params,roots,state,retained).await"));
+}
+
+#[test]
+fn global_construction_moves_its_single_admission_into_the_retained_owner() {
+	let source = include_str!("../weight_global_program.rs");
+	let body = compact_owner_body(source, "construct(");
+	assert_eq!(
+		body.matches("effect_owner_fence::admit_new_effect").count(),
+		1
+	);
+	assert!(body.contains("letworker=Arc::new(weight_semantic::acquire_shared_worker()?);"));
+	assert!(body.contains(
+		"letadmission=Arc::new(runtime::effect_owner_fence::admit_new_effect().await?);"
+	));
+	let validation = body.find("validate_construct(&params)?;").unwrap();
+	let permit = body.find("letworker=").unwrap();
+	let admission = body.find("letadmission=").unwrap();
+	let owner = body.find("tokio::spawn(asyncmove{").unwrap();
+	let custody = body.find("letretained=(worker,admission);").unwrap();
+	let execution = body
+		.find("run_construct_with_roots(params,&roots,&state,retained).await?")
+		.unwrap();
+	assert!(
+		validation < permit
+			&& permit < admission
+			&& admission < owner
+			&& owner < custody
+			&& custody < execution
+	);
+	let execute = compact_owner_body(source, "run_construct_with_roots<");
+	assert!(execute.contains("owner::execute_construct(params,roots,state,retained).await"));
 }
