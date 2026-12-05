@@ -305,7 +305,7 @@ def _union_inverse(current, row, *, base=False):
 
 COMPLETE_SOURCE_READER = '.github/scripts/hia_native_prepare_complete_source.py'
 COMPLETE_SOURCE_MAP = '.github/scripts/hia_native_prepare_complete_source_relation.json'
-COMPLETE_SOURCE_READER_PIN = {'bytes': 20880, 'sha256': '8510d6a5805e2280d2dcb98320011c0c43dc10b150503fd68806e34f0b9ae47e', 'git_blob': '5037e924a254b394e824dd3ca8a732997115723f', 'mode': 420}
+COMPLETE_SOURCE_READER_PIN = {'bytes': 20880, 'sha256': 'c343dfdaff67fbd307a8fca7fcba0c1fc49f3c55ddb9f5244cb535c4b31ccf00', 'git_blob': '8f3cb0764f82336c268ef68e879e14f05f7bfcc8', 'mode': 420}
 
 
 def _complete_source_inputs(source):
