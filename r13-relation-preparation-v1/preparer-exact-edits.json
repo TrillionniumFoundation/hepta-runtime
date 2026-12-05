@@ -1,0 +1,162 @@
+[
+  {
+    "after": "Prepare an exact R13 source-control input",
+    "before": "Prepare an exact R11 source-control input",
+    "occurrences": 1
+  },
+  {
+    "after": "hepta.runtime.r13.frozen-source-preparation-spec.v1",
+    "before": "hepta.runtime.r11.frozen-source-preparation-spec.v1",
+    "occurrences": 1
+  },
+  {
+    "after": "0749e0d0cfa4f18b9059df7c3c844741127339b3",
+    "before": "9efaf7cafa3a8810d54f35bc9119d3e249e9bd8c",
+    "occurrences": 1
+  },
+  {
+    "after": "reviewed R12 final parent required",
+    "before": "reviewed R11 initial functional parent required",
+    "occurrences": 1
+  },
+  {
+    "after": "/home/alex/HeptaRuntimeTasks/hia-r11-final-current-source-195-a0c846c577cc-v4/bundle",
+    "before": "/home/alex/HeptaRuntimeTasks/hia-r10-final-current-source-195-a0c846c577cc-v2/bundle",
+    "occurrences": 1
+  },
+  {
+    "after": "1fc3634b34771ab23132d2403928504f5fe335c9",
+    "before": "d73ede3dc30ef68ec06e913cdb42a3727df89b42",
+    "occurrences": 1
+  },
+  {
+    "after": "861b67f0ff90a935c5f085a7a56f9f32ca44dc3a",
+    "before": "682c6962a1b934ec206389add0b1d6ae12885dfc",
+    "occurrences": 1
+  },
+  {
+    "after": "expected_changed_from_R11_functional",
+    "before": "expected_changed_from_R10_functional",
+    "occurrences": 1
+  },
+  {
+    "after": "        if name not in {row[\"path\"] for row in old[\"native_comparison\"]}:\n            if name in spec[\"additional_native_preimages\"]:\n                require(set(spec[\"additional_native_preimages\"]) == {\n                    \".github/workflows/hia-runtime-original-shard.yml\"},\n                    \"only the reviewed original shard native preimage is admitted\")\n                base_rows = [row for row in base[\"selected_paths\"] + extra[\"base_extra\"]\n                             if row[\"path\"] == name]\n                require(native is not None and len(base_rows) == 1\n                        and native == {key: base_rows[0][key] for key in (\"sha\", \"mode\", \"size\")}\n                        and native[\"mode\"] == \"100644\"\n                        and native[\"sha\"] in blobs\n                        and dict(pin(blobs[native[\"sha\"]].encode()), mode=0o644)\n                            == spec[\"additional_native_preimages\"][name],\n                        \"complete additional native preimage must equal the original base and native Git bytes\")\n            else:\n                require(native is None, \"new original native preimage requires an explicit separate review\")\n",
+    "before": "        if name not in {row[\"path\"] for row in old[\"native_comparison\"]}:\n            require(native is None, \"new original native preimage requires an explicit separate review\")\n",
+    "occurrences": 1
+  },
+  {
+    "after": "    require(set(new[\"new_native_preimages\"]).isdisjoint(spec[\"additional_native_preimages\"]),\n            \"additional reviewed native preimage must be new\")\n    new[\"new_native_preimages\"].update(spec[\"additional_native_preimages\"])\n    base_selected = {row[\"path\"]: row for row in base[\"selected_paths\"] + extra[\"base_extra\"]}\n",
+    "before": "    base_selected = {row[\"path\"]: row for row in base[\"selected_paths\"] + extra[\"base_extra\"]}\n",
+    "occurrences": 1
+  },
+  {
+    "after": "spec[\"retained_third_derived_page\"] in current_tree",
+    "before": "spec[\"new_derived_page\"] not in current_tree",
+    "occurrences": 1
+  },
+  {
+    "after": "exact retained three-page full relation required",
+    "before": "exact additional full relation page required",
+    "occurrences": 1
+  },
+  {
+    "after": "(\"len(physical) == 3\",",
+    "before": "(\"len(physical) == 2\",",
+    "occurrences": 1
+  },
+  {
+    "after": "(\"len(overlay_names) == 48\",",
+    "before": "(\"len(overlay_names) == 35\",",
+    "occurrences": 1
+  },
+  {
+    "after": "\"len(rows) == 157 and len(selected) == 149 and len(deleted) == 79\"",
+    "before": "\"len(rows) == 144 and len(selected) == 136 and len(deleted) == 66\"",
+    "occurrences": 1
+  },
+  {
+    "after": "all 157 changed paths",
+    "before": "all 144 changed paths",
+    "occurrences": 1
+  },
+  {
+    "after": "all 149 selected paths",
+    "before": "all 136 selected paths",
+    "occurrences": 1
+  },
+  {
+    "after": "len(files) == 157 and len(selected) == 149",
+    "before": "len(files) == 144 and len(selected) == 136",
+    "occurrences": 1
+  },
+  {
+    "after": "complete-fusion-157",
+    "before": "complete-fusion-144",
+    "occurrences": 2
+  },
+  {
+    "after": "original-domain-fusion-149",
+    "before": "original-domain-fusion-136",
+    "occurrences": 2
+  },
+  {
+    "after": "test_complete_157_inverse",
+    "before": "test_complete_144_inverse",
+    "occurrences": 1
+  },
+  {
+    "after": "test_original_149_domain",
+    "before": "test_original_136_domain",
+    "occurrences": 1
+  },
+  {
+    "after": "len(inverse), 149",
+    "before": "len(inverse), 136",
+    "occurrences": 1
+  },
+  {
+    "after": "observed_member_count\\\"], 157",
+    "before": "observed_member_count\\\"], 144",
+    "occurrences": 1
+  },
+  {
+    "after": "observed_member_count\\\"], 149",
+    "before": "observed_member_count\\\"], 136",
+    "occurrences": 1
+  },
+  {
+    "after": "sum(value is None for value in inverse.values()), 79",
+    "before": "sum(value is None for value in inverse.values()), 66",
+    "occurrences": 1
+  },
+  {
+    "after": "len(before) - 79",
+    "before": "len(before) - 66",
+    "occurrences": 1
+  },
+  {
+    "after": "len(full_before) == 177",
+    "before": "len(full_before) == 163",
+    "occurrences": 1
+  },
+  {
+    "after": "full_paths=157, original_domain_paths=149",
+    "before": "full_paths=144, original_domain_paths=136",
+    "occurrences": 1
+  },
+  {
+    "after": "len(sources['product'])==177",
+    "before": "len(sources['product'])==164",
+    "occurrences": 1
+  },
+  {
+    "after": "all_327_source_whole_bytes_and_nine_stamps_unchanged",
+    "before": "all_314_source_whole_bytes_and_nine_stamps_unchanged",
+    "occurrences": 1
+  },
+  {
+    "after": "hepta.runtime.r13.complete-source-preparation.v1",
+    "before": "hepta.runtime.r11.complete-source-preparation.v1",
+    "occurrences": 1
+  }
+]
