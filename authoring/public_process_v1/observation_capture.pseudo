@@ -1,0 +1,217 @@
+# A private installed release slot owns this workspace until restart. Only the
+# caller with custody of the sealed descriptor can service its actions.
+def entry(s:readbuf,o:mutbuf,w:mutbuf) -> u32:
+    if length(s)!=176 or load(s,0)!=REQUEST:
+        return INVALID
+    action=load(s,8)
+    role=load(s,16)
+    protocol=load(s,24)
+    epoch=load(s,32)
+    present=load(s,40)
+    if action<1 or action>3 or role>=8 or present>3 or protocol>26:
+        return INVALID
+    if (protocol==0 and epoch!=0) or (protocol!=0 and epoch==0):
+        return INVALID
+    if action==1:
+        if role!=0 or present!=0 or zero_span(s,48,176)==0:
+            return INVALID
+        if length(o)<48:
+            return SHORT
+        put(o,40,choose(protocol==26,1,0))
+        return reply(o,0,action,0,8)
+    if action==2 and zero_span(s,112,176)==0:
+        return INVALID
+    if present%2==0 and zero_span(s,48,112)==0:
+        return INVALID
+    if protocol!=26:
+        return refusal(o,action,role,choose(protocol==0,1,2))
+    if present%2==0:
+        return refusal(o,action,role,3)
+    if digest(s,48)==0:
+        return INVALID
+    if action==2:
+        if length(o)<104:
+            return SHORT
+        i=0
+        while i<64:
+            put(o,40+i,load(s,48+i))
+            i=i+8
+        return reply(o,0,action,role,64)
+    if digest(s,112)==0:
+        return INVALID
+    if equal_pins(s,48,112)==0:
+        return identity_error(o,role)
+    # No output growth after I/O starts; a later delivery of the same cache
+    # entry still uses the original request and requires no file effects.
+    if length(o)<CAPTURE_REPLY:
+        return SHORT
+    limit=role_limit(role)
+    if length(w)<DATA+limit:
+        return request_grow(o,w,1,DATA+limit)
+    if get(w,0)==0:
+        fill_range(w,0,336,0)
+        put(w,0,STATE)
+        put(w,8,epoch)
+        put(w,16,role)
+        i=0
+        while i<64:
+            put(w,64+i,load(s,48+i))
+            i=i+8
+    if get(w,0)!=STATE or get(w,8)!=epoch or get(w,16)!=role or old_pin(s,w)==0:
+        return INVALID
+    phase=get(w,24)
+    if phase==7:
+        return reply(o,0,3,role,0)
+    if present<2:
+        return refusal(o,3,role,4)
+    if phase==0:
+        put(w,32,0)
+        put(w,40,0)
+        return effect(w,1,0,0,0)
+    return resume(s,o,w,role,phase,limit)
+
+def resume(s:readbuf,o:mutbuf,w:mutbuf,role:u64,phase:u64,limit:u64) -> u32:
+    if phase>6 or get(w,ACTION)!=ACK or get(w,ACTION+8)!=get(w,48) or get(w,ACTION+16)!=phase:
+        return INVALID
+    if get(w,ACTION+48)!=get(w,8) or get(w,ACTION+56)!=role or get(w,ACTION+80)!=0:
+        return INVALID
+    if get(w,ACTION+24)!=get(w,160) or get(w,ACTION+32)!=get(w,168) or get(w,ACTION+40)!=get(w,176):
+        return INVALID
+    result=get(w,ACTION+64)
+    extra=get(w,ACTION+72)
+    if phase!=2 and phase!=6 and extra!=0:
+        return INVALID
+    if phase==1:
+        if result>2147483647 or result%16!=15:
+            return failed(o,w,role,5)
+        return effect(w,2,0,0,0)
+    if phase==2:
+        if result!=0:
+            if result<NEGATIVE_ERRNO or extra!=0:
+                return INVALID
+            return effect(w,6,ERRNO_AREA,4096,0-result)
+        if extra==0 or extra>limit:
+            return failed(o,w,role,6)
+        put(w,32,extra)
+        return effect(w,3,DATA,extra,0)
+    size=get(w,32)
+    if phase==3:
+        at=get(w,40)
+        if result==INTERRUPTED:
+            return effect(w,3,DATA+at,size-at,at)
+        if result==0 or result>size-at:
+            return failed(o,w,role,7)
+        next=at+result
+        put(w,40,next)
+        if next<size:
+            return effect(w,3,DATA+next,size-next,next)
+        return effect(w,4,DATA,size,0)
+    if phase==4:
+        if result!=32:
+            return INVALID
+        i=0
+        while i<32:
+            octet=get(w,128+i)%256
+            if byte(s,48+2*i)!=hex_digit(octet>>4) or byte(s,49+2*i)!=hex_digit(octet&15):
+                return failed(o,w,role,8)
+            i=i+1
+        return effect(w,5,DATA,size,0)
+    if phase==5:
+        if result!=0:
+            return failed(o,w,role,9)
+        put(w,24,7)
+        return reply(o,0,3,role,0)
+    if result<=24 or result>4096 or get(w,ERRNO_AREA)!=ERRNO_RESPONSE or get(w,ERRNO_AREA+8)!=get(w,ACTION+40):
+        return INVALID
+    n=get(w,ERRNO_AREA+16)
+    if n!=result-24 or extra!=n:
+        return INVALID
+    if n>length(o)-40:
+        return SHORT
+    copy_range(o,w,40,ERRNO_AREA+24,n)
+    put(w,24,0)
+    return reply(o,1,3,role,n)
+
+def effect(w:mutbuf,phase:u64,offset:u64,size:u64,argument:u64) -> u32:
+    seq=get(w,48)
+    if seq==MAXIMUM:
+        return INVALID
+    put(w,48,seq+1)
+    put(w,24,phase)
+    put(w,160,offset)
+    put(w,168,size)
+    put(w,176,argument)
+    put(w,ACTION,EFFECT)
+    put(w,ACTION+8,seq+1)
+    put(w,ACTION+16,phase)
+    put(w,ACTION+24,offset)
+    put(w,ACTION+32,size)
+    put(w,ACTION+40,argument)
+    put(w,ACTION+48,get(w,8))
+    put(w,ACTION+56,get(w,16))
+    fill_range(w,ACTION+64,24,0)
+    return CALL
+
+def failed(o:mutbuf,w:mutbuf,role:u64,reason:u64) -> u32:
+    put(w,24,0)
+    return refusal(o,3,role,reason)
+
+def refusal(o:mutbuf,action:u64,role:u64,reason:u64) -> u32:
+    n=error_size(reason)
+    if length(o)<40+n:
+        return SHORT
+    emit_error(o,40,reason,1)
+    return reply(o,1,action,role,n)
+
+def identity_error(o:mutbuf,role:u64) -> u32:
+    return refusal(o,3,role,20+role)
+
+def reply(o:mutbuf,status:u64,action:u64,role:u64,count:u64) -> u32:
+    put(o,0,RESPONSE)
+    put(o,8,status)
+    put(o,16,action)
+    put(o,24,role)
+    put(o,32,count)
+    return 40+count
+
+def role_limit(role:u64) -> u64:
+    if role==0 or role==2:
+        return 2097152
+    if role==1:
+        return 4194304
+    return 1048576
+
+def digest(s:readbuf,at:u64) -> u64:
+    i=0
+    while i<64:
+        c=byte(s,at+i)
+        if (c<48 or c>57) and (c<97 or c>102):
+            return 0
+        i=i+1
+    return 1
+
+def zero_span(s:readbuf,at:u64,end:u64) -> u64:
+    while at<end:
+        if load(s,at)!=0:
+            return 0
+        at=at+8
+    return 1
+
+def equal_pins(s:readbuf,left:u64,right:u64) -> u64:
+    i=0
+    while i<64:
+        if load(s,left+i)!=load(s,right+i):
+            return 0
+        i=i+8
+    return 1
+
+def old_pin(s:readbuf,w:mutbuf) -> u64:
+    i=0
+    while i<64:
+        if load(s,48+i)!=get(w,64+i):
+            return 0
+        i=i+8
+    return 1
+
+def hex_digit(n:u64) -> u64:
+    return choose(n<10,48+n,87+n)
