@@ -616,3 +616,38 @@ Rust `Release::load`, original `sealed` and exact embedded catalog. The
 private test extracts and builds the original, compares real files and
 seals, and executes a sealed fixture through the FD. These are startup
 component results, not public `process_read` / `process_status` qualification.
+
+### Typed controller manifest and ordered release plan
+
+After ordinal 0 succeeds, the private
+`staged/public_process_controller_manifest_v1.hepta` accepts the original
+manifest JSON in a retained `HRCFGJ01` operation-2 frame with schema 111 and
+no default path. This is the typed two-field Serde struct, not generic JSON
+Value: duplicate and unknown struct fields are refused, while duplicate
+keys inside `files: BTreeMap<String, String>` keep the last decoded value.
+The extension adds only that struct to the existing typed HIA parser and
+preserves the inverse of the complete original parser. It returns an owned
+`HRCFGA01` arena; it does not yet encode the original Serde diagnostic text
+for a malformed typed manifest.
+
+The planner accepts `HCMAQ001` followed by that immutable arena. It owns the
+exact v1–v26 schema match, legacy versus numbered supervisor protocol, and
+inventory cardinality before any executable read. Its `HCMAR001` reply is
+six words: magic, disposition (0 planned, 1 invalid schema, 2 invalid role
+count), manifest version, supervisor protocol (0 for versions 1–5), flags,
+and role count. Flag bits 0 through 3 denote witness, lifecycle owner,
+terminal artifact publisher, and native job transport. A successful reply
+contains one three-word row per role in original load order: fixed ordinal,
+relative arena pin offset, and pin byte count. Offset 0 means the expected
+role is missing; a present empty pin has a nonzero offset. The startup
+owner must stop at the first missing row or failed file action in order;
+it cannot reject a later missing name before an earlier original read or
+pin failure. The planner neither reads a role nor authorizes a release.
+
+Use `author_controller_manifest.py` to regenerate the source and its inverse
+receipt. Differential tests call the original `Release::load` for all schema
+versions and exercise typed duplicates, map keys, sequence form, manifest
+extent, and earlier-role error precedence. The private planner and role
+file machine still require a startup owner that binds the exact canonical
+directory, publishes terminal artifacts and all descriptors atomically,
+and exposes them to the live public transport.
