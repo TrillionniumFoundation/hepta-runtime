@@ -92,7 +92,49 @@ def readonly(address, size):
     return False
 
 
-def build_oracle(runtime, output, references):
+def preparation_parts(runtime, jobs):
+    ssh=(runtime/"src/mcp/runtime/ssh.rs").read_text()
+    assert sha(ssh.encode())=="4967d444813acebf1b716713528df63a55e34907041662dfd13e7743b7cea063"
+    pieces=[exact_item(jobs,key).replace("pub(super) ","").replace("super::ssh::","")
+            for key in ("pub(super) enum NativeJobOperation","pub(super) struct PreparedNativeJob",
+                        "pub(super) struct NativeJobInput","pub(super) fn prepare(",
+                        "fn string<","fn integer(","fn binding(","fn words(","fn observation_payload(")]
+    methods=[exact_item(jobs,"pub(super) fn "+name+"(","\n\t}").replace("pub(super) ","")
+             for name in ("wire","validate_observation")]
+    pieces+=["impl NativeJobInput {",*methods,"}",exact_item(ssh,"pub fn shell_quote(")]
+    pieces.append(r'''
+fn submit_payload(_request:&Value,_entries:&NativeJobEntries)->Result<Vec<u8>> { unreachable!() }
+fn cancel_payload(_request:&Value)->Result<Vec<u8>> { unreachable!() }
+fn hex(bytes:&[u8])->String { bytes.iter().map(|b|format!("{b:02x}")).collect() }
+fn prepared_observation(row:&Value)->Result<Value> {
+    let make=|name| {
+        let pin=&row["configured"][name];
+        NativeJobPin { executable:pin["path"].as_str().unwrap().into(),
+                       sha256:pin["pin"].as_str().unwrap().into() }
+    };
+    let host=HostConfig {
+        platform:if row["linux"]==true { Platform::Linux } else { Platform::Macos },
+        native_jobs:(!row["configured"].is_null()).then(||NativeJobEntries {
+            entry:make("entry"),submit:make("submit"),observation:make("observation"),
+            cancel:make("cancel"),launcher:make("launcher"),
+        }),
+    };
+    let request=&row["request"];
+    let operation=if row["status"]==true { NativeJobOperation::Status(request) }
+                  else { NativeJobOperation::Read(request) };
+    let prepared=prepare(&host,operation)?;
+    if row["pooled"]==true { prepared.input.validate_observation(&prepared.command)?; }
+    let wire=prepared.input.wire()?;
+    Ok(json!({"command":prepared.command,"header":hex(&prepared.input.header),
+              "payload":hex(&prepared.input.payload),"image_bytes":prepared.input.image.len(),
+              "image_sha256":hia_contract::sha256(&prepared.input.image),
+              "wire_sha256":hia_contract::sha256(&wire)}))
+}
+''')
+    return pieces
+
+
+def build_oracle(runtime, output, references, *, preparation=False):
     releases=(runtime/"src/mcp/hia_controller_release.rs").read_text()
     jobs=(runtime/"src/mcp/runtime/native_jobs.rs").read_text()
     config=(runtime/"src/mcp/runtime/config.rs").read_text()
@@ -163,6 +205,11 @@ fn main() {
     }
 }
 '''
+    if preparation:
+        parts.extend(preparation_parts(runtime,jobs))
+        extra=extra.replace('    if input.get("configured").is_some() {',
+                            '    if input["prepare_wire"]==true { return prepared_observation(input); }\n'
+                            '    if input.get("configured").is_some() {')
     extra=extra.replace("@NAMES@",json.dumps(capture.NAMES))
     old=original_role.RUST
     try:

@@ -809,3 +809,81 @@ This closes the installed-cell-to-admission/capture gap. The public read/status
 gateway still needs to compose its installed configuration, transport,
 observation schedule, ownership and audit completion. This receipt does not
 register a selector or authorize deletion of the existing public readers.
+
+### Owned native observation preparation
+
+`staged/public_process_observation_prepare_v1.hepta` now joins native
+admission, the actual installed-release capture owner and the native envelope
+codec into one request-owned continuation. Its immutable `PJNPQ001` input
+contains the pooled-mode flag, profile byte count, bound-payload byte count,
+one zero reserved word, then the `PJBNP001` configuration profile and
+`HIAJOBQ1` payload. These are already selected by the upstream configuration
+and reference-binding owners; public JSON cannot supply a release identity.
+
+The HIA machine first runs the original admission in prepare mode. It queries
+the installed version, checks all five configured pins, and captures all five
+roles in original order. Each capture returns its real immutable view through
+the private installed-cell carrier. Only after the whole bundle succeeds does
+HIA select the observation role and call the native wire codec using that
+view's actual extent and the pin already checked against the installed owner.
+The image bytes remain in the one process-owned, read-only capture mapping.
+No caller-provided image or image extent can replace them.
+
+The private `PJNPX001` / `PJNPA001` effect frame at workspace offset 256
+has twelve words: magic, sequence, child ordinal, input offset/count, output
+offset/capacity, zero reserved word, returned code/count, borrowed image
+extent and epoch. Child 1 is admission, child 2 is installed-release capture
+and child 3 is the wire codec. The two loan fields must be zero except for a
+successful image capture. The release-query input is `PJNCQ001`, action,
+role and 64 expected-pin bytes; it contains no installed state. HIA validates
+every sequence, child result and loan before proceeding. A normal native
+preparation performs twelve admission calls, eleven installed queries and one
+wire call.
+
+The `PJNPR001` result has a 64-byte header: magic, disposition, command
+bytes, envelope bytes, payload bytes, image bytes, opaque epoch and image
+role. Success appends command, the 96-byte `HIAJEX01` header, and the bound
+payload; image role is 2. The separate borrowed view provides the middle
+image span when transport writes header, image, payload. A failure has
+disposition 1, records the exact original error length in the payload field,
+zeros the other fields and appends only that text. Thus the image does not
+inflate the original 65536-byte command-plus-control budget. UTF-8 byte counts
+and shell-quote expansion still come from the retained HIA wire codec.
+
+`observation_prepare_carrier.c` dispatches those exact child frames and
+loans the selected cache view. It does not choose a role, parse configuration,
+form an envelope or decide admission order. Each call owns its guarded request
+workspace. SHORT or INVALID preserves the caller's entire output; a C call
+then drops that request workspace while successful shared image-cache entries
+remain process-owned. Direct HIA callers can retain the same continuation and
+deliver its completed output into a larger buffer without repeating a child.
+A delivered HIA continuation refuses replay.
+
+Build with `build_controller_startup.py --with-native-observers` to produce
+the seventeen freshly compiled images and then execute the original HIA
+`job_entry_packer` and `job_observation_packer`. The entry packer receives
+fresh `job_entry` and `sha256_stream` images; the observation packer
+receives fresh `job_observation` and `job_observation_json` images.
+Their resulting native ELFs are byte-identical to the retained physical
+component identities. The constructor records their source images, exact
+packer input hashes and complete compiler admission.
+
+`qualify_observation_prepare.py` compares the whole assembled request with
+the original installed `Release::load` / `install` /
+`native_jobs::prepare` / `NativeJobInput::wire` using the production
+dependency locks and features. Its fixtures replace controller role paths
+after both real installations, exercise command/control boundaries and late
+configuration errors, and preserve both kinds of SHORT behavior above.
+Four physical requests execute the freshly packed entry and observation
+owners with an empty PATH: read and immediate status in each envelope mode.
+The exact remote-observer bytes and exit status match direct execution of
+the same fresh owner. The other required capture roles use pinned physical
+component ELFs; their presence does not certify the older build's whole
+release.
+
+The enclosing public transport must retain its original absolute deadline
+across preparation and subsequent writes. This carrier never creates or
+resets that deadline. These physical entry executions qualify the prepared
+native bytes, not an installed public SSH connection, observation queue,
+status poll loop or cancellation lifetime. Those owners must be connected
+before public read/status registration.
