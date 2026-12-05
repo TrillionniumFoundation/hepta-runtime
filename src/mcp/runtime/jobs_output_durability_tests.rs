@@ -158,14 +158,23 @@ fn failed_exec_publishes_complete_output_before_the_terminal_witness() {
 	assert_eq!(result["stdout"], "");
 	let diagnostic = result["stderr"].as_str().unwrap();
 	assert!(diagnostic.contains("missing-executable"));
-	assert_eq!(diagnostic.trim_end(), result["receipt"]["launch_error"].as_str().unwrap());
-	assert_eq!(result["receipt"]["log_bytes"]["stdout"], json!({"seen":0,"stored":0}));
+	assert_eq!(
+		diagnostic.trim_end(),
+		result["receipt"]["launch_error"].as_str().unwrap()
+	);
+	assert_eq!(
+		result["receipt"]["log_bytes"]["stdout"],
+		json!({"seen":0,"stored":0})
+	);
 	assert_eq!(
 		result["receipt"]["log_bytes"]["stderr"],
 		json!({"seen":diagnostic.len(),"stored":diagnostic.len()})
 	);
 	let events = result["events"].as_array().unwrap();
-	let terminal = events.iter().position(|value| value == "exit.json.tmp").unwrap();
+	let terminal = events
+		.iter()
+		.position(|value| value == "exit.json.tmp")
+		.unwrap();
 	for label in ["stdout", "stderr"] {
 		assert_eq!(result["receipt"]["log_truncated"][label], false);
 		assert_eq!(result["receipt"]["log_errors"][label], Value::Null);
@@ -191,7 +200,10 @@ fn failed_exec_retains_sync_errors_without_claiming_durable_output() {
 			.as_str()
 			.unwrap()
 			.contains("sync: injected durability failure"));
-		assert!(result["stderr"].as_str().unwrap().contains("missing-executable"));
+		assert!(result["stderr"]
+			.as_str()
+			.unwrap()
+			.contains("missing-executable"));
 	}
 }
 
@@ -203,8 +215,14 @@ fn failed_exec_retains_partial_diagnostic_writes_and_records_write_errors() {
 		let stored = result["stderr"].as_str().unwrap();
 		assert_eq!(result["supervisor_code"], 127);
 		assert_eq!(result["status"]["terminal_publication_confirmed"], true);
-		assert_eq!(result["receipt"]["log_bytes"]["stderr"]["seen"], expected.len());
-		assert_eq!(result["receipt"]["log_bytes"]["stderr"]["stored"], stored.len());
+		assert_eq!(
+			result["receipt"]["log_bytes"]["stderr"]["seen"],
+			expected.len()
+		);
+		assert_eq!(
+			result["receipt"]["log_bytes"]["stderr"]["stored"],
+			stored.len()
+		);
 		assert_eq!(result["receipt"]["log_synced"]["stderr"], true);
 		if fail == "diagnostic-short-write" {
 			assert_eq!(stored, expected);
