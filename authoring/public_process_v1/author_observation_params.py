@@ -12,6 +12,7 @@ from types import ModuleType
 
 
 SUPPORT = "authoring/public_publication_v1/source_support.py"
+REFERENCE_AUTHOR = "authoring/public_process_v1/author_params.py"
 REFERENCE = {
     "native/public_process_params_v1.hepta":
         "6493c54a21cc6bfc6ab6438e93055fb1908e51ddb5943ed6e8e250ab7d903804",
@@ -19,6 +20,8 @@ REFERENCE = {
         "0cb0ba662405a3167ac30c3eefec20de0e6e70bf6d88cdb2cbcef9a369809ea6",
     "authoring/public_process_v1/params.pseudo":
         "6abbc6f17b7caffff1fefa41d0e565a5bb5ba5eb06554798c4513a133a85c0cd",
+    REFERENCE_AUTHOR:
+        "5a420125ddbd4d50d78c323844e1ee0c4ef9788dbf2814ac3578e712fa562185",
 }
 
 
@@ -42,7 +45,7 @@ def main():
             raise ValueError("Pinned typed-parameter input differs: " + str(path))
     support = ModuleType("observation_params_source_support")
     exec(compile(original[support_path], str(support_path), "exec"), support.__dict__)
-    native, composition, pseudo = (original[args.typed_reference / path] for path in REFERENCE)
+    native, composition, pseudo, reference_author = (original[args.typed_reference / path] for path in REFERENCE)
     baseline = json.loads(composition)
     support.require(baseline["source"] == support.identity(native), "Typed parser composition differs")
 
@@ -58,14 +61,26 @@ def main():
     success_and_header = replace_one(success_and_header,
         "        limit=get(w,META+176)\n        if limit>16384:",
         "        limit=get(w,META+176)\n        put(o,88,1)\n        put(o,96,limit)\n        if limit>16384:")
-    delta = entry + "\n" + success_and_header
+    # The original Serde formatter uses "or" when exactly two fields are
+    # expected. Preserve every other error fragment in the typed parser.
+    reference = ModuleType("read_status_original_params")
+    reference.__file__ = str(args.typed_reference / REFERENCE_AUTHOR)
+    exec(compile(reference_author, reference.__file__, "exec"), reference.__dict__)
+    literal = reference.literals().partition("\ndef field_key(")[0]
+    def emit(text):
+        return "".join(f"            emit(w,o,{byte})\n" for byte in text)
+    status_branch = "        if get(w,824)==2:\n"
+    literal = replace_one(literal,
+        status_branch + emit(b"`, expected one of `host`, `job_id`"),
+        status_branch + emit(b"`, expected `host` or `job_id`"))
+    delta = entry + "\n" + success_and_header + "\n" + literal
     constants = {"INVALID": 0xffffffff, "CAPACITY": 0xfffffffe, "MAXIMUM": (1 << 64) - 1,
                  "META": 65536, "REQUEST": support.WORD("PJOPQ001"), "RESPONSE": support.WORD("PJOPR001")}
     api = support.tools(args.hepta)
     raw, aliases, proof = support.compile_delta(api, native, baseline["aliases"], delta, constants,
                                                "runtime_public_process_observation_params_v1")
     before, after = (api[3](image).as_dict() for image in (native, raw))
-    changed = {baseline["aliases"][key] for key in ("entry", "success", "process_header")}
+    changed = {baseline["aliases"][key] for key in ("entry", "success", "process_header", "literal")}
     support.require(set(proof["generated_functions"]) == changed, "Unexpected typed parser replacement")
     prior = {item["name"]: item for item in before["functions"]}
     inverse = copy.deepcopy(after)

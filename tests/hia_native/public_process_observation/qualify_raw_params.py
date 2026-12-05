@@ -64,14 +64,24 @@ def compare_typed(modules):
                 end=256+word(raw,72)
             else:
                 end=256
+            prior_end=256+word(prior,72) if status==1 else end
             value=params.get("limit") if status==0 and kind==1 and isinstance(params,dict) else None
-            expected=prior[:end]
+            expected=prior[:prior_end]
+            if kind==2 and status==1:
+                old=b"`, expected one of `host`, `job_id`"
+                new=b"`, expected `host` or `job_id`"
+                diagnostic=expected[256:]
+                if diagnostic.endswith(old):
+                    diagnostic=diagnostic[:-len(old)]+new
+                    expected=expected[:72]+pack(len(diagnostic))+expected[80:256]+diagnostic
+                    end=len(expected)
             expected=b"PJOPR001"+expected[8:88]+pack(value is not None,value or 0)+expected[104:]
             assert raw[:end]==expected, (label,status,raw[:112].hex(),expected[:112].hex())
         else:
             end=len(raw)
+            prior_end=len(prior)
             assert raw==prior, label
-        rows.append({"case":label,"code":code,"original_sha256":sha(prior[:end]),"output_sha256":sha(raw[:end])})
+        rows.append({"case":label,"code":code,"original_sha256":sha(prior[:prior_end]),"output_sha256":sha(raw[:end])})
     for kind in (0,3,4,MAX):
         code,_=parse(modules["observation_params"],b"PJOPQ001",kind,{})
         assert code==INVALID,kind
