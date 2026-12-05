@@ -1,0 +1,121 @@
+def project(s:readbuf,o:mutbuf,w:mutbuf) -> u32:
+    if length(o)<32:
+        return CAPACITY
+    if length(s)<64 or read64(s,0)!=REQUEST or read64(s,24)!=0:
+        return INVALID
+    name_size=read64(s,8)
+    if name_size>length(s)-64:
+        return INVALID
+    response=32+name_size
+    size=read64(s,16)
+    if size!=length(s)-response:
+        return INVALID
+    if valid_utf8(s,32,name_size)==0:
+        return INVALID
+    if read64(s,response)!=RESPONSE or read64(s,response+16)!=0:
+        return INVALID
+    if read64(s,response+24)!=size-32:
+        return INVALID
+    status=read64(s,response+8)
+    if status==1:
+        if valid_utf8(s,response+32,size-32)==0:
+            return INVALID
+        if size>=MAX_OUTPUT:
+            return growth(o,3,0)
+        if length(o)<size:
+            return growth(o,2,size)
+        copy_range(o,s,0,response,size)
+        return size
+    if status!=0 or size<184:
+        return INVALID
+    snapshot=response+32
+    if read64(s,snapshot)!=IDENTITY or read64(s,snapshot+8)!=3:
+        return INVALID
+    if read64(s,snapshot+16)!=size-56:
+        return INVALID
+    if length(w)<32768:
+        return growth(o,1,32768)
+    fill_range(w,0,4096,0)
+    schema_init(w)
+    if admit_snapshot(s,w)==False:
+        return INVALID
+    arena=snapshot+24
+    root=read64(s,arena+16)
+    fields=read64(s,arena+root+16)
+    node=read64(s,arena+fields+144)
+    selected=0
+    while node!=0 and selected==0:
+        key=read64(s,arena+node+48)
+        key_size=read64(s,arena+node+56)
+        if key_size==name_size and equal(s,32,arena+key,name_size)==1:
+            selected=read64(s,arena+node+16)
+        node=read64(s,arena+node+8)
+    if selected==0:
+        return named_error(s,o,name_size,0)
+    mode=read64(s,arena+selected+152)
+    if mode!=1:
+        return named_error(s,o,name_size,1)
+    if read64(s,arena+selected+408)!=1:
+        return disabled_error(o)
+    platform=read64(s,arena+selected+280)
+    target=read64(s,arena+selected+224)
+    target_size=read64(s,arena+selected+232)
+    if target_size>=MAX_OUTPUT-56:
+        return growth(o,3,0)
+    if length(o)<56+target_size:
+        return growth(o,2,56+target_size)
+    put(o,0,RESPONSE)
+    put(o,8,0)
+    put(o,16,0)
+    put(o,24,24+target_size)
+    put(o,32,CONFIG)
+    put(o,40,platform)
+    put(o,48,target_size)
+    copy_range(o,s,56,arena+target,target_size)
+    return 56+target_size
+
+def named_error(s:readbuf,o:mutbuf,size:u64,kind:u64) -> u32:
+    fixed=choose(kind==0,UNKNOWN_PREFIX_SIZE+UNKNOWN_SUFFIX_SIZE,ISOLATED_PREFIX_SIZE+ISOLATED_SUFFIX_SIZE)
+    if size>=MAX_OUTPUT-32-fixed:
+        return growth(o,3,0)
+    required=32+fixed+size
+    if length(o)<required:
+        return growth(o,2,required)
+    put(o,0,RESPONSE)
+    put(o,8,1)
+    put(o,16,0)
+    put(o,24,fixed+size)
+    if kind==0:
+        at=literal_unknown_prefix(o,32)
+        copy_range(o,s,at,32,size)
+        literal_unknown_suffix(o,at+size)
+    else:
+        at=literal_isolated_prefix(o,32)
+        copy_range(o,s,at,32,size)
+        literal_isolated_suffix(o,at+size)
+    return required
+
+def disabled_error(o:mutbuf) -> u32:
+    if length(o)<32+DISABLED_SIZE:
+        return growth(o,2,32+DISABLED_SIZE)
+    put(o,0,RESPONSE)
+    put(o,8,1)
+    put(o,16,0)
+    put(o,24,DISABLED_SIZE)
+    literal_disabled(o,32)
+    return 32+DISABLED_SIZE
+
+def growth(o:mutbuf,kind:u64,required:u64) -> u32:
+    put(o,0,GROW)
+    put(o,8,kind)
+    put(o,16,required)
+    put(o,24,0)
+    return NEED_GROW
+
+def equal(s:readbuf,left:u64,right:u64,size:u64) -> u64:
+    i=0
+    while i<size:
+        if byte(s,left+i)!=byte(s,right+i):
+            return 0
+        i=i+1
+    return 1

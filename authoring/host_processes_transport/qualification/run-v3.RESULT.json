@@ -1,0 +1,37 @@
+{
+  "bundle_sha256": "033e2f029faea36da697fb0192d9d151ef59f20b63c33158c1b93ca39a52dac3",
+  "error": "Traceback (most recent call last):\n  File \"<stdin>\", line 26, in <module>\nRuntimeError: qualification-v3 failed\n",
+  "original_v2_replayed": false,
+  "same_compiled_hia_and_actor_as_original_v2": true,
+  "schema": "hepta.runtime.host-processes-transport.bridge-run.v1",
+  "stages": [
+    {
+      "elapsed_ns": 314371729,
+      "exit": 0,
+      "stage": "author-v3",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderr_tail": "",
+      "stdout_sha256": "ea6425579a784ae9d1bd1df06cb53331d65d6dc6cbe146ccd8f26c22327141e4",
+      "stdout_tail": "{\"functions\": 17, \"source\": {\"bytes\": 56893, \"sha256\": \"cd89294331b3c44a8d69f999e4c4ea95bd411e70068716f329470b343636b49f\"}}\n"
+    },
+    {
+      "elapsed_ns": 6675264216,
+      "exit": 0,
+      "stage": "build-v3",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderr_tail": "",
+      "stdout_sha256": "e1cc928d88146bfd52eee7278c0f7be5f3ccf25eb89607085a2fb8ca178235ba",
+      "stdout_tail": "{\"actor\": {\"bytes\": 568000, \"sha256\": \"9e845a4f057727ebd0c9258c6194f285b60bcc0c1713aff07ddcd871d27414e5\"}, \"helper\": {\"bytes\": 143672, \"sha256\": \"a3f50913bab8034a939359a7646abaa0eddb66d33ea3c1754322608a423715b4\"}, \"members\": 7, \"status\": \"PASS\", \"transport\": {\"bytes\": 8992, \"sha256\": \"2353b3e4b0d98af139ce397344e073b02d1c2e61d3cf426b3935c0154f4ad427\"}, \"wire\": {\"image\": {\"bytes\": 58337, \"sha256\": \"e1151e0d89e0debde9132e6598172f0efefe2e042dd5e3ac6e00cf0ed74e5d6d\"}, \"image_path\": \"/home/qian-qi/HeptaRuntimeTasks/hia-native-continuation-029db-20261204/host-processes-transport/build-v3/compile/modules-build/host-processes-wire/module.image.bin\", \"manifest\": \"/home/qian-qi/HeptaRuntimeTasks/hia-native-continuation-029db-20261204/host-processes-transport/build-v3/compile/modules-build/host-processes-wire/manifest.json\", \"manifest_sha256\": \"16b5c5c30f7cd94c94caf28a1c98a8348f4bb1d6d3a03d488c3dfd0c2faf2dc0\", \"source\": {\"bytes\": 56893, \"sha256\": \"cd89294331b3c44a8d69f999e4c4ea95bd411e70068716f329470b343636b49f\"}}}\n"
+    },
+    {
+      "elapsed_ns": 3369214864,
+      "exit": 1,
+      "stage": "qualification-v3",
+      "stderr_sha256": "becc6dae699f5369c0aecbf40b5eab9452719897fcfd297415021b881f1318cc",
+      "stderr_tail": "Traceback (most recent call last):\n  File \"/home/qian-qi/HeptaRuntimeTasks/hia-native-continuation-029db-20261204/host-processes-transport/source-v3/tests/hia_native/host_processes_transport.py\", line 688, in <module>\n    main()\n    ~~~~^^\n  File \"/home/qian-qi/HeptaRuntimeTasks/hia-native-continuation-029db-20261204/host-processes-transport/source-v3/tests/hia_native/host_processes_transport.py\", line 668, in main\n    results[\"loopback\"] = loopback_controls(transport, args.original_runtime, output)\n                          ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/qian-qi/HeptaRuntimeTasks/hia-native-continuation-029db-20261204/host-processes-transport/source-v3/tests/hia_native/host_processes_transport.py\", line 559, in loopback_controls\n    assert value.fields == dict(kind=0, reason=0, errno=0, raw_wait_status=0), (value.fields, value.stderr[:200])\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: ({'kind': 1, 'reason': 407, 'errno': 32, 'raw_wait_status': 0}, b'')\n",
+      "stdout_sha256": "2f16ec65e57330873a5462066aa5ea44e1825b004870605a22678efd2e269929",
+      "stdout_tail": "{\"stage\": \"wire\", \"successes\": 12, \"capacity\": 7, \"malformed\": 39}\n{\"stage\": \"raw_capture\", \"cases\": 6}\n"
+    }
+  ],
+  "status": "FAIL"
+}

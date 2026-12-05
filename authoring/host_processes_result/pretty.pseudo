@@ -1,0 +1,93 @@
+def entry(s:readbuf,o:mutbuf,w:mutbuf) -> u32:
+    if length(o)<32:
+        return CAPACITY
+    if length(s)<25 or length(s)>67108888 or load(s,0)!=PRETTY_REQUEST or load(s,8)!=1 or load(s,16)!=length(s)-24:
+        return INVALID
+    needed=format_value(s,o,False)
+    if needed==MAXIMUM:
+        return INVALID
+    if needed>=FIRST_ERROR:
+        return grow(o,3,0)
+    if needed>length(o):
+        return grow(o,2,needed)
+    return format_value(s,o,True)
+
+def format_value(s:readbuf,o:mutbuf,writing:bool) -> u64:
+    i=24
+    pos=0
+    depth=0
+    quoted=False
+    escaped=False
+    while i<length(s):
+        value=byte(s,i)
+        if pos>=FIRST_ERROR-3:
+            return FIRST_ERROR
+        if quoted:
+            pos=emit(o,pos,value,writing)
+            if escaped:
+                escaped=False
+            elif value==92:
+                escaped=True
+            elif value==34:
+                quoted=False
+        elif value==34:
+            quoted=True
+            pos=emit(o,pos,value,writing)
+        elif value==123 or value==91:
+            pos=emit(o,pos,value,writing)
+            depth=depth+1
+            if i+1==length(s):
+                return MAXIMUM
+            if byte(s,i+1)!=choose(value==123,125,93):
+                pos=newline(o,pos,depth,writing)
+        elif value==125 or value==93:
+            if depth==0:
+                return MAXIMUM
+            depth=depth-1
+            if i==24:
+                return MAXIMUM
+            if byte(s,i-1)!=choose(value==125,123,91):
+                pos=newline(o,pos,depth,writing)
+            pos=emit(o,pos,value,writing)
+        elif value==44:
+            if depth==0:
+                return MAXIMUM
+            pos=emit(o,pos,value,writing)
+            pos=newline(o,pos,depth,writing)
+        elif value==58:
+            pos=emit(o,pos,value,writing)
+            pos=emit(o,pos,32,writing)
+        elif value==32 or value==9 or value==10 or value==13:
+            return MAXIMUM
+        else:
+            pos=emit(o,pos,value,writing)
+        if pos>=FIRST_ERROR:
+            return FIRST_ERROR
+        i=i+1
+    if quoted or escaped or depth!=0:
+        return MAXIMUM
+    return pos
+
+def emit(o:mutbuf,pos:u64,value:u64,writing:bool) -> u64:
+    if writing:
+        store(o,pos,value)
+    return pos+1
+
+def newline(o:mutbuf,pos:u64,depth:u64,writing:bool) -> u64:
+    size=1+depth*2
+    if size>=FIRST_ERROR or pos>=FIRST_ERROR-size:
+        return FIRST_ERROR
+    if writing:
+        store(o,pos,10)
+        i=1
+        while i<size:
+            store(o,pos+i,32)
+            i=i+1
+    return pos+size
+
+def grow(o:mutbuf,kind:u64,size:u64) -> u32:
+    put(o,0,GROW_MAGIC)
+    put(o,8,kind)
+    put(o,16,size)
+    put(o,24,0)
+    return GROW

@@ -1,0 +1,39 @@
+{
+  "schema": "hepta.runtime.host-processes-result.rust-status-source.v1",
+  "repository": "rust-lang/rust",
+  "ref": "1.95.0",
+  "retrieval": "GitHub fetch_file",
+  "files": [
+    {
+      "path": "library/std/src/sys/process/unix/unix.rs",
+      "git_blob_sha": "82ff94fb1e03087c1906d1d579bec62afd058921",
+      "display_url": "https://github.com/rust-lang/rust/blob/1.95.0/library/std/src/sys/process/unix/unix.rs",
+      "start_line": 1060,
+      "end_line": 1140,
+      "excerpt": "        ExitStatus(status)\n    }\n\n    #[cfg(target_os = \"linux\")]\n    pub fn from_waitid_siginfo(siginfo: libc::siginfo_t) -> ExitStatus {\n        let status = unsafe { siginfo.si_status() };\n\n        match siginfo.si_code {\n            libc::CLD_EXITED => ExitStatus((status & 0xff) << 8),\n            libc::CLD_KILLED => ExitStatus(status),\n            libc::CLD_DUMPED => ExitStatus(status | 0x80),\n            libc::CLD_CONTINUED => ExitStatus(0xffff),\n            libc::CLD_STOPPED | libc::CLD_TRAPPED => ExitStatus(((status & 0xff) << 8) | 0x7f),\n            _ => unreachable!(\"waitid() should only return the above codes\"),\n        }\n    }\n\n    fn exited(&self) -> bool {\n        libc::WIFEXITED(self.0)\n    }\n\n    pub fn exit_ok(&self) -> Result<(), ExitStatusError> {\n        // This assumes that WIFEXITED(status) && WEXITSTATUS==0 corresponds to status==0. This is\n        // true on all actual versions of Unix, is widely assumed, and is specified in SuS\n        // https://pubs.opengroup.org/onlinepubs/9699919799/functions/wait.html. If it is not\n        // true for a platform pretending to be Unix, the tests (our doctests, and also\n        // unix/tests.rs) will spot it. `ExitStatusError::code` assumes this too.\n        match NonZero::try_from(self.0) {\n            /* was nonzero */ Ok(failure) => Err(ExitStatusError(failure)),\n            /* was zero, couldn't convert */ Err(_) => Ok(()),\n        }\n    }\n\n    pub fn code(&self) -> Option<i32> {\n        self.exited().then(|| libc::WEXITSTATUS(self.0))\n    }\n\n    pub fn signal(&self) -> Option<i32> {\n        libc::WIFSIGNALED(self.0).then(|| libc::WTERMSIG(self.0))\n    }\n\n    pub fn core_dumped(&self) -> bool {\n        libc::WIFSIGNALED(self.0) && libc::WCOREDUMP(self.0)\n    }\n\n    pub fn stopped_signal(&self) -> Option<i32> {\n        libc::WIFSTOPPED(self.0).then(|| libc::WSTOPSIG(self.0))\n    }\n\n    pub fn continued(&self) -> bool {\n        libc::WIFCONTINUED(self.0)\n    }\n\n    pub fn into_raw(&self) -> c_int {\n        self.0\n    }\n}\n\n/// Converts a raw `c_int` to a type-safe `ExitStatus` by wrapping it without copying.\nimpl From<c_int> for ExitStatus {\n    fn from(a: c_int) -> ExitStatus {\n        ExitStatus(a)\n    }\n}\n\n/// Converts a signal number to a readable, searchable name.\n///\n/// This string should be displayed right after the signal number.\n/// If a signal is unrecognized, it returns the empty string, so that\n/// you just get the number like \"0\". If it is recognized, you'll get\n/// something like \"9 (SIGKILL)\".\nfn signal_string(signal: i32) -> &'static str {\n    match signal {\n        libc::SIGHUP => \" (SIGHUP)\",\n        libc::SIGINT => \" (SIGINT)\",\n        libc::SIGQUIT => \" (SIGQUIT)\",\n        libc::SIGILL => \" (SIGILL)\",\n        libc::SIGTRAP => \" (SIGTRAP)\",\n        libc::SIGABRT => \" (SIGABRT)\",\n        #[cfg(not(target_os = \"l4re\"))]\n        libc::SIGBUS => \" (SIGBUS)\","
+    },
+    {
+      "path": "library/std/src/process.rs",
+      "git_blob_sha": "d3f47a01c0ff6a57e688d3d96e5495f2aa307140",
+      "display_url": "https://github.com/rust-lang/rust/blob/1.95.0/library/std/src/process.rs",
+      "start_line": 1810,
+      "end_line": 1895,
+      "excerpt": "// matter of convention and tradition.  For clarity we usually speak of `exit`, even when we might\n// mean an underlying system call such as `_exit`.\n#[derive(PartialEq, Eq, Clone, Copy, Debug)]\n#[stable(feature = \"process\", since = \"1.0.0\")]\npub struct ExitStatus(imp::ExitStatus);\n\n/// The default value is one which indicates successful completion.\n#[stable(feature = \"process_exitstatus_default\", since = \"1.73.0\")]\nimpl Default for ExitStatus {\n    fn default() -> Self {\n        // Ideally this would be done by ExitCode::default().into() but that is complicated.\n        ExitStatus::from_inner(imp::ExitStatus::default())\n    }\n}\n\n/// Allows extension traits within `std`.\n#[unstable(feature = \"sealed\", issue = \"none\")]\nimpl crate::sealed::Sealed for ExitStatus {}\n\nimpl ExitStatus {\n    /// Was termination successful?  Returns a `Result`.\n    ///\n    /// # Examples\n    ///\n    /// ```\n    /// #![feature(exit_status_error)]\n    /// # if cfg!(all(unix, not(all(target_vendor = \"apple\", not(target_os = \"macos\"))))) {\n    /// use std::process::Command;\n    ///\n    /// let status = Command::new(\"ls\")\n    ///     .arg(\"/dev/nonexistent\")\n    ///     .status()\n    ///     .expect(\"ls could not be executed\");\n    ///\n    /// println!(\"ls: {status}\");\n    /// status.exit_ok().expect_err(\"/dev/nonexistent could be listed!\");\n    /// # } // cfg!(unix)\n    /// ```\n    #[unstable(feature = \"exit_status_error\", issue = \"84908\")]\n    pub fn exit_ok(&self) -> Result<(), ExitStatusError> {\n        self.0.exit_ok().map_err(ExitStatusError)\n    }\n\n    /// Was termination successful? Signal termination is not considered a\n    /// success, and success is defined as a zero exit status.\n    ///\n    /// # Examples\n    ///\n    /// ```rust,no_run\n    /// use std::process::Command;\n    ///\n    /// let status = Command::new(\"mkdir\")\n    ///     .arg(\"projects\")\n    ///     .status()\n    ///     .expect(\"failed to execute mkdir\");\n    ///\n    /// if status.success() {\n    ///     println!(\"'projects/' directory created\");\n    /// } else {\n    ///     println!(\"failed to create 'projects/' directory: {status}\");\n    /// }\n    /// ```\n    #[must_use]\n    #[stable(feature = \"process\", since = \"1.0.0\")]\n    pub fn success(&self) -> bool {\n        self.0.exit_ok().is_ok()\n    }\n\n    /// Returns the exit code of the process, if any.\n    ///\n    /// In Unix terms the return value is the **exit status**: the value passed to `exit`, if the\n    /// process finished by calling `exit`.  Note that on Unix the exit status is truncated to 8\n    /// bits, and that values that didn't come from a program's call to `exit` may be invented by the\n    /// runtime system (often, for example, 255, 254, 127 or 126).\n    ///\n    /// On Unix, this will return `None` if the process was terminated by a signal.\n    /// [`ExitStatusExt`](crate::os::unix::process::ExitStatusExt) is an\n    /// extension trait for extracting any such signal, and other details, from the `ExitStatus`.\n    ///\n    /// # Examples\n    ///\n    /// ```no_run\n    /// use std::process::Command;\n    ///\n    /// let status = Command::new(\"mkdir\")\n    ///     .arg(\"projects\")"
+    }
+  ],
+  "conclusion": {
+    "success_delegates_to_exit_ok": true,
+    "unix_exit_ok_uses_raw_nonzero": true,
+    "code_uses_wifexited_and_wexitstatus_separately": true,
+    "hiasis_raw_zero_predicate_unchanged": true
+  },
+  "actual_pinned_toolchain_execution": false,
+  "mandatory_oracle_controls": [
+    0,
+    128,
+    65536,
+    16777216,
+    2147483648,
+    4294967295
+  ]
+}

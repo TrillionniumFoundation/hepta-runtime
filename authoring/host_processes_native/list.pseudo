@@ -1,0 +1,535 @@
+def entry(s:readbuf,o:mutbuf,w:mutbuf) -> u32:
+    if length(o)<1048576 or length(w)<17825792:
+        return SHORT
+    if get(w,0)==0:
+        return begin(s,o,w)
+    if get(w,0)!=STATE or length(s)<64 or read64(s,0)!=ACK:
+        return INVALID
+    if read64(s,8)!=get(w,168) or read64(s,16)!=get(w,160):
+        return INVALID
+    if read64(s,32)!=0 or read64(s,40)!=0 or read64(s,48)!=0 or read64(s,56)!=0:
+        return INVALID
+    result=read64(s,24)
+    action=get(w,168)
+    size=0
+    if result<ERRBASE:
+        if action==2 or action==4:
+            size=result
+        elif action==5 and result==0:
+            size=144
+        elif action==6 and result==0:
+            size=16
+    if size>32768 or length(s)!=64+size:
+        return INVALID
+    if result==EINTR and action!=3:
+        return issue(o,w,action,get(o,16),get(o,24),get(o,32),get(w,8))
+    phase=get(w,8)
+    if phase==1:
+        if result>=ERRBASE:
+            return INVALID
+        put(w,64,result)
+        literal_boot_path(o,128)
+        return issue(o,w,1,result,524288,0,2)
+    if phase==2:
+        if result>=ERRBASE:
+            return empty_list(o,w)
+        put(w,80,result)
+        return start_read(o,w,BOOT,128,3)
+    if phase==3:
+        return read_more(s,o,w,result,4)
+    if phase==4:
+        if get(w,200)!=0 or result!=0:
+            return empty_list(o,w)
+        size=normalize_newlines(w,BOOT,get(w,192))
+        if trim_ascii(w,BOOT,size)==0:
+            return empty_list(o,w)
+        put(w,104,get(w,216))
+        return issue(o,w,4,get(w,64),32768,0,5)
+    if phase==5:
+        if result>=ERRBASE:
+            return INVALID
+        if result==0:
+            sort_pids(w,get(w,32))
+            put(w,40,0)
+            put(w,48,0)
+            put(w,88,literal_array(o,512))
+            return next_pid(o,w)
+        if parse_dents(s,w,result)==0:
+            return INVALID
+        return issue(o,w,4,get(w,64),32768,0,5)
+    if phase==6:
+        if result>=ERRBASE:
+            return next_pid(o,w)
+        put(w,72,result)
+        literal_stat_path(o,128)
+        return issue(o,w,1,result,524288,0,7)
+    if phase==7:
+        if result>=ERRBASE:
+            return skip_pid(o,w)
+        put(w,80,result)
+        return start_read(o,w,STAT1,4096,8)
+    if phase==8:
+        return read_more(s,o,w,result,9)
+    if phase==9:
+        if get(w,200)!=0 or result!=0:
+            return skip_pid(o,w)
+        put(w,112,normalize_newlines(w,STAT1,get(w,192)))
+        if stat_ticks(w,STAT1,get(w,112))==0:
+            return skip_pid(o,w)
+        put(w,224,get(w,208))
+        put(w,232,get(w,216))
+        return issue(o,w,5,get(w,72),0,0,10)
+    if phase==10:
+        if result!=0:
+            return skip_pid(o,w)
+        put(w,136,read32(s,92))
+        literal_comm_path(o,128)
+        return issue(o,w,1,get(w,72),524288,0,11)
+    if phase==11:
+        if result>=ERRBASE:
+            return skip_pid(o,w)
+        put(w,80,result)
+        return start_read(o,w,COMM,4096,12)
+    if phase==12:
+        return read_more(s,o,w,result,13)
+    if phase==13:
+        if get(w,200)!=0 or result!=0:
+            return skip_pid(o,w)
+        put(w,128,normalize_newlines(w,COMM,get(w,192)))
+        if trim_name(w,COMM,get(w,128))==0:
+            return skip_pid(o,w)
+        put(w,240,get(w,208))
+        put(w,248,get(w,216))
+        literal_stat_path(o,128)
+        return issue(o,w,1,get(w,72),524288,0,14)
+    if phase==14:
+        if result>=ERRBASE:
+            return skip_pid(o,w)
+        put(w,80,result)
+        return start_read(o,w,STAT2,4096,15)
+    if phase==15:
+        return read_more(s,o,w,result,16)
+    if phase==16:
+        if get(w,200)!=0 or result!=0:
+            return skip_pid(o,w)
+        if stat_ticks(w,STAT2,normalize_newlines(w,STAT2,get(w,192)))==0:
+            return skip_pid(o,w)
+        if get(w,232)!=get(w,216) or equal(w,get(w,224),get(w,208),get(w,216))==0:
+            return skip_pid(o,w)
+        if get(w,40)==get(w,24):
+            put(w,56,1)
+        else:
+            if append_record(o,w)!=0:
+                return SHORT
+        return skip_pid(o,w)
+    if phase==17:
+        if get(w,56)==1:
+            return finish_proc(o,w)
+        return next_pid(o,w)
+    if phase==18:
+        return issue(o,w,6,0,0,0,19)
+    if phase==19:
+        if result!=0:
+            return INVALID
+        return render_end(s,o,w)
+    return INVALID
+
+def begin(s:readbuf,o:mutbuf,w:mutbuf) -> u32:
+    if length(s)!=32 or read64(s,0)!=REQUEST or read64(s,24)!=0:
+        return INVALID
+    after=read64(s,8)
+    limit=read64(s,16)
+    if after>4294967295:
+        return INVALID
+    limit=choose(limit==0,1,limit)
+    limit=choose(limit>128,128,limit)
+    fill_range(w,0,256,0)
+    put(w,0,STATE)
+    put(w,16,after)
+    put(w,24,limit)
+    literal_proc_path(o,128)
+    return issue(o,w,1,AT_FDCWD,589824,0,1)
+
+def issue(o:mutbuf,w:mutbuf,op:u64,a:u64,b:u64,c:u64,phase:u64) -> u32:
+    put(w,8,phase)
+    put(w,160,get(w,160)+1)
+    put(w,168,op)
+    put(o,0,EFFECT)
+    put(o,8,op)
+    put(o,16,a)
+    put(o,24,b)
+    put(o,32,c)
+    put(o,40,get(w,160))
+    return WAIT
+
+def start_read(o:mutbuf,w:mutbuf,at:u64,capacity:u64,phase:u64) -> u32:
+    put(w,176,at)
+    put(w,184,capacity)
+    put(w,192,0)
+    put(w,200,0)
+    return issue(o,w,2,get(w,80),capacity,0,phase)
+
+def read_more(s:readbuf,o:mutbuf,w:mutbuf,result:u64,next_phase:u64) -> u32:
+    if result>=ERRBASE:
+        put(w,200,1)
+        return issue(o,w,3,get(w,80),0,0,next_phase)
+    if result>get(w,184)-get(w,192):
+        return INVALID
+    if result==0:
+        return issue(o,w,3,get(w,80),0,0,next_phase)
+    copy_range(w,s,get(w,176)+get(w,192),64,result)
+    put(w,192,get(w,192)+result)
+    if get(w,192)==get(w,184):
+        put(w,200,1)
+        return issue(o,w,3,get(w,80),0,0,next_phase)
+    return issue(o,w,2,get(w,80),get(w,184)-get(w,192),0,get(w,8))
+
+def next_pid(o:mutbuf,w:mutbuf) -> u32:
+    if get(w,48)==get(w,32):
+        return finish_proc(o,w)
+    pid=read32(w,PIDS+get(w,48)*4)
+    put(w,48,get(w,48)+1)
+    put(w,144,pid)
+    end=decimal(o,128,pid)
+    store(o,end,0)
+    return issue(o,w,1,get(w,64),589824,0,6)
+
+def skip_pid(o:mutbuf,w:mutbuf) -> u32:
+    return issue(o,w,3,get(w,72),0,0,17)
+
+def finish_proc(o:mutbuf,w:mutbuf) -> u32:
+    return issue(o,w,3,get(w,64),0,0,18)
+
+def empty_list(o:mutbuf,w:mutbuf) -> u32:
+    put(w,88,literal_array(o,512))
+    return finish_proc(o,w)
+
+def parse_dents(s:readbuf,w:mutbuf,size:u64) -> u64:
+    at=64
+    while at<64+size:
+        if 64+size-at<20:
+            return 0
+        extent=byte(s,at+16)+byte(s,at+17)*256
+        if extent<20 or extent>64+size-at:
+            return 0
+        end=at+19
+        pid=0
+        valid=1
+        while end<at+extent and byte(s,end)!=0:
+            ch=byte(s,end)
+            if ch<48 or ch>57 or pid>429496729:
+                valid=0
+            if valid==1:
+                pid=pid*10+ch-48
+                if pid>4294967295:
+                    valid=0
+            end=end+1
+        if end==at+extent:
+            return 0
+        if end>at+19 and valid==1 and pid>get(w,16):
+            count=get(w,32)
+            if count>=4194304:
+                return 0
+            put32(w,PIDS+count*4,pid)
+            put(w,32,count+1)
+        at=at+extent
+    return 1
+
+def sort_pids(w:mutbuf,count:u64) -> u64:
+    start=count//2
+    while start>0:
+        start=start-1
+        sift(w,start,count)
+    end=count
+    while end>1:
+        end=end-1
+        swap_pid(w,0,end)
+        sift(w,0,end)
+    return 0
+
+def sift(w:mutbuf,root:u64,end:u64) -> u64:
+    while root*2+1<end:
+        child=root*2+1
+        if child+1<end and read32(w,PIDS+child*4)<read32(w,PIDS+(child+1)*4):
+            child=child+1
+        if read32(w,PIDS+root*4)>=read32(w,PIDS+child*4):
+            return 0
+        swap_pid(w,root,child)
+        root=child
+    return 0
+
+def swap_pid(w:mutbuf,a:u64,b:u64) -> u64:
+    value=read32(w,PIDS+a*4)
+    put32(w,PIDS+a*4,read32(w,PIDS+b*4))
+    put32(w,PIDS+b*4,value)
+    return 0
+
+def stat_ticks(w:mutbuf,at:u64,size:u64) -> u64:
+    if valid_utf8(w,at,size)==0:
+        return 0
+    tail=0
+    i=0
+    while i+1<size:
+        if byte(w,at+i)==41 and byte(w,at+i+1)==32:
+            tail=at+i+2
+        i=i+1
+    if tail==0:
+        return 0
+    token=0
+    while tail<at+size:
+        while tail<at+size and whitespace(byte(w,tail))==1:
+            tail=tail+1
+        end=tail
+        while end<at+size and whitespace(byte(w,end))==0:
+            end=end+1
+        if end==tail:
+            return 0
+        if token==19:
+            put(w,208,tail)
+            put(w,216,end-tail)
+            return 1
+        token=token+1
+        tail=end
+    return 0
+
+def trim_ascii(w:mutbuf,at:u64,size:u64) -> u64:
+    i=0
+    while i<size:
+        if byte(w,at+i)>127:
+            return 0
+        i=i+1
+    first=at
+    end=at+size
+    while first<end and whitespace(byte(w,first))==1:
+        first=first+1
+    while end>first and whitespace(byte(w,end-1))==1:
+        end=end-1
+    copy_range(w,w,at,first,end-first)
+    put(w,216,end-first)
+    return 1
+
+def normalize_newlines(w:mutbuf,at:u64,size:u64) -> u64:
+    source=0
+    destination=0
+    while source<size:
+        value=byte(w,at+source)
+        source=source+1
+        if value==13:
+            value=10
+            if source<size and byte(w,at+source)==10:
+                source=source+1
+        store(w,at+destination,value)
+        destination=destination+1
+    return destination
+
+def trim_name(w:mutbuf,at:u64,size:u64) -> u64:
+    cursor=at
+    first=at+size
+    last=first
+    characters=0
+    cap=at+size
+    while cursor<at+size:
+        value=decode(w,cursor,at+size)
+        if value==BAD_UTF8:
+            return 0
+        code=value&4294967295
+        width=value>>32
+        if unicode_space(code)==0:
+            if first==at+size:
+                first=cursor
+                characters=0
+            last=cursor+width
+        if first!=at+size:
+            characters=characters+1
+            if characters==256:
+                cap=cursor+width
+        cursor=cursor+width
+    last=choose(last>cap,cap,last)
+    put(w,208,first)
+    put(w,216,last-first)
+    return 1
+
+def valid_utf8(s:readbuf,at:u64,size:u64) -> u64:
+    end=at+size
+    while at<end:
+        value=decode(s,at,end)
+        if value==BAD_UTF8:
+            return 0
+        at=at+(value>>32)
+    return 1
+
+def decode(s:readbuf,at:u64,end:u64) -> u64:
+    first=byte(s,at)
+    if first<128:
+        return 4294967296+first
+    width=0
+    code=0
+    minimum=0
+    if first>=194 and first<=223:
+        width=2
+        code=first-192
+        minimum=128
+    elif first>=224 and first<=239:
+        width=3
+        code=first-224
+        minimum=2048
+    elif first>=240 and first<=244:
+        width=4
+        code=first-240
+        minimum=65536
+    else:
+        return BAD_UTF8
+    if width>end-at:
+        return BAD_UTF8
+    i=1
+    while i<width:
+        part=byte(s,at+i)
+        if part<128 or part>191:
+            return BAD_UTF8
+        code=code*64+part-128
+        i=i+1
+    if code<minimum or code>1114111 or (code>=55296 and code<=57343):
+        return BAD_UTF8
+    return (width<<32)+code
+
+def unicode_space(code:u64) -> u64:
+    if (code>=9 and code<=13) or (code>=28 and code<=32):
+        return 1
+    if code==133 or code==160 or code==5760 or (code>=8192 and code<=8202):
+        return 1
+    if code==8232 or code==8233 or code==8239 or code==8287 or code==12288:
+        return 1
+    return 0
+
+def whitespace(code:u64) -> u64:
+    return choose(code==32 or (code>=9 and code<=13),1,0)
+
+def append_record(o:mutbuf,w:mutbuf) -> u64:
+    at=get(w,88)
+    maximum=160+6*(get(w,248)+get(w,104)+get(w,232))
+    if maximum>length(o) or at>length(o)-maximum:
+        return 1
+    if get(w,40)!=0:
+        at=literal_separator(o,at)
+    at=literal_pid(o,at)
+    at=decimal(o,at,get(w,144))
+    at=literal_uid(o,at)
+    at=decimal(o,at,get(w,136))
+    at=literal_name(o,at)
+    at=escaped(w,o,at,get(w,240),get(w,248))
+    at=literal_identity(o,at)
+    at=escaped(w,o,at,BOOT,get(w,104))
+    store(o,at,58)
+    at=escaped(w,o,at+1,get(w,224),get(w,232))
+    at=literal_record_end(o,at)
+    put(w,88,at)
+    put(w,40,get(w,40)+1)
+    put(w,152,get(w,144))
+    return 0
+
+def render_end(s:readbuf,o:mutbuf,w:mutbuf) -> u32:
+    seconds=read64(s,64)
+    nanos=read64(s,72)
+    if nanos>=1000000000 or seconds>18446744073709551:
+        return INVALID
+    if seconds==18446744073709551 and nanos//1000000>615:
+        return INVALID
+    if length(o)<128 or get(w,88)>length(o)-128:
+        return SHORT
+    at=literal_more(o,get(w,88))
+    if get(w,56)==1:
+        at=literal_true(o,at)
+    else:
+        at=literal_false(o,at)
+    at=literal_next(o,at)
+    next=choose(get(w,40)==0,get(w,16),get(w,152))
+    at=decimal(o,at,next)
+    at=literal_sample(o,at)
+    at=decimal(o,at,seconds*1000+nanos//1000000)
+    at=literal_end(o,at)
+    copy_range(o,o,0,512,at-512)
+    put(w,8,20)
+    return at-512
+
+def escaped(s:readbuf,o:mutbuf,at:u64,start:u64,size:u64) -> u64:
+    end=start+size
+    while start<end:
+        packed=decode(s,start,end)
+        code=packed&4294967295
+        start=start+(packed>>32)
+        if code==34 or code==92:
+            store(o,at,92)
+            store(o,at+1,code)
+            at=at+2
+        elif code==8 or code==9 or code==10 or code==12 or code==13:
+            short=choose(code==8,98,choose(code==9,116,choose(code==10,110,choose(code==12,102,114))))
+            store(o,at,92)
+            store(o,at+1,short)
+            at=at+2
+        elif code<32 or code>126:
+            if code>65535:
+                code=code-65536
+                at=hex_escape(o,at,55296+(code>>10))
+                code=56320+(code&1023)
+            at=hex_escape(o,at,code)
+        else:
+            store(o,at,code)
+            at=at+1
+    return at
+
+def hex_escape(o:mutbuf,at:u64,code:u64) -> u64:
+    store(o,at,92)
+    store(o,at+1,117)
+    i=0
+    while i<4:
+        digit=(code>>((3-i)*4))&15
+        store(o,at+2+i,choose(digit<10,digit+48,digit+87))
+        i=i+1
+    return at+6
+
+def decimal(o:mutbuf,at:u64,value:u64) -> u64:
+    scale=1
+    while value//scale>=10:
+        scale=scale*10
+    while scale>0:
+        store(o,at,48+value//scale)
+        at=at+1
+        value=value%scale
+        scale=scale//10
+    return at
+
+def equal(s:readbuf,a:u64,b:u64,size:u64) -> u64:
+    i=0
+    while i<size:
+        if byte(s,a+i)!=byte(s,b+i):
+            return 0
+        i=i+1
+    return 1
+
+def read64(s:readbuf,at:u64) -> u64:
+    value=0
+    i=0
+    while i<8:
+        value=value|(byte(s,at+i)<<(i*8))
+        i=i+1
+    return value
+
+def get(w:mutbuf,at:u64) -> u64:
+    return read64(w,at)
+
+def put(w:mutbuf,at:u64,value:u64) -> u64:
+    i=0
+    while i<8:
+        store(w,at+i,value>>(i*8))
+        i=i+1
+    return 0
+
+def read32(s:readbuf,at:u64) -> u64:
+    return byte(s,at)+byte(s,at+1)*256+byte(s,at+2)*65536+byte(s,at+3)*16777216
+
+def put32(w:mutbuf,at:u64,value:u64) -> u64:
+    i=0
+    while i<4:
+        store(w,at+i,value>>(i*8))
+        i=i+1
+    return 0

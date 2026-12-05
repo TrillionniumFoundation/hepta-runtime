@@ -1,0 +1,2130 @@
+{
+  "build_receipt_sha256": "6e40af236f937990d3d27311d5588685a068b4144317e6cafe2c8c589993e41d",
+  "canonical_map_input": true,
+  "case_count": 110,
+  "cases_sha256": "ff9946e4114670334aec9986b5d070271043a74aa31301a286bb361e83757586",
+  "composition_sha256": "e9876802cccbe15029d9b4ed48933fbd945d066f75012926038605666181174c",
+  "configuration_authority": false,
+  "controls": [
+    {
+      "id": "output-capacity-0",
+      "result": {
+        "returned": 4294967294
+      }
+    },
+    {
+      "id": "output-capacity-1",
+      "result": {
+        "returned": 4294967294
+      }
+    },
+    {
+      "id": "output-capacity-127",
+      "result": {
+        "returned": 4294967294
+      }
+    },
+    {
+      "id": "output-capacity-255",
+      "result": {
+        "returned": 4294967294
+      }
+    },
+    {
+      "id": "empty",
+      "result": {
+        "returned": 4294967295
+      }
+    },
+    {
+      "id": "short-header",
+      "result": {
+        "returned": 4294967295
+      }
+    },
+    {
+      "id": "short-map",
+      "result": {
+        "returned": 4294967295
+      }
+    },
+    {
+      "id": "wrong-magic",
+      "result": {
+        "returned": 4294967295
+      }
+    },
+    {
+      "id": "wrong-length",
+      "result": {
+        "returned": 4294967295
+      }
+    },
+    {
+      "id": "wrong-kind",
+      "result": {
+        "returned": 4294967295
+      }
+    },
+    {
+      "id": "suffix",
+      "result": {
+        "returned": 4294967295
+      }
+    },
+    {
+      "id": "array-root",
+      "result": {
+        "returned": 4294967295
+      }
+    },
+    {
+      "id": "null-root",
+      "result": {
+        "returned": 4294967295
+      }
+    },
+    {
+      "id": "unclosed-map",
+      "result": {
+        "returned": 4294967295
+      }
+    }
+  ],
+  "corpus_rows": [
+    {
+      "expected": {
+        "canonical_json": "{\"host\":\"rog\"}",
+        "input_is_map": true,
+        "ok": true,
+        "value": {
+          "after_pid": 0,
+          "host": "rog",
+          "limit": 64
+        }
+      },
+      "id": "minimal",
+      "observed": {
+        "body_bytes": 3,
+        "status": 0,
+        "value": {
+          "after_pid": 0,
+          "host": "rog",
+          "limit": 64
+        }
+      },
+      "passed": true
+    },
+    {
+      "expected": {
+        "canonical_json": "{\"after_pid\":7,\"host\":\"rog\",\"limit\":8}",
+        "input_is_map": true,
+        "ok": true,
+        "value": {
+          "after_pid": 7,
+          "host": "rog",
+          "limit": 8
+        }
+      },
+      "id": "source_key_order",
+      "observed": {
+        "body_bytes": 3,
+        "status": 0,
+        "value": {
+          "after_pid": 7,
+          "host": "rog",
+          "limit": 8
+        }
+      },
+      "passed": true
+    },
+    {
+      "expected": {
+        "canonical_json": "{\"host\":\"\"}",
+        "input_is_map": true,
+        "ok": true,
+        "value": {
+          "after_pid": 0,
+          "host": "",
+          "limit": 64
+        }
+      },
+      "id": "host_empty",
+      "observed": {
+        "body_bytes": 0,
+        "status": 0,
+        "value": {
+          "after_pid": 0,
+          "host": "",
+          "limit": 64
+        }
+      },
+      "passed": true
+    },
+    {
+      "expected": {
+        "canonical_json": "{\"host\":\"  rog  \"}",
+        "input_is_map": true,
+        "ok": true,
+        "value": {
+          "after_pid": 0,
+          "host": "  rog  ",
+          "limit": 64
+        }
+      },
+      "id": "host_spaces",
+      "observed": {
+        "body_bytes": 7,
+        "status": 0,
+        "value": {
+          "after_pid": 0,
+          "host": "  rog  ",
+          "limit": 64
+        }
+      },
+      "passed": true
+    },
+    {
+      "expected": {
+        "canonical_json": "{\"host\":\"\u4e3b\u673a\ud83d\ude42\u00e9\"}",
+        "input_is_map": true,
+        "ok": true,
+        "value": {
+          "after_pid": 0,
+          "host": "\u4e3b\u673a\ud83d\ude42\u00e9",
+          "limit": 64
+        }
+      },
+      "id": "host_unicode",
+      "observed": {
+        "body_bytes": 12,
+        "status": 0,
+        "value": {
+          "after_pid": 0,
+          "host": "\u4e3b\u673a\ud83d\ude42\u00e9",
+          "limit": 64
+        }
+      },
+      "passed": true
+    },
+    {
+      "expected": {
+        "canonical_json": "{\"host\":\"\\u0000\\n\\r\\t\\\"\\\\\"}",
+        "input_is_map": true,
+        "ok": true,
+        "value": {
+          "after_pid": 0,
+          "host": "\u0000\n\r\t\"\\",
+          "limit": 64
+        }
+      },
+      "id": "host_controls",
+      "observed": {
+        "body_bytes": 6,
+        "status": 0,
+        "value": {
+          "after_pid": 0,
+          "host": "\u0000\n\r\t\"\\",
+          "limit": 64
+        }
+      },
+      "passed": true
+    },
+    {
+      "expected": {
+        "canonical_json": "{\"host\":\"rrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrr\"}",
+        "input_is_map": true,
+        "ok": true,
+        "value": {
+          "after_pid": 0,
+          "host": "rrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrr",
+          "limit": 64
+        }
+      },
+      "id": "host_long_ascii",
+      "observed": {
+        "body_bytes": 1024,
+        "status": 0,
+        "value": {
+          "after_pid": 0,
+          "host": "rrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrr",
+          "limit": 64
+        }
+      },
+      "passed": true
+    },
+    {
+      "expected": {
+        "canonical_json": "{\"host\":\"e\u0301\u00e9\"}",
+        "input_is_map": true,
+        "ok": true,
+        "value": {
+          "after_pid": 0,
+          "host": "e\u0301\u00e9",
+          "limit": 64
+        }
+      },
+      "id": "host_unicode_normalization",
+      "observed": {
+        "body_bytes": 5,
+        "status": 0,
+        "value": {
+          "after_pid": 0,
+          "host": "e\u0301\u00e9",
+          "limit": 64
+        }
+      },
+      "passed": true
+    },
+    {
+      "expected": {
+        "canonical_json": "{\"host\":\"\u2028\u2029\"}",
+        "input_is_map": true,
+        "ok": true,
+        "value": {
+          "after_pid": 0,
+          "host": "\u2028\u2029",
+          "limit": 64
+        }
+      },
+      "id": "host_unicode_separators",
+      "observed": {
+        "body_bytes": 6,
+        "status": 0,
+        "value": {
+          "after_pid": 0,
+          "host": "\u2028\u2029",
+          "limit": 64
+        }
+      },
+      "passed": true
+    },
+    {
+      "expected": {
+        "canonical_json": "{\"host\":null}",
+        "error": "invalid type: null, expected a string",
+        "error_stage": "params",
+        "input_is_map": true,
+        "ok": false
+      },
+      "id": "host_null",
+      "observed": {
+        "body_bytes": 37,
+        "error": "invalid type: null, expected a string",
+        "status": 1
+      },
+      "passed": true
+    },
+    {
+      "expected": {
+        "canonical_json": "{\"host\":true}",
+        "error": "invalid type: boolean `true`, expected a string",
+        "error_stage": "params",
+        "input_is_map": true,
+        "ok": false
+      },
+      "id": "host_boolean",
+      "observed": {
+        "body_bytes": 47,
+        "error": "invalid type: boolean `true`, expected a string",
+        "status": 1
+      },
+      "passed": true
+    },
+    {
+      "expected": {
+        "canonical_json": "{\"host\":1}",
+        "error": "invalid type: integer `1`, expected a string",
+        "error_stage": "params",
+        "input_is_map": true,
+        "ok": false
+      },
+      "id": "host_integer",
+      "observed": {
+        "body_bytes": 44,
+        "error": "invalid type: integer `1`, expected a string",
+        "status": 1
+      },
+      "passed": true
+    },
+    {
+      "expected": {
+        "canonical_json": "{\"host\":1.5}",
+        "error": "invalid type: floating point `1.5`, expected a string",
+        "error_stage": "params",
+        "input_is_map": true,
+        "ok": false
+      },
+      "id": "host_float",
+      "observed": {
+        "body_bytes": 53,
+        "error": "invalid type: floating point `1.5`, expected a string",
+        "status": 1
+      },
+      "passed": true
+    },
+    {
+      "expected": {
+        "canonical_json": "{\"host\":[]}",
+        "error": "invalid type: sequence, expected a string",
+        "error_stage": "params",
+        "input_is_map": true,
+        "ok": false
+      },
+      "id": "host_array",
+      "observed": {
+        "body_bytes": 41,
+        "error": "invalid type: sequence, expected a string",
+        "status": 1
+      },
+      "passed": true
+    },
+    {
+      "expected": {
+        "canonical_json": "{\"host\":{}}",
+        "error": "invalid type: map, expected a string",
+        "error_stage": "params",
+        "input_is_map": true,
+        "ok": false
+      },
+      "id": "host_object",
+      "observed": {
+        "body_bytes": 36,
+        "error": "invalid type: map, expected a string",
+        "status": 1
+      },
+      "passed": true
+    },
+    {
+      "expected": {
+        "canonical_json": "{}",
+        "error": "missing field `host`",
+        "error_stage": "params",
+        "input_is_map": true,
+        "ok": false
+      },
+      "id": "missing_host",
+      "observed": {
+        "body_bytes": 20,
+        "error": "missing field `host`",
+        "status": 1
+      },
+      "passed": true
+    },
+    {
+      "expected": {
+        "canonical_json": "{\"after_pid\":0,\"limit\":64}",
+        "error": "missing field `host`",
+        "error_stage": "params",
+        "input_is_map": true,
+        "ok": false
+      },
+      "id": "missing_host_with_optionals",
+      "observed": {
+        "body_bytes": 20,
+        "error": "missing field `host`",
+        "status": 1
+      },
+      "passed": true
+    },
+    {
+      "expected": {
+        "canonical_json": "{\"after_pid\":0,\"host\":\"rog\"}",
+        "input_is_map": true,
+        "ok": true,
+        "value": {
+          "after_pid": 0,
+          "host": "rog",
+          "limit": 64
+        }
+      },
+      "id": "after_integer_0",
+      "observed": {
+        "body_bytes": 3,
+        "status": 0,
+        "value": {
+          "after_pid": 0,
+          "host": "rog",
+          "limit": 64
+        }
+      },
+      "passed": true
+    },
+    {
+      "expected": {
+        "canonical_json": "{\"after_pid\":1,\"host\":\"rog\"}",
+        "input_is_map": true,
+        "ok": true,
+        "value": {
+          "after_pid": 1,
+          "host": "rog",
+          "limit": 64
+        }
+      },
+      "id": "after_integer_1",
+      "observed": {
+        "body_bytes": 3,
+        "status": 0,
+        "value": {
+          "after_pid": 1,
+          "host": "rog",
+          "limit": 64
+        }
+      },
+      "passed": true
+    },
+    {
+      "expected": {
+        "canonical_json": "{\"after_pid\":2147483647,\"host\":\"rog\"}",
+        "input_is_map": true,
+        "ok": true,
+        "value": {
+          "after_pid": 2147483647,
+          "host": "rog",
+          "limit": 64
+        }
+      },
+      "id": "after_integer_2147483647",
+      "observed": {
+        "body_bytes": 3,
+        "status": 0,
+        "value": {
+          "after_pid": 2147483647,
+          "host": "rog",
+          "limit": 64
+        }
+      },
+      "passed": true
+    },
+    {
+      "expected": {
+        "canonical_json": "{\"after_pid\":2147483648,\"host\":\"rog\"}",
+        "input_is_map": true,
+        "ok": true,
+        "value": {
+          "after_pid": 2147483648,
+          "host": "rog",
+          "limit": 64
+        }
+      },
+      "id": "after_integer_2147483648",
+      "observed": {
+        "body_bytes": 3,
+        "status": 0,
+        "value": {
+          "after_pid": 2147483648,
+          "host": "rog",
+          "limit": 64
+        }
+      },
+      "passed": true
+    },
+    {
+      "expected": {
+        "canonical_json": "{\"after_pid\":4294967294,\"host\":\"rog\"}",
+        "input_is_map": true,
+        "ok": true,
+        "value": {
+          "after_pid": 4294967294,
+          "host": "rog",
+          "limit": 64
+        }
+      },
+      "id": "after_integer_4294967294",
+      "observed": {
+        "body_bytes": 3,
+        "status": 0,
+        "value": {
+          "after_pid": 4294967294,
+          "host": "rog",
+          "limit": 64
+        }
+      },
+      "passed": true
+    },
+    {
+      "expected": {
+        "canonical_json": "{\"after_pid\":4294967295,\"host\":\"rog\"}",
+        "input_is_map": true,
+        "ok": true,
+        "value": {
+          "after_pid": 4294967295,
+          "host": "rog",
+          "limit": 64
+        }
+      },
+      "id": "after_integer_4294967295",
+      "observed": {
+        "body_bytes": 3,
+        "status": 0,
+        "value": {
+          "after_pid": 4294967295,
+          "host": "rog",
+          "limit": 64
+        }
+      },
+      "passed": true
+    },
+    {
+      "expected": {
+        "canonical_json": "{\"after_pid\":4294967296,\"host\":\"rog\"}",
+        "error": "invalid value: integer `4294967296`, expected u32",
+        "error_stage": "params",
+        "input_is_map": true,
+        "ok": false
+      },
+      "id": "after_integer_4294967296",
+      "observed": {
+        "body_bytes": 49,
+        "error": "invalid value: integer `4294967296`, expected u32",
+        "status": 1
+      },
+      "passed": true
+    },
+    {
+      "expected": {
+        "canonical_json": "{\"after_pid\":-1,\"host\":\"rog\"}",
+        "error": "invalid value: integer `-1`, expected u32",
+        "error_stage": "params",
+        "input_is_map": true,
+        "ok": false
+      },
+      "id": "after_integer_minus1",
+      "observed": {
+        "body_bytes": 41,
+        "error": "invalid value: integer `-1`, expected u32",
+        "status": 1
+      },
+      "passed": true
+    },
+    {
+      "expected": {
+        "canonical_json": "{\"after_pid\":-2147483648,\"host\":\"rog\"}",
+        "error": "invalid value: integer `-2147483648`, expected u32",
+        "error_stage": "params",
+        "input_is_map": true,
+        "ok": false
+      },
+      "id": "after_integer_minus2147483648",
+      "observed": {
+        "body_bytes": 50,
+        "error": "invalid value: integer `-2147483648`, expected u32",
+        "status": 1
+      },
+      "passed": true
+    },
+    {
+      "expected": {
+        "canonical_json": "{\"after_pid\":-9223372036854775808,\"host\":\"rog\"}",
+        "error": "invalid value: integer `-9223372036854775808`, expected u32",
+        "error_stage": "params",
+        "input_is_map": true,
+        "ok": false
+      },
+      "id": "after_integer_minus9223372036854775808",
+      "observed": {
+        "body_bytes": 59,
+        "error": "invalid value: integer `-9223372036854775808`, expected u32",
+        "status": 1
+      },
+      "passed": true
+    },
+    {
+      "expected": {
+        "canonical_json": "{\"after_pid\":18446744073709551615,\"host\":\"rog\"}",
+        "error": "invalid value: integer `18446744073709551615`, expected u32",
+        "error_stage": "params",
+        "input_is_map": true,
+        "ok": false
+      },
+      "id": "after_integer_18446744073709551615",
+      "observed": {
+        "body_bytes": 59,
+        "error": "invalid value: integer `18446744073709551615`, expected u32",
+        "status": 1
+      },
+      "passed": true
+    },
+    {
+      "expected": {
+        "canonical_json": "{\"after_pid\":1.8446744073709552e+19,\"host\":\"rog\"}",
+        "error": "invalid type: floating point `1.8446744073709552e+19`, expected u32",
+        "error_stage": "params",
+        "input_is_map": true,
+        "ok": false
+      },
+      "id": "after_integer_18446744073709551616",
+      "observed": {
+        "body_bytes": 67,
+        "error": "invalid type: floating point `1.8446744073709552e+19`, expected u32",
+        "status": 1
+      },
+      "passed": true
+    },
+    {
+      "expected": {
+        "canonical_json": "{\"host\":\"rog\",\"limit\":0}",
+        "input_is_map": true,
+        "ok": true,
+        "value": {
+          "after_pid": 0,
+          "host": "rog",
+          "limit": 1
+        }
+      },
+      "id": "limit_integer_0",
+      "observed": {
+        "body_bytes": 3,
+        "status": 0,
+        "value": {
+          "after_pid": 0,
+          "host": "rog",
+          "limit": 1
+        }
+      },
+      "passed": true
+    },
+    {
+      "expected": {
+        "canonical_json": "{\"host\":\"rog\",\"limit\":1}",
+        "input_is_map": true,
+        "ok": true,
+        "value": {
+          "after_pid": 0,
+          "host": "rog",
+          "limit": 1
+        }
+      },
+      "id": "limit_integer_1",
+      "observed": {
+        "body_bytes": 3,
+        "status": 0,
+        "value": {
+          "after_pid": 0,
+          "host": "rog",
+          "limit": 1
+        }
+      },
+      "passed": true
+    },
+    {
+      "expected": {
+        "canonical_json": "{\"host\":\"rog\",\"limit\":64}",
+        "input_is_map": true,
+        "ok": true,
+        "value": {
+          "after_pid": 0,
+          "host": "rog",
+          "limit": 64
+        }
+      },
+      "id": "limit_integer_64",
+      "observed": {
+        "body_bytes": 3,
+        "status": 0,
+        "value": {
+          "after_pid": 0,
+          "host": "rog",
+          "limit": 64
+        }
+      },
+      "passed": true
+    },
+    {
+      "expected": {
+        "canonical_json": "{\"host\":\"rog\",\"limit\":127}",
+        "input_is_map": true,
+        "ok": true,
+        "value": {
+          "after_pid": 0,
+          "host": "rog",
+          "limit": 127
+        }
+      },
+      "id": "limit_integer_127",
+      "observed": {
+        "body_bytes": 3,
+        "status": 0,
+        "value": {
+          "after_pid": 0,
+          "host": "rog",
+          "limit": 127
+        }
+      },
+      "passed": true
+    },
+    {
+      "expected": {
+        "canonical_json": "{\"host\":\"rog\",\"limit\":128}",
+        "input_is_map": true,
+        "ok": true,
+        "value": {
+          "after_pid": 0,
+          "host": "rog",
+          "limit": 128
+        }
+      },
+      "id": "limit_integer_128",
+      "observed": {
+        "body_bytes": 3,
+        "status": 0,
+        "value": {
+          "after_pid": 0,
+          "host": "rog",
+          "limit": 128
+        }
+      },
+      "passed": true
+    },
+    {
+      "expected": {
+        "canonical_json": "{\"host\":\"rog\",\"limit\":129}",
+        "input_is_map": true,
+        "ok": true,
+        "value": {
+          "after_pid": 0,
+          "host": "rog",
+          "limit": 128
+        }
+      },
+      "id": "limit_integer_129",
+      "observed": {
+        "body_bytes": 3,
+        "status": 0,
+        "value": {
+          "after_pid": 0,
+          "host": "rog",
+          "limit": 128
+        }
+      },
+      "passed": true
+    },
+    {
+      "expected": {
+        "canonical_json": "{\"host\":\"rog\",\"limit\":255}",
+        "input_is_map": true,
+        "ok": true,
+        "value": {
+          "after_pid": 0,
+          "host": "rog",
+          "limit": 128
+        }
+      },
+      "id": "limit_integer_255",
+      "observed": {
+        "body_bytes": 3,
+        "status": 0,
+        "value": {
+          "after_pid": 0,
+          "host": "rog",
+          "limit": 128
+        }
+      },
+      "passed": true
+    },
+    {
+      "expected": {
+        "canonical_json": "{\"host\":\"rog\",\"limit\":32768}",
+        "input_is_map": true,
+        "ok": true,
+        "value": {
+          "after_pid": 0,
+          "host": "rog",
+          "limit": 128
+        }
+      },
+      "id": "limit_integer_32768",
+      "observed": {
+        "body_bytes": 3,
+        "status": 0,
+        "value": {
+          "after_pid": 0,
+          "host": "rog",
+          "limit": 128
+        }
+      },
+      "passed": true
+    },
+    {
+      "expected": {
+        "canonical_json": "{\"host\":\"rog\",\"limit\":65534}",
+        "input_is_map": true,
+        "ok": true,
+        "value": {
+          "after_pid": 0,
+          "host": "rog",
+          "limit": 128
+        }
+      },
+      "id": "limit_integer_65534",
+      "observed": {
+        "body_bytes": 3,
+        "status": 0,
+        "value": {
+          "after_pid": 0,
+          "host": "rog",
+          "limit": 128
+        }
+      },
+      "passed": true
+    },
+    {
+      "expected": {
+        "canonical_json": "{\"host\":\"rog\",\"limit\":65535}",
+        "input_is_map": true,
+        "ok": true,
+        "value": {
+          "after_pid": 0,
+          "host": "rog",
+          "limit": 128
+        }
+      },
+      "id": "limit_integer_65535",
+      "observed": {
+        "body_bytes": 3,
+        "status": 0,
+        "value": {
+          "after_pid": 0,
+          "host": "rog",
+          "limit": 128
+        }
+      },
+      "passed": true
+    },
+    {
+      "expected": {
+        "canonical_json": "{\"host\":\"rog\",\"limit\":65536}",
+        "error": "invalid value: integer `65536`, expected u16",
+        "error_stage": "params",
+        "input_is_map": true,
+        "ok": false
+      },
+      "id": "limit_integer_65536",
+      "observed": {
+        "body_bytes": 44,
+        "error": "invalid value: integer `65536`, expected u16",
+        "status": 1
+      },
+      "passed": true
+    },
+    {
+      "expected": {
+        "canonical_json": "{\"host\":\"rog\",\"limit\":-1}",
+        "error": "invalid value: integer `-1`, expected u16",
+        "error_stage": "params",
+        "input_is_map": true,
+        "ok": false
+      },
+      "id": "limit_integer_minus1",
+      "observed": {
+        "body_bytes": 41,
+        "error": "invalid value: integer `-1`, expected u16",
+        "status": 1
+      },
+      "passed": true
+    },
+    {
+      "expected": {
+        "canonical_json": "{\"host\":\"rog\",\"limit\":-32768}",
+        "error": "invalid value: integer `-32768`, expected u16",
+        "error_stage": "params",
+        "input_is_map": true,
+        "ok": false
+      },
+      "id": "limit_integer_minus32768",
+      "observed": {
+        "body_bytes": 45,
+        "error": "invalid value: integer `-32768`, expected u16",
+        "status": 1
+      },
+      "passed": true
+    },
+    {
+      "expected": {
+        "canonical_json": "{\"host\":\"rog\",\"limit\":18446744073709551615}",
+        "error": "invalid value: integer `18446744073709551615`, expected u16",
+        "error_stage": "params",
+        "input_is_map": true,
+        "ok": false
+      },
+      "id": "limit_integer_18446744073709551615",
+      "observed": {
+        "body_bytes": 59,
+        "error": "invalid value: integer `18446744073709551615`, expected u16",
+        "status": 1
+      },
+      "passed": true
+    },
+    {
+      "expected": {
+        "canonical_json": "{\"after_pid\":null,\"host\":\"rog\"}",
+        "input_is_map": true,
+        "ok": true,
+        "value": {
+          "after_pid": 0,
+          "host": "rog",
+          "limit": 64
+        }
+      },
+      "id": "after_pid_null",
+      "observed": {
+        "body_bytes": 3,
+        "status": 0,
+        "value": {
+          "after_pid": 0,
+          "host": "rog",
+          "limit": 64
+        }
+      },
+      "passed": true
+    },
+    {
+      "expected": {
+        "canonical_json": "{\"after_pid\":true,\"host\":\"rog\"}",
+        "error": "invalid type: boolean `true`, expected u32",
+        "error_stage": "params",
+        "input_is_map": true,
+        "ok": false
+      },
+      "id": "after_pid_true",
+      "observed": {
+        "body_bytes": 42,
+        "error": "invalid type: boolean `true`, expected u32",
+        "status": 1
+      },
+      "passed": true
+    },
+    {
+      "expected": {
+        "canonical_json": "{\"after_pid\":false,\"host\":\"rog\"}",
+        "error": "invalid type: boolean `false`, expected u32",
+        "error_stage": "params",
+        "input_is_map": true,
+        "ok": false
+      },
+      "id": "after_pid_false",
+      "observed": {
+        "body_bytes": 43,
+        "error": "invalid type: boolean `false`, expected u32",
+        "status": 1
+      },
+      "passed": true
+    },
+    {
+      "expected": {
+        "canonical_json": "{\"after_pid\":\"1\",\"host\":\"rog\"}",
+        "error": "invalid type: string \"1\", expected u32",
+        "error_stage": "params",
+        "input_is_map": true,
+        "ok": false
+      },
+      "id": "after_pid_numeric_string",
+      "observed": {
+        "body_bytes": 38,
+        "error": "invalid type: string \"1\", expected u32",
+        "status": 1
+      },
+      "passed": true
+    },
+    {
+      "expected": {
+        "canonical_json": "{\"after_pid\":\"\",\"host\":\"rog\"}",
+        "error": "invalid type: string \"\", expected u32",
+        "error_stage": "params",
+        "input_is_map": true,
+        "ok": false
+      },
+      "id": "after_pid_empty_string",
+      "observed": {
+        "body_bytes": 37,
+        "error": "invalid type: string \"\", expected u32",
+        "status": 1
+      },
+      "passed": true
+    },
+    {
+      "expected": {
+        "canonical_json": "{\"after_pid\":[],\"host\":\"rog\"}",
+        "error": "invalid type: sequence, expected u32",
+        "error_stage": "params",
+        "input_is_map": true,
+        "ok": false
+      },
+      "id": "after_pid_array",
+      "observed": {
+        "body_bytes": 36,
+        "error": "invalid type: sequence, expected u32",
+        "status": 1
+      },
+      "passed": true
+    },
+    {
+      "expected": {
+        "canonical_json": "{\"after_pid\":{},\"host\":\"rog\"}",
+        "error": "invalid type: map, expected u32",
+        "error_stage": "params",
+        "input_is_map": true,
+        "ok": false
+      },
+      "id": "after_pid_object",
+      "observed": {
+        "body_bytes": 31,
+        "error": "invalid type: map, expected u32",
+        "status": 1
+      },
+      "passed": true
+    },
+    {
+      "expected": {
+        "canonical_json": "{\"after_pid\":0.0,\"host\":\"rog\"}",
+        "error": "invalid type: floating point `0.0`, expected u32",
+        "error_stage": "params",
+        "input_is_map": true,
+        "ok": false
+      },
+      "id": "after_pid_number_0p0",
+      "observed": {
+        "body_bytes": 48,
+        "error": "invalid type: floating point `0.0`, expected u32",
+        "status": 1
+      },
+      "passed": true
+    },
+    {
+      "expected": {
+        "canonical_json": "{\"after_pid\":1.0,\"host\":\"rog\"}",
+        "error": "invalid type: floating point `1.0`, expected u32",
+        "error_stage": "params",
+        "input_is_map": true,
+        "ok": false
+      },
+      "id": "after_pid_number_1p0",
+      "observed": {
+        "body_bytes": 48,
+        "error": "invalid type: floating point `1.0`, expected u32",
+        "status": 1
+      },
+      "passed": true
+    },
+    {
+      "expected": {
+        "canonical_json": "{\"after_pid\":1.5,\"host\":\"rog\"}",
+        "error": "invalid type: floating point `1.5`, expected u32",
+        "error_stage": "params",
+        "input_is_map": true,
+        "ok": false
+      },
+      "id": "after_pid_number_1p5",
+      "observed": {
+        "body_bytes": 48,
+        "error": "invalid type: floating point `1.5`, expected u32",
+        "status": 1
+      },
+      "passed": true
+    },
+    {
+      "expected": {
+        "canonical_json": "{\"after_pid\":-0.0,\"host\":\"rog\"}",
+        "error": "invalid type: floating point `-0.0`, expected u32",
+        "error_stage": "params",
+        "input_is_map": true,
+        "ok": false
+      },
+      "id": "after_pid_number_minus0",
+      "observed": {
+        "body_bytes": 49,
+        "error": "invalid type: floating point `-0.0`, expected u32",
+        "status": 1
+      },
+      "passed": true
+    },
+    {
+      "expected": {
+        "canonical_json": "{\"after_pid\":-0.0,\"host\":\"rog\"}",
+        "error": "invalid type: floating point `-0.0`, expected u32",
+        "error_stage": "params",
+        "input_is_map": true,
+        "ok": false
+      },
+      "id": "after_pid_number_minus0p0",
+      "observed": {
+        "body_bytes": 49,
+        "error": "invalid type: floating point `-0.0`, expected u32",
+        "status": 1
+      },
+      "passed": true
+    },
+    {
+      "expected": {
+        "canonical_json": "{\"after_pid\":1.0,\"host\":\"rog\"}",
+        "error": "invalid type: floating point `1.0`, expected u32",
+        "error_stage": "params",
+        "input_is_map": true,
+        "ok": false
+      },
+      "id": "after_pid_number_1e0",
+      "observed": {
+        "body_bytes": 48,
+        "error": "invalid type: floating point `1.0`, expected u32",
+        "status": 1
+      },
+      "passed": true
+    },
+    {
+      "expected": {
+        "canonical_json": "{\"after_pid\":0.1,\"host\":\"rog\"}",
+        "error": "invalid type: floating point `0.1`, expected u32",
+        "error_stage": "params",
+        "input_is_map": true,
+        "ok": false
+      },
+      "id": "after_pid_number_1eminus1",
+      "observed": {
+        "body_bytes": 48,
+        "error": "invalid type: floating point `0.1`, expected u32",
+        "status": 1
+      },
+      "passed": true
+    },
+    {
+      "expected": {
+        "canonical_json": "{\"after_pid\":1e+20,\"host\":\"rog\"}",
+        "error": "invalid type: floating point `1e+20`, expected u32",
+        "error_stage": "params",
+        "input_is_map": true,
+        "ok": false
+      },
+      "id": "after_pid_number_1e20",
+      "observed": {
+        "body_bytes": 50,
+        "error": "invalid type: floating point `1e+20`, expected u32",
+        "status": 1
+      },
+      "passed": true
+    },
+    {
+      "expected": {
+        "canonical_json": "{\"after_pid\":1e-300,\"host\":\"rog\"}",
+        "error": "invalid type: floating point `1e-300`, expected u32",
+        "error_stage": "params",
+        "input_is_map": true,
+        "ok": false
+      },
+      "id": "after_pid_number_1eminus300",
+      "observed": {
+        "body_bytes": 51,
+        "error": "invalid type: floating point `1e-300`, expected u32",
+        "status": 1
+      },
+      "passed": true
+    },
+    {
+      "expected": {
+        "canonical_json": "{\"after_pid\":1.8446744073709552e+19,\"host\":\"rog\"}",
+        "error": "invalid type: floating point `1.8446744073709552e+19`, expected u32",
+        "error_stage": "params",
+        "input_is_map": true,
+        "ok": false
+      },
+      "id": "after_pid_number_18446744073709551616",
+      "observed": {
+        "body_bytes": 67,
+        "error": "invalid type: floating point `1.8446744073709552e+19`, expected u32",
+        "status": 1
+      },
+      "passed": true
+    },
+    {
+      "expected": {
+        "canonical_json": "{\"after_pid\":4294967295.0,\"host\":\"rog\"}",
+        "error": "invalid type: floating point `4294967295.0`, expected u32",
+        "error_stage": "params",
+        "input_is_map": true,
+        "ok": false
+      },
+      "id": "after_pid_number_4294967295p0",
+      "observed": {
+        "body_bytes": 57,
+        "error": "invalid type: floating point `4294967295.0`, expected u32",
+        "status": 1
+      },
+      "passed": true
+    },
+    {
+      "expected": {
+        "canonical_json": "{\"after_pid\":65535.0,\"host\":\"rog\"}",
+        "error": "invalid type: floating point `65535.0`, expected u32",
+        "error_stage": "params",
+        "input_is_map": true,
+        "ok": false
+      },
+      "id": "after_pid_number_65535p0",
+      "observed": {
+        "body_bytes": 52,
+        "error": "invalid type: floating point `65535.0`, expected u32",
+        "status": 1
+      },
+      "passed": true
+    },
+    {
+      "expected": {
+        "canonical_json": "{\"host\":\"rog\",\"limit\":null}",
+        "input_is_map": true,
+        "ok": true,
+        "value": {
+          "after_pid": 0,
+          "host": "rog",
+          "limit": 64
+        }
+      },
+      "id": "limit_null",
+      "observed": {
+        "body_bytes": 3,
+        "status": 0,
+        "value": {
+          "after_pid": 0,
+          "host": "rog",
+          "limit": 64
+        }
+      },
+      "passed": true
+    },
+    {
+      "expected": {
+        "canonical_json": "{\"host\":\"rog\",\"limit\":true}",
+        "error": "invalid type: boolean `true`, expected u16",
+        "error_stage": "params",
+        "input_is_map": true,
+        "ok": false
+      },
+      "id": "limit_true",
+      "observed": {
+        "body_bytes": 42,
+        "error": "invalid type: boolean `true`, expected u16",
+        "status": 1
+      },
+      "passed": true
+    },
+    {
+      "expected": {
+        "canonical_json": "{\"host\":\"rog\",\"limit\":false}",
+        "error": "invalid type: boolean `false`, expected u16",
+        "error_stage": "params",
+        "input_is_map": true,
+        "ok": false
+      },
+      "id": "limit_false",
+      "observed": {
+        "body_bytes": 43,
+        "error": "invalid type: boolean `false`, expected u16",
+        "status": 1
+      },
+      "passed": true
+    },
+    {
+      "expected": {
+        "canonical_json": "{\"host\":\"rog\",\"limit\":\"1\"}",
+        "error": "invalid type: string \"1\", expected u16",
+        "error_stage": "params",
+        "input_is_map": true,
+        "ok": false
+      },
+      "id": "limit_numeric_string",
+      "observed": {
+        "body_bytes": 38,
+        "error": "invalid type: string \"1\", expected u16",
+        "status": 1
+      },
+      "passed": true
+    },
+    {
+      "expected": {
+        "canonical_json": "{\"host\":\"rog\",\"limit\":\"\"}",
+        "error": "invalid type: string \"\", expected u16",
+        "error_stage": "params",
+        "input_is_map": true,
+        "ok": false
+      },
+      "id": "limit_empty_string",
+      "observed": {
+        "body_bytes": 37,
+        "error": "invalid type: string \"\", expected u16",
+        "status": 1
+      },
+      "passed": true
+    },
+    {
+      "expected": {
+        "canonical_json": "{\"host\":\"rog\",\"limit\":[]}",
+        "error": "invalid type: sequence, expected u16",
+        "error_stage": "params",
+        "input_is_map": true,
+        "ok": false
+      },
+      "id": "limit_array",
+      "observed": {
+        "body_bytes": 36,
+        "error": "invalid type: sequence, expected u16",
+        "status": 1
+      },
+      "passed": true
+    },
+    {
+      "expected": {
+        "canonical_json": "{\"host\":\"rog\",\"limit\":{}}",
+        "error": "invalid type: map, expected u16",
+        "error_stage": "params",
+        "input_is_map": true,
+        "ok": false
+      },
+      "id": "limit_object",
+      "observed": {
+        "body_bytes": 31,
+        "error": "invalid type: map, expected u16",
+        "status": 1
+      },
+      "passed": true
+    },
+    {
+      "expected": {
+        "canonical_json": "{\"host\":\"rog\",\"limit\":0.0}",
+        "error": "invalid type: floating point `0.0`, expected u16",
+        "error_stage": "params",
+        "input_is_map": true,
+        "ok": false
+      },
+      "id": "limit_number_0p0",
+      "observed": {
+        "body_bytes": 48,
+        "error": "invalid type: floating point `0.0`, expected u16",
+        "status": 1
+      },
+      "passed": true
+    },
+    {
+      "expected": {
+        "canonical_json": "{\"host\":\"rog\",\"limit\":1.0}",
+        "error": "invalid type: floating point `1.0`, expected u16",
+        "error_stage": "params",
+        "input_is_map": true,
+        "ok": false
+      },
+      "id": "limit_number_1p0",
+      "observed": {
+        "body_bytes": 48,
+        "error": "invalid type: floating point `1.0`, expected u16",
+        "status": 1
+      },
+      "passed": true
+    },
+    {
+      "expected": {
+        "canonical_json": "{\"host\":\"rog\",\"limit\":1.5}",
+        "error": "invalid type: floating point `1.5`, expected u16",
+        "error_stage": "params",
+        "input_is_map": true,
+        "ok": false
+      },
+      "id": "limit_number_1p5",
+      "observed": {
+        "body_bytes": 48,
+        "error": "invalid type: floating point `1.5`, expected u16",
+        "status": 1
+      },
+      "passed": true
+    },
+    {
+      "expected": {
+        "canonical_json": "{\"host\":\"rog\",\"limit\":-0.0}",
+        "error": "invalid type: floating point `-0.0`, expected u16",
+        "error_stage": "params",
+        "input_is_map": true,
+        "ok": false
+      },
+      "id": "limit_number_minus0",
+      "observed": {
+        "body_bytes": 49,
+        "error": "invalid type: floating point `-0.0`, expected u16",
+        "status": 1
+      },
+      "passed": true
+    },
+    {
+      "expected": {
+        "canonical_json": "{\"host\":\"rog\",\"limit\":-0.0}",
+        "error": "invalid type: floating point `-0.0`, expected u16",
+        "error_stage": "params",
+        "input_is_map": true,
+        "ok": false
+      },
+      "id": "limit_number_minus0p0",
+      "observed": {
+        "body_bytes": 49,
+        "error": "invalid type: floating point `-0.0`, expected u16",
+        "status": 1
+      },
+      "passed": true
+    },
+    {
+      "expected": {
+        "canonical_json": "{\"host\":\"rog\",\"limit\":1.0}",
+        "error": "invalid type: floating point `1.0`, expected u16",
+        "error_stage": "params",
+        "input_is_map": true,
+        "ok": false
+      },
+      "id": "limit_number_1e0",
+      "observed": {
+        "body_bytes": 48,
+        "error": "invalid type: floating point `1.0`, expected u16",
+        "status": 1
+      },
+      "passed": true
+    },
+    {
+      "expected": {
+        "canonical_json": "{\"host\":\"rog\",\"limit\":0.1}",
+        "error": "invalid type: floating point `0.1`, expected u16",
+        "error_stage": "params",
+        "input_is_map": true,
+        "ok": false
+      },
+      "id": "limit_number_1eminus1",
+      "observed": {
+        "body_bytes": 48,
+        "error": "invalid type: floating point `0.1`, expected u16",
+        "status": 1
+      },
+      "passed": true
+    },
+    {
+      "expected": {
+        "canonical_json": "{\"host\":\"rog\",\"limit\":1e+20}",
+        "error": "invalid type: floating point `1e+20`, expected u16",
+        "error_stage": "params",
+        "input_is_map": true,
+        "ok": false
+      },
+      "id": "limit_number_1e20",
+      "observed": {
+        "body_bytes": 50,
+        "error": "invalid type: floating point `1e+20`, expected u16",
+        "status": 1
+      },
+      "passed": true
+    },
+    {
+      "expected": {
+        "canonical_json": "{\"host\":\"rog\",\"limit\":1e-300}",
+        "error": "invalid type: floating point `1e-300`, expected u16",
+        "error_stage": "params",
+        "input_is_map": true,
+        "ok": false
+      },
+      "id": "limit_number_1eminus300",
+      "observed": {
+        "body_bytes": 51,
+        "error": "invalid type: floating point `1e-300`, expected u16",
+        "status": 1
+      },
+      "passed": true
+    },
+    {
+      "expected": {
+        "canonical_json": "{\"host\":\"rog\",\"limit\":1.8446744073709552e+19}",
+        "error": "invalid type: floating point `1.8446744073709552e+19`, expected u16",
+        "error_stage": "params",
+        "input_is_map": true,
+        "ok": false
+      },
+      "id": "limit_number_18446744073709551616",
+      "observed": {
+        "body_bytes": 67,
+        "error": "invalid type: floating point `1.8446744073709552e+19`, expected u16",
+        "status": 1
+      },
+      "passed": true
+    },
+    {
+      "expected": {
+        "canonical_json": "{\"host\":\"rog\",\"limit\":4294967295.0}",
+        "error": "invalid type: floating point `4294967295.0`, expected u16",
+        "error_stage": "params",
+        "input_is_map": true,
+        "ok": false
+      },
+      "id": "limit_number_4294967295p0",
+      "observed": {
+        "body_bytes": 57,
+        "error": "invalid type: floating point `4294967295.0`, expected u16",
+        "status": 1
+      },
+      "passed": true
+    },
+    {
+      "expected": {
+        "canonical_json": "{\"host\":\"rog\",\"limit\":65535.0}",
+        "error": "invalid type: floating point `65535.0`, expected u16",
+        "error_stage": "params",
+        "input_is_map": true,
+        "ok": false
+      },
+      "id": "limit_number_65535p0",
+      "observed": {
+        "body_bytes": 52,
+        "error": "invalid type: floating point `65535.0`, expected u16",
+        "status": 1
+      },
+      "passed": true
+    },
+    {
+      "expected": {
+        "canonical_json": "{\"after_pid\":null,\"host\":\"rog\",\"limit\":null}",
+        "input_is_map": true,
+        "ok": true,
+        "value": {
+          "after_pid": 0,
+          "host": "rog",
+          "limit": 64
+        }
+      },
+      "id": "both_null",
+      "observed": {
+        "body_bytes": 3,
+        "status": 0,
+        "value": {
+          "after_pid": 0,
+          "host": "rog",
+          "limit": 64
+        }
+      },
+      "passed": true
+    },
+    {
+      "expected": {
+        "canonical_json": "{\"after_pid\":4294967295,\"host\":\"rog\",\"limit\":65535}",
+        "input_is_map": true,
+        "ok": true,
+        "value": {
+          "after_pid": 4294967295,
+          "host": "rog",
+          "limit": 128
+        }
+      },
+      "id": "maximum_fields",
+      "observed": {
+        "body_bytes": 3,
+        "status": 0,
+        "value": {
+          "after_pid": 4294967295,
+          "host": "rog",
+          "limit": 128
+        }
+      },
+      "passed": true
+    },
+    {
+      "expected": {
+        "canonical_json": "{\"\":1,\"host\":\"rog\"}",
+        "error": "unknown field ``, expected one of `host`, `after_pid`, `limit`",
+        "error_stage": "params",
+        "input_is_map": true,
+        "ok": false
+      },
+      "id": "unknown_key_83",
+      "observed": {
+        "body_bytes": 62,
+        "error": "unknown field ``, expected one of `host`, `after_pid`, `limit`",
+        "status": 1
+      },
+      "passed": true
+    },
+    {
+      "expected": {
+        "canonical_json": "{\"host\":\"rog\",\"x\":1}",
+        "error": "unknown field `x`, expected one of `host`, `after_pid`, `limit`",
+        "error_stage": "params",
+        "input_is_map": true,
+        "ok": false
+      },
+      "id": "unknown_key_84",
+      "observed": {
+        "body_bytes": 63,
+        "error": "unknown field `x`, expected one of `host`, `after_pid`, `limit`",
+        "status": 1
+      },
+      "passed": true
+    },
+    {
+      "expected": {
+        "canonical_json": "{\"Host\":1,\"host\":\"rog\"}",
+        "error": "unknown field `Host`, expected one of `host`, `after_pid`, `limit`",
+        "error_stage": "params",
+        "input_is_map": true,
+        "ok": false
+      },
+      "id": "unknown_key_85",
+      "observed": {
+        "body_bytes": 66,
+        "error": "unknown field `Host`, expected one of `host`, `after_pid`, `limit`",
+        "status": 1
+      },
+      "passed": true
+    },
+    {
+      "expected": {
+        "canonical_json": "{\"host\":\"rog\",\"h\u043est\":1}",
+        "error": "unknown field `h\u043est`, expected one of `host`, `after_pid`, `limit`",
+        "error_stage": "params",
+        "input_is_map": true,
+        "ok": false
+      },
+      "id": "unknown_key_86",
+      "observed": {
+        "body_bytes": 67,
+        "error": "unknown field `h\u043est`, expected one of `host`, `after_pid`, `limit`",
+        "status": 1
+      },
+      "passed": true
+    },
+    {
+      "expected": {
+        "canonical_json": "{\"host\":\"rog\",\"\u4e3b\u673a\":1}",
+        "error": "unknown field `\u4e3b\u673a`, expected one of `host`, `after_pid`, `limit`",
+        "error_stage": "params",
+        "input_is_map": true,
+        "ok": false
+      },
+      "id": "unknown_key_87",
+      "observed": {
+        "body_bytes": 68,
+        "error": "unknown field `\u4e3b\u673a`, expected one of `host`, `after_pid`, `limit`",
+        "status": 1
+      },
+      "passed": true
+    },
+    {
+      "expected": {
+        "canonical_json": "{\"\\u0000\":1,\"host\":\"rog\"}",
+        "error": "unknown field `\u0000`, expected one of `host`, `after_pid`, `limit`",
+        "error_stage": "params",
+        "input_is_map": true,
+        "ok": false
+      },
+      "id": "unknown_key_88",
+      "observed": {
+        "body_bytes": 63,
+        "error": "unknown field `\u0000`, expected one of `host`, `after_pid`, `limit`",
+        "status": 1
+      },
+      "passed": true
+    },
+    {
+      "expected": {
+        "canonical_json": "{\"a\\\"b\":1,\"host\":\"rog\"}",
+        "error": "unknown field `a\"b`, expected one of `host`, `after_pid`, `limit`",
+        "error_stage": "params",
+        "input_is_map": true,
+        "ok": false
+      },
+      "id": "unknown_key_89",
+      "observed": {
+        "body_bytes": 65,
+        "error": "unknown field `a\"b`, expected one of `host`, `after_pid`, `limit`",
+        "status": 1
+      },
+      "passed": true
+    },
+    {
+      "expected": {
+        "canonical_json": "{\"a`b\":1,\"host\":\"rog\"}",
+        "error": "unknown field `a`b`, expected one of `host`, `after_pid`, `limit`",
+        "error_stage": "params",
+        "input_is_map": true,
+        "ok": false
+      },
+      "id": "unknown_key_90",
+      "observed": {
+        "body_bytes": 65,
+        "error": "unknown field `a`b`, expected one of `host`, `after_pid`, `limit`",
+        "status": 1
+      },
+      "passed": true
+    },
+    {
+      "expected": {
+        "canonical_json": "{\"after_pid_extra\":1,\"host\":\"rog\"}",
+        "error": "unknown field `after_pid_extra`, expected one of `host`, `after_pid`, `limit`",
+        "error_stage": "params",
+        "input_is_map": true,
+        "ok": false
+      },
+      "id": "unknown_key_91",
+      "observed": {
+        "body_bytes": 77,
+        "error": "unknown field `after_pid_extra`, expected one of `host`, `after_pid`, `limit`",
+        "status": 1
+      },
+      "passed": true
+    },
+    {
+      "expected": {
+        "canonical_json": "{\"host\":\"rog\",\"limit_extra\":1}",
+        "error": "unknown field `limit_extra`, expected one of `host`, `after_pid`, `limit`",
+        "error_stage": "params",
+        "input_is_map": true,
+        "ok": false
+      },
+      "id": "unknown_key_92",
+      "observed": {
+        "body_bytes": 73,
+        "error": "unknown field `limit_extra`, expected one of `host`, `after_pid`, `limit`",
+        "status": 1
+      },
+      "passed": true
+    },
+    {
+      "expected": {
+        "canonical_json": "{\"a\":1,\"host\":null}",
+        "error": "unknown field `a`, expected one of `host`, `after_pid`, `limit`",
+        "error_stage": "params",
+        "input_is_map": true,
+        "ok": false
+      },
+      "id": "unknown_order_before_host",
+      "observed": {
+        "body_bytes": 63,
+        "error": "unknown field `a`, expected one of `host`, `after_pid`, `limit`",
+        "status": 1
+      },
+      "passed": true
+    },
+    {
+      "expected": {
+        "canonical_json": "{\"after_pid\":true,\"host\":null}",
+        "error": "invalid type: boolean `true`, expected u32",
+        "error_stage": "params",
+        "input_is_map": true,
+        "ok": false
+      },
+      "id": "known_error_before_host",
+      "observed": {
+        "body_bytes": 42,
+        "error": "invalid type: boolean `true`, expected u32",
+        "status": 1
+      },
+      "passed": true
+    },
+    {
+      "expected": {
+        "canonical_json": "{\"after_pid\":true}",
+        "error": "invalid type: boolean `true`, expected u32",
+        "error_stage": "params",
+        "input_is_map": true,
+        "ok": false
+      },
+      "id": "missing_host_after_bad_after",
+      "observed": {
+        "body_bytes": 42,
+        "error": "invalid type: boolean `true`, expected u32",
+        "status": 1
+      },
+      "passed": true
+    },
+    {
+      "expected": {
+        "canonical_json": "{\"x\":1}",
+        "error": "unknown field `x`, expected one of `host`, `after_pid`, `limit`",
+        "error_stage": "params",
+        "input_is_map": true,
+        "ok": false
+      },
+      "id": "missing_host_after_unknown",
+      "observed": {
+        "body_bytes": 63,
+        "error": "unknown field `x`, expected one of `host`, `after_pid`, `limit`",
+        "status": 1
+      },
+      "passed": true
+    },
+    {
+      "expected": {
+        "canonical_json": "{\"host\":null,\"z\":1}",
+        "error": "invalid type: null, expected a string",
+        "error_stage": "params",
+        "input_is_map": true,
+        "ok": false
+      },
+      "id": "unknown_after_host_type_error",
+      "observed": {
+        "body_bytes": 37,
+        "error": "invalid type: null, expected a string",
+        "status": 1
+      },
+      "passed": true
+    },
+    {
+      "expected": {
+        "canonical_json": "{\"a\":0,\"host\":\"rog\",\"limit\":false}",
+        "error": "unknown field `a`, expected one of `host`, `after_pid`, `limit`",
+        "error_stage": "params",
+        "input_is_map": true,
+        "ok": false
+      },
+      "id": "unknown_before_known_bad_limit",
+      "observed": {
+        "body_bytes": 63,
+        "error": "unknown field `a`, expected one of `host`, `after_pid`, `limit`",
+        "status": 1
+      },
+      "passed": true
+    },
+    {
+      "expected": {
+        "canonical_json": "{\"after_pid\":9,\"host\":\"rog\",\"limit\":2}",
+        "input_is_map": true,
+        "ok": true,
+        "value": {
+          "after_pid": 9,
+          "host": "rog",
+          "limit": 2
+        }
+      },
+      "id": "escaped_known_keys",
+      "observed": {
+        "body_bytes": 3,
+        "status": 0,
+        "value": {
+          "after_pid": 9,
+          "host": "rog",
+          "limit": 2
+        }
+      },
+      "passed": true
+    },
+    {
+      "expected": {
+        "canonical_json": "{\"host\":\"rog\"}",
+        "input_is_map": true,
+        "ok": true,
+        "value": {
+          "after_pid": 0,
+          "host": "rog",
+          "limit": 64
+        }
+      },
+      "id": "escaped_host_value",
+      "observed": {
+        "body_bytes": 3,
+        "status": 0,
+        "value": {
+          "after_pid": 0,
+          "host": "rog",
+          "limit": 64
+        }
+      },
+      "passed": true
+    },
+    {
+      "expected": {
+        "canonical_json": "{\"host\":\"\ud83d\ude42\"}",
+        "input_is_map": true,
+        "ok": true,
+        "value": {
+          "after_pid": 0,
+          "host": "\ud83d\ude42",
+          "limit": 64
+        }
+      },
+      "id": "escaped_supplementary_host",
+      "observed": {
+        "body_bytes": 4,
+        "status": 0,
+        "value": {
+          "after_pid": 0,
+          "host": "\ud83d\ude42",
+          "limit": 64
+        }
+      },
+      "passed": true
+    },
+    {
+      "expected": {
+        "canonical_json": "{\"host\":\"last\"}",
+        "input_is_map": true,
+        "ok": true,
+        "value": {
+          "after_pid": 0,
+          "host": "last",
+          "limit": 64
+        }
+      },
+      "id": "duplicate_host_last_wins",
+      "observed": {
+        "body_bytes": 4,
+        "status": 0,
+        "value": {
+          "after_pid": 0,
+          "host": "last",
+          "limit": 64
+        }
+      },
+      "passed": true
+    },
+    {
+      "expected": {
+        "canonical_json": "{\"host\":null}",
+        "error": "invalid type: null, expected a string",
+        "error_stage": "params",
+        "input_is_map": true,
+        "ok": false
+      },
+      "id": "duplicate_host_last_invalid",
+      "observed": {
+        "body_bytes": 37,
+        "error": "invalid type: null, expected a string",
+        "status": 1
+      },
+      "passed": true
+    },
+    {
+      "expected": {
+        "canonical_json": "{\"host\":\"rog\"}",
+        "input_is_map": true,
+        "ok": true,
+        "value": {
+          "after_pid": 0,
+          "host": "rog",
+          "limit": 64
+        }
+      },
+      "id": "duplicate_host_first_invalid",
+      "observed": {
+        "body_bytes": 3,
+        "status": 0,
+        "value": {
+          "after_pid": 0,
+          "host": "rog",
+          "limit": 64
+        }
+      },
+      "passed": true
+    },
+    {
+      "expected": {
+        "canonical_json": "{\"host\":\"last\"}",
+        "input_is_map": true,
+        "ok": true,
+        "value": {
+          "after_pid": 0,
+          "host": "last",
+          "limit": 64
+        }
+      },
+      "id": "duplicate_decoded_host",
+      "observed": {
+        "body_bytes": 4,
+        "status": 0,
+        "value": {
+          "after_pid": 0,
+          "host": "last",
+          "limit": 64
+        }
+      },
+      "passed": true
+    },
+    {
+      "expected": {
+        "canonical_json": "{\"after_pid\":null,\"host\":\"rog\"}",
+        "input_is_map": true,
+        "ok": true,
+        "value": {
+          "after_pid": 0,
+          "host": "rog",
+          "limit": 64
+        }
+      },
+      "id": "duplicate_after_last_null",
+      "observed": {
+        "body_bytes": 3,
+        "status": 0,
+        "value": {
+          "after_pid": 0,
+          "host": "rog",
+          "limit": 64
+        }
+      },
+      "passed": true
+    },
+    {
+      "expected": {
+        "canonical_json": "{\"after_pid\":5,\"host\":\"rog\"}",
+        "input_is_map": true,
+        "ok": true,
+        "value": {
+          "after_pid": 5,
+          "host": "rog",
+          "limit": 64
+        }
+      },
+      "id": "duplicate_after_last_valid",
+      "observed": {
+        "body_bytes": 3,
+        "status": 0,
+        "value": {
+          "after_pid": 5,
+          "host": "rog",
+          "limit": 64
+        }
+      },
+      "passed": true
+    },
+    {
+      "expected": {
+        "canonical_json": "{\"host\":\"rog\",\"limit\":false}",
+        "error": "invalid type: boolean `false`, expected u16",
+        "error_stage": "params",
+        "input_is_map": true,
+        "ok": false
+      },
+      "id": "duplicate_limit_last_invalid",
+      "observed": {
+        "body_bytes": 43,
+        "error": "invalid type: boolean `false`, expected u16",
+        "status": 1
+      },
+      "passed": true
+    },
+    {
+      "expected": {
+        "canonical_json": "{\"host\":\"rog\",\"x\":2}",
+        "error": "unknown field `x`, expected one of `host`, `after_pid`, `limit`",
+        "error_stage": "params",
+        "input_is_map": true,
+        "ok": false
+      },
+      "id": "duplicate_unknown_key",
+      "observed": {
+        "body_bytes": 63,
+        "error": "unknown field `x`, expected one of `host`, `after_pid`, `limit`",
+        "status": 1
+      },
+      "passed": true
+    }
+  ],
+  "exact_capacity_and_growth_per_matching_case": true,
+  "exact_original_oracle_observations_bound": true,
+  "failure_count": 0,
+  "image_sha256": "372dc1a7e73fa837de8bc4df09540e504c9aac4ae644638e86d8e4cc44683713",
+  "input_output_workspace_guards": true,
+  "oracle_raw_output_sha256": "5c00b973c46ccdb8d1bc8358e78f4dda1e2c3773c3cd6a316109c7c74743afc9",
+  "oracle_receipt_sha256": "59b58aa3d6f7438024d6138d6e5f32c1dc0a0c214add034314b69554d10dc7d5",
+  "public_registered": false,
+  "qualification_inputs_rechecked": true,
+  "runtime_python_required": false,
+  "runtime_rust_required": false,
+  "schema": "hepta.runtime.host-processes-params.qualification.v1",
+  "source_sha256": "6b37c0511a7b5e0961cc880c225f2396df922df3aac087f83a329296283c893f",
+  "status": "PASS_NATIVE_CANONICAL_MAP_PARAMS",
+  "whole_original_parser_inverse_exact": true
+}

@@ -1,0 +1,122 @@
+{
+  "binary": {
+    "path": "/home/qian-qi/HeptaRuntimeTasks/hia-native-continuation-029db-desktop-20261204/config-native-jobs-oracle-v1/target/debug/hia-config-native-jobs-oracle",
+    "sha256": "4ae5eda3e36167853c0b72e3555899075a4fab809f523d8b449e57b3887b8de9"
+  },
+  "captured_inputs_rechecked": true,
+  "cases": 1406,
+  "host": "desktop",
+  "input": {
+    "bytes": 1060702,
+    "sha256": "6c235a4809c676c46be5d4ce8ba7592da2e2a268e37dfa04863608b1cb9b6698"
+  },
+  "native_hia_qualified": false,
+  "output": {
+    "bytes": 1753865,
+    "sha256": "c6891a970499063f8352988ae35498816da5aa9e78d0068d79684e4be9fb01c8"
+  },
+  "schema": "hepta.runtime.native-jobs-config.original-execution.v1",
+  "source_files": {
+    "Cargo.lock": {
+      "bytes": 90202,
+      "sha256": "b868d2529f17dfb78ba390e078eb281a98d9850e4eaa12245739fec43ec97823"
+    },
+    "authoring/config_native_jobs/oracle/CORPUS.json": {
+      "bytes": 2702,
+      "sha256": "fd2692ccabc4244e20d312b9f94297ac6b72f9cdcb79e22d305621bc6f593a36"
+    },
+    "authoring/config_native_jobs/oracle/Cargo.lock": {
+      "bytes": 2890,
+      "sha256": "499612dbc67c6d8165ec7ccab257b1dd2b68f0a42c2a79720c307a21d0902695"
+    },
+    "authoring/config_native_jobs/oracle/Cargo.toml": {
+      "bytes": 353,
+      "sha256": "fd86ac7ea6ba5726679ab53c69d1809a463a57894d51c7e0c82933878ded9594"
+    },
+    "authoring/config_native_jobs/oracle/SOURCE.json": {
+      "bytes": 2692,
+      "sha256": "59b6244d7df07d94bdfd35f029600ea7ba2896643d018d271a436eaafbfdd067"
+    },
+    "authoring/config_native_jobs/oracle/corpus.jsonl": {
+      "bytes": 1060702,
+      "sha256": "6c235a4809c676c46be5d4ce8ba7592da2e2a268e37dfa04863608b1cb9b6698"
+    },
+    "authoring/config_native_jobs/oracle/main.rs": {
+      "bytes": 13089,
+      "sha256": "f6d63f6230d5483dd8dcc59e76f29d4e387a8e0b04283d354643d9960260577a"
+    },
+    "authoring/config_native_jobs/oracle/original_config.rs": {
+      "bytes": 29552,
+      "sha256": "229b014811d8f79fdcf6b51da405db460a291af487cdb790827f2ba2dd2481bc"
+    },
+    "authoring/config_native_jobs/prepare_oracle.py": {
+      "bytes": 32360,
+      "sha256": "1a1e13b2f9d0ed0449fc0354a35cfaad3cc7b45ed1f038118f20f7c0ae40d183"
+    },
+    "authoring/host_processes_config/oracle/Cargo.lock": {
+      "bytes": 2893,
+      "sha256": "ed5f61fa46aee16713a87d356f0ff844ef07b7627fe959a625395048408ec4e8"
+    },
+    "authoring/host_processes_config/oracle/Cargo.toml": {
+      "bytes": 359,
+      "sha256": "8ba2f002018c5175fbc8066ddcb1ee5fa586e85a266febda1f3b6668f7124d7e"
+    },
+    "src/mcp/runtime/config.rs": {
+      "bytes": 29552,
+      "sha256": "229b014811d8f79fdcf6b51da405db460a291af487cdb790827f2ba2dd2481bc"
+    }
+  },
+  "status": "PASS",
+  "steps": [
+    {
+      "argv": [
+        "/home/qian-qi/.cargo/bin/rustc",
+        "+1.95.0",
+        "--version",
+        "--verbose"
+      ],
+      "elapsed_seconds": 0.03442331706173718,
+      "exit_code": 0,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_sha256": "4fdff2578428e9c5c08ddd7a0d3079c1a106b1cdaa46e73e46f7cd32b0fb9cad",
+      "step": 0,
+      "timed_out": false
+    },
+    {
+      "argv": [
+        "/usr/bin/python3",
+        "-B",
+        "/home/qian-qi/HeptaRuntimeTasks/hia-native-continuation-029db-desktop-20261204/config-native-jobs-oracle-v1/source/authoring/config_native_jobs/prepare_oracle.py",
+        "--runtime",
+        "/home/qian-qi/HeptaRuntimeTasks/hia-native-continuation-029db-desktop-20261204/config-native-jobs-oracle-v1/source",
+        "--output",
+        "/home/qian-qi/HeptaRuntimeTasks/hia-native-continuation-029db-desktop-20261204/config-native-jobs-oracle-v1/source/authoring/config_native_jobs/oracle",
+        "--check"
+      ],
+      "elapsed_seconds": 0.14020384196192026,
+      "exit_code": 0,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_sha256": "7362c6d7aff564d175e7c335880ee5aa32cd65bbdcd6e00b3fbce5c021e3a171",
+      "step": 1,
+      "timed_out": false
+    },
+    {
+      "argv": [
+        "/home/qian-qi/.cargo/bin/cargo",
+        "+1.95.0",
+        "build",
+        "--offline",
+        "--locked",
+        "--manifest-path",
+        "/home/qian-qi/HeptaRuntimeTasks/hia-native-continuation-029db-desktop-20261204/config-native-jobs-oracle-v1/source/authoring/config_native_jobs/oracle/Cargo.toml"
+      ],
+      "elapsed_seconds": 7.08418941590935,
+      "exit_code": 0,
+      "stderr_sha256": "fa0965d9b2dc1ff13d5cd8c649545196e7da1e193299c82d48f45bccf75892cf",
+      "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "step": 2,
+      "timed_out": false
+    }
+  ],
+  "whole_startup_qualified": false
+}

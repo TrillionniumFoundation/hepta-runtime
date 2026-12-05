@@ -1,0 +1,19 @@
+def valid_input(s:readbuf) -> bool:
+    if length(s)<64 or length(s)>=4294901760 or load(s,0)!=REQUEST or load(s,8)>1:
+        return False
+    if load(s,32)>4294967295:
+        return False
+    left=length(s)-64
+    stdout=load(s,40)
+    stderr=load(s,48)
+    if stdout>8388608 or stderr>8388608 or stdout>left:
+        return False
+    left=left-stdout
+    if stderr>left or load(s,56)!=left-stderr:
+        return False
+    if load(s,8)==1:
+        if stdout!=0 or stderr!=0 or load(s,32)!=0:
+            return False
+    elif load(s,16)!=0 or load(s,24)!=0:
+        return False
+    return True

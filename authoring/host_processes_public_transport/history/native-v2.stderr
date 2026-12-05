@@ -1,0 +1,17 @@
+Traceback (most recent call last):
+  File "/home/qian-qi/HeptaRuntimeTasks/hia-native-continuation-029db-20261204/host-processes-public-transport/source-v2/qualify.py", line 523, in <module>
+    main()
+    ~~~~^^
+  File "/home/qian-qi/HeptaRuntimeTasks/hia-native-continuation-029db-20261204/host-processes-public-transport/source-v2/qualify.py", line 500, in main
+    row = function(module, build, gateway, output / label)
+  File "/home/qian-qi/HeptaRuntimeTasks/hia-native-continuation-029db-20261204/host-processes-public-transport/source-v2/qualify.py", line 405, in borrow_control
+    counts = s.settled(1); s.close()
+  File "/home/qian-qi/HeptaRuntimeTasks/hia-native-continuation-029db-20261204/host-processes-public-transport/source-v2/qualify.py", line 149, in settled
+    wait_until(lambda: self.counts() == dict(allocated=expected, freed=expected,
+    ~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+        spawned=expected, reaped=expected), ("owner did not settle", expected))
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/qian-qi/HeptaRuntimeTasks/hia-native-continuation-029db-20261204/host-processes-public-transport/source-v2/qualify.py", line 59, in wait_until
+    assert time.monotonic() < end, label
+           ^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: ('owner did not settle', 1)

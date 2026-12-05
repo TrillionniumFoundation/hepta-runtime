@@ -1,0 +1,11 @@
+Traceback (most recent call last):
+  File "/home/qian-qi/HeptaRuntimeTasks/hia-native-continuation-029db-20261204/host-processes-transport/source-v3/tests/hia_native/host_processes_transport.py", line 688, in <module>
+    main()
+    ~~~~^^
+  File "/home/qian-qi/HeptaRuntimeTasks/hia-native-continuation-029db-20261204/host-processes-transport/source-v3/tests/hia_native/host_processes_transport.py", line 668, in main
+    results["loopback"] = loopback_controls(transport, args.original_runtime, output)
+                          ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/qian-qi/HeptaRuntimeTasks/hia-native-continuation-029db-20261204/host-processes-transport/source-v3/tests/hia_native/host_processes_transport.py", line 559, in loopback_controls
+    assert value.fields == dict(kind=0, reason=0, errno=0, raw_wait_status=0), (value.fields, value.stderr[:200])
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: ({'kind': 1, 'reason': 407, 'errno': 32, 'raw_wait_status': 0}, b'')

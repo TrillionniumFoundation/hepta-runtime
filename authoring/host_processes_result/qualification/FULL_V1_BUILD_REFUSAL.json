@@ -1,0 +1,53 @@
+{
+  "schema": "hepta.runtime.host-processes-result.build-refusal.v1",
+  "bridge_host": "desktop",
+  "bridge_job": "1a24200cd0e-e37d-aa24",
+  "request_key": "hia029db-audit-review-result-full-rog-bridge-v1",
+  "source_bundle_sha256": "351fe6731fe52a7771bdc151ea167f6f84964930bfde8175adca0b904b868e70",
+  "terminal": {
+    "at_unix_ms": 1796403696600,
+    "audit_recorded": true,
+    "automatic_retry": false,
+    "cancelled": false,
+    "exit_code": 1,
+    "job_id": "1a24200cd0e-e37d-aa24",
+    "launch_nonce": "89b212f8179bc91f782bb01698794388",
+    "log_bytes": {
+      "stderr": {
+        "seen": 0,
+        "stored": 0
+      },
+      "stdout": {
+        "seen": 6254,
+        "stored": 6254
+      }
+    },
+    "log_errors": {
+      "stderr": null,
+      "stdout": null
+    },
+    "log_synced": {
+      "stderr": true,
+      "stdout": true
+    },
+    "log_truncated": {
+      "stderr": false,
+      "stdout": false
+    },
+    "output_complete": true,
+    "output_durable": true,
+    "state": "failed",
+    "terminal_publication_confirmed": true,
+    "terminal_publication_protocol": 1,
+    "timed_out": false
+  },
+  "stdout_text": "{\"cargo_version\": \"cargo 1.95.0 (f2d3ce0bd 2026-03-21)\", \"files\": 24, \"phase\": \"source-admitted\", \"root\": \"/home/qian-qi/HeptaRuntimeTasks/hia-native-continuation-029db-20261204/host-processes-result/full-v1\", \"source_sha256\": \"351fe6731fe52a7771bdc151ea167f6f84964930bfde8175adca0b904b868e70\"}\n{\"returncode\": 0, \"stderr\": \"   Compiling proc-macro2 v1.0.107\\n   Compiling quote v1.0.47\\n   Compiling unicode-ident v1.0.26\\n   Compiling serde_core v1.0.229\\n   Compiling zmij v1.0.23\\n   Compiling anyhow v1.0.104\\n   Compiling serde_json v1.0.151\\n   Compiling serde v1.0.229\\n   Compiling itoa v1.0.18\\n   Compiling memchr v2.8.3\\n   Compiling syn v3.0.6\\n   Compiling serde_derive v1.0.229\\n   Compiling hia-host-processes-result-oracle v0.1.0 (/home/qian-qi/HeptaRuntimeTasks/hia-native-continuation-029db-20261204/host-processes-result/full-v1/source/authoring/host_processes_result/oracle)\\n    Finished `dev` profile [unoptimized + debuginfo] target(s) in 2.79s\\n\", \"stdout\": \"\", \"step\": 0}\n{\"returncode\": 0, \"stderr\": \"\", \"stdout\": \"{\\\"host_processes_result\\\": {\\\"blocks\\\": 242, \\\"functions\\\": 18, \\\"operations\\\": 905, \\\"source\\\": {\\\"bytes\\\": 57580, \\\"sha256\\\": \\\"a82f7613836e8df0752c03d69f7cfe0399919c8cfb9e27742cb6c8345ffeadc7\\\"}}, \\\"host_processes_result_error\\\": {\\\"blocks\\\": 526, \\\"functions\\\": 24, \\\"operations\\\": 7041, \\\"source\\\": {\\\"bytes\\\": 316660, \\\"sha256\\\": \\\"38aa24dfbd8f92d41fc6dba9c9fe931e9119dafe59da60c6f9a20cfd015eca8b\\\"}}, \\\"host_processes_result_pretty\\\": {\\\"blocks\\\": 76, \\\"functions\\\": 7, \\\"operations\\\": 229, \\\"source\\\": {\\\"bytes\\\": 17423, \\\"sha256\\\": \\\"665a2e012a86b9ea8765a7b08f4796af7cd9d37dc5d3c478902775bbaf376d36\\\"}}}\\n\", \"step\": 1}\n{\"returncode\": 1, \"stderr\": \"Traceback (most recent call last):\\n  File \\\"/home/qian-qi/HeptaRuntimeTasks/hia-native-continuation-029db-20261204/host-processes-result/full-v1/source/authoring/host_processes_result/build.py\\\", line 63, in <module>\\n    main()\\n    ~~~~^^\\n  File \\\"/home/qian-qi/HeptaRuntimeTasks/hia-native-continuation-029db-20261204/host-processes-result/full-v1/source/authoring/host_processes_result/build.py\\\", line 44, in main\\n    manifest_path=Path(compiler.compile(name.replace(\\\"_\\\",\\\"-\\\"),path,standalone=None,buffer_profile=profile))\\n                       ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\\n  File \\\"/home/qian-qi/HeptaRuntimeTasks/hia-capture-authority-748d-d632/fresh-service-v4-product-adapter/source/scripts/public_hia_service_compiler.py\\\", line 232, in compile\\n    require(type(name) is str and re.fullmatch(r'[A-Za-z][A-Za-z0-9_-]{0,63}', name)\\n    ~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\\n            and standalone is None and buffer_profile == 'history.v1',\\n            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\\n            'unsupported current service compiler invocation')\\n            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\\n  File \\\"/home/qian-qi/HeptaRuntimeTasks/hia-capture-authority-748d-d632/fresh-service-v4-product-adapter/source/scripts/public_hia_service_compiler.py\\\", line 32, in require\\n    raise ValueError(reason)\\nValueError: unsupported current service compiler invocation\\n\", \"stdout\": \"{\\\"buffer_profile\\\": \\\"history.v1\\\", \\\"completed\\\": \\\"host_processes_result\\\", \\\"image\\\": \\\"/home/qian-qi/HeptaRuntimeTasks/hia-native-continuation-029db-20261204/host-processes-result/full-v1/run/build/modules-build/host-processes-result/module.image.bin\\\", \\\"image_bytes\\\": 84947, \\\"image_sha256\\\": \\\"16556cc036fa8824fdaaca4f3912eaa54231eb00464f32c60233225064c39f7a\\\", \\\"manifest\\\": \\\"/home/qian-qi/HeptaRuntimeTasks/hia-native-continuation-029db-20261204/host-processes-result/full-v1/run/build/modules-build/host-processes-result/manifest.json\\\", \\\"manifest_sha256\\\": \\\"fe4a02f7ac31d36136a99513d4b5c0d6297da102b9d56e0054604f7af80adb94\\\", \\\"source_sha256\\\": \\\"a82f7613836e8df0752c03d69f7cfe0399919c8cfb9e27742cb6c8345ffeadc7\\\"}\\n{\\\"buffer_profile\\\": \\\"history.v1\\\", \\\"completed\\\": \\\"host_processes_result_pretty\\\", \\\"image\\\": \\\"/home/qian-qi/HeptaRuntimeTasks/hia-native-continuation-029db-20261204/host-processes-result/full-v1/run/build/modules-build/host-processes-result-pretty/module.image.bin\\\", \\\"image_bytes\\\": 27253, \\\"image_sha256\\\": \\\"02b5f2847e0d02ce316d62564ba8b85d55c3f5da6fa1f22cbb11dfd545fa715b\\\", \\\"manifest\\\": \\\"/home/qian-qi/HeptaRuntimeTasks/hia-native-continuation-029db-20261204/host-processes-result/full-v1/run/build/modules-build/host-processes-result-pretty/manifest.json\\\", \\\"manifest_sha256\\\": \\\"cfa3652fec898af5ff727f1138c07b71d5acbcdfce58ba78fd7010cf4cbb65ca\\\", \\\"source_sha256\\\": \\\"665a2e012a86b9ea8765a7b08f4796af7cd9d37dc5d3c478902775bbaf376d36\\\"}\\n{\\\"buffer_profile\\\": \\\"history.v1\\\", \\\"completed\\\": \\\"host_processes_result_error\\\", \\\"image\\\": \\\"/home/qian-qi/HeptaRuntimeTasks/hia-native-continuation-029db-20261204/host-processes-result/full-v1/run/build/modules-build/host-processes-result-error/module.image.bin\\\", \\\"image_bytes\\\": 262511, \\\"image_sha256\\\": \\\"8eb87ad75510614ea29e54cdc18f615be9762ebb549ec69ca371fb29664158f5\\\", \\\"manifest\\\": \\\"/home/qian-qi/HeptaRuntimeTasks/hia-native-continuation-029db-20261204/host-processes-result/full-v1/run/build/modules-build/host-processes-result-error/manifest.json\\\", \\\"manifest_sha256\\\": \\\"905b029d1739c1286d14746d0d3e938483b2e30cd9e3ec415c9887d96441566d\\\", \\\"source_sha256\\\": \\\"38aa24dfbd8f92d41fc6dba9c9fe931e9119dafe59da60c6f9a20cfd015eca8b\\\"}\\n\", \"step\": 2}\n{\"bundle_sha256\": \"351fe6731fe52a7771bdc151ea167f6f84964930bfde8175adca0b904b868e70\", \"command\": [\"/usr/bin/python3\", \"-I\", \"-B\", \"/home/qian-qi/HeptaRuntimeTasks/hia-native-continuation-029db-20261204/host-processes-result/full-v1/source/authoring/host_processes_result/run_qualification.py\", \"--source\", \"/home/qian-qi/HeptaRuntimeTasks/hia-native-continuation-029db-20261204/host-processes-result/full-v1/source\", \"--output\", \"/home/qian-qi/HeptaRuntimeTasks/hia-native-continuation-029db-20261204/host-processes-result/full-v1/run\"], \"phase\": \"finished\", \"returncode\": 1, \"runner_log_sha256\": \"3364cdb7469a07d7f695105402c71de1d12ac69d17baaa6528c890f996975cc6\", \"schema\": \"hepta.runtime.host-processes-result.bridge-run.v1\", \"source_inputs_rechecked\": true}\n",
+  "stderr_text": "",
+  "reason": "Own build invocation requested unsupported legacy serde-json.v1 for retained JSON owners; admitted compiler requires history.v1.",
+  "new_native_modules_built": 3,
+  "all_modules_built": false,
+  "native_corpus_executed": false,
+  "compiler_gate_changed": false,
+  "next_source_change": "Use history.v1 for all five modules and verify manifest buffer_profile.",
+  "original_oracle_replayed": false
+}

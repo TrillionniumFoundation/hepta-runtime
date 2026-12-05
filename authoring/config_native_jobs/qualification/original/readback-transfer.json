@@ -1,0 +1,197 @@
+{
+  "schema": "hia-config-native-jobs-original-transfer-v1",
+  "host": "desktop",
+  "file_info": {
+    "metadata": {
+      "acl_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "gid": 1000,
+      "link_count": 1,
+      "metadata_platform": "linux",
+      "mode": 384,
+      "uid": 1000,
+      "xattr_names": [],
+      "xattr_sha256": {}
+    },
+    "mode": 384,
+    "path": "/home/qian-qi/HeptaRuntimeTasks/hia-native-continuation-029db-desktop-20261204/config-native-jobs-oracle-v1/readback-029db-v1/original-readback.tar.gz",
+    "sha256": "ed37e21fbbafa59dce8cfb5d74d47ce4ea7ba33cfc84ccd94a9d6a0793658c7c",
+    "size": 36318,
+    "version": "2050:57680080:36318:1796403300745702104:1796403300745702104"
+  },
+  "chunks": [
+    {
+      "chunk_sha256": "ed37e21fbbafa59dce8cfb5d74d47ce4ea7ba33cfc84ccd94a9d6a0793658c7c",
+      "eof": true,
+      "next_offset": 36318,
+      "offset": 0,
+      "path": "/home/qian-qi/HeptaRuntimeTasks/hia-native-continuation-029db-desktop-20261204/config-native-jobs-oracle-v1/readback-029db-v1/original-readback.tar.gz",
+      "size": 36318,
+      "version": "2050:57680080:36318:1796403300745702104:1796403300745702104"
+    }
+  ],
+  "export_job_start": {
+    "audit_recorded": true,
+    "job": {
+      "args": [
+        "-I",
+        "-B",
+        "-c",
+        "from pathlib import Path\nfrom hashlib import sha256\nimport gzip,io,json,os,stat,tarfile\nroot=Path(\"/home/qian-qi/HeptaRuntimeTasks/hia-native-continuation-029db-desktop-20261204/config-native-jobs-oracle-v1\")\nsource=root/\"source\"\nout=root/\"readback-029db-v1\"\ndef pin(raw): return {\"bytes\":len(raw),\"sha256\":sha256(raw).hexdigest()}\ndef ident(s):return [s.st_dev,s.st_ino,s.st_mode,s.st_uid,s.st_gid,s.st_nlink,s.st_size,s.st_mtime_ns,s.st_ctime_ns]\ndef read(path):\n before=path.lstat()\n assert stat.S_ISREG(before.st_mode) and before.st_uid==os.getuid(),str(path)\n fd=os.open(path,os.O_RDONLY|os.O_CLOEXEC|os.O_NOFOLLOW)\n try:\n  assert ident(os.fstat(fd))==ident(before)\n  pieces=[]\n  while True:\n   value=os.read(fd,1048576)\n   if not value:break\n   pieces.append(value)\n  assert ident(os.fstat(fd))==ident(before)\n finally:os.close(fd)\n assert ident(path.lstat())==ident(before)\n raw=b\"\".join(pieces)\n assert len(raw)==before.st_size\n return raw,ident(before)\nreport_raw,report_id=read(root/\"RESULT.json\")\nassert pin(report_raw)=={\"bytes\":4724,\"sha256\":\"1fb526798bc84d1c29df468cd98aa5e5077fb5f4697621ad6d38d242bfbbfb55\"}\nreport=json.loads(report_raw)\nassert report[\"status\"]==\"PASS\" and report[\"cases\"]==1406\nassert report[\"native_hia_qualified\"] is False and report[\"whole_startup_qualified\"] is False\ncaptured={}\nfor name,expected in report[\"source_files\"].items():\n assert not name.startswith(\"/\") and \"..\" not in Path(name).parts\n raw,identity=read(source/name)\n assert pin(raw)==expected,name\n captured[name]={\"pin\":expected,\"physical_identity\":identity}\nobserved,observed_id=read(root/\"observations.jsonl\")\nassert pin(observed)==report[\"output\"]=={\"bytes\":1753865,\"sha256\":\"c6891a970499063f8352988ae35498816da5aa9e78d0068d79684e4be9fb01c8\"}\ncorpus,corpus_id=read(source/\"authoring/config_native_jobs/oracle/corpus.jsonl\")\nassert pin(corpus)==report[\"input\"]\nrequests=[json.loads(line) for line in corpus.splitlines()]\nresponses=[json.loads(line) for line in observed.splitlines()]\nassert len(requests)==len(responses)==1406\nfor request,response in zip(requests,responses,strict=True):\n assert response[\"schema\"]==\"hepta.runtime.config-native-jobs.original-observation.v1\"\n assert (response[\"id\"],response[\"mode\"],response[\"tags\"],response[\"source_bytes\"])==(request[\"id\"],request[\"mode\"],request[\"tags\"],len(request[\"source\"].encode()))\n assert response[\"observation\"][\"whole_startup_qualified\"] is False\nbinary=Path(report[\"binary\"][\"path\"])\nbinary_raw,binary_id=read(binary)\nassert sha256(binary_raw).hexdigest()==report[\"binary\"][\"sha256\"]==\"4ae5eda3e36167853c0b72e3555899075a4fab809f523d8b449e57b3887b8de9\"\nmembers={\"RESULT.json\":report_raw,\"observations.jsonl.gz\":gzip.compress(observed,compresslevel=9,mtime=0)}\nfor name in (\"steps.json\",\"observations.stderr\",*(f\"step{i}.{stream}\" for i in range(3) for stream in (\"stdout\",\"stderr\"))):\n raw,_=read(root/name);members[name]=raw\nassert not members[\"observations.stderr\"]\nfor row in report[\"steps\"]:\n assert row[\"exit_code\"]==0 and row[\"timed_out\"] is False\n for stream in (\"stdout\",\"stderr\"):\n  assert sha256(members[f\"step{row['step']}.{stream}\"]).hexdigest()==row[stream+\"_sha256\"]\nfor name in (\"SOURCE.json\",\"CORPUS.json\",\"Cargo.toml\",\"Cargo.lock\"):\n members[name]=read(source/\"authoring/config_native_jobs/oracle\"/name)[0]\nreadback={\"schema\":\"hepta.runtime.config-native-jobs.completed-original-readback.v1\",\n\"original_job\":{\"host\":\"desktop\",\"job_id\":\"1a241f5ca59-e37d-a994\"},\n\"original_result\":pin(report_raw),\"complete_observations\":pin(observed),\n\"complete_corpus\":pin(corpus),\"ordered_original_cases\":1406,\n\"each_id_mode_tags_source_bytes_verified\":True,\"no_harness_error_observations\":True,\n\"source_files\":captured,\"binary\":{\"path\":str(binary),**pin(binary_raw),\"physical_identity\":binary_id},\n\"original_status_unchanged\":True,\"native_hia_qualified\":False,\"whole_startup_qualified\":False}\nfor name,row in captured.items():\n raw,identity=read(source/name);assert pin(raw)==row[\"pin\"] and identity==row[\"physical_identity\"]\nassert read(root/\"RESULT.json\")== (report_raw,report_id)\nassert read(root/\"observations.jsonl\")== (observed,observed_id)\nassert read(binary)== (binary_raw,binary_id)\nmembers[\"source-readback.json\"]=(json.dumps(readback,sort_keys=True,indent=2)+\"\\n\").encode()\nmanifest={\"schema\":\"hepta.runtime.config-native-jobs.original-export.v1\",\"original_job\":readback[\"original_job\"],\n\"members\":{name:pin(raw) for name,raw in members.items()},\"original_observations\":pin(observed),\n\"binary\":readback[\"binary\"],\"native_hia_qualified\":False}\nmembers[\"readback-manifest.json\"]=(json.dumps(manifest,sort_keys=True,indent=2)+\"\\n\").encode()\nout.mkdir(mode=0o700,exist_ok=False)\nfor name,raw in members.items():\n with (out/name).open(\"xb\") as f:f.write(raw)\n (out/name).chmod(0o600)\nstream=io.BytesIO()\nwith tarfile.open(fileobj=stream,mode=\"w\",format=tarfile.USTAR_FORMAT) as tar:\n for name,raw in sorted(members.items()):\n  entry=tarfile.TarInfo(name);entry.size=len(raw);entry.mode=0o600;entry.mtime=0;entry.uid=0;entry.gid=0\n  tar.addfile(entry,io.BytesIO(raw))\narchive=gzip.compress(stream.getvalue(),compresslevel=9,mtime=0)\narchive_path=out/\"original-readback.tar.gz\"\nwith archive_path.open(\"xb\") as f:f.write(archive)\narchive_path.chmod(0o600)\nprint(json.dumps({\"archive\":{\"path\":str(archive_path),**pin(archive)},\"members\":{name:pin(raw) for name,raw in members.items()},\n\"binary\":readback[\"binary\"],\"original_job\":readback[\"original_job\"]},sort_keys=True),flush=True)\n"
+      ],
+      "created_unix_ms": 1796403299520,
+      "cwd": "/home/qian-qi/HeptaRuntimeTasks/hia-native-continuation-029db-desktop-20261204",
+      "env_keys": [],
+      "executable": "/usr/bin/python3",
+      "execution_mode": "operator",
+      "host": "desktop",
+      "id": "1a241fb04c0-e37d-a9e0",
+      "idempotency_key": "029db-native-jobs-original-readback-pack-v1",
+      "launch_error": null,
+      "launch_state": "launched",
+      "remote_job_dir": "/home/qian-qi/.local/state/hepta-runtime-mac-worker/jobs/1a241fb04c0-e37d-a9e0",
+      "request_digest": "4d15600a08a435e2844122fc47b320729b8228e9007174a8105368b1b1adf7c8",
+      "request_fingerprint": 5554451311642293000,
+      "ssh_target": "desktop-ts",
+      "system_jobctl": false,
+      "unit": "hepta-runtime-job-1a241fb04c0-e37d-a9e0"
+    },
+    "launch": {
+      "backend": "systemd",
+      "launcher_pid": null,
+      "ok": true,
+      "unit": "hepta-runtime-job-1a241fb04c0-e37d-a9e0"
+    },
+    "local_record_pending": false,
+    "reused": false
+  },
+  "export_job_status": {
+    "at_unix_ms": 1796403300783,
+    "audit_recorded": true,
+    "automatic_retry": false,
+    "cancelled": false,
+    "exit_code": 0,
+    "job_id": "1a241fb04c0-e37d-a9e0",
+    "launch_nonce": "4932ccd7b7a0fbb2b89263e3e1ea20fb",
+    "log_bytes": {
+      "stderr": {
+        "seen": 0,
+        "stored": 0
+      },
+      "stdout": {
+        "seen": 2525,
+        "stored": 2525
+      }
+    },
+    "log_errors": {
+      "stderr": null,
+      "stdout": null
+    },
+    "log_synced": {
+      "stderr": true,
+      "stdout": true
+    },
+    "log_truncated": {
+      "stderr": false,
+      "stdout": false
+    },
+    "output_complete": true,
+    "output_durable": true,
+    "state": "succeeded",
+    "terminal_publication_confirmed": true,
+    "terminal_publication_protocol": 1,
+    "timed_out": false
+  },
+  "export_report": {
+    "archive": {
+      "bytes": 36318,
+      "path": "/home/qian-qi/HeptaRuntimeTasks/hia-native-continuation-029db-desktop-20261204/config-native-jobs-oracle-v1/readback-029db-v1/original-readback.tar.gz",
+      "sha256": "ed37e21fbbafa59dce8cfb5d74d47ce4ea7ba33cfc84ccd94a9d6a0793658c7c"
+    },
+    "binary": {
+      "bytes": 10193992,
+      "path": "/home/qian-qi/HeptaRuntimeTasks/hia-native-continuation-029db-desktop-20261204/config-native-jobs-oracle-v1/target/debug/hia-config-native-jobs-oracle",
+      "physical_identity": [
+        2050,
+        57679013,
+        33261,
+        1000,
+        1000,
+        2,
+        10193992,
+        1796402965494047568,
+        1796402965522046714
+      ],
+      "sha256": "4ae5eda3e36167853c0b72e3555899075a4fab809f523d8b449e57b3887b8de9"
+    },
+    "members": {
+      "CORPUS.json": {
+        "bytes": 2702,
+        "sha256": "fd2692ccabc4244e20d312b9f94297ac6b72f9cdcb79e22d305621bc6f593a36"
+      },
+      "Cargo.lock": {
+        "bytes": 2890,
+        "sha256": "499612dbc67c6d8165ec7ccab257b1dd2b68f0a42c2a79720c307a21d0902695"
+      },
+      "Cargo.toml": {
+        "bytes": 353,
+        "sha256": "fd86ac7ea6ba5726679ab53c69d1809a463a57894d51c7e0c82933878ded9594"
+      },
+      "RESULT.json": {
+        "bytes": 4724,
+        "sha256": "1fb526798bc84d1c29df468cd98aa5e5077fb5f4697621ad6d38d242bfbbfb55"
+      },
+      "SOURCE.json": {
+        "bytes": 2692,
+        "sha256": "59b6244d7df07d94bdfd35f029600ea7ba2896643d018d271a436eaafbfdd067"
+      },
+      "observations.jsonl.gz": {
+        "bytes": 32077,
+        "sha256": "a98b665d0b713dc2d10cd62c0827fdd33e381b418de092c5339879b8d96e8211"
+      },
+      "observations.stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "readback-manifest.json": {
+        "bytes": 2806,
+        "sha256": "b7f91149abca7a03c8d62b935bdcd90110ccceb918ee2171e3c505b10ad90be5"
+      },
+      "source-readback.json": {
+        "bytes": 5924,
+        "sha256": "6beb9889b5e3e8f265df8d99f460e2f061d57a38e525bea3fe75d9381631c28c"
+      },
+      "step0.stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "step0.stdout": {
+        "bytes": 196,
+        "sha256": "4fdff2578428e9c5c08ddd7a0d3079c1a106b1cdaa46e73e46f7cd32b0fb9cad"
+      },
+      "step1.stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "step1.stdout": {
+        "bytes": 967,
+        "sha256": "7362c6d7aff564d175e7c335880ee5aa32cd65bbdcd6e00b3fbce5c021e3a171"
+      },
+      "step2.stderr": {
+        "bytes": 632,
+        "sha256": "fa0965d9b2dc1ff13d5cd8c649545196e7da1e193299c82d48f45bccf75892cf"
+      },
+      "step2.stdout": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "steps.json": {
+        "bytes": 1874,
+        "sha256": "51a668ebb3538c77572b27870836272c31539997ed9efd0601c9d4f58254c265"
+      }
+    },
+    "original_job": {
+      "host": "desktop",
+      "job_id": "1a241f5ca59-e37d-a994"
+    }
+  }
+}

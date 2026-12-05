@@ -1,0 +1,59 @@
+def entry(s:readbuf,o:mutbuf,w:mutbuf) -> u32:
+    if length(o)<32:
+        return CAPACITY
+    if valid_input(s)==False:
+        return INVALID
+    if length(w)<4096:
+        return grow(o,1,4096)
+    if load(s,8)==0:
+        if load(s,32)==0:
+            return INVALID
+        start=64+load(s,40)
+        size=PREFIX_SIZE+lossy_size(s,start,load(s,48))
+        if size>=FIRST_ERROR-32:
+            return grow(o,3,0)
+        if size>length(o)-32:
+            return grow(o,2,32+size)
+        header(o,size)
+        at=process_prefix(o,32)
+        lossy_copy(s,o,start,load(s,48),at)
+        return 32+size
+    reason=load(s,16)
+    ident=reason_literal(reason)
+    if ident==0:
+        if reason!=407 and reason!=409 and reason!=410 and reason!=413 and reason!=206:
+            return INVALID
+        if load(s,24)<1 or load(s,24)>4095:
+            return INVALID
+        size=errno_text(w,128,load(s,24))-128
+        if size>length(o)-32:
+            return grow(o,2,32+size)
+        header(o,size)
+        copy_range(o,w,32,128,size)
+        return 32+size
+    size=literal_size(ident)
+    if ident==7:
+        size=size+load(s,56)
+    if size>=FIRST_ERROR-32:
+        return grow(o,3,0)
+    if size>length(o)-32:
+        return grow(o,2,32+size)
+    header(o,size)
+    at=literal(o,32,ident)
+    if ident==7:
+        copy_range(o,s,at,64,load(s,56))
+    return 32+size
+
+def header(o:mutbuf,size:u64) -> u64:
+    put(o,0,MESSAGE)
+    put(o,8,1)
+    put(o,16,0)
+    put(o,24,size)
+    return 0
+
+def grow(o:mutbuf,kind:u64,size:u64) -> u32:
+    put(o,0,GROW_MAGIC)
+    put(o,8,kind)
+    put(o,16,size)
+    put(o,24,0)
+    return GROW

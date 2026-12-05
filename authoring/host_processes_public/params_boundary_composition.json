@@ -1,0 +1,59 @@
+{
+  "author_sha256": "7ab79271edb157a15790d00f237c667dc708b98992043557690cbd443ed24438",
+  "edits": [
+    {
+      "after": "runtime_grow_process_params",
+      "before": "runtime_grow_host_params",
+      "count": 11
+    },
+    {
+      "after": "/* The HIA process parameter owner returns a 256-byte HPPRR001 header.\n * The boundary retains after_pid and limit; it never parses arguments\n * or chooses an SSH target. Global descriptor assignment is separate. */",
+      "before": "/* The two original Host parameter projections return a 256-byte header.\n * Only kind, owned extent and requested capacity are interpreted here. */",
+      "count": 1
+    },
+    {
+      "after": "    mov rdx,0x3130305252505048 /* HPPRR001 */\n",
+      "before": "    mov rdx,0x3130305252504848 /* HHPRR001 */\n    cmp ebp,85\n    je runtime_grow_process_params_magic\n    mov rdx,0x3130305250505748 /* HWPPR001 */\nruntime_grow_process_params_magic:\n",
+      "count": 1
+    },
+    {
+      "after": "    mov rdx,[r13+40]\n",
+      "before": "    mov rdx,[r13+24]\n    or rdx,[r13+32]\n    or rdx,[r13+40]\n",
+      "count": 1
+    },
+    {
+      "after": "    jz runtime_grow_process_params_success\n    mov rdx,[r13+24]\n    or rdx,[r13+32]\n    jnz runtime_grow_bad\n    cmp qword ptr [r13+56],0\n",
+      "before": "    jz runtime_grow_process_params_success\n    cmp qword ptr [r13+56],0\n",
+      "count": 1
+    },
+    {
+      "after": "runtime_grow_process_params_success:\n    mov rdx,[r13+24]\n    shr rdx,32\n    jnz runtime_grow_bad\n    mov rdx,[r13+32]\n    dec rdx\n    cmp rdx,127\n    ja runtime_grow_bad\n    mov rdx,[r13+72]\n",
+      "before": "runtime_grow_process_params_success:\n    mov rdx,[r13+72]\n",
+      "count": 1
+    },
+    {
+      "after": "",
+      "before": "    cmp ebp,85\n    je runtime_grow_process_params_extent\n    test rax,rax\n    jnz runtime_grow_bad\nruntime_grow_process_params_extent:\n",
+      "count": 1
+    }
+  ],
+  "global_slots_assigned": false,
+  "native_executed": false,
+  "non_success_pagination_zero": true,
+  "original": {
+    "bytes": 1738,
+    "path": "authoring/host_health/public_params_boundary.S",
+    "sha256": "126cb845067f1c152dc3414760962d0f15b2a1bd6bbd8fc281bbda271b906675"
+  },
+  "original_status_and_growth_boundaries_retained": true,
+  "public_registered": false,
+  "schema": "hepta.runtime.host-processes-params-boundary.author.v1",
+  "source": {
+    "bytes": 1727,
+    "sha256": "e91862cd6a7faea9dd7df14d0b53f70b00c7ee15f9dfe0f25d57feee01ba8bd9"
+  },
+  "success_after_pid_u32": true,
+  "success_limit_max": 128,
+  "success_limit_min": 1,
+  "whole_original_boundary_inverse_exact": true
+}

@@ -1,0 +1,91 @@
+{
+  "adapter": {
+    "bytes": 16935,
+    "sha256": "18f7c2f7a9f53c4c6ca2ee2e8eebbfd2759349a8544c400700db9aee74e5cd07"
+  },
+  "allocator": {
+    "bytes": 1922,
+    "sha256": "bc8bfd1adfda967c0dcdf8469258a10f74f77995d793c2952aa84b86f6eebc9d"
+  },
+  "allocator_complete_functions_retained": [
+    "view_allocate",
+    "view_resize"
+  ],
+  "allocator_original": {
+    "bytes": 24723,
+    "sha256": "b138920b829acb0ad2bd6b116735ea86cc87f0bc7dea4e6bd4c86f006c70bde5"
+  },
+  "author": {
+    "bytes": 5872,
+    "sha256": "6ac3418dcf81710e5756a12117796770f733146b51410ce08f293af7ba063421"
+  },
+  "caller_reference_consumed_before_cleanup_error": true,
+  "capture_header_bytes": 64,
+  "changes": [
+    {
+      "new": "    mov rax,0x3130305150435048 /* HPCPQ001 */\n",
+      "old": "    mov rax,0x3130305153535248\n"
+    },
+    {
+      "new": "    mov rax,0x3130305350435048 /* HPCPS001 */\n",
+      "old": "    mov rax,0x3154534853535248 /* HRSSHST1 */\n"
+    },
+    {
+      "new": "    mov rax,0x3130425548435048 /* HPCHUB01 */\n",
+      "old": "    mov rax,0x3142554848535248 /* HRSHHUB1 */\n"
+    },
+    {
+      "new": "    mov rcx,20000000000\n",
+      "old": "    mov rcx,30000000000\n"
+    },
+    {
+      "new": "    /* One build-bound helper; HIA admits Linux and the complete request. */\n    mov rbx,[r13+40]\n    lea rdi,[rbx+64]\n    mov rcx,[rbx+8]\n",
+      "old": "    /* Fixed helper images are never selected by a path or executable string. */\n    mov rbx,[r13+40]\n    mov rax,[r14+8]\n    cmp rax,1\n    jb .Lrsh_start_invalid\n    cmp rax,3\n    ja .Lrsh_start_invalid\n    lea rdi,[rbx+64]\n    mov edx,1\n.Lrsh_helper_select:\n    cmp rdx,rax\n    je .Lrsh_helper_selected\n    add rdi,[rbx+rdx*8]\n    inc rdx\n    jmp .Lrsh_helper_select\n.Lrsh_helper_selected:\n    mov rcx,[rbx+rax*8]\n"
+    },
+    {
+      "new": "    mov rax,0x3130305143575048 /* HPWCQ001 */\n",
+      "old": "    mov rax,0x3130305152575248 /* HRWRQ001 */\n"
+    },
+    {
+      "new": "    mov rax,0x3130305243575048 /* HPWCR001 */\n",
+      "old": "    mov rax,0x3130305252575248 /* HRWRR001 */\n"
+    },
+    {
+      "new": "    add r14,64\n",
+      "old": "    add r14,128\n"
+    },
+    {
+      "new": "    mov ecx,8\n",
+      "old": "    mov ecx,16\n"
+    },
+    {
+      "new": "    mov rax,0x3130305250435048 /* HPCPR001 */\n",
+      "old": "    mov rax,0x3130504143535248 /* HRSCAP01 */\n"
+    },
+    {
+      "new": "    /* Reserved result word56 stays zero; generation remains owner-private. */\n    lea rdi,[rbx+64]\n",
+      "old": "    mov rax,[r13+80]\n    mov [rbx+56],rax\n    lea rdi,[rbx+128]\n"
+    },
+    {
+      "new": "    call rax\n    /* request_release consumes the caller reference even if final munmap fails. */\n    mov qword ptr [r12+24],0\n    mov qword ptr [r12+8],3\n    mov [r12+464],rax\n    test rax,rax\n    jnz .Lrsh_drop_done\n",
+      "old": "    call rax\n    test rax,rax\n    jnz .Lrsh_drop_done\n    mov qword ptr [r12+24],0\n"
+    }
+  ],
+  "deadline_ns": 20000000000,
+  "linkage_rename_inverse_exact": true,
+  "no_selected_pid_or_alternate_wait": true,
+  "original": {
+    "bytes": 14829,
+    "sha256": "4b21c0c839227e4eca9b8cdd54078259005d68c8478b106363ec9ab95cc5872f"
+  },
+  "original_capture_future": true,
+  "original_request_release": true,
+  "public_registered": false,
+  "release_error_offset": 464,
+  "schema": "hepta.runtime.host-processes-transport.storage-author.v1",
+  "step": {
+    "bytes": 2038,
+    "sha256": "10b4c0529f9c8920feb7bef13ae25118bc61d78bc4ba62949fb61b704198860b"
+  },
+  "whole_predecessor_inverse_exact": true
+}

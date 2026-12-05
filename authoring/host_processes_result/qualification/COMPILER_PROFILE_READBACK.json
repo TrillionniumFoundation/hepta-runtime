@@ -1,0 +1,144 @@
+{
+  "schema": "hepta.runtime.host-processes-result.compiler-profile-readback.v1",
+  "bridge_host": "desktop",
+  "bridge_job": "1a242024e3a-e37d-aa3d",
+  "terminal": {
+    "at_unix_ms": 1796403778654,
+    "audit_recorded": true,
+    "automatic_retry": false,
+    "cancelled": false,
+    "exit_code": 0,
+    "job_id": "1a242024e3a-e37d-aa3d",
+    "launch_nonce": "d14bc06d08b5311f4f87fe8f6cdf3344",
+    "log_bytes": {
+      "stderr": {
+        "seen": 0,
+        "stored": 0
+      },
+      "stdout": {
+        "seen": 6490,
+        "stored": 6490
+      }
+    },
+    "log_errors": {
+      "stderr": null,
+      "stdout": null
+    },
+    "log_synced": {
+      "stderr": true,
+      "stdout": true
+    },
+    "log_truncated": {
+      "stderr": false,
+      "stdout": false
+    },
+    "output_complete": true,
+    "output_durable": true,
+    "state": "succeeded",
+    "terminal_publication_confirmed": true,
+    "terminal_publication_protocol": 1,
+    "timed_out": false
+  },
+  "read": {
+    "adapter_sha256": "9855d8deb83301fd6486addfd21469c30e7af268048ad5610a69c9c6c8910576",
+    "compile_source": "def compile(self, name, source_path, standalone=None, buffer_profile='history.v1'):\n        require(type(name) is str and re.fullmatch(r'[A-Za-z][A-Za-z0-9_-]{0,63}', name)\n                and standalone is None and buffer_profile == 'history.v1',\n                'unsupported current service compiler invocation')\n        path = Path(source_path).resolve(strict=True)\n        source = read_regular(path)\n        require(path.suffix == '.hepta' and 0 < len(source) <= self.profile['source_capacity'],\n                'source exceeds original native compiler capacity')\n        document = self.assemble_program(source).as_dict()\n        entry = document['functions'][0]\n        require([p['type'] for p in entry['params']] == ['readbuf', 'mutbuf', 'mutbuf']\n                and entry['returns'] == ['u32'] and not document.get('exports'),\n                'complete service component entry ABI differs')\n        folder = self.root / name\n        folder.mkdir(mode=0o700)\n        (folder / (name + '.hepta')).write_bytes(source)\n        compiler_raw = read_regular(self.bootstrap())\n        image, receipt = self.compile_stage(folder, 'module', self.compiler, source)\n        raw = read_regular(image)\n        require(0 < len(raw) <= self.profile['output_capacity'] and not raw.startswith(b'\\x7fELF')\n                and read_regular(path) == source and read_regular(self.compiler) == compiler_raw,\n                'complete native compiler result or input custody differs')\n        manifest = {'schema': 'hepta.runtime.native-module.v1', 'name': name,\n            'abi': 'hepta.runtime.borrowed-bytes.linux-x86_64.v1', 'target': 'linux-x86_64',\n            'compiler_commit': self.profile['source_commit'], 'compiler_sha256': self.compiler_sha256,\n            'source': name + '.hepta', 'source_sha256': identity(source)['sha256'],\n            'image': image.name, 'image_sha256': identity(raw)['sha256'],\n            'input_capacity': 128 << 20, 'output_capacity': 128 << 20, 'workspace_capacity': 256 << 20,\n            'buffer_profile': 'history.v1', 'qualification': 'original_native_cold_admission', 'standalone': None}\n        write_json(folder / 'build.json', {'compile_receipt': receipt,\n                   'compiler_dependency': self.identity, 'whole_runtime_replaced': False})\n        write_json(folder / 'manifest.json', manifest)\n        return folder / 'manifest.json'",
+    "original_oracle_rustc_info": {
+      "sha256": "432b7e051ac6300a87ce934b4c417a116ea54dfbeff2732b7188da5edc39089f",
+      "text": "{\"rustc_fingerprint\":2187208880538703265,\"outputs\":{\"17747080675513052775\":{\"success\":true,\"status\":\"\",\"code\":0,\"stdout\":\"rustc 1.95.0 (59807616e 2026-04-14)\\nbinary: rustc\\ncommit-hash: 59807616e1fa2540724bfbac14d7976d7e4a3860\\ncommit-date: 2026-04-14\\nhost: x86_64-unknown-linux-gnu\\nrelease: 1.95.0\\nLLVM version: 22.1.2\\n\",\"stderr\":\"\"},\"7971740275564407648\":{\"success\":true,\"status\":\"\",\"code\":0,\"stdout\":\"___\\nlib___.rlib\\nlib___.so\\nlib___.so\\nlib___.a\\nlib___.so\\n/home/qian-qi/.rustup/toolchains/1.95.0-x86_64-unknown-linux-gnu\\noff\\npacked\\nunpacked\\n___\\ndebug_assertions\\npanic=\\\"unwind\\\"\\nproc_macro\\ntarget_abi=\\\"\\\"\\ntarget_arch=\\\"x86_64\\\"\\ntarget_endian=\\\"little\\\"\\ntarget_env=\\\"gnu\\\"\\ntarget_family=\\\"unix\\\"\\ntarget_feature=\\\"fxsr\\\"\\ntarget_feature=\\\"sse\\\"\\ntarget_feature=\\\"sse2\\\"\\ntarget_has_atomic=\\\"16\\\"\\ntarget_has_atomic=\\\"32\\\"\\ntarget_has_atomic=\\\"64\\\"\\ntarget_has_atomic=\\\"8\\\"\\ntarget_has_atomic=\\\"ptr\\\"\\ntarget_os=\\\"linux\\\"\\ntarget_pointer_width=\\\"64\\\"\\ntarget_vendor=\\\"unknown\\\"\\nunix\\n\",\"stderr\":\"\"}},\"successes\":{}}"
+    },
+    "profile_lines": [
+      {
+        "line": 86,
+        "text": "        self.profile_raw = read_regular(self.runtime / PROFILE)"
+      },
+      {
+        "line": 87,
+        "text": "        self.profile = json.loads(self.profile_raw, object_pairs_hook=unique)"
+      },
+      {
+        "line": 88,
+        "text": "        require(self.profile['schema'] == 'hepta.runtime.public-hia-service-compiler.v1'"
+      },
+      {
+        "line": 89,
+        "text": "                and self.profile['compile_entry'] == 'tools.qualify_hia_selfhost.compile_stage'"
+      },
+      {
+        "line": 90,
+        "text": "                and [self.profile[k] for k in ('source_capacity', 'output_capacity', 'workspace_capacity')]"
+      },
+      {
+        "line": 92,
+        "text": "                'current compiler source or original capacity profile differs')"
+      },
+      {
+        "line": 109,
+        "text": "        limits = self.profile['native_cold']"
+      },
+      {
+        "line": 110,
+        "text": "        require(self.inputs.native and self.inputs.source_head == self.profile['source_commit']"
+      },
+      {
+        "line": 145,
+        "text": "        self.compiler_sha256 = self.profile['compiler']['sha256']"
+      },
+      {
+        "line": 146,
+        "text": "        require(identity(read_regular(self.compiler)) == self.profile['compiler'],"
+      },
+      {
+        "line": 151,
+        "text": "            'profile': identity(self.profile_raw), 'cold_receipt': identity(read_regular(self.cold)),"
+      },
+      {
+        "line": 152,
+        "text": "            'compiler': self.profile['compiler'], 'original_complete_admission_executed': True,"
+      },
+      {
+        "line": 157,
+        "text": "        self.identity = {'commit': self.profile['source_commit'], 'tree': self.profile['source_tree'],"
+      },
+      {
+        "line": 170,
+        "text": "        require(result == {'commit': self.profile['source_commit'], 'tree': self.profile['source_tree'],"
+      },
+      {
+        "line": 219,
+        "text": "        require(identity(read_regular(self.compiler)) == self.profile['compiler'],"
+      },
+      {
+        "line": 226,
+        "text": "                and read_regular(self.runtime / PROFILE) == self.profile_raw,"
+      },
+      {
+        "line": 231,
+        "text": "    def compile(self, name, source_path, standalone=None, buffer_profile='history.v1'):"
+      },
+      {
+        "line": 233,
+        "text": "                and standalone is None and buffer_profile == 'history.v1',"
+      },
+      {
+        "line": 237,
+        "text": "        require(path.suffix == '.hepta' and 0 < len(source) <= self.profile['source_capacity'],"
+      },
+      {
+        "line": 250,
+        "text": "        require(0 < len(raw) <= self.profile['output_capacity'] and not raw.startswith(b'\\x7fELF')"
+      },
+      {
+        "line": 255,
+        "text": "            'compiler_commit': self.profile['source_commit'], 'compiler_sha256': self.compiler_sha256,"
+      },
+      {
+        "line": 259,
+        "text": "            'buffer_profile': 'history.v1', 'qualification': 'original_native_cold_admission', 'standalone': None}"
+      },
+      {
+        "line": 281,
+        "text": "            executable_pin=identity(read_regular(target)), compiler=compiler.profile['compiler'],"
+      }
+    ]
+  }
+}
