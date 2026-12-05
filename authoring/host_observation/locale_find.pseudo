@@ -1,0 +1,1041 @@
+# Complete GNU LC_CTYPE finder/remove policy. Child implementations are fixed HIA owners.
+# All workspace positions and handles are owned offsets; no raw production pointers cross this interface.
+
+def entry(s:readbuf,o:mutbuf,w:mutbuf) -> u32:
+    if length(s)>=8 and load(s,0)==GRAPH_REQUEST:
+        return prior_graph_entry(s,o,w)
+    if length(s)>=8 and load(s,0)==GRAPH_SNAPSHOT:
+        return graph_snapshot(s,o,w)
+    if length(s)>=8 and load(s,0)==FIND_SNAPSHOT:
+        return data_snapshot(s,o,w)
+    if length(w)<224 or find_admit(s)==0:
+        return INVALID
+    if length(w)<8320:
+        put(w,208,8320)
+        return GROW_WORK
+    if get(w,0)==0:
+        initialize_find(w)
+    if get(w,0)!=FIND_STATE or get(w,16)<8320 or get(w,16)>length(w):
+        return INVALID
+    if get(w,8)==0:
+        if load(s,16)==2:
+            data=data_by_token(w,load(s,80))
+            if data==0 or get(w,data+80)!=0:
+                return INVALID
+        put(w,32,length(s))
+        put(w,40,load(s,16))
+        put(w,48,load(s,72))
+        put(w,112,0)
+        put(w,160,0)
+        put(w,64,0)
+        put(w,72,0)
+        put(w,568,0)
+        put(w,576,0)
+        put(w,584,0)
+        put(w,592,0)
+        put(w,416,load(s,80))
+        put(w,512,0)
+        put(w,520,0)
+        put(w,528,0)
+        put(w,536,0)
+        put(w,8,choose(load(s,16)==1,1,70))
+    elif get(w,32)!=length(s) or get(w,40)!=load(s,16):
+        return INVALID
+    while get(w,8)!=0:
+        phase=get(w,8)
+        code=0
+        if phase==90:
+            code=after_child(w)
+        elif phase<30:
+            code=find_prefix(s,w)
+        elif phase<50:
+            code=find_graph(w)
+        elif phase<70:
+            code=find_selected(w)
+        elif phase<80:
+            code=find_remove(w)
+        elif phase==80:
+            return emit_find(o,w)
+        else:
+            return INVALID
+        if code!=0:
+            return code
+    return INVALID
+
+def find_admit(s:readbuf) -> u64:
+    if length(s)<128 or load(s,0)!=FIND_REQUEST or load(s,8)!=1:
+        return 0
+    op=load(s,16)
+    if op!=1 and op!=2:
+        return 0
+    at=88
+    while at<128:
+        if load(s,at)!=0:
+            return 0
+        at=at+8
+    if load(s,72)>4294967295:
+        return 0
+    if op==2:
+        if length(s)!=128 or load(s,24)!=0 or load(s,32)!=0 or load(s,40)!=0 or load(s,48)!=0 or load(s,56)!=0 or load(s,64)!=0:
+            return 0
+        return 1
+    if load(s,80)!=0 or load(s,32)>1:
+        return 0
+    n=load(s,24)
+    dirs=load(s,40)
+    alln=load(s,48)
+    typen=load(s,56)
+    langn=load(s,64)
+    remaining=length(s)-128
+    if n>remaining:
+        return 0
+    remaining=remaining-n
+    if dirs>remaining:
+        return 0
+    remaining=remaining-dirs
+    if alln>remaining:
+        return 0
+    remaining=remaining-alln
+    if typen>remaining or langn!=remaining-typen:
+        return 0
+    if load(s,32)==1:
+        if dirs==0 or byte(s,127+n+dirs)!=0:
+            return 0
+    elif dirs!=0:
+        return 0
+    at=128
+    while at<128+n:
+        if byte(s,at)==0:
+            return 0
+        at=at+1
+    at=128+n+dirs
+    while at<length(s):
+        if byte(s,at)==0:
+            return 0
+        at=at+1
+    return 1
+
+def initialize_find(w:mutbuf) -> u64:
+    at=0
+    while at<8192:
+        put(w,at,0)
+        at=at+8
+    put(w,0,FIND_STATE)
+    put(w,16,8320)
+    put(w,24,8192)
+    at=8192
+    while at<8320:
+        put(w,at,0)
+        at=at+8
+    put(w,8200,1)
+    put(w,8208,4294967295)
+    put(w,8224,2)
+    put(w,8232,8288)
+    put(w,8240,14)
+    put(w,8248,8302)
+    put(w,8256,1)
+    put(w,8264,1)
+    put(w,8288,C_CODESET_0)
+    put(w,8296,C_CODESET_1)
+    store(w,8302,67)
+    return 0
+
+def temporary(w:mutbuf,relative:u64) -> u64:
+    return get(w,16)+relative
+
+def temporary_need(w:mutbuf,end:u64) -> u64:
+    base=get(w,16)
+    if end>18446744073709551615-base:
+        return INVALID
+    if base+end>length(w):
+        put(w,208,base+end)
+        return GROW_WORK
+    if end>get(w,112):
+        put(w,112,end)
+    return 0
+
+def permanent(w:mutbuf,size:u64) -> u64:
+    base=get(w,16)
+    tail=get(w,112)
+    if size>18446744073709551615-base or tail>18446744073709551615-base-size:
+        return INVALID
+    if base+size+tail>length(w):
+        put(w,208,base+size+tail)
+        return GROW_WORK
+    move_bytes(w,base+size,base,tail)
+    i=0
+    while i<size:
+        store(w,base+i,0)
+        i=i+1
+    put(w,16,base+size)
+    return base
+
+def data_by_token(w:mutbuf,token:u64) -> u64:
+    at=get(w,24)
+    while at!=0:
+        if get(w,at+8)==token:
+            return at
+        at=get(w,at)
+    return 0
+
+def valid_name(w:mutbuf,at:u64,n:u64) -> u64:
+    if n>255:
+        return 0
+    if n==2 and byte(w,at)==46 and byte(w,at+1)==46:
+        return 0
+    if n>=3:
+        if byte(w,at)==46 and byte(w,at+1)==46 and byte(w,at+2)==47:
+            return 0
+        if byte(w,at+n-3)==47 and byte(w,at+n-2)==46 and byte(w,at+n-1)==46:
+            return 0
+    i=0
+    while i<n:
+        if byte(w,at+i)==47 and byte(w,at)!=47:
+            return 0
+        if n-i>=4:
+            if byte(w,at+i)==47 and byte(w,at+i+1)==46 and byte(w,at+i+2)==46 and byte(w,at+i+3)==47:
+                return 0
+        i=i+1
+    return 1
+
+def builtin_name(w:mutbuf,at:u64,n:u64) -> u64:
+    if n==1 and byte(w,at)==67:
+        return 1
+    if n==5 and byte(w,at)==80 and byte(w,at+1)==79 and byte(w,at+2)==83 and byte(w,at+3)==73 and byte(w,at+4)==88:
+        return 1
+    return 0
+
+def exchange(w:mutbuf,request_size:u64) -> u64:
+    cap=get(w,576)
+    at=get(w,568)
+    reply_cap=get(w,592)
+    if cap==0:
+        at=get(w,112)
+        cap=request_size
+        reply_cap=96
+    if cap<request_size:
+        cap=request_size
+    if cap>18446744073709551615-at or reply_cap>18446744073709551615-at-cap:
+        return INVALID
+    code=temporary_need(w,at+cap+reply_cap)
+    if code!=0:
+        return code
+    put(w,568,at)
+    put(w,576,cap)
+    put(w,584,at+cap)
+    put(w,592,reply_cap)
+    return 0
+
+def forget_exchange(w:mutbuf) -> u64:
+    put(w,568,0)
+    put(w,576,0)
+    put(w,584,0)
+    put(w,592,0)
+    return 0
+
+def send_child(w:mutbuf,kind:u64,next:u64,request:u64,size:u64,reply:u64,cap:u64) -> u64:
+    if request>get(w,112) or size>get(w,112)-request or reply>get(w,112) or cap>get(w,112)-reply:
+        return INVALID
+    sequence=get(w,384)+1
+    if sequence==0:
+        return INVALID
+    put(w,384,sequence)
+    put(w,392,kind)
+    put(w,400,next)
+    put(w,224,request)
+    put(w,232,size)
+    put(w,240,reply)
+    put(w,248,cap)
+    put(w,8,90)
+    return publish_action(w)
+
+def publish_action(w:mutbuf) -> u64:
+    put(w,256,FIND_ACTION)
+    put(w,264,get(w,384))
+    put(w,272,get(w,392))
+    put(w,280,temporary(w,get(w,224)))
+    put(w,288,get(w,232))
+    put(w,296,temporary(w,get(w,240)))
+    put(w,304,get(w,248))
+    put(w,312,0)
+    at=320
+    while at<384:
+        put(w,at,0)
+        at=at+8
+    return MORE
+
+def after_child(w:mutbuf) -> u64:
+    if get(w,320)!=get(w,384):
+        return INVALID
+    at=352
+    while at<384:
+        if get(w,at)!=0:
+            return INVALID
+        at=at+8
+    size=get(w,344)
+    if get(w,336)==75:
+        if get(w,328)!=0 or size<=get(w,248):
+            return INVALID
+        reply=get(w,240)
+        if reply+get(w,248)!=get(w,112):
+            return INVALID
+        code=temporary_need(w,reply+size)
+        if code!=0:
+            return code
+        put(w,248,size)
+        if reply==get(w,528):
+            put(w,536,size)
+        elif reply==get(w,584):
+            put(w,592,size)
+        else:
+            return INVALID
+        return publish_action(w)
+    if get(w,336)!=0 or size>get(w,248) or size<24:
+        return INVALID
+    put(w,608,get(w,328))
+    put(w,616,size)
+    put(w,8,get(w,400))
+    return 0
+
+def name_child(w:mutbuf,magic:u64,kind:u64,next:u64,relative:u64,n:u64) -> u64:
+    if n>18446744073709551591:
+        return INVALID
+    code=exchange(w,n+24)
+    if code!=0:
+        return code
+    at=temporary(w,get(w,568))
+    put(w,at,magic)
+    put(w,at+8,get(w,48))
+    put(w,at+16,n)
+    copy_range(w,w,at+24,temporary(w,relative),n)
+    return send_child(w,kind,next,get(w,568),24+n,get(w,584),get(w,592))
+
+def append_name(w:mutbuf,relative:u64,n:u64) -> u64:
+    at=get(w,112)
+    if n>18446744073709551615-at:
+        return INVALID
+    code=temporary_need(w,at+n)
+    if code!=0:
+        return code
+    copy_range(w,w,temporary(w,at),temporary(w,relative),n)
+    return at
+
+def accept_data(w:mutbuf) -> u64:
+    at=temporary(w,get(w,240))
+    size=get(w,616)
+    if size<96 or get(w,at)!=DATA_RESPONSE or get(w,at+8)>1 or get(w,at+24)>4294967295:
+        return INVALID
+    name=get(w,at+64)
+    codeset=get(w,at+72)
+    renamed=get(w,at+80)
+    if codeset>size-96 or name>size-96-codeset or renamed!=size-96-codeset-name or get(w,at+88)>1:
+        return INVALID
+    i=96
+    while i<size:
+        if byte(w,at+i)==0:
+            return INVALID
+        i=i+1
+    token=get(w,at+16)
+    if get(w,at+8)==1:
+        if token!=0:
+            return INVALID
+        return 0
+    if token==0 or get(w,at+32)>4294967295 or get(w,at+40)>1 or get(w,at+48)>2 or get(w,at+56)>1:
+        return INVALID
+    if name!=0 and get(w,at+56)==0:
+        return INVALID
+    old=data_by_token(w,token)
+    if old!=0:
+        if get(w,old+80)!=0:
+            return INVALID
+        return old
+    if name>18446744073709551519-codeset:
+        return INVALID
+    node=permanent(w,96+name+codeset)
+    if node>=GROW_OUTPUT:
+        return node
+    at=temporary(w,get(w,240))
+    put(w,node,get(w,24))
+    put(w,node+8,token)
+    put(w,node+16,get(w,at+32))
+    put(w,node+24,get(w,at+40))
+    put(w,node+32,get(w,at+48))
+    put(w,node+40,node+96)
+    put(w,node+48,codeset)
+    put(w,node+56,node+96+codeset)
+    put(w,node+64,name)
+    put(w,node+72,get(w,at+56))
+    copy_range(w,w,node+96,at+96,codeset+name)
+    put(w,24,node)
+    return node
+
+
+def find_prefix(s:readbuf,w:mutbuf) -> u64:
+    phase=get(w,8)
+    if phase==1:
+        return find_initial(s,w)
+    if phase==10:
+        return name_child(w,ARCHIVE_REQUEST,4,11,get(w,64),get(w,72))
+    if phase==12:
+        return name_child(w,ARCHIVE_REQUEST,4,13,get(w,80),get(w,88))
+    if phase==11 or phase==13:
+        return find_archive_result(w)
+    if phase==20:
+        return name_child(w,ALIAS_REQUEST,3,21,get(w,64),get(w,72))
+    if phase==21:
+        return find_alias_result(w)
+    return INVALID
+
+def find_initial(s:readbuf,w:mutbuf) -> u64:
+    n=load(s,24)
+    dirs=load(s,40)
+    chosen=128
+    amount=n
+    if n==0:
+        chosen=128+n+dirs
+        amount=load(s,48)
+        if amount==0:
+            chosen=chosen+load(s,48)
+            amount=load(s,56)
+        if amount==0:
+            chosen=chosen+load(s,56)
+            amount=load(s,64)
+    builtin=choose(amount==0,1,0)
+    if builtin==1:
+        amount=1
+    path_size=choose(load(s,32)==1,dirs,16)
+    if n>18446744073709551615-amount or path_size>18446744073709551615-n-amount:
+        return INVALID
+    code=temporary_need(w,n+amount+path_size)
+    if code!=0:
+        return code
+    base=get(w,16)
+    copy_range(w,s,base,128,n)
+    if builtin==1:
+        store(w,base+n,67)
+    else:
+        copy_range(w,s,base+n,chosen,amount)
+    if load(s,32)==1:
+        copy_range(w,s,base+n+amount,128+n,dirs)
+    else:
+        put(w,base+n+amount,DEFAULT_PATH_0)
+        put(w,base+n+amount+8,DEFAULT_PATH_1)
+    put(w,64,0)
+    put(w,72,n)
+    put(w,80,n)
+    put(w,88,amount)
+    put(w,96,n+amount)
+    put(w,104,path_size)
+    put(w,504,choose(load(s,32)==0,1,0))
+    if builtin_name(w,base+n,amount)==1:
+        store(w,base+n,67)
+        put(w,64,n)
+        put(w,72,1)
+        put(w,160,8192)
+        put(w,8,80)
+        return 0
+    if valid_name(w,base+n,amount)==0:
+        put(w,48,22)
+        put(w,8,80)
+        return 0
+    put(w,64,n)
+    put(w,72,amount)
+    put(w,8,choose(get(w,504)==1,10,20))
+    return 0
+
+def find_archive_result(w:mutbuf) -> u64:
+    phase=get(w,8)
+    data=accept_data(w)
+    if data>=GROW_OUTPUT:
+        return data
+    at=temporary(w,get(w,240))
+    put(w,48,get(w,at+24))
+    if get(w,at+88)==1:
+        size=get(w,at+80)
+        relative=get(w,240)+96+get(w,at+64)+get(w,at+72)
+        new=append_name(w,relative,size)
+        if new>=GROW_OUTPUT:
+            return new
+        put(w,80,new)
+        put(w,88,size)
+        if phase==11:
+            put(w,64,new)
+            put(w,72,size)
+    forget_exchange(w)
+    if data!=0:
+        put(w,160,data)
+        put(w,8,80)
+    else:
+        put(w,8,choose(phase==11,20,30))
+    return 0
+
+def find_alias_result(w:mutbuf) -> u64:
+    at=temporary(w,get(w,240))
+    size=get(w,616)
+    if size<32 or get(w,at)!=ALIAS_RESPONSE or get(w,at+8)>1 or get(w,at+16)!=size-32 or get(w,at+24)>4294967295:
+        return INVALID
+    i=32
+    while i<size:
+        if byte(w,at+i)==0:
+            return INVALID
+        i=i+1
+    present=get(w,at+8)
+    if present==1:
+        n=size-32
+        new=append_name(w,get(w,240)+32,n)
+        if new>=GROW_OUTPUT:
+            return new
+        put(w,80,new)
+        put(w,88,n)
+    else:
+        put(w,80,get(w,64))
+        put(w,88,get(w,72))
+    put(w,48,get(w,at+24))
+    forget_exchange(w)
+    eligible=present==1 and get(w,504)==1
+    next_phase=choose(eligible,12,30)
+    put(w,8,next_phase)
+    return 0
+
+def split_requested_name(w:mutbuf) -> u64:
+    relative=get(w,80)
+    at=temporary(w,relative)
+    n=get(w,88)
+    put(w,168,0)
+    put(w,176,0)
+    put(w,184,0)
+    put(w,192,0)
+    put(w,200,0)
+    if n==0:
+        return 0
+    first=byte(w,at)
+    if first==95 or first==46 or first==64:
+        return 0
+    i=0
+    while i<n and byte(w,at+i)!=95 and byte(w,at+i)!=46 and byte(w,at+i)!=64:
+        i=i+1
+    if i<n and byte(w,at+i)==95:
+        i=i+1
+        while i<n and byte(w,at+i)!=46 and byte(w,at+i)!=64:
+            i=i+1
+    if i<n and byte(w,at+i)==46:
+        i=i+1
+        start=i
+        while i<n and byte(w,at+i)!=64:
+            i=i+1
+        put(w,168,relative+start)
+        put(w,176,i-start)
+        put(w,184,1)
+    if i<n and byte(w,at+i)==64:
+        put(w,192,relative+i+1)
+        put(w,200,n-i-1)
+    return 0
+
+def prepare_graph(w:mutbuf) -> u64:
+    name=get(w,88)
+    dirs=get(w,104)
+    at=get(w,112)
+    if name>18446744073709551479-dirs or at>18446744073709551479-name-dirs:
+        return INVALID
+    size=72+name+dirs
+    code=temporary_need(w,at+size+64)
+    if code!=0:
+        return code
+    put(w,512,at)
+    put(w,520,size)
+    put(w,528,at+size)
+    put(w,536,64)
+    target=temporary(w,at)
+    put(w,target,GRAPH_REQUEST)
+    put(w,target+8,1)
+    put(w,target+16,1)
+    put(w,target+24,name)
+    put(w,target+32,dirs)
+    put(w,target+40,8)
+    put(w,target+48,0)
+    put(w,target+56,0)
+    copy_range(w,w,target+64,temporary(w,get(w,80)),name)
+    copy_range(w,w,target+64+name,temporary(w,get(w,96)),dirs)
+    put(w,target+64+name+dirs,CATEGORY_CTYPE)
+    split_requested_name(w)
+    return send_child(w,1,31,at,size,at+size,64)
+
+def graph_validate(w:mutbuf) -> u64:
+    relative=get(w,528)
+    at=temporary(w,relative)
+    size=get(w,616)
+    if size<64 or get(w,608)!=size or get(w,at)!=GRAPH_RESPONSE or get(w,at+8)!=1 or get(w,at+40)!=size-64 or get(w,at+56)!=0:
+        return 0
+    count=get(w,at+32)
+    if get(w,at+24)>count:
+        return 0
+    cursor=64
+    rank=0
+    while rank<count:
+        if cursor>size or size-cursor<32:
+            return 0
+        amount=get(w,at+cursor)
+        successors=get(w,at+cursor+24)
+        if amount>size-cursor-32 or get(w,at+cursor+8)>1:
+            return 0
+        cursor=cursor+32+amount
+        if successors>2305843009213693950 or (successors+1)*8>size-cursor:
+            return 0
+        i=0
+        while i<successors:
+            target=get(w,at+cursor+i*8)
+            if target==0 or target>count:
+                return 0
+            i=i+1
+        if get(w,at+cursor+successors*8)!=0:
+            return 0
+        cursor=cursor+(successors+1)*8
+        rank=rank+1
+    if cursor!=size:
+        return 0
+    put(w,560,size)
+    return 1
+
+def graph_node(w:mutbuf,rank:u64) -> u64:
+    base=get(w,528)
+    at=temporary(w,base)
+    if rank==0 or rank>get(w,at+32):
+        return 0
+    cursor=64
+    index=1
+    while index<rank:
+        n=get(w,at+cursor)
+        successors=get(w,at+cursor+24)
+        cursor=cursor+32+n+(successors+1)*8
+        index=index+1
+    return base+cursor
+
+def graph_mark(w:mutbuf,rank:u64,decided:u64,token:u64,next:u64) -> u64:
+    at=temporary(w,get(w,512))
+    put(w,at,GRAPH_REQUEST)
+    put(w,at+8,1)
+    put(w,at+16,2)
+    put(w,at+24,rank)
+    put(w,at+32,decided)
+    put(w,at+40,token)
+    put(w,at+48,0)
+    put(w,at+56,0)
+    return send_child(w,1,next,get(w,512),64,get(w,528),get(w,536))
+
+def graph_promote(w:mutbuf,next:u64) -> u64:
+    at=temporary(w,get(w,512))
+    put(w,at,GRAPH_REQUEST)
+    put(w,at+8,1)
+    put(w,at+16,3)
+    put(w,at+24,get(w,144))
+    put(w,at+32,get(w,136))
+    put(w,at+40,0)
+    put(w,at+48,0)
+    put(w,at+56,0)
+    return send_child(w,1,next,get(w,512),64,get(w,528),get(w,536))
+
+def load_current(w:mutbuf) -> u64:
+    node=graph_node(w,get(w,136))
+    if node==0:
+        return INVALID
+    n=get(w,temporary(w,node))
+    if n>18446744073709551583:
+        return INVALID
+    code=exchange(w,32+n)
+    if code!=0:
+        return code
+    at=temporary(w,get(w,568))
+    put(w,at,LOAD_REQUEST)
+    put(w,at+8,get(w,48))
+    put(w,at+16,n)
+    put(w,at+24,0)
+    copy_range(w,w,at+32,temporary(w,node+32),n)
+    return send_child(w,2,40,get(w,568),32+n,get(w,584),get(w,592))
+
+def find_graph(w:mutbuf) -> u64:
+    phase=get(w,8)
+    if phase==30:
+        return prepare_graph(w)
+    if phase==31 or phase==32:
+        if graph_validate(w)==0:
+            return INVALID
+        at=temporary(w,get(w,528))
+        rank=get(w,at+24)
+        if rank==0:
+            if phase==32:
+                return INVALID
+            put(w,temporary(w,get(w,512))+48,1)
+            return send_child(w,1,32,get(w,512),get(w,520),get(w,528),get(w,536))
+        put(w,136,rank)
+        put(w,144,rank)
+        put(w,544,0)
+        put(w,152,0)
+        put(w,8,33)
+        return 0
+    if phase==33:
+        node=graph_node(w,get(w,136))
+        if node==0:
+            return INVALID
+        at=temporary(w,node)
+        if get(w,at+8)==0:
+            return load_current(w)
+        token=get(w,at+16)
+        if token!=0:
+            data=data_by_token(w,token)
+            if data==0 or get(w,data+80)!=0:
+                return INVALID
+            put(w,160,data)
+            put(w,8,50)
+        else:
+            put(w,544,1)
+            put(w,8,34)
+        return 0
+    if phase==34:
+        node=graph_node(w,get(w,144))
+        if node==0:
+            return INVALID
+        at=temporary(w,node)
+        index=get(w,152)
+        if index>get(w,at+24):
+            return INVALID
+        target=get(w,at+32+get(w,at)+index*8)
+        put(w,136,target)
+        if target==0:
+            put(w,160,0)
+            return graph_promote(w,43)
+        current=graph_node(w,target)
+        if current==0:
+            return INVALID
+        at=temporary(w,current)
+        if get(w,at+8)==0:
+            return load_current(w)
+        token=get(w,at+16)
+        if token!=0:
+            data=data_by_token(w,token)
+            if data==0 or get(w,data+80)!=0:
+                return INVALID
+            put(w,160,data)
+            return graph_promote(w,43)
+        put(w,152,index+1)
+        return 0
+    if phase==40:
+        data=accept_data(w)
+        if data>=GROW_OUTPUT:
+            return data
+        at=temporary(w,get(w,240))
+        put(w,48,get(w,at+24))
+        put(w,160,data)
+        token=0
+        if data!=0:
+            token=get(w,data+8)
+        return graph_mark(w,get(w,136),1,token,41)
+    if phase==41:
+        if graph_validate(w)==0:
+            return INVALID
+        if get(w,160)!=0:
+            if get(w,544)==0:
+                put(w,8,50)
+                return 0
+            return graph_promote(w,43)
+        if get(w,544)==0:
+            put(w,544,1)
+            put(w,152,0)
+        else:
+            put(w,152,get(w,152)+1)
+        put(w,8,34)
+        return 0
+    if phase==43:
+        if graph_validate(w)==0:
+            return INVALID
+        if get(w,136)==0:
+            put(w,48,2)
+            put(w,8,80)
+        else:
+            put(w,8,50)
+        return 0
+    return INVALID
+
+
+def normalize_copy(w:mutbuf,dest:u64,source:u64,n:u64) -> u64:
+    start=dest
+    i=0
+    slashes=0
+    while i<n and slashes<3:
+        c=byte(w,source+i)
+        if (c>=65 and c<=90) or (c>=97 and c<=122) or (c>=48 and c<=57) or c==95 or c==45 or c==46 or c==44 or c==58:
+            if c>=97 and c<=122:
+                c=c-32
+            store(w,dest,c)
+            dest=dest+1
+        elif c==47:
+            slashes=slashes+1
+            if slashes<3:
+                store(w,dest,47)
+                dest=dest+1
+        i=i+1
+    while slashes<2:
+        store(w,dest,47)
+        dest=dest+1
+        slashes=slashes+1
+    return dest-start
+
+def compare_selected(w:mutbuf) -> u64:
+    data=get(w,160)
+    requested=get(w,176)
+    actual=get(w,data+48)
+    if requested>18446744073709551579-actual:
+        return INVALID
+    code=exchange(w,36+requested+actual)
+    if code!=0:
+        return code
+    at=temporary(w,get(w,568))
+    first=normalize_copy(w,at+32,temporary(w,get(w,168)),requested)
+    second=normalize_copy(w,at+32+first,get(w,data+40),actual)
+    put(w,at,COMPARE_REQUEST)
+    put(w,at+8,get(w,48))
+    put(w,at+16,first)
+    put(w,at+24,second)
+    return send_child(w,5,51,get(w,568),32+first+second,get(w,584),get(w,592))
+
+def find_selected(w:mutbuf) -> u64:
+    phase=get(w,8)
+    if phase==50:
+        if get(w,184)==1:
+            return compare_selected(w)
+        put(w,8,52)
+        return 0
+    if phase==51:
+        at=temporary(w,get(w,240))
+        if get(w,616)!=32 or get(w,at)!=COMPARE_RESPONSE or get(w,at+24)!=0 or get(w,at+16)>4294967295:
+            return INVALID
+        if get(w,at+8)!=0:
+            put(w,160,0)
+            put(w,48,2)
+            put(w,8,80)
+        else:
+            put(w,48,get(w,at+16))
+            put(w,8,52)
+        return 0
+    if phase==52:
+        data=get(w,160)
+        if data==0 or get(w,data+80)!=0:
+            return INVALID
+        if get(w,data+72)==0:
+            node=graph_node(w,get(w,136))
+            if node==0:
+                return INVALID
+            at=temporary(w,node)
+            size=get(w,at)
+            end=size
+            while end>0 and byte(w,at+32+end-1)!=47:
+                end=end-1
+            if end<2:
+                return INVALID
+            end=end-1
+            start=end-1
+            while start>0 and byte(w,at+32+start-1)!=47:
+                start=start-1
+            if start==0:
+                return INVALID
+            amount=end-start
+            name=permanent(w,amount)
+            if name>=GROW_OUTPUT:
+                return name
+            at=temporary(w,node)
+            copy_range(w,w,name,at+32+start,amount)
+            put(w,data+56,name)
+            put(w,data+64,amount)
+            put(w,data+72,1)
+        if get(w,200)==8:
+            at=temporary(w,get(w,192))
+            i=0
+            same=1
+            while i<8:
+                c=byte(w,at+i)
+                if c>=97 and c<=122:
+                    c=c-32
+                if c!=((TRANSLIT>>(i*8))&255):
+                    same=0
+                i=i+1
+            if same==1:
+                put(w,data+24,1)
+        usage=get(w,data+16)
+        if usage<4294967294:
+            put(w,data+16,usage+1)
+        put(w,8,80)
+        return 0
+    return INVALID
+
+def prepare_snapshot(w:mutbuf,next:u64) -> u64:
+    code=temporary_need(w,128)
+    if code!=0:
+        return code
+    put(w,512,0)
+    put(w,520,64)
+    put(w,528,64)
+    put(w,536,64)
+    at=temporary(w,0)
+    put(w,at,GRAPH_SNAPSHOT)
+    put(w,at+8,1)
+    put(w,at+16,0)
+    return send_child(w,1,next,0,24,64,64)
+
+def find_remove(w:mutbuf) -> u64:
+    phase=get(w,8)
+    data=get(w,160)
+    if phase==70:
+        data=data_by_token(w,get(w,416))
+        if data==0 or get(w,data+80)!=0:
+            return INVALID
+        usage=(get(w,data+16)-1)&4294967295
+        put(w,data+16,usage)
+        if usage!=0:
+            put(w,160,0)
+            put(w,8,80)
+        else:
+            put(w,160,data)
+            put(w,8,choose(get(w,data+32)==2,74,71))
+        return 0
+    if phase==71:
+        return prepare_snapshot(w,72)
+    if phase==72:
+        if graph_validate(w)==0:
+            return INVALID
+        at=temporary(w,get(w,528))
+        count=get(w,at+32)
+        rank=1
+        found=0
+        while rank<=count and found==0:
+            node=graph_node(w,rank)
+            if get(w,temporary(w,node)+16)==get(w,data+8):
+                found=rank
+            rank=rank+1
+        if found==0:
+            return INVALID
+        return graph_mark(w,found,0,0,73)
+    if phase==73:
+        if graph_validate(w)==0:
+            return INVALID
+        put(w,8,74)
+        return 0
+    if phase==74:
+        code=exchange(w,32)
+        if code!=0:
+            return code
+        at=temporary(w,get(w,568))
+        put(w,at,UNLOAD_REQUEST)
+        put(w,at+8,get(w,48))
+        put(w,at+16,get(w,data+8))
+        put(w,at+24,get(w,data+32))
+        return send_child(w,6,75,get(w,568),32,get(w,584),get(w,592))
+    if phase==75:
+        at=temporary(w,get(w,240))
+        if get(w,616)!=32 or get(w,at)!=UNLOAD_RESPONSE or get(w,at+8)>4294967295 or get(w,at+16)!=0 or get(w,at+24)!=0:
+            return INVALID
+        put(w,48,get(w,at+8))
+        put(w,data+80,1)
+        put(w,160,0)
+        put(w,8,80)
+        return 0
+    return INVALID
+
+def emit_find(o:mutbuf,w:mutbuf) -> u32:
+    public_size=get(w,72)
+    data=get(w,160)
+    name_size=0
+    code_size=0
+    if data!=0:
+        name_size=get(w,data+64)
+        code_size=get(w,data+48)
+    if public_size>4294901664 or name_size>4294901664-public_size or code_size>4294901664-public_size-name_size:
+        return INVALID
+    need=96+public_size+name_size+code_size
+    if need>length(o):
+        put(w,216,need)
+        return GROW_OUTPUT
+    at=0
+    while at<96:
+        put(o,at,0)
+        at=at+8
+    put(o,0,FIND_RESPONSE)
+    put(o,8,1)
+    put(o,16,get(w,40))
+    put(o,32,get(w,48))
+    put(o,40,public_size)
+    copy_range(o,w,96,temporary(w,get(w,64)),public_size)
+    if data!=0:
+        put(o,24,get(w,data+8))
+        put(o,48,get(w,data+16))
+        put(o,56,get(w,data+24))
+        put(o,64,get(w,data+32))
+        put(o,72,get(w,data+72))
+        put(o,80,name_size)
+        put(o,88,code_size)
+        copy_range(o,w,96+public_size,get(w,data+56),name_size)
+        copy_range(o,w,96+public_size+name_size,get(w,data+40),code_size)
+    put(w,8,0)
+    return need
+
+def data_snapshot(s:readbuf,o:mutbuf,w:mutbuf) -> u32:
+    if length(s)!=24 or load(s,8)!=1 or load(s,16)!=0 or length(w)<8320 or get(w,0)!=FIND_STATE or get(w,8)!=0:
+        return INVALID
+    node=get(w,24)
+    count=0
+    need=24
+    while node!=0:
+        name=get(w,node+64)
+        code=get(w,node+48)
+        if need>4294901696 or name>4294901696-need or code>4294901696-need-name:
+            return INVALID
+        need=need+64+name+code
+        node=get(w,node)
+        count=count+1
+    if need>length(o):
+        put(w,216,need)
+        return GROW_OUTPUT
+    put(o,0,DATA_SNAPSHOT_RESPONSE)
+    put(o,8,count)
+    put(o,16,need-24)
+    node=get(w,24)
+    at=24
+    while node!=0:
+        name=get(w,node+64)
+        code=get(w,node+48)
+        put(o,at,get(w,node+8))
+        put(o,at+8,get(w,node+16))
+        put(o,at+16,get(w,node+24))
+        put(o,at+24,get(w,node+32))
+        put(o,at+32,get(w,node+72))
+        put(o,at+40,name)
+        put(o,at+48,code)
+        put(o,at+56,get(w,node+80))
+        copy_range(o,w,at+64,get(w,node+56),name)
+        copy_range(o,w,at+64+name,get(w,node+40),code)
+        at=at+64+name+code
+        node=get(w,node)
+    return need
+
+def graph_snapshot(s:readbuf,o:mutbuf,w:mutbuf) -> u32:
+    if length(s)!=24 or load(s,8)!=1 or load(s,16)!=0 or length(w)<224:
+        return INVALID
+    if length(w)<4096:
+        put(w,208,4096)
+        return GROW_WORK
+    if get(w,0)==0:
+        if get(w,8)!=0:
+            return INVALID
+        put(w,0,GRAPH_STATE)
+        put(w,8,0)
+        put(w,16,0)
+        put(w,24,0)
+        put(w,32,4096)
+    if get(w,0)!=GRAPH_STATE or get(w,32)<4096 or get(w,32)>length(w):
+        return INVALID
+    if get(w,8)==0:
+        put(w,48,0)
+        put(w,56,0)
+        put(w,72,0)
+        put(w,8,2)
+    elif get(w,8)!=2 or get(w,48)!=0:
+        return INVALID
+    return emit_graph(o,w)
