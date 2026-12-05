@@ -522,7 +522,7 @@ jobs:
           parent = common / "native/acceptance/report.json"
           parent_raw = parent.read_bytes()
           observer = committed("tests/hia_current_installed_workspace_toolchain.py")
-          assert hashlib.sha256(observer).hexdigest() == "e4a5ecc662b7dfa7661d7a4fb8c785b3392832b7679fcb6cfa69c32535c0bfd0"
+          assert hashlib.sha256(observer).hexdigest() == "811f1da2cca7cf5b723a9f2bfad8f51e4188476bc1aa6f8d372f3380b10fab63"
           record = {"pair_sha256": hashlib.sha256(raw).hexdigest(),
               "parent_sha256": hashlib.sha256(parent_raw).hexdigest(),
               "observer_sha256": hashlib.sha256(observer).hexdigest()}

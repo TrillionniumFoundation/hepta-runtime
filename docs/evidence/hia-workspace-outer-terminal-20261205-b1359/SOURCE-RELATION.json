@@ -1,0 +1,32 @@
+{
+  "candidate": {
+    "blob": "1c6ae4be4a28969457adb86e0198feb5e2c83c44",
+    "bytes": 58298,
+    "sha256": "811f1da2cca7cf5b723a9f2bfad8f51e4188476bc1aa6f8d372f3380b10fab63"
+  },
+  "current_candidate_mutated": false,
+  "current_original_run": 47467817812,
+  "current_runtime": "db012d719a941d6777da8c21a32a6efc848fb479",
+  "edits": [
+    {
+      "after": "        # A reader exception leaves the child result or its terminal custody\n        # unauthenticated. Supervisor cleanup alone does not settle business effects.\n        # Keep the original child/owner records, but never downgrade UNKNOWN here.\n        report[\"status\"] = \"UNKNOWN\"\n",
+      "before": "        # A reader failure cannot upgrade an absent or unknown process terminal.\n        if process is not None and process.returncode is not None and owner_cleanup_closed(report.get(\"owner_result\")):\n            report[\"status\"] = \"FAILED\"\n"
+    },
+    {
+      "after": "        require(type(terminal) is dict and terminal.get(\"schema\") == SCHEMA and terminal.get(\"profile\") == PROFILE,\n                \"qualification result has another scope\")\n        require(type(terminal.get(\"status\")) is str and terminal[\"status\"] in (\"PASS\", \"FAILED\", \"UNKNOWN\"),\n                \"qualification result lacks a typed terminal status\")\n",
+      "before": "        require(type(terminal) is dict and terminal.get(\"schema\") == SCHEMA and terminal.get(\"profile\") == PROFILE,\n                \"qualification result has another scope\")\n"
+    }
+  ],
+  "forward_whole_bytes": true,
+  "inverse_whole_bytes": true,
+  "only_changed_definition": "launch",
+  "original": {
+    "blob": "40369def63a5afc2d1c6368805c5f63ed84e55f3",
+    "bytes": 58077,
+    "sha256": "e4a5ecc662b7dfa7661d7a4fb8c785b3392832b7679fcb6cfa69c32535c0bfd0"
+  },
+  "product_or_business_executed": false,
+  "schema": "hepta.runtime.workspace-outer-terminal-two-edit-relation.v1",
+  "scope": "Only the launch reader-error settlement and typed child terminal status. Original complete PASS/FAILED classification, source custody, original 1800+3 business owner and budgets remain unchanged.",
+  "unchanged_definitions": 33
+}

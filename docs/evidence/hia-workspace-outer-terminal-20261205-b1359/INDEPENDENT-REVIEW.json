@@ -1,0 +1,124 @@
+{
+  "actual_control_cases": [
+    {
+      "case": "original-40369",
+      "cleanup_elapsed_ns": 421397,
+      "complete_cleanup": true,
+      "failure_observations": 10,
+      "methods": 10,
+      "observed_echild": true,
+      "original_deadline_ns": 45845615022624,
+      "owner": {
+        "blob": "453940546d2d38ca56b7595349be6947facae5fd",
+        "bytes": 1386,
+        "sha256": "1dbb593d405aa887fbd01abf86c133e45ed860edeb583f5b4c972e1fc8293853"
+      },
+      "request": {
+        "blob": "cececbb2a0d2355bb662e1bcc4f37c0e2fcd088d",
+        "bytes": 1501,
+        "sha256": "d850e5282be549cc2dd62f80de89be595177b669e779f54f470ce0c5b7f6f0b3"
+      },
+      "returncode": 1,
+      "stderr": {
+        "blob": "0083785ff2a7647d18af6a8524bfa059431eb094",
+        "bytes": 8892,
+        "sha256": "b4f6bc60178b2d23121053994aca1e9e59a0dba527f58aefe916d7b080f1882c"
+      }
+    },
+    {
+      "case": "candidate-1c6ae",
+      "cleanup_elapsed_ns": 425554,
+      "complete_cleanup": true,
+      "failure_observations": 0,
+      "methods": 10,
+      "observed_echild": true,
+      "original_deadline_ns": 45845780259182,
+      "owner": {
+        "blob": "b38af220bf6b03885c0dae7328ddc5dd712025bd",
+        "bytes": 1389,
+        "sha256": "900d26d75a5724d07c3b1deab726f5f63807dd00178d8ffebd3ce7871c999071"
+      },
+      "request": {
+        "blob": "1ae5a24dda563b4cc0e3a898bd93b1edfb993323",
+        "bytes": 1505,
+        "sha256": "2835fc7d5e194a298da3be6bd787eb5b8bb0d670a55c31246ecb2774775a9111"
+      },
+      "returncode": 0,
+      "stderr": {
+        "blob": "ab793262d6f13fe47b51b656d086dd080ac3aad0",
+        "bytes": 1575,
+        "sha256": "fdc7b305462ba032661e837d0b96b870ab6b77080dbd0297b8678ec08e836bcb"
+      }
+    }
+  ],
+  "actual_control_result": {
+    "blob": "e70169913878d17cef3443f7d8e6bd554e882fc0",
+    "bytes": 7065,
+    "sha256": "13c8ebb79b390816e742bcebd12c5d67990a5ce468a0140ec87ad13884736eea"
+  },
+  "actual_observer_elapsed_ns": 339831305,
+  "artifact_26_executed_by_reviewer": false,
+  "business_45_executed_by_reviewer": false,
+  "candidate": {
+    "blob": "1c6ae4be4a28969457adb86e0198feb5e2c83c44",
+    "bytes": 58298,
+    "sha256": "811f1da2cca7cf5b723a9f2bfad8f51e4188476bc1aa6f8d372f3380b10fab63"
+  },
+  "control_source": {
+    "blob": "4da3721d42e99465da1cffd62855d2f3f6e787b3",
+    "bytes": 12631,
+    "sha256": "7a5008cf060a1d0d886ba49582de1b16d24a8e8ed02c1a70b83770d0abea5353"
+  },
+  "current_runtime_unchanged": "db012d719a941d6777da8c21a32a6efc848fb479",
+  "findings": [
+    "Original reader exception could classify missing, unknown or unsealed child evidence as FAILED solely from supervisor cleanup.",
+    "Original valid-schema result with missing/null/bool/unregistered status could enter the FAILED fallback.",
+    "Candidate requires an exact str terminal enum and leaves every reader-exception branch UNKNOWN; complete PASS and known FAILED paths stay unchanged."
+  ],
+  "independent_readback": "Complete immutable Git bytes, requests, owner receipts, stderr, source pins and exact forward/inverse relation; no test rerun or new owner.",
+  "mcp_calls": 0,
+  "original": {
+    "blob": "40369def63a5afc2d1c6368805c5f63ed84e55f3",
+    "bytes": 58077,
+    "sha256": "e4a5ecc662b7dfa7661d7a4fb8c785b3392832b7679fcb6cfa69c32535c0bfd0"
+  },
+  "parent_qualification": false,
+  "product_native_calls": 0,
+  "provider_calls": 0,
+  "relation": {
+    "changed_definitions": [
+      "launch"
+    ],
+    "edits": [
+      {
+        "after": "        # A reader exception leaves the child result or its terminal custody\n        # unauthenticated. Supervisor cleanup alone does not settle business effects.\n        # Keep the original child/owner records, but never downgrade UNKNOWN here.\n        report[\"status\"] = \"UNKNOWN\"\n",
+        "before": "        # A reader failure cannot upgrade an absent or unknown process terminal.\n        if process is not None and process.returncode is not None and owner_cleanup_closed(report.get(\"owner_result\")):\n            report[\"status\"] = \"FAILED\"\n"
+      },
+      {
+        "after": "        require(type(terminal) is dict and terminal.get(\"schema\") == SCHEMA and terminal.get(\"profile\") == PROFILE,\n                \"qualification result has another scope\")\n        require(type(terminal.get(\"status\")) is str and terminal[\"status\"] in (\"PASS\", \"FAILED\", \"UNKNOWN\"),\n                \"qualification result lacks a typed terminal status\")\n",
+        "before": "        require(type(terminal) is dict and terminal.get(\"schema\") == SCHEMA and terminal.get(\"profile\") == PROFILE,\n                \"qualification result has another scope\")\n"
+      }
+    ],
+    "unchanged_definitions": 33,
+    "whole_forward": true,
+    "whole_inverse": true
+  },
+  "reported_source_before_and_after": {
+    "blob": "620b38edf6ff725df142638364d57e426c454970",
+    "bytes": 1354,
+    "sha256": "b3be6826fad77aca3bc5ba17702e7cf9355ab0a3c3dc90c191e75f5da9a952e4"
+  },
+  "reviewed_contracts": [
+    "Original live45, installed compiler/shared-linker and complete parent inputs precede exact captured three-helper profile.",
+    "Original 26-command profile uses the remaining original 1800+3 owner interval and is not qualified until terminal source/physical readback.",
+    "Runtime source scope and narrow admitted Hepta sys.path entry remain exact; no generic tools namespace or private source-map mutation."
+  ],
+  "reviewer_test_reruns": 0,
+  "schema": "hepta.runtime.workspace-terminal-independent-review.v1",
+  "scope_limits": [
+    "Neutral fixtures test the original outer try/except/finally; they do not create a real installed parent.",
+    "Source capture physical stamps are original observer evidence; this Git readback does not assert current remote filesystem identity.",
+    "The current R3 run stays bound to its original source, not this proposed successor."
+  ],
+  "status": "NO_REMAINING_BLOCKING_SOURCE_FINDING_IN_REVIEWED_SCOPE"
+}

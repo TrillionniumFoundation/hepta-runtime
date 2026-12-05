@@ -1,0 +1,131 @@
+test_absent_child_cannot_become_settled_failure (__main__.OriginalOuterTerminalControls.test_absent_child_cannot_become_settled_failure) ... FAIL
+test_complete_valid_known_failure_stays_failed (__main__.OriginalOuterTerminalControls.test_complete_valid_known_failure_stays_failed) ... ok
+test_complete_valid_success_stays_pass (__main__.OriginalOuterTerminalControls.test_complete_valid_success_stays_pass) ... ok
+test_complete_valid_unknown_stays_unknown (__main__.OriginalOuterTerminalControls.test_complete_valid_unknown_stays_unknown) ... ok
+test_incomplete_owner_cannot_settle_a_known_child_failure (__main__.OriginalOuterTerminalControls.test_incomplete_owner_cannot_settle_a_known_child_failure) ... ok
+test_known_child_status_requires_completed_physical_readback (__main__.OriginalOuterTerminalControls.test_known_child_status_requires_completed_physical_readback) ... 
+  test_known_child_status_requires_completed_physical_readback (__main__.OriginalOuterTerminalControls.test_known_child_status_requires_completed_physical_readback) (state='PASS') ... FAIL
+  test_known_child_status_requires_completed_physical_readback (__main__.OriginalOuterTerminalControls.test_known_child_status_requires_completed_physical_readback) (state='FAILED') ... FAIL
+test_missing_or_unregistered_child_status_stays_unknown (__main__.OriginalOuterTerminalControls.test_missing_or_unregistered_child_status_stays_unknown) ... 
+  test_missing_or_unregistered_child_status_stays_unknown (__main__.OriginalOuterTerminalControls.test_missing_or_unregistered_child_status_stays_unknown) (kind='missing-child-status') ... FAIL
+  test_missing_or_unregistered_child_status_stays_unknown (__main__.OriginalOuterTerminalControls.test_missing_or_unregistered_child_status_stays_unknown) (kind='null-child-status') ... FAIL
+  test_missing_or_unregistered_child_status_stays_unknown (__main__.OriginalOuterTerminalControls.test_missing_or_unregistered_child_status_stays_unknown) (kind='boolean-child-status') ... FAIL
+  test_missing_or_unregistered_child_status_stays_unknown (__main__.OriginalOuterTerminalControls.test_missing_or_unregistered_child_status_stays_unknown) (kind='unregistered-child-status') ... FAIL
+test_unknown_then_physical_refusal_stays_unknown (__main__.OriginalOuterTerminalControls.test_unknown_then_physical_refusal_stays_unknown) ... FAIL
+test_unknown_then_root_refusal_stays_unknown (__main__.OriginalOuterTerminalControls.test_unknown_then_root_refusal_stays_unknown) ... FAIL
+test_wrong_child_scope_cannot_become_settled_failure (__main__.OriginalOuterTerminalControls.test_wrong_child_scope_cannot_become_settled_failure) ... FAIL
+
+======================================================================
+FAIL: test_absent_child_cannot_become_settled_failure (__main__.OriginalOuterTerminalControls.test_absent_child_cannot_become_settled_failure)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/runtime-workspace-outer-terminal-20261205-b1359-v1/test_outer_terminal.py", line 217, in test_absent_child_cannot_become_settled_failure
+    self.assertEqual(report['status'], 'UNKNOWN')
+AssertionError: 'FAILED' != 'UNKNOWN'
+- FAILED
++ UNKNOWN
+
+
+======================================================================
+FAIL: test_known_child_status_requires_completed_physical_readback (__main__.OriginalOuterTerminalControls.test_known_child_status_requires_completed_physical_readback) (state='PASS')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/runtime-workspace-outer-terminal-20261205-b1359-v1/test_outer_terminal.py", line 246, in test_known_child_status_requires_completed_physical_readback
+    self.assertEqual(report['status'], 'UNKNOWN')
+AssertionError: 'FAILED' != 'UNKNOWN'
+- FAILED
++ UNKNOWN
+
+
+======================================================================
+FAIL: test_known_child_status_requires_completed_physical_readback (__main__.OriginalOuterTerminalControls.test_known_child_status_requires_completed_physical_readback) (state='FAILED')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/runtime-workspace-outer-terminal-20261205-b1359-v1/test_outer_terminal.py", line 246, in test_known_child_status_requires_completed_physical_readback
+    self.assertEqual(report['status'], 'UNKNOWN')
+AssertionError: 'FAILED' != 'UNKNOWN'
+- FAILED
++ UNKNOWN
+
+
+======================================================================
+FAIL: test_missing_or_unregistered_child_status_stays_unknown (__main__.OriginalOuterTerminalControls.test_missing_or_unregistered_child_status_stays_unknown) (kind='missing-child-status')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/runtime-workspace-outer-terminal-20261205-b1359-v1/test_outer_terminal.py", line 228, in test_missing_or_unregistered_child_status_stays_unknown
+    self.assertEqual(report['status'], 'UNKNOWN')
+AssertionError: 'FAILED' != 'UNKNOWN'
+- FAILED
++ UNKNOWN
+
+
+======================================================================
+FAIL: test_missing_or_unregistered_child_status_stays_unknown (__main__.OriginalOuterTerminalControls.test_missing_or_unregistered_child_status_stays_unknown) (kind='null-child-status')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/runtime-workspace-outer-terminal-20261205-b1359-v1/test_outer_terminal.py", line 228, in test_missing_or_unregistered_child_status_stays_unknown
+    self.assertEqual(report['status'], 'UNKNOWN')
+AssertionError: 'FAILED' != 'UNKNOWN'
+- FAILED
++ UNKNOWN
+
+
+======================================================================
+FAIL: test_missing_or_unregistered_child_status_stays_unknown (__main__.OriginalOuterTerminalControls.test_missing_or_unregistered_child_status_stays_unknown) (kind='boolean-child-status')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/runtime-workspace-outer-terminal-20261205-b1359-v1/test_outer_terminal.py", line 228, in test_missing_or_unregistered_child_status_stays_unknown
+    self.assertEqual(report['status'], 'UNKNOWN')
+AssertionError: 'FAILED' != 'UNKNOWN'
+- FAILED
++ UNKNOWN
+
+
+======================================================================
+FAIL: test_missing_or_unregistered_child_status_stays_unknown (__main__.OriginalOuterTerminalControls.test_missing_or_unregistered_child_status_stays_unknown) (kind='unregistered-child-status')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/runtime-workspace-outer-terminal-20261205-b1359-v1/test_outer_terminal.py", line 228, in test_missing_or_unregistered_child_status_stays_unknown
+    self.assertEqual(report['status'], 'UNKNOWN')
+AssertionError: 'FAILED' != 'UNKNOWN'
+- FAILED
++ UNKNOWN
+
+
+======================================================================
+FAIL: test_unknown_then_physical_refusal_stays_unknown (__main__.OriginalOuterTerminalControls.test_unknown_then_physical_refusal_stays_unknown)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/runtime-workspace-outer-terminal-20261205-b1359-v1/test_outer_terminal.py", line 211, in test_unknown_then_physical_refusal_stays_unknown
+    self.assertEqual(report['status'], 'UNKNOWN')
+AssertionError: 'FAILED' != 'UNKNOWN'
+- FAILED
++ UNKNOWN
+
+
+======================================================================
+FAIL: test_unknown_then_root_refusal_stays_unknown (__main__.OriginalOuterTerminalControls.test_unknown_then_root_refusal_stays_unknown)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/runtime-workspace-outer-terminal-20261205-b1359-v1/test_outer_terminal.py", line 205, in test_unknown_then_root_refusal_stays_unknown
+    self.assertEqual(report['status'], 'UNKNOWN')
+AssertionError: 'FAILED' != 'UNKNOWN'
+- FAILED
++ UNKNOWN
+
+
+======================================================================
+FAIL: test_wrong_child_scope_cannot_become_settled_failure (__main__.OriginalOuterTerminalControls.test_wrong_child_scope_cannot_become_settled_failure)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/runtime-workspace-outer-terminal-20261205-b1359-v1/test_outer_terminal.py", line 221, in test_wrong_child_scope_cannot_become_settled_failure
+    self.assertEqual(report['status'], 'UNKNOWN')
+AssertionError: 'FAILED' != 'UNKNOWN'
+- FAILED
++ UNKNOWN
+
+
+----------------------------------------------------------------------
+Ran 10 tests in 0.024s
+
+FAILED (failures=10)

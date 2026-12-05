@@ -944,15 +944,18 @@ def launch(args):
         physical.unchanged()
         require(type(terminal) is dict and terminal.get("schema") == SCHEMA and terminal.get("profile") == PROFILE,
                 "qualification result has another scope")
+        require(type(terminal.get("status")) is str and terminal["status"] in ("PASS", "FAILED", "UNKNOWN"),
+                "qualification result lacks a typed terminal status")
         report["status"] = ("PASS" if owner_ok and terminal.get("status") == "PASS" else
                             "UNKNOWN" if terminal.get("status") == "UNKNOWN" else
                             "FAILED" if owner_cleanup_closed(owner_result) else "UNKNOWN")
         return 0 if report["status"] == "PASS" else 1
     except BaseException as error:
         report["error"] = {"type": type(error).__name__, "message": str(error), "traceback": traceback.format_exc()}
-        # A reader failure cannot upgrade an absent or unknown process terminal.
-        if process is not None and process.returncode is not None and owner_cleanup_closed(report.get("owner_result")):
-            report["status"] = "FAILED"
+        # A reader exception leaves the child result or its terminal custody
+        # unauthenticated. Supervisor cleanup alone does not settle business effects.
+        # Keep the original child/owner records, but never downgrade UNKNOWN here.
+        report["status"] = "UNKNOWN"
         return 1
     finally:
         report["outer_elapsed_ns"] = time.monotonic_ns() - started
