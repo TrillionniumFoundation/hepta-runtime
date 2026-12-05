@@ -207,6 +207,54 @@ class EvidenceControls(unittest.TestCase):
             with self.subTest(field=field), self.assertRaises(ValueError):
                 lifecycle.validate_launch_report(row, names, ROLES, SOURCE)
 
+    def test_current_launch_keeps_all_original_pairs_and_five_operator_cwd_pairs(self):
+        names, value = launch()
+        value["cases"] = 119
+        value["rows"] += [{"name": name, "native": side}
+                          for name in lifecycle.CURRENT_LAUNCH_ADDITIONAL_CASES
+                          for side in (False, True)]
+        selected = lifecycle.CURRENT_LAUNCH_PRODUCER_SHA256
+        self.assertEqual(lifecycle.validate_launch_report(
+            value, names, ROLES, SOURCE, producer_sha256=selected),
+            {"pairs": 119, "rows": 238, "oracle_sha256": lifecycle.LAUNCH_ORACLE_SHA256})
+        # Each original and added pair remains mandatory, including both sides.
+        for index in range(len(value["rows"])):
+            changed = copy.deepcopy(value)
+            changed["rows"][index] = changed["rows"][(index + 1) % len(value["rows"])]
+            with self.subTest(row=index), self.assertRaises(ValueError):
+                lifecycle.validate_launch_report(
+                    changed, names, ROLES, SOURCE, producer_sha256=selected)
+        for field, replacement in (("cases", 114), ("requested_cases", [names[0]]),
+                                    ("exec_trace_qualified", False), ("oracle_sha256", "0" * 64)):
+            changed = copy.deepcopy(value)
+            changed[field] = replacement
+            with self.subTest(field=field), self.assertRaises(ValueError):
+                lifecycle.validate_launch_report(
+                    changed, names, ROLES, SOURCE, producer_sha256=selected)
+
+    def test_launch_source_domains_cannot_exchange_or_truncate_their_corpora(self):
+        names, original = launch()
+        selected = lifecycle.CURRENT_LAUNCH_PRODUCER_SHA256
+        with self.assertRaises(ValueError):
+            lifecycle.validate_launch_report(
+                original, names, ROLES, SOURCE, producer_sha256=selected)
+        current = copy.deepcopy(original)
+        current["cases"] = 119
+        current["rows"] += [{"name": name, "native": side}
+                            for name in lifecycle.CURRENT_LAUNCH_ADDITIONAL_CASES
+                            for side in (False, True)]
+        with self.assertRaises(ValueError):
+            lifecycle.validate_launch_report(current, names, ROLES, SOURCE)
+        for producer in (None, "0" * 64, selected[:-1], selected.upper()):
+            with self.subTest(producer=producer), self.assertRaises(ValueError):
+                lifecycle.validate_launch_report(
+                    current, names, ROLES, SOURCE, producer_sha256=producer)
+        for changed_names in (names[:-1], names + ["extra"], [names[0]] * 114,
+                              [*names[:-1], lifecycle.CURRENT_LAUNCH_ADDITIONAL_CASES[0]]):
+            with self.subTest(names=changed_names[-1]), self.assertRaises(ValueError):
+                lifecycle.validate_launch_report(
+                    current, changed_names, ROLES, SOURCE, producer_sha256=selected)
+
     def test_original_cancel_inventory_has_all_79_cases_and_eight_invalid_frames(self):
         value = cancellation()
         self.assertEqual(lifecycle.validate_cancel_report(value, ROLES, SOURCE),

@@ -9,6 +9,7 @@ The original prebuild, 60-phase cold and execution-chain gates remain mandatory.
 """
 from hashlib import sha1, sha256
 from pathlib import Path
+import json
 import re
 import struct
 
@@ -135,6 +136,55 @@ FRONT_ROLLING_SHA_RECIPE = {
     },
 }
 
+# Current normal construction F=19c43130 / D=f68e9336 uses the cold-direct SHA
+# product in both the frontend and driver. Equal image bytes do not waive either
+# complete constructor or the fourteen-source manifest. The retained recipe
+# above stays independent, and any known endpoint prevents equality fallback.
+FRONT_ROLLING_SHA_RECIPE_CURRENT = {
+    "profile": "rolling-cold-direct-sha256-v2",
+    "source_profile": "rolling-nonalias-sha256-v1",
+    "source_manifest": {
+        "bytes": 1422,
+        "sha256": "fac8d16394934c8e5931b5e581f9231820272ca6f4560f9ee9b88b15e06516ea"
+    },
+    "authors": {
+        "tools/construct_hia_native_distribution_frontend.py": {
+            "bytes": 26954,
+            "sha256": "5de5c8ea5a93a71b6d6c070e354c484ffa2ec76cd3347ae725174fad6eb17b5b"
+        },
+        "tools/hia_native_cold_preseed.py": {
+            "bytes": 13455,
+            "sha256": "542021d6abccaf5cdaaec7bbadaf765ec016dc8f1b0ebadd53dc24f8af84015c"
+        }
+    },
+    "native_sha": {
+        "bytes": 97423,
+        "sha256": "78fbaa063ef5b054e2888332242cb2538a93d4af6daa43b080bbe6ada1b3cc80"
+    },
+    "driver_sha": {
+        "bytes": 97423,
+        "sha256": "78fbaa063ef5b054e2888332242cb2538a93d4af6daa43b080bbe6ada1b3cc80"
+    }
+}
+FRONT_SHA_RECIPES = (FRONT_ROLLING_SHA_RECIPE, FRONT_ROLLING_SHA_RECIPE_CURRENT)
+
+# Canonical complete sixty-row catalog from the physical F source contract.
+# Admission also requires the complete current frontend recipe: a current
+# catalog cannot borrow a predecessor source tuple, or vice versa. The caller
+# independently binds all source files and thirteen delivered paths to F/D.
+CURRENT_COLD_PHASE_CATALOG = {
+    "bytes": 10674,
+    "sha256": "87686e9a518a7eec49575526e030ba8065910a50f183cb28154b55b5a429a36b"
+}
+
+# The current exporter accepts separately pinned preseed, preparation and build
+# inputs. This explicit layout keeps preparation/preseed together, with the
+# construction in their derivation child. No report is executed or read here.
+CURRENT_PREPARED_EXPORT_AUTHOR = {
+    "bytes": 39524,
+    "sha256": "12dee97f1224e3d21655b051ed55aee1cf1ff0ae159f5586a077958684b5d358"
+}
+
 COLD_CHECKS = frozenset([
     "export_manifest_matches_qualification",
     "native_hia_toolchain_only",
@@ -224,7 +274,7 @@ def source_manifest_bytes(rows):
     return bytes(raw)
 
 
-def native_contract(contract):
+def native_contract(contract, *, frontend_sha_profile=None):
     native = contract.get("native_cold_qualification")
     require(type(native) is dict and native.get("schema") == "hepta.hia.selfhost-cold-replay.v2",
             "requires the native-v2 source contract")
@@ -244,7 +294,16 @@ def native_contract(contract):
                 and row["plan_sha256"] != "0" * 64, "invalid cold phase identity")
         ids.add(row["id"])
         nodes += row["node_count"]
-    require(nodes == 479882, "cold node total differs")
+    current_recipe = FRONT_ROLLING_SHA_RECIPE_CURRENT["profile"]
+    if nodes == 479890 or frontend_sha_profile == current_recipe:
+        require(nodes == 479890 and frontend_sha_profile in (None, current_recipe),
+                "current cold catalog and frontend recipe differ")
+        catalog_bytes = json.dumps(phases, sort_keys=True, separators=(",", ":"),
+                                   ensure_ascii=False).encode("utf-8")
+        require(actual_pin(catalog_bytes) == CURRENT_COLD_PHASE_CATALOG,
+                "current complete cold phase catalog differs")
+    else:
+        require(nodes == 479882, "cold node total differs")
     expected_scheduler = {"archive_workers": 1, "max_pending_archives": 2,
                           "max_unsealed_phases": 4, "phase_workers": 2}
     require(type(native.get("scheduler")) is dict and native["scheduler"] == expected_scheduler
@@ -252,7 +311,7 @@ def native_contract(contract):
             "cold scheduler or pending bounds differ")
 
 
-def check_construction(boot):
+def check_construction(boot, *, frontend_sha_profile=None, export_author=None):
     c = record(boot["construction"], {
         "scope", "original_root_count", "bootstrap_executable_count", "additional_trust_roots",
         "eighth_entry_source_rebuilt_equal", "all_seven_current_roots_source_rebuilt_equal",
@@ -267,14 +326,21 @@ def check_construction(boot):
             and c["whole_native_delivery_qualified"] is False,
             "construction flags claim a different qualification scope")
     reports = record(c["reports"], {"construction", "preparation", "preseed"}, "construction reports")
-    base = None
+    current = frontend_sha_profile == FRONT_ROLLING_SHA_RECIPE_CURRENT["profile"]
+    if current:
+        require(pin(export_author) == CURRENT_PREPARED_EXPORT_AUTHOR,
+                "current construction complete exporter differs")
+    roots = {}
     for name, suffix in (("construction", "build/qualification.json"),
                          ("preparation", "preparation/report.json"), ("preseed", "preseed/report.json")):
         origin_reference(reports[name], suffix)
-        directory = reports[name]["path"][:-(len(suffix) + 1)]
-        require(base is None or base == directory, "construction report roots differ")
-        base = directory
-    return base
+        roots[name] = reports[name]["path"][:-(len(suffix) + 1)]
+    if len(set(roots.values())) == 1:
+        return roots["preseed"]
+    require(current and roots["preparation"] == roots["preseed"]
+            and roots["construction"] == roots["preseed"] + "/derivation",
+            "construction report roots differ")
+    return roots["preseed"]
 
 
 def check_root_derivation(hepta, boot, products, source_tree, custody, source_rows, base):
@@ -302,16 +368,24 @@ def check_root_derivation(hepta, boot, products, source_tree, custody, source_ro
     return d
 
 
+def selected_frontend_sha_recipe(source_manifest, image):
+    """Known complete endpoints select exactly one recipe before any fallback."""
+    choices = [recipe for recipe in FRONT_SHA_RECIPES
+               if source_manifest == recipe["source_manifest"] or image == recipe["native_sha"]]
+    require(len(choices) <= 1, "frontend SHA recipe source/output tuple differs")
+    return choices[0] if choices else None
+
+
 def frontend_sha_recipe(source_profile, source_manifest, image, driver_image, authors):
-    """Check two separate complete SHA recipe domains without executing either."""
+    """Check separate complete SHA recipe domains without executing any image."""
     require(source_profile in FRONT_NATIVE_SOURCE_PROFILES,
             "frontend SHA recipe source profile differs")
     source_manifest, image, driver_image = (
         pin(source_manifest, MIB), pin(image), pin(driver_image))
-    recipe = FRONT_ROLLING_SHA_RECIPE
-    # Once either complete endpoint identifies the explicit new recipe, a
-    # mismatched source, image or author must not fall back to the old equality.
-    if source_manifest == recipe["source_manifest"] or image == recipe["native_sha"]:
+    recipe = selected_frontend_sha_recipe(source_manifest, image)
+    # A known source or image must satisfy its complete domain, including both
+    # constructor files, even when the current driver image happens to match.
+    if recipe is not None:
         require(source_profile == recipe["source_profile"]
                 and source_manifest == recipe["source_manifest"]
                 and image == recipe["native_sha"],
@@ -320,6 +394,9 @@ def frontend_sha_recipe(source_profile, source_manifest, image, driver_image, au
         for name, expected in recipe["authors"].items():
             require(pin(authors[name]) == expected,
                     "frontend SHA recipe complete author differs: " + name)
+        if "driver_sha" in recipe:
+            require(driver_image == recipe["driver_sha"],
+                    "frontend SHA recipe current driver differs")
         return recipe["profile"]
     require(type(authors) is dict and not authors,
             "shared frontend SHA recipe cannot import separate authors")
@@ -387,8 +464,8 @@ def check_frontend(front, boot, boot_raw, delivered, sources, source_rows, custo
     p, s = pin(front["native_policy"]), pin(front["native_sha"])
     source_pin = actual_pin(source_manifest_bytes(rows))
     authors = {}
-    recipe = FRONT_ROLLING_SHA_RECIPE
-    if source_pin == recipe["source_manifest"] or s == recipe["native_sha"]:
+    recipe = selected_frontend_sha_recipe(source_pin, s)
+    if recipe is not None:
         authors = {
             name: actual_pin(git_bytes(hepta, name, "100644", source_tree, custody))
             for name in recipe["authors"]
@@ -448,7 +525,6 @@ def admit(hepta, distribution, source, published, source_tree, distribution_tree
             require(len(raw) >= 64 and raw[:7] == b"\x7fELF\x02\x01\x01"
                     and struct.unpack_from("<H", raw, 18)[0] == 62, "delivery is not the declared x86-64 ELF")
     contract, sources = custody.admit_hepta_source_contract(hepta)
-    native_contract(contract)
     authority = custody.native_json(custody.ordinary_bytes(hepta / "docs/HIA_NATIVE_SOURCE_AUTHORITY.json", MIB))
     record(authority, {"schema", "paths"}, "native source authority")
     require(authority["schema"] == "hepta.hia.native-source-authority.v1"
@@ -481,12 +557,17 @@ def admit(hepta, distribution, source, published, source_tree, distribution_tree
         require(row == HISTORICAL_ROOTS[name], "historical initial-root pin differs: " + name)
         if name != DRIVER:
             require(actual_pin(products[name]) == row, "unchanged initial-root bytes differ: " + name)
-    base = check_construction(boot)
-    check_root_derivation(hepta, boot, products, source_tree, custody, source_rows, base)
     front_raw = delivered[FRONT + "/manifest.json"]
     front = custody.native_json(front_raw)
     frontend_profile, sha_recipe = check_frontend(
         front, boot, boot_raw, delivered, sources, source_rows, custody, hepta, source_tree)
+    native_contract(contract, frontend_sha_profile=sha_recipe)
+    export_author = None
+    if sha_recipe == FRONT_ROLLING_SHA_RECIPE_CURRENT["profile"]:
+        export_author = actual_pin(git_bytes(
+            hepta, "tools/export_hia_native_cold_bootstrap.py", "100644", source_tree, custody))
+    base = check_construction(boot, frontend_sha_profile=sha_recipe, export_author=export_author)
+    check_root_derivation(hepta, boot, products, source_tree, custody, source_rows, base)
     return {"source": source, "distribution": published, "distribution_profile": PROFILE,
         "manifest_sha256": sha256(boot_raw).hexdigest(), "manifest_bytes": len(boot_raw),
         "native_source_count": len(sources), "native_source_bytes": total,

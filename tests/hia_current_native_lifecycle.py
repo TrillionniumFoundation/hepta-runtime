@@ -36,6 +36,13 @@ FROZEN_PRODUCERS = {
     "tools/qualify_hia_job_observation_status.py": "b4a273340032370f8bdaa38cab5dfb753d0b86897b5ff3218ad7c779dc8dcf1f",
     "tools/qualify_hia_mcp_service_owner.py": "a1477238f0c8c89da354ab9eea351d8ab8a221d1f9afb60099d013423d446888",
 }
+LAUNCH_PRODUCER = "tools/qualify_hia_job_launch.py"
+CURRENT_LAUNCH_PRODUCER_SHA256 = "a9fc44760b814c77cf786f7092e91ca245ecd82f1462a46332aac8ccf0508951"
+CURRENT_LAUNCH_ADDITIONAL_CASES = (
+    "operator-initial-cwd-allowed", "operator-initial-cwd-required",
+    "operator-initial-cwd-outside", "operator-initial-cwd-component-boundary",
+    "operator-initial-cwd-symlink-escape",
+)
 LAUNCH_CORPUS = "docs/qualification/hia-job-launch-executable-capture-20261127-2ac5/full-report.json"
 LAUNCH_CORPUS_SHA256 = "a6a2914848ef16c77cf8c2a2a922e3b2e3ed4fc0f6355019bfd77c57725b4724"
 LAUNCH_ORACLE_SHA256 = "6f0836c7877dca4b0b9466375c52674b15524b226ee2fef8cfed1ce9241f2626"
@@ -178,12 +185,29 @@ def expected_cancel_cases():
     return names
 
 
-def validate_launch_report(value, original_names, roles, runtime_source_pin):
+def launch_case_names(original_names, producer_sha256):
+    """Bind the original corpus and the exact current producer's five additions."""
+    require(type(original_names) is list and len(original_names) == 114
+            and all(type(name) is str for name in original_names)
+            and len(set(original_names)) == 114
+            and not set(original_names).intersection(CURRENT_LAUNCH_ADDITIONAL_CASES),
+            "the complete original launch corpus differs")
+    if producer_sha256 == FROZEN_PRODUCERS[LAUNCH_PRODUCER]:
+        return list(original_names)
+    require(producer_sha256 == CURRENT_LAUNCH_PRODUCER_SHA256,
+            "launch producer is outside both exact source domains")
+    return [*original_names, *CURRENT_LAUNCH_ADDITIONAL_CASES]
+
+
+def validate_launch_report(value, original_names, roles, runtime_source_pin, *,
+                           producer_sha256=FROZEN_PRODUCERS[LAUNCH_PRODUCER]):
+    names = launch_case_names(original_names, producer_sha256)
+    count = len(names)
     require(value.get("schema") == "hepta.hia.job-launch-qualification.v1"
             and value.get("success") is True and value.get("status") == "COMPONENT_QUALIFIED"
             and value.get("scope") == "FULL_LAUNCH_COMPONENT" and value.get("requested_cases") == []
             and value.get("behavior_pairs_passed") is True and value.get("exec_trace_qualified") is True
-            and type(value.get("cases")) is int and value["cases"] == 114
+            and type(value.get("cases")) is int and value["cases"] == count
             and value.get("runtime_source_sha256") == runtime_source_pin
             and value.get("oracle_sha256") == LAUNCH_ORACLE_SHA256
             and value.get("executable_sha256") == roles["hia-job-launch"]["sha256"]
@@ -192,11 +216,11 @@ def validate_launch_report(value, original_names, roles, runtime_source_pin):
                 ("supervisor", "hia-job-supervisor"))},
             "the full original launch comparison or its actual role binding failed")
     rows = value.get("rows")
-    require(type(rows) is list and len(rows) == 228
+    require(type(rows) is list and len(rows) == count * 2
             and Counter((row.get("name"), type(row.get("native")), row.get("native")) for row in rows)
-                == Counter((name, bool, side) for name in original_names for side in (False, True)),
+                == Counter((name, bool, side) for name in names for side in (False, True)),
             "original launch pairs were omitted, duplicated or replaced")
-    return {"pairs": 114, "rows": len(rows), "oracle_sha256": LAUNCH_ORACLE_SHA256}
+    return {"pairs": count, "rows": len(rows), "oracle_sha256": LAUNCH_ORACLE_SHA256}
 
 
 def validate_cancel_report(value, roles, runtime_source_pin):
@@ -1008,15 +1032,28 @@ def main(argv=None):
         command = [service, config_path, digest(config_path.read_bytes()), manifest_path,
                    binding["controller_manifest_sha256"]]
         report["original_producer_sources"] = {}
+        launch_producer_sha256 = None
         for name, expected in FROZEN_PRODUCERS.items():
             raw = capture(source / name, 1 << 20)
-            require(digest(raw) == expected, "original component producer changed: " + name)
+            actual = digest(raw)
+            if name == LAUNCH_PRODUCER:
+                require(actual in (expected, CURRENT_LAUNCH_PRODUCER_SHA256),
+                        "launch producer is outside both exact source domains")
+                launch_producer_sha256 = actual
+            else:
+                require(actual == expected, "original component producer changed: " + name)
             report["original_producer_sources"][name] = pin(raw)
         corpus_raw = capture(source / LAUNCH_CORPUS, 4 << 20)
         require(digest(corpus_raw) == LAUNCH_CORPUS_SHA256, "the original launch name corpus changed")
         corpus = strict_json(corpus_raw)
         names = sorted({row["name"] for row in corpus["rows"]})
         require(len(names) == 114 and len(corpus["rows"]) == 228, "original launch corpus is incomplete")
+        selected_names = launch_case_names(names, launch_producer_sha256)
+        report["launch_producer_profile"] = {
+            "producer_sha256": launch_producer_sha256, "original_pairs": 114,
+            "current_additional_cases": selected_names[114:],
+            "required_pairs": len(selected_names), "required_rows": len(selected_names) * 2,
+        }
         report["launch_corpus"] = {"path": LAUNCH_CORPUS, **pin(corpus_raw),
                                   "historical_success_inherited": False, "used_only_as_case_name_inventory": True}
         runtime_source = runtime / "src/mcp/runtime/jobs.rs"
@@ -1042,7 +1079,8 @@ def main(argv=None):
                     report["commands"].append(strict_json(captured.read_bytes()))
                 save()
             actual = strict_json(public.ordinary(output / ("original-" + label) / "result.json", 64 << 20))
-            checked = (validate_launch_report(actual, names, binding["roles"], runtime_pin) if label == "launch"
+            checked = (validate_launch_report(actual, names, binding["roles"], runtime_pin,
+                       producer_sha256=launch_producer_sha256) if label == "launch"
                        else validate_cancel_report(actual, binding["roles"], runtime_pin))
             report["checks"]["original_full_" + label + "_producer_with_installed_images"] = checked
             save()
