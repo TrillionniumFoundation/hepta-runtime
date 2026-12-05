@@ -155,6 +155,31 @@ requests. Reconstructing a continuation from public input would bypass
 earlier witness checks. This leaf does not select release capabilities,
 own remote transport, perform lifecycle projection, or publish an audit.
 
+### Systemd lifecycle projection
+
+`PJLOQ001` carries six little-endian words after its magic: phase, the
+frozen lifecycle-owner admission flag, stored job-ID length, canonical Value
+length, child reply length, and zero. The payload order is the stored job ID,
+the same Value on every phase, and the previous child reply. The Value can
+come directly from the native JSON owner or from terminal projection when
+the route selects both. A Value without a lifecycle envelope passes through.
+
+`PJLOR001` has the same extent/status convention as the terminal formatter.
+Its actions are 0 (final Value), 1 (exact `HIAJOQ01` ownership request),
+2 (exact `HIAJSS01` lifecycle classification request), and 3 (redacted
+lifecycle-unavailable error). Phase 1 accepts the admitted `HIAJOR01`
+reply. The legacy facts branch skips phase 1. Phase 2 accepts the admitted
+`HIAJSV01` reply and renders the original Value. The gateway checks
+child transport status and associates each reply with the exact prior
+request; callers may not submit phase or capability fields.
+
+Owner and incarnation mismatches remain nonauthoritative. Missing terminal
+evidence remains unknown with automatic retry disabled. For an authoritative
+exit the result keeps the exact signed code and original properties. The
+HIA leaf preserves the old 256-byte owner fields, 128-byte state fields and
+Rust Unicode trim plus signed-integer parsing, including overflow fallback.
+It does not look up a live PID, alter systemd, or decide what to launch.
+
 ## Reproduction
 
 Run `author_observation_binding.py --runtime RUNTIME --hepta HEPTA --output OUT`
@@ -203,6 +228,16 @@ running owner, before witness publication and after publication in the next
 process. It compares result/error bytes and the exact classifier requests
 against the extracted Rust functions using the same native child images;
 it does not install a new public gateway.
+
+Generate the lifecycle leaf with `author_observation_lifecycle.py`. Build
+it and fresh copies of `serde_json_span` and `worker_prepare` under the
+same F863 admission, then run `qualify_lifecycle.py`. The comparison
+executes the exact original Rust controller functions against the same
+native worker and compares complete request frames and results, including
+owner and incarnation failures, unknown/awaiting-witness states, and live
+and exited projection cases. The detached passthrough frame comes from the
+physical observer fixture; the systemd snapshots exercise classification,
+not a newly installed systemd owner.
 
 These leaf qualifications do not establish installed configuration
 startup, trusted remote lifecycle projection, whole-service installation

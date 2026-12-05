@@ -118,6 +118,10 @@ def build_oracle(runtime, output):
     methods.append("impl std::error::Error for JobStatusUnavailable {}")
     source = "\n".join((ORACLE, ORACLE_ADAPTER.replace("ORACLE_CHILD_METHODS", "\n".join(methods)),
                         *fragments)).encode()
+    return build_rust_oracle(runtime, output, source, "original-process-observation-terminal")
+
+
+def build_rust_oracle(runtime, output, source, name):
     root = output / "oracle"
     (root / "src").mkdir(parents=True)
     (root / "src/main.rs").write_bytes(source)
@@ -128,7 +132,7 @@ def build_oracle(runtime, output):
     original = tomllib.loads((runtime / "Cargo.toml").read_text())["dependencies"]["serde_json"]
     assert set(original["features"]) == {"float_roundtrip", "raw_value"}
     (root / "Cargo.toml").write_text(
-        '[package]\nname = "original-process-observation-terminal"\nversion = "0.0.0"\nedition = "2024"\n'
+        f'[package]\nname = "{name}"\nversion = "0.0.0"\nedition = "2024"\n'
         '[dependencies]\n'
         f'anyhow = "={versions["anyhow"]}"\ntracing = "={versions["tracing"]}"\n'
         f'serde_json = {{ version = "={versions["serde_json"]}", features = ["float_roundtrip", "raw_value"] }}\n')
@@ -141,7 +145,7 @@ def build_oracle(runtime, output):
                    for p in reduced if "source" in p)
         subprocess.run(["cargo", "+1.95.0", "build", "--locked", "--offline"],
                        cwd=root, stdout=log, stderr=subprocess.STDOUT, check=True)
-    return root / "target/debug/original-process-observation-terminal", sha(source)
+    return root / "target/debug" / name, sha(source)
 
 
 def encode(value):
@@ -322,13 +326,13 @@ def exchange(stdin, value):
     stdin.flush()
 
 
-def compare(args, native, oracle):
+def compare(args, native, oracle, cases, error_label):
     records = []
     with (args.output / "oracle.stderr").open("x") as stderr:
         with subprocess.Popen([oracle], stdin=subprocess.PIPE, stdout=subprocess.PIPE,
                               stderr=stderr, encoding="utf-8") as original:
             try:
-                for row in fixtures(args.physical):
+                for row in cases:
                     exchange(original.stdin, row)
                     canonical = native.canonical(row["raw"].encode())
                     assert canonical == json.loads(original.stdout.readline())["canonical"].encode(), row["case"]
@@ -342,8 +346,8 @@ def compare(args, native, oracle):
                         exchange(original.stdin, native.classify(role, request, capacity))
                     actual, calls, journal = native.project(row, canonical)
                     if "error" in expected:
-                        assert expected["error"].startswith("HIA terminal job state unavailable"), expected
-                        assert actual == {"error": "HIA terminal job state unavailable"}, (row["case"], actual)
+                        assert expected["error"].startswith(error_label), expected
+                        assert actual == {"error": error_label}, (row["case"], actual)
                     else:
                         assert actual == expected, (row["case"], actual, expected)
                     assert calls == seen, (row["case"], calls, seen)
@@ -369,7 +373,8 @@ def main():
     native = Native(args)
     try:
         executable, source = build_oracle(args.runtime, args.output)
-        results = compare(args, native, executable)
+        results = compare(args, native, executable, fixtures(args.physical),
+                          "HIA terminal job state unavailable")
     finally:
         native.close()
     report = {"status": "PASS", "cases": results, "rust_oracle_source_sha256": source,
