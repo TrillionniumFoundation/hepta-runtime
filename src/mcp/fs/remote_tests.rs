@@ -574,3 +574,113 @@ fn test_resolve_relative_under_remote_workdir() {
 	// A local workdir keeps relative paths local.
 	assert!(!resolve_path_source("src/main.rs", Path::new("/tmp/w")).is_remote());
 }
+
+#[test]
+fn remote_path_at_signs_do_not_change_authority_or_override_flags() {
+	let default_user = std::env::var("USER").unwrap_or_else(|_| "root".to_string());
+	for scheme in ["ssh", "sftp"] {
+		for (authority, expected_host, expected_port, explicit_user, explicit_port) in [
+			("ai395", "ai395", 22, None, false),
+			("alice@ai395", "ai395", 22, Some("alice"), false),
+			("ai395:2222", "ai395", 2222, None, true),
+			("alice@ai395:2222", "ai395", 2222, Some("alice"), true),
+			("[2001:db8::1]", "2001:db8::1", 22, None, false),
+			("[2001:db8::1]:2222", "2001:db8::1", 2222, None, true),
+			(
+				"alice@[2001:db8::1]:2222",
+				"2001:db8::1",
+				2222,
+				Some("alice"),
+				true,
+			),
+		] {
+			for expected_path in [
+				concat!(
+					"/sys/fs/cgroup/user.slice/user-1000.slice/",
+					"user@1000.service/app.slice/",
+					"hepta-runtime-job-1a241e24f14-e37d-a892.service/memory.current"
+				),
+				"/one@two/three@four/file@five",
+				"/@leading@multiple/@trailing/",
+				"/literal%40encoded/at@here:2222",
+			] {
+				let url = format!("{scheme}://{authority}{expected_path}");
+				let source = parse_path_source(&url);
+				let PathSource::Remote {
+					host,
+					port,
+					user,
+					path,
+					user_explicit,
+					port_explicit,
+				} = &source
+				else {
+					panic!("expected remote source: {url}");
+				};
+				assert_eq!(host, expected_host, "{url}");
+				assert_eq!(*port, expected_port, "{url}");
+				assert_eq!(user, explicit_user.unwrap_or(&default_user), "{url}");
+				assert_eq!(path, expected_path, "{url}");
+				assert_eq!(*user_explicit, explicit_user.is_some(), "{url}");
+				assert_eq!(*port_explicit, explicit_port, "{url}");
+				assert_eq!(source.sftp_path(), expected_path);
+				assert_eq!(
+					source.display(),
+					format!("ssh://{authority}{expected_path}")
+				);
+			}
+		}
+	}
+}
+
+#[test]
+fn remote_authority_without_path_keeps_home_default_and_explicit_parts() {
+	for scheme in ["ssh", "sftp"] {
+		for (authority, expected_host, expected_port, explicit_user, explicit_port) in [
+			("ai395", "ai395", 22, false, false),
+			("alice@ai395:2222", "ai395", 2222, true, true),
+			("[::1]", "::1", 22, false, false),
+			("alice@[::1]:2222", "::1", 2222, true, true),
+		] {
+			let source = parse_path_source(&format!("{scheme}://{authority}"));
+			let PathSource::Remote {
+				host,
+				port,
+				path,
+				user_explicit,
+				port_explicit,
+				..
+			} = &source
+			else {
+				panic!("expected remote source");
+			};
+			assert_eq!(host, expected_host);
+			assert_eq!(*port, expected_port);
+			assert_eq!(path, "/~");
+			assert_eq!(*user_explicit, explicit_user);
+			assert_eq!(*port_explicit, explicit_port);
+			assert_eq!(source.sftp_path(), ".");
+		}
+	}
+}
+
+#[test]
+fn at_signs_in_remote_workdir_and_relative_path_preserve_original_host() {
+	for scheme in ["ssh", "sftp"] {
+		let workdir = PathBuf::from(format!("{scheme}://ai395/root@owner/sub@group"));
+		let source = resolve_path_source("file@name", &workdir);
+		let PathSource::Remote {
+			host,
+			path,
+			user_explicit,
+			port_explicit,
+			..
+		} = source
+		else {
+			panic!("expected remote source");
+		};
+		assert_eq!(host, "ai395");
+		assert_eq!(path, "/root@owner/sub@group/file@name");
+		assert!(!user_explicit && !port_explicit);
+	}
+}

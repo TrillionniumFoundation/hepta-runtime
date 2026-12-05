@@ -361,7 +361,7 @@ impl Core {
 
 	async fn run(
 		self: &Arc<Self>,
-		mut receiver: mpsc::UnboundedReceiver<Request>,
+		receiver: &mut mpsc::UnboundedReceiver<Request>,
 		tasks: &mut JoinSet<()>,
 	) -> Result<()> {
 		loop {
@@ -466,15 +466,28 @@ impl Proxy {
 				let runtime = tokio::runtime::Builder::new_current_thread()
 					.enable_all()
 					.build()?;
-				// Both the child registry and task set live outside the fallible actor
-				// future. A failed request cannot retire this runtime before cleanup.
+				// The receiver, child registry and task set outlive the fallible actor.
+				// A failed request cannot retire this runtime before cleanup.
+				let mut receiver = receiver;
 				let mut tasks = JoinSet::new();
 				let outcome = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-					runtime.block_on(core.run(receiver, &mut tasks))
+					runtime.block_on(core.run(&mut receiver, &mut tasks))
 				}));
 				core.freeze();
 				let cleanup = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
 					runtime.block_on(async {
+						// A sender may have reserved a queue slot before close and
+						// publish it after receiver Drop would finish. Our proxy keeps
+						// its sender alive, so explicitly drain through None before
+						// retiring the owner; queued replies must not depend on Drop
+						// of the last sender. The receiver also survives actor unwind.
+						receiver.close();
+						while let Some(request) = receiver.recv().await {
+							request.cancel.cancel();
+							let _ = request.reply.send(Err(anyhow!(
+								"direct SSH admission frozen; no child submitted"
+							)));
+						}
 						let mut failed = false;
 						while let Some(result) = tasks.join_next().await {
 							failed |= result.is_err();

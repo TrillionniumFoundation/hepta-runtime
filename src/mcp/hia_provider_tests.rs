@@ -620,6 +620,123 @@ fn canonical_request_digest_matches_python_unicode_encoding() {
 	);
 }
 
+fn version_transition_report(
+	tool: &str,
+	generation: &str,
+	epoch: &str,
+	next_generation: &str,
+	next_epoch: &str,
+) -> (PreparedRequest, Value) {
+	let artifact = json!({"id":"version-image", "sha256":"d".repeat(64),
+		"uri":"hia://artifacts/version-image"});
+	let previous = json!({"generation":generation, "epoch":epoch});
+	let mut arguments = json!({"catalog_sha256":hia_contract::catalog_sha256(),
+		"context":{"id":"context", "sha256":"c".repeat(64)},
+		"request_key":"version-transition", "target_slot":"main", "expected_current":previous});
+	let mut result = json!({"target_slot":"main", "previous":previous,
+		"current":{"generation":next_generation, "epoch":next_epoch},
+		"active_artifact":artifact, "future_calls_only":true});
+	match tool {
+		"hia_adopt" => {
+			arguments["candidate_artifact"] = artifact.clone();
+			arguments["evaluation_receipt"] = artifact.clone();
+			arguments["verification_receipts"] = json!([artifact.clone()]);
+			result["adoption_receipt"] = artifact;
+		}
+		"hia_rollback" => {
+			arguments["retained_generation"] = json!(next_generation);
+			arguments["reason"] = json!("Restore the selected retained image");
+			result["rollback_receipt"] = artifact;
+			result["past_effects_reversed"] = json!(false);
+		}
+		_ => unreachable!(),
+	}
+	let request = prepare_request(&config(), tool, arguments, Path::new("/controller")).unwrap();
+	let mut report = rejected_report(&request);
+	report["response"] = json!({"contract_version":hia_contract::CONTRACT_VERSION,
+		"request_id":"transition-1", "status":"completed", "result":result});
+	hia_contract::validate_output(tool, &report["response"]).unwrap();
+	(request, report)
+}
+
+#[test]
+fn rollback_result_must_restore_the_requested_retained_generation() {
+	let (request, report) = version_transition_report("hia_rollback", "7", "11", "3", "12");
+	validate_report(&request, &serde_json::to_vec(&report).unwrap(), 0).unwrap();
+	for generation in ["0", "4", "7", "18446744073709551615"] {
+		let mut changed = report.clone();
+		changed["response"]["result"]["current"]["generation"] = json!(generation);
+		hia_contract::validate_output("hia_rollback", &changed["response"]).unwrap();
+		let error =
+			validate_report(&request, &serde_json::to_vec(&changed).unwrap(), 0).unwrap_err();
+		assert!(error.to_string().contains("selected retained generation"));
+	}
+	// Restoring the already selected retained image still consumes a new epoch.
+	let (request, report) = version_transition_report("hia_rollback", "7", "11", "7", "12");
+	validate_report(&request, &serde_json::to_vec(&report).unwrap(), 0).unwrap();
+}
+
+#[test]
+fn completed_version_reports_cannot_replay_or_skip_an_epoch() {
+	for tool in ["hia_adopt", "hia_rollback"] {
+		let (request, report) = version_transition_report(tool, "7", "11", "12", "12");
+		validate_report(&request, &serde_json::to_vec(&report).unwrap(), 0).unwrap();
+		for epoch in ["0", "10", "11", "13", "18446744073709551615"] {
+			let mut changed = report.clone();
+			changed["response"]["result"]["current"]["epoch"] = json!(epoch);
+			hia_contract::validate_output(tool, &changed["response"]).unwrap();
+			let error =
+				validate_report(&request, &serde_json::to_vec(&changed).unwrap(), 0).unwrap_err();
+			assert!(error.to_string().contains("expected epoch exactly once"));
+		}
+	}
+}
+
+#[test]
+fn version_epoch_exhaustion_cannot_be_reported_as_completed() {
+	for tool in ["hia_adopt", "hia_rollback"] {
+		let (request, report) =
+			version_transition_report(tool, "7", "18446744073709551615", "12", "0");
+		let error =
+			validate_report(&request, &serde_json::to_vec(&report).unwrap(), 0).unwrap_err();
+		assert!(error.to_string().contains("cannot advance its u64 epoch"));
+		validate_report(
+			&request,
+			&serde_json::to_vec(&rejected_report(&request)).unwrap(),
+			0,
+		)
+		.unwrap();
+		let (request, report) = version_transition_report(
+			tool,
+			"7",
+			"18446744073709551614",
+			"12",
+			"18446744073709551615",
+		);
+		validate_report(&request, &serde_json::to_vec(&report).unwrap(), 0).unwrap();
+	}
+}
+
+#[test]
+fn adoption_requires_a_fresh_generation_without_assuming_adjacent_versions() {
+	let (request, report) = version_transition_report(
+		"hia_adopt",
+		"9007199254740993",
+		"11",
+		"9007199254740995",
+		"12",
+	);
+	validate_report(&request, &serde_json::to_vec(&report).unwrap(), 0).unwrap();
+	for generation in ["0", "9007199254740992", "9007199254740993"] {
+		let mut changed = report.clone();
+		changed["response"]["result"]["current"]["generation"] = json!(generation);
+		hia_contract::validate_output("hia_adopt", &changed["response"]).unwrap();
+		let error =
+			validate_report(&request, &serde_json::to_vec(&changed).unwrap(), 0).unwrap_err();
+		assert!(error.to_string().contains("fresh generation"));
+	}
+}
+
 #[test]
 fn equivalent_capture_spelling_does_not_change_a_bound_original_request() {
 	let config = config();
@@ -1028,6 +1145,167 @@ fn scoped_checker_selection_digest_cannot_be_replayed_across_installations() {
 			let error =
 				validate_report(&request, &serde_json::to_vec(&changed).unwrap(), 0).unwrap_err();
 			assert!(error.to_string().contains("proof native selection differs"));
+		}
+	}
+}
+
+#[cfg(target_os = "linux")]
+async fn assert_selected_native_terminal_case(
+	request: &PreparedRequest,
+	report: &Value,
+	accepted: bool,
+	label: &str,
+) {
+	assert!(
+		super::super::hia_wire_candidate::terminal_selected(),
+		"the real pinned native terminal image must be explicitly selected"
+	);
+	hia_contract::validate_output(&request.worker.tool, &report["response"]).unwrap();
+	let result = admit_report(request, &serde_json::to_vec(report).unwrap(), 0).await;
+	if accepted {
+		assert_eq!(result.unwrap(), report["response"], "{label}");
+	} else {
+		assert!(result.is_err(), "native terminal admitted {label}");
+	}
+}
+
+#[cfg(target_os = "linux")]
+#[tokio::test]
+#[ignore = "requires the exact-source HIA_LOCAL_MCP_TERMINAL_IMAGE and its SHA256"]
+async fn selected_native_terminal_enforces_original_version_transition_contract() {
+	for tool in ["hia_adopt", "hia_rollback"] {
+		let (request, report) = version_transition_report(tool, "7", "11", "12", "12");
+		assert_selected_native_terminal_case(&request, &report, true, "exact next epoch").await;
+		for epoch in ["0", "10", "11", "13", "18446744073709551615"] {
+			let mut changed = report.clone();
+			changed["response"]["result"]["current"]["epoch"] = json!(epoch);
+			assert_selected_native_terminal_case(
+				&request,
+				&changed,
+				false,
+				&format!("{tool} replayed or skipped epoch {epoch}"),
+			)
+			.await;
+		}
+		let (request, report) =
+			version_transition_report(tool, "7", "18446744073709551615", "12", "0");
+		assert_selected_native_terminal_case(&request, &report, false, "u64 epoch wraparound")
+			.await;
+		assert_selected_native_terminal_case(
+			&request,
+			&rejected_report(&request),
+			true,
+			"rejected exhausted transition",
+		)
+		.await;
+		let (request, report) = version_transition_report(
+			tool,
+			"7",
+			"18446744073709551614",
+			"12",
+			"18446744073709551615",
+		);
+		assert_selected_native_terminal_case(&request, &report, true, "last representable epoch")
+			.await;
+	}
+	let (request, report) = version_transition_report("hia_rollback", "7", "11", "3", "12");
+	assert_selected_native_terminal_case(&request, &report, true, "selected retained generation")
+		.await;
+	for generation in ["0", "4", "7", "18446744073709551615"] {
+		let mut changed = report.clone();
+		changed["response"]["result"]["current"]["generation"] = json!(generation);
+		assert_selected_native_terminal_case(
+			&request,
+			&changed,
+			false,
+			&format!("rollback substituted generation {generation}"),
+		)
+		.await;
+	}
+	let (request, report) = version_transition_report("hia_rollback", "7", "11", "7", "12");
+	assert_selected_native_terminal_case(&request, &report, true, "rollback to active generation")
+		.await;
+	let (request, report) = version_transition_report(
+		"hia_adopt",
+		"9007199254740993",
+		"11",
+		"9007199254740995",
+		"12",
+	);
+	assert_selected_native_terminal_case(
+		&request,
+		&report,
+		true,
+		"fresh nonadjacent generation above binary64 exact range",
+	)
+	.await;
+	for generation in ["0", "9007199254740992", "9007199254740993"] {
+		let mut changed = report.clone();
+		changed["response"]["result"]["current"]["generation"] = json!(generation);
+		assert_selected_native_terminal_case(
+			&request,
+			&changed,
+			false,
+			&format!("adoption reused generation {generation}"),
+		)
+		.await;
+	}
+}
+
+#[cfg(target_os = "linux")]
+#[tokio::test]
+#[ignore = "requires the exact-source HIA_LOCAL_MCP_TERMINAL_IMAGE and its SHA256"]
+async fn selected_native_terminal_binds_proof_selection_to_the_admitted_installation() {
+	let (legacy, original) = scoped_verification_report();
+	let selected = prepare_request(
+		&native_config(),
+		"hia_verify",
+		legacy.worker.arguments.clone(),
+		Path::new("/controller"),
+	)
+	.unwrap();
+	for (request, expected, other) in [
+		(
+			legacy,
+			"6604a2c95cdcabf1c136d786b1d10dea92eacea91e53a930d35507608dc785b6",
+			"ef5a5cc010aaf77cc9056e0835e5faeb7edcf0e4b87a3c1b69173ca3308f44c0",
+		),
+		(
+			selected,
+			"ef5a5cc010aaf77cc9056e0835e5faeb7edcf0e4b87a3c1b69173ca3308f44c0",
+			"6604a2c95cdcabf1c136d786b1d10dea92eacea91e53a930d35507608dc785b6",
+		),
+	] {
+		let mut report = rejected_report(&request);
+		report["response"] = original["response"].clone();
+		if let Some(digest) = &request.profile.native_helpers_sha256 {
+			report["native_helpers_sha256"] = json!(digest);
+			report["response"]["result"]["checks"][0]["checker"]["installation"]
+				["native_helpers_sha256"] = json!(digest);
+		}
+		report["response"]["result"]["checks"][0]["checker"]["native_selection_sha256"] =
+			json!(expected);
+		assert_selected_native_terminal_case(
+			&request,
+			&report,
+			true,
+			"proof for the selected installation",
+		)
+		.await;
+		for foreign in [
+			other,
+			"ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+		] {
+			let mut changed = report.clone();
+			changed["response"]["result"]["checks"][0]["checker"]["native_selection_sha256"] =
+				json!(foreign);
+			assert_selected_native_terminal_case(
+				&request,
+				&changed,
+				false,
+				"proof rebound to another native selection",
+			)
+			.await;
 		}
 	}
 }

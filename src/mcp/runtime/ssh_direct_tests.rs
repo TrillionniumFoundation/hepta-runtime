@@ -625,10 +625,96 @@ async fn freeze_refuses_uncommitted_work_and_joins_all_original_children() {
 	let _ = owner.0.sender.send(request);
 	assert!(first.await.unwrap().is_err());
 	assert!(second.await.unwrap().is_err());
-	assert!(!matches!(receive.await, Ok(Ok(_))));
+	let refused = tokio::time::timeout(Duration::from_secs(5), receive)
+		.await
+		.expect("frozen owner retained the queued reply");
+	assert!(!matches!(refused, Ok(Ok(_))));
 	owner.finish().await;
 	assert!(!fixture.ready(2).exists());
 	assert_eq!(owner.0.core.hooks.spawned.load(Ordering::Acquire), 2);
+}
+
+async fn queued_refusals_outlive_owner_stop(panic_after_registration: bool) {
+	let owner = Owner::new();
+	let fixture = Fixture::new();
+	let gate = Arc::new(Gate::default());
+	let _release = ReleaseGate(gate.clone());
+	*owner.0.core.hooks.after_commit.lock().unwrap() = Some(gate.clone());
+	let first = submit(&owner, &fixture, "host", 0);
+	until(|| gate.reached.load(Ordering::Acquire)).await;
+
+	let entered = Arc::new(AtomicU64::new(0));
+	let mut queued = Vec::new();
+	for slot in 1..=8 {
+		let (mut request, cancel, receive) = queued_request(
+			&owner,
+			&fixture,
+			slot,
+			Instant::now() + Duration::from_secs(5),
+		)
+		.await;
+		let entry_count = entered.clone();
+		request.entry = Some(Box::new(move || {
+			entry_count.fetch_add(1, Ordering::AcqRel);
+			Ok(Box::new(()))
+		}));
+		assert!(owner.0.sender.send(request).is_ok());
+		queued.push((cancel, receive));
+	}
+	if panic_after_registration {
+		owner
+			.0
+			.core
+			.hooks
+			.panic_after_registration
+			.store(true, Ordering::Release);
+	} else {
+		owner.0.core.freeze();
+	}
+	gate.release();
+	assert!(tokio::time::timeout(Duration::from_secs(5), first)
+		.await
+		.unwrap()
+		.unwrap()
+		.is_err());
+	for (cancel, receive) in queued {
+		let result = tokio::time::timeout(Duration::from_secs(5), receive)
+			.await
+			.expect("owner retired with a pending queued reply")
+			.expect("owner discarded a queued reply without a no-child refusal");
+		let error = result.expect_err("frozen owner admitted queued work");
+		assert!(
+			format!("{error:#}").contains("admission frozen; no child submitted"),
+			"queued request lost its definitive refusal: {error:#}"
+		);
+		assert_eq!(cancel.phase.load(Ordering::Acquire), CANCELLED);
+	}
+	if panic_after_registration {
+		let error = tokio::time::timeout(Duration::from_secs(5), owner.0.shutdown())
+			.await
+			.unwrap()
+			.expect_err("owner panic became a successful shutdown");
+		assert!(format!("{error:#}").contains("panicked"));
+		assert!(owner.0.core.children.lock().unwrap().is_empty());
+	} else {
+		owner.finish().await;
+	}
+	assert!(owner.0.sender.is_closed());
+	assert_eq!(entered.load(Ordering::Acquire), 0);
+	assert_eq!(owner.0.core.hooks.spawned.load(Ordering::Acquire), 1);
+	for slot in 1..=8 {
+		assert!(!fixture.ready(slot).exists());
+	}
+}
+
+#[tokio::test]
+async fn freeze_returns_definitive_refusals_for_queued_requests() {
+	queued_refusals_outlive_owner_stop(false).await;
+}
+
+#[tokio::test]
+async fn actor_panic_returns_definitive_refusals_for_queued_requests() {
+	queued_refusals_outlive_owner_stop(true).await;
 }
 
 // The independent driver owns both wait receipts. Its subreaper setting is
