@@ -460,7 +460,7 @@ class FusionProductInputControls(unittest.TestCase):
             expected = self.relation["files"][name]["native"]
             self.assertEqual({**prepare.pin(value), "mode": 0o644} if value is not None else None, expected)
         products, relation = prepare.historical_products(self.source)
-        self.assertEqual(relation["source_pair"], "fusion-a380ac6-via-native-491884")
+        self.assertEqual(relation["source_pair"], "fusion-7b68186-via-native-491884")
         self.assertEqual(relation["native_boundary_relation"]["source_pair"], "frozen-current-9d6f0f2")
         self.assertEqual(relation["historical_input_commit"], "6a4b29ab7cf21111b4dcf5769bdb73ace07c6e62")
         self.assertEqual(set(products), {"src/mcp/mod.rs", "src/mcp/runtime/jobs.rs", "src/mcp/server.rs"})
