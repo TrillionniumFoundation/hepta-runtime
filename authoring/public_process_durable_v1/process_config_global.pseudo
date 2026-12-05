@@ -1,0 +1,51 @@
+def project(s:readbuf,o:mutbuf,w:mutbuf) -> u32:
+    if length(o)<32:
+        return CAPACITY
+    if length(s)<64 or read64(s,0)!=REQUEST or read64(s,8)!=0 or read64(s,24)!=0:
+        return INVALID
+    size=read64(s,16)
+    if size!=length(s)-32:
+        return INVALID
+    if read64(s,32)!=RESPONSE or read64(s,48)!=0 or read64(s,56)!=size-32:
+        return INVALID
+    status=read64(s,40)
+    if status==1:
+        if valid_utf8(s,64,size-32)==0:
+            return INVALID
+        if size>=MAX_OUTPUT:
+            return growth(o,3,0)
+        if length(o)<size:
+            return growth(o,2,size)
+        copy_range(o,s,0,32,size)
+        return size
+    if status!=0 or size<184:
+        return INVALID
+    if read64(s,64)!=IDENTITY or read64(s,72)!=3 or read64(s,80)!=size-56:
+        return INVALID
+    if length(w)<32768:
+        return growth(o,1,32768)
+    fill_range(w,0,4096,0)
+    schema_init(w)
+    if admit_snapshot(s,w)==False:
+        return INVALID
+    arena=88
+    arena_size=size-56
+    root=read64(s,arena+16)
+    fields=read64(s,arena+root+16)
+    if arena_size>=MAX_OUTPUT-128:
+        return growth(o,3,0)
+    total=128+arena_size
+    if length(o)<total:
+        return growth(o,2,total)
+    fill_range(o,0,128,0)
+    put(o,0,RESPONSE)
+    put(o,24,total-32)
+    put(o,32,CONFIG)
+    put(o,40,1)
+    put(o,48,arena_size)
+    put(o,56,fields)
+    project_string(s,o,arena,fields,64)
+    put(o,80,read64(s,arena+fields+144))
+    put(o,88,read64(s,arena+fields+152))
+    copy_range(o,s,128,arena,arena_size)
+    return total
