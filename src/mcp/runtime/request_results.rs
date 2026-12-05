@@ -38,6 +38,8 @@ const ARCHIVE_MARKER: &str = ".request-results-v2.json";
 pub const ID_META: &str = "io.hepta.runtime/request-v8";
 pub const ACK_META: &str = "io.hepta.runtime/retention-v8";
 static STORE_LOCK: OnceLock<Mutex<()>> = OnceLock::new();
+#[cfg(unix)]
+static ARCHIVE_PUBLICATION_LOCK: OnceLock<std::sync::RwLock<()>> = OnceLock::new();
 static RECORD_LOCKS: OnceLock<RecordLocks> = OnceLock::new();
 type AnchorCache = VecDeque<(AnchorStamp, Arc<CachedAnchor>)>;
 static ANCHOR_CACHE: OnceLock<Mutex<AnchorCache>> = OnceLock::new();
@@ -154,6 +156,26 @@ fn store_lock() -> Result<std::sync::MutexGuard<'static, ()>> {
 		.lock()
 		.map_err(|_| anyhow!("result state unavailable"))
 }
+// Readers must not observe the final marker before its bytes are durable, or
+// the anchor while its temporary hard link still exists. These guards cover
+// only metadata publication; independent result records retain their own locks.
+// Release every read guard before acquiring STORE_LOCK. Writers never call a
+// guarded reader while holding the publication write guard.
+#[cfg(unix)]
+fn archive_publication_read() -> Result<std::sync::RwLockReadGuard<'static, ()>> {
+	ARCHIVE_PUBLICATION_LOCK
+		.get_or_init(|| std::sync::RwLock::new(()))
+		.read()
+		.map_err(|_| anyhow!("result archive publication unavailable"))
+}
+#[cfg(unix)]
+fn archive_publication_write() -> Result<std::sync::RwLockWriteGuard<'static, ()>> {
+	ARCHIVE_PUBLICATION_LOCK
+		.get_or_init(|| std::sync::RwLock::new(()))
+		.write()
+		.map_err(|_| anyhow!("result archive publication unavailable"))
+}
+
 #[derive(Default)]
 struct RecordLockState {
 	active: HashSet<String>,
@@ -715,6 +737,7 @@ fn make_directory(parent: &File, component: &str) -> Result<File> {
 #[cfg(unix)]
 fn read_anchor(root: &File) -> Result<Arc<CachedAnchor>> {
 	use std::os::unix::fs::MetadataExt;
+	let _publication = archive_publication_read()?;
 	let mut file = open_at(root, ARCHIVE_ANCHOR, libc::O_RDONLY | libc::O_NONBLOCK, 0)?;
 	validate_file(&file)?;
 	let metadata = file.metadata()?;
@@ -776,6 +799,7 @@ fn read_anchor(root: &File) -> Result<Arc<CachedAnchor>> {
 
 #[cfg(unix)]
 fn read_archive_marker(legacy: &File) -> Result<Option<ArchiveMarker>> {
+	let _publication = archive_publication_read()?;
 	let mut file = match open_at(legacy, ARCHIVE_MARKER, libc::O_RDONLY | libc::O_NONBLOCK, 0) {
 		Ok(file) => file,
 		Err(error) if is_not_found(&error) => return Ok(None),
@@ -809,6 +833,7 @@ fn ensure_archive_marker(legacy: &File, expected: &str) -> Result<()> {
 		}
 		return Ok(());
 	}
+	let _publication = archive_publication_write()?;
 	// This marker is independent of the new archive namespace. Losing both the
 	// archive and its anchor must not look like first-time empty initialization.
 	let mut file = open_at(
@@ -829,6 +854,7 @@ fn ensure_archive_marker(legacy: &File, expected: &str) -> Result<()> {
 #[cfg(unix)]
 fn publish_anchor(root: &File, anchor: &ArchiveAnchor) -> Result<()> {
 	use std::os::fd::AsRawFd;
+	let _publication = archive_publication_write()?;
 	let temporary = format!(".result-anchor-{}.tmp", new_id()?);
 	let mut file = open_at(
 		root,
