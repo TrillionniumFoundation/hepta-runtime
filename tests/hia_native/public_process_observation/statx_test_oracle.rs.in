@@ -1,0 +1,169 @@
+// Copyright 2026 TrillionniumFoundation
+// SPDX-License-Identifier: Apache-2.0
+// Test fixture around complete, unchanged Rust 1.95 Linux metadata functions.
+#![allow(dead_code,unused_imports,non_camel_case_types,unsafe_op_in_unsafe_fn)]
+use libc::{c_char,c_int,off64_t};
+use serde_json::{json,Value};
+use std::{io,mem,ptr};
+use std::cell::Cell;
+use std::ffi::{CStr,CString};
+use std::io::Read;
+use std::marker::PhantomData;
+use std::os::fd::AsRawFd;
+use std::sync::{Mutex,Condvar,OnceLock};
+use std::time::{Duration,Instant};
+type stat64=libc::stat64;
+
+// Rust 1.95 std's private generic Atomic spelling is represented by the same
+// public AtomicU8 primitive. Every load/store still uses its original Ordering.
+mod sync { pub mod atomic {
+    pub use std::sync::atomic::Ordering;
+    pub struct Atomic<T> { value:std::sync::atomic::AtomicU8, marker:std::marker::PhantomData<T> }
+    pub type AtomicU8=Atomic<u8>;
+    impl Atomic<u8> {
+        pub const fn new(value:u8)->Self {Self{value:std::sync::atomic::AtomicU8::new(value),marker:std::marker::PhantomData}}
+        pub fn load(&self,order:Ordering)->u8 {
+            assert_eq!(order,Ordering::Relaxed);let value=self.value.load(order);
+            crate::record(serde_json::json!({"op":"load","value":value}));value
+        }
+        pub fn store(&self,value:u8,order:Ordering){
+            assert_eq!(order,Ordering::Relaxed);self.value.store(value,order);
+            crate::record(serde_json::json!({"op":"store","value":value}));
+        }
+    }
+} }
+macro_rules! cfg_has_statx { ($($body:tt)*) => { $($body)* }; }
+macro_rules! syscall { ($($body:tt)*) => {
+    unsafe fn statx(fd:c_int,path:*const c_char,flags:c_int,mask:libc::c_uint,out:*mut libc::statx)->c_int {
+        crate::fixture_statx(fd,path,flags,mask,out)
+    }
+}; }
+
+@@FILE_ATTR@@
+@@TRY_STATX@@
+impl FileAttr {
+@@FROM_STAT64@@
+}
+struct File(c_int);
+impl AsRawFd for File { fn as_raw_fd(&self)->c_int { self.0 } }
+impl File {
+@@FILE_METADATA@@
+}
+@@PATH_STAT@@
+@@PATH_LSTAT@@
+
+thread_local! { static ID:Cell<u64>=const { Cell::new(0) }; }
+struct Fixture { config:Value, warm:Option<u64>, trace:Vec<Value>, entered:u64, released:u64 }
+static FIXTURE:OnceLock<(Mutex<Fixture>,Condvar)>=OnceLock::new();
+fn fixture()->&'static (Mutex<Fixture>,Condvar) { FIXTURE.get().unwrap() }
+fn record(mut row:Value){
+    row["id"]=json!(ID.with(Cell::get));fixture().0.lock().unwrap().trace.push(row);
+}
+fn cvt(value:c_int)->io::Result<c_int>{if value==-1{Err(io::Error::last_os_error())}else{Ok(value)}}
+fn hex(raw:&str)->Vec<u8>{
+    assert_eq!(raw.len()%2,0);(0..raw.len()).step_by(2).map(|i|u8::from_str_radix(&raw[i..i+2],16).unwrap()).collect()
+}
+fn wait_locked(mut state:std::sync::MutexGuard<'static,Fixture>,bit:u64)->std::sync::MutexGuard<'static,Fixture>{
+    state.entered|=bit;fixture().1.notify_all();let until=Instant::now()+Duration::from_secs(5);
+    while state.released&bit==0 {
+        let left=until.checked_duration_since(Instant::now()).expect("fixture barrier exceeded");
+        state=fixture().1.wait_timeout(state,left).unwrap().0;
+    }
+    state
+}
+unsafe fn fixture_statx(fd:c_int,path:*const c_char,flags:c_int,mask:u32,out:*mut libc::statx)->c_int{
+    let id=ID.with(Cell::get);let probe=path.is_null();
+    record(json!({"op":"statx","fd":fd,"flags":flags,"mask":mask,"probe":probe}));
+    let mut state=fixture().0.lock().unwrap();
+    if state.warm.is_none()&&state.config["real"].as_bool()==Some(true){
+        drop(state);return libc::statx(fd,path,flags,mask,out);
+    }
+    let scenario=state.config["scenario"].as_str().unwrap_or("serial").to_owned();
+    let error=if let Some(warm)=state.warm {if warm==1 {0}else{libc::ENOSYS}}
+      else if scenario=="second-load-present" {
+        if id==1 {assert!(!probe);state=wait_locked(state,1);libc::EACCES}
+        else if id==3 {libc::EIO}else{0}
+      } else if scenario=="present-success-after-unavailable" {
+        if id==1 {
+            if probe {state=wait_locked(state,1);libc::ENOSYS}else{libc::EACCES}
+        } else if id==3 {assert!(!probe);state=wait_locked(state,2);0}
+        else if id==4 {panic!("Unavailable final call reached statx")}
+        else{0}
+      } else {state.config[if probe{"probe"}else{"error"}].as_i64().unwrap_or(0) as i32};
+    let bytes=hex(state.config["statx"].as_str().unwrap());drop(state);
+    if error!=0 {*libc::__errno_location()=error;return -1;}
+    if !out.is_null(){assert_eq!(bytes.len(),mem::size_of::<libc::statx>());ptr::copy_nonoverlapping(bytes.as_ptr(),out.cast(),bytes.len());}
+    0
+}
+unsafe fn fallback(op:&str,fd:c_int,path:*const c_char,out:*mut stat64)->c_int{
+    record(json!({"op":op,"fd":fd}));let state=fixture().0.lock().unwrap();
+    if state.config["real"].as_bool()==Some(true){
+        drop(state);return match op {"fstat"=>libc::fstat64(fd,out),"stat"=>libc::stat64(path,out),_=>libc::lstat64(path,out)};
+    }
+    let error=state.config["fallback_error"].as_i64().unwrap_or(0) as i32;
+    let bytes=hex(state.config["stat"].as_str().unwrap());drop(state);
+    if error!=0{*libc::__errno_location()=error;return -1;}
+    assert_eq!(bytes.len(),mem::size_of::<stat64>());ptr::copy_nonoverlapping(bytes.as_ptr(),out.cast(),bytes.len());0
+}
+unsafe fn fstat64(fd:c_int,out:*mut stat64)->c_int {fallback("fstat",fd,ptr::null(),out)}
+unsafe fn stat64(path:*const c_char,out:*mut stat64)->c_int {fallback("stat",libc::AT_FDCWD,path,out)}
+unsafe fn lstat64(path:*const c_char,out:*mut stat64)->c_int {fallback("lstat",libc::AT_FDCWD,path,out)}
+fn output(result:Option<io::Result<FileAttr>>)->Value{
+    match result {
+        None=>json!({"kind":"fallback"}),
+        Some(Err(error))=>json!({"kind":"error","errno":error.raw_os_error()}),
+        Some(Ok(value))=>{
+            let s=value.stat;
+            json!({"kind":"ok","fields":{
+                "dev":s.st_dev,"ino":s.st_ino,"nlink":s.st_nlink,"mode":s.st_mode,
+                "uid":s.st_uid,"gid":s.st_gid,"rdev":s.st_rdev,"size":s.st_size,
+                "blksize":s.st_blksize,"blocks":s.st_blocks,"atime":s.st_atime,"atime_ns":s.st_atime_nsec,
+                "mtime":s.st_mtime,"mtime_ns":s.st_mtime_nsec,"ctime":s.st_ctime,"ctime_ns":s.st_ctime_nsec},
+                "extra":value.statx_extra_fields.map(|x|json!({"mask":x.stx_mask,
+                    "btime":x.stx_btime.tv_sec,"btime_ns":x.stx_btime.tv_nsec}))})
+        }
+    }
+}
+fn call(id:u64,complete:bool)->Value{
+    ID.with(|x|x.set(id));let state=fixture().0.lock().unwrap();
+    let mode=state.config["mode"].as_u64().unwrap_or(1);
+    let fd=state.config["fd"].as_i64().unwrap_or(libc::AT_FDCWD as i64) as c_int;
+    let path=hex(state.config["path"].as_str().unwrap_or("2f66697874757265"));drop(state);
+    let path=match CString::new(path){Ok(x)=>x,Err(_)=>return json!({"kind":"nul"})};
+    if complete {
+        return output(Some(match mode{0=>File(fd).file_attr(),1=>stat(&path),_=>lstat(&path)}));
+    }
+    output(unsafe{try_statx(fd,path.as_ptr(),if mode==0{4096}else if mode==2{256}else{0},4095)})
+}
+fn await_entered(bit:u64){
+    let mut state=fixture().0.lock().unwrap();let until=Instant::now()+Duration::from_secs(5);
+    while state.entered&bit==0{
+        let left=until.checked_duration_since(Instant::now()).expect("fixture thread did not enter");
+        state=fixture().1.wait_timeout(state,left).unwrap().0;
+    }
+}
+fn release(bit:u64){let mut state=fixture().0.lock().unwrap();state.released|=bit;fixture().1.notify_all();}
+fn main(){
+    let mut input=String::new();io::stdin().read_to_string(&mut input).unwrap();
+    let config:Value=serde_json::from_str(&input).unwrap();
+    let initial=config["initial"].as_u64().unwrap_or(0);
+    let scenario=config["scenario"].as_str().unwrap_or("serial").to_owned();
+    let complete=config["complete"].as_bool().unwrap_or(true);
+    FIXTURE.set((Mutex::new(Fixture{config,warm:None,trace:Vec::new(),entered:0,released:0}),Condvar::new())).ok().unwrap();
+    if initial!=0 {
+        fixture().0.lock().unwrap().warm=Some(initial);
+        let _=call(99,false);let mut state=fixture().0.lock().unwrap();state.warm=None;state.trace.clear();
+    }
+    let results=if scenario=="second-load-present" {
+        let first=std::thread::spawn(||call(1,false));await_entered(1);
+        let second=call(2,false);release(1);let first=first.join().unwrap();let third=call(3,false);
+        vec![first,second,third]
+    } else if scenario=="present-success-after-unavailable" {
+        let first=std::thread::spawn(||call(1,false));await_entered(1);
+        let second=call(2,false);
+        let third=std::thread::spawn(||call(3,false));await_entered(2);
+        release(1);let first=first.join().unwrap();release(2);let third=third.join().unwrap();let fourth=call(4,false);
+        vec![first,second,third,fourth]
+    } else {vec![call(0,complete)]};
+    println!("{}",json!({"results":results,"trace":fixture().0.lock().unwrap().trace}));
+}

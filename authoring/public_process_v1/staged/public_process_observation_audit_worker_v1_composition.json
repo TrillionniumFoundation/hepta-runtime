@@ -1,0 +1,84 @@
+{
+  "aliases": {
+    "begin": "f2",
+    "delivered": "f4",
+    "entry": "f0",
+    "frozen": "f3",
+    "get": "f7",
+    "load": "f9",
+    "prepared": "f1",
+    "put": "f10",
+    "released": "f5",
+    "reply": "f6",
+    "utf8": "f8"
+  },
+  "append_resume_decision": 2,
+  "author": {
+    "bytes": 3731,
+    "sha256": "5b2d51743b27f7dca561408d19eb5295cc5e171eb23125cd5233f377040ee3fe"
+  },
+  "blocks": 258,
+  "caller_drop": "detach reply only; retained actual append completes",
+  "functions": 11,
+  "import_aliases": {
+    "load": "f38",
+    "put": "f39",
+    "utf8": "f30"
+  },
+  "imports_inverse_ast_exact": {
+    "f30": {
+      "ast_sha256": "f463733d07c01005f73368f2ec3a012f09ec9e84118d5c9bad5bde01ab85a3bb",
+      "destination": "f8"
+    },
+    "f38": {
+      "ast_sha256": "977bfcb9c2897ed71dfc6568bb31d3c3cd5794b242b65e869fe5174e3448c0db",
+      "destination": "f9"
+    },
+    "f39": {
+      "ast_sha256": "b7ab9feb6fd22968a03dfb57df1b3aaf62a3475d3cf89564984c20864b177ff3",
+      "destination": "f10"
+    }
+  },
+  "operations": 745,
+  "original_cases": [
+    "observation_audit_releases_the_executor_but_waits_for_the_real_sync_barrier",
+    "observation_audits_exceed_old_eight_worker_limit_and_survive_cancellation",
+    "observation_audit_append_sync_and_panic_preserve_results_and_redact_errors"
+  ],
+  "original_owner": "run_observation_audit",
+  "original_references": {
+    "authoring/public_process_v1/staged/public_process_observation_append_v1.hepta": {
+      "bytes": 284057,
+      "sha256": "724fd7868c4087105e608bb7714c3a1a1fd40a9018131f64f231b394543263b0"
+    },
+    "authoring/public_process_v1/staged/public_process_observation_append_v1_composition.json": {
+      "bytes": 8351,
+      "sha256": "27adaa652c1c6cee9d71384a043681cf0704cf8fd7683792574838f8d71a55a7"
+    },
+    "authoring/public_publication_v1/source_support.py": {
+      "bytes": 10613,
+      "sha256": "2587e4a96e56ca33fb92c719fbb11a9a294e3f10c69dea24c679615fb66deda8"
+    },
+    "src/mcp/runtime/jobs.rs": {
+      "bytes": 264389,
+      "sha256": "821a8be6322d641021955f6bf12511c53f7c3a9bd2941012a9e3dd36a5a43204"
+    }
+  },
+  "output_bytes": 80,
+  "pseudo": {
+    "bytes": 5818,
+    "sha256": "0fa4dad7acbadf33ece79830aeccf2930c07e80d7d2d3b1901d0e7cbe79bc405"
+  },
+  "public_route_qualified": false,
+  "schema": "hepta.runtime.public-process.observation-audit-worker-author.v1",
+  "source": {
+    "bytes": 51396,
+    "sha256": "f9af304cabb7f493fd08112c2022d1ccc397f6df9ff7361312f025c85ca6b029"
+  },
+  "source_import": {
+    "bytes": 284057,
+    "sha256": "724fd7868c4087105e608bb7714c3a1a1fd40a9018131f64f231b394543263b0"
+  },
+  "worker_limit": null,
+  "workspace_bytes": 256
+}
