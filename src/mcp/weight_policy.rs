@@ -78,10 +78,13 @@ pub struct Params {
 	pub operation: Operation,
 	/// Exactly hepta.joint-renewal.full-policy-delta-guard.v1 (raw) or
 	/// hepta.joint-renewal.normalized-policy-delta-guard.v1 (row-normalized law), or
-	/// hepta.joint-renewal.fit53-fixed-reference-policy-delta-guard.v1.
+	/// hepta.joint-renewal.fit53-fixed-reference-policy-delta-guard.v1, or
+	/// hepta.joint-renewal.fit53-fixed-reference-cost-only-ndu-guard.v1.
+	/// NDU fixes unit discount, [-1,1] Q32 utility, nonnegative per-edge fees and
+	/// complete cumulative-cost closure; it is not a general production NDU gate.
 	/// The reference profile separates environment T/C from both policy encoders.
 	pub profile: String,
-	/// Required only for the fixed-reference profile, forbidden for both older profiles.
+	/// Required for either fixed-reference profile, forbidden for both older profiles.
 	#[serde(default, skip_serializing_if = "Option::is_none")]
 	pub environment_reference: Option<ReferenceInput>,
 	/// SHA256 of the fixed ordered compiled-source identity described in POLICY_DELTA_GUARD.md.
@@ -105,6 +108,18 @@ pub struct Params {
 }
 
 const SOURCES: &[(&str, &[u8])] = &[
+	(
+		"src/mcp/weight_semantic/policy_ndu.rs",
+		include_bytes!("weight_semantic/policy_ndu.rs"),
+	),
+	(
+		"src/mcp/weight_semantic/policy_ndu_exact.rs",
+		include_bytes!("weight_semantic/policy_ndu_exact.rs"),
+	),
+	(
+		"src/mcp/weight_semantic/policy_ndu_graph.rs",
+		include_bytes!("weight_semantic/policy_ndu_graph.rs"),
+	),
 	(
 		"src/mcp/weight_semantic/policy_reference.rs",
 		include_bytes!("weight_semantic/policy_reference.rs"),
@@ -230,6 +245,7 @@ fn prepare(params: &Params) -> Result<(policy::Program, Vec<ExactElementEdit>, V
 			policy::PROFILE
 				| policy::NORMALIZED_PROFILE
 				| weight_semantic::core::policy_reference::PROFILE
+				| policy::NDU_PROFILE
 		),
 		"unsupported full-policy semantic profile"
 	);
@@ -406,7 +422,7 @@ fn admit_reference(
 	params: &Params,
 ) -> Result<Option<weight_semantic::core::policy_reference::ReferenceLaw>> {
 	use weight_semantic::core::policy_reference::{ReferenceLaw, PROFILE};
-	if params.profile == PROFILE {
+	if matches!(params.profile.as_str(), PROFILE | policy::NDU_PROFILE) {
 		let reference = params
 			.environment_reference
 			.as_ref()
@@ -433,10 +449,17 @@ async fn compare(program: policy::Program, params: &Params, deadline: Instant) -
 	let cost = params.declared_edit_cost;
 	let minimum = params.minimum_net_gain;
 	let normalized = params.profile == policy::NORMALIZED_PROFILE;
+	let ndu = params.profile == policy::NDU_PROFILE;
 	let reference = admit_reference(params)?;
 	tokio::task::spawn_blocking(move || {
 		if let Some(reference) = reference {
-			policy::compare_reference(&program, &reference, &worlds, cost, minimum, deadline)
+			if ndu {
+				policy::compare_reference_cost_only(
+					&program, &reference, &worlds, cost, minimum, deadline,
+				)
+			} else {
+				policy::compare_reference(&program, &reference, &worlds, cost, minimum, deadline)
+			}
 		} else if normalized {
 			policy::compare_normalized(&program, &worlds, cost, minimum, deadline)
 		} else {
@@ -494,7 +517,10 @@ async fn run_with_roots(params: Params, roots: &[PathBuf], state: &Path) -> Resu
 		result["wall_seconds"] = json!(start.elapsed().as_secs_f64());
 		return Ok(result);
 	}
-	if params.profile == weight_semantic::core::policy_reference::PROFILE {
+	if matches!(
+		params.profile.as_str(),
+		weight_semantic::core::policy_reference::PROFILE | policy::NDU_PROFILE
+	) {
 		#[cfg(target_os = "linux")]
 		return reference_owner::execute(params, roots, state, program, patch, result, deadline)
 			.await;

@@ -300,3 +300,23 @@ async fn cancelled_caller_keeps_real_fence_and_shared_worker_through_inverse() {
 	assert_eq!(again["current_durable_completion"], true);
 	assert_eq!(again["restored_original_bytes"], true);
 }
+
+#[tokio::test]
+async fn cost_only_ndu_uses_distinct_profile_journal_and_complete_native_inverse() {
+	let temp = tempfile::tempdir().unwrap();
+	let state = state(temp.path());
+	let mut p = fixture(temp.path());
+	let linear = run(p.clone(), temp.path(), &state).await.unwrap();
+	p.profile = policy::NDU_PROFILE.into();
+	let ndu = run(p.clone(), temp.path(), &state).await.unwrap();
+	assert_ne!(linear["journal_id"], ndu["journal_id"]);
+	assert_eq!(ndu["accepted"], false, "{ndu}");
+	assert_eq!(ndu["quality"]["profile"], policy::NDU_PROFILE);
+	assert_eq!(ndu["quality"]["verdict"], "NO_STRICT_NDU_GAIN");
+	assert_eq!(ndu["restored_original_bytes"], true, "{ndu}");
+	assert_eq!(ndu["current_durable_completion"], true);
+	assert_eq!(ndu["quality"]["objective"]["general_production_ndu"], false);
+	let replay = run(p, temp.path(), &state).await.unwrap();
+	assert_eq!(replay["completion_sha256"], ndu["completion_sha256"]);
+	assert_eq!(replay["quality"], ndu["quality"]);
+}

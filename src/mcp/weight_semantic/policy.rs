@@ -15,6 +15,10 @@ use super::terminal_permutation::{self as permutation, NonNegativeDeltaBand, Per
 use super::*;
 use serde_json::{json, Value};
 
+#[path = "policy_ndu.rs"]
+mod cost_only_ndu;
+pub use cost_only_ndu::{compare_reference_cost_only, NDU_PROFILE};
+
 #[path = "policy_reference_replay.rs"]
 mod reference_replay;
 pub use reference_replay::compare_reference;

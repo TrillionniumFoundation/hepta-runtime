@@ -1,0 +1,163 @@
+{
+  "commands": [
+    {
+      "argv": [
+        "/home/alex/.cargo/bin/cargo",
+        "+1.95.0",
+        "fmt",
+        "--all",
+        "--",
+        "--check"
+      ],
+      "label": "rustfmt",
+      "maximum_seconds": 30
+    },
+    {
+      "argv": [
+        "/home/alex/.cargo/bin/cargo",
+        "+1.95.0",
+        "clippy",
+        "--locked",
+        "--offline",
+        "--no-default-features",
+        "--lib",
+        "--tests",
+        "--",
+        "-D",
+        "warnings"
+      ],
+      "label": "clippy-nodefault",
+      "maximum_seconds": 400
+    },
+    {
+      "argv": [
+        "/home/alex/.cargo/bin/cargo",
+        "+1.95.0",
+        "nextest",
+        "run",
+        "--locked",
+        "--offline",
+        "--no-default-features",
+        "--lib",
+        "-E",
+        "test(/^mcp::weight_policy::/) | test(/^mcp::weight_guard_journal::/) | test(/^mcp::weight_semantic::core::policy_reference::tests::/) | test(/^mcp::weight_semantic::core::policy_normalized::tests::/) | test(/^mcp::weight_semantic::core::policy::cost_only_ndu::tests::/) | test(/^mcp::runtime::effect_owner_fence::tests::/)",
+        "--test-threads",
+        "1",
+        "--retries",
+        "0",
+        "--no-fail-fast",
+        "--success-output",
+        "immediate"
+      ],
+      "expected_tests": 78,
+      "label": "nextest-nodefault",
+      "maximum_seconds": 400
+    },
+    {
+      "argv": [
+        "/home/alex/.cargo/bin/cargo",
+        "+1.95.0",
+        "build",
+        "--locked",
+        "--offline",
+        "--all-features",
+        "--bin",
+        "hepta-runtime"
+      ],
+      "label": "build-cli",
+      "maximum_seconds": 300
+    },
+    {
+      "argv": [
+        "/home/alex/.cargo/bin/cargo",
+        "+1.95.0",
+        "nextest",
+        "run",
+        "--locked",
+        "--offline",
+        "--all-features",
+        "--test",
+        "weight_forward_external",
+        "-E",
+        "test(/^native_full_policy_guard_accepts_compensated_negative_advantage_and_recovers$/) | test(/^native_normalized_policy_guard_accepts_compensation_and_restores_bad_direction$/)",
+        "--test-threads",
+        "1",
+        "--retries",
+        "0",
+        "--no-fail-fast",
+        "--success-output",
+        "immediate"
+      ],
+      "expected_tests": 2,
+      "label": "nextest-external",
+      "maximum_seconds": 180
+    }
+  ],
+  "cpu_quota_percent": 100,
+  "disk_free_minimum_bytes": 8589934592,
+  "environment": {
+    "CARGO_BUILD_JOBS": "1",
+    "CARGO_INCREMENTAL": "0",
+    "CARGO_NET_OFFLINE": "true",
+    "CARGO_PROFILE_DEV_CODEGEN_UNITS": "256",
+    "CARGO_PROFILE_DEV_DEBUG": "0",
+    "CARGO_PROFILE_DEV_INCREMENTAL": "false",
+    "CARGO_PROFILE_DEV_LTO": "false",
+    "CARGO_PROFILE_DEV_OPT_LEVEL": "0",
+    "CARGO_PROFILE_TEST_CODEGEN_UNITS": "256",
+    "CARGO_PROFILE_TEST_DEBUG": "0",
+    "CARGO_PROFILE_TEST_INCREMENTAL": "false",
+    "CARGO_PROFILE_TEST_LTO": "false",
+    "CARGO_PROFILE_TEST_OPT_LEVEL": "0",
+    "CARGO_TERM_COLOR": "never",
+    "RAYON_NUM_THREADS": "1",
+    "RUST_MIN_STACK": "16777216",
+    "TOKIO_WORKER_THREADS": "2"
+  },
+  "internal_deadline_seconds": 1200,
+  "live_service_changes": false,
+  "memory_available_minimum_bytes": 6442450944,
+  "memory_max_bytes": 5368709120,
+  "model_training_calls": 0,
+  "nice": 19,
+  "outer_timeout_seconds": 1260,
+  "owner_implementation_sha256": "85ad412d355ebed5767683da66705bfb1789a807145e5cef4a506ae0c07fe977",
+  "preparation_result_sha256": "30db4bafd9c111949e87444b5c13dc00b1a418ca2b37f78b8c5c918216e44e4a",
+  "prior_failure": {
+    "actual_tests": 46,
+    "error": "Static fixture edit in d480 incorrectly matched neighboring belief function; policy remained stale. Both corrected, full effect-owner module selected in successor. Original expected_tests=48 was an inaccurate estimate; discovered selection was46.",
+    "failed": 1,
+    "job_id": "1a243e06673-e37d-cb88",
+    "passed": 45,
+    "result_sha256": "72a6529e43b1ccc2d705f322c5e6d8c6be7115bd4b8d57ebd8c8a3c8ff2fa119"
+  },
+  "production_source_changes_from_v1": [],
+  "profile": {
+    "codegen_units": 256,
+    "debug": 0,
+    "dev_opt_level": 0,
+    "incremental": 0,
+    "lto": false,
+    "normal_release_qualified": false,
+    "rust_min_stack_bytes": 16777216,
+    "test_opt_level": 0
+  },
+  "remote": "/home/alex/.local/state/wsp-fit53-reference-ndu-owner-20261205-v1/edition-v2",
+  "resource_gate": {
+    "abort_memory_available_bytes": 4294967296,
+    "maximum_full_psi_avg10_percent": 1.0,
+    "sample_seconds": 5,
+    "stage_admission_memory_available_bytes": 6442450944,
+    "sustained_violation_seconds": 10
+  },
+  "runner_sha256": "54c6f6bdc44d3491523adf78efa7607a7697f18b280663b141bfa124e08edeb9",
+  "schema": "hepta.runtime.ndu-full-owner-build-plan.v2",
+  "scientific_checkpoint_quality_calls": 0,
+  "source_changes": [
+    "src/mcp/runtime/effect_owner_fence_tests.rs",
+    "tests/weight_forward_external.rs"
+  ],
+  "source_manifest_sha256": "8d1f58833a86309b9d13e9737d7769aa535d3c6edfbf31c4ba2ec6dbe09b1d9a",
+  "target_reuse": "../target: already terminated build v1; no binary identity or prior successful qualification is assumed",
+  "validation_scope": "All actual effect-owner fence tests, retained transaction/recovery owner and complete NDU lib scope; full CLI and two external raw/normalized profile regressions. Test fixture changes only, core/source identity unchanged. No live deployment and no normal fat-LTO release claim."
+}

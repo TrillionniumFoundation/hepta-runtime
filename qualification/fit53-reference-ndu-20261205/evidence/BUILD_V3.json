@@ -1,0 +1,158 @@
+{
+  "schema": "hepta.reference-ndu-core-build.v3",
+  "status": "PASS",
+  "commands": [
+    {
+      "label": "toolchain",
+      "command": [
+        "/home/qian-qi/.cargo/bin/cargo",
+        "+1.95.0",
+        "--version"
+      ],
+      "exit_code": 0,
+      "wall_seconds": 0.015552457014564425,
+      "children_cpu_seconds": 0.00546,
+      "stdout_sha256": "c10ec31b8c6e6e2693cf65fc1971b41edbc3da1ae7db6f9f3f36c4823f8dcab5",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "label": "nextest-version",
+      "command": [
+        "/home/qian-qi/.cargo/bin/cargo",
+        "+1.95.0",
+        "nextest",
+        "--version"
+      ],
+      "exit_code": 0,
+      "wall_seconds": 0.015531458018813282,
+      "children_cpu_seconds": 0.008648,
+      "stdout_sha256": "f9bbf8f98ffb4c662e103de86c7afbec7f846fb9eb4b8cb7e5d5e9c05a06ee8e",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "label": "lock",
+      "command": [
+        "/home/qian-qi/.cargo/bin/cargo",
+        "+1.95.0",
+        "metadata",
+        "--locked",
+        "--offline",
+        "--no-deps",
+        "--format-version",
+        "1"
+      ],
+      "exit_code": 0,
+      "wall_seconds": 0.00744610297260806,
+      "children_cpu_seconds": 0.0069929999999999975,
+      "stdout_sha256": "18e13dad31a6b1e59b0cebcbf320899344338761d4da97ca4b0d1a2f81f50239",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "label": "fmt",
+      "command": [
+        "/home/qian-qi/.cargo/bin/cargo",
+        "+1.95.0",
+        "fmt",
+        "--all"
+      ],
+      "exit_code": 0,
+      "wall_seconds": 0.11412141501205042,
+      "children_cpu_seconds": 0.052848,
+      "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "label": "nextest",
+      "command": [
+        "/home/qian-qi/.cargo/bin/cargo",
+        "+1.95.0",
+        "nextest",
+        "run",
+        "--locked",
+        "--offline",
+        "--all-targets",
+        "--test-threads",
+        "1",
+        "--retries",
+        "0",
+        "--no-fail-fast",
+        "--success-output",
+        "immediate"
+      ],
+      "exit_code": 0,
+      "wall_seconds": 11.208240606996696,
+      "children_cpu_seconds": 11.033537,
+      "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderr_sha256": "afd83d2ab43fb5b8cb7b607acb6a14f17fa39f4d895105e885c671a5f14afb56"
+    },
+    {
+      "label": "clippy",
+      "command": [
+        "/home/qian-qi/.cargo/bin/cargo",
+        "+1.95.0",
+        "clippy",
+        "--locked",
+        "--offline",
+        "--all-targets",
+        "--",
+        "-D",
+        "warnings"
+      ],
+      "exit_code": 0,
+      "wall_seconds": 4.783797625976149,
+      "children_cpu_seconds": 4.685584,
+      "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderr_sha256": "0081b74f8ac7d21bdbfa5cd5a8143b1bdd4a75e4cf22f28f120fcf26be008bde"
+    },
+    {
+      "label": "release",
+      "command": [
+        "/home/qian-qi/.cargo/bin/cargo",
+        "+1.95.0",
+        "build",
+        "--locked",
+        "--offline",
+        "--release"
+      ],
+      "exit_code": 0,
+      "wall_seconds": 16.953287223994266,
+      "children_cpu_seconds": 16.860877,
+      "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderr_sha256": "a15418e0244064d85caa67f2990369723d6c190631cfc39921f55564463d6632"
+    }
+  ],
+  "compiled_full_runtime": false,
+  "model_calls": 0,
+  "training_steps": 0,
+  "gpu_used": false,
+  "transport_repack_only": false,
+  "predecessor_job": "1a243976011-e37d-c5d7",
+  "change": "two lint corrections, source score/action digest, repository formatter config; preserved original 29-test PASS and Clippy FAIL",
+  "base_commit": "2b2e3560d425b4154a4732079caf306d2380bb1f",
+  "execution_source_sha256": "c11f7250a4a94afe870823b8b03de701d027f0291a8d68a051ddb8fff440540f",
+  "host": "qian-qi-ROG-Flow-Z13-GZ302EA-GZ302EA",
+  "mem_available_before": 11226087424,
+  "disk_free_before": 3463188480,
+  "transport_archive_sha256": "b402ef41d48e670d10b79b63157170a057d19dd7178c54e983a40ca42a817aa3",
+  "source_stage_manifest_sha256": "c4541a0aea57b661d0e5c231426431ac37223bb9e678ea7fe7e02d26b3bacfd1",
+  "running_label": "release",
+  "compiled_source_manifest_sha256": "aafc6ced73ca7f188530164a51dbde70d9ef5f6af61f8f38128546358053312b",
+  "binary": {
+    "path": "/home/qian-qi/work/wsp-fit53-reference-ndu-20261205-v3/target/release/fit53-fixed-reference-ndu-reader",
+    "bytes": 1217816,
+    "sha256": "30f2a4bc91f68b8d819489cd92bbb3014f84fd864849e5e9dbdb7cf81028729b"
+  },
+  "source_unchanged_during_build": true,
+  "wall_seconds": 33.10910264996346,
+  "rusage": {
+    "user": 29.266145,
+    "system": 3.3878019999999998,
+    "maxrss_kib": 291500
+  },
+  "resource_limits": {
+    "cpu_quota_percent": 100,
+    "nice": 19,
+    "memory_max_bytes": 2147483648,
+    "outer_timeout_seconds": 600
+  }
+}

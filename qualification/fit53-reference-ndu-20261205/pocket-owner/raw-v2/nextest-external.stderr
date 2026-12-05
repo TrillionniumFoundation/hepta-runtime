@@ -1,0 +1,69 @@
+   Compiling bitflags v2.13.2
+   Compiling oxc_regular_expression v0.144.0
+   Compiling oxc_syntax v0.144.0
+   Compiling oxc_ast v0.144.0
+   Compiling nix v0.31.3
+   Compiling oxc_ecmascript v0.144.0
+   Compiling russh-cryptovec v0.62.0
+   Compiling oxc_ast_visit v0.144.0
+   Compiling rmcp v3.9.0
+   Compiling oxc_parser v0.144.0
+   Compiling oxc_semantic v0.144.0
+   Compiling russh v0.65.0
+   Compiling russh-sftp v3.0.0
+   Compiling hepta-runtime v0.1.0 (/home/alex/.local/state/wsp-fit53-reference-ndu-owner-20261205-v1/edition-v2/source)
+   Compiling rustix v1.1.6
+   Compiling parking_lot v0.12.5
+   Compiling tempfile v3.27.0
+   Compiling serial_test v3.5.0
+    Finished `test` profile [unoptimized] target(s) in 1m 10s
+────────────
+ Nextest run ID 27e64ed5-2216-4345-a404-ed8b4f2bc0b0 with nextest profile: default
+    Starting 2 tests across 1 binary (4 tests skipped)
+        FAIL [   0.291s] (1/2) hepta-runtime::weight_forward_external native_full_policy_guard_accepts_compensated_negative_advantage_and_recovers
+  stdout ───
+
+    running 1 test
+    test native_full_policy_guard_accepts_compensated_negative_advantage_and_recovers ... FAILED
+
+    failures:
+
+    failures:
+        native_full_policy_guard_accepts_compensated_negative_advantage_and_recovers
+
+    test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 5 filtered out; finished in 0.29s
+
+  stderr ───
+
+    thread 'native_full_policy_guard_accepts_compensated_negative_advantage_and_recovers' (205308) panicked at tests/weight_forward_external.rs:89:9:
+    assertion `left != right` failed: weight_policy_semantic_roundtrip: {"content":[{"text":"full-policy compiled implementation identity differs","type":"text"}],"isError":true}
+      left: Bool(true)
+     right: true
+    note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+        FAIL [   0.270s] (2/2) hepta-runtime::weight_forward_external native_normalized_policy_guard_accepts_compensation_and_restores_bad_direction
+  stdout ───
+
+    running 1 test
+    test native_normalized_policy_guard_accepts_compensation_and_restores_bad_direction ... FAILED
+
+    failures:
+
+    failures:
+        native_normalized_policy_guard_accepts_compensation_and_restores_bad_direction
+
+    test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 5 filtered out; finished in 0.27s
+
+  stderr ───
+
+    thread 'native_normalized_policy_guard_accepts_compensation_and_restores_bad_direction' (205317) panicked at tests/weight_forward_external.rs:89:9:
+    assertion `left != right` failed: weight_policy_semantic_roundtrip: {"content":[{"text":"full-policy compiled implementation identity differs","type":"text"}],"isError":true}
+      left: Bool(true)
+     right: true
+    note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+────────────
+     Summary [   0.563s] 2 tests run: 0 passed, 2 failed, 4 skipped
+        FAIL [   0.291s] (1/2) hepta-runtime::weight_forward_external native_full_policy_guard_accepts_compensated_negative_advantage_and_recovers
+        FAIL [   0.270s] (2/2) hepta-runtime::weight_forward_external native_normalized_policy_guard_accepts_compensation_and_restores_bad_direction
+error: test run failed

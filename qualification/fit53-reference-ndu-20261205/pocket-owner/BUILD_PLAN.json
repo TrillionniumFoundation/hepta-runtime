@@ -1,0 +1,147 @@
+{
+  "commands": [
+    {
+      "argv": [
+        "/home/alex/.cargo/bin/cargo",
+        "+1.95.0",
+        "clippy",
+        "--locked",
+        "--offline",
+        "--no-default-features",
+        "--lib",
+        "--tests",
+        "--",
+        "-D",
+        "warnings"
+      ],
+      "label": "clippy-nodefault",
+      "maximum_seconds": 400
+    },
+    {
+      "argv": [
+        "/home/alex/.cargo/bin/cargo",
+        "+1.95.0",
+        "clippy",
+        "--locked",
+        "--offline",
+        "--all-features",
+        "--lib",
+        "--bins",
+        "--",
+        "-D",
+        "warnings"
+      ],
+      "label": "clippy-allfeatures",
+      "maximum_seconds": 300
+    },
+    {
+      "argv": [
+        "/home/alex/.cargo/bin/cargo",
+        "+1.95.0",
+        "nextest",
+        "run",
+        "--locked",
+        "--offline",
+        "--no-default-features",
+        "--lib",
+        "-E",
+        "test(/^mcp::weight_policy::/) | test(/^mcp::weight_guard_journal::/) | test(/^mcp::weight_semantic::core::policy_reference::tests::/) | test(/^mcp::weight_semantic::core::policy_normalized::tests::/) | test(/^mcp::weight_semantic::core::policy::cost_only_ndu::tests::/) | test(/policy_roundtrip_moves_its_single_admission_into_the_retained_owner/)",
+        "--test-threads",
+        "1",
+        "--retries",
+        "0",
+        "--no-fail-fast",
+        "--success-output",
+        "immediate"
+      ],
+      "expected_tests": 48,
+      "label": "nextest-nodefault",
+      "maximum_seconds": 400
+    },
+    {
+      "argv": [
+        "/home/alex/.cargo/bin/cargo",
+        "+1.95.0",
+        "build",
+        "--locked",
+        "--offline",
+        "--all-features",
+        "--bin",
+        "hepta-runtime"
+      ],
+      "label": "build-cli",
+      "maximum_seconds": 300
+    },
+    {
+      "argv": [
+        "/home/alex/.cargo/bin/cargo",
+        "+1.95.0",
+        "nextest",
+        "run",
+        "--locked",
+        "--offline",
+        "--all-features",
+        "--test",
+        "weight_forward_external",
+        "-E",
+        "test(/^native_full_policy_guard_accepts_compensated_negative_advantage_and_recovers$/) | test(/^native_normalized_policy_guard_accepts_compensation_and_restores_bad_direction$/)",
+        "--test-threads",
+        "1",
+        "--retries",
+        "0",
+        "--no-fail-fast",
+        "--success-output",
+        "immediate"
+      ],
+      "expected_tests": 2,
+      "label": "nextest-external",
+      "maximum_seconds": 180
+    }
+  ],
+  "cpu_quota_percent": 100,
+  "disk_free_minimum_bytes": 8589934592,
+  "environment": {
+    "CARGO_BUILD_JOBS": "1",
+    "CARGO_INCREMENTAL": "0",
+    "CARGO_NET_OFFLINE": "true",
+    "CARGO_PROFILE_DEV_CODEGEN_UNITS": "256",
+    "CARGO_PROFILE_DEV_DEBUG": "0",
+    "CARGO_PROFILE_DEV_INCREMENTAL": "false",
+    "CARGO_PROFILE_DEV_LTO": "false",
+    "CARGO_PROFILE_DEV_OPT_LEVEL": "0",
+    "CARGO_PROFILE_TEST_CODEGEN_UNITS": "256",
+    "CARGO_PROFILE_TEST_DEBUG": "0",
+    "CARGO_PROFILE_TEST_INCREMENTAL": "false",
+    "CARGO_PROFILE_TEST_LTO": "false",
+    "CARGO_PROFILE_TEST_OPT_LEVEL": "0",
+    "CARGO_TERM_COLOR": "never",
+    "RAYON_NUM_THREADS": "1",
+    "RUST_MIN_STACK": "16777216",
+    "TOKIO_WORKER_THREADS": "2"
+  },
+  "internal_deadline_seconds": 1200,
+  "live_service_changes": false,
+  "memory_available_minimum_bytes": 6442450944,
+  "memory_max_bytes": 5368709120,
+  "model_training_calls": 0,
+  "nice": 19,
+  "outer_timeout_seconds": 1260,
+  "owner_implementation_sha256": "85ad412d355ebed5767683da66705bfb1789a807145e5cef4a506ae0c07fe977",
+  "preparation_result_sha256": "30db4bafd9c111949e87444b5c13dc00b1a418ca2b37f78b8c5c918216e44e4a",
+  "profile": {
+    "codegen_units": 256,
+    "debug": 0,
+    "dev_opt_level": 0,
+    "incremental": 0,
+    "lto": false,
+    "normal_release_qualified": false,
+    "rust_min_stack_bytes": 16777216,
+    "test_opt_level": 0
+  },
+  "remote": "/home/alex/.local/state/wsp-fit53-reference-ndu-owner-20261205-v1",
+  "runner_sha256": "99b559b7dab71522d113a71c860ca29a8be2f8fb18b81d024b381943e05c08e1",
+  "schema": "hepta.runtime.ndu-full-owner-build-plan.v1",
+  "scientific_checkpoint_quality_calls": 0,
+  "source_manifest_sha256": "4657107243033e07ebe958fa23eef6c2dbe9b5edcb782c0d0a64636f3d8a76aa",
+  "validation_scope": "Complete actual Runtime lib and CLI with new NDU profile, retained transaction/recovery owner, real crash/replay tests, both older-profile external MCP regressions. This build is not a deployment or normal fat-LTO release qualification."
+}

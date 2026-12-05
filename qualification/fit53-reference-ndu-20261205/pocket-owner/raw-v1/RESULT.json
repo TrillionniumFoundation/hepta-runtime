@@ -1,0 +1,108 @@
+{
+  "commands": [
+    {
+      "argv": [
+        "/home/alex/.cargo/bin/cargo",
+        "+1.95.0",
+        "clippy",
+        "--locked",
+        "--offline",
+        "--no-default-features",
+        "--lib",
+        "--tests",
+        "--",
+        "-D",
+        "warnings"
+      ],
+      "child_cpu_seconds": 125.399597,
+      "exit_code": 0,
+      "label": "clippy-nodefault",
+      "stderr_sha256": "c1702fd8cca2ebd764076576d3beeca0e9d300717dc30e926da70085e683a328",
+      "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "wall_seconds": 126.7203334600199
+    },
+    {
+      "argv": [
+        "/home/alex/.cargo/bin/cargo",
+        "+1.95.0",
+        "clippy",
+        "--locked",
+        "--offline",
+        "--all-features",
+        "--lib",
+        "--bins",
+        "--",
+        "-D",
+        "warnings"
+      ],
+      "child_cpu_seconds": 54.087185999999974,
+      "exit_code": 0,
+      "label": "clippy-allfeatures",
+      "stderr_sha256": "039d0b2841d47ea2486249bc85dd6d41467a5eece16a77017d7862112c1cd87b",
+      "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "wall_seconds": 54.36405825102702
+    },
+    {
+      "argv": [
+        "/home/alex/.cargo/bin/cargo",
+        "+1.95.0",
+        "nextest",
+        "run",
+        "--locked",
+        "--offline",
+        "--no-default-features",
+        "--lib",
+        "-E",
+        "test(/^mcp::weight_policy::/) | test(/^mcp::weight_guard_journal::/) | test(/^mcp::weight_semantic::core::policy_reference::tests::/) | test(/^mcp::weight_semantic::core::policy_normalized::tests::/) | test(/^mcp::weight_semantic::core::policy::cost_only_ndu::tests::/) | test(/policy_roundtrip_moves_its_single_admission_into_the_retained_owner/)",
+        "--test-threads",
+        "1",
+        "--retries",
+        "0",
+        "--no-fail-fast",
+        "--success-output",
+        "immediate"
+      ],
+      "child_cpu_seconds": 173.025945,
+      "exit_code": 100,
+      "label": "nextest-nodefault",
+      "stderr_sha256": "36743f11da177fbd0596c4e2cc0687805168683ff897ce27c364bdcc9b908a37",
+      "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "wall_seconds": 185.23916257696692
+    }
+  ],
+  "disk_free_before": 891131002880,
+  "error": "AssertionError(('nextest-nodefault', 100))",
+  "host": "pocket4",
+  "memory_before": {
+    "MemAvailable": 13021294592,
+    "MemTotal": 32171085824
+  },
+  "model_training_calls": 0,
+  "normal_release_qualified": false,
+  "owner_implementation_sha256": "85ad412d355ebed5767683da66705bfb1789a807145e5cef4a506ae0c07fe977",
+  "phase": "nextest-nodefault",
+  "plan_sha256": "bea2192880c533ba3d018583a8da663b639cabea402067e809668a2c065aec8e",
+  "production_deployment": false,
+  "qualification_build_profile": {
+    "codegen_units": 256,
+    "debug": 0,
+    "dev_opt_level": 0,
+    "incremental": 0,
+    "lto": false,
+    "normal_release_qualified": false,
+    "rust_min_stack_bytes": 16777216,
+    "test_opt_level": 0
+  },
+  "rusage": {
+    "peak_child_rss_kib": 4681076,
+    "system_seconds": 33.226541,
+    "user_seconds": 319.286187
+  },
+  "schema": "hepta.runtime.ndu-full-owner-build.v1",
+  "scientific_checkpoint_quality_calls": 0,
+  "source_file_count": 755,
+  "source_manifest_sha256": "4657107243033e07ebe958fa23eef6c2dbe9b5edcb782c0d0a64636f3d8a76aa",
+  "status": "FAIL",
+  "traceback": "Traceback (most recent call last):\n  File \"/home/alex/.local/state/wsp-fit53-reference-ndu-owner-20261205-v1/build_once.py\", line 105, in main\n    assert code == 0, (stage['label'], code)\n           ^^^^^^^^^\nAssertionError: ('nextest-nodefault', 100)\n",
+  "wall_seconds": 366.43207322701346
+}
