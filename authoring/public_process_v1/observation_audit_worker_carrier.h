@@ -8,7 +8,7 @@ struct hia_observation_audit_service;
 struct hia_observation_audit_request;
 struct hia_runtime_statx_cell;
 struct hia_observation_audit_images {
-    hia_observation_audit_image worker,prepare,mkdir;
+    hia_observation_audit_image worker,prepare,mkdir,metadata;
 };
 struct hia_observation_audit_trace {
     uint64_t identity,worker_tid,phase,worker_active,caller_attached;
@@ -16,6 +16,9 @@ struct hia_observation_audit_trace {
 };
 /* Controller-private capabilities. The installed append owner is the one
  * original shared pump, including its unchanged warm-readiness state and lock.
+ * Startup binds the metadata image and the same process-lifetime atomic cell
+ * to the idle append owner before publishing this service. A non-idle owner
+ * or a different existing binding is refused without replacing its state.
  * Neither image nor owner is accepted through public tool parameters. */
 struct hia_observation_audit_service *runtime_observation_audit_service_new(
     const struct hia_observation_audit_images *,void *installed_append_owner,

@@ -53,7 +53,7 @@ def call(image,wire,out,work):
 
 def admission(runtime,hepta,cold,native,output):
     construction_raw=(native/"CONSTRUCTION.json").read_bytes();construction=json.loads(construction_raw)
-    assert construction["schema"]=="hepta.runtime.observation-audit-worker-build.v1"
+    assert construction["schema"]=="hepta.runtime.observation-audit-worker-build.v2"
     assert construction["status"]=="PASS" and not construction["public_route_qualified"]
     assert construction["availability_translation_units"]==1
     projection=construction["retained_worker_pump"]
@@ -68,16 +68,25 @@ def admission(runtime,hepta,cold,native,output):
     original_assembly=(native/construction["original_assembly"]).read_bytes()
     derived_assembly=(native/construction["assembly"]).read_bytes()
     canonical=(runtime/"asm/jobs_audit_canonical.S").read_bytes()
-    assert original_assembly.endswith(b"\n"+canonical) and derived_assembly.endswith(b"\n"+canonical)
+    bridge=(runtime/(PREFIX+"observation_audit_metadata_bridge.S")).read_bytes()
+    suffix=b"\n"+canonical+b"\n"+bridge
+    assert original_assembly.endswith(b"\n"+canonical) and derived_assembly.endswith(suffix)
     assert pin(original_assembly)==construction["original_assembly_identity"]
     assert pin(derived_assembly)==construction["assembly_identity"]
-    assert original_assembly.count(before)==1 and original_assembly.replace(before,after)==derived_assembly
-    assert derived_assembly.replace(after,before)==original_assembly and projection["whole_inverse_exact"]
+    assert original_assembly.count(before)==1 and projection["whole_inverse_exact"]
     assert projection["before"]==before.decode() and projection["after"]==after.decode()
     assert projection["original"]==construction["pump"]==pin(original_assembly[:-len(canonical)-1])
-    assert projection["derived"]==pin(derived_assembly[:-len(canonical)-1])
+    retained_pump=original_assembly[:-len(canonical)-1].replace(before,after)
+    assert retained_pump.replace(after,before)==original_assembly[:-len(canonical)-1]
+    assert projection["derived"]==pin(retained_pump)
     captured={name:(runtime/name).read_bytes() for name in construction["sources"]}
     assert all(pin(raw)==construction["sources"][name] for name,raw in captured.items())
+    projection_name=PREFIX+"observation_audit_metadata_projection.py"
+    metadata_projection=ModuleType("qualified_observation_audit_metadata_projection")
+    exec(compile(captured[projection_name],str(runtime/projection_name),"exec"),metadata_projection.__dict__)
+    metadata_pump,metadata_proof=metadata_projection.derive(retained_pump)
+    assert metadata_pump+suffix==derived_assembly and construction["metadata_projection"]==metadata_proof
+    assert construction["metadata_bridge"]==pin(bridge) and construction["append_metadata_uses_hia"]
     old_raw=(native/"COMPILER_ADMISSION.json").read_bytes()
     assert pin(old_raw)==construction["compiler_admission"]
     old=json.loads(old_raw)
@@ -243,7 +252,7 @@ def build_observed(runtime,native,output,construction):
     return library,common,proof
 
 class ImageSet(ctypes.Structure):
-    _fields_=[("worker",ctypes.c_void_p),("prepare",ctypes.c_void_p),("mkdir",ctypes.c_void_p)]
+    _fields_=[(name,ctypes.c_void_p) for name in ("worker","prepare","mkdir","metadata")]
 class Trace(ctypes.Structure):
     _fields_=[(name,ctypes.c_uint64) for name in ("identity","worker_tid","phase","worker_active",
         "caller_attached","append_calls","resumes","last_token","recorded")]
@@ -275,7 +284,7 @@ class Runtime:
         aux=ctypes.CDLL(None).getauxval;aux.argtypes=[ctypes.c_ulong];aux.restype=ctypes.c_ulong
         self.owner=self.create(*(images[x]._address for x in ("append","canonical","sha","namespace","errno")),aux(23))
         assert self.owner>0
-        self.capabilities=ImageSet(*(images[x]._address for x in ("worker","prepare","mkdir")))
+        self.capabilities=ImageSet(*(images[x]._address for x in ("worker","prepare","mkdir","metadata")))
         self.service=self.new(ctypes.byref(self.capabilities),self.owner,self.global_cell());assert self.service
         self.attached=set()
     def begin(self,root,line):

@@ -8,6 +8,7 @@ import json
 from pathlib import Path
 import subprocess
 import sys
+from types import ModuleType
 
 PREFIX="authoring/public_process_v1/"
 AUTHORS={
@@ -38,6 +39,8 @@ def main():
     runtime=args.runtime.resolve(strict=True);hepta=args.hepta.resolve(strict=True)
     out=args.output.absolute();out.mkdir()
     paths=set(AUXILIARY.values())|{PREFIX+name for name in CARRIERS}
+    paths.update({PREFIX+"observation_audit_metadata_bridge.S",
+                  PREFIX+"observation_audit_metadata_projection.py"})
     paths.update({"scripts/public_hia_service_compiler.py","native/public_hia_service_compiler.json",
                   "scripts/hia_native_loader.py",
                   "tests/hia_native/public_process_observation/build_observation_audit_worker.py",
@@ -101,6 +104,11 @@ def main():
     if pump.count(before)!=1:raise ValueError("Retained lease wait anchor differs")
     derived_pump=pump.replace(before,after)
     if derived_pump.replace(after,before)!=pump:raise ValueError("Retained lease inverse differs")
+    projection_name=PREFIX+"observation_audit_metadata_projection.py"
+    metadata_projection=ModuleType("observation_audit_metadata_projection")
+    exec(compile(captured[projection_name],str(runtime/projection_name),"exec"),metadata_projection.__dict__)
+    metadata_pump,metadata_proof=metadata_projection.derive(derived_pump)
+    metadata_bridge=captured[PREFIX+"observation_audit_metadata_bridge.S"]
     for name in ("jobs_audit_canonical.S","jobs_audit_canonical.json"):
         if (canonical/name).read_bytes()!=captured["asm/"+name]:
             raise ValueError("Original complete canonical mechanical source differs")
@@ -120,7 +128,7 @@ def main():
     original_assembly=out/"original-audit-combined.S"
     original_assembly.write_bytes(pump+b"\n"+captured["asm/jobs_audit_canonical.S"])
     assembly=out/"retained-worker-audit-combined.S"
-    assembly.write_bytes(derived_pump+b"\n"+captured["asm/jobs_audit_canonical.S"])
+    assembly.write_bytes(metadata_pump+b"\n"+captured["asm/jobs_audit_canonical.S"]+b"\n"+metadata_bridge)
     common=out/"libhia-statx-availability.so"
     common_command=["cc","-shared","-fPIC","-std=c11","-O2","-Wall","-Wextra","-Werror",
         "-Wl,-z,noexecstack,-Bsymbolic,--no-undefined,-soname,libhia-statx-availability.so",
@@ -137,19 +145,21 @@ def main():
     compiler._recheck()
     if any((runtime/name).read_bytes()!=raw for name,raw in captured.items()):
         raise ValueError("Observation audit sources changed during construction")
-    write(out/"CONSTRUCTION.json",{"schema":"hepta.runtime.observation-audit-worker-build.v1",
+    write(out/"CONSTRUCTION.json",{"schema":"hepta.runtime.observation-audit-worker-build.v2",
         "status":"PASS","sources":{name:pin(raw) for name,raw in captured.items()},
         "components":components,"compiler_admission":pin((out/"COMPILER_ADMISSION.json").read_bytes()),
         "pump":PUMP_PIN,"canonical":pin(captured["asm/jobs_audit_canonical.S"]),
         "retained_worker_pump":{"original":PUMP_PIN,"derived":pin(derived_pump),
           "before":before.decode(),"after":after.decode(),"whole_inverse_exact":True},
+        "metadata_projection":metadata_proof,"metadata_bridge":pin(metadata_bridge),
         "original_assembly":original_assembly.name,"original_assembly_identity":pin(original_assembly.read_bytes()),
         "assembly":assembly.name,"assembly_identity":pin(assembly.read_bytes()),
         "library":library.name,"library_identity":pin(library.read_bytes()),
         "common_library":common.name,"common_library_identity":pin(common.read_bytes()),
         "common_command":common_command,"availability_translation_units":1,
         "carrier_command":command,"author_regeneration_byte_exact":True,
-        "actual_shared_statx_cell":True,"separate_directory_preparation":True,
+        "actual_shared_statx_cell":True,"append_metadata_uses_hia":True,
+        "separate_directory_preparation":True,
         "caller_cancellation_qualified":False,"public_route_qualified":False,
         "builder":pin(Path(__file__).read_bytes())})
     print(json.dumps({"status":"PASS","images":len(components),"public_route_qualified":False}),flush=True)

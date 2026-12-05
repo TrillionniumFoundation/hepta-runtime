@@ -18,6 +18,8 @@ extern uint64_t jobs_audit_pending_token(void *);
 extern uint64_t jobs_audit_resume(void *,uint64_t,uint64_t);
 extern const void *jobs_audit_output(void *);
 extern int64_t jobs_audit_release(void *);
+extern int64_t jobs_audit_bind_observation_metadata(
+    void *,hia_observation_audit_image,struct hia_runtime_statx_cell *);
 
 enum { ACTION_NONE=0,ACTION_SPAWN=1,ACTION_INVOKE=2,ACTION_RESUME=3,
        ACTION_END=4,ACTION_READY=5,ACTION_RETIRE=6,ACTION_RELEASE=7,ACTION_PREPARE=8 };
@@ -179,10 +181,13 @@ static void *worker(void *raw){
 }
 struct hia_observation_audit_service *runtime_observation_audit_service_new(
     const struct hia_observation_audit_images *images,void *append,struct hia_runtime_statx_cell *statx){
-    if(!images||!images->worker||!images->prepare||!images->mkdir||!append||
+    if(!images||!images->worker||!images->prepare||!images->mkdir||!images->metadata||!append||
        statx!=hia_runtime_statx_global())return NULL;
     struct hia_observation_audit_service *service=calloc(1,sizeof(*service));
     if(!service)return NULL;
+    if(jobs_audit_bind_observation_metadata(append,images->metadata,statx)){
+        free(service);return NULL;
+    }
     service->images=*images;service->append=append;service->statx=statx;
     atomic_init(&service->next,0);atomic_init(&service->retained,0);
     return service;
