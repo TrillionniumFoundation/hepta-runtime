@@ -86,3 +86,13 @@ jobs:
             --project-only
       - name: Check fixed authorities, independent roots and terminal drift
         run: python3 -I -B "$RUNNER_TEMP/hia-current-profile/tests/hia_native/test_historical_public_source_custody.py" -v
+      - name: Retain historical reader failure diagnostics
+        if: failure()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: historical-reader-failure-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/hia-retained-writer.preparation-evidence/historical-reader.stderr
+            ${{ runner.temp }}/hia-retained-writer.preparation-evidence/historical-reader-result.json
+          if-no-files-found: ignore
+          retention-days: 14

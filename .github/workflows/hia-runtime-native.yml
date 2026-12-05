@@ -300,6 +300,8 @@ jobs:
             tests/hia_native
             tests/oracles
             authoring/runtime_hia_frontier_integration_v1/72fcc720
+            authoring/public_lifecycle_current_source_v1
+            authoring/public_lifecycle_reference_source_v1
             src
       - name: Verify complete streaming Unix archive preservation and cleanup
         env:
@@ -349,6 +351,7 @@ jobs:
             tests
             qualification
             asm
+            docs/rea-native/compatibility
       - name: Check current preparation source mapping and process ownership
         run: |
           python3 -I -B runtime/.github/scripts/hia_native_prepare_controls.py -v
