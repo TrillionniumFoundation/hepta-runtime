@@ -13,7 +13,7 @@
 
 typedef uint64_t (*hia_image)(const void *, uint64_t, void *, uint64_t, void *, uint64_t);
 struct hia_startup_images {
-	hia_image startup, role, manifest, sha256;
+	hia_image startup, role, manifest, sha256, manifest_error;
 };
 
 struct hia_startup_mapping {
@@ -190,8 +190,10 @@ static void call_child(const struct hia_startup_images *images, struct hia_start
 		struct hia_startup_mapping scratch = {0};
 		// The typed 16 KiB manifest and its <=1 MiB arena fit the child's
 		// declared parser-work capacity; this allocates no policy state.
-		if (!guarded_mapping(1 << 20, &scratch)) {
-			uint64_t code = images->manifest(in, effect->input_bytes, out,
+		size_t scratch_bytes = effect->phase == 8 ? (1 << 20) + 32776 : (1 << 20);
+		hia_image child = effect->phase == 8 ? images->manifest_error : images->manifest;
+		if (!guarded_mapping(scratch_bytes, &scratch)) {
+			uint64_t code = child(in, effect->input_bytes, out,
 				effect->output_cap, scratch.bytes, scratch.capacity);
 			effect->code = code;
 			if (code <= effect->output_cap)
@@ -212,14 +214,15 @@ uint32_t runtime_controller_startup_native(const struct hia_startup_images *imag
 	struct hia_startup_mapping work = {0};
 	struct hia_fd_custody held = {0};
 	uint64_t code = hia_invalid, steps = 0;
+	uint64_t growth[10];
 	int handed_off = 0;
 	if (!published || !trace_used)
 		return hia_invalid;
 	*published = (struct hia_startup_mapping){0};
 	*trace_used = 0;
 	if (!images || !images->startup || !images->role || !images->manifest ||
-	    !images->sha256 || !cell || !input || !result || capacity < 80 ||
-	    initial_workspace(images->startup, input, bytes, result, capacity, &work))
+	    !images->sha256 || !images->manifest_error || !cell || !input || !result || capacity < 80 ||
+	    initial_workspace(images->startup, input, bytes, growth, sizeof(growth), &work))
 		return hia_invalid;
 	for (;;) {
 		code = images->startup(input, bytes, result, capacity, work.bytes, work.capacity);
@@ -228,7 +231,7 @@ uint32_t runtime_controller_startup_native(const struct hia_startup_images *imag
 		struct hia_startup_effect *effect = (void *)window(&work, 256, sizeof(*effect));
 		if (!effect || effect->magic != startup_effect || effect->sequence != steps + 1)
 			break;
-		if (effect->phase >= 3 && effect->phase <= 5) {
+		if ((effect->phase >= 3 && effect->phase <= 5) || effect->phase == 8) {
 			call_child(images, &work, effect, &held);
 		} else {
 			if (runtime_controller_startup_effect(work.bytes, work.capacity, cell,
@@ -253,7 +256,10 @@ uint32_t runtime_controller_startup_native(const struct hia_startup_images *imag
 		close_remaining(&held);
 		runtime_controller_startup_unmap(&work);
 	}
-	if (code != 80 || header[0] != startup_result || (header[1] == 0) != handed_off)
+	if (code == hia_short && !handed_off)
+		return hia_short;
+	if (code < 80 || code > capacity || header[0] != startup_result ||
+	    (header[1] == 0) != handed_off || (handed_off && code != 80))
 		return hia_invalid;
-	return 80;
+	return (uint32_t)code;
 }

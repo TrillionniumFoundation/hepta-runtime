@@ -63,9 +63,11 @@ unknown field, as the original display does. It has no trailing NUL.
 Both preserve every output byte, including when output is shorter than the
 header. Workspace is private scratch and is reinitialized for each call.
 
-The startup owner must invoke this diagnostic after its pinned manifest
-file has passed the original custody, extent and identity checks and the
-typed arena parser rejects it. It must return the diagnostic unchanged.
+The startup owner invokes this diagnostic at phase 8 after its pinned
+manifest file has passed the original custody, extent and identity checks
+and the typed arena parser rejects it. Its stage-6 reply returns the exact
+diagnostic after the 80-byte startup header, with its length at offset 64.
+Capacity retry reuses the completed child and the same captured bytes.
 This owner does not authorize rereading a pathname or substituting a new
 manifest after the identity check. Native diagnostic failure cannot choose
 a legacy parser.

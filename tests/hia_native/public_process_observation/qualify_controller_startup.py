@@ -152,8 +152,10 @@ class Startup:
             result = self.role_file(payload, work.address + aux)
             code = 0
         else:
-            with Guarded(capacity) as output, Guarded(1 << 20) as scratch:
-                code = native_call(self.images["controller_manifest"], payload, output, scratch)
+            scratch_size = (1 << 20) + 32776 if phase == 8 else (1 << 20)
+            image_name = "controller_manifest_error" if phase == 8 else "controller_manifest"
+            with Guarded(capacity) as output, Guarded(scratch_size) as scratch:
+                code = native_call(self.images[image_name], payload, output, scratch)
                 result = b"" if code == INVALID else output.read(code)
         assert len(result) <= capacity
         ctypes.memmove(work.address + destination, result, len(result))
@@ -169,7 +171,7 @@ class Startup:
         before = set(os.listdir("/proc/self/fd"))
         prior = cell.value
         traces = []
-        with Guarded(80) as out, Guarded(8) as tiny:
+        with Guarded(131152) as out, Guarded(8) as tiny:
             assert native_call(image, request, out, tiny) == GROW
             growth = out.read(32)
             extent = word(growth, 16)
@@ -180,7 +182,7 @@ class Startup:
                 for _ in range(128):
                     status = native_call(image, request, out, work)
                     if status != CALL:
-                        assert status == 80, (hex(status), traces)
+                        assert 80 <= status <= out.size, (hex(status), traces)
                         reply = out.read(status)
                         assert reply[:8] == b"HCSRR001"
                         assert native_call(image, request, out, work) == INVALID
@@ -188,8 +190,14 @@ class Startup:
                             word(reply, offset) for offset in range(8, 80, 8))
                         if code:
                             assert prior == cell.value and set(os.listdir("/proc/self/fd")) == before, traces
+                            problem = dict(stage=code, role=ordinal, detail=detail, errno=error)
+                            if code == 6:
+                                assert status == 80 + size and count == 0
+                                problem["diagnostic"] = reply[80:].decode()
+                            else:
+                                assert status == 80
                             work.close()
-                            return None, dict(stage=code, role=ordinal, detail=detail, errno=error), traces
+                            return None, problem, traces
                         assert cell.value == work.address
                         installed = self.inspect(work, version, protocol, flags, size, count)
                         assert len(os.listdir("/proc/self/fd")) == len(before) + count
@@ -204,7 +212,7 @@ class Startup:
                         filename = os.fsdecode(work.read(frame[9], frame[8]))
                         if control:
                             control(current, filename)
-                    if phase in (3, 4, 5):
+                    if phase in (3, 4, 5, 8):
                         self.child(int.from_bytes(b"HCSRA001", "little"), phase, frame, work)
                     else:
                         args = (work.address, work.size, ctypes.addressof(cell), *self.callbacks)
@@ -331,6 +339,8 @@ FAILURES = {
 def error_text(row, names, path):
     stage = row["stage"]
     error = row["errno"]
+    if stage == 6:
+        return row["diagnostic"]
     if stage == 4:
         return f"{os.strerror(error)} (os error {error})"
     if stage == 5:
@@ -399,10 +409,10 @@ def failures(args, owner, stock, catalog, executable):
         assert received is None and not cell.value and original.get("error")
         if stage is not None:
             assert native["stage"] == stage, (label,native,original)
-        if not typed:
-            assert error_text(native, fields, path) == original["error"], (label,native,original)
-        else:
+        assert error_text(native, fields, path) == original["error"], (label,native,original)
+        if typed:
             assert native["stage"] == 6
+            assert [row[0] for row in actions].count(8) == 1
         if closes is not None:
             assert [row[1] for row in actions if row[0] == 6] == closes
         assert all(row[0] != 7 for row in actions)
@@ -428,7 +438,7 @@ def failures(args, owner, stock, catalog, executable):
     check("wrong-schema", wrong_schema, sha(raw), stage=7, closes=[])
     invalid_json = directory/"invalid"
     invalid_json.write_bytes(b'{"schema":1,"files":{}}')
-    check("typed-manifest-refusal-without-native-serde-diagnostic", invalid_json,
+    check("typed-manifest-refusal-with-native-serde-diagnostic", invalid_json,
           sha(invalid_json.read_bytes()), stage=6, closes=[], typed=True)
     other = directory/"other.json"
     check("inventory-count-before-files", other, write_manifest(other, {}), stage=8, closes=[])
@@ -530,6 +540,58 @@ def repeated(args, owner, stock, catalog, executable):
     return result
 
 
+def diagnostic_capacity_replay(args, owner, stock):
+    path = args.output / "diagnostic-capacity-manifest.json"
+    raw = b'{"schema":1.234567890123456789,"files":{}}'
+    path.write_bytes(raw)
+    pin = sha(raw)
+    expected = role.original(stock, path, pin)["error"].encode()
+    raw_path, raw_pin = os.fsencode(path), pin.encode()
+    request = b"HCSRQ001" + pack(len(raw_path), len(raw_pin), len(owner.catalog)) + raw_path + raw_pin + owner.catalog
+    image = owner.images["controller_startup"]
+    cell = ctypes.c_void_p()
+    before = set(os.listdir("/proc/self/fd"))
+    traces = []
+    with Guarded(80) as small, Guarded(8) as tiny:
+        assert native_call(image, request, small, tiny) == GROW
+        extent = word(small.read(32), 16)
+        with Guarded(extent) as work:
+            frame = (ctypes.c_uint64 * 12).from_address(work.address + ACTION)
+            ctypes.memset(small.address, 0xA5, small.size)
+            for _ in range(128):
+                code = native_call(image, request, small, work)
+                if code != CALL:
+                    assert code == SHORT and small.read(80) == b"\xa5" * 80
+                    break
+                phase, current = frame[2:4]
+                if phase in (3, 4, 5, 8):
+                    owner.child(int.from_bytes(b"HCSRA001", "little"), phase, frame, work)
+                else:
+                    assert owner.raw(work.address, work.size, ctypes.addressof(cell), *owner.callbacks) == 0
+                traces.append([phase, current, frame[10], frame[11]])
+            else:
+                raise AssertionError("diagnostic capacity owner did not finish")
+            assert [row[1] for row in traces if row[0] == 3] == [0]
+            assert [row[0] for row in traces].count(8) == 1
+            assert not cell.value and not any(row[0] == 7 for row in traces)
+            # The retry must publish the already captured, pin-checked bytes.
+            # Changing the pathname cannot change its frozen diagnostic.
+            path.write_bytes(b'{"files":{}}')
+            with Guarded(80 + len(expected) - 1) as short:
+                ctypes.memset(short.address, 0xA5, short.size)
+                assert native_call(image, request, short, work) == SHORT
+                assert short.read(short.size) == b"\xa5" * short.size
+            with Guarded(80 + len(expected)) as exact:
+                assert native_call(image, request, exact, work) == exact.size
+                reply = exact.read(exact.size)
+                assert reply[:8] == b"HCSRR001" and word(reply, 8) == 6
+                assert word(reply, 64) == len(expected) and reply[80:] == expected
+                assert native_call(image, request, exact, work) == INVALID
+    assert not cell.value and set(os.listdir("/proc/self/fd")) == before
+    return dict(case="diagnostic-exact-capacity-replay-without-path-reread",
+                error=expected.decode(), effects=traces, unchanged_prefix_controls=2)
+
+
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
     for name in ("runtime","build","receipt","output"):
@@ -548,11 +610,12 @@ def main():
         cases=success_cases(args,owner,original,catalog,executable)
         bad=failures(args,owner,original,catalog,executable)
         reentry=repeated(args,owner,original,catalog,executable)
+        capacity=diagnostic_capacity_replay(args,owner,original)
     finally:
         owner.close()
     result=dict(status="PASS", success=cases, refusal_and_path_cases=bad, transactions=reentry,
-                rust_source_sha256=source, construction_sha256=sha((args.build/"CONSTRUCTION.json").read_bytes()),
-                raw_serde_diagnostic_parity=False,public_route_qualified=False)
+                diagnostic_capacity=capacity, rust_source_sha256=source, construction_sha256=sha((args.build/"CONSTRUCTION.json").read_bytes()),
+                raw_serde_diagnostic_parity=True,public_route_qualified=False)
     (args.output/"RESULT.json").write_text(json.dumps(result,indent=2,sort_keys=True)+"\n")
     print(f"{len(cases)} success, {len(bad)} refusal/path, {len(reentry)} repeated/rollback cases")
 

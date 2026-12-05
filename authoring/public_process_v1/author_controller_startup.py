@@ -20,6 +20,8 @@ REFERENCES = ROLE_REFERENCES | {
         "b68312f6cc8debc8596946f4881b10dd265006c2fc05d3847fea28ab4275dde9",
     "authoring/public_process_v1/staged/public_process_controller_manifest_v1_composition.json":
         "3f44afb2bece97759464718c07a7a13da69b9a619999bd0c3ff9f13299488fe2",
+    "authoring/public_process_v1/staged/public_process_controller_manifest_error_v1_composition.json":
+        "d097b08164818bf2c0c2ec3a83fa63d1611b020a531fec50f878418870956a98",
     "authoring/public_process_v1/controller_startup_bridge.S":
         "fecf5bae7c1fdad9e41b36eee8d649ac47db9b560bcabc5ec19d2440febdd668",
 }
@@ -73,12 +75,14 @@ def derive(runtime, hepta):
         "EFFECT": "HCSRX001", "ACK": "HCSRA001", "TYPED_REQUEST": "HRCFGJ01",
         "ARENA_MAGIC": "HRCFGA01", "PLAN_REQUEST": "HCMAQ001", "PLAN_REPLY": "HCMAR001",
         "ROLE_REQUEST": "HCRFQ001", "ROLE_REPLY": "HCRFR001",
+        "DIAGNOSTIC_REQUEST": "HCMDEQ01", "DIAGNOSTIC_REPLY": "HCMDEP01",
     }.items()}
     mib = 1 << 20
     constants.update(
         INVALID=0xFFFFFFFF, SHORT=0xFFFFFFFE, CALL=0xFFFFFFF0, MAX_WORK=0x7FFFFFFF,
         ACTION=256, STAGED=512, INPUT=4096, CATALOG=mib//2, RESULT=mib,
         RESULT_CAP=4*mib+40, CANON_CAP=16384, ARENA=6*mib+8, ARENA_CAP=mib-8,
+        DIAGNOSTIC_CAP=131072,
         PLAN=7*mib, HEX=8*mib, HEX_STRIDE=2*mib+8, JSON=15*mib, PATH_AREA=22*mib,
         NO_FD=(1 << 64)-1, MAX_FD=(1 << 31)-1, BYTE_ALIGN=(1 << 64)-8,
         CATALOG_SIZE=len(originals[CATALOG]), ENV_COUNT=len(env_fields),
@@ -104,7 +108,8 @@ def derive(runtime, hepta):
         runtime_references=REFERENCES, role_order=ROLES, environment_order=env_fields,
         author=support.identity(Path(__file__).read_bytes()), pseudo=support.identity(authored),
         effects=["env-presence", "canonical-path", "hia-role-file", "hia-typed-manifest",
-                 "hia-ordered-plan", "close-staged-role", "publish-single-release"],
+                 "hia-ordered-plan", "close-staged-role", "publish-single-release",
+                 "hia-typed-manifest-diagnostic"],
         private_startup=True, public_route_qualified=False,
     )
     return raw, support.ENCODE(receipt)

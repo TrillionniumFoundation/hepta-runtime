@@ -23,7 +23,7 @@ def entry(s:readbuf,o:mutbuf,w:mutbuf) -> u32:
         put(w,136,path)
         return probe_environment(w,0)
     phase=get(w,8)
-    if get(w,0)!=STATE or get(w,128)!=length(s) or get(w,136)!=path or phase<1 or phase>7:
+    if get(w,0)!=STATE or get(w,128)!=length(s) or get(w,136)!=path or phase<1 or phase>8:
         return INVALID
     if get(w,ACTION)!=ACK or get(w,ACTION+8)!=get(w,16) or get(w,ACTION+16)!=phase:
         return INVALID
@@ -53,7 +53,7 @@ def resume(s:readbuf,o:mutbuf,w:mutbuf,phase:u64) -> u32:
         return accept_role(s,o,w,code,size)
     if phase==4:
         if code==INVALID and size==0:
-            return reject(o,w,6,0,0,0)
+            return prepare_manifest_error(w)
         if code!=size or size<32 or size>ARENA_CAP or get(w,ARENA)!=ARENA_MAGIC:
             return reject(o,w,11,0,0,0)
         if get(w,ARENA+8)!=size or get(w,ARENA+24)!=111:
@@ -62,6 +62,8 @@ def resume(s:readbuf,o:mutbuf,w:mutbuf,phase:u64) -> u32:
         return effect(w,5,0,ARENA-8,size+8,PLAN,512,0,0)
     if phase==5:
         return accept_plan(s,o,w,code,size)
+    if phase==8:
+        return accept_manifest_error(o,w,code,size)
     if phase==6:
         # Rust ignores close errors on Drop; do not retry a Linux close.
         return cleanup(o,w)
@@ -71,6 +73,27 @@ def resume(s:readbuf,o:mutbuf,w:mutbuf,phase:u64) -> u32:
         return reject(o,w,10,0,0,0)
     put(w,8,101)
     return reply(o,w,0,0,0,0)
+
+def prepare_manifest_error(w:mutbuf) -> u32:
+    size=get(w,INPUT+32)
+    copy_range(w,w,INPUT+24,INPUT+40,size)
+    put(w,INPUT,DIAGNOSTIC_REQUEST)
+    put(w,INPUT+8,1)
+    put(w,INPUT+16,size)
+    return effect(w,8,0,INPUT,24+size,RESULT,DIAGNOSTIC_CAP,0,0)
+
+def accept_manifest_error(o:mutbuf,w:mutbuf,code:u64,size:u64) -> u32:
+    if code!=size or size<64 or size>DIAGNOSTIC_CAP or get(w,RESULT)!=DIAGNOSTIC_REPLY:
+        return reject(o,w,11,0,0,0)
+    if get(w,RESULT+8)!=1 or get(w,RESULT+16)<1 or get(w,RESULT+16)>3:
+        return reject(o,w,11,0,0,0)
+    count=get(w,RESULT+40)
+    if count==0 or count!=size-64 or get(w,RESULT+24)==0:
+        return reject(o,w,11,0,0,0)
+    if get(w,RESULT+48)!=0 or get(w,RESULT+56)!=0:
+        return reject(o,w,11,0,0,0)
+    put(w,160,count)
+    return reject(o,w,6,0,0,0)
 
 def probe_environment(w:mutbuf,index:u64) -> u32:
     put(w,24,index)
@@ -330,6 +353,8 @@ def cleanup(o:mutbuf,w:mutbuf) -> u32:
             put(w,56,i+1)
             return effect(w,6,i,0,0,0,0,fd,0)
         i=i+1
+    if get(w,64)==6 and get(w,160)>length(o)-80:
+        return SHORT
     put(w,8,102)
     return reply(o,w,get(w,64),get(w,144),get(w,72),get(w,80))
 
@@ -352,6 +377,9 @@ def effect(w:mutbuf,phase:u64,ordinal:u64,input:u64,count:u64,result:u64,capacit
     return CALL
 
 def reply(o:mutbuf,w:mutbuf,stage:u64,role:u64,detail:u64,error:u64) -> u32:
+    count=choose(stage==6,get(w,160),0)
+    if count>length(o)-80:
+        return SHORT
     put(o,0,REPLY)
     put(o,8,stage)
     put(o,16,role)
@@ -360,9 +388,10 @@ def reply(o:mutbuf,w:mutbuf,stage:u64,role:u64,detail:u64,error:u64) -> u32:
     put(o,40,choose(stage==0,get(w,104),0))
     put(o,48,choose(stage==0,get(w,96),0))
     put(o,56,choose(stage==0,get(w,88),0))
-    put(o,64,choose(stage==0,get(w,120),0))
+    put(o,64,choose(stage==0,get(w,120),count))
     put(o,72,choose(stage==0,get(w,112)-1,0))
-    return 80
+    copy_range(o,w,80,RESULT+64,count)
+    return 80+count
 
 def byte(s:readbuf,at:u64) -> u64:
     start=at&BYTE_ALIGN

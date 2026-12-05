@@ -564,7 +564,7 @@ directory and resolves the role's **fixed name** in the pinned manifest before
 it borrows that path to the syscall bridge. This is not a client-callable
 filesystem API or a complete release installer. Manifest decoding, total role
 inventory checks, terminal-artifact assembly and atomic all-role installation
-still belong to the missing startup composition.
+are composed by the process-owned startup transaction described below.
 
 The immutable `HCRFQ001` request is four little-endian words (magic, ordinal,
 pin byte count, embedded catalog byte count), followed by the pin string and,
@@ -627,8 +627,9 @@ Value: duplicate and unknown struct fields are refused, while duplicate
 keys inside `files: BTreeMap<String, String>` keep the last decoded value.
 The extension adds only that struct to the existing typed HIA parser and
 preserves the inverse of the complete original parser. It returns an owned
-`HRCFGA01` arena; it does not yet encode the original Serde diagnostic text
-for a malformed typed manifest.
+`HRCFGA01` arena. On typed rejection, startup passes the same already-admitted
+raw bytes to the dedicated HIA Manifest diagnostic owner; it does not reread
+the manifest pathname.
 
 The planner accepts `HCMAQ001` followed by that immutable arena. It owns the
 exact v1–v26 schema match, legacy versus numbered supervisor protocol, and
@@ -648,9 +649,9 @@ Use `author_controller_manifest.py` to regenerate the source and its inverse
 receipt. Differential tests call the original `Release::load` for all schema
 versions and exercise typed duplicates, map keys, sequence form, manifest
 extent, and earlier-role error precedence. The private planner and role
-file machine still require a startup owner that binds the exact canonical
-directory, publishes terminal artifacts and all descriptors atomically,
-and exposes them to the live public transport.
+file machine are joined by the startup owner below, which binds the exact
+canonical directory and publishes terminal artifacts and all descriptors
+atomically. Their live public transport integration is a separate step.
 
 ### Process-owned controller startup transaction
 
@@ -681,7 +682,9 @@ at 88. Phases 1/2/6/7 use the mechanical presence, canonicalization, close
 and atomic pointer bridge. Its getenv/realpath/errno functions are narrow
 host callbacks in the private Linux qualification. Phases 3/4/5 call the
 native role, typed manifest and plan children and return their exact frames.
-The role adapter additionally supplies the admitted raw payload from the
+Phase 8 invokes the dedicated HIA Manifest diagnostic on those same verified
+bytes after a typed refusal. It validates the full diagnostic frame before
+publishing the exact original Serde display text. The role adapter additionally supplies the admitted raw payload from the
 role's workspace and transfers the sealed FD; exceptional adapter failures
 must not silently abandon an owned descriptor. The publish action receives
 the owned descriptor table at offset 512 (20 rows of FD, extent, 64-byte pin),
@@ -703,8 +706,26 @@ count and executable count. Error stages 1–10 are environment conflict,
 missing parent, noncanonical/nonabsolute, canonicalization errno, role-file
 error, typed refusal, unsupported schema, wrong inventory count, missing role
 and already installed. Stage 11 is a broken private effect contract, never
-a fallback read. Short/growth requests precede effects; a terminal reply is
+a fallback read. A stage-6 result appends its exact diagnostic after the
+80-byte header and records that text length in header offset 64; its
+executable count remains zero. Other failures and success remain 80 bytes.
+Workspace growth precedes effects. Output shortage leaves the output wholly
+unchanged and retains the completed diagnostic, allowing a larger output
+without rerunning a child or reopening the pathname. A terminal reply is
 delivered once. The tests compare with stock `install` / `Release::load`
-using real paths, subprocesses, memfds and a release cell. They do not
-qualify the original Serde diagnostic text, whole production startup, or
-public read/status dispatch.
+using real paths, subprocesses, memfds and a release cell, including exact
+Serde diagnostic text. A short-output control changes the physical manifest
+before resuming and still receives the original captured-byte diagnostic.
+Whole production startup and public read/status dispatch remain outside this
+private graph.
+
+Regenerate startup with `author_controller_startup.py`. The tracked
+`tests/hia_native/public_process_observation/build_controller_startup.py`
+constructs all five children (startup, role file, typed manifest, typed
+diagnostic and SHA-256) with the declared current compiler and complete cold
+receipt. Run `qualify_controller_startup.py` against that fresh build, then
+`qualify_startup_carrier.py` using the first suite's original Rust oracle.
+The original 27 successful schema/extent cases, 79 rejection/path cases and
+three repeated/rollback cases remain; the carrier adds typed-diagnostic and
+unchanged short-output controls to its real concurrent-publication cases.
+No production source-contract member or public selector is added here.
