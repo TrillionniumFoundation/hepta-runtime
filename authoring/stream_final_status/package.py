@@ -58,9 +58,9 @@ def run(command, output, receipts):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    for name in ("authored", "status-manifest", "json-manifest", "sha-manifest", "codec-manifest", "output"):
+    for name in ("authored", "durability-authored", "durability-manifest", "status-manifest", "json-manifest", "sha-manifest", "codec-manifest", "output"):
         parser.add_argument("--" + name, type=Path, required=True)
-    for name in ("author-sha256", "status-sha256", "json-sha256", "sha-sha256", "codec-sha256"):
+    for name in ("author-sha256", "durability-author-sha256", "durability-sha256", "status-sha256", "json-sha256", "sha-sha256", "codec-sha256"):
         parser.add_argument("--" + name, required=True)
     args = parser.parse_args()
 
@@ -84,7 +84,18 @@ def main():
                                        authored["archive_sha256_source"]["sha256"])
     codec, codec_manifest = load_image(args.codec_manifest, args.codec_sha256,
                                       bindings["native/binary_codec.hepta"]["sha256"])
-    for helper in (hash_manifest, codec_manifest):
+    barrier_author = json.loads(pinned(args.durability_authored / "AUTHOR.json", args.durability_author_sha256))
+    if barrier_author["schema"] != "hepta.runtime.stream-final-durability.author.v1":
+        raise ValueError("Unexpected terminal durability author receipt")
+    for name, binding in barrier_author["source_inputs"].items():
+        path = Path(name)
+        if path.is_absolute() or ".." in path.parts:
+            raise ValueError("Expected relative durability source binding")
+        pinned(ROOT / path, binding["sha256"])
+    barrier_source = barrier_author["source"]["sha256"]
+    pinned(args.durability_authored / "stream_final_durability.hepta", barrier_source)
+    barrier, barrier_manifest = load_image(args.durability_manifest, args.durability_sha256, barrier_source)
+    for helper in (value_manifest, hash_manifest, codec_manifest, barrier_manifest):
         if (helper.get("qualification") != "original_native_cold_admission"
                 or helper["compiler_commit"] != status_manifest["compiler_commit"]):
             raise ValueError("Byte owner is not bound to the admitted status compiler")
@@ -92,7 +103,7 @@ def main():
 
     output = args.output.absolute()
     output.mkdir(mode=0o700)
-    for name, raw in (("status.bin", status), ("json.bin", value), ("sha.bin", hasher), ("codec.bin", codec), ("kernel.S", kernel)):
+    for name, raw in (("status.bin", status), ("durability.bin", barrier), ("json.bin", value), ("sha.bin", hasher), ("codec.bin", codec), ("kernel.S", kernel)):
         (output / name).write_bytes(raw)
     executable = output / "hia-stream-final-status"
     receipts = []
@@ -109,6 +120,8 @@ def main():
     executable.chmod(0o500)
     report = {"schema": "hepta.runtime.stream-final-status.executable.v1", "elf_bytes": executable.stat().st_size,
               "elf_sha256": digest(executable.read_bytes()), "status_image_sha256": digest(status),
+              "durability_image_sha256": digest(barrier), "durability_source_sha256": barrier_source,
+              "durability_author_sha256": args.durability_author_sha256, "terminal_durability": True,
               "json_image_sha256": digest(value), "status_compiler": status_manifest["compiler_commit"],
               "json_compiler": value_manifest["compiler_commit"], "kernel_sha256": digest(kernel),
               "status_source_sha256": source, "author_sha256": args.author_sha256, "terminal_only": False, "live_legacy_broker": True,

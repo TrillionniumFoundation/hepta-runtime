@@ -1,0 +1,152 @@
+# Explicit read-only status mode, usable before the first drain initialization.
+# It cannot publish completion and cannot consume a pending drain effect.
+def output_snapshot_reply(o:mutbuf,w:mutbuf,source:u64,size:u64) -> u32:
+    put(w,O_REQUEST_MODE,0)
+    put(w,O_RESPONSE_PTR,source)
+    put(w,O_RESPONSE_SIZE,size)
+    put(o,0,O_RESULT_MAGIC)
+    put(o,8,4)
+    put(o,16,source)
+    put(o,24,size)
+    return 4
+
+def output_snapshot_start(o:mutbuf,w:mutbuf) -> u32:
+    if get(w,O_DONE)==1:
+        return output_snapshot_reply(o,w,O_FINAL,get(w,O_FINAL_SIZE))
+    output_literals(w)
+    put(w,O_S_PHASE,get(w,O_PHASE))
+    put(w,O_S_RESULT,get(w,RESULT))
+    put(w,O_REQUEST_MODE,2)
+    put(w,O_S_CURSOR,get(w,IDS_START)+1)
+    put(w,O_S_ALIVE,0)
+    put(w,O_S_COUNT,0)
+    put(w,O_S_ERROR,0)
+    put(w,O_S_AT,O_S_DATA+1)
+    store(w,O_S_DATA,91)
+    return output_snapshot_application(o,w)
+
+def output_snapshot_abort(o:mutbuf,w:mutbuf,reason:u64) -> u32:
+    put(w,O_REQUEST_MODE,0)
+    put(w,O_PHASE,get(w,O_S_PHASE))
+    put(w,RESULT,get(w,O_S_RESULT))
+    return output_fault(o,w,reason)
+
+def output_snapshot_application(o:mutbuf,w:mutbuf) -> u32:
+    cursor=get(w,O_S_CURSOR)
+    end=get(w,IDS_END)
+    if cursor==end-1:
+        if get(w,O_S_COUNT)!=get(w,APPLICATION_COUNT):
+            return output_snapshot_abort(o,w,50)
+        at=get(w,O_S_AT)
+        store(w,at,93)
+        put(w,O_S_AT,at+1)
+        return output_act(o,w,551,7,3,O_STAT,0,0)
+    tail=value_end(w,cursor,end)
+    if tail==0 or identity_fields(w,cursor,tail)==False:
+        return output_snapshot_abort(o,w,50)
+    put(w,O_S_END,tail)
+    proc_path(w,get(w,CHECK_PID))
+    return output_act(o,w,550,28,0,0,0,0)
+
+def output_snapshot(o:mutbuf,w:mutbuf,phase:u64,result:u64) -> u32:
+    if phase==550:
+        alive=process_alive(w,result)
+        if result!=0 and result!=MISSING and result!=18446744073709551613:
+            put(w,O_S_ERROR,1)
+        if alive:
+            put(w,O_S_ALIVE,get(w,O_S_ALIVE)+1)
+        at=get(w,O_S_AT)
+        if get(w,O_S_COUNT)!=0:
+            store(w,at,44)
+            at=at+1
+        at=append_text(w,at,O_T_S_ITEM)
+        at=append_text(w,at,choose(alive,T_TRUE,T_FALSE))
+        at=append_text(w,at,O_T_S_IDENT)
+        cursor=get(w,O_S_CURSOR)
+        tail=get(w,O_S_END)
+        copy_range(w,w,at,cursor,tail-cursor)
+        at=at+tail-cursor
+        store(w,at,125)
+        put(w,O_S_AT,at+1)
+        put(w,O_S_COUNT,get(w,O_S_COUNT)+1)
+        if tail<get(w,IDS_END)-1:
+            if byte(w,tail)!=44:
+                return output_snapshot_abort(o,w,50)
+            tail=tail+1
+        put(w,O_S_CURSOR,tail)
+        return output_snapshot_application(o,w)
+    if phase==551:
+        if result==MISSING:
+            put(w,O_S_OUT_SIZE,0)
+        elif result==0 and private_node(w,O_STAT,32768) and get(w,O_STAT+16)==1:
+            put(w,O_S_OUT_SIZE,get(w,O_STAT+48))
+        else:
+            return output_snapshot_abort(o,w,51)
+        return output_act(o,w,552,7,4,O_STAT,0,0)
+    if phase==552:
+        if result==MISSING:
+            put(w,O_S_ERR_SIZE,0)
+        elif result==0 and private_node(w,O_STAT,32768) and get(w,O_STAT+16)==1:
+            put(w,O_S_ERR_SIZE,get(w,O_STAT+48))
+        else:
+            return output_snapshot_abort(o,w,52)
+        size=output_snapshot_json(w)
+        if size==0 or size>O_FINAL_CAP:
+            return output_snapshot_abort(o,w,53)
+        put(w,O_PHASE,get(w,O_S_PHASE))
+        put(w,RESULT,get(w,O_S_RESULT))
+        return output_snapshot_reply(o,w,O_S_OUTPUT,size)
+    return output_snapshot_abort(o,w,59)
+
+def output_snapshot_json(w:mutbuf) -> u64:
+    at=append_text(w,O_S_OUTPUT,O_T_S_BEGIN)
+    at=append_text(w,at,choose(get(w,O_S_ALIVE)==get(w,APPLICATION_COUNT),T_TRUE,T_FALSE))
+    at=append_text(w,at,O_T_S_IDS)
+    size=get(w,IDS_END)-get(w,IDS_START)
+    if size==0 or size>65536:
+        return 0
+    copy_range(w,w,at,get(w,IDS_START),size)
+    at=append_text(w,at+size,O_T_S_STATUS)
+    size=get(w,O_S_AT)-O_S_DATA
+    copy_range(w,w,at,O_S_DATA,size)
+    at=append_text(w,at+size,O_T_S_OWNER)
+    at=append_text(w,at,choose(output_snapshot_accepted(w),T_TRUE,T_FALSE))
+    at=append_text(w,at,O_T_S_OWNER_ID)
+    if get(w,COMMITTED)==1:
+        size=get(w,ORIGINAL_SENDER_SIZE)
+        if size==0 or size>4096:
+            return 0
+        copy_range(w,w,at,ORIGINAL_SENDER,size)
+        at=at+size
+    else:
+        at=append_text(w,at,T_NULL)
+    at=append_text(w,at,O_T_RECEIVER)
+    size=get(w,SELF_JSON_SIZE)
+    if size==0 or size>512:
+        return 0
+    copy_range(w,w,at,SELF_JSON,size)
+    at=append_text(w,at+size,O_T_SESSION)
+    copy_range(w,w,at,SESSION,71)
+    at=append_text(w,at+71,choose(output_snapshot_accepted(w),O_T_S_STATE_ACCEPT,O_T_S_STATE_WAIT))
+    at=decimal(w,at,get(w,O_S_ERR_SIZE))
+    at=append_text(w,at,O_T_S_ERR_EOF)
+    at=append_text(w,at,choose(output_snapshot_stderr_eof(w),T_TRUE,T_FALSE))
+    at=append_text(w,at,O_T_S_STDIN)
+    at=append_text(w,at,choose(get(w,I_CLOSED)==1,T_TRUE,T_FALSE))
+    at=append_text(w,at,O_T_S_OUT)
+    at=decimal(w,at,get(w,O_S_OUT_SIZE))
+    at=append_text(w,at,O_T_S_OUT_EOF)
+    at=append_text(w,at,choose(get(w,O_OUT_EOF)==1,T_TRUE,T_FALSE))
+    if get(w,O_ERROR)!=0:
+        at=append_text(w,at,O_T_S_ERROR)
+    if get(w,O_S_ERROR)!=0:
+        at=append_text(w,at,O_T_S_OBS_ERROR)
+    store(w,at,125)
+    store(w,at+1,10)
+    return at+2-O_S_OUTPUT
+
+def output_snapshot_accepted(w:mutbuf) -> bool:
+    return get(w,COMMITTED)==1 and get(w,OWNED_VALID)==1 and get(w,STATE_PERSISTED)==1
+
+def output_snapshot_stderr_eof(w:mutbuf) -> bool:
+    return get(w,O_ERR_EOF)==1 or (get(w,COMMITTED)==1 and get(w,OWN_BASE+2*ROW+ROW_PRESENT)==0)

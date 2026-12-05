@@ -1,0 +1,82 @@
+def input_id(w:mutbuf,at:u64,end:u64) -> u64:
+    stop=value_end(w,at,end)
+    if at==0 or stop<at+10 or stop>at+130 or byte(w,at)!=34:
+        return 0
+    count=stop-at-2
+    i=0
+    while i<count:
+        c=byte(w,at+1+i)
+        if (c>=65 and c<=90)==False and (c>=97 and c<=122)==False and (c>=48 and c<=57)==False and c!=95 and c!=45:
+            return 0
+        i=i+1
+    return count
+
+def input_request(w:mutbuf,body:u64,end:u64) -> bool:
+    at=field(w,body,end,I_K_REQUEST_ID)
+    count=input_id(w,at,end)
+    if count==0:
+        return False
+    copy_range(w,w,I_ID,at+1,count)
+    put(w,I_ID_LEN,count)
+    data=field(w,body,end,I_K_DATA)
+    stop=value_end(w,data,end)
+    if data==0 or stop<data+2 or byte(w,data)!=34 or stop-data-2>PACKET_CAP:
+        return False
+    count=stop-data-2
+    put(w,I_CODEC,I_CODEC_MAGIC)
+    put(w,I_CODEC+8,INPUT_BASE64_MODE)
+    put(w,I_CODEC+16,0)
+    copy_range(w,w,I_CODEC+24,data+1,count)
+    put(w,I_CODEC_LEN,count+24)
+    return True
+
+def input_record(w:mutbuf) -> u64:
+    body=I_JJSON+32
+    end=body+get(w,I_JJSON+16)
+    ident=field(w,body,end,I_K_REQUEST_ID)
+    size=input_id(w,ident,end)
+    count=number(w,field(w,body,end,I_K_LENGTH),end)
+    digest=field(w,body,end,I_K_SHA)
+    if size==0 or count>CHUNK or digest==0 or byte(w,digest)!=34 or value_end(w,digest,end)-digest!=66:
+        return 4
+    i=0
+    while i<64:
+        if hex_digit(byte(w,digest+1+i))==BAD:
+            return 4
+        i=i+1
+    state=field(w,body,end,I_K_STATE)
+    kind=0
+    written=0
+    if literal_equal(w,state,end,I_V_INTENT):
+        kind=1
+        if field_count(w,body,end)!=4:
+            return 4
+    elif literal_equal(w,state,end,I_V_CONFIRMED):
+        kind=2
+    elif literal_equal(w,state,end,I_V_PARTIAL):
+        kind=3
+    else:
+        return 4
+    if kind!=1:
+        written=number(w,field(w,body,end,I_K_WRITTEN),end)
+        if field_count(w,body,end)!=5 or written>count or (kind==2 and written!=count):
+            return 4
+    if size==get(w,I_ID_LEN) and bytes_equal(w,ident+1,I_ID,size):
+        if count!=get(w,I_DATA_LEN):
+            return 3
+        i=0
+        while i<32:
+            value=hex_digit(byte(w,digest+1+i*2))*16+hex_digit(byte(w,digest+2+i*2))
+            if value!=byte(w,I_DIGEST+i):
+                return 3
+            i=i+1
+        put(w,I_OLD_STATE,kind)
+        put(w,I_OLD_WRITTEN,written)
+    return 0
+
+def input_file(w:mutbuf,at:u64) -> bool:
+    mode=get(w,at+24)&4294967295
+    return mode&61440==32768 and mode&63==0 and (get(w,at+28)&4294967295)==get(w,UID) and get(w,at+16)==1 and get(w,at+48)<=MAX_OFFSET
+
+def input_same(w:mutbuf,a:u64,b:u64) -> bool:
+    return get(w,a)==get(w,b) and get(w,a+8)==get(w,b+8) and get(w,a+16)==get(w,b+16) and get(w,a+24)==get(w,b+24) and get(w,a+32)==get(w,b+32) and get(w,a+48)==get(w,b+48) and get(w,a+88)==get(w,b+88) and get(w,a+96)==get(w,b+96) and get(w,a+104)==get(w,b+104) and get(w,a+112)==get(w,b+112)

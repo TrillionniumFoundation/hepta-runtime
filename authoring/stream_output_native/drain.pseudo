@@ -1,0 +1,108 @@
+# Each invocation drains at most one 64 KiB chunk per present output stream.
+# A scheduler regains control after this fair cycle, including EAGAIN cycles.
+def output_next(o:mutbuf,w:mutbuf) -> u32:
+    role=get(w,O_ROLE)
+    if role>2:
+        if get(w,O_OUT_EOF)==1 and get(w,O_ERR_EOF)==1:
+            put(w,O_APP_CURSOR,get(w,IDS_START)+1)
+            put(w,O_ALIVE,0)
+            return output_application(o,w)
+        put(w,O_PHASE,0)
+        return 0
+    if get(w,choose(role==1,O_OUT_EOF,O_ERR_EOF))==1:
+        put(w,O_ROLE,role+1)
+        return output_next(o,w)
+    row=output_row(w)
+    if get(w,row+ROW_PRESENT)!=1 or usable_fd(get(w,row+ROW_FD))==False:
+        return output_fault(o,w,10)
+    return output_act(o,w,460,3,get(w,row+ROW_FD),O_STAT,0,0)
+
+def output_after_stream(o:mutbuf,w:mutbuf) -> u32:
+    put(w,O_ROLE,get(w,O_ROLE)+1)
+    return output_next(o,w)
+
+def output_read(o:mutbuf,w:mutbuf) -> u32:
+    return output_act(o,w,463,31,get(w,output_row(w)+ROW_FD),O_BUFFER,CHUNK,0)
+
+def output_write(o:mutbuf,w:mutbuf) -> u32:
+    left=get(w,O_COUNT)-get(w,O_WRITTEN)
+    return output_act(o,w,466,21,output_log(w),O_BUFFER+get(w,O_WRITTEN),left,0)
+
+def output_drain(o:mutbuf,w:mutbuf,phase:u64,result:u64) -> u32:
+    row=output_row(w)
+    if phase==460:
+        if result!=0 or (get(w,O_STAT+24)&61440)!=4096 or get(w,O_STAT)!=get(w,row+ROW_DEV) or get(w,O_STAT+8)!=get(w,row+ROW_INO):
+            return output_fault(o,w,11)
+        return output_act(o,w,461,19,get(w,row+ROW_FD),3,0,0)
+    if phase==461:
+        if result>4294967295 or result&3!=0 or result&2048==0:
+            return output_fault(o,w,12)
+        return output_act(o,w,462,19,get(w,row+ROW_FD),1,0,0)
+    if phase==462:
+        if result>4294967295 or result&1==0:
+            return output_fault(o,w,13)
+        return output_read(o,w)
+    if phase==463:
+        if result==INTR:
+            return output_read(o,w)
+        if result==AGAIN:
+            return output_after_stream(o,w)
+        if result>CHUNK:
+            return output_fault(o,w,14)
+        if result==0:
+            # fd numbers may be reused immediately. Invalidate custody before
+            # close and retain immutable role/inode metadata separately.
+            fd=get(w,row+ROW_FD)
+            put(w,row+ROW_FD,BAD)
+            put(w,choose(get(w,O_ROLE)==1,O_OUT_EOF,O_ERR_EOF),1)
+            return output_act(o,w,464,6,fd,0,0,0)
+        put(w,O_COUNT,result)
+        put(w,O_WRITTEN,0)
+        return output_act(o,w,465,9,1,0,0,0)
+    if phase==464:
+        if result!=0 and result!=INTR:
+            return output_fault(o,w,15)
+        return output_after_stream(o,w)
+    if phase==465:
+        now=clock_ns(w,result)
+        if now==0 or now>18446744068709551615:
+            return output_fault(o,w,16)
+        put(w,O_DEADLINE,now+5000000000)
+        return output_write(o,w)
+    if phase==466:
+        if result==INTR:
+            return output_act(o,w,467,9,1,0,0,0)
+        if result==AGAIN:
+            return output_act(o,w,468,9,1,0,0,0)
+        left=get(w,O_COUNT)-get(w,O_WRITTEN)
+        if result==0 or result>left:
+            return output_fault(o,w,17)
+        put(w,O_WRITTEN,get(w,O_WRITTEN)+result)
+        if result<left:
+            return output_act(o,w,467,9,1,0,0,0)
+        size=output_size(w)
+        if size>MAX_OFFSET-get(w,O_COUNT):
+            return output_fault(o,w,18)
+        put(w,choose(get(w,O_ROLE)==1,O_OUT_SIZE,O_ERR_SIZE),size+get(w,O_COUNT))
+        return output_after_stream(o,w)
+    if phase==467:
+        now=clock_ns(w,result)
+        if now==0 or now>=get(w,O_DEADLINE):
+            return output_fault(o,w,19)
+        return output_write(o,w)
+    if phase==468:
+        now=clock_ns(w,result)
+        if now==0 or now>=get(w,O_DEADLINE):
+            return output_fault(o,w,19)
+        left=get(w,O_DEADLINE)-now
+        put(w,POLL,output_log(w)|17179869184)
+        put(w,POLL_TIME,left//1000000000)
+        put(w,POLL_TIME+8,left%1000000000)
+        return output_act(o,w,469,14,1,0,0,0)
+    if phase==469:
+        if result==INTR:
+            return output_act(o,w,468,9,1,0,0,0)
+        if result!=1:
+            return output_fault(o,w,19)
+        return output_write(o,w)
+    return output_fault(o,w,99)

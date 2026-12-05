@@ -1,0 +1,215 @@
+# Synchronize a checked terminal record and every present fixed archive.
+# The status coordinator has already validated the final JSON and path fences.
+# This separate HIA image shares the original workspace and module budgets.
+def durability(s:readbuf,o:mutbuf,w:mutbuf) -> u32:
+    if length(s)<8 or length(o)!=64 or length(w)!=WORK:
+        return 2
+    if get(w,0)!=17:
+        return durable_refuse(w,7)
+    phase=get(w,D_PHASE)
+    result=get(w,8)
+    if phase==0:
+        put(w,D_REASON,7)
+        put(w,D_OUT_FD,BAD_NUMBER)
+        put(w,D_ERR_FD,BAD_NUMBER)
+        stdout_name(w,STDOUT_NAME)
+        stderr_name(w,STDERR_NAME)
+        return durable_action(o,w,1,10,0,0,0)
+    if phase==1:
+        now=clock_ns(w,result)
+        if now==0:
+            return durable_refuse(w,7)
+        deadline=now+8000000000
+        if get(w,L_ENABLED)==1:
+            deadline=get(w,L_DEADLINE)
+        elif get(w,128)!=0 and get(w,128)<deadline:
+            deadline=get(w,128)
+        if now>=deadline:
+            return durable_refuse(w,7)
+        put(w,D_DEADLINE,deadline)
+        return durable_action(o,w,2,2,get(w,32),POST,0)
+    if phase==2:
+        if result!=0 or private_file(w,POST,16384)==False or same_node(w,JOB_STAT,POST)==False:
+            return durable_refuse(w,7)
+        copy_range(w,w,D_JOB,POST,144)
+        return durable_action(o,w,3,2,get(w,24),POST,0)
+    if phase==3:
+        if result!=0 or private_file(w,POST,16384)==False or same_node(w,BASE_STAT,POST)==False:
+            return durable_refuse(w,7)
+        copy_range(w,w,D_BASE,POST,144)
+        return durable_action(o,w,4,2,get(w,48),POST,0)
+    if phase==4:
+        if result!=0 or same_record(w,STAT,POST)==False:
+            return durable_refuse(w,7)
+        return durable_action(o,w,5,5,get(w,32),FINAL,POST)
+    if phase==5:
+        if result!=0 or same_record(w,STAT,POST)==False:
+            return durable_refuse(w,7)
+        return durable_action(o,w,6,5,get(w,32),RECORD,POST)
+    if phase==6:
+        if result!=0 or same_record(w,REQUEST_STAT,POST)==False:
+            return durable_refuse(w,7)
+        put(w,D_ROLE,0)
+        return durable_open_log(o,w)
+    if phase==10:
+        if result==MISSING:
+            return durable_name_log(o,w,12)
+        if bad_fd(result):
+            return durable_log_refusal(w)
+        put(w,durable_fd_slot(w),result)
+        return durable_action(o,w,11,31,result,POST,0)
+    if phase==11:
+        if result!=0 or private_file(w,POST,32768)==False or get(w,POST+16)!=1 or get(w,POST+48)>MAX_OFFSET:
+            return durable_log_refusal(w)
+        if get(w,232)==1 and get(w,D_ROLE)==get(w,176) and same_record(w,ARCHIVE_STAT,POST)==False:
+            return durable_refuse(w,7)
+        copy_range(w,w,durable_stat_slot(w),POST,144)
+        return durable_name_log(o,w,12)
+    if phase==12:
+        if durable_named_log(w,result)==False:
+            return durable_refuse(w,7)
+        if get(w,D_ROLE)==0:
+            put(w,D_ROLE,1)
+            return durable_open_log(o,w)
+        put(w,D_ROLE,0)
+        return durable_sync_next(o,w)
+    if phase==20:
+        if durable_in_time(w,result)==False:
+            return durable_refuse(w,7)
+        return durable_action(o,w,21,30,get(w,D_FD),0,0)
+    if phase==21:
+        if result==INTR:
+            return durable_action(o,w,20,10,0,0,0)
+        if result!=0:
+            return durable_refuse(w,7)
+        put(w,D_ROLE,get(w,D_ROLE)+1)
+        return durable_sync_next(o,w)
+    if phase==23:
+        if result!=0 or same_record(w,durable_stat_slot(w),POST)==False:
+            return durable_refuse(w,7)
+        return durable_name_log(o,w,24)
+    if phase==24:
+        if durable_named_log(w,result)==False:
+            return durable_refuse(w,7)
+        if get(w,D_ROLE)==0:
+            put(w,D_ROLE,1)
+            return durable_post_log(o,w)
+        return durable_action(o,w,25,2,get(w,48),POST,0)
+    if phase==25:
+        if result!=0 or same_record(w,STAT,POST)==False:
+            return durable_refuse(w,7)
+        return durable_action(o,w,26,5,get(w,32),FINAL,POST)
+    if phase==26:
+        if result!=0 or same_record(w,STAT,POST)==False:
+            return durable_refuse(w,7)
+        return durable_action(o,w,27,5,get(w,32),RECORD,POST)
+    if phase==27:
+        if result!=0 or same_record(w,REQUEST_STAT,POST)==False:
+            return durable_refuse(w,7)
+        return durable_action(o,w,28,2,get(w,32),POST,0)
+    if phase==28:
+        if result!=0 or same_record(w,D_JOB,POST)==False:
+            return durable_refuse(w,7)
+        return durable_action(o,w,29,5,get(w,24),SESSION,POST)
+    if phase==29:
+        if result!=0 or same_record(w,D_JOB,POST)==False:
+            return durable_refuse(w,7)
+        return durable_action(o,w,30,2,get(w,24),POST,0)
+    if phase==30:
+        if result!=0 or same_record(w,D_BASE,POST)==False:
+            return durable_refuse(w,7)
+        return durable_action(o,w,31,5,3,BASE,POST)
+    if phase==31:
+        if result!=0 or same_record(w,D_BASE,POST)==False:
+            return durable_refuse(w,7)
+        return durable_action(o,w,32,10,0,0,0)
+    if phase==32:
+        if durable_in_time(w,result)==False:
+            return durable_refuse(w,7)
+        return durable_close(o,w)
+    if phase==33:
+        # close(EINTR) has an unknown descriptor lifetime. Never replay close
+        # against a number whose own slot was invalidated before the syscall.
+        if result!=0:
+            return durable_refuse(w,7)
+        return durable_close(o,w)
+    return durable_refuse(w,7)
+
+def durable_action(o:mutbuf,w:mutbuf,next:u64,kind:u64,fd:u64,a:u64,b:u64) -> u32:
+    put(w,D_PHASE,next)
+    put(o,0,kind)
+    put(o,8,fd)
+    put(o,16,a)
+    put(o,24,b)
+    put(o,32,0)
+    return 16
+
+def durable_refuse(w:mutbuf,reason:u64) -> u32:
+    put(w,D_REASON,reason)
+    return 2
+
+def durable_log_refusal(w:mutbuf) -> u32:
+    # Preserve the original selected-archive type refusal, while status and
+    # failures of the other archive use the existing unstable-record reason.
+    if get(w,168)==1 and get(w,D_ROLE)==get(w,176):
+        return durable_refuse(w,16)
+    return durable_refuse(w,7)
+
+def durable_fd_slot(w:mutbuf) -> u64:
+    return choose(get(w,D_ROLE)==0,D_OUT_FD,D_ERR_FD)
+
+def durable_stat_slot(w:mutbuf) -> u64:
+    return choose(get(w,D_ROLE)==0,D_OUT,D_ERR)
+
+def durable_name(w:mutbuf) -> u64:
+    return choose(get(w,D_ROLE)==0,STDOUT_NAME,STDERR_NAME)
+
+def durable_open_log(o:mutbuf,w:mutbuf) -> u32:
+    return durable_action(o,w,10,34,get(w,32),durable_name(w),0)
+
+def durable_name_log(o:mutbuf,w:mutbuf,next:u64) -> u32:
+    return durable_action(o,w,next,32,get(w,32),durable_name(w),POST)
+
+def durable_named_log(w:mutbuf,result:u64) -> bool:
+    if get(w,durable_fd_slot(w))==BAD_NUMBER:
+        return result==MISSING
+    return result==0 and same_record(w,durable_stat_slot(w),POST)
+
+def durable_sync_next(o:mutbuf,w:mutbuf) -> u32:
+    role=get(w,D_ROLE)
+    while role<2 and get(w,durable_fd_slot(w))==BAD_NUMBER:
+        role=role+1
+        put(w,D_ROLE,role)
+    if role==4:
+        put(w,D_ROLE,0)
+        return durable_post_log(o,w)
+    if role<2:
+        fd=get(w,durable_fd_slot(w))
+    elif role==2:
+        fd=get(w,48)
+    else:
+        fd=get(w,32)
+    put(w,D_FD,fd)
+    return durable_action(o,w,20,10,0,0,0)
+
+def durable_post_log(o:mutbuf,w:mutbuf) -> u32:
+    fd=get(w,durable_fd_slot(w))
+    if fd==BAD_NUMBER:
+        return durable_name_log(o,w,24)
+    return durable_action(o,w,23,31,fd,POST,0)
+
+def durable_in_time(w:mutbuf,result:u64) -> bool:
+    now=clock_ns(w,result)
+    return now!=0 and now<get(w,D_DEADLINE)
+
+def durable_close(o:mutbuf,w:mutbuf) -> u32:
+    slot=D_OUT_FD
+    if get(w,slot)==BAD_NUMBER:
+        slot=D_ERR_FD
+    fd=get(w,slot)
+    if fd==BAD_NUMBER:
+        put(w,D_PHASE,0)
+        return 0
+    put(w,D_FD,fd)
+    put(w,slot,BAD_NUMBER)
+    return durable_action(o,w,33,33,fd,0,0)

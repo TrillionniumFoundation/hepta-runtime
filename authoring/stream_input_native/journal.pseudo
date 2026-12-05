@@ -1,0 +1,151 @@
+def input_journal(o:mutbuf,w:mutbuf,phase:u64,result:u64) -> u32:
+    if phase==610 or phase==611:
+        if phase==610 and result==MISSING:
+            put(w,I_CREATED,1)
+            return iact(o,w,611,35,1,0,0,0)
+        if result<5 or result>2147483647:
+            return input_error(o,w,4)
+        put(w,I_FD,result)
+        return iact(o,w,612,3,result,I_STAT_A,0,0)
+    if phase==612:
+        if result!=0 or input_file(w,I_STAT_A)==False:
+            return input_error(o,w,4)
+        put(w,I_SCAN_LIMIT,get(w,I_STAT_A+48))
+        put(w,I_SCAN_OFF,0)
+        put(w,I_LINE_LEN,0)
+        put(w,I_CHUNK_LEN,0)
+        put(w,I_CHUNK_POS,0)
+        return input_scan_read(o,w)
+    if phase==613:
+        if result==INTR:
+            return input_scan_read(o,w)
+        left=get(w,I_SCAN_LIMIT)-get(w,I_SCAN_OFF)
+        if result==0 or result>left or result>I_CHUNK_CAP:
+            return input_error(o,w,4)
+        put(w,I_SCAN_OFF,get(w,I_SCAN_OFF)+result)
+        put(w,I_CHUNK_LEN,result)
+        put(w,I_CHUNK_POS,0)
+        return input_scan_bytes(o,w)
+    if phase==614:
+        if result!=32 or get(w,I_JJSON)!=JSON_REPLY or get(w,I_JJSON+8)!=0 or get(w,I_JJSON+24)!=0 or get(w,I_JJSON+16)<2 or get(w,I_JJSON+16)>I_MAX_LINE:
+            return input_error(o,w,4)
+        reason=input_record(w)
+        if reason!=0:
+            return input_error(o,w,reason)
+        put(w,I_LINE_LEN,0)
+        return input_scan_bytes(o,w)
+    if phase==615:
+        if result!=0 or input_same(w,I_STAT_A,I_STAT_B)==False:
+            return input_error(o,w,4)
+        return iact(o,w,616,38,0,I_STAT_B,0,0)
+    if phase==616:
+        if result!=0 or input_same(w,I_STAT_A,I_STAT_B)==False:
+            return input_error(o,w,4)
+        if get(w,I_OLD_STATE)!=0:
+            put(w,I_REUSED,1)
+            put(w,I_CURRENT_STATE,get(w,I_OLD_STATE))
+            put(w,I_WRITE_OFF,get(w,I_OLD_WRITTEN))
+            return iact(o,w,617,20,get(w,I_FD),0,0,0)
+        put(w,I_APPEND_KIND,1)
+        return input_append(o,w)
+    if phase==617:
+        if result==INTR:
+            return iact(o,w,617,20,get(w,I_FD),0,0,0)
+        if result!=0:
+            return input_error(o,w,4)
+        return iact(o,w,618,20,3,0,0,0)
+    if phase==618:
+        if result==INTR:
+            return iact(o,w,618,20,3,0,0,0)
+        if result!=0:
+            return input_error(o,w,4)
+        return input_finish(o,w)
+    if phase==620:
+        if result==INTR:
+            return input_append_write(o,w)
+        left=get(w,I_LINE_SIZE)-get(w,I_LINE_OFF)
+        if result==0 or result>left:
+            return input_error(o,w,4)
+        put(w,I_LINE_OFF,get(w,I_LINE_OFF)+result)
+        if result<left:
+            return input_append_write(o,w)
+        return iact(o,w,621,20,get(w,I_FD),0,0,0)
+    if phase==621:
+        if result==INTR:
+            return iact(o,w,621,20,get(w,I_FD),0,0,0)
+        if result!=0:
+            return input_error(o,w,4)
+        return iact(o,w,622,3,get(w,I_FD),I_STAT_B,0,0)
+    if phase==622:
+        if result!=0 or input_file(w,I_STAT_B)==False or get(w,I_STAT_A)!=get(w,I_STAT_B) or get(w,I_STAT_A+8)!=get(w,I_STAT_B+8) or get(w,I_STAT_B+48)!=get(w,I_EXPECT_SIZE):
+            return input_error(o,w,4)
+        copy_range(w,w,I_STAT_A,I_STAT_B,144)
+        return iact(o,w,623,38,0,I_STAT_B,0,0)
+    if phase==623:
+        if result!=0 or input_same(w,I_STAT_A,I_STAT_B)==False:
+            return input_error(o,w,4)
+        return iact(o,w,624,20,3,0,0,0)
+    if phase==624:
+        if result==INTR:
+            return iact(o,w,624,20,3,0,0,0)
+        if result!=0:
+            return input_error(o,w,4)
+        if get(w,I_APPEND_KIND)==1:
+            put(w,I_WRITE_OFF,0)
+            return iact(o,w,630,9,1,0,0,0)
+        put(w,I_DIRTY,0)
+        return input_finish(o,w)
+    return input_error(o,w,4)
+
+def input_scan_read(o:mutbuf,w:mutbuf) -> u32:
+    offset=get(w,I_SCAN_OFF)
+    left=get(w,I_SCAN_LIMIT)-offset
+    if left==0:
+        if get(w,I_LINE_LEN)!=0:
+            return input_error(o,w,4)
+        return iact(o,w,615,3,get(w,I_FD),I_STAT_B,0,0)
+    return iact(o,w,613,5,get(w,I_FD),I_CHUNK,choose(left<I_CHUNK_CAP,left,I_CHUNK_CAP),offset)
+
+def input_scan_bytes(o:mutbuf,w:mutbuf) -> u32:
+    at=get(w,I_CHUNK_POS)
+    end=get(w,I_CHUNK_LEN)
+    count=get(w,I_LINE_LEN)
+    while at<end:
+        c=byte(w,I_CHUNK+at)
+        at=at+1
+        if c==10:
+            if count==0:
+                return input_error(o,w,4)
+            put(w,I_CHUNK_POS,at)
+            put(w,I_LINE_LEN,count)
+            put(w,I_LINE-24,JSON_REQUEST)
+            put(w,I_LINE-16,1)
+            put(w,I_LINE-8,count)
+            return iact(o,w,614,36,count,0,0,0)
+        if count>=I_MAX_LINE:
+            return input_error(o,w,4)
+        store(w,I_LINE+count,c)
+        count=count+1
+    put(w,I_CHUNK_POS,at)
+    put(w,I_LINE_LEN,count)
+    return input_scan_read(o,w)
+
+def input_append(o:mutbuf,w:mutbuf) -> u32:
+    state=choose(get(w,I_APPEND_KIND)==1,1,get(w,I_CURRENT_STATE))
+    size=input_render(w,I_RECORD,state,0,0)
+    if size==0 or size>I_MAX_LINE or get(w,I_STAT_A+48)>MAX_OFFSET-size:
+        return input_error(o,w,4)
+    put(w,I_LINE_SIZE,size)
+    put(w,I_LINE_OFF,0)
+    put(w,I_EXPECT_SIZE,get(w,I_STAT_A+48)+size)
+    put(w,I_DIRTY,1)
+    return input_append_write(o,w)
+
+def input_append_write(o:mutbuf,w:mutbuf) -> u32:
+    offset=get(w,I_LINE_OFF)
+    return iact(o,w,620,21,get(w,I_FD),I_RECORD+offset,get(w,I_LINE_SIZE)-offset,0)
+
+def input_finish(o:mutbuf,w:mutbuf) -> u32:
+    fd=get(w,I_FD)
+    put(w,I_FD,BAD)
+    return iact(o,w,640,6,fd,0,0,0)

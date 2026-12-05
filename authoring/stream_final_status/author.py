@@ -25,90 +25,7 @@ def words(raw):
     return [int.from_bytes(raw[i:i + 8], "little") for i in range(0, len(raw), 8)]
 
 
-def derive(hepta, output):
-    paths = {
-        "author": HERE / "author.py",
-        "packager": HERE / "package.py",
-        "authority": ROOT / "src/mcp/runtime/stream.rs",
-        "writer": ROOT / "src/mcp/runtime/stream_broker.py",
-        "value": ROOT / "native/serde_json_span.hepta",
-        "codec": ROOT / "native/binary_codec.hepta",
-        "support": ROOT / "authoring/public_publication_v1/source_support.py",
-        "literals": ROOT / "authoring/jobs_audit_event/author_append.py",
-        "buffer": ROOT / "authoring/jobs_audit_event/event.pseudo",
-        "seed": ROOT / "native/directory_errno.hepta",
-        "policy": HERE / "status.pseudo",
-        "live_policy": HERE / "live_status.pseudo",
-        "archive_policy": HERE / "archive_read.pseudo",
-        "live_archive_policy": HERE / "live_archive.pseudo",
-        "process_identity": HERE / "process_identity.pseudo",
-        "list_policy": HERE / "list_status.pseudo",
-        "stream_effect": HERE / "stream_effect.pseudo",
-        "boundary": HERE / "kernel.S",
-    }
-    inputs = {key: path.read_bytes() for key, path in paths.items()}
-    support = load("stream_source_support", paths["support"], inputs["support"])
-    literals = load("stream_source_literals", paths["literals"], inputs["literals"])
-    reference_sha = hepta / "examples/hia_bootstrap/sha256.hepta"
-    raw_sha = reference_sha.read_bytes()
-    sha_identity = support.identity(raw_sha)
-    support.require(sha_identity["sha256"] ==
-                    "93e97ac37f91fea4e0fa927f1af3b197bff31fb5f8edd2bfd4e70566fdc23c80",
-                    "Original native SHA-256 source differs")
-    support.require(b"atomic(job/'final.json',state)" in inputs["writer"]
-                    and b"state.update(state='exited'" in inputs["writer"]
-                    and b"'schema':'native-stream-handoff-v1'" in inputs["writer"]
-                    and b"conn.settimeout(8)" in inputs["writer"]
-                    and b"MAX_MESSAGE=128*1024" in inputs["writer"]
-                    and b"MAX_READ=16*1024" in inputs["writer"]
-                    and b"base64.b64encode(data).decode()" in inputs["writer"]
-                    and b"hashlib.sha256(data).hexdigest()" in inputs["writer"]
-                    and b"state=load(job/'state.json') or {'state':'waiting_for_owner'}" in inputs["writer"]
-                    and b"uids!=[os.getuid()]*4 or parts[0]=='Z'" in inputs["writer"]
-                    and b"int(parts[19])" in inputs["writer"]
-                    and b"for job in sorted(base.iterdir()):" in inputs["writer"]
-                    and b"hashlib.sha256(session_id.encode()).hexdigest()[:24]" in inputs["writer"]
-                    and b"params.limit.unwrap_or(64).clamp(1,128)" in inputs["authority"]
-                    and b'const MAX_RESULT_BYTES: usize = 256 * 1024;' in inputs["authority"]
-                    and b"MAX_WRITE=64*1024" in inputs["writer"]
-                    and b"append_receipt(job/'input_receipts.jsonl',intent)" in inputs["writer"]
-                    and b"data=base64.b64decode(q['data_base64'],validate=True)" in inputs["writer"]
-                    and b'const MAX_INPUT_B64: usize = 90 * 1024;' in inputs["authority"],
-                    "Original retained-stream contract differs")
-    code = inputs["buffer"].decode()
-    pieces = {f.name: ast.get_source_segment(code, f) for f in ast.parse(code).body
-              if isinstance(f, ast.FunctionDef)}
-    archive_wire = {
-        "effect_write_data": b'{"op":"write","data_base64":"',
-        "effect_write_id": b'","request_id":"',
-        "effect_closed_begin": b'{"session_id":"',
-        "effect_closed_end": b'","state":"already_closed"}',
-        "archive_available": b'{"available_end":', "archive_sha": b',"chunk_sha256":"',
-        "archive_data": b'","data_base64":"', "archive_eof": b'","eof":',
-        "archive_next": b',"next_offset":', "archive_offset": b',"offset":',
-        "archive_complete": b',"output_complete":', "archive_status": b',"status":',
-        "archive_stream": b',"stream":', "archive_stdout": b'"stdout"}', "archive_stderr": b'"stderr"}',
-        "archive_true": b'true', "archive_false": b'false',
-        "stdout_name": b"stdout.log\0", "stderr_name": b"stderr.log\0",
-        "state_name": b"state.json\0", "archive_waiting": b'{"state":"waiting_for_owner"}',
-        "archive_live_begin": b'{"application_status":[',
-        "archive_process_row": b'{"alive":', "archive_identity": b',"identity":',
-        "archive_live_all": b'],"all_applications_alive":',
-        "archive_live_stdout": b',"stdout_available":', "archive_live_stderr": b',"stderr_available":',
-        "list_begin_json": b'{"sessions":[',
-        "list_applications": b'{"application_identities":',
-        "list_session": b',"session_id":"', "list_row_status": b'","status":',
-    }
-    pseudo = "\n\n".join((
-        inputs["policy"].decode(), inputs["live_policy"].decode(), inputs["archive_policy"].decode(),
-        inputs["live_archive_policy"].decode(), inputs["process_identity"].decode(),
-        inputs["list_policy"].decode(), inputs["stream_effect"].decode(),
-        pieces["read64"], pieces["read64"].replace("def read64", "def get"),
-        pieces["put"], literals.literal("dir_name", b"stream_handoffs\0"),
-        literals.literal("request_name", b"request.json\0"), literals.literal("final_name", b"final.json\0"),
-        literals.literal("ready_name", b"ready.json\0"), literals.literal("control_name", b"control.sock\0"),
-        *(literals.literal(name, value) for name, value in archive_wire.items()),
-    ))
+def shared_constants(support):
     raw, maximum = 4096, 256 * 1024
     value = raw + maximum
     schema = words(b'"native-stream-handoff-v1"')
@@ -124,6 +41,9 @@ def derive(hepta, output):
     proc = applications + maximum
     listing = proc + 12352 + 16384
     constants = {
+        "D_PHASE":3200, "D_ROLE":3208, "D_FD":3216,
+        "D_OUT_FD":3224, "D_ERR_FD":3232, "D_REASON":3240, "D_DEADLINE":3248,
+        "D_JOB":3312, "D_BASE":3456, "D_OUT":3600, "D_ERR":3744,
         "RAW": raw, "MAX": maximum, "VALUE": value, "WORK": listing + 26304 + maximum,
         "LIST_REQUEST": support.WORD("HIHLIQ01"), "LIST_PAGE_CAP": 16384,
         "L_BASE_STAT": listing + 256, "LIST_PAGE": listing + 512,
@@ -188,6 +108,96 @@ def derive(hepta, output):
         "SESSION_KEY_0": session_key[0], "SESSION_KEY_1": session_key[1],
         **{f"SCHEMA_{i}": schema[i] for i in range(3)},
     }
+    return constants
+
+
+def derive(hepta, output):
+    paths = {
+        "author": HERE / "author.py",
+        "packager": HERE / "package.py",
+        "authority": ROOT / "src/mcp/runtime/stream.rs",
+        "writer": ROOT / "src/mcp/runtime/stream_broker.py",
+        "value": ROOT / "native/serde_json_span.hepta",
+        "codec": ROOT / "native/binary_codec.hepta",
+        "support": ROOT / "authoring/public_publication_v1/source_support.py",
+        "literals": ROOT / "authoring/jobs_audit_event/author_append.py",
+        "buffer": ROOT / "authoring/jobs_audit_event/event.pseudo",
+        "seed": ROOT / "native/directory_errno.hepta",
+        "policy": HERE / "status.pseudo",
+        "live_policy": HERE / "live_status.pseudo",
+        "archive_policy": HERE / "archive_read.pseudo",
+        "live_archive_policy": HERE / "live_archive.pseudo",
+        "process_identity": HERE / "process_identity.pseudo",
+        "list_policy": HERE / "list_status.pseudo",
+        "stream_effect": HERE / "stream_effect.pseudo",
+        "boundary": HERE / "kernel.S",
+        "durability_policy": HERE / "durability.pseudo",
+        "durability_author": HERE / "author_durability.py",
+    }
+    inputs = {key: path.read_bytes() for key, path in paths.items()}
+    support = load("stream_source_support", paths["support"], inputs["support"])
+    literals = load("stream_source_literals", paths["literals"], inputs["literals"])
+    reference_sha = hepta / "examples/hia_bootstrap/sha256.hepta"
+    raw_sha = reference_sha.read_bytes()
+    sha_identity = support.identity(raw_sha)
+    support.require(sha_identity["sha256"] ==
+                    "93e97ac37f91fea4e0fa927f1af3b197bff31fb5f8edd2bfd4e70566fdc23c80",
+                    "Original native SHA-256 source differs")
+    support.require(b"atomic(job/'final.json',state)" in inputs["writer"]
+                    and b"state.update(state='exited'" in inputs["writer"]
+                    and b"'schema':'native-stream-handoff-v1'" in inputs["writer"]
+                    and b"conn.settimeout(8)" in inputs["writer"]
+                    and b"MAX_MESSAGE=128*1024" in inputs["writer"]
+                    and b"MAX_READ=16*1024" in inputs["writer"]
+                    and b"base64.b64encode(data).decode()" in inputs["writer"]
+                    and b"hashlib.sha256(data).hexdigest()" in inputs["writer"]
+                    and b"state=load(job/'state.json') or {'state':'waiting_for_owner'}" in inputs["writer"]
+                    and b"uids!=[os.getuid()]*4 or parts[0]=='Z'" in inputs["writer"]
+                    and b"int(parts[19])" in inputs["writer"]
+                    and b"for job in sorted(base.iterdir()):" in inputs["writer"]
+                    and b"hashlib.sha256(session_id.encode()).hexdigest()[:24]" in inputs["writer"]
+                    and b"params.limit.unwrap_or(64).clamp(1,128)" in inputs["authority"]
+                    and b'const MAX_RESULT_BYTES: usize = 256 * 1024;' in inputs["authority"]
+                    and b"MAX_WRITE=64*1024" in inputs["writer"]
+                    and b"append_receipt(job/'input_receipts.jsonl',intent)" in inputs["writer"]
+                    and b"data=base64.b64decode(q['data_base64'],validate=True)" in inputs["writer"]
+                    and b'const MAX_INPUT_B64: usize = 90 * 1024;' in inputs["authority"],
+                    "Original retained-stream contract differs")
+    code = inputs["buffer"].decode()
+    pieces = {f.name: ast.get_source_segment(code, f) for f in ast.parse(code).body
+              if isinstance(f, ast.FunctionDef)}
+    archive_wire = {
+        "effect_write_data": b'{"op":"write","data_base64":"',
+        "effect_write_id": b'","request_id":"',
+        "effect_closed_begin": b'{"session_id":"',
+        "effect_closed_end": b'","state":"already_closed"}',
+        "archive_available": b'{"available_end":', "archive_sha": b',"chunk_sha256":"',
+        "archive_data": b'","data_base64":"', "archive_eof": b'","eof":',
+        "archive_next": b',"next_offset":', "archive_offset": b',"offset":',
+        "archive_complete": b',"output_complete":', "archive_status": b',"status":',
+        "archive_stream": b',"stream":', "archive_stdout": b'"stdout"}', "archive_stderr": b'"stderr"}',
+        "archive_true": b'true', "archive_false": b'false',
+        "stdout_name": b"stdout.log\0", "stderr_name": b"stderr.log\0",
+        "state_name": b"state.json\0", "archive_waiting": b'{"state":"waiting_for_owner"}',
+        "archive_live_begin": b'{"application_status":[',
+        "archive_process_row": b'{"alive":', "archive_identity": b',"identity":',
+        "archive_live_all": b'],"all_applications_alive":',
+        "archive_live_stdout": b',"stdout_available":', "archive_live_stderr": b',"stderr_available":',
+        "list_begin_json": b'{"sessions":[',
+        "list_applications": b'{"application_identities":',
+        "list_session": b',"session_id":"', "list_row_status": b'","status":',
+    }
+    pseudo = "\n\n".join((
+        inputs["policy"].decode(), inputs["live_policy"].decode(), inputs["archive_policy"].decode(),
+        inputs["live_archive_policy"].decode(), inputs["process_identity"].decode(),
+        inputs["list_policy"].decode(), inputs["stream_effect"].decode(),
+        pieces["read64"], pieces["read64"].replace("def read64", "def get"),
+        pieces["put"], literals.literal("dir_name", b"stream_handoffs\0"),
+        literals.literal("request_name", b"request.json\0"), literals.literal("final_name", b"final.json\0"),
+        literals.literal("ready_name", b"ready.json\0"), literals.literal("control_name", b"control.sock\0"),
+        *(literals.literal(name, value) for name, value in archive_wire.items()),
+    ))
+    constants = shared_constants(support)
     api = support.tools(hepta)
     program, _, proof = support.compile_new(api, inputs["seed"], {}, pseudo, constants,
                                             "runtime_stream_final_status")

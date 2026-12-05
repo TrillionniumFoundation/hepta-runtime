@@ -1,0 +1,110 @@
+# Complete output appears only after all archive fsyncs succeeded.
+# Final publication never overwrites a previous final; ambiguous results persist.
+def output_publication_write(o:mutbuf,w:mutbuf) -> u32:
+    offset=get(w,O_FINAL_OFFSET)
+    left=get(w,O_FINAL_SIZE)-offset
+    return output_act(o,w,522,21,get(w,O_FINAL_FD),O_FINAL+offset,choose(left<CHUNK,left,CHUNK),0)
+
+def output_publication_read(o:mutbuf,w:mutbuf) -> u32:
+    offset=get(w,O_FINAL_OFFSET)
+    left=get(w,O_FINAL_SIZE)-offset
+    return output_act(o,w,532,5,get(w,O_FINAL_FD),O_READ,choose(left<CHUNK,left,CHUNK),offset)
+
+def output_publication(o:mutbuf,w:mutbuf,phase:u64,result:u64) -> u32:
+    if phase==520:
+        if usable_fd(result)==False:
+            return output_fault(o,w,30)
+        put(w,O_FINAL_FD,result)
+        put(w,O_TEMP_OWNED,1)
+        return output_act(o,w,521,3,result,O_TEMP_STAT,0,0)
+    if phase==521:
+        if result!=0 or private_node(w,O_TEMP_STAT,32768)==False or get(w,O_TEMP_STAT+16)!=1 or get(w,O_TEMP_STAT+48)!=0:
+            return output_fault(o,w,31)
+        return output_publication_write(o,w)
+    if phase==522:
+        if result==INTR:
+            return output_publication_write(o,w)
+        left=get(w,O_FINAL_SIZE)-get(w,O_FINAL_OFFSET)
+        if result==0 or result>left or result>CHUNK:
+            return output_fault(o,w,32)
+        put(w,O_FINAL_OFFSET,get(w,O_FINAL_OFFSET)+result)
+        if result<left:
+            return output_publication_write(o,w)
+        return output_act(o,w,523,20,get(w,O_FINAL_FD),0,0,0)
+    if phase==523:
+        if result==INTR:
+            return output_act(o,w,523,20,get(w,O_FINAL_FD),0,0,0)
+        if result!=0:
+            return output_fault(o,w,33)
+        return output_act(o,w,524,3,get(w,O_FINAL_FD),O_POST,0,0)
+    if phase==524:
+        if result!=0 or same_node(w,O_TEMP_STAT,O_POST)==False or private_node(w,O_POST,32768)==False or get(w,O_POST+16)!=1 or get(w,O_POST+48)!=get(w,O_FINAL_SIZE):
+            return output_fault(o,w,34)
+        copy_range(w,w,O_TEMP_STAT,O_POST,144)
+        fd=get(w,O_FINAL_FD)
+        put(w,O_FINAL_FD,BAD)
+        return output_act(o,w,525,6,fd,0,0,0)
+    if phase==525:
+        if result!=0 and result!=INTR:
+            return output_fault(o,w,35)
+        return output_act(o,w,526,33,1,0,0,0)
+    if phase==526:
+        if result!=0 or same_record(w,O_TEMP_STAT,O_POST)==False:
+            return output_fault(o,w,36)
+        put(w,O_FINAL_ATTEMPT,1)
+        return output_act(o,w,527,33,2,0,0,0)
+    if phase==527:
+        if result!=0:
+            return output_fault(o,w,37)
+        put(w,O_PUBLISHED,1)
+        put(w,O_TEMP_OWNED,0)
+        return output_act(o,w,528,33,3,0,0,0)
+    if phase==528:
+        if result!=0 or same_published(w,O_TEMP_STAT,O_POST)==False:
+            return output_fault(o,w,38)
+        copy_range(w,w,O_FINAL_STAT,O_POST,144)
+        return output_act(o,w,529,20,3,0,0,0)
+    if phase==529:
+        if result==INTR:
+            return output_act(o,w,529,20,3,0,0,0)
+        if result!=0:
+            return output_fault(o,w,39)
+        return output_act(o,w,530,33,4,0,0,0)
+    if phase==530:
+        if usable_fd(result)==False:
+            return output_fault(o,w,40)
+        put(w,O_FINAL_FD,result)
+        put(w,O_FINAL_OFFSET,0)
+        return output_act(o,w,531,3,result,O_POST,0,0)
+    if phase==531:
+        if result!=0 or same_record(w,O_FINAL_STAT,O_POST)==False:
+            return output_fault(o,w,41)
+        return output_publication_read(o,w)
+    if phase==532:
+        if result==INTR:
+            return output_publication_read(o,w)
+        left=get(w,O_FINAL_SIZE)-get(w,O_FINAL_OFFSET)
+        if result==0 or result>left or result>CHUNK:
+            return output_fault(o,w,42)
+        if bytes_equal(w,O_FINAL+get(w,O_FINAL_OFFSET),O_READ,result)==False:
+            return output_fault(o,w,43)
+        put(w,O_FINAL_OFFSET,get(w,O_FINAL_OFFSET)+result)
+        if result<left:
+            return output_publication_read(o,w)
+        return output_act(o,w,533,3,get(w,O_FINAL_FD),O_POST,0,0)
+    if phase==533:
+        if result!=0 or same_record(w,O_FINAL_STAT,O_POST)==False:
+            return output_fault(o,w,44)
+        fd=get(w,O_FINAL_FD)
+        put(w,O_FINAL_FD,BAD)
+        return output_act(o,w,534,6,fd,0,0,0)
+    if phase==534:
+        if result!=0 and result!=INTR:
+            return output_fault(o,w,45)
+        return output_act(o,w,535,33,3,0,0,0)
+    if phase==535:
+        if result!=0 or same_record(w,O_FINAL_STAT,O_POST)==False:
+            return output_fault(o,w,46)
+        put(w,O_DONE,1)
+        return output_diagnostic(o,w,3)
+    return output_fault(o,w,99)
