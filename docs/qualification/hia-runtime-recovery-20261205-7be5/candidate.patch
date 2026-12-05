@@ -1,0 +1,1261 @@
+diff --git a/docs/rea-native/compatibility/REA_6_8_0_LEDGER.json b/docs/rea-native/compatibility/REA_6_8_0_LEDGER.json
+index 0bf3315..4368162 100644
+--- a/docs/rea-native/compatibility/REA_6_8_0_LEDGER.json
++++ b/docs/rea-native/compatibility/REA_6_8_0_LEDGER.json
+@@ -1160,8 +1160,8 @@
+       },
+       {
+         "path": "src/mcp/rea_evidence_file_tests.rs",
+-        "sha256": "099727347f7529fb005d209c426aa95d6df2a938807649dacd2806a02990f8b9",
+-        "bytes": 38699
++        "sha256": "253e641141a46f43aa02742f7124576c194053a72b3db4864b9899b1014689b3",
++        "bytes": 39007
+       },
+       {
+         "path": "src/mcp/rea_evidence_import.rs",
+@@ -1625,8 +1625,8 @@
+       },
+       {
+         "path": "src/native_observation.rs",
+-        "sha256": "a64c16b0555df11e2443081c6bf3e5e7b428d06067d714f270ecf081416d8bb7",
+-        "bytes": 10386
++        "sha256": "1b9aa226ec5088adf41f2bfb0cff148c42df1adf14b76d2ace10c7c9c5ee6594",
++        "bytes": 12043
+       },
+       {
+         "path": "src/native_observation_wire.rs",
+@@ -2074,7 +2074,7 @@
+         "bytes": 23260
+       }
+     ],
+-    "source_manifest_sha256": "6f691400f0287a2d5b8ca5088bdfa59760cc16223a6043193866d12fbd4c9239"
++    "source_manifest_sha256": "a25c0c9a47f241203c05573252f927bf20f9400ceb3531a774ed54ccbb539c78"
+   },
+   "environment_observations_sha256": "4ace5e8f041a05d205825fb2b2a41769fcfdc91f60810072eb7a6c17a12f3e9c",
+   "dependency_assessments": {
+diff --git a/src/mcp/fs/remote.rs b/src/mcp/fs/remote.rs
+index cb53bc6..84f1c84 100644
+--- a/src/mcp/fs/remote.rs
++++ b/src/mcp/fs/remote.rs
+@@ -174,22 +174,20 @@ pub fn parse_path_source(path: &str) -> PathSource {
+ 		return PathSource::Local(PathBuf::from(path));
+ 	};
+ 
+-	// Split user from host part
+-	let (user, host_part, user_explicit) = match rest.find('@') {
+-		Some(idx) => (rest[..idx].to_string(), &rest[idx + 1..], true),
++	// Path components may contain '@'; only the authority can select an SSH user.
++	let (authority, remote_path) = match rest.find('/') {
++		Some(idx) => (&rest[..idx], &rest[idx..]),
++		None => (rest, "/~"),
++	};
++	let (user, host_port, user_explicit) = match authority.find('@') {
++		Some(idx) => (authority[..idx].to_string(), &authority[idx + 1..], true),
+ 		None => (
+ 			std::env::var("USER").unwrap_or_else(|_| "root".to_string()),
+-			rest,
++			authority,
+ 			false,
+ 		),
+ 	};
+ 
+-	// Split host:port from path (first '/' separates)
+-	let (host_port, remote_path) = match host_part.find('/') {
+-		Some(idx) => (&host_part[..idx], &host_part[idx..]),
+-		None => (host_part, "/~"),
+-	};
+-
+ 	// Split host from port — handle IPv6 brackets
+ 	let (host, port, port_explicit) = if let Some(inner) = host_port.strip_prefix('[') {
+ 		match inner.find(']') {
+diff --git a/src/mcp/fs/remote_tests.rs b/src/mcp/fs/remote_tests.rs
+index 232a49c..be191b3 100644
+--- a/src/mcp/fs/remote_tests.rs
++++ b/src/mcp/fs/remote_tests.rs
+@@ -574,3 +574,113 @@ fn test_resolve_relative_under_remote_workdir() {
+ 	// A local workdir keeps relative paths local.
+ 	assert!(!resolve_path_source("src/main.rs", Path::new("/tmp/w")).is_remote());
+ }
++
++#[test]
++fn remote_path_at_signs_do_not_change_authority_or_override_flags() {
++	let default_user = std::env::var("USER").unwrap_or_else(|_| "root".to_string());
++	for scheme in ["ssh", "sftp"] {
++		for (authority, expected_host, expected_port, explicit_user, explicit_port) in [
++			("ai395", "ai395", 22, None, false),
++			("alice@ai395", "ai395", 22, Some("alice"), false),
++			("ai395:2222", "ai395", 2222, None, true),
++			("alice@ai395:2222", "ai395", 2222, Some("alice"), true),
++			("[2001:db8::1]", "2001:db8::1", 22, None, false),
++			("[2001:db8::1]:2222", "2001:db8::1", 2222, None, true),
++			(
++				"alice@[2001:db8::1]:2222",
++				"2001:db8::1",
++				2222,
++				Some("alice"),
++				true,
++			),
++		] {
++			for expected_path in [
++				concat!(
++					"/sys/fs/cgroup/user.slice/user-1000.slice/",
++					"user@1000.service/app.slice/",
++					"hepta-runtime-job-1a241e24f14-e37d-a892.service/memory.current"
++				),
++				"/one@two/three@four/file@five",
++				"/@leading@multiple/@trailing/",
++				"/literal%40encoded/at@here:2222",
++			] {
++				let url = format!("{scheme}://{authority}{expected_path}");
++				let source = parse_path_source(&url);
++				let PathSource::Remote {
++					host,
++					port,
++					user,
++					path,
++					user_explicit,
++					port_explicit,
++				} = &source
++				else {
++					panic!("expected remote source: {url}");
++				};
++				assert_eq!(host, expected_host, "{url}");
++				assert_eq!(*port, expected_port, "{url}");
++				assert_eq!(user, explicit_user.unwrap_or(&default_user), "{url}");
++				assert_eq!(path, expected_path, "{url}");
++				assert_eq!(*user_explicit, explicit_user.is_some(), "{url}");
++				assert_eq!(*port_explicit, explicit_port, "{url}");
++				assert_eq!(source.sftp_path(), expected_path);
++				assert_eq!(
++					source.display(),
++					format!("ssh://{authority}{expected_path}")
++				);
++			}
++		}
++	}
++}
++
++#[test]
++fn remote_authority_without_path_keeps_home_default_and_explicit_parts() {
++	for scheme in ["ssh", "sftp"] {
++		for (authority, expected_host, expected_port, explicit_user, explicit_port) in [
++			("ai395", "ai395", 22, false, false),
++			("alice@ai395:2222", "ai395", 2222, true, true),
++			("[::1]", "::1", 22, false, false),
++			("alice@[::1]:2222", "::1", 2222, true, true),
++		] {
++			let source = parse_path_source(&format!("{scheme}://{authority}"));
++			let PathSource::Remote {
++				host,
++				port,
++				path,
++				user_explicit,
++				port_explicit,
++				..
++			} = &source
++			else {
++				panic!("expected remote source");
++			};
++			assert_eq!(host, expected_host);
++			assert_eq!(*port, expected_port);
++			assert_eq!(path, "/~");
++			assert_eq!(*user_explicit, explicit_user);
++			assert_eq!(*port_explicit, explicit_port);
++			assert_eq!(source.sftp_path(), ".");
++		}
++	}
++}
++
++#[test]
++fn at_signs_in_remote_workdir_and_relative_path_preserve_original_host() {
++	for scheme in ["ssh", "sftp"] {
++		let workdir = PathBuf::from(format!("{scheme}://ai395/root@owner/sub@group"));
++		let source = resolve_path_source("file@name", &workdir);
++		let PathSource::Remote {
++			host,
++			path,
++			user_explicit,
++			port_explicit,
++			..
++		} = source
++		else {
++			panic!("expected remote source");
++		};
++		assert_eq!(host, "ai395");
++		assert_eq!(path, "/root@owner/sub@group/file@name");
++		assert!(!user_explicit && !port_explicit);
++	}
++}
+diff --git a/src/mcp/hia_provider.rs b/src/mcp/hia_provider.rs
+index 56b1d74..b9eb0eb 100644
+--- a/src/mcp/hia_provider.rs
++++ b/src/mcp/hia_provider.rs
+@@ -609,6 +609,40 @@ fn observation_unavailable(
+ 	)
+ }
+ 
++fn pending_from_observation(
++	prepared: &PreparedRequest,
++	operation: Value,
++	raw: &Value,
++) -> Result<Value> {
++	// A durable identity can precede any remote job directory. The owner records
++	// a lost launch acknowledgement as `launch_unknown`, not `unknown`; no
++	// `status` field is present in that first response. Only a confirmed launch
++	// may be described as accepted while its terminal report is still pending.
++	let uncertain =
++		raw["job"]["launch_state"] != "launched"
++			|| raw["launch"]["outcome"] == "unknown"
++			|| raw["status"]["effect_outcome"] == "unknown"
++			|| raw["status"]["outcome"] == "unknown"
++			|| raw["status"]["status_authoritative"] == false
++			|| matches!(
++				raw["status"]["state"].as_str(),
++				Some(
++					"unknown"
++						| "owner_unknown" | "status_unavailable"
++						| "completed_unknown"
++						| "effect_unknown" | "launch_unknown"
++				)
++			);
++	pending(
++		prepared,
++		operation,
++		uncertain.then_some((
++			"HIA_OPERATION_UNKNOWN",
++			"The original job has no confirmed terminal outcome. Observe this same tool and request key; do not allocate a replacement.",
++		)),
++	)
++}
++
+ fn admission_failure(
+ 	tool: &str,
+ 	arguments: &Value,
+@@ -651,7 +685,16 @@ pub(super) async fn execute(tool: &str, arguments: Value, workdir: &Path) -> Res
+ 	let raw: Value =
+ 		serde_json::from_str(&raw).context("native owner returned an invalid observation")?;
+ 	let original_operation = operation(&prepared, &raw)?;
+-	match crate::native::observe_terminal_output(&prepared.params, MAX_WORKER_BYTES).await {
++	let expected_job_id = original_operation["job_id"]
++		.as_str()
++		.context("original HIA operation omitted its bound job ID")?;
++	match crate::native::observe_bound_terminal_output(
++		&prepared.params,
++		expected_job_id,
++		MAX_WORKER_BYTES,
++	)
++	.await
++	{
+ 		Ok(Some(output)) => {
+ 			if !output.matches_request(&prepared.params)?
+ 				|| output.job_id() != original_operation["job_id"]
+@@ -673,12 +716,7 @@ pub(super) async fn execute(tool: &str, arguments: Value, workdir: &Path) -> Res
+ 				Err(_) => pending(&prepared, original_operation, Some(("HIA_REPORT_INVALID", "Original worker report is incomplete, mismatched or outside the declared schema. No domain success is admitted; retain and inspect this original job."))),
+ 			}
+ 		}
+-		Ok(None) => {
+-			let uncertain = raw["status"]["effect_outcome"] == "unknown"
+-				|| raw["status"]["outcome"] == "unknown"
+-				|| raw["job"]["launch_state"] == "unknown";
+-			pending(&prepared, original_operation, uncertain.then_some(("HIA_OPERATION_UNKNOWN", "The original job has no confirmed terminal outcome. Observe this same tool and request key; do not allocate a replacement.")))
+-		}
++		Ok(None) => pending_from_observation(&prepared, original_operation, &raw),
+ 		Err(error) => observation_unavailable(&prepared, original_operation, &error),
+ 	}
+ }
+diff --git a/src/mcp/hia_provider_tests.rs b/src/mcp/hia_provider_tests.rs
+index 3a0efad..3c968a5 100644
+--- a/src/mcp/hia_provider_tests.rs
++++ b/src/mcp/hia_provider_tests.rs
+@@ -441,6 +441,107 @@ fn runtime_operation_is_bound_to_the_complete_original_process() {
+ 	assert!(operation(&request, &changed).is_err());
+ }
+ 
++fn original_observation(request: &PreparedRequest, launch_state: &str) -> Value {
++	json!({"job":{"id":"original-job", "host":request.params.host,
++		"idempotency_key":request.params.idempotency_key,
++		"request_digest":super::super::runtime::jobs::request_digest(&request.params).unwrap(),
++		"launch_state":launch_state}})
++}
++
++#[test]
++fn first_unacknowledged_launch_preserves_unknown_without_a_status_field() {
++	let request = prepared();
++	let mut raw = original_observation(&request, "launch_unknown");
++	// This is the actual first-response shape from preserve_launch_outcome
++	// after a transport failure, including failure before remote mkdir.
++	raw["launch"] = json!({"job_id":"original-job", "state":"launch_unknown",
++		"outcome":"unknown", "status_authoritative":false, "automatic_retry":false,
++		"reconcile_via":"process_status"});
++	assert!(raw.get("status").is_none());
++	let handle = operation(&request, &raw).unwrap();
++	let response = pending_from_observation(&request, handle.clone(), &raw).unwrap();
++	assert_eq!(response["status"], "unknown");
++	assert_eq!(response["operation"], handle);
++	assert_eq!(response["error"]["code"], "HIA_OPERATION_UNKNOWN");
++	assert_eq!(response["error"]["retry_action"], "observe_original");
++	assert!(response.get("result").is_none());
++	hia_contract::validate_output(&request.worker.tool, &response).unwrap();
++}
++
++#[test]
++fn incomplete_original_launch_states_never_imply_acceptance_or_completion() {
++	let request = prepared();
++	for state in [
++		"pending",
++		"launch_unknown",
++		"unknown",
++		"launch_failed",
++		"cancelled",
++	] {
++		for status in [
++			None,
++			Some(json!({"state":"status_unavailable", "outcome":"unknown"})),
++		] {
++			let mut raw = original_observation(&request, state);
++			if let Some(status) = status {
++				raw["status"] = status;
++			}
++			let handle = operation(&request, &raw).unwrap();
++			let response = pending_from_observation(&request, handle.clone(), &raw).unwrap();
++			assert_eq!(response["status"], "unknown", "{state}");
++			assert_eq!(response["operation"], handle);
++			assert_eq!(response["error"]["retry_action"], "observe_original");
++			assert!(response.get("result").is_none());
++		}
++	}
++}
++
++#[test]
++fn original_job_transition_keeps_acknowledgement_separate_from_terminal_report() {
++	let request = prepared();
++	let mut raw = original_observation(&request, "pending");
++	let handle = operation(&request, &raw).unwrap();
++	let pending = pending_from_observation(&request, handle.clone(), &raw).unwrap();
++	assert_eq!(pending["status"], "unknown");
++	raw["job"]["launch_state"] = json!("launch_unknown");
++	let unknown = pending_from_observation(&request, handle.clone(), &raw).unwrap();
++	assert_eq!(unknown, pending);
++
++	// A confirmed new launch has no status observation yet. A later running
++	// observation also remains accepted, never a completed HIA domain result.
++	raw["job"]["launch_state"] = json!("launched");
++	let accepted = pending_from_observation(&request, handle.clone(), &raw).unwrap();
++	assert_eq!(accepted["status"], "accepted");
++	raw["status"] = json!({"job_id":"original-job", "state":"running"});
++	assert_eq!(
++		pending_from_observation(&request, handle.clone(), &raw).unwrap(),
++		accepted
++	);
++
++	for status in [
++		json!({"state":"finalizing", "outcome":"unknown", "terminal_publication_confirmed":false}),
++		json!({"state":"owner_unknown", "status_authoritative":false}),
++		json!({"state":"status_unavailable"}),
++		json!({"state":"completed_unknown"}),
++		json!({"state":"unknown"}),
++		json!({"state":"succeeded", "effect_outcome":"unknown"}),
++	] {
++		raw["status"] = status;
++		let response = pending_from_observation(&request, handle.clone(), &raw).unwrap();
++		assert_eq!(response["status"], "unknown");
++		assert_eq!(response["operation"], handle);
++		assert!(response.get("result").is_none());
++	}
++
++	// The completed/rejected domain path still requires the exact worker report;
++	// neither the prior accepted response nor the process exit substitutes for it.
++	let report = rejected_report(&request);
++	let terminal = validate_report(&request, &serde_json::to_vec(&report).unwrap(), 0).unwrap();
++	assert_eq!(terminal["status"], "rejected");
++	assert_eq!(terminal, report["response"]);
++	assert!(validate_report(&request, b"", 0).is_err());
++}
++
+ #[test]
+ fn valid_schema_cannot_rebind_a_read_result_to_another_artifact() {
+ 	let artifact = json!({"id":"a", "sha256":"a".repeat(64), "uri":"hia://artifacts/a"});
+diff --git a/src/mcp/rea_evidence_file_tests.rs b/src/mcp/rea_evidence_file_tests.rs
+index 992c7bc..ac525c4 100644
+--- a/src/mcp/rea_evidence_file_tests.rs
++++ b/src/mcp/rea_evidence_file_tests.rs
+@@ -30,8 +30,17 @@ fn runtime() -> tokio::runtime::Runtime {
+ 		.unwrap()
+ }
+ fn temporary() -> tempfile::TempDir {
+-	// Socket qualification uses an owned short pathname within the actual
+-	// AF_UNIX limit, independent of a CI runner's potentially long TMPDIR.
++	let directory = tempfile::Builder::new()
++		.prefix("rea-json-")
++		.tempdir()
++		.unwrap();
++	// The frozen socket case binds this actual pathname. Honor a configured
++	// temporary filesystem when its owned child fits the platform's AF_UNIX
++	// address; a long runner TMPDIR still uses the original short-path root.
++	if std::os::unix::net::SocketAddr::from_pathname(directory.path().join("socket.json")).is_ok() {
++		return directory;
++	}
++	drop(directory);
+ 	tempfile::Builder::new()
+ 		.prefix("rea-json-")
+ 		.tempdir_in("/tmp")
+diff --git a/src/mcp/runtime/ssh_observation_pool.rs b/src/mcp/runtime/ssh_observation_pool.rs
+index 06e3273..ea5477c 100644
+--- a/src/mcp/runtime/ssh_observation_pool.rs
++++ b/src/mcp/runtime/ssh_observation_pool.rs
+@@ -449,7 +449,7 @@ fn process_identity(pid: u32) -> Result<ProcessIdentity> {
+ 		.nth(19)
+ 		.context("observation child birth unavailable")?
+ 		.parse()?;
+-	let exe = std::fs::metadata(root.join("exe"))?;
++	let exe = std::fs::metadata(root.join("exe")).map_err(postspawn::executable_metadata_error)?;
+ 	Ok(ProcessIdentity {
+ 		birth,
+ 		uid: std::fs::metadata(&root)?.uid(),
+@@ -876,15 +876,8 @@ impl Core {
+ 		// The child has not escaped spawn; shutdown joins owner work before
+ 		// reaping its ledger. Keep every proc read and try_wait under the same
+ 		// Child lock used by wait/stop, including the initial observation.
+-		let (mut identity, mut terminal) = {
+-			let mut child = owned.child.lock().await;
+-			let identity = process_identity(pid).ok();
+-			let terminal = child
+-				.try_wait()
+-				.map(|status| status.is_some())
+-				.map_err(anyhow::Error::from);
+-			(identity, terminal)
+-		};
++		let (mut identity, mut terminal) =
++			postspawn::initial_identity(&owned, deadline, cancel, &self.stop).await;
+ 		if owned.pidfd.is_some() && terminal.as_ref().is_ok_and(|done| !*done) {
+ 			if let Some(anchor) = identity.as_ref().filter(|value| {
+ 				value.argv.is_empty()
+diff --git a/src/mcp/runtime/ssh_observation_postspawn.rs b/src/mcp/runtime/ssh_observation_postspawn.rs
+index c00ecb1..08ccb83 100644
+--- a/src/mcp/runtime/ssh_observation_postspawn.rs
++++ b/src/mcp/runtime/ssh_observation_postspawn.rs
+@@ -1,13 +1,122 @@
+ // Copyright 2026 Muvon Un Limited
+ // Copyright 2026 TrillionniumFoundation
+ // SPDX-License-Identifier: Apache-2.0
+-//! Resolve only an owned live child with verified UID/inode and empty argv.
++//! Preserve owned-child identity readiness and bounded terminal observation.
+ use super::{process_identity, OwnedChild, ProcessIdentity};
+ use anyhow::{bail, Context, Result};
+ use std::time::Duration;
+ use tokio::time::{sleep_until, timeout_at, Instant};
+ use tokio_util::sync::CancellationToken;
+ 
++#[derive(Debug)]
++struct MissingExecutable;
++
++impl std::fmt::Display for MissingExecutable {
++	fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
++		formatter.write_str("observation child executable disappeared during identity read")
++	}
++}
++
++impl std::error::Error for MissingExecutable {}
++
++pub(super) fn executable_metadata_error(error: std::io::Error) -> anyhow::Error {
++	if error.raw_os_error() == Some(libc::ENOENT) {
++		anyhow::Error::new(error).context(MissingExecutable)
++	} else {
++		error.into()
++	}
++}
++
++pub(super) async fn initial_identity(
++	owned: &OwnedChild,
++	deadline: Instant,
++	cancel: &CancellationToken,
++	stop: &CancellationToken,
++) -> (Option<ProcessIdentity>, Result<bool>) {
++	initial_identity_with(owned, deadline, cancel, stop, process_identity).await
++}
++
++async fn initial_identity_with(
++	owned: &OwnedChild,
++	deadline: Instant,
++	cancel: &CancellationToken,
++	stop: &CancellationToken,
++	observe: impl FnOnce(u32) -> Result<ProcessIdentity>,
++) -> (Option<ProcessIdentity>, Result<bool>) {
++	let (identity, mut terminal, missing_executable) = {
++		let mut child = owned.child.lock().await;
++		let observed = observe(owned.pid);
++		let missing_executable = observed
++			.as_ref()
++			.err()
++			.is_some_and(|error| error.is::<MissingExecutable>());
++		let terminal = child
++			.try_wait()
++			.map(|status| status.is_some())
++			.map_err(anyhow::Error::from);
++		(observed.ok(), terminal, missing_executable)
++	};
++	// The original Child can lose /proc/exe before waitpid can report its exit.
++	// No missing identity grants authority to a live child: resolve only the
++	// same owned Child's terminal state, without retrying numeric /proc reads.
++	if missing_executable
++		&& owned.pid != 0
++		&& owned.pidfd.is_some()
++		&& terminal.as_ref().is_ok_and(|done| !*done)
++	{
++		terminal = missing_executable_terminal(owned, deadline, cancel, stop).await;
++	}
++	(identity, terminal)
++}
++
++fn terminal_wait_active(
++	deadline: Instant,
++	cancel: &CancellationToken,
++	stop: &CancellationToken,
++) -> Result<()> {
++	if cancel.is_cancelled() || stop.is_cancelled() || Instant::now() >= deadline {
++		bail!("observation missing executable terminal wait cancelled or expired");
++	}
++	Ok(())
++}
++
++async fn missing_executable_terminal(
++	owned: &OwnedChild,
++	deadline: Instant,
++	cancel: &CancellationToken,
++	stop: &CancellationToken,
++) -> Result<bool> {
++	let mut pause = Duration::from_millis(1);
++	loop {
++		terminal_wait_active(deadline, cancel, stop)?;
++		let mut child = tokio::select! {
++			biased;
++			_ = cancel.cancelled() =>
++				bail!("observation missing executable terminal wait cancelled"),
++			_ = stop.cancelled() =>
++				bail!("observation missing executable terminal wait stopped"),
++			value = timeout_at(deadline, owned.child.lock()) =>
++				value.context("observation missing executable child ownership deadline")?,
++		};
++		terminal_wait_active(deadline, cancel, stop)?;
++		let terminal = child.try_wait()?.is_some();
++		terminal_wait_active(deadline, cancel, stop)?;
++		if terminal {
++			return Ok(true);
++		}
++		drop(child);
++		tokio::select! {
++			biased;
++			_ = cancel.cancelled() =>
++				bail!("observation missing executable terminal wait cancelled"),
++			_ = stop.cancelled() =>
++				bail!("observation missing executable terminal wait stopped"),
++			_ = sleep_until(deadline.min(Instant::now() + pause)) => {},
++		}
++		pause = (pause * 2).min(Duration::from_millis(20));
++	}
++}
++
+ pub(super) struct Ready {
+ 	pub identity: Option<ProcessIdentity>,
+ 	pub terminal: bool,
+diff --git a/src/mcp/runtime/ssh_observation_postspawn_tests.rs b/src/mcp/runtime/ssh_observation_postspawn_tests.rs
+index 88509df..d857bee 100644
+--- a/src/mcp/runtime/ssh_observation_postspawn_tests.rs
++++ b/src/mcp/runtime/ssh_observation_postspawn_tests.rs
+@@ -496,3 +496,365 @@ async fn empty_argv_readiness_rejects_a_mismatch_even_when_the_same_child_exits(
+ 	assert!(!owned.approved.load(Ordering::Acquire));
+ 	dispose(owned, activity).await;
+ }
++
++fn missing_executable() -> anyhow::Error {
++	executable_metadata_error(std::io::Error::from_raw_os_error(libc::ENOENT))
++}
++
++fn report_initial_case(
++	name: &str,
++	owned: &OwnedChild,
++	identity: &Option<ProcessIdentity>,
++	terminal: &Result<bool>,
++) {
++	eprintln!(
++		"HIA_EXIT_WINDOW_CASE {}",
++		serde_json::json!({
++			"case": name, "pid": owned.pid, "pidfd_present": owned.pidfd.is_some(),
++			"identity_present": identity.is_some(),
++			"terminal": terminal.as_ref().copied().map_err(|e| format!("{e:#}")),
++			"stored_identity": owned.identity.get().is_some(),
++			"approved": owned.approved.load(Ordering::Acquire)
++		})
++	);
++}
++
++async fn initial_exit_case(killed: bool) {
++	let (owned, _, activity) = fixture().await;
++	let cancel = CancellationToken::new();
++	let stop = CancellationToken::new();
++	let finish = owned.clone();
++	let exit = tokio::spawn(async move {
++		tokio::time::sleep(Duration::from_millis(20)).await;
++		let mut child = finish.child.lock().await;
++		if killed {
++			child.start_kill().unwrap();
++		} else {
++			drop(child.stdin.take());
++		}
++	});
++	let samples = Cell::new(0);
++	let (identity, terminal) = initial_identity_with(
++		&owned,
++		Instant::now() + Duration::from_secs(5),
++		&cancel,
++		&stop,
++		|pid| {
++			assert_eq!(pid, owned.pid);
++			assert!(owned.child.try_lock().is_err());
++			samples.set(samples.get() + 1);
++			Err(missing_executable())
++		},
++	)
++	.await;
++	report_initial_case(
++		if killed {
++			"terminal-failure"
++		} else {
++			"terminal-success"
++		},
++		&owned,
++		&identity,
++		&terminal,
++	);
++	exit.await.unwrap();
++	let status = {
++		let mut child = owned.child.lock().await;
++		timeout_at(Instant::now() + Duration::from_secs(5), child.wait())
++			.await
++			.unwrap()
++			.unwrap()
++	};
++	let stored = owned.identity.get().is_some();
++	let approved = owned.approved.load(Ordering::Acquire);
++	let retained_activity = activity.active();
++	dispose(owned, activity).await;
++	assert_eq!(
++		samples.get(),
++		1,
++		"terminal observation must not retry /proc"
++	);
++	assert_eq!(status.success(), !killed);
++	assert!(identity.is_none());
++	assert!(!stored && !approved, "no live-child authority was granted");
++	assert_eq!(retained_activity, 1);
++	assert!(
++		terminal.unwrap(),
++		"the same original child must actually reach terminal"
++	);
++}
++
++#[tokio::test(flavor = "current_thread")]
++async fn initial_executable_enoent_observes_original_successful_terminal() {
++	initial_exit_case(false).await;
++}
++
++#[tokio::test(flavor = "current_thread")]
++async fn initial_executable_enoent_observes_original_failed_terminal() {
++	initial_exit_case(true).await;
++}
++
++#[tokio::test(flavor = "current_thread")]
++async fn initial_executable_enoent_never_approves_a_live_child_at_deadline() {
++	let (owned, _, activity) = fixture().await;
++	let cancel = CancellationToken::new();
++	let stop = CancellationToken::new();
++	let deadline = Instant::now() + Duration::from_millis(35);
++	let samples = Cell::new(0);
++	let (identity, terminal) = initial_identity_with(&owned, deadline, &cancel, &stop, |_| {
++		samples.set(samples.get() + 1);
++		Err(missing_executable())
++	})
++	.await;
++	let observed_at = Instant::now();
++	report_initial_case(
++		"persistent-nonterminal-deadline",
++		&owned,
++		&identity,
++		&terminal,
++	);
++	let child_still_live = !owned.terminal().await.unwrap();
++	let retained_activity = activity.active();
++	dispose(owned, activity).await;
++	assert!(identity.is_none() && terminal.is_err());
++	assert!(child_still_live, "missing /proc is not an exit receipt");
++	assert!(observed_at >= deadline);
++	assert!(
++		observed_at < deadline + Duration::from_secs(1),
++		"deadline was renewed"
++	);
++	assert_eq!(samples.get(), 1);
++	assert_eq!(retained_activity, 1);
++}
++
++async fn initial_cancel_case(pool_stop: bool) {
++	let (owned, _, activity) = fixture().await;
++	let cancel = CancellationToken::new();
++	let stop = CancellationToken::new();
++	let trigger = if pool_stop {
++		stop.clone()
++	} else {
++		cancel.clone()
++	};
++	let cancel_task = tokio::spawn(async move {
++		tokio::time::sleep(Duration::from_millis(15)).await;
++		trigger.cancel();
++	});
++	let started = Instant::now();
++	let (identity, terminal) = initial_identity_with(
++		&owned,
++		started + Duration::from_secs(5),
++		&cancel,
++		&stop,
++		|_| Err(missing_executable()),
++	)
++	.await;
++	let elapsed = started.elapsed();
++	report_initial_case(
++		if pool_stop {
++			"pool-stop"
++		} else {
++			"request-cancel"
++		},
++		&owned,
++		&identity,
++		&terminal,
++	);
++	cancel_task.await.unwrap();
++	let live = !owned.terminal().await.unwrap();
++	dispose(owned, activity).await;
++	assert!(identity.is_none() && terminal.is_err());
++	assert!(live);
++	assert!(
++		elapsed < Duration::from_secs(1),
++		"cancellation waited for the deadline"
++	);
++}
++
++#[tokio::test(flavor = "current_thread")]
++async fn initial_executable_enoent_responds_to_original_request_cancel() {
++	initial_cancel_case(false).await;
++}
++
++#[tokio::test(flavor = "current_thread")]
++async fn initial_executable_enoent_responds_to_original_pool_stop() {
++	initial_cancel_case(true).await;
++}
++
++#[tokio::test(flavor = "current_thread")]
++async fn initial_executable_enoent_respects_an_already_expired_deadline() {
++	let (owned, _, activity) = fixture().await;
++	let cancel = CancellationToken::new();
++	let stop = CancellationToken::new();
++	let (identity, terminal) =
++		initial_identity_with(&owned, Instant::now(), &cancel, &stop, |_| {
++			Err(missing_executable())
++		})
++		.await;
++	report_initial_case("already-expired", &owned, &identity, &terminal);
++	dispose(owned, activity).await;
++	assert!(identity.is_none() && terminal.is_err());
++}
++
++#[tokio::test(flavor = "current_thread")]
++async fn initial_executable_enoent_requires_the_original_pidfd_and_pid() {
++	for no_pid in [false, true] {
++		let (mut owned, _, activity) = fixture().await;
++		let cancel = CancellationToken::new();
++		let stop = CancellationToken::new();
++		let saved_pid = owned.pid;
++		let saved_pidfd = if no_pid {
++			Arc::get_mut(&mut owned).unwrap().pid = 0;
++			None
++		} else {
++			Arc::get_mut(&mut owned).unwrap().pidfd.take()
++		};
++		let (identity, terminal) = initial_identity_with(
++			&owned,
++			Instant::now() + Duration::from_secs(5),
++			&cancel,
++			&stop,
++			|_| Err(missing_executable()),
++		)
++		.await;
++		report_initial_case(
++			if no_pid {
++				"missing-pid"
++			} else {
++				"missing-pidfd"
++			},
++			&owned,
++			&identity,
++			&terminal,
++		);
++		if no_pid {
++			Arc::get_mut(&mut owned).unwrap().pid = saved_pid;
++		} else {
++			Arc::get_mut(&mut owned).unwrap().pidfd = saved_pidfd;
++		}
++		dispose(owned, activity).await;
++		assert!(identity.is_none());
++		assert!(
++			!terminal.unwrap(),
++			"unbound child cannot enter terminal recovery"
++		);
++	}
++}
++
++#[tokio::test(flavor = "current_thread")]
++async fn initial_executable_errors_other_than_tagged_enoent_do_not_wait() {
++	let (owned, _, activity) = fixture().await;
++	let cancel = CancellationToken::new();
++	let stop = CancellationToken::new();
++	for errno in [
++		libc::EACCES,
++		libc::EPERM,
++		libc::ESRCH,
++		libc::EINTR,
++		libc::EIO,
++	] {
++		let (identity, terminal) = initial_identity_with(
++			&owned,
++			Instant::now() + Duration::from_secs(5),
++			&cancel,
++			&stop,
++			|_| {
++				Err(executable_metadata_error(
++					std::io::Error::from_raw_os_error(errno),
++				))
++			},
++		)
++		.await;
++		report_initial_case(
++			&format!("other-exe-errno-{errno}"),
++			&owned,
++			&identity,
++			&terminal,
++		);
++		assert!(identity.is_none());
++		assert!(
++			!terminal.unwrap(),
++			"an unrelated errno entered terminal recovery"
++		);
++	}
++	dispose(owned, activity).await;
++}
++
++#[tokio::test(flavor = "current_thread")]
++async fn initial_other_proc_enoent_or_matching_error_text_does_not_wait() {
++	let (owned, _, activity) = fixture().await;
++	let cancel = CancellationToken::new();
++	let stop = CancellationToken::new();
++	for text_only in [false, true] {
++		let (identity, terminal) = initial_identity_with(
++			&owned,
++			Instant::now() + Duration::from_secs(5),
++			&cancel,
++			&stop,
++			|_| {
++				Err(if text_only {
++					anyhow::anyhow!("observation child executable disappeared during identity read")
++				} else {
++					std::io::Error::from_raw_os_error(libc::ENOENT).into()
++				})
++			},
++		)
++		.await;
++		report_initial_case(
++			if text_only {
++				"matching-error-text"
++			} else {
++				"other-proc-enoent"
++			},
++			&owned,
++			&identity,
++			&terminal,
++		);
++		assert!(identity.is_none());
++		assert!(
++			!terminal.unwrap(),
++			"only the typed /proc/exe observation is eligible"
++		);
++	}
++	dispose(owned, activity).await;
++}
++
++#[tokio::test(flavor = "current_thread")]
++async fn initial_observed_identity_mismatch_is_preserved_without_waiting() {
++	let (owned, exact, activity) = fixture().await;
++	let cancel = CancellationToken::new();
++	let stop = CancellationToken::new();
++	for field in ["birth", "uid", "dev", "ino", "argv"] {
++		let mut wrong = exact.clone();
++		match field {
++			"birth" => wrong.birth ^= 1,
++			"uid" => wrong.uid ^= 1,
++			"dev" => wrong.dev ^= 1,
++			"ino" => wrong.ino ^= 1,
++			_ => wrong.argv = b"contradictory-original-argv\0".to_vec(),
++		}
++		let (identity, terminal) = initial_identity_with(
++			&owned,
++			Instant::now() + Duration::from_secs(5),
++			&cancel,
++			&stop,
++			|_| Ok(wrong.clone()),
++		)
++		.await;
++		report_initial_case(
++			&format!("observed-mismatch-{field}"),
++			&owned,
++			&identity,
++			&terminal,
++		);
++		assert_eq!(identity.as_ref(), Some(&wrong));
++		assert_ne!(identity.as_ref(), Some(&exact));
++		assert!(
++			!terminal.unwrap(),
++			"known contradiction must not enter terminal recovery"
++		);
++		assert!(!owned.approved.load(Ordering::Acquire));
++		assert!(owned.identity.get().is_none());
++	}
++	dispose(owned, activity).await;
++}
+diff --git a/src/native.rs b/src/native.rs
+index 8eb1d39..feebc3b 100644
+--- a/src/native.rs
++++ b/src/native.rs
+@@ -83,8 +83,8 @@ mod entry_tests;
+ 
+ #[path = "native_observation.rs"]
+ mod observation;
+-pub(crate) use observation::observation_failure_diagnostic;
+ pub use observation::{
+ 	cancel_request, observe_terminal_output, NativeJobOutcome, NativeOutputObservationTiming,
+ 	NativeTerminalOutput,
+ };
++pub(crate) use observation::{observation_failure_diagnostic, observe_bound_terminal_output};
+diff --git a/src/native_observation.rs b/src/native_observation.rs
+index 2851c43..6db3461 100644
+--- a/src/native_observation.rs
++++ b/src/native_observation.rs
+@@ -98,6 +98,25 @@ pub async fn observe_terminal_output(
+ 	observe_terminal_output_with(
+ 		original,
+ 		max_output_bytes,
++		None,
++		|| runtime_config()?.host(&original.host),
++		super::observe_request,
++		super::read,
++	)
++	.await
++}
++
++/// Observe a job already bound by a caller. An unavailable or uncertain fresh
++/// observation is an error, so the caller cannot reuse an older accepted state.
++pub(crate) async fn observe_bound_terminal_output(
++	original: &ProcessStartParams,
++	expected_job_id: &str,
++	max_output_bytes: usize,
++) -> Result<Option<NativeTerminalOutput>> {
++	observe_terminal_output_with(
++		original,
++		max_output_bytes,
++		Some(expected_job_id),
+ 		|| runtime_config()?.host(&original.host),
+ 		super::observe_request,
+ 		super::read,
+@@ -110,6 +129,7 @@ pub async fn observe_terminal_output(
+ async fn observe_terminal_output_with<'host, H, O, OF, R, RF>(
+ 	original: &ProcessStartParams,
+ 	max_output_bytes: usize,
++	expected_job_id: Option<&str>,
+ 	configured: H,
+ 	observe: O,
+ 	read: R,
+@@ -141,6 +161,13 @@ where
+ 		.await
+ 		.map_err(|error| initial_fault(Stage::InitialLookup, Cause::transport(&error), error))?
+ 	else {
++		if expected_job_id.is_some() {
++			return Err(initial_fault(
++				Stage::InitialLookup,
++				Cause::Unavailable,
++				anyhow!("previously bound original runtime job is unavailable; reconcile only"),
++			));
++		}
+ 		return Ok(None);
+ 	};
+ 	let envelope: Value = serde_json::from_str(&raw)
+@@ -151,10 +178,33 @@ where
+ 		.map_err(|error| initial_fault(Stage::InitialBinding, Cause::Unavailable, error))?;
+ 	let job_id = validate_job(&envelope, original, configured)
+ 		.map_err(|error| initial_fault(Stage::InitialBinding, Cause::BindingMismatch, error))?;
++	if expected_job_id.is_some_and(|expected| expected != job_id) {
++		return Err(initial_fault(
++			Stage::InitialBinding,
++			Cause::BindingMismatch,
++			anyhow!("original runtime job differs from the previously bound operation"),
++		));
++	}
+ 	let Some(proof) = terminal_proof(&envelope["status"], &job_id).map_err(|error| {
+ 		initial_fault(Stage::InitialPublication, Cause::PublicationInvalid, error)
+ 	})?
+ 	else {
++		// A caller holding an original operation must not fall back to its
++		// older observation after this lookup explicitly lost owner certainty.
++		let status = &envelope["status"];
++		if expected_job_id.is_some()
++			&& (envelope["job"]["launch_state"] != "launched"
++				|| status["status_authoritative"] == false
++				|| status["effect_outcome"] == "unknown"
++				|| status["outcome"] == "unknown"
++				|| !matches!(status["state"].as_str(), Some("running" | "activating")))
++		{
++			return Err(initial_fault(
++				Stage::InitialPublication,
++				Cause::Unavailable,
++				anyhow!("original runtime owner observation is uncertain; reconcile only"),
++			));
++		}
+ 		return Ok(None);
+ 	};
+ 	let total = proof
+diff --git a/src/native_observation_tests.rs b/src/native_observation_tests.rs
+index cb0d655..abeee3a 100644
+--- a/src/native_observation_tests.rs
++++ b/src/native_observation_tests.rs
+@@ -14,6 +14,21 @@ const PRIVATE_ERROR: &str = "fixture-private-token-and-SSH-stderr";
+ 
+ #[derive(Clone, Copy)]
+ enum Case {
++	InitialLookupMissing,
++	InitialStatusUnavailable,
++	InitialOwnerUnknown,
++	InitialEffectUnknown,
++	InitialOutcomeUnknown,
++	InitialNonAuthoritative,
++	InitialLaunchUnknown,
++	InitialJobChanged,
++	InitialRunning,
++	InitialActivating,
++	InitialStateMissing,
++	InitialUnknownState,
++	InitialNullState,
++	InitialNullStatus,
++	CompleteUncertainLaunch,
+ 	Complete,
+ 	PageTimeout,
+ 	PageCorruption,
+@@ -54,6 +69,17 @@ async fn fixture(
+ 	Result<Option<NativeTerminalOutput>>,
+ 	Arc<Calls>,
+ 	ProcessStartParams,
++) {
++	fixture_with_job(case, None).await
++}
++
++async fn fixture_with_job(
++	case: Case,
++	expected_job_id: Option<&str>,
++) -> (
++	Result<Option<NativeTerminalOutput>>,
++	Arc<Calls>,
++	ProcessStartParams,
+ ) {
+ 	let original: ProcessStartParams = serde_json::from_value(json!({
+ 		"host":"x230","executable":"/usr/bin/python3", "args":["original-read"],
+@@ -67,7 +93,7 @@ async fn fixture(
+ 	.unwrap();
+ 	let envelope = json!({
+ 		"observation_only":true,"reused":true,"retried_launch":false,"launch":null,
+-		"job":{"id":JOB,"host":original.host,"idempotency_key":original.idempotency_key,
++		"job":{"id":JOB,"launch_state":"launched","host":original.host,"idempotency_key":original.idempotency_key,
+ 			"request_digest":jobs::request_digest(&original).unwrap(),"ssh_target":host.ssh_target,
+ 			"remote_job_dir":format!("/srv/original-state/jobs/{JOB}"),
+ 			"execution_mode":host.execution_mode,"executable":original.executable,
+@@ -91,6 +117,51 @@ async fn fixture(
+ 		assert!(index < 2, "original lookup was retried");
+ 		let mut envelope = envelope.clone();
+ 		async move {
++			if matches!(case, Case::CompleteUncertainLaunch) {
++				envelope["job"]["launch_state"] = json!("launch_unknown");
++			}
++			if index == 0 {
++				match case {
++					Case::InitialLookupMissing => return Ok(None),
++					Case::InitialStatusUnavailable => {
++						envelope["status"] = json!({"job_id":JOB,"state":"status_unavailable",
++							"outcome":"unknown","status_authoritative":false,"automatic_retry":false});
++					}
++					Case::InitialOwnerUnknown => {
++						envelope["status"]["state"] = json!("owner_unknown");
++					}
++					Case::InitialEffectUnknown => {
++						envelope["status"]["effect_outcome"] = json!("unknown");
++					}
++					Case::InitialOutcomeUnknown => {
++						envelope["status"]["outcome"] = json!("unknown");
++					}
++					Case::InitialNonAuthoritative => {
++						envelope["status"]["status_authoritative"] = json!(false);
++					}
++					Case::InitialLaunchUnknown => {
++						envelope["job"]["launch_state"] = json!("launch_unknown");
++						envelope["status"]["state"] = json!("running");
++					}
++					Case::InitialJobChanged => {
++						envelope["job"]["id"] = json!("replacement");
++						envelope["job"]["remote_job_dir"] =
++							json!("/srv/original-state/jobs/replacement");
++						envelope["status"] = json!({"job_id":"replacement","state":"running"});
++					}
++					Case::InitialRunning => envelope["status"]["state"] = json!("running"),
++					Case::InitialActivating => envelope["status"]["state"] = json!("activating"),
++					Case::InitialStateMissing => {
++						envelope["status"].as_object_mut().unwrap().remove("state");
++					}
++					Case::InitialUnknownState => {
++						envelope["status"]["state"] = json!("future-owner-state")
++					}
++					Case::InitialNullState => envelope["status"]["state"] = Value::Null,
++					Case::InitialNullStatus => envelope["status"] = Value::Null,
++					_ => {}
++				}
++			}
+ 			if index == 1 {
+ 				match case {
+ 					Case::FinalLookupMissing => return Ok(None),
+@@ -144,8 +215,15 @@ async fn fixture(
+ 	};
+ 	// No global runtime initialization and no execute/start callback exist in
+ 	// this fixture. The unchanged production entry test also counts SSH launches.
+-	let result =
+-		observe_terminal_output_with(&original, 512 * 1024, || Ok(&host), observe, read).await;
++	let result = observe_terminal_output_with(
++		&original,
++		512 * 1024,
++		expected_job_id,
++		|| Ok(&host),
++		observe,
++		read,
++	)
++	.await;
+ 	(result, calls, original)
+ }
+ 
+@@ -367,3 +445,107 @@ fn diagnostic_is_bounded_even_for_four_failures_and_never_formats_the_source() {
+ 	let forged_text = anyhow!("deadline timeout expired {PRIVATE_ERROR}");
+ 	assert_eq!(Cause::transport(&forged_text), Cause::Unavailable);
+ }
++
++#[tokio::test]
++async fn bound_original_job_cannot_hide_fresh_owner_uncertainty_as_pending() {
++	for (case, stage, cause) in [
++		(
++			Case::InitialLookupMissing,
++			Stage::InitialLookup,
++			Cause::Unavailable,
++		),
++		(
++			Case::InitialJobChanged,
++			Stage::InitialBinding,
++			Cause::BindingMismatch,
++		),
++		(
++			Case::InitialStatusUnavailable,
++			Stage::InitialPublication,
++			Cause::Unavailable,
++		),
++		(
++			Case::InitialOwnerUnknown,
++			Stage::InitialPublication,
++			Cause::Unavailable,
++		),
++		(
++			Case::InitialEffectUnknown,
++			Stage::InitialPublication,
++			Cause::Unavailable,
++		),
++		(
++			Case::InitialOutcomeUnknown,
++			Stage::InitialPublication,
++			Cause::Unavailable,
++		),
++		(
++			Case::InitialNonAuthoritative,
++			Stage::InitialPublication,
++			Cause::Unavailable,
++		),
++		(
++			Case::InitialLaunchUnknown,
++			Stage::InitialPublication,
++			Cause::Unavailable,
++		),
++	] {
++		let (result, calls, _) = fixture_with_job(case, Some(JOB)).await;
++		let error = result.err().unwrap();
++		let failure = error.downcast_ref::<Failure>().unwrap();
++		assert_eq!((failure.stage, failure.cause), (stage, cause));
++		assert_eq!(calls.lookups.load(Ordering::SeqCst), 1);
++		assert!(calls.pages.lock().unwrap().is_empty());
++	}
++}
++
++#[tokio::test]
++async fn bound_running_job_and_unbound_unknown_keep_their_pending_semantics() {
++	for case in [Case::InitialLookupMissing, Case::InitialStatusUnavailable] {
++		let (result, calls, _) = fixture(case).await;
++		assert!(result.unwrap().is_none());
++		assert_eq!(calls.lookups.load(Ordering::SeqCst), 1);
++		assert!(calls.pages.lock().unwrap().is_empty());
++	}
++	let (result, calls, _) = fixture_with_job(Case::InitialRunning, Some(JOB)).await;
++	assert!(result.unwrap().is_none());
++	assert_eq!(calls.lookups.load(Ordering::SeqCst), 1);
++	assert!(calls.pages.lock().unwrap().is_empty());
++}
++
++#[tokio::test]
++async fn bound_owner_state_shape_cannot_fall_back_to_an_old_accepted_observation() {
++	for (case, cause) in [
++		(Case::InitialStateMissing, Cause::PublicationInvalid),
++		(Case::InitialUnknownState, Cause::Unavailable),
++		(Case::InitialNullState, Cause::PublicationInvalid),
++		(Case::InitialNullStatus, Cause::PublicationInvalid),
++	] {
++		let (result, calls, _) = fixture_with_job(case, Some(JOB)).await;
++		let error = result.err().unwrap();
++		let failure = error.downcast_ref::<Failure>().unwrap();
++		assert_eq!(
++			(failure.stage, failure.cause),
++			(Stage::InitialPublication, cause)
++		);
++		assert_eq!(calls.lookups.load(Ordering::SeqCst), 1);
++		assert!(calls.pages.lock().unwrap().is_empty());
++	}
++	// The original public API continues to use None for a nonterminal state.
++	let (result, _, _) = fixture(Case::InitialUnknownState).await;
++	assert!(result.unwrap().is_none());
++	let (result, _, _) = fixture_with_job(Case::InitialActivating, Some(JOB)).await;
++	assert!(result.unwrap().is_none());
++}
++
++#[tokio::test]
++async fn bound_complete_terminal_witness_resolves_an_old_uncertain_launch() {
++	let (result, calls, original) =
++		fixture_with_job(Case::CompleteUncertainLaunch, Some(JOB)).await;
++	let output = result.unwrap().unwrap();
++	assert!(output.matches_request(&original).unwrap());
++	assert_eq!(output.job_id(), JOB);
++	assert_eq!(output.outcome(), NativeJobOutcome::Succeeded);
++	assert_eq!(calls.lookups.load(Ordering::SeqCst), 2);
++	assert_eq!(calls.pages.lock().unwrap().len(), 5);
++}
