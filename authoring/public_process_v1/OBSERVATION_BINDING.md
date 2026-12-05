@@ -266,6 +266,41 @@ enforce both the original raw-field 64 KiB check and the exact
 command-plus-serialized-input 64 KiB check, in that order. The codec reads
 no environment variables and neither chooses nor executes a program.
 
+### Native release admission
+
+`PJNAQ001` continues a frozen `PJBNP001` projection from the configured
+host, not one constructed from caller fields. The header carries mode
+(0 admit, 1 prepare), phase, projection size, child-result size, and zero.
+The full projection and the last child result follow. The first phase is 0
+with no child. An unknown configured name is not the legacy state; reject
+it before admission. An explicitly legacy profile returns no native
+capability in admit mode and cannot enter native preparation.
+
+`PJNAR001` returns action, role ordinal, payload length, diagnostic, and
+zero. Actions are 0 legacy, 1 query the installed release capability,
+2 read a role pin, 3 capture a sealed role, 4 admitted, and 5 refusal.
+Role ordinals use the exact configuration order. A capture request carries
+the 64 expected SHA characters; a refusal carries its original text.
+
+The child frame `PJNRR001` carries status (0 success or 1 refusal), the
+requested action and role, and payload size. Successful release capability
+is a boolean u64; a successful pin is exactly 64 lowercase SHA characters;
+a successful capture carries no bytes. A failed pin or capture forwards
+its original UTF-8 error. The coordinator keeps the actual sealed image or
+immutable cached span on the capture side, not in the private result frame.
+It must pair each result with the preceding request, and increment the
+phase only for that result: release in phase 1, all five pins in phases
+2–6, then all five captures in phases 7–11 for preparation only.
+
+Linux and all configured role paths and pins are validated before touching
+the release. A bad unused role refuses just like a bad observation role;
+even the last pin is compared before any capture. A refusal is terminal,
+not permission to fall back. Status initially admits before preflight,
+then runs preparation anew inside each original absolute snapshot
+deadline. This leaf owns the policy and ordered effects, not the mechanism
+for locating the installed release, reading sealed descriptors, or
+driving the transport.
+
 ### Native observation envelope
 
 `PJNEQ001` contains seven little-endian words after the magic: pooled flag,
@@ -304,6 +339,11 @@ quoting, pooled limits, and full header/wire against the HIA result. It also
 passes native read and status through freshly packed Hepta entry/observation
 ELFs in a private local fixture and compares the actual observer bytes with
 direct invocation. It does not install a controller or claim end-to-end SSH.
+The native admission driver `qualify_admission.py` differentially executes
+the pinned Rust configuration validator, original `admit`, and the real
+`prepare` prefix up to payload selection. Its separate local memfd fixtures
+verify capture ordering and refusal when the final role is unsealed; they
+do not stand in for an installed release owner.
 
 ## Reproduction
 
