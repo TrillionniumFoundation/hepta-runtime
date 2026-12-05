@@ -26,6 +26,16 @@ operation 16 is read once; both stored-host queries use that one frozen
 snapshot and the stored name. Neither the caller's host nor a path field
 can select the configuration or registry.
 
+The directory child uses `PJODQ001` for the exact configured `jobs`
+path. It calls the retained native `shell_capture_mkdir` owner instead of
+reimplementing recursive creation in host code. The child projects success
+or the original Rust error through its `HRCFGM01` result; it uses the
+existing native errno image for OS errors. The pinned mkdir owner retains
+the attempt order, mode, symlink/directory handling, and typed statx cache.
+Installed code must associate the serial cache observation with the
+actual process cache and own the blocking effects; the private test host
+owns only its test operations.
+
 The result is `PJOGR001` followed by seven u64s: outcome (0 ready,
 1 business diagnostic, 2 typed diagnostic), kind, and five byte extents.
 The spans are the wire plan or diagnostic, typed parameters, projected
@@ -404,9 +414,11 @@ Run `author_observation_preflight.py` to generate the continuation and
 import receipt, then compile it and its current children with the declared
 compiler. `qualify_preflight.py` exercises the actual canonicalizer,
 parameter and binding images, native configuration arena and host
-projection, and physical native record I/O. The test uses fixture
-configuration-operation and directory-owner adapters; their production
-activation is not established by those cases.
+projection, native directory creation, and physical native record I/O.
+The configuration-operation adapter is still a fixture. Generate the
+directory child with `author_observation_directory.py` and use
+`qualify_directory.py` to compare the actual native directory effects
+and error text with Rust 1.95's original `create_dir_all`.
 
 ## Reproduction
 

@@ -14,6 +14,7 @@ from types import ModuleType
 import qualify_admission as admission
 import qualify_binding as binding
 from qualify_binding import encode, pack, sha, word
+from qualify_directory import NativeDirectory
 from qualify_native_wire import CARRIER_PIN, INVALID, original_reply
 
 
@@ -94,9 +95,10 @@ class RegistryRead:
 class FixtureChildren:
     """Loan one physical read and the frozen config; do not open a remote job."""
 
-    def __init__(self, carrier, images, record_read, root, hosts, *, fail=False, config_error=False):
+    def __init__(self, carrier, images, directory, record_read, root, hosts, *, config_error=False):
         self.carrier, self.images, self.record_read = carrier, images, record_read
-        self.root, self.fail, self.config_error = root, fail, config_error
+        self.root, self.config_error = root, config_error
+        self.directory, self.directory_syscalls = directory, []
         self.snapshot = actual_config(carrier, images, root, hosts)
         self.jobs = root / "jobs"
 
@@ -141,12 +143,9 @@ class FixtureChildren:
         if phase == 5:
             target = os.fsencode(self.jobs)
             assert wire == b"PJODQ001" + pack(1, len(target), 0, 0, 0, 0, 0) + target
-            if self.fail:
-                value = message(b"Not a directory (os error 20)", error=1)
-            else:
-                self.jobs.mkdir(parents=True, exist_ok=True)
-                value = message()
-            return len(value), value
+            code, value, trace, _ = self.directory.drive(wire)
+            self.directory_syscalls.extend(trace)
+            return code, value
         if phase == 6:
             length = word(wire, 16)
             assert wire[:64] == b"PJIOQ001" + pack(1, length, 0, 0, 0, 0, 0)
@@ -277,6 +276,7 @@ def qualify(args):
     carrier, images = load_images(args.native, args.carrier)
     oracle, rust_source = binding.oracle(args.runtime, args.output)
     io = RegistryRead(args.runtime, args.output, carrier, images["record_io"])
+    directory = NativeDirectory(carrier, images)
     results = []
     try:
         with subprocess.Popen([oracle], stdin=subprocess.PIPE, stdout=subprocess.PIPE, encoding="utf-8") as original:
@@ -286,7 +286,7 @@ def qualify(args):
                 (root / "jobs/job-01.json").write_bytes(encode(record))
                 case_profile = binding.PROFILE | {"native": native}
                 hosts = {"rog": config_row(case_profile)}
-                children = FixtureChildren(carrier, images, io, root, hosts)
+                children = FixtureChildren(carrier, images, directory, io, root, hosts)
                 code, result, arrivals, actions, growth = drive(
                     carrier, images["preflight"], children, kind, encode(params), pooled=pooled)
                 assert code == 64 and word(result, 8) == 0, (label, code, result, actions)
@@ -300,7 +300,8 @@ def qualify(args):
                 else:
                     assert not pins
                 assert arrivals == list(range(1, 13 if native else 12))
-                results.append(dict(case=label, output_sha256=sha(result), actions=actions, growth=growth))
+                results.append(dict(case=label, output_sha256=sha(result), actions=actions, growth=growth,
+                                    directory_syscalls=children.directory_syscalls))
             original.stdin.close()
             assert original.wait(timeout=10) == 0
 
@@ -312,6 +313,7 @@ def qualify(args):
                 ("directory-refusal", encode(binding.PARAMS), b"Not a directory (os error 20)", 5),
                 ("missing", encode(binding.PARAMS), b"unknown or invalid durable job `job-01`", 6),
                 ("symlink", encode(binding.PARAMS), b"unknown or invalid durable job `job-01`", 6),
+                ("multiply-linked-record", encode(binding.PARAMS), b"unknown or invalid durable job `job-01`", 6),
                 ("oversized-record", encode(binding.PARAMS), b"unknown or invalid durable job `job-01`", 6),
                 ("wrong-record-id", encode(binding.PARAMS), b"unknown or invalid durable job `job-01`", 7),
                 ("malformed-record", encode(binding.PARAMS), b"unknown or invalid durable job `job-01`", 7),
@@ -323,8 +325,13 @@ def qualify(args):
                  b"job `job-01` belongs to host `rog`, not `rog-ts`", 11),
                 ("configuration-refusal", encode(binding.PARAMS), b"retained configuration diagnostic", 9)):
             root = args.output / label
-            (root / "jobs").mkdir(parents=True)
             path = root / "jobs/job-01.json"
+            if label == "directory-refusal":
+                root.touch()
+            elif label in ("invalid-id", "typed-status", "missing"):
+                root.mkdir()
+            else:
+                path.parent.mkdir(parents=True)
             if label == "symlink":
                 kept = root / "fixture"
                 kept.write_bytes(encode(binding.RECORD))
@@ -334,27 +341,34 @@ def qualify(args):
                     large.truncate(MAX_RECORD + 1)
             elif label == "malformed-record":
                 path.write_bytes(b"{")
-            elif label != "missing":
+            elif label not in ("invalid-id", "typed-status", "missing", "directory-refusal"):
                 record = binding.RECORD | ({"id": "other"} if label == "wrong-record-id" else {})
                 path.write_bytes(encode(record))
+                if label == "multiply-linked-record":
+                    os.link(path, root / "other-link")
             hosts = common
             if label == "stored-host-absent":
                 hosts = {"rog-ts": config_row(binding.PROFILE)}
             if label == "configured-target-drift":
                 hosts = {"rog": config_row(binding.PROFILE | {"ssh_target": "changed"})}
-            children = FixtureChildren(carrier, images, io, root, hosts,
-                                       fail=label == "directory-refusal", config_error=label == "configuration-refusal")
+            children = FixtureChildren(carrier, images, directory, io, root, hosts,
+                                       config_error=label == "configuration-refusal")
             code, result, arrivals, actions, growth = drive(
                 carrier, images["preflight"], children, 2, raw)
             assert code == 64 and word(result, 8) == (2 if label == "typed-status" else 1), (label, code, result, actions)
             assert split(result) == [error, b"", b"", b"", b""], (label, split(result)[0])
             assert arrivals == list(range(1, stop + 1)), (label, arrivals)
-            results.append(dict(case=label, output_sha256=sha(result), actions=actions, growth=growth))
+            if label in ("invalid-id", "typed-status", "directory-refusal"):
+                assert not path.parent.exists()
+            if label == "missing":
+                assert path.parent.is_dir() and not path.exists()
+            results.append(dict(case=label, output_sha256=sha(result), actions=actions, growth=growth,
+                                directory_syscalls=children.directory_syscalls))
 
         root = args.output / "continuations"
         (root / "jobs").mkdir(parents=True)
         (root / "jobs/job-01.json").write_bytes(encode(binding.RECORD))
-        children = FixtureChildren(carrier, images, io, root, common)
+        children = FixtureChildren(carrier, images, directory, io, root, common)
         raw = b'{"job_id":"prior","job_id":"job-01","host":"rog"}'
         code, result, arrivals, actions, growth = drive(carrier, images["preflight"], children, 2, raw)
         assert code == 64 and word(result, 8) == 0 and len(actions) == 12
@@ -375,7 +389,8 @@ def qualify(args):
     report = dict(status="PASS", cases=results, rust_binding_source_sha256=rust_source,
                   original_record_bridge_sha256=io.source_sha256, actual_native_record_io=True,
                   actual_native_config_arena=True, installed_configuration_query_qualified=False,
-                  registry_directory_qualified=False, public_route_qualified=False)
+                  actual_native_registry_directory=True, installed_process_cache_qualified=False,
+                  public_route_qualified=False)
     (args.output / "RESULT.json").write_text(json.dumps(report, sort_keys=True, indent=2) + "\n")
     print(f"PASS: {len(results)} private native read/status preflight cases")
 
