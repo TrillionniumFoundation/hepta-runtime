@@ -55,6 +55,38 @@ NATIVE_PUBLIC_HELPER = 'scripts/hia_native_public_source.py'
 NATIVE_PUBLIC_HELPER_PIN = {'bytes': 17598, 'sha256': 'e01a4b12c0c525932257b0e658d92efa3363c524a3dc721b203333cc27cfd3c5', 'git_blob': '164795031e67d06a97e82ca50f80132df4628096'}
 NATIVE_PUBLIC_MAP = '.github/scripts/hia_runtime_public_source_relation.json'
 NATIVE_PUBLIC_MAP_PIN = {'bytes': 103309, 'sha256': 'fb1791459187e1ef200a4cfc4182c0334c078093b682f026f170a126aa0b2b3b', 'git_blob': '7b79a9bafa9c47085ef1c3df8a2f5da543739e78'}
+# Each public graph is admitted only with its own complete reader/map tuple.
+# The frozen preceding graph remains accepted; independently mixing otherwise
+# reviewed members never supplies a historical admission input.
+NATIVE_PUBLIC_PROFILES = {
+    "public-hia-service-v1": {
+        "binding": NATIVE_PUBLIC_BINDING_PIN,
+        "helper": NATIVE_PUBLIC_HELPER_PIN,
+        "map": NATIVE_PUBLIC_MAP_PIN,
+    },
+    "public-process-list-v1": {
+        "binding": {"bytes": 384536,
+            "sha256": "4f7590b4f9a775264ee9d27aae5354efae8f2ad8defb220dd3fd4c4ecb7a08c3",
+            "git_blob": "3f2c3e242dc746bcd0e486cc115b0ed9c747c53a"},
+        "helper": {"bytes": 17598,
+            "sha256": "ce7dac5e9f821ffbb6f033dc9f28fc7de1b129acc30beb0b1dd5b75ee258e4d0",
+            "git_blob": "bdf3755d949677e144620fb6e67d8fa585764bc2"},
+        "map": {"bytes": 115283,
+            "sha256": "c0c96acb5858ce93c2a39eb1c2e3e228d3a93f1e9ade1437b4464d57f8c52f2c",
+            "git_blob": "6744315c0943382bf98efe82dc2c606ac940c943"},
+    },
+    "public-process-list-service-host-v1": {
+        "binding": {"bytes": 384536,
+            "sha256": "93cf4315053801539cc4d2567c3223e289a2284ec6652c22103e3a08f26d2b51",
+            "git_blob": "7f21713ab82e223f0e58a07edc621676f9106953"},
+        "helper": {"bytes": 17598,
+            "sha256": "f5f99e22dbe41e791c55daae4bdae9ca0bedb8cdf350506786061e093240b937",
+            "git_blob": "d62c9118ef4356b9226b8a5c02b353a811f65218"},
+        "map": {"bytes": 115283,
+            "sha256": "f18c07d183c7a47c88548041acf66aa6a567e004b14e391f5cc0ce2d73747994",
+            "git_blob": "6fbfde46c0ae4badcbeee1785be406b3c2dcacc2"},
+    },
+}
 NATIVE_CATALOG_HELPER = "scripts/hia_native_current_catalog.py"
 NATIVE_CATALOG_HELPER_PIN = {"bytes": 14907, "sha256": "71467327081a446cc0437234ff90f964e395b112dffb004da7db4886afbeab85",
                              "git_blob": "ea823a331c7d78125a6a01849b07996b1a0a6bef"}
@@ -617,12 +649,16 @@ def historical_native_graph(source):
                         "historical_admission_only": True, "current_product_qualified": False}
     binding, binding_mode = regular(source, NATIVE_BINDING)
     current_pin = pin(binding)
-    if current_pin == NATIVE_PUBLIC_BINDING_PIN:
+    public_profiles = [profile for profile in NATIVE_PUBLIC_PROFILES.values()
+                       if current_pin == profile["binding"]]
+    if public_profiles:
+        require(len(public_profiles) == 1, "public source binding profile is ambiguous")
+        public_profile = public_profiles[0]
         require(binding_mode == 0o644, "current public source binding mode changed")
         helper_raw, helper_mode = regular(source, NATIVE_PUBLIC_HELPER)
         map_raw, map_mode = regular(source, NATIVE_PUBLIC_MAP)
-        require(pin(helper_raw) == NATIVE_PUBLIC_HELPER_PIN and helper_mode == 0o644
-                and pin(map_raw) == NATIVE_PUBLIC_MAP_PIN and map_mode == 0o644,
+        require(pin(helper_raw) == public_profile["helper"] and helper_mode == 0o644
+                and pin(map_raw) == public_profile["map"] and map_mode == 0o644,
                 "complete reviewed public source relation changed")
         namespace = {"__name__": "hia_public_extension_historical_input",
                      "__file__": str(source / NATIVE_PUBLIC_HELPER)}

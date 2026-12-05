@@ -175,7 +175,7 @@ def observe_eof_drop(area, binary, config, jobs, initialize, tool, request):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    for name in ('runtime', 'build', 'oracle', 'output'):
+    for name in ('runtime', 'build', 'oracle', 'service-error-oracle', 'output'):
         parser.add_argument('--' + name, type=Path, required=True)
     parser.add_argument('--smoke', action='store_true')
     a = parser.parse_args()
@@ -212,6 +212,18 @@ def main():
     assert all(PIN(runtime / name) == expected for name, expected in oracle_sources.items())
     oracle_binary = oracle_root / 'target/debug/original-process-list-oracle'
     assert PIN(oracle_binary) == oracle_manifest['oracle_executable']
+    service_oracle_root = a.service_error_oracle.resolve(strict=True)
+    service_oracle_path = service_oracle_root / 'oracle.json'
+    service_oracle_manifest = json.loads(service_oracle_path.read_bytes())
+    assert service_oracle_manifest['status'] == 'ORIGINAL_SERVICE_ERROR_ORACLE_BUILD_PASS'
+    service_oracle_sources = service_oracle_manifest['source_references']
+    assert set(service_oracle_sources) == {
+        'Cargo.lock', 'Cargo.toml', 'src/mcp/runtime/config.rs',
+        'src/mcp/runtime/inspect.rs', 'src/mcp/runtime/service_inspect.py', 'src/mcp/server.rs'}
+    assert all(PIN(runtime / name) == expected for name, expected in service_oracle_sources.items())
+    service_oracle_binary = service_oracle_root / 'target/debug/original-service-error-oracle'
+    assert PIN(service_oracle_binary) == service_oracle_manifest['oracle_executable']
+    service_oracle_pin = PIN(service_oracle_path)
     oracle_stderr = (area / 'oracle.stderr').open('xb')
     oracle = subprocess.Popen([str(oracle_binary)], stdin=subprocess.PIPE,
                               stdout=subprocess.PIPE, stderr=oracle_stderr)
@@ -222,6 +234,10 @@ def main():
               'build': PIN(build_path), 'manifest': PIN(manifest_path), 'elf': PIN(binary),
               'oracle': PIN(oracle_root / 'oracle.json'), 'oracle_source_references': oracle_sources,
               'oracle_scope': 'original inventory, record reader, ordering, budget and result codec; configured host lookup and full runtime entry are observed separately',
+              'service_error_oracle': service_oracle_pin,
+              'service_error_oracle_source_references': service_oracle_sources,
+              'service_error_oracle_scope': 'original host lookup, service entry, server error method and SDK codec; fixture host map, no config installation or SSH execution',
+              'original_service_error_parity_qualified': False,
               'cases': [],
               'public_route_qualified': False, 'public_cancellation_qualified': False,
               'whole_runtime_replaced': False, 'old_stack_removal_qualified': False,
@@ -249,6 +265,27 @@ def main():
         oracle_outputs.write(answer)
         oracle_outputs.flush()
         return json.loads(answer)
+
+    def original_service_error(label, arguments, hosts):
+        packet = ENC({'enabled': True, 'hosts': hosts}) + b'\n' + ENC(arguments) + b'\n'
+        folder = area / 'service-original' / label
+        folder.mkdir(parents=True, mode=0o700)
+        (folder / 'stdin.jsonl').write_bytes(packet)
+        observed = subprocess.run([str(service_oracle_binary)], input=packet,
+                                  stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                                  env={'LC_ALL': 'C', 'PATH': ''}, timeout=15)
+        (folder / 'stdout.jsonl').write_bytes(observed.stdout)
+        (folder / 'stderr').write_bytes(observed.stderr)
+        assert observed.returncode == 0 and observed.stderr == b'', (label, observed.returncode, observed.stderr)
+        answer = json.loads(observed.stdout)
+        assert answer['transport_entered'] == 0 and answer['original_server_method_executed'] is True
+        expected = json.loads(answer['wire'])
+        assert expected['resultType'] == 'complete' and expected['isError'] is True
+        assert expected['content'] == [{'type': 'text', 'text': answer['error']}]
+        # The original SDK removes only complete's resultType for this
+        # ordinary protocol. Never normalize the observed native response.
+        expected.pop('resultType')
+        return answer, expected, PIN(folder / 'stdout.jsonl')
 
     def start(label, config, version='2025-06-18'):
         s = Public(area / label, binary, area, config)
@@ -358,15 +395,19 @@ def main():
         value, raw = call(session, {}, name='host_list')
         assert value['result']['isError'] is False
         passed('retained-host-list-still-executes')
-        # Retained native service text is a control for the relocated bitmap.
-        # Its existing unknown-host text differs from original Rust host lookup.
-        for label, host in [('retained-service-first-high-word', 'missing'),
-                            ('retained-service-long-host', '台😀' * 1000)]:
-            value, raw = call(session, {'host': host, 'services': ['example.service']}, name='service_status')
-            assert_business(value, 'unknown host; call host_list for configured names')
+        for label, host in [('service-first-high-word-original-error', 'missing'),
+                            ('service-long-host-original-error', '台😀' * 1000)]:
+            arguments = {'host': host, 'services': ['example.service']}
+            reference, expected, original_wire = original_service_error(
+                label, arguments, json.loads(config.read_bytes())['hosts'])
+            value, raw = call(session, arguments, name='service_status')
+            assert 'resultType' not in value['result']
+            assert value['result'] == expected, (value, reference)
+            assert value['result']['content'][0]['text'].encode() == reference['error'].encode()
             assert process_fds(session.process.pid) == baseline_fds
             passed(label, response={'bytes': len(raw), 'sha256': SHA(raw)},
-                   retained_native_control=True, original_service_error_parity_qualified=False)
+                   original_error_sha256=SHA(reference['error'].encode()),
+                   original_wire=original_wire, original_service_error_parity_qualified=True)
         catalog = json.loads(session.exchange(request('tools/list', ident=next_id) + b'\n')[0])
         next_id += 1
         names = [row['name'] for row in catalog['result']['tools']]
@@ -451,6 +492,7 @@ def main():
         assert all(PIN(runtime / name) == expected for name, expected in source_inputs.items())
         report.update(status='PASS', public_route_qualified=True, public_cancellation_qualified=True,
                       original_inventory_bytes_compared=True,
+                      original_service_error_parity_qualified=True,
                       growth_evidence='original 4096-byte initial capacities and observed full replies; source-constrained inference, no per-stage production trace',
                       public_sdk_and_all_other_routes_qualified=False)
     except BaseException:
@@ -470,12 +512,21 @@ def main():
         report['oracle_exit_code'] = oracle.returncode
         report['oracle_source_references_unchanged'] = all(
             PIN(runtime / name) == expected for name, expected in oracle_sources.items())
-        if not report['oracle_source_references_unchanged']:
+        report['service_error_oracle_source_references_unchanged'] = all(
+            PIN(runtime / name) == expected for name, expected in service_oracle_sources.items())
+        report['service_error_oracle_unchanged'] = (
+            PIN(service_oracle_path) == service_oracle_pin
+            and PIN(service_oracle_binary) == service_oracle_manifest['oracle_executable'])
+        oracle_unchanged = (report['oracle_source_references_unchanged']
+                            and report['service_error_oracle_source_references_unchanged']
+                            and report['service_error_oracle_unchanged'])
+        if not oracle_unchanged:
             report.update(status='FAIL', public_route_qualified=False,
                           public_cancellation_qualified=False,
+                          original_service_error_parity_qualified=False,
                           error='oracle source reference changed during public observation')
         save()
-        assert report['oracle_source_references_unchanged']
+        assert oracle_unchanged
         print(json.dumps({'status': report['status'], 'cases': len(report['cases']),
                           'public_route_qualified': report['public_route_qualified']}, sort_keys=True), flush=True)
 
