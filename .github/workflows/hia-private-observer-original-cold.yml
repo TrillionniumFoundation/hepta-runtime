@@ -1,0 +1,302 @@
+name: HIA original cold with private external observation
+
+on:
+  push:
+    branches: ['qualification/hia-private-observer-rejected-capture-cold-20261205-b97a4df5']
+    paths:
+      - '.github/workflows/hia-private-observer-original-cold.yml'
+      - 'tests/fixtures/hia_private_observer_original_cold.py'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: hia-private-observer-original-cold-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  PYTHONDONTWRITEBYTECODE: '1'
+  FROZEN_FRONTEND: '8b284fb584bf9c414b509a1511430e924aed9137'
+  FROZEN_DISTRIBUTION: '8b488d3330972ddd950abfa4eea0c8e38b08bbcd'
+
+jobs:
+  original-cold-observation:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - name: Checkout the actual independently reviewed Runtime candidate
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 2
+          persist-credentials: false
+
+      - name: Install the original qualification Python
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: '3.14'
+
+      - name: Create fresh evidence and bind the full independent reader
+        id: workspace
+        run: |
+          set -euo pipefail
+          umask 077
+          ROOT="$RUNNER_TEMP/hia-private-observer-original-cold"
+          mkdir -m 700 "$ROOT"
+          mkdir -m 700 "$ROOT/stage" "$ROOT/review" "$ROOT/tmp"
+          printf 'HIA_OBSERVER_ROOT=%s\nTMPDIR=%s\n' "$ROOT" "$ROOT/tmp" >> "$GITHUB_ENV"
+          python -I -B - <<'PY'
+          import hashlib, json, stat
+          from pathlib import Path
+          path = Path("tests/fixtures/hia_private_observer_original_cold.py")
+          stable = lambda value: (value.st_dev, value.st_ino, value.st_mode, value.st_nlink,
+                                  value.st_uid, value.st_gid, value.st_size, value.st_mtime_ns, value.st_ctime_ns)
+          before = path.lstat()
+          assert stat.S_ISREG(before.st_mode) and before.st_nlink == 1 and stat.S_IMODE(before.st_mode) == 0o644
+          raw = path.read_bytes()
+          assert len(raw) == 71919 and hashlib.sha256(raw).hexdigest() == "e68a461af07aa23ec4577fd0de26bcd61a8a5d49e17bb705daec7ddc4ea071db"
+          assert hashlib.sha1(b"blob " + str(len(raw)).encode() + b"\0" + raw).hexdigest() == "c3ae25356ffd5c0bfd60d1554173105a8f9d0a53"
+          assert stable(path.lstat()) == stable(before)
+          print(json.dumps({"complete_reader_bytes":len(raw),"complete_reader_sha256":hashlib.sha256(raw).hexdigest(),
+                            "native_executed":False,"privilege_setup":False},sort_keys=True))
+          PY
+
+      - name: Select the original actual source tuple without changing selectors
+        id: tuple
+        env:
+          ACTUAL_RUNTIME: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          python -I -B .github/scripts/hia_common_candidate.py select \
+            --runtime-source "$GITHUB_WORKSPACE" --expected-runtime-source "$ACTUAL_RUNTIME" \
+            --event push --source "" --distribution "" --github-env "$GITHUB_ENV" \
+            --output "$HIA_OBSERVER_ROOT/stage/source-tuple-admission.json"
+
+      - name: Checkout the unchanged original F
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: TrillionniumFoundation/Hepta
+          ref: '8b284fb584bf9c414b509a1511430e924aed9137'
+          path: hia-source
+          fetch-depth: 1
+          persist-credentials: false
+
+      - name: Checkout the unchanged real direct-child D
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: TrillionniumFoundation/Hepta
+          ref: '8b488d3330972ddd950abfa4eea0c8e38b08bbcd'
+          path: hia-bootstrap-distribution
+          fetch-depth: 2
+          persist-credentials: false
+
+      - name: Verify original selectors, complete source identities and new data-only controls
+        id: source
+        timeout-minutes: 5
+        env:
+          ACTUAL_RUNTIME: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          test "$HEPTA_SOURCE_SHA" = "$FROZEN_FRONTEND"
+          test "$HEPTA_BOOTSTRAP_DISTRIBUTION_SHA" = "$FROZEN_DISTRIBUTION"
+          python -I -B .github/scripts/hia_common_candidate.py verify \
+            --selection "$HIA_OBSERVER_ROOT/stage/source-tuple-admission.json" \
+            --runtime-source "$GITHUB_WORKSPACE" --hepta "$GITHUB_WORKSPACE/hia-source" \
+            --distribution-root "$GITHUB_WORKSPACE/hia-bootstrap-distribution" \
+            --output "$HIA_OBSERVER_ROOT/stage/source-tuple-checkouts.json"
+          python -I -B tests/fixtures/hia_private_observer_original_cold.py preflight \
+            --runtime "$GITHUB_WORKSPACE" --expected-runtime "$ACTUAL_RUNTIME" \
+            --hepta "$GITHUB_WORKSPACE/hia-source" --distribution "$GITHUB_WORKSPACE/hia-bootstrap-distribution" \
+            --evidence "$HIA_OBSERVER_ROOT" --output "$HIA_OBSERVER_ROOT/review/preflight.json" \
+            > "$HIA_OBSERVER_ROOT/stage/source-control.stdout" \
+            2> "$HIA_OBSERVER_ROOT/stage/source-control.stderr"
+
+      - name: Stage the complete original source and seven-root distribution
+        id: distribution
+        timeout-minutes: 5
+        run: |
+          set -euo pipefail
+          python -I -B tests/hia_native_bootstrap_distribution.py \
+            --hepta "$GITHUB_WORKSPACE/hia-source" \
+            --distribution "$GITHUB_WORKSPACE/hia-bootstrap-distribution" \
+            --expected-hepta-source "$FROZEN_FRONTEND" \
+            --expected-distribution "$FROZEN_DISTRIBUTION" \
+            --output "$HIA_OBSERVER_ROOT/bootstrap" \
+            --report "$HIA_OBSERVER_ROOT/stage/bootstrap-distribution.json" \
+            > "$HIA_OBSERVER_ROOT/stage/bootstrap-distribution.stdout" \
+            2> "$HIA_OBSERVER_ROOT/stage/bootstrap-distribution.stderr"
+
+      - name: Install only the external observation and capability utilities
+        id: prerequisites
+        run: |
+          set -euo pipefail
+          sudo -n apt-get update
+          sudo -n apt-get install -y strace libcap2-bin
+          /usr/bin/strace --version > "$HIA_OBSERVER_ROOT/stage/system-strace-version.stdout"
+          /usr/bin/dpkg-query -W -f='${Package}\t${Version}\n' strace libcap2-bin \
+            > "$HIA_OBSERVER_ROOT/stage/observation-packages.stdout"
+          python -I -B - <<'PY'
+          import os
+          from pathlib import Path
+          root = Path(os.environ["HIA_OBSERVER_ROOT"])
+          first = (root / "stage/system-strace-version.stdout").read_text().splitlines()[0]
+          assert first == "strace -- version 6.8", "this observation candidate requires the reviewed stock strace 6.8"
+          PY
+
+      - name: Prepare one complete pinned private tracer under the unchanged lease helper
+        id: trace_setup
+        run: |
+          set -euo pipefail
+          python -I -B tests/hia_native_execution_trace.py prepare-tracer \
+            --directory "$HIA_OBSERVER_ROOT/stage/native-trace-observer" \
+            > "$HIA_OBSERVER_ROOT/stage/private-tracer-setup.stdout" \
+            2> "$HIA_OBSERVER_ROOT/stage/private-tracer-setup.stderr"
+
+      - name: Reconstruct the original seven roots with required private external observation
+        id: prebuild
+        run: |
+          set -euo pipefail
+          python -I -B tests/hia_native_execution_trace.py \
+            --require-private-tracer \
+            --output "$HIA_OBSERVER_ROOT/stage/prebuild-execution" \
+            --source-commit "$FROZEN_FRONTEND" --stage prebuild \
+            --result "$HIA_OBSERVER_ROOT/toolchain/build.receipt" -- \
+            "$HIA_OBSERVER_ROOT/bootstrap/hia-cold-build" \
+            --source "$HIA_OBSERVER_ROOT/bootstrap/source" \
+            --bootstrap "$HIA_OBSERVER_ROOT/bootstrap/bootstrap" \
+            --output "$HIA_OBSERVER_ROOT/toolchain" \
+            > "$HIA_OBSERVER_ROOT/stage/prebuild.stdout" \
+            2> "$HIA_OBSERVER_ROOT/stage/prebuild.stderr"
+
+      - name: Run every original cold phase and fault under unchanged 180 plus 3 and observer360
+        id: cold
+        run: |
+          set -euo pipefail
+          python -I -B tests/hia_native_execution_trace.py \
+            --require-private-tracer \
+            --output "$HIA_OBSERVER_ROOT/stage/cold-execution" \
+            --source-commit "$FROZEN_FRONTEND" --stage cold \
+            --result "$HIA_OBSERVER_ROOT/cold/final-cold.json" -- \
+            "$HIA_OBSERVER_ROOT/toolchain/hia-cold" \
+            --source "$HIA_OBSERVER_ROOT/bootstrap/source" --output "$HIA_OBSERVER_ROOT/cold" \
+            --toolchain "$HIA_OBSERVER_ROOT/toolchain" \
+            --bundle "$HIA_OBSERVER_ROOT/toolchain/cold-bundle.hiadat" \
+            > "$HIA_OBSERVER_ROOT/stage/cold.stdout" \
+            2> "$HIA_OBSERVER_ROOT/stage/cold.stderr"
+
+      - name: Read all original reports, physical evidence and six actual fault PID associations
+        id: admit
+        timeout-minutes: 5
+        env:
+          ACTUAL_RUNTIME: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          python -I -B tests/fixtures/hia_private_observer_original_cold.py admit \
+            --runtime "$GITHUB_WORKSPACE" --expected-runtime "$ACTUAL_RUNTIME" \
+            --hepta "$GITHUB_WORKSPACE/hia-source" --distribution "$GITHUB_WORKSPACE/hia-bootstrap-distribution" \
+            --evidence "$HIA_OBSERVER_ROOT" --output "$HIA_OBSERVER_ROOT/review/admission.json" \
+            --github-output "$GITHUB_OUTPUT" \
+            > "$HIA_OBSERVER_ROOT/stage/admission.stdout" \
+            2> "$HIA_OBSERVER_ROOT/stage/admission.stderr"
+
+      - name: Always revoke the original private lease and retain any cleanup failure
+        id: revoke
+        if: ${{ always() && steps.trace_setup.outcome == 'success' }}
+        run: |
+          set -euo pipefail
+          python -I -B tests/hia_native_execution_trace.py revoke-tracer \
+            --directory "$HIA_OBSERVER_ROOT/stage/native-trace-observer" \
+            > "$HIA_OBSERVER_ROOT/stage/private-tracer-revoke.stdout" \
+            2> "$HIA_OBSERVER_ROOT/stage/private-tracer-revoke.stderr"
+
+      - name: Preserve actual private path state after every setup or cleanup outcome
+        id: private_state
+        if: ${{ always() && steps.workspace.outcome == 'success' }}
+        env:
+          ACTUAL_RUNTIME: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          python -I -B tests/fixtures/hia_private_observer_original_cold.py cleanup-state \
+            --runtime "$GITHUB_WORKSPACE" --expected-runtime "$ACTUAL_RUNTIME" \
+            --hepta "$GITHUB_WORKSPACE/hia-source" --distribution "$GITHUB_WORKSPACE/hia-bootstrap-distribution" \
+            --evidence "$HIA_OBSERVER_ROOT" --output "$HIA_OBSERVER_ROOT/review/private-path-state.json" \
+            > "$HIA_OBSERVER_ROOT/stage/private-path-state.stdout" \
+            2> "$HIA_OBSERVER_ROOT/stage/private-path-state.stderr"
+
+      - name: Independently read capability removal and terminal complete source/output identity
+        id: final
+        if: ${{ always() && steps.admit.outcome == 'success' && steps.revoke.outcome == 'success' && steps.private_state.outcome == 'success' }}
+        timeout-minutes: 5
+        env:
+          ACTUAL_RUNTIME: ${{ github.sha }}
+          ACTUAL_ADMISSION_SHA: ${{ steps.admit.outputs.admission_sha256 }}
+        run: |
+          set -euo pipefail
+          python -I -B tests/fixtures/hia_private_observer_original_cold.py finalize \
+            --runtime "$GITHUB_WORKSPACE" --expected-runtime "$ACTUAL_RUNTIME" \
+            --hepta "$GITHUB_WORKSPACE/hia-source" --distribution "$GITHUB_WORKSPACE/hia-bootstrap-distribution" \
+            --evidence "$HIA_OBSERVER_ROOT" --output "$HIA_OBSERVER_ROOT/review/final.json" \
+            --expected-admission-sha "$ACTUAL_ADMISSION_SHA" \
+            > "$HIA_OBSERVER_ROOT/stage/final.stdout" \
+            2> "$HIA_OBSERVER_ROOT/stage/final.stderr"
+
+      - name: Preserve all original stage outcomes without converting failures
+        if: ${{ always() && steps.workspace.outcome == 'success' }}
+        env:
+          ORIGINAL_STEPS: ${{ toJSON(steps) }}
+          ACTUAL_RUNTIME: ${{ github.sha }}
+          ACTUAL_RUN: ${{ github.run_id }}
+          ACTUAL_ATTEMPT: ${{ github.run_attempt }}
+        run: |
+          python -I -B - <<'PY'
+          import json, os
+          from pathlib import Path
+          row = {"schema":"hepta.runtime.private-observer-original-stage-outcomes.v1",
+                 "runtime":os.environ["ACTUAL_RUNTIME"],"run":os.environ["ACTUAL_RUN"],
+                 "attempt":os.environ["ACTUAL_ATTEMPT"],"original_steps":json.loads(os.environ["ORIGINAL_STEPS"]),
+                 "whole_runtime_replaced":False,"release_or_mcp_qualified":False,
+                 "old_6ed_trace_status":"HOLD","old_771e_observation_status":"HOLD",
+                 "new_source_tuple_qualification":True,"absolute_proof":False}
+          path = Path(os.environ["HIA_OBSERVER_ROOT"]) / "review/stage-outcomes.json"
+          with path.open("x") as stream:
+              json.dump(row, stream, sort_keys=True, indent=2)
+              stream.write("\n")
+          PY
+
+      - name: Retain bounded original external observations and complete selected phase journals
+        if: ${{ always() && steps.workspace.outcome == 'success' }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: hia-private-observer-review-${{ github.sha }}-${{ github.run_attempt }}
+          retention-days: 14
+          if-no-files-found: error
+          path: |
+            ${{ env.HIA_OBSERVER_ROOT }}/review/
+            ${{ env.HIA_OBSERVER_ROOT }}/stage/*.json
+            ${{ env.HIA_OBSERVER_ROOT }}/stage/*.stdout
+            ${{ env.HIA_OBSERVER_ROOT }}/stage/*.stderr
+            ${{ env.HIA_OBSERVER_ROOT }}/stage/prebuild-execution/
+            ${{ env.HIA_OBSERVER_ROOT }}/stage/cold-execution/
+            ${{ env.HIA_OBSERVER_ROOT }}/stage/native-trace-observer/lease.json
+            ${{ env.HIA_OBSERVER_ROOT }}/stage/native-trace-observer/cleanup.json
+            ${{ env.HIA_OBSERVER_ROOT }}/cold/final-cold.json
+            ${{ env.HIA_OBSERVER_ROOT }}/cold/master.receipt
+            ${{ env.HIA_OBSERVER_ROOT }}/cold/process-owner.receipt
+            ${{ env.HIA_OBSERVER_ROOT }}/cold/qualification/modified-cli/evidence.hiaqj
+            ${{ env.HIA_OBSERVER_ROOT }}/cold/qualification/original-cli/evidence.hiaqj
+            ${{ env.HIA_OBSERVER_ROOT }}/toolchain/build.receipt
+            ${{ env.HIA_OBSERVER_ROOT }}/toolchain/process-owner.receipt
+            ${{ env.HIA_OBSERVER_ROOT }}/toolchain/source.manifest.hiasxm
+            ${{ env.HIA_OBSERVER_ROOT }}/toolchain/toolchain.manifest.hiasxm
+
+      - name: Retain the complete original native source, products and raw evidence
+        if: ${{ always() && steps.workspace.outcome == 'success' }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: hia-private-observer-full-${{ github.sha }}-${{ github.run_attempt }}
+          retention-days: 7
+          if-no-files-found: error
+          path: |
+            ${{ env.HIA_OBSERVER_ROOT }}/
+            !${{ env.HIA_OBSERVER_ROOT }}/stage/native-trace-observer/strace
+            !${{ env.HIA_OBSERVER_ROOT }}/tmp/
