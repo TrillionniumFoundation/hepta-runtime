@@ -507,6 +507,13 @@ fn assemble_request(
 	})
 }
 
+fn proof_native_selection_sha256(profile: &HiaWorkerProfile) -> Result<String> {
+	Ok(sha256(&canonical(&json!({
+		"schema":"hepta.hia.agent.proof-native-selection.v1",
+		"native_helpers_sha256":profile.native_helpers_sha256
+	}))?))
+}
+
 fn validate_result_bindings(
 	tool: &str,
 	arguments: &Value,
@@ -561,10 +568,7 @@ fn validate_result_bindings(
 		}
 		// Bind the proof selection to the admitted bundle, including its absence.
 		// A valid digest string alone does not identify the configured checker.
-		let native_selection_sha256 = sha256(&canonical(&json!({
-			"schema":"hepta.hia.agent.proof-native-selection.v1",
-			"native_helpers_sha256":profile.native_helpers_sha256
-		}))?);
+		let native_selection_sha256 = proof_native_selection_sha256(profile)?;
 		for check in checks {
 			for (field, value) in subject {
 				if check["subject"][field] != *value {
@@ -612,10 +616,41 @@ fn validate_result_bindings(
 			bail!("HIA candidate result changed its selected base");
 		}
 	}
-	if matches!(tool, "hia_adopt" | "hia_rollback")
-		&& result["previous"] != arguments["expected_current"]
-	{
-		bail!("HIA version result changed its compare-and-swap predecessor");
+	if matches!(tool, "hia_adopt" | "hia_rollback") {
+		if result["previous"] != arguments["expected_current"] {
+			bail!("HIA version result changed its compare-and-swap predecessor");
+		}
+		// A matching predecessor alone cannot authenticate a transition: an
+		// old epoch would allow an ABA replay even with valid request pins.
+		let next_epoch = arguments["expected_current"]["epoch"]
+			.as_str()
+			.and_then(|epoch| epoch.parse::<u64>().ok())
+			.and_then(|epoch| epoch.checked_add(1))
+			.context("HIA completed version result cannot advance its u64 epoch")?
+			.to_string();
+		if result["current"]["epoch"].as_str() != Some(next_epoch.as_str()) {
+			bail!("HIA version result did not advance the expected epoch exactly once");
+		}
+		if tool == "hia_rollback"
+			&& result["current"]["generation"] != arguments["retained_generation"]
+		{
+			bail!("HIA rollback result changed its selected retained generation");
+		}
+		if tool == "hia_adopt" {
+			let previous = arguments["expected_current"]["generation"]
+				.as_str()
+				.context("HIA adoption predecessor omitted its generation")?
+				.parse::<u64>()?;
+			let current = result["current"]["generation"]
+				.as_str()
+				.context("HIA adoption result omitted its generation")?
+				.parse::<u64>()?;
+			// After rollback, retained versions can exceed the active version.
+			// The owner allocates above all of them, not necessarily previous+1.
+			if current <= previous {
+				bail!("HIA adoption result did not allocate a fresh generation");
+			}
+		}
 	}
 	if tool == "hia_adopt" && result["active_artifact"] != arguments["candidate_artifact"] {
 		bail!("HIA adoption result changed its selected native artifact");
@@ -682,6 +717,7 @@ async fn admit_report(prepared: &PreparedRequest, stdout: &[u8], exit_code: i32)
 		"worker_sha256": profile.worker_sha256,
 		"backend_sha256": profile.backend_sha256,
 		"native_helpers_sha256": profile.native_helpers_sha256,
+		"native_selection_sha256": proof_native_selection_sha256(profile)?,
 		"arguments": request.arguments,
 	});
 	let response = super::hia_wire_candidate::admit_terminal(&expected, stdout, exit_code).await?;
@@ -998,7 +1034,16 @@ pub(super) async fn execute(tool: &str, arguments: Value, workdir: &Path) -> Res
 	let original_operation = admit_operation(&prepared, &raw).await?;
 	#[cfg(not(target_os = "linux"))]
 	let original_operation = operation(&prepared, &raw)?;
-	match crate::native::observe_terminal_output(&prepared.params, MAX_WORKER_BYTES).await {
+	let expected_job_id = original_operation["job_id"]
+		.as_str()
+		.context("original HIA operation omitted its bound job ID")?;
+	match crate::native::observe_bound_terminal_output(
+		&prepared.params,
+		expected_job_id,
+		MAX_WORKER_BYTES,
+	)
+	.await
+	{
 		Ok(Some(output)) => {
 			if !output.matches_request(&prepared.params)?
 				|| output.job_id() != original_operation["job_id"]

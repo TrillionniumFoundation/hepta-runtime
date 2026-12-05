@@ -3701,15 +3701,43 @@ except Exception as exc:
             "timed_out": False,
         })
         raise SystemExit(125)
+    # A failed exec still owns two retained streams. Publish their exact
+    # counts and barriers before the terminal witness, just as for a child
+    # which ran; otherwise native observers cannot authenticate this failure.
+    diagnostic = (str(exc) + "\n").encode("utf-8", errors="replace")
+    log_errors = {"stdout": None, "stderr": None}
+    log_bytes = {"stdout": {"seen": 0, "stored": 0},
+                 "stderr": {"seen": len(diagnostic), "stored": 0}}
+    log_synced = {"stdout": False, "stderr": False}
+    try:
+        while log_bytes["stderr"]["stored"] < len(diagnostic):
+            stored = err.write(diagnostic[log_bytes["stderr"]["stored"]:])
+            if stored is None or stored <= 0:
+                raise OSError("launch diagnostic write made no progress")
+            log_bytes["stderr"]["stored"] += stored
+    except Exception as output_error:
+        log_errors["stderr"] = "write: " + str(output_error)
+    for label, sink in (("stdout", out), ("stderr", err)):
+        try:
+            sink.flush()
+            os.fsync(sink.fileno())
+            log_synced[label] = True
+        except Exception as sync_error:
+            log_errors[label] = log_errors[label] or "sync: " + str(sync_error)
+    output_complete = not any(log_errors.values())
     publish_terminal({
         "at_unix_ms": int(time.time() * 1000),
         "exit_code": 127,
         "launch_error": str(exc),
         "cancelled": False,
         "timed_out": False,
+        "log_truncated": {"stdout": False, "stderr": False},
+        "log_errors": log_errors,
+        "log_bytes": log_bytes,
+        "log_synced": log_synced,
+        "output_complete": output_complete,
+        "output_durable": output_complete and all(log_synced.values()),
     })
-    err.write((str(exc) + "\n").encode("utf-8", errors="replace"))
-    err.flush()
     raise SystemExit(127)
 finally:
     if cwd_owner is not None:

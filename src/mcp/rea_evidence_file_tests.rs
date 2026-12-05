@@ -30,13 +30,34 @@ fn runtime() -> tokio::runtime::Runtime {
 		.unwrap()
 }
 fn temporary() -> tempfile::TempDir {
-	// Socket qualification uses an owned short pathname within the actual
-	// AF_UNIX limit, independent of a CI runner's potentially long TMPDIR.
+	let directory = tempfile::Builder::new()
+		.prefix("rea-json-")
+		.tempdir()
+		.unwrap();
+	// The frozen socket case binds this actual pathname. Honor a configured
+	// temporary filesystem when its owned child fits the platform's AF_UNIX
+	// address; a long runner TMPDIR still uses the original short-path root.
+	if std::os::unix::net::SocketAddr::from_pathname(directory.path().join("socket.json")).is_ok() {
+		return directory;
+	}
+	drop(directory);
 	tempfile::Builder::new()
 		.prefix("rea-json-")
 		.tempdir_in("/tmp")
 		.unwrap()
 }
+
+pub(super) fn establish_distinct_initial_mtime(path: &Path) {
+	// These fixtures exercise an observed metadata change. A fast same-size
+	// write need not advance filesystem timestamps, so establish and verify a
+	// distinct starting mtime explicitly instead of waiting for a clock tick.
+	let file = std::fs::File::open(path).unwrap();
+	let initial = std::time::UNIX_EPOCH + std::time::Duration::from_secs(1_234_567_890);
+	assert_ne!(file.metadata().unwrap().modified().unwrap(), initial);
+	file.set_modified(initial).unwrap();
+	assert_eq!(file.metadata().unwrap().modified().unwrap(), initial);
+}
+
 fn reference() -> Value {
 	serde_json::from_str(include_str!(
 		"../../tests/fixtures/rea_evidence_file/reference-r2.json"
@@ -303,6 +324,7 @@ fn actual_descriptor_fences_reject_writes_growth_truncation_and_name_replacement
 		let owned = temporary();
 		let path = owned.path().join("source.json");
 		std::fs::write(&path, b"{\"original\":1}").unwrap();
+		establish_distinct_initial_mtime(&path);
 		let cancellation = CancellationToken::new();
 		let roots = vec![owned.path().to_owned()];
 		let (mut file, before) = open_confined(&path, &roots, &cancellation).unwrap();
@@ -316,10 +338,22 @@ fn actual_descriptor_fences_reject_writes_growth_truncation_and_name_replacement
 			}
 			_ => unreachable!(),
 		}
-		assert!(
-			rea_files::ensure_unchanged(&before, &file.metadata().unwrap()).is_err(),
-			"real metadata changed: {change}"
-		);
+		if change == "replace" {
+			use std::os::unix::fs::MetadataExt;
+			// Renaming the old inode need not change its descriptor metadata.
+			// This case exercises the separate named-source identity fence.
+			let named = std::fs::metadata(&path).unwrap();
+			assert_ne!(
+				(before.dev(), before.ino()),
+				(named.dev(), named.ino()),
+				"named source replaced"
+			);
+		} else {
+			assert!(
+				rea_files::ensure_unchanged(&before, &file.metadata().unwrap()).is_err(),
+				"real metadata changed: {change}"
+			);
+		}
 		let result = read_admitted(
 			&mut file,
 			&before,
