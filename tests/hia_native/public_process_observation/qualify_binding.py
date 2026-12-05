@@ -193,15 +193,22 @@ use std::path::PathBuf;
     (package / "src/main.rs").write_bytes(source)
     original_lock = (runtime / "Cargo.lock").read_text()
     lock = tomllib.loads(original_lock)
-    versions = {}
+    # Preserve the production dependency feature graph as well as its lock.
+    # In particular float_roundtrip/raw_value are not optional oracle choices.
+    declared = tomllib.loads((runtime / "Cargo.toml").read_text())["dependencies"]
+    dependencies = []
     for name in ("anyhow", "serde", "serde_json"):
-        versions[name], = (p["version"] for p in lock["package"] if p["name"] == name)
+        version, = (p["version"] for p in lock["package"] if p["name"] == name)
+        attrs = f'version = "={version}"'
+        spec = declared[name]
+        if isinstance(spec, dict):
+            attrs += ", features = " + json.dumps(spec.get("features", []))
+            if not spec.get("default-features", True):
+                attrs += ", default-features = false"
+        dependencies.append(f"{name} = {{ {attrs} }}")
     (package / "Cargo.toml").write_text(
         '[package]\nname = "original-process-observation-binding"\nversion = "0.0.0"\nedition = "2024"\n'
-        '[dependencies]\n'
-        f'anyhow = "={versions["anyhow"]}"\n'
-        f'serde = {{ version = "={versions["serde"]}", features = ["derive"] }}\n'
-        f'serde_json = "={versions["serde_json"]}"\n')
+        '[dependencies]\n' + "\n".join(dependencies) + "\n")
     (package / "Cargo.lock").write_text(original_lock)
     with (output / "oracle-build.log").open("xb") as log:
         subprocess.run(["cargo", "+1.95.0", "metadata", "--offline", "--format-version", "1"], cwd=package,
@@ -287,7 +294,7 @@ def frame(row, params, record):
     return b"PJBOQ001" + pack(len(params), len(record), len(config)) + params + record + config
 
 
-def compare(output, modules, original):
+def compare(output, modules, original, *, params_magic=b"PJPRQ001"):
     inputs = list(cases())
     batch = b"".join(encode(case) + b"\n" for case in inputs)
     (output / "oracle-input.jsonl").write_bytes(batch)
@@ -300,7 +307,7 @@ def compare(output, modules, original):
         reference = json.loads(reference_line)
         raw = encode(row["params"])
         status, typed, _ = modules["params"].invoke_raw(
-            b"PJPRQ001" + pack(len(raw), row["kind"]) + raw,
+            params_magic + pack(len(raw), row["kind"]) + raw,
             output_capacity=4096, workspace_capacity=128 << 10)
         assert status == 256 and word(typed, 8) == 0, row["case"]
         typed = typed[:256 + word(typed, 56) + word(typed, 64)]
