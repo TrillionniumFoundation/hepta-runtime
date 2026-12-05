@@ -54,8 +54,11 @@ HISTORICAL_ROOT_PINS = {
     "hia-independent-subprocess": {"bytes": 155730, "sha256": "85d1e1a6b05351a4bc35ec210b69fa86d32ea7f63dfb629c477d93af606ee99b"},
     "hia-cold-process-owner": {"bytes": 169691, "sha256": "c1afe45376530e8a59b40164b85ee54a129d158fccf33fc45d0f7f91818d49c6"},
 }
+# Current frontend construction uses the rolling nonalias SHA policy. The
+# separate nonrolling source can belong to F's authority without being an input
+# to these two derived products; accepting either name would hide that mismatch.
 FRONTEND_SOURCE_NAMES = {"examples/hia_bootstrap/" + name + ".hepta" for name in (
-    "cold_sha256_alias_packer", "cold_sha256_nonalias", "cold_sha256_stream",
+    "cold_sha256_alias_packer", "cold_sha256_nonalias_rolling", "cold_sha256_stream",
     "native_distribution_entry", "native_distribution_entry_bind", "native_distribution_entry_packer",
     "seed_backend_filter_packer", "seed_cold_endian_shift_backend", "seed_div_backend",
     "seed_word_backend", "selfhost", "source_build_packer", "subprocess_wheel", "subprocess_wheel_packer")}
