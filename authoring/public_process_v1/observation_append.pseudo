@@ -1,0 +1,54 @@
+# A separate internal frame carries the exact completed observation event.
+# Legacy actions still use their original admission and clock effect.
+def request_admitted(s:readbuf) -> u64:
+    if length(s)<64 or read64(s,0)!=FROZEN_REQUEST:
+        return append_admitted(s)
+    if read64(s,8)!=1 or read64(s,32)!=0 or read64(s,40)!=0 or read64(s,48)!=0 or read64(s,56)!=0:
+        return 0
+    root=read64(s,16)
+    line=read64(s,24)
+    if root==0 or root>length(s)-64 or line!=length(s)-64-root or line<4:
+        return 0
+    if byte(s,64)!=47 or utf8(s,64,root)==0:
+        return 0
+    i=0
+    while i<root:
+        if byte(s,64+i)==0:
+            return 0
+        i=i+1
+    at=64+root
+    end=length(s)-1
+    if byte(s,at)!=123 or byte(s,end-1)!=125 or byte(s,end)!=10 or utf8(s,at,line)==0:
+        return 0
+    while at<end:
+        if byte(s,at)<32:
+            return 0
+        at=at+1
+    return 1
+
+def open_prepared(w:mutbuf) -> u64:
+    copy_range(w,w,path_region(w,7),path_region(w,1),read64(w,80)+1)
+    put(w,624,read64(w,80))
+    return effect(w,10,2,path_region(w,7),read64(w,624),511,0,0)
+
+# Observation uses the original nonblocking lock verdict before checking
+# ownership or adjusting file mode. The pinned inode is restatted under lock.
+def locked_metadata(w:mutbuf) -> u64:
+    if io_error(w)!=0:
+        return fail(w,0,io_error(w))
+    put(w,560,read64(w,STAT))
+    put(w,568,read64(w,STAT+8))
+    put(w,576,read64(w,STAT+24)&4294967295)
+    put(w,584,read64(w,STAT+16))
+    put(w,592,read64(w,STAT+24)>>32)
+    return effect(w,22,6,0,0,0,0,0)
+
+def prepared_step(s:readbuf,o:mutbuf,w:mutbuf,phase:u64) -> u64:
+    if read64(s,0)==FROZEN_REQUEST:
+        if phase==75:
+            # Same lock held on the admitted descriptor; keep the pending
+            # publication handoff without another flock or a retry on EAGAIN.
+            return effect(w,81,25,0,0,0,0,0)
+        if phase==83 and io_error(w)==4:
+            return effect(w,83,3,0,0,STAT,256,read64(w,160))
+    return append_step(s,o,w,phase)

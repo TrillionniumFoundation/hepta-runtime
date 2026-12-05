@@ -95,6 +95,28 @@ more space, or `0xffffffff` on invalid private framing. No caller-supplied
 append diagnostics can enter the result. This leaf does not open a file,
 perform the append, own cancellation or authorize public activation.
 
+### Frozen-event append
+
+`HPOAQ001` is an internal request to the HIA audit continuation: version 1,
+configured state-root byte length, frozen JSONL byte length, four zero words,
+then the absolute state root and exact event line. The line must be produced
+by completion mode 1, not synthesized by transport. The continuation copies
+the frozen line before the first file effect, rather than taking a second
+clock reading after it gets the file lock. The original audit binding,
+one-line append, data sync, directory sync, namespace checks, suspension
+and cleanup remain in the retained HIA owner. In observation mode the first
+nonblocking lock attempt happens before any permission change. Contention
+returns a failed verdict without writing or retrying. Under the lock, the
+fixed active-intent marker (including a dangling symlink) blocks append.
+The original
+`HBAUQ001` admissions and clock path remain available.
+
+Only the final empty success frame permits `audit_recorded: true`. A wait
+is not a verdict. If the append fails after a write, the bytes may still be
+present; do not truncate, replay or report a successful audit. When the
+public caller disconnects, the eventual owner must continue the transferred
+append, rather than cancelling its suspended frame or submitting it again.
+
 ## Reproduction
 
 Run `author_observation_binding.py --runtime RUNTIME --hepta HEPTA --output OUT`
@@ -122,7 +144,16 @@ fresh F863 admission and run `qualify_completion.py`. It extracts the
 unchanged original Rust event and result functions with their locked
 serde_json features, using a fixed clock and explicit settled verdicts for
 deterministic byte comparison. This qualifies the codecs and retention
-decision only, not the real append or cancellation schedule.
+decision only. Reproduce the exact intent-guarded owner and pump with
+`authoring/jobs_audit_intent/author_outer.py`. Pass that output as
+`--audit-intent` to `author_observation_append.py` and build the canonical,
+SHA, namespace and errno images alongside the new owner with fresh F863
+admission. For `qualify_append.py`, assemble the exact intent-guarded pump
+with `scripts/jobs_audit_build_pump.py`. The fixture exercises real file ownership,
+locking and append barriers; the separately traced `--sync-failure` case
+requires first-`fdatasync` EIO injection. A fresh fixture context is not an
+installed controller restart. Neither test qualifies the public cancellation
+schedule or activates paired audit-intent/stream rollouts.
 
 These leaf qualifications do not establish installed configuration
 startup, trusted remote terminal/lifecycle projection, whole-service
