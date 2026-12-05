@@ -688,6 +688,15 @@ the owned descriptor table at offset 512 (20 rows of FD, extent, 64-byte pin),
 catalog at 512 KiB and optional terminal JSON at 15 MiB. A published workspace
 remains process-owned and is never reused for a second startup.
 
+The Linux LP64 carrier in `controller_startup_carrier.c` supplies those
+effects without a Python or Rust dispatcher. It bounds-checks workspace
+windows against guarded mappings, transfers descriptors only after a complete
+role reply, and closes untransferred descriptors if the machine/effect ABI
+breaks. Publication moves the mapping to the process; its caller retains it
+until there can be no readers. The private carrier proof uses the compiled
+HIA children and two real threads competing for the same process cell.
+It does not register a public tool or replace production startup.
+
 The `HCSRR001` reply carries error stage, ordinal, role-error detail, errno,
 or (on success) manifest version, supervisor protocol, flags, terminal byte
 count and executable count. Error stages 1–10 are environment conflict,
