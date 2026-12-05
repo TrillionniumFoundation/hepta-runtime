@@ -1,4 +1,4 @@
-name: HIA common candidate native integration
+name: HIA historical F914 R8d native-helper baseline
 
 on:
   push:
@@ -17,7 +17,8 @@ permissions:
   contents: read
 
 env:
-  # The proof selection producer must match the admitted Runtime binding.
+  # Frozen historical pair only; this job never qualifies the triggering Runtime candidate.
+  RUNTIME_BASELINE_SHA: '8d022609af0639757fbc181db44ae14fdff642cf'
   HEPTA_SOURCE_SHA: '914bba13ff5a34ce9e0f8c9a34321254bfa4fb1d'
   CARGO_INCREMENTAL: '0'
   CARGO_PROFILE_DEV_DEBUG: '0'
@@ -26,15 +27,15 @@ env:
 
 jobs:
   common-native:
-    name: Fixed candidate cold, language, MCP and native lease integration
+    name: Historical F914 R8d only - original cold, language, MCP and lease
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     steps:
-      - name: Checkout exact Runtime candidate
+      - name: Checkout frozen R8d historical baseline
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          ref: ${{ env.RUNTIME_BASELINE_SHA }}
 
       - name: Checkout the frozen Hepta candidate
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -46,7 +47,7 @@ jobs:
 
       - name: Preserve candidate source identities
         env:
-          RUNTIME_SOURCE_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+          RUNTIME_SOURCE_SHA: ${{ env.RUNTIME_BASELINE_SHA }}
         run: |
           set -euo pipefail
           mkdir -p "$RUNNER_TEMP/hia-common-stage"
@@ -95,7 +96,7 @@ jobs:
           rustc --version > "$RUNNER_TEMP/hia-common-stage/rustc.txt"
           cargo --version > "$RUNNER_TEMP/hia-common-stage/cargo.txt"
 
-      - name: Build the exact Runtime candidate
+      - name: Build the frozen R8d historical baseline
         id: build
         run: |
           set -euo pipefail
@@ -122,7 +123,7 @@ jobs:
         id: integration
         if: ${{ !cancelled() && steps.build.outcome == 'success' && steps.dependencies.outcome == 'success' && steps.source_controls.outcome == 'success' }}
         env:
-          RUNTIME_SOURCE_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+          RUNTIME_SOURCE_SHA: ${{ env.RUNTIME_BASELINE_SHA }}
         run: |
           set -euo pipefail
           python -I -B tests/hia_native_helper_mcp_integration.py \
@@ -138,7 +139,7 @@ jobs:
       - name: Preserve original stage outcomes
         if: always()
         env:
-          RUNTIME_SOURCE_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+          RUNTIME_SOURCE_SHA: ${{ env.RUNTIME_BASELINE_SHA }}
           BUILD_OUTCOME: ${{ steps.build.outcome }}
           COLD_OUTCOME: ${{ steps.cold.outcome }}
           LANGUAGE_OUTCOME: ${{ steps.language.outcome }}
@@ -162,11 +163,35 @@ jobs:
           (path / "stage-outcomes.json").write_text(json.dumps(report, indent=2, sort_keys=True) + "\n")
           PY
 
+      - name: Mark the original results as historical-pair evidence only
+        if: always()
+        env:
+          TRIGGERING_RUNTIME_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          python -I -B - <<'PY_BASELINE'
+          import json, os
+          from pathlib import Path
+          scope = {'schema': 'hepta.runtime.hia-historical-pair-scope.v1',
+                   'runtime_baseline': os.environ['RUNTIME_BASELINE_SHA'],
+                   'hepta_baseline': os.environ['HEPTA_SOURCE_SHA'],
+                   'triggering_runtime': os.environ['TRIGGERING_RUNTIME_SHA'],
+                   'current_runtime_qualified': False,
+                   'current_catalog_compatibility_qualified': False,
+                   'original_lifecycle_workload_preserved': True}
+          root = Path(os.environ['RUNNER_TEMP']) / 'hia-common-stage'
+          root.mkdir(exist_ok=True)
+          (root / 'historical-pair-scope.json').write_text(json.dumps(scope, indent=2) + '\n')
+          with open(os.environ['GITHUB_STEP_SUMMARY'], 'a') as stream:
+              stream.write('## Historical F914 / R8d baseline only\n\n'
+                           'This job runs the preserved original workload on the fixed old pair. '
+                           'Its result does not qualify the triggering Runtime commit or the current catalog.\n')
+          PY_BASELINE
+
       - name: Retain raw qualification reports, source exports and MCP records
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
-          name: hia-common-native-${{ github.sha }}-${{ github.run_attempt }}
+          name: hia-historical-f914-r8d-${{ github.run_id }}-${{ github.run_attempt }}
           path: |
             ${{ runner.temp }}/hia-common-stage/
             ${{ runner.temp }}/hia-common-cold.json

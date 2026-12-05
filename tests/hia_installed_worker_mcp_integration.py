@@ -28,6 +28,7 @@ import re
 import select
 import socket
 import stat
+import struct
 import subprocess
 import sys
 import time
@@ -60,7 +61,37 @@ def _shared_helpers():
     return module
 
 
+def _native_input_helpers():
+    """Load the reviewed complete-source reader from captured bytes, without pyc lookup."""
+    path = Path(__file__).with_name("hia_installed_native_inputs.py")
+    fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
+    try:
+        before = os.fstat(fd)
+        if not stat.S_ISREG(before.st_mode) or not 0 < before.st_size <= 512 * 1024:
+            raise RuntimeError("native input reader must be an ordinary bounded source file")
+        with os.fdopen(fd, "rb", closefd=False) as stream:
+            raw = stream.read(512 * 1024 + 1)
+        after = os.fstat(fd)
+        named = os.stat(path, follow_symlinks=False)
+        fields = ("st_dev", "st_ino", "st_mode", "st_size", "st_mtime_ns", "st_ctime_ns")
+        if len(raw) != before.st_size or any(
+                getattr(before, field) != getattr(after, field)
+                or getattr(before, field) != getattr(named, field) for field in fields):
+            raise RuntimeError("native input reader changed during captured read")
+    finally:
+        os.close(fd)
+    if sha256(raw).hexdigest() != "83a4d6ddcb0e93e40f9473fb6e3d8cdd476b1b927cf979e53a86ab6f40f1e709":
+        raise RuntimeError("native input reader differs from the reviewed source")
+    module = types.ModuleType("hia_installed_worker_native_inputs")
+    module.__file__ = str(path)
+    exec(compile(raw, str(path), "exec"), module.__dict__)
+    if module.read_regular(path, 512 * 1024) != raw:
+        raise RuntimeError("native input reader changed after source loading")
+    return module
+
+
 _shared = _shared_helpers()
+_native_inputs = _native_input_helpers()
 encoded = _shared.encoded
 require = _shared.require
 digest = _shared.digest
@@ -69,8 +100,6 @@ record = _shared.record
 clean_environment = _shared.clean_environment
 source_import_inventory = _shared.source_import_inventory
 prepare_source_imports = _shared.prepare_source_imports
-source_identity = _shared.source_identity
-admit_cold_compiler = _shared.admit_cold_compiler
 consumer_main = _shared.consumer_main
 Consumer = _shared.Consumer
 DisposableSSH = _shared.DisposableSSH
@@ -78,6 +107,157 @@ generic_call = _shared.generic_call
 retain_failed_worker_output = _shared.retain_failed_worker_output
 job_ids = _shared.job_ids
 invocation_matches = _shared.invocation_matches
+
+
+def source_identity(root, expected):
+    """Keep the original checks and bind every tracked byte and actual Git mode.
+
+    Both entry and terminal callers execute a fresh capture. The compact digest
+    summarizes observed physical files; it is not an execution-memory attestation.
+    """
+    baseline = _shared.source_identity(root, expected)
+    captured = _native_inputs.capture_committed_source(root, expected)
+    require(captured["head"] == baseline["commit"] and captured["tree"] == baseline["tree"],
+            "complete physical source differs from its selected commit or tree")
+    return {**baseline, "physical_source": {
+        "files": captured["file_count"], "bytes": captured["total_bytes"],
+        "manifest_sha256": sha256(encoded(captured["files"])).hexdigest(),
+        "mode_contract": "exact_regular_100644_or_100755"}}
+
+
+def bind_native_source_tree(hepta, sources, expected_source, read_regular):
+    """Bind the admitted source bytes to the selected immutable Git tree.
+
+    Git status alone trusts assume-unchanged and skip-worktree. The native
+    cold reader supplies its complete source closure, including the support
+    contract; compare every actual file with that closure and its Git blob.
+    """
+    require(type(sources) is dict and bool(sources),
+            "native cold admission omitted its complete source closure")
+    actual_blobs = {}
+    for name, expected in sources.items():
+        require(type(name) is str and re.fullmatch(r"[A-Za-z0-9_./-]+", name) is not None
+                and not name.startswith("/")
+                and all(part not in {"", ".", ".."} for part in name.split("/"))
+                and type(expected) is str and re.fullmatch(r"[0-9a-f]{64}", expected) is not None,
+                "native cold admission contains an invalid source identity")
+        raw = read_regular(hepta / name, 64 * 1024 * 1024, allow_empty=True)
+        require(sha256(raw).hexdigest() == expected,
+                "actual native cold source differs from its admitted bytes: " + name)
+        actual_blobs[name] = sha1(b"blob " + str(len(raw)).encode("ascii") + b"\0" + raw).hexdigest()
+    tree = subprocess.check_output(
+        ["git", "--no-replace-objects", "-C", str(hepta), "ls-tree", "-r", "-z",
+         expected_source, "--", *sorted(sources)],
+        env=dict(os.environ, GIT_NO_LAZY_FETCH="1", GIT_OPTIONAL_LOCKS="0"), timeout=30)
+    expected_blobs = {}
+    for entry in tree.split(b"\0"):
+        if entry:
+            metadata, name = entry.split(b"\t", 1)
+            mode, kind, blob = metadata.split(b" ")
+            require(mode in {b"100644", b"100755"} and kind == b"blob",
+                    "native cold source closure must contain tracked ordinary files")
+            expected_blobs[name.decode("ascii")] = blob.decode("ascii")
+    require(actual_blobs == expected_blobs,
+            "actual native cold source closure differs from the selected Git commit")
+    return sha256(encoded(sources)).hexdigest()
+
+
+def admit_installed_cold_compiler(hepta, cold_report, expected_source):
+    """Use the selected Hepta native-v2 gate, retaining its actual physical inputs.
+
+    The location index grants no qualification. Its three actual generation
+    files are admitted by read_cold_build_inputs and the complete unchanged
+    native report gate. This client adds an immutable Git-source binding; it
+    neither synthesizes a hosted report nor bypasses a missing native input.
+    """
+    from tools.hia_cold_compiler import _regular, read_cold_build_inputs
+    from tools.hia_release_contract import ROOT as selected_root
+    require(hepta.is_absolute() and selected_root.resolve(strict=True) == hepta
+            and type(expected_source) is str
+            and re.fullmatch(r"[0-9a-f]{40}", expected_source) is not None,
+            "native cold reader does not belong to the selected Hepta source")
+    admitted = read_cold_build_inputs(cold_report)
+    require(admitted.native and admitted.source_head == expected_source,
+            "installed Worker requires native-v2 cold inputs from the selected commit")
+    closure_sha = bind_native_source_tree(hepta, admitted.sources, expected_source, _regular)
+    admitted.unchanged()
+    binding = {"domain": "native-v2", "source_head": expected_source,
+        "source_closure_sha256": closure_sha,
+        "source_files": len(admitted.sources),
+        "cold_report_sha256": sha256(admitted.report_bytes).hexdigest(),
+        "location_index_sha256": sha256(admitted.location_bytes).hexdigest(),
+        "compiler_sha256": sha256(admitted.compiler_bytes).hexdigest(),
+        "compiler_bytes": len(admitted.compiler_bytes),
+        "compiler_path": str(admitted.compiler),
+        "generation_paths": [str(path) for path, _ in admitted.generations],
+        "qualification_granted_by_client": False}
+    return admitted, binding
+
+
+def inspect_installed_role_capsule(installation):
+    """Read every current full-Worker role from the actual installed capsule.
+
+    The builder and native authority issue the capsule. This independent
+    readback binds each current inventory ordinal to the exact installed file;
+    enumerating source role names alone is not installation evidence.
+    """
+    from tools.hia_cold_compiler import _regular
+    from tools.hia_native_cold_admission import read_json
+    from tools.generate_hia_read_capsule import MAX_ROLE_BYTES
+    from tools.generate_hia_readonly_worker_capsule import CAPSULE_MAX, NATIVE_MANIFEST
+    from tools.generate_hia_worker_evaluate_launcher import inventory
+
+    descriptor_path = installation / "evaluate-full-worker.json"
+    descriptor_raw = _regular(descriptor_path, 65536)
+    descriptor = read_json(descriptor_raw)
+    require(type(descriptor) is dict and set(descriptor) == {
+        "schema", "launcher", "launcher_sha256", "release", "capsule", "capsule_sha256"}
+        and descriptor["schema"] == "hepta.hia.evaluate-full-worker.v1",
+        "installed full-Worker descriptor has an unexpected shape")
+    selected = {}
+    for name in ("release", "launcher", "capsule"):
+        relative = descriptor[name]
+        require(type(relative) is str and re.fullmatch(r"[A-Za-z0-9_./-]+", relative) is not None
+                and not relative.startswith("/")
+                and all(part not in {"", ".", ".."} for part in relative.split("/")),
+                "installed full-Worker descriptor contains an invalid path")
+        selected[name] = installation / relative
+    require(selected["launcher"] == selected["release"] / "hia-agent-evaluate-full-launcher"
+            and selected["capsule"] == installation / "evaluate-full-worker-capsule.bin",
+            "installed full-Worker descriptor selects a different role or capsule")
+    launcher_raw = _regular(selected["launcher"], MAX_ROLE_BYTES)
+    capsule = _regular(selected["capsule"], CAPSULE_MAX)
+    require(sha256(launcher_raw).hexdigest() == descriptor["launcher_sha256"]
+            and sha256(capsule).hexdigest() == descriptor["capsule_sha256"],
+            "installed full-Worker launcher or capsule differs from its descriptor")
+    names = inventory()
+    require(type(names) is tuple and bool(names) and len(names) == len(set(names))
+            and all(type(name) is str and re.fullmatch(r"[A-Za-z0-9_.-]+", name) is not None
+                    and name not in {".", ".."} for name in names),
+            "current full-Worker inventory contains missing, duplicate or invalid roles")
+    require(len(capsule) >= 56, "installed full-Worker capsule header is truncated")
+    magic, version, count, dossier, config, documents, artifact = struct.unpack_from("<8s6Q", capsule)
+    require(magic == NATIVE_MANIFEST == b"HIANCP01" and version == 1
+            and count == len(names)
+            and len(capsule) == 56 + 48 * count + dossier + config + documents + artifact,
+            "installed full-Worker capsule omits or adds roles or trailing sections")
+    rows = []
+    for number, name in enumerate(names, 1):
+        ordinal, size, expected = struct.unpack_from("<2Q32s", capsule, 56 + 48 * (number - 1))
+        actual = _regular(selected["release"] / name, MAX_ROLE_BYTES)
+        require(ordinal == number and len(actual) == size and sha256(actual).digest() == expected,
+                "installed full-Worker role differs from its capsule: " + name)
+        rows.append({"ordinal": number, "name": name, "bytes": size, "sha256": expected.hex()})
+    for row in rows:
+        actual = _regular(selected["release"] / row["name"], MAX_ROLE_BYTES)
+        require(len(actual) == row["bytes"] and sha256(actual).hexdigest() == row["sha256"],
+                "installed full-Worker role changed during readback: " + row["name"])
+    require(_regular(descriptor_path, 65536) == descriptor_raw
+            and _regular(selected["capsule"], CAPSULE_MAX) == capsule,
+            "installed full-Worker descriptor or capsule changed during role readback")
+    return {"descriptor_sha256": sha256(descriptor_raw).hexdigest(),
+            "launcher_sha256": sha256(launcher_raw).hexdigest(),
+            "capsule_sha256": sha256(capsule).hexdigest(), "role_count": count, "roles": rows}
 
 
 def word_assembly(load_order, store_order, *, schema="hepta.hia.program.v9"):
@@ -253,8 +433,9 @@ def main(argv=None):
         report["python_source_imports"] = prepare_source_imports(
             [hepta, runtime_source], private / "qualification-import-cache")
         sys.path.insert(0, str(hepta))
-        compiler, cold_bytes, report["cold_source_binding"] = admit_cold_compiler(
-            hepta, args.cold_report)
+        cold_inputs, report["cold_source_binding"] = admit_installed_cold_compiler(
+            hepta, args.cold_report, args.expected_hepta_source)
+        compiler, cold_bytes = cold_inputs.compiler, cold_inputs.report_bytes
         from tools.build_hia_worker_release import build
         from tools.bind_hia_installed_worker_provider import bind as bind_provider
         from tools.hia_agent_native_qualification import ToolClient, Session, scripted_loop, campaign_binding
@@ -272,6 +453,8 @@ def main(argv=None):
                 "installed Worker lacks the full native evaluation capsule descriptor")
         require(bundle == installation / "worker.json" and digest(bundle) == bundle_sha,
                 "the full installed profile is not the builder's actual selected bundle")
+        report["installed_role_capsule"] = inspect_installed_role_capsule(installation)
+        report["checks"]["complete_current_worker_roles_match_installed_capsule"] = True
         installation_details = {"entry": str(entry), "entry_sha256": digest(entry),
             "profile": str(bundle), "profile_sha256": bundle_sha,
             "descriptor_sha256": digest(installation / "evaluate-full-worker.json"),
@@ -502,6 +685,16 @@ def main(argv=None):
                 and digest(package) == args.expected_package_sha256,
                 "installed entry, selected bundle or source package changed during qualification")
         report["checks"]["installed_entry_bundle_and_package_preserved"] = True
+        report["installed_role_capsule_after"] = inspect_installed_role_capsule(installation)
+        require(report["installed_role_capsule_after"] == report["installed_role_capsule"],
+                "complete installed Worker role inventory changed during qualification")
+        report["checks"]["complete_installed_worker_roles_preserved"] = True
+        cold_inputs.unchanged()
+        _, report["cold_source_binding_after"] = admit_installed_cold_compiler(
+            hepta, args.cold_report, args.expected_hepta_source)
+        require(report["cold_source_binding_after"] == report["cold_source_binding"],
+                "native cold generations or source binding changed during qualification")
+        report["checks"]["native_cold_inputs_and_source_preserved"] = True
         report["scope"]["observed_native_worker_tool_lifecycle"] = True
         report["status"] = "PASS"
     except BaseException as exc:
