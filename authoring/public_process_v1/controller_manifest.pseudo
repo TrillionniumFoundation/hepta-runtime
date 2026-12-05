@@ -1,0 +1,142 @@
+def entry(s:readbuf,o:mutbuf,w:mutbuf) -> u32:
+    if length(s)<8:
+        return INVALID
+    magic=load(s,0)
+    if magic==TYPED_REQUEST:
+        if length(s)<40 or length(s)>16424 or load(s,8)!=2 or load(s,16)!=111 or load(s,24)!=0:
+            return INVALID
+        return retained_entry(s,o,w)
+    if magic!=PLAN_REQUEST or length(s)<136 or load(s,8)!=ARENA or load(s,16)!=length(s)-8 or load(s,32)!=111:
+        return INVALID
+    if length(o)<48:
+        return SHORT
+    root=load(s,24)+8
+    if valid_node(s,root)==0 or load(s,root)!=111 or load(s,root+24)!=2:
+        return INVALID
+    schema=load(s,root+16)+8
+    if valid_node(s,schema)==0 or load(s,schema)!=1:
+        return INVALID
+    files=load(s,schema+8)+8
+    if valid_node(s,files)==0 or load(s,files)!=304 or load(s,files+8)!=0:
+        return INVALID
+    version=schema_version(s,schema)
+    if version==0:
+        return header(o,1,0,0,0,0)
+    flags=choose(version>=3,1,0)+choose(version>=5,2,0)+choose(version>=6,4,0)+choose(version==26,8,0)
+    protocol=choose(version>=6,version,0)
+    count=11+choose(version>=2,1,0)+choose(version>=4,1,0)+choose(version>=25,1,0)+choose(version==26,5,0)
+    if load(s,files+24)!=count:
+        return header(o,2,version,protocol,flags,0)
+    if length(o)<48+24*count:
+        return SHORT
+    return roles(s,o,w,files,version,protocol,flags,count)
+
+def valid_node(s:readbuf,node:u64) -> u64:
+    return choose(node>=136 and node<=length(s)-64,1,0)
+
+def schema_version(s:readbuf,node:u64) -> u64:
+    start=load(s,node+32)+8
+    n=load(s,node+40)
+    if (n!=27 and n!=28) or start>length(s) or n>length(s)-start:
+        return 0
+    if equal_word(s,start,8,SCHEMA_PREFIX_A)==0 or equal_word(s,start+8,8,SCHEMA_PREFIX_B)==0:
+        return 0
+    if equal_word(s,start+16,8,SCHEMA_PREFIX_C)==0 or equal_word(s,start+24,2,SCHEMA_PREFIX_D)==0:
+        return 0
+    first=byte(s,start+26)
+    if first<49 or first>57:
+        return 0
+    if n==27:
+        return first-48
+    last=byte(s,start+27)
+    if last<48 or last>57:
+        return 0
+    version=(first-48)*10+last-48
+    return choose(version<=26,version,0)
+
+def roles(s:readbuf,o:mutbuf,w:mutbuf,files:u64,version:u64,protocol:u64,flags:u64,count:u64) -> u32:
+    if length(w)<1024:
+        return SHORT
+    role_table(w)
+    index=1
+    selected=0
+    while index<20:
+        if present(version,index)==1:
+            row=role_row(s,w,files,index,count)
+            at=48+24*selected
+            put(o,at,index)
+            if row==0:
+                put(o,at+8,0)
+                put(o,at+16,0)
+            else:
+                pin=load(s,row+32)
+                size=load(s,row+40)
+                if pin>length(s)-8 or size>length(s)-8-pin:
+                    return INVALID
+                put(o,at+8,pin)
+                put(o,at+16,size)
+            selected=selected+1
+        index=index+1
+    return header(o,0,version,protocol,flags,count)
+
+def present(version:u64,index:u64) -> u64:
+    if index<=11:
+        return 1
+    if index==12:
+        return choose(version>=2,1,0)
+    if index==13:
+        return choose(version>=4,1,0)
+    if index==14:
+        return choose(version>=25,1,0)
+    return choose(version==26,1,0)
+
+def role_row(s:readbuf,w:mutbuf,files:u64,index:u64,count:u64) -> u64:
+    name=48*index
+    size=get(w,name)
+    at=load(s,files+16)+8
+    i=0
+    while i<count:
+        if valid_node(s,at)==0 or load(s,at)!=1:
+            return 0
+        start=load(s,at+48)+8
+        if load(s,at+56)==size and equal_role(s,w,start,name,size)==1:
+            return at
+        at=load(s,at+8)+8
+        i=i+1
+    return 0
+
+def equal_role(s:readbuf,w:mutbuf,start:u64,name:u64,size:u64) -> u64:
+    if start>length(s) or size>length(s)-start:
+        return 0
+    n=0
+    while n<size:
+        expect=get(w,name+8+(n&ALIGN))>>((n&7)*8)
+        if byte(s,start+n)!=expect&255:
+            return 0
+        n=n+1
+    return 1
+
+def equal_word(s:readbuf,start:u64,size:u64,expected:u64) -> u64:
+    if start>length(s) or size>length(s)-start:
+        return 0
+    n=0
+    while n<size:
+        if byte(s,start+n)!=(expected>>(n*8))&255:
+            return 0
+        n=n+1
+    return 1
+
+def byte(s:readbuf,at:u64) -> u64:
+    start=at&ALIGN
+    if start>length(s)-8:
+        start=length(s)-8
+    return (load(s,start)>>((at-start)*8))&255
+
+def header(o:mutbuf,status:u64,version:u64,protocol:u64,flags:u64,count:u64) -> u32:
+    put(o,0,PLAN_REPLY)
+    put(o,8,status)
+    put(o,16,version)
+    put(o,24,protocol)
+    put(o,32,flags)
+    put(o,40,count)
+    return 48+24*count

@@ -1,0 +1,289 @@
+# This owner decides only the local reference and the remote observation plan.
+# A trusted coordinator supplies the existing typed params, projected record,
+# and stored-name configuration lookup, in that order. It owns all I/O.
+def entry(s:readbuf,o:mutbuf,w:mutbuf) -> u32:
+    if length(s)<32 or load(s,0)!=REQUEST:
+        return INVALID
+    params=load(s,8)
+    record=load(s,16)
+    profile=load(s,24)
+    if params<256 or params>length(s)-32 or record>length(s)-32-params:
+        return INVALID
+    if profile!=length(s)-32-params-record:
+        return INVALID
+    kind=load(s,48)
+    host_size=load(s,88)
+    job_size=load(s,96)
+    if typed_params(s,params,kind,host_size,job_size)==0:
+        return INVALID
+    if length(o)<64:
+        return SHORT
+    if length(w)<192:
+        return SHORT
+    put(w,0,kind)
+    put(w,8,288)
+    put(w,16,host_size)
+    put(w,24,288+host_size)
+    put(w,32,job_size)
+    if valid_name(s,w)==0:
+        return diagnostic(s,o,w,1)
+    if record==0:
+        if profile!=0:
+            return INVALID
+        return filename(s,o,w)
+    at=32+params
+    if record<512 or load(s,at)!=RECORD or load(s,at+8)!=0 or load(s,at+16)!=1:
+        return INVALID
+    if load(s,at+56)!=record-512 or record_spans(s,w,at,record)==0:
+        return INVALID
+    if same(s,get(w,24),get(w,32),get(w,64),get(w,72))==0:
+        return INVALID
+    put(w,40,load(s,at+40))
+    put(w,48,load(s,at+48))
+    put(w,56,choose((load(s,at+24)&32768)!=0,1,0))
+    if get(w,40)>1 or get(w,48)>1 or (get(w,56)==0 and get(w,152)!=0):
+        return INVALID
+    if profile==0:
+        return publish_span(s,o,2,get(w,80),get(w,88))
+    return decide(s,o,w,at+record,profile)
+
+def typed_params(s:readbuf,params:u64,kind:u64,host:u64,job:u64) -> u64:
+    magic=load(s,32)
+    if magic!=PARAMS and magic!=OBSERVATION_PARAMS:
+        return 0
+    if load(s,40)!=0 or load(s,56)!=1 or load(s,104)!=0 or load(s,112)!=0:
+        return 0
+    if kind<1 or kind>2 or host>params-256 or job!=params-256-host:
+        return 0
+    limit=load(s,80)
+    if limit>16384 or (kind==2 and (load(s,64)!=0 or load(s,72)!=0 or limit!=16384)):
+        return 0
+    reserved=120
+    if magic==OBSERVATION_PARAMS:
+        present=load(s,120)
+        caller=load(s,128)
+        if present>1 or (kind==2 and present!=0):
+            return 0
+        if present==0 and (caller!=0 or limit!=16384):
+            return 0
+        if present==1 and limit!=choose(caller>16384,16384,caller):
+            return 0
+        reserved=136
+    while reserved<288:
+        if load(s,reserved)!=0:
+            return 0
+        reserved=reserved+8
+    return 1
+
+def valid_name(s:readbuf,w:mutbuf) -> u64:
+    size=get(w,32)
+    if size==0 or size>128:
+        return 0
+    i=0
+    while i<size:
+        b=byte(s,get(w,24)+i)
+        valid=(b>=48 and b<=57) or (b>=65 and b<=90) or (b>=97 and b<=122) or b==46 or b==95 or b==45 or b==64
+        if valid==False:
+            return 0
+        i=i+1
+    return 1
+
+def filename(s:readbuf,o:mutbuf,w:mutbuf) -> u32:
+    size=get(w,32)
+    if length(o)<64+size+5:
+        return header(o,2,0,size+5,0,0)
+    header(o,0,1,size+5,0,0)
+    copy_range(o,s,64,get(w,24),size)
+    put_literal(o,64+size,16)
+    return 64
+
+def record_spans(s:readbuf,w:mutbuf,at:u64,size:u64) -> u64:
+    i=0
+    while i<6:
+        field=choose(i<5,i+3,15)
+        begin=load(s,at+96+(field-1)*16)
+        count=load(s,at+104+(field-1)*16)
+        if begin<512 or begin>size or count>size-begin:
+            return 0
+        put(w,64+16*i,at+begin)
+        put(w,72+16*i,count)
+        i=i+1
+    return 1
+
+def decide(s:readbuf,o:mutbuf,w:mutbuf,at:u64,size:u64) -> u32:
+    if size<64 or load(s,at)!=PROFILE:
+        return INVALID
+    mode=load(s,at+8)
+    native=load(s,at+16)
+    pooled=load(s,at+24)
+    name=load(s,at+32)
+    target=load(s,at+40)
+    root=load(s,at+48)
+    found=load(s,at+56)
+    if mode>1 or native>1 or pooled>1 or found>1 or name>size-64:
+        return INVALID
+    if target>size-64-name or root!=size-64-name-target:
+        return INVALID
+    start=at+64
+    if same(s,start,name,get(w,80),get(w,88))==0:
+        return INVALID
+    if found==0:
+        if mode!=0 or native!=0 or target!=0 or root!=0:
+            return INVALID
+        return diagnostic(s,o,w,2)
+    if same(s,start+name,target,get(w,96),get(w,104))==0:
+        return diagnostic(s,o,w,3)
+    if path_matches(s,w,start+name+target,root)==0:
+        return diagnostic(s,o,w,3)
+    if mode!=get(w,40):
+        return diagnostic(s,o,w,4)
+    if same(s,get(w,8),get(w,16),get(w,80),get(w,88))==0:
+        return diagnostic(s,o,w,5)
+    if get(w,48)!=0:
+        if native!=0:
+            if get(w,0)==1:
+                return diagnostic(s,o,w,6)
+            return diagnostic(s,o,w,choose(pooled!=0,8,7))
+        return header(o,0,4,0,0,20)
+    if pooled!=0 and get(w,56)==0:
+        return diagnostic(s,o,w,9)
+    if pooled!=0:
+        size=get(w,72)+get(w,120)+get(w,136)+get(w,152)
+        if size>65536:
+            return diagnostic(s,o,w,17)
+    if native==0:
+        return header(o,0,5,0,0,choose(get(w,0)==1,15,10))
+    return native_payload(s,o,w)
+
+def path_matches(s:readbuf,w:mutbuf,root:u64,size:u64) -> u64:
+    while size!=0 and byte(s,root+size-1)==47:
+        size=size-1
+    path=get(w,128)
+    path_size=get(w,136)
+    id_size=get(w,32)
+    if path_size<6 or size>path_size-6 or id_size!=path_size-6-size:
+        return 0
+    if same(s,root,size,path,size)==0 or loadn(s,path+size,6)!=JOBS:
+        return 0
+    return same(s,get(w,24),id_size,path+size+6,id_size)
+
+def native_payload(s:readbuf,o:mutbuf,w:mutbuf) -> u32:
+    if get(w,56)==0:
+        return diagnostic(s,o,w,10)
+    # Order is the original wire order: directory, id, unit, full digest.
+    i=0
+    total=0
+    empty=0
+    while i<4:
+        slot=wire_slot(i)
+        start=get(w,slot)
+        size=get(w,slot+8)
+        if size==0:
+            empty=1
+        j=0
+        while j<size:
+            if byte(s,start+j)==0:
+                empty=1
+            j=j+1
+        total=total+size
+        i=i+1
+    if empty!=0:
+        return diagnostic(s,o,w,11)
+    if total>65536-80:
+        return diagnostic(s,o,w,12)
+    needed=80+total
+    if needed>length(o)-64:
+        return header(o,2,0,needed,0,0)
+    status=get(w,0)==2
+    header(o,0,3,needed,0,choose(status,10,15))
+    put(o,64,NATIVE)
+    put(o,72,choose(status,1,0))
+    put(o,80,choose(status,0,load(s,64)))
+    put(o,88,choose(status,0,load(s,72)))
+    put(o,96,choose(status,16384,load(s,80)))
+    put(o,136,choose(status,63,0))
+    at=144
+    i=0
+    while i<4:
+        slot=wire_slot(i)
+        size=get(w,slot+8)
+        put(o,104+8*i,size)
+        copy_range(o,s,at,get(w,slot),size)
+        at=at+size
+        i=i+1
+    return 64
+
+def wire_slot(index:u64) -> u64:
+    if index==0:
+        return 128
+    if index==1:
+        return 64
+    if index==2:
+        return 112
+    return 144
+
+def loadn(s:readbuf,at:u64,size:u64) -> u64:
+    value=0
+    i=0
+    while i<size:
+        value=value|(byte(s,at+i)<<(i*8))
+        i=i+1
+    return value
+
+def same(s:readbuf,a:u64,a_size:u64,b:u64,b_size:u64) -> u64:
+    if a_size!=b_size:
+        return 0
+    i=0
+    while i<a_size:
+        if byte(s,a+i)!=byte(s,b+i):
+            return 0
+        i=i+1
+    return 1
+
+def publish_span(s:readbuf,o:mutbuf,plan:u64,start:u64,size:u64) -> u32:
+    if size>length(o)-64:
+        return header(o,2,0,size,0,0)
+    header(o,0,plan,size,0,0)
+    copy_range(o,s,64,start,size)
+    return 64
+
+def diagnostic(s:readbuf,o:mutbuf,w:mutbuf,code:u64) -> u32:
+    size=literal_size(code)
+    if code==1:
+        size=size+get(w,32)+1
+    if code==2:
+        size=size+get(w,88)+literal_size(13)
+    if code==5:
+        size=size+get(w,32)+literal_size(14)+get(w,88)+literal_size(15)+get(w,16)+1
+    if size>length(o)-64:
+        return header(o,2,0,size,0,0)
+    header(o,1,0,size,code,0)
+    at=put_literal(o,64,code)
+    if code==1 or code==5:
+        copy_range(o,s,at,get(w,24),get(w,32))
+        at=at+get(w,32)
+    if code==5:
+        at=put_literal(o,at,14)
+    if code==2 or code==5:
+        copy_range(o,s,at,get(w,80),get(w,88))
+        at=at+get(w,88)
+    if code==2:
+        put_literal(o,at,13)
+    if code==5:
+        at=put_literal(o,at,15)
+        copy_range(o,s,at,get(w,8),get(w,16))
+        at=at+get(w,16)
+    if code==1 or code==5:
+        store(o,at,96)
+    return 64
+
+def header(o:mutbuf,status:u64,plan:u64,size:u64,diagnostic:u64,deadline_seconds:u64) -> u32:
+    put(o,0,RESPONSE)
+    put(o,8,status)
+    put(o,16,plan)
+    put(o,24,size)
+    put(o,32,diagnostic)
+    put(o,40,deadline_seconds)
+    put(o,48,0)
+    put(o,56,0)
+    return 64

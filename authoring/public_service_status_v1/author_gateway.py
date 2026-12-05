@@ -25,9 +25,9 @@ def main():
     renamed,changes=support.renamed(api,original,dict(zip(
         ('HEXWGQ02','HEXWGQ03','HEXWGS01','HEXWGA01'),
         ('SVCGQ002','SVCGQ003','SVCGWS01','SVCGWA01'))),'runtime_public_service_gateway')
-    constants={'INVALID':0xffffffff,'MAXIMUM':(1<<64)-1,**{name:support.WORD(value) for name,value in {
+    constants={'INVALID':0xffffffff,'MAXIMUM':(1<<64)-1,'HOST_LOOKUP_PHASE':376,**{name:support.WORD(value) for name,value in {
         'PARAMS_REQUEST':'SVCPQ001','PARAMS_RESULT':'SVCPR001','MESSAGE':'HRCFGM01',
-        'CONFIG_REQUEST':'HRCFGQ01','CONFIG_RESULT':'HHCFI001','SSH_REQUEST':'HRSSQ001',
+        'CONFIG_REQUEST':'HRCFGQ01','CONFIG_RESULT':'HHCFI001','HOST_RESULT':'HRCFHOST','SSH_REQUEST':'HRSSQ001',
         'CAPTURE_RESULT':'HRSCAP01','TRANSPORT_REQUEST':'HRTRQ001','TRANSPORT_RESULT':'HRTRR001',
         'VALUE_RESULT':'HJSVR002','DIAGNOSTIC_REQUEST':'HSJERQ01','DIAGNOSTIC_RESULT':'HSJERR01',
         'PRETTY_REQUEST':'SVCPJ001'}.items()}}
@@ -43,8 +43,11 @@ def main():
         baseline=support.identity(original),private_magic_changes=changes,
         author=support.identity(Path(__file__).read_bytes()),pseudo=support.identity(pseudo.encode()),
         child_slots=[122,11,121,77,10,81,125],
-        ordered_operations=['typed-params','installed-config13','unit-admission','owned-ssh',
+        ordered_operations=['typed-params','installed-config4','installed-config13','unit-admission','owned-ssh',
             'transport-result','original-json-value','transport-result-resume','pretty-value'],
+        exact_configured_name_before_service_validation=True,
+        host_lookup_work_field={'offset':376,'pending':0,'complete':1,'reset_after_typed_params':True},
+        configured_host_error_bytes_retained=True,
         configured_name_only=True,no_execute_or_path_permission_required=True,
         original_continuation_and_growth_retained=True,public_route_qualified=False)
     args.output.mkdir(parents=True,exist_ok=False)
