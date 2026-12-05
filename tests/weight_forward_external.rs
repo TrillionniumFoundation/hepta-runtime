@@ -461,6 +461,61 @@ fn full_policy_guard_fixture(profile: &str) {
 	})).unwrap()).unwrap();
 	let sources: &[(&str, &[u8])] = &[
 		(
+			"src/mcp/weight_semantic/policy_ndu_all_cost.rs",
+			include_bytes!("../src/mcp/weight_semantic/policy_ndu_all_cost.rs"),
+		),
+		(
+			"src/mcp/weight_semantic/policy_ndu_all_cost_cohort.rs",
+			include_bytes!("../src/mcp/weight_semantic/policy_ndu_all_cost_cohort.rs"),
+		),
+		(
+			"src/mcp/weight_semantic/policy_ndu_all_cost_domain.rs",
+			include_bytes!("../src/mcp/weight_semantic/policy_ndu_all_cost_domain.rs"),
+		),
+		(
+			"src/mcp/weight_semantic/policy_ndu.rs",
+			include_bytes!("../src/mcp/weight_semantic/policy_ndu.rs"),
+		),
+		(
+			"src/mcp/weight_semantic/policy_ndu_exact.rs",
+			include_bytes!("../src/mcp/weight_semantic/policy_ndu_exact.rs"),
+		),
+		(
+			"src/mcp/weight_semantic/policy_ndu_graph.rs",
+			include_bytes!("../src/mcp/weight_semantic/policy_ndu_graph.rs"),
+		),
+		(
+			"src/mcp/weight_semantic/policy_reference.rs",
+			include_bytes!("../src/mcp/weight_semantic/policy_reference.rs"),
+		),
+		(
+			"src/mcp/weight_semantic/policy_reference_replay.rs",
+			include_bytes!("../src/mcp/weight_semantic/policy_reference_replay.rs"),
+		),
+		(
+			"src/mcp/weight_policy_reference_owner.rs",
+			include_bytes!("../src/mcp/weight_policy_reference_owner.rs"),
+		),
+		(
+			"src/mcp/weight_policy_reference_records.rs",
+			include_bytes!("../src/mcp/weight_policy_reference_records.rs"),
+		),
+		(
+			"src/mcp/weight_artifact_policy_reference.rs",
+			include_bytes!("../src/mcp/weight_artifact_policy_reference.rs"),
+		),
+		(
+			"src/mcp/weight_guard_journal.rs",
+			include_bytes!("../src/mcp/weight_guard_journal.rs"),
+		),
+		("src/mcp/server.rs", include_bytes!("../src/mcp/server.rs")),
+		(
+			"qualification/fit53-fixed-reference-20261204/ENVIRONMENT_REFERENCE.json",
+			include_bytes!(
+				"../qualification/fit53-fixed-reference-20261204/ENVIRONMENT_REFERENCE.json"
+			),
+		),
+		(
 			"src/mcp/weight_semantic/confidence_gauge.rs",
 			include_bytes!("../src/mcp/weight_semantic/confidence_gauge.rs"),
 		),

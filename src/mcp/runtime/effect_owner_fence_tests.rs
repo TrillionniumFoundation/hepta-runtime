@@ -530,12 +530,19 @@ fn policy_roundtrip_moves_its_single_admission_into_the_retained_owner() {
 		"}else{None};"
 	)));
 	let admission = body.find("letadmission=").unwrap();
-	let owner = body.find("tokio::spawn(asyncmove{").unwrap();
-	let retained = body.find("let_admission=admission;").unwrap();
-	let execution = body
+	let handoff = body
+		.find("run_retained(params,roots,state,worker,admission).await")
+		.unwrap();
+	assert!(admission < handoff);
+	let retained_body = compact_owner_body(source, "run_retained<");
+	assert!(!retained_body.contains("effect_owner_fence::admit_new_effect"));
+	let owner = retained_body.find("tokio::spawn(asyncmove{").unwrap();
+	let retained_worker = retained_body.find("let_worker=worker;").unwrap();
+	let retained = retained_body.find("let_admission=admission;").unwrap();
+	let execution = retained_body
 		.find("run_with_roots(params,&roots,&state).await?")
 		.unwrap();
-	assert!(admission < owner && owner < retained && retained < execution);
+	assert!(owner < retained_worker && retained_worker < retained && retained < execution);
 	let operation = compact_owner_body(source, "run_with_roots(");
 	let authentication = operation.find("authenticate(&mutfile,").unwrap();
 	let forward = operation
