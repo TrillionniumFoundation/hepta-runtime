@@ -8,8 +8,9 @@ an actual source-bound cold Store release, selects its installed ELF through the
 existing fixed runtime argv, and preserves the original eleven-tool lifecycle,
 lease, replay and wrong-pin controls. It adds explicit v9 word lowering-proof refusals and v8 schema refusals.
 The current word operations remain outside the admitted native proof profile. Python remains the test client and independent lease observer.
-The disposable GitHub-runner authorization boundary is unchanged; this script
-must not be enabled on another host by inventing GitHub environment variables.
+The disposable GitHub-runner route is unchanged. A separately explicit operator
+route binds the real host, private namespace and existing user manager; it never
+invents GitHub environment variables or modifies global SSH/service settings.
 No production deployment, unseen-model learning, universal safety, or net
 optimization benefit follows from a successful finite integration run.
 """
@@ -107,6 +108,37 @@ generic_call = _shared.generic_call
 retain_failed_worker_output = _shared.retain_failed_worker_output
 job_ids = _shared.job_ids
 invocation_matches = _shared.invocation_matches
+
+
+def _operator_helpers():
+    """Execute the pinned operator-only adapter from physical source, without pyc."""
+    path = Path(__file__).with_name("hia_operator_loopback.py")
+    raw = _native_inputs.read_regular(path, 512 * 1024)
+    require(sha256(raw).hexdigest() == "63122c5bcb88fdb018b5055cc44dafef72ad57cb5853748bce87d0a598f2d4d0",
+            "operator transport helper differs from the reviewed source")
+    module = types.ModuleType("hia_installed_worker_operator_transport")
+    module.__file__ = str(path)
+    exec(compile(raw, str(path), "exec"), module.__dict__)
+    require(_native_inputs.read_regular(path, 512 * 1024) == raw,
+            "operator transport helper changed after captured-source loading")
+    return module
+
+
+def execution_authorization(args):
+    """Keep CI authorization explicit and admit an independent physical operator scope."""
+    if args.allow_operator_loopback_sshd:
+        require(not args.allow_disposable_sshd, "operator and disposable CI authorization are distinct")
+        helpers = _operator_helpers()
+        identity = helpers.admit(args.operator_root, args.output,
+            args.operator_machine_id_sha256, args.operator_uid, os.environ,
+            _native_inputs.read_regular)
+        return helpers, identity
+    require(args.operator_root is None and args.operator_machine_id_sha256 is None
+            and args.operator_uid is None, "operator identity requires explicit operator authorization")
+    require(args.allow_disposable_sshd and os.environ.get("GITHUB_ACTIONS") == "true"
+            and os.environ.get("RUNNER_ENVIRONMENT") == "github-hosted",
+            "this test requires an explicitly authorized disposable GitHub-hosted runner")
+    return None, None
 
 
 def source_identity(root, expected):
@@ -349,18 +381,21 @@ def main(argv=None):
     parser.add_argument("--expected-package-sha256", required=True)
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--allow-disposable-sshd", action="store_true")
+    parser.add_argument("--allow-operator-loopback-sshd", action="store_true")
+    parser.add_argument("--operator-root", type=Path)
+    parser.add_argument("--operator-machine-id-sha256")
+    parser.add_argument("--operator-uid", type=int)
     args = parser.parse_args(argv)
     require(sys.flags.isolated == 1 and sys.dont_write_bytecode is True,
             "joint qualification requires Python -I -B")
-    require(args.allow_disposable_sshd and os.environ.get("GITHUB_ACTIONS") == "true"
-            and os.environ.get("RUNNER_ENVIRONMENT") == "github-hosted",
-            "this test requires an explicitly authorized disposable GitHub-hosted runner")
+    operator_helpers, operator_identity = execution_authorization(args)
     require(sys.platform == "linux" and os.uname().machine == "x86_64",
             "the selected image contract is Linux x86_64 LP64")
     os.umask(0o077)
-    output = args.output.resolve()
-    require(output.is_relative_to(Path(os.environ["RUNNER_TEMP"]).resolve()),
-            "evidence must live in this runner's temporary directory")
+    output = args.output.absolute() if operator_helpers is not None else args.output.resolve()
+    if operator_helpers is None:
+        require(output.is_relative_to(Path(os.environ["RUNNER_TEMP"]).resolve()),
+                "evidence must live in this runner's temporary directory")
     output.mkdir(mode=0o700)
     private = output.with_name(output.name + ".private")
     private.mkdir(mode=0o700)
@@ -374,6 +409,11 @@ def main(argv=None):
                         "observed_native_worker_tool_lifecycle": False,
                         "fresh_model_learning_test": False,
                         "net_optimization_benefit_proved": False}}
+    if operator_identity is not None:
+        report["schema"] = "hepta.runtime.hia-installed-worker-integration.operator.v1"
+        report["operator_host"] = operator_identity
+        report["scope"]["github_actions_qualification"] = False
+        report["scope"]["execution_environment"] = "explicit_physical_operator_private_loopback"
     journal = (output / "calls.jsonl").open("xb")
     ssh = transport = consumer = client = None
     config_path = None
@@ -415,6 +455,8 @@ def main(argv=None):
         observed = [source_import_inventory(root) for root in (hepta, runtime_source)]
         require(observed == report["python_source_imports"],
                 "Python import sources changed during qualification")
+        if operator_helpers is not None and ssh is not None:
+            ssh.unchanged()
 
     def checked_call(tool, arguments):
         check_import_sources()
@@ -478,7 +520,13 @@ def main(argv=None):
         report["checks"]["common_catalog_and_native_installation"] = True
         save()
 
-        ssh = DisposableSSH(private, output, env)
+        ssh = (DisposableSSH(private, output, env) if operator_helpers is None else
+               operator_helpers.OperatorLoopbackSSH(private, output, env,
+                   identity=operator_identity, reader=_native_inputs.read_regular))
+        if operator_helpers is not None:
+            ssh.capture(runtime)
+            ssh.capture(Path(__file__).absolute())
+            ssh.capture(Path(operator_helpers.__file__).absolute())
         ssh.start()
         config = {"state_dir": str(private / "controller-state"),
             "controller_workspace_roots": [str(output)],
