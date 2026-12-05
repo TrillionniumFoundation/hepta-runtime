@@ -73,6 +73,7 @@ pub mod server;
 pub mod weight;
 pub mod weight_artifact;
 pub mod weight_bellman;
+pub mod weight_cached_readout;
 pub mod weight_certificate;
 pub mod weight_config;
 pub mod weight_forward;
