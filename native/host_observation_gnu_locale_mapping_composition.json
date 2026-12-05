@@ -1,0 +1,40 @@
+{
+  "all_policy_in_HIA": true,
+  "author": {
+    "bytes": 2624,
+    "sha256": "ad737a45cea4012dcd2022348c69c03a6a76f0546fba7efd316d3c65b4f399d7"
+  },
+  "control_logical_extent_unchanged": true,
+  "edit": [
+    "    mov rdi,[r12 + 16]\n    mov rsi,[r12 + 24]\n    mov rdx,r13\n    mov rcx,[r14 + 56]\n",
+    "    mov rdi,[r12 + 16]\n    mov rsi,[r12 + 24]\n    mov rax,0x313043564d4c4748 /* explicit HGLMVC01 page extent */\n    cmp [r15 + GL_SCOPE],rax\n    jne gl_reader_extent_done\n    add rsi,4095\n    jc ja_invoke_bad\n    and rsi,-4096\ngl_reader_extent_done:\n    mov rdx,r13\n    mov rcx,[r14 + 56]\n"
+  ],
+  "extra": {
+    "bytes": 1526,
+    "sha256": "6bb84c19f2b3a3ed0233177f327231ec8b40cf8f92a748e07fa15ff8b05a2db5"
+  },
+  "factory": {
+    "bytes": 256,
+    "magic": "HGLMVC01",
+    "retained_factory": "HPCMVC01",
+    "scope_context": 13240,
+    "version": 1
+  },
+  "full_findlocale_and_codec_qualified": false,
+  "mmap_kernel_length_and_owned_logical_extent_unchanged": true,
+  "new_effects": [],
+  "original_factory_domains_unchanged": true,
+  "original_munmap_policy_unchanged": true,
+  "page_bytes": 4096,
+  "reader_available_extent_only_for_new_scope": "ceil(logical_extent/4096)*4096",
+  "retained_whole_helper": {
+    "bytes": 98753,
+    "sha256": "d58fa57b005e66eb93afc811cea3da033294c59d75c6f243967231671c436e8f"
+  },
+  "schema": "hepta.runtime.gnu-locale-mapped-page.carrier.v1",
+  "source": {
+    "bytes": 100539,
+    "sha256": "b5b9c441048b42bb095e35894e45e5d1476332c68ed201b5829109767d742f34"
+  },
+  "whole_predecessor_inverse_exact": true
+}

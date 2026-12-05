@@ -1,0 +1,10 @@
+def request(s:readbuf, base:u64, size:u64) -> bool:
+    if read64(s, base) == RECOVERY_REQUEST:
+        return recovery_request(s, base, size)
+    return retained_request(s, base, size)
+
+def business(s:readbuf, o:mutbuf, at:u64, caps:u64) -> u64:
+    end = retained_business(s, o, at, caps)
+    if read64(s, 1024) == RECOVERY_REQUEST:
+        put(o, at + 64, 2)
+    return end

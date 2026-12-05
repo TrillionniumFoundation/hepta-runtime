@@ -1,0 +1,327 @@
+# GNU _nl_load_locale LC_CTYPE file policy over the retained owned-effect ABI.
+# No syscall retry, path policy, parsing or errno selection is in the carrier.
+
+def entry(s:readbuf,o:mutbuf,w:mutbuf) -> u32:
+    if length(w)<224:
+        return INVALID
+    if length(w)<4096:
+        put(w,208,4096)
+        return GROW_WORK
+    if get(w,0)==0:
+        if length(s)<64 or load(s,0)!=REQUEST or load(s,8)!=1:
+            return INVALID
+        amount=load(s,16)
+        if amount!=length(s)-64 or load(s,24)>4095 or load(s,32)>1:
+            return INVALID
+        if load(s,40)!=0 or load(s,48)!=0 or load(s,56)!=0:
+            return INVALID
+        i=0
+        while i<amount:
+            if byte(s,64+i)==0:
+                return INVALID
+            i=i+1
+        need=1024+amount+14
+        if need<amount or need>18446744073709551608:
+            return INVALID
+        base=((need+7)//8)*8
+        if base<4096:
+            base=4096
+        if base>length(w):
+            put(w,208,base)
+            return GROW_WORK
+        i=0
+        while i<200:
+            put(w,i,0)
+            i=i+8
+        put(w,0,WORK)
+        put(w,24,load(s,24))
+        put(w,56,1)
+        put(w,72,load(s,32))
+        put(w,88,length(s))
+        put(w,96,amount)
+        put(w,112,base)
+        i=0
+        while i<amount:
+            store(w,1024+i,byte(s,64+i))
+            i=i+1
+        store(w,1024+amount,0)
+        put(w,8,1)
+        return issue(w,4,1024,amount,524288,0,0)
+    if get(w,0)!=WORK or get(w,88)!=length(s):
+        return INVALID
+    return advance(s,o,w)
+
+def advance(s:readbuf,o:mutbuf,w:mutbuf) -> u32:
+    while True:
+        phase=get(w,8)
+        if phase==1 or phase==4:
+            if acknowledged(w,4)==False:
+                return INVALID
+            if get(w,336)!=0:
+                put(w,24,get(w,336))
+                put(w,136,1)
+                put(w,8,100)
+            else:
+                if get(w,328)==0:
+                    return INVALID
+                put(w,32,get(w,328))
+                put(w,8,2)
+                return issue(w,5,get(w,32),768,0,0,0)
+        elif phase==2:
+            if acknowledged(w,5)==False:
+                return INVALID
+            if get(w,336)!=0:
+                put(w,24,get(w,336))
+                put(w,136,1)
+                put(w,8,12)
+                return issue(w,11,get(w,32),0,0,0,0)
+            if get(w,328)!=0:
+                return INVALID
+            put(w,40,get(w,816))
+            mode=get(w,792)&61440
+            if mode==16384 and get(w,64)==0:
+                put(w,64,1)
+                put(w,8,3)
+                return issue(w,11,get(w,32),0,0,0,0)
+            put(w,152,get(w,24))
+            put(w,8,5)
+            return issue(w,43,1,get(w,32),get(w,40),0,0)
+        elif phase==3:
+            if acknowledged(w,11)==False or get(w,328)!=0:
+                return INVALID
+            put(w,32,0)
+            n=get(w,96)
+            put(w,1024+n,SYS_PREFIX)
+            i=0
+            while i<5:
+                value=choose(i==0,67,choose(i==1,84,choose(i==2,89,choose(i==3,80,69))))
+                store(w,1032+n+i,value)
+                i=i+1
+            store(w,1037+n,0)
+            put(w,96,n+13)
+            put(w,8,4)
+            return issue(w,4,1024,n+13,524288,0,0)
+        elif phase==5:
+            if acknowledged(w,43)==False:
+                return INVALID
+            error=get(w,336)
+            if error==0:
+                if get(w,328)==0:
+                    return INVALID
+                put(w,48,get(w,328))
+                put(w,8,10)
+                return issue(w,11,get(w,32),0,0,0,0)
+            put(w,24,error)
+            if error==38:
+                put(w,56,0)
+                put(w,8,6)
+            else:
+                put(w,136,1)
+                put(w,8,12)
+                return issue(w,11,get(w,32),0,0,0,0)
+        elif phase==6:
+            base=get(w,112)
+            amount=get(w,40)
+            if amount>9223372036854775807 or base>18446744073709551615-amount:
+                put(w,24,12)
+                put(w,136,1)
+                put(w,8,12)
+                return issue(w,11,get(w,32),0,0,0,0)
+            need=base+amount
+            if need>length(w):
+                put(w,208,need)
+                return GROW_WORK
+            put(w,120,0)
+            put(w,8,7)
+        elif phase==7:
+            done=get(w,120)
+            total=get(w,40)
+            if done==total:
+                put(w,24,get(w,152))
+                put(w,8,10)
+                return issue(w,11,get(w,32),0,0,0,0)
+            if done>total:
+                return INVALID
+            put(w,184,get(w,184)+1)
+            put(w,8,8)
+            return issue(w,14,get(w,32),get(w,112)+done,total-done,0,0)
+        elif phase==8:
+            if acknowledged(w,14)==False:
+                return INVALID
+            error=get(w,336)
+            amount=get(w,328)
+            if error!=0 or amount==0:
+                put(w,24,choose(error==0,22,error))
+                put(w,136,1)
+                put(w,8,12)
+                return issue(w,11,get(w,32),0,0,0,0)
+            if amount>get(w,40)-get(w,120):
+                return INVALID
+            put(w,120,get(w,120)+amount)
+            put(w,8,7)
+        elif phase==10 or phase==12:
+            if acknowledged(w,11)==False or get(w,328)!=0:
+                return INVALID
+            put(w,32,0)
+            put(w,8,choose(phase==10,11,100))
+        elif phase==11:
+            if get(w,56)==0:
+                reason=memory_classify(w,get(w,112),get(w,40))
+                count=0
+                if reason==0:
+                    count=memory_u32le(w,get(w,112)+4)
+                put(w,128,160+count*16)
+                put(w,136,choose(reason==0,0,choose(reason==22,1,2)))
+                if reason==22:
+                    put(w,24,22)
+                if reason==0:
+                    put(w,72,1)
+                put(w,8,100)
+            else:
+                if get(w,40)<8:
+                    put(w,160,160)
+                    put(w,8,14)
+                else:
+                    make_control(w,MAP_REQUEST,0,8)
+                    put(w,8,13)
+                    return issue(w,44,get(w,48),512,64,576,72)
+        elif phase==13:
+            if acknowledged(w,44)==False or get(w,336)!=0 or get(w,328)!=72:
+                return INVALID
+            if get(w,576)!=MAP_RESPONSE or get(w,584)!=0 or get(w,592)!=8:
+                return INVALID
+            count=memory_u32le(w,644)
+            wanted=160
+            if memory_u32le(w,640)==CTYPE_MAGIC and count>=CTYPE_ITEMS:
+                if 8+count*4<get(w,40):
+                    wanted=160+count*16
+            put(w,160,wanted)
+            put(w,8,14)
+        elif phase==14:
+            need=get(w,112)+get(w,160)
+            if need<get(w,112):
+                return INVALID
+            if need>length(w):
+                put(w,208,need)
+                return GROW_WORK
+            make_control(w,INTERN_REQUEST,3,get(w,40))
+            put(w,8,15)
+            return issue(w,44,get(w,48),512,64,get(w,112),get(w,160))
+        elif phase==15:
+            if acknowledged(w,44)==False or get(w,336)!=0:
+                return INVALID
+            size=get(w,328)
+            base=get(w,112)
+            if size<160 or size>get(w,160):
+                return INVALID
+            if get(w,base)!=MAP_RESPONSE or get(w,base+16)!=size-64:
+                return INVALID
+            status=get(w,base+8)
+            if status>2 or get(w,base+64)!=INTERN_RESPONSE or get(w,base+72)!=status:
+                return INVALID
+            put(w,128,size)
+            put(w,136,status)
+            if status==0:
+                put(w,72,1)
+                put(w,8,100)
+            else:
+                if status==1:
+                    put(w,24,22)
+                put(w,8,16)
+                return issue(w,43,2,get(w,48),0,0,0)
+        elif phase==16:
+            if acknowledged(w,43)==False or get(w,328)!=0:
+                return INVALID
+            if get(w,336)==0:
+                put(w,48,0)
+            else:
+                put(w,24,get(w,336))
+            put(w,8,100)
+        elif phase==100:
+            return finished(o,w)
+        else:
+            return INVALID
+    return INVALID
+
+def make_control(w:mutbuf,magic:u64,kind:u64,amount:u64) -> u64:
+    put(w,512,magic)
+    put(w,520,1)
+    put(w,528,kind)
+    put(w,536,0)
+    put(w,544,amount)
+    put(w,552,0)
+    put(w,560,0)
+    put(w,568,0)
+    return 0
+
+def finished(o:mutbuf,w:mutbuf) -> u32:
+    amount=get(w,128)
+    need=128+amount
+    if need>length(o):
+        put(w,216,need)
+        return GROW_OUTPUT
+    put(o,0,RESPONSE)
+    put(o,8,1)
+    put(o,16,96+amount)
+    put(o,24,0)
+    put(o,32,LOAD_RESPONSE)
+    put(o,40,1)
+    put(o,48,get(w,136))
+    put(o,56,get(w,24))
+    put(o,64,get(w,72))
+    put(o,72,choose(get(w,136)==0,get(w,56),0))
+    put(o,80,get(w,40))
+    put(o,88,get(w,48))
+    put(o,96,amount)
+    put(o,104,get(w,120))
+    put(o,112,get(w,184))
+    put(o,120,get(w,64))
+    if amount!=0:
+        if get(w,56)==1:
+            i=0
+            while i<amount:
+                store(o,128+i,byte(w,get(w,112)+i))
+                i=i+1
+        else:
+            memory_intern(w,o,get(w,112),get(w,40),128)
+    return need
+
+def memory_intern(s:mutbuf,o:mutbuf,at:u64,n:u64,base:u64) -> u64:
+    reason=memory_classify(s,at,n)
+    count=0
+    if reason==0:
+        count=memory_u32le(s,at+4)
+    i=0
+    while i<160:
+        put(o,base+i,0)
+        i=i+8
+    status=choose(reason==0,0,choose(reason==22,1,2))
+    put(o,base,MAP_RESPONSE)
+    put(o,base+8,status)
+    put(o,base+16,96+count*16)
+    put(o,base+24,0)
+    put(o,base+32,choose(reason==0,n,0))
+    put(o,base+64,INTERN_RESPONSE)
+    put(o,base+72,status)
+    put(o,base+80,choose(reason==22,22,0))
+    if reason!=0:
+        if reason!=22:
+            put(o,base+88,reason)
+        return 64
+    put(o,base+40,memory_u32le(s,at+memory_u32le(s,at+60)))
+    put(o,base+88,count)
+    put(o,base+96,n)
+    put(o,base+104,56+count*8)
+    put(o,base+112,24)
+    index=0
+    while index<count:
+        offset=memory_u32le(s,at+8+index*4)
+        is_word=intern_word(index)
+        put(o,base+160+index*16,choose(is_word,1,0))
+        value=offset
+        if is_word:
+            value=memory_u32le(s,at+offset)
+        put(o,base+168+index*16,value)
+        index=index+1
+    memory_cache(s,o,at,base)
+    return 64
