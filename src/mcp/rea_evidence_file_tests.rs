@@ -30,8 +30,17 @@ fn runtime() -> tokio::runtime::Runtime {
 		.unwrap()
 }
 fn temporary() -> tempfile::TempDir {
-	// Socket qualification uses an owned short pathname within the actual
-	// AF_UNIX limit, independent of a CI runner's potentially long TMPDIR.
+	let directory = tempfile::Builder::new()
+		.prefix("rea-json-")
+		.tempdir()
+		.unwrap();
+	// The frozen socket case binds this actual pathname. Honor a configured
+	// temporary filesystem when its owned child fits the platform's AF_UNIX
+	// address; a long runner TMPDIR still uses the original short-path root.
+	if std::os::unix::net::SocketAddr::from_pathname(directory.path().join("socket.json")).is_ok() {
+		return directory;
+	}
+	drop(directory);
 	tempfile::Builder::new()
 		.prefix("rea-json-")
 		.tempdir_in("/tmp")

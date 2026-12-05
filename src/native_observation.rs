@@ -98,6 +98,25 @@ pub async fn observe_terminal_output(
 	observe_terminal_output_with(
 		original,
 		max_output_bytes,
+		None,
+		|| runtime_config()?.host(&original.host),
+		super::observe_request,
+		super::read,
+	)
+	.await
+}
+
+/// Observe a job already bound by a caller. An unavailable or uncertain fresh
+/// observation is an error, so the caller cannot reuse an older accepted state.
+pub(crate) async fn observe_bound_terminal_output(
+	original: &ProcessStartParams,
+	expected_job_id: &str,
+	max_output_bytes: usize,
+) -> Result<Option<NativeTerminalOutput>> {
+	observe_terminal_output_with(
+		original,
+		max_output_bytes,
+		Some(expected_job_id),
 		|| runtime_config()?.host(&original.host),
 		super::observe_request,
 		super::read,
@@ -110,6 +129,7 @@ pub async fn observe_terminal_output(
 async fn observe_terminal_output_with<'host, H, O, OF, R, RF>(
 	original: &ProcessStartParams,
 	max_output_bytes: usize,
+	expected_job_id: Option<&str>,
 	configured: H,
 	observe: O,
 	read: R,
@@ -141,6 +161,13 @@ where
 		.await
 		.map_err(|error| initial_fault(Stage::InitialLookup, Cause::transport(&error), error))?
 	else {
+		if expected_job_id.is_some() {
+			return Err(initial_fault(
+				Stage::InitialLookup,
+				Cause::Unavailable,
+				anyhow!("previously bound original runtime job is unavailable; reconcile only"),
+			));
+		}
 		return Ok(None);
 	};
 	let envelope: Value = serde_json::from_str(&raw)
@@ -151,10 +178,33 @@ where
 		.map_err(|error| initial_fault(Stage::InitialBinding, Cause::Unavailable, error))?;
 	let job_id = validate_job(&envelope, original, configured)
 		.map_err(|error| initial_fault(Stage::InitialBinding, Cause::BindingMismatch, error))?;
+	if expected_job_id.is_some_and(|expected| expected != job_id) {
+		return Err(initial_fault(
+			Stage::InitialBinding,
+			Cause::BindingMismatch,
+			anyhow!("original runtime job differs from the previously bound operation"),
+		));
+	}
 	let Some(proof) = terminal_proof(&envelope["status"], &job_id).map_err(|error| {
 		initial_fault(Stage::InitialPublication, Cause::PublicationInvalid, error)
 	})?
 	else {
+		// A caller holding an original operation must not fall back to its
+		// older observation after this lookup explicitly lost owner certainty.
+		let status = &envelope["status"];
+		if expected_job_id.is_some()
+			&& (envelope["job"]["launch_state"] != "launched"
+				|| status["status_authoritative"] == false
+				|| status["effect_outcome"] == "unknown"
+				|| status["outcome"] == "unknown"
+				|| !matches!(status["state"].as_str(), Some("running" | "activating")))
+		{
+			return Err(initial_fault(
+				Stage::InitialPublication,
+				Cause::Unavailable,
+				anyhow!("original runtime owner observation is uncertain; reconcile only"),
+			));
+		}
 		return Ok(None);
 	};
 	let total = proof

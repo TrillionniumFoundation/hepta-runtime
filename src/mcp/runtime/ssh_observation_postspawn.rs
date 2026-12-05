@@ -1,12 +1,121 @@
 // Copyright 2026 Muvon Un Limited
 // Copyright 2026 TrillionniumFoundation
 // SPDX-License-Identifier: Apache-2.0
-//! Resolve only an owned live child with verified UID/inode and empty argv.
+//! Preserve owned-child identity readiness and bounded terminal observation.
 use super::{process_identity, OwnedChild, ProcessIdentity};
 use anyhow::{bail, Context, Result};
 use std::time::Duration;
 use tokio::time::{sleep_until, timeout_at, Instant};
 use tokio_util::sync::CancellationToken;
+
+#[derive(Debug)]
+struct MissingExecutable;
+
+impl std::fmt::Display for MissingExecutable {
+	fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+		formatter.write_str("observation child executable disappeared during identity read")
+	}
+}
+
+impl std::error::Error for MissingExecutable {}
+
+pub(super) fn executable_metadata_error(error: std::io::Error) -> anyhow::Error {
+	if error.raw_os_error() == Some(libc::ENOENT) {
+		anyhow::Error::new(error).context(MissingExecutable)
+	} else {
+		error.into()
+	}
+}
+
+pub(super) async fn initial_identity(
+	owned: &OwnedChild,
+	deadline: Instant,
+	cancel: &CancellationToken,
+	stop: &CancellationToken,
+) -> (Option<ProcessIdentity>, Result<bool>) {
+	initial_identity_with(owned, deadline, cancel, stop, process_identity).await
+}
+
+async fn initial_identity_with(
+	owned: &OwnedChild,
+	deadline: Instant,
+	cancel: &CancellationToken,
+	stop: &CancellationToken,
+	observe: impl FnOnce(u32) -> Result<ProcessIdentity>,
+) -> (Option<ProcessIdentity>, Result<bool>) {
+	let (identity, mut terminal, missing_executable) = {
+		let mut child = owned.child.lock().await;
+		let observed = observe(owned.pid);
+		let missing_executable = observed
+			.as_ref()
+			.err()
+			.is_some_and(|error| error.is::<MissingExecutable>());
+		let terminal = child
+			.try_wait()
+			.map(|status| status.is_some())
+			.map_err(anyhow::Error::from);
+		(observed.ok(), terminal, missing_executable)
+	};
+	// The original Child can lose /proc/exe before waitpid can report its exit.
+	// No missing identity grants authority to a live child: resolve only the
+	// same owned Child's terminal state, without retrying numeric /proc reads.
+	if missing_executable
+		&& owned.pid != 0
+		&& owned.pidfd.is_some()
+		&& terminal.as_ref().is_ok_and(|done| !*done)
+	{
+		terminal = missing_executable_terminal(owned, deadline, cancel, stop).await;
+	}
+	(identity, terminal)
+}
+
+fn terminal_wait_active(
+	deadline: Instant,
+	cancel: &CancellationToken,
+	stop: &CancellationToken,
+) -> Result<()> {
+	if cancel.is_cancelled() || stop.is_cancelled() || Instant::now() >= deadline {
+		bail!("observation missing executable terminal wait cancelled or expired");
+	}
+	Ok(())
+}
+
+async fn missing_executable_terminal(
+	owned: &OwnedChild,
+	deadline: Instant,
+	cancel: &CancellationToken,
+	stop: &CancellationToken,
+) -> Result<bool> {
+	let mut pause = Duration::from_millis(1);
+	loop {
+		terminal_wait_active(deadline, cancel, stop)?;
+		let mut child = tokio::select! {
+			biased;
+			_ = cancel.cancelled() =>
+				bail!("observation missing executable terminal wait cancelled"),
+			_ = stop.cancelled() =>
+				bail!("observation missing executable terminal wait stopped"),
+			value = timeout_at(deadline, owned.child.lock()) =>
+				value.context("observation missing executable child ownership deadline")?,
+		};
+		terminal_wait_active(deadline, cancel, stop)?;
+		let terminal = child.try_wait()?.is_some();
+		terminal_wait_active(deadline, cancel, stop)?;
+		if terminal {
+			return Ok(true);
+		}
+		drop(child);
+		tokio::select! {
+			biased;
+			_ = cancel.cancelled() =>
+				bail!("observation missing executable terminal wait cancelled"),
+			_ = stop.cancelled() =>
+				bail!("observation missing executable terminal wait stopped"),
+			_ = sleep_until(deadline.min(Instant::now() + pause)) => {},
+		}
+		pause = (pause * 2).min(Duration::from_millis(20));
+	}
+}
 
 pub(super) struct Ready {
 	pub identity: Option<ProcessIdentity>,

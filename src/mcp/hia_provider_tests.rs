@@ -441,6 +441,107 @@ fn runtime_operation_is_bound_to_the_complete_original_process() {
 	assert!(operation(&request, &changed).is_err());
 }
 
+fn original_observation(request: &PreparedRequest, launch_state: &str) -> Value {
+	json!({"job":{"id":"original-job", "host":request.params.host,
+		"idempotency_key":request.params.idempotency_key,
+		"request_digest":super::super::runtime::jobs::request_digest(&request.params).unwrap(),
+		"launch_state":launch_state}})
+}
+
+#[test]
+fn first_unacknowledged_launch_preserves_unknown_without_a_status_field() {
+	let request = prepared();
+	let mut raw = original_observation(&request, "launch_unknown");
+	// This is the actual first-response shape from preserve_launch_outcome
+	// after a transport failure, including failure before remote mkdir.
+	raw["launch"] = json!({"job_id":"original-job", "state":"launch_unknown",
+		"outcome":"unknown", "status_authoritative":false, "automatic_retry":false,
+		"reconcile_via":"process_status"});
+	assert!(raw.get("status").is_none());
+	let handle = operation(&request, &raw).unwrap();
+	let response = pending_from_observation(&request, handle.clone(), &raw).unwrap();
+	assert_eq!(response["status"], "unknown");
+	assert_eq!(response["operation"], handle);
+	assert_eq!(response["error"]["code"], "HIA_OPERATION_UNKNOWN");
+	assert_eq!(response["error"]["retry_action"], "observe_original");
+	assert!(response.get("result").is_none());
+	hia_contract::validate_output(&request.worker.tool, &response).unwrap();
+}
+
+#[test]
+fn incomplete_original_launch_states_never_imply_acceptance_or_completion() {
+	let request = prepared();
+	for state in [
+		"pending",
+		"launch_unknown",
+		"unknown",
+		"launch_failed",
+		"cancelled",
+	] {
+		for status in [
+			None,
+			Some(json!({"state":"status_unavailable", "outcome":"unknown"})),
+		] {
+			let mut raw = original_observation(&request, state);
+			if let Some(status) = status {
+				raw["status"] = status;
+			}
+			let handle = operation(&request, &raw).unwrap();
+			let response = pending_from_observation(&request, handle.clone(), &raw).unwrap();
+			assert_eq!(response["status"], "unknown", "{state}");
+			assert_eq!(response["operation"], handle);
+			assert_eq!(response["error"]["retry_action"], "observe_original");
+			assert!(response.get("result").is_none());
+		}
+	}
+}
+
+#[test]
+fn original_job_transition_keeps_acknowledgement_separate_from_terminal_report() {
+	let request = prepared();
+	let mut raw = original_observation(&request, "pending");
+	let handle = operation(&request, &raw).unwrap();
+	let pending = pending_from_observation(&request, handle.clone(), &raw).unwrap();
+	assert_eq!(pending["status"], "unknown");
+	raw["job"]["launch_state"] = json!("launch_unknown");
+	let unknown = pending_from_observation(&request, handle.clone(), &raw).unwrap();
+	assert_eq!(unknown, pending);
+
+	// A confirmed new launch has no status observation yet. A later running
+	// observation also remains accepted, never a completed HIA domain result.
+	raw["job"]["launch_state"] = json!("launched");
+	let accepted = pending_from_observation(&request, handle.clone(), &raw).unwrap();
+	assert_eq!(accepted["status"], "accepted");
+	raw["status"] = json!({"job_id":"original-job", "state":"running"});
+	assert_eq!(
+		pending_from_observation(&request, handle.clone(), &raw).unwrap(),
+		accepted
+	);
+
+	for status in [
+		json!({"state":"finalizing", "outcome":"unknown", "terminal_publication_confirmed":false}),
+		json!({"state":"owner_unknown", "status_authoritative":false}),
+		json!({"state":"status_unavailable"}),
+		json!({"state":"completed_unknown"}),
+		json!({"state":"unknown"}),
+		json!({"state":"succeeded", "effect_outcome":"unknown"}),
+	] {
+		raw["status"] = status;
+		let response = pending_from_observation(&request, handle.clone(), &raw).unwrap();
+		assert_eq!(response["status"], "unknown");
+		assert_eq!(response["operation"], handle);
+		assert!(response.get("result").is_none());
+	}
+
+	// The completed/rejected domain path still requires the exact worker report;
+	// neither the prior accepted response nor the process exit substitutes for it.
+	let report = rejected_report(&request);
+	let terminal = validate_report(&request, &serde_json::to_vec(&report).unwrap(), 0).unwrap();
+	assert_eq!(terminal["status"], "rejected");
+	assert_eq!(terminal, report["response"]);
+	assert!(validate_report(&request, b"", 0).is_err());
+}
+
 #[test]
 fn valid_schema_cannot_rebind_a_read_result_to_another_artifact() {
 	let artifact = json!({"id":"a", "sha256":"a".repeat(64), "uri":"hia://artifacts/a"});
