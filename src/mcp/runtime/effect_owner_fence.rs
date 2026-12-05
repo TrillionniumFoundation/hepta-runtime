@@ -668,7 +668,7 @@ pub async fn admit_new_effect() -> Result<AdmissionPermit> {
 	run_fence_acquisition(move || acquire_from_root(&PathBuf::from(root), &owner, &state)).await
 }
 
-#[cfg(test)]
+#[cfg(all(test, target_os = "linux"))]
 pub(crate) fn test_admission_from_root(
 	root: &Path,
 	owner: &str,

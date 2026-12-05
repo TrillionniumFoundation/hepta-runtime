@@ -308,12 +308,14 @@ async fn require_http_auth(
 	let native =
 		mcp::runtime::caller_scope::verify_selected_hia_http_token(&auth.token_hash, supplied)
 			.await;
-	#[cfg(not(target_os = "linux"))]
-	let native = None;
-	let valid = native.unwrap_or_else(|| {
+	let verify_hash = || {
 		let candidate: [u8; 32] = Sha256::digest(supplied).into();
 		bool::from(candidate.ct_eq(&auth.token_hash))
-	});
+	};
+	#[cfg(target_os = "linux")]
+	let valid = native.unwrap_or_else(verify_hash);
+	#[cfg(not(target_os = "linux"))]
+	let valid = verify_hash();
 	if !valid {
 		return axum::http::StatusCode::UNAUTHORIZED.into_response();
 	}

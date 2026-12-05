@@ -54,6 +54,13 @@ pub(super) struct NativeJobInput {
 }
 
 impl NativeJobInput {
+	#[cfg_attr(
+		all(not(target_os = "linux"), not(test)),
+		expect(
+			dead_code,
+			reason = "typed observation pool validation is used on Linux; portable tests retain its wire contract"
+		)
+	)]
 	pub(super) fn validate_observation(&self, command: &str) -> Result<()> {
 		ensure!(
 			self.header[8..16] == 2u64.to_le_bytes(),
@@ -88,6 +95,13 @@ impl NativeJobInput {
 		Ok(wire)
 	}
 
+	#[cfg_attr(
+		not(target_os = "linux"),
+		expect(
+			dead_code,
+			reason = "streamed native job input is only written by the Linux observation pool"
+		)
+	)]
 	pub(super) async fn write_to<W: AsyncWrite + Unpin>(
 		&self,
 		writer: &mut W,

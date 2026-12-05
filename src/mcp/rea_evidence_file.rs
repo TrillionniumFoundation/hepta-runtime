@@ -78,7 +78,7 @@ impl Default for NativeJsonLimits {
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "kebab-case")]
 #[cfg_attr(
-	not(target_os = "linux"),
+	all(not(target_os = "linux"), not(test)),
 	expect(
 		dead_code,
 		reason = "shared error rendering retains Linux acquisition reasons"
@@ -166,13 +166,6 @@ impl std::error::Error for FileReadError {}
 type Result<T> = std::result::Result<T, FileReadError>;
 
 #[derive(Debug, Default)]
-#[cfg_attr(
-	not(target_os = "linux"),
-	expect(
-		dead_code,
-		reason = "shared object-order accessors retain the Linux parser tree contract"
-	)
-)]
 enum OrderNode {
 	#[default]
 	Leaf,
