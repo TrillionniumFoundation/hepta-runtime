@@ -6,21 +6,40 @@ use super::*;
 use std::os::unix::fs::PermissionsExt;
 
 const FIXTURE: &str = r#"
-import io,json,os,pathlib,subprocess,sys,time
+import builtins,io,json,os,pathlib,subprocess,sys,time
 q=json.load(sys.stdin)
 job=pathlib.Path(q['job'])
 req={'job_id':'output-durability','job_dir':str(job),'launch_nonce':'a'*32,
      'request_fingerprint':'durability-fixture','executable':sys.executable,
      'args':['-I','-S','-c',q['child']],'execution_mode':'operator',
      'timeout_seconds':10,'env':{}}
+if q.get('missing_executable'):
+    req['executable']=str(job/'missing-executable')
+    req['terminal_publication_protocol']=1
 (job/'request.json').write_text(json.dumps(req))
 os.chmod(job/'request.json',0o600)
 info=job.stat()
 binding={'device':info.st_dev,'inode':info.st_ino,'job_id':req['job_id'],
          'launch_nonce':req['launch_nonce'],'request_fingerprint':req['request_fingerprint']}
-real_sync,real_popen=os.fsync,subprocess.Popen
+real_sync,real_popen,real_open=os.fsync,subprocess.Popen,builtins.open
 events=[]
 spawned=[]
+class DiagnosticSink:
+    def __init__(self,stream):
+        self.stream=stream
+        self.writes=0
+    def write(self,data):
+        self.writes+=1
+        if q.get('fail')=='diagnostic-write-error' and self.writes>1:
+            raise OSError('injected diagnostic write failure')
+        return self.stream.write(data[:7])
+    def __getattr__(self,name):
+        return getattr(self.stream,name)
+def opened(path,*args,**kwargs):
+    stream=real_open(path,*args,**kwargs)
+    if pathlib.Path(path).name=='stderr.log' and q.get('fail') in ('diagnostic-short-write','diagnostic-write-error'):
+        return DiagnosticSink(stream)
+    return stream
 def sync(fd):
     name=pathlib.Path(os.readlink('/proc/self/fd/'+str(fd))).name
     events.append(name)
@@ -38,7 +57,7 @@ def popen(*args,**kwargs):
             child.kill();child.wait()
             raise AssertionError('fixture child did not cross the effect boundary')
     return child
-os.fsync,subprocess.Popen=sync,popen
+os.fsync,subprocess.Popen,builtins.open=sync,popen,opened
 sys.argv=['-c',str(job),json.dumps(binding),'detached']
 code=0
 try:
@@ -46,7 +65,7 @@ try:
 except SystemExit as stopped:
     code=stopped.code if isinstance(stopped.code,int) else 1
 finally:
-    os.fsync,subprocess.Popen=real_sync,real_popen
+    os.fsync,subprocess.Popen,builtins.open=real_sync,real_popen,real_open
 receipt=json.loads((job/'exit.json').read_text())
 alive=[p.pid for p in spawned if p.poll() is None]
 for p in spawned:
@@ -103,6 +122,10 @@ fn python(code: &str, payload: &Value) -> Value {
 }
 
 fn exercise(fail: Option<&str>, child: &str) -> Value {
+	exercise_fixture(fail, child, false)
+}
+
+fn exercise_fixture(fail: Option<&str>, child: &str, missing_executable: bool) -> Value {
 	let temporary = tempfile::Builder::new()
 		.tempdir_in(std::env::temp_dir().canonicalize().unwrap())
 		.unwrap();
@@ -114,13 +137,90 @@ fn exercise(fail: Option<&str>, child: &str) -> Value {
 	}
 	python(
 		FIXTURE,
-		&json!({"job":job,"fail":fail,"child":child,"runner":runner_source(),
+		&json!({"job":job,"fail":fail,"child":child,"missing_executable":missing_executable,
+			"runner":runner_source(),
 			"status":private_remote_code(STATUS_CODE).unwrap()}),
 	)
 }
 
 const OUTPUT_CHILD: &str =
 	"import sys;sys.stdout.write('original stdout\\n');sys.stderr.write('original stderr\\n')";
+
+#[test]
+fn failed_exec_publishes_complete_output_before_the_terminal_witness() {
+	let result = exercise_fixture(None, OUTPUT_CHILD, true);
+	assert_eq!(result["supervisor_code"], 127);
+	assert_eq!(result["status"]["state"], "failed");
+	assert_eq!(result["status"]["terminal_publication_confirmed"], true);
+	assert_eq!(result["status"]["automatic_retry"], false);
+	assert_eq!(result["receipt"]["output_complete"], true);
+	assert_eq!(result["receipt"]["output_durable"], true);
+	assert_eq!(result["stdout"], "");
+	let diagnostic = result["stderr"].as_str().unwrap();
+	assert!(diagnostic.contains("missing-executable"));
+	assert_eq!(diagnostic.trim_end(), result["receipt"]["launch_error"].as_str().unwrap());
+	assert_eq!(result["receipt"]["log_bytes"]["stdout"], json!({"seen":0,"stored":0}));
+	assert_eq!(
+		result["receipt"]["log_bytes"]["stderr"],
+		json!({"seen":diagnostic.len(),"stored":diagnostic.len()})
+	);
+	let events = result["events"].as_array().unwrap();
+	let terminal = events.iter().position(|value| value == "exit.json.tmp").unwrap();
+	for label in ["stdout", "stderr"] {
+		assert_eq!(result["receipt"]["log_truncated"][label], false);
+		assert_eq!(result["receipt"]["log_errors"][label], Value::Null);
+		assert_eq!(result["receipt"]["log_synced"][label], true);
+		let stream = format!("{label}.log");
+		assert_eq!(events.iter().filter(|value| **value == stream).count(), 1);
+		assert!(events.iter().position(|value| *value == stream).unwrap() < terminal);
+	}
+}
+
+#[test]
+fn failed_exec_retains_sync_errors_without_claiming_durable_output() {
+	for label in ["stdout", "stderr"] {
+		let result = exercise_fixture(Some(&format!("{label}.log")), OUTPUT_CHILD, true);
+		assert_eq!(result["supervisor_code"], 127);
+		assert_eq!(result["receipt"]["exit_code"], 127);
+		assert_eq!(result["status"]["state"], "failed");
+		assert_eq!(result["status"]["terminal_publication_confirmed"], true);
+		assert_eq!(result["receipt"]["output_complete"], false);
+		assert_eq!(result["receipt"]["output_durable"], false);
+		assert_eq!(result["receipt"]["log_synced"][label], false);
+		assert!(result["receipt"]["log_errors"][label]
+			.as_str()
+			.unwrap()
+			.contains("sync: injected durability failure"));
+		assert!(result["stderr"].as_str().unwrap().contains("missing-executable"));
+	}
+}
+
+#[test]
+fn failed_exec_retains_partial_diagnostic_writes_and_records_write_errors() {
+	for fail in ["diagnostic-short-write", "diagnostic-write-error"] {
+		let result = exercise_fixture(Some(fail), OUTPUT_CHILD, true);
+		let expected = format!("{}\n", result["receipt"]["launch_error"].as_str().unwrap());
+		let stored = result["stderr"].as_str().unwrap();
+		assert_eq!(result["supervisor_code"], 127);
+		assert_eq!(result["status"]["terminal_publication_confirmed"], true);
+		assert_eq!(result["receipt"]["log_bytes"]["stderr"]["seen"], expected.len());
+		assert_eq!(result["receipt"]["log_bytes"]["stderr"]["stored"], stored.len());
+		assert_eq!(result["receipt"]["log_synced"]["stderr"], true);
+		if fail == "diagnostic-short-write" {
+			assert_eq!(stored, expected);
+			assert_eq!(result["receipt"]["output_complete"], true);
+			assert_eq!(result["receipt"]["output_durable"], true);
+		} else {
+			assert_eq!(stored.as_bytes(), &expected.as_bytes()[..7]);
+			assert_eq!(result["receipt"]["output_complete"], false);
+			assert_eq!(result["receipt"]["output_durable"], false);
+			assert!(result["receipt"]["log_errors"]["stderr"]
+				.as_str()
+				.unwrap()
+				.contains("write: injected diagnostic write failure"));
+		}
+	}
+}
 
 #[test]
 fn completed_output_is_synced_once_before_the_terminal_receipt() {
