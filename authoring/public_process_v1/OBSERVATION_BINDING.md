@@ -117,6 +117,44 @@ present; do not truncate, replay or report a successful audit. When the
 public caller disconnects, the eventual owner must continue the transferred
 append, rather than cancelling its suspended frame or submitting it again.
 
+### Terminal status projection
+
+The terminal leaf consumes the original compact serde-compatible Value from
+the native JSON owner. `PJTOQ001` has six little-endian words after its
+magic: phase, capability flags, stored job-ID length, Value length, child
+reply length, and zero. The payload contains the stored job ID, the same
+canonical Value on every phase, and the reply selected by the preceding
+phase. The flags identify whether a terminal witness is required and whether
+the raw receipt classifier was admitted. They are frozen by the gateway,
+never supplied by request JSON or the remote observer.
+
+`PJTOR001` carries an action, payload length and reserved zero. A return
+of `0xffffffff` rejects private framing; `0xfffffffe` needs more output
+space. Action 0 carries the final Value; action 5 is the original redacted
+terminal-unavailable error. The other actions request exactly one child:
+
+- Action 1 carries the original, decoded witness receipt bytes. Parse them
+  with the native JSON owner under the existing raw-size limit and resume in
+  phase 1 with the canonical Value (empty on decode failure). The HIA leaf
+  compares the displayed receipt and parsed witness before taking a witness
+  decision. Canonical comparison treats signed floating-point zero as equal
+  but distinguishes integer zero and never changes the raw receipt bytes.
+- Action 2 carries the exact `HIAJWC01` identity/digest request. Phase 2
+  admits the `HIAJWR01` witness decision; unsupported, mismatched, or
+  unavailable evidence yields the original nonauthoritative finalizing
+  state, never automatic retry or a fabricated terminal outcome.
+- Action 3 carries the original `HIAJTS01` legacy facts request. Action 4
+  carries the exact raw witness receipt, not its canonical copy. Phase 3
+  consumes the admitted `HIAJTV01` result. The raw classifier's specified
+  refusal counts produce the original pending state; invalid replies are
+  errors. The owner must check transport status and the raw classifier's
+  complete count prefix before handing the reply to this leaf.
+
+Only the trusted gateway may advance phases and associate replies with
+requests. Reconstructing a continuation from public input would bypass
+earlier witness checks. This leaf does not select release capabilities,
+own remote transport, perform lifecycle projection, or publish an audit.
+
 ## Reproduction
 
 Run `author_observation_binding.py --runtime RUNTIME --hepta HEPTA --output OUT`
@@ -155,8 +193,19 @@ requires first-`fdatasync` EIO injection. A fresh fixture context is not an
 installed controller restart. Neither test qualifies the public cancellation
 schedule or activates paired audit-intent/stream rollouts.
 
+Run `author_observation_terminal.py` with the same arguments for the
+terminal leaf and composition receipt. Qualify it with `qualify_terminal.py`
+using the four freshly constructed F863 images (terminal, original
+`serde_json_span`, original `worker_prepare` and original
+`job_terminal_receipt`) and the existing locked qualification carrier.
+The driver also needs the original physical status responses from the
+running owner, before witness publication and after publication in the next
+process. It compares result/error bytes and the exact classifier requests
+against the extracted Rust functions using the same native child images;
+it does not install a new public gateway.
+
 These leaf qualifications do not establish installed configuration
-startup, trusted remote terminal/lifecycle projection, whole-service
-installation or public activation. The remote owner's original read/status
+startup, trusted remote lifecycle projection, whole-service installation
+or public activation. The remote owner's original read/status
 scripts are separate: passing them does not establish that a native public
 route is installed or that legacy readers can be removed.
