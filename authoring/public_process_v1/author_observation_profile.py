@@ -44,7 +44,8 @@ def main():
     constants = {"INVALID": 0xffffffff, "SHORT": 0xfffffffe, "MAX_OUTPUT": 4294901760}
     constants.update({name: support.WORD(magic) for name, magic in {
         "REQUEST": "HPCFQ001", "MESSAGE": "HRCFGM01", "IDENTITY": "HRCFGI01",
-        "PROFILE": "PJBOP001"}.items()})
+        "PROFILE": "PJBOP001", "NATIVE_REQUEST": "HPCNQ001",
+        "NATIVE_PROFILE": "PJBNP001"}.items()})
     pseudo = (HERE / "observation_profile.pseudo").read_text()
     raw, aliases, proof = support.compile_new(support.tools(args.hepta), baseline, roots,
                                                pseudo, constants, "runtime_public_process_observation_profile_v1")

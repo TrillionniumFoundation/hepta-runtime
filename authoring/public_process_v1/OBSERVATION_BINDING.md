@@ -72,6 +72,19 @@ profile presence flag is not a substitute for admitted artifact pins. The
 input arena must come from the same installed configuration owner, rather
 than a client-provided snapshot or a fresh config reload.
 
+`HPCNQ001` uses the same operation-16 snapshot and exact stored-name bytes,
+with a zero reserved word in place of the pooling flag. This private lookup
+returns `PJBNP001` with three words: state, platform (0 Linux, 1 macOS),
+and packed span byte count. State 0 is no exact configured name; state 1
+is a configured legacy host without a native profile. Both end at 32 bytes.
+State 2 carries ten u64 lengths, then each configured executable and SHA
+in entry, submit, observation, cancel, and launcher order, for comparison
+against the entire installed release. The result preserves exact configured
+bytes and does not certify the release or open any role. It must not be
+inferred from the SSH alias or from just the observation pin. Typed-arena
+validation and the original configuration error propagation are shared
+with `HPCFQ001`.
+
 ## Observation completion
 
 `PJOCP001` is a 48-byte header: mode, host length, job ID length, argument,
