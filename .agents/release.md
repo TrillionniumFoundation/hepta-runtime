@@ -211,12 +211,26 @@ source-F/distribution-D reader and its add-only relationship unchanged.
 
 The tests/hia_current_native_campaign.py owner first requires the exact Runtime
 commit, frozen Hepta commit/tree, byte-identical native and Runtime catalogs,
-and complete deployment tool contract. It runs the existing current acceptance
-and original-job lifecycle scripts unchanged, on the same installed package.
+and complete deployment tool contract. It runs the complete current acceptance
+and original-job lifecycle cases on the same installed package.
 Its temporary SSH owner remains alive across both consumers, and cleanup errors
 keep the combined result at HOLD. The parent report is passed by complete SHA256
 and read back after lifecycle verification. Exports contain the exact admitted
 controller, Worker and service image bytes; private SSH material is excluded.
+
+The current D11 workflow explicitly selects `--service-profile job-control-v1`.
+The ordinary native package publishes `hia-mcp-service-jobs-v1` separately from
+the retained fourteen-route `hia-mcp-service`. The versioned service admits the
+operator configuration with its original directory bounds. Before starting it,
+the reader binds the exact D11 commit/tree, normal native release author, all
+74 source files, both complete product families, the catalog extension, and
+the installed v26 manifest with all nineteen role names. It requires the exact
+sixteen public descriptors and rereads every bound input at completion. The
+original eleven HIA tools, three audit tools, custody cases, job lifecycle
+checks and deadlines remain in force. The additional status/cancel descriptors
+alone do not qualify execution of those two routes. Direct commands retain the
+`original-14` default; a parent from either domain cannot silently select the
+other. No executable is renamed or substituted, and no cwd bound is removed.
 
 The original cold 180-second plus 3-second cleanup, component, release, Worker
 and lifecycle deadlines remain unchanged. Aggregate campaign observers are
