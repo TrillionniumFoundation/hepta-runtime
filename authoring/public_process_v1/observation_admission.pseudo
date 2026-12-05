@@ -1,0 +1,173 @@
+# Private continuation between the immutable configuration and release owners.
+# The coordinator freezes the supplied profile and supplies exactly one real
+# child result for the last action. Public JSON is never an input here.
+def entry(s:readbuf,o:mutbuf,w:mutbuf) -> u32:
+    if length(s)<80 or load(s,0)!=REQUEST or load(s,40)!=0:
+        return INVALID
+    mode=load(s,8)
+    phase=load(s,16)
+    profile=load(s,24)
+    reply=load(s,32)
+    if mode>1 or phase>11 or (mode==0 and phase>6):
+        return INVALID
+    if profile<32 or profile>length(s)-48 or reply!=length(s)-48-profile:
+        return INVALID
+    if load(s,48)!=PROFILE:
+        return INVALID
+    if (phase==0 and reply!=0) or (phase!=0 and reply<40):
+        return INVALID
+    state=load(s,56)
+    platform=load(s,64)
+    if state<1 or state>2 or platform>1:
+        return INVALID
+    if state==1:
+        if profile!=32 or phase!=0 or load(s,72)!=0:
+            return INVALID
+        if mode==1:
+            return refuse(o,3)
+        return result(o,0,0,0,0)
+    if profile<112 or load(s,72)!=profile-112:
+        return INVALID
+    if length(w)<40:
+        return SHORT
+    problem=validate_roles(s,w,48+profile)
+    if problem==INVALID:
+        return INVALID
+    if platform!=0:
+        return refuse(o,1)
+    if problem!=0:
+        return refuse(o,problem)
+    if phase==0:
+        return result(o,1,0,0,0)
+    return resume(s,o,w,phase,mode,48+profile)
+
+def validate_roles(s:readbuf,w:mutbuf,end:u64) -> u64:
+    cursor=160
+    i=0
+    issue=0
+    while i<5:
+        path=load(s,80+16*i)
+        pin=load(s,88+16*i)
+        if path>end-cursor or pin>end-cursor-path:
+            return INVALID
+        if issue==0:
+            if valid_path(s,cursor,path,i)==0 or valid_pin(s,cursor+path,pin)==0:
+                issue=10+i
+        put(w,8*i,cursor+path)
+        cursor=cursor+path+pin
+        i=i+1
+    if cursor!=end:
+        return INVALID
+    return issue
+
+def valid_path(s:readbuf,at:u64,size:u64,role:u64) -> u64:
+    if size<2 or size>4096 or byte(s,at)!=47 or utf8(s,at,size)==0:
+        return 0
+    i=1
+    part=1
+    while i<size:
+        b=byte(s,at+i)
+        if b<32 or b==127:
+            return 0
+        if b==194 and i+1<size:
+            next=byte(s,at+i+1)
+            if next>=128 and next<=159:
+                return 0
+        if b==47:
+            n=i-part
+            if n==0 or (n==1 and byte(s,at+part)==46):
+                return 0
+            if n==2 and byte(s,at+part)==46 and byte(s,at+part+1)==46:
+                return 0
+            part=i+1
+        i=i+1
+    return suffix(s,at+part,size-part,role)
+
+def valid_pin(s:readbuf,at:u64,size:u64) -> u64:
+    if size!=64:
+        return 0
+    i=0
+    while i<64:
+        b=byte(s,at+i)
+        if ((b>=48 and b<=57) or (b>=97 and b<=102))==False:
+            return 0
+        i=i+1
+    return 1
+
+def resume(s:readbuf,o:mutbuf,w:mutbuf,phase:u64,mode:u64,at:u64) -> u32:
+    if load(s,at)!=CHILD or load(s,at+32)!=length(s)-at-40:
+        return INVALID
+    status=load(s,at+8)
+    action=load(s,at+16)
+    role=load(s,at+24)
+    n=length(s)-at-40
+    data=at+40
+    if status>1 or (phase==1 and (action!=1 or role!=0 or status!=0)):
+        return INVALID
+    if phase>=2 and phase<=6 and (action!=2 or role!=phase-2):
+        return INVALID
+    if phase>=7 and (action!=3 or role!=phase-7):
+        return INVALID
+    if status==1:
+        if n==0 or utf8(s,data,n)==0:
+            return INVALID
+        if length(o)<48 or n>length(o)-48:
+            return SHORT
+        result(o,5,0,n,4)
+        copy_range(o,s,48,data,n)
+        return 48+n
+    if phase==1:
+        if n!=8 or load(s,data)>1:
+            return INVALID
+        if load(s,data)==0:
+            return refuse(o,2)
+        return result(o,2,0,0,0)
+    if phase<=6:
+        if valid_pin(s,data,n)==0:
+            return INVALID
+        if equal_pin(s,get(w,role*8),data)==0:
+            return refuse(o,20+role)
+        if role<4:
+            return result(o,2,role+1,0,0)
+        if mode==0:
+            return result(o,4,0,0,0)
+        return capture(s,o,w,0)
+    if n!=0:
+        return INVALID
+    if role==4:
+        return result(o,4,0,0,0)
+    return capture(s,o,w,role+1)
+
+def equal_pin(s:readbuf,a:u64,b:u64) -> u64:
+    i=0
+    while i<64:
+        if load(s,a+i)!=load(s,b+i):
+            return 0
+        i=i+8
+    return 1
+
+def capture(s:readbuf,o:mutbuf,w:mutbuf,role:u64) -> u32:
+    if length(o)<112:
+        return SHORT
+    result(o,3,role,64,0)
+    copy_range(o,s,48,get(w,role*8),64)
+    return 112
+
+def refuse(o:mutbuf,code:u64) -> u32:
+    size=error_size(code)
+    if length(o)<48+size:
+        return SHORT
+    result(o,5,0,size,code)
+    emit_error(o,48,code,1)
+    return 48+size
+
+def result(o:mutbuf,action:u64,role:u64,n:u64,diagnostic:u64) -> u32:
+    if length(o)<48:
+        return SHORT
+    put(o,0,RESPONSE)
+    put(o,8,action)
+    put(o,16,role)
+    put(o,24,n)
+    put(o,32,diagnostic)
+    put(o,40,0)
+    return 48
