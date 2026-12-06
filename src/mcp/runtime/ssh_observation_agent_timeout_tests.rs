@@ -144,13 +144,16 @@ async fn postresponse(core: &Arc<Core>, agent: &Arc<AgentControl>) {
 			}),
 	);
 	let before = agent.requests.load(Ordering::Acquire);
-	let first = enqueue_fair_request(
+	let mut first = enqueue_fair_request(
 		&sender,
 		"fixture",
 		"must-discard-completed-output",
 		Instant::now() + Duration::from_secs(15),
 	);
-	assert_eq!(phase_notice(&mut completed).await, first.command);
+	assert_eq!(
+		phase_notice(&mut completed, std::slice::from_mut(&mut first)).await,
+		first.command
+	);
 	assert_eq!(agent.requests.load(Ordering::Acquire), before + 2);
 	assert!(core.children.lock().await.is_empty());
 	assert_eq!(host.active(), 0);
@@ -173,13 +176,16 @@ async fn postresponse(core: &Arc<Core>, agent: &Arc<AgentControl>) {
 	// A distinct later request performs initial, prelease and postresponse
 	// checks again. It runs a new real, owned ssh -G child; it is not a replay
 	// or an authenticated-mux integration fixture.
-	let second = enqueue_fair_request(
+	let mut second = enqueue_fair_request(
 		&sender,
 		"fixture",
 		"separate-request-with-fresh-checks",
 		Instant::now() + Duration::from_secs(15),
 	);
-	assert_eq!(phase_notice(&mut completed).await, second.command);
+	assert_eq!(
+		phase_notice(&mut completed, std::slice::from_mut(&mut second)).await,
+		second.command
+	);
 	release.add_permits(1);
 	let output = timeout(Duration::from_secs(5), second.reply)
 		.await

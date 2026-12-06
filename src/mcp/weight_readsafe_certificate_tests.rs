@@ -32,9 +32,9 @@ fn fixture() -> Value {
 	}
 	// The zero-anchor guard radius is exactly 2^-52 + 2^-1075. These
 	// common-denominator integers do not call the verifier's guard builder.
-	let denominator = BigInt::from(1_u8) << 1075;
-	let radius_numerator = (BigInt::from(1_u8) << 1023) + BigInt::from(1_u8);
-	let guarded_point = (BigInt::from(1_u8) << 1073) + &radius_numerator;
+	let denominator = BigInt::from(1_u8) << 1075_usize;
+	let radius_numerator = (BigInt::from(1_u8) << 1023_usize) + BigInt::from(1_u8);
+	let guarded_point = (BigInt::from(1_u8) << 1073_usize) + &radius_numerator;
 	let guard_admission = BigInt::from(-1_000_000) * &denominator + &radius_numerator;
 	let mut original_rhs = vec![integer(-1_000_000); rows];
 	original_rhs[0] = ratio(BigInt::from(1_u8), BigInt::from(4_u8));
