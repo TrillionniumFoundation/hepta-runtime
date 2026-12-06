@@ -436,17 +436,106 @@ fn an_in_place_sed_is_blocked_as_an_edit() {
 }
 
 #[cfg(unix)]
+async fn completed_scratch_shell_output(
+	outcome: ShellOutcome,
+	completion: tokio::sync::oneshot::Receiver<String>,
+	deadline: tokio::time::Instant,
+) -> String {
+	let Some(uri) = outcome.resource_uri else {
+		return outcome.text;
+	};
+	let notified_uri = tokio::time::timeout_at(deadline, completion)
+		.await
+		.expect("the original scratch command must finish within the test deadline")
+		.expect("the original background completion must be delivered");
+	assert_eq!(notified_uri, uri);
+	let id = super::super::background::job_id_from_uri(&uri).expect("original job id");
+	let finished = super::super::background::read(id).expect("original job remains registered");
+	assert_eq!(
+		finished.status,
+		super::super::background::JobStatus::Exited(0)
+	);
+	assert!(!finished.truncated, "scratch output must be complete");
+	finished.output
+}
+
+#[cfg(unix)]
 #[tokio::test]
 async fn a_scratch_heredoc_and_a_piped_read_run() {
-	// End to end: what the gate lets through actually executes.
+	// End to end: both valid response paths must expose the executed result.
+	// Keep the real foreground limit; a busy host may promote the same child.
+	let workdir = tempfile::tempdir().unwrap();
 	let scratch = tempfile::tempdir().unwrap();
 	let file = scratch.path().join("repro.txt");
 	let command = format!(
 		"cat > {f} <<'EOF'\nhello\nEOF\nsort {f} | grep hello",
 		f = file.display()
 	);
-	let call =
+	let mut call =
 		crate::mcp::McpToolCall::test_call("shell", serde_json::json!({ "command": command }));
-	let out = execute_shell_command(&call, None).await.expect("runs");
-	assert!(out.text.contains("hello"), "{}", out.text);
+	call.workdir = workdir.path().to_path_buf();
+	let (completed_tx, completed_rx) = tokio::sync::oneshot::channel();
+	let deadline = tokio::time::Instant::now() + Duration::from_secs(5);
+	let out = execute_shell_command(
+		&call,
+		Some(Box::new(move |uri| {
+			let _ = completed_tx.send(uri);
+		})),
+	)
+	.await
+	.expect("runs");
+	let output = completed_scratch_shell_output(out, completed_rx, deadline).await;
+	assert_eq!(output.trim(), "hello");
+	assert_eq!(tokio::fs::read_to_string(file).await.unwrap(), "hello\n");
+}
+
+#[cfg(unix)]
+#[tokio::test]
+async fn a_promoted_scratch_heredoc_and_piped_read_preserves_its_result() {
+	use std::os::unix::ffi::OsStrExt;
+	use tokio::io::AsyncWriteExt;
+
+	let workdir = tempfile::tempdir().unwrap();
+	let scratch = tempfile::tempdir().unwrap();
+	let file = scratch.path().join("repro.txt");
+	let gate = scratch.path().join("release.fifo");
+	let gate_path = std::ffi::CString::new(gate.as_os_str().as_bytes()).unwrap();
+	assert_eq!(unsafe { libc::mkfifo(gate_path.as_ptr(), 0o600) }, 0);
+	// A local nonblocking read/write descriptor keeps the FIFO open. The child
+	// cannot finish before the test releases it.
+	let mut release = tokio::fs::OpenOptions::new()
+		.read(true)
+		.write(true)
+		.custom_flags(libc::O_NONBLOCK)
+		.open(&gate)
+		.await
+		.unwrap();
+	let command = format!(
+		"read -r release < {gate}\ncat > {f} <<'EOF'\nhello\nEOF\nsort {f} | grep hello",
+		gate = gate.display(),
+		f = file.display()
+	);
+	let mut call =
+		crate::mcp::McpToolCall::test_call("shell", serde_json::json!({ "command": command }));
+	call.workdir = workdir.path().to_path_buf();
+	let (completed_tx, completed_rx) = tokio::sync::oneshot::channel();
+	let deadline = tokio::time::Instant::now() + Duration::from_secs(5);
+	let out = execute_with_timeout(
+		&call,
+		Duration::ZERO,
+		Some(Box::new(move |uri| {
+			let _ = completed_tx.send(uri);
+		})),
+	)
+	.await
+	.expect("the gated child is promoted");
+	assert!(
+		out.resource_uri.is_some(),
+		"the gate forces background delivery"
+	);
+	release.write_all(b"continue\n").await.unwrap();
+	release.flush().await.unwrap();
+	let output = completed_scratch_shell_output(out, completed_rx, deadline).await;
+	assert_eq!(output.trim(), "hello");
+	assert_eq!(tokio::fs::read_to_string(file).await.unwrap(), "hello\n");
 }

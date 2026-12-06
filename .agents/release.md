@@ -19,9 +19,11 @@ on manual dispatch. It cancels superseded runs for the same branch or PR.
   --no-fail-fast`. Some tests change process-global state, so each test needs a
   separate process; running the complete suite with `cargo test` is not the
   equivalent gate.
-- Both jobs also select the exact current Hepta source from the admitted Runtime
-  tuple and construct its Worker encoder through the original seven bootstrap
-  inputs and sixteen native calls. They explicitly run the ignored
+- Both jobs select the exact bootstrap distribution from the admitted Runtime
+  tuple. Before Worker construction they verify its actual commit and tree, its
+  sole source parent and that parent's tree, and the matching source, distribution
+  and Runtime catalogs. They construct that distribution's Worker encoder through
+  the original seven bootstrap inputs and sixteen native calls. They explicitly run the ignored
   `native_admission_errors_match_the_original_rust_owner` test in both feature
   modes, with zero retries and an empty test selection treated as failure. The
   complete construction records and Rust output are retained. This component

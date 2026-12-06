@@ -89,11 +89,12 @@ jobs:
           subprocess.run(command, check=True)
           PY_ADMISSION
 
-      - name: Checkout the exact Hepta source for Worker construction
+      - name: Checkout the exact Hepta distribution for Worker construction
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: TrillionniumFoundation/Hepta
-          ref: ${{ env.HEPTA_SOURCE_SHA }}
+          ref: ${{ env.HEPTA_BOOTSTRAP_DISTRIBUTION_SHA }}
+          fetch-depth: 2
           path: hia-admission-source
           persist-credentials: false
 
@@ -105,14 +106,15 @@ jobs:
           stage="$RUNNER_TEMP/hia-provider-admission"
           git -C "$source" fetch --no-tags --depth=2 origin 10d5d035788cf61cad9db5cb83063d4d0e777fa7
           python3 -I -B .github/scripts/hia_admission_original_roots.py \
-            --source "$source" --selection "$stage/source-tuple-admission.json" \
+            --source "$source" --source-role bootstrap_distribution \
+            --selection "$stage/source-tuple-admission.json" \
             --output "$stage/original-roots" 2>&1 | tee "$stage/original-roots.log"
-          source_tree=$(python3 -I -B -c 'import json,sys; print(json.load(open(sys.argv[1]))["selection"]["hepta_source"]["tree"])' "$stage/source-tuple-admission.json")
+          source_tree=$(python3 -I -B -c 'import json,sys; print(json.load(open(sys.argv[1]))["selection"]["bootstrap_distribution"]["tree"])' "$stage/source-tuple-admission.json")
           receipt_sha=$(sha256sum "$stage/original-roots/original-roots.json" | cut -d' ' -f1)
           python3 -I -B "$source/tools/build_hia_worker_prepare_component.py" \
             --output "$stage/component" --root-receipt "$stage/original-roots/original-roots.json" \
             --root-receipt-sha256 "$receipt_sha" \
-            --expected-head "$HEPTA_SOURCE_SHA" --expected-tree "$source_tree" \
+            --expected-head "$HEPTA_BOOTSTRAP_DISTRIBUTION_SHA" --expected-tree "$source_tree" \
             2>&1 | tee "$stage/component.log"
           python3 -I -B - <<'PY_COMPONENT'
           import hashlib, json, os
@@ -120,7 +122,7 @@ jobs:
           root = Path(os.environ['RUNNER_TEMP']) / 'hia-provider-admission/component'
           report = json.loads((root / 'component.json').read_bytes())
           assert report['passed'] and report['component_only'] and report['native_invocations'] == 16
-          assert report['source_identity']['head'] == os.environ['HEPTA_SOURCE_SHA']
+          assert report['source_identity']['head'] == os.environ['HEPTA_BOOTSTRAP_DISTRIBUTION_SHA']
           assert report['whole_cold_qualified'] is False and report['rust_differential_executed'] is False
           path = root / 'construction/products/hia-worker-prepare'
           raw = path.read_bytes()
@@ -146,6 +148,7 @@ jobs:
           /usr/bin/python3 -B -m unittest discover -s scripts -p 'test_source_byte_boundary.py' -v
           /usr/bin/python3 -B -m unittest discover -s scripts -p 'test_qualification_path_fence.py' -v
           /usr/bin/python3 -B -m unittest discover -s scripts -p 'test_local_qualification.py' -v
+          /usr/bin/python3 -I -B .github/scripts/test_hia_admission_original_roots.py -v
 
       - name: Format
         run: cargo fmt --all -- --check
@@ -454,11 +457,12 @@ jobs:
           subprocess.run(command, check=True)
           PY_ADMISSION
 
-      - name: Checkout the exact Hepta source for Worker construction
+      - name: Checkout the exact Hepta distribution for Worker construction
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: TrillionniumFoundation/Hepta
-          ref: ${{ env.HEPTA_SOURCE_SHA }}
+          ref: ${{ env.HEPTA_BOOTSTRAP_DISTRIBUTION_SHA }}
+          fetch-depth: 2
           path: hia-admission-source
           persist-credentials: false
 
@@ -470,14 +474,15 @@ jobs:
           stage="$RUNNER_TEMP/hia-provider-admission"
           git -C "$source" fetch --no-tags --depth=2 origin 10d5d035788cf61cad9db5cb83063d4d0e777fa7
           python3 -I -B .github/scripts/hia_admission_original_roots.py \
-            --source "$source" --selection "$stage/source-tuple-admission.json" \
+            --source "$source" --source-role bootstrap_distribution \
+            --selection "$stage/source-tuple-admission.json" \
             --output "$stage/original-roots" 2>&1 | tee "$stage/original-roots.log"
-          source_tree=$(python3 -I -B -c 'import json,sys; print(json.load(open(sys.argv[1]))["selection"]["hepta_source"]["tree"])' "$stage/source-tuple-admission.json")
+          source_tree=$(python3 -I -B -c 'import json,sys; print(json.load(open(sys.argv[1]))["selection"]["bootstrap_distribution"]["tree"])' "$stage/source-tuple-admission.json")
           receipt_sha=$(sha256sum "$stage/original-roots/original-roots.json" | cut -d' ' -f1)
           python3 -I -B "$source/tools/build_hia_worker_prepare_component.py" \
             --output "$stage/component" --root-receipt "$stage/original-roots/original-roots.json" \
             --root-receipt-sha256 "$receipt_sha" \
-            --expected-head "$HEPTA_SOURCE_SHA" --expected-tree "$source_tree" \
+            --expected-head "$HEPTA_BOOTSTRAP_DISTRIBUTION_SHA" --expected-tree "$source_tree" \
             2>&1 | tee "$stage/component.log"
           python3 -I -B - <<'PY_COMPONENT'
           import hashlib, json, os
@@ -485,7 +490,7 @@ jobs:
           root = Path(os.environ['RUNNER_TEMP']) / 'hia-provider-admission/component'
           report = json.loads((root / 'component.json').read_bytes())
           assert report['passed'] and report['component_only'] and report['native_invocations'] == 16
-          assert report['source_identity']['head'] == os.environ['HEPTA_SOURCE_SHA']
+          assert report['source_identity']['head'] == os.environ['HEPTA_BOOTSTRAP_DISTRIBUTION_SHA']
           assert report['whole_cold_qualified'] is False and report['rust_differential_executed'] is False
           path = root / 'construction/products/hia-worker-prepare'
           raw = path.read_bytes()
@@ -511,6 +516,7 @@ jobs:
           /usr/bin/python3 -B -m unittest discover -s scripts -p 'test_source_byte_boundary.py' -v
           /usr/bin/python3 -B -m unittest discover -s scripts -p 'test_qualification_path_fence.py' -v
           /usr/bin/python3 -B -m unittest discover -s scripts -p 'test_local_qualification.py' -v
+          /usr/bin/python3 -I -B .github/scripts/test_hia_admission_original_roots.py -v
 
       - name: Format
         run: cargo fmt --all -- --check
