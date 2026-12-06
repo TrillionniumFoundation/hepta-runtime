@@ -1,0 +1,50 @@
+{
+  "inputs": {
+    "baseline": {
+      "bytes": 15916,
+      "path": "tests/fixtures/hia_current_native_workspace/baseline.json",
+      "sha256": "8d3b8a40bd0f37d241b3361a8c5430d28c3c457eb33ffc513a82929eef2b94ef"
+    },
+    "candidate": {
+      "bytes": 1544,
+      "path": "tests/fixtures/hia_current_native_workspace/candidate.json",
+      "sha256": "063414371216aa9b72273decbe80b92a37ccc3b01f50b08f61bfb3cb5d688218"
+    },
+    "invalid-admission": {
+      "bytes": 1544,
+      "path": "tests/fixtures/hia_current_native_workspace/invalid-admission.json",
+      "sha256": "6118c86e62dfbfdeb3ffca60bc8c7632003ee81ef9edc3f692fa38cf5ca30b4f"
+    },
+    "unresolved-import": {
+      "bytes": 1551,
+      "path": "tests/fixtures/hia_current_native_workspace/unresolved-import.json",
+      "sha256": "92d163d095379db30283bd3f702dfc995532b42012d15304f45ffede5b21fb94"
+    },
+    "workload": {
+      "bytes": 23165,
+      "path": "tests/fixtures/hia_current_native_workspace/workload.json",
+      "sha256": "92200ada4e8c593bb512a9a29a2c3feddb21424b7809d7ed0d7bc0565575dfd3"
+    }
+  },
+  "modules": [
+    "application",
+    "adapter",
+    "arithmetic"
+  ],
+  "profile": "three-module-pure-call-v7",
+  "refusals": {
+    "invalid-admission": {
+      "expected_exit_code": 2,
+      "stderr_bytes": 0,
+      "stdout_bytes": 0
+    },
+    "unresolved-import": {
+      "expected_exit_code": 2,
+      "stderr_bytes": 0,
+      "stdout_bytes": 0
+    }
+  },
+  "schema": "hepta.runtime.current-native-workspace-inputs.v1",
+  "scope": "installed integration control; not unseen Agent or NDU comparative evidence",
+  "total_u8_inputs": 256
+}

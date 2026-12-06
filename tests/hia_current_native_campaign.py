@@ -150,6 +150,12 @@ def retain_installed_images(output, parent, public):
     service = Path(parent["distribution_inputs"][0]["depot"]) / "hia-mcp-service"
     service_pin = parent["distribution_inputs"][0]["members"]["hia-mcp-service"]
     selected["hia-mcp-service"] = (service, {key: service_pin[key] for key in ("bytes", "sha256")})
+    if "workspace_build" in parent:
+        for name, field in (("hia-workspace-compile", "executable"), ("workspace-toolchain.json", "descriptor")):
+            expected = parent["workspace_build"][field]
+            require(Path(expected["path"]) == installation / name,
+                    "workspace export is outside the same installed root")
+            selected[name] = (installation / name, {key: expected[key] for key in ("bytes", "sha256")})
     destination = output / "installed-images"
     destination.mkdir(mode=0o700)
     retained = {}
@@ -172,6 +178,8 @@ def main(argv=None):
         parser.add_argument("--" + name, type=Path, required=True)
     parser.add_argument("--expected-runtime-source", required=True)
     parser.add_argument("--expected-hepta-source", required=True)
+    parser.add_argument("--workspace-inputs", type=Path,
+        help="Append the frozen multi-module workspace case to the original installed acceptance")
     connection = parser.add_mutually_exclusive_group(required=True)
     connection.add_argument("--ssh-target")
     connection.add_argument("--allow-disposable-sshd", action="store_true")
@@ -250,14 +258,24 @@ def main(argv=None):
                        "--expected-hepta-source", args.expected_hepta_source]
         acceptance = output / "acceptance"
         lifecycle = output / "lifecycle"
+        workspace_options = []
+        workspace = None
+        if args.workspace_inputs is not None:
+            workspace = load_runtime(runtime, "hia_current_native_workspace.py", args.expected_runtime_source)
+            _, _, frozen = workspace.read_inputs(runtime, args.workspace_inputs)
+            report["workspace_inputs"] = frozen
+            workspace_options = ["--workspace-inputs", args.workspace_inputs]
+            save()
         for label, script, arguments, timeout in (
             ("acceptance", "hia_current_native_acceptance.py",
-             [*common_args, "--output", acceptance, "--ssh-target", target], ACCEPTANCE_OBSERVER_SECONDS),
+             [*common_args, "--output", acceptance, "--ssh-target", target, *workspace_options], ACCEPTANCE_OBSERVER_SECONDS),
             ("lifecycle", "hia_current_native_lifecycle.py", None, LIFECYCLE_OBSERVER_SECONDS)):
             if label == "lifecycle":
                 parent_raw = (acceptance / "report.json").read_bytes()
                 parent = read_json(parent_raw)
                 acceptance_parent(parent, report["sources"], selected["catalog_sha256"])
+                if workspace is not None:
+                    workspace.require_completed(parent, report["workspace_inputs"])
                 report["parent_acceptance"] = pin(parent_raw)
                 arguments = [*common_args, "--parent-report", acceptance / "report.json",
                     "--parent-report-sha256", pin(parent_raw)["sha256"], "--output", lifecycle]

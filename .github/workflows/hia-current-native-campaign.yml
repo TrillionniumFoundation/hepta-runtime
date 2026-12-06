@@ -88,7 +88,7 @@ jobs:
         run: |
           set -euo pipefail
           mkdir "$RUNNER_TEMP/hia-current-controls"
-          for module in test_hia_current_native_protocol test_hia_current_native_acceptance test_hia_current_native_lifecycle test_hia_current_native_campaign test_hia_current_native_agent test_hia_current_native_installation; do
+          for module in test_hia_current_native_protocol test_hia_current_native_acceptance test_hia_current_native_lifecycle test_hia_current_native_campaign test_hia_current_native_agent test_hia_current_native_installation test_hia_current_native_workspace; do
             python -I -B "tests/$module.py" -v 2>&1 | tee "$RUNNER_TEMP/hia-current-controls/$module.log"
           done
 
@@ -107,6 +107,7 @@ jobs:
             --expected-runtime-source "$RUNTIME_SOURCE_SHA" \
             --expected-hepta-source "$HEPTA_SOURCE_SHA" \
             --output "$RUNNER_TEMP/hia-current-campaign" \
+            --workspace-inputs "$GITHUB_WORKSPACE/tests/fixtures/hia_current_native_workspace/manifest.json" \
             --allow-disposable-sshd
 
       - name: Retain original outcomes and complete installed image bytes

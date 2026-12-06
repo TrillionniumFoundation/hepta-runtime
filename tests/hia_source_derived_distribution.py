@@ -168,6 +168,24 @@ CURRENT_COLD_PLAN = {
     "nodes": 479890,
 }
 
+# Each added source/distribution pair remains a separate complete authority.
+# Sharing a native compiler or a phase profile never joins two endpoints.
+SERVICE_SOURCE_COLD_PLAN = {
+    "source": {"commit": "47b784778cc32f35508e2f463ae6cc2259b686dc",
+               "tree": "d810f5104116ca6dc257ea720d9d1d1ab95700a7"},
+    "distribution": {"commit": "411a4d71180e28af61da57d07e668673f335c651",
+                     "tree": "0d027632a4f016272a422d98f392b1a02e9f54bf"},
+    "profile": "selfhost-core-linux-x86_64-v95-bounded-recursion",
+    "native_canonical_sha256": "3c8538de5c92387da3151c91e8adaeb1df30d0104672f5baccba377a5635696b",
+    "nodes": 479890,
+    "native_source_authority": {
+        "bytes": 115145,
+        "sha256": "1f30383fb4fe89048a101bad22135d5bee8a5aeec080f05ec9911e6c3a837c48",
+        "paths": 1911,
+    },
+}
+CURRENT_COLD_PLANS = (CURRENT_COLD_PLAN, SERVICE_SOURCE_COLD_PLAN)
+
 
 def require(ok, message):
     if not ok:
@@ -240,6 +258,29 @@ def source_manifest_bytes(rows):
     return bytes(raw)
 
 
+def current_cold_plan(source, distribution):
+    identities = {"source": source, "distribution": distribution}
+    candidates = [plan for plan in CURRENT_COLD_PLANS
+        if any(type(actual) is dict and any(actual.get(key) == plan[name][key]
+               for key in ("commit", "tree")) for name, actual in identities.items())]
+    if not candidates:
+        return None
+    complete = [plan for plan in candidates
+                if all(identities[name] == plan[name] for name in identities)]
+    require(len(complete) == 1,
+            "current cold plan requires both complete public source endpoints")
+    return complete[0]
+
+
+def current_source_authority(raw, sources, plan):
+    if plan is None or "native_source_authority" not in plan:
+        return
+    expected = plan["native_source_authority"]
+    require(actual_pin(raw) == {name: expected[name] for name in ("bytes", "sha256")}
+            and len(sources) == expected["paths"],
+            "current cold plan native source authority differs from the complete reviewed bytes")
+
+
 def native_contract(contract, *, source=None, distribution=None):
     native = contract.get("native_cold_qualification")
     require(type(native) is dict and native.get("schema") == "hepta.hia.selfhost-cold-replay.v2",
@@ -260,19 +301,13 @@ def native_contract(contract, *, source=None, distribution=None):
                 and row["plan_sha256"] != "0" * 64, "invalid cold phase identity")
         ids.add(row["id"])
         nodes += row["node_count"]
-    identities = {"source": source, "distribution": distribution}
-    current = any(type(actual) is dict and any(actual.get(key) == expected[key]
-                  for key in ("commit", "tree"))
-                  for name, actual in identities.items()
-                  for expected in (CURRENT_COLD_PLAN[name],))
-    if current:
-        require(all(identities[name] == CURRENT_COLD_PLAN[name] for name in identities),
-                "current cold plan requires both complete public source endpoints")
+    current = current_cold_plan(source, distribution)
+    if current is not None:
         raw = json.dumps(native, sort_keys=True, separators=(",", ":"),
                          ensure_ascii=False, allow_nan=False).encode("utf-8")
-        require(contract.get("profile") == CURRENT_COLD_PLAN["profile"]
-                and nodes == CURRENT_COLD_PLAN["nodes"]
-                and sha256(raw).hexdigest() == CURRENT_COLD_PLAN["native_canonical_sha256"],
+        require(contract.get("profile") == current["profile"]
+                and nodes == current["nodes"]
+                and sha256(raw).hexdigest() == current["native_canonical_sha256"],
                 "current cold plan differs from the complete reviewed native contract")
     else:
         require(nodes == 479882, "cold node total differs")
@@ -480,11 +515,13 @@ def admit(hepta, distribution, source, published, source_tree, distribution_tree
                     and struct.unpack_from("<H", raw, 18)[0] == 62, "delivery is not the declared x86-64 ELF")
     contract, sources = custody.admit_hepta_source_contract(hepta)
     native_contract(contract, source=source, distribution=published)
-    authority = custody.native_json(custody.ordinary_bytes(hepta / "docs/HIA_NATIVE_SOURCE_AUTHORITY.json", MIB))
+    authority_raw = custody.ordinary_bytes(hepta / "docs/HIA_NATIVE_SOURCE_AUTHORITY.json", MIB)
+    authority = custody.native_json(authority_raw)
     record(authority, {"schema", "paths"}, "native source authority")
     require(authority["schema"] == "hepta.hia.native-source-authority.v1"
             and type(authority["paths"]) is list and authority["paths"] == sorted(sources)
             and 1 <= len(sources) <= 4096, "native source authority differs from complete frozen contract")
+    current_source_authority(authority_raw, sources, current_cold_plan(source, published))
     source_rows, total = {}, 0
     for name, digest in sorted(sources.items()):
         raw = custody.ordinary_bytes(hepta / relative(name), 64*MIB, allow_empty=True)
