@@ -1,0 +1,111 @@
+# Copyright 2026 TrillionniumFoundation; SPDX-License-Identifier: Apache-2.0
+# FileObservation is already typed and its root was selected by the original
+# installed-config path policy. This pure leaf cannot select a command.
+def entry(s:readbuf,o:mutbuf,w:mutbuf) -> u32:
+    if length(s)<96 or load(s,0)!=REQUEST or load(s,8)!=1:
+        return INVALID
+    kind=load(s,16)
+    root=load(s,24)
+    path=load(s,32)
+    offset_present=load(s,40)
+    offset=load(s,48)
+    limit=load(s,56)
+    expected_present=load(s,64)
+    expected=load(s,72)
+    if kind<1 or kind>2 or offset_present>1 or expected_present>1 or load(s,80)!=0 or load(s,88)!=0:
+        return INVALID
+    if offset_present==0 and offset!=0 or expected_present==0 and expected!=0:
+        return INVALID
+    if kind==1 and (offset_present!=0 or offset!=0 or limit!=0 or expected_present!=0 or expected!=0):
+        return INVALID
+    n=length(s)-96
+    if root>n or path>n-root or expected!=n-root-path:
+        return INVALID
+    if length(o)<48 or length(w)<48:
+        return SHORT
+    # The structural extents prove this is exactly the original checked sum.
+    # Perform this original field gate before JSON escaping or sizing.
+    if n>65536:
+        return failure(o,1)
+    if utf8(s,96,root)==0 or utf8(s,96+root,path)==0 or utf8(s,96+root+path,expected)==0:
+        return INVALID
+    put(w,0,96)
+    put(w,8,root)
+    put(w,16,96+root)
+    put(w,24,path)
+    put(w,32,96+root+path)
+    put(w,40,expected)
+    n=render(s,o,w,kind,0)
+    if n>65536 or COMMAND_BYTES>65536-n:
+        return failure(o,2)
+    if n>length(o)-48:
+        return SHORT
+    render(s,o,w,kind,1)
+    return header(o,0,n,30,COMMAND_BYTES,0)
+
+def render(s:readbuf,o:mutbuf,w:mutbuf,kind:u64,write:u64) -> u64:
+    at=49
+    if kind==2:
+        at=literal(o,at,0,write)
+        if load(s,64)==0:
+            at=literal(o,at,1,write)
+        else:
+            at=quoted(s,o,w,at,2,write)
+        at=literal(o,at,2,write)
+        at=number(o,at,load(s,56),write)
+        at=literal(o,at,3,write)
+        if load(s,40)==0:
+            at=literal(o,at,1,write)
+        else:
+            at=number(o,at,load(s,48),write)
+        at=literal(o,at,4,write)
+    else:
+        at=literal(o,at,5,write)
+    at=literal(o,at,6,write)
+    at=quoted(s,o,w,at,1,write)
+    at=literal(o,at,7,write)
+    at=quoted(s,o,w,at,0,write)
+    if write==1:
+        store(o,48,123)
+        store(o,at,125)
+    return at-47
+
+def quoted(s:readbuf,o:mutbuf,w:mutbuf,at:u64,slot:u64,write:u64) -> u64:
+    start=get(w,slot*16)
+    n=get(w,slot*16+8)
+    if write==1:
+        store(o,at,34)
+        stop=escaped(s,o,start,n,at+1)
+        store(o,stop,34)
+        return stop+1
+    return at+2+escape_size(s,start,n)
+
+def number(o:mutbuf,at:u64,n:u64,write:u64) -> u64:
+    size=1
+    t=n
+    while t>=10:
+        t=t//10
+        size=size+1
+    if write==1:
+        i=at+size
+        while i>at:
+            i=i-1
+            store(o,i,48+n%10)
+            n=n//10
+    return at+size
+
+def failure(o:mutbuf,code:u64) -> u32:
+    n=error_size(code)
+    if n>length(o)-48:
+        return SHORT
+    error_text(o,48,code,1)
+    return header(o,1,n,0,0,code)
+
+def header(o:mutbuf,status:u64,n:u64,seconds:u64,command:u64,error:u64) -> u32:
+    put(o,0,RESPONSE)
+    put(o,8,status)
+    put(o,16,n)
+    put(o,24,seconds)
+    put(o,32,command)
+    put(o,40,error)
+    return 48+n
