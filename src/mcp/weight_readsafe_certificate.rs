@@ -514,33 +514,90 @@ pub(crate) fn verify_until(
 		&& guarded.within_cap
 		&& rounding_mismatches.is_empty();
 	budget.step()?;
-	let output = json!({
-		"schema":"hepta.readsafe49.frozen-certificate-result.v1", "profile":PROFILE,
-		"request_sha256":expected_request_sha256, "request_bytes":raw.len(),
-		"implementation_source_sha256":request_sha256(include_bytes!("weight_readsafe_certificate.rs")),
-		"arithmetic_source_sha256":request_sha256(include_bytes!("weight_exact_rational.rs")),
-		"declared_sources":request.declared_sources, "rows":rows, "columns":COLUMNS,
-		"orientation":"A_delta_greater_or_equal_b", "admission_rows_verified":ADMISSION_ROWS,
-		"matrix_f64_sha256":word_digest(&matrix_words), "anchor_f64_sha256":word_digest(&anchor_words),
-		"candidate_f64_sha256":word_digest(&candidate_words), "changed_READ_word_coordinates":changed_words,
-		"original_continuous":original.report, "guard_continuous":guarded.report,
-		"serialization_guard_rhs_reconstructed":guard_matches, "guard_L1_radius_exact":guard_radius.wire(),
-		"serialized_original_system":original_check.report(), "serialized_guard_system":guard_check.report(),
-		"serialized_effective_L1_exact":actual_norm.wire(), "serialized_L1_budget_passed":within_budget,
-		"serialized_original_system_certified_gap_exact":actual_gap.as_ref().map(Rational::wire),
-		"serialized_nearest_even_guard_point_mismatches":rounding_mismatches,
-		"serialized_parameter_domain_passed":parameter_domain,
-		"serialized_candidate_arithmetic_gate_passed":arithmetic_gate,
-		"supplied_witnesses_and_serialized_candidate_verified":combined_gate,
-		"source_authenticated":false, "native_features_or_safe_sets_reconstructed":false,
-		"non_READ_checkpoint_protection_verified":false, "native_value_retention_verified":false,
-		"admitted":false, "production_eligible":false, "serialized_exact_optimality_claimed":false,
-		"solver_calls":0, "optimizer_steps":0, "neural_forwards":0, "file_writes":0,
-		"arithmetic_work_units":budget.work_used(), "arithmetic_work_budget":MAX_WORK,
-		"input_integer_bit_budget":INPUT_BITS, "intermediate_integer_bit_budget":INTERMEDIATE_BITS,
-		"cooperative_arithmetic_deadline_seconds":10,
-		"wall_seconds_before_serialization":started.elapsed().as_secs_f64()
-	});
+	let output = serde_json::Value::Object(
+		[
+			(
+				"schema",
+				json!("hepta.readsafe49.frozen-certificate-result.v1"),
+			),
+			("profile", json!(PROFILE)),
+			("request_sha256", json!(expected_request_sha256)),
+			("request_bytes", json!(raw.len())),
+			(
+				"implementation_source_sha256",
+				json!(request_sha256(include_bytes!(
+					"weight_readsafe_certificate.rs"
+				))),
+			),
+			(
+				"arithmetic_source_sha256",
+				json!(request_sha256(include_bytes!("weight_exact_rational.rs"))),
+			),
+			("declared_sources", json!(request.declared_sources)),
+			("rows", json!(rows)),
+			("columns", json!(COLUMNS)),
+			("orientation", json!("A_delta_greater_or_equal_b")),
+			("admission_rows_verified", json!(ADMISSION_ROWS)),
+			("matrix_f64_sha256", json!(word_digest(&matrix_words))),
+			("anchor_f64_sha256", json!(word_digest(&anchor_words))),
+			("candidate_f64_sha256", json!(word_digest(&candidate_words))),
+			("changed_READ_word_coordinates", json!(changed_words)),
+			("original_continuous", json!(original.report)),
+			("guard_continuous", json!(guarded.report)),
+			(
+				"serialization_guard_rhs_reconstructed",
+				json!(guard_matches),
+			),
+			("guard_L1_radius_exact", json!(guard_radius.wire())),
+			("serialized_original_system", json!(original_check.report())),
+			("serialized_guard_system", json!(guard_check.report())),
+			("serialized_effective_L1_exact", json!(actual_norm.wire())),
+			("serialized_L1_budget_passed", json!(within_budget)),
+			(
+				"serialized_original_system_certified_gap_exact",
+				json!(actual_gap.as_ref().map(Rational::wire)),
+			),
+			(
+				"serialized_nearest_even_guard_point_mismatches",
+				json!(rounding_mismatches),
+			),
+			(
+				"serialized_parameter_domain_passed",
+				json!(parameter_domain),
+			),
+			(
+				"serialized_candidate_arithmetic_gate_passed",
+				json!(arithmetic_gate),
+			),
+			(
+				"supplied_witnesses_and_serialized_candidate_verified",
+				json!(combined_gate),
+			),
+			("source_authenticated", json!(false)),
+			("native_features_or_safe_sets_reconstructed", json!(false)),
+			("non_READ_checkpoint_protection_verified", json!(false)),
+			("native_value_retention_verified", json!(false)),
+			("admitted", json!(false)),
+			("production_eligible", json!(false)),
+			("serialized_exact_optimality_claimed", json!(false)),
+			("solver_calls", json!(0)),
+			("optimizer_steps", json!(0)),
+			("neural_forwards", json!(0)),
+			("file_writes", json!(0)),
+			("arithmetic_work_units", json!(budget.work_used())),
+			("arithmetic_work_budget", json!(MAX_WORK)),
+			("input_integer_bit_budget", json!(INPUT_BITS)),
+			("intermediate_integer_bit_budget", json!(INTERMEDIATE_BITS)),
+			("cooperative_arithmetic_deadline_seconds", json!(10)),
+			(
+				"wall_seconds_before_serialization",
+				json!(started.elapsed().as_secs_f64()),
+			),
+		]
+		.into_iter()
+		.map(|(name, value)| (name.to_owned(), value))
+		.collect(),
+	);
 	let encoded = serde_json::to_string(&output)?;
 	if encoded.len() > MAX_OUTPUT_BYTES {
 		bail!("READ certificate result byte budget exceeded");

@@ -691,41 +691,106 @@ pub(crate) fn verify_until(
 		.iter()
 		.map(|b| format!("{b:02x}"))
 		.collect();
-	let output = json!({
-		"schema":"hepta.readsafe.frozen-graph-clipped-q32-result.v1", "profile":PROFILE,
-		"request_sha256":expected_request_sha256, "request_bytes":raw.len(),
-		"implementation_source_sha256":request_sha256(include_bytes!("weight_ndu_graph.rs")),
-		"math_source_sha256":request_sha256(include_bytes!("weight_ndu_graph_math.rs")),
-		"arithmetic_source_sha256":request_sha256(include_bytes!("weight_exact_rational.rs")),
-		"law":request.law, "world_id":request.world_id,
-		"declared_public_sha256":request.public_sha256,
-		"declared_original_checkpoint_sha256":request.original_checkpoint_sha256,
-		"declared_candidate_checkpoint_sha256":request.candidate_checkpoint_sha256,
-		"declared_native_capture_sha256":request.native_capture_sha256,
-		"declared_expected_witness_source_sha256":request.expected_witness_source_sha256,
-		"supplied_legacy_graph_sha256_recomputed":request.legacy_graph_sha256,
-		"states":rows.len(), "all_origin_cost_contexts":records.len(),
-		"legal_baseline_Q_records":action_records, "complete_legal_cost_closure_verified":true,
-		"exact_witness_mismatches":mismatch_count, "first_witness_mismatch_contexts":mismatches,
-		"all_exact_context_witnesses_reproduced":mismatch_count == 0,
-		"exact_context_table_sha256":table_sha, "all_context_noninferiority":nonnegative,
-		"strictly_positive_contexts":strict_positive, "strictly_negative_contexts":strict_negative,
-		"exact_zero_contexts":exact_zero, "minimum_gain_lower_context":minimum.0,
-		"minimum_gain_lower_exact":minimum.1.wire(),
-		"root_baseline_value":root.baseline.wire(), "root_candidate_value":root.candidate.wire(),
-		"root_gain":root.delta.wire(), "root_strict_gain_certified":root.delta.lo.compare(&Rational::integer(0), &mut budget)? == Ordering::Greater,
-		"sufficient_safe_action_masks_all_costs":safe, "candidate_in_all_sufficient_safe_sets":all_safe,
-		"same_law_kernel_used_for_both_policies":true, "independent_robust_lower_difference_claimed":false,
-		"supplied_non_READ_score_words_unchanged":true, "strict_first_legal_policy_selection_verified":true,
-		"graph_rebuilt_by_current_semantic_kernel":false, "physical_state_codec_semantics_verified":false,
-		"native_encoder_and_head_execution_verified":false, "source_authenticated":false,
-		"file_writes":0, "neural_forwards":0, "optimizer_calls":0,
-		"general_NDU_or_market_claimed":false, "all_real_initial_costs_claimed":false,
-		"admitted":false, "production_eligible":false,
-		"arithmetic_work_units":budget.work_used(), "arithmetic_work_budget":MAX_WORK,
-		"intermediate_integer_bit_budget":INTERMEDIATE_BITS, "cooperative_arithmetic_deadline_seconds":60,
-		"wall_seconds_before_serialization":started.elapsed().as_secs_f64()
-	});
+	let output = serde_json::Value::Object(
+		[
+			(
+				"schema",
+				json!("hepta.readsafe.frozen-graph-clipped-q32-result.v1"),
+			),
+			("profile", json!(PROFILE)),
+			("request_sha256", json!(expected_request_sha256)),
+			("request_bytes", json!(raw.len())),
+			(
+				"implementation_source_sha256",
+				json!(request_sha256(include_bytes!("weight_ndu_graph.rs"))),
+			),
+			(
+				"math_source_sha256",
+				json!(request_sha256(include_bytes!("weight_ndu_graph_math.rs"))),
+			),
+			(
+				"arithmetic_source_sha256",
+				json!(request_sha256(include_bytes!("weight_exact_rational.rs"))),
+			),
+			("law", json!(request.law)),
+			("world_id", json!(request.world_id)),
+			("declared_public_sha256", json!(request.public_sha256)),
+			(
+				"declared_original_checkpoint_sha256",
+				json!(request.original_checkpoint_sha256),
+			),
+			(
+				"declared_candidate_checkpoint_sha256",
+				json!(request.candidate_checkpoint_sha256),
+			),
+			(
+				"declared_native_capture_sha256",
+				json!(request.native_capture_sha256),
+			),
+			(
+				"declared_expected_witness_source_sha256",
+				json!(request.expected_witness_source_sha256),
+			),
+			(
+				"supplied_legacy_graph_sha256_recomputed",
+				json!(request.legacy_graph_sha256),
+			),
+			("states", json!(rows.len())),
+			("all_origin_cost_contexts", json!(records.len())),
+			("legal_baseline_Q_records", json!(action_records)),
+			("complete_legal_cost_closure_verified", json!(true)),
+			("exact_witness_mismatches", json!(mismatch_count)),
+			("first_witness_mismatch_contexts", json!(mismatches)),
+			(
+				"all_exact_context_witnesses_reproduced",
+				json!(mismatch_count == 0),
+			),
+			("exact_context_table_sha256", json!(table_sha)),
+			("all_context_noninferiority", json!(nonnegative)),
+			("strictly_positive_contexts", json!(strict_positive)),
+			("strictly_negative_contexts", json!(strict_negative)),
+			("exact_zero_contexts", json!(exact_zero)),
+			("minimum_gain_lower_context", json!(minimum.0)),
+			("minimum_gain_lower_exact", json!(minimum.1.wire())),
+			("root_baseline_value", json!(root.baseline.wire())),
+			("root_candidate_value", json!(root.candidate.wire())),
+			("root_gain", json!(root.delta.wire())),
+			(
+				"root_strict_gain_certified",
+				json!(
+					root.delta.lo.compare(&Rational::integer(0), &mut budget)? == Ordering::Greater
+				),
+			),
+			("sufficient_safe_action_masks_all_costs", json!(safe)),
+			("candidate_in_all_sufficient_safe_sets", json!(all_safe)),
+			("same_law_kernel_used_for_both_policies", json!(true)),
+			("independent_robust_lower_difference_claimed", json!(false)),
+			("supplied_non_READ_score_words_unchanged", json!(true)),
+			("strict_first_legal_policy_selection_verified", json!(true)),
+			("graph_rebuilt_by_current_semantic_kernel", json!(false)),
+			("physical_state_codec_semantics_verified", json!(false)),
+			("native_encoder_and_head_execution_verified", json!(false)),
+			("source_authenticated", json!(false)),
+			("file_writes", json!(0)),
+			("neural_forwards", json!(0)),
+			("optimizer_calls", json!(0)),
+			("general_NDU_or_market_claimed", json!(false)),
+			("all_real_initial_costs_claimed", json!(false)),
+			("admitted", json!(false)),
+			("production_eligible", json!(false)),
+			("arithmetic_work_units", json!(budget.work_used())),
+			("arithmetic_work_budget", json!(MAX_WORK)),
+			("intermediate_integer_bit_budget", json!(INTERMEDIATE_BITS)),
+			("cooperative_arithmetic_deadline_seconds", json!(60)),
+			(
+				"wall_seconds_before_serialization",
+				json!(started.elapsed().as_secs_f64()),
+			),
+		]
+		.into_iter()
+		.map(|(name, value)| (name.to_owned(), value))
+		.collect(),
+	);
 	let encoded = serde_json::to_string(&output)?;
 	if encoded.len() > MAX_OUTPUT_BYTES {
 		bail!("NDU result byte budget exceeded");
