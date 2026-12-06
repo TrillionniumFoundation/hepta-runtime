@@ -1,0 +1,415 @@
+{
+  "schema": "hia.continuation.root-checkpoint.v263-r14",
+  "recorded_utc": "2026-12-06",
+  "prior_checkpoint": {
+    "bytes": 227705,
+    "sha256": "b86db980fac0f686489c99b723e27d2a727893201dc1b14335b18d5ebbea2426",
+    "git_blob_oid": "929046dacc452a0e041e1ec30dbfbf7dcfab1597"
+  },
+  "whole_runtime_replaced": false,
+  "legacy_retired": false,
+  "root_branch_merges": 0,
+  "root_branch_deletions": 0,
+  "helpers": {
+    "transfer": "function create_transfer_helpers() {\n  'use strict';\n  const alphabet='ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';\n  function utf8(s) {\n    const out=[];\n    for(let i=0;i<s.length;i++) {\n      let c=s.charCodeAt(i);\n      if(c>=0xd800&&c<=0xdbff) {\n        const d=s.charCodeAt(i+1);\n        if(d>=0xdc00&&d<=0xdfff){c=0x10000+((c-0xd800)<<10)+(d-0xdc00);i++;}\n        else c=0xfffd;\n      } else if(c>=0xdc00&&c<=0xdfff)c=0xfffd;\n      if(c<128)out.push(c);\n      else if(c<2048)out.push(0xc0|(c>>6),0x80|(c&63));\n      else if(c<65536)out.push(0xe0|(c>>12),0x80|((c>>6)&63),0x80|(c&63));\n      else out.push(0xf0|(c>>18),0x80|((c>>12)&63),0x80|((c>>6)&63),0x80|(c&63));\n    }\n    return Uint8Array.from(out);\n  }\n  function decode(b) {\n    let chunks=[],s='';\n    for(let i=0;i<b.length;) {\n      let c=b[i++],n=0,minimum=0;\n      if(c<128){}\n      else if(c>=0xc2&&c<=0xdf){c&=31;n=1;minimum=128;}\n      else if(c>=0xe0&&c<=0xef){c&=15;n=2;minimum=2048;}\n      else if(c>=0xf0&&c<=0xf4){c&=7;n=3;minimum=65536;}\n      else throw Error('invalid UTF8 lead');\n      for(let j=0;j<n;j++){if(i>=b.length||(b[i]&0xc0)!==0x80)throw Error('invalid UTF8 continuation');c=(c<<6)|(b[i++]&63);}\n      if(c<minimum||c>0x10ffff||(c>=0xd800&&c<=0xdfff))throw Error('invalid UTF8 scalar');\n      s+=String.fromCodePoint(c);if(s.length>=8192){chunks.push(s);s='';}\n    }\n    chunks.push(s);return chunks.join('');\n  }\n  function b64(s) {\n    s=s.replace(/[\\r\\n\\t ]/g,'');\n    if(s.length%4)throw Error('base64 extent');\n    const pad=s.endsWith('==')?2:s.endsWith('=')?1:0;\n    const out=new Uint8Array(s.length/4*3-pad);let at=0;\n    for(let i=0;i<s.length;i+=4){\n      const a=alphabet.indexOf(s[i]),b=alphabet.indexOf(s[i+1]);\n      const c=s[i+2]==='='?0:alphabet.indexOf(s[i+2]),d=s[i+3]==='='?0:alphabet.indexOf(s[i+3]);\n      if(a<0||b<0||c<0||d<0||((s[i+2]==='='||s[i+3]==='=')&&i+4!==s.length)||\n         (s[i+2]==='='&&s[i+3]!=='='))throw Error('base64 character');\n      const word=(a<<18)|(b<<12)|(c<<6)|d;\n      if(at<out.length)out[at++]=word>>16;\n      if(at<out.length)out[at++]=word>>8;\n      if(at<out.length)out[at++]=word;\n    }\n    if(pad===2&&(alphabet.indexOf(s[s.length-3])&15))throw Error('base64 padding bits');\n    if(pad===1&&(alphabet.indexOf(s[s.length-2])&3))throw Error('base64 padding bits');\n    return out;\n  }\n  function b64encode(b){let parts=[],s='';for(let i=0;i<b.length;i+=3){const n=Math.min(3,b.length-i),v=(b[i]<<16)|((n>1?b[i+1]:0)<<8)|(n>2?b[i+2]:0);s+=alphabet[v>>>18]+alphabet[(v>>>12)&63]+(n>1?alphabet[(v>>>6)&63]:'=')+(n>2?alphabet[v&63]:'=');if(s.length>=8192){parts.push(s);s='';}}parts.push(s);return parts.join('');}\n  function padded(b){const n=Math.ceil((b.length+9)/64)*64,out=new Uint8Array(n);out.set(b);out[b.length]=128;let bits=BigInt(b.length)*8n;for(let i=0;i<8;i++){out[n-1-i]=Number(bits&255n);bits>>=8n;}return out;}\n  function hex(words){return Array.from(words,x=>(x>>>0).toString(16).padStart(8,'0')).join('');}\n  const rotr=(x,n)=>(x>>>n)|(x<<(32-n));\n  const rol=(x,n)=>(x<<n)|(x>>>(32-n));\n  const constants=Uint32Array.from([\n    0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,\n    0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,\n    0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,\n    0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,\n    0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,\n    0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,\n    0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,\n    0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2]);\n  function sha256(raw){const b=padded(raw),w=new Uint32Array(64),v=new DataView(b.buffer,b.byteOffset,b.byteLength),h=Uint32Array.from([0x6a09e667,0xbb67ae85,0x3c6ef372,0xa54ff53a,0x510e527f,0x9b05688c,0x1f83d9ab,0x5be0cd19]);\n    for(let offset=0;offset<b.length;offset+=64){for(let i=0;i<16;i++)w[i]=v.getUint32(offset+4*i,false);for(let i=16;i<64;i++){const x=w[i-15],y=w[i-2];w[i]=w[i-16]+(rotr(x,7)^rotr(x,18)^(x>>>3))+w[i-7]+(rotr(y,17)^rotr(y,19)^(y>>>10));}let[a,c,d,e,f,g,j,k]=h;for(let i=0;i<64;i++){const t1=(k+(rotr(f,6)^rotr(f,11)^rotr(f,25))+((f&g)^(~f&j))+constants[i]+w[i])>>>0,t2=((rotr(a,2)^rotr(a,13)^rotr(a,22))+((a&c)^(a&d)^(c&d)))>>>0;k=j;j=g;g=f;f=(e+t1)>>>0;e=d;d=c;c=a;a=(t1+t2)>>>0;}const z=[a,c,d,e,f,g,j,k];for(let i=0;i<8;i++)h[i]+=z[i];}return hex(h);}\n  function sha1(raw){const b=padded(raw),w=new Uint32Array(80),v=new DataView(b.buffer,b.byteOffset,b.byteLength),h=Uint32Array.from([0x67452301,0xefcdab89,0x98badcfe,0x10325476,0xc3d2e1f0]);for(let offset=0;offset<b.length;offset+=64){for(let i=0;i<16;i++)w[i]=v.getUint32(offset+4*i,false);for(let i=16;i<80;i++)w[i]=rol(w[i-3]^w[i-8]^w[i-14]^w[i-16],1);let[a,c,d,e,f]=h;for(let i=0;i<80;i++){const fn=i<20?((c&d)|(~c&e)):i<40?(c^d^e):i<60?((c&d)|(c&e)|(d&e)):(c^d^e),k=i<20?0x5a827999:i<40?0x6ed9eba1:i<60?0x8f1bbcdc:0xca62c1d6,t=(rol(a,5)+fn+f+k+w[i])>>>0;f=e;e=d;d=rol(c,30);c=a;a=t;}const z=[a,c,d,e,f];for(let i=0;i<5;i++)h[i]+=z[i];}return hex(h);}\n  function pin(b){const header=utf8('blob '+b.length+'\\0'),whole=new Uint8Array(header.length+b.length);whole.set(header);whole.set(b,header.length);return {bytes:b.length,sha256:sha256(b),git_blob_oid:sha1(whole)};}\n  return {utf8,decode,b64,b64encode,sha256,sha1,pin};\n}\n",
+    "unwrapper": "(r)=>{if(r?.isError)throw Error(JSON.stringify(r));if(r?.structuredContent!==null&&r?.structuredContent!==undefined)return r.structuredContent;let t=(r.content||[]).filter(x=>x.type===\"text\").map(x=>x.text).join(\"\\n\");try{return JSON.parse(t)}catch{return{content:t}}}",
+    "inflater": "function inflateBoundedZlib(data, expected) {\n  if (!(data instanceof Uint8Array) || !Number.isSafeInteger(expected) || expected<0 || expected>67108864) throw Error(\"bound\");\n  if(data.length<6 || (data[0]&15)!==8 || (data[0]>>>4)>7 || ((data[0]<<8)|data[1])%31 || (data[1]&32)) throw Error(\"zlib header\");\n  let at=16, end=(data.length-4)*8, p=0;\n  const out=new Uint8Array(expected);\n  function bits(n){if(at+n>end)throw Error(\"compressed extent\");let v=0;for(let i=0;i<n;i++,at++)v|=((data[at>>>3]>>>(at&7))&1)<<i;return v;}\n  function tree(lengths){\n    let count=new Uint32Array(16),next=new Uint32Array(16),map=new Map(),code=0,max=0;\n    for(let l of lengths){if(l<0||l>15)throw Error(\"length\");if(l){count[l]++;max=Math.max(max,l);}}\n    for(let n=1;n<=15;n++){code=(code+count[n-1])*2;next[n]=code;if(code+count[n]>(1<<n))throw Error(\"oversubscribed\");}\n    for(let sym=0;sym<lengths.length;sym++){let len=lengths[sym];if(!len)continue;let c=next[len]++,rev=0;for(let n=0;n<len;n++){rev=(rev<<1)|(c&1);c>>>=1;}map.set(len*65536+rev,sym);}\n    return {map,max};\n  }\n  function symbol(t){let code=0;for(let len=1;len<=t.max;len++){code|=bits(1)<<(len-1);let s=t.map.get(len*65536+code);if(s!==undefined)return s;}throw Error(\"invalid symbol\");}\n  const lb=[3,4,5,6,7,8,9,10,11,13,15,17,19,23,27,31,35,43,51,59,67,83,99,115,131,163,195,227,258];\n  const le=[0,0,0,0,0,0,0,0,1,1,1,1,2,2,2,2,3,3,3,3,4,4,4,4,5,5,5,5,0];\n  const db=[1,2,3,4,5,7,9,13,17,25,33,49,65,97,129,193,257,385,513,769,1025,1537,2049,3073,4097,6145,8193,12289,16385,24577];\n  const de=[0,0,0,0,1,1,2,2,3,3,4,4,5,5,6,6,7,7,8,8,9,9,10,10,11,11,12,12,13,13];\n  let last=0;\n  while(!last){\n    last=bits(1);const kind=bits(2);\n    if(kind===0){at=(at+7)&~7;let len=bits(16),inv=bits(16);if((len^inv)!==65535||p+len>out.length)throw Error(\"stored\");for(let i=0;i<len;i++)out[p++]=bits(8);continue;}\n    if(kind===3)throw Error(\"block\");\n    let lt,dt;\n    if(kind===1){let l=Array.from({length:288},(_,i)=>i<144?8:i<256?9:i<280?7:8);lt=tree(l);dt=tree(Array(32).fill(5));}\n    else {\n      let nl=bits(5)+257,nd=bits(5)+1,nc=bits(4)+4;if(nl>286)throw Error(\"literal count\");\n      const order=[16,17,18,0,8,7,9,6,10,5,11,4,12,3,13,2,14,1,15];\n      let cl=Array(19).fill(0);for(let i=0;i<nc;i++)cl[order[i]]=bits(3);\n      let ct=tree(cl), lengths=[];\n      while(lengths.length<nl+nd){let s=symbol(ct);if(s<16)lengths.push(s);else{let n,v;if(s===16){if(!lengths.length)throw Error(\"repeat\");n=bits(2)+3;v=lengths[lengths.length-1];}else if(s===17){n=bits(3)+3;v=0;}else if(s===18){n=bits(7)+11;v=0;}else throw Error(\"code length\");if(lengths.length+n>nl+nd)throw Error(\"repeat extent\");while(n--)lengths.push(v);}}\n      if(!lengths[256])throw Error(\"missing end\");lt=tree(lengths.slice(0,nl));dt=tree(lengths.slice(nl));\n    }\n    for(;;){let s=symbol(lt);if(s<256){if(p>=out.length)throw Error(\"literal overflow\");out[p++]=s;continue;}if(s===256)break;if(s>285)throw Error(\"length code\");let i=s-257,n=lb[i]+bits(le[i]),d=symbol(dt);if(d>29)throw Error(\"distance code\");let distance=db[d]+bits(de[d]);if(distance>p||p+n>out.length)throw Error(\"copy extent\");for(let j=0;j<n;j++){out[p]=out[p-distance];p++;}}\n  }\n  if(p!==expected || Math.ceil(at/8)!==data.length-4)throw Error(\"trailing extent\");\n  let a=1,b=0;for(let i=0;i<out.length;i++){a=(a+out[i])%65521;b=(b+a)%65521;}\n  let n=data.length,got=(((data[n-4]<<24)>>>0)+(data[n-3]<<16)+(data[n-2]<<8)+data[n-1])>>>0;\n  if((((b<<16)>>>0)|a)>>>0!==got)throw Error(\"adler32\");\n  return out;\n}",
+    "read_pages_parallel": "async function(key,host,path,expected,maxPages=8){\nconst H=(0,eval)(\"(\"+load(\"root_transfer_helper_v256\")+\")\")(),un=(0,eval)(\"(\"+load(\"root_unwrap_v256\")+\")\");let s=load(key+\"_progress\");if(!s){s={host,path,expected,offset:0,chunks:[],version:null};store(key+\"_progress\",s);}if(s.host!==host||s.path!==path||JSON.stringify(s.expected)!==JSON.stringify(expected))throw Error(\"read identity differs\");if(load(key+\"_raw\")!==undefined)return{complete:true,pin:load(key+\"_pin\")};const n=s.version?maxPages:1,req=[];for(let i=0;i<n;i++){const offset=s.offset+i*65536;if(offset>=expected.bytes)break;const a={host,path,offset,limit:65536};if(s.version)a.expected_version=s.version;req.push(a);}const rr=await Promise.allSettled(req.map(a=>tools.mcp__codex_apps__h_binary_read(a)));for(let i=0;i<rr.length;i++){const r=rr[i];store(key+\"_parallel_reply_\"+req[i].offset,r);if(r.status!==\"fulfilled\"){text({read:key,error:String(r.reason),offset:req[i].offset});break;}let d;try{d=un(r.value);}catch(e){text({read:key,error:String(e),offset:req[i].offset});break;}const b=H.b64(d.data_base64);if(d.offset!==s.offset||d.next_offset!==s.offset+b.length||d.size!==expected.bytes||H.sha256(b)!==d.chunk_sha256||b.length!==Math.min(65536,expected.bytes-s.offset)||s.version&&d.version!==s.version)throw Error(\"read page mismatch\");s.version=d.version;s.offset=d.next_offset;s.chunks.push(d.data_base64);store(key+\"_progress\",s);}if(s.offset===expected.bytes){const all=new Uint8Array(expected.bytes);let at=0;for(const str of s.chunks){const b=H.b64(str);all.set(b,at);at+=b.length;}const p=H.pin(all);if(![\"bytes\",\"sha256\",\"git_blob_oid\"].every(k=>p[k]===expected[k]))throw Error(\"full read identity\");store(key+\"_raw\",H.decode(all));store(key+\"_pin\",p);return{complete:true,pin:p};}return{complete:false,offset:s.offset,bytes:expected.bytes};\n}",
+    "binary_upload": "async function(stateKey,rawKey,maxChunks){\n const H=(0,eval)(\"(\"+load(\"root_transfer_helper_v256\")+\")\")(),un=(0,eval)(\"(\"+load(\"root_unwrap_v256\")+\")\"),s=load(stateKey),body=H.utf8(load(rawKey));\n if(!s||body.length!==s.size||H.sha256(body)!==s.sha256)throw Error(\"bound complete upload input\");\n for(let i=0;i<maxChunks&&s.offset<s.size;i++){\n  const req={action:\"chunk\",host:s.host,path:s.path,upload_id:s.upload_id,offset:s.offset,size:s.size,sha256:s.sha256,expected_version:s.expected_version,data_base64:H.b64encode(body.slice(s.offset,Math.min(s.offset+65536,s.size)))};\n  store(stateKey+\"_pending_request\",req);let r;try{r=await tools.mcp__codex_apps__h_binary_upload(req);}catch(e){store(stateKey+\"_last_error\",String(e));text({stateKey,error:String(e),offset:s.offset});return s;}\n  store(stateKey+\"_last_response\",r);if(r.isError){text({stateKey,error:r});return s;}const j=un(r);\n  if(!Number.isInteger(j.next_offset)||j.next_offset<s.offset+Math.min(65536,s.size-s.offset)||j.next_offset>s.size)throw Error(\"upload offset outside bound\");\n  s.offset=j.next_offset;store(stateKey,s);notify({upload:stateKey,offset:s.offset,total:s.size});\n }\n if(s.offset===s.size&&!s.committed){\n  const req={action:\"commit\",host:s.host,path:s.path,upload_id:s.upload_id,size:s.size,sha256:s.sha256,expected_version:s.expected_version};\n  store(stateKey+\"_commit_request\",req);const r=await tools.mcp__codex_apps__h_binary_upload(req);store(stateKey+\"_commit_response\",r);\n  if(r.isError){text({stateKey,error:r});return s;}const j=un(r);\n  if(!j.committed||j.size!==s.size||j.sha256!==s.sha256)throw Error(\"upload commit mismatch\");\n  s.committed=true;store(stateKey,s);text({upload:stateKey,commit:j});\n }\n return s;\n}"
+  },
+  "facts": {
+    "original164": {
+      "status": "ACTUAL_PASS_CONSTRUCTION_ONLY",
+      "session": "dpty-414f8e43ad5db411c688957f0c84148134c221bbb5e7a4ce14ce503526817681",
+      "pid": 3677940,
+      "exit_code": 0,
+      "physical_components": 164,
+      "HIA_components": 332,
+      "fresh": 158,
+      "bootstrap_replayed": false,
+      "root_result": {
+        "bytes": 7139,
+        "sha256": "614888a97171704a3d57a86c38e068e04f760520198c45bf1e2224a7c26f7c92",
+        "git_blob_oid": "a52049af4bb3973ab50a1040c351b09138170e4d"
+      },
+      "build": {
+        "bytes": 7190,
+        "sha256": "71d29ca69867a2e5a05555471878084594de7948cc2fd2b8e05a772f1b83208a",
+        "git_blob_oid": "2ba6a2b3c5111e6aee07ee5ddb9b5db7bcdc877d"
+      },
+      "operator_result": {
+        "bytes": 58809,
+        "sha256": "f9891b79380c81b2e5701f6e93d1a295393c125d320f0df3a39960bfa1ba6e93",
+        "git_blob_oid": "baccdd035986f8c17233b51f50f1e271346d6f3e"
+      },
+      "product_carrier": {
+        "bytes": 748725,
+        "sha256": "b0feedc20977f0fb5c149260e683a80cf901f5c2b47d75e0590653a807a8cc75",
+        "git_blob_oid": "b3b944c103814bf37ab3d9a3bec2aa26b46d53e4"
+      },
+      "product_carrier_full_GET_and_all_6_members_verified": true,
+      "actual_base": "/home/qq/HeptaRuntimeTasks/hia-native-continuation-4e3a-v262/component-build/original-baseline164-v262-r1/build/public-task-batch-extract",
+      "manifest": {
+        "bytes": 1799292,
+        "sha256": "8b852901f013d2d2e52cad7fcd5890cc51f028532bee8a1f16bc055cbfd2a299",
+        "git_blob_oid": "b20fb2efa421340877240c95b1e053a2ff1e1a10"
+      },
+      "products": {
+        "bridge_o": {
+          "bytes": 369744,
+          "sha256": "5859d1afa1d5743d6be4b4b3b93914d1349cb30b05f7222a0c4ea3a6c234d697",
+          "git_blob_oid": "be856960301b796fbb1d8db3f8a0b2d4041b0b18"
+        },
+        "pack": {
+          "bytes": 64247890,
+          "sha256": "6c724d9ca26667df2a1838ebd6b7d2dbd35981be2c319e55575c25d161186b7c",
+          "git_blob_oid": "7e0ad07965c25982a80ae63d77137baca4bb00c1"
+        },
+        "executable": {
+          "bytes": 64245760,
+          "sha256": "d9ec8fd0d7b6690187f4dea2497835d78064b4e92c4815deecc21a4423da6141",
+          "git_blob_oid": "6bb1ff7d79038b4037129ce9611588bdebade8e2"
+        }
+      }
+    },
+    "darwin_emfile24": {
+      "status": "ACTUAL_PASS",
+      "source": {
+        "bytes": 748937,
+        "sha256": "15b0050b211f573e16dff502c5846a3812b9b484568ac3cb15b011de797ea4f9",
+        "git_blob_oid": "f904f19058db83a2242765a4d01c2ececc7a3c80"
+      },
+      "carrier": {
+        "bytes": 3318720,
+        "sha256": "f89e0f779801a824e0a38504928d9b9a03815d9bed94aee6d9c90632522da325",
+        "git_blob_oid": "d927c8d3fcd68f007b1091c1795a9e3c919afd00"
+      },
+      "root_result": {
+        "bytes": 11697,
+        "sha256": "5f27dd6b7d63fdc7875f8e19943109f98b151e4456ae8a7e002a225ff12799ae",
+        "git_blob_oid": "3d53d41ef501e83d86ed0767440d5ce71846b14a"
+      },
+      "gate_result": {
+        "bytes": 12405558,
+        "sha256": "8631734b6b82fd6c91753a5a3d3930559a251cef2b3fec520338f3b2e77c8a48",
+        "git_blob_oid": "34bfe736d1dee0d74740fad9c57f42cc978974ec"
+      },
+      "full_GET_and_all_members_verified": true,
+      "files": 143,
+      "raw_bytes": 35730499,
+      "cases": 24,
+      "requests_per_side": 36,
+      "real_EMFILE": true,
+      "source_unchanged": true,
+      "normal_recompiled": false,
+      "prior_481_and_51_rerun": false,
+      "all_descriptors_closed": true,
+      "all_children_reaped": true,
+      "full_interpreter_exit_qualified": false,
+      "cold_lazy_import_failure_qualified": false,
+      "prior_failure_preserved": "d8f64903de77d28fcb833008c072d38909efd88d",
+      "fixture_change": "Preload the default TextIOWrapper locale via BytesIO before actual FD exhaustion; original Popen and native implementations unchanged."
+    },
+    "startup_bank61": {
+      "status": "ACTUAL_BANK61_CONSTRUCTION_CAPTURED",
+      "source52": {
+        "bytes": 1723965,
+        "sha256": "be3bc58585c384e61cfcfd2570a3b5e1201f620091647275232e2e488876255c",
+        "git_blob_oid": "97e098a0eec62fb73d6081872c4566620a82ade9"
+      },
+      "native52_status": "PASS",
+      "native52_construction": {
+        "bytes": 54731,
+        "sha256": "0d6d40108319ffe575236f0e4ff8bdc272753dbf51ec39c14cef9caae6466f3c",
+        "git_blob_oid": "d152ea6e6a123053273ac816c84a85ab3de87f5a"
+      },
+      "old9_construction": {
+        "bytes": 10266,
+        "sha256": "dff5289acf089d83958658b6e85cc4853ccc34ca80b7d8e418bbe996c344c2a3",
+        "git_blob_oid": "11d86fc22c66536d14676aed9e42fe51187a3d94"
+      },
+      "prior_r1_collector_failure": {
+        "bytes": 30591,
+        "sha256": "04718fea2af63140b611d38b4771ab812d7201a97e66f210821ad27c173fae11",
+        "git_blob_oid": "ebb54eebe62df4316b4183bbe5642e518d3cc0b0"
+      },
+      "read_only_recovery_result": {
+        "bytes": 308627,
+        "sha256": "cfc31442917a49bb845f87cfb6f9a269ef47fa9fa08dab8fa10a20bbdf643213",
+        "git_blob_oid": "67fb2cb8c50aaeff179d003dfebcc0b302578285"
+      },
+      "product_carrier": {
+        "bytes": 5148721,
+        "sha256": "faa4767aad0bf50ae83d8b4353347f7d93025f511464f86be0649a3acd7dbc49",
+        "git_blob_oid": "18958a9d5f1ea01587bc7a429af290be67950875"
+      },
+      "product_carrier_true_Git_and_whole_GET": true,
+      "all_members_verified": true,
+      "files": 239,
+      "raw_bytes": 16865402,
+      "roles": 54,
+      "pure_modules": 3,
+      "auxiliary_modules": 4,
+      "complete_runtime_bank": 57,
+      "product_count": 61,
+      "source_replays_in_recovery": 0,
+      "native_replays_in_recovery": 0,
+      "semantic_qualification": false,
+      "AI_result": "/home/qq/HeptaRuntimeTasks/hia-native-continuation-4e3a-v262/component-execution/startup-bank52-v262-r2/RESULT.json",
+      "Mac_carrier": "/Users/qianqi/HeptaRuntimeTasks/hia-native-darwin-4e3a-v255/startup-bank61-products-v262-r2.json",
+      "large_9_only_carrier_full_root_read": false,
+      "large_maps_and_compiler_intermediates_retained_on_AI": true
+    },
+    "original_owner_build": {
+      "status": "ACTUAL_ORIGINAL_BUILD_PASS",
+      "source": {
+        "bytes": 227541,
+        "sha256": "fe9a1ae586366c0e41a8b15c8eddc6b4f47df6237e25add946c35ed8a9aa3cbe",
+        "git_blob_oid": "1ae12be6b31b9d987b3b4424d14e06a7c2520fad"
+      },
+      "actual_result": {
+        "bytes": 12144,
+        "sha256": "ebc061fc8e9f9889732de56e103d8370cb920f5b2c1cd752059a8f22d5108650",
+        "git_blob_oid": "8cf7d22b5ff96e7b3c32a57624f883953c0907a0"
+      },
+      "actual_build": {
+        "bytes": 84259,
+        "sha256": "a92dc5932d5a38f5433ac373c03dc68213a703dd443e3fa90ba3446eff22ecea",
+        "git_blob_oid": "1728b5cc617edad1d59e27609a1d5f32958e8f1c"
+      },
+      "actual_binary": {
+        "bytes": 10787304,
+        "sha256": "1d8b80b8c912793c65246a67c73ec2cae017404aa0bb0975e4f61a4ffec26f67",
+        "computed_git_blob_oid": "215478694a8a877e748bd5aff918418ab978c421",
+        "path": "/home/qq/HeptaRuntimeTasks/hia-native-continuation-4e3a-v262/component-qualification/startup-archive-owner-original-ai-v263-r1/original/oracle/target/debug/original-startup-archive-control"
+      },
+      "session": "dpty-d7e881287ae2a3106592378f9d0771b771f17184293ea594d7f8c882bce3b9ac",
+      "pid": 3848627,
+      "exit_code": 0,
+      "original_profiles_dependencies_and_sources_unchanged": true,
+      "environment_only_adjustment": "Prepend installed /home/qq/.cargo/bin to PATH",
+      "old_preflight_failure_preserved_in_prior_checkpoint": true,
+      "original_ROG_first_physical_ordered_FD_failure_preserved": true,
+      "actual_semantic_cases": 0,
+      "planned_physical_cases": 119,
+      "planned_protocol_controls": 132,
+      "planned_baselines": 5
+    },
+    "current_native_submission": {
+      "source": {
+        "bytes": 174682,
+        "sha256": "f035b35a647f48b0726093e47555f33b906d0c603ad0719bfd2b6fd4550b4154",
+        "git_blob_oid": "ae09aeb182c55fc2b3cc1f273d563477baa8d132"
+      },
+      "source_ready": true,
+      "semantic_Rust_HIA_catch_qualified": false,
+      "summary": "Queue+spawn decision share a lock; synchronous submission receipt is distinct from task terminal. Actual original Tokio enqueues before spawn. NoThreads must not turn an accepted closure into a task resource result. Four local real kernel clone refusals passed bounded C ownership checks; full parent panic and process lifetime still open.",
+      "prewarm_caller_source": {
+        "bytes": 473583,
+        "sha256": "4462ff73d15533b58c0ad79d8f3e9d4b843c8dc40b950ea950bd6bcf451ed736",
+        "git_blob_oid": "2b5c03edba77baf35c8d56c13aec1f47f0ea3240"
+      },
+      "actual_HIA_prewarm_cases": 0
+    },
+    "branch_cleanup": {
+      "fresh_inventory_true_git": "af69e86b0e3f130bbbb1b657f19518c316956af7",
+      "last_head_count": 1319,
+      "main": "0d6496483b0119bc8a55ee08779ac4e4d4ec0366",
+      "integration_head": "7af8bde9716dc39291845f7396191c41504c64c9",
+      "merges": 0,
+      "deletions": 0,
+      "agent_verified_pending_bodies": 479,
+      "current_same_body": 256,
+      "exact_current_retirement_manifest_matches": 223,
+      "CI_dated_x230_tests_must_be_retained": true,
+      "source_only_cleanup_manifest_pending": false,
+      "current_Rust_main_ancestry_verification_does_not_qualify_HIA": true,
+      "candidate_ref": "refs/heads/codex/hia-native-final-4e3a",
+      "candidate_initial_head": "5c0ff5f20c06d91159c01858792a735facf84961",
+      "checker": {
+        "bytes": 28726,
+        "sha256": "14fddada1db54d306a6243691180fdcbb40ae025ec603422da8c77a76ba8391a",
+        "git_blob_oid": "02f0a596923a3e64a8ca26027498f4de7160a0dc"
+      },
+      "manifest": {
+        "bytes": 1007292,
+        "sha256": "a5807e5e7c9d0ac9c55e81d626f0e0ec5b36c1a9b6989d0f613070423bbc9fe2",
+        "git_blob_oid": "aa763f0ab6751c4a292f22353934613bd04e2c4c"
+      },
+      "actual_read_only_ancestry": {
+        "status": "READ_ONLY_CLASSIFICATION_COMPLETE",
+        "session": "dpty-fc42e8e11a1ea50979515503cf658e23f7619a43d079d65746838cd3b698528f",
+        "pid": 3958193,
+        "exit_code": 0,
+        "graph_commits": 4141,
+        "actual_heads": 1321,
+        "frozen_heads": 1319,
+        "ancestors_of_final": 552,
+        "ancestors_of_any_proposed_parent": 561,
+        "nonancestor_unique_head_queries": 754,
+        "deduplicated_source_deltas": 15295,
+        "unselected_unique_deltas": 10419,
+        "source_deltas_are_not_new_product_obligations": true,
+        "retired_old_bodies_materialized": 0,
+        "ref_snapshot_changes": 0,
+        "complete_raw_result": {
+          "bytes": 95493716,
+          "git_blob_oid": "dd6871bac61dd4f459e5789f09ff41bfdde9497a",
+          "sha256": "d47bf7a3e92396f0346c580acda948d78f2ae07a615a791b533588ae0673bb8f"
+        },
+        "complete_raw_result_retained_on_AI": true,
+        "whole_result_root_read": false
+      },
+      "public_mirror": "/home/qq/HeptaRuntimeTasks/hia-native-continuation-4e3a-v262/final-repository-v263-r1.git",
+      "mirror_is_shallow": false,
+      "mirror_blob_filter": "blob:none"
+    },
+    "original196": {
+      "original44_commands_preserved": true,
+      "source_ready_operator_preparing": false,
+      "original_authors_locally_reproduced": 57,
+      "missing_exact_HIA": [
+        {
+          "role": 149,
+          "name": "native_prepare",
+          "bytes": 58477,
+          "sha256": "9c000c679c1818621bb30dc92db3e9bf0404bfdd2d6f6209158df94719cfff43"
+        },
+        {
+          "role": 153,
+          "name": "projection_driver",
+          "bytes": 95847,
+          "sha256": "fb243f3ce4574c99d86a0b84538c3404c89d67b2cf160e4eee7b312175eb5576"
+        },
+        {
+          "role": 160,
+          "name": "capture_result",
+          "bytes": 93693,
+          "sha256": "19201bb4d8eb24aee238ae74d06e971e99c737db655979bfcfe9ff7d232f669f"
+        }
+      ],
+      "missing_old_author_and_pseudo_sources": 6,
+      "original_formatter_v1_recovered": true,
+      "source_packet_pending": false,
+      "build_executed": false,
+      "source": {
+        "bytes": 8224922,
+        "sha256": "ce529a5b844e83df0b63fe145fe387c3581f1afa9ed713f68d5af4843faf5d2b",
+        "git_blob_oid": "68ab83414d1d8e22e3cd3c2f160de677a01856f4"
+      },
+      "operator_ready": true,
+      "missing_sources_are_not_waived": true
+    },
+    "original_public_main_reference": {
+      "status": "ACTUAL_ORIGINAL_WHOLE_MAIN_BUILD_PASS",
+      "source": {
+        "bytes": 116300,
+        "sha256": "2be72aa3bae447847b8f31f2c17bc18048578d0f40647c0b74e620763557b7b1",
+        "git_blob_oid": "6613d95475c1155a666493ef7cdfb9c0393fbb0d"
+      },
+      "full_evidence": {
+        "bytes": 3908301,
+        "sha256": "485a0217377c02887b82f75fc5ef019aff90e9698a8cda61c3d634eb90e2340c",
+        "git_blob_oid": "5c27a54463424626037bac5b5e3843939c5c17c2"
+      },
+      "full_GET_and_all_24_members_verified": true,
+      "source_files": 30419,
+      "source_head": "5c0ff5f20c06d91159c01858792a735facf84961",
+      "source_tree": "88d9b5e59af5e7c04c8d25a6803b947dab011a40",
+      "actual_binary": {
+        "bytes": 541976472,
+        "sha256": "3da794a51727d9722e1c616545013b0433b31b350ea37ca074fd355a1d767304",
+        "computed_git_blob_oid": "9ab092f461e254c650e835a79ec4552099b4e530",
+        "path": "/home/qq/HeptaRuntimeTasks/hia-native-continuation-4e3a-v262/component-qualification/startup-main-original-ai-v263-r1/target/debug/hepta-runtime",
+        "identity9_exact_decimal_strings": [
+          "66306",
+          "82879297",
+          "33216",
+          "2",
+          "1000",
+          "1000",
+          "541976472",
+          "1796569297184448832",
+          "1796569297321443854"
+        ]
+      },
+      "full_binary_stream_hash_and_identity_bookends_verified": true,
+      "original_profiles_flags_cli_main_unchanged": true,
+      "actual_semantic_cases": 0
+    },
+    "append5": {
+      "status": "ACTUAL_FIVE_NATIVE_CONSTRUCTION_PASS",
+      "source": {
+        "bytes": 312134,
+        "sha256": "d37554827bb6652a5bd5464796ca3891a23b6310ff1b4b1016159d7bdef58225",
+        "git_blob_oid": "c72c047e809756fa1ff291153f5cbe9243b29ca6"
+      },
+      "operator": {
+        "bytes": 6577,
+        "sha256": "c8fcf8e4bf639e4cd20270d9d4c14bc0e01c73691b75dbef90f7ad0b05f8cc36",
+        "git_blob_oid": "f1407577013d8159fe574972809090d028824c1e"
+      },
+      "session": "dpty-fddcf1d1431114dd1ada2d1caac1bb02a2e080ecd35ef613fe6b8c93cfbe2be9",
+      "pid": 3976914,
+      "config": {
+        "packet": "/home/qq/HeptaRuntimeTasks/hia-native-continuation-4e3a-v262/append5-original-source-v263-r1.json",
+        "pin": {
+          "bytes": 312134,
+          "sha256": "d37554827bb6652a5bd5464796ca3891a23b6310ff1b4b1016159d7bdef58225",
+          "git_blob_oid": "c72c047e809756fa1ff291153f5cbe9243b29ca6"
+        },
+        "view": "/home/qq/HeptaRuntimeTasks/hia-native-continuation-4e3a-v262/component-generation/append5-current-v263-r1",
+        "pump": "/home/qq/HeptaRuntimeTasks/hia-native-continuation-4e3a-v262/component-generation/append5-pump-v263-r1",
+        "build": "/home/qq/HeptaRuntimeTasks/hia-native-continuation-4e3a-v262/component-build/append5-current-v263-r1",
+        "evidence": "/home/qq/HeptaRuntimeTasks/hia-native-continuation-4e3a-v262/component-execution/append5-current-v263-r1",
+        "hepta": "/home/qq/hia-rewrite-20261205-2c241863-runtime-review/compiler6056-source",
+        "cold": "/home/qq/hia-rewrite-20261205-2c241863-runtime-review/service6056-cold-ai395-v1/cold.json",
+        "sources": {
+          "append": "authoring/public_process_v1/staged/public_process_observation_append_v1.hepta",
+          "canonical": "native/local_canonical.hepta",
+          "sha": "native/binary_codec.hepta",
+          "namespace": "native/jobs_audit_namespace.hepta",
+          "errno": "native/directory_errno.hepta"
+        }
+      },
+      "original_pump_author_and_12_inputs_unchanged": true,
+      "original_6056_compiler_admission_and_budgets_unchanged": true,
+      "startup61_recompiled": false,
+      "semantic_qualification": false,
+      "exit_code": 0,
+      "actual_result": {
+        "bytes": 16585,
+        "sha256": "10283e235045000529550fe02cf1f78e8c85b3a2d9ffb852755d26e1b92875e8",
+        "git_blob_oid": "6cc9dd3a9a3c3d55824dd62afe2feff214b70275"
+      },
+      "result_full_read_pending": true
+    }
+  },
+  "remaining": [
+    "Connect the actual prewarm capture, role0 audit/results and the same accepted outer job.",
+    "Preserve process-lifetime statx/entropy FD/namespace mutex and watcher/NEXT/Weak/OnceLock/cache state.",
+    "Wire complete typed HSTPR001 errors to original Serde, errno, Display and Debug behavior.",
+    "Match submission-stage NoThreads parent panic and pthread errno mapping.",
+    "Qualify runtime-audit-group-commit as its independent full storage chain.",
+    "ROG remains offline; preserve actual original Owner119 FAIL, IO184+60 PASS with archive pending, owned_drop File5 FAIL and all existing limits.",
+    "Recover original196 missing exact source or implement explicit qualified replacement, then execute original44 commands and public zeroSSH/SSH gates.",
+    "Complete exact source integration and all-head ancestry/unique production value mapping before branch cleanup and legacy retirement."
+  ],
+  "current_priority": [
+    "Run unchanged Owner119/132/5 with actual AI reference and 26 actual current products through explicitly identified new Inputs helper; preserve old missing-helper gate and ordered-FD failure.",
+    "Finish real same-job 61+5 HIA prewarm bridge, complete typed errors and process lifetime, then compare actual public main/config startup.",
+    "Use actual common-ancestor unique-source selection to consolidate current units; do not reimport retired exact old bodies.",
+    "Complete independent process/file/SSH/REA/public gates before removing legacy or deleting branches."
+  ],
+  "helper_recovery": {
+    "original_path": "tests/hia_native/public_process_observation/produce_projection_physical.py",
+    "original_bytes": 17514,
+    "original_sha256": "230989032d2bdf03ccd1f741dda4d9a77386b40d4e9a7d39cf9b41e167a1500a",
+    "full_git_history_exact_and_glob_no_match": true,
+    "targeted_views_no_match": true,
+    "some_large_views_bounded_not_exhaustive": true,
+    "large_view_canonical_paths_checked_absent": true,
+    "new_successor_must_preserve_original_cases_budgets_and_assertions": true
+  },
+  "environment_note": "Scratch was unexpectedly reset during this turn. Durable actual AI/Mac outputs and verified Git objects remain. Do not replay completed native builds merely to restore scratch. Parse raw identity JSON with Python; JS numbers cannot preserve nanosecond identity integers."
+}
