@@ -326,8 +326,7 @@ fn valid_but_harmful_policy_is_reported_without_arithmetic_rejection() {
 	let mut request = fixture();
 	request["rows"][1]["branches"][1]["fee_f64_le_hex"] = json!(words_hex(&[1.]));
 	request["rows"][1]["branches"][1]["fee_q32"] = json!(SCALE);
-	request["rows"][2]["costs_q32"] =
-		json!([0, SCALE / 4, SCALE / 2, 3 * SCALE / 4, SCALE, 5 * SCALE / 4]);
+	request["rows"][2]["costs_q32"] = json!([0, SCALE / 2, 3 * SCALE / 4, SCALE, 5 * SCALE / 4]);
 	for row in request["expected_records"]
 		.as_array_mut()
 		.unwrap()
@@ -354,6 +353,12 @@ fn valid_but_harmful_policy_is_reported_without_arithmetic_rejection() {
 			row["one_step_advantage"] = quarter_band(-2);
 		}
 	}
+	// Raising READ from zero to one removes state2 cost 1/4. All-origin
+	// roots still contribute zero; the two state1 costs yield 1/2, 3/4, 1, 5/4.
+	request["expected_records"]
+		.as_array_mut()
+		.unwrap()
+		.retain(|row| !(row["native_state_index"] == 2 && row["cost_q32"] == SCALE / 4));
 	for quarters in [4_u64, 5] {
 		request["expected_records"].as_array_mut().unwrap().push(json!({
 			"native_state_index":2,"cost_q32":quarters*SCALE/4,
@@ -368,6 +373,8 @@ fn valid_but_harmful_policy_is_reported_without_arithmetic_rejection() {
 	assert_eq!(result["candidate_in_all_sufficient_safe_sets"], false);
 	assert_eq!(result["root_gain"], quarter_band(-2));
 	assert_eq!(result["strictly_negative_contexts"], 3);
+	assert_eq!(result["all_origin_cost_contexts"], 8);
+	assert_eq!(result["legal_baseline_Q_records"], 29);
 }
 
 #[test]
