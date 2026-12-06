@@ -89,7 +89,7 @@ pub(super) fn capture(
 		&original,
 		public.clone(),
 		deadline,
-		512,
+		1024,
 		true,
 		Some(reference),
 		AuditRetention::Omit,

@@ -16,7 +16,7 @@ use crate::mcp::{
 };
 
 const DOMAIN: &[u8] = b"hepta.global-q32.owner-admission.v1\0";
-const COVERAGE: &str = "complete-native-legal-graph;states<=512;tick<=6;branches/action<=3;all-C>=0;unit-discount;nonnegative-per-edge-RNE-Q32-fee;baseline-only-encode";
+const COVERAGE: &str = "complete-native-legal-graph;states<=1024;tick<=6;branches/action<=3;all-C>=0;unit-discount;nonnegative-per-edge-RNE-Q32-fee;baseline-only-encode";
 
 #[derive(Serialize)]
 struct Identity {
@@ -215,3 +215,7 @@ mod tests {
 		);
 	}
 }
+
+#[cfg(test)]
+#[path = "weight_global_program_persistence_fixture_tests.rs"]
+mod persistence_fixture_tests;

@@ -1,0 +1,80 @@
+{
+  "schema": "hepta.capacity-persistence.anonymous-controls.v1",
+  "checkpoint_used_by_new_controls": false,
+  "private_graph_used_by_new_controls": false,
+  "scientific_draws": 0,
+  "os_random_temporary_names_may_be_used": true,
+  "state_range": {
+    "test_name": "mcp::weight_global_program::tests::state_count_range_gate_has_exact_1024_boundary",
+    "profiles": [
+      "supplied_program",
+      "native_construction"
+    ],
+    "counts": [
+      0,
+      1,
+      512,
+      513,
+      1024,
+      1025
+    ],
+    "accepted_state_count_domain": [
+      false,
+      true,
+      true,
+      true,
+      true,
+      false
+    ],
+    "preflight_validations": 12,
+    "valid_counts_then_fail_deliberate_public_identity_mismatch": true,
+    "model_open_calls": 0,
+    "graph_enumerations": 0,
+    "baseline_encodes": 0
+  },
+  "ordinary_persistence": {
+    "test_names": [
+      "mcp::weight_global_program::owner::admission::persistence_fixture_tests::persisted_candidate_without_candidate_record_reopens_normally",
+      "mcp::weight_global_program::owner::admission::persistence_fixture_tests::persisted_inverse_without_completion_reopens_normally"
+    ],
+    "complete_request_and_admission_stable": true,
+    "normal_drop_and_reopen": true,
+    "process_termination_or_fault_injection": false,
+    "model_authority": false,
+    "owner_invocations": 0,
+    "first_stage": {
+      "baseline": true,
+      "candidate": true,
+      "intent": true,
+      "candidate_record": false,
+      "inverse": false,
+      "first_failure": false,
+      "completion": false
+    },
+    "second_stage": {
+      "baseline": true,
+      "candidate": true,
+      "intent": true,
+      "candidate_record": true,
+      "inverse": true,
+      "first_failure": false,
+      "completion": false
+    },
+    "post_reopen": {
+      "mode": "InterruptedRecovery",
+      "existing_candidate_bytes_verified": true,
+      "inverse_equals_complete_baseline_bytes": true,
+      "first_failure_and_completion_persisted": true,
+      "completed_replay_preserves_all_journal_and_bundle_bytes": true,
+      "synthetic_accepted_value": false,
+      "synthetic_accepted_false_is_owner_adoption_test": false
+    },
+    "receipt_limit_bytes": 131072
+  },
+  "scope": {
+    "runtime_owner_failure_and_adoption_rules_are_not_established_by_synthetic_receipt": true,
+    "does_not_establish_real_process_crash_or_power_loss_recovery": true,
+    "does_not_establish_dropped_caller_future": true,
+    "does_not_expand_historical_signal_test_claims": true
+  }
+}
