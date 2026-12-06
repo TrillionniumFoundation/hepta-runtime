@@ -9,6 +9,7 @@ The original prebuild, 60-phase cold and execution-chain gates remain mandatory.
 """
 from hashlib import sha1, sha256
 from pathlib import Path
+import json
 import re
 import struct
 
@@ -152,6 +153,21 @@ COLD_CHECKS = frozenset([
     "all_19_families_both_compilers"
 ])
 
+# The original v95 carrier and this reviewed source use the same profile name,
+# but three complete phase rows differ.  The base and names plans each add four
+# nodes; the core plan changes its digest without changing its extent.  Bind
+# the new complete contract to both public endpoints, never just a larger sum.
+# This is transport admission only; all original cold execution gates remain.
+CURRENT_COLD_PLAN = {
+    "source": {"commit": "0cff1c9db17c6c4e1caa0888946126414b21793b",
+               "tree": "1772cb77becaa5a77f045919cb69ee84584741a6"},
+    "distribution": {"commit": "3468b306640f490e3b673a44117db00fc349d7ae",
+                     "tree": "d9b1d9b6d6fbaa40a9bf1c4bd676b39f82855598"},
+    "profile": "selfhost-core-linux-x86_64-v95-bounded-recursion",
+    "native_canonical_sha256": "3c8538de5c92387da3151c91e8adaeb1df30d0104672f5baccba377a5635696b",
+    "nodes": 479890,
+}
+
 
 def require(ok, message):
     if not ok:
@@ -224,7 +240,7 @@ def source_manifest_bytes(rows):
     return bytes(raw)
 
 
-def native_contract(contract):
+def native_contract(contract, *, source=None, distribution=None):
     native = contract.get("native_cold_qualification")
     require(type(native) is dict and native.get("schema") == "hepta.hia.selfhost-cold-replay.v2",
             "requires the native-v2 source contract")
@@ -244,7 +260,22 @@ def native_contract(contract):
                 and row["plan_sha256"] != "0" * 64, "invalid cold phase identity")
         ids.add(row["id"])
         nodes += row["node_count"]
-    require(nodes == 479882, "cold node total differs")
+    identities = {"source": source, "distribution": distribution}
+    current = any(type(actual) is dict and any(actual.get(key) == expected[key]
+                  for key in ("commit", "tree"))
+                  for name, actual in identities.items()
+                  for expected in (CURRENT_COLD_PLAN[name],))
+    if current:
+        require(all(identities[name] == CURRENT_COLD_PLAN[name] for name in identities),
+                "current cold plan requires both complete public source endpoints")
+        raw = json.dumps(native, sort_keys=True, separators=(",", ":"),
+                         ensure_ascii=False, allow_nan=False).encode("utf-8")
+        require(contract.get("profile") == CURRENT_COLD_PLAN["profile"]
+                and nodes == CURRENT_COLD_PLAN["nodes"]
+                and sha256(raw).hexdigest() == CURRENT_COLD_PLAN["native_canonical_sha256"],
+                "current cold plan differs from the complete reviewed native contract")
+    else:
+        require(nodes == 479882, "cold node total differs")
     expected_scheduler = {"archive_workers": 1, "max_pending_archives": 2,
                           "max_unsealed_phases": 4, "phase_workers": 2}
     require(type(native.get("scheduler")) is dict and native["scheduler"] == expected_scheduler
@@ -448,7 +479,7 @@ def admit(hepta, distribution, source, published, source_tree, distribution_tree
             require(len(raw) >= 64 and raw[:7] == b"\x7fELF\x02\x01\x01"
                     and struct.unpack_from("<H", raw, 18)[0] == 62, "delivery is not the declared x86-64 ELF")
     contract, sources = custody.admit_hepta_source_contract(hepta)
-    native_contract(contract)
+    native_contract(contract, source=source, distribution=published)
     authority = custody.native_json(custody.ordinary_bytes(hepta / "docs/HIA_NATIVE_SOURCE_AUTHORITY.json", MIB))
     record(authority, {"schema", "paths"}, "native source authority")
     require(authority["schema"] == "hepta.hia.native-source-authority.v1"
