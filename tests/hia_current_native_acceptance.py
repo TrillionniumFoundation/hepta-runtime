@@ -218,6 +218,21 @@ def verify_native_terminal_observation(observed, query, public):
         observed, query, request_raw, terminal_raw, witness_raw, streams, public)
 
 
+def wait_native_terminal(query, observe):
+    """Keep the original post-cancel bound across each native observation."""
+    deadline = time.monotonic() + 30
+    while True:
+        require(time.monotonic() < deadline, "original job terminal remains unconfirmed")
+        time.sleep(0.05)
+        require(time.monotonic() < deadline, "original job terminal observation deadline elapsed")
+        value = observe(query)
+        # The native observer can return after its caller's remaining budget.
+        # Its terminal witness remains evidence, but cannot satisfy this gate.
+        require(time.monotonic() < deadline, "original job terminal exceeded its observation deadline")
+        if value.get("terminal_publication_confirmed") is True:
+            return value
+
+
 def cancellation_frame(query, authority, writer):
     require(all(64 <= len(raw) <= 1048576 and raw[:7] == b"\x7fELF\x02\x01\x01"
                 for raw in (authority, writer)), "native cancel requires the complete bound role images")
@@ -768,11 +783,8 @@ def main(argv=None):
                     observed = {}
                 if observed.get("terminal_publication_confirmed") is not True and cancel_unconfirmed:
                     row["cancellation"] = native_control("hia-job-cancel", query, cancelling=True)
-                    deadline = time.monotonic() + 30
-                    while observed.get("terminal_publication_confirmed") is not True:
-                        require(time.monotonic() < deadline, "original job terminal remains unconfirmed")
-                        time.sleep(0.05)
-                        observed = native_control("hia-job-observation", query)
+                    observed = wait_native_terminal(
+                        query, lambda original: native_control("hia-job-observation", original))
                 public.validate_observation(observed, query["job_id"])
                 remote = Path(query["job_dir"])
                 request = read_json(public.ordinary(remote / "request.json", 4 << 20, mode=0o600))

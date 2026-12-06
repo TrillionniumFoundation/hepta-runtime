@@ -16,6 +16,7 @@ import threading
 import time
 import types
 import unittest
+from unittest import mock
 
 
 PATH = Path(__file__).with_name("hia_current_native_acceptance.py")
@@ -160,6 +161,31 @@ class AdmissionControls(unittest.TestCase):
         for index, args in enumerate(variations):
             with self.subTest(index=index), self.assertRaises(ValueError):
                 consumer.validate_audit(*args)
+
+
+class TerminalDeadlineControls(unittest.TestCase):
+    def test_terminal_witness_must_return_inside_original_thirty_seconds(self):
+        query = {"job_id": "original"}
+        for returned, accepted in ((29.999, True), (30.0, False), (30.001, False)):
+            observe = mock.Mock(return_value={"terminal_publication_confirmed": True})
+            with self.subTest(returned=returned), \
+                    mock.patch.object(consumer.time, "monotonic", side_effect=[0, 0, 0.05, returned]), \
+                    mock.patch.object(consumer.time, "sleep"):
+                if accepted:
+                    self.assertTrue(consumer.wait_native_terminal(query, observe)["terminal_publication_confirmed"])
+                else:
+                    with self.assertRaisesRegex(ValueError, "exceeded its observation deadline"):
+                        consumer.wait_native_terminal(query, observe)
+            observe.assert_called_once_with(query)
+
+    def test_poll_delay_cannot_start_an_observation_after_the_deadline(self):
+        observe = mock.Mock(return_value={"terminal_publication_confirmed": True})
+        with mock.patch.object(consumer.time, "monotonic", side_effect=[0, 29.99, 30.04]), \
+                mock.patch.object(consumer.time, "sleep") as sleep:
+            with self.assertRaisesRegex(ValueError, "observation deadline elapsed"):
+                consumer.wait_native_terminal({"job_id": "original"}, observe)
+        sleep.assert_called_once_with(0.05)
+        observe.assert_not_called()
 
 
 class OwnedControlTests(unittest.TestCase):
