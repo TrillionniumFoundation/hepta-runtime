@@ -1,0 +1,34 @@
+{
+  "C_new": {
+    "bytes": 17559,
+    "sha256": "dd5e15b08d60a0f8528536205951283e5af8bdecb25a6f2985269534905e664d"
+  },
+  "C_new_text": "    long fd=child->pid==0?-1:oc_syscall(434,(long)child->pid,0,0,0,0,0);",
+  "C_old": {
+    "bytes": 17542,
+    "sha256": "61cf0bd455876bd402a169b59d5c19123f3989f05a9822a8f60bdbc8c36bad73"
+  },
+  "C_old_text": "    long fd=oc_syscall(434,(long)child->pid,0,0,0,0,0);",
+  "header_new": {
+    "bytes": 6007,
+    "sha256": "86fdae7ad427c1410d33e36f302341a648ee80791cfec3becc08b40af7c575f5"
+  },
+  "header_new_text": "/* Constructor skips pidfd_open when the original Child id is unavailable\n * (pid == 0); otherwise it executes independent pidfd_open(pid,0) exactly once\n * without EINTR retry. Failure is retained as None, not retried or\n",
+  "header_old": {
+    "bytes": 5938,
+    "sha256": "fba4ddb9f7e135cfe6183b79ef5ea7760de241fd9a1f733bd0d59d0828dc1adc"
+  },
+  "header_old_text": "/* Constructor executes the original independent pidfd_open(pid,0), exactly\n * once and without EINTR retry. Failure is retained as None, not retried or\n",
+  "method_HIA_unchanged": true,
+  "original_block_identity": {
+    "bytes": 244,
+    "sha256": "7551dda2773b611b275d87a8a16d56567506f2c3f4833032b02de045f6485cfa"
+  },
+  "original_complete_constructor_pidfd_block": "\t\tlet pid = child.id().unwrap_or(0);\n\t\tlet fd = if pid == 0 {\n\t\t\t-1\n\t\t} else {\n\t\t\tunsafe { libc::syscall(libc::SYS_pidfd_open, pid, 0) }\n\t\t};\n\t\tlet pidfd = if fd < 0 {\n\t\t\tNone\n\t\t} else {\n\t\t\tSome(unsafe { OwnedFd::from_raw_fd(fd as i32) })\n\t\t};\n",
+  "original_full_pool": {
+    "bytes": 57578,
+    "sha256": "6449eacab5a3a1c74fa9ba52b665e9b5a91ac32b2692cd1f215e928321bde14a"
+  },
+  "schema": "hia.owned-child-zero-pid-construction.v1",
+  "whole_inverse_exact": true
+}

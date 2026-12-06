@@ -1,0 +1,83 @@
+{
+  "files": [
+    {
+      "edits": [
+        {
+          "new": "            external=nr==434 and args[1]==0\n            internal=kind=='zero-id' and nr==434 and args[1]==2048\n            if internal:\n                assert self.child_pid is None,'one actual Child reaper pidfd'\n                with open('/proc/'+str(args[0])+'/status') as f:\n                    status=dict(line.rstrip().split(':',1) for line in f if ':' in line)\n                assert int(status['PPid'])==self.pid and int(status['Uid'].split()[0])==os.geteuid()\n                self.child_pid=args[0]",
+          "old": "            external=nr==434 and args[1]==0"
+        },
+        {
+          "new": "label='actual-Child-reaper-pidfd' if internal else 'external-pidfd-open' if external else 'pidfd-signal'",
+          "old": "label='external-pidfd-open' if external else 'pidfd-signal'"
+        },
+        {
+          "new": "elif kind not in ('none','fd0','zero-id'):",
+          "old": "elif kind not in ('none','fd0'):"
+        }
+      ],
+      "name": "pool_owned_child_ptrace.py",
+      "new": {
+        "bytes": 5990,
+        "sha256": "30d5de3211fd47e34f5872b4257769b65da35aa12b973801bcaa9003d70d0e88"
+      },
+      "old": {
+        "bytes": 5471,
+        "sha256": "82ee0d412934df43bbcef6388c1fac94b24649783474ad2bbfb85018648dec12"
+      },
+      "whole_inverse_exact": true
+    },
+    {
+      "edits": [
+        {
+          "new": "PREDECESSOR={'bytes':3854303,'sha256':'b4fe814114efc95c89ffff17752e88c6f439b8a5f26c4d1f1618f78c82a85708'}",
+          "old": "PREDECESSOR={'bytes':3854363,'sha256':'af57049257e0892b8ca68d04ae8e0e222377075a8f2290ff8f3489c72f224a21'}"
+        },
+        {
+          "new": "        ('            chosen=table or native.table',\n         '            if spec.get(\"reaped_before_owner\",False):\\n                status=U();assert native.test_reap(self.cap.context,ctypes.byref(status))==0\\n                self.child.returncode=os.waitstatus_to_exitcode(status.value);self.cap.pid=0\\n            chosen=table or native.table'),\n        ('            assert native.new(ctypes.byref(chosen)",
+          "old": "        ('            assert native.new(ctypes.byref(chosen)"
+        },
+        {
+          "new": "'assert pid.value==self.cap.pid and fd.value==int(spec.get(\"expect_pidfd\",True)) and not reaped.value'",
+          "old": "'assert pid.value==self.child.pid and fd.value==int(spec.get(\"expect_pidfd\",True)) and not reaped.value'"
+        },
+        {
+          "new": "    add('timer-cancel-complete-original','none',[],args=['ignore'],lifecycle='timer')\n    add('actual-reaped-Child-unavailable-id','zero-id',[terminal,wait,{'method':'verify_live'},{'method':'signal','signal':0},stop,terminal],identity='none',approved=False,expect_pidfd=False,reaped_before_owner=True)",
+          "old": "    add('timer-cancel-complete-original','none',[],args=['ignore'],lifecycle='timer')"
+        },
+        {
+          "new": "spec['fault'] in ('none','fd0','zero-id')",
+          "old": "spec['fault'] in ('none','fd0')"
+        },
+        {
+          "new": "                    if spec.get('reaped_before_owner'):\n                        assert answer['pid']==0 and trace['actual_child_pid']>0\n                        assert not any(r['label']=='external-pidfd-open' for r in trace['syscalls'])\n                    else:assert trace['actual_child_pid']==answer['pid']\n                    assert trace['external_fd_still_owned'] is None",
+          "old": "                    assert trace['actual_child_pid']==answer['pid'] and trace['external_fd_still_owned'] is None"
+        },
+        {
+          "new": "r['kernel_return']==trace['actual_child_pid'] for r in trace['syscalls']",
+          "old": "r['kernel_return']==answer['pid'] for r in trace['syscalls']"
+        },
+        {
+          "new": "            no_text_or_ordinary_memory_mutation=True,complete_original_five_method_bodies=True,\n            original_pidfd_block_complete=True,unavailable_id_uses_actual_reaped_child=True,\n            original_Core_spawn_complete_qualified=False)",
+          "old": "            no_text_or_ordinary_memory_mutation=True,complete_original_five_method_bodies=True)"
+        },
+        {
+          "new": "        original,original_pin=bind_qualified(a.original/'RESULT.json',guard,support,'inputs')\n        proof=original['source_projection']\n        assert proof['original_complete_pidfd_constructor']==dict(bytes=244,sha256='7551dda2773b611b275d87a8a16d56567506f2c3f4833032b02de045f6485cfa')\n        assert proof['unavailable_id_case_uses_actual_reaped_Child'] and proof['complete_signal_wait_terminal_verify_live_stop_unchanged'] and proof['real_Tokio_Child_and_AsyncMutex']",
+          "old": "        original,original_pin=bind_qualified(a.original/'RESULT.json',guard,support,'inputs')"
+        }
+      ],
+      "name": "qualify_pool_owned_child_controls.py",
+      "new": {
+        "bytes": 20946,
+        "sha256": "8b9968ebfaf2da34b13faab3d6ae6a4edbe3fbb45957679d2a59ef240f295876"
+      },
+      "old": {
+        "bytes": 19564,
+        "sha256": "7a08072e56a4a6024490149e1125c635444a578622d2da2204b0d6c9fce3d289"
+      },
+      "whole_inverse_exact": true
+    }
+  ],
+  "new_actual_reaped_child_constructor_boundary": true,
+  "old_v2_not_executed_unknown_reconciled": true,
+  "original19_scenarios_retained": true
+}

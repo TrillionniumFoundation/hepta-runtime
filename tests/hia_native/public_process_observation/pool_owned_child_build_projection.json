@@ -1,0 +1,125 @@
+{
+  "derived": {
+    "bytes": 13933,
+    "sha256": "4a9b408aa82045dadb98456f28d1d7d38d10c2f3b1226d706f47b4aeb7613871"
+  },
+  "edits": [
+    {
+      "count": 1,
+      "new": "Normal cold HIA construction of complete OwnedChild method continuations.",
+      "old": "Normal cold HIA construction and exact C-to-text process identity carrier."
+    },
+    {
+      "count": 1,
+      "new": "('source','support','runtime','hepta','cold','rust-library','cargo-registry','authored','identity-source','identity-authored','output')",
+      "old": "('source','support','runtime','hepta','cold','rust-library','authored','output')"
+    },
+    {
+      "count": 1,
+      "new": "schema='hia.pool-owned-child.native-build.v1'",
+      "old": "schema='hia.pool-process-identity.native-build.v1'"
+    },
+    {
+      "count": 1,
+      "new": "'author_pool_owned_child.py'",
+      "old": "'author_pool_process_identity.py'"
+    },
+    {
+      "count": 1,
+      "new": "for item in json.loads(guard.capture(a.source/'pool_owned_child_reference_pins.json')):\n            kind,relative=item['name'].split('/',1)\n            root={'runtime':a.runtime/'src/mcp/runtime','library':a.rust_library,'cargo':a.cargo_registry}[kind]\n            assert support.pin(guard.capture(root/relative))=={'bytes':item['bytes'],'sha256':item['sha256']}",
+      "old": "for n,h in author.STD_PINS.items():assert support.pin(guard.capture(a.rust_library/n))['sha256']==h"
+    },
+    {
+      "count": 2,
+      "new": "author.derive(a.runtime,a.hepta,a.rust_library,a.cargo_registry)",
+      "old": "author.derive(a.runtime,a.hepta,a.rust_library)"
+    },
+    {
+      "count": 1,
+      "new": "guard.tree(a.identity_source)\n        identity_source=a.identity_authored/'public_process_pool_process_identity_v1.hepta'\n        assert support.pin(guard.capture(identity_source))['sha256']=='a2d420405049eca835377921db4b8560eb4386bb45c8fe1d121046b52e6dc729'\n        identity_composition=a.identity_authored/'public_process_pool_process_identity_v1_composition.json'\n        assert json.loads(guard.capture(identity_composition))['source']==support.pin(guard.capture(identity_source))\n        sources=dict(methods=authored/(author.PREFIX+'.hepta'),identity=identity_source,metadata=",
+      "old": "sources=dict(identity=authored/(author.PREFIX+'.hepta'),metadata="
+    },
+    {
+      "count": 1,
+      "new": "compiler.compile('pool-owned-child-'+name,path)",
+      "old": "compiler.compile('pool-process-identity-'+name,path)"
+    },
+    {
+      "count": 1,
+      "new": "schema='hia.pool-owned-child.construction.v1'",
+      "old": "schema='hia.pool-process-identity.construction.v1'"
+    },
+    {
+      "count": 1,
+      "new": "c=a.source/'pool_owned_child_native_bridge.c'\n        identity_c=a.identity_source/'pool_process_identity_native_bridge.c'\n        assert support.pin(guard.capture(identity_c))['sha256']=='6cc45908bbb5bd4700272acc7409017db734f41005f190b92125a7c4d8be1ed8'",
+      "old": "c=a.source/'pool_process_identity_native_bridge.c'"
+    },
+    {
+      "count": 1,
+      "new": "        for label,source_c in (('methods',c),('identity',identity_c)):\n            deps=commands.run('headers-'+label,[tools['cc'],'-I'+str(a.source),'-I'+str(a.identity_source),'-M','-MT','hia_input',source_c],timeout=30).decode().replace('\\\\\\n',' ')\n            assert deps.startswith('hia_input:')\n            for n in shlex.split(deps.split(':',1)[1]):guard.capture(Path(n).resolve(strict=True))\n",
+      "old": "        deps=commands.run('headers',[tools['cc'],'-M','-MT','hia_input',c],timeout=30).decode().replace('\\\\\\n',' ')\n        assert deps.startswith('hia_input:')\n        for n in shlex.split(deps.split(':',1)[1]):guard.capture(Path(n).resolve(strict=True))\n"
+    },
+    {
+      "count": 1,
+      "new": "flags=['-I'+str(a.source),'-I'+str(a.identity_source),'-std=c11'",
+      "old": "flags=['-std=c11'"
+    },
+    {
+      "count": 1,
+      "new": "'-fno-tree-vectorize','-fno-tree-slp-vectorize','-fno-jump-tables'",
+      "old": "'-fno-tree-vectorize','-fno-jump-tables'"
+    },
+    {
+      "count": 1,
+      "new": "a.output/('owned-child-'+s+'.S')",
+      "old": "a.output/('identity-'+s+'.S')"
+    },
+    {
+      "count": 1,
+      "new": "        identity_assemblies=[a.output/('retained-identity-'+s+'.S') for s in ('production','replay')]\n        for i,path in enumerate(identity_assemblies):commands.run('compile-retained-identity-'+str(i),[tools['cc'],*flags,'-S',identity_c,'-o',path],timeout=60);guard.capture(path)\n        assert guard.capture(identity_assemblies[0])==guard.capture(identity_assemblies[1])\n        objects=[]\n        retained_assembly=[a.runtime/n for n in RETAINED if n.endswith('.S')]\n        asm_inputs=[assemblies[0],identity_assemblies[0],*retained_assembly]",
+      "old": "        objects=[]\n        asm_inputs=[assemblies[0],*(a.runtime/n for n in RETAINED if n.endswith('.S'))]"
+    },
+    {
+      "count": 1,
+      "new": "elf=a.output/'owned-child-production.elf'",
+      "old": "elf=a.output/'identity-production.elf'"
+    },
+    {
+      "count": 1,
+      "new": "'-e','runtime_pool_owned_child_new_native'",
+      "old": "'-e','runtime_pool_process_identity_native'"
+    },
+    {
+      "count": 1,
+      "new": "text=a.output/'owned-child-production.text'",
+      "old": "text=a.output/'identity-production.text'"
+    },
+    {
+      "count": 1,
+      "new": "a.output/('owned-child-'+mode+'-test.so')",
+      "old": "a.output/('identity-'+mode+'-test.so')"
+    },
+    {
+      "count": 1,
+      "new": "library,c,identity_c,*retained_assembly,exports",
+      "old": "library,c,*asm_inputs[1:],exports"
+    },
+    {
+      "count": 1,
+      "new": "source=str(a.source),identity_source=str(a.identity_source),author_regenerated_twice=True,child_capability_is_borrowed=True,native_child_spawn_qualified=False,native_child_reaper_qualified=False",
+      "old": "source=str(a.source),author_regenerated_twice=True"
+    },
+    {
+      "count": 1,
+      "new": "C_to_assembly_double_reproduction_exact=True,retained_identity_assembly=dict(path=str(identity_assemblies[0]),**support.pin(guard.capture(identity_assemblies[0]))),libraries=libraries",
+      "old": "C_to_assembly_double_reproduction_exact=True,libraries=libraries"
+    }
+  ],
+  "original": {
+    "bytes": 11934,
+    "path": "/tmp/hia-runtime-pool-owner-2c241863-resume-v1/identity-publication-complete-v1/rawfiles/tests/hia_native/public_process_observation/build_pool_process_identity_native.py",
+    "sha256": "69f17386b047cd888482be67a30afe0dc931c771d7c8b1a85b24892fc4da3bf9"
+  },
+  "schema": "pool-owned-child-normal-builder-complete-inverse-v1",
+  "whole_original_restored": true
+}

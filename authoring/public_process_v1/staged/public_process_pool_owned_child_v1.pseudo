@@ -1,0 +1,367 @@
+# Complete original OwnedChild methods. The borrowed Child capability retains
+# FIFO lock, original Child wait/reaper and cooperative scheduler mechanics.
+# No public request can provide a pid, FD, identity or process capability.
+def entry(s:readbuf,o:mutbuf,w:mutbuf) -> u32:
+    if length(s)!=64 or load(s,0)!=REQUEST or load(s,8)<1 or load(s,8)>5:
+        return INVALID
+    if zero(s,40,24)==0 or load(s,32)>=1000000000:
+        return INVALID
+    if load(s,8)!=1 and load(s,16)!=0:
+        return INVALID
+    if load(s,8)==1 and signed32(load(s,16))==0:
+        return INVALID
+    if load(s,8)!=5 and (load(s,24)!=0 or load(s,32)!=0):
+        return INVALID
+    if length(o)<32:
+        return SHORT
+    if length(w)<8192:
+        return growth(o,1,8192)
+    if get(w,0)==0:
+        if zero(w,0,256)==0:
+            return INVALID
+        put(w,0,STATE)
+        put(w,24,load(s,8))
+        copy_range(w,s,SAVED,0,64)
+        if load(s,8)==1:
+            put(w,48,load(s,16))
+            return signal_begin(w,0)
+        return effect(w,P_LOCK,1,0,0,0,0,0,0)
+    if get(w,0)!=STATE or same(w,SAVED,s,0,64)==0:
+        return INVALID
+    phase=get(w,8)
+    if phase==P_TERMINAL:
+        return deliver(o,w)
+    if phase==P_LOCK_PENDING:
+        return effect(w,P_LOCK,1,0,0,0,0,0,0)
+    if phase==P_WAIT_PENDING:
+        return wait_poll(w)
+    if acknowledge(w)==0:
+        return INVALID
+    value=get(w,ACTION+80)
+    n=get(w,ACTION+88)
+    if phase==P_LOCK:
+        if n!=0 or value>1:
+            return INVALID
+        if value==1:
+            put(w,8,P_LOCK_PENDING)
+            return WAIT
+        put(w,32,1)
+        if get(w,24)==2:
+            return wait_poll(w)
+        return effect(w,P_INITIAL_TRY,3,0,0,0,0,CHILD,32)
+    if phase==P_INITIAL_TRY or phase==P_FINAL_TRY or phase==P_SIGNAL_RECHECK:
+        if value!=0 or n!=32 or child_wait_valid(w)==0:
+            return INVALID
+        kind=get(w,CHILD)
+        if kind==2:
+            return fail(o,w,7,get(w,CHILD+16))
+        if phase==P_SIGNAL_RECHECK:
+            if kind==1:
+                return success(o,w,0,0)
+            return format_error(o,w)
+        if get(w,24)==3:
+            return success(o,w,2,kind)
+        if get(w,24)==4:
+            if kind==1:
+                return fail(o,w,3,0)
+            return effect(w,P_EXPECTED,8,0,0,0,0,EXPECTED,0)
+        if kind==1:
+            return success(o,w,0,0)
+        if phase==P_FINAL_TRY:
+            put(w,48,9)
+            return signal_begin(w,2)
+        return effect(w,P_APPROVED,6,0,0,0,0,0,0)
+    if phase==P_APPROVED:
+        if n!=0 or value>1:
+            return INVALID
+        if value==0:
+            return effect(w,P_START_KILL,5,0,0,0,0,0,0)
+        if get(w,SAVED+24)!=0 or get(w,SAVED+32)!=0:
+            put(w,48,15)
+            return signal_begin(w,1)
+        return effect(w,P_FINAL_TRY,3,0,0,0,0,CHILD,32)
+    if phase==P_START_KILL:
+        if n!=0 or raw_errno(value)==0:
+            return INVALID
+        if value!=0:
+            return fail(o,w,7,0-value)
+        return timer_begin(w,2)
+    if phase==P_SIGNAL_PIDFD:
+        if n!=0 or value>1:
+            return INVALID
+        if value==0:
+            return signal_failed(o,w,1,0)
+        return effect(w,P_EXPECTED,8,0,0,0,0,EXPECTED,0)
+    if phase==P_EXPECTED:
+        if value>1 or (value==0 and n!=0):
+            return INVALID
+        if value==0:
+            return identity_failed(o,w)
+        if identity_valid(w,EXPECTED,n)==0 or get(w,EXPECTED+8)!=0:
+            return INVALID
+        if n>LIMIT-EXPECTED-7:
+            return RESOURCE
+        put(w,136,n)
+        at=(EXPECTED+n+7)&18446744073709551608
+        put(w,144,at)
+        return effect(w,P_IDENTITY,9,0,0,0,0,at,0)
+    if phase==P_IDENTITY:
+        at=get(w,144)
+        if value!=0 or identity_valid(w,at,n)==0:
+            return INVALID
+        if get(w,at+8)!=0 or identity_equal(w,EXPECTED,at)==0:
+            return identity_failed(o,w)
+        if get(w,24)==4:
+            return success(o,w,0,0)
+        return effect(w,P_SIGNAL_SEND,10,get(w,48),0,0,0,0,0)
+    if phase==P_SIGNAL_SEND:
+        if n!=0 or raw_errno(value)==0:
+            return INVALID
+        if value!=0 and value!=NEG_ESRCH:
+            return signal_failed(o,w,7,0-value)
+        if get(w,40)==0:
+            return success(o,w,0,0)
+        if get(w,40)==1:
+            return timer_begin(w,1)
+        return timer_begin(w,3)
+    if phase==P_TIMER_NEW:
+        if value!=0 or n!=0:
+            return INVALID
+        return wait_poll(w)
+    if phase==P_BUDGET_BEFORE:
+        if n!=0 or value>1:
+            return INVALID
+        put(w,128,value)
+        return effect(w,P_WAIT,4,0,0,0,0,CHILD,32)
+    if phase==P_WAIT:
+        if value!=0 or n!=32 or child_wait_valid(w)==0:
+            return INVALID
+        kind=get(w,CHILD)
+        if get(w,96)==0:
+            if kind==0:
+                put(w,8,P_WAIT_PENDING)
+                return WAIT
+            if kind==2:
+                return fail(o,w,7,get(w,CHILD+16))
+            return success(o,w,1,get(w,CHILD+8))
+        if kind!=0:
+            put(w,104,kind)
+            put(w,112,get(w,CHILD+8))
+            put(w,120,get(w,CHILD+16))
+            return effect(w,P_TIMER_DONE,14,0,0,0,0,0,0)
+        return effect(w,P_BUDGET_AFTER,13,0,0,0,0,0,0)
+    if phase==P_BUDGET_AFTER:
+        if n!=0 or value>1:
+            return INVALID
+        unconstrained=choose(get(w,128)!=0 and value==0,1,0)
+        return effect(w,P_TIMER_POLL,12,unconstrained,0,0,0,0,0)
+    if phase==P_TIMER_POLL:
+        if n!=0 or value>1:
+            return INVALID
+        if value==0:
+            put(w,8,P_WAIT_PENDING)
+            return WAIT
+        return effect(w,P_TIMER_ELAPSED,14,0,0,0,0,0,0)
+    if phase==P_TIMER_DONE or phase==P_TIMER_ELAPSED:
+        if value!=0 or n!=0:
+            return INVALID
+        timer=get(w,96)
+        if timer<1 or timer>3:
+            return INVALID
+        put(w,96,0)
+        if phase==P_TIMER_DONE:
+            if get(w,104)==2:
+                return fail(o,w,7,get(w,120))
+            if get(w,104)!=1:
+                return INVALID
+            return success(o,w,0,0)
+        if timer==1:
+            return effect(w,P_FINAL_TRY,3,0,0,0,0,CHILD,32)
+        return fail(o,w,choose(timer==2,5,6),0)
+    if phase==P_ERRNO:
+        if value!=n or n<24 or n>4096 or get(w,ERRCHILD)!=ERRNO_RESPONSE or get(w,ERRCHILD+8)!=get(w,64) or get(w,ERRCHILD+16)!=n-24:
+            return INVALID
+        copy_range(w,w,DIAGNOSTIC,ERRCHILD+24,n-24)
+        put(w,88,n-24)
+        return complete(o,w)
+    if phase==P_UNLOCK:
+        if value!=0 or n!=0 or get(w,32)!=1:
+            return INVALID
+        put(w,32,0)
+        put(w,8,P_TERMINAL)
+        return deliver(o,w)
+    return INVALID
+
+def get(w:mutbuf,at:u64) -> u64:
+    return load(w,at)
+
+def byte(s:readbuf,at:u64) -> u64:
+    start=choose(at<=length(s)-8,at,length(s)-8)
+    return (load(s,start)>>((at-start)*8))&255
+
+def zero(s:readbuf,at:u64,n:u64) -> u64:
+    i=0
+    while i<n:
+        if load(s,at+i)!=0:
+            return 0
+        i=i+8
+    return 1
+
+def same(a:readbuf,at:u64,b:readbuf,bt:u64,n:u64) -> u64:
+    i=0
+    while i<n:
+        if byte(a,at+i)!=byte(b,bt+i):
+            return 0
+        i=i+1
+    return 1
+
+def signed32(v:u64) -> u64:
+    return choose(v<=2147483647 or v>=18446744071562067968,1,0)
+
+def raw_errno(v:u64) -> u64:
+    return choose(v==0 or v>=NEGATIVE_ERRNO,1,0)
+
+def child_wait_valid(w:mutbuf) -> u64:
+    kind=get(w,CHILD)
+    status=get(w,CHILD+8)
+    error=get(w,CHILD+16)
+    if kind>2 or get(w,CHILD+24)!=0:
+        return 0
+    if kind==0:
+        return choose(status==0 and error==0,1,0)
+    if kind==1:
+        return choose(signed32(status)!=0 and error==0,1,0)
+    return choose(status==0 and error>0 and error<=4095,1,0)
+
+def identity_valid(w:mutbuf,at:u64,n:u64) -> u64:
+    if n<128 or at>length(w) or n>length(w)-at:
+        return 0
+    if get(w,at)!=IDENTITY_RESPONSE or get(w,at+8)>1 or get(w,at+16)>8 or get(w,at+24)>4095 or get(w,at+40)>4294967295 or zero(w,at+80,48)==0:
+        return 0
+    argv=get(w,at+64)
+    diagnostic=get(w,at+72)
+    if argv>n-128 or diagnostic!=n-128-argv:
+        return 0
+    if get(w,at+8)==0:
+        return choose(get(w,at+16)==0 and get(w,at+24)==0 and diagnostic==0,1,0)
+    if get(w,at+16)==0 or argv!=0 or diagnostic==0 or zero(w,at+32,32)==0:
+        return 0
+    return choose((get(w,at+16)==1)==(get(w,at+24)!=0),1,0)
+
+def identity_equal(w:mutbuf,a:u64,b:u64) -> u64:
+    if get(w,a+32)!=get(w,b+32) or get(w,a+40)!=get(w,b+40) or get(w,a+48)!=get(w,b+48) or get(w,a+56)!=get(w,b+56) or get(w,a+64)!=get(w,b+64):
+        return 0
+    return same(w,a+128,w,b+128,get(w,a+64))
+
+def signal_begin(w:mutbuf,purpose:u64) -> u32:
+    put(w,40,purpose)
+    return effect(w,P_SIGNAL_PIDFD,7,0,0,0,0,0,0)
+
+def signal_failed(o:mutbuf,w:mutbuf,code:u64,error:u64) -> u32:
+    put(w,56,code)
+    put(w,64,error)
+    if get(w,40)==0:
+        return format_error(o,w)
+    return effect(w,P_SIGNAL_RECHECK,3,0,0,0,0,CHILD,32)
+
+def identity_failed(o:mutbuf,w:mutbuf) -> u32:
+    if get(w,24)==4:
+        return fail(o,w,4,0)
+    return signal_failed(o,w,2,0)
+
+def timer_begin(w:mutbuf,kind:u64) -> u32:
+    put(w,96,kind)
+    seconds=choose(kind==1,get(w,SAVED+24),3)
+    nanos=choose(kind==1,get(w,SAVED+32),0)
+    return effect(w,P_TIMER_NEW,11,seconds,nanos,0,0,0,0)
+
+def wait_poll(w:mutbuf) -> u32:
+    if get(w,96)!=0:
+        return effect(w,P_BUDGET_BEFORE,13,0,0,0,0,0,0)
+    return effect(w,P_WAIT,4,0,0,0,0,CHILD,32)
+
+def success(o:mutbuf,w:mutbuf,kind:u64,value:u64) -> u32:
+    put(w,56,0)
+    put(w,64,0)
+    put(w,72,kind)
+    put(w,80,value)
+    put(w,88,0)
+    return complete(o,w)
+
+def fail(o:mutbuf,w:mutbuf,code:u64,error:u64) -> u32:
+    put(w,56,code)
+    put(w,64,error)
+    return format_error(o,w)
+
+def format_error(o:mutbuf,w:mutbuf) -> u32:
+    put(w,72,0)
+    put(w,80,0)
+    if get(w,56)==7:
+        if get(w,64)==0 or get(w,64)>4095:
+            return INVALID
+        put(w,ERRIN,ERRNO_REQUEST)
+        put(w,ERRIN+8,get(w,64))
+        return effect(w,P_ERRNO,15,0,0,ERRIN,16,ERRCHILD,0)
+    n=literal(w,DIAGNOSTIC,get(w,56))
+    if n==0:
+        return INVALID
+    put(w,88,n)
+    return complete(o,w)
+
+def complete(o:mutbuf,w:mutbuf) -> u32:
+    if get(w,32)!=0:
+        return effect(w,P_UNLOCK,2,0,0,0,0,0,0)
+    put(w,8,P_TERMINAL)
+    return deliver(o,w)
+
+def deliver(o:mutbuf,w:mutbuf) -> u32:
+    n=96+get(w,88)
+    if length(o)<n:
+        return growth(o,2,n)
+    fill_range(o,0,96,0)
+    put(o,0,RESPONSE)
+    put(o,8,get(w,24))
+    put(o,16,choose(get(w,56)==0,0,1))
+    put(o,24,get(w,72))
+    put(o,32,get(w,80))
+    put(o,40,get(w,64))
+    put(o,48,get(w,88))
+    put(o,56,get(w,16))
+    copy_range(o,w,96,DIAGNOSTIC,get(w,88))
+    return n
+
+def growth(o:mutbuf,kind:u64,n:u64) -> u32:
+    put(o,0,GROW_MAGIC)
+    put(o,8,kind)
+    put(o,16,n)
+    put(o,24,0)
+    return GROW
+
+def effect(w:mutbuf,phase:u64,kind:u64,a:u64,b:u64,src:u64,n:u64,dst:u64,cap:u64) -> u32:
+    sequence=get(w,16)
+    if sequence==MAXIMUM:
+        return INVALID
+    put(w,16,sequence+1)
+    put(w,8,phase)
+    fill_range(w,ACTION,128,0)
+    put(w,ACTION,EFFECT)
+    put(w,ACTION+8,sequence+1)
+    put(w,ACTION+16,kind)
+    put(w,ACTION+24,a)
+    put(w,ACTION+32,b)
+    put(w,ACTION+48,src)
+    put(w,ACTION+56,n)
+    put(w,ACTION+64,dst)
+    put(w,ACTION+72,cap)
+    copy_range(w,w,SHADOW,ACTION,128)
+    return CALL
+
+def acknowledge(w:mutbuf) -> u64:
+    if get(w,ACTION)!=ACK or get(w,ACTION+8)!=get(w,16):
+        return 0
+    i=8
+    while i<128:
+        if i!=80 and i!=88 and get(w,ACTION+i)!=get(w,SHADOW+i):
+            return 0
+        i=i+8
+    return 1
