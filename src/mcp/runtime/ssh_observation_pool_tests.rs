@@ -279,7 +279,7 @@ fn private_write(path: &Path, bytes: &[u8]) {
 	std::fs::set_permissions(path, std::fs::Permissions::from_mode(0o600)).unwrap();
 }
 
-struct AgentControl {
+pub(super) struct AgentControl {
 	stall: AtomicBool,
 	entered: tokio::sync::Notify,
 	requests: AtomicUsize,
@@ -293,7 +293,7 @@ struct AgentControl {
 	response_fault: AtomicUsize,
 }
 
-async fn fixture() -> (
+pub(super) async fn fixture() -> (
 	tempfile::TempDir,
 	PathBuf,
 	tokio::task::JoinHandle<()>,
@@ -432,7 +432,7 @@ async fn fixture_with_file_policy(
 	(root, path, server, control)
 }
 
-async fn core(path: &Path) -> Arc<Core> {
+pub(super) async fn core(path: &Path) -> Arc<Core> {
 	let profile = Arc::new(Profile::load(path).unwrap());
 	let root = PrivateRoot::create(&profile).unwrap();
 	let core = Arc::new(Core {

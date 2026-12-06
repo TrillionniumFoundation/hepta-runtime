@@ -4,6 +4,8 @@
 //! A separate, explicitly opted-in transport; it never falls back or replays.
 #[path = "ssh_observation_activity.rs"]
 mod activity;
+#[path = "ssh_observation_inspection.rs"]
+mod inspection;
 #[path = "ssh_observation_postspawn.rs"]
 mod postspawn;
 #[path = "ssh_observation_profile.rs"]
@@ -872,21 +874,18 @@ impl Core {
 		}
 		command
 	}
-	async fn spawn(
+	// Both paths retain the original owner, admission and cleanup ledger.
+	// A registered configuration child is never a live session approval.
+	async fn register_child(
 		&self,
-		args: &[String],
 		mut command: Command,
 		leases: Vec<Arc<Lease>>,
 		deadline: Instant,
 		cancel: &CancellationToken,
-	) -> Result<Arc<OwnedChild>> {
+	) -> Result<(Arc<OwnedChild>, Option<i32>)> {
 		if unsafe { libc::syscall(libc::SYS_gettid) } != self.owner_tid {
 			bail!("observation child spawn attempted outside its lifetime owner thread");
 		}
-		let expected = args
-			.iter()
-			.flat_map(|arg| arg.as_bytes().iter().copied().chain([0]))
-			.collect::<Vec<_>>();
 		let mut children = tokio::select! {
 			value = timeout_at(deadline, self.children.lock()) => value.context("observation child admission deadline")?,
 			_ = cancel.cancelled() => bail!("observation cancelled before child creation"),
@@ -929,6 +928,24 @@ impl Core {
 		// Failed pidfd/identity checks use the same original-child cleanup ledger.
 		children.insert(id, owned.clone());
 		drop(children);
+		Ok((owned, pidfd_errno))
+	}
+	async fn spawn(
+		&self,
+		args: &[String],
+		command: Command,
+		leases: Vec<Arc<Lease>>,
+		deadline: Instant,
+		cancel: &CancellationToken,
+	) -> Result<Arc<OwnedChild>> {
+		let expected = args
+			.iter()
+			.flat_map(|arg| arg.as_bytes().iter().copied().chain([0]))
+			.collect::<Vec<_>>();
+		let (owned, pidfd_errno) = self
+			.register_child(command, leases, deadline, cancel)
+			.await?;
+		let pid = owned.pid;
 		// The child has not escaped spawn; shutdown joins owner work before
 		// reaping its ledger. Keep every proc read and try_wait under the same
 		// Child lock used by wait/stop, including the initial observation.
@@ -1082,10 +1099,7 @@ impl Core {
 		socket: &Path,
 		deadline: Instant,
 	) -> Result<()> {
-		let args = self.arguments(host, mode, socket, true)?;
-		let result = self
-			.captured(args, &[], deadline, &self.stop, vec![])
-			.await?;
+		let result = inspection::capture(self, host, mode, socket, deadline).await?;
 		if !result.status.success()
 			|| result.stdout.len() > 256 * 1024
 			|| result.stderr.len() > 4096
