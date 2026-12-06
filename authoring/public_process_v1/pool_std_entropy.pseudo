@@ -1,0 +1,195 @@
+# Rust 1.95 Linux HashMap's fixed zero-initialized 16-byte entropy request.
+# Availability loads/stores, Once initialization and each I/O are private effects.
+def entry(s:readbuf,o:mutbuf,w:mutbuf) -> u32:
+    if length(s)!=64 or load(s,0)!=REQUEST or load(s,8)!=16:
+        return INVALID
+    i=16
+    while i<64:
+        if load(s,i)!=0:
+            return INVALID
+        i=i+8
+    if length(o)<80 or length(w)<WORK_BYTES:
+        return SHORT
+    if get(w,0)==0:
+        fill_range(w,0,WORK_BYTES,0)
+        put(w,0,STATE)
+        put(w,72,MAXIMUM)
+        copy_range(w,s,SOURCE,0,64)
+        return effect(w,P_AVAILABLE,1,0,0,0,0)
+    if get(w,0)!=STATE or get(w,24)>16 or get(w,64)>1:
+        return INVALID
+    i=0
+    while i<64:
+        if load(s,i)!=get(w,SOURCE+i):
+            return INVALID
+        i=i+8
+    if get(w,8)==P_TERMINAL:
+        return deliver(o,w)
+    if acknowledge(w)==0:
+        return INVALID
+    value=get(w,ACTION+80)
+    error=get(w,ACTION+88)
+    extent=get(w,ACTION+96)
+    phase=get(w,8)
+    if phase==P_AVAILABLE or phase==P_FLAGS:
+        if value>1 or error!=0 or extent!=0:
+            return INVALID
+        if phase==P_AVAILABLE:
+            if value==0:
+                return fallback(w)
+            return effect(w,P_FLAGS,1,1,0,0,0)
+        flags=choose(value==1,4,1)
+        put(w,32,flags)
+        return effect(w,P_GETRANDOM,2,flags,0,DATA+get(w,24),16-get(w,24))
+    if phase==P_GETRANDOM:
+        return random_result(o,w,value,error,extent)
+    if phase==P_DISABLE_FLAGS or phase==P_DISABLE_GETRANDOM:
+        if value!=0 or error!=0 or extent!=0:
+            return INVALID
+        if phase==P_DISABLE_FLAGS:
+            return effect(w,P_FLAGS,1,1,0,0,0)
+        return fallback(w)
+    if phase==P_DEVICE or phase==P_ONCE:
+        if error!=0 or extent!=0 or (value!=MAXIMUM and value>2147483647):
+            return INVALID
+        if value!=MAXIMUM:
+            put(w,72,value)
+            return read_remaining(w)
+        if phase==P_DEVICE:
+            return effect(w,P_ONCE,5,0,0,0,0)
+        put(w,64,1)
+        return effect(w,P_OPEN,6,0,0,0,0)
+    if phase==P_OPEN:
+        if extent!=0 or get(w,64)!=1:
+            return INVALID
+        if value==MAXIMUM:
+            if error==0 or error>4095:
+                return INVALID
+            if error==4:
+                return effect(w,P_OPEN,6,0,0,0,0)
+            put(w,40,2)
+            put(w,48,error)
+            return effect(w,P_POISON,7,2,MAXIMUM,0,0)
+        if value>2147483647 or error!=0:
+            return INVALID
+        put(w,72,value)
+        return effect(w,P_COMMIT,7,0,value,0,0)
+    if phase==P_COMMIT or phase==P_POISON:
+        if value!=0 or error!=0 or extent!=0 or get(w,64)!=1:
+            return INVALID
+        put(w,64,0)
+        if phase==P_POISON:
+            return terminal(o,w,get(w,40),get(w,48),0)
+        return read_remaining(w)
+    if phase==P_READ:
+        return read_result(o,w,value,error,extent)
+    return INVALID
+
+def random_result(o:mutbuf,w:mutbuf,value:u64,error:u64,extent:u64) -> u32:
+    remaining=16-get(w,24)
+    if value!=MAXIMUM:
+        if error!=0:
+            return INVALID
+        if value>remaining:
+            if extent!=0:
+                return INVALID
+            return terminal(o,w,4,0,value)
+        if extent!=value:
+            return INVALID
+        put(w,24,get(w,24)+value)
+        if get(w,24)==16:
+            return terminal(o,w,0,0,0)
+        return effect(w,P_FLAGS,1,1,0,0,0)
+    if extent!=0 or error==0 or error>4095:
+        return INVALID
+    if error==4:
+        return effect(w,P_FLAGS,1,1,0,0,0)
+    if error==22 and get(w,32)==4:
+        return effect(w,P_DISABLE_FLAGS,3,1,0,0,0)
+    if error==11 and get(w,32)==1:
+        return fallback(w)
+    if error==38 or error==1:
+        return effect(w,P_DISABLE_GETRANDOM,3,0,0,0,0)
+    return terminal(o,w,1,error,0)
+
+def read_result(o:mutbuf,w:mutbuf,value:u64,error:u64,extent:u64) -> u32:
+    remaining=16-get(w,24)
+    if value==MAXIMUM:
+        if extent!=0 or error==0 or error>4095:
+            return INVALID
+        if error==4:
+            return read_remaining(w)
+        return terminal(o,w,2,error,0)
+    if error!=0:
+        return INVALID
+    if value>remaining:
+        if extent!=0:
+            return INVALID
+        return terminal(o,w,4,0,value)
+    if extent!=value:
+        return INVALID
+    if value==0:
+        return terminal(o,w,3,0,0)
+    put(w,24,get(w,24)+value)
+    if get(w,24)==16:
+        return terminal(o,w,0,0,0)
+    return read_remaining(w)
+
+def fallback(w:mutbuf) -> u32:
+    return effect(w,P_DEVICE,4,0,0,0,0)
+
+def read_remaining(w:mutbuf) -> u32:
+    if get(w,64)!=0 or get(w,72)>2147483647 or get(w,24)>=16:
+        return INVALID
+    return effect(w,P_READ,8,get(w,72),0,DATA+get(w,24),16-get(w,24))
+
+def effect(w:mutbuf,phase:u64,kind:u64,a:u64,b:u64,dst:u64,n:u64) -> u32:
+    sequence=get(w,16)
+    if sequence==MAXIMUM:
+        return INVALID
+    put(w,16,sequence+1)
+    put(w,8,phase)
+    put(w,ACTION,EFFECT)
+    put(w,ACTION+8,sequence+1)
+    put(w,ACTION+16,kind)
+    put(w,ACTION+24,a)
+    put(w,ACTION+32,b)
+    fill_range(w,ACTION+40,24,0)
+    put(w,ACTION+64,dst)
+    put(w,ACTION+72,n)
+    fill_range(w,ACTION+80,48,0)
+    copy_range(w,w,SHADOW,ACTION,128)
+    return CALL
+
+def acknowledge(w:mutbuf) -> u64:
+    if get(w,ACTION)!=ACK or get(w,ACTION+8)!=get(w,16):
+        return 0
+    i=8
+    while i<128:
+        if i!=80 and i!=88 and i!=96 and get(w,ACTION+i)!=get(w,SHADOW+i):
+            return 0
+        i=i+8
+    return 1
+
+def terminal(o:mutbuf,w:mutbuf,panic:u64,error:u64,aux:u64) -> u32:
+    if get(w,64)!=0:
+        return INVALID
+    put(w,40,panic)
+    put(w,48,error)
+    put(w,56,aux)
+    put(w,8,P_TERMINAL)
+    return deliver(o,w)
+
+def deliver(o:mutbuf,w:mutbuf) -> u32:
+    if length(o)<80:
+        return SHORT
+    fill_range(o,0,80,0)
+    put(o,0,RESPONSE)
+    put(o,8,choose(get(w,40)==0,0,1))
+    put(o,16,get(w,40))
+    put(o,24,get(w,48))
+    put(o,32,get(w,24))
+    put(o,40,16)
+    put(o,48,get(w,56))
+    copy_range(o,w,64,DATA,16)
+    return 80

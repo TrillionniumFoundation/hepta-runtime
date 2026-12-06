@@ -1,0 +1,28 @@
+{
+  "changes": [
+    {
+      "after": "        assert target.is_relative_to(a.rust_toolchain);guard.tree(target)\n        # Rust's default linker may live beside target/lib, including symlinked\n        # gcc-ld frontends. Bind the complete actual target-bin selection too.\n        rust_tools=[]\n        tool_root=target.parent/'bin';assert tool_root.is_dir()\n        for path in sorted(tool_root.rglob('*')):\n            if not path.is_file():assert path.is_dir();continue\n            resolved=path.resolve(strict=True);guard.capture(resolved)\n            rust_tools.append(dict(path=str(path),resolved=str(resolved),\n                symlink=os.readlink(path) if path.is_symlink() else None))\n        assert any(Path(row['resolved']).name=='rust-lld' for row in rust_tools)\n",
+      "before": "        assert target.is_relative_to(a.rust_toolchain);guard.tree(target)\n"
+    },
+    {
+      "after": "        assert sorted(str(p) for p in tool_root.rglob('*') if p.is_file())==[row['path'] for row in rust_tools]\n        for row in rust_tools:\n            path=Path(row['path']);assert str(path.resolve(strict=True))==row['resolved']\n            assert (os.readlink(path) if path.is_symlink() else None)==row['symlink']\n        s.write(a.output/'COMMANDS.json',commands.rows);guard.capture(a.output/'COMMANDS.json');guard.recheck()\n",
+      "before": "        s.write(a.output/'COMMANDS.json',commands.rows);guard.capture(a.output/'COMMANDS.json');guard.recheck()\n"
+    },
+    {
+      "after": "            fixture_interposition_symbols=['getrandom','open64','read'],\n            actual_target_linker_tool_closure=rust_tools,\n",
+      "before": "            fixture_interposition_symbols=['getrandom','open64','read'],\n"
+    }
+  ],
+  "new": {
+    "bytes": 7433,
+    "sha256": "470bb79efd959a4295870dd7256032670b8817313fabd2f5274ee05ef1ab2620"
+  },
+  "old": {
+    "bytes": 6396,
+    "sha256": "ce7f71efefc6cf57f3646d313183516341958b5617000af678f6ffaf28ccea6f"
+  },
+  "original_std_changed": false,
+  "production_changed": false,
+  "schema": "hepta.runtime.std-entropy-test-builder-linker-closure.v2",
+  "whole_inverse_exact": true
+}

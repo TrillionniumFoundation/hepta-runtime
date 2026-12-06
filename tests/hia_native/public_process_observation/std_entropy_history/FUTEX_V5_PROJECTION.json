@@ -1,0 +1,43 @@
+{
+  "HIA_pseudo_unchanged": true,
+  "changes": [
+    {
+      "after": {
+        "bytes": 11313,
+        "sha256": "37fd4f450ac526f9624d3ae9fe5753a519ec4e02e5ac2b0726ed5eefd3fe9e9b"
+      },
+      "before": {
+        "bytes": 10954,
+        "sha256": "b762f2ded1d8eb1b10458e900c1a25acf1ac585af3c2c2e870f88ef4032f374c"
+      },
+      "name": "pool_std_entropy_native_bridge.c",
+      "new": "        /* Exact Linux std futex_wait(None): check the expected state with\n         * Relaxed ordering, WAIT_BITSET_PRIVATE with the full mask, and retry\n         * EINTR here before the outer Once Acquire observation. */\n        while(__atomic_load_n(&a->once_state,__ATOMIC_RELAXED)==s) {\n            long waited=se_raw(202,(long)&a->once_state,137,s,0,0,(long)UINT32_MAX);\n            if(waited!=-4)break;\n        }\n",
+      "old": "        (void)se_raw(202,(long)&a->once_state,128,s,0,0,0);\n"
+    },
+    {
+      "after": {
+        "bytes": 5131,
+        "sha256": "44ef29f78551d0eb39c629a031fd0f4ce9dcce15eaa64daa331066140038394a"
+      },
+      "before": {
+        "bytes": 5027,
+        "sha256": "9f1b426f255b30ebac26d875af38f0a753ad1a3797acefbf81a262e9ba9a691f"
+      },
+      "name": "author_pool_std_entropy.py",
+      "new": "    'std/src/sys/sync/once/futex.rs':'8d69ffa8d055bcc2f9dcde784b4f163fb1e0087837ac48cc65e49b597803f729',\n    'std/src/sys/pal/unix/futex.rs':'7a3649b2fea96ff61773a91aee306e08ed35c552fe7a2f4d6deac47361a27785',\n",
+      "old": "    'std/src/sys/sync/once/futex.rs':'8d69ffa8d055bcc2f9dcde784b4f163fb1e0087837ac48cc65e49b597803f729',\n"
+    }
+  ],
+  "old_nonconcurrent_gate": {
+    "bytes": 1712832,
+    "path": "/home/qq/hia-pool-core-spawn-20261206-2c241863-v1/rng-entropy-qualification-v1/RESULT.json",
+    "sha256": "b44209eaa26f84b51f189fee461764ffb39d4d3c8fd0fc783a23a82abb9122cd"
+  },
+  "original_futex": {
+    "bytes": 9626,
+    "sha256": "7a3649b2fea96ff61773a91aee306e08ed35c552fe7a2f4d6deac47361a27785"
+  },
+  "prior_nonconcurrent_qualification_not_relabelled": true,
+  "schema": "hepta.runtime.std-entropy-futex-primitive.v5",
+  "whole_two_source_inverse_exact": true
+}
