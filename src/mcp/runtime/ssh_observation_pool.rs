@@ -459,6 +459,56 @@ fn process_identity(pid: u32) -> Result<ProcessIdentity> {
 	})
 }
 
+// Only bounded facts from the original observations enter failure diagnostics.
+// In particular, neither argv/profile bytes nor arbitrary error messages do.
+struct ProofFailureObservation<'a> {
+	pid_present: bool,
+	pidfd_present: bool,
+	pidfd_errno: Option<i32>,
+	initial_identity_present: bool,
+	initial_argv_empty: Option<bool>,
+	initial_error: Option<&'a anyhow::Error>,
+	readiness_entered: bool,
+	identity_matches: Option<(bool, bool, bool)>,
+	terminal: &'a Result<bool>,
+}
+
+fn proof_io_fields(error: Option<&anyhow::Error>) -> (Option<std::io::ErrorKind>, Option<i32>) {
+	let io = error.and_then(|error| error.downcast_ref::<std::io::Error>());
+	(
+		io.map(std::io::Error::kind),
+		io.and_then(std::io::Error::raw_os_error),
+	)
+}
+
+impl ProofFailureObservation<'_> {
+	fn description(&self) -> String {
+		let (initial_io_kind, initial_errno) = proof_io_fields(self.initial_error);
+		let (terminal, terminal_error) = match self.terminal {
+			Ok(false) => ("running", None),
+			Ok(true) => ("terminal", None),
+			Err(error) => ("error", Some(error)),
+		};
+		let (terminal_io_kind, terminal_errno) = proof_io_fields(terminal_error);
+		let uid_match = self.identity_matches.map(|value| value.0);
+		let executable_match = self.identity_matches.map(|value| value.1);
+		let argv_match = self.identity_matches.map(|value| value.2);
+		format!(
+			"pid_present={} pidfd_present={} pidfd_errno={:?} initial_identity_present={} \
+			initial_argv_empty={:?} initial_io_kind={initial_io_kind:?} initial_errno={initial_errno:?} \
+			readiness_entered={} uid_match={uid_match:?} executable_match={executable_match:?} \
+			argv_match={argv_match:?} terminal={terminal} terminal_io_kind={terminal_io_kind:?} \
+			terminal_errno={terminal_errno:?}",
+			self.pid_present,
+			self.pidfd_present,
+			self.pidfd_errno,
+			self.initial_identity_present,
+			self.initial_argv_empty,
+			self.readiness_entered,
+		)
+	}
+}
+
 struct OwnedChild {
 	id: u64,
 	pid: u32,
@@ -854,6 +904,12 @@ impl Core {
 		} else {
 			unsafe { libc::syscall(libc::SYS_pidfd_open, pid, 0) }
 		};
+		// Capture errno before bookkeeping can replace this syscall's failure.
+		let pidfd_errno = if fd < 0 && pid != 0 {
+			std::io::Error::last_os_error().raw_os_error()
+		} else {
+			None
+		};
 		let pidfd = if fd < 0 {
 			None
 		} else {
@@ -876,21 +932,28 @@ impl Core {
 		// The child has not escaped spawn; shutdown joins owner work before
 		// reaping its ledger. Keep every proc read and try_wait under the same
 		// Child lock used by wait/stop, including the initial observation.
-		let (mut identity, mut terminal) = {
+		let (mut identity, mut terminal, initial_error) = {
 			let mut child = owned.child.lock().await;
-			let identity = process_identity(pid).ok();
+			let (identity, error) = match process_identity(pid) {
+				Ok(identity) => (Some(identity), None),
+				Err(error) => (None, Some(error)),
+			};
 			let terminal = child
 				.try_wait()
 				.map(|status| status.is_some())
 				.map_err(anyhow::Error::from);
-			(identity, terminal)
+			(identity, terminal, error)
 		};
+		let initial_identity_present = identity.is_some();
+		let initial_argv_empty = identity.as_ref().map(|value| value.argv.is_empty());
+		let mut readiness_entered = false;
 		if owned.pidfd.is_some() && terminal.as_ref().is_ok_and(|done| !*done) {
 			if let Some(anchor) = identity.as_ref().filter(|value| {
 				value.argv.is_empty()
 					&& value.uid == unsafe { libc::geteuid() }
 					&& (value.dev, value.ino) == self.profile.ssh_inode
 			}) {
+				readiness_entered = true;
 				match postspawn::wait_empty_argv(
 					&owned,
 					anchor,
@@ -913,8 +976,11 @@ impl Core {
 				}
 			}
 		}
+		let mut compared_uid = None;
 		let matches = identity.as_ref().is_some_and(|value| {
-			value.uid == unsafe { libc::geteuid() }
+			let expected_uid = unsafe { libc::geteuid() };
+			compared_uid = Some(expected_uid);
+			value.uid == expected_uid
 				&& (value.dev, value.ino) == self.profile.ssh_inode
 				&& value.argv == expected
 		});
@@ -929,7 +995,27 @@ impl Core {
 				.await
 				.context("observation early child proof failed; cleanup uncertain")?;
 			self.release(&owned).await?;
-			bail!("observation SSH pidfd or post-exec identity refused; no fallback");
+			let observation = ProofFailureObservation {
+				pid_present: pid != 0,
+				pidfd_present: owned.pidfd.is_some(),
+				pidfd_errno,
+				initial_identity_present,
+				initial_argv_empty,
+				initial_error: initial_error.as_ref(),
+				readiness_entered,
+				identity_matches: owned.identity.get().zip(compared_uid).map(|(value, uid)| {
+					(
+						value.uid == uid,
+						(value.dev, value.ino) == self.profile.ssh_inode,
+						value.argv == expected,
+					)
+				}),
+				terminal: &terminal,
+			}
+			.description();
+			bail!(
+				"observation SSH pidfd or post-exec identity refused; no fallback; {observation}"
+			);
 		}
 		owned.approved.store(matches, Ordering::Release);
 		Ok(owned)
@@ -1785,3 +1871,7 @@ impl Core {
 #[cfg(test)]
 #[path = "ssh_observation_pool_tests.rs"]
 mod tests;
+
+#[cfg(test)]
+#[path = "ssh_observation_proof_diagnostics_tests.rs"]
+mod proof_diagnostics_tests;

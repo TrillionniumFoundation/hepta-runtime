@@ -38,6 +38,8 @@ const ARCHIVE_MARKER: &str = ".request-results-v2.json";
 pub const ID_META: &str = "io.hepta.runtime/request-v8";
 pub const ACK_META: &str = "io.hepta.runtime/retention-v8";
 static STORE_LOCK: OnceLock<Mutex<()>> = OnceLock::new();
+#[cfg(unix)]
+static ARCHIVE_PUBLICATION_LOCK: OnceLock<std::sync::RwLock<()>> = OnceLock::new();
 static RECORD_LOCKS: OnceLock<RecordLocks> = OnceLock::new();
 type AnchorCache = VecDeque<(AnchorStamp, Arc<CachedAnchor>)>;
 static ANCHOR_CACHE: OnceLock<Mutex<AnchorCache>> = OnceLock::new();
@@ -712,9 +714,20 @@ fn make_directory(parent: &File, component: &str) -> Result<File> {
 	Ok(directory)
 }
 
+// Readers share this lock; only first-time metadata publication is exclusive.
+// STORE_LOCK still serializes initialization. No metadata reader acquires it
+// while holding this guard, so initialization keeps a single lock order.
+#[cfg(unix)]
+fn archive_publication_lock() -> &'static std::sync::RwLock<()> {
+	ARCHIVE_PUBLICATION_LOCK.get_or_init(|| std::sync::RwLock::new(()))
+}
+
 #[cfg(unix)]
 fn read_anchor(root: &File) -> Result<Arc<CachedAnchor>> {
 	use std::os::unix::fs::MetadataExt;
+	let _publication = archive_publication_lock()
+		.read()
+		.map_err(|_| anyhow!("result archive publication state unavailable"))?;
 	let mut file = open_at(root, ARCHIVE_ANCHOR, libc::O_RDONLY | libc::O_NONBLOCK, 0)?;
 	validate_file(&file)?;
 	let metadata = file.metadata()?;
@@ -776,6 +789,9 @@ fn read_anchor(root: &File) -> Result<Arc<CachedAnchor>> {
 
 #[cfg(unix)]
 fn read_archive_marker(legacy: &File) -> Result<Option<ArchiveMarker>> {
+	let _publication = archive_publication_lock()
+		.read()
+		.map_err(|_| anyhow!("result archive publication state unavailable"))?;
 	let mut file = match open_at(legacy, ARCHIVE_MARKER, libc::O_RDONLY | libc::O_NONBLOCK, 0) {
 		Ok(file) => file,
 		Err(error) if is_not_found(&error) => return Ok(None),
@@ -811,12 +827,19 @@ fn ensure_archive_marker(legacy: &File, expected: &str) -> Result<()> {
 	}
 	// This marker is independent of the new archive namespace. Losing both the
 	// archive and its anchor must not look like first-time empty initialization.
+	// Its final name exists before write_all completes. Keep concurrent readers
+	// outside that window instead of accepting empty or partly written metadata.
+	let _publication = archive_publication_lock()
+		.write()
+		.map_err(|_| anyhow!("result archive publication state unavailable"))?;
 	let mut file = open_at(
 		legacy,
 		ARCHIVE_MARKER,
 		libc::O_WRONLY | libc::O_CREAT | libc::O_EXCL,
 		0o600,
 	)?;
+	#[cfg(test)]
+	publication_tests::pause_at("marker_created", legacy);
 	file.write_all(&serde_json::to_vec(&ArchiveMarker {
 		schema: 2,
 		anchor_sha256: expected.into(),
@@ -843,6 +866,11 @@ fn publish_anchor(root: &File, anchor: &ArchiveAnchor) -> Result<()> {
 		}
 		file.write_all(&bytes)?;
 		file.sync_all()?;
+		// linkat briefly exposes two names for this inode. Readers must wait for
+		// the temporary name to be removed; the strict single-link gate is kept.
+		let _publication = archive_publication_lock()
+			.write()
+			.map_err(|_| anyhow!("result archive publication state unavailable"))?;
 		let source = name(&temporary)?;
 		let target = name(ARCHIVE_ANCHOR)?;
 		if unsafe {
@@ -857,6 +885,8 @@ fn publish_anchor(root: &File, anchor: &ArchiveAnchor) -> Result<()> {
 		{
 			return Err(std::io::Error::last_os_error().into());
 		}
+		#[cfg(test)]
+		publication_tests::pause_at("anchor_linked", root);
 		if unsafe { libc::unlinkat(root.as_raw_fd(), source.as_ptr(), 0) } < 0 {
 			return Err(std::io::Error::last_os_error().into());
 		}
@@ -1591,6 +1621,10 @@ mod tests;
 #[cfg(all(test, unix))]
 #[path = "request_results_growth_tests.rs"]
 mod growth_tests;
+
+#[cfg(all(test, unix))]
+#[path = "request_results_publication_tests.rs"]
+mod publication_tests;
 
 #[cfg(test)]
 #[path = "request_results_policy_tests.rs"]
