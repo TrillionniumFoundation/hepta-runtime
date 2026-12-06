@@ -349,7 +349,7 @@ fn closure(
 	order: &[usize],
 	budget: &mut Budget,
 ) -> Result<Vec<BTreeSet<u64>>> {
-	let mut costs = vec![BTreeSet::from([0]); rows.len()];
+	let mut costs = vec![BTreeSet::from([0_u64]); rows.len()];
 	let mut total = rows.len();
 	for &index in order {
 		let own: Vec<_> = costs[index].iter().copied().collect();
