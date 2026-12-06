@@ -417,13 +417,15 @@ fn action_value(
 	}
 }
 
+type Evaluation = (BTreeMap<(usize, u64), Record>, Vec<[bool; 6]>, usize);
+
 fn evaluate(
 	request: &Request,
 	rows: &[Row],
 	order: &[usize],
 	costs: &[BTreeSet<u64>],
 	budget: &mut Budget,
-) -> Result<(BTreeMap<(usize, u64), Record>, Vec<[bool; 6]>, usize)> {
+) -> Result<Evaluation> {
 	let mut baseline_values = Table::new();
 	let mut candidate_values = Table::new();
 	let mut deltas = Table::new();

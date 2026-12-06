@@ -10,7 +10,9 @@ use anyhow::{bail, Result};
 use num_bigint::{BigInt, BigUint, Sign};
 use serde::{Deserialize, Serialize};
 use std::cmp::Ordering;
-use std::time::{Duration, Instant};
+#[cfg(test)]
+use std::time::Duration;
+use std::time::Instant;
 
 #[derive(Clone, Debug, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
@@ -27,6 +29,7 @@ pub(crate) struct Budget {
 }
 
 impl Budget {
+	#[cfg(test)]
 	pub(crate) fn new(maximum_bits: u64, work: u64, duration: Duration) -> Self {
 		Self::until(maximum_bits, work, Instant::now() + duration)
 	}

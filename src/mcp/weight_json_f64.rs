@@ -30,6 +30,7 @@ pub(crate) struct Comparison {
 	pub candidate_read_f64_le_hex: String,
 	#[serde(skip_serializing)]
 	pub original_read_words: [u64; 49],
+	#[cfg(test)]
 	#[serde(skip_serializing)]
 	pub candidate_read_words: [u64; 49],
 	#[serde(rename = "changed_READ_word_coordinates")]
@@ -215,7 +216,7 @@ pub(crate) fn compare(
 			READ_START + index
 		}]
 	});
-	let candidate_read_words = std::array::from_fn(|index| {
+	let candidate_read_words: [u64; 49] = std::array::from_fn(|index| {
 		new_words[if index == 48 {
 			READ_BIAS
 		} else {
@@ -237,6 +238,7 @@ pub(crate) fn compare(
 		original_read_f64_le_hex: words_hex(&original_read_words),
 		candidate_read_f64_le_hex: words_hex(&candidate_read_words),
 		original_read_words,
+		#[cfg(test)]
 		candidate_read_words,
 		changed_read_word_coordinates: changed,
 		protected_network_words: NETWORK_PARAMETERS - 49,
