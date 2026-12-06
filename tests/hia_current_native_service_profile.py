@@ -1,6 +1,6 @@
 """Admit the explicitly selected native service without aliasing the old product.
 
-The current domains are the exact D11 and D12 deliveries. Their native recipe publishes
+The current domains are the exact D11, D12 and D13 deliveries. Their native recipe publishes
 both product families. This reader proves custody and selection only; it does
 not inherit execution qualification from a manifest or a previous campaign.
 """
@@ -21,6 +21,8 @@ D11 = ("53e240fdf392353b3a0a00956d130c9d9e47dbb2",
        "86289d81e63ee6ea29a78bdd7c98ec48f24b7ec4")
 D12 = ("5bf4a0d37461a2d773210c5f062296c7b4e4595c",
        "445b5a6f7702717c8282c027f9bffa9a0819d712")
+D13 = ("527263f6427c0f510907bc140ebc3c776e659262",
+       "679762576022189293b2306355ac478c456c65cb")
 PROFILE_FILE = "hia-mcp-job-control-v1.json"
 EXTENSION = "HIA_JOB_CONTROL_V1_CATALOG_EXTENSION.json"
 AUTHOR = "tools/generate_hia_job_control_v1_release.py"
@@ -180,8 +182,8 @@ def source_tuple(source):
     values = subprocess.check_output([*argv, "HEAD", "HEAD^{tree}", "--show-toplevel"],
                                      text=True).splitlines()
     require(len(values) == 3 and values[2] == str(source), "service source Git root differs")
-    require(tuple(values[:2]) in (D11, D12),
-            "job-control profile requires an exact published D11 or D12 commit/tree")
+    require(tuple(values[:2]) in (D11, D12, D13),
+            "job-control profile requires an exact published D11, D12 or D13 commit/tree")
     return {"commit": values[0], "tree": values[1]}
 
 

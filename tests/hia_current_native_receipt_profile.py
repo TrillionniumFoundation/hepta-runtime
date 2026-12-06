@@ -17,11 +17,12 @@ import subprocess
 
 SOURCE_COMMIT = "f021ba67f1bda1c433359304ae729b5e24da8fad"
 SOURCE_TREE = "cd592aa99ff6daa3acefa0aeef162deef0efdc2d"
-# Retain D10/D11 exactly; D12 has its own complete capsule-role source relation.
+# Retain D10/D11/D12 exactly; D13 has its own complete Store-module source relation.
 PUBLISHED_SOURCE_TREES = {
     SOURCE_COMMIT: SOURCE_TREE,
     "53e240fdf392353b3a0a00956d130c9d9e47dbb2": "86289d81e63ee6ea29a78bdd7c98ec48f24b7ec4",
     "5bf4a0d37461a2d773210c5f062296c7b4e4595c": "445b5a6f7702717c8282c027f9bffa9a0819d712",
+    "527263f6427c0f510907bc140ebc3c776e659262": "679762576022189293b2306355ac478c456c65cb",
 }
 GENERATION = "hepta.native-worker-install.protocol03-complete-receipt.v1"
 PROFILE = "tools/hia_mcp_job_control_v1_profile.py"
@@ -71,6 +72,9 @@ def project_original_fields(value):
 _CAPSULE_ROLE_COMMIT = "5bf4a0d37461a2d773210c5f062296c7b4e4595c"
 _CAPSULE_ROLE_HELPER = "hia_current_native_capsule_role_profile.py"
 _CAPSULE_ROLE_HELPER_PIN = {'bytes': 15643, 'sha256': '2ebdc6d73740e60abbb2f30e5fb408395f8240d08e2ba538dd26053e2f4bf999'}
+_STORE_MODULE_COMMIT = "527263f6427c0f510907bc140ebc3c776e659262"
+_STORE_MODULE_HELPER = "hia_current_native_store_module_profile.py"
+_STORE_MODULE_HELPER_PIN = {'bytes': 19141, 'sha256': 'dc425e39d7f3617498030e17c7addb4aefc37b69e65b15309e4956b393ee5ea5'}
 
 
 def _capsule_role_module():
@@ -94,8 +98,35 @@ def _capsule_role_module():
     return module
 
 
+def _store_module_module():
+    path = Path(__file__).with_name(_STORE_MODULE_HELPER)
+    require(path.is_absolute() and path.resolve(strict=True) == path,
+            "Store-module reader dependency has a path alias")
+    before = path.lstat()
+    require(stat.S_ISREG(before.st_mode) and before.st_nlink == 1
+            and not before.st_mode & 0o111,
+            "Store-module reader dependency mode differs")
+    raw = path.read_bytes()
+    after = path.lstat()
+    fields = ("st_dev", "st_ino", "st_mode", "st_nlink", "st_uid", "st_gid",
+              "st_size", "st_mtime_ns", "st_ctime_ns")
+    require(all(getattr(before, key) == getattr(after, key) for key in fields)
+            and pin(raw) == _STORE_MODULE_HELPER_PIN,
+            "Store-module complete reader dependency differs")
+    spec = importlib.util.spec_from_file_location("hia_current_store_module_receipt", path)
+    module = importlib.util.module_from_spec(spec)
+    exec(compile(raw, str(path), "exec", dont_inherit=True), module.__dict__)
+    return module
+
+
 def source_relation(captured, *, commit=SOURCE_COMMIT):
     require(type(commit) is str and commit in PUBLISHED_SOURCE_TREES, "native receipt source commit is not an admitted generation")
+    if commit == _STORE_MODULE_COMMIT:
+        store = _store_module_module()
+        previous, relation = store.reconstruct(captured)
+        retained = source_relation(previous, commit=store.PREDECESSOR_COMMIT)
+        return store.compose_proof(retained, relation,
+            {"path": _STORE_MODULE_HELPER, **_STORE_MODULE_HELPER_PIN})
     if commit == _CAPSULE_ROLE_COMMIT:
         capsule = _capsule_role_module()
         previous, relation = capsule.reconstruct(captured)
@@ -178,8 +209,9 @@ def admit_profile(module, *, public, source, commit, git_reader):
     source = Path(source)
     require(source.is_absolute() and source.resolve(strict=True) == source,
             "native receipt source root is not canonical")
-    capsule = _capsule_role_module() if commit == _CAPSULE_ROLE_COMMIT else None
-    endpoints = ENDPOINTS if capsule is None else capsule.ENDPOINTS
+    store = _store_module_module() if commit == _STORE_MODULE_COMMIT else None
+    capsule = _capsule_role_module() if commit in (_CAPSULE_ROLE_COMMIT, _STORE_MODULE_COMMIT) else None
+    endpoints = store.ENDPOINTS if store is not None else (ENDPOINTS if capsule is None else capsule.ENDPOINTS)
     environment = {"PATH": "/usr/bin:/bin", "LANG": "C", "LC_ALL": "C",
                    "GIT_NO_LAZY_FETCH": "1", "GIT_OPTIONAL_LOCKS": "0"}
     def capture():
@@ -198,6 +230,8 @@ def admit_profile(module, *, public, source, commit, git_reader):
     captured = capture()
     declared = source_relation(captured, commit=commit)
     def unchanged():
+        if store is not None:
+            _store_module_module()
         if capsule is not None:
             _capsule_role_module()
         require(capture() == captured, "native receipt source changed after admission")

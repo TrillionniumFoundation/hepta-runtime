@@ -218,11 +218,11 @@ keep the combined result at HOLD. The parent report is passed by complete SHA256
 and read back after lifecycle verification. Exports contain the exact admitted
 controller, Worker and service image bytes; private SSH material is excluded.
 
-The current D12 workflow explicitly selects `--service-profile job-control-v1`.
+The current D13 workflow explicitly selects `--service-profile job-control-v1`.
 The ordinary native package publishes `hia-mcp-service-jobs-v1` separately from
 the retained fourteen-route `hia-mcp-service`. The versioned service admits the
 operator configuration with its original directory bounds. Before starting it,
-the reader binds an exact admitted D11 or D12 commit/tree, normal native release author, all
+the reader binds an exact admitted D11, D12 or D13 commit/tree, normal native release author, all
 74 source files, both complete product families, the catalog extension, and
 the installed v26 manifest with all nineteen role names. It requires the exact
 sixteen public descriptors and rereads every bound input at completion. The
@@ -247,34 +247,43 @@ It does not replace all 136 general Runtime routes, qualify the historical 1146
 protocol, activate production services, or establish a whole native Worker.
 
 The current mode-8 installation reader keeps the exact D10
-`f021ba67f1bda1c433359304ae729b5e24da8fad` and D11
-`53e240fdf392353b3a0a00956d130c9d9e47dbb2` receipt domains unchanged.
-The current candidate selects D12 `5bf4a0d37461a2d773210c5f062296c7b4e4595c`
-with its sole source parent F12 `303275a012c880dadc398280acb304a29f2828e5`.
+`f021ba67f1bda1c433359304ae729b5e24da8fad`, D11
+`53e240fdf392353b3a0a00956d130c9d9e47dbb2`, and D12
+`5bf4a0d37461a2d773210c5f062296c7b4e4595c` receipt domains unchanged.
+The current candidate selects D13 `527263f6427c0f510907bc140ebc3c776e659262`
+with its sole source parent F13 `2dd846a689ba495d6599ac79fb3f5ecae204f3e5`.
 Its normal protocol-03 installation recipe publishes the complete capsule-role
 union in `worker-capsule-roles-v1`, including the selected root bootstrap under
-the logical name expected by the capsule. Both the embedded entry and all six
-capsule manifests name that directory. The ordinary store and retained
-protocol-01/02 products keep their original paths and bytes.
+the logical name expected by the capsule and the four complete Store modules
+selected by the normal build plan. Both the embedded entry and all six capsule
+manifests name that directory. The ordinary store and retained protocol-01/02
+products keep their original paths and bytes.
 
-D12 has a separate exact commit/tree and twenty-four complete Git source
-endpoints. A pinned data relation and the two complete original byte-inverse
-functions reconstruct all fourteen F11 source endpoints and replay the six
-changes before the unchanged D11 reader checks its five receipt inputs.
-The source-history test hooks are never imported or executed by this reader.
+D13 has a separate exact commit/tree and twenty-five complete Git source
+endpoints, including the normal Store build plan. A pinned data relation and
+the two complete original byte-inverse functions reverse and replay four whole
+source changes. Exact complete-prefix checks recover the prior source-history
+reader and supervisor. These operations restore all twenty-four original D12
+reader inputs, each with its fixed complete-file digest, before entering the
+unchanged D12 relation. That retained relation still reconstructs all fourteen
+F11 source endpoints and replays its six changes before the unchanged D11
+reader checks its five receipt inputs. The source-history test hooks are never
+imported or executed by these readers.
+
 The original receipt-history fixture and whole-author relation still bind the
 three native protocol-03 success fields. The adapter validates their exact
-types and passes every other field to the unchanged original validator, while
-returning the full native receipt. Unknown commits, mixed endpoint sets,
-changed source bytes, executable modes and changed reader code are refused.
+types and values, then passes every other field to the complete original
+validator. Unknown fields are retained for that validator to reject; the real
+native receipt is returned unchanged. The original default report shape is
+unchanged when no current receipt generation is selected.
 
-All complete source inputs and the pinned reader dependency are reread at the
-end of installation and successor admission. Original stdout ownership,
-package, installed ELF, source and capsule checks remain in force. Neither
-the physical sources nor receipt bytes are rewritten. This source relationship
-does not execute a historical suite, qualify the native role directory, or
-grant an installed/public campaign result. Those require the complete original
-consumers to pass on the newly selected D12 installation.
+All complete source inputs and both pinned Runtime reader dependencies are
+reread at the end of installation and successor admission. Original stdout
+ownership, package, installed ELF, source and capsule checks remain in force.
+Neither the physical sources nor receipt bytes are rewritten. This source
+relationship does not execute a historical suite, qualify installed roles or
+Store modules, or grant an installed/public campaign result. Those require the
+complete original consumers to pass on the newly selected D13 installation.
 
 ## Fresh Agent on the same installed candidate
 
