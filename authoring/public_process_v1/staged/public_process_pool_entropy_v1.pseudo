@@ -1,0 +1,216 @@
+# Complete Linux x86-64 getrandom 0.2.17 fallback decision. Atomic loads,
+# stores, the fallback mutex and each physical IO are separate effects.
+def entry(s:readbuf,o:mutbuf,w:mutbuf) -> u32:
+    if length(s)<64 or load(s,0)!=REQUEST or load(s,8)>4096:
+        return INVALID
+    if load(s,8)!=length(s)-64 or zero(s,16,48)==0:
+        return INVALID
+    if length(o)<64 or length(w)<WORK_BYTES:
+        return SHORT
+    if get(w,0)==0:
+        fill_range(w,0,512,0)
+        put(w,0,STATE)
+        put(w,24,load(s,8))
+        put(w,48,MAXIMUM)
+        put(w,72,MAXIMUM)
+        put(w,88,length(s))
+        copy_range(w,s,SOURCE,0,length(s))
+        copy_range(w,s,DATA,64,load(s,8))
+        if load(s,8)==0:
+            return terminal(o,w,0)
+        return effect(w,P_HAS,1,0,0,0,0)
+    if get(w,0)!=STATE or get(w,88)!=length(s) or same(s,w,SOURCE,length(s))==0:
+        return INVALID
+    if get(w,8)==P_TERMINAL:
+        return deliver(o,w)
+    if acknowledge(w)==0:
+        return INVALID
+    value=get(w,ACTION+80)
+    error=get(w,ACTION+88)
+    extent=get(w,ACTION+96)
+    phase=get(w,8)
+    if phase==P_HAS:
+        if error!=0 or extent!=0 or (value!=0 and value!=1 and value!=MAXIMUM):
+            return INVALID
+        if value==MAXIMUM:
+            return effect(w,P_PROBE,2,0,0,DATA,0)
+        put(w,40,value)
+        return select_backend(w)
+    if phase==P_PROBE:
+        if extent!=0:
+            return INVALID
+        present=1
+        if value>=NEGATIVE and (error==38 or error==1):
+            present=0
+        put(w,40,present)
+        return effect(w,P_HAS_STORE,3,present,0,0,0)
+    if phase==P_HAS_STORE:
+        if value!=0 or error!=0 or extent!=0:
+            return INVALID
+        return select_backend(w)
+    if phase==P_FD or phase==P_FD_LOCKED:
+        if error!=0 or extent!=0 or (value!=MAXIMUM and value>2147483647):
+            return INVALID
+        if value!=MAXIMUM:
+            put(w,72,value)
+            if phase==P_FD_LOCKED:
+                return effect(w,P_UNLOCK,6,0,0,0,0)
+            return fill(w)
+        if phase==P_FD:
+            return effect(w,P_LOCK,5,0,0,0,0)
+        return effect(w,P_RANDOM_OPEN,7,0,0,0,0)
+    if phase==P_LOCK:
+        if value!=0 or error!=0 or extent!=0:
+            return INVALID
+        put(w,56,1)
+        return effect(w,P_FD_LOCKED,4,0,0,0,0)
+    if phase==P_RANDOM_OPEN or phase==P_URANDOM_OPEN:
+        if extent!=0:
+            return INVALID
+        if value==MAXIMUM:
+            if error==4:
+                return effect(w,phase,7,choose(phase==P_RANDOM_OPEN,0,1),0,0,0)
+            return failure_locked(w,error_code(error))
+        if value>2147483647 or error!=0:
+            return INVALID
+        if phase==P_RANDOM_OPEN:
+            put(w,48,value)
+            return effect(w,P_POLL,8,value,0,0,0)
+        put(w,72,value)
+        return effect(w,P_FD_STORE,10,value,0,0,0)
+    if phase==P_POLL:
+        if extent!=0:
+            return INVALID
+        if value>=NEGATIVE:
+            if error==4 or error==11:
+                return effect(w,P_POLL,8,get(w,48),0,0,0)
+            put(w,64,error_code(error))
+        return effect(w,P_RANDOM_CLOSE,9,get(w,48),0,0,0)
+    if phase==P_RANDOM_CLOSE:
+        if extent!=0:
+            return INVALID
+        put(w,48,MAXIMUM)
+        if get(w,64)!=0:
+            return effect(w,P_UNLOCK,6,0,0,0,0)
+        return effect(w,P_URANDOM_OPEN,7,1,0,0,0)
+    if phase==P_FD_STORE:
+        if value!=0 or error!=0 or extent!=0:
+            return INVALID
+        return effect(w,P_UNLOCK,6,0,0,0,0)
+    if phase==P_UNLOCK:
+        if value!=0 or error!=0 or extent!=0 or get(w,56)!=1:
+            return INVALID
+        put(w,56,0)
+        if get(w,64)!=0:
+            return terminal(o,w,get(w,64))
+        return fill(w)
+    if phase==P_FILL:
+        remaining=get(w,24)-get(w,32)
+        if value>0 and value<NEGATIVE:
+            if value>remaining:
+                if extent!=0:
+                    return INVALID
+                return terminal(o,w,UNEXPECTED)
+            if extent!=value or error!=0:
+                return INVALID
+            put(w,32,get(w,32)+value)
+            if get(w,32)==get(w,24):
+                return terminal(o,w,0)
+            return fill(w)
+        if extent!=0:
+            return INVALID
+        if value==MAXIMUM:
+            if error==4:
+                return fill(w)
+            return terminal(o,w,error_code(error))
+        return terminal(o,w,UNEXPECTED)
+    return INVALID
+
+def zero(s:readbuf,at:u64,n:u64) -> u64:
+    i=0
+    while i<n:
+        if load(s,at+i)!=0:
+            return 0
+        i=i+8
+    return 1
+
+def byte(s:readbuf,at:u64) -> u64:
+    start=choose(at<=length(s)-8,at,length(s)-8)
+    return (load(s,start)>>((at-start)*8))&255
+
+def same(s:readbuf,w:mutbuf,at:u64,n:u64) -> u64:
+    i=0
+    while i<n:
+        if byte(s,i)!=byte(w,at+i):
+            return 0
+        i=i+1
+    return 1
+
+def effect(w:mutbuf,phase:u64,kind:u64,a:u64,b:u64,dst:u64,n:u64) -> u32:
+    sequence=get(w,16)
+    if sequence==MAXIMUM:
+        return INVALID
+    put(w,16,sequence+1)
+    put(w,8,phase)
+    put(w,ACTION,EFFECT)
+    put(w,ACTION+8,sequence+1)
+    put(w,ACTION+16,kind)
+    put(w,ACTION+24,a)
+    put(w,ACTION+32,b)
+    put(w,ACTION+40,0)
+    put(w,ACTION+48,0)
+    put(w,ACTION+56,0)
+    put(w,ACTION+64,dst)
+    put(w,ACTION+72,n)
+    fill_range(w,ACTION+80,48,0)
+    copy_range(w,w,SHADOW,ACTION,128)
+    return CALL
+
+def acknowledge(w:mutbuf) -> u64:
+    if get(w,ACTION)!=ACK or get(w,ACTION+8)!=get(w,16):
+        return 0
+    i=8
+    while i<128:
+        if i!=80 and i!=88 and i!=96 and get(w,ACTION+i)!=get(w,SHADOW+i):
+            return 0
+        i=i+8
+    return 1
+
+def select_backend(w:mutbuf) -> u32:
+    if get(w,40)==1:
+        return fill(w)
+    return effect(w,P_FD,4,0,0,0,0)
+
+def fill(w:mutbuf) -> u32:
+    offset=get(w,32)
+    if get(w,40)==1:
+        return effect(w,P_FILL,2,0,0,DATA+offset,get(w,24)-offset)
+    return effect(w,P_FILL,11,get(w,72),0,DATA+offset,get(w,24)-offset)
+
+def error_code(error:u64) -> u64:
+    if error==0 or error>=2147483648:
+        return ERRNO_NOT_POSITIVE
+    return error
+
+def failure_locked(w:mutbuf,error:u64) -> u32:
+    put(w,64,error)
+    return effect(w,P_UNLOCK,6,0,0,0,0)
+
+def terminal(o:mutbuf,w:mutbuf,error:u64) -> u32:
+    if get(w,56)!=0 or get(w,48)!=MAXIMUM:
+        return INVALID
+    put(w,64,error)
+    put(w,8,P_TERMINAL)
+    return deliver(o,w)
+
+def deliver(o:mutbuf,w:mutbuf) -> u32:
+    n=get(w,24)
+    if length(o)<64+n:
+        return SHORT
+    fill_range(o,0,64,0)
+    put(o,0,RESPONSE)
+    put(o,8,choose(get(w,64)==0,0,1))
+    put(o,16,get(w,64))
+    put(o,24,n)
+    copy_range(o,w,64,DATA,n)
+    return 64+n
