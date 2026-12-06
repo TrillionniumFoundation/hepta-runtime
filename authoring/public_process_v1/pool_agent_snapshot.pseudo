@@ -1,0 +1,357 @@
+# Complete agent_snapshot authority. The pre-stamp runs before the lookup
+# timer; only an incomplete asynchronous inner operation polls that timer.
+def entry(s:readbuf,o:mutbuf,w:mutbuf) -> u32:
+    if length(s)<64 or load(s,0)!=REQUEST or load(s,24)!=length(s)-64 or load(s,24)>4096 or zero(s,32,32)==0:
+        return INVALID
+    if length(o)<32:
+        return SHORT
+    if length(w)<WORK_BYTES:
+        return growth(o,1,WORK_BYTES)
+    if get(w,0)==0:
+        fill_range(w,0,512,0)
+        put(w,0,STATE)
+        put(w,24,length(s))
+        put(w,40,128)
+        copy_range(w,s,SOURCE,0,length(s))
+        fill_range(w,STAMP,256,0)
+        return effect(w,P_PRE_UID,1,0,0,0,0,0,0,0)
+    if get(w,0)!=STATE or get(w,24)!=length(s) or same(s,w,SOURCE,length(s))==0:
+        return INVALID
+    phase=get(w,8)
+    if phase==P_TERMINAL:
+        return deliver(o,w)
+    if phase==P_WAIT:
+        put(w,40,128)
+        return ready(w,get(w,48))
+    if acknowledge(w)==0:
+        return INVALID
+    result=get(w,ACTION+80)
+    extent=get(w,ACTION+88)
+    if phase==P_PRE_UID or phase==P_POST_UID:
+        if result>4294967295 or extent!=0:
+            return INVALID
+        put(w,SUB_IN,DIRECTORY_REQUEST)
+        put(w,SUB_IN+8,2)
+        put(w,SUB_IN+16,result)
+        put(w,SUB_IN+24,get(w,SOURCE+24))
+        fill_range(w,SUB_IN+32,32,0)
+        copy_range(w,w,SUB_IN+64,SOURCE+64,get(w,SOURCE+24))
+        return effect(w,choose(phase==P_PRE_UID,P_PRE_STAMP,P_POST_STAMP),2,0,0,0,SUB_IN,64+get(w,SOURCE+24),SUB_OUT,4240)
+    if phase==P_PRE_STAMP or phase==P_POST_STAMP:
+        if result!=0 or extent<144 or extent>4240 or get(w,SUB_OUT)!=DIRECTORY_RESPONSE or get(w,SUB_OUT+8)>1:
+            return INVALID
+        if get(w,SUB_OUT+24)!=extent-144 or zero(w,SUB_OUT+32,32)==0:
+            return INVALID
+        if get(w,SUB_OUT+8)==1:
+            if extent==144 or get(w,SUB_OUT+16)>4095 or zero(w,SUB_OUT+64,80)==0:
+                return INVALID
+            copy_range(w,w,ERROR,SUB_OUT+144,extent-144)
+            put(w,56,1)
+            put(w,64,get(w,SUB_OUT+16))
+            put(w,72,extent-144)
+            return cleanup(o,w)
+        if extent!=144 or get(w,SUB_OUT+16)!=0:
+            return INVALID
+        if phase==P_POST_STAMP:
+            if equal(w,STAMP,SUB_OUT+64,80)==0:
+                return failed(o,w,6)
+            return cleanup(o,w)
+        copy_range(w,w,STAMP,SUB_OUT+64,80)
+        if get(w,SOURCE+24)>=108:
+            return failed(o,w,1)
+        return effect(w,P_SOCKET,3,0,0,0,0,0,0,0)
+    if phase==P_SOCKET:
+        if extent!=0:
+            return INVALID
+        if result>=NEGATIVE_ERRNO:
+            return io_error(w,result)
+        if result!=1:
+            return INVALID
+        put(w,32,1)
+        return effect(w,P_CONNECT,4,1,0,0,SOURCE+64,get(w,SOURCE+24),0,0)
+    if phase==P_CONNECT:
+        if extent!=0:
+            return INVALID
+        if result!=0 and result!=IN_PROGRESS:
+            return io_error(w,result)
+        return ready(w,P_READY_CONNECT)
+    if phase==P_READY_CONNECT or phase==P_READY_WRITE or phase==P_READY_LENGTH or phase==P_READY_BODY:
+        if result==INTERRUPTED:
+            if extent!=0:
+                return INVALID
+            return timer(w,phase)
+        if result>1 or extent!=8:
+            return INVALID
+        bits=get(w,WAIT_DATA)
+        if (bits&18446744073709551586)!=0:
+            return INVALID
+        if result==0:
+            if bits!=0:
+                return INVALID
+            return timer(w,phase)
+        events=choose(phase==P_READY_CONNECT or phase==P_READY_WRITE,4,1)
+        if (bits&(events|24))==0 or get(w,40)==0:
+            return INVALID
+        put(w,40,get(w,40)-1)
+        if phase==P_READY_CONNECT:
+            return effect(w,P_CONNECT_ERROR,6,1,0,0,0,0,WAIT_DATA,8)
+        if phase==P_READY_WRITE:
+            return effect(w,P_WRITE,8,1,16384,0,SEND+get(w,80),5-get(w,80),0,0)
+        if phase==P_READY_LENGTH:
+            return effect(w,P_READ_LENGTH,9,1,0,0,0,0,LENGTH_DATA+get(w,80),4-get(w,80))
+        return effect(w,P_READ_BODY,9,1,0,0,0,0,BODY+get(w,80),get(w,88)-get(w,80))
+    if phase==P_CONNECT_ERROR:
+        if result>=NEGATIVE_ERRNO:
+            if extent!=0:
+                return INVALID
+            return io_error(w,result)
+        if result!=0 or extent!=4 or get(w,WAIT_DATA)>4095:
+            return INVALID
+        if get(w,WAIT_DATA)!=0:
+            return io_error(w,0-get(w,WAIT_DATA))
+        return effect(w,P_PEER,7,1,0,0,0,0,PEER,16)
+    if phase==P_PEER:
+        if result!=0 or extent!=12:
+            return failed(o,w,2)
+        if (get(w,PEER+8)>>32)!=0:
+            return INVALID
+        return effect(w,P_PEER_UID,1,0,0,0,0,0,0,0)
+    if phase==P_PEER_UID:
+        if result>4294967295 or extent!=0:
+            return INVALID
+        if (get(w,PEER)>>32)!=result:
+            return failed(o,w,3)
+        put(w,SEND,47261417472)
+        put(w,80,0)
+        return ready(w,P_READY_WRITE)
+    if phase==P_WRITE:
+        if extent!=0:
+            return INVALID
+        if result==WOULD_BLOCK:
+            return ready(w,P_READY_WRITE)
+        if result>=NEGATIVE_ERRNO:
+            if extent!=0:
+                return INVALID
+            return io_error(w,result)
+        if result>5-get(w,80):
+            return INVALID
+        if result==0:
+            return failed(o,w,4)
+        put(w,80,get(w,80)+result)
+        if get(w,80)<5:
+            return ready(w,P_READY_WRITE)
+        put(w,80,0)
+        put(w,LENGTH_DATA,0)
+        return ready(w,P_READY_LENGTH)
+    if phase==P_READ_LENGTH or phase==P_READ_BODY:
+        next=choose(phase==P_READ_LENGTH,P_READY_LENGTH,P_READY_BODY)
+        if result==WOULD_BLOCK:
+            if extent!=0:
+                return INVALID
+            return ready(w,next)
+        if result>=NEGATIVE_ERRNO:
+            if extent!=0:
+                return INVALID
+            return io_error(w,result)
+        total=choose(phase==P_READ_LENGTH,4,get(w,88))
+        if result>total-get(w,80) or extent!=result:
+            return INVALID
+        if result==0:
+            return failed(o,w,5)
+        put(w,80,get(w,80)+result)
+        if get(w,80)<total:
+            return ready(w,next)
+        if phase==P_READ_LENGTH:
+            n=big32(w,LENGTH_DATA)
+            if n<5 or n>65536:
+                return failed(o,w,7)
+            put(w,88,n)
+            put(w,80,0)
+            return ready(w,P_READY_BODY)
+        put(w,POLICY_IN,POLICY_REQUEST)
+        put(w,POLICY_IN+8,4)
+        fill_range(w,POLICY_IN+16,32,0)
+        put(w,POLICY_IN+48,total)
+        put(w,POLICY_IN+56,0)
+        copy_range(w,w,POLICY_IN+64,BODY,total)
+        return effect(w,P_IDENTITIES,10,0,0,0,POLICY_IN,64+total,POLICY_OUT,256)
+    if phase==P_IDENTITIES:
+        if result<64 or result>256 or extent!=result or get(w,POLICY_OUT)!=POLICY_RESPONSE or get(w,POLICY_OUT+8)!=4:
+            return INVALID
+        if get(w,POLICY_OUT+40)!=result-64 or zero(w,POLICY_OUT+48,16)==0:
+            return INVALID
+        if get(w,POLICY_OUT+16)!=0:
+            if result==64 or get(w,POLICY_OUT+16)<22 or get(w,POLICY_OUT+16)>26 or get(w,POLICY_OUT+24)!=0 or get(w,POLICY_OUT+32)!=0:
+                return INVALID
+            copy_range(w,w,ERROR,POLICY_OUT+64,result-64)
+            put(w,56,1)
+            put(w,72,result-64)
+            return cleanup(o,w)
+        if result!=64 or get(w,POLICY_OUT+24)<1 or get(w,POLICY_OUT+24)>64 or get(w,POLICY_OUT+32)!=0:
+            return INVALID
+        store(w,SHA_IN,0)
+        put(w,120,0)
+        return effect(w,P_SHA_INIT,11,0,0,0,SHA_IN,1,SHA_OUT,32)
+    if phase==P_SHA_INIT or phase==P_SHA_UPDATE:
+        if result!=0 or extent!=0:
+            return INVALID
+        at=get(w,120)
+        if at==get(w,88):
+            store(w,SHA_IN,2)
+            return effect(w,P_SHA_FINAL,11,0,2,0,SHA_IN,1,SHA_OUT,32)
+        n=get(w,88)-at
+        if n>16384:
+            n=16384
+        store(w,SHA_IN,1)
+        copy_range(w,w,SHA_IN+1,BODY+at,n)
+        put(w,120,at+n)
+        return effect(w,P_SHA_UPDATE,11,0,1,0,SHA_IN,1+n,SHA_OUT,32)
+    if phase==P_SHA_FINAL:
+        if result!=32 or extent!=32:
+            return INVALID
+        return effect(w,P_POST_UID,1,0,0,0,0,0,0,0)
+    if phase==P_TIMER:
+        if result!=0 or extent!=16:
+            return INVALID
+        low=get(w,WAIT_DATA)
+        high=get(w,WAIT_DATA+8)
+        if high>get(w,SOURCE+16) or (high==get(w,SOURCE+16) and low>=get(w,SOURCE+8)):
+            put(w,56,2)
+            put(w,72,error_text(w,ERROR,8))
+            return cleanup(o,w)
+        put(w,8,P_WAIT)
+        return WAIT
+    if phase==P_ERRNO:
+        if result<=24 or result>4096 or extent!=result or get(w,ERROR)!=ERRNO_RESPONSE:
+            return INVALID
+        if get(w,ERROR+8)!=get(w,64) or get(w,ERROR+16)!=result-24:
+            return INVALID
+        copy_range(w,w,ERROR,ERROR+24,result-24)
+        put(w,72,result-24)
+        return cleanup(o,w)
+    if phase==P_CLOSE:
+        if extent!=0 or (result!=0 and result<NEGATIVE_ERRNO):
+            return INVALID
+        put(w,32,0)
+        return cleanup(o,w)
+    return INVALID
+
+def byte(s:readbuf,at:u64) -> u64:
+    start=choose(at<=length(s)-8,at,length(s)-8)
+    return (load(s,start)>>((at-start)*8))&255
+
+def big32(s:readbuf,at:u64) -> u64:
+    return (byte(s,at)<<24)|(byte(s,at+1)<<16)|(byte(s,at+2)<<8)|byte(s,at+3)
+
+def zero(s:readbuf,at:u64,n:u64) -> u64:
+    i=0
+    while i<n:
+        if load(s,at+i)!=0:
+            return 0
+        i=i+8
+    return 1
+
+def same(s:readbuf,w:mutbuf,at:u64,n:u64) -> u64:
+    i=0
+    while i<n:
+        if byte(s,i)!=byte(w,at+i):
+            return 0
+        i=i+1
+    return 1
+
+def equal(s:readbuf,a:u64,b:u64,n:u64) -> u64:
+    i=0
+    while i<n:
+        if byte(s,a+i)!=byte(s,b+i):
+            return 0
+        i=i+1
+    return 1
+
+def growth(o:mutbuf,kind:u64,n:u64) -> u32:
+    put(o,0,GROW_MAGIC)
+    put(o,8,kind)
+    put(o,16,n)
+    put(o,24,0)
+    return GROW
+
+def effect(w:mutbuf,phase:u64,kind:u64,fd:u64,a:u64,b:u64,src:u64,n:u64,dst:u64,cap:u64) -> u32:
+    sequence=get(w,16)
+    if sequence==MAXIMUM:
+        return INVALID
+    put(w,16,sequence+1)
+    put(w,8,phase)
+    put(w,ACTION,EFFECT)
+    put(w,ACTION+8,sequence+1)
+    put(w,ACTION+16,kind)
+    put(w,ACTION+24,fd)
+    put(w,ACTION+32,a)
+    put(w,ACTION+40,b)
+    put(w,ACTION+48,src)
+    put(w,ACTION+56,n)
+    put(w,ACTION+64,dst)
+    put(w,ACTION+72,cap)
+    fill_range(w,ACTION+80,48,0)
+    copy_range(w,w,SHADOW,ACTION,128)
+    return CALL
+
+def acknowledge(w:mutbuf) -> u64:
+    if get(w,ACTION)!=ACK or get(w,ACTION+8)!=get(w,16):
+        return 0
+    i=8
+    while i<128:
+        if i!=80 and i!=88 and get(w,ACTION+i)!=get(w,SHADOW+i):
+            return 0
+        i=i+8
+    return 1
+
+def ready(w:mutbuf,phase:u64) -> u32:
+    if phase!=P_READY_CONNECT and phase!=P_READY_WRITE and phase!=P_READY_LENGTH and phase!=P_READY_BODY:
+        return INVALID
+    if get(w,40)==0:
+        return timer(w,phase)
+    return effect(w,phase,5,1,choose(phase==P_READY_CONNECT or phase==P_READY_WRITE,4,1),0,0,0,WAIT_DATA,8)
+
+def timer(w:mutbuf,phase:u64) -> u32:
+    put(w,48,phase)
+    return effect(w,P_TIMER,12,0,0,0,0,0,WAIT_DATA,16)
+
+def failed(o:mutbuf,w:mutbuf,code:u64) -> u32:
+    put(w,56,1)
+    put(w,72,error_text(w,ERROR,code))
+    return cleanup(o,w)
+
+def io_error(w:mutbuf,result:u64) -> u32:
+    if result<NEGATIVE_ERRNO:
+        return INVALID
+    put(w,56,1)
+    put(w,64,0-result)
+    put(w,POLICY_IN,ERRNO_REQUEST)
+    put(w,POLICY_IN+8,0-result)
+    return effect(w,P_ERRNO,13,0,0,0,POLICY_IN,16,ERROR,4096)
+
+def cleanup(o:mutbuf,w:mutbuf) -> u32:
+    if get(w,32)!=0:
+        return effect(w,P_CLOSE,14,1,0,0,0,0,0,0)
+    put(w,8,P_TERMINAL)
+    return deliver(o,w)
+
+def deliver(o:mutbuf,w:mutbuf) -> u32:
+    n=get(w,72)
+    if length(o)<192+n:
+        return growth(o,2,192+n)
+    fill_range(o,0,192,0)
+    put(o,0,RESPONSE)
+    put(o,8,get(w,56))
+    put(o,16,get(w,64))
+    put(o,24,n)
+    if get(w,56)==0:
+        pid=get(w,PEER)&4294967295
+        if pid>=2147483648:
+            pid=pid|18446744069414584320
+        put(o,32,pid)
+        put(o,40,get(w,PEER)>>32)
+        put(o,48,get(w,PEER+8))
+        copy_range(o,w,64,STAMP,80)
+        copy_range(o,w,144,SHA_OUT,32)
+    copy_range(o,w,192,ERROR,n)
+    return 192+n

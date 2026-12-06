@@ -1,0 +1,47 @@
+# The caller borrows the real environment. This HIA owns both fixed command
+# choices; neither program, argument vector nor environment is public input.
+def entry(s:readbuf,o:mutbuf,w:mutbuf) -> u32:
+    if length(s)<64 or load(s,0)!=REQUEST or load(s,8)<4 or load(s,8)>5:
+        return INVALID
+    route=load(s,8)
+    target=load(s,16)
+    wire=load(s,24)
+    environment=load(s,32)
+    if target>length(s)-64 or wire<=48 or wire>length(s)-64-target:
+        return INVALID
+    if environment!=length(s)-64-target-wire or load(s,48)!=0 or load(s,56)!=0:
+        return INVALID
+    at=64+target
+    if load(s,at)!=WIRE or load(s,at+8)!=0 or load(s,at+16)!=wire-48:
+        return INVALID
+    if load(s,at+24)!=choose(route==4,20,15) or load(s,at+32)!=route or load(s,at+40)!=0:
+        return INVALID
+    if length(o)<32:
+        return SHORT
+    command=command_size(route)
+    if command>MAXIMUM-length(s) or command+length(s)<48:
+        return grow(o,3,0)
+    size=length(s)+command-48
+    if size>=FIRST_ERROR:
+        return grow(o,3,0)
+    if length(o)<size:
+        return grow(o,2,size)
+    fill_range(o,0,64,0)
+    put(o,0,RESPONSE)
+    put(o,8,target)
+    put(o,16,command)
+    put(o,24,environment)
+    put(o,32,load(s,40))
+    put(o,40,wire-48)
+    copy_range(o,s,64,64,target)
+    write_command(o,64+target,route)
+    copy_range(o,s,64+target+command,64+target+wire,environment)
+    copy_range(o,s,64+target+command+environment,64+target+48,wire-48)
+    return size
+
+def grow(o:mutbuf,kind:u64,n:u64) -> u32:
+    put(o,0,GROW_MAGIC)
+    put(o,8,kind)
+    put(o,16,n)
+    put(o,24,0)
+    return GROW

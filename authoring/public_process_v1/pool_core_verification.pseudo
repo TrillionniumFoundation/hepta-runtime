@@ -1,0 +1,348 @@
+# Complete original Core verification composition. Actual leaves own their
+# existing policies; no verifier result is replaced with a cached snapshot.
+def entry(s:readbuf,o:mutbuf,w:mutbuf) -> u32:
+    if length(s)<128 or length(s)>4416 or load(s,0)!=REQUEST or load(s,8)>3:
+        return INVALID
+    if load(s,32)>1 or load(s,40)==0 or load(s,48)!=0 or load(s,56)!=0:
+        return INVALID
+    if load(s,64)!=0 or load(s,72)>4096 or load(s,80)!=load(s,32)*192:
+        return INVALID
+    if zero(s,88,40)==0 or length(s)!=128+load(s,72)+load(s,80):
+        return INVALID
+    if load(s,8)==0 and (load(s,16)!=0 or load(s,24)!=0):
+        return INVALID
+    if length(o)<32:
+        return SHORT
+    if length(w)<WORK_BYTES:
+        return growth(o,1,WORK_BYTES)
+    if get(w,0)==0:
+        if zero(w,0,256)==0:
+            return INVALID
+        put(w,0,STATE)
+        put(w,24,load(s,8))
+        put(w,32,length(s))
+        put(w,56,load(s,32))
+        put(w,64,load(s,16))
+        put(w,72,load(s,24))
+        copy_range(w,s,SOURCE,0,length(s))
+        if load(s,32)!=0:
+            copy_range(w,s,BOUND,128+load(s,72),192)
+            if agent_valid(w,BOUND,192)==0 or get(w,BOUND+8)!=0:
+                return INVALID
+        if load(s,8)==0:
+            return effect(w,P_LOAD_FILES,1,1,0,0,0,CHILD,MAX_CHILD)
+        put(w,88,1)
+        return validation_submit(w)
+    if get(w,0)!=STATE or get(w,32)!=length(s) or same(w,SOURCE,s,0,length(s))==0:
+        return INVALID
+    phase=get(w,8)
+    if phase==P_TERMINAL:
+        return deliver(o,w)
+    if phase==P_WAIT_VALIDATION:
+        return validation_budget(w)
+    if phase==P_WAIT_AGENT:
+        return select_agent(w)
+    if acknowledge(w)==0:
+        return INVALID
+    if phase==P_LOAD_FILES:
+        n=child_size(w,256,MAX_CHILD)
+        if n==0 or get(w,CHILD)!=PROFILE_RESPONSE or get(w,CHILD+8)>1 or get(w,CHILD+16)!=n-256 or zero(w,CHILD+24,232)==0:
+            return INVALID
+        if get(w,CHILD+8)!=0:
+            return child_error(o,w,1,CHILD+256,n-256)
+        if n!=256:
+            return INVALID
+        return effect(w,P_ROOT,2,0,0,0,0,CHILD,MAX_CHILD)
+    if phase==P_SUBMIT_VALIDATION or phase==P_POLL_VALIDATION or phase==P_FINISH_VALIDATION:
+        return validation_done(o,w,phase)
+    if phase==P_ROOT:
+        n=child_size(w,224,MAX_CHILD)
+        if n==0 or get(w,CHILD)!=ROOT_RESPONSE or get(w,CHILD+8)>1 or get(w,CHILD+16)!=2 or get(w,CHILD+24)!=1 or get(w,CHILD+56)!=0:
+            return INVALID
+        path=get(w,CHILD+32)
+        diag=get(w,CHILD+40)
+        if path>n-224 or diag!=n-224-path or get(w,CHILD+48)>4095:
+            return INVALID
+        if get(w,CHILD+8)!=0:
+            return child_error(o,w,1,CHILD+224+path,diag)
+        if diag!=0 or get(w,CHILD+48)!=0:
+            return INVALID
+        return effect(w,P_AGENT_CLOCK,3,0,0,0,0,CHILD,16)
+    if phase==P_AGENT_CLOCK:
+        if get(w,ACTION+80)!=0 or get(w,ACTION+88)!=16:
+            return INVALID
+        low=get(w,CHILD)
+        high=get(w,CHILD+8)
+        add=choose(get(w,24)==0,5000000000,2000000000)
+        end=low+add
+        if end<low:
+            if high==MAXIMUM:
+                return INVALID
+            high=high+1
+        if get(w,24)!=0:
+            if high>get(w,72) or (high==get(w,72) and end>get(w,64)):
+                end=get(w,64)
+                high=get(w,72)
+        fill_range(w,AGENT_REQUEST,64,0)
+        put(w,AGENT_REQUEST,AGENT_REQUEST_MAGIC)
+        put(w,AGENT_REQUEST+8,end)
+        put(w,AGENT_REQUEST+16,high)
+        n=get(w,SOURCE+72)
+        put(w,AGENT_REQUEST+24,n)
+        copy_range(w,w,AGENT_REQUEST+64,SOURCE+128,n)
+        return select_agent(w)
+    if phase==P_AGENT_BUDGET or phase==P_VALIDATION_BUDGET:
+        if get(w,ACTION+88)!=0 or get(w,ACTION+80)>1:
+            return INVALID
+        if get(w,ACTION+80)==0:
+            put(w,8,choose(phase==P_AGENT_BUDGET,P_WAIT_AGENT,P_WAIT_VALIDATION))
+            return WAIT
+        if phase==P_AGENT_BUDGET:
+            return effect(w,P_SELECT,9,0,0,0,0,0,0)
+        return effect(w,P_POLL_VALIDATION,6,0,0,0,0,CHILD,MAX_CHILD)
+    if phase==P_SELECT:
+        if get(w,ACTION+88)!=0 or get(w,ACTION+80)>1:
+            return INVALID
+        put(w,80,get(w,ACTION+80))
+        if get(w,80)==1:
+            return effect(w,P_STOP_FIRST,10,0,0,0,0,0,0)
+        return agent_poll(w)
+    if phase==P_STOP_FIRST or phase==P_STOP_LAST:
+        if get(w,ACTION+88)!=0 or get(w,ACTION+80)>1:
+            return INVALID
+        if get(w,ACTION+80)!=0:
+            put(w,40,1)
+            put(w,48,error_text(w,DIAGNOSTIC,1))
+            return effect(w,P_AGENT_RETIRE,11,0,0,0,0,0,0)
+        if phase==P_STOP_FIRST:
+            return agent_poll(w)
+        put(w,8,P_WAIT_AGENT)
+        return WAIT
+    if phase==P_AGENT:
+        result=get(w,ACTION+80)
+        n=get(w,ACTION+88)
+        if result==WAIT:
+            if n!=0:
+                return INVALID
+            if get(w,24)!=0 and get(w,80)==0:
+                return effect(w,P_STOP_LAST,10,0,0,0,0,0,0)
+            put(w,8,P_WAIT_AGENT)
+            return WAIT
+        if result!=n or agent_valid(w,CHILD,n)==0:
+            return INVALID
+        kind=get(w,CHILD+8)
+        put(w,40,kind)
+        put(w,48,n-192)
+        if kind!=0:
+            copy_range(w,w,DIAGNOSTIC,CHILD+192,n-192)
+        else:
+            copy_range(w,w,IDENTITY,CHILD,192)
+        return effect(w,P_AGENT_RETIRE,11,0,0,0,0,0,0)
+    if phase==P_AGENT_RETIRE:
+        if get(w,ACTION+80)!=0 or get(w,ACTION+88)!=0:
+            return INVALID
+        if get(w,40)!=0:
+            return error_complete(o,w)
+        if get(w,24)==0:
+            if get(w,56)!=0:
+                return failed(o,w,3)
+            return effect(w,P_BIND,12,0,0,IDENTITY,192,0,0)
+        return effect(w,P_READ_BOUND,14,0,0,0,0,BOUND,192)
+    if phase==P_READ_BOUND:
+        if get(w,ACTION+80)>1 or get(w,ACTION+88)!=get(w,ACTION+80)*192:
+            return INVALID
+        if get(w,ACTION+80)==0:
+            return failed(o,w,2)
+        if agent_valid(w,BOUND,192)==0 or get(w,BOUND+8)!=0:
+            return INVALID
+        if equal(w,BOUND+32,IDENTITY+32,144)==0:
+            return failed(o,w,2)
+        put(w,88,2)
+        return validation_submit(w)
+    if phase==P_BIND:
+        if get(w,ACTION+80)>1 or get(w,ACTION+88)!=0:
+            return INVALID
+        if get(w,ACTION+80)==1:
+            return failed(o,w,3)
+        return complete(o,w)
+    if phase==P_FREEZE:
+        n=child_size(w,96,MAX_CHILD)
+        if n!=96 or get(w,CHILD)!=VALIDATION_RESPONSE or get(w,CHILD+8)!=10 or get(w,CHILD+16)!=0 or get(w,CHILD+48)!=0 or get(w,CHILD+24)&1!=1:
+            return INVALID
+        put(w,96,1)
+        return complete(o,w)
+    return INVALID
+
+def zero(s:readbuf,at:u64,n:u64) -> u64:
+    i=0
+    while i<n:
+        if load(s,at+i)!=0:
+            return 0
+        i=i+8
+    return 1
+
+def byte(s:readbuf,at:u64) -> u64:
+    start=choose(at<=length(s)-8,at,length(s)-8)
+    return (load(s,start)>>((at-start)*8))&255
+
+def same(w:mutbuf,at:u64,s:readbuf,source:u64,n:u64) -> u64:
+    i=0
+    while i<n:
+        if byte(w,at+i)!=byte(s,source+i):
+            return 0
+        i=i+1
+    return 1
+
+def equal(w:mutbuf,a:u64,b:u64,n:u64) -> u64:
+    i=0
+    while i<n:
+        if byte(w,a+i)!=byte(w,b+i):
+            return 0
+        i=i+1
+    return 1
+
+def growth(o:mutbuf,kind:u64,need:u64) -> u32:
+    put(o,0,GROW_MAGIC)
+    put(o,8,kind)
+    put(o,16,need)
+    put(o,24,0)
+    return GROW
+
+def effect(w:mutbuf,phase:u64,kind:u64,a:u64,b:u64,src:u64,n:u64,dst:u64,cap:u64) -> u32:
+    sequence=get(w,16)
+    if sequence==MAXIMUM:
+        return INVALID
+    put(w,16,sequence+1)
+    put(w,8,phase)
+    fill_range(w,ACTION,128,0)
+    put(w,ACTION,EFFECT)
+    put(w,ACTION+8,sequence+1)
+    put(w,ACTION+16,kind)
+    put(w,ACTION+24,a)
+    put(w,ACTION+32,b)
+    put(w,ACTION+48,src)
+    put(w,ACTION+56,n)
+    put(w,ACTION+64,dst)
+    put(w,ACTION+72,cap)
+    copy_range(w,w,SHADOW,ACTION,128)
+    return CALL
+
+def acknowledge(w:mutbuf) -> u64:
+    if get(w,ACTION)!=ACK or get(w,ACTION+8)!=get(w,16):
+        return 0
+    i=8
+    while i<128:
+        if i!=80 and i!=88 and get(w,ACTION+i)!=get(w,SHADOW+i):
+            return 0
+        i=i+8
+    return 1
+
+def child_size(w:mutbuf,minimum:u64,maximum:u64) -> u64:
+    n=get(w,ACTION+88)
+    if get(w,ACTION+80)!=0 or n<minimum or n>maximum:
+        return 0
+    return n
+
+def validation_submit(w:mutbuf) -> u32:
+    return effect(w,P_SUBMIT_VALIDATION,5,get(w,64),get(w,72),0,0,CHILD,MAX_CHILD)
+
+def validation_done(o:mutbuf,w:mutbuf,phase:u64) -> u32:
+    n=child_size(w,96,MAX_CHILD)
+    if n==0 or get(w,CHILD)!=VALIDATION_RESPONSE or get(w,CHILD+48)!=n-96:
+        return INVALID
+    op=get(w,CHILD+8)
+    status=get(w,CHILD+16)
+    if phase==P_SUBMIT_VALIDATION and op!=1 and op!=13:
+        return INVALID
+    if op==13 and status!=1:
+        return INVALID
+    if status==8 and phase!=P_FINISH_VALIDATION:
+        return INVALID
+    if phase==P_POLL_VALIDATION and op!=5:
+        return INVALID
+    if phase==P_FINISH_VALIDATION and op!=14 and op!=15 and op!=16 and op!=17:
+        return INVALID
+    if status==1 or status==8:
+        return child_error(o,w,1,CHILD+96,n-96)
+    if n!=96 or get(w,CHILD+40)!=0:
+        return INVALID
+    if status==2:
+        if phase==P_FINISH_VALIDATION:
+            return INVALID
+        if phase==P_SUBMIT_VALIDATION:
+            return validation_budget(w)
+        put(w,8,P_WAIT_VALIDATION)
+        return WAIT
+    if status!=0:
+        return INVALID
+    if phase!=P_FINISH_VALIDATION:
+        return effect(w,P_FINISH_VALIDATION,7,0,0,0,0,CHILD,MAX_CHILD)
+    if get(w,24)==1 or get(w,88)==2:
+        return complete(o,w)
+    return effect(w,P_ROOT,2,0,0,0,0,CHILD,MAX_CHILD)
+
+def validation_budget(w:mutbuf) -> u32:
+    return effect(w,P_VALIDATION_BUDGET,13,0,0,0,0,0,0)
+
+def select_agent(w:mutbuf) -> u32:
+    if get(w,24)==0:
+        return agent_poll(w)
+    return effect(w,P_AGENT_BUDGET,13,0,0,0,0,0,0)
+
+def agent_poll(w:mutbuf) -> u32:
+    return effect(w,P_AGENT,4,0,0,AGENT_REQUEST,64+get(w,SOURCE+72),CHILD,4288)
+
+def agent_valid(w:mutbuf,at:u64,n:u64) -> u64:
+    if n<192 or n>4288 or get(w,at)!=AGENT_RESPONSE or get(w,at+8)>2 or get(w,at+16)>4095 or get(w,at+24)!=n-192:
+        return 0
+    if get(w,at+8)==0:
+        if n!=192 or get(w,at+16)!=0 or get(w,at+40)>4294967295 or get(w,at+48)>4294967295 or get(w,at+80)>4294967295 or get(w,at+88)>4294967295:
+            return 0
+        pid=get(w,at+32)
+        if pid>2147483647 and pid<18446744071562067968:
+            return 0
+        if get(w,at+56)!=0 or get(w,at+176)!=0 or get(w,at+184)!=0:
+            return 0
+    else:
+        if n==192 or zero(w,at+32,160)==0:
+            return 0
+        if get(w,at+8)==2 and get(w,at+16)!=0:
+            return 0
+    return 1
+
+def child_error(o:mutbuf,w:mutbuf,kind:u64,at:u64,n:u64) -> u32:
+    if n==0 or n>MAX_DIAGNOSTIC:
+        return INVALID
+    put(w,40,kind)
+    put(w,48,n)
+    copy_range(w,w,DIAGNOSTIC,at,n)
+    return error_complete(o,w)
+
+def failed(o:mutbuf,w:mutbuf,code:u64) -> u32:
+    put(w,40,1)
+    put(w,48,error_text(w,DIAGNOSTIC,code))
+    return error_complete(o,w)
+
+def error_complete(o:mutbuf,w:mutbuf) -> u32:
+    if get(w,24)==0 or (get(w,24)==2 and get(w,40)==2):
+        return complete(o,w)
+    return effect(w,P_FREEZE,8,0,0,0,0,CHILD,MAX_CHILD)
+
+def complete(o:mutbuf,w:mutbuf) -> u32:
+    put(w,8,P_TERMINAL)
+    return deliver(o,w)
+
+def deliver(o:mutbuf,w:mutbuf) -> u32:
+    n=64+get(w,48)
+    if length(o)<n:
+        return growth(o,2,n)
+    fill_range(o,0,64,0)
+    put(o,0,RESPONSE)
+    put(o,8,get(w,24))
+    put(o,16,get(w,40))
+    put(o,24,get(w,96))
+    put(o,32,get(w,48))
+    put(o,40,get(w,16))
+    if get(w,48)!=0:
+        copy_range(o,w,64,DIAGNOSTIC,get(w,48))
+    return n

@@ -1,0 +1,80 @@
+# Whole installed op16 arena. Request has the unchanged original snapshot
+# layout at +32; name length and pooled flags are zero for the full host map.
+def entry(s:readbuf,o:mutbuf,w:mutbuf) -> u32:
+    if length(o)<32:
+        return SHORT
+    if length(s)<64 or load(s,0)!=REQUEST or load(s,8)!=0 or load(s,24)!=0:
+        return INVALID
+    size=load(s,16)
+    if size!=length(s)-32 or load(s,32)!=MESSAGE or load(s,56)!=size-32:
+        return INVALID
+    status=load(s,40)
+    if status==1:
+        if valid_utf8(s,64,size-32)==0:
+            return INVALID
+        if length(o)<64+size-32:
+            return growth(o,2,64+size-32)
+        header(o,1,0,size-32)
+        copy_range(o,s,64,64,size-32)
+        return 64+size-32
+    if status!=0 or load(s,48)!=0 or size<208:
+        return INVALID
+    if load(s,64)!=IDENTITY or load(s,72)!=3 or load(s,80)!=size-56:
+        return INVALID
+    if length(w)<32768:
+        return growth(o,1,32768)
+    fill_range(w,0,4096,0)
+    schema_init(w)
+    if admit_snapshot(s,w)==False:
+        return INVALID
+    return project(s,o)
+
+def header(o:mutbuf,status:u64,count:u64,body:u64) -> u64:
+    put(o,0,RESPONSE)
+    put(o,8,status)
+    put(o,16,0)
+    put(o,24,count)
+    put(o,32,body)
+    put(o,40,0)
+    put(o,48,0)
+    put(o,56,0)
+    return 0
+
+def project(s:readbuf,o:mutbuf) -> u32:
+    arena=88
+    root=load(s,arena+16)
+    fields=arena+load(s,arena+root+16)
+    node=load(s,fields+144)
+    size=64
+    count=0
+    while node!=0:
+        at=arena+node
+        host=arena+load(s,at+16)
+        n=load(s,at+56)
+        target=load(s,host+232)
+        if valid_name(s,arena+load(s,host+224),target)==0:
+            return literal_error(o)
+        if size>MAX_OUTPUT-16:
+            return growth(o,3,0)
+        if n>MAX_OUTPUT-size-16 or target>MAX_OUTPUT-size-16-n:
+            return growth(o,3,0)
+        size=size+16+n+target
+        count=count+1
+        node=load(s,at+8)
+    if length(o)<size:
+        return growth(o,2,size)
+    header(o,0,count,size-64)
+    cursor=64
+    node=load(s,fields+144)
+    while node!=0:
+        at=arena+node
+        host=arena+load(s,at+16)
+        n=load(s,at+56)
+        target=load(s,host+232)
+        put(o,cursor,n)
+        put(o,cursor+8,target)
+        copy_range(o,s,cursor+16,arena+load(s,at+48),n)
+        copy_range(o,s,cursor+16+n,arena+load(s,host+224),target)
+        cursor=cursor+16+n+target
+        node=load(s,at+8)
+    return size

@@ -1,0 +1,225 @@
+# The complete eleven-field deny_unknown_fields Specification deserialize shape.
+# Parsing, UTF-8, numbers and diagnostics remain in admitted HIA functions.
+# DATA is above the complete original-limit Rust Debug diagnostic region.
+def entry(s:readbuf, o:mutbuf, w:mutbuf) -> u32:
+    n = length(s)
+    if n < 24 or n > 262168 or load(s, 0) != REQUEST:
+        return INVALID
+    if load(s, 8) != 1 or load(s, 16) != n - 24:
+        return INVALID
+    if length(o) < 64 or length(w) < DATA + 2 * (n - 24) + 8:
+        return SHORT
+    clear(w, P, 256)
+    clear(w, FIELDS, 352)
+    copy_range(w, s, DATA, 24, n - 24)
+    pput(w, 0, DATA)
+    pput(w, 8, DATA)
+    pput(w, 16, DATA + n - 24)
+    pput(w, 80, DATA + n - 24)
+    result = specification(w)
+    if result != 0:
+        return result
+    if pget(w, 48) == 0 and space(w) != 256:
+        fail(w, 21, peek_position(w), 0)
+    return publish_specification(o, w)
+
+def specification(w:mutbuf) -> u64:
+    ch = space(w)
+    if ch == 123:
+        next_byte(w)
+        return specification_object(w)
+    if ch == 91:
+        next_byte(w)
+        return specification_sequence(w)
+    return unexpected_typed(w, ch, 4)
+
+def specification_object(w:mutbuf) -> u64:
+    seen = 0
+    first = True
+    while pget(w, 48) == 0:
+        ch = space(w)
+        if ch == 256:
+            return fail(w, 2, peek_position(w), 0)
+        if ch == 125:
+            next_byte(w)
+            index = 0
+            while index < 11:
+                if seen & (1 << index) == 0:
+                    return fail(w, 420 + index, pget(w, 0), 3)
+                index = index + 1
+            return 0
+        if first == False:
+            if ch != 44:
+                return fail(w, 7, peek_position(w), 0)
+            next_byte(w)
+            ch = space(w)
+            if ch == 256:
+                return fail(w, 4, peek_position(w), 0)
+            if ch == 125:
+                return fail(w, 20, peek_position(w), 0)
+        if ch != 34:
+            return fail(w, 16, peek_position(w), 0)
+        next_byte(w)
+        result = string(w, 2)
+        if result != 0 or pget(w, 48) != 0:
+            return result
+        field = specification_field(w)
+        if field == 11:
+            return derived_field_error(w, 310)
+        if seen & (1 << field) != 0:
+            return derived_field_error(w, 400 + field)
+        seen = seen | (1 << field)
+        colon(w)
+        if pget(w, 48) != 0:
+            return 0
+        result = specification_value(w, field)
+        if result != 0:
+            return result
+        first = False
+    return 0
+
+def specification_sequence(w:mutbuf) -> u64:
+    index = 0
+    while index < 11:
+        ch = space(w)
+        if ch == 256:
+            return fail(w, 1, peek_position(w), 0)
+        if ch == 93:
+            next_byte(w)
+            return fail(w, 440 + index, pget(w, 0), 3)
+        if index != 0:
+            if ch != 44:
+                return fail(w, 6, peek_position(w), 0)
+            next_byte(w)
+            ch = space(w)
+            if ch == 256:
+                return fail(w, 4, peek_position(w), 0)
+            if ch == 93:
+                return fail(w, 20, peek_position(w), 0)
+        result = specification_value(w, index)
+        if result != 0 or pget(w, 48) != 0:
+            return result
+        index = index + 1
+    ch = space(w)
+    if ch == 93:
+        next_byte(w)
+        return 0
+    if ch == 256:
+        return fail(w, 1, peek_position(w), 0)
+    if ch == 44:
+        next_byte(w)
+        ch = space(w)
+        if ch == 93:
+            return fail(w, 20, peek_position(w), 0)
+    return fail(w, 21, peek_position(w), 0)
+
+def specification_value(w:mutbuf, index:u64) -> u64:
+    ch = space(w)
+    at = FIELDS + index * 32
+    expected = 1
+    kind = 1
+    if index == 1:
+        expected = 3
+        kind = 2
+        if ch == 116 or ch == 102:
+            next_byte(w)
+            ident(w, ch)
+            if pget(w, 48) == 0:
+                put(w, at, kind)
+                put(w, at + 24, choose(ch == 116, 1, 0))
+            return 0
+    else:
+        if index == 2 or index == 4 or index == 9 or index == 10:
+            expected = 2
+            kind = 6
+        if ch == 34:
+            next_byte(w)
+            result = string(w, 2)
+            if result == 0 and pget(w, 48) == 0:
+                put(w, at, kind)
+                put(w, at + 8, pget(w, 88))
+                put(w, at + 16, pget(w, 96))
+            return result
+    return unexpected_typed(w, ch, expected)
+
+def publish_success(o:mutbuf, w:mutbuf) -> u64:
+    total = 352
+    index = 0
+    while index < 11:
+        total = total + get(w, FIELDS + index * 32 + 16)
+        index = index + 1
+    if total > length(o) - 64:
+        return SHORT
+    clear(o, 0, 416)
+    put(o, 0, RESPONSE)
+    put(o, 16, 11)
+    put(o, 40, total)
+    cursor = 352
+    index = 0
+    while index < 11:
+        source = FIELDS + index * 32
+        target = 64 + index * 32
+        kind = get(w, source)
+        put(o, target, kind)
+        if kind == 2:
+            put(o, target + 24, get(w, source + 24))
+        else:
+            n = get(w, source + 16)
+            put(o, target + 8, cursor)
+            put(o, target + 16, n)
+            copy_range(o, w, 64 + cursor, get(w, source + 8), n)
+            cursor = cursor + n
+        index = index + 1
+    return 64 + total
+
+def publish_specification(o:mutbuf, w:mutbuf) -> u64:
+    code = pget(w, 48)
+    if code == 0:
+        return publish_success(o, w)
+    if code < 300:
+        used = publish_syntax(o, w)
+        if used < SHORT:
+            put(o, 0, RESPONSE)
+        return used
+    at = literal(w, MESSAGE, code)
+    if code == 305 or code == 306:
+        copy_range(w, w, at, NUMBER_TEXT, pget(w, 192))
+        at = at + pget(w, 192)
+        store(w, at, 96)
+        at = at + 1
+    if code == 307:
+        at = debug_string(w, at)
+    if code == 310:
+        copy_range(w, w, at, pget(w, 88), pget(w, 96))
+        at = at + pget(w, 96)
+        at = literal(w, at, 512)
+    if code >= 300 and code <= 307:
+        at = literal(w, at, 500 + pget(w, 208))
+    line = 1
+    column = 0
+    scan = pget(w, 64)
+    end = pget(w, 56)
+    while scan < end:
+        ch = byte(w, scan)
+        if ch == 10:
+            line = line + 1
+            column = 0
+        else:
+            column = column + 1
+        scan = scan + 1
+    at = literal(w, at, 510)
+    at = decimal(w, at, line)
+    at = literal(w, at, 511)
+    at = decimal(w, at, column)
+    count = at - MESSAGE
+    if count > length(o) - 64:
+        return SHORT
+    clear(o, 0, 64)
+    put(o, 0, RESPONSE)
+    put(o, 8, 1)
+    put(o, 16, 3)
+    put(o, 24, line)
+    put(o, 32, column)
+    put(o, 40, count)
+    copy_range(o, w, 64, MESSAGE, count)
+    return 64 + count

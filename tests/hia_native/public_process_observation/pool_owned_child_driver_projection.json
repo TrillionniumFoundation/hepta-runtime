@@ -1,0 +1,39 @@
+{
+  "edits": [
+    {
+      "new": "async fn lifecycle(owned:&Arc<OwnedChild>,kind:&str)->Result<Value>{\n let mut cx=std::task::Context::from_waker(std::task::Waker::noop());\n if kind==\"fifo\" {\n  let unpolled=owned.wait();drop(unpolled);\n  let mut held=Box::pin(owned.wait());\n  if !std::future::Future::poll(held.as_mut(),&mut cx).is_pending(){bail!(\"test held wait was not pending\")}\n  let mut cancelled=Box::pin(owned.terminal());\n  if !std::future::Future::poll(cancelled.as_mut(),&mut cx).is_pending(){bail!(\"test queued terminal was not pending\")}\n  let mut last=Box::pin(owned.verify_live());\n  if !std::future::Future::poll(last.as_mut(),&mut cx).is_pending(){bail!(\"test queued verify was not pending\")}\n  drop(cancelled);\n  if !std::future::Future::poll(last.as_mut(),&mut cx).is_pending(){bail!(\"test next waiter bypassed holder\")}\n  drop(held);\n  let last=observed(last.await,|()|Value::Null);\n  let terminal=observed(owned.terminal().await,|v|json!(v));\n  Ok(json!({\"kind\":\"fifo\",\"unpolled_cancelled\":true,\"queued_cancelled\":true,\"held_cancelled\":true,\"next\":last,\"terminal\":terminal}))\n }else if kind==\"timer\" {\n  let mut pending=Box::pin(owned.stop(Duration::from_secs(30)));\n  if !std::future::Future::poll(pending.as_mut(),&mut cx).is_pending(){bail!(\"test timed wait was not pending\")}\n  drop(pending);\n  Ok(json!({\"kind\":\"timer\",\"timed_future_cancelled\":true,\"terminal\":observed(owned.terminal().await,|v|json!(v))}))\n }else{bail!(\"private lifecycle mode unavailable\")}\n}\nasync fn scenario(spec:&Value)->Result<Value>{",
+      "old": "async fn scenario(spec:&Value)->Result<Value>{"
+    },
+    {
+      "new": " let pid=child.id().unwrap_or(0);\n if spec.get(\"fd0\").and_then(Value::as_bool).unwrap_or(false){if unsafe{libc::close(0)}!=0{bail!(\"private stdin close failed\")}}\n let fd=unsafe{libc::syscall(libc::SYS_pidfd_open,pid,0)};",
+      "old": " let pid=child.id().unwrap_or(0);let fd=unsafe{libc::syscall(libc::SYS_pidfd_open,pid,0)};"
+    },
+    {
+      "new": " let lifecycle_result=if let Some(kind)=spec.get(\"lifecycle\").and_then(Value::as_str){lifecycle(&owned,kind).await?}else{Value::Null};\n let actions=spec[\"actions\"].as_array().context(\"fixture actions unavailable\")?;",
+      "old": " let actions=spec[\"actions\"].as_array().context(\"fixture actions unavailable\")?;"
+    },
+    {
+      "new": "Ok(json!({\"id\":spec[\"id\"],\"pid\":pid,\"pidfd\":fd_present,\"external_pidfd_number\":if fd<0{None}else{Some(fd)},\"actions\":rows,\"lifecycle\":lifecycle_result,\"fixture_cleanup\":cleanup}))",
+      "old": "Ok(json!({\"id\":spec[\"id\"],\"pid\":pid,\"pidfd\":fd_present,\"actions\":rows,\"fixture_cleanup\":cleanup}))"
+    },
+    {
+      "new": " let saved=unsafe{libc::fcntl(0,libc::F_DUPFD_CLOEXEC,64)};if saved<0{bail!(\"private input clone failed\")}\n let stdin=std::io::BufReader::new(unsafe{std::fs::File::from_raw_fd(saved)});let mut stdout=std::io::stdout().lock();\n serde_json::to_writer(&mut stdout,&json!({\"ready\":true}))?;stdout.write_all(b\"\\n\")?;stdout.flush()?;\n for line in stdin.lines(){",
+      "old": " let stdin=std::io::stdin();let mut stdout=std::io::stdout().lock();\n for line in stdin.lock().lines(){"
+    },
+    {
+      "new": " // This additional boundary uses an actual Child after its successful reap.\n // Core::spawn normally samples the id immediately after spawn; this private\n // control exercises its complete unavailable-id construction branch only.\n if spec.get(\"reaped_before_owner\").and_then(Value::as_bool).unwrap_or(false){\n  child.start_kill()?;timeout(Duration::from_secs(3),child.wait()).await??;\n  if child.id().is_some(){bail!(\"reaped original Child still has an id\")}\n }\n if spec.get(\"fd0\").and_then(Value::as_bool).unwrap_or(false){if unsafe{libc::close(0)}!=0{bail!(\"private stdin close failed\")}}\n ORIGINAL_PIDFD_BLOCK\n let mut pidfd=pidfd;",
+      "old": " let pid=child.id().unwrap_or(0);\n if spec.get(\"fd0\").and_then(Value::as_bool).unwrap_or(false){if unsafe{libc::close(0)}!=0{bail!(\"private stdin close failed\")}}\n let fd=unsafe{libc::syscall(libc::SYS_pidfd_open,pid,0)};\n let mut pidfd=if fd<0{None}else{Some(unsafe{OwnedFd::from_raw_fd(fd as i32)})};"
+    }
+  ],
+  "new": {
+    "bytes": 7290,
+    "sha256": "a82495cf070ddfbfcd49c85ac6e7b1ef22719f913714e70e9f6cae5adf8ed8dd"
+  },
+  "old": {
+    "bytes": 4903,
+    "sha256": "8261f698127fd19dd2506f66163cf1eb716780ab8ca83cc25e7e344e99e6531d"
+  },
+  "original_methods_changed": false,
+  "schema": "hia.owned-child-private-transport-projection.v1",
+  "whole_inverse_exact": true
+}

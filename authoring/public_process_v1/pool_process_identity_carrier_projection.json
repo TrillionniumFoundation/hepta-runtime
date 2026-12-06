@@ -1,0 +1,44 @@
+{
+  "files": [
+    {
+      "name": "pool_process_identity.pseudo",
+      "old_sha256": "911a3744d52ebe581b61b7b23a980ce8285ba9b1b40acbb33b6728055568b544",
+      "bytes": 12725,
+      "sha256": "911a3744d52ebe581b61b7b23a980ce8285ba9b1b40acbb33b6728055568b544",
+      "changed": false
+    },
+    {
+      "name": "pool_process_identity_native_bridge.c",
+      "old_sha256": "056e22100ea2f287d9e60c968c139598e1115810da12d1b07e220b02b6302301",
+      "bytes": 10484,
+      "sha256": "6cc45908bbb5bd4700272acc7409017db734f41005f190b92125a7c4d8be1ed8",
+      "changed": true
+    },
+    {
+      "name": "pool_process_identity_native_bridge.h",
+      "old_sha256": "22fdf993055c8939cd41cc01e59a7a41f9acf88c8723aabe93a5afdff8fac64c",
+      "bytes": 2298,
+      "sha256": "22fdf993055c8939cd41cc01e59a7a41f9acf88c8723aabe93a5afdff8fac64c",
+      "changed": false
+    },
+    {
+      "name": "author_pool_process_identity.py",
+      "old_sha256": "ce9c59c08150265b05977ebae3cfb9bea115899a9aabccd485bde4c14f13f56a",
+      "bytes": 7637,
+      "sha256": "ce9c59c08150265b05977ebae3cfb9bea115899a9aabccd485bde4c14f13f56a",
+      "changed": false
+    },
+    {
+      "name": "pool_profile_native_support.h",
+      "old_sha256": "7455aee8ee5b946b02083ec20de2341d9105482ec0fccc4ed7048f70ca060df2",
+      "bytes": 7114,
+      "sha256": "7455aee8ee5b946b02083ec20de2341d9105482ec0fccc4ed7048f70ca060df2",
+      "changed": false
+    }
+  ],
+  "old": "if(c->pure_output.capacity<512 && pi_map_grow(&c->pure_output,512,PI_LIMIT))return PI_RESOURCE;",
+  "new": "if(c->pure_output.capacity<4096 && pi_map_grow(&c->pure_output,4096,PI_LIMIT))return PI_RESOURCE;",
+  "full_inverse": true,
+  "previous_failed_output": "/home/qian-qi/hia-rewrite-20261205-2c241863-runtime-pool-owner-v1/identity-behavior-v1",
+  "diagnostic_job": "1a249e3673f-e37d-12ed6"
+}

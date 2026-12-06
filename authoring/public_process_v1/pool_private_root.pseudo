@@ -1,0 +1,589 @@
+# PrivateRoot create/verify/Drop and the original final empty-root removal.
+# The Profile, entropy anchor and metadata anchor are borrowed private owners.
+def entry(s:readbuf,o:mutbuf,w:mutbuf) -> u32:
+    if length(s)<320 or load(s,0)!=REQUEST or load(s,8)<1 or load(s,8)>4 or load(s,16)==0:
+        return INVALID
+    if load(s,24)!=length(s)-64 or zero(s,32,32)==0 or valid_view(s)==0:
+        return INVALID
+    if length(s)>MAXIMUM-SOURCE-8192:
+        return INVALID
+    if length(o)<32:
+        return SHORT
+    if length(w)<SOURCE+length(s)+8192:
+        return growth(o,1,SOURCE+length(s)+8192)
+    if get(w,0)==0:
+        if load(s,8)!=1 or load(s,16)!=1:
+            return INVALID
+        fill_range(w,0,512,0)
+        put(w,0,STATE)
+    else:
+        if get(w,0)!=STATE:
+            return INVALID
+        if load(s,16)==get(w,24):
+            if get(w,56)!=length(s) or same(s,w,SOURCE,length(s))==0:
+                return INVALID
+            if get(w,8)==P_TERMINAL:
+                return deliver(o,w)
+            if acknowledge(w)==0:
+                return INVALID
+            return resume(o,w)
+        if get(w,8)!=P_TERMINAL or get(w,48)!=1 or get(w,40)!=1 or get(w,24)==MAXIMUM:
+            return INVALID
+        if load(s,16)!=get(w,24)+1 or load(s,8)==1 or length(s)!=get(w,56):
+            return INVALID
+        if same_span(s,64,w,SOURCE+64,length(s)-64)==0:
+            return INVALID
+    put(w,24,load(s,16))
+    put(w,32,load(s,8))
+    put(w,48,0)
+    put(w,56,length(s))
+    put(w,64,0)
+    put(w,72,0)
+    put(w,80,0)
+    put(w,160,0)
+    put(w,184,0)
+    put(w,216,0)
+    copy_range(w,s,SOURCE,0,length(s))
+    if load(s,8)==1:
+        parent=64+256+load(s,96)+load(s,104)+load(s,112)
+        n=load(s,120)
+        copy_range(w,s,PARENT,parent,n)
+        store(w,PARENT+n,0)
+        put(w,144,n)
+        copy_range(w,s,PARENT_STAMP,176,80)
+        return effect(w,P_PROFILE,1,0,0,0,0,0,child_at(w),0)
+    if load(s,8)==3:
+        return begin_drop(w,2)
+    return effect(w,P_VERIFY_STAT,8,get(w,128),0,0,0,0,child_at(w),0)
+
+def valid_view(s:readbuf) -> u64:
+    if load(s,64)!=PROFILE_RESPONSE or load(s,72)!=0 or load(s,80)!=0 or zero(s,264,56)==0:
+        return 0
+    n=load(s,96)+load(s,104)
+    if n<load(s,96):
+        return 0
+    extra=load(s,112)+load(s,120)
+    if extra<load(s,112) or n>MAXIMUM-extra:
+        return 0
+    n=n+extra
+    if n>MAXIMUM-load(s,256) or n+load(s,256)!=length(s)-320:
+        return 0
+    if load(s,120)==0 or load(s,120)>4096 or load(s,192)>4294967295 or load(s,200)>4294967295:
+        return 0
+    return 1
+
+def resume(o:mutbuf,w:mutbuf) -> u32:
+    phase=get(w,8)
+    if phase==P_PROFILE:
+        return profile_reply(o,w)
+    if phase==P_PATH_POLICY or phase==P_OPEN_ROOT or phase==P_OPENAT or phase==P_OPEN_CLOSE:
+        return open_reply(o,w)
+    if phase==P_ENTROPY or phase==P_PID or phase==P_MKDIR or phase==P_CREATE_STAT:
+        return create_reply(o,w)
+    if phase==P_VERIFY_STAT or phase==P_VERIFY_UID or phase==P_VERIFY_PATH or phase==P_VERIFY_PARENT_UID or phase==P_VERIFY_PARENT:
+        return verify_reply(o,w)
+    if phase==P_DROP_UID or phase==P_DROP_PATH or phase==P_DROP_STAT or phase==P_DROP_PARENT_UID or phase==P_DROP_PARENT or phase==P_DROP_REMOVE:
+        return drop_reply(o,w)
+    if phase==P_ERRNO:
+        at=child_at(w)
+        n=get(w,ACTION+88)
+        if get(w,ACTION+80)!=n or n<=24 or span(w,at,n)==0:
+            return INVALID
+        if get(w,at)!=ERRNO_RESPONSE or get(w,at+8)!=get(w,80) or get(w,at+16)!=n-24:
+            return INVALID
+        return record_error(o,w,at+24,n-24,get(w,184))
+    if phase==P_SHUTDOWN_REMOVE:
+        if scalar_reply(w)==0:
+            return INVALID
+        if get(w,ACTION+80)!=0:
+            return io_error(w,get(w,ACTION+80),3)
+        return terminal(o,w)
+    return close_step(o,w)
+
+def profile_reply(o:mutbuf,w:mutbuf) -> u32:
+    at=child_at(w)
+    n=get(w,ACTION+88)
+    if get(w,ACTION+80)!=0 or n<256 or span(w,at,n)==0:
+        return INVALID
+    if get(w,at)!=PROFILE_RESPONSE or get(w,at+8)>1 or get(w,at+16)!=n-256 or zero(w,at+24,232)==0:
+        return INVALID
+    if get(w,at+8)==1:
+        if n==256:
+            return INVALID
+        return record_error(o,w,at+256,n-256,0)
+    if n!=256:
+        return INVALID
+    return begin_open(w,1)
+
+def begin_open(w:mutbuf,purpose:u64) -> u32:
+    put(w,88,purpose)
+    put(w,96,0)
+    n=choose(purpose==1,get(w,144),get(w,136))
+    at=choose(purpose==1,PARENT,PATH)
+    fill_range(w,POLICY_IN,64,0)
+    put(w,POLICY_IN,POLICY_REQUEST)
+    put(w,POLICY_IN+48,n)
+    copy_range(w,w,POLICY_IN+64,at,n)
+    return effect(w,P_PATH_POLICY,10,0,0,0,POLICY_IN,64+n,POLICY_OUT,512)
+
+def open_reply(o:mutbuf,w:mutbuf) -> u32:
+    phase=get(w,8)
+    value=get(w,ACTION+80)
+    if phase==P_PATH_POLICY:
+        n=get(w,ACTION+88)
+        if value!=n or n<64 or n>512 or get(w,POLICY_OUT)!=POLICY_RESPONSE:
+            return INVALID
+        if get(w,POLICY_OUT+8)!=0 or get(w,POLICY_OUT+16)>2 or zero(w,POLICY_OUT+24,16)==0 or get(w,POLICY_OUT+40)!=n-64 or zero(w,POLICY_OUT+48,16)==0:
+            return INVALID
+        if get(w,POLICY_OUT+16)!=0:
+            if n==64:
+                return INVALID
+            return record_error(o,w,POLICY_OUT+64,n-64,choose(get(w,88)==2,1,0))
+        if n!=64:
+            return INVALID
+        return effect(w,P_OPEN_ROOT,2,0,0,0,0,0,0,0)
+    if phase==P_OPEN_CLOSE:
+        if scalar_reply(w)==0:
+            return INVALID
+        put(w,112,get(w,120))
+        put(w,120,0)
+        return next_component(w)
+    if get(w,ACTION+88)!=0:
+        return INVALID
+    if phase==P_OPEN_ROOT and value==INTERRUPTED:
+        return effect(w,P_OPEN_ROOT,2,0,0,0,0,0,0,0)
+    if value>=NEGATIVE_ERRNO:
+        return io_error(w,value,choose(get(w,88)==2,1,0))
+    if value==0 or value>2147483648:
+        return INVALID
+    if phase==P_OPEN_ROOT:
+        put(w,112,value)
+        return next_component(w)
+    put(w,120,value)
+    return effect(w,P_OPEN_CLOSE,4,get(w,112),0,0,0,0,0,0)
+
+def next_component(w:mutbuf) -> u32:
+    parent=get(w,88)==1
+    at=choose(parent,PARENT,PATH)
+    n=choose(parent,get(w,144),get(w,136))
+    cursor=get(w,96)
+    while cursor<n and byte(w,at+cursor)==47:
+        cursor=cursor+1
+    if cursor==n:
+        if parent:
+            put(w,104,get(w,112))
+            put(w,112,0)
+            fill_range(w,RANDOM,16,0)
+            return effect(w,P_ENTROPY,5,0,0,0,RANDOM,16,child_at(w),0)
+        put(w,128,get(w,112))
+        put(w,112,0)
+        return effect(w,P_CREATE_STAT,8,get(w,128),0,0,0,0,child_at(w),0)
+    end=cursor
+    while end<n and byte(w,at+end)!=47:
+        end=end+1
+    put(w,96,end)
+    copy_range(w,w,PART,at+cursor,end-cursor)
+    store(w,PART+end-cursor,0)
+    return effect(w,P_OPENAT,3,get(w,112),722944,0,PART,end-cursor+1,0,0)
+
+def create_reply(o:mutbuf,w:mutbuf) -> u32:
+    phase=get(w,8)
+    value=get(w,ACTION+80)
+    at=child_at(w)
+    if phase==P_ENTROPY:
+        if value!=80 or get(w,ACTION+88)!=80 or span(w,at,80)==0:
+            return INVALID
+        if get(w,at)!=ENTROPY_RESPONSE or get(w,at+8)>1 or get(w,at+24)!=16 or zero(w,at+32,32)==0:
+            return INVALID
+        if (get(w,at+8)==0)!=(get(w,at+16)==0):
+            return INVALID
+        if get(w,at+8)!=0:
+            return failed(o,w,1)
+        copy_range(w,w,RANDOM,at+64,16)
+        return effect(w,P_PID,6,0,0,0,0,0,0,0)
+    if phase==P_PID:
+        if get(w,ACTION+88)!=0 or value==0 or value>4294967295:
+            return INVALID
+        prefix=literal(w,NAME,8)
+        digits=decimal(w,NAME+prefix,value)
+        store(w,NAME+prefix+digits,45)
+        i=0
+        while i<16:
+            v=byte(w,RANDOM+i)
+            store(w,NAME+prefix+digits+1+2*i,hex(v>>4))
+            store(w,NAME+prefix+digits+2+2*i,hex(v&15))
+            i=i+1
+        count=prefix+digits+33
+        store(w,NAME+count,0)
+        put(w,152,count)
+        n=get(w,144)
+        copy_range(w,w,PATH,PARENT,n)
+        if byte(w,PARENT+n-1)!=47:
+            store(w,PATH+n,47)
+            n=n+1
+        copy_range(w,w,PATH+n,NAME,count)
+        n=n+count
+        store(w,PATH+n,0)
+        put(w,136,n)
+        if n+4>90:
+            return failed(o,w,2)
+        return effect(w,P_MKDIR,7,get(w,104),448,0,NAME,count+1,0,0)
+    if phase==P_MKDIR:
+        if scalar_reply(w)==0:
+            return INVALID
+        if value!=0:
+            return io_error(w,value,0)
+        return begin_open(w,2)
+    if metadata_frame(w)==0:
+        return INVALID
+    if get(w,at+8)!=0:
+        return io_error(w,0-get(w,at+16),2)
+    metadata_stamp(w,IDENTITY)
+    put(w,40,1)
+    put(w,176,1)
+    return effect(w,P_VERIFY_STAT,8,get(w,128),0,0,0,0,child_at(w),0)
+
+def verify_reply(o:mutbuf,w:mutbuf) -> u32:
+    phase=get(w,8)
+    at=child_at(w)
+    if phase==P_VERIFY_STAT:
+        if metadata_frame(w)==0:
+            return INVALID
+        if get(w,at+8)!=0:
+            return io_error(w,0-get(w,at+16),0)
+        metadata_stamp(w,TEMP_STAMP)
+        if equal(w,IDENTITY,TEMP_STAMP,32)==0:
+            return failed(o,w,3)
+        return effect(w,P_VERIFY_UID,13,0,0,0,0,0,0,0)
+    if phase==P_VERIFY_UID or phase==P_VERIFY_PARENT_UID:
+        if get(w,ACTION+88)!=0 or get(w,ACTION+80)>4294967295:
+            return INVALID
+        if phase==P_VERIFY_UID:
+            return directory(w,P_VERIFY_PATH,PATH,get(w,136),get(w,ACTION+80))
+        return directory(w,P_VERIFY_PARENT,PARENT,get(w,144),get(w,ACTION+80))
+    if directory_frame(w)==0:
+        return INVALID
+    if get(w,at+8)!=0:
+        return record_error(o,w,at+144,get(w,at+24),0)
+    expected=choose(phase==P_VERIFY_PATH,IDENTITY,PARENT_STAMP)
+    if equal(w,expected,at+64,32)==0:
+        return failed(o,w,3)
+    if phase==P_VERIFY_PATH:
+        return effect(w,P_VERIFY_PARENT_UID,13,0,0,0,0,0,0,0)
+    if get(w,32)==1:
+        return effect(w,P_SUCCESS_PARENT_CLOSE,4,get(w,104),0,0,0,0,0,0)
+    if get(w,32)==4:
+        return effect(w,P_SHUTDOWN_REMOVE,12,0,0,0,PATH,get(w,136)+1,0,0)
+    return terminal(o,w)
+
+def begin_drop(w:mutbuf,reason:u64) -> u32:
+    put(w,160,reason)
+    return effect(w,P_DROP_UID,13,0,0,0,0,0,0,0)
+
+def drop_reply(o:mutbuf,w:mutbuf) -> u32:
+    phase=get(w,8)
+    at=child_at(w)
+    if phase==P_DROP_UID or phase==P_DROP_PARENT_UID:
+        if get(w,ACTION+88)!=0 or get(w,ACTION+80)>4294967295:
+            return INVALID
+        if phase==P_DROP_UID:
+            return directory(w,P_DROP_PATH,PATH,get(w,136),get(w,ACTION+80))
+        return directory(w,P_DROP_PARENT,PARENT,get(w,144),get(w,ACTION+80))
+    if phase==P_DROP_STAT:
+        if metadata_frame(w)==0:
+            return INVALID
+        if get(w,at+8)!=0:
+            return finish_drop(w)
+        metadata_stamp(w,TEMP_STAMP)
+        if equal(w,IDENTITY,TEMP_STAMP,32)==0:
+            return finish_drop(w)
+        return effect(w,P_DROP_PARENT_UID,13,0,0,0,0,0,0,0)
+    if phase==P_DROP_REMOVE:
+        if scalar_reply(w)==0:
+            return INVALID
+        return finish_drop(w)
+    if directory_frame(w)==0:
+        return INVALID
+    if get(w,at+8)!=0:
+        return finish_drop(w)
+    expected=choose(phase==P_DROP_PATH,IDENTITY,PARENT_STAMP)
+    if equal(w,expected,at+64,32)==0:
+        return finish_drop(w)
+    if phase==P_DROP_PATH:
+        return effect(w,P_DROP_STAT,8,get(w,128),0,0,0,0,child_at(w),0)
+    return effect(w,P_DROP_REMOVE,12,0,0,0,PATH,get(w,136)+1,0,0)
+
+def finish_drop(w:mutbuf) -> u32:
+    return effect(w,P_DROP_CLOSE,4,get(w,128),0,0,0,0,0,0)
+
+def close_step(o:mutbuf,w:mutbuf) -> u32:
+    phase=get(w,8)
+    if scalar_reply(w)==0:
+        return INVALID
+    if phase==P_DROP_CLOSE:
+        put(w,128,0)
+        put(w,40,0)
+        put(w,176,0)
+        return cleanup(o,w)
+    if phase==P_SUCCESS_PARENT_CLOSE:
+        put(w,104,0)
+        return terminal(o,w)
+    if phase==P_CLEAN_CURRENT:
+        put(w,112,0)
+    else:
+        if phase==P_CLEAN_PENDING:
+            put(w,120,0)
+        else:
+            if phase==P_CLEAN_ROOT:
+                put(w,128,0)
+            else:
+                if phase==P_CLEAN_PARENT:
+                    put(w,104,0)
+                else:
+                    return INVALID
+    return cleanup(o,w)
+
+def cleanup(o:mutbuf,w:mutbuf) -> u32:
+    if get(w,112)!=0:
+        return effect(w,P_CLEAN_CURRENT,4,get(w,112),0,0,0,0,0,0)
+    if get(w,120)!=0:
+        return effect(w,P_CLEAN_PENDING,4,get(w,120),0,0,0,0,0,0)
+    if get(w,128)!=0 and get(w,40)==0:
+        return effect(w,P_CLEAN_ROOT,4,get(w,128),0,0,0,0,0,0)
+    if get(w,104)!=0:
+        return effect(w,P_CLEAN_PARENT,4,get(w,104),0,0,0,0,0,0)
+    return terminal(o,w)
+
+def after_failure(o:mutbuf,w:mutbuf) -> u32:
+    if get(w,32)==1:
+        if get(w,176)==1:
+            return begin_drop(w,1)
+        return cleanup(o,w)
+    return terminal(o,w)
+
+def io_error(w:mutbuf,value:u64,context:u64) -> u32:
+    if value<NEGATIVE_ERRNO:
+        return INVALID
+    put(w,80,0-value)
+    put(w,184,context)
+    put(w,POLICY_IN,ERRNO_REQUEST)
+    put(w,POLICY_IN+8,0-value)
+    return effect(w,P_ERRNO,11,0,0,0,POLICY_IN,16,child_at(w),0)
+
+def record_error(o:mutbuf,w:mutbuf,at:u64,n:u64,context:u64) -> u32:
+    if n==0 or span(w,at,n)==0:
+        return INVALID
+    prefix=0
+    if context==1:
+        prefix=literal(w,CONTEXT,4)
+        copy_range(w,w,CONTEXT+prefix,PATH,get(w,136))
+        prefix=prefix+get(w,136)
+        prefix=prefix+literal(w,CONTEXT+prefix,5)
+    if context==2:
+        prefix=literal(w,CONTEXT,6)
+    if context==3:
+        prefix=literal(w,CONTEXT,7)
+    full=n+choose(prefix==0,0,prefix+2)
+    base=error_at(w)
+    if full<n or base>MAXIMUM-full-8:
+        return INVALID
+    if length(w)<base+full+8:
+        return growth(o,1,base+full+8)
+    copy_range(w,w,base+full-n,at,n)
+    if prefix!=0:
+        copy_range(w,w,base,CONTEXT,prefix)
+        store(w,base+prefix,58)
+        store(w,base+prefix+1,32)
+    put(w,64,1)
+    put(w,72,full)
+    put(w,216,(full+7)//8*8)
+    return after_failure(o,w)
+
+def failed(o:mutbuf,w:mutbuf,code:u64) -> u32:
+    base=error_at(w)
+    if length(w)<base+256:
+        return growth(o,1,base+256)
+    n=literal(w,base,code)
+    if n==0:
+        return INVALID
+    put(w,64,1)
+    put(w,72,n)
+    put(w,80,0)
+    put(w,216,(n+7)//8*8)
+    return after_failure(o,w)
+
+def directory(w:mutbuf,phase:u64,path:u64,n:u64,uid:u64) -> u32:
+    fill_range(w,POLICY_IN,64,0)
+    put(w,POLICY_IN,DIRECTORY_REQUEST)
+    put(w,POLICY_IN+16,uid)
+    put(w,POLICY_IN+24,n)
+    copy_range(w,w,POLICY_IN+64,path,n)
+    return effect(w,phase,9,0,0,0,POLICY_IN,64+n,child_at(w),0)
+
+def directory_frame(w:mutbuf) -> u64:
+    at=child_at(w)
+    n=get(w,ACTION+88)
+    if get(w,ACTION+80)!=0 or n<144 or span(w,at,n)==0:
+        return 0
+    if get(w,at)!=DIRECTORY_RESPONSE or get(w,at+8)>1 or get(w,at+24)!=n-144 or zero(w,at+32,32)==0:
+        return 0
+    if get(w,at+8)==0:
+        return choose(n==144 and get(w,at+16)==0 and get(w,at+80)<=4294967295 and get(w,at+88)<=4294967295,1,0)
+    return choose(n>144 and zero(w,at+64,80)==1 and get(w,at+16)<=4095,1,0)
+
+def metadata_frame(w:mutbuf) -> u64:
+    at=child_at(w)
+    if get(w,ACTION+80)!=224 or get(w,ACTION+88)!=224 or span(w,at,224)==0:
+        return 0
+    if get(w,at)!=METADATA_RESPONSE or get(w,at+8)>1 or get(w,at+24)>1 or zero(w,at+200,24)==0:
+        return 0
+    if get(w,at+8)==1:
+        return choose(get(w,at+16)>0 and get(w,at+16)<=4095 and zero(w,at+24,176)==1,1,0)
+    if get(w,at+16)!=0:
+        return 0
+    if get(w,at+24)==0:
+        return zero(w,at+176,24)
+    if (get(w,at+56)&4294901760)!=0 or get(w,at+64)>>32!=0 or zero(w,at+152,24)==0:
+        return 0
+    if get(w,at+48)>>32!=0 or get(w,at+88)>>32!=0 or get(w,at+112)>>32!=0 or get(w,at+128)>>32!=0 or get(w,at+144)>>32!=0 or get(w,at+176)>>32!=0 or get(w,at+192)>>32!=0:
+        return 0
+    return 1
+
+def metadata_stamp(w:mutbuf,dst:u64) -> u64:
+    at=child_at(w)
+    put(w,dst,get(w,at+32))
+    put(w,dst+8,get(w,at+40))
+    put(w,dst+16,get(w,at+56)>>32)
+    put(w,dst+24,get(w,at+56)&4294967295)
+    put(w,dst+32,get(w,at+48))
+    put(w,dst+40,get(w,at+80))
+    put(w,dst+48,get(w,at+120))
+    put(w,dst+56,get(w,at+128))
+    put(w,dst+64,get(w,at+136))
+    put(w,dst+72,get(w,at+144))
+    return 0
+
+def scalar_reply(w:mutbuf) -> u64:
+    value=get(w,ACTION+80)
+    return choose(get(w,ACTION+88)==0 and (value==0 or value>=NEGATIVE_ERRNO),1,0)
+
+def byte(s:readbuf,at:u64) -> u64:
+    start=choose(at<=length(s)-8,at,length(s)-8)
+    return (load(s,start)>>((at-start)*8))&255
+
+def zero(s:readbuf,at:u64,n:u64) -> u64:
+    i=0
+    while i<n:
+        if load(s,at+i)!=0:
+            return 0
+        i=i+8
+    return 1
+
+def same(s:readbuf,w:mutbuf,at:u64,n:u64) -> u64:
+    return same_span(s,0,w,at,n)
+
+def same_span(a:readbuf,aa:u64,b:readbuf,bb:u64,n:u64) -> u64:
+    i=0
+    while i<n:
+        if byte(a,aa+i)!=byte(b,bb+i):
+            return 0
+        i=i+1
+    return 1
+
+def equal(s:readbuf,a:u64,b:u64,n:u64) -> u64:
+    return same_span(s,a,s,b,n)
+
+def span(w:mutbuf,at:u64,n:u64) -> u64:
+    return choose(at<=length(w) and n<=length(w)-at,1,0)
+
+def decimal(w:mutbuf,at:u64,value:u64) -> u64:
+    count=1
+    rest=value
+    while rest>=10:
+        count=count+1
+        rest=rest//10
+    cursor=count
+    rest=value
+    while cursor>0:
+        cursor=cursor-1
+        store(w,at+cursor,48+rest%10)
+        rest=rest//10
+    return count
+
+def hex(value:u64) -> u64:
+    return choose(value<10,48+value,87+value)
+
+def error_at(w:mutbuf) -> u64:
+    return SOURCE+get(w,56)
+
+def child_at(w:mutbuf) -> u64:
+    return error_at(w)+get(w,216)
+
+def growth(o:mutbuf,kind:u64,n:u64) -> u32:
+    put(o,0,GROW_MAGIC)
+    put(o,8,kind)
+    put(o,16,n)
+    put(o,24,0)
+    return GROW
+
+def effect(w:mutbuf,phase:u64,kind:u64,fd:u64,a:u64,b:u64,src:u64,n:u64,dst:u64,cap:u64) -> u32:
+    sequence=get(w,16)
+    if sequence==MAXIMUM:
+        return INVALID
+    put(w,16,sequence+1)
+    put(w,8,phase)
+    put(w,ACTION,EFFECT)
+    put(w,ACTION+8,sequence+1)
+    put(w,ACTION+16,kind)
+    put(w,ACTION+24,fd)
+    put(w,ACTION+32,a)
+    put(w,ACTION+40,b)
+    put(w,ACTION+48,src)
+    put(w,ACTION+56,n)
+    put(w,ACTION+64,dst)
+    put(w,ACTION+72,cap)
+    fill_range(w,ACTION+80,48,0)
+    copy_range(w,w,SHADOW,ACTION,128)
+    return CALL
+
+def acknowledge(w:mutbuf) -> u64:
+    if get(w,ACTION)!=ACK or get(w,ACTION+8)!=get(w,16):
+        return 0
+    i=8
+    while i<128:
+        if i!=80 and i!=88 and get(w,ACTION+i)!=get(w,SHADOW+i):
+            return 0
+        i=i+8
+    return 1
+
+def terminal(o:mutbuf,w:mutbuf) -> u32:
+    if get(w,104)!=0 or get(w,112)!=0 or get(w,120)!=0:
+        return INVALID
+    if (get(w,40)==0)!=(get(w,128)==0):
+        return INVALID
+    put(w,8,P_TERMINAL)
+    return deliver(o,w)
+
+def deliver(o:mutbuf,w:mutbuf) -> u32:
+    n=get(w,136)
+    e=get(w,72)
+    total=224+n+e
+    if total<n or total<e:
+        return INVALID
+    if length(o)<total:
+        return growth(o,2,total)
+    fill_range(o,0,224,0)
+    put(o,0,RESPONSE)
+    put(o,8,get(w,64))
+    put(o,16,get(w,32))
+    put(o,24,get(w,40))
+    put(o,32,n)
+    put(o,40,e)
+    put(o,48,get(w,80))
+    if get(w,40)==1:
+        copy_range(o,w,64,IDENTITY,80)
+        copy_range(o,w,144,PARENT_STAMP,80)
+    copy_range(o,w,224,PATH,n)
+    copy_range(o,w,224+n,error_at(w),e)
+    put(w,48,1)
+    return total

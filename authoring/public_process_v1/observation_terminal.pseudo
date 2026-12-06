@@ -1,0 +1,530 @@
+# This private leaf consumes an already admitted, compact canonical Value.
+# The gateway owns the stable input and executes only the requested child.
+def entry(s:readbuf,o:mutbuf,w:mutbuf) -> u32:
+    if length(s)<56 or load(s,0)!=REQUEST:
+        return INVALID
+    phase=load(s,8)
+    flags=load(s,16)
+    job=load(s,24)
+    body=load(s,32)
+    extra=load(s,40)
+    if phase>3 or flags>3 or job>128 or job>length(s)-56 or body==0 or body>length(s)-56-job:
+        return INVALID
+    end=56+job+body
+    if extra!=length(s)-end or load(s,48)!=0 or utf8(s,56,job)==0 or (phase==0 and extra!=0):
+        return INVALID
+    if length(w)<128 or length(o)<32:
+        return SHORT
+    put(w,0,56+job)
+    put(w,8,end)
+    put(w,16,job)
+    put(w,24,flags)
+    put(w,32,phase)
+    put(w,40,extra)
+    return terminal(s,o,w)
+
+def terminal(s:readbuf,o:mutbuf,w:mutbuf) -> u32:
+    root=get(w,0)
+    end=get(w,8)
+    required=(get(w,24)&1)!=0
+    env=lookup(s,root,end,KEY_TERMINAL)
+    if env==0:
+        if get(w,32)!=0 or (required and literal_bool(s,lookup(s,root,end,KEY_PUBLISHED),end)==2):
+            return error(o)
+        return copy_body(s,o,VALUE,root,end-root)
+    if object_count(s,root,end)!=2 or job_matches(s,w,lookup(s,root,end,KEY_JOB_ID),end)==False:
+        return error(o)
+    receipt=lookup(s,env,end,KEY_RECEIPT)
+    if receipt==0 or byte(s,receipt)!=123:
+        return error(o)
+    confirmed=literal_bool(s,lookup(s,env,end,KEY_CONFIRMED),end)
+    witness=choose(required,lookup(s,env,end,KEY_WITNESS),0)
+    raw_status=witness!=0 and (get(w,24)&2)!=0
+    count=choose(witness!=0 and raw_status==False,4,3)
+    if confirmed==0 or object_count(s,env,end)!=count:
+        return error(o)
+    put(w,48,receipt)
+    put(w,56,env)
+    if required:
+        if confirmed!=1:
+            return error(o)
+        if witness!=0:
+            return witnessed(s,o,w,witness,raw_status)
+        if lookup(s,receipt,end,KEY_PROTOCOL_MARKER)!=0:
+            return error(o)
+    if get(w,32)==0:
+        return facts(s,o,w)
+    if get(w,32)!=3:
+        return error(o)
+    return finish(s,o,w,confirmed==2,False)
+
+def witnessed(s:readbuf,o:mutbuf,w:mutbuf,witness:u64,raw_status:bool) -> u32:
+    end=get(w,8)
+    phase=get(w,32)
+    if phase==3:
+        return finish(s,o,w,True,raw_status)
+    if phase==2:
+        if get(w,40)!=16 or load(s,end)!=WITNESS_REPLY:
+            return error(o)
+        decision=load(s,end+8)
+        if decision>4:
+            return error(o)
+        if decision!=0:
+            return pending(s,o,w,decision)
+        if raw_status==False:
+            return facts(s,o,w)
+        if raw_extent(s,w,witness)==False:
+            return error(o)
+        return decode(s,o,w,RAW_STATE)
+    if raw_extent(s,w,witness)==False:
+        return error(o)
+    if phase==0:
+        return decode(s,o,w,DECODE_RAW)
+    receipt=get(w,48)
+    receipt_end=value_end(s,receipt,end)
+    if receipt_end<=receipt or get(w,40)==0 or canonical_equal(s,receipt,receipt_end,end,length(s))==False:
+        return error(o)
+    return witness_frame(s,o,w,witness)
+
+def raw_extent(s:readbuf,w:mutbuf,witness:u64) -> bool:
+    end=get(w,8)
+    if object_count(s,witness,end)!=6:
+        return False
+    protocol=lookup(s,witness,end,KEY_PROTOCOL)
+    if protocol==0 or byte(s,protocol)!=91:
+        return False
+    at=protocol+1
+    i=0
+    while i<3:
+        if number_extent(s,at,end)!=1 or byte(s,at)<48 or byte(s,at)>51:
+            return False
+        put(w,80+8*i,byte(s,at)-48)
+        at=at+1
+        if byte(s,at)!=choose(i==2,93,44):
+            return False
+        i=i+1
+        at=at+1
+    raw=lookup(s,witness,end,KEY_RAW)
+    if raw==0 or byte(s,raw)!=34:
+        return False
+    stop=quoted_end(s,raw+1,end)
+    if stop>=end:
+        return False
+    size=stop-raw-1
+    if size>2097152 or size%2!=0:
+        return False
+    i=raw+1
+    while i<stop:
+        if unhex(byte(s,i))>15:
+            return False
+        i=i+1
+    put(w,64,raw+1)
+    put(w,72,size//2)
+    return True
+
+def decode(s:readbuf,o:mutbuf,w:mutbuf,action:u64) -> u32:
+    size=get(w,72)
+    if size>length(o)-32:
+        return SHORT
+    hex_copy(s,o,get(w,64),size,32)
+    return header(o,action,size)
+
+def witness_frame(s:readbuf,o:mutbuf,w:mutbuf,witness:u64) -> u32:
+    end=get(w,8)
+    receipt=get(w,48)
+    size=96+get(w,72)+get(w,16)
+    i=1
+    while i<7:
+        row=witness_field(s,witness,receipt,end,i)
+        size=size+string_bytes(s,row,end)
+        i=i+1
+    if size>length(o)-32:
+        return SHORT
+    put(o,32,WITNESS_REQUEST)
+    i=0
+    while i<3:
+        put(o,40+8*i,get(w,80+8*i))
+        i=i+1
+    job=get(w,16)
+    put(o,64,job)
+    copy_range(o,s,128,56,job)
+    at=128+job
+    i=1
+    while i<7:
+        row=witness_field(s,witness,receipt,end,i)
+        len=string_bytes(s,row,end)
+        put(o,64+8*i,len)
+        if len!=0:
+            string_copy(s,o,row+1,len,at)
+        at=at+len
+        i=i+1
+    put(o,120,get(w,72))
+    hex_copy(s,o,get(w,64),get(w,72),at)
+    return header(o,WITNESS,size)
+
+def witness_field(s:readbuf,witness:u64,receipt:u64,end:u64,i:u64) -> u64:
+    if i==1:
+        return lookup(s,receipt,end,KEY_JOB_ID)
+    if i==4:
+        return lookup(s,receipt,end,KEY_LAUNCH_NONCE)
+    key=KEY_JOB
+    key=choose(i==3,KEY_REQUEST_NONCE,key)
+    key=choose(i==5,KEY_NONCE,key)
+    key=choose(i==6,KEY_DIGEST,key)
+    return lookup(s,witness,end,key)
+
+def facts(s:readbuf,o:mutbuf,w:mutbuf) -> u32:
+    end=get(w,8)
+    row=lookup(s,get(w,56),end,KEY_FACTS)
+    if row==0 or byte(s,row)!=91:
+        return error(o)
+    at=row+1
+    i=0
+    while i<6:
+        size=number_extent(s,at,end)
+        if size==0 or size>20 or (size==20 and above_u64(s,at)):
+            return error(o)
+        value=0
+        j=0
+        while j<size:
+            value=value*10+(byte(s,at+j)-48)
+            j=j+1
+        put(w,80+i*8,value)
+        at=at+size
+        if byte(s,at)!=choose(i==5,93,44):
+            return error(o)
+        at=at+1
+        i=i+1
+    if length(o)<88:
+        return SHORT
+    put(o,32,FACTS_REQUEST)
+    i=0
+    while i<6:
+        put(o,40+i*8,get(w,80+i*8))
+        i=i+1
+    return header(o,FACTS,56)
+
+def above_u64(s:readbuf,at:u64) -> bool:
+    i=0
+    while i<20:
+        a=byte(s,at+i)
+        b=max_digit(i)
+        if a!=b:
+            return a>b
+        i=i+1
+    return False
+
+def number_extent(s:readbuf,at:u64,end:u64) -> u64:
+    i=at
+    while i<end and byte(s,i)>=48 and byte(s,i)<=57:
+        i=i+1
+    return i-at
+
+def finish(s:readbuf,o:mutbuf,w:mutbuf,confirmed:bool,raw_status:bool) -> u32:
+    end=get(w,8)
+    if raw_status and get(w,40)==8:
+        extent=load(s,end)
+        if extent==4294967280 or (extent>=4294967292 and extent<=4294967295):
+            return pending(s,o,w,4)
+        return error(o)
+    if get(w,40)!=16 or load(s,end)!=STATE_REPLY:
+        return error(o)
+    state=load(s,end+8)
+    if state>5:
+        return error(o)
+    if state==0:
+        return pending(s,o,w,4)
+    put(w,112,state)
+    want=choose(confirmed,15,6)
+    need=merge(s,o,w,want,0)
+    if need==0:
+        return error(o)
+    if length(o)<need:
+        return SHORT
+    merge(s,o,w,want,1)
+    return header(o,VALUE,need-32)
+
+def pending(s:readbuf,o:mutbuf,w:mutbuf,decision:u64) -> u32:
+    job=get(w,16)
+    need=32+PENDING_FIXED+reason_size(decision)+escape_size(s,56,job)
+    if length(o)<need:
+        return SHORT
+    at=pending_head(o,32)
+    at=escaped(s,o,56,job,at)
+    at=pending_middle(o,at)
+    at=reason(o,at,decision)
+    pending_tail(o,at)
+    return header(o,VALUE,need-32)
+
+def merge(s:readbuf,o:mutbuf,w:mutbuf,want:u64,write:u64) -> u64:
+    body=get(w,48)
+    end=value_end(s,body,get(w,8))-1
+    at=body+1
+    dst=33
+    field=1
+    while at<end:
+        stop=quoted_end(s,at+1,end)
+        limit=value_end(s,stop+2,end)
+        if stop>=end or limit<=stop+2 or limit>end:
+            return 0
+        keep=True
+        while field<=4 and keep and key_order(s,at+1,stop,field)!=0:
+            order=key_order(s,at+1,stop,field)
+            if (want & (1 << (field-1)))!=0:
+                dst=insert(s,o,w,dst,field,write)
+                keep=order!=1
+            field=field+1
+        if keep:
+            dst=comma(o,dst,write)
+            if write==1:
+                copy_range(o,s,dst,at,limit-at)
+            dst=dst+limit-at
+        at=limit+1
+    while field<=4:
+        if (want & (1 << (field-1)))!=0:
+            dst=insert(s,o,w,dst,field,write)
+        field=field+1
+    if write==1:
+        store(o,32,123)
+        store(o,dst,125)
+    return dst+1
+
+def insert(s:readbuf,o:mutbuf,w:mutbuf,at:u64,field:u64,write:u64) -> u64:
+    at=comma(o,at,write)
+    if field==1:
+        if write==1:
+            automatic(o,at)
+        return at+AUTOMATIC_BYTES
+    if field==2:
+        job=get(w,16)
+        if write==1:
+            start=jobkey(o,at)
+            stop=escaped(s,o,56,job,start)
+            store(o,stop,34)
+        return at+JOBKEY_BYTES+escape_size(s,56,job)+1
+    if field==3:
+        state=get(w,112)
+        if write==1:
+            start=statekey(o,at)
+            state_value(o,start,state)
+        return at+STATEKEY_BYTES+state_size(state)
+    if write==1:
+        published(o,at)
+    return at+PUBLISHED_BYTES
+
+def key_order(s:readbuf,at:u64,end:u64,field:u64) -> u64:
+    i=0
+    size=field_size(field)
+    while i<size and at+i<end:
+        a=byte(s,at+i)
+        b=field_byte(field,i)
+        if a==92 or a<b:
+            return 0
+        if a>b:
+            return 2
+        i=i+1
+    if at+i<end:
+        return 2
+    return choose(i==size,1,0)
+
+def key_word(s:readbuf,at:u64,size:u64) -> u64:
+    value=0
+    i=0
+    while i<size:
+        value=value|(byte(s,at+i)<<(8*i))
+        i=i+1
+    return value
+
+def job_matches(s:readbuf,w:mutbuf,row:u64,end:u64) -> bool:
+    if row==0 or byte(s,row)!=34:
+        return False
+    stop=quoted_end(s,row+1,end)
+    at=row+1
+    i=0
+    while i<get(w,16) and at<stop:
+        if decoded_byte(s,at)!=byte(s,56+i):
+            return False
+        at=at+encoded_size(s,at)
+        i=i+1
+    return at==stop and i==get(w,16)
+
+def string_bytes(s:readbuf,row:u64,end:u64) -> u64:
+    if row==0 or byte(s,row)!=34:
+        return 0
+    stop=quoted_end(s,row+1,end)
+    at=row+1
+    size=0
+    while at<stop and size<=128:
+        at=at+encoded_size(s,at)
+        size=size+1
+    return choose(size<=128,size,0)
+
+def string_copy(s:readbuf,o:mutbuf,at:u64,n:u64,dst:u64) -> u64:
+    i=0
+    while i<n:
+        store(o,dst+i,decoded_byte(s,at))
+        at=at+encoded_size(s,at)
+        i=i+1
+    return dst+n
+
+def encoded_size(s:readbuf,at:u64) -> u64:
+    if byte(s,at)!=92:
+        return 1
+    return choose(byte(s,at+1)==117,6,2)
+
+def decoded_byte(s:readbuf,at:u64) -> u64:
+    a=byte(s,at)
+    if a!=92:
+        return a
+    b=byte(s,at+1)
+    if b==117:
+        return (unhex(byte(s,at+4))<<4)|unhex(byte(s,at+5))
+    if b==98:
+        return 8
+    if b==102:
+        return 12
+    if b==110:
+        return 10
+    if b==114:
+        return 13
+    if b==116:
+        return 9
+    return b
+
+def hex_copy(s:readbuf,o:mutbuf,start:u64,size:u64,dst:u64) -> u64:
+    i=0
+    while i<size:
+        store(o,dst+i,(unhex(byte(s,start+2*i))<<4)|unhex(byte(s,start+2*i+1)))
+        i=i+1
+    return dst+size
+
+def unhex(c:u64) -> u64:
+    if c>=48 and c<=57:
+        return c-48
+    if c>=97 and c<=102:
+        return c-87
+    return 16
+
+def literal_bool(s:readbuf,row:u64,end:u64) -> u64:
+    if row==0 or row>=end:
+        return 0
+    at=byte(s,row)
+    if at==116:
+        return 2
+    return choose(at==102,1,0)
+
+def lookup(s:readbuf,body:u64,end:u64,key:u64) -> u64:
+    if body==0 or body>=end or byte(s,body)!=123:
+        return 0
+    at=body+1
+    while at<end and byte(s,at)==34:
+        stop=quoted_end(s,at+1,end)
+        if stop+2>=end or byte(s,stop+1)!=58:
+            return 0
+        if key_is(s,at+1,stop-at-1,key):
+            return stop+2
+        at=value_end(s,stop+2,end)
+        if at==0 or at>=end or byte(s,at)!=44:
+            return 0
+        at=at+1
+    return 0
+
+def object_count(s:readbuf,body:u64,end:u64) -> u64:
+    if body==0 or body>=end or byte(s,body)!=123:
+        return BAD
+    at=body+1
+    count=0
+    while at<end and byte(s,at)==34:
+        stop=quoted_end(s,at+1,end)
+        if stop+2>=end or byte(s,stop+1)!=58:
+            return BAD
+        at=value_end(s,stop+2,end)
+        if at==0 or at>=end:
+            return BAD
+        count=count+1
+        if byte(s,at)==125:
+            return count
+        if byte(s,at)!=44:
+            return BAD
+        at=at+1
+    return choose(at<end and byte(s,at)==125,count,BAD)
+
+def value_end(s:readbuf,at:u64,end:u64) -> u64:
+    if at>=end:
+        return 0
+    first=byte(s,at)
+    if first==34:
+        stop=quoted_end(s,at+1,end)
+        return choose(stop<end,stop+1,0)
+    if first==123 or first==91:
+        depth=1
+        at=at+1
+        while at<end:
+            c=byte(s,at)
+            if c==34:
+                at=quoted_end(s,at+1,end)
+            elif c==123 or c==91:
+                depth=depth+1
+            elif c==125 or c==93:
+                depth=depth-1
+                if depth==0:
+                    return at+1
+            at=at+1
+        return 0
+    while at<end:
+        c=byte(s,at)
+        if c==44 or c==125 or c==93:
+            return at
+        at=at+1
+    return end
+
+# F863 job bridge comparison: fold only signed float zero outside strings.
+# Raw witness bytes are deliberately not modified before the SHA owner.
+def canonical_equal(s:readbuf,a:u64,ae:u64,b:u64,be:u64) -> bool:
+    quoted=False
+    escape=False
+    while a<ae and b<be:
+        x=byte(s,a)
+        y=byte(s,b)
+        if quoted==False:
+            if x==45 and zero_minus(s,a,ae):
+                a=a+1
+                x=48
+            if y==45 and zero_minus(s,b,be):
+                b=b+1
+                y=48
+        if x!=y:
+            return False
+        if escape:
+            escape=False
+        elif quoted and x==92:
+            escape=True
+        elif x==34:
+            quoted=quoted==False
+        a=a+1
+        b=b+1
+    return a==ae and b==be
+
+def zero_minus(s:readbuf,at:u64,end:u64) -> bool:
+    if end-at<4 or byte(s,at+1)!=48 or byte(s,at+2)!=46 or byte(s,at+3)!=48:
+        return False
+    if end-at==4:
+        return True
+    c=byte(s,at+4)
+    return c==44 or c==93 or c==125
+
+def copy_body(s:readbuf,o:mutbuf,action:u64,at:u64,size:u64) -> u32:
+    if size>length(o)-32:
+        return SHORT
+    copy_range(o,s,32,at,size)
+    return header(o,action,size)
+
+def error(o:mutbuf) -> u32:
+    return header(o,TERMINAL_ERROR,0)
+
+def header(o:mutbuf,action:u64,n:u64) -> u32:
+    put(o,0,RESPONSE)
+    put(o,8,action)
+    put(o,16,n)
+    put(o,24,0)
+    return n+32

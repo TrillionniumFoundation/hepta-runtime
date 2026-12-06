@@ -1,0 +1,280 @@
+# Complete Core.arguments and the post-capture Core.effective decision. The
+# private Profile view is produced by the actual Profile capability. This leaf
+# neither creates that capability nor performs the captured SSH process.
+def entry(s:readbuf,o:mutbuf,w:mutbuf) -> u32:
+    if length(s)<96 or load(s,0)!=REQUEST:
+        return INVALID
+    op=load(s,8)
+    if op>1 or load(s,16)>1 or load(s,24)>1 or load(s,72)>1 or load(s,80)!=0 or load(s,88)!=0:
+        return INVALID
+    if op==0 and (load(s,56)!=0 or load(s,64)!=0 or load(s,72)!=0):
+        return INVALID
+    if op==1 and load(s,24)!=1:
+        return INVALID
+    if length(w)<WORK_BYTES:
+        return SHORT
+    fill_range(w,0,WORK_BYTES,0)
+    if inputs(s,w)==0:
+        return INVALID
+    if load(w,72)==0:
+        return failure(s,o,1,0,0)
+    if op==0:
+        return arguments(s,o,w)
+    return effective(s,o,w)
+
+def byte(s:readbuf,at:u64) -> u64:
+    start=choose(at<=length(s)-8,at,length(s)-8)
+    return (load(s,start)>>((at-start)*8))&255
+
+def equal(s:readbuf,a:u64,b:u64,n:u64) -> u64:
+    i=0
+    while i<n:
+        if byte(s,a+i)!=byte(s,b+i):
+            return 0
+        i=i+1
+    return 1
+
+def ordered(s:readbuf,a:u64,an:u64,b:u64,bn:u64) -> u64:
+    i=0
+    while i<an and i<bn:
+        x=byte(s,a+i)
+        y=byte(s,b+i)
+        if x!=y:
+            return choose(x<y,1,0)
+        i=i+1
+    return choose(an<bn,1,0)
+
+def literal(s:readbuf,at:u64,n:u64,word:u64) -> u64:
+    i=0
+    while i<n:
+        if byte(s,at+i)!=(word>>(8*i))&255:
+            return 0
+        i=i+1
+    return 1
+
+def inputs(s:readbuf,w:mutbuf) -> u64:
+    view=load(s,32)
+    if view<256 or view>length(s)-96:
+        return 0
+    if load(s,96)!=PROFILE or load(s,104)!=0 or load(s,112)!=0:
+        return 0
+    i=200
+    while i<256:
+        if load(s,96+i)!=0:
+            return 0
+        i=i+8
+    cursor=96+view
+    hn=load(s,40)
+    if hn>length(s)-cursor:
+        return 0
+    put(w,112,cursor)
+    put(w,120,hn)
+    if valid_utf8(s,cursor,hn)==0:
+        return 0
+    cursor=cursor+hn
+    sn=load(s,48)
+    if sn>length(s)-cursor or valid_utf8(s,cursor,sn)==0:
+        return 0
+    put(w,80,cursor)
+    put(w,88,sn)
+    cursor=cursor+sn
+    on=load(s,56)
+    if on>length(s)-cursor:
+        return 0
+    put(w,96,cursor)
+    put(w,104,on)
+    cursor=cursor+on
+    if load(s,64)!=length(s)-cursor:
+        return 0
+    end=96+view
+    cursor=352
+    i=0
+    while i<4:
+        n=load(s,128+i*8)
+        if n==0 or n>4096 or n>end-cursor or valid_utf8(s,cursor,n)==0:
+            return 0
+        put(w,i*16,cursor)
+        put(w,i*16+8,n)
+        cursor=cursor+n
+        i=i+1
+    if load(s,288)!=end-cursor:
+        return 0
+    remaining=load(s,120)
+    previous=0
+    previous_n=0
+    count=0
+    while count<remaining:
+        if end-cursor<16:
+            return 0
+        name_n=load(s,cursor)
+        target_n=load(s,cursor+8)
+        cursor=cursor+16
+        if name_n>end-cursor:
+            return 0
+        target=cursor+name_n
+        if target_n==0 or target_n>128 or target_n>end-target:
+            return 0
+        if valid_utf8(s,cursor,name_n)==0 or valid_utf8(s,target,target_n)==0:
+            return 0
+        if count>0 and ordered(s,previous,previous_n,cursor,name_n)==0:
+            return 0
+        if name_n==hn and equal(s,cursor,load(w,112),hn)==1:
+            put(w,64,target)
+            put(w,72,target_n)
+        previous=cursor
+        previous_n=name_n
+        cursor=target+target_n
+        count=count+1
+    return choose(cursor==end,1,0)
+
+def header(o:mutbuf,op:u64,status:u64,n:u64,count:u64) -> u64:
+    put(o,0,RESPONSE)
+    put(o,8,op)
+    put(o,16,status)
+    put(o,24,choose(status==0,0,n))
+    put(o,32,count)
+    put(o,40,n)
+    put(o,48,0)
+    put(o,56,0)
+    return 0
+
+def failure(s:readbuf,o:mutbuf,code:u64,position:u64,width:u64) -> u32:
+    size=diagnostic(o,64,code,position,width,0)
+    if length(o)<size:
+        return SHORT
+    header(o,load(s,8),1,size-64,0)
+    diagnostic(o,64,code,position,width,1)
+    return size
+
+def diagnostic(o:mutbuf,at:u64,code:u64,position:u64,width:u64,write:u64) -> u64:
+    if code==8:
+        if width==0:
+            cursor=utf8_incomplete(o,at,write)
+        else:
+            cursor=utf8_invalid(o,at,write)
+            cursor=decimal(o,cursor,width,write)
+            cursor=utf8_bytes(o,cursor,write)
+        return decimal(o,cursor,position,write)
+    return error_text(o,at,code,write)
+
+def argument(o:mutbuf,at:u64,s:readbuf,start:u64,n:u64,write:u64) -> u64:
+    if write==1:
+        put(o,at,n)
+        copy_range(o,s,at+8,start,n)
+    return at+8+n
+
+def arguments(s:readbuf,o:mutbuf,w:mutbuf) -> u32:
+    n=argument_body(s,o,w,0)
+    if n>MAX_OUTPUT:
+        return RESOURCE
+    if length(o)<n:
+        return SHORT
+    count=76+load(s,24)+choose(load(s,16)==0,2,0)
+    header(o,0,0,n-64,count)
+    argument_body(s,o,w,1)
+    return n
+
+def argument_body(s:readbuf,o:mutbuf,w:mutbuf,write:u64) -> u64:
+    cursor=argv_prefix(o,64,write)
+    cursor=argument(o,cursor,s,load(w,0),load(w,8),write)
+    if load(s,24)==1:
+        cursor=argv_effective(o,cursor,write)
+    cursor=argv_options(o,cursor,write)
+    cursor=argv_agent(o,cursor,s,load(w,32),load(w,40),write)
+    cursor=argv_known(o,cursor,s,load(w,16),load(w,24),write)
+    cursor=argv_control(o,cursor,s,load(w,80),load(w,88),write)
+    if load(s,16)==0:
+        cursor=argv_master(o,cursor,write)
+    else:
+        cursor=argv_slave(o,cursor,write)
+    return argument(o,cursor,s,load(w,64),load(w,72),write)
+
+def field(s:readbuf,w:mutbuf,key:u64,text:u64) -> u64:
+    at=FIELD_TABLE+key*24
+    return literal_id(s,load(w,at),load(w,at+8),text)
+
+def field_path(s:readbuf,w:mutbuf,key:u64,path:u64,n:u64) -> u64:
+    at=FIELD_TABLE+key*24
+    if load(w,at+8)!=n:
+        return 0
+    return equal(s,load(w,at),path,n)
+
+def parse_fields(s:readbuf,w:mutbuf) -> u64:
+    cursor=load(w,96)
+    end=cursor+load(w,104)
+    while cursor<end:
+        stop=cursor
+        while stop<end and byte(s,stop)!=10:
+            stop=stop+1
+        last=stop
+        if stop<end and last>cursor and byte(s,last-1)==13:
+            last=last-1
+        separator=cursor
+        while separator<last and byte(s,separator)!=32:
+            separator=separator+1
+        if separator<last:
+            key=field_id(s,cursor,separator-cursor)
+            if key!=0:
+                at=FIELD_TABLE+key*24
+                if load(w,at+16)!=0 and (key==20 or key==21):
+                    return 3
+                put(w,at,separator+1)
+                put(w,at+8,last-separator-1)
+                put(w,at+16,1)
+        cursor=stop+choose(stop<end,1,0)
+    return 0
+
+def effective(s:readbuf,o:mutbuf,w:mutbuf) -> u32:
+    if load(s,72)==0 or load(s,56)>262144 or load(s,64)>4096:
+        return failure(s,o,2,0,0)
+    stdout_at=load(w,96)
+    stdout_n=load(w,104)
+    if valid_utf8(s,stdout_at,stdout_n)==0:
+        position=utf8_error_at(s,stdout_at,stdout_n)
+        width=utf8_error_size(s,stdout_at+position,stdout_at+stdout_n)
+        return failure(s,o,8,position,width)
+    parsed=parse_fields(s,w)
+    if parsed!=0:
+        return failure(s,o,parsed,0,0)
+    key=1
+    while key<=15:
+        if field(s,w,key,L_NO)==0 and field(s,w,key,L_FALSE)==0:
+            return failure(s,o,4,0,0)
+        key=key+1
+    key=16
+    while key<=19:
+        if field(s,w,key,L_YES)==0 and field(s,w,key,L_TRUE)==0:
+            return failure(s,o,5,0,0)
+        key=key+1
+    key=20
+    while key<=21:
+        if field(s,w,key,L_NONE)==0:
+            return failure(s,o,6,0,0)
+        key=key+1
+    key=22
+    while key<=23:
+        if field(s,w,key,L_NONE)==0 and field(s,w,key,L_EMPTY)==0:
+            return failure(s,o,6,0,0)
+        key=key+1
+    if field(s,w,24,L_PUBLICKEY)==0 or field(s,w,25,L_INTERNAL)==0:
+        return failure(s,o,7,0,0)
+    if field_path(s,w,26,load(w,32),load(w,40))==0 or field_path(s,w,27,load(w,16),load(w,24))==0:
+        return failure(s,o,7,0,0)
+    if field(s,w,28,L_DEVNULL)==0 or field_path(s,w,29,load(w,80),load(w,88))==0:
+        return failure(s,o,7,0,0)
+    if load(s,16)==0:
+        if field(s,w,30,L_NONE)==0 and field(s,w,30,L_EMPTY)==0:
+            return failure(s,o,7,0,0)
+        if field(s,w,31,L_YES)==0 and field(s,w,31,L_TRUE)==0:
+            return failure(s,o,7,0,0)
+    else:
+        if field(s,w,30,L_FALSE_PATH)==0:
+            return failure(s,o,7,0,0)
+        if field(s,w,31,L_NO)==0 and field(s,w,31,L_FALSE)==0:
+            return failure(s,o,7,0,0)
+    if field(s,w,32,L_NONE)==0 and field(s,w,32,L_EMPTY)==0:
+        return failure(s,o,7,0,0)
+    if length(o)<64:
+        return SHORT
+    header(o,1,0,0,0)
+    return 64

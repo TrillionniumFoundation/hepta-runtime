@@ -591,6 +591,8 @@ def main(argv=None):
         parser.add_argument("--" + name, type=Path, required=True)
     for name in ("expected-runtime-source", "expected-hepta-source", "parent-report-sha256"):
         parser.add_argument("--" + name, required=True)
+    parser.add_argument("--service-profile", choices=("original-14", "job-control-v1"),
+                        default="original-14")
     args = parser.parse_args(argv)
     require(sys.flags.isolated == 1 and sys.dont_write_bytecode and not sys.flags.optimize,
             "lifecycle acceptance requires Python -I -B with assertions enabled")
@@ -620,6 +622,7 @@ def main(argv=None):
             "whole_worker_qualified": False, "production_activated": False}}
     begun = time.monotonic_ns()
     common = public = consumer = connection = config = binding = installation = None
+    service_profiles = service_admission = None
     watched = {}
     auxiliary_jobs = {}
     auxiliary_requests = {}
@@ -646,6 +649,8 @@ def main(argv=None):
         return raw
 
     def unchanged():
+        if service_admission is not None:
+            service_profiles.recheck(service_admission)
         require(common.source_identity(runtime, args.expected_runtime_source) == report["sources"]["runtime"]
                 and common.source_identity(source, args.expected_hepta_source) == report["sources"]["hepta"],
                 "frozen source identity changed")
@@ -674,6 +679,8 @@ def main(argv=None):
     def open_connection():
         nonlocal connection, session_number
         require(connection is None, "one owned MCP must close before its successor starts")
+        if service_admission is not None:
+            service_profiles.recheck(service_admission)
         session_number += 1
         try:
             connection = Wire(command, output, session_number, environment, source)
@@ -929,6 +936,8 @@ def main(argv=None):
         public = load_runtime(runtime, "hia_installed_public_jobs_integration.py")
         consumer = load_runtime(runtime, "hia_current_native_acceptance.py")
         mode8 = load_runtime(runtime, "hia_current_native_installation.py")
+        if args.service_profile != "original-14":
+            service_profiles = load_runtime(runtime, "hia_current_native_service_profile.py")
         require(Path(__file__).absolute() == runtime / "tests/hia_current_native_lifecycle.py"
                 and Path(__file__).read_bytes() == subprocess.check_output(["git", "--no-replace-objects",
                     "-C", str(runtime), "show", args.expected_runtime_source + ":tests/hia_current_native_lifecycle.py"]),
@@ -969,6 +978,15 @@ def main(argv=None):
         catalog = capture(source / "docs/HIA_AGENT_NATIVE_TOOL_CATALOG.json", 1 << 20)
         original_config_path, original_config, manifest_path, binding = public.installed_binding(installation, base, catalog)
         require(binding == parent["installed_binding"], "the real nineteen-role installation changed")
+        if service_profiles is not None:
+            service_admission = service_profiles.admit(profile=args.service_profile, selected=selected,
+                source=source, manifest=manifest_path, binding=binding)
+            require(service_admission == parent.get("native_service_selection"),
+                    "lifecycle did not select the parent's complete versioned service")
+            report["native_service_selection"] = service_admission
+        else:
+            require(parent.get("native_service_selection") is None,
+                    "original lifecycle cannot consume a versioned-service parent")
         controller = Path(binding["controller_directory"])
         for name in binding["roles"]:
             capture(controller / name, public.ROLE_LIMITS.get(name, 1 << 20))
@@ -1004,7 +1022,8 @@ def main(argv=None):
         environment = {key: value for key, value in common.clean_environment().items()
                        if not key.startswith(("HIA_LOCAL_MCP_", "HEPTA_RUNTIME_WORKER_", "HEPTA_EFFECT_OWNER_"))}
         environment["PYTHONDONTWRITEBYTECODE"] = "1"
-        service = depot / "hia-mcp-service"
+        service = depot / ("hia-mcp-service" if service_admission is None
+                           else service_admission["selected_executable"])
         command = [service, config_path, digest(config_path.read_bytes()), manifest_path,
                    binding["controller_manifest_sha256"]]
         report["original_producer_sources"] = {}
@@ -1055,10 +1074,14 @@ def main(argv=None):
         report["private_input_directory"] = str(input_directory)
         open_connection()
         listed = connection.request("tools/list", {})
-        require({row["name"] for row in listed.get("tools", [])}
-                == {row["name"] for row in strict_json(catalog)["tools"]}
-                   | {"request_history", "request_archive", "usage_stats"}
-                and not listed.get("nextCursor"), "this lifecycle profile requires the unchanged fourteen public routes")
+        if service_admission is None:
+            require({row["name"] for row in listed.get("tools", [])}
+                    == {row["name"] for row in strict_json(catalog)["tools"]}
+                       | {"request_history", "request_archive", "usage_stats"}
+                    and not listed.get("nextCursor"), "this lifecycle profile requires the unchanged fourteen public routes")
+        else:
+            require(not listed.get("nextCursor"), "versioned service catalog must be complete")
+            service_profiles.validate_listing(listed.get("tools"), service_admission)
         completed_client = ToolClient(completed_call, catalog_path=source / "docs/HIA_AGENT_NATIVE_TOOL_CATALOG.json",
                                       journal=record_call)
         session = Session(completed_client, prefix="native-lifecycle-" + nonce)

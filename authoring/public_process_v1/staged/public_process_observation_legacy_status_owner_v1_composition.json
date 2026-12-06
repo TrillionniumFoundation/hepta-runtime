@@ -1,0 +1,882 @@
+{
+  "action_magic_changes": [
+    [
+      "f0",
+      "b23",
+      [
+        {
+          "name": "v172",
+          "type": "u64"
+        }
+      ],
+      3544404663855498568,
+      3544385963869096528
+    ],
+    [
+      "f3",
+      "b2",
+      [
+        {
+          "name": "v36",
+          "type": "u64"
+        }
+      ],
+      3544404663855498568,
+      3544385963869096528
+    ]
+  ],
+  "additional_inverse_imports": {
+    "authoring/public_process_v1/staged/public_process_observation_legacy_wire_v1.hepta": {
+      "f35": {
+        "ast_sha256": "b495a000bf6d1e7fd1011cb18d73ad9a06af8f26ca3ad379459929eba7f2ea9b",
+        "destination": "f18"
+      }
+    },
+    "native/public_read_transport_result.hepta": {
+      "f13": {
+        "ast_sha256": "04bdba80aca3a29bbf58f4a2bd6972ad6c2ca4ee62573784b6967125b9647f2b",
+        "destination": "f15"
+      },
+      "f14": {
+        "ast_sha256": "6be7bf777676a2d0c22b20f847f406cd361b13aa64c22c2315b611d2d2dc88a5",
+        "destination": "f16"
+      },
+      "f29": {
+        "ast_sha256": "e142ec59f900da4c0e743552d94028271db0b2acf9b9ea5d3a84351e5184bef8",
+        "destination": "f17"
+      }
+    }
+  },
+  "aliases": {
+    "acquired": "f12",
+    "acquisition_error": "f13",
+    "admit_growth": "f43",
+    "after_acquire": "f11",
+    "after_capability": "f8",
+    "after_clock": "f15",
+    "after_errno": "f20",
+    "after_filter": "f14",
+    "after_lifecycle": "f19",
+    "after_parser": "f18",
+    "after_schedule": "f9",
+    "after_snapshot": "f16",
+    "after_terminal": "f17",
+    "child": "f37",
+    "delivery_again": "f44",
+    "entry": "f0",
+    "error": "f26",
+    "error_size": "f35",
+    "get": "f46",
+    "initialize": "f5",
+    "input_operation_size": "f4",
+    "input_wait": "f3",
+    "load": "f45",
+    "lossy_copy": "f49",
+    "lossy_size": "f48",
+    "pending_grow": "f42",
+    "prepare": "f21",
+    "prepare_filter": "f24",
+    "prepare_projection": "f23",
+    "prepare_schedule": "f22",
+    "put": "f47",
+    "region": "f38",
+    "region_capacity": "f39",
+    "remote_facts": "f10",
+    "request_grow": "f41",
+    "reserve": "f40",
+    "result": "f27",
+    "resume": "f6",
+    "selected_frame": "f7",
+    "stash": "f25",
+    "template_header": "f2",
+    "transport_field_begin": "f32",
+    "transport_field_size": "f33",
+    "transport_params": "f29",
+    "transport_plan": "f28",
+    "transport_profile": "f31",
+    "transport_record": "f30",
+    "transport_same": "f34",
+    "utf8": "f51",
+    "valid_input": "f1",
+    "write_error": "f36"
+  },
+  "author": {
+    "bytes": 9971,
+    "sha256": "9ed26313a6389adc1512adfc42852e9c31a1a4e9d1cfd93719a1c1e3b7ce3747"
+  },
+  "blocks": 986,
+  "functions": 52,
+  "generated_error_literals": {
+    "bytes": 4796,
+    "sha256": "c27727f5ecf64012079177ac58f6ee666e4b4294b5db3291a0766ab4910ba6ca"
+  },
+  "helper_sources": {
+    "observation_legacy_status_helpers.pseudo": {
+      "bytes": 13453,
+      "sha256": "432b831086975dd195512673b870d1b7cbd2063d803050ebaa1952a66dbfdc9d"
+    },
+    "observation_legacy_status_helpers_native.c": {
+      "bytes": 21313,
+      "sha256": "dba505ecbf9a747c8d26c66b6b381f9f4d4c8be18bf4906d9501ee3911ead61e"
+    },
+    "observation_legacy_status_helpers_native_bridge.h": {
+      "bytes": 3622,
+      "sha256": "29701b4b84e16e9fd3a6a80d42aa082491d3b69e518f629603c99ad0572cf51c"
+    }
+  },
+  "import_aliases": {
+    "admit_growth": "f9",
+    "child": "f3",
+    "delivery_again": "f10",
+    "get": "f13",
+    "load": "f12",
+    "lossy_copy": "f16",
+    "lossy_size": "f15",
+    "pending_grow": "f8",
+    "put": "f14",
+    "region": "f4",
+    "region_capacity": "f5",
+    "request_grow": "f7",
+    "reserve": "f6",
+    "utf8": "f18"
+  },
+  "imports_inverse_ast_exact": {
+    "f10": {
+      "ast_sha256": "3bdaf0dd2367b3ffe93097fb1b651b6d53bc887db32073e06443c8e9c8d450a1",
+      "destination": "f44"
+    },
+    "f12": {
+      "ast_sha256": "538773c32d90faaa2800f95256251baba49d2d420e4e40424bc74a3961287e04",
+      "destination": "f45"
+    },
+    "f13": {
+      "ast_sha256": "86464574a32c1cef5d62627143b2d0585aba8a58d6a02de7f9ad562aca6f7bf7",
+      "destination": "f46"
+    },
+    "f14": {
+      "ast_sha256": "b058bf540253092104979eabb12f051ae824375d3fe5dd38b14d9cd5980d1343",
+      "destination": "f47"
+    },
+    "f15": {
+      "ast_sha256": "82e19c1395be4a7a67b008aab71a456ff248390cae7131c66ff8a01275a862a6",
+      "destination": "f48"
+    },
+    "f16": {
+      "ast_sha256": "d851c93afdba0dda25717b77e0639add64ee89570a33ced36bc0d4080e706418",
+      "destination": "f49"
+    },
+    "f17": {
+      "ast_sha256": "7100511e4fc76857e798c7db36c6d2e0da81fe8f00f32b65eda86a695d2ab75e",
+      "destination": "f50"
+    },
+    "f18": {
+      "ast_sha256": "b7e76b1e4103cd31780794bfcc51703498d241815f115acc3b92bdeb6ce19ad8",
+      "destination": "f51"
+    },
+    "f3": {
+      "ast_sha256": "e1771db5992f22311f030a37c28a665b80be954e5e99764b8e37e5e986cadde9",
+      "destination": "f37"
+    },
+    "f4": {
+      "ast_sha256": "d62c110374c443501867973162aa766f6184cad51e8ded8e21be39e8836c3c7f",
+      "destination": "f38"
+    },
+    "f5": {
+      "ast_sha256": "9512e46ab492c832fad4a88120fe05cbcdea7b51264c00e95835fbb1cd0afd85",
+      "destination": "f39"
+    },
+    "f6": {
+      "ast_sha256": "38b6e680dcbe405f07078ec1a34c0011f8b4e71f64a5090e290f20c6c5b3ee73",
+      "destination": "f40"
+    },
+    "f7": {
+      "ast_sha256": "a3a1c630bc7d31f9683dc120cd75b5e4bafabd108ecc2b9560d44113e97dff63",
+      "destination": "f41"
+    },
+    "f8": {
+      "ast_sha256": "bbbf8f6862e8206913260e3ff042050d10d3161e6f8f11cffb3a0868752ee0a6",
+      "destination": "f42"
+    },
+    "f9": {
+      "ast_sha256": "c1328f79e07150ebd30afb2958264f1a5a4703677a82be21d85d2308674a2229",
+      "destination": "f43"
+    }
+  },
+  "loaded_compiler_sources": {
+    "hepta/__init__.py": {
+      "bytes": 93,
+      "sha256": "43cd8172431b605cf0dde08fded7f88fce808aab7018b2b0158334c114ff7fec"
+    },
+    "hepta/artifact_publication.py": {
+      "bytes": 6749,
+      "sha256": "8ea8207f42ff0958bc04df990ad84b4dcd1b1c566a1c8ab83b1fe3f47396a1ae"
+    },
+    "hepta/hia_agent_assembly.py": {
+      "bytes": 20612,
+      "sha256": "507f6f2e8f79167bf2cf38254d75753d2e700db34519623620f830afe58ea2ab"
+    },
+    "hepta/hia_capability_flow.py": {
+      "bytes": 3359,
+      "sha256": "5c6d46a9a0134208de153ea769b64f126ea734d5ebb0f59becdbf6925fcf3c00"
+    },
+    "hepta/hia_capability_renaming_native.py": {
+      "bytes": 6037,
+      "sha256": "402fa5e46097e5853750b3f0ff1c044dbbe1d9c1d04ac37fce9c66cb2d809fc8"
+    },
+    "hepta/hia_core_admission_native.py": {
+      "bytes": 5716,
+      "sha256": "44d6baf2dfd4d1b8b0e82a35928680dd68ae75b1f5e5c79b3e295789eca0e6dd"
+    },
+    "hepta/hia_core_diagnostic_protocol.py": {
+      "bytes": 929,
+      "sha256": "7ce318ef23bf9fc8465a4ac655816ab0542cb84b363d8b9bdd94a6fc5b20236a"
+    },
+    "hepta/hia_default_native.py": {
+      "bytes": 24442,
+      "sha256": "1fcff8c78eb757c19c7c10d55a903954787cb281d1609533b2f0c41a0694ac4a"
+    },
+    "hepta/hia_default_native_pin.py": {
+      "bytes": 97,
+      "sha256": "5cc6c54f6f380372159bc19c605c86313ac308a3bb0929dd77484c4f1e6c2448"
+    },
+    "hepta/hia_function_shape_native.py": {
+      "bytes": 4167,
+      "sha256": "f018f8f832bc186f7e6dc1732497ee8833a4c631a6e2cdef2fe7361e949a2348"
+    },
+    "hepta/hia_instruction_policy_native.py": {
+      "bytes": 3450,
+      "sha256": "93ab8b0dc9531d3079ad270ad1f0a53acfdee1f2cdc4d451bf42a4ba59567139"
+    },
+    "hepta/hia_json_canonical_native.py": {
+      "bytes": 3762,
+      "sha256": "925fd1caf5def2e665c85fa1649fef898bff893419fd3c0e2476bc9f4eed140d"
+    },
+    "hepta/hia_json_decode.py": {
+      "bytes": 2717,
+      "sha256": "2377d06f3baf95e5b019e5e579d308bb49f8fa92ed37c262fcff39ec4a523460"
+    },
+    "hepta/hia_json_decode_native.py": {
+      "bytes": 6957,
+      "sha256": "10ee2b3dea27020aac4b97d3569bd74992486bd73ef43138fd82487d5062ae94"
+    },
+    "hepta/hia_json_preflight.py": {
+      "bytes": 10722,
+      "sha256": "44f40592d633707fa217089978e21dde6d3c535bda44982c432d1439a656db2a"
+    },
+    "hepta/hia_json_preflight_native.py": {
+      "bytes": 15185,
+      "sha256": "32934d14925ef84c68d883cd0dcb72c866f7f3f14a2ec0de1c45185f67dd8959"
+    },
+    "hepta/hia_loaded_source.py": {
+      "bytes": 9828,
+      "sha256": "f50c160e9d181b40b48902cbd5d15f078f20ea91096d3dd07599524f135e2f5a"
+    },
+    "hepta/hia_machine_x64.py": {
+      "bytes": 21514,
+      "sha256": "5e6a53a9e4d7abe04e5e81a6160930f8cfed56261fbdd1172d2cb120228d56f6"
+    },
+    "hepta/hia_native_admission_io.py": {
+      "bytes": 14675,
+      "sha256": "749db0a1c56d87b4ee5f89ad437412b3d87e0c5beef331d26d17be6bcd1d9403"
+    },
+    "hepta/hia_native_helpers.py": {
+      "bytes": 35618,
+      "sha256": "747c63098d9989971e40d737d7c1ffd96caa60b6095d8dc0d1015dcbe08cfb37"
+    },
+    "hepta/hia_opcodes.py": {
+      "bytes": 23584,
+      "sha256": "b9ea614bfce6b66a9d108550114bc8845b4260490ddb756d3d419463075e44eb"
+    },
+    "hepta/hia_program.py": {
+      "bytes": 49527,
+      "sha256": "fe6c9ce9e3a7161f4889d6dec5e8562b1dbca5d6c74b6255480dcb02b8453127"
+    },
+    "hepta/hia_program_shape_native.py": {
+      "bytes": 2897,
+      "sha256": "ff7cfd459bf122ea0a41e87139a8aa8d66631bf6d080196522b12cb34d8681f7"
+    },
+    "hepta/hia_program_tools.py": {
+      "bytes": 23942,
+      "sha256": "b75c28f97c8a38a309ebcdd0f75ee38034981e2e320f5036671a81c6b75ca6f2"
+    },
+    "hepta/hia_schema.py": {
+      "bytes": 6731,
+      "sha256": "ffdc1cdaf89b9e14c7a4f82450f761e59b61b66cd0506f3d21f605b98a5e5d4f"
+    },
+    "hepta/hia_sha256_native.py": {
+      "bytes": 2689,
+      "sha256": "bf3d473c834e4e464006f0f9be0024e60f80b4785b52f130e70acaa256096132"
+    },
+    "tools/generate_hia_selfhost.py": {
+      "bytes": 91105,
+      "sha256": "87c9da8680311da05243e62e4652d006f6cbd89d862cf5b5319f0f5b4aff64d1"
+    },
+    "tools/hia_selfhost_chain_elf.py": {
+      "bytes": 6811,
+      "sha256": "e160e809606bfd14719ee2f5d1af1528ad79213a5e6a9385d7052e9afa76fd12"
+    },
+    "tools/hia_selfhost_cli.py": {
+      "bytes": 4124,
+      "sha256": "bad278f878746841f284a290bcaef473b309b4eb13ef126f81e7de0c88c6d02f"
+    },
+    "tools/hia_selfhost_effects.py": {
+      "bytes": 14117,
+      "sha256": "f4b0724bc8aa756e5a2e640bc25e7fd25bd8541512835cef6e161df519bf0a6d"
+    },
+    "tools/hia_selfhost_exports.py": {
+      "bytes": 6990,
+      "sha256": "622725acf94888ff09ed443d82bff3564d87d8b7f31f6ea08256591ad10cd417"
+    },
+    "tools/hia_selfhost_keywords.py": {
+      "bytes": 14062,
+      "sha256": "bdf6d9f8747ff0ae037e6b28b59dee38dbab91fedf30c443e2d09ea88f468bd7"
+    },
+    "tools/hia_selfhost_limits.py": {
+      "bytes": 1931,
+      "sha256": "d747df8aaf56ddcea8d51521022d3000762ffc1a6a23f82cd98f67de90bdeea5"
+    },
+    "tools/hia_selfhost_multi_results.py": {
+      "bytes": 29274,
+      "sha256": "ef27e87349fe6ddbabf01d145b8b531835f60a460c6b8c830d64c41597005a58"
+    },
+    "tools/hia_selfhost_names.py": {
+      "bytes": 45871,
+      "sha256": "ecd9454125335db64c1f2cd1f17eccc86f4bd622871a9bdf079ddd00e8fbc0c7"
+    },
+    "tools/hia_selfhost_owned_elf.py": {
+      "bytes": 7754,
+      "sha256": "0288debad9f8eed9d79f453548491ace7dbc829d21fab31d54f2a8f0dcfc3dc8"
+    },
+    "tools/hia_selfhost_returned_loans.py": {
+      "bytes": 11523,
+      "sha256": "c32f52286aa1c30baee9904afd7e7bff885363f64259fbe4dbd87d32928c5acf"
+    },
+    "tools/hia_selfhost_signed.py": {
+      "bytes": 3642,
+      "sha256": "eb3140aed200e975f613b68b9e4d386dd3a8343596439dfa747646e93c40b555"
+    },
+    "tools/hia_selfhost_traps.py": {
+      "bytes": 10231,
+      "sha256": "9f13ce716c8a7018f53e0586a568b322384be83c8199175af597692723ee67c0"
+    },
+    "tools/hia_selfhost_word_memory.py": {
+      "bytes": 1992,
+      "sha256": "7c4b94f8716ccd3767add0a3061aa044219db5ff5b4843bc061defd5d839a2ac"
+    }
+  },
+  "local_children": {
+    "0": "actual-installed-cell-and-initial-env-selections",
+    "1": "original-installed-or-env-helper-acquisition",
+    "2": "original-observation-schedule",
+    "3": "original-monotonic-clock",
+    "4": "original-direct-legacy-status-operation",
+    "5": "original-terminal-projection",
+    "6": "original-Value-parser",
+    "7": "original-lifecycle-projection",
+    "8": "original-five-second-helper",
+    "9": "original-Value-error",
+    "10": "original-one-hundred-millisecond-sleep",
+    "11": "original-errno-Display"
+  },
+  "native_executed": false,
+  "operations": 4304,
+  "original_helper_timeout_seconds": 5,
+  "original_preacquisition_order": [
+    "witness",
+    "terminal",
+    "lifecycle"
+  ],
+  "original_read_author": {
+    "bytes": 16677,
+    "sha256": "ced1e56a119f2143230d18db14096fbc9e3c2fcbaac6a564ef0302d1e9555c91"
+  },
+  "original_sleep_milliseconds": 100,
+  "original_status_author": {
+    "bytes": 12408,
+    "sha256": "f1b6779d60063d88e428fd50a80d04b844d17cd69f8fd07e36f0057f10d1ef3c"
+  },
+  "private_input": "PJLSQ001",
+  "private_key_must_equal_record": true,
+  "projection": {
+    "bytes": 15409,
+    "sha256": "0ba8f93a55dd980d76d00164e674f8d463ff7c7a50a0faa0da120bcb259f2e31"
+  },
+  "pseudo": {
+    "bytes": 27404,
+    "sha256": "252d485aab8e45e6ffb8ebb18435798f4a1fbc0c575a0471859a83e80f9feedb"
+  },
+  "public_input": "PJOOQ001",
+  "public_route_qualified": false,
+  "public_wait_seconds": 0,
+  "routes": [
+    4,
+    5
+  ],
+  "runtime_references": {
+    "authoring/public_process_v1/author_observation_direct_command.py": {
+      "bytes": 3468,
+      "sha256": "877e4c1b0dfb04a016762352356063cf8b41de571b6e47fd0656341815b67f29"
+    },
+    "authoring/public_process_v1/author_observation_legacy_wire.py": {
+      "bytes": 5508,
+      "sha256": "6b2e546eab1750fc51bdda422d6cdc0c45a18665e8bf29f27d1abeaf094afb6c"
+    },
+    "authoring/public_process_v1/author_observation_lifecycle.py": {
+      "bytes": 7817,
+      "sha256": "b0c82029fb5265129d86833045743aaebea7c408ae4480c2233b01240d917c57"
+    },
+    "authoring/public_process_v1/author_observation_schedule.py": {
+      "bytes": 5042,
+      "sha256": "f17677900134d9b0f1d26ab5bf0f3768efd901a77306e49f856974ff531dade9"
+    },
+    "authoring/public_process_v1/author_observation_terminal.py": {
+      "bytes": 7323,
+      "sha256": "760944a87de206ed6c8722d2b1601eab47a2f23fca216a2edd27e8433dd19cf2"
+    },
+    "authoring/public_process_v1/observation_direct_command.pseudo": {
+      "bytes": 3092,
+      "sha256": "79cc4ca20783ff163cad320b42b08a70f945c00e46f76a66712c4ff22134412d"
+    },
+    "authoring/public_process_v1/observation_legacy_wire.pseudo": {
+      "bytes": 5005,
+      "sha256": "4692b6f8486ce6aa870a1bd4133fe08c1127a6a4f1a9d8f01ea1b693e5f890b8"
+    },
+    "authoring/public_process_v1/observation_lifecycle.pseudo": {
+      "bytes": 11246,
+      "sha256": "3da91d840149cc73becf5a9620ba6acd4bc5722ec1cb644b4d4c3eb794f825eb"
+    },
+    "authoring/public_process_v1/observation_schedule.pseudo": {
+      "bytes": 9001,
+      "sha256": "85d1063f31a741633f04d779defa18b70fb8accfae1b0d6e4c0c5a7d96aee078"
+    },
+    "authoring/public_process_v1/observation_terminal.pseudo": {
+      "bytes": 14755,
+      "sha256": "464e28dcd812760b9fbff44c1458c38fdaa7d53e1851b28cb470cd9733649b93"
+    },
+    "authoring/public_process_v1/staged/public_process_observation_binding_v1.hepta": {
+      "bytes": 94849,
+      "sha256": "210cce5d05f43b9b5b29264ab808b46ef16f902f21e4668e54c0cfcd9ec2c485"
+    },
+    "authoring/public_process_v1/staged/public_process_observation_direct_command_v1.hepta": {
+      "bytes": 43088,
+      "sha256": "cdc44bea3db6d0b1bea68c9af6456f3df0e66706e5d4e27207142a10b534c978"
+    },
+    "authoring/public_process_v1/staged/public_process_observation_direct_command_v1_composition.json": {
+      "bytes": 2586,
+      "sha256": "feb8ca4f097edfc3c6d3d8481a8b3a8c01613b78c8f8d4696736609836d59cf9"
+    },
+    "authoring/public_process_v1/staged/public_process_observation_legacy_wire_v1.hepta": {
+      "bytes": 152349,
+      "sha256": "cf1bf489ee05dcffedd24cfd141dedef0fae87443c2c1d81f527661c74197b80"
+    },
+    "authoring/public_process_v1/staged/public_process_observation_legacy_wire_v1_composition.json": {
+      "bytes": 3517,
+      "sha256": "de78652361b7c17d015572e7952ca7ffc9a8be163fb651c13619a8b8583ac2fd"
+    },
+    "authoring/public_process_v1/staged/public_process_observation_lifecycle_v1.hepta": {
+      "bytes": 266045,
+      "sha256": "9414b71bb5e0dbf371867add324a4ab4595416b3243e7829c16be6c07dd8af86"
+    },
+    "authoring/public_process_v1/staged/public_process_observation_lifecycle_v1_composition.json": {
+      "bytes": 6291,
+      "sha256": "32497ae06026b21ec9903b48b9111c95e1c9540697dd71a567cd169774ef557b"
+    },
+    "authoring/public_process_v1/staged/public_process_observation_params_v1.hepta": {
+      "bytes": 306013,
+      "sha256": "0897d404a4085dde52020f72d333fd6c771aae3ac55c22559e486c9d18a31a77"
+    },
+    "authoring/public_process_v1/staged/public_process_observation_schedule_v1.hepta": {
+      "bytes": 97202,
+      "sha256": "47168d6cb741f60990e925074cdbdeb3115786d8fdd60cb68c20b6d7b744831e"
+    },
+    "authoring/public_process_v1/staged/public_process_observation_schedule_v1_composition.json": {
+      "bytes": 3779,
+      "sha256": "dda3e5a4b35559ac37a6510707311afb88b59bd2ff4605089593dbb2008a6b3e"
+    },
+    "authoring/public_process_v1/staged/public_process_observation_terminal_v1.hepta": {
+      "bytes": 232478,
+      "sha256": "c8a88888aa69cb798197bcdfbde3677aa1843c511a701c21726562f477f5be93"
+    },
+    "authoring/public_process_v1/staged/public_process_observation_terminal_v1_composition.json": {
+      "bytes": 4262,
+      "sha256": "6ac23cd59fcc66e4cbd251cdd4f951a35719b463e3c4f3ae870cc674031841c0"
+    },
+    "authoring/public_publication_v1/source_support.py": {
+      "bytes": 10613,
+      "sha256": "2587e4a96e56ca33fb92c719fbb11a9a294e3f10c69dea24c679615fb66deda8"
+    },
+    "authoring/public_read/result.pseudo": {
+      "bytes": 13803,
+      "sha256": "e24309c33481fe39d48b826f21eee7efb9e94e3fe5c53e11abe030c16ab24bc6"
+    },
+    "native/extract_body_adapter.hepta": {
+      "bytes": 58780,
+      "sha256": "eaf02170ba525dcae0be7d6fb6735b8ec78513c8fbf1ff66e9eeca7a016a0964"
+    },
+    "native/extract_body_adapter_composition.json": {
+      "bytes": 1647,
+      "sha256": "15863e3f24fc01e24071484fc8fff428a622815a1d582768cc5c6c657225a64b"
+    },
+    "native/public_process_original_errno_v1.hepta": {
+      "bytes": 252231,
+      "sha256": "47932421785118ce245079ae00572a8ef4fa393666774a0268cb31bf93462daa"
+    },
+    "native/public_process_record_v1.hepta": {
+      "bytes": 141569,
+      "sha256": "f0b36c318b3c553f0bd582372d079e7cf901ccd2234b5b43dbb50eaeb8e9dae2"
+    },
+    "native/public_read_transport_result.hepta": {
+      "bytes": 344952,
+      "sha256": "32f122de6260800de48710d3e25951ce5f92a6b868a5e2723b6d89614ba9f69f"
+    },
+    "native/public_read_transport_result_composition.json": {
+      "bytes": 3559,
+      "sha256": "2cd4653324610659d8334a532d6dc0a397075703834160f724a804b2fa66468c"
+    },
+    "native/serde_error.hepta": {
+      "bytes": 225712,
+      "sha256": "14eea1ebc4bd12cb10e961d61bea58dded9befb15a3c67191fe6301577bc00e9"
+    },
+    "native/serde_json_span.hepta": {
+      "bytes": 418147,
+      "sha256": "eb7bf96e7944d8d69fa0ee441ecbf3fc2a79daaa233a3f9706f0fc324eb39f7d"
+    },
+    "src/mcp/hia_controller_release.rs": {
+      "bytes": 16050,
+      "sha256": "4cdd185f8903e6a3cd7262c41fdf77d079b2fcdd88ece9fdb65bdb590bb15df0"
+    },
+    "src/mcp/hia_helper_process.rs": {
+      "bytes": 14962,
+      "sha256": "cb062f12a9f21abbcef52457db6a287023ee2e9cc9dff8f7d0a62bc07b84dba2"
+    },
+    "src/mcp/hia_request_prepare.rs": {
+      "bytes": 36437,
+      "sha256": "337dfe9c3fabef24d1a58e8251efedc2407e431645aa05e13a4f2893bab7faa2"
+    },
+    "src/mcp/hia_wire_candidate.rs": {
+      "bytes": 20874,
+      "sha256": "48afacfd78ce2c8b42cb76e49e3c9329a69db6bfd34277e755e2f3a212d86d63"
+    },
+    "src/mcp/runtime/jobs.rs": {
+      "bytes": 264389,
+      "sha256": "821a8be6322d641021955f6bf12511c53f7c3a9bd2941012a9e3dd36a5a43204"
+    },
+    "src/mcp/runtime/native_jobs.rs": {
+      "bytes": 13232,
+      "sha256": "7694bc766af2bdc6f6827ea497e566eafa0c397a8638a4588f0fbd72c1794e56"
+    },
+    "src/mcp/runtime/ssh.rs": {
+      "bytes": 24240,
+      "sha256": "4967d444813acebf1b716713528df63a55e34907041662dfd13e7743b7cea063"
+    },
+    "src/mcp/runtime/ssh_direct.rs": {
+      "bytes": 19289,
+      "sha256": "3f37ddf55a1b0d643639b630817c1fdba16d1c68dc65d2822a77f09ab1ab93f3"
+    }
+  },
+  "rust_1_95_sources": {
+    "io/error.rs": {
+      "bytes": 39640,
+      "sha256": "2b819a8de1ded4b90133bb8d72e3187b849513fad324ed800e32d1eb831b3c82"
+    },
+    "sys/pal/unix/time.rs": {
+      "bytes": 8107,
+      "sha256": "4f48c25a49fedfba0ac1c33bbe10374c7e31ea0282cb98ef1cc2b9ae52cc345d"
+    },
+    "sys/time/unix.rs": {
+      "bytes": 4999,
+      "sha256": "2250ca181d117737d32734c50156a7a9e74852251a17bf70b2a002b8d6fbac43"
+    },
+    "time.rs": {
+      "bytes": 34441,
+      "sha256": "28a33c12597bbbb33342681696734d83d1a8045c0b6f8d70e7bfb468161eae62"
+    }
+  },
+  "rust_executed": false,
+  "schema": "hepta.runtime.legacy-status-owner-author.v1",
+  "source": {
+    "bytes": 267358,
+    "sha256": "3b08a703752821d3f9088d33ff4e0e90c2d3170c53be9e1e101db1ae412111b1"
+  },
+  "source_import": {
+    "bytes": 70879,
+    "sha256": "66c1f1d7e73f0b27aad8ef7369aba934c0b03f3449635a67a5b46e146b6fcfcb"
+  },
+  "whole_owner_inverse": {
+    "behavior_qualification_claimed": false,
+    "changes": [
+      {
+        "count": 1,
+        "new": "# Direct legacy status keeps the original scheduler/terminal/lifecycle leaves.\n# Public PJOOQ001 fixes wait=0; private PJLSQ001 binds the same record key.",
+        "old": "# Installed native status: the existing scheduler, terminal and lifecycle leaves\n# keep their policies. This owner retains their original ordering and clock."
+      },
+      {
+        "count": 1,
+        "new": "        if initialize(s,w)==False:\n            return INVALID\n",
+        "old": "        put(w,80,load(s,8))\n        put(w,88,load(s,16))\n        op=48+load(s,16)\n        put(w,96,op)\n        put(w,104,load(s,24))\n        put(w,112,load(s,op+16))\n        put(w,120,load(s,op+24))\n        put(w,128,load(s,op+32))\n        payload=op+64+load(s,op+16)+load(s,op+24)\n        put(w,136,payload)\n        put(w,144,payload+80+load(s,payload+40))\n        put(w,152,load(s,payload+48))\n"
+      },
+      {
+        "count": 1,
+        "new": "get(w,80)!=input_wait(s)",
+        "old": "get(w,80)!=load(s,8) or get(w,88)!=load(s,16)"
+      },
+      {
+        "count": 1,
+        "new": "get(w,104)!=input_operation_size(s)",
+        "old": "get(w,104)!=load(s,24)"
+      },
+      {
+        "count": 1,
+        "new": "def valid_input(s:readbuf) -> bool:\n    if length(s)<104:\n        return False\n    if load(s,0)==PUBLIC_REQUEST:\n        return template_header(s,0)\n    if load(s,0)!=REQUEST or load(s,32)!=0 or load(s,40)!=0:\n        return False\n    key=load(s,16)\n    if key>length(s)-48 or load(s,24)!=length(s)-48-key:\n        return False\n    return template_header(s,48+key)\n\ndef template_header(s:readbuf,at:u64) -> bool:\n    if length(s)-at<104 or load(s,at)!=PUBLIC_REQUEST or load(s,at+8)!=2 or load(s,at+16)!=0:\n        return False\n    return load(s,at+24)==length(s)-at-40 and load(s,at+32)==0\n\ndef input_wait(s:readbuf) -> u64:\n    return choose(load(s,0)==PUBLIC_REQUEST,0,load(s,8))\n\ndef input_operation_size(s:readbuf) -> u64:\n    return choose(load(s,0)==PUBLIC_REQUEST,length(s),load(s,24))\n\ndef initialize(s:readbuf,w:mutbuf) -> bool:\n    op=0\n    if load(s,0)!=PUBLIC_REQUEST:\n        op=48+load(s,16)\n    put(w,80,input_wait(s))\n    put(w,96,op)\n    put(w,104,length(s)-op)\n    if transport_plan(s,w,op)==0:\n        return False\n    record=get(w,2232)\n    key=record+load(s,record+288)\n    key_size=load(s,record+296)\n    if load(s,0)!=PUBLIC_REQUEST:\n        if transport_same(s,48,load(s,16),key,key_size)==0:\n            return False\n    put(w,88,key_size)\n    put(w,224,key)\n    put(w,144,transport_field_begin(s,w,3))\n    put(w,152,transport_field_size(s,w,3))\n    put(w,216,get(w,2128))\n    return True\n\n",
+        "old": "def valid_input(s:readbuf) -> bool:\n    if length(s)<48 or load(s,0)!=REQUEST or load(s,32)!=0 or load(s,40)!=0:\n        return False\n    key=load(s,16)\n    op=load(s,24)\n    if key>length(s)-48 or op!=length(s)-48-key or op<176:\n        return False\n    at=48+key\n    if load(s,at)!=OP_REQUEST or load(s,at+8)!=2:\n        return False\n    target=load(s,at+16)\n    profile=load(s,at+24)\n    payload=load(s,at+32)\n    if target>op-64 or profile<32 or profile>op-64-target or payload<80 or payload!=op-64-target-profile:\n        return False\n    if load(s,at+40)!=0 or load(s,at+48)!=0 or load(s,at+56)!=0:\n        return False\n    if load(s,at+64+target)!=PROFILE:\n        return False\n    pos=at+64+target+profile\n    if load(s,pos)!=PAYLOAD or load(s,pos+8)!=1 or payload>65536:\n        return False\n    total=0\n    i=40\n    while i<=64:\n        n=load(s,pos+i)\n        if n==0 or n>payload-80-total:\n            return False\n        total=total+n\n        i=i+8\n    if total!=payload-80:\n        return False\n    i=pos+80\n    while i<length(s):\n        if byte(s,i)==0:\n            return False\n        i=i+1\n    return True\n\n"
+      },
+      {
+        "count": 1,
+        "new": "def selected_frame(w:mutbuf,at:u64,role:u64,epoch:u64) -> bool:\n    if get(w,at)!=CAP_REPLY or get(w,at+8)!=1 or get(w,at+16)!=role or get(w,at+24)>1:\n        return False\n    source=get(w,at+32)\n    selected=get(w,at+24)\n    if source>2 or get(w,at+40)!=0 or get(w,at+48)!=MAXIMUM or get(w,at+56)!=0:\n        return False\n    if get(w,at+64)!=0 or get(w,at+72)!=0 or get(w,at+80)!=epoch or get(w,at+88)!=0:\n        return False\n    if get(w,at+96)!=1 or get(w,at+104)!=0 or get(w,at+112)!=0 or get(w,at+120)!=0:\n        return False\n    if role==4:\n        return source==1\n    if source==0:\n        return selected==0\n    return selected==1\n\ndef after_capability(s:readbuf,o:mutbuf,w:mutbuf,at:u64,code:u64,size:u64) -> u32:\n    if code!=704 or size!=704 or get(w,at)!=CAP_INFO:\n        return INVALID\n    epoch=get(w,at+8)\n    version=get(w,at+40)\n    if epoch==0:\n        i=16\n        while i<64:\n            if get(w,at+i)!=0:\n                return INVALID\n            i=i+8\n    else:\n        if get(w,at+16)!=STARTUP_STATE or version<1 or version>26:\n            return INVALID\n        flags=choose(version>=3,1,0)+choose(version>=5,2,0)+choose(version>=6,4,0)+choose(version==26,8,0)\n        count=11+choose(version>=2,1,0)+choose(version>=4,1,0)+choose(version>=25,1,0)+choose(version==26,5,0)\n        if get(w,at+24)!=flags or get(w,at+32)!=choose(version>=6,version,0) or get(w,at+48)!=count:\n            return INVALID\n    role=0\n    caps=choose(version>=5,32,0)\n    while role<5:\n        row=at+64+role*128\n        if selected_frame(w,row,role,epoch)==False:\n            return INVALID\n        if role==4 and get(w,row+24)!=choose(version>=4,1,0):\n            return INVALID\n        bit=choose(role==0,8,choose(role==1,4,choose(role==2,1,choose(role==3,2,16))))\n        caps=caps+get(w,row+24)*bit\n        role=role+1\n    put(w,160,epoch)\n    put(w,168,caps)\n    return prepare(s,o,w,2)\n\n",
+        "old": "def selected_frame(w:mutbuf,at:u64,epoch:u64) -> bool:\n    if get(w,at)!=CAP_REPLY or get(w,at+8)!=0 or get(w,at+16)>1 or get(w,at+24)!=0:\n        return False\n    if get(w,at+32)!=MAXIMUM or get(w,at+40)!=0 or get(w,at+48)!=0 or get(w,at+56)!=0:\n        return False\n    if get(w,at+64)!=0 or get(w,at+72)!=MAXIMUM or get(w,at+80)!=epoch:\n        return False\n    return get(w,at+88)==4 and get(w,at+96)==1 and get(w,at+104)==0\n\ndef after_capability(s:readbuf,o:mutbuf,w:mutbuf,at:u64,code:u64,size:u64) -> u32:\n    if code!=176 or size!=176 or get(w,at)!=CAP_INFO:\n        return INVALID\n    epoch=get(w,at+8)\n    if selected_frame(w,at+64,epoch)==False:\n        return INVALID\n    version=get(w,at+40)\n    if epoch==0:\n        i=16\n        while i<64:\n            if get(w,at+i)!=0:\n                return INVALID\n            i=i+8\n        if get(w,at+80)!=0:\n            return INVALID\n    else:\n        if get(w,at+16)!=STARTUP_STATE or version<1 or version>26:\n            return INVALID\n        flags=choose(version>=3,1,0)+choose(version>=5,2,0)+choose(version>=6,4,0)+choose(version==26,8,0)\n        count=11+choose(version>=2,1,0)+choose(version>=4,1,0)+choose(version>=25,1,0)+choose(version==26,5,0)\n        if get(w,at+24)!=flags or get(w,at+32)!=choose(version>=6,version,0) or get(w,at+48)!=count:\n            return INVALID\n        if get(w,at+80)!=choose(version>=4,1,0):\n            return INVALID\n    put(w,160,epoch)\n    put(w,168,get(w,at+80)*16+choose(version>=5,32,0))\n    return prepare(s,o,w,2)\n\n"
+      },
+      {
+        "count": 1,
+        "new": "def after_schedule(s:readbuf,o:mutbuf,w:mutbuf,phase:u64,at:u64,code:u64,size:u64) -> u32:\n    if code!=size or size<48 or get(w,at)!=SCHEDULE_REPLY or get(w,at+24)!=size-48 or get(w,at+40)!=0:\n        return INVALID\n    action=get(w,at+8)\n    value=get(w,at+16)\n    route=get(w,216)\n    if phase==2:\n        flags=get(w,at+32)\n        if action!=0 or size!=72 or flags>127:\n            return INVALID\n        if route==4:\n            if flags!=2 and flags!=3:\n                return INVALID\n        elif flags!=0 and ((flags&2)==0 or (flags&13)==0):\n            return INVALID\n        if (flags&32)!=0 and (flags&16)==0 or (flags&16)!=0 and (flags&4)==0 or (flags&64)!=0 and (flags&8)==0:\n            return INVALID\n        window=choose((flags&2)!=0,0,choose(get(w,80)>30,30,get(w,80)))\n        if value!=window or get(w,at+48)!=choose(route==4,20,window+10):\n            return INVALID\n        if get(w,at+56)!=choose(route==4,0,remote_facts(flags)) or get(w,at+64)!=(flags&28):\n            return INVALID\n        put(w,168,flags)\n        put(w,176,get(w,at+56))\n        put(w,184,window)\n        return prepare(s,o,w,3)\n    if get(w,at+32)!=0:\n        return INVALID\n    if action==5:\n        if size!=48 or value!=1:\n            return INVALID\n        return error(o,w,1,0,0)\n    if phase==6 or phase==9:\n        if action==2:\n            if value>30 or size!=48:\n                return INVALID\n            put(w,184,value)\n            return prepare(s,o,w,10)\n        if phase==9:\n            return INVALID\n    if action==1 and (phase==6 or phase==18):\n        stage=choose(phase==6,0,choose(route==4,1,2))\n        if value!=stage or size!=120 or get(w,at+48)!=POLL_REQUEST or get(w,at+56)!=stage:\n            return INVALID\n        if stash(w,4,at+48,72,464)==0:\n            return pending_grow(o,w)\n        put(w,232,0)\n        put(w,240,24)\n        put(w,456,choose(phase==6,9,19))\n        put(w,496,stage)\n        return prepare(s,o,w,7)\n    if phase!=18 and phase!=19:\n        return INVALID\n    if action==3:\n        if value!=0 or size==48:\n            return INVALID\n        return result(o,w,0,at+48,size-48)\n    if action!=4 or value!=100 or size!=48:\n        return INVALID\n    return prepare(s,o,w,20)\n\n",
+        "old": "def after_schedule(s:readbuf,o:mutbuf,w:mutbuf,phase:u64,at:u64,code:u64,size:u64) -> u32:\n    if code!=size or size<48 or get(w,at)!=SCHEDULE_REPLY or get(w,at+24)!=size-48 or get(w,at+40)!=0:\n        return INVALID\n    action=get(w,at+8)\n    value=get(w,at+16)\n    if phase==2:\n        flags=get(w,at+32)\n        if action!=0 or value!=0 or size!=72 or flags>127 or (flags&31)!=31 or get(w,at+48)!=10:\n            return INVALID\n        if get(w,at+56)!=remote_facts(flags) or get(w,at+64)!=28:\n            return INVALID\n        put(w,168,flags)\n        put(w,176,get(w,at+56))\n        return prepare(s,o,w,3)\n    if get(w,at+32)!=0:\n        return INVALID\n    if action==5:\n        if size!=48 or value!=choose(phase==11,2,1):\n            return INVALID\n        return error(o,w,choose(phase==11,6,1),0,0)\n    if phase==11:\n        if action!=6 or value!=63 or size!=48:\n            return INVALID\n        return prepare(s,o,w,12)\n    if phase==6 or phase==18:\n        stage=choose(phase==6,0,2)\n        if action!=1 or value!=stage or size!=120:\n            return INVALID\n        if get(w,at+48)!=POLL_REQUEST or get(w,at+56)!=stage:\n            return INVALID\n        if stash(w,4,at+48,72,464)==0:\n            return pending_grow(o,w)\n        put(w,232,0)\n        put(w,240,24)\n        put(w,456,choose(phase==6,9,19))\n        put(w,496,stage)\n        return prepare(s,o,w,7)\n    if phase==9:\n        if action!=2 or value>30 or size!=48:\n            return INVALID\n        put(w,184,value)\n        return prepare(s,o,w,10)\n    if action==3:\n        if value!=0 or size==48:\n            return INVALID\n        return result(o,w,0,at+48,size-48)\n    if action!=4 or value!=100 or size!=48:\n        return INVALID\n    return prepare(s,o,w,20)\n\n"
+      },
+      {
+        "count": 1,
+        "new": "def after_acquire(s:readbuf,o:mutbuf,w:mutbuf,phase:u64,at:u64,code:u64,size:u64) -> u32:\n    role=choose(phase==3,1,choose(phase==4,2,choose(phase==5,3,get(w,232))))\n    if code!=128 or size!=128 or get(w,at)!=CAP_REPLY or get(w,at+8)!=2 or get(w,at+16)!=role:\n        return INVALID\n    if get(w,at+24)>1 or get(w,at+32)<1 or get(w,at+32)>2 or get(w,at+40)>1:\n        return INVALID\n    if get(w,at+80)!=get(w,160) or get(w,at+88)>2 or get(w,at+96)<2 or get(w,at+96)>3:\n        return INVALID\n    if get(w,at+104)>2 or get(w,at+112)!=0 or get(w,at+120)!=0:\n        return INVALID\n    if role==4 and get(w,at+32)!=1:\n        return INVALID\n    if get(w,at+32)==1 and get(w,at+88)!=0 or get(w,at+32)==2 and get(w,at+104)!=0:\n        return INVALID\n    if get(w,at+40)==0:\n        return acquired(s,o,w,phase,at,role)\n    return acquisition_error(s,o,w,at,role)\n\ndef acquired(s:readbuf,o:mutbuf,w:mutbuf,phase:u64,at:u64,role:u64) -> u32:\n    if get(w,at+24)!=1 or get(w,at+48)>MAX_FD or get(w,at+56)!=choose(role==4,2,1):\n        return INVALID\n    if get(w,at+64)!=0 or get(w,at+72)!=0:\n        return INVALID\n    source=get(w,at+32)\n    if source==1 and get(w,at+48)<3:\n        return INVALID\n    fresh=0\n    if get(w,at+96)==3 and role<4:\n        fresh=1\n    if get(w,at+88)!=choose(source==2,fresh,0) or get(w,at+104)!=choose(source==1,fresh,0):\n        return INVALID\n    if phase==7:\n        put(w,248,get(w,at+48))\n        return prepare(s,o,w,8)\n    return prepare(s,o,w,phase+1)\n\ndef acquisition_error(s:readbuf,o:mutbuf,w:mutbuf,at:u64,role:u64) -> u32:\n    reason=get(w,at+64)\n    number=get(w,at+72)\n    if get(w,at+48)!=MAXIMUM or get(w,at+56)!=0 or reason<1 or reason>8:\n        return INVALID\n    if get(w,at+88)==1 or get(w,at+104)==1 or role==4 and (get(w,at+88)!=0 or get(w,at+104)!=0):\n        return INVALID\n    if reason==6:\n        if number==0 or number>4095 or get(w,at+24)!=1:\n            return INVALID\n    elif number!=0:\n        return INVALID\n    if get(w,at+32)==1 and reason!=6 and reason!=8:\n        return INVALID\n    if get(w,at+32)==2 and reason==8:\n        return INVALID\n    if role==1 or role==2 or role==3:\n        return error(o,w,choose(role==3,3,2),0,0)\n    if reason==6:\n        put(w,480,choose(role==0,4,2))\n        put(w,488,number)\n        return prepare(s,o,w,21)\n    if role==4:\n        if reason!=8:\n            return INVALID\n        return error(o,w,2,0,0)\n    if reason==8:\n        return INVALID\n    literal=choose(reason==7,12,6+reason)\n    write_error(w,1024,literal)\n    return error(o,w,4,1024,error_size(literal))\n\n",
+        "old": "def after_acquire(s:readbuf,o:mutbuf,w:mutbuf,phase:u64,at:u64,code:u64,size:u64) -> u32:\n    role=choose(phase==3,1,choose(phase==4,2,choose(phase==5,3,get(w,232))))\n    if code!=112 or size!=112 or get(w,at)!=CAP_REPLY or get(w,at+8)!=0:\n        return INVALID\n    if get(w,at+16)>1 or get(w,at+24)>2 or get(w,at+72)!=MAXIMUM or get(w,at+80)!=get(w,160):\n        return INVALID\n    if get(w,at+88)!=role or get(w,at+96)<2 or get(w,at+96)>3 or get(w,at+104)!=0:\n        return INVALID\n    if get(w,at+24)==0:\n        return acquired(s,o,w,phase,at,role)\n    return acquisition_error(s,o,w,at,role)\n\ndef acquired(s:readbuf,o:mutbuf,w:mutbuf,phase:u64,at:u64,role:u64) -> u32:\n    if get(w,at+16)!=1 or get(w,at+32)<3 or get(w,at+32)>MAX_FD:\n        return INVALID\n    if get(w,at+40)!=choose(role==4,2,1) or get(w,at+48)!=0 or get(w,at+64)!=0:\n        return INVALID\n    if get(w,at+56)!=choose(role<4,choose(get(w,at+96)==3,1,0),0):\n        return INVALID\n    if phase==7:\n        put(w,248,get(w,at+32))\n        return prepare(s,o,w,8)\n    return prepare(s,o,w,phase+1)\n\ndef acquisition_error(s:readbuf,o:mutbuf,w:mutbuf,at:u64,role:u64) -> u32:\n    if get(w,at+32)!=MAXIMUM or get(w,at+40)!=0 or get(w,at+64)!=choose(role==0,1,choose(role==3,3,2)):\n        return INVALID\n    if get(w,at+56)>2 or get(w,at+56)==1 or role==4 and get(w,at+56)!=0:\n        return INVALID\n    number=get(w,at+48)\n    if get(w,at+24)==1:\n        if number!=0 or get(w,at+16)!=0:\n            return INVALID\n        return error(o,w,choose(role==0,4,choose(role==3,3,2)),0,0)\n    if number<1 or number>4095 or get(w,at+16)!=1:\n        return INVALID\n    if role==0 or role==4:\n        put(w,480,choose(role==0,4,2))\n        put(w,488,number)\n        return prepare(s,o,w,21)\n    return error(o,w,choose(role==3,3,2),0,0)\n\n"
+      },
+      {
+        "count": 2,
+        "new": "return prepare(s,o,w,12)",
+        "old": "return prepare(s,o,w,11)"
+      },
+      {
+        "count": 1,
+        "new": "def prepare(s:readbuf,o:mutbuf,w:mutbuf,phase:u64) -> u32:\n    flags=get(w,168)\n    if phase==3 and (flags&16)==0:\n        phase=4\n    if phase==4 and (flags&4)==0:\n        phase=5\n    if phase==5 and (flags&8)==0:\n        phase=6\n    if phase==6 and (flags&2)==0:\n        phase=12\n    if phase==13 and (flags&4)==0:\n        phase=16\n    if phase==16 and (flags&8)==0:\n        phase=17\n    if phase==17 and (flags&2)==0:\n        return result(o,w,0,region(w,2),get(w,416))\n",
+        "old": "def prepare(s:readbuf,o:mutbuf,w:mutbuf,phase:u64) -> u32:\n"
+      },
+      {
+        "count": 1,
+        "new": "    if phase==12:\n        size=get(w,104)\n        if size>MAXIMUM-16 or reserve(w,0,size+16)==0:\n            return pending_grow(o,w)\n        at=region(w,0)\n        put(w,at,OP_REQUEST)\n        put(w,at+8,2)\n        put(w,at+16,0)\n        put(w,at+24,size-40)\n        put(w,at+32,0)\n        put(w,at+40,choose((get(w,168)&2)!=0,0,get(w,184)))\n        put(w,at+48,get(w,176))\n        copy_range(w,s,at+56,get(w,96)+40,size-40)\n        return child(w,4,size+16,phase)\n",
+        "old": "    if phase==12:\n        size=get(w,104)\n        if reserve(w,0,size)==0:\n            return pending_grow(o,w)\n        at=region(w,0)\n        copy_range(w,s,at,get(w,96),size)\n        payload=at+64+get(w,112)+get(w,120)\n        put(w,payload+8,1)\n        put(w,payload+16,0)\n        put(w,payload+24,0)\n        put(w,payload+32,16384)\n        put(w,payload+72,get(w,176))\n        return child(w,4,size,phase)\n"
+      },
+      {
+        "count": 1,
+        "new": "    put(w,at+16,get(w,216))\n",
+        "old": "    put(w,at+16,3)\n"
+      },
+      {
+        "count": 1,
+        "new": "copy_range(w,s,at+72,get(w,224),body)",
+        "old": "copy_range(w,s,at+72,48,body)"
+      }
+    ],
+    "complete_transport_validation": {
+      "changes": [
+        {
+          "count": 1,
+          "new": "transport_plan(",
+          "old": "plan("
+        },
+        {
+          "count": 2,
+          "new": "transport_params(",
+          "old": "params("
+        },
+        {
+          "count": 2,
+          "new": "transport_record(",
+          "old": "record("
+        },
+        {
+          "count": 2,
+          "new": "transport_profile(",
+          "old": "profile("
+        },
+        {
+          "count": 6,
+          "new": "transport_field_begin(",
+          "old": "field_begin("
+        },
+        {
+          "count": 7,
+          "new": "transport_field_size(",
+          "old": "field_size("
+        },
+        {
+          "count": 7,
+          "new": "transport_same(",
+          "old": "same("
+        },
+        {
+          "count": 1,
+          "new": "def transport_plan(s:readbuf,w:mutbuf,op:u64)",
+          "old": "def transport_plan(s:readbuf,w:mutbuf)"
+        },
+        {
+          "count": 1,
+          "new": "load(s,op+40)!=PREFLIGHT or load(s,op+48)!=0 or load(s,op+56)!=2",
+          "old": "load(s,40)!=PREFLIGHT or load(s,48)!=0 or load(s,56)!=1"
+        },
+        {
+          "count": 1,
+          "new": "cursor=op+104",
+          "old": "cursor=104"
+        },
+        {
+          "count": 1,
+          "new": "size=load(s,op+64+field*8)",
+          "old": "size=load(s,64+field*8)"
+        },
+        {
+          "count": 1,
+          "new": "choose(route==4,20,10)",
+          "old": "choose(route==4,20,15)"
+        },
+        {
+          "count": 1,
+          "new": "load(s,at)!=PARAMS or load(s,at+8)!=0 or load(s,at+16)!=2 or load(s,at+24)!=1",
+          "old": "load(s,at)!=PARAMS or load(s,at+8)!=0 or load(s,at+16)!=1 or load(s,at+24)!=1"
+        },
+        {
+          "count": 1,
+          "new": "    if load(s,at+32)!=0 or load(s,at+40)!=0 or load(s,at+48)!=16384:\n        return 0\n    if load(s,at+88)!=0 or load(s,at+96)!=0:\n        return 0\n",
+          "old": "    present=load(s,at+88)\n    caller=load(s,at+96)\n    if present>1 or present==0 and caller!=0:\n        return 0\n    if load(s,at+48)!=choose(present==0 or caller>16384,16384,caller):\n        return 0\n"
+        },
+        {
+          "count": 1,
+          "new": "get(w,2888",
+          "old": "get(w,840"
+        },
+        {
+          "count": 2,
+          "new": "get(w,2872",
+          "old": "get(w,824"
+        },
+        {
+          "count": 1,
+          "new": "get(w,2864",
+          "old": "get(w,816"
+        },
+        {
+          "count": 2,
+          "new": "get(w,2856",
+          "old": "get(w,808"
+        },
+        {
+          "count": 1,
+          "new": "get(w,2848",
+          "old": "get(w,800"
+        },
+        {
+          "count": 2,
+          "new": "get(w,2840",
+          "old": "get(w,792"
+        },
+        {
+          "count": 1,
+          "new": "get(w,2832",
+          "old": "get(w,784"
+        },
+        {
+          "count": 1,
+          "new": "get(w,2824",
+          "old": "get(w,776"
+        },
+        {
+          "count": 1,
+          "new": "put(w,2824",
+          "old": "put(w,776"
+        },
+        {
+          "count": 1,
+          "new": "get(w,2816",
+          "old": "get(w,768"
+        },
+        {
+          "count": 1,
+          "new": "put(w,2816",
+          "old": "put(w,768"
+        },
+        {
+          "count": 1,
+          "new": "get(w,2240",
+          "old": "get(w,192"
+        },
+        {
+          "count": 1,
+          "new": "put(w,2240",
+          "old": "put(w,192"
+        },
+        {
+          "count": 4,
+          "new": "get(w,2232",
+          "old": "get(w,184"
+        },
+        {
+          "count": 1,
+          "new": "put(w,2232",
+          "old": "put(w,184"
+        },
+        {
+          "count": 3,
+          "new": "get(w,2224",
+          "old": "get(w,176"
+        },
+        {
+          "count": 1,
+          "new": "put(w,2224",
+          "old": "put(w,176"
+        },
+        {
+          "count": 1,
+          "new": "put(w,2144",
+          "old": "put(w,96"
+        },
+        {
+          "count": 1,
+          "new": "put(w,2136",
+          "old": "put(w,88"
+        },
+        {
+          "count": 1,
+          "new": "get(w,2128",
+          "old": "get(w,80"
+        },
+        {
+          "count": 1,
+          "new": "put(w,2128",
+          "old": "put(w,80"
+        }
+      ],
+      "derived_section": {
+        "bytes": 4668,
+        "sha256": "a891e88ede16c2123a2152e8bf952f2189d433a6e91c359d937fa279f69dfa29"
+      },
+      "original_full_source": {
+        "bytes": 17161,
+        "sha256": "51af904083322996db09f0ee793856976338eeb3d38afcd77cd88c4d9056781c"
+      },
+      "original_section": {
+        "bytes": 4397,
+        "sha256": "a49f4016640669e67c7b32b0fb341b89f1cd6aab0ef81f691354f171ee9c2774"
+      },
+      "whole_section_restored": true
+    },
+    "derived": {
+      "bytes": 27404,
+      "sha256": "252d485aab8e45e6ffb8ebb18435798f4a1fbc0c575a0471859a83e80f9feedb"
+    },
+    "inverse_base": {
+      "bytes": 22735,
+      "sha256": "a5808bdd0228c7f2850ba53bd0cf32808421f89e8656ca96d6f1bdb33d82911f"
+    },
+    "kind": "owner",
+    "original": {
+      "bytes": 20679,
+      "sha256": "51f6c1cf8a6d87083d1e8bc70bf2904e343ff084c3b4f3b45866910945cf0e19"
+    },
+    "schema": "hepta.runtime.legacy-status-owner-whole-inverse.v1",
+    "whole_original_restored": true
+  }
+}

@@ -1,0 +1,179 @@
+# An observation audit is a retained blocking task. Caller detachment changes
+# only reply delivery. The same real worker resumes the existing append owner
+# until its complete result has been released; it never sends cancel to it.
+def entry(s:readbuf,o:mutbuf,w:mutbuf) -> u32:
+    if length(s)<64 or load(s,0)!=REQUEST or load(s,16)==0 or load(s,24)==0:
+        return INVALID
+    if load(s,56)!=0 or load(s,48)!=length(s)-64:
+        return INVALID
+    operation=load(s,8)
+    if operation>8:
+        return INVALID
+    if length(o)<80 or length(w)<256:
+        return SHORT
+    if operation==0:
+        return begin(s,o,w)
+    if get(w,0)!=STATE or get(w,8)!=load(s,16):
+        return INVALID
+    phase=get(w,32)
+    if operation==1:
+        if phase!=0 or load(s,32)>4095 or load(s,40)!=0 or load(s,48)!=0:
+            return INVALID
+        if load(s,32)==0:
+            put(w,32,1)
+            put(w,48,1)
+        else:
+            put(w,32,6)
+        return reply(o,w,0,0)
+    if operation==2:
+        if phase!=1 or get(w,48)!=1 or get(w,24)!=0 or load(s,32)!=0 or load(s,40)!=0 or load(s,48)!=0:
+            return INVALID
+        put(w,24,load(s,24))
+        put(w,32,7)
+        return reply(o,w,8,0)
+    if operation==3:
+        return delivered(s,o,w,phase)
+    if operation==4:
+        return released(s,o,w,phase)
+    if operation==8:
+        return prepared(s,o,w,phase)
+    if operation==5:
+        if phase!=5 or get(w,48)!=1 or get(w,24)!=load(s,24):
+            return INVALID
+        if load(s,32)!=0 or load(s,40)!=0 or load(s,48)!=0:
+            return INVALID
+        put(w,32,6)
+        put(w,48,0)
+        return reply(o,w,choose(get(w,40)==1,5,6),0)
+    if operation==6:
+        if phase==0 or get(w,40)!=1 or load(s,32)!=0 or load(s,40)!=0 or load(s,48)!=0:
+            return INVALID
+        # No worker phase, activity, token, result, or append lease changes.
+        put(w,40,0)
+        return reply(o,w,choose(phase==6,6,0),0)
+    if phase==0 or get(w,40)!=1 or load(s,32)!=0 or load(s,40)!=0 or load(s,48)!=0:
+        return INVALID
+    return reply(o,w,choose(phase==6,5,0),0)
+
+def prepared(s:readbuf,o:mutbuf,w:mutbuf,phase:u64) -> u32:
+    if phase!=7 or get(w,48)!=1 or get(w,24)!=load(s,24) or load(s,40)!=0:
+        return INVALID
+    code=load(s,32)
+    if code>=FIRST_ERROR:
+        if code>4294967295 or load(s,48)!=0:
+            return INVALID
+        put(w,64,0)
+        put(w,32,5)
+        return reply(o,w,4,0)
+    if code!=32+get(w,80) or load(s,48)!=32 or load(s,64)!=PREPARED_RESPONSE:
+        return INVALID
+    if load(s,72)!=1 or load(s,80)!=get(w,80) or load(s,88)!=0:
+        return INVALID
+    put(w,32,2)
+    return reply(o,w,2,0)
+
+def begin(s:readbuf,o:mutbuf,w:mutbuf) -> u32:
+    if get(w,0)!=0 or load(s,32)!=0 or load(s,40)!=0 or frozen(s)==0:
+        return INVALID
+    fill_range(w,0,256,0)
+    put(w,0,STATE)
+    put(w,8,load(s,16))
+    put(w,16,load(s,24))
+    put(w,40,1)
+    put(w,80,load(s,48))
+    return reply(o,w,1,0)
+
+# This is the complete existing HPOAQ001 admission shifted behind the private
+# event envelope. No public tool parameter constructs this worker frame.
+def frozen(s:readbuf) -> u64:
+    if length(s)<128 or load(s,64)!=FROZEN or load(s,72)!=1:
+        return 0
+    if load(s,96)!=0 or load(s,104)!=0 or load(s,112)!=0 or load(s,120)!=0:
+        return 0
+    root=load(s,80)
+    line=load(s,88)
+    if root==0 or root>length(s)-128 or line!=length(s)-128-root or line<4:
+        return 0
+    if byte(s,128)!=47 or utf8(s,128,root)==0:
+        return 0
+    i=0
+    while i<root:
+        if byte(s,128+i)==0:
+            return 0
+        i=i+1
+    at=128+root
+    end=length(s)-1
+    if byte(s,at)!=123 or byte(s,end-1)!=125 or byte(s,end)!=10 or utf8(s,at,line)==0:
+        return 0
+    while at<end:
+        if byte(s,at)<32:
+            return 0
+        at=at+1
+    return 1
+
+def delivered(s:readbuf,o:mutbuf,w:mutbuf,phase:u64) -> u32:
+    if (phase!=2 and phase!=3) or get(w,48)!=1 or get(w,24)!=load(s,24):
+        return INVALID
+    code=load(s,32)
+    token=load(s,40)
+    size=load(s,48)
+    if code==WAIT:
+        if size!=0 or token==0 or token<=get(w,56):
+            return INVALID
+        put(w,56,token)
+        put(w,32,3)
+        return reply(o,w,3,token)
+    if token!=0 or code>4294967295:
+        return INVALID
+    if code>=FIRST_ERROR:
+        if size!=0:
+            return INVALID
+        put(w,64,0)
+        put(w,32,5)
+        return reply(o,w,4,0)
+    # The installed pump has already checked the complete output extent. Only
+    # its fixed header crosses this boundary; private append diagnostics never
+    # become part of the retained remote observation or its error chain.
+    if code<32 or size!=32 or load(s,64)!=MESSAGE:
+        return INVALID
+    verdict=load(s,72)
+    if verdict>1 or load(s,80)!=0 or load(s,88)!=code-32:
+        return INVALID
+    if verdict==0 and code!=32:
+        return INVALID
+    put(w,64,choose(verdict==0,1,0))
+    put(w,32,4)
+    return reply(o,w,7,0)
+
+def released(s:readbuf,o:mutbuf,w:mutbuf,phase:u64) -> u32:
+    if phase!=4 or get(w,48)!=1 or get(w,24)!=load(s,24):
+        return INVALID
+    result=load(s,32)
+    if (result!=0 and result<18446744073709547521) or load(s,40)!=0 or load(s,48)!=0:
+        return INVALID
+    if result!=0:
+        put(w,64,0)
+    put(w,32,5)
+    return reply(o,w,4,0)
+
+def reply(o:mutbuf,w:mutbuf,action:u64,token:u64) -> u32:
+    put(o,0,RESPONSE)
+    put(o,8,action)
+    put(o,16,token)
+    put(o,24,choose(action==3,2,0))
+    put(o,32,get(w,64))
+    put(o,40,get(w,48))
+    put(o,48,get(w,40))
+    put(o,56,get(w,32))
+    put(o,64,get(w,8))
+    put(o,72,get(w,24))
+    return 80
+
+def get(w:mutbuf,at:u64) -> u64:
+    result=0
+    i=0
+    while i<8:
+        result=result|(byte(w,at+i)<<(i*8))
+        i=i+1
+    return result
+

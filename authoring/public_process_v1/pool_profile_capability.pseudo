@@ -1,0 +1,614 @@
+# Complete Profile::load and its three original file/policy recheck methods.
+# Original HIA children own every decision; the carrier transports observations.
+def entry(s:readbuf,o:mutbuf,w:mutbuf) -> u32:
+    if length(s)<64 or load(s,0)!=REQUEST or load(s,8)==0 or load(s,16)>3:
+        return INVALID
+    if load(s,24)>4294967295 or load(s,32)!=length(s)-64 or load(s,32)>262144 or load(s,56)!=0:
+        return INVALID
+    if load(s,16)!=0 and load(s,32)!=0:
+        return INVALID
+    if load(s,16)<2 and (load(s,40)!=0 or load(s,48)!=0):
+        return INVALID
+    if length(o)<32:
+        return SHORT
+    if length(w)<HOSTS:
+        return growth(o,1,HOSTS)
+    if get(w,0)==0:
+        if load(s,8)!=1 or load(s,16)!=0:
+            return INVALID
+        fill_range(w,0,512,0)
+        fill_range(w,RECORDS,1200,0)
+        put(w,0,STATE)
+        begin(w,s)
+        return prepare_file(w,0,SOURCE+64,load(s,32),262144,1)
+    if get(w,0)!=STATE:
+        return INVALID
+    if load(s,8)!=get(w,24):
+        if get(w,8)!=P_TERMINAL or get(w,48)!=1 or get(w,40)!=1 or load(s,16)==0:
+            return INVALID
+        if get(w,24)==MAXIMUM or load(s,8)!=get(w,24)+1:
+            return INVALID
+        begin(w,s)
+        put(w,80,0)
+        return verify_next(o,w)
+    if get(w,32)!=length(s) or equal_input(s,w)==0 or get(w,48)!=0:
+        return INVALID
+    if get(w,8)==P_TERMINAL:
+        return deliver(o,w)
+    if acknowledge(w)==0:
+        return INVALID
+    phase=get(w,8)
+    if phase==P_FILE_PATH or phase==P_SPEC_PATH or phase==P_CONFIG or phase==P_CURRENT_POLICY:
+        return policy_done(o,w,phase)
+    if phase==P_FILE:
+        return file_done(o,w)
+    if phase==P_SPEC:
+        return specification_done(o,w)
+    if phase==P_ENV_LOAD or phase==P_ENV_VERIFY:
+        return environment_done(o,w,phase)
+    if phase==P_RES_LOAD or phase==P_RES_VERIFY_LOAD or phase==P_RES_VERIFY:
+        return resolution_done(o,w,phase)
+    if phase==P_HOSTS:
+        return hosts_done(o,w)
+    if phase==P_DIRECTORY_LOAD or phase==P_DIRECTORY_VERIFY:
+        return directory_done(o,w,phase)
+    if phase==P_DIGEST_LOAD or phase==P_DIGEST_VERIFY:
+        return digest_done(o,w,phase)
+    if phase==P_CURRENT:
+        return current_done(o,w)
+    if phase==P_ERRNO:
+        return errno_done(o,w)
+    return INVALID
+
+def get(s:readbuf,at:u64) -> u64:
+    return load(s,at)
+
+def byte(s:readbuf,at:u64) -> u64:
+    start=choose(at<=length(s)-8,at,length(s)-8)
+    return (load(s,start)>>((at-start)*8))&255
+
+def zero(s:readbuf,at:u64,n:u64) -> u64:
+    i=0
+    while i<n:
+        if load(s,at+i)!=0:
+            return 0
+        i=i+8
+    return 1
+
+def equal(s:readbuf,a:u64,b:u64,n:u64) -> u64:
+    i=0
+    while i<n:
+        if byte(s,a+i)!=byte(s,b+i):
+            return 0
+        i=i+1
+    return 1
+
+def equal_input(s:readbuf,w:mutbuf) -> u64:
+    i=0
+    while i<length(s):
+        if byte(s,i)!=byte(w,SOURCE+i):
+            return 0
+        i=i+1
+    return 1
+
+def growth(o:mutbuf,kind:u64,n:u64) -> u32:
+    put(o,0,GROW_MAGIC)
+    put(o,8,kind)
+    put(o,16,n)
+    put(o,24,0)
+    return GROW
+
+def begin(w:mutbuf,s:readbuf) -> u64:
+    put(w,24,load(s,8))
+    put(w,32,length(s))
+    put(w,48,0)
+    put(w,56,load(s,16))
+    put(w,64,0)
+    put(w,72,0)
+    put(w,184,load(s,24))
+    put(w,192,0)
+    copy_range(w,s,SOURCE,0,length(s))
+    return 0
+
+def effect(w:mutbuf,phase:u64,kind:u64,src:u64,n:u64,dst:u64,cap:u64) -> u32:
+    sequence=get(w,16)
+    if sequence==MAXIMUM:
+        return INVALID
+    put(w,16,sequence+1)
+    put(w,8,phase)
+    fill_range(w,ACTION,128,0)
+    put(w,ACTION,EFFECT)
+    put(w,ACTION+8,sequence+1)
+    put(w,ACTION+16,kind)
+    put(w,ACTION+48,src)
+    put(w,ACTION+56,n)
+    put(w,ACTION+64,dst)
+    put(w,ACTION+72,cap)
+    copy_range(w,w,SHADOW,ACTION,128)
+    return CALL
+
+def acknowledge(w:mutbuf) -> u64:
+    if get(w,ACTION)!=ACK or get(w,ACTION+8)!=get(w,16):
+        return 0
+    i=8
+    while i<128:
+        if i!=80 and i!=88 and get(w,ACTION+i)!=get(w,SHADOW+i):
+            return 0
+        i=i+8
+    return 1
+
+def child_size(w:mutbuf,minimum:u64,maximum:u64) -> u64:
+    n=get(w,ACTION+88)
+    if get(w,ACTION+80)!=0 or n<minimum or n>maximum:
+        return 0
+    return n
+
+def policy_request(w:mutbuf,phase:u64,op:u64,a:u64,b:u64,c:u64,d:u64,n:u64) -> u32:
+    put(w,INPUT,POLICY_REQUEST)
+    put(w,INPUT+8,op)
+    put(w,INPUT+16,a)
+    put(w,INPUT+24,b)
+    put(w,INPUT+32,c)
+    put(w,INPUT+40,d)
+    put(w,INPUT+48,n)
+    put(w,INPUT+56,0)
+    return effect(w,phase,8,INPUT,64+n,POLICY_OUT,4096)
+
+def policy_done(o:mutbuf,w:mutbuf,phase:u64) -> u32:
+    n=child_size(w,64,4096)
+    op=0
+    if phase==P_CONFIG:
+        op=2
+    if phase==P_CURRENT_POLICY:
+        op=9
+    if n==0 or get(w,POLICY_OUT)!=POLICY_RESPONSE or get(w,POLICY_OUT+8)!=op:
+        return INVALID
+    code=get(w,POLICY_OUT+16)
+    accepted=choose(code<=2,1,0)
+    if phase==P_CONFIG:
+        accepted=choose(code==0 or (code>=10 and code<=21) or code==28,1,0)
+    if phase==P_CURRENT_POLICY:
+        accepted=choose(code==0 or code==27,1,0)
+    if accepted==0 or get(w,POLICY_OUT+40)!=n-64 or zero(w,POLICY_OUT+48,16)==0:
+        return INVALID
+    if code==28:
+        if get(w,POLICY_OUT+24)>=get(w,152) or get(w,POLICY_OUT+32)>3:
+            return INVALID
+    else:
+        if get(w,POLICY_OUT+24)!=0 or get(w,POLICY_OUT+32)!=0:
+            return INVALID
+    if code!=0:
+        return child_error(o,w,POLICY_OUT+64,n-64)
+    if n!=64:
+        return INVALID
+    if phase==P_FILE_PATH:
+        size=get(w,216)
+        if size>4096:
+            return INVALID
+        index=get(w,80)
+        copy_range(w,w,PATHS+index*4096,get(w,208),size)
+        put(w,RECORDS+index*160+16,size)
+        return file_request(w,0,0)
+    if phase==P_SPEC_PATH:
+        put(w,120,get(w,120)+1)
+        return specification_path(w)
+    if phase==P_CONFIG:
+        n=literal_ssh(w,INPUT+64)
+        return prepare_file(w,3,INPUT+64,n,16777216,2)
+    return continuation(o,w,get(w,88))
+
+def prepare_file(w:mutbuf,index:u64,path:u64,n:u64,maximum:u64,flags:u64) -> u32:
+    put(w,80,index)
+    put(w,216,n)
+    record=RECORDS+index*160
+    fill_range(w,record,160,0)
+    put(w,record,maximum)
+    put(w,record+8,flags)
+    copy_range(w,w,INPUT+64,path,n)
+    copy_range(w,w,TEMP,INPUT+64,n)
+    put(w,208,TEMP)
+    return policy_request(w,P_FILE_PATH,0,0,0,0,0,n)
+
+def pin_field(index:u64) -> u64:
+    if index==1:
+        return 3
+    if index==2:
+        return 5
+    if index==3:
+        return 6
+    if index==4:
+        return 8
+    return 7
+
+def spec_at(w:mutbuf,index:u64) -> u64:
+    return SPEC+64+get(w,SPEC+64+index*32+8)
+
+def spec_length(w:mutbuf,index:u64) -> u64:
+    return get(w,SPEC+64+index*32+16)
+
+def file_request(w:mutbuf,mode:u64,checked:u64) -> u32:
+    index=get(w,80)
+    record=RECORDS+index*160
+    fill_range(w,INPUT,192,0)
+    put(w,INPUT,FILE_REQUEST)
+    put(w,INPUT+8,mode)
+    flags=get(w,record+8)
+    if mode==0 and index!=0:
+        field=pin_field(index)
+        flags=flags|8
+        at=spec_at(w,field)
+        if valid_hex(w,at,spec_length(w,field))==0:
+            flags=flags|16
+        else:
+            i=0
+            while i<32:
+                store(w,INPUT+152+i,hex_digit(byte(w,at+i*2))*16+hex_digit(byte(w,at+i*2+1)))
+                i=i+1
+    if mode!=0:
+        copy_range(w,w,INPUT+72,record+32,112)
+    put(w,INPUT+16,flags)
+    put(w,INPUT+24,get(w,record))
+    put(w,INPUT+32,get(w,184))
+    n=get(w,record+16)
+    put(w,INPUT+40,n)
+    put(w,INPUT+48,checked)
+    if checked!=0:
+        put(w,INPUT+56,get(w,SOURCE+40))
+        put(w,INPUT+64,get(w,SOURCE+48))
+    copy_range(w,w,INPUT+192,PATHS+index*4096,n)
+    put(w,96,mode)
+    return effect(w,P_FILE,1,INPUT,192+n,TEMP,16777392)
+
+def file_done(o:mutbuf,w:mutbuf) -> u32:
+    n=child_size(w,176,16777392)
+    if n==0 or get(w,TEMP)!=FILE_RESPONSE or get(w,TEMP+8)>1 or get(w,TEMP+56)!=0:
+        return INVALID
+    record=RECORDS+get(w,80)*160
+    if get(w,TEMP+40)!=get(w,record) or get(w,TEMP+48)!=get(w,record+8):
+        return INVALID
+    if get(w,TEMP+8)!=0:
+        if get(w,TEMP+16)>4095 or get(w,TEMP+24)!=n-176 or get(w,TEMP+32)!=0:
+            return INVALID
+        return child_error(o,w,TEMP+176,n-176)
+    if get(w,TEMP+16)!=0 or get(w,TEMP+24)!=0 or get(w,TEMP+32)!=n-176:
+        return INVALID
+    if get(w,TEMP+80)>4294967295 or get(w,TEMP+88)>4294967295:
+        return INVALID
+    if get(w,96)!=0:
+        if n!=176:
+            return INVALID
+        if get(w,56)==0:
+            if get(w,80)==4:
+                return system_load(w,1)
+            return effect(w,P_HOSTS,5,0,0,HOSTS,MAX_OUTPUT)
+        return current(o,w,V_NEXT)
+    if n-176>get(w,record):
+        return INVALID
+    copy_range(w,w,record+32,TEMP+64,112)
+    index=get(w,80)
+    if index==0:
+        put(w,INPUT,SPEC_REQUEST)
+        put(w,INPUT+8,1)
+        put(w,INPUT+16,n-176)
+        copy_range(w,w,INPUT+24,TEMP+176,n-176)
+        return effect(w,P_SPEC,2,INPUT,24+n-176,SPEC,2097152)
+    if index==1:
+        copy_range(w,w,CONFIG_RAW,TEMP+176,n-176)
+        put(w,152,n-176)
+        return prepare_file(w,2,spec_at(w,4),spec_length(w,4),262144,1)
+    if index==2:
+        known=spec_length(w,4)
+        copy_range(w,w,INPUT+64,spec_at(w,4),known)
+        copy_range(w,w,INPUT+64+known,CONFIG_RAW,get(w,152))
+        return policy_request(w,P_CONFIG,2,known,0,0,0,known+get(w,152))
+    if index==3:
+        return system_load(w,0)
+    return resolution_request(w,P_RES_VERIFY_LOAD,index-4,1)
+
+def specification_done(o:mutbuf,w:mutbuf) -> u32:
+    n=child_size(w,64,2097152)
+    if n==0 or get(w,SPEC)!=SPEC_RESPONSE or get(w,SPEC+8)>1:
+        return INVALID
+    if get(w,SPEC+40)!=n-64 or zero(w,SPEC+48,16)==0:
+        return INVALID
+    if get(w,SPEC+8)!=0:
+        if get(w,SPEC+16)<1 or get(w,SPEC+16)>3:
+            return INVALID
+        return child_error(o,w,SPEC+64,n-64)
+    if get(w,SPEC+16)!=11 or get(w,SPEC+24)!=0 or get(w,SPEC+32)!=0 or n<416:
+        return INVALID
+    i=0
+    cursor=352
+    while i<11:
+        at=SPEC+64+i*32
+        kind=1
+        if i==2 or i==4 or i==9 or i==10:
+            kind=6
+        if i==1:
+            kind=2
+        if get(w,at)!=kind:
+            return INVALID
+        if kind==2:
+            if get(w,at+8)!=0 or get(w,at+16)!=0 or get(w,at+24)>1:
+                return INVALID
+        else:
+            size=get(w,at+16)
+            if get(w,at+8)!=cursor or get(w,at+24)!=0 or size>n-64-cursor:
+                return INVALID
+            if valid_utf8(w,SPEC+64+cursor,size)==0:
+                return INVALID
+            cursor=cursor+size
+        i=i+1
+    if cursor!=n-64:
+        return INVALID
+    put(w,144,n)
+    if schema_equal(w,spec_at(w,0),spec_length(w,0))==0 or get(w,SPEC+64+32+24)!=1:
+        return failed(o,w,1)
+    put(w,120,0)
+    return specification_path(w)
+
+def specification_path(w:mutbuf) -> u32:
+    i=get(w,120)
+    if i==4:
+        return effect(w,P_ENV_LOAD,4,0,0,TEMP,262176)
+    field=2
+    if i==1:
+        field=4
+    if i==2:
+        field=9
+    if i==3:
+        field=10
+    n=spec_length(w,field)
+    copy_range(w,w,INPUT+64,spec_at(w,field),n)
+    return policy_request(w,P_SPEC_PATH,0,0,0,0,0,n)
+
+def environment_done(o:mutbuf,w:mutbuf,phase:u64) -> u32:
+    n=child_size(w,32,262176)
+    if n==0 or get(w,TEMP)!=ENV_RESPONSE or get(w,TEMP+8)>1 or get(w,TEMP+16)!=n-32 or get(w,TEMP+24)!=0:
+        return INVALID
+    if get(w,TEMP+8)==0 and n!=32:
+        return INVALID
+    matches=0
+    if get(w,TEMP+8)==1 and n-32==spec_length(w,9):
+        matches=equal(w,TEMP+32,spec_at(w,9),n-32)
+    if matches==0:
+        return failed(o,w,choose(phase==P_ENV_LOAD,2,3))
+    if phase==P_ENV_LOAD:
+        return prepare_file(w,1,spec_at(w,2),spec_length(w,2),262144,1)
+    return current(o,w,V_FINISH)
+
+def system_load(w:mutbuf,index:u64) -> u32:
+    put(w,80,index+4)
+    return resolution_request(w,P_RES_LOAD,index,0)
+
+def resolution_request(w:mutbuf,phase:u64,index:u64,prior:u64) -> u32:
+    n=0
+    if prior!=0:
+        n=get(w,160+index*8)
+        copy_range(w,w,INPUT+32,RESOLUTIONS+index*4194304,n)
+    put(w,INPUT,RES_REQUEST)
+    put(w,INPUT+8,index)
+    put(w,INPUT+16,n)
+    put(w,INPUT+24,0)
+    return effect(w,phase,3,INPUT,32+n,TEMP,3180032)
+
+def valid_resolution(w:mutbuf,n:u64,index:u64) -> u64:
+    if n<64 or get(w,TEMP)!=RES_RESPONSE or get(w,TEMP+8)>1 or get(w,TEMP+16)!=index:
+        return 0
+    if get(w,TEMP+8)!=0:
+        if get(w,TEMP+24)>4095 or get(w,TEMP+32)!=n-64 or zero(w,TEMP+40,24)==0:
+            return 0
+        return 1
+    if get(w,TEMP+24)!=0 or get(w,TEMP+32)!=0 or get(w,TEMP+40)==0 or get(w,TEMP+40)>33792:
+        return 0
+    if get(w,TEMP+48)>72 or get(w,TEMP+56)>3145728 or n!=64+get(w,TEMP+40)+get(w,TEMP+56):
+        return 0
+    cursor=64+get(w,TEMP+40)
+    count=0
+    while cursor<n:
+        at=TEMP+cursor
+        if n-cursor<112 or get(w,at)>1 or get(w,at+24)!=0:
+            return 0
+        path=get(w,at+8)
+        link=get(w,at+16)
+        if path==0 or path>33792 or link>33792 or path>n-cursor-112 or link>n-cursor-112-path:
+            return 0
+        if (get(w,at)==0 and link!=0) or (get(w,at)==1 and link==0):
+            return 0
+        if get(w,at+48)>4294967295 or get(w,at+56)>4294967295:
+            return 0
+        cursor=cursor+112+path+link
+        count=count+1
+    return choose(cursor==n and count==get(w,TEMP+48),1,0)
+
+def resolution_done(o:mutbuf,w:mutbuf,phase:u64) -> u32:
+    n=child_size(w,64,3180032)
+    index=get(w,80)-4
+    if n==0 or index>1 or valid_resolution(w,n,index)==0:
+        return INVALID
+    if get(w,TEMP+8)!=0:
+        return child_error(o,w,TEMP+64,n-64)
+    if phase==P_RES_LOAD:
+        copy_range(w,w,RESOLUTIONS+index*4194304,TEMP,n)
+        put(w,160+index*8,n)
+        return prepare_file(w,index+4,TEMP+64,get(w,TEMP+40),16777216,choose(index==0,2,6))
+    if phase==P_RES_VERIFY_LOAD:
+        return file_request(w,1,0)
+    return current(o,w,V_FILE)
+
+def hosts_done(o:mutbuf,w:mutbuf) -> u32:
+    n=child_size(w,64,MAX_OUTPUT)
+    if n==0 or n>length(w)-HOSTS or get(w,HOSTS)!=HOST_RESPONSE or get(w,HOSTS+8)>1:
+        return INVALID
+    if get(w,HOSTS+16)!=0 or get(w,HOSTS+32)!=n-64 or zero(w,HOSTS+40,24)==0:
+        return INVALID
+    if get(w,HOSTS+8)!=0:
+        if get(w,HOSTS+24)!=0:
+            return INVALID
+        return child_error(o,w,HOSTS+64,n-64)
+    cursor=64
+    count=0
+    while cursor<n:
+        if n-cursor<16:
+            return INVALID
+        key=get(w,HOSTS+cursor)
+        value=get(w,HOSTS+cursor+8)
+        if key>n-cursor-16 or value>n-cursor-16-key:
+            return INVALID
+        cursor=cursor+16+key+value
+        count=count+1
+    if cursor!=n or count!=get(w,HOSTS+24):
+        return INVALID
+    put(w,176,n)
+    return directory_request(w,P_DIRECTORY_LOAD)
+
+def directory_request(w:mutbuf,phase:u64) -> u32:
+    n=spec_length(w,10)
+    fill_range(w,INPUT,64,0)
+    put(w,INPUT,DIRECTORY_REQUEST)
+    put(w,INPUT+16,get(w,184))
+    put(w,INPUT+24,n)
+    copy_range(w,w,INPUT+64,spec_at(w,10),n)
+    return effect(w,phase,6,INPUT,64+n,TEMP,4240)
+
+def directory_done(o:mutbuf,w:mutbuf,phase:u64) -> u32:
+    n=child_size(w,144,4240)
+    if n==0 or get(w,TEMP)!=DIRECTORY_RESPONSE or get(w,TEMP+8)>1 or get(w,TEMP+24)!=n-144:
+        return INVALID
+    if zero(w,TEMP+32,32)==0:
+        return INVALID
+    if get(w,TEMP+8)!=0:
+        if get(w,TEMP+16)>4095 or zero(w,TEMP+64,80)==0:
+            return INVALID
+        return child_error(o,w,TEMP+144,n-144)
+    if n!=144 or get(w,TEMP+16)!=0 or get(w,TEMP+80)>4294967295 or get(w,TEMP+88)>4294967295:
+        return INVALID
+    if phase==P_DIRECTORY_LOAD:
+        copy_range(w,w,PARENT_STAMP,TEMP+64,80)
+        return effect(w,P_DIGEST_LOAD,7,0,0,TEMP,2097184)
+    if equal(w,PARENT_STAMP,TEMP+64,32)==0:
+        return failed(o,w,3)
+    return effect(w,P_DIGEST_VERIFY,7,0,0,TEMP,2097184)
+
+def digest_done(o:mutbuf,w:mutbuf,phase:u64) -> u32:
+    n=child_size(w,32,2097184)
+    if n==0 or get(w,TEMP)!=CONFIG_RESPONSE or get(w,TEMP+8)>1 or get(w,TEMP+16)!=0 or get(w,TEMP+24)!=n-32:
+        return INVALID
+    if get(w,TEMP+8)!=0:
+        return child_error(o,w,TEMP+32,n-32)
+    if n!=64:
+        return INVALID
+    if phase==P_DIGEST_LOAD:
+        copy_range(w,w,POLICY_DIGEST,TEMP+32,32)
+        put(w,40,1)
+        return complete(o,w)
+    if equal(w,POLICY_DIGEST,TEMP+32,32)==0:
+        return failed(o,w,3)
+    return effect(w,P_ENV_VERIFY,4,0,0,TEMP,262176)
+
+def verify_next(o:mutbuf,w:mutbuf) -> u32:
+    index=get(w,80)
+    if index<4:
+        return current(o,w,V_FILE)
+    if index<6:
+        return current(o,w,V_RESOLUTION)
+    return directory_request(w,P_DIRECTORY_VERIFY)
+
+def current(o:mutbuf,w:mutbuf,next:u64) -> u32:
+    if get(w,56)<2:
+        return continuation(o,w,next)
+    put(w,88,next)
+    return effect(w,P_CURRENT,9,0,0,CURRENT,24)
+
+def continuation(o:mutbuf,w:mutbuf,next:u64) -> u32:
+    if next==V_FILE:
+        return file_request(w,choose(get(w,56)==3,2,1),choose(get(w,56)==2,1,0))
+    if next==V_RESOLUTION:
+        return resolution_request(w,P_RES_VERIFY,get(w,80)-4,1)
+    if next==V_NEXT:
+        put(w,80,get(w,80)+1)
+        return verify_next(o,w)
+    if next==V_FINISH:
+        return complete(o,w)
+    return INVALID
+
+def current_done(o:mutbuf,w:mutbuf) -> u32:
+    result=get(w,ACTION+80)
+    if result!=0:
+        if result<NEGATIVE_ERRNO or get(w,ACTION+88)!=0:
+            return INVALID
+        put(w,192,0-result)
+        put(w,INPUT,ERRNO_REQUEST)
+        put(w,INPUT+8,0-result)
+        return effect(w,P_ERRNO,10,INPUT,16,POLICY_OUT,4096)
+    if get(w,ACTION+88)!=24 or get(w,CURRENT+16)>1:
+        return INVALID
+    put(w,INPUT+64,get(w,CURRENT+16))
+    return policy_request(w,P_CURRENT_POLICY,9,get(w,CURRENT),get(w,CURRENT+8),get(w,SOURCE+40),get(w,SOURCE+48),8)
+
+def errno_done(o:mutbuf,w:mutbuf) -> u32:
+    n=child_size(w,25,4096)
+    if n==0 or get(w,POLICY_OUT)!=ERRNO_RESPONSE or get(w,POLICY_OUT+8)!=get(w,192) or get(w,POLICY_OUT+16)!=n-24:
+        return INVALID
+    return child_error(o,w,POLICY_OUT+24,n-24)
+
+def failed(o:mutbuf,w:mutbuf,code:u64) -> u32:
+    put(w,64,1)
+    put(w,72,error_text(w,ERROR,code))
+    put(w,192,ERROR)
+    return complete(o,w)
+
+def child_error(o:mutbuf,w:mutbuf,at:u64,n:u64) -> u32:
+    if n==0 or at>length(w) or n>length(w)-at or valid_utf8(w,at,n)==0:
+        return INVALID
+    put(w,64,1)
+    put(w,72,n)
+    put(w,192,at)
+    return complete(o,w)
+
+def complete(o:mutbuf,w:mutbuf) -> u32:
+    put(w,8,P_TERMINAL)
+    return deliver(o,w)
+
+def deliver(o:mutbuf,w:mutbuf) -> u32:
+    n=256+get(w,72)
+    loaded=choose(get(w,56)==0 and get(w,64)==0,1,0)
+    if loaded!=0:
+        n=256+spec_length(w,2)+spec_length(w,4)+spec_length(w,9)+spec_length(w,10)+get(w,176)-64
+    if n>MAX_OUTPUT:
+        return growth(o,3,0)
+    if length(o)<n:
+        return growth(o,2,n)
+    fill_range(o,0,256,0)
+    put(o,0,RESPONSE)
+    put(o,8,get(w,64))
+    put(o,16,get(w,72))
+    if loaded!=0:
+        put(o,24,get(w,HOSTS+24))
+        put(o,32,spec_length(w,2))
+        put(o,40,spec_length(w,4))
+        put(o,48,spec_length(w,9))
+        put(o,56,spec_length(w,10))
+        copy_range(o,w,64,RECORDS+3*160+32,16)
+        copy_range(o,w,80,POLICY_DIGEST,32)
+        copy_range(o,w,112,PARENT_STAMP,80)
+        put(o,192,get(w,176)-64)
+        cursor=256
+        i=0
+        while i<4:
+            field=2
+            if i==1:
+                field=4
+            if i==2:
+                field=9
+            if i==3:
+                field=10
+            size=spec_length(w,field)
+            copy_range(o,w,cursor,spec_at(w,field),size)
+            cursor=cursor+size
+            i=i+1
+        copy_range(o,w,cursor,HOSTS+64,get(w,176)-64)
+    else:
+        copy_range(o,w,256,get(w,192),get(w,72))
+    put(w,48,1)
+    return n

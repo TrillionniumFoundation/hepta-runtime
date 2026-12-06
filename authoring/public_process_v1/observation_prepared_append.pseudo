@@ -1,0 +1,48 @@
+# Only the new private prepared frame supplies a directory-preparation Result.
+# Original five operation admissions still execute their original mkdir path.
+def request_admitted(s:readbuf) -> u64:
+    if length(s)<64 or read64(s,0)!=FROZEN_REQUEST:
+        return append_admitted(s)
+    if read64(s,8)!=1 or read64(s,32)>4095 or read64(s,40)!=1 or read64(s,48)!=0 or read64(s,56)!=0:
+        return 0
+    root=read64(s,16)
+    line=read64(s,24)
+    if root==0 or root>length(s)-64 or line!=length(s)-64-root or line<4:
+        return 0
+    if byte(s,64)!=47 or utf8(s,64,root)==0:
+        return 0
+    i=0
+    while i<root:
+        if byte(s,64+i)==0:
+            return 0
+        i=i+1
+    at=64+root
+    end=length(s)-1
+    if byte(s,at)!=123 or byte(s,end-1)!=125 or byte(s,end)!=10 or utf8(s,at,line)==0:
+        return 0
+    while at<end:
+        if byte(s,at)<32:
+            return 0
+        at=at+1
+    return 1
+
+def open_prepared(w:mutbuf) -> u64:
+    if read64(w,648)==1:
+        error=read64(w,640)
+        if error!=0:
+            return fail(w,0,error)
+        return effect(w,20,4,path_region(w,0),read64(w,72),658498,384,0)
+    copy_range(w,w,path_region(w,7),path_region(w,1),read64(w,80)+1)
+    put(w,624,read64(w,80))
+    return effect(w,10,2,path_region(w,7),read64(w,624),511,0,0)
+
+def entry(s:readbuf,o:mutbuf,w:mutbuf) -> u32:
+    if length(w)<8192 or length(o)<32:
+        return SHORT
+    if admitted(s)==0:
+        return INVALID
+    prepared=read64(s,0)==FROZEN_REQUEST
+    put(w,640,choose(prepared,read64(s,32),0))
+    put(w,648,choose(prepared,1,0))
+    return body(s,o,w)
+

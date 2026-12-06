@@ -1,0 +1,166 @@
+{
+  "agent_lookup_qualified": false,
+  "aliases": {
+    "acknowledge": "f9",
+    "begin": "f7",
+    "byte": "f2",
+    "child_error": "f36",
+    "child_size": "f10",
+    "complete": "f37",
+    "continuation": "f32",
+    "current": "f31",
+    "current_done": "f33",
+    "deliver": "f38",
+    "digest_done": "f29",
+    "directory_done": "f28",
+    "directory_request": "f27",
+    "effect": "f8",
+    "entry": "f0",
+    "environment_done": "f21",
+    "equal": "f4",
+    "equal_input": "f5",
+    "errno_done": "f34",
+    "error_text": "f45",
+    "failed": "f35",
+    "file_done": "f18",
+    "file_request": "f17",
+    "get": "f1",
+    "growth": "f6",
+    "hex_digit": "f40",
+    "hosts_done": "f26",
+    "literal_ssh": "f41",
+    "load": "f50",
+    "pin_field": "f14",
+    "policy_done": "f12",
+    "policy_request": "f11",
+    "prepare_file": "f13",
+    "profile_error_1": "f42",
+    "profile_error_2": "f43",
+    "profile_error_3": "f44",
+    "put": "f49",
+    "resolution_done": "f25",
+    "resolution_request": "f23",
+    "schema_equal": "f46",
+    "spec_at": "f15",
+    "spec_length": "f16",
+    "specification_done": "f19",
+    "specification_path": "f20",
+    "system_load": "f22",
+    "valid_hex": "f39",
+    "valid_resolution": "f24",
+    "valid_utf8": "f47",
+    "verify_next": "f30",
+    "zero": "f3"
+  },
+  "author": {
+    "bytes": 7325,
+    "sha256": "8b1b27f03f884dfc4906c8eabbf72ee854996583e7541a3301eab63aee47df74"
+  },
+  "blocks": 637,
+  "complete_original_hex_predicate": {
+    "bytes": 283,
+    "sha256": "c19f51898686353e728f5907036d915c04e4d186e392cfc87b8283033d11487a"
+  },
+  "full_profile_behavior_qualified": false,
+  "functions": 51,
+  "import_aliases": {
+    "load": "f39",
+    "put": "f35",
+    "valid_utf8": "f5"
+  },
+  "imports_inverse_ast_exact": {
+    "f35": {
+      "ast_sha256": "abc2ff39b5c27fb3f72f71abd0fb59f985cb6eedc1e1fa34f79258410f79070f",
+      "destination": "f49"
+    },
+    "f39": {
+      "ast_sha256": "595e6ab681ffab4b31ebe5bb70c36d3ba497b6739236350acf136f8be5794059",
+      "destination": "f50"
+    },
+    "f5": {
+      "ast_sha256": "f5e0d78c5bb3b72353a7ade69907cd497e76dfd5e2786f2a7cec70a3f154f8ec",
+      "destination": "f47"
+    },
+    "f6": {
+      "ast_sha256": "2dfc32eed425d4cdd4ab9b44da1ab1aab4871d2b568276fced03f25a17259b6c",
+      "destination": "f48"
+    }
+  },
+  "initial_environment_capability": true,
+  "installed_config_operations": [
+    3,
+    16
+  ],
+  "layout": {
+    "ACTION": 256,
+    "CONFIG_RAW": 3145728,
+    "CURRENT": 606208,
+    "ERROR": 30408704,
+    "HOSTS": 37748736,
+    "INPUT": 33554432,
+    "PARENT_STAMP": 271296,
+    "PATHS": 274432,
+    "POLICY_DIGEST": 271376,
+    "POLICY_OUT": 602112,
+    "RECORDS": 270336,
+    "RESOLUTIONS": 4194304,
+    "SHADOW": 384,
+    "SOURCE": 512,
+    "SPEC": 1048576,
+    "TEMP": 12582912
+  },
+  "operations": 3150,
+  "original_call_order_preserved": true,
+  "original_profile_methods": [
+    "load",
+    "verify_files",
+    "verify_files_checked",
+    "verify_boundaries",
+    "verify_policy"
+  ],
+  "original_references": {
+    "authoring/public_process_v1/pool_profile_policy.pseudo": "e06dfc93f19006e714ffc6dea67c9419889d4ed8863e32c26081d12d45e55826",
+    "authoring/public_publication_v1/source_support.py": "2587e4a96e56ca33fb92c719fbb11a9a294e3f10c69dea24c679615fb66deda8",
+    "native/host_processes_config_native_jobs.hepta": "e6f2f6bbb8cc9a53b0033798430c95543fdbc97fd4fc04265db722dfb387c14f",
+    "native/host_processes_config_native_jobs_composition.json": "28341febce0a59614064674385ff8a1fd7016dce0e98f2a438258677839ec2c1",
+    "src/mcp/runtime/ssh_observation_profile.rs": "5ed536fbbc748b4f76095fb17614a053d25070bdd6f32ea728e03cad851f7b82",
+    "src/mcp/runtime/ssh_observation_validation.rs": "a03afdff594755032acf748f8f0cff433086969865fcfc72ac8d1e06abc31c55"
+  },
+  "per_verification_private_workspace": true,
+  "phases": {
+    "1": "P_FILE_PATH",
+    "2": "P_SPEC_PATH",
+    "3": "P_CONFIG",
+    "4": "P_CURRENT_POLICY",
+    "5": "P_FILE",
+    "6": "P_SPEC",
+    "7": "P_ENV_LOAD",
+    "8": "P_ENV_VERIFY",
+    "9": "P_RES_LOAD",
+    "10": "P_RES_VERIFY_LOAD",
+    "11": "P_RES_VERIFY",
+    "12": "P_HOSTS",
+    "13": "P_DIRECTORY_LOAD",
+    "14": "P_DIRECTORY_VERIFY",
+    "15": "P_DIGEST_LOAD",
+    "16": "P_DIGEST_VERIFY",
+    "17": "P_CURRENT",
+    "18": "P_ERRNO",
+    "19": "P_TERMINAL"
+  },
+  "pseudo": {
+    "bytes": 19845,
+    "sha256": "9f7a6544a27a54c04c17405c25f9d2d995ae08eefae6fd9a2e7727aad65380fa"
+  },
+  "public_pool_qualified": false,
+  "retained_worker_lifecycle_qualified": false,
+  "schema": "hepta.runtime.pool-profile-capability-author.v1",
+  "source": {
+    "bytes": 168105,
+    "sha256": "84279677e7b3b68cfa13021b4712b9fdf6f6a7f1cf748b5293fa0c8d418e3a32"
+  },
+  "source_import": {
+    "bytes": 182601,
+    "sha256": "e6f2f6bbb8cc9a53b0033798430c95543fdbc97fd4fc04265db722dfb387c14f"
+  }
+}

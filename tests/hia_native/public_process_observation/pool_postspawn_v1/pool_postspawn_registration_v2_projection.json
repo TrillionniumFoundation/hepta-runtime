@@ -1,0 +1,33 @@
+{
+  "files": {
+    "pool_postspawn_native_bridge.c": {
+      "after": "        value=s->selection_new(s->context,r,a[3],lo,hi);\n        if(value)return ps_transport(value);\n        r->selection=a[3];",
+      "before": "        r->selection=a[3];\n        value=s->selection_new(s->context,r,a[3],lo,hi);\n        if(value)return ps_transport(value);",
+      "new": {
+        "bytes": 16557,
+        "sha256": "5d564d648fa0f015d42a5f416ad0e89ec436c8bdf32b430ddd8e6abb36dbb70b"
+      },
+      "old": {
+        "bytes": 16557,
+        "sha256": "d05e70b378eefa94ec371524f5ce07e6bb2d375b35d3356648e43a277af173ce"
+      },
+      "retained": "retained_pool_postspawn_native_bridge_v1.c",
+      "whole_inverse_exact": true
+    },
+    "pool_postspawn_native_bridge.h": {
+      "after": " * All callbacks return complete u64 values. selection_new is failure-atomic:\n * any nonzero return leaves no registration or timer for this key, including\n * failures after partial construction (the producer must roll those back).\n * The carrier marks the selection active only after a successful zero return.\n * Each successful new has exactly one successful drop, including cancellation.\n * A failed selection_drop keeps the complete active record available to retry.",
+      "before": " * All callbacks return complete u64 values. Each successful new has exactly\n * one successful drop, including error/cancellation paths.",
+      "new": {
+        "bytes": 4873,
+        "sha256": "bc23a79e34a7f038e4a7052f304fd13c04f4242d1d536e213d5e24c1f16f32ba"
+      },
+      "old": {
+        "bytes": 4539,
+        "sha256": "a44dbe6b222085b41dedff288a6915df5fbca33fa2373f7e12298a961815f768"
+      },
+      "retained": "retained_pool_postspawn_native_bridge_v1.h",
+      "whole_inverse_exact": true
+    }
+  },
+  "schema": "hia.pool-postspawn.registration-failure-atomic.v2"
+}

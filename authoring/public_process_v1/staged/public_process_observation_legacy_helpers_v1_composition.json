@@ -1,0 +1,461 @@
+{
+  "action_magic_changes": [
+    [
+      "f0",
+      "b23",
+      [
+        {
+          "name": "v172",
+          "type": "u64"
+        }
+      ],
+      3544404663855498568,
+      3544404655332346448
+    ],
+    [
+      "f3",
+      "b2",
+      [
+        {
+          "name": "v36",
+          "type": "u64"
+        }
+      ],
+      3544404663855498568,
+      3544404655332346448
+    ]
+  ],
+  "aliases": {
+    "admit_growth": "f26",
+    "after_digest": "f5",
+    "after_environment": "f3",
+    "after_hash": "f7",
+    "after_installed": "f9",
+    "after_metadata": "f6",
+    "after_path": "f4",
+    "after_syscall": "f8",
+    "answer": "f16",
+    "child": "f20",
+    "delivery_again": "f27",
+    "entry": "f0",
+    "fail": "f14",
+    "failed": "f15",
+    "get": "f29",
+    "installed_success_commit": "f10",
+    "key_size": "f17",
+    "load": "f28",
+    "pending_grow": "f25",
+    "prepare": "f11",
+    "prepare_syscall": "f12",
+    "put": "f30",
+    "region": "f21",
+    "region_capacity": "f22",
+    "request_grow": "f24",
+    "reserve": "f23",
+    "resume": "f2",
+    "stash": "f13",
+    "utf8": "f31",
+    "valid_input": "f1",
+    "write_key": "f18",
+    "write_memfd": "f19"
+  },
+  "author": {
+    "bytes": 12276,
+    "sha256": "d326309360b2f9ae3596de16602ab520921c7523614c1b8fc69860337f07f60e"
+  },
+  "blocks": 532,
+  "environment_memfd_may_be_zero": true,
+  "environment_mutation_not_implemented": true,
+  "fixed_environment_keys": [
+    {
+      "original_symbol": "JOB_POLL_PATH",
+      "phase": 1,
+      "role": 0,
+      "value": "HIA_LOCAL_MCP_JOB_POLL_IMAGE"
+    },
+    {
+      "original_symbol": "JOB_POLL_SHA",
+      "phase": 2,
+      "role": 0,
+      "value": "HIA_LOCAL_MCP_JOB_POLL_SHA256"
+    },
+    {
+      "original_symbol": "JOB_WITNESS_PATH",
+      "phase": 1,
+      "role": 1,
+      "value": "HIA_LOCAL_MCP_JOB_WITNESS_IMAGE"
+    },
+    {
+      "original_symbol": "JOB_WITNESS_SHA",
+      "phase": 2,
+      "role": 1,
+      "value": "HIA_LOCAL_MCP_JOB_WITNESS_SHA256"
+    },
+    {
+      "original_symbol": "JOB_TERMINAL_PATH",
+      "phase": 1,
+      "role": 2,
+      "value": "HIA_LOCAL_MCP_JOB_TERMINAL_IMAGE"
+    },
+    {
+      "original_symbol": "JOB_TERMINAL_SHA",
+      "phase": 2,
+      "role": 2,
+      "value": "HIA_LOCAL_MCP_JOB_TERMINAL_SHA256"
+    },
+    {
+      "original_symbol": "JOB_LIFECYCLE_PATH",
+      "phase": 1,
+      "role": 3,
+      "value": "HIA_LOCAL_MCP_JOB_LIFECYCLE_IMAGE"
+    },
+    {
+      "original_symbol": "JOB_LIFECYCLE_SHA",
+      "phase": 2,
+      "role": 3,
+      "value": "HIA_LOCAL_MCP_JOB_LIFECYCLE_SHA256"
+    }
+  ],
+  "functions": 32,
+  "import_aliases": {
+    "admit_growth": "f9",
+    "child": "f3",
+    "delivery_again": "f10",
+    "get": "f13",
+    "load": "f12",
+    "pending_grow": "f8",
+    "put": "f14",
+    "region": "f4",
+    "region_capacity": "f5",
+    "request_grow": "f7",
+    "reserve": "f6",
+    "utf8": "f15"
+  },
+  "imports_inverse_ast_exact": {
+    "f10": {
+      "ast_sha256": "3bdaf0dd2367b3ffe93097fb1b651b6d53bc887db32073e06443c8e9c8d450a1",
+      "destination": "f27"
+    },
+    "f12": {
+      "ast_sha256": "538773c32d90faaa2800f95256251baba49d2d420e4e40424bc74a3961287e04",
+      "destination": "f28"
+    },
+    "f13": {
+      "ast_sha256": "86464574a32c1cef5d62627143b2d0585aba8a58d6a02de7f9ad562aca6f7bf7",
+      "destination": "f29"
+    },
+    "f14": {
+      "ast_sha256": "b058bf540253092104979eabb12f051ae824375d3fe5dd38b14d9cd5980d1343",
+      "destination": "f30"
+    },
+    "f15": {
+      "ast_sha256": "d4d24ed7cd41343bfd1567f580abb39af0f731126e314bdc91ddf1336450ef50",
+      "destination": "f31"
+    },
+    "f3": {
+      "ast_sha256": "8abb4a9f967c76834c7ce3b65cce87d2d34642078b52b16537e9a1ea0731c2c6",
+      "destination": "f20"
+    },
+    "f4": {
+      "ast_sha256": "d62c110374c443501867973162aa766f6184cad51e8ded8e21be39e8836c3c7f",
+      "destination": "f21"
+    },
+    "f5": {
+      "ast_sha256": "9512e46ab492c832fad4a88120fe05cbcdea7b51264c00e95835fbb1cd0afd85",
+      "destination": "f22"
+    },
+    "f6": {
+      "ast_sha256": "38b6e680dcbe405f07078ec1a34c0011f8b4e71f64a5090e290f20c6c5b3ee73",
+      "destination": "f23"
+    },
+    "f7": {
+      "ast_sha256": "a3a1c630bc7d31f9683dc120cd75b5e4bafabd108ecc2b9560d44113e97dff63",
+      "destination": "f24"
+    },
+    "f8": {
+      "ast_sha256": "bbbf8f6862e8206913260e3ff042050d10d3161e6f8f11cffb3a0868752ee0a6",
+      "destination": "f25"
+    },
+    "f9": {
+      "ast_sha256": "c1328f79e07150ebd30afb2958264f1a5a4703677a82be21d85d2308674a2229",
+      "destination": "f26"
+    }
+  },
+  "independent_environment_sticky_roles": [
+    0,
+    1,
+    2,
+    3
+  ],
+  "initial_process_environment_only": true,
+  "installed_roles_delegate_to_same_status5": true,
+  "loaded_compiler_sources": {
+    "hepta/__init__.py": {
+      "bytes": 93,
+      "sha256": "43cd8172431b605cf0dde08fded7f88fce808aab7018b2b0158334c114ff7fec"
+    },
+    "hepta/artifact_publication.py": {
+      "bytes": 6749,
+      "sha256": "8ea8207f42ff0958bc04df990ad84b4dcd1b1c566a1c8ab83b1fe3f47396a1ae"
+    },
+    "hepta/hia_agent_assembly.py": {
+      "bytes": 20612,
+      "sha256": "507f6f2e8f79167bf2cf38254d75753d2e700db34519623620f830afe58ea2ab"
+    },
+    "hepta/hia_capability_flow.py": {
+      "bytes": 3359,
+      "sha256": "5c6d46a9a0134208de153ea769b64f126ea734d5ebb0f59becdbf6925fcf3c00"
+    },
+    "hepta/hia_capability_renaming_native.py": {
+      "bytes": 6037,
+      "sha256": "402fa5e46097e5853750b3f0ff1c044dbbe1d9c1d04ac37fce9c66cb2d809fc8"
+    },
+    "hepta/hia_core_admission_native.py": {
+      "bytes": 5716,
+      "sha256": "44d6baf2dfd4d1b8b0e82a35928680dd68ae75b1f5e5c79b3e295789eca0e6dd"
+    },
+    "hepta/hia_core_diagnostic_protocol.py": {
+      "bytes": 929,
+      "sha256": "7ce318ef23bf9fc8465a4ac655816ab0542cb84b363d8b9bdd94a6fc5b20236a"
+    },
+    "hepta/hia_default_native.py": {
+      "bytes": 24442,
+      "sha256": "1fcff8c78eb757c19c7c10d55a903954787cb281d1609533b2f0c41a0694ac4a"
+    },
+    "hepta/hia_default_native_pin.py": {
+      "bytes": 97,
+      "sha256": "5cc6c54f6f380372159bc19c605c86313ac308a3bb0929dd77484c4f1e6c2448"
+    },
+    "hepta/hia_function_shape_native.py": {
+      "bytes": 4167,
+      "sha256": "f018f8f832bc186f7e6dc1732497ee8833a4c631a6e2cdef2fe7361e949a2348"
+    },
+    "hepta/hia_instruction_policy_native.py": {
+      "bytes": 3450,
+      "sha256": "93ab8b0dc9531d3079ad270ad1f0a53acfdee1f2cdc4d451bf42a4ba59567139"
+    },
+    "hepta/hia_json_canonical_native.py": {
+      "bytes": 3762,
+      "sha256": "925fd1caf5def2e665c85fa1649fef898bff893419fd3c0e2476bc9f4eed140d"
+    },
+    "hepta/hia_json_decode.py": {
+      "bytes": 2717,
+      "sha256": "2377d06f3baf95e5b019e5e579d308bb49f8fa92ed37c262fcff39ec4a523460"
+    },
+    "hepta/hia_json_decode_native.py": {
+      "bytes": 6957,
+      "sha256": "10ee2b3dea27020aac4b97d3569bd74992486bd73ef43138fd82487d5062ae94"
+    },
+    "hepta/hia_json_preflight.py": {
+      "bytes": 10722,
+      "sha256": "44f40592d633707fa217089978e21dde6d3c535bda44982c432d1439a656db2a"
+    },
+    "hepta/hia_json_preflight_native.py": {
+      "bytes": 15185,
+      "sha256": "32934d14925ef84c68d883cd0dcb72c866f7f3f14a2ec0de1c45185f67dd8959"
+    },
+    "hepta/hia_loaded_source.py": {
+      "bytes": 9828,
+      "sha256": "f50c160e9d181b40b48902cbd5d15f078f20ea91096d3dd07599524f135e2f5a"
+    },
+    "hepta/hia_machine_x64.py": {
+      "bytes": 21514,
+      "sha256": "5e6a53a9e4d7abe04e5e81a6160930f8cfed56261fbdd1172d2cb120228d56f6"
+    },
+    "hepta/hia_native_admission_io.py": {
+      "bytes": 14675,
+      "sha256": "749db0a1c56d87b4ee5f89ad437412b3d87e0c5beef331d26d17be6bcd1d9403"
+    },
+    "hepta/hia_native_helpers.py": {
+      "bytes": 35618,
+      "sha256": "747c63098d9989971e40d737d7c1ffd96caa60b6095d8dc0d1015dcbe08cfb37"
+    },
+    "hepta/hia_opcodes.py": {
+      "bytes": 23584,
+      "sha256": "b9ea614bfce6b66a9d108550114bc8845b4260490ddb756d3d419463075e44eb"
+    },
+    "hepta/hia_program.py": {
+      "bytes": 49527,
+      "sha256": "fe6c9ce9e3a7161f4889d6dec5e8562b1dbca5d6c74b6255480dcb02b8453127"
+    },
+    "hepta/hia_program_shape_native.py": {
+      "bytes": 2897,
+      "sha256": "ff7cfd459bf122ea0a41e87139a8aa8d66631bf6d080196522b12cb34d8681f7"
+    },
+    "hepta/hia_program_tools.py": {
+      "bytes": 23942,
+      "sha256": "b75c28f97c8a38a309ebcdd0f75ee38034981e2e320f5036671a81c6b75ca6f2"
+    },
+    "hepta/hia_schema.py": {
+      "bytes": 6731,
+      "sha256": "ffdc1cdaf89b9e14c7a4f82450f761e59b61b66cd0506f3d21f605b98a5e5d4f"
+    },
+    "hepta/hia_sha256_native.py": {
+      "bytes": 2689,
+      "sha256": "bf3d473c834e4e464006f0f9be0024e60f80b4785b52f130e70acaa256096132"
+    },
+    "tools/generate_hia_selfhost.py": {
+      "bytes": 91105,
+      "sha256": "87c9da8680311da05243e62e4652d006f6cbd89d862cf5b5319f0f5b4aff64d1"
+    },
+    "tools/hia_selfhost_chain_elf.py": {
+      "bytes": 6811,
+      "sha256": "e160e809606bfd14719ee2f5d1af1528ad79213a5e6a9385d7052e9afa76fd12"
+    },
+    "tools/hia_selfhost_cli.py": {
+      "bytes": 4124,
+      "sha256": "bad278f878746841f284a290bcaef473b309b4eb13ef126f81e7de0c88c6d02f"
+    },
+    "tools/hia_selfhost_effects.py": {
+      "bytes": 14117,
+      "sha256": "f4b0724bc8aa756e5a2e640bc25e7fd25bd8541512835cef6e161df519bf0a6d"
+    },
+    "tools/hia_selfhost_exports.py": {
+      "bytes": 6990,
+      "sha256": "622725acf94888ff09ed443d82bff3564d87d8b7f31f6ea08256591ad10cd417"
+    },
+    "tools/hia_selfhost_keywords.py": {
+      "bytes": 14062,
+      "sha256": "bdf6d9f8747ff0ae037e6b28b59dee38dbab91fedf30c443e2d09ea88f468bd7"
+    },
+    "tools/hia_selfhost_limits.py": {
+      "bytes": 1931,
+      "sha256": "d747df8aaf56ddcea8d51521022d3000762ffc1a6a23f82cd98f67de90bdeea5"
+    },
+    "tools/hia_selfhost_multi_results.py": {
+      "bytes": 29274,
+      "sha256": "ef27e87349fe6ddbabf01d145b8b531835f60a460c6b8c830d64c41597005a58"
+    },
+    "tools/hia_selfhost_names.py": {
+      "bytes": 45871,
+      "sha256": "ecd9454125335db64c1f2cd1f17eccc86f4bd622871a9bdf079ddd00e8fbc0c7"
+    },
+    "tools/hia_selfhost_owned_elf.py": {
+      "bytes": 7754,
+      "sha256": "0288debad9f8eed9d79f453548491ace7dbc829d21fab31d54f2a8f0dcfc3dc8"
+    },
+    "tools/hia_selfhost_returned_loans.py": {
+      "bytes": 11523,
+      "sha256": "c32f52286aa1c30baee9904afd7e7bff885363f64259fbe4dbd87d32928c5acf"
+    },
+    "tools/hia_selfhost_signed.py": {
+      "bytes": 3642,
+      "sha256": "eb3140aed200e975f613b68b9e4d386dd3a8343596439dfa747646e93c40b555"
+    },
+    "tools/hia_selfhost_traps.py": {
+      "bytes": 10231,
+      "sha256": "9f13ce716c8a7018f53e0586a568b322384be83c8199175af597692723ee67c0"
+    },
+    "tools/hia_selfhost_word_memory.py": {
+      "bytes": 1992,
+      "sha256": "7c4b94f8716ccd3767add0a3061aa044219db5ff5b4843bc061defd5d839a2ac"
+    }
+  },
+  "native_executed": false,
+  "operations": 2309,
+  "original_sealed_name": "hia-mcp-wire-executable",
+  "original_utf8_closure_inverse": {
+    "f35": {
+      "ast_sha256": "b495a000bf6d1e7fd1011cb18d73ad9a06af8f26ca3ad379459929eba7f2ea9b",
+      "destination": "f15"
+    }
+  },
+  "pseudo": {
+    "bytes": 13453,
+    "sha256": "432b831086975dd195512673b870d1b7cbd2063d803050ebaa1952a66dbfdc9d"
+  },
+  "public_route_qualified": false,
+  "raw_receipt_is_installed_only": true,
+  "runtime_references": {
+    "authoring/public_process_v1/staged/public_process_observation_legacy_wire_v1.hepta": {
+      "bytes": 152349,
+      "sha256": "cf1bf489ee05dcffedd24cfd141dedef0fae87443c2c1d81f527661c74197b80"
+    },
+    "authoring/public_process_v1/staged/public_process_observation_legacy_wire_v1_composition.json": {
+      "bytes": 3517,
+      "sha256": "de78652361b7c17d015572e7952ca7ffc9a8be163fb651c13619a8b8583ac2fd"
+    },
+    "authoring/public_process_v1/statx_metadata.pseudo": {
+      "bytes": 6991,
+      "sha256": "be16c368549ef1761cfc3a4fa83ec9a3b95be451f766628d13983d1d77671766"
+    },
+    "authoring/public_process_v1/statx_metadata_native_bridge.h": {
+      "bytes": 2548,
+      "sha256": "652088355210fe44b45a547513a37c7f134badd2e12643c092b4368b16407b53"
+    },
+    "authoring/public_publication_v1/source_support.py": {
+      "bytes": 10613,
+      "sha256": "2587e4a96e56ca33fb92c719fbb11a9a294e3f10c69dea24c679615fb66deda8"
+    },
+    "native/extract_body_adapter.hepta": {
+      "bytes": 58780,
+      "sha256": "eaf02170ba525dcae0be7d6fb6735b8ec78513c8fbf1ff66e9eeca7a016a0964"
+    },
+    "native/extract_body_adapter_composition.json": {
+      "bytes": 1647,
+      "sha256": "15863e3f24fc01e24071484fc8fff428a622815a1d582768cc5c6c657225a64b"
+    },
+    "src/mcp/hia_controller_release.rs": {
+      "bytes": 16050,
+      "sha256": "4cdd185f8903e6a3cd7262c41fdf77d079b2fcdd88ece9fdb65bdb590bb15df0"
+    },
+    "src/mcp/hia_helper_process.rs": {
+      "bytes": 14962,
+      "sha256": "cb062f12a9f21abbcef52457db6a287023ee2e9cc9dff8f7d0a62bc07b84dba2"
+    },
+    "src/mcp/hia_request_prepare.rs": {
+      "bytes": 36437,
+      "sha256": "337dfe9c3fabef24d1a58e8251efedc2407e431645aa05e13a4f2893bab7faa2"
+    },
+    "src/mcp/hia_wire_candidate.rs": {
+      "bytes": 20874,
+      "sha256": "48afacfd78ce2c8b42cb76e49e3c9329a69db6bfd34277e755e2f3a212d86d63"
+    }
+  },
+  "rust_1_95_sources": {
+    "env.rs": {
+      "bytes": 37718,
+      "sha256": "6a400a2643398dcffef0e8fce71c71325d6d97ee00a91e134b4d86e6657b7b40"
+    },
+    "fs.rs": {
+      "bytes": 123250,
+      "sha256": "bac06d50380e9bc8e7a95a89d209cd9aabe0970e4ec589e5d265ccc44a70f9c4"
+    },
+    "io/mod.rs": {
+      "bytes": 115607,
+      "sha256": "6dc2214a87c8f1b1b90c99f1a447ce76e7dfcf0c762fc46b9432343525491fdf"
+    },
+    "os/fd/owned.rs": {
+      "bytes": 18517,
+      "sha256": "7dfc471fedb90c0ac426845f2fe584216b5d1af27bc846d05fc5631d93f8319d"
+    },
+    "sys/env/unix.rs": {
+      "bytes": 4512,
+      "sha256": "e5064454406e01abf75dbdde672fe82f789c58924eb2105ee5097e096b3a21c6"
+    },
+    "sys/fd/unix.rs": {
+      "bytes": 21172,
+      "sha256": "2ee7c01303945c9ab29c6d6269b07d7c244f6d6e689e3de2c2acc72cddf3415a"
+    },
+    "sys/fs/unix.rs": {
+      "bytes": 88655,
+      "sha256": "77c6419ee048c348d9ed4bef226ce6ceb735d6077d0eb9f6bcac0ef46fa7b86d"
+    },
+    "sys/pal/unix/mod.rs": {
+      "bytes": 13793,
+      "sha256": "4a0fe2ece40299f70a5c4a028154c36d318153d2da3d72b88e0e578454ba6c83"
+    }
+  },
+  "rust_executed": false,
+  "same_shared_statx_anchor_required": true,
+  "schema": "hepta.runtime.public-process.observation-legacy-helpers-author.v1",
+  "source": {
+    "bytes": 139634,
+    "sha256": "4210253bfa5745be4d1dff9a679101c5d0126b56ba298e47b02245289277eefc"
+  },
+  "source_import": {
+    "bytes": 63395,
+    "sha256": "4f213ed543e68580a03bfc15f4400b6f8398f959cc8dd7efec907789cd226538"
+  },
+  "syscall_and_cache_commit_policy_owned_by_HIA": true
+}

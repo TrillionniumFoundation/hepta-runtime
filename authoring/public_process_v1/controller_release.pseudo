@@ -1,0 +1,85 @@
+# Only the mechanical carrier can snapshot the process-owned installed cell.
+# It copies immutable fields after an acquire load, never the mutable phase.
+def entry(s:readbuf,o:mutbuf,w:mutbuf) -> u32:
+    if length(s)!=1760 or load(s,0)!=REQUEST or load(s,40)!=0:
+        return INVALID
+    action=load(s,8)
+    role=load(s,16)
+    epoch=load(s,24)
+    count=load(s,32)
+    if action<1 or action>3 or role>=8:
+        return INVALID
+    if action<3 and zero_span(s,48,112)==0:
+        return INVALID
+    if action==1 and role!=0:
+        return INVALID
+    version=0
+    present=0
+    fd=NO_FD
+    at=0
+    if epoch==0:
+        if count!=0 or zero_span(s,112,1760)==0:
+            return INVALID
+    else:
+        if count!=1648 or load(s,112)!=STARTUP_STATE:
+            return INVALID
+        flags=load(s,120)
+        protocol=load(s,128)
+        version=load(s,136)
+        roles=load(s,144)
+        if flags>15 or version<1 or version>26 or roles<11 or roles>19:
+            return INVALID
+        if protocol!=choose(version<6,0,version):
+            return INVALID
+        if action!=1 and version==26:
+            at=160+80*startup_role(role)
+            extent=load(s,at+8)
+            if extent==0:
+                if zero_span(s,at,at+80)==0:
+                    return INVALID
+            else:
+                if load(s,at)>MAX_FD or digest(s,at+16)==0:
+                    return INVALID
+                present=3
+                if action==3:
+                    fd=load(s,at)
+    if length(o)<192:
+        return SHORT
+    fill_range(o,0,192,0)
+    put(o,0,RESPONSE)
+    put(o,8,fd)
+    put(o,16,CAPTURE_REQUEST)
+    put(o,24,action)
+    put(o,32,role)
+    # The capture frame uses zero only for no installed release. Versions 1..5
+    # are installed with supervisor protocol zero and must keep that distinction.
+    put(o,40,version)
+    put(o,48,epoch)
+    put(o,56,present)
+    if present!=0:
+        copy_range(o,s,64,at+16,64)
+    if action==3:
+        copy_range(o,s,128,48,64)
+    return 192
+
+def zero_span(s:readbuf,at:u64,end:u64) -> u64:
+    while at<end:
+        if load(s,at)!=0:
+            return 0
+        at=at+8
+    return 1
+
+def digest(s:readbuf,at:u64) -> u64:
+    i=0
+    while i<64:
+        c=byte(s,at+i)
+        if (c<48 or c>57) and (c<97 or c>102):
+            return 0
+        i=i+1
+    return 1
+
+def byte(s:readbuf,at:u64) -> u64:
+    start=at&BYTE_ALIGN
+    if start>length(s)-8:
+        start=length(s)-8
+    return (load(s,start)>>((at-start)*8))&255

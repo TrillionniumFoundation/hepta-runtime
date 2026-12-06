@@ -1,0 +1,393 @@
+# Complete Waiting::run_with policy. The producer supplies actual Child and
+# scheduler mechanics; the same deadline and locked observation order survive.
+def entry(s:readbuf,o:mutbuf,w:mutbuf) -> u32:
+    if length(s)<224 or load(s,0)!=REQUEST or load(s,8)>4294967295 or load(s,16)>1:
+        return INVALID
+    if zero(s,72,24)==0 or load(s,56)<128 or load(s,56)>length(s)-96:
+        return INVALID
+    if load(s,64)!=length(s)-96-load(s,56) or identity_valid(s,96,load(s,56))==0 or load(s,104)!=0:
+        return INVALID
+    if length(o)<32:
+        return SHORT
+    if length(s)>LIMIT-SAVED-7:
+        return RESOURCE
+    at=(SAVED+length(s)+7)&18446744073709551608
+    if length(w)<at:
+        return growth(o,1,at)
+    if get(w,0)==0:
+        if zero(w,0,256)==0:
+            return INVALID
+        put(w,0,STATE)
+        put(w,160,at)
+        put(w,168,length(s))
+        copy_range(w,s,SAVED,0,length(s))
+        return active(w,0)
+    if get(w,0)!=STATE or get(w,168)!=length(s) or get(w,160)!=at or same(w,SAVED,s,0,length(s))==0:
+        return INVALID
+    phase=get(w,8)
+    if phase==P_TERMINAL:
+        return deliver(o,w)
+    if phase==P_PENDING:
+        if get(w,32)<1 or get(w,32)>2:
+            return INVALID
+        return effect(w,P_BUDGET,7,0,0,0,0,0,0)
+    if acknowledge(w)==0:
+        return INVALID
+    value=get(w,ACTION+80)
+    n=get(w,ACTION+88)
+    if phase==P_ACTIVE_CANCEL:
+        if value>1 or n!=0:
+            return INVALID
+        if value==1:
+            return fail(o,w,1)
+        return effect(w,P_ACTIVE_STOP,2,0,0,0,0,0,0)
+    if phase==P_ACTIVE_STOP:
+        if value>1 or n!=0:
+            return INVALID
+        if value==1:
+            return fail(o,w,1)
+        return effect(w,P_ACTIVE_NOW,3,0,0,0,0,CLOCK,16)
+    if phase==P_ACTIVE_NOW:
+        if value!=0 or n!=16:
+            return INVALID
+        if ge(get(w,CLOCK),get(w,CLOCK+8),get(w,SAVED+40),get(w,SAVED+48))!=0:
+            return fail(o,w,1)
+        return after_active(o,w)
+    if phase==P_UID:
+        if n!=0 or value>4294967295:
+            return INVALID
+        if value!=get(w,SAVED+136) or get(w,SAVED+144)!=get(w,SAVED+24) or get(w,SAVED+152)!=get(w,SAVED+32):
+            return fail(o,w,6)
+        put(w,40,1000000)
+        return sleep_begin(w)
+    if phase==P_SLEEP_NOW:
+        if value!=0 or n!=16:
+            return INVALID
+        low=get(w,CLOCK)+get(w,40)
+        carry=choose(low<get(w,CLOCK),1,0)
+        if get(w,CLOCK+8)>MAXIMUM-carry:
+            return RESOURCE
+        high=get(w,CLOCK+8)+carry
+        if ge(low,high,get(w,SAVED+40),get(w,SAVED+48))!=0:
+            low=get(w,SAVED+40)
+            high=get(w,SAVED+48)
+        put(w,CLOCK,low)
+        put(w,CLOCK+8,high)
+        return effect(w,P_SELECTION_NEW,5,1,0,CLOCK,16,0,0)
+    if phase==P_SELECTION_NEW:
+        if value!=0 or n!=0 or get(w,32)!=0:
+            return INVALID
+        kind=get(w,SHADOW+24)
+        if kind<1 or kind>2:
+            return INVALID
+        put(w,32,kind)
+        return effect(w,P_BUDGET,7,0,0,0,0,0,0)
+    if phase==P_BUDGET:
+        if value>1 or n!=0:
+            return INVALID
+        if value==0:
+            put(w,8,P_PENDING)
+            return WAIT
+        return effect(w,P_CANCEL,8,0,0,0,0,0,0)
+    if phase==P_CANCEL:
+        if value>1 or n!=0:
+            return INVALID
+        if value==1:
+            return fail(o,w,2)
+        return effect(w,P_STOP,9,0,0,0,0,0,0)
+    if phase==P_STOP:
+        if value>1 or n!=0:
+            return INVALID
+        if value==1:
+            return fail(o,w,3)
+        if get(w,32)==1:
+            return effect(w,P_SLEEP_TIMER,10,0,0,0,0,0,0)
+        if get(w,32)!=2:
+            return INVALID
+        return effect(w,P_LOCK_BUDGET,13,0,0,0,0,0,0)
+    if phase==P_SLEEP_TIMER:
+        if value>1 or n!=0:
+            return INVALID
+        if value==0:
+            put(w,8,P_PENDING)
+            return WAIT
+        put(w,176,1)
+        return effect(w,P_SELECTION_END,6,0,0,0,0,0,0)
+    if phase==P_LOCK_BUDGET:
+        if value>1 or n!=0:
+            return INVALID
+        put(w,120,value)
+        put(w,24,1)
+        return effect(w,P_LOCK,11,0,0,0,0,0,0)
+    if phase==P_LOCK:
+        if value>1 or n!=0:
+            return INVALID
+        if value==0:
+            put(w,176,2)
+            return effect(w,P_SELECTION_END,6,0,0,0,0,0,0)
+        return effect(w,P_LOCK_BUDGET_AFTER,13,0,0,0,0,0,0)
+    if phase==P_LOCK_BUDGET_AFTER:
+        if value>1 or n!=0:
+            return INVALID
+        unconstrained=choose(get(w,120)!=0 and value==0,1,0)
+        return effect(w,P_LOCK_TIMER,10,unconstrained,0,0,0,0,0)
+    if phase==P_LOCK_TIMER:
+        if value>1 or n!=0:
+            return INVALID
+        if value==0:
+            put(w,8,P_PENDING)
+            return WAIT
+        return fail(o,w,4)
+    if phase==P_SELECTION_END:
+        if value!=0 or n!=0 or get(w,32)==0:
+            return INVALID
+        put(w,32,0)
+        target=get(w,176)
+        if target==1 or target==2:
+            return active(w,target)
+        if target==3:
+            return complete(o,w)
+        return INVALID
+    if phase==P_TRY_FIRST or phase==P_TRY_SECOND:
+        if value!=0 or n!=32 or child_wait_valid(w)==0:
+            return INVALID
+        kind=get(w,CHILD)
+        if kind==2:
+            return fail_io(w,get(w,CHILD+16))
+        if phase==P_TRY_FIRST:
+            if kind==1:
+                return active(w,3)
+            return effect(w,P_IDENTITY,15,0,0,0,0,get(w,160),0)
+        put(w,72,kind)
+        return active(w,4)
+    if phase==P_IDENTITY:
+        pos=get(w,160)
+        if value!=0 or identity_valid(w,pos,n)==0:
+            return INVALID
+        if get(w,pos+8)!=0:
+            put(w,56,3)
+            put(w,64,get(w,pos+24))
+            put(w,72,0)
+            put(w,80,0)
+            put(w,88,get(w,pos+72))
+            put(w,96,get(w,pos+16))
+            put(w,152,pos+128)
+            return complete(o,w)
+        anchor=SAVED+96
+        expected=SAVED+96+get(w,SAVED+56)
+        argv=get(w,pos+64)
+        if get(w,pos+32)!=get(w,anchor+32) or get(w,pos+40)!=get(w,anchor+40) or get(w,pos+48)!=get(w,SAVED+24) or get(w,pos+56)!=get(w,SAVED+32):
+            return fail(o,w,5)
+        if argv!=0 and (argv!=get(w,SAVED+64) or same(w,pos+128,w,expected,argv)==0):
+            return fail(o,w,5)
+        put(w,104,n)
+        return effect(w,P_TRY_SECOND,14,0,0,0,0,CHILD,32)
+    if phase==P_ERRNO:
+        if value!=n or n<24 or n>4096 or get(w,ERRCHILD)!=ERRNO_RESPONSE or get(w,ERRCHILD+8)!=get(w,64) or get(w,ERRCHILD+16)!=n-24:
+            return INVALID
+        put(w,88,n-24)
+        put(w,152,ERRCHILD+24)
+        return complete(o,w)
+    if phase==P_UNLOCK:
+        if value!=0 or n!=0 or get(w,24)!=1:
+            return INVALID
+        put(w,24,0)
+        if get(w,176)==3:
+            return complete(o,w)
+        if get(w,176)!=0:
+            return INVALID
+        pause=get(w,40)*2
+        put(w,40,choose(pause<20000000,pause,20000000))
+        return sleep_begin(w)
+    return INVALID
+
+def get(w:mutbuf,at:u64) -> u64:
+    return load(w,at)
+
+def byte(s:readbuf,at:u64) -> u64:
+    start=choose(at<=length(s)-8,at,length(s)-8)
+    return (load(s,start)>>((at-start)*8))&255
+
+def zero(s:readbuf,at:u64,n:u64) -> u64:
+    i=0
+    while i<n:
+        if load(s,at+i)!=0:
+            return 0
+        i=i+8
+    return 1
+
+def same(a:readbuf,at:u64,b:readbuf,bt:u64,n:u64) -> u64:
+    i=0
+    while i<n:
+        if byte(a,at+i)!=byte(b,bt+i):
+            return 0
+        i=i+1
+    return 1
+
+def ge(low:u64,high:u64,other_low:u64,other_high:u64) -> u64:
+    return choose(high>other_high or (high==other_high and low>=other_low),1,0)
+
+def signed32(v:u64) -> u64:
+    return choose(v<=2147483647 or v>=18446744071562067968,1,0)
+
+def child_wait_valid(w:mutbuf) -> u64:
+    kind=get(w,CHILD)
+    status=get(w,CHILD+8)
+    error=get(w,CHILD+16)
+    if kind>2 or get(w,CHILD+24)!=0:
+        return 0
+    if kind==0:
+        return choose(status==0 and error==0,1,0)
+    if kind==1:
+        return choose(signed32(status)!=0 and error==0,1,0)
+    return choose(status==0 and error>0 and error<=4095,1,0)
+
+def identity_valid(s:readbuf,at:u64,n:u64) -> u64:
+    if n<128 or at>length(s) or n>length(s)-at:
+        return 0
+    if load(s,at)!=IDENTITY_RESPONSE or load(s,at+8)>1 or load(s,at+16)>8 or load(s,at+24)>4095 or load(s,at+40)>4294967295 or zero(s,at+80,48)==0:
+        return 0
+    argv=load(s,at+64)
+    diagnostic=load(s,at+72)
+    if argv>n-128 or diagnostic!=n-128-argv:
+        return 0
+    if load(s,at+8)==0:
+        return choose(load(s,at+16)==0 and load(s,at+24)==0 and diagnostic==0,1,0)
+    if load(s,at+16)==0 or argv!=0 or diagnostic==0 or zero(s,at+32,32)==0:
+        return 0
+    return choose((load(s,at+16)==1)==(load(s,at+24)!=0),1,0)
+
+def active(w:mutbuf,after:u64) -> u32:
+    put(w,112,after)
+    return effect(w,P_ACTIVE_CANCEL,1,0,0,0,0,0,0)
+
+def after_active(o:mutbuf,w:mutbuf) -> u32:
+    after=get(w,112)
+    if after==0:
+        if get(w,SAVED+8)==0 or get(w,SAVED+16)==0 or get(w,SAVED+64)==0 or get(w,SAVED+160)!=0:
+            return fail(o,w,6)
+        return effect(w,P_UID,4,0,0,0,0,0,0)
+    if after==1:
+        put(w,CLOCK,get(w,SAVED+40))
+        put(w,CLOCK+8,get(w,SAVED+48))
+        return effect(w,P_SELECTION_NEW,5,2,0,CLOCK,16,0,0)
+    if after==2:
+        return effect(w,P_TRY_FIRST,14,0,0,0,0,CHILD,32)
+    if after==3:
+        return success(o,w,1,0)
+    if after==4:
+        pos=get(w,160)
+        if get(w,pos+64)==get(w,SAVED+64):
+            return success(o,w,get(w,72),get(w,104))
+        if get(w,72)==1:
+            return success(o,w,1,0)
+        put(w,176,0)
+        return effect(w,P_UNLOCK,12,0,0,0,0,0,0)
+    return INVALID
+
+def sleep_begin(w:mutbuf) -> u32:
+    return effect(w,P_SLEEP_NOW,3,0,0,0,0,CLOCK,16)
+
+def success(o:mutbuf,w:mutbuf,terminal:u64,identity_bytes:u64) -> u32:
+    put(w,56,0)
+    put(w,64,0)
+    put(w,72,terminal)
+    put(w,80,identity_bytes)
+    put(w,88,0)
+    put(w,96,0)
+    put(w,152,0)
+    return complete(o,w)
+
+def fail(o:mutbuf,w:mutbuf,code:u64) -> u32:
+    put(w,56,choose(code==4,4,1))
+    put(w,64,0)
+    put(w,72,0)
+    put(w,80,0)
+    put(w,96,0)
+    n=literal(w,DIAGNOSTIC,code)
+    if n==0:
+        return INVALID
+    put(w,88,n)
+    put(w,152,DIAGNOSTIC)
+    return complete(o,w)
+
+def fail_io(w:mutbuf,error:u64) -> u32:
+    if error==0 or error>4095:
+        return INVALID
+    put(w,56,2)
+    put(w,64,error)
+    put(w,72,0)
+    put(w,80,0)
+    put(w,96,0)
+    put(w,ERRIN,ERRNO_REQUEST)
+    put(w,ERRIN+8,error)
+    return effect(w,P_ERRNO,16,0,0,ERRIN,16,ERRCHILD,0)
+
+def complete(o:mutbuf,w:mutbuf) -> u32:
+    put(w,176,3)
+    if get(w,32)!=0:
+        return effect(w,P_SELECTION_END,6,0,0,0,0,0,0)
+    if get(w,24)!=0:
+        return effect(w,P_UNLOCK,12,0,0,0,0,0,0)
+    put(w,8,P_TERMINAL)
+    return deliver(o,w)
+
+def deliver(o:mutbuf,w:mutbuf) -> u32:
+    identity=get(w,80)
+    diagnostic=get(w,88)
+    if identity>LIMIT-128 or diagnostic>LIMIT-128-identity:
+        return RESOURCE
+    n=128+identity+diagnostic
+    if length(o)<n:
+        return growth(o,2,n)
+    fill_range(o,0,128,0)
+    put(o,0,RESPONSE)
+    put(o,8,choose(get(w,56)==0,0,1))
+    put(o,16,get(w,72))
+    put(o,24,identity)
+    put(o,32,get(w,56))
+    put(o,40,get(w,64))
+    put(o,48,diagnostic)
+    put(o,56,get(w,16))
+    put(o,64,get(w,96))
+    if identity!=0:
+        copy_range(o,w,128,get(w,160),identity)
+    if diagnostic!=0:
+        copy_range(o,w,128+identity,get(w,152),diagnostic)
+    return 128
+
+def growth(o:mutbuf,kind:u64,n:u64) -> u32:
+    put(o,0,GROW_MAGIC)
+    put(o,8,kind)
+    put(o,16,n)
+    put(o,24,0)
+    return GROW
+
+def effect(w:mutbuf,phase:u64,kind:u64,a:u64,b:u64,src:u64,n:u64,dst:u64,cap:u64) -> u32:
+    sequence=get(w,16)
+    if sequence==MAXIMUM:
+        return INVALID
+    put(w,16,sequence+1)
+    put(w,8,phase)
+    fill_range(w,ACTION,128,0)
+    put(w,ACTION,EFFECT)
+    put(w,ACTION+8,sequence+1)
+    put(w,ACTION+16,kind)
+    put(w,ACTION+24,a)
+    put(w,ACTION+32,b)
+    put(w,ACTION+48,src)
+    put(w,ACTION+56,n)
+    put(w,ACTION+64,dst)
+    put(w,ACTION+72,cap)
+    copy_range(w,w,SHADOW,ACTION,128)
+    return CALL
+
+def acknowledge(w:mutbuf) -> u64:
+    if get(w,ACTION)!=ACK or get(w,ACTION+8)!=get(w,16):
+        return 0
+    i=8
+    while i<128:
+        if i!=80 and i!=88 and get(w,ACTION+i)!=get(w,SHADOW+i):
+            return 0
+        i=i+8
+    return 1

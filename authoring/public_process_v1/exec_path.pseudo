@@ -1,0 +1,170 @@
+# The program and complete environment are already owned by the original
+# transport request. Only the actual failed exec in that same fork supplies
+# errno. PATH decisions and the ENOEXEC shell action remain in HIA.
+def entry(s:readbuf,o:mutbuf,w:mutbuf) -> u32:
+    if length(s)<65 or load(s,0)!=COMMAND or load(s,40)!=length(s):
+        return INVALID
+    if length(o)<64 or length(w)<8192:
+        return SHORT
+    if get(w,0)==0:
+        if initialize(s,w)==0:
+            return INVALID
+        if get(w,8)==3:
+            return publish(o,w,0)
+        if get(w,80)==1:
+            put(w,96,0)
+            put(w,104,64)
+            put(w,112,get(w,40))
+            return ask(o,w,1)
+        return next_candidate(s,o,w)
+    if get(w,0)!=STATE or get(w,16)!=length(s) or get(w,40)!=load(s,8):
+        return INVALID
+    phase=get(w,8)
+    if phase==3:
+        return publish(o,w,0)
+    if phase<1 or phase>2 or get(w,128)!=get(w,24) or get(w,144)!=0:
+        return INVALID
+    error=get(w,136)
+    if error==0 or error>4095:
+        return INVALID
+    put(w,152,error)
+    if phase==1 and error==8:
+        if get(w,32)>=2147483646:
+            return finish(o,w,7)
+        return ask(o,w,2)
+    if get(w,80)==1:
+        return finish(o,w,error)
+    if error==13:
+        put(w,88,1)
+    elif error!=2 and error!=20 and error!=116 and error!=19 and error!=110:
+        return finish(o,w,error)
+    return next_candidate(s,o,w)
+
+def no_nul(s:readbuf,at:u64,size:u64) -> u64:
+    i=0
+    while i<size:
+        if byte(s,at+i)==0:
+            return 0
+        i=i+1
+    return 1
+
+def initialize(s:readbuf,w:mutbuf) -> u64:
+    file=load(s,8)
+    argc=load(s,16)
+    envc=load(s,24)
+    if file>length(s)-65 or load(s,32)>63 or load(s,48)!=0 or load(s,56)!=0:
+        return 0
+    if no_nul(s,64,file)==0 or byte(s,64+file)!=0:
+        return 0
+    if argc>(length(s)-65-file)//9 or envc>(length(s)-65-file)//9:
+        return 0
+    fill_range(w,0,256,0)
+    put(w,0,STATE)
+    put(w,16,length(s))
+    put(w,32,argc)
+    put(w,40,file)
+    put(w,152,0)
+    at=65+file
+    i=0
+    while i<argc+envc:
+        if at>length(s) or length(s)-at<9:
+            return 0
+        size=load(s,at)
+        if size>length(s)-at-9:
+            return 0
+        at=at+8
+        if no_nul(s,at,size)==0 or byte(s,at+size)!=0:
+            return 0
+        if i>=argc and get(w,160)==0 and size>=5:
+            if byte(s,at)==80 and byte(s,at+1)==65 and byte(s,at+2)==84 and byte(s,at+3)==72 and byte(s,at+4)==61:
+                put(w,160,1)
+                put(w,48,at+5)
+                put(w,56,size-5)
+        at=at+size+1
+        i=i+1
+    if at!=length(s):
+        return 0
+    if file==0:
+        put(w,8,3)
+        put(w,120,2)
+        return 1
+    i=0
+    while i<file:
+        if byte(s,64+i)==47:
+            put(w,80,1)
+        i=i+1
+    if get(w,80)==0 and file>255:
+        put(w,8,3)
+        put(w,120,36)
+        return 1
+    if get(w,160)==0:
+        put(w,56,13)
+    put(w,72,choose(get(w,56)>4095,4095,get(w,56))+1)
+    return 1
+
+def path_byte(s:readbuf,w:mutbuf,index:u64) -> u64:
+    if get(w,160)==1:
+        return byte(s,get(w,48)+index)
+    return default_path_byte(index)
+
+def next_candidate(s:readbuf,o:mutbuf,w:mutbuf) -> u32:
+    size=get(w,56)
+    while get(w,64)<=size:
+        at=get(w,64)
+        end=at
+        while end<size and path_byte(s,w,end)!=58:
+            end=end+1
+        count=end-at
+        if count>=get(w,72):
+            if end==size:
+                return exhausted(o,w)
+            # This is the source's subp update for an oversized component:
+            # the delimiter itself is the next beginning.
+            put(w,64,end)
+        else:
+            i=0
+            while i<count:
+                store(w,512+i,path_byte(s,w,at+i))
+                i=i+1
+            if count!=0:
+                store(w,512+count,47)
+                count=count+1
+            file=get(w,40)
+            copy_range(w,s,512+count,64,file+1)
+            put(w,96,1)
+            put(w,104,512)
+            put(w,112,count+file)
+            put(w,64,end+1)
+            return ask(o,w,1)
+    return exhausted(o,w)
+
+def exhausted(o:mutbuf,w:mutbuf) -> u32:
+    return finish(o,w,choose(get(w,88)!=0,13,get(w,152)))
+
+def finish(o:mutbuf,w:mutbuf,error:u64) -> u32:
+    put(w,8,3)
+    put(w,120,error)
+    return publish(o,w,0)
+
+def ask(o:mutbuf,w:mutbuf,kind:u64) -> u32:
+    if get(w,24)==18446744073709551615:
+        return INVALID
+    put(w,24,get(w,24)+1)
+    put(w,8,kind)
+    put(w,128,0)
+    put(w,136,0)
+    put(w,144,0)
+    return publish(o,w,kind)
+
+def publish(o:mutbuf,w:mutbuf,kind:u64) -> u32:
+    fill_range(o,0,64,0)
+    put(o,0,RESPONSE)
+    put(o,8,kind)
+    put(o,16,get(w,24))
+    if kind==0:
+        put(o,48,get(w,120))
+    else:
+        put(o,24,get(w,96))
+        put(o,32,get(w,104))
+        put(o,40,get(w,112))
+    return 64

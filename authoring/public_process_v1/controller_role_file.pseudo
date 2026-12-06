@@ -1,0 +1,222 @@
+# One linear startup transaction. The caller holds the original, anchored
+# path for this role and lends it only to open; the workspace owns any
+# returned descriptor until success transfers it or failure closes it.
+def entry(s:readbuf,o:mutbuf,w:mutbuf) -> u32:
+    if length(s)<32 or load(s,0)!=REQUEST:
+        return INVALID
+    role=load(s,8)
+    pin_size=load(s,16)
+    catalog_size=load(s,24)
+    if role>19 or pin_size>length(s)-32 or catalog_size!=length(s)-32-pin_size:
+        return INVALID
+    if catalog_size!=choose(role==1,CATALOG_SIZE,0):
+        return INVALID
+    if length(o)<40:
+        return SHORT
+    limit=role_limit(role)
+    if length(w)<DATA+limit+8:
+        return request_grow(o,w,1,DATA+limit+8)
+    if get(w,0)==0:
+        put(w,0,STATE)
+        put(w,64,role)
+        return effect(w,1,0,0,0,OPEN_FLAGS)
+    phase=get(w,8)
+    if get(w,0)!=STATE or get(w,64)!=role or phase<1 or phase>12:
+        return INVALID
+    if get(w,ACTION)!=ACK or get(w,ACTION+8)!=get(w,16) or get(w,ACTION+16)!=phase:
+        return INVALID
+    return resume(s,o,w,role,phase,limit)
+
+def resume(s:readbuf,o:mutbuf,w:mutbuf,role:u64,phase:u64,limit:u64) -> u32:
+    result=get(w,ACTION+64)
+    fd=get(w,24)
+    if phase==1:
+        if result==INTERRUPTED:
+            return effect(w,1,0,0,0,OPEN_FLAGS)
+        if result>MAX_FD:
+            return finish(o,w,1,0-result,NO_FD,0)
+        put(w,24,result)
+        return effect(w,2,result,0,0,0)
+    if phase==2:
+        if result!=0:
+            return close_input(w,2,0-result)
+        mode=get(w,ACTION+72)&4294967295
+        uid=get(w,ACTION+72)>>32
+        if mode&61440!=32768 or mode&18!=0:
+            return close_input(w,3,0)
+        put(w,32,get(w,ACTION+80))
+        if uid!=0:
+            put(w,72,uid)
+            return effect(w,3,0,0,0,0)
+        return begin_read(w,limit)
+    if phase==3:
+        if result!=get(w,72):
+            return close_input(w,3,0)
+        return begin_read(w,limit)
+    if phase==4:
+        return accept_read(w,result,limit)
+    if phase==5:
+        return input_closed(o,w)
+    if phase==6:
+        return admit_bytes(s,o,w,role,result)
+    if phase==7:
+        if result>MAX_FD:
+            return finish(o,w,9,0-result,NO_FD,0)
+        put(w,24,result)
+        put(w,40,0)
+        return effect(w,8,result,DATA,get(w,32),0)
+    if phase==8:
+        return accept_write(w,result)
+    if phase==9:
+        if result!=0:
+            return close_image(w,11,0-result)
+        return effect(w,10,fd,0,0,REQUIRED_SEALS)
+    if phase==10:
+        if result!=0:
+            return close_image(w,12,0-result)
+        return effect(w,11,fd,0,0,0)
+    if phase==11:
+        if result>MAX_FD:
+            return close_image(w,13,0-result)
+        return finish(o,w,0,0,fd,get(w,32))
+    if phase==12:
+        return finish(o,w,get(w,48),get(w,56),NO_FD,0)
+    return INVALID
+
+def begin_read(w:mutbuf,limit:u64) -> u32:
+    size=get(w,32)
+    if size==0 or size>limit:
+        return close_input(w,3,0)
+    put(w,40,0)
+    return effect(w,4,get(w,24),DATA,limit+1,0)
+
+def accept_read(w:mutbuf,result:u64,limit:u64) -> u32:
+    at=get(w,40)
+    remaining=limit+1-at
+    if result==INTERRUPTED:
+        return effect(w,4,get(w,24),DATA+at,remaining,0)
+    if result>remaining:
+        return close_input(w,4,0-result)
+    at=at+result
+    put(w,40,at)
+    if result!=0 and at<limit+1:
+        return effect(w,4,get(w,24),DATA+at,limit+1-at,0)
+    return close_input(w,0,0)
+
+def close_input(w:mutbuf,status:u64,error:u64) -> u32:
+    put(w,48,status)
+    put(w,56,error)
+    return effect(w,5,get(w,24),0,0,0)
+
+def input_closed(o:mutbuf,w:mutbuf) -> u32:
+    status=get(w,48)
+    if status!=0:
+        return finish(o,w,status,get(w,56),NO_FD,0)
+    size=get(w,32)
+    if size!=get(w,40):
+        return finish(o,w,5,0,NO_FD,0)
+    return effect(w,6,0,DATA,size,0)
+
+def admit_bytes(s:readbuf,o:mutbuf,w:mutbuf,role:u64,result:u64) -> u32:
+    if result!=32:
+        return INVALID
+    if pin_matches(s,w)==0:
+        return finish(o,w,6,0,NO_FD,0)
+    size=get(w,32)
+    if role==0:
+        return finish(o,w,0,0,NO_FD,size)
+    if role==1:
+        if size!=CATALOG_SIZE or catalog_matches(s,w)==0:
+            return finish(o,w,7,0,NO_FD,0)
+        return finish(o,w,0,0,NO_FD,size)
+    if size<20 or get(w,DATA)&ELF_PREFIX_MASK!=ELF_PREFIX or get(w,DATA+16)&4294967295!=ELF_X86_EXEC:
+        return finish(o,w,8,0,NO_FD,0)
+    return effect(w,7,0,0,0,MEMFD_FLAGS)
+
+def accept_write(w:mutbuf,result:u64) -> u32:
+    at=get(w,40)
+    size=get(w,32)
+    if result==INTERRUPTED:
+        return effect(w,8,get(w,24),DATA+at,size-at,0)
+    if result==0:
+        return close_image(w,14,0)
+    if result>size-at:
+        return close_image(w,10,0-result)
+    at=at+result
+    put(w,40,at)
+    if at<size:
+        return effect(w,8,get(w,24),DATA+at,size-at,0)
+    return effect(w,9,get(w,24),0,0,EXEC_MODE)
+
+def close_image(w:mutbuf,status:u64,error:u64) -> u32:
+    put(w,48,status)
+    put(w,56,error)
+    return effect(w,12,get(w,24),0,0,0)
+
+def pin_matches(s:readbuf,w:mutbuf) -> u64:
+    if load(s,16)!=64:
+        return 0
+    i=0
+    while i<32:
+        octet=get(w,128+i)&255
+        if byte(s,32+2*i)!=hex_digit(octet>>4) or byte(s,33+2*i)!=hex_digit(octet&15):
+            return 0
+        i=i+1
+    return 1
+
+def catalog_matches(s:readbuf,w:mutbuf) -> u64:
+    i=0
+    while i+8<=CATALOG_SIZE:
+        if load(s,96+i)!=get(w,DATA+i):
+            return 0
+        i=i+8
+    while i<CATALOG_SIZE:
+        if byte(s,96+i)!=get(w,DATA+i)&255:
+            return 0
+        i=i+1
+    return 1
+
+def byte(s:readbuf,at:u64) -> u64:
+    start=at&BYTE_ALIGN
+    if start>length(s)-8:
+        start=length(s)-8
+    return (load(s,start)>>((at-start)*8))&255
+
+def hex_digit(n:u64) -> u64:
+    return choose(n<10,48+n,87+n)
+
+def role_limit(role:u64) -> u64:
+    if role==0:
+        return 16384
+    if role==1:
+        return CATALOG_SIZE
+    if role==15 or role==17:
+        return 2097152
+    if role==16:
+        return 4194304
+    return 1048576
+
+def effect(w:mutbuf,phase:u64,fd:u64,offset:u64,count:u64,argument:u64) -> u32:
+    seq=get(w,16)+1
+    put(w,16,seq)
+    put(w,8,phase)
+    put(w,ACTION,EFFECT)
+    put(w,ACTION+8,seq)
+    put(w,ACTION+16,phase)
+    put(w,ACTION+24,fd)
+    put(w,ACTION+32,offset)
+    put(w,ACTION+40,count)
+    put(w,ACTION+48,argument)
+    put(w,ACTION+64,0)
+    put(w,ACTION+72,0)
+    put(w,ACTION+80,0)
+    return CALL
+
+def finish(o:mutbuf,w:mutbuf,status:u64,error:u64,fd:u64,extent:u64) -> u32:
+    put(w,8,13)
+    put(o,0,RESPONSE)
+    put(o,8,status)
+    put(o,16,error)
+    put(o,24,fd)
+    put(o,32,extent)
+    return 40

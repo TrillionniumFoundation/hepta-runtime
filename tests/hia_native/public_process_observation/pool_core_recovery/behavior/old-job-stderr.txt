@@ -1,0 +1,23 @@
+Traceback (most recent call last):
+  File "/home/qian-qi/hia-rewrite-20261205-2c241863-pool-core-validation-v1/qualification-source-v2/qualify_pool_core_verification.py", line 335, in <module>
+    sys.dont_write_bytecode=True;main()
+                                 ~~~~^^
+  File "/home/qian-qi/hia-rewrite-20261205-2c241863-pool-core-validation-v1/qualification-source-v2/qualify_pool_core_verification.py", line 305, in main
+    gate.run()
+    ~~~~~~~~^^
+  File "/home/qian-qi/hia-rewrite-20261205-2c241863-pool-core-validation-v1/qualification-source-v2/qualify_pool_core_verification.py", line 251, in run
+    self.case('typed-AgentLookupDeadline-'+str(kind),deadline)
+    ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/qian-qi/hia-rewrite-20261205-2c241863-pool-core-validation-v1/qualification-source-v2/qualify_pool_core_verification.py", line 185, in case
+    pair.load();pair.create();body(pair,v,server)
+                              ~~~~^^^^^^^^^^^^^^^
+  File "/home/qian-qi/hia-rewrite-20261205-2c241863-pool-core-validation-v1/qualification-source-v2/qualify_pool_core_verification.py", line 250, in deadline
+    p.run(k,False,typed=True,stop=k==3,deadline=time.monotonic_ns()+500_000_000)
+    ~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/qian-qi/hia-rewrite-20261205-2c241863-pool-core-validation-v1/qualification-source-v2/qualify_pool_core_verification.py", line 142, in run
+    return self.finish(self.start(kind,deadline),expected,typed,stop)
+           ~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/qian-qi/hia-rewrite-20261205-2c241863-pool-core-validation-v1/qualification-source-v2/qualify_pool_core_verification.py", line 136, in finish
+    assert left==right,(self.v['name'],kind,left,right)
+           ^^^^^^^^^^^
+AssertionError: ('typed-AgentLookupDeadline-2', 2, {'ok': False, 'typed_deadline': True, 'error': 'observation SSH agent deadline: deadline has elapsed'}, {'ok': False, 'typed_deadline': False, 'error': 'observation validation cancelled or expired before authority acceptance'})

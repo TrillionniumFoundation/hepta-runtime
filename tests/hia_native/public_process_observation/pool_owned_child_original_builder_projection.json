@@ -1,0 +1,33 @@
+{
+  "edits": [
+    {
+      "new": "POSTSPAWN='242fb404e67759ebc8287dcc0f0dd2017a5066d408a6219e345ba4448567dfa5'\nPIDFD_BLOCK=b'\\t\\tlet pid = child.id().unwrap_or(0);\\n\\t\\tlet fd = if pid == 0 {\\n\\t\\t\\t-1\\n\\t\\t} else {\\n\\t\\t\\tunsafe { libc::syscall(libc::SYS_pidfd_open, pid, 0) }\\n\\t\\t};\\n\\t\\tlet pidfd = if fd < 0 {\\n\\t\\t\\tNone\\n\\t\\t} else {\\n\\t\\t\\tSome(unsafe { OwnedFd::from_raw_fd(fd as i32) })\\n\\t\\t};\\n'",
+      "old": "POSTSPAWN='242fb404e67759ebc8287dcc0f0dd2017a5066d408a6219e345ba4448567dfa5'"
+    },
+    {
+      "new": "  assert source.count(PIDFD_BLOCK)==1\n  ctor=source[source.index(PIDFD_BLOCK):source.index(PIDFD_BLOCK)+len(PIDFD_BLOCK)]\n  assert driver.count(b'ORIGINAL_PIDFD_BLOCK')==driver.count(b'ORIGINAL_IDENTITY_AND_OWNED_CHILD')==driver.count(b'ORIGINAL_REAP_CONSTANT')==1",
+      "old": "  assert driver.count(b'ORIGINAL_IDENTITY_AND_OWNED_CHILD')==driver.count(b'ORIGINAL_REAP_CONSTANT')==1"
+    },
+    {
+      "new": ".replace(b'ORIGINAL_REAP_CONSTANT',reap).replace(b'ORIGINAL_PIDFD_BLOCK',ctor)",
+      "old": ".replace(b'ORIGINAL_REAP_CONSTANT',reap)"
+    },
+    {
+      "new": ".replace(reap,b'ORIGINAL_REAP_CONSTANT').replace(ctor,b'ORIGINAL_PIDFD_BLOCK')==driver",
+      "old": ".replace(reap,b'ORIGINAL_REAP_CONSTANT')==driver"
+    },
+    {
+      "new": "original_reap_constant=pin(reap),original_complete_pidfd_constructor=pin(ctor),unavailable_id_case_uses_actual_reaped_Child=True,driver=pin(driver)",
+      "old": "original_reap_constant=pin(reap),driver=pin(driver)"
+    }
+  ],
+  "new": {
+    "bytes": 4351,
+    "sha256": "f7cbe9d46815e96eea24c01ae8d72c44076af6a51dee8e87afe74e7bb0bc9f42"
+  },
+  "old": {
+    "bytes": 3721,
+    "sha256": "7f11b84bd40b0555ef4f7121052c501287912c03e2b8dee480a1fd3323f657c6"
+  },
+  "whole_inverse_exact": true
+}

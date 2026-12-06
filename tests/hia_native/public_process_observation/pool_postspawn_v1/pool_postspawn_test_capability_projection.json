@@ -1,0 +1,15 @@
+{
+  "after": "    uint64_t rc=test_log(s->child,101,key,kind,low);if(rc)return rc;\n    s->selection=kind;s->key=(uint64_t)(uintptr_t)key;s->deadline_low=low;s->deadline_high=high;\n    return 0;",
+  "append": "\n/* TEST ONLY: actual descriptor-zero controls; not a production reaper. */\nuint64_t postspawn_test_internal_fd(void *raw) {\n    struct test_context *c=test_valid(raw);return c && c->fd?c->fd-1:T_INVALID;\n}\nuint64_t postspawn_test_move_internal_fd(void *raw,uint64_t minimum) {\n    struct test_context *c=test_valid(raw);if(!c || !c->fd || minimum<3 || minimum>1024)return T_INVALID;\n    long old=(long)c->fd-1;\n    long next=pc_syscall(72,old,1030,(long)minimum,0,0,0);\n    if(next<0)return T_RESOURCE;\n    c->fd=(uint64_t)next+1;\n    long rc=pc_syscall(3,old,0,0,0,0,0);\n    return rc==0?0:T_RESOURCE;\n}\n",
+  "before": "    s->selection=kind;s->key=(uint64_t)(uintptr_t)key;s->deadline_low=low;s->deadline_high=high;\n    return test_log(s->child,101,key,kind,low);",
+  "new": {
+    "bytes": 17549,
+    "sha256": "18e56ffd4912338f0fb5b662135317a58f0c8c9566ef744cfebc280473f0345d"
+  },
+  "old": {
+    "bytes": 16908,
+    "sha256": "12cbec1cbbe15b87e97388a0ee326174a04c45b118bf9e5d87d81a5a1a1e430a"
+  },
+  "schema": "hia.postspawn.test-capability-projection.v2",
+  "whole_inverse_exact": true
+}

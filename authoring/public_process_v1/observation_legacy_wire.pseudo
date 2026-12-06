@@ -1,0 +1,165 @@
+# This codec is reached only after a trusted binding selected a legacy route.
+# It does not choose a program, authenticate a host, or submit a command.
+def entry(s:readbuf,o:mutbuf,w:mutbuf) -> u32:
+    if length(s)<136 or load(s,0)!=REQUEST:
+        return INVALID
+    route=load(s,8)
+    kind=load(s,16)
+    pooled=load(s,24)
+    wait=load(s,32)
+    facts=load(s,40)
+    limit_present=load(s,64)
+    limit=load(s,72)
+    digest_present=load(s,80)
+    command=load(s,120)
+    if route<4 or route>5 or kind<1 or kind>2 or pooled>1 or limit_present>1 or digest_present>1 or load(s,128)!=0:
+        return INVALID
+    if pooled==0 and command!=0 or limit_present==0 and limit!=0:
+        return INVALID
+    if route==4 and (wait!=0 or facts!=0 or digest_present!=0):
+        return INVALID
+    if kind==1:
+        if wait!=0 or facts!=0:
+            return INVALID
+    elif limit_present!=0 or load(s,48)!=0 or load(s,56)!=0:
+        return INVALID
+    if facts>63 or wait>30 or (facts & 1)!=0 and wait!=0:
+        return INVALID
+    if length(o)<48 or length(w)<96:
+        return SHORT
+    if capture_fields(s,w,route,digest_present)==False:
+        return INVALID
+    if route==5 and pooled==1 and digest_present==0:
+        return failure(o,1)
+    if pooled==1 and length(s)-136>65536:
+        return failure(o,2)
+    put(w,64,field_mask(route,kind,facts))
+    n=choose(limit_present==1,limit,16384)
+    if route==5 and n>16384:
+        n=16384
+    put(w,72,n)
+    put(w,80,kind)
+    put(w,88,digest_present)
+    body=render(s,o,w,route,0)
+    if pooled==1 and (body>65536 or command>65536-body):
+        return failure(o,3)
+    if body>length(o)-48:
+        return SHORT
+    render(s,o,w,route,1)
+    timeout=choose(route==4,20,choose(kind==1,15,10+wait))
+    return header(o,0,body,timeout,route,0)
+
+def capture_fields(s:readbuf,w:mutbuf,route:u64,digest_present:u64) -> bool:
+    at=136
+    i=0
+    while i<4:
+        n=load(s,88+i*8)
+        if n>length(s)-at or (route==4 and i!=0 or i==3 and digest_present==0) and n!=0:
+            return False
+        if utf8(s,at,n)==0:
+            return False
+        put(w,i*16,at)
+        put(w,i*16+8,n)
+        at=at+n
+        i=i+1
+    return at==length(s)
+
+def field_mask(route:u64,kind:u64,facts:u64) -> u64:
+    if route==4:
+        return choose(kind==1,SYSTEM_READ,SYSTEM_STATUS)
+    if kind==1:
+        return OPERATOR_READ
+    mask=OPERATOR_STATUS
+    if (facts & 16)!=0:
+        mask=mask|LIFECYCLE_FACTS
+    if (facts & 32)!=0:
+        mask=mask|LIFECYCLE_OWNER
+    if (facts & 8)!=0:
+        mask=mask|NATIVE_RECEIPT
+    if (facts & 1)!=0:
+        mask=mask|SNAPSHOT
+    if (facts & 2)!=0:
+        mask=mask|TERMINAL_FACTS
+    if (facts & 4)!=0:
+        mask=mask|TERMINAL_WITNESS
+    return mask
+
+def render(s:readbuf,o:mutbuf,w:mutbuf,route:u64,write:u64) -> u64:
+    at=49
+    i=0
+    while i<15:
+        if (get(w,64) & (1 << i))!=0:
+            if at!=49:
+                if write==1:
+                    store(o,at,44)
+                at=at+1
+            at=encode_key(o,at,i,write)
+            at=encode_value(s,o,w,at,i,write)
+        i=i+1
+    if write==1:
+        store(o,48,123)
+        store(o,at,125)
+        if route==4:
+            store(o,at+1,10)
+    return at-47+choose(route==4,1,0)
+
+def encode_value(s:readbuf,o:mutbuf,w:mutbuf,at:u64,field:u64,write:u64) -> u64:
+    if field<6:
+        return encode_value_literal(o,at,0,write)
+    if field==6:
+        return encode_text(s,o,w,at,1,write)
+    if field==7:
+        return encode_text(s,o,w,at,0,write)
+    if field==8:
+        return encode_number(o,at,get(w,72),write)
+    if field==9:
+        return encode_value_literal(o,at,get(w,80),write)
+    if field==10:
+        if get(w,88)==0:
+            return encode_value_literal(o,at,3,write)
+        return encode_text(s,o,w,at,3,write)
+    if field==13:
+        return encode_text(s,o,w,at,2,write)
+    if field==14:
+        return encode_number(o,at,load(s,32),write)
+    return encode_number(o,at,load(s,choose(field==11,56,48)),write)
+
+def encode_number(o:mutbuf,at:u64,n:u64,write:u64) -> u64:
+    size=1
+    t=n
+    while t>=10:
+        t=t//10
+        size=size+1
+    if write==1:
+        i=at+size
+        while i>at:
+            i=i-1
+            store(o,i,48+n%10)
+            n=n//10
+    return at+size
+
+def encode_text(s:readbuf,o:mutbuf,w:mutbuf,at:u64,slot:u64,write:u64) -> u64:
+    start=get(w,slot*16)
+    size=get(w,slot*16+8)
+    if write==1:
+        store(o,at,34)
+        stop=escaped(s,o,start,size,at+1)
+        store(o,stop,34)
+        return stop+1
+    return at+2+escape_size(s,start,size)
+
+def failure(o:mutbuf,code:u64) -> u32:
+    n=error_size(code)
+    if n>length(o)-48:
+        return SHORT
+    encode_error(o,48,code,1)
+    return header(o,1,n,0,0,code)
+
+def header(o:mutbuf,status:u64,body:u64,timeout:u64,route:u64,diagnostic:u64) -> u32:
+    put(o,0,RESPONSE)
+    put(o,8,status)
+    put(o,16,body)
+    put(o,24,timeout)
+    put(o,32,route)
+    put(o,40,diagnostic)
+    return 48+body

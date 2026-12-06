@@ -1,0 +1,48 @@
+{
+  "edits": [
+    {
+      "after": "BASE = 'c235919bcafbadf5cc2779b03cb16bd85e8b5538961ae3a21722dc5c16c79572'",
+      "before": "BASE = 'b70c95e9fbc565926cf780def9f1dc027769a9f70a81d03e7fc69a15bb2921cf'"
+    },
+    {
+      "after": "    parser.add_argument('--lifecycle-proof-sha256', required=True)\n    args, remaining = parser.parse_known_args()",
+      "before": "    args, remaining = parser.parse_known_args()"
+    },
+    {
+      "after": "\"hepta.runtime.pool-core-complete-verification-behavior.recovery.v1\", \"hepta.runtime.pool-core-real-lifecycle-controls.recovery.v1\"",
+      "before": "\"hepta.runtime.pool-core-complete-verification-behavior.v1\", \"hepta.runtime.pool-core-real-lifecycle-controls.v1\""
+    },
+    {
+      "after": "typed_lookup_scenarios='not rerun here; known 500ms failure has retained complete durable logs; historical JSON custody remains missing'",
+      "before": "typed_lookup_scenarios='not rerun here; retained 500ms counterexample remains a failed different-phase observation'"
+    },
+    {
+      "after": "                lifecycle_source=self.guard.capture(Path(__file__))\n                lifecycle_old=self.guard.capture(Path(__file__).with_name('LIFECYCLE_ORIGINAL.py'))\n                assert SHA(lifecycle_old)=='69651a482148060ce802594fb0fed05f42152b1eb6d9aa331f3d100d9102d4c9'\n                lifecycle_proof=self.guard.capture(Path(__file__).with_name('LIFECYCLE_PROJECTION.json'))\n                assert SHA(lifecycle_proof)==args.lifecycle_proof_sha256\n                lp=json.loads(lifecycle_proof)\n                assert self.support.pin(lifecycle_source)==lp['executed']\n                restored_lifecycle=lifecycle_source.decode()\n                for edit in reversed(lp['edits']):\n                    assert restored_lifecycle.count(edit['after'])==1\n                    restored_lifecycle=restored_lifecycle.replace(edit['after'],edit['before'])\n                assert restored_lifecycle.encode()==lifecycle_old\n",
+      "before": "                self.guard.capture(Path(__file__))\n"
+    }
+  ],
+  "executed": {
+    "bytes": 17710,
+    "sha256": "628457fa69e3299a7160386820740c592290164f70a68d0692c8d20600bb3501"
+  },
+  "old_gate_recovered": false,
+  "old_qualification_relabelled": false,
+  "original": {
+    "bytes": 16733,
+    "sha256": "69651a482148060ce802594fb0fed05f42152b1eb6d9aa331f3d100d9102d4c9"
+  },
+  "original_27_case_methods_unchanged": [
+    "case",
+    "native_snapshot",
+    "wait_drained",
+    "worker",
+    "until_agents",
+    "agent_case",
+    "budget",
+    "both_ready",
+    "run"
+  ],
+  "original_all_time_bounds_unchanged": true,
+  "schema": "hepta.runtime.core-recovery-lifecycle-source.v1",
+  "whole_inverse_exact": true
+}
