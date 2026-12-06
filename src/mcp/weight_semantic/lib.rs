@@ -28,6 +28,8 @@ use sha2::{Digest, Sha256};
 use std::collections::{HashMap, HashSet};
 use std::time::{Duration, Instant};
 
+pub(crate) mod policy_inspect;
+
 pub const PROFILE: &str = "hepta.joint-renewal.endpoint-replay.v1";
 pub const MAX_REQUEST_BYTES: usize = 2 * 1024 * 1024;
 const MAX_CHECKPOINT_BYTES: usize = 1024 * 1024;
@@ -464,6 +466,14 @@ impl From<&State> for Key {
 
 type MassCacheKey = (usize, Vec<(usize, u8)>);
 
+struct EncodedPrediction {
+	public_features: Vec<f64>,
+	mass: Vec<f64>,
+	bank: Vec<f64>,
+	hidden: Vec<f64>,
+	out: Vec<f64>,
+}
+
 struct Engine {
 	model: Checkpoint,
 	public: Public,
@@ -852,7 +862,7 @@ impl Engine {
 		Ok(values)
 	}
 
-	fn score(&mut self, trace: &Trace) -> Result<ReplayRow> {
+	fn state_for_trace(&self, trace: &Trace) -> Result<State> {
 		ensure!(
 			trace.steps.len() <= 6,
 			"trace exceeds six action boundaries"
@@ -875,7 +885,11 @@ impl Engine {
 			!state.terminal,
 			"replay requests must identify a decision state"
 		);
-		let mass = self.mass(&state)?;
+		Ok(state)
+	}
+
+	fn encode_prediction(&mut self, state: &State) -> Result<EncodedPrediction> {
+		let mass = self.mass(state)?;
 		let mut bank = Vec::with_capacity(9);
 		for horizon in [(state.tick + 1).min(6), (state.tick + 2).min(6), 6] {
 			let future = self.future(&mass, state.tick, horizon);
@@ -883,13 +897,13 @@ impl Engine {
 				bank.push(self.probability(&future, threshold));
 			}
 		}
-		let pubvec = public_features(&self.public, &state);
+		let pubvec = public_features(&self.public, state);
 		let mut input = pubvec.clone();
 		input.extend(&mass);
 		input.extend(&bank);
 		ensure!(input.len() == 85, "feature width mismatch");
 		let n = &self.model.network;
-		let mut hidden: Vec<_> =
+		let hidden: Vec<_> =
 			n.w1.iter()
 				.zip(&n.b1)
 				.map(|(w, b)| (dot(w, &input) + b).tanh())
@@ -903,6 +917,24 @@ impl Engine {
 			hidden.len() == H && hidden.iter().chain(&out).all(|x| x.is_finite()),
 			"nonfinite network result"
 		);
+		Ok(EncodedPrediction {
+			public_features: pubvec,
+			mass,
+			bank,
+			hidden,
+			out,
+		})
+	}
+
+	fn score(&mut self, trace: &Trace) -> Result<ReplayRow> {
+		let state = self.state_for_trace(trace)?;
+		let EncodedPrediction {
+			public_features: pubvec,
+			mass,
+			bank,
+			mut hidden,
+			out,
+		} = self.encode_prediction(&state)?;
 		let learned = sigmoid(out[3]);
 		hidden.push(1.);
 		let raw: Vec<u8> = hidden.iter().flat_map(|x| x.to_le_bytes()).collect();

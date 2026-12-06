@@ -7,7 +7,7 @@
 //! registered and unapproved until its complete output and terminal status
 //! have been checked. Masters, slaves and signalling retain their proc proof.
 
-use super::{profile, Core, Mode, OwnedChild};
+use super::{profile, CancellationToken, Core, Lease, Mode, OwnedChild};
 use anyhow::{bail, Context, Result};
 use std::ffi::CString;
 use std::path::Path;
@@ -121,6 +121,14 @@ fn current(core: &Core, deadline: Instant) -> Result<()> {
 	Ok(())
 }
 
+fn current_request(core: &Core, deadline: Instant, cancel: &CancellationToken) -> Result<()> {
+	current(core, deadline)?;
+	if cancel.is_cancelled() {
+		bail!("observation configuration request cancelled");
+	}
+	Ok(())
+}
+
 async fn bounded(stream: impl AsyncRead + Unpin, maximum: usize) -> Result<Vec<u8>> {
 	let mut bytes = Vec::new();
 	stream
@@ -138,6 +146,7 @@ async fn complete(
 	prepared: &PreparedInspection,
 	owned: &Arc<OwnedChild>,
 	deadline: Instant,
+	cancel: &CancellationToken,
 ) -> Result<Output> {
 	let pipes = {
 		let mut child = owned.child.lock().await;
@@ -173,6 +182,7 @@ async fn complete(
 	let output = tokio::select! {
 		value = timeout_at(deadline, io) => value.context("observation configuration inspection deadline")??,
 		_ = core.stop.cancelled() => bail!("observation configuration inspection cancelled"),
+		_ = cancel.cancelled() => bail!("observation configuration request cancelled"),
 	};
 	if !output.status.success() {
 		bail!("observation configuration inspection did not exit successfully");
@@ -182,13 +192,13 @@ async fn complete(
 	// The original successful termination excludes Core's pre-exec _exit(127)
 	// and this module's exec-error _exit(127). The fixed nonreturning execveat
 	// closure excludes path fallback; arbitrary pre-exec hooks are not admitted.
-	current(core, deadline)?;
+	current_request(core, deadline, cancel)?;
 	prepared
 		.executable
-		.verify_checked(&|| current(core, deadline))?;
+		.verify_checked(&|| current_request(core, deadline, cancel))?;
 	core.profile
-		.verify_files_checked(&|| current(core, deadline))?;
-	current(core, deadline)?;
+		.verify_files_checked(&|| current_request(core, deadline, cancel))?;
+	current_request(core, deadline, cancel)?;
 	Ok(output)
 }
 
@@ -199,20 +209,46 @@ pub(super) async fn capture(
 	socket: &Path,
 	deadline: Instant,
 ) -> Result<Output> {
-	current(core, deadline)?;
-	let args = core.arguments(host, mode, socket, true)?;
-	let prepared = Arc::new(PreparedInspection::new(&core.profile, &args, &|| {
-		current(core, deadline)
-	})?);
-	execute(core, prepared, deadline).await
+	capture_with_activity(core, host, mode, socket, deadline, &core.stop, vec![]).await
 }
 
+/// The command is still constructed here from fixed configuration-inspection
+/// arguments. Activity and cancellation do not grant arbitrary argv or live
+/// process approval; the original child retains every supplied lease.
+pub(super) async fn capture_with_activity(
+	core: &Core,
+	host: &str,
+	mode: Mode,
+	socket: &Path,
+	deadline: Instant,
+	cancel: &CancellationToken,
+	leases: Vec<Arc<Lease>>,
+) -> Result<Output> {
+	current_request(core, deadline, cancel)?;
+	let args = core.arguments(host, mode, socket, true)?;
+	let prepared = Arc::new(PreparedInspection::new(&core.profile, &args, &|| {
+		current_request(core, deadline, cancel)
+	})?);
+	execute_with_activity(core, prepared, deadline, cancel, leases).await
+}
+
+#[cfg(test)]
 async fn execute(
 	core: &Core,
 	prepared: Arc<PreparedInspection>,
 	deadline: Instant,
 ) -> Result<Output> {
-	current(core, deadline)?;
+	execute_with_activity(core, prepared, deadline, &core.stop, vec![]).await
+}
+
+async fn execute_with_activity(
+	core: &Core,
+	prepared: Arc<PreparedInspection>,
+	deadline: Instant,
+	cancel: &CancellationToken,
+	leases: Vec<Arc<Lease>>,
+) -> Result<Output> {
+	current_request(core, deadline, cancel)?;
 	if prepared.arguments.len() != prepared.argv.len()
 		|| prepared
 			.arguments
@@ -229,14 +265,14 @@ async fn execute(
 		.stderr(Stdio::piped());
 	prepared.install(&mut command);
 	let (owned, _) = core
-		.register_child(command, vec![], deadline, &core.stop)
+		.register_child(command, leases, deadline, cancel)
 		.await?;
 	let outcome = if owned.pidfd.is_none() {
 		Err(anyhow::anyhow!(
 			"observation inspection original pidfd unavailable"
 		))
 	} else {
-		complete(core, &prepared, &owned, deadline).await
+		complete(core, &prepared, &owned, deadline, cancel).await
 	};
 	if outcome.is_err() {
 		core.stop.cancel();

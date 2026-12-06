@@ -810,11 +810,80 @@ fn fair_output() -> Captured {
 	}
 }
 
-async fn phase_notice(notices: &mut mpsc::Receiver<String>) -> String {
-	timeout(Duration::from_secs(5), notices.recv())
-		.await
-		.unwrap()
-		.unwrap()
+fn bounded_phase_error(error: &anyhow::Error) -> String {
+	struct Limited(String);
+	impl std::fmt::Write for Limited {
+		fn write_str(&mut self, value: &str) -> std::fmt::Result {
+			let mut count = value.len().min(512_usize.saturating_sub(self.0.len()));
+			while !value.is_char_boundary(count) {
+				count -= 1;
+			}
+			self.0.push_str(&value[..count]);
+			if count == value.len() {
+				Ok(())
+			} else {
+				Err(std::fmt::Error)
+			}
+		}
+	}
+	use std::fmt::Write;
+	let mut output = Limited(String::new());
+	let _ = write!(&mut output, "{error:#}");
+	output.0
+}
+
+async fn phase_notice(
+	notices: &mut mpsc::Receiver<String>,
+	requests: &mut [FairRequest],
+) -> String {
+	let status = match timeout(Duration::from_secs(5), notices.recv()).await {
+		Ok(Some(value)) => return value,
+		Ok(None) => "closed",
+		Err(_) => "deadline",
+	};
+	// These original replies already exist. Observe each once without another
+	// child, process probe, retry, wait, or replacement of the failing gate.
+	let diagnostics: Vec<_> = requests
+		.iter_mut()
+		.take(24)
+		.enumerate()
+		.map(|(index, request)| {
+			let result = match request.reply.try_recv() {
+				Ok(Err(error)) => bounded_phase_error(&error),
+				Ok(Ok(_)) => "unexpected success before release".into(),
+				Err(oneshot::error::TryRecvError::Empty) => "pending".into(),
+				Err(oneshot::error::TryRecvError::Closed) => "reply channel closed".into(),
+			};
+			(index, result)
+		})
+		.collect();
+	panic!("postverify phase channel {status}; original replies: {diagnostics:?}");
+}
+
+#[test]
+fn phase_errors_are_utf8_bounded_before_formatting_the_complete_chain() {
+	let error = anyhow!(format!(
+		"original cause {} omitted-canary",
+		"界".repeat(1024)
+	));
+	let rendered = bounded_phase_error(&error);
+	assert!(rendered.starts_with("original cause ") && rendered.len() <= 512);
+	assert!(!rendered.contains("omitted-canary"));
+}
+
+#[tokio::test]
+#[should_panic(expected = "literal underlying cause")]
+async fn closed_phase_channel_reports_the_original_reply_error() {
+	let (notice_send, mut notices) = mpsc::channel(1);
+	drop(notice_send);
+	let (reply, receive) = oneshot::channel();
+	assert!(reply.send(Err(anyhow!("literal underlying cause"))).is_ok());
+	let mut requests = [FairRequest {
+		reply: receive,
+		cancel: CancellationToken::new(),
+		command: "literal".into(),
+	}];
+	phase_notice(&mut notices, &mut requests).await;
 }
 
 async fn started_host(started: &mut mpsc::Receiver<(String, String)>, host: &str) -> String {
@@ -1159,17 +1228,18 @@ async fn postverify_dispatch(core: Arc<Core>, request: Request, control: Arc<Pos
 		core.admission_profile(&request).await?;
 		let host = Arc::new(control.host.lease()?);
 		core.verify_request_profile(request.deadline).await?;
-		let args = core.arguments(
+		// Exercise the production closed descriptor-inspection contract. A
+		// finite ssh -G child is not an ordinary live master/slave identity.
+		let output = super::inspection::capture_with_activity(
+			&core,
 			"fixture",
 			Mode::Slave,
 			&core.root.path.join("phase-effective"),
-			true,
-		)?;
-		// A real pinned, descriptor-owned ssh -G child must be captured and
-		// reaped before its lifetime lease ends or any output can be delivered.
-		let output = core
-			.captured(args, &[], request.deadline, &request.cancel, vec![host])
-			.await?;
+			request.deadline,
+			&request.cancel,
+			vec![host],
+		)
+		.await?;
 		assert!(output.status.success());
 		assert!(!output.stdout.is_empty());
 		assert!(control.completed.try_send(request.command.clone()).is_ok());
@@ -1214,7 +1284,7 @@ async fn phased_postverify_fixture(core: &Arc<Core>) {
 	}
 	let mut finished = std::collections::BTreeSet::new();
 	for _ in 0..count {
-		finished.insert(phase_notice(&mut completed).await);
+		finished.insert(phase_notice(&mut completed, &mut requests).await);
 	}
 	assert_eq!(
 		finished,
@@ -1816,11 +1886,13 @@ async fn isolated_helper() {
 	}
 	agent.abort();
 	let _ = agent.await;
-	assert!(!std::fs::read_dir(root.path()).unwrap().any(|entry| entry
-		.unwrap()
-		.file_name()
-		.to_string_lossy()
-		.starts_with("hp-o-")));
+	assert!(!std::fs::read_dir(root.path()).unwrap().any(|entry| {
+		entry
+			.unwrap()
+			.file_name()
+			.to_string_lossy()
+			.starts_with("hp-o-")
+	}));
 }
 
 // Explicit external-driver fixture only; deliberately absent from the normal
