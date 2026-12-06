@@ -321,3 +321,73 @@ async fn complete_stream_bounds_include_the_first_excess_byte() {
 	assert_eq!(bounded(&b""[..], 0).await.unwrap(), b"");
 	assert!(bounded(&b"x"[..], 0).await.is_err());
 }
+
+#[tokio::test(flavor = "current_thread")]
+async fn request_cancellation_retains_owned_activity_until_terminal_child_release() {
+	let (_root, path, agent, _control) = fixture().await;
+	let core = initialized_core(&path).await;
+	let host = Arc::new(super::super::Activity::default());
+	let lease = Arc::new(host.lease().unwrap());
+	let cancel = CancellationToken::new();
+	let (seen, release) = completion_barrier();
+	let run_core = core.clone();
+	let run_cancel = cancel.clone();
+	let request = tokio::spawn(async move {
+		capture_with_activity(
+			&run_core,
+			"fixture",
+			Mode::Slave,
+			&run_core.root.path.join("request-cancel"),
+			Instant::now() + Duration::from_secs(5),
+			&run_cancel,
+			vec![lease],
+		)
+		.await
+	});
+	let owned = timeout(Duration::from_secs(3), seen)
+		.await
+		.unwrap()
+		.unwrap();
+	assert!(owned.terminal().await.unwrap());
+	assert!(owned.pidfd.is_some());
+	assert!(owned.identity.get().is_none());
+	assert!(!owned.approved.load(Ordering::Acquire));
+	assert_eq!(host.active(), 1);
+	cancel.cancel();
+	release.send(()).unwrap();
+	assert!(request.await.unwrap().is_err());
+	assert!(core.children.lock().await.is_empty());
+	assert!(owned.identity.get().is_none());
+	assert!(!owned.approved.load(Ordering::Acquire));
+	assert_eq!(host.active(), 1);
+	drop(owned);
+	assert_eq!(host.active(), 0);
+	shutdown(&core, agent).await;
+}
+
+#[tokio::test(flavor = "current_thread")]
+async fn cancelled_request_refuses_before_child_creation_and_releases_activity() {
+	let (_root, path, agent, _control) = fixture().await;
+	let core = initialized_core(&path).await;
+	let host = Arc::new(super::super::Activity::default());
+	let lease = Arc::new(host.lease().unwrap());
+	let cancel = CancellationToken::new();
+	cancel.cancel();
+	let before = core.sequence.load(Ordering::Acquire);
+	assert!(capture_with_activity(
+		&core,
+		"fixture",
+		Mode::Slave,
+		&core.root.path.join("precancel"),
+		Instant::now() + Duration::from_secs(5),
+		&cancel,
+		vec![lease]
+	)
+	.await
+	.is_err());
+	assert_eq!(core.sequence.load(Ordering::Acquire), before);
+	assert!(core.children.lock().await.is_empty());
+	assert_eq!(host.active(), 0);
+	assert!(!core.stop.is_cancelled());
+	shutdown(&core, agent).await;
+}

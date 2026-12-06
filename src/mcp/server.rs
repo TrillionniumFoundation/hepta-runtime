@@ -43,6 +43,7 @@ use super::request_ctx;
 use super::runtime;
 use super::weight_bellman;
 use super::weight_certificate;
+use super::weight_readsafe_guard;
 use super::weight_semantic;
 use super::weight_semantic_certificate;
 use super::McpToolCall;
@@ -306,6 +307,7 @@ const RUNTIME_TOOL_NAMES: &[&str] = &[
 	"weight_cohort_restore",
 	"weight_linear_forward",
 	"weight_guarded_linear_patch",
+	"weight_readsafe_guard",
 	"weight_linear_ridge_plan",
 	"weight_bellman_plan",
 	"weight_continuation_certificate",
@@ -1984,7 +1986,7 @@ impl OctofsServer {
 			Err(error) => {
 				return Ok(
 					rea_contract::Failure::output("inspect_elf_notes", error.to_string()).wire(),
-				)
+				);
 			}
 		};
 		Ok(rea_elf_notes::inspect(params, &self.rea_session, context.ct.clone(), admission).await)
@@ -2022,7 +2024,7 @@ impl OctofsServer {
 					"inspect_apk_signature",
 					error.to_string(),
 				)
-				.wire())
+				.wire());
 			}
 		};
 		Ok(rea_apk_evidence::inspect(
@@ -2070,7 +2072,7 @@ impl OctofsServer {
 			Err(error) => {
 				return Ok(
 					rea_contract::Failure::output(rea_analysis_view::OP, error.to_string()).wire(),
-				)
+				);
 			}
 		};
 		let admission = match runtime::effect_owner_fence::admit_new_effect().await {
@@ -2078,7 +2080,7 @@ impl OctofsServer {
 			Err(error) => {
 				return Ok(
 					rea_contract::Failure::output(rea_analysis_view::OP, error.to_string()).wire(),
-				)
+				);
 			}
 		};
 		Ok(rea_analysis_view::inspect(
@@ -2120,7 +2122,7 @@ impl OctofsServer {
 			Err(error) => {
 				return Ok(rea_evidence_import::error_result(
 					rea_contract::Failure::output(rea_evidence_import::OP, error.to_string()),
-				))
+				));
 			}
 		};
 		let admission = match runtime::effect_owner_fence::admit_new_effect().await {
@@ -2128,7 +2130,7 @@ impl OctofsServer {
 			Err(error) => {
 				return Ok(rea_evidence_import::error_result(
 					rea_contract::Failure::output(rea_evidence_import::OP, error.to_string()),
-				))
+				));
 			}
 		};
 		Ok(rea_evidence_import::import(
@@ -2189,7 +2191,7 @@ impl OctofsServer {
 				return Ok(error_result(rea_contract::Failure::output(
 					"export_evidence_bundle",
 					error.to_string(),
-				)))
+				)));
 			}
 		};
 		let admission = match runtime::effect_owner_fence::admit_new_effect().await {
@@ -2198,7 +2200,7 @@ impl OctofsServer {
 				return Ok(error_result(rea_contract::Failure::output(
 					"export_evidence_bundle",
 					error.to_string(),
-				)))
+				)));
 			}
 		};
 		// Pass the shared lock object. The independent owner retries any retained
@@ -2211,7 +2213,7 @@ impl OctofsServer {
 					return Ok(error_result(rea_contract::Failure::output(
 						"export_evidence_bundle",
 						error.to_string(),
-					)))
+					)));
 				}
 			};
 		let snapshot = match self.rea_session.snapshot() {
@@ -2983,6 +2985,27 @@ impl OctofsServer {
 			.await
 			.map_err(|error| error.to_string())?;
 		weight_guard::evaluate(params)
+			.await
+			.map_err(|error| error.to_string())
+	}
+
+	#[tool(
+		title = "Verify Native READ Edit on Frozen NDU Graphs",
+		annotations(
+			read_only_hint = false,
+			destructive_hint = false,
+			idempotent_hint = true,
+			open_world_hint = false
+		),
+		description = "Evaluate one fixed READ-only 85/48/4 JSON/F64 candidate with complete file and compiled-source pins. Retains all 4275 protected network words and all other JSON metadata, reconstructs 192 causal states and both actual policies in exactly four batches/384 encoder evaluations, rebuilds sufficient READ halfspaces, verifies supplied rational primal/dual witnesses, and recomputes clipped-Q32 same-law NDU retention on the complete two supplied finite graphs. No optimization or teacher calls. Creates only immutable private artifacts and durable original-request records; proof or completion failure automatically publishes and verifies an exact whole-original-byte inverse when the candidate is present. Interrupted requests require identical explicit reconciliation and cannot be accepted. One shared worker and effect-owner admission remain held through cleanup after caller cancellation; 300-second cooperative science deadline and 60-second cleanup reserve. This verifies supplied frozen graphs, not current-kernel edge/law generation, physical-law provenance, independent holdout, general NDU or production adoption; admitted and production_eligible stay false. Linux only; configured absolute local roots, 2 MiB per checkpoint and 1 MiB response."
+	)]
+	async fn weight_readsafe_guard(
+		&self,
+		Parameters(params): Parameters<weight_readsafe_guard::GuardParams>,
+	) -> Result<String, String> {
+		// The retained blocking owner holds effect admission and the shared
+		// worker permit through proof, durable completion and any inverse.
+		weight_readsafe_guard::evaluate_with_view_cache(params, self.view_cache.clone())
 			.await
 			.map_err(|error| error.to_string())
 	}
@@ -4181,7 +4204,9 @@ impl ServerHandler for OctofsServer {
 				.await
 				.is_ok();
 			if !audit_durable {
-				warn!("request audit completion unavailable; dispatch result preserved; no automatic retry");
+				warn!(
+					"request audit completion unavailable; dispatch result preserved; no automatic retry"
+				);
 			}
 			if expose_id {
 				runtime::request_results::attach_ack(&mut result, retained, audit_durable);
@@ -4364,9 +4389,17 @@ impl ServerHandler for OctofsServer {
 			{
 				warn!("HIA resource audit completion unavailable; original observation retained");
 			}
-			let response = response.map_err(|_| ErrorData::internal_error("HIA resource observation unavailable; repeat the same URI to observe its original request", None))?;
+			let response = response.map_err(|_| {
+				ErrorData::internal_error(
+					"HIA resource observation unavailable; repeat the same URI to observe its original request",
+					None,
+				)
+			})?;
 			if response["status"] != "completed" {
-				return Err(ErrorData::internal_error("HIA resource read is pending or unavailable; repeat the same URI, or use hia_read with its original artifact reference", Some(response)));
+				return Err(ErrorData::internal_error(
+					"HIA resource read is pending or unavailable; repeat the same URI, or use hia_read with its original artifact reference",
+					Some(response),
+				));
 			}
 			let body = serde_json::to_string(&response["result"])
 				.map_err(|_| ErrorData::internal_error("HIA resource encoding failed", None))?;
@@ -4721,10 +4754,12 @@ impl<'de> Deserialize<'de> for BatchEditParams {
 				match unique.as_slice() {
 					[only] => (*only).clone(),
 					[] => return Err(serde::de::Error::missing_field("path")),
-					_ => return Err(serde::de::Error::custom(
-						"batch_edit edits a single file, but the operations name different paths; \
+					_ => {
+						return Err(serde::de::Error::custom(
+							"batch_edit edits a single file, but the operations name different paths; \
 							 issue one batch_edit per file",
-					)),
+						));
+					}
 				}
 			}
 		};

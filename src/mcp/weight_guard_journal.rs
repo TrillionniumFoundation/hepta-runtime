@@ -1,3 +1,4 @@
+// Copyright 2026 Muvon Un Limited
 // Copyright 2026 TrillionniumFoundation
 // SPDX-License-Identifier: Apache-2.0
 //! Durable fixed-request guard receipts and explicit same-request reconciliation.
@@ -9,6 +10,10 @@ use serde_json::Value;
 use std::path::{Path, PathBuf};
 
 use super::weight_guard::GuardedPatchParams;
+
+#[cfg(target_os = "linux")]
+#[path = "weight_readsafe_journal.rs"]
+pub(crate) mod readsafe;
 
 pub(super) async fn evaluate_with_roots(
 	params: GuardedPatchParams,
@@ -184,7 +189,7 @@ mod linux {
 		Ok(())
 	}
 
-	fn absolute_directory(path: &Path, private: bool) -> Result<(PathBuf, File)> {
+	pub(super) fn absolute_directory(path: &Path, private: bool) -> Result<(PathBuf, File)> {
 		if !path.is_absolute() || path.as_os_str().as_bytes().len() > 4096 {
 			bail!("guard journal requires bounded absolute directory paths");
 		}
@@ -314,7 +319,7 @@ mod linux {
 		Ok(result)
 	}
 
-	fn read_optional(dir: &File, name: &str, max: usize) -> Result<Option<Vec<u8>>> {
+	pub(super) fn read_optional(dir: &File, name: &str, max: usize) -> Result<Option<Vec<u8>>> {
 		let mut file = match open_at(dir, name, libc::O_RDONLY, 0) {
 			Ok(file) => file,
 			Err(error)
@@ -322,7 +327,7 @@ mod linux {
 					.downcast_ref::<std::io::Error>()
 					.is_some_and(|e| e.kind() == std::io::ErrorKind::NotFound) =>
 			{
-				return Ok(None)
+				return Ok(None);
 			}
 			Err(error) => return Err(error),
 		};
@@ -466,7 +471,7 @@ mod linux {
 			Ok(())
 		}
 
-		fn entry(&self, id: &str, intent: &[u8]) -> Result<(File, bool)> {
+		pub(super) fn entry(&self, id: &str, intent: &[u8]) -> Result<(File, bool)> {
 			self.check_root()?;
 			match open_at(&self.root, id, libc::O_RDONLY | libc::O_DIRECTORY, 0) {
 				Ok(dir) => {
@@ -474,7 +479,9 @@ mod linux {
 					if read_optional(&dir, "intent.json", MAX_REQUEST_BYTES)?.as_deref()
 						!= Some(intent)
 					{
-						bail!("guard journal intent is missing, altered or belongs to different semantics");
+						bail!(
+							"guard journal intent is missing, altered or belongs to different semantics"
+						);
 					}
 					self.quota(0, false)?;
 					Ok((dir, false))
@@ -511,7 +518,7 @@ mod linux {
 			}
 		}
 
-		fn check_entry(&self, id: &str, dir: &File, intent: &[u8]) -> Result<()> {
+		pub(super) fn check_entry(&self, id: &str, dir: &File, intent: &[u8]) -> Result<()> {
 			self.check_root()?;
 			let current = open_at(&self.root, id, libc::O_RDONLY | libc::O_DIRECTORY, 0)?;
 			owned_directory(&current)?;
@@ -524,7 +531,7 @@ mod linux {
 			Ok(())
 		}
 
-		fn write_record(
+		pub(super) fn write_record(
 			&self,
 			dir: &File,
 			name: &str,
@@ -541,7 +548,7 @@ mod linux {
 		}
 	}
 
-	fn parse_record(bytes: &[u8]) -> Result<Value> {
+	pub(super) fn parse_record(bytes: &[u8]) -> Result<Value> {
 		super::super::rea_evidence::parse_unique_json(bytes)
 	}
 

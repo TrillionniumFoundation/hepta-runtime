@@ -1103,8 +1103,14 @@ async fn runtime_metadata_observers_do_not_admit_themselves_over_real_mcp() {
 	const CHILD: &str = "HEPTA_METADATA_OBSERVER_TEST_CHILD";
 	if std::env::var_os(CHILD).is_none() {
 		let output = std::process::Command::new(std::env::current_exe().unwrap())
-			.args(["mcp::server::server_tests::runtime_metadata_observers_do_not_admit_themselves_over_real_mcp", "--exact", "--test-threads=1"])
-			.env(CHILD, "1").output().unwrap();
+			.args([
+				"mcp::server::server_tests::runtime_metadata_observers_do_not_admit_themselves_over_real_mcp",
+				"--exact",
+				"--test-threads=1",
+			])
+			.env(CHILD, "1")
+			.output()
+			.unwrap();
 		assert!(
 			output.status.success(),
 			"{}\n{}",
@@ -1413,4 +1419,87 @@ async fn runtime_weight_semantic_replay_and_rejections_over_real_mcp() {
 	let (failed, text) =
 		call_runtime_tool_text(&client, "weight_semantic_certificate", composite).await;
 	assert!(!failed, "{text}");
+}
+
+/// Admission rejection crosses the real MCP schema without touching a model,
+/// artifact store, journal or host. Its own process isolates runtime config.
+#[cfg(target_os = "linux")]
+#[tokio::test(flavor = "multi_thread")]
+async fn runtime_weight_readsafe_guard_registration_and_rejections_over_real_mcp() {
+	const CHILD: &str = "HEPTA_WEIGHT_READSAFE_GUARD_MCP_CHILD";
+	if std::env::var_os(CHILD).is_none() {
+		let output=tokio::time::timeout(Duration::from_secs(30),
+			tokio::process::Command::new(std::env::current_exe().unwrap())
+			.args(["mcp::server::server_tests::runtime_weight_readsafe_guard_registration_and_rejections_over_real_mcp","--exact","--test-threads=1"])
+			.env(CHILD,"1").kill_on_drop(true).output()).await.unwrap().unwrap();
+		assert!(
+			output.status.success(),
+			"{}\n{}",
+			String::from_utf8_lossy(&output.stdout),
+			String::from_utf8_lossy(&output.stderr)
+		);
+		return;
+	}
+	let root = tempfile::Builder::new()
+		.tempdir_in(std::env::temp_dir().canonicalize().unwrap())
+		.unwrap();
+	let state = root.path().join("state");
+	tokio::fs::create_dir(&state).await.unwrap();
+	use std::os::unix::fs::PermissionsExt;
+	tokio::fs::set_permissions(&state, std::fs::Permissions::from_mode(0o700))
+		.await
+		.unwrap();
+	let config_path = root.path().join("runtime.json");
+	let config = json!({"state_dir":state,"controller_workspace_roots":[root.path()],"hosts":{
+		"fixture":{"ssh_target":"never-connect.invalid","platform":"linux","remote_state_dir":"/never-launch",
+		"allow_execute":false,"allow_pty":false,"allow_write":false}}});
+	tokio::fs::write(&config_path, serde_json::to_vec(&config).unwrap())
+		.await
+		.unwrap();
+	crate::mcp::runtime::init_runtime(
+		crate::mcp::runtime::RuntimeConfig::load(&config_path).unwrap(),
+	)
+	.unwrap();
+	let (client, _server_task, _) = connect().await;
+	let tools = client.list_tools(None).await.unwrap();
+	let tool = tools
+		.tools
+		.iter()
+		.find(|tool| tool.name == "weight_readsafe_guard")
+		.unwrap();
+	assert!(super::RUNTIME_TOOL_NAMES.contains(&"weight_readsafe_guard"));
+	let annotations = tool.annotations.as_ref().unwrap();
+	assert_eq!(annotations.read_only_hint, Some(false));
+	assert_eq!(annotations.destructive_hint, Some(false));
+	assert_eq!(annotations.open_world_hint, Some(false));
+	assert_eq!(annotations.idempotent_hint, Some(true));
+	assert_eq!(tool.input_schema["additionalProperties"], false);
+	assert_eq!(
+		tool.input_schema["properties"].as_object().unwrap().len(),
+		7
+	);
+	let missing = root.path().join("not-read.json");
+	let pin = json!({"path":missing,"sha256":"0".repeat(64)});
+	let mut invalid = json!({"profile":"unknown-profile",
+		"expected_pipeline_source_sha256":crate::mcp::weight_readsafe_guard::source_binding_sha256().unwrap(),
+		"patch":{"original_path":missing,"candidate_path":missing,
+			"expected_original_sha256":"0".repeat(64),"expected_candidate_sha256":"0".repeat(64)},
+		"public":pin,"traces":pin,"read_certificate":pin,"ndu_graph_requests":[pin,pin]});
+	let (failed, text) =
+		call_runtime_tool_text(&client, "weight_readsafe_guard", invalid.clone()).await;
+	assert!(
+		failed && text.contains("profile or named compiled source binding differs"),
+		"{text}"
+	);
+	invalid["profile"] = json!(crate::mcp::weight_readsafe_guard::PROFILE);
+	invalid["expected_pipeline_source_sha256"] = json!("0".repeat(64));
+	let (failed, text) = call_runtime_tool_text(&client, "weight_readsafe_guard", invalid).await;
+	assert!(
+		failed && text.contains("profile or named compiled source binding differs"),
+		"{text}"
+	);
+	for name in ["weight-json-f64-artifacts-v1", "weight-guard-journal-v1"] {
+		assert!(!tokio::fs::try_exists(state.join(name)).await.unwrap());
+	}
+	assert!(!tokio::fs::try_exists(missing).await.unwrap());
 }

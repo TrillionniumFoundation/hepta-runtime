@@ -19,6 +19,9 @@ use super::weight_tensor::{self, ByteChange, ExactElementEdit, PatchTensorParams
 #[path = "weight_artifact_cohort.rs"]
 pub mod cohort;
 
+#[path = "weight_artifact_json_f64.rs"]
+pub mod json_f64;
+
 const MAX_MODEL_BYTES: u64 = 2 * 1024 * 1024 * 1024;
 const MAX_STORE_BYTES: u64 = 8 * 1024 * 1024 * 1024;
 const MAX_MANIFEST_BYTES: u64 = 512 * 1024;
@@ -345,6 +348,9 @@ pub(super) async fn open_pinned_artifact(
 	if cohort::valid_id(id) {
 		return cohort::open_pinned(id, state).await;
 	}
+	if json_f64::valid_id(id) {
+		return json_f64::open_pinned(id, state).await;
+	}
 	let root = state.join("weight-artifacts-v1");
 	verify_private_directory(&root).await?;
 	let manifest = read_manifest_metadata(&root, id).await?;
@@ -575,6 +581,9 @@ pub async fn patch(params: PatchTensorParams) -> Result<String> {
 }
 
 pub(super) async fn restore_with_state(id: &str, state: &Path) -> Result<Value> {
+	if json_f64::valid_id(id) {
+		return json_f64::restore_with_state(id, state).await;
+	}
 	let root = store_root(state).await?;
 	let saved = read_manifest(&root, id).await?;
 	if saved.kind != "patch" {
