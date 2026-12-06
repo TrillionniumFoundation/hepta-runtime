@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Extract only the original seven roots for the current Worker component gate.
 
-The selected source comes from the Runtime tuple admission. These historical
+The selected source or sole-child distribution comes from the Runtime tuple admission. These historical
 bytes are construction inputs, never reused cold or installation qualification.
 No executable is selected from the current distribution or an arbitrary path.
 """
@@ -80,7 +80,45 @@ def write_new(path, raw, mode=0o400):
             and path.read_bytes() == raw, "new file custody differs: " + str(path))
 
 
-def extract(source, selection, output):
+def admit_component_source(source, admitted, source_role):
+    require(admitted["schema"] == "hepta.runtime.common-native-tuple-admission.v1"
+            and admitted["status"] == "ADMITTED"
+            and admitted["selection"]["classification"] == "current_candidate",
+            "the current Runtime source tuple must be admitted first")
+    require(source_role in ("hepta_source", "bootstrap_distribution"),
+            "unknown Worker construction source role")
+    parent = admitted["selection"]["hepta_source"]
+    expected = admitted["selection"][source_role]
+    require(type(expected) is dict, "selected Worker construction source is absent")
+    before = source_identity(source)
+    require(before == {"commit": expected["commit"], "tree": expected["tree"],
+                       "tracked_status": ""}, "selected Worker construction source identity differs")
+    relation = None
+    if source_role == "bootstrap_distribution":
+        require(expected["commit"] != parent["commit"]
+                and expected["parent"] == parent["commit"],
+                "selected distribution must declare the current source as its sole parent")
+        child_raw = object_bytes(source, "commit", expected["commit"])
+        headers = child_raw.split(b"\n\n", 1)[0].splitlines()
+        require(headers[0] == b"tree " + expected["tree"].encode("ascii")
+                and [line[7:].decode("ascii") for line in headers if line.startswith(b"parent ")]
+                == [parent["commit"]], "actual distribution tree or sole parent differs")
+        parent_raw = object_bytes(source, "commit", parent["commit"])
+        require(parent_raw.split(b"\n", 1)[0] == b"tree " + parent["tree"].encode("ascii"),
+                "actual source parent tree differs")
+        relation = {"distribution": expected, "source_parent": parent,
+                    "distribution_commit_object": pin(child_raw),
+                    "source_parent_commit_object": pin(parent_raw)}
+    catalog_name = "docs/HIA_AGENT_NATIVE_TOOL_CATALOG.json"
+    catalog = (source / catalog_name).read_bytes()
+    require(catalog == git(source, "show", expected["commit"] + ":" + catalog_name)
+            == git(source, "show", parent["commit"] + ":" + catalog_name)
+            and sha256(catalog).hexdigest() == parent["catalog_sha256"]
+            == admitted["runtime_catalog_sha256"], "current catalog bytes differ")
+    return before, relation
+
+
+def extract(source, selection, output, source_role="hepta_source"):
     source = Path(source).resolve(strict=True)
     selection = Path(selection).resolve(strict=True)
     output = Path(output).absolute()
@@ -91,19 +129,7 @@ def extract(source, selection, output):
             "root output overlaps the selected source")
     selection_raw = selection.read_bytes()
     admitted = strict_json(selection_raw)
-    require(admitted["schema"] == "hepta.runtime.common-native-tuple-admission.v1"
-            and admitted["status"] == "ADMITTED"
-            and admitted["selection"]["classification"] == "current_candidate",
-            "the current Runtime source tuple must be admitted first")
-    expected = admitted["selection"]["hepta_source"]
-    before = source_identity(source)
-    require(before == {"commit": expected["commit"], "tree": expected["tree"],
-                       "tracked_status": ""}, "selected Hepta source identity differs")
-    catalog_name = "docs/HIA_AGENT_NATIVE_TOOL_CATALOG.json"
-    catalog = (source / catalog_name).read_bytes()
-    require(catalog == git(source, "show", expected["commit"] + ":" + catalog_name)
-            and sha256(catalog).hexdigest() == expected["catalog_sha256"]
-            == admitted["runtime_catalog_sha256"], "current catalog bytes differ")
+    before, relation = admit_component_source(source, admitted, source_role)
 
     commit = object_bytes(source, "commit", CARRIER)
     headers = commit.split(b"\n\n", 1)[0].splitlines()
@@ -132,6 +158,7 @@ def extract(source, selection, output):
     record = {"schema": "hepta.runtime.worker-component-root-custody.v1",
               "component_only": True, "qualification_executed": False,
               "historical_qualification_reused": False, "source": before,
+              "source_role": source_role, "distribution_relation": relation,
               "selection": pin(selection_raw), "carrier_commit": CARRIER,
               "carrier_commit_object": pin(commit), "original_parent": PARENT,
               "original_parent_tree": PARENT_TREE, "files": custody,
@@ -145,8 +172,10 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     for name in ("source", "selection", "output"):
         parser.add_argument("--" + name, required=True)
+    parser.add_argument("--source-role", default="hepta_source",
+                        choices=("hepta_source", "bootstrap_distribution"))
     args = parser.parse_args()
-    extract(args.source, args.selection, args.output)
+    extract(args.source, args.selection, args.output, args.source_role)
 
 
 if __name__ == "__main__":

@@ -60,18 +60,24 @@ fn lost_ack_observation_never_launches_and_preserves_original_binding() {
 	let trace = root.path().join("ssh.jsonl");
 	std::fs::write(
 		&executable,
-		r#"#!/usr/bin/python3
+		[
+			include_str!("ssh_test_peer.py"),
+			r#"#!/usr/bin/python3
 import json, os, sys
 request = json.load(sys.stdin)
 with open(os.environ["HEPTA_OBSERVE_REQUEST_TEST_TRACE"], "a", encoding="utf-8") as stream:
     stream.write(json.dumps({"argv": sys.argv[1:], "request": request}) + "\n")
 print(json.dumps({"job_id": request["job_id"], "state": "running"}))
 "#,
+		]
+		.concat(),
 	)
 	.unwrap();
 	std::fs::set_permissions(&executable, std::fs::Permissions::from_mode(0o700)).unwrap();
 	std::env::set_var("PATH", root.path());
 	std::env::set_var("HEPTA_OBSERVE_REQUEST_TEST_TRACE", &trace);
+	let transport_trace = root.path().join("transport.jsonl");
+	std::env::set_var("HEPTA_TEST_SSH_TRANSPORT_TRACE", &transport_trace);
 	let config = serde_json::from_value(json!({
 		"state_dir": state,
 		"hosts": {
@@ -146,6 +152,21 @@ print(json.dumps({"job_id": request["job_id"], "state": "running"}))
 		assert_eq!(observed["status"]["state"], "running");
 		let rows = trace_rows(&trace);
 		assert_eq!(rows.len(), 1);
+		let transport = trace_rows(&transport_trace);
+		assert_eq!(
+			transport
+				.iter()
+				.filter(|row| row["kind"] == "master_published")
+				.count(),
+			1
+		);
+		assert_eq!(
+			transport
+				.iter()
+				.filter(|row| row["kind"] == "slave_ready")
+				.count(),
+			1
+		);
 		assert_eq!(
 			rows[0]["request"],
 			json!({"op": "status", "job_id": "original-job"})

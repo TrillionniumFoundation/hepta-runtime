@@ -48,7 +48,8 @@ fn initialize(root: &Path) -> Result<()> {
 async fn pending_child(root: &Path) -> Result<()> {
 	initialize(root)?;
 	// Exit the actual controller after the durable identity has been published
-	// and before SSH spawn. No test fabricates a record or drops an owner handle
+	// and before the job slave spawn. Authentication setup has no application effect.
+	// No test fabricates a record or drops an owner handle
 	// and then claims that an operating-system restart occurred.
 	execute_or_observe_with_entry(request("original-pending-operation"), |_| -> Result<()> {
 		std::process::exit(73)
@@ -197,7 +198,7 @@ async fn checked_native_entry_retains_original_job_and_never_relaunches() {
 		tokio::fs::set_permissions(path, std::fs::Permissions::from_mode(0o600)).await.unwrap();
 	}
 	let ssh = root.join("bin/ssh");
-	tokio::fs::write(&ssh, r#"#!/usr/bin/env python3
+	tokio::fs::write(&ssh, [include_str!("mcp/runtime/ssh_test_peer.py"), r#"#!/usr/bin/env python3
 import json, os, pathlib, sys
 request = json.load(sys.stdin)
 root = pathlib.Path(os.environ['HEPTA_TEST_NATIVE_ENTRY_ROOT'])
@@ -231,7 +232,7 @@ elif (root / 'launched-job').exists() and (root / 'launched-job').read_text() ==
             'log_synced': {'stdout': True, 'stderr': True}}))
 else:
     print(json.dumps({'job_id': request['job_id'], 'state': 'launch_unknown', 'status_authoritative': False, 'automatic_retry': False}))
-"#).await.unwrap();
+"#].concat()).await.unwrap();
 	tokio::fs::set_permissions(&ssh, std::fs::Permissions::from_mode(0o700))
 		.await
 		.unwrap();
@@ -245,6 +246,10 @@ else:
 		.arg("native::entry_tests::checked_native_entry_retains_original_job_and_never_relaunches")
 		.arg("--nocapture")
 		.env(CHILD_ROOT, &root)
+		.env(
+			"HEPTA_TEST_SSH_TRANSPORT_TRACE",
+			root.join("transport.jsonl"),
+		)
 		.env("PATH", std::env::join_paths(paths).unwrap())
 		.env("HEPTA_EFFECT_OWNER_FENCE_DIR", &fence)
 		.env("HEPTA_EFFECT_OWNER_SELF", "v4")
@@ -260,6 +265,17 @@ else:
 	assert!(!tokio::fs::try_exists(root.join("ssh-trace.jsonl"))
 		.await
 		.unwrap());
+	let transport = tokio::fs::read_to_string(root.join("transport.jsonl"))
+		.await
+		.unwrap();
+	let transport: Vec<Value> = transport
+		.lines()
+		.map(|line| serde_json::from_str(line).unwrap())
+		.collect();
+	assert!(transport
+		.iter()
+		.any(|row| row["kind"] == "master_readiness"));
+	assert!(transport.iter().all(|row| row["kind"] != "slave_ready"));
 	let output = command.env_remove(CHILD_PENDING).output().await.unwrap();
 	assert!(
 		output.status.success(),
