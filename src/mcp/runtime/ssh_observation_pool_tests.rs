@@ -332,7 +332,12 @@ async fn fixture_with_file_policy(
 	tokio::task::JoinHandle<()>,
 	Arc<AgentControl>,
 ) {
-	let root = tempfile::tempdir().unwrap();
+	// Real OpenSSH control sockets need a short private parent even when the
+	// caller keeps unrelated build files under a deeply nested TMPDIR.
+	let root = tempfile::Builder::new()
+		.prefix("hr-pool-")
+		.tempdir_in("/tmp")
+		.unwrap();
 	std::fs::set_permissions(root.path(), std::fs::Permissions::from_mode(0o700)).unwrap();
 	let state = root.path().join("state");
 	std::fs::create_dir(&state).unwrap();

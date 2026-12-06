@@ -637,6 +637,8 @@ def main(argv=None):
         parser.add_argument("--" + name, type=Path, required=True)
     parser.add_argument("--expected-runtime-source", required=True)
     parser.add_argument("--expected-hepta-source", required=True)
+    parser.add_argument("--workspace-inputs", type=Path,
+        help="Explicit committed baseline/candidate/workload manifest for an additional installed workspace case")
     connection = parser.add_mutually_exclusive_group(required=True)
     connection.add_argument("--ssh-target")
     connection.add_argument("--allow-disposable-sshd", action="store_true")
@@ -672,6 +674,7 @@ def main(argv=None):
     common = public = transport = ssh = config = installation = binding = None
     target = None
     native_control_sequence = 0
+    workspace_calls = []
     cleanup_errors = []
     journal = (output / "calls.jsonl").open("xb")
 
@@ -982,6 +985,32 @@ def main(argv=None):
         report["scenario"], report["calls"] = scenario, client.records
         require({row["tool"] for row in client.records} == expected_hia, "scripted campaign did not execute all eleven tools")
 
+        if args.workspace_inputs is not None:
+            workspace = load_runtime(runtime, "hia_current_native_workspace.py")
+            unchanged()
+            with workspace.disabled_host_workspace() as disabled:
+                selected_inputs, workspace_build = workspace.compile_installed(
+                    runtime=runtime, source=source, installation=installation, selected=selected,
+                    manifest=args.workspace_inputs, output=output / "workspace-build", capture_owned=capture_owned)
+                report["workspace_build"] = {**workspace_build, "disabled_host_paths": disabled}
+                report["checks"]["installed_workspace_original_native_refusals"] = True
+                workspace_campaign = campaign_binding("current-workspace-" + args.expected_runtime_source[:12]
+                                                     + "-" + args.expected_hepta_source[:12])
+                first = len(client.records)
+                save()
+                result = scripted_loop(Session(client, prefix=workspace_campaign["request_prefix"]),
+                    target_slot=workspace_campaign["target_slot"], **selected_inputs)
+                workspace_calls = client.records[first:]
+                require({row["tool"] for row in workspace_calls} == expected_hia,
+                        "installed workspace did not execute all original eleven tools")
+                texts = [selected_inputs[name] for name in ("baseline_program", "candidate_program")]
+                workspace.scenario_inputs(workspace_calls, texts, selected_inputs["workload"])
+                report["workspace_scenario"] = {"campaign": workspace_campaign, "scenario": result,
+                                                "calls": workspace_calls}
+                report["checks"]["installed_workspace_original_eleven_tools_adopt_and_rollback"] = True
+            unchanged()
+            save()
+
         def pages(name):
             result, cursor, seen = [], None, set()
             while True:
@@ -1010,6 +1039,24 @@ def main(argv=None):
                 and {name: row["pin"] for name, row in job_records().items()} == before,
                 "native restart replay changed original response or created/rewrote a durable job")
         report["restart_replay"] = {"original_call": original, "response": replay, "jobs_before_and_after": before}
+        if workspace_calls:
+            restored = []
+            with workspace.disabled_host_workspace():
+                for original_workspace in workspace_calls:
+                    if "request_key" not in original_workspace["arguments"]:
+                        continue
+                    response = transport.call(original_workspace["tool"], original_workspace["arguments"])
+                    require(response == original_workspace["response"],
+                            "native workspace restart changed an original keyed response")
+                    restored.append({"tool": original_workspace["tool"],
+                        "request_key": original_workspace["arguments"]["request_key"],
+                        "response": pin(json.dumps(response, sort_keys=True, separators=(",", ":"),
+                                                   allow_nan=False).encode())})
+            require(restored and {name: row["pin"] for name, row in job_records().items()} == before,
+                    "workspace recovery created or rewrote an original durable job")
+            report["workspace_restart_replay"] = {"original_keyed_responses": restored,
+                                                  "jobs_before_and_after": before}
+            report["checks"]["installed_workspace_restart_all_original_keys_without_new_job"] = True
         close_transport()
         report["checks"]["native_restart_exact_response_without_new_job"] = True
         owner = output / "native-owner-controls"
