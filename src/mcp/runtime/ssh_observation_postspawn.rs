@@ -204,8 +204,27 @@ impl Waiting<'_> {
 					terminal: true,
 				});
 			}
-			// No errno allowlist: a read failure immediately leaves readiness.
-			let identity = observe(self.owned.pid)?;
+			let identity = match observe(self.owned.pid) {
+				Ok(identity) => identity,
+				Err(error) if error.is::<MissingExecutable>() => {
+					// The same exit window can follow an empty argv snapshot.
+					// Stop proc observations and resolve only the original Child;
+					// a missing executable never supplies a live-child identity.
+					drop(child);
+					let terminal = missing_executable_terminal(
+						self.owned,
+						self.deadline,
+						self.cancel,
+						self.stop,
+					)
+					.await?;
+					return Ok(Ready {
+						identity: None,
+						terminal,
+					});
+				}
+				Err(error) => return Err(error),
+			};
 			if identity.birth != self.anchor.birth
 				|| identity.uid != self.anchor.uid
 				|| (identity.dev, identity.ino) != self.ssh_inode
