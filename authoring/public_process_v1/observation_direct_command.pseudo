@@ -1,0 +1,110 @@
+# Private input, constructed from the installed HostConfig, the selected fixed
+# remote operation and the same process-owned environment snapshot. The public
+# request never supplies an executable, argv, environment or actor capability.
+def entry(s:readbuf,o:mutbuf,w:mutbuf) -> u32:
+    if length(s)<64 or length(s)>=MAXIMUM or load(s,0)!=REQUEST:
+        return INVALID
+    if load(s,48)!=0 or load(s,56)!=0:
+        return INVALID
+    target=load(s,8)
+    command=load(s,16)
+    environment=load(s,24)
+    count=load(s,32)
+    payload=load(s,40)
+    left=length(s)-64
+    if target>left:
+        return INVALID
+    left=left-target
+    if command>left:
+        return INVALID
+    left=left-command
+    if environment>left or payload!=left-environment:
+        return INVALID
+    start=64+target+command
+    if valid_environment(s,start,environment,count)==0:
+        return INVALID
+    if length(o)<64:
+        return SHORT
+    if contains_nul(s,64,target)!=0 or contains_nul(s,64+target,command)!=0:
+        header(o,1,0,0,205,0)
+        return 64
+    frame=86+target+command+environment
+    index=0
+    while index<10:
+        frame=frame+9+literal_size(index)
+        index=index+1
+    total=64+frame+payload
+    if total>=MAXIMUM:
+        return INVALID
+    if length(o)<total:
+        return request_grow(o,total)
+    header(o,0,frame,payload,0,0)
+    command_frame(s,o,frame,target,command,start,environment,count)
+    copy_range(o,s,64+frame,start+environment,payload)
+    return total
+
+def valid_environment(s:readbuf,start:u64,size:u64,count:u64) -> u64:
+    if count>size//9:
+        return 0
+    end=start+size
+    at=start
+    index=0
+    while index<count:
+        if end-at<9:
+            return 0
+        n=load(s,at)
+        if n>end-at-9:
+            return 0
+        at=at+8
+        if contains_nul(s,at,n)!=0 or byte(s,at+n)!=0:
+            return 0
+        at=at+n+1
+        index=index+1
+    return choose(at==end,1,0)
+
+def command_frame(s:readbuf,o:mutbuf,frame:u64,target:u64,command:u64,environment_at:u64,environment:u64,count:u64) -> u64:
+    put(o,64,COMMAND)
+    put(o,72,3)
+    put(o,80,12)
+    put(o,88,count)
+    put(o,96,7)
+    put(o,104,frame)
+    put(o,112,0)
+    put(o,120,0)
+    store(o,128,115)
+    store(o,129,115)
+    store(o,130,104)
+    store(o,131,0)
+    at=132
+    index=0
+    while index<10:
+        at=literal_argument(o,at,index)
+        index=index+1
+    put(o,at,target)
+    copy_range(o,s,at+8,64,target)
+    store(o,at+8+target,0)
+    at=at+target+9
+    put(o,at,command)
+    copy_range(o,s,at+8,64+target,command)
+    store(o,at+8+command,0)
+    at=at+command+9
+    copy_range(o,s,at,environment_at,environment)
+    return at+environment
+
+def header(o:mutbuf,status:u64,command:u64,payload:u64,reason:u64,error:u64) -> u64:
+    put(o,0,RESPONSE)
+    put(o,8,status)
+    put(o,16,command)
+    put(o,24,payload)
+    put(o,32,reason)
+    put(o,40,error)
+    put(o,48,0)
+    put(o,56,0)
+    return 64
+
+def request_grow(o:mutbuf,needed:u64) -> u32:
+    put(o,0,GROW_REQUEST)
+    put(o,8,2)
+    put(o,16,needed)
+    put(o,24,0)
+    return GROW
