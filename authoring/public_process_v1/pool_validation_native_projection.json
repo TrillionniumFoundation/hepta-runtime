@@ -1,0 +1,194 @@
+{
+  "changes": {
+    "c": [
+      {
+        "count": 105,
+        "new": "runtime_pool_validation_native_",
+        "old": "hia_pool_validation_"
+      },
+      {
+        "count": 2,
+        "new": "HIA_POOL_VALIDATION_NATIVE_TEST",
+        "old": "HIA_POOL_VALIDATION_TEST"
+      },
+      {
+        "count": 1,
+        "new": "#include \"pool_validation_native_bridge.h\"\n#include \"pool_core_native_threads.h\"\n\n",
+        "old": "#define _GNU_SOURCE\n#include \"pool_validation_carrier.h\"\n#include <errno.h>\n#include <limits.h>\n#include <pthread.h>\n#include <stdbool.h>\n#include <stddef.h>\n#include <stdlib.h>\n#include <string.h>\n#include <sys/eventfd.h>\n#include <sys/mman.h>\n#include <sys/syscall.h>\n#include <time.h>\n#include <unistd.h>\n\n"
+      },
+      {
+        "count": 1,
+        "new": "/* Sequence is borrowed from the one explicit private process capability. */",
+        "old": "static _Atomic uint64_t generations = 1;"
+      },
+      {
+        "count": 1,
+        "new": "    _Atomic uint64_t *stop;",
+        "old": "    _Atomic uint64_t stop;"
+      },
+      {
+        "count": 4,
+        "new": "owner->stop",
+        "old": "&owner->stop"
+      },
+      {
+        "count": 1,
+        "new": "static void mapping_drop(struct mapping *p) { pc_map_drop((struct pool_map *)p); }",
+        "old": "static void mapping_drop(struct mapping *p) {\n    if (p->base != NULL) (void)munmap(p->base, p->mapped);\n    memset(p, 0, sizeof(*p));\n}"
+      },
+      {
+        "count": 1,
+        "new": "static int mapping_grow(struct mapping *p, uint64_t need) {\n    long rc=pc_map_grow((struct pool_map *)p,need,UINT32_MAX); return rc == 0 ? 0 : (int)-rc;\n}",
+        "old": "static int mapping_grow(struct mapping *p, uint64_t need) {\n    if (need <= p->capacity || need > UINT32_MAX || need > SIZE_MAX) return EOVERFLOW;\n    long v = sysconf(_SC_PAGESIZE);\n    if (v <= 0) return EINVAL;\n    size_t page = (size_t)v;\n    if ((size_t)need > SIZE_MAX - 3 * page) return EOVERFLOW;\n    size_t usable = ((size_t)need + page - 1) / page * page;\n    size_t mapped = usable + 2 * page;\n    unsigned char *base = mmap(NULL, mapped, PROT_NONE, MAP_PRIVATE | MAP_ANONYMOUS, -1, 0);\n    if (base == MAP_FAILED) return errno;\n    if (mprotect(base + page, usable, PROT_READ | PROT_WRITE) != 0) {\n        int code = errno; (void)munmap(base, mapped); return code;\n    }\n    unsigned char *data = base + page + usable - (size_t)need;\n    if (p->data != NULL) memcpy(data, p->data, (size_t)p->capacity);\n    mapping_drop(p);\n    p->base = base; p->data = data; p->mapped = mapped; p->capacity = need;\n    return 0;\n}"
+      },
+      {
+        "count": 1,
+        "new": "static int clock_words(uint64_t *low,uint64_t *high) {\n    long rc=pc_clock(low,high); return rc == 0 ? 0 : (int)-rc;\n}",
+        "old": "static int clock_words(uint64_t *low, uint64_t *high) {\n    struct timespec now;\n    if (clock_gettime(CLOCK_MONOTONIC, &now) != 0) return errno;\n    if (now.tv_sec < 0 || now.tv_nsec < 0 || now.tv_nsec >= 1000000000) return EINVAL;\n    __uint128_t value = (__uint128_t)(uint64_t)now.tv_sec * 1000000000 + (uint64_t)now.tv_nsec;\n    *low = (uint64_t)value; *high = (uint64_t)(value >> 64); return 0;\n}"
+      },
+      {
+        "count": 1,
+        "new": "(uint64_t)pc_syscall(186,0,0,0,0,0,0)",
+        "old": "(uint64_t)syscall(SYS_gettid)"
+      },
+      {
+        "count": 1,
+        "new": "    long readonly_code=pc_map_readonly((struct pool_map *)&input);\n    if(readonly_code!=0){mapping_drop(&input);return (int)-readonly_code;}\n",
+        "old": "    long page_value = sysconf(_SC_PAGESIZE);\n    if (page_value <= 0) { mapping_drop(&input); return EINVAL; }\n    size_t page = (size_t)page_value;\n    if (mprotect(input.base + page, input.mapped - 2 * page, PROT_READ) != 0) { code = errno; mapping_drop(&input); return code; }\n"
+      },
+      {
+        "count": 1,
+        "new": "static struct runtime_pool_validation_native_owner *create(hia_pool_image image, uint64_t threads, _Atomic uint64_t *stop, struct pool_validation_native_serial *serial)",
+        "old": "static struct runtime_pool_validation_native_owner *create(hia_pool_image image, uint64_t threads)"
+      },
+      {
+        "count": 1,
+        "new": "    if (image == NULL || threads == 0 || threads > 512 || stop == NULL || (uintptr_t)stop % 8 ||\n        atomic_load_explicit(stop,memory_order_acquire)>1 || !pool_validation_native_serial_valid(serial)) return NULL;",
+        "old": "    if (image == NULL || threads == 0 || threads > 512) { errno = EINVAL; return NULL; }"
+      },
+      {
+        "count": 2,
+        "new": "&serial->next",
+        "old": "&generations"
+      },
+      {
+        "count": 1,
+        "new": "{ return NULL; }",
+        "old": "{ errno = EOVERFLOW; return NULL; }"
+      },
+      {
+        "count": 1,
+        "new": "owner->stop = stop; owner->image = image;",
+        "old": "owner->image = image;"
+      },
+      {
+        "count": 1,
+        "new": "{ free(owner); /* raw mutex initialization failed */ return NULL; }",
+        "old": "{ free(owner); errno = code; return NULL; }"
+      },
+      {
+        "count": 1,
+        "new": "if (owner->wake < 0) { code = -owner->wake; goto fail_available; }",
+        "old": "if (owner->wake < 0) { code = errno; goto fail_available; }"
+      },
+      {
+        "count": 1,
+        "new": "free(owner); /* raw constructor resource failure */ return NULL;",
+        "old": "free(owner); errno = code; return NULL;"
+      },
+      {
+        "count": 1,
+        "new": "runtime_pool_validation_native_create(hia_pool_image image, _Atomic uint64_t *stop, struct pool_validation_native_serial *serial) { return create(image, 512, stop, serial); }",
+        "old": "runtime_pool_validation_native_create(hia_pool_image image) { return create(image, 512); }"
+      },
+      {
+        "count": 1,
+        "new": "runtime_pool_validation_native_create_with_threads(hia_pool_image image, uint64_t n, _Atomic uint64_t *stop, struct pool_validation_native_serial *serial) { return create(image, n, stop, serial); }",
+        "old": "runtime_pool_validation_native_create_with_threads(hia_pool_image image, uint64_t n) { return create(image, n); }"
+      },
+      {
+        "count": 1,
+        "new": "(void)pn_thread_join(&worker->thread, NULL);",
+        "old": "(void)pthread_join(worker->thread, NULL);"
+      },
+      {
+        "count": 1,
+        "new": "code = pn_thread_join(&thread, NULL);",
+        "old": "code = pthread_join(thread, NULL);"
+      },
+      {
+        "count": 1,
+        "new": "(void)context; (void)call;\n    /* Test-only explicit executor failure, not a foreign unwind on raw TLS. */\n    static const unsigned char message[]=\"blocking validation thread terminated without a result\";\n    error->bytes=malloc(sizeof(message)-1);if(error->bytes==NULL)return ENOMEM;\n    memcpy(error->bytes,message,sizeof(message)-1);error->extent=sizeof(message)-1;error->status=2;return 0;",
+        "old": "(void)context; (void)call; (void)error; pthread_exit(NULL); return 0;"
+      },
+      {
+        "count": 1,
+        "new": "\n#define POOL_VALIDATION_SERIAL_MAGIC UINT64_C(0x314c5253564f5048)\nint pool_validation_native_serial_valid(const struct pool_validation_native_serial *s) {\n    return s != NULL && (uintptr_t)s % 8 == 0 && s->self == (uint64_t)(uintptr_t)s &&\n        s->magic == POOL_VALIDATION_SERIAL_MAGIC && s->reserved == 0 &&\n        atomic_load_explicit(&s->next,memory_order_relaxed) != 0;\n}\nuint64_t pool_validation_native_serial_init(struct pool_validation_native_serial *s) {\n    if(s==NULL || (uintptr_t)s%8)return UINT64_C(0xffffffff);\n    if(pool_validation_native_serial_valid(s))return 0;\n    if(s->self || s->magic || s->reserved || atomic_load_explicit(&s->next,memory_order_relaxed))return UINT64_C(0xffffffff);\n    s->self=(uint64_t)(uintptr_t)s;s->magic=POOL_VALIDATION_SERIAL_MAGIC;\n    atomic_init(&s->next,1);return 0;\n}\nint runtime_pool_validation_native_error_copy(struct runtime_pool_validation_native_error *e,\n    uint64_t status,const void *bytes,uint64_t extent) {\n    if(e==NULL || e->bytes || e->extent || e->status || status>2 ||\n        (extent && bytes==NULL) || (!status && extent))return EINVAL;\n    if(extent){e->bytes=malloc(extent);if(e->bytes==NULL)return ENOMEM;memcpy(e->bytes,bytes,extent);}\n    e->status=status;e->extent=extent;return 0;\n}\n\nstatic uint64_t word(",
+        "old": "static uint64_t word("
+      }
+    ],
+    "h": [
+      {
+        "count": 67,
+        "new": "runtime_pool_validation_native_",
+        "old": "hia_pool_validation_"
+      },
+      {
+        "count": 1,
+        "new": "HIA_POOL_VALIDATION_NATIVE_TEST",
+        "old": "HIA_POOL_VALIDATION_TEST"
+      },
+      {
+        "count": 1,
+        "new": "#include \"pool_profile_native_support.h\"\n#include <stdatomic.h>\ntypedef pool_image hia_pool_image;",
+        "old": "#include \"pool_profile_file_carrier.h\""
+      },
+      {
+        "count": 1,
+        "new": "#define HIA_POOL_VALIDATION_CARRIER_H\n#include <stdint.h>\n/* New raw-thread ABI: shared stop and a nonresetting private serial capability. */\nstruct pool_validation_native_serial { uint64_t self,magic; _Atomic uint64_t next; uint64_t reserved; };\nuint64_t pool_validation_native_serial_init(struct pool_validation_native_serial *);\nint pool_validation_native_serial_valid(const struct pool_validation_native_serial *);",
+        "old": "#define HIA_POOL_VALIDATION_CARRIER_H"
+      },
+      {
+        "count": 1,
+        "new": "runtime_pool_validation_native_create(hia_pool_image, _Atomic uint64_t *, struct pool_validation_native_serial *);",
+        "old": "runtime_pool_validation_native_create(hia_pool_image);"
+      },
+      {
+        "count": 1,
+        "new": "runtime_pool_validation_native_create_with_threads(hia_pool_image, uint64_t, _Atomic uint64_t *, struct pool_validation_native_serial *);",
+        "old": "runtime_pool_validation_native_create_with_threads(hia_pool_image, uint64_t);"
+      },
+      {
+        "count": 1,
+        "new": "unsigned char *bytes; /* owned by this native transport; allocate with error_copy */",
+        "old": "unsigned char *bytes; /* malloc-owned exact child diagnostic */"
+      },
+      {
+        "count": 1,
+        "new": "int runtime_pool_validation_native_error_copy(struct runtime_pool_validation_native_error *, uint64_t, const void *, uint64_t);\ntypedef int (*runtime_pool_validation_native_check)",
+        "old": "typedef int (*runtime_pool_validation_native_check)"
+      }
+    ]
+  },
+  "complete_original_hia_unchanged": true,
+  "native_explicit_executor_error_is_not_pthread_exit": true,
+  "new_c": {
+    "bytes": 28119,
+    "sha256": "32e72bc10e6ef34e4cf9455bd0d05a7f881e89a3d3c2a90b9dfee7619e69a2a0"
+  },
+  "new_header": {
+    "bytes": 5400,
+    "sha256": "5dd29986e145fda1295c758685fe6c12ff0e03341b99821525c8f2346484cc52"
+  },
+  "original_c": {
+    "bytes": 26356,
+    "sha256": "8405872b5311426b3f42b5a7cc5038754e6d1e1be1a26d4066399c87a7e37def"
+  },
+  "original_header": {
+    "bytes": 3946,
+    "sha256": "08acb36dba2b6490f278eaa0952679513e04e1ab4bb1cd7ef9fc0cea72a9386b"
+  },
+  "public_pool_qualified": false,
+  "raw_thread_callbacks_must_not_unwind": true,
+  "schema": "hepta.runtime.pool-validation-native-whole-inverse.v1"
+}
