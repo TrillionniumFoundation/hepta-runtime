@@ -1,0 +1,101 @@
+def decimal(o:mutbuf,at:u64,value:u64) -> u64:
+    factor=1
+    while value//factor>=10:
+        factor=factor*10
+    while factor!=0:
+        store(o,at,48+(value//factor)%10)
+        at=at+1
+        factor=factor//10
+    return at
+
+def hex_magnitude(o:mutbuf,w:mutbuf,at:u64,value:u64) -> u64:
+    count=bn_bits(w,value)
+    if count==0:
+        store(o,at,48)
+        return at+1
+    digits=(count+3)//4
+    while digits!=0:
+        digits=digits-1
+        nibble=(bn_digit(w,value,digits//8)>>((digits%8)*4))&15
+        store(o,at,choose(nibble<10,48+nibble,87+nibble))
+        at=at+1
+    return at
+
+def exact_value(o:mutbuf,w:mutbuf,at:u64,value:u64,negative_exp:u64,denominator:u64) -> u64:
+    trailing=bn_trailing(w,value)
+    at=literal(o,at,K_EXACT0)
+    if trailing<negative_exp:
+        store(o,at,45)
+        at=decimal(o,at+1,negative_exp-trailing)
+    else:
+        at=decimal(o,at,trailing-negative_exp)
+    at=literal(o,at,K_EXACT1)
+    at=hex_magnitude(o,w,at,denominator)
+    at=literal(o,at,K_EXACT2)
+    if get(w,value)!=0 and get(w,value+8)!=0:
+        store(o,at,45)
+        at=at+1
+    ignored=bn_shift_right(w,slot(322),value,trailing)
+    at=hex_magnitude(o,w,at,slot(322))
+    return literal(o,at,K_EXACT3)
+
+def truth(o:mutbuf,at:u64,value:u64) -> u64:
+    return literal(o,at,choose(value==0,K_FALSE,K_TRUE))
+
+def render_subproof(o:mutbuf,w:mutbuf,at:u64,relaxed:u64) -> u64:
+    d=slot(323+relaxed*3)
+    den=slot(choose(relaxed!=0,296,330))
+    squared_den=slot(choose(relaxed!=0,327,330))
+    left=slot(328+relaxed)
+    flag=get(w,32+relaxed*8)
+    at=literal(o,at,K_D)
+    at=exact_value(o,w,at,d,3222,den)
+    at=literal(o,at,K_DPOSITIVE)
+    positive=choose(get(w,d)==0 and get(w,d+8)!=0,1,0)
+    at=truth(o,at,positive)
+    at=literal(o,at,K_LEFT)
+    at=exact_value(o,w,at,left,6444,squared_den)
+    at=literal(o,at,K_RIGHT)
+    at=exact_value(o,w,at,slot(325),6446,slot(330))
+    at=literal(o,at,K_SEPARATION)
+    at=truth(o,at,flag)
+    return literal(o,at,K_CLOSE)
+
+def render_proof(o:mutbuf,w:mutbuf) -> u64:
+    ignored=bn_set(w,slot(330),1)
+    at=literal(o,64,K_DUAL)
+    i=0
+    while i<147:
+        if i!=0:
+            at=literal(o,at,K_COMMA)
+        at=exact_value(o,w,at,slot(147+i),2148,slot(330))
+        i=i+1
+    at=literal(o,at,K_DUALNORM)
+    at=exact_value(o,w,at,slot(324),4296,slot(330))
+    at=literal(o,at,K_RELAXED)
+    at=render_subproof(o,w,at,1)
+    at=literal(o,at,K_IDEAL)
+    at=render_subproof(o,w,at,0)
+    at=literal(o,at,K_NONZERO)
+    at=decimal(o,at,get(w,24))
+    at=literal(o,at,K_ERRORS)
+    i=0
+    while i<3:
+        if i!=0:
+            at=literal(o,at,K_COMMA)
+        at=exact_value(o,w,at,slot(297+i),1074,slot(296))
+        i=i+1
+    at=literal(o,at,K_RADIUS)
+    at=exact_value(o,w,at,slot(294),2150,slot(330))
+    at=literal(o,at,K_UPPER)
+    at=exact_value(o,w,at,slot(295),0,slot(330))
+    at=literal(o,at,K_VERDICT)
+    key=K_NOT
+    if get(w,32)!=0:
+        key=K_IDEAL_VERDICT
+    if get(w,40)!=0:
+        key=K_F64_VERDICT
+    at=literal(o,at,key)
+    at=literal(o,at,K_WEIGHTED)
+    at=exact_value(o,w,at,slot(300),2148,slot(296))
+    return literal(o,at,K_CLOSE)

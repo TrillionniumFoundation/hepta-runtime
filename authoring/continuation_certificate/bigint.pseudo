@@ -1,0 +1,273 @@
+def slot(index:u64) -> u64:
+    return 256+index*SLOT
+
+def bn_zero(w:mutbuf,d:u64) -> u64:
+    put(w,d,0)
+    put(w,d+8,0)
+    return 0
+
+def bn_digit(w:mutbuf,a:u64,i:u64) -> u64:
+    if i>=get(w,a+8):
+        return 0
+    return get(w,a+16+i*8)
+
+def bn_norm(w:mutbuf,d:u64) -> u64:
+    n=get(w,d+8)
+    while n!=0:
+        if get(w,d+8+n*8)!=0:
+            put(w,d+8,n)
+            return 0
+        n=n-1
+    return bn_zero(w,d)
+
+def bn_set(w:mutbuf,d:u64,v:u64) -> u64:
+    put(w,d,0)
+    put(w,d+16,v&MASK)
+    put(w,d+24,v>>32)
+    put(w,d+8,choose(v>>32!=0,2,choose(v!=0,1,0)))
+    return 0
+
+def bn_copy(w:mutbuf,d:u64,a:u64) -> u64:
+    if d==a:
+        return 0
+    n=get(w,a+8)
+    i=0
+    while i<n+2:
+        put(w,d+i*8,get(w,a+i*8))
+        i=i+1
+    return 0
+
+def bn_cmp(w:mutbuf,a:u64,b:u64) -> u64:
+    na=get(w,a+8)
+    nb=get(w,b+8)
+    if na!=nb:
+        return choose(na>nb,2,0)
+    i=na
+    while i!=0:
+        i=i-1
+        av=get(w,a+16+i*8)
+        bv=get(w,b+16+i*8)
+        if av!=bv:
+            return choose(av>bv,2,0)
+    return 1
+
+def bn_absadd(w:mutbuf,d:u64,a:u64,b:u64) -> u64:
+    na=get(w,a+8)
+    nb=get(w,b+8)
+    n=choose(na>nb,na,nb)
+    if n>=LIMBS:
+        return 1
+    carry=0
+    i=0
+    while i<n:
+        value=bn_digit(w,a,i)+bn_digit(w,b,i)+carry
+        put(w,d+16+i*8,value&MASK)
+        carry=value>>32
+        i=i+1
+    if carry!=0:
+        put(w,d+16+n*8,carry)
+        n=n+1
+    put(w,d+8,n)
+    return 0
+
+def bn_abssub(w:mutbuf,d:u64,a:u64,b:u64) -> u64:
+    n=get(w,a+8)
+    borrow=0
+    i=0
+    while i<n:
+        av=bn_digit(w,a,i)
+        bv=bn_digit(w,b,i)+borrow
+        put(w,d+16+i*8,(av-bv)&MASK)
+        borrow=choose(av<bv,1,0)
+        i=i+1
+    put(w,d+8,n)
+    ignored=bn_norm(w,d)
+    return borrow
+
+def bn_add(w:mutbuf,d:u64,a:u64,b:u64,flip:u64) -> u64:
+    sa=get(w,a)
+    sb=get(w,b)
+    if get(w,b+8)!=0:
+        sb=sb^flip
+    if sa==sb:
+        code=bn_absadd(w,d,a,b)
+        if code!=0:
+            return code
+        put(w,d,choose(get(w,d+8)==0,0,sa))
+        return 0
+    order=bn_cmp(w,a,b)
+    if order==1:
+        return bn_zero(w,d)
+    if order==2:
+        code=bn_abssub(w,d,a,b)
+        put(w,d,sa)
+        return code
+    code=bn_abssub(w,d,b,a)
+    put(w,d,sb)
+    return code
+
+def bn_mul(w:mutbuf,d:u64,a:u64,b:u64) -> u64:
+    na=get(w,a+8)
+    nb=get(w,b+8)
+    if d==a or d==b or na+nb>LIMBS:
+        return 1
+    if na==0 or nb==0:
+        return bn_zero(w,d)
+    n=na+nb
+    fill_range(w,d+16,n*8,0)
+    first=0
+    while get(w,b+16+first*8)==0:
+        first=first+1
+    i=0
+    while i<na:
+        av=get(w,a+16+i*8)
+        if av!=0:
+            carry=0
+            j=first
+            while j<nb:
+                at=d+16+(i+j)*8
+                value=av*get(w,b+16+j*8)+get(w,at)+carry
+                put(w,at,value&MASK)
+                carry=value>>32
+                j=j+1
+            put(w,d+16+(i+nb)*8,carry)
+        i=i+1
+    put(w,d,get(w,a)^get(w,b))
+    put(w,d+8,n)
+    return bn_norm(w,d)
+
+def bn_scale(w:mutbuf,d:u64,a:u64,value:u64) -> u64:
+    n=get(w,a+8)
+    sign=get(w,a)
+    if value>MASK or n>=LIMBS:
+        return 1
+    if value==0 or n==0:
+        return bn_zero(w,d)
+    carry=0
+    i=0
+    while i<n:
+        v=get(w,a+16+i*8)*value+carry
+        put(w,d+16+i*8,v&MASK)
+        carry=v>>32
+        i=i+1
+    if carry!=0:
+        put(w,d+16+n*8,carry)
+        n=n+1
+    put(w,d,sign)
+    put(w,d+8,n)
+    return 0
+
+def bn_shift_left(w:mutbuf,d:u64,a:u64,bits:u64) -> u64:
+    n=get(w,a+8)
+    sign=get(w,a)
+    if n==0:
+        return bn_zero(w,d)
+    words=bits//32
+    shift=bits%32
+    total=n+words+choose(shift==0,0,1)
+    if total>LIMBS:
+        return 1
+    i=total
+    while i!=0:
+        i=i-1
+        v=0
+        if i>=words:
+            j=i-words
+            if j<n:
+                v=(get(w,a+16+j*8)<<shift)&MASK
+            if j!=0 and j<=n:
+                v=v|(get(w,a+8+j*8)>>(32-shift))
+        put(w,d+16+i*8,v)
+    put(w,d,sign)
+    put(w,d+8,total)
+    return bn_norm(w,d)
+
+def bn_shift_right(w:mutbuf,d:u64,a:u64,bits:u64) -> u64:
+    n=get(w,a+8)
+    sign=get(w,a)
+    words=bits//32
+    shift=bits%32
+    if words>=n:
+        return bn_zero(w,d)
+    total=n-words
+    i=0
+    while i<total:
+        j=i+words
+        v=get(w,a+16+j*8)>>shift
+        if j+1<n:
+            v=v|((get(w,a+24+j*8)<<(32-shift))&MASK)
+        put(w,d+16+i*8,v)
+        i=i+1
+    put(w,d,sign)
+    put(w,d+8,total)
+    return bn_norm(w,d)
+
+def bn_bit(w:mutbuf,a:u64,bit:u64) -> u64:
+    return (bn_digit(w,a,bit//32)>>(bit%32))&1
+
+def bn_bits(w:mutbuf,a:u64) -> u64:
+    n=get(w,a+8)
+    if n==0:
+        return 0
+    v=get(w,a+8+n*8)
+    count=0
+    while v!=0:
+        count=count+1
+        v=v>>1
+    return (n-1)*32+count
+
+def bn_trailing(w:mutbuf,a:u64) -> u64:
+    n=get(w,a+8)
+    if n==0:
+        return 0
+    i=0
+    while get(w,a+16+i*8)==0:
+        i=i+1
+    v=get(w,a+16+i*8)
+    count=i*32
+    while (v&1)==0:
+        count=count+1
+        v=v>>1
+    return count
+
+def bn_units(w:mutbuf,d:u64,bits:u64) -> u64:
+    exp=(bits>>52)&2047
+    if exp==2047:
+        return 1
+    fraction=bits&4503599627370495
+    if exp!=0:
+        fraction=fraction|4503599627370496
+    ignored=bn_set(w,d,fraction)
+    if exp!=0:
+        code=bn_shift_left(w,d,d,exp-1)
+        if code!=0:
+            return code
+    if get(w,d+8)!=0:
+        put(w,d,bits>>63)
+    return 0
+
+def bn_sqrt(w:mutbuf,d:u64,a:u64,rem:u64,test:u64) -> u64:
+    ignored=bn_zero(w,d)
+    ignored=bn_zero(w,rem)
+    pairs=(bn_bits(w,a)+1)//2
+    while pairs!=0:
+        pairs=pairs-1
+        ignored=bn_shift_left(w,rem,rem,2)
+        low=bn_digit(w,rem,0)|(bn_bit(w,a,pairs*2+1)<<1)|bn_bit(w,a,pairs*2)
+        put(w,rem+16,low)
+        if get(w,rem+8)==0 and low!=0:
+            put(w,rem+8,1)
+        ignored=bn_shift_left(w,test,d,2)
+        low=bn_digit(w,test,0)|1
+        put(w,test+16,low)
+        if get(w,test+8)==0:
+            put(w,test+8,1)
+        decision=choose(bn_cmp(w,rem,test)!=0,1,0)
+        if decision!=0:
+            ignored=bn_abssub(w,rem,rem,test)
+        ignored=bn_shift_left(w,d,d,1)
+        low=bn_digit(w,d,0)|decision
+        put(w,d+16,low)
+        if get(w,d+8)==0 and low!=0:
+            put(w,d+8,1)
+    return 0

@@ -1,0 +1,1105 @@
+{
+  "schema": "hepta.final-integration.certificate-source-review.v263-r1",
+  "status": "SOURCE_PRESERVATION_RECOMMENDED_WITHOUT_PUBLIC_ACTIVATION",
+  "repository": "TrillionniumFoundation/hepta-runtime",
+  "source_head": "0d12d545bd5af31f685d3d6d5949ecf79b0727af",
+  "second_exact_source_head": "7582911f1ac517f3d94ebe87050ee1c384927b97",
+  "baseline_commit": "5c0ff5f20c06d91159c01858792a735facf84961",
+  "root_reported_candidate_commit": "2b7005d71aa4c4aab4491fbd3bb08cd10497c90e",
+  "ancestry_projection": {
+    "carrier_git_blob_oid": "885be28e049ef765d74287d45a0bfc5326329d9a",
+    "raw": {
+      "bytes": 45818712,
+      "sha256": "7ee7f6e7cb63bfffbc9ff1a187e2f33eaa072caf09688a2cdfc8fb6b1a49d7e5",
+      "git_blob_oid": "9ebe6709e621dac4a01f87bfefe50df04af74f1a"
+    }
+  },
+  "scope": {
+    "selected_files": 62,
+    "selected_source_bytes": 2615516,
+    "actual_core_delta_ids": 53,
+    "extra_explicit_test_files": 9,
+    "unchanged_dependencies": 30,
+    "full_source_bodies_verified": true,
+    "read_authors_and_pseudocode": true,
+    "generated_hia_full_bytes_verified_but_not_all_ir_reproved": true,
+    "fetched_code_executed": false,
+    "native_execution": false,
+    "source_refs_modified": false,
+    "host_access": false
+  },
+  "findings": [
+    {
+      "unit": "original public contract",
+      "files": [
+        "src/mcp/weight_certificate.rs",
+        "src/mcp/weight_certificate_exact.rs"
+      ],
+      "finding": "Both complete Rust bodies are exactly the fixed 5c originals. The public method already exists in that baseline; this selection preserves a native candidate for it, not a new historical product obligation.",
+      "source_review": "complete bodies read",
+      "qualification": "No Rust source changed or original tests rerun."
+    },
+    {
+      "unit": "typed and bounded input",
+      "files": [
+        "authoring/continuation_certificate/author_params.py",
+        "authoring/continuation_certificate/params.pseudo",
+        "authoring/continuation_certificate/ignored.pseudo",
+        "native/continuation_certificate_params.hepta",
+        "authoring/continuation_certificate/author_public_params.py",
+        "authoring/continuation_certificate/public_params.pseudo",
+        "authoring/continuation_certificate/public_diagnostic.pseudo",
+        "native/continuation_certificate_public_params.hepta",
+        "native/continuation_certificate_public_diagnostic.hepta"
+      ],
+      "finding": "The source separates typed decoding from business checks and worker admission. The retained parser/diagnostic dependencies are exact 5c Bellman parser bodies. The candidate preserves field and duplicate-member handling and the original Value canonicalization domain through its private protocol.",
+      "source_review": "authors and pseudocode complete; generated HIA whole bytes pinned",
+      "qualification": "No fresh Serde differential execution or public RPC qualification."
+    },
+    {
+      "unit": "exact arithmetic",
+      "files": [
+        "authoring/continuation_certificate/author.py",
+        "authoring/continuation_certificate/arithmetic.pseudo",
+        "authoring/continuation_certificate/bigint.pseudo",
+        "authoring/continuation_certificate/render.pseudo",
+        "native/continuation_certificate_arithmetic.hepta"
+      ],
+      "finding": "The arithmetic uses integer limbs for finite binary64 inputs, including subnormals and signed values; selection and tie handling stay in HIA. The public core checks hidden coefficients for finiteness before the arithmetic child. A direct raw arithmetic NaN request can hit a different private error priority; no claim is made for raw private invalid inputs outside the public caller's admitted domain.",
+      "source_review": "complete author and pseudocode read against the original exact arithmetic Rust",
+      "qualification": "Generated HIA was not independently regenerated or executed in this review."
+    },
+    {
+      "unit": "core business behavior",
+      "files": [
+        "authoring/continuation_certificate/author_core.py",
+        "authoring/continuation_certificate/core.pseudo",
+        "authoring/continuation_certificate/core_render.pseudo",
+        "native/continuation_certificate_core.hepta"
+      ],
+      "finding": "The complete HIA source checks checkpoint digest before canonical witness serialization, carries the original row/result/canonical size boundaries, and preserves the fixed finite coefficient and exact bound checks. Clock facts are supplied at the declared core phases; the final elapsed-result observation is distinct from an added deadline test.",
+      "source_review": "complete author/core/render pseudocode and original Rust read",
+      "qualification": "No new timing or full error-domain qualification is inferred."
+    },
+    {
+      "unit": "worker custody",
+      "files": [
+        "authoring/continuation_certificate/author_worker.py",
+        "authoring/continuation_certificate/worker_run.S",
+        "native/continuation_certificate_worker_packer.hepta",
+        "native/continuation_certificate_worker_component.json"
+      ],
+      "finding": "The author retains the original persistent worker common/completion protocol and substitutes only the declared certificate body/capacities and namespaces. The independently reproduced full source transformations match the stored recipe pins; the exact input source identities are embedded in the worker derivation.",
+      "source_review": "complete worker author/body and five full original mechanical inputs read; own static text derivation verified",
+      "qualification": "No original Tokio scheduler equivalence, process-shared lifetime equivalence, physical worker or resource-failure qualification is claimed."
+    },
+    {
+      "unit": "owned caller and port",
+      "files": [
+        "authoring/continuation_certificate/author_private_caller.py",
+        "authoring/continuation_certificate/private_caller.pseudo",
+        "native/continuation_certificate_private_caller.hepta",
+        "native/continuation_certificate_public_params_callable.hepta",
+        "native/continuation_certificate_public_diagnostic_callable.hepta",
+        "authoring/continuation_certificate/author_port.py",
+        "authoring/continuation_certificate/public_port.S",
+        "scripts/runtime_mcp_certificate_bridge.S",
+        "native/continuation_certificate_port_packer.hepta",
+        "native/continuation_certificate_port_component.json"
+      ],
+      "finding": "The source keeps the request/engine identity and owned input across pending calls, separates caller Drop from physical worker completion, and rejects active reset/unbind/destruction. The port's removal of unreachable pure dispatch and namespace/capacity changes invert exactly to the full original port.",
+      "source_review": "complete private caller, public port, bridge and author bodies read; whole port inverse verified",
+      "qualification": "No current global 196/200 integration or actual Drop gate result is imported."
+    },
+    {
+      "unit": "normal construction",
+      "files": [
+        "authoring/continuation_certificate/build_native.py"
+      ],
+      "finding": "The unchanged entry recreates six HIA author stages into fresh external output, compares all generated HIA bytes with the selected full sources, compiles twelve roles through the original NativeBuild profiles, and reconstructs both worker and port with actual HIA producers. It enforces source capture bookends and expected product hashes.",
+      "source_review": "complete entry and both mechanical producers read; dependencies pinned",
+      "qualification": "The original d3e/B3 compiler domain stays separate from the current 6056 compiler. No build was run."
+    },
+    {
+      "unit": "current public integration",
+      "files": [
+        "scripts/runtime_mcp_certificate_address_bridge.S",
+        "authoring/public_hia_owner/author_certificate_address.py",
+        "tests/hia_native/public_hia_owner_certificate_stdio.py"
+      ],
+      "finding": "The historical address adapter and whole-public build are intentionally not selected. Its local legacy slot numbers 100/101/104/105 are not free slots in the current product. The discovered 746-case stdio source requires its own old public_hia_owner_build graph and an actual original-oracle manifest; source naming or old metadata is not current qualification.",
+      "source_review": "three exact source locators retained; stdio admission/consumer requirements inspected, not all its downstream graph",
+      "qualification": "Current graph relocation, current frontend relationship and a packed original public differential gate remain blocked."
+    }
+  ],
+  "checks": {
+    "selected_count": 62,
+    "selected_bytes": 2615516,
+    "all_selected_paths_absent_from_exact_5c": true,
+    "source_wave1_paths_disjoint": true,
+    "matched_actual_core_delta_count": 53,
+    "tests_outside_core_delta_count": 9,
+    "all_30_dependencies_same_mode_and_blob_as_5c_and_source_head": true,
+    "dependency_proof": [
+      {
+        "path": "scripts/hia_native_build.py",
+        "mode": "100644",
+        "pin": {
+          "bytes": 16538,
+          "sha256": "839a1eb7aed16df369a4ae80291680b2754c6794dac3c3029027a5df4f4e8f3f",
+          "git_blob_oid": "104126933484122272d72ce916c2a00c6c1ab085"
+        },
+        "source_and_base_identical_blob": true
+      },
+      {
+        "path": "scripts/hia_native_loader.py",
+        "mode": "100644",
+        "pin": {
+          "bytes": 12849,
+          "sha256": "367d600d808eaf95fe4e76d8d999b29ba46f1a3969e79fe20b70e23f79a48e96",
+          "git_blob_oid": "5578486e3a769c699c35edd96137b41bae55d9c7"
+        },
+        "source_and_base_identical_blob": true
+      },
+      {
+        "path": "authoring/public_publication_v1/source_support.py",
+        "mode": "100644",
+        "pin": {
+          "bytes": 10613,
+          "sha256": "2587e4a96e56ca33fb92c719fbb11a9a294e3f10c69dea24c679615fb66deda8",
+          "git_blob_oid": "92eb987075a6ead17931c41c513062e35e007c78"
+        },
+        "source_and_base_identical_blob": true
+      },
+      {
+        "path": "native/binary_call_plan.hepta",
+        "mode": "100644",
+        "pin": {
+          "bytes": 98825,
+          "sha256": "fc8624cc760735a0fdaea46fb5c7434c09cc1fe96d8b218d510a3858fe3305bc",
+          "git_blob_oid": "1a9b9e344569db28577159d4f3c5cbb0ba762ed4"
+        },
+        "source_and_base_identical_blob": true
+      },
+      {
+        "path": "native/bellman_commitment.hepta",
+        "mode": "100644",
+        "pin": {
+          "bytes": 142195,
+          "sha256": "18a810c251fa1c73764bb0968d8db969ac5fc6a922e4a692cd5ce5e3f960ae36",
+          "git_blob_oid": "83a6ef2c7db556c7ce77277ede641b9ec7ba6226"
+        },
+        "source_and_base_identical_blob": true
+      },
+      {
+        "path": "native/serde_json_span.hepta",
+        "mode": "100644",
+        "pin": {
+          "bytes": 418147,
+          "sha256": "eb7bf96e7944d8d69fa0ee441ecbf3fc2a79daaa233a3f9706f0fc324eb39f7d",
+          "git_blob_oid": "d7255d4e94fba508aa0277fa24e7b17cc4e740c8"
+        },
+        "source_and_base_identical_blob": true
+      },
+      {
+        "path": "native/serde_json.hepta",
+        "mode": "100644",
+        "pin": {
+          "bytes": 342221,
+          "sha256": "ef9dd3a567acf523257c4245c022b8cefa9b3ddb83075e826f129b1a1f341d18",
+          "git_blob_oid": "e6502141f28e6f4a25434d35b9db5a17df473325"
+        },
+        "source_and_base_identical_blob": true
+      },
+      {
+        "path": "native/extract_gateway.hepta",
+        "mode": "100644",
+        "pin": {
+          "bytes": 147439,
+          "sha256": "0ef9fb3fb78e03f695ddad302adff0cdcf24d2cef3c2ad3df3a5ae294265eb49",
+          "git_blob_oid": "71f1d2d93dd4d191c561fb9997e44bd849f7088e"
+        },
+        "source_and_base_identical_blob": true
+      },
+      {
+        "path": "native/extract_gateway_composition.json",
+        "mode": "100644",
+        "pin": {
+          "bytes": 7541,
+          "sha256": "43f1017cb838a02b94ea1814de0208e336e468d40e71ed2375d292c0b3c3af0d",
+          "git_blob_oid": "59792bf22e630c5bb5e7dca4370c211e0ed7b73e"
+        },
+        "source_and_base_identical_blob": true
+      },
+      {
+        "path": "src/mcp/weight_certificate.rs",
+        "mode": "100644",
+        "pin": {
+          "bytes": 13149,
+          "sha256": "c74140f4a64aaa1358c7bdb2f3e3700020e50d9a146ec546ae73a768b770a5b8",
+          "git_blob_oid": "2507a0441d69853ef91104680d3cbc495adf7165"
+        },
+        "source_and_base_identical_blob": true
+      },
+      {
+        "path": "src/mcp/weight_certificate_exact.rs",
+        "mode": "100644",
+        "pin": {
+          "bytes": 7093,
+          "sha256": "722b7c9402d79dfedabde3120307264376e9e04247cc52433f98101bf88e3e7f",
+          "git_blob_oid": "136089e768aff6e022257b3f749bc94b72f1fef2"
+        },
+        "source_and_base_identical_blob": true
+      },
+      {
+        "path": "runtime_support/bellman_port/source/native/bellman_call.hepta",
+        "mode": "100644",
+        "pin": {
+          "bytes": 182610,
+          "sha256": "60fd0e797f20fb083de3d7d85c85750f5978284adf7eea5b04334c0bbb77c387",
+          "git_blob_oid": "66c8a44abf492d015690f18b513f5ea900075ead"
+        },
+        "source_and_base_identical_blob": true
+      },
+      {
+        "path": "runtime_support/bellman_port/source/scripts/runtime_mcp_bellman_port.S",
+        "mode": "100644",
+        "pin": {
+          "bytes": 26247,
+          "sha256": "e889fb0d5a4470cad7a5a92e91fb5a3b3dd15c422da261210f653328bca7444e",
+          "git_blob_oid": "13ffdf6b359f9dfbdcf177686371f72d0ff4906d"
+        },
+        "source_and_base_identical_blob": true
+      },
+      {
+        "path": "runtime_support/bellman_port/recipe/port_transport.py",
+        "mode": "100644",
+        "pin": {
+          "bytes": 9874,
+          "sha256": "ef978085b923e712ce7d51c4fea7ad911105556912d6764ef474d27335fc12d0",
+          "git_blob_oid": "a8b9c2c93c594308c266947c5bd1510857778530"
+        },
+        "source_and_base_identical_blob": true
+      },
+      {
+        "path": "tests/hia_native/bellman_call_ci/caller.pseudo",
+        "mode": "100644",
+        "pin": {
+          "bytes": 15760,
+          "sha256": "4d7a2a1a267628934b795d009a82e0dc2b56c53088b8d16f886e34eaa77e713f",
+          "git_blob_oid": "9fa350cf4d88c56326691ebd75101f3a6e4b0a05"
+        },
+        "source_and_base_identical_subtree": {
+          "path": "tests/hia_native/bellman_call_ci",
+          "mode": "040000",
+          "tree_sha": "02fb00c05f4430878bd3708de45445521450a280",
+          "exact_same_source_and_base": true
+        }
+      },
+      {
+        "path": "tests/hia_native/bellman_call_ci/adapter.pseudo",
+        "mode": "100644",
+        "pin": {
+          "bytes": 776,
+          "sha256": "7308adae8202cdcec6b79da82fee5c11ee6c89dfb7a77dae0a6014dbcccd0f8b",
+          "git_blob_oid": "2db5819cc91e867898fd782e4ef9b75d86c20b9f"
+        },
+        "source_and_base_identical_subtree": {
+          "path": "tests/hia_native/bellman_call_ci",
+          "mode": "040000",
+          "tree_sha": "02fb00c05f4430878bd3708de45445521450a280",
+          "exact_same_source_and_base": true
+        }
+      },
+      {
+        "path": "tests/hia_native/bellman_call_ci/source/native/bellman_call.names.json",
+        "mode": "100644",
+        "pin": {
+          "bytes": 843,
+          "sha256": "217613d5fd7f60c3a87d8b344c19640af063a23fc7b051edc6b8b72d947460b6",
+          "git_blob_oid": "af0acb68cc6c553a568614ef6494e48f9b063e90"
+        },
+        "source_and_base_identical_subtree": {
+          "path": "tests/hia_native/bellman_call_ci",
+          "mode": "040000",
+          "tree_sha": "02fb00c05f4430878bd3708de45445521450a280",
+          "exact_same_source_and_base": true
+        }
+      },
+      {
+        "path": "tests/hia_native/bellman_params_ci/source/native/bellman_params.hepta",
+        "mode": "100644",
+        "pin": {
+          "bytes": 175392,
+          "sha256": "e4f02f4bba338b1a77bb60319f39576471138bc5596280856c374fc3921d712e",
+          "git_blob_oid": "01f951ee1db1d265224726ebc9b4724473e9028f"
+        },
+        "source_and_base_identical_subtree": {
+          "path": "tests/hia_native/bellman_params_ci",
+          "mode": "040000",
+          "tree_sha": "a89c36431bbca7642e7facf3b4c3bfa900b8a9de",
+          "exact_same_source_and_base": true
+        }
+      },
+      {
+        "path": "tests/hia_native/bellman_params_ci/source/native/bellman_params.names.json",
+        "mode": "100644",
+        "pin": {
+          "bytes": 840,
+          "sha256": "3de9b7c447dc66af58162000679031776f96039cf5188358f80335bd7e118de6",
+          "git_blob_oid": "510a42d49ad0df8481559249abb2e48fbccea3b8"
+        },
+        "source_and_base_identical_subtree": {
+          "path": "tests/hia_native/bellman_params_ci",
+          "mode": "040000",
+          "tree_sha": "a89c36431bbca7642e7facf3b4c3bfa900b8a9de",
+          "exact_same_source_and_base": true
+        }
+      },
+      {
+        "path": "tests/hia_native/bellman_params_ci/source/native/bellman_params.author.txt",
+        "mode": "100644",
+        "pin": {
+          "bytes": 24550,
+          "sha256": "a14be46ce74b6441430fb076bdf26c6ea529434bc37008d0966ec72d8cc59b78",
+          "git_blob_oid": "40acfab901c443e94fc48d4f1e9c7283ee8f81e3"
+        },
+        "source_and_base_identical_subtree": {
+          "path": "tests/hia_native/bellman_params_ci",
+          "mode": "040000",
+          "tree_sha": "a89c36431bbca7642e7facf3b4c3bfa900b8a9de",
+          "exact_same_source_and_base": true
+        }
+      },
+      {
+        "path": "tests/hia_native/bellman_params_ci/source/native/bellman_params_diagnostic.hepta",
+        "mode": "100644",
+        "pin": {
+          "bytes": 253616,
+          "sha256": "25e3a3fd54dbf13bd03a35f3daa589e255b951c4266442bf6bba932e7171f376",
+          "git_blob_oid": "6047e66db33049ea891c140d995f301cfce142a1"
+        },
+        "source_and_base_identical_subtree": {
+          "path": "tests/hia_native/bellman_params_ci",
+          "mode": "040000",
+          "tree_sha": "a89c36431bbca7642e7facf3b4c3bfa900b8a9de",
+          "exact_same_source_and_base": true
+        }
+      },
+      {
+        "path": "tests/hia_native/bellman_params_ci/source/native/bellman_params_diagnostic.names.json",
+        "mode": "100644",
+        "pin": {
+          "bytes": 494,
+          "sha256": "47a7e4aadccc274f15f5e0247e0f9bc4c9ef1046176b6c2a6862a1ed1eaf6386",
+          "git_blob_oid": "136ab1d86f53bc33c05542b9a0deb46edaa7e563"
+        },
+        "source_and_base_identical_subtree": {
+          "path": "tests/hia_native/bellman_params_ci",
+          "mode": "040000",
+          "tree_sha": "a89c36431bbca7642e7facf3b4c3bfa900b8a9de",
+          "exact_same_source_and_base": true
+        }
+      },
+      {
+        "path": "tests/hia_native/bellman_params_ci/source/native/bellman_params_diagnostic.author.txt",
+        "mode": "100644",
+        "pin": {
+          "bytes": 17605,
+          "sha256": "7cd1c0a3f2c8a820647cf2e5352fb0cb8f694aa8a431a55a447e8a1ba869443f",
+          "git_blob_oid": "6afdff44ac152d33c153f3b62944ab2c674fb01c"
+        },
+        "source_and_base_identical_subtree": {
+          "path": "tests/hia_native/bellman_params_ci",
+          "mode": "040000",
+          "tree_sha": "a89c36431bbca7642e7facf3b4c3bfa900b8a9de",
+          "exact_same_source_and_base": true
+        }
+      },
+      {
+        "path": "tests/hia_native/bellman_call_ci/worker-source/scripts/bellman_worker_run.S",
+        "mode": "100644",
+        "pin": {
+          "bytes": 10922,
+          "sha256": "43268447dd496968f88027b296b5395d2de6b8517ae9a379be71cd9a5dc10fca",
+          "git_blob_oid": "fae01282ed91cafde95269ae8203f00690aae5b2"
+        },
+        "source_and_base_identical_subtree": {
+          "path": "tests/hia_native/bellman_call_ci",
+          "mode": "040000",
+          "tree_sha": "02fb00c05f4430878bd3708de45445521450a280",
+          "exact_same_source_and_base": true
+        }
+      },
+      {
+        "path": "tests/hia_native/bellman_call_ci/worker-source/scripts/bellman_worker_common.S",
+        "mode": "100644",
+        "pin": {
+          "bytes": 10351,
+          "sha256": "46df040509028342d35771c2ff075cace1897792dfacd274210964d135246c03",
+          "git_blob_oid": "80d8f6792bcd062a8bbe23a7e4bceee20942489c"
+        },
+        "source_and_base_identical_subtree": {
+          "path": "tests/hia_native/bellman_call_ci",
+          "mode": "040000",
+          "tree_sha": "02fb00c05f4430878bd3708de45445521450a280",
+          "exact_same_source_and_base": true
+        }
+      },
+      {
+        "path": "tests/hia_native/bellman_call_ci/worker-source/scripts/bellman_worker_adapter.S",
+        "mode": "100644",
+        "pin": {
+          "bytes": 14393,
+          "sha256": "9304798fd06056cd16ad95718e43fb74e9f37cdca324bd34986957ab6875db82",
+          "git_blob_oid": "ee390d2cd91c105566dac5fe091d0491391266cf"
+        },
+        "source_and_base_identical_subtree": {
+          "path": "tests/hia_native/bellman_call_ci",
+          "mode": "040000",
+          "tree_sha": "02fb00c05f4430878bd3708de45445521450a280",
+          "exact_same_source_and_base": true
+        }
+      },
+      {
+        "path": "tests/hia_native/bellman_call_ci/worker-source/scripts/bellman_worker_callable_api.S",
+        "mode": "100644",
+        "pin": {
+          "bytes": 9642,
+          "sha256": "d142abd857b3ba2542a13d1357411640f8fbae90a2645aa56db4cd06a5115167",
+          "git_blob_oid": "860da92f2a725dd0ade6d9820d5510b906756168"
+        },
+        "source_and_base_identical_subtree": {
+          "path": "tests/hia_native/bellman_call_ci",
+          "mode": "040000",
+          "tree_sha": "02fb00c05f4430878bd3708de45445521450a280",
+          "exact_same_source_and_base": true
+        }
+      },
+      {
+        "path": "tests/hia_native/bellman_call_ci/worker-source/tests/hia_native/blocking_worker/author_worker_bridge.py",
+        "mode": "100644",
+        "pin": {
+          "bytes": 11862,
+          "sha256": "0e1af1bdb3d52e00d56fc517e9303c5ef313b5642113a0e18d761e262b5881d5",
+          "git_blob_oid": "664b20e73613749e74efb081c9f2fa6b9978a519"
+        },
+        "source_and_base_identical_subtree": {
+          "path": "tests/hia_native/bellman_call_ci",
+          "mode": "040000",
+          "tree_sha": "02fb00c05f4430878bd3708de45445521450a280",
+          "exact_same_source_and_base": true
+        }
+      },
+      {
+        "path": "tests/hia_native/bellman_call_ci/worker-source/native/blocking_worker_pool.hepta",
+        "mode": "100644",
+        "pin": {
+          "bytes": 72444,
+          "sha256": "47ee7d912dcdef231934090b92e2e5c7ec63dfec92b48dfea6fb32e952af86e4",
+          "git_blob_oid": "89e5a7e35ab03fec292b623adf641c6420ce8e22"
+        },
+        "source_and_base_identical_subtree": {
+          "path": "tests/hia_native/bellman_call_ci",
+          "mode": "040000",
+          "tree_sha": "02fb00c05f4430878bd3708de45445521450a280",
+          "exact_same_source_and_base": true
+        }
+      },
+      {
+        "path": "tests/hia_native/bellman_call_ci/worker-source/native/bellman_elapsed.hepta",
+        "mode": "100644",
+        "pin": {
+          "bytes": 30195,
+          "sha256": "7efb6b08505c79958437e97177e8e432bddc40f04e5f00b50b6a6a79c3c9de2b",
+          "git_blob_oid": "54070fd956608a2be582574baf2197d609d76d72"
+        },
+        "source_and_base_identical_subtree": {
+          "path": "tests/hia_native/bellman_call_ci",
+          "mode": "040000",
+          "tree_sha": "02fb00c05f4430878bd3708de45445521450a280",
+          "exact_same_source_and_base": true
+        }
+      }
+    ],
+    "pinned_source_assertions": [
+      {
+        "author": "authoring/continuation_certificate/author_core.py",
+        "dependency": "native/bellman_commitment.hepta",
+        "expected_sha256": "18a810c251fa1c73764bb0968d8db969ac5fc6a922e4a692cd5ce5e3f960ae36",
+        "actual_pin": {
+          "bytes": 142195,
+          "sha256": "18a810c251fa1c73764bb0968d8db969ac5fc6a922e4a692cd5ce5e3f960ae36",
+          "git_blob_oid": "83a6ef2c7db556c7ce77277ede641b9ec7ba6226"
+        },
+        "exact": true
+      },
+      {
+        "author": "authoring/continuation_certificate/author_params.py",
+        "dependency": "tests/hia_native/bellman_params_ci/source/native/bellman_params.hepta",
+        "expected_sha256": "e4f02f4bba338b1a77bb60319f39576471138bc5596280856c374fc3921d712e",
+        "actual_pin": {
+          "bytes": 175392,
+          "sha256": "e4f02f4bba338b1a77bb60319f39576471138bc5596280856c374fc3921d712e",
+          "git_blob_oid": "01f951ee1db1d265224726ebc9b4724473e9028f"
+        },
+        "exact": true
+      },
+      {
+        "author": "authoring/continuation_certificate/author_public_params.py",
+        "dependency": "tests/hia_native/bellman_params_ci/source/native/bellman_params.hepta",
+        "expected_sha256": "e4f02f4bba338b1a77bb60319f39576471138bc5596280856c374fc3921d712e",
+        "actual_pin": {
+          "bytes": 175392,
+          "sha256": "e4f02f4bba338b1a77bb60319f39576471138bc5596280856c374fc3921d712e",
+          "git_blob_oid": "01f951ee1db1d265224726ebc9b4724473e9028f"
+        },
+        "exact": true
+      },
+      {
+        "author": "authoring/continuation_certificate/author_public_params.py",
+        "dependency": "tests/hia_native/bellman_params_ci/source/native/bellman_params_diagnostic.hepta",
+        "expected_sha256": "25e3a3fd54dbf13bd03a35f3daa589e255b951c4266442bf6bba932e7171f376",
+        "actual_pin": {
+          "bytes": 253616,
+          "sha256": "25e3a3fd54dbf13bd03a35f3daa589e255b951c4266442bf6bba932e7171f376",
+          "git_blob_oid": "6047e66db33049ea891c140d995f301cfce142a1"
+        },
+        "exact": true
+      },
+      {
+        "author": "authoring/continuation_certificate/author_private_caller.py",
+        "dependency": "runtime_support/bellman_port/source/native/bellman_call.hepta",
+        "expected_sha256": "60fd0e797f20fb083de3d7d85c85750f5978284adf7eea5b04334c0bbb77c387",
+        "actual_pin": {
+          "bytes": 182610,
+          "sha256": "60fd0e797f20fb083de3d7d85c85750f5978284adf7eea5b04334c0bbb77c387",
+          "git_blob_oid": "66c8a44abf492d015690f18b513f5ea900075ead"
+        },
+        "exact": true
+      },
+      {
+        "author": "authoring/continuation_certificate/author_public_gateway.py",
+        "dependency": "native/extract_gateway.hepta",
+        "expected_sha256": "0ef9fb3fb78e03f695ddad302adff0cdcf24d2cef3c2ad3df3a5ae294265eb49",
+        "actual_pin": {
+          "bytes": 147439,
+          "sha256": "0ef9fb3fb78e03f695ddad302adff0cdcf24d2cef3c2ad3df3a5ae294265eb49",
+          "git_blob_oid": "71f1d2d93dd4d191c561fb9997e44bd849f7088e"
+        },
+        "exact": true
+      },
+      {
+        "author": "authoring/continuation_certificate/author_port.py",
+        "dependency": "runtime_support/bellman_port/source/scripts/runtime_mcp_bellman_port.S",
+        "expected_sha256": "e889fb0d5a4470cad7a5a92e91fb5a3b3dd15c422da261210f653328bca7444e",
+        "actual_pin": {
+          "bytes": 26247,
+          "sha256": "e889fb0d5a4470cad7a5a92e91fb5a3b3dd15c422da261210f653328bca7444e",
+          "git_blob_oid": "13ffdf6b359f9dfbdcf177686371f72d0ff4906d"
+        },
+        "exact": true
+      }
+    ],
+    "unchanged_subtrees": [
+      {
+        "path": "tests/hia_native/bellman_call_ci",
+        "mode": "040000",
+        "tree_sha": "02fb00c05f4430878bd3708de45445521450a280",
+        "exact_same_source_and_base": true
+      },
+      {
+        "path": "tests/hia_native/bellman_params_ci",
+        "mode": "040000",
+        "tree_sha": "a89c36431bbca7642e7facf3b4c3bfa900b8a9de",
+        "exact_same_source_and_base": true
+      }
+    ],
+    "preliminary_checker_correction": "Tests are not in the core metadata array. Their dependency equality was proved using exact unchanged Git subtree IDs and the verified recursive exact-5c tests tree, not by weakening file equality."
+  },
+  "static_derivation": {
+    "schema": "hepta.source-selection.certificate-static-derivation.v263-r1",
+    "status": "STATIC_EXACT_SOURCE_RELATIONS_VERIFIED",
+    "executed_fetched_scripts": false,
+    "executed_native": false,
+    "worker": [
+      {
+        "name": "adapter",
+        "before_path": "tests/hia_native/bellman_call_ci/worker-source/scripts/bellman_worker_adapter.S",
+        "before_pin": {
+          "bytes": 14393,
+          "sha256": "9304798fd06056cd16ad95718e43fb74e9f37cdca324bd34986957ab6875db82",
+          "git_blob_oid": "ee390d2cd91c105566dac5fe091d0491391266cf"
+        },
+        "after_pin": {
+          "bytes": 14444,
+          "sha256": "3be6977ca854166140a71a7148a4acf860034644e534e974ad19c57bf75947f4",
+          "git_blob_oid": "41530d0cc0fb091ed6ec961df068a07cee3b978f"
+        },
+        "complete_inverse_equal": true,
+        "constant_changes": {
+          "16777280": "134217760",
+          ".equ bwx_CORE_OUT_BYTES,295040": ".equ bwx_CORE_OUT_BYTES,1048576",
+          ".equ bwx_CORE_WORK_BYTES,295552": ".equ bwx_CORE_WORK_BYTES,683671552",
+          ".equ bwx_COMMIT_WORK_BYTES,8405504": ".equ bwx_COMMIT_WORK_BYTES,1207959552",
+          ".equ bwx_RENDER_BYTES,1069056": ".equ bwx_RENDER_BYTES,968576"
+        },
+        "replacement_counts": {
+          "16777280": 1,
+          ".equ bwx_CORE_OUT_BYTES,295040": 1,
+          ".equ bwx_CORE_WORK_BYTES,295552": 1,
+          ".equ bwx_COMMIT_WORK_BYTES,8405504": 1,
+          ".equ bwx_RENDER_BYTES,1069056": 1
+        },
+        "expected_historical_component_recipe_equal": true
+      },
+      {
+        "name": "common",
+        "before_path": "tests/hia_native/bellman_call_ci/worker-source/scripts/bellman_worker_common.S",
+        "before_pin": {
+          "bytes": 10351,
+          "sha256": "46df040509028342d35771c2ff075cace1897792dfacd274210964d135246c03",
+          "git_blob_oid": "80d8f6792bcd062a8bbe23a7e4bceee20942489c"
+        },
+        "after_pin": {
+          "bytes": 10351,
+          "sha256": "75738e2bdd65f3786ac075ce33036d51617ecc9fc5a7403c301ead69913bfb75",
+          "git_blob_oid": "678c9325dd2ab3b1393dd66ee7bb9b28a0c0813f"
+        },
+        "complete_inverse_equal": true,
+        "constant_changes": {},
+        "replacement_counts": {},
+        "expected_historical_component_recipe_equal": true
+      },
+      {
+        "name": "callable_api",
+        "before_path": "tests/hia_native/bellman_call_ci/worker-source/scripts/bellman_worker_callable_api.S",
+        "before_pin": {
+          "bytes": 9642,
+          "sha256": "d142abd857b3ba2542a13d1357411640f8fbae90a2645aa56db4cd06a5115167",
+          "git_blob_oid": "860da92f2a725dd0ade6d9820d5510b906756168"
+        },
+        "after_pin": {
+          "bytes": 9709,
+          "sha256": "e9ef63295c02c1c2ccad40e2372980aed7f5be47ddf7d20cd5f7af59f18a007b",
+          "git_blob_oid": "c905a38ee112fc808c8b3fa44477985271f59593"
+        },
+        "complete_inverse_equal": true,
+        "constant_changes": {
+          "16777280": "134217760"
+        },
+        "replacement_counts": {
+          "16777280": 3
+        },
+        "expected_historical_component_recipe_equal": true
+      },
+      {
+        "name": "run",
+        "before_path": "tests/hia_native/bellman_call_ci/worker-source/scripts/bellman_worker_run.S",
+        "before_pin": {
+          "bytes": 10922,
+          "sha256": "43268447dd496968f88027b296b5395d2de6b8517ae9a379be71cd9a5dc10fca",
+          "git_blob_oid": "fae01282ed91cafde95269ae8203f00690aae5b2"
+        },
+        "new_body_path": "authoring/continuation_certificate/worker_run.S",
+        "new_body_pin": {
+          "bytes": 4796,
+          "sha256": "c34f3f909ee21f430625fc81f7da5a50ade8a2cf2be4c0f83cdcc50b95c42fb6",
+          "git_blob_oid": "2f6f2193035cf0b6fff0af10504c77f7dcc9dcad"
+        },
+        "after_pin": {
+          "bytes": 8584,
+          "sha256": "ba08987bd3445f94ed155a15c521fff17e345831f931d712dce4d09ab8af0c12",
+          "git_blob_oid": "36a69349853b5bb16daa57d3427a5a0a760e817c"
+        },
+        "old_body_span": {
+          "begin": 781,
+          "end": 8095,
+          "pin": {
+            "bytes": 7314,
+            "sha256": "e2cfa7dc559168624428f6549d6a720c8cacd44a98c7e76c1a1f03b264904bf9",
+            "git_blob_oid": "7e2029bf28fd2ce82060c64b23888225061c38e8"
+          }
+        },
+        "old_tail_span": {
+          "begin": 10702,
+          "end": 10922,
+          "pin": {
+            "bytes": 220,
+            "sha256": "c0c33a9754bc6dbe2995b7a662c8814306a4e85ff162127392ed6bc7fed2d11f",
+            "git_blob_oid": "26de7f827d961bc7dde0647cb97ac265f99ba02d"
+          }
+        },
+        "complete_original_span_coverage": true,
+        "expected_historical_component_recipe_equal": true,
+        "prior_sha256": "43268447dd496968f88027b296b5395d2de6b8517ae9a379be71cd9a5dc10fca",
+        "derived_sha256": "ba08987bd3445f94ed155a15c521fff17e345831f931d712dce4d09ab8af0c12",
+        "new_body_sha256": "c34f3f909ee21f430625fc81f7da5a50ade8a2cf2be4c0f83cdcc50b95c42fb6",
+        "retained_prefix_sha256": "f28c25415b2ba0dcb75e0e040010b8fe61a175b79fa98365c33755b9d31c620b",
+        "retained_completion_and_helpers_sha256": "93ab43bbe7c7011eaa726cd0a7f5aac545cb4cfdcd9fbcb5dd8189fccc1104c6",
+        "trusted_source_identities": "7ae1891455ef0de7aaaf08c279a5914a082c8cb955c2311c9b3fff99585adf5e8e0db8ce557583123f931f5431c1b81d9d5a1d170afd947de7c8daf6bc4ce452"
+      }
+    ],
+    "port": {
+      "before_path": "runtime_support/bellman_port/source/scripts/runtime_mcp_bellman_port.S",
+      "before_pin": {
+        "bytes": 26247,
+        "sha256": "e889fb0d5a4470cad7a5a92e91fb5a3b3dd15c422da261210f653328bca7444e",
+        "git_blob_oid": "13ffdf6b359f9dfbdcf177686371f72d0ff4906d"
+      },
+      "after_pin": {
+        "bytes": 24018,
+        "sha256": "f43b6c7abb16b8ee39361cf82507ec19232cd99f742f6dae85c6b7ffadf886d9",
+        "git_blob_oid": "ed21b96eac083fbbf6d6a9462dde4bab42a58843"
+      },
+      "complete_inverse_equal": true,
+      "omitted_span": {
+        "start": 22557,
+        "end": 24654,
+        "pin": {
+          "bytes": 2097,
+          "sha256": "c71c8c5ef7f6feb744b714789634d1837570fa29fbf2474b407c8a36339451e3",
+          "git_blob_oid": "fc10a93b4e1fe644d6646bf707d4396fa3a80cbe"
+        }
+      },
+      "expected_historical_component_recipe_equal": true
+    },
+    "component_member_source_checks": [
+      {
+        "role": "arithmetic",
+        "source": "native/continuation_certificate_arithmetic.hepta",
+        "pin": {
+          "bytes": 119581,
+          "sha256": "8e0db8ce557583123f931f5431c1b81d9d5a1d170afd947de7c8daf6bc4ce452",
+          "git_blob_oid": "a7a159fd377a40045d79fe36adc2f62dbfb56692"
+        }
+      },
+      {
+        "role": "core",
+        "source": "native/continuation_certificate_core.hepta",
+        "pin": {
+          "bytes": 307631,
+          "sha256": "7ae1891455ef0de7aaaf08c279a5914a082c8cb955c2311c9b3fff99585adf5e",
+          "git_blob_oid": "de44822691a6ab3ee36584f771caa44c1395e083"
+        }
+      },
+      {
+        "role": "elapsed",
+        "source": "tests/hia_native/bellman_call_ci/worker-source/native/bellman_elapsed.hepta",
+        "pin": {
+          "bytes": 30195,
+          "sha256": "7efb6b08505c79958437e97177e8e432bddc40f04e5f00b50b6a6a79c3c9de2b",
+          "git_blob_oid": "54070fd956608a2be582574baf2197d609d76d72"
+        }
+      },
+      {
+        "role": "params",
+        "source": "native/continuation_certificate_params.hepta",
+        "pin": {
+          "bytes": 253549,
+          "sha256": "d3a9118e8ff3cc5f3ea0bad3539e16be1f1d86a55cb4dada982da72126b17aaf",
+          "git_blob_oid": "f3142664b0fc5a2c3f3d9be1e058e63a0ce0d2ac"
+        }
+      },
+      {
+        "role": "pool",
+        "source": "tests/hia_native/bellman_call_ci/worker-source/native/blocking_worker_pool.hepta",
+        "pin": {
+          "bytes": 72444,
+          "sha256": "47ee7d912dcdef231934090b92e2e5c7ec63dfec92b48dfea6fb32e952af86e4",
+          "git_blob_oid": "89e5a7e35ab03fec292b623adf641c6420ce8e22"
+        }
+      }
+    ],
+    "component_metadata_is_historical_not_new_build_receipt": true
+  },
+  "composition_source_checks": [
+    {
+      "path": "native/continuation_certificate_arithmetic_composition.json",
+      "source_path": "native/continuation_certificate_arithmetic.hepta",
+      "source_pin": {
+        "bytes": 119581,
+        "sha256": "8e0db8ce557583123f931f5431c1b81d9d5a1d170afd947de7c8daf6bc4ce452",
+        "git_blob_oid": "a7a159fd377a40045d79fe36adc2f62dbfb56692"
+      },
+      "original_declared_stats": {
+        "functions": 34,
+        "blocks": 362,
+        "operations": 2270
+      },
+      "within_original_limits": true,
+      "declared_import_inverse_count": 3,
+      "not_a_fresh_author_result": true
+    },
+    {
+      "path": "native/continuation_certificate_core_composition.json",
+      "source_path": "native/continuation_certificate_core.hepta",
+      "source_pin": {
+        "bytes": 307631,
+        "sha256": "7ae1891455ef0de7aaaf08c279a5914a082c8cb955c2311c9b3fff99585adf5e",
+        "git_blob_oid": "de44822691a6ab3ee36584f771caa44c1395e083"
+      },
+      "original_declared_stats": {
+        "functions": 56,
+        "blocks": 730,
+        "operations": 6223
+      },
+      "within_original_limits": true,
+      "declared_import_inverse_count": 21,
+      "not_a_fresh_author_result": true
+    },
+    {
+      "path": "native/continuation_certificate_params_composition.json",
+      "source_path": "native/continuation_certificate_params.hepta",
+      "source_pin": {
+        "bytes": 253549,
+        "sha256": "d3a9118e8ff3cc5f3ea0bad3539e16be1f1d86a55cb4dada982da72126b17aaf",
+        "git_blob_oid": "f3142664b0fc5a2c3f3d9be1e058e63a0ce0d2ac"
+      },
+      "original_declared_stats": {
+        "functions": 58,
+        "blocks": 903,
+        "operations": 4253
+      },
+      "within_original_limits": true,
+      "declared_import_inverse_count": 39,
+      "not_a_fresh_author_result": true
+    },
+    {
+      "path": "native/continuation_certificate_private_caller_composition.json",
+      "source_path": "native/continuation_certificate_private_caller.hepta",
+      "source_pin": {
+        "bytes": 189435,
+        "sha256": "98f36610655d37671b38a32fdd50474931c622d58b27538ab326c9d50599e641",
+        "git_blob_oid": "974d855097e9144543d395e6d3a1dc1837167e14"
+      },
+      "original_declared_stats": {
+        "functions": 38,
+        "blocks": 659,
+        "operations": 3590
+      },
+      "within_original_limits": true,
+      "declared_import_inverse_count": 0,
+      "not_a_fresh_author_result": true
+    },
+    {
+      "path": "native/continuation_certificate_public_diagnostic_callable_composition.json",
+      "source_path": "native/continuation_certificate_public_diagnostic_callable.hepta",
+      "source_pin": {
+        "bytes": 263573,
+        "sha256": "389c65bb079fc5bf840045f0b6ec45a4318eab8319b541bf056103d5b4145757",
+        "git_blob_oid": "01db850f7f4327b5af1c7d11e2fd49a472158729"
+      },
+      "original_declared_stats": {
+        "functions": 49,
+        "blocks": 485,
+        "operations": 5348
+      },
+      "within_original_limits": true,
+      "declared_import_inverse_count": 46,
+      "not_a_fresh_author_result": true
+    },
+    {
+      "path": "native/continuation_certificate_public_diagnostic_composition.json",
+      "source_path": "native/continuation_certificate_public_diagnostic.hepta",
+      "source_pin": {
+        "bytes": 259312,
+        "sha256": "8ddc4072832b4739bb5ce29ef5aaac5a2344dcc3f95f098802c1cf2f2cb215e9",
+        "git_blob_oid": "132299457785ab5f39ad4634733f406e69d43641"
+      },
+      "original_declared_stats": {
+        "functions": 46,
+        "blocks": 464,
+        "operations": 5287
+      },
+      "within_original_limits": true,
+      "declared_import_inverse_count": 0,
+      "not_a_fresh_author_result": true
+    },
+    {
+      "path": "native/continuation_certificate_public_gateway_composition.json",
+      "source_path": "native/continuation_certificate_public_gateway.hepta",
+      "source_pin": {
+        "bytes": 120768,
+        "sha256": "80b3e5f6de07de900165f7af4ccc274de9728663ff35f0e48eda4f963ad61129",
+        "git_blob_oid": "7dbc2830b0163293b168098686baf54a896f8f1f"
+      },
+      "original_declared_stats": {
+        "functions": 31,
+        "blocks": 352,
+        "operations": 2432
+      },
+      "within_original_limits": true,
+      "declared_import_inverse_count": 10,
+      "not_a_fresh_author_result": true
+    },
+    {
+      "path": "native/continuation_certificate_public_params_callable_composition.json",
+      "source_path": "native/continuation_certificate_public_params_callable.hepta",
+      "source_pin": {
+        "bytes": 172283,
+        "sha256": "f1c4ed857cb660014bab0733c4569b17417f3f97d8125b5cc084b8f9cb353da9",
+        "git_blob_oid": "6230911bd4fdbb1ae35fcb5b7d0f7494bfc9b562"
+      },
+      "original_declared_stats": {
+        "functions": 54,
+        "blocks": 653,
+        "operations": 2836
+      },
+      "within_original_limits": true,
+      "declared_import_inverse_count": 51,
+      "not_a_fresh_author_result": true
+    },
+    {
+      "path": "native/continuation_certificate_public_params_composition.json",
+      "source_path": "native/continuation_certificate_public_params.hepta",
+      "source_pin": {
+        "bytes": 168019,
+        "sha256": "efaa82ffc6bee0f52a40dacf6bc8ec9d4662a8718359b4ac4e3c150daf088429",
+        "git_blob_oid": "add991cfbc710075e8dc2a64458c39d1d0647204"
+      },
+      "original_declared_stats": {
+        "functions": 51,
+        "blocks": 632,
+        "operations": 2775
+      },
+      "within_original_limits": true,
+      "declared_import_inverse_count": 38,
+      "not_a_fresh_author_result": true
+    }
+  ],
+  "retained_test_sources": [
+    {
+      "path": "tests/hia_native/continuation_certificate_arithmetic_native.py",
+      "pin": {
+        "bytes": 6745,
+        "sha256": "456928dbcf7041acf797fdf9f1e662412e57b24c7aa4505393d9f1dfb202a26f",
+        "git_blob_oid": "849f8b1efbcc502859192723c870e3a6c5cf5eb3"
+      },
+      "execution_status": "NOT_RUN_IN_THIS_REVIEW"
+    },
+    {
+      "path": "tests/hia_native/continuation_certificate_core_native.py",
+      "pin": {
+        "bytes": 10324,
+        "sha256": "bef6940d713f61e92f4b9f3ed085c5eb33b91575f5d6b7fd359a4409035045d7",
+        "git_blob_oid": "e4f45cd6bb0096cd5658cdf455c676f3b1099ef8"
+      },
+      "execution_status": "NOT_RUN_IN_THIS_REVIEW"
+    },
+    {
+      "path": "tests/hia_native/continuation_certificate_deadlines_native.py",
+      "pin": {
+        "bytes": 4337,
+        "sha256": "5c736b5c0dd1b6d588e3420125bc2a5dbb9d2fc843ea1ea8a4f2fc4d54d44034",
+        "git_blob_oid": "0885198ac5df4b014c5bb3f28cb5ecd2f1736077"
+      },
+      "execution_status": "NOT_RUN_IN_THIS_REVIEW"
+    },
+    {
+      "path": "tests/hia_native/continuation_certificate_ownership_native.py",
+      "pin": {
+        "bytes": 7317,
+        "sha256": "f966bde23d0f7a2667dc928e34adf621a712a0e4d78a059be4c8922db2da4cef",
+        "git_blob_oid": "467cecfe10134317f5d7736e4e63254639fb6de9"
+      },
+      "execution_status": "NOT_RUN_IN_THIS_REVIEW"
+    },
+    {
+      "path": "tests/hia_native/continuation_certificate_params_native.py",
+      "pin": {
+        "bytes": 10075,
+        "sha256": "0a7af78b577c281077007f5d157274e852b4fa14c89802dca27b1199d1cc848d",
+        "git_blob_oid": "a5a531b66d5de3569beb4cfdbefb15eb3efbf19c"
+      },
+      "execution_status": "NOT_RUN_IN_THIS_REVIEW"
+    },
+    {
+      "path": "tests/hia_native/continuation_certificate_public_native.py",
+      "pin": {
+        "bytes": 16163,
+        "sha256": "3d015a0594aabceb2634a40fb617de965baf06413ea1f10cc7594c9c0b9ccf38",
+        "git_blob_oid": "16495370c4739144ace8fe2917a34278e962a2fe"
+      },
+      "execution_status": "NOT_RUN_IN_THIS_REVIEW"
+    },
+    {
+      "path": "tests/hia_native/continuation_certificate_public_params_native.py",
+      "pin": {
+        "bytes": 6333,
+        "sha256": "27fef4c2c980e1e0c69a24daded2f60cf92e822304eb2e3c5898e9c98c0bf76e",
+        "git_blob_oid": "f4eda74ccaad79805e8d39a4661d263f8d804377"
+      },
+      "execution_status": "NOT_RUN_IN_THIS_REVIEW"
+    },
+    {
+      "path": "tests/hia_native/continuation_certificate_wide_native.py",
+      "pin": {
+        "bytes": 4726,
+        "sha256": "7671fee969ace938b8a085aaeb3d698f46b8d06ef047a6ae40d8c7d488ea842d",
+        "git_blob_oid": "099e2741b4b34fd3eec0d457249ab968c6614068"
+      },
+      "execution_status": "NOT_RUN_IN_THIS_REVIEW"
+    },
+    {
+      "path": "tests/hia_native/continuation_certificate_worker_native.py",
+      "pin": {
+        "bytes": 8405,
+        "sha256": "b6a16582b4a2adce41c08a826571293b5e6bf9f18d4cb5028648112941170adf",
+        "git_blob_oid": "30e90bf8661b3e8ca7e99951c4dea84dfe8eae71"
+      },
+      "execution_status": "NOT_RUN_IN_THIS_REVIEW"
+    }
+  ],
+  "licenses": {
+    "source_not_relicensed": true,
+    "selected_author_and_test_headers": "Apache-2.0; original copyright notices retained",
+    "binary_artifacts_added": false,
+    "generated_hepta_are_full_source_text": true
+  },
+  "historical_json": {
+    "paths": [
+      "native/continuation_certificate_worker_component.json",
+      "native/continuation_certificate_port_component.json"
+    ],
+    "role": "Unchanged expected construction inputs. Their embedded historical status fields are not new actual receipts and are not authority for current packed execution."
+  },
+  "explicit_nonclaims": [
+    "No fresh original compiler/native PASS.",
+    "No final public registration or slot activation.",
+    "No acceptance of historical graph slot numbers into current graph.",
+    "No wholesale merge or branch deletion.",
+    "No shared-worker, original process-global permit pool, or resource-failure-domain equivalence.",
+    "No current packed stdio or 746-case PASS."
+  ],
+  "deferred_source_files": [
+    {
+      "path": "scripts/runtime_mcp_certificate_address_bridge.S",
+      "pin": {
+        "bytes": 6595,
+        "sha256": "f377fd9086c8920749167b5138c231bcabe8aa77887ba004ef0d20c4eea2cde7",
+        "git_blob_oid": "9de5c5e7c8b7402bc5cb59e67e12b3325bba159b"
+      },
+      "reason": "Old whole-public graph adapter; keep out of unactivated isolated normal unit."
+    },
+    {
+      "path": "authoring/public_hia_owner/author_certificate_address.py",
+      "pin": {
+        "bytes": 3741,
+        "sha256": "ebf71bba3b6a2deb4f7c665792bd051be028d25b71007561c47f1611070c1a5d",
+        "git_blob_oid": "8362e25ad91f3937897003255f5285651c0061bc"
+      },
+      "reason": "Requires current graph translation after independent normal/original qualification."
+    },
+    {
+      "path": "tests/hia_native/public_hia_owner_certificate_stdio.py",
+      "pin": {
+        "bytes": 11989,
+        "sha256": "5b8304f4fb41d7ec5cfa049c33667cd967c12f7053652153795dd1f6826a8008",
+        "git_blob_oid": "3a8d60df0e9ce5a8ad53537a26b089f629ffc81e"
+      },
+      "reason": "Preserve locator for later 746-case public integration; its old whole-graph consumers are not selected here."
+    }
+  ],
+  "API_pause": "No GitHub calls were made after root's rate-limit pause message. All selected bodies were fetched and verified beforehand."
+}

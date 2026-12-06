@@ -1,0 +1,110 @@
+def render_result(o:mutbuf,w:mutbuf) -> u32:
+    at=64
+    at=literal(o,at,K_RENDER_0)
+    at=literal(o,at,K_RENDER_1)
+    at=hex_quoted(o,w,at,TRUSTED+32,32)
+    at=literal(o,at,K_RENDER_2)
+    at=literal(o,at,K_RENDER_3)
+    at=literal(o,at,K_RENDER_4)
+    at=literal(o,at,K_RENDER_5)
+    at=decimal(o,at,get(w,META+136))
+    at=literal(o,at,K_RENDER_6)
+    at=literal(o,at,K_RENDER_7)
+    at=hex_quoted(o,w,at,CENTER,1176)
+    at=literal(o,at,K_RENDER_8)
+    at=hex_quoted(o,w,at,META+216,32)
+    at=literal(o,at,K_RENDER_9)
+    at=literal(o,at,K_RENDER_10)
+    at=ascii_quoted(o,w,at,root_at(w,2),root_size(w,2))
+    at=literal(o,at,K_RENDER_11)
+    at=literal(o,at,K_RENDER_12)
+    at=literal(o,at,K_RENDER_13)
+    at=literal(o,at,K_RENDER_14)
+    at=literal(o,at,K_RENDER_15)
+    at=literal(o,at,K_RENDER_16)
+    at=literal(o,at,K_RENDER_17)
+    at=hex_quoted(o,w,at,TRUSTED,32)
+    at=literal(o,at,K_RENDER_18)
+    at=literal(o,at,K_RENDER_19)
+    at=literal(o,at,K_RENDER_20)
+    size=format_bits(w,get(w,META+248))
+    if size>128:
+        return INVALID
+    copy_range(o,w,at,6144,size)
+    at=at+size
+    at=literal(o,at,K_RENDER_21)
+    at=literal(o,at,K_RENDER_22)
+    copy_range(o,w,at,PROOF,get(w,META+280))
+    at=at+get(w,META+280)
+    at=literal(o,at,K_RENDER_23)
+    at=hex_quoted(o,w,at,META+152,32)
+    at=literal(o,at,K_RENDER_24)
+    at=literal(o,at,K_RENDER_25)
+    at=literal(o,at,K_RENDER_26)
+    at=literal(o,at,K_RENDER_27)
+    at=literal(o,at,K_RENDER_28)
+    at=render_source(o,w,at)
+    at=literal(o,at,K_RENDER_29)
+    at=literal(o,at,K_RENDER_30)
+    at=literal(o,at,K_WHOLE)
+    at=literal(o,at,K_RENDER_31)
+    at=literal(o,at,K_RENDER_32)
+    at=decimal(o,at,get(w,META+104))
+    at=literal(o,at,K_RENDER_33)
+    at=hex_quoted(o,w,at,META+184,32)
+    store(o,at,125)
+    at=at+1
+    if at-64>524288:
+        return fail(o,w,33)
+    fill_range(o,0,64,0)
+    put(o,0,RESULT)
+    put(o,16,at-64)
+    put(o,32,get(w,META+248))
+    put(o,40,get(w,META+296))
+    put(w,META+8,200)
+    return at
+
+def render_source(o:mutbuf,w:mutbuf,at:u64) -> u64:
+    at=literal(o,at,K_SOURCE_0)
+    at=ascii_quoted(o,w,at,root_at(w,5),root_size(w,5))
+    at=literal(o,at,K_SOURCE_1)
+    at=decimal(o,at,get(w,META+120))
+    at=literal(o,at,K_SOURCE_2)
+    at=ascii_quoted(o,w,at,root_at(w,7),root_size(w,7))
+    at=literal(o,at,K_SOURCE_3)
+    at=ascii_quoted(o,w,at,root_at(w,4),root_size(w,4))
+    at=literal(o,at,K_SOURCE_4)
+    at=ascii_quoted(o,w,at,root_at(w,6),root_size(w,6))
+    store(o,at,125)
+    return at+1
+
+def decimal(o:mutbuf,at:u64,value:u64) -> u64:
+    factor=1
+    while value//factor>=10:
+        factor=factor*10
+    while factor!=0:
+        store(o,at,48+(value//factor)%10)
+        at=at+1
+        factor=factor//10
+    return at
+
+def ascii_quoted(o:mutbuf,w:mutbuf,at:u64,start:u64,size:u64) -> u64:
+    store(o,at,34)
+    copy_range(o,w,at+1,start,size)
+    store(o,at+size+1,34)
+    return at+size+2
+
+def hex_quoted(o:mutbuf,w:mutbuf,at:u64,start:u64,size:u64) -> u64:
+    store(o,at,34)
+    at=at+1
+    i=0
+    while i<size:
+        value=byte(w,start+i)
+        hi=value>>4
+        lo=value&15
+        store(o,at,choose(hi<10,48+hi,87+hi))
+        store(o,at+1,choose(lo<10,48+lo,87+lo))
+        at=at+2
+        i=i+1
+    store(o,at,34)
+    return at+1

@@ -1,0 +1,522 @@
+def entry(s:readbuf,o:mutbuf,w:mutbuf) -> u32:
+    if length(s)<128 or load(s,0)!=REQUEST or load(s,8)!=1 or load(s,16)==0:
+        return INVALID
+    if load(s,40)!=length(s)-128 or load(s,48)!=0 or load(s,56)!=0:
+        return INVALID
+    if load(s,24)>18446744043709551615 or load(s,32)!=0:
+        return INVALID
+    if length(w)<WORK_BYTES or length(o)<1048576:
+        return CAPACITY
+    phase=get(w,META+8)
+    if get(w,META)==0:
+        fill_range(w,META,512,0)
+        fill_range(w,IDS,262144,0)
+        fill_range(w,ROWS,786432,0)
+        put(w,META,STATE)
+        put(w,META+24,load(s,16))
+        put(w,META+32,load(s,24))
+        put(w,META+40,load(s,24)+30000000000)
+        put(w,META+48,load(s,24))
+        put(w,META+56,length(s))
+        put(w,META+64,length(o))
+        put(w,META+72,length(w))
+        copy_range(w,s,TRUSTED,64,64)
+        return clock(w,100)
+    if get(w,META)!=STATE or get(w,META+24)!=load(s,16) or get(w,META+32)!=load(s,24):
+        return INVALID
+    if get(w,META+56)!=length(s) or get(w,META+64)!=length(o) or get(w,META+72)!=length(w):
+        return INVALID
+    if phase>=100 and phase<=106:
+        code=clock_ack(w)
+        if code!=0:
+            return fail(o,w,code)
+        if phase==100:
+            size=length(s)-128
+            params_header(w,1,size,0)
+            copy_range(w,s,INPUT+64,128,size)
+            return child(w,0,size+64,1)
+        if phase==101:
+            ignored=sha_update(w,PARAMS+get(w,META+128)+get(w,META+264),get(w,META+272))
+            put(w,META+264,get(w,META+264)+get(w,META+272))
+            return canonical_next(o,w)
+        if phase==102:
+            arithmetic_header(w,1,147,0,0)
+            copy_range(w,w,INPUT+64,CENTER,1176)
+            return child(w,1,1240,3)
+        if phase==103:
+            return prepare_row(o,w)
+        if phase==104:
+            arithmetic_header(w,3,0,0,0)
+            return child(w,1,64,5)
+        if phase==105:
+            return clock(w,106)
+        fill_range(w,INPUT,32,0)
+        put(w,INPUT,ELAPSED_REQUEST)
+        put(w,INPUT+8,get(w,META+32))
+        put(w,INPUT+16,get(w,META+48))
+        return child(w,2,32,6)
+    if phase<1 or phase>6 or child_ack(w)==0:
+        return INVALID
+    result=get(w,ACTION+72)
+    extent=get(w,ACTION+96)
+    if result!=extent or extent>PARAMS_CAP:
+        return INVALID
+    if phase==1:
+        return after_params(o,w,extent)
+    if phase==2:
+        return after_checkpoint(o,w,extent)
+    if phase==6:
+        if extent!=24 or get(w,OUTPUT)!=ELAPSED_RESULT:
+            return INVALID
+        if get(w,OUTPUT+16)!=get(w,META+48)-get(w,META+32):
+            return INVALID
+        put(w,META+248,get(w,OUTPUT+8))
+        return render_result(o,w)
+    if extent<64 or get(w,OUTPUT)!=ARITH_RESULT or get(w,OUTPUT+8)!=1:
+        return INVALID
+    if get(w,OUTPUT+40)!=extent-64 or get(w,OUTPUT+48)!=0 or get(w,OUTPUT+56)!=0:
+        return INVALID
+    code=get(w,OUTPUT+16)
+    if code!=0:
+        return fail(o,w,arithmetic_error(code))
+    if phase==3:
+        if extent!=64 or get(w,OUTPUT+24)!=0:
+            return INVALID
+        ignored=sha_init(w)
+        at=literal(w,SCRATCH,K_WITNESS)
+        put(w,at,get(w,META+104))
+        ignored=sha_update(w,SCRATCH,at-SCRATCH+8)
+        copy_range(w,w,HASH_SAVE,1024,152)
+        return clock(w,103)
+    if phase==4:
+        index=get(w,META+112)
+        if extent!=64 or get(w,OUTPUT+24)!=index+1:
+            return INVALID
+        copy_range(w,w,1024,HASH_SAVE,152)
+        ignored=sha_update(w,WITNESS,524)
+        copy_range(w,w,HASH_SAVE,1024,152)
+        put(w,META+112,index+1)
+        if index+1<get(w,META+104):
+            return clock(w,103)
+        copy_range(w,w,1024,HASH_SAVE,152)
+        ignored=sha_finish(w)
+        ignored=digest_bytes(w,META+184)
+        if equal_hex(w,META+184,root_at(w,3),root_size(w,3),32)==0:
+            return fail(o,w,32)
+        return clock(w,104)
+    if extent-64>524224 or get(w,OUTPUT+24)!=get(w,META+104):
+        return INVALID
+    copy_range(w,w,PROOF,OUTPUT+64,extent-64)
+    put(w,META+280,extent-64)
+    return clock(w,105)
+
+def after_params(o:mutbuf,w:mutbuf,extent:u64) -> u32:
+    if extent<128 or get(w,OUTPUT)!=PARAMS_RESULT or get(w,OUTPUT+8)!=1 or get(w,OUTPUT+48)!=extent:
+        return INVALID
+    code=get(w,OUTPUT+16)
+    if code!=0:
+        return fail(o,w,code)
+    count=get(w,OUTPUT+24)
+    offset=get(w,OUTPUT+32)
+    size=get(w,OUTPUT+40)
+    if count==0 or count>8192 or offset<256+count*128 or offset>extent or size!=extent-offset:
+        return INVALID
+    if extent>PARAMS_CAP or get(w,OUTPUT+56)>4294967295:
+        return INVALID
+    copy_range(w,w,PARAMS,OUTPUT,extent)
+    put(w,META+96,extent)
+    put(w,META+104,count)
+    put(w,META+112,0)
+    put(w,META+120,get(w,PARAMS+56))
+    put(w,META+128,offset)
+    put(w,META+136,size)
+    at=root_at(w,1)
+    amount=root_size(w,1)
+    if amount==0 or amount>1048576 or at<PARAMS or at+amount>PARAMS+offset:
+        return INVALID
+    ignored=hash(w,at,amount,SCRATCH)
+    if equal_hex(w,SCRATCH,root_at(w,2),root_size(w,2),32)==0:
+        return fail(o,w,15)
+    ignored=sha_init(w)
+    put(w,META+264,0)
+    put(w,META+288,0)
+    return canonical_next(o,w)
+
+def canonical_next(o:mutbuf,w:mutbuf) -> u32:
+    cursor=get(w,META+264)
+    size=get(w,META+136)
+    if cursor==size:
+        ignored=sha_finish(w)
+        ignored=digest_bytes(w,META+152)
+        amount=root_size(w,1)
+        params_header(w,2,amount,get(w,META+120))
+        copy_range(w,w,INPUT+64,root_at(w,1),amount)
+        return child(w,0,amount+64,2)
+    at=PARAMS+get(w,META+128)+cursor
+    amount=fragment(w,at,size-cursor)
+    if amount==0 or amount>8388608 or cursor>8388608-amount:
+        return fail(o,w,31)
+    put(w,META+272,amount)
+    return clock(w,101)
+
+def fragment(w:mutbuf,at:u64,remaining:u64) -> u64:
+    c=byte(w,at)
+    inside=get(w,META+288)
+    if inside!=0:
+        if c==34:
+            put(w,META+288,0)
+            return 1
+        if c==92:
+            return choose(byte(w,at+1)==117,6,2)
+        size=0
+        while size<remaining:
+            c=byte(w,at+size)
+            if c==34 or c==92:
+                return size
+            size=size+1
+        return 0
+    if c==34:
+        put(w,META+288,1)
+        return 1
+    if c==116:
+        return 4
+    if c==102:
+        return 5
+    if c>=48 and c<=57:
+        size=1
+        while size<remaining and byte(w,at+size)>=48 and byte(w,at+size)<=57:
+            size=size+1
+        return size
+    return 1
+
+def after_checkpoint(o:mutbuf,w:mutbuf,extent:u64) -> u32:
+    if extent<128 or get(w,OUTPUT)!=PARAMS_RESULT or get(w,OUTPUT+8)!=1 or get(w,OUTPUT+48)!=extent:
+        return INVALID
+    code=get(w,OUTPUT+16)
+    if code!=0:
+        if code==16:
+            return fail(o,w,16)
+        return fail(o,w,17)
+    if extent!=1304 or get(w,OUTPUT+24)!=147:
+        return INVALID
+    copy_range(w,w,CENTER,OUTPUT+128,1176)
+    ignored=hash(w,CENTER,1176,META+216)
+    return clock(w,102)
+
+def prepare_row(o:mutbuf,w:mutbuf) -> u32:
+    index=get(w,META+112)
+    row=PARAMS+256+index*128
+    source=get(w,row)
+    target=get(w,row+8)
+    other=get(w,row+16)
+    legal=get(w,row+24)
+    if source>4294967295 or target>255 or other>255 or legal>63:
+        return INVALID
+    key=(source<<16)|(target<<8)|other
+    if comparison_seen(w,key)!=0:
+        return fail(o,w,18)
+    put(w,WITNESS,source)
+    code=row_hex(w,row+32,WITNESS+4,32)
+    if code!=0:
+        return fail(o,w,14)
+    code=row_hex(w,row+48,WITNESS+36,32)
+    if code!=0:
+        return fail(o,w,14)
+    code=row_hex(w,row+64,WITNESS+84,392)
+    if code!=0:
+        return fail(o,w,20)
+    code=row_hex(w,row+80,SCRATCH+64,32)
+    if code!=0:
+        return fail(o,w,14)
+    ignored=hash(w,WITNESS+84,392,SCRATCH)
+    if equal(w,SCRATCH,SCRATCH+64,32)==0:
+        return fail(o,w,19)
+    code=row_hex(w,row+96,WITNESS+76,8)
+    if code!=0:
+        return fail(o,w,21)
+    code=row_hex(w,row+112,WITNESS+476,48)
+    if code!=0:
+        return fail(o,w,22)
+    i=0
+    best=6
+    while i<6:
+        bits=get(w,WITNESS+476+i*8)
+        if ((bits>>52)&2047)==2047:
+            return fail(o,w,23)
+        if (legal&(1<<i))!=0:
+            if best==6:
+                best=i
+            elif greater(bits,get(w,WITNESS+476+best*8))!=0:
+                best=i
+        store(w,WITNESS+68+i,(legal>>i)&1)
+        i=i+1
+    store(w,WITNESS+74,target)
+    store(w,WITNESS+75,other)
+    if target<1 or target>3 or other<1 or other>3 or target==other or best!=target:
+        return fail(o,w,24)
+    if (legal&(1<<other))==0:
+        return fail(o,w,24)
+    ignored=sha_init(w)
+    ignored=sha_update(w,WITNESS+4,64)
+    ignored=sha_update(w,WITNESS+84,392)
+    ignored=sha_update(w,WITNESS+476,48)
+    ignored=sha_update(w,WITNESS+68,7)
+    ignored=sha_finish(w)
+    ignored=digest_bytes(w,SCRATCH)
+    if source_conflict(w,source,SCRATCH)!=0:
+        return fail(o,w,25)
+    i=0
+    while i<49:
+        bits=get(w,WITNESS+84+i*8)
+        if ((bits>>52)&2047)==2047:
+            return fail(o,w,23)
+        i=i+1
+    y=get(w,WITNESS+76)
+    if ((y>>52)&2047)==2047:
+        return fail(o,w,23)
+    arithmetic_header(w,2,target,other,y)
+    copy_range(w,w,INPUT+64,WITNESS+84,392)
+    return child(w,1,456,4)
+
+def comparison_seen(w:mutbuf,key:u64) -> u64:
+    index=(key*11400714819323198485)>>50
+    while True:
+        at=IDS+index*16
+        if get(w,at)==0:
+            put(w,at,1)
+            put(w,at+8,key)
+            return 0
+        if get(w,at+8)==key:
+            return 1
+        index=(index+1)&16383
+    return 1
+
+def source_conflict(w:mutbuf,key:u64,digest:u64) -> u64:
+    index=(key*11400714819323198485)>>50
+    while True:
+        at=ROWS+index*48
+        if get(w,at)==0:
+            put(w,at,1)
+            put(w,at+8,key)
+            copy_range(w,w,at+16,digest,32)
+            return 0
+        if get(w,at+8)==key:
+            return 1-equal(w,at+16,digest,32)
+        index=(index+1)&16383
+    return 1
+
+def greater(left:u64,right:u64) -> u64:
+    a=left&9223372036854775807
+    b=right&9223372036854775807
+    if a==0 and b==0:
+        return 0
+    sa=left>>63
+    sb=right>>63
+    if sa!=sb:
+        return choose(sa==0,1,0)
+    if sa==0:
+        return choose(a>b,1,0)
+    return choose(a<b,1,0)
+
+def row_hex(w:mutbuf,descriptor:u64,out:u64,count:u64) -> u64:
+    at=get(w,descriptor)
+    size=get(w,descriptor+8)
+    limit=get(w,META+128)
+    if size!=count*2 or at>limit or size>limit-at:
+        return 1
+    i=0
+    while i<count:
+        a=nibble(byte(w,PARAMS+at+i*2))
+        b=nibble(byte(w,PARAMS+at+i*2+1))
+        if a>15 or b>15:
+            return 1
+        store(w,out+i,(a<<4)|b)
+        i=i+1
+    return 0
+
+def nibble(c:u64) -> u64:
+    if c>=48 and c<=57:
+        return c-48
+    if c>=97 and c<=102:
+        return c-87
+    return 16
+
+def equal_hex(w:mutbuf,raw:u64,text:u64,size:u64,count:u64) -> u64:
+    if size!=count*2:
+        return 0
+    i=0
+    while i<count:
+        value=byte(w,raw+i)
+        if nibble(byte(w,text+i*2))!=(value>>4) or nibble(byte(w,text+i*2+1))!=(value&15):
+            return 0
+        i=i+1
+    return 1
+
+def equal(w:mutbuf,a:u64,b:u64,count:u64) -> u64:
+    i=0
+    while i<count:
+        if byte(w,a+i)!=byte(w,b+i):
+            return 0
+        i=i+1
+    return 1
+
+def hash(w:mutbuf,at:u64,size:u64,out:u64) -> u64:
+    ignored=sha_init(w)
+    ignored=sha_update(w,at,size)
+    ignored=sha_finish(w)
+    return digest_bytes(w,out)
+
+def digest_bytes(w:mutbuf,out:u64) -> u64:
+    i=0
+    while i<32:
+        word=get(w,1024+(i//4)*8)
+        store(w,out+i,(word>>((3-(i&3))*8))&255)
+        i=i+1
+    return 0
+
+def root_at(w:mutbuf,index:u64) -> u64:
+    return PARAMS+get(w,PARAMS+128+index*16)
+
+def root_size(w:mutbuf,index:u64) -> u64:
+    return get(w,PARAMS+136+index*16)
+
+def params_header(w:mutbuf,op:u64,size:u64,fit:u64) -> u64:
+    fill_range(w,INPUT,64,0)
+    put(w,INPUT,PARAMS_REQUEST)
+    put(w,INPUT+8,op)
+    put(w,INPUT+16,size)
+    put(w,INPUT+24,fit)
+    return 0
+
+def arithmetic_header(w:mutbuf,op:u64,a:u64,b:u64,c:u64) -> u64:
+    fill_range(w,INPUT,64,0)
+    put(w,INPUT,ARITH_REQUEST)
+    put(w,INPUT+8,1)
+    put(w,INPUT+16,op)
+    put(w,INPUT+24,a)
+    put(w,INPUT+32,b)
+    put(w,INPUT+40,c)
+    return 0
+
+def child(w:mutbuf,target:u64,size:u64,phase:u64) -> u32:
+    sequence=get(w,META+16)+1
+    if sequence==0 or size>INPUT_CAP:
+        return INVALID
+    put(w,META+16,sequence)
+    put(w,META+8,phase)
+    put(w,META+80,target)
+    put(w,META+88,size)
+    capacity=choose(target==0,PARAMS_CAP,choose(target==1,524288,24))
+    put(w,META+304,capacity)
+    fill_range(w,ACTION,112,0)
+    put(w,ACTION,ACTION_MAGIC)
+    put(w,ACTION+8,sequence)
+    put(w,ACTION+16,target)
+    put(w,ACTION+32,INPUT)
+    put(w,ACTION+40,size)
+    put(w,ACTION+48,OUTPUT)
+    put(w,ACTION+56,capacity)
+    return CALL
+
+def child_ack(w:mutbuf) -> u64:
+    if get(w,ACTION)!=ACTION_MAGIC or get(w,ACTION+8)!=get(w,META+16) or get(w,ACTION+64)!=get(w,META+16):
+        return 0
+    if get(w,ACTION+16)!=get(w,META+80) or get(w,ACTION+24)!=0:
+        return 0
+    if get(w,ACTION+32)!=INPUT or get(w,ACTION+40)!=get(w,META+88) or get(w,ACTION+48)!=OUTPUT or get(w,ACTION+56)!=get(w,META+304):
+        return 0
+    if get(w,ACTION+80)!=0 or get(w,ACTION+88)!=0 or get(w,ACTION+104)!=0:
+        return 0
+    return 1
+
+def clock(w:mutbuf,phase:u64) -> u32:
+    sequence=get(w,META+16)+1
+    if sequence==0:
+        return INVALID
+    put(w,META+16,sequence)
+    put(w,META+8,phase)
+    fill_range(w,ACTION,112,0)
+    put(w,ACTION,CLOCK_MAGIC)
+    put(w,ACTION+8,sequence)
+    put(w,ACTION+16,get(w,META+24))
+    put(w,ACTION+24,phase)
+    put(w,ACTION+32,get(w,META+32))
+    put(w,ACTION+40,get(w,META+40))
+    put(w,ACTION+48,get(w,META+264))
+    put(w,ACTION+56,get(w,META+272))
+    return CLOCK
+
+def clock_ack(w:mutbuf) -> u64:
+    if get(w,ACTION)!=CLOCK_MAGIC or get(w,ACTION+8)!=get(w,META+16) or get(w,ACTION+64)!=get(w,META+16):
+        return INVALID
+    if get(w,ACTION+16)!=get(w,META+24) or get(w,ACTION+24)!=get(w,META+8):
+        return INVALID
+    if get(w,ACTION+32)!=get(w,META+32) or get(w,ACTION+40)!=get(w,META+40):
+        return INVALID
+    if get(w,ACTION+48)!=get(w,META+264) or get(w,ACTION+56)!=get(w,META+272):
+        return INVALID
+    if get(w,ACTION+80)!=0 or get(w,ACTION+88)!=0 or get(w,ACTION+96)!=0 or get(w,ACTION+104)!=0:
+        return INVALID
+    now=get(w,ACTION+72)
+    if now<get(w,META+48):
+        return INVALID
+    put(w,META+48,now)
+    put(w,META+296,get(w,META+296)+1)
+    if get(w,META+8)!=106 and now>=get(w,META+40):
+        if get(w,META+8)==101:
+            return 31
+        return 30
+    return 0
+
+def arithmetic_error(code:u64) -> u64:
+    if code==1:
+        return 23
+    if code==2:
+        return 29
+    if code==3:
+        return 24
+    if code==4:
+        return 27
+    if code==5:
+        return 26
+    if code==7:
+        return 28
+    return INVALID
+
+def fail(o:mutbuf,w:mutbuf,code:u64) -> u32:
+    if code>=FIRST_ERROR:
+        return code
+    size=error_literal(o,64,code)-64
+    if size==0:
+        return INVALID
+    put(w,META+8,200)
+    fill_range(o,0,64,0)
+    put(o,0,RESULT)
+    put(o,8,1)
+    put(o,16,size)
+    put(o,24,code)
+    put(o,40,get(w,META+296))
+    return size+64
+
+def load(s:readbuf,at:u64) -> u64:
+    value=0
+    i=0
+    while i<8:
+        value=value|(byte(s,at+i)<<(i*8))
+        i=i+1
+    return value
+
+def get(w:mutbuf,at:u64) -> u64:
+    value=0
+    i=0
+    while i<8:
+        value=value|(byte(w,at+i)<<(i*8))
+        i=i+1
+    return value
+
+def put(w:mutbuf,at:u64,value:u64) -> u64:
+    i=0
+    while i<8:
+        store(w,at+i,(value>>(i*8))&255)
+        i=i+1
+    return 0
