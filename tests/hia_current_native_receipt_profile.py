@@ -8,6 +8,7 @@ before the original validator checks every unchanged field.
 # SPDX-License-Identifier: Apache-2.0
 import copy
 import hashlib
+import importlib.util
 import json
 from pathlib import Path
 import stat
@@ -16,10 +17,11 @@ import subprocess
 
 SOURCE_COMMIT = "f021ba67f1bda1c433359304ae729b5e24da8fad"
 SOURCE_TREE = "cd592aa99ff6daa3acefa0aeef162deef0efdc2d"
-# Retain the exact D10 domain and add only the independently derived D11 tuple.
+# Retain D10/D11 exactly; D12 has its own complete capsule-role source relation.
 PUBLISHED_SOURCE_TREES = {
     SOURCE_COMMIT: SOURCE_TREE,
     "53e240fdf392353b3a0a00956d130c9d9e47dbb2": "86289d81e63ee6ea29a78bdd7c98ec48f24b7ec4",
+    "5bf4a0d37461a2d773210c5f062296c7b4e4595c": "445b5a6f7702717c8282c027f9bffa9a0819d712",
 }
 GENERATION = "hepta.native-worker-install.protocol03-complete-receipt.v1"
 PROFILE = "tools/hia_mcp_job_control_v1_profile.py"
@@ -66,8 +68,40 @@ def project_original_fields(value):
     return {key: item for key, item in value.items() if key not in FIELDS}
 
 
+_CAPSULE_ROLE_COMMIT = "5bf4a0d37461a2d773210c5f062296c7b4e4595c"
+_CAPSULE_ROLE_HELPER = "hia_current_native_capsule_role_profile.py"
+_CAPSULE_ROLE_HELPER_PIN = {'bytes': 15643, 'sha256': '2ebdc6d73740e60abbb2f30e5fb408395f8240d08e2ba538dd26053e2f4bf999'}
+
+
+def _capsule_role_module():
+    path = Path(__file__).with_name(_CAPSULE_ROLE_HELPER)
+    require(path.is_absolute() and path.resolve(strict=True) == path,
+            "capsule-role reader dependency has a path alias")
+    before = path.lstat()
+    require(stat.S_ISREG(before.st_mode) and before.st_nlink == 1
+            and not before.st_mode & 0o111,
+            "capsule-role reader dependency mode differs")
+    raw = path.read_bytes()
+    after = path.lstat()
+    fields = ("st_dev", "st_ino", "st_mode", "st_nlink", "st_uid", "st_gid",
+              "st_size", "st_mtime_ns", "st_ctime_ns")
+    require(all(getattr(before, key) == getattr(after, key) for key in fields)
+            and pin(raw) == _CAPSULE_ROLE_HELPER_PIN,
+            "capsule-role complete reader dependency differs")
+    spec = importlib.util.spec_from_file_location("hia_current_capsule_role_receipt", path)
+    module = importlib.util.module_from_spec(spec)
+    exec(compile(raw, str(path), "exec", dont_inherit=True), module.__dict__)
+    return module
+
+
 def source_relation(captured, *, commit=SOURCE_COMMIT):
     require(type(commit) is str and commit in PUBLISHED_SOURCE_TREES, "native receipt source commit is not an admitted generation")
+    if commit == _CAPSULE_ROLE_COMMIT:
+        capsule = _capsule_role_module()
+        previous, relation = capsule.reconstruct(captured)
+        retained = source_relation(previous, commit=capsule.PREDECESSOR_COMMIT)
+        return capsule.compose_proof(retained, relation,
+            {"path": _CAPSULE_ROLE_HELPER, **_CAPSULE_ROLE_HELPER_PIN})
     selected_tree = PUBLISHED_SOURCE_TREES[commit]
     require(set(captured) == set(ENDPOINTS), "native receipt source endpoint set differs")
     for name, raw in captured.items():
@@ -144,6 +178,8 @@ def admit_profile(module, *, public, source, commit, git_reader):
     source = Path(source)
     require(source.is_absolute() and source.resolve(strict=True) == source,
             "native receipt source root is not canonical")
+    capsule = _capsule_role_module() if commit == _CAPSULE_ROLE_COMMIT else None
+    endpoints = ENDPOINTS if capsule is None else capsule.ENDPOINTS
     environment = {"PATH": "/usr/bin:/bin", "LANG": "C", "LC_ALL": "C",
                    "GIT_NO_LAZY_FETCH": "1", "GIT_OPTIONAL_LOCKS": "0"}
     def capture():
@@ -152,7 +188,7 @@ def admit_profile(module, *, public, source, commit, git_reader):
             env=environment, timeout=30).decode().strip()
         require(tree == PUBLISHED_SOURCE_TREES[commit], "native receipt selected source tree differs")
         captured = {}
-        for name in ENDPOINTS:
+        for name in endpoints:
             raw = git_reader(public, source, commit, name)
             mode = (source / name).lstat().st_mode
             require(stat.S_ISREG(mode) and not (mode & 0o111),
@@ -162,6 +198,8 @@ def admit_profile(module, *, public, source, commit, git_reader):
     captured = capture()
     declared = source_relation(captured, commit=commit)
     def unchanged():
+        if capsule is not None:
+            _capsule_role_module()
         require(capture() == captured, "native receipt source changed after admission")
     adapter = NativeReceiptProfile(module, declared, unchanged)
     module.validate_worker_install_record = adapter.validate_worker_install_record

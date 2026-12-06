@@ -218,11 +218,11 @@ keep the combined result at HOLD. The parent report is passed by complete SHA256
 and read back after lifecycle verification. Exports contain the exact admitted
 controller, Worker and service image bytes; private SSH material is excluded.
 
-The current D11 workflow explicitly selects `--service-profile job-control-v1`.
+The current D12 workflow explicitly selects `--service-profile job-control-v1`.
 The ordinary native package publishes `hia-mcp-service-jobs-v1` separately from
 the retained fourteen-route `hia-mcp-service`. The versioned service admits the
 operator configuration with its original directory bounds. Before starting it,
-the reader binds the exact D11 commit/tree, normal native release author, all
+the reader binds an exact admitted D11 or D12 commit/tree, normal native release author, all
 74 source files, both complete product families, the catalog extension, and
 the installed v26 manifest with all nineteen role names. It requires the exact
 sixteen public descriptors and rereads every bound input at completion. The
@@ -246,23 +246,35 @@ and their combined owner, with all source and installation identities intact.
 It does not replace all 136 general Runtime routes, qualify the historical 1146
 protocol, activate production services, or establish a whole native Worker.
 
-The current mode-8 installation reader selects the complete native receipt
-domain only for the exact D10 `f021ba67f1bda1c433359304ae729b5e24da8fad`
-and D11 `53e240fdf392353b3a0a00956d130c9d9e47dbb2` commit/tree pairs.
-The current candidate selects D11 with its sole source parent F11
-`e1c9c8163ac11adaa1bc55f56b50a235bfeb5feb`; the original D10 reader domain
-remains available. The two admitted trees are explicit constants, and the
-five receipt-source files are identical in both committed trees. It binds five complete
-Git source files, the original receipt-history fixture, and the reversible
-whole-author change that adds the native protocol-03 success fields. It
-validates those three fields with exact types, then passes every original
-field to the unchanged historical profile validator. The complete original
-stdout, command ownership, package, installed ELF, source and capsule checks
-remain in force; neither the receipt file nor the historical source reader is
-rewritten. Other source commits retain the original refusal behavior.
-The adapter's source relationship is rechecked at the end of installation and
-successor admission. This read-only compatibility rule does not execute the
-native receipt qualification or grant an installed/public campaign result.
+The current mode-8 installation reader keeps the exact D10
+`f021ba67f1bda1c433359304ae729b5e24da8fad` and D11
+`53e240fdf392353b3a0a00956d130c9d9e47dbb2` receipt domains unchanged.
+The current candidate selects D12 `5bf4a0d37461a2d773210c5f062296c7b4e4595c`
+with its sole source parent F12 `303275a012c880dadc398280acb304a29f2828e5`.
+Its normal protocol-03 installation recipe publishes the complete capsule-role
+union in `worker-capsule-roles-v1`, including the selected root bootstrap under
+the logical name expected by the capsule. Both the embedded entry and all six
+capsule manifests name that directory. The ordinary store and retained
+protocol-01/02 products keep their original paths and bytes.
+
+D12 has a separate exact commit/tree and twenty-four complete Git source
+endpoints. A pinned data relation and the two complete original byte-inverse
+functions reconstruct all fourteen F11 source endpoints and replay the six
+changes before the unchanged D11 reader checks its five receipt inputs.
+The source-history test hooks are never imported or executed by this reader.
+The original receipt-history fixture and whole-author relation still bind the
+three native protocol-03 success fields. The adapter validates their exact
+types and passes every other field to the unchanged original validator, while
+returning the full native receipt. Unknown commits, mixed endpoint sets,
+changed source bytes, executable modes and changed reader code are refused.
+
+All complete source inputs and the pinned reader dependency are reread at the
+end of installation and successor admission. Original stdout ownership,
+package, installed ELF, source and capsule checks remain in force. Neither
+the physical sources nor receipt bytes are rewritten. This source relationship
+does not execute a historical suite, qualify the native role directory, or
+grant an installed/public campaign result. Those require the complete original
+consumers to pass on the newly selected D12 installation.
 
 ## Fresh Agent on the same installed candidate
 
