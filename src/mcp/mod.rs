@@ -72,6 +72,7 @@ pub mod runtime;
 pub mod server;
 pub mod weight;
 pub mod weight_artifact;
+pub mod weight_belief_l1_certificate;
 pub mod weight_bellman;
 pub mod weight_certificate;
 pub mod weight_config;
