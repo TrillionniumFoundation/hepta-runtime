@@ -1,0 +1,31 @@
+{
+  "edits": [
+    {
+      "after": "schema='hia.pool-postspawn.behavior.v2'",
+      "before": "schema='hia.pool-postspawn.behavior.v1'"
+    },
+    {
+      "after": "  guard.tree(a.source)\n  retained=guard.capture(a.source/'RETAINED_QUALIFIER_V1.py');assert pin(retained)['sha256']=='21a6d4cd8d26ea5a8805ee03390354f909d5f9b9481bcdc76f1626abe7d4f89f'\n  projection=json.loads(guard.capture(a.source/'QUALIFIER_PROJECTION.json'));actual=guard.capture(Path(__file__));assert pin(actual)==projection['executed']\n  restored=actual.decode()\n  for e in reversed(projection['edits']):\n   assert restored.count(e['after'])==1;restored=restored.replace(e['after'],e['before'])\n  assert restored.encode()==retained\n  cp=json.loads(guard.capture(a.source/'pool_postspawn_test_capability_projection.json'));old_c=guard.capture(a.source/'RETAINED_TEST_CAPABILITY_V1.c');new_c=guard.capture(a.source/'pool_postspawn_test_capability.c')\n  assert pin(old_c)==cp['old'] and pin(new_c)==cp['new'];restored_c=new_c.decode();assert restored_c.endswith(cp['append']);restored_c=restored_c.removesuffix(cp['append']);assert restored_c.count(cp['after'])==1 and restored_c.replace(cp['after'],cp['before']).encode()==old_c\n  helpers,hproof=bind_helpers(a.identity_gate,guard,s)",
+      "before": "  guard.tree(a.source);helpers,hproof=bind_helpers(a.identity_gate,guard,s)"
+    },
+    {
+      "after": "  control_path=a.source/'postspawn_boundary_controls.py';control_module=s.module('postspawn_private_boundary_controls',control_path,guard.capture(control_path))\n  boundary=control_module.run(globals(),native,commands)\n  for n,i in images.items():assert ctypes.string_at(i._address,i._size)==image_bytes[n]",
+      "before": "  for n,i in images.items():assert ctypes.string_at(i._address,i._size)==image_bytes[n]"
+    },
+    {
+      "after": "   boundary_controls=boundary,qualifier_projection=projection,normal_build_report=bpin,original_report=opin,helpers=hproof,loader=loader,compiler_import_closure=closure,loaded_files=loaded,",
+      "before": "   normal_build_report=bpin,original_report=opin,helpers=hproof,loader=loader,compiler_import_closure=closure,loaded_files=loaded,"
+    }
+  ],
+  "executed": {
+    "bytes": 21021,
+    "sha256": "e3ea507da41946229a99bb594934fa311026da822aae91dbb4daa1101cf3d7db"
+  },
+  "old": {
+    "bytes": 19733,
+    "sha256": "21a6d4cd8d26ea5a8805ee03390354f909d5f9b9481bcdc76f1626abe7d4f89f"
+  },
+  "original_30_cases_and_four_production_cases_unchanged": true,
+  "schema": "hia.postspawn.qualifier-v2-whole-inverse",
+  "whole_inverse_exact": true
+}

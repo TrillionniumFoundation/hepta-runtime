@@ -1,0 +1,74 @@
+{
+  "complete_inverse_equal": true,
+  "edits": [
+    {
+      "new": "'identity-authored','postspawn-source','postspawn-authored','output')",
+      "old": "'identity-authored','output')"
+    },
+    {
+      "new": "guard.tree(a.source)\n        guard.tree(a.postspawn_source)\n        assert guard.capture(Path(POSTSPAWN_ORIGINAL_BUILDER))==POSTSPAWN_ORIGINAL_BYTES\n        proof_path=a.output/'builder-projection.json';support.write(proof_path,POSTSPAWN_PROJECTION);guard.capture(proof_path)",
+      "old": "guard.tree(a.source)"
+    },
+    {
+      "new": "        pa=support.module('pool_postspawn_author',a.postspawn_source/'author_pool_postspawn.py',guard.capture(a.postspawn_source/'author_pool_postspawn.py'))\n        postspawn_authored=a.output/'postspawn-authored';postspawn_authored.mkdir()\n        derived=pa.derive(a.runtime,a.hepta,a.rust_library,a.cargo_registry)\n        assert derived==pa.derive(a.runtime,a.hepta,a.rust_library,a.cargo_registry)\n        assert {p.name for p in a.postspawn_authored.iterdir()}=={pa.PREFIX+s for s in ('.hepta','_composition.json','.pseudo')}\n        for suffix,raw in zip(('.hepta','_composition.json','.pseudo'),derived,strict=True):\n            path=postspawn_authored/(pa.PREFIX+suffix);path.write_bytes(raw)\n            assert guard.capture(path)==guard.capture(a.postspawn_authored/path.name)\n        sources=dict(methods=authored/(author.PREFIX+'.hepta'),identity=identity_source,metadata=a.runtime/'authoring/public_process_v1/staged/public_process_statx_metadata_v1.hepta',error_text=a.runtime/'native/public_process_original_errno_v1.hepta')\n        sources['postspawn']=postspawn_authored/(pa.PREFIX+'.hepta')",
+      "old": "        sources=dict(methods=authored/(author.PREFIX+'.hepta'),identity=identity_source,metadata=a.runtime/'authoring/public_process_v1/staged/public_process_statx_metadata_v1.hepta',error_text=a.runtime/'native/public_process_original_errno_v1.hepta')"
+    },
+    {
+      "new": "        ap=a.postspawn_source/'pool_postspawn_owned_access_projection.py'\n        projection=support.module('pool_postspawn_owned_access',ap,guard.capture(ap))\n        retained_c=a.source/'pool_owned_child_native_bridge.c'\n        derived_c,access_proof=projection.derive(guard.capture(retained_c))\n        c=a.output/'pool_owned_child_postspawn_access.c';c.write_bytes(derived_c);guard.capture(c)\n        access_path=a.output/'owned-access-projection.json';support.write(access_path,access_proof);guard.capture(access_path)\n        postspawn_c=a.postspawn_source/'pool_postspawn_native_bridge.c'",
+      "old": "        c=a.source/'pool_owned_child_native_bridge.c'"
+    },
+    {
+      "new": "(('methods',c),('identity',identity_c),('postspawn',postspawn_c))",
+      "old": "(('methods',c),('identity',identity_c))"
+    },
+    {
+      "new": "[tools['cc'],'-I'+str(a.source),'-I'+str(a.identity_source),'-I'+str(a.postspawn_source),'-M'",
+      "old": "[tools['cc'],'-I'+str(a.source),'-I'+str(a.identity_source),'-M'"
+    },
+    {
+      "new": "flags=['-I'+str(a.source),'-I'+str(a.identity_source),'-I'+str(a.postspawn_source)",
+      "old": "flags=['-I'+str(a.source),'-I'+str(a.identity_source)"
+    },
+    {
+      "new": "        postspawn_assemblies=[a.output/('postspawn-'+s+'.S') for s in ('production','replay')]\n        for i,path in enumerate(postspawn_assemblies):\n            commands.run('compile-postspawn-'+str(i),[tools['cc'],*flags,'-S',postspawn_c,'-o',path],timeout=60);guard.capture(path)\n        assert guard.capture(postspawn_assemblies[0])==guard.capture(postspawn_assemblies[1])\n        objects=[]",
+      "old": "        objects=[]"
+    },
+    {
+      "new": "asm_inputs=[assemblies[0],identity_assemblies[0],postspawn_assemblies[0],*retained_assembly]",
+      "old": "asm_inputs=[assemblies[0],identity_assemblies[0],*retained_assembly]"
+    },
+    {
+      "new": "elf=a.output/'postspawn-production.elf'",
+      "old": "elf=a.output/'owned-child-production.elf'"
+    },
+    {
+      "new": "'-e','runtime_pool_postspawn_new_native'",
+      "old": "'-e','runtime_pool_owned_child_new_native'"
+    },
+    {
+      "new": "text=a.output/'postspawn-production.text'",
+      "old": "text=a.output/'owned-child-production.text'"
+    },
+    {
+      "new": "library=a.output/('postspawn-'+mode+'-test.so')",
+      "old": "library=a.output/('owned-child-'+mode+'-test.so')"
+    },
+    {
+      "new": "library,c,identity_c,postspawn_c,*retained_assembly,exports]",
+      "old": "library,c,identity_c,*retained_assembly,exports]"
+    },
+    {
+      "new": "schema='hia.pool-postspawn.native-build.v1'",
+      "old": "schema='hia.pool-owned-child.native-build.v1'"
+    },
+    {
+      "new": "            source=str(a.source),identity_source=str(a.identity_source),postspawn_source=str(a.postspawn_source),postspawn_authored=str(postspawn_authored),postspawn_assembly=dict(path=str(postspawn_assemblies[0]),**support.pin(guard.capture(postspawn_assemblies[0]))),postspawn_behavior_qualified=False,production_scheduler_qualified=False,owned_access=access_proof,author_regenerated_twice=True,",
+      "old": "            source=str(a.source),identity_source=str(a.identity_source),author_regenerated_twice=True,"
+    }
+  ],
+  "old": {
+    "bytes": 13933,
+    "sha256": "4a9b408aa82045dadb98456f28d1d7d38d10c2f3b1226d706f47b4aeb7613871"
+  },
+  "schema": "hia.pool-postspawn.complete-native-builder-projection.v1"
+}
