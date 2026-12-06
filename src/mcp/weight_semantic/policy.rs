@@ -345,7 +345,8 @@ fn nodes_impl(
 	}
 	if let Some(control) = &capture {
 		ensure!(
-			(1..=512).contains(&control.expected_states) && states.len() == control.expected_states,
+			(1..=1024).contains(&control.expected_states)
+				&& states.len() == control.expected_states,
 			"native capture state count differs before any network encoding"
 		);
 	}

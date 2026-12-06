@@ -66,7 +66,7 @@ pub struct Params {
 	pub source: SourceInput,
 	pub environment_reference: super::weight_policy::ReferenceInput,
 	pub world: super::weight_policy::PublicSchedule,
-	/// One fully enumerated native graph, 1..512 states and tick at most six.
+	/// One fully enumerated native graph, 1..1024 states and tick at most six.
 	pub expected_state_count: usize,
 	pub program: ProgramInput,
 	/// At most sixteen sandbox episodes; no external trading action is performed.
@@ -122,7 +122,7 @@ fn validate(params: &Params) -> Result<()> {
 		"global profile or compiled implementation identity differs"
 	);
 	ensure!(
-		(1..=512).contains(&params.expected_state_count),
+		(1..=1024).contains(&params.expected_state_count),
 		"global state-count domain"
 	);
 	ensure!(
@@ -183,7 +183,7 @@ fn validate_construct(params: &ConstructParams) -> Result<()> {
 		"global construction profile or compiled identity differs"
 	);
 	ensure!(
-		(1..=512).contains(&params.expected_state_count),
+		(1..=1024).contains(&params.expected_state_count),
 		"global construction state-count domain"
 	);
 	ensure!(
@@ -357,5 +357,60 @@ mod tests {
 		assert!(validate_sessions(&[session.clone()], 1).is_ok());
 		session.occurrences = vec![9];
 		assert!(validate_sessions(&[session], 1).is_err());
+	}
+	#[test]
+	fn state_count_range_gate_has_exact_1024_boundary() {
+		// A deliberately wrong public digest identifies the next preflight guard.
+		// These twelve validations never open a model, enumerate a graph or encode.
+		for count in [0usize, 1, 512, 513, 1024, 1025] {
+			let common = serde_json::json!({
+				"profile": CONSTRUCT_PROFILE,
+				"expected_implementation_sha256": implementation_sha256(),
+				"source": {"path": "/anonymous/model.safetensors", "expected_sha256": "2".repeat(64),
+					"checkpoint_json": "{}", "expected_checkpoint_sha256": "3".repeat(64)},
+				"environment_reference": {"packet_json": "{}", "expected_packet_sha256": "4".repeat(64)},
+				"world": {"public_json": "{}", "expected_public_sha256": "0".repeat(64)},
+				"expected_state_count": count,
+				"dry_sessions": []
+			});
+			let mut construction = common.clone();
+			construction["construction"] = serde_json::json!({
+				"historical_graph_sha256": "6".repeat(64),
+				"historical_proof_sha256": "7".repeat(64)
+			});
+			let typed: ConstructParams = serde_json::from_value(construction).unwrap();
+			let error = validate_construct(&typed).unwrap_err().to_string();
+			assert_eq!(
+				error,
+				if (1..=1024).contains(&count) {
+					"global construction complete public identity differs"
+				} else {
+					"global construction state-count domain"
+				},
+				"construction count {count}"
+			);
+			let mut imported = common;
+			imported["profile"] = serde_json::json!(PROFILE);
+			let member = serde_json::json!({
+				"path": "/anonymous/member.json", "expected_bytes": 1,
+				"expected_sha256": "8".repeat(64)
+			});
+			imported["program"] = serde_json::json!({
+				"certificate": member.clone(), "network": member.clone(), "table": member,
+				"expected_source_binding_sha256": "9".repeat(64),
+				"historical_graph_sha256": "6".repeat(64)
+			});
+			let typed: Params = serde_json::from_value(imported).unwrap();
+			let error = validate(&typed).unwrap_err().to_string();
+			assert_eq!(
+				error,
+				if (1..=1024).contains(&count) {
+					"global complete public schedule identity differs"
+				} else {
+					"global state-count domain"
+				},
+				"supplied count {count}"
+			);
+		}
 	}
 }

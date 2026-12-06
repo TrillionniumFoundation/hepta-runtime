@@ -75,7 +75,7 @@ pub(in super::super) async fn execute<G: Send + Sync + 'static>(
 	retained: (Arc<tokio::sync::OwnedSemaphorePermit>, Arc<G>),
 ) -> Result<Value> {
 	let started = Instant::now();
-	let proof_end = started + Duration::from_secs(30);
+	let proof_end = started + Duration::from_secs(90);
 	let owner_end = started + Duration::from_secs(360);
 	super::super::validate_construct(&params)?;
 	ensure!(

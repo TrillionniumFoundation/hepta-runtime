@@ -36,7 +36,7 @@ pub(super) use session::Session;
 pub const PROFILE: &str = "hepta.joint-renewal.fixed-reference.global-gain-q32.v1";
 const SCALE: u64 = 1_u64 << 32;
 const CAP: u64 = 2 * SCALE;
-const MAX_STATES: usize = 512;
+const MAX_STATES: usize = 1024;
 const MAX_DOCUMENT: usize = 8 * 1024 * 1024;
 
 pub(super) struct Budget {
