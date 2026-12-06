@@ -1,0 +1,488 @@
+# Fixed Core::command -> std Command::spawn control owner.
+# Mechanical actions cannot choose arguments, environment, stdio or cleanup.
+def entry(s:readbuf,o:mutbuf,w:mutbuf) -> u32:
+    if length(s)<64 or load(s,0)!=REQUEST or load(s,8)<1 or load(s,8)>2 or load(s,16)==0:
+        return INVALID
+    if load(s,24)>length(s)-64 or load(s,32)!=length(s)-64-load(s,24) or load(s,40)==0 or load(s,40)>2147483647 or load(s,48)!=0 or load(s,56)!=0:
+        return INVALID
+    if length(o)<128:
+        return SHORT
+    if length(s)>INPUT_LIMIT:
+        return RESOURCE
+    need=8192+length(s)*5
+    if length(w)<need:
+        return growth(o,need)
+    if get(w,0)==0:
+        if zero(w,0,256)==0:
+            return INVALID
+        put(w,0,STATE)
+        put(w,24,load(s,8))
+        put(w,168,length(s))
+        copy_range(w,s,SAVED,0,length(s))
+        result=materialize(s,w)
+        if result==INVALID:
+            return INVALID
+        if result==1:
+            put(w,32,1)
+            put(w,8,P_TERMINAL)
+            return deliver(o,w)
+        return stdio(w,0)
+    if get(w,0)!=STATE or get(w,168)!=length(s) or same(w,SAVED,s,0,length(s))==0:
+        return INVALID
+    phase=get(w,8)
+    if phase==P_TERMINAL:
+        return deliver(o,w)
+    if acknowledge(w)==0:
+        return INVALID
+    value=get(w,ACTION+80)
+    n=get(w,ACTION+88)
+    if phase==P_STDIO:
+        index=get(w,96)
+        if index>2:
+            return INVALID
+        if value==NEG_EINTR and get(w,SHADOW+16)==1:
+            if n!=0:
+                return INVALID
+            return stdio(w,index)
+        if raw_error(value)!=0:
+            if n!=0:
+                return INVALID
+            put(w,32,2)
+            put(w,40,0-value)
+            if index==0:
+                put(w,8,P_TERMINAL)
+                return deliver(o,w)
+            return cleanup(o,w,choose(index==1,10,11),0)
+        kind=get(w,SHADOW+16)
+        if kind==1:
+            if value>2147483647 or n!=0:
+                return INVALID
+            put(w,LEDGER+index*16+8,value+1)
+        else:
+            if kind!=2 or value!=0 or n!=16 or token(get(w,REPLY))==0 or token(get(w,REPLY+8))==0 or get(w,REPLY)==get(w,REPLY+8):
+                return INVALID
+            put(w,LEDGER+index*16,get(w,REPLY))
+            put(w,LEDGER+index*16+8,get(w,REPLY+8))
+        if index<2:
+            return stdio(w,index+1)
+        return effect(w,P_SOCKET,3,0,0)
+    if phase==P_SOCKET:
+        if raw_error(value)!=0:
+            if n!=0:
+                return INVALID
+            return io_fail(o,w,0-value,12)
+        if value!=0 or n!=16 or token(get(w,REPLY))==0 or token(get(w,REPLY+8))==0 or get(w,REPLY)==get(w,REPLY+8):
+            return INVALID
+        put(w,LEDGER+48,get(w,REPLY))
+        put(w,LEDGER+56,get(w,REPLY+8))
+        return effect(w,P_FORK,4,0,0)
+    if phase==P_FORK:
+        if n!=0:
+            return INVALID
+        if raw_error(value)!=0:
+            return io_fail(o,w,0-value,12)
+        if value>2147483647:
+            return INVALID
+        if value==0:
+            put(w,152,1)
+            return close_one(w,P_CHILD_CLOSE,6)
+        put(w,48,value)
+        return close_one(w,P_PARENT_CLOSE,7)
+    if phase==P_PARENT_CLOSE or phase==P_CHILD_CLOSE:
+        if n!=0 or valid_zero(value)==0:
+            return INVALID
+        if phase==P_PARENT_CLOSE:
+            return effect(w,P_RECV,11,6,0)
+        put(w,96,0)
+        return effect(w,P_DUP,6,1,0)
+    if phase==P_DUP:
+        index=get(w,96)
+        if index>2 or n!=0:
+            return INVALID
+        if value==NEG_EINTR:
+            return effect(w,P_DUP,6,index*2+1,index)
+        if raw_error(value)!=0:
+            return child_error(o,w,0-value)
+        if value!=index:
+            return INVALID
+        if index<2:
+            put(w,96,index+1)
+            return effect(w,P_DUP,6,index*2+3,index+1)
+        return effect(w,P_SIGPIPE,7,0,0)
+    if phase==P_SIGPIPE:
+        if n!=0:
+            return INVALID
+        if raw_error(value)!=0:
+            return child_error(o,w,0-value)
+        if value!=0:
+            return INVALID
+        return effect(w,P_PRCTL,8,0,0)
+    if phase==P_PRCTL:
+        if n!=0 or valid_zero(value)==0:
+            return INVALID
+        if value!=0:
+            return effect(w,P_EXIT,14,127,0)
+        return effect(w,P_PPID,9,0,0)
+    if phase==P_PPID:
+        if n!=0 or value>2147483647:
+            return INVALID
+        if value!=get(w,SAVED+40):
+            return effect(w,P_EXIT,14,127,0)
+        return effect(w,P_EXEC,10,0,0)
+    if phase==P_EXEC:
+        if n!=0 or raw_error(value)==0:
+            return INVALID
+        if value==NEG_ENOEXEC and get(w,SHADOW+24)==0:
+            return effect(w,P_EXEC,10,1,0)
+        return child_error(o,w,0-value)
+    if phase==P_WRITE:
+        if n!=0:
+            return INVALID
+        if raw_error(value)!=0:
+            literal_fatal(w,768)
+            return effect(w,P_FATAL,16,768,78)
+        if value>8:
+            return INVALID
+        return effect(w,P_EXIT,14,1,0)
+    if phase==P_FATAL:
+        at=get(w,SHADOW+24)
+        left=get(w,SHADOW+32)
+        if n!=0 or at<768 or at>=846 or left!=846-at:
+            return INVALID
+        if value==NEG_EINTR:
+            return effect(w,P_FATAL,16,at,left)
+        if raw_error(value)!=0 or value==0:
+            return effect(w,P_ABORT,15,0,0)
+        if value>left:
+            return INVALID
+        if value==left:
+            return effect(w,P_ABORT,15,0,0)
+        return effect(w,P_FATAL,16,at+value,left-value)
+    if phase==P_RECV:
+        if value==NEG_EINTR:
+            if n!=0:
+                return INVALID
+            return effect(w,P_RECV,11,6,0)
+        if raw_error(value)!=0:
+            if n!=0:
+                return INVALID
+            put(w,32,3)
+            put(w,40,0-value)
+            put(w,176,3)
+            return effect(w,P_WAIT,12,get(w,48),0)
+        if value>8 or n!=value:
+            return INVALID
+        if value==0:
+            put(w,32,0)
+            return cleanup(o,w,13,0)
+        if value==8:
+            word=get(w,REPLY)
+            if (word>>32)!=NOEX:
+                put(w,32,3)
+                put(w,176,1)
+                return cleanup(o,w,14,0)
+            error=((word&255)<<24)|(((word>>8)&255)<<16)|(((word>>16)&255)<<8)|((word>>24)&255)
+            if error==0 or error>4095:
+                return INVALID
+            put(w,32,2)
+            put(w,40,error)
+            return effect(w,P_WAIT,12,get(w,48),0)
+        put(w,32,3)
+        put(w,176,2)
+        return effect(w,P_WAIT,12,get(w,48),0)
+    if phase==P_WAIT:
+        if value==NEG_EINTR:
+            if n!=0:
+                return INVALID
+            return effect(w,P_WAIT,12,get(w,48),0)
+        if raw_error(value)!=0:
+            if n!=0:
+                return INVALID
+            put(w,32,3)
+            put(w,40,0-value)
+            put(w,176,4)
+            return cleanup(o,w,14,0)
+        if value!=get(w,48) or n!=8 or signed32(get(w,REPLY))==0:
+            return INVALID
+        put(w,56,1)
+        return cleanup(o,w,14,0)
+    if phase==P_CLEAN:
+        if n!=0 or valid_zero(value)==0:
+            return INVALID
+        return clean_next(o,w)
+    return INVALID
+
+def get(w:mutbuf,at:u64) -> u64:
+    return load(w,at)
+
+def byte(s:readbuf,at:u64) -> u64:
+    start=choose(at<=length(s)-8,at,length(s)-8)
+    return (load(s,start)>>((at-start)*8))&255
+
+def zero(s:readbuf,at:u64,n:u64) -> u64:
+    i=0
+    while i<n:
+        if load(s,at+i)!=0:
+            return 0
+        i=i+8
+    return 1
+
+def same(a:readbuf,at:u64,b:readbuf,bt:u64,n:u64) -> u64:
+    i=0
+    while i<n:
+        if byte(a,at+i)!=byte(b,bt+i):
+            return 0
+        i=i+1
+    return 1
+
+def raw_error(value:u64) -> u64:
+    return choose(value>=18446744073709547521,1,0)
+
+def valid_zero(value:u64) -> u64:
+    return choose(value==0 or raw_error(value)!=0,1,0)
+
+def token(value:u64) -> u64:
+    return choose(value>0 and value<=2147483648,1,0)
+
+def signed32(value:u64) -> u64:
+    return choose(value<=2147483647 or value>=18446744071562067968,1,0)
+
+def utf8(s:readbuf,at:u64,n:u64) -> u64:
+    i=0
+    while i<n:
+        b=byte(s,at+i)
+        if b<128:
+            i=i+1
+        else:
+            need=0
+            low=128
+            high=191
+            if b>=194 and b<=223:
+                need=2
+            if b>=224 and b<=239:
+                need=3
+                if b==224:
+                    low=160
+                if b==237:
+                    high=159
+            if b>=240 and b<=244:
+                need=4
+                if b==240:
+                    low=144
+                if b==244:
+                    high=143
+            if need==0 or need>n-i:
+                return 0
+            second=byte(s,at+i+1)
+            if second<low or second>high:
+                return 0
+            j=2
+            while j<need:
+                c=byte(s,at+i+j)
+                if c<128 or c>191:
+                    return 0
+                j=j+1
+            i=i+need
+    return 1
+
+def materialize(s:readbuf,w:mutbuf) -> u64:
+    argc=load(s,16)
+    arg_end=64+load(s,24)
+    if argc>((arg_end-64)>>3):
+        return INVALID
+    pos=64
+    nul=0
+    i=0
+    while i<argc:
+        if pos>arg_end or arg_end-pos<8:
+            return INVALID
+        n=load(s,pos)
+        pos=pos+8
+        if n>arg_end-pos or utf8(s,pos,n)==0:
+            return INVALID
+        j=0
+        while j<n:
+            if i!=0 and byte(s,pos+j)==0:
+                nul=1
+            j=j+1
+        pos=pos+n
+        i=i+1
+    if pos!=arg_end:
+        return INVALID
+    i=0
+    while i<load(s,32):
+        if byte(s,arg_end+i)==0:
+            nul=1
+        i=i+1
+    if nul!=0:
+        return 1
+    argv=(SAVED+length(s)+7)&18446744073709551608
+    shell=argv+(argc+1)*8
+    env=shell+(argc+2)*8
+    data=env+40
+    put(w,64,argv)
+    put(w,72,argc)
+    put(w,80,env)
+    put(w,88,shell)
+    put(w,argv,data)
+    put(w,shell,data+13)
+    put(w,shell+8,data)
+    literal_program(w,data)
+    literal_shell(w,data+13)
+    data=data+21
+    pos=64
+    i=0
+    while i<argc:
+        n=load(s,pos)
+        pos=pos+8
+        if i!=0:
+            put(w,argv+i*8,data)
+            put(w,shell+(i+1)*8,data)
+            copy_range(w,s,data,pos,n)
+            store(w,data+n,0)
+            data=data+n+1
+        pos=pos+n
+        i=i+1
+    put(w,argv+argc*8,0)
+    put(w,shell+(argc+1)*8,0)
+    put(w,env,data)
+    data=data+literal_lang(w,data)
+    put(w,env+8,data)
+    data=data+literal_path(w,data)
+    put(w,env+16,data)
+    data=data+literal_shell_env(w,data)
+    put(w,env+24,data)
+    data=data+literal_agent(w,data)
+    copy_range(w,s,data,arg_end,load(s,32))
+    store(w,data+load(s,32),0)
+    put(w,env+32,0)
+    put(w,184,data+load(s,32)+1)
+    return 0
+
+def stdio(w:mutbuf,index:u64) -> u32:
+    put(w,96,index)
+    if get(w,24)==2 and index<2:
+        return effect(w,P_STDIO,1,index*2+1,index)
+    return effect(w,P_STDIO,2,index*2,choose(index==0,1,0))
+
+def close_one(w:mutbuf,phase:u64,slot:u64) -> u32:
+    if slot>7 or token(get(w,LEDGER+slot*8))==0:
+        return INVALID
+    value=get(w,LEDGER+slot*8)
+    put(w,LEDGER+slot*8,0)
+    return effect(w,phase,5,slot,value)
+
+def io_fail(o:mutbuf,w:mutbuf,error:u64,mode:u64) -> u32:
+    if error==0 or error>4095:
+        return INVALID
+    put(w,32,2)
+    put(w,40,error)
+    return cleanup(o,w,mode,0)
+
+def child_error(o:mutbuf,w:mutbuf,error:u64) -> u32:
+    if error==0 or error>4095 or get(w,152)!=1:
+        return INVALID
+    put(w,40,error)
+    return cleanup(o,w,15,1)
+
+def cleanup(o:mutbuf,w:mutbuf,mode:u64,next:u64) -> u32:
+    put(w,104,mode)
+    put(w,112,0)
+    put(w,160,next)
+    return clean_next(o,w)
+
+def cleanup_slot(mode:u64,index:u64) -> u64:
+    if mode==10:
+        if index<2:
+            return index
+    if mode==11:
+        if index<2:
+            return index+2
+        if index<4:
+            return index-2
+    if mode==12:
+        if index==0:
+            return 7
+        if index==1:
+            return 6
+        if index>=2 and index<5:
+            return (index-2)*2+1
+        if index>=5 and index<8:
+            return (index-5)*2
+    if mode==13 or mode==14:
+        if index==0:
+            return 6
+        if index>=1 and index<4:
+            return (index-1)*2+1
+        if mode==14 and index>=4 and index<7:
+            return (index-4)*2
+    if mode==15 and index<3:
+        return index*2+1
+    return 8
+
+def clean_next(o:mutbuf,w:mutbuf) -> u32:
+    mode=get(w,104)
+    index=get(w,112)
+    if mode<10 or mode>15 or index>8:
+        return INVALID
+    while index<8:
+        slot=cleanup_slot(mode,index)
+        index=index+1
+        put(w,112,index)
+        if slot<8 and get(w,LEDGER+slot*8)!=0:
+            return close_one(w,P_CLEAN,slot)
+    if get(w,160)==1:
+        return effect(w,P_WRITE,13,7,get(w,40))
+    if get(w,160)!=0 or get(w,152)!=0:
+        return INVALID
+    put(w,8,P_TERMINAL)
+    return deliver(o,w)
+
+def deliver(o:mutbuf,w:mutbuf) -> u32:
+    if length(o)<128:
+        return SHORT
+    fill_range(o,0,128,0)
+    put(o,0,RESPONSE)
+    put(o,8,get(w,32))
+    put(o,16,get(w,40))
+    if get(w,32)==0:
+        put(o,24,get(w,48))
+        put(o,32,get(w,LEDGER))
+        put(o,40,get(w,LEDGER+16))
+        put(o,48,get(w,LEDGER+32))
+    put(o,72,get(w,16))
+    put(o,80,get(w,176))
+    put(o,88,get(w,56))
+    return 128
+
+def growth(o:mutbuf,n:u64) -> u32:
+    put(o,0,GROW_MAGIC)
+    put(o,8,1)
+    put(o,16,n)
+    put(o,24,0)
+    return GROW
+
+def effect(w:mutbuf,phase:u64,kind:u64,a:u64,b:u64) -> u32:
+    sequence=get(w,16)
+    if sequence==MAXIMUM:
+        return INVALID
+    put(w,16,sequence+1)
+    put(w,8,phase)
+    fill_range(w,ACTION,128,0)
+    put(w,ACTION,EFFECT)
+    put(w,ACTION+8,sequence+1)
+    put(w,ACTION+16,kind)
+    put(w,ACTION+24,a)
+    put(w,ACTION+32,b)
+    copy_range(w,w,SHADOW,ACTION,128)
+    return CALL
+
+def acknowledge(w:mutbuf) -> u64:
+    if get(w,ACTION)!=ACK or get(w,ACTION+8)!=get(w,16):
+        return 0
+    i=8
+    while i<128:
+        if i!=80 and i!=88 and get(w,ACTION+i)!=get(w,SHADOW+i):
+            return 0
+        i=i+8
+    return 1
