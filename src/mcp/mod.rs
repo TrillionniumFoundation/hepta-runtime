@@ -78,6 +78,7 @@ pub mod weight_config;
 pub mod weight_forward;
 pub mod weight_guard;
 pub mod weight_guard_journal;
+pub mod weight_lora_project;
 pub mod weight_native;
 pub mod weight_norm;
 pub mod weight_ridge;
