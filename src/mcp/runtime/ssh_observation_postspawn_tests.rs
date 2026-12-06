@@ -501,6 +501,208 @@ fn missing_executable() -> anyhow::Error {
 	executable_metadata_error(std::io::Error::from_raw_os_error(libc::ENOENT))
 }
 
+async fn empty_argv_exit_case(killed: bool) {
+	let (owned, exact, activity) = fixture().await;
+	let anchor = empty(&exact);
+	let cancel = CancellationToken::new();
+	let stop = CancellationToken::new();
+	let observed = Arc::new(tokio::sync::Notify::new());
+	let finish = owned.clone();
+	let release = observed.clone();
+	let exit = tokio::spawn(async move {
+		release.notified().await;
+		let mut child = finish.child.lock().await;
+		if killed {
+			child.start_kill().unwrap();
+		} else {
+			drop(child.stdin.take());
+		}
+	});
+	let samples = Cell::new(0);
+	let result = waiting(
+		&owned,
+		&anchor,
+		&exact,
+		Instant::now() + Duration::from_secs(5),
+		&cancel,
+		&stop,
+	)
+	.run_with(|pid| {
+		assert_eq!(pid, owned.pid);
+		assert!(owned.child.try_lock().is_err());
+		samples.set(samples.get() + 1);
+		observed.notify_one();
+		Err(missing_executable())
+	})
+	.await;
+	exit.await.unwrap();
+	let status = timeout_at(Instant::now() + Duration::from_secs(5), owned.wait())
+		.await
+		.unwrap()
+		.unwrap();
+	assert!(owned.identity.get().is_none());
+	assert!(!owned.approved.load(Ordering::Acquire));
+	assert_eq!(activity.active(), 1);
+	dispose(owned, activity).await;
+	assert_eq!(
+		samples.get(),
+		1,
+		"terminal observation must not retry /proc"
+	);
+	assert_eq!(status.success(), !killed);
+	let ready = result.expect("the original child must finish after its executable disappears");
+	assert!(ready.terminal);
+	assert!(
+		ready.identity.is_none(),
+		"a terminal receipt grants no live identity"
+	);
+}
+
+#[tokio::test(flavor = "current_thread")]
+async fn empty_argv_executable_enoent_observes_original_successful_terminal() {
+	empty_argv_exit_case(false).await;
+}
+
+#[tokio::test(flavor = "current_thread")]
+async fn empty_argv_executable_enoent_observes_original_failed_terminal() {
+	empty_argv_exit_case(true).await;
+}
+
+#[tokio::test(flavor = "current_thread")]
+async fn empty_argv_executable_enoent_accepts_only_actual_owned_proc_exit() {
+	let (owned, exact, activity) = fixture().await;
+	let anchor = empty(&exact);
+	let cancel = CancellationToken::new();
+	let stop = CancellationToken::new();
+	let samples = Cell::new(0);
+	let result = waiting(
+		&owned,
+		&anchor,
+		&exact,
+		Instant::now() + Duration::from_secs(5),
+		&cancel,
+		&stop,
+	)
+	.run_with(|pid| {
+		assert_eq!(pid, owned.pid);
+		assert!(owned.child.try_lock().is_err());
+		samples.set(samples.get() + 1);
+		assert_eq!(
+			unsafe {
+				libc::syscall(
+					libc::SYS_pidfd_send_signal,
+					owned.pidfd.as_ref().unwrap().as_raw_fd(),
+					libc::SIGKILL,
+					std::ptr::null::<libc::siginfo_t>(),
+					0,
+				)
+			},
+			0
+		);
+		// The kernel removes exe after the first try_wait saw a live child.
+		// WNOWAIT keeps this exact unreaped Child's numeric PID unavailable.
+		await_exited_without_reaping(&owned);
+		let actual = process_identity(pid);
+		assert!(actual
+			.as_ref()
+			.is_err_and(|error| error.is::<MissingExecutable>()));
+		actual
+	})
+	.await;
+	let terminal = owned.terminal().await.unwrap();
+	assert!(owned.identity.get().is_none());
+	assert!(!owned.approved.load(Ordering::Acquire));
+	assert_eq!(activity.active(), 1);
+	dispose(owned, activity).await;
+	let ready = result.expect("the actual proc exit window must use original-child reaping");
+	assert!(ready.terminal && terminal);
+	assert!(ready.identity.is_none());
+	assert_eq!(samples.get(), 1);
+}
+
+#[tokio::test(flavor = "current_thread")]
+async fn empty_argv_executable_enoent_never_approves_a_live_child_at_deadline() {
+	let (owned, exact, activity) = fixture().await;
+	let anchor = empty(&exact);
+	let cancel = CancellationToken::new();
+	let stop = CancellationToken::new();
+	let deadline = Instant::now() + Duration::from_millis(35);
+	let samples = Cell::new(0);
+	let result = waiting(&owned, &anchor, &exact, deadline, &cancel, &stop)
+		.run_with(|_| {
+			samples.set(samples.get() + 1);
+			Err(missing_executable())
+		})
+		.await;
+	let observed_at = Instant::now();
+	let live = !owned.terminal().await.unwrap();
+	assert_eq!(activity.active(), 1);
+	assert!(owned.identity.get().is_none());
+	assert!(!owned.approved.load(Ordering::Acquire));
+	dispose(owned, activity).await;
+	assert!(result.is_err());
+	assert!(
+		live,
+		"missing executable metadata is not a terminal receipt"
+	);
+	assert_eq!(samples.get(), 1);
+	assert!(observed_at >= deadline);
+	assert!(observed_at < deadline + Duration::from_secs(1));
+}
+
+#[tokio::test(flavor = "current_thread")]
+async fn empty_argv_executable_enoent_obeys_original_cancellation_and_pool_stop() {
+	for pool_stop in [false, true] {
+		let (owned, exact, activity) = fixture().await;
+		let anchor = empty(&exact);
+		let cancel = CancellationToken::new();
+		let stop = CancellationToken::new();
+		let trigger = if pool_stop {
+			stop.clone()
+		} else {
+			cancel.clone()
+		};
+		let observed = Arc::new(tokio::sync::Notify::new());
+		let release = observed.clone();
+		let cancel_task = tokio::spawn(async move {
+			release.notified().await;
+			trigger.cancel();
+		});
+		let samples = Cell::new(0);
+		let started = Instant::now();
+		let result = waiting(
+			&owned,
+			&anchor,
+			&exact,
+			started + Duration::from_secs(5),
+			&cancel,
+			&stop,
+		)
+		.run_with(|_| {
+			samples.set(samples.get() + 1);
+			observed.notify_one();
+			Err(missing_executable())
+		})
+		.await;
+		let cancelled_at_return = cancel.is_cancelled() || stop.is_cancelled();
+		let elapsed = started.elapsed();
+		cancel_task.await.unwrap();
+		let live = !owned.terminal().await.unwrap();
+		assert_eq!(activity.active(), 1);
+		assert!(owned.identity.get().is_none());
+		assert!(!owned.approved.load(Ordering::Acquire));
+		dispose(owned, activity).await;
+		assert!(result.is_err());
+		assert!(
+			cancelled_at_return,
+			"the original terminal wait must observe its cancellation"
+		);
+		assert!(live);
+		assert_eq!(samples.get(), 1);
+		assert!(elapsed < Duration::from_secs(1));
+	}
+}
+
 fn report_initial_case(
 	name: &str,
 	owned: &OwnedChild,
