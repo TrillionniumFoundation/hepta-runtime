@@ -2,7 +2,7 @@
 # Copyright 2026 TrillionniumFoundation; SPDX-License-Identifier: Apache-2.0
 """Bind the admitted private process parts to one native public translation unit.
 
-The 57 image entries are read-only slots for the original HIA image packer.
+The 82 image entries are read-only slots for the original HIA image packer.
 The controller catalog is the exact embedded Runtime catalog, not an input
 manifest's self-reported digest. All shared metadata users borrow one process
 anchor from the process factory. The old public append graph is untouched.
@@ -40,7 +40,11 @@ PARTS = {
     "observation_installed_config_bridge.S": (3102, "7893da7db125d245759448ef6ba35a240ddb0c90b62ff88212bf5c2e1c2b8808"),
     "observation_body_native_bridge.S": (23678, "02e1467ca1b7163fc7e43789cf5ed732a55444e441e4db7f83e4023deb1527be"),
     "observation_execution_native_bridge.S": (19948, "4edab17911e8c4ad2cf6eac6a863ee1d3d0ff6c4f15675fa44396c85555c6a52"),
-    "observation_process_native_bridge.S": (25061, "8f89f2990eedf2ab8411d84c6dee8691558652573a0edf5a940a0564d7344ced"),
+    "observation_process_native_bridge.S": (30702, "934134f03f1c20dc389c09bd73eb340ebc9e38d43d2dde9269a67724da72da05"),
+    "observation_legacy_read_native_bridge.S": (25733, "f6fb259b4e2023e2c1002653f0b7de84b7a59891e604351f0ce0020917af693c"),
+    "observation_legacy_status_helpers_native_bridge.S": (32306, "c795a0dee1044c327130d6c0ba8bbbd55d6bcab38e0460e82cb7b3c146c0656d"),
+    "observation_legacy_status_operation_native_bridge.S": (27107, "a9ebd6b90491f7e07824a36c6656af5aa6818e2826ae5d950869a28cc40c5ec2"),
+    "observation_legacy_status_owner_native_bridge.S": (37263, "05428bb05927c946ddd06d85f1b5c71c3a9010d0601d56ec911b31af6d6070fa"),
 }
 
 
@@ -88,7 +92,7 @@ def readonly_link_source(catalog):
 runtime_observation_link_images:
     test rdi,rdi
     jz .Lopl_invalid
-    cmp rsi,57
+    cmp rsi,82
     jne .Lopl_invalid
     lea rsi,[rip+observation_link_images]
     xor ecx,ecx
@@ -96,9 +100,9 @@ runtime_observation_link_images:
     cmp qword ptr [rsi+rcx*8],0
     je .Lopl_invalid
     inc rcx
-    cmp rcx,57
+    cmp rcx,82
     jb .Lopl_check
-    mov ecx,57
+    mov ecx,82
     cld
     rep movsq
     xor eax,eax
@@ -119,7 +123,7 @@ runtime_observation_link_catalog:
     ret
 .balign 8
 observation_link_images:
-    .zero 456 /* 57 admitted image entries; written only by the native packer. */
+    .zero 656 /* 82 admitted image entries; written only by the native packer. */
 observation_link_controller_catalog:
 '''
     source += "".join("    .byte " + ",".join(str(value) for value in catalog[at:at + 32]) + "\n"
@@ -128,13 +132,14 @@ observation_link_controller_catalog:
     return source.encode()
 
 
-def derive(namespace, append, worker, pump, canonical, parts, catalog):
+def derive(namespace, append, worker, pump, canonical, parts, catalog, factory_projection):
     if set(parts) != set(PARTS):
         raise ValueError("Complete private native part set differs")
     for name, raw in parts.items():
         expected = PARTS[name]
         if identity(raw) != dict(bytes=expected[0], sha256=expected[1]):
             raise ValueError("Private native source differs: " + name)
+    factory = factory_projection.verify(parts["observation_process_native_bridge.S"])
     common = common_canonical_proof(pump, canonical, append)
     new_append, new_worker, namespace_proof = namespace.derive(append, worker)
     name = "controller_startup_canonical_native_bridge.S"
@@ -146,20 +151,31 @@ def derive(namespace, append, worker, pump, canonical, parts, catalog):
     inverse = {v: k for k, v in namespace_proof["symbols"].items()}
     if namespace.identifiers(changed, inverse)[0] != original:
         raise ValueError("Complete startup canonical dependency inverse differs")
+    att_name = "observation_legacy_status_helpers_native_bridge.S"
+    att_original = parts[att_name]
+    att_prefix = b".att_syntax prefix\n"
+    att_suffix = b"\n.intel_syntax noprefix\n.text\n"
+    att_derived = att_prefix + att_original + att_suffix
+    if att_derived[len(att_prefix):-len(att_suffix)] != att_original:
+        raise ValueError("Complete generated helper assembly inverse differs")
     result = [("observation_append_namespaced.S", new_append),
               ("observation_audit_worker_namespaced.S", new_worker)]
     for name, raw in parts.items():
         if name == "controller_startup_canonical_native_bridge.S":
             raw = changed.encode()
+        elif name == att_name:
+            raw = att_derived
         result.append((name, raw))
     result.append(("observation_process_link.S", readonly_link_source(catalog)))
-    return result, dict(schema="hepta.runtime.observation-process-native-link.v1",
+    return result, dict(schema="hepta.runtime.observation-process-native-link.v3",
         input_parts={name: identity(raw) for name, raw in parts.items()},
         output_parts={name: identity(raw) for name, raw in result},
         append_namespace=namespace_proof, shared_canonical=common,
         canonical_dependency=dict(source=identity(original.encode()), derived=identity(changed.encode()),
             identifier_counts=counts, complete_source_inverse_exact=True),
-        controller_catalog=CATALOG, image_count=57,
+        generated_helper_syntax=dict(source=identity(att_original), derived=identity(att_derived),
+            prefix=att_prefix.decode(), suffix=att_suffix.decode(), complete_source_inverse_exact=True),
+        controller_catalog=CATALOG, image_count=82, compatibility_factory=factory,
         same_process_metadata_anchor_required=True,
         public_route_qualified=False, whole_runtime_qualified=False)
 
@@ -173,17 +189,20 @@ def main():
     spec = importlib.util.spec_from_file_location("process_append_namespace", root / (P + "observation_append_native_namespace.py"))
     namespace = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(namespace)
+    spec = importlib.util.spec_from_file_location("legacy_process_projection", root / (P + "author_observation_legacy_process.py"))
+    factory_projection = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(factory_projection)
     parts, proof = derive(namespace, args.append.read_bytes(),
         (root / (P + "observation_audit_worker_native_bridge.S")).read_bytes(),
         (root / "asm/jobs_audit_pump.S").read_bytes(),
         (root / "asm/jobs_audit_canonical.S").read_bytes(),
         {name: (root / (P + name)).read_bytes() for name in PARTS},
-        (root / "src/mcp/hia_tool_catalog.json").read_bytes())
+        (root / "src/mcp/hia_tool_catalog.json").read_bytes(), factory_projection)
     args.output.mkdir()
     for name, raw in parts:
         (args.output / name).write_bytes(raw)
     (args.output / "PROJECTION.json").write_text(json.dumps(proof, indent=2, sort_keys=True) + "\n")
-    print(json.dumps(dict(status="SOURCE_BOUND", native_parts=len(parts), images=57,
+    print(json.dumps(dict(status="SOURCE_BOUND", native_parts=len(parts), images=82,
         public_route_qualified=False, whole_runtime_qualified=False)))
 
 

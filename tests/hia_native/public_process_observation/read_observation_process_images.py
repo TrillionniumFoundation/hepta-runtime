@@ -35,7 +35,7 @@ def main():
     args.output.mkdir()
     guard = support.Guard()
     start = time.monotonic()
-    report = dict(schema="hepta.runtime.observation-process-images-readback.v2", status="FAIL",
+    report = dict(schema="hepta.runtime.observation-process-images-readback.v4", status="FAIL",
         new_hia_compilation=False, public_route_qualified=False, whole_runtime_qualified=False)
     try:
         assert sys.flags.isolated and sys.dont_write_bytecode
@@ -58,7 +58,7 @@ def main():
             guard.capture(Path(name), row)
         original = json.loads(guard.capture(args.images / "CONSTRUCTION.json"))
         audit = json.loads(guard.capture(args.audit / "CONSTRUCTION.json"))
-        assert original["schema"] == "hepta.runtime.observation-process-images.v1"
+        assert original["schema"] == "hepta.runtime.observation-process-images.v3"
         assert audit["schema"] == "hepta.runtime.observation-audit-worker-build.v2"
         for root, receipt in ((args.images, original), (args.audit, audit)):
             assert receipt["status"] == "PASS" and receipt["public_route_qualified"] is False
@@ -66,7 +66,7 @@ def main():
             for field in ADMISSION_FIELDS:
                 assert previous[field] == compiler.authority[field], field
         assert original["complete_original_cold_admission"] and original["all_inputs_terminal_reread"]
-        assert original["process_image_entries"] == 57 and original["actual_compiled_images"] == len(plan.MODULES)
+        assert original["process_image_entries"] == 82 and original["actual_compiled_images"] == len(plan.MODULES)
         assert set(original["components"]) == set(plan.MODULES)
         assert original["groups"] == [dict(name=n, start=s, members=list(m)) for n, s, m in plan.GROUPS]
         assert original["process_slots"] == [dict(slot=i, name=n, component=original["components"][n])

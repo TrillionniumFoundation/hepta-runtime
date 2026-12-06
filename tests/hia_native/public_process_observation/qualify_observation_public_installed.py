@@ -104,7 +104,7 @@ def main():
         assert guard.capture(Path(__file__)) == guard.capture(args.runtime / (T + Path(__file__).name))
         construction = json.loads(guard.capture(args.build / "RESULT.json"))
         assert construction["status"] == "PASS" and construction["all_inputs_terminal_reread"]
-        assert construction["schema"] == "hepta.runtime.observation-public-construction.v2"
+        assert construction["schema"] == "hepta.runtime.observation-public-construction.v4"
         for name, expected in construction["qualification_inputs"].items():
             guard.capture(Path(name), expected)
         binary = Path(construction["binary"])

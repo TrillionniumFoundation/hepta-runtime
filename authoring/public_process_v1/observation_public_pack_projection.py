@@ -25,7 +25,7 @@ def derive(original):
     new_signature = "*,create_images,body_images,authority_images,batch_images,extract_images,observation_images):"
     old_body = "    raw_images=[image.read_bytes() for image in ordered]\n"
     new_body = (
-        "    if len(observation_images)!=57:raise ValueError('private observation table differs')\n"
+        "    if len(observation_images)!=82:raise ValueError('private observation table differs')\n"
         "    for slot,image in enumerate(observation_images):patches.append((1,256+symbols['observation_link_images']+slot*8,indices[image]))\n"
         + old_body)
     changes = [(old_signature, new_signature), (old_body, new_body)]
@@ -41,9 +41,9 @@ def derive(original):
         inverse = inverse.replace(after, before)
     if inverse != source:
         raise ValueError("Complete original pack driver inverse differs")
-    return changed.encode(), dict(schema="hepta.runtime.observation-public-pack-projection.v1",
+    return changed.encode(), dict(schema="hepta.runtime.observation-public-pack-projection.v3",
         baseline=BASE, derived=identity(changed.encode()), changes=changes,
-        complete_original_source_inverse_exact=True, added_fixed_image_entries=57,
+        complete_original_source_inverse_exact=True, added_fixed_image_entries=82,
         original_hia_linker_packer_unchanged=True, original_buffer_formulas_unchanged=True,
         original_complete_expected_elf_comparison_unchanged=True,
         public_route_qualified=False, whole_runtime_qualified=False)

@@ -37,7 +37,7 @@ int64_t runtime_observation_process_close(void **cell);
 
 /* Normal source-bound construction supplies these two readonly link records.
  * They are private fixed composition, not an image loader or public selector.
- * All 57 image addresses must be present. The catalog is the exact original
+ * All 82 image addresses must be present. The catalog is the exact original
  * src/mcp/hia_tool_catalog.json byte string admitted by controller startup.
  */
 uint32_t runtime_observation_link_images(void **images,uint64_t count);

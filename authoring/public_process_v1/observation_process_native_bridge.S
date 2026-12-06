@@ -39,6 +39,7 @@
 .equ OPF_CATALOG,304
 .equ OPF_CATALOG_BYTES,312
 .equ OPF_CLOSE_ERROR,320
+.equ OPF_LEGACY_HELPERS,328
 .equ OPF_STARTUP_IMAGES,512
 .equ OPF_PREFLIGHT_IMAGES,568
 .equ OPF_OPERATION_IMAGES,656
@@ -50,10 +51,14 @@
 .equ OPF_BODY_IMAGE,944
 .equ OPF_EXECUTION_IMAGE,952
 .equ OPF_STATUS5_IMAGE,960
-.equ OPF_IMAGE_COUNT,57
-.equ OPF_SHUTDOWN_OUTPUT,1024
-.equ OPF_SHUTDOWN_USED,2048
-.equ OPF_STARTUP_TRACE,2080
+.equ OPF_LEGACY_READ_IMAGES,968
+.equ OPF_LEGACY_HELPER_IMAGES,1024
+.equ OPF_LEGACY_OPERATION_IMAGES,1048
+.equ OPF_LEGACY_STATUS_IMAGES,1112
+.equ OPF_IMAGE_COUNT,82
+.equ OPF_SHUTDOWN_OUTPUT,1280
+.equ OPF_SHUTDOWN_USED,2304
+.equ OPF_STARTUP_TRACE,2336
 .equ OPF_STARTUP_TRACE_COUNT,128
 .equ OPF_STARTUP_OUTPUT_CAPACITY,131152
 .equ OPB_BODY,0
@@ -68,8 +73,14 @@
 .equ OPB_MAGIC,72
 .equ OPB_ATTACHED,80
 .equ OPB_SEQUENCE,88
+.equ OPB_SYSTEM_READ,96
+.equ OPB_PYTHON_READ,104
+.equ OPB_SYSTEM_STATUS,112
+.equ OPB_PYTHON_STATUS,120
 .equ OPB_CHILDREN,128
 .equ OPB_EXECUTION_BINDING,448
+.equ OPB_SYSTEM_STATUS_OPERATION,512
+.equ OPB_PYTHON_STATUS_OPERATION,520
 .macro OPF_ENTER bytes
     push rbp
     push rbx
@@ -427,6 +438,14 @@ OPF_EXPORT runtime_observation_process_bind
     test rax,rax
     jz .Lopf_bind_unwind_resource
     mov [r12+OPF_STATUS5],rax
+    lea rdi,[r12+OPF_LEGACY_HELPER_IMAGES]
+    mov rsi,rax
+    mov rdx,[r12+OPF_ENV] /* The exact immutable kernel envp admitted above. */
+    lea rcx,[r12+OPF_ANCHOR]
+    call runtime_observation_legacy_helpers_new_native
+    test rax,rax
+    jz .Lopf_bind_unwind_resource
+    mov [r12+OPF_LEGACY_HELPERS],rax
     lea rdi,[r12+OPF_HELPER_IMAGES]
     call runtime_helper_registry_new_native
     test rax,rax
@@ -581,6 +600,48 @@ OPF_EXPORT runtime_observation_process_request_new
     test rax,rax
     jz .Lopf_new_unwind
     mov [r12+OPB_STATUS],rax
+    lea rdi,[r13+OPF_LEGACY_READ_IMAGES]
+    mov rsi,[r13+OPF_READ_HUB]
+    call runtime_observation_legacy_read_new_native
+    test rax,rax
+    jz .Lopf_new_unwind
+    mov [r12+OPB_SYSTEM_READ],rax
+    lea rdi,[r13+OPF_LEGACY_READ_IMAGES]
+    mov rsi,[r13+OPF_READ_HUB]
+    call runtime_observation_legacy_read_new_native
+    test rax,rax
+    jz .Lopf_new_unwind
+    mov [r12+OPB_PYTHON_READ],rax
+    lea rdi,[r13+OPF_LEGACY_OPERATION_IMAGES]
+    mov rsi,[r13+OPF_READ_HUB]
+    call runtime_observation_legacy_status_operation_new_native
+    test rax,rax
+    jz .Lopf_new_unwind
+    mov [r12+OPB_SYSTEM_STATUS_OPERATION],rax
+    lea rdi,[r13+OPF_LEGACY_STATUS_IMAGES]
+    mov rsi,[r13+OPF_LEGACY_HELPERS]
+    mov rdx,[r13+OPF_HELPERS]
+    mov rcx,rax
+    lea r8,[r13+OPF_INSTALLED]
+    call runtime_observation_legacy_status_owner_new_native
+    test rax,rax
+    jz .Lopf_new_unwind
+    mov [r12+OPB_SYSTEM_STATUS],rax
+    lea rdi,[r13+OPF_LEGACY_OPERATION_IMAGES]
+    mov rsi,[r13+OPF_READ_HUB]
+    call runtime_observation_legacy_status_operation_new_native
+    test rax,rax
+    jz .Lopf_new_unwind
+    mov [r12+OPB_PYTHON_STATUS_OPERATION],rax
+    lea rdi,[r13+OPF_LEGACY_STATUS_IMAGES]
+    mov rsi,[r13+OPF_LEGACY_HELPERS]
+    mov rdx,[r13+OPF_HELPERS]
+    mov rcx,rax
+    lea r8,[r13+OPF_INSTALLED]
+    call runtime_observation_legacy_status_owner_new_native
+    test rax,rax
+    jz .Lopf_new_unwind
+    mov [r12+OPB_PYTHON_STATUS],rax
     lea rdi,[r13+OPF_FINISH_IMAGES]
     lea rsi,[rip+runtime_observation_installed_config_query]
     mov rdx,r14
@@ -603,8 +664,36 @@ OPF_EXPORT runtime_observation_process_request_new
     lea r8,[rip+runtime_observation_status_owner_drop_native]
     lea r9,[rip+runtime_observation_status_owner_reset_native]
     call .Lopf_binding
-    /* Missing routes remain absent; the HIA dispatcher refuses them without
-     * fallback. Their complete owners must be linked before whole admission. */
+    lea rdi,[r12+OPB_CHILDREN+160] /* Actual system read owner: slot 4. */
+    mov rsi,[r12+OPB_SYSTEM_READ]
+    lea rdx,[rip+runtime_observation_legacy_read_start_native]
+    lea rcx,[rip+runtime_observation_legacy_read_poll_native]
+    lea r8,[rip+runtime_observation_legacy_read_drop_native]
+    lea r9,[rip+runtime_observation_legacy_read_reset_native]
+    call .Lopf_binding
+    lea rdi,[r12+OPB_CHILDREN+240] /* Actual Python read owner: slot 6. */
+    mov rsi,[r12+OPB_PYTHON_READ]
+    lea rdx,[rip+runtime_observation_legacy_read_start_native]
+    lea rcx,[rip+runtime_observation_legacy_read_poll_native]
+    lea r8,[rip+runtime_observation_legacy_read_drop_native]
+    lea r9,[rip+runtime_observation_legacy_read_reset_native]
+    call .Lopf_binding
+    lea rdi,[r12+OPB_CHILDREN+200] /* Actual system status owner: slot 5. */
+    mov rsi,[r12+OPB_SYSTEM_STATUS]
+    lea rdx,[rip+runtime_observation_legacy_status_owner_start_native]
+    lea rcx,[rip+runtime_observation_legacy_status_owner_poll_native]
+    lea r8,[rip+runtime_observation_legacy_status_owner_drop_native]
+    lea r9,[rip+runtime_observation_legacy_status_owner_reset_native]
+    call .Lopf_binding
+    lea rdi,[r12+OPB_CHILDREN+280] /* Actual python status owner: slot 7. */
+    mov rsi,[r12+OPB_PYTHON_STATUS]
+    lea rdx,[rip+runtime_observation_legacy_status_owner_start_native]
+    lea rcx,[rip+runtime_observation_legacy_status_owner_poll_native]
+    lea r8,[rip+runtime_observation_legacy_status_owner_drop_native]
+    lea r9,[rip+runtime_observation_legacy_status_owner_reset_native]
+    call .Lopf_binding
+    /* Opt-in pool routes remain absent. A selected absent pool route
+     * is refused by HIA; it is never substituted by any direct owner. */
     mov rdi,[r13+OPF_EXECUTION_IMAGE]
     lea rsi,[r12+OPB_CHILDREN]
     call runtime_observation_execution_new_native
@@ -702,11 +791,59 @@ OPF_EXPORT runtime_observation_process_request_free
 .Lopf_free_snapshot:
     mov rdi,[r12+OPB_SNAPSHOT]
     test rdi,rdi
-    jz .Lopf_free_finish
+    jz .Lopf_free_system_read
     call runtime_observation_native_operation_free_native
     test eax,eax
     jnz .Lopf_free_child_error
     mov qword ptr [r12+OPB_SNAPSHOT],0
+.Lopf_free_system_read:
+    mov rdi,[r12+OPB_SYSTEM_READ]
+    test rdi,rdi
+    jz .Lopf_free_python_read
+    call runtime_observation_legacy_read_free_native
+    test eax,eax
+    jnz .Lopf_free_child_error
+    mov qword ptr [r12+OPB_SYSTEM_READ],0
+.Lopf_free_python_read:
+    mov rdi,[r12+OPB_PYTHON_READ]
+    test rdi,rdi
+    jz .Lopf_free_system_status
+    call runtime_observation_legacy_read_free_native
+    test eax,eax
+    jnz .Lopf_free_child_error
+    mov qword ptr [r12+OPB_PYTHON_READ],0
+.Lopf_free_system_status:
+    mov rdi,[r12+OPB_SYSTEM_STATUS]
+    test rdi,rdi
+    jz .Lopf_free_system_status_operation
+    call runtime_observation_legacy_status_owner_free_native
+    test eax,eax
+    jnz .Lopf_free_child_error
+    mov qword ptr [r12+OPB_SYSTEM_STATUS],0
+.Lopf_free_system_status_operation:
+    mov rdi,[r12+OPB_SYSTEM_STATUS_OPERATION]
+    test rdi,rdi
+    jz .Lopf_free_python_status
+    call runtime_observation_legacy_status_operation_free_native
+    test eax,eax
+    jnz .Lopf_free_child_error
+    mov qword ptr [r12+OPB_SYSTEM_STATUS_OPERATION],0
+.Lopf_free_python_status:
+    mov rdi,[r12+OPB_PYTHON_STATUS]
+    test rdi,rdi
+    jz .Lopf_free_python_status_operation
+    call runtime_observation_legacy_status_owner_free_native
+    test eax,eax
+    jnz .Lopf_free_child_error
+    mov qword ptr [r12+OPB_PYTHON_STATUS],0
+.Lopf_free_python_status_operation:
+    mov rdi,[r12+OPB_PYTHON_STATUS_OPERATION]
+    test rdi,rdi
+    jz .Lopf_free_finish
+    call runtime_observation_legacy_status_operation_free_native
+    test eax,eax
+    jnz .Lopf_free_child_error
+    mov qword ptr [r12+OPB_PYTHON_STATUS_OPERATION],0
 .Lopf_free_finish:
     mov rdi,[r12+OPB_FINISH]
     test rdi,rdi
@@ -828,6 +965,14 @@ OPF_EXPORT runtime_observation_process_close
 .Lopf_close_audit_freed:
     mov qword ptr [r12+OPF_AUDIT],0
 .Lopf_close_status5:
+    mov rdi,[r12+OPF_LEGACY_HELPERS]
+    test rdi,rdi
+    jz .Lopf_close_installed_status5
+    call runtime_observation_legacy_helpers_free_native
+    test rax,rax /* This capability returns the complete uint64_t status. */
+    jnz .Lopf_close_done
+    mov qword ptr [r12+OPF_LEGACY_HELPERS],0
+.Lopf_close_installed_status5:
     mov rdi,[r12+OPF_STATUS5]
     test rdi,rdi
     jz .Lopf_close_release

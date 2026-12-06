@@ -145,7 +145,7 @@ def main():
     args.output = args.output.absolute()
     args.output.mkdir()
     guard, commands, started = Guard(), [], time.monotonic()
-    result = dict(schema="hepta.runtime.observation-public-construction.v2", status="FAIL",
+    result = dict(schema="hepta.runtime.observation-public-construction.v4", status="FAIL",
         actual_ci=False, actual_ssh_qualified=False, public_route_qualified=False,
         whole_runtime_qualified=False, old_path_removed=False, semantic_qualification="NOT_RUN")
 
@@ -195,7 +195,7 @@ def main():
             "--audit", str(args.audit_build), "--configuration", str(args.configuration_build),
             "--configuration-qualification", str(args.configuration_qualification), "--output", str(admission_out)], 300)
         admitted = json.loads(guard.capture(admission_out / "RESULT.json"))
-        if (admitted["schema"] != "hepta.runtime.observation-process-images-readback.v2"
+        if (admitted["schema"] != "hepta.runtime.observation-process-images-readback.v4"
             or admitted["status"] != "PASS" or not admitted["all_inputs_terminal_reread"]):
             raise ValueError("Full service compiler/image readback did not pass")
         for name, expected in admitted["qualification_inputs"].items():
@@ -203,7 +203,7 @@ def main():
         private = {name: Path(row["image"]) for name, row in admitted["components"].items()}
         for name, path in private.items():
             guard.capture(path, admitted["components"][name]["identity"])
-        if (len(private) != 50 or len(admitted["process_slots"]) != 57
+        if (len(private) != 58 or len(admitted["process_slots"]) != 82
             or admitted["configuration_replacement"] != "validation"):
             raise ValueError("Fixed observation table differs")
 
@@ -310,6 +310,7 @@ def main():
         append_projection = load(args.runtime / (P + "observation_audit_metadata_native_projection.py"), "observation_audit_metadata_native_projection", guard)
         namespace = load(args.runtime / (P + "observation_append_native_namespace.py"), "observation_append_native_namespace", guard)
         link_author = load(args.runtime / (P + "author_observation_process_link.py"), "author_observation_process_link", guard)
+        factory_projection = load(args.runtime / (P + "author_observation_legacy_process.py"), "author_observation_legacy_process", guard)
         integration = load(args.runtime / (P + "author_observation_integration.py"), "author_observation_integration", guard)
         pack_projection = load(args.runtime / (P + "observation_public_pack_projection.py"), "observation_public_pack_projection", guard)
         carrier, carrier_proof = native_projection.derive(guard.capture(args.runtime / (P + "public_registry_carrier.S")))
@@ -321,7 +322,7 @@ def main():
             guard.capture(args.runtime / "asm/jobs_audit_pump.S"),
             guard.capture(args.runtime / "asm/jobs_audit_canonical.S"),
             {name: guard.capture(args.runtime / (P + name)) for name in link_author.PARTS},
-            guard.capture(args.runtime / "src/mcp/hia_tool_catalog.json"))
+            guard.capture(args.runtime / "src/mcp/hia_tool_catalog.json"), factory_projection)
         assembly, integration_proof = integration.derive(original_assembly,
             guard.capture(args.runtime / "scripts/runtime_mcp_task_health.S"), carrier, parts)
         packed_source, pack_proof = pack_projection.derive(guard.capture(args.runtime / "scripts/text_editor_create_private_pack.py"))
@@ -399,7 +400,7 @@ def main():
             physical_images=len(physical), original_graph_replaced_members=["mcp", "validation"],
             retained_members_and_pack_arguments_unchanged=True,
             configuration_replacement_qualification=admitted["configuration_qualification"],
-            private_compiled_images=len(private), process_image_entries=57,
+            private_compiled_images=len(private), process_image_entries=82,
             compiler_identity=replay_native.identity, compiler_image_sha256=replay_native.compiler_sha256,
             service_image_readback=str(admission_out / "RESULT.json"),
             service_image_readback_identity=pin(guard.capture(admission_out / "RESULT.json")),

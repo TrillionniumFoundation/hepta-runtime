@@ -50,7 +50,7 @@ def main():
         guard.capture(args.runtime / (T + "build_observation_public.py"))
         assert guard.capture(Path(__file__)) == guard.capture(args.runtime / (T + Path(__file__).name))
         construction = json.loads(guard.capture(args.build / "RESULT.json"))
-        assert construction["schema"] == "hepta.runtime.observation-public-construction.v2"
+        assert construction["schema"] == "hepta.runtime.observation-public-construction.v4"
         assert construction["status"] == "PASS" and construction["all_inputs_terminal_reread"]
         assert construction["original_full_public_replay_byte_exact"]
         for name, row in construction["qualification_inputs"].items():
@@ -65,6 +65,7 @@ def main():
         cases = load(args.runtime / "tests/hia_native/public_registry_cases.py", "observation_entry_cases", guard)
         state = args.output / "state"
         (state / "jobs").mkdir(parents=True, mode=0o700)
+        state.chmod(0o700)
         config = args.output / "runtime-config.json"
         config.write_bytes(ENC(dict(state_dir=str(state), hosts={
             "rog": dict(ssh_target="rog-ts", remote_state_dir="/remote"),

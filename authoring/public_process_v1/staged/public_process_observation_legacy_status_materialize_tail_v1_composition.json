@@ -1,0 +1,493 @@
+{
+  "actual_process_environment_required": true,
+  "aliases": {
+    "command_5_0": "f6",
+    "command_5_1": "f7",
+    "command_5_10": "f16",
+    "command_5_11": "f17",
+    "command_5_12": "f18",
+    "command_5_13": "f19",
+    "command_5_14": "f20",
+    "command_5_15": "f21",
+    "command_5_16": "f22",
+    "command_5_17": "f23",
+    "command_5_18": "f24",
+    "command_5_19": "f25",
+    "command_5_2": "f8",
+    "command_5_20": "f26",
+    "command_5_21": "f27",
+    "command_5_22": "f28",
+    "command_5_23": "f29",
+    "command_5_24": "f30",
+    "command_5_3": "f9",
+    "command_5_4": "f10",
+    "command_5_5": "f11",
+    "command_5_6": "f12",
+    "command_5_7": "f13",
+    "command_5_8": "f14",
+    "command_5_9": "f15",
+    "command_size": "f4",
+    "entry": "f0",
+    "full_command_size": "f1",
+    "get": "f32",
+    "grow": "f3",
+    "load": "f31",
+    "put": "f33",
+    "same": "f2",
+    "write_command": "f5"
+  },
+  "author": {
+    "bytes": 10492,
+    "sha256": "842c4a7d71a14193d36b114d59a157ba5d5039603bb34fbf070d3150575862d8"
+  },
+  "blocks": 129,
+  "command_source_proof": {
+    "actual_rust_command_comparison_required": true,
+    "complete_bound_remote_code": {
+      "bytes": 25299,
+      "sha256": "cf4465c5ca8a527dc683f4e49f967b090449b69a73dc864fba2e66daa630770d"
+    },
+    "complete_command_author_inverse": {
+      "after": "def original_commands(originals):\n    jobs=originals[\"src/mcp/runtime/jobs.rs\"][0]\n    ssh=originals[\"src/mcp/runtime/ssh.rs\"][0]\n    constants={}\n    for name in (\"PRIVATE_DIRECTORY_CODE\",\"BOUND_OBSERVATION_CODE\",\"STATUS_CODE\"):\n        found=list(re.finditer(r\"const \"+name+r': &str = r(#+)\"(.*?)\"\\1;',jobs.decode(),re.S))\n        assert len(found)==1,name\n        match=found[0];constants[name]=dict(item=match[0],value=match[2])\n    selected={name:complete(jobs,name) for name in (\n        \"fn private_remote_code(\",\"fn bound_remote_code(\",\"async fn status_record(\")}\n    selected.update({name:complete(ssh,name) for name in (\n        \"pub fn shell_quote(\",\"fn python_json_command(\",\"pub(crate) fn validate_python_interpreter(\",\n        \"pub async fn run_jobctl(\",\"fn decode_jobctl(\",\"fn decode_remote_json<\",\n        \"pub async fn run_python_json_with_interpreter<\",\"pub fn ssh_base(\")})\n    assert 'serde_json::to_string(PRIVATE_DIRECTORY_CODE)?' in selected[\"fn private_remote_code(\"]\n    assert 'private_remote_code(&format!(\"{BOUND_OBSERVATION_CODE}\\\\n{code}\"))' in selected[\"fn bound_remote_code(\"]\n    assert '\"REMOTE_DIRECTORY_SOURCE = {}\\\\nexec(REMOTE_DIRECTORY_SOURCE)\\\\n{}\"' in selected[\"fn private_remote_code(\"]\n    assert '\"sudo -n /usr/local/libexec/hepta-runtime-jobctl\"' in selected[\"pub async fn run_jobctl(\"]\n    assert 'data.push(b\\'\\\\n\\');' in selected[\"pub async fn run_jobctl(\"]\n    assert 'Instant::now() + Duration::from_secs(20)' in selected[\"pub async fn run_jobctl(\"]\n    assert '.checked_add(timeout)' in selected[\"pub async fn run_python_json_with_interpreter<\"]\n    assert ERRORS[0] in ssh and b'\"job capability failed: {}\"' in ssh\n    directory=json.dumps(constants[\"PRIVATE_DIRECTORY_CODE\"][\"value\"],ensure_ascii=False,separators=(\",\",\":\"))\n    code=\"REMOTE_DIRECTORY_SOURCE = \"+directory+\"\\nexec(REMOTE_DIRECTORY_SOURCE)\\n\"\n    code+=constants[\"BOUND_OBSERVATION_CODE\"][\"value\"]+\"\\n\"+constants[\"STATUS_CODE\"][\"value\"]\n    quote=lambda value:\"'\"+value.replace(\"'\",\"'\\\"'\\\"'\")+\"'\"\n    commands={4:b\"sudo -n /usr/local/libexec/hepta-runtime-jobctl\",5:(quote(\"python3\")+\" -c \"+quote(code)).encode()}\n    proof=dict(complete_rust_items={name:pin(text.encode()) for name,text in selected.items()},\n        complete_rust_constants={name:dict(item=pin(row[\"item\"].encode()),value=pin(row[\"value\"].encode())) for name,row in constants.items()},\n        complete_bound_remote_code=pin(code.encode()),fixed_commands={str(k):pin(v) for k,v in commands.items()},\n        actual_rust_command_comparison_required=True)\n    return commands,proof",
+      "before": "def original_commands(originals):\n    jobs=originals[\"src/mcp/runtime/jobs.rs\"][0]\n    ssh=originals[\"src/mcp/runtime/ssh.rs\"][0]\n    constants={}\n    for name in (\"PRIVATE_DIRECTORY_CODE\",\"BOUND_OBSERVATION_CODE\",\"READ_CODE\"):\n        found=list(re.finditer(r\"const \"+name+r': &str = r(#+)\"(.*?)\"\\1;',jobs.decode(),re.S))\n        assert len(found)==1,name\n        match=found[0];constants[name]=dict(item=match[0],value=match[2])\n    selected={name:complete(jobs,name) for name in (\n        \"fn private_remote_code(\",\"fn bound_remote_code(\",\"pub async fn read_job(\")}\n    selected.update({name:complete(ssh,name) for name in (\n        \"pub fn shell_quote(\",\"fn python_json_command(\",\"pub(crate) fn validate_python_interpreter(\",\n        \"pub async fn run_jobctl(\",\"fn decode_jobctl(\",\"fn decode_remote_json<\",\n        \"pub async fn run_python_json_with_interpreter<\",\"pub fn ssh_base(\")})\n    assert 'serde_json::to_string(PRIVATE_DIRECTORY_CODE)?' in selected[\"fn private_remote_code(\"]\n    assert 'private_remote_code(&format!(\"{BOUND_OBSERVATION_CODE}\\\\n{code}\"))' in selected[\"fn bound_remote_code(\"]\n    assert '\"REMOTE_DIRECTORY_SOURCE = {}\\\\nexec(REMOTE_DIRECTORY_SOURCE)\\\\n{}\"' in selected[\"fn private_remote_code(\"]\n    assert '\"sudo -n /usr/local/libexec/hepta-runtime-jobctl\"' in selected[\"pub async fn run_jobctl(\"]\n    assert 'data.push(b\\'\\\\n\\');' in selected[\"pub async fn run_jobctl(\"]\n    assert 'Instant::now() + Duration::from_secs(20)' in selected[\"pub async fn run_jobctl(\"]\n    assert '.checked_add(timeout)' in selected[\"pub async fn run_python_json_with_interpreter<\"]\n    assert ERRORS[0] in ssh and b'\"job capability failed: {}\"' in ssh\n    directory=json.dumps(constants[\"PRIVATE_DIRECTORY_CODE\"][\"value\"],ensure_ascii=False,separators=(\",\",\":\"))\n    code=\"REMOTE_DIRECTORY_SOURCE = \"+directory+\"\\nexec(REMOTE_DIRECTORY_SOURCE)\\n\"\n    code+=constants[\"BOUND_OBSERVATION_CODE\"][\"value\"]+\"\\n\"+constants[\"READ_CODE\"][\"value\"]\n    quote=lambda value:\"'\"+value.replace(\"'\",\"'\\\"'\\\"'\")+\"'\"\n    commands={4:b\"sudo -n /usr/local/libexec/hepta-runtime-jobctl\",5:(quote(\"python3\")+\" -c \"+quote(code)).encode()}\n    proof=dict(complete_rust_items={name:pin(text.encode()) for name,text in selected.items()},\n        complete_rust_constants={name:dict(item=pin(row[\"item\"].encode()),value=pin(row[\"value\"].encode())) for name,row in constants.items()},\n        complete_bound_remote_code=pin(code.encode()),fixed_commands={str(k):pin(v) for k,v in commands.items()},\n        actual_rust_command_comparison_required=True)\n    return commands,proof",
+      "derived": {
+        "bytes": 2566,
+        "sha256": "ada9cd5d4791e03444e7c1873ddc4f7e0b59c8c4bc1ddd6344ae75321281a0ff"
+      },
+      "original": {
+        "bytes": 2561,
+        "sha256": "0e4ab8350dbac55056ce6c101bec1dda05283434478a646cb1844c820c2589ed"
+      },
+      "whole_original_restored": true
+    },
+    "complete_rust_constants": {
+      "BOUND_OBSERVATION_CODE": {
+        "item": {
+          "bytes": 1244,
+          "sha256": "74a02f7ea4997a44c1b3b69f5a20aee3a087eb8d1142e9d123c8f3d81fde2def"
+        },
+        "value": {
+          "bytes": 1201,
+          "sha256": "e149e8b0e6843ffa9aada735772236bd1edad8167d50c7893477c37902c646fe"
+        }
+      },
+      "PRIVATE_DIRECTORY_CODE": {
+        "item": {
+          "bytes": 5217,
+          "sha256": "7eeaff7f32534dd888ca2df7b2ac11c0c80fb187e6d2bb9e719c2fad84f92a69"
+        },
+        "value": {
+          "bytes": 5174,
+          "sha256": "5a5c03ef592cc5f8bcdb6fafc599533aeed09e1ea2cd12750aa7b7866f6fda97"
+        }
+      },
+      "STATUS_CODE": {
+        "item": {
+          "bytes": 18725,
+          "sha256": "36e664247f70da94dba3831706812592b1e81503505b6d958cf6883e687b2046"
+        },
+        "value": {
+          "bytes": 18693,
+          "sha256": "84d4d002eec4b049d49296a5f7692b6e2464b2ee4f0be2cf9c8dacc18cc37110"
+        }
+      }
+    },
+    "complete_rust_items": {
+      "async fn status_record(": {
+        "bytes": 1553,
+        "sha256": "5fbff01f7b1c39056fe143e6c3c1157356c2e160cd9afb204895b729799b3849"
+      },
+      "fn bound_remote_code(": {
+        "bytes": 121,
+        "sha256": "3c5dd8955356523cc154682ac173704667a80cdc9eddc4493cb0ee7c00ed2a02"
+      },
+      "fn decode_jobctl(": {
+        "bytes": 247,
+        "sha256": "d0c161a31067df63857688eaed2773f8a544df4971e1fd889e9933ca2537c7c9"
+      },
+      "fn decode_remote_json<": {
+        "bytes": 642,
+        "sha256": "c310408fbc0a5d82d6224112c6625e0323743bcc257c3ce7f7e737fc64d491d7"
+      },
+      "fn private_remote_code(": {
+        "bytes": 199,
+        "sha256": "38f470b11d1cfb71813cb33964394a7d3733ed5c78ba351abda145143ca77943"
+      },
+      "fn python_json_command(": {
+        "bytes": 198,
+        "sha256": "c7bef229fda6f2f06818c55bfcccd667e28dfebf746f13e6e155e21e150d66a7"
+      },
+      "pub async fn run_jobctl(": {
+        "bytes": 387,
+        "sha256": "600ef6dfcc5aa3a07d3319a8ca8bda7795b72d878313c1b0bad1c600a0ebc816"
+      },
+      "pub async fn run_python_json_with_interpreter<": {
+        "bytes": 562,
+        "sha256": "81374bb789a71bcecebf50dd3144b06609c2f6a2016c960c83c07a0f27d335b1"
+      },
+      "pub fn shell_quote(": {
+        "bytes": 300,
+        "sha256": "bd91952eb85466b20aba2114c03f4f10b8f5d246f0e4932589d6d71bf4c1895d"
+      },
+      "pub fn ssh_base(": {
+        "bytes": 311,
+        "sha256": "66519c886d2d28211a5510c525a9d45abf2e9200c437478f2e2505fad307cf05"
+      },
+      "pub(crate) fn validate_python_interpreter(": {
+        "bytes": 556,
+        "sha256": "660eccf001e0f601b41001e81fc940831f91f803887baf8de288f2c07f6ebe20"
+      }
+    },
+    "fixed_commands": {
+      "4": {
+        "bytes": 47,
+        "sha256": "b79649f3cb773a22ce939fdef24c4039afe903968e1e569ad63e7d3b9fba599a"
+      },
+      "5": {
+        "bytes": 25342,
+        "sha256": "6661796a228d91db52536c408a026b8f135cc912d47c2fd59ecff43ed62c0ce1"
+      }
+    }
+  },
+  "fixed_chunks": {
+    "4": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "5": {
+      "bytes": 12670,
+      "sha256": "aaeaac6308c83efd0055884037d0577f2a8a0550ab69295734d60772ca4ce8b8"
+    }
+  },
+  "fixed_command_source": {
+    "bytes": 65295,
+    "sha256": "57fddb76a5a0bda0c206f983c1359823f8c7d8003a96bb7aaae9469fbaacc6ea"
+  },
+  "functions": 34,
+  "import_aliases": {
+    "get": "f13",
+    "load": "f12",
+    "put": "f14"
+  },
+  "imports_inverse_ast_exact": {
+    "f12": {
+      "ast_sha256": "538773c32d90faaa2800f95256251baba49d2d420e4e40424bc74a3961287e04",
+      "destination": "f31"
+    },
+    "f13": {
+      "ast_sha256": "86464574a32c1cef5d62627143b2d0585aba8a58d6a02de7f9ad562aca6f7bf7",
+      "destination": "f32"
+    },
+    "f14": {
+      "ast_sha256": "b058bf540253092104979eabb12f051ae824375d3fe5dd38b14d9cd5980d1343",
+      "destination": "f33"
+    }
+  },
+  "loaded_compiler_sources": {
+    "hepta/__init__.py": {
+      "bytes": 93,
+      "sha256": "43cd8172431b605cf0dde08fded7f88fce808aab7018b2b0158334c114ff7fec"
+    },
+    "hepta/artifact_publication.py": {
+      "bytes": 6749,
+      "sha256": "8ea8207f42ff0958bc04df990ad84b4dcd1b1c566a1c8ab83b1fe3f47396a1ae"
+    },
+    "hepta/hia_agent_assembly.py": {
+      "bytes": 20612,
+      "sha256": "507f6f2e8f79167bf2cf38254d75753d2e700db34519623620f830afe58ea2ab"
+    },
+    "hepta/hia_capability_flow.py": {
+      "bytes": 3359,
+      "sha256": "5c6d46a9a0134208de153ea769b64f126ea734d5ebb0f59becdbf6925fcf3c00"
+    },
+    "hepta/hia_capability_renaming_native.py": {
+      "bytes": 6037,
+      "sha256": "402fa5e46097e5853750b3f0ff1c044dbbe1d9c1d04ac37fce9c66cb2d809fc8"
+    },
+    "hepta/hia_core_admission_native.py": {
+      "bytes": 5716,
+      "sha256": "44d6baf2dfd4d1b8b0e82a35928680dd68ae75b1f5e5c79b3e295789eca0e6dd"
+    },
+    "hepta/hia_core_diagnostic_protocol.py": {
+      "bytes": 929,
+      "sha256": "7ce318ef23bf9fc8465a4ac655816ab0542cb84b363d8b9bdd94a6fc5b20236a"
+    },
+    "hepta/hia_default_native.py": {
+      "bytes": 24442,
+      "sha256": "1fcff8c78eb757c19c7c10d55a903954787cb281d1609533b2f0c41a0694ac4a"
+    },
+    "hepta/hia_default_native_pin.py": {
+      "bytes": 97,
+      "sha256": "5cc6c54f6f380372159bc19c605c86313ac308a3bb0929dd77484c4f1e6c2448"
+    },
+    "hepta/hia_function_shape_native.py": {
+      "bytes": 4167,
+      "sha256": "f018f8f832bc186f7e6dc1732497ee8833a4c631a6e2cdef2fe7361e949a2348"
+    },
+    "hepta/hia_instruction_policy_native.py": {
+      "bytes": 3450,
+      "sha256": "93ab8b0dc9531d3079ad270ad1f0a53acfdee1f2cdc4d451bf42a4ba59567139"
+    },
+    "hepta/hia_json_canonical_native.py": {
+      "bytes": 3762,
+      "sha256": "925fd1caf5def2e665c85fa1649fef898bff893419fd3c0e2476bc9f4eed140d"
+    },
+    "hepta/hia_json_decode.py": {
+      "bytes": 2717,
+      "sha256": "2377d06f3baf95e5b019e5e579d308bb49f8fa92ed37c262fcff39ec4a523460"
+    },
+    "hepta/hia_json_decode_native.py": {
+      "bytes": 6957,
+      "sha256": "10ee2b3dea27020aac4b97d3569bd74992486bd73ef43138fd82487d5062ae94"
+    },
+    "hepta/hia_json_preflight.py": {
+      "bytes": 10722,
+      "sha256": "44f40592d633707fa217089978e21dde6d3c535bda44982c432d1439a656db2a"
+    },
+    "hepta/hia_json_preflight_native.py": {
+      "bytes": 15185,
+      "sha256": "32934d14925ef84c68d883cd0dcb72c866f7f3f14a2ec0de1c45185f67dd8959"
+    },
+    "hepta/hia_loaded_source.py": {
+      "bytes": 9828,
+      "sha256": "f50c160e9d181b40b48902cbd5d15f078f20ea91096d3dd07599524f135e2f5a"
+    },
+    "hepta/hia_machine_x64.py": {
+      "bytes": 21514,
+      "sha256": "5e6a53a9e4d7abe04e5e81a6160930f8cfed56261fbdd1172d2cb120228d56f6"
+    },
+    "hepta/hia_native_admission_io.py": {
+      "bytes": 14675,
+      "sha256": "749db0a1c56d87b4ee5f89ad437412b3d87e0c5beef331d26d17be6bcd1d9403"
+    },
+    "hepta/hia_native_helpers.py": {
+      "bytes": 35618,
+      "sha256": "747c63098d9989971e40d737d7c1ffd96caa60b6095d8dc0d1015dcbe08cfb37"
+    },
+    "hepta/hia_opcodes.py": {
+      "bytes": 23584,
+      "sha256": "b9ea614bfce6b66a9d108550114bc8845b4260490ddb756d3d419463075e44eb"
+    },
+    "hepta/hia_program.py": {
+      "bytes": 49527,
+      "sha256": "fe6c9ce9e3a7161f4889d6dec5e8562b1dbca5d6c74b6255480dcb02b8453127"
+    },
+    "hepta/hia_program_shape_native.py": {
+      "bytes": 2897,
+      "sha256": "ff7cfd459bf122ea0a41e87139a8aa8d66631bf6d080196522b12cb34d8681f7"
+    },
+    "hepta/hia_program_tools.py": {
+      "bytes": 23942,
+      "sha256": "b75c28f97c8a38a309ebcdd0f75ee38034981e2e320f5036671a81c6b75ca6f2"
+    },
+    "hepta/hia_schema.py": {
+      "bytes": 6731,
+      "sha256": "ffdc1cdaf89b9e14c7a4f82450f761e59b61b66cd0506f3d21f605b98a5e5d4f"
+    },
+    "hepta/hia_sha256_native.py": {
+      "bytes": 2689,
+      "sha256": "bf3d473c834e4e464006f0f9be0024e60f80b4785b52f130e70acaa256096132"
+    },
+    "tools/generate_hia_selfhost.py": {
+      "bytes": 91105,
+      "sha256": "87c9da8680311da05243e62e4652d006f6cbd89d862cf5b5319f0f5b4aff64d1"
+    },
+    "tools/hia_selfhost_chain_elf.py": {
+      "bytes": 6811,
+      "sha256": "e160e809606bfd14719ee2f5d1af1528ad79213a5e6a9385d7052e9afa76fd12"
+    },
+    "tools/hia_selfhost_cli.py": {
+      "bytes": 4124,
+      "sha256": "bad278f878746841f284a290bcaef473b309b4eb13ef126f81e7de0c88c6d02f"
+    },
+    "tools/hia_selfhost_effects.py": {
+      "bytes": 14117,
+      "sha256": "f4b0724bc8aa756e5a2e640bc25e7fd25bd8541512835cef6e161df519bf0a6d"
+    },
+    "tools/hia_selfhost_exports.py": {
+      "bytes": 6990,
+      "sha256": "622725acf94888ff09ed443d82bff3564d87d8b7f31f6ea08256591ad10cd417"
+    },
+    "tools/hia_selfhost_keywords.py": {
+      "bytes": 14062,
+      "sha256": "bdf6d9f8747ff0ae037e6b28b59dee38dbab91fedf30c443e2d09ea88f468bd7"
+    },
+    "tools/hia_selfhost_limits.py": {
+      "bytes": 1931,
+      "sha256": "d747df8aaf56ddcea8d51521022d3000762ffc1a6a23f82cd98f67de90bdeea5"
+    },
+    "tools/hia_selfhost_multi_results.py": {
+      "bytes": 29274,
+      "sha256": "ef27e87349fe6ddbabf01d145b8b531835f60a460c6b8c830d64c41597005a58"
+    },
+    "tools/hia_selfhost_names.py": {
+      "bytes": 45871,
+      "sha256": "ecd9454125335db64c1f2cd1f17eccc86f4bd622871a9bdf079ddd00e8fbc0c7"
+    },
+    "tools/hia_selfhost_owned_elf.py": {
+      "bytes": 7754,
+      "sha256": "0288debad9f8eed9d79f453548491ace7dbc829d21fab31d54f2a8f0dcfc3dc8"
+    },
+    "tools/hia_selfhost_returned_loans.py": {
+      "bytes": 11523,
+      "sha256": "c32f52286aa1c30baee9904afd7e7bff885363f64259fbe4dbd87d32928c5acf"
+    },
+    "tools/hia_selfhost_signed.py": {
+      "bytes": 3642,
+      "sha256": "eb3140aed200e975f613b68b9e4d386dd3a8343596439dfa747646e93c40b555"
+    },
+    "tools/hia_selfhost_traps.py": {
+      "bytes": 10231,
+      "sha256": "9f13ce716c8a7018f53e0586a568b322384be83c8199175af597692723ee67c0"
+    },
+    "tools/hia_selfhost_word_memory.py": {
+      "bytes": 1992,
+      "sha256": "7c4b94f8716ccd3767add0a3061aa044219db5ff5b4843bc061defd5d839a2ac"
+    }
+  },
+  "native_executed": false,
+  "no_intermediate_delivery": true,
+  "operations": 6732,
+  "original_read_author": {
+    "bytes": 16677,
+    "sha256": "ced1e56a119f2143230d18db14096fbc9e3c2fcbaac6a564ef0302d1e9555c91"
+  },
+  "part": 1,
+  "part_count": 2,
+  "predecessor_references": {
+    "authoring/public_process_v1/staged/public_process_observation_binding_v1.hepta": {
+      "bytes": 94849,
+      "sha256": "210cce5d05f43b9b5b29264ab808b46ef16f902f21e4668e54c0cfcd9ec2c485"
+    },
+    "authoring/public_process_v1/staged/public_process_observation_params_v1.hepta": {
+      "bytes": 306013,
+      "sha256": "0897d404a4085dde52020f72d333fd6c771aae3ac55c22559e486c9d18a31a77"
+    }
+  },
+  "projection": {
+    "bytes": 6788,
+    "sha256": "ec92d9ba0dbb56100141b0fe02808f39da7ebdd94311287f0b77692dab7b140e"
+  },
+  "pseudo": {
+    "bytes": 2901,
+    "sha256": "6a27477b6ceec26c1a9f5e07e7532fafb52174cc8598f2dc9e03b1c1f6843c6b"
+  },
+  "public_route_qualified": false,
+  "runtime_references": {
+    "authoring/public_process_v1/author_observation_direct_command.py": {
+      "bytes": 3468,
+      "sha256": "877e4c1b0dfb04a016762352356063cf8b41de571b6e47fd0656341815b67f29"
+    },
+    "authoring/public_process_v1/author_observation_legacy_wire.py": {
+      "bytes": 5508,
+      "sha256": "6b2e546eab1750fc51bdda422d6cdc0c45a18665e8bf29f27d1abeaf094afb6c"
+    },
+    "authoring/public_process_v1/observation_direct_command.pseudo": {
+      "bytes": 3092,
+      "sha256": "79cc4ca20783ff163cad320b42b08a70f945c00e46f76a66712c4ff22134412d"
+    },
+    "authoring/public_process_v1/observation_legacy_wire.pseudo": {
+      "bytes": 5005,
+      "sha256": "4692b6f8486ce6aa870a1bd4133fe08c1127a6a4f1a9d8f01ea1b693e5f890b8"
+    },
+    "authoring/public_process_v1/staged/public_process_observation_direct_command_v1.hepta": {
+      "bytes": 43088,
+      "sha256": "cdc44bea3db6d0b1bea68c9af6456f3df0e66706e5d4e27207142a10b534c978"
+    },
+    "authoring/public_process_v1/staged/public_process_observation_direct_command_v1_composition.json": {
+      "bytes": 2586,
+      "sha256": "feb8ca4f097edfc3c6d3d8481a8b3a8c01613b78c8f8d4696736609836d59cf9"
+    },
+    "authoring/public_process_v1/staged/public_process_observation_legacy_wire_v1.hepta": {
+      "bytes": 152349,
+      "sha256": "cf1bf489ee05dcffedd24cfd141dedef0fae87443c2c1d81f527661c74197b80"
+    },
+    "authoring/public_process_v1/staged/public_process_observation_legacy_wire_v1_composition.json": {
+      "bytes": 3517,
+      "sha256": "de78652361b7c17d015572e7952ca7ffc9a8be163fb651c13619a8b8583ac2fd"
+    },
+    "authoring/public_publication_v1/source_support.py": {
+      "bytes": 10613,
+      "sha256": "2587e4a96e56ca33fb92c719fbb11a9a294e3f10c69dea24c679615fb66deda8"
+    },
+    "authoring/public_read/result.pseudo": {
+      "bytes": 13803,
+      "sha256": "e24309c33481fe39d48b826f21eee7efb9e94e3fe5c53e11abe030c16ab24bc6"
+    },
+    "native/extract_body_adapter.hepta": {
+      "bytes": 58780,
+      "sha256": "eaf02170ba525dcae0be7d6fb6735b8ec78513c8fbf1ff66e9eeca7a016a0964"
+    },
+    "native/extract_body_adapter_composition.json": {
+      "bytes": 1647,
+      "sha256": "15863e3f24fc01e24071484fc8fff428a622815a1d582768cc5c6c657225a64b"
+    },
+    "native/public_process_record_v1.hepta": {
+      "bytes": 141569,
+      "sha256": "f0b36c318b3c553f0bd582372d079e7cf901ccd2234b5b43dbb50eaeb8e9dae2"
+    },
+    "native/public_read_transport_result.hepta": {
+      "bytes": 344952,
+      "sha256": "32f122de6260800de48710d3e25951ce5f92a6b868a5e2723b6d89614ba9f69f"
+    },
+    "native/public_read_transport_result_composition.json": {
+      "bytes": 3559,
+      "sha256": "2cd4653324610659d8334a532d6dc0a397075703834160f724a804b2fa66468c"
+    },
+    "native/serde_error.hepta": {
+      "bytes": 225712,
+      "sha256": "14eea1ebc4bd12cb10e961d61bea58dded9befb15a3c67191fe6301577bc00e9"
+    },
+    "native/serde_json_span.hepta": {
+      "bytes": 418147,
+      "sha256": "eb7bf96e7944d8d69fa0ee441ecbf3fc2a79daaa233a3f9706f0fc324eb39f7d"
+    },
+    "src/mcp/runtime/jobs.rs": {
+      "bytes": 264389,
+      "sha256": "821a8be6322d641021955f6bf12511c53f7c3a9bd2941012a9e3dd36a5a43204"
+    },
+    "src/mcp/runtime/ssh.rs": {
+      "bytes": 24240,
+      "sha256": "4967d444813acebf1b716713528df63a55e34907041662dfd13e7743b7cea063"
+    },
+    "src/mcp/runtime/ssh_direct.rs": {
+      "bytes": 19289,
+      "sha256": "3f37ddf55a1b0d643639b630817c1fdba16d1c68dc65d2822a77f09ab1ab93f3"
+    }
+  },
+  "rust_1_95_sources": {
+    "sys/pal/unix/time.rs": {
+      "bytes": 8107,
+      "sha256": "4f48c25a49fedfba0ac1c33bbe10374c7e31ea0282cb98ef1cc2b9ae52cc345d"
+    },
+    "sys/time/unix.rs": {
+      "bytes": 4999,
+      "sha256": "2250ca181d117737d32734c50156a7a9e74852251a17bf70b2a002b8d6fbac43"
+    },
+    "time.rs": {
+      "bytes": 34441,
+      "sha256": "28a33c12597bbbb33342681696734d83d1a8045c0b6f8d70e7bfb468161eae62"
+    }
+  },
+  "rust_executed": false,
+  "schema": "hepta.runtime.legacy-status-materialize-author.v1",
+  "source": {
+    "bytes": 297090,
+    "sha256": "62ad566f81d2cf29591c07565993465d1548e7edf67dcbac2a91cb60754917d8"
+  },
+  "source_import": {
+    "bytes": 58780,
+    "sha256": "eaf02170ba525dcae0be7d6fb6735b8ec78513c8fbf1ff66e9eeca7a016a0964"
+  },
+  "split": 12672,
+  "whole_fixed_commands": {
+    "4": {
+      "bytes": 47,
+      "sha256": "b79649f3cb773a22ce939fdef24c4039afe903968e1e569ad63e7d3b9fba599a"
+    },
+    "5": {
+      "bytes": 25342,
+      "sha256": "6661796a228d91db52536c408a026b8f135cc912d47c2fd59ecff43ed62c0ce1"
+    }
+  }
+}

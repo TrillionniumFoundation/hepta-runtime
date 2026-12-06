@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # Copyright 2026 TrillionniumFoundation; SPDX-License-Identifier: Apache-2.0
-"""Compile the exact 57-entry observation process table with cold admission.
+"""Compile the exact 82-entry observation process table with cold admission.
 
 The two public routing images use the same admitted compiler. Repeated table
 entries borrow one immutable compiled image. This constructs source-bound
@@ -68,6 +68,14 @@ MODULES = {
     "status_helpers": S + "public_process_observation_status_helpers_v1.hepta",
     "frontend": S + "public_process_observation_frontend_v1.hepta",
     "gateway": S + "public_process_observation_gateway_v1.hepta",
+    "legacy_read": S + "public_process_observation_legacy_read_owner_v1.hepta",
+    "legacy_wire": S + "public_process_observation_legacy_wire_v1.hepta",
+    "legacy_materialize": S + "public_process_observation_legacy_read_materialize_v1.hepta",
+    "legacy_helpers": S + "public_process_observation_legacy_helpers_v1.hepta",
+    "legacy_status_operation": S + "public_process_observation_legacy_status_operation_v1.hepta",
+    "legacy_status_materialize": S + "public_process_observation_legacy_status_materialize_v1.hepta",
+    "legacy_status_materialize_tail": S + "public_process_observation_legacy_status_materialize_tail_v1.hepta",
+    "legacy_status": S + "public_process_observation_legacy_status_owner_v1.hepta",
 }
 
 # Exact field order of the actual private C/assembly interfaces. In particular
@@ -85,9 +93,13 @@ GROUPS = (
     ("body", 54, ("body",)),
     ("execution", 55, ("execution",)),
     ("status_helpers", 56, ("status_helpers",)),
+    ("legacy_read", 57, ("legacy_read", "legacy_wire", "legacy_materialize", "command", "result", "value", "serde_error")),
+    ("legacy_helpers", 64, ("legacy_helpers", "sha256", "metadata")),
+    ("legacy_status_operation", 67, ("legacy_status_operation", "legacy_wire", "legacy_status_materialize", "command", "result", "value", "serde_error", "legacy_status_materialize_tail")),
+    ("legacy_status", 75, ("legacy_status", "schedule", "terminal", "lifecycle", "value", "serde_error", "errno")),
 )
 SLOTS = tuple(name for _, _, members in GROUPS for name in members)
-assert len(SLOTS) == 57
+assert len(SLOTS) == 82
 assert set(SLOTS) | {"frontend", "gateway"} == set(MODULES)
 assert all(start == sum(len(x[2]) for x in GROUPS[:i]) for i, (_, start, _) in enumerate(GROUPS))
 
@@ -97,7 +109,9 @@ INTERFACES = (
     "controller_release_native_bridge.h", "observation_finish_native_bridge.h",
     "observation_audit_worker_native_bridge.h", "helper_process_native_bridge.h",
     "observation_status_owner_native_bridge.h", "observation_process_native_bridge.h",
-    "observation_status_helpers_native_bridge.h",
+    "observation_status_helpers_native_bridge.h", "observation_legacy_read_native_bridge.h",
+    "observation_legacy_status_helpers_native_bridge.h", "observation_legacy_status_operation_native_bridge.h",
+    "observation_legacy_status_owner_native_bridge.h",
 )
 
 
@@ -112,7 +126,7 @@ def main():
     args.output.mkdir()
     guard = support.Guard()
     started = time.monotonic()
-    report = dict(schema="hepta.runtime.observation-process-images.v1", status="FAIL",
+    report = dict(schema="hepta.runtime.observation-process-images.v3", status="FAIL",
         public_route_qualified=False, whole_runtime_qualified=False,
         author_regeneration_performed_here=False, actual_ci=False)
     try:
@@ -165,7 +179,7 @@ def main():
             sources=sources, compositions=compositions, interfaces=interfaces, components=components,
             groups=[dict(name=name, start=start, members=list(members)) for name, start, members in GROUPS],
             process_slots=slots, routing_images={name: components[name] for name in ("frontend", "gateway")},
-            actual_compiled_images=len(components), process_image_entries=57,
+            actual_compiled_images=len(components), process_image_entries=82,
             immutable_repeated_image_entries=True, python_import_sources=closure,
             actual_loaded_runtime_modules=loaded, qualification_inputs=guard.identities(),
             all_inputs_terminal_reread=True)
