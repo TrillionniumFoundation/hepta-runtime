@@ -144,7 +144,7 @@ def response_guard(message, state):
 
 
 def stdio_proxy(descriptor_path, expected_sha256):
-    """Journal exact lines, then drain both pipe directions without blocking."""
+    """Retain bounded original bytes before validation; forward checked lines."""
     os.umask(0o077)
     raw = ordinary(descriptor_path, 1 << 20, 0o600)
     require(pin(raw)["sha256"] == expected_sha256, "proxy descriptor changed")
@@ -162,7 +162,8 @@ def stdio_proxy(descriptor_path, expected_sha256):
              "tool_calls": 0, "requests": {}}
     record = {"schema": "hepta.runtime.fresh-agent-proxy-observation.v1",
               "status": "HOLD", "descriptor": pin(raw), "tool_calls": 0,
-              "raw_forwarding": True, "response_synthesis": False}
+              "raw_forwarding": True, "response_synthesis": False,
+              "capture_before_validation": True}
     selector = selectors.DefaultSelector()
     files = {name: (folder / name).open("xb") for name in
              ("client.raw", "native.raw", "native.stderr")}
@@ -246,6 +247,12 @@ def stdio_proxy(descriptor_path, expected_sha256):
                     continue
                 total[name] += len(chunk)
                 require(total[name] <= WIRE_LIMIT, "wire capture exceeded the declared bound")
+                # Retain refused JSON, wrong IDs and trailing fragments as received.
+                # Validation still precedes forwarding; capture grants no dispatch.
+                stream = files["client.raw" if name == "client" else "native.raw"]
+                stream.write(chunk)
+                stream.flush()
+                os.fsync(stream.fileno())
                 pending[name] += chunk
                 while b"\n" in pending[name]:
                     line, pending[name] = pending[name].split(b"\n", 1)
@@ -256,10 +263,6 @@ def stdio_proxy(descriptor_path, expected_sha256):
                     else:
                         response_guard(value, state)
                     wire = line + b"\n"
-                    stream = files["client.raw" if name == "client" else "native.raw"]
-                    stream.write(wire)
-                    stream.flush()
-                    os.fsync(stream.fileno())
                     was_empty = not queues[name]
                     queues[name].extend(wire)
                     require(len(queues[name]) <= WIRE_LIMIT, "bounded forwarding queue exceeded")
@@ -307,6 +310,8 @@ def stdio_proxy(descriptor_path, expected_sha256):
             os.fsync(stream.fileno())
             stream.close()
         record["files"] = {name: pin(ordinary(folder / name, WIRE_LIMIT)) for name in files}
+        record["read_capture_complete"] = all(
+            record["files"][name + ".raw"]["bytes"] == total[name] for name in total)
         save(folder / "proxy.json", record)
     return 0 if record["status"] == "PASS" else 1
 

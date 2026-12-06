@@ -441,6 +441,76 @@ class FreshAgentProxyControls(unittest.TestCase):
             self.assertIsNotNone(report["service_returncode"])
             self.assertNotIn("cleanup_error", report)
 
+    def test_rejected_client_bytes_and_incomplete_lines_are_retained_without_forwarding(self):
+        cases = (
+            b'{"jsonrpc":"2.0","id":1,"method":"initialize","method":"ping"}\n',
+            b'{"jsonrpc":"2.0","id":true,"method":"initialize"}\n',
+            b'{"jsonrpc":"2.0","id":1,"method":"initialize","params":"\xff"}\n',
+            b'{"jsonrpc":"2.0","id":1',
+        )
+        for wire in cases:
+            with self.subTest(wire=wire), tempfile.TemporaryDirectory() as name:
+                root = Path(name).resolve()
+                _, command = self.fixture(root)
+                completed = subprocess.run(command, input=wire, stdout=subprocess.PIPE,
+                                           stderr=subprocess.PIPE, timeout=8)
+                self.assertEqual(completed.returncode, 1)
+                self.assertEqual(completed.stdout, b"")
+                self.assertEqual(completed.stderr, b"")
+                report = agent.strict_json((root / "proxy/proxy.json").read_bytes())
+                self.assertEqual(report["status"], "HOLD")
+                self.assertEqual((root / "proxy/client.raw").read_bytes(), wire)
+                self.assertEqual(report["files"]["client.raw"], agent.pin(wire))
+                self.assertEqual(report["read_bytes"]["client"], len(wire))
+                self.assertEqual(report["forwarded_bytes"]["client"], 0)
+                self.assertTrue(report["capture_before_validation"])
+                self.assertTrue(report["read_capture_complete"])
+                self.assertFalse(report["response_synthesis"])
+                self.assertIsNotNone(report["service_returncode"])
+                self.assertNotIn("cleanup_error", report)
+
+    def test_rejected_native_bytes_are_retained_before_response_validation(self):
+        invalid = b'{"jsonrpc":"2.0","id":999,"result":{}}\n'
+        with tempfile.TemporaryDirectory() as name:
+            root = Path(name).resolve()
+            d, command = self.fixture(root)
+            script = Path(d["command"][-1])
+            script.write_text("import sys\nsys.stdin.buffer.readline()\n"
+                              "sys.stdout.buffer.write(" + repr(invalid) + ")\n"
+                              "sys.stdout.buffer.flush()\nsys.stdin.buffer.read()\n")
+            d["bound_inputs"][str(script)] = agent.pin(script.read_bytes())
+            path = root / "descriptor.json"
+            path.write_bytes(agent.encoded(d) + b"\n")
+            command[-1] = agent.pin(path.read_bytes())["sha256"]
+            wire = agent.encoded(rpc(1, "initialize", {})) + b"\n"
+            process = subprocess.Popen(command, stdin=subprocess.PIPE,
+                stdout=subprocess.PIPE, stderr=subprocess.PIPE, start_new_session=True)
+            try:
+                process.stdin.write(wire)
+                process.stdin.flush()
+                process.wait(timeout=8)
+                self.assertEqual(process.returncode, 1)
+                self.assertEqual(process.stdout.read(), b"")
+                self.assertEqual(process.stderr.read(), b"")
+                report = agent.strict_json((root / "proxy/proxy.json").read_bytes())
+                self.assertEqual(report["status"], "HOLD")
+                self.assertIn("exact pending request", report["error"]["message"])
+                self.assertEqual((root / "proxy/client.raw").read_bytes(), wire)
+                self.assertEqual((root / "proxy/native.raw").read_bytes(), invalid)
+                self.assertEqual(report["files"]["native.raw"], agent.pin(invalid))
+                self.assertEqual(report["forwarded_bytes"]["native"], 0)
+                self.assertTrue(report["capture_before_validation"])
+                self.assertTrue(report["read_capture_complete"])
+                self.assertEqual(report["pending_request_count"], 1)
+                self.assertIsNotNone(report["service_returncode"])
+                self.assertNotIn("cleanup_error", report)
+            finally:
+                if process.poll() is None:
+                    os.killpg(process.pid, signal.SIGKILL)
+                    process.wait(timeout=3)
+                for stream in (process.stdin, process.stdout, process.stderr):
+                    stream.close()
+
     def test_fresh_namespaces_differ_while_original_descriptor_replay_is_stable(self):
         with tempfile.TemporaryDirectory() as name:
             one = Path(name) / "one"
