@@ -137,7 +137,10 @@ def main():
         path.write_bytes(raw + b'\n')
         path.chmod(0o644)
     for name in ('native/public_hia_worker_gateway_v1.hepta', 'native/public_service_gateway.hepta',
-                 'native/mcp_service_inherited_controller_state_v1.hepta'):
+                 'native/mcp_service_inherited_controller_state_v1.hepta',
+                 'native/host_processes_linux.hepta',
+                 'native/host_processes_linux_composition.json',
+                 'native/host_processes_linux_clock_composition.json'):
         refused('changed-complete-' + Path(name).stem, name, changed, 'complete public source identity differs')
     refused('missing-hia-member', additions[0], lambda p: p.unlink(), 'No such file')
     refused('changed-new-native-mode', additions[0], lambda p: p.chmod(0o600),

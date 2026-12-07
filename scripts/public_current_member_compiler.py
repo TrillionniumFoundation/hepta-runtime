@@ -1,7 +1,7 @@
 # Copyright 2026 TrillionniumFoundation; SPDX-License-Identifier: Apache-2.0
 """Compile public flat members with the fully admitted current cold compiler.
 
-The historical build and loader remain unchanged. This named bridge preserves
+The exact historical build view and loader remain unchanged. This named bridge preserves
 all seven original capacity profiles, the original complete native compilation,
 and every original loader/guard/sealing check. It does not claim qualification
 of the public graph, nested build owners, standalone transports, or behavior.
@@ -24,6 +24,8 @@ BINDING = "native/runtime_mcp_sources.json"
 CURRENT = "scripts/public_hia_service_compiler.py"
 LEGACY_BUILD = "scripts/hia_native_build.py"
 LEGACY_LOADER = "scripts/hia_native_loader.py"
+SOURCE_RELATION = ".github/scripts/hia_runtime_public_source_relation.json"
+LEGACY_BUILD_FIXTURE = "authoring/public_hia_worker_v1/public_base/" + LEGACY_BUILD
 LEGACY_COMMIT = "d3e2c90173cf733e42b299d0c4274df4b593a12f"
 LEGACY_PINS = {
     LEGACY_BUILD: {"bytes": 16538, "sha256": "839a1eb7aed16df369a4ae80291680b2754c6794dac3c3029027a5df4f4e8f3f"},
@@ -126,6 +128,34 @@ def rebase_loader(raw, current_commit):
     }
 
 
+def restore_builder(current, original, replacement):
+    """Restore the fixed original program; the current builder keeps its checks."""
+    require(pin(original) == LEGACY_PINS[LEGACY_BUILD], "complete original builder differs")
+    require(type(replacement) is dict
+            and set(replacement) == {"prior", "current", "fixture", "changes"}
+            and replacement["prior"] == LEGACY_PINS[LEGACY_BUILD]
+            and replacement["fixture"] == LEGACY_BUILD_FIXTURE
+            and replacement["current"] == pin(current),
+            "complete current builder source relation differs")
+    changes = replacement["changes"]
+    require(type(changes) is list and changes, "current builder transformation is missing")
+    derived = original.decode("utf-8")
+    for change in changes:
+        require(type(change) is list and len(change) == 2
+                and all(type(part) is str and part for part in change),
+                "current builder transform entry differs")
+        old, new = change
+        require(derived.count(old) == 1, "current builder transform anchor differs")
+        derived = derived.replace(old, new, 1)
+    require(derived.encode() == current, "complete current builder derivation differs")
+    inverse = derived
+    for old, new in reversed(changes):
+        require(inverse.count(new) == 1, "current builder inverse anchor differs")
+        inverse = inverse.replace(new, old, 1)
+    require(inverse.encode() == original, "complete original builder inverse differs")
+    return original
+
+
 def project_manifest(original, buffer_profile):
     """Declare an original buffer profile; native compilation already occurred."""
     require(type(buffer_profile) is str and buffer_profile in BUFFER_PROFILES,
@@ -167,17 +197,23 @@ class CurrentPublicCompiler:
         self.binding = json.loads(self.binding_raw, object_pairs_hook=unique)
         require(self.binding.get("schema") == "hepta.runtime.public-source-closure.v2"
                 and type(self.binding.get("sources")) is dict
-                and {SELF, CURRENT, LEGACY_BUILD, LEGACY_LOADER} <= self.binding["sources"].keys(),
+                and {SELF, CURRENT, LEGACY_BUILD, LEGACY_LOADER, SOURCE_RELATION,
+                     LEGACY_BUILD_FIXTURE} <= self.binding["sources"].keys(),
                 "current member bridge or original source is absent from the full source binding")
         self.runtime_tuple = self.check_runtime()
         self.captured = {name: read(self.runtime / name)
-                         for name in (SELF, CURRENT, LEGACY_BUILD, LEGACY_LOADER)}
+                         for name in (SELF, CURRENT, LEGACY_BUILD, LEGACY_LOADER,
+                                      SOURCE_RELATION, LEGACY_BUILD_FIXTURE)}
+        source_relation = json.loads(self.captured[SOURCE_RELATION], object_pairs_hook=unique)
+        original_build = restore_builder(self.captured[LEGACY_BUILD],
+            self.captured[LEGACY_BUILD_FIXTURE], source_relation["replacement_files"][LEGACY_BUILD])
+        originals = {LEGACY_BUILD: original_build, LEGACY_LOADER: self.captured[LEGACY_LOADER]}
         for name, expected in LEGACY_PINS.items():
-            require(pin(self.captured[name]) == expected, "complete historical source differs: " + name)
+            require(pin(originals[name]) == expected, "complete historical source differs: " + name)
         self.area.mkdir(mode=0o700)
         token = hashlib.sha256(str(self.area).encode()).hexdigest()[:16]
         old = source_module("_original_public_capacity_" + token,
-                            self.runtime / LEGACY_BUILD, self.captured[LEGACY_BUILD])
+                            self.runtime / LEGACY_BUILD_FIXTURE, original_build)
         require(old.HEPTA_COMMIT == LEGACY_COMMIT and old.BUFFER_PROFILES == BUFFER_PROFILES,
                 "original compiler capacity profiles changed")
         module = source_module("_current_public_compiler_owner_" + token,
@@ -197,6 +233,9 @@ class CurrentPublicCompiler:
             **proof, "compiler_dependency": self.identity,
             "cold_admission": pin(read(self.area / "COMPILER_ADMISSION.json")),
             "runtime_source": self.runtime_tuple, "source_binding": pin(self.binding_raw),
+            "original_builder_source": pin(original_build),
+            "current_builder_source": pin(self.captured[LEGACY_BUILD]),
+            "complete_original_builder_inverse_exact": True,
             "runtime_native_loader_source_changed": False, "public_behavior_qualified": False,
         }
         write(self.area / "CURRENT_LOADER_RELATION.json", encode(self.loader_relation))

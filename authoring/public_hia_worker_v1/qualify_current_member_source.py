@@ -40,7 +40,13 @@ def main():
     p.add_argument('--output', required=True, type=Path)
     a = p.parse_args()
     module, source = load(a.bridge)
-    originals = {name: (a.runtime / name).read_bytes() for name in module.LEGACY_PINS}
+    captured = {name: (a.runtime / name).read_bytes() for name in (
+        *module.LEGACY_PINS, module.SOURCE_RELATION, module.LEGACY_BUILD_FIXTURE)}
+    relation = json.loads(captured[module.SOURCE_RELATION])
+    replacement = relation['replacement_files'][module.LEGACY_BUILD]
+    originals = {name: captured[name] for name in module.LEGACY_PINS}
+    originals[module.LEGACY_BUILD] = module.restore_builder(captured[module.LEGACY_BUILD],
+        captured[module.LEGACY_BUILD_FIXTURE], replacement)
     for name, raw in originals.items():
         if module.pin(raw) != module.LEGACY_PINS[name]:
             raise ValueError('complete original source differs: ' + name)
@@ -58,6 +64,37 @@ def main():
     }
 
     class Controls(unittest.TestCase):
+        def test_complete_builder_inverse_retains_current_generation_checks(self):
+            self.assertEqual(originals[module.LEGACY_BUILD], captured[module.LEGACY_BUILD_FIXTURE])
+            self.assertNotEqual(originals[module.LEGACY_BUILD], captured[module.LEGACY_BUILD])
+            self.assertIn(b'cached bootstrap differs from the pinned compiler generation',
+                          captured[module.LEGACY_BUILD])
+            self.assertIn(b'native fixed point differs from the pinned compiler generation',
+                          captured[module.LEGACY_BUILD])
+
+        def test_changed_original_or_current_builder_is_refused(self):
+            old, current = originals[module.LEGACY_BUILD], captured[module.LEGACY_BUILD]
+            for before, after in ((old + b'\n', current), (old, current + b'\n')):
+                with self.subTest(original=before is old), self.assertRaises(ValueError):
+                    module.restore_builder(after, before, replacement)
+
+        def test_altered_builder_relation_is_refused(self):
+            old, current = originals[module.LEGACY_BUILD], captured[module.LEGACY_BUILD]
+            for key, value in (
+                ('fixture', 'scripts/hia_native_build.py'), ('prior', module.pin(current)),
+                ('current', module.pin(old)), ('changes', []),
+                ('changes', [['missing original anchor', 'unrelated replacement']]),
+                ('changes', replacement['changes'] + [replacement['changes'][0]])):
+                with self.subTest(key=key, value=value), self.assertRaises(ValueError):
+                    changed = copy.deepcopy(replacement)
+                    changed[key] = value
+                    module.restore_builder(current, old, changed)
+
+        def test_current_builder_cannot_replace_its_historical_fixture(self):
+            with self.assertRaises(ValueError):
+                module.restore_builder(captured[module.LEGACY_BUILD],
+                                       captured[module.LEGACY_BUILD], replacement)
+
         def test_both_complete_original_capacity_domains(self):
             for raw in originals.values():
                 self.assertEqual(assignment(raw, 'BUFFER_PROFILES'), module.BUFFER_PROFILES)
@@ -131,13 +168,15 @@ def main():
                     module.read(root)
 
     result = unittest.TextTestRunner(verbosity=2).run(unittest.defaultTestLoader.loadTestsFromTestCase(Controls))
-    if a.bridge.read_bytes() != source or any((a.runtime / n).read_bytes() != b for n, b in originals.items()):
+    if a.bridge.read_bytes() != source or any((a.runtime / n).read_bytes() != b for n, b in captured.items()):
         raise ValueError('source controls changed during execution')
     report = {
         'schema': 'hepta.runtime.current-public-member-source-controls.v1',
         'tests': result.testsRun, 'failures': len(result.failures), 'errors': len(result.errors),
         'skipped': len(result.skipped), 'passed': result.wasSuccessful(),
         'bridge': module.pin(source), 'whole_original_sources': {n: module.pin(b) for n, b in originals.items()},
+        'current_builder': module.pin(captured[module.LEGACY_BUILD]),
+        'complete_original_builder_inverse_exact': True,
         'native_cold_admission_executed': False, 'native_compilation_executed': False,
         'native_behavior_qualified': False, 'public_graph_qualified': False,
         'manifest_examples_are_mechanical_test_data_only': True,
