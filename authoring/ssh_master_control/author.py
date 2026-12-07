@@ -29,7 +29,7 @@ def main():
     pseudo = Path(__file__).with_name("control.pseudo").read_bytes()
     constants = {name: int.from_bytes(magic.encode(), "little") for name, magic in
                  (("REQUEST", "HSMCQ001"), ("ACK", "HSMCA001"), ("EFFECT", "HSMCE001"),
-                  ("RESULT", "HSMCR001"), ("STATE", "HSMS0001"))}
+                  ("RESULT", "HSMCR001"), ("STATE", "HSMS0001"), ("ABANDON", "HSMCD001"))}
     constants.update(SHORT=0xFFFFFFFE, INVALID=0xFFFFFFFF, WAIT=0xFFFFFFDF, MAXIMUM=0xFFFFFFFFFFFFFFFF)
     raw, aliases, proof = support.compile_new(support.tools(args.hepta), source,
         dict(read64="f4", get="f5", put="f6"), pseudo.decode(), constants, "runtime_ssh_master_control")
@@ -40,7 +40,8 @@ def main():
              "src/mcp/runtime/ssh_handshake.rs", "src/mcp/runtime/ssh.rs")},
         controls=["directory identity", "socket publication links", "original peer credentials",
                   "socket identity reread", "bounded partial MUX packets", "HELLO and ALIVE only",
-                  "original cancellation and absolute deadline", "owned descriptor retirement"],
+                  "original cancellation and absolute deadline", "owned descriptor retirement",
+                  "parent selection abandons only an unperformed pending effect"],
         controls_not_yet_covered=["endpoint setup registry", "master process spawn",
             "isolated process group cleanup", "diagnostic drain", "private directory creation and removal",
             "public gateway integration"],

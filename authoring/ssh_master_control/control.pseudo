@@ -5,9 +5,25 @@ def entry(s:readbuf,o:mutbuf,w:mutbuf) -> u32:
         return INVALID
     if read64(s,0)==REQUEST:
         return initialize(s,o,w)
+    if read64(s,0)==ABANDON:
+        return abandon(s,o,w)
     if read64(s,0)!=ACK or get(w,0)!=STATE:
         return INVALID
     return resume(s,o,w)
+
+def abandon(s:readbuf,o:mutbuf,w:mutbuf) -> u32:
+    if length(s)!=128 or get(w,0)!=STATE or get(w,16)==20 or get(w,32)==0:
+        return INVALID
+    if read64(s,8)!=get(w,8) or read64(s,16)!=get(w,24):
+        return INVALID
+    if read64(s,24)!=get(w,40) or read64(s,32)!=get(w,48) or read64(s,40)!=get(w,56):
+        return INVALID
+    i=48
+    while i<128:
+        if read64(s,i)!=0:
+            return INVALID
+        i=i+8
+    return fail(o,w,16,0)
 
 def initialize(s:readbuf,o:mutbuf,w:mutbuf) -> u32:
     if get(w,0)!=0 or read64(s,8)!=0 or read64(s,120)!=0:

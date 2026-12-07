@@ -92,30 +92,58 @@ sequence at 112. Offset 120 is reserved zero.
 | 6–8 | Packet length, HELLO protocol, or ALIVE identity differs |
 | 9–12 | Caller cancelled, owner stopped, original deadline expired, or original master ended |
 | 13–15 | OS error, incomplete packet EOF, or zero-length write |
+| 16 | The original parent selected another outcome before performing the pending effect |
 
 These private reason words still require the complete master owner to retain
 the corresponding current Unix error context and any subsequent cleanup error.
+
+### Parent selection and descriptor retirement
+
+The current Unix master owner selects among cancellation, stop, diagnostic
+completion and readiness. When another branch wins, it drops the readiness
+future and its owned socket. A parent must not fabricate a syscall receipt or
+mislabel diagnostic EOF as user cancellation to reproduce that behavior.
+
+`HSMCD001` is an exact 128-byte private abandonment frame. It contains the
+original generation at 8, the still-unperformed pending sequence at 16, original
+context and master capabilities at 24/32, original PID at 40 and zero words
+48–120. It is valid only between native effects: the parent must first deliver
+every actual physical receipt to HIA. It must never abandon an already performed
+effect whose actual resource receipt is still outstanding.
+
+HIA checks the complete identity and pending sequence. If it already holds a
+control descriptor, it emits closure of that exact descriptor and awaits its
+actual receipt. Without a descriptor it terminates immediately. The abandoned
+sequence cannot later acknowledge a syscall, and the terminal state cannot
+close the descriptor again. Reason 16 is separate from caller cancellation,
+owner stop and master termination; the enclosing parent retains the actual
+branch that won its select.
 
 ## Actual native execution
 
 The image was compiled by exact Hepta commit
 `d3e2c90173cf733e42b299d0c4274df4b593a12f`, using the independently pinned B3
 generation `bfd603dd2b40974d2083b567b4295fb3975938da8435dd636514fc197c485de0`.
-The HIA source contains 24 functions, 341 blocks and 1378 operations, SHA-256
-`7900287d9fcf6c5393fb806ef42e30b8de07e20f4720e64b0d8cf161e7526324`.
-Its 126454-byte native image is
-`4fcfeed0ead8fd96482dca5e4f2518bba3fe9888f3049c7ef05eede4cc09d242`.
+The current HIA source contains 25 functions, 367 blocks and 1442 operations,
+SHA-256 `f8cf967dbe2415c86632f059af0df63b20ed948d0979cb28ff14dc95466f4ea7`.
+Its 135185-byte native image is
+`8dcc0394e74bd0205f0e595a1b613c7c3fc967e706decd29b7b3a139edf44554`.
 
 `carrier.S` is a static syscall-only test boundary. It executes the HIA-selected
 effects and reports actual kernel bytes. It uses an inherited pidfd to observe
 the fixture's original master termination; it does not select, create or reap
-that master. Its 133280-byte executable is
-`abe297b429d0a886242c55dc865373eefa87fdc5e9bb13dd40924268ff989e4a`.
+that master. Its 142424-byte executable is
+`d1647f70e6b1b20dd9692b56293836fd92c8f7c41695f04ddf0da1e4461bd785`.
+Optional fixture arguments select a competing parent outcome before socket
+creation, before connect or before HELLO. They issue the private abandonment
+request before the pending syscall and leave all closure decisions to HIA.
 
 `qualify.py` reuses the retained original-UID private SSH namespace fixture.
-Four cases use real authenticated OpenSSH masters with the current master argv:
+Seven cases use real authenticated OpenSSH masters with the current master argv:
 successful readiness, wrong expected original PID, wrong directory inode,
-and wrong directory permissions. Twelve cases use explicitly labelled real
+wrong directory permissions and the three parent-selection points. The last
+two selections each show exactly one actual closure of the original socket;
+the first shows no socket creation. None sends a MUX request. Twelve cases use explicitly labelled real
 Unix-socket protocol peers to exercise byte-at-a-time packets, a 65536-byte
 HELLO, wrong HELLO version and shape, lower/upper packet-length refusals,
 wrong ALIVE sequence/PID/size, directory mutation after ALIVE, packet EOF and
@@ -123,21 +151,29 @@ the actual absolute deadline. Every application runs the static native
 executable; its trace contains exactly one exec, and the HIA owner issues
 the actual readiness syscalls. No Python decision replaces a native result.
 
-All sixteen cases passed in ai395 job `1a250278368-e37d-1772a`, which exited
-zero with empty stderr. Each fixture process was retired through its original
-unreaped group leader before the original wait. All sixteen owned directories
+All nineteen cases passed on the current native image in ai395 job
+`1a250608da4-e37d-17db0`, which exited zero with empty stderr. Each fixture
+process was retired through its original unreaped group leader before the
+original wait. All nineteen owned directories
 were removed after identity checks. Both temporary private keys were removed;
 the real account's SSH configuration hashes and modes remained unchanged.
 Those process-creation and retirement actions belong to the **fixture**, and
 are not credited as a new native master lifecycle implementation.
 
-The committed `tests/hia_native/ssh_master_control/evidence/ai395-native-v1.json`
-has SHA-256 `dbf58f4e0a88a9803527d1114f0e91633c2d100b531f9d49a3a6ce5657acfab5`.
+The committed `tests/hia_native/ssh_master_control/evidence/ai395-native-v2.json`
+has SHA-256 `3e816c58573539cb692ce5fc136c73b2925e7f5efeb49225ed90662984ed5325`.
 It binds every request/result/trace, the exact original process identities and
 fixture retirement receipts. The real SSH and fragmented-peer traces, image
 build receipt and original-UID namespace evidence accompany it. Full raw
 records remain at
-`/home/qq/hia-host-processes-24a982-20261207/master-control-qualify-v1`.
+`/home/qq/hia-host-processes-24a982-20261207/master-control-qualify-v2`.
+The earlier v1 evidence remains explicitly bound to its earlier native image.
+Another eleven controls execute the current image with synthetic receipts and
+test foreign parent capabilities, stale sequences, resource adoption, late
+acknowledgement refusal and prevention of a second close. Their report is
+`ai395-abandon-v1.json`, SHA-256
+`a67c913808bfe6f03251fd36bdd392abd3d18e2e80261ed832adcf2c0d4a9fc3`;
+they do not claim additional physical syscall execution.
 
 ```sh
 python3 authoring/ssh_master_control/author.py \
@@ -151,9 +187,11 @@ python3.14 authoring/ssh_master_control/qualify.py \
 
 ## Remaining current Unix transport work
 
-The endpoint setup registry, private-directory creation, master/slave spawn,
-isolated process-group custody and cleanup, concurrent bounded diagnostic
-drain, original entry/guard transfer, directory retirement, error-context
+The separately qualified `ssh_master_root`, `ssh_master_wire` and
+`ssh_original_group` components provide private-directory ownership, exact mux
+command construction and isolated process-group cleanup. Endpoint setup
+serialization, master/passenger spawn and registry integration, concurrent
+bounded diagnostic drain, original entry/guard transfer, final error-context
 composition and public asynchronous integration remain separate obligations.
 In particular, no passing readiness report authorizes replacing the current
 Unix owned-master transport, installing this test boundary, or deleting the

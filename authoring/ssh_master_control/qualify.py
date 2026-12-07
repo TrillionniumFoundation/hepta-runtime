@@ -13,6 +13,7 @@ import importlib.util
 import json
 import os
 from pathlib import Path
+import re
 import secrets
 import select
 import signal
@@ -128,9 +129,11 @@ def worker(spec):
              ("hello-version", 7), ("hello-short", 7), ("packet-too-short", 6),
              ("packet-too-long", 6), ("alive-sequence", 8), ("alive-pid", 8),
              ("alive-size", 8), ("root-after-ready", 1), ("hello-eof", 14), ("deadline", 11)]
+    cases += [("real-ssh-abandon-before-open",16), ("real-ssh-abandon-before-connect",16),
+              ("real-ssh-abandon-before-hello",16)]
     report = dict(schema="hepta.runtime.ssh-master-control.execution.v1", status="RUNNING",
         executable=PIN(executable), qualifier=PIN(Path(__file__)), uid=os.getuid(), euid=os.geteuid(),
-        native_controls=True, actual_ssh_master_cases=4, synthetic_socket_peer_cases=12,
+        native_controls=True, actual_ssh_master_cases=7, synthetic_socket_peer_cases=12,
         master_processes_owned_by_fixture=True, current_unix_master_transport_qualified=False,
         public_route_qualified=False, production_activated=False, cases=[], cleanup_errors=[])
     assert report["uid"] == report["euid"] != 0
@@ -196,6 +199,11 @@ def worker(spec):
             command = ["/usr/bin/strace", "-f", "-qq", "-s", "512", "-e",
                 "trace=execve,newfstatat,socket,connect,getsockopt,read,sendto,close,poll,clock_gettime",
                 "-o", str(trace), str(executable)]
+            fixture_mode = {"real-ssh-abandon-before-open":1, "real-ssh-abandon-before-connect":2,
+                            "real-ssh-abandon-before-hello":3}.get(name,0)
+            if fixture_mode:
+                command.append(str(fixture_mode))
+                event["native_parent_selection_fixture"] = fixture_mode
             started = time.monotonic()
             result = subprocess.run(command, input=full, capture_output=True, pass_fds=(pidfd,), timeout=8)
             event.update(elapsed_seconds=time.monotonic()-started, returncode=result.returncode)
@@ -215,6 +223,19 @@ def worker(spec):
                 assert any("SO_PEERCRED" in line and "pid=" + str(pid) in line for line in lines)
             if name == "fragmented":
                 assert sum("read(" in line and line.endswith(" = 1") for line in lines) >= 10
+            if fixture_mode:
+                sockets = [line for line in lines if "socket(AF_UNIX," in line]
+                assert not any("sendto(" in line for line in lines)
+                if fixture_mode==1:
+                    assert not sockets and not any("connect(" in line for line in lines)
+                else:
+                    assert len(sockets)==1
+                    descriptor = int(re.search(r"= (\d+)$",sockets[0])[1])
+                    assert sum(re.search(rf"close\({descriptor}\)\s+= 0$",line) is not None for line in lines)==1
+                    if fixture_mode==2:
+                        assert not any("connect(" in line for line in lines)
+                    else:
+                        assert any("SO_PEERCRED" in line and "pid="+str(pid) in line for line in lines)
             if not name.startswith("real-ssh") and name in ("fragmented", "hello-large", "alive-sequence",
                     "alive-pid", "alive-size", "root-after-ready"):
                 assert (folder / "observed-probe.bin").read_bytes() == PROBE

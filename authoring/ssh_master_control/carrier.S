@@ -2,13 +2,36 @@
 # SPDX-License-Identifier: Apache-2.0
 # Private native boundary for the HIA readiness effect owner. An inherited
 # pidfd is the original fixture master's liveness capability. No process,
-# command, policy decision, credential or MUX message is created here.
+# command, credential or MUX message is created here. Optional fixture modes
+# select a competing parent outcome before a pending effect is performed;
+# the HIA abandonment owner still decides and closes its original descriptor.
 .intel_syntax noprefix
 .section .text
 .global _start
 _start:
     cmp qword ptr [rsp],1
+    je sm_arguments_ready
+    cmp qword ptr [rsp],2
     jne sm_invalid
+    mov rax,[rsp+16]
+    cmp byte ptr [rax+1],0
+    jne sm_invalid
+    movzx eax,byte ptr [rax]
+    sub eax,48
+    cmp eax,1
+    jb sm_invalid
+    cmp eax,3
+    ja sm_invalid
+    mov edx,1
+    cmp eax,1
+    je sm_fixture_selected
+    mov edx,4
+    cmp eax,2
+    je sm_fixture_selected
+    mov edx,9
+sm_fixture_selected:
+    mov [rip+sm_abandon_phase],rdx
+sm_arguments_ready:
     and rsp,-16
     xor r12d,r12d
 sm_read_input:
@@ -51,6 +74,32 @@ sm_invoke:
     mov rax,0x31303045434d5348
     cmp [rip+sm_output],rax
     jne sm_failed
+    mov rax,[rip+sm_abandon_phase]
+    test rax,rax
+    jz sm_dispatch_effect
+    cmp rax,[rip+sm_work+16]
+    jne sm_dispatch_effect
+    mov qword ptr [rip+sm_abandon_phase],0
+    lea rdi,[rip+sm_ack]
+    xor eax,eax
+    mov ecx,16
+    rep stosq
+    mov rax,0x31303044434d5348
+    mov [rip+sm_ack],rax
+    mov rax,[rip+sm_work+8]
+    mov [rip+sm_ack+8],rax
+    mov rax,[rip+sm_work+24]
+    mov [rip+sm_ack+16],rax
+    mov rax,[rip+sm_work+40]
+    mov [rip+sm_ack+24],rax
+    mov rax,[rip+sm_work+48]
+    mov [rip+sm_ack+32],rax
+    mov rax,[rip+sm_work+56]
+    mov [rip+sm_ack+40],rax
+    lea rdi,[rip+sm_ack]
+    mov esi,128
+    jmp sm_invoke
+sm_dispatch_effect:
     mov r12,[rip+sm_output+16]
     mov r13,[rip+sm_output+8]
     xor r15d,r15d
@@ -242,4 +291,5 @@ sm_pollfd: .zero 8
 sm_liveness: .zero 8
 sm_pidfd: .zero 8
 sm_clock: .zero 16
+sm_abandon_phase: .zero 8
 .section .note.GNU-stack,"",@progbits
