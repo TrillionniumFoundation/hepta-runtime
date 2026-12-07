@@ -108,9 +108,9 @@ class HistoricalInputControls(unittest.TestCase):
         product = json.loads((ROOT / prepare.PRODUCT_MAP).read_bytes())
         helper = json.loads((ROOT / prepare.HELPER_PRODUCT_MAP).read_bytes())
         for name in [*mapping["files"], prepare.MAP, prepare.SELF, prepare.PRODUCT_MAP,
-                     prepare.HELPER_PRODUCT_MAP, prepare.AUDIT_PRODUCT_MAP,
+                     prepare.HELPER_PRODUCT_MAP, prepare.AUDIT_PRODUCT_MAP, prepare.OWNER_LOSS_PRODUCT_MAP,
                      *product["files"], *helper["files"],
-                     prepare.CATALOG, prepare.CATALOG_REFERENCE,
+                     prepare.CATALOG, prepare.CATALOG_REFERENCE, prepare.CATALOG_SUCCESSOR_MAP,
                      prepare.CATALOG_TESTS, prepare.CATALOG_TESTS_REFERENCE]:
             target = self.source / name
             target.parent.mkdir(parents=True, exist_ok=True)
@@ -293,6 +293,11 @@ class HistoricalInputControls(unittest.TestCase):
 class CatalogInputControls(unittest.TestCase):
     def setUp(self):
         HistoricalInputControls.setUp(self)
+        if prepare.pin((self.source / prepare.CATALOG).read_bytes())["sha256"] == prepare.CATALOG_SUCCESSOR_PIN["sha256"]:
+            # Keep all seven original assertions on their complete native pair.
+            _, retained, _ = prepare.current_catalog_inputs(self.source)
+            for name, raw in retained.items():
+                (self.source / name).write_bytes(raw)
 
     def test_current_catalog_changes_only_inside_the_historical_source_copy(self):
         current = (self.source / prepare.CATALOG).read_bytes()
@@ -401,6 +406,162 @@ class CatalogInputControls(unittest.TestCase):
         catalog.write_bytes(catalog.read_bytes() + b"\n")
         with self.assertRaises(ValueError):
             prepare.verify_source_map(self.source, output, evidence)
+
+
+class SuccessorCatalogInputControls(unittest.TestCase):
+    """The complete runtime-session pair has its own explicit input relation."""
+
+    def setUp(self):
+        HistoricalInputControls.setUp(self)
+        self.current = {name: (self.source / name).read_bytes()
+                        for name in (prepare.CATALOG, prepare.CATALOG_TESTS)}
+        self.historical, self.retained, _ = prepare.current_catalog_inputs(self.source)
+
+    def test_complete_current_pair_restores_both_retained_stages_without_relabelling(self):
+        before = prepare.snapshot(self.source)
+        historical, retained, relation = prepare.current_catalog_inputs(self.source)
+        self.assertEqual(prepare.snapshot(self.source), before)
+        self.assertEqual(historical, self.historical)
+        self.assertEqual(retained, self.retained)
+        self.assertEqual(relation["source_profile"], "runtime-session-catalog-v1")
+        self.assertEqual(relation["source_relation"], prepare.CATALOG_SUCCESSOR_MAP_PIN)
+        self.assertEqual(relation["current_catalog"], prepare.CATALOG_SUCCESSOR_PIN)
+        self.assertEqual(relation["current_contract_controls"], prepare.CATALOG_SUCCESSOR_TESTS_PIN)
+        self.assertEqual(relation["retained_native_catalog"], prepare.CATALOG_CURRENT_PIN)
+        self.assertEqual(relation["retained_native_contract_controls"], prepare.CATALOG_TESTS_CURRENT_PIN)
+        self.assertEqual(relation["only_catalog_difference"], "/transport/protocol")
+        self.assertTrue(relation["complete_two_stage_inverses_checked"])
+        for flag in ("current_product_qualified", "current_workflow_qualified",
+                     "historical_pass_relabelled", "production_activated"):
+            self.assertFalse(relation[flag])
+        output, evidence = self.base / "successor-catalog-input", self.base / "successor-catalog-mapping"
+        receipt = prepare.normalize_source(self.source, output, evidence)
+        self.assertEqual(prepare.verify_source_map(self.source, output, evidence), receipt)
+        for name, raw in self.current.items():
+            self.assertEqual((self.source / name).read_bytes(), raw)
+            self.assertEqual((output / name).read_bytes(), historical[name])
+
+    def test_all_six_mixed_complete_catalog_control_pairs_are_refused(self):
+        profiles = (self.current, self.retained, self.historical)
+        for catalog_at, catalog in enumerate(profiles):
+            for controls_at, controls in enumerate(profiles):
+                if catalog_at == controls_at:
+                    continue
+                with self.subTest(catalog=catalog_at, controls=controls_at):
+                    try:
+                        (self.source / prepare.CATALOG).write_bytes(catalog[prepare.CATALOG])
+                        (self.source / prepare.CATALOG_TESTS).write_bytes(controls[prepare.CATALOG_TESTS])
+                        with self.assertRaises(ValueError):
+                            prepare.historical_catalog(self.source)
+                    finally:
+                        for name, raw in self.current.items():
+                            (self.source / name).write_bytes(raw)
+
+    def test_every_complete_input_mode_and_redirect_is_bound(self):
+        names = (prepare.CATALOG, prepare.CATALOG_TESTS, prepare.CATALOG_REFERENCE,
+                 prepare.CATALOG_TESTS_REFERENCE, prepare.CATALOG_SUCCESSOR_MAP)
+        for name in names:
+            path = self.source / name
+            original = path.read_bytes()
+            for mutation in ("bytes", "mode", "symlink"):
+                with self.subTest(name=name, mutation=mutation):
+                    target = self.base / "redirected-successor-input"
+                    try:
+                        if mutation == "bytes":
+                            path.write_bytes(original + b"\n")
+                        elif mutation == "mode":
+                            path.chmod(0o600)
+                        else:
+                            target.write_bytes(original)
+                            path.unlink()
+                            path.symlink_to(target)
+                        with self.assertRaises(ValueError):
+                            prepare.historical_catalog(self.source)
+                    finally:
+                        if path.is_symlink():
+                            path.unlink()
+                        path.write_bytes(original)
+                        path.chmod(0o644)
+
+    def test_frozen_relation_rejects_self_described_scope_and_edit_changes(self):
+        path = self.source / prepare.CATALOG_SUCCESSOR_MAP
+        original = path.read_bytes()
+        for mutation in ("qualification", "source", "edit", "unknown", "whitespace"):
+            with self.subTest(mutation=mutation):
+                changed = json.loads(original)
+                if mutation == "qualification":
+                    changed["current_product_qualified"] = True
+                elif mutation == "source":
+                    changed["current_product_source_commit"] = "0" * 40
+                elif mutation == "edit":
+                    changed["files"][prepare.CATALOG]["successor_edits"][0]["current"] += "\n"
+                elif mutation == "unknown":
+                    changed["unreviewed"] = True
+                try:
+                    path.write_bytes(original + b" " if mutation == "whitespace" else json.dumps(changed).encode())
+                    with self.assertRaisesRegex(ValueError, "complete frozen successor catalog relation changed"):
+                        prepare.historical_catalog(self.source)
+                finally:
+                    path.write_bytes(original)
+
+    def test_changed_current_bytes_and_matching_declared_pins_are_not_authority(self):
+        map_path = self.source / prepare.CATALOG_SUCCESSOR_MAP
+        original_map = map_path.read_bytes()
+        for name in self.current:
+            path = self.source / name
+            changed = self.current[name] + b"\n"
+            mapping = json.loads(original_map)
+            mapping["files"][name]["current"] = {**prepare.pin(changed), "mode": 0o644}
+            with self.subTest(name=name):
+                try:
+                    path.write_bytes(changed)
+                    map_path.write_text(json.dumps(mapping))
+                    with self.assertRaises(ValueError):
+                        prepare.historical_catalog(self.source)
+                finally:
+                    path.write_bytes(self.current[name])
+                    map_path.write_bytes(original_map)
+
+    def test_current_and_historical_fixtures_cannot_drift_together(self):
+        for name, fixture in ((prepare.CATALOG, prepare.CATALOG_REFERENCE),
+                              (prepare.CATALOG_TESTS, prepare.CATALOG_TESTS_REFERENCE)):
+            path, reference = self.source / name, self.source / fixture
+            original, original_reference = path.read_bytes(), reference.read_bytes()
+            with self.subTest(name=name):
+                try:
+                    path.write_bytes(original + b"\n")
+                    reference.write_bytes(original_reference + b"\n")
+                    with self.assertRaises(ValueError):
+                        prepare.historical_catalog(self.source)
+                finally:
+                    path.write_bytes(original)
+                    reference.write_bytes(original_reference)
+
+    def test_terminal_readback_rejects_source_map_and_receipt_drift(self):
+        output, evidence = self.base / "successor-catalog-input", self.base / "successor-catalog-mapping"
+        prepare.normalize_source(self.source, output, evidence)
+        for name in (prepare.CATALOG_TESTS, prepare.CATALOG_SUCCESSOR_MAP):
+            path = self.source / name
+            original = path.read_bytes()
+            with self.subTest(source=name):
+                try:
+                    path.write_bytes(original + b"\n")
+                    with self.assertRaises(ValueError):
+                        prepare.verify_source_map(self.source, output, evidence)
+                finally:
+                    path.write_bytes(original)
+        path = evidence / "source-map.json"
+        original = path.read_bytes()
+        for field, replacement in (("source_profile", "current-native"), ("current_product_qualified", True)):
+            with self.subTest(receipt_field=field):
+                receipt = json.loads(original)
+                receipt["catalog_input_relation"][field] = replacement
+                try:
+                    path.write_text(json.dumps(receipt))
+                    with self.assertRaisesRegex(ValueError, "source-map current identity changed"):
+                        prepare.verify_source_map(self.source, output, evidence)
+                finally:
+                    path.write_bytes(original)
 
 
 class HelperProductInputControls(unittest.TestCase):
@@ -559,6 +720,136 @@ class AuditProductInputControls(unittest.TestCase):
             prepare.historical_products(self.source)
 
 
+class OwnerLossProductInputControls(unittest.TestCase):
+    """The new source tuple supplies original inputs without reusing a pass."""
+
+    def setUp(self):
+        HistoricalInputControls.setUp(self)
+        self.mapping = json.loads((self.source / prepare.OWNER_LOSS_PRODUCT_MAP).read_bytes())
+        self.original = {}
+        for name, row in self.mapping["files"].items():
+            path = self.source / name
+            raw = self.original[name] = path.read_bytes()
+            for edit in row["edits"]:
+                before, after = edit["historical"].encode(), edit["current"].encode()
+                self.assertEqual(raw.count(before), edit["count"])
+                raw = raw.replace(before, after)
+            self.assertEqual({**prepare.pin(raw), "mode": 0o644}, row["current"])
+            path.write_bytes(raw)
+
+    def test_complete_owner_loss_tuple_restores_and_reads_back_original_inputs(self):
+        before = prepare.snapshot(self.source)
+        restored, relation = prepare.historical_products(self.source)
+        self.assertEqual(restored, self.original)
+        self.assertEqual(prepare.snapshot(self.source), before)
+        self.assertEqual(relation["relation"], prepare.OWNER_LOSS_PRODUCT_MAP_PIN)
+        self.assertEqual(relation["current_product_source_commit"], prepare.OWNER_LOSS_PRODUCT_COMMIT)
+        self.assertTrue(relation["historical_admission_only"])
+        for flag in ("current_product_qualified", "historical_pass_relabelled", "production_activated"):
+            self.assertFalse(relation[flag])
+        output, evidence = self.base / "owner-historical-input", self.base / "owner-mapping"
+        receipt = prepare.normalize_source(self.source, output, evidence)
+        self.assertEqual(prepare.verify_source_map(self.source, output, evidence), receipt)
+        for name, expected in self.original.items():
+            self.assertEqual((output / name).read_bytes(), expected)
+
+    def test_every_complete_source_and_mode_is_bound(self):
+        for name in self.mapping["files"]:
+            path = self.source / name
+            raw, mode = path.read_bytes(), path.stat().st_mode & 0o777
+            for change in ("bytes", "mode"):
+                with self.subTest(name=name, change=change):
+                    try:
+                        if change == "bytes":
+                            path.write_bytes(raw + b"\n// unknown source\n")
+                        else:
+                            path.chmod(0o600)
+                        with self.assertRaisesRegex(ValueError, "complete frozen input relations"):
+                            prepare.historical_products(self.source)
+                    finally:
+                        path.write_bytes(raw)
+                        path.chmod(mode)
+
+    def test_prior_status_or_mixed_helper_tuple_cannot_select_new_profile(self):
+        name = "src/mcp/runtime/jobs.rs"
+        path = self.source / name
+        raw = path.read_bytes()
+        predecessor = raw
+        for edit in reversed(self.mapping["files"][name]["edits"][-2:]):
+            predecessor = predecessor.replace(edit["current"].encode(), edit["historical"].encode())
+        self.assertEqual(prepare.pin(predecessor)["sha256"],
+                         "e821b57be6c4860c3a7e887dee34c4530add9bc112f5d15cd3640838208b3690")
+        path.write_bytes(predecessor)
+        with self.assertRaisesRegex(ValueError, "complete frozen input relations"):
+            prepare.historical_products(self.source)
+        path.write_bytes(raw)
+        for other in ("src/mcp/mod.rs", "src/mcp/server.rs"):
+            target = self.source / other
+            current = target.read_bytes()
+            with self.subTest(name=other):
+                try:
+                    target.write_bytes(self.original[other])
+                    with self.assertRaisesRegex(ValueError, "complete frozen input relations"):
+                        prepare.historical_products(self.source)
+                finally:
+                    target.write_bytes(current)
+
+    def test_identity_only_callers_cannot_be_replaced_by_broad_liveness_gating(self):
+        path = self.source / "src/mcp/runtime/jobs.rs"
+        original = path.read_bytes()
+        changed = original
+        for before, after in (
+            (b"def process_identity(pid, *, require_live=False):", b"def process_identity(pid):"),
+            (b"if require_live and fields[0] in", b"if fields[0] in"),
+            (b"actual = process_identity(pid, require_live=True)", b"actual = process_identity(pid)"),
+        ):
+            self.assertEqual(changed.count(before), 1)
+            changed = changed.replace(before, after, 1)
+        path.write_bytes(changed)
+        with self.assertRaisesRegex(ValueError, "complete frozen input relations"):
+            prepare.historical_products(self.source)
+        path.write_bytes(original)
+        prepare.historical_products(self.source)
+
+    def test_new_source_and_self_described_relation_cannot_change_together(self):
+        name = "src/mcp/runtime/jobs.rs"
+        path = self.source / name
+        changed = path.read_bytes() + b"\n// unreviewed owner behavior\n"
+        path.write_bytes(changed)
+        self.mapping["files"][name]["current"] = {**prepare.pin(changed), "mode": 0o644}
+        (self.source / prepare.OWNER_LOSS_PRODUCT_MAP).write_text(json.dumps(self.mapping))
+        with self.assertRaisesRegex(ValueError, "complete frozen owner-loss input relation changed"):
+            prepare.historical_products(self.source)
+
+    def test_new_selection_still_authenticates_all_three_retained_relations(self):
+        for name in (prepare.PRODUCT_MAP, prepare.HELPER_PRODUCT_MAP, prepare.AUDIT_PRODUCT_MAP):
+            path = self.source / name
+            raw = path.read_bytes()
+            with self.subTest(path=name):
+                try:
+                    path.write_bytes(raw + b"\n")
+                    with self.assertRaisesRegex(ValueError, "complete frozen .* input relation changed"):
+                        prepare.historical_products(self.source)
+                finally:
+                    path.write_bytes(raw)
+
+    def test_terminal_readback_refuses_source_drift_and_qualification_relabelling(self):
+        output, evidence = self.base / "owner-historical-input", self.base / "owner-mapping"
+        prepare.normalize_source(self.source, output, evidence)
+        path = self.source / "src/mcp/runtime/jobs.rs"
+        raw = path.read_bytes()
+        path.write_bytes(raw + b"\n// changed after mapping\n")
+        with self.assertRaisesRegex(ValueError, "complete frozen input relations"):
+            prepare.verify_source_map(self.source, output, evidence)
+        path.write_bytes(raw)
+        path = evidence / "source-map.json"
+        receipt = json.loads(path.read_bytes())
+        receipt["product_input_relation"]["current_product_qualified"] = True
+        path.write_text(json.dumps(receipt))
+        with self.assertRaisesRegex(ValueError, "source-map current identity changed"):
+            prepare.verify_source_map(self.source, output, evidence)
+
+
 class NativeGraphInputControls(unittest.TestCase):
     """Use the whole real graph and its original reader, including refusals."""
 
@@ -595,6 +886,12 @@ class NativeGraphInputControls(unittest.TestCase):
             if name in replacements:
                 selected = replacements[name]["fixture"]
             shutil.copy2(ROOT / selected, target)
+        if prepare.pin((ROOT / prepare.CATALOG).read_bytes())["sha256"] == prepare.CATALOG_SUCCESSOR_PIN["sha256"]:
+            # This complete 1,554-source fixture retains its original catalog
+            # and the exact accompanying controls, including every old assertion.
+            _, retained, _ = prepare.current_catalog_inputs(ROOT)
+            self.assertEqual((self.source / prepare.CATALOG).read_bytes(), retained[prepare.CATALOG])
+            (self.source / prepare.CATALOG_TESTS).write_bytes(retained[prepare.CATALOG_TESTS])
 
     def test_complete_current_graph_supplies_the_unchanged_inode_reader(self):
         before = prepare.snapshot(self.source)
@@ -764,6 +1061,12 @@ class PublicHiaServiceInputControls(unittest.TestCase):
     def setUp(self):
         NativeGraphInputControls.setUp(self)
         binding_raw = (ROOT / prepare.NATIVE_BINDING).read_bytes()
+        catalog_successor = prepare.pin(binding_raw) == prepare.NATIVE_PUBLIC_PROFILES[
+            "public-runtime-session-catalog-v1"]["binding"]
+        if catalog_successor:
+            # Keep these original controls on the complete preceding public
+            # tuple. The catalog successor has its own controls below.
+            binding_raw = (ROOT / (prepare.NATIVE_PUBLIC_CATALOG_PRIOR_ROOT + prepare.NATIVE_BINDING)).read_bytes()
         profiles = [name for name, profile in prepare.NATIVE_PUBLIC_PROFILES.items()
                     if prepare.pin(binding_raw) == profile["binding"]]
         self.assertEqual(len(profiles), 1)
@@ -773,7 +1076,12 @@ class PublicHiaServiceInputControls(unittest.TestCase):
         for name in sorted(names):
             target = self.source / name
             target.parent.mkdir(parents=True, exist_ok=True)
-            shutil.copy2(ROOT / name, target)
+            selected = (prepare.NATIVE_PUBLIC_CATALOG_PRIOR_ROOT + name
+                        if catalog_successor and name in (prepare.NATIVE_BINDING, prepare.NATIVE_PUBLIC_HELPER,
+                                                          prepare.NATIVE_PUBLIC_MAP) else name)
+            if catalog_successor and name == prepare.CATALOG:
+                selected = prepare.NATIVE_PUBLIC_PRIOR_ROOT + name
+            shutil.copy2(ROOT / selected, target)
         mapping = json.loads((self.source / prepare.NATIVE_PUBLIC_MAP).read_bytes())
         self.added_native = set(mapping["native_implementation_additions"])
         self.replacements = mapping["replacement_files"]
@@ -923,6 +1231,10 @@ class PublicHiaServiceInputControls(unittest.TestCase):
             alternate_map = {key: profile["map"][key] for key in ("bytes", "sha256")}
             alternate_line = ("MAP_PIN = " + repr(alternate_map) + "\n").encode()
             alternate = helper_raw.replace(selected_line, alternate_line)
+            if name == "public-runtime-session-catalog-v1":
+                # This profile also adds an explicit catalog replacement. Keep
+                # the original three map-pin negatives and add its whole helper.
+                alternate = (ROOT / prepare.NATIVE_PUBLIC_HELPER).read_bytes()
             self.assertEqual(prepare.pin(alternate), profile["helper"])
             try:
                 path.write_bytes(alternate)
@@ -968,6 +1280,203 @@ class PublicHiaServiceInputControls(unittest.TestCase):
         finally:
             unknown.unlink()
         prepare.historical_native_graph(self.source)
+
+
+class PublicRuntimeCatalogInputControls(unittest.TestCase):
+    """Bind the current catalog while preserving every complete old graph."""
+
+    SSH_PROFILE = NativeGraphInputControls.SSH_PROFILE
+
+    def setUp(self):
+        PublicHiaServiceInputControls.setUp(self)
+        self.prior_binding = json.loads((self.source / prepare.NATIVE_BINDING).read_bytes())
+        raw = (ROOT / prepare.NATIVE_BINDING).read_bytes()
+        self.profile = prepare.NATIVE_PUBLIC_PROFILES["public-runtime-session-catalog-v1"]
+        self.assertEqual(prepare.pin(raw), self.profile["binding"])
+        self.binding = json.loads(raw)
+        for name in sorted(set(self.binding["sources"]) | {prepare.NATIVE_BINDING, prepare.CATALOG_TESTS}):
+            path = self.source / name
+            path.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(ROOT / name, path)
+        self.helper = self.module(self.source / prepare.NATIVE_PUBLIC_HELPER, "current_public_catalog_control")
+        self.mapping = self.helper.relation(self.source)
+
+    @staticmethod
+    def module(path, name):
+        spec = importlib.util.spec_from_file_location(name, path)
+        module = importlib.util.module_from_spec(spec)
+        exec(compile(path.read_bytes(), str(path), "exec", dont_inherit=True), module.__dict__)
+        return module
+
+    def test_normal_author_replays_the_complete_new_tuple_and_keeps_all_business_sources(self):
+        author = self.module(ROOT / "authoring/runtime_session_catalog_v1/author.py", "public_catalog_author_control")
+        prior = {name: (self.source / (author.PREVIOUS_ROOT + name)).read_bytes()
+                 for name in (author.MAP, author.HELPER, author.BINDING)}
+        catalog = (self.source / author.CATALOG).read_bytes()
+        relation = (self.source / author.CATALOG_RELATION).read_bytes()
+        mapping, helper, fixtures = author.render(prior, catalog, relation)
+        self.assertEqual(mapping, (self.source / author.MAP).read_bytes())
+        self.assertEqual(helper, (self.source / author.HELPER).read_bytes())
+        for name, raw in fixtures.items():
+            self.assertEqual((self.source / name).read_bytes(), raw)
+        self.assertEqual(self.helper.bind_sources(self.source), (self.source / author.BINDING).read_bytes())
+        self.assertEqual(len(self.prior_binding["sources"]), 1849)
+        self.assertEqual(len(self.binding["sources"]), 1854)
+        self.assertEqual(set(self.binding["sources"]) - set(self.prior_binding["sources"]),
+                         {*fixtures, author.CATALOG_RELATION})
+        changed = {name for name in self.prior_binding["sources"]
+                   if self.prior_binding["sources"][name] != self.binding["sources"][name]}
+        self.assertEqual(changed, {author.CATALOG, author.MAP, author.HELPER})
+        self.assertFalse(any(name.startswith("native/") for name in changed))
+        for name in prior:
+            changed_prior = dict(prior)
+            changed_prior[name] += b"\n"
+            with self.subTest(prior=name), self.assertRaises(ValueError):
+                author.render(changed_prior, catalog, relation)
+        for changed_catalog, changed_relation in ((catalog + b"\n", relation), (catalog, relation + b"\n")):
+            with self.assertRaises(ValueError):
+                author.render(prior, changed_catalog, changed_relation)
+
+    def test_complete_physical_projection_keeps_catalog_restoration_in_its_own_domain(self):
+        before = prepare.snapshot(self.source)
+        restored, _, direct = prepare.historical_native_graph(self.source)
+        self.assertNotIn(prepare.CATALOG, restored)
+        self.assertEqual(direct["source_profile"], "current-public-runtime-session-catalog-v1")
+        output, evidence = self.base / "catalog-public-input", self.base / "catalog-public-mapping"
+        receipt = prepare.normalize_source(self.source, output, evidence)
+        self.assertEqual(prepare.verify_source_map(self.source, output, evidence), receipt)
+        relation = receipt["native_graph_input_relation"]
+        self.assertEqual(relation["public_extension_prior_source_count"], 1554)
+        self.assertEqual(relation["complete_prior_bound_sources"], 1539)
+        self.assertEqual(relation["historical_input_native_sources"], 296)
+        self.assertEqual(relation["historical_input_non_hia_implementation_sources"], 0)
+        self.assertEqual(relation["current_native_sources"], 300 + len(self.mapping["native_implementation_additions"]))
+        self.assertEqual(relation["current_non_hia_implementation_sources"], 2)
+        owner = relation["public_extension_catalog_input"]
+        self.assertEqual(owner["source_relation"], prepare.CATALOG_SUCCESSOR_MAP_PIN)
+        self.assertEqual(owner["outer_restoration_owner"], "historical_catalog")
+        self.assertFalse(owner["catalog_restored_here"])
+        self.assertEqual(receipt["catalog_input_relation"]["source_profile"], "runtime-session-catalog-v1")
+        self.assertEqual((output / prepare.CATALOG).read_bytes(), (self.source / prepare.CATALOG_REFERENCE).read_bytes())
+        self.assertEqual((output / prepare.CATALOG_TESTS).read_bytes(),
+                         (self.source / prepare.CATALOG_TESTS_REFERENCE).read_bytes())
+        self.assertEqual(prepare.snapshot(self.source), before)
+        command = (
+            "from pathlib import Path; import json,sys,types; root=Path(sys.argv[1]); "
+            "path=root/'tests/hia_native/historical_public58/inode_source_projection.py'; "
+            "module=types.ModuleType('original_catalog_public_inode_reader'); module.__file__=str(path); "
+            "exec(compile(path.read_bytes(),str(path),'exec'),module.__dict__); "
+            "profile,current,retained=module.admit(root); "
+            "print(json.dumps({'current':len(current),'retained':len(retained),"
+            "'native':len(profile['current_native_sources'])},sort_keys=True))")
+        result = subprocess.run([sys.executable, "-I", "-B", "-c", command, str(output)],
+                                capture_output=True, timeout=60)
+        self.assertEqual(result.returncode, 0, result.stderr.decode())
+        self.assertEqual(result.stderr, b"")
+        self.assertEqual(json.loads(result.stdout), {"current": 1539, "retained": 1420, "native": 296})
+        for flag in ("current_product_qualified", "historical_pass_relabelled", "production_activated"):
+            self.assertFalse(relation[flag])
+
+    def test_the_unchanged_complete_public_checker_executes_on_all_original_sources(self):
+        before = prepare.snapshot(self.source)
+
+        def original_reader(view):
+            self.assertEqual(len(json.loads((view / self.helper.BINDING).read_bytes())["sources"]), 1554)
+            for name, row in self.mapping["replacement_files"].items():
+                self.assertEqual(self.helper.identity((view / name).read_bytes()), row["prior"])
+            code = (
+                "import sys,json; from pathlib import Path; root=Path(sys.argv[1]); "
+                "sys.path.insert(0,str(root/'scripts')); import public_nine_build as p; "
+                "r=p.source_check(root); print(json.dumps({'sources':len(r['files']),"
+                "'manifest':r['manifest_sha256']},sort_keys=True))")
+            result = subprocess.run([sys.executable, "-I", "-B", "-c", code, str(view)],
+                                    capture_output=True, timeout=180)
+            self.assertEqual(result.returncode, 0, result.stderr.decode())
+            self.assertEqual(result.stderr, b"")
+            observed = json.loads(result.stdout)
+            self.assertEqual(observed, {"sources": 1554, "manifest": self.helper.PRIOR_BINDING_PIN["sha256"]})
+            return observed
+
+        self.helper.verify_prior(self.source, original_reader)
+        self.assertEqual(prepare.snapshot(self.source), before)
+
+    def test_complete_catalog_and_retained_profiles_reject_changed_bytes_modes_and_links(self):
+        names = (prepare.CATALOG, prepare.CATALOG_SUCCESSOR_MAP,
+                 prepare.NATIVE_PUBLIC_PRIOR_ROOT + prepare.CATALOG,
+                 *(prepare.NATIVE_PUBLIC_CATALOG_PRIOR_ROOT + name for name in
+                   (prepare.NATIVE_BINDING, prepare.NATIVE_PUBLIC_HELPER, prepare.NATIVE_PUBLIC_MAP)))
+        for name in names:
+            path = self.source / name
+            original = path.read_bytes()
+            for mutation in ("bytes", "mode", "symlink"):
+                with self.subTest(name=name, mutation=mutation):
+                    try:
+                        if mutation == "bytes":
+                            path.write_bytes(original + b"\n")
+                        elif mutation == "mode":
+                            path.chmod(0o600)
+                        else:
+                            target = self.base / "redirected-public-catalog-input"
+                            target.write_bytes(original)
+                            path.unlink()
+                            path.symlink_to(target)
+                        with self.assertRaises(ValueError):
+                            self.helper.verify_current(self.source)
+                    finally:
+                        if path.is_symlink():
+                            path.unlink()
+                        path.write_bytes(original)
+                        path.chmod(0o644)
+        unknown = self.source / "native/unreviewed_runtime_catalog.S"
+        try:
+            unknown.write_bytes(b"unreviewed implementation\n")
+            with self.assertRaisesRegex(ValueError, "unknown or mixed members"):
+                prepare.historical_native_graph(self.source)
+        finally:
+            unknown.unlink()
+        self.helper.verify_current(self.source)
+
+    def test_new_catalog_never_uses_a_mixed_or_complete_preceding_public_profile(self):
+        names = (prepare.NATIVE_BINDING, prepare.NATIVE_PUBLIC_HELPER, prepare.NATIVE_PUBLIC_MAP)
+        current = {name: (self.source / name).read_bytes() for name in names}
+        previous = {name: (self.source / (prepare.NATIVE_PUBLIC_CATALOG_PRIOR_ROOT + name)).read_bytes()
+                    for name in names}
+        for old_members in range(1, 8):
+            with self.subTest(preceding_members=old_members):
+                try:
+                    for at, name in enumerate(names):
+                        (self.source / name).write_bytes(previous[name] if old_members & (1 << at) else current[name])
+                    with self.assertRaises(ValueError):
+                        prepare.historical_native_graph(self.source)
+                finally:
+                    for name, raw in current.items():
+                        (self.source / name).write_bytes(raw)
+        prepare.historical_native_graph(self.source)
+
+    def test_terminal_source_drift_and_catalog_or_native_qualification_relabelling_are_refused(self):
+        output, evidence = self.base / "catalog-public-input", self.base / "catalog-public-mapping"
+        prepare.normalize_source(self.source, output, evidence)
+        for name in (prepare.CATALOG, prepare.CATALOG_SUCCESSOR_MAP,
+                     prepare.NATIVE_PUBLIC_CATALOG_PRIOR_ROOT + prepare.NATIVE_PUBLIC_MAP):
+            path = self.source / name
+            original = path.read_bytes()
+            try:
+                path.write_bytes(original + b"\n")
+                with self.subTest(source=name), self.assertRaises(ValueError):
+                    prepare.verify_source_map(self.source, output, evidence)
+            finally:
+                path.write_bytes(original)
+        path = evidence / "source-map.json"
+        original = path.read_bytes()
+        for part in ("catalog_input_relation", "native_graph_input_relation"):
+            try:
+                receipt = json.loads(original)
+                receipt[part]["current_product_qualified"] = True
+                path.write_text(json.dumps(receipt))
+                with self.subTest(receipt=part), self.assertRaisesRegex(ValueError, "source-map current identity changed"):
+                    prepare.verify_source_map(self.source, output, evidence)
+            finally:
+                path.write_bytes(original)
 
 
 class MigrationTargetInputControls(unittest.TestCase):
@@ -1047,6 +1556,9 @@ class MigrationTargetInputControls(unittest.TestCase):
 
 
 class RuntimeReferenceInputControls(unittest.TestCase):
+    PROFILE = "current-pending-owner"
+    CURRENT_PROVIDER = False
+
     def setUp(self):
         HistoricalInputControls.setUp(self)
         names = [prepare.RUNTIME_REFERENCE_PROFILE]
@@ -1056,6 +1568,15 @@ class RuntimeReferenceInputControls(unittest.TestCase):
             target = self.source / name
             target.parent.mkdir(parents=True, exist_ok=True)
             shutil.copy2(ROOT / name, target)
+        # Keep the original four controls on their exact pending-owner tuple.
+        # The later provider has its own complete profile and runs them again.
+        provider = "src/mcp/hia_provider.rs"
+        fixture = ROOT / (provider if self.CURRENT_PROVIDER else prepare.RUNTIME_REFERENCE_PENDING_PROVIDER)
+        raw = fixture.read_bytes()
+        expected = prepare.RUNTIME_REFERENCE_SOURCE_PROFILES[self.PROFILE][provider]
+        self.assertEqual({**prepare.pin(raw), "mode": fixture.stat().st_mode & 0o777},
+                         {**expected, "mode": 0o644})
+        (self.source / provider).write_bytes(raw)
 
     def test_complete_reference_tuple_preserves_current_and_original_sources(self):
         before = prepare.snapshot(self.source)
@@ -1063,7 +1584,7 @@ class RuntimeReferenceInputControls(unittest.TestCase):
         receipt = prepare.normalize_source(self.source, output, evidence)
         self.assertEqual(prepare.verify_source_map(self.source, output, evidence), receipt)
         relation = receipt["runtime_reference_input_relation"]
-        self.assertEqual(relation["source_profile"], "current-pending-owner")
+        self.assertEqual(relation["source_profile"], self.PROFILE)
         self.assertEqual(relation["complete_original_reference_domain"], 131)
         profile = json.loads((self.source / prepare.RUNTIME_REFERENCE_PROFILE).read_bytes())
         for name, expected in prepare.RUNTIME_REFERENCE_PRIOR_PINS.items():
@@ -1140,6 +1661,33 @@ class RuntimeReferenceInputControls(unittest.TestCase):
         target.write_bytes(target.read_bytes() + b"\n")
         with self.assertRaisesRegex(ValueError, "runtime reference source tuple differs"):
             prepare.verify_source_map(self.source, output, evidence)
+
+
+class ProofTransitionRuntimeReferenceInputControls(RuntimeReferenceInputControls):
+    PROFILE = "current-proof-transition-v1"
+    CURRENT_PROVIDER = True
+
+    def test_each_retained_profile_keeps_its_own_complete_identity(self):
+        provider = "src/mcp/hia_provider.rs"
+        original = {name: (self.source / name).read_bytes()
+                    for name in prepare.RUNTIME_REFERENCE_PRIOR_PINS}
+        _, current = prepare.historical_runtime_references(self.source)
+        self.assertEqual(current["source_profile"], self.PROFILE)
+        (self.source / provider).write_bytes((ROOT / prepare.RUNTIME_REFERENCE_PENDING_PROVIDER).read_bytes())
+        _, pending = prepare.historical_runtime_references(self.source)
+        self.assertEqual(pending["source_profile"], "current-pending-owner")
+        for name in prepare.RUNTIME_REFERENCE_PRIOR_PINS:
+            (self.source / name).write_bytes((self.source / (prepare.RUNTIME_REFERENCE_ROOT + name)).read_bytes())
+        _, retained = prepare.historical_runtime_references(self.source)
+        self.assertEqual(retained["source_profile"], "retained-reference131")
+        for relation in (current, pending, retained):
+            self.assertEqual(relation["complete_original_reference_domain"], 131)
+            self.assertFalse(relation["current_product_qualified"])
+        for name, raw in original.items():
+            (self.source / name).write_bytes(raw)
+        (self.source / provider).chmod(0o600)
+        with self.assertRaisesRegex(ValueError, "runtime reference source tuple differs"):
+            prepare.historical_runtime_references(self.source)
 
 
 class HistoricalReaderDiagnosticControls(unittest.TestCase):
