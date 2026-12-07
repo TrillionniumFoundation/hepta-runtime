@@ -1,0 +1,1161 @@
+{
+  "schema": "hia.root.actual-operator-receipts.v267-r2",
+  "recorded_utc": "2026-12-07 02:14:15 UTC",
+  "actual_completed_commands": [
+    {
+      "key": "compiler6056_source_capture_v267r1",
+      "args": {
+        "host": "ai395",
+        "executable": "/usr/bin/python3",
+        "args": [
+          "-I",
+          "-B",
+          "/home/qq/HeptaRuntimeTasks/hia-compiler6056-recovery-4e3a-v267-r1/source/tools/capture_hia_native_source_manifest.py",
+          "--source",
+          "/home/qq/HeptaRuntimeTasks/hia-compiler6056-recovery-4e3a-v267-r1/source",
+          "--expected-head",
+          "6056b159a3a9201017976f9f2d6b37910c72ac51",
+          "--expected-tree",
+          "a3d699cde5b15f9621f379b6d00d80045a63bc05",
+          "--output",
+          "/home/qq/HeptaRuntimeTasks/hia-compiler6056-recovery-4e3a-v267-r1/source-input"
+        ],
+        "cwd": "/home/qq/HeptaRuntimeTasks/hia-compiler6056-recovery-4e3a-v267-r1/source",
+        "env": {
+          "PATH": "/usr/bin:/bin",
+          "LANG": "C",
+          "LC_ALL": "C",
+          "PYTHONDONTWRITEBYTECODE": "1",
+          "GIT_NO_LAZY_FETCH": "1",
+          "GIT_OPTIONAL_LOCKS": "0",
+          "GIT_TERMINAL_PROMPT": "0"
+        },
+        "idempotency_key": "root-compiler6056-source-capture-v267-r1"
+      },
+      "initial": {
+        "audit_recorded": true,
+        "automatic_retry": false,
+        "effect_confirmed": false,
+        "host": "ai395",
+        "operation": "start",
+        "outcome": "unknown",
+        "persistent_across_runtime_restart": true,
+        "reconcile_warning": "Terminal operation outcome is not confirmed. Inspect this existing session identity; do not repeat input or create a new terminal automatically.",
+        "result": "pty_outcome_unknown",
+        "session_id": "dpty-0aba5f5838762b4611de1a963b79d0a79bc02531422db3f673799d360b80de18"
+      },
+      "same_key_reconciliation": {
+        "audit_recorded": true,
+        "automatic_retry": false,
+        "host": "ai395",
+        "persistent_across_runtime_restart": true,
+        "reused": false,
+        "session_id": "dpty-0aba5f5838762b4611de1a963b79d0a79bc02531422db3f673799d360b80de18",
+        "status": {
+          "boot": "b1620269-aaef-43e7-bf47-bc6eb1c1a447",
+          "bytes_seen": 0,
+          "bytes_stored": 0,
+          "capture_error": null,
+          "created_unix_ms": 1796606838037,
+          "output_complete": false,
+          "owner_pid": 1445741,
+          "pid": 1445742,
+          "state": "running"
+        }
+      },
+      "actual_terminal": {
+        "archive_path": "/home/qq/.local/state/hepta-runtime-mac-worker/terminals/dpty-0aba5f5838762b4611de1a963b79d0a79bc02531422db3f673799d360b80de18/output.log",
+        "available_end": 302,
+        "chunk_sha256": "c6666df93d67950231388c924e460175f3a2e6f5445b1a57651b439aa44b45d2",
+        "host": "ai395",
+        "next_offset": 302,
+        "offset": 0,
+        "output_complete": true,
+        "persistent_across_runtime_restart": true,
+        "session_id": "dpty-0aba5f5838762b4611de1a963b79d0a79bc02531422db3f673799d360b80de18",
+        "status": {
+          "boot": "b1620269-aaef-43e7-bf47-bc6eb1c1a447",
+          "bytes_seen": 302,
+          "bytes_stored": 302,
+          "capture_error": null,
+          "closed": false,
+          "created_unix_ms": 1796606838037,
+          "exit_code": 0,
+          "output_complete": true,
+          "owner_pid": 1445741,
+          "pid": 1445742,
+          "state": "exited"
+        },
+        "storage": "target_archive",
+        "text": "{\"source\": {\"head\": \"6056b159a3a9201017976f9f2d6b37910c72ac51\", \"tree\": \"a3d699cde5b15f9621f379b6d00d80045a63bc05\", \"tracked_status\": \"\"}, \"source_count\": 1899, \"manifest\": {\"bytes\": 190073, \"sha256\": \"f84baf36b975b7ef18f3f7d783e2046adde40547f0dc768314683959ec60dca2\"}, \"whole_cold_qualified\": false}\r\n",
+        "text_is_lossy": false,
+        "truncated_before_offset": false,
+        "utf8_pending": false
+      },
+      "qualification_scope": "SEE_UNCHANGED_ORIGINAL_REPORT"
+    },
+    {
+      "key": "compiler6056_preseed_v267r1",
+      "args": {
+        "host": "ai395",
+        "executable": "/usr/bin/python3",
+        "args": [
+          "-I",
+          "-B",
+          "/home/qq/HeptaRuntimeTasks/hia-compiler6056-recovery-4e3a-v267-r1/source/tools/hia_native_cold_preseed.py",
+          "--source",
+          "/home/qq/HeptaRuntimeTasks/hia-compiler6056-recovery-4e3a-v267-r1/source",
+          "--output",
+          "/home/qq/HeptaRuntimeTasks/hia-compiler6056-recovery-4e3a-v267-r1/preseed",
+          "--root-receipt",
+          "/home/qq/HeptaRuntimeTasks/hia-compiler6056-recovery-4e3a-v267-r1/original-roots/original-roots.json"
+        ],
+        "cwd": "/home/qq/HeptaRuntimeTasks/hia-compiler6056-recovery-4e3a-v267-r1/source",
+        "env": {
+          "PATH": "/usr/bin:/bin",
+          "LANG": "C",
+          "LC_ALL": "C",
+          "PYTHONDONTWRITEBYTECODE": "1",
+          "GIT_NO_LAZY_FETCH": "1",
+          "GIT_OPTIONAL_LOCKS": "0",
+          "GIT_TERMINAL_PROMPT": "0"
+        },
+        "idempotency_key": "root-compiler6056-original-preseed-v267-r1"
+      },
+      "initial": {
+        "audit_recorded": true,
+        "automatic_retry": false,
+        "host": "ai395",
+        "persistent_across_runtime_restart": true,
+        "reused": false,
+        "session_id": "dpty-7604c41826c5643c8ccbb36d3fae64b86f30f86ad79547a059eba88485bd9162",
+        "status": {
+          "boot": "b1620269-aaef-43e7-bf47-bc6eb1c1a447",
+          "bytes_seen": 0,
+          "bytes_stored": 0,
+          "capture_error": null,
+          "created_unix_ms": 1796606919175,
+          "output_complete": false,
+          "owner_pid": 1448948,
+          "pid": 1448949,
+          "state": "running"
+        }
+      },
+      "actual_terminal": {
+        "archive_path": "/home/qq/.local/state/hepta-runtime-mac-worker/terminals/dpty-7604c41826c5643c8ccbb36d3fae64b86f30f86ad79547a059eba88485bd9162/output.log",
+        "available_end": 3164,
+        "chunk_sha256": "8c43f1ddbcfaf51bd9b639bd206e1b02a299811743fa67f7b12c21cb2866cbe7",
+        "host": "ai395",
+        "next_offset": 3164,
+        "offset": 0,
+        "output_complete": true,
+        "persistent_across_runtime_restart": true,
+        "session_id": "dpty-7604c41826c5643c8ccbb36d3fae64b86f30f86ad79547a059eba88485bd9162",
+        "status": {
+          "boot": "b1620269-aaef-43e7-bf47-bc6eb1c1a447",
+          "bytes_seen": 3164,
+          "bytes_stored": 3164,
+          "capture_error": null,
+          "closed": false,
+          "created_unix_ms": 1796606919175,
+          "exit_code": 0,
+          "output_complete": true,
+          "owner_pid": 1448948,
+          "pid": 1448949,
+          "state": "exited"
+        },
+        "storage": "target_archive",
+        "text": "NATIVE_PRESEED source_contract_generate-core 0 275240\r\nNATIVE_PRESEED source_contract_generate-project 0 173776\r\nNATIVE_PRESEED seed_cold_bulk_word_backend-core 0 450599\r\nNATIVE_PRESEED seed_cold_bulk_word_backend-project 0 305144\r\nNATIVE_PRESEED seed_cold_bulk_word_backend-flat-v1 0 223258\r\nNATIVE_PRESEED seed_backend_filter_packer-core 0 33621\r\nNATIVE_PRESEED seed_backend_filter_packer-project 0 22832\r\nNATIVE_PRESEED seed_backend_filter_packer-flat-v1 0 13884\r\nNATIVE_PRESEED seed_backend_filter_packer-v1-filter 0 14373\r\nNATIVE_PRESEED seed-cold-bulk-word-transport 0 223747\r\nNATIVE_PRESEED source_contract_generate-flat-cold-bulk-word 0 59239\r\nNATIVE_PRESEED source_contract_generate-cold-bulk-word-filter 0 59728\r\nNATIVE_PRESEED cold_sha256_stream-core 0 174610\r\nNATIVE_PRESEED cold_sha256_stream-project 0 134888\r\nNATIVE_PRESEED seed_word_backend-core 0 314717\r\nNATIVE_PRESEED seed_word_backend-project 0 211288\r\nNATIVE_PRESEED seed_word_backend-flat-v1 0 151368\r\nNATIVE_PRESEED seed-word-transport 0 151857\r\nNATIVE_PRESEED cold_sha256_stream-flat-word 0 64588\r\nNATIVE_PRESEED cold_sha256_nonalias_rolling-core 0 140310\r\nNATIVE_PRESEED cold_sha256_nonalias_rolling-project 0 103832\r\nNATIVE_PRESEED seed_cold_endian_shift_backend-core 0 408173\r\nNATIVE_PRESEED seed_cold_endian_shift_backend-project 0 273552\r\nNATIVE_PRESEED seed_cold_endian_shift_backend-flat-v1 0 198830\r\nNATIVE_PRESEED seed-cold-endian-shift-transport 0 199319\r\nNATIVE_PRESEED cold_sha256_nonalias_rolling-flat-cold-endian-shift 0 34102\r\nNATIVE_PRESEED cold_sha256_alias_packer-core 0 22051\r\nNATIVE_PRESEED cold_sha256_alias_packer-project 0 16320\r\nNATIVE_PRESEED cold_sha256_alias_packer-flat-word 0 8490\r\nNATIVE_PRESEED cold_sha256_alias_packer-word-filter 0 8979\r\nNATIVE_PRESEED cold-sha-dispatch 0 98779\r\nNATIVE_PRESEED cold_qualification_driver-core 0 928712\r\nNATIVE_PRESEED cold_qualification_driver-project 0 642760\r\nNATIVE_PRESEED cold_qualification_driver-flat-cold-bulk-word 0 236473\r\nNATIVE_PRESEED cold_qualification_driver_packer-core 0 49519\r\nNATIVE_PRESEED cold_qualification_driver_packer-project 0 34392\r\nNATIVE_PRESEED cold_qualification_driver_packer-flat-v1 0 21396\r\nNATIVE_PRESEED cold_qualification_driver_packer-v1-filter 0 21885\r\nNATIVE_PRESEED current-qualification-driver 0 336079\r\nNATIVE_PRESEED cold_build_entry-core 0 1058446\r\nNATIVE_PRESEED cold_build_entry-project 0 722744\r\nNATIVE_PRESEED cold_build_entry-flat-cold-bulk-word 0 289224\r\nNATIVE_PRESEED cold_build_entry_packer-core 0 60958\r\nNATIVE_PRESEED cold_build_entry_packer-project 0 43320\r\nNATIVE_PRESEED cold_build_entry_packer-flat-v1 0 27339\r\nNATIVE_PRESEED cold_build_entry_packer-v1-filter 0 27828\r\nNATIVE_PRESEED cold_source_bootstrap_entry-core 0 1071267\r\nNATIVE_PRESEED cold_source_bootstrap_entry-project 0 732960\r\nNATIVE_PRESEED cold_source_bootstrap_entry-flat-cold-bulk-word 0 294473\r\nNATIVE_PRESEED cold_source_bootstrap_entry_packer-core 0 60969\r\nNATIVE_PRESEED cold_source_bootstrap_entry_packer-project 0 43320\r\nNATIVE_PRESEED cold_source_bootstrap_entry_packer-flat-v1 0 27339\r\nNATIVE_PRESEED cold_source_bootstrap_entry_packer-v1-filter 0 27828\r\nCURRENT_NATIVE_PRESEED_PASS 14 53\r\n",
+        "text_is_lossy": false,
+        "truncated_before_offset": false,
+        "utf8_pending": false
+      },
+      "qualification_scope": "SEE_UNCHANGED_ORIGINAL_REPORT"
+    },
+    {
+      "key": "compiler6056_prepare_v267r1",
+      "args": {
+        "host": "ai395",
+        "executable": "/usr/bin/python3",
+        "args": [
+          "-I",
+          "-B",
+          "/home/qq/HeptaRuntimeTasks/hia-compiler6056-recovery-4e3a-v267-r1/source/tools/hia_native_cold_prepare.py",
+          "--source",
+          "/home/qq/HeptaRuntimeTasks/hia-compiler6056-recovery-4e3a-v267-r1/source",
+          "--base",
+          "6056b159a3a9201017976f9f2d6b37910c72ac51",
+          "--preseed",
+          "/home/qq/HeptaRuntimeTasks/hia-compiler6056-recovery-4e3a-v267-r1/preseed",
+          "--output",
+          "/home/qq/HeptaRuntimeTasks/hia-compiler6056-recovery-4e3a-v267-r1/preparation"
+        ],
+        "cwd": "/home/qq/HeptaRuntimeTasks/hia-compiler6056-recovery-4e3a-v267-r1/source",
+        "env": {
+          "PATH": "/usr/bin:/bin",
+          "LANG": "C",
+          "LC_ALL": "C",
+          "PYTHONDONTWRITEBYTECODE": "1",
+          "GIT_NO_LAZY_FETCH": "1",
+          "GIT_OPTIONAL_LOCKS": "0",
+          "GIT_TERMINAL_PROMPT": "0"
+        },
+        "idempotency_key": "root-compiler6056-original-source-prepare-v267-r1"
+      },
+      "initial": {
+        "audit_recorded": true,
+        "automatic_retry": false,
+        "host": "ai395",
+        "persistent_across_runtime_restart": true,
+        "reused": false,
+        "session_id": "dpty-4fdb03f1f693ab1226e57989e7758bf82e08351fd5fdedf2d3be70b3b1fe502e",
+        "status": {
+          "boot": "b1620269-aaef-43e7-bf47-bc6eb1c1a447",
+          "bytes_seen": 0,
+          "bytes_stored": 0,
+          "capture_error": null,
+          "created_unix_ms": 1796607033108,
+          "output_complete": false,
+          "owner_pid": 1453155,
+          "pid": 1453157,
+          "state": "running"
+        }
+      },
+      "actual_terminal": {
+        "archive_path": "/home/qq/.local/state/hepta-runtime-mac-worker/terminals/dpty-4fdb03f1f693ab1226e57989e7758bf82e08351fd5fdedf2d3be70b3b1fe502e/output.log",
+        "available_end": 534,
+        "chunk_sha256": "554830321c3cf68021a85088e51e795928f95d218e8db27351fc0df83f9ce008",
+        "host": "ai395",
+        "next_offset": 534,
+        "offset": 0,
+        "output_complete": true,
+        "persistent_across_runtime_restart": true,
+        "session_id": "dpty-4fdb03f1f693ab1226e57989e7758bf82e08351fd5fdedf2d3be70b3b1fe502e",
+        "status": {
+          "boot": "b1620269-aaef-43e7-bf47-bc6eb1c1a447",
+          "bytes_seen": 534,
+          "bytes_stored": 534,
+          "capture_error": null,
+          "closed": false,
+          "created_unix_ms": 1796607033108,
+          "exit_code": 0,
+          "output_complete": true,
+          "owner_pid": 1453155,
+          "pid": 1453157,
+          "state": "exited"
+        },
+        "storage": "target_archive",
+        "text": "SOURCE_PREP_STEP release-source-dependencies 0\r\nSOURCE_PREP_STEP release-stage-recipes 0\r\nSOURCE_PREP_STEP worker-native-authority 0\r\nNATIVE_RECIPE_REGENERATION 1 1899\r\nNATIVE_RECIPE_REGENERATION 2 1899\r\nSOURCE_PREP_STEP native-contract-producer 0\r\nSOURCE_PREP_STEP worker-native-authority-check 0\r\nSOURCE_PREP_STEP source_release_cold_admit-check 0\r\nSOURCE_PREP_STEP cold_report_admit-check 0\r\nSOURCE_PREP_STEP release-stage-recipes-check 0\r\nSOURCE_PREP_STEP release-contract-check 0\r\nCURRENT_NATIVE_SOURCE_PREPARATION_PASS 1899 []\r\n",
+        "text_is_lossy": false,
+        "truncated_before_offset": false,
+        "utf8_pending": false
+      },
+      "qualification_scope": "SEE_UNCHANGED_ORIGINAL_REPORT"
+    },
+    {
+      "key": "compiler6056_construct_v267r1",
+      "args": {
+        "host": "ai395",
+        "executable": "/usr/bin/python3",
+        "args": [
+          "-I",
+          "-B",
+          "/home/qq/HeptaRuntimeTasks/hia-compiler6056-recovery-4e3a-v267-r1/source/tools/hia_native_cold_construct.py",
+          "--source",
+          "/home/qq/HeptaRuntimeTasks/hia-compiler6056-recovery-4e3a-v267-r1/source",
+          "--head",
+          "6056b159a3a9201017976f9f2d6b37910c72ac51",
+          "--preparation",
+          "/home/qq/HeptaRuntimeTasks/hia-compiler6056-recovery-4e3a-v267-r1/preparation",
+          "--preseed",
+          "/home/qq/HeptaRuntimeTasks/hia-compiler6056-recovery-4e3a-v267-r1/preseed",
+          "--output",
+          "/home/qq/HeptaRuntimeTasks/hia-compiler6056-recovery-4e3a-v267-r1/build"
+        ],
+        "cwd": "/home/qq/HeptaRuntimeTasks/hia-compiler6056-recovery-4e3a-v267-r1/source",
+        "env": {
+          "PATH": "/usr/bin:/bin",
+          "LANG": "C",
+          "LC_ALL": "C",
+          "PYTHONDONTWRITEBYTECODE": "1",
+          "GIT_NO_LAZY_FETCH": "1",
+          "GIT_OPTIONAL_LOCKS": "0",
+          "GIT_TERMINAL_PROMPT": "0"
+        },
+        "idempotency_key": "root-compiler6056-original-seven-stage-v267-r1"
+      },
+      "initial": {
+        "audit_recorded": true,
+        "automatic_retry": false,
+        "host": "ai395",
+        "persistent_across_runtime_restart": true,
+        "reused": false,
+        "session_id": "dpty-ba4534b46e287b22ca0951ba461615e2ea5de4a4f7c21b33cb54a2ad7dc2bc91",
+        "status": {
+          "boot": "b1620269-aaef-43e7-bf47-bc6eb1c1a447",
+          "bytes_seen": 0,
+          "bytes_stored": 0,
+          "capture_error": null,
+          "created_unix_ms": 1796607324607,
+          "output_complete": false,
+          "owner_pid": 1465798,
+          "pid": 1465799,
+          "state": "running"
+        }
+      },
+      "actual_terminal": {
+        "archive_path": "/home/qq/.local/state/hepta-runtime-mac-worker/terminals/dpty-ba4534b46e287b22ca0951ba461615e2ea5de4a4f7c21b33cb54a2ad7dc2bc91/output.log",
+        "available_end": 158,
+        "chunk_sha256": "fd7ef74897ea946f116ec0a772d2a1ced0d6f0c6485f31aa6c97d3a6650579c8",
+        "host": "ai395",
+        "next_offset": 158,
+        "offset": 0,
+        "output_complete": true,
+        "persistent_across_runtime_restart": true,
+        "session_id": "dpty-ba4534b46e287b22ca0951ba461615e2ea5de4a4f7c21b33cb54a2ad7dc2bc91",
+        "status": {
+          "boot": "b1620269-aaef-43e7-bf47-bc6eb1c1a447",
+          "bytes_seen": 158,
+          "bytes_stored": 158,
+          "capture_error": null,
+          "closed": false,
+          "created_unix_ms": 1796607324607,
+          "exit_code": 0,
+          "output_complete": true,
+          "owner_pid": 1465798,
+          "pid": 1465799,
+          "state": "exited"
+        },
+        "storage": "target_archive",
+        "text": "START_CURRENT_PUBLIC_NATIVE_BUILD 1465804\r\nCURRENT_NATIVE_PUBLIC_TERMINAL 0 49041331825 128 0\r\nCURRENT_PUBLIC_SEVEN_STAGE_CONSTRUCTION_PASS 7 47 49041331825\r\n",
+        "text_is_lossy": false,
+        "truncated_before_offset": false,
+        "utf8_pending": false
+      },
+      "qualification_scope": "SEE_UNCHANGED_ORIGINAL_REPORT"
+    },
+    {
+      "key": "compiler6056_export_v267r1",
+      "args": {
+        "host": "ai395",
+        "executable": "/usr/bin/python3",
+        "args": [
+          "-I",
+          "-B",
+          "/home/qq/HeptaRuntimeTasks/hia-compiler6056-recovery-4e3a-v267-r1/source/tools/hia_native_cold_export.py",
+          "--source",
+          "/home/qq/HeptaRuntimeTasks/hia-compiler6056-recovery-4e3a-v267-r1/source",
+          "--build",
+          "/home/qq/HeptaRuntimeTasks/hia-compiler6056-recovery-4e3a-v267-r1/build",
+          "--preparation",
+          "/home/qq/HeptaRuntimeTasks/hia-compiler6056-recovery-4e3a-v267-r1/preparation",
+          "--output",
+          "/home/qq/HeptaRuntimeTasks/hia-compiler6056-recovery-4e3a-v267-r1/export"
+        ],
+        "cwd": "/home/qq/HeptaRuntimeTasks/hia-compiler6056-recovery-4e3a-v267-r1/source",
+        "env": {
+          "PATH": "/usr/bin:/bin",
+          "LANG": "C",
+          "LC_ALL": "C",
+          "PYTHONDONTWRITEBYTECODE": "1",
+          "GIT_NO_LAZY_FETCH": "1",
+          "GIT_OPTIONAL_LOCKS": "0",
+          "GIT_TERMINAL_PROMPT": "0"
+        },
+        "idempotency_key": "root-compiler6056-original-native-export-v267-r1"
+      },
+      "initial": {
+        "audit_recorded": true,
+        "automatic_retry": false,
+        "host": "ai395",
+        "persistent_across_runtime_restart": true,
+        "reused": false,
+        "session_id": "dpty-31d8514d27dbf8e23ffc0290fcdd92a5303201774f8a6ff8c62df93413281d77",
+        "status": {
+          "boot": "b1620269-aaef-43e7-bf47-bc6eb1c1a447",
+          "bytes_seen": 0,
+          "bytes_stored": 0,
+          "capture_error": null,
+          "created_unix_ms": 1796607600828,
+          "output_complete": false,
+          "owner_pid": 1480723,
+          "pid": 1480724,
+          "state": "running"
+        }
+      },
+      "actual_terminal": {
+        "archive_path": "/home/qq/.local/state/hepta-runtime-mac-worker/terminals/dpty-31d8514d27dbf8e23ffc0290fcdd92a5303201774f8a6ff8c62df93413281d77/output.log",
+        "available_end": 149,
+        "chunk_sha256": "627886cfec9c4f1db1af6e697fde1c1d58b4ae1bee6a18771e917bf029e7640c",
+        "host": "ai395",
+        "next_offset": 149,
+        "offset": 0,
+        "output_complete": true,
+        "persistent_across_runtime_restart": true,
+        "session_id": "dpty-31d8514d27dbf8e23ffc0290fcdd92a5303201774f8a6ff8c62df93413281d77",
+        "status": {
+          "boot": "b1620269-aaef-43e7-bf47-bc6eb1c1a447",
+          "bytes_seen": 149,
+          "bytes_stored": 149,
+          "capture_error": null,
+          "closed": false,
+          "created_unix_ms": 1796607600828,
+          "exit_code": 0,
+          "output_complete": true,
+          "owner_pid": 1480723,
+          "pid": 1480724,
+          "state": "exited"
+        },
+        "storage": "target_archive",
+        "text": "CURRENT_NATIVE_EXPORT_MODE_PASS 0 7556090095\r\nCURRENT_NATIVE_EXPORT_MODE_PASS 1 6351540792\r\nCURRENT_PHYSICAL_NATIVE_ONLY_SOURCE_PASS 1899 343571047\r\n",
+        "text_is_lossy": false,
+        "truncated_before_offset": false,
+        "utf8_pending": false
+      },
+      "qualification_scope": "SEE_UNCHANGED_ORIGINAL_REPORT"
+    },
+    {
+      "key": "compiler6056_cold_v267r1",
+      "args": {
+        "host": "ai395",
+        "executable": "/usr/bin/python3",
+        "args": [
+          "-I",
+          "-B",
+          "/home/qq/HeptaRuntimeTasks/hia-compiler6056-recovery-4e3a-v267-r1/source/tools/hia_native_cold_chain.py",
+          "--source",
+          "/home/qq/HeptaRuntimeTasks/hia-compiler6056-recovery-4e3a-v267-r1/source",
+          "--preparation",
+          "/home/qq/HeptaRuntimeTasks/hia-compiler6056-recovery-4e3a-v267-r1/preparation",
+          "--build",
+          "/home/qq/HeptaRuntimeTasks/hia-compiler6056-recovery-4e3a-v267-r1/build",
+          "--export",
+          "/home/qq/HeptaRuntimeTasks/hia-compiler6056-recovery-4e3a-v267-r1/export",
+          "--output",
+          "/home/qq/HeptaRuntimeTasks/hia-compiler6056-recovery-4e3a-v267-r1/cold-chain",
+          "--head",
+          "6056b159a3a9201017976f9f2d6b37910c72ac51",
+          "--stop-after-cold"
+        ],
+        "cwd": "/home/qq/HeptaRuntimeTasks/hia-compiler6056-recovery-4e3a-v267-r1/source",
+        "env": {
+          "PATH": "/usr/bin:/bin",
+          "LANG": "C",
+          "LC_ALL": "C",
+          "PYTHONDONTWRITEBYTECODE": "1",
+          "GIT_NO_LAZY_FETCH": "1",
+          "GIT_OPTIONAL_LOCKS": "0",
+          "GIT_TERMINAL_PROMPT": "0"
+        },
+        "idempotency_key": "root-compiler6056-original-sixty-phase-cold-v267-r1"
+      },
+      "initial": {
+        "audit_recorded": true,
+        "automatic_retry": false,
+        "host": "ai395",
+        "persistent_across_runtime_restart": true,
+        "reused": false,
+        "session_id": "dpty-5f1f51f19821de1b62d2c84dd429d2862a10d8108b5ea412eabd9963de0e9597",
+        "status": {
+          "boot": "b1620269-aaef-43e7-bf47-bc6eb1c1a447",
+          "bytes_seen": 0,
+          "bytes_stored": 0,
+          "capture_error": null,
+          "created_unix_ms": 1796607904345,
+          "output_complete": false,
+          "owner_pid": 1493960,
+          "pid": 1493971,
+          "state": "running"
+        }
+      },
+      "actual_terminal": {
+        "archive_path": "/home/qq/.local/state/hepta-runtime-mac-worker/terminals/dpty-5f1f51f19821de1b62d2c84dd429d2862a10d8108b5ea412eabd9963de0e9597/output.log",
+        "available_end": 149,
+        "chunk_sha256": "6c03b1b74f86c6c24ab625517caa3e2ade216dae104a14b7712fd9bd9d7d2235",
+        "host": "ai395",
+        "next_offset": 149,
+        "offset": 0,
+        "output_complete": true,
+        "persistent_across_runtime_restart": true,
+        "session_id": "dpty-5f1f51f19821de1b62d2c84dd429d2862a10d8108b5ea412eabd9963de0e9597",
+        "status": {
+          "boot": "b1620269-aaef-43e7-bf47-bc6eb1c1a447",
+          "bytes_seen": 149,
+          "bytes_stored": 149,
+          "capture_error": null,
+          "closed": false,
+          "created_unix_ms": 1796607904345,
+          "exit_code": 0,
+          "output_complete": true,
+          "owner_pid": 1493960,
+          "pid": 1493971,
+          "state": "exited"
+        },
+        "storage": "target_archive",
+        "text": "CURRENT_NATIVE_CHAIN_BEGIN full-cold\r\nCURRENT_NATIVE_CHAIN_TERMINAL full-cold 0 99625383780 261807 0\r\nCURRENT_NATIVE_60_PHASE_COLD_PASS 85034510695\r\n",
+        "text_is_lossy": false,
+        "truncated_before_offset": false,
+        "utf8_pending": false
+      },
+      "qualification_scope": "NATIVE_COLD_COMPILER_ONLY"
+    },
+    {
+      "key": "compiler6056_index_command_v267r1",
+      "args": {
+        "host": "ai395",
+        "executable": "/usr/bin/python3",
+        "args": [
+          "-I",
+          "-B",
+          "-S",
+          "/home/qq/HeptaRuntimeTasks/hia-compiler6056-recovery-4e3a-v267-r1/index-tools-v267-r1/prepare_generation_index_command.py",
+          "--root",
+          "/home/qq/HeptaRuntimeTasks/hia-compiler6056-recovery-4e3a-v267-r1",
+          "--output",
+          "/home/qq/HeptaRuntimeTasks/hia-compiler6056-recovery-4e3a-v267-r1/generation-index-command-v267-r1"
+        ],
+        "cwd": "/home/qq/HeptaRuntimeTasks/hia-compiler6056-recovery-4e3a-v267-r1/source",
+        "env": {
+          "PATH": "/usr/bin:/bin",
+          "LANG": "C",
+          "LC_ALL": "C",
+          "PYTHONDONTWRITEBYTECODE": "1",
+          "GIT_NO_LAZY_FETCH": "1",
+          "GIT_OPTIONAL_LOCKS": "0",
+          "GIT_TERMINAL_PROMPT": "0"
+        },
+        "idempotency_key": "root-compiler6056-actual-index-command-v267-r1"
+      },
+      "initial": {
+        "audit_recorded": true,
+        "automatic_retry": false,
+        "host": "ai395",
+        "persistent_across_runtime_restart": true,
+        "reused": false,
+        "session_id": "dpty-a894414e5e82abd641f8bc1d09ce1138bc76d8d7c90ae6c731e21d5a2632c59b",
+        "status": {
+          "boot": "b1620269-aaef-43e7-bf47-bc6eb1c1a447",
+          "bytes_seen": 0,
+          "bytes_stored": 0,
+          "capture_error": null,
+          "created_unix_ms": 1796608253097,
+          "output_complete": false,
+          "owner_pid": 1560561,
+          "pid": 1560562,
+          "state": "running"
+        }
+      },
+      "actual_terminal": {
+        "archive_path": "/home/qq/.local/state/hepta-runtime-mac-worker/terminals/dpty-a894414e5e82abd641f8bc1d09ce1138bc76d8d7c90ae6c731e21d5a2632c59b/output.log",
+        "available_end": 533,
+        "chunk_sha256": "6ff9caa9b412e52482953a3fcbe9f2492b1668916cf3d747c6014314a3ea6789",
+        "host": "ai395",
+        "next_offset": 533,
+        "offset": 0,
+        "output_complete": true,
+        "persistent_across_runtime_restart": true,
+        "session_id": "dpty-a894414e5e82abd641f8bc1d09ce1138bc76d8d7c90ae6c731e21d5a2632c59b",
+        "status": {
+          "boot": "b1620269-aaef-43e7-bf47-bc6eb1c1a447",
+          "bytes_seen": 533,
+          "bytes_stored": 533,
+          "capture_error": null,
+          "closed": false,
+          "created_unix_ms": 1796608253097,
+          "exit_code": 0,
+          "output_complete": true,
+          "owner_pid": 1560561,
+          "pid": 1560562,
+          "state": "exited"
+        },
+        "storage": "target_archive",
+        "text": "{\"command\": {\"bytes\": 2229, \"path\": \"/home/qq/HeptaRuntimeTasks/hia-compiler6056-recovery-4e3a-v267-r1/generation-index-command-v267-r1/COMMAND.json\", \"sha256\": \"ceae0b26b324c23dcf33ed8340f9e814041f5b1eb66f7c16678994366f03dee3\"}, \"native_executed\": false, \"result\": {\"bytes\": 22231, \"path\": \"/home/qq/HeptaRuntimeTasks/hia-compiler6056-recovery-4e3a-v267-r1/generation-index-command-v267-r1/RESULT.json\", \"sha256\": \"87809b29436367183d816f08b45bc7b14b0d67be1247b715c840a09598dc3f20\"}, \"status\": \"ACTUAL_POINTERS_READY_NOT_ADMITTED\"}\r\n",
+        "text_is_lossy": false,
+        "truncated_before_offset": false,
+        "utf8_pending": false
+      },
+      "qualification_scope": "SEE_UNCHANGED_ORIGINAL_REPORT"
+    },
+    {
+      "key": "compiler6056_generation_index_v267r1",
+      "args": {
+        "host": "ai395",
+        "executable": "/usr/bin/python3",
+        "args": [
+          "-I",
+          "-B",
+          "-S",
+          "/home/qq/HeptaRuntimeTasks/hia-compiler6056-recovery-4e3a-v267-r1/index-tools-v267-r1/original/create-generation-index.py",
+          "--capture-support",
+          "/home/qq/HeptaRuntimeTasks/hia-compiler6056-recovery-4e3a-v267-r1/index-tools-v267-r1/original/capture-support.py",
+          "--clean",
+          "/home/qq/HeptaRuntimeTasks/hia-compiler6056-recovery-4e3a-v267-r1/source",
+          "--head",
+          "6056b159a3a9201017976f9f2d6b37910c72ac51",
+          "--tree",
+          "a3d699cde5b15f9621f379b6d00d80045a63bc05",
+          "--producer",
+          "{\"bytes\":42807,\"path\":\"/home/qq/HeptaRuntimeTasks/hia-compiler6056-recovery-4e3a-v267-r1/cold-chain/qualification.json\",\"sha256\":\"9df6ad774159bdbf441e1a4e8e94b35c8ade6d95caebba420b1a3e89bb6a328f\"}",
+          "--cold-report",
+          "{\"bytes\":261807,\"path\":\"/home/qq/HeptaRuntimeTasks/hia-compiler6056-recovery-4e3a-v267-r1/cold-chain/cold/final-cold.json\",\"sha256\":\"5551d65285481d159fbc77fdb7d3ca534bafeb96c8ac124a3207f298e12a59a6\"}",
+          "--b1",
+          "{\"bytes\":641344,\"path\":\"/home/qq/HeptaRuntimeTasks/hia-compiler6056-recovery-4e3a-v267-r1/cold-chain/cold/qualification/base/B1.flat\",\"sha256\":\"acb6478d1a466d17210611c5fcbbd5aeec3109b0813e917f0bb5c8419f3c33a9\"}",
+          "--b2",
+          "{\"bytes\":641344,\"path\":\"/home/qq/HeptaRuntimeTasks/hia-compiler6056-recovery-4e3a-v267-r1/cold-chain/cold/qualification/base/B2.flat\",\"sha256\":\"acb6478d1a466d17210611c5fcbbd5aeec3109b0813e917f0bb5c8419f3c33a9\"}",
+          "--b3",
+          "{\"bytes\":641344,\"path\":\"/home/qq/HeptaRuntimeTasks/hia-compiler6056-recovery-4e3a-v267-r1/cold-chain/cold/qualification/base/B3.flat\",\"sha256\":\"acb6478d1a466d17210611c5fcbbd5aeec3109b0813e917f0bb5c8419f3c33a9\"}",
+          "--report",
+          "/home/qq/HeptaRuntimeTasks/hia-compiler6056-recovery-4e3a-v267-r1/generation-index-command-v267-r1/INDEX-RESULT.json"
+        ],
+        "cwd": "/home/qq/HeptaRuntimeTasks/hia-compiler6056-recovery-4e3a-v267-r1/source",
+        "env": {
+          "PATH": "/usr/bin:/bin",
+          "LANG": "C",
+          "LC_ALL": "C",
+          "PYTHONDONTWRITEBYTECODE": "1",
+          "GIT_NO_LAZY_FETCH": "1",
+          "GIT_OPTIONAL_LOCKS": "0",
+          "GIT_TERMINAL_PROMPT": "0"
+        },
+        "idempotency_key": "root-compiler6056-original-generation-index-v267-r1"
+      },
+      "initial": {
+        "audit_recorded": true,
+        "automatic_retry": false,
+        "host": "ai395",
+        "persistent_across_runtime_restart": true,
+        "reused": false,
+        "session_id": "dpty-3c084e7dbd749a47f282e7994e04cf14eb9b05322e7dba157b0f6d5423ed89c4",
+        "status": {
+          "boot": "b1620269-aaef-43e7-bf47-bc6eb1c1a447",
+          "bytes_seen": 0,
+          "bytes_stored": 0,
+          "capture_error": null,
+          "created_unix_ms": 1796608475816,
+          "output_complete": false,
+          "owner_pid": 1567500,
+          "pid": 1567502,
+          "state": "running"
+        }
+      },
+      "actual_terminal": {
+        "archive_path": "/home/qq/.local/state/hepta-runtime-mac-worker/terminals/dpty-3c084e7dbd749a47f282e7994e04cf14eb9b05322e7dba157b0f6d5423ed89c4/output.log",
+        "available_end": 834,
+        "chunk_sha256": "c3e8427d0b0223c90ed2fcba414c9ffac0d5bafe10e861b0d96bbe705d3b7e75",
+        "host": "ai395",
+        "next_offset": 834,
+        "offset": 0,
+        "output_complete": true,
+        "persistent_across_runtime_restart": true,
+        "session_id": "dpty-3c084e7dbd749a47f282e7994e04cf14eb9b05322e7dba157b0f6d5423ed89c4",
+        "status": {
+          "boot": "b1620269-aaef-43e7-bf47-bc6eb1c1a447",
+          "bytes_seen": 834,
+          "bytes_stored": 834,
+          "capture_error": null,
+          "closed": false,
+          "created_unix_ms": 1796608475816,
+          "exit_code": 0,
+          "output_complete": true,
+          "owner_pid": 1567500,
+          "pid": 1567502,
+          "state": "exited"
+        },
+        "storage": "target_archive",
+        "text": "{\"compiler\": {\"bytes\": 641344, \"path\": \"/home/qq/HeptaRuntimeTasks/hia-compiler6056-recovery-4e3a-v267-r1/cold-chain/cold/qualification/base/B3.flat\", \"sha256\": \"acb6478d1a466d17210611c5fcbbd5aeec3109b0813e917f0bb5c8419f3c33a9\"}, \"index\": {\"bytes\": 1336, \"path\": \"/home/qq/HeptaRuntimeTasks/hia-compiler6056-recovery-4e3a-v267-r1/cold-chain/cold/final-cold.generations.json\", \"sha256\": \"c7c164e2894aa3eea49e852e01a4c2c210d51e43c28aa326931ad74a63a08a24\"}, \"location_index_only\": true, \"native_qualification_claimed\": false, \"passed\": true, \"report\": {\"bytes\": 20032, \"path\": \"/home/qq/HeptaRuntimeTasks/hia-compiler6056-recovery-4e3a-v267-r1/generation-index-command-v267-r1/INDEX-RESULT.json\", \"sha256\": \"ffad14c9b353d71a8c8de88d92bc0b8e0ae249e8a85a6d995fa36bcd1bdc2822\"}, \"status\": \"PASS\", \"whole_native_delivery_qualified\": false}\r\n",
+        "text_is_lossy": false,
+        "truncated_before_offset": false,
+        "utf8_pending": false
+      },
+      "qualification_scope": "SEE_UNCHANGED_ORIGINAL_REPORT"
+    },
+    {
+      "key": "host_config_original_normal_v267r1",
+      "args": {
+        "host": "ai395",
+        "executable": "/usr/bin/python3",
+        "args": [
+          "-I",
+          "-B",
+          "-S",
+          "/home/qq/HeptaRuntimeTasks/hia-native-continuation-4e3a-v262/parallel-closeout-v265-r1/gate-inputs/host-config-json-original-source-v266-r1/run_original_config_json_normal.py",
+          "--source",
+          "/home/qq/HeptaRuntimeTasks/hia-native-continuation-4e3a-v262/parallel-closeout-v265-r1/gate-inputs/host-config-json-original-source-v266-r1",
+          "--runtime",
+          "/home/qq/HeptaRuntimeTasks/hia-native-continuation-4e3a-v262/parallel-closeout-v265-r1/sources/native30-cancel-public-runtime-v266-r2/runtime",
+          "--hepta",
+          "/home/qq/HeptaRuntimeTasks/hia-compiler6056-recovery-4e3a-v267-r1/source",
+          "--cold",
+          "/home/qq/HeptaRuntimeTasks/hia-compiler6056-recovery-4e3a-v267-r1/cold-chain/cold/final-cold.json",
+          "--output",
+          "/home/qq/HeptaRuntimeTasks/hia-compiler6056-recovery-4e3a-v267-r1/host-config-json-original-v267-r1"
+        ],
+        "cwd": "/home/qq/HeptaRuntimeTasks/hia-native-continuation-4e3a-v262/parallel-closeout-v265-r1",
+        "env": {
+          "PATH": "/usr/bin:/bin",
+          "LC_ALL": "C.UTF-8",
+          "PYTHONDONTWRITEBYTECODE": "1"
+        },
+        "idempotency_key": "root-host-config-original-normal-new-cold-v267-r1"
+      },
+      "initial": {
+        "audit_recorded": true,
+        "automatic_retry": false,
+        "host": "ai395",
+        "persistent_across_runtime_restart": true,
+        "reused": false,
+        "session_id": "dpty-9a3460578014f75ddf999999abf8b54814615f291d566e943226939a6faa1014",
+        "status": {
+          "boot": "b1620269-aaef-43e7-bf47-bc6eb1c1a447",
+          "bytes_seen": 0,
+          "bytes_stored": 0,
+          "capture_error": null,
+          "created_unix_ms": 1796608806555,
+          "output_complete": false,
+          "owner_pid": 1574256,
+          "pid": 1574260,
+          "state": "running"
+        }
+      },
+      "actual_terminal": {
+        "archive_path": "/home/qq/.local/state/hepta-runtime-mac-worker/terminals/dpty-9a3460578014f75ddf999999abf8b54814615f291d566e943226939a6faa1014/output.log",
+        "available_end": 239,
+        "chunk_sha256": "32840e224475d223b925d0e3e4a4fea6488864501155786c479271efb3c704df",
+        "host": "ai395",
+        "next_offset": 239,
+        "offset": 0,
+        "output_complete": true,
+        "persistent_across_runtime_restart": true,
+        "session_id": "dpty-9a3460578014f75ddf999999abf8b54814615f291d566e943226939a6faa1014",
+        "status": {
+          "boot": "b1620269-aaef-43e7-bf47-bc6eb1c1a447",
+          "bytes_seen": 239,
+          "bytes_stored": 239,
+          "capture_error": null,
+          "closed": false,
+          "created_unix_ms": 1796608806555,
+          "exit_code": 0,
+          "output_complete": true,
+          "owner_pid": 1574256,
+          "pid": 1574260,
+          "state": "exited"
+        },
+        "storage": "target_archive",
+        "text": "{\"errors\": [], \"result\": {\"bytes\": 21294, \"git_blob_oid\": \"843a1779fd3c264533086d5d81b56188be168da4\", \"sha256\": \"04d4637c57ad3fbf0e267c909adc982c3e90debee2bf0a4ca56dfddb976983e1\"}, \"source_product_bookends_equal\": true, \"status\": \"PASS\"}\r\n",
+        "text_is_lossy": false,
+        "truncated_before_offset": false,
+        "utf8_pending": false
+      },
+      "qualification_scope": "ACTUAL_CONSTRUCTION_ONLY"
+    },
+    {
+      "key": "d3e_bootstrap_inspect_v267r1",
+      "args": {
+        "host": "ai395",
+        "executable": "/usr/bin/python3",
+        "args": [
+          "-I",
+          "-B",
+          "-S",
+          "/home/qq/HeptaRuntimeTasks/hia-native-continuation-4e3a-v262/parallel-closeout-v265-r1/sources/original-d3e-bootstrap-recovery-v267-r1/run_original_d3_bootstrap.py",
+          "--phase",
+          "inspect",
+          "--python",
+          "/usr/bin/python3",
+          "--hepta",
+          "/home/qq/hia-core-verification-20261206-recovery-2c241863-v1/compiler-d3-v2",
+          "--build-root",
+          "/home/qq/HeptaRuntimeTasks/hia-native-continuation-4e3a-v262/recovery-v267-r1/d3-bootstrap-build-v267-r1",
+          "--output",
+          "/home/qq/HeptaRuntimeTasks/hia-native-continuation-4e3a-v262/recovery-v267-r1/d3-bootstrap-inspection-v267-r1"
+        ],
+        "cwd": "/home/qq/HeptaRuntimeTasks/hia-native-continuation-4e3a-v262/parallel-closeout-v265-r1/sources/original-d3e-bootstrap-recovery-v267-r1",
+        "env": {
+          "PATH": "/usr/bin:/bin",
+          "LANG": "C",
+          "LC_ALL": "C",
+          "PYTHONDONTWRITEBYTECODE": "1",
+          "GIT_NO_LAZY_FETCH": "1",
+          "GIT_OPTIONAL_LOCKS": "0",
+          "GIT_TERMINAL_PROMPT": "0"
+        },
+        "idempotency_key": "root-original-d3e-source-inspect-v267-r1"
+      },
+      "initial": {
+        "audit_recorded": true,
+        "automatic_retry": false,
+        "host": "ai395",
+        "persistent_across_runtime_restart": true,
+        "reused": false,
+        "session_id": "dpty-58d84d97e5e72d95cdb0685dc2312395d206ea9bf52968620d3fc9bf9833e328",
+        "status": {
+          "boot": "b1620269-aaef-43e7-bf47-bc6eb1c1a447",
+          "bytes_seen": 0,
+          "bytes_stored": 0,
+          "capture_error": null,
+          "created_unix_ms": 1796606763874,
+          "output_complete": false,
+          "owner_pid": 1444120,
+          "pid": 1444124,
+          "state": "running"
+        }
+      },
+      "actual_terminal": {
+        "archive_path": "/home/qq/.local/state/hepta-runtime-mac-worker/terminals/dpty-58d84d97e5e72d95cdb0685dc2312395d206ea9bf52968620d3fc9bf9833e328/output.log",
+        "available_end": 266,
+        "chunk_sha256": "84782062b868a5d4338697b615c01e3878e3b4a6f42a96d4a60aca0c42929043",
+        "host": "ai395",
+        "next_offset": 266,
+        "offset": 0,
+        "output_complete": true,
+        "persistent_across_runtime_restart": true,
+        "session_id": "dpty-58d84d97e5e72d95cdb0685dc2312395d206ea9bf52968620d3fc9bf9833e328",
+        "status": {
+          "boot": "b1620269-aaef-43e7-bf47-bc6eb1c1a447",
+          "bytes_seen": 266,
+          "bytes_stored": 266,
+          "capture_error": null,
+          "closed": false,
+          "created_unix_ms": 1796606763874,
+          "exit_code": 0,
+          "output_complete": true,
+          "owner_pid": 1444120,
+          "pid": 1444124,
+          "state": "exited"
+        },
+        "storage": "target_archive",
+        "text": "{\"bootstrap\": null, \"build_root\": \"/home/qq/HeptaRuntimeTasks/hia-native-continuation-4e3a-v262/recovery-v267-r1/d3-bootstrap-build-v267-r1\", \"error\": null, \"phase\": \"inspect\", \"source_bookends_unchanged\": true, \"source_file_count\": 1080, \"status\": \"SOURCE_READY\"}\r\n",
+        "text_is_lossy": false,
+        "truncated_before_offset": false,
+        "utf8_pending": false
+      },
+      "qualification_scope": "SEE_UNCHANGED_ORIGINAL_REPORT"
+    },
+    {
+      "key": "d3e_bootstrap_normal_v267r1",
+      "args": {
+        "host": "ai395",
+        "executable": "/usr/bin/python3",
+        "args": [
+          "-I",
+          "-B",
+          "-S",
+          "/home/qq/HeptaRuntimeTasks/hia-native-continuation-4e3a-v262/parallel-closeout-v265-r1/sources/original-d3e-bootstrap-recovery-v267-r1/run_original_d3_bootstrap.py",
+          "--phase",
+          "bootstrap",
+          "--python",
+          "/usr/bin/python3",
+          "--hepta",
+          "/home/qq/hia-core-verification-20261206-recovery-2c241863-v1/compiler-d3-v2",
+          "--build-root",
+          "/home/qq/HeptaRuntimeTasks/hia-native-continuation-4e3a-v262/recovery-v267-r1/d3-bootstrap-build-v267-r1",
+          "--output",
+          "/home/qq/HeptaRuntimeTasks/hia-native-continuation-4e3a-v262/recovery-v267-r1/d3-bootstrap-normal-v267-r1"
+        ],
+        "cwd": "/home/qq/HeptaRuntimeTasks/hia-native-continuation-4e3a-v262/parallel-closeout-v265-r1/sources/original-d3e-bootstrap-recovery-v267-r1",
+        "env": {
+          "PATH": "/usr/bin:/bin",
+          "LANG": "C",
+          "LC_ALL": "C",
+          "PYTHONDONTWRITEBYTECODE": "1",
+          "GIT_NO_LAZY_FETCH": "1",
+          "GIT_OPTIONAL_LOCKS": "0",
+          "GIT_TERMINAL_PROMPT": "0"
+        },
+        "idempotency_key": "root-original-d3e-fresh-bootstrap-v267-r1"
+      },
+      "initial": {
+        "audit_recorded": true,
+        "automatic_retry": false,
+        "host": "ai395",
+        "persistent_across_runtime_restart": true,
+        "reused": false,
+        "session_id": "dpty-a39aaf87f24e2746f3ba7c1d57b79e2050f44b2ec6776bfcc89c78ea1185d8e3",
+        "status": {
+          "boot": "b1620269-aaef-43e7-bf47-bc6eb1c1a447",
+          "bytes_seen": 0,
+          "bytes_stored": 0,
+          "capture_error": null,
+          "created_unix_ms": 1796606875490,
+          "output_complete": false,
+          "owner_pid": 1447636,
+          "pid": 1447667,
+          "state": "running"
+        }
+      },
+      "actual_terminal": {
+        "archive_path": "/home/qq/.local/state/hepta-runtime-mac-worker/terminals/dpty-a39aaf87f24e2746f3ba7c1d57b79e2050f44b2ec6776bfcc89c78ea1185d8e3/output.log",
+        "available_end": 383,
+        "chunk_sha256": "6e14f6f70b70a04e249be167dffe139a08eb4dcab38c0abb32f56dbedd99c60b",
+        "host": "ai395",
+        "next_offset": 383,
+        "offset": 0,
+        "output_complete": true,
+        "persistent_across_runtime_restart": true,
+        "session_id": "dpty-a39aaf87f24e2746f3ba7c1d57b79e2050f44b2ec6776bfcc89c78ea1185d8e3",
+        "status": {
+          "boot": "b1620269-aaef-43e7-bf47-bc6eb1c1a447",
+          "bytes_seen": 383,
+          "bytes_stored": 383,
+          "capture_error": null,
+          "closed": false,
+          "created_unix_ms": 1796606875490,
+          "exit_code": 0,
+          "output_complete": true,
+          "owner_pid": 1447636,
+          "pid": 1447667,
+          "state": "exited"
+        },
+        "storage": "target_archive",
+        "text": "{\"bootstrap\": \"/home/qq/HeptaRuntimeTasks/hia-native-continuation-4e3a-v262/recovery-v267-r1/d3-bootstrap-build-v267-r1/bootstrap\", \"build_root\": \"/home/qq/HeptaRuntimeTasks/hia-native-continuation-4e3a-v262/recovery-v267-r1/d3-bootstrap-build-v267-r1\", \"error\": null, \"phase\": \"bootstrap\", \"source_bookends_unchanged\": true, \"source_file_count\": 1080, \"status\": \"BOOTSTRAP_BUILT\"}\r\n",
+        "text_is_lossy": false,
+        "truncated_before_offset": false,
+        "utf8_pending": false
+      },
+      "qualification_scope": "ACTUAL_CONSTRUCTION_ONLY"
+    },
+    {
+      "key": "pty_owned_three_normal_v267r1",
+      "args": {
+        "host": "ai395",
+        "executable": "/usr/bin/python3",
+        "args": [
+          "-I",
+          "-B",
+          "-S",
+          "/home/qq/HeptaRuntimeTasks/hia-native-continuation-4e3a-v262/parallel-closeout-v265-r1/sources/pty-owned-three-normal-v267-r1/gate/build.py",
+          "--candidate",
+          "/home/qq/HeptaRuntimeTasks/hia-native-continuation-4e3a-v262/parallel-closeout-v265-r1/sources/pty-owned-three-normal-v267-r1",
+          "--hepta",
+          "/home/qq/hia-core-verification-20261206-recovery-2c241863-v1/compiler-d3-v2",
+          "--bootstrap",
+          "/home/qq/HeptaRuntimeTasks/hia-native-continuation-4e3a-v262/recovery-v267-r1/d3-bootstrap-build-v267-r1/bootstrap",
+          "--output",
+          "/home/qq/HeptaRuntimeTasks/hia-native-continuation-4e3a-v262/recovery-v267-r1/pty-owned-three-normal-v267-r1"
+        ],
+        "cwd": "/home/qq/HeptaRuntimeTasks/hia-native-continuation-4e3a-v262/parallel-closeout-v265-r1/sources/pty-owned-three-normal-v267-r1",
+        "env": {
+          "PATH": "/usr/bin:/bin",
+          "LANG": "C",
+          "LC_ALL": "C",
+          "PYTHONDONTWRITEBYTECODE": "1",
+          "GIT_NO_LAZY_FETCH": "1",
+          "GIT_OPTIONAL_LOCKS": "0",
+          "GIT_TERMINAL_PROMPT": "0"
+        },
+        "idempotency_key": "root-pty-owned-three-original-normal-v267-r1"
+      },
+      "initial": {
+        "audit_recorded": true,
+        "automatic_retry": false,
+        "host": "ai395",
+        "persistent_across_runtime_restart": true,
+        "reused": false,
+        "session_id": "dpty-96285199b3fbc551211f109446f61af746ba7228e431deabec74fd80cc0d1024",
+        "status": {
+          "boot": "b1620269-aaef-43e7-bf47-bc6eb1c1a447",
+          "bytes_seen": 0,
+          "bytes_stored": 0,
+          "capture_error": null,
+          "created_unix_ms": 1796607157209,
+          "output_complete": false,
+          "owner_pid": 1461256,
+          "pid": 1461320,
+          "state": "running"
+        }
+      },
+      "actual_terminal": {
+        "archive_path": "/home/qq/.local/state/hepta-runtime-mac-worker/terminals/dpty-96285199b3fbc551211f109446f61af746ba7228e431deabec74fd80cc0d1024/output.log",
+        "available_end": 366,
+        "chunk_sha256": "87b8bbd1f1e23b96bb19585f7feeb99b0a56eb625ea7c27f21e3d040d78270b8",
+        "host": "ai395",
+        "next_offset": 366,
+        "offset": 0,
+        "output_complete": true,
+        "persistent_across_runtime_restart": true,
+        "session_id": "dpty-96285199b3fbc551211f109446f61af746ba7228e431deabec74fd80cc0d1024",
+        "status": {
+          "boot": "b1620269-aaef-43e7-bf47-bc6eb1c1a447",
+          "bytes_seen": 366,
+          "bytes_stored": 366,
+          "capture_error": null,
+          "closed": false,
+          "created_unix_ms": 1796607157209,
+          "exit_code": 0,
+          "output_complete": true,
+          "owner_pid": 1461256,
+          "pid": 1461320,
+          "state": "exited"
+        },
+        "storage": "target_archive",
+        "text": "{\"construction\": {\"bytes\": 779814, \"git_blob_oid\": \"f564ace4e2bfe6fd0cab608d63c964ec0b6ec4db\", \"path\": \"/home/qq/HeptaRuntimeTasks/hia-native-continuation-4e3a-v262/recovery-v267-r1/pty-owned-three-normal-v267-r1/CONSTRUCTION.json\", \"sha256\": \"508f363007e946c2b544bc2e0521ef04315a5e6bfb42bd6290c63d45fe615154\"}, \"error\": null, \"module_count\": 3, \"status\": \"BUILT\"}\r\n",
+        "text_is_lossy": false,
+        "truncated_before_offset": false,
+        "utf8_pending": false
+      },
+      "qualification_scope": "ACTUAL_CONSTRUCTION_ONLY"
+    },
+    {
+      "key": "certificate_selector48_normal_v267r1",
+      "args": {
+        "host": "ai395",
+        "executable": "/usr/bin/python3",
+        "args": [
+          "-I",
+          "-B",
+          "-S",
+          "/home/qq/HeptaRuntimeTasks/hia-native-continuation-4e3a-v262/parallel-closeout-v265-r1/sources/native30-cancel-public-runtime-v266-r2/runtime/tests/hia_native/public_process_observation/build_current_components.py",
+          "--runtime",
+          "/home/qq/HeptaRuntimeTasks/hia-native-continuation-4e3a-v262/parallel-closeout-v265-r1/sources/native30-cancel-public-runtime-v266-r2/runtime",
+          "--hepta",
+          "/home/qq/HeptaRuntimeTasks/hia-compiler6056-recovery-4e3a-v267-r1/source",
+          "--cold",
+          "/home/qq/HeptaRuntimeTasks/hia-compiler6056-recovery-4e3a-v267-r1/cold-chain/cold/final-cold.json",
+          "--output",
+          "/home/qq/HeptaRuntimeTasks/hia-native-continuation-4e3a-v262/recovery-v267-r1/certificate-selector48-normal-v267-r1",
+          "--source",
+          "frontend=/home/qq/HeptaRuntimeTasks/hia-native-continuation-4e3a-v262/parallel-closeout-v265-r1/sources/certificate-selector48-v267-r1/generated/public_current_certificate_frontend.hepta"
+        ],
+        "cwd": "/home/qq/HeptaRuntimeTasks/hia-native-continuation-4e3a-v262/parallel-closeout-v265-r1",
+        "env": {
+          "PATH": "/usr/bin:/bin",
+          "LC_ALL": "C.UTF-8",
+          "PYTHONDONTWRITEBYTECODE": "1"
+        },
+        "idempotency_key": "root-certificate-selector48-normal-v267-r1"
+      },
+      "initial": {
+        "audit_recorded": true,
+        "automatic_retry": false,
+        "host": "ai395",
+        "persistent_across_runtime_restart": true,
+        "reused": false,
+        "session_id": "dpty-e744849902f96973e80cbf71f6da79ccb1ce18146b873dcceeb8eb000e265722",
+        "status": {
+          "boot": "b1620269-aaef-43e7-bf47-bc6eb1c1a447",
+          "bytes_seen": 0,
+          "bytes_stored": 0,
+          "capture_error": null,
+          "created_unix_ms": 1796609356713,
+          "output_complete": false,
+          "owner_pid": 1641043,
+          "pid": 1641044,
+          "state": "running"
+        }
+      },
+      "actual_terminal": {
+        "archive_path": "/home/qq/.local/state/hepta-runtime-mac-worker/terminals/dpty-e744849902f96973e80cbf71f6da79ccb1ce18146b873dcceeb8eb000e265722/output.log",
+        "available_end": 765,
+        "chunk_sha256": "94d1bf2bdd76a6c8fb70135a20568727261e36b97540b0f55c03d0a8988f57c2",
+        "host": "ai395",
+        "next_offset": 765,
+        "offset": 0,
+        "output_complete": true,
+        "persistent_across_runtime_restart": true,
+        "session_id": "dpty-e744849902f96973e80cbf71f6da79ccb1ce18146b873dcceeb8eb000e265722",
+        "status": {
+          "boot": "b1620269-aaef-43e7-bf47-bc6eb1c1a447",
+          "bytes_seen": 765,
+          "bytes_stored": 765,
+          "capture_error": null,
+          "closed": false,
+          "created_unix_ms": 1796609356713,
+          "exit_code": 0,
+          "output_complete": true,
+          "owner_pid": 1641043,
+          "pid": 1641044,
+          "state": "exited"
+        },
+        "storage": "target_archive",
+        "text": "{\"component\": \"frontend\", \"source\": {\"bytes\": 445078, \"sha256\": \"39ba0b12e9affdaf07d11b899c0e255841db52a2e5ba392be52cf2781f3dfc31\"}, \"source_path\": \"/home/qq/HeptaRuntimeTasks/hia-native-continuation-4e3a-v262/parallel-closeout-v265-r1/sources/certificate-selector48-v267-r1/generated/public_current_certificate_frontend.hepta\", \"manifest\": \"modules-build/frontend/manifest.json\", \"manifest_identity\": {\"bytes\": 751, \"sha256\": \"22207a0a11e97b77b6cb9d74c76bf38cf91733ea0dd08937528707a224944c1c\"}, \"image_identity\": {\"bytes\": 634891, \"sha256\": \"80be775591f58f7a62be0162102052aee9b5b5a9247abb13c232e9881f1ffe8f\"}}\r\n{\"status\": \"PASS\", \"report\": {\"bytes\": 2369, \"sha256\": \"0857ea9b2f84c4f4c05974e6fb12efa66a7260ed0973d91772c72e8c791e8014\"}, \"components\": [\"frontend\"]}\r\n",
+        "text_is_lossy": false,
+        "truncated_before_offset": false,
+        "utf8_pending": false
+      },
+      "qualification_scope": "ACTUAL_CONSTRUCTION_ONLY"
+    },
+    {
+      "key": "request_audit_group_queue_normal_v267r1",
+      "args": {
+        "host": "ai395",
+        "executable": "/usr/bin/python3",
+        "args": [
+          "-I",
+          "-B",
+          "-S",
+          "/home/qq/HeptaRuntimeTasks/hia-native-continuation-4e3a-v262/parallel-closeout-v265-r1/sources/native30-cancel-public-runtime-v266-r2/runtime/tests/hia_native/public_process_observation/build_current_components.py",
+          "--runtime",
+          "/home/qq/HeptaRuntimeTasks/hia-native-continuation-4e3a-v262/parallel-closeout-v265-r1/sources/native30-cancel-public-runtime-v266-r2/runtime",
+          "--hepta",
+          "/home/qq/HeptaRuntimeTasks/hia-compiler6056-recovery-4e3a-v267-r1/source",
+          "--cold",
+          "/home/qq/HeptaRuntimeTasks/hia-compiler6056-recovery-4e3a-v267-r1/cold-chain/cold/final-cold.json",
+          "--output",
+          "/home/qq/HeptaRuntimeTasks/hia-native-continuation-4e3a-v262/recovery-v267-r1/request-audit-group-queue-normal-v267-r1",
+          "--source",
+          "request_audit_group_queue=/home/qq/HeptaRuntimeTasks/hia-native-continuation-4e3a-v262/parallel-closeout-v265-r1/agents/a64/group-queue-source-v267-r1/generated/queue-r1/public_request_audit_group_queue_v1.hepta"
+        ],
+        "cwd": "/home/qq/HeptaRuntimeTasks/hia-native-continuation-4e3a-v262/parallel-closeout-v265-r1",
+        "env": {
+          "PATH": "/usr/bin:/bin",
+          "LC_ALL": "C.UTF-8",
+          "PYTHONDONTWRITEBYTECODE": "1"
+        },
+        "idempotency_key": "root-request-audit-group-queue-normal-v267-r1"
+      },
+      "initial": {
+        "audit_recorded": true,
+        "automatic_retry": false,
+        "host": "ai395",
+        "persistent_across_runtime_restart": true,
+        "reused": false,
+        "session_id": "dpty-a4d45296823062946d66196cb10fc5a9a67df2e585037e915809d54d54bb902d",
+        "status": {
+          "boot": "b1620269-aaef-43e7-bf47-bc6eb1c1a447",
+          "bytes_seen": 0,
+          "bytes_stored": 0,
+          "capture_error": null,
+          "created_unix_ms": 1796609363526,
+          "output_complete": false,
+          "owner_pid": 1641164,
+          "pid": 1641165,
+          "state": "running"
+        }
+      },
+      "actual_terminal": {
+        "archive_path": "/home/qq/.local/state/hepta-runtime-mac-worker/terminals/dpty-a4d45296823062946d66196cb10fc5a9a67df2e585037e915809d54d54bb902d/output.log",
+        "available_end": 822,
+        "chunk_sha256": "eae53d41e14c5cb9597259bae20cc12952e3a921ac317002904369ff2d6d4fc4",
+        "host": "ai395",
+        "next_offset": 822,
+        "offset": 0,
+        "output_complete": true,
+        "persistent_across_runtime_restart": true,
+        "session_id": "dpty-a4d45296823062946d66196cb10fc5a9a67df2e585037e915809d54d54bb902d",
+        "status": {
+          "boot": "b1620269-aaef-43e7-bf47-bc6eb1c1a447",
+          "bytes_seen": 822,
+          "bytes_stored": 822,
+          "capture_error": null,
+          "closed": false,
+          "created_unix_ms": 1796609363526,
+          "exit_code": 0,
+          "output_complete": true,
+          "owner_pid": 1641164,
+          "pid": 1641165,
+          "state": "exited"
+        },
+        "storage": "target_archive",
+        "text": "{\"component\": \"request_audit_group_queue\", \"source\": {\"bytes\": 54302, \"sha256\": \"4decc990a8bbcb9d748c44415c68c97369fb8dd04d4d546787b8363f246167d4\"}, \"source_path\": \"/home/qq/HeptaRuntimeTasks/hia-native-continuation-4e3a-v262/parallel-closeout-v265-r1/agents/a64/group-queue-source-v267-r1/generated/queue-r1/public_request_audit_group_queue_v1.hepta\", \"manifest\": \"modules-build/request_audit_group_queue/manifest.json\", \"manifest_identity\": {\"bytes\": 785, \"sha256\": \"dbb5fcef03d1b7ae2d40a3948c31dc531d66dfd8cae08e1c71f1838051427761\"}, \"image_identity\": {\"bytes\": 68405, \"sha256\": \"4e01244709b8a7cb0469c334014d0aa4ad91579ed8318a3be7ac51d0760a1c77\"}}\r\n{\"status\": \"PASS\", \"report\": {\"bytes\": 2416, \"sha256\": \"c6ccadea083347851bca12b315e1e51559f3aca1cd436bf67fdc535c444074b2\"}, \"components\": [\"request_audit_group_queue\"]}\r\n",
+        "text_is_lossy": false,
+        "truncated_before_offset": false,
+        "utf8_pending": false
+      },
+      "qualification_scope": "ACTUAL_CONSTRUCTION_ONLY"
+    }
+  ],
+  "whole_runtime_replaced": false,
+  "legacy_retired": false,
+  "branch_merges": 0,
+  "branch_deletions": 0
+}

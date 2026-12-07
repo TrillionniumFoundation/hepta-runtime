@@ -1,0 +1,184 @@
+{
+  "schema": "hia.exact6056.fresh-original-pipeline-commands.v267",
+  "source_only_document": true,
+  "native_executed_by_author": false,
+  "root": "/home/qq/HeptaRuntimeTasks/hia-compiler6056-recovery-4e3a-v267-r1",
+  "source": "/home/qq/HeptaRuntimeTasks/hia-compiler6056-recovery-4e3a-v267-r1/source",
+  "head": "6056b159a3a9201017976f9f2d6b37910c72ac51",
+  "tree": "a3d699cde5b15f9621f379b6d00d80045a63bc05",
+  "root7_packet": {
+    "bytes": 463778,
+    "sha256": "b77a18304e28fcd7afa5447e845eac44e75f70aa4b07f2db294fcf7a3d07cf22",
+    "git_blob_oid": "3de2160d0bba839d22a887742460e4f1ecf68fee"
+  },
+  "workflow": {
+    "bytes": 24138,
+    "sha256": "2719b745a270eff25b78d732fd0e062699654f51952551382c7ac6ef81427504",
+    "git_blob_oid": "24432c5f9e53ef02b58ee8949d45a646e7e1eec0"
+  },
+  "phases": [
+    {
+      "stage": "source_capture",
+      "cwd": "/home/qq/HeptaRuntimeTasks/hia-compiler6056-recovery-4e3a-v267-r1/source",
+      "executable": "/usr/bin/python3",
+      "argv": [
+        "/usr/bin/python3",
+        "-I",
+        "-B",
+        "/home/qq/HeptaRuntimeTasks/hia-compiler6056-recovery-4e3a-v267-r1/source/tools/capture_hia_native_source_manifest.py",
+        "--source",
+        "/home/qq/HeptaRuntimeTasks/hia-compiler6056-recovery-4e3a-v267-r1/source",
+        "--expected-head",
+        "6056b159a3a9201017976f9f2d6b37910c72ac51",
+        "--expected-tree",
+        "a3d699cde5b15f9621f379b6d00d80045a63bc05",
+        "--output",
+        "/home/qq/HeptaRuntimeTasks/hia-compiler6056-recovery-4e3a-v267-r1/source-input"
+      ],
+      "tool": {
+        "relative": "tools/capture_hia_native_source_manifest.py",
+        "bytes": 13510,
+        "sha256": "319aa1f577b72cf544f91bec4c09c403c9e04361eff89446453a55bf87278782",
+        "git_blob_oid": "fe3dfb4d71ea4ef6cd0883403868e4ddd3402f1b"
+      },
+      "expected": "complete 1899 source manifest; all Git blob and descriptor bytes verified"
+    },
+    {
+      "stage": "preseed",
+      "cwd": "/home/qq/HeptaRuntimeTasks/hia-compiler6056-recovery-4e3a-v267-r1/source",
+      "executable": "/usr/bin/python3",
+      "argv": [
+        "/usr/bin/python3",
+        "-I",
+        "-B",
+        "/home/qq/HeptaRuntimeTasks/hia-compiler6056-recovery-4e3a-v267-r1/source/tools/hia_native_cold_preseed.py",
+        "--source",
+        "/home/qq/HeptaRuntimeTasks/hia-compiler6056-recovery-4e3a-v267-r1/source",
+        "--output",
+        "/home/qq/HeptaRuntimeTasks/hia-compiler6056-recovery-4e3a-v267-r1/preseed",
+        "--root-receipt",
+        "/home/qq/HeptaRuntimeTasks/hia-compiler6056-recovery-4e3a-v267-r1/original-roots/original-roots.json"
+      ],
+      "tool": {
+        "relative": "tools/hia_native_cold_preseed.py",
+        "bytes": 13455,
+        "sha256": "542021d6abccaf5cdaaec7bbadaf765ec016dc8f1b0ebadd53dc24f8af84015c",
+        "git_blob_oid": "2a72f0c92743235d63f1ce045e3074cfc42d16bb"
+      },
+      "expected": "original14 sources/53invocations; native roots, no target compiler"
+    },
+    {
+      "stage": "prepare",
+      "cwd": "/home/qq/HeptaRuntimeTasks/hia-compiler6056-recovery-4e3a-v267-r1/source",
+      "executable": "/usr/bin/python3",
+      "argv": [
+        "/usr/bin/python3",
+        "-I",
+        "-B",
+        "/home/qq/HeptaRuntimeTasks/hia-compiler6056-recovery-4e3a-v267-r1/source/tools/hia_native_cold_prepare.py",
+        "--source",
+        "/home/qq/HeptaRuntimeTasks/hia-compiler6056-recovery-4e3a-v267-r1/source",
+        "--base",
+        "6056b159a3a9201017976f9f2d6b37910c72ac51",
+        "--preseed",
+        "/home/qq/HeptaRuntimeTasks/hia-compiler6056-recovery-4e3a-v267-r1/preseed",
+        "--output",
+        "/home/qq/HeptaRuntimeTasks/hia-compiler6056-recovery-4e3a-v267-r1/preparation"
+      ],
+      "tool": {
+        "relative": "tools/hia_native_cold_prepare.py",
+        "bytes": 12785,
+        "sha256": "586768b073e5338fa00ab4230e57e7d369c4524b42fc1477ee2cb2beb417b2cf",
+        "git_blob_oid": "b60ffc8c6825687fa4bc96a1fdc24b5fde5c9f5c"
+      },
+      "expected": "source_count1899, phase_count60, qualification_nodes479882, changed_sources empty; manifest exact source-input"
+    },
+    {
+      "stage": "construct",
+      "cwd": "/home/qq/HeptaRuntimeTasks/hia-compiler6056-recovery-4e3a-v267-r1/source",
+      "executable": "/usr/bin/python3",
+      "argv": [
+        "/usr/bin/python3",
+        "-I",
+        "-B",
+        "/home/qq/HeptaRuntimeTasks/hia-compiler6056-recovery-4e3a-v267-r1/source/tools/hia_native_cold_construct.py",
+        "--source",
+        "/home/qq/HeptaRuntimeTasks/hia-compiler6056-recovery-4e3a-v267-r1/source",
+        "--head",
+        "6056b159a3a9201017976f9f2d6b37910c72ac51",
+        "--preparation",
+        "/home/qq/HeptaRuntimeTasks/hia-compiler6056-recovery-4e3a-v267-r1/preparation",
+        "--preseed",
+        "/home/qq/HeptaRuntimeTasks/hia-compiler6056-recovery-4e3a-v267-r1/preseed",
+        "--output",
+        "/home/qq/HeptaRuntimeTasks/hia-compiler6056-recovery-4e3a-v267-r1/build"
+      ],
+      "tool": {
+        "relative": "tools/hia_native_cold_construct.py",
+        "bytes": 13307,
+        "sha256": "a989eedf055d4c78997964caed380e4bbad8ff23f95d2a64d2fc151f99246ac8",
+        "git_blob_oid": "952e3022e13613439926a1a5dc3a9c1a9ff4321e"
+      },
+      "expected": "7 original stages and all receipts/journals; native work180s cleanup3s outer360s"
+    },
+    {
+      "stage": "export",
+      "cwd": "/home/qq/HeptaRuntimeTasks/hia-compiler6056-recovery-4e3a-v267-r1/source",
+      "executable": "/usr/bin/python3",
+      "argv": [
+        "/usr/bin/python3",
+        "-I",
+        "-B",
+        "/home/qq/HeptaRuntimeTasks/hia-compiler6056-recovery-4e3a-v267-r1/source/tools/hia_native_cold_export.py",
+        "--source",
+        "/home/qq/HeptaRuntimeTasks/hia-compiler6056-recovery-4e3a-v267-r1/source",
+        "--build",
+        "/home/qq/HeptaRuntimeTasks/hia-compiler6056-recovery-4e3a-v267-r1/build",
+        "--preparation",
+        "/home/qq/HeptaRuntimeTasks/hia-compiler6056-recovery-4e3a-v267-r1/preparation",
+        "--output",
+        "/home/qq/HeptaRuntimeTasks/hia-compiler6056-recovery-4e3a-v267-r1/export"
+      ],
+      "tool": {
+        "relative": "tools/hia_native_cold_export.py",
+        "bytes": 5311,
+        "sha256": "efd5938933625aa9dc86d032d1d3672288d06cc1923dc4a26f1c3b28dd7b95a1",
+        "git_blob_oid": "416f9d96ce0ee587a76d6f78605c4a115bb04919"
+      },
+      "expected": "original modes0/1 each60s; all1899 native-source bytes/modes0400"
+    },
+    {
+      "stage": "cold",
+      "cwd": "/home/qq/HeptaRuntimeTasks/hia-compiler6056-recovery-4e3a-v267-r1/source",
+      "executable": "/usr/bin/python3",
+      "argv": [
+        "/usr/bin/python3",
+        "-I",
+        "-B",
+        "/home/qq/HeptaRuntimeTasks/hia-compiler6056-recovery-4e3a-v267-r1/source/tools/hia_native_cold_chain.py",
+        "--source",
+        "/home/qq/HeptaRuntimeTasks/hia-compiler6056-recovery-4e3a-v267-r1/source",
+        "--preparation",
+        "/home/qq/HeptaRuntimeTasks/hia-compiler6056-recovery-4e3a-v267-r1/preparation",
+        "--build",
+        "/home/qq/HeptaRuntimeTasks/hia-compiler6056-recovery-4e3a-v267-r1/build",
+        "--export",
+        "/home/qq/HeptaRuntimeTasks/hia-compiler6056-recovery-4e3a-v267-r1/export",
+        "--output",
+        "/home/qq/HeptaRuntimeTasks/hia-compiler6056-recovery-4e3a-v267-r1/cold-chain",
+        "--head",
+        "6056b159a3a9201017976f9f2d6b37910c72ac51",
+        "--stop-after-cold"
+      ],
+      "tool": {
+        "relative": "tools/hia_native_cold_chain.py",
+        "bytes": 39020,
+        "sha256": "68ede1fa324a3ef427e091fdda35cf907afd8f2be9c3ae670644b8baee4a0d66",
+        "git_blob_oid": "acca0dc919208eb241fd03a9553017d3d3fdb4b6"
+      },
+      "expected": "original60 phases/479882nodes; native180s+cleanup3s; every full phase archive and journal; no release/install qualification"
+    }
+  ],
+  "after_cold": "Run the unchanged original58257 generation-index author with actual qualification/cold/B1/B2/B3 full pointers; final CurrentServiceCompiler still required.",
+  "history_scope": "depth1 exact HEAD; this is the six original native-cold producer entries, not a claim that source-history unittest populations ran; seven roots preserve full original workflow/custody."
+}
