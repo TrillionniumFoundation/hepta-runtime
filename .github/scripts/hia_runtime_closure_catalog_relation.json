@@ -1,0 +1,113 @@
+{
+  "current_product_qualified": false,
+  "historical_admission_only": true,
+  "historical_pass_relabelled": false,
+  "production_activated": false,
+  "profiles": {
+    "current-native": {
+      "files": {
+        "src/mcp/hia_contract_tests.rs": {
+          "current": {
+            "bytes": 11847,
+            "git_blob": "ae26f785a84587a9f6e5b1303ead438e7b068c12",
+            "mode": 420,
+            "sha256": "88dd6477e6f2b86180781596aa73fb3723959888e6c24c49de0e20e9ca17025b"
+          },
+          "edits": [
+            {
+              "count": 1,
+              "current": "\t\t\t&*input_schema(name),\n\t\t\ttool[\"inputSchema\"].as_object().unwrap()\n\t\t);\n\t\tassert_eq!(\n\t\t\t&*output_schema(name),\n\t\t\ttool[\"outputSchema\"].as_object().unwrap()\n\t\t);\n\t\tassert_eq!(tool[\"inputSchema\"][\"additionalProperties\"], false);\n\t}\n}\n\n#[test]\nfn embedded_catalog_matches_the_current_hepta_native_profile() {\n\t// Complete catalog bytes from Hepta source ea4cc583d7fa88051284376481b76b234685d7f4\n\t// and its derived distribution ce9b4f6ce75949e4d9c7b3a9ca02e76ecdd4dc70.\n\tassert_eq!(\n\t\tcatalog_sha256(),\n\t\t\"bc2f7371ba118e25a99b76f4cd81ac99417e061ab4cf21c75f51ebc13efd7b26\"\n\t);\n}\n\n#[test]\nfn deployed_catalog_binds_the_actual_embedded_bytes_and_all_eleven_tools() {\n\tlet source: Value = serde_json::from_slice(CATALOG_BYTES).unwrap();\n\tlet deployed: Value = serde_json::from_str(include_str!(\n\t\t\"../../deploy/contracts/hepta-hia-agent-native-v1.json\"\n\t))\n\t.unwrap();\n\tassert_eq!(deployed[\"catalog_sha256\"], catalog_sha256());\n\tassert_eq!(deployed[\"tool_count\"], TOOLS.len());\n\tlet expected: BTreeMap<_, _> = source[\"tools\"]\n\t\t.as_array()\n\t\t.unwrap()\n\t\t.iter()\n\t\t.map(|tool| (tool[\"name\"].as_str().unwrap(), tool))\n\t\t.collect();\n\tlet declared = deployed[\"tools\"].as_array().unwrap();\n\tassert_eq!(declared.len(), expected.len());\n\tlet mut observed = BTreeMap::new();\n\tfor tool in declared {\n\t\tlet name = tool[\"name\"].as_str().unwrap();\n\t\tassert!(\n\t\t\tobserved.insert(name, ()).is_none(),\n\t\t\t\"duplicate deployed tool\"\n\t\t);\n\t\tlet mut application = tool.as_object().unwrap().clone();\n\t\tlet title = application.remove(\"title\").unwrap();\n\t\tassert_eq!(title, name.replace('_', \" \").to_uppercase());\n\t\tassert_eq!(&Value::Object(application), expected[name]);\n\t}\n}\n\n#[test]\nfn arbitrary_executables_and_unknown_nested_authority_are_not_tool_arguments() {\n\tlet mut request = json!({\"section\":\"manifest\"});\n\tvalidate_input(\"hia_describe\", &request).unwrap();\n\trequest[\"executable\"] = json!(\"/bin/sh\");\n",
+              "historical": "\t\t\t&*input_schema(name),\n\t\t\ttool[\"inputSchema\"].as_object().unwrap()\n\t\t);\n\t\tassert_eq!(\n\t\t\t&*output_schema(name),\n\t\t\ttool[\"outputSchema\"].as_object().unwrap()\n\t\t);\n\t\tassert_eq!(tool[\"inputSchema\"][\"additionalProperties\"], false);\n\t}\n}\n\n#[test]\nfn arbitrary_executables_and_unknown_nested_authority_are_not_tool_arguments() {\n\tlet mut request = json!({\"section\":\"manifest\"});\n\tvalidate_input(\"hia_describe\", &request).unwrap();\n\trequest[\"executable\"] = json!(\"/bin/sh\");\n"
+            },
+            {
+              "count": 1,
+              "current": "\t\t(\"/subject\", \"candidate\"),\n\t\t(\"/subject\", \"candidate_core_sha256\"),\n\t\t(\"/subject\", \"base_program\"),\n\t\t(\"/subject\", \"base_core_sha256\"),\n\t\t(\"/subject\", \"context\"),\n\t\t(\"/subject\", \"target_profile\"),\n\t\t(\"/property\", \"statement\"),\n\t\t(\"/checker\", \"method\"),\n\t\t(\"/checker\", \"native_selection_sha256\"),\n\t\t(\"/checker\", \"python\"),\n\t\t(\"/checker/installation\", \"worker_sha256\"),\n\t\t(\"/checker/installation\", \"backend_sha256\"),\n\t\t(\"/checker/installation\", \"catalog_sha256\"),\n\t\t(\"/checker/python\", \"version\"),\n\t] {\n\t\tlet mut changed = valid.clone();\n\t\tchanged[\"result\"][\"checks\"][0]\n",
+              "historical": "\t\t(\"/subject\", \"candidate\"),\n\t\t(\"/subject\", \"candidate_core_sha256\"),\n\t\t(\"/subject\", \"base_program\"),\n\t\t(\"/subject\", \"base_core_sha256\"),\n\t\t(\"/subject\", \"context\"),\n\t\t(\"/subject\", \"target_profile\"),\n\t\t(\"/property\", \"statement\"),\n\t\t(\"/checker\", \"method\"),\n\t\t(\"/checker\", \"python\"),\n\t\t(\"/checker/installation\", \"worker_sha256\"),\n\t\t(\"/checker/installation\", \"backend_sha256\"),\n\t\t(\"/checker/installation\", \"catalog_sha256\"),\n\t\t(\"/checker/python\", \"version\"),\n\t] {\n\t\tlet mut changed = valid.clone();\n\t\tchanged[\"result\"][\"checks\"][0]\n"
+            }
+          ],
+          "historical_input": {
+            "bytes": 10387,
+            "git_blob": "32c0f791934f6f38bf6b76e541b9e94706c36000",
+            "mode": 420,
+            "sha256": "0b20969043674adef9aabfb7c32de9b50a3ff37b9548379724eeb5aaad517bbc"
+          }
+        },
+        "src/mcp/hia_tool_catalog.json": {
+          "current": {
+            "bytes": 233965,
+            "git_blob": "9e9df0c266e0d7d5e2c16ad30938b4eb55cbffe5",
+            "mode": 420,
+            "sha256": "bc2f7371ba118e25a99b76f4cd81ac99417e061ab4cf21c75f51ebc13efd7b26"
+          },
+          "edits": [
+            {
+              "count": 1,
+              "current": "    \"primary_codegen\": \"hia-direct\",\n    \"optimization_decision_owner\": \"agent\",\n    \"implicit_profitability_passes\": false,\n    \"llvm_codegen_fallback\": false,\n    \"external_assembler_fallback\": false,\n    \"retained_reference_is_authority\": false\n  },\n  \"transport\": {\n    \"protocol\": \"MCP, negotiated by the native HIA JSON-RPC session owner\",\n    \"schemas\": \"Application arguments/results only; not a replacement JSON-RPC envelope\",\n    \"long_operations\": \"Register HIA kinds on existing native/jobs owner; reuse process status/read/wait/cancel\",\n    \"unknown_completion\": \"Observe original host/job/request identity; never infer termination from timeout\",\n    \"terminal_result\": \"Repeat the same HIA tool with the original request_key and identical arguments; the adapter observes the existing durable binding, verifies the terminal domain report, then returns a typed result. It never relaunches an unknown bound operation.\",\n    \"artifact_reader\": \"Use hia_read or MCP resources/read with the exact server-issued hia:// URI\",\n    \"artifact_writer\": \"Use hia_artifact with a permitted configured profile; file tools alone do not register an immutable HIA artifact\"\n  },\n  \"tools\": [\n",
+              "historical": "    \"primary_codegen\": \"hia-direct\",\n    \"optimization_decision_owner\": \"agent\",\n    \"implicit_profitability_passes\": false,\n    \"llvm_codegen_fallback\": false,\n    \"external_assembler_fallback\": false,\n    \"retained_reference_is_authority\": false\n  },\n  \"transport\": {\n    \"protocol\": \"MCP, negotiated by existing hepta-runtime rmcp transport\",\n    \"schemas\": \"Application arguments/results only; not a replacement JSON-RPC envelope\",\n    \"long_operations\": \"Register HIA kinds on existing native/jobs owner; reuse process status/read/wait/cancel\",\n    \"unknown_completion\": \"Observe original host/job/request identity; never infer termination from timeout\",\n    \"terminal_result\": \"Repeat the same HIA tool with the original request_key and identical arguments; the adapter observes the existing durable binding, verifies the terminal domain report, then returns a typed result. It never relaunches an unknown bound operation.\",\n    \"artifact_reader\": \"Use hia_read or MCP resources/read with the exact server-issued hia:// URI\",\n    \"artifact_writer\": \"Use hia_artifact with a permitted configured profile; file tools alone do not register an immutable HIA artifact\"\n  },\n  \"tools\": [\n"
+            }
+          ],
+          "historical_input": {
+            "bytes": 233965,
+            "git_blob": "2cb355307a6a8fcd0b95bf3f42147ae5a9be5857",
+            "mode": 420,
+            "sha256": "b6b8054ce46ae9ceac260e99a3d1beaf5d6c9343bc4c6e5d96281eedd3c3edfd"
+          }
+        }
+      },
+      "source_commit": "75564edd0b690242cc4cf821e8f8eef2526b9155"
+    },
+    "current-native-closure-1bd43bd": {
+      "files": {
+        "src/mcp/hia_contract_tests.rs": {
+          "current": {
+            "bytes": 14837,
+            "git_blob": "a51892dcf83d0e8b7cb0b06516b8420861886978",
+            "mode": 420,
+            "sha256": "bc53e3c83feb844c7b3b7bc3955239c82af4e34612f828e8ac4960d65542bcad"
+          },
+          "edits": [
+            {
+              "count": 1,
+              "current": "\t\t\ttool[\"inputSchema\"].as_object().unwrap()\n\t\t);\n\t\tassert_eq!(\n\t\t\t&*output_schema(name),\n\t\t\ttool[\"outputSchema\"].as_object().unwrap()\n\t\t);\n\t\tassert_eq!(tool[\"inputSchema\"][\"additionalProperties\"], false);\n\t}\n}\n\n#[test]\nfn embedded_catalog_matches_the_current_hepta_native_profile() {\n\t// Complete catalog bytes from frozen Hepta source f5451b31978f949a59ff851af21615cab26cc460\n\t// and its derived distribution 7cefea36b70420a8e9d69b0c36a6f013335c6f12.\n\tassert_eq!(\n\t\tcatalog_sha256(),\n\t\t\"faa057a2318d88a0b4cd296f3eaf315c3a1dbbfd98909dc63c8bfa78a8398e74\"\n\t);\n}\n\nfn canonical_tool_value(value: &Value) -> Value {\n\tmatch value {\n\t\tValue::Object(fields) => Value::Object(\n\t\t\tfields\n\t\t\t\t.iter()\n\t\t\t\t.map(|(name, value)| (name.clone(), canonical_tool_value(value)))\n\t\t\t\t.collect::<BTreeMap<_, _>>()\n\t\t\t\t.into_iter()\n\t\t\t\t.collect(),\n\t\t),\n\t\tValue::Array(values) => Value::Array(values.iter().map(canonical_tool_value).collect()),\n\t\tother => other.clone(),\n\t}\n}\n\nfn tool_contract_digest(tools: &[Value]) -> String {\n\tlet mut tools = tools.to_vec();\n\ttools.sort_by(|left, right| {\n\t\tleft[\"name\"]\n\t\t\t.as_str()\n\t\t\t.unwrap()\n\t\t\t.cmp(right[\"name\"].as_str().unwrap())\n\t});\n\tsha256(&serde_json::to_vec(&canonical_tool_value(&Value::Array(tools))).unwrap())\n}\n\nfn deployed_digest_matches_registered_tools(deployed: &Value) -> bool {\n\tlet source: Value = serde_json::from_slice(CATALOG_BYTES).unwrap();\n\tlet mut registered = source[\"tools\"].as_array().unwrap().clone();\n\tfor tool in &mut registered {\n\t\tlet title = tool[\"name\"]\n\t\t\t.as_str()\n\t\t\t.unwrap()\n\t\t\t.replace('_', \" \")\n\t\t\t.to_uppercase();\n\t\tassert!(tool\n\t\t\t.as_object_mut()\n\t\t\t.unwrap()\n\t\t\t.insert(\"title\".into(), json!(title))\n\t\t\t.is_none());\n\t}\n\tlet expected = tool_contract_digest(&registered);\n\tassert_eq!(\n\t\texpected,\n\t\t\"7272bd1d18578f5b9dcdf1c0b9c3794e4c062af5ec4dac059181dbfdfaebef7a\"\n\t);\n\tlet Some(declared) = deployed[\"tools\"].as_array() else {\n\t\treturn false;\n\t};\n\tdeployed[\"schema\"] == \"hepta-native-tool-contract-v1\"\n\t\t&& deployed[\"tool_count\"].as_u64() == Some(TOOLS.len() as u64)\n\t\t&& deployed[\"catalog_sha256\"] == expected\n\t\t&& tool_contract_digest(declared) == expected\n}\n\n#[test]\nfn deployed_catalog_binds_the_actual_embedded_bytes_and_all_eleven_tools() {\n\tlet source: Value = serde_json::from_slice(CATALOG_BYTES).unwrap();\n\tlet deployed: Value = serde_json::from_str(include_str!(\n\t\t\"../../deploy/contracts/hepta-hia-agent-native-v1.json\"\n\t))\n\t.unwrap();\n\t// The complete source-file hash and the sorted, titled tool-contract hash\n\t// intentionally bind different bytes. Verify both against their own authority.\n\tassert!(deployed_digest_matches_registered_tools(&deployed));\n\tassert_ne!(deployed[\"catalog_sha256\"], catalog_sha256());\n\tassert_eq!(deployed[\"tool_count\"], TOOLS.len());\n\tlet expected: BTreeMap<_, _> = source[\"tools\"]\n\t\t.as_array()\n\t\t.unwrap()\n\t\t.iter()\n\t\t.map(|tool| (tool[\"name\"].as_str().unwrap(), tool))\n\t\t.collect();\n\tlet declared = deployed[\"tools\"].as_array().unwrap();\n\tassert_eq!(declared.len(), expected.len());\n\tlet mut observed = BTreeMap::new();\n\tfor tool in declared {\n\t\tlet name = tool[\"name\"].as_str().unwrap();\n\t\tassert!(\n\t\t\tobserved.insert(name, ()).is_none(),\n\t\t\t\"duplicate deployed tool\"\n\t\t);\n\t\tlet mut application = tool.as_object().unwrap().clone();\n\t\tlet title = application.remove(\"title\").unwrap();\n\t\tassert_eq!(title, name.replace('_', \" \").to_uppercase());\n\t\tassert_eq!(&Value::Object(application), expected[name]);\n\t}\n}\n\n#[test]\nfn deployed_catalog_digest_domains_and_rehashed_tool_drift_are_rejected() {\n\tlet deployed: Value = serde_json::from_str(include_str!(\n\t\t\"../../deploy/contracts/hepta-hia-agent-native-v1.json\"\n\t))\n\t.unwrap();\n\tfor wrong_digest in [\n\t\tcatalog_sha256(),\n\t\tsha256(include_bytes!(\n\t\t\t\"../../deploy/contracts/hepta-hia-agent-native-v1.json\"\n\t\t)),\n\t] {\n\t\tlet mut changed = deployed.clone();\n\t\tchanged[\"catalog_sha256\"] = json!(wrong_digest);\n\t\tassert!(!deployed_digest_matches_registered_tools(&changed));\n\t}\n\tfor pointer in [\n\t\t\"/tools/0/title\",\n\t\t\"/tools/0/description\",\n\t\t\"/tools/0/annotations/readOnlyHint\",\n\t\t\"/tools/0/inputSchema/additionalProperties\",\n\t] {\n\t\tlet mut changed = deployed.clone();\n\t\tlet field = changed.pointer_mut(pointer).unwrap();\n\t\t*field = if field.is_boolean() {\n\t\t\tjson!(1)\n\t\t} else {\n\t\t\tjson!(\"unreviewed drift\")\n\t\t};\n\t\tchanged[\"catalog_sha256\"] =\n\t\t\tjson!(tool_contract_digest(changed[\"tools\"].as_array().unwrap()));\n\t\tassert!(\n\t\t\t!deployed_digest_matches_registered_tools(&changed),\n\t\t\t\"{pointer}\"\n\t\t);\n\t}\n\tlet mut reversed = deployed.clone();\n\treversed[\"tools\"].as_array_mut().unwrap().reverse();\n\tassert!(deployed_digest_matches_registered_tools(&reversed));\n}\n\n#[test]\nfn arbitrary_executables_and_unknown_nested_authority_are_not_tool_arguments() {\n\tlet mut request = json!({\"section\":\"manifest\"});\n\tvalidate_input(\"hia_describe\", &request).unwrap();\n\trequest[\"executable\"] = json!(\"/bin/sh\");\n\tassert!(validate_input(\"hia_describe\", &request).is_err());\n",
+              "historical": "\t\t\ttool[\"inputSchema\"].as_object().unwrap()\n\t\t);\n\t\tassert_eq!(\n\t\t\t&*output_schema(name),\n\t\t\ttool[\"outputSchema\"].as_object().unwrap()\n\t\t);\n\t\tassert_eq!(tool[\"inputSchema\"][\"additionalProperties\"], false);\n\t}\n}\n\n#[test]\nfn arbitrary_executables_and_unknown_nested_authority_are_not_tool_arguments() {\n\tlet mut request = json!({\"section\":\"manifest\"});\n\tvalidate_input(\"hia_describe\", &request).unwrap();\n\trequest[\"executable\"] = json!(\"/bin/sh\");\n\tassert!(validate_input(\"hia_describe\", &request).is_err());\n"
+            },
+            {
+              "count": 1,
+              "current": "\t\t(\"/subject\", \"candidate\"),\n\t\t(\"/subject\", \"candidate_core_sha256\"),\n\t\t(\"/subject\", \"base_program\"),\n\t\t(\"/subject\", \"base_core_sha256\"),\n\t\t(\"/subject\", \"context\"),\n\t\t(\"/subject\", \"target_profile\"),\n\t\t(\"/property\", \"statement\"),\n\t\t(\"/checker\", \"method\"),\n\t\t(\"/checker\", \"native_selection_sha256\"),\n\t\t(\"/checker\", \"python\"),\n\t\t(\"/checker/installation\", \"worker_sha256\"),\n\t\t(\"/checker/installation\", \"backend_sha256\"),\n\t\t(\"/checker/installation\", \"catalog_sha256\"),\n\t\t(\"/checker/python\", \"version\"),\n\t] {\n\t\tlet mut changed = valid.clone();\n\t\tchanged[\"result\"][\"checks\"][0]\n",
+              "historical": "\t\t(\"/subject\", \"candidate\"),\n\t\t(\"/subject\", \"candidate_core_sha256\"),\n\t\t(\"/subject\", \"base_program\"),\n\t\t(\"/subject\", \"base_core_sha256\"),\n\t\t(\"/subject\", \"context\"),\n\t\t(\"/subject\", \"target_profile\"),\n\t\t(\"/property\", \"statement\"),\n\t\t(\"/checker\", \"method\"),\n\t\t(\"/checker\", \"python\"),\n\t\t(\"/checker/installation\", \"worker_sha256\"),\n\t\t(\"/checker/installation\", \"backend_sha256\"),\n\t\t(\"/checker/installation\", \"catalog_sha256\"),\n\t\t(\"/checker/python\", \"version\"),\n\t] {\n\t\tlet mut changed = valid.clone();\n\t\tchanged[\"result\"][\"checks\"][0]\n"
+            }
+          ],
+          "historical_input": {
+            "bytes": 10387,
+            "git_blob": "32c0f791934f6f38bf6b76e541b9e94706c36000",
+            "mode": 420,
+            "sha256": "0b20969043674adef9aabfb7c32de9b50a3ff37b9548379724eeb5aaad517bbc"
+          }
+        },
+        "src/mcp/hia_tool_catalog.json": {
+          "current": {
+            "bytes": 233995,
+            "git_blob": "ed9d54de8f0d5fb6ad0a341dc66c40add6bb33c9",
+            "mode": 420,
+            "sha256": "faa057a2318d88a0b4cd296f3eaf315c3a1dbbfd98909dc63c8bfa78a8398e74"
+          },
+          "edits": [
+            {
+              "count": 1,
+              "current": "    \"primary_codegen\": \"hia-direct\",\n    \"optimization_decision_owner\": \"agent\",\n    \"implicit_profitability_passes\": false,\n    \"llvm_codegen_fallback\": false,\n    \"external_assembler_fallback\": false,\n    \"retained_reference_is_authority\": false\n  },\n  \"transport\": {\n    \"protocol\": \"MCP; native HIA owns standalone sessions, and hepta-runtime rmcp owns runtime sessions\",\n    \"schemas\": \"Application arguments/results only; not a replacement JSON-RPC envelope\",\n    \"long_operations\": \"Register HIA kinds on existing native/jobs owner; reuse process status/read/wait/cancel\",\n    \"unknown_completion\": \"Observe original host/job/request identity; never infer termination from timeout\",\n    \"terminal_result\": \"Repeat the same HIA tool with the original request_key and identical arguments; the adapter observes the existing durable binding, verifies the terminal domain report, then returns a typed result. It never relaunches an unknown bound operation.\",\n    \"artifact_reader\": \"Use hia_read or MCP resources/read with the exact server-issued hia:// URI\",\n    \"artifact_writer\": \"Use hia_artifact with a permitted configured profile; file tools alone do not register an immutable HIA artifact\"\n  },\n  \"tools\": [\n",
+              "historical": "    \"primary_codegen\": \"hia-direct\",\n    \"optimization_decision_owner\": \"agent\",\n    \"implicit_profitability_passes\": false,\n    \"llvm_codegen_fallback\": false,\n    \"external_assembler_fallback\": false,\n    \"retained_reference_is_authority\": false\n  },\n  \"transport\": {\n    \"protocol\": \"MCP, negotiated by existing hepta-runtime rmcp transport\",\n    \"schemas\": \"Application arguments/results only; not a replacement JSON-RPC envelope\",\n    \"long_operations\": \"Register HIA kinds on existing native/jobs owner; reuse process status/read/wait/cancel\",\n    \"unknown_completion\": \"Observe original host/job/request identity; never infer termination from timeout\",\n    \"terminal_result\": \"Repeat the same HIA tool with the original request_key and identical arguments; the adapter observes the existing durable binding, verifies the terminal domain report, then returns a typed result. It never relaunches an unknown bound operation.\",\n    \"artifact_reader\": \"Use hia_read or MCP resources/read with the exact server-issued hia:// URI\",\n    \"artifact_writer\": \"Use hia_artifact with a permitted configured profile; file tools alone do not register an immutable HIA artifact\"\n  },\n  \"tools\": [\n"
+            }
+          ],
+          "historical_input": {
+            "bytes": 233965,
+            "git_blob": "2cb355307a6a8fcd0b95bf3f42147ae5a9be5857",
+            "mode": 420,
+            "sha256": "b6b8054ce46ae9ceac260e99a3d1beaf5d6c9343bc4c6e5d96281eedd3c3edfd"
+          }
+        }
+      },
+      "source_commit": "1bd43bd11129bcecc7f1e8e7c62a470b39793877"
+    }
+  },
+  "schema": "hepta.runtime.catalog-historical-input-relations.v1"
+}

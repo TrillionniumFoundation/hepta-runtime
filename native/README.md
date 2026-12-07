@@ -169,27 +169,45 @@ activation remain unfinished. The original implementations stay in place.
 
 ## Inventory and target checks
 
-The component registry and its original public tests run from an explicit
-historical public source view. It restores the exact 58-image graph and leaves
-all unrelated current qualification bytes unchanged; it never changes this
-checkout's current default entry.
+The current target check needs a separate exact historical checkout at
+`a0dcdda1991ec536d5e2d252c006a778993fa566`. Its `--target-root` must contain the
+complete target source pinned by this checkout's `native/migration_target.json`
+(currently `0d6496483b0119bc8a55ee08779ac4e4d4ec0366`). Run it from this checkout:
 
 ```sh
-python3 -I -B tests/hia_native/historical_public58/materialize.py \
-  --source "$PWD" --output /absolute/path/to/new-historical-public-profile
-cd /absolute/path/to/new-historical-public-profile
-python3 -B scripts/check_hia_native_inventory.py
-python3 -B scripts/check_hia_native_target.py
 python3 -B scripts/check_hia_native_target.py \
-  --target-root /absolute/path/to/exact-target-checkout
-
-python3 -B scripts/check_hia_native_inventory.py --require-complete
-python3 -B scripts/check_hia_native_target.py --require-complete
+  --historical-root /absolute/path/to/exact-a0dcdda-checkout \
+  --target-root /absolute/path/to/exact-0d64964-checkout
+python3 -B scripts/check_hia_native_target.py \
+  --historical-root /absolute/path/to/exact-a0dcdda-checkout \
+  --target-root /absolute/path/to/exact-0d64964-checkout \
+  --require-complete
 ```
 
-Valid source checks return 0. Without `--target-root`, the snapshot check reports
-`target_checkout_verified: false`. Both `--require-complete` commands currently
-return **2 / INCOMPLETE**. Completion flags cannot substitute for implementation
+Omitting `--historical-root` makes the checker inspect this checkout as the
+historical baseline. That is not valid for the current source, whose handler
+inventory has evolved. Omitting `--target-root` is allowed but reports
+`target_checkout_verified: false`.
+
+The component registry and its original public tests run from an explicit
+historical public source view. It restores the exact 58-image graph and leaves
+all unrelated current qualification bytes unchanged. The current launcher first
+replays the complete admitted source relations for the unchanged historical
+reader; it never changes this checkout's current default entry.
+
+```sh
+python3 -I -B .github/scripts/hia_native_prepare.py materialize \
+  --source "$PWD" --output /absolute/path/to/new-historical-public-profile
+python3 -B /absolute/path/to/new-historical-public-profile/scripts/check_hia_native_inventory.py
+python3 -B /absolute/path/to/new-historical-public-profile/scripts/check_hia_native_inventory.py \
+  --require-complete
+```
+
+Valid source checks return 0. With their exact required source inputs, both
+`--require-complete` checks return **2 / INCOMPLETE**. A source-custody error
+returns 1 and must be resolved before an incomplete-coverage result can be
+reported. The historical view retains its own target snapshot and is not the
+current target checkout. Completion flags cannot substitute for implementation
 and behavioral proof.
 
 ## Retained component and historical public qualification
