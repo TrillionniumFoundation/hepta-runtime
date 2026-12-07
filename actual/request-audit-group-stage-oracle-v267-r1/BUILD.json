@@ -1,0 +1,741 @@
+{
+  "binary": {
+    "bytes": 11323840,
+    "git_blob_oid": "9cfccf3e1c4a8a80e4e68912649cf990d801a64e",
+    "sha256": "6d853df6f546d4bd6562313d39d41a679240f8f7a20dac4f054065f2a8646895"
+  },
+  "binary_identity": [
+    66306,
+    83792117,
+    33216,
+    2,
+    1000,
+    1000,
+    11323840,
+    1796614109836995307,
+    1796614109846994942
+  ],
+  "binary_path": "/home/qq/HeptaRuntimeTasks/hia-native-continuation-4e3a-v262/recovery-v267-r1/request-audit-group-stage-oracle-v267-r1/oracle/target/debug/original-request-audit-stage",
+  "command": [
+    "cargo",
+    "+1.95.0",
+    "build",
+    "--locked",
+    "--offline",
+    "--manifest-path",
+    "/home/qq/HeptaRuntimeTasks/hia-native-continuation-4e3a-v262/recovery-v267-r1/request-audit-group-stage-oracle-v267-r1/oracle/Cargo.toml"
+  ],
+  "commands": [
+    {
+      "argv": [
+        "cargo",
+        "+1.95.0",
+        "metadata",
+        "--locked",
+        "--offline",
+        "--all-features",
+        "--format-version",
+        "1"
+      ],
+      "elapsed_ns": 314055997,
+      "exit_code": 0,
+      "stderr": {
+        "bytes": 0,
+        "git_blob_oid": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "stdout": {
+        "bytes": 1733549,
+        "git_blob_oid": "63ba393fa52a0c30299fe1dc962eb2649f9ef401",
+        "sha256": "153ffee762921dbbb57fc98609b36948e16a71cf3d7977977bfc56ec80596f2f"
+      }
+    },
+    {
+      "argv": [
+        "cargo",
+        "+1.95.0",
+        "metadata",
+        "--offline",
+        "--format-version",
+        "1"
+      ],
+      "elapsed_ns": 63901534,
+      "exit_code": 0,
+      "stderr": {
+        "bytes": 0,
+        "git_blob_oid": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "stdout": {
+        "bytes": 109189,
+        "git_blob_oid": "9ecb6668d5f4a8a49119ef79390a76fba71b3818",
+        "sha256": "89b7051238a2740f92a170a0c544c7d3f857cf967e3bf3fb2d0165fa3ceb3d85"
+      }
+    },
+    {
+      "argv": [
+        "rustc",
+        "+1.95.0",
+        "--version",
+        "--verbose"
+      ],
+      "elapsed_ns": 15524255,
+      "exit_code": 0,
+      "stderr": {
+        "bytes": 0,
+        "git_blob_oid": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "stdout": {
+        "bytes": 196,
+        "git_blob_oid": "b246e451c7cb89baf52e49a5c7995e70184fa73d",
+        "sha256": "4fdff2578428e9c5c08ddd7a0d3079c1a106b1cdaa46e73e46f7cd32b0fb9cad"
+      }
+    },
+    {
+      "argv": [
+        "cargo",
+        "+1.95.0",
+        "build",
+        "--locked",
+        "--offline",
+        "--manifest-path",
+        "/home/qq/HeptaRuntimeTasks/hia-native-continuation-4e3a-v262/recovery-v267-r1/request-audit-group-stage-oracle-v267-r1/oracle/Cargo.toml"
+      ],
+      "elapsed_ns": 3169520226,
+      "exit_code": 0,
+      "stderr": {
+        "bytes": 2751,
+        "git_blob_oid": "9bd7bd2b10ba1de07eb1632b3b13cd78eaae5302",
+        "sha256": "4732d0e9bb17b7359b76b9fa45e5ac05779b4fbba82caa64202403375d701889"
+      },
+      "stdout": {
+        "bytes": 0,
+        "git_blob_oid": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    }
+  ],
+  "complete_module_relations": {
+    "stage": {
+      "after": {
+        "bytes": 7919,
+        "git_blob_oid": "7c9b91e0c1e2cb14205e82caf8c359b83300dfcd",
+        "sha256": "1ec4311af2d042904e22b3ca4caea784265dbd46c184c2c71e6c40cd7573f205"
+      },
+      "after_utf8": "// Copyright 2026 Muvon Un Limited\n// Copyright 2026 TrillionniumFoundation\n// SPDX-License-Identifier: Apache-2.0\n//! File barrier batches precede serial, ownership-fenced publication.\nuse super::*;\nuse std::os::fd::AsRawFd;\n\n#[path = \"request_audit_sync.rs\"]\nmod file_sync;\n\n// This is the transaction batch shape, not a shared worker or admission limit.\nconst FILE_BARRIER_BATCH_SIZE: usize = 32;\n\npub(super) fn is_ready() -> bool {\n\tfile_sync::is_ready()\n}\n\nstruct Prepared<'a> {\n\tdirectory: &'a File,\n\tfile: Arc<File>,\n\ttemporary: std::ffi::CString,\n\ttarget: std::ffi::CString,\n\treplacing: bool,\n\tpublished: bool,\n}\n\nimpl Drop for Prepared<'_> {\n\tfn drop(&mut self) {\n\t\tif !self.published {\n\t\t\tunsafe { libc::unlinkat(self.directory.as_raw_fd(), self.temporary.as_ptr(), 0) };\n\t\t}\n\t}\n}\n\nfn prepare<'a>(\n\tdirectory: &'a File,\n\trecord: &Record,\n\treplacing: bool,\n\tcohort: usize,\n\tslot: usize,\n) -> Result<Prepared<'a>> {\n\ttrace::measure(\"stage_private_directory\", cohort, Some(slot), || {\n\t\tprivate_directory(directory)\n\t})?;\n\tlet filename = format!(\"{}.json\", record.request_id);\n\tif replacing {\n\t\tlet existing = trace::measure(\"stage_read_existing\", cohort, Some(slot), || {\n\t\t\tread_record(directory, &filename)\n\t\t})?;\n\t\tif existing.owner != record.owner\n\t\t\t|| existing.tool_name != record.tool_name\n\t\t\t|| existing.accepted_unix_ms != record.accepted_unix_ms\n\t\t{\n\t\t\tbail!(\"request audit receipt binding changed\");\n\t\t}\n\t}\n\tlet bytes = serde_json::to_vec(record)?;\n\tif bytes.len() > MAX_RECORD_BYTES {\n\t\tbail!(\"request audit record size refused\");\n\t}\n\tlet temporary = format!(\".{}-{}.tmp\", record.request_id, record.request_id);\n\tlet file = trace::measure(\"stage_open_temporary\", cohort, Some(slot), || {\n\t\topen_at(\n\t\t\tdirectory,\n\t\t\t&temporary,\n\t\t\tlibc::O_WRONLY | libc::O_CREAT | libc::O_EXCL,\n\t\t\t0o600,\n\t\t)\n\t})?;\n\t// Construct cleanup ownership before validating or writing can fail. The\n\t// temporary remains caller-owned while workers borrow only its existing FD.\n\tlet mut prepared = Prepared {\n\t\tdirectory,\n\t\tfile: Arc::new(file),\n\t\ttemporary: name(&temporary)?,\n\t\ttarget: name(&filename)?,\n\t\treplacing,\n\t\tpublished: false,\n\t};\n\ttrace::measure(\"stage_validate_temporary\", cohort, Some(slot), || {\n\t\tvalidate_file(&prepared.file)\n\t})?;\n\tlet file = Arc::get_mut(&mut prepared.file)\n\t\t.ok_or_else(|| anyhow!(\"audit staging file unexpectedly shared\"))?;\n\ttrace::measure(\"stage_write_temporary\", cohort, Some(slot), || {\n\t\tfile.write_all(&bytes)?;\n\t\tOk(())\n\t})?;\n\tOk(prepared)\n}\n\nfn publish(prepared: &mut Prepared<'_>, cohort: usize, slot: usize) -> Result<()> {\n\tlet directory = prepared.directory.as_raw_fd();\n\tlet stage = if prepared.replacing {\n\t\t\"stage_rename\"\n\t} else {\n\t\t\"stage_link\"\n\t};\n\ttrace::measure(stage, cohort, Some(slot), || {\n\t\tlet status = unsafe {\n\t\t\tif prepared.replacing {\n\t\t\t\tlibc::renameat(\n\t\t\t\t\tdirectory,\n\t\t\t\t\tprepared.temporary.as_ptr(),\n\t\t\t\t\tdirectory,\n\t\t\t\t\tprepared.target.as_ptr(),\n\t\t\t\t)\n\t\t\t} else {\n\t\t\t\tlibc::linkat(\n\t\t\t\t\tdirectory,\n\t\t\t\t\tprepared.temporary.as_ptr(),\n\t\t\t\t\tdirectory,\n\t\t\t\t\tprepared.target.as_ptr(),\n\t\t\t\t\t0,\n\t\t\t\t)\n\t\t\t}\n\t\t};\n\t\tif status < 0 {\n\t\t\treturn Err(std::io::Error::last_os_error().into());\n\t\t}\n\t\tOk(())\n\t})?;\n\tif !prepared.replacing {\n\t\ttrace::measure(\"stage_unlink_temporary\", cohort, Some(slot), || {\n\t\t\tif unsafe { libc::unlinkat(directory, prepared.temporary.as_ptr(), 0) } < 0 {\n\t\t\t\treturn Err(std::io::Error::last_os_error().into());\n\t\t\t}\n\t\t\tOk(())\n\t\t})?;\n\t}\n\tprepared.published = true;\n\tOk(())\n}\n\nfn synchronize(\n\tprepared: &[Result<Prepared<'_>>],\n\toperation: file_sync::Operation,\n\tbarrier: &impl Fn(&[Arc<File>], file_sync::Operation) -> Vec<Result<()>>,\n) -> Vec<Result<()>> {\n\tlet mut files = Vec::with_capacity(prepared.len());\n\tlet mut indices = Vec::with_capacity(prepared.len());\n\tfor (index, value) in prepared.iter().enumerate() {\n\t\tif let Ok(value) = value {\n\t\t\tfiles.push(value.file.clone());\n\t\t\tindices.push(index);\n\t\t}\n\t}\n\t// The barrier drains all submitted jobs even while unwinding. These local\n\t// Arc references disappear before any Prepared may publish, close or unlink.\n\tlet span = trace::Span::new(\"stage_file_barriers\", prepared.len(), None);\n\tlet synchronized = barrier(&files, operation);\n\tspan.record(synchronized.iter().find_map(|result| result.as_ref().err()));\n\tlet mut results: Vec<_> = (0..prepared.len())\n\t\t.map(|_| Err(anyhow!(\"audit cohort staging unavailable\")))\n\t\t.collect();\n\tif synchronized.len() != indices.len() {\n\t\treturn results;\n\t}\n\tfor (index, result) in indices.into_iter().zip(synchronized) {\n\t\tresults[index] = result;\n\t}\n\tresults\n}\n\n#[cfg(test)]\npub(super) fn save(directory: &File, records: &[(&Record, bool)]) -> Vec<Result<()>> {\n\tsave_with(\n\t\tdirectory,\n\t\trecords,\n\t\tArc::new(|file: &File| {\n\t\t\tfile.sync_all()?;\n\t\t\tOk(())\n\t\t}),\n\t)\n}\n\n#[cfg(test)]\nfn save_with(\n\tdirectory: &File,\n\trecords: &[(&Record, bool)],\n\toperation: file_sync::Operation,\n) -> Vec<Result<()>> {\n\tsave_with_barrier(directory, records, operation, &file_sync::synchronize)\n}\n\n#[cfg(test)]\npub(super) fn save_with_barrier(\n\tdirectory: &File,\n\trecords: &[(&Record, bool)],\n\toperation: file_sync::Operation,\n\tbarrier: &impl Fn(&[Arc<File>], file_sync::Operation) -> Vec<Result<()>>,\n) -> Vec<Result<()>> {\n\tlet writes: Vec<_> = records\n\t\t.iter()\n\t\t.map(|(record, replacing)| (directory, *record, *replacing))\n\t\t.collect();\n\tsave_many_with_barrier(&writes, operation, barrier)\n}\n\n/// One file-barrier cohort may span several immutable archive directories.\n/// Publication still waits for every submitted file job and retains FIFO slots.\npub(super) fn save_many(records: &[(&File, &Record, bool)]) -> Vec<Result<()>> {\n\tsave_many_with_barrier(\n\t\trecords,\n\t\tArc::new(|file: &File| {\n\t\t\tfile.sync_all()?;\n\t\t\tOk(())\n\t\t}),\n\t\t&file_sync::synchronize,\n\t)\n}\n\npub(super) fn save_many_with_barrier(\n\trecords: &[(&File, &Record, bool)],\n\toperation: file_sync::Operation,\n\tbarrier: &impl Fn(&[Arc<File>], file_sync::Operation) -> Vec<Result<()>>,\n) -> Vec<Result<()>> {\n\tif records.len() > FILE_BARRIER_BATCH_SIZE {\n\t\treturn (0..records.len())\n\t\t\t.map(|_| Err(anyhow!(\"audit file barrier cohort exceeded\")))\n\t\t\t.collect();\n\t}\n\tlet mut ids = HashSet::new();\n\tif records\n\t\t.iter()\n\t\t.any(|(_, record, _)| !ids.insert(&record.request_id))\n\t{\n\t\treturn records\n\t\t\t.iter()\n\t\t\t.map(|(directory, record, replacing)| {\n\t\t\t\tsave_many_with_barrier(\n\t\t\t\t\t&[(*directory, *record, *replacing)],\n\t\t\t\t\toperation.clone(),\n\t\t\t\t\tbarrier,\n\t\t\t\t)\n\t\t\t\t.into_iter()\n\t\t\t\t.next()\n\t\t\t\t.unwrap_or_else(|| Err(anyhow!(\"audit file barrier unavailable\")))\n\t\t\t})\n\t\t\t.collect();\n\t}\n\tlet cohort = records.len();\n\tlet prepared: Vec<_> = records\n\t\t.iter()\n\t\t.enumerate()\n\t\t.map(|(slot, (directory, record, replacing))| {\n\t\t\ttrace::measure(\"stage_prepare\", cohort, Some(slot), || {\n\t\t\t\tprepare(directory, record, *replacing, cohort, slot)\n\t\t\t})\n\t\t})\n\t\t.collect();\n\tlet synchronized = synchronize(&prepared, operation, barrier);\n\tprepared\n\t\t.into_iter()\n\t\t.zip(synchronized)\n\t\t.enumerate()\n\t\t.map(|(slot, (prepared, result))| {\n\t\t\tlet mut prepared = prepared?;\n\t\t\ttrace::Span::new(\"stage_file_sync_result\", cohort, Some(slot)).finish(result)?;\n\t\t\tpublish(&mut prepared, cohort, slot)\n\t\t})\n\t\t.collect()\n}\n\n#[cfg(test)]\n#[path = \"request_audit_stage_tests.rs\"]\nmod tests;\n\n// Oracle accessors appended after the entire unchanged production module.\n// The private prepare-all/FIFO-Drop operation qualifies only those original\n// primitives; save_many above remains the whole publication algorithm.\npub(super) fn oracle_prepare_drop_fifo(records: &[(&File, &Record, bool)]) -> Vec<Result<()>> {\n    let prepared: Vec<_> = records.iter().enumerate().map(|(slot, (directory, record, replacing))| {\n        prepare(directory, record, *replacing, records.len(), slot)\n    }).collect();\n    prepared.into_iter().map(|value| value.map(drop)).collect()\n}\n\npub(super) fn oracle_sync(files: &[Arc<File>], control: &OracleControl) -> Result<Value> {\n    file_sync::oracle_synchronize(files, control)\n}\n",
+      "appended": {
+        "bytes": 718,
+        "git_blob_oid": "b45cf573ca1ec09e90acc2617e38d3b4eee13163",
+        "sha256": "c1a97f128c3891e31e7bcda27fbbe5c050abb0fd9648511b58084911c450d32c"
+      },
+      "appended_utf8": "\n// Oracle accessors appended after the entire unchanged production module.\n// The private prepare-all/FIFO-Drop operation qualifies only those original\n// primitives; save_many above remains the whole publication algorithm.\npub(super) fn oracle_prepare_drop_fifo(records: &[(&File, &Record, bool)]) -> Vec<Result<()>> {\n    let prepared: Vec<_> = records.iter().enumerate().map(|(slot, (directory, record, replacing))| {\n        prepare(directory, record, *replacing, records.len(), slot)\n    }).collect();\n    prepared.into_iter().map(|value| value.map(drop)).collect()\n}\n\npub(super) fn oracle_sync(files: &[Arc<File>], control: &OracleControl) -> Result<Value> {\n    file_sync::oracle_synchronize(files, control)\n}\n",
+      "before": {
+        "bytes": 7201,
+        "git_blob_oid": "23e6c18df7bafce408e627cc79f2d6539b28274e",
+        "sha256": "7884bfdd57a09a85cfcdd3111db9329d203ff82e048f64b8b2accbec210df5f5"
+      },
+      "before_utf8": "// Copyright 2026 Muvon Un Limited\n// Copyright 2026 TrillionniumFoundation\n// SPDX-License-Identifier: Apache-2.0\n//! File barrier batches precede serial, ownership-fenced publication.\nuse super::*;\nuse std::os::fd::AsRawFd;\n\n#[path = \"request_audit_sync.rs\"]\nmod file_sync;\n\n// This is the transaction batch shape, not a shared worker or admission limit.\nconst FILE_BARRIER_BATCH_SIZE: usize = 32;\n\npub(super) fn is_ready() -> bool {\n\tfile_sync::is_ready()\n}\n\nstruct Prepared<'a> {\n\tdirectory: &'a File,\n\tfile: Arc<File>,\n\ttemporary: std::ffi::CString,\n\ttarget: std::ffi::CString,\n\treplacing: bool,\n\tpublished: bool,\n}\n\nimpl Drop for Prepared<'_> {\n\tfn drop(&mut self) {\n\t\tif !self.published {\n\t\t\tunsafe { libc::unlinkat(self.directory.as_raw_fd(), self.temporary.as_ptr(), 0) };\n\t\t}\n\t}\n}\n\nfn prepare<'a>(\n\tdirectory: &'a File,\n\trecord: &Record,\n\treplacing: bool,\n\tcohort: usize,\n\tslot: usize,\n) -> Result<Prepared<'a>> {\n\ttrace::measure(\"stage_private_directory\", cohort, Some(slot), || {\n\t\tprivate_directory(directory)\n\t})?;\n\tlet filename = format!(\"{}.json\", record.request_id);\n\tif replacing {\n\t\tlet existing = trace::measure(\"stage_read_existing\", cohort, Some(slot), || {\n\t\t\tread_record(directory, &filename)\n\t\t})?;\n\t\tif existing.owner != record.owner\n\t\t\t|| existing.tool_name != record.tool_name\n\t\t\t|| existing.accepted_unix_ms != record.accepted_unix_ms\n\t\t{\n\t\t\tbail!(\"request audit receipt binding changed\");\n\t\t}\n\t}\n\tlet bytes = serde_json::to_vec(record)?;\n\tif bytes.len() > MAX_RECORD_BYTES {\n\t\tbail!(\"request audit record size refused\");\n\t}\n\tlet temporary = format!(\".{}-{}.tmp\", record.request_id, record.request_id);\n\tlet file = trace::measure(\"stage_open_temporary\", cohort, Some(slot), || {\n\t\topen_at(\n\t\t\tdirectory,\n\t\t\t&temporary,\n\t\t\tlibc::O_WRONLY | libc::O_CREAT | libc::O_EXCL,\n\t\t\t0o600,\n\t\t)\n\t})?;\n\t// Construct cleanup ownership before validating or writing can fail. The\n\t// temporary remains caller-owned while workers borrow only its existing FD.\n\tlet mut prepared = Prepared {\n\t\tdirectory,\n\t\tfile: Arc::new(file),\n\t\ttemporary: name(&temporary)?,\n\t\ttarget: name(&filename)?,\n\t\treplacing,\n\t\tpublished: false,\n\t};\n\ttrace::measure(\"stage_validate_temporary\", cohort, Some(slot), || {\n\t\tvalidate_file(&prepared.file)\n\t})?;\n\tlet file = Arc::get_mut(&mut prepared.file)\n\t\t.ok_or_else(|| anyhow!(\"audit staging file unexpectedly shared\"))?;\n\ttrace::measure(\"stage_write_temporary\", cohort, Some(slot), || {\n\t\tfile.write_all(&bytes)?;\n\t\tOk(())\n\t})?;\n\tOk(prepared)\n}\n\nfn publish(prepared: &mut Prepared<'_>, cohort: usize, slot: usize) -> Result<()> {\n\tlet directory = prepared.directory.as_raw_fd();\n\tlet stage = if prepared.replacing {\n\t\t\"stage_rename\"\n\t} else {\n\t\t\"stage_link\"\n\t};\n\ttrace::measure(stage, cohort, Some(slot), || {\n\t\tlet status = unsafe {\n\t\t\tif prepared.replacing {\n\t\t\t\tlibc::renameat(\n\t\t\t\t\tdirectory,\n\t\t\t\t\tprepared.temporary.as_ptr(),\n\t\t\t\t\tdirectory,\n\t\t\t\t\tprepared.target.as_ptr(),\n\t\t\t\t)\n\t\t\t} else {\n\t\t\t\tlibc::linkat(\n\t\t\t\t\tdirectory,\n\t\t\t\t\tprepared.temporary.as_ptr(),\n\t\t\t\t\tdirectory,\n\t\t\t\t\tprepared.target.as_ptr(),\n\t\t\t\t\t0,\n\t\t\t\t)\n\t\t\t}\n\t\t};\n\t\tif status < 0 {\n\t\t\treturn Err(std::io::Error::last_os_error().into());\n\t\t}\n\t\tOk(())\n\t})?;\n\tif !prepared.replacing {\n\t\ttrace::measure(\"stage_unlink_temporary\", cohort, Some(slot), || {\n\t\t\tif unsafe { libc::unlinkat(directory, prepared.temporary.as_ptr(), 0) } < 0 {\n\t\t\t\treturn Err(std::io::Error::last_os_error().into());\n\t\t\t}\n\t\t\tOk(())\n\t\t})?;\n\t}\n\tprepared.published = true;\n\tOk(())\n}\n\nfn synchronize(\n\tprepared: &[Result<Prepared<'_>>],\n\toperation: file_sync::Operation,\n\tbarrier: &impl Fn(&[Arc<File>], file_sync::Operation) -> Vec<Result<()>>,\n) -> Vec<Result<()>> {\n\tlet mut files = Vec::with_capacity(prepared.len());\n\tlet mut indices = Vec::with_capacity(prepared.len());\n\tfor (index, value) in prepared.iter().enumerate() {\n\t\tif let Ok(value) = value {\n\t\t\tfiles.push(value.file.clone());\n\t\t\tindices.push(index);\n\t\t}\n\t}\n\t// The barrier drains all submitted jobs even while unwinding. These local\n\t// Arc references disappear before any Prepared may publish, close or unlink.\n\tlet span = trace::Span::new(\"stage_file_barriers\", prepared.len(), None);\n\tlet synchronized = barrier(&files, operation);\n\tspan.record(synchronized.iter().find_map(|result| result.as_ref().err()));\n\tlet mut results: Vec<_> = (0..prepared.len())\n\t\t.map(|_| Err(anyhow!(\"audit cohort staging unavailable\")))\n\t\t.collect();\n\tif synchronized.len() != indices.len() {\n\t\treturn results;\n\t}\n\tfor (index, result) in indices.into_iter().zip(synchronized) {\n\t\tresults[index] = result;\n\t}\n\tresults\n}\n\n#[cfg(test)]\npub(super) fn save(directory: &File, records: &[(&Record, bool)]) -> Vec<Result<()>> {\n\tsave_with(\n\t\tdirectory,\n\t\trecords,\n\t\tArc::new(|file: &File| {\n\t\t\tfile.sync_all()?;\n\t\t\tOk(())\n\t\t}),\n\t)\n}\n\n#[cfg(test)]\nfn save_with(\n\tdirectory: &File,\n\trecords: &[(&Record, bool)],\n\toperation: file_sync::Operation,\n) -> Vec<Result<()>> {\n\tsave_with_barrier(directory, records, operation, &file_sync::synchronize)\n}\n\n#[cfg(test)]\npub(super) fn save_with_barrier(\n\tdirectory: &File,\n\trecords: &[(&Record, bool)],\n\toperation: file_sync::Operation,\n\tbarrier: &impl Fn(&[Arc<File>], file_sync::Operation) -> Vec<Result<()>>,\n) -> Vec<Result<()>> {\n\tlet writes: Vec<_> = records\n\t\t.iter()\n\t\t.map(|(record, replacing)| (directory, *record, *replacing))\n\t\t.collect();\n\tsave_many_with_barrier(&writes, operation, barrier)\n}\n\n/// One file-barrier cohort may span several immutable archive directories.\n/// Publication still waits for every submitted file job and retains FIFO slots.\npub(super) fn save_many(records: &[(&File, &Record, bool)]) -> Vec<Result<()>> {\n\tsave_many_with_barrier(\n\t\trecords,\n\t\tArc::new(|file: &File| {\n\t\t\tfile.sync_all()?;\n\t\t\tOk(())\n\t\t}),\n\t\t&file_sync::synchronize,\n\t)\n}\n\npub(super) fn save_many_with_barrier(\n\trecords: &[(&File, &Record, bool)],\n\toperation: file_sync::Operation,\n\tbarrier: &impl Fn(&[Arc<File>], file_sync::Operation) -> Vec<Result<()>>,\n) -> Vec<Result<()>> {\n\tif records.len() > FILE_BARRIER_BATCH_SIZE {\n\t\treturn (0..records.len())\n\t\t\t.map(|_| Err(anyhow!(\"audit file barrier cohort exceeded\")))\n\t\t\t.collect();\n\t}\n\tlet mut ids = HashSet::new();\n\tif records\n\t\t.iter()\n\t\t.any(|(_, record, _)| !ids.insert(&record.request_id))\n\t{\n\t\treturn records\n\t\t\t.iter()\n\t\t\t.map(|(directory, record, replacing)| {\n\t\t\t\tsave_many_with_barrier(\n\t\t\t\t\t&[(*directory, *record, *replacing)],\n\t\t\t\t\toperation.clone(),\n\t\t\t\t\tbarrier,\n\t\t\t\t)\n\t\t\t\t.into_iter()\n\t\t\t\t.next()\n\t\t\t\t.unwrap_or_else(|| Err(anyhow!(\"audit file barrier unavailable\")))\n\t\t\t})\n\t\t\t.collect();\n\t}\n\tlet cohort = records.len();\n\tlet prepared: Vec<_> = records\n\t\t.iter()\n\t\t.enumerate()\n\t\t.map(|(slot, (directory, record, replacing))| {\n\t\t\ttrace::measure(\"stage_prepare\", cohort, Some(slot), || {\n\t\t\t\tprepare(directory, record, *replacing, cohort, slot)\n\t\t\t})\n\t\t})\n\t\t.collect();\n\tlet synchronized = synchronize(&prepared, operation, barrier);\n\tprepared\n\t\t.into_iter()\n\t\t.zip(synchronized)\n\t\t.enumerate()\n\t\t.map(|(slot, (prepared, result))| {\n\t\t\tlet mut prepared = prepared?;\n\t\t\ttrace::Span::new(\"stage_file_sync_result\", cohort, Some(slot)).finish(result)?;\n\t\t\tpublish(&mut prepared, cohort, slot)\n\t\t})\n\t\t.collect()\n}\n\n#[cfg(test)]\n#[path = \"request_audit_stage_tests.rs\"]\nmod tests;\n",
+      "offset": 7201,
+      "original_prefix_byte_identical": true,
+      "whole_inverse_exact": true
+    },
+    "sync": {
+      "after": {
+        "bytes": 8172,
+        "git_blob_oid": "8e44b43ae75a034c2f3e3803a7c3d033d2042e15",
+        "sha256": "463f0e75e13ddf680bf48f0c1bec48fc9f3e96cc2f3ed78850cac8e73bda9e6d"
+      },
+      "after_utf8": "// Copyright 2026 Muvon Un Limited\n// Copyright 2026 TrillionniumFoundation\n// SPDX-License-Identifier: Apache-2.0\n//! File barriers own and join every submitted worker before publishing a cohort.\nuse super::super::trace;\nuse anyhow::{anyhow, Result};\nuse std::fs::File;\nuse std::panic::{catch_unwind, AssertUnwindSafe};\nuse std::sync::Arc;\nuse std::thread::Builder;\n\npub(super) type Operation = Arc<dyn Fn(&File) -> Result<()> + Send + Sync + 'static>;\n\n#[derive(Clone, Debug)]\nstruct SharedFailure(Arc<anyhow::Error>);\n\nimpl std::fmt::Display for SharedFailure {\n\tfn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {\n\t\tformatter.write_str(\"audit file barrier worker unavailable; never replay\")\n\t}\n}\n\nimpl std::error::Error for SharedFailure {\n\tfn source(&self) -> Option<&(dyn std::error::Error + 'static)> {\n\t\tSome(self.0.as_ref().as_ref())\n\t}\n}\n\n#[derive(Debug)]\nenum Outcome {\n\tSynced,\n\tFailed(anyhow::Error),\n\tPanicked,\n}\n\nfn execute(file: Arc<File>, operation: Operation, index: usize, cohort: usize) -> Outcome {\n\tlet outcome = catch_unwind(AssertUnwindSafe(|| {\n\t\tmatch trace::measure(\"file_sync_worker\", cohort, Some(index), || operation(&file)) {\n\t\t\tOk(()) => Outcome::Synced,\n\t\t\tErr(error) => Outcome::Failed(error),\n\t\t}\n\t}));\n\t// A completed join must fence the worker's final writable reference and\n\t// its CLOSE_WRITE/namespace-version observation before publication starts.\n\tdrop(file);\n\tdrop(operation);\n\tmatch outcome {\n\t\tOk(value) => value,\n\t\tErr(_) => {\n\t\t\ttrace::Span::new(\"file_sync_worker_panic\", cohort, Some(index)).record(Some(&anyhow!(\n\t\t\t\t\"audit file barrier worker unavailable; never replay\"\n\t\t\t)));\n\t\t\tOutcome::Panicked\n\t\t}\n\t}\n}\n\nfn synchronize_with_hooks(\n\tfiles: &[Arc<File>],\n\toperation: Operation,\n\tmut before_spawn: impl FnMut(usize) -> std::io::Result<()>,\n\tmut submitted: impl FnMut(usize),\n) -> Vec<Result<()>> {\n\tif files.len() <= 1 {\n\t\treturn inline(files, operation);\n\t}\n\t// Each cohort owns its workers. There is no shared admission queue or\n\t// fixed worker count. Scope also joins accepted work on caller unwind,\n\t// before the caller's Prepared guards may unlink or publish any file.\n\tstd::thread::scope(|scope| {\n\t\tlet mut workers = Vec::with_capacity(files.len());\n\t\tlet mut spawn_failure = None;\n\t\tfor (index, file) in files.iter().enumerate() {\n\t\t\tif let Err(error) = before_spawn(index) {\n\t\t\t\tspawn_failure = Some(error);\n\t\t\t\tbreak;\n\t\t\t}\n\t\t\tlet file = file.clone();\n\t\t\tlet operation = operation.clone();\n\t\t\tlet cohort = files.len();\n\t\t\tmatch Builder::new()\n\t\t\t\t.name(format!(\"audit-file-sync-{index}\"))\n\t\t\t\t.spawn_scoped(scope, move || execute(file, operation, index, cohort))\n\t\t\t{\n\t\t\t\tOk(worker) => {\n\t\t\t\t\tworkers.push(worker);\n\t\t\t\t\t// The handle is under scope custody before the caller can unwind.\n\t\t\t\t\tsubmitted(index + 1);\n\t\t\t\t}\n\t\t\t\tErr(error) => {\n\t\t\t\t\tspawn_failure = Some(error);\n\t\t\t\t\tbreak;\n\t\t\t\t}\n\t\t\t}\n\t\t}\n\t\t// Join every accepted worker even after a spawn failure or worker panic.\n\t\t// Handles retain input order; a reply cannot duplicate or replace a slot.\n\t\tlet outcomes: Vec<_> = workers\n\t\t\t.into_iter()\n\t\t\t.map(|worker| worker.join().unwrap_or(Outcome::Panicked))\n\t\t\t.collect();\n\t\tif let Some(error) = spawn_failure {\n\t\t\tlet failure = SharedFailure(Arc::new(error.into()));\n\t\t\treturn (0..files.len())\n\t\t\t\t.map(|_| Err(anyhow::Error::new(failure.clone())))\n\t\t\t\t.collect();\n\t\t}\n\t\tif outcomes.len() != files.len()\n\t\t\t|| outcomes\n\t\t\t\t.iter()\n\t\t\t\t.any(|outcome| matches!(outcome, Outcome::Panicked))\n\t\t{\n\t\t\treturn (0..files.len())\n\t\t\t\t.map(|_| {\n\t\t\t\t\tErr(anyhow!(\n\t\t\t\t\t\t\"audit file barrier worker unavailable; never replay\"\n\t\t\t\t\t))\n\t\t\t\t})\n\t\t\t\t.collect();\n\t\t}\n\t\toutcomes\n\t\t\t.into_iter()\n\t\t\t.map(|outcome| match outcome {\n\t\t\t\tOutcome::Synced => Ok(()),\n\t\t\t\tOutcome::Failed(error) => Err(error),\n\t\t\t\tOutcome::Panicked => Err(anyhow!(\n\t\t\t\t\t\"audit file barrier worker unavailable; never replay\"\n\t\t\t\t)),\n\t\t\t})\n\t\t\t.collect()\n\t})\n}\n\nfn inline(files: &[Arc<File>], operation: Operation) -> Vec<Result<()>> {\n\t// Preserve the existing caller path, including normal caller unwinding.\n\t// There are no submitted worker jobs to outlive that unwind.\n\tfiles\n\t\t.iter()\n\t\t.enumerate()\n\t\t.map(|(slot, file)| {\n\t\t\ttrace::measure(\"file_sync_inline\", files.len(), Some(slot), || {\n\t\t\t\toperation(file)\n\t\t\t})\n\t\t})\n\t\t.collect()\n}\n\npub(super) fn synchronize(files: &[Arc<File>], operation: Operation) -> Vec<Result<()>> {\n\tsynchronize_with_hooks(files, operation, |_| Ok(()), |_| {})\n}\n\n#[cfg(test)]\npub(super) fn synchronize_with_hook(\n\tfiles: &[Arc<File>],\n\toperation: Operation,\n\tsubmitted: impl FnMut(usize),\n) -> Vec<Result<()>> {\n\tsynchronize_with_hooks(files, operation, |_| Ok(()), submitted)\n}\n\npub(super) fn is_ready() -> bool {\n\t// No process-wide pool needs initialization. Per-call OS spawn failures\n\t// are reported only after that call's original accepted workers are joined.\n\ttrue\n}\n\n#[cfg(test)]\n#[path = \"request_audit_sync_tests.rs\"]\nmod tests;\n\n// The complete original synchronize_with_hooks and execute bodies above stay\n// unchanged. before_spawn and submitted are explicitly controlled hook inputs.\npub(super) fn oracle_synchronize(\n    files: &[Arc<File>], control: &super::super::OracleControl,\n) -> Result<serde_json::Value> {\n    use super::super::{oracle_event, oracle_result};\n    use std::os::fd::AsRawFd;\n    use std::sync::Mutex;\n    let descriptors: Vec<_> = files.iter().map(|file| file.as_raw_fd()).collect();\n    let events = Arc::new(Mutex::new(Vec::new()));\n    let worker_events = events.clone();\n    let worker_descriptors = descriptors.clone();\n    let errno = control.errno.clone();\n    let panics = control.panics.clone();\n    struct Finished(Arc<Mutex<Vec<super::super::OracleEvent>>>, usize);\n    impl Drop for Finished {\n        fn drop(&mut self) { oracle_event(&self.0, self.1, \"operation_return\"); }\n    }\n    let operation: Operation = Arc::new(move |file: &File| {\n        let slot = worker_descriptors.iter().position(|fd| *fd == file.as_raw_fd())\n            .expect(\"oracle operation received an unknown File\");\n        oracle_event(&worker_events, slot, \"operation_enter\");\n        let _finished = Finished(worker_events.clone(), slot);\n        file.sync_all()?;\n        if panics.contains(&slot) { panic!(\"controlled audit file barrier operation\"); }\n        if let Some((_, code)) = errno.iter().find(|(index, _)| *index == slot) {\n            return Err(std::io::Error::from_raw_os_error(*code).into());\n        }\n        Ok(())\n    });\n    let before_error = control.before_spawn_error;\n    let submitted_panic = control.submitted_panic;\n    let submitted = std::sync::atomic::AtomicUsize::new(0);\n    let caller_tid = unsafe { libc::syscall(libc::SYS_gettid) as i64 };\n    let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {\n        synchronize_with_hooks(files, operation,\n            |slot| match before_error {\n                Some((index, code)) if index == slot => Err(std::io::Error::from_raw_os_error(code)),\n                _ => Ok(()),\n            },\n            |count| {\n                submitted.store(count, std::sync::atomic::Ordering::SeqCst);\n                if submitted_panic == Some(count) { panic!(\"controlled audit barrier caller unwind\"); }\n            })\n    }));\n    let strong_counts: Vec<_> = files.iter().map(Arc::strong_count).collect();\n    let observed = events.lock().unwrap();\n    Ok(match result {\n        Ok(outcomes) => serde_json::json!({\"unwound\": false,\n            \"results\": outcomes.into_iter().map(oracle_result).collect::<Vec<_>>(),\n            \"strong_counts_after_scope\": strong_counts, \"events\": &*observed,\n            \"accepted_workers\": submitted.load(std::sync::atomic::Ordering::SeqCst),\n            \"caller_tid\": caller_tid, \"controlled_spawn_hook\": before_error.is_some(),\n            \"controlled_operation_outcomes\": !control.errno.is_empty() || !control.panics.is_empty()}),\n        Err(_) => serde_json::json!({\"unwound\": true,\n            \"strong_counts_after_scope\": strong_counts, \"events\": &*observed,\n            \"accepted_workers\": submitted.load(std::sync::atomic::Ordering::SeqCst),\n            \"caller_tid\": caller_tid, \"controlled_submitted_unwind\": true}),\n    })\n}\n",
+      "appended": {
+        "bytes": 3250,
+        "git_blob_oid": "b80fd59786fbf2d7089671160b2d4a58feacbdc4",
+        "sha256": "61a5cc76830f432ee5b79fb0b09ec7dfd7dfd0285252c087121adb159e73bea2"
+      },
+      "appended_utf8": "\n// The complete original synchronize_with_hooks and execute bodies above stay\n// unchanged. before_spawn and submitted are explicitly controlled hook inputs.\npub(super) fn oracle_synchronize(\n    files: &[Arc<File>], control: &super::super::OracleControl,\n) -> Result<serde_json::Value> {\n    use super::super::{oracle_event, oracle_result};\n    use std::os::fd::AsRawFd;\n    use std::sync::Mutex;\n    let descriptors: Vec<_> = files.iter().map(|file| file.as_raw_fd()).collect();\n    let events = Arc::new(Mutex::new(Vec::new()));\n    let worker_events = events.clone();\n    let worker_descriptors = descriptors.clone();\n    let errno = control.errno.clone();\n    let panics = control.panics.clone();\n    struct Finished(Arc<Mutex<Vec<super::super::OracleEvent>>>, usize);\n    impl Drop for Finished {\n        fn drop(&mut self) { oracle_event(&self.0, self.1, \"operation_return\"); }\n    }\n    let operation: Operation = Arc::new(move |file: &File| {\n        let slot = worker_descriptors.iter().position(|fd| *fd == file.as_raw_fd())\n            .expect(\"oracle operation received an unknown File\");\n        oracle_event(&worker_events, slot, \"operation_enter\");\n        let _finished = Finished(worker_events.clone(), slot);\n        file.sync_all()?;\n        if panics.contains(&slot) { panic!(\"controlled audit file barrier operation\"); }\n        if let Some((_, code)) = errno.iter().find(|(index, _)| *index == slot) {\n            return Err(std::io::Error::from_raw_os_error(*code).into());\n        }\n        Ok(())\n    });\n    let before_error = control.before_spawn_error;\n    let submitted_panic = control.submitted_panic;\n    let submitted = std::sync::atomic::AtomicUsize::new(0);\n    let caller_tid = unsafe { libc::syscall(libc::SYS_gettid) as i64 };\n    let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {\n        synchronize_with_hooks(files, operation,\n            |slot| match before_error {\n                Some((index, code)) if index == slot => Err(std::io::Error::from_raw_os_error(code)),\n                _ => Ok(()),\n            },\n            |count| {\n                submitted.store(count, std::sync::atomic::Ordering::SeqCst);\n                if submitted_panic == Some(count) { panic!(\"controlled audit barrier caller unwind\"); }\n            })\n    }));\n    let strong_counts: Vec<_> = files.iter().map(Arc::strong_count).collect();\n    let observed = events.lock().unwrap();\n    Ok(match result {\n        Ok(outcomes) => serde_json::json!({\"unwound\": false,\n            \"results\": outcomes.into_iter().map(oracle_result).collect::<Vec<_>>(),\n            \"strong_counts_after_scope\": strong_counts, \"events\": &*observed,\n            \"accepted_workers\": submitted.load(std::sync::atomic::Ordering::SeqCst),\n            \"caller_tid\": caller_tid, \"controlled_spawn_hook\": before_error.is_some(),\n            \"controlled_operation_outcomes\": !control.errno.is_empty() || !control.panics.is_empty()}),\n        Err(_) => serde_json::json!({\"unwound\": true,\n            \"strong_counts_after_scope\": strong_counts, \"events\": &*observed,\n            \"accepted_workers\": submitted.load(std::sync::atomic::Ordering::SeqCst),\n            \"caller_tid\": caller_tid, \"controlled_submitted_unwind\": true}),\n    })\n}\n",
+      "before": {
+        "bytes": 4922,
+        "git_blob_oid": "d5b07f32f840c0bece73bddb751bcee0359dc20c",
+        "sha256": "0067bc8966e8d870dd083d2d7ddd150e262b9973bcd6d7b174a9d667ca01720b"
+      },
+      "before_utf8": "// Copyright 2026 Muvon Un Limited\n// Copyright 2026 TrillionniumFoundation\n// SPDX-License-Identifier: Apache-2.0\n//! File barriers own and join every submitted worker before publishing a cohort.\nuse super::super::trace;\nuse anyhow::{anyhow, Result};\nuse std::fs::File;\nuse std::panic::{catch_unwind, AssertUnwindSafe};\nuse std::sync::Arc;\nuse std::thread::Builder;\n\npub(super) type Operation = Arc<dyn Fn(&File) -> Result<()> + Send + Sync + 'static>;\n\n#[derive(Clone, Debug)]\nstruct SharedFailure(Arc<anyhow::Error>);\n\nimpl std::fmt::Display for SharedFailure {\n\tfn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {\n\t\tformatter.write_str(\"audit file barrier worker unavailable; never replay\")\n\t}\n}\n\nimpl std::error::Error for SharedFailure {\n\tfn source(&self) -> Option<&(dyn std::error::Error + 'static)> {\n\t\tSome(self.0.as_ref().as_ref())\n\t}\n}\n\n#[derive(Debug)]\nenum Outcome {\n\tSynced,\n\tFailed(anyhow::Error),\n\tPanicked,\n}\n\nfn execute(file: Arc<File>, operation: Operation, index: usize, cohort: usize) -> Outcome {\n\tlet outcome = catch_unwind(AssertUnwindSafe(|| {\n\t\tmatch trace::measure(\"file_sync_worker\", cohort, Some(index), || operation(&file)) {\n\t\t\tOk(()) => Outcome::Synced,\n\t\t\tErr(error) => Outcome::Failed(error),\n\t\t}\n\t}));\n\t// A completed join must fence the worker's final writable reference and\n\t// its CLOSE_WRITE/namespace-version observation before publication starts.\n\tdrop(file);\n\tdrop(operation);\n\tmatch outcome {\n\t\tOk(value) => value,\n\t\tErr(_) => {\n\t\t\ttrace::Span::new(\"file_sync_worker_panic\", cohort, Some(index)).record(Some(&anyhow!(\n\t\t\t\t\"audit file barrier worker unavailable; never replay\"\n\t\t\t)));\n\t\t\tOutcome::Panicked\n\t\t}\n\t}\n}\n\nfn synchronize_with_hooks(\n\tfiles: &[Arc<File>],\n\toperation: Operation,\n\tmut before_spawn: impl FnMut(usize) -> std::io::Result<()>,\n\tmut submitted: impl FnMut(usize),\n) -> Vec<Result<()>> {\n\tif files.len() <= 1 {\n\t\treturn inline(files, operation);\n\t}\n\t// Each cohort owns its workers. There is no shared admission queue or\n\t// fixed worker count. Scope also joins accepted work on caller unwind,\n\t// before the caller's Prepared guards may unlink or publish any file.\n\tstd::thread::scope(|scope| {\n\t\tlet mut workers = Vec::with_capacity(files.len());\n\t\tlet mut spawn_failure = None;\n\t\tfor (index, file) in files.iter().enumerate() {\n\t\t\tif let Err(error) = before_spawn(index) {\n\t\t\t\tspawn_failure = Some(error);\n\t\t\t\tbreak;\n\t\t\t}\n\t\t\tlet file = file.clone();\n\t\t\tlet operation = operation.clone();\n\t\t\tlet cohort = files.len();\n\t\t\tmatch Builder::new()\n\t\t\t\t.name(format!(\"audit-file-sync-{index}\"))\n\t\t\t\t.spawn_scoped(scope, move || execute(file, operation, index, cohort))\n\t\t\t{\n\t\t\t\tOk(worker) => {\n\t\t\t\t\tworkers.push(worker);\n\t\t\t\t\t// The handle is under scope custody before the caller can unwind.\n\t\t\t\t\tsubmitted(index + 1);\n\t\t\t\t}\n\t\t\t\tErr(error) => {\n\t\t\t\t\tspawn_failure = Some(error);\n\t\t\t\t\tbreak;\n\t\t\t\t}\n\t\t\t}\n\t\t}\n\t\t// Join every accepted worker even after a spawn failure or worker panic.\n\t\t// Handles retain input order; a reply cannot duplicate or replace a slot.\n\t\tlet outcomes: Vec<_> = workers\n\t\t\t.into_iter()\n\t\t\t.map(|worker| worker.join().unwrap_or(Outcome::Panicked))\n\t\t\t.collect();\n\t\tif let Some(error) = spawn_failure {\n\t\t\tlet failure = SharedFailure(Arc::new(error.into()));\n\t\t\treturn (0..files.len())\n\t\t\t\t.map(|_| Err(anyhow::Error::new(failure.clone())))\n\t\t\t\t.collect();\n\t\t}\n\t\tif outcomes.len() != files.len()\n\t\t\t|| outcomes\n\t\t\t\t.iter()\n\t\t\t\t.any(|outcome| matches!(outcome, Outcome::Panicked))\n\t\t{\n\t\t\treturn (0..files.len())\n\t\t\t\t.map(|_| {\n\t\t\t\t\tErr(anyhow!(\n\t\t\t\t\t\t\"audit file barrier worker unavailable; never replay\"\n\t\t\t\t\t))\n\t\t\t\t})\n\t\t\t\t.collect();\n\t\t}\n\t\toutcomes\n\t\t\t.into_iter()\n\t\t\t.map(|outcome| match outcome {\n\t\t\t\tOutcome::Synced => Ok(()),\n\t\t\t\tOutcome::Failed(error) => Err(error),\n\t\t\t\tOutcome::Panicked => Err(anyhow!(\n\t\t\t\t\t\"audit file barrier worker unavailable; never replay\"\n\t\t\t\t)),\n\t\t\t})\n\t\t\t.collect()\n\t})\n}\n\nfn inline(files: &[Arc<File>], operation: Operation) -> Vec<Result<()>> {\n\t// Preserve the existing caller path, including normal caller unwinding.\n\t// There are no submitted worker jobs to outlive that unwind.\n\tfiles\n\t\t.iter()\n\t\t.enumerate()\n\t\t.map(|(slot, file)| {\n\t\t\ttrace::measure(\"file_sync_inline\", files.len(), Some(slot), || {\n\t\t\t\toperation(file)\n\t\t\t})\n\t\t})\n\t\t.collect()\n}\n\npub(super) fn synchronize(files: &[Arc<File>], operation: Operation) -> Vec<Result<()>> {\n\tsynchronize_with_hooks(files, operation, |_| Ok(()), |_| {})\n}\n\n#[cfg(test)]\npub(super) fn synchronize_with_hook(\n\tfiles: &[Arc<File>],\n\toperation: Operation,\n\tsubmitted: impl FnMut(usize),\n) -> Vec<Result<()>> {\n\tsynchronize_with_hooks(files, operation, |_| Ok(()), submitted)\n}\n\npub(super) fn is_ready() -> bool {\n\t// No process-wide pool needs initialization. Per-call OS spawn failures\n\t// are reported only after that call's original accepted workers are joined.\n\ttrue\n}\n\n#[cfg(test)]\n#[path = \"request_audit_sync_tests.rs\"]\nmod tests;\n",
+      "offset": 4922,
+      "original_prefix_byte_identical": true,
+      "whole_inverse_exact": true
+    }
+  },
+  "complete_original_input_bookends": true,
+  "complete_original_items": {
+    "DurableState": {
+      "offset": 3303,
+      "pin": {
+        "bytes": 150,
+        "git_blob_oid": "47502eb42e71c3a7459b951b321de18eaef3db98",
+        "sha256": "072a68925eb302a6739aa203bc62119ff4b8511d3c5199f7486f66a1f02ec119"
+      },
+      "source": "src/mcp/runtime/request_audit.rs",
+      "source_utf8": "#[derive(Clone, Copy, Deserialize, Serialize, PartialEq, Eq)]\n#[serde(rename_all = \"snake_case\")]\nenum DurableState {\n\tUnknown,\n\tCompleted,\n\tFailed,\n}"
+    },
+    "MAX_RECORD_BYTES": {
+      "offset": 942,
+      "pin": {
+        "bytes": 37,
+        "git_blob_oid": "779dbc3783589d10c4b3953af05968e24fd272cf",
+        "sha256": "a24f310a457eef318eff38d286a25985a116cd0a8c05596e0471672cb3cc29ae"
+      },
+      "source": "src/mcp/runtime/request_audit.rs",
+      "source_utf8": "const MAX_RECORD_BYTES: usize = 2048;"
+    },
+    "cleanup_staging": {
+      "offset": 33804,
+      "pin": {
+        "bytes": 1391,
+        "git_blob_oid": "cc94c3da23f1c2dd384da5c3706a5f7fef8848e7",
+        "sha256": "4b5df1d276144a886aedb225511367d56791d5842c280681aa68d69368b5b5df"
+      },
+      "source": "src/mcp/runtime/request_audit.rs",
+      "source_utf8": "fn cleanup_staging(directory: &File, filename: &str) -> Result<()> {\n\tuse std::os::fd::AsRawFd;\n\tuse std::os::unix::fs::MetadataExt;\n\tlet value = filename\n\t\t.strip_prefix('.')\n\t\t.and_then(|value| value.strip_suffix(\".tmp\"))\n\t\t.ok_or_else(|| anyhow!(\"unexpected private audit staging entry\"))?;\n\tlet (id, nonce) = value\n\t\t.split_once('-')\n\t\t.ok_or_else(|| anyhow!(\"unexpected private audit staging identity\"))?;\n\tif !valid_id(id) || !valid_id(nonce) {\n\t\tbail!(\"unexpected private audit staging identity\");\n\t}\n\tlet file = open_at(directory, filename, libc::O_RDONLY | libc::O_NONBLOCK, 0)?;\n\tlet metadata = file.metadata()?;\n\tif !metadata.is_file()\n\t\t|| metadata.uid() != unsafe { libc::geteuid() }\n\t\t|| metadata.mode() & 0o7777 != 0o600\n\t\t|| !(1..=2).contains(&metadata.nlink())\n\t\t|| metadata.len() > MAX_RECORD_BYTES as u64\n\t{\n\t\tbail!(\"audit staging inode refused\");\n\t}\n\tif metadata.nlink() == 2 {\n\t\tlet published = open_at(\n\t\t\tdirectory,\n\t\t\t&format!(\"{id}.json\"),\n\t\t\tlibc::O_RDONLY | libc::O_NONBLOCK,\n\t\t\t0,\n\t\t)?;\n\t\tlet target = published.metadata()?;\n\t\tif target.dev() != metadata.dev() || target.ino() != metadata.ino() {\n\t\t\tbail!(\"audit staging hard-link binding refused\");\n\t\t}\n\t}\n\tlet component = name(filename)?;\n\tif unsafe { libc::unlinkat(directory.as_raw_fd(), component.as_ptr(), 0) } < 0 {\n\t\treturn Err(std::io::Error::last_os_error().into());\n\t}\n\tdirectory.sync_all()?;\n\tOk(())\n}"
+    },
+    "directory_scan_result": {
+      "offset": 29415,
+      "pin": {
+        "bytes": 205,
+        "git_blob_oid": "dc8710c80e90be64fe10923f7a515e719a4d281c",
+        "sha256": "1234149ff4adc7377cd7c9664cb0325182e8d5027c1d9d4ecec0be20641621ce"
+      },
+      "source": "src/mcp/runtime/request_audit.rs",
+      "source_utf8": "fn directory_scan_result(has_entry: bool, error: i32) -> Result<bool> {\n\tif has_entry {\n\t\treturn Ok(true);\n\t}\n\tif error != 0 {\n\t\treturn Err(std::io::Error::from_raw_os_error(error).into());\n\t}\n\tOk(false)\n}"
+    },
+    "name": {
+      "offset": 19172,
+      "pin": {
+        "bytes": 143,
+        "git_blob_oid": "79df1ddfe4d4dd9eb6853bb0e6315e4a9f007a3f",
+        "sha256": "25ea0fed1c60ba0702e563afac3e461416c74234bf8bf311454d469c686269d2"
+      },
+      "source": "src/mcp/runtime/request_audit.rs",
+      "source_utf8": "fn name(value: &str) -> Result<std::ffi::CString> {\n\tstd::ffi::CString::new(value).map_err(|_| anyhow!(\"invalid private metadata component\"))\n}"
+    },
+    "open_at": {
+      "offset": 19330,
+      "pin": {
+        "bytes": 178,
+        "git_blob_oid": "5a974eba5ec9434ba4b3d17293b8c8f9c3adb944",
+        "sha256": "9ec5f7417ca5d9bee82a72e4bd153e415e8893166a1b4aeae27bff66edc28e0d"
+      },
+      "source": "src/mcp/runtime/request_audit.rs",
+      "source_utf8": "fn open_at(directory: &File, component: &str, flags: i32, mode: u32) -> Result<File> {\n\tlet component = name(component)?;\n\topen_at_component(directory, &component, flags, mode)\n}"
+    },
+    "open_at_component": {
+      "offset": 19523,
+      "pin": {
+        "bytes": 436,
+        "git_blob_oid": "ba00e0d86579feeae0924035e0e2b504e230613b",
+        "sha256": "e28de6bf997ce1246671ab8260b0e2e955f89a146254d7e1684681fa2e0bd7a5"
+      },
+      "source": "src/mcp/runtime/request_audit.rs",
+      "source_utf8": "fn open_at_component(\n\tdirectory: &File,\n\tcomponent: &std::ffi::CStr,\n\tflags: i32,\n\tmode: u32,\n) -> Result<File> {\n\tuse std::os::fd::{AsRawFd, FromRawFd};\n\tlet descriptor = unsafe {\n\t\tlibc::openat(\n\t\t\tdirectory.as_raw_fd(),\n\t\t\tcomponent.as_ptr(),\n\t\t\tflags | libc::O_NOFOLLOW | libc::O_CLOEXEC,\n\t\t\tmode,\n\t\t)\n\t};\n\tif descriptor < 0 {\n\t\treturn Err(std::io::Error::last_os_error().into());\n\t}\n\tOk(unsafe { File::from_raw_fd(descriptor) })\n}"
+    },
+    "private_directory": {
+      "offset": 19974,
+      "pin": {
+        "bytes": 107,
+        "git_blob_oid": "7d09a62b28f0b59235d4387eda376ceb2d2433cd",
+        "sha256": "bd33f4f1686182f7d7f37f24651b705e876c5e7e1487489510d0a925a905afe3"
+      },
+      "source": "src/mcp/runtime/request_audit.rs",
+      "source_utf8": "fn private_directory(directory: &File) -> Result<()> {\n\tprivate_directory_metadata(directory).map(|_| ())\n}"
+    },
+    "private_directory_metadata": {
+      "offset": 20096,
+      "pin": {
+        "bytes": 340,
+        "git_blob_oid": "540a8fa7c653a8ed9571a98467bf657303131f9c",
+        "sha256": "86e199762833cd492cd8cc2eff0ca34d57db341f1abbcf63145dbb0a92a25332"
+      },
+      "source": "src/mcp/runtime/request_audit.rs",
+      "source_utf8": "fn private_directory_metadata(directory: &File) -> Result<std::fs::Metadata> {\n\tuse std::os::unix::fs::MetadataExt;\n\tlet metadata = directory.metadata()?;\n\tif !metadata.is_dir()\n\t\t|| metadata.uid() != unsafe { libc::geteuid() }\n\t\t|| metadata.mode() & 0o7777 != 0o700\n\t{\n\t\tbail!(\"private request audit directory refused\");\n\t}\n\tOk(metadata)\n}"
+    },
+    "read_record": {
+      "offset": 27829,
+      "pin": {
+        "bytes": 1571,
+        "git_blob_oid": "28b7eff486c8221778cfbf887cd8065bbd26cbd7",
+        "sha256": "6ce231957370ee258f53d77a901541ded2d0b4e203aba48010516e8ea75fd72d"
+      },
+      "source": "src/mcp/runtime/request_audit.rs",
+      "source_utf8": "fn read_record(directory: &File, filename: &str) -> Result<Record> {\n\tlet id = filename\n\t\t.strip_suffix(\".json\")\n\t\t.filter(|id| valid_id(id))\n\t\t.ok_or_else(|| anyhow!(\"invalid request metadata filename\"))?;\n\tlet staging = format!(\".{id}-{id}.tmp\");\n\tmatch open_at(directory, &staging, libc::O_RDONLY | libc::O_NONBLOCK, 0) {\n\t\tOk(_) => cleanup_staging(directory, &staging)?,\n\t\tErr(error)\n\t\t\tif error\n\t\t\t\t.downcast_ref::<std::io::Error>()\n\t\t\t\t.is_some_and(|e| e.kind() == std::io::ErrorKind::NotFound) => {}\n\t\tErr(error) => return Err(error),\n\t}\n\tlet mut file = open_at(directory, filename, libc::O_RDONLY | libc::O_NONBLOCK, 0)?;\n\t{\n\t\tuse std::os::unix::fs::MetadataExt;\n\t\tif file.metadata()?.nlink() == 2 {\n\t\t\t// Old versions used random staging names. Only this exceptional\n\t\t\t// interrupted-publication case scans names, never record history.\n\t\t\tlet prefix = format!(\".{id}-\");\n\t\t\twalk_directory(directory, |entry| {\n\t\t\t\tif entry.starts_with(&prefix) && entry.ends_with(\".tmp\") {\n\t\t\t\t\tcleanup_staging(directory, entry)?;\n\t\t\t\t}\n\t\t\t\tOk(())\n\t\t\t})?;\n\t\t}\n\t}\n\tvalidate_file(&file)?;\n\tlet mut bytes = Vec::new();\n\tRead::by_ref(&mut file)\n\t\t.take((MAX_RECORD_BYTES + 1) as u64)\n\t\t.read_to_end(&mut bytes)?;\n\tif bytes.len() > MAX_RECORD_BYTES {\n\t\tbail!(\"request audit metadata size refused\");\n\t}\n\tlet record: Record = serde_json::from_slice(&bytes)?;\n\tif !valid_id(&record.request_id)\n\t\t|| !valid_id(&record.owner)\n\t\t|| !valid_tool(&record.tool_name)\n\t\t|| filename != format!(\"{}.json\", record.request_id)\n\t{\n\t\tbail!(\"request audit metadata identity refused\");\n\t}\n\tOk(record)\n}"
+    },
+    "record_aliases": {
+      "offset": 4238,
+      "pin": {
+        "bytes": 93,
+        "git_blob_oid": "14689ddd535490f3afb09d141da1d886c01ee5d7",
+        "sha256": "dae6eaab1fb52ffa82f6ff206f171358a3154a07a47e0fbf2e9b07ddbaf8ef71"
+      },
+      "source": "src/mcp/runtime/request_audit.rs",
+      "source_utf8": "type RecordFields<S> = record_schema::Record<S>;\ntype Record = record_schema::Record<String>;"
+    },
+    "record_schema": {
+      "offset": 3455,
+      "pin": {
+        "bytes": 549,
+        "git_blob_oid": "f1b65bd7e360f2d402e9bced68ca21ccabc319ea",
+        "sha256": "a51ce9d0c13ed65ef674b7cde0d83694f3da021ed48b71bc3fc0e624204a72d7"
+      },
+      "source": "src/mcp/runtime/request_audit.rs",
+      "source_utf8": "mod record_schema {\n\tuse super::DurableState;\n\tuse serde::{Deserialize, Serialize};\n\n\t// Serde derives its default Visitor diagnostic from the Rust identifier,\n\t// not serde(rename). Keep the original name for both string specializations.\n\t#[derive(Clone, Deserialize, Serialize, PartialEq, Eq)]\n\t#[serde(deny_unknown_fields)]\n\tpub(super) struct Record<S> {\n\t\tpub(super) request_id: S,\n\t\tpub(super) owner: S,\n\t\tpub(super) tool_name: S,\n\t\tpub(super) state: DurableState,\n\t\tpub(super) accepted_unix_ms: u128,\n\t\tpub(super) elapsed_ms: Option<u64>,\n\t}\n}"
+    },
+    "scan_errno": {
+      "offset": 29635,
+      "pin": {
+        "bytes": 509,
+        "git_blob_oid": "7fc2a90ea0f98dbd08e398322771703a7924319f",
+        "sha256": "4db156b59eb50685791dfe76622f043f0e089ed380d2cd8265c0edbeeb648d3f"
+      },
+      "source": "src/mcp/runtime/request_audit.rs",
+      "source_utf8": "fn scan_errno(reset: bool) -> Result<i32> {\n\t#[cfg(target_os = \"linux\")]\n\t{\n\t\tlet pointer = unsafe { libc::__errno_location() };\n\t\tif reset {\n\t\t\tunsafe { *pointer = 0 };\n\t\t}\n\t\tOk(unsafe { *pointer })\n\t}\n\t#[cfg(target_os = \"macos\")]\n\t{\n\t\tlet pointer = unsafe { libc::__error() };\n\t\tif reset {\n\t\t\tunsafe { *pointer = 0 };\n\t\t}\n\t\tOk(unsafe { *pointer })\n\t}\n\t#[cfg(not(any(target_os = \"linux\", target_os = \"macos\")))]\n\t{\n\t\tlet _ = reset;\n\t\tbail!(\"private audit directory scan is unavailable on this platform\")\n\t}\n}"
+    },
+    "valid_id": {
+      "offset": 9789,
+      "pin": {
+        "bytes": 149,
+        "git_blob_oid": "98324aae9b205ee3bdb75ef226dd5a807277d7ca",
+        "sha256": "1026c04dc1b6572939250c3e393291be41cbbb4c91875b815e780cd996ae0c71"
+      },
+      "source": "src/mcp/runtime/request_audit.rs",
+      "source_utf8": "fn valid_id(value: &str) -> bool {\n\tvalue.len() == 64\n\t\t&& value\n\t\t\t.bytes()\n\t\t\t.all(|byte| byte.is_ascii_digit() || (b'a'..=b'f').contains(&byte))\n}"
+    },
+    "valid_tool": {
+      "offset": 9940,
+      "pin": {
+        "bytes": 161,
+        "git_blob_oid": "af716548272c42ffc5c9df1cce23db992d3206a5",
+        "sha256": "18ba019fc7e0489b5e1f88d92c3fbbd970189da989dd96817033a7c587a87391"
+      },
+      "source": "src/mcp/runtime/request_audit.rs",
+      "source_utf8": "fn valid_tool(value: &str) -> bool {\n\t!value.is_empty()\n\t\t&& value.len() <= 64\n\t\t&& value\n\t\t\t.bytes()\n\t\t\t.all(|byte| byte.is_ascii_lowercase() || byte == b'_')\n}"
+    },
+    "validate_file": {
+      "offset": 23368,
+      "pin": {
+        "bytes": 366,
+        "git_blob_oid": "a5186d4e79975c04e491ce8e288448607435192f",
+        "sha256": "12a7aa6088df035ac5c621a50dbab4a4f49cd0dcf40b5a696503932eb5f82c1f"
+      },
+      "source": "src/mcp/runtime/request_audit.rs",
+      "source_utf8": "fn validate_file(file: &File) -> Result<()> {\n\tuse std::os::unix::fs::MetadataExt;\n\tlet metadata = file.metadata()?;\n\tif !metadata.is_file()\n\t\t|| metadata.uid() != unsafe { libc::geteuid() }\n\t\t|| metadata.mode() & 0o7777 != 0o600\n\t\t|| metadata.nlink() != 1\n\t\t|| metadata.len() > MAX_RECORD_BYTES as u64\n\t{\n\t\tbail!(\"private request audit inode refused\");\n\t}\n\tOk(())\n}"
+    },
+    "walk_directory": {
+      "offset": 30269,
+      "pin": {
+        "bytes": 165,
+        "git_blob_oid": "fac20ab7efa78658c3c26a6719cbe4f7791ec9ea",
+        "sha256": "a3db025a642b197a92f55f7034efa299958e1b52dd6b4f7e153c02e9497fed9b"
+      },
+      "source": "src/mcp/runtime/request_audit.rs",
+      "source_utf8": "fn walk_directory(directory: &File, mut visit: impl FnMut(&str) -> Result<()>) -> Result<()> {\n\twalk_directory_with_inode(directory, |filename, _| visit(filename))\n}"
+    },
+    "walk_directory_with_inode": {
+      "offset": 30523,
+      "pin": {
+        "bytes": 1339,
+        "git_blob_oid": "913687c42fc919ae9e5efe81bfb4e2a45cc0dabf",
+        "sha256": "ecc54940580df77be95c8361a07252345a5d521d1834e1eeeb7fe03bbec6cbf6"
+      },
+      "source": "src/mcp/runtime/request_audit.rs",
+      "source_utf8": "fn walk_directory_with_inode(\n\tdirectory: &File,\n\tmut visit: impl FnMut(&str, u64) -> Result<()>,\n) -> Result<()> {\n\tuse std::os::fd::AsRawFd;\n\t// A fresh directory file description avoids a shared seek cursor between snapshots.\n\tlet scan = open_at(directory, \".\", libc::O_RDONLY | libc::O_DIRECTORY, 0)?;\n\tlet duplicate = unsafe { libc::fcntl(scan.as_raw_fd(), libc::F_DUPFD_CLOEXEC, 0) };\n\tif duplicate < 0 {\n\t\treturn Err(std::io::Error::last_os_error().into());\n\t}\n\tlet pointer = unsafe { libc::fdopendir(duplicate) };\n\tif pointer.is_null() {\n\t\tunsafe { libc::close(duplicate) };\n\t\treturn Err(std::io::Error::last_os_error().into());\n\t}\n\tstruct DirectoryStream(*mut libc::DIR);\n\timpl Drop for DirectoryStream {\n\t\tfn drop(&mut self) {\n\t\t\tunsafe { libc::closedir(self.0) };\n\t\t}\n\t}\n\tlet stream = DirectoryStream(pointer);\n\tloop {\n\t\tscan_errno(true)?;\n\t\tlet item = unsafe { libc::readdir(stream.0) };\n\t\tif !directory_scan_result(!item.is_null(), scan_errno(false)?)? {\n\t\t\tbreak;\n\t\t}\n\t\tlet filename = unsafe { std::ffi::CStr::from_ptr((*item).d_name.as_ptr()) }.to_str()?;\n\t\tif filename == \".\" || filename == \"..\" {\n\t\t\tcontinue;\n\t\t}\n\t\t// This inode is only a scheduling hint. Callers needing metadata still\n\t\t// verify the complete named member through the pinned descriptor.\n\t\tvisit(filename, unsafe { (*item).d_ino } as u64)?;\n\t}\n\tOk(())\n}"
+    }
+  },
+  "complete_original_profiles": [
+    "[profile.release]\nlto = true              # Enable Link Time Optimization\ncodegen-units = 1       # Reduce parallel code generation units for better optimization\npanic = \"abort\"         # Abort on panic for smaller binary size\nstrip = true            # Strip symbols from binary\nopt-level = 3           # Prioritize runtime throughput and bounded cold-validation latency\noverflow-checks = false # Disable overflow checks in release mode\n\n",
+    "[profile.dev]\nopt-level = 1\ndebug = true\ndebug-assertions = true\noverflow-checks = true\nlto = false\ncodegen-units = 256\nincremental = true\nrpath = false\n\n"
+  ],
+  "fixture_driver": {
+    "bytes": 4969,
+    "git_blob_oid": "21714f52491b5bfe5788ba70164440f83eae199e",
+    "sha256": "8fec3fe058b31ecd61acc2fc991ad73508446b98cb444ddfe1a2a692607cbdf4"
+  },
+  "generated_manifest": {
+    "bytes": 1402,
+    "git_blob_oid": "25b2766ab9734f2f12c3910b4742cdbbeebf0ef8",
+    "sha256": "a0cc26fda6f4d497ff5f0f1ba9b162cf3855c7eecc028dab12dd724d00f062d1"
+  },
+  "generated_sources": {
+    "src/main.rs": {
+      "bytes": 69,
+      "git_blob_oid": "006fde9e2e807a501747771f47373a154905f2dc",
+      "sha256": "6d671c4cd4519f0295c84d09e798b0b5abd881268a7e64f37b570e7bc041d216"
+    },
+    "src/mcp.rs": {
+      "bytes": 17,
+      "git_blob_oid": "ea62c4145dd27ce970fc5ec739be64df2927e969",
+      "sha256": "36cc1d0c5b65b92515143f269f1806e5dec150765e27509914c133a9812c86d4"
+    },
+    "src/mcp/runtime.rs": {
+      "bytes": 15,
+      "git_blob_oid": "ff72170198e02bb0ccb5cf0f8fc3b03d7497f79c",
+      "sha256": "d0512c5b21f07eead9ef3612601e3b1ce89bae766efb20a9753f6a2ba276a5e8"
+    },
+    "src/mcp/runtime/audit.rs": {
+      "bytes": 12832,
+      "git_blob_oid": "e717d7534bf7acc33c6ed0ba7b2ab7a5b2db3af5",
+      "sha256": "003a76057574058e71ed8efd5506f11f1e7063c8bff9cdd326e48fa47cfe0a26"
+    },
+    "src/mcp/runtime/request_audit_stage.rs": {
+      "bytes": 7919,
+      "git_blob_oid": "7c9b91e0c1e2cb14205e82caf8c359b83300dfcd",
+      "sha256": "1ec4311af2d042904e22b3ca4caea784265dbd46c184c2c71e6c40cd7573f205"
+    },
+    "src/mcp/runtime/request_audit_stage_tests.rs": {
+      "bytes": 9958,
+      "git_blob_oid": "aa395abc9d505e7a3881f7c27ec0670ae07fcf53",
+      "sha256": "fa9dbc1b3ee8744da60e5e17a43146b6d8d3b350c282deecc7b2b620156cc769"
+    },
+    "src/mcp/runtime/request_audit_sync.rs": {
+      "bytes": 8172,
+      "git_blob_oid": "8e44b43ae75a034c2f3e3803a7c3d033d2042e15",
+      "sha256": "463f0e75e13ddf680bf48f0c1bec48fc9f3e96cc2f3ed78850cac8e73bda9e6d"
+    },
+    "src/mcp/runtime/request_audit_sync_tests.rs": {
+      "bytes": 7675,
+      "git_blob_oid": "34114d1a19ffce24bfc173b14eeca2130da27aa6",
+      "sha256": "c7ea5d37a8a52ae8d860343447c32a9f55daaad9dd7745b63ad92a9ac1ed8e19"
+    },
+    "src/mcp/runtime/request_audit_trace.rs": {
+      "bytes": 11889,
+      "git_blob_oid": "4fd2e3983409edce2e7b7fd73016bf57b09d57e2",
+      "sha256": "e0e71b41d1189e6e62db582b0cf28eea5cff99db10cb7ce201ff003f486b8785"
+    }
+  },
+  "native_HIA_executed": false,
+  "original_RequestTicket_or_public_qualification": false,
+  "original_compile_timeout_seconds": 1200,
+  "original_dependency_features": {
+    "anyhow": {
+      "features": [
+        "default",
+        "std"
+      ],
+      "manifest_path": "/home/qq/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/anyhow-1.0.104/Cargo.toml",
+      "source": "registry+https://github.com/rust-lang/crates.io-index",
+      "version": "1.0.104"
+    },
+    "libc": {
+      "features": [
+        "default",
+        "extra_traits",
+        "std"
+      ],
+      "manifest_path": "/home/qq/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/libc-0.2.189/Cargo.toml",
+      "source": "registry+https://github.com/rust-lang/crates.io-index",
+      "version": "0.2.189"
+    },
+    "serde": {
+      "features": [
+        "alloc",
+        "default",
+        "derive",
+        "rc",
+        "serde_derive",
+        "std"
+      ],
+      "manifest_path": "/home/qq/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/serde-1.0.229/Cargo.toml",
+      "source": "registry+https://github.com/rust-lang/crates.io-index",
+      "version": "1.0.229"
+    },
+    "serde_core": {
+      "features": [
+        "alloc",
+        "default",
+        "rc",
+        "result",
+        "std"
+      ],
+      "manifest_path": "/home/qq/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/serde_core-1.0.229/Cargo.toml",
+      "source": "registry+https://github.com/rust-lang/crates.io-index",
+      "version": "1.0.229"
+    },
+    "serde_derive": {
+      "features": [
+        "default"
+      ],
+      "manifest_path": "/home/qq/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/serde_derive-1.0.229/Cargo.toml",
+      "source": "registry+https://github.com/rust-lang/crates.io-index",
+      "version": "1.0.229"
+    },
+    "serde_json": {
+      "features": [
+        "alloc",
+        "default",
+        "float_roundtrip",
+        "raw_value",
+        "std"
+      ],
+      "manifest_path": "/home/qq/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/serde_json-1.0.151/Cargo.toml",
+      "source": "registry+https://github.com/rust-lang/crates.io-index",
+      "version": "1.0.151"
+    },
+    "tracing": {
+      "features": [
+        "attributes",
+        "default",
+        "std",
+        "tracing-attributes"
+      ],
+      "manifest_path": "/home/qq/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/tracing-0.1.44/Cargo.toml",
+      "source": "registry+https://github.com/rust-lang/crates.io-index",
+      "version": "0.1.44"
+    }
+  },
+  "original_file_operations_executed": false,
+  "original_metadata_command_unchanged": true,
+  "original_metadata_timeout_seconds": 600,
+  "original_stage_executed": false,
+  "original_stage_sync_full_bodies_preserved": true,
+  "profile_source": {
+    "bytes": 4325,
+    "git_blob_oid": "6562f176bcaa9dd3f922cf3e7235141d68463fd5",
+    "sha256": "9d95c6f534a0a5cd1b21dde659ebe2ed02c0ba7d52d5bc792118ec32d615ff14"
+  },
+  "reduced_lock": {
+    "bytes": 4550,
+    "git_blob_oid": "c1fcfd6cd5858abe7495d3d26d91e8ce6efec906",
+    "sha256": "b8576d9fefa3f90745f4c5a17be39b61a4df4a63e012c783bfd9406d1a6673fa"
+  },
+  "schema": "hia.request-audit-group-stage.original-build.v1",
+  "source_inputs": {
+    "/home/qq/HeptaRuntimeTasks/hia-native-continuation-4e3a-v262/parallel-closeout-v265-r1/agents/a64/group-stage-original-source-v267-r1/build_original_stage.py": {
+      "identity": [
+        66306,
+        83791632,
+        33188,
+        1,
+        1000,
+        1000,
+        12387,
+        1796613769906327134,
+        1796613769906327134
+      ],
+      "pin": {
+        "bytes": 12387,
+        "git_blob_oid": "e4e2d5d4bb0b8fc29f6a9c12323bbe0d9ab1a51c",
+        "sha256": "c9e239ddba87b1d4c4dd88a97b23cdc64a42fdaa961e09cbfbd7d1f81dc9bc0c"
+      }
+    },
+    "/home/qq/HeptaRuntimeTasks/hia-native-continuation-4e3a-v262/parallel-closeout-v265-r1/agents/a64/group-stage-original-source-v267-r1/original_stage_adapter.rs.in": {
+      "identity": [
+        66306,
+        83791630,
+        33188,
+        1,
+        1000,
+        1000,
+        718,
+        1796613769906275536,
+        1796613769906275536
+      ],
+      "pin": {
+        "bytes": 718,
+        "git_blob_oid": "b45cf573ca1ec09e90acc2617e38d3b4eee13163",
+        "sha256": "c1a97f128c3891e31e7bcda27fbbe5c050abb0fd9648511b58084911c450d32c"
+      }
+    },
+    "/home/qq/HeptaRuntimeTasks/hia-native-continuation-4e3a-v262/parallel-closeout-v265-r1/agents/a64/group-stage-original-source-v267-r1/original_stage_driver.rs.in": {
+      "identity": [
+        66306,
+        83791629,
+        33188,
+        1,
+        1000,
+        1000,
+        4969,
+        1796613769906254146,
+        1796613769906254146
+      ],
+      "pin": {
+        "bytes": 4969,
+        "git_blob_oid": "21714f52491b5bfe5788ba70164440f83eae199e",
+        "sha256": "8fec3fe058b31ecd61acc2fc991ad73508446b98cb444ddfe1a2a692607cbdf4"
+      }
+    },
+    "/home/qq/HeptaRuntimeTasks/hia-native-continuation-4e3a-v262/parallel-closeout-v265-r1/agents/a64/group-stage-original-source-v267-r1/original_sync_adapter.rs.in": {
+      "identity": [
+        66306,
+        83791631,
+        33188,
+        1,
+        1000,
+        1000,
+        3250,
+        1796613769906297745,
+        1796613769906297745
+      ],
+      "pin": {
+        "bytes": 3250,
+        "git_blob_oid": "b80fd59786fbf2d7089671160b2d4a58feacbdc4",
+        "sha256": "61a5cc76830f432ee5b79fb0b09ec7dfd7dfd0285252c087121adb159e73bea2"
+      }
+    },
+    "/home/qq/HeptaRuntimeTasks/hia-native-continuation-4e3a-v262/source-snapshots/runtime5c-baseline-v262-r1/Cargo.lock": {
+      "identity": [
+        66306,
+        82745838,
+        33188,
+        1,
+        1000,
+        1000,
+        90202,
+        1796562764362924290,
+        1796562764362924290
+      ],
+      "pin": {
+        "bytes": 90202,
+        "git_blob_oid": "b66ea794c5880070025755926241382fe2486989",
+        "sha256": "b868d2529f17dfb78ba390e078eb281a98d9850e4eaa12245739fec43ec97823"
+      }
+    },
+    "/home/qq/HeptaRuntimeTasks/hia-native-continuation-4e3a-v262/source-snapshots/runtime5c-baseline-v262-r1/Cargo.toml": {
+      "identity": [
+        66306,
+        82745839,
+        33188,
+        1,
+        1000,
+        1000,
+        4325,
+        1796562764362924290,
+        1796562764362924290
+      ],
+      "pin": {
+        "bytes": 4325,
+        "git_blob_oid": "6562f176bcaa9dd3f922cf3e7235141d68463fd5",
+        "sha256": "9d95c6f534a0a5cd1b21dde659ebe2ed02c0ba7d52d5bc792118ec32d615ff14"
+      }
+    },
+    "/home/qq/HeptaRuntimeTasks/hia-native-continuation-4e3a-v262/source-snapshots/runtime5c-baseline-v262-r1/src/mcp/runtime/request_audit.rs": {
+      "identity": [
+        66306,
+        83768739,
+        33188,
+        1,
+        1000,
+        1000,
+        68414,
+        1796562765371887076,
+        1796562765371887076
+      ],
+      "pin": {
+        "bytes": 68414,
+        "git_blob_oid": "984668cfdfcee0a7eb00de14e02086f5ad90bcc0",
+        "sha256": "b5189f2923153ffa83d0b45a7cdf89873b0f17ebbe6ec1b174c05bab291d73da"
+      }
+    },
+    "/home/qq/HeptaRuntimeTasks/hia-native-continuation-4e3a-v262/source-snapshots/runtime5c-baseline-v262-r1/src/mcp/runtime/request_audit_stage.rs": {
+      "identity": [
+        66306,
+        83768744,
+        33188,
+        1,
+        1000,
+        1000,
+        7201,
+        1796562765371887076,
+        1796562765371887076
+      ],
+      "pin": {
+        "bytes": 7201,
+        "git_blob_oid": "23e6c18df7bafce408e627cc79f2d6539b28274e",
+        "sha256": "7884bfdd57a09a85cfcdd3111db9329d203ff82e048f64b8b2accbec210df5f5"
+      }
+    },
+    "/home/qq/HeptaRuntimeTasks/hia-native-continuation-4e3a-v262/source-snapshots/runtime5c-baseline-v262-r1/src/mcp/runtime/request_audit_stage_tests.rs": {
+      "identity": [
+        66306,
+        83768745,
+        33188,
+        1,
+        1000,
+        1000,
+        9958,
+        1796562765371887076,
+        1796562765371887076
+      ],
+      "pin": {
+        "bytes": 9958,
+        "git_blob_oid": "aa395abc9d505e7a3881f7c27ec0670ae07fcf53",
+        "sha256": "fa9dbc1b3ee8744da60e5e17a43146b6d8d3b350c282deecc7b2b620156cc769"
+      }
+    },
+    "/home/qq/HeptaRuntimeTasks/hia-native-continuation-4e3a-v262/source-snapshots/runtime5c-baseline-v262-r1/src/mcp/runtime/request_audit_sync.rs": {
+      "identity": [
+        66306,
+        83768746,
+        33188,
+        1,
+        1000,
+        1000,
+        4922,
+        1796562765371887076,
+        1796562765371887076
+      ],
+      "pin": {
+        "bytes": 4922,
+        "git_blob_oid": "d5b07f32f840c0bece73bddb751bcee0359dc20c",
+        "sha256": "0067bc8966e8d870dd083d2d7ddd150e262b9973bcd6d7b174a9d667ca01720b"
+      }
+    },
+    "/home/qq/HeptaRuntimeTasks/hia-native-continuation-4e3a-v262/source-snapshots/runtime5c-baseline-v262-r1/src/mcp/runtime/request_audit_sync_tests.rs": {
+      "identity": [
+        66306,
+        83768747,
+        33188,
+        1,
+        1000,
+        1000,
+        7675,
+        1796562765371887076,
+        1796562765371887076
+      ],
+      "pin": {
+        "bytes": 7675,
+        "git_blob_oid": "34114d1a19ffce24bfc173b14eeca2130da27aa6",
+        "sha256": "c7ea5d37a8a52ae8d860343447c32a9f55daaad9dd7745b63ad92a9ac1ed8e19"
+      }
+    },
+    "/home/qq/HeptaRuntimeTasks/hia-native-continuation-4e3a-v262/source-snapshots/runtime5c-baseline-v262-r1/src/mcp/runtime/request_audit_trace.rs": {
+      "identity": [
+        66306,
+        83768749,
+        33188,
+        1,
+        1000,
+        1000,
+        11889,
+        1796562765371887076,
+        1796562765371887076
+      ],
+      "pin": {
+        "bytes": 11889,
+        "git_blob_oid": "4fd2e3983409edce2e7b7fd73016bf57b09d57e2",
+        "sha256": "e0e71b41d1189e6e62db582b0cf28eea5cff99db10cb7ce201ff003f486b8785"
+      }
+    }
+  },
+  "stage_adapter": {
+    "bytes": 718,
+    "git_blob_oid": "b45cf573ca1ec09e90acc2617e38d3b4eee13163",
+    "sha256": "c1a97f128c3891e31e7bcda27fbbe5c050abb0fd9648511b58084911c450d32c"
+  },
+  "status": "BUILT",
+  "sync_adapter": {
+    "bytes": 3250,
+    "git_blob_oid": "b80fd59786fbf2d7089671160b2d4a58feacbdc4",
+    "sha256": "61a5cc76830f432ee5b79fb0b09ec7dfd7dfd0285252c087121adb159e73bea2"
+  },
+  "whole_original_trace": {
+    "bytes": 11889,
+    "git_blob_oid": "4fd2e3983409edce2e7b7fd73016bf57b09d57e2",
+    "sha256": "e0e71b41d1189e6e62db582b0cf28eea5cff99db10cb7ce201ff003f486b8785"
+  }
+}
