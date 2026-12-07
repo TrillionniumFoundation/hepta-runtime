@@ -4341,10 +4341,16 @@ job = private_job_directory(q["job_dir"])
 def read_json(name):
     return private_read_json(name)
 
-def process_identity(pid):
+def process_identity(pid, *, require_live=False):
     if sys.platform == "linux":
         try:
-            ticks = int(pathlib.Path(f"/proc/{pid}/stat").read_text().rsplit(") ", 1)[1].split()[19])
+            fields = pathlib.Path(f"/proc/{pid}/stat").read_text().rsplit(") ", 1)[1].split()
+            # A pidfd can be exit-readable while an adopting owner has not
+            # reaped this zombie yet. Preserve identity-only callers; the
+            # detached status branch requires a live original supervisor.
+            if require_live and fields[0] in ("Z", "X", "x"):
+                return None
+            ticks = int(fields[19])
             boot = pathlib.Path("/proc/sys/kernel/random/boot_id").read_text().strip()
             return {"kind": "proc_start_ticks", "value": boot + ":" + str(ticks)} if boot else None
         except Exception:
@@ -4659,7 +4665,7 @@ def one_status():
                 "status_authoritative":False,"automatic_retry":False}
     pid = started["supervisor_pid"]
     expected = started["supervisor_identity"]
-    actual = process_identity(pid)
+    actual = process_identity(pid, require_live=True)
     running = bool(pid and actual is not None and (expected is not None and expected == actual))
     if not running and requires_witness:
         return publication_pending("supervisor disappeared without a confirmed terminal receipt")
