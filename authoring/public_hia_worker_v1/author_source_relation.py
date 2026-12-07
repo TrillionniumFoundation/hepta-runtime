@@ -20,7 +20,8 @@ MAP = '.github/scripts/hia_runtime_public_source_relation.json'
 HELPER = 'scripts/hia_native_public_source.py'
 BUILDER = 'scripts/public_nine_build.py'
 BINDING = 'native/runtime_mcp_sources.json'
-REPLACEMENTS = ('scripts/hia_native_runtime_mcp_build.py',)
+REPLACEMENTS = ('scripts/hia_native_runtime_mcp_build.py', 'src/mcp/hia_tool_catalog.json')
+CATALOG_PRIOR = 'authoring/public_hia_service_upstream/docs/HIA_AGENT_NATIVE_TOOL_CATALOG.json'
 CURRENT_SERVICE_COMPILER = ('native/public_hia_service_compiler.json',
                             'scripts/public_hia_service_compiler.py')
 PRIOR_ROOT = 'authoring/public_hia_worker_v1/public_base/'
@@ -94,7 +95,7 @@ def main():
                 or original['sources'].get(name) != entry['prior']
                 or identity((root / name).read_bytes()) != entry['current']):
             raise ValueError('complete reviewed entrypoint source relation differs')
-        fixture = PRIOR_ROOT + name
+        fixture = CATALOG_PRIOR if name == 'src/mcp/hia_tool_catalog.json' else PRIOR_ROOT + name
         if fixture not in additions or identity((root / fixture).read_bytes()) != entry['prior']:
             raise ValueError('complete retained entrypoint fixture is missing')
         replacements[name] = {key: entry[key] for key in ('prior', 'current', 'changes')}

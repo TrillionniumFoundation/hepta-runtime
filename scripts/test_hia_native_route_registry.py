@@ -190,6 +190,50 @@ class CurrentSourceRegistrationTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "stale catalog validator"):
             registry.verify_current_validator(self.root)
 
+    def test_original_source_author_replays_the_complete_current_binding(self):
+        import subprocess
+        original_mapping = json.loads((ROOT / public_source.MAP).read_bytes())
+        original_binding = (ROOT / registry.BINDING).read_bytes()
+        binding = json.loads(original_binding)
+        overlay = self.root / "complete-overlay"
+        overlay.mkdir()
+        names = set(binding["sources"]) | {public_source.INODE_PROFILE}
+        for name in sorted(names):
+            destination = overlay / name
+            destination.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(ROOT / name, destination)
+        (overlay / public_source.MAP).unlink()
+        prior = ROOT / (public_source.PRIOR_ROOT + registry.BINDING)
+        shutil.copy2(prior, overlay / registry.BINDING)
+        builder_path = self.root / "reviewed-builder.json"
+        builder_path.write_bytes(registry.encoded({
+            "schema": "hepta.runtime.public-hia-service.default-builder-author.v1",
+            "whole_original_builder_inverse_exact": True, "prior_sources": 1554,
+            "prior_builder": original_mapping["prior_builder"],
+            "current_builder": original_mapping["current_builder"],
+            "builder_changes": original_mapping["builder_changes"],
+        }))
+        additions_path = self.root / "reviewed-additions.json"
+        additions_path.write_bytes(registry.encoded({"files": original_mapping["additions"]}))
+        author = "authoring/public_hia_worker_v1/author_source_relation.py"
+        command = [sys.executable, "-I", "-B", str(overlay / author),
+                   "--source", str(overlay), "--builder-composition", str(builder_path),
+                   "--additions", str(additions_path)]
+        for index, (name, replacement) in enumerate(sorted(original_mapping["replacement_files"].items())):
+            path = self.root / ("reviewed-replacement-" + str(index) + ".json")
+            path.write_bytes(registry.encoded({
+                "schema": "hepta.runtime.public-hia-service.entrypoint-author.v1",
+                "whole_original_entrypoint_inverse_exact": True, "path": name,
+                **{key: replacement[key] for key in ("prior", "current", "changes")},
+            }))
+            command.extend(["--replacement-composition", str(path)])
+        result = subprocess.run(command, capture_output=True, text=True, timeout=90, check=False)
+        self.assertEqual(result.returncode, 0, result.stderr + result.stdout)
+        self.assertEqual((overlay / public_source.MAP).read_bytes(), (ROOT / public_source.MAP).read_bytes())
+        self.assertEqual((overlay / public_source.SELF).read_bytes(), (ROOT / public_source.SELF).read_bytes())
+        self.assertEqual((overlay / registry.BINDING).read_bytes(), original_binding)
+        self.assertEqual((ROOT / registry.BINDING).read_bytes(), original_binding)
+
     def test_both_ci_lanes_run_checks_and_source_bytes_ignore_stale_pyc(self):
         workflow = (self.root / ".github/workflows/ci.yml").read_text()
         self.assertEqual(workflow.count("- name: Current HIA source registration consistency"), 2)
