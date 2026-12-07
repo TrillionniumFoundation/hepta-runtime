@@ -1,0 +1,237 @@
+{
+  "schema": "hia.root-actual-operator-receipts.v267-r5",
+  "recorded_utc": "2026-12-07 05:32:43 UTC",
+  "missing": [],
+  "records": [
+    {
+      "key": "root_main_spawn_origin_stage_v267r1_args",
+      "value": {
+        "host": "ai395",
+        "executable": "/usr/bin/python3",
+        "args": [
+          "-I",
+          "-B",
+          "-S",
+          "-c",
+          "from pathlib import Path,PurePosixPath\nimport ast,base64,hashlib,json,runpy,sys,zlib\npacket=Path('/home/qq/HeptaRuntimeTasks/hia-native-continuation-4e3a-v262/parallel-closeout-v265-r1/evidence/root-main-spawn-origin-source-v267-r1.json')\ndestination=Path('/home/qq/HeptaRuntimeTasks/hia-native-continuation-4e3a-v262/parallel-closeout-v265-r1/sources/main-spawn-origin-v267-r1')\ndef pin(b):return dict(bytes=len(b),sha256=hashlib.sha256(b).hexdigest(),git_blob_oid=hashlib.sha1(b'blob '+str(len(b)).encode()+b'\\0'+b).hexdigest())\nraw=packet.read_bytes();assert pin(raw)=={'bytes':879864,'sha256':'6900244debfeed56fe460738df88e3cb2b27e1d697875c8ce899be867dc90d70','git_blob_oid':'bb1861353b769e88468ed4c9996654f63123d20b'}\nj=json.loads(raw);assert j['file_count']==len(j['files'])==85\nseen=set();bodies={}\nfor f in j['files']:\n p=PurePosixPath(f['path']);assert not p.is_absolute() and '..' not in p.parts and p.as_posix() not in seen\n seen.add(p.as_posix());z=base64.b64decode(f['zlib_base64'],validate=True);assert pin(z)==f['zlib_pin']\n d=zlib.decompressobj();b=d.decompress(z)+d.flush();assert d.eof and not d.unused_data and not d.unconsumed_tail and pin(b)==f['pin']\n if p.suffix=='.py':ast.parse(b)\n bodies[p.as_posix()]=b\nassert sum(map(len,bodies.values()))==j['raw_bytes']==2950015\ndestination.mkdir(parents=True,exist_ok=False)\nfor name,b in bodies.items():\n p=destination/name;p.parent.mkdir(parents=True,exist_ok=True)\n with p.open('xb') as f:f.write(b)\n assert p.read_bytes()==b\nassert packet.read_bytes()==raw\nprint(json.dumps({'status':'COMPLETE_SOURCE_STAGED','source':pin(raw),'files':85,'raw_bytes':2950015,'native_executions':0},sort_keys=True),flush=True)\nsys.argv=[str(destination/'runtime/authoring/public_process_v1/author_main_runtime_spawn_origin.py'),'--runtime',str(destination/'runtime'),'--hepta',str(destination/'hepta'),'--output',str(destination/'generated-v4')]\nrunpy.run_path(sys.argv[0],run_name='__main__')\n"
+        ],
+        "cwd": "/home/qq/HeptaRuntimeTasks/hia-native-continuation-4e3a-v262",
+        "env": {
+          "PATH": "/usr/bin:/bin",
+          "LC_ALL": "C.UTF-8",
+          "PYTHONDONTWRITEBYTECODE": "1"
+        },
+        "idempotency_key": "root-main-spawn-origin-source-author-v267-r1"
+      }
+    },
+    {
+      "key": "root_main_spawn_origin_stage_v267r1_pty0",
+      "value": {
+        "content": [
+          {
+            "type": "text",
+            "text": "{\"audit_recorded\":true,\"automatic_retry\":false,\"host\":\"ai395\",\"persistent_across_runtime_restart\":true,\"reused\":false,\"session_id\":\"dpty-033e069cafe6d91d7f3c736b00466082b40ff2890cdda96479e5a54a00f8277b\",\"status\":{\"boot\":\"b1620269-aaef-43e7-bf47-bc6eb1c1a447\",\"bytes_seen\":0,\"bytes_stored\":0,\"capture_error\":null,\"created_unix_ms\":1796620604034,\"output_complete\":false,\"owner_pid\":2488798,\"pid\":2488799,\"state\":\"running\"}}"
+          }
+        ],
+        "structuredContent": null,
+        "isError": false
+      }
+    },
+    {
+      "key": "root_main_spawn_origin_stage_v267r1_poll0",
+      "value": {
+        "content": [
+          {
+            "type": "text",
+            "text": "{\"archive_path\":\"/home/qq/.local/state/hepta-runtime-mac-worker/terminals/dpty-033e069cafe6d91d7f3c736b00466082b40ff2890cdda96479e5a54a00f8277b/output.log\",\"available_end\":919,\"bytes_hex\":\"7b2266696c6573223a2038352c20226e61746976655f657865637574696f6e73223a20302c20227261775f6279746573223a20323935303031352c2022736f75726365223a207b226279746573223a203837393836342c20226769745f626c6f625f6f6964223a202262623138363133353362373639653838343638656434633939393636353466363331323364323062222c2022736861323536223a202236393030323434646562666565643536666534363037333864663838653363623262323765316436393738373563386365383939626538363764633930643730227d2c2022737461747573223a2022434f4d504c4554455f534f555243455f535441474544227d0d0a7b22636f6d706f736974696f6e223a207b226279746573223a2032373230362c20226769745f626c6f625f6f6964223a202237396133646533663136306461396234323539613337346566643832333735336461323232376163222c2022736861323536223a202266383063306433663738333232366635386232393033366330373065376664636537333739666331613862303734326531646664336230666231653533323535227d2c20226e61746976655f657865637574696f6e73223a20302c202272656c6174696f6e223a207b226279746573223a203937313836312c20226769745f626c6f625f6f6964223a202262663639336435353735333566303932366530643237666264626331653265646161666262386635222c2022736861323536223a202233313865383962636434363030323264386533356664623964633332643862633437343236306233386232643162383437323036656666663363663162333835227d2c2022736f75726365223a207b226279746573223a203236303339312c20226769745f626c6f625f6f6964223a202264616331333661306435383731633735616431373436663738666434653961633931386165303632222c2022736861323536223a202239373932396435613562653663363736386634393733323839623537316466376236613261396533613666393438663637353364313438626536336139323237227d2c20227374617473223a207b22626c6f636b73223a20313035372c202266756e6374696f6e73223a2033372c20226f7065726174696f6e73223a20343837367d2c2022756e6368616e6765645f66756e6374696f6e73223a2033362c202277686f6c655f666f72776172645f696e7665727365223a20747275657d0d0a\",\"chunk_sha256\":\"be781386f9cb9c36e22149409dc98a7de824dd37cc8c11734aa97f987b5ecf1d\",\"host\":\"ai395\",\"next_offset\":919,\"offset\":0,\"output_complete\":true,\"persistent_across_runtime_restart\":true,\"session_id\":\"dpty-033e069cafe6d91d7f3c736b00466082b40ff2890cdda96479e5a54a00f8277b\",\"status\":{\"boot\":\"b1620269-aaef-43e7-bf47-bc6eb1c1a447\",\"bytes_seen\":919,\"bytes_stored\":919,\"capture_error\":null,\"closed\":false,\"created_unix_ms\":1796620604034,\"exit_code\":0,\"output_complete\":true,\"owner_pid\":2488798,\"pid\":2488799,\"state\":\"exited\"},\"storage\":\"target_archive\",\"text\":\"{\\\"files\\\": 85, \\\"native_executions\\\": 0, \\\"raw_bytes\\\": 2950015, \\\"source\\\": {\\\"bytes\\\": 879864, \\\"git_blob_oid\\\": \\\"bb1861353b769e88468ed4c9996654f63123d20b\\\", \\\"sha256\\\": \\\"6900244debfeed56fe460738df88e3cb2b27e1d697875c8ce899be867dc90d70\\\"}, \\\"status\\\": \\\"COMPLETE_SOURCE_STAGED\\\"}\\r\\n{\\\"composition\\\": {\\\"bytes\\\": 27206, \\\"git_blob_oid\\\": \\\"79a3de3f160da9b4259a374efd823753da2227ac\\\", \\\"sha256\\\": \\\"f80c0d3f783226f58b29036c070e7fdce7379fc1a8b0742e1dfd3b0fb1e53255\\\"}, \\\"native_executions\\\": 0, \\\"relation\\\": {\\\"bytes\\\": 971861, \\\"git_blob_oid\\\": \\\"bf693d557535f0926e0d27fbdbc1e2edaafbb8f5\\\", \\\"sha256\\\": \\\"318e89bcd460022d8e35fdb9dc32d8bc474260b38b2d1b847206efff3cf1b385\\\"}, \\\"source\\\": {\\\"bytes\\\": 260391, \\\"git_blob_oid\\\": \\\"dac136a0d5871c75ad1746f78fd4e9ac918ae062\\\", \\\"sha256\\\": \\\"97929d5a5be6c6768f4973289b571df7b6a2a9e3a6f948f6753d148be63a9227\\\"}, \\\"stats\\\": {\\\"blocks\\\": 1057, \\\"functions\\\": 37, \\\"operations\\\": 4876}, \\\"unchanged_functions\\\": 36, \\\"whole_forward_inverse\\\": true}\\r\\n\",\"text_is_lossy\":false,\"truncated_before_offset\":false,\"utf8_pending\":false}"
+          }
+        ],
+        "structuredContent": null,
+        "isError": false
+      }
+    },
+    {
+      "key": "root_main_spawn_origin_normal_v267r1_args",
+      "value": {
+        "host": "ai395",
+        "executable": "/usr/bin/python3",
+        "args": [
+          "-I",
+          "-B",
+          "-S",
+          "/home/qq/HeptaRuntimeTasks/hia-native-continuation-4e3a-v262/parallel-closeout-v265-r1/sources/native30-cancel-public-runtime-v266-r2/runtime/tests/hia_native/public_process_observation/build_current_components.py",
+          "--runtime",
+          "/home/qq/HeptaRuntimeTasks/hia-native-continuation-4e3a-v262/parallel-closeout-v265-r1/sources/native30-cancel-public-runtime-v266-r2/runtime",
+          "--hepta",
+          "/home/qq/HeptaRuntimeTasks/hia-compiler6056-recovery-4e3a-v267-r1/source",
+          "--cold",
+          "/home/qq/HeptaRuntimeTasks/hia-compiler6056-recovery-4e3a-v267-r1/cold-chain/cold/final-cold.json",
+          "--output",
+          "/home/qq/HeptaRuntimeTasks/hia-native-continuation-4e3a-v262/recovery-v267-r1/main-spawn-origin-normal-v267-r1",
+          "--source",
+          "main_runtime_spawn_panic=/home/qq/HeptaRuntimeTasks/hia-native-continuation-4e3a-v262/parallel-closeout-v265-r1/sources/main-spawn-origin-v267-r1/generated-v4/public_process_main_runtime_spawn_panic_v4.hepta"
+        ],
+        "cwd": "/home/qq/HeptaRuntimeTasks/hia-native-continuation-4e3a-v262",
+        "env": {
+          "PATH": "/usr/bin:/bin",
+          "LC_ALL": "C.UTF-8",
+          "PYTHONDONTWRITEBYTECODE": "1"
+        },
+        "idempotency_key": "root-main-spawn-origin-normal-v267-r1"
+      }
+    },
+    {
+      "key": "root_main_spawn_origin_normal_v267r1_pty0",
+      "value": {
+        "content": [
+          {
+            "type": "text",
+            "text": "{\"audit_recorded\":true,\"automatic_retry\":false,\"host\":\"ai395\",\"persistent_across_runtime_restart\":true,\"reused\":false,\"session_id\":\"dpty-cbf40cbb4037be1520f79dafe4a4e8335eb371d066556af075c6702f53496dee\",\"status\":{\"boot\":\"b1620269-aaef-43e7-bf47-bc6eb1c1a447\",\"bytes_seen\":0,\"bytes_stored\":0,\"capture_error\":null,\"created_unix_ms\":1796620729582,\"output_complete\":false,\"owner_pid\":2504406,\"pid\":2504410,\"state\":\"running\"}}"
+          }
+        ],
+        "structuredContent": null,
+        "isError": false
+      }
+    },
+    {
+      "key": "root_main_spawn_origin_normal_v267r1_poll0",
+      "value": {
+        "content": [
+          {
+            "type": "text",
+            "text": "{\"archive_path\":\"/home/qq/.local/state/hepta-runtime-mac-worker/terminals/dpty-cbf40cbb4037be1520f79dafe4a4e8335eb371d066556af075c6702f53496dee/output.log\",\"available_end\":818,\"bytes_hex\":\"7b22636f6d706f6e656e74223a20226d61696e5f72756e74696d655f737061776e5f70616e6963222c2022736f75726365223a207b226279746573223a203236303339312c2022736861323536223a202239373932396435613562653663363736386634393733323839623537316466376236613261396533613666393438663637353364313438626536336139323237227d2c2022736f757263655f70617468223a20222f686f6d652f71712f486570746152756e74696d655461736b732f6869612d6e61746976652d636f6e74696e756174696f6e2d346533612d763236322f706172616c6c656c2d636c6f73656f75742d763236352d72312f736f75726365732f6d61696e2d737061776e2d6f726967696e2d763236372d72312f67656e6572617465642d76342f7075626c69635f70726f636573735f6d61696e5f72756e74696d655f737061776e5f70616e69635f76342e6865707461222c20226d616e6966657374223a20226d6f64756c65732d6275696c642f6d61696e5f72756e74696d655f737061776e5f70616e69632f6d616e69666573742e6a736f6e222c20226d616e69666573745f6964656e74697479223a207b226279746573223a203738332c2022736861323536223a202233323633373562303263653335636438373337366634663663373162316661323032346361626661383061346363396466313862633137396137323733643931227d2c2022696d6167655f6964656e74697479223a207b226279746573223a203234313630352c2022736861323536223a202236666638346134633334306663306234393139373732643761346639356538336463646663343565663561616139346430303164383563353336643634643865227d7d0d0a7b22737461747573223a202250415353222c20227265706f7274223a207b226279746573223a20323431312c2022736861323536223a202263313262643066323366396236656561376662333764393563623139333031323932343666376163623336306237383462383332353233646266333666306535227d2c2022636f6d706f6e656e7473223a205b226d61696e5f72756e74696d655f737061776e5f70616e6963225d7d0d0a\",\"chunk_sha256\":\"9ee7c7f91c1752f76cbd02277d3b1a8c54d44e979c629521d06b226c9e8cde57\",\"host\":\"ai395\",\"next_offset\":818,\"offset\":0,\"output_complete\":true,\"persistent_across_runtime_restart\":true,\"session_id\":\"dpty-cbf40cbb4037be1520f79dafe4a4e8335eb371d066556af075c6702f53496dee\",\"status\":{\"boot\":\"b1620269-aaef-43e7-bf47-bc6eb1c1a447\",\"bytes_seen\":818,\"bytes_stored\":818,\"capture_error\":null,\"closed\":false,\"created_unix_ms\":1796620729582,\"exit_code\":0,\"output_complete\":true,\"owner_pid\":2504406,\"pid\":2504410,\"state\":\"exited\"},\"storage\":\"target_archive\",\"text\":\"{\\\"component\\\": \\\"main_runtime_spawn_panic\\\", \\\"source\\\": {\\\"bytes\\\": 260391, \\\"sha256\\\": \\\"97929d5a5be6c6768f4973289b571df7b6a2a9e3a6f948f6753d148be63a9227\\\"}, \\\"source_path\\\": \\\"/home/qq/HeptaRuntimeTasks/hia-native-continuation-4e3a-v262/parallel-closeout-v265-r1/sources/main-spawn-origin-v267-r1/generated-v4/public_process_main_runtime_spawn_panic_v4.hepta\\\", \\\"manifest\\\": \\\"modules-build/main_runtime_spawn_panic/manifest.json\\\", \\\"manifest_identity\\\": {\\\"bytes\\\": 783, \\\"sha256\\\": \\\"326375b02ce35cd87376f4f6c71b1fa2024cabfa80a4cc9df18bc179a7273d91\\\"}, \\\"image_identity\\\": {\\\"bytes\\\": 241605, \\\"sha256\\\": \\\"6ff84a4c340fc0b4919772d7a4f95e83dcdfc45ef5aaa94d001d85c536d64d8e\\\"}}\\r\\n{\\\"status\\\": \\\"PASS\\\", \\\"report\\\": {\\\"bytes\\\": 2411, \\\"sha256\\\": \\\"c12bd0f23f9b6eea7fb37d95cb1930129246f7acb360b784b832523dbf36f0e5\\\"}, \\\"components\\\": [\\\"main_runtime_spawn_panic\\\"]}\\r\\n\",\"text_is_lossy\":false,\"truncated_before_offset\":false,\"utf8_pending\":false}"
+          }
+        ],
+        "structuredContent": null,
+        "isError": false
+      }
+    },
+    {
+      "key": "original_main_three_normal_v267r1_args",
+      "value": {
+        "host": "ai395",
+        "executable": "/usr/bin/python3",
+        "args": [
+          "-I",
+          "-B",
+          "-S",
+          "/home/qq/HeptaRuntimeTasks/hia-native-continuation-4e3a-v262/parallel-closeout-v265-r1/sources/original-main-three-normal-source-v267-r1/run_original_normals.py",
+          "--source",
+          "/home/qq/HeptaRuntimeTasks/hia-native-continuation-4e3a-v262/parallel-closeout-v265-r1/sources/original-main-three-normal-source-v267-r1",
+          "--runtime",
+          "/home/qq/HeptaRuntimeTasks/hia-native-continuation-4e3a-v262/recovery-v267-r1/original-prefix52-source-prepared-v267-r2/runtime",
+          "--hepta",
+          "/home/qq/HeptaRuntimeTasks/hia-compiler6056-recovery-4e3a-v267-r1/source",
+          "--cold",
+          "/home/qq/HeptaRuntimeTasks/hia-compiler6056-recovery-4e3a-v267-r1/cold-chain/cold/final-cold.json",
+          "--output",
+          "/home/qq/HeptaRuntimeTasks/hia-native-continuation-4e3a-v262/recovery-v267-r1/original-main-three-normal-v267-r1"
+        ],
+        "cwd": "/home/qq/HeptaRuntimeTasks/hia-native-continuation-4e3a-v262/parallel-closeout-v265-r1/sources/original-main-three-normal-source-v267-r1",
+        "env": {
+          "LC_ALL": "C.UTF-8",
+          "PATH": "/usr/bin:/bin",
+          "PYTHONDONTWRITEBYTECODE": "1"
+        },
+        "idempotency_key": "root-original-main-three-normal-v267-r1"
+      }
+    },
+    {
+      "key": "original_main_three_normal_v267r1_pty0",
+      "value": {
+        "content": [
+          {
+            "type": "text",
+            "text": "{\"audit_recorded\":true,\"automatic_retry\":false,\"host\":\"ai395\",\"persistent_across_runtime_restart\":true,\"reused\":false,\"session_id\":\"dpty-43edc29c414b34b2a7bf3fabc7e49727c6217dc82dd522debcd7672121e2c89f\",\"status\":{\"boot\":\"b1620269-aaef-43e7-bf47-bc6eb1c1a447\",\"bytes_seen\":0,\"bytes_stored\":0,\"capture_error\":null,\"created_unix_ms\":1796620726779,\"output_complete\":false,\"owner_pid\":2504178,\"pid\":2504182,\"state\":\"running\"}}"
+          }
+        ],
+        "structuredContent": null,
+        "isError": false
+      }
+    },
+    {
+      "key": "original_main_three_normal_v267r1_poll0",
+      "value": {
+        "content": [
+          {
+            "type": "text",
+            "text": "{\"archive_path\":\"/home/qq/.local/state/hepta-runtime-mac-worker/terminals/dpty-43edc29c414b34b2a7bf3fabc7e49727c6217dc82dd522debcd7672121e2c89f/output.log\",\"available_end\":3393,\"bytes_hex\":\"7b227374616765223a20226d61696e5f72756e74696d655f73657474696e6773222c202261726776223a205b222f7573722f62696e2f707974686f6e33222c20222d49222c20222d42222c20222d53222c20222f686f6d652f71712f486570746152756e74696d655461736b732f6869612d6e61746976652d636f6e74696e756174696f6e2d346533612d763236322f7265636f766572792d763236372d72312f6f726967696e616c2d70726566697835322d736f757263652d70726570617265642d763236372d72322f72756e74696d652f74657374732f6869615f6e61746976652f7075626c69635f70726f636573735f6f62736572766174696f6e2f6275696c645f63757272656e745f636f6d706f6e656e74732e7079222c20222d2d72756e74696d65222c20222f686f6d652f71712f486570746152756e74696d655461736b732f6869612d6e61746976652d636f6e74696e756174696f6e2d346533612d763236322f7265636f766572792d763236372d72312f6f726967696e616c2d70726566697835322d736f757263652d70726570617265642d763236372d72322f72756e74696d65222c20222d2d6865707461222c20222f686f6d652f71712f486570746152756e74696d655461736b732f6869612d636f6d70696c6572363035362d7265636f766572792d346533612d763236372d72312f736f75726365222c20222d2d636f6c64222c20222f686f6d652f71712f486570746152756e74696d655461736b732f6869612d636f6d70696c6572363035362d7265636f766572792d346533612d763236372d72312f636f6c642d636861696e2f636f6c642f66696e616c2d636f6c642e6a736f6e222c20222d2d6f7574707574222c20222f686f6d652f71712f486570746152756e74696d655461736b732f6869612d6e61746976652d636f6e74696e756174696f6e2d346533612d763236322f7265636f766572792d763236372d72312f6f726967696e616c2d6d61696e2d74687265652d6e6f726d616c2d763236372d72312f6d61696e5f72756e74696d655f73657474696e6773222c20222d2d736f75726365222c20226d61696e5f72756e74696d655f73657474696e67733d2f686f6d652f71712f486570746152756e74696d655461736b732f6869612d6e61746976652d636f6e74696e756174696f6e2d346533612d763236322f706172616c6c656c2d636c6f73656f75742d763236352d72312f736f75726365732f6f726967696e616c2d6d61696e2d74687265652d6e6f726d616c2d736f757263652d763236372d72312f706172656e74732f73657474696e67732f67656e6572617465642d72342f7075626c69635f70726f636573735f6d61696e5f72756e74696d655f73657474696e67735f76312e6865707461225d7d0d0a7b227374616765223a20226d61696e5f72756e74696d655f737061776e5f70616e6963222c202261726776223a205b222f7573722f62696e2f707974686f6e33222c20222d49222c20222d42222c20222d53222c20222f686f6d652f71712f486570746152756e74696d655461736b732f6869612d6e61746976652d636f6e74696e756174696f6e2d346533612d763236322f7265636f766572792d763236372d72312f6f726967696e616c2d70726566697835322d736f757263652d70726570617265642d763236372d72322f72756e74696d652f74657374732f6869615f6e61746976652f7075626c69635f70726f636573735f6f62736572766174696f6e2f6275696c645f63757272656e745f636f6d706f6e656e74732e7079222c20222d2d72756e74696d65222c20222f686f6d652f71712f486570746152756e74696d655461736b732f6869612d6e61746976652d636f6e74696e756174696f6e2d346533612d763236322f7265636f766572792d763236372d72312f6f726967696e616c2d70726566697835322d736f757263652d70726570617265642d763236372d72322f72756e74696d65222c20222d2d6865707461222c20222f686f6d652f71712f486570746152756e74696d655461736b732f6869612d636f6d70696c6572363035362d7265636f766572792d346533612d763236372d72312f736f75726365222c20222d2d636f6c64222c20222f686f6d652f71712f486570746152756e74696d655461736b732f6869612d636f6d70696c6572363035362d7265636f766572792d346533612d763236372d72312f636f6c642d636861696e2f636f6c642f66696e616c2d636f6c642e6a736f6e222c20222d2d6f7574707574222c20222f686f6d652f71712f486570746152756e74696d655461736b732f6869612d6e61746976652d636f6e74696e756174696f6e2d346533612d763236322f7265636f766572792d763236372d72312f6f726967696e616c2d6d61696e2d74687265652d6e6f726d616c2d763236372d72312f6d61696e5f72756e74696d655f737061776e5f70616e6963222c20222d2d736f75726365222c20226d61696e5f72756e74696d655f737061776e5f70616e69633d2f686f6d652f71712f486570746152756e74696d655461736b732f6869612d6e61746976652d636f6e74696e756174696f6e2d346533612d763236322f706172616c6c656c2d636c6f73656f75742d763236352d72312f736f75726365732f6f726967696e616c2d6d61696e2d74687265652d6e6f726d616c2d736f757263652d763236372d72312f706172656e74732f76332f67656e6572617465642f7075626c69635f70726f636573735f6d61696e5f72756e74696d655f737061776e5f70616e69635f76332e6865707461225d7d0d0a7b227374616765223a2022737461727475705f707269766174655f6572726f72222c202261726776223a205b222f7573722f62696e2f707974686f6e33222c20222d49222c20222d42222c20222d53222c20222f686f6d652f71712f486570746152756e74696d655461736b732f6869612d6e61746976652d636f6e74696e756174696f6e2d346533612d763236322f7265636f766572792d763236372d72312f6f726967696e616c2d70726566697835322d736f757263652d70726570617265642d763236372d72322f72756e74696d652f74657374732f6869615f6e61746976652f7075626c69635f70726f636573735f6f62736572766174696f6e2f6275696c645f63757272656e745f636f6d706f6e656e74732e7079222c20222d2d72756e74696d65222c20222f686f6d652f71712f486570746152756e74696d655461736b732f6869612d6e61746976652d636f6e74696e756174696f6e2d346533612d763236322f7265636f766572792d763236372d72312f6f726967696e616c2d70726566697835322d736f757263652d70726570617265642d763236372d72322f72756e74696d65222c20222d2d6865707461222c20222f686f6d652f71712f486570746152756e74696d655461736b732f6869612d636f6d70696c6572363035362d7265636f766572792d346533612d763236372d72312f736f75726365222c20222d2d636f6c64222c20222f686f6d652f71712f486570746152756e74696d655461736b732f6869612d636f6d70696c6572363035362d7265636f766572792d346533612d763236372d72312f636f6c642d636861696e2f636f6c642f66696e616c2d636f6c642e6a736f6e222c20222d2d6f7574707574222c20222f686f6d652f71712f486570746152756e74696d655461736b732f6869612d6e61746976652d636f6e74696e756174696f6e2d346533612d763236322f7265636f766572792d763236372d72312f6f726967696e616c2d6d61696e2d74687265652d6e6f726d616c2d763236372d72312f737461727475705f707269766174655f6572726f72222c20222d2d736f75726365222c2022737461727475705f707269766174655f6572726f723d2f686f6d652f71712f486570746152756e74696d655461736b732f6869612d6e61746976652d636f6e74696e756174696f6e2d346533612d763236322f706172616c6c656c2d636c6f73656f75742d763236352d72312f736f75726365732f6f726967696e616c2d6d61696e2d74687265652d6e6f726d616c2d736f757263652d763236372d72312f706172656e74732f636669322f67656e6572617465642d72312f7075626c69635f70726f636573735f737461727475705f707269766174655f6572726f725f76312e6865707461225d7d0d0a7b22737461747573223a20224255494c54222c2022726573756c74223a207b226279746573223a203134303633362c2022736861323536223a202236326139666331623332333634613039306539366161633764393362363833646232326436336534383264633165396266353438653337303536663433373032222c20226769745f626c6f625f6f6964223a202232376561636563636330303235323134613237353337393936653331633633666133343339353037227d2c2022636f6d706f6e656e7473223a205b226d61696e5f72756e74696d655f73657474696e6773222c20226d61696e5f72756e74696d655f737061776e5f70616e6963222c2022737461727475705f707269766174655f6572726f72225d2c2022736f757263655f626f6f6b656e6473223a20747275657d0d0a\",\"chunk_sha256\":\"d959a4b55c4f9cdbc7692a46d12362e15025ec674c6c433470775387546a6057\",\"host\":\"ai395\",\"next_offset\":3393,\"offset\":0,\"output_complete\":true,\"persistent_across_runtime_restart\":true,\"session_id\":\"dpty-43edc29c414b34b2a7bf3fabc7e49727c6217dc82dd522debcd7672121e2c89f\",\"status\":{\"boot\":\"b1620269-aaef-43e7-bf47-bc6eb1c1a447\",\"bytes_seen\":3393,\"bytes_stored\":3393,\"capture_error\":null,\"closed\":false,\"created_unix_ms\":1796620726779,\"exit_code\":0,\"output_complete\":true,\"owner_pid\":2504178,\"pid\":2504182,\"state\":\"exited\"},\"storage\":\"target_archive\",\"text\":\"{\\\"stage\\\": \\\"main_runtime_settings\\\", \\\"argv\\\": [\\\"/usr/bin/python3\\\", \\\"-I\\\", \\\"-B\\\", \\\"-S\\\", \\\"/home/qq/HeptaRuntimeTasks/hia-native-continuation-4e3a-v262/recovery-v267-r1/original-prefix52-source-prepared-v267-r2/runtime/tests/hia_native/public_process_observation/build_current_components.py\\\", \\\"--runtime\\\", \\\"/home/qq/HeptaRuntimeTasks/hia-native-continuation-4e3a-v262/recovery-v267-r1/original-prefix52-source-prepared-v267-r2/runtime\\\", \\\"--hepta\\\", \\\"/home/qq/HeptaRuntimeTasks/hia-compiler6056-recovery-4e3a-v267-r1/source\\\", \\\"--cold\\\", \\\"/home/qq/HeptaRuntimeTasks/hia-compiler6056-recovery-4e3a-v267-r1/cold-chain/cold/final-cold.json\\\", \\\"--output\\\", \\\"/home/qq/HeptaRuntimeTasks/hia-native-continuation-4e3a-v262/recovery-v267-r1/original-main-three-normal-v267-r1/main_runtime_settings\\\", \\\"--source\\\", \\\"main_runtime_settings=/home/qq/HeptaRuntimeTasks/hia-native-continuation-4e3a-v262/parallel-closeout-v265-r1/sources/original-main-three-normal-source-v267-r1/parents/settings/generated-r4/public_process_main_runtime_settings_v1.hepta\\\"]}\\r\\n{\\\"stage\\\": \\\"main_runtime_spawn_panic\\\", \\\"argv\\\": [\\\"/usr/bin/python3\\\", \\\"-I\\\", \\\"-B\\\", \\\"-S\\\", \\\"/home/qq/HeptaRuntimeTasks/hia-native-continuation-4e3a-v262/recovery-v267-r1/original-prefix52-source-prepared-v267-r2/runtime/tests/hia_native/public_process_observation/build_current_components.py\\\", \\\"--runtime\\\", \\\"/home/qq/HeptaRuntimeTasks/hia-native-continuation-4e3a-v262/recovery-v267-r1/original-prefix52-source-prepared-v267-r2/runtime\\\", \\\"--hepta\\\", \\\"/home/qq/HeptaRuntimeTasks/hia-compiler6056-recovery-4e3a-v267-r1/source\\\", \\\"--cold\\\", \\\"/home/qq/HeptaRuntimeTasks/hia-compiler6056-recovery-4e3a-v267-r1/cold-chain/cold/final-cold.json\\\", \\\"--output\\\", \\\"/home/qq/HeptaRuntimeTasks/hia-native-continuation-4e3a-v262/recovery-v267-r1/original-main-three-normal-v267-r1/main_runtime_spawn_panic\\\", \\\"--source\\\", \\\"main_runtime_spawn_panic=/home/qq/HeptaRuntimeTasks/hia-native-continuation-4e3a-v262/parallel-closeout-v265-r1/sources/original-main-three-normal-source-v267-r1/parents/v3/generated/public_process_main_runtime_spawn_panic_v3.hepta\\\"]}\\r\\n{\\\"stage\\\": \\\"startup_private_error\\\", \\\"argv\\\": [\\\"/usr/bin/python3\\\", \\\"-I\\\", \\\"-B\\\", \\\"-S\\\", \\\"/home/qq/HeptaRuntimeTasks/hia-native-continuation-4e3a-v262/recovery-v267-r1/original-prefix52-source-prepared-v267-r2/runtime/tests/hia_native/public_process_observation/build_current_components.py\\\", \\\"--runtime\\\", \\\"/home/qq/HeptaRuntimeTasks/hia-native-continuation-4e3a-v262/recovery-v267-r1/original-prefix52-source-prepared-v267-r2/runtime\\\", \\\"--hepta\\\", \\\"/home/qq/HeptaRuntimeTasks/hia-compiler6056-recovery-4e3a-v267-r1/source\\\", \\\"--cold\\\", \\\"/home/qq/HeptaRuntimeTasks/hia-compiler6056-recovery-4e3a-v267-r1/cold-chain/cold/final-cold.json\\\", \\\"--output\\\", \\\"/home/qq/HeptaRuntimeTasks/hia-native-continuation-4e3a-v262/recovery-v267-r1/original-main-three-normal-v267-r1/startup_private_error\\\", \\\"--source\\\", \\\"startup_private_error=/home/qq/HeptaRuntimeTasks/hia-native-continuation-4e3a-v262/parallel-closeout-v265-r1/sources/original-main-three-normal-source-v267-r1/parents/cfi2/generated-r1/public_process_startup_private_error_v1.hepta\\\"]}\\r\\n{\\\"status\\\": \\\"BUILT\\\", \\\"result\\\": {\\\"bytes\\\": 140636, \\\"sha256\\\": \\\"62a9fc1b32364a090e96aac7d93b683db22d63e482dc1e9bf548e37056f43702\\\", \\\"git_blob_oid\\\": \\\"27eaceccc0025214a27537996e31c63fa3439507\\\"}, \\\"components\\\": [\\\"main_runtime_settings\\\", \\\"main_runtime_spawn_panic\\\", \\\"startup_private_error\\\"], \\\"source_bookends\\\": true}\\r\\n\",\"text_is_lossy\":false,\"truncated_before_offset\":false,\"utf8_pending\":false}"
+          }
+        ],
+        "structuredContent": null,
+        "isError": false
+      }
+    },
+    {
+      "key": "original_main58_normal_v267r1_args",
+      "value": {
+        "host": "ai395",
+        "executable": "/usr/bin/python3",
+        "args": [
+          "-I",
+          "-B",
+          "-S",
+          "-c",
+          "import runpy,sys; p=sys.argv.pop(1); sys.path.insert(0,str(__import__(\"pathlib\").Path(p).parent)); sys.argv[0]=p; runpy.run_path(p,run_name=\"__main__\")",
+          "/home/qq/HeptaRuntimeTasks/hia-native-continuation-4e3a-v262/recovery-v267-r1/original-main58-source-prepared-v267-r1/runtime/authoring/public_process_v1/build_observation_prefix.py",
+          "--runtime",
+          "/home/qq/HeptaRuntimeTasks/hia-native-continuation-4e3a-v262/recovery-v267-r1/original-main58-source-prepared-v267-r1/runtime",
+          "--hepta",
+          "/home/qq/HeptaRuntimeTasks/hia-compiler6056-recovery-4e3a-v267-r1/source",
+          "--cold",
+          "/home/qq/HeptaRuntimeTasks/hia-compiler6056-recovery-4e3a-v267-r1/cold-chain/cold/final-cold.json",
+          "--baseline",
+          "/home/qq/HeptaRuntimeTasks/hia-native-continuation-4e3a-v262/recovery-v267-r1/original-baseline164-build-v267-r1/build/public-task-batch-extract/combined.S",
+          "--mechanical-build",
+          "/home/qq/HeptaRuntimeTasks/hia-native-continuation-4e3a-v262/recovery-v267-r1/original-mechanical-owners-v267-r1",
+          "--observation-graph",
+          "--ssh-build",
+          "/home/qq/HeptaRuntimeTasks/hia-native-continuation-4e3a-v262/recovery-v267-r1/original-mechanical-ssh-v267-r1",
+          "--process-startup",
+          "--rea-origin",
+          "/home/qq/HeptaRuntimeTasks/hia-native-continuation-4e3a-v262/parallel-closeout-v265-r1/sources/original-rea-d3-source-v267-r1/origin",
+          "--certificate-history",
+          "/home/qq/HeptaRuntimeTasks/hia-native-continuation-4e3a-v262/recovery-v267-r1/original-prefix52-source-prepared-v267-r2/history",
+          "--certificate-source",
+          "/home/qq/HeptaRuntimeTasks/hia-native-continuation-4e3a-v262/recovery-v267-r1/original-certificate62-source-prepared-v267-r1/runtime",
+          "--output",
+          "/home/qq/HeptaRuntimeTasks/hia-native-continuation-4e3a-v262/recovery-v267-r1/original-main58-normal-v267-r1"
+        ],
+        "cwd": "/home/qq/HeptaRuntimeTasks/hia-native-continuation-4e3a-v262/recovery-v267-r1/original-main58-source-prepared-v267-r1/runtime",
+        "env": {
+          "LC_ALL": "C.UTF-8",
+          "PATH": "/usr/bin:/bin",
+          "PYTHONDONTWRITEBYTECODE": "1"
+        },
+        "idempotency_key": "root-original-main58-normal-v267-r1"
+      }
+    },
+    {
+      "key": "original_main58_normal_v267r1_pty0",
+      "value": {
+        "content": [
+          {
+            "type": "text",
+            "text": "{\"audit_recorded\":true,\"automatic_retry\":false,\"host\":\"ai395\",\"persistent_across_runtime_restart\":true,\"reused\":false,\"session_id\":\"dpty-1c56f42c110cccee2d02c5c784e3ae0b61c360d62afb228d7c25989b0f6fff9b\",\"status\":{\"boot\":\"b1620269-aaef-43e7-bf47-bc6eb1c1a447\",\"bytes_seen\":0,\"bytes_stored\":0,\"capture_error\":null,\"created_unix_ms\":1796621352154,\"output_complete\":false,\"owner_pid\":2560838,\"pid\":2560840,\"state\":\"running\"}}"
+          }
+        ],
+        "structuredContent": null,
+        "isError": false
+      }
+    },
+    {
+      "key": "original_main58_normal_v267r1_poll1",
+      "value": {
+        "content": [
+          {
+            "type": "text",
+            "text": "{\"archive_path\":\"/home/qq/.local/state/hepta-runtime-mac-worker/terminals/dpty-1c56f42c110cccee2d02c5c784e3ae0b61c360d62afb228d7c25989b0f6fff9b/output.log\",\"available_end\":0,\"bytes_hex\":\"\",\"chunk_sha256\":\"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\",\"host\":\"ai395\",\"next_offset\":0,\"offset\":0,\"output_complete\":false,\"persistent_across_runtime_restart\":true,\"session_id\":\"dpty-1c56f42c110cccee2d02c5c784e3ae0b61c360d62afb228d7c25989b0f6fff9b\",\"status\":{\"boot\":\"b1620269-aaef-43e7-bf47-bc6eb1c1a447\",\"bytes_seen\":0,\"bytes_stored\":0,\"capture_error\":null,\"created_unix_ms\":1796621352154,\"output_complete\":false,\"owner_pid\":2560838,\"pid\":2560840,\"state\":\"running\"},\"storage\":\"target_archive\",\"text\":\"\",\"text_is_lossy\":false,\"truncated_before_offset\":false,\"utf8_pending\":false}"
+          }
+        ],
+        "structuredContent": null,
+        "isError": false
+      }
+    }
+  ],
+  "whole_runtime_qualified": false
+}

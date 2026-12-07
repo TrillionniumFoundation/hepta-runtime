@@ -1,0 +1,463 @@
+{
+  "Main_integrated": false,
+  "all_source_product_and_tool_bookends_unchanged": true,
+  "clone_failure_is_fault_injection_not_natural_resource_exhaustion": true,
+  "commands": [
+    {
+      "argv": [
+        "/usr/bin/x86_64-linux-gnu-gcc-15",
+        "-std=c11",
+        "-O2",
+        "-fno-stack-protector",
+        "-fno-builtin",
+        "-fno-pie",
+        "-no-pie",
+        "-fno-asynchronous-unwind-tables",
+        "-nostdlib",
+        "-static",
+        "-Wall",
+        "-Wextra",
+        "-Werror",
+        "main_native_thread.c",
+        "thread_probe.c",
+        "thread_probe.S",
+        "-o",
+        "thread-probe.elf"
+      ],
+      "cleanup_signals": [],
+      "cwd": "/home/qq/HeptaRuntimeTasks/hia-native-continuation-4e3a-v262/recovery-v267-r1/main-native-thread-capability-v267-r3",
+      "elapsed_seconds": 0.13730511302128434,
+      "environment": {
+        "LC_ALL": "C.UTF-8",
+        "PATH": "/usr/bin:/bin",
+        "PYTHONDONTWRITEBYTECODE": "1"
+      },
+      "pid": 2427347,
+      "returncode": 0,
+      "stderr": {
+        "bytes": 0,
+        "git_blob_oid": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "stdin_bytes": 0,
+      "stdout": {
+        "bytes": 0,
+        "git_blob_oid": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "timed_out": false,
+      "timeout_seconds": 60
+    },
+    {
+      "argv": [
+        "/home/qq/HeptaRuntimeTasks/hia-native-continuation-4e3a-v262/recovery-v267-r1/main-native-thread-capability-v267-r3/thread-probe.elf"
+      ],
+      "cleanup_signals": [],
+      "cwd": "/home/qq/HeptaRuntimeTasks/hia-native-continuation-4e3a-v262/recovery-v267-r1/main-native-thread-capability-v267-r3",
+      "elapsed_seconds": 0.0006293468177318573,
+      "environment": {
+        "LC_ALL": "C.UTF-8",
+        "PATH": "/usr/bin:/bin",
+        "PYTHONDONTWRITEBYTECODE": "1"
+      },
+      "pid": 2427357,
+      "returncode": 0,
+      "stderr": {
+        "bytes": 0,
+        "git_blob_oid": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "stdin_bytes": 0,
+      "stdout": {
+        "bytes": 482,
+        "git_blob_oid": "8b63f89a8bd125138bf1551327405dc7583db9cb",
+        "sha256": "6fa27a56e05f107d46058e5bbeaf2a76f89180cf89d368c89738d809c0379a51"
+      },
+      "timed_out": false,
+      "timeout_seconds": 30
+    },
+    {
+      "argv": [
+        "/usr/bin/strace",
+        "-qq",
+        "-e",
+        "trace=clone,clone3",
+        "-e",
+        "inject=clone:error=EAGAIN:when=1",
+        "-o",
+        "/home/qq/HeptaRuntimeTasks/hia-native-continuation-4e3a-v262/recovery-v267-r1/main-native-thread-capability-v267-r3/injected-clone-failure.trace",
+        "/home/qq/HeptaRuntimeTasks/hia-native-continuation-4e3a-v262/recovery-v267-r1/main-native-thread-capability-v267-r3/thread-probe.elf",
+        "--clone-failure"
+      ],
+      "cleanup_signals": [],
+      "cwd": "/home/qq/HeptaRuntimeTasks/hia-native-continuation-4e3a-v262/recovery-v267-r1/main-native-thread-capability-v267-r3",
+      "elapsed_seconds": 0.003643000964075327,
+      "environment": {
+        "LC_ALL": "C.UTF-8",
+        "PATH": "/usr/bin:/bin",
+        "PYTHONDONTWRITEBYTECODE": "1"
+      },
+      "pid": 2427360,
+      "returncode": 0,
+      "stderr": {
+        "bytes": 0,
+        "git_blob_oid": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "stdin_bytes": 0,
+      "stdout": {
+        "bytes": 172,
+        "git_blob_oid": "dceb700e4089f13645e052e0206c88ec551fed82",
+        "sha256": "1d674ad81f36ff07c12561a3cb55c25b4a133a32d1a5d193011358064ab3ed54"
+      },
+      "timed_out": false,
+      "timeout_seconds": 30
+    }
+  ],
+  "exact_shared_system_tool": {
+    "all_other_sources_require_single_link": true,
+    "identity": [
+      66306,
+      82183259,
+      33261,
+      2,
+      0,
+      0,
+      2370264,
+      1776264782000000000,
+      1796380154084133644
+    ],
+    "original_and_final_full_identities_required": true,
+    "path": "/usr/bin/strace",
+    "pin": {
+      "bytes": 2370264,
+      "git_blob_oid": "0bd0a2589674c6136f040227c8b990ae06300726",
+      "sha256": "f47342683309e807bca57d6d89b82f94a9b39aa614e9c28c2b67cefbc35eee58"
+    }
+  },
+  "freestanding_ELF_without_interpreter_or_dynamic_section": true,
+  "injected_clone_failure_result": {
+    "actual_clone_return": -11,
+    "failed_clone_mappings_retired": 1,
+    "fault_injected_EAGAIN": true,
+    "nonexistent_exit_published": false,
+    "public_Main_qualified": false,
+    "status": "PASS"
+  },
+  "injected_clone_failure_trace": {
+    "bytes": 300,
+    "git_blob_oid": "d8f8667aaa7a34f8aee11649f14ecc6c2ab29005",
+    "sha256": "a72375c026a2414d734cb84a8a0bc928bd4224f22e0886f1b7a6af6a082d7447"
+  },
+  "native_result": {
+    "ABI_controls": 11,
+    "AT_MINSIGSTKSZ": 3376,
+    "TLS_yield_checks": 256,
+    "actual_TLS": [
+      131452401876992,
+      131452401848320
+    ],
+    "actual_tids": [
+      2427358,
+      2427359
+    ],
+    "alternate_stack_install_query_disable": 2,
+    "cross_thread_collections": 1,
+    "kernel_clear_tid_joins": 2,
+    "layout_cases": 10,
+    "live_release_rejections": 8,
+    "page": 4096,
+    "parent_FS_unchanged": true,
+    "pending_abandon_rejections": 2,
+    "public_Main_qualified": false,
+    "retired_stack_TLS_mappings": 2,
+    "status": "PASS",
+    "tls_threads": 2,
+    "unstarted_mappings_retired": 1
+  },
+  "new_gate_budgets": {
+    "aggregate": null,
+    "build": 60,
+    "cleanup": 3,
+    "failed_clone_capability": 30,
+    "native_capability": 30
+  },
+  "normal_construction": {
+    "bytes": 2344,
+    "git_blob_oid": "2020a1e9c59641f4174430edfff3f541a93c6663",
+    "sha256": "1006d8988e180d515e3599afc9eb57d508d221c05d98efa9967c330228db3126"
+  },
+  "original_Rust_cli_executed": false,
+  "original_public_gates_changed": false,
+  "schema": "hia.main-native-thread-capability.v267-r3",
+  "source_inputs": {
+    "/home/qq/HeptaRuntimeTasks/hia-native-continuation-4e3a-v262/parallel-closeout-v265-r1/sources/main-native-thread-capability-v267-r3/main_native_thread.c": {
+      "identity": [
+        66306,
+        84155074,
+        33152,
+        1,
+        1000,
+        1000,
+        8340,
+        1796619854443859765,
+        1796619854443859765
+      ],
+      "path": "/home/qq/HeptaRuntimeTasks/hia-native-continuation-4e3a-v262/parallel-closeout-v265-r1/sources/main-native-thread-capability-v267-r3/main_native_thread.c",
+      "pin": {
+        "bytes": 8340,
+        "git_blob_oid": "108e88dd383318e1a34705a7aeee816ac1ea6c65",
+        "sha256": "7a3e6ae719d716616325c6683cc295628aa277a6e6a241b85d11c3f3308c1ffb"
+      }
+    },
+    "/home/qq/HeptaRuntimeTasks/hia-native-continuation-4e3a-v262/parallel-closeout-v265-r1/sources/main-native-thread-capability-v267-r3/main_native_thread.h": {
+      "identity": [
+        66306,
+        84155073,
+        33152,
+        1,
+        1000,
+        1000,
+        1950,
+        1796619854443800467,
+        1796619854443800467
+      ],
+      "path": "/home/qq/HeptaRuntimeTasks/hia-native-continuation-4e3a-v262/parallel-closeout-v265-r1/sources/main-native-thread-capability-v267-r3/main_native_thread.h",
+      "pin": {
+        "bytes": 1950,
+        "git_blob_oid": "b38fad85b32a64e92336cdef587bd29c17af08f5",
+        "sha256": "f85cb592b16881589227460b5cdbd40b60529e938a3f114a52848295a73e2a6e"
+      }
+    },
+    "/home/qq/HeptaRuntimeTasks/hia-native-continuation-4e3a-v262/parallel-closeout-v265-r1/sources/main-native-thread-capability-v267-r3/qualify_native_thread.py": {
+      "identity": [
+        66306,
+        84155077,
+        33152,
+        1,
+        1000,
+        1000,
+        8357,
+        1796619854443945532,
+        1796619854443945532
+      ],
+      "path": "/home/qq/HeptaRuntimeTasks/hia-native-continuation-4e3a-v262/parallel-closeout-v265-r1/sources/main-native-thread-capability-v267-r3/qualify_native_thread.py",
+      "pin": {
+        "bytes": 8357,
+        "git_blob_oid": "138a45e95c4e5fe4a3c26996ac2c08a1cc8b5cba",
+        "sha256": "fee95343d0af0e093312772eaf9f126d698c2bbddb98a6c4d8d3119f9a5df113"
+      }
+    },
+    "/home/qq/HeptaRuntimeTasks/hia-native-continuation-4e3a-v262/parallel-closeout-v265-r1/sources/main-native-thread-capability-v267-r3/thread_probe.S": {
+      "identity": [
+        66306,
+        84155076,
+        33152,
+        1,
+        1000,
+        1000,
+        745,
+        1796619854443927072,
+        1796619854443927072
+      ],
+      "path": "/home/qq/HeptaRuntimeTasks/hia-native-continuation-4e3a-v262/parallel-closeout-v265-r1/sources/main-native-thread-capability-v267-r3/thread_probe.S",
+      "pin": {
+        "bytes": 745,
+        "git_blob_oid": "17c13fc5dcebb8ab80c89465238fab8d7c5f488a",
+        "sha256": "7413dea8495478155b07043f603ff5a9faf448bbbf5aa14c4481a1f5a3e63ad8"
+      }
+    },
+    "/home/qq/HeptaRuntimeTasks/hia-native-continuation-4e3a-v262/parallel-closeout-v265-r1/sources/main-native-thread-capability-v267-r3/thread_probe.c": {
+      "identity": [
+        66306,
+        84155075,
+        33152,
+        1,
+        1000,
+        1000,
+        9707,
+        1796619854443897533,
+        1796619854443897533
+      ],
+      "path": "/home/qq/HeptaRuntimeTasks/hia-native-continuation-4e3a-v262/parallel-closeout-v265-r1/sources/main-native-thread-capability-v267-r3/thread_probe.c",
+      "pin": {
+        "bytes": 9707,
+        "git_blob_oid": "53080153fca7a91cefee0b76b77fca650875c4e4",
+        "sha256": "430cee8c7de7db8981e32f79fd0b856ac270563fc6f743918b8b36dd2e3716e6"
+      }
+    },
+    "/home/qq/HeptaRuntimeTasks/hia-native-continuation-4e3a-v262/recovery-v267-r1/main-native-thread-capability-v267-r3/injected-clone-failure.trace": {
+      "identity": [
+        66306,
+        84155094,
+        33152,
+        1,
+        1000,
+        1000,
+        300,
+        1796619854609214279,
+        1796619854609214279
+      ],
+      "path": "/home/qq/HeptaRuntimeTasks/hia-native-continuation-4e3a-v262/recovery-v267-r1/main-native-thread-capability-v267-r3/injected-clone-failure.trace",
+      "pin": {
+        "bytes": 300,
+        "git_blob_oid": "d8f8667aaa7a34f8aee11649f14ecc6c2ab29005",
+        "sha256": "a72375c026a2414d734cb84a8a0bc928bd4224f22e0886f1b7a6af6a082d7447"
+      }
+    },
+    "/home/qq/HeptaRuntimeTasks/hia-native-continuation-4e3a-v262/recovery-v267-r1/main-native-thread-capability-v267-r3/thread-probe.elf": {
+      "identity": [
+        66306,
+        84155087,
+        33216,
+        1,
+        1000,
+        1000,
+        51704,
+        1796619854604165000,
+        1796619854604170510
+      ],
+      "path": "/home/qq/HeptaRuntimeTasks/hia-native-continuation-4e3a-v262/recovery-v267-r1/main-native-thread-capability-v267-r3/thread-probe.elf",
+      "pin": {
+        "bytes": 51704,
+        "git_blob_oid": "9679da67d461f5f62893c579218677d88d09ab77",
+        "sha256": "9eb5e56bbfd942fe6e1e2282264b7ad7afa550580cf5e4e6e9ad33a974ae4b19"
+      }
+    },
+    "/home/qq/HeptaRuntimeTasks/hia-native-continuation-4e3a-v262/recovery-v267-r1/main-thread-layout-normal-v267-r2/COMPILER_ADMISSION.json": {
+      "identity": [
+        66306,
+        84154953,
+        33152,
+        1,
+        1000,
+        1000,
+        1364688,
+        1796619609673082538,
+        1796619609673082538
+      ],
+      "path": "/home/qq/HeptaRuntimeTasks/hia-native-continuation-4e3a-v262/recovery-v267-r1/main-thread-layout-normal-v267-r2/COMPILER_ADMISSION.json",
+      "pin": {
+        "bytes": 1364688,
+        "git_blob_oid": "2e6aa27d36c1b06ca3fc3c8c3f52fd054a01f7ae",
+        "sha256": "00a6990b8f8339dc6816b5eb8ff5937f38adf00a08b0126dc06472f7a85fb088"
+      }
+    },
+    "/home/qq/HeptaRuntimeTasks/hia-native-continuation-4e3a-v262/recovery-v267-r1/main-thread-layout-normal-v267-r2/CONSTRUCTION.json": {
+      "identity": [
+        66306,
+        84154982,
+        33152,
+        1,
+        1000,
+        1000,
+        2344,
+        1796619611019144315,
+        1796619611019144315
+      ],
+      "path": "/home/qq/HeptaRuntimeTasks/hia-native-continuation-4e3a-v262/recovery-v267-r1/main-thread-layout-normal-v267-r2/CONSTRUCTION.json",
+      "pin": {
+        "bytes": 2344,
+        "git_blob_oid": "2020a1e9c59641f4174430edfff3f541a93c6663",
+        "sha256": "1006d8988e180d515e3599afc9eb57d508d221c05d98efa9967c330228db3126"
+      }
+    },
+    "/home/qq/HeptaRuntimeTasks/hia-native-continuation-4e3a-v262/recovery-v267-r1/main-thread-layout-normal-v267-r2/modules-build/main_thread_layout/main_thread_layout.hepta": {
+      "identity": [
+        66306,
+        84154957,
+        33152,
+        1,
+        1000,
+        1000,
+        23618,
+        1796619609698695473,
+        1796619609698695473
+      ],
+      "path": "/home/qq/HeptaRuntimeTasks/hia-native-continuation-4e3a-v262/recovery-v267-r1/main-thread-layout-normal-v267-r2/modules-build/main_thread_layout/main_thread_layout.hepta",
+      "pin": {
+        "bytes": 23618,
+        "git_blob_oid": "c6e46e6cf44a37db3322d8f9d08f55d4d057bb1d",
+        "sha256": "0632c5d2f796b798ddecafd2682d8b02dac6fa129526ecf0714047ada6eb5016"
+      }
+    },
+    "/home/qq/HeptaRuntimeTasks/hia-native-continuation-4e3a-v262/recovery-v267-r1/main-thread-layout-normal-v267-r2/modules-build/main_thread_layout/manifest.json": {
+      "identity": [
+        66306,
+        84154968,
+        33152,
+        1,
+        1000,
+        1000,
+        771,
+        1796619609741493061,
+        1796619609741493061
+      ],
+      "path": "/home/qq/HeptaRuntimeTasks/hia-native-continuation-4e3a-v262/recovery-v267-r1/main-thread-layout-normal-v267-r2/modules-build/main_thread_layout/manifest.json",
+      "pin": {
+        "bytes": 771,
+        "git_blob_oid": "1ad3c8c51f93163446215b4cb719f8c28b06c89a",
+        "sha256": "18047d5187b956d12635d945416946106b0d972fb9b7724e7568f95279b9ad99"
+      }
+    },
+    "/home/qq/HeptaRuntimeTasks/hia-native-continuation-4e3a-v262/recovery-v267-r1/main-thread-layout-normal-v267-r2/modules-build/main_thread_layout/module.image.bin": {
+      "identity": [
+        66306,
+        84154966,
+        33152,
+        1,
+        1000,
+        1000,
+        32622,
+        1796619609741043747,
+        1796619609741043747
+      ],
+      "path": "/home/qq/HeptaRuntimeTasks/hia-native-continuation-4e3a-v262/recovery-v267-r1/main-thread-layout-normal-v267-r2/modules-build/main_thread_layout/module.image.bin",
+      "pin": {
+        "bytes": 32622,
+        "git_blob_oid": "edc0c86a19b698d06d72ff9a73db5c59f563935e",
+        "sha256": "6a129e7b85c6cc5064f2ae7f70b986205a365a47b98a5aecf2a20b50d7262218"
+      }
+    },
+    "/usr/bin/strace": {
+      "identity": [
+        66306,
+        82183259,
+        33261,
+        2,
+        0,
+        0,
+        2370264,
+        1776264782000000000,
+        1796380154084133644
+      ],
+      "path": "/usr/bin/strace",
+      "pin": {
+        "bytes": 2370264,
+        "git_blob_oid": "0bd0a2589674c6136f040227c8b990ae06300726",
+        "sha256": "f47342683309e807bca57d6d89b82f94a9b39aa614e9c28c2b67cefbc35eee58"
+      }
+    },
+    "/usr/bin/x86_64-linux-gnu-gcc-15": {
+      "identity": [
+        66306,
+        82182332,
+        33261,
+        1,
+        0,
+        0,
+        1305304,
+        1774174097000000000,
+        1791034440131878913
+      ],
+      "path": "/usr/bin/x86_64-linux-gnu-gcc-15",
+      "pin": {
+        "bytes": 1305304,
+        "git_blob_oid": "d150c09a50f408c5212a5a31ada39b11ff7a4993",
+        "sha256": "b5f1b773a7c733738352000c92a077dc5852a1a2fc6d836b1e411be1e9ec5f88"
+      }
+    }
+  },
+  "status": "PASS",
+  "whole_runtime_qualified": false
+}
