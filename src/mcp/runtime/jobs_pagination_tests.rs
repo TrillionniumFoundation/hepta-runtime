@@ -9,7 +9,7 @@ use std::os::unix::fs::{symlink, PermissionsExt};
 use std::path::Path;
 
 fn fixture() -> tempfile::TempDir {
-	let root = tempfile::tempdir().unwrap();
+	let root = tempfile::tempdir_in(std::env::temp_dir().canonicalize().unwrap()).unwrap();
 	std::fs::set_permissions(root.path(), std::fs::Permissions::from_mode(0o700)).unwrap();
 	std::fs::create_dir(root.path().join("jobs")).unwrap();
 	std::fs::set_permissions(
