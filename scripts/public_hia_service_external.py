@@ -67,8 +67,26 @@ def read_regular(path, mode=0o644):
     return raw
 
 
+def require_absent(path):
+    require(not any(p.is_symlink() for p in (path, *path.parents)),
+            'absent author input traverses a symlink: ' + str(path))
+    try:
+        path.lstat()
+    except FileNotFoundError:
+        return
+    raise ValueError('an author input required to be absent exists: ' + str(path))
+
+
 def admit(root, manifest):
     upstream = root / UPSTREAM
+    missing = manifest.get('absent_inputs', [])
+    require(isinstance(missing, list) and missing == sorted(set(missing)),
+            'absent author input domain differs')
+    for relative in missing:
+        path = Path(relative)
+        require(not path.is_absolute() and '..' not in path.parts
+                and relative not in manifest['files'], 'invalid absent author input path')
+        require_absent(upstream / path)
     result = {}
     for relative, expected in manifest['files'].items():
         path = Path(relative)
@@ -167,6 +185,144 @@ def compose(folder, label, template, roles, images, magic, capacity, embedded=Fa
         'refusals': refusals}
 
 
+class CapturedAuthors:
+    """Import admitted source bytes directly, independent of bytecode caches."""
+    def __init__(self, upstream, captured, missing):
+        self.upstream, self.captured = upstream, captured
+        self.missing = set(missing)
+        self.module_paths, self.opened_inputs = {}, set()
+
+    @staticmethod
+    def owns(name):
+        return name in ('hepta', 'tools') or name.startswith(('hepta.', 'tools.'))
+
+    def find_spec(self, fullname, path=None, target=None):
+        if not self.owns(fullname):
+            return None
+        from importlib.util import spec_from_loader
+        relative = fullname.replace('.', '/')
+        package = relative + '/__init__.py'
+        if package in self.captured:
+            relative, is_package = package, True
+        elif relative + '.py' in self.captured:
+            relative, is_package = relative + '.py', False
+        elif fullname == 'tools':
+            spec = spec_from_loader(fullname, loader=None, is_package=True)
+            spec.submodule_search_locations = [str(self.upstream / 'tools')]
+            return spec
+        else:
+            raise ModuleNotFoundError('unbound original author import: ' + fullname)
+        require(target is None, 'original author reload is not admitted')
+        self.module_paths[fullname] = relative
+        return spec_from_loader(fullname, self, origin=str(self.upstream / relative),
+                                is_package=is_package)
+
+    def create_module(self, spec):
+        return None
+
+    def exec_module(self, module):
+        relative = self.module_paths[module.__name__]
+        location = str(self.upstream / relative)
+        module.__file__ = location
+        exec(compile(self.captured[relative], location, 'exec', dont_inherit=True),
+             module.__dict__)
+
+    def audit(self, event, args):
+        if event != 'open' or not isinstance(args[0], str):
+            return
+        physical = Path(args[0])
+        if not physical.is_absolute() or not physical.is_relative_to(self.upstream):
+            return
+        relative = physical.relative_to(self.upstream).as_posix()
+        mode, flags = args[1:3]
+        require(not (isinstance(mode, str) and any(c in mode for c in 'wax+'))
+                and not (isinstance(flags, int) and flags & 3),
+                'an author attempted to mutate retained source: ' + relative)
+        if relative in self.missing:
+            require_absent(physical)
+        else:
+            require(relative in self.captured, 'an author opened unbound source data: ' + relative)
+        self.opened_inputs.add(relative)
+
+    def install(self):
+        require(not any(self.owns(name) for name in sys.modules),
+                'original author package was loaded before source admission')
+        sys.meta_path.insert(0, self)
+        sys.addaudithook(self.audit)
+
+
+def original_component_sources():
+    """Replay every canonical author used by the 64 compilation roles."""
+    import importlib
+    from hepta.hia_agent_assembly import render_assembly
+    from tools import generate_hia_mcp_service as service
+    from tools import generate_hia_mcp_job_bridge as bridge
+    from tools import generate_hia_mcp_request_audit as audit
+
+    result = {}
+    def add(path, rendered):
+        raw = rendered.encode() if isinstance(rendered, str) else rendered
+        require(path not in result or result[path] == raw,
+                'shared original component authors disagree: ' + path)
+        result[path] = raw
+
+    for label, module, roles in (
+            ('service', service, (*service.COMPONENTS, 'json', 'packer')),
+            ('job_bridge', bridge, (*bridge.COMPONENTS, 'json', 'packer')),
+            ('request_audit', audit, (*audit.ROLES, 'packer'))):
+        for role in roles:
+            name = 'mcp_' + label + '_' + role
+            if role == 'packer':
+                source = module.packer_source()
+            elif role == 'json':
+                source = (bridge.json_source() if label == 'job_bridge'
+                          else module.generic_json(wire_spans=True))
+            else:
+                source = importlib.import_module('tools.generate_hia_' + name).source()
+            add('examples/hia_bootstrap/' + name + '.hepta',
+                render_assembly(module.document(source, name)))
+
+    for name, author in (
+            ('mcp_service_session', 'mcp_service_session'),
+            ('mcp_service_reply', 'mcp_service_reply'),
+            ('mcp_canonical', 'mcp_canonical'),
+            ('mcp_service_config', 'mcp_service_config'),
+            ('mcp_service_admission', 'mcp_service_admission'),
+            ('mcp_catalog_wire', 'mcp_catalog'),
+            ('mcp_sdk_request', 'mcp_sdk_request'),
+            ('job_terminal_receipt', 'job_terminal_receipt')):
+        module = importlib.import_module('tools.generate_hia_' + author)
+        add('examples/hia_bootstrap/' + name + '.hepta', module.render())
+
+    from tools import generate_hia_mcp_input_diagnostic as diagnostic
+    from tools import generate_hia_worker_config_json as controller
+    from tools import generate_hia_agent_schema as schema
+    from tools import generate_hia_sha256_stream as sha
+    add('examples/hia_bootstrap/mcp_input_diagnostic.hepta',
+        render_assembly(diagnostic.document(diagnostic.source_program(), 'mcp_input_diagnostic')))
+    add('examples/hia_bootstrap/worker_config_json.hepta',
+        render_assembly(controller.document(controller.source_program(), 'worker_config_json')))
+    add('examples/hia_bootstrap/agent_response_schema.hepta',
+        render_assembly(schema.document(profile='response')))
+    add('examples/hia_bootstrap/sha256_stream.hepta', render_assembly(sha.document()))
+
+    roles = {}
+    for label, module, names in (
+            ('service', service, (*SERVICE_ROLES[:-2], 'packer')),
+            ('bridge', bridge, (*BRIDGE_ROLES, 'packer')),
+            ('audit', audit, (*AUDIT_ROLES, 'packer'))):
+        prefix = {'service': 'mcp_service_', 'bridge': 'mcp_job_bridge_',
+                  'audit': 'mcp_request_audit_'}[label]
+        companions = getattr(module, 'COMPANIONS', {})
+        for role in names:
+            path = companions.get(role, 'examples/hia_bootstrap/' + prefix + role + '.hepta')
+            require(path in result, 'original component author is missing: ' + label + ':' + role)
+            roles[label + ':' + role] = path
+    require(len(roles) == 64 and set(result) == set(roles.values()),
+            'complete original component author domain differs')
+    return result, roles
+
+
 def admit_authors(root, folder):
     """Reproduce the complete original authors in their bound private package."""
     root, folder = Path(root).resolve(strict=True), Path(folder)
@@ -174,7 +330,8 @@ def admit_authors(root, folder):
     manifest = json.loads(manifest_raw, object_pairs_hook=unique)
     before = admit(root, manifest)
     upstream = root / UPSTREAM
-    sys.path.insert(0, str(upstream))
+    captured_authors = CapturedAuthors(upstream, before, manifest.get('absent_inputs', []))
+    captured_authors.install()
     sys.dont_write_bytecode = True
     from tools import generate_hia_mcp_service as service
     from tools import generate_hia_mcp_job_bridge as bridge
@@ -190,10 +347,16 @@ def admit_authors(root, folder):
                          before['runtime:' + STATE_AUTHOR])
     for name, raw in author.outputs(upstream).items():
         require(raw == before['runtime:native/' + name], 'inherited state source inverse differs: ' + name)
+    original_sources, original_roles = original_component_sources()
+    for relative, raw in original_sources.items():
+        require(relative in before and raw == before[relative],
+                'complete original component author differs: ' + relative)
     from hepta.hia_agent_assembly import render_assembly
     folder.mkdir(mode=0o700)
     result = {'schema': 'hepta.runtime.public-service-complete-authors.v1',
-              'source_manifest': pin(manifest_raw), 'templates': {}, 'loaded_sources': {}}
+              'source_manifest': pin(manifest_raw), 'templates': {}, 'loaded_sources': {},
+              'original_component_roles': original_roles,
+              'original_components': {name: pin(raw) for name, raw in original_sources.items()}}
     for label, module in (('service', service), ('job_bridge', bridge), ('request_audit', audit)):
         path = 'examples/hia_bootstrap/mcp_' + label + '_packer.hepta'
         document = bridge.document if label == 'job_bridge' else service.document
@@ -222,7 +385,11 @@ def admit_authors(root, folder):
             'complete author source inputs changed')
     result.update(status='COMPLETE_ORIGINAL_AUTHORS_REPRODUCED',
                   sealed_bootstrap_inverse_exact=True, inherited_state_inverse_exact=True,
-                  all_three_original_packers_exact=True)
+                  all_three_original_packers_exact=True,
+                  all_64_original_component_authors_exact=True,
+                  opened_author_inputs=sorted(captured_authors.opened_inputs),
+                  absent_author_inputs=manifest.get('absent_inputs', []),
+                  source_bytes_executed_directly=True)
     (folder/'authors.json').write_text(json.dumps(result, indent=2, sort_keys=True)+'\n')
     print(json.dumps({'status': result['status'], 'report': pin((folder/'authors.json').read_bytes())}))
 
@@ -252,6 +419,113 @@ def prepare_authors(root, folder, manifest_pin):
     return result, templates
 
 
+PAIR_AUTHOR = 'authoring/jobs_audit_intent/author_current_inner.py'
+PAIR_HELPER = 'scripts/hia_native_audit_intent.py'
+
+
+def runtime_git_identity(root):
+    command = ['/usr/bin/git', '--no-replace-objects', '-C', str(root)]
+    values = []
+    for arguments in (['rev-parse', 'HEAD'], ['rev-parse', 'HEAD^{tree}'],
+                      ['status', '--porcelain=v1', '--untracked-files=all']):
+        values.append(subprocess.check_output(command + arguments, timeout=30).decode().strip())
+    require(not values[2], 'paired audit construction requires a clean runtime source')
+    return {'commit': values[0], 'tree': values[1]}
+
+
+def prepare_paired_inner(root, build, folder, before):
+    """Reproduce both original intent roles from the same locked compiler F."""
+    author = root / PAIR_AUTHOR
+    helper = load_module('_hia_current_paired_audit', root / PAIR_HELPER,
+                         before['runtime:' + PAIR_HELPER])
+    author_raw = before['runtime:' + PAIR_AUTHOR]
+    require(read_regular(author) == author_raw, 'paired inner author source differs')
+    runtime_identity = runtime_git_identity(root)
+    source_identity = {'commit': build.identity['commit'], 'tree': build.identity['tree']}
+    output = folder / 'current-audit-intent-inner'
+    command = [sys.executable, '-I', '-S', '-B', str(author),
+        '--runtime', str(root), '--hepta', str(build.hepta), '--output', str(output),
+        '--expected-runtime-commit', runtime_identity['commit'],
+        '--expected-runtime-tree', runtime_identity['tree'],
+        '--expected-hepta-commit', source_identity['commit'],
+        '--expected-hepta-tree', source_identity['tree']]
+    process = subprocess.run(command, capture_output=True, timeout=120, check=False)
+    (folder / 'current-audit-intent-inner.stdout').write_bytes(process.stdout)
+    (folder / 'current-audit-intent-inner.stderr').write_bytes(process.stderr)
+    require(process.returncode == 0 and process.stderr == b'',
+            'complete current paired inner author failed')
+    receipt_path = output / 'CURRENT-SOURCE-RELATION.json'
+    receipt_mode = stat.S_IMODE(receipt_path.stat().st_mode)
+    require(receipt_mode in (0o600, 0o644), 'paired author receipt mode differs')
+    receipt_raw = read_regular(receipt_path, mode=receipt_mode)
+    receipt = json.loads(receipt_raw, object_pairs_hook=unique)
+    require(receipt['schema'] == 'hepta.runtime.current-source-audit-intent-inner-author.v1'
+            and receipt['runtime_source'] == runtime_identity
+            and receipt['hepta_source'] == source_identity
+            and receipt['role_count'] == 2 and receipt['upstream_role_input_count'] == 4
+            and all(receipt[key] is True for key in (
+                'complete_original_author_inverse_exact', 'all_original_role_inputs_unchanged',
+                'all_original_native_role_outputs_byte_exact', 'outer_pair_required'))
+            and all(receipt[key] is False for key in (
+                'paired_native_execution_qualified', 'service_image_built',
+                'production_activated', 'whole_runtime_replaced', 'old_stack_removed')),
+            'complete current paired inner source receipt differs')
+    sources = {role: output / ('mcp_job_bridge_' + role + '.hepta')
+               for role in ('audit', 'registry')}
+    expected_outputs = {path.name: helper.INNER_PINS[role] for role, path in sources.items()}
+    require(receipt['outputs'] == expected_outputs, 'complete paired role output domain differs')
+    require(receipt['loaded_author_inputs'], 'paired inner author source closure is empty')
+    for relative, expected in receipt['loaded_author_inputs'].items():
+        require(relative in build.sources
+                and expected == {key: build.sources[relative][key] for key in ('bytes', 'sha256')},
+                'paired inner author differs from the admitted compiler source: ' + relative)
+    pins = helper.verify_paired_sources(root, sources)
+    require(read_regular(author) == author_raw
+            and runtime_git_identity(root) == runtime_identity,
+            'paired runtime source changed during original authoring')
+    return sources, {'schema': 'hepta.runtime.current-paired-audit-inner-build.v1',
+        'runtime_source': runtime_identity, 'hepta_source': source_identity,
+        'author_source': {'path': PAIR_AUTHOR, **pin(author_raw)},
+        'author_receipt': {'path': str(receipt_path), **pin(receipt_raw)},
+        'source_pins': pins, 'roles': {}, 'fresh_compile_count': 0,
+        'outer_pair_required': True, 'paired_native_execution_qualified': False,
+        'production_activated': False, 'whole_runtime_replaced': False}
+
+
+UPSTREAM_ADAPTERS = frozenset({
+    'docs/HIA_MCP_SEALED_CONFIG_BOOTSTRAP_V1.json',
+    'examples/hia_bootstrap/mcp_service_sealed_config_bootstrap_v1.hepta',
+    'tools/generate_hia_mcp_service_sealed_config.py',
+})
+
+
+def admit_same_compiler_source(manifest, before, build):
+    """Keep all retained original authors and roles in the compiler's exact F."""
+    require(manifest.get('pending_upstream_correction', {}) == {},
+            'unpublished upstream source corrections cannot enter a native build')
+    require(manifest['reviewed_source'] == build.identity['commit']
+            and manifest.get('reviewed_source_tree') == build.identity['tree'],
+            'service sources and compiler do not have the same source commit/tree')
+    require(set(manifest.get('runtime_adapters', [])) == UPSTREAM_ADAPTERS,
+            'complete runtime service adapter domain differs')
+    checked = {}
+    for relative, expected in manifest['files'].items():
+        if relative in UPSTREAM_ADAPTERS:
+            continue
+        actual = build.sources.get(relative)
+        require(actual is not None
+                and pin(before[relative]) == {key: actual[key] for key in ('bytes', 'sha256')}
+                and {key: expected[key] for key in ('bytes', 'sha256')} == pin(before[relative]),
+                'retained service source differs from the admitted compiler source: ' + relative)
+        checked[relative] = actual
+    require(len(checked) == len(manifest['files']) - len(UPSTREAM_ADAPTERS),
+            'same-source service member coverage differs')
+    return {'source_identity': {'commit': build.identity['commit'], 'tree': build.identity['tree']},
+            'original_source_members': checked,
+            'runtime_adapter_members': sorted(UPSTREAM_ADAPTERS),
+            'all_original_sources_from_compiler_commit': True}
+
+
 def build_service(root, build, folder):
     root = Path(root).resolve(strict=True)
     folder = Path(folder) / 'public-hia-service-fresh'
@@ -259,9 +533,10 @@ def build_service(root, build, folder):
     manifest_raw = read_regular(root / MANIFEST)
     manifest = json.loads(manifest_raw, object_pairs_hook=unique)
     require(manifest['schema'] == 'hepta.runtime.public-hia-service-external-sources.v1'
-            and len(manifest['files']) == 126, 'external source closure domain differs')
+            and len(manifest['files']) == 215, 'external source closure domain differs')
     before = admit(root, manifest)
     upstream = root / UPSTREAM
+    source_relation = admit_same_compiler_source(manifest, before, build)
     compiler = build.bootstrap()
     compiler_pin = pin(compiler.read_bytes())
     require(compiler_pin['sha256'] == build.compiler_sha256, 'caller compiler binding differs')
@@ -269,12 +544,15 @@ def build_service(root, build, folder):
         'status': 'INCOMPLETE', 'fresh_role_count': 0, 'runtime_hia_image_instances': 0,
         'source_manifest': pin(manifest_raw), 'upstream_reviewed_source': manifest['reviewed_source'],
         'compiler_dependency': build.identity, 'compiler': compiler_pin,
+        'source_compiler_relation': source_relation,
         'sources': {name: pin(raw) for name, raw in before.items()},
         'images': {}, 'composites': {}, 'reused_native_images': 0,
         'whole_cold_qualified': False, 'public_behavior_qualified': False}
     try:
         authors, templates = prepare_authors(root, folder, pin(manifest_raw))
         report['authors'] = authors
+        paired_sources, paired = prepare_paired_inner(root, build, folder, before)
+        report['paired_audit_intent'] = paired
 
         prefix = 'public_service_' + hashlib.sha256(str(folder).encode()).hexdigest()[:10]
         def compile_role(group, role, path, relative):
@@ -297,7 +575,15 @@ def build_service(root, build, folder):
         for role in (*BRIDGE_ROLES, 'packer'):
             path = authors['bridge_paths'][role]
             require(path in before, 'unbound original bridge source')
-            bridge_images[role] = compile_role('bridge', role, upstream/path, UPSTREAM+'/'+path)
+            physical, relative = upstream/path, UPSTREAM+'/'+path
+            if role in paired_sources:
+                physical = paired_sources[role]
+                relative = 'derived/current-audit-intent-inner/' + physical.name
+            bridge_images[role] = compile_role('bridge', role, physical, relative)
+            if role in paired_sources:
+                paired['roles'][role] = {**report['images']['bridge-' + role],
+                    'source_path': str(physical)}
+                paired['fresh_compile_count'] += 1
         _, bridge_elf, report['composites']['bridge'] = compose(folder, 'mcp-job-bridge', templates['job_bridge'],
             BRIDGE_ROLES, bridge_images, b'HIAJBP01', 8 << 20)
         audit_images = {}
@@ -322,6 +608,9 @@ def build_service(root, build, folder):
                 and pin(compiler.read_bytes()) == compiler_pin, 'complete build inputs changed')
         build._recheck()
         require(len(report['images']) == 64, 'fresh compilation count differs')
+        require(set(paired['roles']) == {'audit', 'registry'}
+                and paired['fresh_compile_count'] == 2,
+                'both paired inner roles must be freshly compiled')
         report.update(status='ACTUAL_COMPLETE_SOURCE_NATIVE_PASS', fresh_role_count=24,
             runtime_hia_image_instances=61, fresh_compile_count=64, executable=pin(elf),
             original_templates_and_packers_exact=True, inherited_state_inverse_exact=True,

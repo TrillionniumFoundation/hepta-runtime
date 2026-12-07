@@ -4347,7 +4347,7 @@ def process_identity(pid, *, require_live=False):
             fields = pathlib.Path(f"/proc/{pid}/stat").read_text().rsplit(") ", 1)[1].split()
             # A pidfd can be exit-readable while an adopting owner has not
             # reaped this zombie yet. Preserve identity-only callers; the
-            # detached status branch requires a live original supervisor.
+            # active status branches require a live original supervisor.
             if require_live and fields[0] in ("Z", "X", "x"):
                 return None
             ticks = int(fields[19])
@@ -4538,7 +4538,7 @@ def lifecycle_snapshot(request, props, started):
     # independently classifies the raw systemd properties and these facts.
     if owner and (props.get("LoadState") == "not-found" or incarnation):
         if active in ("active", "activating") and sub not in ("exited", "dead"):
-            try: matching = process_identity(started["supervisor_pid"]) == started["supervisor_identity"] and process_uid(started["supervisor_pid"]) == started["supervisor_uid"]
+            try: matching = process_identity(started["supervisor_pid"], require_live=True) == started["supervisor_identity"] and process_uid(started["supervisor_pid"]) == started["supervisor_uid"]
             except (OSError, ValueError, subprocess.SubprocessError): matching = False
             process = 1 if matching else 2
     exit_code = -1
@@ -4564,7 +4564,7 @@ def lifecycle_observations(request, props, started):
             props.get("ActiveState") in ("active", "activating") and
             props.get("SubState") not in ("exited", "dead")):
         try:
-            actual_identity = process_identity(pid) or {}
+            actual_identity = process_identity(pid, require_live=True) or {}
             actual_uid = process_uid(pid)
         except (OSError, ValueError, subprocess.SubprocessError):
             pass
@@ -4625,7 +4625,7 @@ def one_status():
         active = props.get("ActiveState")
         sub = props.get("SubState")
         if active in ("active", "activating") and sub not in ("exited", "dead"):
-            try: matching = process_identity(started["supervisor_pid"]) == started["supervisor_identity"] and process_uid(started["supervisor_pid"]) == started["supervisor_uid"]
+            try: matching = process_identity(started["supervisor_pid"], require_live=True) == started["supervisor_identity"] and process_uid(started["supervisor_pid"]) == started["supervisor_uid"]
             except (OSError, ValueError, subprocess.SubprocessError): matching = False
             if not matching:
                 return {"state":"owner_unknown","reason":"frozen supervisor PID/start/UID unavailable or changed",

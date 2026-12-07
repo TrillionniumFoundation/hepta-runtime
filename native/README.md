@@ -80,36 +80,54 @@ separate fresh locked reference uses the unchanged target types and exact
 serde 1.0.229 / serde_json 1.0.151 dependency profile. Typed projection does
 not activate a filesystem handler or replace a public route.
 
-## Current public stdio entry
+<!-- BEGIN CURRENT HIA SOURCE REGISTRATION -->
+## Current public HIA source registration
 
-The default `scripts/hia_native_runtime_mcp_build.py` API/CLI builds 124 HIA
-components in 117 physical containers, using 69 private descriptor slots.
-Its complete 536-file source closure is `runtime_mcp_sources.json`.
-Thirteen target handlers have actual routes; the configured catalog advertises
-eleven, or eight without runtime configuration. Batch and Bellman remain
-routed separately from catalog advertising. The other 123 target handlers
-are not routed by this graph.
+The current default entry is `scripts/hia_native_runtime_mcp_build.py`.
+These counts are derived from its selected HIA frontend, the actual
+continuation target table and direct/packed build members:
 
-The graph includes current G1/G2 SDK admission, SessionOwner identity,
-TextEditor, Batch/Bellman paths, Local extract and the Local text publisher.
-The publisher has complete 686-case ordinary and 22-public/eight-direct
-lifecycle comparison evidence. Extract retains its separately qualified
-24 original/native Local WAIT, cancellation and EOF scenarios. Full response,
-file, cache, history, lock and worker ownership records remain in the exact
-qualification archives. These bounded results do not establish Remote SSH,
-all SDK concurrency, global request audit or removal of the existing runtime.
+- 35 source-registered routes; 101 unregistered declarations out of 136.
+- 158 direct HIA members, 135 descriptor slots, 8 separately packed HIA members.
+- The entrypoint expects 164 physical images and 332 runtime HIA images.
+- The complete current source binding contains 1964 inputs.
 
-The default CI freshly builds all 116 direct and eight packed HIA owners,
-checks the complete installed-source closure and the exact resulting ELF,
-and independently reads the uploaded build. The application-qualified public
-ELF is 26,247,168 bytes with SHA256
-`cfc51c7004da6dd45d7d42314188563b6e83c6b03df4478a2281ef0b5d750755`.
-The old nine-role 111-component gate remains bound to its original source;
-its case counts are not recast as a new graph qualification.
+| Owner slot | Selected HIA owner | Registered public names |
+|---:|---|---|
+| 2 | `native/view_gateway.hepta` | `view` |
+| 11 | `native/config_rea_profiles_owner_span.hepta` | `effective_config`, `host_list` |
+| 13 | `native/workdir_gateway.hepta` | `workdir` |
+| 20 | `native/execution_controller.hepta` | `execution_shadow_admit` |
+| 21 | `native/filesystem_gateway.hepta` | `directory_create`, `directory_move`, `file_move` |
+| 37 | `native/text_editor_gateway.hepta` | `text_editor` |
+| 47 | `native/batch_gateway.hepta` | `batch_edit` |
+| 57 | Packed Bellman capability | `weight_bellman_plan` |
+| 59 | `native/extract_gateway.hepta` | `extract_lines` |
+| 64 | `native/text_publication_gateway.hepta` | `text_file_write` |
+| 73 | `native/public_upload_io_gateway.hepta` | `binary_patch_inode`, `binary_read`, `binary_upload`, `binary_write`, `file_info`, `read_multiple_files` |
+| 83 | `native/public_health_gateway.hepta` | `host_health` |
+| 89 | `native/public_weight_profiles_gateway.hepta` | `weight_profiles` |
+| 92 | `native/public_rea_profiles_gateway.hepta` | `rea_static_profiles` |
+| 98 | `native/public_hia_worker_gateway_v1.hepta` | `hia_adopt`, `hia_artifact`, `hia_candidate`, `hia_context`, `hia_describe`, `hia_emit`, `hia_evaluate`, `hia_inspect`, `hia_read`, `hia_rollback`, `hia_verify` |
+| 120 | `native/public_service_gateway.hepta` | `service_status` |
+| 128 | `native/public_process_list_gateway_v1.hepta` | `process_list` |
 
-Exact provenance, completed domains, preserved failures, build commands and
-remaining limits are in
-[runtime_mcp_current_qualification.md](runtime_mcp_current_qualification.md).
+Run the source consistency gate with:
+
+```sh
+python3 -I -B scripts/hia_native_route_registry.py --source .
+```
+
+Source registration does not qualify native execution, public tool semantics,
+installation, production activation or removal of the previous stack. All
+current qualification flags remain false. The image counts above are build
+expectations until the complete current graph is rebuilt and its native
+behavior and installed acceptance gates pass for the same exact source tuple.
+<!-- END CURRENT HIA SOURCE REGISTRATION -->
+
+Historical component and earlier public-graph qualifications remain bound to
+their original complete source inputs. Their records and original verification
+domains remain unchanged; they do not qualify this current registration.
 
 ## Historical public local filesystem composition
 
@@ -154,7 +172,7 @@ activation remain unfinished. The original implementations stay in place.
 The component registry and its original public tests run from an explicit
 historical public source view. It restores the exact 58-image graph and leaves
 all unrelated current qualification bytes unchanged; it never changes this
-checkout's default 91-image entry.
+checkout's current default entry.
 
 ```sh
 python3 -I -B tests/hia_native/historical_public58/materialize.py \
@@ -249,3 +267,18 @@ observations, 20,207 typed calls and strict build/evidence controls. Six actual
 original processes freshly build and replay the unchanged selected source with
 Rust 1.95.0. This qualification does not activate the public TextEditor gateway,
 change the older leaf's Tokio provenance, or qualify removal of the old runtime.
+
+## Current compiler source and cold admission
+
+The current service source package is authored from Hepta commit
+f66983d12272b84e296554135e2b40dc64bba64c (tree
+273e7987315e3b3bb4ab949e51de93a4aa4019d0). Its compiler profile is produced
+through the original native cold admission: 1,911 source files, all 60 phases,
+479,890 nodes and the unchanged 180-second qualification plus 3-second cleanup
+bounds. The complete source map includes the source contract document itself;
+the profile author checks every admitted name and digest. B3 is 645,560 bytes
+with SHA-256 0cd520f5960a879313d4f93c760b00db5ca73988d41b30b1cc4ee8c66014dad2.
+
+The current-member bridge retains all seven original capacity profiles and
+source, image, ABI and manifest checks. Full current public graph qualification,
+production activation and removal of the old runtime remain open gates.

@@ -105,8 +105,36 @@ def read_function_name(s:readbuf, w:mutbuf, definition:u64) -> u64:
         # All signatures and exact names are discovered before any semantic
         # admission. No placeholder call graph or self-tail identity is used.
         if get(w, 432) == 0:
-            f = lookup_identifier(s, w, FBASE + 240, FSTRIDE, get(w, 1024))
-            if f == get(w, 1024):
+            count = get(w, 1024)
+            f = count
+            # The declaration pass used the unchanged first-match lookup to
+            # refuse duplicates. Only this completed, unique function table
+            # may use a canonical numeric spelling as a candidate index.
+            # Generic lookup, declaration checks and block lookup stay exact.
+            if count != 0:
+                size = byte(w, 464)
+                if size >= 2 and size <= 4:
+                    begin = get(w, 456)
+                    if byte(s, begin) == 102:
+                        digit = byte(s, begin + 1) - 48
+                        if digit < 10 and (size == 2 or digit != 0):
+                            guess = digit
+                            at = 2
+                            while at < size and guess < count:
+                                digit = byte(s, begin + at) - 48
+                                if digit > 9:
+                                    guess = count
+                                else:
+                                    guess = guess * 10 + digit
+                                at = at + 1
+                            if at == size and guess < count:
+                                base = FBASE + guess * FSTRIDE
+                                if get(w, base + 256) == get(w, 472):
+                                    if same_identifier(s, w, base + 240) == 1:
+                                        f = guess
+            if f == count:
+                f = lookup_identifier(s, w, FBASE + 240, FSTRIDE, count)
+            if f == count:
                 return fail(w, 23)
     next_token(s, w)
     return f

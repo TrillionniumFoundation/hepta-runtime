@@ -290,6 +290,7 @@ def _bounded_detached_snapshot(root):
             if len(node) > available:
                 _reject("caller-owned tree exceeds queued-node budget", "E_HIA_LIMIT")
             children = []
+            scalar_children = True
             try:
                 if kind is dict:
                     for key, child in node.items():
@@ -299,24 +300,43 @@ def _bounded_detached_snapshot(root):
                             _reject("caller-owned dictionary grew past node budget",
                                     "E_HIA_LIMIT")
                         children.append((key, child))
-                    copy = {}
+                        if (scalar_children and type(child) not in (str, int, bool)
+                                and child is not None):
+                            scalar_children = False
                 else:
                     for child in node:
                         if len(children) >= available:
                             _reject("caller-owned list grew past node budget",
                                     "E_HIA_LIMIT")
                         children.append(child)
-                    copy = [None] * len(children)
+                        if (scalar_children and type(child) not in (str, int, bool)
+                                and child is not None):
+                            scalar_children = False
             except RuntimeError as exc:
                 raise HIAProgramRejected(
                     "caller-owned tree mutated during bounded snapshot",
                     "E_HIA_FORMAT") from exc
+            if scalar_children:
+                # Capture is already bounded and every retained value is an
+                # exact immutable JSON scalar. The private captured list can
+                # become the detached list; a dict gets its own private map.
+                # Count every occurrence, including aliases, and retain the
+                # original first-child depth refusal before consuming any.
+                # Byte/structure and full Core checks still run independently.
+                if children and len(frames) + 1 > MAX_DEPTH:
+                    _reject("caller-owned tree exceeds snapshot budget", "E_HIA_LIMIT")
+                count += len(children)
+                copy = dict(children) if kind is dict else children
+                active.remove(identity)
+            else:
+                copy = {} if kind is dict else [None] * len(children)
             if parent is None:
                 result = copy
             else:
                 parent[slot] = copy
-            queued += len(children)
-            frames.append((node, iter(children) if kind is dict else enumerate(children), copy))
+            if not scalar_children:
+                queued += len(children)
+                frames.append((node, iter(children) if kind is dict else enumerate(children), copy))
         else:
             if kind not in (str, int, bool) and node is not None:
                 _reject("unsupported caller-owned JSON node", "E_HIA_FORMAT")
