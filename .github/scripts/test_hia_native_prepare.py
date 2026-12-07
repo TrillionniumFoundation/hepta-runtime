@@ -885,6 +885,7 @@ class PublicHiaServiceInputControls(unittest.TestCase):
     """Keep the new complete source tuple distinct from every historical gate."""
 
     SSH_PROFILE = NativeGraphInputControls.SSH_PROFILE
+    CLOSURE_PROFILES = {"public-runtime-closure-1bd43bd", "public-runtime-paired-outputs-v1"}
 
     def setUp(self):
         NativeGraphInputControls.setUp(self)
@@ -899,7 +900,7 @@ class PublicHiaServiceInputControls(unittest.TestCase):
             target = self.source / name
             target.parent.mkdir(parents=True, exist_ok=True)
             shutil.copy2(ROOT / name, target)
-        if self.public_profile == "public-runtime-closure-1bd43bd":
+        if self.public_profile in self.CLOSURE_PROFILES:
             # The public binding includes its current catalog; pair it with
             # the controls from that same admitted catalog profile.
             shutil.copy2(ROOT / prepare.CATALOG_TESTS, self.source / prepare.CATALOG_TESTS)
@@ -907,8 +908,7 @@ class PublicHiaServiceInputControls(unittest.TestCase):
         self.added_native = set(mapping["native_implementation_additions"])
         self.replacements = mapping["replacement_files"]
         self.process_list_additions = set()
-        if self.public_profile in {"public-process-list-v1", "public-process-list-service-host-v1",
-                                   "public-runtime-closure-1bd43bd"}:
+        if self.public_profile in {"public-process-list-v1", "public-process-list-service-host-v1"} | self.CLOSURE_PROFILES:
             self.process_list_additions = {
                 "authoring/public_process_v1/author_frontend.py",
                 "authoring/public_process_v1/author_integration.py",
@@ -931,7 +931,7 @@ class PublicHiaServiceInputControls(unittest.TestCase):
             }
             self.assertTrue(self.process_list_additions <= set(mapping["additions"]))
         self.service_host_changes = set()
-        if self.public_profile in {"public-process-list-service-host-v1", "public-runtime-closure-1bd43bd"}:
+        if self.public_profile in {"public-process-list-service-host-v1"} | self.CLOSURE_PROFILES:
             self.service_host_changes = {
                 "authoring/public_service_status_v1/author_gateway.py",
                 "authoring/public_service_status_v1/gateway.pseudo",
@@ -940,7 +940,7 @@ class PublicHiaServiceInputControls(unittest.TestCase):
             }
             self.assertTrue(self.service_host_changes <= set(mapping["additions"]))
         self.closure_native_additions = set()
-        if self.public_profile == "public-runtime-closure-1bd43bd":
+        if self.public_profile in self.CLOSURE_PROFILES:
             self.closure_native_additions = {
                 "native/config_validation_span_native_jobs_current_catalog_v2.hepta",
                 "native/jobs_audit_inode_append_intent.hepta",
@@ -1071,7 +1071,7 @@ class PublicHiaServiceInputControls(unittest.TestCase):
             alternate_map = {key: profile["map"][key] for key in ("bytes", "sha256")}
             alternate_line = ("MAP_PIN = " + repr(alternate_map) + "\n").encode()
             alternate = helper_raw.replace(selected_line, alternate_line)
-            if "public-runtime-closure-1bd43bd" not in {self.public_profile, name}:
+            if not self.CLOSURE_PROFILES.intersection({self.public_profile, name}):
                 self.assertEqual(prepare.pin(alternate), profile["helper"])
             else:
                 self.assertNotEqual(prepare.pin(alternate), selected["helper"])

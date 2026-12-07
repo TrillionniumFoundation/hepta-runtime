@@ -3,6 +3,7 @@
 """Controls for the original service-author source admission boundary."""
 from __future__ import annotations
 
+import copy
 import hashlib
 import importlib._bootstrap_external
 import importlib.util
@@ -18,6 +19,120 @@ ROOT = Path(__file__).resolve().parents[1]
 UPSTREAM = "authoring/public_hia_service_upstream"
 MANIFEST = "native/public_hia_service_external_sources.json"
 BUILDER = "scripts/public_hia_service_external.py"
+
+
+class PairedAuthorOutputDomainTests(unittest.TestCase):
+    """The original authority declares four outputs for the two HIA roles."""
+
+    @classmethod
+    def setUpClass(cls):
+        def load(name, relative):
+            path = ROOT / relative
+            spec = importlib.util.spec_from_file_location(name, path)
+            module = importlib.util.module_from_spec(spec)
+            exec(compile(path.read_bytes(), str(path), "exec"), module.__dict__)
+            return module
+        cls.builder = load("paired_output_builder", BUILDER)
+        cls.helper = load("paired_output_authority", "scripts/hia_native_audit_intent.py")
+        cls.profile_raw = (ROOT / cls.builder.PAIR_PROFILE).read_bytes()
+        cls.profile = json.loads(cls.profile_raw)
+
+    def setUp(self):
+        self.storage = tempfile.TemporaryDirectory(prefix="hia-paired-outputs-")
+        self.addCleanup(self.storage.cleanup)
+        self.root = Path(self.storage.name)
+        self.profile_path = self.root / self.builder.PAIR_PROFILE
+        self.profile_path.parent.mkdir(parents=True)
+        self.profile_path.write_bytes(self.profile_raw)
+        self.profile_path.chmod(0o644)
+        self.receipt = {
+            "original_profile": self.builder.pin(self.profile_raw),
+            "historical_hepta_source": {
+                "commit": self.profile["hepta_commit"], "tree": self.profile["hepta_tree"]},
+            "outputs": copy.deepcopy(self.profile["hepta_output"]),
+        }
+
+    def check(self):
+        return self.builder.paired_output_pins(self.root, self.helper, self.receipt)
+
+    def test_all_four_original_outputs_are_required_and_accepted(self):
+        actual = self.check()
+        self.assertEqual(actual, self.profile["hepta_output"])
+        self.assertEqual(len(actual), 4)
+        self.assertEqual(sum(name.endswith(".hepta") for name in actual), 2)
+
+    def test_two_hia_outputs_alone_are_not_the_original_author_domain(self):
+        self.receipt["outputs"] = {name: value for name, value in self.receipt["outputs"].items()
+                                   if name.endswith(".hepta")}
+        with self.assertRaisesRegex(ValueError, "complete paired role output domain differs"):
+            self.check()
+
+    def test_each_missing_output_is_rejected(self):
+        for name in self.profile["hepta_output"]:
+            with self.subTest(name=name):
+                self.receipt["outputs"] = copy.deepcopy(self.profile["hepta_output"])
+                del self.receipt["outputs"][name]
+                with self.assertRaisesRegex(ValueError, "complete paired role output domain differs"):
+                    self.check()
+
+    def test_extra_or_aliased_output_is_rejected(self):
+        for name in ("extra.py", "../mcp_job_bridge_audit.hepta", "./mcp_job_bridge_audit.hepta"):
+            with self.subTest(name=name):
+                self.receipt["outputs"] = copy.deepcopy(self.profile["hepta_output"])
+                self.receipt["outputs"][name] = self.helper.INNER_PINS["audit"]
+                with self.assertRaisesRegex(ValueError, "complete paired role output domain differs"):
+                    self.check()
+
+    def test_every_output_size_and_digest_remain_pinned(self):
+        for name in self.profile["hepta_output"]:
+            for field, changed in (("bytes", 0), ("sha256", "0" * 64)):
+                with self.subTest(name=name, field=field):
+                    self.receipt["outputs"] = copy.deepcopy(self.profile["hepta_output"])
+                    self.receipt["outputs"][name][field] = changed
+                    with self.assertRaisesRegex(ValueError, "complete paired role output domain differs"):
+                        self.check()
+
+    def test_receipt_cannot_substitute_another_original_profile(self):
+        self.receipt["original_profile"]["sha256"] = "0" * 64
+        with self.assertRaisesRegex(ValueError, "paired output profile authority differs"):
+            self.check()
+
+    def test_receipt_cannot_substitute_either_historical_source_identity(self):
+        for field in ("commit", "tree"):
+            with self.subTest(field=field):
+                original = self.receipt["historical_hepta_source"][field]
+                self.receipt["historical_hepta_source"][field] = "0" * 40
+                with self.assertRaisesRegex(ValueError, "paired output profile authority differs"):
+                    self.check()
+                self.receipt["historical_hepta_source"][field] = original
+
+    def test_rehashed_replacement_profile_cannot_change_authority(self):
+        changed = copy.deepcopy(self.profile)
+        changed["hepta_output"]["mcp_job_bridge_audit.hepta"]["sha256"] = "0" * 64
+        raw = (json.dumps(changed, sort_keys=True, indent=2) + "\n").encode()
+        self.profile_path.write_bytes(raw)
+        self.receipt["original_profile"] = self.builder.pin(raw)
+        self.receipt["outputs"] = changed["hepta_output"]
+        with self.assertRaisesRegex(ValueError, "complete original paired author profile differs"):
+            self.check()
+
+    def test_original_profile_mode_is_required(self):
+        self.profile_path.chmod(0o600)
+        with self.assertRaisesRegex(ValueError, "source file custody differs"):
+            self.check()
+
+    def test_original_profile_cannot_be_a_symlink(self):
+        original = self.root / "original-profile.json"
+        self.profile_path.rename(original)
+        self.profile_path.symlink_to(original)
+        with self.assertRaisesRegex(ValueError, "source file custody differs"):
+            self.check()
+
+    def test_duplicate_receipt_output_is_rejected_before_domain_admission(self):
+        name = "mcp_job_bridge_audit.hepta"
+        raw = '{"outputs":{' + json.dumps(name) + ':{} ,' + json.dumps(name) + ':{}}}'
+        with self.assertRaisesRegex(ValueError, "duplicate source manifest key"):
+            json.loads(raw, object_pairs_hook=self.builder.unique)
 
 
 class OriginalServiceSourceAdmissionTests(unittest.TestCase):
