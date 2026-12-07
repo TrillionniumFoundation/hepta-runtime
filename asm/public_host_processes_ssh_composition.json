@@ -1,9 +1,10 @@
 {
+  "actor_generation_offset": 80,
   "actor_symbols_prefix": "HP_",
   "actual_execution_qualified": false,
   "author": {
-    "bytes": 4885,
-    "sha256": "d4d714db569ed75177e46501d1e8d6417166fd2effc90572dbe333fc9e1fdfe5"
+    "bytes": 5144,
+    "sha256": "a5acc8723eb9882c4e0e6bf288c681824820b9b76a3aa38f93b67b473ab4586b"
   },
   "changes": [
     {
@@ -51,8 +52,8 @@
       "before": "    mov ecx,16\n    cld\n    rep stosq\n    mov rax,0x3130504143535248 /* HRSCAP01 */\n"
     },
     {
-      "after": "    mov [rbx+56],rax\n    lea rdi,[rbx+64]\n",
-      "before": "    mov [rbx+56],rax\n    lea rdi,[rbx+128]\n"
+      "after": "    /* HSSRES01+80 is the actor generation, not a public result field.\n     * HPCPR001+56 is reserved and remains zero from the header clear. */\n    lea rdi,[rbx+64]\n",
+      "before": "    mov rax,[r13+80]\n    mov [rbx+56],rax\n    lea rdi,[rbx+128]\n"
     }
   ],
   "complete_original_text_inverse_exact": true,
@@ -86,11 +87,13 @@
   "request_magic": "HPCPQ001",
   "result_header_bytes": 64,
   "result_magic": "HPCPR001",
+  "result_reserved_offset": 56,
+  "result_reserved_value": 0,
   "schema": "hepta.runtime.host-processes-linux.capture-author.v1",
   "slot_independent": true,
   "source": {
-    "bytes": 14788,
-    "sha256": "5048cd07e1685daf482a793b5c1d14ee40454b97d5b81b57f8c8562196fa9f0e"
+    "bytes": 14891,
+    "sha256": "f3f85329ffde3d701f7e01a81cba89d1ee53e8ea5470cdc99c9c7e46a2c8dff5"
   },
   "source_author_only": true
 }

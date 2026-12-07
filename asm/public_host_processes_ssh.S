@@ -582,8 +582,8 @@ runtime_host_processes_request_poll:
     mov [rbx+40],rax
     mov rax,[r13+72]
     mov [rbx+48],rax
-    mov rax,[r13+80]
-    mov [rbx+56],rax
+    /* HSSRES01+80 is the actor generation, not a public result field.
+     * HPCPR001+56 is reserved and remains zero from the header clear. */
     lea rdi,[rbx+64]
     mov rsi,[r13+48]
     mov rcx,[r13+56]

@@ -128,16 +128,94 @@ existing public SSH carrier. The full transformation can be inverted to the
 original bytes. It retains mapping, submit, capture, release, reset, drop,
 shutdown and join behavior, uses one source-bound helper bundle, and copies
 the `HPCPR001` 64-byte result header required by `host_processes_call`.
-Its composition records a source derivation, not completed public or native
-actor execution qualification.
+Its composition records the source derivation. Execution evidence is bound
+separately to the actual compiled image and the particular execution below.
+
+## Native capture, bootstrap installation and original-child lifecycle
+
+The real capture test exposed one adapter error: `HSSRES01+80` contains the
+original SSH actor's request generation, whereas `HPCPR001+56` is reserved.
+Copying the generation made a successful capture fail the existing HIA call
+owner's reserved-field check. The carrier now leaves the reserved field zero.
+The derivation records this exact change and still reconstructs every original
+carrier byte after inverse transformation. The HIA call validation is unchanged.
+The failed first actual capture and its nonzero reserved field remain in
+`ai395-capture-qualify-v1-FAIL.json` and
+`ai395-capture-qualify-v1-wrong-reserved.bin`.
+
+`build_capture_fixture.py` freshly links the exact qualified SSH actor, the
+HIA bootstrap and wire images, the fixed HIA helper bundle and the production
+capture carrier into a private static executable. The complete actor was
+rebuilt from its five HIA policy modules using the pinned compiler; its
+572096-byte ELF retains SHA-256
+`3a89b93927af134804aa2e5c7e7ca97d644e2310004d3b03f61757e90f5f9dfb`.
+The corrected fixture is 858384 bytes, SHA-256
+`230780d92743aea3f0f43ef5c3d794451515ab607e98847b00e426067cc15583`.
+
+`qualify_capture.py` reuses the repository's retained private SSH fixture.
+It runs as the original non-root UID in a private mount namespace, with an
+isolated loopback SSH listener and temporary keys. Only the fixture's namespace
+sees its SSH configuration. The server's helper staging directory is also a
+private mount over `/tmp`; the account's real configuration, known hosts and
+public temporary directory are not changed. Python sets up and observes this
+fixture; the actual capture path executes the native fixture and `/usr/bin/ssh`.
+The HIA bootstrap uploads all 184680 helper bytes, checks the received size,
+executes that helper, and removes its staging directory.
+
+Four actual native cases passed on ai395 in durable job
+`1a2500ff68a-e37d-174cd`, with zero exit status and empty stderr:
+
+- A real PID 1 sample matches the independently executed original process
+  helper's complete result except for the time of the two separate samples.
+- Pagination after the maximum allowed PID returns the original empty-page
+  shape and cursor.
+- Dropping the original caller while the private remote command is blocked
+  cancels and reaps the original SSH child and completes the original join.
+- The original twenty-second deadline returns transport reason 703 with no
+  partial output, then reaps the original SSH child and completes the join.
+
+`read_capture.py` reads the completed records without executing an application
+again. It verifies each exact image and trace identity, the original non-root
+namespace, exactly one successful SSH exec and one successful original-child
+reap per case, and exactly one signal to the owned child for cancellation and
+timeout. All four original-child receipts passed in job
+`1a2501271b1-e37d-1750b`. The account SSH hashes and modes match before/after,
+the owned helper staging directory is empty, and both temporary private keys
+were removed. The reader report retains every non-pending syscall event and
+the complete trace identities; full raw traces remain in the remote directory.
+
+The reports under `tests/hia_native/host_processes_linux/evidence` include
+`ai395-capture-fixture-v3-BUILD.json`,
+`ai395-capture-qualify-v2-report.json` and
+`ai395-capture-read-v1-report.json`. Complete raw inputs and outputs remain at
+`/home/qq/hia-host-processes-24a982-20261207/capture-qualify-v2`; the prior failed
+capture remains in `capture-qualify-v1`. The native capture report SHA-256 is
+`25ffd754e1cd780df14084b629acd9ef5409f1c878dd3f2da4ad8052363a4477` and
+the pure reader report SHA-256 is
+`003c3e4c012d81552a1b934c199e163b7673e1b415e8a8d24fb26b1868068d05`.
+
+To reproduce in fresh output directories on Linux with the original non-root
+UID and the same isolated-fixture privileges:
+
+```sh
+python3.14 authoring/host_processes_linux/build_capture_fixture.py \
+  --runtime . --compiler /path/to/exact-d3e2c901-Hepta \
+  --bootstrap /path/to/pinned-bootstrap \
+  --library /path/to/exact-ssh-direct-owner.elf \
+  --helper /path/to/host-processes-helper --output /new/capture-build
+python3.14 authoring/host_processes_linux/qualify_capture.py \
+  --runtime . --build /new/capture-build --output /new/capture-execution
+python3.14 authoring/host_processes_linux/read_capture.py \
+  --runtime . --build /new/capture-build \
+  --execution /new/capture-execution --output /new/capture-read
+```
 
 ## Scope remaining
 
-The public `host_processes` route remains unregistered. Its existing parameter,
-call, configuration, wire and result source modules still require the complete
-native capture transport and public adapter/global-slot integration. The
-real SSH success above uses an external transport observer; the production
-capture future, bootstrap installation and public dispatch still require
-their own integration evidence. Darwin
-semantics also remain outside this Linux owner. These passing component cases
-do not qualify production activation or deletion of the original runtime.
+This component's evidence does not qualify the complete public `host_processes`
+route. Public adapter/global-slot integration must connect the existing HIA
+parameter, call, configuration, native capture and result owners and exercise
+the final public JSON response. Production configuration and target-host
+qualification remain separate from the isolated loopback listener. Darwin
+semantics remain outside this Linux owner. These passing component cases do
+not qualify production activation or deletion of the original runtime.

@@ -56,8 +56,10 @@ def derive(original):
     edit("    add r14,128\n    lea rdi,[r12+224]\n", "    add r14,64\n    lea rdi,[r12+224]\n")
     edit("    mov ecx,16\n    cld\n    rep stosq\n    mov rax,0x3130504143535248 /* HRSCAP01 */\n",
          "    mov ecx,8\n    cld\n    rep stosq\n    mov rax,0x3130305250435048 /* HPCPR001 */\n")
-    edit("    mov [rbx+56],rax\n    lea rdi,[rbx+128]\n",
-         "    mov [rbx+56],rax\n    lea rdi,[rbx+64]\n")
+    edit("    mov rax,[r13+80]\n    mov [rbx+56],rax\n    lea rdi,[rbx+128]\n",
+         "    /* HSSRES01+80 is the actor generation, not a public result field.\n"
+         "     * HPCPR001+56 is reserved and remains zero from the header clear. */\n"
+         "    lea rdi,[rbx+64]\n")
     restored = text
     for change in reversed(changes):
         assert restored.count(change["after"]) == 1, change
@@ -73,6 +75,7 @@ def derive(original):
         public_route_qualified=False, production_activated=False,
         fixed_helper_bundle_index=1, helper_selected_by_request=False,
         request_magic="HPCPQ001", result_magic="HPCPR001", result_header_bytes=64,
+        actor_generation_offset=80, result_reserved_offset=56, result_reserved_value=0,
         actor_symbols_prefix="HP_", slot_independent=True,
         lifecycle="original map/submit/capture/release/drop/shutdown/join retained",
         author=PIN(Path(__file__).read_bytes()))
