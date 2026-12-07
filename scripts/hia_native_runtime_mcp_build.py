@@ -1,9 +1,9 @@
 """Build the current fixed public HIA stdio executable from one source checkout.
 
-The default build includes 158 direct HIA members, the exact eight-member
+The default build includes 165 direct HIA members, the exact eight-member
 shared worker capability, and ninety-three native I/O dependency image instances plus four additional
 full-catalog HIA images inside the retained-catalog capability. Its freshly compiled HIA service
-adds 61 runtime images, and its service-status helper adds eight. It needs no existing worker
+adds 61 runtime images, its service-status helper adds eight, and its native host-process helper adds one. It needs no existing worker
 or public binary. The
 previous 58/91/102 graph qualifications keep their explicit frozen source views.
 """
@@ -100,7 +100,7 @@ def main():
 
     save()
     try:
-        require(len(MEMBERS) == 158 and len(EXTRA) == 135, "Fixed combined graph count changed.")
+        require(len(MEMBERS) == 165 and len(EXTRA) == 142, "Fixed combined graph count changed.")
         require(EXTRA[47:53] == ["batch_gateway", "batch_params", "batch_call", "batch_adapter", "batch_input", None]
                 and EXTRA[53:59] == ["target_shutdown", "current_get_info", "target_connection", None, None, "request_tasks"]
                 and EXTRA[59:64] == ["extract_gateway", "extract_params", "extract_call", "extract_adapter", None]
@@ -115,8 +115,10 @@ def main():
                 and EXTRA[98:101] == ["hia_gateway", None, "hia_result"]
                 and EXTRA[101:120] == [None] * 19
                 and EXTRA[120:128] == ["service_gateway", "read_ssh", "service_params",
-                    "service_wire", "service_helpers", "service_pretty", None, None]
-                and EXTRA[128:135] == ['process_list_gateway', 'process_list_registry', 'process_params', 'process_record_io', 'process_record', 'process_list_rows', 'process_errno'],
+                    "service_wire", "service_helpers", "service_pretty", "host_processes_gateway", "read_ssh"]
+                and EXTRA[128:135] == ['process_list_gateway', 'process_list_registry', 'process_params', 'process_record_io', 'process_record', 'process_list_rows', 'process_errno']
+                and EXTRA[135:142] == ['host_processes_params', 'host_processes_config', 'host_processes_wire',
+                    'host_processes_result', 'host_processes_error', 'host_processes_pretty', 'host_processes_helpers'],
                 "Fixed Batch/SDK and public HIA/service descriptor bindings changed.")
         package = source / "runtime_support/bellman_port"
         require(SHA((package / "PACKAGE.json").read_bytes()) == PORT_PACKAGE_SHA256, "Fixed dependency package changed.")
@@ -140,14 +142,14 @@ def main():
             service_hepta=service_hepta, service_cold=service_cold)
         raw = manifest.read_bytes()
         md = json.loads(raw)
-        require(md["physical_images"] == 164 and len(md["members"]) == 158 and md["runtime_hia_images"] == 332,
+        require(md["physical_images"] == 172 and len(md["members"]) == 165 and md["runtime_hia_images"] == 340,
                 "Combined physical or HIA count changed.")
         fresh = sum(row["fresh_compile"] is True for row in md["members"])
-        require(fresh == 158 - len(reuse), "Direct member compile/reuse count changed.")
+        require(fresh == 165 - len(reuse), "Direct member compile/reuse count changed.")
         binary = manifest.parent / md["elf"]
         require(SHA(binary.read_bytes()) == md["elf_sha256"], "Actual public binary identity changed.")
-        report.update(status="NATIVE_BUILD_PASS", physical_images=164, runtime_hia_images=332,
-            direct_hia_members=158, packed_hia_members=8, manifest=str(manifest),
+        report.update(status="NATIVE_BUILD_PASS", physical_images=172, runtime_hia_images=340,
+            direct_hia_members=165, packed_hia_members=8, manifest=str(manifest),
             manifest_sha256=SHA(raw), elf=str(binary), elf_bytes=binary.stat().st_size,
             elf_sha256=md["elf_sha256"], fresh_member_compiles=fresh, checked_reused_members=len(reuse),
             fresh_packed_member_compiles=8, bootstrap_reused=args.bootstrap is not None,
@@ -156,6 +158,9 @@ def main():
             hia_worker_slots=[98,99,100], service_status_slots=list(range(120,126)),
             process_list_slots=list(range(128,135)), process_list_public_selector=41,
             process_list_public_source_registered=True, process_list_public_qualified=False,
+            host_processes_slots=[126,127,135,136,137,138,139,140,141], host_processes_public_selector=44,
+            host_processes_public_source_registered=True, host_processes_public_qualified=False,
+            host_processes_current_unix_master_qualified=False, fresh_host_processes_helper_compiles=1,
             public_hia_service_source_registered=True, public_hia_service_qualified=False,
             fresh_hia_link_and_pack=True, dependency_processes={"worker": worker_process, "port": port_process},
             target_get_info_integrated=True, target_serial_async_rw_framing_integrated=True,

@@ -66,6 +66,23 @@ NATIVE_PUBLIC_MAP_PIN = {'bytes': 103309, 'sha256': 'fb1791459187e1ef200a4cfc418
 # The frozen preceding graph remains accepted; independently mixing otherwise
 # reviewed members never supplies a historical admission input.
 NATIVE_PUBLIC_PROFILES = {
+    "public-host-processes-v1": {
+        "binding": {
+            "bytes": 436919,
+            "sha256": "68d100748bed7255411da6b3a9072c90c7fbcc09dbe97b38490e6e5c8c812045",
+            "git_blob": "40388e798b187cfb58d7c973724c944f3309d786"
+        },
+        "helper": {
+            "bytes": 19123,
+            "sha256": "8ce46a7fe568d677715e910243db3f236135e6caaf3e92a8714cf4c59523ba7a",
+            "git_blob": "7c9873162cb37df255f43e1d8546b3b4252e3f63"
+        },
+        "map": {
+            "bytes": 191398,
+            "sha256": "ddeb904e291c40709aa2f91002d6f94e5dd3338855156fdf7ff94da7b468fd26",
+            "git_blob": "097e63df69d5a23e1d64507ce9aeee391877929a"
+        }
+    },
     "public-runtime-clock-cache-v1": {
         "binding": {
             "bytes": 428242,
@@ -345,6 +362,8 @@ MIGRATION_CLOSURE_PINS = {
         "sha256": "825a397bd15076a9eefbf3982753415775f8955f0eb5b1fc2e648df10f359a68",
         "git_blob": "cb44e14a16f39722c9009908dfb6afd43181ea21"},
 }
+MIGRATION_HOST_PROCESSES_PINS = {'native/migration_target.json': {'bytes': 85834, 'sha256': 'eb5fbcca4c7e917bea76d027d780a762121fb196e0dae879c95d264a926e5b40', 'git_blob': '73fdf975c9767f6c47286a0a6f75b7e59e6dfdd7'}, 'native/migration.json': {'bytes': 131627, 'sha256': '94b70ac0f17877c4d32ef34dba240039b2107eb134ddb2f803a94bf61819a48f', 'git_blob': '6bc6e6b89db339439d636b901ac123321c5530cc'}}
+HOST_PROCESSES_SOURCE_REGISTRATION = {'source': 'native/runtime_mcp_sources.json#source_registration', 'identity': {'bytes': 18546, 'sha256': '8046f82373916f8b3968f9921da4322c2722c5e4138fde62c580fbd0dfd6346c'}, 'declaration_count': 136, 'source_registered_route_count': 36, 'source_unregistered_route_count': 100, 'current_product_qualified': False, 'whole_runtime_replaced': False, 'production_activated': False, 'old_stack_removal_qualified': False}
 RUNTIME_REFERENCE_PROFILE = "tests/hia_native/historical_public58/REFERENCE_PROFILE.json"
 RUNTIME_REFERENCE_PROFILE_PIN = {"bytes": 20051,
     "sha256": "aaad4c09937ba2c227a316e32ff0cd2beaa7de4f3c2358bf14c1533668c856ce",
@@ -892,9 +911,11 @@ def historical_migration_target(source):
                   for name, expected in MIGRATION_CLOSURE_PINS.items())
     retained = all(actual[name] == {**expected, "mode": 0o644}
                    for name, expected in MIGRATION_PRIOR_PINS.items())
-    require(sum((successor, closure, retained)) == 1,
+    host_processes = all(actual[name] == {**expected, "mode": 0o644}
+                         for name, expected in MIGRATION_HOST_PROCESSES_PINS.items())
+    require(sum((successor, closure, retained, host_processes)) == 1,
             "migration source tuple differs from complete frozen profiles")
-    if successor or closure:
+    if successor or closure or host_processes:
         target = "native/migration_target.json"
         before, after = json.loads(restored[target]), json.loads(current[target])
         require(set(before) == set(after)
@@ -911,7 +932,7 @@ def historical_migration_target(source):
         migration = "native/migration.json"
         old_migration, new_migration = json.loads(restored[migration]), json.loads(current[migration])
         old_migration["migration_target"]["sha256"] = MIGRATION_CURRENT_PINS[target]["sha256"]
-        if closure:
+        if closure or host_processes:
             # Source-registration annotations do not replace any production
             # handler. Admit only the exact observed tuple, and reconstruct
             # every original field before replaying the complete current JSON.
@@ -919,14 +940,14 @@ def historical_migration_target(source):
             require(set(new_migration) == set(old_migration) | {"current_source_registration"},
                     "migration source registration added an unknown top-level field")
             registration = new_migration["current_source_registration"]
-            require(registration == {
+            require(registration == ({
                 "current_product_qualified": False, "declaration_count": 136,
                 "identity": {"bytes": 18143,
                     "sha256": "5ac02cbd0eff3ebfc3fb1ab4699d6276adff6ce228c0c00bad755f14a88a118f"},
                 "old_stack_removal_qualified": False, "production_activated": False,
                 "source": "native/runtime_mcp_sources.json#source_registration",
                 "source_registered_route_count": 35, "source_unregistered_route_count": 101,
-                "whole_runtime_replaced": False},
+                "whole_runtime_replaced": False} if closure else HOST_PROCESSES_SOURCE_REGISTRATION),
                 "source registration annotation changed its exact unqualified scope")
             old_rows, new_rows = old_migration["legacy_tool_handlers"], new_migration["legacy_tool_handlers"]
             require(len(old_rows) == len(new_rows) == 125,
@@ -962,7 +983,8 @@ def historical_migration_target(source):
         require(new_migration == old_migration, "migration scope changed beyond the exact target digest")
     return restored, {
         "schema": "hepta.runtime.migration-historical-input-relation.v1",
-        "source_profile": ("runtime-closure-1bd43bd" if closure else
+        "source_profile": ("public-host-processes-v1" if host_processes else
+                           "runtime-closure-1bd43bd" if closure else
                            "main-0d64964" if successor else "retained-d3d75c3"),
         "current_files": actual,
         "historical_input_files": {name: {**expected, "mode": 0o644}

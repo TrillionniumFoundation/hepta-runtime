@@ -898,7 +898,7 @@ class PublicHiaServiceInputControls(unittest.TestCase):
             target = self.source / name
             target.parent.mkdir(parents=True, exist_ok=True)
             shutil.copy2(ROOT / name, target)
-        if self.public_profile in {"public-runtime-closure-1bd43bd", "public-runtime-clock-cache-v1"}:
+        if self.public_profile in {"public-runtime-closure-1bd43bd", "public-runtime-clock-cache-v1", "public-host-processes-v1"}:
             # The public binding includes its current catalog; pair it with
             # the controls from that same admitted catalog profile.
             shutil.copy2(ROOT / prepare.CATALOG_TESTS, self.source / prepare.CATALOG_TESTS)
@@ -907,7 +907,7 @@ class PublicHiaServiceInputControls(unittest.TestCase):
         self.replacements = mapping["replacement_files"]
         self.process_list_additions = set()
         if self.public_profile in {"public-process-list-v1", "public-process-list-service-host-v1",
-                                   "public-runtime-closure-1bd43bd", "public-runtime-clock-cache-v1"}:
+                                   "public-runtime-closure-1bd43bd", "public-runtime-clock-cache-v1", "public-host-processes-v1"}:
             self.process_list_additions = {
                 "authoring/public_process_v1/author_frontend.py",
                 "authoring/public_process_v1/author_integration.py",
@@ -931,7 +931,7 @@ class PublicHiaServiceInputControls(unittest.TestCase):
             self.assertTrue(self.process_list_additions <= set(mapping["additions"]))
         self.service_host_changes = set()
         if self.public_profile in {"public-process-list-service-host-v1", "public-runtime-closure-1bd43bd",
-                                   "public-runtime-clock-cache-v1"}:
+                                   "public-runtime-clock-cache-v1", "public-host-processes-v1"}:
             self.service_host_changes = {
                 "authoring/public_service_status_v1/author_gateway.py",
                 "authoring/public_service_status_v1/gateway.pseudo",
@@ -940,14 +940,14 @@ class PublicHiaServiceInputControls(unittest.TestCase):
             }
             self.assertTrue(self.service_host_changes <= set(mapping["additions"]))
         self.closure_native_additions = set()
-        if self.public_profile in {"public-runtime-closure-1bd43bd", "public-runtime-clock-cache-v1"}:
+        if self.public_profile in {"public-runtime-closure-1bd43bd", "public-runtime-clock-cache-v1", "public-host-processes-v1"}:
             self.closure_native_additions = {
                 "native/config_validation_span_native_jobs_current_catalog_v2.hepta",
                 "native/jobs_audit_inode_append_intent.hepta",
             }
             self.assertTrue(self.closure_native_additions <= set(mapping["additions"]))
         self.clock_source_changes = set()
-        if self.public_profile == "public-runtime-clock-cache-v1":
+        if self.public_profile in {"public-runtime-clock-cache-v1", "public-host-processes-v1"}:
             self.clock_source_changes = {
                 "native/host_processes_linux.hepta",
                 "native/host_processes_linux_composition.json",
@@ -957,6 +957,19 @@ class PublicHiaServiceInputControls(unittest.TestCase):
             self.assertEqual(set(self.replacements), {
                 "scripts/hia_native_runtime_mcp_build.py", "src/mcp/hia_tool_catalog.json",
                 "scripts/hia_native_build.py"})
+        self.host_processes_additions = set()
+        if self.public_profile == "public-host-processes-v1":
+            # Cover every new source in the complete bound relation, including
+            # retained authoring inputs and these exact preparation controls.
+            old_binding = json.loads((ROOT / "authoring/host_processes_public/retained_admission/native/runtime_mcp_sources.json").read_bytes())
+            self.host_processes_additions = set(binding["sources"]) - set(old_binding["sources"])
+            self.assertTrue(self.host_processes_additions <= set(mapping["additions"]))
+            self.assertTrue({
+                "native/public_host_processes_frontend.hepta",
+                "native/public_host_processes_config_v1.hepta",
+                "scripts/public_host_processes_build.py",
+                ".github/scripts/test_hia_native_prepare.py",
+            } <= self.host_processes_additions)
         self.assertEqual(self.added_native, {
             'native/config_identity_native_jobs.hepta',
             'native/config_json_span_native_jobs.hepta',
@@ -987,7 +1000,9 @@ class PublicHiaServiceInputControls(unittest.TestCase):
             'native/service_status_controller.hepta',
             'native/service_status_observation.hepta',
         } | {name for name in self.process_list_additions if name.endswith(".hepta")}
-          | self.closure_native_additions)
+          | self.closure_native_additions
+          | {name for name in self.host_processes_additions
+             if name.startswith("native/") and name.endswith(".hepta")})
 
     def test_complete_successor_physical_projection_preserves_every_original_domain(self):
         before = prepare.snapshot(self.source)
@@ -1037,6 +1052,7 @@ class PublicHiaServiceInputControls(unittest.TestCase):
         for name in (prepare.NATIVE_BINDING, prepare.NATIVE_PUBLIC_HELPER, prepare.NATIVE_PUBLIC_MAP,
                      *sorted(self.process_list_additions),
                      *sorted(self.closure_native_additions), *sorted(self.clock_source_changes),
+                     *sorted(self.host_processes_additions),
                      *sorted(self.service_host_changes - {"native/public_service_gateway.hepta"}),
                      "native/public_hia_worker_gateway_v1.hepta", "native/public_service_gateway.hepta",
                      'native/config_json_span_native_jobs.hepta',
@@ -1075,7 +1091,7 @@ class PublicHiaServiceInputControls(unittest.TestCase):
             alternate_map = {key: profile["map"][key] for key in ("bytes", "sha256")}
             alternate_line = ("MAP_PIN = " + repr(alternate_map) + "\n").encode()
             alternate = helper_raw.replace(selected_line, alternate_line)
-            if {"public-runtime-closure-1bd43bd", "public-runtime-clock-cache-v1"}.isdisjoint(
+            if {"public-runtime-closure-1bd43bd", "public-runtime-clock-cache-v1", "public-host-processes-v1"}.isdisjoint(
                     {self.public_profile, name}):
                 self.assertEqual(prepare.pin(alternate), profile["helper"])
             else:
@@ -1090,7 +1106,7 @@ class PublicHiaServiceInputControls(unittest.TestCase):
         for name in (prepare.NATIVE_BINDING, prepare.NATIVE_PUBLIC_HELPER,
                      prepare.NATIVE_PUBLIC_MAP, *sorted(self.process_list_additions),
                      *sorted(self.service_host_changes), *sorted(self.closure_native_additions),
-                     *sorted(self.clock_source_changes)):
+                     *sorted(self.clock_source_changes), *sorted(self.host_processes_additions)):
             path = self.source / name
             raw = path.read_bytes()
             mode = path.stat().st_mode & 0o777
@@ -1326,6 +1342,11 @@ class ClosureReferenceInputControls(unittest.TestCase):
                 target = self.source / selected
                 target.parent.mkdir(parents=True, exist_ok=True)
                 shutil.copy2(ROOT / selected, target)
+        migration = "native/migration.json"
+        if prepare.pin((self.source / migration).read_bytes()) == prepare.MIGRATION_HOST_PROCESSES_PINS[migration]:
+            original = (ROOT / "authoring/host_processes_public/retained_admission" / migration).read_bytes()
+            self.assertEqual(prepare.pin(original), prepare.MIGRATION_CLOSURE_PINS[migration])
+            (self.source / migration).write_bytes(original)
         for name in prepare.RUNTIME_REFERENCE_PRIOR_PINS:
             shutil.copy2(ROOT / name, self.source / name)
 
@@ -1409,6 +1430,96 @@ class ClosureReferenceInputControls(unittest.TestCase):
         path.write_text(json.dumps(value, indent=2, sort_keys=True) + "\n")
         with self.assertRaises(ValueError):
             prepare.historical_migration_target(self.source)
+
+
+class HostProcessesMigrationInputControls(unittest.TestCase):
+    """The new registration tuple has no authority to change replacement claims."""
+
+    def setUp(self):
+        HistoricalInputControls.setUp(self)
+        for name in prepare.MIGRATION_PRIOR_PINS:
+            for selected in (name, prepare.MIGRATION_REFERENCE_ROOT + name):
+                target = self.source / selected
+                target.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copy2(ROOT / selected, target)
+            self.assertEqual(prepare.pin((self.source / name).read_bytes()),
+                             prepare.MIGRATION_HOST_PROCESSES_PINS[name])
+
+    def test_current_registration_retains_the_complete_original_production_obligations(self):
+        before = prepare.snapshot(self.source)
+        output, evidence = self.base / "host-processes-input", self.base / "host-processes-mapping"
+        receipt = prepare.normalize_source(self.source, output, evidence)
+        self.assertEqual(prepare.verify_source_map(self.source, output, evidence), receipt)
+        relation = receipt["migration_target_input_relation"]
+        self.assertEqual(relation["source_profile"], "public-host-processes-v1")
+        for name, expected in prepare.MIGRATION_PRIOR_PINS.items():
+            self.assertEqual(prepare.pin((output / name).read_bytes()), expected)
+            self.assertEqual((output / name).read_bytes(),
+                             (self.source / (prepare.MIGRATION_REFERENCE_ROOT + name)).read_bytes())
+        value = json.loads((self.source / "native/migration.json").read_bytes())
+        registration = value["current_source_registration"]
+        self.assertEqual(registration, prepare.HOST_PROCESSES_SOURCE_REGISTRATION)
+        self.assertEqual((registration["declaration_count"], registration["source_registered_route_count"],
+                          registration["source_unregistered_route_count"]), (136, 36, 100))
+        original = json.loads((output / "native/migration.json").read_bytes())
+        self.assertEqual(len(value["legacy_tool_handlers"]), 125)
+        for old, new in zip(original["legacy_tool_handlers"], value["legacy_tool_handlers"]):
+            self.assertEqual({key: new[key] for key in old}, old)
+            self.assertEqual(new["status"], "not_ported")
+            self.assertIsNone(new["native_owner"])
+        host = next(row for row in value["legacy_tool_handlers"] if row["name"] == "host_processes")
+        self.assertTrue(host["source_registered"])
+        self.assertEqual(host["source_registration"]["owner_slot"], 126)
+        self.assertEqual(host["source_registration"]["tool_selector"], 44)
+        self.assertFalse(host["source_registration"]["public_qualified"])
+        for name in ("current_product_qualified", "historical_pass_relabelled", "production_activated"):
+            self.assertFalse(relation[name])
+        self.assertEqual(prepare.snapshot(self.source), before)
+
+    def test_annotation_qualification_drift_and_mixed_historical_inputs_are_refused(self):
+        path = self.source / "native/migration.json"
+        original = path.read_bytes()
+        candidates = [original + b"\n", (self.source / (prepare.MIGRATION_REFERENCE_ROOT + "native/migration.json")).read_bytes()]
+        for field in ("production_activated", "whole_runtime_replaced", "old_stack_removal_qualified"):
+            value = json.loads(original)
+            value[field] = True
+            candidates.append((json.dumps(value, sort_keys=True, indent=2) + "\n").encode())
+        value = json.loads(original)
+        value["current_source_registration"]["source_registered_route_count"] = 136
+        candidates.append((json.dumps(value, sort_keys=True, indent=2) + "\n").encode())
+        value = json.loads(original)
+        next(row for row in value["legacy_tool_handlers"] if row["name"] == "host_processes")["source_registration"]["public_qualified"] = True
+        candidates.append((json.dumps(value, sort_keys=True, indent=2) + "\n").encode())
+        for changed in candidates:
+            try:
+                path.write_bytes(changed)
+                with self.subTest(identity=prepare.pin(changed)), self.assertRaises(ValueError):
+                    prepare.historical_migration_target(self.source)
+            finally:
+                path.write_bytes(original)
+        for name in prepare.MIGRATION_HOST_PROCESSES_PINS:
+            path = self.source / name
+            try:
+                path.chmod(0o600)
+                with self.subTest(mode=name), self.assertRaises(ValueError):
+                    prepare.historical_migration_target(self.source)
+            finally:
+                path.chmod(0o644)
+        prepare.historical_migration_target(self.source)
+
+    def test_current_registration_receipt_cannot_relabel_historical_success(self):
+        output, evidence = self.base / "host-processes-input", self.base / "host-processes-mapping"
+        prepare.normalize_source(self.source, output, evidence)
+        path = evidence / "source-map.json"
+        original = path.read_bytes()
+        for field in ("current_product_qualified", "historical_pass_relabelled", "production_activated"):
+            value = json.loads(original)
+            value["migration_target_input_relation"][field] = True
+            path.write_text(json.dumps(value))
+            with self.subTest(field=field), self.assertRaisesRegex(ValueError, "source-map current identity changed"):
+                prepare.verify_source_map(self.source, output, evidence)
+        path.write_bytes(original)
+        prepare.verify_source_map(self.source, output, evidence)
 
 
 class HistoricalReaderDiagnosticControls(unittest.TestCase):

@@ -33,6 +33,8 @@ from hia_native_public_source import (source_paths as public_source_paths,
 from public_hia_service_build import (extend_adapter, build_dependencies as build_public_dependencies,
     build_retained_fixture)
 from public_process_list_build import extend_adapter as extend_process_list_adapter
+from public_host_processes_build import (extend_adapter as extend_host_processes_adapter,
+    build_dependencies as build_host_processes_dependencies)
 
 sha = lambda raw: hashlib.sha256(raw).hexdigest()
 BASE = 'scripts/config_mcp_grow_adapter.S'
@@ -138,7 +140,7 @@ MEMBERS = [
     ('workdir_io', 'workdir_io', 'history.v1'),
     ('workdir_render', 'workdir_render', 'history.v1'),
     ('view_error', 'view_error', 'history.v1'),
-    ('mcp', 'public_process_list_frontend', 'history.v1'),
+    ('mcp', 'public_host_processes_frontend', 'history.v1'),
     ('protocol', 'sdk_public_protocol', 'sdk-message-target.v1'),
     ('view', 'view_call', 'history.v1'),
     ('endpoint', 'line_endpoint', 'history.v1'),
@@ -258,6 +260,13 @@ MEMBERS = [
     ('process_record', 'public_process_record_v1', 'history.v1'),
     ('process_list_rows', 'public_process_list_rows_v1', 'history.v1'),
     ('process_errno', 'public_process_original_errno_v1', 'history.v1'),
+    ('host_processes_gateway', 'host_processes_call', 'history.v1'),
+    ('host_processes_params', 'host_processes_params', 'history.v1'),
+    ('host_processes_config', 'public_host_processes_config_v1', 'history.v1'),
+    ('host_processes_wire', 'host_processes_wire', 'history.v1'),
+    ('host_processes_result', 'host_processes_result', 'history.v1'),
+    ('host_processes_error', 'host_processes_result_error', 'history.v1'),
+    ('host_processes_pretty', 'host_processes_result_pretty', 'history.v1'),
     ('rf_owner', 'effect_owner_fence', 'standard'),
     ('rf_fs', 'effect_fence_fs', 'standard'),
     ('rf_json', 'fence_json', 'standard'),
@@ -358,12 +367,16 @@ if len(EXTRA) != 98:
 EXTRA.extend(['hia_gateway', None, 'hia_result'])
 EXTRA.extend([None] * 19)  # 101..119 belong to separate process/request owners.
 EXTRA.extend(['service_gateway', 'read_ssh', 'service_params', 'service_wire',
-              'service_helpers', 'service_pretty', None, None])
+              'service_helpers', 'service_pretty', 'host_processes_gateway', 'read_ssh'])
 if len(EXTRA) != 128 or any(EXTRA[slot] is not None for slot in range(101, 120)):
     raise ValueError('public HIA/service global domains overlap')
 EXTRA.extend(['process_list_gateway', 'process_list_registry', 'process_params', 'process_record_io', 'process_record', 'process_list_rows', 'process_errno'])
 if len(EXTRA) != 135 or EXTRA[128:135] != ['process_list_gateway', 'process_list_registry', 'process_params', 'process_record_io', 'process_record', 'process_list_rows', 'process_errno']:
     raise ValueError('native process_list fixed global domain differs')
+EXTRA.extend(['host_processes_params', 'host_processes_config', 'host_processes_wire',
+              'host_processes_result', 'host_processes_error', 'host_processes_pretty', 'host_processes_helpers'])
+if len(EXTRA) != 142 or EXTRA[126:128] != ['host_processes_gateway', 'read_ssh']:
+    raise ValueError('native host_processes fixed global domain differs')
 PORT_PACKAGE_SHA256 = '2563acb466285cc6d9fbf3f91508b1ea0785904230263bcdea5866c30f801bb1'
 
 
@@ -470,7 +483,8 @@ def adapter_source(root: Path, images=None, *, private_fixture=False,
         private_pump_trace=private_pump_trace, private_publication_trace=private_publication_trace))
     if private_fixture or private_pump_fixture or private_pump_trace or private_publication_trace:
         return previous
-    return extend_audit_intent(root, extend_process_list_adapter(root, extend_adapter(root, previous)))
+    return extend_host_processes_adapter(root,
+        extend_audit_intent(root, extend_process_list_adapter(root, extend_adapter(root, previous))))
 
 
 def checked_member(build, root, name, source, profile, manifest):
@@ -697,6 +711,8 @@ def build_runtime_mcp(hepta: Path, output: Path, *, name='runtime-mcp',
     public_images, public_build = build_public_dependencies(
         root, build, folder, service_hepta=service_hepta, service_cold=service_cold)
     images.update(public_images)
+    host_images, host_build = build_host_processes_dependencies(root, build, folder)
+    images.update(host_images)
     assembly = adapter_source(root, private_fixture=private_fixture,
                               private_pump_fixture=private_pump_fixture,
                               private_pump_trace=private_pump_trace,
@@ -746,7 +762,7 @@ def build_runtime_mcp(hepta: Path, output: Path, *, name='runtime-mcp',
     physical.setdefault(images['hia_service_image'], []).append('embedded_hia_service')
     for member, source, profile in MEMBERS:
         physical.setdefault(images[member], []).append('member_' + member)
-    if (len(physical) != len(MEMBERS) + 6 or len(MEMBERS) != 158
+    if (len(physical) != len(MEMBERS) + 7 or len(MEMBERS) != 165
         or list(physical)[-5:] != [images[name] for name in FENCE]):
         raise ValueError('fixed public graph physical images or fence signal range differ')
     paired_audit = verify_paired_native_build(root, build, images, members, public_build)
@@ -778,8 +794,18 @@ def build_runtime_mcp(hepta: Path, output: Path, *, name='runtime-mcp',
     result = {'schema': 'hepta.runtime.public-task-batch-extract-build.v1', 'status': 'PASS',
               'members': members, 'physical_images': len(physical),
               'runtime_hia_images': (len(MEMBERS) + 8 + read_build['runtime_hia_image_instances']
-                  + catalog_build['additional_runtime_hia_images'] + public_build['runtime_hia_image_instances']),
+                  + catalog_build['additional_runtime_hia_images'] + public_build['runtime_hia_image_instances']
+                  + host_build['runtime_hia_image_instances']),
               'public_hia_service_dependencies': public_build,
+              'host_processes_dependencies': host_build,
+              'host_processes_public_selector': 44,
+              'host_processes_globals': [126,127,135,136,137,138,139,140,141],
+              'host_processes_gateway_children': [135,11,136,127,138],
+              'host_processes_result_children': [81,10,140,139],
+              'host_processes_pending_edges': [[18,126],[126,127]],
+              'host_processes_public_source_registered': True,
+              'host_processes_public_qualified': False,
+              'host_processes_current_unix_master_qualified': False,
               'paired_audit_construction': paired_audit,
               'paired_audit_native_execution_qualified': False,
               'hia_worker_public_selectors': list(range(23,34)), 'hia_worker_globals': [98,99,100],
@@ -871,9 +897,12 @@ def build_runtime_mcp(hepta: Path, output: Path, *, name='runtime-mcp',
               'jobs_audit_native_syscalls_integrated': True,
               'binary_write_effects_qualified': False, 'binary_write_audit_qualified': False,
               'binary_write_lifecycle_qualified': False,
-              'private_slots': 135, 'private_work_high': 28672, 'private_output_high': 28688,
+              'private_slots': 142, 'private_work_high': 28672, 'private_output_high': 28688,
               'private_high_bitmap_bytes': 16, 'service_process_cell_offset': 28704,
               'process_list_pending_node_span': [3280,3576],
+              'host_processes_pending_node_span': [4096,4408],
+              'host_processes_process_cell_offset': 28712,
+              'pending_node_capacity': 8192, 'pending_node_guard_bytes': 4096,
               'host_health_slots': [83,84,85,86,87,88], 'host_health_query': 13,
               'host_health_pending_node_span': [2272,2584],
               'host_health_public_route_registered': True, 'host_health_public_route_qualified': False,
@@ -899,11 +928,11 @@ def build_runtime_mcp(hepta: Path, output: Path, *, name='runtime-mcp',
               'json_nesting_depth_policy': 128, 'result_publication_grows': True,
               'public_configuration_from_stdin': False, 'public_private_instance_selectors': False,
               'actual_fixture_private_selectors': private_fixture,
-              'implemented_tools': ['batch_edit', 'binary_patch_inode', 'binary_read', 'binary_upload', 'binary_write', 'directory_create', 'directory_move', 'effective_config', 'execution_shadow_admit', 'extract_lines', 'file_info', 'file_move', 'hia_adopt', 'hia_artifact', 'hia_candidate', 'hia_context', 'hia_describe', 'hia_emit', 'hia_evaluate', 'hia_inspect', 'hia_read', 'hia_rollback', 'hia_verify', 'host_health', 'host_list', 'process_list', 'rea_static_profiles', 'read_multiple_files', 'service_status', 'text_editor', 'text_file_write', 'view', 'weight_bellman_plan', 'weight_profiles', 'workdir'],
+              'implemented_tools': ['batch_edit', 'binary_patch_inode', 'binary_read', 'binary_upload', 'binary_write', 'directory_create', 'directory_move', 'effective_config', 'execution_shadow_admit', 'extract_lines', 'file_info', 'file_move', 'hia_adopt', 'hia_artifact', 'hia_candidate', 'hia_context', 'hia_describe', 'hia_emit', 'hia_evaluate', 'hia_inspect', 'hia_read', 'hia_rollback', 'hia_verify', 'host_health', 'host_list', 'host_processes', 'process_list', 'rea_static_profiles', 'read_multiple_files', 'service_status', 'text_editor', 'text_file_write', 'view', 'weight_bellman_plan', 'weight_profiles', 'workdir'],
               'implemented_tools_is_source_registration_only': True,
-              'source_registered_tools': ['batch_edit', 'binary_patch_inode', 'binary_read', 'binary_upload', 'binary_write', 'directory_create', 'directory_move', 'effective_config', 'execution_shadow_admit', 'extract_lines', 'file_info', 'file_move', 'hia_adopt', 'hia_artifact', 'hia_candidate', 'hia_context', 'hia_describe', 'hia_emit', 'hia_evaluate', 'hia_inspect', 'hia_read', 'hia_rollback', 'hia_verify', 'host_health', 'host_list', 'process_list', 'rea_static_profiles', 'read_multiple_files', 'service_status', 'text_editor', 'text_file_write', 'view', 'weight_bellman_plan', 'weight_profiles', 'workdir'],
-              'source_registered_route_count': 35,
-              'source_unregistered_route_count': 101,
+              'source_registered_tools': ['batch_edit', 'binary_patch_inode', 'binary_read', 'binary_upload', 'binary_write', 'directory_create', 'directory_move', 'effective_config', 'execution_shadow_admit', 'extract_lines', 'file_info', 'file_move', 'hia_adopt', 'hia_artifact', 'hia_candidate', 'hia_context', 'hia_describe', 'hia_emit', 'hia_evaluate', 'hia_inspect', 'hia_read', 'hia_rollback', 'hia_verify', 'host_health', 'host_list', 'host_processes', 'process_list', 'rea_static_profiles', 'read_multiple_files', 'service_status', 'text_editor', 'text_file_write', 'view', 'weight_bellman_plan', 'weight_profiles', 'workdir'],
+              'source_registered_route_count': 36,
+              'source_unregistered_route_count': 100,
               'filesystem_sdk_semantic_qualification': 'NOT_RUN',
               'runtime_host_semantics': False, 'semantic_qualification': 'NOT_RUN',
               'public_text_editor_route_registered_in_candidate_source': True,

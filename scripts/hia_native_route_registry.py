@@ -24,12 +24,13 @@ MIGRATION = "native/migration.json"
 README = "native/README.md"
 DECLARATION = "tests/hia_native/catalog_policy_ci/source/catalog-input.json"
 CATALOG_COMPOSITION = "native/full_catalog_pipeline_composition.json"
-FRONTEND_COMPOSITION = "native/public_process_list_frontend_composition.json"
+FRONTEND_COMPOSITION = "native/public_host_processes_frontend_composition.json"
 ENGINE = "scripts/runtime_mcp_extra_engine.S"
 INTEGRATIONS = (
     "authoring/public_hia_worker_v1/author_integration.py",
     "authoring/public_service_status_v1/author_integration.py",
     "authoring/public_process_v1/author_integration.py",
+    "authoring/host_processes_public/author_integration.py",
 )
 CURRENT_CATALOG = "src/mcp/hia_tool_catalog.json"
 PRIOR_CATALOG = "authoring/public_hia_worker_v1/public_base/src/mcp/hia_tool_catalog.json"

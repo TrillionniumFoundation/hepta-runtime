@@ -267,11 +267,11 @@
     "connection_slot": 55,
     "current_layout_domain": "source_registration_and_build_expectations",
     "descriptor_base": 16384,
-    "descriptor_slots": 135,
-    "direct_hia_members": 158,
+    "descriptor_slots": 142,
+    "direct_hia_members": 165,
     "engine_bytes": 32768,
-    "expected_physical_containers": 164,
-    "expected_runtime_hia_images": 332,
+    "expected_physical_containers": 172,
+    "expected_runtime_hia_images": 340,
     "extract_catalog_integration_pending": false,
     "extract_context_offset": 456,
     "extract_install_offset": 464,
@@ -297,7 +297,7 @@
       15
     ],
     "get_info_slot": 54,
-    "implemented_route_count": 35,
+    "implemented_route_count": 36,
     "implemented_route_count_domain": "source_registration",
     "jobs_audit_engine_borrow_offset": 488,
     "jobs_audit_process_cell_offset": 1224,
@@ -325,13 +325,11 @@
       116,
       117,
       118,
-      119,
-      126,
-      127
+      119
     ],
     "shutdown_slot": 53,
-    "source_registered_route_count": 35,
-    "source_unregistered_route_count": 101,
+    "source_registered_route_count": 36,
+    "source_unregistered_route_count": 100,
     "unconfigured_advertised_catalog_tools": 10,
     "work_high": 28672
   },
@@ -628,6 +626,8 @@
       "native/public_hia_worker_frontend_v1.hepta",
       "native/public_hia_worker_gateway_v1.hepta",
       "native/public_hia_worker_result_v1.hepta",
+      "native/public_host_processes_config_v1.hepta",
+      "native/public_host_processes_frontend.hepta",
       "native/public_process_list_frontend.hepta",
       "native/public_process_list_gateway_v1.hepta",
       "native/public_process_list_registry_v1.hepta",
@@ -656,8 +656,8 @@
     "retained_public_source_count": 1554,
     "schema": "hepta.runtime.public-hia-service-source-relation.v1",
     "source_relation": {
-      "bytes": 170229,
-      "sha256": "eaa619e14dd46da2ba1c7cbc9da41f4d64cb68bc569b63252e21a85a07b7618e"
+      "bytes": 191398,
+      "sha256": "ddeb904e291c40709aa2f91002d6f94e5dd3338855156fdf7ff94da7b468fd26"
     },
     "whole_original_builder_inverse_exact": true,
     "whole_original_entrypoint_inverses_exact": [
@@ -1353,14 +1353,14 @@
     "current_product_qualified": false,
     "declaration_count": 136,
     "descriptor_base": 16384,
-    "descriptor_slots": 135,
-    "direct_hia_members": 158,
+    "descriptor_slots": 142,
+    "direct_hia_members": 165,
     "domain": "source_registration",
     "engine_bytes": 32768,
-    "frontend": "native/public_process_list_frontend.hepta",
+    "frontend": "native/public_host_processes_frontend.hepta",
     "frontend_identity": {
-      "bytes": 431762,
-      "sha256": "c40e62960427dcc819a1d855142f59cfdaffa47ea1addae19ee7ffbd94c9ac17"
+      "bytes": 433823,
+      "sha256": "97c92a184d39e616001c904826f8406745caa6cf977743c827d7b12fb292138d"
     },
     "old_stack_removal_qualified": false,
     "output_high": 28688,
@@ -1391,6 +1391,7 @@
       "hia_verify",
       "host_health",
       "host_list",
+      "host_processes",
       "process_list",
       "rea_static_profiles",
       "read_multiple_files",
@@ -1729,6 +1730,19 @@
         "tool_selector": 1
       },
       {
+        "child_selector": 44,
+        "name": "host_processes",
+        "owner_slot": 126,
+        "owner_source": "native/host_processes_call.hepta",
+        "owner_source_identity": {
+          "bytes": 152893,
+          "sha256": "c5d14a4a472c255648c4eeefd4aadc30f01f0a558d47bd17e72e673860c4991d"
+        },
+        "packed_capability": false,
+        "public_qualified": false,
+        "tool_selector": 44
+      },
+      {
         "child_selector": 41,
         "name": "process_list",
         "owner_slot": 128,
@@ -1860,15 +1874,14 @@
       }
     ],
     "schema": "hepta.runtime.native-source-registration.v1",
-    "source_registered_route_count": 35,
-    "source_unregistered_route_count": 101,
+    "source_registered_route_count": 36,
+    "source_unregistered_route_count": 100,
     "unregistered_tools": [
       "document_edit",
       "document_read",
       "document_render",
       "document_write",
       "hardware_snapshot",
-      "host_processes",
       "host_signal",
       "image_read",
       "network_inspect",
@@ -1970,8 +1983,12 @@
   },
   "sources": {
     ".github/scripts/hia_runtime_public_source_relation.json": {
-      "bytes": 170229,
-      "sha256": "eaa619e14dd46da2ba1c7cbc9da41f4d64cb68bc569b63252e21a85a07b7618e"
+      "bytes": 191398,
+      "sha256": "ddeb904e291c40709aa2f91002d6f94e5dd3338855156fdf7ff94da7b468fd26"
+    },
+    ".github/scripts/test_hia_native_prepare.py": {
+      "bytes": 101362,
+      "sha256": "4e3e4f8a89223bd224dcd8bf73504c95fdf467fa54070375deb675b497b8eefe"
     },
     "asm/binary_read_body_callable.S": {
       "bytes": 20530,
@@ -2008,6 +2025,14 @@
     "asm/public_health_ssh.S": {
       "bytes": 13515,
       "sha256": "9a10de8f2edc2e20ea9e096551b4f64def26f52813ece72cd2b43ca30b0cd2b6"
+    },
+    "asm/public_host_processes_ssh.S": {
+      "bytes": 14891,
+      "sha256": "f3f85329ffde3d701f7e01a81cba89d1ee53e8ea5470cdc99c9c7e46a2c8dff5"
+    },
+    "asm/public_host_processes_ssh_composition.json": {
+      "bytes": 3753,
+      "sha256": "a2525c29a8a7d0bf4760706b4cbf1f34f42759f5485bb16b53b5d62a8dd8aee8"
     },
     "asm/public_inode_ssh.S": {
       "bytes": 14829,
@@ -2296,6 +2321,158 @@
     "authoring/host_health/value.pseudo": {
       "bytes": 3154,
       "sha256": "a7ab824100b83f13865c34ec9163e7e91fd62c3cbe5693f7c95b6e310e569d6f"
+    },
+    "authoring/host_processes_linux/README.md": {
+      "bytes": 13899,
+      "sha256": "eb582c35bc1bcb99337044b8a05ba1998f7f9a65d42d02729a06c72196cbc87c"
+    },
+    "authoring/host_processes_linux/author.py": {
+      "bytes": 5654,
+      "sha256": "c8ceb82e1cc7809c7e4ab4543bce26d8fb28a39840b77ab956be9dabe48c3e7a"
+    },
+    "authoring/host_processes_linux/author_capture.py": {
+      "bytes": 5144,
+      "sha256": "a5acc8723eb9882c4e0e6bf288c681824820b9b76a3aa38f93b67b473ab4586b"
+    },
+    "authoring/host_processes_linux/build_capture_fixture.py": {
+      "bytes": 5138,
+      "sha256": "f6c94cf79a72e9ded2f9e63a7c634dd00564f04a30083e1557a00c3df53904d5"
+    },
+    "authoring/host_processes_linux/build_helper.py": {
+      "bytes": 3684,
+      "sha256": "9c421cbb4045593208bf0660bfd52b7734c05c6700f807cb15e7a2ce1a675899"
+    },
+    "authoring/host_processes_linux/capture_fixture.S": {
+      "bytes": 3202,
+      "sha256": "0480e6e89ab11c633db60140a5cf868cb0c66b0d79f1f04c1ce6e0626243ce27"
+    },
+    "authoring/host_processes_linux/clock.pseudo": {
+      "bytes": 2429,
+      "sha256": "6b873a295c2cc74fae7cbfa35f46481f95c4fc9748f407334c536a0a35fa4f52"
+    },
+    "authoring/host_processes_linux/helper.S": {
+      "bytes": 4151,
+      "sha256": "3508c3e13f71e4ca994f70d5fc9a4d088d4d9cf82f02def98fc68670f54f4342"
+    },
+    "authoring/host_processes_linux/qualify_capture.py": {
+      "bytes": 11042,
+      "sha256": "754ce7121d65ae20d23fb71e78a5398afba174fd78523939adeb3706d29faad2"
+    },
+    "authoring/host_processes_linux/qualify_helper.py": {
+      "bytes": 7379,
+      "sha256": "262e3773ab7b609b98622288ac56875bcef1c30a5f31bd0df8f4a36346ccbad0"
+    },
+    "authoring/host_processes_linux/qualify_result.py": {
+      "bytes": 11030,
+      "sha256": "2dc879f1721a5b4ce027f22acd2607d148640483cd0bf7d29b3b28b1cc554a29"
+    },
+    "authoring/host_processes_linux/qualify_wire.py": {
+      "bytes": 6089,
+      "sha256": "8cf01c1bfbcd00f002c2effd74bb1f9c5af1527dda572f13bac6576cbdb6882c"
+    },
+    "authoring/host_processes_linux/read_capture.py": {
+      "bytes": 6394,
+      "sha256": "ca06887074659303c618c2b31e06cb872feaa41432aa211359f29b7c60072ede"
+    },
+    "authoring/host_processes_public/README.md": {
+      "bytes": 3667,
+      "sha256": "50257e5a636e93e5c74e4daeeca0fb00fa76c4a240a634589e8fb62a4864c177"
+    },
+    "authoring/host_processes_public/author_admission.py": {
+      "bytes": 13465,
+      "sha256": "bbade0573941d3923f0977246180e11a2393cd867c59e22d2979e3085aee013b"
+    },
+    "authoring/host_processes_public/author_async.py": {
+      "bytes": 7157,
+      "sha256": "07950e663af4d11a170b7aee01a78c4ab814ded77b960dd87e69a750832a8de4"
+    },
+    "authoring/host_processes_public/author_build.py": {
+      "bytes": 12123,
+      "sha256": "3822395a0867607e53930a552c9bf125f9c586bae970222b9bbf02af4e862068"
+    },
+    "authoring/host_processes_public/author_config.py": {
+      "bytes": 3395,
+      "sha256": "35442174d42f529323a6335975bac174b1e3080cf181564a6a45c6e5c2baa051"
+    },
+    "authoring/host_processes_public/author_frontend.py": {
+      "bytes": 7326,
+      "sha256": "c114e9466e2e420cc4a52345fd20e39318f23acb10376316e2243f43f765aa03"
+    },
+    "authoring/host_processes_public/author_integration.py": {
+      "bytes": 17337,
+      "sha256": "3543b57779d43ef144ffa9dcabb87ded081810a914828e80516ec7e3b18efefc"
+    },
+    "authoring/host_processes_public/author_selector_probe.py": {
+      "bytes": 2666,
+      "sha256": "3167357905ced1f8354f40c0c299290042d7953610840353ffc85dbf0e2717f8"
+    },
+    "authoring/host_processes_public/author_tests.py": {
+      "bytes": 12158,
+      "sha256": "826435af20d76f5aa74b5b0ed443c84d6e2af37821d15fb5efe291b33f04d3e6"
+    },
+    "authoring/host_processes_public/build_composition.json": {
+      "bytes": 12493,
+      "sha256": "f508dc711f176ba9aa95ef3298d95e2da5d6e7259909db11d0c387a6744814c7"
+    },
+    "authoring/host_processes_public/qualify.py": {
+      "bytes": 16821,
+      "sha256": "038a3eb3c0437abe9516dac2465f754d24298113a27f7a168fc38e24b395949e"
+    },
+    "authoring/host_processes_public/qualify_carrier.py": {
+      "bytes": 9098,
+      "sha256": "c6d665447b80782b641b3f8437ad60b61b188735259916de5c0ed58b75c901a4"
+    },
+    "authoring/host_processes_public/retained_admission/.github/scripts/hia_native_prepare.py": {
+      "bytes": 96916,
+      "sha256": "8298fb6dd9195e1f118a48f6ab0d3bdedc631cb1ab13bece6d330d67f55db229"
+    },
+    "authoring/host_processes_public/retained_admission/.github/scripts/hia_runtime_public_source_relation.json": {
+      "bytes": 170229,
+      "sha256": "eaa619e14dd46da2ba1c7cbc9da41f4d64cb68bc569b63252e21a85a07b7618e"
+    },
+    "authoring/host_processes_public/retained_admission/native/README.md": {
+      "bytes": 18011,
+      "sha256": "2183e9613201d8c68ba01a5f946175e32f698f67219863a46c054d04ba8270bd"
+    },
+    "authoring/host_processes_public/retained_admission/native/migration.json": {
+      "bytes": 131213,
+      "sha256": "825a397bd15076a9eefbf3982753415775f8955f0eb5b1fc2e648df10f359a68"
+    },
+    "authoring/host_processes_public/retained_admission/native/runtime_mcp_sources.json": {
+      "bytes": 428242,
+      "sha256": "8d7e6529993db91dc4da3bcbbf227feabe163d0895beaa2d26e93dc0166e9bae"
+    },
+    "authoring/host_processes_public/retained_admission/scripts/hia_native_public_source.py": {
+      "bytes": 19123,
+      "sha256": "f1910ce00f6020d4a428cba842eb5df804816ea3f1af23a8dba0251a98a447ad"
+    },
+    "authoring/host_processes_public/retained_build/.github/scripts/test_hia_native_prepare.py": {
+      "bytes": 93992,
+      "sha256": "851509bea9b93d5cefb5ab982d15c1a7688a93c0931790863edf36c115c943f5"
+    },
+    "authoring/host_processes_public/retained_build/scripts/hia_native_route_registry.py": {
+      "bytes": 31616,
+      "sha256": "51d9e725b40e33d218e6dbf1b458b507e79c7ed3f7d1d43f5b3a4b0b847398bb"
+    },
+    "authoring/host_processes_public/retained_build/scripts/hia_native_runtime_mcp_build.py": {
+      "bytes": 12799,
+      "sha256": "ffe6c5b51bd005d86308b190284e8eb633c19ea3070ed045a0d99b000d481121"
+    },
+    "authoring/host_processes_public/retained_build/scripts/public_nine_build.py": {
+      "bytes": 61989,
+      "sha256": "999ab6ffd81c16048322532b43666309fd2803c0143092032b473b17de88f448"
+    },
+    "authoring/host_processes_public/retained_build/scripts/test_hia_native_route_registry.py": {
+      "bytes": 13737,
+      "sha256": "655a0430a5d1440b2a536ce883d9bab19947ab34dd5a58cf8d9521aee36e1919"
+    },
+    "authoring/host_processes_public/retained_registry.json": {
+      "bytes": 19611,
+      "sha256": "1e5d021ae7a48df2882f302a94618272091dcbf0f03afb87b5462dff4aff67b1"
+    },
+    "authoring/host_processes_public/test_composition.json": {
+      "bytes": 10717,
+      "sha256": "fda7eb99be927655eb6249ff9ecbd8a45c3e3aebc108cab3d9f337964eab9930"
     },
     "authoring/installed_catalog/INPUTS.json": {
       "bytes": 932,
@@ -5728,6 +5905,22 @@
     "native/public_hia_worker_result_v1_composition.json": {
       "bytes": 2678,
       "sha256": "5021c280fc39c04877862e31cdb0b112c53f71df4b325a2dab41dcf895da2dd9"
+    },
+    "native/public_host_processes_config_v1.hepta": {
+      "bytes": 182599,
+      "sha256": "c1f559a4bc245e5a732e0f16a5de4199c2821bee61eedf47e2ddc36c1bab9470"
+    },
+    "native/public_host_processes_config_v1_composition.json": {
+      "bytes": 1115,
+      "sha256": "40c0e2afb97a6c8df14ac9574d1b855f343e59eb7395b90daf549ed166498f1f"
+    },
+    "native/public_host_processes_frontend.hepta": {
+      "bytes": 433823,
+      "sha256": "97c92a184d39e616001c904826f8406745caa6cf977743c827d7b12fb292138d"
+    },
+    "native/public_host_processes_frontend_composition.json": {
+      "bytes": 16572,
+      "sha256": "e9adeb2c766d568752f21372d343ab2e8e24d44ffd8cb89fa882b51566171107"
     },
     "native/public_inode_frontend.hepta": {
       "bytes": 412902,
@@ -9183,23 +9376,23 @@
     },
     "scripts/hia_native_public_source.py": {
       "bytes": 19123,
-      "sha256": "f1910ce00f6020d4a428cba842eb5df804816ea3f1af23a8dba0251a98a447ad"
+      "sha256": "8ce46a7fe568d677715e910243db3f236135e6caaf3e92a8714cf4c59523ba7a"
     },
     "scripts/hia_native_read_transport_qualification.py": {
       "bytes": 13393,
       "sha256": "d3b9c39233811792e9733be807e23cf732be0e6125467e9476e3c871a64a424e"
     },
     "scripts/hia_native_route_registry.py": {
-      "bytes": 31616,
-      "sha256": "51d9e725b40e33d218e6dbf1b458b507e79c7ed3f7d1d43f5b3a4b0b847398bb"
+      "bytes": 31679,
+      "sha256": "201ac0a234bc6747c09eb951bc901cecea82b09ee587b38a859abd6c1507175c"
     },
     "scripts/hia_native_runtime_mcp_adapter.py": {
       "bytes": 7199,
       "sha256": "54f809a2b335acb30c659111c2559e9f7f2aa7c57825629ec64de9ef7ce694e8"
     },
     "scripts/hia_native_runtime_mcp_build.py": {
-      "bytes": 12799,
-      "sha256": "ffe6c5b51bd005d86308b190284e8eb633c19ea3070ed045a0d99b000d481121"
+      "bytes": 13406,
+      "sha256": "17e62d697aa8b8151d5c8a5f4e996fb31a7d51c359ad6419797c7d44ae3bb65c"
     },
     "scripts/hia_native_runtime_mcp_pack.py": {
       "bytes": 5387,
@@ -9289,6 +9482,10 @@
       "bytes": 34064,
       "sha256": "3d0f59937fda68d8d188bbb1cb63f8794fc493788cf8e8c7b9aa794aa246826a"
     },
+    "scripts/public_host_processes_build.py": {
+      "bytes": 5583,
+      "sha256": "30669bb1dabe67264ea734d5609f621b4a90466a212256998d2298fc2d32ff84"
+    },
     "scripts/public_inode_build.py": {
       "bytes": 8110,
       "sha256": "b7b63309e023e2ca63ebf88f6d2ba89418788eb462ff21d171dae044991a4555"
@@ -9298,8 +9495,8 @@
       "sha256": "12360ceb14b446001441f17a05ce914f96d2950c02aad5d21cd52cd253229f2c"
     },
     "scripts/public_nine_build.py": {
-      "bytes": 61989,
-      "sha256": "999ab6ffd81c16048322532b43666309fd2803c0143092032b473b17de88f448"
+      "bytes": 64073,
+      "sha256": "9869528c4237a35a129532a0f92d8d1c31592f7b521a204746383c79cc208720"
     },
     "scripts/public_process_list_build.py": {
       "bytes": 1190,
@@ -9494,8 +9691,8 @@
       "sha256": "35e48e552090ae7916bf56ee14fba33a14f25f2ad3bfd2b16ac9b9d0e20cafc8"
     },
     "scripts/test_hia_native_route_registry.py": {
-      "bytes": 13737,
-      "sha256": "655a0430a5d1440b2a536ce883d9bab19947ab34dd5a58cf8d9521aee36e1919"
+      "bytes": 13910,
+      "sha256": "16ba51d02863321cb4614e3587c95a26fc75fefc6edae62121c9d39f3f085cfd"
     },
     "scripts/test_public_hia_service_external.py": {
       "bytes": 6427,

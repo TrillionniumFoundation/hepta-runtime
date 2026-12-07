@@ -7,6 +7,7 @@ import copy
 import importlib.util
 import json
 import os
+import re
 from pathlib import Path
 import py_compile
 import shutil
@@ -66,14 +67,14 @@ class CurrentSourceRegistrationTests(unittest.TestCase):
 
     def test_actual_hia_selection_covers_complete_declaration_domain(self):
         result = registry.verify_registry_documents(self.root)
-        self.assertEqual(result["source_registered_route_count"], 35)
-        self.assertEqual(result["source_unregistered_route_count"], 101)
+        self.assertEqual(result["source_registered_route_count"], 36)
+        self.assertEqual(result["source_unregistered_route_count"], 100)
         self.assertEqual(result["declaration_count"], 136)
         self.assertIn("process_list", result["registered_tools"])
         self.assertIn("process_start", result["unregistered_tools"])
         self.assertIn("shell", result["unregistered_tools"])
-        self.assertEqual(result["direct_hia_members"], 158)
-        self.assertEqual(result["descriptor_slots"], 135)
+        self.assertEqual(result["direct_hia_members"], 165)
+        self.assertEqual(result["descriptor_slots"], 142)
         self.assertTrue(all(result[flag] is False for flag in registry.FALSE_FLAGS))
         self.assertTrue(all(row["public_qualified"] is False for row in result["routes"]))
 
@@ -84,6 +85,7 @@ class CurrentSourceRegistrationTests(unittest.TestCase):
             "execution_shadow_admit": (3, 7, 20), "view": (4, 4, 2),
             "binary_write": (17, 17, 73), "hia_adopt": (32, 32, 98),
             "service_status": (40, 40, 120), "process_list": (41, 41, 128),
+            "host_processes": (44, 44, 126),
         }.items():
             self.assertEqual(tuple(rows[name][key] for key in
                                    ("tool_selector", "child_selector", "owner_slot")), expected)
@@ -94,9 +96,11 @@ class CurrentSourceRegistrationTests(unittest.TestCase):
         start = source.index("fn f29(")
         end = source.index("\nfn ", start)
         body = source[start:end]
-        old = '  v402:u64 = const() {"value":41}'
+        matches = re.findall(r'^  v\d+:u64 = const\(\) \{"value":41\}$', body, re.M)
+        self.assertEqual(len(matches), 1)
+        old = matches[0]
         self.assertEqual(body.count(old), 1)
-        path.write_text(source[:start] + body.replace(old, old.replace("41", "0")) + source[end:])
+        path.write_text(source[:start] + body.replace(old, old.replace('"value":41', '"value":0')) + source[end:])
         self.rebind_frontend()
         with self.assertRaisesRegex(ValueError, "actual HIA selectors differ"):
             registry.source_registry(self.root)
@@ -141,7 +145,7 @@ class CurrentSourceRegistrationTests(unittest.TestCase):
     def test_readme_and_migration_drift_are_rejected_independently(self):
         path = self.root / registry.README
         original = path.read_bytes()
-        self.replace(registry.README, "35 source-registered routes", "22 source-registered routes")
+        self.replace(registry.README, "36 source-registered routes", "22 source-registered routes")
         with self.assertRaisesRegex(ValueError, "README registration differs"):
             registry.verify_registry_documents(self.root)
         path.write_bytes(original)
