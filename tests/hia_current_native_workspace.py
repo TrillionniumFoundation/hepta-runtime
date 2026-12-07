@@ -6,6 +6,8 @@ enters the existing eleven-tool client; this adds no service or proof method.
 The fixed three-module control is not unseen Agent or NDU comparative evidence.
 """
 from contextlib import contextmanager, ExitStack
+import errno
+import fcntl
 import hashlib
 import json
 import os
@@ -37,6 +39,8 @@ HOST_PATHS = {
 DESCRIPTOR = "workspace-toolchain.json"
 EXECUTABLE = "hia-workspace-compile"
 WIRE_LIMIT = 8 << 20
+# Linux UAPI values are stable even when Python omits their exported names.
+F_ADD_SEALS, F_GET_SEALS, EXECUTION_SEALS = 1033, 1034, 15
 TOOLS = {"hia_describe", "hia_read", "hia_artifact", "hia_context", "hia_candidate", "hia_inspect",
          "hia_verify", "hia_emit", "hia_evaluate", "hia_adopt", "hia_rollback"}
 
@@ -99,6 +103,112 @@ def content(row):
 
 def exact(value):
     return json.dumps(value, sort_keys=True, separators=(",", ":"), allow_nan=False)
+
+
+
+def descriptor_readback(descriptor, expected):
+    """Check a held identity and every byte without following a proc symlink."""
+    try:
+        before = os.fstat(descriptor)
+        need(identity(before) == tuple(expected["physical"])
+             and stat.S_ISREG(before.st_mode) and 0 <= before.st_size <= 4 << 20,
+             "execution descriptor physical identity changed")
+        parts, offset = [], 0
+        while offset < before.st_size:
+            part = os.pread(descriptor, min(1 << 20, before.st_size - offset), offset)
+            need(part, "execution descriptor ended before its captured extent")
+            parts.append(part)
+            offset += len(part)
+        need(not os.pread(descriptor, 1, offset)
+             and identity(os.fstat(descriptor)) == identity(before),
+             "execution descriptor changed during readback")
+    except OSError as exc:
+        raise ValueError("installed workspace: execution descriptor is unavailable") from exc
+    need(pin(b"".join(parts)) == content(expected), "execution descriptor bytes changed")
+    return {**content(expected), "physical": identity(before)}
+
+
+def require_execution_image(value, executable):
+    """Validate retained custody metadata; a closed fd is not reopened as proof."""
+    need(type(value) is dict and set(value) == {"schema", "entry", "installed", "image"},
+         "sealed execution record differs")
+    need(value["schema"] == "hepta.runtime.sealed-installed-executable.v1"
+         and type(value["entry"]) is str
+         and re.fullmatch(r"/proc/[1-9][0-9]*/fd/[0-9]+", value["entry"]) is not None
+         and exact(value["installed"]) == exact(executable), "sealed installed entry differs")
+    image = value["image"]
+    need(type(image) is dict and set(image) == {"bytes", "sha256", "physical", "seals"}
+         and type(image["bytes"]) is int and content(image) == content(executable)
+         and type(image["seals"]) is int and image["seals"] & EXECUTION_SEALS == EXECUTION_SEALS,
+         "execution image lacks the complete installed bytes or seals")
+    physical = image["physical"]
+    need(type(physical) in (list, tuple) and len(physical) == 8
+         and all(type(item) is int for item in physical)
+         and stat.S_ISREG(physical[2]) and stat.S_IMODE(physical[2]) == 0o500
+         and physical[3] == executable["physical"][3] and physical[4] == 0
+         and physical[5] == image["bytes"], "sealed execution image identity differs")
+
+
+def close_owned_descriptor(descriptor, lease):
+    """Do not close a foreign file if an invalidated fd number was reused."""
+    try:
+        if identity(os.fstat(descriptor))[:2] == lease:
+            os.close(descriptor)
+    except OSError as exc:
+        if exc.errno != errno.EBADF:
+            raise
+
+
+@contextmanager
+def sealed_installed_executable(path, raw, executable):
+    """Hold the installation and seal its checked bytes before any execution."""
+    need(sys.platform == "linux" and callable(getattr(os, "memfd_create", None)),
+         "sealed native execution is unavailable")
+    native_elf(raw)
+    need(pin(raw) == content(executable), "captured installed bytes differ")
+    installed = document(exact(executable))
+    owned = []
+    try:
+        held = os.open(path, os.O_RDONLY | os.O_CLOEXEC | os.O_NOFOLLOW | os.O_NONBLOCK)
+        owned.append((held, identity(os.fstat(held))[:2]))
+        descriptor_readback(held, installed)
+        sealed = os.memfd_create("hia-installed-workspace",
+            getattr(os, "MFD_CLOEXEC", 1) | getattr(os, "MFD_ALLOW_SEALING", 2))
+        owned.append((sealed, identity(os.fstat(sealed))[:2]))
+        offset = 0
+        while offset < len(raw):
+            written = os.write(sealed, raw[offset:])
+            need(type(written) is int and 0 < written <= len(raw) - offset,
+                 "sealed image copy did not advance")
+            offset += written
+        os.fchmod(sealed, 0o500)
+        fcntl.fcntl(sealed, F_ADD_SEALS, EXECUTION_SEALS)
+        seals = fcntl.fcntl(sealed, F_GET_SEALS)
+        image = {**content(installed), "physical": identity(os.fstat(sealed)), "seals": seals}
+        entry = "/proc/" + str(os.getpid()) + "/fd/" + str(sealed)
+        record = {"schema": "hepta.runtime.sealed-installed-executable.v1",
+                  "entry": entry, "installed": installed, "image": image}
+        require_execution_image(record, installed)
+        frozen = exact(record)
+
+        def recheck():
+            descriptor_readback(held, installed)
+            observed = descriptor_readback(sealed, image)
+            try:
+                observed["seals"] = fcntl.fcntl(sealed, F_GET_SEALS)
+            except OSError as exc:
+                raise ValueError("installed workspace: execution seals are unavailable") from exc
+            need(exact(observed) == exact(image), "sealed execution image or seals changed")
+            # Return independent snapshots; caller metadata cannot change the
+            # private expectation used for subsequent kernel readbacks.
+            return document(frozen)
+
+        recheck()
+        yield entry, document(frozen), recheck
+        recheck()
+    finally:
+        for descriptor, lease in reversed(owned):
+            close_owned_descriptor(descriptor, lease)
 
 
 def read_inputs(runtime, selected):
@@ -261,20 +371,24 @@ def compile_installed(*, runtime, source, installation, selected, manifest, outp
         "descriptor": descriptor, "executable": executable, "package": package, "sources": sources,
         "native_core_stdout_only": True, "host_core_parser_or_linker_used": False,
         "qualification_scope": "installed integration control; not unseen Agent or NDU comparative evidence"}
-    (output / "input-binding.json").write_text(json.dumps(binding, sort_keys=True, indent=2) + "\n")
     records, programs = [], []
-    held = os.open(installation / EXECUTABLE, os.O_RDONLY | os.O_CLOEXEC | os.O_NOFOLLOW)
-    try:
-        need(identity(os.fstat(held)) == executable["physical"], "installed executable changed before held execution")
-        # The actual installed file stays open in the coordinator until the
-        # original local subreaper has confirmed ECHILD. No copied executable
-        # or caller-supplied compiler substitutes for this descriptor.
-        entry = "/proc/" + str(os.getpid()) + "/fd/" + str(held)
+    with sealed_installed_executable(installation / EXECUTABLE, executable_raw, executable) as (
+            entry, execution_image, recheck):
+        binding["execution_image"] = execution_image
+        binding_path = output / "input-binding.json"
+        binding_path.write_text(json.dumps(binding, sort_keys=True, indent=2) + "\n")
+        binding_path.chmod(0o400)
+        binding_record = read_file(binding_path, 1 << 20, mode=0o400)[1]
+        # The installed inode stays held for identity checks. Only its exact,
+        # fully sealed bytes are executable, until the original owner proves
+        # ECHILD. Neither a pathname reopen nor a later digest can choose code.
         for name, expected_exit in CASES:
             label = "workspace-" + name
             trace = output / (label + ".trace")
             command = compiler_command(trace, entry)
+            image_before = recheck()
             row = capture_compiler(capture_owned, command, output, label, inputs[name], expected_exit)
+            image_after = recheck()
             stdout, stdout_pin = read_file(output / (label + ".stdout"), WIRE_LIMIT)
             stderr, stderr_pin = read_file(output / (label + ".stderr"), 1 << 20)
             need(row.get("stdin") == pin(inputs[name])
@@ -293,15 +407,12 @@ def compile_installed(*, runtime, source, installation, selected, manifest, outp
                 programs.append(text)
             records.append({"name": name, "command": row, "stdout": stdout_pin, "stderr": stderr_pin,
                             "trace": trace_pin, "execution": execution, "stdin": stdin_pin,
-                            "owner_record": owner_pin})
-        need(identity(os.fstat(held)) == executable["physical"], "held installed executable changed during execution")
-    finally:
-        os.close(held)
+                            "owner_record": owner_pin, "image_before": image_before, "image_after": image_after})
     for captured in (descriptor, executable, package, *sources.values(), *input_pins.values()):
         need(read_file(captured["path"], max(1, captured["bytes"]), retain=False)[1] == captured,
              "original workspace input changed before publication")
     return {"baseline_program": programs[0], "candidate_program": programs[1], "workload": workload}, {
-        **binding, "commands": records}
+        **binding, "binding_record": binding_record, "commands": records}
 
 
 def require_completed(parent, frozen):
@@ -318,6 +429,16 @@ def require_completed(parent, frozen):
          and build.get("disabled_host_paths") == sorted(name + "." + item
              for name, attributes in HOST_PATHS.items() for item in attributes),
          "workspace compiler/source selection differs from this complete request")
+    require_execution_image(build.get("execution_image"), build["executable"])
+    binding_record = build.get("binding_record")
+    need(type(binding_record) is dict, "original sealed input binding is missing")
+    binding_raw, binding_actual = read_file(binding_record["path"], 1 << 20, mode=0o400)
+    need(exact(binding_actual) == exact(binding_record), "original sealed input binding changed")
+    binding_keys = ("schema", "fixture", "descriptor", "executable", "package", "sources",
+                    "native_core_stdout_only", "host_core_parser_or_linker_used",
+                    "qualification_scope", "execution_image")
+    need(exact(document(binding_raw)) == exact({key: build[key] for key in binding_keys}),
+         "sealed execution metadata differs from its original input binding")
     selected = parent["distribution_inputs"][0]
     need(build["package"]["sha256"] == selected["package_sha256"]
          and content(build["executable"]) == content(selected["members"][EXECUTABLE])
@@ -333,6 +454,10 @@ def require_completed(parent, frozen):
     texts = []
     for row, (_, expected_exit) in zip(records, CASES):
         command = row["command"]
+        need(exact(row.get("image_before")) == exact(build["execution_image"])
+             and exact(row.get("image_after")) == exact(build["execution_image"])
+             and row["execution"]["native_entry"] == build["execution_image"]["entry"],
+             "native invocation lacks the same sealed descriptor before and after owner closure")
         need(command["argv"] == compiler_command(row["trace"]["path"], row["execution"]["native_entry"])
              and type(command.get("timeout_seconds")) is int and command["timeout_seconds"] == 20
              and type(command.get("exit_code")) is int and command["exit_code"] == expected_exit

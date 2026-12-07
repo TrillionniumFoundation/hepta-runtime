@@ -1,15 +1,19 @@
 #!/usr/bin/env python3
 """Refuse substituted inputs and incomplete installed workspace observations.
 
-The small ELF and owner rows below are unexecuted boundary-control fixtures.
-They cannot qualify an installed image, native compiler or MCP campaign.
-The actual native invocation belongs to the existing installed acceptance.
+The owner rows and workspace compiler fixture are unexecuted boundary controls.
+Separate Linux controls execute a tiny exit-only ELF to check real descriptor
+sealing and mutation behavior. Neither set qualifies an installed HIA image,
+native compiler or MCP campaign; that remains the installed acceptance.
 """
 import copy
+import errno
+import fcntl
 import importlib
 import importlib.util
 import json
 import os
+import platform
 from pathlib import Path
 import shutil
 import struct
@@ -97,6 +101,10 @@ class CurrentNativeWorkspaceTests(unittest.TestCase):
         self.assertEqual((cwd, env, timeout), (output, {"PATH": "", "LANG": "C", "LC_ALL": "C"}, 20))
         entry = command[-2]
         self.assertEqual(Path(entry).read_bytes(), self.image)
+        descriptor = int(entry.rsplit("/", 1)[1])
+        self.assertEqual(fcntl.fcntl(descriptor, workspace.F_GET_SEALS) & workspace.EXECUTION_SEALS,
+                         workspace.EXECUTION_SEALS)
+        self.assertEqual(os.fstat(descriptor).st_nlink, 0)
         self.assertTrue(entry.startswith("/proc/" + str(os.getpid()) + "/fd/"))
         self.assertEqual(command, workspace.compiler_command(output / (label + ".trace"), entry))
         # Deliberately not valid Core: this adapter must transport exact bytes,
@@ -253,6 +261,9 @@ class CurrentNativeWorkspaceTests(unittest.TestCase):
         self.assertEqual(selected["workload"], self.workload)
         self.assertEqual(report["fixture"], self.frozen)
         self.assertEqual(report["package"]["sha256"], self.selected["package_sha256"])
+        workspace.require_execution_image(report["execution_image"], report["executable"])
+        self.assertEqual(json.loads(Path(report["binding_record"]["path"]).read_bytes())["execution_image"],
+                         report["execution_image"])
         for row in report["commands"]:
             self.assertFalse(Path(row["execution"]["native_entry"]).exists())
             self.assertEqual(Path(row["stdin"]["path"]).read_bytes(), self.inputs[row["name"]])
@@ -371,6 +382,67 @@ class CurrentNativeWorkspaceTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             workspace.require_completed(parent, self.frozen)
 
+    def test_closed_sealed_descriptor_is_rejected_before_original_owner(self):
+        original = workspace.compiler_command
+        def close_entry(trace_path, entry):
+            command = original(trace_path, entry)
+            os.close(int(entry.rsplit("/", 1)[1]))
+            return command
+        with mock.patch.object(workspace, "compiler_command", close_entry):
+            with self.assertRaisesRegex(ValueError, "execution descriptor is unavailable"):
+                self.compile_fixture()
+        self.assertEqual(self.capture_count, 0)
+
+    def test_changed_installed_inode_cannot_change_owner_execution_bytes(self):
+        inode = self.executable.stat().st_ino
+        def mutate(*args, **kwargs):
+            self.executable.chmod(0o700)
+            self.executable.write_bytes(self.image[:-1] + b"\xff")
+            self.executable.chmod(0o500)
+            self.assertEqual(self.executable.stat().st_ino, inode)
+            # This checks the actual held sealed bytes, even though the owner
+            # report itself is a synthetic control and performs no HIA work.
+            return self.capture_fixture(*args, **kwargs)
+        with self.assertRaisesRegex(ValueError, "execution descriptor physical identity changed"):
+            self.compile_fixture(mutate)
+        self.assertEqual(self.capture_count, 1)
+
+    def test_missing_or_changed_execution_custody_cannot_reuse_success(self):
+        parent = self.parent_fixture()
+        variants = []
+        for key in ("execution_image", "binding_record"):
+            changed = copy.deepcopy(parent)
+            del changed["workspace_build"][key]
+            variants.append(changed)
+        for seals in (0, 7, True):
+            changed = copy.deepcopy(parent)
+            changed["workspace_build"]["execution_image"]["image"]["seals"] = seals
+            variants.append(changed)
+        for field in ("image_before", "image_after"):
+            changed = copy.deepcopy(parent)
+            del changed["workspace_build"]["commands"][0][field]
+            variants.append(changed)
+        changed = copy.deepcopy(parent)
+        image = changed["workspace_build"]["execution_image"]
+        image["entry"] += "0"
+        for row in changed["workspace_build"]["commands"]:
+            row["image_before"] = copy.deepcopy(image)
+            row["image_after"] = copy.deepcopy(image)
+            row["execution"]["native_entry"] = image["entry"]
+            row["command"]["argv"][-2] = image["entry"]
+        variants.append(changed)
+        for index, changed in enumerate(variants):
+            with self.subTest(index=index), self.assertRaises(ValueError):
+                workspace.require_completed(changed, self.frozen)
+        binding = Path(parent["workspace_build"]["binding_record"]["path"])
+        binding.chmod(0o600)
+        value = json.loads(binding.read_bytes())
+        value["execution_image"]["image"]["seals"] = 7
+        binding.write_bytes(encoded(value))
+        binding.chmod(0o400)
+        with self.assertRaisesRegex(ValueError, "original sealed input binding changed"):
+            workspace.require_completed(parent, self.frozen)
+
     def test_workflow_runs_the_explicit_case_and_both_cli_parsers_accept_it(self):
         workflow = (ROOT / ".github/workflows/hia-current-native-campaign.yml").read_text()
         self.assertIn('--workspace-inputs "$GITHUB_WORKSPACE/' + workspace.MANIFEST + '"', workflow)
@@ -380,6 +452,219 @@ class CurrentNativeWorkspaceTests(unittest.TestCase):
                                     stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=10)
             self.assertEqual(result.returncode, 0, result.stderr.decode())
             self.assertIn(b"--workspace-inputs", result.stdout)
+
+
+
+def exit_elf(code):
+    """Actual static x86_64 ELF: exit(code), with no file access or children."""
+    machine = b"\xb8\x3c\0\0\0\xbf" + struct.pack("<I", code) + b"\x0f\x05"
+    raw = bytearray(120 + len(machine))
+    raw[:16] = b"\x7fELF\x02\x01\x01" + b"\0" * 9
+    struct.pack_into("<HHIQQQIHHHHHH", raw, 16,
+                     2, 62, 1, 0x400078, 64, 0, 0, 64, 56, 1, 0, 0, 0)
+    struct.pack_into("<IIQQQQQQ", raw, 64, 1, 5, 0, 0x400000, 0x400000, len(raw), len(raw), 4096)
+    raw[120:] = machine
+    return bytes(raw)
+
+
+@unittest.skipUnless(sys.platform == "linux" and platform.machine() == "x86_64",
+                     "actual execution custody requires Linux x86_64")
+class SealedExecutionTests(unittest.TestCase):
+    def setUp(self):
+        temporary = tempfile.TemporaryDirectory(prefix="hia-sealed-execution-")
+        self.addCleanup(temporary.cleanup)
+        self.root = Path(temporary.name).resolve()
+        self.path = self.root / "installed"
+        self.raw = exit_elf(41)
+        self.path.write_bytes(self.raw)
+        self.path.chmod(0o500)
+        self.captured = workspace.read_file(self.path, 8192, mode=0o500)[1]
+
+    def sealed(self):
+        return workspace.sealed_installed_executable(self.path, self.raw, self.captured)
+
+    def run_entry(self, entry):
+        return subprocess.run([entry], stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                              timeout=5, env={"PATH": "", "LANG": "C", "LC_ALL": "C"}).returncode
+
+    def assert_closed(self, descriptors):
+        self.assertTrue(descriptors)
+        for descriptor in descriptors:
+            with self.assertRaises(OSError) as error:
+                os.fstat(descriptor)
+            self.assertEqual(error.exception.errno, errno.EBADF)
+
+    def test_real_original_command_executes_the_same_fully_sealed_image(self):
+        with self.sealed() as (entry, record, recheck):
+            descriptor = int(entry.rsplit("/", 1)[1])
+            self.assertEqual(fcntl.fcntl(descriptor, workspace.F_GET_SEALS), workspace.EXECUTION_SEALS)
+            self.assertEqual(Path(entry).read_bytes(), self.raw)
+            trace_path = self.root / "actual.trace"
+            command = workspace.compiler_command(trace_path, entry)
+            observed = subprocess.run(command, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                timeout=20, cwd=self.root, env={"PATH": "", "LANG": "C", "LC_ALL": "C"})
+            self.assertEqual((observed.returncode, observed.stdout, observed.stderr), (41, b"", b""))
+            self.assertEqual(workspace.native_trace(trace_path.read_bytes(), entry),
+                             {"execve": 2, "native_entry": entry, "native_file_opens_or_children": 0})
+            self.assertEqual(record, recheck())
+        self.assertFalse(Path(entry).exists())
+
+    def test_real_seals_deny_write_grow_and_shrink_without_changing_executable_bytes(self):
+        completed, refused = False, False
+        try:
+            with self.sealed() as (entry, record, _):
+                descriptor = int(entry.rsplit("/", 1)[1])
+                for operation in (lambda: os.write(descriptor, b"x"),
+                                  lambda: os.ftruncate(descriptor, len(self.raw) + 1),
+                                  lambda: os.ftruncate(descriptor, len(self.raw) - 1)):
+                    with self.assertRaises(OSError) as error:
+                        operation()
+                    self.assertEqual(error.exception.errno, errno.EPERM)
+                    self.assertEqual(Path(entry).read_bytes(), self.raw)
+                self.assertEqual(fcntl.fcntl(descriptor, workspace.F_GET_SEALS), workspace.EXECUTION_SEALS)
+                self.assertEqual(self.run_entry(entry), 41)
+                observed = workspace.identity(os.fstat(descriptor))
+                completed = True
+        except ValueError as error:
+            # Linux may update mtime/ctime before a sealed write is refused.
+            # Keep the production full-identity rejection in that case.
+            self.assertEqual(str(error), "installed workspace: execution descriptor physical identity changed")
+            refused = True
+        self.assertTrue(completed)
+        self.assertEqual(observed[:6], tuple(record["image"]["physical"][:6]))
+        self.assertEqual(refused, observed != tuple(record["image"]["physical"]))
+        self.assertFalse(Path(entry).exists())
+
+    def test_same_inode_mutation_executes_changed_ordinary_fd_but_never_sealed_bytes(self):
+        ordinary = os.open(self.path, os.O_RDONLY | os.O_CLOEXEC)
+        self.addCleanup(os.close, ordinary)
+        ordinary_entry = "/proc/" + str(os.getpid()) + "/fd/" + str(ordinary)
+        inode = self.path.stat().st_ino
+        self.assertEqual(self.run_entry(ordinary_entry), 41)
+        with self.assertRaisesRegex(ValueError, "execution descriptor physical identity changed"):
+            with self.sealed() as (entry, _, recheck):
+                self.path.chmod(0o700)
+                self.path.write_bytes(exit_elf(42))
+                self.path.chmod(0o500)
+                self.assertEqual(self.path.stat().st_ino, inode)
+                self.assertEqual(self.run_entry(ordinary_entry), 42)
+                self.assertEqual(self.run_entry(entry), 41)
+                with self.assertRaises(ValueError):
+                    recheck()
+        self.assertFalse(Path(entry).exists())
+
+    def test_mutation_before_freeze_never_yields_an_executable(self):
+        self.path.chmod(0o700)
+        self.path.write_bytes(exit_elf(42))
+        self.path.chmod(0o500)
+        with self.assertRaisesRegex(ValueError, "execution descriptor physical identity changed"):
+            with self.sealed():
+                self.fail("changed installation reached execution")
+
+    def test_actual_incomplete_seals_are_rejected_and_closed(self):
+        actual_create, actual_fcntl = os.memfd_create, fcntl.fcntl
+        descriptors, masks = [], []
+        def create(*args):
+            descriptor = actual_create(*args)
+            descriptors.append(descriptor)
+            return descriptor
+        def incomplete(descriptor, operation, *args):
+            result = (actual_fcntl(descriptor, operation, 7) if operation == workspace.F_ADD_SEALS
+                      else actual_fcntl(descriptor, operation, *args))
+            if operation == workspace.F_GET_SEALS:
+                masks.append(result)
+            return result
+        with mock.patch.object(workspace.os, "memfd_create", create), \
+             mock.patch.object(workspace.fcntl, "fcntl", incomplete):
+            with self.assertRaisesRegex(ValueError, "complete installed bytes or seals"):
+                with self.sealed():
+                    self.fail("writeable execution image was accepted")
+        self.assertEqual(masks, [7])
+        self.assert_closed(descriptors)
+
+    def test_short_writes_are_completed_but_zero_write_fails_without_fallback(self):
+        actual_write, actual_create = os.write, os.memfd_create
+        with mock.patch.object(workspace.os, "write", lambda fd, raw: actual_write(fd, raw[:7])):
+            with self.sealed() as (entry, _, recheck):
+                self.assertEqual(Path(entry).read_bytes(), self.raw)
+                self.assertEqual(self.run_entry(entry), 41)
+                recheck()
+        descriptors = []
+        def create(*args):
+            descriptor = actual_create(*args)
+            descriptors.append(descriptor)
+            return descriptor
+        with mock.patch.object(workspace.os, "memfd_create", create), \
+             mock.patch.object(workspace.os, "write", return_value=0):
+            with self.assertRaisesRegex(ValueError, "copy did not advance"):
+                with self.sealed():
+                    self.fail("incomplete image reached execution")
+        self.assert_closed(descriptors)
+
+    def test_seal_failure_closes_both_descriptors_without_ordinary_execution_fallback(self):
+        actual_open, actual_create, actual_fcntl = os.open, os.memfd_create, fcntl.fcntl
+        descriptors = []
+        def opened(*args):
+            descriptor = actual_open(*args)
+            descriptors.append(descriptor)
+            return descriptor
+        def created(*args):
+            descriptor = actual_create(*args)
+            descriptors.append(descriptor)
+            return descriptor
+        def fail(descriptor, operation, *args):
+            if operation == workspace.F_ADD_SEALS:
+                raise OSError(errno.EPERM, "control refuses sealing")
+            return actual_fcntl(descriptor, operation, *args)
+        with mock.patch.object(workspace.os, "open", opened), \
+             mock.patch.object(workspace.os, "memfd_create", created), \
+             mock.patch.object(workspace.fcntl, "fcntl", fail):
+            with self.assertRaises(OSError):
+                with self.sealed():
+                    self.fail("sealing failure used an ordinary installed file")
+        self.assertEqual(len(descriptors), 2)
+        self.assert_closed(descriptors)
+
+    def test_closed_descriptor_cannot_execute_or_pass_readback(self):
+        with self.assertRaisesRegex(ValueError, "execution descriptor is unavailable"):
+            with self.sealed() as (entry, _, recheck):
+                os.close(int(entry.rsplit("/", 1)[1]))
+                self.assertFalse(Path(entry).exists())
+                # posix_spawn does not allocate Popen stdout/stderr pipes that
+                # could themselves reuse the deliberately closed fd number.
+                with self.assertRaises(FileNotFoundError):
+                    os.posix_spawn(entry, [entry], {"PATH": "", "LANG": "C", "LC_ALL": "C"})
+                with self.assertRaisesRegex(ValueError, "execution descriptor is unavailable"):
+                    recheck()
+        self.assertFalse(Path(entry).exists())
+
+    def test_reused_descriptor_is_rejected_without_closing_foreign_file(self):
+        foreign_path = self.root / "foreign"
+        foreign_path.write_bytes(b"foreign descriptor control")
+        replaced = None
+        try:
+            with self.assertRaisesRegex(ValueError, "execution descriptor physical identity changed"):
+                with self.sealed() as (entry, _, _):
+                    replaced = int(entry.rsplit("/", 1)[1])
+                    other = os.open(foreign_path, os.O_RDONLY | os.O_CLOEXEC)
+                    try:
+                        os.dup2(other, replaced)
+                    finally:
+                        os.close(other)
+            self.assertEqual(os.pread(replaced, 1024, 0), b"foreign descriptor control")
+        finally:
+            if replaced is not None:
+                os.close(replaced)
+
+    def test_returned_record_cannot_modify_private_readback_expectations(self):
+        with self.sealed() as (_, record, recheck):
+            original = copy.deepcopy(record)
+            record["image"]["seals"] = 0
+            record["installed"]["sha256"] = "0" * 64
+            observed = recheck()
+            self.assertEqual(observed, original)
+            observed["image"]["physical"][5] = 1
+            self.assertEqual(recheck(), original)
 
 
 if __name__ == "__main__":
