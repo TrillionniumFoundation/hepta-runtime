@@ -1314,6 +1314,18 @@
       "mode": 420,
       "sha256": "a908b77a22ca56271f01ac7eb6202f7bb1546be68f665dc1548fe31e3d101c86"
     },
+    "native/config_validation_span_native_jobs_current_catalog_v2.hepta": {
+      "bytes": 438628,
+      "git_blob": "a0e44d99c06151e7718f3b4a97bdbade1f79aa03",
+      "mode": 420,
+      "sha256": "c34bd3b098321c8b3382352bb0e1e5c6bd29ffc598b97b04b51b1afce0520c81"
+    },
+    "native/config_validation_span_native_jobs_current_catalog_v2_composition.json": {
+      "bytes": 3903,
+      "git_blob": "a6980db6c2c23bc10f71744ef7fddb90f96061cb",
+      "mode": 420,
+      "sha256": "0a40851d5227273882eafbb30775e24363a0097f9198fa099ee2476e44f20307"
+    },
     "native/host_processes_call.hepta": {
       "bytes": 152893,
       "git_blob": "735b43f89c8e9249e376f8225f3614921d3228e0",
@@ -1722,6 +1734,12 @@
       "mode": 420,
       "sha256": "f6aff61621faa573436e93a18b44c6b570bd1219175c0fc070a44bc9a4b6afcc"
     },
+    "scripts/hia_native_route_registry.py": {
+      "bytes": 31621,
+      "git_blob": "b8cc2a70c67e7c74396ad9cd3254791f484b6da8",
+      "mode": 420,
+      "sha256": "80dd1088a7808d6e8d55d6c68abeb1217d0401a90fafad7a8e8660737e81cffa"
+    },
     "scripts/hia_native_service_status_qualification.py": {
       "bytes": 10491,
       "git_blob": "bb41184f772384f7f7961d4c7d652407894e7a72",
@@ -1751,6 +1769,12 @@
       "git_blob": "c61596ee254c4dd605aece6aa849c7f33908dca7",
       "mode": 420,
       "sha256": "cb5748fb466b8dd68dd038ed6b606365de1ca074505ecaa9072da1f26a845704"
+    },
+    "scripts/test_hia_native_route_registry.py": {
+      "bytes": 10856,
+      "git_blob": "01fd61662113a5fd0a7fdde0e880cb489df5a4a7",
+      "mode": 420,
+      "sha256": "5200900c818edc8537f2d4330d12b13be2685e1ed552138d88fb875124269031"
     },
     "tests/hia_native/config_native_jobs.py": {
       "bytes": 22731,
@@ -1923,11 +1947,15 @@
     [
       "'source_unregistered_route_count': 102",
       "'source_unregistered_route_count': 101"
+    ],
+    [
+      "('validation', 'config_validation_span_native_jobs_current_catalog', 'history.v1')",
+      "('validation', 'config_validation_span_native_jobs_current_catalog_v2', 'history.v1')"
     ]
   ],
   "current_builder": {
-    "bytes": 51263,
-    "sha256": "09215d3d09f151f5161cc4aa3cb00b367c8dd0c950dd5c8f13e310d087297987"
+    "bytes": 51266,
+    "sha256": "6451ca93a061f72bbd12473152491b93cad9ef117f7982c826549fa1b587e187"
   },
   "current_product_qualified": false,
   "current_service_compiler_reference": "native/public_hia_service_compiler.json",
@@ -1942,6 +1970,7 @@
     "native/config_json_span_native_jobs.hepta",
     "native/config_validation_span_native_jobs.hepta",
     "native/config_validation_span_native_jobs_current_catalog.hepta",
+    "native/config_validation_span_native_jobs_current_catalog_v2.hepta",
     "native/host_processes_call.hepta",
     "native/host_processes_config.hepta",
     "native/host_processes_config_native_jobs.hepta",
@@ -2082,6 +2111,23 @@
       "prior": {
         "bytes": 11302,
         "sha256": "e55c3b99ea5218349777fff3646f7aa00e7473d33e8aff90dd9ebdd115844ef5"
+      }
+    },
+    "src/mcp/hia_tool_catalog.json": {
+      "changes": [
+        [
+          "    \"protocol\": \"MCP, negotiated by the native HIA JSON-RPC session owner\",\n",
+          "    \"protocol\": \"MCP; native HIA owns standalone sessions, and hepta-runtime rmcp owns runtime sessions\",\n"
+        ]
+      ],
+      "current": {
+        "bytes": 233995,
+        "sha256": "faa057a2318d88a0b4cd296f3eaf315c3a1dbbfd98909dc63c8bfa78a8398e74"
+      },
+      "fixture": "authoring/public_hia_service_upstream/docs/HIA_AGENT_NATIVE_TOOL_CATALOG.json",
+      "prior": {
+        "bytes": 233965,
+        "sha256": "bc2f7371ba118e25a99b76f4cd81ac99417e061ab4cf21c75f51ebc13efd7b26"
       }
     }
   },

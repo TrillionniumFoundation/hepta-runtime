@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import copy
 import hashlib
+import importlib.util
 import json
 from pathlib import Path
 import stat
@@ -19,10 +20,12 @@ import tempfile
 SELF = "scripts/hia_native_public_source.py"
 MAP = ".github/scripts/hia_runtime_public_source_relation.json"
 # Replaced only by the author after the complete HIA + service tuple is fixed.
-MAP_PIN = {'bytes': 115283, 'sha256': 'f18c07d183c7a47c88548041acf66aa6a567e004b14e391f5cc0ce2d73747994'}
+MAP_PIN = {'bytes': 117272, 'sha256': 'a798925bf7e0ebecc805d960b1a8c72c3a746386d031e20a7e689da6a0585cf5'}
 BINDING = "native/runtime_mcp_sources.json"
 BUILDER = "scripts/public_nine_build.py"
-REPLACEMENTS = ("scripts/hia_native_runtime_mcp_build.py",)
+REPLACEMENTS = ("scripts/hia_native_runtime_mcp_build.py", "src/mcp/hia_tool_catalog.json")
+REGISTRY_CHECK = "scripts/hia_native_route_registry.py"
+CATALOG_PRIOR = "authoring/public_hia_service_upstream/docs/HIA_AGENT_NATIVE_TOOL_CATALOG.json"
 PRIOR_ROOT = "authoring/public_hia_worker_v1/public_base/"
 PRIOR_BINDING_PIN = {"bytes": 327818,
     "sha256": "15e70039a539089dcce04b6b4ffe84a2ba9d53d450c435b1ba88ed5cc88f4ebc"}
@@ -103,7 +106,8 @@ def relation(root):
     for name, replacement in replacements.items():
         require(type(replacement) is dict
                 and set(replacement) == {"prior", "current", "fixture", "changes"}
-                and replacement["fixture"] == PRIOR_ROOT + name
+                and replacement["fixture"] == (CATALOG_PRIOR if name == "src/mcp/hia_tool_catalog.json"
+                                                else PRIOR_ROOT + name)
                 and type(replacement["changes"]) is list and replacement["changes"],
                 "complete explicit entrypoint relation differs: " + name)
         require(replacement["fixture"] in value["additions"],
@@ -220,18 +224,37 @@ def inspected(root):
     return mapping, original, modes, observed
 
 
+def registry_module(root, mapping):
+    require(REGISTRY_CHECK in mapping["additions"], "current source registry checker is unbound")
+    raw, _ = checked(root, REGISTRY_CHECK, mapping["additions"][REGISTRY_CHECK])
+    path = root / REGISTRY_CHECK
+    spec = importlib.util.spec_from_file_location("current_native_source_registry", path)
+    module = importlib.util.module_from_spec(spec)
+    # A matching timestamp/size .pyc is not part of the admitted source tuple.
+    exec(compile(raw, str(path), "exec", dont_inherit=True), module.__dict__)
+    return module
+
+
 def bind_sources(root):
     root = Path(root).resolve(strict=True)
     mapping, original, _, _ = inspected(root)
     value = copy.deepcopy(original)
     names = set(original["sources"]) | set(mapping["additions"]) | {SELF, MAP}
     value["sources"] = {name: identity(checked(root, name)[0]) for name in sorted(names)}
+    # Derive the current registration from selected frontend and build tables;
+    # the retained source manifest describes only its own preceding graph.
+    checker = registry_module(root, mapping)
+    registration = checker.source_registry(root)
+    value["source_registration"] = registration
+    value["current_layout"] = checker.current_layout(root, value["current_layout"], registration)
+    value["current_catalog_validator"] = checker.verify_current_validator(root)
     value["public_hia_service_extension"] = {
         "schema": PROFILE, "source_relation": MAP_PIN,
         "retained_public_source_binding": PRIOR_BINDING_PIN,
         "retained_public_source_count": PRIOR_COUNT,
         "whole_original_builder_inverse_exact": True,
-        "whole_original_entrypoint_inverses_exact": sorted(mapping["replacement_files"]),
+        "whole_original_entrypoint_inverses_exact": sorted(name for name in mapping["replacement_files"] if name.endswith(".py")),
+        "whole_original_file_inverses_exact": sorted(mapping["replacement_files"]),
         "new_native_implementation_sources": mapping["native_implementation_additions"],
         "historical_admission_only": True, "current_product_qualified": False,
         "historical_pass_relabelled": False, "whole_runtime_replaced": False,

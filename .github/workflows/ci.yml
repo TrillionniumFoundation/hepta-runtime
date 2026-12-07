@@ -150,6 +150,13 @@ jobs:
           /usr/bin/python3 -B -m unittest discover -s scripts -p 'test_local_qualification.py' -v
           /usr/bin/python3 -I -B .github/scripts/test_hia_admission_original_roots.py -v
 
+      - name: Current HIA source registration consistency
+        timeout-minutes: 5
+        run: |
+          set -euo pipefail
+          /usr/bin/python3 -I -B scripts/hia_native_route_registry.py --source .
+          /usr/bin/python3 -B -m unittest discover -s scripts -p 'test_hia_native_route_registry.py' -v
+
       - name: Format
         run: cargo fmt --all -- --check
 
@@ -517,6 +524,13 @@ jobs:
           /usr/bin/python3 -B -m unittest discover -s scripts -p 'test_qualification_path_fence.py' -v
           /usr/bin/python3 -B -m unittest discover -s scripts -p 'test_local_qualification.py' -v
           /usr/bin/python3 -I -B .github/scripts/test_hia_admission_original_roots.py -v
+
+      - name: Current HIA source registration consistency
+        timeout-minutes: 5
+        run: |
+          set -euo pipefail
+          /usr/bin/python3 -I -B scripts/hia_native_route_registry.py --source .
+          /usr/bin/python3 -B -m unittest discover -s scripts -p 'test_hia_native_route_registry.py' -v
 
       - name: Format
         run: cargo fmt --all -- --check
