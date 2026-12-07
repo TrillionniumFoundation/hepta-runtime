@@ -2340,10 +2340,117 @@ def private_read_json(name):
 
 "#;
 
+const PRELAUNCH_FENCE_CODE: &str = r#"
+import fcntl, json, time
+
+_PRELAUNCH_SCHEMA = "hepta.cancel-before-launch.v1"
+_PRELAUNCH_FILE = "owner-intent.json"
+
+def private_launch_lock(job, create=True):
+    flags = os.O_RDWR | os.O_NOFOLLOW | os.O_CLOEXEC | os.O_NONBLOCK
+    if create: flags |= os.O_CREAT
+    fd = os.open("launch.lock", flags, 0o600, dir_fd=_hepta_directory_pins[-1])
+    info = os.fstat(fd)
+    current = os.stat("launch.lock", dir_fd=_hepta_directory_pins[-1], follow_symlinks=False)
+    if (not stat.S_ISREG(info.st_mode) or info.st_uid != os.geteuid() or
+            info.st_nlink != 1 or stat.S_IMODE(info.st_mode) != 0o600 or
+            (info.st_dev, info.st_ino) != (current.st_dev, current.st_ino)):
+        os.close(fd)
+        raise SystemExit("unsafe remote launch lock")
+    stream = os.fdopen(fd, "a")
+    fcntl.flock(stream.fileno(), fcntl.LOCK_EX)
+    return stream
+
+def private_prelaunch_query(query):
+    digest = query.get("request_digest")
+    if (not isinstance(digest, str) or len(digest) != 64 or
+            any(c not in "0123456789abcdef" for c in digest) or
+            any(not isinstance(query.get(k), str) or not query[k] for k in ("job_id", "job_dir", "unit")) or
+            pathlib.PurePosixPath(query["job_dir"]).name != query["job_id"]):
+        raise SystemExit("prelaunch cancellation requires the original full request binding")
+
+def private_prelaunch_result(fence):
+    return {"job_id": fence["job_id"], "job_dir": fence["job_dir"],
+            "unit": fence["unit"], "request_digest": fence["request_digest"],
+            "fence_nonce": fence["fence_nonce"], "cancel_protocol": _PRELAUNCH_SCHEMA,
+            "state": "cancelled", "result": "cancelled_before_launch",
+            "outcome": "cancelled", "status_authoritative": True,
+            "terminal_publication_confirmed": True, "termination_confirmed": True,
+            "workload_submitted": False, "automatic_retry": False}
+
+def private_prelaunch_fence(query):
+    # Called only while holding the original launch lock and without a request.
+    # owner-intent is a pre-existing reserved slot: an in-flight legacy START
+    # refuses it before staging or spawn even though it cannot decode this schema.
+    fence = private_read_json(_PRELAUNCH_FILE)
+    if fence is None: return None
+    nonce = fence.get("fence_nonce")
+    if (fence.get("schema") != _PRELAUNCH_SCHEMA or
+            any(fence.get(k) != query.get(k) for k in ("job_id", "job_dir", "unit", "request_digest")) or
+            not isinstance(nonce, str) or len(nonce) != 32 or
+            any(c not in "0123456789abcdef" for c in nonce) or
+            type(fence.get("created_unix_ms")) is not int or fence["created_unix_ms"] <= 0 or
+            set(os.listdir(_hepta_directory_pins[-1])) != {"launch.lock", _PRELAUNCH_FILE}):
+        raise SystemExit("prelaunch fence is incomplete, mismatched, or conflicts with job artifacts")
+    # A writer can die after complete bytes but before its ACK. Establish the
+    # durability barrier under the same lock before recovering terminal proof.
+    fd = private_open_job_file(_PRELAUNCH_FILE)
+    if fd is None: raise SystemExit("prelaunch fence disappeared")
+    try: os.fsync(fd)
+    finally: os.close(fd)
+    os.fsync(_hepta_directory_pins[-1])
+    return fence
+
+def private_prelaunch_observation(query, cancel=False):
+    private_prelaunch_query(query)
+    job = private_job_directory(query["job_dir"], create=cancel)
+    # Existing requests stay on the original observation/cancellation path.
+    # Only absence needs the launch lock; an in-flight systemd invocation must
+    # not block a bound owner observation that was already possible before.
+    if private_read_json("request.json") is not None:
+        return None
+    with private_launch_lock(job, create=cancel):
+        if private_read_json("request.json") is not None:
+            return None
+        fence = private_prelaunch_fence(query)
+        if fence is not None:
+            return private_prelaunch_result(fence)
+        if not cancel:
+            return None
+        # Absence is tested only under the lock, and is not itself the receipt.
+        # Unknown entries and partial writes are conservative no-replay evidence.
+        if set(os.listdir(_hepta_directory_pins[-1])) != {"launch.lock"}:
+            raise SystemExit("uncertain job artifacts prevent prelaunch cancellation")
+        fence = {"schema": _PRELAUNCH_SCHEMA,
+                 **{k: query[k] for k in ("job_id", "job_dir", "unit", "request_digest")},
+                 "fence_nonce": os.urandom(16).hex(),
+                 "created_unix_ms": int(time.time() * 1000)}
+        flags = os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW | os.O_CLOEXEC
+        fd = os.open(_PRELAUNCH_FILE, flags, 0o600, dir_fd=_hepta_directory_pins[-1])
+        with os.fdopen(fd, "w", encoding="utf-8") as stream:
+            json.dump(fence, stream, sort_keys=True)
+            stream.write("\n")
+            stream.flush()
+            os.fsync(stream.fileno())
+        os.fsync(_hepta_directory_pins[-1])
+        return private_prelaunch_result(fence)
+"#;
+
+const PRELAUNCH_OBSERVATION_CODE: &str = r#"
+import io, json
+_prelaunch_query = json.load(sys.stdin)
+_prelaunch_terminal = private_prelaunch_observation(_prelaunch_query, cancel=_prelaunch_cancel)
+if _prelaunch_terminal is not None:
+    print(json.dumps(_prelaunch_terminal, sort_keys=True))
+    raise SystemExit(0)
+sys.stdin = io.StringIO(json.dumps(_prelaunch_query))
+"#;
+
 fn private_remote_code(code: &str) -> Result<String> {
 	Ok(format!(
-		"REMOTE_DIRECTORY_SOURCE = {}\nexec(REMOTE_DIRECTORY_SOURCE)\n{}",
+		"REMOTE_DIRECTORY_SOURCE = {}\nexec(REMOTE_DIRECTORY_SOURCE)\n{}\n{}",
 		serde_json::to_string(PRIVATE_DIRECTORY_CODE)?,
+		PRELAUNCH_FENCE_CODE,
 		code
 	))
 }
@@ -2374,11 +2481,18 @@ fn bound_remote_code(code: &str) -> Result<String> {
 	private_remote_code(&format!("{BOUND_OBSERVATION_CODE}\n{code}"))
 }
 
+fn cancellable_remote_code(code: &str, cancel: bool) -> Result<String> {
+	private_remote_code(&format!(
+		"_prelaunch_cancel = {}\n{PRELAUNCH_OBSERVATION_CODE}\n{BOUND_OBSERVATION_CODE}\n{code}",
+		if cancel { "True" } else { "False" }
+	))
+}
+
 pub(super) fn observation_script(kind: super::ssh::ObservationScript) -> Result<String> {
-	bound_remote_code(match kind {
-		super::ssh::ObservationScript::Status => STATUS_CODE,
-		super::ssh::ObservationScript::Read => READ_CODE,
-	})
+	match kind {
+		super::ssh::ObservationScript::Status => cancellable_remote_code(STATUS_CODE, false),
+		super::ssh::ObservationScript::Read => bound_remote_code(READ_CODE),
+	}
 }
 
 #[cfg(test)]
@@ -2391,12 +2505,7 @@ req = json.load(sys.stdin)
 req["default_cwd"] = os.getcwd()
 os.umask(0o077)
 job = private_job_directory(req["job_dir"], create=True)
-lock_fd = os.open(job / "launch.lock", os.O_RDWR | os.O_CREAT | os.O_NOFOLLOW | os.O_CLOEXEC, 0o600)
-lock_info = os.fstat(lock_fd)
-if not stat.S_ISREG(lock_info.st_mode) or lock_info.st_uid != os.geteuid() or lock_info.st_nlink != 1 or stat.S_IMODE(lock_info.st_mode) != 0o600:
-    raise SystemExit("unsafe remote launch lock")
-launch_lock = os.fdopen(lock_fd, "a")
-fcntl.flock(launch_lock.fileno(), fcntl.LOCK_EX)
+launch_lock = private_launch_lock(job)
 
 
 def read_json(name):
@@ -2427,6 +2536,13 @@ def stage_file(name, data, mode):
 
 stdin_text = req.pop("stdin", None)
 existing = read_json("request.json")
+if existing is None:
+    private_prelaunch_query(req)
+    prelaunch_fence = private_prelaunch_fence(req)
+    if prelaunch_fence is not None:
+        print(json.dumps({"ok": True, "backend": "cancelled_before_launch",
+                          **private_prelaunch_result(prelaunch_fence)}, sort_keys=True))
+        raise SystemExit(0)
 if existing is not None:
     if (existing.get("job_id") != req.get("job_id") or existing.get("request_fingerprint") != req.get("request_fingerprint") or
             existing.get("job_dir") != req.get("job_dir") or existing.get("unit") != req.get("unit") or
@@ -3813,7 +3929,7 @@ async fn status_record(record: &JobRecord, wait_seconds: u64) -> Result<Value> {
 	});
 	run_python_json(
 		host,
-		&bound_remote_code(STATUS_CODE)?,
+		&cancellable_remote_code(STATUS_CODE, false)?,
 		&request,
 		Duration::from_secs(wait_seconds.min(30) + 10),
 	)
@@ -3917,6 +4033,34 @@ struct LaunchOutcome {
 	local_record_pending: bool,
 }
 
+fn trusted_prelaunch_receipt(record: &JobRecord, value: &Value) -> bool {
+	!record.system_jobctl
+		&& value["job_id"].as_str() == Some(&record.id)
+		&& value["job_dir"].as_str() == Some(&record.remote_job_dir)
+		&& value["unit"].as_str() == Some(&record.unit)
+		&& record.request_digest.as_deref().is_some_and(|digest| {
+			digest.len() == 64
+				&& digest
+					.bytes()
+					.all(|byte| byte.is_ascii_hexdigit() && !byte.is_ascii_uppercase())
+				&& value["request_digest"].as_str() == Some(digest)
+		}) && value["cancel_protocol"] == "hepta.cancel-before-launch.v1"
+		&& value["result"] == "cancelled_before_launch"
+		&& value["state"] == "cancelled"
+		&& value["outcome"] == "cancelled"
+		&& value["status_authoritative"] == true
+		&& value["terminal_publication_confirmed"] == true
+		&& value["termination_confirmed"] == true
+		&& value["workload_submitted"] == false
+		&& value["automatic_retry"] == false
+		&& value["fence_nonce"].as_str().is_some_and(|nonce| {
+			nonce.len() == 32
+				&& nonce
+					.bytes()
+					.all(|byte| byte.is_ascii_hexdigit() && !byte.is_ascii_uppercase())
+		})
+}
+
 fn trusted_launch_ack(record: &JobRecord, value: &Value) -> bool {
 	if value["ok"] != true {
 		return false;
@@ -3928,6 +4072,7 @@ fn trusted_launch_ack(record: &JobRecord, value: &Value) -> bool {
 				.is_none_or(|id| id.as_str() == Some(&record.id));
 	}
 	match value["backend"].as_str() {
+		Some("cancelled_before_launch") => trusted_prelaunch_receipt(record, value),
 		Some("systemd") => value["unit"].as_str() == Some(&record.unit),
 		Some("detached") => value["launcher_pid"]
 			.as_u64()
@@ -3935,6 +4080,17 @@ fn trusted_launch_ack(record: &JobRecord, value: &Value) -> bool {
 		Some("completed" | "launch_failed") => value["reused_remote"] == true,
 		_ => false,
 	}
+}
+
+fn preserve_unknown_launch(record: &mut JobRecord, failure: Value) -> Value {
+	// Failure metadata explains uncertainty; it never proves non-submission.
+	record.launch_state = "launch_unknown".to_string();
+	record.launch_error = Some(format!("Remote launch outcome unavailable: {failure}"));
+	json!({
+		"job_id": record.id, "state": "launch_unknown", "outcome": "unknown",
+		"status_authoritative": false, "automatic_retry": false,
+		"reconcile_via": "process_status", "failure": failure,
+	})
 }
 
 fn preserve_launch_outcome<F>(
@@ -3961,6 +4117,8 @@ where
 						)
 					})
 					.unwrap_or("launch_unknown")
+			} else if value["backend"] == "cancelled_before_launch" {
+				"cancelled"
 			} else if value["backend"] == "launch_failed" {
 				"launch_failed"
 			} else {
@@ -3971,19 +4129,14 @@ where
 				.then(|| "Remote launch state unavailable".to_string());
 			value
 		}
-		Ok(_) | Err(_) => {
-			// Invalid ACKs and transport failures cannot prove the supervisor did not launch.
-			record.launch_state = "launch_unknown".to_string();
-			record.launch_error = Some("Remote launch outcome unavailable".to_string());
+		Ok(_) => preserve_unknown_launch(
+			record,
 			json!({
-				"job_id":record.id,
-				"state":"launch_unknown",
-				"outcome":"unknown",
-				"status_authoritative":false,
-				"automatic_retry":false,
-				"reconcile_via":"process_status"
-			})
-		}
+				"phase": "ack_validation", "category": "untrusted_ack",
+				"exit_code": null, "io_error_kind": null,
+			}),
+		),
+		Err(error) => preserve_unknown_launch(record, super::ssh::bounded_failure(&error)),
 	};
 	LaunchOutcome {
 		value,
@@ -4047,6 +4200,22 @@ async fn read_reuse_status<G>(
 	read_status
 		.await
 		.unwrap_or_else(|_| unavailable_status(&record.id))
+}
+
+fn retain_bound_cancel_outcome(record: &JobRecord, outcome: Result<Value>) -> Value {
+	if let Ok(value) = &outcome {
+		if trusted_prelaunch_receipt(record, value) {
+			return json!({
+				"job_id": record.id, "result": "cancelled_before_launch", "state": "cancelled",
+				"outcome": "cancelled", "cancel_protocol": "hepta.cancel-before-launch.v1",
+				"fence_nonce": value["fence_nonce"], "request_digest": record.request_digest,
+				"status_authoritative": true, "terminal_publication_confirmed": true,
+				"termination_confirmed": true, "workload_submitted": false,
+				"automatic_retry": false,
+			});
+		}
+	}
+	retain_cancel_outcome(&record.id, outcome)
 }
 
 fn retain_cancel_outcome(job_id: &str, outcome: Result<Value>) -> Value {
@@ -4513,13 +4682,13 @@ pub async fn cancel_job(params: ProcessCancelParams) -> Result<String> {
 	} else {
 		run_python_json(
 			host,
-			&bound_remote_code(CANCEL_CODE)?,
+			&cancellable_remote_code(CANCEL_CODE, true)?,
 			&request,
 			Duration::from_secs(45),
 		)
 		.await
 	};
-	let output = retain_cancel_outcome(&params.job_id, remote);
+	let output = retain_bound_cancel_outcome(&record, remote);
 	let completion = prepare_audit(
 		"process_cancel",
 		&params.host,
@@ -4912,3 +5081,7 @@ mod record_comparison_tests;
 #[cfg(all(test, target_os = "linux"))]
 #[path = "jobs_record_read_bench.rs"]
 mod record_read_bench;
+
+#[cfg(test)]
+#[path = "jobs_prelaunch_fence_tests.rs"]
+mod prelaunch_fence_tests;

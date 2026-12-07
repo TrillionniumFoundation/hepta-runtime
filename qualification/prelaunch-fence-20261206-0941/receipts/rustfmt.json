@@ -1,0 +1,101 @@
+{
+  "schema": "hepta.rustfmt-observations.v1",
+  "tool_probe": {
+    "cargo": {
+      "path": "/opt/homebrew/opt/rustup/bin/cargo",
+      "rc": 0,
+      "version": "cargo 1.95.0 (f2d3ce0bd 2026-03-21)"
+    },
+    "rustc": {
+      "path": "/opt/homebrew/opt/rustup/bin/rustc",
+      "rc": 0,
+      "version": "rustc 1.95.0 (59807616e 2026-04-14)"
+    },
+    "rustfmt": {
+      "path": "/opt/homebrew/opt/rustup/bin/rustfmt",
+      "rc": 0,
+      "version": "rustfmt 1.9.0-stable (59807616e1 2026-04-14)"
+    }
+  },
+  "first_start": {
+    "content": [
+      {
+        "type": "text",
+        "text": "{\n  \"audit_recorded\": true,\n  \"job\": {\n    \"args\": [\n      \"-\"\n    ],\n    \"created_unix_ms\": 1796610336001,\n    \"cwd\": \"/private/tmp\",\n    \"env_keys\": [],\n    \"executable\": \"/opt/homebrew/bin/python3\",\n    \"execution_mode\": \"operator\",\n    \"host\": \"mac\",\n    \"id\": \"1a24e522501-e37d-15d30\",\n    \"idempotency_key\": \"pft-inverse-0941-runtime-rustfmt-v1\",\n    \"launch_error\": null,\n    \"launch_state\": \"launched\",\n    \"remote_job_dir\": \"/Users/qianqi/.local/state/hepta-runtime-mac-worker/jobs/1a24e522501-e37d-15d30\",\n    \"request_digest\": \"9b58590b7b96740ed411d6cf000ea9efccaf2df9b1229ebf28ccf4f0be48896a\",\n    \"request_fingerprint\": 11193794779682337806,\n    \"ssh_target\": \"hepta-mac-local\",\n    \"system_jobctl\": false,\n    \"unit\": \"hepta-runtime-job-1a24e522501-e37d-15d30\"\n  },\n  \"launch\": {\n    \"backend\": \"detached\",\n    \"launcher_pid\": 48286,\n    \"ok\": true,\n    \"systemd_error\": \"systemd user units unavailable on this platform\",\n    \"unit\": \"hepta-runtime-job-1a24e522501-e37d-15d30\"\n  },\n  \"local_record_pending\": false,\n  \"reused\": false\n}"
+      }
+    ],
+    "structuredContent": null,
+    "isError": false
+  },
+  "first_terminal": {
+    "content": [
+      {
+        "type": "text",
+        "text": "{\n  \"at_unix_ms\": 1796610336349,\n  \"audit_recorded\": true,\n  \"automatic_retry\": false,\n  \"cancelled\": false,\n  \"exit_code\": 0,\n  \"job_id\": \"1a24e522501-e37d-15d30\",\n  \"launch_nonce\": \"6d4311f80127317379307c777c2c99cf\",\n  \"log_bytes\": {\n    \"stderr\": {\n      \"seen\": 0,\n      \"stored\": 0\n    },\n    \"stdout\": {\n      \"seen\": 9861,\n      \"stored\": 9861\n    }\n  },\n  \"log_errors\": {\n    \"stderr\": null,\n    \"stdout\": null\n  },\n  \"log_synced\": {\n    \"stderr\": true,\n    \"stdout\": true\n  },\n  \"log_truncated\": {\n    \"stderr\": false,\n    \"stdout\": false\n  },\n  \"output_complete\": true,\n  \"output_durable\": true,\n  \"state\": \"succeeded\",\n  \"terminal_publication_confirmed\": true,\n  \"terminal_publication_protocol\": 1,\n  \"timed_out\": false\n}"
+      }
+    ],
+    "structuredContent": null,
+    "isError": false
+  },
+  "first_report": {
+    "schema": "hepta.rustfmt-existing-tool.v1",
+    "tool": "/opt/homebrew/opt/rustup/bin/rustfmt",
+    "installed_new_tool": false,
+    "files": [
+      {
+        "name": "jobs.rs",
+        "returncode": 0,
+        "stderr": "",
+        "before_sha256": "3f8287b0f8aa8fcd4185b578bf25261c1f64f3f4ecf9f331d64d2b2953986354",
+        "after_sha256": "2f4431915ca33adadde490888b1ff1a10ba6d5e587902e1fdad722f1abeefffd",
+        "after_bytes": 186757,
+        "diff": "--- jobs.rs\n+++ jobs.rs\n@@ -4040,10 +4040,11 @@\n \t\t&& value[\"unit\"].as_str() == Some(&record.unit)\n \t\t&& record.request_digest.as_deref().is_some_and(|digest| {\n \t\t\tdigest.len() == 64\n-\t\t\t\t&& digest.bytes().all(|byte| byte.is_ascii_hexdigit() && !byte.is_ascii_uppercase())\n+\t\t\t\t&& digest\n+\t\t\t\t\t.bytes()\n+\t\t\t\t\t.all(|byte| byte.is_ascii_hexdigit() && !byte.is_ascii_uppercase())\n \t\t\t\t&& value[\"request_digest\"].as_str() == Some(digest)\n-\t\t})\n-\t\t&& value[\"cancel_protocol\"] == \"hepta.cancel-before-launch.v1\"\n+\t\t}) && value[\"cancel_protocol\"] == \"hepta.cancel-before-launch.v1\"\n \t\t&& value[\"result\"] == \"cancelled_before_launch\"\n \t\t&& value[\"state\"] == \"cancelled\"\n \t\t&& value[\"outcome\"] == \"cancelled\"\n@@ -4053,7 +4054,10 @@\n \t\t&& value[\"workload_submitted\"] == false\n \t\t&& value[\"automatic_retry\"] == false\n \t\t&& value[\"fence_nonce\"].as_str().is_some_and(|nonce| {\n-\t\t\tnonce.len() == 32 && nonce.bytes().all(|byte| byte.is_ascii_hexdigit() && !byte.is_ascii_uppercase())\n+\t\t\tnonce.len() == 32\n+\t\t\t\t&& nonce\n+\t\t\t\t\t.bytes()\n+\t\t\t\t\t.all(|byte| byte.is_ascii_hexdigit() && !byte.is_ascii_uppercase())\n \t\t})\n }\n \n@@ -4125,10 +4129,13 @@\n \t\t\t\t.then(|| \"Remote launch state unavailable\".to_string());\n \t\t\tvalue\n \t\t}\n-\t\tOk(_) => preserve_unknown_launch(record, json!({\n-\t\t\t\"phase\": \"ack_validation\", \"category\": \"untrusted_ack\",\n-\t\t\t\"exit_code\": null, \"io_error_kind\": null,\n-\t\t})),\n+\t\tOk(_) => preserve_unknown_launch(\n+\t\t\trecord,\n+\t\t\tjson!({\n+\t\t\t\t\"phase\": \"ack_validation\", \"category\": \"untrusted_ack\",\n+\t\t\t\t\"exit_code\": null, \"io_error_kind\": null,\n+\t\t\t}),\n+\t\t),\n \t\tErr(error) => preserve_unknown_launch(record, super::ssh::bounded_failure(&error)),\n \t};\n \tLaunchOutcome {\n"
+      },
+      {
+        "name": "ssh.rs",
+        "returncode": 0,
+        "stderr": "",
+        "before_sha256": "c17ce30891091160f94510d433bb32729fc49535a580bce5af669c03985b781b",
+        "after_sha256": "8e473d4bc2416d35db68d31018e5fe5c5d2d277495fc7050b41286421f8381c8",
+        "after_bytes": 23108,
+        "diff": "--- ssh.rs\n+++ ssh.rs\n@@ -31,7 +31,11 @@\n \n impl std::fmt::Display for PythonJsonFailure {\n \tfn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {\n-\t\twrite!(formatter, \"remote helper phase={} category={}\", self.phase, self.category)\n+\t\twrite!(\n+\t\t\tformatter,\n+\t\t\t\"remote helper phase={} category={}\",\n+\t\t\tself.phase, self.category\n+\t\t)\n \t}\n }\n \n@@ -39,13 +43,21 @@\n \n impl PythonJsonFailure {\n \tfn new(phase: &'static str, category: &'static str, exit_code: Option<i32>) -> Self {\n-\t\tSelf { phase, category, exit_code, io_error_kind: None }\n+\t\tSelf {\n+\t\t\tphase,\n+\t\t\tcategory,\n+\t\t\texit_code,\n+\t\t\tio_error_kind: None,\n+\t\t}\n \t}\n }\n \n fn capture_failure(error: anyhow::Error) -> anyhow::Error {\n \tlet mut cause = PythonJsonFailure::new(\"ssh_capture\", \"capture_error_unclassified\", None);\n-\tif error.downcast_ref::<tokio::time::error::Elapsed>().is_some() {\n+\tif error\n+\t\t.downcast_ref::<tokio::time::error::Elapsed>()\n+\t\t.is_some()\n+\t{\n \t\tcause.category = \"deadline_exceeded\";\n \t} else if let Some(io_error) = error.downcast_ref::<std::io::Error>() {\n \t\tcause.category = \"io_error\";\n@@ -66,7 +78,6 @@\n \t\t}),\n \t}\n }\n-\n \n pub fn start_direct_transport() -> Result<DirectTransportGuard> {\n \tdirect::start()\n@@ -590,10 +601,16 @@\n \tlet deadline = tokio::time::Instant::now()\n \t\t.checked_add(timeout)\n \t\t.context(\"SSH deadline exceeds the monotonic clock range\")?;\n-\tlet remote_command = python_json_command(\"python3\", code)\n-\t\t.context(PythonJsonFailure::new(\"request_prepare\", \"invalid_command\", None))?;\n-\tlet payload = serde_json::to_vec(input)\n-\t\t.context(PythonJsonFailure::new(\"request_encode\", \"serialization\", None))?;\n+\tlet remote_command = python_json_command(\"python3\", code).context(PythonJsonFailure::new(\n+\t\t\"request_prepare\",\n+\t\t\"invalid_command\",\n+\t\tNone,\n+\t))?;\n+\tlet payload = serde_json::to_vec(input).context(PythonJsonFailure::new(\n+\t\t\"request_encode\",\n+\t\t\"serialization\",\n+\t\tNone,\n+\t))?;\n \tlet output = run_capture_until_with_entry(host, &remote_command, &payload, deadline, enter)\n \t\t.await\n \t\t.map_err(capture_failure)?;\n@@ -639,10 +656,16 @@\n \tlet deadline = tokio::time::Instant::now()\n \t\t.checked_add(timeout)\n \t\t.context(\"SSH deadline exceeds the monotonic clock range\")?;\n-\tlet remote_command = python_json_command(interpreter, code)\n-\t\t.context(PythonJsonFailure::new(\"request_prepare\", \"invalid_command\", None))?;\n-\tlet payload = serde_json::to_vec(input)\n-\t\t.context(PythonJsonFailure::new(\"request_encode\", \"serialization\", None))?;\n+\tlet remote_command = python_json_command(interpreter, code).context(PythonJsonFailure::new(\n+\t\t\"request_prepare\",\n+\t\t\"invalid_command\",\n+\t\tNone,\n+\t))?;\n+\tlet payload = serde_json::to_vec(input).context(PythonJsonFailure::new(\n+\t\t\"request_encode\",\n+\t\t\"serialization\",\n+\t\tNone,\n+\t))?;\n \tlet output = run_capture_until(host, &remote_command, &payload, deadline)\n \t\t.await\n \t\t.map_err(capture_failure)?;\n@@ -664,7 +687,9 @@\n \t\t\tstderr.trim()\n \t\t)\n \t\t.context(PythonJsonFailure::new(\n-\t\t\t\"remote_exit\", \"ssh_or_remote_nonzero\", output.status.code(),\n+\t\t\t\"remote_exit\",\n+\t\t\t\"ssh_or_remote_nonzero\",\n+\t\t\toutput.status.code(),\n \t\t)));\n \t}\n \tserde_json::from_slice(&output.stdout).map_err(|error| {\n@@ -679,7 +704,11 @@\n \t\t\thost.ssh_target,\n \t\t\tString::from_utf8_lossy(&output.stdout)\n \t\t)\n-\t\t.context(PythonJsonFailure::new(\"ack_decode\", category, output.status.code()))\n+\t\t.context(PythonJsonFailure::new(\n+\t\t\t\"ack_decode\",\n+\t\t\tcategory,\n+\t\t\toutput.status.code(),\n+\t\t))\n \t})\n }\n \n"
+      },
+      {
+        "name": "jobs_prelaunch_fence_tests.rs",
+        "returncode": 0,
+        "stderr": "",
+        "before_sha256": "c9cd65338a1141158ed3594a1a22dd1051a83e5c7d23b9e3dd0b27e149c18d0a",
+        "after_sha256": "fa2a57a33caa0400545b3cbc6a4cc6f42120eb7513243dcc871e3515182d864f",
+        "after_bytes": 6326,
+        "diff": "--- jobs_prelaunch_fence_tests.rs\n+++ jobs_prelaunch_fence_tests.rs\n@@ -140,10 +140,9 @@\n \tfor params in changed {\n \t\tlet digest = request_digest(&params).unwrap();\n \t\tassert_ne!(record.request_digest.as_deref(), Some(digest.as_str()));\n-\t\tassert!(verify_reuse_binding(\n-\t\t\t&record, \"original-key\", fingerprint(&digest), &digest,\n-\t\t)\n-\t\t.is_err());\n+\t\tassert!(\n+\t\t\tverify_reuse_binding(&record, \"original-key\", fingerprint(&digest), &digest,).is_err()\n+\t\t);\n \t}\n }\n \n@@ -162,7 +161,11 @@\n \tassert_eq!(outcome.value[\"failure\"][\"io_error_kind\"], \"ConnectionReset\");\n \tassert_eq!(outcome.value[\"automatic_retry\"], false);\n \tassert_eq!(outcome.value[\"status_authoritative\"], false);\n-\tassert!(record.launch_error.as_ref().unwrap().contains(\"ssh_capture\"));\n+\tassert!(record\n+\t\t.launch_error\n+\t\t.as_ref()\n+\t\t.unwrap()\n+\t\t.contains(\"ssh_capture\"));\n \tassert!(!outcome.value.to_string().contains(\"PRIVATE_\"));\n \tassert!(!record.launch_error.unwrap().contains(\"PRIVATE_\"));\n }\n"
+      },
+      {
+        "name": "ssh_failure_classification_tests.rs",
+        "returncode": 0,
+        "stderr": "",
+        "before_sha256": "f6271985cd5dd94aa12d177fe6914b7defdf75528c6b4f38bfd41e85492e91ad",
+        "after_sha256": "46b47f49a61b1ca21d8510383fa44dbc8d5a8999d84577afc076aac4a5e44cdf",
+        "after_bytes": 2689,
+        "diff": "--- ssh_failure_classification_tests.rs\n+++ ssh_failure_classification_tests.rs\n@@ -27,7 +27,10 @@\n \tassert_eq!(cause[\"exit_code\"], 255);\n \tassert!(!cause.to_string().contains(\"PRIVATE_\"));\n \tassert!(format!(\"{error:#}\").contains(\"PRIVATE_STDERR\"));\n-\tfor (input, expected) in [(b\"{\".as_slice(), \"json_eof\"), (b\"?\".as_slice(), \"json_syntax\")] {\n+\tfor (input, expected) in [\n+\t\t(b\"{\".as_slice(), \"json_eof\"),\n+\t\t(b\"?\".as_slice(), \"json_syntax\"),\n+\t] {\n \t\tlet output = std::process::Output {\n \t\t\tstatus: std::process::ExitStatus::from_raw(0),\n \t\t\tstdout: input.to_vec(),\n@@ -42,7 +45,8 @@\n #[test]\n fn capture_io_kind_is_retained_and_opaque_errors_stay_unclassified() {\n \tlet error = capture_failure(anyhow::Error::new(std::io::Error::new(\n-\t\tstd::io::ErrorKind::ConnectionReset, \"PRIVATE_CONNECTION_DETAILS\",\n+\t\tstd::io::ErrorKind::ConnectionReset,\n+\t\t\"PRIVATE_CONNECTION_DETAILS\",\n \t)));\n \tlet cause = bounded_failure(&error);\n \tassert_eq!(cause[\"phase\"], \"ssh_capture\");\n@@ -50,7 +54,10 @@\n \tassert_eq!(cause[\"io_error_kind\"], \"ConnectionReset\");\n \tassert!(!cause.to_string().contains(\"PRIVATE_\"));\n \tlet unknown = capture_failure(anyhow!(\"PRIVATE_ENTRY_OR_TRANSPORT_ERROR\"));\n-\tassert_eq!(bounded_failure(&unknown)[\"category\"], \"capture_error_unclassified\");\n+\tassert_eq!(\n+\t\tbounded_failure(&unknown)[\"category\"],\n+\t\t\"capture_error_unclassified\"\n+\t);\n \tassert!(!bounded_failure(&unknown).to_string().contains(\"PRIVATE_\"));\n \tlet external = anyhow!(\"PRIVATE_UNTYPED_ERROR\");\n \tassert_eq!(bounded_failure(&external)[\"phase\"], \"unclassified\");\n"
+      }
+    ],
+    "all_passed": true
+  },
+  "final_tests_report": [
+    {
+      "name": "jobs_prelaunch_fence_tests.rs",
+      "rc": 0,
+      "stderr": "",
+      "diff": "",
+      "sha256": "41168d63aacfc1dcf4d8636b025a293156e39530ab32920087822fd44dbeb33b"
+    },
+    {
+      "name": "ssh_failure_classification_tests.rs",
+      "rc": 0,
+      "stderr": "",
+      "diff": "",
+      "sha256": "5910174c5c29c55d291e555a6f3c857a91c62a07d9cb17b165dfdacce63d8071"
+    }
+  ],
+  "production_constants_unchanged": true
+}

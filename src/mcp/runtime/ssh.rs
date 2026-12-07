@@ -19,6 +19,66 @@ use super::config::HostConfig;
 mod direct;
 pub use direct::Guard as DirectTransportGuard;
 
+/// Bounded cause metadata for durable callers; private transport text stays in
+/// the internal error chain and never becomes a launch replay decision.
+#[derive(Debug, Clone, Serialize)]
+pub(super) struct PythonJsonFailure {
+	pub phase: &'static str,
+	pub category: &'static str,
+	pub exit_code: Option<i32>,
+	pub io_error_kind: Option<String>,
+}
+
+impl std::fmt::Display for PythonJsonFailure {
+	fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+		write!(
+			formatter,
+			"remote helper phase={} category={}",
+			self.phase, self.category
+		)
+	}
+}
+
+impl std::error::Error for PythonJsonFailure {}
+
+impl PythonJsonFailure {
+	fn new(phase: &'static str, category: &'static str, exit_code: Option<i32>) -> Self {
+		Self {
+			phase,
+			category,
+			exit_code,
+			io_error_kind: None,
+		}
+	}
+}
+
+fn capture_failure(error: anyhow::Error) -> anyhow::Error {
+	let mut cause = PythonJsonFailure::new("ssh_capture", "capture_error_unclassified", None);
+	if error
+		.downcast_ref::<tokio::time::error::Elapsed>()
+		.is_some()
+	{
+		cause.category = "deadline_exceeded";
+	} else if let Some(io_error) = error.downcast_ref::<std::io::Error>() {
+		cause.category = "io_error";
+		cause.io_error_kind = Some(format!("{:?}", io_error.kind()));
+	}
+	error.context(cause)
+}
+
+pub(super) fn bounded_failure(error: &anyhow::Error) -> serde_json::Value {
+	match error.downcast_ref::<PythonJsonFailure>() {
+		Some(cause) => serde_json::json!({
+			"phase": cause.phase, "category": cause.category,
+			"exit_code": cause.exit_code, "io_error_kind": cause.io_error_kind,
+		}),
+		None => serde_json::json!({
+			"phase": "unclassified", "category": "unclassified",
+			"exit_code": null, "io_error_kind": null,
+		}),
+	}
+}
+
 pub fn start_direct_transport() -> Result<DirectTransportGuard> {
 	direct::start()
 }
@@ -541,10 +601,19 @@ where
 	let deadline = tokio::time::Instant::now()
 		.checked_add(timeout)
 		.context("SSH deadline exceeds the monotonic clock range")?;
-	let remote_command = python_json_command("python3", code)?;
-	let payload = serde_json::to_vec(input)?;
-	let output =
-		run_capture_until_with_entry(host, &remote_command, &payload, deadline, enter).await?;
+	let remote_command = python_json_command("python3", code).context(PythonJsonFailure::new(
+		"request_prepare",
+		"invalid_command",
+		None,
+	))?;
+	let payload = serde_json::to_vec(input).context(PythonJsonFailure::new(
+		"request_encode",
+		"serialization",
+		None,
+	))?;
+	let output = run_capture_until_with_entry(host, &remote_command, &payload, deadline, enter)
+		.await
+		.map_err(capture_failure)?;
 	decode_python_json(host, output)
 }
 
@@ -587,9 +656,19 @@ where
 	let deadline = tokio::time::Instant::now()
 		.checked_add(timeout)
 		.context("SSH deadline exceeds the monotonic clock range")?;
-	let remote_command = python_json_command(interpreter, code)?;
-	let payload = serde_json::to_vec(input)?;
-	let output = run_capture_until(host, &remote_command, &payload, deadline).await?;
+	let remote_command = python_json_command(interpreter, code).context(PythonJsonFailure::new(
+		"request_prepare",
+		"invalid_command",
+		None,
+	))?;
+	let payload = serde_json::to_vec(input).context(PythonJsonFailure::new(
+		"request_encode",
+		"serialization",
+		None,
+	))?;
+	let output = run_capture_until(host, &remote_command, &payload, deadline)
+		.await
+		.map_err(capture_failure)?;
 	decode_python_json(host, output)
 }
 
@@ -600,20 +679,36 @@ fn decode_python_json<O: DeserializeOwned>(
 	if !output.status.success() {
 		let stderr = String::from_utf8_lossy(&output.stderr);
 		let stdout = String::from_utf8_lossy(&output.stdout);
-		bail!(
+		return Err(anyhow!(
 			"remote helper on {} failed with {}\nstdout:\n{}\nstderr:\n{}",
 			host.ssh_target,
 			output.status.code().unwrap_or(-1),
 			stdout.trim(),
 			stderr.trim()
-		);
+		)
+		.context(PythonJsonFailure::new(
+			"remote_exit",
+			"ssh_or_remote_nonzero",
+			output.status.code(),
+		)));
 	}
 	serde_json::from_slice(&output.stdout).map_err(|error| {
+		let category = match error.classify() {
+			serde_json::error::Category::Io => "json_io",
+			serde_json::error::Category::Syntax => "json_syntax",
+			serde_json::error::Category::Data => "json_data",
+			serde_json::error::Category::Eof => "json_eof",
+		};
 		anyhow!(
 			"remote helper on {} returned invalid JSON: {error}; output={}",
 			host.ssh_target,
 			String::from_utf8_lossy(&output.stdout)
 		)
+		.context(PythonJsonFailure::new(
+			"ack_decode",
+			category,
+			output.status.code(),
+		))
 	})
 }
 
@@ -745,3 +840,7 @@ mod entry_tests;
 #[cfg(test)]
 #[path = "ssh_preparation_bench.rs"]
 mod preparation_bench;
+
+#[cfg(test)]
+#[path = "ssh_failure_classification_tests.rs"]
+mod failure_classification_tests;

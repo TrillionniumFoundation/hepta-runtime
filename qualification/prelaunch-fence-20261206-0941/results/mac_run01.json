@@ -1,0 +1,213 @@
+{
+  "schema": "hepta.prelaunch-fence-races.v1",
+  "python": "3.14.3 (main, Feb  3 2026, 15:32:20) [Clang 17.0.0 (clang-1700.6.3.2)]",
+  "platform": "darwin",
+  "patched_jobs_sha256": "7a104a1189ae796c6405b8d152a6e616c73272b913eb07307e1c744781c3c819",
+  "legacy_jobs_sha256": "11a9ee285231c15b150bca5081ac028bc37021a755df93c54e8d4e71fd805393",
+  "production_constants_executed": true,
+  "deployed_runtime_modified": false,
+  "tests": [
+    {
+      "name": "inflight_new_start_cancel_wins",
+      "passed": true,
+      "seconds": 0.07197200017981231,
+      "details": {
+        "marker_exists": false,
+        "legacy_start_rc": null,
+        "fence_nonce": "c616d998c46c1b0f443cbf9864650208"
+      }
+    },
+    {
+      "name": "inflight_legacy_start_cancel_wins",
+      "passed": true,
+      "seconds": 0.07075279206037521,
+      "details": {
+        "marker_exists": false,
+        "legacy_start_rc": 1,
+        "fence_nonce": "fd56ca3d41ab877d206668b6fb26f0c0"
+      }
+    },
+    {
+      "name": "legacy_start_lock_wins_before_request",
+      "passed": true,
+      "seconds": 0.3813370419666171,
+      "details": {
+        "marker_exists": true,
+        "cancel_rc": 1,
+        "cancel_result": null,
+        "request_before_spawn": null
+      }
+    },
+    {
+      "name": "legacy_start_lock_wins_after_actual_spawn",
+      "passed": true,
+      "seconds": 0.366402167128399,
+      "details": {
+        "marker_exists": true,
+        "cancel_rc": 0,
+        "cancel_result": "already_exited",
+        "request_before_spawn": true
+      }
+    },
+    {
+      "name": "idempotent_fence_and_full_binding",
+      "passed": true,
+      "seconds": 0.14216275000944734,
+      "details": {
+        "same_nonce": true,
+        "wrong_bindings_rejected": [
+          "request_digest",
+          "job_id",
+          "unit",
+          "symlink_path"
+        ]
+      }
+    },
+    {
+      "name": "death_after_durable_fence_before_ack",
+      "passed": true,
+      "seconds": 0.06821670802310109,
+      "details": {
+        "ack_lost": true,
+        "same_fence_recovered": true,
+        "legacy_launch_prevented": true
+      }
+    },
+    {
+      "name": "torn_fence",
+      "passed": true,
+      "seconds": 0.04085220908746123,
+      "details": {
+        "artifact_preserved": "owner-intent.json",
+        "not_started_not_certified": true
+      }
+    },
+    {
+      "name": "partial_stdin_bin",
+      "passed": true,
+      "seconds": 0.03948654211126268,
+      "details": {
+        "artifact_preserved": "stdin.bin",
+        "not_started_not_certified": true
+      }
+    },
+    {
+      "name": "partial_runner_py",
+      "passed": true,
+      "seconds": 0.039483207976445556,
+      "details": {
+        "artifact_preserved": "runner.py",
+        "not_started_not_certified": true
+      }
+    },
+    {
+      "name": "partial_started_json",
+      "passed": true,
+      "seconds": 0.04017449985258281,
+      "details": {
+        "artifact_preserved": "started.json",
+        "not_started_not_certified": true
+      }
+    },
+    {
+      "name": "partial_launch_json",
+      "passed": true,
+      "seconds": 0.03965791710652411,
+      "details": {
+        "artifact_preserved": "launch.json",
+        "not_started_not_certified": true
+      }
+    },
+    {
+      "name": "partial_exit_json",
+      "passed": true,
+      "seconds": 0.04022083291783929,
+      "details": {
+        "artifact_preserved": "exit.json",
+        "not_started_not_certified": true
+      }
+    },
+    {
+      "name": "partial_exit_witness_json_tmp",
+      "passed": true,
+      "seconds": 0.039638208923861384,
+      "details": {
+        "artifact_preserved": "exit.witness.json.tmp",
+        "not_started_not_certified": true
+      }
+    },
+    {
+      "name": "partial_unrecognized_tmp",
+      "passed": true,
+      "seconds": 0.017415958922356367,
+      "details": {
+        "artifact_preserved": "unrecognized.tmp",
+        "not_started_not_certified": true
+      }
+    },
+    {
+      "name": "unsafe_symlink",
+      "passed": true,
+      "seconds": 0.017364458879455924,
+      "details": {
+        "unsafe_inode_rejected": "symlink",
+        "outside_target_unchanged": true
+      }
+    },
+    {
+      "name": "unsafe_hardlink",
+      "passed": true,
+      "seconds": 0.017477374989539385,
+      "details": {
+        "unsafe_inode_rejected": "hardlink",
+        "outside_target_unchanged": true
+      }
+    },
+    {
+      "name": "unsafe_fifo",
+      "passed": true,
+      "seconds": 0.017640542006120086,
+      "details": {
+        "unsafe_inode_rejected": "fifo",
+        "outside_target_unchanged": true
+      }
+    },
+    {
+      "name": "unsafe_mode",
+      "passed": true,
+      "seconds": 0.017529292032122612,
+      "details": {
+        "unsafe_inode_rejected": "mode",
+        "outside_target_unchanged": true
+      }
+    },
+    {
+      "name": "unsafe_launch_lock",
+      "passed": true,
+      "seconds": 0.02455145795829594,
+      "details": {
+        "symlink_lock_rejected": true
+      }
+    },
+    {
+      "name": "absent_directory_status",
+      "passed": true,
+      "seconds": 0.024947666795924306,
+      "details": {
+        "directory_absence_not_certified": true
+      }
+    },
+    {
+      "name": "existing_request_without_owner",
+      "passed": true,
+      "seconds": 0.020347417099401355,
+      "details": {
+        "existing_request_never_certified": true
+      }
+    }
+  ],
+  "all_passed": true,
+  "passed_count": 21,
+  "test_count": 21,
+  "wall_seconds": 1.551203291863203
+}

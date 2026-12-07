@@ -1,0 +1,225 @@
+{
+  "schema": "hepta.prelaunch-fence-races.v1",
+  "python": "3.12.16 (main, Oct 26 2026, 14:08:45) [Clang 23.1.3 ]",
+  "platform": "linux",
+  "patched_jobs_sha256": "3f8287b0f8aa8fcd4185b578bf25261c1f64f3f4ecf9f331d64d2b2953986354",
+  "legacy_jobs_sha256": "11a9ee285231c15b150bca5081ac028bc37021a755df93c54e8d4e71fd805393",
+  "production_constants_executed": true,
+  "deployed_runtime_modified": false,
+  "qualification_scope": "embedded Python helpers only; Rust integration gates separate",
+  "tests": [
+    {
+      "name": "inflight_new_start_cancel_wins",
+      "passed": true,
+      "seconds": 0.11556347999430727,
+      "details": {
+        "marker_exists": false,
+        "legacy_start_rc": null,
+        "fence_nonce": "96690f179eba42b5253731437476ffee"
+      }
+    },
+    {
+      "name": "inflight_legacy_start_cancel_wins",
+      "passed": true,
+      "seconds": 0.10987276199739426,
+      "details": {
+        "marker_exists": false,
+        "legacy_start_rc": 1,
+        "fence_nonce": "f896bf99ac1e17ef62aba70083dd2793"
+      }
+    },
+    {
+      "name": "legacy_start_lock_wins_before_request",
+      "passed": true,
+      "seconds": 0.3496953020003275,
+      "details": {
+        "marker_exists": true,
+        "child_cancelled": false,
+        "cancel_rc": 1,
+        "cancel_result": null,
+        "request_before_spawn": null
+      }
+    },
+    {
+      "name": "legacy_start_lock_wins_after_actual_spawn",
+      "passed": true,
+      "seconds": 0.39313072899676627,
+      "details": {
+        "marker_exists": true,
+        "child_cancelled": false,
+        "cancel_rc": 0,
+        "cancel_result": "already_exited",
+        "request_before_spawn": true
+      }
+    },
+    {
+      "name": "idempotent_fence_and_full_binding",
+      "passed": true,
+      "seconds": 0.13165236900385935,
+      "details": {
+        "same_nonce": true,
+        "wrong_bindings_rejected": [
+          "request_digest",
+          "job_id",
+          "unit",
+          "symlink_path"
+        ]
+      }
+    },
+    {
+      "name": "death_after_durable_fence_before_ack",
+      "passed": true,
+      "seconds": 0.08248089800326852,
+      "details": {
+        "ack_lost": true,
+        "same_fence_recovered": true,
+        "legacy_launch_prevented": true
+      }
+    },
+    {
+      "name": "torn_fence",
+      "passed": true,
+      "seconds": 0.05040370200003963,
+      "details": {
+        "artifact_preserved": "owner-intent.json",
+        "not_started_not_certified": true
+      }
+    },
+    {
+      "name": "partial_stdin_bin",
+      "passed": true,
+      "seconds": 0.04789880899625132,
+      "details": {
+        "artifact_preserved": "stdin.bin",
+        "not_started_not_certified": true
+      }
+    },
+    {
+      "name": "partial_runner_py",
+      "passed": true,
+      "seconds": 0.05170580000412883,
+      "details": {
+        "artifact_preserved": "runner.py",
+        "not_started_not_certified": true
+      }
+    },
+    {
+      "name": "partial_started_json",
+      "passed": true,
+      "seconds": 0.04968236299464479,
+      "details": {
+        "artifact_preserved": "started.json",
+        "not_started_not_certified": true
+      }
+    },
+    {
+      "name": "partial_launch_json",
+      "passed": true,
+      "seconds": 0.05071022600168362,
+      "details": {
+        "artifact_preserved": "launch.json",
+        "not_started_not_certified": true
+      }
+    },
+    {
+      "name": "partial_exit_json",
+      "passed": true,
+      "seconds": 0.05120848800288513,
+      "details": {
+        "artifact_preserved": "exit.json",
+        "not_started_not_certified": true
+      }
+    },
+    {
+      "name": "partial_exit_witness_json_tmp",
+      "passed": true,
+      "seconds": 0.06485568899370264,
+      "details": {
+        "artifact_preserved": "exit.witness.json.tmp",
+        "not_started_not_certified": true
+      }
+    },
+    {
+      "name": "partial_unrecognized_tmp",
+      "passed": true,
+      "seconds": 0.02279518699651817,
+      "details": {
+        "artifact_preserved": "unrecognized.tmp",
+        "not_started_not_certified": true
+      }
+    },
+    {
+      "name": "unsafe_symlink",
+      "passed": true,
+      "seconds": 0.024186647999158595,
+      "details": {
+        "unsafe_inode_rejected": "symlink",
+        "outside_target_unchanged": true
+      }
+    },
+    {
+      "name": "unsafe_hardlink",
+      "passed": true,
+      "seconds": 0.022156090999487787,
+      "details": {
+        "unsafe_inode_rejected": "hardlink",
+        "outside_target_unchanged": true
+      }
+    },
+    {
+      "name": "unsafe_fifo",
+      "passed": true,
+      "seconds": 0.024464046997309197,
+      "details": {
+        "unsafe_inode_rejected": "fifo",
+        "outside_target_unchanged": true
+      }
+    },
+    {
+      "name": "unsafe_mode",
+      "passed": true,
+      "seconds": 0.02146686000196496,
+      "details": {
+        "unsafe_inode_rejected": "mode",
+        "outside_target_unchanged": true
+      }
+    },
+    {
+      "name": "unsafe_launch_lock",
+      "passed": true,
+      "seconds": 0.02413585100293858,
+      "details": {
+        "symlink_lock_rejected": true
+      }
+    },
+    {
+      "name": "absent_directory_status",
+      "passed": true,
+      "seconds": 0.02299585000582738,
+      "details": {
+        "directory_absence_not_certified": true
+      }
+    },
+    {
+      "name": "existing_request_without_owner",
+      "passed": true,
+      "seconds": 0.025961728002585005,
+      "details": {
+        "existing_request_never_certified": true
+      }
+    }
+  ],
+  "all_passed": true,
+  "production_constant_sha256": {
+    "PRIVATE_DIRECTORY_CODE": "0444e9700e0bb9e44b8cd1e1b904e27a78c6b1f7008924e4080b99ebc7e81964",
+    "PRELAUNCH_FENCE_CODE": "37c61cb7fbb75efb7d5006eb1af60b1504137adc079c9cfc1349802e46e26379",
+    "PRELAUNCH_OBSERVATION_CODE": "df51b00847ab27afa4b277a2404c2c276320e40103a41bd470f73372e6abfa99",
+    "BOUND_OBSERVATION_CODE": "e149e8b0e6843ffa9aada735772236bd1edad8167d50c7893477c37902c646fe",
+    "START_CODE": "3bd3980762421c1347d830fba27720b7b4c93a9103a3df2db0396547171a5e9e",
+    "STATUS_CODE": "21bb698525d0537df4fe91fe51152550be68f68d451d48da07f221f3f38ee644",
+    "CANCEL_CODE": "2adbc14814abad39bfc2fbc9da14cef081c5a2af3a30719233e3abe3a21efc27"
+  },
+  "passed_count": 21,
+  "test_count": 21,
+  "wall_seconds": 1.754758867995406
+}

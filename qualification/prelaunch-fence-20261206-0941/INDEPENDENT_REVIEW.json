@@ -1,0 +1,95 @@
+{
+  "schema": "hepta.prelaunch-fence.independent-review.v1",
+  "repository": "TrillionniumFoundation/hepta-runtime",
+  "base_commit": "0d6496483b0119bc8a55ee08779ac4e4d4ec0366",
+  "reviewed_jobs_git_blob": "3d75059c4b5bfd0ee35c0d0816f1ab10c136f9dd",
+  "reviewed_ssh_git_blob": "56b19fa20a5980fb987375407975c1985fbedbe3",
+  "test_harness_git_blob": "fb3dc6adb5309b51c29ad1aed854dce4feb10bd2",
+  "independent_linux_raw_git_blob": "3b2709f9657512e9fa40e0841b26924a83fc77ab",
+  "exact_source_byte_identity": [
+    {
+      "file": "jobs_patched.rs",
+      "git_blob_sha": "84fa016d68f32f6285b4723441d5640c7ce55bce",
+      "sha256": "3f8287b0f8aa8fcd4185b578bf25261c1f64f3f4ecf9f331d64d2b2953986354"
+    },
+    {
+      "file": "jobs_legacy.rs",
+      "git_blob_sha": "439cf322d219e33703275d05768b87959d0d5968",
+      "sha256": "11a9ee285231c15b150bca5081ac028bc37021a755df93c54e8d4e71fd805393"
+    },
+    {
+      "file": "protocol_races.py",
+      "git_blob_sha": "fb3dc6adb5309b51c29ad1aed854dce4feb10bd2",
+      "sha256": "a984d3b3cb3aee7c4220ac00b9ff711f199026999832d0ec913432631ebbac79"
+    }
+  ],
+  "python_test_passed": 21,
+  "python_test_total": 21,
+  "all_python_tests_passed": true,
+  "rust_test_sources_reviewed": [
+    "09aeb0ba281b7f74f62eb925613bddd74b506bbc",
+    "44d29b56409200809cf9e8c687b553ca1e4fc441"
+  ],
+  "rust_tests_executed": false,
+  "full_rust_gates_executed": false,
+  "known_main_source_legacy_start_covered": true,
+  "actual_deployed_start_source_identified": false,
+  "foreign_uid_fixture_executed": false,
+  "foreign_uid_rejection_source_reviewed": true,
+  "deployed_runtime_changed": false,
+  "original_unknown_job_contacted": false,
+  "policy_changed": false,
+  "repairs_from_review": [
+    "existing-request observation fast path prevents launch.lock liveness regression",
+    "correctly shaped directory symlink test",
+    "allow valid existing-owner cancellation in START-wins test"
+  ],
+  "remaining": [
+    "run exact repository Rust CI/toolchain gates",
+    "identify actual deployed controller/START source independently of runner",
+    "deployment and subsequent old-job handling outside this review"
+  ],
+  "not_claimed": [
+    "historical remote non-execution from directory absence",
+    "actual root cause of ai395 launch_unknown",
+    "production deployment readiness",
+    "safety under out-of-band privileged namespace destruction"
+  ],
+  "previous_independent_raw_git_blob": "56af6ad1f405c122ba50c09091e8e0cb2d75078c",
+  "previous_run_note": "First local copy added one final LF outside the embedded constants; final run uses exact Git blob byte identities.",
+  "cancellation_refusal_does_not_prevent_existing_inflight_original": true,
+  "executed_preformat_jobs_git_blob": "84fa016d68f32f6285b4723441d5640c7ce55bce",
+  "formatted_helper_constants_byte_identical": [
+    {
+      "name": "PRIVATE_DIRECTORY_CODE",
+      "unchanged": true
+    },
+    {
+      "name": "PRELAUNCH_FENCE_CODE",
+      "unchanged": true
+    },
+    {
+      "name": "PRELAUNCH_OBSERVATION_CODE",
+      "unchanged": true
+    },
+    {
+      "name": "BOUND_OBSERVATION_CODE",
+      "unchanged": true
+    },
+    {
+      "name": "START_CODE",
+      "unchanged": true
+    },
+    {
+      "name": "STATUS_CODE",
+      "unchanged": true
+    },
+    {
+      "name": "CANCEL_CODE",
+      "unchanged": true
+    }
+  ],
+  "native_test_gate_executes_real_python_harness_source_reviewed": true,
+  "total_rust_test_functions": 8,
+  "format_only_differences_independently_reviewed": true
+}
