@@ -1,0 +1,96 @@
+{
+  "actor_symbols_prefix": "HP_",
+  "actual_execution_qualified": false,
+  "author": {
+    "bytes": 4885,
+    "sha256": "d4d714db569ed75177e46501d1e8d6417166fd2effc90572dbe333fc9e1fdfe5"
+  },
+  "changes": [
+    {
+      "after": "0x3142554850435048 /* HPCPHUB1 */",
+      "before": "0x3142554848535248 /* HRSHHUB1 */"
+    },
+    {
+      "after": " * rdx=complete borrowed HPCPQ001 request, rcx=extent.",
+      "before": " * rdx=complete borrowed HRSSQ001 request, rcx=extent."
+    },
+    {
+      "after": "    cmp r15,96\n    jb .Lhps_start_invalid\n    mov rax,0x3130305150435048 /* HPCPQ001 */\n",
+      "before": "    cmp r15,64\n    jb .Lhps_start_invalid\n    mov rax,0x3130305153535248\n"
+    },
+    {
+      "after": "0x3130485353435048 /* HPCSSH01 */",
+      "before": "0x3154534853535248 /* HRSSHST1 */"
+    },
+    {
+      "after": "    mov rcx,[r14+32] /* HIA wire admits exactly 20000000000 ns. */\n",
+      "before": "    mov rcx,30000000000\n"
+    },
+    {
+      "after": "    /* One source-bound helper image, with the original 64-byte bundle header. */\n    cmp qword ptr [r14+8],0\n    jne .Lhps_start_invalid\n    mov rbx,[r13+40]\n    lea rdi,[rbx+64]\n    mov rcx,[rbx+8]\n",
+      "before": "    /* Fixed helper images are never selected by a path or executable string. */\n    mov rbx,[r13+40]\n    mov rax,[r14+8]\n    cmp rax,1\n    jb .Lhps_start_invalid\n    cmp rax,4\n    ja .Lhps_start_invalid\n    lea rdi,[rbx+64]\n    mov edx,1\n.Lhps_helper_select:\n    cmp rdx,rax\n    je .Lhps_helper_selected\n    add rdi,[rbx+rdx*8]\n    inc rdx\n    jmp .Lhps_helper_select\n.Lhps_helper_selected:\n    mov rcx,[rbx+rax*8]\n"
+    },
+    {
+      "after": "0x3130305143575048 /* HPWCQ001 */",
+      "before": "0x3130305152575248 /* HRWRQ001 */"
+    },
+    {
+      "after": "0x3130305243575048 /* HPWCR001 */",
+      "before": "0x3130305252575248 /* HRWRR001 */"
+    },
+    {
+      "after": "/* 1 pending; 0 complete with owned HPCPR001 at context+224/+232.",
+      "before": "/* 1 pending; 0 complete with owned HRSCAP01 at context+224/+232."
+    },
+    {
+      "after": "    add r14,64\n    lea rdi,[r12+224]\n",
+      "before": "    add r14,128\n    lea rdi,[r12+224]\n"
+    },
+    {
+      "after": "    mov ecx,8\n    cld\n    rep stosq\n    mov rax,0x3130305250435048 /* HPCPR001 */\n",
+      "before": "    mov ecx,16\n    cld\n    rep stosq\n    mov rax,0x3130504143535248 /* HRSCAP01 */\n"
+    },
+    {
+      "after": "    mov [rbx+56],rax\n    lea rdi,[rbx+64]\n",
+      "before": "    mov [rbx+56],rax\n    lea rdi,[rbx+128]\n"
+    }
+  ],
+  "complete_original_text_inverse_exact": true,
+  "fixed_helper_bundle_index": 1,
+  "helper_selected_by_request": false,
+  "lifecycle": "original map/submit/capture/release/drop/shutdown/join retained",
+  "namespace_changes": [
+    [
+      "runtime_read_",
+      "runtime_host_processes_"
+    ],
+    [
+      "RSH_",
+      "HPS_"
+    ],
+    [
+      "RS_",
+      "HP_"
+    ],
+    [
+      "rsh_",
+      "hps_"
+    ]
+  ],
+  "original": {
+    "bytes": 14829,
+    "sha256": "d9ab656d9141754bdd5d50c988b3862691073e2fcb1b0e22846c1b6e8e10873d"
+  },
+  "production_activated": false,
+  "public_route_qualified": false,
+  "request_magic": "HPCPQ001",
+  "result_header_bytes": 64,
+  "result_magic": "HPCPR001",
+  "schema": "hepta.runtime.host-processes-linux.capture-author.v1",
+  "slot_independent": true,
+  "source": {
+    "bytes": 14788,
+    "sha256": "5048cd07e1685daf482a793b5c1d14ee40454b97d5b81b57f8c8562196fa9f0e"
+  },
+  "source_author_only": true
+}

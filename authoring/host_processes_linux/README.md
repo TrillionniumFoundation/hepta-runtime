@@ -81,10 +81,63 @@ python3.14 tests/hia_native/host_processes_linux/qualify.py \
   --bootstrap /path/to/pinned-bootstrap --output /new/native-output
 ```
 
+## Standalone helper, SSH wire and result continuation
+
+`build_helper.py` links the exact HIA image into a 184680-byte static Linux ELF
+with SHA-256 `0768c2c32bef1f8df10a6f7666d310060a3b931b88e7b7f204bd03af5d585fd5`.
+`helper.S` transports the six requested effects and owns the stdin/stdout
+boundary. The ELF has no dynamic interpreter, needed libraries or relocations.
+`qualify_helper.py` passed 21 live cases, including a stable process start
+identity, byte-at-a-time stdin, invalid frames and actual syscall observation.
+The trace contains one `execve` of this ELF and no child creation.
+
+`qualify_wire.py` executes the existing `host_processes_wire.hepta` unchanged.
+Nine controls verify the exact original 12 SSH argv entries, explicit fixture
+environment, 32-byte helper stdin, and rejection of damaged custody fields.
+The preinstalled helper path is supplied by an explicitly marked fixture
+bootstrap receipt; this fixture does not establish production bootstrap
+installation. The current fixture binds the actual helper's byte length.
+
+The HIA-produced command, environment and stdin were transported unchanged by
+a Python observer on `main` through its existing `ai395-lan` connection.
+The native helper returned PID 1, `systemd`, UID 0 and the exact start identity
+also returned by the installed original public tool. The timestamp is compared
+separately by the component clock tests because the two process-table samples
+occur at different times. The observer's SSH job exited zero with empty stderr.
+
+`qualify_result.py` then supplied those actual captured stdout bytes to the
+existing HIA result continuation and its four native children: strict JSON
+diagnostics, JSON value parsing, lexical pretty printing and process errors.
+All 18 cases passed, including the real helper response, ten JSON values,
+three process errors and four malformed JSON documents. The real response
+exercised retained result delivery: a too-small parent span is grown and the
+same completed child result is delivered again without repeating the child.
+No Python JSON result is substituted for a native result; Python's formatting
+is used only for independent comparisons of the tested values.
+
+The committed readelf text normalizes trailing whitespace; its raw output remains with the remote build.
+
+Build and execution reports are committed under
+`tests/hia_native/host_processes_linux/evidence`. Complete raw cases remain
+under the ai395 session directory in `helper-v1`, `helper-qualify-v1`,
+`wire-v2` and `result-v2`. The main SSH capture is retained at
+`/tmp/hia-host-processes-24a982-20261207`.
+
+`author_capture.py` derives `asm/public_host_processes_ssh.S` from the pinned
+existing public SSH carrier. The full transformation can be inverted to the
+original bytes. It retains mapping, submit, capture, release, reset, drop,
+shutdown and join behavior, uses one source-bound helper bundle, and copies
+the `HPCPR001` 64-byte result header required by `host_processes_call`.
+Its composition records a source derivation, not completed public or native
+actor execution qualification.
+
 ## Scope remaining
 
 The public `host_processes` route remains unregistered. Its existing parameter,
 call, configuration, wire and result source modules still require the complete
-native capture transport and public adapter/global-slot integration. Darwin
+native capture transport and public adapter/global-slot integration. The
+real SSH success above uses an external transport observer; the production
+capture future, bootstrap installation and public dispatch still require
+their own integration evidence. Darwin
 semantics also remain outside this Linux owner. These passing component cases
 do not qualify production activation or deletion of the original runtime.
