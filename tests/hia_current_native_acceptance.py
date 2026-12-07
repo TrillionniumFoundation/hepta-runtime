@@ -40,6 +40,37 @@ def require(condition, message):
         raise ValueError(message)
 
 
+def validate_native_tools(listing, catalog):
+    """Admit the complete paginated native endpoint against its source catalog."""
+    required_names = ['hia_describe','hia_artifact','hia_read','hia_context','hia_inspect','hia_candidate','hia_verify','hia_emit','hia_evaluate','hia_adopt','hia_rollback']
+    require(type(catalog) is dict and type(catalog.get("tools")) is list,
+            "current source catalog must contain tool definitions")
+    expected = {}
+    for row in catalog["tools"]:
+        require(type(row) is dict and type(row.get("name")) is str
+                and row["name"] in required_names and row["name"] not in expected
+                and set(row) == {"name", "description", "inputSchema", "outputSchema", "annotations"},
+                "current source catalog has an unknown or repeated HIA tool")
+        expected[row["name"]] = row
+    require(set(expected) == set(required_names), "current source HIA catalog is incomplete")
+    require(type(listing) is list and len(listing) == len(expected) + len(AUDIT_TOOLS),
+            "current native service must expose exactly fourteen routes")
+    actual = {}
+    for row in listing:
+        require(type(row) is dict and type(row.get("name")) is str
+                and row["name"] not in actual, "native tools/list has a malformed or repeated tool")
+        actual[row["name"]] = row
+    require(set(actual) == set(expected) | AUDIT_TOOLS,
+            "current native service tool names differ from its complete route contract")
+    for name, row in expected.items():
+        # The native catalog projector preserves each reviewed definition and
+        # adds only the title derived from the original tool name.
+        projected = {"title": name.replace("_", " ").upper(), **row}
+        require(actual[name] == projected,
+                "current native HIA tool definition differs from its source catalog: " + name)
+    return set(expected)
+
+
 def digest(raw):
     return hashlib.sha256(raw).hexdigest()
 
@@ -969,10 +1000,7 @@ def main(argv=None):
 
         transport = open_transport()
         listing = transport.list_tools()
-        tool_names = {row["name"] for row in listing}
-        expected_hia = {row["name"] for row in read_json(catalog)["tools"]}
-        require(len(expected_hia) == 11 and expected_hia | AUDIT_TOOLS <= tool_names,
-                "current native service omitted its HIA or metadata routes")
+        expected_hia = validate_native_tools(listing, read_json(catalog))
         report["tools_list"] = listing
         client = ToolClient(transport.call, catalog_path=source / "docs/HIA_AGENT_NATIVE_TOOL_CATALOG.json",
                             journal=lambda row: common.record(journal, row))
@@ -1061,3 +1089,4 @@ def main(argv=None):
 
 if __name__ == "__main__":
     raise SystemExit(main())
+
