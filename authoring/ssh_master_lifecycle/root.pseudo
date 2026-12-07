@@ -1,0 +1,307 @@
+def entry(s:readbuf,o:mutbuf,w:mutbuf) -> u32:
+    if length(o)<4224 or length(w)<8192:
+        return SHORT
+    if length(s)<128:
+        return INVALID
+    if read64(s,0)==REQUEST:
+        if read64(s,8)==0:
+            return initialize(s,o,w)
+        if read64(s,8)==1:
+            return remove(s,o,w)
+        return INVALID
+    if read64(s,0)!=ACK or get(w,0)!=STATE:
+        return INVALID
+    return resume(s,o,w)
+
+def initialize(s:readbuf,o:mutbuf,w:mutbuf) -> u32:
+    if get(w,0)!=0 or read64(s,16)==0 or read64(s,24)==0 or read64(s,32)==0:
+        return INVALID
+    size=read64(s,48)
+    if read64(s,40)>4294967295 or size<1 or size>4095 or length(s)!=128+size:
+        return INVALID
+    i=56
+    while i<128:
+        if read64(s,i)!=0:
+            return INVALID
+        i=i+8
+    i=0
+    while i<size:
+        if byte(s,128+i)==0:
+            return INVALID
+        i=i+1
+    clear(w,8192)
+    put(w,0,STATE)
+    put(w,8,read64(s,16))
+    put(w,40,read64(s,24))
+    put(w,48,read64(s,32))
+    put(w,56,read64(s,40))
+    put(w,64,MAXIMUM)
+    copy_range(w,s,2048,128,size)
+    return path_effect(o,w,1,1,2048,size,MAXIMUM-99,2686976)
+
+def remove(s:readbuf,o:mutbuf,w:mutbuf) -> u32:
+    if length(s)!=128 or get(w,0)!=STATE or get(w,16)!=14:
+        return INVALID
+    if read64(s,16)!=get(w,8) or read64(s,24)!=get(w,40):
+        return INVALID
+    if read64(s,32)!=get(w,48) or read64(s,40)!=get(w,56):
+        return INVALID
+    if get(w,112)!=2 or get(w,160)!=0 or get(w,120)!=0:
+        return INVALID
+    i=48
+    while i<128:
+        if read64(s,i)!=0:
+            return INVALID
+        i=i+8
+    put(w,160,1)
+    return path_effect(o,w,9,7,1024,get(w,80),MAXIMUM-99,256)
+
+def resume(s:readbuf,o:mutbuf,w:mutbuf) -> u32:
+    phase=get(w,16)
+    if phase<1 or phase>13 or read64(s,8)!=get(w,8):
+        return INVALID
+    if read64(s,16)!=get(w,24) or read64(s,24)!=get(w,32):
+        return INVALID
+    size=read64(s,40)
+    value=read64(s,32)
+    if size>4096 or length(s)!=128+size:
+        return INVALID
+    i=48
+    while i<128:
+        if read64(s,i)!=0:
+            return INVALID
+        i=i+8
+    if valid_receipt(s,w)==0:
+        return INVALID
+    if phase==1:
+        if value>2147483647:
+            return fail(o,w,1,0-value)
+        put(w,64,value)
+        return effect(o,w,2,2,value,0)
+    if phase==2:
+        if value!=0:
+            return fail(o,w,1,0-value)
+        if (read32(s,152)&61440)!=16384 or read64(s,144)==0:
+            return fail(o,w,1,20)
+        return canonical_effect(o,w)
+    if phase==3:
+        if value>4096 or value==0:
+            return fail(o,w,1,choose(value==0,5,0-value))
+        if value>68 or byte(s,128)!=47:
+            return fail(o,w,2,0)
+        i=0
+        while i<value:
+            if byte(s,128+i)==0:
+                return fail(o,w,1,22)
+            i=i+1
+        if value>1 and byte(s,127+value)==47:
+            return fail(o,w,1,22)
+        put(w,72,value)
+        copy_range(w,s,512,128,value)
+        return effect(o,w,4,4,get(w,64),0)
+    if phase==4 or phase==13:
+        put(w,64,MAXIMUM)
+        if phase==13:
+            return finish(o,w)
+        return effect(o,w,5,5,8,0)
+    if phase==5:
+        if value==MAXIMUM-3:
+            return effect(o,w,5,5,8-get(w,152),0)
+        if value>8 or value==0:
+            return fail(o,w,3,choose(value==0,5,0-value))
+        copy_range(w,s,1280+get(w,152),128,value)
+        put(w,152,get(w,152)+value)
+        if get(w,152)<8:
+            return effect(o,w,5,5,8-get(w,152),0)
+        return create_effect(o,w)
+    if phase==6:
+        if value!=0:
+            return fail(o,w,4,0-value)
+        put(w,112,1)
+        return path_effect(o,w,7,7,1024,get(w,80),MAXIMUM-99,256)
+    if phase==7:
+        if value!=0:
+            return fail(o,w,5,0-value)
+        put(w,96,read64(s,128))
+        put(w,104,read64(s,136))
+        put(w,112,2)
+        return path_effect(o,w,8,7,1024,get(w,80),MAXIMUM-99,256)
+    if phase==8 or phase==9:
+        return verify_receipt(s,o,w,phase)
+    if phase==10:
+        if value==MAXIMUM-1:
+            return rmdir_effect(o,w)
+        if value!=0:
+            return cleanup_fail(o,w,2,0-value)
+        if (read32(s,152)&61440)!=49152 or read32(s,156)!=get(w,56):
+            return cleanup_fail(o,w,3,0)
+        return path_effect(o,w,11,8,1152,get(w,88),MAXIMUM-99,0)
+    if phase==11:
+        if value!=0:
+            return cleanup_fail(o,w,4,0-value)
+        put(w,168,1)
+        return rmdir_effect(o,w)
+    if value!=0:
+        return cleanup_fail(o,w,5,0-value)
+    put(w,112,3)
+    return finish(o,w)
+
+def valid_receipt(s:readbuf,w:mutbuf) -> u64:
+    phase=get(w,16)
+    value=read64(s,32)
+    size=read64(s,40)
+    if value>=MAXIMUM-4094:
+        return choose(size==0,1,0)
+    if phase==1:
+        return choose(value<=2147483647 and size==0,1,0)
+    if phase==2 or phase==7 or phase==8 or phase==9 or phase==10:
+        return choose(value==0 and size==144,1,0)
+    if phase==3:
+        return choose(value<=4096 and size==value,1,0)
+    if phase==5:
+        return choose(value<=8-get(w,152) and size==value,1,0)
+    return choose(value==0 and size==0,1,0)
+
+def verify_receipt(s:readbuf,o:mutbuf,w:mutbuf,phase:u64) -> u32:
+    value=read64(s,32)
+    valid=False
+    if value==0:
+        valid=root_identity(s,w)
+    if valid:
+        if phase==8:
+            return finish(o,w)
+        return path_effect(o,w,10,7,1152,get(w,88),MAXIMUM-99,256)
+    errno=choose(value==0,0,0-value)
+    if phase==9:
+        return cleanup_fail(o,w,1,errno)
+    put(w,120,6)
+    put(w,128,errno)
+    put(w,160,1)
+    return path_effect(o,w,9,7,1024,get(w,80),MAXIMUM-99,256)
+
+def root_identity(s:readbuf,w:mutbuf) -> bool:
+    mode=read32(s,152)
+    if (mode&61440)!=16384 or (mode&511)!=448:
+        return False
+    if read32(s,156)!=get(w,56):
+        return False
+    return read64(s,128)==get(w,96) and read64(s,136)==get(w,104)
+
+def canonical_effect(o:mutbuf,w:mutbuf) -> u32:
+    put(w,256,0x65732f636f72702f)
+    put(w,264,0x00002f64662f666c)
+    value=get(w,64)
+    count=1
+    rest=value
+    while rest>=10:
+        count=count+1
+        rest=rest//10
+    i=count
+    while i>0:
+        i=i-1
+        store(w,270+i,48+(value%10))
+        value=value//10
+    return path_effect(o,w,3,3,256,14+count,MAXIMUM-99,4096)
+
+def create_effect(o:mutbuf,w:mutbuf) -> u32:
+    size=get(w,72)
+    copy_range(w,w,1024,512,size)
+    at=1024+size
+    if size!=1:
+        store(w,at,47)
+        at=at+1
+    store(w,at,104)
+    store(w,at+1,115)
+    store(w,at+2,45)
+    i=0
+    while i<8:
+        value=work_byte(w,1280+i)
+        store(w,at+3+i*2,hex(value>>4))
+        store(w,at+4+i*2,hex(value&15))
+        i=i+1
+    size=at+19-1024
+    put(w,80,size)
+    put(w,88,size+2)
+    copy_range(w,w,1152,1024,size)
+    store(w,1152+size,47)
+    store(w,1153+size,99)
+    return path_effect(o,w,6,6,1024,size,MAXIMUM-99,448)
+
+def rmdir_effect(o:mutbuf,w:mutbuf) -> u32:
+    return path_effect(o,w,12,9,1024,get(w,80),MAXIMUM-99,512)
+
+def fail(o:mutbuf,w:mutbuf,reason:u64,errno:u64) -> u32:
+    put(w,120,reason)
+    put(w,128,errno)
+    if get(w,64)!=MAXIMUM:
+        return effect(o,w,13,4,get(w,64),0)
+    return finish(o,w)
+
+def cleanup_fail(o:mutbuf,w:mutbuf,reason:u64,errno:u64) -> u32:
+    put(w,136,reason)
+    put(w,144,errno)
+    return finish(o,w)
+
+def path_effect(o:mutbuf,w:mutbuf,phase:u64,kind:u64,at:u64,size:u64,arg0:u64,arg1:u64) -> u32:
+    code=effect(o,w,phase,kind,arg0,arg1)
+    copy_range(o,w,64,at,size)
+    store(o,64+size,0)
+    put(o,40,size+1)
+    return code
+
+def effect(o:mutbuf,w:mutbuf,phase:u64,kind:u64,arg0:u64,arg1:u64) -> u32:
+    clear(o,4224)
+    put(w,16,phase)
+    put(w,24,get(w,24)+1)
+    put(w,32,kind)
+    put(o,0,EFFECT)
+    put(o,8,kind)
+    put(o,16,get(w,24))
+    put(o,24,arg0)
+    put(o,32,arg1)
+    return WAIT
+
+def finish(o:mutbuf,w:mutbuf) -> u32:
+    clear(o,4224)
+    put(w,16,14)
+    put(w,32,0)
+    put(o,0,RESULT)
+    good=get(w,120)==0 and get(w,136)==0
+    put(o,8,choose(good,0,1))
+    put(o,16,get(w,8))
+    put(o,24,get(w,40))
+    put(o,32,get(w,48))
+    put(o,40,get(w,56))
+    put(o,48,get(w,120))
+    put(o,56,get(w,128))
+    put(o,64,get(w,112))
+    put(o,72,get(w,96))
+    put(o,80,get(w,104))
+    put(o,88,get(w,80))
+    put(o,96,get(w,88))
+    put(o,104,get(w,136))
+    put(o,112,get(w,144))
+    copy_range(o,w,128,1024,get(w,80))
+    copy_range(o,w,128+get(w,80),1152,get(w,88))
+    return 128+get(w,80)+get(w,88)
+
+def read32(s:readbuf,at:u64) -> u64:
+    value=0
+    i=0
+    while i<4:
+        value=value|(byte(s,at+i)<<(i*8))
+        i=i+1
+    return value
+
+def work_byte(w:mutbuf,at:u64) -> u64:
+    return byte(w,at)
+
+def hex(value:u64) -> u64:
+    return choose(value<10,48+value,87+value)
+
+def clear(o:mutbuf,size:u64) -> u64:
+    i=0
+    while i<size:
+        store(o,i,0)
+        i=i+1
+    return 0
