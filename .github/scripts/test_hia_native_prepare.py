@@ -899,7 +899,7 @@ class PublicHiaServiceInputControls(unittest.TestCase):
             target = self.source / name
             target.parent.mkdir(parents=True, exist_ok=True)
             shutil.copy2(ROOT / name, target)
-        if self.public_profile == "public-runtime-closure-1bd43bd":
+        if self.public_profile in {"public-runtime-closure-1bd43bd", "public-runtime-clock-cache-v1"}:
             # The public binding includes its current catalog; pair it with
             # the controls from that same admitted catalog profile.
             shutil.copy2(ROOT / prepare.CATALOG_TESTS, self.source / prepare.CATALOG_TESTS)
@@ -908,7 +908,7 @@ class PublicHiaServiceInputControls(unittest.TestCase):
         self.replacements = mapping["replacement_files"]
         self.process_list_additions = set()
         if self.public_profile in {"public-process-list-v1", "public-process-list-service-host-v1",
-                                   "public-runtime-closure-1bd43bd"}:
+                                   "public-runtime-closure-1bd43bd", "public-runtime-clock-cache-v1"}:
             self.process_list_additions = {
                 "authoring/public_process_v1/author_frontend.py",
                 "authoring/public_process_v1/author_integration.py",
@@ -931,7 +931,8 @@ class PublicHiaServiceInputControls(unittest.TestCase):
             }
             self.assertTrue(self.process_list_additions <= set(mapping["additions"]))
         self.service_host_changes = set()
-        if self.public_profile in {"public-process-list-service-host-v1", "public-runtime-closure-1bd43bd"}:
+        if self.public_profile in {"public-process-list-service-host-v1", "public-runtime-closure-1bd43bd",
+                                   "public-runtime-clock-cache-v1"}:
             self.service_host_changes = {
                 "authoring/public_service_status_v1/author_gateway.py",
                 "authoring/public_service_status_v1/gateway.pseudo",
@@ -940,12 +941,23 @@ class PublicHiaServiceInputControls(unittest.TestCase):
             }
             self.assertTrue(self.service_host_changes <= set(mapping["additions"]))
         self.closure_native_additions = set()
-        if self.public_profile == "public-runtime-closure-1bd43bd":
+        if self.public_profile in {"public-runtime-closure-1bd43bd", "public-runtime-clock-cache-v1"}:
             self.closure_native_additions = {
                 "native/config_validation_span_native_jobs_current_catalog_v2.hepta",
                 "native/jobs_audit_inode_append_intent.hepta",
             }
             self.assertTrue(self.closure_native_additions <= set(mapping["additions"]))
+        self.clock_source_changes = set()
+        if self.public_profile == "public-runtime-clock-cache-v1":
+            self.clock_source_changes = {
+                "native/host_processes_linux.hepta",
+                "native/host_processes_linux_composition.json",
+                "native/host_processes_linux_clock_composition.json",
+            }
+            self.assertTrue(self.clock_source_changes <= set(mapping["additions"]))
+            self.assertEqual(set(self.replacements), {
+                "scripts/hia_native_runtime_mcp_build.py", "src/mcp/hia_tool_catalog.json",
+                "scripts/hia_native_build.py"})
         self.assertEqual(self.added_native, {
             'native/config_identity_native_jobs.hepta',
             'native/config_json_span_native_jobs.hepta',
@@ -1032,7 +1044,7 @@ class PublicHiaServiceInputControls(unittest.TestCase):
         prepare.historical_native_graph(self.source)
         for name in (prepare.NATIVE_BINDING, prepare.NATIVE_PUBLIC_HELPER, prepare.NATIVE_PUBLIC_MAP,
                      *sorted(self.process_list_additions),
-                     *sorted(self.closure_native_additions),
+                     *sorted(self.closure_native_additions), *sorted(self.clock_source_changes),
                      *sorted(self.service_host_changes - {"native/public_service_gateway.hepta"}),
                      "native/public_hia_worker_gateway_v1.hepta", "native/public_service_gateway.hepta",
                      'native/config_json_span_native_jobs.hepta',
@@ -1071,7 +1083,8 @@ class PublicHiaServiceInputControls(unittest.TestCase):
             alternate_map = {key: profile["map"][key] for key in ("bytes", "sha256")}
             alternate_line = ("MAP_PIN = " + repr(alternate_map) + "\n").encode()
             alternate = helper_raw.replace(selected_line, alternate_line)
-            if "public-runtime-closure-1bd43bd" not in {self.public_profile, name}:
+            if {"public-runtime-closure-1bd43bd", "public-runtime-clock-cache-v1"}.isdisjoint(
+                    {self.public_profile, name}):
                 self.assertEqual(prepare.pin(alternate), profile["helper"])
             else:
                 self.assertNotEqual(prepare.pin(alternate), selected["helper"])
@@ -1084,7 +1097,8 @@ class PublicHiaServiceInputControls(unittest.TestCase):
                 path.write_bytes(helper_raw)
         for name in (prepare.NATIVE_BINDING, prepare.NATIVE_PUBLIC_HELPER,
                      prepare.NATIVE_PUBLIC_MAP, *sorted(self.process_list_additions),
-                     *sorted(self.service_host_changes), *sorted(self.closure_native_additions)):
+                     *sorted(self.service_host_changes), *sorted(self.closure_native_additions),
+                     *sorted(self.clock_source_changes)):
             path = self.source / name
             raw = path.read_bytes()
             mode = path.stat().st_mode & 0o777

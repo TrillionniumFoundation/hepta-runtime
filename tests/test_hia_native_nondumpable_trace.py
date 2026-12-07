@@ -255,9 +255,21 @@ class NonDumpableTraceControls(unittest.TestCase):
         (copied / "observation.json").write_text(json.dumps(base) + "\n")
         observer.admit_execution(copied, source="1" * 40, stage="cold",
                                  expected_trace_user=self.user, expected_trace_limits=self.limits, **expected)
+        # A fixed replacement can equal this runner's actual limit. Change the
+        # captured pair itself so this remains a real custody mutation on every
+        # host, including runners whose original limits are [1024, 1048576].
+        changed_limits = {name: pair.copy() for name, pair in self.limits.items()}
+        soft, hard = changed_limits["RLIMIT_NOFILE"]
+        if soft != 0:
+            changed_limits["RLIMIT_NOFILE"][0] = 0
+        elif hard != 0:
+            changed_limits["RLIMIT_NOFILE"][0] = 1
+        else:
+            changed_limits["RLIMIT_NOFILE"][1] = 1
+        self.assertNotEqual(changed_limits, self.limits)
         changes = [{"trace_user": {**self.profile, "uid": 0}},
                    {"native_limits": {}},
-                   {"native_limits": {**self.limits, "RLIMIT_NOFILE": [1024, 1048576]}},
+                   {"native_limits": changed_limits},
                    {"trace_user": {**self.profile, "groups": []}},
                    {"trace_argv": observer.command(expected["expected_argv"], copied)},
                    {"tracer_cleanup": {**row["tracer_cleanup"], "all_children_reaped": False}},

@@ -1,0 +1,207 @@
+{
+  "actual_ssh_children": 4,
+  "application_reexecuted": false,
+  "cases": [
+    {
+      "elapsed_seconds": 0.1742276819422841,
+      "name": "real-helper-success",
+      "namespace": {
+        "argv": [
+          "/usr/bin/strace",
+          "-f",
+          "-qq",
+          "-s",
+          "4096",
+          "-e",
+          "trace=execve,execveat,kill,wait4,waitid",
+          "-o",
+          "/home/qq/hia-host-processes-24a982-20261207/capture-qualify-v2/real-helper-success/native-exec.trace",
+          "/home/qq/hia-host-processes-24a982-20261207/capture-fixture-v3/capture-fixture"
+        ],
+        "euid": 1000,
+        "gid": 1000,
+        "mount_namespace": "mnt:[4026533276]",
+        "original_namespace": "mnt:[4026531832]",
+        "private_ssh_sha256": "73c7f856c01bee963e9e07a20ccc74bba4fe8c35a7f1733418c37946c3bf633d",
+        "uid": 1000,
+        "uid_map": "         0          0 4294967295\n"
+      },
+      "namespace_source": {
+        "bytes": 620,
+        "sha256": "8c1517af05069e8393bfd5e935236a800c291db7b361ea4e4b427a8a9d9a99d7"
+      },
+      "original_child_signals": 0,
+      "original_ssh_pid": 3447272,
+      "pending_waits": 135,
+      "retained_events": [
+        "3447270 execve(\"/home/qq/hia-host-processes-24a982-20261207/capture-fixture-v3/capture-fixture\", [\"/home/qq/hia-host-processes-24a982-20261207/capture-fixture-v3/capture-fixture\"], 0x7ffd2834a230 /* 8 vars */) = 0",
+        "3447272 execve(\"/usr/bin/ssh\", [\"ssh\", \"-T\", \"-o\", \"BatchMode=yes\", \"-o\", \"ConnectTimeout=8\", \"-o\", \"StrictHostKeyChecking=yes\", \"-o\", \"ForwardAgent=no\", \"ssh://qq@127.0.0.1:50399\", \"umask 077; d=$(mktemp -d /tmp/.hepta-hia-XXXXXXXXXX) || exit 125; trap 's=$?; trap - 0 1 2 15; rm -f \\\"$d/h\\\" || s=125; rmdir \\\"$d\\\" || s=125; exit \\\"$s\\\"' 0; trap 'exit 125' 1 2 15; dd bs=65536 count=2 iflag=fullblock of=\\\"$d/h\\\" status=none || exit 125; dd bs=53608 count=1 iflag=fullblock of=\\\"$d/h\\\" oflag=append conv=notrunc status=none || exit 125; test \\\"$(wc -c < \\\"$d/h\\\")\\\" -eq 184680 || exit 125; chmod 700 \\\"$d/h\\\" || exit 125; exec 3<&0; \\\"$d/h\\\" <&3 3<&- & h=$!; exec 3<&-; wait \\\"$h\\\"\"], 0x73ca520ae068 /* 8 vars */) = 0",
+        "3447271 --- SIGCHLD {si_signo=SIGCHLD, si_code=CLD_EXITED, si_pid=3447272, si_uid=1000, si_status=0, si_utime=0, si_stime=0} ---",
+        "3447271 wait4(3447272, [{WIFEXITED(s) && WEXITSTATUS(s) == 0}], WNOHANG, NULL) = 3447272"
+      ],
+      "source_trace": {
+        "bytes": 8981,
+        "sha256": "c8160c9ae3e466d36be801e1a9a8f61fdd9aa49b34c659ecdd6a7a37a8bb7adc"
+      },
+      "successful_original_reaps": 1,
+      "trace_lines": 139
+    },
+    {
+      "elapsed_seconds": 0.16945010609924793,
+      "name": "real-helper-empty-page",
+      "namespace": {
+        "argv": [
+          "/usr/bin/strace",
+          "-f",
+          "-qq",
+          "-s",
+          "4096",
+          "-e",
+          "trace=execve,execveat,kill,wait4,waitid",
+          "-o",
+          "/home/qq/hia-host-processes-24a982-20261207/capture-qualify-v2/real-helper-empty-page/native-exec.trace",
+          "/home/qq/hia-host-processes-24a982-20261207/capture-fixture-v3/capture-fixture"
+        ],
+        "euid": 1000,
+        "gid": 1000,
+        "mount_namespace": "mnt:[4026533276]",
+        "original_namespace": "mnt:[4026531832]",
+        "private_ssh_sha256": "73c7f856c01bee963e9e07a20ccc74bba4fe8c35a7f1733418c37946c3bf633d",
+        "uid": 1000,
+        "uid_map": "         0          0 4294967295\n"
+      },
+      "namespace_source": {
+        "bytes": 623,
+        "sha256": "717be5d1df3c7e1116680307d2d1000a680a4f6562b3ef7ea123cb0bd211806f"
+      },
+      "original_child_signals": 0,
+      "original_ssh_pid": 3447334,
+      "pending_waits": 130,
+      "retained_events": [
+        "3447332 execve(\"/home/qq/hia-host-processes-24a982-20261207/capture-fixture-v3/capture-fixture\", [\"/home/qq/hia-host-processes-24a982-20261207/capture-fixture-v3/capture-fixture\"], 0x7ffe777839d0 /* 8 vars */) = 0",
+        "3447334 execve(\"/usr/bin/ssh\", [\"ssh\", \"-T\", \"-o\", \"BatchMode=yes\", \"-o\", \"ConnectTimeout=8\", \"-o\", \"StrictHostKeyChecking=yes\", \"-o\", \"ForwardAgent=no\", \"ssh://qq@127.0.0.1:50399\", \"umask 077; d=$(mktemp -d /tmp/.hepta-hia-XXXXXXXXXX) || exit 125; trap 's=$?; trap - 0 1 2 15; rm -f \\\"$d/h\\\" || s=125; rmdir \\\"$d\\\" || s=125; exit \\\"$s\\\"' 0; trap 'exit 125' 1 2 15; dd bs=65536 count=2 iflag=fullblock of=\\\"$d/h\\\" status=none || exit 125; dd bs=53608 count=1 iflag=fullblock of=\\\"$d/h\\\" oflag=append conv=notrunc status=none || exit 125; test \\\"$(wc -c < \\\"$d/h\\\")\\\" -eq 184680 || exit 125; chmod 700 \\\"$d/h\\\" || exit 125; exec 3<&0; \\\"$d/h\\\" <&3 3<&- & h=$!; exec 3<&-; wait \\\"$h\\\"\"], 0x71bbdd21a068 /* 8 vars */) = 0",
+        "3447333 --- SIGCHLD {si_signo=SIGCHLD, si_code=CLD_EXITED, si_pid=3447334, si_uid=1000, si_status=0, si_utime=0, si_stime=0} ---",
+        "3447333 wait4(3447334, [{WIFEXITED(s) && WEXITSTATUS(s) == 0}], WNOHANG, NULL) = 3447334"
+      ],
+      "source_trace": {
+        "bytes": 8691,
+        "sha256": "c2aadd6cc5b0a454f25b51ba31dcb1751ea283ba959dc40cd0d34622d661a351"
+      },
+      "successful_original_reaps": 1,
+      "trace_lines": 134
+    },
+    {
+      "elapsed_seconds": 0.27428299793973565,
+      "name": "caller-drop-reap-join",
+      "namespace": {
+        "argv": [
+          "/usr/bin/strace",
+          "-f",
+          "-qq",
+          "-s",
+          "4096",
+          "-e",
+          "trace=execve,execveat,kill,wait4,waitid",
+          "-o",
+          "/home/qq/hia-host-processes-24a982-20261207/capture-qualify-v2/caller-drop-reap-join/native-exec.trace",
+          "/home/qq/hia-host-processes-24a982-20261207/capture-fixture-v3/capture-fixture"
+        ],
+        "euid": 1000,
+        "gid": 1000,
+        "mount_namespace": "mnt:[4026533276]",
+        "original_namespace": "mnt:[4026531832]",
+        "private_ssh_sha256": "73c7f856c01bee963e9e07a20ccc74bba4fe8c35a7f1733418c37946c3bf633d",
+        "uid": 1000,
+        "uid_map": "         0          0 4294967295\n"
+      },
+      "namespace_source": {
+        "bytes": 622,
+        "sha256": "04b87ebacb4bfb424490b1c0f257bab8e35417639120b7b62d913b0eb9c48548"
+      },
+      "original_child_signals": 1,
+      "original_ssh_pid": 3447403,
+      "pending_waits": 230,
+      "retained_events": [
+        "3447401 execve(\"/home/qq/hia-host-processes-24a982-20261207/capture-fixture-v3/capture-fixture\", [\"/home/qq/hia-host-processes-24a982-20261207/capture-fixture-v3/capture-fixture\"], 0x7ffdab84fc20 /* 8 vars */) = 0",
+        "3447403 execve(\"/usr/bin/ssh\", [\"ssh\", \"-T\", \"-o\", \"BatchMode=yes\", \"-o\", \"ConnectTimeout=8\", \"-o\", \"StrictHostKeyChecking=yes\", \"-o\", \"ForwardAgent=no\", \"ssh://qq@127.0.0.1:50399\", \"umask 077; d=$(mktemp -d /tmp/.hepta-hia-XXXXXXXXXX) || exit 125; trap 's=$?; trap - 0 1 2 15; rm -f \\\"$d/h\\\" || s=125; rmdir \\\"$d\\\" || s=125; exit \\\"$s\\\"' 0; trap 'exit 125' 1 2 15; dd bs=65536 count=2 iflag=fullblock of=\\\"$d/h\\\" status=none || exit 125; dd bs=53608 count=1 iflag=fullblock of=\\\"$d/h\\\" oflag=append conv=notrunc status=none || exit 125; test \\\"$(wc -c < \\\"$d/h\\\")\\\" -eq 184680 || exit 125; chmod 700 \\\"$d/h\\\" || exit 125; exec 3<&0; \\\"$d/h\\\" <&3 3<&- & h=$!; exec 3<&-; wait \\\"$h\\\"\"], 0x71a3e557f068 /* 8 vars */) = 0",
+        "3447402 kill(3447403, SIGKILL)          = 0",
+        "3447403 +++ killed by SIGKILL +++",
+        "3447402 --- SIGCHLD {si_signo=SIGCHLD, si_code=CLD_KILLED, si_pid=3447403, si_uid=1000, si_status=SIGKILL, si_utime=0, si_stime=0} ---",
+        "3447402 wait4(3447403, [{WIFSIGNALED(s) && WTERMSIG(s) == SIGKILL}], WNOHANG, NULL) = 3447403"
+      ],
+      "source_trace": {
+        "bytes": 14580,
+        "sha256": "b1204d740f58cb68d7f4014349d48a5386c08c91798bac5cc33c894676d9fa63"
+      },
+      "successful_original_reaps": 1,
+      "trace_lines": 236
+    },
+    {
+      "elapsed_seconds": 20.027070723008364,
+      "name": "original-twenty-second-deadline",
+      "namespace": {
+        "argv": [
+          "/usr/bin/strace",
+          "-f",
+          "-qq",
+          "-s",
+          "4096",
+          "-e",
+          "trace=execve,execveat,kill,wait4,waitid",
+          "-o",
+          "/home/qq/hia-host-processes-24a982-20261207/capture-qualify-v2/original-twenty-second-deadline/native-exec.trace",
+          "/home/qq/hia-host-processes-24a982-20261207/capture-fixture-v3/capture-fixture"
+        ],
+        "euid": 1000,
+        "gid": 1000,
+        "mount_namespace": "mnt:[4026533276]",
+        "original_namespace": "mnt:[4026531832]",
+        "private_ssh_sha256": "73c7f856c01bee963e9e07a20ccc74bba4fe8c35a7f1733418c37946c3bf633d",
+        "uid": 1000,
+        "uid_map": "         0          0 4294967295\n"
+      },
+      "namespace_source": {
+        "bytes": 632,
+        "sha256": "79477ce5a9fd2b0e46377ed42185ed89d9d3323c9c2c348ce329d955851b4c45"
+      },
+      "original_child_signals": 1,
+      "original_ssh_pid": 3447459,
+      "pending_waits": 18145,
+      "retained_events": [
+        "3447457 execve(\"/home/qq/hia-host-processes-24a982-20261207/capture-fixture-v3/capture-fixture\", [\"/home/qq/hia-host-processes-24a982-20261207/capture-fixture-v3/capture-fixture\"], 0x7ffc66a20af0 /* 8 vars */) = 0",
+        "3447459 execve(\"/usr/bin/ssh\", [\"ssh\", \"-T\", \"-o\", \"BatchMode=yes\", \"-o\", \"ConnectTimeout=8\", \"-o\", \"StrictHostKeyChecking=yes\", \"-o\", \"ForwardAgent=no\", \"ssh://qq@127.0.0.1:50399\", \"umask 077; d=$(mktemp -d /tmp/.hepta-hia-XXXXXXXXXX) || exit 125; trap 's=$?; trap - 0 1 2 15; rm -f \\\"$d/h\\\" || s=125; rmdir \\\"$d\\\" || s=125; exit \\\"$s\\\"' 0; trap 'exit 125' 1 2 15; dd bs=65536 count=2 iflag=fullblock of=\\\"$d/h\\\" status=none || exit 125; dd bs=53608 count=1 iflag=fullblock of=\\\"$d/h\\\" oflag=append conv=notrunc status=none || exit 125; test \\\"$(wc -c < \\\"$d/h\\\")\\\" -eq 184680 || exit 125; chmod 700 \\\"$d/h\\\" || exit 125; exec 3<&0; \\\"$d/h\\\" <&3 3<&- & h=$!; exec 3<&-; wait \\\"$h\\\"\"], 0x7d7678706068 /* 8 vars */) = 0",
+        "3447458 kill(3447459, SIGKILL)          = 0",
+        "3447459 +++ killed by SIGKILL +++",
+        "3447458 --- SIGCHLD {si_signo=SIGCHLD, si_code=CLD_KILLED, si_pid=3447459, si_uid=1000, si_status=SIGKILL, si_utime=0, si_stime=0} ---",
+        "3447458 wait4(3447459, [{WIFSIGNALED(s) && WTERMSIG(s) == SIGKILL}], WNOHANG, NULL) = 3447459"
+      ],
+      "source_trace": {
+        "bytes": 1053650,
+        "sha256": "fb70cd5f868e2f4465fd97a1986956875de6cb1ab2ed840b4b78d73b157cf54f"
+      },
+      "successful_original_reaps": 1,
+      "trace_lines": 18151
+    }
+  ],
+  "inputs": {
+    "build": {
+      "bytes": 2412,
+      "sha256": "1f436f27d3e4907f46a30bf8e2852a206374ccc10a31e3f141adef3037654bea"
+    },
+    "execution": {
+      "bytes": 4678,
+      "sha256": "25ffd754e1cd780df14084b629acd9ef5409f1c878dd3f2da4ad8052363a4477"
+    },
+    "reader": {
+      "bytes": 6394,
+      "sha256": "ca06887074659303c618c2b31e06cb872feaa41432aa211359f29b7c60072ede"
+    }
+  },
+  "original_account_configuration_unchanged": true,
+  "owned_helper_staging_empty": true,
+  "production_activated": false,
+  "public_route_qualified": false,
+  "schema": "hepta.runtime.host-processes-linux.capture-reader.v1",
+  "status": "CAPTURE_READ_PASS",
+  "successful_original_reaps": 4
+}

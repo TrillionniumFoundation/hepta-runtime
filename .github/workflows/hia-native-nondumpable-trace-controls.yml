@@ -3,7 +3,26 @@ name: HIA non-dumpable native trace controls
 on:
   push:
     branches:
+      - 'main'
       - 'codex/native-nondumpable-trace-*'
+      - 'codex/hia-continuation-*'
+    paths:
+      - '.github/workflows/hia-native-nondumpable-trace-controls.yml'
+      - 'scripts/hia_native_build.py'
+      - 'tests/test_hia_native_build_cache.py'
+      - 'tests/hia_native_execution_trace.py'
+      - 'tests/test_hia_native_execution_trace.py'
+      - 'tests/test_hia_native_nondumpable_trace.py'
+      - 'tests/hia_native_helper_mcp_integration.py'
+  pull_request:
+    paths:
+      - '.github/workflows/hia-native-nondumpable-trace-controls.yml'
+      - 'scripts/hia_native_build.py'
+      - 'tests/test_hia_native_build_cache.py'
+      - 'tests/hia_native_execution_trace.py'
+      - 'tests/test_hia_native_execution_trace.py'
+      - 'tests/test_hia_native_nondumpable_trace.py'
+      - 'tests/hia_native_helper_mcp_integration.py'
   workflow_dispatch:
 
 permissions:
@@ -33,6 +52,11 @@ jobs:
           git rev-parse 'HEAD^{tree}' > "$RUNNER_TEMP/hia-nondumpable-trace-controls/source-tree.txt"
           /usr/bin/strace --version > "$RUNNER_TEMP/hia-nondumpable-trace-controls/strace-version.txt"
           python --version > "$RUNNER_TEMP/hia-nondumpable-trace-controls/python-version.txt"
+      - name: Reject substituted native compiler caches and fixed points
+        id: compiler_cache
+        run: |
+          set -euo pipefail
+          python -I -B tests/test_hia_native_build_cache.py -v 2>&1 | tee "$RUNNER_TEMP/hia-nondumpable-trace-controls/compiler-cache.log"
       - name: Preserve every original reader and real observer control
         id: original
         env:
@@ -50,6 +74,7 @@ jobs:
       - name: Retain exact control scope and original outcomes
         if: always()
         env:
+          COMPILER_CACHE_OUTCOME: ${{ steps.compiler_cache.outcome }}
           ORIGINAL_OUTCOME: ${{ steps.original.outcome }}
           NONDUMPABLE_OUTCOME: ${{ steps.nondumpable.outcome }}
         run: |
@@ -60,6 +85,7 @@ jobs:
           root.mkdir(exist_ok=True)
           (root / "outcomes.json").write_text(json.dumps({
               "schema": "hepta.runtime.native-nondumpable-trace-controls.v1",
+              "compiler_cache_controls": os.environ["COMPILER_CACHE_OUTCOME"],
               "original_controls": os.environ["ORIGINAL_OUTCOME"],
               "nondumpable_controls": os.environ["NONDUMPABLE_OUTCOME"],
               "whole_stack_native": False, "product_qualification": False,
