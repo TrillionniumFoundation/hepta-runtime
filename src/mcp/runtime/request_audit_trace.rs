@@ -4,7 +4,7 @@
 //! Opt-in, bounded-vocabulary audit diagnostics. No request or path is formatted.
 use anyhow::Result;
 use std::sync::atomic::{AtomicU64, Ordering};
-use std::sync::{mpsc, Mutex, OnceLock};
+use std::sync::{mpsc, Arc, OnceLock};
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 const SLOW: Duration = Duration::from_millis(100);
@@ -103,20 +103,71 @@ struct Event {
 
 struct Buffer {
 	send: mpsc::SyncSender<Event>,
-	receive: Mutex<mpsc::Receiver<Event>>,
-	dropped: AtomicU64,
+	wake: mpsc::SyncSender<()>,
+	dropped: Arc<AtomicU64>,
+	_worker: Option<std::thread::JoinHandle<()>>,
+}
+
+impl Buffer {
+	fn new() -> Self {
+		let (send, receive) = mpsc::sync_channel(MAX_EVENTS);
+		let (wake, wakeup) = mpsc::sync_channel(1);
+		let dropped = Arc::new(AtomicU64::new(0));
+		let worker_dropped = Arc::clone(&dropped);
+		// A subscriber can block on stderr indefinitely. Only this fixed writer
+		// owns that wait; request and durability workers only try_send.
+		let worker = std::thread::Builder::new()
+			.name("request-audit-diagnostics".into())
+			.spawn(move || {
+				while wakeup.recv().is_ok() {
+					for event in receive.try_iter().take(MAX_EVENTS) {
+						emit(event);
+					}
+					let dropped = worker_dropped.swap(0, Ordering::Relaxed);
+					if dropped != 0 {
+						emit(Event {
+							stage: "trace_events_dropped",
+							unix_ms: unix_ms(),
+							elapsed_us: 0,
+							cohort: 0,
+							slot: None,
+							failed: false,
+							cause: Cause {
+								code: "none",
+								errno: None,
+							},
+							dropped,
+						});
+					}
+				}
+			})
+			.ok();
+		// If the writer cannot start, both receivers are dropped. Diagnostics
+		// remain best effort; a logging failure never changes an operation.
+		Self {
+			send,
+			wake,
+			dropped,
+			_worker: worker,
+		}
+	}
+
+	fn enqueue(&self, event: Event) {
+		if self.send.try_send(event).is_err() {
+			self.dropped.fetch_add(1, Ordering::Relaxed);
+		}
+	}
+
+	fn request_flush(&self) {
+		// One pending wakeup is enough. This is neither an acknowledgement of
+		// log delivery nor a durability barrier, and never waits for the writer.
+		let _ = self.wake.try_send(());
+	}
 }
 
 fn buffer() -> &'static Buffer {
 	static BUFFER: OnceLock<Buffer> = OnceLock::new();
-	BUFFER.get_or_init(|| {
-		let (send, receive) = mpsc::sync_channel(MAX_EVENTS);
-		Buffer {
-			send,
-			receive: Mutex::new(receive),
-			dropped: AtomicU64::new(0),
-		}
-	})
+	BUFFER.get_or_init(Buffer::new)
 }
 
 fn unix_ms() -> u64 {
@@ -146,38 +197,12 @@ fn emit(event: Event) {
 	});
 }
 
-/// Only API boundaries outside STORE_LOCK/coordinator locks may flush. Workers
-/// and inner stages only try_send; a full diagnostic buffer never blocks an ACK.
+/// Ask the fixed diagnostic writer to drain at API boundaries. No caller
+/// touches a subscriber or waits for stderr. Queued diagnostics are bounded and
+/// best effort; this function does not acknowledge log delivery or durability.
 pub(in crate::mcp::runtime) fn flush() {
-	if !enabled() {
-		return;
-	}
-	let buffer = buffer();
-	let events: Vec<_> = {
-		let Ok(receive) = buffer.receive.try_lock() else {
-			return;
-		};
-		receive.try_iter().take(MAX_EVENTS).collect()
-	};
-	// Release even the diagnostic receiver lock before touching a log writer.
-	for event in events {
-		emit(event);
-	}
-	let dropped = buffer.dropped.swap(0, Ordering::Relaxed);
-	if dropped != 0 {
-		emit(Event {
-			stage: "trace_events_dropped",
-			unix_ms: unix_ms(),
-			elapsed_us: 0,
-			cohort: 0,
-			slot: None,
-			failed: false,
-			cause: Cause {
-				code: "none",
-				errno: None,
-			},
-			dropped,
-		});
+	if enabled() {
+		buffer().request_flush();
 	}
 }
 
@@ -235,10 +260,7 @@ impl Span {
 			cause,
 			dropped: 0,
 		};
-		let buffer = buffer();
-		if buffer.send.try_send(event).is_err() {
-			buffer.dropped.fetch_add(1, Ordering::Relaxed);
-		}
+		buffer().enqueue(event);
 	}
 }
 
@@ -253,168 +275,5 @@ pub(in crate::mcp::runtime) fn measure<T>(
 }
 
 #[cfg(test)]
-mod tests {
-	use super::*;
-	use std::sync::Arc;
-
-	// Match main.rs::MessageVisitor, including its deliberate rejection of all
-	// structured fields except message. Capture the emitted line instead of
-	// writing stderr so this exercises the real tracing event representation.
-	struct MessageVisitor<'a>(&'a mut String);
-
-	impl tracing::field::Visit for MessageVisitor<'_> {
-		fn record_debug(&mut self, field: &tracing::field::Field, value: &dyn std::fmt::Debug) {
-			if field.name() == "message" {
-				let _ = std::fmt::write(self.0, format_args!("{:?}", value));
-			}
-		}
-
-		fn record_str(&mut self, field: &tracing::field::Field, value: &str) {
-			if field.name() == "message" {
-				self.0.push_str(value);
-			}
-		}
-	}
-
-	struct MessageOnlySubscriber {
-		lines: Arc<Mutex<Vec<String>>>,
-	}
-
-	impl tracing::Subscriber for MessageOnlySubscriber {
-		fn enabled(&self, metadata: &tracing::Metadata<'_>) -> bool {
-			metadata.level() <= &tracing::Level::WARN
-		}
-
-		fn new_span(&self, _span: &tracing::span::Attributes<'_>) -> tracing::span::Id {
-			tracing::span::Id::from_u64(1)
-		}
-
-		fn record(&self, _span: &tracing::span::Id, _values: &tracing::span::Record<'_>) {}
-
-		fn record_follows_from(&self, _span: &tracing::span::Id, _follows: &tracing::span::Id) {}
-
-		fn event(&self, event: &tracing::Event<'_>) {
-			let mut line = format!("[{}] ", event.metadata().level());
-			event.record(&mut MessageVisitor(&mut line));
-			self.lines.lock().unwrap().push(line);
-		}
-
-		fn enter(&self, _span: &tracing::span::Id) {}
-		fn exit(&self, _span: &tracing::span::Id) {}
-	}
-
-	#[test]
-	fn actual_message_only_subscriber_receives_all_diagnostics_without_sensitive_context() {
-		let lines = Arc::new(Mutex::new(Vec::new()));
-		let subscriber = MessageOnlySubscriber {
-			lines: Arc::clone(&lines),
-		};
-		let error = anyhow::Error::new(std::io::Error::from_raw_os_error(5))
-			.context("sensitive-owner-token-path-and-payload-fixture");
-		tracing::subscriber::with_default(subscriber, || {
-			// This control must lose its structured value, exactly like main.rs.
-			tracing::warn!(target: "hepta_request_audit_trace",
-				stage = "invisible-structured-control", "control message");
-			emit(Event {
-				stage: "file_sync_worker",
-				unix_ms: 1792580060123,
-				elapsed_us: 2245123,
-				cohort: 8,
-				slot: Some(3),
-				failed: true,
-				cause: cause(&error),
-				dropped: 0,
-			});
-			emit(Event {
-				stage: "store_lock_wait",
-				unix_ms: 1792580060223,
-				elapsed_us: 123456,
-				cohort: 0,
-				slot: None,
-				failed: false,
-				cause: Cause {
-					code: "none",
-					errno: None,
-				},
-				dropped: 0,
-			});
-			emit(Event {
-				stage: "trace_events_dropped",
-				unix_ms: 1792580060323,
-				elapsed_us: 0,
-				cohort: 0,
-				slot: None,
-				failed: false,
-				cause: Cause {
-					code: "none",
-					errno: None,
-				},
-				dropped: 7,
-			});
-		});
-		let lines = lines.lock().unwrap();
-		assert_eq!(lines.len(), 4);
-		assert_eq!(lines[0], "[WARN] control message");
-		for expected in [
-			"stage=file_sync_worker",
-			"unix_ms=1792580060123",
-			"elapsed_us=2245123",
-			"cohort=8",
-			"slot=Some(3)",
-			"failed=true",
-			"cause=io_",
-			"errno=Some(5)",
-			"dropped_events=0",
-		] {
-			assert!(
-				lines[1].contains(expected),
-				"missing {expected}: {}",
-				lines[1]
-			);
-		}
-		for expected in [
-			"stage=store_lock_wait",
-			"unix_ms=1792580060223",
-			"elapsed_us=123456",
-			"cohort=0",
-			"slot=None",
-			"failed=false",
-			"cause=none",
-			"errno=None",
-		] {
-			assert!(
-				lines[2].contains(expected),
-				"missing {expected}: {}",
-				lines[2]
-			);
-		}
-		assert!(lines[3].contains("stage=trace_events_dropped"));
-		assert!(lines[3].contains("dropped_events=7"));
-		assert!(lines
-			.iter()
-			.all(|line| !line.contains("sensitive")
-				&& !line.contains("invisible-structured-control")));
-	}
-
-	#[test]
-	fn diagnostic_cause_retains_io_errno_through_context_without_emitting_context() {
-		let error = anyhow::Error::new(std::io::Error::from_raw_os_error(5))
-			.context("sensitive-owner-token-path-and-payload-fixture");
-		let detail = cause(&error);
-		assert_eq!(detail.errno, Some(5));
-		assert!(detail.code.starts_with("io_"));
-		assert!(!format!("{detail:?}").contains("sensitive"));
-	}
-
-	#[test]
-	fn unrecognized_internal_text_is_never_in_the_diagnostic_vocabulary() {
-		let error = anyhow::anyhow!("sensitive-owner-token-path-and-payload-fixture");
-		assert_eq!(
-			cause(&error),
-			Cause {
-				code: "internal_other",
-				errno: None
-			}
-		);
-	}
-}
+#[path = "request_audit_trace_tests.rs"]
+mod tests;

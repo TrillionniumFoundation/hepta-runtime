@@ -180,21 +180,25 @@ async fn dispatch_operation(
 	input: Value,
 	requested_bytes: Option<usize>,
 ) -> Result<String> {
-	require_pty_intent(super::jobs::audit(
-		&format!("persistent_pty_{operation}_intent"),
-		&record.host,
-		&record.session_id,
-		&json!({"phase":"intent","bytes":requested_bytes,"remote_operation_submitted":false}),
-	))?;
+	require_pty_intent(
+		super::jobs::audit_async(
+			&format!("persistent_pty_{operation}_intent"),
+			&record.host,
+			&record.session_id,
+			&json!({"phase":"intent","bytes":requested_bytes,"remote_operation_submitted":false}),
+		)
+		.await,
+	)?;
 	let result =
 		retain_terminal_outcome(record, operation, rpc(record, input).await, requested_bytes);
-	let completion = super::jobs::audit(
+	let completion = super::jobs::audit_async(
 		&format!("persistent_pty_{operation}"),
 		&record.host,
 		&record.session_id,
 		&json!({"phase":"result","outcome_unknown":result["outcome"]=="unknown",
 			"bytes_written":result["bytes_written"],"close_requested":result["result"]=="close_requested"}),
-	);
+	)
+	.await;
 	Ok(serde_json::to_string(&retain_pty_after_audit(
 		result, completion,
 	))?)
