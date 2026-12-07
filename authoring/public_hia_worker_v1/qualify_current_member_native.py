@@ -87,7 +87,9 @@ def main():
             runtime / "scripts/public_nine_build.py",
             binding["sources"]["scripts/public_nine_build.py"])
         admitted_binding = public.source_check(runtime)
-        require(admitted_binding == binding, "complete original public source check differs")
+        require(admitted_binding["manifest_sha256"] == pin(binding_raw)["sha256"]
+                and admitted_binding["files"] == binding["sources"],
+                "complete original public source check differs")
         compiler_source = source_module("current_member_cold_compiler",
             runtime / "scripts/public_hia_service_compiler.py",
             binding["sources"]["scripts/public_hia_service_compiler.py"])
@@ -128,7 +130,7 @@ def main():
         require(source_identity(runtime) == expected_runtime
                 and source_identity(hepta) == expected_hepta
                 and read(runtime / "native/runtime_mcp_sources.json") == binding_raw
-                and public.source_check(runtime) == binding
+                and public.source_check(runtime) == admitted_binding
                 and read(source_path) == source_raw
                 and read(runtime / compiler_source.PROFILE) == profile_raw
                 and read(runtime / "native/caller_owner_export_profile.json") == authority_raw,
