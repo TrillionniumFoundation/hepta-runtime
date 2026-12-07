@@ -58,6 +58,89 @@ pub(super) fn require_job_id(value: &Value, job_id: &str) -> Result<()> {
 }
 
 #[derive(Debug, Eq, PartialEq)]
+pub(super) struct PrelaunchProof {
+	pub(super) request_digest: String,
+	pub(super) fence_nonce: String,
+	job_dir: String,
+	unit: String,
+}
+
+/// A fence is a distinct publication: no process, exit status or log stream
+/// existed. Never pass these flags through the real-process terminal decoder.
+pub(super) fn prelaunch_proof(status: &Value, job: &Value) -> Result<Option<PrelaunchProof>> {
+	let claims_prelaunch = status.get("cancel_protocol").is_some()
+		|| status["result"] == "cancelled_before_launch"
+		|| status["workload_submitted"] == false;
+	if !claims_prelaunch {
+		return Ok(None);
+	}
+	let job_id = job["id"].as_str().context("original job ID missing")?;
+	require_job_id(status, job_id)?;
+	let digest = job["request_digest"]
+		.as_str()
+		.context("original full request digest missing")?;
+	let job_dir = job["remote_job_dir"]
+		.as_str()
+		.context("original job directory missing")?;
+	let unit = job["unit"].as_str().context("original job unit missing")?;
+	let nonce = status["fence_nonce"]
+		.as_str()
+		.context("prelaunch fence nonce missing")?;
+	let lowercase_hex = |value: &str, size: usize| {
+		value.len() == size
+			&& value
+				.bytes()
+				.all(|byte| byte.is_ascii_hexdigit() && !byte.is_ascii_uppercase())
+	};
+	if job["system_jobctl"] != false
+		|| !super::jobs::supported_prelaunch_producer(
+			job["start_protocol"].as_str(),
+			job["start_template_sha256"].as_str(),
+		) || unit != format!("hepta-runtime-job-{job_id}")
+		|| !lowercase_hex(digest, 64)
+		|| !lowercase_hex(nonce, 32)
+		|| status["request_digest"].as_str() != Some(digest)
+		|| status["job_dir"].as_str() != Some(job_dir)
+		|| status["unit"].as_str() != Some(unit)
+		|| status["cancel_protocol"] != "hepta.cancel-before-launch.v1"
+		|| status["result"] != "cancelled_before_launch"
+		|| status["state"] != "cancelled"
+		|| status["outcome"] != "cancelled"
+		|| status["effect_outcome"] == "unknown"
+		|| status["status_authoritative"] != true
+		|| status["terminal_publication_confirmed"] != true
+		|| status["termination_confirmed"] != true
+		|| status["workload_submitted"] != false
+		|| status["automatic_retry"] != false
+		|| [
+			"exit_code",
+			"launch_nonce",
+			"terminal_publication_protocol",
+			"output_complete",
+			"output_durable",
+			"log_bytes",
+			"log_errors",
+			"timed_out",
+			"cancelled",
+			"at_unix_ms",
+			"log_synced",
+			"log_truncated",
+			"scratch_cleanup",
+		]
+		.iter()
+		.any(|field| status.get(*field).is_some())
+	{
+		bail!("prelaunch cancellation is not a complete, separate original-job fence");
+	}
+	Ok(Some(PrelaunchProof {
+		request_digest: digest.to_owned(),
+		fence_nonce: nonce.to_owned(),
+		job_dir: job_dir.to_owned(),
+		unit: unit.to_owned(),
+	}))
+}
+
+#[derive(Debug, Eq, PartialEq)]
 pub(super) struct TerminalProof {
 	pub(super) state: String,
 	pub(super) exit_code: i32,

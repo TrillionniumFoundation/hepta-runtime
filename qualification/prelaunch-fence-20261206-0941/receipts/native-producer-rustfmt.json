@@ -1,0 +1,226 @@
+{
+  "start": {
+    "audit_recorded": true,
+    "job": {
+      "args": [
+        "-c",
+        "import sys,json,subprocess,pathlib,hashlib,difflib,time\npayload=json.load(sys.stdin)\nroot=pathlib.Path(\"/private/tmp/pft-runtime-native-followup-0941-v2\")\nroot.mkdir(mode=0o700,exist_ok=False)\ntool=\"/opt/homebrew/opt/rustup/bin/rustfmt\"\nreport={\"schema\":\"hepta-runtime.native-producer-followup.rustfmt.v2\",\"root\":str(root),\"started\":time.time(),\"files\":[]}\nreport[\"rustfmt_version\"]=subprocess.run([tool,\"--version\"],capture_output=True,text=True,check=True,timeout=10).stdout.strip()\nfor name,source in payload[\"sources\"].items():\n before=source.encode(\"utf-8\")\n r=subprocess.run([tool,\"--edition\",\"2021\",\"--config\",\"hard_tabs=true,skip_children=true\",\"--emit\",\"stdout\"],input=before,capture_output=True,timeout=20)\n if r.returncode!=0:\n  report[\"failure\"]={\"path\":name,\"returncode\":r.returncode,\"stderr\":r.stderr.decode(\"utf-8\",\"replace\")}\n  print(json.dumps(report),flush=True);raise SystemExit(1)\n after=r.stdout;path=root/name;path.parent.mkdir(parents=True,exist_ok=True);path.write_bytes(after)\n row={\"path\":name,\"before_sha256\":hashlib.sha256(before).hexdigest(),\"after_sha256\":hashlib.sha256(after).hexdigest(),\"bytes\":len(after),\"git_blob\":hashlib.sha1(b\"blob \"+str(len(after)).encode()+b\"\\0\"+after).hexdigest(),\"diff\":\"\".join(difflib.unified_diff(source.splitlines(keepends=True),after.decode().splitlines(keepends=True),fromfile=name,tofile=name))}\n if name in payload[\"baselines\"]:\n  row[\"producer_review_diff\"]=\"\".join(difflib.unified_diff(payload[\"baselines\"][name].splitlines(keepends=True),after.decode().splitlines(keepends=True),fromfile=name,tofile=name))\n report[\"files\"].append(row)\n(root/\"NATIVE_PRODUCER_DESIGN.md\").write_text(payload[\"design\"])\nreport[\"all_parsed_and_formatted\"]=True\nreport[\"format_ended\"]=time.time()\ntry:\n r=subprocess.run([\"/opt/homebrew/bin/gh\",\"api\",\"rate_limit\"],capture_output=True,text=True,timeout=20)\n if r.returncode==0:\n  rates=json.loads(r.stdout)\n  report[\"github_rate_limit\"]={\"observed\":time.time(),\"core\":rates.get(\"resources\",{}).get(\"core\")}\n else:\n  report[\"github_rate_limit\"]={\"observed\":time.time(),\"exit_code\":r.returncode,\"obtained\":False}\nexcept subprocess.TimeoutExpired:\n report[\"github_rate_limit\"]={\"observed\":time.time(),\"timeout_seconds\":20,\"obtained\":False}\nreport[\"ended\"]=time.time()\n(root/\"rustfmt.json\").write_text(json.dumps(report,indent=2)+\"\\n\")\nprint(json.dumps(report),flush=True)\n"
+      ],
+      "created_unix_ms": 1796613568456,
+      "cwd": null,
+      "env_keys": [],
+      "executable": "/opt/homebrew/bin/python3",
+      "execution_mode": "operator",
+      "host": "mac",
+      "id": "1a24e8377c8-e37d-1603f",
+      "idempotency_key": "pft-inverse-0941-native-producer-rustfmt-v2",
+      "launch_error": null,
+      "launch_state": "launched",
+      "remote_job_dir": "/Users/qianqi/.local/state/hepta-runtime-mac-worker/jobs/1a24e8377c8-e37d-1603f",
+      "request_digest": "6dfb906f2637b96b80e1eaa80e5eafe8e334454825a08d8067d50305f7889ffd",
+      "request_fingerprint": 7925086776345475000,
+      "ssh_target": "hepta-mac-local",
+      "system_jobctl": false,
+      "unit": "hepta-runtime-job-1a24e8377c8-e37d-1603f"
+    },
+    "launch": {
+      "backend": "detached",
+      "launcher_pid": 32096,
+      "ok": true,
+      "systemd_error": "systemd user units unavailable on this platform",
+      "unit": "hepta-runtime-job-1a24e8377c8-e37d-1603f"
+    },
+    "local_record_pending": false,
+    "reused": false
+  },
+  "terminal": {
+    "at_unix_ms": 1796613570550,
+    "audit_recorded": true,
+    "automatic_retry": false,
+    "cancelled": false,
+    "exit_code": 0,
+    "job_id": "1a24e8377c8-e37d-1603f",
+    "launch_nonce": "9487ffc2eb68311ae32c4e4d7b2f2dfc",
+    "log_bytes": {
+      "stderr": {
+        "seen": 0,
+        "stored": 0
+      },
+      "stdout": {
+        "seen": 29369,
+        "stored": 29369
+      }
+    },
+    "log_errors": {
+      "stderr": null,
+      "stdout": null
+    },
+    "log_synced": {
+      "stderr": true,
+      "stdout": true
+    },
+    "log_truncated": {
+      "stderr": false,
+      "stdout": false
+    },
+    "output_complete": true,
+    "output_durable": true,
+    "state": "succeeded",
+    "terminal_publication_confirmed": true,
+    "terminal_publication_protocol": 1,
+    "timed_out": false
+  },
+  "report": {
+    "schema": "hepta-runtime.native-producer-followup.rustfmt.v2",
+    "root": "/private/tmp/pft-runtime-native-followup-0941-v2",
+    "started": 1796613568.633387,
+    "files": [
+      {
+        "path": "src/native.rs",
+        "before_sha256": "9e02882a300155a50fffd119d18fe852d64eee5812d0f6eb5f064b0122f5857f",
+        "after_sha256": "9e02882a300155a50fffd119d18fe852d64eee5812d0f6eb5f064b0122f5857f",
+        "bytes": 3715,
+        "git_blob": "0f10f61268674017d87570dcff46ad52787979f8",
+        "diff": ""
+      },
+      {
+        "path": "src/native_observation.rs",
+        "before_sha256": "da6c78540ca196100c512f7d646ff4b41f1b7a71697a46181f0c4d13b444ab02",
+        "after_sha256": "da6c78540ca196100c512f7d646ff4b41f1b7a71697a46181f0c4d13b444ab02",
+        "bytes": 17174,
+        "git_blob": "92d232d2a65d02dea4fe1527e4b6ce186d8e34cd",
+        "diff": ""
+      },
+      {
+        "path": "src/native_observation_wire.rs",
+        "before_sha256": "fd1c32eeea42a4b093642fdcaff4faa407ca199b1960d9893b48b26656719790",
+        "after_sha256": "9985007b00b2bf0a71a36e445b6623fdd5ef96d3778d94f648693d9daf40c3fe",
+        "bytes": 10429,
+        "git_blob": "40f1fd5c559fc7111b916fc9b2ac8892abace095",
+        "diff": "--- src/native_observation_wire.rs\n+++ src/native_observation_wire.rs\n@@ -94,8 +94,9 @@\n \t};\n \tif job[\"system_jobctl\"] != false\n \t\t|| !super::jobs::supported_prelaunch_producer(\n-\t\t\tjob[\"start_protocol\"].as_str(), job[\"start_template_sha256\"].as_str())\n-\t\t|| unit != format!(\"hepta-runtime-job-{job_id}\")\n+\t\t\tjob[\"start_protocol\"].as_str(),\n+\t\t\tjob[\"start_template_sha256\"].as_str(),\n+\t\t) || unit != format!(\"hepta-runtime-job-{job_id}\")\n \t\t|| !lowercase_hex(digest, 64)\n \t\t|| !lowercase_hex(nonce, 32)\n \t\t|| status[\"request_digest\"].as_str() != Some(digest)\n",
+        "producer_review_diff": "--- src/native_observation_wire.rs\n+++ src/native_observation_wire.rs\n@@ -93,7 +93,10 @@\n \t\t\t\t.all(|byte| byte.is_ascii_hexdigit() && !byte.is_ascii_uppercase())\n \t};\n \tif job[\"system_jobctl\"] != false\n-\t\t|| unit != format!(\"hepta-runtime-job-{job_id}\")\n+\t\t|| !super::jobs::supported_prelaunch_producer(\n+\t\t\tjob[\"start_protocol\"].as_str(),\n+\t\t\tjob[\"start_template_sha256\"].as_str(),\n+\t\t) || unit != format!(\"hepta-runtime-job-{job_id}\")\n \t\t|| !lowercase_hex(digest, 64)\n \t\t|| !lowercase_hex(nonce, 32)\n \t\t|| status[\"request_digest\"].as_str() != Some(digest)\n"
+      },
+      {
+        "path": "src/native_prelaunch_tests.rs",
+        "before_sha256": "fa989d4d709373c280c100a2409313944cc105f071aeb5d2c394a162e2c200f6",
+        "after_sha256": "fa989d4d709373c280c100a2409313944cc105f071aeb5d2c394a162e2c200f6",
+        "bytes": 13513,
+        "git_blob": "611374b720e104c6ed89c593d20b838c0bc44f78",
+        "diff": "",
+        "producer_review_diff": "--- src/native_prelaunch_tests.rs\n+++ src/native_prelaunch_tests.rs\n@@ -40,6 +40,7 @@\n \t\t\"job\":{\"id\":JOB,\"host\":original.host,\"idempotency_key\":original.idempotency_key,\n \t\t\t\"request_digest\":digest,\"ssh_target\":host.ssh_target,\"remote_job_dir\":directory,\n \t\t\t\"unit\":unit,\"system_jobctl\":false,\"execution_mode\":host.execution_mode,\n+\t\t\t\"start_protocol\":jobs::PRELAUNCH_START_PROTOCOL,\"start_template_sha256\":jobs::start_template_sha256().unwrap(),\n \t\t\t\"executable\":original.executable,\"args\":original.args,\"cwd\":original.cwd,\n \t\t\t\"env_keys\":[\"BOUND\"]},\n \t\t\"status\":{\"job_id\":JOB,\"job_dir\":directory,\"unit\":unit,\"request_digest\":digest,\n@@ -153,6 +154,10 @@\n \t}\n \tfor (key, replacement) in [\n \t\t(\"system_jobctl\", json!(true)),\n+\t\t(\"start_protocol\", Value::Null),\n+\t\t(\"start_protocol\", json!(\"unknown-producer\")),\n+\t\t(\"start_template_sha256\", Value::Null),\n+\t\t(\"start_template_sha256\", json!(\"c\".repeat(64))),\n \t\t(\"unit\", json!(\"different-unit\")),\n \t\t(\"request_digest\", json!(\"a\".repeat(63))),\n \t] {\n"
+      },
+      {
+        "path": "src/mcp/runtime/jobs.rs",
+        "before_sha256": "ca14cfbec3ecddf06cf463a714fd165380abfd61ce9b69977e0cc680513f09be",
+        "after_sha256": "2d30086e82161c0ba0a37a74f13560e5dd1e28c98de9e7f14206f4fd3ecd5a1b",
+        "bytes": 189506,
+        "git_blob": "94ee5bf6160adc34672486450b05b6efe8f25a9f",
+        "diff": "--- src/mcp/runtime/jobs.rs\n+++ src/mcp/runtime/jobs.rs\n@@ -224,7 +224,9 @@\n \t\t\trequest_fingerprint: self.request_fingerprint,\n \t\t\trequest_digest: self.request_digest.map(BorrowedJobString::into_owned),\n \t\t\tstart_protocol: self.start_protocol.map(BorrowedJobString::into_owned),\n-\t\t\tstart_template_sha256: self.start_template_sha256.map(BorrowedJobString::into_owned),\n+\t\t\tstart_template_sha256: self\n+\t\t\t\t.start_template_sha256\n+\t\t\t\t.map(BorrowedJobString::into_owned),\n \t\t\tlaunch_state: self.launch_state,\n \t\t\tlaunch_error: self.launch_error.map(BorrowedJobString::into_owned),\n \t\t}\n@@ -2496,13 +2498,15 @@\n \t))\n }\n \n-\n pub(crate) const PRELAUNCH_START_PROTOCOL: &str = \"hepta.python-start.prelaunch-fence.v1\";\n \n /// Identifies the complete injected START template, including its private\n /// directory and shared-lock/fence helpers. This is persisted before launch.\n pub(crate) fn start_template_sha256() -> Result<String> {\n-\tOk(format!(\"{:x}\", Sha256::digest(private_remote_code(START_CODE)?.as_bytes())))\n+\tOk(format!(\n+\t\t\"{:x}\",\n+\t\tSha256::digest(private_remote_code(START_CODE)?.as_bytes())\n+\t))\n }\n \n pub(crate) fn supported_prelaunch_producer(protocol: Option<&str>, digest: Option<&str>) -> bool {\n@@ -2512,7 +2516,10 @@\n \n fn qualified_prelaunch_producer(record: &JobRecord) -> bool {\n \t!record.system_jobctl\n-\t\t&& supported_prelaunch_producer(record.start_protocol.as_deref(), record.start_template_sha256.as_deref())\n+\t\t&& supported_prelaunch_producer(\n+\t\t\trecord.start_protocol.as_deref(),\n+\t\t\trecord.start_template_sha256.as_deref(),\n+\t\t)\n }\n \n fn start_code_for_record(record: &JobRecord) -> Result<String> {\n@@ -2548,7 +2555,9 @@\n pub(super) fn observation_script(kind: super::ssh::ObservationScript) -> Result<String> {\n \tmatch kind {\n \t\tsuper::ssh::ObservationScript::Status => bound_remote_code(STATUS_CODE),\n-\t\tsuper::ssh::ObservationScript::PrelaunchStatus => cancellable_remote_code(STATUS_CODE, false),\n+\t\tsuper::ssh::ObservationScript::PrelaunchStatus => {\n+\t\t\tcancellable_remote_code(STATUS_CODE, false)\n+\t\t}\n \t\tsuper::ssh::ObservationScript::Read => bound_remote_code(READ_CODE),\n \t}\n }\n@@ -4546,8 +4555,8 @@\n \tlet id = next_job_id();\n \tlet unit = format!(\"hepta-runtime-job-{id}\");\n \tlet remote_job_dir = format!(\"{}/jobs/{id}\", host.remote_state_dir.trim_end_matches('/'));\n-\tlet system_jobctl = host.platform == Platform::Linux\n-\t\t&& host.execution_mode == ExecutionMode::Isolated;\n+\tlet system_jobctl =\n+\t\thost.platform == Platform::Linux && host.execution_mode == ExecutionMode::Isolated;\n \tlet record = JobRecord {\n \t\tsystem_jobctl,\n \t\texecution_mode: host.execution_mode,\n@@ -4565,7 +4574,11 @@\n \t\trequest_fingerprint,\n \t\trequest_digest: Some(digest),\n \t\tstart_protocol: (!system_jobctl).then(|| PRELAUNCH_START_PROTOCOL.to_owned()),\n-\t\tstart_template_sha256: if system_jobctl { None } else { Some(start_template_sha256()?) },\n+\t\tstart_template_sha256: if system_jobctl {\n+\t\t\tNone\n+\t\t} else {\n+\t\t\tSome(start_template_sha256()?)\n+\t\t},\n \t\tlaunch_state: \"pending\".to_string(),\n \t\tlaunch_error: None,\n \t};\n",
+        "producer_review_diff": "--- src/mcp/runtime/jobs.rs\n+++ src/mcp/runtime/jobs.rs\n@@ -175,6 +175,12 @@\n \t\t\trequest_fingerprint: u64,\n \t\t\t#[serde(default)]\n \t\t\trequest_digest: Option<$text>,\n+\t\t\t// Written only when this controller creates a new qualified START.\n+\t\t\t// Missing legacy producer metadata never authorizes a prelaunch fence.\n+\t\t\t#[serde(default, skip_serializing_if = \"Option::is_none\")]\n+\t\t\tstart_protocol: Option<$text>,\n+\t\t\t#[serde(default, skip_serializing_if = \"Option::is_none\")]\n+\t\t\tstart_template_sha256: Option<$text>,\n \t\t\t#[serde(default = \"default_launch_state\")]\n \t\t\tlaunch_state: String,\n \t\t\t#[serde(default)]\n@@ -217,6 +223,10 @@\n \t\t\tidempotency_key: self.idempotency_key,\n \t\t\trequest_fingerprint: self.request_fingerprint,\n \t\t\trequest_digest: self.request_digest.map(BorrowedJobString::into_owned),\n+\t\t\tstart_protocol: self.start_protocol.map(BorrowedJobString::into_owned),\n+\t\t\tstart_template_sha256: self\n+\t\t\t\t.start_template_sha256\n+\t\t\t\t.map(BorrowedJobString::into_owned),\n \t\t\tlaunch_state: self.launch_state,\n \t\t\tlaunch_error: self.launch_error.map(BorrowedJobString::into_owned),\n \t\t}\n@@ -2488,9 +2498,66 @@\n \t))\n }\n \n+pub(crate) const PRELAUNCH_START_PROTOCOL: &str = \"hepta.python-start.prelaunch-fence.v1\";\n+\n+/// Identifies the complete injected START template, including its private\n+/// directory and shared-lock/fence helpers. This is persisted before launch.\n+pub(crate) fn start_template_sha256() -> Result<String> {\n+\tOk(format!(\n+\t\t\"{:x}\",\n+\t\tSha256::digest(private_remote_code(START_CODE)?.as_bytes())\n+\t))\n+}\n+\n+pub(crate) fn supported_prelaunch_producer(protocol: Option<&str>, digest: Option<&str>) -> bool {\n+\tprotocol == Some(PRELAUNCH_START_PROTOCOL)\n+\t\t&& start_template_sha256().is_ok_and(|expected| digest == Some(expected.as_str()))\n+}\n+\n+fn qualified_prelaunch_producer(record: &JobRecord) -> bool {\n+\t!record.system_jobctl\n+\t\t&& supported_prelaunch_producer(\n+\t\t\trecord.start_protocol.as_deref(),\n+\t\t\trecord.start_template_sha256.as_deref(),\n+\t\t)\n+}\n+\n+fn start_code_for_record(record: &JobRecord) -> Result<String> {\n+\tlet code = private_remote_code(START_CODE)?;\n+\tlet digest = format!(\"{:x}\", Sha256::digest(code.as_bytes()));\n+\tif record.system_jobctl\n+\t\t|| record.start_protocol.as_deref() != Some(PRELAUNCH_START_PROTOCOL)\n+\t\t|| record.start_template_sha256.as_deref() != Some(digest.as_str())\n+\t{\n+\t\tbail!(\"original START producer is unqualified or changed; no launch submitted\");\n+\t}\n+\tOk(code)\n+}\n+\n+fn status_code_for_record(record: &JobRecord) -> Result<String> {\n+\tif qualified_prelaunch_producer(record) {\n+\t\tcancellable_remote_code(STATUS_CODE, false)\n+\t} else {\n+\t\t// No migration/backfill: an unmarked producer may still have an old\n+\t\t// START in flight. Request absence cannot certify its non-submission.\n+\t\tbound_remote_code(STATUS_CODE)\n+\t}\n+}\n+\n+fn cancel_code_for_record(record: &JobRecord) -> Result<String> {\n+\tif qualified_prelaunch_producer(record) {\n+\t\tcancellable_remote_code(CANCEL_CODE, true)\n+\t} else {\n+\t\tbound_remote_code(CANCEL_CODE)\n+\t}\n+}\n+\n pub(super) fn observation_script(kind: super::ssh::ObservationScript) -> Result<String> {\n \tmatch kind {\n-\t\tsuper::ssh::ObservationScript::Status => cancellable_remote_code(STATUS_CODE, false),\n+\t\tsuper::ssh::ObservationScript::Status => bound_remote_code(STATUS_CODE),\n+\t\tsuper::ssh::ObservationScript::PrelaunchStatus => {\n+\t\t\tcancellable_remote_code(STATUS_CODE, false)\n+\t\t}\n \t\tsuper::ssh::ObservationScript::Read => bound_remote_code(READ_CODE),\n \t}\n }\n@@ -3929,7 +3996,7 @@\n \t});\n \trun_python_json(\n \t\thost,\n-\t\t&cancellable_remote_code(STATUS_CODE, false)?,\n+\t\t&status_code_for_record(record)?,\n \t\t&request,\n \t\tDuration::from_secs(wait_seconds.min(30) + 10),\n \t)\n@@ -3971,6 +4038,7 @@\n \t\t\t\t.as_deref()\n \t\t\t\t.context(\"legacy job has no full observation binding\")?,\n \t\t\twait_seconds,\n+\t\t\tprelaunch_fence: qualified_prelaunch_producer(record),\n \t\t},\n \t)\n \t.await\n@@ -4034,7 +4102,7 @@\n }\n \n fn trusted_prelaunch_receipt(record: &JobRecord, value: &Value) -> bool {\n-\t!record.system_jobctl\n+\tqualified_prelaunch_producer(record)\n \t\t&& value[\"job_id\"].as_str() == Some(&record.id)\n \t\t&& value[\"job_dir\"].as_str() == Some(&record.remote_job_dir)\n \t\t&& value[\"unit\"].as_str() == Some(&record.unit)\n@@ -4306,7 +4374,7 @@\n \t} else {\n \t\trun_python_json_with_entry(\n \t\t\thost,\n-\t\t\t&private_remote_code(START_CODE)?,\n+\t\t\t&start_code_for_record(record)?,\n \t\t\t&request,\n \t\t\tDuration::from_secs(20),\n \t\t\tenter,\n@@ -4487,9 +4555,10 @@\n \tlet id = next_job_id();\n \tlet unit = format!(\"hepta-runtime-job-{id}\");\n \tlet remote_job_dir = format!(\"{}/jobs/{id}\", host.remote_state_dir.trim_end_matches('/'));\n+\tlet system_jobctl =\n+\t\thost.platform == Platform::Linux && host.execution_mode == ExecutionMode::Isolated;\n \tlet record = JobRecord {\n-\t\tsystem_jobctl: host.platform == Platform::Linux\n-\t\t\t&& host.execution_mode == ExecutionMode::Isolated,\n+\t\tsystem_jobctl,\n \t\texecution_mode: host.execution_mode,\n \t\tid: id.clone(),\n \t\thost: params.host.clone(),\n@@ -4504,6 +4573,12 @@\n \t\tidempotency_key: params.idempotency_key.clone(),\n \t\trequest_fingerprint,\n \t\trequest_digest: Some(digest),\n+\t\tstart_protocol: (!system_jobctl).then(|| PRELAUNCH_START_PROTOCOL.to_owned()),\n+\t\tstart_template_sha256: if system_jobctl {\n+\t\t\tNone\n+\t\t} else {\n+\t\t\tSome(start_template_sha256()?)\n+\t\t},\n \t\tlaunch_state: \"pending\".to_string(),\n \t\tlaunch_error: None,\n \t};\n@@ -4683,7 +4758,7 @@\n \t} else {\n \t\trun_python_json(\n \t\t\thost,\n-\t\t\t&cancellable_remote_code(CANCEL_CODE, true)?,\n+\t\t\t&cancel_code_for_record(&record)?,\n \t\t\t&request,\n \t\t\tDuration::from_secs(45),\n \t\t)\n"
+      },
+      {
+        "path": "src/mcp/runtime/jobs_prelaunch_fence_tests.rs",
+        "before_sha256": "19db1d2d3b2b06a4ab0ddd568ba8982e54c36568ae633ef1800dac6bda3e9b24",
+        "after_sha256": "36533c9ffda93a8ee6c00d469e111b038fba41146f24c7bcf7a8ba70dcfe85f1",
+        "bytes": 10670,
+        "git_blob": "013a131f06854bfdddd6e6a8e703841462aaab02",
+        "diff": "--- src/mcp/runtime/jobs_prelaunch_fence_tests.rs\n+++ src/mcp/runtime/jobs_prelaunch_fence_tests.rs\n@@ -217,11 +217,18 @@\n \tlet qualified = original();\n \tlet receipt = fence(&qualified);\n \tlet enter_prelaunch = \"_prelaunch_terminal = private_prelaunch_observation\";\n-\tassert!(status_code_for_record(&qualified).unwrap().contains(enter_prelaunch));\n-\tassert!(cancel_code_for_record(&qualified).unwrap().contains(enter_prelaunch));\n+\tassert!(status_code_for_record(&qualified)\n+\t\t.unwrap()\n+\t\t.contains(enter_prelaunch));\n+\tassert!(cancel_code_for_record(&qualified)\n+\t\t.unwrap()\n+\t\t.contains(enter_prelaunch));\n \tfor (protocol, digest) in [\n \t\t(None, None),\n-\t\t(Some(\"unknown-producer\".into()), qualified.start_template_sha256.clone()),\n+\t\t(\n+\t\t\tSome(\"unknown-producer\".into()),\n+\t\t\tqualified.start_template_sha256.clone(),\n+\t\t),\n \t\t(qualified.start_protocol.clone(), Some(\"c\".repeat(64))),\n \t\t(None, qualified.start_template_sha256.clone()),\n \t\t(qualified.start_protocol.clone(), None),\n@@ -232,13 +239,23 @@\n \t\tlet before = serde_json::to_vec(&legacy).unwrap();\n \t\tassert!(!qualified_prelaunch_producer(&legacy));\n \t\tassert!(!trusted_prelaunch_receipt(&legacy, &receipt));\n-\t\tassert_eq!(retain_bound_cancel_outcome(&legacy, Ok(receipt.clone()))[\"result\"], \"cancel_unknown\");\n+\t\tassert_eq!(\n+\t\t\tretain_bound_cancel_outcome(&legacy, Ok(receipt.clone()))[\"result\"],\n+\t\t\t\"cancel_unknown\"\n+\t\t);\n \t\tassert!(start_code_for_record(&legacy).is_err());\n-\t\tfor source in [status_code_for_record(&legacy).unwrap(), cancel_code_for_record(&legacy).unwrap()] {\n+\t\tfor source in [\n+\t\t\tstatus_code_for_record(&legacy).unwrap(),\n+\t\t\tcancel_code_for_record(&legacy).unwrap(),\n+\t\t] {\n \t\t\tassert!(!source.contains(enter_prelaunch));\n \t\t\tassert!(source.contains(BOUND_OBSERVATION_CODE));\n \t\t}\n-\t\tassert_eq!(serde_json::to_vec(&legacy).unwrap(), before, \"no producer backfill\");\n+\t\tassert_eq!(\n+\t\t\tserde_json::to_vec(&legacy).unwrap(),\n+\t\t\tbefore,\n+\t\t\t\"no producer backfill\"\n+\t\t);\n \t}\n }\n \n@@ -247,14 +264,26 @@\n \tlet record = original();\n \tlet source = start_code_for_record(&record).unwrap();\n \tassert_eq!(source, private_remote_code(START_CODE).unwrap());\n-\tassert_eq!(record.start_protocol.as_deref(), Some(PRELAUNCH_START_PROTOCOL));\n-\tassert_eq!(record.start_template_sha256.as_deref(), Some(format!(\"{:x}\", Sha256::digest(source.as_bytes())).as_str()));\n+\tassert_eq!(\n+\t\trecord.start_protocol.as_deref(),\n+\t\tSome(PRELAUNCH_START_PROTOCOL)\n+\t);\n+\tassert_eq!(\n+\t\trecord.start_template_sha256.as_deref(),\n+\t\tSome(format!(\"{:x}\", Sha256::digest(source.as_bytes())).as_str())\n+\t);\n \tlet bytes = serde_json::to_vec(&record).unwrap();\n \tlet borrowed: JobRecordData<BorrowedJobString<'_>> = serde_json::from_slice(&bytes).unwrap();\n \tassert_eq!(borrowed.into_owned(), record);\n \tlet mut legacy_value = serde_json::to_value(&record).unwrap();\n-\tlegacy_value.as_object_mut().unwrap().remove(\"start_protocol\");\n-\tlegacy_value.as_object_mut().unwrap().remove(\"start_template_sha256\");\n+\tlegacy_value\n+\t\t.as_object_mut()\n+\t\t.unwrap()\n+\t\t.remove(\"start_protocol\");\n+\tlegacy_value\n+\t\t.as_object_mut()\n+\t\t.unwrap()\n+\t\t.remove(\"start_template_sha256\");\n \tlet legacy: JobRecord = serde_json::from_value(legacy_value.clone()).unwrap();\n \tassert!(!qualified_prelaunch_producer(&legacy));\n \tassert_eq!(serde_json::to_value(&legacy).unwrap(), legacy_value);\n@@ -265,6 +294,9 @@\n \tfor field in [\"start_protocol\", \"start_template_sha256\"] {\n \t\tlet mut request = serde_json::to_value(params()).unwrap();\n \t\trequest[field] = json!(PRELAUNCH_START_PROTOCOL);\n-\t\tassert!(serde_json::from_value::<ProcessStartParams>(request).is_err(), \"{field}\");\n-\t}\n-}\n+\t\tassert!(\n+\t\t\tserde_json::from_value::<ProcessStartParams>(request).is_err(),\n+\t\t\t\"{field}\"\n+\t\t);\n+\t}\n+}\n",
+        "producer_review_diff": "--- src/mcp/runtime/jobs_prelaunch_fence_tests.rs\n+++ src/mcp/runtime/jobs_prelaunch_fence_tests.rs\n@@ -23,6 +23,7 @@\n \t\t\"executable\": \"/usr/bin/python3\", \"args\": [], \"cwd\": null, \"env_keys\": [],\n \t\t\"created_unix_ms\": 1, \"idempotency_key\": \"original-key\",\n \t\t\"request_fingerprint\": fingerprint(&digest), \"request_digest\": digest,\n+\t\t\"start_protocol\": PRELAUNCH_START_PROTOCOL, \"start_template_sha256\": start_template_sha256().unwrap(),\n \t\t\"launch_state\": \"launch_unknown\", \"launch_error\": null,\n \t}))\n \t.unwrap()\n@@ -210,3 +211,92 @@\n \tassert_eq!(result[\"all_passed\"], true);\n \tassert_eq!(result[\"test_count\"], 21);\n }\n+\n+#[test]\n+fn unproven_legacy_start_cannot_create_or_observe_a_prelaunch_certificate() {\n+\tlet qualified = original();\n+\tlet receipt = fence(&qualified);\n+\tlet enter_prelaunch = \"_prelaunch_terminal = private_prelaunch_observation\";\n+\tassert!(status_code_for_record(&qualified)\n+\t\t.unwrap()\n+\t\t.contains(enter_prelaunch));\n+\tassert!(cancel_code_for_record(&qualified)\n+\t\t.unwrap()\n+\t\t.contains(enter_prelaunch));\n+\tfor (protocol, digest) in [\n+\t\t(None, None),\n+\t\t(\n+\t\t\tSome(\"unknown-producer\".into()),\n+\t\t\tqualified.start_template_sha256.clone(),\n+\t\t),\n+\t\t(qualified.start_protocol.clone(), Some(\"c\".repeat(64))),\n+\t\t(None, qualified.start_template_sha256.clone()),\n+\t\t(qualified.start_protocol.clone(), None),\n+\t] {\n+\t\tlet mut legacy = qualified.clone();\n+\t\tlegacy.start_protocol = protocol;\n+\t\tlegacy.start_template_sha256 = digest;\n+\t\tlet before = serde_json::to_vec(&legacy).unwrap();\n+\t\tassert!(!qualified_prelaunch_producer(&legacy));\n+\t\tassert!(!trusted_prelaunch_receipt(&legacy, &receipt));\n+\t\tassert_eq!(\n+\t\t\tretain_bound_cancel_outcome(&legacy, Ok(receipt.clone()))[\"result\"],\n+\t\t\t\"cancel_unknown\"\n+\t\t);\n+\t\tassert!(start_code_for_record(&legacy).is_err());\n+\t\tfor source in [\n+\t\t\tstatus_code_for_record(&legacy).unwrap(),\n+\t\t\tcancel_code_for_record(&legacy).unwrap(),\n+\t\t] {\n+\t\t\tassert!(!source.contains(enter_prelaunch));\n+\t\t\tassert!(source.contains(BOUND_OBSERVATION_CODE));\n+\t\t}\n+\t\tassert_eq!(\n+\t\t\tserde_json::to_vec(&legacy).unwrap(),\n+\t\t\tbefore,\n+\t\t\t\"no producer backfill\"\n+\t\t);\n+\t}\n+}\n+\n+#[test]\n+fn qualified_producer_pins_the_exact_injected_start_and_survives_receipt_decoding() {\n+\tlet record = original();\n+\tlet source = start_code_for_record(&record).unwrap();\n+\tassert_eq!(source, private_remote_code(START_CODE).unwrap());\n+\tassert_eq!(\n+\t\trecord.start_protocol.as_deref(),\n+\t\tSome(PRELAUNCH_START_PROTOCOL)\n+\t);\n+\tassert_eq!(\n+\t\trecord.start_template_sha256.as_deref(),\n+\t\tSome(format!(\"{:x}\", Sha256::digest(source.as_bytes())).as_str())\n+\t);\n+\tlet bytes = serde_json::to_vec(&record).unwrap();\n+\tlet borrowed: JobRecordData<BorrowedJobString<'_>> = serde_json::from_slice(&bytes).unwrap();\n+\tassert_eq!(borrowed.into_owned(), record);\n+\tlet mut legacy_value = serde_json::to_value(&record).unwrap();\n+\tlegacy_value\n+\t\t.as_object_mut()\n+\t\t.unwrap()\n+\t\t.remove(\"start_protocol\");\n+\tlegacy_value\n+\t\t.as_object_mut()\n+\t\t.unwrap()\n+\t\t.remove(\"start_template_sha256\");\n+\tlet legacy: JobRecord = serde_json::from_value(legacy_value.clone()).unwrap();\n+\tassert!(!qualified_prelaunch_producer(&legacy));\n+\tassert_eq!(serde_json::to_value(&legacy).unwrap(), legacy_value);\n+}\n+\n+#[test]\n+fn caller_cannot_supply_or_upgrade_the_original_start_producer_pin() {\n+\tfor field in [\"start_protocol\", \"start_template_sha256\"] {\n+\t\tlet mut request = serde_json::to_value(params()).unwrap();\n+\t\trequest[field] = json!(PRELAUNCH_START_PROTOCOL);\n+\t\tassert!(\n+\t\t\tserde_json::from_value::<ProcessStartParams>(request).is_err(),\n+\t\t\t\"{field}\"\n+\t\t);\n+\t}\n+}\n"
+      },
+      {
+        "path": "src/mcp/hia_provider.rs",
+        "before_sha256": "ff8c7110b9a71892d6c50252fe72800d03349f2d1988d07f228976dadca8d7f6",
+        "after_sha256": "ff8c7110b9a71892d6c50252fe72800d03349f2d1988d07f228976dadca8d7f6",
+        "bytes": 24271,
+        "git_blob": "ff25d48f2103b187efab9ffd0bd6126190a3558a",
+        "diff": ""
+      },
+      {
+        "path": "src/mcp/hia_provider_tests.rs",
+        "before_sha256": "312b7b01094c5084e7af561c2201b0e2cd0960ed5a37f5c2af9131927d6c929a",
+        "after_sha256": "312b7b01094c5084e7af561c2201b0e2cd0960ed5a37f5c2af9131927d6c929a",
+        "bytes": 28398,
+        "git_blob": "e05053f887bae5d05c12fcf96e9a8f102990b851",
+        "diff": ""
+      },
+      {
+        "path": "src/mcp/rea_provider.rs",
+        "before_sha256": "f92a60f90779edd018667286a1fcba7517e190486d0094ab2c221b14fdf00acc",
+        "after_sha256": "f92a60f90779edd018667286a1fcba7517e190486d0094ab2c221b14fdf00acc",
+        "bytes": 27354,
+        "git_blob": "0ef9f0ed48996faf821b967d513385b9456132f0",
+        "diff": ""
+      },
+      {
+        "path": "src/mcp/rea_provider_tests.rs",
+        "before_sha256": "88569dbe0f8773e2cc3d2d1faabb3e808af4cc4b9d24f08828bec6904b5b363d",
+        "after_sha256": "88569dbe0f8773e2cc3d2d1faabb3e808af4cc4b9d24f08828bec6904b5b363d",
+        "bytes": 40367,
+        "git_blob": "d4c23995e6822fd2bdc50bf3dd11eb02523d1d81",
+        "diff": ""
+      },
+      {
+        "path": "examples/native_output_probe.rs",
+        "before_sha256": "a02f07f30cb8622c5311dad88f33da9563412c7c58ec9b7ab598da45ded026ca",
+        "after_sha256": "a02f07f30cb8622c5311dad88f33da9563412c7c58ec9b7ab598da45ded026ca",
+        "bytes": 3241,
+        "git_blob": "529e7020e424e4387c98484af52e8ede82213e8c",
+        "diff": ""
+      },
+      {
+        "path": "src/mcp/runtime/ssh.rs",
+        "before_sha256": "1a83936c8cb1810d583527e5e69ed570911fbc4a8d582a7d065c7a6cc20b50a2",
+        "after_sha256": "c73a940cba145b1281367a3821c7f6c3d5a515523cb7451523a62b511d62449b",
+        "bytes": 23455,
+        "git_blob": "affbe75e72fe0cd511dc64549ee38dc2aba456b6",
+        "diff": "--- src/mcp/runtime/ssh.rs\n+++ src/mcp/runtime/ssh.rs\n@@ -360,7 +360,11 @@\n \t\t\twait_seconds,\n \t\t\tprelaunch_fence,\n \t\t} => (\n-\t\t\tSome(if prelaunch_fence { ObservationScript::PrelaunchStatus } else { ObservationScript::Status }),\n+\t\t\tSome(if prelaunch_fence {\n+\t\t\t\tObservationScript::PrelaunchStatus\n+\t\t\t} else {\n+\t\t\t\tObservationScript::Status\n+\t\t\t}),\n \t\t\tjson!({\"job_id\":job_id,\"job_dir\":job_dir,\"request_digest\":request_digest,\"unit\":unit,\"wait_seconds\":wait_seconds.min(30)}),\n \t\t\tDuration::from_secs(wait_seconds.min(30) + 10),\n \t\t\tfalse,\n",
+        "producer_review_diff": "--- src/mcp/runtime/ssh.rs\n+++ src/mcp/runtime/ssh.rs\n@@ -166,6 +166,7 @@\n \n pub(super) enum ObservationScript {\n \tStatus,\n+\tPrelaunchStatus,\n \tRead,\n }\n \n@@ -180,9 +181,11 @@\n \n fn job_observation_command(script: ObservationScript) -> Result<&'static str> {\n \tstatic STATUS: OnceLock<Result<String>> = OnceLock::new();\n+\tstatic PRELAUNCH_STATUS: OnceLock<Result<String>> = OnceLock::new();\n \tstatic READ: OnceLock<Result<String>> = OnceLock::new();\n \tlet command = match &script {\n \t\tObservationScript::Status => &STATUS,\n+\t\tObservationScript::PrelaunchStatus => &PRELAUNCH_STATUS,\n \t\tObservationScript::Read => &READ,\n \t};\n \t// Both builders consume only fixed python3 and compiled source constants.\n@@ -203,6 +206,8 @@\n \t\tunit: &'a str,\n \t\trequest_digest: &'a str,\n \t\twait_seconds: u64,\n+\t\t// Selected only from the original durable record's qualified producer.\n+\t\tprelaunch_fence: bool,\n \t},\n \tPythonRead {\n \t\tjob_id: &'a str,\n@@ -353,8 +358,13 @@\n \t\t\tunit,\n \t\t\trequest_digest,\n \t\t\twait_seconds,\n+\t\t\tprelaunch_fence,\n \t\t} => (\n-\t\t\tSome(ObservationScript::Status),\n+\t\t\tSome(if prelaunch_fence {\n+\t\t\t\tObservationScript::PrelaunchStatus\n+\t\t\t} else {\n+\t\t\t\tObservationScript::Status\n+\t\t\t}),\n \t\t\tjson!({\"job_id\":job_id,\"job_dir\":job_dir,\"request_digest\":request_digest,\"unit\":unit,\"wait_seconds\":wait_seconds.min(30)}),\n \t\t\tDuration::from_secs(wait_seconds.min(30) + 10),\n \t\t\tfalse,\n"
+      },
+      {
+        "path": "src/mcp/runtime/jobs_registry_content_tests.rs",
+        "before_sha256": "4adf37a295b799e567e226ba20a0ec892eb8e73427b6afad59f301cdcc3a5c3d",
+        "after_sha256": "4adf37a295b799e567e226ba20a0ec892eb8e73427b6afad59f301cdcc3a5c3d",
+        "bytes": 14641,
+        "git_blob": "bc24461b1e6f9461bb83a955a0747bce2dfe788e",
+        "diff": ""
+      },
+      {
+        "path": "src/mcp/runtime/jobs_security_tests.rs",
+        "before_sha256": "b5792414e9d72a15e58d37f8fa9d0b51c603ec0151944f94ffaa3e248e399ac3",
+        "after_sha256": "b5792414e9d72a15e58d37f8fa9d0b51c603ec0151944f94ffaa3e248e399ac3",
+        "bytes": 32116,
+        "git_blob": "c8ed0a5676a1d1b232ac774a73b2455cc2c72206",
+        "diff": ""
+      },
+      {
+        "path": "src/mcp/runtime/ssh_tests.rs",
+        "before_sha256": "7877fd493d3d860f6dc3a3d89fb73e262464908d8833c2c4e9a6a581d1dd58b2",
+        "after_sha256": "7877fd493d3d860f6dc3a3d89fb73e262464908d8833c2c4e9a6a581d1dd58b2",
+        "bytes": 5860,
+        "git_blob": "d4d1cad867ab044b43a62a74c761cb792fc2131c",
+        "diff": ""
+      },
+      {
+        "path": "src/mcp/runtime/ssh_observation_transport_tests.rs",
+        "before_sha256": "215ce4a7d61d4dd5e56699d24d0423c13e3e6eb33ad5dd2c2bfc5bf50094e53b",
+        "after_sha256": "182306954d550749c9199217b93b42a3faf456dac8cc7f9e6f2ecd185a2e7025",
+        "bytes": 5521,
+        "git_blob": "216c2410d2aaee398bd322a5a30d7c8342a4beeb",
+        "diff": "--- src/mcp/runtime/ssh_observation_transport_tests.rs\n+++ src/mcp/runtime/ssh_observation_transport_tests.rs\n@@ -40,7 +40,7 @@\n fn typed_python_observations_preserve_scripts_payload_and_deadlines() {\n \tfor wait in [0, 1, 30, u64::MAX] {\n \t\tlet (command, input, timeout, system) = prepare_observation(JobObservation::PythonStatus {\n-\t\tprelaunch_fence: false,\n+\t\t\tprelaunch_fence: false,\n \t\t\tjob_id: \"original-123\",\n \t\t\tjob_dir: \"/private/jobs/original-123\",\n \t\t\tunit: \"fixed-unit\",\n@@ -139,17 +139,31 @@\n #[test]\n fn pooled_prelaunch_status_has_a_separate_fixed_script_and_unchanged_payload() {\n \tlet observation = |prelaunch_fence| JobObservation::PythonStatus {\n-\t\tjob_id: \"original-123\", job_dir: \"/private/jobs/original-123\", unit: \"fixed-unit\",\n+\t\tjob_id: \"original-123\",\n+\t\tjob_dir: \"/private/jobs/original-123\",\n+\t\tunit: \"fixed-unit\",\n \t\trequest_digest: \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\n-\t\twait_seconds: 5, prelaunch_fence,\n+\t\twait_seconds: 5,\n+\t\tprelaunch_fence,\n \t};\n-\tlet (legacy_command, legacy_input, legacy_timeout, _) = prepare_observation(observation(false)).unwrap();\n-\tlet (qualified_command, qualified_input, qualified_timeout, _) = prepare_observation(observation(true)).unwrap();\n+\tlet (legacy_command, legacy_input, legacy_timeout, _) =\n+\t\tprepare_observation(observation(false)).unwrap();\n+\tlet (qualified_command, qualified_input, qualified_timeout, _) =\n+\t\tprepare_observation(observation(true)).unwrap();\n \tassert_ne!(legacy_command, qualified_command);\n \tassert_eq!(legacy_input, qualified_input);\n \tassert_eq!(legacy_timeout, qualified_timeout);\n-\tassert_eq!(qualified_command, python_json_command(\"python3\",\n-\t\t&super::super::jobs::observation_script(ObservationScript::PrelaunchStatus).unwrap()).unwrap());\n-\tassert!(!super::super::jobs::observation_script(ObservationScript::Status).unwrap()\n-\t\t.contains(\"_prelaunch_terminal = private_prelaunch_observation\"));\n+\tassert_eq!(\n+\t\tqualified_command,\n+\t\tpython_json_command(\n+\t\t\t\"python3\",\n+\t\t\t&super::super::jobs::observation_script(ObservationScript::PrelaunchStatus).unwrap()\n+\t\t)\n+\t\t.unwrap()\n+\t);\n+\tassert!(\n+\t\t!super::super::jobs::observation_script(ObservationScript::Status)\n+\t\t\t.unwrap()\n+\t\t\t.contains(\"_prelaunch_terminal = private_prelaunch_observation\")\n+\t);\n }\n"
+      }
+    ],
+    "rustfmt_version": "rustfmt 1.9.0-stable (59807616e1 2026-04-14)",
+    "all_parsed_and_formatted": true,
+    "format_ended": 1796613569.134197,
+    "github_rate_limit": {
+      "observed": 1796613570.501434,
+      "core": {
+        "limit": 5000,
+        "used": 5000,
+        "remaining": 0,
+        "reset": 1796615283
+      }
+    },
+    "ended": 1796613570.501437
+  }
+}

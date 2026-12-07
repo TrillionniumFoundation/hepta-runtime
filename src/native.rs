@@ -85,6 +85,8 @@ mod entry_tests;
 mod observation;
 pub(crate) use observation::observation_failure_diagnostic;
 pub use observation::{
-	cancel_request, observe_terminal_output, NativeJobOutcome, NativeOutputObservationTiming,
+	cancel_request, cancel_request_with_receipt, observe_request_completion,
+	observe_terminal_output, NativeCancellationAcknowledgement, NativeJobOutcome,
+	NativeOutputObservationTiming, NativePrelaunchCancellation, NativeRequestCompletion,
 	NativeTerminalOutput,
 };

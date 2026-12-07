@@ -2,7 +2,7 @@
 // Copyright 2026 TrillionniumFoundation
 // SPDX-License-Identifier: Apache-2.0
 //! Observe one original terminal job through the public native API, without launch.
-//! The same source works on the sequential baseline and the bounded-window build.
+//! Prelaunch cancellation is reported separately from real process output.
 
 use anyhow::{bail, Result};
 use hepta_runtime::{
@@ -31,12 +31,31 @@ async fn main() -> Result<()> {
 	let max_output_bytes = args[3].parse::<usize>()?;
 	init_runtime(config)?;
 	let started = Instant::now();
-	let Some(output) = native::observe_terminal_output(&original, max_output_bytes).await? else {
-		println!(
-			"{}",
-			json!({"status":"pending", "wall_micros":started.elapsed().as_micros()})
-		);
-		return Ok(());
+	let output = match native::observe_request_completion(&original, max_output_bytes).await? {
+		Some(native::NativeRequestCompletion::ProcessOutput(output)) => output,
+		Some(native::NativeRequestCompletion::PrelaunchCancelled(witness)) => {
+			if !witness.matches_request(&original)? {
+				bail!("prelaunch cancellation changed the original request binding");
+			}
+			println!(
+				"{}",
+				json!({
+					"status":"cancelled_before_launch", "job_id":witness.job_id(),
+					"cancel_protocol":witness.cancel_protocol(), "fence_nonce":witness.fence_nonce(),
+					"exit_code":null, "workload_submitted":false, "output_available":false,
+					"original_host":original.host, "original_key":original.idempotency_key,
+					"new_execution_submitted":false, "wall_micros":started.elapsed().as_micros()
+				})
+			);
+			return Ok(());
+		}
+		None => {
+			println!(
+				"{}",
+				json!({"status":"pending", "wall_micros":started.elapsed().as_micros()})
+			);
+			return Ok(());
+		}
 	};
 	let observation_micros = started.elapsed().as_micros();
 	let measured = output.observation_timing();

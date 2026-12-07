@@ -25,3 +25,37 @@ Full Rust build/check/clippy/nextest/release gates in both feature configuration
 - No current ai395 unknown launch was closed, cancelled, replayed, or edited. The original metric job remains uncertain.
 - A rejected cancellation for partial/unknown artifacts produces no prelaunch certificate. It does not prevent an earlier in-flight original operation from subsequently executing.
 - Runtime-private job namespace destruction or forged receipts by a privileged external actor is outside this protocol's owned-namespace assumption.
+
+
+## Follow-up: native typed completion and original producer qualification
+
+The first owner patch (9a04df7fb1a1b6ea467ba8d8a90c5aa634a1f3fc) was dispatched
+to existing CI run 47738062213, but the exact-head job remained queued in the
+last pre-rate-limit observation. No Rust gate pass is claimed.
+
+Parent source review identified that its unmarked historical JobRecord does not
+prove which START helper is in flight. The pinned legacy Python race experiment
+cannot qualify arbitrary deployed producers. The follow-up therefore permits
+prelaunch certification only when a new original pending record persisted the
+supported start_protocol and complete injected START template SHA256, verified
+again before actual launch. Missing or unknown pins retain legacy bound-request
+status/cancel behavior; they cannot create a fence or authorize replay.
+No existing receipt is modified or upgraded.
+
+The new native API represents prelaunch cancellation separately from real
+process output, and HIA/REA consume that distinction without synthesizing exits,
+logs or worker/domain reports. The real-process terminal decoder and all seven
+embedded Python helper constants remain byte-identical. Added Rust tests cover
+the new typed and producer-selection boundaries; their source/format review is
+not a claim that Cargo executed them.
+
+Mac existing Rust 1.95/rustfmt parsed all 16 final Rust inputs successfully in
+0.500809907913208 seconds, job 1a24e8377c8-e37d-1603f, authoritative exit 0.
+The core GitHub rate limit was observed at 5000/5000 with reset 2026-12-07
+03:48:03 UTC. New source remained in function stores and the isolated Mac
+directory until normal API availability; no credential/quota switching occurred.
+The final revised head requires its own unchanged full CI run.
+
+The original unknown jobs remain unknown: 1a24e309bf9-e37d-15aac,
+1a24e2dcf95-e37d-15a86 and 1a24e612084-e37d-15e48. This scoped protocol repair
+does not retroactively prove their original producer or cancel them.

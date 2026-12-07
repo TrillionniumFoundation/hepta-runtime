@@ -175,6 +175,12 @@ macro_rules! job_record_schema {
 			request_fingerprint: u64,
 			#[serde(default)]
 			request_digest: Option<$text>,
+			// Written only when this controller creates a new qualified START.
+			// Missing legacy producer metadata never authorizes a prelaunch fence.
+			#[serde(default, skip_serializing_if = "Option::is_none")]
+			start_protocol: Option<$text>,
+			#[serde(default, skip_serializing_if = "Option::is_none")]
+			start_template_sha256: Option<$text>,
 			#[serde(default = "default_launch_state")]
 			launch_state: String,
 			#[serde(default)]
@@ -217,6 +223,10 @@ impl JobRecordData<BorrowedJobString<'_>> {
 			idempotency_key: self.idempotency_key,
 			request_fingerprint: self.request_fingerprint,
 			request_digest: self.request_digest.map(BorrowedJobString::into_owned),
+			start_protocol: self.start_protocol.map(BorrowedJobString::into_owned),
+			start_template_sha256: self
+				.start_template_sha256
+				.map(BorrowedJobString::into_owned),
 			launch_state: self.launch_state,
 			launch_error: self.launch_error.map(BorrowedJobString::into_owned),
 		}
@@ -2488,9 +2498,66 @@ fn cancellable_remote_code(code: &str, cancel: bool) -> Result<String> {
 	))
 }
 
+pub(crate) const PRELAUNCH_START_PROTOCOL: &str = "hepta.python-start.prelaunch-fence.v1";
+
+/// Identifies the complete injected START template, including its private
+/// directory and shared-lock/fence helpers. This is persisted before launch.
+pub(crate) fn start_template_sha256() -> Result<String> {
+	Ok(format!(
+		"{:x}",
+		Sha256::digest(private_remote_code(START_CODE)?.as_bytes())
+	))
+}
+
+pub(crate) fn supported_prelaunch_producer(protocol: Option<&str>, digest: Option<&str>) -> bool {
+	protocol == Some(PRELAUNCH_START_PROTOCOL)
+		&& start_template_sha256().is_ok_and(|expected| digest == Some(expected.as_str()))
+}
+
+fn qualified_prelaunch_producer(record: &JobRecord) -> bool {
+	!record.system_jobctl
+		&& supported_prelaunch_producer(
+			record.start_protocol.as_deref(),
+			record.start_template_sha256.as_deref(),
+		)
+}
+
+fn start_code_for_record(record: &JobRecord) -> Result<String> {
+	let code = private_remote_code(START_CODE)?;
+	let digest = format!("{:x}", Sha256::digest(code.as_bytes()));
+	if record.system_jobctl
+		|| record.start_protocol.as_deref() != Some(PRELAUNCH_START_PROTOCOL)
+		|| record.start_template_sha256.as_deref() != Some(digest.as_str())
+	{
+		bail!("original START producer is unqualified or changed; no launch submitted");
+	}
+	Ok(code)
+}
+
+fn status_code_for_record(record: &JobRecord) -> Result<String> {
+	if qualified_prelaunch_producer(record) {
+		cancellable_remote_code(STATUS_CODE, false)
+	} else {
+		// No migration/backfill: an unmarked producer may still have an old
+		// START in flight. Request absence cannot certify its non-submission.
+		bound_remote_code(STATUS_CODE)
+	}
+}
+
+fn cancel_code_for_record(record: &JobRecord) -> Result<String> {
+	if qualified_prelaunch_producer(record) {
+		cancellable_remote_code(CANCEL_CODE, true)
+	} else {
+		bound_remote_code(CANCEL_CODE)
+	}
+}
+
 pub(super) fn observation_script(kind: super::ssh::ObservationScript) -> Result<String> {
 	match kind {
-		super::ssh::ObservationScript::Status => cancellable_remote_code(STATUS_CODE, false),
+		super::ssh::ObservationScript::Status => bound_remote_code(STATUS_CODE),
+		super::ssh::ObservationScript::PrelaunchStatus => {
+			cancellable_remote_code(STATUS_CODE, false)
+		}
 		super::ssh::ObservationScript::Read => bound_remote_code(READ_CODE),
 	}
 }
@@ -3929,7 +3996,7 @@ async fn status_record(record: &JobRecord, wait_seconds: u64) -> Result<Value> {
 	});
 	run_python_json(
 		host,
-		&cancellable_remote_code(STATUS_CODE, false)?,
+		&status_code_for_record(record)?,
 		&request,
 		Duration::from_secs(wait_seconds.min(30) + 10),
 	)
@@ -3971,6 +4038,7 @@ async fn status_observation(record: &JobRecord, wait_seconds: u64) -> Result<Val
 				.as_deref()
 				.context("legacy job has no full observation binding")?,
 			wait_seconds,
+			prelaunch_fence: qualified_prelaunch_producer(record),
 		},
 	)
 	.await
@@ -4034,7 +4102,7 @@ struct LaunchOutcome {
 }
 
 fn trusted_prelaunch_receipt(record: &JobRecord, value: &Value) -> bool {
-	!record.system_jobctl
+	qualified_prelaunch_producer(record)
 		&& value["job_id"].as_str() == Some(&record.id)
 		&& value["job_dir"].as_str() == Some(&record.remote_job_dir)
 		&& value["unit"].as_str() == Some(&record.unit)
@@ -4206,7 +4274,8 @@ fn retain_bound_cancel_outcome(record: &JobRecord, outcome: Result<Value>) -> Va
 	if let Ok(value) = &outcome {
 		if trusted_prelaunch_receipt(record, value) {
 			return json!({
-				"job_id": record.id, "result": "cancelled_before_launch", "state": "cancelled",
+				"job_id": record.id, "job_dir": record.remote_job_dir, "unit": record.unit,
+				"result": "cancelled_before_launch", "state": "cancelled",
 				"outcome": "cancelled", "cancel_protocol": "hepta.cancel-before-launch.v1",
 				"fence_nonce": value["fence_nonce"], "request_digest": record.request_digest,
 				"status_authoritative": true, "terminal_publication_confirmed": true,
@@ -4305,7 +4374,7 @@ where
 	} else {
 		run_python_json_with_entry(
 			host,
-			&private_remote_code(START_CODE)?,
+			&start_code_for_record(record)?,
 			&request,
 			Duration::from_secs(20),
 			enter,
@@ -4486,9 +4555,10 @@ where
 	let id = next_job_id();
 	let unit = format!("hepta-runtime-job-{id}");
 	let remote_job_dir = format!("{}/jobs/{id}", host.remote_state_dir.trim_end_matches('/'));
+	let system_jobctl =
+		host.platform == Platform::Linux && host.execution_mode == ExecutionMode::Isolated;
 	let record = JobRecord {
-		system_jobctl: host.platform == Platform::Linux
-			&& host.execution_mode == ExecutionMode::Isolated,
+		system_jobctl,
 		execution_mode: host.execution_mode,
 		id: id.clone(),
 		host: params.host.clone(),
@@ -4503,6 +4573,12 @@ where
 		idempotency_key: params.idempotency_key.clone(),
 		request_fingerprint,
 		request_digest: Some(digest),
+		start_protocol: (!system_jobctl).then(|| PRELAUNCH_START_PROTOCOL.to_owned()),
+		start_template_sha256: if system_jobctl {
+			None
+		} else {
+			Some(start_template_sha256()?)
+		},
 		launch_state: "pending".to_string(),
 		launch_error: None,
 	};
@@ -4682,7 +4758,7 @@ pub async fn cancel_job(params: ProcessCancelParams) -> Result<String> {
 	} else {
 		run_python_json(
 			host,
-			&cancellable_remote_code(CANCEL_CODE, true)?,
+			&cancel_code_for_record(&record)?,
 			&request,
 			Duration::from_secs(45),
 		)

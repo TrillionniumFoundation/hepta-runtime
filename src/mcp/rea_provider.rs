@@ -517,13 +517,38 @@ pub async fn status(request: ReaStaticRequest) -> Result<String> {
 		.context("original static request not found; observation did not submit work")
 }
 
+fn prelaunch_cancellation_response(job_id: &str, protocol: &str, nonce: &str) -> Value {
+	// No process or worker report exists. Null fields are deliberately not
+	// successful exits, empty durable streams or engine-cleanup certificates.
+	json!({"job_id":job_id,"state":"cancelled","result":"cancelled_before_launch",
+		"complete":true,"termination_confirmed":true,"workload_submitted":false,
+		"cancel_protocol":protocol,"fence_nonce":nonce,"automatic_retry":false,
+		"exit_code":null,"process_succeeded":false,"report":null,"output_available":false,
+		"worker_stdout":null,"worker_stderr":null,"scratch_cleanup":null,
+		"cleanup_complete":null,"rea_evidence_compatible":false})
+}
+
 pub async fn read(request: ReaStaticRequest) -> Result<String> {
 	let params = prepare_request(runtime_config()?, request)?;
-	let Some(output) = crate::native::observe_terminal_output(&params, MAX_RESULT_BYTES).await?
-	else {
-		return Ok(serde_json::to_string(
-			&json!({"state":"pending_or_unknown","complete":false,"observation_only":true}),
-		)?);
+	let output = match crate::native::observe_request_completion(&params, MAX_RESULT_BYTES).await? {
+		Some(crate::native::NativeRequestCompletion::ProcessOutput(output)) => output,
+		Some(crate::native::NativeRequestCompletion::PrelaunchCancelled(witness)) => {
+			if !witness.matches_request(&params)? {
+				bail!("static cancellation changed the original request binding");
+			}
+			let mut response = prelaunch_cancellation_response(
+				witness.job_id(),
+				witness.cancel_protocol(),
+				witness.fence_nonce(),
+			);
+			response["observation_only"] = json!(true);
+			return Ok(serde_json::to_string(&response)?);
+		}
+		None => {
+			return Ok(serde_json::to_string(
+				&json!({"state":"pending_or_unknown","complete":false,"observation_only":true}),
+			)?);
+		}
 	};
 	let job = output.job_id().to_owned();
 	let exit_code = output.exit_code();
@@ -731,10 +756,25 @@ fn validate_report(report: &Value, input: &WorkerRequest, exit_code: i32) -> Res
 
 pub async fn cancel(request: ReaStaticRequest) -> Result<String> {
 	let params = prepare_request(runtime_config()?, request)?;
-	crate::native::cancel_request(&params, 3).await?;
-	Ok(serde_json::to_string(
-		&json!({"cancellation_requested":true,"termination_confirmed":false,"observe_with":"rea_static_status"}),
-	)?)
+	let response = match crate::native::cancel_request_with_receipt(&params, 3).await? {
+		crate::native::NativeCancellationAcknowledgement::ProcessAcknowledged => {
+			json!({"cancellation_requested":true,"termination_confirmed":false,"observe_with":"rea_static_status"})
+		}
+		crate::native::NativeCancellationAcknowledgement::PrelaunchCancelled(witness) => {
+			if !witness.matches_request(&params)? {
+				bail!("static cancellation changed the original request binding");
+			}
+			let mut response = prelaunch_cancellation_response(
+				witness.job_id(),
+				witness.cancel_protocol(),
+				witness.fence_nonce(),
+			);
+			response["cancellation_requested"] = json!(true);
+			response["observe_with"] = json!("rea_static_status");
+			response
+		}
+	};
+	Ok(serde_json::to_string(&response)?)
 }
 
 #[cfg(test)]

@@ -166,6 +166,7 @@ pub(super) fn observation_pool_requested() -> bool {
 
 pub(super) enum ObservationScript {
 	Status,
+	PrelaunchStatus,
 	Read,
 }
 
@@ -180,9 +181,11 @@ fn file_observation_command() -> Result<&'static str> {
 
 fn job_observation_command(script: ObservationScript) -> Result<&'static str> {
 	static STATUS: OnceLock<Result<String>> = OnceLock::new();
+	static PRELAUNCH_STATUS: OnceLock<Result<String>> = OnceLock::new();
 	static READ: OnceLock<Result<String>> = OnceLock::new();
 	let command = match &script {
 		ObservationScript::Status => &STATUS,
+		ObservationScript::PrelaunchStatus => &PRELAUNCH_STATUS,
 		ObservationScript::Read => &READ,
 	};
 	// Both builders consume only fixed python3 and compiled source constants.
@@ -203,6 +206,8 @@ pub(super) enum JobObservation<'a> {
 		unit: &'a str,
 		request_digest: &'a str,
 		wait_seconds: u64,
+		// Selected only from the original durable record's qualified producer.
+		prelaunch_fence: bool,
 	},
 	PythonRead {
 		job_id: &'a str,
@@ -353,8 +358,13 @@ fn prepare_observation(value: JobObservation<'_>) -> Result<(String, Vec<u8>, Du
 			unit,
 			request_digest,
 			wait_seconds,
+			prelaunch_fence,
 		} => (
-			Some(ObservationScript::Status),
+			Some(if prelaunch_fence {
+				ObservationScript::PrelaunchStatus
+			} else {
+				ObservationScript::Status
+			}),
 			json!({"job_id":job_id,"job_dir":job_dir,"request_digest":request_digest,"unit":unit,"wait_seconds":wait_seconds.min(30)}),
 			Duration::from_secs(wait_seconds.min(30) + 10),
 			false,

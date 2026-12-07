@@ -1,0 +1,81 @@
+{
+  "start": {
+    "audit_recorded": true,
+    "job": {
+      "args": [
+        "-c",
+        "import json,sys,pathlib,subprocess,hashlib,difflib,time,os\nsource=sys.stdin.read();os.umask(0o077)\nroot=pathlib.Path(\"/private/tmp/pft-runtime-native-followup-0941-v3\")\nroot.mkdir(mode=0o700,exist_ok=False)\ntool=\"/opt/homebrew/opt/rustup/bin/rustfmt\"\nr=subprocess.run([tool,\"--edition\",\"2021\",\"--config\",\"hard_tabs=true,skip_children=true\",\"--emit\",\"stdout\"],input=source.encode(),capture_output=True,timeout=20)\nif r.returncode:\n print(json.dumps({\"exit\":r.returncode,\"stderr\":r.stderr.decode(\"utf8\",\"replace\")}),flush=True);raise SystemExit(1)\ndata=r.stdout;name=\"src/mcp/runtime/jobs_prelaunch_fence_tests.rs\";path=root/name;path.parent.mkdir(parents=True);path.write_bytes(data)\nprint(json.dumps({\"path\":name,\"root\":str(root),\"bytes\":len(data),\"sha256\":hashlib.sha256(data).hexdigest(),\"git_blob\":hashlib.sha1(b\"blob \"+str(len(data)).encode()+b\"\\0\"+data).hexdigest(),\"diff\":\"\".join(difflib.unified_diff(source.splitlines(keepends=True),data.decode().splitlines(keepends=True),fromfile=name,tofile=name))}),flush=True)\n"
+      ],
+      "created_unix_ms": 1796614313468,
+      "cwd": null,
+      "env_keys": [],
+      "executable": "/opt/homebrew/bin/python3",
+      "execution_mode": "operator",
+      "host": "mac",
+      "id": "1a24e8ed5fc-e37d-160f7",
+      "idempotency_key": "pft-inverse-0941-native-producer-state-tests-v3",
+      "launch_error": null,
+      "launch_state": "launched",
+      "remote_job_dir": "/Users/qianqi/.local/state/hepta-runtime-mac-worker/jobs/1a24e8ed5fc-e37d-160f7",
+      "request_digest": "d452cb809abfddbb044b2a0ed2bb58284a26242dbffb808eb099aaa63aca3962",
+      "request_fingerprint": 15299514637343515000,
+      "ssh_target": "hepta-mac-local",
+      "system_jobctl": false,
+      "unit": "hepta-runtime-job-1a24e8ed5fc-e37d-160f7"
+    },
+    "launch": {
+      "backend": "detached",
+      "launcher_pid": 52311,
+      "ok": true,
+      "systemd_error": "systemd user units unavailable on this platform",
+      "unit": "hepta-runtime-job-1a24e8ed5fc-e37d-160f7"
+    },
+    "local_record_pending": false,
+    "reused": false
+  },
+  "terminal": {
+    "at_unix_ms": 1796614313844,
+    "audit_recorded": true,
+    "automatic_retry": false,
+    "cancelled": false,
+    "exit_code": 0,
+    "job_id": "1a24e8ed5fc-e37d-160f7",
+    "launch_nonce": "db3a4cd45706605efa230d5fec1239ee",
+    "log_bytes": {
+      "stderr": {
+        "seen": 0,
+        "stored": 0
+      },
+      "stdout": {
+        "seen": 280,
+        "stored": 280
+      }
+    },
+    "log_errors": {
+      "stderr": null,
+      "stdout": null
+    },
+    "log_synced": {
+      "stderr": true,
+      "stdout": true
+    },
+    "log_truncated": {
+      "stderr": false,
+      "stdout": false
+    },
+    "output_complete": true,
+    "output_durable": true,
+    "state": "succeeded",
+    "terminal_publication_confirmed": true,
+    "terminal_publication_protocol": 1,
+    "timed_out": false
+  },
+  "report": {
+    "path": "src/mcp/runtime/jobs_prelaunch_fence_tests.rs",
+    "root": "/private/tmp/pft-runtime-native-followup-0941-v3",
+    "bytes": 10907,
+    "sha256": "9be9763644e4023906239477726e468241e18a26b4798ed8cebde7f685ec997a",
+    "git_blob": "760124ba75283ea17d143eba707e9fa6cc2ce373",
+    "diff": ""
+  }
+}

@@ -63,6 +63,7 @@ fn observation_command_copies(marker: &str) -> Vec<(String, Vec<u8>)> {
 	})
 	.unwrap();
 	let (status, status_input, _, _) = prepare_observation(JobObservation::PythonStatus {
+		prelaunch_fence: false,
 		job_id: marker,
 		job_dir: "/synthetic/jobs/original",
 		unit: "original-unit",

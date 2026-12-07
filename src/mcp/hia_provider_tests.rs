@@ -784,3 +784,20 @@ fn scoped_checker_selection_digest_cannot_be_replayed_across_installations() {
 		}
 	}
 }
+
+#[test]
+fn no_submission_completion_uses_existing_rejected_schema_without_domain_result() {
+	let prepared = prepared();
+	let operation = json!({"host":prepared.params.host,"job_id":"original-job",
+		"request_sha256":prepared.worker.request_sha256,"report_artifact":null});
+	let response = cancelled_before_launch(&prepared, operation.clone()).unwrap();
+	assert_eq!(response["operation"], operation);
+	assert_eq!(response["status"], "rejected");
+	assert_eq!(response["error"]["code"], "HIA_CANCELLED_BEFORE_LAUNCH");
+	assert_eq!(response["error"]["phase"], "runtime_cancellation");
+	assert_eq!(response["error"]["retry_action"], "stop");
+	assert!(response.get("result").is_none());
+	assert!(response.get("exit_code").is_none());
+	assert!(response.get("worker_report").is_none());
+	hia_contract::validate_output(&prepared.worker.tool, &response).unwrap();
+}

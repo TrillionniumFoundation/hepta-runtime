@@ -553,6 +553,19 @@ fn pending(
 	Ok(response)
 }
 
+fn cancelled_before_launch(prepared: &PreparedRequest, operation: Value) -> Result<Value> {
+	// Only the typed no-submission witness reaches this response. A rejected
+	// request has no worker/domain report and grants no replacement-key retry.
+	let response = json!({"contract_version":hia_contract::CONTRACT_VERSION,
+		"request_id":format!("hia_{}",prepared.worker.request_sha256),
+		"status":"rejected","operation":operation,
+		"error":{"code":"HIA_CANCELLED_BEFORE_LAUNCH","phase":"runtime_cancellation",
+			"message":"The original request was durably cancelled before its workload was submitted. No worker report or domain result exists. Retain this original request identity.",
+			"retry_action":"stop","details_artifact":null}});
+	hia_contract::validate_output(&prepared.worker.tool, &response)?;
+	Ok(response)
+}
+
 fn observation_unavailable(
 	prepared: &PreparedRequest,
 	operation: Value,
@@ -620,8 +633,8 @@ pub(super) async fn execute(tool: &str, arguments: Value, workdir: &Path) -> Res
 	let raw: Value =
 		serde_json::from_str(&raw).context("native owner returned an invalid observation")?;
 	let original_operation = operation(&prepared, &raw)?;
-	match crate::native::observe_terminal_output(&prepared.params, MAX_WORKER_BYTES).await {
-		Ok(Some(output)) => {
+	match crate::native::observe_request_completion(&prepared.params, MAX_WORKER_BYTES).await {
+		Ok(Some(crate::native::NativeRequestCompletion::ProcessOutput(output))) => {
 			if !output.matches_request(&prepared.params)?
 				|| output.job_id() != original_operation["job_id"]
 			{
@@ -641,6 +654,14 @@ pub(super) async fn execute(tool: &str, arguments: Value, workdir: &Path) -> Res
 				Ok(response) => Ok(response),
 				Err(_) => pending(&prepared, original_operation, Some(("HIA_REPORT_INVALID", "Original worker report is incomplete, mismatched or outside the declared schema. No domain success is admitted; retain and inspect this original job."))),
 			}
+		}
+		Ok(Some(crate::native::NativeRequestCompletion::PrelaunchCancelled(witness))) => {
+			if !witness.matches_request(&prepared.params)?
+				|| witness.job_id() != original_operation["job_id"]
+			{
+				return pending(&prepared, original_operation, Some(("HIA_OWNER_BINDING_MISMATCH", "Original native cancellation binding changed; keep this request unchanged and observe it.")));
+			}
+			cancelled_before_launch(&prepared, original_operation)
 		}
 		Ok(None) => {
 			let uncertain = raw["status"]["effect_outcome"] == "unknown"

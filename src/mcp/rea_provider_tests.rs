@@ -1038,3 +1038,29 @@ fn ghidra_revisions_three_and_four_reject_instruction_profiles_before_worker_adm
 	validate_profile(&input.profile).unwrap();
 	validate_worker_request(&input).unwrap();
 }
+
+#[test]
+fn prelaunch_response_has_no_process_exit_output_or_cleanup_claim() {
+	let nonce = "b".repeat(32);
+	let response =
+		prelaunch_cancellation_response("original", "hepta.cancel-before-launch.v1", &nonce);
+	assert_eq!(response["job_id"], "original");
+	assert_eq!(response["fence_nonce"], nonce);
+	assert_eq!(response["state"], "cancelled");
+	assert_eq!(response["result"], "cancelled_before_launch");
+	assert_eq!(response["workload_submitted"], false);
+	assert_eq!(response["termination_confirmed"], true);
+	assert_eq!(response["automatic_retry"], false);
+	assert_eq!(response["process_succeeded"], false);
+	assert_eq!(response["output_available"], false);
+	for field in [
+		"exit_code",
+		"report",
+		"worker_stdout",
+		"worker_stderr",
+		"scratch_cleanup",
+		"cleanup_complete",
+	] {
+		assert_eq!(response.get(field), Some(&Value::Null), "{field}");
+	}
+}

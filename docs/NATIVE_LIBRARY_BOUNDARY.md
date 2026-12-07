@@ -69,9 +69,37 @@ The public facade is `hepta_runtime::native`:
 - `cancel(ProcessCancelParams)` requests cancellation of the original stored job;
   the caller still observes its authoritative terminal status.
 
-The facade also exposes `observe_terminal_output` and `cancel_request` for
-bounded observation and cancellation through the original request binding.
-Their typed results preserve the distinction between observations and authority.
+The facade exposes two distinct original-request completions through
+`observe_request_completion`: `NativeRequestCompletion::ProcessOutput` carries
+`NativeTerminalOutput` with the actual process exit and complete durable streams;
+`PrelaunchCancelled` carries an opaque `NativePrelaunchCancellation` with no
+process exit, launch nonce, worker report or log API. A prelaunch completion
+authenticates the same original binding and fence twice and performs no output
+reads. Missing or changed observations do not certify completion.
+
+`observe_terminal_output` remains a process-output-only compatibility API and
+explicitly refuses a no-submission fence; callers handling both outcomes use
+`observe_request_completion`. `cancel_request_with_receipt` distinguishes a
+nonterminal process cancellation acknowledgement from the qualified prelaunch
+witness. The existing `cancel_request` returns only acknowledgement; callers
+must retain the distinction when they subsequently observe the original request.
+
+Prelaunch certification requires the original pending record's supported
+`start_protocol` and exact `start_template_sha256`. These fields are written
+only for a new qualified non-jobctl START, before publication and submission.
+The actual injected template is checked against that original digest before
+launch. Legacy or unknown producer metadata is never backfilled: observation
+and cancellation use the existing bound-request path and cannot infer
+non-submission from a missing request directory. Existing requests continue to
+support their normal owner status/cancellation. Pooled status uses the same
+producer qualification when selecting its fixed script.
+
+In-repository HIA and REA consumers handle the distinct completion. HIA returns
+its existing schema's rejected response with `HIA_CANCELLED_BEFORE_LAUNCH`,
+the original operation and `retry_action: stop`; it creates no domain result.
+REA reports cancellation with `workload_submitted: false`,
+`exit_code: null` and no output or cleanup certificate. External embedding
+hosts still need their own adoption and exact-source qualification.
 
 The basic process operations return the original backend JSON strings. The
 facade does not reissue receipts, allocate a second journal or turn an ambiguous

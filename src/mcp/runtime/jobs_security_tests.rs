@@ -51,6 +51,8 @@ fn record(id: &str) -> JobRecord {
 	JobRecord {
 		execution_mode: ExecutionMode::Operator,
 		system_jobctl: false,
+		start_protocol: None,
+		start_template_sha256: None,
 		id: id.into(),
 		host: "rog".into(),
 		ssh_target: "rog".into(),

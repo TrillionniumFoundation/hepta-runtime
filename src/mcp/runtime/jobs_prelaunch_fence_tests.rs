@@ -23,6 +23,7 @@ fn original() -> JobRecord {
 		"executable": "/usr/bin/python3", "args": [], "cwd": null, "env_keys": [],
 		"created_unix_ms": 1, "idempotency_key": "original-key",
 		"request_fingerprint": fingerprint(&digest), "request_digest": digest,
+		"start_protocol": PRELAUNCH_START_PROTOCOL, "start_template_sha256": start_template_sha256().unwrap(),
 		"launch_state": "launch_unknown", "launch_error": null,
 	}))
 	.unwrap()
@@ -48,6 +49,12 @@ fn full_bound_prelaunch_fence_is_terminal_without_authorizing_same_key_replay() 
 	let cancel = retain_bound_cancel_outcome(&record, Ok(receipt.clone()));
 	assert_eq!(cancel["termination_confirmed"], true);
 	assert_eq!(cancel["workload_submitted"], false);
+	assert_eq!(cancel["job_dir"], record.remote_job_dir);
+	assert_eq!(cancel["unit"], record.unit);
+	assert_eq!(
+		cancel["request_digest"],
+		record.request_digest.as_deref().unwrap()
+	);
 	let outcome = preserve_launch_outcome(&mut record, Ok(receipt), |_| Ok(()));
 	assert_eq!(record.launch_state, "cancelled");
 	assert_eq!(outcome.value["state"], "cancelled");
@@ -203,4 +210,98 @@ fn production_python_prelaunch_races_run_under_the_native_test_gate() {
 	let result: Value = serde_json::from_slice(&output.stdout).unwrap();
 	assert_eq!(result["all_passed"], true);
 	assert_eq!(result["test_count"], 21);
+}
+
+#[test]
+fn unproven_legacy_start_cannot_create_or_observe_a_prelaunch_certificate() {
+	let qualified = original();
+	let receipt = fence(&qualified);
+	let enter_prelaunch = "_prelaunch_terminal = private_prelaunch_observation";
+	assert!(status_code_for_record(&qualified)
+		.unwrap()
+		.contains(enter_prelaunch));
+	assert!(cancel_code_for_record(&qualified)
+		.unwrap()
+		.contains(enter_prelaunch));
+	for (protocol, digest) in [
+		(None, None),
+		(
+			Some("unknown-producer".into()),
+			qualified.start_template_sha256.clone(),
+		),
+		(qualified.start_protocol.clone(), Some("c".repeat(64))),
+		(None, qualified.start_template_sha256.clone()),
+		(qualified.start_protocol.clone(), None),
+	] {
+		let mut legacy = qualified.clone();
+		legacy.start_protocol = protocol;
+		legacy.start_template_sha256 = digest;
+		let before = serde_json::to_vec(&legacy).unwrap();
+		assert!(!qualified_prelaunch_producer(&legacy));
+		assert!(!trusted_prelaunch_receipt(&legacy, &receipt));
+		assert_eq!(
+			retain_bound_cancel_outcome(&legacy, Ok(receipt.clone()))["result"],
+			"cancel_unknown"
+		);
+		assert!(start_code_for_record(&legacy).is_err());
+		for state in ["pending", "launch_failed", "launch_unknown", "launched"] {
+			let mut original_state = legacy.clone();
+			original_state.launch_state = state.into();
+			assert!(!reconcile_retry_allowed(&original_state), "{state}");
+		}
+		for source in [
+			status_code_for_record(&legacy).unwrap(),
+			cancel_code_for_record(&legacy).unwrap(),
+		] {
+			assert!(!source.contains(enter_prelaunch));
+			assert!(source.contains(BOUND_OBSERVATION_CODE));
+		}
+		assert_eq!(
+			serde_json::to_vec(&legacy).unwrap(),
+			before,
+			"no producer backfill"
+		);
+	}
+}
+
+#[test]
+fn qualified_producer_pins_the_exact_injected_start_and_survives_receipt_decoding() {
+	let record = original();
+	let source = start_code_for_record(&record).unwrap();
+	assert_eq!(source, private_remote_code(START_CODE).unwrap());
+	assert_eq!(
+		record.start_protocol.as_deref(),
+		Some(PRELAUNCH_START_PROTOCOL)
+	);
+	assert_eq!(
+		record.start_template_sha256.as_deref(),
+		Some(format!("{:x}", Sha256::digest(source.as_bytes())).as_str())
+	);
+	let bytes = serde_json::to_vec(&record).unwrap();
+	let borrowed: JobRecordData<BorrowedJobString<'_>> = serde_json::from_slice(&bytes).unwrap();
+	assert_eq!(borrowed.into_owned(), record);
+	let mut legacy_value = serde_json::to_value(&record).unwrap();
+	legacy_value
+		.as_object_mut()
+		.unwrap()
+		.remove("start_protocol");
+	legacy_value
+		.as_object_mut()
+		.unwrap()
+		.remove("start_template_sha256");
+	let legacy: JobRecord = serde_json::from_value(legacy_value.clone()).unwrap();
+	assert!(!qualified_prelaunch_producer(&legacy));
+	assert_eq!(serde_json::to_value(&legacy).unwrap(), legacy_value);
+}
+
+#[test]
+fn caller_cannot_supply_or_upgrade_the_original_start_producer_pin() {
+	for field in ["start_protocol", "start_template_sha256"] {
+		let mut request = serde_json::to_value(params()).unwrap();
+		request[field] = json!(PRELAUNCH_START_PROTOCOL);
+		assert!(
+			serde_json::from_value::<ProcessStartParams>(request).is_err(),
+			"{field}"
+		);
+	}
 }
