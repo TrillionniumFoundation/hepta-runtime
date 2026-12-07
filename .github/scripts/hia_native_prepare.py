@@ -359,6 +359,17 @@ RUNTIME_REFERENCE_MAP = ".github/scripts/hia_runtime_closure_reference_relation.
 RUNTIME_REFERENCE_MAP_PIN = {"bytes": 53938,
     "sha256": "75f46ae1e627a9018055de6ab347300dca6e28f155c6a9680de817cde1e5b0a4",
     "git_blob": "22ee23033522cbedd2e8cccc11e017c7dc8bab46"}
+REMAINING_REFERENCE_ROOT = ".github/source_reference/runtime_reference_131_remaining/"
+REMAINING_REFERENCE_MAP = ".github/scripts/hia_runtime_remaining_reference_relation.json"
+REMAINING_REFERENCE_COMMIT = "d46d99ab753da1768d0b4bf7e62ea6e7b94612da"
+REMAINING_REFERENCE_MAP_PIN = {"bytes": 30225,
+    "sha256": "e01307a608e4abfa935de49970fc743e47e93c0bd40e0aca825aa9f9aa265801",
+    "git_blob": "70e8e2a79b927a48be3920708244e6364b6d55fb"}
+REMAINING_REFERENCE_NAMES = frozenset({
+    "src/main.rs", "src/mcp/fs/remote.rs", "src/mcp/fs/shell_tests.rs",
+    "src/mcp/runtime/effect_owner_fence.rs", "src/mcp/runtime/request_results.rs",
+    "src/mcp/runtime/ssh.rs",
+})
 PREFIX = "tests/hia_native/historical_public58/"
 DIRECTORIES = ("native", "asm", "scripts", "src", "tests", ".github", "authoring",
                "vendor", "runtime_support", "qualification")
@@ -1047,6 +1058,108 @@ def historical_runtime_references(source):
     }
 
 
+def historical_remaining_references(source):
+    """Supply six exact preimages still required by the original 131-path reader."""
+    present = {name for name in REMAINING_REFERENCE_NAMES if (source / name).exists()}
+    if not present:
+        return {}, {"source_profile": "no-remaining-runtime-reference-inputs",
+                    "historical_admission_only": True, "current_product_qualified": False}
+    require(present == REMAINING_REFERENCE_NAMES, "remaining runtime reference tuple is incomplete")
+    authority_raw, authority_mode = regular(source, RUNTIME_REFERENCE_PROFILE)
+    require(pin(authority_raw) == RUNTIME_REFERENCE_PROFILE_PIN and authority_mode == 0o644,
+            "complete original runtime reference authority changed")
+    authority = json.loads(authority_raw)
+    require(authority["complete_declared_source_count"] == 131,
+            "complete original runtime reference domain changed")
+    mapping_raw, mapping_mode = regular(source, REMAINING_REFERENCE_MAP)
+    require(pin(mapping_raw) == REMAINING_REFERENCE_MAP_PIN and mapping_mode == 0o644,
+            "complete reviewed remaining runtime reference relation changed")
+    mapping = json.loads(mapping_raw)
+    require(mapping["schema"] == "hepta.runtime.remaining-reference131-historical-input-relation.v1"
+            and mapping["current_source_commit"] == REMAINING_REFERENCE_COMMIT
+            and mapping["reference_root"] == REMAINING_REFERENCE_ROOT
+            and mapping["reference_authority"] == {
+                "path": RUNTIME_REFERENCE_PROFILE, **RUNTIME_REFERENCE_PROFILE_PIN, "mode": 0o644}
+            and set(mapping["files"]) == REMAINING_REFERENCE_NAMES
+            and mapping["historical_admission_only"] is True
+            and all(mapping[key] is False for key in (
+                "current_product_qualified", "historical_pass_relabelled", "production_activated")),
+            "remaining runtime reference relation scope changed")
+    fixture_root = source / REMAINING_REFERENCE_ROOT
+    fixture_entries = list(fixture_root.rglob("*"))
+    require(not any(path.is_symlink() for path in fixture_entries)
+            and {path.relative_to(fixture_root).as_posix() for path in fixture_entries if not path.is_dir()}
+            == REMAINING_REFERENCE_NAMES, "remaining runtime reference fixture domain changed")
+    restored, current, prior = {}, {}, {}
+    for name, row in mapping["files"].items():
+        expected = authority["current_inputs"].get(name, authority["original_runtime_files"].get(name))
+        require(row["fixture"] == REMAINING_REFERENCE_ROOT + name
+                and row["historical_input"] == {**expected, "mode": 0o644}
+                and row["current"]["mode"] == 0o644,
+                "remaining runtime reference endpoint differs from its original authority: " + name)
+        original, original_mode = regular(source, row["fixture"])
+        require({**pin(original), "mode": original_mode} == row["historical_input"],
+                "complete remaining runtime reference fixture changed: " + name)
+        derived = original.decode()
+        require(row["edits"], "remaining runtime reference transformation is missing: " + name)
+        for edit in row["edits"]:
+            require(edit["count"] == 1 and edit["historical"] and edit["current"]
+                    and derived.count(edit["historical"]) == 1,
+                    "remaining runtime reference forward anchor differs: " + name)
+            derived = derived.replace(edit["historical"], edit["current"])
+        require({**pin(derived.encode()), "mode": 0o644} == row["current"],
+                "complete remaining runtime reference forward replay differs: " + name)
+        inverse = derived
+        for edit in reversed(row["edits"]):
+            require(inverse.count(edit["current"]) == 1,
+                    "remaining runtime reference inverse anchor differs: " + name)
+            inverse = inverse.replace(edit["current"], edit["historical"])
+        require(inverse.encode() == original, "complete remaining runtime reference inverse differs: " + name)
+        raw, mode = regular(source, name)
+        current[name] = {**pin(raw), "mode": mode}
+        prior[name] = row["historical_input"]
+        restored[name] = original
+    successor = current == {name: row["current"] for name, row in mapping["files"].items()}
+    retained = current == prior
+    require(successor != retained, "remaining runtime reference tuple differs from complete frozen profiles")
+    return restored, {
+        "schema": "hepta.runtime.remaining-reference131-historical-input-relation.v1",
+        "source_profile": "current-d46d99ab" if successor else "retained-reference131-remaining",
+        "source_relation": {**pin(mapping_raw), "mode": mapping_mode},
+        "original_reference_authority": {**pin(authority_raw), "mode": authority_mode},
+        "complete_original_reference_domain": 131,
+        "current_files": current, "historical_input_files": prior,
+        "historical_admission_only": True, "current_product_qualified": False,
+        "historical_pass_relabelled": False, "production_activated": False,
+    }
+
+
+def compose_restorations(layers):
+    """Reject accidental overwrites; compose only the exact catalog transition.
+
+    The native graph restores its preceding native-session catalog, which is
+    outside the original 1,539-file binding. The independent runtime reference
+    then restores that catalog's original rmcp transport field. Both complete
+    endpoints were already checked by their own relations.
+    """
+    restored, owners, compositions = {}, {}, []
+    for layer, files in layers.items():
+        for name, raw in files.items():
+            if name in restored and restored[name] != raw:
+                require(name == CATALOG and owners[name] == "native_graph" and layer == "catalog"
+                        and pin(restored[name]) == {key: CATALOG_CURRENT_PIN[key]
+                                                   for key in ("bytes", "sha256", "git_blob")}
+                        and pin(raw) == {key: CATALOG_REFERENCE_PIN[key]
+                                        for key in ("bytes", "sha256", "git_blob")},
+                        "incompatible complete source restoration: " + name)
+                compositions.append({"path": name, "preceding_relation": owners[name],
+                                     "preceding_bytes": pin(restored[name]),
+                                     "final_relation": layer, "final_bytes": pin(raw)})
+            restored[name] = raw
+            owners[name] = layer
+    return restored, compositions
+
+
 def normalize_source(source, output, evidence):
     """Copy complete reviewed inputs for the unchanged historical readers."""
     source, output, evidence = source.absolute(), output.absolute(), evidence.absolute()
@@ -1064,7 +1177,11 @@ def normalize_source(source, output, evidence):
     native_graph, excluded, native_relation = historical_native_graph(source)
     migration, migration_relation = historical_migration_target(source)
     references, reference_relation = historical_runtime_references(source)
-    restore = {**workflows, **products, **catalogs, **native_graph, **migration, **references}
+    remaining, remaining_relation = historical_remaining_references(source)
+    restore, composition = compose_restorations({
+        "workflows": workflows, "products": products, "native_graph": native_graph,
+        "migration": migration, "references": references, "remaining_references": remaining,
+        "catalog": catalogs})
     before = snapshot(source)
     require(all(before.get(name) == identity for name, identity in excluded.items()),
             "excluded current source changed before complete snapshot")
@@ -1096,6 +1213,8 @@ def normalize_source(source, output, evidence):
             "migration input relation changed at terminal readback")
     require(historical_runtime_references(source) == (references, reference_relation),
             "runtime reference input relation changed at terminal readback")
+    require(historical_remaining_references(source) == (remaining, remaining_relation),
+            "remaining runtime reference relation changed at terminal readback")
     write_json(evidence / "source-files.json", {"current_files": before, "historical_input_files": expected})
     receipt = {
         "schema": "hepta.runtime.native-preparation-source-map.v4",
@@ -1109,6 +1228,8 @@ def normalize_source(source, output, evidence):
         "native_graph_input_relation": native_relation,
         "migration_target_input_relation": migration_relation,
         "runtime_reference_input_relation": reference_relation,
+        "remaining_runtime_reference_input_relation": remaining_relation,
+        "source_restoration_composition": composition,
         "source_inventory": pin((evidence / "source-files.json").read_bytes()),
         "source_files": len(before), "complete_input_and_output_bytes_and_modes_checked": True,
         "historical_admission_only": True, "current_workflow_qualified": False,
@@ -1137,7 +1258,11 @@ def verify_source_map(source, historical_input, evidence):
     native_graph, excluded, native_relation = historical_native_graph(source)
     migration, migration_relation = historical_migration_target(source)
     references, reference_relation = historical_runtime_references(source)
-    restore = {**workflows, **products, **catalogs, **native_graph, **migration, **references}
+    remaining, remaining_relation = historical_remaining_references(source)
+    restore, composition = compose_restorations({
+        "workflows": workflows, "products": products, "native_graph": native_graph,
+        "migration": migration, "references": references, "remaining_references": remaining,
+        "catalog": catalogs})
     require(all(current.get(name) == identity for name, identity in excluded.items()),
             "excluded current source identity changed")
     for name in excluded:
@@ -1154,7 +1279,9 @@ def verify_source_map(source, historical_input, evidence):
             and receipt["catalog_input_relation"] == catalog_relation
             and receipt["native_graph_input_relation"] == native_relation
             and receipt["migration_target_input_relation"] == migration_relation
-            and receipt["runtime_reference_input_relation"] == reference_relation,
+            and receipt["runtime_reference_input_relation"] == reference_relation
+            and receipt["remaining_runtime_reference_input_relation"] == remaining_relation
+            and receipt["source_restoration_composition"] == composition,
             "source-map current identity changed")
     return receipt
 

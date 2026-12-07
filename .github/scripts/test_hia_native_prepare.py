@@ -110,6 +110,7 @@ class HistoricalInputControls(unittest.TestCase):
         for name in [*mapping["files"], prepare.MAP, prepare.SELF, prepare.PRODUCT_MAP,
                      prepare.HELPER_PRODUCT_MAP, prepare.AUDIT_PRODUCT_MAP, prepare.CLOSURE_PRODUCT_MAP,
                      prepare.CATALOG_PROFILE_MAP, prepare.RUNTIME_REFERENCE_MAP,
+                     prepare.REMAINING_REFERENCE_MAP,
                      *product["files"], *helper["files"],
                      prepare.CATALOG, prepare.CATALOG_REFERENCE,
                      prepare.CATALOG_TESTS, prepare.CATALOG_TESTS_REFERENCE]:
@@ -998,10 +999,17 @@ class PublicHiaServiceInputControls(unittest.TestCase):
             self.assertTrue((self.source / name).is_file())
             self.assertFalse((output / name).exists())
         for name, replacement in self.replacements.items():
+            final_pin = (prepare.CATALOG_REFERENCE_PIN if name == prepare.CATALOG
+                         else replacement["prior"])
             self.assertEqual({key: prepare.pin((output / name).read_bytes())[key]
-                              for key in ("bytes", "sha256")}, replacement["prior"])
+                              for key in ("bytes", "sha256")},
+                             {key: final_pin[key] for key in ("bytes", "sha256")})
             self.assertEqual({key: prepare.pin((self.source / name).read_bytes())[key]
                               for key in ("bytes", "sha256")}, replacement["current"])
+        self.assertEqual((output / prepare.CATALOG).read_bytes(),
+                         (self.source / prepare.CATALOG_REFERENCE).read_bytes())
+        self.assertEqual([row["path"] for row in receipt["source_restoration_composition"]],
+                         [prepare.CATALOG])
         self.assertEqual([path for path in (output / "native").rglob("*") if path.is_file()
                           and path.suffix not in prepare.NATIVE_DATA_SUFFIXES | {".hepta"}], [])
         command = (
@@ -1395,6 +1403,135 @@ class ClosureReferenceInputControls(unittest.TestCase):
         path.write_text(json.dumps(value, indent=2, sort_keys=True) + "\n")
         with self.assertRaises(ValueError):
             prepare.historical_migration_target(self.source)
+
+
+class RemainingReferenceInputControls(unittest.TestCase):
+    def setUp(self):
+        HistoricalInputControls.setUp(self)
+        names = [prepare.RUNTIME_REFERENCE_PROFILE]
+        for name in prepare.REMAINING_REFERENCE_NAMES:
+            names.extend((name, prepare.REMAINING_REFERENCE_ROOT + name))
+        for name in names:
+            target = self.source / name
+            target.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(ROOT / name, target)
+
+    def test_complete_six_file_relation_restores_the_unchanged_131_path_authority(self):
+        before = prepare.snapshot(self.source)
+        output, evidence = self.base / "remaining-input", self.base / "remaining-mapping"
+        receipt = prepare.normalize_source(self.source, output, evidence)
+        self.assertEqual(prepare.verify_source_map(self.source, output, evidence), receipt)
+        relation = receipt["remaining_runtime_reference_input_relation"]
+        self.assertEqual(relation["source_profile"], "current-d46d99ab")
+        self.assertEqual(relation["complete_original_reference_domain"], 131)
+        authority = json.loads((self.source / prepare.RUNTIME_REFERENCE_PROFILE).read_bytes())
+        for name in prepare.REMAINING_REFERENCE_NAMES:
+            expected = authority["current_inputs"].get(name, authority["original_runtime_files"][name])
+            self.assertEqual(prepare.pin((output / name).read_bytes()), expected)
+            self.assertNotEqual((self.source / name).read_bytes(), (output / name).read_bytes())
+        self.assertEqual(prepare.snapshot(self.source), before)
+        for field in ("current_product_qualified", "historical_pass_relabelled", "production_activated"):
+            self.assertFalse(relation[field])
+        for name in prepare.REMAINING_REFERENCE_NAMES:
+            (self.source / name).write_bytes((output / name).read_bytes())
+        _, retained = prepare.historical_remaining_references(self.source)
+        self.assertEqual(retained["source_profile"], "retained-reference131-remaining")
+
+    def test_every_mixed_member_unknown_byte_mode_and_partial_tuple_is_refused(self):
+        for name in prepare.REMAINING_REFERENCE_NAMES:
+            path = self.source / name
+            raw = path.read_bytes()
+            original = (self.source / (prepare.REMAINING_REFERENCE_ROOT + name)).read_bytes()
+            for changed in (original, raw + b"\n"):
+                try:
+                    path.write_bytes(changed)
+                    with self.subTest(path=name), self.assertRaisesRegex(ValueError, "tuple differs"):
+                        prepare.historical_remaining_references(self.source)
+                finally:
+                    path.write_bytes(raw)
+            try:
+                path.chmod(0o600)
+                with self.subTest(mode=name), self.assertRaises(ValueError):
+                    prepare.historical_remaining_references(self.source)
+            finally:
+                path.chmod(0o644)
+            try:
+                path.unlink()
+                with self.subTest(missing=name), self.assertRaisesRegex(ValueError, "tuple is incomplete"):
+                    prepare.historical_remaining_references(self.source)
+            finally:
+                path.write_bytes(raw)
+                path.chmod(0o644)
+
+    def test_original_authority_all_preimages_and_complete_fixture_domain_are_fixed(self):
+        for name in [prepare.RUNTIME_REFERENCE_PROFILE,
+                     *(prepare.REMAINING_REFERENCE_ROOT + path for path in prepare.REMAINING_REFERENCE_NAMES)]:
+            path = self.source / name
+            raw = path.read_bytes()
+            try:
+                path.write_bytes(raw + b"\n")
+                with self.subTest(path=name), self.assertRaises(ValueError):
+                    prepare.historical_remaining_references(self.source)
+            finally:
+                path.write_bytes(raw)
+        extra = self.source / prepare.REMAINING_REFERENCE_ROOT / "unknown.rs"
+        extra.write_bytes(b"unreviewed historical input\n")
+        with self.assertRaisesRegex(ValueError, "fixture domain changed"):
+            prepare.historical_remaining_references(self.source)
+
+    def test_changed_current_source_and_its_self_described_map_do_not_authorize_each_other(self):
+        name = "src/main.rs"
+        path = self.source / name
+        changed = path.read_bytes() + b"\n"
+        path.write_bytes(changed)
+        map_path = self.source / prepare.REMAINING_REFERENCE_MAP
+        mapping = json.loads(map_path.read_bytes())
+        mapping["files"][name]["current"] = {**prepare.pin(changed), "mode": 0o644}
+        mapping["files"][name]["edits"][-1]["current"] += "\n"
+        map_path.write_text(json.dumps(mapping))
+        with self.assertRaisesRegex(ValueError, "complete reviewed remaining runtime reference relation changed"):
+            prepare.historical_remaining_references(self.source)
+
+    def test_remaining_relation_receipt_cannot_relabel_historical_admission(self):
+        output, evidence = self.base / "remaining-input", self.base / "remaining-mapping"
+        prepare.normalize_source(self.source, output, evidence)
+        path = evidence / "source-map.json"
+        value = json.loads(path.read_bytes())
+        value["remaining_runtime_reference_input_relation"]["historical_pass_relabelled"] = True
+        path.write_text(json.dumps(value))
+        with self.assertRaisesRegex(ValueError, "source-map current identity changed"):
+            prepare.verify_source_map(self.source, output, evidence)
+
+
+class RestorationCompositionControls(unittest.TestCase):
+    def setUp(self):
+        HistoricalInputControls.setUp(self)
+
+    def test_native_catalog_is_followed_by_the_exact_runtime_reference_transform(self):
+        native = (self.source / prepare.CATALOG).read_bytes()
+        original = (self.source / prepare.CATALOG_REFERENCE).read_bytes()
+        restored, composition = prepare.compose_restorations({
+            "native_graph": {prepare.CATALOG: native}, "catalog": {prepare.CATALOG: original}})
+        self.assertEqual(restored, {prepare.CATALOG: original})
+        self.assertEqual(composition, [{"path": prepare.CATALOG,
+            "preceding_relation": "native_graph", "preceding_bytes": prepare.pin(native),
+            "final_relation": "catalog", "final_bytes": prepare.pin(original)}])
+
+    def test_unknown_overwrite_wrong_order_and_changed_catalog_endpoints_are_refused(self):
+        native = (self.source / prepare.CATALOG).read_bytes()
+        original = (self.source / prepare.CATALOG_REFERENCE).read_bytes()
+        cases = (
+            {"products": {"src/main.rs": b"first"}, "references": {"src/main.rs": b"second"}},
+            {"catalog": {prepare.CATALOG: original}, "native_graph": {prepare.CATALOG: native}},
+            {"native_graph": {prepare.CATALOG: native + b"\n"}, "catalog": {prepare.CATALOG: original}},
+            {"native_graph": {prepare.CATALOG: native}, "catalog": {prepare.CATALOG: original + b"\n"}},
+        )
+        for layers in cases:
+            with self.subTest(layers=list(layers)), self.assertRaisesRegex(ValueError, "incompatible complete source restoration"):
+                prepare.compose_restorations(layers)
+        restored, composition = prepare.compose_restorations({
+            "first": {"shared": b"unchanged"}, "second": {"shared": b"unchanged"}})
+        self.assertEqual((restored, composition), ({"shared": b"unchanged"}, []))
 
 
 class HistoricalReaderDiagnosticControls(unittest.TestCase):
