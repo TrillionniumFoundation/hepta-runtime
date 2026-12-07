@@ -1,0 +1,78 @@
+{
+  "schema": "hepta.native-continuation.validation.v1",
+  "scope": "Native compiler-cache admission and external execution-observer controls",
+  "base_commit": "d46d99ab753da1768d0b4bf7e62ea6e7b94612da",
+  "implementation_commit": "36b14c6632d87fda104014b5a98033e63645d43a",
+  "compiler_cache": {
+    "pinned_compiler_commit": "d3e2c90173cf733e42b299d0c4274df4b593a12f",
+    "generation_sha256": "bfd603dd2b40974d2083b567b4295fb3975938da8435dd636514fc197c485de0",
+    "driver_sha256": "c599f44f658c687bf852a783753bb65e3857427696a835cf3ad95a4ae95ecae3",
+    "adversarial_cases": 5,
+    "cpython_312_passed": true,
+    "cpython_314_passed": true,
+    "actual_positive_control": {
+      "source": "native/host_processes_linux.hepta",
+      "source_sha256": "6e1b2ab8f5845149d5b3e03a0d8e02ad1210da3e5a2e389856bf28cbc5c32d08",
+      "status": "compiled_and_executed",
+      "private_cases_passed": 60,
+      "scope": "Genuine fixed compiler acceptance; this predecessor owner observation is not the final host-process qualification."
+    }
+  },
+  "trace_controls": {
+    "base_source_files": {
+      "tests/hia_native_execution_trace.py": {
+        "bytes": 30465,
+        "sha256": "c01aa67fc832c8a34e323233a6e4891103539db556630784cf66be1f6f766812"
+      },
+      "tests/test_hia_native_execution_trace.py": {
+        "bytes": 14724,
+        "sha256": "884b3d5b3bc08b506697677aef3db488678e0260d84c52cc9ad2d1de69ef4929"
+      },
+      "tests/test_hia_native_nondumpable_trace.py": {
+        "bytes": 17106,
+        "sha256": "bdc7fd921be9af3d9d9473b4855b9c3fbe4cc32b83140f7d42f0c6db3f1b965f"
+      },
+      "tests/hia_native_helper_mcp_integration.py": {
+        "bytes": 88879,
+        "sha256": "077e03b71340c3d5f20e53ba59bdaed8b51618b3b619ea88cc0bc0a2525a82b2"
+      }
+    },
+    "changed_test": {
+      "path": "tests/test_hia_native_nondumpable_trace.py",
+      "bytes": 17713,
+      "sha256": "cf3062407605e195fd96eb407408d9a25304444e4ba3820fcc60756a0922124f"
+    },
+    "original_tests": 10,
+    "nondumpable_tests": 3,
+    "outcomes": [
+      {
+        "name": "original",
+        "returncode": 0,
+        "elapsed_seconds": 0.31417951034381986,
+        "complete_test_output": "test_real_detached_trace_is_admitted_then_source_result_and_log_tampering_refused (__main__.ActualExternalObserverControls.test_real_detached_trace_is_admitted_then_source_result_and_log_tampering_refused) ... ok\ntest_real_failure_and_observer_timeout_preserve_actual_terminal_receipts (__main__.ActualExternalObserverControls.test_real_failure_and_observer_timeout_preserve_actual_terminal_receipts) ... ok\ntest_real_valid_elf_substitution_is_refused_by_independent_entry_identity (__main__.ActualExternalObserverControls.test_real_valid_elf_substitution_is_refused_by_independent_entry_identity) ... ok\ntest_foreign_path_execution_and_descriptor_flag_spoof_are_refused (__main__.TraceReadbackTests.test_foreign_path_execution_and_descriptor_flag_spoof_are_refused) ... ok\ntest_owner_pid_budget_flags_and_exact_extent_are_bound (__main__.TraceReadbackTests.test_owner_pid_budget_flags_and_exact_extent_are_bound) ... ok\ntest_real_audit_rejection_cannot_leak_an_open_evidence_descriptor (__main__.TraceReadbackTests.test_real_audit_rejection_cannot_leak_an_open_evidence_descriptor) ... ok\ntest_self_reported_entry_and_full_argv_cannot_replace_trusted_inputs (__main__.TraceReadbackTests.test_self_reported_entry_and_full_argv_cannot_replace_trusted_inputs) ... ok\ntest_split_descriptor_call_and_actual_terminal_pids_are_bound (__main__.TraceReadbackTests.test_split_descriptor_call_and_actual_terminal_pids_are_bound) ... ok\ntest_trace_symlink_and_duplicate_receipt_keys_are_refused (__main__.TraceReadbackTests.test_trace_symlink_and_duplicate_receipt_keys_are_refused) ... ok\ntest_unmatched_resumes_truncation_and_missing_terminals_are_refused (__main__.TraceReadbackTests.test_unmatched_resumes_truncation_and_missing_terminals_are_refused) ... ok\n\n----------------------------------------------------------------------\nRan 10 tests in 0.257s\n\nOK\n"
+      },
+      {
+        "name": "nondumpable",
+        "returncode": 0,
+        "elapsed_seconds": 2.4177216039970517,
+        "complete_test_output": "test_actual_native_directory_replacement_cannot_redirect_privileged_writes (__main__.NonDumpableTraceControls.test_actual_native_directory_replacement_cannot_redirect_privileged_writes) ... ok\ntest_actual_non_dumpable_original_refusal_and_explicit_privileged_capture (__main__.NonDumpableTraceControls.test_actual_non_dumpable_original_refusal_and_explicit_privileged_capture) ... ok\ntest_actual_privileged_timeout_leaves_no_native_or_root_tracer_child (__main__.NonDumpableTraceControls.test_actual_privileged_timeout_leaves_no_native_or_root_tracer_child) ... ok\n\n----------------------------------------------------------------------\nRan 3 tests in 2.376s\n\nOK\n"
+      }
+    ],
+    "ordinary_child_capabilities": "all_zero",
+    "system_ptrace_policy_changed": false,
+    "native_limits_changed": false,
+    "prior_failures_retained": [
+      {
+        "kind": "inherited_capability_precondition",
+        "action": "Drop inheritable and ambient capabilities in the isolated ordinary test child; no host policy change."
+      },
+      {
+        "kind": "no_op_limit_mutation",
+        "action": "Mutate the captured resource-limit pair instead of a fixed pair that equals the actual caller."
+      }
+    ]
+  },
+  "whole_runtime_replaced": false,
+  "production_activated": false,
+  "old_stack_removal_qualified": false
+}
