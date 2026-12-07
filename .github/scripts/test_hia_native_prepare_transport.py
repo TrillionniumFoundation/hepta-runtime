@@ -178,7 +178,9 @@ class InvocationTransportControls(unittest.TestCase):
         spec.loader.exec_module(self.reader)
         mapping = json.loads((ROOT / self.reader.MAP).read_bytes())
         names = [*mapping["files"], self.reader.SELF, self.reader.MAP, self.reader.PRODUCT_MAP,
-                 self.reader.HELPER_PRODUCT_MAP, self.reader.AUDIT_PRODUCT_MAP, transport.SELF,
+                 self.reader.HELPER_PRODUCT_MAP, self.reader.AUDIT_PRODUCT_MAP,
+                 self.reader.CLOSURE_PRODUCT_MAP, self.reader.CATALOG_PROFILE_MAP,
+                 self.reader.RUNTIME_REFERENCE_MAP, transport.SELF,
                  self.reader.CATALOG, self.reader.CATALOG_REFERENCE,
                  self.reader.CATALOG_TESTS, self.reader.CATALOG_TESTS_REFERENCE,
                  "src/mcp/mod.rs", "src/mcp/runtime/jobs.rs", "src/mcp/server.rs"]

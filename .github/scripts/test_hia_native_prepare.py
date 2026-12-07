@@ -108,7 +108,8 @@ class HistoricalInputControls(unittest.TestCase):
         product = json.loads((ROOT / prepare.PRODUCT_MAP).read_bytes())
         helper = json.loads((ROOT / prepare.HELPER_PRODUCT_MAP).read_bytes())
         for name in [*mapping["files"], prepare.MAP, prepare.SELF, prepare.PRODUCT_MAP,
-                     prepare.HELPER_PRODUCT_MAP, prepare.AUDIT_PRODUCT_MAP,
+                     prepare.HELPER_PRODUCT_MAP, prepare.AUDIT_PRODUCT_MAP, prepare.CLOSURE_PRODUCT_MAP,
+                     prepare.CATALOG_PROFILE_MAP, prepare.RUNTIME_REFERENCE_MAP,
                      *product["files"], *helper["files"],
                      prepare.CATALOG, prepare.CATALOG_REFERENCE,
                      prepare.CATALOG_TESTS, prepare.CATALOG_TESTS_REFERENCE]:
@@ -120,6 +121,17 @@ class HistoricalInputControls(unittest.TestCase):
         restored, _ = prepare.historical_products(ROOT)
         for name, previous in restored.items():
             (self.source / name).write_bytes(previous)
+        # These existing controls keep the original native catalog/control
+        # pair. The closure successor is exercised as a separate exact tuple.
+        catalog_profiles = json.loads((ROOT / prepare.CATALOG_PROFILE_MAP).read_bytes())
+        for name, row in catalog_profiles["profiles"]["current-native"]["files"].items():
+            fixture = prepare.CATALOG_REFERENCE if name == prepare.CATALOG else prepare.CATALOG_TESTS_REFERENCE
+            raw = (self.source / fixture).read_bytes()
+            for edit in row["edits"]:
+                self.assertEqual(raw.count(edit["historical"].encode()), edit["count"])
+                raw = raw.replace(edit["historical"].encode(), edit["current"].encode())
+            self.assertEqual({**prepare.pin(raw), "mode": 0o644}, row["current"])
+            (self.source / name).write_bytes(raw)
         (self.source / "native").mkdir()
         (self.source / "native/fixture.hepta").write_text("fixture source; never executed\n")
 
@@ -338,7 +350,7 @@ class CatalogInputControls(unittest.TestCase):
                 changed = json.dumps(value).encode() if mutation != "unknown" else original + b"\n"
                 path.write_bytes(changed)
                 output, evidence = self.base / "refused-input", self.base / "refused-mapping"
-                with self.assertRaisesRegex(ValueError, "two exact frozen profiles"):
+                with self.assertRaisesRegex(ValueError, "exact frozen profiles"):
                     prepare.normalize_source(self.source, output, evidence)
                 self.assertFalse(output.exists())
                 self.assertFalse(evidence.exists())
@@ -559,6 +571,118 @@ class AuditProductInputControls(unittest.TestCase):
             prepare.historical_products(self.source)
 
 
+class ClosureProductInputControls(unittest.TestCase):
+    """Bind the observed launch-error/liveness successor without upgrading claims."""
+
+    def setUp(self):
+        HistoricalInputControls.setUp(self)
+        self.mapping = json.loads((self.source / prepare.CLOSURE_PRODUCT_MAP).read_bytes())
+        self.original = {}
+        for name, row in self.mapping["files"].items():
+            path = self.source / name
+            raw = self.original[name] = path.read_bytes()
+            for edit in row["edits"]:
+                before, after = edit["historical"].encode(), edit["current"].encode()
+                self.assertEqual(raw.count(before), edit["count"])
+                raw = raw.replace(before, after)
+            self.assertEqual({**prepare.pin(raw), "mode": 0o644}, row["current"])
+            path.write_bytes(raw)
+        for name in (prepare.CATALOG, prepare.CATALOG_TESTS):
+            shutil.copy2(ROOT / name, self.source / name)
+
+    def test_observed_closure_tuple_round_trips_all_original_bytes_and_modes(self):
+        before = prepare.snapshot(self.source)
+        output, evidence = self.base / "closure-input", self.base / "closure-map"
+        receipt = prepare.normalize_source(self.source, output, evidence)
+        self.assertEqual(prepare.verify_source_map(self.source, output, evidence), receipt)
+        self.assertEqual(prepare.snapshot(self.source), before)
+        relation = receipt["product_input_relation"]
+        self.assertEqual(relation["current_product_source_commit"], prepare.CLOSURE_PRODUCT_COMMIT)
+        self.assertEqual(relation["source_pair"], "frozen-current-1bd43bd")
+        self.assertEqual(relation["historical_input_commit"], "6a4b29ab7cf21111b4dcf5769bdb73ace07c6e62")
+        self.assertTrue(relation["historical_admission_only"])
+        for name, original in self.original.items():
+            self.assertEqual((output / name).read_bytes(), original)
+            self.assertEqual((output / name).stat().st_mode & 0o777, 0o644)
+        for claim in ("current_product_qualified", "historical_pass_relabelled", "production_activated"):
+            self.assertFalse(relation[claim])
+
+    def test_each_historical_member_mixed_into_closure_tuple_is_refused(self):
+        for name, original in self.original.items():
+            path = self.source / name
+            current = path.read_bytes()
+            with self.subTest(name=name):
+                path.write_bytes(original)
+                try:
+                    with self.assertRaisesRegex(ValueError, "complete frozen input relations"):
+                        prepare.historical_products(self.source)
+                finally:
+                    path.write_bytes(current)
+
+    def test_unknown_closure_bytes_and_modes_remain_refused(self):
+        for name in self.original:
+            path = self.source / name
+            current = path.read_bytes()
+            with self.subTest(name=name, changed="bytes"):
+                path.write_bytes(current + b"\n// unfrozen successor\n")
+                with self.assertRaisesRegex(ValueError, "complete frozen input relations"):
+                    prepare.historical_products(self.source)
+                path.write_bytes(current)
+            with self.subTest(name=name, changed="mode"):
+                path.chmod(0o600)
+                try:
+                    with self.assertRaisesRegex(ValueError, "complete frozen input relations"):
+                        prepare.historical_products(self.source)
+                finally:
+                    path.chmod(0o644)
+
+    def test_closure_source_and_self_described_pin_cannot_change_together(self):
+        name = "src/mcp/runtime/jobs.rs"
+        path = self.source / name
+        changed = path.read_bytes() + b"\n// unreviewed successor\n"
+        path.write_bytes(changed)
+        self.mapping["files"][name]["current"] = {**prepare.pin(changed), "mode": 0o644}
+        (self.source / prepare.CLOSURE_PRODUCT_MAP).write_text(json.dumps(self.mapping))
+        with self.assertRaisesRegex(ValueError, "complete frozen closure input relation changed"):
+            prepare.historical_products(self.source)
+
+    def test_closure_keeps_all_prior_relations_authenticated(self):
+        for name in (prepare.PRODUCT_MAP, prepare.HELPER_PRODUCT_MAP, prepare.AUDIT_PRODUCT_MAP):
+            path = self.source / name
+            original = path.read_bytes()
+            with self.subTest(name=name):
+                path.write_bytes(original + b"\n")
+                try:
+                    with self.assertRaisesRegex(ValueError, "complete frozen .* input relation changed"):
+                        prepare.historical_products(self.source)
+                finally:
+                    path.write_bytes(original)
+
+    def test_closure_catalog_and_controls_cannot_be_mixed_with_prior_profiles(self):
+        mapping = json.loads((self.source / prepare.CATALOG_PROFILE_MAP).read_bytes())
+        old = mapping["profiles"]["current-native"]["files"]
+        for name, row in old.items():
+            fixture = prepare.CATALOG_REFERENCE if name == prepare.CATALOG else prepare.CATALOG_TESTS_REFERENCE
+            raw = (self.source / fixture).read_bytes()
+            for edit in row["edits"]:
+                raw = raw.replace(edit["historical"].encode(), edit["current"].encode())
+            path = self.source / name
+            current = path.read_bytes()
+            with self.subTest(name=name):
+                path.write_bytes(raw)
+                try:
+                    with self.assertRaisesRegex(ValueError, "catalog and control source tuple differs"):
+                        prepare.historical_catalog(self.source)
+                finally:
+                    path.write_bytes(current)
+
+    def test_closure_catalog_cannot_replace_its_bound_relation(self):
+        path = self.source / prepare.CATALOG_PROFILE_MAP
+        path.write_bytes(path.read_bytes() + b"\n")
+        with self.assertRaisesRegex(ValueError, "complete frozen catalog profile relation changed"):
+            prepare.historical_catalog(self.source)
+
+
 class NativeGraphInputControls(unittest.TestCase):
     """Use the whole real graph and its original reader, including refusals."""
 
@@ -774,11 +898,16 @@ class PublicHiaServiceInputControls(unittest.TestCase):
             target = self.source / name
             target.parent.mkdir(parents=True, exist_ok=True)
             shutil.copy2(ROOT / name, target)
+        if self.public_profile == "public-runtime-closure-1bd43bd":
+            # The public binding includes its current catalog; pair it with
+            # the controls from that same admitted catalog profile.
+            shutil.copy2(ROOT / prepare.CATALOG_TESTS, self.source / prepare.CATALOG_TESTS)
         mapping = json.loads((self.source / prepare.NATIVE_PUBLIC_MAP).read_bytes())
         self.added_native = set(mapping["native_implementation_additions"])
         self.replacements = mapping["replacement_files"]
         self.process_list_additions = set()
-        if self.public_profile in {"public-process-list-v1", "public-process-list-service-host-v1"}:
+        if self.public_profile in {"public-process-list-v1", "public-process-list-service-host-v1",
+                                   "public-runtime-closure-1bd43bd"}:
             self.process_list_additions = {
                 "authoring/public_process_v1/author_frontend.py",
                 "authoring/public_process_v1/author_integration.py",
@@ -801,7 +930,7 @@ class PublicHiaServiceInputControls(unittest.TestCase):
             }
             self.assertTrue(self.process_list_additions <= set(mapping["additions"]))
         self.service_host_changes = set()
-        if self.public_profile == "public-process-list-service-host-v1":
+        if self.public_profile in {"public-process-list-service-host-v1", "public-runtime-closure-1bd43bd"}:
             self.service_host_changes = {
                 "authoring/public_service_status_v1/author_gateway.py",
                 "authoring/public_service_status_v1/gateway.pseudo",
@@ -809,6 +938,13 @@ class PublicHiaServiceInputControls(unittest.TestCase):
                 "native/public_service_gateway_composition.json",
             }
             self.assertTrue(self.service_host_changes <= set(mapping["additions"]))
+        self.closure_native_additions = set()
+        if self.public_profile == "public-runtime-closure-1bd43bd":
+            self.closure_native_additions = {
+                "native/config_validation_span_native_jobs_current_catalog_v2.hepta",
+                "native/jobs_audit_inode_append_intent.hepta",
+            }
+            self.assertTrue(self.closure_native_additions <= set(mapping["additions"]))
         self.assertEqual(self.added_native, {
             'native/config_identity_native_jobs.hepta',
             'native/config_json_span_native_jobs.hepta',
@@ -838,7 +974,8 @@ class PublicHiaServiceInputControls(unittest.TestCase):
             'native/service_status_command.hepta',
             'native/service_status_controller.hepta',
             'native/service_status_observation.hepta',
-        } | {name for name in self.process_list_additions if name.endswith(".hepta")})
+        } | {name for name in self.process_list_additions if name.endswith(".hepta")}
+          | self.closure_native_additions)
 
     def test_complete_successor_physical_projection_preserves_every_original_domain(self):
         before = prepare.snapshot(self.source)
@@ -887,6 +1024,7 @@ class PublicHiaServiceInputControls(unittest.TestCase):
         prepare.historical_native_graph(self.source)
         for name in (prepare.NATIVE_BINDING, prepare.NATIVE_PUBLIC_HELPER, prepare.NATIVE_PUBLIC_MAP,
                      *sorted(self.process_list_additions),
+                     *sorted(self.closure_native_additions),
                      *sorted(self.service_host_changes - {"native/public_service_gateway.hepta"}),
                      "native/public_hia_worker_gateway_v1.hepta", "native/public_service_gateway.hepta",
                      'native/config_json_span_native_jobs.hepta',
@@ -910,7 +1048,9 @@ class PublicHiaServiceInputControls(unittest.TestCase):
                 prepare.historical_native_graph(self.source)
         finally:
             path.chmod(0o644)
-        # Exact but mismatched reviewed helpers cannot cross public profiles.
+        # Original helpers differ only in MAP_PIN. The closure helper also
+        # verifies the source registration, so replacing only its map line
+        # must remain a refusal and cannot create a reviewed helper identity.
         path = self.source / prepare.NATIVE_PUBLIC_HELPER
         helper_raw = path.read_bytes()
         selected = prepare.NATIVE_PUBLIC_PROFILES[self.public_profile]
@@ -923,7 +1063,10 @@ class PublicHiaServiceInputControls(unittest.TestCase):
             alternate_map = {key: profile["map"][key] for key in ("bytes", "sha256")}
             alternate_line = ("MAP_PIN = " + repr(alternate_map) + "\n").encode()
             alternate = helper_raw.replace(selected_line, alternate_line)
-            self.assertEqual(prepare.pin(alternate), profile["helper"])
+            if "public-runtime-closure-1bd43bd" not in {self.public_profile, name}:
+                self.assertEqual(prepare.pin(alternate), profile["helper"])
+            else:
+                self.assertNotEqual(prepare.pin(alternate), selected["helper"])
             try:
                 path.write_bytes(alternate)
                 with self.subTest(mixed_profile=name), self.assertRaisesRegex(
@@ -933,7 +1076,7 @@ class PublicHiaServiceInputControls(unittest.TestCase):
                 path.write_bytes(helper_raw)
         for name in (prepare.NATIVE_BINDING, prepare.NATIVE_PUBLIC_HELPER,
                      prepare.NATIVE_PUBLIC_MAP, *sorted(self.process_list_additions),
-                     *sorted(self.service_host_changes)):
+                     *sorted(self.service_host_changes), *sorted(self.closure_native_additions)):
             path = self.source / name
             raw = path.read_bytes()
             mode = path.stat().st_mode & 0o777
@@ -978,6 +1121,14 @@ class MigrationTargetInputControls(unittest.TestCase):
                 target = self.source / path
                 target.parent.mkdir(parents=True, exist_ok=True)
                 shutil.copy2(ROOT / path, target)
+        # Keep the original main tuple under its existing tests. Source-only
+        # registration annotations have separate closure controls below.
+        migration = "native/migration.json"
+        value = json.loads((self.source / (prepare.MIGRATION_REFERENCE_ROOT + migration)).read_bytes())
+        value["migration_target"]["sha256"] = prepare.MIGRATION_CURRENT_PINS["native/migration_target.json"]["sha256"]
+        raw = (json.dumps(value, indent=2, sort_keys=True) + "\n").encode()
+        self.assertEqual(prepare.pin(raw), prepare.MIGRATION_CURRENT_PINS[migration])
+        (self.source / migration).write_bytes(raw)
 
     def test_current_main_and_retained_pairs_supply_exact_original_bytes(self):
         before = prepare.snapshot(self.source)
@@ -1056,6 +1207,15 @@ class RuntimeReferenceInputControls(unittest.TestCase):
             target = self.source / name
             target.parent.mkdir(parents=True, exist_ok=True)
             shutil.copy2(ROOT / name, target)
+        # The preceding pending-owner tuple remains independently exercised.
+        mapping = json.loads((self.source / prepare.RUNTIME_REFERENCE_MAP).read_bytes())
+        for name, row in mapping["profiles"]["runtime-reference-pending-owner"]["files"].items():
+            raw = (self.source / (prepare.RUNTIME_REFERENCE_ROOT + name)).read_bytes()
+            for edit in row["edits"]:
+                self.assertEqual(raw.count(edit["historical"].encode()), edit["count"])
+                raw = raw.replace(edit["historical"].encode(), edit["current"].encode())
+            self.assertEqual(prepare.pin(raw), prepare.RUNTIME_REFERENCE_CURRENT_PINS[name])
+            (self.source / name).write_bytes(raw)
 
     def test_complete_reference_tuple_preserves_current_and_original_sources(self):
         before = prepare.snapshot(self.source)
@@ -1140,6 +1300,101 @@ class RuntimeReferenceInputControls(unittest.TestCase):
         target.write_bytes(target.read_bytes() + b"\n")
         with self.assertRaisesRegex(ValueError, "runtime reference source tuple differs"):
             prepare.verify_source_map(self.source, output, evidence)
+
+
+class ClosureReferenceInputControls(unittest.TestCase):
+    """Observed closure annotations and provider bytes retain their old domains."""
+
+    def setUp(self):
+        RuntimeReferenceInputControls.setUp(self)
+        for name in prepare.MIGRATION_PRIOR_PINS:
+            for selected in (name, prepare.MIGRATION_REFERENCE_ROOT + name):
+                target = self.source / selected
+                target.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copy2(ROOT / selected, target)
+        for name in prepare.RUNTIME_REFERENCE_PRIOR_PINS:
+            shutil.copy2(ROOT / name, self.source / name)
+
+    def test_exact_closure_references_roundtrip_without_production_qualification(self):
+        before = prepare.snapshot(self.source)
+        output, evidence = self.base / "closure-input", self.base / "closure-mapping"
+        receipt = prepare.normalize_source(self.source, output, evidence)
+        self.assertEqual(prepare.verify_source_map(self.source, output, evidence), receipt)
+        for key, expected, reference_root, domain in (
+                ("migration_target_input_relation", "runtime-closure-1bd43bd",
+                 prepare.MIGRATION_REFERENCE_ROOT, prepare.MIGRATION_PRIOR_PINS),
+                ("runtime_reference_input_relation", "current-closure-1bd43bd",
+                 prepare.RUNTIME_REFERENCE_ROOT, prepare.RUNTIME_REFERENCE_PRIOR_PINS)):
+            relation = receipt[key]
+            self.assertEqual(relation["source_profile"], expected)
+            for name, pin in domain.items():
+                self.assertEqual(prepare.pin((output / name).read_bytes()), pin)
+                self.assertEqual((output / name).read_bytes(),
+                                 (self.source / (reference_root + name)).read_bytes())
+            for claim in ("current_product_qualified", "historical_pass_relabelled", "production_activated"):
+                self.assertFalse(relation[claim])
+        self.assertEqual(prepare.snapshot(self.source), before)
+        original = json.loads((output / "native/migration.json").read_bytes())
+        current = json.loads((self.source / "native/migration.json").read_bytes())
+        self.assertEqual(len(current["legacy_tool_handlers"]), 125)
+        for old, new in zip(original["legacy_tool_handlers"], current["legacy_tool_handlers"]):
+            self.assertEqual({key: new[key] for key in old}, old)
+            self.assertEqual(new["status"], "not_ported")
+            self.assertIsNone(new["native_owner"])
+
+    def test_mixed_original_reference_members_bytes_and_modes_are_refused(self):
+        for reader, reference_root, domain in (
+                (prepare.historical_migration_target, prepare.MIGRATION_REFERENCE_ROOT,
+                 prepare.MIGRATION_PRIOR_PINS),
+                (prepare.historical_runtime_references, prepare.RUNTIME_REFERENCE_ROOT,
+                 prepare.RUNTIME_REFERENCE_PRIOR_PINS)):
+            for name in domain:
+                path = self.source / name
+                raw = path.read_bytes()
+                for replacement in ((self.source / (reference_root + name)).read_bytes(), raw + b"\n"):
+                    try:
+                        path.write_bytes(replacement)
+                        with self.subTest(reader=reader.__name__, path=name), self.assertRaises(ValueError):
+                            reader(self.source)
+                    finally:
+                        path.write_bytes(raw)
+                try:
+                    path.chmod(0o600)
+                    with self.subTest(mode=name), self.assertRaises(ValueError):
+                        reader(self.source)
+                finally:
+                    path.chmod(0o644)
+
+    def test_reference_relation_and_its_endpoint_cannot_self_authorize_changes(self):
+        path = self.source / prepare.RUNTIME_REFERENCE_MAP
+        original = path.read_bytes()
+        mapping = json.loads(original)
+        name = "src/mcp/hia_provider.rs"
+        provider = self.source / name
+        changed = provider.read_bytes() + b"\n"
+        provider.write_bytes(changed)
+        row = mapping["profiles"]["runtime-reference-closure-1bd43bd"]["files"][name]
+        row["current"] = {**prepare.pin(changed), "mode": 0o644}
+        row["edits"][-1]["current"] += "\n"
+        path.write_text(json.dumps(mapping))
+        with self.assertRaisesRegex(ValueError, "complete reviewed runtime reference relation changed"):
+            prepare.historical_runtime_references(self.source)
+
+    def test_source_registration_cannot_claim_production_or_public_qualification(self):
+        path = self.source / "native/migration.json"
+        original = path.read_bytes()
+        for field in ("production_activated", "whole_runtime_replaced", "old_stack_removal_qualified"):
+            value = json.loads(original)
+            value[field] = True
+            path.write_text(json.dumps(value, indent=2, sort_keys=True) + "\n")
+            with self.subTest(field=field), self.assertRaises(ValueError):
+                prepare.historical_migration_target(self.source)
+        value = json.loads(original)
+        next(row for row in value["legacy_tool_handlers"] if row["source_registered"])[
+            "source_registration"]["public_qualified"] = True
+        path.write_text(json.dumps(value, indent=2, sort_keys=True) + "\n")
+        with self.assertRaises(ValueError):
+            prepare.historical_migration_target(self.source)
 
 
 class HistoricalReaderDiagnosticControls(unittest.TestCase):
