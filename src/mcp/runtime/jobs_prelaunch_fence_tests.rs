@@ -184,7 +184,10 @@ fn production_python_prelaunch_races_run_under_the_native_test_gate() {
 	let qualification = repo.join("qualification/prelaunch-fence-20261206-0941");
 	let legacy = qualification.join("legacy_jobs.rs");
 	assert_eq!(
-		format!("{:x}", Sha256::digest(std::fs::read(&legacy).unwrap())),
+		Sha256::digest(std::fs::read(&legacy).unwrap())
+			.iter()
+			.map(|byte| format!("{byte:02x}"))
+			.collect::<String>(),
 		"11a9ee285231c15b150bca5081ac028bc37021a755df93c54e8d4e71fd805393"
 	);
 	let workspace = tempfile::tempdir().unwrap();
@@ -275,7 +278,13 @@ fn qualified_producer_pins_the_exact_injected_start_and_survives_receipt_decodin
 	);
 	assert_eq!(
 		record.start_template_sha256.as_deref(),
-		Some(format!("{:x}", Sha256::digest(source.as_bytes())).as_str())
+		Some(
+			Sha256::digest(source.as_bytes())
+				.iter()
+				.map(|byte| format!("{byte:02x}"))
+				.collect::<String>()
+				.as_str()
+		)
 	);
 	let bytes = serde_json::to_vec(&record).unwrap();
 	let borrowed: JobRecordData<BorrowedJobString<'_>> = serde_json::from_slice(&bytes).unwrap();

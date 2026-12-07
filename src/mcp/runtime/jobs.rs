@@ -2503,10 +2503,10 @@ pub(crate) const PRELAUNCH_START_PROTOCOL: &str = "hepta.python-start.prelaunch-
 /// Identifies the complete injected START template, including its private
 /// directory and shared-lock/fence helpers. This is persisted before launch.
 pub(crate) fn start_template_sha256() -> Result<String> {
-	Ok(format!(
-		"{:x}",
-		Sha256::digest(private_remote_code(START_CODE)?.as_bytes())
-	))
+	Ok(Sha256::digest(private_remote_code(START_CODE)?.as_bytes())
+		.iter()
+		.map(|byte| format!("{byte:02x}"))
+		.collect())
 }
 
 pub(crate) fn supported_prelaunch_producer(protocol: Option<&str>, digest: Option<&str>) -> bool {
@@ -2524,7 +2524,10 @@ fn qualified_prelaunch_producer(record: &JobRecord) -> bool {
 
 fn start_code_for_record(record: &JobRecord) -> Result<String> {
 	let code = private_remote_code(START_CODE)?;
-	let digest = format!("{:x}", Sha256::digest(code.as_bytes()));
+	let digest: String = Sha256::digest(code.as_bytes())
+		.iter()
+		.map(|byte| format!("{byte:02x}"))
+		.collect();
 	if record.system_jobctl
 		|| record.start_protocol.as_deref() != Some(PRELAUNCH_START_PROTOCOL)
 		|| record.start_template_sha256.as_deref() != Some(digest.as_str())
