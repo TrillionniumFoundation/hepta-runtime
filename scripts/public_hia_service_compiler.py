@@ -123,10 +123,18 @@ class SourceBoundCompilerModules:
         sys.meta_path.insert(0, self)
 
 
+def selected_profile_path(runtime, name):
+    """Select one explicit named profile inside the Runtime source tree."""
+    require(type(name) is str
+            and re.fullmatch(r'native/[a-z][a-z0-9_]{0,127}\.json', name) is not None,
+            'compiler profile must be a named native source file')
+    return Path(runtime) / name
+
+
 class CurrentServiceCompiler:
     """A source-bound cold compiler adapter, separate from legacy NativeBuild."""
 
-    def __init__(self, runtime, source, cold, area):
+    def __init__(self, runtime, source, cold, area, *, compiler_profile=PROFILE):
         self.runtime = Path(runtime).absolute()
         self.hepta = Path(source).absolute()
         self.cold = Path(cold).absolute()
@@ -135,7 +143,8 @@ class CurrentServiceCompiler:
         require(self.runtime.resolve(strict=True) == self.runtime
                 and self.hepta.resolve(strict=True) == self.hepta,
                 'canonical runtime and compiler source directories required')
-        self.profile_raw = read_regular(self.runtime / PROFILE)
+        self.profile_path = selected_profile_path(self.runtime, compiler_profile)
+        self.profile_raw = read_regular(self.profile_path)
         self.profile = json.loads(self.profile_raw, object_pairs_hook=unique)
         require(self.profile['schema'] == 'hepta.runtime.public-hia-service-compiler.v1'
                 and self.profile['compile_entry'] == 'tools.qualify_hia_selfhost.compile_stage'
@@ -275,7 +284,7 @@ class CurrentServiceCompiler:
     def _recheck(self):
         self.inputs.unchanged()
         require(self.git_identity() == self.source_identity and self.read_source_tree() == self.sources
-                and read_regular(self.runtime / PROFILE) == self.profile_raw,
+                and read_regular(self.profile_path) == self.profile_raw,
                 'complete current compiler source changed during construction')
         self.bootstrap()
         self.loaded_sources()
@@ -402,7 +411,7 @@ def author_profile(runtime, source, cold, output, *, expected_commit, expected_t
         write_json(output / 'PROFILE_AUTHOR.json', outcome)
 
 
-def construct(runtime, source, cold, output):
+def construct(runtime, source, cold, output, *, compiler_profile=PROFILE):
     output = Path(output).absolute()
     require(output.parent.resolve(strict=True) == output.parent and not output.exists(),
             'fresh canonical current compiler construction directory required')
@@ -411,7 +420,8 @@ def construct(runtime, source, cold, output):
     outcome = {'schema': 'hepta.runtime.current-service-construction.v1', 'status': 'INCOMPLETE',
                'legacy_runtime_compiler_changed': False, 'whole_public_runtime_qualified': False}
     try:
-        compiler = CurrentServiceCompiler(runtime, source, cold, output)
+        compiler = CurrentServiceCompiler(
+            runtime, source, cold, output, compiler_profile=compiler_profile)
         builder = load_module('hia_current_complete_service_builder', compiler.runtime / BUILDER)
         target, report = builder.build_service(compiler.runtime, compiler, output)
         compiler._recheck()
@@ -488,12 +498,17 @@ if __name__ == '__main__':
     parser.add_argument('--author-profile', action='store_true')
     parser.add_argument('--expected-hepta-commit')
     parser.add_argument('--expected-hepta-tree')
+    parser.add_argument('--compiler-profile', default=PROFILE,
+                        help='explicit named profile under Runtime native/')
     args = parser.parse_args()
     if args.author_profile:
+        if args.compiler_profile != PROFILE:
+            parser.error('profile authoring derives a new profile from the complete cold receipt')
         if args.expected_hepta_commit is None or args.expected_hepta_tree is None:
             parser.error('profile authoring requires an explicit current Hepta commit and tree')
         result = author_profile(args.runtime, args.hepta, args.cold, args.output,
             expected_commit=args.expected_hepta_commit, expected_tree=args.expected_hepta_tree)
     else:
-        result = construct(args.runtime, args.hepta, args.cold, args.output)
+        result = construct(args.runtime, args.hepta, args.cold, args.output,
+                           compiler_profile=args.compiler_profile)
     print(json.dumps(result, sort_keys=True), flush=True)

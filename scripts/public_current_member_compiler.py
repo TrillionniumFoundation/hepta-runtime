@@ -22,6 +22,7 @@ import types
 SELF = "scripts/public_current_member_compiler.py"
 BINDING = "native/runtime_mcp_sources.json"
 CURRENT = "scripts/public_hia_service_compiler.py"
+COMPILER_PROFILE = "native/public_hia_service_compiler.json"
 LEGACY_BUILD = "scripts/hia_native_build.py"
 LEGACY_LOADER = "scripts/hia_native_loader.py"
 SOURCE_RELATION = ".github/scripts/hia_runtime_public_source_relation.json"
@@ -181,7 +182,8 @@ class CurrentPublicCompiler:
     """One real cold admission, then original compilation of flat public members."""
 
     def __init__(self, runtime, hepta, cold, area, *, expected_runtime_commit,
-                 expected_runtime_tree, expected_hepta_commit, expected_hepta_tree):
+                 expected_runtime_tree, expected_hepta_commit, expected_hepta_tree,
+                 compiler_profile=COMPILER_PROFILE):
         self.runtime, self.area = Path(runtime).absolute(), Path(area).absolute()
         require(self.runtime.resolve(strict=True) == self.runtime
                 and self.area.parent.resolve(strict=True) == self.area.parent
@@ -193,16 +195,19 @@ class CurrentPublicCompiler:
         require(all(type(value) is str and re.fullmatch("[0-9a-f]{40}", value)
                     for identity in (self.expected_runtime, self.expected_hepta)
                     for value in identity.values()), "exact Runtime and Hepta tuples required")
+        require(type(compiler_profile) is str
+                and re.fullmatch(r"native/[a-z][a-z0-9_]{0,127}\.json", compiler_profile) is not None,
+                "compiler profile must be a named native source file")
         self.binding_raw = read(self.runtime / BINDING)
         self.binding = json.loads(self.binding_raw, object_pairs_hook=unique)
         require(self.binding.get("schema") == "hepta.runtime.public-source-closure.v2"
                 and type(self.binding.get("sources")) is dict
-                and {SELF, CURRENT, LEGACY_BUILD, LEGACY_LOADER, SOURCE_RELATION,
+                and {SELF, CURRENT, compiler_profile, LEGACY_BUILD, LEGACY_LOADER, SOURCE_RELATION,
                      LEGACY_BUILD_FIXTURE} <= self.binding["sources"].keys(),
                 "current member bridge or original source is absent from the full source binding")
         self.runtime_tuple = self.check_runtime()
         self.captured = {name: read(self.runtime / name)
-                         for name in (SELF, CURRENT, LEGACY_BUILD, LEGACY_LOADER,
+                         for name in (SELF, CURRENT, compiler_profile, LEGACY_BUILD, LEGACY_LOADER,
                                       SOURCE_RELATION, LEGACY_BUILD_FIXTURE)}
         source_relation = json.loads(self.captured[SOURCE_RELATION], object_pairs_hook=unique)
         original_build = restore_builder(self.captured[LEGACY_BUILD],
@@ -218,7 +223,8 @@ class CurrentPublicCompiler:
                 "original compiler capacity profiles changed")
         module = source_module("_current_public_compiler_owner_" + token,
                                self.runtime / CURRENT, self.captured[CURRENT])
-        self._core = module.CurrentServiceCompiler(self.runtime, hepta, cold, self.area)
+        self._core = module.CurrentServiceCompiler(
+            self.runtime, hepta, cold, self.area, compiler_profile=compiler_profile)
         self.identity, self.hepta, self.root = self._core.identity, self._core.hepta, self._core.root
         require({key: self.identity[key] for key in ("commit", "tree")} == self.expected_hepta,
                 "current member compiler differs from the selected current source")
@@ -238,6 +244,9 @@ class CurrentPublicCompiler:
             "complete_original_builder_inverse_exact": True,
             "runtime_native_loader_source_changed": False, "public_behavior_qualified": False,
         }
+        if compiler_profile != COMPILER_PROFILE:
+            self.loader_relation["selected_compiler_profile"] = {
+                "path": compiler_profile, **pin(self.captured[compiler_profile])}
         write(self.area / "CURRENT_LOADER_RELATION.json", encode(self.loader_relation))
         self._recheck()
 
