@@ -126,7 +126,7 @@ class PublishedColdPlanTests(unittest.TestCase):
         self.assertEqual({name: candidate[name] for name in ("commit", "tree")}, distribution)
         self.assertEqual(candidate["catalog_sha256"], common["hepta_source"]["catalog_sha256"])
         selected = reader.current_cold_plan(source, distribution)
-        self.assertIs(selected, reader.SERVICE_SOURCE_COLD_PLAN)
+        self.assertIs(selected, reader.UNIFIED_INSTALLATION_COLD_PLAN)
         self.assertEqual(selected["native_source_authority"], {
             "bytes": 115145,
             "sha256": "1f30383fb4fe89048a101bad22135d5bee8a5aeec080f05ec9911e6c3a837c48",
@@ -135,9 +135,51 @@ class PublishedColdPlanTests(unittest.TestCase):
         fixture = json.loads((ROOT / "fixtures/hia_cold_plan_catalogs_v95.json").read_bytes())["profiles"]["current_479890"]
         reader.native_contract({name: fixture[name] for name in ("profile", "native_cold_qualification")},
                                source=source, distribution=distribution)
-        self.assertIs(reader.current_cold_plan(reader.CURRENT_COLD_PLAN["source"],
-                                              reader.CURRENT_COLD_PLAN["distribution"]),
-                      reader.CURRENT_COLD_PLAN)
+        for retained in (reader.CURRENT_COLD_PLAN, reader.SERVICE_SOURCE_COLD_PLAN):
+            with self.subTest(retained=retained["source"]["commit"]):
+                self.assertIs(reader.current_cold_plan(retained["source"], retained["distribution"]),
+                              retained)
+
+    def test_three_public_authorities_keep_their_complete_original_contracts(self):
+        plans = (reader.CURRENT_COLD_PLAN, reader.SERVICE_SOURCE_COLD_PLAN,
+                 reader.UNIFIED_INSTALLATION_COLD_PLAN)
+        self.assertEqual(reader.CURRENT_COLD_PLANS, plans)
+        fixture = json.loads((ROOT / "fixtures/hia_cold_plan_catalogs_v95.json").read_bytes())["profiles"]["current_479890"]
+        for selected in plans:
+            with self.subTest(source=selected["source"]["commit"]):
+                self.assertIs(reader.current_cold_plan(selected["source"], selected["distribution"]),
+                              selected)
+                reader.native_contract({name: copy.deepcopy(fixture[name])
+                                        for name in ("profile", "native_cold_qualification")},
+                                       source=selected["source"], distribution=selected["distribution"])
+
+    def test_all_public_cross_pairs_are_refused(self):
+        for first in reader.CURRENT_COLD_PLANS:
+            for second in reader.CURRENT_COLD_PLANS:
+                if first is second:
+                    continue
+                with self.subTest(source=first["source"]["commit"],
+                                  distribution=second["distribution"]["commit"]), \
+                        self.assertRaisesRegex(RuntimeError, "both complete public"):
+                    reader.current_cold_plan(first["source"], second["distribution"])
+
+    def test_known_public_commit_or_tree_cannot_admit_partial_or_changed_endpoints(self):
+        for selected in reader.CURRENT_COLD_PLANS:
+            for endpoint in ("source", "distribution"):
+                for field in ("commit", "tree"):
+                    for mutation in ("missing", "unknown", "extra"):
+                        value = {name: copy.deepcopy(selected[name])
+                                 for name in ("source", "distribution")}
+                        if mutation == "missing":
+                            del value[endpoint][field]
+                        elif mutation == "extra":
+                            value[endpoint]["unreviewed"] = True
+                        else:
+                            value[endpoint][field] = "e" * 40
+                        with self.subTest(source=selected["source"]["commit"], endpoint=endpoint,
+                                          field=field, mutation=mutation), \
+                                self.assertRaisesRegex(RuntimeError, "both complete public"):
+                            reader.current_cold_plan(**value)
 
 
 if __name__ == "__main__":

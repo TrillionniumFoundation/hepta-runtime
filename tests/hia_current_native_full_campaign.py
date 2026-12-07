@@ -46,6 +46,8 @@ def main(argv=None):
     for name in ("expected-runtime-source", "expected-hepta-source", "expected-observer-source",
                  "reference-config-sha256", "reference-manifest-sha256", "model", "ssh-target"):
         parser.add_argument("--" + name, required=True)
+    parser.add_argument("--workspace-inputs", type=Path,
+        help="Require the committed native workspace case in this same complete installation chain")
     args = parser.parse_args(argv)
     require(sys.flags.isolated == 1 and sys.dont_write_bytecode and not sys.flags.optimize
             and sys.platform == "linux" and os.uname().machine == "x86_64" and os.geteuid() != 0,
@@ -67,6 +69,7 @@ def main(argv=None):
         "claims": {"original_fourteen_route_and_eleven_hia_tools": False,
                    "original_1146_dual_manifest_protocol": False,
                    "real_fresh_agent_and_original_loaded_candidate": False,
+                   "installed_native_workspace_and_recovery": False,
                    "original_published_job_lifecycle": False,
                    "versioned_sixteen_route_lifecycle_qualified": False,
                    "general_runtime_136_handlers_replaced": False,
@@ -96,6 +99,13 @@ def main(argv=None):
         report["sources"] = {"runtime": common.source_identity(runtime, args.expected_runtime_source),
                              "hepta": common.source_identity(source, args.expected_hepta_source)}
         report["loaded_observer"] = common.source_identity(observer, args.expected_observer_source)
+        workspace_reader = None
+        workspace_options = []
+        if args.workspace_inputs is not None:
+            workspace_reader = load_runtime(runtime, "hia_current_native_workspace.py", args.expected_runtime_source)
+            _, _, frozen_workspace = workspace_reader.read_inputs(runtime, args.workspace_inputs)
+            report["workspace_inputs"] = frozen_workspace
+            workspace_options = ["--workspace-inputs", args.workspace_inputs]
         proc = Path("/proc") / str(os.getpid())
         proc_raw = (proc / "stat").read_text()
         fields = proc_raw[proc_raw.rindex(")") + 2:].split()
@@ -145,13 +155,16 @@ def main(argv=None):
         # Only this new aggregate bound is added. Both original consumer budgets
         # and their inner native/component deadlines remain byte-for-byte fixed.
         run("installed_campaign", runtime / "tests/hia_current_native_campaign.py",
-            [*common_args, "--output", installed_output, "--ssh-target", args.ssh_target],
+            [*common_args, "--output", installed_output, "--ssh-target", args.ssh_target, *workspace_options],
             installed_output, "hepta.runtime.current-native-campaign.v2",
             campaign.ACCEPTANCE_OBSERVER_SECONDS + campaign.LIFECYCLE_OBSERVER_SECONDS + 60)
         acceptance_path = installed_output / "acceptance/report.json"
         acceptance, acceptance_pin = retain(acceptance_path)
         lifecycle_reader.validate_parent(acceptance, args.expected_runtime_source, args.expected_hepta_source)
         campaign.acceptance_parent(acceptance, report["sources"], acceptance["native_catalog_sha256"])
+        if workspace_reader is not None:
+            workspace_reader.require_completed(acceptance, report["workspace_inputs"])
+            report["checks"]["requested_workspace_bound_to_same_installation"] = True
         admission = acceptance["worker_installation_admission"]
         lifecycle, _ = retain(installed_output / "lifecycle/report.json")
         require(lifecycle.get("schema") == "hepta.runtime.current-native-published-job-lifecycle.v2"
@@ -204,6 +217,9 @@ def main(argv=None):
                 and common.source_identity(source, args.expected_hepta_source) == report["sources"]["hepta"]
                 and common.source_identity(observer, args.expected_observer_source) == report["loaded_observer"],
                 "full-chain source tuple changed")
+        if workspace_reader is not None:
+            workspace_reader.require_completed(acceptance, report["workspace_inputs"])
+            report["claims"]["installed_native_workspace_and_recovery"] = True
         report["worker_installation_admission"] = admission
         report["captured_reports"] = captured
         report["checks"]["same_original_parents_source_installation_and_complete_reports"] = True
