@@ -1,0 +1,394 @@
+{
+  "build": {
+    "actual_native_qualified": false,
+    "current_unix_master_transport_qualified": false,
+    "executable": {
+      "bytes": 72976,
+      "sha256": "89c397424db524660efee2485cd53b016e171730ad1262a50552d1f63d1bbc4e"
+    },
+    "image": {
+      "bytes": 64167,
+      "sha256": "a6d07c86919a814a1eea340f5f376e605e15ff649fb2957c304160cf88d5d48f"
+    },
+    "inputs": {
+      "authoring/ssh_original_group/build.py": {
+        "bytes": 3123,
+        "sha256": "8baebd593418032c657217785bb7f9ff79b5425c22a0a835f694aac770714603"
+      },
+      "authoring/ssh_original_group/carrier.S": {
+        "bytes": 11145,
+        "sha256": "57cd30d4ec061df7db90e31d6114a77a30a22148f61e0bfde0aed37b68b1eefc"
+      },
+      "native/ssh_original_group.hepta": {
+        "bytes": 40433,
+        "sha256": "bccd50475b549c292b3df8b64933c0094a6d727cc3813937b3faa40c1f20809a"
+      },
+      "native/ssh_original_group_composition.json": {
+        "bytes": 2428,
+        "sha256": "c5c1cd4116250ccbd6058d6e0cb9a5113a17b2934c7a197a5c68f39cdee7c1a7"
+      },
+      "scripts/hia_native_build.py": {
+        "bytes": 17094,
+        "sha256": "c599f44f658c687bf852a783753bb65e3857427696a835cf3ad95a4ae95ecae3"
+      }
+    },
+    "manifest": {
+      "bytes": 725,
+      "sha256": "44054d2fa0469769f5c1cb45224c5e12de4f6b94aa343129080b88f86f826e15"
+    },
+    "manifest_path": "/home/qq/hia-host-processes-24a982-20261207/original-group-build-v1/build/modules/ssh-original-group/manifest.json",
+    "production_activated": false,
+    "public_route_qualified": false,
+    "schema": "hepta.runtime.ssh-original-group.build.v1"
+  },
+  "capture_reexecuted": false,
+  "cases": [
+    {
+      "descendant_pid": 3801613,
+      "fixture_recovery_after_results": false,
+      "hia_poll_count": 0,
+      "hia_signal_count": 1,
+      "hia_wait_count": 1,
+      "mode": 0,
+      "name": "live leader and descendant",
+      "original_group": 3801612,
+      "original_pid": 3801612,
+      "passed": true,
+      "result": {
+        "bytes": 320,
+        "sha256": "a30ed36bc1732cbc4a954a681d7e618a4929101124abf56b65e4d6d584332336"
+      },
+      "trace": {
+        "bytes": 1972,
+        "sha256": "5661dfcee4aefd1bfec52a971c50bddc52595d055bcb4d1d9a4adc0aa2224d3a"
+      }
+    },
+    {
+      "descendant_pid": 3801618,
+      "fixture_recovery_after_results": false,
+      "hia_poll_count": 0,
+      "hia_signal_count": 1,
+      "hia_wait_count": 1,
+      "mode": 1,
+      "name": "unreaped exited leader and live descendant",
+      "original_group": 3801617,
+      "original_pid": 3801617,
+      "passed": true,
+      "result": {
+        "bytes": 320,
+        "sha256": "7a5a9aa3ccd00d2c949befa53c2e35e9b3b00c086a20e53c7eba15b2815e8590"
+      },
+      "trace": {
+        "bytes": 2225,
+        "sha256": "cabb20672b8bc9cf61e9a7d07402ec3d3286a8f71a8ad9ce83fbd22fb53487ef"
+      }
+    },
+    {
+      "descendant_pid": 0,
+      "fixture_recovery_after_results": false,
+      "hia_poll_count": 0,
+      "hia_signal_count": 0,
+      "hia_wait_count": 0,
+      "mode": 2,
+      "name": "confirmed earlier original reap",
+      "original_group": 3801622,
+      "original_pid": 3801622,
+      "passed": true,
+      "result": {
+        "bytes": 320,
+        "sha256": "0fcba8b3ef5023ad83dbf61ce852c72750e9482101470f725e3074ad79bb4339"
+      },
+      "trace": {
+        "bytes": 1698,
+        "sha256": "be725fc0270642647497e0f965a19c30ed45f15a69dace2e6207e9e85be4c0e0"
+      }
+    },
+    {
+      "descendant_pid": 0,
+      "fixture_recovery_after_results": false,
+      "hia_poll_count": 0,
+      "hia_signal_count": 0,
+      "hia_wait_count": 0,
+      "mode": 3,
+      "name": "prior ECHILD from explicitly preconsumed fixture child",
+      "original_group": 3801626,
+      "original_pid": 3801626,
+      "passed": true,
+      "result": {
+        "bytes": 320,
+        "sha256": "b3e0af987421d287ab6bb0789c5c1cfd8852405f7bf096e06a2f968cbe3f2489"
+      },
+      "trace": {
+        "bytes": 1778,
+        "sha256": "7f4876cf0996e9ae7091dc7bd69733c475d4033bc4b28414df926cfc7409160a"
+      }
+    },
+    {
+      "descendant_pid": 0,
+      "fixture_recovery_after_results": false,
+      "hia_poll_count": 0,
+      "hia_signal_count": 1,
+      "hia_wait_count": 1,
+      "mode": 4,
+      "name": "missing original group still confirms original wait",
+      "original_group": 3801630,
+      "original_pid": 3801630,
+      "passed": true,
+      "result": {
+        "bytes": 320,
+        "sha256": "67187ce1ecf7e00281a8b77d686647e25644bd0cc8d5077130a34efe9df60eea"
+      },
+      "trace": {
+        "bytes": 1990,
+        "sha256": "f408b9834bda679da42dcc85827f7913ed7e567e1a2057335ff218d0b199d71e"
+      }
+    },
+    {
+      "descendant_pid": 0,
+      "fixture_recovery_after_results": true,
+      "hia_poll_count": 0,
+      "hia_signal_count": 0,
+      "hia_wait_count": 0,
+      "mode": 5,
+      "name": "expired persisted deadline and repeat",
+      "original_group": 3801634,
+      "original_pid": 3801634,
+      "passed": true,
+      "result": {
+        "bytes": 480,
+        "sha256": "9091586a51ca6f249add970ac1bb4496367021633d0ac60b75f0306cb52a9220"
+      },
+      "trace": {
+        "bytes": 2134,
+        "sha256": "9029ede91d746f2d694325226a5d09bbb54effc12415794222e25b7aa87b2a6b"
+      }
+    }
+  ],
+  "current_unix_master_transport_qualified": false,
+  "inputs": {
+    "build": {
+      "bytes": 1517,
+      "sha256": "971b44f1c8641ce073d7ad659919181570c8485492909dc44b5c7128760d9bad"
+    },
+    "loader": {
+      "bytes": 12849,
+      "sha256": "367d600d808eaf95fe4e76d8d999b29ba46f1a3969e79fe20b70e23f79a48e96"
+    },
+    "qualifier": {
+      "bytes": 15616,
+      "sha256": "6a45d6aeb487caa06a56819fe679ec6b5831fac4b2619361527d8bdb67303c41"
+    }
+  },
+  "native_retirement_control_qualified": true,
+  "production_activated": false,
+  "public_route_qualified": false,
+  "receipt_controls": [
+    {
+      "name": "initial-refusal-{\"generation\": 0}",
+      "passed": true,
+      "physical_effects_executed": false,
+      "synthetic_receipts": true
+    },
+    {
+      "name": "initial-refusal-{\"registry\": 0}",
+      "passed": true,
+      "physical_effects_executed": false,
+      "synthetic_receipts": true
+    },
+    {
+      "name": "initial-refusal-{\"child\": 0}",
+      "passed": true,
+      "physical_effects_executed": false,
+      "synthetic_receipts": true
+    },
+    {
+      "name": "initial-refusal-{\"pid\": 0}",
+      "passed": true,
+      "physical_effects_executed": false,
+      "synthetic_receipts": true
+    },
+    {
+      "name": "initial-refusal-{\"pid\": 2147483648}",
+      "passed": true,
+      "physical_effects_executed": false,
+      "synthetic_receipts": true
+    },
+    {
+      "name": "initial-refusal-{\"isolated\": 0}",
+      "passed": true,
+      "physical_effects_executed": false,
+      "synthetic_receipts": true
+    },
+    {
+      "name": "initial-refusal-{\"reaped\": 2}",
+      "passed": true,
+      "physical_effects_executed": false,
+      "synthetic_receipts": true
+    },
+    {
+      "name": "initial-refusal-{\"failed\": 2}",
+      "passed": true,
+      "physical_effects_executed": false,
+      "synthetic_receipts": true
+    },
+    {
+      "name": "initial-refusal-{\"deadline_set\": 2}",
+      "passed": true,
+      "physical_effects_executed": false,
+      "synthetic_receipts": true
+    },
+    {
+      "name": "initial-refusal-{\"deadline_ns\": 1000000000}",
+      "passed": true,
+      "physical_effects_executed": false,
+      "synthetic_receipts": true
+    },
+    {
+      "name": "initial-refusal-{\"now_ns\": 1000000000}",
+      "passed": true,
+      "physical_effects_executed": false,
+      "synthetic_receipts": true
+    },
+    {
+      "name": "initial-refusal-{\"now_sec\": 18446744073709551613}",
+      "passed": true,
+      "physical_effects_executed": false,
+      "synthetic_receipts": true
+    },
+    {
+      "name": "initial-refusal-{\"status\": 1}",
+      "passed": true,
+      "physical_effects_executed": false,
+      "synthetic_receipts": true
+    },
+    {
+      "name": "initial-refusal-{\"reserved\": 1}",
+      "passed": true,
+      "physical_effects_executed": false,
+      "synthetic_receipts": true
+    },
+    {
+      "name": "ack-refusal-generation",
+      "passed": true,
+      "physical_effects_executed": false,
+      "synthetic_receipts": true
+    },
+    {
+      "name": "ack-refusal-sequence",
+      "passed": true,
+      "physical_effects_executed": false,
+      "synthetic_receipts": true
+    },
+    {
+      "name": "ack-refusal-operation",
+      "passed": true,
+      "physical_effects_executed": false,
+      "synthetic_receipts": true
+    },
+    {
+      "name": "ack-refusal-positive-signal-return",
+      "passed": true,
+      "physical_effects_executed": false,
+      "synthetic_receipts": true
+    },
+    {
+      "name": "ack-refusal-signal-status",
+      "passed": true,
+      "physical_effects_executed": false,
+      "synthetic_receipts": true
+    },
+    {
+      "name": "ack-refusal-clock-seconds",
+      "passed": true,
+      "physical_effects_executed": false,
+      "synthetic_receipts": true
+    },
+    {
+      "name": "ack-refusal-clock-nanoseconds",
+      "passed": true,
+      "physical_effects_executed": false,
+      "synthetic_receipts": true
+    },
+    {
+      "name": "ack-refusal-nanoseconds-range",
+      "passed": true,
+      "physical_effects_executed": false,
+      "synthetic_receipts": true
+    },
+    {
+      "name": "ack-refusal-reserved",
+      "passed": true,
+      "physical_effects_executed": false,
+      "synthetic_receipts": true
+    },
+    {
+      "name": "restart-refused-during-pending-effect",
+      "passed": true,
+      "physical_effects_executed": false,
+      "synthetic_receipts": true
+    },
+    {
+      "name": "wait-refusal-foreign-pid",
+      "passed": true,
+      "physical_effects_executed": false,
+      "synthetic_receipts": true
+    },
+    {
+      "name": "wait-refusal-stop-is-not-reap",
+      "passed": true,
+      "physical_effects_executed": false,
+      "synthetic_receipts": true
+    },
+    {
+      "name": "wait-refusal-invalid-errno",
+      "passed": true,
+      "physical_effects_executed": false,
+      "synthetic_receipts": true
+    },
+    {
+      "name": "wait-refusal-status-without-reap",
+      "passed": true,
+      "physical_effects_executed": false,
+      "synthetic_receipts": true
+    },
+    {
+      "name": "completed-reap-refuses-replayed-ack",
+      "passed": true,
+      "physical_effects_executed": false,
+      "synthetic_receipts": true
+    },
+    {
+      "name": "signal-error-and-late-clock-still-confirm-original-wait",
+      "passed": true,
+      "physical_effects_executed": false,
+      "synthetic_receipts": true
+    },
+    {
+      "name": "failed-wait-retains-custody-and-refuses-later-signal",
+      "passed": true,
+      "physical_effects_executed": false,
+      "synthetic_receipts": true
+    },
+    {
+      "name": "final-wait-before-timeout-custody-retained",
+      "passed": true,
+      "physical_effects_executed": false,
+      "synthetic_receipts": true
+    },
+    {
+      "name": "final-wait-before-timeout-reaped",
+      "passed": true,
+      "physical_effects_executed": false,
+      "synthetic_receipts": true
+    },
+    {
+      "name": "poll-capped-to-original-remaining-fifty-nanoseconds",
+      "passed": true,
+      "physical_effects_executed": false,
+      "synthetic_receipts": true
+    }
+  ],
+  "retained_capture_job": "1a2503b4937-e37d-1792a",
+  "schema": "hepta.runtime.ssh-original-group.qualification.v1",
+  "status": "NATIVE_ORIGINAL_GROUP_PASS"
+}

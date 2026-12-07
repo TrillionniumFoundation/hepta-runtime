@@ -1,0 +1,23 @@
+3801616 execve("/home/qq/hia-host-processes-24a982-20261207/original-group-build-v1/original-group", ["/home/qq/hia-host-processes-24a982-20261207/original-group-build-v1/original-group", "1"], 0x7ffe53fa99e0 /* 21 vars */) = 0
+3801616 getpgrp()                       = 3801614
+3801616 prctl(PR_SET_CHILD_SUBREAPER, 1) = 0
+3801616 fork()                          = 3801617
+3801617 setpgid(0, 0)                   = 0
+3801617 getpgrp()                       = 3801617
+3801617 prctl(PR_SET_PDEATHSIG, SIGKILL) = 0
+3801617 fork()                          = 3801618
+3801617 write(4, "\21\2:\0\0\0\0\0\21\2:\0\0\0\0\0\22\2:\0\0\0\0\0\0\0\0\0\0\0\0\0", 32) = 32
+3801616 waitid(P_PID, 3801617 <unfinished ...>
+3801617 exit_group(0)                   = ?
+3801617 +++ exited with 0 +++
+3801616 <... waitid resumed>, {si_signo=SIGCHLD, si_code=CLD_EXITED, si_pid=3801617, si_uid=1000, si_status=0, si_utime=0, si_stime=0}, WEXITED|WNOWAIT, NULL) = 0
+3801616 --- SIGCHLD {si_signo=SIGCHLD, si_code=CLD_EXITED, si_pid=3801617, si_uid=1000, si_status=0, si_utime=0, si_stime=0} ---
+3801616 kill(-3801617, SIGKILL)         = 0
+3801616 wait4(3801617, [{WIFEXITED(s) && WEXITSTATUS(s) == 0}], WNOHANG, NULL) = 3801617
+3801618 +++ killed by SIGKILL +++
+3801616 --- SIGCHLD {si_signo=SIGCHLD, si_code=CLD_KILLED, si_pid=3801618, si_uid=1000, si_status=SIGKILL, si_utime=0, si_stime=0} ---
+3801616 write(1, "HSGCR001\0\0\0\0\0\0\0\0\2\0\0\0\0\0\0\0\0 A\0\0\0\0\0\20$A\0\0\0\0\0\21\2:\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\1\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\275\3707\0\0\0\0\0\353.$(\0\0\0\0\0\0\0\0\0\0\0\0\2\0\0\0\0\0\0\0\1\0\0\0\0\0\0\0\272\3707\0\0\0\0\0\244\304$(\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0", 160) = 160
+3801616 wait4(3801618, [{WIFSIGNALED(s) && WTERMSIG(s) == SIGKILL}], 0, NULL) = 3801618
+3801616 write(1, "HSGCF001\1\0\0\0\0\0\0\0\20\2:\0\0\0\0\0\21\2:\0\0\0\0\0\21\2:\0\0\0\0\0\22\2:\0\0\0\0\0\21\2:\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\1\0\0\0\0\0\0\0\1\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\1\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\t\0\0\0\0\0\0\0\1\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\22\2:\0\0\0\0\0", 160) = 160
+3801616 exit_group(0)                   = ?
+3801616 +++ exited with 0 +++
