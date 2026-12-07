@@ -33,8 +33,11 @@ def frame(stdout=b"", stderr=b"", code=0):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    for name in ("runtime", "compiler", "bootstrap", "ssh-report", "output"):
+    for name in ("runtime", "compiler", "bootstrap", "output"):
         parser.add_argument("--" + name, type=Path, required=True)
+    captured = parser.add_mutually_exclusive_group(required=True)
+    captured.add_argument("--ssh-report", type=Path)
+    captured.add_argument("--native-capture", type=Path)
     args = parser.parse_args()
     root, out = args.runtime.resolve(strict=True), args.output.absolute()
     out.mkdir(parents=True, exist_ok=False)
@@ -44,11 +47,40 @@ def main():
     paths += ["scripts/hia_native_build.py", "scripts/hia_native_loader.py",
               "authoring/host_processes_linux/qualify_result.py"]
     before = {path: PIN(root / path) for path in paths}
-    before["ssh-report"] = PIN(args.ssh_report)
-    ssh = json.loads(args.ssh_report.read_bytes())
-    assert ssh["exit_code"] == 0 and ssh["stderr"]["bytes"] == 0
-    actual = base64.b64decode(ssh["stdout_base64"], validate=True)
-    assert hashlib.sha256(actual).hexdigest() == ssh["stdout"]["sha256"]
+    capture_cases, data_inputs = [], {}
+    if args.native_capture:
+        capture_report = args.native_capture / "report.json"
+        data_inputs["native-capture-report"] = capture_report
+        source = json.loads(capture_report.read_bytes())
+        assert source["status"] == "NATIVE_CAPTURE_PASS" and not source["cleanup_errors"]
+        target = source["target"].encode()
+        for label in ("real-helper-success", "real-helper-empty-page", "original-twenty-second-deadline"):
+            path = args.native_capture / label / "stdout.bin"
+            recorded = next(row for row in source["cases"] if row["name"] == label)
+            assert recorded["passed"] and PIN(path) == recorded["stdout"]
+            raw = path.read_bytes()
+            assert raw[:8] == b"HPCPR001" and U(raw, 56) == 0
+            assert len(raw) == 64 + U(raw, 40) + U(raw, 48)
+            wire = b"HPRRQ001" + raw[8:56] + Q(len(target)) + raw[64:] + target
+            if label == "original-twenty-second-deadline":
+                assert raw[8:] == Q(1, 703, 0, 0, 0, 0, 0)
+                # This is the fixed actor's frozen direct contract. Current
+                # Unix owned-master semantics remain a separate obligation.
+                expected = b"direct SSH original deadline expired; no automatic retry"
+                is_error = 1
+            else:
+                assert raw[8:40] == Q(0, 0, 0, 0) and U(raw, 48) == 0
+                expected = json.dumps(json.loads(raw[64:]), sort_keys=True, ensure_ascii=False, indent=2).encode()
+                is_error = 0
+            capture_cases.append((label, wire, expected, is_error))
+            data_inputs["native-capture-" + label] = path
+    else:
+        data_inputs["ssh-report"] = args.ssh_report
+        ssh = json.loads(args.ssh_report.read_bytes())
+        assert ssh["exit_code"] == 0 and ssh["stderr"]["bytes"] == 0
+        actual = base64.b64decode(ssh["stdout_base64"], validate=True)
+        assert hashlib.sha256(actual).hexdigest() == ssh["stdout"]["sha256"]
+    before.update({name: PIN(path) for name, path in data_inputs.items()})
     (out / "build").mkdir()
     shutil.copytree(args.bootstrap, out / "build/bootstrap")
     sys.path.insert(0, str(root / "scripts"))
@@ -61,6 +93,8 @@ def main():
     report = dict(schema="hepta.runtime.host-processes-linux.result-execution.v1", status="RUNNING",
         inputs=before, manifests={name: PIN(path) for name, path in manifests.items()},
         public_route_qualified=False, production_activated=False, production_transport_implemented=False,
+        retained_native_capture=bool(args.native_capture), ssh_application_reexecuted=False,
+        current_unix_master_transport_qualified=False,
         cases=[])
     save(out / "report.json", report)
 
@@ -116,24 +150,33 @@ def main():
         return events
 
     try:
-        events = check("actual-ssh-helper-stdout", frame(actual),
-                       json.dumps(json.loads(actual), sort_keys=True, ensure_ascii=False, indent=2).encode(), 0)
-        assert any(event["redelivery"] for event in events), "retained oversized result delivery was not exercised"
-        for index, value in enumerate((None, True, False, 0, -1, "quote\" slash\\ newline\n雪😀",
-                                       [], {}, [1, {"b": 2, "a": "x"}], {"a": [], "b": {}, "c": [True]})):
-            raw = json.dumps(value, ensure_ascii=False, separators=(",", ":")).encode()
-            check(f"json-value-{index}", frame(raw), json.dumps(value, sort_keys=True, ensure_ascii=False, indent=2).encode(), 0)
-        prefix = b"operator process request failed (do not blindly retry a signal): "
-        for index, stderr in enumerate((b"native helper missing\n", b"", b"invalid \xff stderr")):
-            check(f"process-error-{index}", frame(b"ignored non-json", stderr, 127),
-                  prefix + stderr.decode("utf-8", "replace").encode(), 1)
-        for index, raw in enumerate((b"", b"{", b"[1,]", b"true false")):
-            result, events = execute(f"json-invalid-{index}", frame(raw))
-            assert U(result, 8) == 1 and result[32:] and len(events) == 1 and events[0]["role"] == 0
-            report["cases"].append(dict(name=f"json-invalid-{index}", passed=True, events=events,
-                                       error_text=result[32:].decode()))
+        if args.native_capture:
+            for label, wire, expected, is_error in capture_cases:
+                events = check(label, wire, expected, is_error)
+                if label == "real-helper-success":
+                    assert any(event["redelivery"] for event in events), "retained completed result was not redelivered"
+                elif is_error:
+                    assert len(events) == 1 and events[0]["role"] == 3, "transport error reached a JSON child"
+        else:
+            events = check("actual-ssh-helper-stdout", frame(actual),
+                           json.dumps(json.loads(actual), sort_keys=True, ensure_ascii=False, indent=2).encode(), 0)
+            assert any(event["redelivery"] for event in events), "retained oversized result delivery was not exercised"
+            for index, value in enumerate((None, True, False, 0, -1, "quote\" slash\\ newline\n雪😀",
+                                           [], {}, [1, {"b": 2, "a": "x"}], {"a": [], "b": {}, "c": [True]})):
+                raw = json.dumps(value, ensure_ascii=False, separators=(",", ":")).encode()
+                check(f"json-value-{index}", frame(raw), json.dumps(value, sort_keys=True, ensure_ascii=False, indent=2).encode(), 0)
+            prefix = b"operator process request failed (do not blindly retry a signal): "
+            for index, stderr in enumerate((b"native helper missing\n", b"", b"invalid \xff stderr")):
+                check(f"process-error-{index}", frame(b"ignored non-json", stderr, 127),
+                      prefix + stderr.decode("utf-8", "replace").encode(), 1)
+            for index, raw in enumerate((b"", b"{", b"[1,]", b"true false")):
+                result, events = execute(f"json-invalid-{index}", frame(raw))
+                assert U(result, 8) == 1 and result[32:] and len(events) == 1 and events[0]["role"] == 0
+                report["cases"].append(dict(name=f"json-invalid-{index}", passed=True, events=events,
+                                           error_text=result[32:].decode()))
         builder._recheck()
-        assert before == {**{path: PIN(root / path) for path in paths}, "ssh-report": PIN(args.ssh_report)}
+        assert before == {**{path: PIN(root / path) for path in paths},
+                          **{name: PIN(path) for name, path in data_inputs.items()}}
         report["status"] = "NATIVE_RESULT_PASS"
     except BaseException as error:
         report.update(status="FAIL", error=repr(error))

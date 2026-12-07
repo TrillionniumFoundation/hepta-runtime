@@ -210,6 +210,24 @@ python3.14 authoring/host_processes_linux/read_capture.py \
   --execution /new/capture-execution --output /new/capture-read
 ```
 
+The retained capture frames also passed through the five actual HIA result
+images with `qualify_result.py --native-capture`. The successful and empty
+responses produced their exact pretty-printed results; the real timeout
+selected only the native error child and returned the fixed actor's original
+reason-703 text. Successful oversized output again used retained delivery.
+These three checks read the completed capture without repeating an SSH
+application or timeout. Job `1a25017d697-e37d-17598` exited zero with empty
+stderr. `ai395-result-capture-v1-report.json` has SHA-256
+`3a39e2dde930ad674fcef7af5771ef00f375d4d99483c8a25005465dea0afd01`;
+the exact requests, result frames and child receipts accompany it.
+
+```sh
+python3.14 authoring/host_processes_linux/qualify_result.py \
+  --runtime . --compiler /path/to/exact-d3e2c901-Hepta \
+  --bootstrap /path/to/pinned-bootstrap \
+  --native-capture /completed/capture-execution --output /new/capture-result
+```
+
 ## Scope remaining
 
 This component's evidence does not qualify the complete public `host_processes`
@@ -219,3 +237,14 @@ the final public JSON response. Production configuration and target-host
 qualification remain separate from the isolated loopback listener. Darwin
 semantics remain outside this Linux owner. These passing component cases do
 not qualify production activation or deletion of the original runtime.
+
+Current Unix `ssh_direct.rs` uses `capture_ssh_owned` with an independently
+owned master and isolated process groups. That path is broader than the
+fixed direct actor tested here. Its endpoint setup permit, private socket
+directory identity, peer-credential and HELLO/ALIVE readiness, exact master
+and slave groups, diagnostics drain, and retained cleanup failures must be
+implemented and qualified before claiming current Unix transport replacement.
+The current Unix outer deadline message also differs from the frozen direct
+actor's reason-703 message. The new result evidence explicitly sets
+`current_unix_master_transport_qualified` to false; a passing direct capture
+must not hide this remaining ownership and error-contract work.
