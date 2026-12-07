@@ -206,8 +206,6 @@ def main():
     mapping["native_implementation_additions"] = sorted(
         name for name in mapping["additions"]
         if name.startswith("native/") and Path(name).suffix not in {".json", ".md", ".txt", ".pseudo"})
-    mapping["explicit_current_compiler_reference"] = COMPILER_PROFILE
-    mapping["independent_ssh_native_owners"] = sorted(COMPONENTS)
     map_raw = encoded(mapping)
     (root / MAP).write_bytes(map_raw)
     helper = retained[HELPER].decode()
@@ -253,6 +251,7 @@ def main():
               "original_production_obligations_unchanged": True,
               "all_prior_prepare_profiles_unchanged": True,
               "whole_prior_helper_inverse_exact": True,
+              "explicit_current_compiler_reference": COMPILER_PROFILE,
               "independent_ssh_native_owners": COMPONENTS,
               "ci_control_entrypoints": commands, "ci_lanes": 2,
               "whole_runtime_replaced": False, "current_product_qualified": False,
