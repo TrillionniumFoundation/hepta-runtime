@@ -19,6 +19,9 @@ import sys
 
 HEPTA_COMMIT = "d3e2c90173cf733e42b299d0c4274df4b593a12f"
 HEPTA_TREE = "8d8b0fb8d015fb7edab302498bb9ed4c74ab6f49"
+# This fixed compiler commit has one admitted B1/B2/B3 image. Equality between
+# cached generations and a rewritable receipt is not an independent identity.
+HEPTA_GENERATION_SHA256 = "bfd603dd2b40974d2083b567b4295fb3975938da8435dd636514fc197c485de0"
 ABI = "hepta.runtime.borrowed-bytes.linux-x86_64.v1"
 MAX_IMAGE = 1 << 20
 INPUT_BYTES = 8 << 20
@@ -147,6 +150,8 @@ class NativeBuild:
             expected = data.get("generation_sha256")
             if not isinstance(expected, str) or not re.fullmatch("[0-9a-f]{64}", expected):
                 raise ValueError("cached bootstrap has no exact generation identity")
+            if expected != HEPTA_GENERATION_SHA256:
+                raise ValueError("cached bootstrap differs from the pinned compiler generation")
             for label in ("B1", "B2", "B3"):
                 if digest((folder / (label + ".image.bin")).read_bytes()) != expected:
                     raise ValueError("cached compiler generation changed")
@@ -169,6 +174,8 @@ class NativeBuild:
             records.append(row)
         if not generations[0] == generations[1] == generations[2]:
             raise ValueError("native HIA compiler fixed point differs")
+        if digest(generations[2]) != HEPTA_GENERATION_SHA256:
+            raise ValueError("native fixed point differs from the pinned compiler generation")
         self._recheck()
         write_new(receipt, json_bytes({"schema": "hepta.runtime.native-bootstrap.v1",
             "dependency": self.identity, "compiler_source_sha256": digest(source),
