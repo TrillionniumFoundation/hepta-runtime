@@ -21,7 +21,7 @@ HELPER = 'scripts/hia_native_public_source.py'
 BUILDER = 'scripts/public_nine_build.py'
 BINDING = 'native/runtime_mcp_sources.json'
 REPLACEMENTS = ('scripts/hia_native_runtime_mcp_build.py', 'src/mcp/hia_tool_catalog.json')
-CATALOG_PRIOR = 'authoring/public_hia_service_upstream/docs/HIA_AGENT_NATIVE_TOOL_CATALOG.json'
+CATALOG_PRIOR = 'authoring/public_hia_worker_v1/public_base/src/mcp/hia_tool_catalog.json'
 CURRENT_SERVICE_COMPILER = ('native/public_hia_service_compiler.json',
                             'scripts/public_hia_service_compiler.py')
 PRIOR_ROOT = 'authoring/public_hia_worker_v1/public_base/'

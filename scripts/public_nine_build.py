@@ -14,6 +14,7 @@ import stat
 import subprocess
 import sys
 import time
+import types
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'scripts'))
@@ -226,7 +227,7 @@ MEMBERS = [
     ('read_wire', 'public_inode_wire', 'history.v1'),
     ('read_bootstrap', 'public_read_bootstrap', 'history.v1'),
     ('read_serde_error', 'serde_error', 'history.v1'),
-    ('jobs_audit', 'jobs_audit_inode_append', 'history.v1'),
+    ('jobs_audit', 'jobs_audit_inode_append_intent', 'history.v1'),
     ('jobs_audit_namespace', 'jobs_audit_namespace', 'history.v1'),
     ('jobs_audit_canonical', 'local_canonical', 'history.v1'),
     ('health_gateway', 'public_health_gateway', 'history.v1'),
@@ -366,6 +367,28 @@ if len(EXTRA) != 135 or EXTRA[128:135] != ['process_list_gateway', 'process_list
 PORT_PACKAGE_SHA256 = '2563acb466285cc6d9fbf3f91508b1ea0785904230263bcdea5866c30f801bb1'
 
 
+def audit_intent_module(root, binding=None):
+    """Load the mechanically composed owner from the admitted source bytes."""
+    if binding is None:
+        verify_public_source(root)
+        binding = json.loads((root / 'native/runtime_mcp_sources.json').read_bytes())
+    name = 'scripts/hia_native_audit_intent.py'
+    path = root / name
+    raw = path.read_bytes()
+    if binding['sources'].get(name) != {'bytes': len(raw), 'sha256': sha(raw)}:
+        raise ValueError('paired audit helper differs from its source binding')
+    module = types.ModuleType('current_paired_audit_builder')
+    module.__file__ = str(path)
+    exec(compile(raw, str(path), 'exec', dont_inherit=True), module.__dict__)
+    if path.read_bytes() != raw:
+        raise ValueError('paired audit helper changed during source execution')
+    return module
+
+
+def extend_audit_intent(root, previous):
+    return audit_intent_module(root).extend_adapter(root, previous)
+
+
 def source_check(root: Path) -> dict:
     public_source = verify_public_source(root)
     current_catalog, _ = verify_prior_public_source(root, lambda old: (
@@ -378,6 +401,7 @@ def source_check(root: Path) -> dict:
     if type(binding.get('sources')) is not dict:
         raise ValueError('public source list must be an object')
     required = {BASE, TRANSPORT, *BOUNDARIES, *FIXTURE_BOUNDARIES, *HELPERS, *read_source_paths(root), *catalog_source_paths(root), *current_catalog_source_paths(), *public_source_paths(root),
+                *audit_intent_module(root, binding).source_paths(),
                 'native/runtime_mcp_image_packer.hepta',
                 *('native/' + source + '.hepta' for _, source, _ in MEMBERS)}
     if not required <= binding['sources'].keys():
@@ -446,7 +470,7 @@ def adapter_source(root: Path, images=None, *, private_fixture=False,
         private_pump_trace=private_pump_trace, private_publication_trace=private_publication_trace))
     if private_fixture or private_pump_fixture or private_pump_trace or private_publication_trace:
         return previous
-    return extend_process_list_adapter(root, extend_adapter(root, previous))
+    return extend_audit_intent(root, extend_process_list_adapter(root, extend_adapter(root, previous)))
 
 
 def checked_member(build, root, name, source, profile, manifest):
@@ -467,6 +491,147 @@ def checked_member(build, root, name, source, profile, manifest):
             'source_sha256': sha(source_raw), 'manifest': str(manifest),
             'manifest_sha256': sha(raw), 'image_sha256': data['image_sha256'],
             'image_bytes': image.stat().st_size, 'buffer_profile': profile}, image
+
+
+def verify_paired_native_build(root, build, images, members, public_build):
+    """Bind both freshly compiled inner roles to the selected outer image."""
+    helper = audit_intent_module(root)
+    require = helper.require
+    identity = helper.identity
+    read = helper.read_regular
+    service = public_build['embedded_hia_service']
+    pair = service.get('paired_audit_intent', {})
+    require(pair.get('schema') == 'hepta.runtime.current-paired-audit-inner-build.v1'
+            and pair.get('fresh_compile_count') == 2
+            and set(pair.get('roles', {})) == {'audit', 'registry'}
+            and pair.get('outer_pair_required') is True
+            and pair.get('paired_native_execution_qualified') is False,
+            'both freshly compiled paired inner roles are required before pack')
+    require(service['fresh_compile_count'] == 64 and service['reused_native_images'] == 0,
+            'complete service must be freshly constructed before paired pack')
+    profile_path = root / 'native/public_hia_service_compiler.json'
+    profile_raw = read(profile_path)
+    profile = json.loads(profile_raw, object_pairs_hook=helper.unique)
+    current = service['compiler_dependency']
+    require(current['commit'] == profile['source_commit']
+            and current['tree'] == profile['source_tree']
+            and service['compiler'] == profile['compiler']
+            and pair['hepta_source'] == {key: current[key] for key in ('commit', 'tree')}
+            and service['source_compiler_relation']['source_identity'] == pair['hepta_source']
+            and service['source_compiler_relation']['all_original_sources_from_compiler_commit'] is True,
+            'paired inner compiler or complete service source identity differs')
+    executable = Path(images['hia_service_image'])
+    executable_raw = read(executable)
+    require(identity(executable_raw) == service['executable'],
+            'actual embedded current service image differs before paired pack')
+    construction = executable.parent.parent
+    admission_raw = read(construction / 'COMPILER_ADMISSION.json')
+    admission = json.loads(admission_raw, object_pairs_hook=helper.unique)
+    require(identity(admission_raw) == current['admission']
+            and admission['schema'] == 'hepta.runtime.current-service-compiler-admission.v1'
+            and admission['original_complete_admission_executed'] is True
+            and admission['source_bytes_executed_directly'] is True
+            and admission['profile'] == identity(profile_raw)
+            and admission['compiler'] == profile['compiler']
+            and admission['source_identity'] ==
+                {'commit': current['commit'], 'tree': current['tree'], 'tracked_status': ''}
+            and admission['cold_receipt'] == identity(read(Path(public_build['service_cold_receipt']))),
+            'paired current compiler admission changed before pack')
+    author_ref = pair['author_receipt']
+    author_raw = read(Path(author_ref['path']))
+    require(identity(author_raw) == {key: author_ref[key] for key in ('bytes', 'sha256')},
+            'paired current inner author receipt changed')
+    author = json.loads(author_raw, object_pairs_hook=helper.unique)
+    require(author['runtime_source'] == pair['runtime_source']
+            and author['hepta_source'] == pair['hepta_source']
+            and author['role_count'] == 2
+            and author['complete_original_author_inverse_exact'] is True
+            and author['all_original_native_role_outputs_byte_exact'] is True,
+            'paired original inner source relation differs before pack')
+    git = ['/usr/bin/git', '--no-replace-objects', '-C', str(root)]
+    runtime_source = {
+        'commit': subprocess.check_output(git + ['rev-parse', 'HEAD'], timeout=30).decode().strip(),
+        'tree': subprocess.check_output(git + ['rev-parse', 'HEAD^{tree}'], timeout=30).decode().strip()}
+    require(runtime_source == pair['runtime_source'], 'paired runtime commit/tree differs before pack')
+    source_paths = {role: Path(row['source_path']) for role, row in pair['roles'].items()}
+    source_pins = helper.verify_paired_sources(root, source_paths)
+    require(source_pins == pair['source_pins'], 'paired physical source tuple changed')
+    inner = {}
+    for role, row in pair['roles'].items():
+        require(row == {**service['images']['bridge-' + role], 'source_path': str(source_paths[role])},
+                'paired role is not the actual compiled bridge member: ' + role)
+        source_raw = read(source_paths[role])
+        manifest_path = Path(row['manifest'])
+        manifest_raw = read(manifest_path)
+        require(identity(manifest_raw) == row['manifest_pin'],
+                'paired actual native manifest changed: ' + role)
+        manifest = json.loads(manifest_raw, object_pairs_hook=helper.unique)
+        for key in ('source', 'image'):
+            name = Path(manifest[key])
+            require(not name.is_absolute() and name.name == str(name) and name.name not in ('.', '..'),
+                    'paired native member escaped its compile directory')
+        compiled_source = read(manifest_path.parent / manifest['source'])
+        image_raw = read(manifest_path.parent / manifest['image'])
+        require(manifest['schema'] == 'hepta.runtime.native-module.v1'
+                and manifest['abi'] == 'hepta.runtime.borrowed-bytes.linux-x86_64.v1'
+                and manifest['target'] == 'linux-x86_64'
+                and manifest['standalone'] is None and manifest['buffer_profile'] == 'history.v1'
+                and compiled_source == source_raw
+                and identity(source_raw) == helper.INNER_PINS[role] == row['source_pin']
+                and manifest['source_sha256'] == sha(source_raw)
+                and manifest['image_sha256'] == sha(image_raw)
+                and identity(image_raw) == row['image']
+                and manifest['compiler_commit'] == current['commit']
+                and manifest['compiler_sha256'] == profile['compiler']['sha256'],
+                'paired actual source/image/compiler binding differs: ' + role)
+        inner[role] = {'source': row['source_pin'], 'image': row['image'],
+                       'manifest': row['manifest_pin']}
+    bridge = service['composites']['bridge']
+    bridge_raw = read(executable.parent / 'hia-mcp-job-bridge')
+    require(identity(bridge_raw) == bridge['executable'],
+            'actual composed inner bridge changed before pack')
+    cursor = bridge['template']['bytes']
+    for role in bridge['roles']:
+        row = service['images']['bridge-' + role]
+        piece = bridge_raw[cursor:cursor + row['image']['bytes']]
+        require(identity(piece) == row['image'], 'actual bridge role extent differs: ' + role)
+        cursor += len(piece)
+    require(cursor == len(bridge_raw), 'actual complete bridge extent differs')
+    composite = service['composites']['service']
+    cursor = composite['template']['bytes']
+    embedded_bridge = False
+    for role in composite['roles']:
+        expected = (service['composites'][role]['executable'] if role in ('bridge', 'audit')
+                    else service['images']['service-' + role]['image'])
+        piece = executable_raw[cursor:cursor + expected['bytes']]
+        require(identity(piece) == expected, 'actual service role extent differs: ' + role)
+        if role == 'bridge':
+            require(piece == bridge_raw, 'paired bridge is not the embedded service bridge')
+            embedded_bridge = True
+        cursor += len(piece)
+    require(embedded_bridge and cursor == len(executable_raw),
+            'complete service embedding differs before paired pack')
+    outer_rows = [row for row in members if row['name'] == 'jobs_audit']
+    require(len(outer_rows) == 1 and outer_rows[0]['source'] == helper.OUTER_SOURCE,
+            'selected public outer audit owner differs')
+    outer_row, outer_image = checked_member(build, root, 'jobs_audit',
+        'jobs_audit_inode_append_intent', 'history.v1', Path(outer_rows[0]['manifest']))
+    require(outer_image == images['jobs_audit']
+            and all(outer_rows[0][key] == value for key, value in outer_row.items())
+            and outer_row['source_sha256'] == helper.OUTER_PIN['sha256'],
+            'actual public outer audit image changed before pack')
+    return {'schema': 'hepta.runtime.paired-audit-before-pack.v1',
+        'runtime_source': runtime_source, 'source_pins': source_pins,
+        'inner_compiler_dependency': current, 'outer_compiler_dependency': build.identity,
+        'all_three_use_current_compiler': (build.identity['commit'] == current['commit']
+            and build.compiler_sha256 == profile['compiler']['sha256']),
+        'inner_roles': inner, 'outer_manifest': outer_row['manifest_sha256'],
+        'outer_image': {'bytes': outer_row['image_bytes'], 'sha256': outer_row['image_sha256']},
+        'inner_author_receipt': identity(author_raw), 'current_compiler_admission': identity(admission_raw),
+        'bridge_image': identity(bridge_raw), 'service_image': identity(executable_raw),
+        'physical_sources_manifests_and_images_rechecked': True,
+        'actual_bridge_roles_verified_inside_service': True,
+        'paired_native_execution_qualified': False, 'production_activated': False}
 
 
 def build_runtime_mcp(hepta: Path, output: Path, *, name='runtime-mcp',
@@ -584,6 +749,7 @@ def build_runtime_mcp(hepta: Path, output: Path, *, name='runtime-mcp',
     if (len(physical) != len(MEMBERS) + 6 or len(MEMBERS) != 158
         or list(physical)[-5:] != [images[name] for name in FENCE]):
         raise ValueError('fixed public graph physical images or fence signal range differ')
+    paired_audit = verify_paired_native_build(root, build, images, members, public_build)
     elf, link, packed, steps = pack(folder, build, physical, configuration, extra,
                                     view_images, VIEW, execute, root,
                                     create_images=[images[n] for n in ('lc_spec','lc_read','lc_path','lc_mkdir','lc_write','key','cache')],
@@ -592,6 +758,8 @@ def build_runtime_mcp(hepta: Path, output: Path, *, name='runtime-mcp',
                                     batch_images=[images[n] for n in ('batch_body','batch_lock','key','tb_history','tb_atomic','cache','lc_read','tb_lock','tb_edit','batch_plan','endpoint','batch_verify','batch_apply','batch_render')],
                                     extract_images=[images[n] for n in ('extract_body','lc_read','key','tb_lock','tb_edit','extract_data','tb_history','tb_atomic','cache','lc_path','lc_mkdir','view_error','endpoint','extract_line_verify')])
     processes.extend(steps)
+    if verify_paired_native_build(root, build, images, members, public_build) != paired_audit:
+        raise ValueError('paired physical native construction changed during public packing')
     binary = folder / ('filesystem-fixture.elf' if private_fixture else 'task-pump-fixture.elf' if private_pump_fixture else 'runtime-mcp.elf')
     write_new(binary, elf, 0o500)
     processes.append(execute(folder, 'readelf', ['readelf', '-lW', str(binary)], 30))
@@ -612,6 +780,8 @@ def build_runtime_mcp(hepta: Path, output: Path, *, name='runtime-mcp',
               'runtime_hia_images': (len(MEMBERS) + 8 + read_build['runtime_hia_image_instances']
                   + catalog_build['additional_runtime_hia_images'] + public_build['runtime_hia_image_instances']),
               'public_hia_service_dependencies': public_build,
+              'paired_audit_construction': paired_audit,
+              'paired_audit_native_execution_qualified': False,
               'hia_worker_public_selectors': list(range(23,34)), 'hia_worker_globals': [98,99,100],
               'service_status_public_selector': 40, 'service_status_globals': list(range(120,126)),
               'process_list_public_selector': 41, 'process_list_globals': list(range(128,135)),

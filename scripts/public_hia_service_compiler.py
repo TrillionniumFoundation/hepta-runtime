@@ -71,6 +71,58 @@ def load_module(name, path):
     return module
 
 
+class SourceBoundCompilerModules:
+    """Execute admitted compiler modules directly from their bound source bytes."""
+
+    def __init__(self, root, sources):
+        self.root, self.sources = root, sources
+        self.module_paths, self.executed = {}, {}
+
+    @staticmethod
+    def owns(name):
+        return name in ('hepta', 'tools') or name.startswith(('hepta.', 'tools.'))
+
+    def find_spec(self, fullname, path=None, target=None):
+        if not self.owns(fullname):
+            return None
+        from importlib.util import spec_from_loader
+        relative = fullname.replace('.', '/')
+        package = relative + '/__init__.py'
+        if package in self.sources:
+            relative, is_package = package, True
+        elif relative + '.py' in self.sources:
+            relative, is_package = relative + '.py', False
+        elif fullname == 'tools':
+            spec = spec_from_loader(fullname, loader=None, is_package=True)
+            spec.submodule_search_locations = [str(self.root / 'tools')]
+            return spec
+        else:
+            raise ModuleNotFoundError('unbound current compiler import: ' + fullname)
+        require(target is None, 'current compiler module reload is not admitted')
+        self.module_paths[fullname] = relative
+        return spec_from_loader(fullname, self, origin=str(self.root / relative),
+                                is_package=is_package)
+
+    def create_module(self, spec):
+        return None
+
+    def exec_module(self, module):
+        relative = self.module_paths[module.__name__]
+        path = self.root / relative
+        raw = read_regular(path)
+        require(identity(raw) == {key: self.sources[relative][key]
+                                  for key in ('bytes', 'sha256')},
+                'compiler module changed before source execution: ' + relative)
+        module.__file__ = str(path)
+        self.executed[module.__name__] = (relative, module)
+        exec(compile(raw, str(path), 'exec', dont_inherit=True), module.__dict__)
+
+    def install(self):
+        require(not any(self.owns(name) for name in sys.modules),
+                'current compiler package was loaded before source admission')
+        sys.meta_path.insert(0, self)
+
+
 class CurrentServiceCompiler:
     """A source-bound cold compiler adapter, separate from legacy NativeBuild."""
 
@@ -92,13 +144,9 @@ class CurrentServiceCompiler:
                 'current compiler source or original capacity profile differs')
         self.source_identity = self.git_identity()
         self.sources = self.read_source_tree()
-        for name, module in tuple(sys.modules.items()):
-            if name == 'hepta' or name.startswith('hepta.') or name == 'tools' or name.startswith('tools.'):
-                location = getattr(module, '__file__', None)
-                require(not location or Path(location).resolve().is_relative_to(self.hepta),
-                        'another compiler package was already loaded')
+        self.source_loader = SourceBoundCompilerModules(self.hepta, self.sources)
+        self.source_loader.install()
         sys.dont_write_bytecode = True
-        sys.path.insert(0, str(self.hepta))
         from tools.hia_cold_compiler import read_cold_build_inputs
         from tools.hia_native_cold_chain import retained_evidence_pin
         from tools.qualify_hia_selfhost import compile_stage
@@ -152,6 +200,7 @@ class CurrentServiceCompiler:
             'compiler': self.profile['compiler'], 'original_complete_admission_executed': True,
             'original_physical_phase_readback': phases, 'cold_limits': limits,
             'loaded_compiler_sources': self.loaded_sources(),
+            'source_bytes_executed_directly': True,
             'legacy_runtime_compiler_changed': False, 'whole_public_runtime_qualified': False}
         write_json(self.area / 'COMPILER_ADMISSION.json', self.authority)
         self.identity = {'commit': self.profile['source_commit'], 'tree': self.profile['source_tree'],
@@ -179,7 +228,8 @@ class CurrentServiceCompiler:
                 and not Path(name).is_absolute() and '..' not in Path(name).parts for name in closure),
                 'invalid complete compiler source closure')
         tree = self.git('ls-tree', '-rz', 'HEAD', '--', 'hepta', 'tools', 'examples/hia_bootstrap',
-                        contract_path, *(':(literal)' + name for name in closure))
+                        contract_path, 'docs/HIA_AGENT_NATIVE_TOOL_CATALOG.json',
+                        *(':(literal)' + name for name in closure))
         result = {}
         for row in tree.split(b'\0'):
             if not row:
@@ -208,6 +258,8 @@ class CurrentServiceCompiler:
                 path = Path(filename).resolve(strict=True)
                 require(path.is_relative_to(self.hepta), 'loaded compiler module escaped its source root')
                 relative = str(path.relative_to(self.hepta))
+                require(self.source_loader.executed.get(name) == (relative, module),
+                        'compiler package did not execute its admitted source bytes')
                 raw = read_regular(path)
                 require(relative in self.sources and identity(raw) ==
                         {key: self.sources[relative][key] for key in ('bytes', 'sha256')},
@@ -261,6 +313,87 @@ class CurrentServiceCompiler:
                    'compiler_dependency': self.identity, 'whole_runtime_replaced': False})
         write_json(folder / 'manifest.json', manifest)
         return folder / 'manifest.json'
+
+
+def author_profile(runtime, source, cold, output, *, expected_commit, expected_tree):
+    """Derive the service profile only after the complete original cold gate."""
+    runtime, source, cold, output = (Path(value).absolute()
+                                    for value in (runtime, source, cold, output))
+    require(source.resolve(strict=True) == source
+            and runtime.resolve(strict=True) == runtime
+            and output.parent.resolve(strict=True) == output.parent
+            and not output.exists(), 'fresh canonical profile authoring inputs required')
+    require(not output.is_relative_to(runtime) and not output.is_relative_to(source),
+            'profile authoring output must be outside both source trees')
+    require(re.fullmatch(r'[0-9a-f]{40}', expected_commit) is not None
+            and re.fullmatch(r'[0-9a-f]{40}', expected_tree) is not None,
+            'profile author requires an explicitly locked source commit/tree')
+    output.mkdir(mode=0o700)
+    author_path = runtime / SELF
+    author_raw = read_regular(author_path)
+    cold_raw = read_regular(cold)
+    index_path = cold.with_suffix('.generations.json')
+    index_raw = read_regular(index_path)
+    contract_path = source / 'docs/HIA_SELFHOST_CORE_SUPPORT.json'
+    contract_raw = read_regular(contract_path)
+    contract = json.loads(contract_raw, object_pairs_hook=unique)
+    index = json.loads(index_raw, object_pairs_hook=unique)
+    outcome = {'schema': 'hepta.runtime.current-service-compiler-profile-author.v1',
+        'status': 'INCOMPLETE', 'profile_author': identity(author_raw),
+        'cold_receipt': identity(cold_raw), 'generation_index': identity(index_raw),
+        'source_contract': identity(contract_raw),
+        'whole_public_runtime_qualified': False, 'production_activated': False}
+    try:
+        require(index.get('schema') == 'hepta.hia.native-cold-generation-index.v1'
+                and index.get('source_head') == expected_commit
+                and len(index.get('generations', [])) == 3,
+                'original native generation location index required for profile authoring')
+        # This candidate grants no admission. The original reader below must
+        # validate all generations, all sources, every phase and both journals.
+        image = Path(index['generations'][-1]['produced_image'])
+        require(image.is_absolute(), 'original cold compiler path must be absolute')
+        native = contract['native_cold_qualification']
+        catalog = native['phase_plan_catalog']
+        require(type(catalog) is list and catalog, 'complete original cold phase catalog required')
+        profile = {'schema': 'hepta.runtime.public-hia-service-compiler.v1',
+            'source_commit': expected_commit, 'source_tree': expected_tree,
+            'compiler': identity(read_regular(image)),
+            'native_cold': {
+                'source_count': len(contract['source_identity']['files']),
+                'phase_count': len(catalog),
+                'node_count': sum(row['node_count'] for row in catalog),
+                'qualification_wall_limit_seconds': native['qualification_wall_limit_seconds'],
+                'cleanup_wall_limit_seconds': native['cleanup_wall_limit_seconds']},
+            'compile_entry': 'tools.qualify_hia_selfhost.compile_stage',
+            'source_capacity': 1 << 20, 'output_capacity': 1 << 20,
+            'workspace_capacity': 1 << 20, 'legacy_runtime_compiler_changed': False,
+            'service_runtime_python_required': False}
+        private = output / 'candidate-runtime'
+        (private / 'native').mkdir(mode=0o700, parents=True)
+        write_json(private / PROFILE, profile)
+        area = output / 'complete-cold-admission'
+        area.mkdir(mode=0o700)
+        admitted = CurrentServiceCompiler(private, source, cold, area)
+        admitted._recheck()
+        require(read_regular(author_path) == author_raw and read_regular(cold) == cold_raw
+                and read_regular(index_path) == index_raw and read_regular(contract_path) == contract_raw,
+                'profile authoring inputs changed during complete cold admission')
+        target = output / 'public_hia_service_compiler.json'
+        write_json(target, profile)
+        outcome.update(status='COMPLETE_ORIGINAL_COLD_PROFILE_ADMITTED',
+            source_identity=admitted.source_identity, profile=identity(read_regular(target)),
+            profile_path=str(target), compiler=profile['compiler'],
+            native_cold=profile['native_cold'],
+            complete_original_cold_admission_executed=True,
+            complete_physical_phase_readback=admitted.authority['original_physical_phase_readback'],
+            admission=identity(read_regular(area / 'COMPILER_ADMISSION.json')),
+            source_bytes_executed_directly=True)
+        return outcome
+    except BaseException:
+        outcome['error'] = traceback.format_exc()
+        raise
+    finally:
+        write_json(output / 'PROFILE_AUTHOR.json', outcome)
 
 
 def construct(runtime, source, cold, output):
@@ -346,5 +479,15 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     for name in ('runtime', 'hepta', 'cold', 'output'):
         parser.add_argument('--' + name, type=Path, required=True)
+    parser.add_argument('--author-profile', action='store_true')
+    parser.add_argument('--expected-hepta-commit')
+    parser.add_argument('--expected-hepta-tree')
     args = parser.parse_args()
-    print(json.dumps(construct(args.runtime, args.hepta, args.cold, args.output), sort_keys=True), flush=True)
+    if args.author_profile:
+        if args.expected_hepta_commit is None or args.expected_hepta_tree is None:
+            parser.error('profile authoring requires an explicit current Hepta commit and tree')
+        result = author_profile(args.runtime, args.hepta, args.cold, args.output,
+            expected_commit=args.expected_hepta_commit, expected_tree=args.expected_hepta_tree)
+    else:
+        result = construct(args.runtime, args.hepta, args.cold, args.output)
+    print(json.dumps(result, sort_keys=True), flush=True)

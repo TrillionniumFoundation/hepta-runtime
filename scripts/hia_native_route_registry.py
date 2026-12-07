@@ -32,7 +32,7 @@ INTEGRATIONS = (
     "authoring/public_process_v1/author_integration.py",
 )
 CURRENT_CATALOG = "src/mcp/hia_tool_catalog.json"
-PRIOR_CATALOG = "authoring/public_hia_service_upstream/docs/HIA_AGENT_NATIVE_TOOL_CATALOG.json"
+PRIOR_CATALOG = "authoring/public_hia_worker_v1/public_base/src/mcp/hia_tool_catalog.json"
 PRIOR_VALIDATOR = "native/config_validation_span_native_jobs_current_catalog.hepta"
 PRIOR_COMPOSITION = "native/config_validation_span_native_jobs_current_catalog_composition.json"
 CURRENT_VALIDATOR = "native/config_validation_span_native_jobs_current_catalog_v2.hepta"

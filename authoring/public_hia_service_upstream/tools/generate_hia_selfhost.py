@@ -2276,6 +2276,65 @@ def fold_authoring_literals(nodes):
     Fold().visit(ast.Module(body=nodes, type_ignores=[]))
 
 
+def fold_single_use_authoring_casts(document):
+    """Replace adjacent literal/wrapping-cast pairs in this compiler's source.
+
+    The full authoring Core is checked before and after this transformation.
+    Only a u64 constant with one use in its own block is consumed, and its
+    immediately following total wrapping cast becomes a target-typed literal.
+    Every other operation, control edge and evaluation order is retained.
+    This function is not used to compile programs supplied by HIA callers.
+    """
+    from collections import Counter
+    from copy import deepcopy
+    from hepta.hia_program import verify_program
+
+    verify_program(document)
+    result = deepcopy(document)
+    widths = {'u8': 8, 'u16': 16, 'u32': 32, 'u64': 64, 'usize': 64,
+              'i8': 8, 'i16': 16, 'i32': 32, 'i64': 64, 'isize': 64}
+    for function in result['functions']:
+        for block in function['blocks']:
+            uses = Counter(arg for op in block['ops'] for arg in op['args'])
+            term = block['term']
+            if term['op'] == 'ret':
+                uses.update(term['values'])
+            elif term['op'] == 'jump':
+                uses.update(term['args'])
+            elif term['op'] == 'branch':
+                uses.update([term['cond'], *term['then']['args'], *term['else']['args']])
+            operations = []
+            index = 0
+            while index < len(block['ops']):
+                constant = block['ops'][index]
+                cast = block['ops'][index + 1] if index + 1 < len(block['ops']) else None
+                if (constant['op'] == 'const' and not constant['args']
+                        and len(constant['out']) == 1
+                        and constant['out'][0]['type'] == 'u64'
+                        and set(constant['attrs']) == {'value'}
+                        and type(constant['attrs']['value']) is int
+                        and uses[constant['out'][0]['name']] == 1
+                        and cast is not None and cast['op'] == 'int.cast'
+                        and cast['attrs'] == {'mode': 'wrap'}
+                        and cast['args'] == [constant['out'][0]['name']]
+                        and len(cast['out']) == 1
+                        and cast['out'][0]['type'] in widths):
+                    target = cast['out'][0]['type']
+                    width = widths[target]
+                    value = constant['attrs']['value'] & ((1 << width) - 1)
+                    if target.startswith('i') and value >= 1 << (width - 1):
+                        value -= 1 << width
+                    operations.append({'op': 'const', 'args': [], 'out': cast['out'],
+                                       'attrs': {'value': value}})
+                    index += 2
+                else:
+                    operations.append(constant)
+                    index += 1
+            block['ops'] = operations
+    verify_program(result)
+    return result
+
+
 def document(*, compact=True):
     nodes=ast.parse(source_program()).body
     strip_redundant_store_masks(nodes)
@@ -2293,6 +2352,7 @@ def document(*, compact=True):
         b.statements(n.body)
         functions.append({'name':names[n.name],'params':[b.param(x) for x in b.params],'returns':[b.returns], 'effects':['read','write','trap'],'entry':'b0','blocks':b.blocks})
     doc = {'schema':'hepta.hia.program.v9','module':'selfhost','functions':functions}
+    doc = fold_single_use_authoring_casts(doc)
     return (compact_authoring_cfg(doc) if compact else doc), names
 
 
