@@ -337,6 +337,10 @@ def author_profile(runtime, source, cold, output, *, expected_commit, expected_t
     contract_path = source / 'docs/HIA_SELFHOST_CORE_SUPPORT.json'
     contract_raw = read_regular(contract_path)
     contract = json.loads(contract_raw, object_pairs_hook=unique)
+    expected_sources = dict(contract['source_identity']['files'])
+    require('docs/HIA_SELFHOST_CORE_SUPPORT.json' not in expected_sources,
+            'the source contract cannot contain its own recursive digest')
+    expected_sources['docs/HIA_SELFHOST_CORE_SUPPORT.json'] = identity(contract_raw)['sha256']
     index = json.loads(index_raw, object_pairs_hook=unique)
     outcome = {'schema': 'hepta.runtime.current-service-compiler-profile-author.v1',
         'status': 'INCOMPLETE', 'profile_author': identity(author_raw),
@@ -359,7 +363,7 @@ def author_profile(runtime, source, cold, output, *, expected_commit, expected_t
             'source_commit': expected_commit, 'source_tree': expected_tree,
             'compiler': identity(read_regular(image)),
             'native_cold': {
-                'source_count': len(contract['source_identity']['files']),
+                'source_count': len(expected_sources),
                 'phase_count': len(catalog),
                 'node_count': sum(row['node_count'] for row in catalog),
                 'qualification_wall_limit_seconds': native['qualification_wall_limit_seconds'],
@@ -375,6 +379,8 @@ def author_profile(runtime, source, cold, output, *, expected_commit, expected_t
         area.mkdir(mode=0o700)
         admitted = CurrentServiceCompiler(private, source, cold, area)
         admitted._recheck()
+        require(admitted.inputs.sources == expected_sources,
+                'complete native exported source map differs from contract plus contract document')
         require(read_regular(author_path) == author_raw and read_regular(cold) == cold_raw
                 and read_regular(index_path) == index_raw and read_regular(contract_path) == contract_raw,
                 'profile authoring inputs changed during complete cold admission')

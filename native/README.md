@@ -90,7 +90,7 @@ continuation target table and direct/packed build members:
 - 35 source-registered routes; 101 unregistered declarations out of 136.
 - 158 direct HIA members, 135 descriptor slots, 8 separately packed HIA members.
 - The entrypoint expects 164 physical images and 332 runtime HIA images.
-- The complete current source binding contains 1960 inputs.
+- The complete current source binding contains 1964 inputs.
 
 | Owner slot | Selected HIA owner | Registered public names |
 |---:|---|---|
@@ -267,3 +267,18 @@ observations, 20,207 typed calls and strict build/evidence controls. Six actual
 original processes freshly build and replay the unchanged selected source with
 Rust 1.95.0. This qualification does not activate the public TextEditor gateway,
 change the older leaf's Tokio provenance, or qualify removal of the old runtime.
+
+## Current compiler source and cold admission
+
+The current service source package is authored from Hepta commit
+f66983d12272b84e296554135e2b40dc64bba64c (tree
+273e7987315e3b3bb4ab949e51de93a4aa4019d0). Its compiler profile is produced
+through the original native cold admission: 1,911 source files, all 60 phases,
+479,890 nodes and the unchanged 180-second qualification plus 3-second cleanup
+bounds. The complete source map includes the source contract document itself;
+the profile author checks every admitted name and digest. B3 is 645,560 bytes
+with SHA-256 0cd520f5960a879313d4f93c760b00db5ca73988d41b30b1cc4ee8c66014dad2.
+
+The current-member bridge retains all seven original capacity profiles and
+source, image, ABI and manifest checks. Full current public graph qualification,
+production activation and removal of the old runtime remain open gates.
