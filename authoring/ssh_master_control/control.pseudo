@@ -1,0 +1,401 @@
+def entry(s:readbuf,o:mutbuf,w:mutbuf) -> u32:
+    if length(o)<256 or length(w)<1024:
+        return SHORT
+    if length(s)<128:
+        return INVALID
+    if read64(s,0)==REQUEST:
+        return initialize(s,o,w)
+    if read64(s,0)!=ACK or get(w,0)!=STATE:
+        return INVALID
+    return resume(s,o,w)
+
+def initialize(s:readbuf,o:mutbuf,w:mutbuf) -> u32:
+    if get(w,0)!=0 or read64(s,8)!=0 or read64(s,120)!=0:
+        return INVALID
+    if read64(s,16)==0 or read64(s,24)==0 or read64(s,32)==0:
+        return INVALID
+    if read64(s,40)==0 or read64(s,40)>2147483647 or read64(s,48)>4294967295:
+        return INVALID
+    if read64(s,64)==0 or read64(s,80)>=1000000000 or read64(s,112)>=1000000000:
+        return INVALID
+    root=read64(s,88)
+    sock=read64(s,96)
+    if root<1 or root>88 or sock!=root+2 or length(s)!=128+root+sock:
+        return INVALID
+    if byte(s,128)!=47 or byte(s,127+root)==47:
+        return INVALID
+    i=0
+    while i<root:
+        if byte(s,128+i)==0 or byte(s,128+i)!=byte(s,128+root+i):
+            return INVALID
+        i=i+1
+    if byte(s,128+root+root)!=47 or byte(s,129+root+root)!=99:
+        return INVALID
+    clear(w,0,1024)
+    put(w,0,STATE)
+    put(w,8,read64(s,16))
+    put(w,40,read64(s,24))
+    put(w,48,read64(s,32))
+    put(w,56,read64(s,40))
+    put(w,64,read64(s,48))
+    put(w,72,read64(s,56))
+    put(w,80,read64(s,64))
+    put(w,104,read64(s,72))
+    put(w,112,read64(s,80))
+    put(w,120,MAXIMUM)
+    put(w,128,root)
+    put(w,136,sock)
+    put(w,192,read64(s,104))
+    put(w,200,read64(s,112))
+    copy_range(w,s,512,128,root)
+    copy_range(w,s,608,128+root,sock)
+    if expired(w):
+        return fail(o,w,11,0)
+    return path_effect(o,w,1,512,root)
+
+def resume(s:readbuf,o:mutbuf,w:mutbuf) -> u32:
+    if get(w,16)==20 or get(w,32)==0 or read64(s,8)!=get(w,8):
+        return INVALID
+    if read64(s,16)!=get(w,24) or read64(s,24)!=get(w,32):
+        return INVALID
+    size=read64(s,40)
+    if size>8192 or length(s)!=128+size or read64(s,56)>=1000000000:
+        return INVALID
+    if read64(s,64)>1 or read64(s,72)>1 or read64(s,80)>1:
+        return INVALID
+    i=88
+    while i<128:
+        if read64(s,i)!=0:
+            return INVALID
+        i=i+8
+    if read64(s,48)<get(w,192):
+        return INVALID
+    if read64(s,48)==get(w,192) and read64(s,56)<get(w,200):
+        return INVALID
+    if valid_receipt(s,w)==0:
+        return INVALID
+    put(w,192,read64(s,48))
+    put(w,200,read64(s,56))
+    state=get(w,16)
+    value=read64(s,32)
+    if state==3 and value<=2147483647:
+        put(w,120,value)
+    if state==15 or state==16:
+        put(w,120,MAXIMUM)
+        if state==16:
+            return finish(o,w,get(w,176),get(w,184))
+    if read64(s,64)==1:
+        return fail(o,w,9,0)
+    if read64(s,72)==1:
+        return fail(o,w,10,0)
+    if read64(s,80)==1:
+        return fail(o,w,12,0)
+    if expired(w):
+        return fail(o,w,11,0)
+    if state==1 or state==14:
+        return root_receipt(s,o,w)
+    if state==2 or state==8:
+        return socket_receipt(s,o,w)
+    if state>=3 and state<=7:
+        return connect_receipt(s,o,w)
+    if state==9 or state==10 or state==12 or state==13:
+        return read_receipt(s,o,w)
+    if state==11:
+        return write_receipt(s,o,w)
+    if state==15:
+        return finish(o,w,0,0)
+    if state==17:
+        if value!=0 and value!=MAXIMUM-3:
+            return fail(o,w,13,0-value)
+        return path_effect(o,w,1,512,get(w,128))
+    if state==18 or state==19:
+        if value>2147483647:
+            if value==MAXIMUM-3:
+                return poll_effect(o,w,state,get(w,208))
+            return fail(o,w,13,0-value)
+        if value==0:
+            return poll_effect(o,w,state,get(w,208))
+        if (read32(s,132)>>16)&32!=0:
+            return fail(o,w,13,9)
+        if state==18:
+            return read_effect(o,w,get(w,208))
+        return write_effect(o,w)
+    return INVALID
+
+def valid_receipt(s:readbuf,w:mutbuf) -> u64:
+    value=read64(s,32)
+    size=read64(s,40)
+    op=get(w,32)
+    if value>2147483647:
+        if value<MAXIMUM-4094 or size!=0:
+            return 0
+        return 1
+    if op==1:
+        return choose(value==0 and size==144,1,0)
+    if op==2:
+        return choose(size==0,1,0)
+    if op==3 or op==8:
+        return choose(value==0 and size==0,1,0)
+    if op==4:
+        return choose(value==0 and size==4,1,0)
+    if op==5:
+        return choose(value==0 and size==12,1,0)
+    if op==6:
+        return choose(value<=get(w,160) and size==value,1,0)
+    if op==7:
+        return choose(value<=24-get(w,168) and size==0,1,0)
+    if op==10:
+        if value>1 or size!=8:
+            return 0
+        if get(w,16)==17:
+            return choose(value==0 and read32(s,128)==4294967295 and read32(s,132)==0,1,0)
+        if read32(s,128)!=get(w,120):
+            return 0
+        wanted=choose(get(w,16)==18,1,4)
+        if read32(s,132)&65535!=wanted:
+            return 0
+        if value==0 and read32(s,132)>>16!=0:
+            return 0
+        if value==1 and read32(s,132)>>16==0:
+            return 0
+        return 1
+    return 0
+
+def root_receipt(s:readbuf,o:mutbuf,w:mutbuf) -> u32:
+    if read64(s,32)!=0:
+        return fail(o,w,13,0-read64(s,32))
+    if (read32(s,152)&61440)!=16384 or (read32(s,152)&511)!=448:
+        return fail(o,w,1,0)
+    if read32(s,156)!=get(w,64) or read64(s,128)!=get(w,72) or read64(s,136)!=get(w,80):
+        return fail(o,w,1,0)
+    if get(w,16)==14:
+        return effect(o,w,15,8,get(w,120),0,0)
+    return path_effect(o,w,2,608,get(w,136))
+
+def socket_receipt(s:readbuf,o:mutbuf,w:mutbuf) -> u32:
+    value=read64(s,32)
+    state=get(w,16)
+    if value!=0:
+        if state==2 and value==MAXIMUM-1:
+            return poll_effect(o,w,17,0)
+        return fail(o,w,13,0-value)
+    if state==8:
+        if read64(s,128)!=get(w,88) or read64(s,136)!=get(w,96):
+            return fail(o,w,5,0)
+        put(w,152,0)
+        return read_effect(o,w,9)
+    if (read32(s,152)&61440)!=49152 or read32(s,156)!=get(w,64):
+        return fail(o,w,2,0)
+    if read64(s,144)==2:
+        return poll_effect(o,w,17,0)
+    if read64(s,144)!=1:
+        return fail(o,w,3,0)
+    put(w,88,read64(s,128))
+    put(w,96,read64(s,136))
+    return effect(o,w,3,2,1,526337,0)
+
+def connect_receipt(s:readbuf,o:mutbuf,w:mutbuf) -> u32:
+    state=get(w,16)
+    value=read64(s,32)
+    if state==3:
+        if value>2147483647:
+            return fail(o,w,13,0-value)
+        return path_effect(o,w,4,608,get(w,136))
+    if state==4:
+        if value==0:
+            return effect(o,w,7,5,get(w,120),1,17)
+        if value==MAXIMUM-114 or value==MAXIMUM-3:
+            return poll_effect(o,w,5,0)
+        return fail(o,w,13,0-value)
+    if state==5:
+        if value==MAXIMUM-3 or value==0:
+            return poll_effect(o,w,5,0)
+        if value>2147483647:
+            return fail(o,w,13,0-value)
+        return effect(o,w,6,4,get(w,120),1,4)
+    if value!=0:
+        return fail(o,w,13,0-value)
+    if state==6:
+        if read32(s,128)!=0:
+            return fail(o,w,13,read32(s,128))
+        return effect(o,w,7,5,get(w,120),1,17)
+    if read32(s,128)!=get(w,56) or read32(s,132)!=get(w,64):
+        return fail(o,w,4,0)
+    return path_effect(o,w,8,608,get(w,136))
+
+def read_receipt(s:readbuf,o:mutbuf,w:mutbuf) -> u32:
+    value=read64(s,32)
+    state=get(w,16)
+    if value>2147483647:
+        if value==MAXIMUM-3:
+            return read_effect(o,w,state)
+        if value==MAXIMUM-10:
+            return poll_effect(o,w,18,state)
+        return fail(o,w,13,0-value)
+    if value==0:
+        return fail(o,w,14,0)
+    consumed=get(w,152)
+    if state==9 or state==12:
+        copy_range(w,s,256+consumed,128,value)
+        consumed=consumed+value
+        put(w,152,consumed)
+        if consumed<4:
+            return read_effect(o,w,state)
+        size=big32(w,256)
+        if size<4 or size>65536:
+            return fail(o,w,6,0)
+        put(w,144,size)
+        put(w,152,0)
+        clear(w,272,16)
+        return read_effect(o,w,state+1)
+    i=0
+    while i<value and consumed+i<12:
+        store(w,272+consumed+i,byte(s,128+i))
+        i=i+1
+    consumed=consumed+value
+    put(w,152,consumed)
+    if consumed<get(w,144):
+        return read_effect(o,w,state)
+    if state==10:
+        if consumed<8 or big32(w,272)!=1 or big32(w,276)!=4:
+            return fail(o,w,7,0)
+        put(w,168,0)
+        return write_effect(o,w)
+    if consumed!=12 or big32(w,272)!=2147483653 or big32(w,276)!=1 or big32(w,280)!=get(w,56):
+        return fail(o,w,8,0)
+    return path_effect(o,w,14,512,get(w,128))
+
+def write_receipt(s:readbuf,o:mutbuf,w:mutbuf) -> u32:
+    value=read64(s,32)
+    if value>2147483647:
+        if value==MAXIMUM-3:
+            return write_effect(o,w)
+        if value==MAXIMUM-10:
+            return poll_effect(o,w,19,11)
+        return fail(o,w,13,0-value)
+    if value==0:
+        return fail(o,w,15,0)
+    put(w,168,get(w,168)+value)
+    if get(w,168)<24:
+        return write_effect(o,w)
+    put(w,152,0)
+    return read_effect(o,w,12)
+
+def read_effect(o:mutbuf,w:mutbuf,state:u64) -> u32:
+    size=4
+    if state==10 or state==13:
+        size=get(w,144)
+    size=size-get(w,152)
+    if size>8192:
+        size=8192
+    put(w,160,size)
+    return effect(o,w,state,6,get(w,120),size,0)
+
+def write_effect(o:mutbuf,w:mutbuf) -> u32:
+    put_big32(w,320,8)
+    put_big32(w,324,1)
+    put_big32(w,328,4)
+    put_big32(w,332,8)
+    put_big32(w,336,268435460)
+    put_big32(w,340,1)
+    count=24-get(w,168)
+    code=effect(o,w,11,7,get(w,120),count,0)
+    if code!=WAIT:
+        return code
+    put(o,40,count)
+    copy_range(o,w,64,320+get(w,168),count)
+    return code
+
+def poll_effect(o:mutbuf,w:mutbuf,state:u64,resume_state:u64) -> u32:
+    put(w,208,resume_state)
+    if state==17:
+        return effect(o,w,state,10,MAXIMUM,0,10)
+    return effect(o,w,state,10,get(w,120),choose(state==18,1,4),10)
+
+def path_effect(o:mutbuf,w:mutbuf,state:u64,at:u64,size:u64) -> u32:
+    op=choose(state==4,3,1)
+    fd=choose(state==4,get(w,120),MAXIMUM-99)
+    code=effect(o,w,state,op,fd,choose(state==4,size+3,256),0)
+    if code!=WAIT:
+        return code
+    put(o,40,size+1)
+    copy_range(o,w,64,at,size)
+    return code
+
+def effect(o:mutbuf,w:mutbuf,state:u64,op:u64,arg0:u64,arg1:u64,arg2:u64) -> u64:
+    if get(w,24)==MAXIMUM:
+        return INVALID
+    clear(o,0,256)
+    put(w,16,state)
+    put(w,24,get(w,24)+1)
+    put(w,32,op)
+    put(o,0,EFFECT)
+    put(o,8,op)
+    put(o,16,get(w,24))
+    put(o,24,arg0)
+    put(o,32,arg1)
+    put(o,48,arg2)
+    return WAIT
+
+def fail(o:mutbuf,w:mutbuf,reason:u64,errno:u64) -> u32:
+    if get(w,120)!=MAXIMUM:
+        put(w,176,reason)
+        put(w,184,errno)
+        return effect(o,w,16,8,get(w,120),0,0)
+    return finish(o,w,reason,errno)
+
+def finish(o:mutbuf,w:mutbuf,reason:u64,errno:u64) -> u32:
+    clear(o,0,256)
+    put(w,16,20)
+    put(w,32,0)
+    put(o,0,RESULT)
+    put(o,8,choose(reason==0,0,1))
+    put(o,16,get(w,8))
+    put(o,24,get(w,40))
+    put(o,32,get(w,48))
+    put(o,40,get(w,56))
+    put(o,48,reason)
+    put(o,56,errno)
+    put(o,64,get(w,72))
+    put(o,72,get(w,80))
+    put(o,80,get(w,88))
+    put(o,88,get(w,96))
+    put(o,96,choose(reason==0,4,0))
+    put(o,104,choose(reason==0,1,0))
+    put(o,112,get(w,24))
+    return 128
+
+def expired(w:mutbuf) -> bool:
+    if get(w,192)>get(w,104):
+        return True
+    return get(w,192)==get(w,104) and get(w,200)>=get(w,112)
+
+def read32(s:readbuf,at:u64) -> u64:
+    value=0
+    i=0
+    while i<4:
+        value=value|(byte(s,at+i)<<(i*8))
+        i=i+1
+    return value
+
+def big32(s:readbuf,at:u64) -> u64:
+    value=0
+    i=0
+    while i<4:
+        value=(value<<8)|byte(s,at+i)
+        i=i+1
+    return value
+
+def put_big32(o:mutbuf,at:u64,value:u64) -> u64:
+    i=0
+    while i<4:
+        store(o,at+i,(value>>((3-i)*8))&255)
+        i=i+1
+    return 0
+
+def clear(o:mutbuf,at:u64,size:u64) -> u64:
+    i=0
+    while i<size:
+        store(o,at+i,0)
+        i=i+1
+    return 0
