@@ -1,0 +1,44 @@
+{"command": ["fmt", "--all"], "exit_code": 0}
+{"command": ["fmt", "--all", "--", "--check"], "exit_code": 0}
+
+running 33 tests
+test mcp::weight_norm::tests::exact_radius_and_adjacent_f64_values_are_distinguished ... ok
+test mcp::weight_norm::tests::invalid_radius_nonfinite_elements_and_excess_count_fail_closed ... ok
+test mcp::weight_norm::tests::subnormal_update_and_extreme_radii_do_not_use_float_squares ... ok
+test mcp::weight_norm::tests::widely_separated_exponents_keep_small_positive_contributions ... ok
+test mcp::weight_norm::tests::zero_budget_accepts_only_numerically_unchanged_f32_values ... ok
+test mcp::weight_ridge::augmented_qr::tests::centered_qr_preserves_the_proximal_nullspace_anchor ... ok
+test mcp::weight_ridge::augmented_qr::tests::expired_deadline_does_not_charge_fallback_work ... ok
+test mcp::weight_ridge::augmented_qr::tests::explicit_trust_region_never_uses_an_unconstrained_fallback ... ok
+test mcp::weight_ridge::augmented_qr::tests::positive_ridge_survives_gram_rounding_without_changing_the_penalty ... ok
+test mcp::weight_ridge::augmented_qr::tests::successful_cholesky_does_not_hide_a_lost_regularizer ... ok
+test mcp::weight_ridge::augmented_qr::tests::unresolved_rank_and_exhausted_work_fail_before_returning_a_candidate ... ok
+test mcp::weight_ridge::augmented_qr::tests::well_resolved_and_exact_anchor_problems_keep_the_original_fast_path ... ok
+test mcp::weight_norm::tests::all_1024_maximum_opposite_updates_fit_the_proven_integer_width ... ok
+test mcp::weight_ridge::tests::actual_head_fixture_matches_independent_numpy_weights ... ignored, requires HEPTA_WEIGHT_RIDGE_FIXTURE pointing to the separately authorized actual-head NumPy fixture
+test mcp::weight_ridge::augmented_qr::tests::zero_weight_rows_are_not_used_and_each_output_keeps_its_own_weights ... ok
+test mcp::weight_ridge::tests::each_output_uses_its_own_sample_weights_without_row_normalization ... ok
+test mcp::weight_ridge::tests::f64_improvement_can_disappear_when_exported_to_f32 ... ok
+test mcp::weight_ridge::tests::async_planner_returns_the_same_mathematical_candidate ... ok
+test mcp::weight_ridge::tests::known_proximal_solution_and_exact_f32_patch ... ok
+test mcp::weight_ridge::tests::malformed_dimensions_values_and_penalties_are_rejected ... ok
+test mcp::weight_ridge::tests::overflow_unrepresentable_candidates_and_lost_positive_definiteness_fail_closed ... ok
+test mcp::weight_ridge::tests::positive_lambda_solves_rank_deficiency_and_zero_weight_rows_preserve_anchor ... ok
+test mcp::weight_ridge::trust_region::tests::differently_weighted_outputs_share_one_joint_radius_and_multiplier ... ok
+test mcp::weight_ridge::trust_region::tests::f32_lowering_moves_toward_anchor_before_exact_budget_validation ... ok
+test mcp::weight_ridge::trust_region::tests::inactive_radius_matches_the_unconstrained_numerical_solution ... ok
+test mcp::weight_ridge::trust_region::tests::nonrepresentable_anchors_and_invalid_radii_are_explicit_refusals ... ok
+test mcp::weight_ridge::trust_region::tests::scalar_active_ball_has_the_known_solution_and_multiplier ... ok
+test mcp::weight_ridge::trust_region::tests::zero_radius_has_singleton_semantics_without_a_fabricated_kkt_multiplier ... ok
+test mcp::weight_ridge::trust_region::tests::zero_weight_outputs_preserve_their_anchor_in_a_shared_constrained_solve ... ok
+test mcp::weight_tensor::tests::exact_f32_f16_bf16_offsets_and_noop_bits_are_preserved ... ok
+test mcp::weight_tensor::tests::indices_lengths_unknown_layouts_and_nonfinite_values_are_refused ... ok
+test mcp::weight_tensor::tests::ordering_is_canonical_but_signed_zero_is_not_a_byte_noop ... ok
+test mcp::weight_ridge::trust_region::tests::multiplier_search_is_reserved_in_the_unchanged_80m_work_budget ... ok
+
+test result: ok. 32 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+{"command": ["test", "--locked", "--offline", "--", "--nocapture"], "exit_code": 0}
+{"command": ["clippy", "--locked", "--offline", "--tests", "--", "-D", "warnings"], "exit_code": 0}
+{"command": ["build", "--locked", "--offline"], "exit_code": 0}
+{"report": "/home/qian-qi/work/wsp-runtime-qr-20261204-v1/qualification-results-v2.json", "candidate_exit_codes": {"candidate:public_pen_train128": 0, "candidate:collinear_lost_ridge": 0, "candidate:positive_rounded_gram_lost_ridge": 0}}

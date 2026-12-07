@@ -13,7 +13,7 @@ mod pending;
 use pending::Pending;
 
 const IDLE_SNAPSHOT_TARGET: usize = 4;
-const MAX_SNAPSHOT_BYTES: usize = 32 * 1024 * 1024;
+const MAX_SNAPSHOT_BYTES: usize = MAX_INVENTORY_RETAINED_BYTES;
 const SNAPSHOT_TTL: Duration = Duration::from_secs(300);
 static SNAPSHOTS: OnceLock<Arc<Mutex<SnapshotCache>>> = OnceLock::new();
 
@@ -51,12 +51,110 @@ struct Snapshot {
 	observation: ObservationInterval,
 	retained_bytes: usize,
 	invalidated: AtomicBool,
+	lease: Mutex<Lease>,
+}
+
+#[derive(Clone, Copy)]
+struct Lease {
+	validated: Instant,
+	validated_unix_ms: u64,
+	renewals: u64,
 }
 
 impl Snapshot {
 	fn expired(&self, now: Instant) -> bool {
-		now.saturating_duration_since(self.created) >= SNAPSHOT_TTL
+		let anchor = if self.source.membership_capture().is_some() {
+			let Ok(lease) = self.lease.lock() else {
+				return true;
+			};
+			lease.validated
+		} else {
+			self.created
+		};
+		now.saturating_duration_since(anchor) >= SNAPSHOT_TTL
 			|| self.invalidated.load(Ordering::Acquire)
+			|| self.source.invalidated()
+	}
+
+	fn lease_status(&self, now: Instant) -> Result<Value> {
+		let lease = self
+			.lease
+			.lock()
+			.map_err(|_| anyhow::anyhow!("inventory lease unavailable"))?;
+		Ok(self.lease_value(*lease, now))
+	}
+
+	fn lease_value(&self, lease: Lease, now: Instant) -> Value {
+		let captured = self.source.membership_capture().is_some();
+		let anchor = if captured {
+			lease.validated
+		} else {
+			self.created
+		};
+		json!({"policy":if captured {"idle_after_consumed_original_validation"} else {"absolute_from_observation"},
+			"ttl_seconds":SNAPSHOT_TTL.as_secs(), "remaining_ms":SNAPSHOT_TTL.saturating_sub(now.saturating_duration_since(anchor)).as_millis(),
+			"anchor_unix_ms":lease.validated_unix_ms, "renewals":lease.renewals})
+	}
+
+	// Only consumption of one successful full validation calls this method.
+	// Pending polls and completed-but-unclaimed results never keep a lease alive.
+	fn consume_validation<T>(
+		&self,
+		validated: Instant,
+		interval: ObservationInterval,
+		response_started: Instant,
+		work_remaining: Duration,
+		finish: impl FnOnce(Value) -> Result<T>,
+	) -> Result<T> {
+		if self.source.membership_capture().is_none() {
+			return finish(self.lease_status(Instant::now())?);
+		}
+		let now = Instant::now();
+		if self.expired(now) || validated > now || validated < self.created {
+			bail!("inventory lease expired or invalidated; restart from the first page");
+		}
+		let result =
+			self.source
+				.with_lease_fence(&self.root, response_started, work_remaining, |budget| {
+					let now = Instant::now();
+					let mut lease = self
+						.lease
+						.lock()
+						.map_err(|_| anyhow::anyhow!("inventory lease unavailable"))?;
+					if now.saturating_duration_since(lease.validated) >= SNAPSHOT_TTL
+						|| self.invalidated.load(Ordering::Acquire)
+						|| self.source.invalidated()
+					{
+						bail!(
+							"inventory lease expired or invalidated; restart from the first page"
+						);
+					}
+					let mut renewed = *lease;
+					if validated > renewed.validated {
+						renewed.renewals = renewed
+							.renewals
+							.checked_add(1)
+							.context("inventory lease counter exhausted")?;
+						// Anchor to the completed original check, never the later poll time.
+						renewed.validated = validated;
+						renewed.validated_unix_ms = interval.completed_unix_ms;
+					}
+					// Page selection and large serialization already happened outside
+					// the gate. A refused final bounded response cannot renew custody.
+					let output = finish(self.lease_value(renewed, now))?;
+					budget.check()?;
+					if Instant::now().saturating_duration_since(lease.validated) >= SNAPSHOT_TTL {
+						bail!(
+							"inventory lease expired or invalidated; restart from the first page"
+						);
+					}
+					*lease = renewed;
+					Ok(output)
+				});
+		if result.is_err() {
+			self.invalidated.store(true, Ordering::Release);
+		}
+		result
 	}
 
 	fn bytes(&self) -> usize {
@@ -163,7 +261,11 @@ impl SnapshotCache {
 
 #[derive(Clone, Copy)]
 enum Cursor<'a> {
-	Page(&'a str, &'a str),
+	Page {
+		token: &'a str,
+		after: &'a str,
+		captured: bool,
+	},
 	Pending(&'a str, u64),
 }
 
@@ -197,11 +299,18 @@ fn checked_cursor(params: &ProcessListPageParams) -> Result<Option<Cursor<'_>>> 
 			step.parse().context("invalid inventory step")?,
 		)));
 	}
-	let (token, id) = cursor.split_once(':').context("invalid inventory cursor")?;
+	let (page, captured) = cursor
+		.strip_prefix("capture-v1:")
+		.map_or((cursor, false), |rest| (rest, true));
+	let (token, id) = page.split_once(':').context("invalid inventory cursor")?;
 	if !valid_token(token) || !valid_name(id) {
 		bail!("invalid inventory cursor");
 	}
-	Ok(Some(Cursor::Page(token, id)))
+	Ok(Some(Cursor::Page {
+		token,
+		after: id,
+		captured,
+	}))
 }
 
 #[cfg(test)]
@@ -246,6 +355,7 @@ fn snapshot_from_rows(
 	rows.sort_by(|left, right| left.id.cmp(&right.id));
 	let fingerprint = inventory_snapshot_digest(&rows, host, &root.to_string_lossy())?;
 	let token = random_token()?;
+	let created = Instant::now();
 	let mut snapshot = Snapshot {
 		root: root.to_path_buf(),
 		host: host.map(str::to_owned),
@@ -253,10 +363,15 @@ fn snapshot_from_rows(
 		source,
 		fingerprint,
 		token,
-		created: Instant::now(),
+		created,
 		observation,
 		retained_bytes: 0,
 		invalidated: AtomicBool::new(false),
+		lease: Mutex::new(Lease {
+			validated: created,
+			validated_unix_ms: observation.completed_unix_ms,
+			renewals: 0,
+		}),
 	};
 	snapshot.retained_bytes = snapshot.bytes();
 	Ok(snapshot)
@@ -276,6 +391,51 @@ fn render(
 	after: Option<&str>,
 	validation: Option<ObservationInterval>,
 ) -> Result<(String, bool)> {
+	render_with_lease(
+		snapshot,
+		params,
+		after,
+		validation,
+		snapshot.lease_status(Instant::now())?,
+	)
+	.map(|(text, more, _)| (text, more))
+}
+
+fn prepare_validation_page(
+	snapshot: &Snapshot,
+	params: &ProcessListPageParams,
+	after: &str,
+	interval: ObservationInterval,
+) -> Result<ProcessListPageParams> {
+	let mut bounded = params.clone();
+	if snapshot.source.membership_capture().is_some() {
+		// Select a wire-bounded slice before sharing the publication gate. The
+		// final lease fields can grow by at most their fixed-width counters;
+		// final serialization may shrink this already bounded slice once more.
+		let (_, _, count) = render_with_lease(
+			snapshot,
+			params,
+			Some(after),
+			Some(interval),
+			snapshot.lease_status(Instant::now())?,
+		)?;
+		bounded.limit = Some(
+			count
+				.max(1)
+				.try_into()
+				.context("inventory prepared page limit exceeded")?,
+		);
+	}
+	Ok(bounded)
+}
+
+fn render_with_lease(
+	snapshot: &Snapshot,
+	params: &ProcessListPageParams,
+	after: Option<&str>,
+	validation: Option<ObservationInterval>,
+	lease: Value,
+) -> Result<(String, bool, usize)> {
 	let start = match after {
 		None => 0,
 		Some(id) => {
@@ -290,7 +450,16 @@ fn render(
 	loop {
 		let more = end < snapshot.rows.len();
 		let next = if more {
-			Some(format!("{}:{}", snapshot.token, snapshot.rows[end - 1].id))
+			Some(format!(
+				"{}{}:{}",
+				if snapshot.source.membership_capture().is_some() {
+					"capture-v1:"
+				} else {
+					""
+				},
+				snapshot.token,
+				snapshot.rows[end - 1].id
+			))
 		} else {
 			None
 		};
@@ -298,6 +467,13 @@ fn render(
 			"next_cursor":next,"has_more":more,"inventory_complete":!more,"validation_pending":false,
 			"snapshot_sha256":snapshot.fingerprint,"status_authoritative":false,
 			"snapshot_observation":snapshot.observation,
+			"cursor_protocol":if snapshot.source.membership_capture().is_some() {"captured-membership-v1"} else {"strict-namespace-v1"},
+			"lease":lease,
+			"membership_mode":if snapshot.source.membership_capture().is_some() {"captured_membership"} else {"strict_namespace"},
+			"membership_capture":snapshot.source.membership_capture(),
+			"additions_after_capture_excluded":snapshot.source.membership_capture().is_some(),
+			"content_observation":snapshot.source.content_observation(),
+			"source_records":snapshot.source.record_count(),
 			"source_validation":validation.unwrap_or(snapshot.observation),"observation_atomic":false,
 			"snapshot_semantics":"registry_metadata_at_observation"});
 		let text = serde_json::to_string(&value)?;
@@ -305,7 +481,7 @@ fn render(
 			text.clone(),
 		)]);
 		if serde_json::to_vec(&wire)?.len() <= 64 * 1024 {
-			return Ok((text, more));
+			return Ok((text, more, end - start));
 		}
 		if end <= start + 1 {
 			bail!("one durable job identity exceeds the inventory page budget");
@@ -324,12 +500,27 @@ fn request_at(
 	if let Some(Cursor::Pending(token, step)) = cursor {
 		return pending::resume(root, params, cache, token, step);
 	}
-	if let Some(Cursor::Page(token, id)) = cursor {
+	if let Some(Cursor::Page {
+		token,
+		after,
+		captured,
+	}) = cursor
+	{
 		let snapshot = cache
 			.lock()
 			.map_err(|_| anyhow::anyhow!("inventory snapshot cache unavailable"))?
 			.lookup(root, params.host.as_deref(), token, Instant::now())?;
-		return pending::start_validation(root, params, limits, cache, snapshot, id);
+		if captured != snapshot.source.membership_capture().is_some() {
+			bail!("inventory cursor protocol mismatch");
+		}
+		if snapshot
+			.rows
+			.binary_search_by(|row| row.id.as_str().cmp(after))
+			.is_err()
+		{
+			bail!("inventory cursor unavailable");
+		}
+		return pending::start_validation(root, params, limits, cache, snapshot, after);
 	}
 	// Every first page starts a fresh full observation. Pending responses expose
 	// no rows; bounded steps must finish every original before any page is visible.
@@ -373,3 +564,7 @@ fn page_at(
 #[cfg(test)]
 #[path = "jobs_inventory_cache_tests.rs"]
 mod tests;
+
+#[cfg(test)]
+#[path = "jobs_inventory_capture_tests.rs"]
+mod capture_tests;

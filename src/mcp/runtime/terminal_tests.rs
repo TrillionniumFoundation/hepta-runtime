@@ -98,7 +98,94 @@ fn record() -> TerminalRecord {
 		remote_state_dir: "/private/state".into(),
 		job_dir: "/private/state/terminals/dpty-existing".into(),
 		request: json!({"env":{"SECRET":"credential"}}),
+		created_unix_ms: None,
+		terminal_source_sha256: None,
 	}
+}
+
+#[test]
+fn terminal_inventory_metadata_does_not_disclose_private_request_arguments() {
+	let mut record = record();
+	record.request = json!({"executable":"/usr/bin/python3","args":["-c","PRIVATE_PROGRAM"],
+		"cwd":"/PRIVATE_PATH","env":{"PRIVATE_KEY":"PRIVATE_SECRET"}});
+	record.created_unix_ms = Some(1_796_195_000_000);
+	record.terminal_source_sha256 = Some(terminal_source_digest().to_owned());
+	let value = summary(&record).unwrap();
+	assert_eq!(value["executable"], "/usr/bin/python3");
+	assert_eq!(value["argument_count"], 2);
+	assert_eq!(value["created_unix_ms"], 1_796_195_000_000u64);
+	assert_eq!(value["status_authoritative"], false);
+	assert_eq!(value["terminal_source_sha256"], terminal_source_digest());
+	assert!(!value.to_string().contains("PRIVATE_"));
+	let before = value["request_sha256"].clone();
+	record.request["args"][1] = json!("CHANGED_PRIVATE_PROGRAM");
+	assert_ne!(summary(&record).unwrap()["request_sha256"], before);
+}
+
+#[test]
+fn old_terminal_records_keep_unknown_creation_and_source_metadata() {
+	let mut old = serde_json::to_value(record()).unwrap();
+	old.as_object_mut().unwrap().remove("created_unix_ms");
+	old.as_object_mut()
+		.unwrap()
+		.remove("terminal_source_sha256");
+	let old: TerminalRecord = serde_json::from_value(old).unwrap();
+	let value = summary(&old).unwrap();
+	assert!(value["created_unix_ms"].is_null());
+	assert!(value["terminal_source_sha256"].is_null());
+	assert_eq!(value["status"]["state"], "inspect_with_pty_read");
+}
+
+#[test]
+fn terminal_executable_summary_is_utf8_bounded_and_invalid_source_is_refused() {
+	let mut record = record();
+	record.request["executable"] = json!("命".repeat(100));
+	let value = summary(&record).unwrap();
+	assert_eq!(value["executable_truncated"], true);
+	assert!(value["executable"].as_str().unwrap().len() <= 256);
+	record.terminal_source_sha256 = Some("invalid source".into());
+	assert!(summary(&record).is_err());
+}
+
+#[test]
+fn listed_intent_with_missing_target_retains_identity_and_unknown_read_state() {
+	let record = record();
+	assert_eq!(
+		summary(&record).unwrap()["controller_intent_retained"],
+		true
+	);
+	for remote in [
+		Err(anyhow::anyhow!(
+			"PRIVATE_REMOTE_PATH: unknown terminal identity"
+		)),
+		Err(anyhow::anyhow!(
+			"PRIVATE_TRANSPORT_DETAIL: request timed out"
+		)),
+		Ok(json!({"error":"PRIVATE_REMOTE_ERROR"})),
+		Ok(Value::Null),
+	] {
+		let error = retain_read_outcome(&record, remote).unwrap_err();
+		let value: Value = serde_json::from_str(&error.to_string()).unwrap();
+		assert_eq!(value["host"], record.host);
+		assert_eq!(value["session_id"], record.session_id);
+		assert_eq!(value["outcome"], "unknown");
+		assert_eq!(value["controller_intent_retained"], true);
+		assert_eq!(value["output_complete"], false);
+		assert_eq!(value["effect_confirmed"], false);
+		assert_eq!(value["automatic_retry"], false);
+		assert!(value.get("text").is_none());
+		assert!(!value.to_string().contains("PRIVATE_"));
+	}
+	let value = retain_read_outcome(
+		&record,
+		Ok(json!({"text":"actual output","offset":7,
+		"next_offset":20,"output_complete":true,"status":{"state":"exited"}})),
+	)
+	.unwrap();
+	assert_eq!(value["text"], "actual output");
+	assert_eq!(value["offset"], 7);
+	assert_eq!(value["next_offset"], 20);
+	assert_eq!(value["output_complete"], true);
 }
 
 #[test]

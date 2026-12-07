@@ -124,8 +124,16 @@ an observation; use `process_status` for authoritative live status.
 
 The controller prunes idle snapshots toward a four-entry cache target and
 accounts for at most 32 MiB of owned snapshot payload. The entry-count target
-does not refuse additional active readers. Cursors expire five minutes after
-the observation; expired idle entries are removed on subsequent access.
+does not refuse additional active readers. Strict namespace cursors expire five
+minutes after the observation. Captured membership cursors use the independent
+`captured-membership-v1` protocol with a five-minute idle lease. Only consuming a
+successful complete original-byte validation renews that lease, anchored to when
+the validation finished, never the later poll time. Pending polls, completed but
+unclaimed results, failed pages and expired observations cannot extend it. The
+response reports the lease policy, remaining duration, anchor and renewal count.
+Consumption means constructing a successful server response; it does not prove
+that the transport delivered that response to the caller.
+Expired idle entries are removed on subsequent access.
 In-flight entries remain charged until their readers finish. Independent scans
 and render operations have no fixed worker admission ceiling, including cold
 observations not yet published in the cache. A continuation is bound to its original state root,
@@ -136,10 +144,52 @@ the source; it cannot silently resume an older observation.
 Every continuation reads and hashes all original receipt bytes on every host.
 The cache reuses the checked public projection and digest. Filesystem timestamps
 and directory content watches do not prove unchanged content; in particular,
-Linux inotify does not report writes through an existing shared memory mapping. The source limits remain 65,536 records, 128 MiB,
-4 MiB + 64 KiB per record and five seconds; a refusal returns no partial inventory.
-This source candidate still requires dev-host tests and an exact-build Mac
-measurement before it qualifies the observed 1,912-record production workload.
+Linux inotify does not report writes through an existing shared memory mapping.
+Directory names and compact source proofs are admitted against the same 32 MiB
+retained-payload budget as public rows. The count guard is derived from the
+minimum per-record storage, so inventories above 65,536 originals can proceed
+when their actual retained bytes fit. Host filtering reduces retained public
+rows after complete schema validation; every original remains covered by the
+source proof. Continuations share the immutable name table. Strict namespace
+observations check complete membership with one bit per original instead of
+allocating another name table.
+Source work retains its 128 MiB/five-second chunk budget, 4 MiB + 64 KiB per-record
+bound and independent 30-second observation deadline; a refusal returns no
+partial inventory.
+
+An initialized controller holding both original lifetime ownership locks uses
+`captured_membership`: it briefly shares the registry publication gate while
+enumerating the complete member list, then releases the gate before reading
+receipt contents. The response reports the membership capture interval and the
+separate content observation interval, plus the number of original source
+records. New names published after capture are explicitly excluded until a
+fresh first page. A publication replacing any captured member invalidates that
+observation, including changes to private fields or unselected hosts. Root and
+lock-file identities remain pinned and checked; another process cannot gain
+this mode by taking its own unrelated process-local gate.
+Before renewing a lease, the controller briefly shares the publication gate to
+recheck ownership, directory identity and captured-member events, finalize an
+already bounded page, and commit its lease. Large page preparation runs outside
+the gate. Both preparation and this fence use the exact remaining original
+30-second work budget, capped by the original five-second chunk limit. The
+worker measures the remaining budget with its monotonic deadline after completion
+accounting; displayed milliseconds never grant extra time. Waiting for a caller
+to claim a completed result is idle time, and neither consumes that work allowance
+nor renews the lease. The controller does not reread the entire inventory while
+holding the gate. An expired, invalidated,
+evicted or restarted observation is never revived. Renewal does not exempt a
+session from the same idle-entry and retained-payload bounds.
+
+Linux captured observations retain a dedicated directory event stream and
+reject captured-member events, watch loss and overflow; events for later names
+do not alter the frozen cohort. All platforms retain the complete original
+byte hashes, safe-file metadata checks and final named-inode fences. macOS has
+no directory content watcher in this implementation, so supported publications
+also invalidate captured members through the shared writer gate. Neither mode
+claims an atomic content snapshot. External read-only observations and roots
+without current controller ownership keep `strict_namespace` semantics, where
+any membership change requires restarting the observation. These source
+semantics do not establish that a previously installed runtime has been updated.
 
 ## Native library builds
 

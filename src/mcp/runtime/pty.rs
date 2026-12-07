@@ -86,8 +86,10 @@ pub struct PtyWriteParams {
 #[derive(Debug, Clone, Deserialize, Serialize, schemars::JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct PtyListParams {
+	/// Exclusive identity cursor shared by persistent and controller-scoped sessions.
 	#[serde(default)]
 	pub after_session_id: Option<String>,
+	/// Maximum combined session count per page, from 1 to 128.
 	#[serde(default)]
 	pub limit: Option<usize>,
 	#[serde(default)]
@@ -546,24 +548,21 @@ pub async fn read_pty_async(params: PtyReadParams) -> Result<String> {
 }
 
 pub async fn list_ptys_async(params: PtyListParams) -> Result<String> {
-	let limit = params.limit.unwrap_or(128).clamp(1, 128);
-	let (mut persisted, more) = super::terminal::list(
+	let limit = checked_list_limit(&params)?;
+	let (mut persisted, persistent_more) = super::terminal::list(
 		params.host.as_deref(),
 		params.after_session_id.as_deref(),
 		limit,
 	)
 	.await?;
-	let legacy: Value = serde_json::from_str(&list_ptys(params)?)?;
-	let mut next = persisted.last().and_then(|v| v.get("session_id")).cloned();
-	if let Some(values) = legacy.get("sessions").and_then(Value::as_array) {
-		persisted.extend(values.iter().cloned());
-	}
-	if !more {
-		next = None;
-	}
-	Ok(serde_json::to_string(
-		&json!({"sessions":persisted,"has_more":more,"next_after_session_id":next}),
-	)?)
+	let (legacy, legacy_more) = {
+		let sessions = registry()
+			.lock()
+			.map_err(|_| anyhow!("PTY registry lock poisoned"))?;
+		controller_pty_page(&sessions, &params, limit)?
+	};
+	persisted.extend(legacy);
+	render_pty_page(persisted, persistent_more || legacy_more, limit)
 }
 
 pub fn read_pty(params: PtyReadParams) -> Result<String> {
@@ -702,34 +701,127 @@ pub async fn close_all_ptys() {
 	}
 }
 
-pub fn list_ptys(params: PtyListParams) -> Result<String> {
+fn checked_list_limit(params: &PtyListParams) -> Result<usize> {
 	if let Some(host) = params.host.as_deref() {
 		runtime_config()?.host(host)?;
 	}
-	let sessions: Vec<Value> = registry()
-		.lock()
-		.map_err(|_| anyhow!("PTY registry lock poisoned"))?
-		.values()
-		.filter(|session| {
-			params
-				.host
+	if let Some(after) = params.after_session_id.as_deref() {
+		if !valid_name(after)
+			|| after.len() > 96
+			|| !(after.starts_with("dpty-") || after.starts_with("pty-"))
+		{
+			bail!("invalid PTY list cursor");
+		}
+	}
+	Ok(params.limit.unwrap_or(128).clamp(1, 128))
+}
+
+fn controller_pty_page(
+	sessions: &HashMap<String, PtySession>,
+	params: &PtyListParams,
+	limit: usize,
+) -> Result<(Vec<Value>, bool)> {
+	// Running sessions have no count ceiling. Retain only this page and one
+	// lookahead reference while visiting the existing in-memory registry.
+	let mut selected = BTreeMap::new();
+	for (id, session) in sessions {
+		if id != &session.id || !id.starts_with("pty-") || !valid_name(id) {
+			bail!("PTY registry identity mismatch");
+		}
+		if params
+			.host
+			.as_ref()
+			.is_some_and(|host| host != &session.host)
+			|| params
+				.after_session_id
 				.as_ref()
-				.is_none_or(|host| &session.host == host)
-		})
-		.map(|session| {
-			let status = session.status.lock().ok().map(|value| value.clone());
-			json!({
+				.is_some_and(|after| id <= after)
+		{
+			continue;
+		}
+		if selected.len() == limit + 1 {
+			if selected
+				.last_key_value()
+				.is_some_and(|(last, _)| id >= *last)
+			{
+				continue;
+			}
+			selected.pop_last();
+		}
+		selected.insert(id, session);
+	}
+	let more = selected.len() > limit;
+	let mut values = Vec::with_capacity(selected.len().min(limit));
+	for session in selected.into_values().take(limit) {
+		let status = session
+			.status
+			.lock()
+			.map_err(|_| anyhow!("PTY status lock poisoned"))?
+			.clone();
+		values.push(json!({
 				"session_id": session.id,
 				"host": session.host,
 				"pid": session.pid,
 				"created_unix_ms": session.created_unix_ms,
+				"persistent_across_runtime_restart":false,
+				"executable":null, "argument_count":null, "request_sha256":null,
+				"terminal_source_sha256":null, "source_identity_scope":null,
+				"arguments_included":false,
 				"status": status,
-			})
-		})
-		.collect();
-	Ok(serde_json::to_string_pretty(
-		&json!({"sessions": sessions}),
-	)?)
+		}));
+	}
+	Ok((values, more))
+}
+
+fn render_pty_page(mut sessions: Vec<Value>, source_more: bool, limit: usize) -> Result<String> {
+	for row in &sessions {
+		let Some(id) = row["session_id"].as_str() else {
+			bail!("PTY inventory identity unavailable");
+		};
+		if !valid_name(id) || id.len() > 96 || !(id.starts_with("dpty-") || id.starts_with("pty-"))
+		{
+			bail!("invalid PTY inventory identity");
+		}
+	}
+	sessions.sort_by(|left, right| {
+		left["session_id"]
+			.as_str()
+			.unwrap()
+			.cmp(right["session_id"].as_str().unwrap())
+	});
+	if sessions
+		.windows(2)
+		.any(|pair| pair[0]["session_id"] == pair[1]["session_id"])
+	{
+		bail!("duplicate PTY inventory identity");
+	}
+	let more = source_more || sessions.len() > limit;
+	sessions.truncate(limit);
+	let next = if more {
+		Some(
+			sessions
+				.last()
+				.ok_or_else(|| anyhow!("PTY inventory lookahead has no continuation identity"))?["session_id"]
+				.clone(),
+		)
+	} else {
+		None
+	};
+	Ok(serde_json::to_string(&json!({
+		"sessions":sessions, "has_more":more, "next_after_session_id":next,
+		"snapshot_semantics":"live_lexicographic_cursor"
+	}))?)
+}
+
+pub fn list_ptys(params: PtyListParams) -> Result<String> {
+	let limit = checked_list_limit(&params)?;
+	let (values, more) = {
+		let sessions = registry()
+			.lock()
+			.map_err(|_| anyhow!("PTY registry lock poisoned"))?;
+		controller_pty_page(&sessions, &params, limit)?
+	};
+	render_pty_page(values, more, limit)
 }
 
 #[cfg(test)]
@@ -739,3 +831,7 @@ mod tests;
 #[cfg(test)]
 #[path = "pty_operator_tests.rs"]
 mod operator_tests;
+
+#[cfg(test)]
+#[path = "pty_pagination_tests.rs"]
+mod pagination_tests;
