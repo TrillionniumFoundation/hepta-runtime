@@ -31,7 +31,7 @@ from hia_native_public_source import (source_paths as public_source_paths,
     verify_current as verify_public_source, verify_prior as verify_prior_public_source,
     build_prior_dependencies as build_prior_public_dependencies)
 from public_hia_service_build import (extend_adapter, build_dependencies as build_public_dependencies,
-    build_retained_fixture)
+    build_retained_fixture, SERVICE_COMPILER_PROFILE, SERVICE_EXTERNAL_SOURCES)
 from public_process_list_build import extend_adapter as extend_process_list_adapter
 from public_host_processes_build import (extend_adapter as extend_host_processes_adapter,
     build_dependencies as build_host_processes_dependencies)
@@ -507,7 +507,8 @@ def checked_member(build, root, name, source, profile, manifest):
             'image_bytes': image.stat().st_size, 'buffer_profile': profile}, image
 
 
-def verify_paired_native_build(root, build, images, members, public_build):
+def verify_paired_native_build(root, build, images, members, public_build, *,
+                               service_compiler_profile=SERVICE_COMPILER_PROFILE):
     """Bind both freshly compiled inner roles to the selected outer image."""
     helper = audit_intent_module(root)
     require = helper.require
@@ -523,7 +524,8 @@ def verify_paired_native_build(root, build, images, members, public_build):
             'both freshly compiled paired inner roles are required before pack')
     require(service['fresh_compile_count'] == 64 and service['reused_native_images'] == 0,
             'complete service must be freshly constructed before paired pack')
-    profile_path = root / 'native/public_hia_service_compiler.json'
+    from public_hia_service_compiler import selected_profile_path
+    profile_path = selected_profile_path(root, service_compiler_profile)
     profile_raw = read(profile_path)
     profile = json.loads(profile_raw, object_pairs_hook=helper.unique)
     current = service['compiler_dependency']
@@ -648,6 +650,44 @@ def verify_paired_native_build(root, build, images, members, public_build):
         'paired_native_execution_qualified': False, 'production_activated': False}
 
 
+def add_current_compiler_arguments(parser):
+    parser.add_argument('--current-public-compiler', action='store_true',
+                        help='use the explicitly admitted service compiler for current public members')
+    parser.add_argument('--service-compiler-profile', default=SERVICE_COMPILER_PROFILE)
+    parser.add_argument('--service-external-sources', default=SERVICE_EXTERNAL_SOURCES)
+    for name in ('runtime-commit', 'runtime-tree', 'hepta-commit', 'hepta-tree'):
+        parser.add_argument('--expected-' + name)
+
+
+def current_compiler_from_arguments(args, root, output):
+    names = ('expected_runtime_commit', 'expected_runtime_tree',
+             'expected_hepta_commit', 'expected_hepta_tree')
+    selected = {name: getattr(args, name) for name in names}
+    if not args.current_public_compiler:
+        if any(value is not None for value in selected.values()):
+            raise ValueError('explicit compiler tuples require --current-public-compiler')
+        return None
+    if any(value is None for value in selected.values()):
+        raise ValueError('the current public compiler requires exact Runtime and Hepta tuples')
+    from public_current_member_compiler import CurrentPublicCompiler
+    output = Path(output).absolute()
+    output.mkdir(parents=True, exist_ok=True)
+    return CurrentPublicCompiler(root, args.service_hepta, args.service_cold,
+        output / 'current-public-compiler', compiler_profile=args.service_compiler_profile, **selected)
+
+
+def admit_public_compiler(root, compiler, service_hepta, service_cold, service_compiler_profile):
+    from public_current_member_compiler import CurrentPublicCompiler
+    if type(compiler) is not CurrentPublicCompiler:
+        raise ValueError('an admitted CurrentPublicCompiler instance is required')
+    compiler._recheck()
+    if (compiler.runtime != root or compiler.hepta != service_hepta
+            or compiler._core.cold != service_cold
+            or compiler._core.profile_path != root / service_compiler_profile):
+        raise ValueError('public and service compiler source, cold receipt or named profile differs')
+    return compiler
+
+
 def build_runtime_mcp(hepta: Path, output: Path, *, name='runtime-mcp',
                       source_root: Path = ROOT, manifests: dict | None = None,
                       private_fixture: bool = False, private_pump_fixture: bool = False,
@@ -655,10 +695,15 @@ def build_runtime_mcp(hepta: Path, output: Path, *, name='runtime-mcp',
                       private_publication_trace: bool = False,
                       bellman_port_build: Path,
                       bellman_port_package: Path, bellman_worker_build: Path,
-                      service_hepta: Path | None = None, service_cold: Path | None = None) -> Path:
+                      service_hepta: Path | None = None, service_cold: Path | None = None,
+                      current_compiler=None, service_compiler_profile=SERVICE_COMPILER_PROFILE,
+                      service_external_sources=SERVICE_EXTERNAL_SOURCES) -> Path:
     root = source_root.resolve(strict=True)
     binding = source_check(root)
     if private_fixture or private_pump_fixture or private_pump_trace or private_publication_trace:
+        if (current_compiler is not None or service_compiler_profile != SERVICE_COMPILER_PROFILE
+                or service_external_sources != SERVICE_EXTERNAL_SOURCES):
+            raise ValueError('retained fixtures require their complete original compiler profiles')
         return build_retained_fixture(root, output, dict(hepta=hepta, name=name, manifests=manifests,
             private_fixture=private_fixture, private_pump_fixture=private_pump_fixture,
             private_pump_trace=private_pump_trace, private_publication_trace=private_publication_trace,
@@ -668,7 +713,8 @@ def build_runtime_mcp(hepta: Path, output: Path, *, name='runtime-mcp',
         raise ValueError('normal public builds require explicit service_hepta and service_cold inputs')
     service_hepta = Path(service_hepta).resolve(strict=True)
     service_cold = Path(service_cold).resolve(strict=True)
-    build = NativeBuild(hepta, output)
+    build = (NativeBuild(hepta, output) if current_compiler is None else
+        admit_public_compiler(root, current_compiler, service_hepta, service_cold, service_compiler_profile))
     build.bootstrap()
     folder = output / name
     folder.mkdir(parents=True, exist_ok=False)
@@ -703,13 +749,24 @@ def build_runtime_mcp(hepta: Path, output: Path, *, name='runtime-mcp',
         actual = next(row for row in members if row['name'] == authority_name)
         if any(actual[key] != expected[key] for key in ('source_sha256','image_sha256','image_bytes')):
             raise ValueError('fixed authority source/image identity differs: ' + authority_name)
-    read_images, read_build = build_prior_public_dependencies(
-        root, build, folder, lambda old, native, area: build_prior_catalog_dependencies(
-            old, native, area, read_build_images, verify_public_base), verify_current_catalog)
-    images.update(read_images)
-    images['catalog'], catalog_build = build_catalog_image(root, build, folder, images['catalog'])
+    retained_helper = retained_build = None
+    if current_compiler is None:
+        read_images, read_build = build_prior_public_dependencies(
+            root, build, folder, lambda old, native, area: build_prior_catalog_dependencies(
+                old, native, area, read_build_images, verify_public_base), verify_current_catalog)
+        images.update(read_images)
+        images['catalog'], catalog_build = build_catalog_image(root, build, folder, images['catalog'])
+    else:
+        from public_retained_dependencies import build_retained_dependencies
+        retained_images, retained_helper, retained_build = build_retained_dependencies(root, hepta, output, folder)
+        if retained_build['source_binding_sha256'] != binding['manifest_sha256']:
+            raise ValueError('retained dependency source binding differs from the current graph')
+        images.update(retained_images)
+        read_build, catalog_build = retained_build['read'], retained_build['catalog']
     public_images, public_build = build_public_dependencies(
-        root, build, folder, service_hepta=service_hepta, service_cold=service_cold)
+        root, build, folder, service_hepta=service_hepta, service_cold=service_cold,
+        service_compiler_profile=service_compiler_profile, service_external_sources=service_external_sources,
+        retained_helper=retained_helper)
     images.update(public_images)
     host_images, host_build = build_host_processes_dependencies(root, build, folder)
     images.update(host_images)
@@ -765,8 +822,12 @@ def build_runtime_mcp(hepta: Path, output: Path, *, name='runtime-mcp',
     if (len(physical) != len(MEMBERS) + 7 or len(MEMBERS) != 165
         or list(physical)[-5:] != [images[name] for name in FENCE]):
         raise ValueError('fixed public graph physical images or fence signal range differ')
-    paired_audit = verify_paired_native_build(root, build, images, members, public_build)
-    elf, link, packed, steps = pack(folder, build, physical, configuration, extra,
+    paired_audit = verify_paired_native_build(root, build, images, members, public_build,
+                                             service_compiler_profile=service_compiler_profile)
+    selected_pack = pack
+    if current_compiler is not None:
+        from public_current_pack import pack as selected_pack
+    elf, link, packed, steps = selected_pack(folder, build, physical, configuration, extra,
                                     view_images, VIEW, execute, root,
                                     create_images=[images[n] for n in ('lc_spec','lc_read','lc_path','lc_mkdir','lc_write','key','cache')],
                                     body_images=[images[n] for n in ('tb_body','lc_read','key','tb_lock','tb_edit','tb_match','tb_history','tb_atomic','cache','tb_render','tb_unlink','view_error')],
@@ -774,7 +835,8 @@ def build_runtime_mcp(hepta: Path, output: Path, *, name='runtime-mcp',
                                     batch_images=[images[n] for n in ('batch_body','batch_lock','key','tb_history','tb_atomic','cache','lc_read','tb_lock','tb_edit','batch_plan','endpoint','batch_verify','batch_apply','batch_render')],
                                     extract_images=[images[n] for n in ('extract_body','lc_read','key','tb_lock','tb_edit','extract_data','tb_history','tb_atomic','cache','lc_path','lc_mkdir','view_error','endpoint','extract_line_verify')])
     processes.extend(steps)
-    if verify_paired_native_build(root, build, images, members, public_build) != paired_audit:
+    if verify_paired_native_build(root, build, images, members, public_build,
+                                  service_compiler_profile=service_compiler_profile) != paired_audit:
         raise ValueError('paired physical native construction changed during public packing')
     binary = folder / ('filesystem-fixture.elf' if private_fixture else 'task-pump-fixture.elf' if private_pump_fixture else 'runtime-mcp.elf')
     write_new(binary, elf, 0o500)
@@ -978,6 +1040,16 @@ def build_runtime_mcp(hepta: Path, output: Path, *, name='runtime-mcp',
               'process_wide_statx_cache_qualified': False,
               'elapsed_seconds': time.monotonic() - started,
               **{flag: False for flag in FALSE_FLAGS}}
+    if current_compiler is not None:
+        result.update(current_compiler_profile=service_compiler_profile,
+            current_service_external_sources=service_external_sources,
+            whole_public_graph_current=False, retained_compiler_dependencies=retained_build,
+            compiler_owners={
+                'direct_members': build.identity, 'host_processes_helper': build.identity,
+                'hia_service': public_build['embedded_hia_service']['compiler_dependency'],
+                'link_and_pack': build.identity,
+                'bellman_worker_port': retained_build['compiler_dependency'],
+                'retained_io_catalog_service_helper': retained_build['compiler_dependency']})
     write_new(manifest, json_bytes(result))
     return manifest
 
@@ -997,12 +1069,14 @@ if __name__ == '__main__':
     parser.add_argument('--private-pump-fixture', action='store_true')
     parser.add_argument('--private-pump-trace', action='store_true')
     parser.add_argument('--private-publication-trace', action='store_true')
+    add_current_compiler_arguments(parser)
     args = parser.parse_args()
     if not (args.private_filesystem_fixture or args.private_pump_fixture
             or args.private_pump_trace or args.private_publication_trace):
         if args.service_hepta is None or args.service_cold is None:
             parser.error('normal public builds require --service-hepta and --service-cold')
     reused = json.loads(args.member_manifests_json.read_bytes()) if args.member_manifests_json else None
+    current = current_compiler_from_arguments(args, ROOT, args.build)
     print(build_runtime_mcp(args.hepta.resolve(), args.build.resolve(), name=args.name, manifests=reused,
                             private_fixture=args.private_filesystem_fixture,
                             private_pump_fixture=args.private_pump_fixture,
@@ -1011,4 +1085,6 @@ if __name__ == '__main__':
                             bellman_port_build=args.bellman_port_build,
                             bellman_port_package=args.bellman_port_package,
                             bellman_worker_build=args.bellman_worker_build,
-                            service_hepta=args.service_hepta, service_cold=args.service_cold))
+                            service_hepta=args.service_hepta, service_cold=args.service_cold,
+                            current_compiler=current, service_compiler_profile=args.service_compiler_profile,
+                            service_external_sources=args.service_external_sources))

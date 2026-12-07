@@ -14,6 +14,7 @@ import ctypes
 import hashlib
 import json
 from pathlib import Path
+import re
 import stat
 import struct
 import subprocess
@@ -323,10 +324,20 @@ def original_component_sources():
     return result, roles
 
 
-def admit_authors(root, folder):
+def selected_manifest_path(root, name):
+    require(type(name) is str
+            and re.fullmatch(r'native/[a-z][a-z0-9_]{0,127}\.json', name) is not None,
+            'external sources must be a named native manifest')
+    path = Path(root) / name
+    require(path.resolve(strict=True) == path, 'external source manifest alias differs')
+    return path
+
+
+def admit_authors(root, folder, *, external_sources=MANIFEST):
     """Reproduce the complete original authors in their bound private package."""
     root, folder = Path(root).resolve(strict=True), Path(folder)
-    manifest_raw = read_regular(root / MANIFEST)
+    manifest_path = selected_manifest_path(root, external_sources)
+    manifest_raw = read_regular(manifest_path)
     manifest = json.loads(manifest_raw, object_pairs_hook=unique)
     before = admit(root, manifest)
     upstream = root / UPSTREAM
@@ -381,7 +392,7 @@ def admit_authors(root, folder):
                 require(relative in before and path.read_bytes() == before[relative],
                         'an author imported an unbound source: ' + relative)
                 result['loaded_sources'][relative] = pin(before[relative])
-    require(admit(root, manifest) == before and read_regular(root/MANIFEST) == manifest_raw,
+    require(admit(root, manifest) == before and read_regular(manifest_path) == manifest_raw,
             'complete author source inputs changed')
     result.update(status='COMPLETE_ORIGINAL_AUTHORS_REPRODUCED',
                   sealed_bootstrap_inverse_exact=True, inherited_state_inverse_exact=True,
@@ -394,11 +405,13 @@ def admit_authors(root, folder):
     print(json.dumps({'status': result['status'], 'report': pin((folder/'authors.json').read_bytes())}))
 
 
-def prepare_authors(root, folder, manifest_pin):
+def prepare_authors(root, folder, manifest_pin, *, external_sources=MANIFEST):
     """Keep retained author modules out of the caller's compiler environment."""
     target = folder/'authors'
     command = [sys.executable, '-I', '-B', str(Path(__file__).resolve()),
                '--admit-authors', str(root), str(target)]
+    if external_sources != MANIFEST:
+        command += ['--external-sources', external_sources]
     process = subprocess.run(command, capture_output=True, timeout=120, check=False)
     (folder/'authors.stdout').write_bytes(process.stdout)
     (folder/'authors.stderr').write_bytes(process.stderr)
@@ -526,11 +539,12 @@ def admit_same_compiler_source(manifest, before, build):
             'all_original_sources_from_compiler_commit': True}
 
 
-def build_service(root, build, folder):
+def build_service(root, build, folder, *, external_sources=MANIFEST):
     root = Path(root).resolve(strict=True)
     folder = Path(folder) / 'public-hia-service-fresh'
     folder.mkdir(mode=0o700, parents=True, exist_ok=False)
-    manifest_raw = read_regular(root / MANIFEST)
+    manifest_path = selected_manifest_path(root, external_sources)
+    manifest_raw = read_regular(manifest_path)
     manifest = json.loads(manifest_raw, object_pairs_hook=unique)
     require(manifest['schema'] == 'hepta.runtime.public-hia-service-external-sources.v1'
             and len(manifest['files']) == 215, 'external source closure domain differs')
@@ -549,7 +563,8 @@ def build_service(root, build, folder):
         'images': {}, 'composites': {}, 'reused_native_images': 0,
         'whole_cold_qualified': False, 'public_behavior_qualified': False}
     try:
-        authors, templates = prepare_authors(root, folder, pin(manifest_raw))
+        authors, templates = prepare_authors(root, folder, pin(manifest_raw),
+                                             external_sources=external_sources)
         report['authors'] = authors
         paired_sources, paired = prepare_paired_inner(root, build, folder, before)
         report['paired_audit_intent'] = paired
@@ -604,7 +619,7 @@ def build_service(root, build, folder):
             images[role] = compile_role('service', role, physical, relative)
         executable, elf, report['composites']['service'] = compose(folder, 'mcp-service', templates['service'],
             SERVICE_ROLES, images, b'HIAMSP03', 64 << 20, embedded=True)
-        require(admit(root, manifest) == before and read_regular(root/MANIFEST) == manifest_raw
+        require(admit(root, manifest) == before and read_regular(manifest_path) == manifest_raw
                 and pin(compiler.read_bytes()) == compiler_pin, 'complete build inputs changed')
         build._recheck()
         require(len(report['images']) == 64, 'fresh compilation count differs')
@@ -621,5 +636,8 @@ def build_service(root, build, folder):
 
 
 if __name__ == '__main__':
-    require(len(sys.argv) == 4 and sys.argv[1] == '--admit-authors', 'explicit author admission required')
-    admit_authors(Path(sys.argv[2]), Path(sys.argv[3]))
+    require(len(sys.argv) in (4, 6) and sys.argv[1] == '--admit-authors'
+            and (len(sys.argv) == 4 or sys.argv[4] == '--external-sources'),
+            'explicit author admission required')
+    admit_authors(Path(sys.argv[2]), Path(sys.argv[3]),
+                  external_sources=MANIFEST if len(sys.argv) == 4 else sys.argv[5])

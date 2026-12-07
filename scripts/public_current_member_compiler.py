@@ -317,6 +317,20 @@ class CurrentPublicCompiler:
         require(relative in self.binding["sources"] and
                 pin(source_raw) == self.binding["sources"][relative],
                 "public native member is not in the complete bound source graph")
+        return self._compile_admitted(name, source_path, source_raw, buffer_profile)
+
+    def compile_linker(self, name):
+        """Compile only the fixed linker already captured by cold source admission."""
+        relative = "examples/hia_bootstrap/elf_static_linker.hepta"
+        source_path = self.hepta / relative
+        source_raw = read(source_path)
+        expected = self._core.sources.get(relative)
+        require(expected is not None
+                and pin(source_raw) == {key: expected[key] for key in ("bytes", "sha256")},
+                "fixed linker is absent from the admitted compiler source")
+        return self._compile_admitted(name, source_path, source_raw, "standard")
+
+    def _compile_admitted(self, name, source_path, source_raw, buffer_profile):
         self._recheck()
         # compile_stage receives source bytes only; capacity declarations are not
         # compiler inputs. Preserve its complete original history-profile receipt.

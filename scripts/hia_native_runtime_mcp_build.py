@@ -22,7 +22,8 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 from public_nine_build import (MEMBERS, EXTRA, BASE, BOUNDARIES, FIXTURE_BOUNDARIES,
     TRANSPORT, VIEW, CONFIG, CONFIG_SYMBOLS, FENCE, FALSE_FLAGS, adapter_source,
-    source_check, build_runtime_mcp, PORT_PACKAGE_SHA256)
+    source_check, build_runtime_mcp, PORT_PACKAGE_SHA256,
+    add_current_compiler_arguments, current_compiler_from_arguments)
 
 SHA = lambda raw: hashlib.sha256(raw).hexdigest()
 WORKER_SOURCE_SHA256 = "6b5983d351b380b53f5838dc7ca8adac523d6c95ac12df51c3f975faf60d53c2"
@@ -71,6 +72,7 @@ def main():
         parser.add_argument("--" + name, type=Path, required=True)
     parser.add_argument("--bootstrap", type=Path)
     parser.add_argument("--reuse-manifests", type=Path)
+    add_current_compiler_arguments(parser)
     args = parser.parse_args()
     source, hepta, output = args.source.resolve(strict=True), args.hepta.resolve(strict=True), args.output.absolute()
     service_hepta = args.service_hepta.resolve(strict=True)
@@ -136,10 +138,13 @@ def main():
         reuse = json.loads(args.reuse_manifests.resolve(strict=True).read_bytes()) if args.reuse_manifests else {}
         require(set(reuse).issubset({name for name, _, _ in MEMBERS}), "Unexpected direct member reuse.")
         put(output / "reuse.json", reuse)
+        current = current_compiler_from_arguments(args, source, output)
         manifest = build_runtime_mcp(hepta, output / "build", name="public-task-batch-extract", source_root=source,
             manifests=reuse or None, bellman_port_build=output / "port/build-v3",
             bellman_port_package=package, bellman_worker_build=output / "worker",
-            service_hepta=service_hepta, service_cold=service_cold)
+            service_hepta=service_hepta, service_cold=service_cold, current_compiler=current,
+            service_compiler_profile=args.service_compiler_profile,
+            service_external_sources=args.service_external_sources)
         raw = manifest.read_bytes()
         md = json.loads(raw)
         require(md["physical_images"] == 172 and len(md["members"]) == 165 and md["runtime_hia_images"] == 340,
@@ -191,6 +196,10 @@ def main():
             historical_shutdown_owner53_retained=True, authority_public_handler_comparison=False,
             request_audit_integrated=False, annotation_integrated=False,
             authority_concurrent_binding_qualified=False, combined_graph_semantics_qualified=False)
+        if current is not None:
+            report.update(current_compiler_profile=args.service_compiler_profile,
+                current_service_external_sources=args.service_external_sources,
+                compiler_owners=md['compiler_owners'], whole_public_graph_current=False)
     except BaseException as exc:
         report.update(status="FAIL", error=repr(exc))
         raise

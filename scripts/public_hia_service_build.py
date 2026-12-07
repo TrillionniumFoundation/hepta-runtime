@@ -24,6 +24,8 @@ REFERENCE = {"bytes": 6019, "sha256":
              "39348053ba5db4e5b788a3b70399128fa9859d61306ec3b6a42b4e45917a95e1"}
 PREFIX = {"bytes": 1059591, "sha256":
           "2ba35a2292f92a1dd095c6342861e246300633a7dcd1322ff544a00f70efb990"}
+SERVICE_COMPILER_PROFILE = "native/public_hia_service_compiler.json"
+SERVICE_EXTERNAL_SOURCES = "native/public_hia_service_external_sources.json"
 
 
 def identity(raw):
@@ -158,7 +160,9 @@ def build_linux_helper(root, build, folder):
     return binary, report
 
 
-def build_dependencies(root, build, folder, *, service_hepta, service_cold):
+def build_dependencies(root, build, folder, *, service_hepta, service_cold,
+                       service_compiler_profile=SERVICE_COMPILER_PROFILE,
+                       service_external_sources=SERVICE_EXTERNAL_SOURCES, retained_helper=None):
     root = Path(root).resolve(strict=True)
     require(service_hepta is not None and service_cold is not None,
             "an explicit current service compiler and complete cold receipt are required")
@@ -166,7 +170,8 @@ def build_dependencies(root, build, folder, *, service_hepta, service_cold):
     service_cold = Path(service_cold).resolve(strict=True)
     compiler = module_at(root / "scripts/public_hia_service_compiler.py",
                          "public_hia_service_current_compiler_builder")
-    service, service_report = compiler.build_fresh_service(root, service_hepta, service_cold, folder)
+    service, service_report = compiler.build_fresh_service(root, service_hepta, service_cold, folder,
+        compiler_profile=service_compiler_profile, external_sources=service_external_sources)
     require(service_report.get("status") == "ACTUAL_COMPLETE_SOURCE_NATIVE_PASS"
             and service_report.get("fresh_role_count") == 24
             and service_report.get("fresh_compile_count") == 64
@@ -177,7 +182,16 @@ def build_dependencies(root, build, folder, *, service_hepta, service_cold):
     require(service.read_bytes().startswith(b"\x7fELF")
             and service_report.get("executable") == identity(service.read_bytes()),
             "fresh embedded HIA service image differs")
-    helper, helper_report = build_linux_helper(root, build, folder)
+    if retained_helper is None:
+        helper, helper_report = build_linux_helper(root, build, folder)
+    else:
+        helper, helper_report = retained_helper
+        helper = Path(helper).resolve(strict=True)
+        require(helper_report["status"] == "ACTUAL_COMPLETE_SOURCE_NATIVE_PASS"
+                and helper_report["fresh_module_compiles"] == 8
+                and helper_report["runtime_hia_image_instances"] == 8
+                and helper_report["executable"] == HELPER == identity(helper.read_bytes()),
+                "isolated retained service helper construction differs")
     raw = helper.read_bytes()
     bundle = folder / "service-helper-images.bin"
     bundle.write_bytes(b"SVCHLP01" + struct.pack("<7Q", len(raw), 0, 0, 0, 0, 0, 0) + raw)
@@ -189,6 +203,10 @@ def build_dependencies(root, build, folder, *, service_hepta, service_cold):
               "runtime_hia_image_instances": service_report["runtime_hia_image_instances"] + 8,
               "public_routes_qualified": False, "whole_cold_qualified": False,
               "darwin_qualified": False, "arm64_native_qualified": False}
+    if service_compiler_profile != SERVICE_COMPILER_PROFILE:
+        report["service_compiler_profile"] = service_compiler_profile
+    if service_external_sources != SERVICE_EXTERNAL_SOURCES:
+        report["service_external_sources"] = service_external_sources
     (folder / "PUBLIC_HIA_SERVICE_BUILD.json").write_bytes(encoded(report))
     return {"hia_service_image": service, "service_helpers": bundle}, report
 

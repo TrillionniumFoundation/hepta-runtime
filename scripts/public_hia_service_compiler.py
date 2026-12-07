@@ -411,7 +411,8 @@ def author_profile(runtime, source, cold, output, *, expected_commit, expected_t
         write_json(output / 'PROFILE_AUTHOR.json', outcome)
 
 
-def construct(runtime, source, cold, output, *, compiler_profile=PROFILE):
+def construct(runtime, source, cold, output, *, compiler_profile=PROFILE,
+              external_sources='native/public_hia_service_external_sources.json'):
     output = Path(output).absolute()
     require(output.parent.resolve(strict=True) == output.parent and not output.exists(),
             'fresh canonical current compiler construction directory required')
@@ -423,7 +424,8 @@ def construct(runtime, source, cold, output, *, compiler_profile=PROFILE):
         compiler = CurrentServiceCompiler(
             runtime, source, cold, output, compiler_profile=compiler_profile)
         builder = load_module('hia_current_complete_service_builder', compiler.runtime / BUILDER)
-        target, report = builder.build_service(compiler.runtime, compiler, output)
+        target, report = builder.build_service(compiler.runtime, compiler, output,
+                                              external_sources=external_sources)
         compiler._recheck()
         write_json(output / 'LOADED_COMPILER_SOURCES.json', compiler.loaded_sources())
         outcome.update(status='ACTUAL_COMPLETE_SOURCE_NATIVE_PASS', executable=str(target),
@@ -441,16 +443,26 @@ def construct(runtime, source, cold, output, *, compiler_profile=PROFILE):
         write_json(output / 'RESULT.json', outcome)
 
 
-def build_fresh_service(root, current_hepta, cold_receipt, folder):
+def build_fresh_service(root, current_hepta, cold_receipt, folder, *, compiler_profile=PROFILE,
+                        external_sources='native/public_hia_service_external_sources.json'):
     """Isolate current compiler modules from the public graph's old compiler."""
     root, source, cold = (Path(value).absolute() for value in (root, current_hepta, cold_receipt))
+    selected_profile_path(root, compiler_profile)
+    selected_profile_path(root, external_sources)
     area = Path(folder).absolute() / 'public-hia-current-compiler'
     require(area.parent.resolve(strict=True) == area.parent and not area.exists(),
             'fresh current service compiler dependency output required')
     area.mkdir(mode=0o700)
-    source_inputs = {name: identity(read_regular(root / name)) for name in (SELF, BUILDER, PROFILE)}
+    names = (SELF, BUILDER, compiler_profile)
+    if external_sources != 'native/public_hia_service_external_sources.json':
+        names += (external_sources,)
+    source_inputs = {name: identity(read_regular(root / name)) for name in names}
     command = [sys.executable, '-I', '-B', str(root / SELF), '--runtime', str(root),
                '--hepta', str(source), '--cold', str(cold), '--output', str(area / 'construction')]
+    if compiler_profile != PROFILE:
+        command += ['--compiler-profile', compiler_profile]
+    if external_sources != 'native/public_hia_service_external_sources.json':
+        command += ['--external-sources', external_sources]
     process = {'command': command, 'status': 'RUNNING', 'isolated_compiler_interpreter': True,
                'parent_compiler_package_reused': False, 'source_inputs': source_inputs}
     started = time.monotonic_ns()
@@ -500,9 +512,12 @@ if __name__ == '__main__':
     parser.add_argument('--expected-hepta-tree')
     parser.add_argument('--compiler-profile', default=PROFILE,
                         help='explicit named profile under Runtime native/')
+    parser.add_argument('--external-sources', default='native/public_hia_service_external_sources.json',
+                        help='explicit same-compiler service source manifest under Runtime native/')
     args = parser.parse_args()
     if args.author_profile:
-        if args.compiler_profile != PROFILE:
+        if (args.compiler_profile != PROFILE
+                or args.external_sources != 'native/public_hia_service_external_sources.json'):
             parser.error('profile authoring derives a new profile from the complete cold receipt')
         if args.expected_hepta_commit is None or args.expected_hepta_tree is None:
             parser.error('profile authoring requires an explicit current Hepta commit and tree')
@@ -510,5 +525,5 @@ if __name__ == '__main__':
             expected_commit=args.expected_hepta_commit, expected_tree=args.expected_hepta_tree)
     else:
         result = construct(args.runtime, args.hepta, args.cold, args.output,
-                           compiler_profile=args.compiler_profile)
+                           compiler_profile=args.compiler_profile, external_sources=args.external_sources)
     print(json.dumps(result, sort_keys=True), flush=True)
