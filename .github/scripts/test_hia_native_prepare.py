@@ -898,7 +898,7 @@ class PublicHiaServiceInputControls(unittest.TestCase):
             target = self.source / name
             target.parent.mkdir(parents=True, exist_ok=True)
             shutil.copy2(ROOT / name, target)
-        if self.public_profile in {"public-runtime-closure-1bd43bd", "public-runtime-clock-cache-v1", "public-host-processes-v1"}:
+        if self.public_profile in {"public-runtime-closure-1bd43bd", "public-runtime-clock-cache-v1", "public-host-processes-v1", "public-host-processes-current-v1"}:
             # The public binding includes its current catalog; pair it with
             # the controls from that same admitted catalog profile.
             shutil.copy2(ROOT / prepare.CATALOG_TESTS, self.source / prepare.CATALOG_TESTS)
@@ -907,7 +907,7 @@ class PublicHiaServiceInputControls(unittest.TestCase):
         self.replacements = mapping["replacement_files"]
         self.process_list_additions = set()
         if self.public_profile in {"public-process-list-v1", "public-process-list-service-host-v1",
-                                   "public-runtime-closure-1bd43bd", "public-runtime-clock-cache-v1", "public-host-processes-v1"}:
+                                   "public-runtime-closure-1bd43bd", "public-runtime-clock-cache-v1", "public-host-processes-v1", "public-host-processes-current-v1"}:
             self.process_list_additions = {
                 "authoring/public_process_v1/author_frontend.py",
                 "authoring/public_process_v1/author_integration.py",
@@ -931,7 +931,7 @@ class PublicHiaServiceInputControls(unittest.TestCase):
             self.assertTrue(self.process_list_additions <= set(mapping["additions"]))
         self.service_host_changes = set()
         if self.public_profile in {"public-process-list-service-host-v1", "public-runtime-closure-1bd43bd",
-                                   "public-runtime-clock-cache-v1", "public-host-processes-v1"}:
+                                   "public-runtime-clock-cache-v1", "public-host-processes-v1", "public-host-processes-current-v1"}:
             self.service_host_changes = {
                 "authoring/public_service_status_v1/author_gateway.py",
                 "authoring/public_service_status_v1/gateway.pseudo",
@@ -940,14 +940,14 @@ class PublicHiaServiceInputControls(unittest.TestCase):
             }
             self.assertTrue(self.service_host_changes <= set(mapping["additions"]))
         self.closure_native_additions = set()
-        if self.public_profile in {"public-runtime-closure-1bd43bd", "public-runtime-clock-cache-v1", "public-host-processes-v1"}:
+        if self.public_profile in {"public-runtime-closure-1bd43bd", "public-runtime-clock-cache-v1", "public-host-processes-v1", "public-host-processes-current-v1"}:
             self.closure_native_additions = {
                 "native/config_validation_span_native_jobs_current_catalog_v2.hepta",
                 "native/jobs_audit_inode_append_intent.hepta",
             }
             self.assertTrue(self.closure_native_additions <= set(mapping["additions"]))
         self.clock_source_changes = set()
-        if self.public_profile in {"public-runtime-clock-cache-v1", "public-host-processes-v1"}:
+        if self.public_profile in {"public-runtime-clock-cache-v1", "public-host-processes-v1", "public-host-processes-current-v1"}:
             self.clock_source_changes = {
                 "native/host_processes_linux.hepta",
                 "native/host_processes_linux_composition.json",
@@ -958,7 +958,7 @@ class PublicHiaServiceInputControls(unittest.TestCase):
                 "scripts/hia_native_runtime_mcp_build.py", "src/mcp/hia_tool_catalog.json",
                 "scripts/hia_native_build.py"})
         self.host_processes_additions = set()
-        if self.public_profile == "public-host-processes-v1":
+        if self.public_profile in {"public-host-processes-v1", "public-host-processes-current-v1"}:
             # Cover every new source in the complete bound relation, including
             # retained authoring inputs and these exact preparation controls.
             old_binding = json.loads((ROOT / "authoring/host_processes_public/retained_admission/native/runtime_mcp_sources.json").read_bytes())
@@ -1091,7 +1091,7 @@ class PublicHiaServiceInputControls(unittest.TestCase):
             alternate_map = {key: profile["map"][key] for key in ("bytes", "sha256")}
             alternate_line = ("MAP_PIN = " + repr(alternate_map) + "\n").encode()
             alternate = helper_raw.replace(selected_line, alternate_line)
-            if {"public-runtime-closure-1bd43bd", "public-runtime-clock-cache-v1", "public-host-processes-v1"}.isdisjoint(
+            if {"public-runtime-closure-1bd43bd", "public-runtime-clock-cache-v1", "public-host-processes-v1", "public-host-processes-current-v1"}.isdisjoint(
                     {self.public_profile, name}):
                 self.assertEqual(prepare.pin(alternate), profile["helper"])
             else:
