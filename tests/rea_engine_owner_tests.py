@@ -185,6 +185,91 @@ class EngineOwnerTests(unittest.TestCase):
         self.assertTrue(self.call("START_CODE")["reused_remote"])
         self.assertTrue((self.job / "engine-scratch/cache/data").is_file())
 
+    def test_unreaped_zombie_owner_cannot_be_reported_as_running(self):
+        # A separate real subreaper keeps this fixture's killed supervisor as
+        # its direct zombie child. Ordinary init or the enclosing test owner
+        # cannot reap it before the status observation and hide the regression.
+        program = r'''
+import ctypes, importlib.util, json, os, pathlib, select, signal, sys, time
+path = pathlib.Path(sys.argv[1])
+spec = importlib.util.spec_from_file_location("retained_owner_fixture", path)
+module = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(module)
+case = module.EngineOwnerTests("test_owner_loss_stays_unknown_and_never_deletes_scratch_on_status")
+libc = ctypes.CDLL(None, use_errno=True)
+previous = ctypes.c_int()
+assert libc.prctl(37, ctypes.byref(previous), 0, 0, 0) == 0
+assert libc.prctl(36, 1, 0, 0, 0) == 0
+case.setUp()
+children = set()
+try:
+    case.start()
+    for name, field in (("started.json", "supervisor_pid"), ("child.json", "pid"), ("writer.json", "pid")):
+        children.add(json.loads((case.job / name).read_bytes())[field])
+    started_raw = (case.job / "started.json").read_bytes()
+    started = json.loads(started_raw)
+    pid = started["supervisor_pid"]
+    descriptor = next(fd for name, fd in case.owned_fds if name == "started.json")
+    stat_path = pathlib.Path(f"/proc/{pid}/stat")
+    fields = stat_path.read_text().rsplit(") ", 1)[1].split()
+    assert int(fields[1]) == os.getpid()
+    identity = {"kind":"proc_start_ticks", "value":pathlib.Path("/proc/sys/kernel/random/boot_id").read_text().strip() + ":" + fields[19]}
+    assert identity == started["supervisor_identity"]
+    live_status = case.call("STATUS_CODE")
+    case.assertEqual(live_status["state"], "running")
+    signal.pidfd_send_signal(descriptor, signal.SIGSTOP)
+    case.wait_for(lambda: stat_path.read_text().rsplit(") ", 1)[1].split()[0] == "T")
+    stopped_status = case.call("STATUS_CODE")
+    case.assertEqual(stopped_status["state"], "running")
+    signal.pidfd_send_signal(descriptor, signal.SIGCONT)
+    scratch = case.job / "engine-scratch"
+    scratch_identity = (scratch.stat().st_dev, scratch.stat().st_ino)
+    signal.pidfd_send_signal(descriptor, signal.SIGKILL)
+    assert select.select([descriptor], [], [], 2)[0]
+    before = stat_path.read_text().rsplit(") ", 1)[1].split()
+    assert before[0] == "Z" and int(before[1]) == os.getpid() and before[19] == fields[19]
+    status = case.call("STATUS_CODE")
+    after = stat_path.read_text().rsplit(") ", 1)[1].split()
+    print(json.dumps({"schema":"hepta.test.unreaped-owner-observation.v1",
+        "owner_pid":pid, "original_identity":identity, "pidfd_exit_ready":True,
+        "live_status":live_status, "stopped_state":"T", "stopped_status":stopped_status,
+        "before_state":before[0], "after_state":after[0], "status":status}, sort_keys=True), flush=True)
+    assert after[0] == "Z" and int(after[1]) == os.getpid() and after[19] == fields[19]
+    case.assertEqual(status["state"], "finalizing")
+    case.assertEqual(status["outcome"], "unknown")
+    case.assertIs(status["status_authoritative"], False)
+    case.assertIs(status["terminal_publication_confirmed"], False)
+    case.assertIs(status["automatic_retry"], False)
+    case.assertTrue((scratch / "cache/data").is_file())
+    case.assertTrue(case.call("START_CODE")["reused_remote"])
+    case.assertEqual((case.job / "started.json").read_bytes(), started_raw)
+    case.assertEqual((scratch.stat().st_dev, scratch.stat().st_ino), scratch_identity)
+    case.assertTrue((scratch / "cache/data").is_file())
+finally:
+    try:
+        case.tearDown()
+    finally:
+        deadline = time.monotonic() + 2
+        pending = set(children)
+        while pending and time.monotonic() < deadline:
+            for pid in tuple(pending):
+                try:
+                    reaped, _ = os.waitpid(pid, os.WNOHANG)
+                except ChildProcessError:
+                    pending.remove(pid)
+                else:
+                    if reaped == pid:
+                        pending.remove(pid)
+            if pending:
+                time.sleep(.01)
+        assert libc.prctl(36, previous.value, 0, 0, 0) == 0
+        assert not pending, {"unreaped_fixture_children":sorted(pending)}
+'''
+        completed = subprocess.run([sys.executable, "-I", "-B", "-c", program, str(Path(__file__).resolve())],
+                                   capture_output=True, text=True, timeout=20)
+        print(completed.stdout, end="")
+        self.assertEqual(completed.returncode, 0, (completed.stdout, completed.stderr))
+
     def test_replaced_directory_is_retained_without_deleting_original_or_replacement(self):
         self.start("replace")
         status = self.terminal()

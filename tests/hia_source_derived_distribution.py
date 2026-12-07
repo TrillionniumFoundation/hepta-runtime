@@ -184,7 +184,25 @@ SERVICE_SOURCE_COLD_PLAN = {
         "paths": 1911,
     },
 }
-CURRENT_COLD_PLANS = (CURRENT_COLD_PLAN, SERVICE_SOURCE_COLD_PLAN)
+# This third authority binds the reviewed unified installation source and its
+# own derived distribution. Retained authorities and execution budgets are
+# unchanged; matching compiler bytes never joins different public endpoints.
+UNIFIED_INSTALLATION_COLD_PLAN = {
+    "source": {"commit": "cd5411783809f55f1b850608574f9bd417e17bcd",
+               "tree": "116bed2928f290526f3974799c0a9b10ea2bd61d"},
+    "distribution": {"commit": '3df927b0bf519fe0088cf6f4f7685519a753c357',
+                     "tree": "637d5f0e98e1420eb8dfe4b13cc4998142637bb7"},
+    "profile": "selfhost-core-linux-x86_64-v95-bounded-recursion",
+    "native_canonical_sha256": "3c8538de5c92387da3151c91e8adaeb1df30d0104672f5baccba377a5635696b",
+    "nodes": 479890,
+    "native_source_authority": {
+        "bytes": 115145,
+        "sha256": "1f30383fb4fe89048a101bad22135d5bee8a5aeec080f05ec9911e6c3a837c48",
+        "paths": 1911,
+    },
+}
+CURRENT_COLD_PLANS = (CURRENT_COLD_PLAN, SERVICE_SOURCE_COLD_PLAN,
+                      UNIFIED_INSTALLATION_COLD_PLAN)
 
 
 def require(ok, message):

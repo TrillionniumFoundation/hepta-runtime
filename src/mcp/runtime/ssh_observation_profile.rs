@@ -8,7 +8,7 @@ use std::fs::{File, Metadata};
 use std::io::Read;
 use std::os::fd::{AsRawFd, FromRawFd};
 use std::os::unix::ffi::OsStringExt;
-use std::os::unix::fs::MetadataExt;
+use std::os::unix::fs::{FileExt, MetadataExt};
 use std::path::{Component, Path, PathBuf};
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::net::UnixStream;
@@ -309,6 +309,9 @@ impl PinnedFile {
 		self.verify_checked(&|| Ok(()))
 	}
 	fn verify_checked(&self, check_current: &impl Fn() -> Result<()>) -> Result<()> {
+		self.open_verified_checked(check_current).map(drop)
+	}
+	fn open_verified_checked(&self, check_current: &impl Fn() -> Result<()>) -> Result<File> {
 		check_current()?;
 		let (mut file, stamp) = checked_file(
 			&self.path,
@@ -351,7 +354,7 @@ impl PinnedFile {
 			bail!("observation profile changed");
 		}
 		check_current()?;
-		Ok(())
+		Ok(file)
 	}
 }
 
@@ -771,7 +774,71 @@ pub(super) struct Profile {
 	pub ssh_inode: (u64, u64),
 }
 
+/// A retained, fully checked ELF descriptor for the fixed local `ssh -G` path.
+/// It provides execution origin, never live-process or credential authority.
+pub(super) struct InspectionExecutable {
+	file: File,
+	pin: PinnedFile,
+}
+
+impl InspectionExecutable {
+	pub(super) fn descriptor(&self) -> i32 {
+		self.file.as_raw_fd()
+	}
+	pub(super) fn verify_checked(&self, check_current: &impl Fn() -> Result<()>) -> Result<()> {
+		check_current()?;
+		if Stamp::of(&self.file.metadata()?) != self.pin.stamp {
+			bail!("observation inspection executable descriptor changed");
+		}
+		// The complete path hash remains mandatory, in addition to the held FD.
+		self.pin.verify_checked(check_current)?;
+		if Stamp::of(&self.file.metadata()?) != self.pin.stamp {
+			bail!("observation inspection executable descriptor changed");
+		}
+		check_current()
+	}
+}
+
+fn inspection_elf(file: &File) -> Result<()> {
+	let mut magic = [0; 4];
+	file.read_exact_at(&mut magic, 0)?;
+	if magic != *b"\x7fELF" {
+		bail!("observation configuration inspection requires a pinned ELF executable");
+	}
+	Ok(())
+}
+
 impl Profile {
+	pub(super) fn inspection_executable(
+		&self,
+		check_current: &impl Fn() -> Result<()>,
+	) -> Result<InspectionExecutable> {
+		check_current()?;
+		self.verify_policy()?;
+		let pin = self
+			.files
+			.iter()
+			.find(|pin| pin.path == Path::new("/usr/bin/ssh"))
+			.context("observation SSH executable pin unavailable")?;
+		let file = pin.open_verified_checked(check_current)?;
+		inspection_elf(&file)?;
+		// Stdio setup may replace descriptors 0..2 after fork. Keep the exact
+		// checked inode above that range and close it in the executed ELF.
+		let fd = unsafe { libc::fcntl(file.as_raw_fd(), libc::F_DUPFD_CLOEXEC, 3) };
+		if fd < 0 {
+			return Err(std::io::Error::last_os_error().into());
+		}
+		let retained = unsafe { File::from_raw_fd(fd) };
+		if Stamp::of(&retained.metadata()?) != pin.stamp {
+			bail!("observation inspection executable descriptor changed");
+		}
+		check_current()?;
+		Ok(InspectionExecutable {
+			file: retained,
+			pin: pin.clone(),
+		})
+	}
+
 	pub(super) fn load(path: &Path) -> Result<Self> {
 		let (profile, bytes) = PinnedFile::load(path, None, MAX_PROFILE_BYTES, true, false)?;
 		let spec: Specification = serde_json::from_slice(&bytes)?;
@@ -900,3 +967,7 @@ impl Profile {
 #[cfg(test)]
 #[path = "ssh_observation_profile_tests.rs"]
 mod tests;
+
+#[cfg(test)]
+#[path = "ssh_observation_inspection_profile_tests.rs"]
+mod inspection_descriptor_tests;

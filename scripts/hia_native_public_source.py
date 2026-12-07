@@ -19,10 +19,11 @@ import tempfile
 SELF = "scripts/hia_native_public_source.py"
 MAP = ".github/scripts/hia_runtime_public_source_relation.json"
 # Replaced only by the author after the complete HIA + service tuple is fixed.
-MAP_PIN = {'bytes': 115283, 'sha256': 'f18c07d183c7a47c88548041acf66aa6a567e004b14e391f5cc0ce2d73747994'}
+MAP_PIN = {'bytes': 117546, 'sha256': '7e64808d33a60103d4b2a62b3c3dea737e2d2c162c334f909e5a7a5536a35183'}
 BINDING = "native/runtime_mcp_sources.json"
 BUILDER = "scripts/public_nine_build.py"
-REPLACEMENTS = ("scripts/hia_native_runtime_mcp_build.py",)
+CATALOG = "src/mcp/hia_tool_catalog.json"
+REPLACEMENTS = ("scripts/hia_native_runtime_mcp_build.py", CATALOG)
 PRIOR_ROOT = "authoring/public_hia_worker_v1/public_base/"
 PRIOR_BINDING_PIN = {"bytes": 327818,
     "sha256": "15e70039a539089dcce04b6b4ffe84a2ba9d53d450c435b1ba88ed5cc88f4ebc"}
@@ -334,6 +335,13 @@ def historical_projection(root, original_reader):
         # while preserving every older builder/binding restoration it returned.
         for name, replacement in mapping["replacement_files"].items():
             raw, _ = checked(root, replacement["fixture"], replacement["prior"])
+            if name == CATALOG:
+                # The separate complete catalog/control relation owns its
+                # older reference restoration in the outer source copy.
+                # This public view only needs the exact retained native
+                # catalog; do not overwrite that independent restoration.
+                require(name not in restored, "catalog restoration crossed input domains")
+                continue
             require(name not in restored or restored[name] == raw,
                     "entrypoint restoration collided with preceding relation: " + name)
             restored[name] = raw
@@ -347,7 +355,13 @@ def historical_projection(root, original_reader):
             checked(view, name, expected)
     report = {**report, "public_extension_prior_binding": report["current_binding"],
               "current_binding": pin(current_raw, current_mode),
-              "source_profile": "current-public-hia-service-v1",
+              "source_profile": "current-public-runtime-session-catalog-v1",
+              "public_extension_catalog_input": {
+                  "current": mapping["replacement_files"][CATALOG]["current"],
+                  "retained_native": mapping["replacement_files"][CATALOG]["prior"],
+                  "source_relation": mapping["catalog_input_source_relation"],
+                  "outer_restoration_owner": "historical_catalog",
+                  "catalog_restored_here": False},
               "public_extension_source_relation": {**MAP_PIN, "mode": 0o644},
               "public_extension_prior_source_count": PRIOR_COUNT,
               "excluded_current_native_files": dict(sorted(excluded.items())),

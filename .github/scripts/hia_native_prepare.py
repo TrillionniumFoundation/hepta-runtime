@@ -31,6 +31,12 @@ AUDIT_PRODUCT_MAP = ".github/scripts/hia_runtime_audit_source_relation.json"
 AUDIT_PRODUCT_COMMIT = "75564edd0b690242cc4cf821e8f8eef2526b9155"
 AUDIT_PRODUCT_MAP_PIN = {"bytes": 11999, "sha256": "a46644fc4fcf697998e451e179f12e243683cae53102c165cb9c2ba5644fa497",
                          "git_blob": "74dadab7f9a54b181b8328533820cd28aceb47b0"}
+OWNER_LOSS_PRODUCT_MAP = ".github/scripts/hia_runtime_owner_loss_source_relation.json"
+OWNER_LOSS_PRODUCT_COMMIT = "2e0fc3d815a3f745eeb21b0517d554904881546b"
+OWNER_LOSS_PRODUCT_TREE = "28e4373338c18f65c54ab20a38e8f94f2405f922"
+OWNER_LOSS_PRODUCT_MAP_PIN = {'bytes': 18178,
+ 'sha256': '2561fa2fa45aae923abe953c97ba2fa7c532d6ae97fe9d39eefd1edc15d9733a',
+ 'git_blob': 'efae08431c962e3ca66bb4241f9ea77ce9df743b'}
 CATALOG = "src/mcp/hia_tool_catalog.json"
 CATALOG_REFERENCE = "tests/fixtures/hia_protocol_reference_catalog_d022649.json"
 CATALOG_CURRENT_PIN = {"bytes": 233965, "sha256": "bc2f7371ba118e25a99b76f4cd81ac99417e061ab4cf21c75f51ebc13efd7b26",
@@ -43,6 +49,17 @@ CATALOG_TESTS_CURRENT_PIN = {"bytes": 11847, "sha256": "88dd6477e6f2b86180781596
                              "git_blob": "ae26f785a84587a9f6e5b1303ead438e7b068c12", "mode": 0o644}
 CATALOG_TESTS_REFERENCE_PIN = {"bytes": 10387, "sha256": "0b20969043674adef9aabfb7c32de9b50a3ff37b9548379724eeb5aaad517bbc",
                                "git_blob": "32c0f791934f6f38bf6b76e541b9e94706c36000", "mode": 0o644}
+CATALOG_SUCCESSOR_MAP = ".github/scripts/hia_runtime_catalog_source_relation.json"
+CATALOG_SUCCESSOR_MAP_PIN = {'bytes': 12621,
+ 'sha256': '8add4b1d4292152725547ac9ad92e2e768d5b5ef97e0ea1ab72ab2db50c8c184',
+ 'git_blob': '4551033704456aba4b8f3771f30eb1219be97b2d',
+ 'mode': 420}
+CATALOG_SUCCESSOR_PIN = {"bytes": 233995,
+    "sha256": "faa057a2318d88a0b4cd296f3eaf315c3a1dbbfd98909dc63c8bfa78a8398e74",
+    "git_blob": "ed9d54de8f0d5fb6ad0a341dc66c40add6bb33c9", "mode": 0o644}
+CATALOG_SUCCESSOR_TESTS_PIN = {"bytes": 14837,
+    "sha256": "bc53e3c83feb844c7b3b7bc3955239c82af4e34612f828e8ac4960d65542bcad",
+    "git_blob": "a51892dcf83d0e8b7cb0b06516b8420861886978", "mode": 0o644}
 NATIVE_BINDING = "native/runtime_mcp_sources.json"
 NATIVE_BINDING_CURRENT_PIN = {"bytes": 327818, "sha256": "15e70039a539089dcce04b6b4ffe84a2ba9d53d450c435b1ba88ed5cc88f4ebc",
                               "git_blob": "b59972c01f1aaf30588fad983341af207c827eba"}
@@ -86,7 +103,17 @@ NATIVE_PUBLIC_PROFILES = {
             "sha256": "f18c07d183c7a47c88548041acf66aa6a567e004b14e391f5cc0ce2d73747994",
             "git_blob": "6fbfde46c0ae4badcbeee1785be406b3c2dcacc2"},
     },
+    "public-runtime-session-catalog-v1": {'binding': {'bytes': 385584,
+                 'sha256': 'bac8dd59a9fd5a41a8caaa58473824362f40963949dea24a77fd4105cfbdf0aa',
+                 'git_blob': 'c131b1ea7280cf53d7f8d29ec2304367ae39a8ad'},
+     'helper': {'bytes': 18511,
+                'sha256': '281c9874bf30ae521cacf898cb5fe553e828fdeebe4386a475dca3ff514df045',
+                'git_blob': '0d8ab6eff55d043ef9ffdd0105c13f8f392d6873'},
+     'map': {'bytes': 117546,
+             'sha256': '7e64808d33a60103d4b2a62b3c3dea737e2d2c162c334f909e5a7a5536a35183',
+             'git_blob': '6a8458ea7b4f237021d41eb3a3890f0740f72fb4'}},
 }
+NATIVE_PUBLIC_CATALOG_PRIOR_ROOT = "authoring/runtime_session_catalog_v1/public_base/"
 NATIVE_CATALOG_HELPER = "scripts/hia_native_current_catalog.py"
 NATIVE_CATALOG_HELPER_PIN = {"bytes": 14907, "sha256": "71467327081a446cc0437234ff90f964e395b112dffb004da7db4886afbeab85",
                              "git_blob": "ea823a331c7d78125a6a01849b07996b1a0a6bef"}
@@ -331,6 +358,26 @@ RUNTIME_REFERENCE_CURRENT_PINS = {
         "sha256": "0774139dcda37c13f95644b68881a4e93d8f8912d646ffd57f6f76c655d4d6bf",
         "git_blob": "5f1aa53f83bd2c9ec71d40f42eb55b55f1694bc6"},
 }
+RUNTIME_REFERENCE_PENDING_PROVIDER = ".github/source_reference/runtime_pending_owner/src/mcp/hia_provider.rs"
+# This later provider binds proof selection, transition epochs/generations and
+# the original job identity. Its complete configuration tuple is separate from
+# the retained pending-owner tuple; neither mapping qualifies those behaviors.
+RUNTIME_REFERENCE_PROOF_TRANSITION_PINS = {
+    "src/mcp/hia_provider.rs": {"bytes": 35290,
+        "sha256": "5eb446eaaa8a397e47076a51ce9478af30778a192068286d5228f8ea93fe82a4",
+        "git_blob": "cf6e9b777411bb182bd9ab9ec0fc7fb1d414e775"},
+    "src/mcp/runtime/config.rs": {"bytes": 29552,
+        "sha256": "229b014811d8f79fdcf6b51da405db460a291af487cdb790827f2ba2dd2481bc",
+        "git_blob": "99cdba73115841250adc382daee852620e1ca7ec"},
+    "src/mcp/runtime/config_tests.rs": {"bytes": 23193,
+        "sha256": "0774139dcda37c13f95644b68881a4e93d8f8912d646ffd57f6f76c655d4d6bf",
+        "git_blob": "5f1aa53f83bd2c9ec71d40f42eb55b55f1694bc6"},
+}
+RUNTIME_REFERENCE_SOURCE_PROFILES = {
+    "current-pending-owner": RUNTIME_REFERENCE_CURRENT_PINS,
+    "current-proof-transition-v1": RUNTIME_REFERENCE_PROOF_TRANSITION_PINS,
+    "retained-reference131": RUNTIME_REFERENCE_PRIOR_PINS,
+}
 PREFIX = "tests/hia_native/historical_public58/"
 DIRECTORIES = ("native", "asm", "scripts", "src", "tests", ".github", "authoring",
                "vendor", "runtime_support", "qualification")
@@ -494,7 +541,7 @@ def historical_products(source):
     """Map complete reviewed product tuples without qualifying their behavior.
 
     The original relation and its fixed identity remain unchanged. The helper
-    and audit freezes each bind all three admission inputs, including mod.rs.
+    audit and owner-loss freezes each bind all three inputs, including mod.rs.
     Mixed tuples and unreviewed helper registration cannot use the two-file
     relation.
     """
@@ -537,22 +584,45 @@ def historical_products(source):
             and all(audit["files"][name] == helper["files"][name]
                     for name in ("src/mcp/mod.rs", "src/mcp/server.rs")),
             "audit input relation scope changed")
+    owner_raw, _ = regular(source, OWNER_LOSS_PRODUCT_MAP)
+    require(pin(owner_raw) == OWNER_LOSS_PRODUCT_MAP_PIN,
+            "complete frozen owner-loss input relation changed")
+    owner_loss = json.loads(owner_raw)
+    require(owner_loss["schema"] == audit["schema"]
+            and owner_loss["current_product_source_commit"] == OWNER_LOSS_PRODUCT_COMMIT
+            and owner_loss["current_product_source_tree"] == OWNER_LOSS_PRODUCT_TREE
+            and owner_loss["historical_input_commit"] == audit["historical_input_commit"]
+            and owner_loss["retained_audit_relation"] == AUDIT_PRODUCT_MAP_PIN
+            and owner_loss["historical_admission_only"] is True
+            and all(owner_loss[name] is False for name in ("current_product_qualified", "current_workflow_qualified",
+                                                           "historical_pass_relabelled", "production_activated"))
+            and set(owner_loss["files"]) == set(audit["files"])
+            and all(owner_loss["files"][name]["historical_input"] == row["historical_input"]
+                    for name, row in audit["files"].items())
+            and all(owner_loss["files"][name] == audit["files"][name]
+                    for name in ("src/mcp/mod.rs", "src/mcp/server.rs"))
+            and owner_loss["files"]["src/mcp/runtime/jobs.rs"]["edits"][:-3]
+                == audit["files"]["src/mcp/runtime/jobs.rs"]["edits"],
+            "owner-loss input relation scope changed")
     complete_actual = {}
     for name in helper["files"]:
         current, mode = regular(source, name)
         complete_actual[name] = {**pin(current), "mode": mode}
     helper_frozen = all(complete_actual[name] == row["current"] for name, row in helper["files"].items())
     audit_frozen = all(complete_actual[name] == row["current"] for name, row in audit["files"].items())
+    owner_frozen = all(complete_actual[name] == row["current"] for name, row in owner_loss["files"].items())
     legacy_frozen = (all(complete_actual[name] == row["current"] for name, row in relation["files"].items())
                      and complete_actual["src/mcp/mod.rs"] == helper["files"]["src/mcp/mod.rs"]["historical_input"])
     retained = all(complete_actual[name] == row["historical_input"] for name, row in helper["files"].items())
-    require(sum((audit_frozen, helper_frozen, legacy_frozen, retained)) == 1,
+    require(sum((owner_frozen, audit_frozen, helper_frozen, legacy_frozen, retained)) == 1,
             "production source tuple differs from complete frozen input relations")
-    if audit_frozen:
+    if owner_frozen:
+        relation, raw = owner_loss, owner_raw
+    elif audit_frozen:
         relation, raw = audit, audit_raw
     elif helper_frozen:
         relation, raw = helper, helper_raw
-    frozen = audit_frozen or helper_frozen or legacy_frozen
+    frozen = owner_frozen or audit_frozen or helper_frozen or legacy_frozen
     restored = {}
     actual = {name: complete_actual[name] for name in relation["files"]}
     for name, row in relation["files"].items():
@@ -590,6 +660,99 @@ def historical_products(source):
                       "historical_pass_relabelled": False, "production_activated": False}
 
 
+def current_catalog_inputs(source):
+    """Bind the complete successor pair through both retained input tuples.
+
+    The public transport description and its digest-domain controls remain in
+    current source. This relation only supplies complete older reader inputs;
+    it cannot qualify the current protocol or any of those controls.
+    """
+    captured = {}
+
+    def capture(name):
+        raw, mode = regular(source, name)
+        captured[name] = (raw, mode)
+        return raw, mode
+
+    raw, mode = capture(CATALOG_SUCCESSOR_MAP)
+    require({**pin(raw), "mode": mode} == CATALOG_SUCCESSOR_MAP_PIN,
+            "complete frozen successor catalog relation changed")
+    mapping = json.loads(raw)
+    require(mapping["schema"] == "hepta.runtime.catalog-successor-historical-input-relation.v1"
+            and mapping["source_profile"] == "runtime-session-catalog-v1"
+            and mapping["current_product_source_commit"] == "2e0fc3d815a3f745eeb21b0517d554904881546b"
+            and mapping["current_product_source_tree"] == "28e4373338c18f65c54ab20a38e8f94f2405f922"
+            and mapping["retained_native_source_profile"] == "current-native"
+            and mapping["only_catalog_difference"] == "/transport/protocol"
+            and mapping["historical_admission_only"] is True
+            and all(mapping[name] is False for name in ("current_product_qualified", "current_workflow_qualified",
+                                                       "historical_pass_relabelled", "production_activated"))
+            and set(mapping["files"]) == {CATALOG, CATALOG_TESTS},
+            "successor catalog relation scope changed")
+
+    def replay(original, edits, inverse=False):
+        result = original
+        for edit in reversed(edits) if inverse else edits:
+            require(set(edit) == {"count", "historical", "current"}
+                    and type(edit["count"]) is int and edit["count"] == 1
+                    and all(type(edit[key]) is str and edit[key] for key in ("historical", "current")),
+                    "successor catalog edit domain changed")
+            before, after = edit["historical"].encode(), edit["current"].encode()
+            if inverse:
+                before, after = after, before
+            require(before != after and result.count(before) == 1,
+                    "successor catalog complete source anchor differs")
+            result = result.replace(before, after, 1)
+        return result
+
+    domains = {
+        CATALOG: (CATALOG_REFERENCE, CATALOG_REFERENCE_PIN, CATALOG_CURRENT_PIN, CATALOG_SUCCESSOR_PIN),
+        CATALOG_TESTS: (CATALOG_TESTS_REFERENCE, CATALOG_TESTS_REFERENCE_PIN,
+                        CATALOG_TESTS_CURRENT_PIN, CATALOG_SUCCESSOR_TESTS_PIN),
+    }
+    restored, retained, actual = {}, {}, {}
+    for name, (fixture, historical_pin, native_pin, successor_pin) in domains.items():
+        row = mapping["files"][name]
+        require(row["historical_fixture"] == fixture and row["historical_input"] == historical_pin
+                and row["retained_native"] == native_pin and row["current"] == successor_pin,
+                "complete successor catalog source domains changed")
+        previous, previous_mode = capture(fixture)
+        require({**pin(previous), "mode": previous_mode} == historical_pin,
+                "complete historical successor catalog fixture changed: " + fixture)
+        current, current_mode = capture(name)
+        actual[name] = {**pin(current), "mode": current_mode}
+        require(actual[name] == successor_pin, "complete successor catalog and control source tuple differs")
+        native = replay(previous, row["retained_edits"])
+        require({**pin(native), "mode": previous_mode} == native_pin
+                and replay(native, row["retained_edits"], inverse=True) == previous,
+                "complete retained native catalog relation differs")
+        require(replay(native, row["successor_edits"]) == current
+                and replay(current, row["successor_edits"], inverse=True) == native,
+                "complete current catalog forward/inverse relation differs")
+        restored[name], retained[name] = previous, native
+    previous_value, current_value = json.loads(restored[CATALOG]), json.loads(captured[CATALOG][0])
+    previous_value["transport"]["protocol"] = current_value["transport"]["protocol"]
+    require(previous_value == current_value, "successor changed another catalog contract field")
+    for name, original in captured.items():
+        require(regular(source, name) == original, "successor catalog source changed at terminal readback")
+    return restored, retained, {
+        "schema": "hepta.runtime.catalog-historical-input-relation.v1",
+        "source_profile": mapping["source_profile"], "source_relation": CATALOG_SUCCESSOR_MAP_PIN,
+        "current_product_source_commit": mapping["current_product_source_commit"],
+        "current_product_source_tree": mapping["current_product_source_tree"],
+        "current_catalog": actual[CATALOG], "historical_input_catalog": CATALOG_REFERENCE_PIN,
+        "retained_native_catalog": CATALOG_CURRENT_PIN,
+        "reference_fixture": CATALOG_REFERENCE, "reference_commit": "d022649c64b48fb2a43263faf90103a9a8957b94",
+        "current_contract_controls": actual[CATALOG_TESTS], "historical_contract_controls": CATALOG_TESTS_REFERENCE_PIN,
+        "retained_native_contract_controls": CATALOG_TESTS_CURRENT_PIN,
+        "contract_controls_fixture": CATALOG_TESTS_REFERENCE,
+        "contract_controls_reference_commit": "491884d89956953e6d1cc279d14c2794f6056669",
+        "only_catalog_difference": "/transport/protocol", "complete_two_stage_inverses_checked": True,
+        "historical_admission_only": True, "current_product_qualified": False,
+        "current_workflow_qualified": False, "historical_pass_relabelled": False, "production_activated": False,
+    }
+
+
 def historical_catalog(source):
     """Supply the exact catalog and its controls to the historical source copy.
 
@@ -597,6 +760,10 @@ def historical_catalog(source):
     The original historical reader, reference profile and restored runtime
     catalog remain unchanged; current production keeps the shared native one.
     """
+    candidate, candidate_mode = regular(source, CATALOG)
+    if pin(candidate) == {key: CATALOG_SUCCESSOR_PIN[key] for key in ("bytes", "sha256", "git_blob")}:
+        restored, _, relation = current_catalog_inputs(source)
+        return restored, relation
     previous, previous_mode = regular(source, CATALOG_REFERENCE)
     require({**pin(previous), "mode": previous_mode} == CATALOG_REFERENCE_PIN,
             "complete historical catalog fixture changed")
@@ -842,14 +1009,12 @@ def historical_runtime_references(source):
         raw, mode = regular(source, name)
         restored[name] = previous
         actual[name] = {**pin(raw), "mode": mode}
-    successor = all(actual[name] == {**expected, "mode": 0o644}
-                    for name, expected in RUNTIME_REFERENCE_CURRENT_PINS.items())
-    retained = all(actual[name] == {**expected, "mode": 0o644}
-                   for name, expected in RUNTIME_REFERENCE_PRIOR_PINS.items())
-    require(successor != retained, "runtime reference source tuple differs from complete frozen profiles")
+    selected = [name for name, profile in RUNTIME_REFERENCE_SOURCE_PROFILES.items()
+                if actual == {path: {**expected, "mode": 0o644} for path, expected in profile.items()}]
+    require(len(selected) == 1, "runtime reference source tuple differs from complete frozen profiles")
     return restored, {
         "schema": "hepta.runtime.reference131-historical-input-relation.v1",
-        "source_profile": "current-pending-owner" if successor else "retained-reference131",
+        "source_profile": selected[0],
         "original_reference_authority": {**pin(profile_raw), "mode": profile_mode},
         "complete_original_reference_domain": 131,
         "current_files": actual,

@@ -255,9 +255,14 @@ class NonDumpableTraceControls(unittest.TestCase):
         (copied / "observation.json").write_text(json.dumps(base) + "\n")
         observer.admit_execution(copied, source="1" * 40, stage="cold",
                                  expected_trace_user=self.user, expected_trace_limits=self.limits, **expected)
+        # A refusal control must differ from this runner's observed limits.
+        # Mutate only the copied soft limit; no execution limit is changed.
+        changed_nofile = list(self.limits["RLIMIT_NOFILE"])
+        changed_nofile[0] = changed_nofile[0] - 1 if changed_nofile[0] > 0 else 1
+        self.assertNotEqual(changed_nofile, self.limits["RLIMIT_NOFILE"])
         changes = [{"trace_user": {**self.profile, "uid": 0}},
                    {"native_limits": {}},
-                   {"native_limits": {**self.limits, "RLIMIT_NOFILE": [1024, 1048576]}},
+                   {"native_limits": {**self.limits, "RLIMIT_NOFILE": changed_nofile}},
                    {"trace_user": {**self.profile, "groups": []}},
                    {"trace_argv": observer.command(expected["expected_argv"], copied)},
                    {"tracer_cleanup": {**row["tracer_cleanup"], "all_children_reaped": False}},
