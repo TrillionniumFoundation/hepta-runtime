@@ -90,7 +90,7 @@ continuation target table and direct/packed build members:
 - 36 source-registered routes; 100 unregistered declarations out of 136.
 - 165 direct HIA members, 142 descriptor slots, 8 separately packed HIA members.
 - The entrypoint expects 172 physical images and 340 runtime HIA images.
-- The complete current source binding contains 2068 inputs.
+- The complete current source binding contains 2072 inputs.
 
 | Owner slot | Selected HIA owner | Registered public names |
 |---:|---|---|

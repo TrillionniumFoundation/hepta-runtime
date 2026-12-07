@@ -23,6 +23,9 @@ BINDING = "native/runtime_mcp_sources.json"
 CI = ".github/workflows/ci.yml"
 PROFILE = "public-host-processes-current-v1"
 COMPILER_PROFILE = "native/current_hia_compiler_d5e29598.json"
+HELPER_RELATION = "authoring/current_public_compiler/service_helper_build_composition.json"
+HELPER_RELATION_PIN = {"bytes": 844,
+    "sha256": "c743b4580a68d138ee64aae4987bd172a04a562fa6f6801c914f0672b79b3039"}
 COMPONENTS = {
     "ssh_master_control": {
         "source": {"bytes": 88222,
@@ -150,6 +153,15 @@ def main():
 
     relation_path = HERE + "/current_build_relation.json"
     relation = json.loads(source(root, relation_path))
+    helper_relation_raw = source(root, HELPER_RELATION)
+    assert identity(helper_relation_raw) == HELPER_RELATION_PIN
+    helper_relation = json.loads(helper_relation_raw)
+    assert helper_relation["files"] == {} and helper_relation["native_component_qualified"] is False
+    assert helper_relation["whole_public_graph_current"] is False
+    assert helper_relation["original_stage_timeout_seconds"] == 600
+    assert all(helper_relation[key] is True for key in (
+        "whole_original_source_inverse_exact", "all_original_assert_nodes_exact",
+        "all_original_raise_nodes_exact"))
     for name, row in relation["files"].items():
         assert identity(source(root, name)) == row["current"], name
         if name in ("scripts/public_nine_build.py", "scripts/hia_native_runtime_mcp_build.py"):
@@ -171,6 +183,7 @@ def main():
     extra = {CONTROLS, CI, COMPILER_PROFILE, "tests/test_hia_current_compiler_profiles.py",
              "scripts/public_current_member_compiler.py", "scripts/public_hia_service_compiler.py"}
     extra.update(relation.get("new_source_paths", []))
+    extra.update(helper_relation["new_source_paths"])
     for component, expected in COMPONENTS.items():
         native, composition = "native/" + component + ".hepta", "native/" + component + "_composition.json"
         actual = identity(source(root, native))
@@ -188,7 +201,8 @@ def main():
 
     ci = retained[CI].decode()
     anchor = "          /usr/bin/python3 -B -m unittest discover -s scripts -p 'test_hia_native_route_registry.py' -v\n"
-    commands = ["tests/test_hia_current_compiler_profiles.py", *relation.get("control_entrypoints", [])]
+    commands = ["tests/test_hia_current_compiler_profiles.py", *relation.get("control_entrypoints", []),
+                *helper_relation["control_entrypoints"]]
     assert len(commands) == len(set(commands))
     added = "".join("          /usr/bin/python3 -I -B " + name + " -v\n" for name in commands)
     assert ci.count(anchor) == 2
@@ -252,6 +266,8 @@ def main():
               "all_prior_prepare_profiles_unchanged": True,
               "whole_prior_helper_inverse_exact": True,
               "explicit_current_compiler_reference": COMPILER_PROFILE,
+              "current_service_helper_author_relation": HELPER_RELATION_PIN,
+              "current_service_helper_native_qualified": False,
               "independent_ssh_native_owners": COMPONENTS,
               "ci_control_entrypoints": commands, "ci_lanes": 2,
               "whole_runtime_replaced": False, "current_product_qualified": False,

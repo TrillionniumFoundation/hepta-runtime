@@ -47,11 +47,16 @@ are included below. Counting only the retained legacy rows would miss them.
   current manifests passed the original 64-role author and complete inverse
   checks under the original 120-second budget. Actual composed construction is
   still required; its retained dependency compiler owners remain explicit.
-- The consolidated source admission binds 2,068 complete inputs under
+- The consolidated source admission binds 2,072 complete inputs under
   `public-host-processes-current-v1`. It preserves all earlier binding/helper/map
   profiles, all seventy preparation control bodies, the complete preceding
   source inverses, the 36/100 route registration and every production obligation.
   This is an admission result, not complete public execution qualification.
+- The eight-image service-helper current-compiler adapter retains all four
+  original author/qualification programs and every original assertion and
+  refusal. Its twelve source controls pass; the complete native helper gate is
+  pending on the consolidated source. Its original two 600-second construction
+  phases and nested qualification limits remain unchanged.
 - The host-process public policy compiled six HIA images and passed 224 cases.
   The complete carrier assembled; its target routine passed 9,376 native
   comparisons and thirty isolated ABI checks. Those fixtures do not establish
