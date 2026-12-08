@@ -12,6 +12,9 @@ use tokio::task::JoinHandle;
 #[path = "ssh_direct_entry_tests.rs"]
 mod entry_tests;
 
+#[path = "ssh_direct_shutdown_tests.rs"]
+mod shutdown_tests;
+
 #[derive(Default)]
 pub(super) struct Hooks {
 	pub master_roots: Mutex<Vec<Arc<OwnedChild>>>,

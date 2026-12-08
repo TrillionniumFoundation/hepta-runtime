@@ -132,16 +132,12 @@ fn normal_equations(
 	dims: Dimensions,
 	head: usize,
 	end: Instant,
-) -> Result<(Vec<f64>, Vec<f64>)> {
+) -> Result<(Vec<f64>, Vec<f64>, bool)> {
 	let p = dims.features;
 	let mut matrix = vec![0.0; p * p];
 	let mut rhs = vec![0.0; p];
-	for j in 0..p {
-		matrix[j * p + j] = params.lambda;
-		rhs[j] = finite(
-			params.lambda * params.base_weights[head][j],
-			"proximal right-hand side",
-		)?;
+	for (value, base) in rhs.iter_mut().zip(&params.base_weights[head]) {
+		*value = finite(params.lambda * base, "proximal right-hand side")?;
 	}
 	for i in 0..dims.rows {
 		deadline(end)?;
@@ -163,13 +159,30 @@ fn normal_equations(
 			}
 		}
 	}
+	let mut penalty_visible = true;
 	for j in 0..p {
+		let gram_diagonal = matrix[j * p + j];
+		matrix[j * p + j] = finite(gram_diagonal + params.lambda, "ridge diagonal")?;
+		// A successful Cholesky factorization alone cannot show that the declared
+		// regularizer survived formation of the normal equations.
+		penalty_visible &= matrix[j * p + j] > gram_diagonal;
 		for k in 0..j {
 			matrix[k * p + j] = matrix[j * p + k];
 		}
 	}
-	Ok((matrix, rhs))
+	Ok((matrix, rhs, penalty_visible))
 }
+
+#[derive(Debug)]
+struct LostPositiveDefiniteness;
+
+impl std::fmt::Display for LostPositiveDefiniteness {
+	fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+		formatter.write_str("ridge matrix lost positive definiteness at F64 precision; no jitter or penalty change was applied")
+	}
+}
+
+impl std::error::Error for LostPositiveDefiniteness {}
 
 fn cholesky_solve(matrix: &[f64], rhs: &[f64], p: usize, end: Instant) -> Result<Vec<f64>> {
 	let mut factor = vec![0.0_f64; p * p];
@@ -183,7 +196,7 @@ fn cholesky_solve(matrix: &[f64], rhs: &[f64], p: usize, end: Instant) -> Result
 			finite(value, "Cholesky factorization")?;
 			factor[j * p + k] = if j == k {
 				if value <= 0.0 {
-					bail!("ridge matrix lost positive definiteness at F64 precision; no jitter or penalty change was applied");
+					return Err(LostPositiveDefiniteness.into());
 				}
 				value.sqrt()
 			} else {
@@ -328,9 +341,11 @@ fn solve(params: &RidgePlanParams) -> Result<Value> {
 	let mut diagnostics = Vec::with_capacity(dims.outputs);
 	let mut base_rounding = 0.0_f64;
 	let mut candidate_rounding = 0.0_f64;
+	let mut charged_work = dims.work;
+	let mut qr_outputs = 0;
 	for head in 0..dims.outputs {
 		deadline(end)?;
-		let (matrix, rhs) = normal_equations(params, dims, head, end)?;
+		let (matrix, rhs, penalty_visible) = normal_equations(params, dims, head, end)?;
 		let positive_rows = params
 			.sample_weights
 			.iter()
@@ -338,10 +353,31 @@ fn solve(params: &RidgePlanParams) -> Result<Value> {
 			.count();
 		let before = objective(params, &params.base_weights[head], head)?;
 		// With no weighted observations, the unique mathematical solution is exactly the anchor.
-		let weights = if positive_rows == 0 || before == 0.0 {
-			params.base_weights[head].clone()
+		let (weights, solver, qr_diagnostics) = if positive_rows == 0 || before == 0.0 {
+			(
+				params.base_weights[head].clone(),
+				"exact_anchor",
+				Value::Null,
+			)
 		} else {
-			cholesky_solve(&matrix, &rhs, dims.features, end)?
+			let direct = if penalty_visible {
+				cholesky_solve(&matrix, &rhs, dims.features, end)
+			} else {
+				Err(LostPositiveDefiniteness.into())
+			};
+			match direct {
+				Ok(weights) => (weights, "normal_equation_cholesky_f64", Value::Null),
+				Err(error) if error.is::<LostPositiveDefiniteness>() => {
+					let qr = augmented_qr::solve(params, dims, head, end, &mut charged_work)?;
+					qr_outputs += 1;
+					(
+						qr.weights,
+						"augmented_centered_givens_qr_f64",
+						qr.diagnostics,
+					)
+				}
+				Err(error) => return Err(error),
+			}
 		};
 		let residual = normal_residual(&matrix, &rhs, &weights, dims.features)?;
 		if residual > MAX_RELATIVE_RESIDUAL {
@@ -376,6 +412,8 @@ fn solve(params: &RidgePlanParams) -> Result<Value> {
 			bail!("ridge F64 solution increases the fitted objective beyond numerical tolerance");
 		}
 		diagnostics.push(json!({"output":head,"positive_weight_rows":positive_rows,
+			"solver":solver,"regularizer_visible_in_formed_gram_diagonal":penalty_visible,
+			"augmented_qr":qr_diagnostics,
 			"objective_before_f64":before,"objective_before_f32":before_f32,"objective_after_f64":after,"objective_after_f32":after_f32,
 			"relative_normal_equation_residual_f64":residual,
 			"relative_normal_equation_residual_f32":normal_residual(&matrix,&rhs,&rounded64,dims.features)?,
@@ -385,13 +423,15 @@ fn solve(params: &RidgePlanParams) -> Result<Value> {
 	}
 	deadline(end)?;
 	Ok(json!({"schema":"hepta.weight.proximal-ridge-plan.v1",
-		"method":"supervised_proximal_weighted_ridge_cholesky_f64",
+		"method":if qr_outputs == 0 {"supervised_proximal_weighted_ridge_cholesky_f64"} else {"supervised_proximal_weighted_ridge_cholesky_with_augmented_qr_f64"},
+		"augmented_qr_fallback_outputs":qr_outputs,
 		"objective":"sum_i sample_weights[i][j] * (features[i] dot weights[j] - targets[i][j])^2 + lambda * ||weights[j]-base_weights[j]||^2; no division by row count",
 		"rows":dims.rows,"features":dims.features,"outputs":dims.outputs,"lambda":params.lambda,
 		"weights_f64":weights_f64,"weights_f32":weights_f32,"diagnostics":diagnostics,
 		"f32_element_edits":edits,"f32_edit_count":edits.len(),"f32_tensor_layout":"[outputs,features], row-major little endian",
 		"base_f32_rounding_max_absolute":base_rounding,"candidate_f32_rounding_max_absolute":candidate_rounding,
-		"request_sha256":request_sha256,"request_bytes":commitment.bytes,"operation_budget_units":dims.work,
+		"request_sha256":request_sha256,"request_bytes":commitment.bytes,"operation_budget_units":charged_work,
+		"maximum_operation_budget_units":MAX_WORK,
 		"native_operation_wall_seconds":started.elapsed().as_secs_f64(),"training_targets_used":true,"gradient_steps":0,
 		"source_weights_verified":false,"requires_pinned_source_and_guarded_evaluation":true,
 		"production_eligible":false,"independent_holdout_verified":false,
@@ -417,6 +457,9 @@ pub async fn plan(params: RidgePlanParams) -> Result<String> {
 
 #[path = "weight_trust_region.rs"]
 mod trust_region;
+
+#[path = "weight_ridge_qr.rs"]
+mod augmented_qr;
 
 #[cfg(test)]
 #[path = "weight_ridge_tests.rs"]

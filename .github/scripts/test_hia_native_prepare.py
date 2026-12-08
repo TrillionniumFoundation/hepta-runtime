@@ -1347,8 +1347,12 @@ class ClosureReferenceInputControls(unittest.TestCase):
             original = (ROOT / "authoring/host_processes_public/retained_admission" / migration).read_bytes()
             self.assertEqual(prepare.pin(original), prepare.MIGRATION_CLOSURE_PINS[migration])
             (self.source / migration).write_bytes(original)
+        retained, _ = prepare.historical_runtime_main_convergence(ROOT)
         for name in prepare.RUNTIME_REFERENCE_PRIOR_PINS:
-            shutil.copy2(ROOT / name, self.source / name)
+            target = self.source / name
+            shutil.copy2(ROOT / name, target)
+            if name in retained:
+                target.write_bytes(retained[name])
 
     def test_exact_closure_references_roundtrip_without_production_qualification(self):
         before = prepare.snapshot(self.source)

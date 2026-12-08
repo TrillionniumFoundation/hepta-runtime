@@ -213,7 +213,7 @@ jobs:
         run: |
           set -euo pipefail
           mkdir "$RUNNER_TEMP/hia-current-controls"
-          for module in test_hia_current_native_protocol test_hia_current_native_acceptance test_hia_current_native_lifecycle test_hia_current_native_campaign test_hia_current_native_agent test_hia_current_native_installation test_hia_current_rust_native_acceptance test_hia_current_rust_native_campaign; do
+          for module in test_hia_current_native_protocol test_hia_current_native_acceptance test_hia_current_native_lifecycle test_hia_current_native_campaign test_hia_current_native_agent test_hia_current_native_installation test_hia_current_rust_native_acceptance test_hia_current_rust_native_campaign test_hia_current_native_workspace test_hia_current_rust_native_workspace; do
             python -I -B "tests/$module.py" -v 2>&1 | tee "$RUNNER_TEMP/hia-current-controls/$module.log"
           done
 
@@ -242,6 +242,7 @@ jobs:
             --runtime-release-manifest "$RUNNER_TEMP/hia-rust-release-input/manifest.json" \
             --runtime-release-archive-sha256 "${{ steps.release.outputs.archive_sha256 }}" \
             --runtime-release-manifest-sha256 "${{ steps.release.outputs.manifest_sha256 }}" \
+            --workspace-inputs "$GITHUB_WORKSPACE/tests/fixtures/hia_current_native_workspace/manifest.json" \
             --output "$RUNNER_TEMP/hia-current-rust-native" \
             --allow-disposable-sshd
 

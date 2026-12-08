@@ -142,7 +142,7 @@ pub struct ProcessListParams {
 pub struct ProcessListPageParams {
 	#[serde(default)]
 	pub host: Option<String>,
-	/// Opaque controller-local snapshot cursor. Changes, expiry or restart require a fresh first page.
+	/// Opaque controller-local cursor. Captured membership uses a five-minute idle lease renewed only by consumed complete validations; strict namespace retains absolute expiry. Refusal or restart requires a fresh first page.
 	#[serde(default)]
 	pub cursor: Option<String>,
 	/// At most 128 identities per page, additionally bounded to a 64 KiB wire response.
@@ -304,6 +304,8 @@ fn save_record_with_registry_gate(
 		.write()
 		.map_err(|_| anyhow::anyhow!("job registry write lock unavailable"))?;
 	let path = record_path()?;
+	#[cfg(unix)]
+	inventory_source::before_publish(&path);
 	#[cfg(target_os = "linux")]
 	if crate::mcp::hia_job_receipt::selected(record.idempotency_key.as_deref()) {
 		return crate::mcp::hia_job_receipt::publish(&path, &record.id, &record_bytes(record)?);
@@ -2184,6 +2186,8 @@ fn append_audit_with(
 	let preparation = prepared.path.parent().map_or(Ok(()), |parent| {
 		std::fs::create_dir_all(parent).map_err(anyhow::Error::from)
 	});
+	#[cfg(test)]
+	pty_audit_tests::observe_append(&prepared);
 	let mut readiness = AUDIT_LOCK
 		.get_or_init(|| Mutex::new(None))
 		.lock()
@@ -2320,6 +2324,28 @@ pub(crate) fn audit(action: &str, host: &str, subject: &str, outcome: &Value) ->
 	append_audit(prepare_audit(action, host, subject, outcome)?)
 }
 
+pub(super) async fn audit_async(
+	action: &str,
+	host: &str,
+	subject: &str,
+	outcome: &Value,
+) -> Result<()> {
+	// Freeze identity, destination, timestamp and event bytes before suspension.
+	// A cancelled caller cannot cancel an already handed-off durable append.
+	let prepared = prepare_audit(action, host, subject, outcome)?;
+	run_owned_audit(prepared, append_audit).await
+}
+
+async fn run_owned_audit(
+	prepared: PreparedAudit,
+	append: impl FnOnce(PreparedAudit) -> Result<()> + Send + 'static,
+) -> Result<()> {
+	match tokio::task::spawn_blocking(move || append(prepared)).await {
+		Ok(result) => result,
+		Err(_) => Err(anyhow::anyhow!("Runtime audit writer unavailable")),
+	}
+}
+
 fn observation_audit_unavailable() -> anyhow::Error {
 	anyhow::anyhow!("Existing job observation completion audit unavailable")
 }
@@ -2329,10 +2355,9 @@ async fn run_observation_audit(
 	append: impl FnOnce(PreparedAudit) -> Result<()> + Send + 'static,
 ) -> Result<()> {
 	// The actual append owns its frozen event after request cancellation.
-	match tokio::task::spawn_blocking(move || append(prepared)).await {
-		Ok(Ok(())) => Ok(()),
-		_ => Err(observation_audit_unavailable()),
-	}
+	run_owned_audit(prepared, append)
+		.await
+		.map_err(|_| observation_audit_unavailable())
 }
 
 async fn observation_completion_audit(
@@ -6615,6 +6640,9 @@ fn inventory_page_rows_at(
 }
 
 #[cfg(any(unix, test))]
+const MAX_INVENTORY_RETAINED_BYTES: usize = 32 * 1024 * 1024;
+
+#[cfg(any(unix, test))]
 #[derive(Clone, Copy)]
 struct InventoryLimits {
 	records: usize,
@@ -6627,7 +6655,11 @@ struct InventoryLimits {
 impl Default for InventoryLimits {
 	fn default() -> Self {
 		Self {
-			records: 65_536,
+			// A valid name, its owned String slot and the two source digests
+			// consume at least this much. Actual byte admission, including
+			// selected public rows, usually refuses before this derived bound.
+			records: MAX_INVENTORY_RETAINED_BYTES
+				/ (std::mem::size_of::<String>() + 64 + ".json".len() + 1),
 			bytes: 128 * 1024 * 1024,
 			record_bytes: 4 * 1024 * 1024 + 64 * 1024,
 			time: Duration::from_secs(5),
@@ -6882,6 +6914,10 @@ mod pending_admission_tests;
 #[cfg(test)]
 #[path = "jobs_cancel_io_tests.rs"]
 mod cancel_io_tests;
+
+#[cfg(test)]
+#[path = "jobs_pty_audit_tests.rs"]
+mod pty_audit_tests;
 
 #[cfg(all(test, unix))]
 #[path = "jobs_registry_coalescing_tests.rs"]

@@ -134,7 +134,7 @@ def release_inventory(root, expected, ordinary):
     return found
 
 
-def native_result(value, sources, profile):
+def native_result(value, sources, profile, *, workspace_inputs=None):
     checks = {"acceptance", "lifecycle", "same_parent_and_complete_installed_images_retained"}
     require(type(value) is dict and value.get("schema") == "hepta.runtime.current-native-campaign.v2"
             and value.get("status") == "PASS" and value.get("cleanup_errors") == []
@@ -142,6 +142,10 @@ def native_result(value, sources, profile):
             and set(value.get("checks", {})) == checks
             and all(value["checks"][name] is True for name in checks),
             "the complete original native campaign did not qualify this source pair")
+    if workspace_inputs is not None:
+        exact = lambda document: json.dumps(document, sort_keys=True, separators=(",", ":"), allow_nan=False)
+        require(exact(value.get("workspace_inputs")) == exact(workspace_inputs),
+                "the original native campaign did not retain the same complete workspace inputs")
 
 
 def rust_result(value, sources, parent_pin, release_pin, *, admission=None, profile=None):
@@ -180,6 +184,8 @@ def main(argv=None):
     for name in ("expected-runtime-source", "expected-hepta-source",
                  "runtime-release-archive-sha256", "runtime-release-manifest-sha256"):
         parser.add_argument("--" + name, required=True)
+    parser.add_argument("--workspace-inputs", type=Path,
+        help="Append the frozen workspace case through the original native campaign")
     connection = parser.add_mutually_exclusive_group(required=True)
     connection.add_argument("--ssh-target")
     connection.add_argument("--allow-disposable-sshd", action="store_true")
@@ -252,6 +258,12 @@ def main(argv=None):
             public.ordinary(source / "docs/HIA_AGENT_NATIVE_TOOL_CATALOG.json", 1 << 20),
             public.ordinary(runtime / "src/mcp/hia_tool_catalog.json", 1 << 20),
             public.ordinary(runtime / "deploy/contracts/hepta-hia-agent-native-v1.json", 1 << 20))
+        workspace, workspace_options = None, []
+        if args.workspace_inputs is not None:
+            workspace = load(runtime, "hia_current_native_workspace.py", args.expected_runtime_source)
+            _, _, frozen = workspace.read_inputs(runtime, args.workspace_inputs)
+            report["workspace_inputs"] = frozen
+            workspace_options = ["--workspace-inputs", args.workspace_inputs]
         manifest_raw = public.ordinary(manifest_path, 16 << 20)
         archive_raw = public.ordinary(archive_path, 512 << 20)
         require(pin(manifest_raw)["sha256"] == args.runtime_release_manifest_sha256
@@ -290,12 +302,14 @@ def main(argv=None):
         parent_path = native_output / "acceptance/report.json"
         for label, script, arguments, timeout in (
             ("native", "hia_current_native_campaign.py", [*common_args, "--output", native_output,
-                "--ssh-target", target], original.ACCEPTANCE_OBSERVER_SECONDS + original.LIFECYCLE_OBSERVER_SECONDS),
+                "--ssh-target", target, *workspace_options], original.ACCEPTANCE_OBSERVER_SECONDS + original.LIFECYCLE_OBSERVER_SECONDS),
             ("rust", "hia_current_rust_native_acceptance.py", None, RUST_OBSERVER_SECONDS)):
             if label == "rust":
                 parent_raw = public.ordinary(parent_path, 64 << 20)
                 parent = rust.strict_json(parent_raw)
                 original.acceptance_parent(parent, report["sources"], selected["catalog_sha256"])
+                if workspace is not None:
+                    workspace.require_completed(parent, report["workspace_inputs"])
                 report["parent_acceptance"] = pin(parent_raw)
                 arguments = [*common_args, "--output", rust_output, "--parent-report", parent_path,
                     "--parent-report-sha256", pin(parent_raw)["sha256"],
@@ -312,7 +326,8 @@ def main(argv=None):
             raw = public.ordinary((native_output if label == "native" else rust_output) / "report.json", 64 << 20)
             actual = rust.strict_json(raw)
             if label == "native":
-                native_result(actual, report["sources"], original.PROFILE)
+                native_result(actual, report["sources"], original.PROFILE,
+                              workspace_inputs=report.get("workspace_inputs"))
                 require(actual.get("ssh", {}).get("target") == target
                         and actual["ssh"].get("disposable_owned_by_campaign") is False,
                         "the original native campaign did not use the outer transport")
@@ -340,6 +355,8 @@ def main(argv=None):
                                  ("hepta", source, args.expected_hepta_source)):
             require(rust.checkout_inventory(root, head, public.ordinary) == snapshots[name],
                     "complete source bytes, modes or physical custody changed: " + name)
+        if workspace is not None:
+            workspace.require_completed(parent, report["workspace_inputs"])
         report["checks"]["terminal_sources_parent_and_release_unchanged"] = True
         report["status"] = "PASS"
     except BaseException as exc:

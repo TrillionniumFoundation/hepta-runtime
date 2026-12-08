@@ -109,7 +109,7 @@ pub struct PtyWriteParams {
 #[derive(Debug, Clone, Deserialize, Serialize, schemars::JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct PtyListParams {
-	/// Continue after the last returned session ID, keeping the same host filter.
+	/// One exclusive identity cursor across persistent and controller-owned sessions.
 	#[serde(default)]
 	pub after_session_id: Option<String>,
 	/// Maximum sessions per page, clamped to 1..128; the wire budget can shorten a page.
@@ -580,9 +580,8 @@ pub async fn read_pty_async(params: PtyReadParams) -> Result<String> {
 }
 
 pub async fn list_ptys_async(params: PtyListParams) -> Result<String> {
-	inventory::validate_list_params(&params)?;
-	let limit = params.limit.unwrap_or(128).clamp(1, 128);
-	let (mut persisted, more) = super::terminal::list(
+	let limit = checked_list_limit(&params)?;
+	let (mut persisted, persistent_more) = super::terminal::list(
 		params.host.as_deref(),
 		params.after_session_id.as_deref(),
 		limit,
@@ -591,7 +590,7 @@ pub async fn list_ptys_async(params: PtyListParams) -> Result<String> {
 	.await?;
 	let (legacy, legacy_more) = inventory::legacy_rows(&params)?;
 	persisted.extend(legacy);
-	inventory::page(persisted, more || legacy_more, limit, now_ms())
+	render_pty_page(persisted, persistent_more || legacy_more, limit)
 }
 
 pub fn read_pty(params: PtyReadParams) -> Result<String> {
@@ -730,15 +729,112 @@ pub async fn close_all_ptys() {
 	}
 }
 
+fn checked_list_limit(params: &PtyListParams) -> Result<usize> {
+	inventory::validate_list_params(params)?;
+	if let Some(after) = params.after_session_id.as_deref() {
+		if !valid_name(after)
+			|| after.len() > 96
+			|| !(after.starts_with("dpty-") || after.starts_with("pty-"))
+		{
+			bail!("invalid PTY list cursor");
+		}
+	}
+	Ok(params.limit.unwrap_or(128).clamp(1, 128))
+}
+
+fn controller_pty_page(
+	sessions: &HashMap<String, PtySession>,
+	params: &PtyListParams,
+	limit: usize,
+) -> Result<(Vec<Value>, bool)> {
+	// Running sessions have no count ceiling. Retain only this page and one
+	// lookahead reference while visiting the existing in-memory registry.
+	let mut selected = BTreeMap::new();
+	for (id, session) in sessions {
+		if id != &session.id || !id.starts_with("pty-") || !valid_name(id) {
+			bail!("PTY registry identity mismatch");
+		}
+		if params
+			.host
+			.as_ref()
+			.is_some_and(|host| host != &session.host)
+			|| params
+				.after_session_id
+				.as_ref()
+				.is_some_and(|after| id <= after)
+		{
+			continue;
+		}
+		if selected.len() == limit + 1 {
+			if selected
+				.last_key_value()
+				.is_some_and(|(last, _)| id >= *last)
+			{
+				continue;
+			}
+			selected.pop_last();
+		}
+		selected.insert(id, session);
+	}
+	let more = selected.len() > limit;
+	let mut values = Vec::with_capacity(selected.len().min(limit));
+	for session in selected.into_values().take(limit) {
+		let status = session
+			.status
+			.lock()
+			.map_err(|_| anyhow!("PTY status lock poisoned"))?
+			.clone();
+		let mut row = json!({
+			"session_id": session.id, "host": session.host,
+			"pid": session.pid, "pid_scope":"controller_ssh",
+			"created_unix_ms": session.created_unix_ms,
+			"created_time_basis":"controller_launch_intent",
+			"persistent_across_runtime_restart":false,
+			"executable":null, "argument_count":null, "request_sha256":null,
+			"terminal_source_sha256":null, "source_identity_scope":null,
+			"arguments_included":false, "status":status,
+		});
+		if params.include_launch_metadata {
+			row["launch_metadata"] = session.launch_metadata.projection();
+		}
+		values.push(row);
+	}
+	Ok((values, more))
+}
+
+fn render_pty_page(mut sessions: Vec<Value>, source_more: bool, limit: usize) -> Result<String> {
+	for row in &sessions {
+		let Some(id) = row["session_id"].as_str() else {
+			bail!("PTY inventory identity unavailable");
+		};
+		if !valid_name(id) || id.len() > 96 || !(id.starts_with("dpty-") || id.starts_with("pty-"))
+		{
+			bail!("invalid PTY inventory identity");
+		}
+	}
+	sessions.sort_by(|left, right| {
+		left["session_id"]
+			.as_str()
+			.unwrap()
+			.cmp(right["session_id"].as_str().unwrap())
+	});
+	if sessions
+		.windows(2)
+		.any(|pair| pair[0]["session_id"] == pair[1]["session_id"])
+	{
+		bail!("duplicate PTY inventory identity");
+	}
+	if source_more && sessions.is_empty() {
+		bail!("PTY inventory lookahead has no continuation identity");
+	}
+	// The shared encoder also budgets JSON escaping in the enclosing MCP result.
+	inventory::page(sessions, source_more, limit, now_ms())
+}
+
 pub fn list_ptys(params: PtyListParams) -> Result<String> {
-	inventory::validate_list_params(&params)?;
-	let (rows, more) = inventory::legacy_rows(&params)?;
-	inventory::page(
-		rows,
-		more,
-		params.limit.unwrap_or(128).clamp(1, 128),
-		now_ms(),
-	)
+	let limit = checked_list_limit(&params)?;
+	let (values, more) = inventory::legacy_rows(&params)?;
+	render_pty_page(values, more, limit)
 }
 
 #[cfg(test)]
@@ -748,3 +844,7 @@ mod tests;
 #[cfg(test)]
 #[path = "pty_operator_tests.rs"]
 mod operator_tests;
+
+#[cfg(test)]
+#[path = "pty_pagination_tests.rs"]
+mod pagination_tests;

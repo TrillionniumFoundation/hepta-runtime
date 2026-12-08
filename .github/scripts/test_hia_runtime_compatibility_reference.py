@@ -22,10 +22,13 @@ class RuntimeCompatibilityInputControls(unittest.TestCase):
         names = [prepare.RUNTIME_REFERENCE_PROFILE, prepare.RUNTIME_COMPATIBILITY_MAP]
         for name in prepare.RUNTIME_COMPATIBILITY_PRIOR_PINS:
             names.extend((name, prepare.RUNTIME_REFERENCE_ROOT + name))
+        retained, _ = prepare.historical_runtime_main_convergence(ROOT)
         for name in names:
             target = self.source / name
             target.parent.mkdir(parents=True, exist_ok=True)
             shutil.copy2(ROOT / name, target)
+            if name in retained:
+                target.write_bytes(retained[name])
 
     def test_complete_current_and_retained_tuples_preserve_fixed_reference_inputs(self):
         before = prepare.snapshot(self.source)

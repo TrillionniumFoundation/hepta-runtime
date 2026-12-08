@@ -8,6 +8,17 @@ on:
       - '.github/scripts/hia_runtime_compatibility_reference_relation.json'
       - '.github/scripts/test_hia_native_prepare.py'
       - '.github/scripts/test_hia_runtime_compatibility_reference.py'
+      - '.github/scripts/hia_runtime_main_convergence_relation.json'
+      - '.github/scripts/test_hia_runtime_main_convergence.py'
+      - '.github/scripts/hia_runtime_compatibility_controls.py'
+      - '.github/scripts/test_hia_runtime_compatibility_controls.py'
+      - '.github/workflows/ci.yml'
+      - 'src/mcp/mod.rs'
+      - 'src/mcp/hia_provider.rs'
+      - 'src/mcp/server.rs'
+      - 'src/mcp/runtime/config.rs'
+      - 'src/mcp/runtime/config_tests.rs'
+      - 'src/mcp/runtime/jobs.rs'
       - '.github/source_reference/runtime_reference_131/**'
       - 'src/main.rs'
       - 'src/mcp/fs/remote.rs'
@@ -23,6 +34,17 @@ on:
       - '.github/scripts/hia_runtime_compatibility_reference_relation.json'
       - '.github/scripts/test_hia_native_prepare.py'
       - '.github/scripts/test_hia_runtime_compatibility_reference.py'
+      - '.github/scripts/hia_runtime_main_convergence_relation.json'
+      - '.github/scripts/test_hia_runtime_main_convergence.py'
+      - '.github/scripts/hia_runtime_compatibility_controls.py'
+      - '.github/scripts/test_hia_runtime_compatibility_controls.py'
+      - '.github/workflows/ci.yml'
+      - 'src/mcp/mod.rs'
+      - 'src/mcp/hia_provider.rs'
+      - 'src/mcp/server.rs'
+      - 'src/mcp/runtime/config.rs'
+      - 'src/mcp/runtime/config_tests.rs'
+      - 'src/mcp/runtime/jobs.rs'
       - '.github/source_reference/runtime_reference_131/**'
       - 'src/main.rs'
       - 'src/mcp/fs/remote.rs'
@@ -54,10 +76,11 @@ jobs:
             vendor
             runtime_support
             qualification
-      - name: Check current compatibility relation and refusal controls
-        run: python3 -I -B .github/scripts/test_hia_runtime_compatibility_reference.py -v
-      - name: Check unchanged current preparation controls
-        run: python3 -I -B .github/scripts/test_hia_native_prepare.py -v
+      - name: Join additive controls with the unchanged original compatibility prefix
+        run: |
+          python3 -I -B .github/scripts/hia_runtime_compatibility_controls.py \
+            --source "$GITHUB_WORKSPACE" \
+            --output "$RUNNER_TEMP/hia-reference-prefix"
       - name: Restore exact public207, public190 and writer175 source boundaries
         run: |
           python3 -I -B .github/scripts/hia_native_prepare.py retained \

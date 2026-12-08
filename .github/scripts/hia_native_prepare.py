@@ -17,6 +17,7 @@ import signal
 import stat
 import subprocess
 import sys
+import tempfile
 import time
 
 
@@ -612,6 +613,283 @@ def historical_workflows(source):
     return restored
 
 
+# The complete merged Rust tuple is a data-only predecessor of the existing
+# historical readers. All earlier authorities and relation pins remain fixed.
+RUNTIME_MAIN_CONVERGENCE_MAP = ".github/scripts/hia_runtime_main_convergence_relation.json"
+RUNTIME_MAIN_CONVERGENCE_MAP_PIN = {'bytes': 22625,
+ 'git_blob': '48479b37814a688c4ef621b581284683ea8d0382',
+ 'sha256': '290fb5c9100a50c655f1dfb4d0543a7689944fd11a77bebd3d20cda100c805db'}
+RUNTIME_MAIN_CONVERGENCE_PRIOR_PINS = {'src/main.rs': {'bytes': 14601,
+                 'git_blob': '9eb65e72eb672587f9cc8b58105cf45768adf6bd',
+                 'mode': 420,
+                 'sha256': '34d35d3f9370a6e69937774cd23ea72814e7f86f449407f12e32d54980fefa40'},
+ 'src/mcp/fs/remote.rs': {'bytes': 48233,
+                          'git_blob': '84f1c842d8944b829cb26528ba03c7b34f3eee2d',
+                          'mode': 420,
+                          'sha256': 'a2e2d427af197a39cbccb3db7022d70f3680fe6b19b3b586b5435f01323bc462'},
+ 'src/mcp/fs/shell_tests.rs': {'bytes': 20188,
+                               'git_blob': 'fad696ed87c0ccb284d4ef6d45d6282e1675f05e',
+                               'mode': 420,
+                               'sha256': '351ff5e7ebc63dd398933318a0b44adabc612372aa61c8a554753ec7eb2ad7e9'},
+ 'src/mcp/hia_provider.rs': {'bytes': 35290,
+                             'git_blob': 'cf6e9b777411bb182bd9ab9ec0fc7fb1d414e775',
+                             'mode': 420,
+                             'sha256': '5eb446eaaa8a397e47076a51ce9478af30778a192068286d5228f8ea93fe82a4'},
+ 'src/mcp/mod.rs': {'bytes': 3957,
+                    'git_blob': 'f0f1d8924e6d39c0ac070c2c795aaea00bdf2c4e',
+                    'mode': 420,
+                    'sha256': 'ef1be53e0efa529340bbb6d468c2eb0faf224e7ff44a579b8c330ecc494c02f8'},
+ 'src/mcp/runtime/config.rs': {'bytes': 29552,
+                               'git_blob': '99cdba73115841250adc382daee852620e1ca7ec',
+                               'mode': 420,
+                               'sha256': '229b014811d8f79fdcf6b51da405db460a291af487cdb790827f2ba2dd2481bc'},
+ 'src/mcp/runtime/config_tests.rs': {'bytes': 23193,
+                                     'git_blob': '5f1aa53f83bd2c9ec71d40f42eb55b55f1694bc6',
+                                     'mode': 420,
+                                     'sha256': '0774139dcda37c13f95644b68881a4e93d8f8912d646ffd57f6f76c655d4d6bf'},
+ 'src/mcp/runtime/effect_owner_fence.rs': {'bytes': 24085,
+                                           'git_blob': '1a6bc2d1a8591ebaedefbe5895ce0832bd03f6af',
+                                           'mode': 420,
+                                           'sha256': '062c0023bf000c66d133111e7bd1042122026da203a959ffa715512db5b45fac'},
+ 'src/mcp/runtime/jobs.rs': {'bytes': 266298,
+                             'git_blob': 'a81920deda547234710deb16fa41b4b5c5314c9b',
+                             'mode': 420,
+                             'sha256': '708b58cba6dcb1a6de5d33f8743959478fce4fe1c1f664b8c943ea8f41e9bc27'},
+ 'src/mcp/runtime/request_results.rs': {'bytes': 49600,
+                                        'git_blob': '0da3bc07778c41d80f9603a72e76b80440322996',
+                                        'mode': 420,
+                                        'sha256': '3209cad25d2f37726104f503ed12278f99be9b3a02b7f1d244d0ae55f4deccfa'},
+ 'src/mcp/runtime/ssh.rs': {'bytes': 25369,
+                            'git_blob': '5585cde19ff3bcd510e85a480f00fdf8a39a4903',
+                            'mode': 420,
+                            'sha256': 'ecb1b11155ed0d304201dcfbdbb8e34328bcaa690e139d20ecc903b094385f04'},
+ 'src/mcp/server.rs': {'bytes': 198005,
+                       'git_blob': 'bff55282a0fe51b3aa5456fc846f0b8b0511c7dc',
+                       'mode': 420,
+                       'sha256': '109cf2117aae4738752cf746197542ac604e29caad84268fd6e8cfa488c0b0cd'}}
+RUNTIME_MAIN_CONVERGENCE_CURRENT_PINS = {'src/main.rs': {'bytes': 13019,
+                 'git_blob': '3425f304916dd268a2cef0ec126b3826cfffacd6',
+                 'mode': 420,
+                 'sha256': 'e9a8954e641a8f126d385b7bc62d06a21a7b6a727fb7db6dfe1be0a9dccfad8a'},
+ 'src/mcp/fs/remote.rs': {'bytes': 48233,
+                          'git_blob': '84f1c842d8944b829cb26528ba03c7b34f3eee2d',
+                          'mode': 420,
+                          'sha256': 'a2e2d427af197a39cbccb3db7022d70f3680fe6b19b3b586b5435f01323bc462'},
+ 'src/mcp/fs/shell_tests.rs': {'bytes': 20188,
+                               'git_blob': 'fad696ed87c0ccb284d4ef6d45d6282e1675f05e',
+                               'mode': 420,
+                               'sha256': '351ff5e7ebc63dd398933318a0b44adabc612372aa61c8a554753ec7eb2ad7e9'},
+ 'src/mcp/hia_provider.rs': {'bytes': 35290,
+                             'git_blob': 'cf6e9b777411bb182bd9ab9ec0fc7fb1d414e775',
+                             'mode': 420,
+                             'sha256': '5eb446eaaa8a397e47076a51ce9478af30778a192068286d5228f8ea93fe82a4'},
+ 'src/mcp/mod.rs': {'bytes': 3957,
+                    'git_blob': 'f0f1d8924e6d39c0ac070c2c795aaea00bdf2c4e',
+                    'mode': 420,
+                    'sha256': 'ef1be53e0efa529340bbb6d468c2eb0faf224e7ff44a579b8c330ecc494c02f8'},
+ 'src/mcp/runtime/config.rs': {'bytes': 31782,
+                               'git_blob': '4d946dd6a16934c329553e5ee42914ef5417db2d',
+                               'mode': 420,
+                               'sha256': '08a7813377c1a58cd055f1bf1d0b27ffba32f59234c1b6da4e39af657290fda5'},
+ 'src/mcp/runtime/config_tests.rs': {'bytes': 23193,
+                                     'git_blob': '5f1aa53f83bd2c9ec71d40f42eb55b55f1694bc6',
+                                     'mode': 420,
+                                     'sha256': '0774139dcda37c13f95644b68881a4e93d8f8912d646ffd57f6f76c655d4d6bf'},
+ 'src/mcp/runtime/effect_owner_fence.rs': {'bytes': 24085,
+                                           'git_blob': '1a6bc2d1a8591ebaedefbe5895ce0832bd03f6af',
+                                           'mode': 420,
+                                           'sha256': '062c0023bf000c66d133111e7bd1042122026da203a959ffa715512db5b45fac'},
+ 'src/mcp/runtime/jobs.rs': {'bytes': 267625,
+                             'git_blob': '141cb91e9238e3fa588dae06ed5219d210bf723d',
+                             'mode': 420,
+                             'sha256': 'd31ee18bbdbe5f340eb1c5f6c29a94f98c9056938cbbd745033e63165361e2bd'},
+ 'src/mcp/runtime/request_results.rs': {'bytes': 50098,
+                                        'git_blob': 'a1c9874675a89a3cef3b5d29bc49924bc5f5fe55',
+                                        'mode': 420,
+                                        'sha256': '8c5014cdf37bd1323384eb92f9a1183c7839b5f6f4aad5fd379e9637d568199a'},
+ 'src/mcp/runtime/ssh.rs': {'bytes': 25369,
+                            'git_blob': '5585cde19ff3bcd510e85a480f00fdf8a39a4903',
+                            'mode': 420,
+                            'sha256': 'ecb1b11155ed0d304201dcfbdbb8e34328bcaa690e139d20ecc903b094385f04'},
+ 'src/mcp/server.rs': {'bytes': 199159,
+                       'git_blob': '05bc50badc0ef4f707adb857896600b1f784810a',
+                       'mode': 420,
+                       'sha256': '547c77fe2fd41c9132dd64036eda7f86b74fc390b585940bc730215edfc678c5'}}
+
+
+def _convergence_take(source, name):
+    """Read one ordinary source through retained, non-following descriptors."""
+    source = source.absolute()
+    relative = Path(name)
+    require(not relative.is_absolute() and ".." not in relative.parts
+            and relative.as_posix() == name and relative.parts,
+            "main convergence source path is not canonical")
+    require(source.resolve(strict=True) == source,
+            "main convergence source root is redirected")
+    stamp = lambda value: (value.st_dev, value.st_ino, value.st_mode, value.st_nlink,
+                           value.st_size, value.st_mtime_ns, value.st_ctime_ns)
+    flags = os.O_RDONLY | os.O_CLOEXEC | os.O_NOFOLLOW
+    descriptors, parents = [], []
+    try:
+        root_descriptor = os.open(source, flags | os.O_DIRECTORY)
+        descriptors.append(root_descriptor)
+        root_identity = stamp(os.fstat(root_descriptor))
+        require(stamp(source.lstat()) == root_identity,
+                "main convergence root changed while opening")
+        parent = root_descriptor
+        for component in relative.parts[:-1]:
+            child = os.open(component, flags | os.O_DIRECTORY, dir_fd=parent)
+            descriptors.append(child)
+            identity = stamp(os.fstat(child))
+            require(stamp(os.stat(component, dir_fd=parent, follow_symlinks=False)) == identity,
+                    "main convergence directory changed while opening: " + name)
+            parents.append((parent, component, child, identity))
+            parent = child
+        descriptor = os.open(relative.name, flags | os.O_NONBLOCK, dir_fd=parent)
+        with os.fdopen(descriptor, "rb") as stream:
+            before = os.fstat(stream.fileno())
+            require(stat.S_ISREG(before.st_mode) and before.st_nlink == 1,
+                    "main convergence source is not an independent ordinary file: " + name)
+            raw = stream.read(before.st_size + 1)
+            require(len(raw) == before.st_size
+                    and stamp(os.fstat(stream.fileno())) == stamp(before)
+                    and stamp(os.stat(relative.name, dir_fd=parent,
+                                      follow_symlinks=False)) == stamp(before),
+                    "main convergence physical source changed while reading: " + name)
+        for ancestor, component, child, identity in reversed(parents):
+            require(stamp(os.fstat(child)) == identity
+                    and stamp(os.stat(component, dir_fd=ancestor,
+                                      follow_symlinks=False)) == identity,
+                    "main convergence directory changed at readback: " + name)
+        require(stamp(os.fstat(root_descriptor)) == root_identity
+                and stamp(source.lstat()) == root_identity,
+                "main convergence root changed at readback")
+        return raw, stat.S_IMODE(before.st_mode), stamp(before)
+    finally:
+        for descriptor in reversed(descriptors):
+            os.close(descriptor)
+
+
+def historical_runtime_main_convergence(source):
+    """Replay only the complete reviewed merged tuple into retained 512 data.
+
+    This returns bytes for comparison/copying only. It never compiles, imports
+    or executes a retained source. The actual current tuple and physical files
+    are independently captured and reread, including the fixed relation file.
+    """
+    current_pins = RUNTIME_MAIN_CONVERGENCE_CURRENT_PINS
+    prior_pins = RUNTIME_MAIN_CONVERGENCE_PRIOR_PINS
+    captured, actual, physical = {}, {}, {}
+    for name in current_pins:
+        path = source / name
+        if path.exists() or path.is_symlink():
+            raw, mode, identity = _convergence_take(source, name)
+            captured[name] = raw
+            actual[name] = {**pin(raw), "mode": mode}
+            physical[name] = identity
+    changed = {name for name in current_pins if current_pins[name] != prior_pins[name]}
+    if not any(name in actual and pin(captured[name]) == {key: value for key, value
+                        in current_pins[name].items() if key != "mode"} for name in changed):
+        # Historical controls retain their original complete endpoints. Unknown
+        # bytes still reach the unchanged original readers and are rejected.
+        return {}, None
+    require(actual == current_pins,
+            "main convergence requires the complete frozen current source tuple")
+    mapping_raw, mapping_mode, mapping_identity = _convergence_take(source, RUNTIME_MAIN_CONVERGENCE_MAP)
+    require(pin(mapping_raw) == RUNTIME_MAIN_CONVERGENCE_MAP_PIN and mapping_mode == 0o644,
+            "complete reviewed main convergence relation changed")
+    mapping = json.loads(mapping_raw)
+    require(mapping["schema"] == "hepta.runtime.main-convergence-historical-input-relation.v1"
+            and mapping["candidate_parent"] == "512bf0a9fde9e97ba3b1c1f97e42f3481b6dbab8"
+            and mapping["main_parent"] == "69b34953bc4fd3bedc2170374a993df08c2fad69"
+            and mapping["complete_source_tuple_count"] == 12
+            and mapping["complete_original_reference_domain"] == 131
+            and set(mapping["files"]) == set(current_pins) == set(prior_pins)
+            and mapping["historical_admission_only"] is True
+            and all(mapping[key] is False for key in (
+                "current_product_qualified", "historical_pass_relabelled", "production_activated")),
+            "main convergence relation scope changed")
+    restored = {}
+    for name, row in mapping["files"].items():
+        require(row["current"] == current_pins[name] and row["prior"] == prior_pins[name],
+                "main convergence complete endpoint changed: " + name)
+        current = captured[name]
+        cursor = 0
+        delta = 0
+        pieces = []
+        for edit in row["edits"]:
+            old, new = edit["prior"].encode(), edit["current"].encode()
+            require(type(edit["offset"]) is int and edit["offset"] >= 0 and (old or new),
+                    "main convergence edit is not canonical: " + name)
+            offset = edit["offset"] + delta
+            require(offset >= cursor and offset + len(new) <= len(current)
+                    and current[offset:offset + len(new)] == new,
+                    "main convergence inverse differs: " + name)
+            pieces.extend((current[cursor:offset], old))
+            cursor = offset + len(new)
+            delta += len(new) - len(old)
+        pieces.append(current[cursor:])
+        prior = b"".join(pieces)
+        require({**pin(prior), "mode": 0o644} == prior_pins[name],
+                "main convergence complete predecessor differs: " + name)
+        cursor = 0
+        pieces = []
+        for edit in row["edits"]:
+            old, new = edit["prior"].encode(), edit["current"].encode()
+            offset = edit["offset"]
+            require(offset >= cursor and offset + len(old) <= len(prior)
+                    and prior[offset:offset + len(old)] == old,
+                    "main convergence forward differs: " + name)
+            pieces.extend((prior[cursor:offset], new))
+            cursor = offset + len(old)
+        pieces.append(prior[cursor:])
+        require(b"".join(pieces) == current, "main convergence forward endpoint differs: " + name)
+        restored[name] = prior
+    for name, raw in captured.items():
+        again, mode, identity = _convergence_take(source, name)
+        require(again == raw and mode == current_pins[name]["mode"] and identity == physical[name],
+                "main convergence current source changed at terminal readback: " + name)
+    require(_convergence_take(source, RUNTIME_MAIN_CONVERGENCE_MAP)
+            == (mapping_raw, mapping_mode, mapping_identity),
+            "main convergence relation changed at terminal readback")
+    return restored, {
+        "schema": "hepta.runtime.main-convergence-historical-input-observation.v1",
+        "comparison_source_commit": mapping["candidate_parent"],
+        "merged_main_parent": mapping["main_parent"],
+        "current_files": actual,
+        "current_physical_files": {name: list(identity) for name, identity in physical.items()},
+        "historical_data_files": prior_pins,
+        "source_relation": {**pin(mapping_raw), "mode": mapping_mode},
+        "source_relation_physical": list(mapping_identity),
+        "complete_original_reference_domain": 131,
+        "historical_admission_only": True, "native_or_rust_executed": False,
+        "current_product_qualified": False, "historical_pass_relabelled": False,
+        "production_activated": False,
+    }
+
+
+def main_convergence_reader(source):
+    restored, observation = historical_runtime_main_convergence(source)
+    if observation is None:
+        return regular, None
+
+    def read(root, name):
+        raw, mode = regular(root, name)
+        if name in restored:
+            require(root == source and {**pin(raw), "mode": mode}
+                    == observation["current_files"][name],
+                    "main convergence current source changed before retained comparison: " + name)
+            return restored[name], mode
+        return raw, mode
+    return read, observation
+
+
+def main_convergence_metadata(retained, observation):
+    if observation is None:
+        return retained
+    return {**retained, "comparison_source_scope": "verified_retained_512bf0a_data_only",
+            "actual_current_source_observation": observation}
+
 def historical_products(source):
     """Map complete reviewed product tuples without qualifying their behavior.
 
@@ -620,7 +898,8 @@ def historical_products(source):
     Mixed tuples and unreviewed helper registration cannot use the two-file
     relation.
     """
-    raw, _ = regular(source, PRODUCT_MAP)
+    read, convergence_observation = main_convergence_reader(source)
+    raw, _ = read(source, PRODUCT_MAP)
     require(pin(raw) == PRODUCT_MAP_PIN, "complete frozen production input relation changed")
     relation = json.loads(raw)
     require(relation["schema"] == "hepta.runtime.production-historical-input-relation.v1"
@@ -631,7 +910,7 @@ def historical_products(source):
                                                         "historical_pass_relabelled", "production_activated"))
             and set(relation["files"]) == {"src/mcp/runtime/jobs.rs", "src/mcp/server.rs"},
             "production input relation scope changed")
-    helper_raw, _ = regular(source, HELPER_PRODUCT_MAP)
+    helper_raw, _ = read(source, HELPER_PRODUCT_MAP)
     require(pin(helper_raw) == HELPER_PRODUCT_MAP_PIN, "complete frozen helper input relation changed")
     helper = json.loads(helper_raw)
     require(helper["schema"] == "hepta.runtime.production-historical-input-relation.v1"
@@ -644,7 +923,7 @@ def historical_products(source):
             and all(helper["files"][name]["historical_input"] == row["historical_input"]
                     for name, row in relation["files"].items()),
             "helper input relation scope changed")
-    audit_raw, _ = regular(source, AUDIT_PRODUCT_MAP)
+    audit_raw, _ = read(source, AUDIT_PRODUCT_MAP)
     require(pin(audit_raw) == AUDIT_PRODUCT_MAP_PIN, "complete frozen audit input relation changed")
     audit = json.loads(audit_raw)
     require(audit["schema"] == helper["schema"]
@@ -659,7 +938,7 @@ def historical_products(source):
             and all(audit["files"][name] == helper["files"][name]
                     for name in ("src/mcp/mod.rs", "src/mcp/server.rs")),
             "audit input relation scope changed")
-    closure_raw, _ = regular(source, CLOSURE_PRODUCT_MAP)
+    closure_raw, _ = read(source, CLOSURE_PRODUCT_MAP)
     require(pin(closure_raw) == CLOSURE_PRODUCT_MAP_PIN, "complete frozen closure input relation changed")
     closure = json.loads(closure_raw)
     require(closure["schema"] == audit["schema"]
@@ -676,7 +955,7 @@ def historical_products(source):
             "closure input relation scope changed")
     complete_actual = {}
     for name in helper["files"]:
-        current, mode = regular(source, name)
+        current, mode = read(source, name)
         complete_actual[name] = {**pin(current), "mode": mode}
     helper_frozen = all(complete_actual[name] == row["current"] for name, row in helper["files"].items())
     audit_frozen = all(complete_actual[name] == row["current"] for name, row in audit["files"].items())
@@ -696,7 +975,7 @@ def historical_products(source):
     restored = {}
     actual = {name: complete_actual[name] for name in relation["files"]}
     for name, row in relation["files"].items():
-        current, mode = regular(source, name)
+        current, mode = read(source, name)
         require({**pin(current), "mode": mode} == actual[name], "production source changed before inverse")
         previous = current
         if frozen:
@@ -716,7 +995,7 @@ def historical_products(source):
         require({**pin(replay), "mode": mode} == row["current"] and (not frozen or replay == current),
                 "complete current production forward replay differs: " + name)
         restored[name] = previous
-    return restored, {"relation": pin(raw),
+    result = {"relation": pin(raw),
                       "source_pair": "frozen-current-" + relation["current_product_source_commit"][:7]
                       if frozen else "retained-6a4b29a",
                       "current_product_source_commit": relation["current_product_source_commit"] if frozen
@@ -729,6 +1008,7 @@ def historical_products(source):
                       "historical_admission_only": True, "current_product_qualified": False,
                       "historical_pass_relabelled": False, "production_activated": False}
 
+    return restored, main_convergence_metadata(result, convergence_observation)
 
 def historical_catalog(source):
     """Supply the exact catalog and its controls to the historical source copy.
@@ -820,7 +1100,355 @@ def historical_catalog(source):
     }
 
 
+# Only these complete current control bytes have this fixed historical predecessor.
+# The prior CI and test bytes are comparison data and are never executed.
+PUBLIC_MAIN_CONTROL_BINDING = {'bytes': 447362,
+ 'git_blob': '9f0f1fe7117b0c767d157f67821c2ab7124a2a26',
+ 'mode': 420,
+ 'sha256': '115128b40926c84f6dcbdce3f21cb98430d564fd655132916c992a7e63d3373f'}
+PUBLIC_MAIN_CONTROL_RELATION = {'.github/scripts/test_hia_native_prepare.py': {'current': {'bytes': 101800,
+                                                            'git_blob': '954315ffde54616676177d4fed7bed8c8942f386',
+                                                            'mode': 420,
+                                                            'sha256': '95681958d4caee82d1d4630df5a488e402028fb925657b763b28e8048f67b74d'},
+                                                'edits': [{'current': '        retained, _ = '
+                                                                      'prepare.historical_runtime_main_convergence(ROOT)\n',
+                                                           'offset': 79186,
+                                                           'prior': ''},
+                                                          {'current': '            target = '
+                                                                      'self.source / name\n'
+                                                                      '            '
+                                                                      'shutil.copy2(ROOT / name, '
+                                                                      'target)\n'
+                                                                      '            if name in '
+                                                                      'retained:\n'
+                                                                      '                '
+                                                                      'target.write_bytes(retained[name])\n',
+                                                           'offset': 79244,
+                                                           'prior': '            shutil.copy2(ROOT '
+                                                                    '/ name, self.source / '
+                                                                    'name)\n'}],
+                                                'prior': {'bytes': 101616,
+                                                          'git_blob': '77d63c52d5882e29569044bd1f865559c557e11e',
+                                                          'mode': 420,
+                                                          'sha256': '878f252eb47aeebb40cbb082ba26e69913d3272574cdff42f27d399f72b22d10'}},
+ '.github/workflows/ci.yml': {'current': {'bytes': 37722,
+                                          'git_blob': 'c72cd20b408155990fe37c60b8c31ed6cb9f3895',
+                                          'mode': 420,
+                                          'sha256': '6bf40a231c729c57f6407304828dde663d6e60d4b5ac3e4f9295a52846896d28'},
+                              'edits': [{'current': '      - name: Release MCP replies under '
+                                                    'stderr backpressure\n'
+                                                    '        run: |\n'
+                                                    "          python3 - <<'PYCODE'\n"
+                                                    '          import hashlib, os, subprocess, '
+                                                    'sys\n'
+                                                    '          from pathlib import Path\n'
+                                                    '          binary = '
+                                                    'Path("target/release/hepta-runtime").resolve(strict=True)\n'
+                                                    '          with binary.open("rb") as stream:\n'
+                                                    '              digest = '
+                                                    'hashlib.file_digest(stream, '
+                                                    '"sha256").hexdigest()\n'
+                                                    '          source = '
+                                                    'subprocess.check_output(["git", "rev-parse", '
+                                                    '"HEAD"], text=True).strip()\n'
+                                                    '          subprocess.run([\n'
+                                                    '              sys.executable, "-I", "-B", '
+                                                    '"tests/check_mcp_diagnostic_backpressure.py",\n'
+                                                    '              "--binary", str(binary), '
+                                                    '"--expected-binary-sha256", digest,\n'
+                                                    '              "--expected-source", source,\n'
+                                                    '              "--output", '
+                                                    'str(Path(os.environ["RUNNER_TEMP"]) / '
+                                                    '"mcp-diagnostic-backpressure"),\n'
+                                                    '          ], check=True)\n'
+                                                    '          PYCODE\n'
+                                                    '\n'
+                                                    '      - name: Retain original stderr '
+                                                    'backpressure evidence\n'
+                                                    '        if: always()\n'
+                                                    '        uses: '
+                                                    'actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 '
+                                                    '# v4.6.2\n'
+                                                    '        with:\n'
+                                                    '          name: '
+                                                    'mcp-diagnostic-backpressure-${{ github.job '
+                                                    '}}-${{ github.sha }}-${{ github.run_attempt '
+                                                    '}}\n'
+                                                    '          path: ${{ runner.temp '
+                                                    '}}/mcp-diagnostic-backpressure/\n'
+                                                    '          if-no-files-found: warn\n'
+                                                    '          retention-days: 14\n'
+                                                    '\n',
+                                         'offset': 21952,
+                                         'prior': ''},
+                                        {'current': '\n'
+                                                    '      - name: Release MCP replies under '
+                                                    'stderr backpressure\n'
+                                                    '        run: |\n'
+                                                    "          python3 - <<'PYCODE'\n"
+                                                    '          import hashlib, os, subprocess, '
+                                                    'sys\n'
+                                                    '          from pathlib import Path\n'
+                                                    '          binary = '
+                                                    'Path("target/release/hepta-runtime").resolve(strict=True)\n'
+                                                    '          with binary.open("rb") as stream:\n'
+                                                    '              digest = '
+                                                    'hashlib.file_digest(stream, '
+                                                    '"sha256").hexdigest()\n'
+                                                    '          source = '
+                                                    'subprocess.check_output(["git", "rev-parse", '
+                                                    '"HEAD"], text=True).strip()\n'
+                                                    '          subprocess.run([\n'
+                                                    '              sys.executable, "-I", "-B", '
+                                                    '"tests/check_mcp_diagnostic_backpressure.py",\n'
+                                                    '              "--binary", str(binary), '
+                                                    '"--expected-binary-sha256", digest,\n'
+                                                    '              "--expected-source", source,\n'
+                                                    '              "--output", '
+                                                    'str(Path(os.environ["RUNNER_TEMP"]) / '
+                                                    '"mcp-diagnostic-backpressure"),\n'
+                                                    '          ], check=True)\n'
+                                                    '          PYCODE\n'
+                                                    '\n'
+                                                    '      - name: Retain original stderr '
+                                                    'backpressure evidence\n'
+                                                    '        if: always()\n'
+                                                    '        uses: '
+                                                    'actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 '
+                                                    '# v4.6.2\n'
+                                                    '        with:\n'
+                                                    '          name: '
+                                                    'mcp-diagnostic-backpressure-${{ github.job '
+                                                    '}}-${{ github.sha }}-${{ github.run_attempt '
+                                                    '}}\n'
+                                                    '          path: ${{ runner.temp '
+                                                    '}}/mcp-diagnostic-backpressure/\n'
+                                                    '          if-no-files-found: warn\n'
+                                                    '          retention-days: 14\n',
+                                         'offset': 35200,
+                                         'prior': ''}],
+                              'prior': {'bytes': 35200,
+                                        'git_blob': 'bcf7ff57da2ca15b9d576711ad0ba6253141d287',
+                                        'mode': 420,
+                                        'sha256': 'ab60287f9a07ac4b2fde7040b52b60f5001ecc81ec20b270771422787874c4ef'}}}
+
+
+def _public_control_source_names(source, binding):
+    names = set(binding["sources"]) | {NATIVE_BINDING, NATIVE_INODE_PROFILE}
+    for path in (source / "native").rglob("*"):
+        require(not path.is_symlink(), "public control projection refuses symbolic links")
+        if not path.is_dir():
+            names.add(path.relative_to(source).as_posix())
+    return names
+
+
+def _public_control_predecessor(source):
+    """Return the exact reviewed pair as comparison bytes, never as code."""
+    captured, physical = {}, {}
+    for name in PUBLIC_MAIN_CONTROL_RELATION:
+        raw, mode, identity = _convergence_take(source, name)
+        captured[name] = (raw, mode)
+        physical[name] = identity
+    actual = {name: {**pin(raw), "mode": mode} for name, (raw, mode) in captured.items()}
+    prior_pins = {name: row["prior"] for name, row in PUBLIC_MAIN_CONTROL_RELATION.items()}
+    current_pins = {name: row["current"] for name, row in PUBLIC_MAIN_CONTROL_RELATION.items()}
+    if actual == prior_pins:
+        return {}, None
+    require(actual == current_pins,
+            "public control history requires the complete frozen current pair")
+    restored = {}
+    for name, row in PUBLIC_MAIN_CONTROL_RELATION.items():
+        current = captured[name][0]
+        cursor, delta, pieces = 0, 0, []
+        for edit in row["edits"]:
+            old, new = edit["prior"].encode(), edit["current"].encode()
+            offset = edit["offset"] + delta
+            require(type(edit["offset"]) is int and edit["offset"] >= 0
+                    and (old or new) and offset >= cursor
+                    and current[offset:offset + len(new)] == new,
+                    "public control inverse differs: " + name)
+            pieces.extend((current[cursor:offset], old))
+            cursor = offset + len(new)
+            delta += len(new) - len(old)
+        pieces.append(current[cursor:])
+        prior = b"".join(pieces)
+        require({**pin(prior), "mode": captured[name][1]} == prior_pins[name],
+                "public control complete predecessor differs: " + name)
+        cursor, pieces = 0, []
+        for edit in row["edits"]:
+            old, new = edit["prior"].encode(), edit["current"].encode()
+            offset = edit["offset"]
+            require(offset >= cursor and prior[offset:offset + len(old)] == old,
+                    "public control forward differs: " + name)
+            pieces.extend((prior[cursor:offset], new))
+            cursor = offset + len(old)
+        pieces.append(prior[cursor:])
+        require(b"".join(pieces) == current,
+                "public control complete forward endpoint differs: " + name)
+        restored[name] = prior
+    for name, (raw, mode) in captured.items():
+        require(_convergence_take(source, name) == (raw, mode, physical[name]),
+                "public control source changed during complete pair replay: " + name)
+    return restored, {
+        "schema": "hepta.runtime.public-control-historical-data.v1",
+        "comparison_source_commit": "512bf0a9fde9e97ba3b1c1f97e42f3481b6dbab8",
+        "complete_current_control_files": actual,
+        "complete_prior_control_files": prior_pins,
+        "current_control_physical_files": {name: list(value) for name, value in physical.items()},
+        "historical_admission_only": True, "native_or_rust_executed": False,
+        "current_product_qualified": False, "historical_pass_relabelled": False,
+        "production_activated": False,
+    }
+
+
 def historical_native_graph(source):
+    """Keep the original public reader behind a complete, physical data view.
+
+    The two changed control inputs are admitted only as one fixed pair. The
+    original public binding, helper, relation, source counts and native domain
+    stay unchanged. The actual current files are captured and terminally read
+    back independently; no retained CI or test source is imported or executed.
+    """
+    take, compare, reader, source_names = (_convergence_take,
+        _public_control_predecessor, _historical_native_graph, _public_control_source_names)
+    check, digest, encode, decode = require, pin, json.dumps, json.loads
+    owner_functions = (take, compare, reader, source_names, check, digest, encode, decode,
+                       historical_native_graph)
+    source_owner = source.as_posix()
+    def constants():
+        return encode({"paths": [NATIVE_BINDING, NATIVE_PUBLIC_HELPER, NATIVE_PUBLIC_MAP,
+                                 NATIVE_INODE_PROFILE],
+                       "binding": PUBLIC_MAIN_CONTROL_BINDING,
+                       "profiles": NATIVE_PUBLIC_PROFILES,
+                       "controls": PUBLIC_MAIN_CONTROL_RELATION,
+                       "inode": NATIVE_INODE_PROFILE_PIN}, sort_keys=True)
+    constant_owner = constants()
+    def verify_owner():
+        current = (_convergence_take, _public_control_predecessor, _historical_native_graph,
+                   _public_control_source_names, require, pin, json.dumps, json.loads,
+                   historical_native_graph)
+        check(all(actual is expected for actual, expected in zip(current, owner_functions))
+              and source.as_posix() == source_owner,
+              "public control reader owner changed")
+        check(constants() == constant_owner, "public control fixed relation owner changed")
+
+    if not (source / NATIVE_BINDING).exists():
+        return reader(source)
+    binding_capture = take(source, NATIVE_BINDING)
+    binding_raw, binding_mode, _ = binding_capture
+    if {**digest(binding_raw), "mode": binding_mode} != PUBLIC_MAIN_CONTROL_BINDING:
+        return reader(source)
+    # Preserve the original selected-profile refusal before inspecting any
+    # comparison member. A mixed helper must retain the original error protocol.
+    public_profiles = [profile for profile in NATIVE_PUBLIC_PROFILES.values()
+                       if digest(binding_raw) == profile["binding"]]
+    check(len(public_profiles) == 1, "public source binding profile is ambiguous")
+    public_profile = public_profiles[0]
+    helper_capture = take(source, NATIVE_PUBLIC_HELPER)
+    map_capture = take(source, NATIVE_PUBLIC_MAP)
+    helper_raw, helper_mode, _ = helper_capture
+    map_raw, map_mode, _ = map_capture
+    check(digest(helper_raw) == public_profile["helper"] and helper_mode == 0o644
+            and digest(map_raw) == public_profile["map"] and map_mode == 0o644,
+            "complete reviewed public source relation changed")
+    restored_controls, control_review = compare(source)
+    verify_owner()
+    if control_review is None:
+        return reader(source)
+    # The final callback may retain its first return objects. Compare against
+    # independent immutable bytes and a deep JSON seal, never those live objects.
+    restored_owner = dict(restored_controls)
+    review_owner = encode(control_review, sort_keys=True)
+    return_review = decode(review_owner)
+    binding = decode(binding_raw)
+    check(len(binding["sources"]) == 2072
+            and all(binding["sources"].get(name) == {key: row["prior"][key]
+                    for key in ("bytes", "sha256")}
+                    for name, row in PUBLIC_MAIN_CONTROL_RELATION.items()),
+            "public control original complete source binding differs")
+    inode_capture = take(source, NATIVE_INODE_PROFILE)
+    inode_raw, inode_mode, _ = inode_capture
+    check(digest(inode_raw) == NATIVE_INODE_PROFILE_PIN and inode_mode == 0o644,
+            "complete original inode profile changed")
+    mapping, inode = decode(map_raw), decode(inode_raw)
+    modes = {name: (mapping["additions"][name]["mode"] if name in mapping["additions"]
+                   else inode["current_bound_modes"].get(name, 0o644))
+             for name in binding["sources"]}
+    # This metadata pass can only refuse an input. Every surviving member still
+    # receives the full descriptor-bound byte read below, the original reader,
+    # and independent physical terminal reads. No metadata is an acceptance cache.
+    for name, expected in sorted(binding["sources"].items()):
+        current = PUBLIC_MAIN_CONTROL_RELATION.get(name)
+        expected_bytes = current["current"]["bytes"] if current else expected["bytes"]
+        actual = (source / name).lstat()
+        check(stat.S_ISREG(actual.st_mode) and actual.st_nlink == 1
+                and stat.S_IMODE(actual.st_mode) == modes[name]
+                and actual.st_size == expected_bytes,
+                "public control complete comparison metadata differs: " + name)
+    names = source_names(source, binding)
+    authority = {NATIVE_BINDING: binding_capture, NATIVE_PUBLIC_HELPER: helper_capture,
+                 NATIVE_PUBLIC_MAP: map_capture, NATIVE_INODE_PROFILE: inode_capture}
+    captured = {}
+    for name in sorted(names):
+        observed = take(source, name)
+        if name in binding["sources"]:
+            raw = restored_controls.get(name, observed[0])
+            check({key: digest(raw)[key] for key in ("bytes", "sha256")}
+                    == binding["sources"][name] and observed[1] == modes[name],
+                    "public control complete comparison source differs: " + name)
+        if name in authority:
+            check(observed == authority[name],
+                    "public control fixed authority changed during capture: " + name)
+        captured[name] = observed
+    current_physical = {name: list(row[2]) for name, row in captured.items()}
+    with tempfile.TemporaryDirectory(prefix="hia-public-control-data-") as temporary:
+        view = Path(temporary).resolve(strict=True)
+        projected = {}
+        for name, (raw, mode, _) in captured.items():
+            target = view / name
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_bytes(restored_controls.get(name, raw))
+            target.chmod(mode)
+            projected[name] = take(view, name)
+        try:
+            restored, excluded, report = reader(view)
+        finally:
+            terminal_pair = compare(source)
+            verify_owner()
+            check(restored_controls == restored_owner
+                  and encode(control_review, sort_keys=True) == review_owner
+                  and encode(return_review, sort_keys=True) == review_owner,
+                  "public control captured pair changed at terminal readback")
+            check(terminal_pair == (restored_owner, return_review),
+                  "public control current physical source changed at terminal pair replay")
+            check(source_names(source, binding) == names,
+                    "public control current source domain changed at terminal readback")
+            check({path.relative_to(view).as_posix() for path in view.rglob("*")
+                     if not path.is_dir()} == names,
+                    "public control comparison source domain changed")
+            for name in sorted(names):
+                check(take(source, name) == captured[name],
+                        "public control current physical source changed: " + name)
+                check(take(view, name) == projected[name],
+                        "public control comparison physical source changed: " + name)
+            verify_owner()
+            check(restored_controls == restored_owner
+                  and encode(control_review, sort_keys=True) == review_owner
+                  and encode(return_review, sort_keys=True) == review_owner,
+                  "public control captured pair changed after physical readback")
+    for name, raw in restored_owner.items():
+        check(name not in restored or restored[name] == raw,
+                "public control predecessor collided with original relation: " + name)
+        restored[name] = raw
+    return restored, excluded, {
+        **report, "comparison_source_scope": "verified_retained_512bf0a_public_control_data_only",
+        "actual_current_control_observation": return_review,
+        "actual_current_bound_sources": len(binding["sources"]),
+        "actual_current_physical_files": current_physical,
+    }
+
+
+def _historical_native_graph(source):
     """Supply the complete inode graph to its unchanged historical reader.
 
     Admit the successor through its retained full source relation, then restore
@@ -1060,13 +1688,14 @@ def historical_runtime_references(source):
     still checks all 131 paths and performs its original final transformation.
     Current Rust and native product execution remain separate qualifications.
     """
+    read, convergence_observation = main_convergence_reader(source)
     present = [name for name in RUNTIME_REFERENCE_PRIOR_PINS if (source / name).exists()]
     if not present:
         return {}, {"source_profile": "no-runtime-reference-inputs",
                     "historical_admission_only": True, "current_product_qualified": False}
     require(set(present) == set(RUNTIME_REFERENCE_PRIOR_PINS),
             "runtime reference source tuple is incomplete")
-    profile_raw, profile_mode = regular(source, RUNTIME_REFERENCE_PROFILE)
+    profile_raw, profile_mode = read(source, RUNTIME_REFERENCE_PROFILE)
     require(pin(profile_raw) == RUNTIME_REFERENCE_PROFILE_PIN and profile_mode == 0o644,
             "complete original runtime reference authority changed")
     profile = json.loads(profile_raw)
@@ -1077,13 +1706,13 @@ def historical_runtime_references(source):
     for name, expected in RUNTIME_REFERENCE_PRIOR_PINS.items():
         required = profile["current_inputs"].get(name, profile["original_runtime_files"].get(name))
         require(required == expected, "original reference preimage differs from fixed authority: " + name)
-        previous, previous_mode = regular(source, RUNTIME_REFERENCE_ROOT + name)
+        previous, previous_mode = read(source, RUNTIME_REFERENCE_ROOT + name)
         require(pin(previous) == expected and previous_mode == 0o644,
                 "complete original runtime reference fixture changed: " + name)
-        raw, mode = regular(source, name)
+        raw, mode = read(source, name)
         restored[name] = previous
         actual[name] = {**pin(raw), "mode": mode}
-    mapping_raw, mapping_mode = regular(source, RUNTIME_REFERENCE_MAP)
+    mapping_raw, mapping_mode = read(source, RUNTIME_REFERENCE_MAP)
     require(pin(mapping_raw) == RUNTIME_REFERENCE_MAP_PIN and mapping_mode == 0o644,
             "complete reviewed runtime reference relation changed")
     mapping = json.loads(mapping_raw)
@@ -1130,7 +1759,7 @@ def historical_runtime_references(source):
             "runtime reference source tuple differs from complete frozen profiles")
     selected = ("retained-reference131" if retained else "current-pending-owner"
                 if matches == ["runtime-reference-pending-owner"] else "current-closure-1bd43bd")
-    return restored, {
+    result = {
         "schema": "hepta.runtime.reference131-historical-input-relation.v1",
         "source_profile": selected,
         "source_relation": {**pin(mapping_raw), "mode": mapping_mode},
@@ -1143,6 +1772,7 @@ def historical_runtime_references(source):
         "historical_pass_relabelled": False, "production_activated": False,
     }
 
+    return restored, main_convergence_metadata(result, convergence_observation)
 
 def historical_runtime_compatibility(source):
     """Restore the complete reviewed Rust tuple in the historical admission copy.
@@ -1151,6 +1781,7 @@ def historical_runtime_compatibility(source):
     in the current source. Only the complete current tuple or complete retained
     tuple is admitted; this relation grants no current product qualification.
     """
+    read, convergence_observation = main_convergence_reader(source)
     present = [name for name in RUNTIME_COMPATIBILITY_PRIOR_PINS
                if (source / name).exists() or (source / name).is_symlink()]
     if not present:
@@ -1158,7 +1789,7 @@ def historical_runtime_compatibility(source):
                     "historical_admission_only": True, "current_product_qualified": False}
     require(set(present) == set(RUNTIME_COMPATIBILITY_PRIOR_PINS),
             "runtime compatibility source tuple is incomplete")
-    profile_raw, profile_mode = regular(source, RUNTIME_REFERENCE_PROFILE)
+    profile_raw, profile_mode = read(source, RUNTIME_REFERENCE_PROFILE)
     require(pin(profile_raw) == RUNTIME_REFERENCE_PROFILE_PIN and profile_mode == 0o644,
             "complete original runtime reference authority changed")
     profile = json.loads(profile_raw)
@@ -1169,13 +1800,13 @@ def historical_runtime_compatibility(source):
     for name, expected in RUNTIME_COMPATIBILITY_PRIOR_PINS.items():
         required = profile["current_inputs"].get(name, profile["original_runtime_files"].get(name))
         require(required == expected, "runtime compatibility preimage differs from fixed authority: " + name)
-        previous, previous_mode = regular(source, RUNTIME_REFERENCE_ROOT + name)
+        previous, previous_mode = read(source, RUNTIME_REFERENCE_ROOT + name)
         require(pin(previous) == expected and previous_mode == 0o644,
                 "runtime compatibility reference fixture changed: " + name)
-        raw, mode = regular(source, name)
+        raw, mode = read(source, name)
         restored[name] = previous
         actual[name] = {**pin(raw), "mode": mode}
-    mapping_raw, mapping_mode = regular(source, RUNTIME_COMPATIBILITY_MAP)
+    mapping_raw, mapping_mode = read(source, RUNTIME_COMPATIBILITY_MAP)
     require(pin(mapping_raw) == RUNTIME_COMPATIBILITY_MAP_PIN and mapping_mode == 0o644,
             "complete reviewed runtime compatibility relation changed")
     mapping = json.loads(mapping_raw)
@@ -1212,7 +1843,7 @@ def historical_runtime_compatibility(source):
                for name, expected in RUNTIME_COMPATIBILITY_CURRENT_PINS.items()}
     require(actual == retained or actual == current,
             "runtime compatibility source tuple differs from complete frozen profiles")
-    return restored, {
+    result = {
         "schema": "hepta.runtime.compatibility-historical-input-relation.v1",
         "source_profile": ("retained-reference131" if actual == retained else "current-compatibility-d8275b3"),
         "source_relation": {**pin(mapping_raw), "mode": mapping_mode},
@@ -1224,6 +1855,7 @@ def historical_runtime_compatibility(source):
         "historical_pass_relabelled": False, "production_activated": False,
     }
 
+    return restored, main_convergence_metadata(result, convergence_observation)
 
 def normalize_source(source, output, evidence):
     """Copy complete reviewed inputs for the unchanged historical readers."""
@@ -1236,6 +1868,7 @@ def normalize_source(source, output, evidence):
             and not evidence.is_symlink() and not evidence.is_relative_to(source)
             and not evidence.is_relative_to(output), "fresh independent source evidence required")
     require(regular(source, SELF)[0] == Path(__file__).read_bytes(), "executing current launcher differs from source")
+    convergence, convergence_relation = historical_runtime_main_convergence(source)
     workflows = historical_workflows(source)
     products, product_relation = historical_products(source)
     catalogs, catalog_relation = historical_catalog(source)
@@ -1243,7 +1876,7 @@ def normalize_source(source, output, evidence):
     migration, migration_relation = historical_migration_target(source)
     references, reference_relation = historical_runtime_references(source)
     compatibility, compatibility_relation = historical_runtime_compatibility(source)
-    restore = {**workflows, **products, **catalogs, **native_graph, **migration, **references, **compatibility}
+    restore = {**convergence, **workflows, **products, **catalogs, **native_graph, **migration, **references, **compatibility}
     if compatibility:
         # The complete Runtime tuple admits the original 131-source domain.
         # Its final catalog preimage differs from the public graph intermediate.
@@ -1282,6 +1915,8 @@ def normalize_source(source, output, evidence):
             "runtime reference input relation changed at terminal readback")
     require(historical_runtime_compatibility(source) == (compatibility, compatibility_relation),
             "runtime compatibility input relation changed at terminal readback")
+    require(historical_runtime_main_convergence(source) == (convergence, convergence_relation),
+            "main convergence input relation changed at terminal readback")
     write_json(evidence / "source-files.json", {"current_files": before, "historical_input_files": expected})
     receipt = {
         "schema": "hepta.runtime.native-preparation-source-map.v4",
@@ -1301,6 +1936,8 @@ def normalize_source(source, output, evidence):
         "historical_admission_only": True, "current_workflow_qualified": False,
         "historical_pass_relabelled": False, "native_or_rust_executed": False,
     }
+    if convergence_relation is not None:
+        receipt["main_convergence_input_relation"] = convergence_relation
     write_json(evidence / "source-map.json", receipt)
     return receipt
 
@@ -1318,6 +1955,7 @@ def verify_source_map(source, historical_input, evidence):
     inventory = json.loads(inventory_raw)
     current = snapshot(source)
     expected = dict(current)
+    convergence, convergence_relation = historical_runtime_main_convergence(source)
     workflows = historical_workflows(source)
     products, product_relation = historical_products(source)
     catalogs, catalog_relation = historical_catalog(source)
@@ -1325,7 +1963,7 @@ def verify_source_map(source, historical_input, evidence):
     migration, migration_relation = historical_migration_target(source)
     references, reference_relation = historical_runtime_references(source)
     compatibility, compatibility_relation = historical_runtime_compatibility(source)
-    restore = {**workflows, **products, **catalogs, **native_graph, **migration, **references, **compatibility}
+    restore = {**convergence, **workflows, **products, **catalogs, **native_graph, **migration, **references, **compatibility}
     if compatibility:
         # The complete Runtime tuple admits the original 131-source domain.
         # Its final catalog preimage differs from the public graph intermediate.
@@ -1350,6 +1988,8 @@ def verify_source_map(source, historical_input, evidence):
             and receipt["runtime_reference_input_relation"] == reference_relation
             and receipt["runtime_compatibility_input_relation"] == compatibility_relation,
             "source-map current identity changed")
+    require(receipt.get("main_convergence_input_relation") == convergence_relation,
+            "source-map current main convergence identity changed")
     return receipt
 
 

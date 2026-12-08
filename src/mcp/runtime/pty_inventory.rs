@@ -6,7 +6,6 @@ use super::{registry, runtime_config, PtyListParams, PtySourceIdentity, PtyStart
 use anyhow::{anyhow, bail, Result};
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
-use std::collections::BTreeMap;
 
 const MAX_WIRE_BYTES: usize = 64 * 1024;
 
@@ -74,44 +73,7 @@ pub(super) fn legacy_rows(params: &PtyListParams) -> Result<(Vec<Value>, bool)> 
 		.lock()
 		.map_err(|_| anyhow!("PTY registry lock poisoned"))?;
 	let limit = params.limit.unwrap_or(128).clamp(1, 128);
-	let mut selected = BTreeMap::new();
-	let mut more = false;
-	for session in sessions.values().filter(|session| {
-		params
-			.host
-			.as_ref()
-			.is_none_or(|host| &session.host == host)
-			&& params
-				.after_session_id
-				.as_ref()
-				.is_none_or(|after| &session.id > after)
-	}) {
-		selected.insert(session.id.as_str(), session);
-		if selected.len() > limit {
-			selected.pop_last();
-			more = true;
-		}
-	}
-	// Active owners are not capped. Select only a page before copying command
-	// metadata so the projection does not grow with the retained session count.
-	let rows = selected
-		.into_values()
-		.map(|session| {
-			let status = session.status.lock().ok().map(|value| value.clone());
-			let mut row = json!({
-				"session_id": session.id, "host": session.host,
-				"pid": session.pid, "pid_scope": "controller_ssh",
-				"created_unix_ms": session.created_unix_ms,
-				"created_time_basis": "controller_launch_intent",
-				"persistent_across_runtime_restart": false, "status": status,
-			});
-			if params.include_launch_metadata {
-				row["launch_metadata"] = session.launch_metadata.projection();
-			}
-			row
-		})
-		.collect();
-	Ok((rows, more))
+	super::controller_pty_page(&sessions, params, limit)
 }
 
 pub(super) fn page(
@@ -136,6 +98,7 @@ pub(super) fn page(
 			"next_after_session_id": next, "observed_unix_ms": observed_unix_ms,
 			"observation_semantics": "non_atomic_local_inventory",
 			"status_authoritative": false,
+			"snapshot_semantics": "live_lexicographic_cursor",
 		}))?;
 		let wire = serde_json::to_vec(&rmcp::model::CallToolResult::success(vec![
 			rmcp::model::ContentBlock::text(text.clone()),

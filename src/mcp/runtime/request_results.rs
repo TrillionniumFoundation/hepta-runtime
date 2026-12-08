@@ -962,6 +962,11 @@ fn open_archive_store(root: &Path, legacy: &File, create: bool) -> Result<Option
 	{
 		bail!("result archive directory binding changed; history never recreated automatically");
 	}
+	// Every original parent/archive identity check above still runs while its
+	// original descriptor is held. Neither parent is used by marker validation
+	// or the returned archive; release both before that independent file read.
+	drop(store);
+	drop(base);
 	ensure_archive_marker(legacy, &cached.sha256)?;
 	Ok(Some(ArchiveStore {
 		archive,
@@ -1360,6 +1365,10 @@ fn admit_synchronous_at(
 	let archive = open_archive_store(root, &directory, true)?
 		.ok_or_else(|| anyhow!("result archive unavailable"))?;
 	let target = shard(&archive, &identity.request_id)?;
+	// The selected descriptor is already checked against the complete anchor.
+	// Retain that exact target and legacy store through publication and later
+	// completion; its parent archive has no further use in this admission.
+	drop(archive);
 	if optional_record(&target, &identity.request_id)?.is_some() {
 		bail!("result identity already retained; never recreate admission");
 	}

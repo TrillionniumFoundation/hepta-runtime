@@ -1,0 +1,308 @@
+{
+  "candidate_parent": "512bf0a9fde9e97ba3b1c1f97e42f3481b6dbab8",
+  "complete_original_reference_domain": 131,
+  "complete_source_tuple_count": 12,
+  "current_product_qualified": false,
+  "files": {
+    "src/main.rs": {
+      "current": {
+        "bytes": 13019,
+        "git_blob": "3425f304916dd268a2cef0ec126b3826cfffacd6",
+        "mode": 420,
+        "sha256": "e9a8954e641a8f126d385b7bc62d06a21a7b6a727fb7db6dfe1be0a9dccfad8a"
+      },
+      "edits": [
+        {
+          "current": "mod mcp_logging;\n",
+          "offset": 744,
+          "prior": ""
+        },
+        {
+          "current": "\t\t\tinit_mcp_logging()?;\n",
+          "offset": 3598,
+          "prior": "\t\t\tinit_mcp_logging();\n"
+        },
+        {
+          "current": "fn init_mcp_logging() -> Result<()> {\n",
+          "offset": 12667,
+          "prior": "fn init_mcp_logging() {\n"
+        },
+        {
+          "current": "\tmcp_logging::install(level)?;\n\tOk(())\n",
+          "offset": 12885,
+          "prior": "\n\ttracing::subscriber::set_global_default(StderrSubscriber { level })\n\t\t.expect(\"failed to set tracing subscriber\");\n}\n\n/// Minimal tracing subscriber \u2014 writes level + message to stderr.\n/// Avoids the heavy tracing-subscriber crate (regex-automata, sharded-slab, etc.).\nstruct StderrSubscriber {\n\tlevel: Level,\n}\n\nimpl tracing::Subscriber for StderrSubscriber {\n\tfn enabled(&self, metadata: &tracing::Metadata<'_>) -> bool {\n\t\tmetadata.level() <= &self.level\n\t}\n\n\tfn new_span(&self, _span: &tracing::span::Attributes<'_>) -> tracing::span::Id {\n\t\ttracing::span::Id::from_u64(1)\n\t}\n\n\tfn record(&self, _span: &tracing::span::Id, _values: &tracing::span::Record<'_>) {}\n\n\tfn record_follows_from(&self, _span: &tracing::span::Id, _follows: &tracing::span::Id) {}\n\n\tfn event(&self, event: &tracing::Event<'_>) {\n\t\tuse std::{fmt::Write as _, io::Write as _};\n\t\tlet mut msg = String::new();\n\t\tlet _ = write!(msg, \"[{}] \", event.metadata().level());\n\t\tevent.record(&mut MessageVisitor(&mut msg));\n\t\t// Diagnostic sink failures must not interrupt an in-flight MCP request.\n\t\tlet _ = writeln!(std::io::stderr().lock(), \"{msg}\");\n\t}\n\n\tfn enter(&self, _span: &tracing::span::Id) {}\n\tfn exit(&self, _span: &tracing::span::Id) {}\n}\n\nstruct MessageVisitor<'a>(&'a mut String);\n\nimpl tracing::field::Visit for MessageVisitor<'_> {\n\tfn record_debug(&mut self, field: &tracing::field::Field, value: &dyn std::fmt::Debug) {\n\t\tif field.name() == \"message\" {\n\t\t\tlet _ = std::fmt::write(self.0, format_args!(\"{:?}\", value));\n\t\t}\n\t}\n\n\tfn record_str(&mut self, field: &tracing::field::Field, value: &str) {\n\t\tif field.name() == \"message\" {\n\t\t\tself.0.push_str(value);\n\t\t}\n\t}\n"
+        }
+      ],
+      "prior": {
+        "bytes": 14601,
+        "git_blob": "9eb65e72eb672587f9cc8b58105cf45768adf6bd",
+        "mode": 420,
+        "sha256": "34d35d3f9370a6e69937774cd23ea72814e7f86f449407f12e32d54980fefa40"
+      }
+    },
+    "src/mcp/fs/remote.rs": {
+      "current": {
+        "bytes": 48233,
+        "git_blob": "84f1c842d8944b829cb26528ba03c7b34f3eee2d",
+        "mode": 420,
+        "sha256": "a2e2d427af197a39cbccb3db7022d70f3680fe6b19b3b586b5435f01323bc462"
+      },
+      "edits": [],
+      "prior": {
+        "bytes": 48233,
+        "git_blob": "84f1c842d8944b829cb26528ba03c7b34f3eee2d",
+        "mode": 420,
+        "sha256": "a2e2d427af197a39cbccb3db7022d70f3680fe6b19b3b586b5435f01323bc462"
+      }
+    },
+    "src/mcp/fs/shell_tests.rs": {
+      "current": {
+        "bytes": 20188,
+        "git_blob": "fad696ed87c0ccb284d4ef6d45d6282e1675f05e",
+        "mode": 420,
+        "sha256": "351ff5e7ebc63dd398933318a0b44adabc612372aa61c8a554753ec7eb2ad7e9"
+      },
+      "edits": [],
+      "prior": {
+        "bytes": 20188,
+        "git_blob": "fad696ed87c0ccb284d4ef6d45d6282e1675f05e",
+        "mode": 420,
+        "sha256": "351ff5e7ebc63dd398933318a0b44adabc612372aa61c8a554753ec7eb2ad7e9"
+      }
+    },
+    "src/mcp/hia_provider.rs": {
+      "current": {
+        "bytes": 35290,
+        "git_blob": "cf6e9b777411bb182bd9ab9ec0fc7fb1d414e775",
+        "mode": 420,
+        "sha256": "5eb446eaaa8a397e47076a51ce9478af30778a192068286d5228f8ea93fe82a4"
+      },
+      "edits": [],
+      "prior": {
+        "bytes": 35290,
+        "git_blob": "cf6e9b777411bb182bd9ab9ec0fc7fb1d414e775",
+        "mode": 420,
+        "sha256": "5eb446eaaa8a397e47076a51ce9478af30778a192068286d5228f8ea93fe82a4"
+      }
+    },
+    "src/mcp/mod.rs": {
+      "current": {
+        "bytes": 3957,
+        "git_blob": "f0f1d8924e6d39c0ac070c2c795aaea00bdf2c4e",
+        "mode": 420,
+        "sha256": "ef1be53e0efa529340bbb6d468c2eb0faf224e7ff44a579b8c330ecc494c02f8"
+      },
+      "edits": [],
+      "prior": {
+        "bytes": 3957,
+        "git_blob": "f0f1d8924e6d39c0ac070c2c795aaea00bdf2c4e",
+        "mode": 420,
+        "sha256": "ef1be53e0efa529340bbb6d468c2eb0faf224e7ff44a579b8c330ecc494c02f8"
+      }
+    },
+    "src/mcp/runtime/config.rs": {
+      "current": {
+        "bytes": 31782,
+        "git_blob": "4d946dd6a16934c329553e5ee42914ef5417db2d",
+        "mode": 420,
+        "sha256": "08a7813377c1a58cd055f1bf1d0b27ffba32f59234c1b6da4e39af657290fda5"
+      },
+      "edits": [
+        {
+          "current": "\t#[cfg(unix)]\n\troot: std::fs::File,\n\t#[cfg(unix)]\n\tprocess_id: u32,\n",
+          "offset": 13682,
+          "prior": ""
+        },
+        {
+          "current": "\t#[cfg(unix)]\n\tlet root = {\n\t\tuse std::os::unix::fs::OpenOptionsExt;\n\t\tstd::fs::OpenOptions::new()\n\t\t\t.read(true)\n\t\t\t.custom_flags(libc::O_NOFOLLOW | libc::O_CLOEXEC | libc::O_DIRECTORY)\n\t\t\t.open(state_dir)?\n\t};\n",
+          "offset": 13762,
+          "prior": ""
+        },
+        {
+          "current": "\tlet locks = ControllerLocks {\n",
+          "offset": 15310,
+          "prior": "\tOk(ControllerLocks {\n"
+        },
+        {
+          "current": "\t\t#[cfg(unix)]\n\t\troot,\n\t\t#[cfg(unix)]\n\t\tprocess_id: std::process::id(),\n\t};\n\t#[cfg(unix)]\n\tlocks.verify_bound_root(state_dir)?;\n\tOk(locks)\n}\n\n#[cfg(unix)]\nimpl ControllerLocks {\n\tfn verify_bound_root(&self, path: &Path) -> Result<()> {\n\t\tuse std::os::unix::fs::MetadataExt;\n\t\tlet held = self.root.metadata()?;\n\t\tlet named = std::fs::symlink_metadata(path)?;\n\t\tlet identity = |info: &std::fs::Metadata| (info.dev(), info.ino(), info.uid(), info.mode());\n\t\tif self.process_id != std::process::id()\n\t\t\t|| !held.is_dir()\n\t\t\t|| !named.is_dir()\n\t\t\t|| identity(&held) != identity(&named)\n\t\t{\n\t\t\tbail!(\"controller ownership root binding changed\");\n\t\t}\n\t\tfor (name, file) in [\n\t\t\t(\"controller.owner.lock\", &self._owner),\n\t\t\t(\"controller.lock\", &self._legacy),\n\t\t] {\n\t\t\tlet held = file.metadata()?;\n\t\t\tlet named = std::fs::symlink_metadata(path.join(name))?;\n\t\t\tif !held.is_file()\n\t\t\t\t|| !named.is_file()\n\t\t\t\t|| held.nlink() != 1\n\t\t\t\t|| named.nlink() != 1\n\t\t\t\t|| held.uid() != unsafe { libc::geteuid() }\n\t\t\t\t|| held.mode() & 0o077 != 0\n\t\t\t\t|| identity(&held) != identity(&named)\n\t\t\t{\n\t\t\t\tbail!(\"controller ownership lock binding changed\");\n\t\t\t}\n\t\t}\n\t\tOk(())\n\t}\n}\n\n/// A process-local publication gate is meaningful only for the actual owner of\n/// this configured root. Inherited FDs, rebound lock names and other roots do\n/// not establish that authority. This never acquires or releases either lock.\n#[cfg(unix)]\npub(super) fn inventory_owner_is_current(root: &Path) -> Result<bool> {\n\tlet Some(installed) = RUNTIME_CONFIG.get() else {\n\t\treturn Ok(false);\n\t};\n\tif installed.config.state_dir != root {\n\t\treturn Ok(false);\n\t}\n\tlet owner = CONTROLLER_OWNER\n\t\t.get()\n\t\t.context(\"controller inventory ownership is not installed\")?;\n\towner.verify_bound_root(root)?;\n\tvalidate_controller_state_root(&owner.root.metadata()?, unsafe { libc::geteuid() })?;\n\tOk(true)\n",
+          "offset": 15368,
+          "prior": "\t})\n"
+        },
+        {
+          "current": "\n#[cfg(all(test, unix))]\n#[path = \"config_inventory_owner_tests.rs\"]\nmod inventory_owner_tests;\n",
+          "offset": 29552,
+          "prior": ""
+        }
+      ],
+      "prior": {
+        "bytes": 29552,
+        "git_blob": "99cdba73115841250adc382daee852620e1ca7ec",
+        "mode": 420,
+        "sha256": "229b014811d8f79fdcf6b51da405db460a291af487cdb790827f2ba2dd2481bc"
+      }
+    },
+    "src/mcp/runtime/config_tests.rs": {
+      "current": {
+        "bytes": 23193,
+        "git_blob": "5f1aa53f83bd2c9ec71d40f42eb55b55f1694bc6",
+        "mode": 420,
+        "sha256": "0774139dcda37c13f95644b68881a4e93d8f8912d646ffd57f6f76c655d4d6bf"
+      },
+      "edits": [],
+      "prior": {
+        "bytes": 23193,
+        "git_blob": "5f1aa53f83bd2c9ec71d40f42eb55b55f1694bc6",
+        "mode": 420,
+        "sha256": "0774139dcda37c13f95644b68881a4e93d8f8912d646ffd57f6f76c655d4d6bf"
+      }
+    },
+    "src/mcp/runtime/effect_owner_fence.rs": {
+      "current": {
+        "bytes": 24085,
+        "git_blob": "1a6bc2d1a8591ebaedefbe5895ce0832bd03f6af",
+        "mode": 420,
+        "sha256": "062c0023bf000c66d133111e7bd1042122026da203a959ffa715512db5b45fac"
+      },
+      "edits": [],
+      "prior": {
+        "bytes": 24085,
+        "git_blob": "1a6bc2d1a8591ebaedefbe5895ce0832bd03f6af",
+        "mode": 420,
+        "sha256": "062c0023bf000c66d133111e7bd1042122026da203a959ffa715512db5b45fac"
+      }
+    },
+    "src/mcp/runtime/jobs.rs": {
+      "current": {
+        "bytes": 267625,
+        "git_blob": "141cb91e9238e3fa588dae06ed5219d210bf723d",
+        "mode": 420,
+        "sha256": "d31ee18bbdbe5f340eb1c5f6c29a94f98c9056938cbbd745033e63165361e2bd"
+      },
+      "edits": [
+        {
+          "current": "\t/// Opaque controller-local cursor. Captured membership uses a five-minute idle lease renewed only by consumed complete validations; strict namespace retains absolute expiry. Refusal or restart requires a fresh first page.\n",
+          "offset": 5171,
+          "prior": "\t/// Opaque controller-local snapshot cursor. Changes, expiry or restart require a fresh first page.\n"
+        },
+        {
+          "current": "\t#[cfg(unix)]\n\tinventory_source::before_publish(&path);\n",
+          "offset": 9902,
+          "prior": ""
+        },
+        {
+          "current": "\t#[cfg(test)]\n\tpty_audit_tests::observe_append(&prepared);\n",
+          "offset": 67619,
+          "prior": ""
+        },
+        {
+          "current": "pub(super) async fn audit_async(\n\taction: &str,\n\thost: &str,\n\tsubject: &str,\n\toutcome: &Value,\n) -> Result<()> {\n\t// Freeze identity, destination, timestamp and event bytes before suspension.\n\t// A cancelled caller cannot cancel an already handed-off durable append.\n\tlet prepared = prepare_audit(action, host, subject, outcome)?;\n\trun_owned_audit(prepared, append_audit).await\n}\n\nasync fn run_owned_audit(\n\tprepared: PreparedAudit,\n\tappend: impl FnOnce(PreparedAudit) -> Result<()> + Send + 'static,\n) -> Result<()> {\n\tmatch tokio::task::spawn_blocking(move || append(prepared)).await {\n\t\tOk(result) => result,\n\t\tErr(_) => Err(anyhow::anyhow!(\"Runtime audit writer unavailable\")),\n\t}\n}\n\n",
+          "offset": 72019,
+          "prior": ""
+        },
+        {
+          "current": "\trun_owned_audit(prepared, append)\n\t\t.await\n\t\t.map_err(|_| observation_audit_unavailable())\n",
+          "offset": 72366,
+          "prior": "\tmatch tokio::task::spawn_blocking(move || append(prepared)).await {\n\t\tOk(Ok(())) => Ok(()),\n\t\t_ => Err(observation_audit_unavailable()),\n\t}\n"
+        },
+        {
+          "current": "const MAX_INVENTORY_RETAINED_BYTES: usize = 32 * 1024 * 1024;\n\n#[cfg(any(unix, test))]\n",
+          "offset": 258279,
+          "prior": ""
+        },
+        {
+          "current": "\t\t\t// A valid name, its owned String slot and the two source digests\n\t\t\t// consume at least this much. Actual byte admission, including\n\t\t\t// selected public rows, usually refuses before this derived bound.\n\t\t\trecords: MAX_INVENTORY_RETAINED_BYTES\n\t\t\t\t/ (std::mem::size_of::<String>() + 64 + \".json\".len() + 1),\n",
+          "offset": 258489,
+          "prior": "\t\t\trecords: 65_536,\n"
+        },
+        {
+          "current": "#[cfg(test)]\n#[path = \"jobs_pty_audit_tests.rs\"]\nmod pty_audit_tests;\n\n",
+          "offset": 265659,
+          "prior": ""
+        }
+      ],
+      "prior": {
+        "bytes": 266298,
+        "git_blob": "a81920deda547234710deb16fa41b4b5c5314c9b",
+        "mode": 420,
+        "sha256": "708b58cba6dcb1a6de5d33f8743959478fce4fe1c1f664b8c943ea8f41e9bc27"
+      }
+    },
+    "src/mcp/runtime/request_results.rs": {
+      "current": {
+        "bytes": 50098,
+        "git_blob": "a1c9874675a89a3cef3b5d29bc49924bc5f5fe55",
+        "mode": 420,
+        "sha256": "8c5014cdf37bd1323384eb92f9a1183c7839b5f6f4aad5fd379e9637d568199a"
+      },
+      "edits": [
+        {
+          "current": "\t// Every original parent/archive identity check above still runs while its\n\t// original descriptor is held. Neither parent is used by marker validation\n\t// or the returned archive; release both before that independent file read.\n\tdrop(store);\n\tdrop(base);\n",
+          "offset": 28113,
+          "prior": ""
+        },
+        {
+          "current": "\t// The selected descriptor is already checked against the complete anchor.\n\t// Retain that exact target and legacy store through publication and later\n\t// completion; its parent archive has no further use in this admission.\n\tdrop(archive);\n",
+          "offset": 39758,
+          "prior": ""
+        }
+      ],
+      "prior": {
+        "bytes": 49600,
+        "git_blob": "0da3bc07778c41d80f9603a72e76b80440322996",
+        "mode": 420,
+        "sha256": "3209cad25d2f37726104f503ed12278f99be9b3a02b7f1d244d0ae55f4deccfa"
+      }
+    },
+    "src/mcp/runtime/ssh.rs": {
+      "current": {
+        "bytes": 25369,
+        "git_blob": "5585cde19ff3bcd510e85a480f00fdf8a39a4903",
+        "mode": 420,
+        "sha256": "ecb1b11155ed0d304201dcfbdbb8e34328bcaa690e139d20ecc903b094385f04"
+      },
+      "edits": [],
+      "prior": {
+        "bytes": 25369,
+        "git_blob": "5585cde19ff3bcd510e85a480f00fdf8a39a4903",
+        "mode": 420,
+        "sha256": "ecb1b11155ed0d304201dcfbdbb8e34328bcaa690e139d20ecc903b094385f04"
+      }
+    },
+    "src/mcp/server.rs": {
+      "current": {
+        "bytes": 199159,
+        "git_blob": "05bc50badc0ef4f707adb857896600b1f784810a",
+        "mode": 420,
+        "sha256": "547c77fe2fd41c9132dd64036eda7f86b74fc390b585940bc730215edfc678c5"
+      },
+      "edits": [
+        {
+          "current": "\t\tdescription = \"Solve a bounded supervised proximal weighted-ridge problem for frozen features in Rust using F64 Cholesky with a bounded centered augmented-QR fallback when the formed Gram matrix loses the positive regularizer, optionally solve a joint L2 trust region with a bounded shared-multiplier search, then expose F32 lowering and exact element-edit proposals. A budgeted plan requires exact F32 anchors and independently verifies represented-F32 feasibility; it does not certify a F32 optimum. Targets and sample weights are explicit training data, not model inputs. Reports numerical residuals; publishes no files. Caller-supplied initial weights are not authenticated to a checkpoint until a subsequent hash-pinned exact patch. No gradient steps, whole-task optimality or production eligibility claim.\"\n",
+          "offset": 120676,
+          "prior": "\t\tdescription = \"Solve a bounded supervised proximal weighted-ridge problem for frozen features in Rust using F64 Cholesky, optionally solve a joint L2 trust region with a bounded shared-multiplier search, then expose F32 lowering and exact element-edit proposals. A budgeted plan requires exact F32 anchors and independently verifies represented-F32 feasibility; it does not certify a F32 optimum. Targets and sample weights are explicit training data, not model inputs. Reports numerical residuals; publishes no files. Caller-supplied initial weights are not authenticated to a checkpoint until a subsequent hash-pinned exact patch. No gradient steps, whole-task optimality or production eligibility claim.\"\n"
+        },
+        {
+          "current": "\t\tdescription = \"Page retained durable job metadata with an optional configured-host filter, opaque controller-local cursor and page limit of 1..128. Responses are bounded to 64 KiB. Always continue next_cursor until null, including validation_pending=true responses with empty jobs and inventory_complete=false. Pending cursors only poll the same continuous background observation; they never pause or restart its work. Workers validate every captured original on every host, including complete schemas and private bytes, before exposing jobs. A qualified controller captures the member list under its publication gate; additions after capture are excluded until a fresh first page. Captured-member replacement invalidates the observation. Responses identify captured_membership or strict_namespace, report the capture/content intervals and source_records, and retain full byte validation in both modes. Each internal chunk is bounded to 128 MiB and five seconds, and the entire observation has an independent 30-second deadline. Snapshots and pending observations share a 32 MiB retained-payload budget; this is not a process RSS limit. An idle count target of four prunes only unreferenced completed work, never limits active readers or workers. One-record raw buffers are dropped between chunks. Strict-namespace cursors expire five minutes after observation. Captured-membership-v1 cursors use a five-minute idle lease renewed only when a complete original-byte validation is successfully consumed and current ownership/member fences pass; the anchor is the validation completion time, not the poll time. Pending polls, unclaimed results, errors, expiry and eviction never renew or revive a lease. Responses report the cursor protocol and lease policy, remaining duration, anchor and renewal count. Pages include snapshot and source-validation start/end intervals; these are non-atomic observations, not point-in-time snapshots or authoritative live status. Continuations perform another complete source validation. Changes, timeout, cache pressure or eviction, a different host filter, or controller restart may refuse a cursor; start a fresh first page when refused. No job is started, stopped or replayed. Use process_status for authoritative live status.\"\n",
+          "offset": 136523,
+          "prior": "\t\tdescription = \"Page retained durable job metadata with an optional configured-host filter, opaque controller-local cursor and page limit of 1..128. Responses are bounded to 64 KiB. Always continue next_cursor until null, including validation_pending=true responses with empty jobs and inventory_complete=false. Pending cursors only poll the same continuous background observation; they never pause or restart its work. Workers validate all hosts, full schemas and complete original bytes before exposing jobs. Each internal chunk is bounded to 128 MiB and five seconds, and the entire observation has an independent 30-second deadline. Snapshots and pending observations share a 32 MiB retained-payload budget; this is not a process RSS limit. An idle count target of four prunes only unreferenced completed work, never limits active readers or workers. One-record raw buffers are dropped between chunks. Cursors expire after five minutes. Pages include snapshot and source-validation start/end intervals; these are non-atomic observations, not point-in-time snapshots or authoritative live status. Continuations perform another complete source validation. Changes, timeout, cache pressure or eviction, a different host filter, or controller restart may refuse a cursor; start a fresh first page when refused. No job is started, stopped or replayed. Use process_status for authoritative live status.\"\n"
+        },
+        {
+          "current": "\t\tdescription = \"Page persistent operator terminals and controller-owned PTYs using only local metadata, optionally restricted to one configured host. limit defaults to 128 and is clamped to 1..128; every MCP result is bounded to 64 KiB. Continue next_after_session_id until null with the same host filter; the cursor covers both kinds of session. This is a non-atomic inventory: new IDs before a cursor require a fresh first page. Use pty_read for live status. created_unix_ms records controller launch intent, not confirmed process start or elapsed running time; old receipts return null. Persistent records expose argument counts, original-request digests and locally measured terminal_source_sha256 for terminal implementation bytes; historical unretained values stay null. Command, cwd and source claims are hidden unless include_launch_metadata=true, which may reveal sensitive command text. Environment values and keys are never returned. source_identity is explicitly caller-supplied and unverified, never a measured source hash.\"\n",
+          "offset": 159876,
+          "prior": "\t\tdescription = \"Page persistent operator terminals and controller-owned PTYs using only local metadata, optionally restricted to one configured host. limit defaults to 128 and is clamped to 1..128; every MCP result is bounded to 64 KiB. Continue next_after_session_id until null with the same host filter; the cursor covers both kinds of session. This is a non-atomic inventory: new IDs before a cursor require a fresh first page. Use pty_read for live status. created_unix_ms records controller launch intent, not confirmed process start or elapsed running time; old receipts return null. Command, cwd and source claims are hidden unless include_launch_metadata=true, which may reveal sensitive command text. Environment values and keys are never returned. source_identity is explicitly caller-supplied and unverified, never a measured source hash.\"\n"
+        }
+      ],
+      "prior": {
+        "bytes": 198005,
+        "git_blob": "bff55282a0fe51b3aa5456fc846f0b8b0511c7dc",
+        "mode": 420,
+        "sha256": "109cf2117aae4738752cf746197542ac604e29caad84268fd6e8cfa488c0b0cd"
+      }
+    }
+  },
+  "historical_admission_only": true,
+  "historical_pass_relabelled": false,
+  "main_parent": "69b34953bc4fd3bedc2170374a993df08c2fad69",
+  "production_activated": false,
+  "schema": "hepta.runtime.main-convergence-historical-input-relation.v1"
+}

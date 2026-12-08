@@ -228,6 +228,13 @@ A hosted ceiling, missing prerequisite, failed child or unconfirmed cleanup is
 not a qualification. The same command can use an already authorized same-host
 SSH target under the existing durable operator on a named Linux host.
 
+The Rust/native outer campaign also accepts the original explicit workspace
+manifest, which its selected workflow supplies. It freezes all six committed
+inputs, passes that unchanged selection to the native campaign, and requires
+the same complete workspace result before Rust execution and again at terminal
+readback. The original four native cases, limits, eleven-tool scenario and
+rollback remain mandatory. This fixed case is not unseen Agent or NDU evidence.
+
 Neither adding this workflow nor a component control pass qualifies its pinned
 pair. Qualification requires retained PASS reports from both actual consumers
 and their combined owner, with all source and installation identities intact.

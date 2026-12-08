@@ -527,14 +527,14 @@ impl Core {
 		mut receiver: mpsc::UnboundedReceiver<Request>,
 		tasks: &mut JoinSet<()>,
 	) -> Result<()> {
-		loop {
+		let outcome = loop {
 			tokio::select! {
 				biased;
-				_ = self.stop.cancelled() => return Ok(()),
+				_ = self.stop.cancelled() => break Ok(()),
 				result = tasks.join_next(), if !tasks.is_empty() => {
 					if let Some(Err(error)) = result {
 						self.stop.cancel();
-						return Err(error).context("direct SSH owner work panicked");
+						break Err(error).context("direct SSH owner work panicked");
 					}
 				}
 				request = receiver.recv() => match request {
@@ -542,10 +542,18 @@ impl Core {
 						let core = self.clone();
 						tasks.spawn(async move { core.execute(request).await; });
 					}
-					None => return Ok(()),
+					None => break Ok(()),
 				},
 			}
-		}
+		};
+		// A sender may reserve its slot before close and publish after the
+		// receiver's synchronous Drop has already drained the visible queue.
+		// Retaining the process-wide sender would then retain that request's
+		// reply and entry forever. Close admission and await every reserved
+		// message before retiring the receiver; none is submitted to a child.
+		receiver.close();
+		while receiver.recv().await.is_some() {}
+		outcome
 	}
 
 	async fn drain(&self) -> Result<()> {
