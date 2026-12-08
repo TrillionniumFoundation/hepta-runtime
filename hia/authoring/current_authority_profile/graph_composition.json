@@ -1,0 +1,183 @@
+{
+  "actual_qualified_authority_images": 9,
+  "complete_original_source_inverse_exact": true,
+  "control_entrypoints": [
+    "tests/test_hia_current_authority_images.py"
+  ],
+  "current_main_dependency_source_relation": {
+    "complete_rust_relation": {
+      "bytes": 25881,
+      "git_blob": "e32c11608dd16bf031abfd0f5392d63f09bc396e",
+      "sha256": "79ef225e52fe5c7cda297273ddcfbd8f9ad89822e25adcf22efddccc4012776e"
+    },
+    "historical_qualification_transferred": false,
+    "profile": "current-main69-hia589-v1",
+    "whole_original_dependency_reader_inverse_exact": true
+  },
+  "files": {
+    "authoring/public_observation_composition/read_composition.py": {
+      "changes": [
+        {
+          "after": "        raw = read(root, name)\n        if pin(raw) != row[\"current\"]:\n            # First verify and undo the complete explicit authority successor.\n            # The original observation reader below then executes unchanged.\n            successor = json.loads(read(root, \"authoring/current_authority_profile/graph_composition.json\"))\n            require(successor[\"schema\"] == \"hepta.runtime.current-authority-graph-relation.v1\"\n                    and successor[\"complete_original_source_inverse_exact\"] is True\n                    and successor[\"original_default_authority_guard_retained\"] is True\n                    and successor[\"original_process_budgets_unchanged\"] is True\n                    and successor[\"public_route_qualified\"] is False,\n                    \"complete authority successor relation differs\")\n            selected = successor[\"files\"].get(name)\n            require(selected is not None and selected[\"prior\"] == row[\"current\"]\n                    and selected[\"current\"] == pin(raw), \"complete authority successor entry differs\")\n            previous = raw.decode()\n            for change in reversed(selected[\"changes\"]):\n                require(change[\"count\"] == previous.count(change[\"after\"]) == 1,\n                        \"authority successor inverse is ambiguous\")\n                previous = previous.replace(change[\"after\"], change[\"before\"], 1)\n            require(pin(previous.encode()) == row[\"current\"], \"complete observation preimage differs\")\n            replay = previous\n            for change in selected[\"changes\"]:\n                require(change[\"count\"] == replay.count(change[\"before\"]) == 1,\n                        \"authority successor replay is ambiguous\")\n                replay = replay.replace(change[\"before\"], change[\"after\"], 1)\n            require(replay.encode() == raw, \"complete authority successor replay differs\")\n            raw = previous.encode()\n        require(pin(raw) == row[\"current\"], \"complete current entry differs: \" + name)\n",
+          "before": "        raw = read(root, name)\n        require(pin(raw) == row[\"current\"], \"complete current entry differs: \" + name)\n",
+          "count": 1
+        },
+        {
+          "after": "    for name, expected in value[\"qualification_input_files\"].items():\n        raw = read(root, name)\n        if pin(raw) != expected:\n            adapter = module(root, \"authoring/main_runtime_composition/compose.py\")\n            raw = adapter.qualification_input(root, name, expected)\n        require(pin(raw) == expected, \"complete qualification source differs: \" + name)\n",
+          "before": "    for name, expected in value[\"qualification_input_files\"].items():\n        require(pin(read(root, name)) == expected, \"complete qualification source differs: \" + name)\n",
+          "count": 1
+        }
+      ],
+      "current": {
+        "bytes": 13756,
+        "sha256": "185d7ab11f6ecf747c53c5386947a1d4c617791921a9ea9d8565112c987a4231"
+      },
+      "prior": {
+        "bytes": 11672,
+        "sha256": "37c003a28cf68865c2ff233ca4c917259f81fe98fae126941a64a3943e92d4cf"
+      },
+      "whole_original_source_inverse_exact": true
+    },
+    "scripts/hia_native_runtime_mcp_build.py": {
+      "changes": [
+        {
+          "after": "def check_fixed_public_graph():\n    \"\"\"Check the complete selected descriptor domains before construction.\"\"\"\n    require(len(MEMBERS) == 166 and len({row[0] for row in MEMBERS}) == 166 and len(EXTRA) == 144, \"Fixed combined graph count changed.\")\n    require(EXTRA[47:53] == [\"batch_gateway\", \"batch_params\", \"batch_call\", \"batch_adapter\", \"batch_input\", None]\n            and EXTRA[53:59] == [\"target_shutdown\", \"current_get_info\", \"target_connection\", None, None, \"request_tasks\"]\n            and EXTRA[59:64] == [\"extract_gateway\", \"extract_params\", \"extract_call\", \"extract_adapter\", None]\n            and EXTRA[64:69] == [\"publisher_gateway\", \"publisher_params\", \"publisher_call\", None, None]\n            and EXTRA[69:71] == [\"binary_write_params\", \"binary_call_plan\"]\n            and EXTRA[71:73] == [\"file_info_params\", \"binary_read_params\"]\n            and EXTRA[73:83] == [\"read_gateway\", \"read_ssh\", \"multi_read_params\", \"multi_read_plan\",\n                \"read_result\", \"read_wire\", \"read_bootstrap\", \"read_helpers\", \"read_serde_error\", \"jobs_audit\"]\n            and EXTRA[83:98] == [\"health_gateway\", \"health_ssh\", \"health_params\", \"health_command\", \"health_result\", \"health_value\",\n                \"weight_profiles_gateway\", \"weight_profiles_value\", \"weight_profiles_params\", \"rea_profiles_gateway\", \"rea_profiles_value\", \"binary_upload_params\",\n                \"binary_patch_inode_params\", \"inode_gateway\", \"inode_selector\"]\n            and EXTRA[98:101] == [\"hia_gateway\", None, \"hia_result\"]\n            and EXTRA[101:120] == [None] * 19\n            and EXTRA[120:128] == [\"service_gateway\", \"read_ssh\", \"service_params\",\n                \"service_wire\", \"service_helpers\", \"service_pretty\", \"host_processes_gateway\", \"read_ssh\"]\n            and EXTRA[128:135] == ['process_list_gateway', 'process_list_registry', 'process_params', 'process_record_io', 'process_record', 'process_list_rows', 'process_errno']\n            and EXTRA[135:142] == ['host_processes_params', 'host_processes_config', 'host_processes_wire',\n                'host_processes_result', 'host_processes_error', 'host_processes_pretty', 'host_processes_helpers']\n            and EXTRA[142:144] == ['observation_gateway', None],\n            \"Fixed Batch/SDK and public HIA/service descriptor bindings changed.\")\n    observation = {\n        \"mcp\": (\"public_process_observation_host_frontend\", \"history.v1\"),\n        \"validation\": (\"public_observation_config_validation\", \"history.v1\"),\n        \"observation_gateway\": (\"public_process_observation_gateway_v1\", \"history.v1\"),\n    }\n    require({name: (source, profile) for name, source, profile in MEMBERS if name in observation}\n            == observation, \"Fixed observation direct source bindings changed.\")\n\n\ndef main():\n",
+          "before": "def main():\n",
+          "count": 1
+        },
+        {
+          "after": "        check_fixed_public_graph()\n",
+          "before": "        require(len(MEMBERS) == 165 and len(EXTRA) == 142, \"Fixed combined graph count changed.\")\n        require(EXTRA[47:53] == [\"batch_gateway\", \"batch_params\", \"batch_call\", \"batch_adapter\", \"batch_input\", None]\n                and EXTRA[53:59] == [\"target_shutdown\", \"current_get_info\", \"target_connection\", None, None, \"request_tasks\"]\n                and EXTRA[59:64] == [\"extract_gateway\", \"extract_params\", \"extract_call\", \"extract_adapter\", None]\n                and EXTRA[64:69] == [\"publisher_gateway\", \"publisher_params\", \"publisher_call\", None, None]\n                and EXTRA[69:71] == [\"binary_write_params\", \"binary_call_plan\"]\n                and EXTRA[71:73] == [\"file_info_params\", \"binary_read_params\"]\n                and EXTRA[73:83] == [\"read_gateway\", \"read_ssh\", \"multi_read_params\", \"multi_read_plan\",\n                    \"read_result\", \"read_wire\", \"read_bootstrap\", \"read_helpers\", \"read_serde_error\", \"jobs_audit\"]\n                and EXTRA[83:98] == [\"health_gateway\", \"health_ssh\", \"health_params\", \"health_command\", \"health_result\", \"health_value\",\n                    \"weight_profiles_gateway\", \"weight_profiles_value\", \"weight_profiles_params\", \"rea_profiles_gateway\", \"rea_profiles_value\", \"binary_upload_params\",\n                    \"binary_patch_inode_params\", \"inode_gateway\", \"inode_selector\"]\n                and EXTRA[98:101] == [\"hia_gateway\", None, \"hia_result\"]\n                and EXTRA[101:120] == [None] * 19\n                and EXTRA[120:128] == [\"service_gateway\", \"read_ssh\", \"service_params\",\n                    \"service_wire\", \"service_helpers\", \"service_pretty\", \"host_processes_gateway\", \"read_ssh\"]\n                and EXTRA[128:135] == ['process_list_gateway', 'process_list_registry', 'process_params', 'process_record_io', 'process_record', 'process_list_rows', 'process_errno']\n                and EXTRA[135:142] == ['host_processes_params', 'host_processes_config', 'host_processes_wire',\n                    'host_processes_result', 'host_processes_error', 'host_processes_pretty', 'host_processes_helpers'],\n                \"Fixed Batch/SDK and public HIA/service descriptor bindings changed.\")\n",
+          "count": 1
+        },
+        {
+          "after": "The default build includes 166 direct HIA members,",
+          "before": "The default build includes 165 direct HIA members,",
+          "count": 1
+        },
+        {
+          "after": "            service_helper_image_profile=args.service_helper_image_profile,\n            authority_image_profile=args.authority_image_profile)\n",
+          "before": "            service_helper_image_profile=args.service_helper_image_profile)\n",
+          "count": 1
+        },
+        {
+          "after": "        if args.authority_image_profile is not None:\n            report['current_authority_image_profile'] = args.authority_image_profile\n            report['current_authority_images'] = md['current_authority_images']\n        if current is not None:\n            report.update(current_compiler_profile=args.service_compiler_profile,\n",
+          "before": "        if current is not None:\n            report.update(current_compiler_profile=args.service_compiler_profile,\n",
+          "count": 1
+        }
+      ],
+      "current": {
+        "bytes": 15260,
+        "sha256": "11018a5182cfe0e2c82323783837c8b1ec9209f8d17ec81f77d89d64a086abe9"
+      },
+      "prior": {
+        "bytes": 14355,
+        "sha256": "d237556f95533bf84706b04b679244803622f53b62f94097bf72255979fe0dbb"
+      },
+      "whole_original_source_inverse_exact": true
+    },
+    "scripts/public_nine_build.py": {
+      "changes": [
+        {
+          "after": "    parser.add_argument('--authority-image-profile',\n                        help='use the separately qualified current nine-image authority profile')\n    for name in ('runtime-commit', 'runtime-tree', 'hepta-commit', 'hepta-tree'):\n",
+          "before": "    for name in ('runtime-commit', 'runtime-tree', 'hepta-commit', 'hepta-tree'):\n",
+          "count": 1
+        },
+        {
+          "after": "    if not args.current_public_compiler:\n        if getattr(args, 'authority_image_profile', None) is not None:\n            raise ValueError('a current authority image profile requires --current-public-compiler')\n",
+          "before": "    if not args.current_public_compiler:\n",
+          "count": 1
+        },
+        {
+          "after": "                      service_helper_image_profile=None, authority_image_profile=None) -> Path:\n",
+          "before": "                      service_helper_image_profile=None) -> Path:\n",
+          "count": 1
+        },
+        {
+          "after": "                or service_helper_image_profile is not None or authority_image_profile is not None):\n",
+          "before": "                or service_helper_image_profile is not None):\n",
+          "count": 1
+        },
+        {
+          "after": "    if authority_image_profile is not None and current_compiler is None:\n        raise ValueError('a current authority image profile requires the current public compiler')\n    if service_helper_image_profile is not None and current_compiler is None:\n",
+          "before": "    if service_helper_image_profile is not None and current_compiler is None:\n",
+          "count": 1
+        },
+        {
+          "after": "    build.bootstrap()\n    if authority_image_profile is not None:\n        from public_current_authority_images import load_profile as load_authority_profile\n        load_authority_profile(root, build, authority_image_profile)\n    if service_helper_image_profile is not None:\n",
+          "before": "    build.bootstrap()\n    if service_helper_image_profile is not None:\n",
+          "count": 1
+        },
+        {
+          "after": "    authority_admission = None\n    if authority_image_profile is None:\n        authority_profile = json.loads((root / 'native/caller_owner_export_profile.json').read_bytes())\n        authority_names = ['authority','authority_record','authority_kdf','rf_sha','authority_aead','authority_nonce','authority_scope','authority_entropy','authority_loader']\n        if len(authority_profile['members']) != 9:\n            raise ValueError('fixed authority profile member count differs')\n        for expected, authority_name in zip(authority_profile['members'], authority_names, strict=True):\n            actual = next(row for row in members if row['name'] == authority_name)\n            if any(actual[key] != expected[key] for key in ('source_sha256','image_sha256','image_bytes')):\n                raise ValueError('fixed authority source/image identity differs: ' + authority_name)\n    else:\n        from public_current_authority_images import admit_members as admit_authority_members\n        authority_admission = admit_authority_members(root, build, authority_image_profile, members, images)\n",
+          "before": "    authority_profile = json.loads((root / 'native/caller_owner_export_profile.json').read_bytes())\n    authority_names = ['authority','authority_record','authority_kdf','rf_sha','authority_aead','authority_nonce','authority_scope','authority_entropy','authority_loader']\n    if len(authority_profile['members']) != 9:\n        raise ValueError('fixed authority profile member count differs')\n    for expected, authority_name in zip(authority_profile['members'], authority_names, strict=True):\n        actual = next(row for row in members if row['name'] == authority_name)\n        if any(actual[key] != expected[key] for key in ('source_sha256','image_sha256','image_bytes')):\n            raise ValueError('fixed authority source/image identity differs: ' + authority_name)\n",
+          "count": 1
+        },
+        {
+          "after": "    if authority_image_profile is not None:\n        if admit_authority_members(root, build, authority_image_profile, members, images) != authority_admission:\n            raise ValueError('current authority physical products changed before public packing')\n    selected_pack = pack_observation\n",
+          "before": "    selected_pack = pack_observation\n",
+          "count": 1
+        },
+        {
+          "after": "    processes.extend(steps)\n    if authority_image_profile is not None:\n        if admit_authority_members(root, build, authority_image_profile, members, images) != authority_admission:\n            raise ValueError('current authority physical products changed during public packing')\n    if verify_paired_native_build(root, build, images, members, public_build,\n",
+          "before": "    processes.extend(steps)\n    if verify_paired_native_build(root, build, images, members, public_build,\n",
+          "count": 1
+        },
+        {
+          "after": "    if authority_image_profile is not None:\n        result['current_authority_image_profile'] = authority_image_profile\n        result['current_authority_images'] = authority_admission\n        result['compiler_owners']['authority'] = build.identity\n    write_new(manifest, json_bytes(result))\n    return manifest\n",
+          "before": "    write_new(manifest, json_bytes(result))\n    return manifest\n",
+          "count": 1
+        },
+        {
+          "after": "                            service_helper_image_profile=args.service_helper_image_profile,\n                            authority_image_profile=args.authority_image_profile))\n",
+          "before": "                            service_helper_image_profile=args.service_helper_image_profile))\n",
+          "count": 1
+        }
+      ],
+      "current": {
+        "bytes": 74040,
+        "sha256": "d6ffa5e7dfa2b5d6096dc6d4a18d064c5c809fbb66ab7324a8a5c7b4b46d42f1"
+      },
+      "prior": {
+        "bytes": 72114,
+        "sha256": "d2a1370eea3c62e162dc6815172be10911e0251430ef23351a60ddc9d047a98b"
+      },
+      "whole_original_source_inverse_exact": true
+    }
+  },
+  "new_source_paths": [
+    "scripts/public_current_authority_images.py",
+    "native/current_authority_d5e29598.json",
+    "authoring/current_authority_profile/qualified_candidate.json",
+    "authoring/current_authority_profile/readonly_qualification.json",
+    "authoring/current_authority_profile/author_profile.py",
+    "authoring/current_authority_profile/README.md",
+    "authoring/current_authority_profile/graph_composition.json",
+    "tests/test_hia_current_authority_images.py"
+  ],
+  "normal_entry_observation_preflight": {
+    "all_previous_descriptor_checks_retained": true,
+    "descriptor_slots": 144,
+    "direct_members": 166,
+    "new_bindings": [
+      "observation_gateway",
+      null
+    ],
+    "new_slots": [
+      142,
+      143
+    ],
+    "three_direct_observation_source_profiles_checked": true
+  },
+  "old_stack_removal_qualified": false,
+  "original_default_authority_guard_retained": true,
+  "original_process_budgets_unchanged": true,
+  "production_activated": false,
+  "public_route_qualified": false,
+  "qualification_evidence": {
+    "bytes": 108376,
+    "sha256": "0159c6958ab9e2f2108874e13877031d3bf29cf63f55cb8b391df4e1386a7d39"
+  },
+  "schema": "hepta.runtime.current-authority-graph-relation.v1",
+  "whole_public_graph_current": false
+}

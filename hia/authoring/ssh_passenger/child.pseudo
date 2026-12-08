@@ -1,0 +1,52 @@
+def main(s:readbuf,o:mutbuf,w:mutbuf) -> u32:
+    if length(s) != 128:
+        return INVALID
+    if read64(s,0) != REQUEST:
+        return INVALID
+    if read64(s,8) != 5:
+        return original(s,o,w)
+    at = 80
+    while at < 128:
+        if read64(s,at) != 0:
+            return INVALID
+        at = at + 8
+    if read64(s,16) == 0 or read64(s,24) == 0 or read64(s,32) == 0:
+        return INVALID
+    if read64(s,40) != 0 or read64(s,48) != 0 or read64(s,56) != 0:
+        return INVALID
+    if length(o) < 576 or length(w) < 512:
+        return SHORT
+    if valid(w) == False:
+        return INVALID
+    if read64(s,16) != get(w,8) or read64(s,24) != get(w,16) or read64(s,32) != get(w,24):
+        return INVALID
+    if get(w,32) != 0 or get(w,104) != 0:
+        return INVALID
+    if get(w,48) == 1:
+        return reply(o,w,5,0,0,0)
+    if get(w,56) == 1:
+        return reply(o,w,5,3,2,0)
+    if clock_valid(s,w) == False:
+        return INVALID
+    now_lo = read64(s,64)
+    now_hi = read64(s,72)
+    deadline_lo = get(w,72)
+    deadline_hi = get(w,80)
+    if get(w,64) == 0:
+        if now_hi == MAXIMUM and now_lo > MAXIMUM - 3000000000:
+            return INVALID
+        deadline_lo = now_lo + 3000000000
+        deadline_hi = choose(deadline_lo < now_lo,now_hi + 1,now_hi)
+    if before(now_lo,now_hi,deadline_lo,deadline_hi) == False:
+        save_clock(s,w)
+        return reply(o,w,5,3,3,0)
+    if can_issue(w) == False or get(w,192) == MAXIMUM or get(w,200) == MAXIMUM:
+        return INVALID
+    save_clock(s,w)
+    put(w,64,1)
+    put(w,72,deadline_lo)
+    put(w,80,deadline_hi)
+    put(w,128,0)
+    put(w,192,get(w,192) + 1)
+    put(w,200,get(w,200) + 1)
+    return issue(o,w,5,3)

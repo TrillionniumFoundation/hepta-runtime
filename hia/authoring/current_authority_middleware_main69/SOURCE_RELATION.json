@@ -1,0 +1,107 @@
+{
+  "candidate_execution_qualified": false,
+  "complete_mcp_http_listener_qualified": false,
+  "files": {
+    "src/main.rs": {
+      "changes": [
+        {
+          "after": "use tracing::Level;\n\nmod cli;\nmod mcp_logging;\nuse hepta_runtime::mcp;\n\nuse cli::{Cli, Commands};\n",
+          "before": "use tracing::Level;\n\nmod cli;\nuse hepta_runtime::mcp;\n\nuse cli::{Cli, Commands};\n",
+          "count": 1
+        },
+        {
+          "after": "\t\t\t};\n\n\t\t\t// Stderr-only logging \u2014 no stdout (would corrupt stdio MCP protocol)\n\t\t\tinit_mcp_logging()?;\n\n\t\t\t// Initialize SFTP pool for remote filesystem support.\n\t\t\tlet config = mcp::fs::remote::SshConfig {\n",
+          "before": "\t\t\t};\n\n\t\t\t// Stderr-only logging \u2014 no stdout (would corrupt stdio MCP protocol)\n\t\t\tinit_mcp_logging();\n\n\t\t\t// Initialize SFTP pool for remote filesystem support.\n\t\t\tlet config = mcp::fs::remote::SshConfig {\n",
+          "count": 1
+        },
+        {
+          "after": "\tOk(())\n}\n\nfn init_mcp_logging() -> Result<()> {\n\t// Parse RUST_LOG for a level override; default to WARN so debug! is a no-op.\n\tlet level = std::env::var(\"RUST_LOG\")\n\t\t.ok()\n\t\t.and_then(|v| v.parse::<Level>().ok())\n\t\t.unwrap_or(Level::WARN);\n\tmcp_logging::install(level)?;\n\tOk(())\n}\n\n#[cfg(test)]\n",
+          "before": "\tOk(())\n}\n\nfn init_mcp_logging() {\n\t// Parse RUST_LOG for a level override; default to WARN so debug! is a no-op.\n\tlet level = std::env::var(\"RUST_LOG\")\n\t\t.ok()\n\t\t.and_then(|v| v.parse::<Level>().ok())\n\t\t.unwrap_or(Level::WARN);\n\n\ttracing::subscriber::set_global_default(StderrSubscriber { level })\n\t\t.expect(\"failed to set tracing subscriber\");\n}\n\n/// Minimal tracing subscriber \u2014 writes level + message to stderr.\n/// Avoids the heavy tracing-subscriber crate (regex-automata, sharded-slab, etc.).\nstruct StderrSubscriber {\n\tlevel: Level,\n}\n\nimpl tracing::Subscriber for StderrSubscriber {\n\tfn enabled(&self, metadata: &tracing::Metadata<'_>) -> bool {\n\t\tmetadata.level() <= &self.level\n\t}\n\n\tfn new_span(&self, _span: &tracing::span::Attributes<'_>) -> tracing::span::Id {\n\t\ttracing::span::Id::from_u64(1)\n\t}\n\n\tfn record(&self, _span: &tracing::span::Id, _values: &tracing::span::Record<'_>) {}\n\n\tfn record_follows_from(&self, _span: &tracing::span::Id, _follows: &tracing::span::Id) {}\n\n\tfn event(&self, event: &tracing::Event<'_>) {\n\t\tuse std::{fmt::Write as _, io::Write as _};\n\t\tlet mut msg = String::new();\n\t\tlet _ = write!(msg, \"[{}] \", event.metadata().level());\n\t\tevent.record(&mut MessageVisitor(&mut msg));\n\t\t// Diagnostic sink failures must not interrupt an in-flight MCP request.\n\t\tlet _ = writeln!(std::io::stderr().lock(), \"{msg}\");\n\t}\n\n\tfn enter(&self, _span: &tracing::span::Id) {}\n\tfn exit(&self, _span: &tracing::span::Id) {}\n}\n\nstruct MessageVisitor<'a>(&'a mut String);\n\nimpl tracing::field::Visit for MessageVisitor<'_> {\n\tfn record_debug(&mut self, field: &tracing::field::Field, value: &dyn std::fmt::Debug) {\n\t\tif field.name() == \"message\" {\n\t\t\tlet _ = std::fmt::write(self.0, format_args!(\"{:?}\", value));\n\t\t}\n\t}\n\n\tfn record_str(&mut self, field: &tracing::field::Field, value: &str) {\n\t\tif field.name() == \"message\" {\n\t\t\tself.0.push_str(value);\n\t\t}\n\t}\n}\n\n#[cfg(test)]\n",
+          "count": 1
+        }
+      ],
+      "current": {
+        "bytes": 13019,
+        "sha256": "e9a8954e641a8f126d385b7bc62d06a21a7b6a727fb7db6dfe1be0a9dccfad8a"
+      },
+      "prior": {
+        "bytes": 14601,
+        "sha256": "34d35d3f9370a6e69937774cd23ea72814e7f86f449407f12e32d54980fefa40"
+      },
+      "whole_original_source_inverse_exact": true
+    }
+  },
+  "profile": "current-middleware-main69-v1",
+  "schema": "hepta.runtime.middleware-main69-complete-source-relation.v1",
+  "selected_17_complete_sources_equal": true,
+  "selected_files": {
+    "current_auth_segment.rs": {
+      "bytes": 2296,
+      "sha256": "f831bcf8202ef7a3ffa5b41a6316c1ddf584256ee619c2cae6ebe422a3ca068f"
+    },
+    "current_driver.rs": {
+      "bytes": 19132,
+      "sha256": "d9e3019c0852354d9b8ccc928b1575d68080e24918f5f51cabb271b8cc362424"
+    },
+    "current_modules.rs": {
+      "bytes": 823,
+      "sha256": "96fc074a40a536b12540f3a1cd1a54fc0d8abf16c197f7c0d0adc985101a1bf2"
+    },
+    "current_probes.rs": {
+      "bytes": 10169,
+      "sha256": "fd73532b0d7791ae33a27d42e81375199142f347f81287d81a2198abf533d947"
+    },
+    "mcp/hia_contract.rs": {
+      "bytes": 11740,
+      "sha256": "6e1995f70190b81a63ece083127193c602043288af89eb838e37cbc9588a0bcf"
+    },
+    "mcp/hia_controller_release.rs": {
+      "bytes": 16050,
+      "sha256": "4cdd185f8903e6a3cd7262c41fdf77d079b2fcdd88ece9fdb65bdb590bb15df0"
+    },
+    "mcp/hia_helper_process.rs": {
+      "bytes": 15215,
+      "sha256": "f1a2f69d30eca1a8c26b41f08c0b6d059d0580b08a69d7ad5030702f9f22b92b"
+    },
+    "mcp/hia_request_prepare.rs": {
+      "bytes": 36437,
+      "sha256": "337dfe9c3fabef24d1a58e8251efedc2407e431645aa05e13a4f2893bab7faa2"
+    },
+    "mcp/hia_tool_catalog.json": {
+      "bytes": 233995,
+      "sha256": "faa057a2318d88a0b4cd296f3eaf315c3a1dbbfd98909dc63c8bfa78a8398e74"
+    },
+    "mcp/hia_wire_candidate.rs": {
+      "bytes": 20874,
+      "sha256": "48afacfd78ce2c8b42cb76e49e3c9329a69db6bfd34277e755e2f3a212d86d63"
+    },
+    "mcp/runtime/caller_scope.rs": {
+      "bytes": 12409,
+      "sha256": "f434c3dd369dc08cca563dbc7a38ccbd5d0bc4a430c52dc59f348334f3de96bd"
+    },
+    "mcp/runtime/mod.rs": {
+      "bytes": 73,
+      "sha256": "c5ae5a09182eec88578fbaaf7c6090342a243120a316ec400a9b8acb79bc9216"
+    },
+    "mcp/runtime/operation_crypto.rs": {
+      "bytes": 17243,
+      "sha256": "13119151466fd33098da67b40b259cd2126bfd63e21e7111a1887b3a83bb92a3"
+    },
+    "mcp/runtime/owner_reference.rs": {
+      "bytes": 350,
+      "sha256": "59c99a6b83ed825735dc902c35d06d95950516b7da1122ed01b27b75c697124e"
+    },
+    "utils/line_hash.rs": {
+      "bytes": 9153,
+      "sha256": "904bc9a70e1ade3802213cd067ab7b75bce4dd075e4ab4965f32e9964293ba57"
+    },
+    "utils/mod.rs": {
+      "bytes": 39,
+      "sha256": "112dc87a1fab7e6c654cb53a86dda38936f51f0397017e42ed11f849c0947cb8"
+    },
+    "utils/truncation.rs": {
+      "bytes": 4492,
+      "sha256": "3967bee0b0a897d470737c64dd735ee8f206c00d87f3778dee212f326334283e"
+    }
+  }
+}

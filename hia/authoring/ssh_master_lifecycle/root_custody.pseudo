@@ -1,0 +1,185 @@
+def entry(s:readbuf,o:mutbuf,w:mutbuf) -> u32:
+    if length(o)<256 or length(w)<147456:
+        return SHORT
+    if length(s)!=140672 or read64(s,0)!=REQUEST:
+        return INVALID
+    if read64(s,8)==0:
+        return accept(s,o,w)
+    if read64(s,8)==1:
+        return verify(s,o,w)
+    return INVALID
+
+def header(s:readbuf) -> u64:
+    if read64(s,16)==0 or read64(s,24)==0 or read64(s,32)==0 or read64(s,40)==0:
+        return 0
+    if read64(s,48)==0 or read64(s,56)!=57344 or read64(s,64)!=83200:
+        return 0
+    if read64(s,72)<256 or read64(s,72)>512 or read64(s,80)!=0 or read64(s,88)!=1:
+        return 0
+    i=96
+    while i<128:
+        if read64(s,i)!=0:
+            return 0
+        i=i+8
+    return 1
+
+def origin(s:readbuf,moved:u64) -> u64:
+    if header(s)==0:
+        return 0
+    expected=choose(moved==0,ROOT_NATIVE,ROOT_TRANSFERRED)
+    if read64(s,128)!=expected or read64(s,136)!=read64(s,24):
+        return 0
+    if read64(s,144)!=read64(s,48) or read64(s,152)!=1:
+        return 0
+    if read64(s,160)!=0 or read64(s,176)!=0:
+        return 0
+    if read64(s,168)<128 or read64(s,168)>4224 or read64(s,264)==0:
+        return 0
+    if moved==0:
+        if read64(s,296)!=0 or read64(s,304)!=0:
+            return 0
+    else:
+        if read64(s,296)!=read64(s,16) or read64(s,304)!=1048576:
+            return 0
+    if read64(s,384)!=ROOT_STATE or read64(s,400)!=14 or read64(s,416)!=0:
+        return 0
+    if read64(s,448)!=MAXIMUM or read64(s,496)!=2 or read64(s,544)!=1:
+        return 0
+    if read64(s,520)==0 or read64(s,520)>5:
+        return 0
+    root_size=read64(s,464)
+    socket_size=read64(s,472)
+    if root_size<1 or root_size>88 or socket_size!=root_size+2:
+        return 0
+    if read64(s,168)!=128+root_size+socket_size:
+        return 0
+    if read64(s,8576)!=ROOT_RESULT or read64(s,8584)!=1:
+        return 0
+    if read64(s,8592)!=read64(s,392) or read64(s,8600)!=read64(s,424):
+        return 0
+    if read64(s,8608)!=read64(s,432) or read64(s,8616)!=read64(s,440):
+        return 0
+    if read64(s,8624)!=read64(s,504) or read64(s,8632)!=read64(s,512):
+        return 0
+    if read64(s,8640)!=2 or read64(s,8648)!=read64(s,480) or read64(s,8656)!=read64(s,488):
+        return 0
+    if read64(s,8664)!=root_size or read64(s,8672)!=socket_size:
+        return 0
+    if read64(s,8680)!=read64(s,520) or read64(s,8688)!=read64(s,528):
+        return 0
+    if read64(s,8696)!=0:
+        return 0
+    i=0
+    while i<root_size:
+        if byte(s,8704+i)!=byte(s,1408+i):
+            return 0
+        i=i+1
+    i=0
+    while i<socket_size:
+        if byte(s,8704+root_size+i)!=byte(s,1536+i):
+            return 0
+        i=i+1
+    if read64(s,57472)!=PARENT_RESULT or read64(s,57480)!=2 or read64(s,57488)!=1:
+        return 0
+    if read64(s,57496)!=read64(s,392) or read64(s,57504)!=read64(s,424):
+        return 0
+    if read64(s,57520)!=read64(s,432) or read64(s,57536)==0:
+        return 0
+    if read64(s,57544)!=1 or read64(s,57552)!=1 or read64(s,57560)!=2:
+        return 0
+    if (read64(s,57584)&8)!=8:
+        return 0
+    if read64(s,57640)!=read64(s,520) or read64(s,57648)!=read64(s,528):
+        return 0
+    if read64(s,57664)!=read64(s,480) or read64(s,57672)!=read64(s,488):
+        return 0
+    if read64(s,57680)!=root_size or read64(s,57688)!=socket_size:
+        return 0
+    if read64(s,57696)!=MAXIMUM or read64(s,57704)!=MAXIMUM or read64(s,57720)!=0:
+        return 0
+    if read64(s,72)!=256+root_size+socket_size:
+        return 0
+    i=0
+    while i<root_size+socket_size:
+        if byte(s,57728+i)!=byte(s,8704+i):
+            return 0
+        i=i+1
+    return 1
+
+def accept(s:readbuf,o:mutbuf,w:mutbuf) -> u32:
+    if origin(s,0)==0:
+        return INVALID
+    i=0
+    while i<147456:
+        if byte(w,i)!=0:
+            return INVALID
+        i=i+1
+    copy_range(w,s,128,0,140672)
+    put(w,0,STATE)
+    put(w,8,1)
+    put(w,16,read64(s,16))
+    put(w,24,read64(s,24))
+    put(w,32,read64(s,32))
+    put(w,40,read64(s,40))
+    put(w,48,140672)
+    put(w,56,147456)
+    return receipt(o,w)
+
+def verify(s:readbuf,o:mutbuf,w:mutbuf) -> u32:
+    if get(w,0)!=STATE or get(w,8)!=1 or get(w,48)!=140672 or get(w,56)!=147456:
+        return INVALID
+    if origin(s,1)==0:
+        return INVALID
+    if read64(s,16)!=get(w,16) or read64(s,24)!=get(w,24):
+        return INVALID
+    if read64(s,32)!=get(w,32) or read64(s,40)!=get(w,40):
+        return INVALID
+    i=0
+    while i<140672:
+        change=choose((i>=8 and i<16) or (i>=128 and i<136) or (i>=296 and i<312),1,0)
+        if change==0:
+            if byte(s,i)!=byte(w,128+i):
+                return INVALID
+        i=i+1
+    return receipt(o,w)
+
+def receipt(o:mutbuf,w:mutbuf) -> u32:
+    clear(o,256)
+    put(o,0,RESULT)
+    put(o,8,1)
+    put(o,16,get(w,16))
+    put(o,24,get(w,24))
+    put(o,32,get(w,32))
+    put(o,40,get(w,40))
+    put(o,48,get(w,520))
+    put(o,56,get(w,552))
+    put(o,64,get(w,560))
+    put(o,72,get(w,568))
+    put(o,80,get(w,608))
+    put(o,88,get(w,616))
+    put(o,96,get(w,648))
+    put(o,104,get(w,656))
+    put(o,112,2)
+    put(o,120,1)
+    put(o,128,get(w,592))
+    put(o,136,get(w,600))
+    put(o,144,get(w,176))
+    put(o,152,get(w,352))
+    put(o,160,get(w,392))
+    put(o,168,get(w,57696))
+    put(o,176,get(w,57712))
+    put(o,184,get(w,57664))
+    put(o,192,get(w,57840))
+    put(o,200,get(w,200))
+    put(o,208,get(w,312))
+    put(o,216,147456)
+    put(o,224,140672)
+    put(o,232,1)
+    return 256
+
+def clear(o:mutbuf,size:u64) -> u64:
+    i=0
+    while i<size:
+        store(o,i,0)
+        i=i+1
+    return 0

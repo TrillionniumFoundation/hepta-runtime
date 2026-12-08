@@ -1,0 +1,383 @@
+def entry(s:readbuf,o:mutbuf,w:mutbuf) -> u32:
+    if length(o)<256 or length(w)<147456:
+        return SHORT
+    if length(s)!=142720 or read64(s,0)!=REQUEST:
+        return INVALID
+    if read64(s,8)==0:
+        return accept(s,o,w)
+    if read64(s,8)==1:
+        return verify(s,o,w)
+    return INVALID
+
+def header(s:readbuf) -> u64:
+    if read64(s,16)==0 or read64(s,24)==0 or read64(s,32)==0 or read64(s,40)==0:
+        return 0
+    if read64(s,48)==0 or read64(s,56)!=57344 or read64(s,64)!=83200:
+        return 0
+    if read64(s,72)<256 or read64(s,72)>512 or read64(s,80)!=0 or read64(s,88)!=1:
+        return 0
+    i=96
+    while i<128:
+        if read64(s,i)!=0:
+            return 0
+        i=i+8
+    return 1
+
+def origin(s:readbuf,moved:u64) -> u64:
+    if header(s)==0:
+        return 0
+    expected=choose(moved==0,ROOT_NATIVE,ROOT_TRANSFERRED)
+    if read64(s,128)!=expected or read64(s,136)!=read64(s,24):
+        return 0
+    if read64(s,144)!=read64(s,48) or read64(s,152)!=1:
+        return 0
+    if read64(s,160)!=0 or read64(s,176)!=0:
+        return 0
+    if read64(s,168)<128 or read64(s,168)>4224 or read64(s,264)==0:
+        return 0
+    if moved==0:
+        if read64(s,296)!=0 or read64(s,304)!=0:
+            return 0
+    else:
+        if read64(s,296)!=read64(s,16) or read64(s,304)!=1048576:
+            return 0
+    if read64(s,384)!=ROOT_STATE or read64(s,400)!=14 or read64(s,416)!=0:
+        return 0
+    if read64(s,448)!=MAXIMUM or read64(s,496)!=2 or read64(s,544)!=1:
+        return 0
+    if read64(s,520)==0 or read64(s,520)>5:
+        return 0
+    root_size=read64(s,464)
+    socket_size=read64(s,472)
+    if root_size<1 or root_size>88 or socket_size!=root_size+2:
+        return 0
+    if read64(s,168)!=128+root_size+socket_size:
+        return 0
+    if read64(s,8576)!=ROOT_RESULT or read64(s,8584)!=1:
+        return 0
+    if read64(s,8592)!=read64(s,392) or read64(s,8600)!=read64(s,424):
+        return 0
+    if read64(s,8608)!=read64(s,432) or read64(s,8616)!=read64(s,440):
+        return 0
+    if read64(s,8624)!=read64(s,504) or read64(s,8632)!=read64(s,512):
+        return 0
+    if read64(s,8640)!=2 or read64(s,8648)!=read64(s,480) or read64(s,8656)!=read64(s,488):
+        return 0
+    if read64(s,8664)!=root_size or read64(s,8672)!=socket_size:
+        return 0
+    if read64(s,8680)!=read64(s,520) or read64(s,8688)!=read64(s,528):
+        return 0
+    if read64(s,8696)!=0:
+        return 0
+    i=0
+    while i<root_size:
+        if byte(s,8704+i)!=byte(s,1408+i):
+            return 0
+        i=i+1
+    i=0
+    while i<socket_size:
+        if byte(s,8704+root_size+i)!=byte(s,1536+i):
+            return 0
+        i=i+1
+    if read64(s,57472)!=PARENT_RESULT or read64(s,57480)!=2 or read64(s,57488)!=1:
+        return 0
+    if read64(s,57496)!=read64(s,392) or read64(s,57504)!=read64(s,424):
+        return 0
+    if read64(s,57520)!=read64(s,432) or read64(s,57560)!=2:
+        return 0
+    pid=read64(s,57536)
+    child=read64(s,57528)
+    if pid==0:
+        if child!=0 or read64(s,57544)!=0 or read64(s,57552)!=0:
+            return 0
+    else:
+        if pid>2147483647 or child==0 or read64(s,57544)!=1 or read64(s,57552)!=1:
+            return 0
+    if (read64(s,57584)&8)!=8:
+        return 0
+    if read64(s,57640)!=read64(s,520) or read64(s,57648)!=read64(s,528):
+        return 0
+    if read64(s,57664)!=read64(s,480) or read64(s,57672)!=read64(s,488):
+        return 0
+    if read64(s,57680)!=root_size or read64(s,57688)!=socket_size:
+        return 0
+    if read64(s,57696)!=MAXIMUM or read64(s,57704)!=MAXIMUM or read64(s,57720)!=0:
+        return 0
+    if read64(s,72)!=256+root_size+socket_size:
+        return 0
+    i=0
+    while i<root_size+socket_size:
+        if byte(s,57728+i)!=byte(s,8704+i):
+            return 0
+        i=i+1
+    if prequeue_custody_physical(s,moved)==0:
+        return 0
+    return 1
+
+def accept(s:readbuf,o:mutbuf,w:mutbuf) -> u32:
+    if origin(s,0)==0:
+        return INVALID
+    i=0
+    while i<147456:
+        if byte(w,i)!=0:
+            return INVALID
+        i=i+1
+    copy_range(w,s,128,0,142720)
+    put(w,0,STATE)
+    put(w,8,1)
+    put(w,16,read64(s,16))
+    put(w,24,read64(s,24))
+    put(w,32,read64(s,32))
+    put(w,40,read64(s,40))
+    put(w,48,142720)
+    put(w,56,147456)
+    return receipt(o,w)
+
+def verify(s:readbuf,o:mutbuf,w:mutbuf) -> u32:
+    if get(w,0)!=STATE or get(w,8)!=1 or get(w,48)!=142720 or get(w,56)!=147456:
+        return INVALID
+    if origin(s,1)==0:
+        return INVALID
+    if read64(s,16)!=get(w,16) or read64(s,24)!=get(w,24):
+        return INVALID
+    if read64(s,32)!=get(w,32) or read64(s,40)!=get(w,40):
+        return INVALID
+    if (read64(s,141528)|get(w,141656))!=read64(s,141528):
+        return INVALID
+    if (read64(s,141672)|get(w,141800))!=read64(s,141672):
+        return INVALID
+    i=0
+    while i<142720:
+        change=choose((i>=8 and i<16) or (i>=128 and i<136) or (i>=296 and i<312),1,0)
+        physical_change=choose((i>=141528 and i<141536) or (i>=141648 and i<141664) or (i>=141672 and i<141680) or (i>=141864 and i<141872) or (i>=141928 and i<141944),1,0)
+        change=change|physical_change
+        if change==0:
+            if byte(s,i)!=byte(w,128+i):
+                return INVALID
+        i=i+1
+    return receipt(o,w)
+
+def receipt(o:mutbuf,w:mutbuf) -> u32:
+    clear(o,256)
+    put(o,0,RESULT)
+    put(o,8,1)
+    put(o,16,get(w,16))
+    put(o,24,get(w,24))
+    put(o,32,get(w,32))
+    put(o,40,get(w,40))
+    put(o,48,get(w,520))
+    put(o,56,get(w,552))
+    put(o,64,get(w,560))
+    put(o,72,get(w,568))
+    put(o,80,get(w,608))
+    put(o,88,get(w,616))
+    put(o,96,get(w,648))
+    put(o,104,get(w,656))
+    put(o,112,2)
+    put(o,120,1)
+    put(o,128,get(w,592))
+    put(o,136,get(w,600))
+    put(o,144,get(w,176))
+    put(o,152,get(w,352))
+    put(o,160,get(w,392))
+    put(o,168,get(w,57696))
+    put(o,176,get(w,57712))
+    put(o,184,get(w,57664))
+    put(o,192,get(w,57840))
+    put(o,200,get(w,200))
+    put(o,208,get(w,312))
+    put(o,216,147456)
+    put(o,224,142720)
+    put(o,232,1)
+    return 256
+
+def clear(o:mutbuf,size:u64) -> u64:
+    i=0
+    while i<size:
+        store(o,i,0)
+        i=i+1
+    return 0
+
+def prequeue_custody_physical(s:readbuf,moved:u64) -> u64:
+    m=140672
+    t=141184
+    p=141440
+    r=141696
+    e=141952
+    c=142464
+    v=142560
+    if read64(s,m)!=3544385890787611464 or read64(s,m+16)!=14 or read64(s,m+32)!=0:
+        return 0
+    if read64(s,m+8)!=read64(s,57496) or read64(s,m+40)!=read64(s,57504):
+        return 0
+    if read64(s,m+48)!=read64(s,57512) or read64(s,m+56)!=read64(s,57520) or read64(s,m+64)!=read64(s,440):
+        return 0
+    if read64(s,m+152)!=read64(s,57536) or read64(s,m+160)!=read64(s,57528):
+        return 0
+    if read64(s,m+168)!=MAXIMUM or read64(s,m+176)!=MAXIMUM:
+        return 0
+    if read64(s,m+192)!=read64(s,57544) or read64(s,m+200)!=read64(s,57552):
+        return 0
+    if read64(s,m+232)!=read64(s,57568) or read64(s,m+240)!=read64(s,57576) or read64(s,m+248)!=read64(s,57584):
+        return 0
+    if read64(s,m+280)!=read64(s,57640) or read64(s,m+288)!=read64(s,57648):
+        return 0
+    if read64(s,m+344)!=2 or read64(s,m+352)!=2 or read64(s,m+24)!=read64(s,57712):
+        return 0
+    if read64(s,m+360)!=read64(s,57680) or read64(s,m+368)!=read64(s,57688):
+        return 0
+    if read64(s,m+376)!=read64(s,57664) or read64(s,m+384)!=read64(s,57672):
+        return 0
+    if read64(s,p)!=3544385890804714824 or read64(s,p+8)!=read64(s,40) or read64(s,p+16)==0:
+        return 0
+    if read64(s,p+24)!=read64(s,32) or read64(s,p+32)!=read64(s,24) or read64(s,p+40)!=1:
+        return 0
+    if read64(s,p+48)!=0 or read64(s,p+56)!=read64(s,72) or read64(s,p+64)!=0:
+        return 0
+    if read64(s,p+72)!=read64(s,m+24) or read64(s,p+88)>3 or read64(s,p+104)!=read64(s,72):
+        return 0
+    if read64(s,p+112)!=0 or read64(s,p+120)!=1 or read64(s,p+152)!=0 or read64(s,p+224)!=1:
+        return 0
+    gate=read64(s,p+232)
+    last=read64(s,p+240)
+    if gate>7 or (gate&3)|read64(s,p+88)!=(gate&3) or last==0:
+        return 0
+    if read64(s,m+104)>1 or read64(s,m+112)>1:
+        return 0
+    if (read64(s,m+104)|(gate&1))!=(gate&1) or (read64(s,m+112)|((gate>>1)&1))!=((gate>>1)&1):
+        return 0
+    if (gate>>2)!=(last&1):
+        return 0
+    if read64(s,r)!=3544385890921697864 or read64(s,r+8)!=read64(s,32) or read64(s,r+16)!=read64(s,24):
+        return 0
+    if read64(s,r+32)!=read64(s,48) or read64(s,r+64)==0:
+        return 0
+    if read64(s,r+80)!=last or read64(s,r+88)!=last or read64(s,r+192)!=last or read64(s,r+96)!=0:
+        return 0
+    if read64(s,r+136)!=0 or read64(s,r+168)>1 or read64(s,r+176)!=1 or read64(s,r+184)!=0:
+        return 0
+    if read64(s,r+200)!=read64(s,40) or read64(s,r+216)==0 or read64(s,r+224)!=1048576:
+        return 0
+    if moved==0:
+        if read64(s,p+208)!=0 or read64(s,p+216)!=0 or read64(s,r+232)!=0 or read64(s,r+240)!=0 or read64(s,r+168)!=1:
+            return 0
+    else:
+        if read64(s,p+208)!=read64(s,16) or read64(s,p+216)!=1048576:
+            return 0
+        if read64(s,r+232)!=read64(s,16) or read64(s,r+240)!=1048576:
+            return 0
+    if read64(s,e)!=3544385890636090696 or read64(s,e+8)!=read64(s,r+216):
+        return 0
+    if read64(s,e+16)!=read64(s,32) or read64(s,e+24)!=read64(s,40):
+        return 0
+    if read64(s,e+56)!=0 or read64(s,e+64)!=0 or read64(s,e+256)!=0 or read64(s,e+280)!=0:
+        return 0
+    if read64(s,e+264)!=read64(s,e+272) or read64(s,e+264)>last:
+        return 0
+    if read64(s,c+48)!=MAXIMUM or read64(s,c+56)!=MAXIMUM:
+        return 0
+    i=142624
+    while i<142720:
+        if byte(s,i)!=0:
+            return 0
+        i=i+1
+    if read64(s,57536)==0:
+        return prequeue_unspawned_proof(s)
+    if read64(s,m+184)!=1 or read64(s,e+376)==0 or read64(s,e+376)>last:
+        return 0
+    if read64(s,c)!=read64(s,57536) or read64(s,c+24)!=1 or read64(s,c+32)!=1:
+        return 0
+    if read64(s,v)!=3544386041128244040 or (read64(s,v+8)!=0 and read64(s,v+8)!=2):
+        return 0
+    if read64(s,v+16)!=read64(s,57536) or read64(s,v+24)!=read64(s,57528):
+        return 0
+    if read64(s,v+24)!=read64(s,e+8)+250128:
+        return 0
+    return 1
+
+def prequeue_unspawned_proof(s:readbuf) -> u64:
+    m=140672
+    t=141184
+    p=141440
+    e=141952
+    c=142464
+    v=142560
+    if read64(s,m+184)!=0 or read64(s,m+152)!=0 or read64(s,m+160)!=0 or read64(s,m+192)!=0 or read64(s,m+200)!=0:
+        return 0
+    if read64(s,m+312)!=0 or read64(s,m+392)!=0 or read64(s,m+432)!=0:
+        return 0
+    if read64(s,e+376)!=0 or read64(s,e+296)!=0:
+        return 0
+    i=0
+    while i<96:
+        if i!=48 and i!=56:
+            if read64(s,c+i)!=0:
+                return 0
+        i=i+8
+    i=0
+    while i<64:
+        if read64(s,v+i)!=0:
+            return 0
+        i=i+8
+    if read64(s,t)!=3544385972425741128 or read64(s,t+248)!=1 or read64(s,t+240)!=0:
+        return 0
+    if read64(s,t+16)!=read64(s,m+8) or read64(s,t+24)!=read64(s,m+40):
+        return 0
+    if read64(s,t+32)!=read64(s,m+48) or read64(s,t+40)!=read64(s,m+56) or read64(s,t+48)!=read64(s,m+64):
+        return 0
+    if read64(s,t+112)!=read64(s,32) or read64(s,t+120)!=read64(s,40):
+        return 0
+    i=128
+    while i<=160:
+        if read64(s,t+i)!=0:
+            return 0
+        i=i+8
+    if read64(s,t+168)!=2 or read64(s,t+208)!=read64(s,m+376) or read64(s,t+216)!=read64(s,m+384):
+        return 0
+    flags=read64(s,t+88)
+    gate=read64(s,t+96)
+    ticket=read64(s,t+104)
+    if flags>3 or gate>7 or (gate&3)!=flags or ticket==0 or ticket>read64(s,p+240):
+        return 0
+    if (gate>>2)!=((ticket-1)&1) or (flags|read64(s,p+232))!=read64(s,p+232):
+        return 0
+    if read64(s,t+224)>1 or read64(s,t+232)>1:
+        return 0
+    if ((read64(s,t+224)|(flags&1))|read64(s,m+104))!=read64(s,m+104) or ((read64(s,t+232)|((flags>>1)&1))|read64(s,m+112))!=read64(s,m+112):
+        return 0
+    if read64(s,t+192)>=1000000000 or read64(s,t+184)>read64(s,m+88):
+        return 0
+    if read64(s,t+184)==read64(s,m+88) and read64(s,t+192)>read64(s,m+96):
+        return 0
+    primary=read64(s,m+232)
+    if primary!=read64(s,t+80):
+        return 0
+    if primary==5:
+        if (flags&1)==0:
+            return 0
+    else:
+        if primary==6:
+            if (flags&2)==0 or (read64(s,t+8)==1 and (flags&1)!=0):
+                return 0
+        else:
+            if primary!=1 or (read64(s,t+8)==1 and flags!=0):
+                return 0
+            if read64(s,t+184)<read64(s,m+72):
+                return 0
+            if read64(s,t+184)==read64(s,m+72) and read64(s,t+192)<read64(s,m+80):
+                return 0
+    kind=read64(s,t+8)
+    phase=read64(s,t+56)
+    if kind==1:
+        if read64(s,t+176)!=0 or read64(s,t+72)+1!=read64(s,m+24) or read64(s,e+368)==0:
+            return 0
+        if phase!=2 and phase!=3:
+            return 0
+        if read64(s,t+64)!=phase:
+            return 0
+    else:
+        if kind!=2 or phase!=11 or read64(s,t+64)!=1 or read64(s,t+176)!=2:
+            return 0
+        if read64(s,t+72)!=read64(s,m+24):
+            return 0
+    return 1

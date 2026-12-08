@@ -1,0 +1,284 @@
+{
+  "all_original_deadlines_unchanged": true,
+  "control_entrypoints": [
+    "tests/test_hia_current_public_build_entry.py"
+  ],
+  "current_compiler_groups": [
+    "direct_members",
+    "host_processes_helper",
+    "hia_service",
+    "link_and_pack"
+  ],
+  "files": {
+    "scripts/hia_native_runtime_mcp_build.py": {
+      "changes": [
+        {
+          "after": "sys.path.insert(0, str(ROOT / \"scripts\"))\nfrom public_nine_build import (MEMBERS, EXTRA, BASE, BOUNDARIES, FIXTURE_BOUNDARIES,\n    TRANSPORT, VIEW, CONFIG, CONFIG_SYMBOLS, FENCE, FALSE_FLAGS, adapter_source,\n    source_check, build_runtime_mcp, PORT_PACKAGE_SHA256,\n    add_current_compiler_arguments, current_compiler_from_arguments)\n\nSHA = lambda raw: hashlib.sha256(raw).hexdigest()\nWORKER_SOURCE_SHA256 = \"6b5983d351b380b53f5838dc7ca8adac523d6c95ac12df51c3f975faf60d53c2\"\n",
+          "before": "sys.path.insert(0, str(ROOT / \"scripts\"))\nfrom public_nine_build import (MEMBERS, EXTRA, BASE, BOUNDARIES, FIXTURE_BOUNDARIES,\n    TRANSPORT, VIEW, CONFIG, CONFIG_SYMBOLS, FENCE, FALSE_FLAGS, adapter_source,\n    source_check, build_runtime_mcp, PORT_PACKAGE_SHA256)\n\nSHA = lambda raw: hashlib.sha256(raw).hexdigest()\nWORKER_SOURCE_SHA256 = \"6b5983d351b380b53f5838dc7ca8adac523d6c95ac12df51c3f975faf60d53c2\"\n",
+          "count": 1
+        },
+        {
+          "after": "        parser.add_argument(\"--\" + name, type=Path, required=True)\n    parser.add_argument(\"--bootstrap\", type=Path)\n    parser.add_argument(\"--reuse-manifests\", type=Path)\n    add_current_compiler_arguments(parser)\n    args = parser.parse_args()\n    source, hepta, output = args.source.resolve(strict=True), args.hepta.resolve(strict=True), args.output.absolute()\n    service_hepta = args.service_hepta.resolve(strict=True)\n",
+          "before": "        parser.add_argument(\"--\" + name, type=Path, required=True)\n    parser.add_argument(\"--bootstrap\", type=Path)\n    parser.add_argument(\"--reuse-manifests\", type=Path)\n    args = parser.parse_args()\n    source, hepta, output = args.source.resolve(strict=True), args.hepta.resolve(strict=True), args.output.absolute()\n    service_hepta = args.service_hepta.resolve(strict=True)\n",
+          "count": 1
+        },
+        {
+          "after": "        reuse = json.loads(args.reuse_manifests.resolve(strict=True).read_bytes()) if args.reuse_manifests else {}\n        require(set(reuse).issubset({name for name, _, _ in MEMBERS}), \"Unexpected direct member reuse.\")\n        put(output / \"reuse.json\", reuse)\n        current = current_compiler_from_arguments(args, source, output)\n        manifest = build_runtime_mcp(hepta, output / \"build\", name=\"public-task-batch-extract\", source_root=source,\n            manifests=reuse or None, bellman_port_build=output / \"port/build-v3\",\n            bellman_port_package=package, bellman_worker_build=output / \"worker\",\n            service_hepta=service_hepta, service_cold=service_cold, current_compiler=current,\n            service_compiler_profile=args.service_compiler_profile,\n            service_external_sources=args.service_external_sources)\n        raw = manifest.read_bytes()\n        md = json.loads(raw)\n        require(md[\"physical_images\"] == 172 and len(md[\"members\"]) == 165 and md[\"runtime_hia_images\"] == 340,\n",
+          "before": "        reuse = json.loads(args.reuse_manifests.resolve(strict=True).read_bytes()) if args.reuse_manifests else {}\n        require(set(reuse).issubset({name for name, _, _ in MEMBERS}), \"Unexpected direct member reuse.\")\n        put(output / \"reuse.json\", reuse)\n        manifest = build_runtime_mcp(hepta, output / \"build\", name=\"public-task-batch-extract\", source_root=source,\n            manifests=reuse or None, bellman_port_build=output / \"port/build-v3\",\n            bellman_port_package=package, bellman_worker_build=output / \"worker\",\n            service_hepta=service_hepta, service_cold=service_cold)\n        raw = manifest.read_bytes()\n        md = json.loads(raw)\n        require(md[\"physical_images\"] == 172 and len(md[\"members\"]) == 165 and md[\"runtime_hia_images\"] == 340,\n",
+          "count": 1
+        },
+        {
+          "after": "            historical_shutdown_owner53_retained=True, authority_public_handler_comparison=False,\n            request_audit_integrated=False, annotation_integrated=False,\n            authority_concurrent_binding_qualified=False, combined_graph_semantics_qualified=False)\n        if current is not None:\n            report.update(current_compiler_profile=args.service_compiler_profile,\n                current_service_external_sources=args.service_external_sources,\n                compiler_owners=md['compiler_owners'], whole_public_graph_current=False)\n    except BaseException as exc:\n        report.update(status=\"FAIL\", error=repr(exc))\n        raise\n",
+          "before": "            historical_shutdown_owner53_retained=True, authority_public_handler_comparison=False,\n            request_audit_integrated=False, annotation_integrated=False,\n            authority_concurrent_binding_qualified=False, combined_graph_semantics_qualified=False)\n    except BaseException as exc:\n        report.update(status=\"FAIL\", error=repr(exc))\n        raise\n",
+          "count": 1
+        }
+      ],
+      "current": {
+        "bytes": 14035,
+        "sha256": "61acaba01f931e4429c4b957a1ff15fa474260f33ed102abeee8c9bf87cf1fb9"
+      },
+      "prior": {
+        "bytes": 13406,
+        "sha256": "17e62d697aa8b8151d5c8a5f4e996fb31a7d51c359ad6419797c7d44ae3bb65c"
+      },
+      "whole_original_source_inverse_exact": true
+    },
+    "scripts/public_current_member_compiler.py": {
+      "changes": [
+        {
+          "after": "        require(relative in self.binding[\"sources\"] and\n                pin(source_raw) == self.binding[\"sources\"][relative],\n                \"public native member is not in the complete bound source graph\")\n        return self._compile_admitted(name, source_path, source_raw, buffer_profile)\n\n    def compile_linker(self, name):\n        \"\"\"Compile only the fixed linker already captured by cold source admission.\"\"\"\n        relative = \"examples/hia_bootstrap/elf_static_linker.hepta\"\n        source_path = self.hepta / relative\n        source_raw = read(source_path)\n        expected = self._core.sources.get(relative)\n        require(expected is not None\n                and pin(source_raw) == {key: expected[key] for key in (\"bytes\", \"sha256\")},\n                \"fixed linker is absent from the admitted compiler source\")\n        return self._compile_admitted(name, source_path, source_raw, \"standard\")\n\n    def _compile_admitted(self, name, source_path, source_raw, buffer_profile):\n        self._recheck()\n        # compile_stage receives source bytes only; capacity declarations are not\n        # compiler inputs. Preserve its complete original history-profile receipt.\n",
+          "before": "        require(relative in self.binding[\"sources\"] and\n                pin(source_raw) == self.binding[\"sources\"][relative],\n                \"public native member is not in the complete bound source graph\")\n        self._recheck()\n        # compile_stage receives source bytes only; capacity declarations are not\n        # compiler inputs. Preserve its complete original history-profile receipt.\n",
+          "count": 1
+        }
+      ],
+      "current": {
+        "bytes": 21537,
+        "sha256": "e5de605e160ed3712dd95c1445b8785087e22bf923eef27fd1852b503cef523b"
+      },
+      "prior": {
+        "bytes": 20758,
+        "sha256": "07028daabf53b6dfb60531fbe082ca309124e7e799cc724c73f69437eb056d20"
+      },
+      "whole_original_source_inverse_exact": true
+    },
+    "scripts/public_hia_service_build.py": {
+      "changes": [
+        {
+          "after": "             \"39348053ba5db4e5b788a3b70399128fa9859d61306ec3b6a42b4e45917a95e1\"}\nPREFIX = {\"bytes\": 1059591, \"sha256\":\n          \"2ba35a2292f92a1dd095c6342861e246300633a7dcd1322ff544a00f70efb990\"}\nSERVICE_COMPILER_PROFILE = \"native/public_hia_service_compiler.json\"\nSERVICE_EXTERNAL_SOURCES = \"native/public_hia_service_external_sources.json\"\n\n\ndef identity(raw):\n",
+          "before": "             \"39348053ba5db4e5b788a3b70399128fa9859d61306ec3b6a42b4e45917a95e1\"}\nPREFIX = {\"bytes\": 1059591, \"sha256\":\n          \"2ba35a2292f92a1dd095c6342861e246300633a7dcd1322ff544a00f70efb990\"}\n\n\ndef identity(raw):\n",
+          "count": 1
+        },
+        {
+          "after": "    return binary, report\n\n\ndef build_dependencies(root, build, folder, *, service_hepta, service_cold,\n                       service_compiler_profile=SERVICE_COMPILER_PROFILE,\n                       service_external_sources=SERVICE_EXTERNAL_SOURCES, retained_helper=None):\n    root = Path(root).resolve(strict=True)\n    require(service_hepta is not None and service_cold is not None,\n            \"an explicit current service compiler and complete cold receipt are required\")\n",
+          "before": "    return binary, report\n\n\ndef build_dependencies(root, build, folder, *, service_hepta, service_cold):\n    root = Path(root).resolve(strict=True)\n    require(service_hepta is not None and service_cold is not None,\n            \"an explicit current service compiler and complete cold receipt are required\")\n",
+          "count": 1
+        },
+        {
+          "after": "    service_cold = Path(service_cold).resolve(strict=True)\n    compiler = module_at(root / \"scripts/public_hia_service_compiler.py\",\n                         \"public_hia_service_current_compiler_builder\")\n    service, service_report = compiler.build_fresh_service(root, service_hepta, service_cold, folder,\n        compiler_profile=service_compiler_profile, external_sources=service_external_sources)\n    require(service_report.get(\"status\") == \"ACTUAL_COMPLETE_SOURCE_NATIVE_PASS\"\n            and service_report.get(\"fresh_role_count\") == 24\n            and service_report.get(\"fresh_compile_count\") == 64\n",
+          "before": "    service_cold = Path(service_cold).resolve(strict=True)\n    compiler = module_at(root / \"scripts/public_hia_service_compiler.py\",\n                         \"public_hia_service_current_compiler_builder\")\n    service, service_report = compiler.build_fresh_service(root, service_hepta, service_cold, folder)\n    require(service_report.get(\"status\") == \"ACTUAL_COMPLETE_SOURCE_NATIVE_PASS\"\n            and service_report.get(\"fresh_role_count\") == 24\n            and service_report.get(\"fresh_compile_count\") == 64\n",
+          "count": 1
+        },
+        {
+          "after": "    require(service.read_bytes().startswith(b\"\\x7fELF\")\n            and service_report.get(\"executable\") == identity(service.read_bytes()),\n            \"fresh embedded HIA service image differs\")\n    if retained_helper is None:\n        helper, helper_report = build_linux_helper(root, build, folder)\n    else:\n        helper, helper_report = retained_helper\n        helper = Path(helper).resolve(strict=True)\n        require(helper_report[\"status\"] == \"ACTUAL_COMPLETE_SOURCE_NATIVE_PASS\"\n                and helper_report[\"fresh_module_compiles\"] == 8\n                and helper_report[\"runtime_hia_image_instances\"] == 8\n                and helper_report[\"executable\"] == HELPER == identity(helper.read_bytes()),\n                \"isolated retained service helper construction differs\")\n    raw = helper.read_bytes()\n    bundle = folder / \"service-helper-images.bin\"\n    bundle.write_bytes(b\"SVCHLP01\" + struct.pack(\"<7Q\", len(raw), 0, 0, 0, 0, 0, 0) + raw)\n",
+          "before": "    require(service.read_bytes().startswith(b\"\\x7fELF\")\n            and service_report.get(\"executable\") == identity(service.read_bytes()),\n            \"fresh embedded HIA service image differs\")\n    helper, helper_report = build_linux_helper(root, build, folder)\n    raw = helper.read_bytes()\n    bundle = folder / \"service-helper-images.bin\"\n    bundle.write_bytes(b\"SVCHLP01\" + struct.pack(\"<7Q\", len(raw), 0, 0, 0, 0, 0, 0) + raw)\n",
+          "count": 1
+        },
+        {
+          "after": "              \"runtime_hia_image_instances\": service_report[\"runtime_hia_image_instances\"] + 8,\n              \"public_routes_qualified\": False, \"whole_cold_qualified\": False,\n              \"darwin_qualified\": False, \"arm64_native_qualified\": False}\n    if service_compiler_profile != SERVICE_COMPILER_PROFILE:\n        report[\"service_compiler_profile\"] = service_compiler_profile\n    if service_external_sources != SERVICE_EXTERNAL_SOURCES:\n        report[\"service_external_sources\"] = service_external_sources\n    (folder / \"PUBLIC_HIA_SERVICE_BUILD.json\").write_bytes(encoded(report))\n    return {\"hia_service_image\": service, \"service_helpers\": bundle}, report\n\n",
+          "before": "              \"runtime_hia_image_instances\": service_report[\"runtime_hia_image_instances\"] + 8,\n              \"public_routes_qualified\": False, \"whole_cold_qualified\": False,\n              \"darwin_qualified\": False, \"arm64_native_qualified\": False}\n    (folder / \"PUBLIC_HIA_SERVICE_BUILD.json\").write_bytes(encoded(report))\n    return {\"hia_service_image\": service, \"service_helpers\": bundle}, report\n\n",
+          "count": 1
+        }
+      ],
+      "current": {
+        "bytes": 14221,
+        "sha256": "f496f83a30f4d7e19dd9679728067c0d9d51b8a26c64c6dcf45da1843b66dfb9"
+      },
+      "prior": {
+        "bytes": 13025,
+        "sha256": "f89a8688a935dee3376a5e23494d8b79b7af48574b3340b78d202e5baaf162e2"
+      },
+      "whole_original_source_inverse_exact": true
+    },
+    "scripts/public_hia_service_compiler.py": {
+      "changes": [
+        {
+          "after": "        write_json(output / 'PROFILE_AUTHOR.json', outcome)\n\n\ndef construct(runtime, source, cold, output, *, compiler_profile=PROFILE,\n              external_sources='native/public_hia_service_external_sources.json'):\n    output = Path(output).absolute()\n    require(output.parent.resolve(strict=True) == output.parent and not output.exists(),\n            'fresh canonical current compiler construction directory required')\n",
+          "before": "        write_json(output / 'PROFILE_AUTHOR.json', outcome)\n\n\ndef construct(runtime, source, cold, output, *, compiler_profile=PROFILE):\n    output = Path(output).absolute()\n    require(output.parent.resolve(strict=True) == output.parent and not output.exists(),\n            'fresh canonical current compiler construction directory required')\n",
+          "count": 1
+        },
+        {
+          "after": "        compiler = CurrentServiceCompiler(\n            runtime, source, cold, output, compiler_profile=compiler_profile)\n        builder = load_module('hia_current_complete_service_builder', compiler.runtime / BUILDER)\n        target, report = builder.build_service(compiler.runtime, compiler, output,\n                                              external_sources=external_sources)\n        compiler._recheck()\n        write_json(output / 'LOADED_COMPILER_SOURCES.json', compiler.loaded_sources())\n        outcome.update(status='ACTUAL_COMPLETE_SOURCE_NATIVE_PASS', executable=str(target),\n",
+          "before": "        compiler = CurrentServiceCompiler(\n            runtime, source, cold, output, compiler_profile=compiler_profile)\n        builder = load_module('hia_current_complete_service_builder', compiler.runtime / BUILDER)\n        target, report = builder.build_service(compiler.runtime, compiler, output)\n        compiler._recheck()\n        write_json(output / 'LOADED_COMPILER_SOURCES.json', compiler.loaded_sources())\n        outcome.update(status='ACTUAL_COMPLETE_SOURCE_NATIVE_PASS', executable=str(target),\n",
+          "count": 1
+        },
+        {
+          "after": "        write_json(output / 'RESULT.json', outcome)\n\n\ndef build_fresh_service(root, current_hepta, cold_receipt, folder, *, compiler_profile=PROFILE,\n                        external_sources='native/public_hia_service_external_sources.json'):\n    \"\"\"Isolate current compiler modules from the public graph's old compiler.\"\"\"\n    root, source, cold = (Path(value).absolute() for value in (root, current_hepta, cold_receipt))\n    selected_profile_path(root, compiler_profile)\n    selected_profile_path(root, external_sources)\n    area = Path(folder).absolute() / 'public-hia-current-compiler'\n    require(area.parent.resolve(strict=True) == area.parent and not area.exists(),\n            'fresh current service compiler dependency output required')\n    area.mkdir(mode=0o700)\n    names = (SELF, BUILDER, compiler_profile)\n    if external_sources != 'native/public_hia_service_external_sources.json':\n        names += (external_sources,)\n    source_inputs = {name: identity(read_regular(root / name)) for name in names}\n    command = [sys.executable, '-I', '-B', str(root / SELF), '--runtime', str(root),\n               '--hepta', str(source), '--cold', str(cold), '--output', str(area / 'construction')]\n    if compiler_profile != PROFILE:\n        command += ['--compiler-profile', compiler_profile]\n    if external_sources != 'native/public_hia_service_external_sources.json':\n        command += ['--external-sources', external_sources]\n    process = {'command': command, 'status': 'RUNNING', 'isolated_compiler_interpreter': True,\n               'parent_compiler_package_reused': False, 'source_inputs': source_inputs}\n    started = time.monotonic_ns()\n",
+          "before": "        write_json(output / 'RESULT.json', outcome)\n\n\ndef build_fresh_service(root, current_hepta, cold_receipt, folder):\n    \"\"\"Isolate current compiler modules from the public graph's old compiler.\"\"\"\n    root, source, cold = (Path(value).absolute() for value in (root, current_hepta, cold_receipt))\n    area = Path(folder).absolute() / 'public-hia-current-compiler'\n    require(area.parent.resolve(strict=True) == area.parent and not area.exists(),\n            'fresh current service compiler dependency output required')\n    area.mkdir(mode=0o700)\n    source_inputs = {name: identity(read_regular(root / name)) for name in (SELF, BUILDER, PROFILE)}\n    command = [sys.executable, '-I', '-B', str(root / SELF), '--runtime', str(root),\n               '--hepta', str(source), '--cold', str(cold), '--output', str(area / 'construction')]\n    process = {'command': command, 'status': 'RUNNING', 'isolated_compiler_interpreter': True,\n               'parent_compiler_package_reused': False, 'source_inputs': source_inputs}\n    started = time.monotonic_ns()\n",
+          "count": 1
+        },
+        {
+          "after": "    parser.add_argument('--expected-hepta-tree')\n    parser.add_argument('--compiler-profile', default=PROFILE,\n                        help='explicit named profile under Runtime native/')\n    parser.add_argument('--external-sources', default='native/public_hia_service_external_sources.json',\n                        help='explicit same-compiler service source manifest under Runtime native/')\n    args = parser.parse_args()\n    if args.author_profile:\n        if (args.compiler_profile != PROFILE\n                or args.external_sources != 'native/public_hia_service_external_sources.json'):\n            parser.error('profile authoring derives a new profile from the complete cold receipt')\n        if args.expected_hepta_commit is None or args.expected_hepta_tree is None:\n            parser.error('profile authoring requires an explicit current Hepta commit and tree')\n",
+          "before": "    parser.add_argument('--expected-hepta-tree')\n    parser.add_argument('--compiler-profile', default=PROFILE,\n                        help='explicit named profile under Runtime native/')\n    args = parser.parse_args()\n    if args.author_profile:\n        if args.compiler_profile != PROFILE:\n            parser.error('profile authoring derives a new profile from the complete cold receipt')\n        if args.expected_hepta_commit is None or args.expected_hepta_tree is None:\n            parser.error('profile authoring requires an explicit current Hepta commit and tree')\n",
+          "count": 1
+        },
+        {
+          "after": "            expected_commit=args.expected_hepta_commit, expected_tree=args.expected_hepta_tree)\n    else:\n        result = construct(args.runtime, args.hepta, args.cold, args.output,\n                           compiler_profile=args.compiler_profile, external_sources=args.external_sources)\n    print(json.dumps(result, sort_keys=True), flush=True)\n",
+          "before": "            expected_commit=args.expected_hepta_commit, expected_tree=args.expected_hepta_tree)\n    else:\n        result = construct(args.runtime, args.hepta, args.cold, args.output,\n                           compiler_profile=args.compiler_profile)\n    print(json.dumps(result, sort_keys=True), flush=True)\n",
+          "count": 1
+        }
+      ],
+      "current": {
+        "bytes": 30054,
+        "sha256": "811fd31316e53fd5ed83d9cd5713aed094e37e8c094e160630466f6614e5c108"
+      },
+      "prior": {
+        "bytes": 28952,
+        "sha256": "47cdb0c714a40bd4bdd6b581811f197d7cfe007a3ee7ae4f63267e5cf3831b75"
+      },
+      "whole_original_source_inverse_exact": true
+    },
+    "scripts/public_hia_service_external.py": {
+      "changes": [
+        {
+          "after": "import hashlib\nimport json\nfrom pathlib import Path\nimport re\nimport stat\nimport struct\nimport subprocess\n",
+          "before": "import hashlib\nimport json\nfrom pathlib import Path\nimport stat\nimport struct\nimport subprocess\n",
+          "count": 1
+        },
+        {
+          "after": "    return result, roles\n\n\ndef selected_manifest_path(root, name):\n    require(type(name) is str\n            and re.fullmatch(r'native/[a-z][a-z0-9_]{0,127}\\.json', name) is not None,\n            'external sources must be a named native manifest')\n    path = Path(root) / name\n    require(path.resolve(strict=True) == path, 'external source manifest alias differs')\n    return path\n\n\ndef admit_authors(root, folder, *, external_sources=MANIFEST):\n    \"\"\"Reproduce the complete original authors in their bound private package.\"\"\"\n    root, folder = Path(root).resolve(strict=True), Path(folder)\n    manifest_path = selected_manifest_path(root, external_sources)\n    manifest_raw = read_regular(manifest_path)\n    manifest = json.loads(manifest_raw, object_pairs_hook=unique)\n    before = admit(root, manifest)\n    upstream = root / UPSTREAM\n",
+          "before": "    return result, roles\n\n\ndef admit_authors(root, folder):\n    \"\"\"Reproduce the complete original authors in their bound private package.\"\"\"\n    root, folder = Path(root).resolve(strict=True), Path(folder)\n    manifest_raw = read_regular(root / MANIFEST)\n    manifest = json.loads(manifest_raw, object_pairs_hook=unique)\n    before = admit(root, manifest)\n    upstream = root / UPSTREAM\n",
+          "count": 1
+        },
+        {
+          "after": "                require(relative in before and path.read_bytes() == before[relative],\n                        'an author imported an unbound source: ' + relative)\n                result['loaded_sources'][relative] = pin(before[relative])\n    require(admit(root, manifest) == before and read_regular(manifest_path) == manifest_raw,\n            'complete author source inputs changed')\n    result.update(status='COMPLETE_ORIGINAL_AUTHORS_REPRODUCED',\n                  sealed_bootstrap_inverse_exact=True, inherited_state_inverse_exact=True,\n",
+          "before": "                require(relative in before and path.read_bytes() == before[relative],\n                        'an author imported an unbound source: ' + relative)\n                result['loaded_sources'][relative] = pin(before[relative])\n    require(admit(root, manifest) == before and read_regular(root/MANIFEST) == manifest_raw,\n            'complete author source inputs changed')\n    result.update(status='COMPLETE_ORIGINAL_AUTHORS_REPRODUCED',\n                  sealed_bootstrap_inverse_exact=True, inherited_state_inverse_exact=True,\n",
+          "count": 1
+        },
+        {
+          "after": "    print(json.dumps({'status': result['status'], 'report': pin((folder/'authors.json').read_bytes())}))\n\n\ndef prepare_authors(root, folder, manifest_pin, *, external_sources=MANIFEST):\n    \"\"\"Keep retained author modules out of the caller's compiler environment.\"\"\"\n    target = folder/'authors'\n    command = [sys.executable, '-I', '-B', str(Path(__file__).resolve()),\n               '--admit-authors', str(root), str(target)]\n    if external_sources != MANIFEST:\n        command += ['--external-sources', external_sources]\n    process = subprocess.run(command, capture_output=True, timeout=120, check=False)\n    (folder/'authors.stdout').write_bytes(process.stdout)\n    (folder/'authors.stderr').write_bytes(process.stderr)\n",
+          "before": "    print(json.dumps({'status': result['status'], 'report': pin((folder/'authors.json').read_bytes())}))\n\n\ndef prepare_authors(root, folder, manifest_pin):\n    \"\"\"Keep retained author modules out of the caller's compiler environment.\"\"\"\n    target = folder/'authors'\n    command = [sys.executable, '-I', '-B', str(Path(__file__).resolve()),\n               '--admit-authors', str(root), str(target)]\n    process = subprocess.run(command, capture_output=True, timeout=120, check=False)\n    (folder/'authors.stdout').write_bytes(process.stdout)\n    (folder/'authors.stderr').write_bytes(process.stderr)\n",
+          "count": 1
+        },
+        {
+          "after": "            'all_original_sources_from_compiler_commit': True}\n\n\ndef build_service(root, build, folder, *, external_sources=MANIFEST):\n    root = Path(root).resolve(strict=True)\n    folder = Path(folder) / 'public-hia-service-fresh'\n    folder.mkdir(mode=0o700, parents=True, exist_ok=False)\n    manifest_path = selected_manifest_path(root, external_sources)\n    manifest_raw = read_regular(manifest_path)\n    manifest = json.loads(manifest_raw, object_pairs_hook=unique)\n    require(manifest['schema'] == 'hepta.runtime.public-hia-service-external-sources.v1'\n            and len(manifest['files']) == 215, 'external source closure domain differs')\n",
+          "before": "            'all_original_sources_from_compiler_commit': True}\n\n\ndef build_service(root, build, folder):\n    root = Path(root).resolve(strict=True)\n    folder = Path(folder) / 'public-hia-service-fresh'\n    folder.mkdir(mode=0o700, parents=True, exist_ok=False)\n    manifest_raw = read_regular(root / MANIFEST)\n    manifest = json.loads(manifest_raw, object_pairs_hook=unique)\n    require(manifest['schema'] == 'hepta.runtime.public-hia-service-external-sources.v1'\n            and len(manifest['files']) == 215, 'external source closure domain differs')\n",
+          "count": 1
+        },
+        {
+          "after": "        'images': {}, 'composites': {}, 'reused_native_images': 0,\n        'whole_cold_qualified': False, 'public_behavior_qualified': False}\n    try:\n        authors, templates = prepare_authors(root, folder, pin(manifest_raw),\n                                             external_sources=external_sources)\n        report['authors'] = authors\n        paired_sources, paired = prepare_paired_inner(root, build, folder, before)\n        report['paired_audit_intent'] = paired\n",
+          "before": "        'images': {}, 'composites': {}, 'reused_native_images': 0,\n        'whole_cold_qualified': False, 'public_behavior_qualified': False}\n    try:\n        authors, templates = prepare_authors(root, folder, pin(manifest_raw))\n        report['authors'] = authors\n        paired_sources, paired = prepare_paired_inner(root, build, folder, before)\n        report['paired_audit_intent'] = paired\n",
+          "count": 1
+        },
+        {
+          "after": "            images[role] = compile_role('service', role, physical, relative)\n        executable, elf, report['composites']['service'] = compose(folder, 'mcp-service', templates['service'],\n            SERVICE_ROLES, images, b'HIAMSP03', 64 << 20, embedded=True)\n        require(admit(root, manifest) == before and read_regular(manifest_path) == manifest_raw\n                and pin(compiler.read_bytes()) == compiler_pin, 'complete build inputs changed')\n        build._recheck()\n        require(len(report['images']) == 64, 'fresh compilation count differs')\n",
+          "before": "            images[role] = compile_role('service', role, physical, relative)\n        executable, elf, report['composites']['service'] = compose(folder, 'mcp-service', templates['service'],\n            SERVICE_ROLES, images, b'HIAMSP03', 64 << 20, embedded=True)\n        require(admit(root, manifest) == before and read_regular(root/MANIFEST) == manifest_raw\n                and pin(compiler.read_bytes()) == compiler_pin, 'complete build inputs changed')\n        build._recheck()\n        require(len(report['images']) == 64, 'fresh compilation count differs')\n",
+          "count": 1
+        },
+        {
+          "after": "\n\nif __name__ == '__main__':\n    require(len(sys.argv) in (4, 6) and sys.argv[1] == '--admit-authors'\n            and (len(sys.argv) == 4 or sys.argv[4] == '--external-sources'),\n            'explicit author admission required')\n    admit_authors(Path(sys.argv[2]), Path(sys.argv[3]),\n                  external_sources=MANIFEST if len(sys.argv) == 4 else sys.argv[5])\n",
+          "before": "\n\nif __name__ == '__main__':\n    require(len(sys.argv) == 4 and sys.argv[1] == '--admit-authors', 'explicit author admission required')\n    admit_authors(Path(sys.argv[2]), Path(sys.argv[3]))\n",
+          "count": 1
+        }
+      ],
+      "current": {
+        "bytes": 35005,
+        "sha256": "4100082dd2de8bf424698b79a4ec719d53b41f2eff5094a6f0aec909c855ec0a"
+      },
+      "prior": {
+        "bytes": 34064,
+        "sha256": "3d0f59937fda68d8d188bbb1cb63f8794fc493788cf8e8c7b9aa794aa246826a"
+      },
+      "whole_original_source_inverse_exact": true
+    },
+    "scripts/public_nine_build.py": {
+      "changes": [
+        {
+          "after": "    verify_current as verify_public_source, verify_prior as verify_prior_public_source,\n    build_prior_dependencies as build_prior_public_dependencies)\nfrom public_hia_service_build import (extend_adapter, build_dependencies as build_public_dependencies,\n    build_retained_fixture, SERVICE_COMPILER_PROFILE, SERVICE_EXTERNAL_SOURCES)\nfrom public_process_list_build import extend_adapter as extend_process_list_adapter\nfrom public_host_processes_build import (extend_adapter as extend_host_processes_adapter,\n    build_dependencies as build_host_processes_dependencies)\n",
+          "before": "    verify_current as verify_public_source, verify_prior as verify_prior_public_source,\n    build_prior_dependencies as build_prior_public_dependencies)\nfrom public_hia_service_build import (extend_adapter, build_dependencies as build_public_dependencies,\n    build_retained_fixture)\nfrom public_process_list_build import extend_adapter as extend_process_list_adapter\nfrom public_host_processes_build import (extend_adapter as extend_host_processes_adapter,\n    build_dependencies as build_host_processes_dependencies)\n",
+          "count": 1
+        },
+        {
+          "after": "            'image_bytes': image.stat().st_size, 'buffer_profile': profile}, image\n\n\ndef verify_paired_native_build(root, build, images, members, public_build, *,\n                               service_compiler_profile=SERVICE_COMPILER_PROFILE):\n    \"\"\"Bind both freshly compiled inner roles to the selected outer image.\"\"\"\n    helper = audit_intent_module(root)\n    require = helper.require\n",
+          "before": "            'image_bytes': image.stat().st_size, 'buffer_profile': profile}, image\n\n\ndef verify_paired_native_build(root, build, images, members, public_build):\n    \"\"\"Bind both freshly compiled inner roles to the selected outer image.\"\"\"\n    helper = audit_intent_module(root)\n    require = helper.require\n",
+          "count": 1
+        },
+        {
+          "after": "            'both freshly compiled paired inner roles are required before pack')\n    require(service['fresh_compile_count'] == 64 and service['reused_native_images'] == 0,\n            'complete service must be freshly constructed before paired pack')\n    from public_hia_service_compiler import selected_profile_path\n    profile_path = selected_profile_path(root, service_compiler_profile)\n    profile_raw = read(profile_path)\n    profile = json.loads(profile_raw, object_pairs_hook=helper.unique)\n    current = service['compiler_dependency']\n",
+          "before": "            'both freshly compiled paired inner roles are required before pack')\n    require(service['fresh_compile_count'] == 64 and service['reused_native_images'] == 0,\n            'complete service must be freshly constructed before paired pack')\n    profile_path = root / 'native/public_hia_service_compiler.json'\n    profile_raw = read(profile_path)\n    profile = json.loads(profile_raw, object_pairs_hook=helper.unique)\n    current = service['compiler_dependency']\n",
+          "count": 1
+        },
+        {
+          "after": "        'paired_native_execution_qualified': False, 'production_activated': False}\n\n\ndef add_current_compiler_arguments(parser):\n    parser.add_argument('--current-public-compiler', action='store_true',\n                        help='use the explicitly admitted service compiler for current public members')\n    parser.add_argument('--service-compiler-profile', default=SERVICE_COMPILER_PROFILE)\n    parser.add_argument('--service-external-sources', default=SERVICE_EXTERNAL_SOURCES)\n    for name in ('runtime-commit', 'runtime-tree', 'hepta-commit', 'hepta-tree'):\n        parser.add_argument('--expected-' + name)\n\n\ndef current_compiler_from_arguments(args, root, output):\n    names = ('expected_runtime_commit', 'expected_runtime_tree',\n             'expected_hepta_commit', 'expected_hepta_tree')\n    selected = {name: getattr(args, name) for name in names}\n    if not args.current_public_compiler:\n        if any(value is not None for value in selected.values()):\n            raise ValueError('explicit compiler tuples require --current-public-compiler')\n        return None\n    if any(value is None for value in selected.values()):\n        raise ValueError('the current public compiler requires exact Runtime and Hepta tuples')\n    from public_current_member_compiler import CurrentPublicCompiler\n    output = Path(output).absolute()\n    output.mkdir(parents=True, exist_ok=True)\n    return CurrentPublicCompiler(root, args.service_hepta, args.service_cold,\n        output / 'current-public-compiler', compiler_profile=args.service_compiler_profile, **selected)\n\n\ndef admit_public_compiler(root, compiler, service_hepta, service_cold, service_compiler_profile):\n    from public_current_member_compiler import CurrentPublicCompiler\n    if type(compiler) is not CurrentPublicCompiler:\n        raise ValueError('an admitted CurrentPublicCompiler instance is required')\n    compiler._recheck()\n    if (compiler.runtime != root or compiler.hepta != service_hepta\n            or compiler._core.cold != service_cold\n            or compiler._core.profile_path != root / service_compiler_profile):\n        raise ValueError('public and service compiler source, cold receipt or named profile differs')\n    return compiler\n\n\ndef build_runtime_mcp(hepta: Path, output: Path, *, name='runtime-mcp',\n                      source_root: Path = ROOT, manifests: dict | None = None,\n                      private_fixture: bool = False, private_pump_fixture: bool = False,\n",
+          "before": "        'paired_native_execution_qualified': False, 'production_activated': False}\n\n\ndef build_runtime_mcp(hepta: Path, output: Path, *, name='runtime-mcp',\n                      source_root: Path = ROOT, manifests: dict | None = None,\n                      private_fixture: bool = False, private_pump_fixture: bool = False,\n",
+          "count": 1
+        },
+        {
+          "after": "                      private_publication_trace: bool = False,\n                      bellman_port_build: Path,\n                      bellman_port_package: Path, bellman_worker_build: Path,\n                      service_hepta: Path | None = None, service_cold: Path | None = None,\n                      current_compiler=None, service_compiler_profile=SERVICE_COMPILER_PROFILE,\n                      service_external_sources=SERVICE_EXTERNAL_SOURCES) -> Path:\n    root = source_root.resolve(strict=True)\n    binding = source_check(root)\n    if private_fixture or private_pump_fixture or private_pump_trace or private_publication_trace:\n        if (current_compiler is not None or service_compiler_profile != SERVICE_COMPILER_PROFILE\n                or service_external_sources != SERVICE_EXTERNAL_SOURCES):\n            raise ValueError('retained fixtures require their complete original compiler profiles')\n        return build_retained_fixture(root, output, dict(hepta=hepta, name=name, manifests=manifests,\n            private_fixture=private_fixture, private_pump_fixture=private_pump_fixture,\n            private_pump_trace=private_pump_trace, private_publication_trace=private_publication_trace,\n",
+          "before": "                      private_publication_trace: bool = False,\n                      bellman_port_build: Path,\n                      bellman_port_package: Path, bellman_worker_build: Path,\n                      service_hepta: Path | None = None, service_cold: Path | None = None) -> Path:\n    root = source_root.resolve(strict=True)\n    binding = source_check(root)\n    if private_fixture or private_pump_fixture or private_pump_trace or private_publication_trace:\n        return build_retained_fixture(root, output, dict(hepta=hepta, name=name, manifests=manifests,\n            private_fixture=private_fixture, private_pump_fixture=private_pump_fixture,\n            private_pump_trace=private_pump_trace, private_publication_trace=private_publication_trace,\n",
+          "count": 1
+        },
+        {
+          "after": "        raise ValueError('normal public builds require explicit service_hepta and service_cold inputs')\n    service_hepta = Path(service_hepta).resolve(strict=True)\n    service_cold = Path(service_cold).resolve(strict=True)\n    build = (NativeBuild(hepta, output) if current_compiler is None else\n        admit_public_compiler(root, current_compiler, service_hepta, service_cold, service_compiler_profile))\n    build.bootstrap()\n    folder = output / name\n    folder.mkdir(parents=True, exist_ok=False)\n",
+          "before": "        raise ValueError('normal public builds require explicit service_hepta and service_cold inputs')\n    service_hepta = Path(service_hepta).resolve(strict=True)\n    service_cold = Path(service_cold).resolve(strict=True)\n    build = NativeBuild(hepta, output)\n    build.bootstrap()\n    folder = output / name\n    folder.mkdir(parents=True, exist_ok=False)\n",
+          "count": 1
+        },
+        {
+          "after": "        actual = next(row for row in members if row['name'] == authority_name)\n        if any(actual[key] != expected[key] for key in ('source_sha256','image_sha256','image_bytes')):\n            raise ValueError('fixed authority source/image identity differs: ' + authority_name)\n    retained_helper = retained_build = None\n    if current_compiler is None:\n        read_images, read_build = build_prior_public_dependencies(\n            root, build, folder, lambda old, native, area: build_prior_catalog_dependencies(\n                old, native, area, read_build_images, verify_public_base), verify_current_catalog)\n        images.update(read_images)\n        images['catalog'], catalog_build = build_catalog_image(root, build, folder, images['catalog'])\n    else:\n        from public_retained_dependencies import build_retained_dependencies\n        retained_images, retained_helper, retained_build = build_retained_dependencies(root, hepta, output, folder)\n        if retained_build['source_binding_sha256'] != binding['manifest_sha256']:\n            raise ValueError('retained dependency source binding differs from the current graph')\n        images.update(retained_images)\n        read_build, catalog_build = retained_build['read'], retained_build['catalog']\n    public_images, public_build = build_public_dependencies(\n        root, build, folder, service_hepta=service_hepta, service_cold=service_cold,\n        service_compiler_profile=service_compiler_profile, service_external_sources=service_external_sources,\n        retained_helper=retained_helper)\n    images.update(public_images)\n    host_images, host_build = build_host_processes_dependencies(root, build, folder)\n    images.update(host_images)\n",
+          "before": "        actual = next(row for row in members if row['name'] == authority_name)\n        if any(actual[key] != expected[key] for key in ('source_sha256','image_sha256','image_bytes')):\n            raise ValueError('fixed authority source/image identity differs: ' + authority_name)\n    read_images, read_build = build_prior_public_dependencies(\n        root, build, folder, lambda old, native, area: build_prior_catalog_dependencies(\n            old, native, area, read_build_images, verify_public_base), verify_current_catalog)\n    images.update(read_images)\n    images['catalog'], catalog_build = build_catalog_image(root, build, folder, images['catalog'])\n    public_images, public_build = build_public_dependencies(\n        root, build, folder, service_hepta=service_hepta, service_cold=service_cold)\n    images.update(public_images)\n    host_images, host_build = build_host_processes_dependencies(root, build, folder)\n    images.update(host_images)\n",
+          "count": 1
+        },
+        {
+          "after": "    if (len(physical) != len(MEMBERS) + 7 or len(MEMBERS) != 165\n        or list(physical)[-5:] != [images[name] for name in FENCE]):\n        raise ValueError('fixed public graph physical images or fence signal range differ')\n    paired_audit = verify_paired_native_build(root, build, images, members, public_build,\n                                             service_compiler_profile=service_compiler_profile)\n    selected_pack = pack\n    if current_compiler is not None:\n        from public_current_pack import pack as selected_pack\n    elf, link, packed, steps = selected_pack(folder, build, physical, configuration, extra,\n                                    view_images, VIEW, execute, root,\n                                    create_images=[images[n] for n in ('lc_spec','lc_read','lc_path','lc_mkdir','lc_write','key','cache')],\n                                    body_images=[images[n] for n in ('tb_body','lc_read','key','tb_lock','tb_edit','tb_match','tb_history','tb_atomic','cache','tb_render','tb_unlink','view_error')],\n",
+          "before": "    if (len(physical) != len(MEMBERS) + 7 or len(MEMBERS) != 165\n        or list(physical)[-5:] != [images[name] for name in FENCE]):\n        raise ValueError('fixed public graph physical images or fence signal range differ')\n    paired_audit = verify_paired_native_build(root, build, images, members, public_build)\n    elf, link, packed, steps = pack(folder, build, physical, configuration, extra,\n                                    view_images, VIEW, execute, root,\n                                    create_images=[images[n] for n in ('lc_spec','lc_read','lc_path','lc_mkdir','lc_write','key','cache')],\n                                    body_images=[images[n] for n in ('tb_body','lc_read','key','tb_lock','tb_edit','tb_match','tb_history','tb_atomic','cache','tb_render','tb_unlink','view_error')],\n",
+          "count": 1
+        },
+        {
+          "after": "                                    batch_images=[images[n] for n in ('batch_body','batch_lock','key','tb_history','tb_atomic','cache','lc_read','tb_lock','tb_edit','batch_plan','endpoint','batch_verify','batch_apply','batch_render')],\n                                    extract_images=[images[n] for n in ('extract_body','lc_read','key','tb_lock','tb_edit','extract_data','tb_history','tb_atomic','cache','lc_path','lc_mkdir','view_error','endpoint','extract_line_verify')])\n    processes.extend(steps)\n    if verify_paired_native_build(root, build, images, members, public_build,\n                                  service_compiler_profile=service_compiler_profile) != paired_audit:\n        raise ValueError('paired physical native construction changed during public packing')\n    binary = folder / ('filesystem-fixture.elf' if private_fixture else 'task-pump-fixture.elf' if private_pump_fixture else 'runtime-mcp.elf')\n    write_new(binary, elf, 0o500)\n",
+          "before": "                                    batch_images=[images[n] for n in ('batch_body','batch_lock','key','tb_history','tb_atomic','cache','lc_read','tb_lock','tb_edit','batch_plan','endpoint','batch_verify','batch_apply','batch_render')],\n                                    extract_images=[images[n] for n in ('extract_body','lc_read','key','tb_lock','tb_edit','extract_data','tb_history','tb_atomic','cache','lc_path','lc_mkdir','view_error','endpoint','extract_line_verify')])\n    processes.extend(steps)\n    if verify_paired_native_build(root, build, images, members, public_build) != paired_audit:\n        raise ValueError('paired physical native construction changed during public packing')\n    binary = folder / ('filesystem-fixture.elf' if private_fixture else 'task-pump-fixture.elf' if private_pump_fixture else 'runtime-mcp.elf')\n    write_new(binary, elf, 0o500)\n",
+          "count": 1
+        },
+        {
+          "after": "              'process_wide_statx_cache_qualified': False,\n              'elapsed_seconds': time.monotonic() - started,\n              **{flag: False for flag in FALSE_FLAGS}}\n    if current_compiler is not None:\n        result.update(current_compiler_profile=service_compiler_profile,\n            current_service_external_sources=service_external_sources,\n            whole_public_graph_current=False, retained_compiler_dependencies=retained_build,\n            compiler_owners={\n                'direct_members': build.identity, 'host_processes_helper': build.identity,\n                'hia_service': public_build['embedded_hia_service']['compiler_dependency'],\n                'link_and_pack': build.identity,\n                'bellman_worker_port': retained_build['compiler_dependency'],\n                'retained_io_catalog_service_helper': retained_build['compiler_dependency']})\n    write_new(manifest, json_bytes(result))\n    return manifest\n\n",
+          "before": "              'process_wide_statx_cache_qualified': False,\n              'elapsed_seconds': time.monotonic() - started,\n              **{flag: False for flag in FALSE_FLAGS}}\n    write_new(manifest, json_bytes(result))\n    return manifest\n\n",
+          "count": 1
+        },
+        {
+          "after": "    parser.add_argument('--private-pump-fixture', action='store_true')\n    parser.add_argument('--private-pump-trace', action='store_true')\n    parser.add_argument('--private-publication-trace', action='store_true')\n    add_current_compiler_arguments(parser)\n    args = parser.parse_args()\n    if not (args.private_filesystem_fixture or args.private_pump_fixture\n            or args.private_pump_trace or args.private_publication_trace):\n        if args.service_hepta is None or args.service_cold is None:\n            parser.error('normal public builds require --service-hepta and --service-cold')\n    reused = json.loads(args.member_manifests_json.read_bytes()) if args.member_manifests_json else None\n    current = current_compiler_from_arguments(args, ROOT, args.build)\n    print(build_runtime_mcp(args.hepta.resolve(), args.build.resolve(), name=args.name, manifests=reused,\n                            private_fixture=args.private_filesystem_fixture,\n                            private_pump_fixture=args.private_pump_fixture,\n",
+          "before": "    parser.add_argument('--private-pump-fixture', action='store_true')\n    parser.add_argument('--private-pump-trace', action='store_true')\n    parser.add_argument('--private-publication-trace', action='store_true')\n    args = parser.parse_args()\n    if not (args.private_filesystem_fixture or args.private_pump_fixture\n            or args.private_pump_trace or args.private_publication_trace):\n        if args.service_hepta is None or args.service_cold is None:\n            parser.error('normal public builds require --service-hepta and --service-cold')\n    reused = json.loads(args.member_manifests_json.read_bytes()) if args.member_manifests_json else None\n    print(build_runtime_mcp(args.hepta.resolve(), args.build.resolve(), name=args.name, manifests=reused,\n                            private_fixture=args.private_filesystem_fixture,\n                            private_pump_fixture=args.private_pump_fixture,\n",
+          "count": 1
+        },
+        {
+          "after": "                            bellman_port_build=args.bellman_port_build,\n                            bellman_port_package=args.bellman_port_package,\n                            bellman_worker_build=args.bellman_worker_build,\n                            service_hepta=args.service_hepta, service_cold=args.service_cold,\n                            current_compiler=current, service_compiler_profile=args.service_compiler_profile,\n                            service_external_sources=args.service_external_sources))\n",
+          "before": "                            bellman_port_build=args.bellman_port_build,\n                            bellman_port_package=args.bellman_port_package,\n                            bellman_worker_build=args.bellman_worker_build,\n                            service_hepta=args.service_hepta, service_cold=args.service_cold))\n",
+          "count": 1
+        }
+      ],
+      "current": {
+        "bytes": 69083,
+        "sha256": "1fb1c8ccd3ba2514720fbf17dc5e15772a896079c5afb863abd9f7afec663c89"
+      },
+      "prior": {
+        "bytes": 64073,
+        "sha256": "9869528c4237a35a129532a0f92d8d1c31592f7b521a204746383c79cc208720"
+      },
+      "whole_original_source_inverse_exact": true
+    }
+  },
+  "new_source_paths": [
+    "authoring/current_public_compiler/build_composition.json",
+    "authoring/current_public_compiler/derive_external_sources.py",
+    "native/current_hia_service_external_d5e29598.json",
+    "scripts/public_current_pack.py",
+    "scripts/public_retained_dependencies.py",
+    "tests/test_hia_current_public_build_entry.py"
+  ],
+  "original_public_packer_source_unchanged": true,
+  "prior_commit": "808a9710476eb667f52dfdfe292f542c31ca7b24",
+  "retained_compiler_groups": [
+    "bellman_worker_port",
+    "io_catalog_service_helper"
+  ],
+  "schema": "hepta.runtime.current-public-build-source-composition.v1",
+  "whole_original_source_inverse_exact": true,
+  "whole_public_graph_current": false
+}

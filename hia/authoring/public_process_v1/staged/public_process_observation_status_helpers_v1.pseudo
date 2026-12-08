@@ -1,0 +1,114 @@
+def entry(s:readbuf,o:mutbuf,w:mutbuf) -> u32:
+    if length(s)!=1760 or load(s,0)!=REQUEST:
+        return INVALID
+    action=load(s,8)
+    role=load(s,16)
+    if action<1 or action>3 or role>4:
+        return INVALID
+    if load(s,80)!=0 or load(s,88)!=0 or load(s,96)!=0 or load(s,104)!=0:
+        return INVALID
+    if action!=3 and load(s,72)!=0:
+        return INVALID
+    if valid_cache(s,action,role)==0:
+        return INVALID
+    selected=selection(s,role)
+    if selected>1:
+        return INVALID
+    if length(o)<112:
+        return SHORT
+    if action==1:
+        return answer(s,o,0,selected,0,NO_FD,0,0,0,0,NO_FD)
+    context=choose(role==0,1,choose(role==3,3,2))
+    cached=load(s,40)
+    if action==2:
+        if cached==1:
+            return answer(s,o,0,selected,0,load(s,48),1,0,0,0,NO_FD)
+        if cached==2:
+            return answer(s,o,0,selected,load(s,64),NO_FD,0,load(s,56),0,context,NO_FD)
+        if selected==0:
+            return answer(s,o,0,0,1,NO_FD,0,0,choose(role<4,2,0),context,NO_FD)
+        ordinal=choose(role==4,13,11)
+        return answer(s,o,1,1,0,NO_FD,0,0,0,0,load(s,160+80*ordinal))
+    if cached!=0 or selected!=1:
+        return INVALID
+    result=load(s,72)
+    if result>=NEGATIVE_ERRNO:
+        error=MAXIMUM-result+1
+        return answer(s,o,0,1,2,NO_FD,0,error,choose(role<4,2,0),context,NO_FD)
+    if result<3 or result>MAX_FD:
+        return INVALID
+    return answer(s,o,0,1,0,result,choose(role<4,1,2),0,choose(role<4,1,0),0,NO_FD)
+
+def valid_cache(s:readbuf,action:u64,role:u64) -> u64:
+    state=load(s,40)
+    fd=load(s,48)
+    error=load(s,56)
+    kind=load(s,64)
+    if state>2:
+        return 0
+    if (action==1 or role==4) and state!=0:
+        return 0
+    if state==0:
+        return choose(fd==0 and error==0 and kind==0,1,0)
+    if state==1:
+        return choose(fd>=3 and fd<=MAX_FD and error==0 and kind==0,1,0)
+    if fd!=0 or kind<1 or kind>2:
+        return 0
+    if kind==1:
+        return choose(error==0,1,0)
+    return choose(error>=1 and error<=4095,1,0)
+
+def selection(s:readbuf,role:u64) -> u64:
+    epoch=load(s,24)
+    size=load(s,32)
+    if epoch==0:
+        if size!=0:
+            return 2
+        at=112
+        while at<1760:
+            if load(s,at)!=0:
+                return 2
+            at=at+8
+        return 0
+    if size!=1648 or load(s,112)!=STARTUP_STATE:
+        return 2
+    flags=load(s,120)
+    protocol=load(s,128)
+    version=load(s,136)
+    count=load(s,144)
+    if version<1 or version>26:
+        return 2
+    expected_flags=choose(version>=3,1,0)+choose(version>=5,2,0)+choose(version>=6,4,0)+choose(version==26,8,0)
+    expected_count=11+choose(version>=2,1,0)+choose(version>=4,1,0)+choose(version>=25,1,0)+choose(version==26,5,0)
+    if flags!=expected_flags or count!=expected_count or protocol!=choose(version>=6,version,0):
+        return 2
+    if (role==1 and version<3) or (role==4 and version<4):
+        return 0
+    ordinal=choose(role==4,13,11)
+    at=160+80*ordinal
+    if load(s,at)>MAX_FD or load(s,at+8)==0:
+        return 2
+    index=0
+    while index<64:
+        ch=(load(s,at+16+(index&ALIGN))>>((index&7)*8))&255
+        if (ch<48 or ch>57) and (ch<97 or ch>102):
+            return 2
+        index=index+1
+    return 1
+
+def answer(s:readbuf,o:mutbuf,effect:u64,selected:u64,outcome:u64,fd:u64,ownership:u64,error:u64,commit:u64,context:u64,source:u64) -> u32:
+    put(o,0,RESPONSE)
+    put(o,8,effect)
+    put(o,16,selected)
+    put(o,24,outcome)
+    put(o,32,fd)
+    put(o,40,ownership)
+    put(o,48,error)
+    put(o,56,commit)
+    put(o,64,context)
+    put(o,72,source)
+    put(o,80,load(s,24))
+    put(o,88,load(s,16))
+    put(o,96,load(s,8))
+    put(o,104,0)
+    return 112

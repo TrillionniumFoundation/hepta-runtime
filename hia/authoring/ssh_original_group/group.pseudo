@@ -1,0 +1,188 @@
+def entry(s:readbuf,o:mutbuf,w:mutbuf) -> u32:
+    if length(o)<160 or length(w)<256:
+        return SHORT
+    if length(s)!=128:
+        return INVALID
+    if read64(s,0)==REQUEST:
+        if read64(s,8)==0:
+            return initialize(s,o,w)
+        if read64(s,8)==1:
+            return restart(s,o,w)
+        return INVALID
+    if read64(s,0)!=ACK or get(w,0)!=STATE:
+        return INVALID
+    return resume(s,o,w)
+
+def initialize(s:readbuf,o:mutbuf,w:mutbuf) -> u32:
+    if get(w,0)!=0 or read64(s,120)!=0:
+        return INVALID
+    if read64(s,16)==0 or read64(s,24)==0 or read64(s,32)==0:
+        return INVALID
+    if read64(s,40)==0 or read64(s,40)>2147483647 or read64(s,48)!=1:
+        return INVALID
+    if read64(s,56)>1 or read64(s,64)>1 or read64(s,72)>1:
+        return INVALID
+    if read64(s,88)>=1000000000 or read64(s,104)>=1000000000 or read64(s,112)>4294967295:
+        return INVALID
+    if read64(s,72)==0 and (read64(s,80)!=0 or read64(s,88)!=0):
+        return INVALID
+    if read64(s,56)==0 and read64(s,112)!=0:
+        return INVALID
+    if read64(s,72)==0 and read64(s,96)>MAXIMUM-3:
+        return INVALID
+    clear(w,256)
+    put(w,0,STATE)
+    put(w,8,read64(s,16))
+    put(w,24,read64(s,24))
+    put(w,32,read64(s,32))
+    put(w,40,read64(s,40))
+    put(w,48,read64(s,56))
+    put(w,56,read64(s,64))
+    put(w,64,read64(s,72))
+    put(w,72,read64(s,80))
+    put(w,80,read64(s,88))
+    put(w,88,read64(s,96))
+    put(w,96,read64(s,104))
+    put(w,136,read64(s,112))
+    return begin(o,w)
+
+def restart(s:readbuf,o:mutbuf,w:mutbuf) -> u32:
+    if get(w,0)!=STATE or get(w,16)!=4:
+        return INVALID
+    if read64(s,16)!=get(w,8) or read64(s,24)!=get(w,24):
+        return INVALID
+    if read64(s,32)!=get(w,32) or read64(s,40)!=get(w,40) or read64(s,48)!=1:
+        return INVALID
+    i=56
+    while i<96:
+        if read64(s,i)!=0:
+            return INVALID
+        i=i+8
+    if read64(s,112)!=0 or read64(s,120)!=0 or read64(s,104)>=1000000000:
+        return INVALID
+    if read64(s,96)<get(w,88):
+        return INVALID
+    if read64(s,96)==get(w,88) and read64(s,104)<get(w,96):
+        return INVALID
+    put(w,88,read64(s,96))
+    put(w,96,read64(s,104))
+    return begin(o,w)
+
+def begin(o:mutbuf,w:mutbuf) -> u32:
+    if get(w,48)==1:
+        return finish(o,w,0)
+    if get(w,56)==1:
+        return finish(o,w,1)
+    if get(w,64)==0:
+        put(w,64,1)
+        put(w,72,get(w,88)+3)
+        put(w,80,get(w,96))
+    if expired(w):
+        return finish(o,w,2)
+    return effect(o,w,1,0-get(w,40),9)
+
+def resume(s:readbuf,o:mutbuf,w:mutbuf) -> u32:
+    kind=get(w,16)
+    if kind<1 or kind>3 or read64(s,8)!=get(w,8):
+        return INVALID
+    if read64(s,16)!=get(w,104) or read64(s,24)!=kind:
+        return INVALID
+    if read64(s,56)>=1000000000 or read64(s,48)<get(w,88):
+        return INVALID
+    if read64(s,48)==get(w,88) and read64(s,56)<get(w,96):
+        return INVALID
+    i=64
+    while i<128:
+        if read64(s,i)!=0:
+            return INVALID
+        i=i+8
+    value=read64(s,32)
+    status=read64(s,40)
+    if kind==2:
+        if value==get(w,40):
+            if status>65535 or (status&127)==127:
+                return INVALID
+        else:
+            if status!=0 or (value!=0 and value<MAXIMUM-4094):
+                return INVALID
+    else:
+        if status!=0 or (value!=0 and value<MAXIMUM-4094):
+            return INVALID
+    put(w,88,read64(s,48))
+    put(w,96,read64(s,56))
+    if kind==1:
+        put(w,112,choose(value==0,0,0-value))
+        return effect(o,w,2,get(w,40),1)
+    if kind==2:
+        if value==get(w,40):
+            put(w,48,1)
+            put(w,136,status)
+            return finish(o,w,0)
+        if value!=0 and value!=MAXIMUM-3:
+            put(w,56,1)
+            put(w,120,0-value)
+            return finish(o,w,3)
+    if kind==3 and value!=0 and value!=MAXIMUM-3:
+        put(w,128,0-value)
+        return finish(o,w,4)
+    if kind==3:
+        return effect(o,w,2,get(w,40),1)
+    if expired(w):
+        return finish(o,w,2)
+    return effect(o,w,3,0,poll_ns(w))
+
+def expired(w:mutbuf) -> bool:
+    if get(w,88)>get(w,72):
+        return True
+    return get(w,88)==get(w,72) and get(w,96)>=get(w,80)
+
+def poll_ns(w:mutbuf) -> u64:
+    seconds=get(w,72)-get(w,88)
+    nanos=get(w,80)
+    current=get(w,96)
+    if seconds>1:
+        return 10000000
+    remaining=seconds*1000000000+nanos-current
+    return choose(remaining<10000000,remaining,10000000)
+
+def effect(o:mutbuf,w:mutbuf,kind:u64,arg0:u64,arg1:u64) -> u32:
+    clear(o,160)
+    put(w,16,kind)
+    put(w,104,get(w,104)+1)
+    put(o,0,EFFECT)
+    put(o,8,kind)
+    put(o,16,get(w,104))
+    put(o,24,arg0)
+    put(o,32,arg1)
+    return WAIT
+
+def finish(o:mutbuf,w:mutbuf,reason:u64) -> u32:
+    clear(o,160)
+    put(w,16,4)
+    put(o,0,RESULT)
+    put(o,8,choose(reason==0,0,1))
+    put(o,16,get(w,8))
+    put(o,24,get(w,24))
+    put(o,32,get(w,32))
+    put(o,40,get(w,40))
+    put(o,48,reason)
+    put(o,56,get(w,112))
+    put(o,64,get(w,120))
+    put(o,72,get(w,48))
+    put(o,80,get(w,56))
+    put(o,88,get(w,72))
+    put(o,96,get(w,80))
+    put(o,104,get(w,136))
+    put(o,112,get(w,104))
+    put(o,120,get(w,64))
+    put(o,128,get(w,88))
+    put(o,136,get(w,96))
+    put(o,144,get(w,128))
+    return 160
+
+def clear(o:mutbuf,size:u64) -> u64:
+    i=0
+    while i<size:
+        store(o,i,0)
+        i=i+1
+    return 0

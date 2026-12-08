@@ -1,0 +1,168 @@
+{
+  "actual_native_qualified": false,
+  "aliases": {
+    "accept": "f3",
+    "clear": "f6",
+    "entry": "f0",
+    "get": "f10",
+    "header": "f1",
+    "origin": "f2",
+    "prequeue_custody_physical": "f7",
+    "prequeue_unspawned_proof": "f8",
+    "put": "f11",
+    "read64": "f9",
+    "receipt": "f5",
+    "verify": "f4"
+  },
+  "author": {
+    "bytes": 5363,
+    "sha256": "b83ea51185fa33109e385602a98e5860235667cedce96edf5f2cd7fc914a9bd2"
+  },
+  "blocks": 583,
+  "functions": 12,
+  "import_aliases": {
+    "get": "f5",
+    "put": "f6",
+    "read64": "f4"
+  },
+  "imports_inverse_ast_exact": {
+    "f4": {
+      "ast_sha256": "bece74f22fdd386b38d81c555562d9c5f23b6e72d02ec4be8684c8aedd1f11b1",
+      "destination": "f9"
+    },
+    "f5": {
+      "ast_sha256": "797ea6e611017841a1ca0abfb6b8e754d1979f76f0619ec035bbe4c8600381c2",
+      "destination": "f10"
+    },
+    "f6": {
+      "ast_sha256": "1eeaef6bfd4c95e343ebbf9e60f0ed46ca2b95971fb5541feb3ea6260ac28c35",
+      "destination": "f11"
+    }
+  },
+  "input_bytes": 142720,
+  "operations": 1808,
+  "original_root_policy_unchanged": true,
+  "original_root_workspaces_never_reset": true,
+  "output_bytes": 256,
+  "production_activated": false,
+  "pseudo": {
+    "bytes": 13202,
+    "sha256": "51233237f2923b7bf99e1685118452d0836503164d5bceacf7bb57c0a46bb606"
+  },
+  "public_hub_integrated": false,
+  "receiver_retains_complete_original_root_and_parent_result": true,
+  "retained_root_error_custody_qualified": false,
+  "runtime_c_required": false,
+  "runtime_python_required": false,
+  "runtime_rust_required": false,
+  "schema": "hepta.runtime.prequeue-custody-author.v1",
+  "source": {
+    "bytes": 134795,
+    "sha256": "f2140c4192785b5e004099d5b6b48f1b257c3a01035afeefef444e53129d3797"
+  },
+  "source_import": {
+    "bytes": 25375,
+    "sha256": "1b4d6de0115336311904226c2ed77f8579aaa1bb5515fa904050d42988a8d912"
+  },
+  "source_relation": {
+    "actual_native_qualified": false,
+    "author_changes": [
+      {
+        "after": "with_name(\"prequeue_custody.pseudo\")",
+        "before": "with_name(\"root_custody.pseudo\")",
+        "count": 1
+      },
+      {
+        "after": "\"runtime_prequeue_custody\"",
+        "before": "\"runtime_root_custody\"",
+        "count": 1
+      },
+      {
+        "after": "schema=\"hepta.runtime.prequeue-custody-author.v1\",source_relation=PREQUEUE_RELATION,aliases=aliases,",
+        "before": "schema=\"hepta.runtime.root-custody-author.v1\",aliases=aliases,",
+        "count": 1
+      },
+      {
+        "after": "input_bytes=142720",
+        "before": "input_bytes=140672",
+        "count": 1
+      },
+      {
+        "after": "a.output/\"prequeue_custody.hepta\"",
+        "before": "a.output/\"root_custody.hepta\"",
+        "count": 1
+      },
+      {
+        "after": "a.output/\"prequeue_custody_composition.json\"",
+        "before": "a.output/\"root_custody_composition.json\"",
+        "count": 1
+      }
+    ],
+    "complete_original_author_and_pseudo_inverse_exact": true,
+    "derived_author": {
+      "bytes": 2780,
+      "sha256": "bd9cb232f97efdf5bb5797d8e4e41ac8c6a2c4d1348804406c8f36537fe062f6"
+    },
+    "gate_parity_and_last_ticket_and_all_accepted_delivered_counters_agree": true,
+    "input_bytes": 142720,
+    "never_spawned_child_requires_actual_hia_cancellation_receipt": true,
+    "old_reaped_released_child_conditions_retained": true,
+    "original_author": {
+      "bytes": 2726,
+      "sha256": "d4d7a397c9427e017d339efcf8279852c95733ed214ed351a9673d18998d1900"
+    },
+    "original_child_and_spawn_receipt_bytes_captured": true,
+    "original_cleanup_attempt_and_root_error_requirements_unchanged": true,
+    "original_complete_root_bytes": 57344,
+    "original_master_scalar_work_and_physical_parent_worker_effect_headers_captured": true,
+    "original_pseudo": {
+      "bytes": 5594,
+      "sha256": "8e7d108c2bd6d4f87ff4c955620378cafc3cfbf81b12277a397b3a99928b172e"
+    },
+    "production_activated": false,
+    "pseudo": {
+      "bytes": 13202,
+      "sha256": "51233237f2923b7bf99e1685118452d0836503164d5bceacf7bb57c0a46bb606"
+    },
+    "pseudo_changes": [
+      {
+        "after": "    if read64(s,57520)!=read64(s,432) or read64(s,57560)!=2:\n        return 0\n    pid=read64(s,57536)\n    child=read64(s,57528)\n    if pid==0:\n        if child!=0 or read64(s,57544)!=0 or read64(s,57552)!=0:\n            return 0\n    else:\n        if pid>2147483647 or child==0 or read64(s,57544)!=1 or read64(s,57552)!=1:\n            return 0\n",
+        "before": "    if read64(s,57520)!=read64(s,432) or read64(s,57536)==0:\n        return 0\n    if read64(s,57544)!=1 or read64(s,57552)!=1 or read64(s,57560)!=2:\n        return 0\n",
+        "count": 1
+      },
+      {
+        "after": "142720",
+        "before": "140672",
+        "count": 6
+      },
+      {
+        "after": "    if prequeue_custody_physical(s,moved)==0:\n        return 0\n    return 1\n\ndef accept(s:readbuf,o:mutbuf,w:mutbuf) -> u32:",
+        "before": "    return 1\n\ndef accept(s:readbuf,o:mutbuf,w:mutbuf) -> u32:",
+        "count": 1
+      },
+      {
+        "after": "        change=choose((i>=8 and i<16) or (i>=128 and i<136) or (i>=296 and i<312),1,0)\n        physical_change=choose((i>=141528 and i<141536) or (i>=141648 and i<141664) or (i>=141672 and i<141680) or (i>=141864 and i<141872) or (i>=141928 and i<141944),1,0)\n        change=change|physical_change\n",
+        "before": "        change=choose((i>=8 and i<16) or (i>=128 and i<136) or (i>=296 and i<312),1,0)\n",
+        "count": 1
+      },
+      {
+        "after": "    if (read64(s,141528)|get(w,141656))!=read64(s,141528):\n        return INVALID\n    if (read64(s,141672)|get(w,141800))!=read64(s,141672):\n        return INVALID\n    i=0\n    while i<142720:\n",
+        "before": "    i=0\n    while i<142720:\n",
+        "count": 1
+      }
+    ],
+    "pseudo_helpers": {
+      "bytes": 6993,
+      "sha256": "fde5c187e1520946487b4f289ed214ee154d9692af4af3133364dcc26ff6f42f"
+    },
+    "public_hub_integrated": false,
+    "schema": "hepta.runtime.prequeue-custody-full-source-relation.v2",
+    "spawn_admitted_ticket_must_be_zero": true,
+    "workspace_bytes": 147456
+  },
+  "source_support": {
+    "bytes": 10613,
+    "sha256": "2587e4a96e56ca33fb92c719fbb11a9a294e3f10c69dea24c679615fb66deda8"
+  },
+  "workspace_bytes": 147456
+}

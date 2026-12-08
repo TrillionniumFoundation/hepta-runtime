@@ -1,0 +1,594 @@
+{
+  "ci": {
+    "changes": [
+      {
+        "after": "          bad_crc[14] ^= 1  # local header CRC differs from central directory\n          (root / \"bad-local-crc.zip\").write_bytes(bad_crc)\n          PY\n          cat \"$RUNNER_TEMP/rea-zip-evidence/apk-like-structural-only.zip\" | \"$binary\" rea-worker --selected-path=/controlled/apk-like.zip > \"$RUNNER_TEMP/rea-zip-evidence/observed.json\"\n          python3 - \"$RUNNER_TEMP/rea-zip-evidence/observed.json\" <<'PY'\n          import json, sys\n          record = json.load(open(sys.argv[1]))\n          result = record[\"normalized_result\"]\n          facts = result[\"header_facts\"]\n          assert record[\"rea_evidence_compatible\"] is False\n          assert record[\"coverage\"][\"status\"] == \"partial\"\n          assert result[\"format\"] == \"zip\"\n          assert facts[\"declared_entries\"] == facts[\"checked_central_and_local_entries\"] == 4\n          assert facts[\"apk_structure_hint_only\"] is True\n          assert facts[\"legacy_signature_entry_count\"] == 1\n          assert \"signature\" in \" \".join(record[\"limitations\"]).lower()\n          PY\n          cat \"$RUNNER_TEMP/rea-zip-evidence/fake-apk-signing-block.zip\" | \"$binary\" rea-worker --selected-path=/controlled/fake-signed.apk > \"$RUNNER_TEMP/rea-zip-evidence/signing-block-structure.json\"\n          python3 - \"$RUNNER_TEMP/rea-zip-evidence/signing-block-structure.json\" <<'PY'\n          import json, sys\n          record = json.load(open(sys.argv[1]))\n          facts = record[\"normalized_result\"][\"header_facts\"]\n          assert record[\"rea_evidence_compatible\"] is False\n          assert record[\"coverage\"][\"status\"] == \"partial\"\n          assert facts[\"apk_signing_block_structure_present\"] is True\n          assert facts[\"apk_signing_block_id_pairs\"] == 1\n          assert facts[\"apk_v2_scheme_id_present\"] is True\n          assert facts[\"apk_v3_scheme_id_present\"] is False\n          assert \"NOT cryptographic\" in \" \".join(record[\"limitations\"])\n          PY\n          for invalid in truncated duplicate bad-apk-signing-block bad-local-crc; do\n            if cat \"$RUNNER_TEMP/rea-zip-evidence/$invalid.zip\" | \"$binary\" rea-worker --selected-path=/controlled/bad.zip > \"$RUNNER_TEMP/rea-zip-evidence/$invalid.out\" 2> \"$RUNNER_TEMP/rea-zip-evidence/$invalid.err\"; then\n              echo \"ERROR: REA preview accepted invalid $invalid archive\" >&2\n              exit 1\n            fi\n            test ! -s \"$RUNNER_TEMP/rea-zip-evidence/$invalid.out\"\n            test -s \"$RUNNER_TEMP/rea-zip-evidence/$invalid.err\"\n          done\n\n      - name: Retain independent static ZIP fixtures and result\n        if: always()\n        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2\n        with:\n          name: rea-zip-preview-${{ github.sha }}-${{ github.run_attempt }}\n          path: ${{ runner.temp }}/rea-zip-evidence/\n          if-no-files-found: warn\n          retention-days: 14\n\n      - name: Release MCP replies under stderr backpressure\n        run: |\n          python3 - <<'PYCODE'\n          import hashlib, os, subprocess, sys\n          from pathlib import Path\n          binary = Path(\"target/release/hepta-runtime\").resolve(strict=True)\n          with binary.open(\"rb\") as stream:\n              digest = hashlib.file_digest(stream, \"sha256\").hexdigest()\n          source = subprocess.check_output([\"git\", \"rev-parse\", \"HEAD\"], text=True).strip()\n          subprocess.run([\n              sys.executable, \"-I\", \"-B\", \"tests/check_mcp_diagnostic_backpressure.py\",\n              \"--binary\", str(binary), \"--expected-binary-sha256\", digest,\n              \"--expected-source\", source,\n              \"--output\", str(Path(os.environ[\"RUNNER_TEMP\"]) / \"mcp-diagnostic-backpressure\"),\n          ], check=True)\n          PYCODE\n\n      - name: Retain original stderr backpressure evidence\n        if: always()\n        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2\n        with:\n          name: mcp-diagnostic-backpressure-${{ github.job }}-${{ github.sha }}-${{ github.run_attempt }}\n          path: ${{ runner.temp }}/mcp-diagnostic-backpressure/\n          if-no-files-found: warn\n          retention-days: 14\n\n  runtime-merge-ci:\n    name: Rust prospective-merge validation\n    if: github.event_name == 'pull_request'\n    runs-on: ubuntu-24.04\n    # Budget both feature-mode test builds and the release link without dropping checks.\n    timeout-minutes: 150\n    steps:\n      - name: Checkout GitHub prospective merge\n        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1\n        with:\n          persist-credentials: false\n          ref: ${{ github.sha }}\n\n      - name: Verify checked-out merge identity\n        env:\n          EXPECTED_MERGE_SHA: ${{ github.sha }}\n          EXPECTED_HEAD_SHA: ${{ github.event.pull_request.head.sha }}\n        run: |\n          test \"$(git rev-parse HEAD)\" = \"$EXPECTED_MERGE_SHA\"\n          test \"$EXPECTED_MERGE_SHA\" != \"$EXPECTED_HEAD_SHA\"\n          printf 'PROSPECTIVE_MERGE_SHA=%s SOURCE_HEAD_SHA=%s\\n' \"$EXPECTED_MERGE_SHA\" \"$EXPECTED_HEAD_SHA\"\n\n      - name: Admit the current source for the Worker encoder differential\n        shell: bash\n        run: |\n          set -euo pipefail\n          mkdir \"$RUNNER_TEMP/hia-provider-admission\"\n          python3 -I -B - <<'PY_ADMISSION'\n          import json, os, subprocess, sys\n          from pathlib import Path\n          root = Path(os.environ['GITHUB_WORKSPACE'])\n          current = json.loads((root / '.github/hia-common-source-tuple.json').read_bytes())['current']\n          head = subprocess.check_output(['git', '--no-replace-objects', 'rev-parse', 'HEAD'], cwd=root).decode().strip()\n          command = [sys.executable, '-I', '-B', str(root / '.github/scripts/hia_common_candidate.py'),\n                     'select', '--runtime-source', str(root), '--expected-runtime-source', head,\n                     '--event', os.environ['GITHUB_EVENT_NAME'], '--github-env', os.environ['GITHUB_ENV'],\n                     '--output', str(Path(os.environ['RUNNER_TEMP']) / 'hia-provider-admission/source-tuple-admission.json')]\n          if os.environ['GITHUB_EVENT_NAME'] == 'workflow_dispatch':\n              command += ['--source', current['hepta_source']['commit'],\n                          '--distribution', (current['bootstrap_distribution'] or {}).get('commit', '')]\n          subprocess.run(command, check=True)\n          PY_ADMISSION\n\n      - name: Checkout the exact Hepta distribution for Worker construction\n        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1\n        with:\n          repository: TrillionniumFoundation/Hepta\n          ref: ${{ env.HEPTA_BOOTSTRAP_DISTRIBUTION_SHA }}\n",
+        "before": "          bad_crc[14] ^= 1  # local header CRC differs from central directory\n          (root / \"bad-local-crc.zip\").write_bytes(bad_crc)\n          PY\n          cat \"$RUNNER_TEMP/rea-zip-evidence/apk-like-structural-only.zip\" | \"$binary\" rea-worker --selected-path=/controlled/apk-like.zip > \"$RUNNER_TEMP/rea-zip-evidence/observed.json\"\n          python3 - \"$RUNNER_TEMP/rea-zip-evidence/observed.json\" <<'PY'\n          import json, sys\n          record = json.load(open(sys.argv[1]))\n          result = record[\"normalized_result\"]\n          facts = result[\"header_facts\"]\n          assert record[\"rea_evidence_compatible\"] is False\n          assert record[\"coverage\"][\"status\"] == \"partial\"\n          assert result[\"format\"] == \"zip\"\n          assert facts[\"declared_entries\"] == facts[\"checked_central_and_local_entries\"] == 4\n          assert facts[\"apk_structure_hint_only\"] is True\n          assert facts[\"legacy_signature_entry_count\"] == 1\n          assert \"signature\" in \" \".join(record[\"limitations\"]).lower()\n          PY\n          cat \"$RUNNER_TEMP/rea-zip-evidence/fake-apk-signing-block.zip\" | \"$binary\" rea-worker --selected-path=/controlled/fake-signed.apk > \"$RUNNER_TEMP/rea-zip-evidence/signing-block-structure.json\"\n          python3 - \"$RUNNER_TEMP/rea-zip-evidence/signing-block-structure.json\" <<'PY'\n          import json, sys\n          record = json.load(open(sys.argv[1]))\n          facts = record[\"normalized_result\"][\"header_facts\"]\n          assert record[\"rea_evidence_compatible\"] is False\n          assert record[\"coverage\"][\"status\"] == \"partial\"\n          assert facts[\"apk_signing_block_structure_present\"] is True\n          assert facts[\"apk_signing_block_id_pairs\"] == 1\n          assert facts[\"apk_v2_scheme_id_present\"] is True\n          assert facts[\"apk_v3_scheme_id_present\"] is False\n          assert \"NOT cryptographic\" in \" \".join(record[\"limitations\"])\n          PY\n          for invalid in truncated duplicate bad-apk-signing-block bad-local-crc; do\n            if cat \"$RUNNER_TEMP/rea-zip-evidence/$invalid.zip\" | \"$binary\" rea-worker --selected-path=/controlled/bad.zip > \"$RUNNER_TEMP/rea-zip-evidence/$invalid.out\" 2> \"$RUNNER_TEMP/rea-zip-evidence/$invalid.err\"; then\n              echo \"ERROR: REA preview accepted invalid $invalid archive\" >&2\n              exit 1\n            fi\n            test ! -s \"$RUNNER_TEMP/rea-zip-evidence/$invalid.out\"\n            test -s \"$RUNNER_TEMP/rea-zip-evidence/$invalid.err\"\n          done\n\n      - name: Retain independent static ZIP fixtures and result\n        if: always()\n        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2\n        with:\n          name: rea-zip-preview-${{ github.sha }}-${{ github.run_attempt }}\n          path: ${{ runner.temp }}/rea-zip-evidence/\n          if-no-files-found: warn\n          retention-days: 14\n\n  runtime-merge-ci:\n    name: Rust prospective-merge validation\n    if: github.event_name == 'pull_request'\n    runs-on: ubuntu-24.04\n    # Budget both feature-mode test builds and the release link without dropping checks.\n    timeout-minutes: 150\n    steps:\n      - name: Checkout GitHub prospective merge\n        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1\n        with:\n          persist-credentials: false\n          ref: ${{ github.sha }}\n\n      - name: Verify checked-out merge identity\n        env:\n          EXPECTED_MERGE_SHA: ${{ github.sha }}\n          EXPECTED_HEAD_SHA: ${{ github.event.pull_request.head.sha }}\n        run: |\n          test \"$(git rev-parse HEAD)\" = \"$EXPECTED_MERGE_SHA\"\n          test \"$EXPECTED_MERGE_SHA\" != \"$EXPECTED_HEAD_SHA\"\n          printf 'PROSPECTIVE_MERGE_SHA=%s SOURCE_HEAD_SHA=%s\\n' \"$EXPECTED_MERGE_SHA\" \"$EXPECTED_HEAD_SHA\"\n\n      - name: Admit the current source for the Worker encoder differential\n        shell: bash\n        run: |\n          set -euo pipefail\n          mkdir \"$RUNNER_TEMP/hia-provider-admission\"\n          python3 -I -B - <<'PY_ADMISSION'\n          import json, os, subprocess, sys\n          from pathlib import Path\n          root = Path(os.environ['GITHUB_WORKSPACE'])\n          current = json.loads((root / '.github/hia-common-source-tuple.json').read_bytes())['current']\n          head = subprocess.check_output(['git', '--no-replace-objects', 'rev-parse', 'HEAD'], cwd=root).decode().strip()\n          command = [sys.executable, '-I', '-B', str(root / '.github/scripts/hia_common_candidate.py'),\n                     'select', '--runtime-source', str(root), '--expected-runtime-source', head,\n                     '--event', os.environ['GITHUB_EVENT_NAME'], '--github-env', os.environ['GITHUB_ENV'],\n                     '--output', str(Path(os.environ['RUNNER_TEMP']) / 'hia-provider-admission/source-tuple-admission.json')]\n          if os.environ['GITHUB_EVENT_NAME'] == 'workflow_dispatch':\n              command += ['--source', current['hepta_source']['commit'],\n                          '--distribution', (current['bootstrap_distribution'] or {}).get('commit', '')]\n          subprocess.run(command, check=True)\n          PY_ADMISSION\n\n      - name: Checkout the exact Hepta distribution for Worker construction\n        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1\n        with:\n          repository: TrillionniumFoundation/Hepta\n          ref: ${{ env.HEPTA_BOOTSTRAP_DISTRIBUTION_SHA }}\n",
+        "count": 1
+      },
+      {
+        "after": "          /usr/bin/python3 -B deploy/maintenance_20261017/native_rollout_tests.py\n          /usr/bin/python3 -B deploy/maintenance_20261017/recover_control_channel_tests.py\n\n      - name: X230 qualification evidence regressions\n        run: |\n          /usr/bin/python3 -B -m unittest discover -s tools/x230/20261028 -p '*_tests.py' -v\n          /usr/bin/python3 -B -m unittest discover -s tools/x230/20261029 -p '*_tests.py' -v\n          /usr/bin/python3 -B -m unittest discover -s tools/x230/20261030 -p '*_tests.py' -v\n\n      - name: Retain exact-source Worker construction and Rust differential evidence\n        if: always()\n        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2\n        with:\n          name: hia-worker-admission-${{ github.job }}-${{ github.sha }}-${{ github.run_attempt }}\n          path: ${{ runner.temp }}/hia-provider-admission/\n          if-no-files-found: error\n          retention-days: 14\n\n      - name: Release build\n        run: cargo build --locked --all-features --release --bins --examples\n\n      - name: Release JavaScript MCP cancellation and recovery\n        run: |\n          python3 - <<'PY'\n          import hashlib, os, subprocess, sys\n          from pathlib import Path\n          binary = Path(\"target/release/hepta-runtime\").resolve(strict=True)\n          with binary.open(\"rb\") as stream:\n              digest = hashlib.file_digest(stream, \"sha256\").hexdigest()\n          subprocess.run([\n              sys.executable, \"-u\", \"tests/rea_javascript_cancellation_external.py\",\n              \"--runtime\", str(binary), \"--expected-runtime-sha256\", digest,\n              \"--workspace\", str(Path(os.environ[\"RUNNER_TEMP\"]) / \"rea-javascript-cancellation\"),\n              \"--allow-owned-child-signals\", \"--allow-local-mcp\",\n          ], check=True)\n          PY\n\n      - name: Retain JavaScript cancellation evidence\n        if: always()\n        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2\n        with:\n          name: rea-js-cancellation-${{ github.job }}-${{ github.sha }}-${{ github.run_attempt }}\n          path: |\n            ${{ runner.temp }}/rea-javascript-cancellation/\n            !${{ runner.temp }}/rea-javascript-cancellation/hepta-runtime-qualified\n            !${{ runner.temp }}/rea-javascript-cancellation/state/**\n          if-no-files-found: warn\n          retention-days: 14\n\n      - name: Release MCP replies under stderr backpressure\n        run: |\n          python3 - <<'PYCODE'\n          import hashlib, os, subprocess, sys\n          from pathlib import Path\n          binary = Path(\"target/release/hepta-runtime\").resolve(strict=True)\n          with binary.open(\"rb\") as stream:\n              digest = hashlib.file_digest(stream, \"sha256\").hexdigest()\n          source = subprocess.check_output([\"git\", \"rev-parse\", \"HEAD\"], text=True).strip()\n          subprocess.run([\n              sys.executable, \"-I\", \"-B\", \"tests/check_mcp_diagnostic_backpressure.py\",\n              \"--binary\", str(binary), \"--expected-binary-sha256\", digest,\n              \"--expected-source\", source,\n              \"--output\", str(Path(os.environ[\"RUNNER_TEMP\"]) / \"mcp-diagnostic-backpressure\"),\n          ], check=True)\n          PYCODE\n\n      - name: Retain original stderr backpressure evidence\n        if: always()\n        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2\n        with:\n          name: mcp-diagnostic-backpressure-${{ github.job }}-${{ github.sha }}-${{ github.run_attempt }}\n          path: ${{ runner.temp }}/mcp-diagnostic-backpressure/\n          if-no-files-found: warn\n          retention-days: 14\n",
+        "before": "          /usr/bin/python3 -B deploy/maintenance_20261017/native_rollout_tests.py\n          /usr/bin/python3 -B deploy/maintenance_20261017/recover_control_channel_tests.py\n\n      - name: X230 qualification evidence regressions\n        run: |\n          /usr/bin/python3 -B -m unittest discover -s tools/x230/20261028 -p '*_tests.py' -v\n          /usr/bin/python3 -B -m unittest discover -s tools/x230/20261029 -p '*_tests.py' -v\n          /usr/bin/python3 -B -m unittest discover -s tools/x230/20261030 -p '*_tests.py' -v\n\n      - name: Retain exact-source Worker construction and Rust differential evidence\n        if: always()\n        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2\n        with:\n          name: hia-worker-admission-${{ github.job }}-${{ github.sha }}-${{ github.run_attempt }}\n          path: ${{ runner.temp }}/hia-provider-admission/\n          if-no-files-found: error\n          retention-days: 14\n\n      - name: Release build\n        run: cargo build --locked --all-features --release --bins --examples\n\n      - name: Release JavaScript MCP cancellation and recovery\n        run: |\n          python3 - <<'PY'\n          import hashlib, os, subprocess, sys\n          from pathlib import Path\n          binary = Path(\"target/release/hepta-runtime\").resolve(strict=True)\n          with binary.open(\"rb\") as stream:\n              digest = hashlib.file_digest(stream, \"sha256\").hexdigest()\n          subprocess.run([\n              sys.executable, \"-u\", \"tests/rea_javascript_cancellation_external.py\",\n              \"--runtime\", str(binary), \"--expected-runtime-sha256\", digest,\n              \"--workspace\", str(Path(os.environ[\"RUNNER_TEMP\"]) / \"rea-javascript-cancellation\"),\n              \"--allow-owned-child-signals\", \"--allow-local-mcp\",\n          ], check=True)\n          PY\n\n      - name: Retain JavaScript cancellation evidence\n        if: always()\n        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2\n        with:\n          name: rea-js-cancellation-${{ github.job }}-${{ github.sha }}-${{ github.run_attempt }}\n          path: |\n            ${{ runner.temp }}/rea-javascript-cancellation/\n            !${{ runner.temp }}/rea-javascript-cancellation/hepta-runtime-qualified\n            !${{ runner.temp }}/rea-javascript-cancellation/state/**\n          if-no-files-found: warn\n          retention-days: 14\n",
+        "count": 1
+      }
+    ],
+    "current": {
+      "bytes": 38908,
+      "git_blob": "e1e80a90a23ed16d1e3d917ce3ff160a75f662f8",
+      "sha256": "4cbcfcf3e428f699a319f30b51407db3d7da1a2ce673e2ff40492f162c1eba05"
+    },
+    "incoming_relation": {
+      "bytes": 19402,
+      "git_blob": "50274eb5c1907c43869c4abc9e6d1b0a7505d73f",
+      "sha256": "bb17ec7edc1d3df72c0f32ebb4d4932debc7dd9c3a3bbd139c0a532b66e08b38"
+    },
+    "prior": {
+      "bytes": 36386,
+      "git_blob": "eaf4caa4829fe060902bb0edf46dcd243b7b3c3f",
+      "sha256": "6e30c8995fc9d4d9d23b5ded9c45886053912b9f3850feb9e7c5b5581928efe2"
+    },
+    "whole_prior_ci_inverse_exact": true
+  },
+  "configuration": {
+    "actual_hia_validator_unchanged": {
+      "bytes": 438234,
+      "git_blob": "a14d9692e2f226304aa85c00bc4930650dced71b",
+      "sha256": "26740bc85ccf2a3f8c9382b860431591b0b8bb29a16623056d58494d46f5df05"
+    },
+    "all_original_configuration_function_bodies_unchanged": true,
+    "changes": [
+      {
+        "after": "\n\ndef _main_config_reader(source):\n    import types\n    import hashlib\n    source = Path(source).resolve(strict=True)\n    def regular(base, name):\n        path = base / name\n        before = path.lstat()\n        require(path.resolve(strict=True) == path and stat.S_ISREG(before.st_mode)\n                and stat.S_IMODE(before.st_mode) == 0o644, \"ordinary complete main configuration input required\")\n        raw = path.read_bytes()\n        after = path.lstat()\n        require(all(getattr(before, key) == getattr(after, key) for key in\n                    (\"st_dev\", \"st_ino\", \"st_mode\", \"st_nlink\", \"st_size\", \"st_mtime_ns\", \"st_ctime_ns\")),\n                \"main configuration relation changed while loading\")\n        return raw, stat.S_IMODE(after.st_mode)\n    def pin(raw):\n        return {\"bytes\": len(raw), \"sha256\": hashlib.sha256(raw).hexdigest(),\n                \"git_blob\": hashlib.sha1(b\"blob \" + str(len(raw)).encode() + b\"\\0\" + raw).hexdigest()}\n    relation_path = \"authoring/main_runtime_composition/rust_inputs.json\"\n    if not (source / relation_path).exists():\n        return None\n    relation_raw, relation_mode = regular(source, relation_path)\n    require(pin(relation_raw) == {'bytes': 25881, 'git_blob': 'e32c11608dd16bf031abfd0f5392d63f09bc396e', 'sha256': '79ef225e52fe5c7cda297273ddcfbd8f9ad89822e25adcf22efddccc4012776e'} and relation_mode == 0o644,\n            \"complete fixed main Rust source relation differs\")\n    name = \"authoring/main_runtime_composition/read_relation.py\"\n    raw, mode = regular(source, name)\n    require(pin(raw) == {'bytes': 9355, 'git_blob': '25c831fe46a3d2176dd07ebf3e605ef470d5833a', 'sha256': '10297d6c6cf2deebdc1f7b5c5b9692134a34b63ecaf14d3b8f93a036d3cc50fc'} and mode == 0o644,\n            \"complete fixed main Rust reader differs\")\n    owner = types.ModuleType(\"main_runtime_rust_relation\")\n    owner.__file__ = str(source / name)\n    exec(compile(raw, owner.__file__, \"exec\", dont_inherit=True), owner.__dict__)\n    return owner\n\n\n_main_previous_derive = derive\n\n\ndef derive(runtime):\n    owner = _main_config_reader(runtime)\n    return (_main_previous_derive(runtime) if owner is None else owner.configuration(\n        runtime, {'bytes': 25881, 'git_blob': 'e32c11608dd16bf031abfd0f5392d63f09bc396e', 'sha256': '79ef225e52fe5c7cda297273ddcfbd8f9ad89822e25adcf22efddccc4012776e'}, _main_previous_derive, PINS,\n        RETAINED, RETAINED_PROOF, AUTHOR, RUST))\n\n\ndef verify_selected(runtime):\n",
+        "before": "\n\ndef verify_selected(runtime):\n",
+        "count": 1
+      }
+    ],
+    "composition": {
+      "bytes": 14066,
+      "git_blob": "5488c266c091f875dec8830ca2390e252328b1ab",
+      "sha256": "9dff2c61691155a19035748497420591867f19fe38246ff008f59c8d8483ee75"
+    },
+    "current": {
+      "bytes": 9874,
+      "git_blob": "1ae9e0045fd748dff1570506fcfcee740a985c46",
+      "sha256": "25257b036aec1752bc01a5652d266a5477ef12edb6954d51ad5c39179b634a7e"
+    },
+    "prior": {
+      "bytes": 7454,
+      "git_blob": "3e45512801b575dead73f0cb2e206c31ed1e56d3",
+      "sha256": "0abc7e8a106b652d6f9d69910998824c455a10066aad54a9ab3276dd1d2689aa"
+    }
+  },
+  "controls": {
+    "all_original_test_method_asts_unchanged": true,
+    "changes": [
+      {
+        "after": "        fixture_root = prepare.main_runtime_fixture_root(ROOT, \"reference\")\n        for name in prepare.RUNTIME_REFERENCE_PRIOR_PINS:\n            shutil.copy2(fixture_root / name, self.source / name)\n\n    def test_exact_closure_references_roundtrip_without_production_qualification(self):",
+        "before": "        for name in prepare.RUNTIME_REFERENCE_PRIOR_PINS:\n            shutil.copy2(ROOT / name, self.source / name)\n\n    def test_exact_closure_references_roundtrip_without_production_qualification(self):",
+        "count": 1
+      }
+    ],
+    "current": {
+      "bytes": 102181,
+      "git_blob": "5fe2e91894206a4b6f8837ce8968b05392c95600",
+      "sha256": "e06b3bddb2bac84443c111fa0d2660f31e5c4e4bed79b64337f784df9bd8052e"
+    },
+    "prior": {
+      "bytes": 102097,
+      "git_blob": "68910b671b45d1f1d9df3b68d079c238ef228f02",
+      "sha256": "ac9c79947ad43c1362586dd5254c857c4e444b273cf15bffa5b0dd896a0dff53"
+    }
+  },
+  "current_product_qualified": false,
+  "native_executed": false,
+  "observation_dependency": {
+    "all_original_dependency_members_and_pins_retained": true,
+    "changes": [
+      {
+        "after": "    for name, expected in value[\"qualification_input_files\"].items():\n        raw = read(root, name)\n        if pin(raw) != expected:\n            adapter = module(root, \"authoring/main_runtime_composition/compose.py\")\n            raw = adapter.qualification_input(root, name, expected)\n        require(pin(raw) == expected, \"complete qualification source differs: \" + name)\n",
+        "before": "    for name, expected in value[\"qualification_input_files\"].items():\n        require(pin(read(root, name)) == expected, \"complete qualification source differs: \" + name)\n",
+        "count": 1
+      }
+    ],
+    "complete_main_rust_tuple_required_for_each_changed_reference": true,
+    "current": {
+      "bytes": 13756,
+      "git_blob": "db9f9777197c533c8bb1ebed931ae7d43d1abbc2",
+      "sha256": "185d7ab11f6ecf747c53c5386947a1d4c617791921a9ea9d8565112c987a4231"
+    },
+    "historical_pass_relabelled": false,
+    "prior": {
+      "bytes": 13553,
+      "git_blob": "2407293b76c4d61ae5c6e611e49bcd9b837fbe8e",
+      "sha256": "a78c8a978d4ecbfc6735c9f8f77737bec64d20da816adec693fe11916d07329f"
+    }
+  },
+  "prepare": {
+    "all_original_function_bodies_unchanged": true,
+    "changes": [
+      {
+        "after": "\n\ndef _main_runtime_reader(source):\n    import types\n    source = Path(source).resolve(strict=True)\n    relation_path = \"authoring/main_runtime_composition/rust_inputs.json\"\n    if not (source / relation_path).exists():\n        return None\n    relation_raw, relation_mode = regular(source, relation_path)\n    require(pin(relation_raw) == {'bytes': 25881, 'git_blob': 'e32c11608dd16bf031abfd0f5392d63f09bc396e', 'sha256': '79ef225e52fe5c7cda297273ddcfbd8f9ad89822e25adcf22efddccc4012776e'} and relation_mode == 0o644,\n            \"complete fixed main Rust source relation differs\")\n    name = \"authoring/main_runtime_composition/read_relation.py\"\n    raw, mode = regular(source, name)\n    require(pin(raw) == {'bytes': 9355, 'git_blob': '25c831fe46a3d2176dd07ebf3e605ef470d5833a', 'sha256': '10297d6c6cf2deebdc1f7b5c5b9692134a34b63ecaf14d3b8f93a036d3cc50fc'} and mode == 0o644,\n            \"complete fixed main Rust reader differs\")\n    owner = types.ModuleType(\"main_runtime_rust_relation\")\n    owner.__file__ = str(source / name)\n    exec(compile(raw, owner.__file__, \"exec\", dont_inherit=True), owner.__dict__)\n    return owner\n\n\n_main_previous_products = historical_products\n_main_previous_references = historical_runtime_references\n\n\ndef historical_products(source):\n    owner = _main_runtime_reader(source)\n    return (_main_previous_products(source) if owner is None else owner.historical(\n        source, \"production\", {'bytes': 25881, 'git_blob': 'e32c11608dd16bf031abfd0f5392d63f09bc396e', 'sha256': '79ef225e52fe5c7cda297273ddcfbd8f9ad89822e25adcf22efddccc4012776e'}, _main_previous_products))\n\n\ndef historical_runtime_references(source):\n    owner = _main_runtime_reader(source)\n    return (_main_previous_references(source) if owner is None else owner.historical(\n        source, \"reference\", {'bytes': 25881, 'git_blob': 'e32c11608dd16bf031abfd0f5392d63f09bc396e', 'sha256': '79ef225e52fe5c7cda297273ddcfbd8f9ad89822e25adcf22efddccc4012776e'}, _main_previous_references))\n\n\ndef main_runtime_fixture_root(source, kind):\n    owner = _main_runtime_reader(source)\n    return (Path(source) if owner is None else owner.fixture_root(source, kind, {'bytes': 25881, 'git_blob': 'e32c11608dd16bf031abfd0f5392d63f09bc396e', 'sha256': '79ef225e52fe5c7cda297273ddcfbd8f9ad89822e25adcf22efddccc4012776e'}))\n\n\nif __name__ == \"__main__\":\n",
+        "before": "\n\nif __name__ == \"__main__\":\n",
+        "count": 1
+      }
+    ],
+    "prior": {
+      "bytes": 100696,
+      "git_blob": "938215791fa947c8655e611128c065900a341815",
+      "sha256": "e7371a5b976b3e2aea88374391eed2e4d7332947433d1593d5ff0d7a94d81926"
+    },
+    "whole_current_prepare_pin_recorded_only_in_external_admission_receipt": true
+  },
+  "production": {
+    "complete_main_rust_source_relation": {
+      "bytes": 25881,
+      "git_blob": "e32c11608dd16bf031abfd0f5392d63f09bc396e",
+      "sha256": "79ef225e52fe5c7cda297273ddcfbd8f9ad89822e25adcf22efddccc4012776e"
+    },
+    "complete_source_tuple": {
+      "src/mcp/mod.rs": {
+        "bytes": 3957,
+        "git_blob": "f0f1d8924e6d39c0ac070c2c795aaea00bdf2c4e",
+        "mode": 420,
+        "sha256": "ef1be53e0efa529340bbb6d468c2eb0faf224e7ff44a579b8c330ecc494c02f8"
+      },
+      "src/mcp/runtime/jobs.rs": {
+        "bytes": 267625,
+        "git_blob": "141cb91e9238e3fa588dae06ed5219d210bf723d",
+        "mode": 420,
+        "sha256": "d31ee18bbdbe5f340eb1c5f6c29a94f98c9056938cbbd745033e63165361e2bd"
+      },
+      "src/mcp/server.rs": {
+        "bytes": 199283,
+        "git_blob": "8baf993ac68481b690ca8338ac450d33ec8ea78c",
+        "mode": 420,
+        "sha256": "329ba836fc090f191142f78ea44c87eb47eb4da5275637735c5dc9a0980d7926"
+      }
+    },
+    "current_files": {
+      "src/mcp/mod.rs": {
+        "bytes": 3957,
+        "git_blob": "f0f1d8924e6d39c0ac070c2c795aaea00bdf2c4e",
+        "mode": 420,
+        "sha256": "ef1be53e0efa529340bbb6d468c2eb0faf224e7ff44a579b8c330ecc494c02f8"
+      },
+      "src/mcp/runtime/jobs.rs": {
+        "bytes": 267625,
+        "git_blob": "141cb91e9238e3fa588dae06ed5219d210bf723d",
+        "mode": 420,
+        "sha256": "d31ee18bbdbe5f340eb1c5f6c29a94f98c9056938cbbd745033e63165361e2bd"
+      },
+      "src/mcp/server.rs": {
+        "bytes": 199283,
+        "git_blob": "8baf993ac68481b690ca8338ac450d33ec8ea78c",
+        "mode": 420,
+        "sha256": "329ba836fc090f191142f78ea44c87eb47eb4da5275637735c5dc9a0980d7926"
+      }
+    },
+    "current_product_qualified": false,
+    "current_product_source_commit": null,
+    "historical_admission_only": true,
+    "historical_input_commit": "6a4b29ab7cf21111b4dcf5769bdb73ace07c6e62",
+    "historical_input_files": {
+      "src/mcp/mod.rs": {
+        "bytes": 3905,
+        "git_blob": "86e8afebcf7f2ba33702271349127ddd6948253f",
+        "mode": 420,
+        "sha256": "f01f003d449af5d92e9e75dcd550a24bb0bbe6774ddd916662af3907ee7d0da5"
+      },
+      "src/mcp/runtime/jobs.rs": {
+        "bytes": 262505,
+        "git_blob": "daeb9065454fffe1e1007032fed59f9ede6a80fa",
+        "mode": 420,
+        "sha256": "9641fea246692b7c535816630f40df78c2f240d9093226b02ff5a12b25d57220"
+      },
+      "src/mcp/server.rs": {
+        "bytes": 196380,
+        "git_blob": "fb1f02b30ec47de34f98bb3fdb387a7b21f85c4d",
+        "mode": 420,
+        "sha256": "a6baf9c8e41ad37da7d5e046674b34c8389c45a9d9de0b56db8278aa896005bd"
+      }
+    },
+    "historical_pass_relabelled": false,
+    "preceding_source_relation": {
+      "complete_source_tuple": {
+        "src/mcp/mod.rs": {
+          "bytes": 3957,
+          "git_blob": "f0f1d8924e6d39c0ac070c2c795aaea00bdf2c4e",
+          "mode": 420,
+          "sha256": "ef1be53e0efa529340bbb6d468c2eb0faf224e7ff44a579b8c330ecc494c02f8"
+        },
+        "src/mcp/runtime/jobs.rs": {
+          "bytes": 266298,
+          "git_blob": "a81920deda547234710deb16fa41b4b5c5314c9b",
+          "mode": 420,
+          "sha256": "708b58cba6dcb1a6de5d33f8743959478fce4fe1c1f664b8c943ea8f41e9bc27"
+        },
+        "src/mcp/server.rs": {
+          "bytes": 198005,
+          "git_blob": "bff55282a0fe51b3aa5456fc846f0b8b0511c7dc",
+          "mode": 420,
+          "sha256": "109cf2117aae4738752cf746197542ac604e29caad84268fd6e8cfa488c0b0cd"
+        }
+      },
+      "current_files": {
+        "src/mcp/mod.rs": {
+          "bytes": 3957,
+          "git_blob": "f0f1d8924e6d39c0ac070c2c795aaea00bdf2c4e",
+          "mode": 420,
+          "sha256": "ef1be53e0efa529340bbb6d468c2eb0faf224e7ff44a579b8c330ecc494c02f8"
+        },
+        "src/mcp/runtime/jobs.rs": {
+          "bytes": 266298,
+          "git_blob": "a81920deda547234710deb16fa41b4b5c5314c9b",
+          "mode": 420,
+          "sha256": "708b58cba6dcb1a6de5d33f8743959478fce4fe1c1f664b8c943ea8f41e9bc27"
+        },
+        "src/mcp/server.rs": {
+          "bytes": 198005,
+          "git_blob": "bff55282a0fe51b3aa5456fc846f0b8b0511c7dc",
+          "mode": 420,
+          "sha256": "109cf2117aae4738752cf746197542ac604e29caad84268fd6e8cfa488c0b0cd"
+        }
+      },
+      "current_product_qualified": false,
+      "current_product_source_commit": "1bd43bd11129bcecc7f1e8e7c62a470b39793877",
+      "historical_admission_only": true,
+      "historical_input_commit": "6a4b29ab7cf21111b4dcf5769bdb73ace07c6e62",
+      "historical_input_files": {
+        "src/mcp/mod.rs": {
+          "bytes": 3905,
+          "git_blob": "86e8afebcf7f2ba33702271349127ddd6948253f",
+          "mode": 420,
+          "sha256": "f01f003d449af5d92e9e75dcd550a24bb0bbe6774ddd916662af3907ee7d0da5"
+        },
+        "src/mcp/runtime/jobs.rs": {
+          "bytes": 262505,
+          "git_blob": "daeb9065454fffe1e1007032fed59f9ede6a80fa",
+          "mode": 420,
+          "sha256": "9641fea246692b7c535816630f40df78c2f240d9093226b02ff5a12b25d57220"
+        },
+        "src/mcp/server.rs": {
+          "bytes": 196380,
+          "git_blob": "fb1f02b30ec47de34f98bb3fdb387a7b21f85c4d",
+          "mode": 420,
+          "sha256": "a6baf9c8e41ad37da7d5e046674b34c8389c45a9d9de0b56db8278aa896005bd"
+        }
+      },
+      "historical_pass_relabelled": false,
+      "production_activated": false,
+      "relation": {
+        "bytes": 27020,
+        "git_blob": "a64dc6f59c4cbeb9cd2f231a38cff62541a703dd",
+        "sha256": "0f6c59b69d79211698af8554037cd0ed935409d58400f2674bb8bc1d65a96329"
+      },
+      "relation_current_product_source_commit": "1bd43bd11129bcecc7f1e8e7c62a470b39793877",
+      "source_pair": "frozen-current-1bd43bd"
+    },
+    "production_activated": false,
+    "relation": {
+      "bytes": 27020,
+      "git_blob": "a64dc6f59c4cbeb9cd2f231a38cff62541a703dd",
+      "sha256": "0f6c59b69d79211698af8554037cd0ed935409d58400f2674bb8bc1d65a96329"
+    },
+    "relation_current_product_source_commit": "1bd43bd11129bcecc7f1e8e7c62a470b39793877",
+    "source_inputs": {
+      ".github/scripts/hia_runtime_audit_source_relation.json": {
+        "bytes": 11999,
+        "git_blob": "74dadab7f9a54b181b8328533820cd28aceb47b0",
+        "mode": 420,
+        "sha256": "a46644fc4fcf697998e451e179f12e243683cae53102c165cb9c2ba5644fa497"
+      },
+      ".github/scripts/hia_runtime_closure_source_relation.json": {
+        "bytes": 27020,
+        "git_blob": "a64dc6f59c4cbeb9cd2f231a38cff62541a703dd",
+        "mode": 420,
+        "sha256": "0f6c59b69d79211698af8554037cd0ed935409d58400f2674bb8bc1d65a96329"
+      },
+      ".github/scripts/hia_runtime_helper_source_relation.json": {
+        "bytes": 7546,
+        "git_blob": "a0b04e5036de3061498d6b2a7504e903173b983b",
+        "mode": 420,
+        "sha256": "6d0a611d4a43b20762509f9c68654d7342d6c81cd99dbbff258193517733ce17"
+      },
+      ".github/scripts/hia_runtime_product_source_relation.json": {
+        "bytes": 5936,
+        "git_blob": "673eb83b014825cd818c06dd900974c3c1a8fe57",
+        "mode": 420,
+        "sha256": "2b2976f8432aa2decaecf689c88102b8c7662da1510695cb4daf244447c1734f"
+      },
+      "authoring/main_runtime_composition/read_relation.py": {
+        "bytes": 9355,
+        "git_blob": "25c831fe46a3d2176dd07ebf3e605ef470d5833a",
+        "mode": 420,
+        "sha256": "10297d6c6cf2deebdc1f7b5c5b9692134a34b63ecaf14d3b8f93a036d3cc50fc"
+      },
+      "authoring/main_runtime_composition/retained/src/mcp/mod.rs": {
+        "bytes": 3957,
+        "git_blob": "f0f1d8924e6d39c0ac070c2c795aaea00bdf2c4e",
+        "mode": 420,
+        "sha256": "ef1be53e0efa529340bbb6d468c2eb0faf224e7ff44a579b8c330ecc494c02f8"
+      },
+      "authoring/main_runtime_composition/retained/src/mcp/runtime/jobs.rs": {
+        "bytes": 266298,
+        "git_blob": "a81920deda547234710deb16fa41b4b5c5314c9b",
+        "mode": 420,
+        "sha256": "708b58cba6dcb1a6de5d33f8743959478fce4fe1c1f664b8c943ea8f41e9bc27"
+      },
+      "authoring/main_runtime_composition/retained/src/mcp/server.rs": {
+        "bytes": 198005,
+        "git_blob": "bff55282a0fe51b3aa5456fc846f0b8b0511c7dc",
+        "mode": 420,
+        "sha256": "109cf2117aae4738752cf746197542ac604e29caad84268fd6e8cfa488c0b0cd"
+      },
+      "authoring/main_runtime_composition/rust_inputs.json": {
+        "bytes": 25881,
+        "git_blob": "e32c11608dd16bf031abfd0f5392d63f09bc396e",
+        "mode": 420,
+        "sha256": "79ef225e52fe5c7cda297273ddcfbd8f9ad89822e25adcf22efddccc4012776e"
+      },
+      "src/mcp/mod.rs": {
+        "bytes": 3957,
+        "git_blob": "f0f1d8924e6d39c0ac070c2c795aaea00bdf2c4e",
+        "mode": 420,
+        "sha256": "ef1be53e0efa529340bbb6d468c2eb0faf224e7ff44a579b8c330ecc494c02f8"
+      },
+      "src/mcp/runtime/jobs.rs": {
+        "bytes": 267625,
+        "git_blob": "141cb91e9238e3fa588dae06ed5219d210bf723d",
+        "mode": 420,
+        "sha256": "d31ee18bbdbe5f340eb1c5f6c29a94f98c9056938cbbd745033e63165361e2bd"
+      },
+      "src/mcp/server.rs": {
+        "bytes": 199283,
+        "git_blob": "8baf993ac68481b690ca8338ac450d33ec8ea78c",
+        "mode": 420,
+        "sha256": "329ba836fc090f191142f78ea44c87eb47eb4da5275637735c5dc9a0980d7926"
+      }
+    },
+    "source_pair": "current-main69-hia589-v1",
+    "source_parents": [
+      "589059d4a2e0704e6b8a3cdf6fe93efc6868e005",
+      "69b34953bc4fd3bedc2170374a993df08c2fad69"
+    ],
+    "whole_prior_source_inverse_exact": true
+  },
+  "reference": {
+    "complete_main_rust_source_relation": {
+      "bytes": 25881,
+      "git_blob": "e32c11608dd16bf031abfd0f5392d63f09bc396e",
+      "sha256": "79ef225e52fe5c7cda297273ddcfbd8f9ad89822e25adcf22efddccc4012776e"
+    },
+    "complete_original_reference_domain": 131,
+    "complete_source_tuple": {
+      "src/mcp/hia_provider.rs": {
+        "bytes": 35290,
+        "git_blob": "cf6e9b777411bb182bd9ab9ec0fc7fb1d414e775",
+        "mode": 420,
+        "sha256": "5eb446eaaa8a397e47076a51ce9478af30778a192068286d5228f8ea93fe82a4"
+      },
+      "src/mcp/runtime/config.rs": {
+        "bytes": 31782,
+        "git_blob": "4d946dd6a16934c329553e5ee42914ef5417db2d",
+        "mode": 420,
+        "sha256": "08a7813377c1a58cd055f1bf1d0b27ffba32f59234c1b6da4e39af657290fda5"
+      },
+      "src/mcp/runtime/config_tests.rs": {
+        "bytes": 23193,
+        "git_blob": "5f1aa53f83bd2c9ec71d40f42eb55b55f1694bc6",
+        "mode": 420,
+        "sha256": "0774139dcda37c13f95644b68881a4e93d8f8912d646ffd57f6f76c655d4d6bf"
+      }
+    },
+    "current_files": {
+      "src/mcp/hia_provider.rs": {
+        "bytes": 35290,
+        "git_blob": "cf6e9b777411bb182bd9ab9ec0fc7fb1d414e775",
+        "mode": 420,
+        "sha256": "5eb446eaaa8a397e47076a51ce9478af30778a192068286d5228f8ea93fe82a4"
+      },
+      "src/mcp/runtime/config.rs": {
+        "bytes": 31782,
+        "git_blob": "4d946dd6a16934c329553e5ee42914ef5417db2d",
+        "mode": 420,
+        "sha256": "08a7813377c1a58cd055f1bf1d0b27ffba32f59234c1b6da4e39af657290fda5"
+      },
+      "src/mcp/runtime/config_tests.rs": {
+        "bytes": 23193,
+        "git_blob": "5f1aa53f83bd2c9ec71d40f42eb55b55f1694bc6",
+        "mode": 420,
+        "sha256": "0774139dcda37c13f95644b68881a4e93d8f8912d646ffd57f6f76c655d4d6bf"
+      }
+    },
+    "current_product_qualified": false,
+    "current_product_source_commit": null,
+    "historical_admission_only": true,
+    "historical_input_files": {
+      "src/mcp/hia_provider.rs": {
+        "bytes": 31548,
+        "git_blob": "9bea0a5c886708cd9e9a104c12e0b9f4130024f1",
+        "mode": 420,
+        "sha256": "6af5e3b2860a2b0a0b68cf6d9f5726418d3b77eb382ff6b4ca38eabd88864bc5"
+      },
+      "src/mcp/runtime/config.rs": {
+        "bytes": 29323,
+        "git_blob": "908ddbd2f502b4a48123b200521ab0e6fbda4756",
+        "mode": 420,
+        "sha256": "e4129a31dd5312be4d97ac9f68508f760bdb5a9e77c769fe65cd807f1ab73502"
+      },
+      "src/mcp/runtime/config_tests.rs": {
+        "bytes": 21470,
+        "git_blob": "645cb720e7c4c14774060aec7b782ef691211c9b",
+        "mode": 420,
+        "sha256": "1a7e8d9505579ee23f5c1d59d111d01bbba2f7cb8528e212a14ecc68b40e2ae8"
+      }
+    },
+    "historical_pass_relabelled": false,
+    "original_reference_authority": {
+      "bytes": 20051,
+      "git_blob": "0659b11c6760d02bb63208348188d23d891b34c4",
+      "mode": 420,
+      "sha256": "aaad4c09937ba2c227a316e32ff0cd2beaa7de4f3c2358bf14c1533668c856ce"
+    },
+    "preceding_source_relation": {
+      "complete_original_reference_domain": 131,
+      "current_files": {
+        "src/mcp/hia_provider.rs": {
+          "bytes": 35290,
+          "git_blob": "cf6e9b777411bb182bd9ab9ec0fc7fb1d414e775",
+          "mode": 420,
+          "sha256": "5eb446eaaa8a397e47076a51ce9478af30778a192068286d5228f8ea93fe82a4"
+        },
+        "src/mcp/runtime/config.rs": {
+          "bytes": 29552,
+          "git_blob": "99cdba73115841250adc382daee852620e1ca7ec",
+          "mode": 420,
+          "sha256": "229b014811d8f79fdcf6b51da405db460a291af487cdb790827f2ba2dd2481bc"
+        },
+        "src/mcp/runtime/config_tests.rs": {
+          "bytes": 23193,
+          "git_blob": "5f1aa53f83bd2c9ec71d40f42eb55b55f1694bc6",
+          "mode": 420,
+          "sha256": "0774139dcda37c13f95644b68881a4e93d8f8912d646ffd57f6f76c655d4d6bf"
+        }
+      },
+      "current_product_qualified": false,
+      "historical_admission_only": true,
+      "historical_input_files": {
+        "src/mcp/hia_provider.rs": {
+          "bytes": 31548,
+          "git_blob": "9bea0a5c886708cd9e9a104c12e0b9f4130024f1",
+          "mode": 420,
+          "sha256": "6af5e3b2860a2b0a0b68cf6d9f5726418d3b77eb382ff6b4ca38eabd88864bc5"
+        },
+        "src/mcp/runtime/config.rs": {
+          "bytes": 29323,
+          "git_blob": "908ddbd2f502b4a48123b200521ab0e6fbda4756",
+          "mode": 420,
+          "sha256": "e4129a31dd5312be4d97ac9f68508f760bdb5a9e77c769fe65cd807f1ab73502"
+        },
+        "src/mcp/runtime/config_tests.rs": {
+          "bytes": 21470,
+          "git_blob": "645cb720e7c4c14774060aec7b782ef691211c9b",
+          "mode": 420,
+          "sha256": "1a7e8d9505579ee23f5c1d59d111d01bbba2f7cb8528e212a14ecc68b40e2ae8"
+        }
+      },
+      "historical_pass_relabelled": false,
+      "original_reference_authority": {
+        "bytes": 20051,
+        "git_blob": "0659b11c6760d02bb63208348188d23d891b34c4",
+        "mode": 420,
+        "sha256": "aaad4c09937ba2c227a316e32ff0cd2beaa7de4f3c2358bf14c1533668c856ce"
+      },
+      "production_activated": false,
+      "schema": "hepta.runtime.reference131-historical-input-relation.v1",
+      "source_profile": "current-closure-1bd43bd",
+      "source_relation": {
+        "bytes": 53938,
+        "git_blob": "22ee23033522cbedd2e8cccc11e017c7dc8bab46",
+        "mode": 420,
+        "sha256": "75f46ae1e627a9018055de6ab347300dca6e28f155c6a9680de817cde1e5b0a4"
+      }
+    },
+    "production_activated": false,
+    "schema": "hepta.runtime.reference131-historical-input-relation.v1",
+    "source_inputs": {
+      ".github/scripts/hia_runtime_closure_reference_relation.json": {
+        "bytes": 53938,
+        "git_blob": "22ee23033522cbedd2e8cccc11e017c7dc8bab46",
+        "mode": 420,
+        "sha256": "75f46ae1e627a9018055de6ab347300dca6e28f155c6a9680de817cde1e5b0a4"
+      },
+      ".github/source_reference/runtime_reference_131/src/mcp/hia_provider.rs": {
+        "bytes": 31548,
+        "git_blob": "9bea0a5c886708cd9e9a104c12e0b9f4130024f1",
+        "mode": 420,
+        "sha256": "6af5e3b2860a2b0a0b68cf6d9f5726418d3b77eb382ff6b4ca38eabd88864bc5"
+      },
+      ".github/source_reference/runtime_reference_131/src/mcp/runtime/config.rs": {
+        "bytes": 29323,
+        "git_blob": "908ddbd2f502b4a48123b200521ab0e6fbda4756",
+        "mode": 420,
+        "sha256": "e4129a31dd5312be4d97ac9f68508f760bdb5a9e77c769fe65cd807f1ab73502"
+      },
+      ".github/source_reference/runtime_reference_131/src/mcp/runtime/config_tests.rs": {
+        "bytes": 21470,
+        "git_blob": "645cb720e7c4c14774060aec7b782ef691211c9b",
+        "mode": 420,
+        "sha256": "1a7e8d9505579ee23f5c1d59d111d01bbba2f7cb8528e212a14ecc68b40e2ae8"
+      },
+      "authoring/main_runtime_composition/read_relation.py": {
+        "bytes": 9355,
+        "git_blob": "25c831fe46a3d2176dd07ebf3e605ef470d5833a",
+        "mode": 420,
+        "sha256": "10297d6c6cf2deebdc1f7b5c5b9692134a34b63ecaf14d3b8f93a036d3cc50fc"
+      },
+      "authoring/main_runtime_composition/retained/src/mcp/hia_provider.rs": {
+        "bytes": 35290,
+        "git_blob": "cf6e9b777411bb182bd9ab9ec0fc7fb1d414e775",
+        "mode": 420,
+        "sha256": "5eb446eaaa8a397e47076a51ce9478af30778a192068286d5228f8ea93fe82a4"
+      },
+      "authoring/main_runtime_composition/retained/src/mcp/runtime/config.rs": {
+        "bytes": 29552,
+        "git_blob": "99cdba73115841250adc382daee852620e1ca7ec",
+        "mode": 420,
+        "sha256": "229b014811d8f79fdcf6b51da405db460a291af487cdb790827f2ba2dd2481bc"
+      },
+      "authoring/main_runtime_composition/retained/src/mcp/runtime/config_tests.rs": {
+        "bytes": 23193,
+        "git_blob": "5f1aa53f83bd2c9ec71d40f42eb55b55f1694bc6",
+        "mode": 420,
+        "sha256": "0774139dcda37c13f95644b68881a4e93d8f8912d646ffd57f6f76c655d4d6bf"
+      },
+      "authoring/main_runtime_composition/rust_inputs.json": {
+        "bytes": 25881,
+        "git_blob": "e32c11608dd16bf031abfd0f5392d63f09bc396e",
+        "mode": 420,
+        "sha256": "79ef225e52fe5c7cda297273ddcfbd8f9ad89822e25adcf22efddccc4012776e"
+      },
+      "src/mcp/hia_provider.rs": {
+        "bytes": 35290,
+        "git_blob": "cf6e9b777411bb182bd9ab9ec0fc7fb1d414e775",
+        "mode": 420,
+        "sha256": "5eb446eaaa8a397e47076a51ce9478af30778a192068286d5228f8ea93fe82a4"
+      },
+      "src/mcp/runtime/config.rs": {
+        "bytes": 31782,
+        "git_blob": "4d946dd6a16934c329553e5ee42914ef5417db2d",
+        "mode": 420,
+        "sha256": "08a7813377c1a58cd055f1bf1d0b27ffba32f59234c1b6da4e39af657290fda5"
+      },
+      "src/mcp/runtime/config_tests.rs": {
+        "bytes": 23193,
+        "git_blob": "5f1aa53f83bd2c9ec71d40f42eb55b55f1694bc6",
+        "mode": 420,
+        "sha256": "0774139dcda37c13f95644b68881a4e93d8f8912d646ffd57f6f76c655d4d6bf"
+      },
+      "tests/hia_native/historical_public58/REFERENCE_PROFILE.json": {
+        "bytes": 20051,
+        "git_blob": "0659b11c6760d02bb63208348188d23d891b34c4",
+        "mode": 420,
+        "sha256": "aaad4c09937ba2c227a316e32ff0cd2beaa7de4f3c2358bf14c1533668c856ce"
+      }
+    },
+    "source_parents": [
+      "589059d4a2e0704e6b8a3cdf6fe93efc6868e005",
+      "69b34953bc4fd3bedc2170374a993df08c2fad69"
+    ],
+    "source_profile": "current-main69-hia589-v1",
+    "source_relation": {
+      "bytes": 53938,
+      "git_blob": "22ee23033522cbedd2e8cccc11e017c7dc8bab46",
+      "mode": 420,
+      "sha256": "75f46ae1e627a9018055de6ab347300dca6e28f155c6a9680de817cde1e5b0a4"
+    },
+    "whole_prior_source_inverse_exact": true
+  },
+  "schema": "hepta.runtime.main-source-program-composition.v1",
+  "source_parents": [
+    "589059d4a2e0704e6b8a3cdf6fe93efc6868e005",
+    "69b34953bc4fd3bedc2170374a993df08c2fad69"
+  ]
+}

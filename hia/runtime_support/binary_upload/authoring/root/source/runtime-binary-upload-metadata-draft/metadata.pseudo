@@ -1,0 +1,734 @@
+def entry(s:readbuf,o:mutbuf,w:mutbuf) -> u32:
+    if length(s)<96 or length(s)>=LIMIT:
+        return INVALID
+    if load(s,0)!=REQUEST or load(s,88)!=length(s)-96:
+        return INVALID
+    command=load(s,8)
+    if command!=1 and command!=2:
+        return INVALID
+    if command==1 and valid_start(s)==0:
+        return INVALID
+    if length(o)<64:
+        return CAPACITY
+    if command==1:
+        source=load(s,48)
+        capacity=data_capacity(source)
+        reply=reply_capacity(source)
+        needed=8276+source+capacity+4096+16481+reply
+        if needed>=LIMIT:
+            return INVALID
+        if length(w)>=8192 and get(w,0)==WORK:
+            if get(w,8)!=0 and get(w,8)!=99:
+                return INVALID
+        if length(w)<needed:
+            return short(o,4,needed)
+        first=148
+        if load(s,24)==2:
+            first=160
+        if length(o)<first:
+            return short(o,5,first)
+        fill_range(w,0,8192,0)
+        put(w,0,WORK)
+        put(w,8,1)
+        put(w,56,load(s,32))
+        put(w,64,83)
+        put(w,72,load(s,24))
+        put(w,80,source)
+        put(w,96,NO_FD)
+        put(w,104,NO_FD)
+        put(w,112,NO_FD)
+        put(w,120,NO_FD)
+        put(w,184,4096)
+        put(w,192,needed)
+        put(w,200,8276)
+        put(w,208,8276+source)
+        put(w,216,capacity)
+        put(w,224,get(w,208)+capacity)
+        put(w,312,get(w,224)+4096)
+        put(w,320,16481)
+        put(w,232,get(w,312)+16481)
+        put(w,304,reply)
+        copy_in(s,w,96,8192,83)
+        store(w,8275,0)
+        copy_in(s,w,179,get(w,200),source)
+    else:
+        if length(w)<8192 or get(w,0)!=WORK:
+            return INVALID
+        if length(w)<get(w,192):
+            return short(o,4,get(w,192))
+        if load(s,32)!=0 or load(s,40)!=0 or load(s,48)!=0 or load(s,56)!=0:
+            return INVALID
+        if load(s,64)!=0 or load(s,72)!=0 or load(s,80)!=0:
+            return INVALID
+        size=length(s)-96
+        if negative(load(s,24))!=0:
+            if size!=0 or load(s,24)<NO_FD-4094:
+                return INVALID
+        sequence=load(s,16)
+        if get(w,24)!=0:
+            if sequence!=get(w,24):
+                return INVALID
+            if size>LIMIT-get(w,232):
+                return INVALID
+            needed=get(w,232)+size
+            if length(w)<needed:
+                return short(o,4,needed)
+            if size>get(w,304):
+                put(w,304,size)
+                put(w,192,needed)
+            copy_in(s,w,96,get(w,232),size)
+            put(w,32,sequence)
+            put(w,40,load(s,24))
+            put(w,48,size)
+            put(w,24,0)
+        else:
+            if sequence!=get(w,32) or load(s,24)!=get(w,40) or size!=get(w,48):
+                return INVALID
+            at=0
+            while at<size:
+                if byte(s,96+at)!=byte(w,get(w,232)+at):
+                    return INVALID
+                at=at+1
+    status=NEXT
+    while status==NEXT:
+        phase=get(w,8)
+        if phase>=100 and phase<120:
+            status=regular_flow(o,w)
+        elif phase>=90 and phase<=99:
+            status=finish(o,w)
+        elif phase>=10 and phase<40:
+            status=read_flow(o,w)
+        elif phase>=40 and phase<70:
+            status=save_flow(o,w)
+        else:
+            if phase!=1:
+                return INVALID
+            if get(w,72)==1:
+                status=regular_start(w,1,10)
+            else:
+                put(w,8,40)
+    return status
+
+def valid_start(s:readbuf) -> u64:
+    if load(s,16)!=0 or load(s,32)>2147483647 or load(s,40)!=83:
+        return 0
+    operation=load(s,24)
+    if operation!=1 and operation!=2:
+        return 0
+    if load(s,56)!=0 or load(s,64)!=0 or load(s,72)!=0 or load(s,80)!=0:
+        return 0
+    if length(s)<179 or load(s,48)!=length(s)-179:
+        return 0
+    if operation==1 and load(s,48)!=0:
+        return 0
+    if operation==2:
+        if load(s,48)<160 or load(s,179)!=RECEIPT_REQUEST:
+            return 0
+        if load(s,187)!=1 or load(s,195)!=0:
+            return 0
+        action=load(s,203)
+        if action!=2 and action!=7 and action!=8 and action!=9:
+            return 0
+    if load(s,96)!=META_PREFIX0 or load(s,104)&281474976710655!=META_PREFIX1:
+        return 0
+    at=110
+    while at<174:
+        value=byte(s,at)
+        if (value<48 or value>57) and (value<97 or value>102):
+            return 0
+        at=at+1
+    if byte(s,174)!=46 or byte(s,175)!=106 or byte(s,176)!=115 or byte(s,177)!=111 or byte(s,178)!=110:
+        return 0
+    return 1
+
+def data_capacity(size:u64) -> u64:
+    required=6*size+4096
+    if required<16385:
+        required=16385
+    return required
+
+def reply_capacity(size:u64) -> u64:
+    required=6*size+4224
+    if required<1048576:
+        required=1048576
+    return required
+
+def short(o:mutbuf,kind:u64,size:u64) -> u32:
+    fill_range(o,0,64,0)
+    put(o,0,RESPONSE)
+    put(o,8,kind)
+    put(o,32,size)
+    return 64
+
+def request(w:mutbuf,o:mutbuf,phase:u64,kind:u64,operation:u64,a:u64,b:u64,c:u64,at:u64,size:u64) -> u64:
+    if at>length(w) or size>length(w)-at:
+        return INVALID
+    if length(o)<64+size:
+        return short(o,5,64+size)
+    sequence=get(w,16)+1
+    if sequence==0:
+        return INVALID
+    fill_range(o,0,64,0)
+    put(o,0,RESPONSE)
+    put(o,8,kind)
+    put(o,16,sequence)
+    put(o,24,operation)
+    put(o,32,a)
+    put(o,40,b)
+    put(o,48,c)
+    put(o,56,size)
+    copy_out(w,o,at,64,size)
+    put(w,16,sequence)
+    put(w,24,sequence)
+    put(w,8,phase)
+    return 64
+
+def literal(w:mutbuf,code:u64) -> u64:
+    at=get(w,224)+64
+    if code==1 or code==2 or code==5:
+        end=at
+        klass=1
+        if code==1:
+            end=literal_embedded(w,at)
+        if code==2:
+            end=literal_regular(w,at)
+        if code==5:
+            end=literal_no_progress(w,at)
+            klass=3
+        error_header(w,READ_ERROR,klass,0,end-at,0,end-at)
+    else:
+        end=diagnostic(w,at,code)
+        if end==at:
+            return INVALID
+        raw_error(w,at,end-at)
+    put(w,8,90)
+    return NEXT
+
+def os_error(w:mutbuf,number:u64,named:u64) -> u64:
+    if number==0 or number>4095 or named>5:
+        return INVALID
+    size=0
+    if named==1:
+        size=83
+        copy_within(w,get(w,224)+64,8192,size)
+    if named==3:
+        size=44
+        copy_within(w,get(w,224)+64,640,size)
+    if named==4:
+        put(w,get(w,224)+64,get(w,104))
+        error_header(w,METADATA_ERROR,error_class(number),number,0,2,8)
+    elif named==5:
+        copy_within(w,get(w,224)+64,640,44)
+        copy_within(w,get(w,224)+108,8192,83)
+        error_header(w,PATH_ERROR,error_class(number),number,44,3,127)
+    else:
+        kind=0
+        if named!=0:
+            kind=1
+        error_header(w,READ_ERROR,error_class(number),number,0,kind,size)
+    put(w,8,90)
+    return NEXT
+
+def raw_error(w:mutbuf,at:u64,size:u64) -> u64:
+    if size+64>get(w,184):
+        return INVALID
+    copy_within(w,get(w,224)+64,at,size)
+    fill_range(w,get(w,224),64,0)
+    put(w,get(w,224),RECEIPT_RESPONSE)
+    put(w,get(w,224)+8,1)
+    put(w,get(w,224)+24,1)
+    put(w,get(w,224)+56,size)
+    put(w,176,64+size)
+    put(w,8,90)
+    return NEXT
+
+def child_error(w:mutbuf,at:u64,size:u64) -> u64:
+    if size<64 or size>get(w,184):
+        return INVALID
+    tag=get(w,at)
+    if tag!=READ_ERROR and tag!=METADATA_ERROR and tag!=PATH_ERROR and tag!=RECEIPT_RESPONSE:
+        return INVALID
+    if get(w,at+56)!=size-64:
+        return INVALID
+    if tag==RECEIPT_RESPONSE:
+        if get(w,at+8)!=1 or get(w,at+24)!=1:
+            return INVALID
+    else:
+        if get(w,at+8)!=3:
+            return INVALID
+    copy_within(w,get(w,224),at,size)
+    put(w,176,size)
+    put(w,8,90)
+    return NEXT
+
+def regular_start(w:mutbuf,role:u64,next:u64) -> u64:
+    if get(w,96)!=NO_FD or (role!=1 and role!=3):
+        return INVALID
+    put(w,128,role)
+    put(w,136,next)
+    if role==1:
+        put(w,240,8192)
+        put(w,248,83)
+        put(w,256,1)
+    else:
+        put(w,240,640)
+        put(w,248,44)
+        put(w,256,7)
+    put(w,8,100)
+    return NEXT
+
+def regular_flow(o:mutbuf,w:mutbuf) -> u64:
+    phase=get(w,8)
+    result=get(w,40)
+    if phase==100:
+        at=0
+        while at<get(w,248):
+            if byte(w,get(w,240)+at)==0:
+                return literal(w,1)
+            at=at+1
+        put(w,8,102)
+        return NEXT
+    if phase==102:
+        return request(w,o,103,1,get(w,256),get(w,56),0,0,get(w,240),get(w,248)+1)
+    if phase==103:
+        if result==EINTR:
+            put(w,8,102)
+            return NEXT
+        if negative(result)!=0:
+            return os_error(w,0-result,get(w,128))
+        if result>2147483647 or get(w,48)!=0:
+            return INVALID
+        put(w,96,result)
+        put(w,8,104)
+        return NEXT
+    if phase==104:
+        return request(w,o,105,1,2,get(w,96),0,0,0,0)
+    if phase==105:
+        if result==EINTR:
+            put(w,8,104)
+            return NEXT
+        if negative(result)!=0:
+            put(w,144,0-result)
+            put(w,8,108)
+            return NEXT
+        if result!=0 or get(w,48)!=144:
+            return INVALID
+        copy_within(w,768,get(w,232),144)
+        if (u32_at(w,792)&61440)!=32768:
+            literal(w,2)
+            put(w,8,112)
+            return NEXT
+        put(w,8,106)
+        return NEXT
+    if phase==106:
+        return request(w,o,107,1,5,0,0,0,0,0)
+    if phase==107:
+        if get(w,48)!=0 or result>4294967295:
+            return INVALID
+        if u32_at(w,796)!=result or get(w,784)!=1 or (u32_at(w,792)&63)!=0:
+            literal(w,2)
+            put(w,8,112)
+        else:
+            put(w,8,110)
+        return NEXT
+    if phase==108:
+        return request(w,o,109,1,4,get(w,96),0,0,0,0)
+    if phase==109:
+        if result!=0 or get(w,48)!=0:
+            return INVALID
+        put(w,96,NO_FD)
+        return os_error(w,get(w,144),0)
+    if phase==110:
+        role=get(w,128)
+        if role==1:
+            if get(w,104)!=NO_FD:
+                return INVALID
+            put(w,104,get(w,96))
+        else:
+            if role!=3 or get(w,120)!=NO_FD:
+                return INVALID
+            put(w,120,get(w,96))
+        put(w,96,NO_FD)
+        put(w,8,get(w,136))
+        return NEXT
+    if phase==112:
+        return request(w,o,113,1,3,get(w,96),0,0,0,0)
+    if phase==113:
+        if get(w,48)!=0:
+            return INVALID
+        put(w,96,NO_FD)
+        if negative(result)!=0:
+            return os_error(w,0-result,0)
+        if result!=0:
+            return INVALID
+        put(w,8,90)
+        return NEXT
+    return INVALID
+
+def read_flow(o:mutbuf,w:mutbuf) -> u64:
+    phase=get(w,8)
+    result=get(w,40)
+    if phase==10:
+        return request(w,o,11,1,2,get(w,104),0,0,0,0)
+    if phase==11:
+        put(w,296,8192)
+        if negative(result)!=0:
+            if result==EBADF:
+                os_error(w,9,0)
+                put(w,8,12)
+                return NEXT
+        else:
+            if result!=0 or get(w,48)!=144:
+                return INVALID
+            copy_within(w,768,get(w,232),144)
+            if (u32_at(w,792)&61440)==16384:
+                os_error(w,21,4)
+                put(w,8,12)
+                return NEXT
+            block=get(w,824)
+            if negative(block)==0 and block>1:
+                put(w,296,block&4294967295)
+        put(w,8,14)
+        return NEXT
+    if phase==12:
+        return request(w,o,13,1,4,get(w,104),0,0,0,0)
+    if phase==13:
+        if result!=0 or get(w,48)!=0:
+            return INVALID
+        put(w,104,NO_FD)
+        put(w,8,90)
+        return NEXT
+    if phase==14:
+        return request(w,o,15,1,9,get(w,104),0,0,0,0)
+    if phase==15:
+        if get(w,48)!=0 or (result!=0 and negative(result)==0):
+            return INVALID
+        if get(w,296)>2147483647:
+            return literal(w,6)
+        if get(w,296)==0:
+            put(w,8,20)
+        else:
+            put(w,8,16)
+        return NEXT
+    if phase==16:
+        return request(w,o,17,1,17,0,get(w,296),0,0,0)
+    if phase==17:
+        if get(w,48)!=0:
+            return INVALID
+        if negative(result)!=0:
+            return literal(w,7)
+        if result!=0:
+            return INVALID
+        put(w,328,1)
+        put(w,8,18)
+        return NEXT
+    if phase==18:
+        return request(w,o,19,1,8,get(w,104),1,0,0,0)
+    if phase==19:
+        if get(w,48)!=0:
+            return INVALID
+        put(w,8,20)
+        return NEXT
+    if phase==20:
+        done=get(w,272)
+        if done>16385:
+            return INVALID
+        remaining=16385-done
+        if remaining==0:
+            put(w,8,30)
+            return NEXT
+        block=get(w,296)
+        count=16385
+        if block!=0:
+            if get(w,352)==0:
+                count=(remaining//block)*block
+                if count==0:
+                    put(w,352,1)
+                    put(w,360,0)
+            if get(w,352)==1:
+                if get(w,360)>=block:
+                    return INVALID
+                count=block-get(w,360)
+        limit=count
+        if limit>remaining:
+            limit=remaining
+        put(w,336,count)
+        put(w,344,limit)
+        return request(w,o,21,1,14,get(w,104),count,limit,0,0)
+    if phase==21:
+        if result==EINTR:
+            put(w,8,20)
+            return NEXT
+        if negative(result)!=0:
+            if result==EAGAIN:
+                if get(w,272)==0:
+                    return literal(w,4)
+                put(w,8,30)
+                return NEXT
+            return os_error(w,0-result,0)
+        if result>get(w,336):
+            return INVALID
+        copied=result
+        if copied>get(w,344):
+            copied=get(w,344)
+        if get(w,48)!=copied or copied>16385-get(w,272):
+            return INVALID
+        copy_within(w,get(w,208)+get(w,272),get(w,232),copied)
+        put(w,272,get(w,272)+copied)
+        if get(w,352)==1:
+            put(w,360,get(w,360)+result)
+        if result==0 or get(w,296)==0:
+            put(w,8,30)
+        else:
+            put(w,8,20)
+        return NEXT
+    if phase==30:
+        size=get(w,272)
+        if size>16384:
+            return literal(w,3)
+        at=get(w,312)
+        fill_range(w,at,96,0)
+        put(w,at,JSON_REQUEST)
+        put(w,at+8,1)
+        put(w,at+24,1)
+        put(w,at+32,size)
+        put(w,at+48,9997)
+        put(w,at+56,9997)
+        put(w,at+88,size)
+        copy_within(w,at+96,get(w,208),size)
+        return request(w,o,31,2,5,0,0,0,at,96+size)
+    if phase==31:
+        inner=actor_child(w)
+        if inner==0:
+            return INVALID
+        size=get(w,48)-64
+        tag=get(w,inner)
+        if tag==DECODED:
+            if get(w,inner+8)!=1:
+                return INVALID
+            return raw_error(w,inner+64,size-64)
+        if tag!=VALUE_RESPONSE:
+            return INVALID
+        kind=get(w,inner+8)
+        if kind==3:
+            return raw_error(w,inner+64,size-64)
+        if kind!=0:
+            return INVALID
+        put(w,288,1)
+        put(w,8,90)
+        return NEXT
+    return INVALID
+
+def actor_child(w:mutbuf) -> u64:
+    at=get(w,232)
+    size=get(w,48)
+    if size<128 or get(w,40)!=size or get(w,at)!=JSON_RESPONSE:
+        return 0
+    if get(w,at+8)!=0 or get(w,at+56)!=size-64:
+        return 0
+    if get(w,at+24)!=0 or get(w,at+32)!=0 or get(w,at+40)!=0 or get(w,at+48)!=0:
+        return 0
+    if get(w,at+120)!=size-128:
+        return 0
+    return at+64
+
+def save_flow(o:mutbuf,w:mutbuf) -> u64:
+    phase=get(w,8)
+    result=get(w,40)
+    if phase==40:
+        at=get(w,312)
+        fill_range(w,at,96,0)
+        put(w,at,ENTROPY_REQUEST)
+        put(w,at+8,1)
+        put(w,at+24,2)
+        return request(w,o,41,2,4,0,0,0,at,96)
+    if phase==41:
+        if complete_child(w,ENTROPY_RESPONSE)==0:
+            return INVALID
+        at=get(w,232)
+        if get(w,at+8)==3:
+            return child_error(w,at+64,get(w,48)-64)
+        if get(w,at+56)!=32 or lower_hex(w,at+64,32)==0:
+            return INVALID
+        temp_prefix(w,640)
+        copy_within(w,652,at+64,32)
+        store(w,684,0)
+        put(w,264,1)
+        put(w,8,42)
+        return NEXT
+    if phase==42:
+        return regular_start(w,3,44)
+    if phase==44:
+        return request(w,o,45,2,6,0,0,0,get(w,200),get(w,80))
+    if phase==45:
+        at=actor_child(w)
+        if at==0 or get(w,at)!=RECEIPT_RESPONSE:
+            return INVALID
+        size=get(w,48)-64
+        if get(w,at+8)==1:
+            return child_error(w,at,size)
+        if get(w,at+8)!=0 or get(w,at+24)!=2:
+            return INVALID
+        if get(w,at+16)!=3 and get(w,at+16)!=9:
+            return INVALID
+        if get(w,at+32)!=0 or get(w,at+40)!=0 or get(w,at+48)!=0:
+            return INVALID
+        size=size-64
+        if size>get(w,216):
+            return INVALID
+        copy_within(w,get(w,208),at+64,size)
+        put(w,272,size)
+        put(w,168,0)
+        put(w,8,50)
+        return NEXT
+    if phase==50:
+        done=get(w,168)
+        size=get(w,272)
+        if done>size:
+            return INVALID
+        if done==size:
+            put(w,8,54)
+            return NEXT
+        return request(w,o,51,1,11,get(w,120),size-done,0,get(w,208)+done,size-done)
+    if phase==51:
+        if get(w,48)!=0:
+            return INVALID
+        if result==EINTR:
+            put(w,8,50)
+            return NEXT
+        if negative(result)!=0:
+            return os_error(w,0-result,0)
+        if result==0:
+            return literal(w,5)
+        if result>get(w,272)-get(w,168):
+            return INVALID
+        put(w,168,get(w,168)+result)
+        put(w,8,50)
+        return NEXT
+    if phase==54:
+        return request(w,o,55,1,12,get(w,120),0,0,0,0)
+    if phase==55:
+        if result==EINTR:
+            put(w,8,54)
+            return NEXT
+        if negative(result)!=0:
+            return os_error(w,0-result,0)
+        if result!=0 or get(w,48)!=0:
+            return INVALID
+        put(w,8,56)
+        return NEXT
+    if phase==56:
+        return request(w,o,57,1,3,get(w,120),0,0,0,0)
+    if phase==57:
+        if get(w,48)!=0:
+            return INVALID
+        put(w,120,NO_FD)
+        if negative(result)!=0:
+            return os_error(w,0-result,0)
+        if result!=0:
+            return INVALID
+        put(w,8,60)
+        return NEXT
+    if phase==60:
+        at=get(w,312)
+        copy_within(w,at,640,45)
+        copy_within(w,at+45,8192,84)
+        return request(w,o,61,1,15,get(w,56),0,0,at,129)
+    if phase==61:
+        if negative(result)!=0:
+            return os_error(w,0-result,5)
+        if result!=0 or get(w,48)!=0:
+            return INVALID
+        put(w,8,62)
+        return NEXT
+    if phase==62:
+        return request(w,o,63,1,16,get(w,56),0,0,0,0)
+    if phase==63:
+        if result==EINTR:
+            put(w,8,62)
+            return NEXT
+        if negative(result)!=0:
+            return os_error(w,0-result,0)
+        if result!=0 or get(w,48)!=0:
+            return INVALID
+        put(w,8,90)
+        return NEXT
+    return INVALID
+
+def finish(o:mutbuf,w:mutbuf) -> u64:
+    phase=get(w,8)
+    result=get(w,40)
+    if phase==90:
+        if get(w,96)!=NO_FD:
+            return INVALID
+        if get(w,104)!=NO_FD:
+            return request(w,o,91,1,3,get(w,104),0,0,0,0)
+        if get(w,120)!=NO_FD:
+            return request(w,o,92,1,3,get(w,120),0,0,0,0)
+        if get(w,328)!=0:
+            return request(w,o,93,1,18,0,0,0,0,0)
+        if get(w,264)!=0:
+            return request(w,o,94,1,13,get(w,56),0,0,640,45)
+        if get(w,72)==1 and get(w,176)>=64:
+            at=get(w,224)
+            tag=get(w,at)
+            if (tag==READ_ERROR or tag==METADATA_ERROR or tag==PATH_ERROR) and get(w,at+32)==2:
+                put(w,176,0)
+                put(w,288,0)
+                put(w,272,0)
+        put(w,8,99)
+        return NEXT
+    if phase==91 or phase==92:
+        if get(w,48)!=0:
+            return INVALID
+        if phase==91:
+            put(w,104,NO_FD)
+        else:
+            put(w,120,NO_FD)
+        if negative(result)!=0:
+            return os_error(w,0-result,0)
+        if result!=0:
+            return INVALID
+        put(w,8,90)
+        return NEXT
+    if phase==93:
+        if result!=0 or get(w,48)!=0:
+            return INVALID
+        put(w,328,0)
+        put(w,8,90)
+        return NEXT
+    if phase==94:
+        if get(w,48)!=0:
+            return INVALID
+        put(w,264,0)
+        if negative(result)!=0:
+            if result!=ENOENT:
+                return os_error(w,0-result,3)
+        else:
+            if result!=0:
+                return INVALID
+        put(w,8,90)
+        return NEXT
+    if phase==99:
+        kind=0
+        decision=0
+        at=get(w,208)
+        size=get(w,272)
+        if get(w,176)!=0:
+            kind=3
+            at=get(w,224)
+            size=get(w,176)
+        else:
+            if get(w,72)==1:
+                decision=get(w,288)
+        if length(o)<64+size:
+            return short(o,5,64+size)
+        fill_range(o,0,64,0)
+        put(o,0,RESPONSE)
+        put(o,8,kind)
+        put(o,16,get(w,16))
+        put(o,24,decision)
+        put(o,56,size)
+        copy_out(w,o,at,64,size)
+        return 64
+    return INVALID

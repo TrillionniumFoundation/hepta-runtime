@@ -1,0 +1,156 @@
+def prequeue(s:readbuf,o:mutbuf,w:mutbuf) -> u32:
+    if length(s)!=128 or length(o)!=83200 or length(w)!=196608:
+        return SHORT
+    if get(w,W_MAGIC)!=STATE or read64(s,8)>1:
+        return INVALID
+    if read64(s,16)!=get(w,W_GEN) or read64(s,24)!=get(w,W_CONTEXT):
+        return INVALID
+    if read64(s,32)!=get(w,W_OWNER) or read64(s,40)!=get(w,W_ROOT_CAP) or read64(s,48)!=get(w,W_UID):
+        return INVALID
+    if read64(s,56)!=get(w,W_SEQ) or read64(s,64)!=get(w,W_EFFECT):
+        return INVALID
+    if read64(s,80)>=1000000000 or read64(s,88)==0 or read64(s,88)>9223372036854775806:
+        return INVALID
+    if read64(s,96)==0 or read64(s,104)==0 or read64(s,96)==read64(s,104):
+        return INVALID
+    if read64(s,112)>7 or read64(s,120)>3 or (read64(s,112)&3)!=read64(s,120):
+        return INVALID
+    if earlier(read64(s,72),read64(s,80),get(w,W_NOW_SEC),get(w,W_NOW_NS)):
+        return INVALID
+    if get(o,0)!=EFFECT or get(o,8)!=get(w,W_EFFECT) or get(o,16)!=get(w,W_SEQ):
+        return INVALID
+    if get(o,24)>83072 or get(o,48)!=get(w,W_GEN) or get(o,56)!=0:
+        return INVALID
+    if get(w,W_CANCEL)>1 or get(w,W_STOP)>1 or get(w,W_MODE)>2 or get(w,W_ROOT_OWNERSHIP)>3:
+        return INVALID
+    phase=get(w,W_PHASE)
+    kind=0
+    if phase==P_ROOT_PREPARE or phase==P_ROOT_REMOVE:
+        kind=1
+    if phase==P_WIRE:
+        kind=2
+    if phase==P_SPAWN:
+        kind=3
+    if phase==P_CONTROL:
+        kind=4
+    if phase==P_DIAG:
+        kind=5
+    if phase==P_CONTROL_SYSCALL:
+        kind=6
+    if phase==P_GROUP:
+        kind=7
+    if phase==P_RELEASE:
+        kind=9
+    if phase==P_WAIT_DRAIN:
+        kind=10
+    if phase==P_CLOSE_DIAG or phase==P_CLOSE_PIDFD:
+        kind=11
+    if kind==0 or kind!=get(w,W_EFFECT):
+        return INVALID
+    if read64(s,8)==1:
+        return KEEP
+    if get(w,W_PRIMARY)!=0 or get(w,W_MODE)==2:
+        primary=get(w,W_PRIMARY)
+        if phase==P_ROOT_REMOVE and get(w,W_SPAWNED)==0 and get(w,180224)==0:
+            if primary==E_CANCEL or primary==E_STOP or primary==E_DEADLINE:
+                if get(w,W_PID)!=0 or get(w,W_CHILD)!=0 or get(w,W_REAPED)!=0 or get(w,W_RELEASED)!=0:
+                    return INVALID
+                if get(w,W_ROOT_OWNERSHIP)!=2 or get(w,W_MODE)!=2:
+                    return INVALID
+                if primary==E_CANCEL and (read64(s,120)&1)==0:
+                    return INVALID
+                if primary==E_STOP and (read64(s,120)&2)==0:
+                    return INVALID
+                if primary==E_DEADLINE and earlier(read64(s,72),read64(s,80),get(w,W_DEADLINE_SEC),get(w,W_DEADLINE_NS)):
+                    return INVALID
+                record_prequeue(s,o,w,2,primary)
+                return STAMP
+        return KEEP
+    eligible=0
+    if phase==P_ROOT_PREPARE:
+        if get(w,W_ROOT_OWNERSHIP)!=0 or get(w,W_SPAWNED)!=0 or get(w,W_CHILD)!=0:
+            return INVALID
+        eligible=1
+    if phase==P_WIRE or phase==P_SPAWN:
+        if get(w,W_ROOT_OWNERSHIP)!=2 or get(w,W_SPAWNED)!=0 or get(w,W_CHILD)!=0:
+            return INVALID
+        eligible=1
+    if phase==P_CONTROL:
+        if get(w,W_CONTROL_KIND)==0 and get(w,W_ABANDONING)==0:
+            eligible=1
+    if phase==P_CONTROL_SYSCALL:
+        if get(w,W_CONTROL_KIND)==1 and get(w,W_ABANDONING)==0:
+            eligible=1
+    if phase==P_DIAG:
+        if get(w,W_MODE)==1 or get(w,W_CONTROL_KIND)==1 or get(w,W_CONTROL_KIND)==2:
+            eligible=1
+    if eligible==0:
+        return KEEP
+    cancelled=get(w,W_CANCEL)|(read64(s,120)&1)
+    stopped=get(w,W_STOP)|((read64(s,120)>>1)&1)
+    reason=0
+    if cancelled!=0:
+        reason=E_CANCEL
+    if reason==0 and stopped!=0:
+        reason=E_STOP
+    if reason==0 and get(w,W_MODE)==0:
+        if earlier(read64(s,72),read64(s,80),get(w,W_DEADLINE_SEC),get(w,W_DEADLINE_NS))==False:
+            reason=E_DEADLINE
+    if reason==0:
+        return KEEP
+    if get(w,W_MODE)==0 and get(w,W_SPAWNED)==0:
+        if get(w,180224)!=0 or get(w,W_PID)!=0 or get(w,W_CHILD)!=0 or get(w,W_REAPED)!=0 or get(w,W_RELEASED)!=0:
+            return INVALID
+        record_prequeue(s,o,w,1,reason)
+    put(w,W_NOW_SEC,read64(s,72))
+    put(w,W_NOW_NS,read64(s,80))
+    put(w,W_CANCEL,cancelled)
+    put(w,W_STOP,stopped)
+    if get(w,W_MODE)==1:
+        put(w,W_CANCEL_PASSENGER,1)
+        return finish(o,w,1)
+    put(w,W_PRIMARY,reason)
+    if phase==P_ROOT_PREPARE:
+        return finish(o,w,2)
+    if phase==P_WIRE or phase==P_SPAWN:
+        return remove_root(o,w)
+    if phase==P_CONTROL:
+        return retire(o,w)
+    if phase==P_CONTROL_SYSCALL:
+        return abandon_control(o,w)
+    return after_diagnostic(o,w)
+
+def record_prequeue(s:readbuf,o:mutbuf,w:mutbuf,kind:u64,reason:u64) -> u64:
+    clear_range(w,180224,256)
+    put(w,180224,PREQUEUE_RECEIPT)
+    put(w,180232,kind)
+    put(w,180240,get(w,W_GEN))
+    put(w,180248,get(w,W_CONTEXT))
+    put(w,180256,get(w,W_OWNER))
+    put(w,180264,get(w,W_ROOT_CAP))
+    put(w,180272,get(w,W_UID))
+    put(w,180280,get(w,W_PHASE))
+    put(w,180288,get(w,W_EFFECT))
+    put(w,180296,get(w,W_SEQ))
+    put(w,180304,reason)
+    put(w,180312,read64(s,120))
+    put(w,180320,read64(s,112))
+    put(w,180328,read64(s,88))
+    put(w,180336,read64(s,96))
+    put(w,180344,read64(s,104))
+    put(w,180352,get(w,W_SPAWNED))
+    put(w,180360,get(w,W_PID))
+    put(w,180368,get(w,W_CHILD))
+    put(w,180376,get(w,W_REAPED))
+    put(w,180384,get(w,W_RELEASED))
+    put(w,180392,get(w,W_ROOT_OWNERSHIP))
+    put(w,180400,get(w,W_MODE))
+    put(w,180408,read64(s,72))
+    put(w,180416,read64(s,80))
+    put(w,180424,get(o,24))
+    put(w,180432,get(w,W_ROOT_DEV))
+    put(w,180440,get(w,W_ROOT_INO))
+    put(w,180448,get(w,W_CANCEL))
+    put(w,180456,get(w,W_STOP))
+    put(w,180472,1)
+    return 0

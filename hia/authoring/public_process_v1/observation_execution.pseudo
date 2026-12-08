@@ -1,0 +1,214 @@
+# One HIA-owned dispatch from the completed, bound public preflight. Pool
+# intent is fixed by the actual process capability before this request exists.
+# Each branch has its own actual owner; an absent/frozen pool is never direct.
+def entry(s:readbuf,o:mutbuf,w:mutbuf) -> u32:
+    if length(s)<40 or load(s,0)!=REQUEST or load(s,8)<1 or load(s,8)>2:
+        return INVALID
+    if load(s,16)>1 or load(s,24)!=length(s)-40 or load(s,32)!=0:
+        return INVALID
+    if length(o)<32:
+        return SHORT
+    if length(w)<4096:
+        return request_grow(o,w,1,4096)
+    if get(w,0)==0:
+        fill_range(w,0,1024,0)
+        put(w,0,STATE)
+        put(w,24,length(s))
+        put(w,32,length(o))
+        put(w,40,length(w))
+        put(w,80,load(s,8))
+        put(w,88,load(s,16))
+        put(w,384,4096)
+        if plan(s,w)==0:
+            return INVALID
+        return prepare(s,o,w)
+    if get(w,0)!=STATE or get(w,24)!=length(s) or get(w,80)!=load(s,8) or get(w,88)!=load(s,16):
+        return INVALID
+    if admit_growth(o,w)==False:
+        return INVALID
+    if get(w,8)==101:
+        return prepare(s,o,w)
+    if get(w,8)!=1:
+        return INVALID
+    return resume(s,o,w)
+
+def plan(s:readbuf,w:mutbuf) -> u64:
+    if length(s)<104 or load(s,40)!=PREFLIGHT or load(s,48)!=0 or load(s,56)!=get(w,80):
+        return 0
+    left=length(s)-104
+    cursor=104
+    field=0
+    while field<5:
+        size=load(s,64+field*8)
+        if size>left:
+            return 0
+        put(w,96+field*16,cursor)
+        put(w,104+field*16,size)
+        cursor=cursor+size
+        left=left-size
+        field=field+1
+    if left!=0 or get(w,104)<64 or get(w,120)<256 or get(w,136)<512 or get(w,152)<64:
+        return 0
+    at=get(w,96)
+    tag=load(s,at+16)
+    if load(s,at)!=BINDING or load(s,at+8)!=0 or tag<3 or tag>5:
+        return 0
+    if load(s,at+24)!=get(w,104)-64 or load(s,at+32)!=0 or load(s,at+48)!=0 or load(s,at+56)!=0:
+        return 0
+    seconds=choose(tag==4,20,choose(get(w,80)==1,15,10))
+    if load(s,at+40)!=seconds:
+        return 0
+    if tag!=3 and get(w,104)!=64:
+        return 0
+    if params(s,w)==0 or record(s,w)==0 or profile(s,w)==0:
+        return 0
+    if tag==3:
+        if get(w,104)<144 or get(w,168)<112:
+            return 0
+        native=get(w,160)
+        if load(s,native)!=NATIVE_PROFILE or load(s,native+8)!=2 or load(s,native+24)!=get(w,168)-112:
+            return 0
+        payload=at+64
+        if load(s,payload)!=PAYLOAD or load(s,payload+8)!=get(w,80)-1:
+            return 0
+    elif get(w,168)!=0:
+        return 0
+    # The public jobs owner chooses the installed pool before testing the
+    # legacy-system/native/Python branch; binding's tag is not a fallback.
+    route=choose(get(w,80)==1,0,1)
+    if get(w,88)!=0:
+        route=route+2
+    elif tag==4:
+        route=route+4
+    elif tag==5:
+        route=route+6
+    put(w,176,route)
+    if route<2:
+        size=get(w,208)+get(w,168)
+        if size>MAXIMUM-64 or get(w,104)-64>MAXIMUM-64-size:
+            return 0
+        size=64+size+get(w,104)-64
+        put(w,184,size)
+        if route==1:
+            if size>MAXIMUM-48 or get(w,192)>MAXIMUM-48-size:
+                return 0
+    return 1
+
+def params(s:readbuf,w:mutbuf) -> u64:
+    at=get(w,112)
+    size=get(w,120)
+    if load(s,at)!=PARAMS or load(s,at+8)!=0 or load(s,at+16)!=get(w,80) or load(s,at+24)!=1:
+        return 0
+    host=load(s,at+56)
+    if host>size-256 or load(s,at+64)!=size-256-host:
+        return 0
+    return 1
+
+def record(s:readbuf,w:mutbuf) -> u64:
+    at=get(w,128)
+    size=get(w,136)
+    if load(s,at)!=RECORD or load(s,at+8)!=0 or load(s,at+16)!=1 or load(s,at+56)!=size-512:
+        return 0
+    cursor=512
+    field=0
+    while field<17:
+        begin=load(s,at+96+field*16)
+        count=load(s,at+104+field*16)
+        if begin!=cursor or count>size-cursor:
+            return 0
+        cursor=cursor+count
+        field=field+1
+    if cursor!=size:
+        return 0
+    # Original record f14 returns 13 for the complete idempotency_key key;
+    # f6 writes the decoded span at 96+(13-1)*16 and 104+(13-1)*16.
+    put(w,216,at+load(s,at+288))
+    put(w,192,load(s,at+296))
+    return 1
+
+def profile(s:readbuf,w:mutbuf) -> u64:
+    at=get(w,144)
+    size=get(w,152)
+    if load(s,at)!=PROFILE or load(s,at+8)>1 or load(s,at+16)>1 or load(s,at+24)!=get(w,88) or load(s,at+56)!=1:
+        return 0
+    name=load(s,at+32)
+    target=load(s,at+40)
+    if name>size-64 or target>size-64-name or load(s,at+48)!=size-64-name-target:
+        return 0
+    put(w,200,at+64+name)
+    put(w,208,target)
+    return 1
+
+def prepare(s:readbuf,o:mutbuf,w:mutbuf) -> u32:
+    put(w,8,101)
+    if reserve(w,1,512)==0:
+        return pending_grow(o,w)
+    route=get(w,176)
+    if route>=2:
+        if reserve(w,0,length(s))==0:
+            return pending_grow(o,w)
+        copy_range(w,s,region(w,0),0,length(s))
+        return child(w,route,length(s),1)
+    size=get(w,184)
+    key=get(w,192)
+    prefix=choose(route==1,48+key,0)
+    if reserve(w,0,prefix+size)==0:
+        return pending_grow(o,w)
+    at=region(w,0)
+    if route==1:
+        fill_range(w,at,48,0)
+        put(w,at,STATUS_REQUEST)
+        # The original public process_status always passes wait_seconds=0.
+        put(w,at+16,key)
+        put(w,at+24,size)
+        copy_range(w,s,at+48,get(w,216),key)
+    at=at+prefix
+    fill_range(w,at,64,0)
+    put(w,at,NATIVE_REQUEST)
+    put(w,at+8,get(w,80))
+    put(w,at+16,get(w,208))
+    put(w,at+24,get(w,168))
+    put(w,at+32,get(w,104)-64)
+    cursor=at+64
+    copy_range(w,s,cursor,get(w,200),get(w,208))
+    cursor=cursor+get(w,208)
+    copy_range(w,s,cursor,get(w,160),get(w,168))
+    cursor=cursor+get(w,168)
+    copy_range(w,s,cursor,get(w,96)+64,get(w,104)-64)
+    return child(w,route,prefix+size,1)
+
+def resume(s:readbuf,o:mutbuf,w:mutbuf) -> u32:
+    if get(w,ACTION)!=ACK or get(w,ACTION+8)!=get(w,16) or get(w,ACTION+64)!=get(w,16):
+        return INVALID
+    if get(w,ACTION+16)!=get(w,48) or get(w,ACTION+16)!=get(w,176) or get(w,ACTION+24)>1:
+        return INVALID
+    if get(w,ACTION+32)!=region(w,0) or get(w,ACTION+40)!=get(w,56):
+        return INVALID
+    if get(w,ACTION+48)!=region(w,1) or get(w,ACTION+56)!=region_capacity(w,1):
+        return INVALID
+    if get(w,ACTION+80)!=0 or get(w,ACTION+88)!=0 or get(w,ACTION+104)!=0:
+        return INVALID
+    code=get(w,ACTION+72)
+    size=get(w,ACTION+96)
+    if code>MAX_U32:
+        return INVALID
+    if code==DELIVERY:
+        return delivery_again(o,w)
+    if size>region_capacity(w,1) or code==CALL or code==GROW or code==WAIT:
+        return INVALID
+    if code>=FIRST_ERROR:
+        if size!=0:
+            return INVALID
+        put(w,8,255)
+        return code
+    at=region(w,1)
+    if code!=32 or size<32 or get(w,at)!=RESPONSE or get(w,at+16)!=0 or get(w,at+24)!=size-32:
+        return INVALID
+    verdict=get(w,at+8)
+    if verdict>3 or (verdict==3 and size!=32) or (verdict!=3 and size==32):
+        return INVALID
+    if length(o)<size:
+        return request_grow(o,w,2,size)
+    copy_range(o,w,0,at,size)
+    put(w,8,255)
+    return 32

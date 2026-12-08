@@ -1,0 +1,71 @@
+# One process-owned registry. The carrier serializes this HIA owner with the
+# actual mutex; it never manufactures admission, ids or cleanup confidence.
+def entry(s:readbuf,o:mutbuf,w:mutbuf) -> u32:
+    if length(s)!=40 or load(s,0)!=REQUEST or load(s,8)>3 or load(s,32)!=0:
+        return INVALID
+    if length(o)<64:
+        return SHORT
+    if length(w)<64:
+        return grow(o,64)
+    if get(w,0)==0:
+        fill_range(w,0,length(w),0)
+        put(w,0,STATE)
+        put(w,8,1)
+    if get(w,0)!=STATE or (length(w)&7)!=0 or get(w,8)>1 or get(w,32)>1:
+        return INVALID
+    op=load(s,8)
+    ident=load(s,16)
+    uncertain=load(s,24)
+    if op!=1 and (ident!=0 or uncertain!=0):
+        return INVALID
+    if op==0:
+        if get(w,8)==0:
+            return result(o,w,1,0)
+        if get(w,16)==MAXIMUM:
+            return result(o,w,2,0)
+        at=64
+        while at<length(w):
+            if get(w,at)==0:
+                ident=get(w,16)+1
+                put(w,at,ident)
+                put(w,16,ident)
+                put(w,24,get(w,24)+1)
+                return result(o,w,0,ident)
+            at=at+8
+        if length(w)>MAXIMUM//2:
+            return RESOURCE
+        return grow(o,length(w)*2)
+    if op==1:
+        if ident==0 or uncertain>1:
+            return INVALID
+        at=64
+        while at<length(w):
+            if get(w,at)==ident:
+                if get(w,24)==0:
+                    return INVALID
+                put(w,at,0)
+                put(w,24,get(w,24)-1)
+                put(w,32,get(w,32)|uncertain)
+                return result(o,w,0,ident)
+            at=at+8
+        return INVALID
+    if op==2:
+        put(w,8,0)
+    return result(o,w,0,0)
+
+def result(o:mutbuf,w:mutbuf,status:u64,ident:u64) -> u32:
+    fill_range(o,0,64,0)
+    put(o,0,RESPONSE)
+    put(o,8,status)
+    put(o,16,ident)
+    put(o,24,get(w,8))
+    put(o,32,get(w,24))
+    put(o,40,get(w,32))
+    put(o,48,get(w,16))
+    return 64
+
+def grow(o:mutbuf,size:u64) -> u32:
+    fill_range(o,0,64,0)
+    put(o,0,GROW)
+    put(o,8,size)
+    return 4294967248

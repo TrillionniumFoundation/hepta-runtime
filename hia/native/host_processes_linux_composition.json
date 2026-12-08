@@ -1,0 +1,178 @@
+{
+  "author": {
+    "bytes": 5070,
+    "sha256": "b51aef2c5452798e54f8ec7007af29f9597800138cfd2a2792c84a80445314c4"
+  },
+  "blocks": 470,
+  "clock_authoring": {
+    "bytes": 7219,
+    "path": "native/host_processes_linux_clock_composition.json",
+    "sha256": "8d336eb9fa052a2fae6fca3a83bd692cdff70b5a9e740482a1f2f4ab4a2eba9a"
+  },
+  "constants": {
+    "ACK": 3544385890552795208,
+    "AT_FDCWD": 18446744073709551516,
+    "BAD_UTF8": 18446744073709551615,
+    "BOOT": 256,
+    "COMM": 4608,
+    "EFFECT": 3544385890619904072,
+    "EINTR": 18446744073709551612,
+    "ERRBASE": 18446744073709547521,
+    "INVALID": 4294967295,
+    "PIDS": 65536,
+    "REQUEST": 3544385890821230664,
+    "SHORT": 4294967294,
+    "STAT1": 512,
+    "STAT2": 8704,
+    "STATE": 3544385890921893960,
+    "WAIT": 4294967263
+  },
+  "darwin_implemented": false,
+  "effects": [
+    "openat",
+    "read",
+    "close",
+    "getdents64",
+    "fstat",
+    "clock_gettime"
+  ],
+  "functions": 59,
+  "input": {
+    "bytes": 32,
+    "magic": "HPNQ0001",
+    "words": [
+      "magic",
+      "after_pid",
+      "limit",
+      "reserved_zero"
+    ]
+  },
+  "names": {
+    "append_record": "f21",
+    "begin": "f1",
+    "binary64_divide": "f55",
+    "binary64_multiply": "f54",
+    "clock_milliseconds": "f58",
+    "clock_valid": "f56",
+    "decimal": "f25",
+    "decode": "f18",
+    "empty_list": "f8",
+    "entry": "f0",
+    "equal": "f26",
+    "escaped": "f23",
+    "finish_proc": "f7",
+    "get": "f28",
+    "hex_escape": "f24",
+    "issue": "f2",
+    "literal_array": "f36",
+    "literal_boot_path": "f33",
+    "literal_comm_path": "f35",
+    "literal_end": "f48",
+    "literal_false": "f45",
+    "literal_identity": "f41",
+    "literal_more": "f43",
+    "literal_name": "f40",
+    "literal_next": "f46",
+    "literal_pid": "f38",
+    "literal_proc_path": "f32",
+    "literal_record_end": "f42",
+    "literal_sample": "f47",
+    "literal_separator": "f37",
+    "literal_stat_path": "f34",
+    "literal_true": "f44",
+    "literal_uid": "f39",
+    "next_pid": "f5",
+    "normalize_newlines": "f15",
+    "parse_dents": "f9",
+    "put": "f29",
+    "put32": "f31",
+    "read32": "f30",
+    "read64": "f27",
+    "read_more": "f4",
+    "render_end": "f22",
+    "sift": "f11",
+    "skip_pid": "f6",
+    "sort_pids": "f10",
+    "start_read": "f3",
+    "stat_ticks": "f13",
+    "swap_pid": "f12",
+    "trim_ascii": "f14",
+    "trim_name": "f16",
+    "unicode_space": "f19",
+    "unsigned_binary64": "f57",
+    "valid_utf8": "f17",
+    "whitespace": "f20"
+  },
+  "native_executed": false,
+  "operations": 3028,
+  "original": {
+    "bytes": 5178,
+    "sha256": "5a8c03b281221eda9d95eba4ee8f811d304cad4b9d198995082bc91743d2fec1"
+  },
+  "platform": "linux-x86_64",
+  "pseudo": {
+    "bytes": 15077,
+    "sha256": "0be1eddc3f308ad79608e208677bcd17b707ba1b102b8d984336793f1987078e"
+  },
+  "public_registered": false,
+  "runtime_python_required": false,
+  "runtime_rust_required": false,
+  "schema": "hepta.runtime.host-processes-linux.author.v1",
+  "schema_compatibility": {
+    "operations": [
+      "bit.and",
+      "bit.or",
+      "bool.and",
+      "bool.or",
+      "borrow.read",
+      "buffer.copy_range",
+      "buffer.fill_range",
+      "buffer.len",
+      "buffer.load",
+      "buffer.move_within",
+      "buffer.store",
+      "call",
+      "compare.eq",
+      "compare.ge",
+      "compare.gt",
+      "compare.le",
+      "compare.lt",
+      "compare.ne",
+      "const",
+      "int.add.wrap",
+      "int.cast",
+      "int.div.checked",
+      "int.mul.wrap",
+      "int.rem.checked",
+      "int.shl.checked",
+      "int.shr.checked",
+      "int.sub.wrap",
+      "loan.end",
+      "select"
+    ],
+    "original_functions_unchanged_except": [
+      "f22"
+    ],
+    "previous_schema": "hepta.hia.program.v9",
+    "previous_source": {
+      "bytes": 130926,
+      "sha256": "8d9d1f0497b62a7cfe4140153f3bf168394051d251156e15e1e3a26c0c9db5b7"
+    },
+    "reason": "The fixed d3e2c901 compiler admits v8; this owner uses no v9 fixed-width byte-memory operations.",
+    "schema_only_conversion_retains_original_asts": true,
+    "selected_schema": "hepta.hia.program.v8",
+    "source_after": {
+      "bytes": 153121,
+      "sha256": "07f3383c189beb82419c70a9e2126a875493705bf5f1d567f77ec9035255f84f"
+    }
+  },
+  "source": {
+    "bytes": 153121,
+    "sha256": "07f3383c189beb82419c70a9e2126a875493705bf5f1d567f77ec9035255f84f"
+  },
+  "source_author_only": true,
+  "source_support": {
+    "bytes": 10613,
+    "sha256": "2587e4a96e56ca33fb92c719fbb11a9a294e3f10c69dea24c679615fb66deda8"
+  }
+}
