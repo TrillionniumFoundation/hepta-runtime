@@ -412,6 +412,47 @@ RUNTIME_REFERENCE_MAP = ".github/scripts/hia_runtime_closure_reference_relation.
 RUNTIME_REFERENCE_MAP_PIN = {"bytes": 53938,
     "sha256": "75f46ae1e627a9018055de6ab347300dca6e28f155c6a9680de817cde1e5b0a4",
     "git_blob": "22ee23033522cbedd2e8cccc11e017c7dc8bab46"}
+RUNTIME_COMPATIBILITY_COMMIT = "d8275b3f254b7124118fec6c701e1814ff723456"
+RUNTIME_COMPATIBILITY_PRIOR_PINS = {'src/main.rs': {'bytes': 14532,
+                 'sha256': 'bf99c9c0c5324680a4f644b4582e1b2baaf11d0c83ff9037facebb161b79ebf0',
+                 'git_blob': '86cea1074c0c080b9458ecd4b100e565947eb9e5'},
+ 'src/mcp/fs/remote.rs': {'bytes': 48236,
+                          'sha256': 'a23f810f20d684b2a72cdf40e6fa4f4c3186237fa281ea3a8dcbeeed5039d888',
+                          'git_blob': 'cb53bc65bd966d405b8313c06fc13ea381df6293'},
+ 'src/mcp/fs/shell_tests.rs': {'bytes': 17033,
+                               'sha256': '5e2bbed680cfdd01caeabcef0a977c4843222743cec15279b46ab0094116ac1e',
+                               'git_blob': 'aaf5477c6435a7ef30402535a0ddf36762d093ad'},
+ 'src/mcp/runtime/effect_owner_fence.rs': {'bytes': 24059,
+                                           'sha256': '30115bd9eb36f8b42fdf6015471327f9b0d1903913df2f71e7b1b65e499fb52e',
+                                           'git_blob': '1eafd5b8813095cb0e4ae5ebc448cf8357c42a6d'},
+ 'src/mcp/runtime/request_results.rs': {'bytes': 48434,
+                                        'sha256': 'f1003ad4de7448d601d0536d3a7c4f0d72790e732e8301d6c36349035ca3c439',
+                                        'git_blob': '10bd49baff3482643322e77966ed9449fa7d9f4e'},
+ 'src/mcp/runtime/ssh.rs': {'bytes': 24240,
+                            'sha256': '4967d444813acebf1b716713528df63a55e34907041662dfd13e7743b7cea063',
+                            'git_blob': '741b68b2b13ed56c47abdf5ad90d51682b608256'}}
+RUNTIME_COMPATIBILITY_CURRENT_PINS = {'src/main.rs': {'bytes': 14601,
+                 'sha256': '34d35d3f9370a6e69937774cd23ea72814e7f86f449407f12e32d54980fefa40',
+                 'git_blob': '9eb65e72eb672587f9cc8b58105cf45768adf6bd'},
+ 'src/mcp/fs/remote.rs': {'bytes': 48233,
+                          'sha256': 'a2e2d427af197a39cbccb3db7022d70f3680fe6b19b3b586b5435f01323bc462',
+                          'git_blob': '84f1c842d8944b829cb26528ba03c7b34f3eee2d'},
+ 'src/mcp/fs/shell_tests.rs': {'bytes': 20188,
+                               'sha256': '351ff5e7ebc63dd398933318a0b44adabc612372aa61c8a554753ec7eb2ad7e9',
+                               'git_blob': 'fad696ed87c0ccb284d4ef6d45d6282e1675f05e'},
+ 'src/mcp/runtime/effect_owner_fence.rs': {'bytes': 24085,
+                                           'sha256': '062c0023bf000c66d133111e7bd1042122026da203a959ffa715512db5b45fac',
+                                           'git_blob': '1a6bc2d1a8591ebaedefbe5895ce0832bd03f6af'},
+ 'src/mcp/runtime/request_results.rs': {'bytes': 49600,
+                                        'sha256': '3209cad25d2f37726104f503ed12278f99be9b3a02b7f1d244d0ae55f4deccfa',
+                                        'git_blob': '0da3bc07778c41d80f9603a72e76b80440322996'},
+ 'src/mcp/runtime/ssh.rs': {'bytes': 25369,
+                            'sha256': 'ecb1b11155ed0d304201dcfbdbb8e34328bcaa690e139d20ecc903b094385f04',
+                            'git_blob': '5585cde19ff3bcd510e85a480f00fdf8a39a4903'}}
+RUNTIME_COMPATIBILITY_MAP = ".github/scripts/hia_runtime_compatibility_reference_relation.json"
+RUNTIME_COMPATIBILITY_MAP_PIN = {'bytes': 20479,
+ 'sha256': '041249cd1f80f4d539ce008c0bbced15fc78b1dbdce163e7abe2af58cc8d7b00',
+ 'git_blob': 'a5ff95e9253f6c2e97c97b18dcfd5be7454c7cfe'}
 PREFIX = "tests/hia_native/historical_public58/"
 DIRECTORIES = ("native", "asm", "scripts", "src", "tests", ".github", "authoring",
                "vendor", "runtime_support", "qualification")
@@ -1103,6 +1144,87 @@ def historical_runtime_references(source):
     }
 
 
+def historical_runtime_compatibility(source):
+    """Restore the complete reviewed Rust tuple in the historical admission copy.
+
+    The current portability, durable ownership and promoted-shell behavior stay
+    in the current source. Only the complete current tuple or complete retained
+    tuple is admitted; this relation grants no current product qualification.
+    """
+    present = [name for name in RUNTIME_COMPATIBILITY_PRIOR_PINS
+               if (source / name).exists() or (source / name).is_symlink()]
+    if not present:
+        return {}, {"source_profile": "no-runtime-compatibility-inputs",
+                    "historical_admission_only": True, "current_product_qualified": False}
+    require(set(present) == set(RUNTIME_COMPATIBILITY_PRIOR_PINS),
+            "runtime compatibility source tuple is incomplete")
+    profile_raw, profile_mode = regular(source, RUNTIME_REFERENCE_PROFILE)
+    require(pin(profile_raw) == RUNTIME_REFERENCE_PROFILE_PIN and profile_mode == 0o644,
+            "complete original runtime reference authority changed")
+    profile = json.loads(profile_raw)
+    require(profile["schema"] == "hepta.historical-public58.reference-source-profile.v1"
+            and profile["complete_declared_source_count"] == 131,
+            "complete original runtime reference domain changed")
+    restored, actual = {}, {}
+    for name, expected in RUNTIME_COMPATIBILITY_PRIOR_PINS.items():
+        required = profile["current_inputs"].get(name, profile["original_runtime_files"].get(name))
+        require(required == expected, "runtime compatibility preimage differs from fixed authority: " + name)
+        previous, previous_mode = regular(source, RUNTIME_REFERENCE_ROOT + name)
+        require(pin(previous) == expected and previous_mode == 0o644,
+                "runtime compatibility reference fixture changed: " + name)
+        raw, mode = regular(source, name)
+        restored[name] = previous
+        actual[name] = {**pin(raw), "mode": mode}
+    mapping_raw, mapping_mode = regular(source, RUNTIME_COMPATIBILITY_MAP)
+    require(pin(mapping_raw) == RUNTIME_COMPATIBILITY_MAP_PIN and mapping_mode == 0o644,
+            "complete reviewed runtime compatibility relation changed")
+    mapping = json.loads(mapping_raw)
+    require(mapping["schema"] == "hepta.runtime.compatibility-historical-input-relation.v1"
+            and mapping["current_source_commit"] == RUNTIME_COMPATIBILITY_COMMIT
+            and mapping["reference_root"] == RUNTIME_REFERENCE_ROOT
+            and mapping["historical_admission_only"] is True
+            and all(mapping[key] is False for key in (
+                "current_product_qualified", "historical_pass_relabelled", "production_activated"))
+            and set(mapping["files"]) == set(RUNTIME_COMPATIBILITY_PRIOR_PINS),
+            "runtime compatibility relation scope changed")
+    for name, row in mapping["files"].items():
+        require(row["historical_input"] == {**RUNTIME_COMPATIBILITY_PRIOR_PINS[name], "mode": 0o644}
+                and row["current"] == {**RUNTIME_COMPATIBILITY_CURRENT_PINS[name], "mode": 0o644},
+                "runtime compatibility relation endpoints changed: " + name)
+        derived = restored[name].decode()
+        for edit in row["edits"]:
+            require(edit["count"] == 1 and edit["historical"] and edit["current"]
+                    and derived.count(edit["historical"]) == 1,
+                    "runtime compatibility forward anchor differs: " + name)
+            derived = derived.replace(edit["historical"], edit["current"])
+        require({**pin(derived.encode()), "mode": 0o644} == row["current"],
+                "complete runtime compatibility forward replay differs: " + name)
+        inverse = derived
+        for edit in reversed(row["edits"]):
+            require(inverse.count(edit["current"]) == 1,
+                    "runtime compatibility inverse anchor differs: " + name)
+            inverse = inverse.replace(edit["current"], edit["historical"])
+        require(inverse.encode() == restored[name],
+                "complete runtime compatibility inverse differs: " + name)
+    retained = {name: {**expected, "mode": 0o644}
+                for name, expected in RUNTIME_COMPATIBILITY_PRIOR_PINS.items()}
+    current = {name: {**expected, "mode": 0o644}
+               for name, expected in RUNTIME_COMPATIBILITY_CURRENT_PINS.items()}
+    require(actual == retained or actual == current,
+            "runtime compatibility source tuple differs from complete frozen profiles")
+    return restored, {
+        "schema": "hepta.runtime.compatibility-historical-input-relation.v1",
+        "source_profile": ("retained-reference131" if actual == retained else "current-compatibility-d8275b3"),
+        "source_relation": {**pin(mapping_raw), "mode": mapping_mode},
+        "original_reference_authority": {**pin(profile_raw), "mode": profile_mode},
+        "complete_original_reference_domain": 131,
+        "current_files": actual,
+        "historical_input_files": retained,
+        "historical_admission_only": True, "current_product_qualified": False,
+        "historical_pass_relabelled": False, "production_activated": False,
+    }
+
+
 def normalize_source(source, output, evidence):
     """Copy complete reviewed inputs for the unchanged historical readers."""
     source, output, evidence = source.absolute(), output.absolute(), evidence.absolute()
@@ -1120,7 +1242,13 @@ def normalize_source(source, output, evidence):
     native_graph, excluded, native_relation = historical_native_graph(source)
     migration, migration_relation = historical_migration_target(source)
     references, reference_relation = historical_runtime_references(source)
-    restore = {**workflows, **products, **catalogs, **native_graph, **migration, **references}
+    compatibility, compatibility_relation = historical_runtime_compatibility(source)
+    restore = {**workflows, **products, **catalogs, **native_graph, **migration, **references, **compatibility}
+    if compatibility:
+        # The complete Runtime tuple admits the original 131-source domain.
+        # Its final catalog preimage differs from the public graph intermediate.
+        # Graph-only inputs keep their unchanged historical projection.
+        restore[CATALOG] = catalogs[CATALOG]
     before = snapshot(source)
     require(all(before.get(name) == identity for name, identity in excluded.items()),
             "excluded current source changed before complete snapshot")
@@ -1152,6 +1280,8 @@ def normalize_source(source, output, evidence):
             "migration input relation changed at terminal readback")
     require(historical_runtime_references(source) == (references, reference_relation),
             "runtime reference input relation changed at terminal readback")
+    require(historical_runtime_compatibility(source) == (compatibility, compatibility_relation),
+            "runtime compatibility input relation changed at terminal readback")
     write_json(evidence / "source-files.json", {"current_files": before, "historical_input_files": expected})
     receipt = {
         "schema": "hepta.runtime.native-preparation-source-map.v4",
@@ -1165,6 +1295,7 @@ def normalize_source(source, output, evidence):
         "native_graph_input_relation": native_relation,
         "migration_target_input_relation": migration_relation,
         "runtime_reference_input_relation": reference_relation,
+        "runtime_compatibility_input_relation": compatibility_relation,
         "source_inventory": pin((evidence / "source-files.json").read_bytes()),
         "source_files": len(before), "complete_input_and_output_bytes_and_modes_checked": True,
         "historical_admission_only": True, "current_workflow_qualified": False,
@@ -1193,7 +1324,13 @@ def verify_source_map(source, historical_input, evidence):
     native_graph, excluded, native_relation = historical_native_graph(source)
     migration, migration_relation = historical_migration_target(source)
     references, reference_relation = historical_runtime_references(source)
-    restore = {**workflows, **products, **catalogs, **native_graph, **migration, **references}
+    compatibility, compatibility_relation = historical_runtime_compatibility(source)
+    restore = {**workflows, **products, **catalogs, **native_graph, **migration, **references, **compatibility}
+    if compatibility:
+        # The complete Runtime tuple admits the original 131-source domain.
+        # Its final catalog preimage differs from the public graph intermediate.
+        # Graph-only inputs keep their unchanged historical projection.
+        restore[CATALOG] = catalogs[CATALOG]
     require(all(current.get(name) == identity for name, identity in excluded.items()),
             "excluded current source identity changed")
     for name in excluded:
@@ -1210,7 +1347,8 @@ def verify_source_map(source, historical_input, evidence):
             and receipt["catalog_input_relation"] == catalog_relation
             and receipt["native_graph_input_relation"] == native_relation
             and receipt["migration_target_input_relation"] == migration_relation
-            and receipt["runtime_reference_input_relation"] == reference_relation,
+            and receipt["runtime_reference_input_relation"] == reference_relation
+            and receipt["runtime_compatibility_input_relation"] == compatibility_relation,
             "source-map current identity changed")
     return receipt
 

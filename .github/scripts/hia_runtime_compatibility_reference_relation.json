@@ -1,0 +1,187 @@
+{
+  "current_product_qualified": false,
+  "current_source_commit": "d8275b3f254b7124118fec6c701e1814ff723456",
+  "files": {
+    "src/main.rs": {
+      "current": {
+        "bytes": 14601,
+        "git_blob": "9eb65e72eb672587f9cc8b58105cf45768adf6bd",
+        "mode": 420,
+        "sha256": "34d35d3f9370a6e69937774cd23ea72814e7f86f449407f12e32d54980fefa40"
+      },
+      "edits": [
+        {
+          "count": 1,
+          "current": "\tlet native =\n\t\tmcp::runtime::caller_scope::verify_selected_hia_http_token(&auth.token_hash, supplied)\n\t\t\t.await;\n\tlet verify_hash = || {\n\t\tlet candidate: [u8; 32] = Sha256::digest(supplied).into();\n\t\tbool::from(candidate.ct_eq(&auth.token_hash))\n\t};\n\t#[cfg(target_os = \"linux\")]\n\tlet valid = native.unwrap_or_else(verify_hash);\n\t#[cfg(not(target_os = \"linux\"))]\n\tlet valid = verify_hash();\n\tif !valid {\n\t\treturn axum::http::StatusCode::UNAUTHORIZED.into_response();\n\t}\n",
+          "historical": "\tlet native =\n\t\tmcp::runtime::caller_scope::verify_selected_hia_http_token(&auth.token_hash, supplied)\n\t\t\t.await;\n\t#[cfg(not(target_os = \"linux\"))]\n\tlet native = None;\n\tlet valid = native.unwrap_or_else(|| {\n\t\tlet candidate: [u8; 32] = Sha256::digest(supplied).into();\n\t\tbool::from(candidate.ct_eq(&auth.token_hash))\n\t});\n\tif !valid {\n\t\treturn axum::http::StatusCode::UNAUTHORIZED.into_response();\n\t}\n"
+        }
+      ],
+      "historical_input": {
+        "bytes": 14532,
+        "git_blob": "86cea1074c0c080b9458ecd4b100e565947eb9e5",
+        "mode": 420,
+        "sha256": "bf99c9c0c5324680a4f644b4582e1b2baaf11d0c83ff9037facebb161b79ebf0"
+      }
+    },
+    "src/mcp/fs/remote.rs": {
+      "current": {
+        "bytes": 48233,
+        "git_blob": "84f1c842d8944b829cb26528ba03c7b34f3eee2d",
+        "mode": 420,
+        "sha256": "a2e2d427af197a39cbccb3db7022d70f3680fe6b19b3b586b5435f01323bc462"
+      },
+      "edits": [
+        {
+          "count": 1,
+          "current": "\t\treturn PathSource::Local(PathBuf::from(path));\n\t};\n\n\t// Path components may contain '@'; only the authority can select an SSH user.\n\tlet (authority, remote_path) = match rest.find('/') {\n\t\tSome(idx) => (&rest[..idx], &rest[idx..]),\n\t\tNone => (rest, \"/~\"),\n\t};\n\tlet (user, host_port, user_explicit) = match authority.find('@') {\n\t\tSome(idx) => (authority[..idx].to_string(), &authority[idx + 1..], true),\n\t\tNone => (\n\t\t\tstd::env::var(\"USER\").unwrap_or_else(|_| \"root\".to_string()),\n\t\t\tauthority,\n\t\t\tfalse,\n\t\t),\n\t};\n\n\t// Split host from port \u2014 handle IPv6 brackets\n",
+          "historical": "\t\treturn PathSource::Local(PathBuf::from(path));\n\t};\n\n\t// Split user from host part\n\tlet (user, host_part, user_explicit) = match rest.find('@') {\n\t\tSome(idx) => (rest[..idx].to_string(), &rest[idx + 1..], true),\n\t\tNone => (\n\t\t\tstd::env::var(\"USER\").unwrap_or_else(|_| \"root\".to_string()),\n\t\t\trest,\n\t\t\tfalse,\n\t\t),\n\t};\n\n\t// Split host:port from path (first '/' separates)\n\tlet (host_port, remote_path) = match host_part.find('/') {\n\t\tSome(idx) => (&host_part[..idx], &host_part[idx..]),\n\t\tNone => (host_part, \"/~\"),\n\t};\n\n\t// Split host from port \u2014 handle IPv6 brackets\n"
+        }
+      ],
+      "historical_input": {
+        "bytes": 48236,
+        "git_blob": "cb53bc65bd966d405b8313c06fc13ea381df6293",
+        "mode": 420,
+        "sha256": "a23f810f20d684b2a72cdf40e6fa4f4c3186237fa281ea3a8dcbeeed5039d888"
+      }
+    },
+    "src/mcp/fs/shell_tests.rs": {
+      "current": {
+        "bytes": 20188,
+        "git_blob": "fad696ed87c0ccb284d4ef6d45d6282e1675f05e",
+        "mode": 420,
+        "sha256": "351ff5e7ebc63dd398933318a0b44adabc612372aa61c8a554753ec7eb2ad7e9"
+      },
+      "edits": [
+        {
+          "count": 1,
+          "current": "}\n\n#[cfg(unix)]\nasync fn completed_scratch_shell_output(\n\toutcome: ShellOutcome,\n\tcompletion: tokio::sync::oneshot::Receiver<String>,\n\tdeadline: tokio::time::Instant,\n) -> String {\n\tlet Some(uri) = outcome.resource_uri else {\n\t\treturn outcome.text;\n\t};\n\tlet notified_uri = tokio::time::timeout_at(deadline, completion)\n\t\t.await\n\t\t.expect(\"the original scratch command must finish within the test deadline\")\n\t\t.expect(\"the original background completion must be delivered\");\n\tassert_eq!(notified_uri, uri);\n\tlet id = super::super::background::job_id_from_uri(&uri).expect(\"original job id\");\n\tlet finished = super::super::background::read(id).expect(\"original job remains registered\");\n\tassert_eq!(\n\t\tfinished.status,\n\t\tsuper::super::background::JobStatus::Exited(0)\n\t);\n\tassert!(!finished.truncated, \"scratch output must be complete\");\n\tfinished.output\n}\n\n#[cfg(unix)]\n#[tokio::test]\nasync fn a_scratch_heredoc_and_a_piped_read_run() {\n\t// End to end: both valid response paths must expose the executed result.\n\t// Keep the real foreground limit; a busy host may promote the same child.\n\tlet workdir = tempfile::tempdir().unwrap();\n\tlet scratch = tempfile::tempdir().unwrap();\n\tlet file = scratch.path().join(\"repro.txt\");\n\tlet command = format!(\n\t\t\"cat > {f} <<'EOF'\\nhello\\nEOF\\nsort {f} | grep hello\",\n\t\tf = file.display()\n\t);\n\tlet mut call =\n\t\tcrate::mcp::McpToolCall::test_call(\"shell\", serde_json::json!({ \"command\": command }));\n\tcall.workdir = workdir.path().to_path_buf();\n\tlet (completed_tx, completed_rx) = tokio::sync::oneshot::channel();\n\tlet deadline = tokio::time::Instant::now() + Duration::from_secs(5);\n\tlet out = execute_shell_command(\n\t\t&call,\n\t\tSome(Box::new(move |uri| {\n\t\t\tlet _ = completed_tx.send(uri);\n\t\t})),\n\t)\n\t.await\n\t.expect(\"runs\");\n\tlet output = completed_scratch_shell_output(out, completed_rx, deadline).await;\n\tassert_eq!(output.trim(), \"hello\");\n\tassert_eq!(tokio::fs::read_to_string(file).await.unwrap(), \"hello\\n\");\n}\n\n#[cfg(unix)]\n#[tokio::test]\nasync fn a_promoted_scratch_heredoc_and_piped_read_preserves_its_result() {\n\tuse std::os::unix::ffi::OsStrExt;\n\tuse tokio::io::AsyncWriteExt;\n\n\tlet workdir = tempfile::tempdir().unwrap();\n\tlet scratch = tempfile::tempdir().unwrap();\n\tlet file = scratch.path().join(\"repro.txt\");\n\tlet gate = scratch.path().join(\"release.fifo\");\n\tlet gate_path = std::ffi::CString::new(gate.as_os_str().as_bytes()).unwrap();\n\tassert_eq!(unsafe { libc::mkfifo(gate_path.as_ptr(), 0o600) }, 0);\n\t// A local nonblocking read/write descriptor keeps the FIFO open. The child\n\t// cannot finish before the test releases it.\n\tlet mut release = tokio::fs::OpenOptions::new()\n\t\t.read(true)\n\t\t.write(true)\n\t\t.custom_flags(libc::O_NONBLOCK)\n\t\t.open(&gate)\n\t\t.await\n\t\t.unwrap();\n\tlet command = format!(\n\t\t\"read -r release < {gate}\\ncat > {f} <<'EOF'\\nhello\\nEOF\\nsort {f} | grep hello\",\n\t\tgate = gate.display(),\n\t\tf = file.display()\n\t);\n\tlet mut call =\n\t\tcrate::mcp::McpToolCall::test_call(\"shell\", serde_json::json!({ \"command\": command }));\n\tcall.workdir = workdir.path().to_path_buf();\n\tlet (completed_tx, completed_rx) = tokio::sync::oneshot::channel();\n\tlet deadline = tokio::time::Instant::now() + Duration::from_secs(5);\n\tlet out = execute_with_timeout(\n\t\t&call,\n\t\tDuration::ZERO,\n\t\tSome(Box::new(move |uri| {\n\t\t\tlet _ = completed_tx.send(uri);\n\t\t})),\n\t)\n\t.await\n\t.expect(\"the gated child is promoted\");\n\tassert!(\n\t\tout.resource_uri.is_some(),\n\t\t\"the gate forces background delivery\"\n\t);\n\trelease.write_all(b\"continue\\n\").await.unwrap();\n\trelease.flush().await.unwrap();\n\tlet output = completed_scratch_shell_output(out, completed_rx, deadline).await;\n\tassert_eq!(output.trim(), \"hello\");\n\tassert_eq!(tokio::fs::read_to_string(file).await.unwrap(), \"hello\\n\");\n}\n",
+          "historical": "}\n\n#[cfg(unix)]\n#[tokio::test]\nasync fn a_scratch_heredoc_and_a_piped_read_run() {\n\t// End to end: what the gate lets through actually executes.\n\tlet scratch = tempfile::tempdir().unwrap();\n\tlet file = scratch.path().join(\"repro.txt\");\n\tlet command = format!(\n\t\t\"cat > {f} <<'EOF'\\nhello\\nEOF\\nsort {f} | grep hello\",\n\t\tf = file.display()\n\t);\n\tlet call =\n\t\tcrate::mcp::McpToolCall::test_call(\"shell\", serde_json::json!({ \"command\": command }));\n\tlet out = execute_shell_command(&call, None).await.expect(\"runs\");\n\tassert!(out.text.contains(\"hello\"), \"{}\", out.text);\n}\n"
+        }
+      ],
+      "historical_input": {
+        "bytes": 17033,
+        "git_blob": "aaf5477c6435a7ef30402535a0ddf36762d093ad",
+        "mode": 420,
+        "sha256": "5e2bbed680cfdd01caeabcef0a977c4843222743cec15279b46ab0094116ac1e"
+      }
+    },
+    "src/mcp/runtime/effect_owner_fence.rs": {
+      "current": {
+        "bytes": 24085,
+        "git_blob": "1a6bc2d1a8591ebaedefbe5895ce0832bd03f6af",
+        "mode": 420,
+        "sha256": "062c0023bf000c66d133111e7bd1042122026da203a959ffa715512db5b45fac"
+      },
+      "edits": [
+        {
+          "count": 1,
+          "current": "\trun_fence_acquisition(move || acquire_from_root(&PathBuf::from(root), &owner, &state)).await\n}\n\n#[cfg(all(test, target_os = \"linux\"))]\npub(crate) fn test_admission_from_root(\n\troot: &Path,\n\towner: &str,\n",
+          "historical": "\trun_fence_acquisition(move || acquire_from_root(&PathBuf::from(root), &owner, &state)).await\n}\n\n#[cfg(test)]\npub(crate) fn test_admission_from_root(\n\troot: &Path,\n\towner: &str,\n"
+        }
+      ],
+      "historical_input": {
+        "bytes": 24059,
+        "git_blob": "1eafd5b8813095cb0e4ae5ebc448cf8357c42a6d",
+        "mode": 420,
+        "sha256": "30115bd9eb36f8b42fdf6015471327f9b0d1903913df2f71e7b1b65e499fb52e"
+      }
+    },
+    "src/mcp/runtime/request_results.rs": {
+      "current": {
+        "bytes": 49600,
+        "git_blob": "0da3bc07778c41d80f9603a72e76b80440322996",
+        "mode": 420,
+        "sha256": "3209cad25d2f37726104f503ed12278f99be9b3a02b7f1d244d0ae55f4deccfa"
+      },
+      "edits": [
+        {
+          "count": 1,
+          "current": "pub const ID_META: &str = \"io.hepta.runtime/request-v8\";\npub const ACK_META: &str = \"io.hepta.runtime/retention-v8\";\nstatic STORE_LOCK: OnceLock<Mutex<()>> = OnceLock::new();\n#[cfg(unix)]\nstatic ARCHIVE_PUBLICATION_LOCK: OnceLock<std::sync::RwLock<()>> = OnceLock::new();\nstatic RECORD_LOCKS: OnceLock<RecordLocks> = OnceLock::new();\ntype AnchorCache = VecDeque<(AnchorStamp, Arc<CachedAnchor>)>;\nstatic ANCHOR_CACHE: OnceLock<Mutex<AnchorCache>> = OnceLock::new();\n",
+          "historical": "pub const ID_META: &str = \"io.hepta.runtime/request-v8\";\npub const ACK_META: &str = \"io.hepta.runtime/retention-v8\";\nstatic STORE_LOCK: OnceLock<Mutex<()>> = OnceLock::new();\nstatic RECORD_LOCKS: OnceLock<RecordLocks> = OnceLock::new();\ntype AnchorCache = VecDeque<(AnchorStamp, Arc<CachedAnchor>)>;\nstatic ANCHOR_CACHE: OnceLock<Mutex<AnchorCache>> = OnceLock::new();\n"
+        },
+        {
+          "count": 1,
+          "current": "\t\t.lock()\n\t\t.map_err(|_| anyhow!(\"result state unavailable\"))\n}\n// Readers must not observe the final marker before its bytes are durable, or\n// the anchor while its temporary hard link still exists. These guards cover\n// only metadata publication; independent result records retain their own locks.\n// Release every read guard before acquiring STORE_LOCK. Writers never call a\n// guarded reader while holding the publication write guard.\n#[cfg(unix)]\nfn archive_publication_read() -> Result<std::sync::RwLockReadGuard<'static, ()>> {\n\tARCHIVE_PUBLICATION_LOCK\n\t\t.get_or_init(|| std::sync::RwLock::new(()))\n\t\t.read()\n\t\t.map_err(|_| anyhow!(\"result archive publication unavailable\"))\n}\n#[cfg(unix)]\nfn archive_publication_write() -> Result<std::sync::RwLockWriteGuard<'static, ()>> {\n\tARCHIVE_PUBLICATION_LOCK\n\t\t.get_or_init(|| std::sync::RwLock::new(()))\n\t\t.write()\n\t\t.map_err(|_| anyhow!(\"result archive publication unavailable\"))\n}\n\n#[derive(Default)]\nstruct RecordLockState {\n\tactive: HashSet<String>,\n",
+          "historical": "\t\t.lock()\n\t\t.map_err(|_| anyhow!(\"result state unavailable\"))\n}\n#[derive(Default)]\nstruct RecordLockState {\n\tactive: HashSet<String>,\n"
+        },
+        {
+          "count": 1,
+          "current": "#[cfg(unix)]\nfn read_anchor(root: &File) -> Result<Arc<CachedAnchor>> {\n\tuse std::os::unix::fs::MetadataExt;\n\tlet _publication = archive_publication_read()?;\n\tlet mut file = open_at(root, ARCHIVE_ANCHOR, libc::O_RDONLY | libc::O_NONBLOCK, 0)?;\n\tvalidate_file(&file)?;\n\tlet metadata = file.metadata()?;\n",
+          "historical": "#[cfg(unix)]\nfn read_anchor(root: &File) -> Result<Arc<CachedAnchor>> {\n\tuse std::os::unix::fs::MetadataExt;\n\tlet mut file = open_at(root, ARCHIVE_ANCHOR, libc::O_RDONLY | libc::O_NONBLOCK, 0)?;\n\tvalidate_file(&file)?;\n\tlet metadata = file.metadata()?;\n"
+        },
+        {
+          "count": 1,
+          "current": "\n#[cfg(unix)]\nfn read_archive_marker(legacy: &File) -> Result<Option<ArchiveMarker>> {\n\tlet _publication = archive_publication_read()?;\n\tlet mut file = match open_at(legacy, ARCHIVE_MARKER, libc::O_RDONLY | libc::O_NONBLOCK, 0) {\n\t\tOk(file) => file,\n\t\tErr(error) if is_not_found(&error) => return Ok(None),\n",
+          "historical": "\n#[cfg(unix)]\nfn read_archive_marker(legacy: &File) -> Result<Option<ArchiveMarker>> {\n\tlet mut file = match open_at(legacy, ARCHIVE_MARKER, libc::O_RDONLY | libc::O_NONBLOCK, 0) {\n\t\tOk(file) => file,\n\t\tErr(error) if is_not_found(&error) => return Ok(None),\n"
+        },
+        {
+          "count": 1,
+          "current": "\t\t}\n\t\treturn Ok(());\n\t}\n\tlet _publication = archive_publication_write()?;\n\t// This marker is independent of the new archive namespace. Losing both the\n\t// archive and its anchor must not look like first-time empty initialization.\n\tlet mut file = open_at(\n",
+          "historical": "\t\t}\n\t\treturn Ok(());\n\t}\n\t// This marker is independent of the new archive namespace. Losing both the\n\t// archive and its anchor must not look like first-time empty initialization.\n\tlet mut file = open_at(\n"
+        },
+        {
+          "count": 1,
+          "current": "#[cfg(unix)]\nfn publish_anchor(root: &File, anchor: &ArchiveAnchor) -> Result<()> {\n\tuse std::os::fd::AsRawFd;\n\tlet _publication = archive_publication_write()?;\n\tlet temporary = format!(\".result-anchor-{}.tmp\", new_id()?);\n\tlet mut file = open_at(\n\t\troot,\n",
+          "historical": "#[cfg(unix)]\nfn publish_anchor(root: &File, anchor: &ArchiveAnchor) -> Result<()> {\n\tuse std::os::fd::AsRawFd;\n\tlet temporary = format!(\".result-anchor-{}.tmp\", new_id()?);\n\tlet mut file = open_at(\n\t\troot,\n"
+        }
+      ],
+      "historical_input": {
+        "bytes": 48434,
+        "git_blob": "10bd49baff3482643322e77966ed9449fa7d9f4e",
+        "mode": 420,
+        "sha256": "f1003ad4de7448d601d0536d3a7c4f0d72790e732e8301d6c36349035ca3c439"
+      }
+    },
+    "src/mcp/runtime/ssh.rs": {
+      "current": {
+        "bytes": 25369,
+        "git_blob": "5585cde19ff3bcd510e85a480f00fdf8a39a4903",
+        "mode": 420,
+        "sha256": "ecb1b11155ed0d304201dcfbdbb8e34328bcaa690e139d20ecc903b094385f04"
+      },
+      "edits": [
+        {
+          "count": 1,
+          "current": "use serde::de::DeserializeOwned;\nuse serde::Serialize;\nuse std::path::{Component, Path};\n#[cfg(any(not(unix), test))]\nuse std::process::Stdio;\nuse std::sync::atomic::{AtomicBool, Ordering};\nuse std::sync::OnceLock;\n",
+          "historical": "use serde::de::DeserializeOwned;\nuse serde::Serialize;\nuse std::path::{Component, Path};\nuse std::process::Stdio;\nuse std::sync::atomic::{AtomicBool, Ordering};\nuse std::sync::OnceLock;\n"
+        },
+        {
+          "count": 1,
+          "current": "\n#[path = \"ssh_direct.rs\"]\nmod direct;\n#[cfg(unix)]\n#[path = \"ssh_handshake.rs\"]\nmod handshake;\npub use direct::Guard as DirectTransportGuard;\n\npub fn start_direct_transport() -> Result<DirectTransportGuard> {\n",
+          "historical": "\n#[path = \"ssh_direct.rs\"]\nmod direct;\npub use direct::Guard as DirectTransportGuard;\n\npub fn start_direct_transport() -> Result<DirectTransportGuard> {\n"
+        },
+        {
+          "count": 1,
+          "current": "}\n\npub fn ssh_base(host: &HostConfig) -> Command {\n\tlet mut command = ssh_options();\n\tcommand.arg(&host.ssh_target);\n\tcommand\n}\n\nfn ssh_options() -> Command {\n\tlet mut command = Command::new(\"ssh\");\n\tcommand\n\t\t.arg(\"-T\")\n",
+          "historical": "}\n\npub fn ssh_base(host: &HostConfig) -> Command {\n\tlet mut command = Command::new(\"ssh\");\n\tcommand\n\t\t.arg(\"-T\")\n"
+        },
+        {
+          "count": 1,
+          "current": "\t\t.arg(\"-o\")\n\t\t.arg(\"StrictHostKeyChecking=yes\")\n\t\t.arg(\"-o\")\n\t\t.arg(\"ForwardAgent=no\");\n\tcommand\n}\n\n#[cfg(unix)]\nfn multiplex_command(socket: &Path, master: bool) -> Command {\n\tlet mut command = ssh_options();\n\tcommand\n\t\t.arg(\"-o\")\n\t\t.arg(if master {\n\t\t\t\"ControlMaster=yes\"\n\t\t} else {\n\t\t\t\"ControlMaster=no\"\n\t\t})\n\t\t.arg(\"-S\")\n\t\t.arg(socket)\n\t\t.arg(\"-o\")\n\t\t.arg(\"ControlPersist=no\")\n\t\t.arg(\"-o\")\n\t\t.arg(\"ForkAfterAuthentication=no\")\n\t\t.arg(\"-o\")\n\t\t.arg(\"ClearAllForwardings=yes\")\n\t\t.arg(\"-o\")\n\t\t.arg(\"PermitLocalCommand=no\")\n\t\t.arg(\"-o\")\n\t\t.arg(\"RemoteCommand=none\");\n\tif master {\n\t\tcommand.arg(\"-N\").arg(\"-n\");\n\t} else {\n\t\t// An unavailable owned socket is never permission to reconnect or replay.\n\t\tcommand.arg(\"-o\").arg(\"ProxyCommand=/usr/bin/false\");\n\t}\n\tcommand\n}\n\n",
+          "historical": "\t\t.arg(\"-o\")\n\t\t.arg(\"StrictHostKeyChecking=yes\")\n\t\t.arg(\"-o\")\n\t\t.arg(\"ForwardAgent=no\")\n\t\t.arg(&host.ssh_target);\n\tcommand\n}\n\n"
+        },
+        {
+          "count": 1,
+          "current": "\tstdin_data: &[u8],\n\tdeadline: tokio::time::Instant,\n) -> Result<std::process::Output> {\n\t#[cfg(unix)]\n\t{\n\t\tdirect::capture_ssh(host, remote_command, stdin_data, deadline).await\n\t}\n\t#[cfg(not(unix))]\n\t{\n\t\tlet mut command = ssh_base(host);\n\t\tcommand\n\t\t\t.arg(remote_command)\n\t\t\t.stdin(Stdio::piped())\n\t\t\t.stdout(Stdio::piped())\n\t\t\t.stderr(Stdio::piped())\n\t\t\t.kill_on_drop(true);\n\t\tdirect::capture(&host.ssh_target, command, stdin_data, deadline).await\n\t}\n}\n\n/// Consume the embedding owner's capability in the independent SSH owner,\n",
+          "historical": "\tstdin_data: &[u8],\n\tdeadline: tokio::time::Instant,\n) -> Result<std::process::Output> {\n\tlet mut command = ssh_base(host);\n\tcommand\n\t\t.arg(remote_command)\n\t\t.stdin(Stdio::piped())\n\t\t.stdout(Stdio::piped())\n\t\t.stderr(Stdio::piped())\n\t\t.kill_on_drop(true);\n\tdirect::capture(&host.ssh_target, command, stdin_data, deadline).await\n}\n\n/// Consume the embedding owner's capability in the independent SSH owner,\n"
+        },
+        {
+          "count": 1,
+          "current": "\tF: FnOnce() -> Result<G> + Send + 'static,\n\tG: Send + 'static,\n{\n\t#[cfg(unix)]\n\t{\n\t\tdirect::capture_ssh_with_entry(host, remote_command, stdin_data, deadline, enter).await\n\t}\n\t#[cfg(not(unix))]\n\t{\n\t\tlet mut command = ssh_base(host);\n\t\tcommand.arg(remote_command);\n\t\tcapture_prepared(command, &host.ssh_target, stdin_data, deadline, enter).await\n\t}\n}\n\n#[cfg(any(not(unix), test))]\nasync fn capture_prepared<F, G>(\n\tmut command: Command,\n\ttarget: &str,\n",
+          "historical": "\tF: FnOnce() -> Result<G> + Send + 'static,\n\tG: Send + 'static,\n{\n\tlet mut command = ssh_base(host);\n\tcommand.arg(remote_command);\n\tcapture_prepared(command, &host.ssh_target, stdin_data, deadline, enter).await\n}\n\nasync fn capture_prepared<F, G>(\n\tmut command: Command,\n\ttarget: &str,\n"
+        }
+      ],
+      "historical_input": {
+        "bytes": 24240,
+        "git_blob": "741b68b2b13ed56c47abdf5ad90d51682b608256",
+        "mode": 420,
+        "sha256": "4967d444813acebf1b716713528df63a55e34907041662dfd13e7743b7cea063"
+      }
+    }
+  },
+  "historical_admission_only": true,
+  "historical_pass_relabelled": false,
+  "production_activated": false,
+  "reference_root": ".github/source_reference/runtime_reference_131/",
+  "schema": "hepta.runtime.compatibility-historical-input-relation.v1"
+}
