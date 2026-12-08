@@ -434,6 +434,7 @@ def prepare_authors(root, folder, manifest_pin, *, external_sources=MANIFEST):
 
 PAIR_AUTHOR = 'authoring/jobs_audit_intent/author_current_inner.py'
 PAIR_HELPER = 'scripts/hia_native_audit_intent.py'
+PAIR_PROFILE = 'authoring/jobs_audit_intent/PROFILE.json'
 
 
 def runtime_git_identity(root):
@@ -444,6 +445,40 @@ def runtime_git_identity(root):
         values.append(subprocess.check_output(command + arguments, timeout=30).decode().strip())
     require(not values[2], 'paired audit construction requires a clean runtime source')
     return {'commit': values[0], 'tree': values[1]}
+
+
+def verify_paired_author_outputs(root, output, receipt, helper):
+    """Admit all four original author outputs, including both author sources."""
+    profile_path = root / PAIR_PROFILE
+    profile_raw = helper.read_regular(profile_path)
+    require(pin(profile_raw) == helper.INPUT_PINS[PAIR_PROFILE],
+            'complete paired original profile differs')
+    profile = json.loads(profile_raw, object_pairs_hook=unique)
+    require(profile['schema'] == 'hepta.runtime.jobs-audit-intent-candidate.v1',
+            'paired original profile schema differs')
+    expected_outputs = profile['hepta_output']
+    roles = ('audit', 'registry')
+    expected_names = {
+        prefix + role + suffix
+        for role in roles
+        for prefix, suffix in (('mcp_job_bridge_', '.hepta'),
+                               ('generate_hia_mcp_job_bridge_', '.py'))
+    }
+    require(type(expected_outputs) is dict and set(expected_outputs) == expected_names
+            and all(expected_outputs['mcp_job_bridge_' + role + '.hepta']
+                    == helper.INNER_PINS[role] for role in roles),
+            'complete paired original output profile differs')
+    require(receipt['outputs'] == expected_outputs,
+            'complete paired role output domain differs')
+    for name, expected in expected_outputs.items():
+        path = output / name
+        require(stat.S_IMODE(path.lstat().st_mode) in (0o600, 0o644),
+                'paired author output mode differs: ' + name)
+        require(pin(helper.read_regular(path)) == expected,
+                'complete paired author output bytes differ: ' + name)
+    require(helper.read_regular(profile_path) == profile_raw,
+            'paired original profile changed during output admission')
+    return expected_outputs
 
 
 def prepare_paired_inner(root, build, folder, before):
@@ -485,8 +520,7 @@ def prepare_paired_inner(root, build, folder, before):
             'complete current paired inner source receipt differs')
     sources = {role: output / ('mcp_job_bridge_' + role + '.hepta')
                for role in ('audit', 'registry')}
-    expected_outputs = {path.name: helper.INNER_PINS[role] for role, path in sources.items()}
-    require(receipt['outputs'] == expected_outputs, 'complete paired role output domain differs')
+    verify_paired_author_outputs(root, output, receipt, helper)
     require(receipt['loaded_author_inputs'], 'paired inner author source closure is empty')
     for relative, expected in receipt['loaded_author_inputs'].items():
         require(relative in build.sources
