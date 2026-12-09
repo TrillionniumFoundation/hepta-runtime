@@ -165,6 +165,9 @@ artifact identity, encoding, content and continuation cursor. Pagination uses
 
 `deploy/contracts/hepta-hia-agent-native-v1.json` is the explicit eleven-tool
 family contract, with every operation annotation and both schemas preserved.
+Catalog readback compares typed canonical JSON, including nested schema values;
+JSON booleans cannot be substituted with numerically equal integers. The
+independent in-memory tool index is checked by the same typed identity rule.
 Regenerate and compare it to a captured actual `tools/list` response with:
 
 ```sh

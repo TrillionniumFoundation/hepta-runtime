@@ -47,16 +47,27 @@ def native_tools(value):
 
 
 def verify_native(value):
-    actual = [tool for tool in native_tools(value) if str(tool.get("name", "")).startswith("hia_")]
+    listing = native_tools(value)
+    if any(not isinstance(tool, dict) or not isinstance(tool.get("name"), str)
+           for tool in listing):
+        raise ValueError("Actual tools/list contains an invalid tool definition")
+    actual = [tool for tool in listing if tool["name"].startswith("hia_")]
     if len(actual) != len(TOOL_NAMES) or {tool.get("name") for tool in actual} != TOOL_NAMES:
         raise ValueError("Actual native HIA registration differs from the exact allowlist")
     expected = {tool["name"]: tool for tool in registered_tools()}
     for tool in actual:
         required = expected[tool["name"]]
         for key in ("name", "title", "description", "inputSchema", "outputSchema"):
-            if tool.get(key) != required[key]:
+            # Python equality collapses JSON false/0 and true/1, including
+            # nested schema members. Compare the same typed canonical bytes
+            # used by the contract digest before accepting a live definition.
+            if canonical(tool.get(key)) != canonical(required[key]):
                 raise ValueError(f"Actual HIA {tool['name']} {key} differs from its reviewed definition")
-        if any(tool.get("annotations", {}).get(key) != required["annotations"][key] for key in ANNOTATIONS):
+        annotations = tool.get("annotations")
+        if (not isinstance(annotations, dict)
+                or any(type(annotations.get(key)) is not bool
+                       or annotations[key] is not required["annotations"][key]
+                       for key in ANNOTATIONS)):
             raise ValueError(f"Actual HIA {tool['name']} operation annotations differ")
     return actual
 
