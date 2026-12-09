@@ -588,7 +588,23 @@ class ClosureProductInputControls(unittest.TestCase):
             self.assertEqual({**prepare.pin(raw), "mode": 0o644}, row["current"])
             path.write_bytes(raw)
         for name in (prepare.CATALOG, prepare.CATALOG_TESTS):
-            shutil.copy2(ROOT / name, self.source / name)
+            selected = ROOT / name
+            if {key: prepare.pin((ROOT / prepare.CATALOG).read_bytes())[key]
+                    for key in ("bytes", "sha256")} == prepare.TYPED_CATALOG_CURRENT_PIN:
+                # These seven unchanged controls exercise the preceding closure
+                # catalog tuple. The new complete typed tuple has its own controls.
+                selected = ROOT / "authoring/typed_workspace_catalog_v3/public_base" / name
+                expected = {
+                    "src/mcp/hia_tool_catalog.json": {
+                        "bytes": 233995,
+                        "sha256": "faa057a2318d88a0b4cd296f3eaf315c3a1dbbfd98909dc63c8bfa78a8398e74"},
+                    "src/mcp/hia_contract_tests.rs": {
+                        "bytes": 14837,
+                        "sha256": "bc53e3c83feb844c7b3b7bc3955239c82af4e34612f828e8ac4960d65542bcad"},
+                }
+                self.assertEqual({key: prepare.pin(selected.read_bytes())[key]
+                                  for key in ("bytes", "sha256")}, expected[name])
+            shutil.copy2(selected, self.source / name)
 
     def test_observed_closure_tuple_round_trips_all_original_bytes_and_modes(self):
         before = prepare.snapshot(self.source)
@@ -898,16 +914,36 @@ class PublicHiaServiceInputControls(unittest.TestCase):
             target = self.source / name
             target.parent.mkdir(parents=True, exist_ok=True)
             shutil.copy2(ROOT / name, target)
-        if self.public_profile in {"public-runtime-closure-1bd43bd", "public-runtime-clock-cache-v1", "public-host-processes-v1", "public-host-processes-current-v1"}:
+        if self.public_profile in {"public-runtime-closure-1bd43bd", "public-runtime-clock-cache-v1", "public-host-processes-v1", "public-host-processes-current-v1", "public-typed-workspace-catalog-v3"}:
             # The public binding includes its current catalog; pair it with
             # the controls from that same admitted catalog profile.
             shutil.copy2(ROOT / prepare.CATALOG_TESTS, self.source / prepare.CATALOG_TESTS)
+        if self.public_profile == "public-typed-workspace-catalog-v3":
+            # The typed catalog binds the complete current server tuple. Supply
+            # its actual main-convergence and reference inputs together, rather
+            # than a current catalog attached to a partial historical fixture.
+            names = set(prepare.RUNTIME_MAIN_CONVERGENCE_CURRENT_PINS) | {
+                prepare.RUNTIME_MAIN_CONVERGENCE_MAP,
+                prepare.RUNTIME_REFERENCE_PROFILE,
+                prepare.RUNTIME_REFERENCE_MAP,
+                prepare.RUNTIME_COMPATIBILITY_MAP,
+            }
+            names.update(prepare.MIGRATION_PRIOR_PINS)
+            names.update(prepare.MIGRATION_REFERENCE_ROOT + name
+                         for name in prepare.MIGRATION_PRIOR_PINS)
+            names.update(prepare.RUNTIME_REFERENCE_ROOT + name for name in
+                         set(prepare.RUNTIME_REFERENCE_PRIOR_PINS)
+                         | set(prepare.RUNTIME_COMPATIBILITY_PRIOR_PINS))
+            for name in sorted(names):
+                target = self.source / name
+                target.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copy2(ROOT / name, target)
         mapping = json.loads((self.source / prepare.NATIVE_PUBLIC_MAP).read_bytes())
         self.added_native = set(mapping["native_implementation_additions"])
         self.replacements = mapping["replacement_files"]
         self.process_list_additions = set()
         if self.public_profile in {"public-process-list-v1", "public-process-list-service-host-v1",
-                                   "public-runtime-closure-1bd43bd", "public-runtime-clock-cache-v1", "public-host-processes-v1", "public-host-processes-current-v1"}:
+                                   "public-runtime-closure-1bd43bd", "public-runtime-clock-cache-v1", "public-host-processes-v1", "public-host-processes-current-v1", "public-typed-workspace-catalog-v3"}:
             self.process_list_additions = {
                 "authoring/public_process_v1/author_frontend.py",
                 "authoring/public_process_v1/author_integration.py",
@@ -931,7 +967,7 @@ class PublicHiaServiceInputControls(unittest.TestCase):
             self.assertTrue(self.process_list_additions <= set(mapping["additions"]))
         self.service_host_changes = set()
         if self.public_profile in {"public-process-list-service-host-v1", "public-runtime-closure-1bd43bd",
-                                   "public-runtime-clock-cache-v1", "public-host-processes-v1", "public-host-processes-current-v1"}:
+                                   "public-runtime-clock-cache-v1", "public-host-processes-v1", "public-host-processes-current-v1", "public-typed-workspace-catalog-v3"}:
             self.service_host_changes = {
                 "authoring/public_service_status_v1/author_gateway.py",
                 "authoring/public_service_status_v1/gateway.pseudo",
@@ -940,14 +976,14 @@ class PublicHiaServiceInputControls(unittest.TestCase):
             }
             self.assertTrue(self.service_host_changes <= set(mapping["additions"]))
         self.closure_native_additions = set()
-        if self.public_profile in {"public-runtime-closure-1bd43bd", "public-runtime-clock-cache-v1", "public-host-processes-v1", "public-host-processes-current-v1"}:
+        if self.public_profile in {"public-runtime-closure-1bd43bd", "public-runtime-clock-cache-v1", "public-host-processes-v1", "public-host-processes-current-v1", "public-typed-workspace-catalog-v3"}:
             self.closure_native_additions = {
                 "native/config_validation_span_native_jobs_current_catalog_v2.hepta",
                 "native/jobs_audit_inode_append_intent.hepta",
             }
             self.assertTrue(self.closure_native_additions <= set(mapping["additions"]))
         self.clock_source_changes = set()
-        if self.public_profile in {"public-runtime-clock-cache-v1", "public-host-processes-v1", "public-host-processes-current-v1"}:
+        if self.public_profile in {"public-runtime-clock-cache-v1", "public-host-processes-v1", "public-host-processes-current-v1", "public-typed-workspace-catalog-v3"}:
             self.clock_source_changes = {
                 "native/host_processes_linux.hepta",
                 "native/host_processes_linux_composition.json",
@@ -958,7 +994,7 @@ class PublicHiaServiceInputControls(unittest.TestCase):
                 "scripts/hia_native_runtime_mcp_build.py", "src/mcp/hia_tool_catalog.json",
                 "scripts/hia_native_build.py"})
         self.host_processes_additions = set()
-        if self.public_profile in {"public-host-processes-v1", "public-host-processes-current-v1"}:
+        if self.public_profile in {"public-host-processes-v1", "public-host-processes-current-v1", "public-typed-workspace-catalog-v3"}:
             # Cover every new source in the complete bound relation, including
             # retained authoring inputs and these exact preparation controls.
             old_binding = json.loads((ROOT / "authoring/host_processes_public/retained_admission/native/runtime_mcp_sources.json").read_bytes())
@@ -1009,6 +1045,11 @@ class PublicHiaServiceInputControls(unittest.TestCase):
         output, evidence = self.base / "public-native-input", self.base / "public-native-mapping"
         receipt = prepare.normalize_source(self.source, output, evidence)
         self.assertEqual(prepare.verify_source_map(self.source, output, evidence), receipt)
+        if self.public_profile == "public-typed-workspace-catalog-v3":
+            self.assertEqual(receipt["main_convergence_input_relation"]["schema"],
+                             "hepta.runtime.typed-catalog-main-convergence-observation.v1")
+            self.assertEqual(receipt["runtime_compatibility_input_relation"][
+                "complete_original_reference_domain"], 131)
         relation = receipt["native_graph_input_relation"]
         self.assertEqual(relation["source_profile"], "current-public-hia-service-v1")
         self.assertEqual(relation["public_extension_prior_source_count"], 1554)
@@ -1025,8 +1066,14 @@ class PublicHiaServiceInputControls(unittest.TestCase):
             self.assertTrue((self.source / name).is_file())
             self.assertFalse((output / name).exists())
         for name, replacement in self.replacements.items():
+            expected = replacement["prior"]
+            if self.public_profile == "public-typed-workspace-catalog-v3" and name == prepare.CATALOG:
+                # The complete Runtime tuple applies its final reference-131
+                # catalog after the public graph's intermediate preimage.
+                expected = {key: prepare.CATALOG_REFERENCE_PIN[key]
+                            for key in ("bytes", "sha256")}
             self.assertEqual({key: prepare.pin((output / name).read_bytes())[key]
-                              for key in ("bytes", "sha256")}, replacement["prior"])
+                              for key in ("bytes", "sha256")}, expected)
             self.assertEqual({key: prepare.pin((self.source / name).read_bytes())[key]
                               for key in ("bytes", "sha256")}, replacement["current"])
         self.assertEqual([path for path in (output / "native").rglob("*") if path.is_file()
@@ -1091,7 +1138,7 @@ class PublicHiaServiceInputControls(unittest.TestCase):
             alternate_map = {key: profile["map"][key] for key in ("bytes", "sha256")}
             alternate_line = ("MAP_PIN = " + repr(alternate_map) + "\n").encode()
             alternate = helper_raw.replace(selected_line, alternate_line)
-            if {"public-runtime-closure-1bd43bd", "public-runtime-clock-cache-v1", "public-host-processes-v1", "public-host-processes-current-v1"}.isdisjoint(
+            if {"public-runtime-closure-1bd43bd", "public-runtime-clock-cache-v1", "public-host-processes-v1", "public-host-processes-current-v1", "public-typed-workspace-catalog-v3"}.isdisjoint(
                     {self.public_profile, name}):
                 self.assertEqual(prepare.pin(alternate), profile["helper"])
             else:

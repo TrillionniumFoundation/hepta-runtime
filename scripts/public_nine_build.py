@@ -110,7 +110,7 @@ MEMBERS = [
     ('owner', 'config_rea_profiles_owner_span', 'history.v1'),
     ('fs', 'config_fs_span', 'history.v1'),
     ('json', 'config_json_span_native_jobs', 'history.v1'),
-    ('validation', 'config_validation_span_native_jobs_current_catalog_v2', 'history.v1'),
+    ('validation', 'config_validation_span_native_jobs_current_catalog_v3', 'history.v1'),
     ('identity', 'config_identity_native_jobs', 'history.v1'),
     ('config_mcp', 'config_mcp', 'history.v1'),
     ('execution', 'execution_controller', 'history.v1'),

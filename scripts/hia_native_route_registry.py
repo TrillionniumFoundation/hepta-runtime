@@ -511,7 +511,7 @@ def verify_registry_documents(root):
     return registry
 
 
-def derive_current_validator(root):
+def _derive_current_validator_v2(root):
     prior = read(root, PRIOR_VALIDATOR)
     baseline = json.loads(read(root, PRIOR_COMPOSITION))
     old_catalog, catalog = read(root, PRIOR_CATALOG), read(root, CURRENT_CATALOG)
@@ -554,8 +554,8 @@ def derive_current_validator(root):
     return raw, proof
 
 
-def verify_current_validator(root):
-    raw, proof = derive_current_validator(root)
+def _verify_current_validator_v2(root):
+    raw, proof = _derive_current_validator_v2(root)
     require(read(root, CURRENT_VALIDATOR) == raw, "current native catalog validator differs")
     require(read(root, CURRENT_COMPOSITION) == encoded(proof), "current native catalog proof differs")
     members, _, _ = build_tables(root)
@@ -565,6 +565,34 @@ def verify_current_validator(root):
             "composition": CURRENT_COMPOSITION, "composition_identity": identity(encoded(proof)),
             "whole_prior_program_inverse_exact": True, "tool_schemas_unchanged": True,
             "native_executed": False, **dict.fromkeys(FALSE_FLAGS, False)}
+
+
+
+TYPED_CATALOG_HELPER = "scripts/hia_native_typed_catalog_v3.py"
+TYPED_CATALOG_HELPER_PIN = {'bytes': 17200, 'sha256': '43b22ce18947aa2452ac7f19992f63758f34ad251467b2ca38b84090a3af4710'}
+TYPED_CATALOG_SOURCE_PIN = {'bytes': 234631, 'sha256': 'ef5f340c5cfb09855528cc3183b96171669aa0f3ca7c10336657573eb86fce58'}
+
+
+def _typed_catalog_module(root):
+    raw = read(root, TYPED_CATALOG_HELPER)
+    require(identity(raw) == TYPED_CATALOG_HELPER_PIN,
+            "complete typed catalog helper source differs")
+    path = Path(root) / TYPED_CATALOG_HELPER
+    namespace = {"__name__": "hia_typed_catalog_v3", "__file__": str(path)}
+    exec(compile(raw, str(path), "exec", dont_inherit=True), namespace)
+    return namespace
+
+
+def derive_current_validator(root):
+    if identity(read(root, "src/mcp/hia_tool_catalog.json")) == TYPED_CATALOG_SOURCE_PIN:
+        return _typed_catalog_module(root)["derive_current_validator"](root)
+    return _derive_current_validator_v2(root)
+
+
+def verify_current_validator(root):
+    if identity(read(root, "src/mcp/hia_tool_catalog.json")) == TYPED_CATALOG_SOURCE_PIN:
+        return _typed_catalog_module(root)["verify_current_validator"](root)
+    return _verify_current_validator_v2(root)
 
 
 def main():

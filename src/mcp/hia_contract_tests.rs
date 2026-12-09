@@ -37,11 +37,11 @@ fn all_tools_expose_the_exact_reviewed_schemas() {
 
 #[test]
 fn embedded_catalog_matches_the_current_hepta_native_profile() {
-	// Complete catalog bytes from frozen Hepta source f5451b31978f949a59ff851af21615cab26cc460
-	// and its derived distribution 7cefea36b70420a8e9d69b0c36a6f013335c6f12.
+	// Complete catalog bytes from the independently frozen typed-v3 Agent catalog.
+	// This transport pin does not qualify an installed Worker or a source/cold pair.
 	assert_eq!(
 		catalog_sha256(),
-		"faa057a2318d88a0b4cd296f3eaf315c3a1dbbfd98909dc63c8bfa78a8398e74"
+		"ef5f340c5cfb09855528cc3183b96171669aa0f3ca7c10336657573eb86fce58"
 	);
 }
 
@@ -89,7 +89,7 @@ fn deployed_digest_matches_registered_tools(deployed: &Value) -> bool {
 	let expected = tool_contract_digest(&registered);
 	assert_eq!(
 		expected,
-		"7272bd1d18578f5b9dcdf1c0b9c3794e4c062af5ec4dac059181dbfdfaebef7a"
+		"8c4c4181708329cc28c43acdaa36807ae7992710dcfd3350bd3c5ac0f1cb6f00"
 	);
 	let Some(declared) = deployed["tools"].as_array() else {
 		return false;
@@ -447,4 +447,65 @@ fn lowering_plan_and_native_proofs_retain_the_exact_selected_subject() {
 			);
 		}
 	}
+}
+
+
+#[test]
+fn typed_workspace_v3_is_the_only_additional_import_format() {
+	let mut request = json!({"catalog_sha256":"a".repeat(64), "context":profile(),
+		"request_key":"typed-v3-import", "change":{"kind":"import",
+		"format":"typed-workspace-json.v3", "source":reference()}});
+	for format in ["hia-asm.v1", "core-json", "typed-workspace-json.v3"] {
+		request["change"]["format"] = json!(format);
+		validate_input("hia_candidate", &request).unwrap();
+	}
+	for format in [
+		"typed-workspace-json.v2",
+		"typed-workspace-json.v4",
+		"typed-workspace-json.v5",
+		"typed-workspace-json",
+		"hepta.hia.core-workspace.v3",
+	] {
+		request["change"]["format"] = json!(format);
+		assert!(validate_input("hia_candidate", &request).is_err(), "{format}");
+	}
+}
+
+#[test]
+fn typed_workspace_import_keeps_artifact_and_context_authority_closed() {
+	let request = json!({"catalog_sha256":"a".repeat(64), "context":profile(),
+		"request_key":"typed-v3-closed", "change":{"kind":"import",
+		"format":"typed-workspace-json.v3", "source":reference()}});
+	validate_input("hia_candidate", &request).unwrap();
+	for (pointer, field) in [
+		("/change", "native_helpers_manifest"),
+		("/change", "compiler"),
+		("/change/source", "path"),
+		("/context", "authority"),
+	] {
+		let mut changed = request.clone();
+		changed.pointer_mut(pointer).unwrap().as_object_mut().unwrap()
+			.insert(field.into(), json!("caller-selected"));
+		assert!(validate_input("hia_candidate", &changed).is_err(), "{pointer}/{field}");
+	}
+	let mut changed = request;
+	changed["change"]["source"] = json!({"id":"unbound"});
+	assert!(validate_input("hia_candidate", &changed).is_err());
+}
+
+#[test]
+fn typed_workspace_discovery_keeps_original_bounded_versioned_reads() {
+	let mut request = json!({"section":"language",
+		"language_schema":"hepta.hia.core-workspace.v3", "max_bytes":512});
+	validate_input("hia_describe", &request).unwrap();
+	request["section"] = json!("examples");
+	request["max_bytes"] = json!(65536);
+	validate_input("hia_describe", &request).unwrap();
+	request["max_bytes"] = json!(65537);
+	assert!(validate_input("hia_describe", &request).is_err());
+	request["max_bytes"] = json!(512);
+	request["native_selection"] = json!("caller-selected");
+	assert!(validate_input("hia_describe", &request).is_err());
+	// The selector only requests versioned data. Actual installed capability
+	// and native execution are established by the selected Worker, not this schema.
 }

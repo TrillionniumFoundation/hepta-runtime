@@ -38,6 +38,11 @@ class CurrentSourceRegistrationTests(unittest.TestCase):
             ".github/workflows/ci.yml",
         }
         cls.files.update(row["owner_source"] for row in cls.expected["routes"] if row["owner_source"])
+        cls.typed = registry._typed_catalog_module(ROOT)
+        cls.files.update(cls.typed["SOURCE_FILES"])
+        cls.files.update(cls.typed[key] for key in ("RELATION", "BUILDER", "PRIOR_VALIDATOR",
+                                                   "PRIOR_COMPOSITION", "VALIDATOR", "COMPOSITION"))
+        cls.files.add(registry.TYPED_CATALOG_HELPER)
 
     def setUp(self):
         self.temporary = tempfile.TemporaryDirectory(prefix="hia-source-registration-test-")
@@ -169,9 +174,9 @@ class CurrentSourceRegistrationTests(unittest.TestCase):
         raw, proof = registry.derive_current_validator(self.root)
         self.assertEqual(proof["changed_functions"], ["f57"])
         self.assertEqual(len(proof["catalog_constant_changes"]), 9)
-        self.assertEqual(raw, (self.root / registry.CURRENT_VALIDATOR).read_bytes())
+        self.assertEqual(raw, (self.root / self.typed["VALIDATOR"]).read_bytes())
         self.assertEqual(proof["source"]["sha256"],
-                         "c34bd3b098321c8b3382352bb0e1e5c6bd29ffc598b97b04b51b1afce0520c81")
+                         "9e757c053d4c7410576b1ea1e025c9bfaa024c26b7afd4f946b6098aae2603be")
         self.assertFalse(report["native_executed"])
 
     def test_schema_change_needs_more_than_a_catalog_digest_update(self):
@@ -182,16 +187,16 @@ class CurrentSourceRegistrationTests(unittest.TestCase):
             registry.derive_current_validator(self.root)
 
     def test_current_validator_tamper_and_stale_selected_member_are_rejected(self):
-        path = self.root / registry.CURRENT_VALIDATOR
+        path = self.root / self.typed["VALIDATOR"]
         original = path.read_bytes()
         path.write_bytes(original + b"\n")
-        with self.assertRaisesRegex(ValueError, "native catalog validator differs"):
+        with self.assertRaisesRegex(ValueError, "typed catalog complete source identity differs"):
             registry.verify_current_validator(self.root)
         path.write_bytes(original)
         self.replace(registry.BUILDER,
-                     "'config_validation_span_native_jobs_current_catalog_v2'",
-                     "'config_validation_span_native_jobs_current_catalog'")
-        with self.assertRaisesRegex(ValueError, "stale catalog validator"):
+                     "'config_validation_span_native_jobs_current_catalog_v3'",
+                     "'config_validation_span_native_jobs_current_catalog_v2'")
+        with self.assertRaisesRegex(ValueError, "typed catalog complete source identity differs"):
             registry.verify_current_validator(self.root)
 
     def test_original_source_author_replays_the_complete_current_binding(self):

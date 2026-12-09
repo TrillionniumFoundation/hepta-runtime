@@ -67,6 +67,7 @@ NATIVE_PUBLIC_MAP_PIN = {'bytes': 103309, 'sha256': 'fb1791459187e1ef200a4cfc418
 # The frozen preceding graph remains accepted; independently mixing otherwise
 # reviewed members never supplies a historical admission input.
 NATIVE_PUBLIC_PROFILES = {
+    "public-typed-workspace-catalog-v3": {'binding': {'bytes': 452883, 'sha256': '6c453c45adbdd5fc508d171025414884e8a25ddc5e27ab25f0cb15b4746d155d', 'git_blob': 'f26418ad4a860eb41565aa72e3d5ab19a7a3ddf6'}, 'helper': {'bytes': 19123, 'sha256': '6ca5d7dcf6cbbde81995aeb00a91cd890a5624207ab3273b1e81519049612bbd', 'git_blob': '85bf5f9ae8432141c4860776302ce5b0e5a27451'}, 'map': {'bytes': 240884, 'sha256': '7141e9eb6a6486f7f672fc3e81c65f2217ea4d4ab53e71bdb9f4b03f15ca4f2c', 'git_blob': 'f4439169d5ad7857265be6bfe4c8b3069f098d01'}},
     "public-host-processes-current-v1": {
         "binding": {
             "bytes": 447362,
@@ -770,7 +771,7 @@ def _convergence_take(source, name):
             os.close(descriptor)
 
 
-def historical_runtime_main_convergence(source):
+def _historical_runtime_main_convergence_before_typed(source):
     """Replay only the complete reviewed merged tuple into retained 512 data.
 
     This returns bytes for comparison/copying only. It never compiles, imports
@@ -866,6 +867,75 @@ def historical_runtime_main_convergence(source):
         "current_product_qualified": False, "historical_pass_relabelled": False,
         "production_activated": False,
     }
+
+
+
+TYPED_CATALOG_HISTORY = ".github/scripts/hia_runtime_typed_catalog_history.py"
+TYPED_CATALOG_HISTORY_PIN = {'bytes': 10666, 'sha256': 'da89a6e39c0edea7e7614adf1630a18cfc2a841ecd90493255b5b4cd5d6b8139', 'git_blob': '7a24f0291534cf69b31798f2b60147793c2c395d'}
+TYPED_CATALOG_CURRENT_PIN = {'bytes': 234631, 'sha256': 'ef5f340c5cfb09855528cc3183b96171669aa0f3ca7c10336657573eb86fce58'}
+
+
+def _typed_catalog_history(source):
+    path = source / CATALOG
+    if not path.exists() and not path.is_symlink():
+        return None
+    raw, mode = regular(source, CATALOG)
+    if {key: pin(raw)[key] for key in ("bytes", "sha256")} != TYPED_CATALOG_CURRENT_PIN:
+        return None
+    require(mode == 0o644, "typed historical catalog mode differs")
+    raw, mode, _ = _convergence_take(source, TYPED_CATALOG_HISTORY)
+    require(pin(raw) == TYPED_CATALOG_HISTORY_PIN and mode == 0o644,
+            "complete typed historical reader source differs")
+    namespace = {"__name__": "typed_catalog_historical_reader",
+                 "__file__": str(source / TYPED_CATALOG_HISTORY)}
+    exec(compile(raw, namespace["__file__"], "exec", dont_inherit=True), namespace)
+    return namespace
+
+
+def historical_native_graph(source):
+    # This pass can only refuse. Every surviving source still reaches the
+    # unchanged complete-byte reader below; no metadata result grants admission.
+    if not (source / NATIVE_BINDING).exists():
+        return _historical_native_graph_before_typed(source)
+    binding_raw, binding_mode, _ = _convergence_take(source, NATIVE_BINDING)
+    profile = NATIVE_PUBLIC_PROFILES["public-typed-workspace-catalog-v3"]
+    if pin(binding_raw) != profile["binding"]:
+        return _historical_native_graph_before_typed(source)
+    require(binding_mode == 0o644, "typed public source binding mode differs")
+    helper_raw, helper_mode = regular(source, NATIVE_PUBLIC_HELPER)
+    mapping_raw, mapping_mode = regular(source, NATIVE_PUBLIC_MAP)
+    require(pin(helper_raw) == profile["helper"] and helper_mode == 0o644
+            and pin(mapping_raw) == profile["map"] and mapping_mode == 0o644,
+            "complete reviewed public source relation changed")
+    inode_raw, inode_mode = regular(source, NATIVE_INODE_PROFILE)
+    require(pin(inode_raw) == NATIVE_INODE_PROFILE_PIN and inode_mode == 0o644,
+            "complete original inode profile changed")
+    binding, mapping, inode = (json.loads(raw) for raw in
+                                (binding_raw, mapping_raw, inode_raw))
+    require(len(binding["sources"]) == 2099, "typed bound source domain differs")
+    for name, expected in sorted(binding["sources"].items()):
+        expected_mode = (mapping["additions"][name]["mode"] if name in mapping["additions"]
+                         else inode["current_bound_modes"].get(name, 0o644))
+        actual = (source / name).lstat()
+        require(stat.S_ISREG(actual.st_mode) and actual.st_nlink == 1
+                and stat.S_IMODE(actual.st_mode) == expected_mode
+                and actual.st_size == expected["bytes"],
+                "typed complete bound source metadata differs: " + name)
+    return _historical_native_graph_before_typed(source)
+
+
+def historical_runtime_main_convergence(source):
+    selected = _typed_catalog_history(source)
+    if selected is None:
+        return _historical_runtime_main_convergence_before_typed(source)
+    return selected["main_convergence"](source, _historical_runtime_main_convergence_before_typed)
+
+
+def historical_catalog(source):
+    selected = _typed_catalog_history(source)
+    if selected is None:
+        return _historical_catalog_before_typed(source)
+    return selected["catalog"](source, _historical_catalog_before_typed)
 
 
 def main_convergence_reader(source):
@@ -1010,7 +1080,7 @@ def historical_products(source):
 
     return restored, main_convergence_metadata(result, convergence_observation)
 
-def historical_catalog(source):
+def _historical_catalog_before_typed(source):
     """Supply the exact catalog and its controls to the historical source copy.
 
     Complete catalog/control pairs and their reversible edits are fixed here.
@@ -1301,7 +1371,7 @@ def _public_control_predecessor(source):
     }
 
 
-def historical_native_graph(source):
+def _historical_native_graph_before_typed(source):
     """Keep the original public reader behind a complete, physical data view.
 
     The two changed control inputs are admitted only as one fixed pair. The

@@ -156,6 +156,7 @@ jobs:
           set -euo pipefail
           /usr/bin/python3 -I -B scripts/hia_native_route_registry.py --source .
           /usr/bin/python3 -B -m unittest discover -s scripts -p 'test_hia_native_route_registry.py' -v
+          /usr/bin/python3 -B -m unittest discover -s .github/scripts -p 'test_hia_runtime_typed_catalog_history.py' -v
           /usr/bin/python3 -I -B tests/test_hia_current_compiler_profiles.py -v
           /usr/bin/python3 -I -B tests/test_hia_current_public_build_entry.py -v
           /usr/bin/python3 -I -B tests/test_hia_current_service_helper.py -v
@@ -560,6 +561,7 @@ jobs:
           set -euo pipefail
           /usr/bin/python3 -I -B scripts/hia_native_route_registry.py --source .
           /usr/bin/python3 -B -m unittest discover -s scripts -p 'test_hia_native_route_registry.py' -v
+          /usr/bin/python3 -B -m unittest discover -s .github/scripts -p 'test_hia_runtime_typed_catalog_history.py' -v
           /usr/bin/python3 -I -B tests/test_hia_current_compiler_profiles.py -v
           /usr/bin/python3 -I -B tests/test_hia_current_public_build_entry.py -v
           /usr/bin/python3 -I -B tests/test_hia_current_service_helper.py -v

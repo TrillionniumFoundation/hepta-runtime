@@ -1,5 +1,5 @@
 {
-  "catalog_sha256": "7272bd1d18578f5b9dcdf1c0b9c3794e4c062af5ec4dac059181dbfdfaebef7a",
+  "catalog_sha256": "8c4c4181708329cc28c43acdaa36807ae7992710dcfd3350bd3c5ac0f1cb6f00",
   "execution_backend": "Pinned HIA worker through the existing native durable process owner",
   "name": "Hepta HIA Agent Native Tools",
   "schema": "hepta-native-tool-contract-v1",
@@ -886,7 +886,7 @@
         "openWorldHint": false,
         "readOnlyHint": false
       },
-      "description": "Create an isolated candidate by importing source or applying an exact-base structured Core patch from a retained artifact. Existing HIA patch schemas define permitted edits and interface policy. Recheck the whole resulting Core. Success means admission only; it does not prove equivalence, execute native code, or adopt the candidate. Reuse a request key only with identical arguments.",
+      "description": "Create an isolated candidate by importing source or applying an exact-base structured Core patch from a retained artifact. Existing HIA patch schemas define permitted edits and interface policy. Recheck the whole resulting Core. Success means admission only; it does not prove equivalence, execute native code, or adopt the candidate. Reuse a request key only with identical arguments. The explicit typed-workspace-json.v3 format requires the complete pinned native type/function/JSON and nominal Worker owners; read the versioned typed workspace capability, grammar and examples first. Its diagnostics bind the exact workspace-to-Core admission and do not transfer a proof to later Core edits.",
       "inputSchema": {
         "$schema": "https://json-schema.org/draft/2020-12/schema",
         "additionalProperties": false,
@@ -903,7 +903,8 @@
                   "format": {
                     "enum": [
                       "hia-asm.v1",
-                      "core-json"
+                      "core-json",
+                      "typed-workspace-json.v3"
                     ],
                     "type": "string"
                   },
@@ -1926,7 +1927,7 @@
         "openWorldHint": false,
         "readOnlyHint": true
       },
-      "description": "Discover the exact HIA language and direct-backend contracts before authoring code. Read the compact manifest first, then request definitions/examples by section and cursor. Language support and qualified native target support are separate. Returned digests identify retained contracts; they are not execution permissions.",
+      "description": "Discover the exact HIA language and direct-backend contracts before authoring code. Read the compact manifest first, then request definitions/examples by section and cursor. Language support and qualified native target support are separate. Returned digests identify retained contracts; they are not execution permissions. For the separately selected typed-workspace-json.v3 development capability, request language or examples with language_schema=hepta.hia.core-workspace.v3 and read its exact guide, examples and bundle capability; language discovery does not assert an installed native selection.",
       "inputSchema": {
         "$schema": "https://json-schema.org/draft/2020-12/schema",
         "additionalProperties": false,

@@ -569,7 +569,7 @@ impl OctofsServer {
 		input_schema = hia_contract::input_schema("hia_describe"),
 		output_schema = hia_contract::output_schema("hia_describe"),
 		annotations(read_only_hint = true, destructive_hint = false, idempotent_hint = true, open_world_hint = false),
-		description = "Discover the exact HIA language and direct-backend contracts before authoring code. Read the compact manifest first, then request definitions/examples by section and cursor. Language support and qualified native target support are separate. Returned digests identify retained contracts; they are not execution permissions."
+		description = "Discover the exact HIA language and direct-backend contracts before authoring code. Read the compact manifest first, then request definitions/examples by section and cursor. Language support and qualified native target support are separate. Returned digests identify retained contracts; they are not execution permissions. For the separately selected typed-workspace-json.v3 development capability, request language or examples with language_schema=hepta.hia.core-workspace.v3 and read its exact guide, examples and bundle capability; language discovery does not assert an installed native selection."
 	)]
 	async fn hia_describe(
 		&self,
@@ -644,7 +644,7 @@ impl OctofsServer {
 		input_schema = hia_contract::input_schema("hia_candidate"),
 		output_schema = hia_contract::output_schema("hia_candidate"),
 		annotations(read_only_hint = false, destructive_hint = false, idempotent_hint = true, open_world_hint = false),
-		description = "Create an isolated candidate by importing source or applying an exact-base structured Core patch from a retained artifact. Existing HIA patch schemas define permitted edits and interface policy. Recheck the whole resulting Core. Success means admission only; it does not prove equivalence, execute native code, or adopt the candidate. Reuse a request key only with identical arguments."
+		description = "Create an isolated candidate by importing source or applying an exact-base structured Core patch from a retained artifact. Existing HIA patch schemas define permitted edits and interface policy. Recheck the whole resulting Core. Success means admission only; it does not prove equivalence, execute native code, or adopt the candidate. Reuse a request key only with identical arguments. The explicit typed-workspace-json.v3 format requires the complete pinned native type/function/JSON and nominal Worker owners; read the versioned typed workspace capability, grammar and examples first. Its diagnostics bind the exact workspace-to-Core admission and do not transfer a proof to later Core edits."
 	)]
 	async fn hia_candidate(
 		&self,
