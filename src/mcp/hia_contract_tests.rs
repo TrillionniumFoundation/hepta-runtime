@@ -214,7 +214,10 @@ fn native_checker_identity_admits_current_methods_without_python_identity() {
 	] {
 		let mut response = scoped_verification_response();
 		response["result"]["checks"][0]["checker"]["method"] = json!(method);
-		assert!(validate_output("hia_verify", &response).is_err(), "{method}");
+		assert!(
+			validate_output("hia_verify", &response).is_err(),
+			"{method}"
+		);
 	}
 }
 

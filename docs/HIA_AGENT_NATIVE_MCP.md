@@ -13,6 +13,17 @@ Both requests and complete worker reports are checked against that contract.
 
 ## Installation and authority
 
+The existing provider argv also supports Hepta's installed native
+`hia-agent-worker`. Its configuration uses the existing `python_executable`
+key, pointing to that actual ELF. The native entry accepts the compatibility
+prefix, binds the installed profile and capsule, and executes its sealed native
+launcher. Use the source-matching Hepta installation/configuration binder to
+obtain those paths and identities. A catalog update or an ELF filename alone
+does not qualify that installation. The current native cold admission boundary
+and required joint controls are described in [HIA_NATIVE_COLD_V2.md](HIA_NATIVE_COLD_V2.md).
+
+The following instructions describe the retained hosted Python Worker option.
+
 Install the Hepta direct-backend/tool-service candidate on an already configured
 Linux execution host. The Python environment must include the dependencies of
 that Hepta candidate. With that installation as the current directory, obtain
@@ -103,9 +114,35 @@ Neither digest alone establishes machine-code execution or universal compiler
 correctness.
 
 The worker's JSON protocol, request journal, persistence and Python adapter
-remain hosted. The first integration selection exercises the
+remain hosted in that historical helper selection. That integration exercises the
 `HEPTA_HIA_AGENT_IDENTITY_MANIFEST` scalar guard and real emitted workload images;
 it does not claim that the entire worker has become native.
+
+## Scoped native verifier identities
+
+The current catalog accepts either the original `checker.python` identity or
+the exact `checker.native` object containing `profile` and `image_sha256`.
+Mixed identities, missing fields, extra fields and malformed values are refused.
+The native branch includes the current supplied-machine outcomes; an unsupported
+or incomplete result cannot become a proof, global safety claim or permission
+to execute.
+
+The Runtime independently binds each receipt to the requested subject, claims,
+validation profile, installed worker/backend/catalog and selected native bundle.
+It recomputes `native_selection_sha256` from that configured bundle identity,
+including an explicit absent selection. It does not independently measure the
+individual native checker image or have a separate expected checker profile in
+its configuration. Those two fields are schema-checked output of the admitted
+Worker; the bundle digest is not a substitute for measuring an image.
+
+The actual native Worker checks the fixed observed-Core profile and compares
+Core/behavior checker images with the authority holder's capsule digests. Its
+machine-proof consumption path measures the installed prover independently of
+the saved receipt. Qualification of this boundary therefore needs the installed
+Worker's wrong-profile/wrong-image controls in addition to Runtime request and
+installation controls. Trust in the pinned Worker, capsule, process owner and
+host remains explicit; neither this catalog nor a claimed image hash proves
+checker soundness or provides remote hardware attestation.
 
 ## Discovery and use
 
