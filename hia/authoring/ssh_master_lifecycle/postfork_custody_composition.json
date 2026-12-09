@@ -1,28 +1,50 @@
 {
   "accepted_parent_witness_bytes": 384,
+  "actual_function_value_counts": {
+    "f0": 73,
+    "f1": 96,
+    "f10": 873,
+    "f11": 931,
+    "f12": 47,
+    "f13": 11,
+    "f14": 25,
+    "f15": 25,
+    "f16": 25,
+    "f2": 844,
+    "f3": 73,
+    "f4": 227,
+    "f5": 110,
+    "f6": 17,
+    "f7": 2018,
+    "f8": 1057,
+    "f9": 1728
+  },
   "actual_native_qualified": false,
   "actual_postfork_wait_witness_bytes": 160,
   "aliases": {
     "accept": "f3",
     "accepted_spawn_failure_proof": "f9",
+    "admitted_spawn_failure_proof": "f13",
     "clear": "f6",
     "entry": "f0",
-    "get": "f12",
+    "get": "f15",
     "header": "f1",
     "origin": "f2",
+    "postfork_spawn_failure_finish": "f11",
     "postfork_spawn_failure_proof": "f10",
+    "postfork_tail_proof": "f12",
     "prequeue_custody_physical": "f7",
     "prequeue_unspawned_proof": "f8",
-    "put": "f13",
-    "read64": "f11",
+    "put": "f16",
+    "read64": "f14",
     "receipt": "f5",
     "verify": "f4"
   },
   "author": {
-    "bytes": 6128,
-    "sha256": "e32bbaca3f7004985df4cb48fb8eb824892aa1c6a9190d427a483693776bad4c"
+    "bytes": 17768,
+    "sha256": "decd191eef8bda5bbd45339a2636521bd3bec1d591868b85ede8757ace0092ec"
   },
-  "blocks": 972,
+  "blocks": 977,
   "complete_original_child_record_bytes": 96,
   "constants": {
     "INVALID": 4294967295,
@@ -43,7 +65,7 @@
     "STATE": 3544385890887619144,
     "WAIT": 4294967263
   },
-  "functions": 14,
+  "functions": 17,
   "import_aliases": {
     "get": "f5",
     "put": "f6",
@@ -52,28 +74,29 @@
   "imports_inverse_ast_exact": {
     "f4": {
       "ast_sha256": "bece74f22fdd386b38d81c555562d9c5f23b6e72d02ec4be8684c8aedd1f11b1",
-      "destination": "f11"
+      "destination": "f14"
     },
     "f5": {
       "ast_sha256": "797ea6e611017841a1ca0abfb6b8e754d1979f76f0619ec035bbe4c8600381c2",
-      "destination": "f12"
+      "destination": "f15"
     },
     "f6": {
       "ast_sha256": "1eeaef6bfd4c95e343ebbf9e60f0ed46ca2b95971fb5541feb3ea6260ac28c35",
-      "destination": "f13"
+      "destination": "f16"
     }
   },
   "input_bytes": 143264,
+  "native_value_limit": 2048,
   "no_signal_or_reap_policy_added": true,
-  "operations": 2968,
+  "operations": 2987,
   "original_pid_wait_return_and_complete_child_bound": true,
   "original_pre_fork_and_live_child_domains_preserved": true,
   "output_bytes": 256,
   "post_fork_exec_failure_qualified": false,
   "production_activated": false,
   "pseudo": {
-    "bytes": 21076,
-    "sha256": "5835fcc31adbf8f20f6e9f33e7baa20962b4313cce660656754f828b2f60b338"
+    "bytes": 21552,
+    "sha256": "e064f4c3c3f5ad3dacf41c9f50fabc1acee9ed5bec4dcc96f8767ad29eb949e7"
   },
   "public_hub_integrated": false,
   "runtime_c_required": false,
@@ -81,8 +104,8 @@
   "runtime_rust_required": false,
   "schema": "hepta.runtime.postfork-spawn-custody-author.v1",
   "source": {
-    "bytes": 245094,
-    "sha256": "8dc00f1d276e64e269cd63c5954d817de00a5a9f0e24d7f8447294d14dc1b7fb"
+    "bytes": 236272,
+    "sha256": "193e3ec189a3ea2b81a45727e47611ba324b53f28fd9bff5fd0832bb133f40a1"
   },
   "source_import": {
     "bytes": 25375,
@@ -133,8 +156,8 @@
     ],
     "complete_prior_inverse_exact": true,
     "derived": {
-      "bytes": 21076,
-      "sha256": "5835fcc31adbf8f20f6e9f33e7baa20962b4313cce660656754f828b2f60b338"
+      "bytes": 21552,
+      "sha256": "e064f4c3c3f5ad3dacf41c9f50fabc1acee9ed5bec4dcc96f8767ad29eb949e7"
     },
     "helper": {
       "bytes": 4164,
@@ -144,7 +167,38 @@
       "bytes": 16640,
       "sha256": "54f32b98b35f53a0c460ef3dd54df2e0b5d84aae49e1b0e42e69d281b2799728"
     },
-    "original_pre_fork_proof_body_unchanged": true
+    "original_pre_fork_proof_body_unchanged": true,
+    "partition": {
+      "changes": [
+        {
+          "after": "    if postfork_tail_proof(s)==0:\n        return 0\n",
+          "before": "    if read64(s,c+24)!=1 or read64(s,57536)!=0 or read64(s,e+376)==0:\n        i=143104\n        while i<143264:\n            if byte(s,i)!=0:\n                return 0\n            i=i+1\n",
+          "count": 1
+        },
+        {
+          "after": "        if read64(s,e+376)!=0:\n            return admitted_spawn_failure_proof(s)\n",
+          "before": "        if read64(s,e+376)!=0:\n            if read64(s,c+24)==1:\n                return postfork_spawn_failure_proof(s)\n            return accepted_spawn_failure_proof(s)\n",
+          "count": 1
+        },
+        {
+          "after": "def postfork_spawn_failure_proof(s:readbuf) -> u64:\n    m=140672\n    t=141184\n    p=141440\n    e=141952\n    c=142464\n    v=142560\n    h=142720\n    a=142848\n    f=143040\n    if read64(s,m+184)!=0 or read64(s,m+152)!=0 or read64(s,m+160)!=0 or read64(s,m+192)!=0 or read64(s,m+200)!=0:\n        return 0\n    if read64(s,m+232)!=4 or read64(s,m+312)!=0 or read64(s,m+392)!=0 or read64(s,m+432)!=0:\n        return 0\n    error=read64(s,m+240)\n    if error==0 or error>4095:\n        return 0\n    ticket=read64(s,e+376)\n    if ticket==0 or ticket>read64(s,p+240) or read64(s,e+352)!=ticket:\n        return 0\n    if read64(s,e+72)!=3 or read64(s,e+80)!=read64(s,m+8) or read64(s,e+88)+1!=read64(s,m+24):\n        return 0\n    if read64(s,e+96)!=0 or read64(s,e+104)!=64 or read64(s,e+264)!=2 or read64(s,e+272)!=2:\n        return 0\n    if read64(s,e+296)!=0 or read64(s,e+360)!=2 or read64(s,e+368)!=0:\n        return 0\n    i=0\n    while i<256:\n        if byte(s,t+i)!=0:\n            return 0\n        i=i+1\n    x=143104\n    original=x+64\n    if read64(s,x)!=POSTFORK_WAIT or read64(s,x+8)!=1 or read64(s,x+24)!=96:\n        return 0\n    if read64(s,x+32)!=ticket or read64(s,x+40)!=read64(s,40):\n        return 0\n    if read64(s,x+48)!=read64(s,32) or read64(s,x+56)!=read64(s,e+8):\n        return 0\n    pid=read64(s,original)\n    if pid==0 or pid>2147483647 or read64(s,x+16)!=pid:\n        return 0\n    if read64(s,original+8)!=read64(s,e+8)+250128 or read64(s,original+16)!=read64(s,m+48):\n        return 0\n    if read64(s,original+24)!=1 or read64(s,original+32)!=0 or read64(s,original+40)!=pid:\n        return 0\n    stderr=read64(s,original+48)\n    pidfd=read64(s,original+56)\n    if stderr>2147483647 or pidfd==stderr:\n        return 0\n    if pidfd!=MAXIMUM and pidfd>2147483647:\n        return 0\n    if read64(s,original+64)!=32512 or read64(s,original+72)!=error:\n        return 0\n    if read64(s,original+80)!=0 or read64(s,original+88)!=0:\n        return 0\n    i=0\n    while i<96:\n        expected=read64(s,original+i)\n        if i==0 or i==8 or i==40:\n            expected=0\n        if i==48 or i==56:\n            expected=MAXIMUM\n        if read64(s,c+i)!=expected:\n            return 0\n        i=i+8\n    return postfork_spawn_failure_finish(s,error,ticket)\n\ndef postfork_spawn_failure_finish(s:readbuf,error:u64,ticket:u64) -> u64:\n    m=140672\n    t=141184\n    p=141440\n    e=141952\n    c=142464\n    v=142560\n    h=142720\n    a=142848\n    f=143040\n    if read64(s,v)!=SPAWN_RESULT or read64(s,v+8)!=1 or read64(s,v+16)!=0 or read64(s,v+24)!=0:\n        return 0\n    if read64(s,v+32)!=MAXIMUM or read64(s,v+40)!=MAXIMUM or read64(s,v+48)!=error or read64(s,v+56)!=0:\n        return 0\n    if read64(s,h)!=SPAWN_ACCEPTANCE or read64(s,h+8)!=1:\n        return 0\n    if read64(s,h+16)!=read64(s,40) or read64(s,h+24)!=read64(s,32) or read64(s,h+32)!=read64(s,e+8):\n        return 0\n    if read64(s,h+40)!=ticket or read64(s,h+48)!=read64(s,e+88) or read64(s,h+56)!=192:\n        return 0\n    if read64(s,h+64)!=WAIT or read64(s,h+72)!=read64(s,e+360) or read64(s,h+120)!=0:\n        return 0\n    if read64(s,h+80)!=read64(s,m+8) or read64(s,h+88)!=read64(s,m+40):\n        return 0\n    if read64(s,h+96)!=read64(s,m+48) or read64(s,h+104)!=read64(s,m+56) or read64(s,h+112)!=read64(s,m+64):\n        return 0\n    if read64(s,a)!=MASTER_ACK or read64(s,a+8)!=read64(s,m+8) or read64(s,a+16)!=read64(s,h+48):\n        return 0\n    if read64(s,a+24)!=3 or read64(s,a+32)!=0 or read64(s,a+40)!=64:\n        return 0\n    if read64(s,a+56)>=1000000000 or read64(s,a+48)>read64(s,m+88):\n        return 0\n    if read64(s,a+48)==read64(s,m+88) and read64(s,a+56)>read64(s,m+96):\n        return 0\n    flags=read64(s,a+64)\n    if flags>3 or (flags|read64(s,p+232))!=read64(s,p+232):\n        return 0\n    if ((flags&1)|read64(s,m+104))!=read64(s,m+104) or (((flags>>1)&1)|read64(s,m+112))!=read64(s,m+112):\n        return 0\n    i=72\n    while i<128:\n        if read64(s,a+i)!=0:\n            return 0\n        i=i+8\n    i=0\n    while i<64:\n        if byte(s,a+128+i)!=byte(s,v+i):\n            return 0\n        i=i+1\n    if read64(s,f)!=MASTER_EFFECT or read64(s,f+8)!=3 or read64(s,f+16)!=read64(s,a+16):\n        return 0\n    if read64(s,f+24)<68 or read64(s,f+24)>73728 or read64(s,f+32)!=read64(s,m+48):\n        return 0\n    if read64(s,f+40)!=28 or read64(s,f+48)!=read64(s,m+8) or read64(s,f+56)!=0:\n        return 0\n    return 1\n\ndef postfork_tail_proof(s:readbuf) -> u64:\n    c=142464\n    e=141952\n    if read64(s,c+24)!=1 or read64(s,57536)!=0 or read64(s,e+376)==0:\n        i=143104\n        while i<143264:\n            if byte(s,i)!=0:\n                return 0\n            i=i+1\n    return 1\n\ndef admitted_spawn_failure_proof(s:readbuf) -> u64:\n    c=142464\n    if read64(s,c+24)==1:\n        return postfork_spawn_failure_proof(s)\n    return accepted_spawn_failure_proof(s)\n",
+          "before": "def postfork_spawn_failure_proof(s:readbuf) -> u64:\n    m=140672\n    t=141184\n    p=141440\n    e=141952\n    c=142464\n    v=142560\n    h=142720\n    a=142848\n    f=143040\n    if read64(s,m+184)!=0 or read64(s,m+152)!=0 or read64(s,m+160)!=0 or read64(s,m+192)!=0 or read64(s,m+200)!=0:\n        return 0\n    if read64(s,m+232)!=4 or read64(s,m+312)!=0 or read64(s,m+392)!=0 or read64(s,m+432)!=0:\n        return 0\n    error=read64(s,m+240)\n    if error==0 or error>4095:\n        return 0\n    ticket=read64(s,e+376)\n    if ticket==0 or ticket>read64(s,p+240) or read64(s,e+352)!=ticket:\n        return 0\n    if read64(s,e+72)!=3 or read64(s,e+80)!=read64(s,m+8) or read64(s,e+88)+1!=read64(s,m+24):\n        return 0\n    if read64(s,e+96)!=0 or read64(s,e+104)!=64 or read64(s,e+264)!=2 or read64(s,e+272)!=2:\n        return 0\n    if read64(s,e+296)!=0 or read64(s,e+360)!=2 or read64(s,e+368)!=0:\n        return 0\n    i=0\n    while i<256:\n        if byte(s,t+i)!=0:\n            return 0\n        i=i+1\n    x=143104\n    original=x+64\n    if read64(s,x)!=POSTFORK_WAIT or read64(s,x+8)!=1 or read64(s,x+24)!=96:\n        return 0\n    if read64(s,x+32)!=ticket or read64(s,x+40)!=read64(s,40):\n        return 0\n    if read64(s,x+48)!=read64(s,32) or read64(s,x+56)!=read64(s,e+8):\n        return 0\n    pid=read64(s,original)\n    if pid==0 or pid>2147483647 or read64(s,x+16)!=pid:\n        return 0\n    if read64(s,original+8)!=read64(s,e+8)+250128 or read64(s,original+16)!=read64(s,m+48):\n        return 0\n    if read64(s,original+24)!=1 or read64(s,original+32)!=0 or read64(s,original+40)!=pid:\n        return 0\n    stderr=read64(s,original+48)\n    pidfd=read64(s,original+56)\n    if stderr>2147483647 or pidfd==stderr:\n        return 0\n    if pidfd!=MAXIMUM and pidfd>2147483647:\n        return 0\n    if read64(s,original+64)!=32512 or read64(s,original+72)!=error:\n        return 0\n    if read64(s,original+80)!=0 or read64(s,original+88)!=0:\n        return 0\n    i=0\n    while i<96:\n        expected=read64(s,original+i)\n        if i==0 or i==8 or i==40:\n            expected=0\n        if i==48 or i==56:\n            expected=MAXIMUM\n        if read64(s,c+i)!=expected:\n            return 0\n        i=i+8\n    if read64(s,v)!=SPAWN_RESULT or read64(s,v+8)!=1 or read64(s,v+16)!=0 or read64(s,v+24)!=0:\n        return 0\n    if read64(s,v+32)!=MAXIMUM or read64(s,v+40)!=MAXIMUM or read64(s,v+48)!=error or read64(s,v+56)!=0:\n        return 0\n    if read64(s,h)!=SPAWN_ACCEPTANCE or read64(s,h+8)!=1:\n        return 0\n    if read64(s,h+16)!=read64(s,40) or read64(s,h+24)!=read64(s,32) or read64(s,h+32)!=read64(s,e+8):\n        return 0\n    if read64(s,h+40)!=ticket or read64(s,h+48)!=read64(s,e+88) or read64(s,h+56)!=192:\n        return 0\n    if read64(s,h+64)!=WAIT or read64(s,h+72)!=read64(s,e+360) or read64(s,h+120)!=0:\n        return 0\n    if read64(s,h+80)!=read64(s,m+8) or read64(s,h+88)!=read64(s,m+40):\n        return 0\n    if read64(s,h+96)!=read64(s,m+48) or read64(s,h+104)!=read64(s,m+56) or read64(s,h+112)!=read64(s,m+64):\n        return 0\n    if read64(s,a)!=MASTER_ACK or read64(s,a+8)!=read64(s,m+8) or read64(s,a+16)!=read64(s,h+48):\n        return 0\n    if read64(s,a+24)!=3 or read64(s,a+32)!=0 or read64(s,a+40)!=64:\n        return 0\n    if read64(s,a+56)>=1000000000 or read64(s,a+48)>read64(s,m+88):\n        return 0\n    if read64(s,a+48)==read64(s,m+88) and read64(s,a+56)>read64(s,m+96):\n        return 0\n    flags=read64(s,a+64)\n    if flags>3 or (flags|read64(s,p+232))!=read64(s,p+232):\n        return 0\n    if ((flags&1)|read64(s,m+104))!=read64(s,m+104) or (((flags>>1)&1)|read64(s,m+112))!=read64(s,m+112):\n        return 0\n    i=72\n    while i<128:\n        if read64(s,a+i)!=0:\n            return 0\n        i=i+8\n    i=0\n    while i<64:\n        if byte(s,a+128+i)!=byte(s,v+i):\n            return 0\n        i=i+1\n    if read64(s,f)!=MASTER_EFFECT or read64(s,f+8)!=3 or read64(s,f+16)!=read64(s,a+16):\n        return 0\n    if read64(s,f+24)<68 or read64(s,f+24)>73728 or read64(s,f+32)!=read64(s,m+48):\n        return 0\n    if read64(s,f+40)!=28 or read64(s,f+48)!=read64(s,m+8) or read64(s,f+56)!=0:\n        return 0\n    return 1\n",
+          "count": 1
+        }
+      ],
+      "complete_previous_postfork_inverse_exact": true,
+      "current": {
+        "bytes": 21552,
+        "sha256": "e064f4c3c3f5ad3dacf41c9f50fabc1acee9ed5bec4dcc96f8767ad29eb949e7"
+      },
+      "original": {
+        "bytes": 21076,
+        "sha256": "5835fcc31adbf8f20f6e9f33e7baa20962b4313cce660656754f828b2f60b338"
+      },
+      "original_guard_order_unchanged": true,
+      "original_input_domain_unchanged": true,
+      "read_only_helper_partition": true
+    }
   },
   "source_support": {
     "bytes": 10613,

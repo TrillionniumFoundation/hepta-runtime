@@ -63,8 +63,11 @@ source pin and is independently read from its actual Git file. Removing those
 records and canonically encoding the result restores the complete preceding
 543,924-byte binding with SHA-256
 `9a4d66c855810023988f4ce9d29916c761cc2bfa2a61719ea12fa2a2db33a148`.
-All 2,594 previous source records and all registration and qualification
-metadata remain identical. The resulting binding contains 2,609 sources.
+The complete preceding 2,594-source domain is restored after the four exact
+post-fork author/pseudo/HIA/composition record inverses. Its other 2,590 source
+pins and all registration and qualification metadata remain identical. The
+resulting current binding contains 2,609 sources. Each of the four replacement
+records must match its exact current pin before its fixed predecessor is used.
 The exact fixed original nine-source inventory and the complete required
 provider input set are checked against the actual physical binding; an
 inventory count alone is insufficient.
@@ -159,3 +162,29 @@ selection, loader routing and call preservation, distinct physical origins,
 late bytes/mode/inode refusals, link refusals, the exact deadline boundary,
 and the complete old binding reconstruction. They do not execute the native
 business domain or convert source registration into qualification.
+
+## Partitioned post-fork proof
+
+The actual 13cc run admitted the complete fc5e compiler and passed the complete
+original accepted-spawn chain, including all original 12, 32 and 9 domains.
+It then failed at the new post-fork source compilation after 274.688039002
+seconds, within the unchanged 300-second limit. No new post-fork cases or
+independent terminal qualification passed in that attempt.
+
+The compiler's unchanged failure code 37 identified its fixed 2,048 SSA name
+capacity per function. The new physical-custody function had 2,102 distinct
+names and the new post-fork proof had 2,207. This source correction extracts
+read-only tail, dispatch and continuation helpers. It changes no input byte
+extent, predicate, constant, observation order, output contract or deadline.
+The entire previous post-fork pseudo source has an exact forward/inverse
+relationship. Independent AST controls inline the helpers and reproduce the
+complete two previous function bodies, while every other previous function
+body remains identical. The original accepted-spawn proof stays unchanged.
+
+The author independently checks all actual generated functions against the
+same 2,048-name native capacity before publishing a source artifact. Exact
+boundary and over-capacity controls accompany the real generated inventory.
+Current source binding captures all four changed author/pseudo/HIA/composition
+files, and restores their exact old fixed source records only for the explicit
+complete predecessor relationship. No previous failure is relabelled and the
+complete original 53 plus new 9 still require a fresh actual 300-second run.

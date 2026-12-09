@@ -281,12 +281,8 @@ def prequeue_custody_physical(s:readbuf,moved:u64) -> u64:
         if byte(s,i)!=0:
             return 0
         i=i+1
-    if read64(s,c+24)!=1 or read64(s,57536)!=0 or read64(s,e+376)==0:
-        i=143104
-        while i<143264:
-            if byte(s,i)!=0:
-                return 0
-            i=i+1
+    if postfork_tail_proof(s)==0:
+        return 0
     if read64(s,m+184)!=0 or read64(s,e+376)==0:
         i=142720
         while i<143104:
@@ -295,9 +291,7 @@ def prequeue_custody_physical(s:readbuf,moved:u64) -> u64:
             i=i+1
     if read64(s,57536)==0:
         if read64(s,e+376)!=0:
-            if read64(s,c+24)==1:
-                return postfork_spawn_failure_proof(s)
-            return accepted_spawn_failure_proof(s)
+            return admitted_spawn_failure_proof(s)
         return prequeue_unspawned_proof(s)
     if read64(s,m+184)!=1 or read64(s,e+376)==0 or read64(s,e+376)>last:
         return 0
@@ -550,6 +544,18 @@ def postfork_spawn_failure_proof(s:readbuf) -> u64:
         if read64(s,c+i)!=expected:
             return 0
         i=i+8
+    return postfork_spawn_failure_finish(s,error,ticket)
+
+def postfork_spawn_failure_finish(s:readbuf,error:u64,ticket:u64) -> u64:
+    m=140672
+    t=141184
+    p=141440
+    e=141952
+    c=142464
+    v=142560
+    h=142720
+    a=142848
+    f=143040
     if read64(s,v)!=SPAWN_RESULT or read64(s,v+8)!=1 or read64(s,v+16)!=0 or read64(s,v+24)!=0:
         return 0
     if read64(s,v+32)!=MAXIMUM or read64(s,v+40)!=MAXIMUM or read64(s,v+48)!=error or read64(s,v+56)!=0:
@@ -596,3 +602,20 @@ def postfork_spawn_failure_proof(s:readbuf) -> u64:
     if read64(s,f+40)!=28 or read64(s,f+48)!=read64(s,m+8) or read64(s,f+56)!=0:
         return 0
     return 1
+
+def postfork_tail_proof(s:readbuf) -> u64:
+    c=142464
+    e=141952
+    if read64(s,c+24)!=1 or read64(s,57536)!=0 or read64(s,e+376)==0:
+        i=143104
+        while i<143264:
+            if byte(s,i)!=0:
+                return 0
+            i=i+1
+    return 1
+
+def admitted_spawn_failure_proof(s:readbuf) -> u64:
+    c=142464
+    if read64(s,c+24)==1:
+        return postfork_spawn_failure_proof(s)
+    return accepted_spawn_failure_proof(s)

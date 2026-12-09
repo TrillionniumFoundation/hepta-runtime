@@ -60,6 +60,7 @@ RETAINED_BINDINGS = tuple(HERE + '/' + name for name in (
     'qualify_custody.py', 'qualify_prequeue.py', 'qualify_spawn_error.py',
     'read_root.py', 'read_parent.py'))
 BINDING_ADDITIONS = NEW_SOURCES + RETAINED_BINDINGS
+BINDING_REPLACEMENTS = {'authoring/ssh_master_lifecycle/author_postfork_custody.py': {'before': {'bytes': 6128, 'sha256': 'e32bbaca3f7004985df4cb48fb8eb824892aa1c6a9190d427a483693776bad4c'}, 'after': {'bytes': 17768, 'sha256': 'decd191eef8bda5bbd45339a2636521bd3bec1d591868b85ede8757ace0092ec'}}, 'authoring/ssh_master_lifecycle/postfork_custody.pseudo': {'before': {'bytes': 21076, 'sha256': '5835fcc31adbf8f20f6e9f33e7baa20962b4313cce660656754f828b2f60b338'}, 'after': {'bytes': 21552, 'sha256': 'e064f4c3c3f5ad3dacf41c9f50fabc1acee9ed5bec4dcc96f8767ad29eb949e7'}}, 'authoring/ssh_master_lifecycle/postfork_custody.hepta': {'before': {'bytes': 245094, 'sha256': '8dc00f1d276e64e269cd63c5954d817de00a5a9f0e24d7f8447294d14dc1b7fb'}, 'after': {'bytes': 236272, 'sha256': '193e3ec189a3ea2b81a45727e47611ba324b53f28fd9bff5fd0832bb133f40a1'}}, 'authoring/ssh_master_lifecycle/postfork_custody_composition.json': {'before': {'bytes': 4974, 'sha256': 'c2b1ea907a8070c2126a9080527b9993cc28b4139a66406d31a47ee89cda8ab4'}, 'after': {'bytes': 15984, 'sha256': '67b06e4ddb388582b1a3c9b0c0bf7c1e90f764e0f5c28046eb24ef0b310dfd91'}}}
 _EXECUTED_PATH = Path(__file__).absolute()
 _EXECUTED_SOURCE = _EXECUTED_PATH.read_bytes()
 
@@ -138,6 +139,10 @@ def binding_predecessor(raw):
     for name in RETAINED_BINDINGS:
         fixed = ORIGINALS[name.rsplit('/', 1)[1]] if name.rsplit('/', 1)[1] in ORIGINALS else READERS[name]
         require(value['sources'][name] == expected(fixed), 'complete retained qualification source binding differs')
+    for name, relation in BINDING_REPLACEMENTS.items():
+        require(value['sources'].get(name) == relation['after'],
+                'exact current postfork partition source binding differs')
+        value['sources'][name] = relation['before']
     for name in BINDING_ADDITIONS:
         del value['sources'][name]
     original = encode(value)
@@ -216,9 +221,11 @@ class Provider:
         self.binding_relation = {'before': pin(binding_predecessor(binding_raw)), 'after': pin(binding_raw),
             'only_added_sources': list(BINDING_ADDITIONS),
             'retained_original_sources_newly_bound': list(RETAINED_BINDINGS),
+            'changed_postfork_source_records': BINDING_REPLACEMENTS,
             'registration_or_qualification_metadata_changed': False}
         binding = json.loads(binding_raw, object_pairs_hook=unique)
-        names = set(NEW_SOURCES) | set(READERS) | {HERE + '/' + name for name in ORIGINALS}
+        names = (set(NEW_SOURCES) | set(READERS) | set(BINDING_REPLACEMENTS)
+                 | {HERE + '/' + name for name in ORIGINALS})
         require(binding.get('schema') == 'hepta.runtime.public-source-closure.v2'
                 and names <= set(binding['sources']), 'provider lacks its complete current source binding')
         self.source_inputs = {}

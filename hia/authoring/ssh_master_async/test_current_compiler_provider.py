@@ -5,6 +5,7 @@ import ast
 import copy
 import json
 import os
+import re
 from pathlib import Path
 import tempfile
 import time
@@ -258,7 +259,7 @@ class CurrentCompilerProviderSources(unittest.TestCase):
             expected_pin = {'bytes': fixed[0], 'sha256': fixed[1]}
             self.assertEqual(API.pin(API.read(FOLDER / name)), expected_pin)
             self.assertEqual(binding['sources'][relative], expected_pin)
-        required = (set(API.NEW_SOURCES) | set(API.READERS)
+        required = (set(API.NEW_SOURCES) | set(API.READERS) | set(API.BINDING_REPLACEMENTS)
                     | {'authoring/ssh_master_async/' + name for name in API.ORIGINALS})
         self.assertLessEqual(expected_names, required)
         self.assertLessEqual(required, set(binding['sources']))
@@ -281,6 +282,123 @@ class CurrentCompilerProviderSources(unittest.TestCase):
                 changed['sources'][name]['sha256'] = '0' * 64
                 with self.assertRaises(ValueError):
                     API.binding_predecessor(API.encode(changed))
+
+
+    def test_partition_restores_complete_previous_source_and_every_original_guard(self):
+        folder = RUNTIME / 'authoring/ssh_master_lifecycle'
+        path = folder / 'author_postfork_custody.py'
+        author = types.ModuleType('partition_source_relation')
+        author.__file__ = str(path)
+        exec(compile(API.read(path), str(path), 'exec', dont_inherit=True), author.__dict__)
+        actual = API.read(folder / 'postfork_custody.pseudo')
+        previous, relation = author.partition_predecessor(actual)
+        self.assertEqual(API.pin(previous), author.PARTITION_PRIOR)
+        self.assertTrue(relation['complete_previous_postfork_inverse_exact'])
+        self.assertEqual(author.relation(folder)[0], actual)
+        old = {n.name: n for n in ast.parse(previous).body}
+        new = {n.name: n for n in ast.parse(actual).body}
+        self.assertEqual(set(new) - set(old), {
+            'postfork_spawn_failure_finish', 'postfork_tail_proof', 'admitted_spawn_failure_proof'})
+        for name in set(old) - {'prequeue_custody_physical', 'postfork_spawn_failure_proof'}:
+            self.assertEqual(ast.dump(old[name], include_attributes=False),
+                             ast.dump(new[name], include_attributes=False))
+        original = old['postfork_spawn_failure_proof']
+        first, finish = new[original.name], new['postfork_spawn_failure_finish']
+        self.assertEqual([arg.arg for arg in finish.args.args], ['s', 'error', 'ticket'])
+        self.assertEqual([arg.annotation.id for arg in finish.args.args], ['readbuf', 'u64', 'u64'])
+        self.assertEqual(ast.dump(ast.Module(body=finish.body[:9], type_ignores=[]), include_attributes=False),
+                         ast.dump(ast.Module(body=original.body[:9], type_ignores=[]), include_attributes=False))
+        call = first.body[-1]
+        self.assertIsInstance(call, ast.Return)
+        self.assertEqual(call.value.func.id, finish.name)
+        self.assertEqual([n.id for n in call.value.args], ['s', 'error', 'ticket'])
+        unfolded = copy.deepcopy(first)
+        unfolded.body = first.body[:-1] + finish.body[9:]
+        self.assertEqual(ast.dump(unfolded, include_attributes=False),
+                         ast.dump(original, include_attributes=False))
+        physical = old['prequeue_custody_physical']
+        guard = next(n for n in physical.body if isinstance(n, ast.If)
+                     and any(isinstance(x, ast.Constant) and x.value == 143104 for x in ast.walk(n)))
+        tail = new['postfork_tail_proof']
+        self.assertEqual(len(tail.body), 4)
+        self.assertEqual([(n.targets[0].id, n.value.value) for n in tail.body[:2]],
+                         [('c', 142464), ('e', 141952)])
+        self.assertEqual(ast.dump(tail.body[2], include_attributes=False),
+                         ast.dump(guard, include_attributes=False))
+        self.assertIsInstance(tail.body[-1], ast.Return)
+        self.assertEqual(tail.body[-1].value.value, 1)
+        dispatch = next(n for n in ast.walk(physical) if isinstance(n, ast.If)
+                        and len(n.body) == 2 and isinstance(n.body[0], ast.If)
+                        and isinstance(n.body[-1], ast.Return)
+                        and isinstance(n.body[-1].value, ast.Call)
+                        and getattr(n.body[-1].value.func, 'id', '') == 'accepted_spawn_failure_proof')
+        selected = new['admitted_spawn_failure_proof']
+        self.assertEqual((selected.body[0].targets[0].id, selected.body[0].value.value), ('c', 142464))
+        self.assertEqual(ast.dump(ast.Module(body=selected.body[1:], type_ignores=[]), include_attributes=False),
+                         ast.dump(ast.Module(body=dispatch.body, type_ignores=[]), include_attributes=False))
+        class Unfold(ast.NodeTransformer):
+            def visit_If(self, node):
+                if (isinstance(node.test, ast.Compare) and isinstance(node.test.left, ast.Call)
+                        and getattr(node.test.left.func, 'id', '') == 'postfork_tail_proof'):
+                    self_outer.assertEqual(len(node.body), 1)
+                    self_outer.assertEqual(node.body[0].value.value, 0)
+                    return copy.deepcopy(guard)
+                return self.generic_visit(node)
+            def visit_Return(self, node):
+                if isinstance(node.value, ast.Call) and getattr(node.value.func, 'id', '') == selected.name:
+                    self_outer.assertEqual([n.id for n in node.value.args], ['s'])
+                    return copy.deepcopy(dispatch.body)
+                return self.generic_visit(node)
+        self_outer = self
+        restored = Unfold().visit(copy.deepcopy(new['prequeue_custody_physical']))
+        self.assertEqual(ast.dump(restored, include_attributes=False),
+                         ast.dump(physical, include_attributes=False))
+        for altered in (actual + b'\n', actual.replace(b'pid>2147483647', b'pid>2147483648', 1)):
+            with self.assertRaises(AssertionError):
+                author.partition_predecessor(altered)
+
+    def test_actual_partition_respects_original_2048_value_capacity(self):
+        folder = RUNTIME / 'authoring/ssh_master_lifecycle'
+        path = folder / 'author_postfork_custody.py'
+        author = types.ModuleType('partition_capacity')
+        author.__file__ = str(path)
+        exec(compile(API.read(path), str(path), 'exec', dont_inherit=True), author.__dict__)
+        self.assertEqual(author.NATIVE_VALUE_LIMIT, 2048)
+        raw = API.read(folder / 'postfork_custody.hepta')
+        proof = json.loads(API.read(folder / 'postfork_custody_composition.json'))
+        self.assertEqual(API.pin(raw), proof['source'])
+        counts = {}
+        for body in re.split(r'(?m)(?=^fn )', raw.decode())[1:]:
+            name = body.split('(', 1)[0].removeprefix('fn ')
+            counts[name] = len(set(re.findall(r'\bv[0-9]+\b', body)))
+        self.assertEqual(counts, proof['actual_function_value_counts'])
+        self.assertEqual(len(counts), 17)
+        self.assertLessEqual(max(counts.values()), 2048)
+        document = {'functions': [{'name': 'f0', 'params': [{'name': 'v0'}],
+            'blocks': [{'params': [], 'ops': [{'out': [{'name': 'v' + str(i)} for i in range(1, 2048)]}]}]}]}
+        self.assertEqual(author.value_capacity(document), {'f0': 2048})
+        document['functions'][0]['blocks'][0]['ops'][0]['out'].append({'name': 'v2048'})
+        with self.assertRaises(AssertionError):
+            author.value_capacity(document)
+
+    def test_four_exact_postfork_replacements_preserve_complete_previous_binding(self):
+        expected_before = {'authoring/ssh_master_lifecycle/author_postfork_custody.py': {'bytes': 6128, 'sha256': 'e32bbaca3f7004985df4cb48fb8eb824892aa1c6a9190d427a483693776bad4c'}, 'authoring/ssh_master_lifecycle/postfork_custody.pseudo': {'bytes': 21076, 'sha256': '5835fcc31adbf8f20f6e9f33e7baa20962b4313cce660656754f828b2f60b338'}, 'authoring/ssh_master_lifecycle/postfork_custody.hepta': {'bytes': 245094, 'sha256': '8dc00f1d276e64e269cd63c5954d817de00a5a9f0e24d7f8447294d14dc1b7fb'}, 'authoring/ssh_master_lifecycle/postfork_custody_composition.json': {'bytes': 4974, 'sha256': 'c2b1ea907a8070c2126a9080527b9993cc28b4139a66406d31a47ee89cda8ab4'}}
+        self.assertEqual({name: row['before'] for name, row in API.BINDING_REPLACEMENTS.items()}, expected_before)
+        raw = API.read(RUNTIME / 'native/runtime_mcp_sources.json')
+        actual = json.loads(raw)
+        previous = json.loads(API.binding_predecessor(raw))
+        for name, old in expected_before.items():
+            self.assertEqual(previous['sources'][name], old)
+            self.assertEqual(actual['sources'][name], API.pin(API.read(RUNTIME / name)))
+            self.assertEqual(actual['sources'][name], API.BINDING_REPLACEMENTS[name]['after'])
+            changed = copy.deepcopy(actual)
+            changed['sources'][name] = old
+            with self.assertRaises(ValueError):
+                API.binding_predecessor(API.encode(changed))
+        retained = set(previous['sources']) - set(expected_before)
+        self.assertEqual(len(retained), 2590)
+        self.assertTrue(all(previous['sources'][name] == actual['sources'][name] for name in retained))
+
 
 
 if __name__ == '__main__':
