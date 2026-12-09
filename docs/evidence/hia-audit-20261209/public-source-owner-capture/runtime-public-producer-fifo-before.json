@@ -1,0 +1,31 @@
+{
+  "schema": "hia.audit.public-source-producer-fifo-negative.v1",
+  "commit": "a8ebc6347bd58747e3c46fe83c5da9da58ce3ec8",
+  "path": "hia/scripts/hia_native_public_source.py",
+  "source": {
+    "bytes": 19123,
+    "sha256": "39fbfeb4d49af4a23a28b17fb7be8cd0e006a09c9fb58968c72a73a995c301dc"
+  },
+  "python": "3.12.16 (main, Oct 26 2026, 14:08:45) [Clang 23.1.3 ]",
+  "records": [
+    {
+      "case": "regular",
+      "seconds": 0.1281240690004779,
+      "returncode": 0,
+      "timed_out": false,
+      "stdout": "REGULAR_CONTROL_PASS\n",
+      "stderr": ""
+    },
+    {
+      "case": "fifo_after_stat",
+      "seconds": 3.0052858449998894,
+      "returncode": null,
+      "timed_out": true,
+      "stdout": "FIFO_REPLACED_AFTER_REGULAR_STAT_BEFORE_OPEN\n",
+      "stderr": ""
+    }
+  ],
+  "scope": "Exact original checked() in a temporary fixture with controlled replacement at Path.read_bytes; repository source unmodified",
+  "reproduced": true,
+  "native_qualification_claimed": false
+}

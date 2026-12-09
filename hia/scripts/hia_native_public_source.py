@@ -12,6 +12,7 @@ import copy
 import hashlib
 import importlib.util
 import json
+import os
 from pathlib import Path
 import stat
 import tempfile
@@ -20,7 +21,7 @@ import tempfile
 SELF = "scripts/hia_native_public_source.py"
 MAP = ".github/scripts/hia_runtime_public_source_relation.json"
 # Replaced only by the author after the complete HIA + service tuple is fixed.
-MAP_PIN = {'bytes': 417976, 'sha256': 'ab491dad29423931ab9e1ae9a82c31ff4b43b1f5536e8aee71e524641cad39ba'}
+MAP_PIN = {'bytes': 417977, 'sha256': '92a9c700bc90b0d195e305b1b06d67a466fa7ef143f90dc94e65e3d8fb1ce957'}
 BINDING = "native/runtime_mcp_sources.json"
 BUILDER = "scripts/public_nine_build.py"
 REPLACEMENTS = ("scripts/hia_native_runtime_mcp_build.py", "src/mcp/hia_tool_catalog.json",
@@ -67,13 +68,30 @@ def checked(root, name, expected=None, mode=None):
         if parent == root.parent:
             break
         require(not parent.is_symlink(), "public source path is a symlink: " + name)
-    before = path.stat()
+    before = path.lstat()
     require(stat.S_ISREG(before.st_mode), "public source is not a regular file: " + name)
-    raw = path.read_bytes()
-    after = path.stat()
     stamp = lambda s: (s.st_dev, s.st_ino, s.st_mode, s.st_uid, s.st_nlink,
                        s.st_size, s.st_mtime_ns, s.st_ctime_ns)
-    require(stamp(before) == stamp(after), "public source changed during read: " + name)
+    # A regular pathname can become a FIFO or symlink after metadata capture.
+    # Bind every read to the checked descriptor and retain the original stamp.
+    descriptor = os.open(path, os.O_RDONLY | os.O_CLOEXEC | os.O_NOFOLLOW | os.O_NONBLOCK)
+    try:
+        require(stamp(os.fstat(descriptor)) == stamp(before),
+                "public source changed before read: " + name)
+        remaining, chunks = before.st_size + 1, []
+        while remaining:
+            chunk = os.read(descriptor, min(remaining, 1024 * 1024))
+            if not chunk:
+                break
+            chunks.append(chunk)
+            remaining -= len(chunk)
+        raw = b"".join(chunks)
+        require(len(raw) == before.st_size
+                and stamp(os.fstat(descriptor)) == stamp(before)
+                and stamp(path.lstat()) == stamp(before),
+                "public source changed during read: " + name)
+    finally:
+        os.close(descriptor)
     actual_mode = stat.S_IMODE(before.st_mode)
     if expected is not None:
         actual = pin(raw, actual_mode)

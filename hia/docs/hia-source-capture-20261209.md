@@ -65,3 +65,37 @@ from the audited candidate but imported by
 `hia/tests/test_hia_current_observation_migration.py`. That missing source must
 be restored with its original provenance before the complete discovery suite
 can pass; omitting the test is not a closure of that blocker.
+
+## Follow-up: the public source producer
+
+The later `a8ebc6347bd58747e3c46fe83c5da9da58ce3ec8` source tuple restores those
+omitted preparation inputs. A separate audit of its common public source
+producer found the same replacement-FIFO failure in
+`hia_native_public_source.checked`. This is a Python source-producer defect;
+the native Hepta source and artifact capture implementations have their own
+descriptor-based checks and are not covered by this finding.
+
+The producer now captures the original metadata with `lstat`, opens with
+`O_NOFOLLOW | O_NONBLOCK | O_CLOEXEC`, and checks the complete original stamp
+against `fstat` before and after the bounded read. The final pathname is checked
+with `lstat`. Its original path, file-mode, uid and link-count rules remain
+intact: this producer accepts a stable hardlink, and refuses a link-count change
+during capture. The four earlier construction readers retain their stricter
+single-link policy. All original complete source reads and repeated admission
+passes remain present, without a source-read cache.
+
+Seven additional controls cover the actual metadata-to-open FIFO replacement,
+late growth, same-inode writes with restored mtime, regular and symlink pathname
+replacement, new hardlinks, failed reads, descriptor closure, and fresh reads
+between invocations. The original six controls and all four earlier reader
+source relations remain unchanged. The `public_source_owner` record in
+`RELATION.json` reverses the complete producer code correction; its current
+`MAP_PIN` is independently derived from the actual final source map to avoid a
+recursive digest. The existing producer regenerates the full binding and the
+original metadata stage regenerates prepare and README identities.
+
+The original `archive_controls` workflow has one 300-second budget covering
+checkout and all its commands. The earlier local result of 70 preparation
+assertions passing in 422.637 seconds did not satisfy that budget. Neither this
+source-capture correction nor a standalone test count grants the complete job,
+native cold, public graph, installed MCP, or production qualification.
