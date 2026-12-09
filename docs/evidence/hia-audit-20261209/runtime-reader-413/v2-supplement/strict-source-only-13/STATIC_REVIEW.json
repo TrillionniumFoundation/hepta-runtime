@@ -1,0 +1,463 @@
+{
+  "bootstrap_dependency": {
+    "cdll_initialization": {
+      "line": 343,
+      "source": "def __init__(self, name, mode=DEFAULT_MODE, handle=None,\n                 use_errno=False,\n                 use_last_error=False,\n                 winmode=None):\n        if name:\n            name = _os.fspath(name)\n        self._name = name\n        flags = self._func_flags_\n        if use_errno:\n            flags |= _FUNCFLAG_USE_ERRNO\n        if use_last_error:\n            flags |= _FUNCFLAG_USE_LASTERROR\n        if _sys.platform.startswith(\"aix\"):\n            \"\"\"When the name contains \".a(\" and ends with \")\",\n               e.g., \"libFOO.a(libFOO.so)\" - this is taken to be an\n               archive(member) syntax for dlopen(), and the mode is adjusted.\n               Otherwise, name is presented to dlopen() as a file argument.\n            \"\"\"\n            if name and name.endswith(\")\") and \".a(\" in name:\n                mode |= ( _os.RTLD_MEMBER | _os.RTLD_NOW )\n        if _os.name == \"nt\":\n            if winmode is not None:\n                mode = winmode\n            else:\n                import nt\n                mode = nt._LOAD_LIBRARY_SEARCH_DEFAULT_DIRS\n                if '/' in name or '\\\\' in name:\n                    self._name = nt._getfullpathname(self._name)\n                    mode |= nt._LOAD_LIBRARY_SEARCH_DLL_LOAD_DIR\n\n        class _FuncPtr(_CFuncPtr):\n            _flags_ = flags\n            _restype_ = self._func_restype_\n        self._FuncPtr = _FuncPtr\n\n        if handle is None:\n            self._handle = _dlopen(self._name, mode)\n        else:\n            self._handle = handle"
+    },
+    "condition": "A fresh interpreter in which ctypes has not already been imported.",
+    "conflicting_requested_guard": "Deny every ctypes.dlopen event from before loading repository source; no preload, stub or exception.",
+    "ctypes_bootstrap": {
+      "line": 467,
+      "source": "if _os.name == \"nt\":\n    pythonapi = PyDLL(\"python dll\", None, _sys.dllhandle)\nelif _sys.platform == \"cygwin\":\n    pythonapi = PyDLL(\"libpython%d.%d.dll\" % _sys.version_info[:2])\nelse:\n    try:\n        pythonapi = PyDLL(None)\n    except OSError:\n        pythonapi = None"
+    },
+    "loader_method": {
+      "calls": "original source_only_provider -> Provider.load -> exec of derived qualify_root module under a non-main module name -> top-level import ctypes",
+      "line": 144,
+      "name": "test_new_loader_executes_its_actual_program_file_with_the_original_locator"
+    },
+    "observed_runtime_dlopen_event": false,
+    "pydll_class": {
+      "line": 402,
+      "source": "class PyDLL(CDLL):\n    \"\"\"This class represents the Python library itself.  It allows\n    accessing Python API functions.  The GIL is not released, and\n    Python exceptions are handled correctly.\n    \"\"\"\n    _func_flags_ = _FUNCFLAG_CDECL | _FUNCFLAG_PYTHONAPI"
+    },
+    "repository_imports": [
+      {
+        "bytes": 17945,
+        "git_blob": "c685d20c9cbffb76b63dca6ab3703d9c810b606f",
+        "line": 5,
+        "path": "hia/authoring/ssh_master_async/qualify_root.py",
+        "sha256": "cfc89c1ff6824900555f59b8e44713254ba5a2135b9f3f58fcb2deb85ccbe430",
+        "source": "import ctypes"
+      },
+      {
+        "bytes": 105524,
+        "git_blob": "85b3c4e96c9c6f6b451c4b73ab52ab83202f0fa9",
+        "line": 11,
+        "path": "hia/.github/scripts/hia_native_prepare.py",
+        "sha256": "7e7f5ca3ac4f2008932168bf4931741f1036060f12035ce28e7b5e36e1715d0a",
+        "source": "import ctypes"
+      }
+    ],
+    "statically_required_first_import_operation": "PyDLL(None) -> CDLL.__init__(name=None, handle=None) -> _dlopen(None, mode)",
+    "stdlib_ctypes": {
+      "bytes": 18268,
+      "git_blob": "d27daad993f979b6a38cd213ff0a065bca6192a9",
+      "path": "<recorded-python-prefix>/lib/python3.12/ctypes/__init__.py",
+      "sha256": "e048845f8f5c14a5fc873526a27da4a19d4eed25ab2f2a01fa6e0b79faca78d0"
+    },
+    "tuple_method": {
+      "calls": "load test_hia_native_prepare -> spec.loader.exec_module(prepare) -> top-level import ctypes",
+      "line": 259,
+      "name": "test_physical_current_and_retained_preparation_tuples_pass_and_all_mixes_fail"
+    }
+  },
+  "conclusions": {
+    "native_qualifier_execution_inferred": false,
+    "normal_ctypes_bootstrap_is_distinguished_from_native_qualifier_main": true,
+    "original13_pass_or_fail_inferred": false,
+    "original13_requires_native_qualification_inferred": false,
+    "remaining_transitive_no_external_execution_proof_claimed": false,
+    "strict_no_dlopen_source_only_gate": "not run"
+  },
+  "decision": "Stop at static review under the requested strict no-dlopen constraint. Do not preload ctypes, replace a module with a stub, relax the guard, start a worktree gate, or reissue old session95549.",
+  "execution": {
+    "audit_guard_installed": false,
+    "ctypes_preloaded": false,
+    "fifo_created": false,
+    "guard_relaxed": false,
+    "limit_exercised": false,
+    "methods_run": 0,
+    "native_qualifier_main_called": false,
+    "new_worktree_created": false,
+    "physical_before_after_source_manifests_created": false,
+    "proposed_per_command_diagnostic_limit_seconds": 900,
+    "source_module_imported_or_executed": false,
+    "source_stubbed": false,
+    "test_command": null,
+    "tests_started": false
+  },
+  "frozen_publication": {
+    "all85_public_evidence_file_pins_verified_unchanged": true,
+    "files_verified": [
+      {
+        "bytes": 2437346,
+        "git_blob": "b47eda4a525a1bc0b35b323935599be98be73e03",
+        "path": "runtime-reader-413-private-originals.tar.gz",
+        "sha256": "ae80e12c7b2896505dc0e7bd3262087e0834b7faf53a08e2041ebaaedb94aeae"
+      },
+      {
+        "bytes": 33274,
+        "git_blob": "042649efacf95a1bf7618433d60bea75e052a641",
+        "path": "runtime-reader-413-private-originals.manifest.json",
+        "sha256": "fec06e9acdd7d5e366d18d416efc43b836d8cd1e9114ae425ebb6b022140497f"
+      },
+      {
+        "bytes": 22859,
+        "git_blob": "bdba23a995a92bd5eeb49d118d5af984c2956185",
+        "path": "TREE_ELEMENTS.json",
+        "sha256": "1c6c16f6c2bc1b0d5b937d75371fdddc9f997c408ee1e719f7c7bc71e5bc0be0"
+      },
+      {
+        "bytes": 66684,
+        "git_blob": "aa9f877fb98316b1d942918875c9abd24159d04e",
+        "path": "NEW_BLOBS.json",
+        "sha256": "a69d26144d073813679c05d9c93441410075cf1717bb7e377c07161ed6cc4e58"
+      }
+    ],
+    "prepared_metadata": {
+      "bytes": 61167,
+      "git_blob": "19421e39d1d277bcc5a79274f0c8569015f69bb6",
+      "sha256": "d40cd1550fd7d733185424fddca285ca4fd0e677b428976793df949f3357a3df"
+    },
+    "tree": "258c68f5ae3a0b274bae1ba011e4b9660c98df13"
+  },
+  "methods": [
+    {
+      "direct_calls": [
+        "(ROOT / new['profile']).read_bytes",
+        "(ROOT / old['profile']).read_bytes",
+        "API.compiler_selection",
+        "json.loads",
+        "self.assertEqual",
+        "self.assertNotEqual"
+      ],
+      "end_line": 72,
+      "line": 52,
+      "name": "test_same_exact_7d_source_and_image_have_distinct_actual_receipts"
+    },
+    {
+      "direct_calls": [
+        "API.rebuilt_relation",
+        "self.assertEqual",
+        "self.assertFalse",
+        "self.assertTrue"
+      ],
+      "end_line": 83,
+      "line": 74,
+      "name": "test_actual_profile_author_is_separate_from_native_postfork_qualification"
+    },
+    {
+      "direct_calls": [
+        "(ROOT / API.PROVIDER_RELATION).read_bytes",
+        "(ROOT / name).read_bytes",
+        "API.rebuilt_relation",
+        "AUTHOR.identity",
+        "AUTHOR.pin",
+        "relation['retained_sources'].items",
+        "self.assertEqual",
+        "self.subTest",
+        "set"
+      ],
+      "end_line": 94,
+      "line": 85,
+      "name": "test_both_old_campaigns_all_original_suites_and_main_inverse_stay_exact"
+    },
+    {
+      "direct_calls": [
+        "(FOLDER / old_name).read_bytes",
+        "(ROOT / current_name).read_bytes",
+        "API.pin",
+        "API.rebuilt_relation",
+        "inverse_labels",
+        "self.assertEqual"
+      ],
+      "end_line": 108,
+      "line": 96,
+      "name": "test_new_entry_and_reader_preserve_complete_old_bodies_under_explicit_labels"
+    },
+    {
+      "direct_calls": [
+        "ENTRY.retained_arguments",
+        "self.assertEqual",
+        "self.assertRaises",
+        "self.subTest"
+      ],
+      "end_line": 124,
+      "line": 110,
+      "name": "test_exactly_one_new_explicit_cli_selection_preserves_all_original_arguments"
+    },
+    {
+      "direct_calls": [
+        "(FOLDER / kind).read_bytes",
+        "API.derive",
+        "API.guard_nodes",
+        "OLD_READER.verify_program",
+        "READER.verify_program",
+        "reader.verify_program",
+        "self.assertEqual",
+        "self.assertRaises",
+        "self.assertTrue",
+        "self.subTest"
+      ],
+      "end_line": 142,
+      "line": 126,
+      "name": "test_every_original_program_keeps_complete_inverse_and_guard_nodes"
+    },
+    {
+      "direct_calls": [
+        "OLD_TESTS.source_only_provider",
+        "Path",
+        "Path(module.__file__).read_bytes",
+        "READER.verify_program",
+        "provider.load",
+        "self.assertEqual",
+        "self.assertNotEqual",
+        "tempfile.TemporaryDirectory"
+      ],
+      "end_line": 155,
+      "line": 144,
+      "name": "test_new_loader_executes_its_actual_program_file_with_the_original_locator"
+    },
+    {
+      "direct_calls": [
+        "(ROOT / AUTHOR.BINDING).read_bytes",
+        "API.binding_predecessor",
+        "API.capture_binding_predecessor",
+        "API.pin",
+        "API.rebuilt_binding_predecessor",
+        "json.loads",
+        "len",
+        "self.assertEqual",
+        "set"
+      ],
+      "end_line": 179,
+      "line": 157,
+      "name": "test_six_exact_new_sources_compose_all_three_complete_predecessor_bindings"
+    },
+    {
+      "direct_calls": [
+        "(ROOT / AUTHOR.BINDING).read_bytes",
+        "API.encode",
+        "API.rebuilt_binding_predecessor",
+        "changed['sources'].pop",
+        "copy.deepcopy",
+        "json.loads",
+        "self.assertEqual",
+        "self.assertRaises",
+        "self.subTest"
+      ],
+      "end_line": 203,
+      "line": 181,
+      "name": "test_missing_changed_extra_and_relabelled_source_records_are_refused"
+    },
+    {
+      "direct_calls": [
+        "(ROOT / name).read_bytes",
+        "API.REBUILT_PRIOR_SOURCES.items",
+        "API.pin",
+        "API.rebuilt_source_predecessor",
+        "raw.replace",
+        "self.assertEqual",
+        "self.assertRaises",
+        "self.subTest"
+      ],
+      "end_line": 215,
+      "line": 205,
+      "name": "test_full_provider_and_capture_source_endpoints_reject_tampering"
+    },
+    {
+      "direct_calls": [
+        "(ROOT / AUTHOR.CONTROL).read_bytes",
+        "API.pin",
+        "API.rebuilt_source_predecessor",
+        "assertion_nodes",
+        "ast.dump",
+        "ast.parse",
+        "ast.walk",
+        "isinstance",
+        "len",
+        "methods",
+        "node.name.startswith",
+        "self.assertEqual",
+        "set"
+      ],
+      "end_line": 231,
+      "line": 217,
+      "name": "test_all_twentyfive_original_capture_assertion_nodes_survive"
+    },
+    {
+      "direct_calls": [
+        "(ROOT / AUTHOR.BINDING).read_bytes",
+        "(ROOT / AUTHOR.MAP).read_bytes",
+        "(ROOT / AUTHOR.OWNER).read_bytes",
+        "(ROOT / AUTHOR.PREPARE).read_bytes",
+        "AUTHOR.derive_prepare",
+        "AUTHOR.identity",
+        "AUTHOR.pin",
+        "AUTHOR.profile_block",
+        "AUTHOR.profile_entries",
+        "ast.dump",
+        "ast.parse",
+        "functions",
+        "isinstance",
+        "old.items",
+        "raw.decode",
+        "self.assertEqual",
+        "text.count",
+        "text.replace",
+        "text.replace(after, before, 1).encode"
+      ],
+      "end_line": 257,
+      "line": 233,
+      "name": "test_preparation_retains_the_complete_old_tuple_and_all_original_function_bodies"
+    },
+    {
+      "direct_calls": [
+        "(case.source / name).read_bytes",
+        "(case.source / name).unlink",
+        "(case.source / name).write_bytes",
+        "API.encode",
+        "API.pin",
+        "API.rebuilt_binding_predecessor",
+        "API.rebuilt_source_predecessor",
+        "AUTHOR.pin",
+        "case.doCleanups",
+        "case.setUp",
+        "controls.PublicHiaServiceInputControls",
+        "current[AUTHOR.OWNER].decode",
+        "current[AUTHOR.OWNER].decode().count",
+        "current[AUTHOR.OWNER].decode().replace",
+        "current[AUTHOR.OWNER].decode().replace(current_line, old_line, 1).encode",
+        "expected.items",
+        "json.loads",
+        "len",
+        "load",
+        "old_sources.items",
+        "prepare.historical_native_graph",
+        "repr",
+        "self.assertEqual",
+        "self.assertRaises",
+        "self.assertTrue",
+        "self.subTest"
+      ],
+      "end_line": 306,
+      "line": 259,
+      "name": "test_physical_current_and_retained_preparation_tuples_pass_and_all_mixes_fail"
+    }
+  ],
+  "original_method_count": 13,
+  "original_test_bodies_or_pins_modified": false,
+  "original_test_pin": {
+    "bytes": 18321,
+    "git_blob": "ad87b771cf7ad66a3a406c509d439254c23331ab",
+    "sha256": "5e5c67a43af12bc55f27148b0eccad3a8541073476164388b9148a8fd2374f20"
+  },
+  "retained_complete_manifest": {
+    "bytes": 2560537,
+    "files": 8614,
+    "git_blob": "35f7c268b6d2dff5eb2bff009c82a1b7003e4733",
+    "path": "runtime/reader-convergence-413-v2/retained-413-input/COMPLETE_RETAINED_SOURCE_MANIFEST.json",
+    "sha256": "6056c34c3dc4ee18092b657fa248b0a9be0ea689bbca5cadd0bd9677b05c8c36",
+    "source_bytes": 325550188
+  },
+  "schema": "hia.audit.retained413-source-only-static-guard-review.v1",
+  "scope": "Static source and interpreter-bootstrap review only; no new historical-input test gate executed.",
+  "source_commit": "413d0984dd5e3cf40909c264a728d69780668d04",
+  "source_tree": "1647b6964b2112a2f7ff35bd643568267894d7a8",
+  "static_source_inventory": [
+    {
+      "bytes": 18321,
+      "git_blob": "ad87b771cf7ad66a3a406c509d439254c23331ab",
+      "mode": "100644",
+      "path": "hia/authoring/ssh_master_async/test_7dffa867_rebuilt_20261209_compiler_provider.py",
+      "read_method": "immutable Git blob; parsed as data with ast, never imported or executed",
+      "sha256": "5e5c67a43af12bc55f27148b0eccad3a8541073476164388b9148a8fd2374f20"
+    },
+    {
+      "bytes": 44640,
+      "git_blob": "46444ade630565ca9b39357fdef8a5ededb86a1d",
+      "mode": "100644",
+      "path": "hia/authoring/ssh_master_async/current_compiler_provider.py",
+      "read_method": "immutable Git blob; parsed as data with ast, never imported or executed",
+      "sha256": "8bfa45730957ae2e94e06a596fad2e53c3c76c2e76af98a2f59911475fcde1da"
+    },
+    {
+      "bytes": 30928,
+      "git_blob": "d97337b33f8349a27529f3a6e8c4317f9548de23",
+      "mode": "100644",
+      "path": "hia/authoring/ssh_master_async/author_rebuilt_20261209_campaign.py",
+      "read_method": "immutable Git blob; parsed as data with ast, never imported or executed",
+      "sha256": "60692fbb2051bba3f7637ba562bb970770c6367101f45a71c11377bee8ab1342"
+    },
+    {
+      "bytes": 6471,
+      "git_blob": "f078a95500868cfa8d888773883065cdf657bfc1",
+      "mode": "100644",
+      "path": "hia/authoring/ssh_master_async/qualify_postfork_7dffa867_rebuilt_20261209.py",
+      "read_method": "immutable Git blob; parsed as data with ast, never imported or executed",
+      "sha256": "a13cfdda189f26eb4db7eb37b2cc2a17133885d01faaa82abc5ec9c7346ac81e"
+    },
+    {
+      "bytes": 11945,
+      "git_blob": "270e22a51d65998dc657f07020ed629514cffcfc",
+      "mode": "100644",
+      "path": "hia/authoring/ssh_master_async/read_postfork_7dffa867_rebuilt_20261209.py",
+      "read_method": "immutable Git blob; parsed as data with ast, never imported or executed",
+      "sha256": "fb139b255f0a5991b378e60c8175d23edc721869f8b7255a6d7c279350666804"
+    },
+    {
+      "bytes": 11835,
+      "git_blob": "b15590566b13d2b9e52f67ce001b3ec0446d9c20",
+      "mode": "100644",
+      "path": "hia/authoring/ssh_master_async/read_postfork_7dffa867.py",
+      "read_method": "immutable Git blob; parsed as data with ast, never imported or executed",
+      "sha256": "f6d71701a5c78bc2b49b91abf13362e59ac95176d4f050e58f8578cf5b38d028"
+    },
+    {
+      "bytes": 11751,
+      "git_blob": "442a4253d89daf6ecaf9f832ca9bb6ad2c5cf716",
+      "mode": "100644",
+      "path": "hia/authoring/ssh_master_async/read_postfork_fc5e.py",
+      "read_method": "immutable Git blob; parsed as data with ast, never imported or executed",
+      "sha256": "f9eaadffab89353991f5d79686061305f3006985a48ed057f1b4b6ce533aed59"
+    },
+    {
+      "bytes": 27041,
+      "git_blob": "c62670f9f96d9ae5fdda50aeaaaf899b4cb8604c",
+      "mode": "100644",
+      "path": "hia/authoring/ssh_master_async/test_current_compiler_provider.py",
+      "read_method": "immutable Git blob; parsed as data with ast, never imported or executed",
+      "sha256": "20c4ee3dfefb8ea2b1a144ec2968ccb53b4b5b2b92181d9cbab77faf4ecde7c9"
+    },
+    {
+      "bytes": 17945,
+      "git_blob": "c685d20c9cbffb76b63dca6ab3703d9c810b606f",
+      "mode": "100644",
+      "path": "hia/authoring/ssh_master_async/qualify_root.py",
+      "read_method": "immutable Git blob; parsed as data with ast, never imported or executed",
+      "sha256": "cfc89c1ff6824900555f59b8e44713254ba5a2135b9f3f58fcb2deb85ccbe430"
+    },
+    {
+      "bytes": 102181,
+      "git_blob": "5fe2e91894206a4b6f8837ce8968b05392c95600",
+      "mode": "100644",
+      "path": "hia/.github/scripts/test_hia_native_prepare.py",
+      "read_method": "immutable Git blob; parsed as data with ast, never imported or executed",
+      "sha256": "e06b3bddb2bac84443c111fa0d2660f31e5c4e4bed79b64337f784df9bd8052e"
+    },
+    {
+      "bytes": 105524,
+      "git_blob": "85b3c4e96c9c6f6b451c4b73ab52ab83202f0fa9",
+      "mode": "100644",
+      "path": "hia/.github/scripts/hia_native_prepare.py",
+      "read_method": "immutable Git blob; parsed as data with ast, never imported or executed",
+      "sha256": "7e7f5ca3ac4f2008932168bf4931741f1036060f12035ce28e7b5e36e1715d0a"
+    }
+  ],
+  "status": "NOT_RUN_STATIC_GUARD_INCOMPATIBILITY",
+  "target_test_file": "hia/authoring/ssh_master_async/test_7dffa867_rebuilt_20261209_compiler_provider.py",
+  "unchanged_prior_results": {
+    "current2cf_aggregate_status": "FAIL",
+    "current2cf_complete_passing_suite_methods": 269,
+    "current2cf_original13_status": "FAIL",
+    "current2cf_original_gate_pin": {
+      "bytes": 11546,
+      "git_blob": "e96c506c130bc589892bff9134b6039993a58ab9",
+      "sha256": "0c07f6d9030a716fb796b60e646e1eef42561734d7dbc19efc8674516fcaf2a9"
+    },
+    "old_session95549_terminal_state": "unknown",
+    "qualification_transferred_to_current2cf": false,
+    "qualification_transferred_to_whole300_second_gate": false,
+    "unknown_process_id_is_not_a_test_terminal_receipt": true
+  }
+}

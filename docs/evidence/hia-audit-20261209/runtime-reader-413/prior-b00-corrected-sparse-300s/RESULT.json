@@ -1,0 +1,1354 @@
+{
+  "actual_checkout_prefix": "<fixed-b00-300s-worktree>/checkout/hia/",
+  "all_original_archive_control_commands_completed_successfully": false,
+  "all_original_archive_control_commands_executed": false,
+  "area": "<fixed-b00-300s-worktree>",
+  "budget_seconds": 300,
+  "checkout_shape": "current corrected sparse cone at the nested hia source root",
+  "commands": [
+    {
+      "command": [
+        "/usr/bin/git",
+        "-C",
+        "<fixed-b00-desktop-source>/source",
+        "-c",
+        "core.hooksPath=/dev/null",
+        "worktree",
+        "add",
+        "--detach",
+        "--no-checkout",
+        "<fixed-b00-300s-worktree>/checkout",
+        "b00c812619d91b5d6c3fd639312311a240d23bb2"
+      ],
+      "elapsed_seconds": 0.06571937911212444,
+      "end_seconds": 0.07876512221992016,
+      "label": "00a-private-worktree-no-checkout",
+      "original_yaml_command": null,
+      "process_started": true,
+      "returncode": 0,
+      "start_seconds": 0.013045743107795715,
+      "status": "PASS",
+      "stderr": {
+        "bytes": 45,
+        "file": "00a-private-worktree-no-checkout.stderr",
+        "sha256": "4629788d4216e71d1b949a8ca23156d2d32fd06eba6d1968d6c19cf0f5b5cec2"
+      },
+      "stdout": {
+        "bytes": 0,
+        "file": "00a-private-worktree-no-checkout.stdout",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "command": [
+        "/usr/bin/git",
+        "-C",
+        "<fixed-b00-300s-worktree>/checkout",
+        "sparse-checkout",
+        "set",
+        "--cone",
+        "--skip-checks",
+        "hia/native",
+        "hia/scripts",
+        "hia/authoring",
+        "hia/runtime_support",
+        "hia/src",
+        "hia/vendor",
+        "hia/tests/hia_native",
+        "hia/tests/oracles",
+        "hia/.github",
+        "hia/tests",
+        "hia/qualification",
+        "hia/asm",
+        "hia/docs"
+      ],
+      "elapsed_seconds": 0.0397748751565814,
+      "end_seconds": 0.11991940904408693,
+      "label": "00b-current-sparse-cone",
+      "original_yaml_command": null,
+      "process_started": true,
+      "returncode": 0,
+      "start_seconds": 0.08014453388750553,
+      "status": "PASS",
+      "stderr": {
+        "bytes": 0,
+        "file": "00b-current-sparse-cone.stderr",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "stdout": {
+        "bytes": 0,
+        "file": "00b-current-sparse-cone.stdout",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "command": [
+        "/usr/bin/git",
+        "-C",
+        "<fixed-b00-300s-worktree>/checkout",
+        "-c",
+        "core.hooksPath=/dev/null",
+        "checkout",
+        "--force",
+        "--detach",
+        "b00c812619d91b5d6c3fd639312311a240d23bb2"
+      ],
+      "elapsed_seconds": 12.045663503929973,
+      "end_seconds": 12.166765994857997,
+      "label": "00c-exact-sparse-checkout",
+      "original_yaml_command": null,
+      "process_started": true,
+      "returncode": 0,
+      "start_seconds": 0.12110249092802405,
+      "status": "PASS",
+      "stderr": {
+        "bytes": 99,
+        "file": "00c-exact-sparse-checkout.stderr",
+        "sha256": "d296fac771d450af1433342f4aa5bff4f46d3b4f38d5ad59e123923adca7d64f"
+      },
+      "stdout": {
+        "bytes": 0,
+        "file": "00c-exact-sparse-checkout.stdout",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "command": [
+        "/usr/bin/test",
+        "-x",
+        "/usr/bin/zstd"
+      ],
+      "elapsed_seconds": 0.1439291941933334,
+      "end_seconds": 12.8758256402798,
+      "label": "01-test",
+      "original_yaml_command": "test -x /usr/bin/zstd",
+      "process_started": true,
+      "returncode": 0,
+      "start_seconds": 12.731896446086466,
+      "status": "PASS",
+      "stderr": {
+        "bytes": 0,
+        "file": "01-test.stderr",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "stdout": {
+        "bytes": 0,
+        "file": "01-test.stdout",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "command": [
+        "/usr/bin/python3",
+        "-I",
+        "-B",
+        "<fixed-b00-300s-worktree>/checkout/hia/.github/scripts/test_hia_native_archive.py"
+      ],
+      "elapsed_seconds": 4.318960526026785,
+      "end_seconds": 17.196119248867035,
+      "label": "02-test_hia_native_archive",
+      "original_yaml_command": "python3 -I -B runtime/.github/scripts/test_hia_native_archive.py",
+      "process_started": true,
+      "returncode": 0,
+      "start_seconds": 12.87715872284025,
+      "status": "PASS",
+      "stderr": {
+        "bytes": 106,
+        "file": "02-test_hia_native_archive.stderr",
+        "sha256": "c356a1ee3a879affa2df6b1a05967f801971ce31cfc72584561e533dae6aa90c"
+      },
+      "stdout": {
+        "bytes": 239,
+        "file": "02-test_hia_native_archive.stdout",
+        "sha256": "13a7eff20b18b0ffdeac87194013d11d04e00c3c01b24c164c1697634968733d"
+      },
+      "unittest": {
+        "result": "OK",
+        "seconds": 3.891,
+        "tests": 8
+      }
+    },
+    {
+      "command": [
+        "/usr/bin/python3",
+        "-I",
+        "-B",
+        "<fixed-b00-300s-worktree>/checkout/hia/.github/scripts/test_hia_native_archive_owner.py"
+      ],
+      "elapsed_seconds": 55.987361300736666,
+      "end_seconds": 73.20897503197193,
+      "label": "03-test_hia_native_archive_owner",
+      "original_yaml_command": "python3 -I -B runtime/.github/scripts/test_hia_native_archive_owner.py",
+      "process_started": true,
+      "returncode": 0,
+      "start_seconds": 17.221613731235266,
+      "status": "PASS",
+      "stderr": {
+        "bytes": 1047,
+        "file": "03-test_hia_native_archive_owner.stderr",
+        "sha256": "49dc4cd455ed946269b61d5466166a82ac0f3904a5d39a0d29e2564dbc4c4806"
+      },
+      "stdout": {
+        "bytes": 1198,
+        "file": "03-test_hia_native_archive_owner.stdout",
+        "sha256": "a4b94af6043405db152d75b7477f60993b187ff6b2df38b08d63dd67ed316613"
+      },
+      "unittest": {
+        "result": "OK",
+        "seconds": 55.443,
+        "tests": 7
+      }
+    },
+    {
+      "command": [
+        "/usr/bin/python3",
+        "-I",
+        "-B",
+        "<fixed-b00-300s-worktree>/checkout/hia/.github/scripts/test_hia_native_complete_transport.py"
+      ],
+      "elapsed_seconds": 1.8208006648346782,
+      "end_seconds": 75.05458418605849,
+      "label": "04-test_hia_native_complete_transport",
+      "original_yaml_command": "python3 -I -B runtime/.github/scripts/test_hia_native_complete_transport.py",
+      "process_started": true,
+      "returncode": 0,
+      "start_seconds": 73.23378352122381,
+      "status": "PASS",
+      "stderr": {
+        "bytes": 118,
+        "file": "04-test_hia_native_complete_transport.stderr",
+        "sha256": "e275bf1a13c6d6d0b8c682d55e5514667abe8fc9fbb104b24eba56ed1b8ec70b"
+      },
+      "stdout": {
+        "bytes": 201,
+        "file": "04-test_hia_native_complete_transport.stdout",
+        "sha256": "d14919af4e3fa25bd2e3357e9fb86304989243462b7e7bb52a4fadbe497329a6"
+      },
+      "unittest": {
+        "result": "OK",
+        "seconds": 1.37,
+        "tests": 19
+      }
+    },
+    {
+      "command": [
+        "/usr/bin/python3",
+        "-I",
+        "-B",
+        "<fixed-b00-300s-worktree>/checkout/hia/.github/scripts/test_hia_native_partition.py"
+      ],
+      "elapsed_seconds": 18.15970894927159,
+      "end_seconds": 93.33730521518737,
+      "label": "05-test_hia_native_partition",
+      "original_yaml_command": "python3 -I -B runtime/.github/scripts/test_hia_native_partition.py",
+      "process_started": true,
+      "returncode": 0,
+      "start_seconds": 75.17759626591578,
+      "status": "PASS",
+      "stderr": {
+        "bytes": 3322,
+        "file": "05-test_hia_native_partition.stderr",
+        "sha256": "882ab34869d782e161a7bba41f2e7e68e4e928e6c8626a9ac64aa76c70af78e8"
+      },
+      "stdout": {
+        "bytes": 0,
+        "file": "05-test_hia_native_partition.stdout",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "unittest": {
+        "result": "OK",
+        "seconds": 8.368,
+        "tests": 15
+      }
+    },
+    {
+      "command": [
+        "/usr/bin/python3",
+        "-I",
+        "-B",
+        "<fixed-b00-300s-worktree>/checkout/hia/.github/scripts/test_hia_native_toolchain.py"
+      ],
+      "elapsed_seconds": 1.6863591582514346,
+      "end_seconds": 95.13353668013588,
+      "label": "06-test_hia_native_toolchain",
+      "original_yaml_command": "python3 -I -B runtime/.github/scripts/test_hia_native_toolchain.py",
+      "process_started": true,
+      "returncode": 0,
+      "start_seconds": 93.44717752188444,
+      "status": "PASS",
+      "stderr": {
+        "bytes": 1314,
+        "file": "06-test_hia_native_toolchain.stderr",
+        "sha256": "c5bce8eb65c42785390f3b29f9159bb5acb22a5dc772dc8611d02de1d1a3a494"
+      },
+      "stdout": {
+        "bytes": 0,
+        "file": "06-test_hia_native_toolchain.stdout",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "unittest": {
+        "result": "OK",
+        "seconds": 0.52,
+        "tests": 8
+      }
+    },
+    {
+      "command": [
+        "/usr/bin/python3",
+        "-I",
+        "-B",
+        "<fixed-b00-300s-worktree>/checkout/hia/.github/scripts/test_hia_native_prepare.py",
+        "-v"
+      ],
+      "elapsed_seconds": 204.87086647376418,
+      "end_seconds": 300.0076203518547,
+      "label": "07-test_hia_native_prepare",
+      "original_yaml_command": "python3 -I -B runtime/.github/scripts/test_hia_native_prepare.py -v",
+      "process_started": true,
+      "returncode": -15,
+      "start_seconds": 95.13675387809053,
+      "status": "FAIL",
+      "stderr": {
+        "bytes": 11092,
+        "file": "07-test_hia_native_prepare.stderr",
+        "sha256": "2ae275c1d962d0f4e291cf47c21583692aafe6262b8cb3f85cb2b325d07169d3"
+      },
+      "stdout": {
+        "bytes": 0,
+        "file": "07-test_hia_native_prepare.stdout",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "timed_out": true,
+      "unfinished_stderr_line": "test_complete_successor_physical_projection_preserves_every_original_domain (__main__.PublicHiaServiceInputControls.test_complete_successor_physical_projection_preserves_every_original_domain) ... "
+    }
+  ],
+  "current_product_qualified": false,
+  "elapsed_seconds": 300.1474197162315,
+  "error": "RuntimeError('original command or complete wall budget failed: 07-test_hia_native_prepare')",
+  "github_actions_run": false,
+  "host_global_configuration_changed": false,
+  "inherited_workflow_path": "hia/.github/workflows/hia-runtime-native.yml",
+  "local_git_checkout_included_in_budget": true,
+  "network_acquisition_included_in_budget": false,
+  "observed_test_timings": [
+    {
+      "approximate_seconds": 0.8017723863013089,
+      "command": "03-test_hia_native_archive_owner",
+      "completed_output_seconds": 18.554104660172015,
+      "first_output_seconds": 17.752332273870707,
+      "owner": "__main__.ArchiveControls.test_complete_unix_members_and_full_payloads",
+      "poll_resolution_seconds": 0.1,
+      "result": "ok",
+      "test": "test_complete_unix_members_and_full_payloads"
+    },
+    {
+      "approximate_seconds": 51.91750821378082,
+      "command": "03-test_hia_native_archive_owner",
+      "completed_output_seconds": 70.47161287395284,
+      "first_output_seconds": 18.554104660172015,
+      "owner": "__main__.ArchiveControls.test_large_sparse_logical_bytes_are_retained",
+      "poll_resolution_seconds": 0.1,
+      "result": "ok",
+      "test": "test_large_sparse_logical_bytes_are_retained"
+    },
+    {
+      "approximate_seconds": 0.8016557130031288,
+      "command": "03-test_hia_native_archive_owner",
+      "completed_output_seconds": 71.27326858695596,
+      "first_output_seconds": 70.47161287395284,
+      "owner": "__main__.ArchiveControls.test_socket_omission_remains_incomplete",
+      "poll_resolution_seconds": 0.1,
+      "result": "ok",
+      "test": "test_socket_omission_remains_incomplete"
+    },
+    {
+      "approximate_seconds": 0.8017485928721726,
+      "command": "03-test_hia_native_archive_owner",
+      "completed_output_seconds": 72.07501717982814,
+      "first_output_seconds": 71.27326858695596,
+      "owner": "__main__.ArchiveControls.test_timeout_reaps_descendant_compressor_sessions",
+      "poll_resolution_seconds": 0.1,
+      "result": "ok",
+      "test": "test_timeout_reaps_descendant_compressor_sessions"
+    },
+    {
+      "approximate_seconds": 1.1021456252783537,
+      "command": "03-test_hia_native_archive_owner",
+      "completed_output_seconds": 73.17716280510649,
+      "first_output_seconds": 72.07501717982814,
+      "owner": "__main__.ArchiveControls.test_truncated_frame_is_refused_by_real_reader",
+      "poll_resolution_seconds": 0.1,
+      "result": "ok",
+      "test": "test_truncated_frame_is_refused_by_real_reader"
+    },
+    {
+      "approximate_seconds": 0.0,
+      "command": "03-test_hia_native_archive_owner",
+      "completed_output_seconds": 73.17716280510649,
+      "first_output_seconds": 73.17716280510649,
+      "owner": "__main__.CanonicalArchiveIdentityControls.test_canonical_archive_complete_source_drift_is_refused",
+      "poll_resolution_seconds": 0.1,
+      "result": "ok",
+      "test": "test_canonical_archive_complete_source_drift_is_refused"
+    },
+    {
+      "approximate_seconds": 0.03174848482012749,
+      "command": "03-test_hia_native_archive_owner",
+      "completed_output_seconds": 73.20891128992662,
+      "first_output_seconds": 73.17716280510649,
+      "owner": "__main__.CanonicalArchiveIdentityControls.test_canonical_writer_and_reader_share_original_budget",
+      "poll_resolution_seconds": 0.1,
+      "result": "ok",
+      "test": "test_canonical_writer_and_reader_share_original_budget"
+    },
+    {
+      "approximate_seconds": 1.0889852163381875,
+      "command": "05-test_hia_native_partition",
+      "completed_output_seconds": 86.05757935717702,
+      "first_output_seconds": 84.96859414083883,
+      "owner": "__main__.AdmissionControls.test_initial_owner_receipt_cannot_be_substituted",
+      "poll_resolution_seconds": 0.1,
+      "result": "ok",
+      "test": "test_initial_owner_receipt_cannot_be_substituted"
+    },
+    {
+      "approximate_seconds": 2.304501635953784,
+      "command": "05-test_hia_native_partition",
+      "completed_output_seconds": 88.3620809931308,
+      "first_output_seconds": 86.05757935717702,
+      "owner": "__main__.AdmissionControls.test_ownership_or_source_claims_cannot_replace_actual_wait",
+      "poll_resolution_seconds": 0.1,
+      "result": "ok",
+      "test": "test_ownership_or_source_claims_cannot_replace_actual_wait"
+    },
+    {
+      "approximate_seconds": 0.5012554530985653,
+      "command": "05-test_hia_native_partition",
+      "completed_output_seconds": 88.86333644622937,
+      "first_output_seconds": 88.3620809931308,
+      "owner": "__main__.AdmissionControls.test_schedule_or_private_receipt_cannot_be_replaced",
+      "poll_resolution_seconds": 0.1,
+      "result": "ok",
+      "test": "test_schedule_or_private_receipt_cannot_be_replaced"
+    },
+    {
+      "approximate_seconds": 0.10029078973457217,
+      "command": "05-test_hia_native_partition",
+      "completed_output_seconds": 88.96362723596394,
+      "first_output_seconds": 88.86333644622937,
+      "owner": "__main__.AdmissionControls.test_schema_baseline_still_requires_historical_collector",
+      "poll_resolution_seconds": 0.1,
+      "result": "ok",
+      "test": "test_schema_baseline_still_requires_historical_collector"
+    },
+    {
+      "approximate_seconds": 0.7015109863132238,
+      "command": "05-test_hia_native_partition",
+      "completed_output_seconds": 89.66513822227716,
+      "first_output_seconds": 88.96362723596394,
+      "owner": "__main__.OwnerControls.test_actual_cancel_collects_new_session",
+      "poll_resolution_seconds": 0.1,
+      "result": "ok",
+      "test": "test_actual_cancel_collects_new_session"
+    },
+    {
+      "approximate_seconds": 0.40088472981005907,
+      "command": "05-test_hia_native_partition",
+      "completed_output_seconds": 90.06602295208722,
+      "first_output_seconds": 89.66513822227716,
+      "owner": "__main__.OwnerControls.test_actual_failed_worker_cannot_pass",
+      "poll_resolution_seconds": 0.1,
+      "result": "ok",
+      "test": "test_actual_failed_worker_cannot_pass"
+    },
+    {
+      "approximate_seconds": 0.7016036747954786,
+      "command": "05-test_hia_native_partition",
+      "completed_output_seconds": 90.7676266268827,
+      "first_output_seconds": 90.06602295208722,
+      "owner": "__main__.OwnerControls.test_actual_orphan_reaped_but_not_qualified",
+      "poll_resolution_seconds": 0.1,
+      "result": "ok",
+      "test": "test_actual_orphan_reaped_but_not_qualified"
+    },
+    {
+      "approximate_seconds": 0.7014387133531272,
+      "command": "05-test_hia_native_partition",
+      "completed_output_seconds": 91.46906534023583,
+      "first_output_seconds": 90.7676266268827,
+      "owner": "__main__.OwnerControls.test_actual_sigint_collects_new_session",
+      "poll_resolution_seconds": 0.1,
+      "result": "ok",
+      "test": "test_actual_sigint_collects_new_session"
+    },
+    {
+      "approximate_seconds": 0.4008460249751806,
+      "command": "05-test_hia_native_partition",
+      "completed_output_seconds": 91.86991136521101,
+      "first_output_seconds": 91.46906534023583,
+      "owner": "__main__.OwnerControls.test_actual_success_and_stream_binding",
+      "poll_resolution_seconds": 0.1,
+      "result": "ok",
+      "test": "test_actual_success_and_stream_binding"
+    },
+    {
+      "approximate_seconds": 0.6014310456812382,
+      "command": "05-test_hia_native_partition",
+      "completed_output_seconds": 92.47134241089225,
+      "first_output_seconds": 91.86991136521101,
+      "owner": "__main__.OwnerControls.test_observation_failure_keeps_direct_child_identity",
+      "poll_resolution_seconds": 0.1,
+      "result": "ok",
+      "test": "test_observation_failure_keeps_direct_child_identity"
+    },
+    {
+      "approximate_seconds": 0.3007781351916492,
+      "command": "05-test_hia_native_partition",
+      "completed_output_seconds": 92.7721205460839,
+      "first_output_seconds": 92.47134241089225,
+      "owner": "__main__.OwnerControls.test_terminal_source_change_rejected",
+      "poll_resolution_seconds": 0.1,
+      "result": "ok",
+      "test": "test_terminal_source_change_rejected"
+    },
+    {
+      "approximate_seconds": 0.0,
+      "command": "05-test_hia_native_partition",
+      "completed_output_seconds": 92.7721205460839,
+      "first_output_seconds": 92.7721205460839,
+      "owner": "__main__.ScheduleControls.test_complete_domain_and_order_are_fixed",
+      "poll_resolution_seconds": 0.1,
+      "result": "ok",
+      "test": "test_complete_domain_and_order_are_fixed"
+    },
+    {
+      "approximate_seconds": 0.0,
+      "command": "05-test_hia_native_partition",
+      "completed_output_seconds": 92.7721205460839,
+      "first_output_seconds": 92.7721205460839,
+      "owner": "__main__.ScheduleControls.test_failed_future_is_retained_and_drained",
+      "poll_resolution_seconds": 0.1,
+      "result": "HIA_NATIVE_SCHEDULE {\"event\": \"started\", \"name\": \"early.py\", \"timeout_seconds\": 180}",
+      "test": "test_failed_future_is_retained_and_drained"
+    },
+    {
+      "approximate_seconds": 0.0,
+      "command": "05-test_hia_native_partition",
+      "completed_output_seconds": 92.97278241626918,
+      "first_output_seconds": 92.97278241626918,
+      "owner": "__main__.ScheduleControls.test_private_receipt_replacement_is_rejected",
+      "poll_resolution_seconds": 0.1,
+      "result": "HIA_NATIVE_SCHEDULE {\"event\": \"started\", \"name\": \"early.py\", \"timeout_seconds\": 180}",
+      "test": "test_private_receipt_replacement_is_rejected"
+    },
+    {
+      "approximate_seconds": 0.0,
+      "command": "05-test_hia_native_partition",
+      "completed_output_seconds": 93.27345650689676,
+      "first_output_seconds": 93.27345650689676,
+      "owner": "__main__.ScheduleControls.test_real_overlap_private_receipts_and_original_order",
+      "poll_resolution_seconds": 0.1,
+      "result": "HIA_NATIVE_SCHEDULE {\"event\": \"started\", \"name\": \"early.py\", \"timeout_seconds\": 180}",
+      "test": "test_real_overlap_private_receipts_and_original_order"
+    },
+    {
+      "approximate_seconds": 0.0,
+      "command": "06-test_hia_native_toolchain",
+      "completed_output_seconds": 94.90122440597042,
+      "first_output_seconds": 94.90122440597042,
+      "owner": "__main__.ToolchainControls.test_archive_metadata_is_independent_of_manifest_pin",
+      "poll_resolution_seconds": 0.1,
+      "result": "ok",
+      "test": "test_archive_metadata_is_independent_of_manifest_pin"
+    },
+    {
+      "approximate_seconds": 0.0,
+      "command": "06-test_hia_native_toolchain",
+      "completed_output_seconds": 94.90122440597042,
+      "first_output_seconds": 94.90122440597042,
+      "owner": "__main__.ToolchainControls.test_coherently_relabelled_source_and_qualification_claim_are_refused",
+      "poll_resolution_seconds": 0.1,
+      "result": "ok",
+      "test": "test_coherently_relabelled_source_and_qualification_claim_are_refused"
+    },
+    {
+      "approximate_seconds": 0.0,
+      "command": "06-test_hia_native_toolchain",
+      "completed_output_seconds": 94.90122440597042,
+      "first_output_seconds": 94.90122440597042,
+      "owner": "__main__.ToolchainControls.test_different_invocation_or_producer_digest_is_refused",
+      "poll_resolution_seconds": 0.1,
+      "result": "ok",
+      "test": "test_different_invocation_or_producer_digest_is_refused"
+    },
+    {
+      "approximate_seconds": 0.10025538690388203,
+      "command": "06-test_hia_native_toolchain",
+      "completed_output_seconds": 95.0014797928743,
+      "first_output_seconds": 94.90122440597042,
+      "owner": "__main__.ToolchainControls.test_duplicate_keys_and_unknown_package_or_tool_are_refused",
+      "poll_resolution_seconds": 0.1,
+      "result": "ok",
+      "test": "test_duplicate_keys_and_unknown_package_or_tool_are_refused"
+    },
+    {
+      "approximate_seconds": 0.0,
+      "command": "06-test_hia_native_toolchain",
+      "completed_output_seconds": 95.0014797928743,
+      "first_output_seconds": 95.0014797928743,
+      "owner": "__main__.ToolchainControls.test_missing_extra_or_alias_member_is_refused",
+      "poll_resolution_seconds": 0.1,
+      "result": "ok",
+      "test": "test_missing_extra_or_alias_member_is_refused"
+    },
+    {
+      "approximate_seconds": 0.0,
+      "command": "06-test_hia_native_toolchain",
+      "completed_output_seconds": 95.0014797928743,
+      "first_output_seconds": 95.0014797928743,
+      "owner": "__main__.ToolchainControls.test_operator_host_cannot_install_even_a_valid_archive",
+      "poll_resolution_seconds": 0.1,
+      "result": "ok",
+      "test": "test_operator_host_cannot_install_even_a_valid_archive"
+    },
+    {
+      "approximate_seconds": 0.0,
+      "command": "06-test_hia_native_toolchain",
+      "completed_output_seconds": 95.0014797928743,
+      "first_output_seconds": 95.0014797928743,
+      "owner": "__main__.ToolchainControls.test_package_tamper_is_refused_before_any_privileged_process",
+      "poll_resolution_seconds": 0.1,
+      "result": "ok",
+      "test": "test_package_tamper_is_refused_before_any_privileged_process"
+    },
+    {
+      "approximate_seconds": 0.10031906235963106,
+      "command": "06-test_hia_native_toolchain",
+      "completed_output_seconds": 95.10179885523394,
+      "first_output_seconds": 95.0014797928743,
+      "owner": "__main__.ToolchainControls.test_real_complete_debian_archives_are_read_without_installing",
+      "poll_resolution_seconds": 0.1,
+      "result": "ok",
+      "test": "test_real_complete_debian_archives_are_read_without_installing"
+    },
+    {
+      "approximate_seconds": 0.2003973056562245,
+      "command": "07-test_hia_native_prepare",
+      "completed_output_seconds": 95.54115607589483,
+      "first_output_seconds": 95.34075877023861,
+      "owner": "__main__.AuditProductInputControls.test_audit_jobs_cannot_fall_back_to_the_legacy_server_tuple",
+      "poll_resolution_seconds": 0.1,
+      "result": "ok",
+      "test": "test_audit_jobs_cannot_fall_back_to_the_legacy_server_tuple"
+    },
+    {
+      "approximate_seconds": 0.3333892789669335,
+      "command": "07-test_hia_native_prepare",
+      "completed_output_seconds": 95.87454535486177,
+      "first_output_seconds": 95.54115607589483,
+      "owner": "__main__.AuditProductInputControls.test_audit_source_and_its_self_described_pin_cannot_change_together",
+      "poll_resolution_seconds": 0.1,
+      "result": "ok",
+      "test": "test_audit_source_and_its_self_described_pin_cannot_change_together"
+    },
+    {
+      "approximate_seconds": 0.4008306711912155,
+      "command": "07-test_hia_native_prepare",
+      "completed_output_seconds": 96.27537602605298,
+      "first_output_seconds": 95.87454535486177,
+      "owner": "__main__.AuditProductInputControls.test_audit_tuple_maps_and_reads_back_the_complete_original_input",
+      "poll_resolution_seconds": 0.1,
+      "result": "ok",
+      "test": "test_audit_tuple_maps_and_reads_back_the_complete_original_input"
+    },
+    {
+      "approximate_seconds": 0.10026538791134953,
+      "command": "07-test_hia_native_prepare",
+      "completed_output_seconds": 96.37564141396433,
+      "first_output_seconds": 96.27537602605298,
+      "owner": "__main__.CatalogInputControls.test_catalog_modes_and_redirected_files_are_refused",
+      "poll_resolution_seconds": 0.1,
+      "result": "ok",
+      "test": "test_catalog_modes_and_redirected_files_are_refused"
+    },
+    {
+      "approximate_seconds": 0.40076510328799486,
+      "command": "07-test_hia_native_prepare",
+      "completed_output_seconds": 96.77640651725233,
+      "first_output_seconds": 96.37564141396433,
+      "owner": "__main__.CatalogInputControls.test_catalog_receipt_relabelling_and_terminal_source_drift_are_refused",
+      "poll_resolution_seconds": 0.1,
+      "result": "ok",
+      "test": "test_catalog_receipt_relabelling_and_terminal_source_drift_are_refused"
+    },
+    {
+      "approximate_seconds": 0.10029413178563118,
+      "command": "07-test_hia_native_prepare",
+      "completed_output_seconds": 96.87670064903796,
+      "first_output_seconds": 96.77640651725233,
+      "owner": "__main__.CatalogInputControls.test_current_and_reference_catalog_cannot_drift_together",
+      "poll_resolution_seconds": 0.1,
+      "result": "ok",
+      "test": "test_current_and_reference_catalog_cannot_drift_together"
+    },
+    {
+      "approximate_seconds": 0.5011753928847611,
+      "command": "07-test_hia_native_prepare",
+      "completed_output_seconds": 97.37787604192272,
+      "first_output_seconds": 96.87670064903796,
+      "owner": "__main__.CatalogInputControls.test_current_catalog_changes_only_inside_the_historical_source_copy",
+      "poll_resolution_seconds": 0.1,
+      "result": "ok",
+      "test": "test_current_catalog_changes_only_inside_the_historical_source_copy"
+    },
+    {
+      "approximate_seconds": 0.4010073239915073,
+      "command": "07-test_hia_native_prepare",
+      "completed_output_seconds": 97.77888336591423,
+      "first_output_seconds": 97.37787604192272,
+      "owner": "__main__.CatalogInputControls.test_original_reference_catalog_is_a_distinct_exact_profile",
+      "poll_resolution_seconds": 0.1,
+      "result": "ok",
+      "test": "test_original_reference_catalog_is_a_distinct_exact_profile"
+    },
+    {
+      "approximate_seconds": 0.6013687690719962,
+      "command": "07-test_hia_native_prepare",
+      "completed_output_seconds": 98.38025213498622,
+      "first_output_seconds": 97.77888336591423,
+      "owner": "__main__.CatalogInputControls.test_partial_catalog_control_pairs_and_changed_control_fixture_are_refused",
+      "poll_resolution_seconds": 0.1,
+      "result": "ok",
+      "test": "test_partial_catalog_control_pairs_and_changed_control_fixture_are_refused"
+    },
+    {
+      "approximate_seconds": 1.4032428730279207,
+      "command": "07-test_hia_native_prepare",
+      "completed_output_seconds": 99.78349500801414,
+      "first_output_seconds": 98.38025213498622,
+      "owner": "__main__.CatalogInputControls.test_schema_transport_and_unknown_catalog_bytes_are_refused_before_copy",
+      "poll_resolution_seconds": 0.1,
+      "result": "ok",
+      "test": "test_schema_transport_and_unknown_catalog_bytes_are_refused_before_copy"
+    },
+    {
+      "approximate_seconds": 1.2025950788520277,
+      "command": "07-test_hia_native_prepare",
+      "completed_output_seconds": 100.98609008686617,
+      "first_output_seconds": 99.78349500801414,
+      "owner": "__main__.ClosureProductInputControls.test_closure_catalog_and_controls_cannot_be_mixed_with_prior_profiles",
+      "poll_resolution_seconds": 0.1,
+      "result": "ok",
+      "test": "test_closure_catalog_and_controls_cannot_be_mixed_with_prior_profiles"
+    },
+    {
+      "approximate_seconds": 0.9022368104197085,
+      "command": "07-test_hia_native_prepare",
+      "completed_output_seconds": 101.88832689728588,
+      "first_output_seconds": 100.98609008686617,
+      "owner": "__main__.ClosureProductInputControls.test_closure_catalog_cannot_replace_its_bound_relation",
+      "poll_resolution_seconds": 0.1,
+      "result": "ok",
+      "test": "test_closure_catalog_cannot_replace_its_bound_relation"
+    },
+    {
+      "approximate_seconds": 0.8019678816199303,
+      "command": "07-test_hia_native_prepare",
+      "completed_output_seconds": 102.69029477890581,
+      "first_output_seconds": 101.88832689728588,
+      "owner": "__main__.ClosureProductInputControls.test_closure_keeps_all_prior_relations_authenticated",
+      "poll_resolution_seconds": 0.1,
+      "result": "ok",
+      "test": "test_closure_keeps_all_prior_relations_authenticated"
+    },
+    {
+      "approximate_seconds": 1.2025919272564352,
+      "command": "07-test_hia_native_prepare",
+      "completed_output_seconds": 103.89288670616224,
+      "first_output_seconds": 102.69029477890581,
+      "owner": "__main__.ClosureProductInputControls.test_closure_source_and_self_described_pin_cannot_change_together",
+      "poll_resolution_seconds": 0.1,
+      "result": "ok",
+      "test": "test_closure_source_and_self_described_pin_cannot_change_together"
+    },
+    {
+      "approximate_seconds": 1.6038572071120143,
+      "command": "07-test_hia_native_prepare",
+      "completed_output_seconds": 105.49674391327426,
+      "first_output_seconds": 103.89288670616224,
+      "owner": "__main__.ClosureProductInputControls.test_each_historical_member_mixed_into_closure_tuple_is_refused",
+      "poll_resolution_seconds": 0.1,
+      "result": "ok",
+      "test": "test_each_historical_member_mixed_into_closure_tuple_is_refused"
+    },
+    {
+      "approximate_seconds": 1.0020726826041937,
+      "command": "07-test_hia_native_prepare",
+      "completed_output_seconds": 106.49881659587845,
+      "first_output_seconds": 105.49674391327426,
+      "owner": "__main__.ClosureProductInputControls.test_observed_closure_tuple_round_trips_all_original_bytes_and_modes",
+      "poll_resolution_seconds": 0.1,
+      "result": "ok",
+      "test": "test_observed_closure_tuple_round_trips_all_original_bytes_and_modes"
+    },
+    {
+      "approximate_seconds": 1.9043399700894952,
+      "command": "07-test_hia_native_prepare",
+      "completed_output_seconds": 108.40315656596795,
+      "first_output_seconds": 106.49881659587845,
+      "owner": "__main__.ClosureProductInputControls.test_unknown_closure_bytes_and_modes_remain_refused",
+      "poll_resolution_seconds": 0.1,
+      "result": "ok",
+      "test": "test_unknown_closure_bytes_and_modes_remain_refused"
+    },
+    {
+      "approximate_seconds": 2.807308306917548,
+      "command": "07-test_hia_native_prepare",
+      "completed_output_seconds": 111.2104648728855,
+      "first_output_seconds": 108.40315656596795,
+      "owner": "__main__.ClosureReferenceInputControls.test_exact_closure_references_roundtrip_without_production_qualification",
+      "poll_resolution_seconds": 0.1,
+      "result": "ok",
+      "test": "test_exact_closure_references_roundtrip_without_production_qualification"
+    },
+    {
+      "approximate_seconds": 1.803814291022718,
+      "command": "07-test_hia_native_prepare",
+      "completed_output_seconds": 113.01427916390821,
+      "first_output_seconds": 111.2104648728855,
+      "owner": "__main__.ClosureReferenceInputControls.test_mixed_original_reference_members_bytes_and_modes_are_refused",
+      "poll_resolution_seconds": 0.1,
+      "result": "ok",
+      "test": "test_mixed_original_reference_members_bytes_and_modes_are_refused"
+    },
+    {
+      "approximate_seconds": 1.1021689120680094,
+      "command": "07-test_hia_native_prepare",
+      "completed_output_seconds": 114.11644807597622,
+      "first_output_seconds": 113.01427916390821,
+      "owner": "__main__.ClosureReferenceInputControls.test_reference_relation_and_its_endpoint_cannot_self_authorize_changes",
+      "poll_resolution_seconds": 0.1,
+      "result": "ok",
+      "test": "test_reference_relation_and_its_endpoint_cannot_self_authorize_changes"
+    },
+    {
+      "approximate_seconds": 1.0655834642238915,
+      "command": "07-test_hia_native_prepare",
+      "completed_output_seconds": 115.18203154020011,
+      "first_output_seconds": 114.11644807597622,
+      "owner": "__main__.ClosureReferenceInputControls.test_source_registration_cannot_claim_production_or_public_qualification",
+      "poll_resolution_seconds": 0.1,
+      "result": "ok",
+      "test": "test_source_registration_cannot_claim_production_or_public_qualification"
+    },
+    {
+      "approximate_seconds": 0.10562099376693368,
+      "command": "07-test_hia_native_prepare",
+      "completed_output_seconds": 115.28765253396705,
+      "first_output_seconds": 115.18203154020011,
+      "owner": "__main__.CompleteSnapshotControls.test_each_scan_reads_changed_bytes_instead_of_reusing_metadata",
+      "poll_resolution_seconds": 0.1,
+      "result": "ok",
+      "test": "test_each_scan_reads_changed_bytes_instead_of_reusing_metadata"
+    },
+    {
+      "approximate_seconds": 0.14456240786239505,
+      "command": "07-test_hia_native_prepare",
+      "completed_output_seconds": 115.43221494182944,
+      "first_output_seconds": 115.28765253396705,
+      "owner": "__main__.CompleteSnapshotControls.test_exact_original_domain_bytes_modes_and_large_streams",
+      "poll_resolution_seconds": 0.1,
+      "result": "ok",
+      "test": "test_exact_original_domain_bytes_modes_and_large_streams"
+    },
+    {
+      "approximate_seconds": 0.0,
+      "command": "07-test_hia_native_prepare",
+      "completed_output_seconds": 115.43221494182944,
+      "first_output_seconds": 115.43221494182944,
+      "owner": "__main__.CompleteSnapshotControls.test_fifo_is_refused_without_waiting_for_a_writer",
+      "poll_resolution_seconds": 0.1,
+      "result": "ok",
+      "test": "test_fifo_is_refused_without_waiting_for_a_writer"
+    },
+    {
+      "approximate_seconds": 0.0,
+      "command": "07-test_hia_native_prepare",
+      "completed_output_seconds": 115.43221494182944,
+      "first_output_seconds": 115.43221494182944,
+      "owner": "__main__.CompleteSnapshotControls.test_symlinked_file_directory_or_selected_root_cannot_redirect_bytes",
+      "poll_resolution_seconds": 0.1,
+      "result": "ok",
+      "test": "test_symlinked_file_directory_or_selected_root_cannot_redirect_bytes"
+    },
+    {
+      "approximate_seconds": 0.7016387032344937,
+      "command": "07-test_hia_native_prepare",
+      "completed_output_seconds": 116.13385364506394,
+      "first_output_seconds": 115.43221494182944,
+      "owner": "__main__.CurrentProcessControls.test_cancellation_reaps_term_ignoring_descendant_in_another_session",
+      "poll_resolution_seconds": 0.1,
+      "result": "ok",
+      "test": "test_cancellation_reaps_term_ignoring_descendant_in_another_session"
+    },
+    {
+      "approximate_seconds": 1.1023826957680285,
+      "command": "07-test_hia_native_prepare",
+      "completed_output_seconds": 117.23623634083197,
+      "first_output_seconds": 116.13385364506394,
+      "owner": "__main__.CurrentProcessControls.test_failed_control_preserves_other_controls_and_rejects_success",
+      "poll_resolution_seconds": 0.1,
+      "result": "ok",
+      "test": "test_failed_control_preserves_other_controls_and_rejects_success"
+    },
+    {
+      "approximate_seconds": 1.002148112282157,
+      "command": "07-test_hia_native_prepare",
+      "completed_output_seconds": 118.23838445311412,
+      "first_output_seconds": 117.23623634083197,
+      "owner": "__main__.CurrentProcessControls.test_missing_cold_never_launches_transport_or_waits_for_it",
+      "poll_resolution_seconds": 0.1,
+      "result": "ok",
+      "test": "test_missing_cold_never_launches_transport_or_waits_for_it"
+    },
+    {
+      "approximate_seconds": 0.5011753300204873,
+      "command": "07-test_hia_native_prepare",
+      "completed_output_seconds": 118.73955978313461,
+      "first_output_seconds": 118.23838445311412,
+      "owner": "__main__.CurrentProcessControls.test_observation_failure_still_reaps_direct_child_and_retains_failed_receipt",
+      "poll_resolution_seconds": 0.1,
+      "result": "ok",
+      "test": "test_observation_failure_still_reaps_direct_child_and_retains_failed_receipt"
+    },
+    {
+      "approximate_seconds": 1.002092856913805,
+      "command": "07-test_hia_native_prepare",
+      "completed_output_seconds": 119.74165264004841,
+      "first_output_seconds": 118.73955978313461,
+      "owner": "__main__.CurrentProcessControls.test_prepare_failure_retains_every_control_and_never_passes",
+      "poll_resolution_seconds": 0.1,
+      "result": "ok",
+      "test": "test_prepare_failure_retains_every_control_and_never_passes"
+    },
+    {
+      "approximate_seconds": 1.0023009339347482,
+      "command": "07-test_hia_native_prepare",
+      "completed_output_seconds": 120.74395357398316,
+      "first_output_seconds": 119.74165264004841,
+      "owner": "__main__.CurrentProcessControls.test_source_transport_failure_cannot_publish_a_success",
+      "poll_resolution_seconds": 0.1,
+      "result": "ok",
+      "test": "test_source_transport_failure_cannot_publish_a_success"
+    },
+    {
+      "approximate_seconds": 1.3033850132487714,
+      "command": "07-test_hia_native_prepare",
+      "completed_output_seconds": 122.04733858723193,
+      "first_output_seconds": 120.74395357398316,
+      "owner": "__main__.CurrentProcessControls.test_source_transport_runs_after_all_original_controls",
+      "poll_resolution_seconds": 0.1,
+      "result": "ok",
+      "test": "test_source_transport_runs_after_all_original_controls"
+    },
+    {
+      "approximate_seconds": 1.303343053907156,
+      "command": "07-test_hia_native_prepare",
+      "completed_output_seconds": 123.35068164113909,
+      "first_output_seconds": 122.04733858723193,
+      "owner": "__main__.CurrentProcessControls.test_successful_process_without_original_cold_receipt_is_refused",
+      "poll_resolution_seconds": 0.1,
+      "result": "ok",
+      "test": "test_successful_process_without_original_cold_receipt_is_refused"
+    },
+    {
+      "approximate_seconds": 1.4032681616954505,
+      "command": "07-test_hia_native_prepare",
+      "completed_output_seconds": 124.75394980283454,
+      "first_output_seconds": 123.35068164113909,
+      "owner": "__main__.CurrentProcessControls.test_unreaped_cold_is_exclusive_then_all_six_controls_overlap_images",
+      "poll_resolution_seconds": 0.1,
+      "result": "ok",
+      "test": "test_unreaped_cold_is_exclusive_then_all_six_controls_overlap_images"
+    },
+    {
+      "approximate_seconds": 0.400855943094939,
+      "command": "07-test_hia_native_prepare",
+      "completed_output_seconds": 125.15480574592948,
+      "first_output_seconds": 124.75394980283454,
+      "owner": "__main__.HelperProductInputControls.test_complete_helper_tuple_restores_original_bytes_and_modes",
+      "poll_resolution_seconds": 0.1,
+      "result": "ok",
+      "test": "test_complete_helper_tuple_restores_original_bytes_and_modes"
+    },
+    {
+      "approximate_seconds": 0.10024882992729545,
+      "command": "07-test_hia_native_prepare",
+      "completed_output_seconds": 125.25505457585678,
+      "first_output_seconds": 125.15480574592948,
+      "owner": "__main__.HelperProductInputControls.test_each_partial_helper_tuple_is_refused",
+      "poll_resolution_seconds": 0.1,
+      "result": "ok",
+      "test": "test_each_partial_helper_tuple_is_refused"
+    },
+    {
+      "approximate_seconds": 0.2005205862224102,
+      "command": "07-test_hia_native_prepare",
+      "completed_output_seconds": 125.45557516207919,
+      "first_output_seconds": 125.25505457585678,
+      "owner": "__main__.HelperProductInputControls.test_each_unknown_helper_source_and_mode_is_refused",
+      "poll_resolution_seconds": 0.1,
+      "result": "ok",
+      "test": "test_each_unknown_helper_source_and_mode_is_refused"
+    },
+    {
+      "approximate_seconds": 0.20039907982572913,
+      "command": "07-test_hia_native_prepare",
+      "completed_output_seconds": 125.65597424190491,
+      "first_output_seconds": 125.45557516207919,
+      "owner": "__main__.HelperProductInputControls.test_helper_registration_cannot_use_legacy_pair_as_fallback",
+      "poll_resolution_seconds": 0.1,
+      "result": "ok",
+      "test": "test_helper_registration_cannot_use_legacy_pair_as_fallback"
+    },
+    {
+      "approximate_seconds": 0.0,
+      "command": "07-test_hia_native_prepare",
+      "completed_output_seconds": 125.65597424190491,
+      "first_output_seconds": 125.65597424190491,
+      "owner": "__main__.HelperProductInputControls.test_helper_selection_still_authenticates_the_legacy_relation",
+      "poll_resolution_seconds": 0.1,
+      "result": "ok",
+      "test": "test_helper_selection_still_authenticates_the_legacy_relation"
+    },
+    {
+      "approximate_seconds": 0.10024052625522017,
+      "command": "07-test_hia_native_prepare",
+      "completed_output_seconds": 125.75621476816013,
+      "first_output_seconds": 125.65597424190491,
+      "owner": "__main__.HelperProductInputControls.test_helper_source_and_self_described_map_cannot_change_together",
+      "poll_resolution_seconds": 0.1,
+      "result": "ok",
+      "test": "test_helper_source_and_self_described_map_cannot_change_together"
+    },
+    {
+      "approximate_seconds": 0.3006626130081713,
+      "command": "07-test_hia_native_prepare",
+      "completed_output_seconds": 126.0568773811683,
+      "first_output_seconds": 125.75621476816013,
+      "owner": "__main__.HelperProductInputControls.test_helper_terminal_readback_refuses_drift_and_receipt_relabelling",
+      "poll_resolution_seconds": 0.1,
+      "result": "ok",
+      "test": "test_helper_terminal_readback_refuses_drift_and_receipt_relabelling"
+    },
+    {
+      "approximate_seconds": 0.1002878868021071,
+      "command": "07-test_hia_native_prepare",
+      "completed_output_seconds": 126.15716526797041,
+      "first_output_seconds": 126.0568773811683,
+      "owner": "__main__.HistoricalInputControls.test_complete_inverse_keeps_qualification_budgets_and_all_six_controls",
+      "poll_resolution_seconds": 0.1,
+      "result": "ok",
+      "test": "test_complete_inverse_keeps_qualification_budgets_and_all_six_controls"
+    },
+    {
+      "approximate_seconds": 0.10036632418632507,
+      "command": "07-test_hia_native_prepare",
+      "completed_output_seconds": 126.25753159215674,
+      "first_output_seconds": 126.15716526797041,
+      "owner": "__main__.HistoricalInputControls.test_complete_product_pair_unknown_and_mixed_inputs_are_refused",
+      "poll_resolution_seconds": 0.1,
+      "result": "ok",
+      "test": "test_complete_product_pair_unknown_and_mixed_inputs_are_refused"
+    },
+    {
+      "approximate_seconds": 0.30077733704820275,
+      "command": "07-test_hia_native_prepare",
+      "completed_output_seconds": 126.55830892920494,
+      "first_output_seconds": 126.25753159215674,
+      "owner": "__main__.HistoricalInputControls.test_current_source_mode_and_historical_extra_file_are_refused",
+      "poll_resolution_seconds": 0.1,
+      "result": "ok",
+      "test": "test_current_source_mode_and_historical_extra_file_are_refused"
+    },
+    {
+      "approximate_seconds": 0.3008594079874456,
+      "command": "07-test_hia_native_prepare",
+      "completed_output_seconds": 126.85916833719239,
+      "first_output_seconds": 126.55830892920494,
+      "owner": "__main__.HistoricalInputControls.test_frozen_product_pair_restores_the_complete_original_bytes",
+      "poll_resolution_seconds": 0.1,
+      "result": "ok",
+      "test": "test_frozen_product_pair_restores_the_complete_original_bytes"
+    },
+    {
+      "approximate_seconds": 0.3008428169414401,
+      "command": "07-test_hia_native_prepare",
+      "completed_output_seconds": 127.16001115413383,
+      "first_output_seconds": 126.85916833719239,
+      "owner": "__main__.HistoricalInputControls.test_mapping_retains_all_bytes_and_modes_without_execution_claim",
+      "poll_resolution_seconds": 0.1,
+      "result": "ok",
+      "test": "test_mapping_retains_all_bytes_and_modes_without_execution_claim"
+    },
+    {
+      "approximate_seconds": 0.30060330778360367,
+      "command": "07-test_hia_native_prepare",
+      "completed_output_seconds": 127.46061446191743,
+      "first_output_seconds": 127.16001115413383,
+      "owner": "__main__.HistoricalInputControls.test_product_and_self_described_current_pin_cannot_change_together",
+      "poll_resolution_seconds": 0.1,
+      "result": "ok",
+      "test": "test_product_and_self_described_current_pin_cannot_change_together"
+    },
+    {
+      "approximate_seconds": 0.20044653909280896,
+      "command": "07-test_hia_native_prepare",
+      "completed_output_seconds": 127.66106100101024,
+      "first_output_seconds": 127.46061446191743,
+      "owner": "__main__.HistoricalInputControls.test_source_alias_and_relabelled_mapping_are_refused",
+      "poll_resolution_seconds": 0.1,
+      "result": "ok",
+      "test": "test_source_alias_and_relabelled_mapping_are_refused"
+    },
+    {
+      "approximate_seconds": 0.20053379191085696,
+      "command": "07-test_hia_native_prepare",
+      "completed_output_seconds": 127.8615947929211,
+      "first_output_seconds": 127.66106100101024,
+      "owner": "__main__.HistoricalInputControls.test_unknown_workflow_edit_is_refused",
+      "poll_resolution_seconds": 0.1,
+      "result": "ok",
+      "test": "test_unknown_workflow_edit_is_refused"
+    },
+    {
+      "approximate_seconds": 0.0,
+      "command": "07-test_hia_native_prepare",
+      "completed_output_seconds": 127.8615947929211,
+      "first_output_seconds": 127.8615947929211,
+      "owner": "__main__.HistoricalReaderDiagnosticControls.test_diagnostic_does_not_follow_an_unrelated_file",
+      "poll_resolution_seconds": 0.1,
+      "result": "ok",
+      "test": "test_diagnostic_does_not_follow_an_unrelated_file"
+    },
+    {
+      "approximate_seconds": 0.0,
+      "command": "07-test_hia_native_prepare",
+      "completed_output_seconds": 127.8615947929211,
+      "first_output_seconds": 127.8615947929211,
+      "owner": "__main__.HistoricalReaderDiagnosticControls.test_large_failure_is_bounded_without_changing_the_retained_bytes",
+      "poll_resolution_seconds": 0.1,
+      "result": "ok",
+      "test": "test_large_failure_is_bounded_without_changing_the_retained_bytes"
+    },
+    {
+      "approximate_seconds": 0.0,
+      "command": "07-test_hia_native_prepare",
+      "completed_output_seconds": 127.8615947929211,
+      "first_output_seconds": 127.8615947929211,
+      "owner": "__main__.HistoricalReaderDiagnosticControls.test_original_failure_is_visible_with_full_retained_identity",
+      "poll_resolution_seconds": 0.1,
+      "result": "ok",
+      "test": "test_original_failure_is_visible_with_full_retained_identity"
+    },
+    {
+      "approximate_seconds": 0.2004687380976975,
+      "command": "07-test_hia_native_prepare",
+      "completed_output_seconds": 128.0620635310188,
+      "first_output_seconds": 127.8615947929211,
+      "owner": "__main__.HostProcessesMigrationInputControls.test_annotation_qualification_drift_and_mixed_historical_inputs_are_refused",
+      "poll_resolution_seconds": 0.1,
+      "result": "ok",
+      "test": "test_annotation_qualification_drift_and_mixed_historical_inputs_are_refused"
+    },
+    {
+      "approximate_seconds": 0.5011308141984046,
+      "command": "07-test_hia_native_prepare",
+      "completed_output_seconds": 128.5631943452172,
+      "first_output_seconds": 128.0620635310188,
+      "owner": "__main__.HostProcessesMigrationInputControls.test_current_registration_receipt_cannot_relabel_historical_success",
+      "poll_resolution_seconds": 0.1,
+      "result": "ok",
+      "test": "test_current_registration_receipt_cannot_relabel_historical_success"
+    },
+    {
+      "approximate_seconds": 0.40088132582604885,
+      "command": "07-test_hia_native_prepare",
+      "completed_output_seconds": 128.96407567104325,
+      "first_output_seconds": 128.5631943452172,
+      "owner": "__main__.HostProcessesMigrationInputControls.test_current_registration_retains_the_complete_original_production_obligations",
+      "poll_resolution_seconds": 0.1,
+      "result": "ok",
+      "test": "test_current_registration_retains_the_complete_original_production_obligations"
+    },
+    {
+      "approximate_seconds": 0.3005456579849124,
+      "command": "07-test_hia_native_prepare",
+      "completed_output_seconds": 129.26462132902816,
+      "first_output_seconds": 128.96407567104325,
+      "owner": "__main__.MigrationTargetInputControls.test_current_main_and_retained_pairs_supply_exact_original_bytes",
+      "poll_resolution_seconds": 0.1,
+      "result": "ok",
+      "test": "test_current_main_and_retained_pairs_supply_exact_original_bytes"
+    },
+    {
+      "approximate_seconds": 0.20048859296366572,
+      "command": "07-test_hia_native_prepare",
+      "completed_output_seconds": 129.46510992199183,
+      "first_output_seconds": 129.26462132902816,
+      "owner": "__main__.MigrationTargetInputControls.test_mixed_unknown_and_changed_reference_pairs_are_refused",
+      "poll_resolution_seconds": 0.1,
+      "result": "ok",
+      "test": "test_mixed_unknown_and_changed_reference_pairs_are_refused"
+    },
+    {
+      "approximate_seconds": 0.20047086803242564,
+      "command": "07-test_hia_native_prepare",
+      "completed_output_seconds": 129.66558079002425,
+      "first_output_seconds": 129.46510992199183,
+      "owner": "__main__.MigrationTargetInputControls.test_modes_missing_pair_and_relabelled_receipt_are_refused",
+      "poll_resolution_seconds": 0.1,
+      "result": "ok",
+      "test": "test_modes_missing_pair_and_relabelled_receipt_are_refused"
+    },
+    {
+      "approximate_seconds": 48.60470883315429,
+      "command": "07-test_hia_native_prepare",
+      "completed_output_seconds": 178.27028962317854,
+      "first_output_seconds": 129.66558079002425,
+      "owner": "__main__.NativeGraphInputControls.test_changed_source_authority_and_relation_relabelling_are_refused",
+      "poll_resolution_seconds": 0.1,
+      "result": "ok",
+      "test": "test_changed_source_authority_and_relation_relabelling_are_refused"
+    },
+    {
+      "approximate_seconds": 11.526151813101023,
+      "command": "07-test_hia_native_prepare",
+      "completed_output_seconds": 189.79644143627957,
+      "first_output_seconds": 178.27028962317854,
+      "owner": "__main__.NativeGraphInputControls.test_complete_carrier_bytes_and_modes_are_checked_before_exclusion",
+      "poll_resolution_seconds": 0.1,
+      "result": "ok",
+      "test": "test_complete_carrier_bytes_and_modes_are_checked_before_exclusion"
+    },
+    {
+      "approximate_seconds": 16.7385194436647,
+      "command": "07-test_hia_native_prepare",
+      "completed_output_seconds": 206.53496087994426,
+      "first_output_seconds": 189.79644143627957,
+      "owner": "__main__.NativeGraphInputControls.test_complete_current_graph_supplies_the_unchanged_inode_reader",
+      "poll_resolution_seconds": 0.1,
+      "result": "ok",
+      "test": "test_complete_current_graph_supplies_the_unchanged_inode_reader"
+    },
+    {
+      "approximate_seconds": 6.012784454040229,
+      "command": "07-test_hia_native_prepare",
+      "completed_output_seconds": 212.5477453339845,
+      "first_output_seconds": 206.53496087994426,
+      "owner": "__main__.NativeGraphInputControls.test_no_ssh_profile_requires_all_carrier_inputs_to_be_absent",
+      "poll_resolution_seconds": 0.1,
+      "result": "ok",
+      "test": "test_no_ssh_profile_requires_all_carrier_inputs_to_be_absent"
+    },
+    {
+      "approximate_seconds": 7.115832296200097,
+      "command": "07-test_hia_native_prepare",
+      "completed_output_seconds": 219.6635776301846,
+      "first_output_seconds": 212.5477453339845,
+      "owner": "__main__.NativeGraphInputControls.test_original_successor_and_restored_builder_modes_are_all_checked",
+      "poll_resolution_seconds": 0.1,
+      "result": "ok",
+      "test": "test_original_successor_and_restored_builder_modes_are_all_checked"
+    },
+    {
+      "approximate_seconds": 28.16168790590018,
+      "command": "07-test_hia_native_prepare",
+      "completed_output_seconds": 247.82526553608477,
+      "first_output_seconds": 219.6635776301846,
+      "owner": "__main__.NativeGraphInputControls.test_unknown_missing_and_mixed_native_members_are_refused",
+      "poll_resolution_seconds": 0.1,
+      "result": "ok",
+      "test": "test_unknown_missing_and_mixed_native_members_are_refused"
+    }
+  ],
+  "old_full_checkout_failures_not_reclassified": true,
+  "original_300_second_command_budget_met": false,
+  "original_checkout_prefix": "runtime/",
+  "original_operator_process_umask": "0o77",
+  "original_socket_requirement": {
+    "step_1": "HIA_ARCHIVE_REQUIRE_SOCKET=1"
+  },
+  "original_yaml_commands": [
+    "test -x /usr/bin/zstd",
+    "python3 -I -B runtime/.github/scripts/test_hia_native_archive.py",
+    "python3 -I -B runtime/.github/scripts/test_hia_native_archive_owner.py",
+    "python3 -I -B runtime/.github/scripts/test_hia_native_complete_transport.py",
+    "python3 -I -B runtime/.github/scripts/test_hia_native_partition.py",
+    "python3 -I -B runtime/.github/scripts/test_hia_native_toolchain.py",
+    "python3 -I -B runtime/.github/scripts/test_hia_native_prepare.py -v",
+    "python3 -I -B runtime/.github/scripts/test_hia_native_prepare_transport.py -v",
+    "python3 -I -S -B runtime/tests/hia_native/test_ssh_proxy_build.py -v",
+    "python3 -I -S -B runtime/tests/hia_native/test_ssh_proxy_stage.py -v"
+  ],
+  "os_release": "PRETTY_NAME=\"Ubuntu 24.04.5 LTS\"\nNAME=\"Ubuntu\"\nVERSION_ID=\"24.04\"\nVERSION=\"24.04.5 LTS (Noble Numbat)\"\nVERSION_CODENAME=noble\nID=ubuntu\nID_LIKE=debian\nHOME_URL=\"https://www.ubuntu.com/\"\nSUPPORT_URL=\"https://help.ubuntu.com/\"\nBUG_REPORT_URL=\"https://bugs.launchpad.net/ubuntu/\"\nPRIVACY_POLICY_URL=\"https://www.ubuntu.com/legal/terms-and-policies/privacy-policy\"\nUBUNTU_CODENAME=noble\nLOGO=ubuntu-logo\n",
+  "platform": "Linux-7.0.0-43-generic-x86_64-with-glibc2.39",
+  "python": "3.12.3",
+  "schema": "hepta.runtime.corrected-sparse-archive-controls-budget.v1",
+  "source_acquisition_phase_separate": true,
+  "source_checkout_verified_by": "preceding exact 8608-file independent immutable Git-object capture and real candidate commit identity",
+  "source_commit": "b00c812619d91b5d6c3fd639312311a240d23bb2",
+  "source_layout_relocation_only": true,
+  "source_tree": "e2b853dc8c7318ff30efff6140aec294f738a54c",
+  "sparse_checkout": {
+    "actual_selected_paths": 3071,
+    "actual_skipped_paths": 5537,
+    "all_bound_sources_physically_selected": true,
+    "complete_bound_domain": 2617,
+    "cone_mode": true,
+    "directories_from_current_yaml": [
+      "native",
+      "scripts",
+      "authoring",
+      "runtime_support",
+      "src",
+      "vendor",
+      "tests/hia_native",
+      "tests/oracles",
+      ".github",
+      "tests",
+      "qualification",
+      "asm",
+      "docs"
+    ],
+    "exact_selected_index_and_physical_domain": true,
+    "five_prior_blocks_only_append_docs": true,
+    "metadata_shape_verification_included_in_budget": true,
+    "prior_directories": [
+      "native",
+      "scripts",
+      "authoring",
+      "runtime_support",
+      "src",
+      "vendor",
+      "tests/hia_native",
+      "tests/oracles",
+      ".github",
+      "tests",
+      "qualification",
+      "asm"
+    ],
+    "prior_workflow_git_blob": "fb08dd971fc4120b51007cd78b5cfbd1bb05a6c8",
+    "source_prefix_relocation": "hia/"
+  },
+  "status": "FAIL",
+  "test_tmpdir_not_overridden": true,
+  "top_level_active_workflow": false,
+  "validation_process_umask": "0o022",
+  "workflow": {
+    "bytes": 51631,
+    "git_blob": "b84b6a2508a30f6d5c829e4d557c25086c69894d",
+    "path": "hia/.github/workflows/hia-runtime-native.yml",
+    "sha256": "232eef3812a863f2557b9707e34b308d118f66fc1ba4249b607fcc98fc0b9a7e"
+  }
+}

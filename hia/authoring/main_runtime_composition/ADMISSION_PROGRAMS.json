@@ -164,12 +164,37 @@
           "after": "OBSERVATION_VALIDATOR_INPUTS = (\n    OBSERVATION_VALIDATOR_AUTHOR, OBSERVATION_VALIDATOR, OBSERVATION_COMPOSITION,\n    \".github/scripts/hia_runtime_closure_reference_relation.json\",\n    \".github/source_reference/runtime_reference_131/src/mcp/hia_provider.rs\",\n    \".github/source_reference/runtime_reference_131/src/mcp/runtime/config.rs\",\n    \".github/source_reference/runtime_reference_131/src/mcp/runtime/config_tests.rs\",\n    \"authoring/main_runtime_composition/read_relation.py\",\n    \"authoring/main_runtime_composition/retained/src/mcp/hia_provider.rs\",\n    \"authoring/main_runtime_composition/retained/src/mcp/runtime/config.rs\",\n    \"authoring/main_runtime_composition/retained/src/mcp/runtime/config_tests.rs\",\n    \"authoring/main_runtime_composition/rust_inputs.json\",\n    \"authoring/public_process_v1/author_observation_config_validation.py\",\n    \"authoring/public_process_v1/staged/public_process_config_validation_operator_cwd_v1.hepta\",\n    \"authoring/public_process_v1/staged/public_process_config_validation_operator_cwd_v1_composition.json\",\n    \"native/config_validation_span_native_jobs_current_catalog.hepta\",\n    \"native/config_validation_span_native_jobs_current_catalog_v2.hepta\",\n    \"native/config_validation_span_native_jobs_current_catalog_v2_composition.json\",\n    \"src/mcp/hia_provider.rs\",\n    \"src/mcp/runtime/config.rs\",\n    \"src/mcp/runtime/config_tests.rs\",\n    \"tests/hia_native/historical_public58/REFERENCE_PROFILE.json\",\n)",
           "before": "OBSERVATION_VALIDATOR_INPUTS = (\n    OBSERVATION_VALIDATOR_AUTHOR, OBSERVATION_VALIDATOR, OBSERVATION_COMPOSITION,\n    \"authoring/public_process_v1/author_observation_config_validation.py\",\n    \"authoring/public_process_v1/staged/public_process_config_validation_operator_cwd_v1.hepta\",\n    \"authoring/public_process_v1/staged/public_process_config_validation_operator_cwd_v1_composition.json\",\n    \"src/mcp/runtime/config.rs\",\n)",
           "count": 1
+        },
+        {
+          "after": "import hashlib\nimport json\nimport os\nfrom pathlib import Path\nimport re\nimport stat\nimport struct\nimport types\n",
+          "before": "import hashlib\nimport json\nfrom pathlib import Path\nimport re\nimport struct\nimport types\n",
+          "count": 1
+        },
+        {
+          "after": "def read(root, name):\n    path = Path(root) / name\n    try:\n        before = path.lstat()\n    except (FileNotFoundError, NotADirectoryError):\n        raise ValueError(\"missing regular source: \" + name) from None\n    require(stat.S_ISREG(before.st_mode), \"missing regular source: \" + name)\n    fields = (\"st_dev\", \"st_ino\", \"st_mode\", \"st_nlink\", \"st_size\", \"st_mtime_ns\", \"st_ctime_ns\")\n    stamp = tuple(getattr(before, key) for key in fields)\n    descriptor = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK | os.O_CLOEXEC)\n    try:\n        opened = os.fstat(descriptor)\n        require(stat.S_ISREG(opened.st_mode)\n                and stamp == tuple(getattr(opened, key) for key in fields),\n                \"registry source changed before descriptor capture: \" + name)\n        chunks, size = [], 0\n        while size <= before.st_size:\n            chunk = os.read(descriptor, min(1 << 20, before.st_size + 1 - size))\n            if not chunk:\n                break\n            chunks.append(chunk)\n            size += len(chunk)\n        raw = b\"\".join(chunks)\n        after, selected = os.fstat(descriptor), path.lstat()\n        require(len(raw) == before.st_size\n                and stamp == tuple(getattr(after, key) for key in fields)\n                and stamp == tuple(getattr(selected, key) for key in fields),\n                \"registry source changed while read: \" + name)\n    finally:\n        os.close(descriptor)\n    return raw\n\n\n",
+          "before": "def read(root, name):\n    path = Path(root) / name\n    require(path.is_file() and not path.is_symlink(), \"missing regular source: \" + name)\n    return path.read_bytes()\n\n\n",
+          "count": 1
+        },
+        {
+          "after": "        require(text.startswith(\"hia-asm.v1 hepta.hia.program.v8 \"), \"HIA header differs\")\n        self.functions = {}\n        self._instruction_matches = {}\n        self.child = child\n        current = None\n",
+          "before": "        require(text.startswith(\"hia-asm.v1 hepta.hia.program.v8 \"), \"HIA header differs\")\n        self.functions = {}\n        self.child = child\n        current = None\n",
+          "count": 1
+        },
+        {
+          "after": "                require(budget[0] >= 0, \"selector instruction budget exceeded\")\n                args_for = lambda raw: [env[name] for name in raw.split(\",\") if name]\n                matches = self._instruction_matches.get(line)\n                if matches is None:\n                    matches = (\n                        re.fullmatch('ret\\\\((.*?)\\\\)', line),\n                        re.fullmatch('jump (b\\\\d+)\\\\((.*?)\\\\)', line),\n                        re.fullmatch('branch (v\\\\d+) (b\\\\d+)\\\\((.*?)\\\\) (b\\\\d+)\\\\((.*?)\\\\)', line),\n                        re.fullmatch('(?:(v\\\\d+):(\\\\w+)|_) = ([\\\\w.]+)\\\\((.*?)\\\\)(?: (.*))?', line),\n                    )\n                    self._instruction_matches[line] = matches\n                match = matches[0]\n                if match:\n                    result = args_for(match[1])\n                    require(len(result) == 1, \"selector result arity differs\")\n                    return result[0]\n                match = matches[1]\n                if match:\n                    label, values = match[1], args_for(match[2])\n                    transferred = True\n                    break\n                match = matches[2]\n                if match:\n                    offset = 2 if env[match[1]] else 4\n",
+          "before": "                require(budget[0] >= 0, \"selector instruction budget exceeded\")\n                args_for = lambda raw: [env[name] for name in raw.split(\",\") if name]\n                match = re.fullmatch(r\"ret\\((.*?)\\)\", line)\n                if match:\n                    result = args_for(match[1])\n                    require(len(result) == 1, \"selector result arity differs\")\n                    return result[0]\n                match = re.fullmatch(r\"jump (b\\d+)\\((.*?)\\)\", line)\n                if match:\n                    label, values = match[1], args_for(match[2])\n                    transferred = True\n                    break\n                match = re.fullmatch(r\"branch (v\\d+) (b\\d+)\\((.*?)\\) (b\\d+)\\((.*?)\\)\", line)\n                if match:\n                    offset = 2 if env[match[1]] else 4\n",
+          "count": 1
+        },
+        {
+          "after": "                    transferred = True\n                    break\n                match = matches[3]\n                require(match is not None, \"unsupported selector instruction: \" + line)\n                target, kind, op, rawargs, rawmeta = match.groups()\n",
+          "before": "                    transferred = True\n                    break\n                match = re.fullmatch(r\"(?:(v\\d+):(\\w+)|_) = ([\\w.]+)\\((.*?)\\)(?: (.*))?\", line)\n                require(match is not None, \"unsupported selector instruction: \" + line)\n                target, kind, op, rawargs, rawmeta = match.groups()\n",
+          "count": 1
         }
       ],
       "current": {
-        "bytes": 34088,
-        "git_blob": "66e57ae0e6e1ed42c6d2a019239983e0d905651e",
-        "sha256": "a99f5909e9c6bd3552278574aa6a64c6c55aaa75c1b5a4a1d0b3d190df3180e6"
+        "bytes": 35800,
+        "git_blob": "23a4919741c2eba7fe17083cfd9ea82ac0ca6d5e",
+        "sha256": "aa351cb1d8d750f0269a1dc9445d666c46847c74d1a0588d49502e619ca96a8c"
       },
       "prior": {
         "bytes": 33057,

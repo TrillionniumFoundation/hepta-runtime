@@ -785,7 +785,7 @@ class ConvergedProviderCaptureTests(unittest.TestCase):
                  | set(correction["files"]) | set(api.PROVIDER_REPLACEMENTS)
                  | set(correction["source_graph_preservation"]["previously_unregistered_inputs"])
                  | set(api.MAIN_CAPTURE_MEMBERS)
-                 | {api.CAPTURE_MAP, api.CAPTURE_OWNER, api.CAPTURE_HELPER})
+                 | {api.CAPTURE_MAP, api.CAPTURE_OWNER, api.CAPTURE_HELPER, api.REGISTRY_CAPTURE_MEMBER})
         binding = (ROOT / "native/runtime_mcp_sources.json").read_bytes()
         with tempfile.TemporaryDirectory(prefix="hia-converged-provider-inputs-") as directory:
             root = Path(directory).resolve()
@@ -808,6 +808,620 @@ class ConvergedProviderCaptureTests(unittest.TestCase):
                         private.capture_binding_predecessor(binding)
                 finally:
                     path.write_bytes(raw)
+
+
+REGISTRY_MEMO_CONTROL_PROGRAM = b'hia-asm.v1 hepta.hia.program.v8 memo-controls\nfn f0() -> (buffer) effects() entry(b0)\nblock b0()\nv0:buffer = const() {"value":[1,2]}\nret(v0)\nend\nfn f1(v0:u8) -> (u8) effects() entry(b0)\nblock b0(v0:u8)\nv1:u8 = const() {"value":7}\nv2:u8 = const() {"value":9}\nbranch v0 b1(v1) b2(v2)\nblock b1(v3:u8)\njump b3(v3)\nblock b2(v4:u8)\njump b3(v4)\nblock b3(v5:u8)\nret(v5)\nend\nfn f2() -> (u8) effects() entry(b0)\nblock b0()\nv0:u8 = call() {"function":"f2"}\nret(v0)\nend\nfn f3() -> (u8) effects() entry(b0)\nblock b0()\nunsupported syntax remains lazy\nend\nfn f4(v0:u8,v1:u8,v2:u8,v3:u8) -> (u8) effects() entry(b0)\nblock b0(v0:u8,v1:u8,v2:u8,v3:u8)\nv4:u8 = call(v0,v1,v2,v3) {"function":"f9"}\nret(v4)\nend\nfn f5(v0:buffer,v1:usize,v2:u8) -> (u8) effects() entry(b0)\nblock b0(v0:buffer,v1:usize,v2:u8)\n_ = buffer.store(v0,v1,v2)\nv3:u8 = buffer.load(v0,v1)\nret(v3)\nend\n'
+
+
+class RegistrySourceCaptureTests(unittest.TestCase):
+    """Descriptor captures and pure per-instance instruction-match reuse."""
+
+    @classmethod
+    def setUpClass(cls):
+        import types
+        cls.name = "scripts/hia_native_route_registry.py"
+        cls.current_raw = (ROOT / cls.name).read_bytes()
+        correction = json.loads((ROOT / "authoring/source_capture_20261209/RELATION.json").read_bytes())
+        cls.proof = correction["registry_source_owner"]
+        cls.row = cls.proof["files"][cls.name]
+        previous = cls.current_raw.decode()
+        for change in reversed(cls.row["changes"]):
+            if previous.count(change["after"]) != change["count"]:
+                raise ValueError("registry full inverse anchor differs")
+            previous = previous.replace(change["after"], change["before"], change["count"])
+        cls.previous_raw = previous.encode()
+        cls.current = types.ModuleType("current_registry_capture_controls")
+        cls.previous = types.ModuleType("previous_registry_capture_controls")
+        for module, raw in ((cls.current, cls.current_raw), (cls.previous, cls.previous_raw)):
+            module.__file__ = str(ROOT / cls.name)
+            exec(compile(raw, module.__file__, "exec", dont_inherit=True), module.__dict__)
+
+    @staticmethod
+    def identity(raw):
+        return {"bytes": len(raw), "sha256": hashlib.sha256(raw).hexdigest(),
+                "git_blob": hashlib.sha1(b"blob " + str(len(raw)).encode() + b"\0" + raw).hexdigest()}
+
+    def test_complete_registry_source_and_both_existing_provider_domains_restore_exactly(self):
+        self.assertEqual(set(self.proof["files"]), {self.name})
+        self.assertFalse(self.proof["current_product_qualified"])
+        self.assertFalse(self.proof["historical_qualification_transferred"])
+        self.assertEqual(self.identity(self.current_raw), self.row["current"])
+        self.assertEqual(self.identity(self.previous_raw), self.row["prior"])
+        restored = self.previous_raw.decode()
+        for change in self.row["changes"]:
+            self.assertEqual(restored.count(change["before"]), change["count"])
+            restored = restored.replace(change["before"], change["after"], change["count"])
+        self.assertEqual(restored.encode(), self.current_raw)
+        name = "authoring/ssh_master_async/current_compiler_provider.py"
+        spec = importlib.util.spec_from_file_location("registry_capture_provider_controls", ROOT / name)
+        provider = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(provider)
+        self.assertEqual(provider.registry_source_predecessor(self.current_raw), self.previous_raw)
+        binding = (ROOT / "native/runtime_mcp_sources.json").read_bytes()
+        self.assertEqual(provider.pin(provider.capture_binding_predecessor(binding)), provider.CAPTURE_PRIOR_BINDING)
+        self.assertEqual(provider.pin(provider.binding_predecessor(binding)), provider.PRIOR_BINDING)
+        changed = json.loads(binding)
+        changed["sources"][self.name]["sha256"] = "0" * 64
+        with self.assertRaises(ValueError):
+            provider.capture_binding_predecessor(provider.encode(changed))
+        with self.assertRaises(ValueError):
+            provider.registry_source_predecessor(self.current_raw + b"\n")
+
+    def test_existing_stable_byte_mode_hardlink_and_parent_alias_policies_are_preserved(self):
+        with tempfile.TemporaryDirectory(prefix="hia-registry-stable-") as directory:
+            root = Path(directory).resolve()
+            target = root / "source"
+            for raw, mode in ((b"", 0o644), (bytes(range(256)) * 8192, 0o640)):
+                target.write_bytes(raw)
+                target.chmod(mode)
+                for owner in (self.previous, self.current):
+                    self.assertEqual(owner.read(root, "source"), raw)
+            (root / "hardlink").hardlink_to(target)
+            (root / "directory").mkdir()
+            (root / "directory/file").write_bytes(b"original parent alias policy")
+            (root / "directory-link").symlink_to(root / "directory", target_is_directory=True)
+            (root / "symlink").symlink_to(target)
+            for owner in (self.previous, self.current):
+                self.assertEqual(owner.read(root, "hardlink"), raw)
+                self.assertEqual(owner.read(root, "directory-link/file"), b"original parent alias policy")
+                for name in ("missing", "directory", "symlink"):
+                    with self.subTest(owner=owner.__name__, name=name), self.assertRaises(ValueError):
+                        owner.read(root, name)
+
+    def test_actual_writerless_fifo_open_cut_is_refused_without_descriptor_leak(self):
+        child = r'''
+from pathlib import Path
+import importlib.util,io,json,os,sys,tempfile
+from unittest.mock import patch
+spec=importlib.util.spec_from_file_location("registry_fifo",sys.argv[1])
+owner=importlib.util.module_from_spec(spec);spec.loader.exec_module(owner)
+with tempfile.TemporaryDirectory(prefix="hia-registry-fifo-") as directory:
+ root=Path(directory).resolve();target=root/"source"
+ target.write_bytes(b"actual regular input");target.chmod(0o644)
+ original_io,original_os=io.open,os.open;changed=False
+ def replace(path):
+  global changed
+  if isinstance(path,(str,bytes,os.PathLike)) and Path(os.fsdecode(path))==target and not changed:
+   target.unlink();os.mkfifo(target,0o644);changed=True
+ def io_open(path,*args,**kwargs):replace(path);return original_io(path,*args,**kwargs)
+ def os_open(path,*args,**kwargs):replace(path);return original_os(path,*args,**kwargs)
+ descriptors=len(os.listdir("/proc/self/fd"))
+ with patch.object(io,"open",io_open),patch.object(os,"open",os_open):
+  try:owner.read(root,"source")
+  except (ValueError,OSError):assert changed
+  else:raise AssertionError("actual writerless FIFO accepted")
+ assert len(os.listdir("/proc/self/fd"))==descriptors
+ print(json.dumps({"fifo_replaced":changed,"rejected":True,"descriptor_leak":False}))
+'''
+        try:
+            result = subprocess.run([sys.executable, "-I", "-B", "-c", child, str(ROOT / self.name)],
+                                    capture_output=True, timeout=3, check=False)
+        except subprocess.TimeoutExpired:
+            self.fail("registry blocked at the real writerless FIFO open cut")
+        self.assertEqual(result.returncode, 0, result.stderr.decode())
+        self.assertEqual(json.loads(result.stdout), {
+            "fifo_replaced": True, "rejected": True, "descriptor_leak": False})
+
+    def test_late_descriptor_and_path_mutations_growth_and_errors_are_refused(self):
+        original_read = os.read
+        for mutation in ("same-inode", "regular-replacement", "symlink-replacement", "mode",
+                         "link-count", "growth", "read-error"):
+            with self.subTest(mutation=mutation), tempfile.TemporaryDirectory(prefix="hia-registry-late-") as directory:
+                root = Path(directory).resolve()
+                target = root / "source"
+                raw = b"original source\x00\xff"
+                target.write_bytes(raw)
+                target.chmod(0o644)
+                before = target.stat()
+                changed, captured = False, 0
+                def intercepted(descriptor, count):
+                    nonlocal changed, captured
+                    selected = os.readlink("/proc/self/fd/" + str(descriptor)) == str(target)
+                    if selected and mutation == "read-error":
+                        changed = True
+                        raise OSError("controlled actual descriptor read failure")
+                    chunk = original_read(descriptor, count)
+                    if selected:
+                        captured += len(chunk)
+                        if not changed:
+                            changed = True
+                            if mutation == "same-inode":
+                                target.write_bytes(bytes([raw[0] ^ 1]) + raw[1:])
+                                os.utime(target, ns=(before.st_atime_ns, before.st_mtime_ns))
+                            elif mutation in ("regular-replacement", "symlink-replacement"):
+                                alternate = root / "alternate"
+                                alternate.write_bytes(raw)
+                                alternate.chmod(0o644)
+                                target.unlink()
+                                if mutation == "regular-replacement":
+                                    alternate.replace(target)
+                                else:
+                                    target.symlink_to(alternate)
+                            elif mutation == "mode":
+                                target.chmod(0o600)
+                            elif mutation == "link-count":
+                                (root / "new-link").hardlink_to(target)
+                            else:
+                                with target.open("ab") as stream:
+                                    stream.write(b"x" * 65536)
+                    return chunk
+                descriptors = len(os.listdir("/proc/self/fd"))
+                with patch.object(os, "read", intercepted), self.assertRaises((ValueError, OSError)):
+                    self.current.read(root, "source")
+                self.assertTrue(changed)
+                self.assertLessEqual(captured, len(raw) + 1)
+                self.assertEqual(len(os.listdir("/proc/self/fd")), descriptors)
+
+    def test_each_registry_read_captures_current_bytes_instead_of_metadata_cached_bytes(self):
+        with tempfile.TemporaryDirectory(prefix="hia-registry-fresh-") as directory:
+            root = Path(directory).resolve()
+            target = root / "source"
+            target.write_bytes(b"first")
+            before = target.stat()
+            self.assertEqual(self.current.read(root, "source"), b"first")
+            target.write_bytes(b"other")
+            os.utime(target, ns=(before.st_atime_ns, before.st_mtime_ns))
+            self.assertEqual(self.current.read(root, "source"), b"other")
+
+    def test_instruction_match_memo_has_a_complete_exact_class_inverse(self):
+        import ast
+        def definitions(raw):
+            lines = raw.decode().splitlines(keepends=True)
+            return {node.name: "".join(lines[node.lineno - 1:node.end_lineno])
+                    for node in ast.parse(raw).body if isinstance(node, (ast.FunctionDef, ast.ClassDef))}
+        old, new = definitions(self.previous_raw), definitions(self.current_raw)
+        self.assertEqual(set(old), set(new))
+        for name in set(old) - {"read", "HiaSelector"}:
+            self.assertEqual(old[name], new[name], name)
+        changed = new["HiaSelector"]
+        field = "        self._instruction_matches = {}\n"
+        self.assertEqual(changed.count(field), 1)
+        changed = changed.replace(field, "", 1)
+        begin = changed.index("                matches = self._instruction_matches.get(line)\n")
+        end = changed.index("                match = matches[0]\n", begin)
+        changed = changed[:begin] + changed[end:]
+        patterns = [r"ret\((.*?)\)", r"jump (b\d+)\((.*?)\)",
+                    r"branch (v\d+) (b\d+)\((.*?)\) (b\d+)\((.*?)\)",
+                    r"(?:(v\d+):(\w+)|_) = ([\w.]+)\((.*?)\)(?: (.*))?"]
+        for index, pattern in enumerate(patterns):
+            before = "                match = matches[" + str(index) + "]\n"
+            self.assertEqual(changed.count(before), 1)
+            changed = changed.replace(before, '                match = re.fullmatch(r"' + pattern + '", line)\n', 1)
+        self.assertEqual(changed, old["HiaSelector"])
+
+    def test_memo_preserves_budgets_lazy_errors_mutable_values_and_execution_effects(self):
+        def error(call):
+            try:
+                call()
+            except Exception as exception:
+                return type(exception).__name__, str(exception)
+            self.fail("expected original selector rejection did not occur")
+        outcomes = []
+        for owner in (self.previous, self.current):
+            value = owner.HiaSelector(REGISTRY_MEMO_CONTROL_PROGRAM, "f9")
+            first = value.run("f0", [])
+            first.append(3)
+            self.assertEqual(value.run("f0", []), [1, 2])
+            for flag, expected in ((False, 9), (True, 7), (True, 7), (False, 9)):
+                self.assertEqual(value.run("f1", [flag]), expected)
+            budgets = []
+            for available in range(9):
+                budget = [available]
+                try:
+                    result = {"returned": value.run("f1", [True], budget=budget)}
+                except ValueError as exception:
+                    result = {"error": str(exception)}
+                budgets.append((result, budget[0]))
+            errors = [error(lambda: value.run("f3", [])), error(lambda: value.run("f2", [])),
+                      error(lambda: value.run("f0", [], depth=64)),
+                      error(lambda: value.run("f4", [0, 17, 2, 3], stop_child=True)),
+                      error(lambda: value.run("f4", [0, 17, 2, 3]))]
+            self.assertEqual(errors, [
+                ("ValueError", "unsupported selector instruction: unsupported syntax remains lazy"),
+                ("ValueError", "selector recursion budget exceeded"),
+                ("ValueError", "selector recursion budget exceeded"), ("ChildRequest", "17"),
+                ("ValueError", "selector function missing")])
+            buffer = bytearray(b"abc")
+            self.assertEqual(value.run("f5", [buffer, 1, 120]), 120)
+            self.assertEqual(buffer, b"axc")
+            self.assertEqual(error(lambda: value.run("f5", [buffer, 3, 120])),
+                             ("ValueError", "selector buffer extent differs"))
+            self.assertEqual(error(lambda: value.run("f5", [buffer, 1, 256])),
+                             ("ValueError", "invalid selector store"))
+            value.functions["f0"]["blocks"]["b0"][1][0] = 'v0:buffer = const() {"value":[8,9]}'
+            self.assertEqual(value.run("f0", []), [8, 9])
+            other = owner.HiaSelector(REGISTRY_MEMO_CONTROL_PROGRAM, "f9")
+            self.assertEqual(other.run("f0", []), [1, 2])
+            if hasattr(value, "_instruction_matches"):
+                self.assertIsNot(value._instruction_matches, other._instruction_matches)
+            outcomes.append((budgets, errors))
+        self.assertEqual(outcomes[0], outcomes[1])
+
+    def test_complete_registry_result_and_all_physical_read_sequences_remain_equal(self):
+        observed, traces = [], []
+        for owner in (self.previous, self.current, self.current):
+            original_read = owner.read
+            trace = []
+            def capture(root, name):
+                raw = original_read(root, name)
+                trace.append((name, self.identity(raw)))
+                return raw
+            with patch.object(owner, "read", capture):
+                observed.append(owner.source_registry(ROOT))
+            self.assertEqual(len(trace), 49)
+            traces.append(trace)
+        self.assertEqual(observed[0], observed[1])
+        self.assertEqual(observed[0], observed[2])
+        self.assertEqual(traces[0], traces[1])
+        self.assertEqual(traces[0], traces[2])
+
+
+class ProviderPhysicalCaptureTests(unittest.TestCase):
+    """Keep the provider's original input policy with bounded FD capture."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.name = "authoring/ssh_master_async/current_compiler_provider.py"
+        spec = importlib.util.spec_from_file_location("provider_physical_capture_controls", ROOT / cls.name)
+        cls.owner = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(cls.owner)
+        correction = json.loads((ROOT / "authoring/source_capture_20261209/RELATION.json").read_bytes())
+        cls.proof = correction["provider_physical_capture"]
+        prior = dict(cls.owner.__dict__)
+        exec(compile(cls.proof["function_change"]["before"], "<original-provider-physical>", "exec", dont_inherit=True), prior)
+        cls.previous = staticmethod(prior["physical"])
+
+    def test_current_function_and_complete_provider_inverse_keep_the_original_policy(self):
+        import ast
+        raw = (ROOT / self.name).read_bytes()
+        lines = raw.decode().splitlines(keepends=True)
+        node = next(node for node in ast.parse(raw).body if isinstance(node, ast.FunctionDef) and node.name == "physical")
+        current = "".join(lines[node.lineno - 1:node.end_lineno])
+        self.assertEqual(current, self.proof["function_change"]["after"])
+        self.assertEqual(self.owner.pin(current.encode()), self.proof["current_function"])
+        self.assertEqual(self.owner.pin(self.proof["function_change"]["before"].encode()), self.proof["prior_function"])
+        self.assertFalse(self.proof["current_product_qualified"])
+        self.assertEqual(self.proof["original_identity_fields"], [
+            "st_dev", "st_ino", "st_mode", "st_size", "st_nlink", "st_mtime_ns", "st_ctime_ns"])
+        previous = self.owner.provider_predecessor(self.name, raw)
+        old_lines = previous.decode().splitlines(keepends=True)
+        old_node = next(node for node in ast.parse(previous).body if isinstance(node, ast.FunctionDef) and node.name == "physical")
+        self.assertEqual("".join(old_lines[old_node.lineno - 1:old_node.end_lineno]),
+                         self.proof["function_change"]["before"])
+
+    def test_ordinary_modes_and_full_identity_match_and_original_aliases_remain_refused(self):
+        with tempfile.TemporaryDirectory(prefix="hia-provider-stable-") as directory:
+            root = Path(directory).resolve()
+            target = root / "source"
+            for raw, mode in ((b"", 0o644), (bytes(range(256)) * 8192, 0o640), (b"executable ordinary mode", 0o755)):
+                target.write_bytes(raw)
+                target.chmod(mode)
+                self.assertEqual(self.previous(target), self.owner.physical(target))
+                self.assertEqual(self.owner.physical(target)[0], raw)
+            (root / "alias").symlink_to(target)
+            (root / "directory").mkdir()
+            (root / "directory/file").write_bytes(b"parent canonicality")
+            (root / "parent-alias").symlink_to(root / "directory", target_is_directory=True)
+            for function in (self.previous, self.owner.physical):
+                for name in ("alias", "directory", "parent-alias/file"):
+                    with self.subTest(name=name), self.assertRaises(ValueError):
+                        function(root / name)
+            (root / "hardlink").hardlink_to(target)
+            for function in (self.previous, self.owner.physical):
+                for name in ("source", "hardlink"):
+                    with self.subTest(name=name), self.assertRaises(ValueError):
+                        function(root / name)
+
+    def test_actual_provider_open_cut_refuses_a_writerless_fifo_and_closes_its_descriptor(self):
+        child = r'''
+from pathlib import Path
+import importlib.util,json,os,sys,tempfile
+from unittest.mock import patch
+spec=importlib.util.spec_from_file_location('provider_physical_after',sys.argv[1])
+owner=importlib.util.module_from_spec(spec);spec.loader.exec_module(owner)
+with tempfile.TemporaryDirectory(prefix='hia-provider-fifo-after-') as directory:
+ root=Path(directory).resolve();target=root/'source';target.write_bytes(b'ordinary selected source');target.chmod(0o644)
+ original_open=os.open;changed=False;flags_seen=None
+ def actual_cut(path,flags,*args,**kwargs):
+  global changed,flags_seen
+  if Path(path)==target and not changed:
+   flags_seen=flags;target.unlink();os.mkfifo(target,0o644);changed=True
+  return original_open(path,flags,*args,**kwargs)
+ descriptors=len(os.listdir('/proc/self/fd'))
+ with patch.object(os,'open',actual_cut):
+  try:owner.physical(target)
+  except (ValueError,OSError):assert changed
+  else:raise AssertionError('actual provider FIFO accepted')
+ assert len(os.listdir('/proc/self/fd'))==descriptors
+ print(json.dumps({'cut_executed':changed,'no_follow':bool(flags_seen & os.O_NOFOLLOW),
+                   'nonblocking':bool(flags_seen & os.O_NONBLOCK),'refused':True,'descriptor_leak':False}))
+'''
+        try:
+            result = subprocess.run([sys.executable, "-I", "-B", "-c", child, str(ROOT / self.name)],
+                                    capture_output=True, timeout=3, check=False)
+        except subprocess.TimeoutExpired:
+            self.fail("provider physical input blocked opening the actual writerless FIFO")
+        self.assertEqual(result.returncode, 0, result.stderr.decode())
+        self.assertEqual(json.loads(result.stdout), {"cut_executed": True, "no_follow": True,
+                         "nonblocking": True, "refused": True, "descriptor_leak": False})
+
+    def test_provider_late_changes_growth_shrink_and_read_failure_are_bounded_and_refused(self):
+        original_read = os.read
+        for mutation in ("same-inode", "regular-replacement", "symlink-replacement", "mode",
+                         "link-count", "growth", "shrink", "read-error"):
+            with self.subTest(mutation=mutation), tempfile.TemporaryDirectory(prefix="hia-provider-late-") as directory:
+                root = Path(directory).resolve()
+                target = root / "source"
+                raw = b"actual selected bytes\x00\xff"
+                target.write_bytes(raw)
+                target.chmod(0o644)
+                first = target.stat()
+                changed, captured = False, 0
+                def read(descriptor, count):
+                    nonlocal changed, captured
+                    selected = os.readlink("/proc/self/fd/" + str(descriptor)) == str(target)
+                    if selected and mutation == "read-error":
+                        changed = True
+                        raise OSError("controlled actual provider descriptor failure")
+                    chunk = original_read(descriptor, count)
+                    if selected:
+                        captured += len(chunk)
+                        if not changed:
+                            changed = True
+                            if mutation == "same-inode":
+                                target.write_bytes(bytes([raw[0] ^ 1]) + raw[1:])
+                                os.utime(target, ns=(first.st_atime_ns, first.st_mtime_ns))
+                            elif mutation in ("regular-replacement", "symlink-replacement"):
+                                alternate = root / "alternate"
+                                alternate.write_bytes(raw)
+                                alternate.chmod(0o644)
+                                target.unlink()
+                                if mutation == "regular-replacement":
+                                    alternate.replace(target)
+                                else:
+                                    target.symlink_to(alternate)
+                            elif mutation == "mode":
+                                target.chmod(0o600)
+                            elif mutation == "link-count":
+                                (root / "other-link").hardlink_to(target)
+                            elif mutation == "shrink":
+                                target.write_bytes(raw[:-1])
+                            else:
+                                with target.open("ab") as stream:
+                                    stream.write(b"grew" * 16384)
+                    return chunk
+                descriptors = len(os.listdir("/proc/self/fd"))
+                with patch.object(os, "read", read), self.assertRaises((ValueError, OSError)):
+                    self.owner.physical(target)
+                self.assertTrue(changed)
+                self.assertLessEqual(captured, len(raw) + 1)
+                self.assertEqual(len(os.listdir("/proc/self/fd")), descriptors)
+
+
+class InheritedSparseClosureTests(unittest.TestCase):
+    """Cover the fixed source domain without changing the inherited job limits."""
+
+    def test_all_five_current_sparse_checkouts_include_every_fixed_binding_member(self):
+        import re
+        raw = (ROOT / ".github/workflows/hia-runtime-native.yml").read_text()
+        binding = json.loads((ROOT / "native/runtime_mcp_sources.json").read_bytes())
+        self.assertEqual(len(binding["sources"]), 2623)
+        jobs = raw.split("\njobs:\n", 1)[1]
+        observed = []
+        for match in re.finditer(r"^  ([A-Za-z_][A-Za-z0-9_-]*):[^\n]*\n(.*?)(?=^  [A-Za-z_]|\Z)", jobs, re.M | re.S):
+            if "          sparse-checkout: |\n" not in match[2]:
+                continue
+            observed.append(match[1])
+            block = match[2].split("          sparse-checkout: |\n", 1)[1].split("      - name:", 1)[0]
+            directories = [line.strip() for line in block.splitlines() if line.strip()]
+            self.assertEqual(directories.count("docs"), 1)
+            missing = [name for name in binding["sources"] if "/" in name
+                       and not any(name == directory or name.startswith(directory + "/") for directory in directories)]
+            self.assertEqual(missing, [], match[1])
+        self.assertEqual(observed, ["archive_controls", "prepare", "native", "native_collect", "qualify"])
+
+    def test_complete_workflow_preimage_and_every_missing_docs_edit_are_checked(self):
+        name = ".github/workflows/hia-runtime-native.yml"
+        projection = ".github/scripts/hia_native_prepare_projection.json"
+        current = (ROOT / name).read_bytes()
+        mapping = json.loads((ROOT / projection).read_bytes())
+        row = mapping["files"][name]
+        edit = row["edits"][-1]
+        self.assertEqual(edit["count"], 5)
+        self.assertEqual(edit["current"], edit["old"] + "            docs\n")
+        self.assertEqual(current.count(edit["current"].encode()), 5)
+        previous = current.replace(edit["current"].encode(), edit["old"].encode())
+        self.assertEqual({"bytes": len(previous), "sha256": hashlib.sha256(previous).hexdigest(),
+                          "git_blob": hashlib.sha1(b"blob " + str(len(previous)).encode() + b"\0" + previous).hexdigest()},
+                         {"bytes": 51546, "sha256": "c49f72949284f0818816e35155b9c9bc8f901acc9b0bc6787adcfcfe179c8efc",
+                          "git_blob": "fb08dd971fc4120b51007cd78b5cfbd1bb05a6c8"})
+        historical = load_reader(".github/scripts/hia_native_prepare.py", "historical_workflows")
+        original = historical(ROOT)
+        self.assertEqual(hashlib.sha256(original[name]).hexdigest(),
+                         "eb1e77d1512dbc119f093ca09d66d94f71f4aa20072eeee563c888fdac90beda")
+        with tempfile.TemporaryDirectory(prefix="hia-sparse-complete-inverse-") as directory:
+            root = Path(directory).resolve()
+            for source in (projection, *mapping["files"]):
+                path = root / source
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_bytes((ROOT / source).read_bytes())
+                path.chmod(0o644)
+            self.assertEqual(historical(root), original)
+            pieces = current.split(edit["current"].encode())
+            self.assertEqual(len(pieces), 6)
+            for omitted in range(5):
+                changed = pieces[0]
+                for index, piece in enumerate(pieces[1:]):
+                    changed += (edit["old"] if index == omitted else edit["current"]).encode() + piece
+                (root / name).write_bytes(changed)
+                with self.subTest(job=omitted), self.assertRaises(ValueError):
+                    historical(root)
+            (root / name).write_bytes(current)
+            self.assertEqual(historical(root), original)
+
+
+class RebuiltReaderFollowupControls(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        spec = importlib.util.spec_from_file_location(
+            "rebuilt_reader_followup_controls", ROOT / "authoring/ssh_master_async/current_compiler_provider.py")
+        cls.api = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(cls.api)
+        cls.binding = (ROOT / "native/runtime_mcp_sources.json").read_bytes()
+
+    def private_inputs(self, directory):
+        root = Path(directory).resolve()
+        names = set(self.api.READER_FOLLOWUP_PRIOR_SOURCES) | {
+            self.api.PROVIDER_RELATION, self.api.CAPTURE_MAP, self.api.CAPTURE_OWNER}
+        for name in names:
+            target = root / name
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_bytes((ROOT / name).read_bytes())
+            target.chmod(0o644)
+        return root
+
+    def test_current_binding_keeps_every_complete_predecessor(self):
+        api = self.api
+        immediate, current, previous = api.reader_followup_binding_predecessor(self.binding)
+        self.assertEqual(api.pin(immediate), api.READER_FOLLOWUP_PRIOR_BINDING)
+        self.assertEqual(len(json.loads(immediate)["sources"]), 2623)
+        self.assertEqual(set(json.loads(immediate)["sources"]), set(json.loads(self.binding)["sources"]))
+        self.assertEqual(set(current), set(previous))
+        rebuilt = api.rebuilt_binding_predecessor(self.binding)
+        self.assertEqual(api.pin(rebuilt), api.REBUILT_PRIOR_BINDING)
+        old_names = set(json.loads(rebuilt)["sources"])
+        current_names = set(json.loads(self.binding)["sources"])
+        self.assertEqual(len(old_names), 2617)
+        self.assertEqual(len(api.REBUILT_ADDITIONS), 6)
+        self.assertEqual(current_names - old_names, set(api.REBUILT_ADDITIONS))
+        self.assertEqual(old_names - current_names, set())
+        self.assertEqual(api.pin(api.capture_binding_predecessor(self.binding)), api.CAPTURE_PRIOR_BINDING)
+        self.assertEqual(api.pin(api.binding_predecessor(self.binding)), api.PRIOR_BINDING)
+        for name, pin in api.READER_FOLLOWUP_PRIOR_SOURCES.items():
+            self.assertEqual(api.pin(api.reader_followup_source_predecessor(name, current[name])), pin)
+
+    def test_changed_complete_members_are_physically_reread_on_each_call(self):
+        api = self.api
+        with tempfile.TemporaryDirectory(prefix="hia-rebuilt-reader-followup-") as directory:
+            root = self.private_inputs(directory)
+            with patch.object(api, "_EXECUTED_PATH", root / api.SELF):
+                previous, _, _ = api.reader_followup_binding_predecessor(self.binding)
+                self.assertEqual(api.pin(previous), api.READER_FOLLOWUP_PRIOR_BINDING)
+                for name in (*api.READER_FOLLOWUP_PRIOR_SOURCES, api.PROVIDER_RELATION):
+                    target = root / name
+                    raw, before = target.read_bytes(), target.stat()
+                    changed = bytes([raw[0] ^ 1]) + raw[1:]
+                    target.write_bytes(changed)
+                    os.utime(target, ns=(before.st_atime_ns, before.st_mtime_ns))
+                    try:
+                        with self.subTest(member=name), self.assertRaises((ValueError, UnicodeError)):
+                            api.reader_followup_binding_predecessor(self.binding)
+                    finally:
+                        target.write_bytes(raw)
+                previous, _, _ = api.reader_followup_binding_predecessor(self.binding)
+                self.assertEqual(api.pin(previous), api.READER_FOLLOWUP_PRIOR_BINDING)
+
+    def test_missing_extra_renamed_and_relabelled_binding_records_are_refused(self):
+        api = self.api
+        original = json.loads(self.binding)
+        for name in (*api.READER_FOLLOWUP_PRIOR_SOURCES, api.PROVIDER_RELATION):
+            for kind in ("missing", "changed", "renamed"):
+                changed = json.loads(self.binding)
+                if kind == "missing":
+                    del changed["sources"][name]
+                elif kind == "changed":
+                    changed["sources"][name]["sha256"] = "0" * 64
+                else:
+                    changed["sources"][name + ".other"] = changed["sources"].pop(name)
+                with self.subTest(member=name, kind=kind), self.assertRaises(ValueError):
+                    api.reader_followup_binding_predecessor(api.encode(changed))
+        for key, value in (("current_product_qualified", True), ("unexpected_field", {})):
+            changed = json.loads(self.binding)
+            changed[key] = value
+            with self.subTest(metadata=key), self.assertRaises(ValueError):
+                api.reader_followup_binding_predecessor(api.encode(changed))
+        self.assertEqual(json.loads(self.binding), original)
+
+    def test_followup_proof_cannot_redefine_the_original_relation_or_source_pins(self):
+        api = self.api
+        with tempfile.TemporaryDirectory(prefix="hia-rebuilt-reader-proof-") as directory:
+            root = self.private_inputs(directory)
+            relation_path = root / api.PROVIDER_RELATION
+            original = relation_path.read_bytes()
+            with patch.object(api, "_EXECUTED_PATH", root / api.SELF):
+                relation, observed, previous = api.reader_followup_relation()
+                self.assertEqual(observed, original)
+                self.assertEqual(api.pin(previous), api.READER_FOLLOWUP_PRIOR_PROVIDER_RELATION)
+                for name in api.READER_FOLLOWUP_PRIOR_SOURCES:
+                    changed = json.loads(original)
+                    changed["reader_followup_413"]["files"][name]["prior"]["sha256"] = "0" * 64
+                    relation_path.write_bytes(api.encode(changed))
+                    try:
+                        with self.subTest(member=name), self.assertRaises(ValueError):
+                            api.reader_followup_relation()
+                    finally:
+                        relation_path.write_bytes(original)
+                for key in ("native_qualified", "unexpected_previous_field"):
+                    changed = json.loads(original)
+                    changed[key] = True
+                    relation_path.write_bytes(api.encode(changed))
+                    try:
+                        with self.subTest(previous_metadata=key), self.assertRaises(ValueError):
+                            api.reader_followup_relation()
+                    finally:
+                        relation_path.write_bytes(original)
+
+    def test_six_campaign_files_and_complete_original_capture_methods_remain_retained(self):
+        import ast
+        api = self.api
+        _, _, previous = api.reader_followup_binding_predecessor(self.binding)
+        mapping = json.loads(previous[api.CAPTURE_MAP])
+        for name in api.REBUILT_ADDITIONS:
+            raw = (ROOT / name).read_bytes()
+            expected = {**api.pin(raw), "mode": 0o644,
+                        "git_blob": hashlib.sha1(b"blob " + str(len(raw)).encode() + b"\0" + raw).hexdigest()}
+            self.assertEqual(mapping["additions"][name], expected)
+        name = "tests/test_hia_source_capture.py"
+        current = (ROOT / name).read_bytes()
+        prior = api.reader_followup_source_predecessor(name, current)
+        def methods(raw):
+            lines = raw.decode().splitlines(keepends=True)
+            return {(group.name, node.name): "".join(lines[node.lineno - 1:node.end_lineno])
+                    for group in ast.parse(raw).body if isinstance(group, ast.ClassDef)
+                    for node in group.body if isinstance(node, ast.FunctionDef) and node.name.startswith("test_")}
+        old, new = methods(prior), methods(current)
+        self.assertEqual(len(old), 25)
+        self.assertTrue(set(old) <= set(new))
+        changed = ("ConvergedProviderCaptureTests", "test_real_changed_main_source_cannot_enter_the_preceding_provider_binding")
+        before = "                 | {api.CAPTURE_MAP, api.CAPTURE_OWNER, api.CAPTURE_HELPER})\n"
+        after = "                 | {api.CAPTURE_MAP, api.CAPTURE_OWNER, api.CAPTURE_HELPER, api.REGISTRY_CAPTURE_MEMBER})\n"
+        for key, body in old.items():
+            actual = new[key]
+            if key == changed:
+                self.assertEqual(actual.count(after), 1)
+                actual = actual.replace(after, before, 1)
+            self.assertEqual(actual, body)
+
 
 
 if __name__ == "__main__":

@@ -1,0 +1,339 @@
+{
+  "schema": "hia.audit.github-ci-scope-review.v1",
+  "recorded_at_utc": "2026-12-09T17:50:55Z",
+  "read_only_scope_review_completed": true,
+  "all_final_ci_qualification_claimed": false,
+  "runtime": {
+    "repository": "TrillionniumFoundation/hepta-runtime",
+    "source_head": "413d0984dd5e3cf40909c264a728d69780668d04",
+    "source_tree": "1647b6964b2112a2f7ff35bd643568267894d7a8",
+    "source_parent": "53ce7d73e4e849aea6eeb96d7d0591f6213d626f",
+    "pr_number": 437,
+    "pr_base": "6723b0868ae3c8d0a684786b97cc38301e4274c0",
+    "prospective_merge": {
+      "commit": "4221b287e2a1e3887b8fbd740954a1b0789bbf1b",
+      "parents": [
+        "6723b0868ae3c8d0a684786b97cc38301e4274c0",
+        "413d0984dd5e3cf40909c264a728d69780668d04"
+      ],
+      "tree": "1647b6964b2112a2f7ff35bd643568267894d7a8",
+      "same_full_tree_as_source_head": true,
+      "merge_commit_identity_distinct_from_source_head": true
+    },
+    "active_workflow": {
+      "id": 372714241,
+      "path": ".github/workflows/ci.yml",
+      "registered_state": "active",
+      "exact_head_and_merge_source_identical": true,
+      "pinned_rust": "1.95.0",
+      "pinned_nextest": "0.9.137",
+      "runner_label": "ubuntu-24.04",
+      "job_timeout_minutes": 150,
+      "build_jobs": 1,
+      "incremental": "0",
+      "nextest_test_threads": 1,
+      "nextest_retries": 0,
+      "nextest_no_fail_fast": true
+    },
+    "pull_request_run": {
+      "id": 48350140261,
+      "event": "pull_request",
+      "head_sha": "413d0984dd5e3cf40909c264a728d69780668d04",
+      "status": "in_progress",
+      "conclusion": null,
+      "attempt": 1,
+      "url": "https://github.com/TrillionniumFoundation/hepta-runtime/actions/runs/48350140261",
+      "observed_at_or_before_utc": "2026-12-09T17:49:02Z",
+      "jobs": [
+        {
+          "job_id": 148468089736,
+          "name": "Rust prospective-merge validation",
+          "status": "in_progress",
+          "conclusion": null,
+          "head_sha": "413d0984dd5e3cf40909c264a728d69780668d04",
+          "successful_steps": [
+            "Set up job",
+            "Checkout GitHub prospective merge",
+            "Verify checked-out merge identity",
+            "Install pinned Rust toolchain",
+            "Local qualification guard regressions",
+            "Format",
+            "Check all targets",
+            "Check all targets without remote filesystem",
+            "Clippy",
+            "Clippy without remote filesystem"
+          ],
+          "active_steps": [
+            "Install pinned nextest"
+          ],
+          "pending_step_count": 14,
+          "metadata_url": "https://api.github.com/repos/TrillionniumFoundation/hepta-runtime/actions/jobs/148468089736"
+        },
+        {
+          "job_id": 148468090189,
+          "name": "Rust exact-head validation",
+          "status": "in_progress",
+          "conclusion": null,
+          "head_sha": "413d0984dd5e3cf40909c264a728d69780668d04",
+          "successful_steps": [
+            "Set up job",
+            "Checkout exact source HEAD",
+            "Verify checked-out source identity",
+            "Install pinned Rust toolchain",
+            "Local qualification guard regressions",
+            "Format",
+            "Check all targets",
+            "Check all targets without remote filesystem",
+            "Clippy",
+            "Clippy without remote filesystem"
+          ],
+          "active_steps": [
+            "Install pinned nextest"
+          ],
+          "pending_step_count": 18,
+          "metadata_url": "https://api.github.com/repos/TrillionniumFoundation/hepta-runtime/actions/jobs/148468090189"
+        }
+      ]
+    },
+    "push_run": {
+      "id": 48350117734,
+      "event": "push",
+      "head_sha": "413d0984dd5e3cf40909c264a728d69780668d04",
+      "status": "in_progress",
+      "conclusion": null,
+      "attempt": 1,
+      "url": "https://github.com/TrillionniumFoundation/hepta-runtime/actions/runs/48350117734",
+      "observed_at_or_before_utc": "2026-12-09T17:50:55Z",
+      "jobs": [
+        {
+          "job_id": 148468009904,
+          "name": "Rust exact-head validation",
+          "status": "in_progress",
+          "conclusion": null,
+          "head_sha": "413d0984dd5e3cf40909c264a728d69780668d04",
+          "successful_steps": [
+            "Set up job",
+            "Checkout exact source HEAD",
+            "Verify checked-out source identity",
+            "Install pinned Rust toolchain",
+            "Local qualification guard regressions",
+            "Format",
+            "Check all targets",
+            "Check all targets without remote filesystem",
+            "Clippy",
+            "Clippy without remote filesystem",
+            "Install pinned nextest",
+            "Install integration test tools"
+          ],
+          "active_steps": [
+            "Test in isolated processes"
+          ],
+          "pending_step_count": 16,
+          "metadata_url": "https://api.github.com/repos/TrillionniumFoundation/hepta-runtime/actions/jobs/148468009904"
+        },
+        {
+          "job_id": 148468013227,
+          "name": "Rust prospective-merge validation",
+          "status": "completed",
+          "conclusion": "skipped",
+          "head_sha": "413d0984dd5e3cf40909c264a728d69780668d04",
+          "successful_steps": [],
+          "active_steps": [],
+          "pending_step_count": 0,
+          "metadata_url": "https://api.github.com/repos/TrillionniumFoundation/hepta-runtime/actions/jobs/148468013227"
+        }
+      ]
+    },
+    "full_ci_pass": false,
+    "individual_test_case_counts_read": false,
+    "raw_runner_logs_downloaded": false,
+    "checkout_identity_assertions": {
+      "head": "test git rev-parse HEAD equals github.event.pull_request.head.sha or github.sha",
+      "merge": "test git rev-parse HEAD equals github.sha and differs from event pull_request.head.sha",
+      "observed_workflow_steps_success": true,
+      "checkout_log_sha_independently_read": false
+    }
+  },
+  "workflow_source_identities": [
+    {
+      "key": "runtime-ci-head",
+      "path": ".github/workflows/ci.yml",
+      "bytes": 24252,
+      "git_blob": "152850b94cdd64ec5d36abb73e11b43112a8fcd1",
+      "full_raw_bytes_independently_hashed": true
+    },
+    {
+      "key": "runtime-ci-merge",
+      "path": ".github/workflows/ci.yml",
+      "bytes": 24252,
+      "git_blob": "152850b94cdd64ec5d36abb73e11b43112a8fcd1",
+      "full_raw_bytes_independently_hashed": true
+    },
+    {
+      "key": "runtime-inherited",
+      "path": "hia/.github/workflows/hia-runtime-native.yml",
+      "bytes": 51546,
+      "git_blob": "fb08dd971fc4120b51007cd78b5cfbd1bb05a6c8",
+      "full_raw_bytes_independently_hashed": true
+    }
+  ],
+  "inherited_archive_recipe": {
+    "fixed_source": "413d0984dd5e3cf40909c264a728d69780668d04",
+    "path": "hia/.github/workflows/hia-runtime-native.yml",
+    "job": "archive_controls",
+    "declared_job_timeout_minutes": 5,
+    "timeout_seconds": 300,
+    "checkout_step_in_job": true,
+    "selected_checkout_ref": "github.event.pull_request.head.sha || github.sha",
+    "configured_checkout_subdirectory": "runtime",
+    "commands": [
+      "test -x /usr/bin/zstd",
+      "python3 -I -B runtime/.github/scripts/test_hia_native_archive.py",
+      "python3 -I -B runtime/.github/scripts/test_hia_native_archive_owner.py",
+      "python3 -I -B runtime/.github/scripts/test_hia_native_complete_transport.py",
+      "python3 -I -B runtime/.github/scripts/test_hia_native_partition.py",
+      "python3 -I -B runtime/.github/scripts/test_hia_native_toolchain.py",
+      "python3 -I -B runtime/.github/scripts/test_hia_native_prepare.py -v",
+      "python3 -I -B runtime/.github/scripts/test_hia_native_prepare_transport.py -v",
+      "python3 -I -S -B runtime/tests/hia_native/test_ssh_proxy_build.py -v",
+      "python3 -I -S -B runtime/tests/hia_native/test_ssh_proxy_stage.py -v"
+    ],
+    "commands_count": 10,
+    "actual_runtime_ci_calls_this_job_or_file": false,
+    "top_level_workflow_file_with_this_name_present": false,
+    "registered_by_its_nested_path": false,
+    "official_discovery_rule_url": "https://docs.github.com/en/actions/get-started/quickstart",
+    "whole300_second_actions_execution_qualified": false,
+    "historical_or_local_replay_results_transferred": false,
+    "scope_note": "The exact inspected Runtime CI contains neither this job nor a call to its nested file. This is a static recipe in hia/.github; separate direct replay is not this GitHub Actions run. No claim is made that all Rust tests avoid every HIA-related component."
+  },
+  "hepta": {
+    "repository": "TrillionniumFoundation/Hepta",
+    "source_head": "457ee5a698558c54891f8e1d9b4ff59f75e41f74",
+    "source_tree": "476536ed6d15b898df02c4b0e3d72d3d6296bb04",
+    "pr_number": 1234,
+    "pr_base": "7dffa867f8fa6cea68ecc1eafb373196850c0468",
+    "pull_request_runs_for_exact_head": 0,
+    "push_runs": [
+      {
+        "id": 48357491997,
+        "name": "HIA native record components",
+        "path": ".github/workflows/hia-native-record.yml",
+        "event": "push",
+        "head_sha": "457ee5a698558c54891f8e1d9b4ff59f75e41f74",
+        "status": "queued",
+        "conclusion": null,
+        "attempt": 1
+      },
+      {
+        "id": 48357491713,
+        "name": "HIA complete current caller sources",
+        "path": ".github/workflows/hia-current-caller-sources.yml",
+        "event": "push",
+        "head_sha": "457ee5a698558c54891f8e1d9b4ff59f75e41f74",
+        "status": "queued",
+        "conclusion": null,
+        "attempt": 1
+      },
+      {
+        "id": 48357491659,
+        "name": "HIA Core-only",
+        "path": ".github/workflows/hia-core.yml",
+        "event": "push",
+        "head_sha": "457ee5a698558c54891f8e1d9b4ff59f75e41f74",
+        "status": "queued",
+        "conclusion": null,
+        "attempt": 1
+      },
+      {
+        "id": 48357491727,
+        "name": "HIA formal and final machine bytes",
+        "path": ".github/workflows/hia-formal.yml",
+        "event": "push",
+        "head_sha": "457ee5a698558c54891f8e1d9b4ff59f75e41f74",
+        "status": "queued",
+        "conclusion": null,
+        "attempt": 1
+      },
+      {
+        "id": 48357491922,
+        "name": "HIA verified kernels",
+        "path": ".github/workflows/hia-verified-kernels.yml",
+        "event": "push",
+        "head_sha": "457ee5a698558c54891f8e1d9b4ff59f75e41f74",
+        "status": "queued",
+        "conclusion": null,
+        "attempt": 1
+      },
+      {
+        "id": 48357491646,
+        "name": "HIA native package source custody",
+        "path": ".github/workflows/hia-native-package-custody.yml",
+        "event": "push",
+        "head_sha": "457ee5a698558c54891f8e1d9b4ff59f75e41f74",
+        "status": "queued",
+        "conclusion": null,
+        "attempt": 1
+      },
+      {
+        "id": 48357491651,
+        "name": "Direct AArch64 Linux reference qualification",
+        "path": ".github/workflows/hia-aarch64-direct-linux.yml",
+        "event": "push",
+        "head_sha": "457ee5a698558c54891f8e1d9b4ff59f75e41f74",
+        "status": "queued",
+        "conclusion": null,
+        "attempt": 1
+      }
+    ],
+    "observed_queued_push_run_count": 7,
+    "core_run_jobs": [
+      {
+        "id": 148494620243,
+        "name": "native",
+        "status": "queued",
+        "conclusion": null,
+        "steps": 0
+      },
+      {
+        "id": 148494621179,
+        "name": "cold-native-transport-candidate",
+        "status": "queued",
+        "conclusion": null,
+        "steps": 0
+      },
+      {
+        "id": 148494621277,
+        "name": "source",
+        "status": "queued",
+        "conclusion": null,
+        "steps": 0
+      }
+    ],
+    "completed_gate_claimed": false
+  },
+  "directory_scope": {
+    "runtime_top_level_workflow_files": 14,
+    "runtime_nested_hia_workflow_files": 10,
+    "all_directory_entries_read": true,
+    "all24_workflow_bodies_read_by_this_review": false,
+    "exact_active_ci_and_one_inherited_workflow_bodies_fully_read": true
+  },
+  "limitations": [
+    "Run/job step success is GitHub metadata; this review did not download all runner logs or independently count test assertions.",
+    "Runtime push and PR runs are still in progress in the retained observations; later terminal observations must be separately recorded.",
+    "The prospective merge and source commit share a tree here, but their run and commit identities remain distinct.",
+    "Hepta's seven observed push runs are queued and do not qualify its new native cold, package or installation.",
+    "No result is transferred to local unpublished 2cf or to another repository head.",
+    "No workflow was dispatched, rerun or changed; no native experiment, adversarial file experiment or shell command was executed."
+  ],
+  "source_urls": [
+    "https://api.github.com/repos/TrillionniumFoundation/hepta-runtime/actions/runs/48350140261",
+    "https://api.github.com/repos/TrillionniumFoundation/hepta-runtime/actions/runs/48350140261/jobs?per_page=100",
+    "https://api.github.com/repos/TrillionniumFoundation/hepta-runtime/actions/runs/48350117734",
+    "https://api.github.com/repos/TrillionniumFoundation/hepta-runtime/actions/runs/48350117734/jobs?per_page=100",
+    "https://api.github.com/repos/TrillionniumFoundation/hepta-runtime/git/commits/4221b287e2a1e3887b8fbd740954a1b0789bbf1b",
+    "https://github.com/TrillionniumFoundation/hepta-runtime/blob/413d0984dd5e3cf40909c264a728d69780668d04/.github/workflows/ci.yml",
+    "https://github.com/TrillionniumFoundation/hepta-runtime/blob/413d0984dd5e3cf40909c264a728d69780668d04/hia/.github/workflows/hia-runtime-native.yml"
+  ]
+}

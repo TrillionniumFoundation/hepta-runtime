@@ -13,8 +13,10 @@ import ast
 import copy
 import hashlib
 import json
+import os
 from pathlib import Path
 import re
+import stat
 import struct
 import types
 
@@ -86,8 +88,35 @@ def encoded(value):
 
 def read(root, name):
     path = Path(root) / name
-    require(path.is_file() and not path.is_symlink(), "missing regular source: " + name)
-    return path.read_bytes()
+    try:
+        before = path.lstat()
+    except (FileNotFoundError, NotADirectoryError):
+        raise ValueError("missing regular source: " + name) from None
+    require(stat.S_ISREG(before.st_mode), "missing regular source: " + name)
+    fields = ("st_dev", "st_ino", "st_mode", "st_nlink", "st_size", "st_mtime_ns", "st_ctime_ns")
+    stamp = tuple(getattr(before, key) for key in fields)
+    descriptor = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK | os.O_CLOEXEC)
+    try:
+        opened = os.fstat(descriptor)
+        require(stat.S_ISREG(opened.st_mode)
+                and stamp == tuple(getattr(opened, key) for key in fields),
+                "registry source changed before descriptor capture: " + name)
+        chunks, size = [], 0
+        while size <= before.st_size:
+            chunk = os.read(descriptor, min(1 << 20, before.st_size + 1 - size))
+            if not chunk:
+                break
+            chunks.append(chunk)
+            size += len(chunk)
+        raw = b"".join(chunks)
+        after, selected = os.fstat(descriptor), path.lstat()
+        require(len(raw) == before.st_size
+                and stamp == tuple(getattr(after, key) for key in fields)
+                and stamp == tuple(getattr(selected, key) for key in fields),
+                "registry source changed while read: " + name)
+    finally:
+        os.close(descriptor)
+    return raw
 
 
 def literal(node, names=None):
@@ -165,6 +194,7 @@ class HiaSelector:
         text = raw.decode()
         require(text.startswith("hia-asm.v1 hepta.hia.program.v8 "), "HIA header differs")
         self.functions = {}
+        self._instruction_matches = {}
         self.child = child
         current = None
         block = None
@@ -216,23 +246,32 @@ class HiaSelector:
                 budget[0] -= 1
                 require(budget[0] >= 0, "selector instruction budget exceeded")
                 args_for = lambda raw: [env[name] for name in raw.split(",") if name]
-                match = re.fullmatch(r"ret\((.*?)\)", line)
+                matches = self._instruction_matches.get(line)
+                if matches is None:
+                    matches = (
+                        re.fullmatch('ret\\((.*?)\\)', line),
+                        re.fullmatch('jump (b\\d+)\\((.*?)\\)', line),
+                        re.fullmatch('branch (v\\d+) (b\\d+)\\((.*?)\\) (b\\d+)\\((.*?)\\)', line),
+                        re.fullmatch('(?:(v\\d+):(\\w+)|_) = ([\\w.]+)\\((.*?)\\)(?: (.*))?', line),
+                    )
+                    self._instruction_matches[line] = matches
+                match = matches[0]
                 if match:
                     result = args_for(match[1])
                     require(len(result) == 1, "selector result arity differs")
                     return result[0]
-                match = re.fullmatch(r"jump (b\d+)\((.*?)\)", line)
+                match = matches[1]
                 if match:
                     label, values = match[1], args_for(match[2])
                     transferred = True
                     break
-                match = re.fullmatch(r"branch (v\d+) (b\d+)\((.*?)\) (b\d+)\((.*?)\)", line)
+                match = matches[2]
                 if match:
                     offset = 2 if env[match[1]] else 4
                     label, values = match[offset], args_for(match[offset + 1])
                     transferred = True
                     break
-                match = re.fullmatch(r"(?:(v\d+):(\w+)|_) = ([\w.]+)\((.*?)\)(?: (.*))?", line)
+                match = matches[3]
                 require(match is not None, "unsupported selector instruction: " + line)
                 target, kind, op, rawargs, rawmeta = match.groups()
                 args = args_for(rawargs)
