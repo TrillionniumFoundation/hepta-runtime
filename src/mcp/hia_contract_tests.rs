@@ -170,6 +170,95 @@ fn scoped_verification_response() -> Value {
 	serde_json::from_str(include_str!("hia_scoped_proof_fixture.json")).unwrap()
 }
 
+fn native_scoped_verification_response() -> Value {
+	let mut response = scoped_verification_response();
+	let checker = response["result"]["checks"][0]["checker"]
+		.as_object_mut()
+		.unwrap();
+	checker.remove("python");
+	checker.insert(
+		"native".into(),
+		json!({"profile":"native-checker-fixture", "image_sha256":"c".repeat(64)}),
+	);
+	response
+}
+
+#[test]
+fn native_checker_identity_admits_current_methods_without_python_identity() {
+	for method in [
+		"core_admission",
+		"canonical_core_identity",
+		"finite_domain",
+		"compositional_scalar_effect",
+		"context_budget_exhausted",
+		"checked_explicit_machine_choices",
+		"canonical_lowering_unsupported",
+		"complete_native_rederivation",
+		"independent_safe_core_machine_validation",
+		"checked_supplied_machine_bytes",
+		"supplied_machine_outside_profile",
+		"supplied_machine_deadline",
+		"supplied_machine_incomplete",
+	] {
+		let mut response = native_scoped_verification_response();
+		response["result"]["checks"][0]["checker"]["method"] = json!(method);
+		validate_output("hia_verify", &response).unwrap();
+	}
+	// The existing hosted identity is still a separate, closed alternative.
+	validate_output("hia_verify", &scoped_verification_response()).unwrap();
+	for method in [
+		"checked_supplied_machine_bytes",
+		"supplied_machine_outside_profile",
+		"supplied_machine_deadline",
+		"supplied_machine_incomplete",
+	] {
+		let mut response = scoped_verification_response();
+		response["result"]["checks"][0]["checker"]["method"] = json!(method);
+		assert!(validate_output("hia_verify", &response).is_err(), "{method}");
+	}
+}
+
+#[test]
+fn native_checker_identity_remains_closed_typed_and_scoped() {
+	let valid = native_scoped_verification_response();
+	for field in ["profile", "image_sha256"] {
+		let mut changed = valid.clone();
+		changed["result"]["checks"][0]["checker"]["native"]
+			.as_object_mut()
+			.unwrap()
+			.remove(field);
+		assert!(validate_output("hia_verify", &changed).is_err(), "{field}");
+	}
+	for native in [
+		Value::Null,
+		json!({"profile":"", "image_sha256":"c".repeat(64)}),
+		json!({"profile":"x".repeat(129), "image_sha256":"c".repeat(64)}),
+		json!({"profile":true, "image_sha256":"c".repeat(64)}),
+		json!({"profile":"native-checker-fixture", "image_sha256":"C".repeat(64)}),
+		json!({"profile":"native-checker-fixture", "image_sha256":"c".repeat(63)}),
+		json!({"profile":"native-checker-fixture", "image_sha256":0}),
+		json!({"profile":"native-checker-fixture", "image_sha256":"c".repeat(64), "authority":true}),
+	] {
+		let mut changed = valid.clone();
+		changed["result"]["checks"][0]["checker"]["native"] = native;
+		assert!(validate_output("hia_verify", &changed).is_err());
+	}
+	let mut mixed = valid.clone();
+	mixed["result"]["checks"][0]["checker"]["python"] =
+		scoped_verification_response()["result"]["checks"][0]["checker"]["python"].clone();
+	assert!(validate_output("hia_verify", &mixed).is_err());
+	for field in ["global_safety_proved", "execution_authority_granted"] {
+		let mut changed = valid.clone();
+		changed["result"]["checks"][0][field] = json!(true);
+		assert!(validate_output("hia_verify", &changed).is_err(), "{field}");
+	}
+	for field in ["assumptions", "unproved_obligations"] {
+		let mut changed = valid.clone();
+		changed["result"]["checks"][0][field] = json!([]);
+		assert!(validate_output("hia_verify", &changed).is_err(), "{field}");
+	}
+}
+
 #[test]
 fn every_proof_outcome_carries_its_scope_without_global_authority() {
 	for status in ["proved", "refuted", "unknown", "unsupported", "not_run"] {

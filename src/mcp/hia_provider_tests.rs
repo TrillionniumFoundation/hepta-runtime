@@ -758,6 +758,40 @@ fn scoped_proof_claims_cannot_rebind_request_or_checker_identity() {
 }
 
 #[test]
+fn native_checker_receipts_keep_request_installation_and_selection_bindings() {
+	let (request, mut report) = scoped_verification_report();
+	let checker = report["response"]["result"]["checks"][0]["checker"]
+		.as_object_mut()
+		.unwrap();
+	checker.remove("python");
+	checker.insert(
+		"native".into(),
+		json!({"profile":"native-checker-fixture", "image_sha256":"c".repeat(64)}),
+	);
+	validate_report(&request, &serde_json::to_vec(&report).unwrap(), 0).unwrap();
+	for path in [
+		"/subject/candidate/sha256",
+		"/subject/context/sha256",
+		"/profile/sha256",
+		"/validator/sha256",
+		"/checker/installation/worker_sha256",
+		"/checker/installation/backend_sha256",
+		"/checker/installation/catalog_sha256",
+		"/checker/native_selection_sha256",
+	] {
+		let mut changed = report.clone();
+		*changed["response"]["result"]["checks"][0]
+			.pointer_mut(path)
+			.unwrap() = json!("f".repeat(64));
+		hia_contract::validate_output("hia_verify", &changed["response"]).unwrap();
+		assert!(
+			validate_report(&request, &serde_json::to_vec(&changed).unwrap(), 0).is_err(),
+			"{path}"
+		);
+	}
+}
+
+#[test]
 fn native_machine_proofs_bind_the_exact_artifact_and_build_receipt() {
 	let (_, report) = scoped_verification_report();
 	let mut response = report["response"].clone();
