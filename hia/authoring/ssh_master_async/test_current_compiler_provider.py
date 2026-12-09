@@ -1,0 +1,243 @@
+#!/usr/bin/env python3
+# Copyright 2026 TrillionniumFoundation; SPDX-License-Identifier: Apache-2.0
+"""Offline source and refusal controls. These do not qualify any native case."""
+import ast
+import copy
+import json
+import os
+from pathlib import Path
+import tempfile
+import time
+import types
+import unittest
+from unittest import mock
+
+FOLDER = Path(__file__).resolve(strict=True).parent
+RUNTIME = FOLDER.parents[1]
+
+
+def load(name):
+    path = FOLDER / name
+    value = types.ModuleType('test_' + path.stem)
+    value.__file__ = str(path)
+    exec(compile(path.read_bytes(), str(path), 'exec', dont_inherit=True), value.__dict__)
+    return value
+
+
+API = load('current_compiler_provider.py')
+READER = load('read_postfork_fc5e.py')
+ENTRY = load('qualify_postfork_fc5e.py')
+
+
+def source_only_provider(area):
+    value = API.Provider.__new__(API.Provider)
+    value.root, value.area = RUNTIME, Path(area)
+    value.started_ns = time.monotonic_ns()
+    value.captured, value.identities, value.programs = {}, {}, []
+    value.originals = {name: API.read(FOLDER / name) for name in API.ORIGINALS}
+    value.context, value.driver = None, None
+    return value
+
+
+class CurrentCompilerProviderSources(unittest.TestCase):
+    def test_complete_eight_program_inverse_and_all_guards(self):
+        for kind, fixed in API.ORIGINALS.items():
+            with self.subTest(kind=kind):
+                original = API.read(FOLDER / kind)
+                self.assertEqual(API.pin(original), API.expected(fixed))
+                derived, relation = API.derive(kind, original)
+                verified = READER.verify_program(API, kind, original, derived, relation)
+                self.assertTrue(verified['complete_original_inverse_exact'])
+                self.assertEqual(READER.guards(original), READER.guards(derived))
+                self.assertNotEqual(original, derived)
+
+    def test_selection_is_explicit_and_original_profile_stays_fixed(self):
+        raw = API.read(RUNTIME / API.PROFILE)
+        self.assertEqual(API.pin(raw), API.PROFILE_PIN)
+        current = json.loads(raw)
+        old_raw = API.read(RUNTIME / 'native/current_hia_compiler_d5e29598.json')
+        self.assertEqual(API.pin(old_raw), API.expected(API.READERS['native/current_hia_compiler_d5e29598.json']))
+        old = json.loads(old_raw)
+        projected = dict(current, source_commit=old['source_commit'], source_tree=old['source_tree'], compiler=old['compiler'])
+        self.assertEqual(projected, old)
+        self.assertEqual(current['source_commit'], API.COMMIT)
+        self.assertEqual(current['source_tree'], API.TREE)
+        self.assertEqual(current['native_cold'], old['native_cold'])
+
+    def test_all_old_reader_and_public_compiler_inputs_unchanged(self):
+        for name, fixed in API.READERS.items():
+            with self.subTest(name=name):
+                self.assertEqual(API.pin(API.read(RUNTIME / name)), API.expected(fixed))
+
+    def test_unknown_truncated_appended_or_changed_original_rejected(self):
+        kind = 'qualify_root.py'
+        raw = API.read(FOLDER / kind)
+        for changed in (raw[:-1], raw + b'\n', raw.replace(b'HEPTA_COMMIT', b'HEPTA_COMMIU', 1)):
+            with self.assertRaises(ValueError):
+                API.derive(kind, changed)
+        with self.assertRaises(ValueError):
+            API.derive('unregistered.py', raw)
+
+    def test_tampered_derived_body_guard_and_relation_rejected(self):
+        kind = 'qualify_postfork.py'
+        raw = API.read(FOLDER / kind)
+        body, relation = API.derive(kind, raw)
+        for changed in (body + b'\n', body.replace(b'300', b'301', 1),
+                        body.replace(b'assert pin(raw) == PRIOR', b'assert True', 1)):
+            with self.assertRaises(ValueError):
+                READER.verify_program(API, kind, raw, changed, relation)
+        altered = copy.deepcopy(relation)
+        altered['original_limits_changed'] = True
+        with self.assertRaises(ValueError):
+            READER.verify_program(API, kind, raw, body, altered)
+
+    def test_forged_extra_change_cannot_authorize_other_code(self):
+        kind = 'qualify_postfork.py'
+        raw = API.read(FOLDER / kind)
+        body, relation = API.derive(kind, raw)
+        before, after = b'ORIGINAL_OUTER_LIMIT_SECONDS = 300', b'ORIGINAL_OUTER_LIMIT_SECONDS = 301'
+        changed = body.replace(before, after)
+        forged = copy.deepcopy(relation)
+        forged['derived'] = API.pin(changed)
+        forged['changes'].append({'before': before.decode(), 'after': after.decode(), 'count': 1})
+        self.assertTrue(READER.inverse_program(raw, changed, forged)['complete_original_inverse_exact'])
+        with self.assertRaises(ValueError):
+            READER.verify_program(API, kind, raw, changed, forged)
+
+    def test_original_case_inventory_and_300_second_program_are_unchanged(self):
+        original = load('qualify_postfork.py')
+        self.assertEqual(original.ORIGINAL_OUTER_LIMIT_SECONDS, API.ORIGINAL_LIMIT_SECONDS)
+        self.assertEqual(API.ORIGINAL_LIMIT_SECONDS, 300)
+        self.assertEqual([(row[0], row[3]) for row in original.PROGRAMS],
+                         [(row[0], row[1]) for row in READER.PROGRAMS])
+        self.assertEqual([row[2] for row in READER.PROGRAMS], [12, 32, 9, 9])
+        tree = ast.parse(API.read(FOLDER / 'qualify_root.py'))
+        old_guard = next(node for node in ast.walk(tree) if isinstance(node, ast.Call)
+                         and isinstance(node.func, ast.Name) and node.func.id == 'require'
+                         and any(isinstance(arg, ast.Constant) and arg.value ==
+                         'fresh current original root image differs from its separate prior qualification'
+                         for arg in node.args))
+        body, _ = API.derive('qualify_root.py', API.read(FOLDER / 'qualify_root.py'))
+        self.assertIn(ast.dump(old_guard, include_attributes=False), READER.guards(body))
+
+    def test_actual_derived_file_origin_is_separate_from_original_locator(self):
+        with tempfile.TemporaryDirectory() as directory:
+            provider = source_only_provider(directory)
+            for kind in API.ORIGINALS:
+                module = provider.load(kind, 'source_only_' + kind[:-3])
+                self.assertTrue(callable(module.main))
+                self.assertNotEqual(Path(module.__file__), FOLDER / kind)
+                self.assertEqual(Path(module.__provider_source_path__), FOLDER / kind)
+                self.assertEqual(API.pin(API.read(Path(module.__file__))), provider.programs[-1]['relation']['derived'])
+            self.assertEqual(len(provider.programs), 8)
+
+    def test_loader_only_routes_named_actual_old_inputs(self):
+        with tempfile.TemporaryDirectory() as directory:
+            provider = source_only_provider(directory)
+            called = []
+            def fallback(*args, **kwargs):
+                called.append((args, kwargs))
+                return 'ordinary-original-loader'
+            selected = provider.bind_loader(fallback, 'qualify_postfork.py')
+            actual = selected(FOLDER / 'qualify_root.py', 'source_only_root', provider.originals['qualify_root.py'])
+            self.assertEqual(actual.HEPTA_COMMIT, API.COMMIT)
+            self.assertEqual(called, [])
+            with self.assertRaises(ValueError):
+                selected(FOLDER / 'qualify_root.py', 'relabelled_root', b'other input')
+            foreign = Path(directory) / 'qualify_root.py'
+            self.assertEqual(selected(foreign, 'foreign'), 'ordinary-original-loader')
+            self.assertEqual(called[-1], ((foreign, 'foreign'), {}))
+
+    def test_foreign_loader_keeps_actual_positional_and_keyword_calls(self):
+        with tempfile.TemporaryDirectory() as directory:
+            provider = source_only_provider(directory)
+            calls = []
+            def fallback(*args, **kwargs):
+                calls.append((args, kwargs))
+            selected = provider.bind_loader(fallback, 'qualify_root.py')
+            path = Path(directory) / 'other.py'
+            selected(path, 'three', None)
+            selected(path, 'keyword', raw=b'code')
+            self.assertEqual(calls, [((path, 'three', None), {}), ((path, 'keyword'), {'raw': b'code'})])
+            with self.assertRaises(ValueError):
+                selected(path, 'invalid', b'a', raw=b'b')
+
+    def test_late_bytes_mode_and_equal_byte_replacement_are_rejected(self):
+        with tempfile.TemporaryDirectory() as directory:
+            for change in ('bytes', 'mode', 'replacement'):
+                with self.subTest(change=change):
+                    path = Path(directory) / change
+                    path.write_bytes(b'original')
+                    provider = source_only_provider(directory)
+                    provider.capture(path)
+                    if change == 'bytes':
+                        path.write_bytes(b'other')
+                    elif change == 'mode':
+                        path.chmod(0o600)
+                    else:
+                        replacement = Path(directory) / 'replacement-new'
+                        replacement.write_bytes(b'original')
+                        replacement.replace(path)
+                    with self.assertRaises(ValueError):
+                        provider.capture(path)
+
+    def test_symbolic_and_multiple_links_are_rejected(self):
+        with tempfile.TemporaryDirectory() as directory:
+            original = Path(directory) / 'original'
+            original.write_bytes(b'original')
+            symbolic, hard = Path(directory) / 'symbolic', Path(directory) / 'hard'
+            symbolic.symlink_to(original)
+            with self.assertRaises(ValueError):
+                API.read(symbolic)
+            os.link(original, hard)
+            with self.assertRaises(ValueError):
+                API.read(original)
+
+    def test_exact_original_budget_boundary(self):
+        value = API.Provider.__new__(API.Provider)
+        value.started_ns = 50
+        with mock.patch.object(API.time, 'monotonic_ns', return_value=50 + 299_999_999_999):
+            self.assertEqual(value.check_budget(), 299_999_999_999)
+        for now in (49, 50 + 300_000_000_000, 50 + 300_000_000_001):
+            with mock.patch.object(API.time, 'monotonic_ns', return_value=now):
+                with self.assertRaises(ValueError):
+                    value.check_budget()
+
+    def test_only_explicit_new_cli_option_is_removed(self):
+        old = ['--runtime', '/runtime/hia', '--hepta', '/hepta', '--cold', '/cold.json', '--output', '/out',
+               '--runtime-commit', 'a' * 40, '--runtime-tree', 'b' * 40, '--producer-commit', 'a' * 40]
+        self.assertEqual(ENTRY.retained_arguments([*old, '--compiler-profile', API.PROFILE]), old)
+        self.assertEqual(ENTRY.retained_arguments(['--compiler-profile=' + API.PROFILE, *old]), old)
+        for arguments in (old, [*old, '--compiler-profile'],
+                          [*old, '--compiler-profile', 'native/current_hia_compiler_d5e29598.json'],
+                          [*old, '--compiler-profile', API.PROFILE, '--compiler-profile', API.PROFILE]):
+            with self.assertRaises(ValueError):
+                ENTRY.retained_arguments(arguments)
+
+    def test_source_binding_has_exactly_six_additions_and_old_metadata(self):
+        raw = API.read(RUNTIME / 'native/runtime_mcp_sources.json')
+        original = API.binding_predecessor(raw)
+        self.assertEqual(API.pin(original), API.PRIOR_BINDING)
+        before, after = json.loads(original), json.loads(raw)
+        self.assertEqual(len(before['sources']), 2594)
+        self.assertEqual(len(after['sources']), 2600)
+        self.assertEqual(set(after['sources']) - set(before['sources']), set(API.NEW_SOURCES))
+        for name in API.NEW_SOURCES:
+            self.assertEqual(after['sources'][name], API.pin(API.read(RUNTIME / name)))
+        self.assertEqual({key: value for key, value in before.items() if key != 'sources'},
+                         {key: value for key, value in after.items() if key != 'sources'})
+
+    def test_binding_rejects_missing_extra_old_source_and_metadata_changes(self):
+        value = json.loads(API.read(RUNTIME / 'native/runtime_mcp_sources.json'))
+        mutations = []
+        missing = copy.deepcopy(value); del missing['sources'][API.SELF]; mutations.append(missing)
+        extra = copy.deepcopy(value); extra['sources']['native/unbound.hepta'] = API.IMAGE; mutations.append(extra)
+        old = copy.deepcopy(value); old['sources']['native/current_hia_compiler_d5e29598.json'] = API.IMAGE; mutations.append(old)
+        metadata = copy.deepcopy(value); metadata['provider_invented_qualification'] = True; mutations.append(metadata)
+        for changed in mutations:
+            with self.assertRaises(ValueError):
+                API.binding_predecessor(API.encode(changed))
+
+
+if __name__ == '__main__':
+    unittest.main()

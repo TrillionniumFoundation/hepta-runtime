@@ -1,0 +1,383 @@
+# Copyright 2026 TrillionniumFoundation; SPDX-License-Identifier: Apache-2.0
+"""An explicit fc5e provider for the complete retained post-fork qualification.
+
+Original programs remain physical, fixed Git inputs. Derived programs have
+their own physical files and source relations. No old image pin or deadline is
+changed, and the ordinary current public compiler performs the full admission.
+"""
+from __future__ import annotations
+import ast
+from hashlib import sha1, sha256
+import importlib
+import json
+import os
+from pathlib import Path
+import re
+import stat
+import subprocess
+import sys
+import time
+import types
+
+HERE = 'authoring/ssh_master_async'
+SELF = HERE + '/current_compiler_provider.py'
+PROFILE = 'native/current_hia_compiler_fc5e8e05.json'
+PROFILE_PIN = {'bytes': 734, 'sha256': 'dc5fa540fe3138186aaf2f91035dc013f351b1cec4dc31d27c64ceb9e4e07ed2'}
+COMMIT = 'fc5e8e05c3b3d7f3d54cd5540014a4fd7d276562'
+TREE = '6ab49ee3de69690d7a2dd6e0827c2858e005cfb0'
+PRIOR_COMMIT = 'd5e29598a4834e65e283099c20b3cfb6cb69c0e2'
+PRIOR_TREE = 'c676011df0d5e6edf312fffcc1f7d4927582d47e'
+IMAGE = {'bytes': 646696, 'sha256': 'cb47c1688d72db1fa8ea6867629125a7a2332ae7af3a3135904175c891c4fc03'}
+REFERENCE_COLD = {'bytes': 263545, 'sha256': '0befbd701183aec776391bec943f3200ab9d2ff76d723a111bd2658fea59b63d'}
+REFERENCE_OWNER = {'bytes': 464, 'sha256': '6d9e908aeb9ed48e57e417c2fd72a22a0feac8aec8389e8700e50ba7780242d4'}
+ORIGINAL_LIMIT_SECONDS = 300
+PRIOR_BINDING = {'bytes': 543924, 'sha256': '9a4d66c855810023988f4ce9d29916c761cc2bfa2a61719ea12fa2a2db33a148'}
+ORIGINALS = {
+    'qualify_root.py': (17945, 'cfc89c1ff6824900555f59b8e44713254ba5a2135b9f3f58fcb2deb85ccbe430'),
+    'qualify_worker.py': (9680, '1b2b0ea3828a6b2175bf44229037fea5293760b2020f1cd6479d42969728ee39'),
+    'qualify_parent.py': (11493, 'eeb0d1ad4fb25243c2b82f003ed4d6aea993683c4e1b51efce54da27a0c0d596'),
+    'qualify_effects.py': (14819, 'b1e99ea63f76e60333a25d779146982396903266b8b2fdde38008e560b27725c'),
+    'qualify_custody.py': (14476, 'e5a669749d8c5f49270baa7aebc21134b95b7d584e3d1e336bc2ef46b9962e50'),
+    'qualify_prequeue.py': (16391, 'aaf2d35b539f5417786b2e5bb8b00946c39e415494045dad0e85b5186f30760a'),
+    'qualify_spawn_error.py': (9512, '6e769059ea0f35b516d6ac89fb5e25cd63ffca6e726e507a53f851850ed393aa'),
+    'qualify_postfork.py': (11676, '663f98760ce48170611d92c963033af1e4de5a905fa88aa5d30e21ff66b76802'),
+}
+READERS = {
+    'scripts/public_current_member_compiler.py': (22373, '3a7ee4cef0a770c4118bf60695813e77a624807fb63368d86fc02ef27d3bdb34'),
+    'scripts/public_hia_service_compiler.py': (30054, '811fd31316e53fd5ed83d9cd5713aed094e37e8c094e160630466f6614e5c108'),
+    'native/current_hia_compiler_d5e29598.json': (734, 'ad06801878449dcb39a82a3004f1cc6f543102adc019178a85ff83830946ef2b'),
+    'authoring/current_ssh_mux/qualify.py': (23635, '59062f67152e12d898607f51e92fd0ed66dfa9836834854c0e92829b8ddcb217'),
+    HERE + '/read_postfork.py': (19370, '8384a48c90b32f46ca852baf53d476f9f2ee6c3cb8191c37cb6592b5de6f5424'),
+    HERE + '/read_root.py': (6700, '1b0d90db1c8b44596e5d7b8f200ed0308f78f59b5b868564039d38a8f6d20653'),
+    HERE + '/read_parent.py': (8908, '768a1d46e941c8642a6cd989dba49cf57d2f4ac6d345ede94258eb746a507e97'),
+    'native/current_ssh_mux_d5e29598.json': (12464, '1dfea955844fe26ee67a0d27ce803b541546dd5dfed33be939df0c9f768ada17'),
+}
+NEW_SOURCES = (PROFILE, SELF, HERE + '/qualify_postfork_fc5e.py',
+               HERE + '/read_postfork_fc5e.py', HERE + '/test_current_compiler_provider.py',
+               HERE + '/CURRENT_COMPILER_PROVIDER.md')
+_EXECUTED_PATH = Path(__file__).absolute()
+_EXECUTED_SOURCE = _EXECUTED_PATH.read_bytes()
+
+
+def require(ok, why):
+    if not ok:
+        raise ValueError(why)
+
+
+def pin(raw):
+    return {'bytes': len(raw), 'sha256': sha256(raw).hexdigest()}
+
+
+def expected(pair):
+    return {'bytes': pair[0], 'sha256': pair[1]}
+
+
+def unique(pairs):
+    value = {}
+    for key, item in pairs:
+        require(key not in value, 'duplicate provider JSON key')
+        value[key] = item
+    return value
+
+
+def physical(path):
+    path = Path(path).absolute()
+    before = path.lstat()
+    require(path.resolve(strict=True) == path and stat.S_ISREG(before.st_mode)
+            and before.st_nlink == 1, 'canonical single-link provider input required')
+    fields = ('st_dev', 'st_ino', 'st_mode', 'st_size', 'st_nlink', 'st_mtime_ns', 'st_ctime_ns')
+    identity = {key: getattr(before, key) for key in fields}
+    with os.fdopen(os.open(path, os.O_RDONLY | os.O_CLOEXEC | os.O_NOFOLLOW), 'rb') as stream:
+        require(all(getattr(os.fstat(stream.fileno()), key) == value for key, value in identity.items()),
+                'provider input changed before physical open')
+        raw = stream.read()
+        require(all(getattr(os.fstat(stream.fileno()), key) == value for key, value in identity.items()),
+                'provider input changed during physical read')
+    after = path.lstat()
+    require(all(getattr(after, key) == value for key, value in identity.items())
+            and len(raw) == before.st_size, 'provider path changed during physical read')
+    return raw, identity
+
+
+def read(path):
+    return physical(path)[0]
+
+
+def file_identity(path):
+    path = Path(path).absolute()
+    status = path.lstat()
+    require(path.resolve(strict=True) == path and stat.S_ISREG(status.st_mode)
+            and status.st_nlink == 1 and status.st_uid == os.geteuid(),
+            'ordinary owned physical evidence required')
+    return {key: getattr(status, key) for key in
+            ('st_dev', 'st_ino', 'st_mode', 'st_uid', 'st_size', 'st_nlink', 'st_mtime_ns', 'st_ctime_ns')}
+
+
+def encode(value):
+    return (json.dumps(value, sort_keys=True, indent=2, allow_nan=False) + '\n').encode()
+
+
+def put(path, raw):
+    path = Path(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with path.open('xb') as stream:
+        stream.write(raw if isinstance(raw, bytes) else encode(raw))
+
+
+def binding_predecessor(raw):
+    value = json.loads(raw, object_pairs_hook=unique)
+    require(value.get('schema') == 'hepta.runtime.public-source-closure.v2'
+            and type(value.get('sources')) is dict
+            and len(value['sources']) == 2600 and set(NEW_SOURCES) <= value['sources'].keys(),
+            'exact current provider source extension required')
+    for name in NEW_SOURCES:
+        del value['sources'][name]
+    original = encode(value)
+    require(pin(original) == PRIOR_BINDING, 'complete preceding source binding or registration metadata changed')
+    return original
+
+
+def guard_nodes(raw):
+    return [ast.dump(node, include_attributes=False) for node in ast.walk(ast.parse(raw))
+            if isinstance(node, (ast.Assert, ast.Raise))
+            or isinstance(node, ast.Call) and isinstance(node.func, ast.Name)
+            and node.func.id == 'require']
+
+
+def derive(kind, raw):
+    """Only a named compiler selection, source locator and loader binding vary."""
+    require(kind in ORIGINALS and pin(raw) == expected(ORIGINALS[kind]),
+            'complete original qualifier source differs')
+    text = raw.decode('utf-8')
+    require('__provider_' not in text, 'original qualifier already contains a provider')
+    changes = []
+    def replace(before, after, count):
+        nonlocal text
+        require(before != after and text.count(before) == count and after not in text,
+                'provider source transformation is ambiguous')
+        text = text.replace(before, after)
+        changes.append({'before': before, 'after': after, 'count': count})
+    count = text.count('Path(__file__)')
+    require(count >= 1, 'original qualifier has no physical source locator')
+    replace('Path(__file__)', 'Path(__provider_source_path__)', count)
+    if kind == 'qualify_root.py':
+        replace('HEPTA_COMMIT = "' + PRIOR_COMMIT + '"', 'HEPTA_COMMIT = "' + COMMIT + '"', 1)
+        replace('HEPTA_TREE = "' + PRIOR_TREE + '"', 'HEPTA_TREE = "' + TREE + '"', 1)
+        replace('                compiler_profile="native/current_hia_compiler_d5e29598.json")',
+                '                compiler_profile="' + PROFILE + '")\n'
+                '            __provider_context_admitted__(self)', 1)
+    loader = 'load' if kind == 'qualify_worker.py' else 'module'
+    tree = ast.parse(raw)
+    require(sum(isinstance(node, ast.FunctionDef) and node.name == loader for node in tree.body) == 1,
+            'original qualifier loader inventory differs')
+    tail = '\n' + loader + ' = __provider_bind_loader__(' + loader + ', ' + repr(kind) + ')\n'
+    derived = (text + tail).encode()
+    require(guard_nodes(derived) == guard_nodes(raw), 'an original guard changed')
+    inverse = text
+    for row in reversed(changes):
+        require(inverse.count(row['after']) == row['count'], 'provider inverse anchor differs')
+        inverse = inverse.replace(row['after'], row['before'])
+    require(inverse.encode() == raw, 'complete original qualifier inverse differs')
+    return derived, {'schema': 'hepta.runtime.fc5e-qualifier-source-relation.v1',
+        'path': HERE + '/' + kind, 'original': pin(raw), 'derived': pin(derived),
+        'changes': changes, 'adapter_tail': tail, 'loader': loader,
+        'complete_original_inverse_exact': True, 'original_assert_raise_and_require_nodes_exact': True,
+        'old_d5e_member_image_guards_changed': False, 'original_limits_changed': False,
+        'original_case_programs_changed': False, 'native_qualification_granted': False}
+
+
+class Provider:
+    def __init__(self, args, area, started_ns):
+        self.args, self.root, self.area, self.started_ns = args, args.runtime, Path(area), started_ns
+        require(args.compiler_profile == PROFILE and args.runtime_commit == args.producer_commit,
+                'explicit fc5e profile and one exact qualification author are required')
+        require(self.root.resolve(strict=True) == self.root
+                and _EXECUTED_PATH == self.root / SELF
+                and read(_EXECUTED_PATH) == _EXECUTED_SOURCE,
+                'provider must execute from its actual selected Runtime source')
+        require(not self.area.exists() and self.area.parent.resolve(strict=True) == self.area.parent
+                and not self.area.is_relative_to(self.root)
+                and not self.area.is_relative_to(args.hepta), 'fresh independent provider area required')
+        self.captured, self.identities, self.programs, self.evidence_identities = {}, {}, [], {}
+        self.context, self.driver = None, None
+        self.expected_runtime = {'commit': args.runtime_commit, 'tree': args.runtime_tree}
+        require(all(re.fullmatch('[0-9a-f]{40}', value) for value in self.expected_runtime.values()),
+                'provider requires an exact Runtime tuple')
+        self.check_git()
+        binding_raw = self.capture(self.root / 'native/runtime_mcp_sources.json')
+        self.binding_relation = {'before': pin(binding_predecessor(binding_raw)), 'after': pin(binding_raw),
+            'only_added_sources': list(NEW_SOURCES), 'registration_or_qualification_metadata_changed': False}
+        binding = json.loads(binding_raw, object_pairs_hook=unique)
+        names = set(NEW_SOURCES) | set(READERS) | {HERE + '/' + name for name in ORIGINALS}
+        require(binding.get('schema') == 'hepta.runtime.public-source-closure.v2'
+                and names <= set(binding['sources']), 'provider lacks its complete current source binding')
+        self.source_inputs = {}
+        for name in sorted(names):
+            raw = self.capture(self.root / name)
+            require(pin(raw) == binding['sources'][name], 'bound provider source differs: ' + name)
+            self.source_inputs[name] = self.git_file(name, raw)
+        for name, fixed in READERS.items():
+            require(pin(self.captured[self.root / name]) == expected(fixed), 'original reader or image authority changed')
+        self.originals = {kind: self.captured[self.root / HERE / kind] for kind in ORIGINALS}
+        for kind, raw in self.originals.items():
+            require(pin(raw) == expected(ORIGINALS[kind]), 'original qualification source changed')
+        profile_raw = self.captured[self.root / PROFILE]
+        require(pin(profile_raw) == PROFILE_PIN, 'selected fc5e profile differs')
+        self.profile = json.loads(profile_raw, object_pairs_hook=unique)
+        require(self.profile['source_commit'] == COMMIT and self.profile['source_tree'] == TREE
+                and self.profile['compiler'] == IMAGE, 'explicit compiler tuple differs')
+        cold_raw = self.capture(args.cold)
+        require(pin(cold_raw) == REFERENCE_COLD, 'selected actual fc5e cold receipt differs')
+        self.cold_report = json.loads(cold_raw, object_pairs_hook=unique)
+        index = json.loads(self.capture(args.cold.with_suffix('.generations.json')), object_pairs_hook=unique)
+        require(index.get('source_head') == COMMIT and index.get('location_index_only') is True
+                and index.get('hosted_qualification_claimed') is False
+                and index.get('native_report') == {'path': str(args.cold), **REFERENCE_COLD},
+                'fc5e generation locations do not bind the actual receipt')
+        rows = index.get('generations')
+        require(type(rows) is list and [row.get('name') for row in rows] == ['B1', 'B2', 'B3'],
+                'fc5e requires all three actual generation locations')
+        images = [Path(row['produced_image']) for row in rows]
+        require(len(set(images)) == 3, 'fc5e generation locations are not distinct')
+        for row, path in zip(rows, images, strict=True):
+            require(pin(self.capture(path)) == IMAGE
+                    and row['produced_bytes'] == IMAGE['bytes']
+                    and row['produced_sha256'] == IMAGE['sha256'], 'actual fc5e generation differs')
+        self.owner_path = images[-1].parent.parent.parent / 'process-owner.receipt'
+        require(pin(self.capture(self.owner_path)) == REFERENCE_OWNER, 'actual fc5e owner receipt differs')
+        self.area.mkdir(mode=0o700)
+        self.binding_raw = binding_raw
+        self.check_budget()
+
+    def capture(self, path):
+        path = Path(path).absolute()
+        raw, identity = physical(path)
+        require(path not in self.captured or (self.captured[path] == raw
+                and self.identities[path] == identity), 'provider physical custody changed')
+        self.captured[path], self.identities[path] = raw, identity
+        return raw
+
+    def git(self, *args):
+        return subprocess.check_output(['/usr/bin/git', '--no-replace-objects', '-C', str(self.root), *args],
+            env=dict(os.environ, GIT_NO_LAZY_FETCH='1', GIT_OPTIONAL_LOCKS='0', GIT_TERMINAL_PROMPT='0'), timeout=30)
+
+    def check_git(self):
+        require({'commit': self.git('rev-parse', 'HEAD').decode().strip(),
+                 'tree': self.git('rev-parse', 'HEAD^{tree}').decode().strip()} == self.expected_runtime
+                and not self.git('status', '--porcelain=v1', '--untracked-files=all'),
+                'provider Runtime tuple or clean source changed')
+
+    def git_file(self, name, raw):
+        record = self.git('ls-tree', '-z', self.args.runtime_commit, '--', ':(literal)' + name)
+        require(record.count(b'\0') == 1, 'provider Git source member missing')
+        meta, actual = record[:-1].split(b'\t')
+        mode, kind, blob = meta.split()
+        require(actual.decode() == name and kind == b'blob' and mode in (b'100644', b'100755')
+                and sha1(b'blob ' + str(len(raw)).encode() + b'\0' + raw).hexdigest() == blob.decode()
+                and stat.S_IMODE((self.root / name).stat().st_mode) == (0o755 if mode == b'100755' else 0o644),
+                'provider actual source differs from its Git member')
+        return {**pin(raw), 'git_blob': blob.decode(), 'mode': mode.decode()}
+
+    def check_budget(self):
+        elapsed = time.monotonic_ns() - self.started_ns
+        require(0 <= elapsed < ORIGINAL_LIMIT_SECONDS * 1000000000,
+                'original aggregate 300-second limit exhausted')
+        return elapsed
+
+    def recheck(self):
+        self.check_budget()
+        self.check_git()
+        for path, raw in tuple(self.captured.items()):
+            require(self.capture(path) == raw, 'captured provider input changed')
+        for row in self.programs:
+            body, identity = physical(Path(row['physical_program']))
+            require(pin(body) == row['relation']['derived'] and identity == row['physical_identity'],
+                    'executed physical provider program changed')
+        for path, identity in self.evidence_identities.items():
+            require(file_identity(Path(path)) == identity, 'admitted cold evidence physical custody changed')
+        if self.context is not None:
+            self.context.recheck()
+        self.check_budget()
+
+    def bind_loader(self, original, caller):
+        require(caller in ORIGINALS and callable(original), 'unexpected provider loader binding')
+        def selected(path, name, *args, **kwargs):
+            require(len(args) <= 1 and set(kwargs) <= {'raw'} and not (args and kwargs),
+                    'unknown original loader call signature')
+            supplied = bool(args) or bool(kwargs)
+            raw = args[0] if args else kwargs.get('raw')
+            actual_path = Path(path).absolute()
+            if actual_path.parent == self.root / HERE and actual_path.name in ORIGINALS:
+                require(not supplied or raw is None or raw == self.originals[actual_path.name],
+                        'original loader argument was relabelled')
+                return self.load(actual_path.name, name)
+            value = original(path, name, *args, **kwargs)
+            if actual_path == self.root / 'authoring/current_ssh_mux/qualify.py':
+                require(pin(read(actual_path)) == expected(READERS['authoring/current_ssh_mux/qualify.py']),
+                        'actual original driver differs')
+                self.driver = value
+            return value
+        return selected
+
+    def load(self, kind, name):
+        self.check_budget()
+        require(type(name) is str and name.isidentifier() and name != '__main__',
+                'derived qualifier requires an explicit non-entry module name')
+        raw = self.originals[kind]
+        require(self.capture(self.root / HERE / kind) == raw, 'original qualification input changed')
+        body, relation = derive(kind, raw)
+        target = self.area / 'programs' / (str(len(self.programs)).zfill(3) + '-' + kind)
+        put(target, body)
+        actual, identity = physical(target)
+        require(actual == body, 'physical provider program differs before execution')
+        row = {'physical_program': str(target), 'original_source': str(self.root / HERE / kind),
+               'relation': relation, 'module_name': name, 'physical_identity': identity}
+        self.programs.append(row)
+        value = types.ModuleType(name)
+        value.__file__ = str(target)
+        value.__provider_source_path__ = str(self.root / HERE / kind)
+        value.__provider_bind_loader__ = self.bind_loader
+        value.__provider_context_admitted__ = self.context_admitted
+        exec(compile(read(target), str(target), 'exec', dont_inherit=True), value.__dict__)
+        require(value.__file__ == str(target), 'provider module falsified its physical origin')
+        return value
+
+    def context_admitted(self, context):
+        require(self.context is None, 'provider received a second compiler context')
+        compiler = context.compiler
+        require({key: compiler.identity[key] for key in ('commit', 'tree')} == {'commit': COMMIT, 'tree': TREE}
+                and compiler.identity['native_cold_source_count'] == 1911
+                and pin(read(compiler.compiler)) == IMAGE,
+                'actual complete public compiler admission selected another compiler')
+        admission_path = compiler.area / 'COMPILER_ADMISSION.json'
+        admission = json.loads(self.capture(admission_path), object_pairs_hook=unique)
+        require(admission['original_complete_admission_executed'] is True
+                and admission['cold_receipt'] == REFERENCE_COLD and admission['profile'] == PROFILE_PIN
+                and len(admission['original_physical_phase_readback']) == 60,
+                'actual complete cold admission or original phase inventory differs')
+        self.evidence_identities = {}
+        cold_rows = {row['id']: row for row in self.cold_report['phases']}
+        phase_seen = set()
+        for row in admission['original_physical_phase_readback']:
+            name = row['id']
+            require(name in cold_rows and name not in phase_seen, 'duplicate or unknown admitted cold phase')
+            for role, path in (
+                    ('archive', self.owner_path.parent / 'qualification' / (name + '.hiaqar')),
+                    ('journal', self.owner_path.parent / 'qualification' / name / 'evidence.hiaqj')):
+                require(row[role]['path'] == str(path)
+                        and row[role]['sha256'] == cold_rows[name][role + '_sha256'],
+                        'admitted cold evidence identity or location differs')
+                physical_identity = file_identity(path)
+                require(physical_identity['st_size'] == row[role]['bytes'], 'admitted cold evidence extent changed')
+                self.evidence_identities[str(path)] = physical_identity
+            phase_seen.add(name)
+        require(phase_seen == set(cold_rows) and len(phase_seen) == 60,
+                'complete admitted cold evidence inventory differs')
+        owner_reader = importlib.import_module('tools.export_hia_native_cold_bootstrap')
+        owner = owner_reader.owned_receipt(self.captured[self.owner_path])
+        require(owner['native_nested_ns'] == self.cold_report['nested_wall_elapsed_ns']
+                and owner['native_cleanup_ns'] == self.cold_report['cleanup_wall_elapsed_ns'],
+                'actual original owner does not bind the selected cold execution')
+        compiler._recheck()
+        self.context, self.admission_path, self.owner = context, admission_path, owner
+        self.check_budget()
