@@ -1,5 +1,5 @@
 # Copyright 2026 TrillionniumFoundation; SPDX-License-Identifier: Apache-2.0
-"""An explicit fc5e provider for the complete retained post-fork qualification.
+"""Explicit fixed compiler selections for complete retained post-fork gates.
 
 Original programs remain physical, fixed Git inputs. Derived programs have
 their own physical files and source relations. No old image pin or deadline is
@@ -30,6 +30,12 @@ PRIOR_TREE = 'c676011df0d5e6edf312fffcc1f7d4927582d47e'
 IMAGE = {'bytes': 646696, 'sha256': 'cb47c1688d72db1fa8ea6867629125a7a2332ae7af3a3135904175c891c4fc03'}
 REFERENCE_COLD = {'bytes': 263545, 'sha256': '0befbd701183aec776391bec943f3200ab9d2ff76d723a111bd2658fea59b63d'}
 REFERENCE_OWNER = {'bytes': 464, 'sha256': '6d9e908aeb9ed48e57e417c2fd72a22a0feac8aec8389e8700e50ba7780242d4'}
+PROFILE_7D = 'native/current_hia_compiler_7dffa867.json'
+PROFILE_7D_PIN = {'bytes': 734, 'sha256': 'cb7a480c8ac6b899e565424307bc35d8b4af5f5d8f386a656e6ebcdec64a246b'}
+COMMIT_7D = '7dffa867f8fa6cea68ecc1eafb373196850c0468'
+TREE_7D = '130667e9d57b92df699d141ce003bfbfa786fa96'
+REFERENCE_7D_COLD = {'bytes': 263544, 'sha256': 'ca2b3ae374a0e46d5f43ba7f0cb25c5a60e0bb707b12c82ee26b256db1b33bca'}
+REFERENCE_7D_OWNER = {'bytes': 464, 'sha256': '37a10974221cce57556246272876aad19841c749acb7868ddf38d47a7f1b0cc6'}
 ORIGINAL_LIMIT_SECONDS = 300
 PRIOR_BINDING = {'bytes': 543924, 'sha256': '9a4d66c855810023988f4ce9d29916c761cc2bfa2a61719ea12fa2a2db33a148'}
 ORIGINALS = {
@@ -72,6 +78,9 @@ CAPTURE_PRIOR_OWNER = {'bytes': 19123, 'sha256': '7f1121a13d0f70f603bbfdf2bd82c0
 CAPTURE_PRIOR_HELPER = {'bytes': 17161, 'sha256': '79cda715d206ec10835c93bb9841308414cd3b1355e443d2551bd20abdbc16f1'}
 CAPTURE_ADDITIONS = ('tests/test_hia_source_capture.py', CAPTURE_RELATION,
                      'docs/hia-source-capture-20261209.md', PROVIDER_RELATION)
+SELECTION_ADDITIONS = (PROFILE_7D, HERE + '/qualify_postfork_7dffa867.py',
+                       HERE + '/read_postfork_7dffa867.py',
+                       HERE + '/test_7dffa867_compiler_provider.py')
 PROVIDER_REPLACEMENTS = (SELF, HERE + '/test_current_compiler_provider.py',
                          HERE + '/CURRENT_COMPILER_PROVIDER.md')
 BINDING_REPLACEMENTS = {'authoring/ssh_master_lifecycle/author_postfork_custody.py': {'before': {'bytes': 6128, 'sha256': 'e32bbaca3f7004985df4cb48fb8eb824892aa1c6a9190d427a483693776bad4c'}, 'after': {'bytes': 17768, 'sha256': 'decd191eef8bda5bbd45339a2636521bd3bec1d591868b85ede8757ace0092ec'}}, 'authoring/ssh_master_lifecycle/postfork_custody.pseudo': {'before': {'bytes': 21076, 'sha256': '5835fcc31adbf8f20f6e9f33e7baa20962b4313cce660656754f828b2f60b338'}, 'after': {'bytes': 21552, 'sha256': 'e064f4c3c3f5ad3dacf41c9f50fabc1acee9ed5bec4dcc96f8767ad29eb949e7'}}, 'authoring/ssh_master_lifecycle/postfork_custody.hepta': {'before': {'bytes': 245094, 'sha256': '8dc00f1d276e64e269cd63c5954d817de00a5a9f0e24d7f8447294d14dc1b7fb'}, 'after': {'bytes': 236272, 'sha256': '193e3ec189a3ea2b81a45727e47611ba324b53f28fd9bff5fd0832bb133f40a1'}}, 'authoring/ssh_master_lifecycle/postfork_custody_composition.json': {'before': {'bytes': 4974, 'sha256': 'c2b1ea907a8070c2126a9080527b9993cc28b4139a66406d31a47ee89cda8ab4'}, 'after': {'bytes': 15984, 'sha256': '67b06e4ddb388582b1a3c9b0c0bf7c1e90f764e0f5c28046eb24ef0b310dfd91'}}}
@@ -90,6 +99,21 @@ def pin(raw):
 
 def expected(pair):
     return {'bytes': pair[0], 'sha256': pair[1]}
+
+
+def compiler_selection(profile):
+    """Select a distinct physical campaign without changing any earlier tuple."""
+    require(type(profile) is str and profile in (PROFILE, PROFILE_7D),
+            'an explicitly supported complete compiler campaign is required')
+    if profile == PROFILE:
+        return {'profile': PROFILE, 'profile_pin': PROFILE_PIN, 'commit': COMMIT,
+                'tree': TREE, 'image': IMAGE, 'cold': REFERENCE_COLD,
+                'owner': REFERENCE_OWNER, 'relation_schema':
+                'hepta.runtime.fc5e-qualifier-source-relation.v1'}
+    return {'profile': PROFILE_7D, 'profile_pin': PROFILE_7D_PIN, 'commit': COMMIT_7D,
+            'tree': TREE_7D, 'image': IMAGE, 'cold': REFERENCE_7D_COLD,
+            'owner': REFERENCE_7D_OWNER, 'relation_schema':
+            'hepta.runtime.7dffa867-qualifier-source-relation.v1'}
 
 
 def unique(pairs):
@@ -199,13 +223,15 @@ def capture_binding_predecessor(raw):
     correction = source_capture_relation()
     value = json.loads(raw, object_pairs_hook=unique)
     require(value.get('schema') == 'hepta.runtime.public-source-closure.v2'
-            and type(value.get('sources')) is dict and len(value['sources']) == 2613,
+            and type(value.get('sources')) is dict
+            and len(value['sources']) == 2613 + len(SELECTION_ADDITIONS),
             'complete capture-corrected provider source domain required')
     retained = correction['source_graph_preservation']
     require(tuple(retained['new_sources']) == CAPTURE_ADDITIONS
             and retained['prior_binding'] == CAPTURE_PRIOR_BINDING,
             'capture correction changed its complete preceding domain')
-    names = set(CAPTURE_ADDITIONS) | set(correction['files']) | set(PROVIDER_REPLACEMENTS)
+    names = (set(CAPTURE_ADDITIONS) | set(SELECTION_ADDITIONS)
+             | set(correction['files']) | set(PROVIDER_REPLACEMENTS))
     names.update((CAPTURE_MAP, CAPTURE_OWNER, CAPTURE_HELPER))
     physical_sources = {name: read(root / name) for name in sorted(names)}
     for name, body in physical_sources.items():
@@ -227,7 +253,8 @@ def capture_binding_predecessor(raw):
     require(pin(previous_sources[CAPTURE_HELPER]) == CAPTURE_PRIOR_HELPER,
             'complete preceding helper composition differs')
     mapping = json.loads(physical_sources[CAPTURE_MAP], object_pairs_hook=unique)
-    for name in (*CAPTURE_ADDITIONS, *retained['previously_unregistered_inputs']):
+    for name in (*CAPTURE_ADDITIONS, *SELECTION_ADDITIONS,
+                 *retained['previously_unregistered_inputs']):
         body = read(root / name)
         require(mapping['additions'].get(name) == {**pin(body), 'mode': 0o644,
                     'git_blob': sha1(b'blob ' + str(len(body)).encode() + b'\0' + body).hexdigest()},
@@ -259,7 +286,7 @@ def capture_binding_predecessor(raw):
     previous_sources[CAPTURE_OWNER] = owner.encode()
     require(pin(previous_sources[CAPTURE_OWNER]) == CAPTURE_PRIOR_OWNER,
             'complete original provider source producer differs')
-    for name in CAPTURE_ADDITIONS:
+    for name in CAPTURE_ADDITIONS + SELECTION_ADDITIONS:
         del value['sources'][name]
     for name, previous in previous_sources.items():
         value['sources'][name] = pin(previous)
@@ -300,8 +327,9 @@ def guard_nodes(raw):
             and node.func.id == 'require']
 
 
-def derive(kind, raw):
+def derive(kind, raw, *, compiler_profile=PROFILE):
     """Only a named compiler selection, source locator and loader binding vary."""
+    selection = compiler_selection(compiler_profile)
     require(kind in ORIGINALS and pin(raw) == expected(ORIGINALS[kind]),
             'complete original qualifier source differs')
     text = raw.decode('utf-8')
@@ -317,10 +345,12 @@ def derive(kind, raw):
     require(count >= 1, 'original qualifier has no physical source locator')
     replace('Path(__file__)', 'Path(__provider_source_path__)', count)
     if kind == 'qualify_root.py':
-        replace('HEPTA_COMMIT = "' + PRIOR_COMMIT + '"', 'HEPTA_COMMIT = "' + COMMIT + '"', 1)
-        replace('HEPTA_TREE = "' + PRIOR_TREE + '"', 'HEPTA_TREE = "' + TREE + '"', 1)
+        replace('HEPTA_COMMIT = "' + PRIOR_COMMIT + '"',
+                'HEPTA_COMMIT = "' + selection['commit'] + '"', 1)
+        replace('HEPTA_TREE = "' + PRIOR_TREE + '"',
+                'HEPTA_TREE = "' + selection['tree'] + '"', 1)
         replace('                compiler_profile="native/current_hia_compiler_d5e29598.json")',
-                '                compiler_profile="' + PROFILE + '")\n'
+                '                compiler_profile="' + selection['profile'] + '")\n'
                 '            __provider_context_admitted__(self)', 1)
     loader = 'load' if kind == 'qualify_worker.py' else 'module'
     tree = ast.parse(raw)
@@ -334,7 +364,7 @@ def derive(kind, raw):
         require(inverse.count(row['after']) == row['count'], 'provider inverse anchor differs')
         inverse = inverse.replace(row['after'], row['before'])
     require(inverse.encode() == raw, 'complete original qualifier inverse differs')
-    return derived, {'schema': 'hepta.runtime.fc5e-qualifier-source-relation.v1',
+    return derived, {'schema': selection['relation_schema'],
         'path': HERE + '/' + kind, 'original': pin(raw), 'derived': pin(derived),
         'changes': changes, 'adapter_tail': tail, 'loader': loader,
         'complete_original_inverse_exact': True, 'original_assert_raise_and_require_nodes_exact': True,
@@ -345,8 +375,10 @@ def derive(kind, raw):
 class Provider:
     def __init__(self, args, area, started_ns):
         self.args, self.root, self.area, self.started_ns = args, args.runtime, Path(area), started_ns
-        require(args.compiler_profile == PROFILE and args.runtime_commit == args.producer_commit,
-                'explicit fc5e profile and one exact qualification author are required')
+        self.compiler_profile = args.compiler_profile
+        self.selection = selection = compiler_selection(self.compiler_profile)
+        require(args.runtime_commit == args.producer_commit,
+                'one exact qualification author is required')
         require(self.root.resolve(strict=True) == self.root
                 and _EXECUTED_PATH == self.root / SELF
                 and read(_EXECUTED_PATH) == _EXECUTED_SOURCE,
@@ -362,7 +394,7 @@ class Provider:
         self.check_git()
         binding_raw = self.capture(self.root / 'native/runtime_mcp_sources.json')
         self.binding_relation = {'before': pin(binding_predecessor(binding_raw)), 'after': pin(binding_raw),
-            'only_added_sources': list(BINDING_ADDITIONS + CAPTURE_ADDITIONS),
+            'only_added_sources': list(BINDING_ADDITIONS + CAPTURE_ADDITIONS + SELECTION_ADDITIONS),
             'source_capture_relation': CAPTURE_RELATION_PIN,
             'complete_capture_predecessor': CAPTURE_PRIOR_BINDING,
             'retained_original_sources_newly_bound': list(RETAINED_BINDINGS),
@@ -370,7 +402,8 @@ class Provider:
             'registration_or_qualification_metadata_changed': False}
         binding = json.loads(binding_raw, object_pairs_hook=unique)
         names = (set(NEW_SOURCES) | set(READERS) | set(BINDING_REPLACEMENTS)
-                 | set(CAPTURE_ADDITIONS) | set(source_capture_relation()['files'])
+                 | set(CAPTURE_ADDITIONS) | set(SELECTION_ADDITIONS)
+                 | set(source_capture_relation()['files'])
                  | {CAPTURE_MAP, CAPTURE_OWNER, CAPTURE_HELPER}
                  | {HERE + '/' + name for name in ORIGINALS})
         require(binding.get('schema') == 'hepta.runtime.public-source-closure.v2'
@@ -386,30 +419,33 @@ class Provider:
         self.originals = {kind: self.captured[self.root / HERE / kind] for kind in ORIGINALS}
         for kind, raw in self.originals.items():
             require(pin(raw) == expected(ORIGINALS[kind]), 'original qualification source changed')
-        profile_raw = self.captured[self.root / PROFILE]
-        require(pin(profile_raw) == PROFILE_PIN, 'selected fc5e profile differs')
+        profile_raw = self.captured[self.root / self.compiler_profile]
+        require(pin(profile_raw) == selection['profile_pin'], 'selected campaign profile differs')
         self.profile = json.loads(profile_raw, object_pairs_hook=unique)
-        require(self.profile['source_commit'] == COMMIT and self.profile['source_tree'] == TREE
-                and self.profile['compiler'] == IMAGE, 'explicit compiler tuple differs')
+        require(self.profile['source_commit'] == selection['commit']
+                and self.profile['source_tree'] == selection['tree']
+                and self.profile['compiler'] == selection['image'], 'explicit compiler tuple differs')
         cold_raw = self.capture(args.cold)
-        require(pin(cold_raw) == REFERENCE_COLD, 'selected actual fc5e cold receipt differs')
+        require(pin(cold_raw) == selection['cold'], 'selected actual cold receipt differs')
         self.cold_report = json.loads(cold_raw, object_pairs_hook=unique)
         index = json.loads(self.capture(args.cold.with_suffix('.generations.json')), object_pairs_hook=unique)
-        require(index.get('source_head') == COMMIT and index.get('location_index_only') is True
+        require(index.get('source_head') == selection['commit'] and index.get('location_index_only') is True
                 and index.get('hosted_qualification_claimed') is False
-                and index.get('native_report') == {'path': str(args.cold), **REFERENCE_COLD},
-                'fc5e generation locations do not bind the actual receipt')
+                and index.get('native_report') == {'path': str(args.cold), **selection['cold']},
+                'selected generation locations do not bind the actual receipt')
         rows = index.get('generations')
         require(type(rows) is list and [row.get('name') for row in rows] == ['B1', 'B2', 'B3'],
-                'fc5e requires all three actual generation locations')
+                'selected campaign requires all three actual generation locations')
         images = [Path(row['produced_image']) for row in rows]
-        require(len(set(images)) == 3, 'fc5e generation locations are not distinct')
+        require(len(set(images)) == 3, 'selected generation locations are not distinct')
         for row, path in zip(rows, images, strict=True):
-            require(pin(self.capture(path)) == IMAGE
-                    and row['produced_bytes'] == IMAGE['bytes']
-                    and row['produced_sha256'] == IMAGE['sha256'], 'actual fc5e generation differs')
+            require(pin(self.capture(path)) == selection['image']
+                    and row['produced_bytes'] == selection['image']['bytes']
+                    and row['produced_sha256'] == selection['image']['sha256'],
+                    'actual selected generation differs')
         self.owner_path = images[-1].parent.parent.parent / 'process-owner.receipt'
-        require(pin(self.capture(self.owner_path)) == REFERENCE_OWNER, 'actual fc5e owner receipt differs')
+        require(pin(self.capture(self.owner_path)) == selection['owner'],
+                'actual selected owner receipt differs')
         self.area.mkdir(mode=0o700)
         self.binding_raw = binding_raw
         self.check_budget()
@@ -490,7 +526,7 @@ class Provider:
                 'derived qualifier requires an explicit non-entry module name')
         raw = self.originals[kind]
         require(self.capture(self.root / HERE / kind) == raw, 'original qualification input changed')
-        body, relation = derive(kind, raw)
+        body, relation = derive(kind, raw, compiler_profile=self.compiler_profile)
         target = self.area / 'programs' / (str(len(self.programs)).zfill(3) + '-' + kind)
         put(target, body)
         actual, identity = physical(target)
@@ -510,14 +546,17 @@ class Provider:
     def context_admitted(self, context):
         require(self.context is None, 'provider received a second compiler context')
         compiler = context.compiler
-        require({key: compiler.identity[key] for key in ('commit', 'tree')} == {'commit': COMMIT, 'tree': TREE}
+        selection = self.selection
+        require({key: compiler.identity[key] for key in ('commit', 'tree')} ==
+                {key: selection[key] for key in ('commit', 'tree')}
                 and compiler.identity['native_cold_source_count'] == 1911
-                and pin(read(compiler.compiler)) == IMAGE,
+                and pin(read(compiler.compiler)) == selection['image'],
                 'actual complete public compiler admission selected another compiler')
         admission_path = compiler.area / 'COMPILER_ADMISSION.json'
         admission = json.loads(self.capture(admission_path), object_pairs_hook=unique)
         require(admission['original_complete_admission_executed'] is True
-                and admission['cold_receipt'] == REFERENCE_COLD and admission['profile'] == PROFILE_PIN
+                and admission['cold_receipt'] == selection['cold']
+                and admission['profile'] == selection['profile_pin']
                 and len(admission['original_physical_phase_readback']) == 60,
                 'actual complete cold admission or original phase inventory differs')
         self.evidence_identities = {}

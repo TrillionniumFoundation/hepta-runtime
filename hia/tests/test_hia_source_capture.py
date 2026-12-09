@@ -37,7 +37,20 @@ class SourceCaptureTests(unittest.TestCase):
         retained = correction["source_graph_preservation"]
         binding = json.loads((ROOT / "native/runtime_mcp_sources.json").read_bytes())
         relation = json.loads((ROOT / ".github/scripts/hia_runtime_public_source_relation.json").read_bytes())
-        names = sorted(set(binding["sources"]) - set(retained["new_sources"]))
+        selection_names = {
+            "native/current_hia_compiler_7dffa867.json",
+            "authoring/ssh_master_async/qualify_postfork_7dffa867.py",
+            "authoring/ssh_master_async/read_postfork_7dffa867.py",
+            "authoring/ssh_master_async/test_7dffa867_compiler_provider.py",
+        }
+        spec = importlib.util.spec_from_file_location(
+            "capture_provider_selection_inverse", ROOT / "authoring/ssh_master_async/current_compiler_provider.py")
+        provider = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(provider)
+        self.assertEqual(set(provider.SELECTION_ADDITIONS), selection_names)
+        self.assertEqual(provider.pin(provider.capture_binding_predecessor(provider.encode(binding))),
+                         provider.CAPTURE_PRIOR_BINDING)
+        names = sorted(set(binding["sources"]) - set(retained["new_sources"]) - selection_names)
         self.assertEqual(len(names), retained["prior_source_count"])
         raw = (json.dumps(names, sort_keys=True, separators=(",", ":")) + "\n").encode()
         self.assertEqual(hashlib.sha256(raw).hexdigest(), retained["prior_source_names_sha256"])

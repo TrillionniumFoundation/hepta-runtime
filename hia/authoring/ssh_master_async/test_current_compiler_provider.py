@@ -37,6 +37,7 @@ def source_only_provider(area):
     value.captured, value.identities, value.programs = {}, {}, []
     value.originals = {name: API.read(FOLDER / name) for name in API.ORIGINALS}
     value.context, value.driver = None, None
+    value.compiler_profile = API.PROFILE
     return value
 
 
@@ -224,10 +225,10 @@ class CurrentCompilerProviderSources(unittest.TestCase):
         self.assertEqual(API.pin(original), API.PRIOR_BINDING)
         before, after = json.loads(original), json.loads(raw)
         self.assertEqual(len(before['sources']), 2594)
-        self.assertEqual(len(after['sources']), 2613)
+        self.assertEqual(len(after['sources']), 2613 + len(API.SELECTION_ADDITIONS))
         self.assertEqual(set(after['sources']) - set(before['sources']),
-                         set(API.BINDING_ADDITIONS + API.CAPTURE_ADDITIONS))
-        for name in API.BINDING_ADDITIONS + API.CAPTURE_ADDITIONS:
+                         set(API.BINDING_ADDITIONS + API.CAPTURE_ADDITIONS + API.SELECTION_ADDITIONS))
+        for name in API.BINDING_ADDITIONS + API.CAPTURE_ADDITIONS + API.SELECTION_ADDITIONS:
             self.assertEqual(after['sources'][name], API.pin(API.read(RUNTIME / name)))
         capture_before = json.loads(API.capture_binding_predecessor(raw))
         self.assertEqual({key: value for key, value in before.items() if key != 'sources'},

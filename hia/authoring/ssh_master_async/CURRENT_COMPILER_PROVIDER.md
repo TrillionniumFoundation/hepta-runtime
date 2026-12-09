@@ -221,3 +221,46 @@ altered reader bodies and altered provider relations must fail. These checks
 establish source admission only. A new successful native run and its independent
 physical readback remain necessary before claiming the combined candidate is
 qualified.
+
+## Separate 7dffa867 campaign
+
+`native/current_hia_compiler_7dffa867.json` is a separate explicit selection.
+It binds Hepta commit `7dffa867f8fa6cea68ecc1eafb373196850c0468` and tree
+`130667e9d57b92df699d141ce003bfbfa786fa96`. The B1/B2/B3 byte identity matches
+the fc5e images, but the source campaign and physical execution receipts do not.
+The actual 7d report is 263,544 bytes with SHA-256
+`ca2b3ae374a0e46d5f43ba7f0cb25c5a60e0bb707b12c82ee26b256db1b33bca`;
+its 464-byte owner receipt has SHA-256
+`37a10974221cce57556246272876aad19841c749acb7868ddf38d47a7f1b0cc6`.
+Selecting 7d cannot admit the fc5e report or owner, and neither campaign changes
+the other's profile, report, owner or result status.
+
+Use `qualify_postfork_7dffa867.py` with
+`--compiler-profile native/current_hia_compiler_7dffa867.json` and an exact clean
+7d source checkout. Its output sibling is `<output-name>-7dffa867-provider`.
+Prepare the private report copy and generation-location index by the same
+procedure above, pointing to the original physical 7d B1/B2/B3 files. Preserve
+the entire original cold closure. The original 60-phase/479,890-node cold
+admission, all 53 original plus 9 post-fork cases, all original image guards,
+and the same 300-second aggregate supervisor still apply.
+
+The new entry and independent reader preserve the complete fc5e programs with
+only the distinct campaign names, report schemas and explicit profile selection.
+The fixed eight original qualification inputs are not edited. The provider's
+default derivation remains fc5e; the 7d reader independently requires the exact
+7d derivation and refuses an fc5e relation. Every original assertion, raise and
+require remains present. The four new profile/entry/reader/test records extend
+the source binding from 2,613 to 2,617 members. Their removal, together with the
+complete existing provider and capture source inverses, must still reproduce
+the exact original 2,609- and 2,594-member bindings.
+
+The separate source controls are
+`python3 -I -B hia/authoring/ssh_master_async/test_7dffa867_compiler_provider.py`.
+They retain the previous suite and test wrong-campaign rejection, exact full
+program inverses, all original domains and limits, explicit loader selection,
+and complete binding reconstruction. These source controls grant no native
+qualification. A 7d run requires its own successful external supervisor and
+status `CURRENT_7DFFA867_ORIGINAL_53_AND_POSTFORK_9_NATIVE_PASS`, its original
+post-fork report, and its independent terminal physical readback. Whole-system
+master-async, public-hub, production and distribution qualifications remain
+separate work even after that run passes.
