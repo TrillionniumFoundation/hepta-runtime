@@ -21,10 +21,18 @@ ROOT_NAMES = ("hia-seed-assembly", "hia-seed-projector", "hia-seed-backend",
               "hia-independent-subprocess", "hia-cold-process-owner")
 ENTRY = "hia-cold-build"
 DRIVER = "hia-cold-qualification-driver"
+OWNER = "hia-cold-process-owner"
 PROFILE = "source-derived-seven-stage-v1"
 BOOT_FIELDS = frozenset(("schema", "target", "source", "source_manifest", "executables",
     "current_root_derivation", "historical_initial_root_source",
     "historical_initial_root_inputs", "construction"))
+OWNER_BOOT_FIELDS = BOOT_FIELDS | {"current_owner_root_derivation"}
+OWNER_DERIVATION_FIELDS = frozenset(("schema", "authoring_inputs", "preseed_predecessor",
+    "sources", "policy", "native_profile", "product", "native_packer", "reference_capsule",
+    "invocation_labels", "policy_source_generation_equal", "unchanged_packer_source",
+    "independent_complete_byte_comparison", "historical_complete_byte_comparison",
+    "native_stdout_selected", "helper_git_blob", "helper_source_head",
+    "whole_cold_qualification_claimed"))
 FRONT_FIELDS = frozenset(("schema", "target", "bootstrap", "cold_only_protocol",
     "construction", "entry_binding", "entry_protocol", "executables", "native_policy",
     "native_sha", "native_sources", "source_manifest", "subprocess_policy",
@@ -184,7 +192,92 @@ SERVICE_SOURCE_COLD_PLAN = {
         "paths": 1911,
     },
 }
-CURRENT_COLD_PLANS = (CURRENT_COLD_PLAN, SERVICE_SOURCE_COLD_PLAN)
+# This is a separately reviewed transport profile, not a record that this
+# reader observed the original native construction. In particular the eight
+# invocation captures and historical owner image are not in D's delivery.
+# The later execution-chain gate still rebuilds and compares all eight roles.
+CURRENT_OWNER_TRANSPORT = {
+    "profile": "reviewed-current-owner-transport-v1",
+    "source_contract": {
+        "bytes": 373435,
+        "sha256": "ec8e29fa5cf5b9702edb992845cc190506fe36ccc4646c6fd30bd321fc0799aa",
+        "git_blob": "85a701e4ee552154b7e8ebeeeb20eda23e4a1e12",
+    },
+    "source_files": {
+        "tools/hia_cold_owner_source_root.py": {
+            "bytes": 14452,
+            "sha256": "191bdc0c5608fb0976d8c64c9e7f5cc82d2263936ae79a660e93b9ae10520286",
+            "git_blob": "b3f52ec19202061460e2ef70c237662eea901989",
+        },
+        "tools/generate_hia_cold_replay_owner.py": {
+            "bytes": 28345,
+            "sha256": "cc5a678d05c20cbf4e835ca3209dc4774f8bbccfd2bce2157a822ddec89428b1",
+            "git_blob": "66381098f066c542fa45d2f014547269ca998a63",
+        },
+        "tools/hia_cold_replay_owner_syscalls.S": {
+            "bytes": 2997,
+            "sha256": "fb9ee2f05627c6e5c59f51cc9c2f0c3bac8cbbad0764d0a46be8b07ff378a55e",
+            "git_blob": "62a566d1340e48d230b6dafd2e21324b57196005",
+        },
+        "tools/hia_native_cold_preseed.py": {
+            "bytes": 17142,
+            "sha256": "60b2c24d6a7592f38cfde3d2c4dd08acfaecd9255401344706ab3c1118e83bdb",
+            "git_blob": "90079799b03378fd17cbe6b9264490a6a816c438",
+        },
+        "tools/export_hia_native_cold_bootstrap.py": {
+            "bytes": 48009,
+            "sha256": "5774c1bd2549576790fe04a1b979dc1a57f87d2a3d8e4d2c927c2088ac7feb5d",
+            "git_blob": "939b372fb9b390467940e8960c4a8bae0a2832ef",
+        },
+        "examples/hia_bootstrap/cold_replay_owner.hepta": {
+            "bytes": 142391,
+            "sha256": "20f77455c9890c377da01ab215b11b8bfaf9e11c5f5cbacb42184f70d62ea3c4",
+            "git_blob": "441cdf135624108b399a90a85d8d31f4b94e10d9",
+        },
+        "examples/hia_bootstrap/cold_replay_owner_packer.hepta": {
+            "bytes": 18767,
+            "sha256": "38042b0e5789148bd36155d59e986d6a09c5a0821b80755639b968fcb84ab4fc",
+            "git_blob": "ff7b26d0ad604cd02f09598ed03725083aa23d41",
+        },
+    },
+    "preseed_predecessor": {
+        "bytes": 13455,
+        "sha256": "542021d6abccaf5cdaaec7bbadaf765ec016dc8f1b0ebadd53dc24f8af84015c",
+    },
+    "product": {
+        "bytes": 171178,
+        "sha256": "73760d10a5084b3cf4b87385ef3f9432c9f15fa96caab699134b484ca710bcb3",
+    },
+    "policy": {
+        "bytes": 170444,
+        "sha256": "e83706482cb15966483678c5ebd6130ad3463d5bb9f996782a4e45d044a6de83",
+    },
+    "capsule": {
+        "bytes": 734,
+        "sha256": "f989385ac1f8653d6e2039e1de7d2c45e015ca880a8559210f1b0507b6a3f070",
+    },
+    "policy_hole": 426,
+    "native_packer_reference": {
+        "bytes": 18650,
+        "sha256": "8f54d358bd13b3a7608744e7562b1556cfad8b4e5ba93d952966eb793e864b2b",
+    },
+}
+CURRENT_OWNER_COLD_PLAN = {
+    "source": {"commit": "17cd3de53a8da933cbe3425a3e5e11c2469c747e",
+               "tree": "af2d4aac2771c2867d3b4ab1657e191ef795f538"},
+    "distribution": {"commit": "017242f1b0464149237165772a1d83fb01fbe3ca",
+                     "tree": "d363c81b38d4b4ad4eb09f8cc648956382b67df1"},
+    "profile": "selfhost-core-linux-x86_64-v95-bounded-recursion",
+    "native_canonical_sha256": "3c8538de5c92387da3151c91e8adaeb1df30d0104672f5baccba377a5635696b",
+    "nodes": 479890,
+    "native_source_authority": {
+        "bytes": 115145,
+        "sha256": "1f30383fb4fe89048a101bad22135d5bee8a5aeec080f05ec9911e6c3a837c48",
+        "paths": 1911,
+    },
+    "owner_transport": CURRENT_OWNER_TRANSPORT,
+}
+CURRENT_COLD_PLANS = (CURRENT_COLD_PLAN, SERVICE_SOURCE_COLD_PLAN, CURRENT_OWNER_COLD_PLAN)
 
 
 def require(ok, message):
@@ -368,6 +461,103 @@ def check_root_derivation(hepta, boot, products, source_tree, custody, source_ro
     return d
 
 
+def check_owner_transport(hepta, boot, products, source_tree, custody, source_rows,
+                          base, source, selected):
+    """Bind the reviewed owner bytes; do not execute authors or infer call evidence."""
+    d = record(boot["current_owner_root_derivation"], OWNER_DERIVATION_FIELDS,
+               "current owner derivation")
+    require(d["schema"] == "hepta.hia.current-owner-root-derivation.v1"
+            and d["native_profile"] == "v1"
+            and all(d[name] is True for name in (
+                "policy_source_generation_equal", "unchanged_packer_source",
+                "independent_complete_byte_comparison", "historical_complete_byte_comparison",
+                "native_stdout_selected"))
+            and d["whole_cold_qualification_claimed"] is False,
+            "current owner derivation declaration domain differs")
+    require(pin(d["preseed_predecessor"]) == selected["preseed_predecessor"],
+            "current owner preseed predecessor reference differs")
+
+    def read_source(name, expected):
+        raw = git_bytes(hepta, name, "100644", source_tree, custody)
+        observed = actual_pin(raw)
+        require(observed == {key: expected[key] for key in ("bytes", "sha256")}
+                and source_tree[name][2] == expected["git_blob"],
+                "current owner complete reviewed source differs: " + name)
+        return {**observed, "git_blob": source_tree[name][2]}
+
+    contract = read_source("docs/HIA_SELFHOST_CORE_SUPPORT.json", selected["source_contract"])
+    observed_sources = {name: read_source(name, expected)
+                        for name, expected in selected["source_files"].items()}
+    author_names = {"tools/hia_cold_owner_source_root.py",
+                    "tools/generate_hia_cold_replay_owner.py",
+                    "tools/hia_cold_replay_owner_syscalls.S"}
+    authors = record(d["authoring_inputs"], author_names, "current owner authors")
+    origins = set()
+    for name, row in authors.items():
+        declared = origin_reference(row, name)
+        require(declared == {key: observed_sources[name][key] for key in ("bytes", "sha256")},
+                "current owner author pin differs: " + name)
+        origins.add(row["path"][:-(len(name) + 1)])
+    require(len(origins) == 1, "current owner authors belong to different source origins")
+    helper = "tools/hia_cold_owner_source_root.py"
+    require(d["helper_source_head"] == source["commit"]
+            and d["helper_git_blob"] == observed_sources[helper]["git_blob"],
+            "current owner helper is not bound to the complete selected Git source")
+    native_names = {"examples/hia_bootstrap/cold_replay_owner.hepta",
+                    "examples/hia_bootstrap/cold_replay_owner_packer.hepta"}
+    for name, row in record(d["sources"], native_names, "current owner HIA sources").items():
+        expected = {key: observed_sources[name][key] for key in ("bytes", "sha256")}
+        require(pin(row) == source_rows.get(name) == expected,
+                "current owner HIA source differs from the complete native closure: " + name)
+
+    expected_labels = ["cold_replay_owner" + suffix for suffix in ("-core", "-project", "-flat-v1")]
+    expected_labels += ["cold_replay_owner_packer" + suffix
+                        for suffix in ("-core", "-project", "-flat-v1", "-v1-filter")]
+    expected_labels += ["current-process-owner"]
+    require(type(d["invocation_labels"]) is list and d["invocation_labels"] == expected_labels,
+            "current owner declared native invocation inventory differs")
+    # These original host paths are references. Never open them, and never
+    # interpret the manifest's success booleans as observations by this reader.
+    packer = origin_reference(d["native_packer"],
+                              "preseed/products/cold_replay_owner_packer-v1.tool")
+    require(packer == selected["native_packer_reference"]
+            and d["native_packer"]["path"] == base + "/preseed/products/cold_replay_owner_packer-v1.tool",
+            "current owner packer reference differs")
+    capsule = d["reference_capsule"]
+    c = pin(capsule, fields={"path", "policy_hole"})
+    require(c == selected["capsule"]
+            and type(capsule["policy_hole"]) is int
+            and capsule["policy_hole"] == selected["policy_hole"]
+            and capsule["path"] == base + "/preseed/products/current-process-owner-capsule.bin",
+            "current owner capsule reference differs")
+    raw = products[OWNER]
+    product, policy = pin(d["product"]), pin(d["policy"])
+    require(product == selected["product"] == actual_pin(raw)
+            and policy == selected["policy"]
+            and c["bytes"] + policy["bytes"] == len(raw),
+            "current owner complete reviewed image or policy extent differs")
+    policy_raw = raw[c["bytes"]:]
+    require(actual_pin(policy_raw) == policy, "current owner complete policy bytes differ")
+    prefix = bytearray(raw[:c["bytes"]])
+    struct.pack_into("<Q", prefix, 96, 0)
+    struct.pack_into("<Q", prefix, 104, 0)
+    struct.pack_into("<I", prefix, capsule["policy_hole"], 0)
+    require(actual_pin(prefix) == c, "current owner complete normalized capsule differs")
+    reconstructed = prefix + policy_raw
+    struct.pack_into("<Q", reconstructed, 96, len(reconstructed))
+    struct.pack_into("<Q", reconstructed, 104, len(reconstructed))
+    struct.pack_into("<I", reconstructed, capsule["policy_hole"],
+                     c["bytes"] - capsule["policy_hole"] - 4)
+    require(reconstructed == raw, "current owner complete capsule reconstruction differs")
+    return {"profile": selected["profile"], "source_contract": contract,
+        "source_files": observed_sources, "product": product, "policy": policy, "capsule": c,
+        "static_source_and_image_bound": True, "capsule_image_reconstruction_equal": True,
+        "manifest_derivation_declarations_checked": True,
+        "native_invocations_read": False, "native_derivation_observed": False,
+        "source_generation_observed": False, "historical_owner_image_read": False,
+        "native_packer_image_read": False, "construction_reference_files_read": False}
+
+
 def frontend_sha_recipe(source_profile, source_manifest, image, driver_image, authors):
     """Check two separate complete SHA recipe domains without executing either."""
     require(source_profile in FRONT_NATIVE_SOURCE_PROFILES,
@@ -473,7 +663,9 @@ def check_frontend(front, boot, boot_raw, delivered, sources, source_rows, custo
 
 
 def admit(hepta, distribution, source, published, source_tree, distribution_tree, boot_raw, boot, custody):
-    record(boot, BOOT_FIELDS, "bootstrap")
+    plan = current_cold_plan(source, published)
+    owner_profile = plan.get("owner_transport") if plan is not None else None
+    record(boot, OWNER_BOOT_FIELDS if owner_profile is not None else BOOT_FIELDS, "bootstrap")
     require(boot["schema"] == "hepta.hia.native-bootstrap-distribution.v1"
             and boot["target"] == "linux-x86_64"
             and boot["source"] == {"repository": "TrillionniumFoundation/Hepta", **source},
@@ -521,7 +713,7 @@ def admit(hepta, distribution, source, published, source_tree, distribution_tree
     require(authority["schema"] == "hepta.hia.native-source-authority.v1"
             and type(authority["paths"]) is list and authority["paths"] == sorted(sources)
             and 1 <= len(sources) <= 4096, "native source authority differs from complete frozen contract")
-    current_source_authority(authority_raw, sources, current_cold_plan(source, published))
+    current_source_authority(authority_raw, sources, plan)
     source_rows, total = {}, 0
     for name, digest in sorted(sources.items()):
         raw = custody.ordinary_bytes(hepta / relative(name), 64*MIB, allow_empty=True)
@@ -544,18 +736,24 @@ def admit(hepta, distribution, source, published, source_tree, distribution_tree
             and type(boot["historical_initial_root_inputs"]) is dict
             and set(boot["historical_initial_root_inputs"]) == set(ROOT_NAMES),
             "historical initial-root origin or inventory differs")
+    base = check_construction(boot)
+    owner_binding = None
+    if owner_profile is not None:
+        owner_binding = check_owner_transport(hepta, boot, products, source_tree, custody,
+                                               source_rows, base, source, owner_profile)
     for name in ROOT_NAMES:
         row = pin(boot["historical_initial_root_inputs"][name])
         require(row == HISTORICAL_ROOTS[name], "historical initial-root pin differs: " + name)
-        if name != DRIVER:
+        if name != DRIVER and not (name == OWNER and owner_binding is not None):
             require(actual_pin(products[name]) == row, "unchanged initial-root bytes differ: " + name)
-    base = check_construction(boot)
     check_root_derivation(hepta, boot, products, source_tree, custody, source_rows, base)
     front_raw = delivered[FRONT + "/manifest.json"]
     front = custody.native_json(front_raw)
     frontend_profile, sha_recipe = check_frontend(
         front, boot, boot_raw, delivered, sources, source_rows, custody, hepta, source_tree)
-    return {"source": source, "distribution": published, "distribution_profile": PROFILE,
+    return {"source": source, "distribution": published,
+        "distribution_profile": owner_profile["profile"] if owner_profile is not None else PROFILE,
+        **({"owner_transport": owner_binding} if owner_binding is not None else {}),
         "manifest_sha256": sha256(boot_raw).hexdigest(), "manifest_bytes": len(boot_raw),
         "native_source_count": len(sources), "native_source_bytes": total,
         # Keep the existing JSON-map field's domain. The actual binary manifest

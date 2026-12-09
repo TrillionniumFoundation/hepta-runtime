@@ -126,7 +126,7 @@ class PublishedColdPlanTests(unittest.TestCase):
         self.assertEqual({name: candidate[name] for name in ("commit", "tree")}, distribution)
         self.assertEqual(candidate["catalog_sha256"], common["hepta_source"]["catalog_sha256"])
         selected = reader.current_cold_plan(source, distribution)
-        self.assertIs(selected, reader.SERVICE_SOURCE_COLD_PLAN)
+        self.assertIs(selected, reader.CURRENT_OWNER_COLD_PLAN)
         self.assertEqual(selected["native_source_authority"], {
             "bytes": 115145,
             "sha256": "1f30383fb4fe89048a101bad22135d5bee8a5aeec080f05ec9911e6c3a837c48",
