@@ -89,12 +89,47 @@
           "after": "\n    def context_admitted(self, context):\n        require(self.context is None, 'provider received a second compiler context')\n        compiler = context.compiler\n        selection = self.selection\n        require({key: compiler.identity[key] for key in ('commit', 'tree')} ==\n                {key: selection[key] for key in ('commit', 'tree')}\n                and compiler.identity['native_cold_source_count'] == 1911\n                and pin(read(compiler.compiler)) == selection['image'],\n                'actual complete public compiler admission selected another compiler')\n        admission_path = compiler.area / 'COMPILER_ADMISSION.json'\n        admission = json.loads(self.capture(admission_path), object_pairs_hook=unique)\n        require(admission['original_complete_admission_executed'] is True\n                and admission['cold_receipt'] == selection['cold']\n                and admission['profile'] == selection['profile_pin']\n                and len(admission['original_physical_phase_readback']) == 60,\n                'actual complete cold admission or original phase inventory differs')\n        self.evidence_identities = {}\n        cold_rows = {row['id']: row for row in self.cold_report['phases']}\n",
           "before": "\n    def context_admitted(self, context):\n        require(self.context is None, 'provider received a second compiler context')\n        compiler = context.compiler\n        require({key: compiler.identity[key] for key in ('commit', 'tree')} == {'commit': COMMIT, 'tree': TREE}\n                and compiler.identity['native_cold_source_count'] == 1911\n                and pin(read(compiler.compiler)) == IMAGE,\n                'actual complete public compiler admission selected another compiler')\n        admission_path = compiler.area / 'COMPILER_ADMISSION.json'\n        admission = json.loads(self.capture(admission_path), object_pairs_hook=unique)\n        require(admission['original_complete_admission_executed'] is True\n                and admission['cold_receipt'] == REFERENCE_COLD and admission['profile'] == PROFILE_PIN\n                and len(admission['original_physical_phase_readback']) == 60,\n                'actual complete cold admission or original phase inventory differs')\n        self.evidence_identities = {}\n        cold_rows = {row['id']: row for row in self.cold_report['phases']}\n",
           "count": 1
+        },
+        {
+          "after": "BINDING_ADDITIONS = NEW_SOURCES + RETAINED_BINDINGS\nCAPTURE_RELATION = 'authoring/source_capture_20261209/RELATION.json'\nCAPTURE_RELATION_PIN = {'bytes': 54287, 'sha256': '5b6e5769ef48e53876b91038da494420abeb6217039b411455e4c6fba7a92fe5'}\nPROVIDER_RELATION = 'authoring/source_capture_20261209/PROVIDER_RELATION.json'\nCAPTURE_MAP = '.github/scripts/hia_runtime_public_source_relation.json'\n",
+          "before": "BINDING_ADDITIONS = NEW_SOURCES + RETAINED_BINDINGS\nCAPTURE_RELATION = 'authoring/source_capture_20261209/RELATION.json'\nCAPTURE_RELATION_PIN = {'bytes': 18955, 'sha256': '31ef239b55d77b685faae7ca50fde0c4daaa0143f20e01428f353af6e16ff179'}\nPROVIDER_RELATION = 'authoring/source_capture_20261209/PROVIDER_RELATION.json'\nCAPTURE_MAP = '.github/scripts/hia_runtime_public_source_relation.json'\n",
+          "count": 1
+        },
+        {
+          "after": "                       HERE + '/read_postfork_7dffa867.py',\n                       HERE + '/test_7dffa867_compiler_provider.py')\nMAIN_CAPTURE_MEMBERS = ('authoring/main_runtime_composition/read_relation.py', 'authoring/main_runtime_composition/compose.py', 'authoring/main_runtime_composition/rust_inputs.json', 'authoring/main_runtime_composition/ADMISSION_PROGRAMS.json', 'authoring/public_observation_composition/author_configuration.py', 'native/public_observation_config_validation_composition.json')\nPROVIDER_REPLACEMENTS = (SELF, HERE + '/test_current_compiler_provider.py',\n                         HERE + '/CURRENT_COMPILER_PROVIDER.md')\n",
+          "before": "                       HERE + '/read_postfork_7dffa867.py',\n                       HERE + '/test_7dffa867_compiler_provider.py')\nPROVIDER_REPLACEMENTS = (SELF, HERE + '/test_current_compiler_provider.py',\n                         HERE + '/CURRENT_COMPILER_PROVIDER.md')\n",
+          "count": 1
+        },
+        {
+          "after": "\n\ndef main_source_predecessor(name, raw):\n    correction = source_capture_relation()['main_source_capture']\n    require(set(correction['files']) == set(MAIN_CAPTURE_MEMBERS)\n            and correction['current_product_qualified'] is False\n            and correction['historical_qualification_transferred'] is False,\n            'complete main capture source domain or qualification differs')\n    require(name in MAIN_CAPTURE_MEMBERS, 'unknown main capture predecessor')\n    row = correction['files'][name]\n    def complete(body):\n        return {**pin(body), 'git_blob': sha1(\n            b'blob ' + str(len(body)).encode() + b'\\0' + body).hexdigest()}\n    require(complete(raw) == row['current'], 'complete current main capture source differs')\n    selected = {**row, 'prior': {key: row['prior'][key] for key in ('bytes', 'sha256')},\n                'current': {key: row['current'][key] for key in ('bytes', 'sha256')}}\n    previous = exact_inverse(raw, selected)\n    require(complete(previous) == row['prior'], 'complete prior main capture Git source differs')\n    return previous\n\n\ndef capture_binding_predecessor(raw):\n    \"\"\"Compose the descriptor correction before the unchanged 2,609-source gate.\n",
+          "before": "\n\ndef capture_binding_predecessor(raw):\n    \"\"\"Compose the descriptor correction before the unchanged 2,609-source gate.\n",
+          "count": 1
+        },
+        {
+          "after": "             | set(correction['files']) | set(PROVIDER_REPLACEMENTS))\n    names.update((CAPTURE_MAP, CAPTURE_OWNER, CAPTURE_HELPER))\n    names.update(MAIN_CAPTURE_MEMBERS)\n    physical_sources = {name: read(root / name) for name in sorted(names)}\n    for name, body in physical_sources.items():\n",
+          "before": "             | set(correction['files']) | set(PROVIDER_REPLACEMENTS))\n    names.update((CAPTURE_MAP, CAPTURE_OWNER, CAPTURE_HELPER))\n    physical_sources = {name: read(root / name) for name in sorted(names)}\n    for name, body in physical_sources.items():\n",
+          "count": 1
+        },
+        {
+          "after": "    previous_sources.update({name: provider_predecessor(name, physical_sources[name])\n                             for name in PROVIDER_REPLACEMENTS})\n    previous_sources.update({name: main_source_predecessor(name, physical_sources[name])\n                             for name in MAIN_CAPTURE_MEMBERS})\n    helper = json.loads(physical_sources[CAPTURE_HELPER], object_pairs_hook=unique)\n    helper_row = helper['files']['scripts/public_current_service_helper.py']\n",
+          "before": "    previous_sources.update({name: provider_predecessor(name, physical_sources[name])\n                             for name in PROVIDER_REPLACEMENTS})\n    helper = json.loads(physical_sources[CAPTURE_HELPER], object_pairs_hook=unique)\n    helper_row = helper['files']['scripts/public_current_service_helper.py']\n",
+          "count": 1
+        },
+        {
+          "after": "                'capture source map member differs: ' + name)\n        del mapping['additions'][name]\n    for name in (*correction['files'], CAPTURE_HELPER, *MAIN_CAPTURE_MEMBERS):\n        current, previous = physical_sources[name], previous_sources[name]\n        require(mapping['additions'].get(name) == {**pin(current), 'mode': 0o644,\n",
+          "before": "                'capture source map member differs: ' + name)\n        del mapping['additions'][name]\n    for name in (*correction['files'], CAPTURE_HELPER):\n        current, previous = physical_sources[name], previous_sources[name]\n        require(mapping['additions'].get(name) == {**pin(current), 'mode': 0o644,\n",
+          "count": 1
+        },
+        {
+          "after": "            'current public metadata source relation differs')\n    value['public_hia_service_extension']['source_relation'] = CAPTURE_PRIOR_MAP\n    composition = 'native/public_observation_config_validation_composition.json'\n    require(value['current_catalog_validator']['composition'] == composition\n            and value['current_catalog_validator']['composition_identity'] == pin(physical_sources[composition]),\n            'actual current main catalog composition identity differs')\n    value['current_catalog_validator']['composition_identity'] = pin(previous_sources[composition])\n    previous = encode(value)\n    require(pin(previous) == CAPTURE_PRIOR_BINDING,\n",
+          "before": "            'current public metadata source relation differs')\n    value['public_hia_service_extension']['source_relation'] = CAPTURE_PRIOR_MAP\n    previous = encode(value)\n    require(pin(previous) == CAPTURE_PRIOR_BINDING,\n",
+          "count": 1
         }
       ],
       "complete_original_source_inverse_exact": true,
       "current": {
-        "bytes": 35796,
-        "sha256": "620303322c9ae1eefaf741b137798e0e961797fb3c8fd1b8e20558f5ee762b21"
+        "bytes": 37915,
+        "sha256": "ef5780fea47884a1d2728cd71b414daeec87fa037259959b0e82f8ba89236cd1"
       },
       "prior": {
         "bytes": 24289,
@@ -139,6 +174,21 @@
   "original_300_second_limit_changed": false,
   "original_compiler_and_image_pins_changed": false,
   "original_native_cases_changed": false,
+  "parallel_capture_convergence": {
+    "derived_composition_identity_reversed_from_complete_actual_source": true,
+    "main_members": [
+      "authoring/main_runtime_composition/read_relation.py",
+      "authoring/main_runtime_composition/compose.py",
+      "authoring/main_runtime_composition/rust_inputs.json",
+      "authoring/main_runtime_composition/ADMISSION_PROGRAMS.json",
+      "authoring/public_observation_composition/author_configuration.py",
+      "native/public_observation_config_validation_composition.json"
+    ],
+    "native_qualified": false,
+    "original_300_second_limit_changed": false,
+    "original_source_domains_and_native_campaigns_preserved": true,
+    "parent_commit": "39e1f996e666b732466a0f33ccd184ec3e6d5bf4"
+  },
   "parent_commit": "a7b23862c0ba25b399dc89c9a03e70f127215eba",
   "schema": "hepta.runtime.capture-provider-source-relation.v1"
 }

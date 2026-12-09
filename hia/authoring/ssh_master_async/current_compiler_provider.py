@@ -67,7 +67,7 @@ RETAINED_BINDINGS = tuple(HERE + '/' + name for name in (
     'read_root.py', 'read_parent.py'))
 BINDING_ADDITIONS = NEW_SOURCES + RETAINED_BINDINGS
 CAPTURE_RELATION = 'authoring/source_capture_20261209/RELATION.json'
-CAPTURE_RELATION_PIN = {'bytes': 18955, 'sha256': '31ef239b55d77b685faae7ca50fde0c4daaa0143f20e01428f353af6e16ff179'}
+CAPTURE_RELATION_PIN = {'bytes': 54287, 'sha256': '5b6e5769ef48e53876b91038da494420abeb6217039b411455e4c6fba7a92fe5'}
 PROVIDER_RELATION = 'authoring/source_capture_20261209/PROVIDER_RELATION.json'
 CAPTURE_MAP = '.github/scripts/hia_runtime_public_source_relation.json'
 CAPTURE_OWNER = 'scripts/hia_native_public_source.py'
@@ -81,6 +81,7 @@ CAPTURE_ADDITIONS = ('tests/test_hia_source_capture.py', CAPTURE_RELATION,
 SELECTION_ADDITIONS = (PROFILE_7D, HERE + '/qualify_postfork_7dffa867.py',
                        HERE + '/read_postfork_7dffa867.py',
                        HERE + '/test_7dffa867_compiler_provider.py')
+MAIN_CAPTURE_MEMBERS = ('authoring/main_runtime_composition/read_relation.py', 'authoring/main_runtime_composition/compose.py', 'authoring/main_runtime_composition/rust_inputs.json', 'authoring/main_runtime_composition/ADMISSION_PROGRAMS.json', 'authoring/public_observation_composition/author_configuration.py', 'native/public_observation_config_validation_composition.json')
 PROVIDER_REPLACEMENTS = (SELF, HERE + '/test_current_compiler_provider.py',
                          HERE + '/CURRENT_COMPILER_PROVIDER.md')
 BINDING_REPLACEMENTS = {'authoring/ssh_master_lifecycle/author_postfork_custody.py': {'before': {'bytes': 6128, 'sha256': 'e32bbaca3f7004985df4cb48fb8eb824892aa1c6a9190d427a483693776bad4c'}, 'after': {'bytes': 17768, 'sha256': 'decd191eef8bda5bbd45339a2636521bd3bec1d591868b85ede8757ace0092ec'}}, 'authoring/ssh_master_lifecycle/postfork_custody.pseudo': {'before': {'bytes': 21076, 'sha256': '5835fcc31adbf8f20f6e9f33e7baa20962b4313cce660656754f828b2f60b338'}, 'after': {'bytes': 21552, 'sha256': 'e064f4c3c3f5ad3dacf41c9f50fabc1acee9ed5bec4dcc96f8767ad29eb949e7'}}, 'authoring/ssh_master_lifecycle/postfork_custody.hepta': {'before': {'bytes': 245094, 'sha256': '8dc00f1d276e64e269cd63c5954d817de00a5a9f0e24d7f8447294d14dc1b7fb'}, 'after': {'bytes': 236272, 'sha256': '193e3ec189a3ea2b81a45727e47611ba324b53f28fd9bff5fd0832bb133f40a1'}}, 'authoring/ssh_master_lifecycle/postfork_custody_composition.json': {'before': {'bytes': 4974, 'sha256': 'c2b1ea907a8070c2126a9080527b9993cc28b4139a66406d31a47ee89cda8ab4'}, 'after': {'bytes': 15984, 'sha256': '67b06e4ddb388582b1a3c9b0c0bf7c1e90f764e0f5c28046eb24ef0b310dfd91'}}}
@@ -212,6 +213,25 @@ def provider_predecessor(name, raw):
     return exact_inverse(raw, row)
 
 
+def main_source_predecessor(name, raw):
+    correction = source_capture_relation()['main_source_capture']
+    require(set(correction['files']) == set(MAIN_CAPTURE_MEMBERS)
+            and correction['current_product_qualified'] is False
+            and correction['historical_qualification_transferred'] is False,
+            'complete main capture source domain or qualification differs')
+    require(name in MAIN_CAPTURE_MEMBERS, 'unknown main capture predecessor')
+    row = correction['files'][name]
+    def complete(body):
+        return {**pin(body), 'git_blob': sha1(
+            b'blob ' + str(len(body)).encode() + b'\0' + body).hexdigest()}
+    require(complete(raw) == row['current'], 'complete current main capture source differs')
+    selected = {**row, 'prior': {key: row['prior'][key] for key in ('bytes', 'sha256')},
+                'current': {key: row['current'][key] for key in ('bytes', 'sha256')}}
+    previous = exact_inverse(raw, selected)
+    require(complete(previous) == row['prior'], 'complete prior main capture Git source differs')
+    return previous
+
+
 def capture_binding_predecessor(raw):
     """Compose the descriptor correction before the unchanged 2,609-source gate.
 
@@ -233,6 +253,7 @@ def capture_binding_predecessor(raw):
     names = (set(CAPTURE_ADDITIONS) | set(SELECTION_ADDITIONS)
              | set(correction['files']) | set(PROVIDER_REPLACEMENTS))
     names.update((CAPTURE_MAP, CAPTURE_OWNER, CAPTURE_HELPER))
+    names.update(MAIN_CAPTURE_MEMBERS)
     physical_sources = {name: read(root / name) for name in sorted(names)}
     for name, body in physical_sources.items():
         require(value['sources'].get(name) == pin(body), 'capture provider source is not bound: ' + name)
@@ -240,6 +261,8 @@ def capture_binding_predecessor(raw):
                         for name in correction['files']}
     previous_sources.update({name: provider_predecessor(name, physical_sources[name])
                              for name in PROVIDER_REPLACEMENTS})
+    previous_sources.update({name: main_source_predecessor(name, physical_sources[name])
+                             for name in MAIN_CAPTURE_MEMBERS})
     helper = json.loads(physical_sources[CAPTURE_HELPER], object_pairs_hook=unique)
     helper_row = helper['files']['scripts/public_current_service_helper.py']
     capture_row = correction['files']['scripts/public_current_service_helper.py']
@@ -260,7 +283,7 @@ def capture_binding_predecessor(raw):
                     'git_blob': sha1(b'blob ' + str(len(body)).encode() + b'\0' + body).hexdigest()},
                 'capture source map member differs: ' + name)
         del mapping['additions'][name]
-    for name in (*correction['files'], CAPTURE_HELPER):
+    for name in (*correction['files'], CAPTURE_HELPER, *MAIN_CAPTURE_MEMBERS):
         current, previous = physical_sources[name], previous_sources[name]
         require(mapping['additions'].get(name) == {**pin(current), 'mode': 0o644,
                     'git_blob': sha1(b'blob ' + str(len(current)).encode() + b'\0' + current).hexdigest()},
@@ -293,6 +316,11 @@ def capture_binding_predecessor(raw):
     require(value['public_hia_service_extension']['source_relation'] == pin(physical_sources[CAPTURE_MAP]),
             'current public metadata source relation differs')
     value['public_hia_service_extension']['source_relation'] = CAPTURE_PRIOR_MAP
+    composition = 'native/public_observation_config_validation_composition.json'
+    require(value['current_catalog_validator']['composition'] == composition
+            and value['current_catalog_validator']['composition_identity'] == pin(physical_sources[composition]),
+            'actual current main catalog composition identity differs')
+    value['current_catalog_validator']['composition_identity'] = pin(previous_sources[composition])
     previous = encode(value)
     require(pin(previous) == CAPTURE_PRIOR_BINDING,
             'complete source capture predecessor or registration metadata changed')

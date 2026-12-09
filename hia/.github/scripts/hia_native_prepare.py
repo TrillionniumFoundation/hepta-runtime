@@ -68,19 +68,19 @@ NATIVE_PUBLIC_MAP_PIN = {'bytes': 103309, 'sha256': 'fb1791459187e1ef200a4cfc418
 NATIVE_PUBLIC_PROFILES = {
     "public-host-processes-current-v1": {
         "binding": {
-            "bytes": 547804,
-            "sha256": "90e76184944b7078cb10be7b8c0f902fee23d12837bcb008b2558b9ed632bbb7",
-            "git_blob": "a192ca9b71b54552d90fadf638f151c1afa4f0a8"
+            "bytes": 547807,
+            "sha256": "a663cdd74387c53b27137bcf608f7bd942986ce62e6cd8b9d1304a036ee9c1cc",
+            "git_blob": "8e6b3fdb1415e1da868eec28dc2a2df57a992184"
         },
         "helper": {
-            "bytes": 19937,
-            "sha256": "08a0d819745cdde3a9c6082a5722c6efc8da28fc9aab3951b148f0df10773858",
-            "git_blob": "66bc556afad9c99faf870fa6e3406f4aa67726d1"
+            "bytes": 21508,
+            "sha256": "1563337c10c03615c686f885931587e5c20795f620bd5aa4bb12e98bf2096afb",
+            "git_blob": "5104afc7a5dd8fe63b577a7d9bf2aa82d889175f"
         },
         "map": {
-            "bytes": 419253,
-            "sha256": "077cb6da48cd61e8bd9a4be7aaac0a3ecdf2c1575f163f18e1ed53fe6359d576",
-            "git_blob": "f2a4304f83e5804514cf5ad534fdf952edb87733"
+            "bytes": 419256,
+            "sha256": "1a9d8a18e311b2c9c9d90886816d8e12a0194f80bcf19b876dcef29921e81870",
+            "git_blob": "402d83229161219d4a33dde29447835bdbcb803c"
         }
     },
     "public-host-processes-v1": {
@@ -1629,6 +1629,47 @@ def main():
     return prepare(args) if args.action == "prepare" else materialize(args)
 
 
+def _main_capture_regular(root, name, expected_mode=None):
+    import os
+    import stat
+    relative = Path(name)
+    require(not relative.is_absolute() and ".." not in relative.parts,
+            "ordinary relative source path required")
+    path = root / relative
+    before = path.lstat()
+    require(path.resolve(strict=True) == path and stat.S_ISREG(before.st_mode),
+            "ordinary source file required: " + str(name))
+    require(expected_mode is None or stat.S_IMODE(before.st_mode) == expected_mode,
+            "ordinary main source mode differs: " + str(name))
+    fields = ("st_dev", "st_ino", "st_mode", "st_nlink", "st_size", "st_mtime_ns", "st_ctime_ns")
+    stamp = tuple(getattr(before, key) for key in fields)
+    descriptor = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK | os.O_CLOEXEC)
+    try:
+        opened = os.fstat(descriptor)
+        require(stat.S_ISREG(opened.st_mode)
+                and stamp == tuple(getattr(opened, key) for key in fields),
+                "main source changed before descriptor capture: " + str(name))
+        chunks, size = [], 0
+        while size <= before.st_size:
+            chunk = os.read(descriptor, min(1 << 20, before.st_size + 1 - size))
+            if not chunk:
+                break
+            chunks.append(chunk)
+            size += len(chunk)
+        raw = b"".join(chunks)
+        after, selected = os.fstat(descriptor), path.lstat()
+        require(len(raw) == before.st_size
+                and stamp == tuple(getattr(after, key) for key in fields)
+                and stamp == tuple(getattr(selected, key) for key in fields),
+                "main source changed while read: " + str(name))
+    finally:
+        os.close(descriptor)
+    return raw, stat.S_IMODE(before.st_mode)
+
+
+regular = _main_capture_regular
+
+
 def _main_runtime_reader(source):
     import types
     source = Path(source).resolve(strict=True)
@@ -1636,11 +1677,11 @@ def _main_runtime_reader(source):
     if not (source / relation_path).exists():
         return None
     relation_raw, relation_mode = regular(source, relation_path)
-    require(pin(relation_raw) == {'bytes': 25881, 'git_blob': 'e32c11608dd16bf031abfd0f5392d63f09bc396e', 'sha256': '79ef225e52fe5c7cda297273ddcfbd8f9ad89822e25adcf22efddccc4012776e'} and relation_mode == 0o644,
+    require(pin(relation_raw) == {'bytes': 25882, 'sha256': 'f80e364b55c39bb115eeb21654c96e867525413d23499d605118e1b886316ee9', 'git_blob': '7f8fe502e237ef936180f30a07e6b369fed2491a'} and relation_mode == 0o644,
             "complete fixed main Rust source relation differs")
     name = "authoring/main_runtime_composition/read_relation.py"
     raw, mode = regular(source, name)
-    require(pin(raw) == {'bytes': 9355, 'git_blob': '25c831fe46a3d2176dd07ebf3e605ef470d5833a', 'sha256': '10297d6c6cf2deebdc1f7b5c5b9692134a34b63ecaf14d3b8f93a036d3cc50fc'} and mode == 0o644,
+    require(pin(raw) == {'bytes': 10182, 'git_blob': 'bb9928160cc4abf3ef69d84d4520415000e62ee6', 'sha256': '2496666eb92281cf502605debbb9164df8a247c9fa3487a396e0a9a2991e79af'} and mode == 0o644,
             "complete fixed main Rust reader differs")
     owner = types.ModuleType("main_runtime_rust_relation")
     owner.__file__ = str(source / name)
@@ -1655,18 +1696,18 @@ _main_previous_references = historical_runtime_references
 def historical_products(source):
     owner = _main_runtime_reader(source)
     return (_main_previous_products(source) if owner is None else owner.historical(
-        source, "production", {'bytes': 25881, 'git_blob': 'e32c11608dd16bf031abfd0f5392d63f09bc396e', 'sha256': '79ef225e52fe5c7cda297273ddcfbd8f9ad89822e25adcf22efddccc4012776e'}, _main_previous_products))
+        source, "production", {'bytes': 25882, 'sha256': 'f80e364b55c39bb115eeb21654c96e867525413d23499d605118e1b886316ee9', 'git_blob': '7f8fe502e237ef936180f30a07e6b369fed2491a'}, _main_previous_products))
 
 
 def historical_runtime_references(source):
     owner = _main_runtime_reader(source)
     return (_main_previous_references(source) if owner is None else owner.historical(
-        source, "reference", {'bytes': 25881, 'git_blob': 'e32c11608dd16bf031abfd0f5392d63f09bc396e', 'sha256': '79ef225e52fe5c7cda297273ddcfbd8f9ad89822e25adcf22efddccc4012776e'}, _main_previous_references))
+        source, "reference", {'bytes': 25882, 'sha256': 'f80e364b55c39bb115eeb21654c96e867525413d23499d605118e1b886316ee9', 'git_blob': '7f8fe502e237ef936180f30a07e6b369fed2491a'}, _main_previous_references))
 
 
 def main_runtime_fixture_root(source, kind):
     owner = _main_runtime_reader(source)
-    return (Path(source) if owner is None else owner.fixture_root(source, kind, {'bytes': 25881, 'git_blob': 'e32c11608dd16bf031abfd0f5392d63f09bc396e', 'sha256': '79ef225e52fe5c7cda297273ddcfbd8f9ad89822e25adcf22efddccc4012776e'}))
+    return (Path(source) if owner is None else owner.fixture_root(source, kind, {'bytes': 25882, 'sha256': 'f80e364b55c39bb115eeb21654c96e867525413d23499d605118e1b886316ee9', 'git_blob': '7f8fe502e237ef936180f30a07e6b369fed2491a'}))
 
 
 if __name__ == "__main__":

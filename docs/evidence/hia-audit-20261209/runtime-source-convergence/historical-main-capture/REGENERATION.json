@@ -1,0 +1,246 @@
+{
+  "appended_admission_program_changes": [
+    {
+      "after": "\n\ndef _main_capture_regular(root, name, expected_mode=None):\n    import os\n    import stat\n    relative = Path(name)\n    require(not relative.is_absolute() and \"..\" not in relative.parts,\n            \"ordinary relative source path required\")\n    path = root / relative\n    before = path.lstat()\n    require(path.resolve(strict=True) == path and stat.S_ISREG(before.st_mode),\n            \"ordinary source file required: \" + str(name))\n    require(expected_mode is None or stat.S_IMODE(before.st_mode) == expected_mode,\n            \"ordinary main source mode differs: \" + str(name))\n    fields = (\"st_dev\", \"st_ino\", \"st_mode\", \"st_nlink\", \"st_size\", \"st_mtime_ns\", \"st_ctime_ns\")\n    stamp = tuple(getattr(before, key) for key in fields)\n    descriptor = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK | os.O_CLOEXEC)\n    try:\n        opened = os.fstat(descriptor)\n        require(stat.S_ISREG(opened.st_mode)\n                and stamp == tuple(getattr(opened, key) for key in fields),\n                \"main source changed before descriptor capture: \" + str(name))\n        chunks, size = [], 0\n        while size <= before.st_size:\n            chunk = os.read(descriptor, min(1 << 20, before.st_size + 1 - size))\n            if not chunk:\n                break\n            chunks.append(chunk)\n            size += len(chunk)\n        raw = b\"\".join(chunks)\n        after, selected = os.fstat(descriptor), path.lstat()\n        require(len(raw) == before.st_size\n                and stamp == tuple(getattr(after, key) for key in fields)\n                and stamp == tuple(getattr(selected, key) for key in fields),\n                \"main source changed while read: \" + str(name))\n    finally:\n        os.close(descriptor)\n    return raw, stat.S_IMODE(before.st_mode)\n\n\nregular = _main_capture_regular\n\n\ndef _main_config_reader(source):\n    import types\n",
+      "before": "\n\ndef _main_config_reader(source):\n    import types\n",
+      "count": 1
+    },
+    {
+      "after": "    source = Path(source).resolve(strict=True)\n    def regular(base, name):\n        return _main_capture_regular(base, name, expected_mode=0o644)\n    def pin(raw):\n        return {\"bytes\": len(raw), \"sha256\": hashlib.sha256(raw).hexdigest(),\n",
+      "before": "    source = Path(source).resolve(strict=True)\n    def regular(base, name):\n        path = base / name\n        before = path.lstat()\n        require(path.resolve(strict=True) == path and stat.S_ISREG(before.st_mode)\n                and stat.S_IMODE(before.st_mode) == 0o644, \"ordinary complete main configuration input required\")\n        raw = path.read_bytes()\n        after = path.lstat()\n        require(all(getattr(before, key) == getattr(after, key) for key in\n                    (\"st_dev\", \"st_ino\", \"st_mode\", \"st_nlink\", \"st_size\", \"st_mtime_ns\", \"st_ctime_ns\")),\n                \"main configuration relation changed while loading\")\n        return raw, stat.S_IMODE(after.st_mode)\n    def pin(raw):\n        return {\"bytes\": len(raw), \"sha256\": hashlib.sha256(raw).hexdigest(),\n",
+      "count": 1
+    },
+    {
+      "after": "        return None\n    relation_raw, relation_mode = regular(source, relation_path)\n    require(pin(relation_raw) == {'bytes': 25882, 'sha256': 'f80e364b55c39bb115eeb21654c96e867525413d23499d605118e1b886316ee9', 'git_blob': '7f8fe502e237ef936180f30a07e6b369fed2491a'} and relation_mode == 0o644,\n            \"complete fixed main Rust source relation differs\")\n    name = \"authoring/main_runtime_composition/read_relation.py\"\n    raw, mode = regular(source, name)\n    require(pin(raw) == {'bytes': 10182, 'git_blob': 'bb9928160cc4abf3ef69d84d4520415000e62ee6', 'sha256': '2496666eb92281cf502605debbb9164df8a247c9fa3487a396e0a9a2991e79af'} and mode == 0o644,\n            \"complete fixed main Rust reader differs\")\n    owner = types.ModuleType(\"main_runtime_rust_relation\")\n",
+      "before": "        return None\n    relation_raw, relation_mode = regular(source, relation_path)\n    require(pin(relation_raw) == {'bytes': 25881, 'git_blob': 'e32c11608dd16bf031abfd0f5392d63f09bc396e', 'sha256': '79ef225e52fe5c7cda297273ddcfbd8f9ad89822e25adcf22efddccc4012776e'} and relation_mode == 0o644,\n            \"complete fixed main Rust source relation differs\")\n    name = \"authoring/main_runtime_composition/read_relation.py\"\n    raw, mode = regular(source, name)\n    require(pin(raw) == {'bytes': 9355, 'git_blob': '25c831fe46a3d2176dd07ebf3e605ef470d5833a', 'sha256': '10297d6c6cf2deebdc1f7b5c5b9692134a34b63ecaf14d3b8f93a036d3cc50fc'} and mode == 0o644,\n            \"complete fixed main Rust reader differs\")\n    owner = types.ModuleType(\"main_runtime_rust_relation\")\n",
+      "count": 1
+    },
+    {
+      "after": "    owner = _main_config_reader(runtime)\n    return (_main_previous_derive(runtime) if owner is None else owner.configuration(\n        runtime, {'bytes': 25882, 'sha256': 'f80e364b55c39bb115eeb21654c96e867525413d23499d605118e1b886316ee9', 'git_blob': '7f8fe502e237ef936180f30a07e6b369fed2491a'}, _main_previous_derive, PINS,\n        RETAINED, RETAINED_PROOF, AUTHOR, RUST))\n\n",
+      "before": "    owner = _main_config_reader(runtime)\n    return (_main_previous_derive(runtime) if owner is None else owner.configuration(\n        runtime, {'bytes': 25881, 'git_blob': 'e32c11608dd16bf031abfd0f5392d63f09bc396e', 'sha256': '79ef225e52fe5c7cda297273ddcfbd8f9ad89822e25adcf22efddccc4012776e'}, _main_previous_derive, PINS,\n        RETAINED, RETAINED_PROOF, AUTHOR, RUST))\n\n",
+      "count": 1
+    }
+  ],
+  "archive_controls_300_second_budget_qualified": false,
+  "baseline": {
+    "bytes": 2178,
+    "git_blob": "f74b8613ad80e5dbcb0049667beee95ffd09c45a",
+    "sha256": "cebf4ba7b81d9370805d523dc29d5d54907e7dc2903dd121ee9a028c8b7e9829"
+  },
+  "complete_admission_programs_verified": {
+    "bytes": 237744,
+    "git_blob": "fe04f95a1632cfd33537720a89ab036053a1e999",
+    "sha256": "161480c179463039e7cc1b2c1a7d89cfdf15308311717b3ee7beae6a2019bddd"
+  },
+  "complete_prepare_inverse_exact": true,
+  "configuration_relation": {
+    "actual_hia_validator_unchanged": {
+      "bytes": 438234,
+      "git_blob": "a14d9692e2f226304aa85c00bc4930650dced71b",
+      "sha256": "26740bc85ccf2a3f8c9382b860431591b0b8bb29a16623056d58494d46f5df05"
+    },
+    "all_original_configuration_function_bodies_unchanged": true,
+    "changes": [
+      {
+        "after": "\n\ndef _main_capture_regular(root, name, expected_mode=None):\n    import os\n    import stat\n    relative = Path(name)\n    require(not relative.is_absolute() and \"..\" not in relative.parts,\n            \"ordinary relative source path required\")\n    path = root / relative\n    before = path.lstat()\n    require(path.resolve(strict=True) == path and stat.S_ISREG(before.st_mode),\n            \"ordinary source file required: \" + str(name))\n    require(expected_mode is None or stat.S_IMODE(before.st_mode) == expected_mode,\n            \"ordinary main source mode differs: \" + str(name))\n    fields = (\"st_dev\", \"st_ino\", \"st_mode\", \"st_nlink\", \"st_size\", \"st_mtime_ns\", \"st_ctime_ns\")\n    stamp = tuple(getattr(before, key) for key in fields)\n    descriptor = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK | os.O_CLOEXEC)\n    try:\n        opened = os.fstat(descriptor)\n        require(stat.S_ISREG(opened.st_mode)\n                and stamp == tuple(getattr(opened, key) for key in fields),\n                \"main source changed before descriptor capture: \" + str(name))\n        chunks, size = [], 0\n        while size <= before.st_size:\n            chunk = os.read(descriptor, min(1 << 20, before.st_size + 1 - size))\n            if not chunk:\n                break\n            chunks.append(chunk)\n            size += len(chunk)\n        raw = b\"\".join(chunks)\n        after, selected = os.fstat(descriptor), path.lstat()\n        require(len(raw) == before.st_size\n                and stamp == tuple(getattr(after, key) for key in fields)\n                and stamp == tuple(getattr(selected, key) for key in fields),\n                \"main source changed while read: \" + str(name))\n    finally:\n        os.close(descriptor)\n    return raw, stat.S_IMODE(before.st_mode)\n\n\nregular = _main_capture_regular\n\n\ndef _main_config_reader(source):\n    import types\n    import hashlib\n    source = Path(source).resolve(strict=True)\n    def regular(base, name):\n        return _main_capture_regular(base, name, expected_mode=0o644)\n    def pin(raw):\n        return {\"bytes\": len(raw), \"sha256\": hashlib.sha256(raw).hexdigest(),\n                \"git_blob\": hashlib.sha1(b\"blob \" + str(len(raw)).encode() + b\"\\0\" + raw).hexdigest()}\n    relation_path = \"authoring/main_runtime_composition/rust_inputs.json\"\n    if not (source / relation_path).exists():\n        return None\n    relation_raw, relation_mode = regular(source, relation_path)\n    require(pin(relation_raw) == {'bytes': 25882, 'sha256': 'f80e364b55c39bb115eeb21654c96e867525413d23499d605118e1b886316ee9', 'git_blob': '7f8fe502e237ef936180f30a07e6b369fed2491a'} and relation_mode == 0o644,\n            \"complete fixed main Rust source relation differs\")\n    name = \"authoring/main_runtime_composition/read_relation.py\"\n    raw, mode = regular(source, name)\n    require(pin(raw) == {'bytes': 10182, 'git_blob': 'bb9928160cc4abf3ef69d84d4520415000e62ee6', 'sha256': '2496666eb92281cf502605debbb9164df8a247c9fa3487a396e0a9a2991e79af'} and mode == 0o644,\n            \"complete fixed main Rust reader differs\")\n    owner = types.ModuleType(\"main_runtime_rust_relation\")\n    owner.__file__ = str(source / name)\n    exec(compile(raw, owner.__file__, \"exec\", dont_inherit=True), owner.__dict__)\n    return owner\n\n\n_main_previous_derive = derive\n\n\ndef derive(runtime):\n    owner = _main_config_reader(runtime)\n    return (_main_previous_derive(runtime) if owner is None else owner.configuration(\n        runtime, {'bytes': 25882, 'sha256': 'f80e364b55c39bb115eeb21654c96e867525413d23499d605118e1b886316ee9', 'git_blob': '7f8fe502e237ef936180f30a07e6b369fed2491a'}, _main_previous_derive, PINS,\n        RETAINED, RETAINED_PROOF, AUTHOR, RUST))\n\n\ndef verify_selected(runtime):\n",
+        "before": "\n\ndef verify_selected(runtime):\n",
+        "count": 1
+      }
+    ],
+    "composition": {
+      "bytes": 14067,
+      "git_blob": "0c479d1aea0131099dc1b528405002c277a331ee",
+      "sha256": "3b229a3a41dfac04abdbd8d02ad859d396159dc022bed2bf011fb05740f9b15c"
+    },
+    "current": {
+      "bytes": 11138,
+      "git_blob": "762f94a8dc4ac116e8a0d638d26ba4be4e6c8339",
+      "sha256": "872b61a39a38c6c502b8e159a4c0e3b2115a3b7c153608cd15940da65717ecc5"
+    },
+    "prior": {
+      "bytes": 7454,
+      "git_blob": "3e45512801b575dead73f0cb2e206c31ed1e56d3",
+      "sha256": "0abc7e8a106b652d6f9d69910998824c455a10066aad54a9ab3276dd1d2689aa"
+    }
+  },
+  "current_product_qualified": false,
+  "generated": {
+    ".github/scripts/hia_native_prepare.py": {
+      "bytes": 104810,
+      "git_blob": "4bc31ef575d355f7b7635bc3a6a9a2ad9f037f73",
+      "sha256": "973c9baeebfd774b88441f828c446dbe4a3069b9e9a1aa10cfbe7339373ab775"
+    },
+    ".github/scripts/hia_runtime_public_source_relation.json": {
+      "bytes": 417980,
+      "git_blob": "5d42908708ffa1e8091c482020c3ac8540bec2ea",
+      "sha256": "b0e463afb474efe09dc893aaa3c0cbb53d9dda65415c9fa668396166936e0176"
+    },
+    "authoring/main_runtime_composition/ADMISSION_PROGRAMS.json": {
+      "bytes": 237744,
+      "git_blob": "fe04f95a1632cfd33537720a89ab036053a1e999",
+      "sha256": "161480c179463039e7cc1b2c1a7d89cfdf15308311717b3ee7beae6a2019bddd"
+    },
+    "authoring/main_runtime_composition/compose.py": {
+      "bytes": 18992,
+      "git_blob": "ba045565c02fc08ce0f1ffa3834b4d41bb9e01c2",
+      "sha256": "0a08af9771836c76959e3937083569edb04bc9822250196583708620c963d36e"
+    },
+    "authoring/main_runtime_composition/read_relation.py": {
+      "bytes": 10182,
+      "git_blob": "bb9928160cc4abf3ef69d84d4520415000e62ee6",
+      "sha256": "2496666eb92281cf502605debbb9164df8a247c9fa3487a396e0a9a2991e79af"
+    },
+    "authoring/main_runtime_composition/rust_inputs.json": {
+      "bytes": 25882,
+      "git_blob": "7f8fe502e237ef936180f30a07e6b369fed2491a",
+      "sha256": "f80e364b55c39bb115eeb21654c96e867525413d23499d605118e1b886316ee9"
+    },
+    "authoring/public_observation_composition/author_configuration.py": {
+      "bytes": 11138,
+      "git_blob": "762f94a8dc4ac116e8a0d638d26ba4be4e6c8339",
+      "sha256": "872b61a39a38c6c502b8e159a4c0e3b2115a3b7c153608cd15940da65717ecc5"
+    },
+    "authoring/source_capture_20261209/RELATION.json": {
+      "bytes": 53568,
+      "git_blob": "a998eee51090827a67a9bb2c4f9627a8dffca708",
+      "sha256": "71e539e5583be4621aa2507de023536f170abc7917facb8e5f8c5a253bcbfcc3"
+    },
+    "docs/hia-source-capture-20261209.md": {
+      "bytes": 11135,
+      "git_blob": "2e704ac62a92a56116471918417be6f061246d4a",
+      "sha256": "9f54ce5832f6ddcd8c4e225b9b9317725d70246f66267ad503e8f3857337d011"
+    },
+    "native/public_observation_config_validation_composition.json": {
+      "bytes": 14067,
+      "git_blob": "0c479d1aea0131099dc1b528405002c277a331ee",
+      "sha256": "3b229a3a41dfac04abdbd8d02ad859d396159dc022bed2bf011fb05740f9b15c"
+    },
+    "native/runtime_mcp_sources.json": {
+      "bytes": 546936,
+      "git_blob": "d060bdd88887201a5a29e4e69a05121f5fe024e9",
+      "sha256": "e78f594022dcb3a1baa65a0cb64c2bd1d162fd9547f2c480957753c1f66df02b"
+    },
+    "scripts/hia_native_public_source.py": {
+      "bytes": 21508,
+      "git_blob": "1d17988b58cce48bb58c911e347a5ef404279c74",
+      "sha256": "e7ad33693c0a2e129145b24a2f047af1987774926f68c0441795562a16a5dec1"
+    },
+    "tests/test_hia_source_capture.py": {
+      "bytes": 37990,
+      "git_blob": "fa7b75c10ecd9f4d52e8cc919a84725538fb6b7c",
+      "sha256": "5453f4e3d5b2663a27be3778a0dce2aaf7ad2ec19c6d311d3d3b2ab1817de4b6"
+    }
+  },
+  "historical_pass_relabelled": false,
+  "main_configuration_producer": {
+    "bytes": 18992,
+    "git_blob": "ba045565c02fc08ce0f1ffa3834b4d41bb9e01c2",
+    "sha256": "0a08af9771836c76959e3937083569edb04bc9822250196583708620c963d36e"
+  },
+  "main_relation_current": {
+    "bytes": 25882,
+    "git_blob": "7f8fe502e237ef936180f30a07e6b369fed2491a",
+    "sha256": "f80e364b55c39bb115eeb21654c96e867525413d23499d605118e1b886316ee9"
+  },
+  "main_relation_prior": {
+    "bytes": 25881,
+    "git_blob": "e32c11608dd16bf031abfd0f5392d63f09bc396e",
+    "sha256": "79ef225e52fe5c7cda297273ddcfbd8f9ad89822e25adcf22efddccc4012776e"
+  },
+  "metadata_stage_lines": [
+    602,
+    654
+  ],
+  "original_metadata_author": {
+    "bytes": 44799,
+    "git_blob": "5712269fc6e9d29f60a5053b26174385b0b22269",
+    "sha256": "efc9608277b06e1e7c73b13b4cdc0ea1f96a63ef7eda355a32543cb4250dbb90"
+  },
+  "original_metadata_fragment": {
+    "bytes": 3626,
+    "git_blob": "e68dd167879d8144f309c1caecc1083f64d7b312",
+    "sha256": "c98b6133d4ab0f9d149e6cc6c21d1548df40a0094fbd52559802092ccfe2602c"
+  },
+  "owner_verify_current": {
+    "current_binding": {
+      "bytes": 546936,
+      "sha256": "e78f594022dcb3a1baa65a0cb64c2bd1d162fd9547f2c480957753c1f66df02b"
+    },
+    "current_product_qualified": false,
+    "historical_admission_only": true,
+    "prior_source_count": 1554,
+    "schema": "hepta.runtime.public-hia-service-source-relation.v1",
+    "source_relation": {
+      "bytes": 417980,
+      "sha256": "b0e463afb474efe09dc893aaa3c0cbb53d9dda65415c9fa668396166936e0176"
+    },
+    "whole_original_builder_inverse_exact": true
+  },
+  "prepare_changes": [
+    {
+      "after": "NATIVE_PUBLIC_PROFILES = {\n    \"public-host-processes-current-v1\": {\n        \"binding\": {\n            \"bytes\": 546936,\n            \"sha256\": \"e78f594022dcb3a1baa65a0cb64c2bd1d162fd9547f2c480957753c1f66df02b\",\n            \"git_blob\": \"d060bdd88887201a5a29e4e69a05121f5fe024e9\"\n        },\n        \"helper\": {\n            \"bytes\": 21508,\n            \"sha256\": \"e7ad33693c0a2e129145b24a2f047af1987774926f68c0441795562a16a5dec1\",\n            \"git_blob\": \"1d17988b58cce48bb58c911e347a5ef404279c74\"\n        },\n        \"map\": {\n            \"bytes\": 417980,\n            \"sha256\": \"b0e463afb474efe09dc893aaa3c0cbb53d9dda65415c9fa668396166936e0176\",\n            \"git_blob\": \"5d42908708ffa1e8091c482020c3ac8540bec2ea\"\n        }\n    },\n",
+      "before": "NATIVE_PUBLIC_PROFILES = {\n",
+      "count": 1
+    },
+    {
+      "after": "MIGRATION_CURRENT_PUBLIC_PINS = {'native/migration_target.json': {'bytes': 85834, 'sha256': 'eb5fbcca4c7e917bea76d027d780a762121fb196e0dae879c95d264a926e5b40', 'git_blob': '73fdf975c9767f6c47286a0a6f75b7e59e6dfdd7'}, 'native/migration.json': {'bytes': 132488, 'sha256': '5f3599c8a99e07202d780bbdbb3be3b8d3e2e1ae26375e9cf61b421cee2fc7a6', 'git_blob': 'b03e328577438630b337153a2b7d957f50eea579'}}\nCURRENT_PUBLIC_SOURCE_REGISTRATION = {'source': 'native/runtime_mcp_sources.json#source_registration', 'identity': {'bytes': 19391, 'sha256': 'fb7cb4d6fee937b2a9ec30fa1f3af2fa6af126f964ac9587cd465740ee6fe8e0'}, 'declaration_count': 136, 'source_registered_route_count': 38, 'source_unregistered_route_count': 98, 'current_product_qualified': False, 'whole_runtime_replaced': False, 'production_activated': False, 'old_stack_removal_qualified': False}\nRUNTIME_REFERENCE_PROFILE = \"tests/hia_native/historical_public58/REFERENCE_PROFILE.json\"\n",
+      "before": "RUNTIME_REFERENCE_PROFILE = \"tests/hia_native/historical_public58/REFERENCE_PROFILE.json\"\n",
+      "count": 1
+    },
+    {
+      "after": "    current_public = all(actual[name] == {**expected, \"mode\": 0o644}\n                         for name, expected in MIGRATION_CURRENT_PUBLIC_PINS.items())\n    require(sum((successor, closure, retained, host_processes, current_public)) == 1,\n",
+      "before": "    require(sum((successor, closure, retained, host_processes)) == 1,\n",
+      "count": 1
+    },
+    {
+      "after": "    if successor or closure or host_processes or current_public:\n",
+      "before": "    if successor or closure or host_processes:\n",
+      "count": 1
+    },
+    {
+      "after": "        if closure or host_processes or current_public:\n",
+      "before": "        if closure or host_processes:\n",
+      "count": 1
+    },
+    {
+      "after": "                \"whole_runtime_replaced\": False} if closure else\n                CURRENT_PUBLIC_SOURCE_REGISTRATION if current_public else HOST_PROCESSES_SOURCE_REGISTRATION),\n",
+      "before": "                \"whole_runtime_replaced\": False} if closure else HOST_PROCESSES_SOURCE_REGISTRATION),\n",
+      "count": 1
+    },
+    {
+      "after": "        \"source_profile\": (\"public-host-processes-current-v1\" if current_public else\n                           \"public-host-processes-v1\" if host_processes else\n",
+      "before": "        \"source_profile\": (\"public-host-processes-v1\" if host_processes else\n",
+      "count": 1
+    },
+    {
+      "after": "\n\ndef _main_capture_regular(root, name, expected_mode=None):\n    import os\n    import stat\n    relative = Path(name)\n    require(not relative.is_absolute() and \"..\" not in relative.parts,\n            \"ordinary relative source path required\")\n    path = root / relative\n    before = path.lstat()\n    require(path.resolve(strict=True) == path and stat.S_ISREG(before.st_mode),\n            \"ordinary source file required: \" + str(name))\n    require(expected_mode is None or stat.S_IMODE(before.st_mode) == expected_mode,\n            \"ordinary main source mode differs: \" + str(name))\n    fields = (\"st_dev\", \"st_ino\", \"st_mode\", \"st_nlink\", \"st_size\", \"st_mtime_ns\", \"st_ctime_ns\")\n    stamp = tuple(getattr(before, key) for key in fields)\n    descriptor = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK | os.O_CLOEXEC)\n    try:\n        opened = os.fstat(descriptor)\n        require(stat.S_ISREG(opened.st_mode)\n                and stamp == tuple(getattr(opened, key) for key in fields),\n                \"main source changed before descriptor capture: \" + str(name))\n        chunks, size = [], 0\n        while size <= before.st_size:\n            chunk = os.read(descriptor, min(1 << 20, before.st_size + 1 - size))\n            if not chunk:\n                break\n            chunks.append(chunk)\n            size += len(chunk)\n        raw = b\"\".join(chunks)\n        after, selected = os.fstat(descriptor), path.lstat()\n        require(len(raw) == before.st_size\n                and stamp == tuple(getattr(after, key) for key in fields)\n                and stamp == tuple(getattr(selected, key) for key in fields),\n                \"main source changed while read: \" + str(name))\n    finally:\n        os.close(descriptor)\n    return raw, stat.S_IMODE(before.st_mode)\n\n\nregular = _main_capture_regular\n\n\ndef _main_runtime_reader(source):\n    import types\n    source = Path(source).resolve(strict=True)\n    relation_path = \"authoring/main_runtime_composition/rust_inputs.json\"\n    if not (source / relation_path).exists():\n        return None\n    relation_raw, relation_mode = regular(source, relation_path)\n    require(pin(relation_raw) == {'bytes': 25882, 'sha256': 'f80e364b55c39bb115eeb21654c96e867525413d23499d605118e1b886316ee9', 'git_blob': '7f8fe502e237ef936180f30a07e6b369fed2491a'} and relation_mode == 0o644,\n            \"complete fixed main Rust source relation differs\")\n    name = \"authoring/main_runtime_composition/read_relation.py\"\n    raw, mode = regular(source, name)\n    require(pin(raw) == {'bytes': 10182, 'git_blob': 'bb9928160cc4abf3ef69d84d4520415000e62ee6', 'sha256': '2496666eb92281cf502605debbb9164df8a247c9fa3487a396e0a9a2991e79af'} and mode == 0o644,\n            \"complete fixed main Rust reader differs\")\n    owner = types.ModuleType(\"main_runtime_rust_relation\")\n    owner.__file__ = str(source / name)\n    exec(compile(raw, owner.__file__, \"exec\", dont_inherit=True), owner.__dict__)\n    return owner\n\n\n_main_previous_products = historical_products\n_main_previous_references = historical_runtime_references\n\n\ndef historical_products(source):\n    owner = _main_runtime_reader(source)\n    return (_main_previous_products(source) if owner is None else owner.historical(\n        source, \"production\", {'bytes': 25882, 'sha256': 'f80e364b55c39bb115eeb21654c96e867525413d23499d605118e1b886316ee9', 'git_blob': '7f8fe502e237ef936180f30a07e6b369fed2491a'}, _main_previous_products))\n\n\ndef historical_runtime_references(source):\n    owner = _main_runtime_reader(source)\n    return (_main_previous_references(source) if owner is None else owner.historical(\n        source, \"reference\", {'bytes': 25882, 'sha256': 'f80e364b55c39bb115eeb21654c96e867525413d23499d605118e1b886316ee9', 'git_blob': '7f8fe502e237ef936180f30a07e6b369fed2491a'}, _main_previous_references))\n\n\ndef main_runtime_fixture_root(source, kind):\n    owner = _main_runtime_reader(source)\n    return (Path(source) if owner is None else owner.fixture_root(source, kind, {'bytes': 25882, 'sha256': 'f80e364b55c39bb115eeb21654c96e867525413d23499d605118e1b886316ee9', 'git_blob': '7f8fe502e237ef936180f30a07e6b369fed2491a'}))\n\n\nif __name__ == \"__main__\":\n",
+      "before": "\n\nif __name__ == \"__main__\":\n",
+      "count": 1
+    }
+  ],
+  "previous_28_recovered_inputs_unchanged": true,
+  "prior_source_domain_exactly_preserved": true,
+  "production_activated": false,
+  "profile": {
+    "binding": {
+      "bytes": 546936,
+      "git_blob": "d060bdd88887201a5a29e4e69a05121f5fe024e9",
+      "sha256": "e78f594022dcb3a1baa65a0cb64c2bd1d162fd9547f2c480957753c1f66df02b"
+    },
+    "helper": {
+      "bytes": 21508,
+      "git_blob": "1d17988b58cce48bb58c911e347a5ef404279c74",
+      "sha256": "e7ad33693c0a2e129145b24a2f047af1987774926f68c0441795562a16a5dec1"
+    },
+    "map": {
+      "bytes": 417980,
+      "git_blob": "5d42908708ffa1e8091c482020c3ac8540bec2ea",
+      "sha256": "b0e463afb474efe09dc893aaa3c0cbb53d9dda65415c9fa668396166936e0176"
+    }
+  },
+  "registry_documents_match": true,
+  "schema": "hepta.runtime.main-capture-chain-regeneration.v1",
+  "source_domain_count": 2612,
+  "source_parent_commit": "9a042852ff48fb647700f5f722293edf68d71ef2",
+  "whole_author_admission_reexecuted": false
+}
