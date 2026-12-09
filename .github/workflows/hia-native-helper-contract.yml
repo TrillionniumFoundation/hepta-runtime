@@ -8,6 +8,8 @@ on:
   pull_request:
     paths:
       - 'src/mcp/hia_*'
+      - 'deploy/hia_native_cold_*.py'
+      - 'tests/hia_native_cold_v2*.py'
       - '.github/workflows/hia-native-helper-contract.yml'
   workflow_dispatch:
 
@@ -42,6 +44,11 @@ jobs:
           git rev-parse HEAD > "$RUNNER_TEMP/hia-helper-contract/source-commit.txt"
           git rev-parse 'HEAD^{tree}' > "$RUNNER_TEMP/hia-helper-contract/source-tree.txt"
 
+      - name: Native cold v2 offline refusal controls
+        run: |
+          set -euo pipefail
+          python3 -I -B -W error::ResourceWarning tests/hia_native_cold_v2_tests.py -v 2>&1 | tee "$RUNNER_TEMP/hia-helper-contract/native-cold-v2-offline.log"
+
       - name: Install pinned Rust toolchain
         run: |
           set -euo pipefail
@@ -71,7 +78,7 @@ jobs:
           set -euo pipefail
           git diff --exit-code
           test "$(git rev-parse HEAD)" = "$(cat "$RUNNER_TEMP/hia-helper-contract/source-commit.txt")"
-          printf '%s\n' 'Provider and catalog controls only; native worker lifecycle qualification is separate.' > "$RUNNER_TEMP/hia-helper-contract/scope.txt"
+          printf '%s\n' 'Provider, catalog and offline cold-reader controls only; actual cold and native Worker lifecycle qualification are separate.' > "$RUNNER_TEMP/hia-helper-contract/scope.txt"
 
       - name: Retain original logs and source identity
         if: always()
