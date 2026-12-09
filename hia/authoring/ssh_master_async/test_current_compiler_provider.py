@@ -214,15 +214,15 @@ class CurrentCompilerProviderSources(unittest.TestCase):
             with self.assertRaises(ValueError):
                 ENTRY.retained_arguments(arguments)
 
-    def test_source_binding_has_exactly_six_additions_and_old_metadata(self):
+    def test_source_binding_has_exactly_fifteen_additions_and_old_metadata(self):
         raw = API.read(RUNTIME / 'native/runtime_mcp_sources.json')
         original = API.binding_predecessor(raw)
         self.assertEqual(API.pin(original), API.PRIOR_BINDING)
         before, after = json.loads(original), json.loads(raw)
         self.assertEqual(len(before['sources']), 2594)
-        self.assertEqual(len(after['sources']), 2600)
-        self.assertEqual(set(after['sources']) - set(before['sources']), set(API.NEW_SOURCES))
-        for name in API.NEW_SOURCES:
+        self.assertEqual(len(after['sources']), 2609)
+        self.assertEqual(set(after['sources']) - set(before['sources']), set(API.BINDING_ADDITIONS))
+        for name in API.BINDING_ADDITIONS:
             self.assertEqual(after['sources'][name], API.pin(API.read(RUNTIME / name)))
         self.assertEqual({key: value for key, value in before.items() if key != 'sources'},
                          {key: value for key, value in after.items() if key != 'sources'})
@@ -237,6 +237,50 @@ class CurrentCompilerProviderSources(unittest.TestCase):
         for changed in mutations:
             with self.assertRaises(ValueError):
                 API.binding_predecessor(API.encode(changed))
+
+    def test_every_fixed_original_program_and_reader_is_physically_bound(self):
+        binding = json.loads(API.read(RUNTIME / 'native/runtime_mcp_sources.json'))
+        retained = {
+            'qualify_root.py': (17945, 'cfc89c1ff6824900555f59b8e44713254ba5a2135b9f3f58fcb2deb85ccbe430'),
+            'qualify_worker.py': (9680, '1b2b0ea3828a6b2175bf44229037fea5293760b2020f1cd6479d42969728ee39'),
+            'qualify_parent.py': (11493, 'eeb0d1ad4fb25243c2b82f003ed4d6aea993683c4e1b51efce54da27a0c0d596'),
+            'qualify_effects.py': (14819, 'b1e99ea63f76e60333a25d779146982396903266b8b2fdde38008e560b27725c'),
+            'qualify_custody.py': (14476, 'e5a669749d8c5f49270baa7aebc21134b95b7d584e3d1e336bc2ef46b9962e50'),
+            'qualify_prequeue.py': (16391, 'aaf2d35b539f5417786b2e5bb8b00946c39e415494045dad0e85b5186f30760a'),
+            'qualify_spawn_error.py': (9512, '6e769059ea0f35b516d6ac89fb5e25cd63ffca6e726e507a53f851850ed393aa'),
+            'read_root.py': (6700, '1b0d90db1c8b44596e5d7b8f200ed0308f78f59b5b868564039d38a8f6d20653'),
+            'read_parent.py': (8908, '768a1d46e941c8642a6cd989dba49cf57d2f4ac6d345ede94258eb746a507e97'),
+        }
+        expected_names = {'authoring/ssh_master_async/' + name for name in retained}
+        self.assertEqual(set(API.RETAINED_BINDINGS), expected_names)
+        for name, fixed in retained.items():
+            relative = 'authoring/ssh_master_async/' + name
+            expected_pin = {'bytes': fixed[0], 'sha256': fixed[1]}
+            self.assertEqual(API.pin(API.read(FOLDER / name)), expected_pin)
+            self.assertEqual(binding['sources'][relative], expected_pin)
+        required = (set(API.NEW_SOURCES) | set(API.READERS)
+                    | {'authoring/ssh_master_async/' + name for name in API.ORIGINALS})
+        self.assertLessEqual(expected_names, required)
+        self.assertLessEqual(required, set(binding['sources']))
+        for name in required:
+            self.assertEqual(binding['sources'][name], API.pin(API.read(RUNTIME / name)))
+
+    def test_each_missing_or_relabelled_retained_binding_is_rejected(self):
+        binding = json.loads(API.read(RUNTIME / 'native/runtime_mcp_sources.json'))
+        for name in API.RETAINED_BINDINGS:
+            with self.subTest(name=name):
+                missing = copy.deepcopy(binding)
+                del missing['sources'][name]
+                with self.assertRaises(ValueError):
+                    API.binding_predecessor(API.encode(missing))
+                renamed = copy.deepcopy(binding)
+                renamed['sources'][name + '.other'] = renamed['sources'].pop(name)
+                with self.assertRaises(ValueError):
+                    API.binding_predecessor(API.encode(renamed))
+                changed = copy.deepcopy(binding)
+                changed['sources'][name]['sha256'] = '0' * 64
+                with self.assertRaises(ValueError):
+                    API.binding_predecessor(API.encode(changed))
 
 
 if __name__ == '__main__':

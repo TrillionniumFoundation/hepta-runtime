@@ -52,12 +52,30 @@ program, capacity, source pin, or old image guard is replaced. The root,
 master, wire, control and group image/source comparisons must still match
 their original fixed authority. Any byte difference fails the gate.
 
-`runtime_mcp_sources.json` adds exactly six source records. Removing those
+`runtime_mcp_sources.json` adds exactly fifteen source records: the six new
+provider sources and nine unchanged original qualifier/reader inputs that
+the preceding binding omitted. The nine original inputs are the seven
+`qualify_root.py`, `qualify_worker.py`, `qualify_parent.py`,
+`qualify_effects.py`, `qualify_custody.py`, `qualify_prequeue.py`,
+`qualify_spawn_error.py` programs and `read_root.py`, `read_parent.py`, all
+under `authoring/ssh_master_async`. Each retains its original complete fixed
+source pin and is independently read from its actual Git file. Removing those
 records and canonically encoding the result restores the complete preceding
 543,924-byte binding with SHA-256
 `9a4d66c855810023988f4ce9d29916c761cc2bfa2a61719ea12fa2a2db33a148`.
 All 2,594 previous source records and all registration and qualification
-metadata remain identical. The resulting binding contains 2,600 sources.
+metadata remain identical. The resulting binding contains 2,609 sources.
+The exact fixed original nine-source inventory and the complete required
+provider input set are checked against the actual physical binding; an
+inventory count alone is insufficient.
+
+The initial published provider at `8530391809a48d1e1ad078207bb35d8a76a601af`
+was actually attempted on Pocket4 under the unchanged 300-second limit.
+It refused before compiler admission because these nine original inputs
+were missing from the binding. Its external observer terminated in
+1,302,454,785 ns with exit code 1 and the child process group absent.
+That execution is retained as a failed attempt. This source correction
+does not turn that attempt into a pass or remove the admission assertion.
 
 ## Physical cold input preparation
 

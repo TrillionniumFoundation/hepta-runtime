@@ -55,6 +55,11 @@ READERS = {
 NEW_SOURCES = (PROFILE, SELF, HERE + '/qualify_postfork_fc5e.py',
                HERE + '/read_postfork_fc5e.py', HERE + '/test_current_compiler_provider.py',
                HERE + '/CURRENT_COMPILER_PROVIDER.md')
+RETAINED_BINDINGS = tuple(HERE + '/' + name for name in (
+    'qualify_root.py', 'qualify_worker.py', 'qualify_parent.py', 'qualify_effects.py',
+    'qualify_custody.py', 'qualify_prequeue.py', 'qualify_spawn_error.py',
+    'read_root.py', 'read_parent.py'))
+BINDING_ADDITIONS = NEW_SOURCES + RETAINED_BINDINGS
 _EXECUTED_PATH = Path(__file__).absolute()
 _EXECUTED_SOURCE = _EXECUTED_PATH.read_bytes()
 
@@ -128,9 +133,12 @@ def binding_predecessor(raw):
     value = json.loads(raw, object_pairs_hook=unique)
     require(value.get('schema') == 'hepta.runtime.public-source-closure.v2'
             and type(value.get('sources')) is dict
-            and len(value['sources']) == 2600 and set(NEW_SOURCES) <= value['sources'].keys(),
+            and len(value['sources']) == 2609 and set(BINDING_ADDITIONS) <= value['sources'].keys(),
             'exact current provider source extension required')
-    for name in NEW_SOURCES:
+    for name in RETAINED_BINDINGS:
+        fixed = ORIGINALS[name.rsplit('/', 1)[1]] if name.rsplit('/', 1)[1] in ORIGINALS else READERS[name]
+        require(value['sources'][name] == expected(fixed), 'complete retained qualification source binding differs')
+    for name in BINDING_ADDITIONS:
         del value['sources'][name]
     original = encode(value)
     require(pin(original) == PRIOR_BINDING, 'complete preceding source binding or registration metadata changed')
@@ -206,7 +214,9 @@ class Provider:
         self.check_git()
         binding_raw = self.capture(self.root / 'native/runtime_mcp_sources.json')
         self.binding_relation = {'before': pin(binding_predecessor(binding_raw)), 'after': pin(binding_raw),
-            'only_added_sources': list(NEW_SOURCES), 'registration_or_qualification_metadata_changed': False}
+            'only_added_sources': list(BINDING_ADDITIONS),
+            'retained_original_sources_newly_bound': list(RETAINED_BINDINGS),
+            'registration_or_qualification_metadata_changed': False}
         binding = json.loads(binding_raw, object_pairs_hook=unique)
         names = set(NEW_SOURCES) | set(READERS) | {HERE + '/' + name for name in ORIGINALS}
         require(binding.get('schema') == 'hepta.runtime.public-source-closure.v2'
