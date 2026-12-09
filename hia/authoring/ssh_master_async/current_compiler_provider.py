@@ -67,7 +67,7 @@ RETAINED_BINDINGS = tuple(HERE + '/' + name for name in (
     'read_root.py', 'read_parent.py'))
 BINDING_ADDITIONS = NEW_SOURCES + RETAINED_BINDINGS
 CAPTURE_RELATION = 'authoring/source_capture_20261209/RELATION.json'
-CAPTURE_RELATION_PIN = {'bytes': 54287, 'sha256': '5b6e5769ef48e53876b91038da494420abeb6217039b411455e4c6fba7a92fe5'}
+CAPTURE_RELATION_PIN = {'bytes': 72560, 'sha256': 'bf11aa24e9dc48fba6383bdac41a53c7b7b949444890e2eeea810a8e6d735023'}
 PROVIDER_RELATION = 'authoring/source_capture_20261209/PROVIDER_RELATION.json'
 CAPTURE_MAP = '.github/scripts/hia_runtime_public_source_relation.json'
 CAPTURE_OWNER = 'scripts/hia_native_public_source.py'
@@ -81,6 +81,7 @@ CAPTURE_ADDITIONS = ('tests/test_hia_source_capture.py', CAPTURE_RELATION,
 SELECTION_ADDITIONS = (PROFILE_7D, HERE + '/qualify_postfork_7dffa867.py',
                        HERE + '/read_postfork_7dffa867.py',
                        HERE + '/test_7dffa867_compiler_provider.py')
+REGISTRY_CAPTURE_MEMBER = 'scripts/hia_native_route_registry.py'
 MAIN_CAPTURE_MEMBERS = ('authoring/main_runtime_composition/read_relation.py', 'authoring/main_runtime_composition/compose.py', 'authoring/main_runtime_composition/rust_inputs.json', 'authoring/main_runtime_composition/ADMISSION_PROGRAMS.json', 'authoring/public_observation_composition/author_configuration.py', 'native/public_observation_config_validation_composition.json')
 PROVIDER_REPLACEMENTS = (SELF, HERE + '/test_current_compiler_provider.py',
                          HERE + '/CURRENT_COMPILER_PROVIDER.md')
@@ -132,16 +133,28 @@ def physical(path):
             and before.st_nlink == 1, 'canonical single-link provider input required')
     fields = ('st_dev', 'st_ino', 'st_mode', 'st_size', 'st_nlink', 'st_mtime_ns', 'st_ctime_ns')
     identity = {key: getattr(before, key) for key in fields}
-    with os.fdopen(os.open(path, os.O_RDONLY | os.O_CLOEXEC | os.O_NOFOLLOW), 'rb') as stream:
-        require(all(getattr(os.fstat(stream.fileno()), key) == value for key, value in identity.items()),
+    descriptor = os.open(path, os.O_RDONLY | os.O_CLOEXEC | os.O_NOFOLLOW | os.O_NONBLOCK)
+    try:
+        opened = os.fstat(descriptor)
+        require(all(getattr(opened, key) == value for key, value in identity.items()),
                 'provider input changed before physical open')
-        raw = stream.read()
-        require(all(getattr(os.fstat(stream.fileno()), key) == value for key, value in identity.items()),
+        remaining, chunks = before.st_size + 1, []
+        while remaining:
+            chunk = os.read(descriptor, min(remaining, 1024 * 1024))
+            if not chunk:
+                break
+            chunks.append(chunk)
+            remaining -= len(chunk)
+        raw = b''.join(chunks)
+        observed = os.fstat(descriptor)
+        require(all(getattr(observed, key) == value for key, value in identity.items()),
                 'provider input changed during physical read')
-    after = path.lstat()
-    require(all(getattr(after, key) == value for key, value in identity.items())
-            and len(raw) == before.st_size, 'provider path changed during physical read')
-    return raw, identity
+        after = path.lstat()
+        require(all(getattr(after, key) == value for key, value in identity.items())
+                and len(raw) == before.st_size, 'provider path changed during physical read')
+        return raw, identity
+    finally:
+        os.close(descriptor)
 
 
 def read(path):
@@ -232,6 +245,24 @@ def main_source_predecessor(name, raw):
     return previous
 
 
+def registry_source_predecessor(raw):
+    correction = source_capture_relation()['registry_source_owner']
+    require(set(correction['files']) == {REGISTRY_CAPTURE_MEMBER}
+            and correction['current_product_qualified'] is False
+            and correction['historical_qualification_transferred'] is False,
+            'complete registry capture source domain or qualification differs')
+    row = correction['files'][REGISTRY_CAPTURE_MEMBER]
+    def complete(body):
+        return {**pin(body), 'git_blob': sha1(
+            b'blob ' + str(len(body)).encode() + b'\0' + body).hexdigest()}
+    require(complete(raw) == row['current'], 'complete current registry source differs')
+    selected = {**row, 'prior': {key: row['prior'][key] for key in ('bytes', 'sha256')},
+                'current': {key: row['current'][key] for key in ('bytes', 'sha256')}}
+    previous = exact_inverse(raw, selected)
+    require(complete(previous) == row['prior'], 'complete prior registry Git source differs')
+    return previous
+
+
 def capture_binding_predecessor(raw):
     """Compose the descriptor correction before the unchanged 2,609-source gate.
 
@@ -254,6 +285,7 @@ def capture_binding_predecessor(raw):
              | set(correction['files']) | set(PROVIDER_REPLACEMENTS))
     names.update((CAPTURE_MAP, CAPTURE_OWNER, CAPTURE_HELPER))
     names.update(MAIN_CAPTURE_MEMBERS)
+    names.add(REGISTRY_CAPTURE_MEMBER)
     physical_sources = {name: read(root / name) for name in sorted(names)}
     for name, body in physical_sources.items():
         require(value['sources'].get(name) == pin(body), 'capture provider source is not bound: ' + name)
@@ -263,6 +295,8 @@ def capture_binding_predecessor(raw):
                              for name in PROVIDER_REPLACEMENTS})
     previous_sources.update({name: main_source_predecessor(name, physical_sources[name])
                              for name in MAIN_CAPTURE_MEMBERS})
+    previous_sources[REGISTRY_CAPTURE_MEMBER] = registry_source_predecessor(
+        physical_sources[REGISTRY_CAPTURE_MEMBER])
     helper = json.loads(physical_sources[CAPTURE_HELPER], object_pairs_hook=unique)
     helper_row = helper['files']['scripts/public_current_service_helper.py']
     capture_row = correction['files']['scripts/public_current_service_helper.py']
@@ -283,7 +317,7 @@ def capture_binding_predecessor(raw):
                     'git_blob': sha1(b'blob ' + str(len(body)).encode() + b'\0' + body).hexdigest()},
                 'capture source map member differs: ' + name)
         del mapping['additions'][name]
-    for name in (*correction['files'], CAPTURE_HELPER, *MAIN_CAPTURE_MEMBERS):
+    for name in (*correction['files'], CAPTURE_HELPER, *MAIN_CAPTURE_MEMBERS, REGISTRY_CAPTURE_MEMBER):
         current, previous = physical_sources[name], previous_sources[name]
         require(mapping['additions'].get(name) == {**pin(current), 'mode': 0o644,
                     'git_blob': sha1(b'blob ' + str(len(current)).encode() + b'\0' + current).hexdigest()},

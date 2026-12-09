@@ -216,3 +216,54 @@ with hashes from the new source. All 39e provider and campaign controls remain,
 including its complete first source-domain control. The separate preflight and
 main-capture controls are appended. No earlier assertion, deadline or native
 result qualifies the combined source without its own original gates.
+
+
+## Registry source capture and immutable instruction matching
+
+The registry construction owner now binds each accepted source to one opened
+regular-file descriptor, bounds the read by the original extent plus one byte,
+and compares the descriptor and selected pathname again before return. Stable
+hardlinks, ordinary modes and the original parent-directory alias policy are
+unchanged; this does not introduce a claim of root path confinement or a hard
+deadline for arbitrary regular-filesystem I/O.
+
+The limited HIA source selector keeps its four deterministic instruction Match
+results only within one selector instance, keyed by the immutable instruction
+string. It still decrements the instruction budget before every instruction,
+enforces the original recursion limit, and constructs mutable JSON values anew
+for each execution. It does not cache file bytes, file metadata, registrations,
+or source-admission outcomes. Every original physical read remains required.
+
+The complete registry predecessor, original seven-program admission inverse,
+main six-source inverse, and provider's original 2609/2594 binding pins remain
+mandatory. The current source-name domain stays 2617. One newly added private
+provider control fixture copies the additional registry source required by the
+new physical read; its original assertions and six main-source mutations are
+unchanged. All inherited archive controls and their original budgets remain.
+These changes improve construction code only. They neither qualify the whole
+300-second inherited job nor establish generated-machine-code performance.
+
+
+## Provider descriptors and complete inherited source selection
+
+The current compiler provider's physical input reader now opens with
+O_NONBLOCK as well as O_NOFOLLOW, reads at most the originally observed extent
+plus one byte through that descriptor, and closes it on all exits. Its original
+canonical ordinary-path, single-link and complete seven-field identity checks
+remain. No new UID or mode policy is introduced. All original provider cases,
+compiler selections, fixed images, and budgets remain unchanged.
+
+All five nested native-workflow checkout lists now include docs, the directory
+containing three members of the fixed 2617-source domain. The previous five
+lists omitted those members. The projection retains all 45 prior edits and
+adds one exact five-occurrence splice; it still restores the entire original
+33371-byte historical workflow and its original hard pin. The only YAML change
+is those five directory entries. All commands and job limits remain intact.
+The workflow is still nested under hia/.github and has not become an active
+repository-top-level GitHub Actions workflow.
+
+The earlier two 300-second failures reproduced the original ten commands with
+a full-source checkout. They did not reproduce the original sparse-checkout
+shape, and remain failures. The corrected current sparse source and complete
+job budget require a fresh execution; neither the source repairs nor their
+individual assertion controls transfer a passing job or native qualification.

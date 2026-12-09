@@ -283,6 +283,7 @@ jobs:
             tests
             qualification
             asm
+            docs
       - name: Verify complete streaming Unix archive preservation and cleanup
         env:
           HIA_ARCHIVE_REQUIRE_SOCKET: '1'
@@ -336,6 +337,7 @@ jobs:
             tests
             qualification
             asm
+            docs
       - name: Materialize explicit historical public58 qualification source
         run: |
           python3 -I -B runtime/.github/scripts/hia_native_prepare.py materialize --source "$GITHUB_WORKSPACE/runtime" --output "$RUNNER_TEMP/hia-historical-public58" > "$RUNNER_TEMP/hia-historical-public58-profile.json"
@@ -467,6 +469,7 @@ jobs:
             tests
             qualification
             asm
+            docs
       - name: Download this invocation's complete prepared source
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
         with:
@@ -627,6 +630,7 @@ jobs:
             tests
             qualification
             asm
+            docs
       - name: Download this invocation's complete prepared source
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
         with:
@@ -931,6 +935,7 @@ jobs:
             tests
             qualification
             asm
+            docs
       - name: Download this invocation's complete prepared source
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
         with:

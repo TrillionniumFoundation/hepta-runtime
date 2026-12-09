@@ -124,12 +124,47 @@
           "after": "            'current public metadata source relation differs')\n    value['public_hia_service_extension']['source_relation'] = CAPTURE_PRIOR_MAP\n    composition = 'native/public_observation_config_validation_composition.json'\n    require(value['current_catalog_validator']['composition'] == composition\n            and value['current_catalog_validator']['composition_identity'] == pin(physical_sources[composition]),\n            'actual current main catalog composition identity differs')\n    value['current_catalog_validator']['composition_identity'] = pin(previous_sources[composition])\n    previous = encode(value)\n    require(pin(previous) == CAPTURE_PRIOR_BINDING,\n",
           "before": "            'current public metadata source relation differs')\n    value['public_hia_service_extension']['source_relation'] = CAPTURE_PRIOR_MAP\n    previous = encode(value)\n    require(pin(previous) == CAPTURE_PRIOR_BINDING,\n",
           "count": 1
+        },
+        {
+          "after": "BINDING_ADDITIONS = NEW_SOURCES + RETAINED_BINDINGS\nCAPTURE_RELATION = 'authoring/source_capture_20261209/RELATION.json'\nCAPTURE_RELATION_PIN = {'bytes': 72560, 'sha256': 'bf11aa24e9dc48fba6383bdac41a53c7b7b949444890e2eeea810a8e6d735023'}\nPROVIDER_RELATION = 'authoring/source_capture_20261209/PROVIDER_RELATION.json'\nCAPTURE_MAP = '.github/scripts/hia_runtime_public_source_relation.json'\n",
+          "before": "BINDING_ADDITIONS = NEW_SOURCES + RETAINED_BINDINGS\nCAPTURE_RELATION = 'authoring/source_capture_20261209/RELATION.json'\nCAPTURE_RELATION_PIN = {'bytes': 54287, 'sha256': '5b6e5769ef48e53876b91038da494420abeb6217039b411455e4c6fba7a92fe5'}\nPROVIDER_RELATION = 'authoring/source_capture_20261209/PROVIDER_RELATION.json'\nCAPTURE_MAP = '.github/scripts/hia_runtime_public_source_relation.json'\n",
+          "count": 1
+        },
+        {
+          "after": "                       HERE + '/read_postfork_7dffa867.py',\n                       HERE + '/test_7dffa867_compiler_provider.py')\nREGISTRY_CAPTURE_MEMBER = 'scripts/hia_native_route_registry.py'\nMAIN_CAPTURE_MEMBERS = ('authoring/main_runtime_composition/read_relation.py', 'authoring/main_runtime_composition/compose.py', 'authoring/main_runtime_composition/rust_inputs.json', 'authoring/main_runtime_composition/ADMISSION_PROGRAMS.json', 'authoring/public_observation_composition/author_configuration.py', 'native/public_observation_config_validation_composition.json')\nPROVIDER_REPLACEMENTS = (SELF, HERE + '/test_current_compiler_provider.py',\n",
+          "before": "                       HERE + '/read_postfork_7dffa867.py',\n                       HERE + '/test_7dffa867_compiler_provider.py')\nMAIN_CAPTURE_MEMBERS = ('authoring/main_runtime_composition/read_relation.py', 'authoring/main_runtime_composition/compose.py', 'authoring/main_runtime_composition/rust_inputs.json', 'authoring/main_runtime_composition/ADMISSION_PROGRAMS.json', 'authoring/public_observation_composition/author_configuration.py', 'native/public_observation_config_validation_composition.json')\nPROVIDER_REPLACEMENTS = (SELF, HERE + '/test_current_compiler_provider.py',\n",
+          "count": 1
+        },
+        {
+          "after": "    fields = ('st_dev', 'st_ino', 'st_mode', 'st_size', 'st_nlink', 'st_mtime_ns', 'st_ctime_ns')\n    identity = {key: getattr(before, key) for key in fields}\n    descriptor = os.open(path, os.O_RDONLY | os.O_CLOEXEC | os.O_NOFOLLOW | os.O_NONBLOCK)\n    try:\n        opened = os.fstat(descriptor)\n        require(all(getattr(opened, key) == value for key, value in identity.items()),\n                'provider input changed before physical open')\n        remaining, chunks = before.st_size + 1, []\n        while remaining:\n            chunk = os.read(descriptor, min(remaining, 1024 * 1024))\n            if not chunk:\n                break\n            chunks.append(chunk)\n            remaining -= len(chunk)\n        raw = b''.join(chunks)\n        observed = os.fstat(descriptor)\n        require(all(getattr(observed, key) == value for key, value in identity.items()),\n                'provider input changed during physical read')\n        after = path.lstat()\n        require(all(getattr(after, key) == value for key, value in identity.items())\n                and len(raw) == before.st_size, 'provider path changed during physical read')\n        return raw, identity\n    finally:\n        os.close(descriptor)\n\n\n",
+          "before": "    fields = ('st_dev', 'st_ino', 'st_mode', 'st_size', 'st_nlink', 'st_mtime_ns', 'st_ctime_ns')\n    identity = {key: getattr(before, key) for key in fields}\n    with os.fdopen(os.open(path, os.O_RDONLY | os.O_CLOEXEC | os.O_NOFOLLOW), 'rb') as stream:\n        require(all(getattr(os.fstat(stream.fileno()), key) == value for key, value in identity.items()),\n                'provider input changed before physical open')\n        raw = stream.read()\n        require(all(getattr(os.fstat(stream.fileno()), key) == value for key, value in identity.items()),\n                'provider input changed during physical read')\n    after = path.lstat()\n    require(all(getattr(after, key) == value for key, value in identity.items())\n            and len(raw) == before.st_size, 'provider path changed during physical read')\n    return raw, identity\n\n\n",
+          "count": 1
+        },
+        {
+          "after": "\n\ndef registry_source_predecessor(raw):\n    correction = source_capture_relation()['registry_source_owner']\n    require(set(correction['files']) == {REGISTRY_CAPTURE_MEMBER}\n            and correction['current_product_qualified'] is False\n            and correction['historical_qualification_transferred'] is False,\n            'complete registry capture source domain or qualification differs')\n    row = correction['files'][REGISTRY_CAPTURE_MEMBER]\n    def complete(body):\n        return {**pin(body), 'git_blob': sha1(\n            b'blob ' + str(len(body)).encode() + b'\\0' + body).hexdigest()}\n    require(complete(raw) == row['current'], 'complete current registry source differs')\n    selected = {**row, 'prior': {key: row['prior'][key] for key in ('bytes', 'sha256')},\n                'current': {key: row['current'][key] for key in ('bytes', 'sha256')}}\n    previous = exact_inverse(raw, selected)\n    require(complete(previous) == row['prior'], 'complete prior registry Git source differs')\n    return previous\n\n\ndef capture_binding_predecessor(raw):\n    \"\"\"Compose the descriptor correction before the unchanged 2,609-source gate.\n",
+          "before": "\n\ndef capture_binding_predecessor(raw):\n    \"\"\"Compose the descriptor correction before the unchanged 2,609-source gate.\n",
+          "count": 1
+        },
+        {
+          "after": "    names.update((CAPTURE_MAP, CAPTURE_OWNER, CAPTURE_HELPER))\n    names.update(MAIN_CAPTURE_MEMBERS)\n    names.add(REGISTRY_CAPTURE_MEMBER)\n    physical_sources = {name: read(root / name) for name in sorted(names)}\n    for name, body in physical_sources.items():\n",
+          "before": "    names.update((CAPTURE_MAP, CAPTURE_OWNER, CAPTURE_HELPER))\n    names.update(MAIN_CAPTURE_MEMBERS)\n    physical_sources = {name: read(root / name) for name in sorted(names)}\n    for name, body in physical_sources.items():\n",
+          "count": 1
+        },
+        {
+          "after": "    previous_sources.update({name: main_source_predecessor(name, physical_sources[name])\n                             for name in MAIN_CAPTURE_MEMBERS})\n    previous_sources[REGISTRY_CAPTURE_MEMBER] = registry_source_predecessor(\n        physical_sources[REGISTRY_CAPTURE_MEMBER])\n    helper = json.loads(physical_sources[CAPTURE_HELPER], object_pairs_hook=unique)\n    helper_row = helper['files']['scripts/public_current_service_helper.py']\n",
+          "before": "    previous_sources.update({name: main_source_predecessor(name, physical_sources[name])\n                             for name in MAIN_CAPTURE_MEMBERS})\n    helper = json.loads(physical_sources[CAPTURE_HELPER], object_pairs_hook=unique)\n    helper_row = helper['files']['scripts/public_current_service_helper.py']\n",
+          "count": 1
+        },
+        {
+          "after": "                'capture source map member differs: ' + name)\n        del mapping['additions'][name]\n    for name in (*correction['files'], CAPTURE_HELPER, *MAIN_CAPTURE_MEMBERS, REGISTRY_CAPTURE_MEMBER):\n        current, previous = physical_sources[name], previous_sources[name]\n        require(mapping['additions'].get(name) == {**pin(current), 'mode': 0o644,\n",
+          "before": "                'capture source map member differs: ' + name)\n        del mapping['additions'][name]\n    for name in (*correction['files'], CAPTURE_HELPER, *MAIN_CAPTURE_MEMBERS):\n        current, previous = physical_sources[name], previous_sources[name]\n        require(mapping['additions'].get(name) == {**pin(current), 'mode': 0o644,\n",
+          "count": 1
         }
       ],
       "complete_original_source_inverse_exact": true,
       "current": {
-        "bytes": 37915,
-        "sha256": "ef5780fea47884a1d2728cd71b414daeec87fa037259959b0e82f8ba89236cd1"
+        "bytes": 39562,
+        "sha256": "0206ab2ea59ceaea2e2befb7be5954a49a614d6fe87a019e9acaee80685546e9"
       },
       "prior": {
         "bytes": 24289,
@@ -190,5 +225,20 @@
     "parent_commit": "39e1f996e666b732466a0f33ccd184ec3e6d5bf4"
   },
   "parent_commit": "a7b23862c0ba25b399dc89c9a03e70f127215eba",
+  "physical_capture_convergence": {
+    "native_qualified": false,
+    "only_additional_reader_function": "physical",
+    "original_canonical_regular_single_link_and_identity_fields_preserved": true,
+    "original_native_cases_and_limits_unchanged": true,
+    "prior_commit": "53ce7d73e4e849aea6eeb96d7d0591f6213d626f"
+  },
+  "registry_capture_convergence": {
+    "main_six_source_domain_unchanged": true,
+    "native_qualified": false,
+    "original_2609_and_2594_hard_pins_unchanged": true,
+    "original_native_case_programs_and_limits_unchanged": true,
+    "prior_commit": "53ce7d73e4e849aea6eeb96d7d0591f6213d626f",
+    "source": "scripts/hia_native_route_registry.py"
+  },
   "schema": "hepta.runtime.capture-provider-source-relation.v1"
 }
