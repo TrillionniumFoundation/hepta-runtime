@@ -9,6 +9,9 @@ on:
       - 'docs/rea-native/compatibility/**'
       - 'scripts/*verify_rust_consolidation.py'
       - 'deploy/dc_replacement_gate.py'
+      - 'deploy/mcp_tool_contract.py'
+      - 'deploy/hia_mcp_catalog.py'
+      - 'deploy/mac_hia_activation.py'
       - 'tests/**'
       - 'deploy/chatgpt_mcp_bridge.py'
       - 'deploy/readonly-bridge/**'
@@ -25,6 +28,9 @@ on:
       - 'docs/rea-native/compatibility/**'
       - 'scripts/*verify_rust_consolidation.py'
       - 'deploy/dc_replacement_gate.py'
+      - 'deploy/mcp_tool_contract.py'
+      - 'deploy/hia_mcp_catalog.py'
+      - 'deploy/mac_hia_activation.py'
       - 'tests/**'
       - 'deploy/chatgpt_mcp_bridge.py'
       - 'deploy/readonly-bridge/**'
@@ -95,8 +101,44 @@ jobs:
       - name: Retained successor source contracts
         run: |
           set -euo pipefail
-          # Preserve the reviewed pins from operator-parity; never derive an
-          # expected digest from the candidate being checked.
+          # These immutable V9/V10 harnesses qualify their original helper,
+          # not a later implementation. Verify current retained files first,
+          # then run the unchanged harness and pins in its exact source tree.
+          RETAINED_SOURCE=69b34953bc4fd3bedc2170374a993df08c2fad69
+          RETAINED_ROOT="$(mktemp -d "$RUNNER_TEMP/hepta-retained-contracts.XXXXXX")"
+          git worktree add --detach "$RETAINED_ROOT" "$RETAINED_SOURCE"
+          RETAINED_ROOT="$RETAINED_ROOT" python3 -B - <<'PYCODE'
+          import os, stat
+          from pathlib import Path
+          current, retained = Path.cwd(), Path(os.environ['RETAINED_ROOT'])
+          patterns = (
+              'tests/dc_functional_v[6789]_*.py', 'tests/dc_functional_v10_*.py',
+              'tests/dc_parity_*acceptance.py', 'tests/dc_successor_contract*.py',
+              'tests/runtime_http_acceptance.py', 'tests/host_health_acceptance.py',
+              'tests/multi_read_six_host_acceptance.py',
+              'tests/fixtures/dc_successor_contract_v8_ae495800.py',
+              'deploy/contracts/hepta-runtime-full-operator-v*.json',
+              'docs/qualification/v9-harness-drafts-20261013/original-active-script-baseline-r1.json',
+          )
+          expected = {p.relative_to(retained) for pattern in patterns for p in retained.glob(pattern)}
+          actual = {p.relative_to(current) for pattern in patterns for p in current.glob(pattern)}
+          if not expected or actual != expected:
+              raise SystemExit('Retained successor input inventory changed')
+          for relative in sorted(expected):
+              original, candidate = retained / relative, current / relative
+              a, b = original.lstat(), candidate.lstat()
+              if (not stat.S_ISREG(a.st_mode) or not stat.S_ISREG(b.st_mode)
+                      or stat.S_IMODE(a.st_mode) != stat.S_IMODE(b.st_mode)
+                      or original.read_bytes() != candidate.read_bytes()):
+                  raise SystemExit('Retained successor input changed: ' + str(relative))
+          print('Retained successor files byte-and-mode identical:', len(expected))
+          PYCODE
+          (
+          cd "$RETAINED_ROOT"
+          test "$(git rev-parse HEAD)" = "$RETAINED_SOURCE"
+          test -z "$(git status --porcelain --untracked-files=all)"
+          # Original reviewed pins; never derive an expected digest from the
+          # candidate or relabel this historical run as current qualification.
           for suite in signal_fixture health_multiread; do
             python3 -B "tests/dc_functional_v9_${suite}_safety_tests.py" \
               --expected-signal-harness-sha256 9c19eace90ac21ae70949e7f3718500f44a07f19edbf47350d398cef80c0858a \
@@ -107,6 +149,21 @@ jobs:
               --expected-http-helper-sha256 8b7ee206ccfc7978ac4abdf3eac3ddb8f7e7c36d053f601b5cfcb66f52fb8dba
           done
           python3 -B tests/dc_functional_v10_contract_approval_tests.py
+          ) 2>&1 | tee "$RUNNER_TEMP/retained-successor-contracts.log"
+      - name: Current typed MCP contract and active consumers
+        run: |
+          set -euo pipefail
+          # This is a new source qualification, independent of the retained
+          # V9/V10 run. The literal pin was reviewed with the typed JSON fix.
+          sha256sum --check <<'CURRENT_MCP_HELPER'
+          b94224b8f5d0b922a534a98d9234c6ba5ba7cc030b01a284813f468f512fa560  deploy/mcp_tool_contract.py
+          CURRENT_MCP_HELPER
+          {
+            python3 -B tests/hia_mcp_catalog_tests.py -v
+            python3 -B tests/full_operator_facade_tests.py -v
+            python3 -B tests/cloud_gateway_policy_tests.py -v
+            python3 -B tests/mac_hia_activation_tests.py -v
+          } 2>&1 | tee "$RUNNER_TEMP/current-mcp-contracts.log"
       - name: Install pinned Cargo
         run: rustup toolchain install 1.95.0 --profile minimal
       - name: Check package source closure and retired paths
@@ -143,4 +200,6 @@ jobs:
           path: |
             ${{ runner.temp }}/archive-custody.json
             ${{ runner.temp }}/cargo-package-files.txt
+            ${{ runner.temp }}/retained-successor-contracts.log
+            ${{ runner.temp }}/current-mcp-contracts.log
           if-no-files-found: warn

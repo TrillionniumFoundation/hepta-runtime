@@ -38,7 +38,7 @@ BASE_RUNTIME = "4cd85c99c5f5a480832c48fbde8561bb365f67a9"
 # separately reviewed helper revision. Never accept an arbitrary execution pin.
 ONLINE_READBACK_CHECKER_SHA256 = "ff9669c365b4056de643129376a3e4868396745f542adf90ef1fb4c114014542"
 PINNED_HELPERS = {
-    "mcp_tool_contract": "e2b29f987d3aaa863d7bf6879d0d6a835a807c133c5c355b6a4e69bce9c3e216",
+    "mcp_tool_contract": "b94224b8f5d0b922a534a98d9234c6ba5ba7cc030b01a284813f468f512fa560",
     "stage_dc_successor": "80fb34a7d55157032a5a8da007d31f289eb2862746ea16747de7b3cb305f0582",
 }
 HERE = pathlib.Path(__file__).resolve().parent

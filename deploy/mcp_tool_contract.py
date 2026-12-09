@@ -48,7 +48,9 @@ class ToolContract:
         if not isinstance(value,dict) or value.get('schema')!='hepta-native-tool-contract-v1':raise ValueError('unsupported contract version')
         self.tools=catalog(value.get('tools'))
         self.catalog_sha256=hashlib.sha256(canonical(self.tools)).hexdigest()
-        if value.get('catalog_sha256')!=self.catalog_sha256 or value.get('tool_count')!=len(self.tools):raise ValueError('contract count or integrity mismatch')
+        if (value.get('catalog_sha256')!=self.catalog_sha256
+            or type(value.get('tool_count')) is not int
+            or value['tool_count']!=len(self.tools)):raise ValueError('contract count or integrity mismatch')
         self.by_name={t['name']:t for t in self.tools}
     @classmethod
     def load(cls,path,expected_sha256):
@@ -70,7 +72,10 @@ class ToolContract:
         current=catalog(self.tools)
         if (hashlib.sha256(canonical(current)).hexdigest()!=self.catalog_sha256
             or len(self.by_name)!=len(current)
-            or any(self.by_name.get(tool['name'])!=tool for tool in current)):
+            # The index is independently mutable. Python equality considers
+            # false and 0 equal; canonical JSON must preserve their types here
+            # just as it does for the frozen source catalog's digest.
+            or any(canonical(self.by_name.get(tool['name']))!=canonical(tool) for tool in current)):
             raise ValueError('in-memory tool contract drift; review and pin a new version')
     def verify(self,tools):
         self.verify_integrity()
