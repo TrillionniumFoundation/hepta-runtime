@@ -1,0 +1,186 @@
+{
+  "all_assertion_gates_returned_zero": true,
+  "claims_current_public_build_validation": false,
+  "claims_native_cold_validation": false,
+  "claims_original_archive_controls_job_deadline_passed": false,
+  "claims_original_archive_controls_job_executed": false,
+  "claims_pinned_python_3_14_4_validation": false,
+  "current_product_qualified": false,
+  "gates": [
+    {
+      "command": [
+        "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python3",
+        "-I",
+        "-B",
+        "hia/tests/test_hia_source_capture.py",
+        "-v"
+      ],
+      "cwd": "/tmp/hia-runtime-public-producer-20261209-rtp",
+      "log": "source-capture.log",
+      "log_bytes": 2243,
+      "log_sha256": "7fb32e6962a04437ecbd15cc3920714f19b2a6218036df167f5c2f4b763c7595",
+      "name": "source-capture",
+      "observed_wall_seconds": 1.0532478200002515,
+      "returncode": 0,
+      "terminal_result": "OK",
+      "test_count": 13,
+      "unittest_seconds": 0.875
+    },
+    {
+      "command": [
+        "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python3",
+        "-I",
+        "-B",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        "hia/tests",
+        "-p",
+        "test_hia_current_*.py",
+        "-v"
+      ],
+      "cwd": "/tmp/hia-runtime-public-producer-20261209-rtp",
+      "log": "current.log",
+      "log_bytes": 18718,
+      "log_sha256": "8cdf87a71569475b097fd37acf7e62b159a6d72f766138018ac3e4901d022f14",
+      "name": "current",
+      "observed_wall_seconds": 0.9306510660007916,
+      "returncode": 0,
+      "terminal_result": "OK",
+      "test_count": 95,
+      "unittest_seconds": 0.641
+    },
+    {
+      "command": [
+        "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python3",
+        "-I",
+        "-B",
+        "hia/.github/scripts/test_hia_native_prepare.py",
+        "-v"
+      ],
+      "cwd": "/tmp/hia-runtime-public-producer-20261209-rtp",
+      "log": "original-prepare-assertions.log",
+      "log_bytes": 12080,
+      "log_sha256": "9c63c0a7b11039354a6907e5a045ff3b107284885993715a649b374a40f5e375",
+      "name": "original-prepare-assertions",
+      "observed_wall_seconds": 390.08772018200034,
+      "returncode": 0,
+      "terminal_result": "OK",
+      "test_count": 70,
+      "unittest_seconds": 389.945
+    }
+  ],
+  "original_archive_controls_job_deadline_seconds": 300,
+  "parent_commit": "a8ebc6347bd58747e3c46fe83c5da9da58ce3ec8",
+  "parent_tree": "39bc3cc69da998646aac9ad29126aace5ba5cddc",
+  "platform": "Linux-6.18.64-x86_64-with-glibc2.41",
+  "python": "3.12.16 (main, Oct 26 2026, 14:08:45) [Clang 23.1.3 ]",
+  "python_executable": "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python3",
+  "root": "/tmp/hia-runtime-public-producer-20261209-rtp",
+  "schema": "hepta.runtime.public-source-owner-assertion-regressions.v1",
+  "source_after": [
+    {
+      "bytes": 103002,
+      "git_blob": "2789d33ff55e4eda5b07a44d08c2e17ab9cad739",
+      "mode": "0o644",
+      "path": "hia/.github/scripts/hia_native_prepare.py",
+      "sha256": "15c18ccecd438556049e3eb9bfbf443d2a7d9442de031d35295f9b8faf901328"
+    },
+    {
+      "bytes": 417977,
+      "git_blob": "eb63a41e6bb49d1ac3449f38a20cd7790a5b5106",
+      "mode": "0o644",
+      "path": "hia/.github/scripts/hia_runtime_public_source_relation.json",
+      "sha256": "92a9c700bc90b0d195e305b1b06d67a466fa7ef143f90dc94e65e3d8fb1ce957"
+    },
+    {
+      "bytes": 18889,
+      "git_blob": "e16ec0a89ac8a72a1599d6e05eca9fef1fb2746a",
+      "mode": "0o644",
+      "path": "hia/authoring/source_capture_20261209/RELATION.json",
+      "sha256": "06bd4830c6bc7e03440f45ec12fd25ddf96afd6616fa7558617779cde0e0b7b9"
+    },
+    {
+      "bytes": 5921,
+      "git_blob": "def48f7c782a2d5039fd9cad34c54002298922c4",
+      "mode": "0o644",
+      "path": "hia/docs/hia-source-capture-20261209.md",
+      "sha256": "3ecf023c2d267a57a175c16dae09c81da17a5d9146746af4a48e675050d287a7"
+    },
+    {
+      "bytes": 546933,
+      "git_blob": "bb8119293d0ed1b67a2ed4fc2360ab605be1814f",
+      "mode": "0o644",
+      "path": "hia/native/runtime_mcp_sources.json",
+      "sha256": "8ba33ea73eff6ca62f08d1e39fc64659d4ce0845ea25fa9e4596fbc6d6417873"
+    },
+    {
+      "bytes": 19937,
+      "git_blob": "632f9f14441d067d802d78fbe96c9c55d9c53e69",
+      "mode": "0o644",
+      "path": "hia/scripts/hia_native_public_source.py",
+      "sha256": "0c738ab128eabb8ef30d6925aa9383a374345a7fdf5d963dfabdcf2006e5f92b"
+    },
+    {
+      "bytes": 18720,
+      "git_blob": "7692b738d5da61d2665c9e1d4ccd4ddf648cf946",
+      "mode": "0o644",
+      "path": "hia/tests/test_hia_source_capture.py",
+      "sha256": "0739cf18c413b863de15ca343a6d9328203ad78f1add252815a49ad8d3eb5470"
+    }
+  ],
+  "source_before": [
+    {
+      "bytes": 103002,
+      "git_blob": "2789d33ff55e4eda5b07a44d08c2e17ab9cad739",
+      "mode": "0o644",
+      "path": "hia/.github/scripts/hia_native_prepare.py",
+      "sha256": "15c18ccecd438556049e3eb9bfbf443d2a7d9442de031d35295f9b8faf901328"
+    },
+    {
+      "bytes": 417977,
+      "git_blob": "eb63a41e6bb49d1ac3449f38a20cd7790a5b5106",
+      "mode": "0o644",
+      "path": "hia/.github/scripts/hia_runtime_public_source_relation.json",
+      "sha256": "92a9c700bc90b0d195e305b1b06d67a466fa7ef143f90dc94e65e3d8fb1ce957"
+    },
+    {
+      "bytes": 18889,
+      "git_blob": "e16ec0a89ac8a72a1599d6e05eca9fef1fb2746a",
+      "mode": "0o644",
+      "path": "hia/authoring/source_capture_20261209/RELATION.json",
+      "sha256": "06bd4830c6bc7e03440f45ec12fd25ddf96afd6616fa7558617779cde0e0b7b9"
+    },
+    {
+      "bytes": 5921,
+      "git_blob": "def48f7c782a2d5039fd9cad34c54002298922c4",
+      "mode": "0o644",
+      "path": "hia/docs/hia-source-capture-20261209.md",
+      "sha256": "3ecf023c2d267a57a175c16dae09c81da17a5d9146746af4a48e675050d287a7"
+    },
+    {
+      "bytes": 546933,
+      "git_blob": "bb8119293d0ed1b67a2ed4fc2360ab605be1814f",
+      "mode": "0o644",
+      "path": "hia/native/runtime_mcp_sources.json",
+      "sha256": "8ba33ea73eff6ca62f08d1e39fc64659d4ce0845ea25fa9e4596fbc6d6417873"
+    },
+    {
+      "bytes": 19937,
+      "git_blob": "632f9f14441d067d802d78fbe96c9c55d9c53e69",
+      "mode": "0o644",
+      "path": "hia/scripts/hia_native_public_source.py",
+      "sha256": "0c738ab128eabb8ef30d6925aa9383a374345a7fdf5d963dfabdcf2006e5f92b"
+    },
+    {
+      "bytes": 18720,
+      "git_blob": "7692b738d5da61d2665c9e1d4ccd4ddf648cf946",
+      "mode": "0o644",
+      "path": "hia/tests/test_hia_source_capture.py",
+      "sha256": "0739cf18c413b863de15ca343a6d9328203ad78f1add252815a49ad8d3eb5470"
+    }
+  ],
+  "source_unchanged_after_gate": true,
+  "total_tests": 178
+}

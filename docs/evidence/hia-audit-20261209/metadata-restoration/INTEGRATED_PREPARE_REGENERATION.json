@@ -1,0 +1,121 @@
+{
+  "baseline": {
+    "bytes": 2178,
+    "git_blob": "f74b8613ad80e5dbcb0049667beee95ffd09c45a",
+    "sha256": "cebf4ba7b81d9370805d523dc29d5d54907e7dc2903dd121ee9a028c8b7e9829"
+  },
+  "complete_author_source": {
+    "bytes": 44799,
+    "git_blob": "5712269fc6e9d29f60a5053b26174385b0b22269",
+    "sha256": "efc9608277b06e1e7c73b13b4cdc0ea1f96a63ef7eda355a32543cb4250dbb90"
+  },
+  "complete_current_source_owner_result": {
+    "current_binding": {
+      "bytes": 546932,
+      "sha256": "d98126182b229da1ddf54fd9d5cb1dfc77f92739026abc83812d82525b028d4f"
+    },
+    "current_product_qualified": false,
+    "historical_admission_only": true,
+    "prior_source_count": 1554,
+    "schema": "hepta.runtime.public-hia-service-source-relation.v1",
+    "source_relation": {
+      "bytes": 417976,
+      "sha256": "ab491dad29423931ab9e1ae9a82c31ff4b43b1f5536e8aee71e524641cad39ba"
+    },
+    "whole_original_builder_inverse_exact": true
+  },
+  "complete_prepare_inverse_exact": true,
+  "current_product_qualified": false,
+  "generated": {
+    ".github/scripts/hia_native_prepare.py": {
+      "bytes": 103002,
+      "git_blob": "d3bc2dd5918bf03bc7eff084fda808bc78a43257",
+      "sha256": "f501f1248438689a77eed4f1031ce4e709d1b7d126f0c68d4c254b7726f5c25b"
+    },
+    "native/README.md": {
+      "bytes": 18172,
+      "git_blob": "ed7e1e4160060b595ce33bc24202a99dda211c05",
+      "sha256": "65b2ce596c9107f74d459844b7d72aad78c4739bb983669be3efbd337dd9fc2c"
+    },
+    "native/migration.json": {
+      "bytes": 132488,
+      "git_blob": "b03e328577438630b337153a2b7d957f50eea579",
+      "sha256": "5f3599c8a99e07202d780bbdbb3be3b8d3e2e1ae26375e9cf61b421cee2fc7a6"
+    }
+  },
+  "historical_pass_relabelled": false,
+  "old_stack_removal_qualified": false,
+  "original_stage_fragment": {
+    "bytes": 3626,
+    "git_blob": "e68dd167879d8144f309c1caecc1083f64d7b312",
+    "sha256": "c98b6133d4ab0f9d149e6cc6c21d1548df40a0094fbd52559802092ccfe2602c"
+  },
+  "original_stage_lines": [
+    602,
+    654
+  ],
+  "parent_commit": "29a186c1758d30e110c8a0c5693eade7b770e207",
+  "prepare_changes": [
+    {
+      "after": "NATIVE_PUBLIC_PROFILES = {\n    \"public-host-processes-current-v1\": {\n        \"binding\": {\n            \"bytes\": 546932,\n            \"sha256\": \"d98126182b229da1ddf54fd9d5cb1dfc77f92739026abc83812d82525b028d4f\",\n            \"git_blob\": \"066740b818f035ff703754beb01dc0e487c09fb9\"\n        },\n        \"helper\": {\n            \"bytes\": 19123,\n            \"sha256\": \"39fbfeb4d49af4a23a28b17fb7be8cd0e006a09c9fb58968c72a73a995c301dc\",\n            \"git_blob\": \"4084abca63f27869b34548288c39de7aa76ef75e\"\n        },\n        \"map\": {\n            \"bytes\": 417976,\n            \"sha256\": \"ab491dad29423931ab9e1ae9a82c31ff4b43b1f5536e8aee71e524641cad39ba\",\n            \"git_blob\": \"16025cf0e342af0da10419601c27ea1e79237be1\"\n        }\n    },\n",
+      "before": "NATIVE_PUBLIC_PROFILES = {\n",
+      "count": 1
+    },
+    {
+      "after": "MIGRATION_CURRENT_PUBLIC_PINS = {'native/migration_target.json': {'bytes': 85834, 'sha256': 'eb5fbcca4c7e917bea76d027d780a762121fb196e0dae879c95d264a926e5b40', 'git_blob': '73fdf975c9767f6c47286a0a6f75b7e59e6dfdd7'}, 'native/migration.json': {'bytes': 132488, 'sha256': '5f3599c8a99e07202d780bbdbb3be3b8d3e2e1ae26375e9cf61b421cee2fc7a6', 'git_blob': 'b03e328577438630b337153a2b7d957f50eea579'}}\nCURRENT_PUBLIC_SOURCE_REGISTRATION = {'source': 'native/runtime_mcp_sources.json#source_registration', 'identity': {'bytes': 19391, 'sha256': 'fb7cb4d6fee937b2a9ec30fa1f3af2fa6af126f964ac9587cd465740ee6fe8e0'}, 'declaration_count': 136, 'source_registered_route_count': 38, 'source_unregistered_route_count': 98, 'current_product_qualified': False, 'whole_runtime_replaced': False, 'production_activated': False, 'old_stack_removal_qualified': False}\nRUNTIME_REFERENCE_PROFILE = \"tests/hia_native/historical_public58/REFERENCE_PROFILE.json\"\n",
+      "before": "RUNTIME_REFERENCE_PROFILE = \"tests/hia_native/historical_public58/REFERENCE_PROFILE.json\"\n",
+      "count": 1
+    },
+    {
+      "after": "    current_public = all(actual[name] == {**expected, \"mode\": 0o644}\n                         for name, expected in MIGRATION_CURRENT_PUBLIC_PINS.items())\n    require(sum((successor, closure, retained, host_processes, current_public)) == 1,\n",
+      "before": "    require(sum((successor, closure, retained, host_processes)) == 1,\n",
+      "count": 1
+    },
+    {
+      "after": "    if successor or closure or host_processes or current_public:\n",
+      "before": "    if successor or closure or host_processes:\n",
+      "count": 1
+    },
+    {
+      "after": "        if closure or host_processes or current_public:\n",
+      "before": "        if closure or host_processes:\n",
+      "count": 1
+    },
+    {
+      "after": "                \"whole_runtime_replaced\": False} if closure else\n                CURRENT_PUBLIC_SOURCE_REGISTRATION if current_public else HOST_PROCESSES_SOURCE_REGISTRATION),\n",
+      "before": "                \"whole_runtime_replaced\": False} if closure else HOST_PROCESSES_SOURCE_REGISTRATION),\n",
+      "count": 1
+    },
+    {
+      "after": "        \"source_profile\": (\"public-host-processes-current-v1\" if current_public else\n                           \"public-host-processes-v1\" if host_processes else\n",
+      "before": "        \"source_profile\": (\"public-host-processes-v1\" if host_processes else\n",
+      "count": 1
+    },
+    {
+      "after": "\n\ndef _main_runtime_reader(source):\n    import types\n    source = Path(source).resolve(strict=True)\n    relation_path = \"authoring/main_runtime_composition/rust_inputs.json\"\n    if not (source / relation_path).exists():\n        return None\n    relation_raw, relation_mode = regular(source, relation_path)\n    require(pin(relation_raw) == {'bytes': 25881, 'git_blob': 'e32c11608dd16bf031abfd0f5392d63f09bc396e', 'sha256': '79ef225e52fe5c7cda297273ddcfbd8f9ad89822e25adcf22efddccc4012776e'} and relation_mode == 0o644,\n            \"complete fixed main Rust source relation differs\")\n    name = \"authoring/main_runtime_composition/read_relation.py\"\n    raw, mode = regular(source, name)\n    require(pin(raw) == {'bytes': 9355, 'git_blob': '25c831fe46a3d2176dd07ebf3e605ef470d5833a', 'sha256': '10297d6c6cf2deebdc1f7b5c5b9692134a34b63ecaf14d3b8f93a036d3cc50fc'} and mode == 0o644,\n            \"complete fixed main Rust reader differs\")\n    owner = types.ModuleType(\"main_runtime_rust_relation\")\n    owner.__file__ = str(source / name)\n    exec(compile(raw, owner.__file__, \"exec\", dont_inherit=True), owner.__dict__)\n    return owner\n\n\n_main_previous_products = historical_products\n_main_previous_references = historical_runtime_references\n\n\ndef historical_products(source):\n    owner = _main_runtime_reader(source)\n    return (_main_previous_products(source) if owner is None else owner.historical(\n        source, \"production\", {'bytes': 25881, 'git_blob': 'e32c11608dd16bf031abfd0f5392d63f09bc396e', 'sha256': '79ef225e52fe5c7cda297273ddcfbd8f9ad89822e25adcf22efddccc4012776e'}, _main_previous_products))\n\n\ndef historical_runtime_references(source):\n    owner = _main_runtime_reader(source)\n    return (_main_previous_references(source) if owner is None else owner.historical(\n        source, \"reference\", {'bytes': 25881, 'git_blob': 'e32c11608dd16bf031abfd0f5392d63f09bc396e', 'sha256': '79ef225e52fe5c7cda297273ddcfbd8f9ad89822e25adcf22efddccc4012776e'}, _main_previous_references))\n\n\ndef main_runtime_fixture_root(source, kind):\n    owner = _main_runtime_reader(source)\n    return (Path(source) if owner is None else owner.fixture_root(source, kind, {'bytes': 25881, 'git_blob': 'e32c11608dd16bf031abfd0f5392d63f09bc396e', 'sha256': '79ef225e52fe5c7cda297273ddcfbd8f9ad89822e25adcf22efddccc4012776e'}))\n\n\nif __name__ == \"__main__\":\n",
+      "before": "\n\nif __name__ == \"__main__\":\n",
+      "count": 1
+    }
+  ],
+  "production_activated": false,
+  "profile": {
+    "binding": {
+      "bytes": 546932,
+      "git_blob": "066740b818f035ff703754beb01dc0e487c09fb9",
+      "sha256": "d98126182b229da1ddf54fd9d5cb1dfc77f92739026abc83812d82525b028d4f"
+    },
+    "helper": {
+      "bytes": 19123,
+      "git_blob": "4084abca63f27869b34548288c39de7aa76ef75e",
+      "sha256": "39fbfeb4d49af4a23a28b17fb7be8cd0e006a09c9fb58968c72a73a995c301dc"
+    },
+    "map": {
+      "bytes": 417976,
+      "git_blob": "16025cf0e342af0da10419601c27ea1e79237be1",
+      "sha256": "ab491dad29423931ab9e1ae9a82c31ff4b43b1f5536e8aee71e524641cad39ba"
+    }
+  },
+  "route_registry_documents_match": true,
+  "schema": "hepta.runtime.integrated-current-metadata-regeneration.v1",
+  "whole_author_admission_reexecuted": false
+}

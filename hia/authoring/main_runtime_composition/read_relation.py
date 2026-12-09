@@ -10,6 +10,7 @@ from pathlib import Path
 import ast
 import hashlib
 import json
+import os
 import stat
 import tempfile
 
@@ -46,10 +47,28 @@ def read(root, name, captures):
     before = path.lstat()
     require(path.resolve(strict=True) == path and stat.S_ISREG(before.st_mode)
             and stat.S_IMODE(before.st_mode) == 0o644, "ordinary complete main input required: " + name)
-    raw = path.read_bytes()
-    after = path.lstat()
     stamp = tuple(getattr(before, key) for key in FIELDS)
-    require(stamp == tuple(getattr(after, key) for key in FIELDS), "main input changed while read: " + name)
+    descriptor = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK | os.O_CLOEXEC)
+    try:
+        opened = os.fstat(descriptor)
+        require(stat.S_ISREG(opened.st_mode)
+                and stamp == tuple(getattr(opened, key) for key in FIELDS),
+                "main input changed before descriptor capture: " + name)
+        chunks, size = [], 0
+        while size <= before.st_size:
+            chunk = os.read(descriptor, min(1 << 20, before.st_size + 1 - size))
+            if not chunk:
+                break
+            chunks.append(chunk)
+            size += len(chunk)
+        raw = b"".join(chunks)
+        after, selected = os.fstat(descriptor), path.lstat()
+        require(len(raw) == before.st_size
+                and stamp == tuple(getattr(after, key) for key in FIELDS)
+                and stamp == tuple(getattr(selected, key) for key in FIELDS),
+                "main input changed while read: " + name)
+    finally:
+        os.close(descriptor)
     if name in captures:
         require(captures[name] == (raw, stamp), "main input identity changed between reads: " + name)
     captures[name] = (raw, stamp)

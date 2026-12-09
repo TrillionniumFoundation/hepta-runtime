@@ -1,0 +1,9 @@
+{
+  "schema": "hia-audit.independent-review-launch-failure.v1",
+  "session": 54036,
+  "exit_code": 130,
+  "full_review_completed": false,
+  "source_or_gate_failure_claimed": false,
+  "reason": "The initial full donor ls-tree -l attempted a lazy fetch in a partial clone. The read-only attempt was interrupted; the observed stderr was fatal: unable to access https://github.com/TrillionniumFoundation/hepta-runtime.git/: Proxy CONNECT aborted.",
+  "repair": "Use tree mode/blob identities without demanding all unused donor blobs; read and independently hash every actual candidate blob with lazy fetching disabled. No source or acceptance domain changed."
+}

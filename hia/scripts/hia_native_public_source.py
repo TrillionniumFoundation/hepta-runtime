@@ -12,6 +12,7 @@ import copy
 import hashlib
 import importlib.util
 import json
+import os
 from pathlib import Path
 import stat
 import tempfile
@@ -20,7 +21,7 @@ import tempfile
 SELF = "scripts/hia_native_public_source.py"
 MAP = ".github/scripts/hia_runtime_public_source_relation.json"
 # Replaced only by the author after the complete HIA + service tuple is fixed.
-MAP_PIN = {'bytes': 410213, 'sha256': '0fcb97bc6ef3cd36982a5c7f2dc3a13e8b2f96ada0e05d26678509f8c02b30c4'}
+MAP_PIN = {'bytes': 420874, 'sha256': 'cb9476bd96720c26895c1e6b5e023d3c93b756c3213d83d184efe73606f57536'}
 BINDING = "native/runtime_mcp_sources.json"
 BUILDER = "scripts/public_nine_build.py"
 REPLACEMENTS = ("scripts/hia_native_runtime_mcp_build.py", "src/mcp/hia_tool_catalog.json",
@@ -67,13 +68,30 @@ def checked(root, name, expected=None, mode=None):
         if parent == root.parent:
             break
         require(not parent.is_symlink(), "public source path is a symlink: " + name)
-    before = path.stat()
+    before = path.lstat()
     require(stat.S_ISREG(before.st_mode), "public source is not a regular file: " + name)
-    raw = path.read_bytes()
-    after = path.stat()
     stamp = lambda s: (s.st_dev, s.st_ino, s.st_mode, s.st_uid, s.st_nlink,
                        s.st_size, s.st_mtime_ns, s.st_ctime_ns)
-    require(stamp(before) == stamp(after), "public source changed during read: " + name)
+    # A regular pathname can become a FIFO or symlink after metadata capture.
+    # Bind every read to the checked descriptor and retain the original stamp.
+    descriptor = os.open(path, os.O_RDONLY | os.O_CLOEXEC | os.O_NOFOLLOW | os.O_NONBLOCK)
+    try:
+        require(stamp(os.fstat(descriptor)) == stamp(before),
+                "public source changed before read: " + name)
+        remaining, chunks = before.st_size + 1, []
+        while remaining:
+            chunk = os.read(descriptor, min(remaining, 1024 * 1024))
+            if not chunk:
+                break
+            chunks.append(chunk)
+            remaining -= len(chunk)
+        raw = b"".join(chunks)
+        require(len(raw) == before.st_size
+                and stamp(os.fstat(descriptor)) == stamp(before)
+                and stamp(path.lstat()) == stamp(before),
+                "public source changed during read: " + name)
+    finally:
+        os.close(descriptor)
     actual_mode = stat.S_IMODE(before.st_mode)
     if expected is not None:
         actual = pin(raw, actual_mode)
@@ -172,6 +190,37 @@ def prior_path(name, mapping):
     return replacement["fixture"] if replacement is not None else name
 
 
+def preflight_source_metadata(root, mapping, original, modes):
+    """Reject impossible inputs before the unchanged complete capture passes.
+
+    This is only a refusal filter: every accepted source still goes through all
+    original descriptor captures, byte identities, and complete derivations.
+    No metadata observation or source bytes are cached for those captures.
+    """
+    def required(name, expected=None, mode=None):
+        observed = (root / name).lstat()
+        require(stat.S_ISREG(observed.st_mode),
+                "public source is not a regular file: " + name)
+        if expected is not None and "bytes" in expected:
+            require(observed.st_size == expected["bytes"],
+                    "complete public source size differs: " + name)
+        if expected is not None and "mode" in expected:
+            require(stat.S_IMODE(observed.st_mode) == expected["mode"],
+                    "public source mode differs: " + name)
+        if mode is not None:
+            require(stat.S_IMODE(observed.st_mode) == mode,
+                    "public source mode differs: " + name)
+
+    for name, expected in mapping["additions"].items():
+        required(name, expected)
+    for name, expected in original["sources"].items():
+        required(prior_path(name, mapping), expected, modes[name])
+    for name, replacement in mapping["replacement_files"].items():
+        required(name, replacement["current"], modes[name])
+    for name in (SELF, MAP):
+        required(name, mode=0o644)
+
+
 def inspected(root):
     root = Path(root).resolve(strict=True)
     mapping = relation(root)
@@ -194,6 +243,7 @@ def inspected(root):
             "original inode source/mode domain differs")
     modes = {name: inode["current_bound_modes"].get(name, 0o644)
              for name in original["sources"]}
+    preflight_source_metadata(root, mapping, original, modes)
     observed = {}
     for name, replacement in mapping["replacement_files"].items():
         require(name in original["sources"]

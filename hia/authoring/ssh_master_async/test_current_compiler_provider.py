@@ -37,6 +37,7 @@ def source_only_provider(area):
     value.captured, value.identities, value.programs = {}, {}, []
     value.originals = {name: API.read(FOLDER / name) for name in API.ORIGINALS}
     value.context, value.driver = None, None
+    value.compiler_profile = API.PROFILE
     return value
 
 
@@ -65,10 +66,13 @@ class CurrentCompilerProviderSources(unittest.TestCase):
         self.assertEqual(current['source_tree'], API.TREE)
         self.assertEqual(current['native_cold'], old['native_cold'])
 
-    def test_all_old_reader_and_public_compiler_inputs_unchanged(self):
+    def test_all_original_readers_retain_complete_source_inverses(self):
         for name, fixed in API.READERS.items():
             with self.subTest(name=name):
-                self.assertEqual(API.pin(API.read(RUNTIME / name)), API.expected(fixed))
+                current = API.read(RUNTIME / name)
+                self.assertEqual(API.pin(API.reader_predecessor(name, current)), API.expected(fixed))
+                if name not in API.source_capture_relation()['files']:
+                    self.assertEqual(API.pin(current), API.expected(fixed))
 
     def test_unknown_truncated_appended_or_changed_original_rejected(self):
         kind = 'qualify_root.py'
@@ -215,18 +219,22 @@ class CurrentCompilerProviderSources(unittest.TestCase):
             with self.assertRaises(ValueError):
                 ENTRY.retained_arguments(arguments)
 
-    def test_source_binding_has_exactly_fifteen_additions_and_old_metadata(self):
+    def test_source_binding_composes_exact_capture_and_provider_additions(self):
         raw = API.read(RUNTIME / 'native/runtime_mcp_sources.json')
         original = API.binding_predecessor(raw)
         self.assertEqual(API.pin(original), API.PRIOR_BINDING)
         before, after = json.loads(original), json.loads(raw)
         self.assertEqual(len(before['sources']), 2594)
-        self.assertEqual(len(after['sources']), 2609)
-        self.assertEqual(set(after['sources']) - set(before['sources']), set(API.BINDING_ADDITIONS))
-        for name in API.BINDING_ADDITIONS:
+        self.assertEqual(len(after['sources']), 2613 + len(API.SELECTION_ADDITIONS))
+        self.assertEqual(set(after['sources']) - set(before['sources']),
+                         set(API.BINDING_ADDITIONS + API.CAPTURE_ADDITIONS + API.SELECTION_ADDITIONS))
+        for name in API.BINDING_ADDITIONS + API.CAPTURE_ADDITIONS + API.SELECTION_ADDITIONS:
             self.assertEqual(after['sources'][name], API.pin(API.read(RUNTIME / name)))
+        capture_before = json.loads(API.capture_binding_predecessor(raw))
         self.assertEqual({key: value for key, value in before.items() if key != 'sources'},
-                         {key: value for key, value in after.items() if key != 'sources'})
+                         {key: value for key, value in capture_before.items() if key != 'sources'})
+        self.assertEqual(after['public_hia_service_extension']['source_relation'],
+                         API.pin(API.read(RUNTIME / API.CAPTURE_MAP)))
 
     def test_binding_rejects_missing_extra_old_source_and_metadata_changes(self):
         value = json.loads(API.read(RUNTIME / 'native/runtime_mcp_sources.json'))
@@ -397,7 +405,43 @@ class CurrentCompilerProviderSources(unittest.TestCase):
                 API.binding_predecessor(API.encode(changed))
         retained = set(previous['sources']) - set(expected_before)
         self.assertEqual(len(retained), 2590)
-        self.assertTrue(all(previous['sources'][name] == actual['sources'][name] for name in retained))
+        capture_before = json.loads(API.capture_binding_predecessor(raw))
+        self.assertTrue(all(previous['sources'][name] == capture_before['sources'][name] for name in retained))
+
+    def test_complete_capture_map_inverse_and_current_reader_rejections(self):
+        raw = API.read(RUNTIME / 'native/runtime_mcp_sources.json')
+        self.assertEqual(API.pin(API.capture_binding_predecessor(raw)), API.CAPTURE_PRIOR_BINDING)
+        for name, row in API.source_capture_relation()['files'].items():
+            current = API.read(RUNTIME / name)
+            self.assertEqual(API.pin(API.reader_predecessor(name, current)), row['prior'])
+            for altered in (current[:-1], current + b'\n', current.replace(b'os.O_NONBLOCK', b'0', 1)):
+                with self.subTest(name=name), self.assertRaises(ValueError):
+                    API.reader_predecessor(name, altered)
+
+    def test_complete_provider_source_inverse_and_tamper_rejections(self):
+        fixed = API.source_capture_relation()['source_graph_preservation']['previously_unregistered_inputs']
+        for name in API.PROVIDER_REPLACEMENTS:
+            current = API.read(RUNTIME / name)
+            self.assertEqual(API.pin(API.provider_predecessor(name, current)), fixed[name])
+            for altered in (current[:-1], current + b'\n'):
+                with self.subTest(name=name), self.assertRaises(ValueError):
+                    API.provider_predecessor(name, altered)
+
+    def test_capture_relation_rejects_missing_relabelled_and_unbound_inputs(self):
+        value = json.loads(API.read(RUNTIME / 'native/runtime_mcp_sources.json'))
+        names = set(API.CAPTURE_ADDITIONS) | set(API.source_capture_relation()['files'])
+        names.update((API.CAPTURE_MAP, API.CAPTURE_OWNER, API.CAPTURE_HELPER))
+        for name in sorted(names):
+            for kind in ('missing', 'renamed', 'changed'):
+                changed = copy.deepcopy(value)
+                if kind == 'missing':
+                    del changed['sources'][name]
+                elif kind == 'renamed':
+                    changed['sources'][name + '.other'] = changed['sources'].pop(name)
+                else:
+                    changed['sources'][name]['sha256'] = '0' * 64
+                with self.subTest(name=name, kind=kind), self.assertRaises(ValueError):
+                    API.binding_predecessor(API.encode(changed))
 
 
 

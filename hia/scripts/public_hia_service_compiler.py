@@ -49,12 +49,29 @@ def read_regular(path):
     before = path.lstat()
     require(path.resolve(strict=True) == path and stat.S_ISREG(before.st_mode)
             and before.st_nlink == 1, 'ordinary single-link input required: ' + str(path))
-    raw = path.read_bytes()
-    after = path.lstat()
     fields = ('st_dev', 'st_ino', 'st_mode', 'st_nlink', 'st_size', 'st_mtime_ns', 'st_ctime_ns')
-    require(all(getattr(before, name) == getattr(after, name) for name in fields),
-            'input changed during read: ' + str(path))
-    return raw
+    stamp = lambda info: tuple(getattr(info, name) for name in fields)
+    # The checked path may be replaced before open. Pin the descriptor and
+    # refuse a replacement FIFO without waiting for a writer.
+    descriptor = os.open(path, os.O_RDONLY | os.O_CLOEXEC | os.O_NOFOLLOW | os.O_NONBLOCK)
+    try:
+        require(stamp(os.fstat(descriptor)) == stamp(before),
+                'input changed before read: ' + str(path))
+        remaining, chunks = before.st_size + 1, []
+        while remaining:
+            chunk = os.read(descriptor, min(remaining, 1024 * 1024))
+            if not chunk:
+                break
+            chunks.append(chunk)
+            remaining -= len(chunk)
+        raw = b''.join(chunks)
+        require(len(raw) == before.st_size
+                and stamp(os.fstat(descriptor)) == stamp(before)
+                and stamp(path.lstat()) == stamp(before),
+                'input changed during read: ' + str(path))
+        return raw
+    finally:
+        os.close(descriptor)
 
 
 def write_json(path, value):

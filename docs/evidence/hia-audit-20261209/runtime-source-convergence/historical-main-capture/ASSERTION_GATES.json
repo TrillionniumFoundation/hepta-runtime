@@ -1,0 +1,237 @@
+{
+  "commands": [
+    {
+      "bytes": 64,
+      "command": [
+        "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python3",
+        "-I",
+        "-B",
+        "<audit-workspace>/audit-evidence/runtime/reproduce_main_capture_chain.py",
+        "--source",
+        "<private-main-capture-worktree>/hia",
+        "--output",
+        "<audit-workspace>/audit-evidence/runtime/main-relation-capture/CHAIN_AFTER.json",
+        "--expect",
+        "rejected"
+      ],
+      "elapsed_seconds": 1.8287530279994826,
+      "log": "<audit-workspace>/audit-evidence/runtime/main-relation-capture/actual-open-cuts.log",
+      "name": "actual-open-cuts",
+      "returncode": 0,
+      "sha256": "f5c895e3b18eec78d99c0db2967b516fffa34cf73ac4024438c5301ec45fff5c",
+      "timed_out": false
+    },
+    {
+      "bytes": 3901,
+      "command": [
+        "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python3",
+        "-I",
+        "-B",
+        "hia/tests/test_hia_source_capture.py",
+        "-v"
+      ],
+      "elapsed_seconds": 10.022610344996792,
+      "log": "<audit-workspace>/audit-evidence/runtime/main-relation-capture/source-capture.log",
+      "name": "source-capture",
+      "returncode": 0,
+      "sha256": "75a149bd7eb5e8c761f1b5f0657816c17fd042b7bb9089af01d93414069f1949",
+      "tests": 22,
+      "timed_out": false,
+      "unittest_seconds": 9.882
+    },
+    {
+      "bytes": 2261,
+      "command": [
+        "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python3",
+        "-I",
+        "-B",
+        "hia/authoring/main_runtime_composition/test_source.py",
+        "-v"
+      ],
+      "elapsed_seconds": 0.5207703849991958,
+      "log": "<audit-workspace>/audit-evidence/runtime/main-relation-capture/main-original-source.log",
+      "name": "main-original-source",
+      "returncode": 0,
+      "sha256": "36a445755b47cc06dedd595df0620cc613bac8ef6bae5c3ca511e4cc66ed777d",
+      "tests": 14,
+      "timed_out": false,
+      "unittest_seconds": 0.453
+    },
+    {
+      "bytes": 18718,
+      "command": [
+        "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python3",
+        "-I",
+        "-B",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        "hia/tests",
+        "-p",
+        "test_hia_current_*.py",
+        "-v"
+      ],
+      "elapsed_seconds": 1.0241384799992375,
+      "log": "<audit-workspace>/audit-evidence/runtime/main-relation-capture/current.log",
+      "name": "current",
+      "returncode": 0,
+      "sha256": "4a37a169abd0b3aa3387f6445716966a98d8cc1f55c8c066c14db5ddf9dd1c74",
+      "tests": 95,
+      "timed_out": false,
+      "unittest_seconds": 0.69
+    },
+    {
+      "bytes": 12080,
+      "command": [
+        "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python3",
+        "-I",
+        "-B",
+        "hia/.github/scripts/test_hia_native_prepare.py",
+        "-v"
+      ],
+      "elapsed_seconds": 157.83164646500154,
+      "log": "<audit-workspace>/audit-evidence/runtime/main-relation-capture/original-prepare.log",
+      "name": "original-prepare",
+      "returncode": 0,
+      "sha256": "1aa8d19dc3c5736eb423e76435432464654d05dc919eed696a6164e2149e9289",
+      "tests": 70,
+      "timed_out": false,
+      "unittest_seconds": 157.677
+    },
+    {
+      "bytes": 2849,
+      "command": [
+        "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python3",
+        "-I",
+        "-B",
+        "hia/.github/scripts/test_hia_native_prepare_transport.py",
+        "-v"
+      ],
+      "elapsed_seconds": 1.4726351810022607,
+      "log": "<audit-workspace>/audit-evidence/runtime/main-relation-capture/original-transport.log",
+      "name": "original-transport",
+      "returncode": 0,
+      "sha256": "ba4e45e82c5cb3f2ae39b7a583ec92c1949c1ec74b97e75699ea645d404d676f",
+      "tests": 16,
+      "timed_out": false,
+      "unittest_seconds": 1.343
+    }
+  ],
+  "current_product_qualified": false,
+  "original_suites_and_assertions_preserved": true,
+  "python": "3.12.16 (main, Oct 26 2026, 14:08:45) [Clang 23.1.3 ]",
+  "schema": "hepta.runtime.main-capture-chain-assertions.v1",
+  "source_after": {
+    ".github/scripts/hia_native_prepare.py": {
+      "bytes": 104810,
+      "sha256": "973c9baeebfd774b88441f828c446dbe4a3069b9e9a1aa10cfbe7339373ab775"
+    },
+    ".github/scripts/hia_runtime_public_source_relation.json": {
+      "bytes": 417980,
+      "sha256": "b0e463afb474efe09dc893aaa3c0cbb53d9dda65415c9fa668396166936e0176"
+    },
+    "authoring/main_runtime_composition/ADMISSION_PROGRAMS.json": {
+      "bytes": 237744,
+      "sha256": "161480c179463039e7cc1b2c1a7d89cfdf15308311717b3ee7beae6a2019bddd"
+    },
+    "authoring/main_runtime_composition/compose.py": {
+      "bytes": 18992,
+      "sha256": "0a08af9771836c76959e3937083569edb04bc9822250196583708620c963d36e"
+    },
+    "authoring/main_runtime_composition/read_relation.py": {
+      "bytes": 10182,
+      "sha256": "2496666eb92281cf502605debbb9164df8a247c9fa3487a396e0a9a2991e79af"
+    },
+    "authoring/main_runtime_composition/rust_inputs.json": {
+      "bytes": 25882,
+      "sha256": "f80e364b55c39bb115eeb21654c96e867525413d23499d605118e1b886316ee9"
+    },
+    "authoring/public_observation_composition/author_configuration.py": {
+      "bytes": 11138,
+      "sha256": "872b61a39a38c6c502b8e159a4c0e3b2115a3b7c153608cd15940da65717ecc5"
+    },
+    "authoring/source_capture_20261209/RELATION.json": {
+      "bytes": 53568,
+      "sha256": "71e539e5583be4621aa2507de023536f170abc7917facb8e5f8c5a253bcbfcc3"
+    },
+    "docs/hia-source-capture-20261209.md": {
+      "bytes": 11135,
+      "sha256": "9f54ce5832f6ddcd8c4e225b9b9317725d70246f66267ad503e8f3857337d011"
+    },
+    "native/public_observation_config_validation_composition.json": {
+      "bytes": 14067,
+      "sha256": "3b229a3a41dfac04abdbd8d02ad859d396159dc022bed2bf011fb05740f9b15c"
+    },
+    "native/runtime_mcp_sources.json": {
+      "bytes": 546936,
+      "sha256": "e78f594022dcb3a1baa65a0cb64c2bd1d162fd9547f2c480957753c1f66df02b"
+    },
+    "scripts/hia_native_public_source.py": {
+      "bytes": 21508,
+      "sha256": "e7ad33693c0a2e129145b24a2f047af1987774926f68c0441795562a16a5dec1"
+    },
+    "tests/test_hia_source_capture.py": {
+      "bytes": 37990,
+      "sha256": "5453f4e3d5b2663a27be3778a0dce2aaf7ad2ec19c6d311d3d3b2ab1817de4b6"
+    }
+  },
+  "source_before": {
+    ".github/scripts/hia_native_prepare.py": {
+      "bytes": 104810,
+      "sha256": "973c9baeebfd774b88441f828c446dbe4a3069b9e9a1aa10cfbe7339373ab775"
+    },
+    ".github/scripts/hia_runtime_public_source_relation.json": {
+      "bytes": 417980,
+      "sha256": "b0e463afb474efe09dc893aaa3c0cbb53d9dda65415c9fa668396166936e0176"
+    },
+    "authoring/main_runtime_composition/ADMISSION_PROGRAMS.json": {
+      "bytes": 237744,
+      "sha256": "161480c179463039e7cc1b2c1a7d89cfdf15308311717b3ee7beae6a2019bddd"
+    },
+    "authoring/main_runtime_composition/compose.py": {
+      "bytes": 18992,
+      "sha256": "0a08af9771836c76959e3937083569edb04bc9822250196583708620c963d36e"
+    },
+    "authoring/main_runtime_composition/read_relation.py": {
+      "bytes": 10182,
+      "sha256": "2496666eb92281cf502605debbb9164df8a247c9fa3487a396e0a9a2991e79af"
+    },
+    "authoring/main_runtime_composition/rust_inputs.json": {
+      "bytes": 25882,
+      "sha256": "f80e364b55c39bb115eeb21654c96e867525413d23499d605118e1b886316ee9"
+    },
+    "authoring/public_observation_composition/author_configuration.py": {
+      "bytes": 11138,
+      "sha256": "872b61a39a38c6c502b8e159a4c0e3b2115a3b7c153608cd15940da65717ecc5"
+    },
+    "authoring/source_capture_20261209/RELATION.json": {
+      "bytes": 53568,
+      "sha256": "71e539e5583be4621aa2507de023536f170abc7917facb8e5f8c5a253bcbfcc3"
+    },
+    "docs/hia-source-capture-20261209.md": {
+      "bytes": 11135,
+      "sha256": "9f54ce5832f6ddcd8c4e225b9b9317725d70246f66267ad503e8f3857337d011"
+    },
+    "native/public_observation_config_validation_composition.json": {
+      "bytes": 14067,
+      "sha256": "3b229a3a41dfac04abdbd8d02ad859d396159dc022bed2bf011fb05740f9b15c"
+    },
+    "native/runtime_mcp_sources.json": {
+      "bytes": 546936,
+      "sha256": "e78f594022dcb3a1baa65a0cb64c2bd1d162fd9547f2c480957753c1f66df02b"
+    },
+    "scripts/hia_native_public_source.py": {
+      "bytes": 21508,
+      "sha256": "e7ad33693c0a2e129145b24a2f047af1987774926f68c0441795562a16a5dec1"
+    },
+    "tests/test_hia_source_capture.py": {
+      "bytes": 37990,
+      "sha256": "5453f4e3d5b2663a27be3778a0dce2aaf7ad2ec19c6d311d3d3b2ab1817de4b6"
+    }
+  },
+  "source_parent": "9a042852ff48fb647700f5f722293edf68d71ef2",
+  "status": "PASS",
+  "tests": 217,
+  "whole_inherited_archive_300_second_job": false
+}

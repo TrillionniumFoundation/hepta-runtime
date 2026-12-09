@@ -13,6 +13,7 @@ from __future__ import annotations
 import ctypes
 import hashlib
 import json
+import os
 from pathlib import Path
 import re
 import stat
@@ -58,14 +59,29 @@ def read_regular(path, mode=0o644):
     before = path.lstat()
     require(stat.S_ISREG(before.st_mode) and before.st_nlink == 1
             and stat.S_IMODE(before.st_mode) == mode, 'source file custody differs: ' + str(path))
-    raw = path.read_bytes()
-    after = path.lstat()
-    require((before.st_dev, before.st_ino, before.st_size, before.st_mtime_ns,
-             before.st_ctime_ns, before.st_mode, before.st_nlink) ==
-            (after.st_dev, after.st_ino, after.st_size, after.st_mtime_ns,
-             after.st_ctime_ns, after.st_mode, after.st_nlink),
-            'source changed while reading: ' + str(path))
-    return raw
+    fields = ('st_dev', 'st_ino', 'st_mode', 'st_nlink', 'st_size', 'st_mtime_ns', 'st_ctime_ns')
+    stamp = lambda info: tuple(getattr(info, name) for name in fields)
+    # Metadata checks must describe the opened source, and a replacement FIFO
+    # must fail before any blocking read or source execution.
+    descriptor = os.open(path, os.O_RDONLY | os.O_CLOEXEC | os.O_NOFOLLOW | os.O_NONBLOCK)
+    try:
+        require(stamp(os.fstat(descriptor)) == stamp(before),
+                'source changed before reading: ' + str(path))
+        remaining, chunks = before.st_size + 1, []
+        while remaining:
+            chunk = os.read(descriptor, min(remaining, 1024 * 1024))
+            if not chunk:
+                break
+            chunks.append(chunk)
+            remaining -= len(chunk)
+        raw = b''.join(chunks)
+        require(len(raw) == before.st_size
+                and stamp(os.fstat(descriptor)) == stamp(before)
+                and stamp(path.lstat()) == stamp(before),
+                'source changed while reading: ' + str(path))
+        return raw
+    finally:
+        os.close(descriptor)
 
 
 def require_absent(path):

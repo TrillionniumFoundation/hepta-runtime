@@ -1,0 +1,324 @@
+{
+  "actual_cold_profile_author": {
+    "bytes": 34381,
+    "sha256": "fdb04d7ff7c1db3a1bba965dba8d4d6facbc4ad34aa6da84f011b95a3137f642"
+  },
+  "additions": [
+    "native/current_hia_compiler_7dffa867_rebuilt_20261209.json",
+    "authoring/ssh_master_async/qualify_postfork_7dffa867_rebuilt_20261209.py",
+    "authoring/ssh_master_async/read_postfork_7dffa867_rebuilt_20261209.py",
+    "authoring/ssh_master_async/test_7dffa867_rebuilt_20261209_compiler_provider.py",
+    "authoring/ssh_master_async/author_rebuilt_20261209_campaign.py",
+    "authoring/ssh_master_async/REBUILT_20261209_SOURCE_RELATION.json"
+  ],
+  "current_product_qualified": false,
+  "entry_derivation": {
+    "changes": [
+      {
+        "after": "7dffa867_rebuilt_20261209",
+        "before": "7dffa867",
+        "count": 10
+      },
+      {
+        "after": "7DFFA867_REBUILT_20261209",
+        "before": "7DFFA867",
+        "count": 1
+      }
+    ],
+    "current": {
+      "bytes": 6471,
+      "sha256": "a13cfdda189f26eb4db7eb37b2cc2a17133885d01faaa82abc5ec9c7346ac81e"
+    },
+    "prior": {
+      "bytes": 6284,
+      "sha256": "01e495a09f7a5f06d810b415daa80f76bd9d0ff452183149f905b5bbe375a994"
+    }
+  },
+  "files": {
+    "authoring/ssh_master_async/current_compiler_provider.py": {
+      "changes": [
+        {
+          "after": "PROFILE_7D_REBUILT = 'native/current_hia_compiler_7dffa867_rebuilt_20261209.json'\nPROFILE_7D_REBUILT_PIN = PROFILE_7D_PIN\nREFERENCE_7D_REBUILT_COLD = {'bytes': 263545, 'sha256': '0728aad20de0855a6814f0fddd3a7c60ec869057980fea1c76f4b6cb25c399cf'}\nREFERENCE_7D_REBUILT_OWNER = {'bytes': 464, 'sha256': 'f38d32d910d68a232043694b06558eb0fe047e50d329da489b4ab5bb2b9ad6e6'}\nREBUILT_RELATION = HERE + '/REBUILT_20261209_SOURCE_RELATION.json'\nREBUILT_PRIOR_COMMIT = '53ce7d73e4e849aea6eeb96d7d0591f6213d626f'\nREBUILT_PRIOR_BINDING = {'bytes': 547807, 'sha256': 'a663cdd74387c53b27137bcf608f7bd942986ce62e6cd8b9d1304a036ee9c1cc'}\nREBUILT_PRIOR_MAP = {'bytes': 419256, 'sha256': '1a9d8a18e311b2c9c9d90886816d8e12a0194f80bcf19b876dcef29921e81870'}\nREBUILT_PRIOR_OWNER = {'bytes': 21508, 'sha256': '1563337c10c03615c686f885931587e5c20795f620bd5aa4bb12e98bf2096afb'}\nREBUILT_PRIOR_SOURCES = {\n    SELF: {'bytes': 37915, 'sha256': 'ef5780fea47884a1d2728cd71b414daeec87fa037259959b0e82f8ba89236cd1'},\n    'tests/test_hia_source_capture.py': {'bytes': 44109, 'sha256': '981fd5202c386093f383095b52e5f7b45d6488625f75d1a87f11c1295892847e'},\n}\nORIGINAL_LIMIT_SECONDS = 300\n",
+          "before": "ORIGINAL_LIMIT_SECONDS = 300\n",
+          "count": 1
+        },
+        {
+          "after": "SELECTION_ADDITIONS = (PROFILE_7D, HERE + '/qualify_postfork_7dffa867.py',\n                       HERE + '/read_postfork_7dffa867.py',\n                       HERE + '/test_7dffa867_compiler_provider.py')\nREBUILT_ADDITIONS = (PROFILE_7D_REBUILT,\n    HERE + '/qualify_postfork_7dffa867_rebuilt_20261209.py',\n    HERE + '/read_postfork_7dffa867_rebuilt_20261209.py',\n    HERE + '/test_7dffa867_rebuilt_20261209_compiler_provider.py',\n    HERE + '/author_rebuilt_20261209_campaign.py', REBUILT_RELATION)\nSELECTION_ADDITIONS += REBUILT_ADDITIONS\n",
+          "before": "SELECTION_ADDITIONS = (PROFILE_7D, HERE + '/qualify_postfork_7dffa867.py',\n                       HERE + '/read_postfork_7dffa867.py',\n                       HERE + '/test_7dffa867_compiler_provider.py')\n",
+          "count": 1
+        },
+        {
+          "after": "profile in (PROFILE, PROFILE_7D, PROFILE_7D_REBUILT),",
+          "before": "profile in (PROFILE, PROFILE_7D),",
+          "count": 1
+        },
+        {
+          "after": "    if profile == PROFILE_7D_REBUILT:\n        return {'profile': PROFILE_7D_REBUILT, 'profile_pin': PROFILE_7D_REBUILT_PIN,\n                'commit': COMMIT_7D, 'tree': TREE_7D, 'image': IMAGE,\n                'cold': REFERENCE_7D_REBUILT_COLD, 'owner': REFERENCE_7D_REBUILT_OWNER,\n                'relation_schema': 'hepta.runtime.7dffa867_rebuilt_20261209-qualifier-source-relation.v1'}\n    return {'profile': PROFILE_7D, 'profile_pin': PROFILE_7D_PIN, 'commit': COMMIT_7D,\n",
+          "before": "    return {'profile': PROFILE_7D, 'profile_pin': PROFILE_7D_PIN, 'commit': COMMIT_7D,\n",
+          "count": 1
+        },
+        {
+          "after": "\ndef rebuilt_relation():\n    root = _EXECUTED_PATH.parents[2]\n    value = json.loads(read(root / REBUILT_RELATION), object_pairs_hook=unique)\n    require(value.get('schema') == 'hepta.runtime.rebuilt-20261209-source-relation.v1'\n            and value.get('predecessor_commit') == REBUILT_PRIOR_COMMIT\n            and value.get('predecessor_tree') == '70dee76a39d52469c3248f64c9eddeaefdc8a4d0'\n            and value.get('predecessor_binding') == REBUILT_PRIOR_BINDING\n            and value.get('predecessor_map') == REBUILT_PRIOR_MAP\n            and value.get('predecessor_owner') == REBUILT_PRIOR_OWNER\n            and value.get('additions') == list(REBUILT_ADDITIONS)\n            and value.get('selection') == compiler_selection(PROFILE_7D_REBUILT)\n            and value.get('actual_cold_profile_author') == {\n                'bytes': 34381, 'sha256': 'fdb04d7ff7c1db3a1bba965dba8d4d6facbc4ad34aa6da84f011b95a3137f642'}\n            and set(value.get('files', {})) == set(REBUILT_PRIOR_SOURCES)\n            and all(value.get(key) is False for key in (\n                'native_postfork_qualified', 'historical_qualification_transferred',\n                'original_limits_changed', 'original_native_cases_changed',\n                'current_product_qualified', 'production_activated')),\n            'complete rebuilt campaign source relation differs')\n    for name, prior in REBUILT_PRIOR_SOURCES.items():\n        require(value['files'][name]['prior'] == prior,\n                'rebuilt campaign changed a complete preceding source identity')\n    return value\n\n\ndef rebuilt_source_predecessor(name, raw):\n    require(name in REBUILT_PRIOR_SOURCES, 'unknown rebuilt campaign source predecessor')\n    return exact_inverse(raw, rebuilt_relation()['files'][name])\n\n\ndef rebuilt_binding_predecessor(raw):\n    \"\"\"Reconstruct all 2,617 preceding inputs and metadata before the old inverses.\"\"\"\n    root = _EXECUTED_PATH.parents[2]\n    relation = rebuilt_relation()\n    value = json.loads(raw, object_pairs_hook=unique)\n    require(value.get('schema') == 'hepta.runtime.public-source-closure.v2'\n            and type(value.get('sources')) is dict\n            and len(value['sources']) == 2617 + len(REBUILT_ADDITIONS),\n            'complete rebuilt campaign source inventory differs')\n    names = set(REBUILT_ADDITIONS) | set(REBUILT_PRIOR_SOURCES) | {CAPTURE_MAP, CAPTURE_OWNER}\n    current = {name: read(root / name) for name in sorted(names)}\n    for name, body in current.items():\n        require(value['sources'].get(name) == pin(body),\n                'rebuilt campaign current source is not physically bound: ' + name)\n    mapping = json.loads(current[CAPTURE_MAP], object_pairs_hook=unique)\n    def record(body):\n        return {**pin(body), 'mode': 0o644,\n                'git_blob': sha1(b'blob ' + str(len(body)).encode() + b'\\0' + body).hexdigest()}\n    for name in (*REBUILT_ADDITIONS, *REBUILT_PRIOR_SOURCES):\n        require(mapping['additions'].get(name) == record(current[name]),\n                'rebuilt campaign complete current public map member differs')\n    previous_sources = {name: exact_inverse(current[name], relation['files'][name])\n                        for name in REBUILT_PRIOR_SOURCES}\n    for name in REBUILT_ADDITIONS:\n        del mapping['additions'][name]\n        del value['sources'][name]\n    for name, body in previous_sources.items():\n        mapping['additions'][name] = record(body)\n        value['sources'][name] = pin(body)\n    previous_map = encode(mapping)\n    require(pin(previous_map) == REBUILT_PRIOR_MAP,\n            'complete preceding 53ce7d73 public source map differs')\n    owner = current[CAPTURE_OWNER].decode()\n    selected = 'MAP_PIN = ' + repr(pin(current[CAPTURE_MAP])) + '\\n'\n    previous = 'MAP_PIN = ' + repr(REBUILT_PRIOR_MAP) + '\\n'\n    require(owner.count(selected) == 1, 'rebuilt public owner map selection differs')\n    previous_owner = owner.replace(selected, previous, 1).encode()\n    require(pin(previous_owner) == REBUILT_PRIOR_OWNER,\n            'complete preceding 53ce7d73 public owner differs')\n    value['sources'][CAPTURE_MAP] = REBUILT_PRIOR_MAP\n    value['sources'][CAPTURE_OWNER] = REBUILT_PRIOR_OWNER\n    require(value['public_hia_service_extension']['source_relation'] == pin(current[CAPTURE_MAP]),\n            'rebuilt campaign public map metadata differs')\n    value['public_hia_service_extension']['source_relation'] = REBUILT_PRIOR_MAP\n    restored = encode(value)\n    require(pin(restored) == REBUILT_PRIOR_BINDING,\n            'complete preceding 53ce7d73 binding or metadata differs')\n    return restored\n\n\ndef reader_predecessor(name, raw):\n",
+          "before": "def reader_predecessor(name, raw):\n",
+          "count": 1
+        },
+        {
+          "after": "def provider_predecessor(name, raw):\n    if name == SELF:\n        raw = rebuilt_source_predecessor(name, raw)\n",
+          "before": "def provider_predecessor(name, raw):\n",
+          "count": 1
+        },
+        {
+          "after": "    rebuilt_binding_predecessor(raw)\n    root = _EXECUTED_PATH.parents[2]\n    correction = source_capture_relation()\n    value = json.loads(raw, object_pairs_hook=unique)\n",
+          "before": "    root = _EXECUTED_PATH.parents[2]\n    correction = source_capture_relation()\n    value = json.loads(raw, object_pairs_hook=unique)\n",
+          "count": 1
+        },
+        {
+          "after": "            'complete_capture_predecessor': CAPTURE_PRIOR_BINDING,\n            'complete_rebuilt_campaign_predecessor': REBUILT_PRIOR_BINDING,\n            'rebuilt_campaign_relation': pin(read(self.root / REBUILT_RELATION)),\n",
+          "before": "            'complete_capture_predecessor': CAPTURE_PRIOR_BINDING,\n",
+          "count": 1
+        }
+      ],
+      "current": {
+        "bytes": 44640,
+        "sha256": "8bfa45730957ae2e94e06a596fad2e53c3c76c2e76af98a2f59911475fcde1da"
+      },
+      "prior": {
+        "bytes": 37915,
+        "sha256": "ef5780fea47884a1d2728cd71b414daeec87fa037259959b0e82f8ba89236cd1"
+      }
+    },
+    "tests/test_hia_source_capture.py": {
+      "changes": [
+        {
+          "after": "        selection_names.update({\n            'native/current_hia_compiler_7dffa867_rebuilt_20261209.json',\n            'authoring/ssh_master_async/qualify_postfork_7dffa867_rebuilt_20261209.py',\n            'authoring/ssh_master_async/read_postfork_7dffa867_rebuilt_20261209.py',\n            'authoring/ssh_master_async/test_7dffa867_rebuilt_20261209_compiler_provider.py',\n            'authoring/ssh_master_async/author_rebuilt_20261209_campaign.py',\n            'authoring/ssh_master_async/REBUILT_20261209_SOURCE_RELATION.json',\n        })\n        self.assertEqual(set(provider.SELECTION_ADDITIONS), selection_names)\n",
+          "before": "        self.assertEqual(set(provider.SELECTION_ADDITIONS), selection_names)\n",
+          "count": 1
+        }
+      ],
+      "current": {
+        "bytes": 44652,
+        "sha256": "1fd0d4637a49e1bd6e3f247a1f4bcd77b08aa4e89d53e2aacd45fde681fe4b16"
+      },
+      "prior": {
+        "bytes": 44109,
+        "sha256": "981fd5202c386093f383095b52e5f7b45d6488625f75d1a87f11c1295892847e"
+      }
+    }
+  },
+  "historical_qualification_transferred": false,
+  "native_postfork_qualified": false,
+  "original_limits_changed": false,
+  "original_native_cases_changed": false,
+  "predecessor_binding": {
+    "bytes": 547807,
+    "sha256": "a663cdd74387c53b27137bcf608f7bd942986ce62e6cd8b9d1304a036ee9c1cc"
+  },
+  "predecessor_commit": "53ce7d73e4e849aea6eeb96d7d0591f6213d626f",
+  "predecessor_map": {
+    "bytes": 419256,
+    "sha256": "1a9d8a18e311b2c9c9d90886816d8e12a0194f80bcf19b876dcef29921e81870"
+  },
+  "predecessor_owner": {
+    "bytes": 21508,
+    "sha256": "1563337c10c03615c686f885931587e5c20795f620bd5aa4bb12e98bf2096afb"
+  },
+  "predecessor_tree": "70dee76a39d52469c3248f64c9eddeaefdc8a4d0",
+  "preparation": {
+    "complete_old_tuple_retained": true,
+    "current_key": "public-host-processes-current-v1",
+    "old_key_value_preserved_in_place": false,
+    "prior": {
+      "bytes": 104810,
+      "sha256": "ba069856d660f27eb6b0aa7dfd3d560809c0d752bf6fcb4cab8cb5749a28b21d"
+    },
+    "retained_key": "public-host-processes-current-53ce7d73-retained-v1"
+  },
+  "production_activated": false,
+  "reader_derivation": {
+    "changes": [
+      {
+        "after": "7dffa867_rebuilt_20261209",
+        "before": "7dffa867",
+        "count": 5
+      },
+      {
+        "after": "7DFFA867_REBUILT_20261209",
+        "before": "7DFFA867",
+        "count": 1
+      },
+      {
+        "after": "api.PROFILE_7D_REBUILT",
+        "before": "api.PROFILE_7D",
+        "count": 1
+      }
+    ],
+    "current": {
+      "bytes": 11945,
+      "sha256": "fb139b255f0a5991b378e60c8175d23edc721869f8b7255a6d7c279350666804"
+    },
+    "prior": {
+      "bytes": 11835,
+      "sha256": "f6d71701a5c78bc2b49b91abf13362e59ac95176d4f050e58f8578cf5b38d028"
+    }
+  },
+  "retained_sources": {
+    ".github/scripts/test_hia_native_prepare.py": {
+      "bytes": 102181,
+      "git_blob": "5fe2e91894206a4b6f8837ce8968b05392c95600",
+      "sha256": "e06b3bddb2bac84443c111fa0d2660f31e5c4e4bed79b64337f784df9bd8052e"
+    },
+    ".github/scripts/test_hia_native_prepare_transport.py": {
+      "bytes": 17743,
+      "git_blob": "050193b64c329fcfd6280faebce9763aa980ef90",
+      "sha256": "2a5c93e21883d815f76334053e1053f392202cd707df465d190939c4027f5923"
+    },
+    "authoring/current_compiler_master/author_admission.py": {
+      "bytes": 44799,
+      "git_blob": "5712269fc6e9d29f60a5053b26174385b0b22269",
+      "sha256": "efc9608277b06e1e7c73b13b4cdc0ea1f96a63ef7eda355a32543cb4250dbb90"
+    },
+    "authoring/main_runtime_composition/ADMISSION_PROGRAMS.json": {
+      "bytes": 237744,
+      "git_blob": "fe04f95a1632cfd33537720a89ab036053a1e999",
+      "sha256": "161480c179463039e7cc1b2c1a7d89cfdf15308311717b3ee7beae6a2019bddd"
+    },
+    "authoring/main_runtime_composition/compose.py": {
+      "bytes": 18992,
+      "git_blob": "ba045565c02fc08ce0f1ffa3834b4d41bb9e01c2",
+      "sha256": "0a08af9771836c76959e3937083569edb04bc9822250196583708620c963d36e"
+    },
+    "authoring/main_runtime_composition/read_relation.py": {
+      "bytes": 10182,
+      "git_blob": "bb9928160cc4abf3ef69d84d4520415000e62ee6",
+      "sha256": "2496666eb92281cf502605debbb9164df8a247c9fa3487a396e0a9a2991e79af"
+    },
+    "authoring/main_runtime_composition/rust_inputs.json": {
+      "bytes": 25882,
+      "git_blob": "7f8fe502e237ef936180f30a07e6b369fed2491a",
+      "sha256": "f80e364b55c39bb115eeb21654c96e867525413d23499d605118e1b886316ee9"
+    },
+    "authoring/main_runtime_composition/test_source.py": {
+      "bytes": 10116,
+      "git_blob": "de9c0d42838aa58d90e36be72005d7edd09d0b60",
+      "sha256": "4a954ba731d327ad5376ae7e6ef59454d483fdc2713c3a21414fcc60a56422a3"
+    },
+    "authoring/public_observation_composition/author_configuration.py": {
+      "bytes": 11138,
+      "git_blob": "762f94a8dc4ac116e8a0d638d26ba4be4e6c8339",
+      "sha256": "872b61a39a38c6c502b8e159a4c0e3b2115a3b7c153608cd15940da65717ecc5"
+    },
+    "authoring/source_capture_20261209/PROVIDER_RELATION.json": {
+      "bytes": 58683,
+      "git_blob": "c490d16b30b7e7433902e6add357733483d0cbc6",
+      "sha256": "5f53b134df15edf2d99ce6830a0f00a081091acbef24fa9c2291b35d84d12c7f"
+    },
+    "authoring/source_capture_20261209/RELATION.json": {
+      "bytes": 54287,
+      "git_blob": "90504b22675f5ad75f2a922c21cd39cf5f244edf",
+      "sha256": "5b6e5769ef48e53876b91038da494420abeb6217039b411455e4c6fba7a92fe5"
+    },
+    "authoring/ssh_master_async/qualify_postfork_7dffa867.py": {
+      "bytes": 6284,
+      "git_blob": "71015912fd848dca7754763ef09a809c68be4b76",
+      "sha256": "01e495a09f7a5f06d810b415daa80f76bd9d0ff452183149f905b5bbe375a994"
+    },
+    "authoring/ssh_master_async/qualify_postfork_fc5e.py": {
+      "bytes": 6226,
+      "git_blob": "421998adcb216bfe85f7bc0cf6ec18a6fdf4c2ab",
+      "sha256": "c57d4b8110e43d82cf02ff8044037ee418801ebb505bce080c8a4e7929d8ddec"
+    },
+    "authoring/ssh_master_async/read_postfork_7dffa867.py": {
+      "bytes": 11835,
+      "git_blob": "b15590566b13d2b9e52f67ce001b3ec0446d9c20",
+      "sha256": "f6d71701a5c78bc2b49b91abf13362e59ac95176d4f050e58f8578cf5b38d028"
+    },
+    "authoring/ssh_master_async/read_postfork_fc5e.py": {
+      "bytes": 11751,
+      "git_blob": "442a4253d89daf6ecaf9f832ca9bb6ad2c5cf716",
+      "sha256": "f9eaadffab89353991f5d79686061305f3006985a48ed057f1b4b6ce533aed59"
+    },
+    "authoring/ssh_master_async/test_7dffa867_compiler_provider.py": {
+      "bytes": 8304,
+      "git_blob": "c27da13629e3c006b38c3fc5c969010e8ab24496",
+      "sha256": "7b0f0d3a98533e46f124e3b209910ceba80c812ba823024aca97ed59ce04e1f5"
+    },
+    "authoring/ssh_master_async/test_current_compiler_provider.py": {
+      "bytes": 27041,
+      "git_blob": "c62670f9f96d9ae5fdda50aeaaaf899b4cb8604c",
+      "sha256": "20c4ee3dfefb8ea2b1a144ec2968ccb53b4b5b2b92181d9cbab77faf4ecde7c9"
+    },
+    "native/current_hia_compiler_7dffa867.json": {
+      "bytes": 734,
+      "git_blob": "17e8503605c1efdfce1a2098447cc51e20fe626d",
+      "sha256": "cb7a480c8ac6b899e565424307bc35d8b4af5f5d8f386a656e6ebcdec64a246b"
+    },
+    "native/current_hia_compiler_fc5e8e05.json": {
+      "bytes": 734,
+      "git_blob": "fcb5f11cb5b29fcb1b1211fe85ec3a9181b150f4",
+      "sha256": "dc5fa540fe3138186aaf2f91035dc013f351b1cec4dc31d27c64ceb9e4e07ed2"
+    },
+    "native/public_observation_config_validation_composition.json": {
+      "bytes": 14067,
+      "git_blob": "0c479d1aea0131099dc1b528405002c277a331ee",
+      "sha256": "3b229a3a41dfac04abdbd8d02ad859d396159dc022bed2bf011fb05740f9b15c"
+    },
+    "tests/test_hia_current_authority_images.py": {
+      "bytes": 14801,
+      "git_blob": "e20db29f11422738df91ced3da74753a19489cc1",
+      "sha256": "51c5ae0d9a49a56f78febd76f7ac7590f5cc942e1f8f9f4c2afb5422a8079189"
+    },
+    "tests/test_hia_current_compiler_profiles.py": {
+      "bytes": 6400,
+      "git_blob": "22ac8dab0791f48052d690eb378bc65149605270",
+      "sha256": "d7508927f32bfa8024bbcc73963b73aae36522f781382cc2b680b77abf7b4d22"
+    },
+    "tests/test_hia_current_observation_migration.py": {
+      "bytes": 7354,
+      "git_blob": "e9716380cf3cc73fb46e39f58a0a92da46c9474f",
+      "sha256": "ac15024f680f35b4e11f8fbe580055a1ae18207d39286768f29ec544650ba51a"
+    },
+    "tests/test_hia_current_public_build_entry.py": {
+      "bytes": 23915,
+      "git_blob": "ba75e86b663ea70c1b81ae1b4fb619fa38dc5451",
+      "sha256": "afeaa821896f7f3851279613a4a4cb351fce4315b70f02ee058231b7f02ed6f4"
+    },
+    "tests/test_hia_current_service_helper.py": {
+      "bytes": 8355,
+      "git_blob": "4cb96108299ad0fa6155edffe451277b13ea0787",
+      "sha256": "4064ca7da525060739cdcafa44811d6eaea0dabb89aa7df16e242c5877c696bb"
+    },
+    "tests/test_hia_current_service_helper_graph.py": {
+      "bytes": 16088,
+      "git_blob": "21b9ea265b0fdf9ac78e3ae43d9f55b19fe0fef0",
+      "sha256": "29b19d2f38a5e6ed62aeeb79de57eeaf48ba0607bac6431d6df6d6eaccb9b36e"
+    },
+    "tests/test_hia_current_service_helper_images.py": {
+      "bytes": 11792,
+      "git_blob": "6c367428c81ec74b93e18adcf5d944717e994f4a",
+      "sha256": "c7246c29880ddd3a263fa579d18aaece5e2020da9d83f432d512b087a522855b"
+    }
+  },
+  "schema": "hepta.runtime.rebuilt-20261209-source-relation.v1",
+  "selection": {
+    "cold": {
+      "bytes": 263545,
+      "sha256": "0728aad20de0855a6814f0fddd3a7c60ec869057980fea1c76f4b6cb25c399cf"
+    },
+    "commit": "7dffa867f8fa6cea68ecc1eafb373196850c0468",
+    "image": {
+      "bytes": 646696,
+      "sha256": "cb47c1688d72db1fa8ea6867629125a7a2332ae7af3a3135904175c891c4fc03"
+    },
+    "owner": {
+      "bytes": 464,
+      "sha256": "f38d32d910d68a232043694b06558eb0fe047e50d329da489b4ab5bb2b9ad6e6"
+    },
+    "profile": "native/current_hia_compiler_7dffa867_rebuilt_20261209.json",
+    "profile_pin": {
+      "bytes": 734,
+      "sha256": "cb7a480c8ac6b899e565424307bc35d8b4af5f5d8f386a656e6ebcdec64a246b"
+    },
+    "relation_schema": "hepta.runtime.7dffa867_rebuilt_20261209-qualifier-source-relation.v1",
+    "tree": "130667e9d57b92df699d141ce003bfbfa786fa96"
+  }
+}

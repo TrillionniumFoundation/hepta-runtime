@@ -1,0 +1,129 @@
+{
+  "area": "<private-path-004>",
+  "commands": [
+    {
+      "command": [
+        "/usr/bin/python3",
+        "-I",
+        "-B",
+        "<private-path-004>/checkout/hia/.github/scripts/test_hia_native_prepare.py",
+        "-v"
+      ],
+      "diagnostic_budget_exceeded": true,
+      "elapsed_seconds": 795.8371364031918,
+      "label": "0-test_hia_native_prepare",
+      "original_yaml_command": "python3 -I -B runtime/.github/scripts/test_hia_native_prepare.py -v",
+      "returncode": -15,
+      "started_seconds": 4.170649964828044,
+      "status": "FAIL",
+      "stderr": {
+        "bytes": 11276,
+        "file": "0-test_hia_native_prepare.stderr",
+        "last_2000_characters": "est_current_registration_retains_the_complete_original_production_obligations) ... ok\ntest_current_main_and_retained_pairs_supply_exact_original_bytes (__main__.MigrationTargetInputControls.test_current_main_and_retained_pairs_supply_exact_original_bytes) ... ok\ntest_mixed_unknown_and_changed_reference_pairs_are_refused (__main__.MigrationTargetInputControls.test_mixed_unknown_and_changed_reference_pairs_are_refused) ... ok\ntest_modes_missing_pair_and_relabelled_receipt_are_refused (__main__.MigrationTargetInputControls.test_modes_missing_pair_and_relabelled_receipt_are_refused) ... ok\ntest_changed_source_authority_and_relation_relabelling_are_refused (__main__.NativeGraphInputControls.test_changed_source_authority_and_relation_relabelling_are_refused) ... ok\ntest_complete_carrier_bytes_and_modes_are_checked_before_exclusion (__main__.NativeGraphInputControls.test_complete_carrier_bytes_and_modes_are_checked_before_exclusion) ... ok\ntest_complete_current_graph_supplies_the_unchanged_inode_reader (__main__.NativeGraphInputControls.test_complete_current_graph_supplies_the_unchanged_inode_reader) ... ok\ntest_no_ssh_profile_requires_all_carrier_inputs_to_be_absent (__main__.NativeGraphInputControls.test_no_ssh_profile_requires_all_carrier_inputs_to_be_absent) ... ok\ntest_original_successor_and_restored_builder_modes_are_all_checked (__main__.NativeGraphInputControls.test_original_successor_and_restored_builder_modes_are_all_checked) ... ok\ntest_unknown_missing_and_mixed_native_members_are_refused (__main__.NativeGraphInputControls.test_unknown_missing_and_mixed_native_members_are_refused) ... ok\ntest_complete_successor_physical_projection_preserves_every_original_domain (__main__.PublicHiaServiceInputControls.test_complete_successor_physical_projection_preserves_every_original_domain) ... ok\ntest_source_relation_and_complete_new_members_cannot_be_substituted (__main__.PublicHiaServiceInputControls.test_source_relation_and_complete_new_members_cannot_be_substituted) ... ",
+        "sha256": "b0097a2770ebaf46250196cfd8a5c427cf9e2fe4ca77d3e5846b44e5359c2cbf"
+      },
+      "stdout": {
+        "bytes": 0,
+        "file": "0-test_hia_native_prepare.stdout",
+        "last_2000_characters": "",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "command": [
+        "/usr/bin/python3",
+        "-I",
+        "-B",
+        "<private-path-004>/checkout/hia/.github/scripts/test_hia_native_prepare_transport.py",
+        "-v"
+      ],
+      "elapsed_seconds": 1.00257505197078,
+      "label": "1-test_hia_native_prepare_transport",
+      "original_yaml_command": "python3 -I -B runtime/.github/scripts/test_hia_native_prepare_transport.py -v",
+      "returncode": 1,
+      "started_seconds": 800.0111064100638,
+      "status": "FAIL",
+      "stderr": {
+        "bytes": 12648,
+        "file": "1-test_hia_native_prepare_transport.stderr",
+        "last_2000_characters": "ed)) == 1,\n  File \"<private-path-004>/checkout/hia/.github/scripts/hia_native_prepare.py\", line 430, in require\n    raise ValueError(reason)\nValueError: production source tuple differs from complete frozen input relations\n\n======================================================================\nERROR: test_different_invocation_or_native_build_is_refused_before_output (__main__.InvocationTransportControls.test_different_invocation_or_native_build_is_refused_before_output)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"<private-path-004>/checkout/hia/.github/scripts/test_hia_native_prepare_transport.py\", line 198, in setUp\n    self.reader.normalize_source(self.source, mapped, self.mapping_evidence)\n  File \"<private-path-004>/checkout/hia/.github/scripts/hia_native_prepare.py\", line 1124, in normalize_source\n    products, product_relation = historical_products(source)\n                                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"<private-path-004>/checkout/hia/.github/scripts/hia_native_prepare.py\", line 1657, in historical_products\n    return (_main_previous_products(source) if owner is None else owner.historical(\n            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"<private-path-004>/checkout/hia/.github/scripts/hia_native_prepare.py\", line 648, in historical_products\n    require(sum((closure_frozen, audit_frozen, helper_frozen, legacy_frozen, retained)) == 1,\n  File \"<private-path-004>/checkout/hia/.github/scripts/hia_native_prepare.py\", line 430, in require\n    raise ValueError(reason)\nValueError: production source tuple differs from complete frozen input relations\n\n----------------------------------------------------------------------\nRan 16 tests in 0.866s\n\nFAILED (errors=6)\n",
+        "sha256": "c447578ddfdbb2a9553183609caf2fbbe98a969b21b1618289cd464f1bfb84e6"
+      },
+      "stdout": {
+        "bytes": 0,
+        "file": "1-test_hia_native_prepare_transport.stdout",
+        "last_2000_characters": "",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "command": [
+        "/usr/bin/python3",
+        "-I",
+        "-S",
+        "-B",
+        "<private-path-004>/checkout/hia/tests/hia_native/test_ssh_proxy_build.py",
+        "-v"
+      ],
+      "elapsed_seconds": 0.6784892207942903,
+      "label": "2-test_ssh_proxy_build",
+      "original_yaml_command": "python3 -I -S -B runtime/tests/hia_native/test_ssh_proxy_build.py -v",
+      "returncode": 0,
+      "started_seconds": 801.0154336839914,
+      "status": "PASS",
+      "stderr": {
+        "bytes": 838,
+        "file": "2-test_ssh_proxy_build.stderr",
+        "last_2000_characters": "test_conflicting_file_mapping_is_rejected (__main__.SshProxyBuildTests.test_conflicting_file_mapping_is_rejected) ... ok\ntest_invalid_nonexecuting_load_bounds_are_rejected (__main__.SshProxyBuildTests.test_invalid_nonexecuting_load_bounds_are_rejected) ... ok\ntest_nonoverlapping_load_and_exact_page_boundary (__main__.SshProxyBuildTests.test_nonoverlapping_load_and_exact_page_boundary) ... ok\ntest_page_overlap_without_byte_overlap_is_rejected (__main__.SshProxyBuildTests.test_page_overlap_without_byte_overlap_is_rejected) ... ok\ntest_real_owned_process_groups (__main__.SshProxyBuildTests.test_real_owned_process_groups) ... ok\ntest_zero_fill_overlap_is_rejected (__main__.SshProxyBuildTests.test_zero_fill_overlap_is_rejected) ... ok\n\n----------------------------------------------------------------------\nRan 6 tests in 0.528s\n\nOK\n",
+        "sha256": "e9c46bd38795be84e7e79d212bcc00f14007cb0b194a33b950786ed1d4e6f5f9"
+      },
+      "stdout": {
+        "bytes": 0,
+        "file": "2-test_ssh_proxy_build.stdout",
+        "last_2000_characters": "",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "command": [
+        "/usr/bin/python3",
+        "-I",
+        "-S",
+        "-B",
+        "<private-path-004>/checkout/hia/tests/hia_native/test_ssh_proxy_stage.py",
+        "-v"
+      ],
+      "elapsed_seconds": 0.21650658501312137,
+      "label": "3-test_ssh_proxy_stage",
+      "original_yaml_command": "python3 -I -S -B runtime/tests/hia_native/test_ssh_proxy_stage.py -v",
+      "returncode": 0,
+      "started_seconds": 801.6957817221992,
+      "status": "PASS",
+      "stderr": {
+        "bytes": 1185,
+        "file": "3-test_ssh_proxy_stage.stderr",
+        "last_2000_characters": "test_changed_short_and_long_capsules_are_refused (__main__.SshProxyStageTests.test_changed_short_and_long_capsules_are_refused) ... ok\ntest_coherent_replacement_cannot_replace_independently_trusted_digest (__main__.SshProxyStageTests.test_coherent_replacement_cannot_replace_independently_trusted_digest) ... ok\ntest_different_commit_is_refused (__main__.SshProxyStageTests.test_different_commit_is_refused) ... ok\ntest_existing_paths_and_competing_publications_preserve_one_owner (__main__.SshProxyStageTests.test_existing_paths_and_competing_publications_preserve_one_owner) ... ok\ntest_manifest_semantics_remain_required_under_an_exact_digest (__main__.SshProxyStageTests.test_manifest_semantics_remain_required_under_an_exact_digest) ... ok\ntest_snapshot_and_new_persistent_file_have_exact_bytes_and_mode (__main__.SshProxyStageTests.test_snapshot_and_new_persistent_file_have_exact_bytes_and_mode) ... ok\ntest_symlink_and_fifo_inputs_are_refused_without_following_or_waiting (__main__.SshProxyStageTests.test_symlink_and_fifo_inputs_are_refused_without_following_or_waiting) ... ok\n\n----------------------------------------------------------------------\nRan 7 tests in 0.104s\n\nOK\n",
+        "sha256": "7a6a3aba4559f724893b592c8a575b534d7e49d52044f5b57c2046af5a91a351"
+      },
+      "stdout": {
+        "bytes": 0,
+        "file": "3-test_ssh_proxy_stage.stdout",
+        "last_2000_characters": "",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    }
+  ],
+  "commit": "4b643a9068eca04bbc34a8b6088c6e4f785cbed4",
+  "current_product_qualified": false,
+  "elapsed_seconds": 802.3454074389301,
+  "failed_original_job": "1a25ae06c6a-e37d-2300f",
+  "failed_original_job_result_changed": false,
+  "original_300_second_job_qualified": false,
+  "platform": "Linux-7.0.0-43-generic-x86_64-with-glibc2.39",
+  "python": "3.12.3",
+  "schema": "hepta.runtime.archive-assertion-diagnostic.v1",
+  "source_commit_and_bytes_preserved": true,
+  "status": "FAIL",
+  "test_results_may_be_combined_into_whole_job_pass": false,
+  "tree": "a83a3d06c3972018e8947242ca5f23b55229719d"
+}

@@ -1,0 +1,78 @@
+
+
+class ConvergedProviderCaptureTests(unittest.TestCase):
+    """Keep both native campaigns behind the complete preceding source gates."""
+
+    @classmethod
+    def setUpClass(cls):
+        name = "authoring/ssh_master_async/current_compiler_provider.py"
+        spec = importlib.util.spec_from_file_location("converged_capture_provider", ROOT / name)
+        cls.api = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(cls.api)
+
+    def test_complete_main_members_and_derived_metadata_restore_both_original_domains(self):
+        api = self.api
+        proof = api.source_capture_relation()["main_source_capture"]
+        current = (ROOT / "native/runtime_mcp_sources.json").read_bytes()
+        before = api.capture_binding_predecessor(current)
+        self.assertEqual(api.pin(before), api.CAPTURE_PRIOR_BINDING)
+        self.assertEqual(len(json.loads(before)["sources"]), 2609)
+        original = api.binding_predecessor(current)
+        self.assertEqual(api.pin(original), api.PRIOR_BINDING)
+        self.assertEqual(len(json.loads(original)["sources"]), 2594)
+        self.assertEqual(len(json.loads(current)["sources"]), 2613 + len(api.SELECTION_ADDITIONS))
+        for name, row in proof["files"].items():
+            with self.subTest(source=name):
+                previous = api.main_source_predecessor(name, (ROOT / name).read_bytes())
+                self.assertEqual(api.pin(previous), {key: row["prior"][key] for key in ("bytes", "sha256")})
+        composition = "native/public_observation_config_validation_composition.json"
+        self.assertEqual(json.loads(before)["current_catalog_validator"]["composition_identity"],
+                         {key: proof["files"][composition]["prior"][key] for key in ("bytes", "sha256")})
+
+    def test_current_main_bindings_and_composition_identity_cannot_be_relabelled(self):
+        api = self.api
+        raw = (ROOT / "native/runtime_mcp_sources.json").read_bytes()
+        current = json.loads(raw)
+        for name in api.MAIN_CAPTURE_MEMBERS:
+            changed = json.loads(raw)
+            changed["sources"][name]["sha256"] = "0" * 64
+            with self.subTest(source=name), self.assertRaises(ValueError):
+                api.capture_binding_predecessor(api.encode(changed))
+        for key in ("bytes", "sha256"):
+            changed = json.loads(raw)
+            changed["current_catalog_validator"]["composition_identity"][key] = (
+                0 if key == "bytes" else "0" * 64)
+            with self.subTest(metadata=key), self.assertRaises(ValueError):
+                api.capture_binding_predecessor(api.encode(changed))
+        self.assertEqual(json.loads(raw), current)
+
+    def test_real_changed_main_source_cannot_enter_the_preceding_provider_binding(self):
+        api = self.api
+        correction = api.source_capture_relation()
+        names = (set(api.CAPTURE_ADDITIONS) | set(api.SELECTION_ADDITIONS)
+                 | set(correction["files"]) | set(api.PROVIDER_REPLACEMENTS)
+                 | set(correction["source_graph_preservation"]["previously_unregistered_inputs"])
+                 | set(api.MAIN_CAPTURE_MEMBERS)
+                 | {api.CAPTURE_MAP, api.CAPTURE_OWNER, api.CAPTURE_HELPER})
+        binding = (ROOT / "native/runtime_mcp_sources.json").read_bytes()
+        with tempfile.TemporaryDirectory(prefix="hia-converged-provider-inputs-") as directory:
+            root = Path(directory).resolve()
+            for name in names:
+                path = root / name
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_bytes((ROOT / name).read_bytes())
+                path.chmod(0o644)
+            provider = root / "authoring/ssh_master_async/current_compiler_provider.py"
+            spec = importlib.util.spec_from_file_location("private_converged_capture_provider", provider)
+            private = importlib.util.module_from_spec(spec)
+            spec.loader.exec_module(private)
+            self.assertEqual(private.pin(private.capture_binding_predecessor(binding)), api.CAPTURE_PRIOR_BINDING)
+            for name in api.MAIN_CAPTURE_MEMBERS:
+                path = root / name
+                raw = path.read_bytes()
+                try:
+                    path.write_bytes(raw + b"\n")
+                    with self.subTest(source=name), self.assertRaises(ValueError):
+                        private.capture_binding_predecessor(binding)
+                finally:
+                    path.write_bytes(raw)

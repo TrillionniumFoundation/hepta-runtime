@@ -67,12 +67,27 @@ def read(path):
     before = path.lstat()
     require(path.resolve(strict=True) == path and stat.S_ISREG(before.st_mode)
             and before.st_nlink == 1, "canonical ordinary input required: " + str(path))
-    raw = path.read_bytes()
-    after = path.lstat()
-    require(all(getattr(before, key) == getattr(after, key) for key in
-                ("st_dev", "st_ino", "st_mode", "st_nlink", "st_size",
-                 "st_mtime_ns", "st_ctime_ns")), "input changed while reading")
-    return raw
+    fields = ("st_dev", "st_ino", "st_mode", "st_nlink", "st_size", "st_mtime_ns", "st_ctime_ns")
+    stamp = lambda info: tuple(getattr(info, name) for name in fields)
+    # Bind reads to the checked inode without following a raced symlink or
+    # blocking on a FIFO substituted after the metadata check.
+    descriptor = os.open(path, os.O_RDONLY | os.O_CLOEXEC | os.O_NOFOLLOW | os.O_NONBLOCK)
+    try:
+        require(stamp(os.fstat(descriptor)) == stamp(before), "input changed before reading")
+        remaining, chunks = before.st_size + 1, []
+        while remaining:
+            chunk = os.read(descriptor, min(remaining, 1024 * 1024))
+            if not chunk:
+                break
+            chunks.append(chunk)
+            remaining -= len(chunk)
+        raw = b"".join(chunks)
+        require(len(raw) == before.st_size
+                and stamp(os.fstat(descriptor)) == stamp(before)
+                and stamp(path.lstat()) == stamp(before), "input changed while reading")
+        return raw
+    finally:
+        os.close(descriptor)
 
 
 def encode(value):

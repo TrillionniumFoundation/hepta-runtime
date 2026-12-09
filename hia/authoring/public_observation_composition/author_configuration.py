@@ -122,21 +122,53 @@ def derive(runtime):
     return combined, proof
 
 
+def _main_capture_regular(root, name, expected_mode=None):
+    import os
+    import stat
+    relative = Path(name)
+    require(not relative.is_absolute() and ".." not in relative.parts,
+            "ordinary relative source path required")
+    path = root / relative
+    before = path.lstat()
+    require(path.resolve(strict=True) == path and stat.S_ISREG(before.st_mode),
+            "ordinary source file required: " + str(name))
+    require(expected_mode is None or stat.S_IMODE(before.st_mode) == expected_mode,
+            "ordinary main source mode differs: " + str(name))
+    fields = ("st_dev", "st_ino", "st_mode", "st_nlink", "st_size", "st_mtime_ns", "st_ctime_ns")
+    stamp = tuple(getattr(before, key) for key in fields)
+    descriptor = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK | os.O_CLOEXEC)
+    try:
+        opened = os.fstat(descriptor)
+        require(stat.S_ISREG(opened.st_mode)
+                and stamp == tuple(getattr(opened, key) for key in fields),
+                "main source changed before descriptor capture: " + str(name))
+        chunks, size = [], 0
+        while size <= before.st_size:
+            chunk = os.read(descriptor, min(1 << 20, before.st_size + 1 - size))
+            if not chunk:
+                break
+            chunks.append(chunk)
+            size += len(chunk)
+        raw = b"".join(chunks)
+        after, selected = os.fstat(descriptor), path.lstat()
+        require(len(raw) == before.st_size
+                and stamp == tuple(getattr(after, key) for key in fields)
+                and stamp == tuple(getattr(selected, key) for key in fields),
+                "main source changed while read: " + str(name))
+    finally:
+        os.close(descriptor)
+    return raw, stat.S_IMODE(before.st_mode)
+
+
+regular = _main_capture_regular
+
+
 def _main_config_reader(source):
     import types
     import hashlib
     source = Path(source).resolve(strict=True)
     def regular(base, name):
-        path = base / name
-        before = path.lstat()
-        require(path.resolve(strict=True) == path and stat.S_ISREG(before.st_mode)
-                and stat.S_IMODE(before.st_mode) == 0o644, "ordinary complete main configuration input required")
-        raw = path.read_bytes()
-        after = path.lstat()
-        require(all(getattr(before, key) == getattr(after, key) for key in
-                    ("st_dev", "st_ino", "st_mode", "st_nlink", "st_size", "st_mtime_ns", "st_ctime_ns")),
-                "main configuration relation changed while loading")
-        return raw, stat.S_IMODE(after.st_mode)
+        return _main_capture_regular(base, name, expected_mode=0o644)
     def pin(raw):
         return {"bytes": len(raw), "sha256": hashlib.sha256(raw).hexdigest(),
                 "git_blob": hashlib.sha1(b"blob " + str(len(raw)).encode() + b"\0" + raw).hexdigest()}
@@ -144,11 +176,11 @@ def _main_config_reader(source):
     if not (source / relation_path).exists():
         return None
     relation_raw, relation_mode = regular(source, relation_path)
-    require(pin(relation_raw) == {'bytes': 25881, 'git_blob': 'e32c11608dd16bf031abfd0f5392d63f09bc396e', 'sha256': '79ef225e52fe5c7cda297273ddcfbd8f9ad89822e25adcf22efddccc4012776e'} and relation_mode == 0o644,
+    require(pin(relation_raw) == {'bytes': 25882, 'sha256': 'f80e364b55c39bb115eeb21654c96e867525413d23499d605118e1b886316ee9', 'git_blob': '7f8fe502e237ef936180f30a07e6b369fed2491a'} and relation_mode == 0o644,
             "complete fixed main Rust source relation differs")
     name = "authoring/main_runtime_composition/read_relation.py"
     raw, mode = regular(source, name)
-    require(pin(raw) == {'bytes': 9355, 'git_blob': '25c831fe46a3d2176dd07ebf3e605ef470d5833a', 'sha256': '10297d6c6cf2deebdc1f7b5c5b9692134a34b63ecaf14d3b8f93a036d3cc50fc'} and mode == 0o644,
+    require(pin(raw) == {'bytes': 10182, 'git_blob': 'bb9928160cc4abf3ef69d84d4520415000e62ee6', 'sha256': '2496666eb92281cf502605debbb9164df8a247c9fa3487a396e0a9a2991e79af'} and mode == 0o644,
             "complete fixed main Rust reader differs")
     owner = types.ModuleType("main_runtime_rust_relation")
     owner.__file__ = str(source / name)
@@ -162,7 +194,7 @@ _main_previous_derive = derive
 def derive(runtime):
     owner = _main_config_reader(runtime)
     return (_main_previous_derive(runtime) if owner is None else owner.configuration(
-        runtime, {'bytes': 25881, 'git_blob': 'e32c11608dd16bf031abfd0f5392d63f09bc396e', 'sha256': '79ef225e52fe5c7cda297273ddcfbd8f9ad89822e25adcf22efddccc4012776e'}, _main_previous_derive, PINS,
+        runtime, {'bytes': 25882, 'sha256': 'f80e364b55c39bb115eeb21654c96e867525413d23499d605118e1b886316ee9', 'git_blob': '7f8fe502e237ef936180f30a07e6b369fed2491a'}, _main_previous_derive, PINS,
         RETAINED, RETAINED_PROOF, AUTHOR, RUST))
 
 

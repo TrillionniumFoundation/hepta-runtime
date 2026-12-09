@@ -9,8 +9,7 @@ import types
 
 HERE = "authoring/main_runtime_composition/"
 PROFILE = "current-main69-hia589-v1"
-RELATION_PIN = {"bytes": 25881, "git_blob": "e32c11608dd16bf031abfd0f5392d63f09bc396e",
-                "sha256": "79ef225e52fe5c7cda297273ddcfbd8f9ad89822e25adcf22efddccc4012776e"}
+RELATION_PIN = {'bytes': 25882, 'sha256': 'f80e364b55c39bb115eeb21654c96e867525413d23499d605118e1b886316ee9', 'git_blob': '7f8fe502e237ef936180f30a07e6b369fed2491a'}
 CI_PIN = {"bytes": 19402, "git_blob": "50274eb5c1907c43869c4abc9e6d1b0a7505d73f",
           "sha256": "bb17ec7edc1d3df72c0f32ebb4d4932debc7dd9c3a3bbd139c0a532b66e08b38"}
 CONFIG = "authoring/public_observation_composition/author_configuration.py"
@@ -22,6 +21,47 @@ DEPENDENCY_READER_PIN = {"bytes": 13553,
     "git_blob": "2407293b76c4d61ae5c6e611e49bcd9b837fbe8e"}
 PREPARE = ".github/scripts/hia_native_prepare.py"
 CONTROL = "authoring/main_runtime_composition/test_source.py"
+
+# The bootstrap reader and both generated loaders execute these exact bytes.
+# Keep the original preparation function bodies recoverable: the generated
+# main-source layer explicitly binds regular to this descriptor-bound reader.
+CAPTURE_REGULAR_SOURCE = '''\n\ndef _main_capture_regular(root, name, expected_mode=None):
+    import os
+    import stat
+    relative = Path(name)
+    require(not relative.is_absolute() and ".." not in relative.parts,
+            "ordinary relative source path required")
+    path = root / relative
+    before = path.lstat()
+    require(path.resolve(strict=True) == path and stat.S_ISREG(before.st_mode),
+            "ordinary source file required: " + str(name))
+    require(expected_mode is None or stat.S_IMODE(before.st_mode) == expected_mode,
+            "ordinary main source mode differs: " + str(name))
+    fields = ("st_dev", "st_ino", "st_mode", "st_nlink", "st_size", "st_mtime_ns", "st_ctime_ns")
+    stamp = tuple(getattr(before, key) for key in fields)
+    descriptor = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK | os.O_CLOEXEC)
+    try:
+        opened = os.fstat(descriptor)
+        require(stat.S_ISREG(opened.st_mode)
+                and stamp == tuple(getattr(opened, key) for key in fields),
+                "main source changed before descriptor capture: " + str(name))
+        chunks, size = [], 0
+        while size <= before.st_size:
+            chunk = os.read(descriptor, min(1 << 20, before.st_size + 1 - size))
+            if not chunk:
+                break
+            chunks.append(chunk)
+            size += len(chunk)
+        raw = b"".join(chunks)
+        after, selected = os.fstat(descriptor), path.lstat()
+        require(len(raw) == before.st_size
+                and stamp == tuple(getattr(after, key) for key in fields)
+                and stamp == tuple(getattr(selected, key) for key in fields),
+                "main source changed while read: " + str(name))
+    finally:
+        os.close(descriptor)
+    return raw, stat.S_IMODE(before.st_mode)
+'''
 
 
 def pin(raw):
@@ -45,13 +85,19 @@ def module(raw, path):
     return value
 
 
+_capture_namespace = {"Path": Path, "require": require}
+exec(compile(CAPTURE_REGULAR_SOURCE, __file__ + ":main-capture", "exec", dont_inherit=True),
+     _capture_namespace)
+_capture_regular = _capture_namespace["_main_capture_regular"]
+
+
 def reader(root):
     root = Path(root).resolve(strict=True)
-    raw = (root / HERE / "rust_inputs.json").read_bytes()
+    raw, _ = _capture_regular(root, HERE + "rust_inputs.json", expected_mode=0o644)
     require(pin(raw) == RELATION_PIN, "complete fixed main Rust source map differs")
     relation = json.loads(raw)
     path = root / HERE / "read_relation.py"
-    code = path.read_bytes()
+    code, _ = _capture_regular(root, HERE + "read_relation.py", expected_mode=0o644)
     require(pin(code) == relation["reader"], "complete fixed main Rust reader differs")
     result = module(code, path)
     captures = {}
@@ -73,7 +119,7 @@ def source_relations(root, preparation):
 
 def load_code(root):
     _, relation = reader(root)
-    return '''\n\ndef _main_runtime_reader(source):
+    return CAPTURE_REGULAR_SOURCE + '\n\nregular = _main_capture_regular\n' + '''\n\ndef _main_runtime_reader(source):
     import types
     source = Path(source).resolve(strict=True)
     relation_path = "authoring/main_runtime_composition/rust_inputs.json"
@@ -158,22 +204,13 @@ def configuration(root):
     raw = owner.read(root, original.relative_to(root).as_posix(), {})
     require(pin(raw) == CONFIG_PIN, "complete original configuration author differs")
     anchor = "\n\ndef verify_selected(runtime):\n"
-    # The loader is identical to the preparation loader, with a local ordinary
-    # reader supplying the same complete Git-blob pins and source modes.
+    # The loader is identical to the preparation loader. Its local wrapper
+    # keeps the configuration owner's existing 0644 mode requirement.
     loader = load_code(root).replace("def _main_runtime_reader(source):", "def _main_config_reader(source):")
     loader = loader.replace("    import types\n", "    import types\n    import hashlib\n")
     loader = loader.replace("    source = Path(source).resolve(strict=True)\n", '''    source = Path(source).resolve(strict=True)
     def regular(base, name):
-        path = base / name
-        before = path.lstat()
-        require(path.resolve(strict=True) == path and stat.S_ISREG(before.st_mode)
-                and stat.S_IMODE(before.st_mode) == 0o644, "ordinary complete main configuration input required")
-        raw = path.read_bytes()
-        after = path.lstat()
-        require(all(getattr(before, key) == getattr(after, key) for key in
-                    ("st_dev", "st_ino", "st_mode", "st_nlink", "st_size", "st_mtime_ns", "st_ctime_ns")),
-                "main configuration relation changed while loading")
-        return raw, stat.S_IMODE(after.st_mode)
+        return _main_capture_regular(base, name, expected_mode=0o644)
     def pin(raw):
         return {"bytes": len(raw), "sha256": hashlib.sha256(raw).hexdigest(),
                 "git_blob": hashlib.sha1(b"blob " + str(len(raw)).encode() + b"\\0" + raw).hexdigest()}
