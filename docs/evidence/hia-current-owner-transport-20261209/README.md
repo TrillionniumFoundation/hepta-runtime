@@ -147,6 +147,14 @@ The reports and complete relevant test logs are retained next to this document.
 `workflow-controls.json` records a shell syntax check and byte comparison showing
 that removing the two added command lines yields the original workflow exactly.
 
+That byte comparison describes the original reader repair. A subsequent CI-only
+follow-up pins this workflow's Python to `3.14.10`, a version accepted by the
+selected native source profile. The floating `3.14` request may otherwise resolve
+to an unsupported patch as the Actions manifest or runner cache changes. This
+follow-up preserves the original evidence, reader bytes, source-control commands,
+native execution gates, scheduler and qualification budgets; the earlier workflow
+byte comparison is not a claim about the later pinned workflow.
+
 ## Reproduce the data-only read
 
 From this Runtime checkout, use exact, clean F and D checkouts containing the
