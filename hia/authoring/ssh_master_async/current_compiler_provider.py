@@ -60,6 +60,20 @@ RETAINED_BINDINGS = tuple(HERE + '/' + name for name in (
     'qualify_custody.py', 'qualify_prequeue.py', 'qualify_spawn_error.py',
     'read_root.py', 'read_parent.py'))
 BINDING_ADDITIONS = NEW_SOURCES + RETAINED_BINDINGS
+CAPTURE_RELATION = 'authoring/source_capture_20261209/RELATION.json'
+CAPTURE_RELATION_PIN = {'bytes': 18955, 'sha256': '31ef239b55d77b685faae7ca50fde0c4daaa0143f20e01428f353af6e16ff179'}
+PROVIDER_RELATION = 'authoring/source_capture_20261209/PROVIDER_RELATION.json'
+CAPTURE_MAP = '.github/scripts/hia_runtime_public_source_relation.json'
+CAPTURE_OWNER = 'scripts/hia_native_public_source.py'
+CAPTURE_HELPER = 'authoring/current_public_compiler/service_helper_image_composition.json'
+CAPTURE_PRIOR_MAP = {'bytes': 410213, 'sha256': '0fcb97bc6ef3cd36982a5c7f2dc3a13e8b2f96ada0e05d26678509f8c02b30c4'}
+CAPTURE_PRIOR_BINDING = {'bytes': 546454, 'sha256': '1490568e99c107ed41b12187d84c8d8a340019a9c8bbca7dfd8e5cb83509c79e'}
+CAPTURE_PRIOR_OWNER = {'bytes': 19123, 'sha256': '7f1121a13d0f70f603bbfdf2bd82c010c4d129424545c1ea03a668341534c6a5'}
+CAPTURE_PRIOR_HELPER = {'bytes': 17161, 'sha256': '79cda715d206ec10835c93bb9841308414cd3b1355e443d2551bd20abdbc16f1'}
+CAPTURE_ADDITIONS = ('tests/test_hia_source_capture.py', CAPTURE_RELATION,
+                     'docs/hia-source-capture-20261209.md', PROVIDER_RELATION)
+PROVIDER_REPLACEMENTS = (SELF, HERE + '/test_current_compiler_provider.py',
+                         HERE + '/CURRENT_COMPILER_PROVIDER.md')
 BINDING_REPLACEMENTS = {'authoring/ssh_master_lifecycle/author_postfork_custody.py': {'before': {'bytes': 6128, 'sha256': 'e32bbaca3f7004985df4cb48fb8eb824892aa1c6a9190d427a483693776bad4c'}, 'after': {'bytes': 17768, 'sha256': 'decd191eef8bda5bbd45339a2636521bd3bec1d591868b85ede8757ace0092ec'}}, 'authoring/ssh_master_lifecycle/postfork_custody.pseudo': {'before': {'bytes': 21076, 'sha256': '5835fcc31adbf8f20f6e9f33e7baa20962b4313cce660656754f828b2f60b338'}, 'after': {'bytes': 21552, 'sha256': 'e064f4c3c3f5ad3dacf41c9f50fabc1acee9ed5bec4dcc96f8767ad29eb949e7'}}, 'authoring/ssh_master_lifecycle/postfork_custody.hepta': {'before': {'bytes': 245094, 'sha256': '8dc00f1d276e64e269cd63c5954d817de00a5a9f0e24d7f8447294d14dc1b7fb'}, 'after': {'bytes': 236272, 'sha256': '193e3ec189a3ea2b81a45727e47611ba324b53f28fd9bff5fd0832bb133f40a1'}}, 'authoring/ssh_master_lifecycle/postfork_custody_composition.json': {'before': {'bytes': 4974, 'sha256': 'c2b1ea907a8070c2126a9080527b9993cc28b4139a66406d31a47ee89cda8ab4'}, 'after': {'bytes': 15984, 'sha256': '67b06e4ddb388582b1a3c9b0c0bf7c1e90f764e0f5c28046eb24ef0b310dfd91'}}}
 _EXECUTED_PATH = Path(__file__).absolute()
 _EXECUTED_SOURCE = _EXECUTED_PATH.read_bytes()
@@ -130,7 +144,136 @@ def put(path, raw):
         stream.write(raw if isinstance(raw, bytes) else encode(raw))
 
 
+def source_capture_relation():
+    root = _EXECUTED_PATH.parents[2]
+    raw = read(root / CAPTURE_RELATION)
+    require(pin(raw) == CAPTURE_RELATION_PIN, 'fixed source capture correction differs')
+    return json.loads(raw, object_pairs_hook=unique)
+
+
+def exact_inverse(raw, row):
+    require(pin(raw) == row['current'], 'current source correction pin differs')
+    text = raw.decode('utf-8')
+    for change in reversed(row['changes']):
+        require(type(change['count']) is int and change['count'] > 0
+                and change['before'] != change['after']
+                and text.count(change['after']) == change['count'],
+                'source correction inverse anchor differs')
+        text = text.replace(change['after'], change['before'])
+    previous = text.encode()
+    require(pin(previous) == row['prior'], 'complete preceding source correction differs')
+    for change in row['changes']:
+        require(text.count(change['before']) == change['count'], 'source correction forward anchor differs')
+        text = text.replace(change['before'], change['after'])
+    require(text.encode() == raw, 'source correction forward reconstruction differs')
+    return previous
+
+
+def reader_predecessor(name, raw):
+    correction = source_capture_relation()
+    row = correction['files'].get(name)
+    return raw if row is None else exact_inverse(raw, row)
+
+
+def provider_predecessor(name, raw):
+    root = _EXECUTED_PATH.parents[2]
+    relation = json.loads(read(root / PROVIDER_RELATION), object_pairs_hook=unique)
+    require(relation.get('schema') == 'hepta.runtime.capture-provider-source-relation.v1'
+            and relation.get('native_qualified') is False
+            and set(relation['files']) == set(PROVIDER_REPLACEMENTS),
+            'explicit provider integration source relation differs')
+    row = relation['files'][name]
+    fixed = source_capture_relation()['source_graph_preservation']['previously_unregistered_inputs'][name]
+    require(row['prior'] == fixed, 'provider integration changed its original source pin')
+    return exact_inverse(raw, row)
+
+
+def capture_binding_predecessor(raw):
+    """Compose the descriptor correction before the unchanged 2,609-source gate.
+
+    The current helpers remain the executable sources. Only complete checked
+    source identities are projected for the historical relationship; no old
+    helper is imported, and no native/case/deadline qualification is inherited.
+    """
+    root = _EXECUTED_PATH.parents[2]
+    correction = source_capture_relation()
+    value = json.loads(raw, object_pairs_hook=unique)
+    require(value.get('schema') == 'hepta.runtime.public-source-closure.v2'
+            and type(value.get('sources')) is dict and len(value['sources']) == 2613,
+            'complete capture-corrected provider source domain required')
+    retained = correction['source_graph_preservation']
+    require(tuple(retained['new_sources']) == CAPTURE_ADDITIONS
+            and retained['prior_binding'] == CAPTURE_PRIOR_BINDING,
+            'capture correction changed its complete preceding domain')
+    names = set(CAPTURE_ADDITIONS) | set(correction['files']) | set(PROVIDER_REPLACEMENTS)
+    names.update((CAPTURE_MAP, CAPTURE_OWNER, CAPTURE_HELPER))
+    physical_sources = {name: read(root / name) for name in sorted(names)}
+    for name, body in physical_sources.items():
+        require(value['sources'].get(name) == pin(body), 'capture provider source is not bound: ' + name)
+    previous_sources = {name: reader_predecessor(name, physical_sources[name])
+                        for name in correction['files']}
+    previous_sources.update({name: provider_predecessor(name, physical_sources[name])
+                             for name in PROVIDER_REPLACEMENTS})
+    helper = json.loads(physical_sources[CAPTURE_HELPER], object_pairs_hook=unique)
+    helper_row = helper['files']['scripts/public_current_service_helper.py']
+    capture_row = correction['files']['scripts/public_current_service_helper.py']
+    count = len(capture_row['changes'])
+    require(helper_row['current'] == capture_row['current']
+            and helper_row['changes'][-count:] == capture_row['changes'],
+            'complete helper capture composition differs')
+    helper_row['changes'] = helper_row['changes'][:-count]
+    helper_row['current'] = capture_row['prior']
+    previous_sources[CAPTURE_HELPER] = encode(helper)
+    require(pin(previous_sources[CAPTURE_HELPER]) == CAPTURE_PRIOR_HELPER,
+            'complete preceding helper composition differs')
+    mapping = json.loads(physical_sources[CAPTURE_MAP], object_pairs_hook=unique)
+    for name in (*CAPTURE_ADDITIONS, *retained['previously_unregistered_inputs']):
+        body = read(root / name)
+        require(mapping['additions'].get(name) == {**pin(body), 'mode': 0o644,
+                    'git_blob': sha1(b'blob ' + str(len(body)).encode() + b'\0' + body).hexdigest()},
+                'capture source map member differs: ' + name)
+        del mapping['additions'][name]
+    for name in (*correction['files'], CAPTURE_HELPER):
+        current, previous = physical_sources[name], previous_sources[name]
+        require(mapping['additions'].get(name) == {**pin(current), 'mode': 0o644,
+                    'git_blob': sha1(b'blob ' + str(len(current)).encode() + b'\0' + current).hexdigest()},
+                'capture source map replacement differs: ' + name)
+        mapping['additions'][name] = {**pin(previous), 'mode': 0o644,
+            'git_blob': sha1(b'blob ' + str(len(previous)).encode() + b'\0' + previous).hexdigest()}
+    previous_sources[CAPTURE_MAP] = encode(mapping)
+    require(pin(previous_sources[CAPTURE_MAP]) == CAPTURE_PRIOR_MAP,
+            'complete preceding public source map differs')
+    owner = physical_sources[CAPTURE_OWNER].decode()
+    actual_line = 'MAP_PIN = ' + repr(pin(physical_sources[CAPTURE_MAP])) + '\n'
+    require(owner.count(actual_line) == 1, 'current producer does not bind its actual complete source map')
+    owner_relation = correction['public_source_owner']
+    owner = owner.replace(actual_line, owner_relation['prior_map_pin_line'], 1)
+    require(pin(owner.encode()) == owner_relation['corrected_with_prior_map_pin'],
+            'complete corrected public source producer differs')
+    for change in reversed(owner_relation['changes']):
+        require(owner.count(change['after']) == 1, 'source producer inverse anchor differs')
+        owner = owner.replace(change['after'], change['before'], 1)
+    require(pin(owner.encode()) == owner_relation['prior'], 'preceding source producer inverse differs')
+    owner = owner.replace(owner_relation['prior_map_pin_line'],
+                          'MAP_PIN = ' + repr(CAPTURE_PRIOR_MAP) + '\n', 1)
+    previous_sources[CAPTURE_OWNER] = owner.encode()
+    require(pin(previous_sources[CAPTURE_OWNER]) == CAPTURE_PRIOR_OWNER,
+            'complete original provider source producer differs')
+    for name in CAPTURE_ADDITIONS:
+        del value['sources'][name]
+    for name, previous in previous_sources.items():
+        value['sources'][name] = pin(previous)
+    require(value['public_hia_service_extension']['source_relation'] == pin(physical_sources[CAPTURE_MAP]),
+            'current public metadata source relation differs')
+    value['public_hia_service_extension']['source_relation'] = CAPTURE_PRIOR_MAP
+    previous = encode(value)
+    require(pin(previous) == CAPTURE_PRIOR_BINDING,
+            'complete source capture predecessor or registration metadata changed')
+    return previous
+
+
 def binding_predecessor(raw):
+    raw = capture_binding_predecessor(raw)
     value = json.loads(raw, object_pairs_hook=unique)
     require(value.get('schema') == 'hepta.runtime.public-source-closure.v2'
             and type(value.get('sources')) is dict
@@ -219,12 +362,16 @@ class Provider:
         self.check_git()
         binding_raw = self.capture(self.root / 'native/runtime_mcp_sources.json')
         self.binding_relation = {'before': pin(binding_predecessor(binding_raw)), 'after': pin(binding_raw),
-            'only_added_sources': list(BINDING_ADDITIONS),
+            'only_added_sources': list(BINDING_ADDITIONS + CAPTURE_ADDITIONS),
+            'source_capture_relation': CAPTURE_RELATION_PIN,
+            'complete_capture_predecessor': CAPTURE_PRIOR_BINDING,
             'retained_original_sources_newly_bound': list(RETAINED_BINDINGS),
             'changed_postfork_source_records': BINDING_REPLACEMENTS,
             'registration_or_qualification_metadata_changed': False}
         binding = json.loads(binding_raw, object_pairs_hook=unique)
         names = (set(NEW_SOURCES) | set(READERS) | set(BINDING_REPLACEMENTS)
+                 | set(CAPTURE_ADDITIONS) | set(source_capture_relation()['files'])
+                 | {CAPTURE_MAP, CAPTURE_OWNER, CAPTURE_HELPER}
                  | {HERE + '/' + name for name in ORIGINALS})
         require(binding.get('schema') == 'hepta.runtime.public-source-closure.v2'
                 and names <= set(binding['sources']), 'provider lacks its complete current source binding')
@@ -234,7 +381,8 @@ class Provider:
             require(pin(raw) == binding['sources'][name], 'bound provider source differs: ' + name)
             self.source_inputs[name] = self.git_file(name, raw)
         for name, fixed in READERS.items():
-            require(pin(self.captured[self.root / name]) == expected(fixed), 'original reader or image authority changed')
+            require(pin(reader_predecessor(name, self.captured[self.root / name])) == expected(fixed),
+                    'complete original reader inverse or image authority changed')
         self.originals = {kind: self.captured[self.root / HERE / kind] for kind in ORIGINALS}
         for kind, raw in self.originals.items():
             require(pin(raw) == expected(ORIGINALS[kind]), 'original qualification source changed')

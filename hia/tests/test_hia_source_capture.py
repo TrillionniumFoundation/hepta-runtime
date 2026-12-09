@@ -44,9 +44,21 @@ class SourceCaptureTests(unittest.TestCase):
         for name, expected in retained["previously_unregistered_inputs"].items():
             with self.subTest(source=name):
                 raw = (ROOT / name).read_bytes()
-                self.assertEqual({"bytes": len(raw), "sha256": hashlib.sha256(raw).hexdigest()}, expected)
-                self.assertEqual(binding["sources"][name], expected)
-                self.assertEqual({key: relation["additions"][name][key] for key in expected}, expected)
+                actual = {"bytes": len(raw), "sha256": hashlib.sha256(raw).hexdigest()}
+                original = raw
+                if name in (
+                    "authoring/ssh_master_async/current_compiler_provider.py",
+                    "authoring/ssh_master_async/test_current_compiler_provider.py",
+                    "authoring/ssh_master_async/CURRENT_COMPILER_PROVIDER.md",
+                ):
+                    spec = importlib.util.spec_from_file_location(
+                        "capture_provider_source_inverse", ROOT / "authoring/ssh_master_async/current_compiler_provider.py")
+                    provider = importlib.util.module_from_spec(spec)
+                    spec.loader.exec_module(provider)
+                    original = provider.provider_predecessor(name, raw)
+                self.assertEqual({"bytes": len(original), "sha256": hashlib.sha256(original).hexdigest()}, expected)
+                self.assertEqual(binding["sources"][name], actual)
+                self.assertEqual({key: relation["additions"][name][key] for key in actual}, actual)
 
     def test_capture_correction_preserves_every_other_source_byte(self):
         relation = json.loads((ROOT / "authoring/source_capture_20261209/RELATION.json").read_bytes())

@@ -99,3 +99,19 @@ checkout and all its commands. The earlier local result of 70 preparation
 assertions passing in 422.637 seconds did not satisfy that budget. Neither this
 source-capture correction nor a standalone test count grants the complete job,
 native cold, public graph, installed MCP, or production qualification.
+
+## Integration with the current compiler provider
+
+The descriptor repairs changed the source pins consumed by the current fc5e
+post-fork provider. Its original source test reproduced two failures and two
+errors on the repaired tree, so that tree could not yet enter the native gate.
+The provider now composes the complete source-capture inverse before its original
+predecessor check and validates the corrected readers against their exact old
+source bodies. The current corrected readers remain the executable inputs.
+
+The additional `PROVIDER_RELATION.json` records the reversible provider, test
+and documentation changes. The current source graph contains all 2,609 original
+names plus four correction inputs. The source-domain control verifies the 25
+unchanged recovered inputs and the complete original inverses of the three
+updated provider inputs. No original native case, time limit or image authority
+changes, and no previous qualification result is transferred to this tree.
