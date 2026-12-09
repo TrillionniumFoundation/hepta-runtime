@@ -1,0 +1,154 @@
+{
+  "accepted_parent_witness_bytes": 384,
+  "actual_native_qualified": false,
+  "actual_postfork_wait_witness_bytes": 160,
+  "aliases": {
+    "accept": "f3",
+    "accepted_spawn_failure_proof": "f9",
+    "clear": "f6",
+    "entry": "f0",
+    "get": "f12",
+    "header": "f1",
+    "origin": "f2",
+    "postfork_spawn_failure_proof": "f10",
+    "prequeue_custody_physical": "f7",
+    "prequeue_unspawned_proof": "f8",
+    "put": "f13",
+    "read64": "f11",
+    "receipt": "f5",
+    "verify": "f4"
+  },
+  "author": {
+    "bytes": 6128,
+    "sha256": "e32bbaca3f7004985df4cb48fb8eb824892aa1c6a9190d427a483693776bad4c"
+  },
+  "blocks": 972,
+  "complete_original_child_record_bytes": 96,
+  "constants": {
+    "INVALID": 4294967295,
+    "MASTER_ACK": 3544385963802055496,
+    "MASTER_EFFECT": 3544385980981924680,
+    "MAXIMUM": 18446744073709551615,
+    "PARENT_RESULT": 3544386036816499528,
+    "POSTFORK_WAIT": 3544386058140537672,
+    "REQUEST": 3544386032621539912,
+    "RESULT": 3544386036916507208,
+    "ROOT_NATIVE": 3544385890553058120,
+    "ROOT_RESULT": 3544386036866831176,
+    "ROOT_STATE": 3544385890837943112,
+    "ROOT_TRANSFERRED": 3544386045204320840,
+    "SHORT": 4294967294,
+    "SPAWN_ACCEPTANCE": 3544385963651257160,
+    "SPAWN_RESULT": 3544386041128244040,
+    "STATE": 3544385890887619144,
+    "WAIT": 4294967263
+  },
+  "functions": 14,
+  "import_aliases": {
+    "get": "f5",
+    "put": "f6",
+    "read64": "f4"
+  },
+  "imports_inverse_ast_exact": {
+    "f4": {
+      "ast_sha256": "bece74f22fdd386b38d81c555562d9c5f23b6e72d02ec4be8684c8aedd1f11b1",
+      "destination": "f11"
+    },
+    "f5": {
+      "ast_sha256": "797ea6e611017841a1ca0abfb6b8e754d1979f76f0619ec035bbe4c8600381c2",
+      "destination": "f12"
+    },
+    "f6": {
+      "ast_sha256": "1eeaef6bfd4c95e343ebbf9e60f0ed46ca2b95971fb5541feb3ea6260ac28c35",
+      "destination": "f13"
+    }
+  },
+  "input_bytes": 143264,
+  "no_signal_or_reap_policy_added": true,
+  "operations": 2968,
+  "original_pid_wait_return_and_complete_child_bound": true,
+  "original_pre_fork_and_live_child_domains_preserved": true,
+  "output_bytes": 256,
+  "post_fork_exec_failure_qualified": false,
+  "production_activated": false,
+  "pseudo": {
+    "bytes": 21076,
+    "sha256": "5835fcc31adbf8f20f6e9f33e7baa20962b4313cce660656754f828b2f60b338"
+  },
+  "public_hub_integrated": false,
+  "runtime_c_required": false,
+  "runtime_python_required": false,
+  "runtime_rust_required": false,
+  "schema": "hepta.runtime.postfork-spawn-custody-author.v1",
+  "source": {
+    "bytes": 245094,
+    "sha256": "8dc00f1d276e64e269cd63c5954d817de00a5a9f0e24d7f8447294d14dc1b7fb"
+  },
+  "source_import": {
+    "bytes": 25375,
+    "sha256": "1b4d6de0115336311904226c2ed77f8579aaa1bb5515fa904050d42988a8d912"
+  },
+  "source_relation": {
+    "changes": [
+      {
+        "after": "    if length(s)!=143264 or read64(s,0)!=REQUEST:\n",
+        "before": "    if length(s)!=143104 or read64(s,0)!=REQUEST:\n",
+        "count": 1
+      },
+      {
+        "after": "    copy_range(w,s,128,0,143264)\n",
+        "before": "    copy_range(w,s,128,0,143104)\n",
+        "count": 1
+      },
+      {
+        "after": "    put(w,48,143264)\n",
+        "before": "    put(w,48,143104)\n",
+        "count": 1
+      },
+      {
+        "after": "get(w,48)!=143264",
+        "before": "get(w,48)!=143104",
+        "count": 1
+      },
+      {
+        "after": "    i=0\n    while i<143264:\n",
+        "before": "    i=0\n    while i<143104:\n",
+        "count": 1
+      },
+      {
+        "after": "    put(o,224,143264)\n",
+        "before": "    put(o,224,143104)\n",
+        "count": 1
+      },
+      {
+        "after": "    if read64(s,c+24)!=1 or read64(s,57536)!=0 or read64(s,e+376)==0:\n        i=143104\n        while i<143264:\n            if byte(s,i)!=0:\n                return 0\n            i=i+1\n    if read64(s,m+184)!=0 or read64(s,e+376)==0:\n",
+        "before": "    if read64(s,m+184)!=0 or read64(s,e+376)==0:\n",
+        "count": 1
+      },
+      {
+        "after": "        if read64(s,e+376)!=0:\n            if read64(s,c+24)==1:\n                return postfork_spawn_failure_proof(s)\n            return accepted_spawn_failure_proof(s)\n",
+        "before": "        if read64(s,e+376)!=0:\n            return accepted_spawn_failure_proof(s)\n",
+        "count": 1
+      }
+    ],
+    "complete_prior_inverse_exact": true,
+    "derived": {
+      "bytes": 21076,
+      "sha256": "5835fcc31adbf8f20f6e9f33e7baa20962b4313cce660656754f828b2f60b338"
+    },
+    "helper": {
+      "bytes": 4164,
+      "sha256": "e64e98a364b8c351f161705c47f5009f2b3332d0a1457bd167c525bdfa5b5c69"
+    },
+    "original": {
+      "bytes": 16640,
+      "sha256": "54f32b98b35f53a0c460ef3dd54df2e0b5d84aae49e1b0e42e69d281b2799728"
+    },
+    "original_pre_fork_proof_body_unchanged": true
+  },
+  "source_support": {
+    "bytes": 10613,
+    "sha256": "2587e4a96e56ca33fb92c719fbb11a9a294e3f10c69dea24c679615fb66deda8"
+  },
+  "workspace_bytes": 147456
+}
