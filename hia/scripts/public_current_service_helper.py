@@ -12,6 +12,7 @@ import argparse
 import ast
 import hashlib
 import json
+import os
 from pathlib import Path
 import stat
 import sys
@@ -64,13 +65,27 @@ def read(path):
     info = path.lstat()
     require(stat.S_ISREG(info.st_mode) and info.st_nlink == 1
             and path.resolve(strict=True) == path, "helper source or output custody differs: " + str(path))
-    raw = path.read_bytes()
-    after = path.lstat()
-    require((info.st_dev, info.st_ino, info.st_size, info.st_mtime_ns, info.st_ctime_ns,
-             info.st_mode, info.st_nlink) ==
-            (after.st_dev, after.st_ino, after.st_size, after.st_mtime_ns, after.st_ctime_ns,
-             after.st_mode, after.st_nlink), "helper source or output changed during read")
-    return raw
+    fields = ("st_dev", "st_ino", "st_mode", "st_nlink", "st_size", "st_mtime_ns", "st_ctime_ns")
+    stamp = lambda value: tuple(getattr(value, name) for name in fields)
+    # The descriptor must still identify the inspected regular file. A raced
+    # FIFO or symlink is refused before capture can block or consume its data.
+    descriptor = os.open(path, os.O_RDONLY | os.O_CLOEXEC | os.O_NOFOLLOW | os.O_NONBLOCK)
+    try:
+        require(stamp(os.fstat(descriptor)) == stamp(info), "helper input changed before read")
+        remaining, chunks = info.st_size + 1, []
+        while remaining:
+            chunk = os.read(descriptor, min(remaining, 1024 * 1024))
+            if not chunk:
+                break
+            chunks.append(chunk)
+            remaining -= len(chunk)
+        raw = b"".join(chunks)
+        require(len(raw) == info.st_size
+                and stamp(os.fstat(descriptor)) == stamp(info)
+                and stamp(path.lstat()) == stamp(info), "helper source or output changed during read")
+        return raw
+    finally:
+        os.close(descriptor)
 
 
 def write(path, value):

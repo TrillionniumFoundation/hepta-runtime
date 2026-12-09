@@ -55,11 +55,21 @@
           "after": "            expected_runtime_tree=args.expected_runtime_tree,\n            expected_hepta_commit=args.expected_hepta_commit,\n            expected_hepta_tree=args.expected_hepta_tree)\n        _, report = build_current_service_helper(root, compiler, output,\n                                               helper_image_profile=args.helper_image_profile)\n    print(json.dumps({\"status\": report[\"status\"], \"whole_public_graph_current\": False}), flush=True)\n\n\n",
           "before": "            expected_runtime_tree=args.expected_runtime_tree,\n            expected_hepta_commit=args.expected_hepta_commit,\n            expected_hepta_tree=args.expected_hepta_tree)\n        _, report = build_current_service_helper(root, compiler, output)\n    print(json.dumps({\"status\": report[\"status\"], \"whole_public_graph_current\": False}), flush=True)\n\n\n",
           "count": 1
+        },
+        {
+          "after": "import json\nimport os\nfrom pathlib import Path\n",
+          "before": "import json\nfrom pathlib import Path\n",
+          "count": 1
+        },
+        {
+          "after": "def read(path):\n    path = Path(path)\n    info = path.lstat()\n    require(stat.S_ISREG(info.st_mode) and info.st_nlink == 1\n            and path.resolve(strict=True) == path, \"helper source or output custody differs: \" + str(path))\n    fields = (\"st_dev\", \"st_ino\", \"st_mode\", \"st_nlink\", \"st_size\", \"st_mtime_ns\", \"st_ctime_ns\")\n    stamp = lambda value: tuple(getattr(value, name) for name in fields)\n    # The descriptor must still identify the inspected regular file. A raced\n    # FIFO or symlink is refused before capture can block or consume its data.\n    descriptor = os.open(path, os.O_RDONLY | os.O_CLOEXEC | os.O_NOFOLLOW | os.O_NONBLOCK)\n    try:\n        require(stamp(os.fstat(descriptor)) == stamp(info), \"helper input changed before read\")\n        remaining, chunks = info.st_size + 1, []\n        while remaining:\n            chunk = os.read(descriptor, min(remaining, 1024 * 1024))\n            if not chunk:\n                break\n            chunks.append(chunk)\n            remaining -= len(chunk)\n        raw = b\"\".join(chunks)\n        require(len(raw) == info.st_size\n                and stamp(os.fstat(descriptor)) == stamp(info)\n                and stamp(path.lstat()) == stamp(info), \"helper source or output changed during read\")\n        return raw\n    finally:\n        os.close(descriptor)\n",
+          "before": "def read(path):\n    path = Path(path)\n    info = path.lstat()\n    require(stat.S_ISREG(info.st_mode) and info.st_nlink == 1\n            and path.resolve(strict=True) == path, \"helper source or output custody differs: \" + str(path))\n    raw = path.read_bytes()\n    after = path.lstat()\n    require((info.st_dev, info.st_ino, info.st_size, info.st_mtime_ns, info.st_ctime_ns,\n             info.st_mode, info.st_nlink) ==\n            (after.st_dev, after.st_ino, after.st_size, after.st_mtime_ns, after.st_ctime_ns,\n             after.st_mode, after.st_nlink), \"helper source or output changed during read\")\n    return raw\n",
+          "count": 1
         }
       ],
       "current": {
-        "bytes": 19732,
-        "sha256": "db9bfb88ab95927921a6bab1b86ae4c88401e8549c97adedb5b2cfa73f886afb"
+        "bytes": 20436,
+        "sha256": "5b06c1afefb9eb5cb7584d265269821293802188e8cbd34a124d056e6208eefd"
       },
       "prior": {
         "bytes": 16759,

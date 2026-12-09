@@ -1,0 +1,223 @@
+{
+  "control_entrypoints": [
+    "tests/test_hia_source_capture.py"
+  ],
+  "current_product_qualified": false,
+  "files": {
+    "scripts/public_current_member_compiler.py": {
+      "changes": [
+        {
+          "after": "def read(path):\n    path = Path(path)\n    before = path.lstat()\n    require(path.resolve(strict=True) == path and stat.S_ISREG(before.st_mode)\n            and before.st_nlink == 1, \"canonical ordinary input required: \" + str(path))\n    fields = (\"st_dev\", \"st_ino\", \"st_mode\", \"st_nlink\", \"st_size\", \"st_mtime_ns\", \"st_ctime_ns\")\n    stamp = lambda info: tuple(getattr(info, name) for name in fields)\n    # Bind reads to the checked inode without following a raced symlink or\n    # blocking on a FIFO substituted after the metadata check.\n    descriptor = os.open(path, os.O_RDONLY | os.O_CLOEXEC | os.O_NOFOLLOW | os.O_NONBLOCK)\n    try:\n        require(stamp(os.fstat(descriptor)) == stamp(before), \"input changed before reading\")\n        remaining, chunks = before.st_size + 1, []\n        while remaining:\n            chunk = os.read(descriptor, min(remaining, 1024 * 1024))\n            if not chunk:\n                break\n            chunks.append(chunk)\n            remaining -= len(chunk)\n        raw = b\"\".join(chunks)\n        require(len(raw) == before.st_size\n                and stamp(os.fstat(descriptor)) == stamp(before)\n                and stamp(path.lstat()) == stamp(before), \"input changed while reading\")\n        return raw\n    finally:\n        os.close(descriptor)\n",
+          "before": "def read(path):\n    path = Path(path)\n    before = path.lstat()\n    require(path.resolve(strict=True) == path and stat.S_ISREG(before.st_mode)\n            and before.st_nlink == 1, \"canonical ordinary input required: \" + str(path))\n    raw = path.read_bytes()\n    after = path.lstat()\n    require(all(getattr(before, key) == getattr(after, key) for key in\n                (\"st_dev\", \"st_ino\", \"st_mode\", \"st_nlink\", \"st_size\",\n                 \"st_mtime_ns\", \"st_ctime_ns\")), \"input changed while reading\")\n    return raw\n",
+          "count": 1
+        }
+      ],
+      "current": {
+        "bytes": 23135,
+        "sha256": "19a58176dca6e945e7557bbed58c933fe0a4f9b74523f693d256fcda9d02e75d"
+      },
+      "prior": {
+        "bytes": 22373,
+        "sha256": "3a7ee4cef0a770c4118bf60695813e77a624807fb63368d86fc02ef27d3bdb34"
+      },
+      "whole_original_source_inverse_exact": true
+    },
+    "scripts/public_current_service_helper.py": {
+      "changes": [
+        {
+          "after": "import json\nimport os\nfrom pathlib import Path\n",
+          "before": "import json\nfrom pathlib import Path\n",
+          "count": 1
+        },
+        {
+          "after": "def read(path):\n    path = Path(path)\n    info = path.lstat()\n    require(stat.S_ISREG(info.st_mode) and info.st_nlink == 1\n            and path.resolve(strict=True) == path, \"helper source or output custody differs: \" + str(path))\n    fields = (\"st_dev\", \"st_ino\", \"st_mode\", \"st_nlink\", \"st_size\", \"st_mtime_ns\", \"st_ctime_ns\")\n    stamp = lambda value: tuple(getattr(value, name) for name in fields)\n    # The descriptor must still identify the inspected regular file. A raced\n    # FIFO or symlink is refused before capture can block or consume its data.\n    descriptor = os.open(path, os.O_RDONLY | os.O_CLOEXEC | os.O_NOFOLLOW | os.O_NONBLOCK)\n    try:\n        require(stamp(os.fstat(descriptor)) == stamp(info), \"helper input changed before read\")\n        remaining, chunks = info.st_size + 1, []\n        while remaining:\n            chunk = os.read(descriptor, min(remaining, 1024 * 1024))\n            if not chunk:\n                break\n            chunks.append(chunk)\n            remaining -= len(chunk)\n        raw = b\"\".join(chunks)\n        require(len(raw) == info.st_size\n                and stamp(os.fstat(descriptor)) == stamp(info)\n                and stamp(path.lstat()) == stamp(info), \"helper source or output changed during read\")\n        return raw\n    finally:\n        os.close(descriptor)\n",
+          "before": "def read(path):\n    path = Path(path)\n    info = path.lstat()\n    require(stat.S_ISREG(info.st_mode) and info.st_nlink == 1\n            and path.resolve(strict=True) == path, \"helper source or output custody differs: \" + str(path))\n    raw = path.read_bytes()\n    after = path.lstat()\n    require((info.st_dev, info.st_ino, info.st_size, info.st_mtime_ns, info.st_ctime_ns,\n             info.st_mode, info.st_nlink) ==\n            (after.st_dev, after.st_ino, after.st_size, after.st_mtime_ns, after.st_ctime_ns,\n             after.st_mode, after.st_nlink), \"helper source or output changed during read\")\n    return raw\n",
+          "count": 1
+        }
+      ],
+      "current": {
+        "bytes": 20436,
+        "sha256": "5b06c1afefb9eb5cb7584d265269821293802188e8cbd34a124d056e6208eefd"
+      },
+      "prior": {
+        "bytes": 19732,
+        "sha256": "db9bfb88ab95927921a6bab1b86ae4c88401e8549c97adedb5b2cfa73f886afb"
+      },
+      "whole_original_source_inverse_exact": true
+    },
+    "scripts/public_hia_service_compiler.py": {
+      "changes": [
+        {
+          "after": "def read_regular(path):\n    path = Path(path)\n    before = path.lstat()\n    require(path.resolve(strict=True) == path and stat.S_ISREG(before.st_mode)\n            and before.st_nlink == 1, 'ordinary single-link input required: ' + str(path))\n    fields = ('st_dev', 'st_ino', 'st_mode', 'st_nlink', 'st_size', 'st_mtime_ns', 'st_ctime_ns')\n    stamp = lambda info: tuple(getattr(info, name) for name in fields)\n    # The checked path may be replaced before open. Pin the descriptor and\n    # refuse a replacement FIFO without waiting for a writer.\n    descriptor = os.open(path, os.O_RDONLY | os.O_CLOEXEC | os.O_NOFOLLOW | os.O_NONBLOCK)\n    try:\n        require(stamp(os.fstat(descriptor)) == stamp(before),\n                'input changed before read: ' + str(path))\n        remaining, chunks = before.st_size + 1, []\n        while remaining:\n            chunk = os.read(descriptor, min(remaining, 1024 * 1024))\n            if not chunk:\n                break\n            chunks.append(chunk)\n            remaining -= len(chunk)\n        raw = b''.join(chunks)\n        require(len(raw) == before.st_size\n                and stamp(os.fstat(descriptor)) == stamp(before)\n                and stamp(path.lstat()) == stamp(before),\n                'input changed during read: ' + str(path))\n        return raw\n    finally:\n        os.close(descriptor)\n",
+          "before": "def read_regular(path):\n    path = Path(path)\n    before = path.lstat()\n    require(path.resolve(strict=True) == path and stat.S_ISREG(before.st_mode)\n            and before.st_nlink == 1, 'ordinary single-link input required: ' + str(path))\n    raw = path.read_bytes()\n    after = path.lstat()\n    fields = ('st_dev', 'st_ino', 'st_mode', 'st_nlink', 'st_size', 'st_mtime_ns', 'st_ctime_ns')\n    require(all(getattr(before, name) == getattr(after, name) for name in fields),\n            'input changed during read: ' + str(path))\n    return raw\n",
+          "count": 1
+        }
+      ],
+      "current": {
+        "bytes": 30856,
+        "sha256": "bb4220c4a18e8ff101c4326f07f16a91c0add3936f567a88be89528b243afdc7"
+      },
+      "prior": {
+        "bytes": 30054,
+        "sha256": "811fd31316e53fd5ed83d9cd5713aed094e37e8c094e160630466f6614e5c108"
+      },
+      "whole_original_source_inverse_exact": true
+    },
+    "scripts/public_hia_service_external.py": {
+      "changes": [
+        {
+          "after": "import json\nimport os\nfrom pathlib import Path\n",
+          "before": "import json\nfrom pathlib import Path\n",
+          "count": 1
+        },
+        {
+          "after": "def read_regular(path, mode=0o644):\n    before = path.lstat()\n    require(stat.S_ISREG(before.st_mode) and before.st_nlink == 1\n            and stat.S_IMODE(before.st_mode) == mode, 'source file custody differs: ' + str(path))\n    fields = ('st_dev', 'st_ino', 'st_mode', 'st_nlink', 'st_size', 'st_mtime_ns', 'st_ctime_ns')\n    stamp = lambda info: tuple(getattr(info, name) for name in fields)\n    # Metadata checks must describe the opened source, and a replacement FIFO\n    # must fail before any blocking read or source execution.\n    descriptor = os.open(path, os.O_RDONLY | os.O_CLOEXEC | os.O_NOFOLLOW | os.O_NONBLOCK)\n    try:\n        require(stamp(os.fstat(descriptor)) == stamp(before),\n                'source changed before reading: ' + str(path))\n        remaining, chunks = before.st_size + 1, []\n        while remaining:\n            chunk = os.read(descriptor, min(remaining, 1024 * 1024))\n            if not chunk:\n                break\n            chunks.append(chunk)\n            remaining -= len(chunk)\n        raw = b''.join(chunks)\n        require(len(raw) == before.st_size\n                and stamp(os.fstat(descriptor)) == stamp(before)\n                and stamp(path.lstat()) == stamp(before),\n                'source changed while reading: ' + str(path))\n        return raw\n    finally:\n        os.close(descriptor)\n",
+          "before": "def read_regular(path, mode=0o644):\n    before = path.lstat()\n    require(stat.S_ISREG(before.st_mode) and before.st_nlink == 1\n            and stat.S_IMODE(before.st_mode) == mode, 'source file custody differs: ' + str(path))\n    raw = path.read_bytes()\n    after = path.lstat()\n    require((before.st_dev, before.st_ino, before.st_size, before.st_mtime_ns,\n             before.st_ctime_ns, before.st_mode, before.st_nlink) ==\n            (after.st_dev, after.st_ino, after.st_size, after.st_mtime_ns,\n             after.st_ctime_ns, after.st_mode, after.st_nlink),\n            'source changed while reading: ' + str(path))\n    return raw\n",
+          "count": 1
+        }
+      ],
+      "current": {
+        "bytes": 37414,
+        "sha256": "b2eb4f96242570333eab0b9b44e4d4565aaef5501f993db85b8a1c61f34d7d46"
+      },
+      "prior": {
+        "bytes": 36701,
+        "sha256": "193da8921b3707f8b0bdb51600d00051c836b6bedb00f13ad9fc1d9ff91175bd"
+      },
+      "whole_original_source_inverse_exact": true
+    }
+  },
+  "historical_pass_relabelled": false,
+  "native_compiler_and_machine_code_unchanged": true,
+  "prior_commit": "6723b0868ae3c8d0a684786b97cc38301e4274c0",
+  "production_activated": false,
+  "schema": "hepta.runtime.source-capture-correction.v1",
+  "source_graph_preservation": {
+    "new_sources": [
+      "tests/test_hia_source_capture.py",
+      "authoring/source_capture_20261209/RELATION.json",
+      "docs/hia-source-capture-20261209.md"
+    ],
+    "previously_unregistered_inputs": {
+      "authoring/ssh_master_async/CURRENT_COMPILER_PROVIDER.md": {
+        "bytes": 10817,
+        "sha256": "0c77f89bf443aa0edff6ec5dacdcc15fee9a992bfbd8881f997fc0d2657f9ae6"
+      },
+      "authoring/ssh_master_async/POSTFORK_OWNER.md": {
+        "bytes": 8102,
+        "sha256": "9750d66627b341bb55014045edfe1692c1fa4756c9d1d32cbc212db2b5861152"
+      },
+      "authoring/ssh_master_async/current_compiler_provider.py": {
+        "bytes": 24289,
+        "sha256": "c8945d389791c0b93d984f355cc8afc16503da0fbaf7418aa3e33b84aeac8e21"
+      },
+      "authoring/ssh_master_async/derive_postfork.py": {
+        "bytes": 4478,
+        "sha256": "1218e363d1bf63ea991cc152cde10b8da50b79c837f314644e01bbbfe16a853a"
+      },
+      "authoring/ssh_master_async/derive_postfork_cases.py": {
+        "bytes": 4535,
+        "sha256": "710296b59fec0e7fcd075ea74bd7f1ab84f109bf4d6ff9a27a247a550088a48d"
+      },
+      "authoring/ssh_master_async/derive_postfork_fixture.py": {
+        "bytes": 3661,
+        "sha256": "6f93047971012db401f1a9d856e0ba66cde759adf34c3502d075b06f206b6d1f"
+      },
+      "authoring/ssh_master_async/postfork_case_extra.py": {
+        "bytes": 11958,
+        "sha256": "38317b70683b842e9f28cdead2d59f69d52f85541e44e4d8d9497ab0e032b52e"
+      },
+      "authoring/ssh_master_async/postfork_fixture_extra.c": {
+        "bytes": 5588,
+        "sha256": "151dac0dd825ec4e4ea9688758cedde3d22fa162c4a81667ff7aa9e94c45462f"
+      },
+      "authoring/ssh_master_async/qualify_custody.py": {
+        "bytes": 14476,
+        "sha256": "e5a669749d8c5f49270baa7aebc21134b95b7d584e3d1e336bc2ef46b9962e50"
+      },
+      "authoring/ssh_master_async/qualify_effects.py": {
+        "bytes": 14819,
+        "sha256": "b1e99ea63f76e60333a25d779146982396903266b8b2fdde38008e560b27725c"
+      },
+      "authoring/ssh_master_async/qualify_parent.py": {
+        "bytes": 11493,
+        "sha256": "eeb0d1ad4fb25243c2b82f003ed4d6aea993683c4e1b51efce54da27a0c0d596"
+      },
+      "authoring/ssh_master_async/qualify_postfork.py": {
+        "bytes": 11676,
+        "sha256": "663f98760ce48170611d92c963033af1e4de5a905fa88aa5d30e21ff66b76802"
+      },
+      "authoring/ssh_master_async/qualify_postfork_fc5e.py": {
+        "bytes": 6226,
+        "sha256": "c57d4b8110e43d82cf02ff8044037ee418801ebb505bce080c8a4e7929d8ddec"
+      },
+      "authoring/ssh_master_async/qualify_prequeue.py": {
+        "bytes": 16391,
+        "sha256": "aaf2d35b539f5417786b2e5bb8b00946c39e415494045dad0e85b5186f30760a"
+      },
+      "authoring/ssh_master_async/qualify_root.py": {
+        "bytes": 17945,
+        "sha256": "cfc89c1ff6824900555f59b8e44713254ba5a2135b9f3f58fcb2deb85ccbe430"
+      },
+      "authoring/ssh_master_async/qualify_spawn_error.py": {
+        "bytes": 9512,
+        "sha256": "6e769059ea0f35b516d6ac89fb5e25cd63ffca6e726e507a53f851850ed393aa"
+      },
+      "authoring/ssh_master_async/qualify_worker.py": {
+        "bytes": 9680,
+        "sha256": "1b2b0ea3828a6b2175bf44229037fea5293760b2020f1cd6479d42969728ee39"
+      },
+      "authoring/ssh_master_async/read_parent.py": {
+        "bytes": 8908,
+        "sha256": "768a1d46e941c8642a6cd989dba49cf57d2f4ac6d345ede94258eb746a507e97"
+      },
+      "authoring/ssh_master_async/read_postfork.py": {
+        "bytes": 19370,
+        "sha256": "8384a48c90b32f46ca852baf53d476f9f2ee6c3cb8191c37cb6592b5de6f5424"
+      },
+      "authoring/ssh_master_async/read_postfork_fc5e.py": {
+        "bytes": 11751,
+        "sha256": "f9eaadffab89353991f5d79686061305f3006985a48ed057f1b4b6ce533aed59"
+      },
+      "authoring/ssh_master_async/read_root.py": {
+        "bytes": 6700,
+        "sha256": "1b0d90db1c8b44596e5d7b8f200ed0308f78f59b5b868564039d38a8f6d20653"
+      },
+      "authoring/ssh_master_async/test_current_compiler_provider.py": {
+        "bytes": 24119,
+        "sha256": "46217a8c13a5f6cc1b8500fd485995fca41a562d411c9f02298a4c418e53dd7f"
+      },
+      "authoring/ssh_master_lifecycle/author_postfork_custody.py": {
+        "bytes": 17768,
+        "sha256": "decd191eef8bda5bbd45339a2636521bd3bec1d591868b85ede8757ace0092ec"
+      },
+      "authoring/ssh_master_lifecycle/postfork_custody.hepta": {
+        "bytes": 236272,
+        "sha256": "193e3ec189a3ea2b81a45727e47611ba324b53f28fd9bff5fd0832bb133f40a1"
+      },
+      "authoring/ssh_master_lifecycle/postfork_custody.pseudo": {
+        "bytes": 21552,
+        "sha256": "e064f4c3c3f5ad3dacf41c9f50fabc1acee9ed5bec4dcc96f8767ad29eb949e7"
+      },
+      "authoring/ssh_master_lifecycle/postfork_custody_composition.json": {
+        "bytes": 15984,
+        "sha256": "67b06e4ddb388582b1a3c9b0c0bf7c1e90f764e0f5c28046eb24ef0b310dfd91"
+      },
+      "authoring/ssh_master_lifecycle/postfork_spawn_witness.S": {
+        "bytes": 1662,
+        "sha256": "0ae9d0c2b783f6558b16fbc0e8952aa4b3c55f3b896188b255860577b6ca662c"
+      },
+      "native/current_hia_compiler_fc5e8e05.json": {
+        "bytes": 734,
+        "sha256": "dc5fa540fe3138186aaf2f91035dc013f351b1cec4dc31d27c64ceb9e4e07ed2"
+      }
+    },
+    "prior_binding": {
+      "bytes": 546454,
+      "sha256": "1490568e99c107ed41b12187d84c8d8a340019a9c8bbca7dfd8e5cb83509c79e"
+    },
+    "prior_source_count": 2609,
+    "prior_source_names_sha256": "ae547bf05b77f7a4435f6a069d1405e13a44fe5f6af2414c859abde106aa65da"
+  },
+  "source_root": "hia"
+}
