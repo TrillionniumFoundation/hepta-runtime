@@ -36,6 +36,19 @@ COMMIT_7D = '7dffa867f8fa6cea68ecc1eafb373196850c0468'
 TREE_7D = '130667e9d57b92df699d141ce003bfbfa786fa96'
 REFERENCE_7D_COLD = {'bytes': 263544, 'sha256': 'ca2b3ae374a0e46d5f43ba7f0cb25c5a60e0bb707b12c82ee26b256db1b33bca'}
 REFERENCE_7D_OWNER = {'bytes': 464, 'sha256': '37a10974221cce57556246272876aad19841c749acb7868ddf38d47a7f1b0cc6'}
+PROFILE_7D_REBUILT = 'native/current_hia_compiler_7dffa867_rebuilt_20261209.json'
+PROFILE_7D_REBUILT_PIN = PROFILE_7D_PIN
+REFERENCE_7D_REBUILT_COLD = {'bytes': 263545, 'sha256': '0728aad20de0855a6814f0fddd3a7c60ec869057980fea1c76f4b6cb25c399cf'}
+REFERENCE_7D_REBUILT_OWNER = {'bytes': 464, 'sha256': 'f38d32d910d68a232043694b06558eb0fe047e50d329da489b4ab5bb2b9ad6e6'}
+REBUILT_RELATION = HERE + '/REBUILT_20261209_SOURCE_RELATION.json'
+REBUILT_PRIOR_COMMIT = '53ce7d73e4e849aea6eeb96d7d0591f6213d626f'
+REBUILT_PRIOR_BINDING = {'bytes': 547807, 'sha256': 'a663cdd74387c53b27137bcf608f7bd942986ce62e6cd8b9d1304a036ee9c1cc'}
+REBUILT_PRIOR_MAP = {'bytes': 419256, 'sha256': '1a9d8a18e311b2c9c9d90886816d8e12a0194f80bcf19b876dcef29921e81870'}
+REBUILT_PRIOR_OWNER = {'bytes': 21508, 'sha256': '1563337c10c03615c686f885931587e5c20795f620bd5aa4bb12e98bf2096afb'}
+REBUILT_PRIOR_SOURCES = {
+    SELF: {'bytes': 37915, 'sha256': 'ef5780fea47884a1d2728cd71b414daeec87fa037259959b0e82f8ba89236cd1'},
+    'tests/test_hia_source_capture.py': {'bytes': 44109, 'sha256': '981fd5202c386093f383095b52e5f7b45d6488625f75d1a87f11c1295892847e'},
+}
 ORIGINAL_LIMIT_SECONDS = 300
 PRIOR_BINDING = {'bytes': 543924, 'sha256': '9a4d66c855810023988f4ce9d29916c761cc2bfa2a61719ea12fa2a2db33a148'}
 ORIGINALS = {
@@ -81,6 +94,12 @@ CAPTURE_ADDITIONS = ('tests/test_hia_source_capture.py', CAPTURE_RELATION,
 SELECTION_ADDITIONS = (PROFILE_7D, HERE + '/qualify_postfork_7dffa867.py',
                        HERE + '/read_postfork_7dffa867.py',
                        HERE + '/test_7dffa867_compiler_provider.py')
+REBUILT_ADDITIONS = (PROFILE_7D_REBUILT,
+    HERE + '/qualify_postfork_7dffa867_rebuilt_20261209.py',
+    HERE + '/read_postfork_7dffa867_rebuilt_20261209.py',
+    HERE + '/test_7dffa867_rebuilt_20261209_compiler_provider.py',
+    HERE + '/author_rebuilt_20261209_campaign.py', REBUILT_RELATION)
+SELECTION_ADDITIONS += REBUILT_ADDITIONS
 MAIN_CAPTURE_MEMBERS = ('authoring/main_runtime_composition/read_relation.py', 'authoring/main_runtime_composition/compose.py', 'authoring/main_runtime_composition/rust_inputs.json', 'authoring/main_runtime_composition/ADMISSION_PROGRAMS.json', 'authoring/public_observation_composition/author_configuration.py', 'native/public_observation_config_validation_composition.json')
 PROVIDER_REPLACEMENTS = (SELF, HERE + '/test_current_compiler_provider.py',
                          HERE + '/CURRENT_COMPILER_PROVIDER.md')
@@ -104,13 +123,18 @@ def expected(pair):
 
 def compiler_selection(profile):
     """Select a distinct physical campaign without changing any earlier tuple."""
-    require(type(profile) is str and profile in (PROFILE, PROFILE_7D),
+    require(type(profile) is str and profile in (PROFILE, PROFILE_7D, PROFILE_7D_REBUILT),
             'an explicitly supported complete compiler campaign is required')
     if profile == PROFILE:
         return {'profile': PROFILE, 'profile_pin': PROFILE_PIN, 'commit': COMMIT,
                 'tree': TREE, 'image': IMAGE, 'cold': REFERENCE_COLD,
                 'owner': REFERENCE_OWNER, 'relation_schema':
                 'hepta.runtime.fc5e-qualifier-source-relation.v1'}
+    if profile == PROFILE_7D_REBUILT:
+        return {'profile': PROFILE_7D_REBUILT, 'profile_pin': PROFILE_7D_REBUILT_PIN,
+                'commit': COMMIT_7D, 'tree': TREE_7D, 'image': IMAGE,
+                'cold': REFERENCE_7D_REBUILT_COLD, 'owner': REFERENCE_7D_REBUILT_OWNER,
+                'relation_schema': 'hepta.runtime.7dffa867_rebuilt_20261209-qualifier-source-relation.v1'}
     return {'profile': PROFILE_7D, 'profile_pin': PROFILE_7D_PIN, 'commit': COMMIT_7D,
             'tree': TREE_7D, 'image': IMAGE, 'cold': REFERENCE_7D_COLD,
             'owner': REFERENCE_7D_OWNER, 'relation_schema':
@@ -194,6 +218,87 @@ def exact_inverse(raw, row):
     return previous
 
 
+
+def rebuilt_relation():
+    root = _EXECUTED_PATH.parents[2]
+    value = json.loads(read(root / REBUILT_RELATION), object_pairs_hook=unique)
+    require(value.get('schema') == 'hepta.runtime.rebuilt-20261209-source-relation.v1'
+            and value.get('predecessor_commit') == REBUILT_PRIOR_COMMIT
+            and value.get('predecessor_tree') == '70dee76a39d52469c3248f64c9eddeaefdc8a4d0'
+            and value.get('predecessor_binding') == REBUILT_PRIOR_BINDING
+            and value.get('predecessor_map') == REBUILT_PRIOR_MAP
+            and value.get('predecessor_owner') == REBUILT_PRIOR_OWNER
+            and value.get('additions') == list(REBUILT_ADDITIONS)
+            and value.get('selection') == compiler_selection(PROFILE_7D_REBUILT)
+            and value.get('actual_cold_profile_author') == {
+                'bytes': 34381, 'sha256': 'fdb04d7ff7c1db3a1bba965dba8d4d6facbc4ad34aa6da84f011b95a3137f642'}
+            and set(value.get('files', {})) == set(REBUILT_PRIOR_SOURCES)
+            and all(value.get(key) is False for key in (
+                'native_postfork_qualified', 'historical_qualification_transferred',
+                'original_limits_changed', 'original_native_cases_changed',
+                'current_product_qualified', 'production_activated')),
+            'complete rebuilt campaign source relation differs')
+    for name, prior in REBUILT_PRIOR_SOURCES.items():
+        require(value['files'][name]['prior'] == prior,
+                'rebuilt campaign changed a complete preceding source identity')
+    return value
+
+
+def rebuilt_source_predecessor(name, raw):
+    require(name in REBUILT_PRIOR_SOURCES, 'unknown rebuilt campaign source predecessor')
+    return exact_inverse(raw, rebuilt_relation()['files'][name])
+
+
+def rebuilt_binding_predecessor(raw):
+    """Reconstruct all 2,617 preceding inputs and metadata before the old inverses."""
+    root = _EXECUTED_PATH.parents[2]
+    relation = rebuilt_relation()
+    value = json.loads(raw, object_pairs_hook=unique)
+    require(value.get('schema') == 'hepta.runtime.public-source-closure.v2'
+            and type(value.get('sources')) is dict
+            and len(value['sources']) == 2617 + len(REBUILT_ADDITIONS),
+            'complete rebuilt campaign source inventory differs')
+    names = set(REBUILT_ADDITIONS) | set(REBUILT_PRIOR_SOURCES) | {CAPTURE_MAP, CAPTURE_OWNER}
+    current = {name: read(root / name) for name in sorted(names)}
+    for name, body in current.items():
+        require(value['sources'].get(name) == pin(body),
+                'rebuilt campaign current source is not physically bound: ' + name)
+    mapping = json.loads(current[CAPTURE_MAP], object_pairs_hook=unique)
+    def record(body):
+        return {**pin(body), 'mode': 0o644,
+                'git_blob': sha1(b'blob ' + str(len(body)).encode() + b'\0' + body).hexdigest()}
+    for name in (*REBUILT_ADDITIONS, *REBUILT_PRIOR_SOURCES):
+        require(mapping['additions'].get(name) == record(current[name]),
+                'rebuilt campaign complete current public map member differs')
+    previous_sources = {name: exact_inverse(current[name], relation['files'][name])
+                        for name in REBUILT_PRIOR_SOURCES}
+    for name in REBUILT_ADDITIONS:
+        del mapping['additions'][name]
+        del value['sources'][name]
+    for name, body in previous_sources.items():
+        mapping['additions'][name] = record(body)
+        value['sources'][name] = pin(body)
+    previous_map = encode(mapping)
+    require(pin(previous_map) == REBUILT_PRIOR_MAP,
+            'complete preceding 53ce7d73 public source map differs')
+    owner = current[CAPTURE_OWNER].decode()
+    selected = 'MAP_PIN = ' + repr(pin(current[CAPTURE_MAP])) + '\n'
+    previous = 'MAP_PIN = ' + repr(REBUILT_PRIOR_MAP) + '\n'
+    require(owner.count(selected) == 1, 'rebuilt public owner map selection differs')
+    previous_owner = owner.replace(selected, previous, 1).encode()
+    require(pin(previous_owner) == REBUILT_PRIOR_OWNER,
+            'complete preceding 53ce7d73 public owner differs')
+    value['sources'][CAPTURE_MAP] = REBUILT_PRIOR_MAP
+    value['sources'][CAPTURE_OWNER] = REBUILT_PRIOR_OWNER
+    require(value['public_hia_service_extension']['source_relation'] == pin(current[CAPTURE_MAP]),
+            'rebuilt campaign public map metadata differs')
+    value['public_hia_service_extension']['source_relation'] = REBUILT_PRIOR_MAP
+    restored = encode(value)
+    require(pin(restored) == REBUILT_PRIOR_BINDING,
+            'complete preceding 53ce7d73 binding or metadata differs')
+    return restored
+
+
 def reader_predecessor(name, raw):
     correction = source_capture_relation()
     row = correction['files'].get(name)
@@ -201,6 +306,8 @@ def reader_predecessor(name, raw):
 
 
 def provider_predecessor(name, raw):
+    if name == SELF:
+        raw = rebuilt_source_predecessor(name, raw)
     root = _EXECUTED_PATH.parents[2]
     relation = json.loads(read(root / PROVIDER_RELATION), object_pairs_hook=unique)
     require(relation.get('schema') == 'hepta.runtime.capture-provider-source-relation.v1'
@@ -239,6 +346,7 @@ def capture_binding_predecessor(raw):
     source identities are projected for the historical relationship; no old
     helper is imported, and no native/case/deadline qualification is inherited.
     """
+    rebuilt_binding_predecessor(raw)
     root = _EXECUTED_PATH.parents[2]
     correction = source_capture_relation()
     value = json.loads(raw, object_pairs_hook=unique)
@@ -425,6 +533,8 @@ class Provider:
             'only_added_sources': list(BINDING_ADDITIONS + CAPTURE_ADDITIONS + SELECTION_ADDITIONS),
             'source_capture_relation': CAPTURE_RELATION_PIN,
             'complete_capture_predecessor': CAPTURE_PRIOR_BINDING,
+            'complete_rebuilt_campaign_predecessor': REBUILT_PRIOR_BINDING,
+            'rebuilt_campaign_relation': pin(read(self.root / REBUILT_RELATION)),
             'retained_original_sources_newly_bound': list(RETAINED_BINDINGS),
             'changed_postfork_source_records': BINDING_REPLACEMENTS,
             'registration_or_qualification_metadata_changed': False}

@@ -90,7 +90,7 @@ continuation target table and direct/packed build members:
 - 38 source-registered routes; 98 unregistered declarations out of 136.
 - 166 direct HIA members, 144 descriptor slots, 8 separately packed HIA members.
 - The entrypoint expects 220 physical images and 388 runtime HIA images.
-- The complete current source binding contains 2617 inputs.
+- The complete current source binding contains 2623 inputs.
 
 | Owner slot | Selected HIA owner | Registered public names |
 |---:|---|---|
@@ -302,3 +302,18 @@ with SHA-256 0cd520f5960a879313d4f93c760b00db5ca73988d41b30b1cc4ee8c66014dad2.
 The current-member bridge retains all seven original capacity profiles and
 source, image, ABI and manifest checks. Full current public graph qualification,
 production activation and removal of the old runtime remain open gates.
+
+
+## Explicit rebuilt 7dffa867 campaign, 2026-12-09
+
+The separately selected profile is native/current_hia_compiler_7dffa867_rebuilt_20261209.json.
+It selects the same complete 7dffa867 source and measured compiler image with newly produced
+cold and process-owner evidence. The preceding fc5e and 7d profiles, entries, readers and
+case programs remain byte-for-byte intact. These source records do not qualify the new
+original 53 plus postfork 9 native run, whose complete original 300-second budget remains.
+
+The generic public-host-processes-current-v1 preparation key selects the new whole source
+tuple. Its preceding 53ce7d73 tuple is retained exactly under
+public-host-processes-current-53ce7d73-retained-v1; the old key-value pair is not unchanged
+in place. The complete new preparation source has an exact inverse to 53ce7d73. No old
+qualification is transferred to either source-profile selection.

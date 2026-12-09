@@ -47,6 +47,14 @@ class SourceCaptureTests(unittest.TestCase):
             "capture_provider_selection_inverse", ROOT / "authoring/ssh_master_async/current_compiler_provider.py")
         provider = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(provider)
+        selection_names.update({
+            'native/current_hia_compiler_7dffa867_rebuilt_20261209.json',
+            'authoring/ssh_master_async/qualify_postfork_7dffa867_rebuilt_20261209.py',
+            'authoring/ssh_master_async/read_postfork_7dffa867_rebuilt_20261209.py',
+            'authoring/ssh_master_async/test_7dffa867_rebuilt_20261209_compiler_provider.py',
+            'authoring/ssh_master_async/author_rebuilt_20261209_campaign.py',
+            'authoring/ssh_master_async/REBUILT_20261209_SOURCE_RELATION.json',
+        })
         self.assertEqual(set(provider.SELECTION_ADDITIONS), selection_names)
         self.assertEqual(provider.pin(provider.capture_binding_predecessor(provider.encode(binding))),
                          provider.CAPTURE_PRIOR_BINDING)
