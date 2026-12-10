@@ -25,6 +25,9 @@ use cli::{Cli, Commands};
 
 fn main() -> Result<()> {
 	let cli = Cli::parse();
+	if let Commands::HiaNativeWorker(args) = &cli.command {
+		return mcp::hia_native_worker::run(args.clone());
+	}
 	if matches!(&cli.command, Commands::ReaRecordedCoreWorker) {
 		let code = mcp::rea_recorded_core_worker::run_worker()?;
 		if code != 0 {
@@ -158,6 +161,9 @@ async fn run(cli: Cli) -> Result<()> {
 		}
 		Commands::ReaModelWorker { request } => {
 			mcp::rea_model::serve_once(&request)?;
+		}
+		Commands::HiaNativeWorker(_) => {
+			anyhow::bail!("native HIA handoff must run before Tokio initialization");
 		}
 		Commands::WeightClient(args) => {
 			let code = mcp::weight_native::run_cli(args).await?;

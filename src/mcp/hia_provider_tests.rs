@@ -901,3 +901,347 @@ fn scoped_checker_selection_digest_cannot_be_replayed_across_installations() {
 		}
 	}
 }
+
+#[test]
+fn artifact_capture_reports_must_commit_to_the_requested_bytes() {
+	for text in ["", "source", "智能\0\n\""] {
+		let request = prepare_request(
+			&config(),
+			"hia_artifact",
+			artifact_request(text),
+			Path::new("/controller"),
+		)
+		.unwrap();
+		let mut report = rejected_report(&request);
+		report["response"] = json!({
+			"contract_version":hia_contract::CONTRACT_VERSION,
+			"request_id":"captured-1", "status":"completed",
+			"result":{
+				"artifact":{"id":"captured", "sha256":sha256(text.as_bytes()),
+					"uri":"hia://artifacts/captured"},
+				"byte_length":text.len().to_string(),
+				"content_admitted_as_program":false, "execution_authority_granted":false
+			}
+		});
+		validate_report(&request, &serde_json::to_vec(&report).unwrap(), 0).unwrap();
+		for pointer in ["/artifact/sha256", "/byte_length"] {
+			let mut changed = report.clone();
+			*changed["response"]["result"].pointer_mut(pointer).unwrap() =
+				if pointer.ends_with("sha256") {
+					json!("f".repeat(64))
+				} else {
+					json!("1")
+				};
+			hia_contract::validate_output("hia_artifact", &changed["response"]).unwrap();
+			assert!(
+				validate_report(&request, &serde_json::to_vec(&changed).unwrap(), 0).is_err(),
+				"capture result accepted changed {pointer}"
+			);
+		}
+	}
+}
+
+#[test]
+fn path_capture_reports_respect_expected_hash_and_capture_bound() {
+	let mut args = artifact_request("");
+	args["source"] = json!({"kind":"path", "path":"/srv/inputs/source.hia",
+		"expected_sha256":"a".repeat(64), "max_bytes":4});
+	let request =
+		prepare_request(&config(), "hia_artifact", args, Path::new("/controller")).unwrap();
+	let mut report = rejected_report(&request);
+	report["response"] = json!({
+		"contract_version":hia_contract::CONTRACT_VERSION,
+		"request_id":"captured-1", "status":"completed",
+		"result":{
+			"artifact":{"id":"captured", "sha256":"a".repeat(64),
+				"uri":"hia://artifacts/captured"}, "byte_length":"4",
+			"content_admitted_as_program":false, "execution_authority_granted":false
+		}
+	});
+	validate_report(&request, &serde_json::to_vec(&report).unwrap(), 0).unwrap();
+	let mut changed = report.clone();
+	changed["response"]["result"]["artifact"]["sha256"] = json!("b".repeat(64));
+	assert!(validate_report(&request, &serde_json::to_vec(&changed).unwrap(), 0).is_err());
+	let mut changed = report.clone();
+	changed["response"]["result"]["byte_length"] = json!("5");
+	assert!(validate_report(&request, &serde_json::to_vec(&changed).unwrap(), 0).is_err());
+
+	// JSON Schema admits an integral spelling such as 4.0. A missing optional
+	// digest permits any actual content, but never relaxes the capture bound.
+	let mut args = request.worker.arguments.clone();
+	args["source"]["expected_sha256"] = Value::Null;
+	args["source"]["max_bytes"] = json!(4.0);
+	let unpinned =
+		prepare_request(&config(), "hia_artifact", args, Path::new("/controller")).unwrap();
+	let mut unpinned_report = rejected_report(&unpinned);
+	unpinned_report["response"] = report["response"].clone();
+	unpinned_report["response"]["result"]["artifact"]["sha256"] = json!("c".repeat(64));
+	validate_report(&unpinned, &serde_json::to_vec(&unpinned_report).unwrap(), 0).unwrap();
+	unpinned_report["response"]["result"]["byte_length"] = json!("5");
+	assert!(validate_report(&unpinned, &serde_json::to_vec(&unpinned_report).unwrap(), 0).is_err());
+}
+
+#[test]
+fn capture_bounds_include_endpoints_and_refuse_large_result_counts() {
+	for maximum in [1_u64, 8_388_608] {
+		let mut args = artifact_request("");
+		args["source"] = json!({"kind":"path", "path":"/srv/inputs/source.hia",
+			"expected_sha256":null, "max_bytes":maximum});
+		let request =
+			prepare_request(&config(), "hia_artifact", args, Path::new("/controller")).unwrap();
+		let mut report = rejected_report(&request);
+		validate_report(&request, &serde_json::to_vec(&report).unwrap(), 0).unwrap();
+		report["response"] = json!({
+			"contract_version":hia_contract::CONTRACT_VERSION,
+			"request_id":"capture-boundary", "status":"completed",
+			"result":{
+				"artifact":{"id":"captured", "sha256":"a".repeat(64),
+					"uri":"hia://artifacts/captured"}, "byte_length":maximum.to_string(),
+				"content_admitted_as_program":false, "execution_authority_granted":false
+			}
+		});
+		for length in [maximum - 1, maximum] {
+			report["response"]["result"]["byte_length"] = json!(length.to_string());
+			validate_report(&request, &serde_json::to_vec(&report).unwrap(), 0).unwrap();
+		}
+		for length in [maximum + 1, u64::MAX] {
+			report["response"]["result"]["byte_length"] = json!(length.to_string());
+			hia_contract::validate_output("hia_artifact", &report["response"]).unwrap();
+			assert!(validate_report(&request, &serde_json::to_vec(&report).unwrap(), 0).is_err());
+		}
+		let changed = prepare_request(
+			&config(),
+			"hia_artifact",
+			artifact_request("other source"),
+			Path::new("/controller"),
+		)
+		.unwrap();
+		assert!(validate_report(
+			&changed,
+			&serde_json::to_vec(&rejected_report(&request)).unwrap(),
+			0
+		)
+		.is_err());
+	}
+}
+
+fn whole_native_config() -> RuntimeConfig {
+	let mut config = config();
+	let profile = config.hia_worker.as_mut().unwrap();
+	profile.mode = HiaWorkerMode::NativeWorker;
+	profile.python_executable.clear();
+	profile.native_worker = Some(HiaNativeWorkerProfile {
+		launcher_executable: "/usr/bin/hepta-runtime".into(),
+		launcher_sha256: "f".repeat(64),
+		image_path: "/srv/hepta/hia-agent-worker".into(),
+		image_sha256: "d".repeat(64),
+	});
+	profile.native_helpers_manifest = Some("/srv/hepta/worker.json".into());
+	profile.native_helpers_sha256 = Some("e".repeat(64));
+	profile.catalog_sha256 =
+		hia_contract::catalog_sha256_for(hia_contract::CatalogKind::NativeWorker);
+	config
+}
+
+#[test]
+fn whole_native_mode_requires_the_complete_explicit_route_and_its_own_catalog() {
+	whole_native_config().validate().unwrap();
+	for mutation in [
+		"implicit_mode",
+		"python_fallback",
+		"missing_route",
+		"launcher_pin",
+		"image_pin",
+		"missing_helpers",
+		"catalog",
+		"image_outside",
+		"image_in_state",
+		"launcher_in_state",
+		"helpers_outside",
+	] {
+		let mut config = whole_native_config();
+		let profile = config.hia_worker.as_mut().unwrap();
+		match mutation {
+			"implicit_mode" => profile.mode = HiaWorkerMode::Python,
+			"python_fallback" => profile.python_executable = "/usr/bin/python3".into(),
+			"missing_route" => profile.native_worker = None,
+			"launcher_pin" => profile
+				.native_worker
+				.as_mut()
+				.unwrap()
+				.launcher_sha256
+				.clear(),
+			"image_pin" => profile.native_worker.as_mut().unwrap().image_sha256 = "D".repeat(64),
+			"missing_helpers" => profile.native_helpers_sha256 = None,
+			"catalog" => profile.catalog_sha256 = hia_contract::catalog_sha256(),
+			"image_outside" => {
+				profile.native_worker.as_mut().unwrap().image_path = "/srv/other/entry".into()
+			}
+			"image_in_state" => {
+				profile.native_worker.as_mut().unwrap().image_path = "/srv/hia-state/entry".into()
+			}
+			"launcher_in_state" => {
+				profile.native_worker.as_mut().unwrap().launcher_executable =
+					"/srv/hia-state/runtime".into()
+			}
+			"helpers_outside" => {
+				profile.native_helpers_manifest = Some("/srv/other/worker.json".into())
+			}
+			_ => unreachable!(),
+		}
+		assert!(config.validate().is_err(), "{mutation}");
+	}
+}
+
+#[test]
+fn whole_native_route_binds_every_image_without_renewing_original_key_or_deadline() {
+	let config = whole_native_config();
+	let mut arguments = artifact_request("原始 input");
+	arguments["catalog_sha256"] = json!(config.hia_worker.as_ref().unwrap().catalog_sha256);
+	let selected = prepare_request(
+		&config,
+		"hia_artifact",
+		arguments.clone(),
+		Path::new("/controller"),
+	)
+	.unwrap();
+	let repeat = prepare_request(
+		&config,
+		"hia_artifact",
+		arguments.clone(),
+		Path::new("/controller"),
+	)
+	.unwrap();
+	assert_eq!(selected.params.stdin, repeat.params.stdin);
+	assert_eq!(
+		selected.params.idempotency_key,
+		repeat.params.idempotency_key
+	);
+	assert_eq!(selected.params.executable, "/usr/bin/hepta-runtime");
+	assert_eq!(selected.params.args[0], "hia-native-worker");
+	assert_eq!(selected.params.timeout_seconds, Some(120));
+	assert!(selected
+		.params
+		.args
+		.windows(2)
+		.any(|pair| pair == ["--timeout-seconds", "120"]));
+	assert!(!selected
+		.params
+		.args
+		.iter()
+		.any(|arg| arg.contains("python")));
+	let old = prepare_request(
+		&self::config(),
+		"hia_artifact",
+		artifact_request("原始 input"),
+		Path::new("/controller"),
+	)
+	.unwrap();
+	assert_eq!(old.params.idempotency_key, selected.params.idempotency_key);
+	assert_ne!(old.worker.profile_sha256, selected.worker.profile_sha256);
+	for field in ["launcher", "image", "helpers", "worker", "backend"] {
+		let mut changed = config.clone();
+		let profile = changed.hia_worker.as_mut().unwrap();
+		match field {
+			"launcher" => profile.native_worker.as_mut().unwrap().launcher_sha256 = "1".repeat(64),
+			"image" => profile.native_worker.as_mut().unwrap().image_sha256 = "1".repeat(64),
+			"helpers" => profile.native_helpers_sha256 = Some("1".repeat(64)),
+			"worker" => profile.worker_sha256 = "1".repeat(64),
+			"backend" => profile.backend_sha256 = "1".repeat(64),
+			_ => unreachable!(),
+		}
+		let other = prepare_request(
+			&changed,
+			"hia_artifact",
+			arguments.clone(),
+			Path::new("/controller"),
+		)
+		.unwrap();
+		assert_eq!(
+			selected.params.idempotency_key, other.params.idempotency_key,
+			"{field}"
+		);
+		assert_ne!(
+			selected.worker.profile_sha256, other.worker.profile_sha256,
+			"{field}"
+		);
+		assert_ne!(
+			super::super::runtime::jobs::request_digest(&selected.params).unwrap(),
+			super::super::runtime::jobs::request_digest(&other.params).unwrap(),
+			"{field}"
+		);
+	}
+	arguments["native_worker"] = json!({"image_path":"/srv/input/selected"});
+	assert!(prepare_request(&config, "hia_artifact", arguments, Path::new("/controller")).is_err());
+}
+
+#[test]
+fn whole_native_reports_keep_exact_checker_installation_and_original_unknown_operation() {
+	let (old, original) = scoped_verification_report();
+	let config = whole_native_config();
+	let profile = config.hia_worker.as_ref().unwrap();
+	let mut arguments = old.worker.arguments.clone();
+	arguments["catalog_sha256"] = json!(profile.catalog_sha256);
+	let request =
+		prepare_request(&config, "hia_verify", arguments, Path::new("/controller")).unwrap();
+	let mut report = rejected_report(&request);
+	report["native_helpers_sha256"] = json!(profile.native_helpers_sha256);
+	report["response"] = original["response"].clone();
+	let checker = report["response"]["result"]["checks"][0]["checker"]
+		.as_object_mut()
+		.unwrap();
+	checker.remove("python");
+	checker.insert(
+		"native".into(),
+		json!({"profile":"native-worker-v1", "image_sha256":"a".repeat(64)}),
+	);
+	checker.get_mut("installation").unwrap()["catalog_sha256"] = json!(profile.catalog_sha256);
+	checker.get_mut("installation").unwrap()["native_helpers_sha256"] =
+		json!(profile.native_helpers_sha256);
+	checker.insert("native_selection_sha256".into(), json!(sha256(&canonical(&json!({
+		"schema":"hepta.hia.agent.proof-native-selection.v1", "native_helpers_sha256":profile.native_helpers_sha256
+	})).unwrap())));
+	validate_report(&request, &serde_json::to_vec(&report).unwrap(), 0).unwrap();
+	let mut hosted_fallback = report.clone();
+	let checker = hosted_fallback["response"]["result"]["checks"][0]["checker"]
+		.as_object_mut()
+		.unwrap();
+	checker.remove("native");
+	checker.insert(
+		"python".into(),
+		json!({"implementation":"CPython", "version":"3.12"}),
+	);
+	request
+		.profile
+		.validate_output("hia_verify", &hosted_fallback["response"])
+		.unwrap();
+	assert!(validate_report(&request, &serde_json::to_vec(&hosted_fallback).unwrap(), 0).is_err());
+	for path in [
+		"/profile_sha256",
+		"/worker_sha256",
+		"/backend_sha256",
+		"/native_helpers_sha256",
+		"/response/result/checks/0/checker/native_selection_sha256",
+		"/response/result/checks/0/checker/installation/catalog_sha256",
+	] {
+		let mut changed = report.clone();
+		*changed.pointer_mut(path).unwrap() = json!("0".repeat(64));
+		assert!(
+			validate_report(&request, &serde_json::to_vec(&changed).unwrap(), 0).is_err(),
+			"{path}"
+		);
+	}
+	let operation = json!({"host":"worker", "job_id":"original-native", "request_sha256":request.worker.request_sha256, "report_artifact":null});
+	let response = pending(
+		&request,
+		operation.clone(),
+		Some((
+			"HIA_REPORT_INVALID",
+			"Original pinned worker result unavailable",
+		)),
+	)
+	.unwrap();
+	assert_eq!(response["status"], "unknown");
+	assert_eq!(response["operation"], operation);
+	assert_eq!(response["error"]["retry_action"], "observe_original");
+}

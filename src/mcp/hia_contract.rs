@@ -10,13 +10,23 @@
 
 use anyhow::{bail, Context, Result};
 use regex::Regex;
-use rmcp::model::{CallToolResult, ContentBlock, JsonObject};
+use rmcp::model::{CallToolResult, ContentBlock, JsonObject, Tool};
 use serde_json::{json, Map, Value};
 use sha2::{Digest, Sha256};
 use std::collections::BTreeMap;
 use std::sync::{Arc, OnceLock};
 
 pub(super) const CATALOG_BYTES: &[u8] = include_bytes!("hia_tool_catalog.json");
+pub(super) const NATIVE_WORKER_CATALOG_BYTES: &[u8] =
+	include_bytes!("hia_native_worker_catalog.json");
+
+/// The administrator chooses one complete frozen contract; callers cannot mix them.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(super) enum CatalogKind {
+	Python,
+	NativeWorker,
+}
+
 pub(super) const CONTRACT_VERSION: &str = "hepta.hia.agent-native.v1";
 pub(super) const MAX_WORKER_BYTES: usize = 512 * 1024;
 pub(super) const TOOLS: &[&str] = &[
@@ -34,6 +44,7 @@ pub(super) const TOOLS: &[&str] = &[
 ];
 
 struct ToolSchemas {
+	definition: Tool,
 	input: Arc<JsonObject>,
 	output: Arc<JsonObject>,
 }
@@ -43,11 +54,15 @@ struct Catalog {
 	patterns: BTreeMap<String, Regex>,
 }
 
-fn catalog() -> &'static Catalog {
-	static CATALOG: OnceLock<Catalog> = OnceLock::new();
-	CATALOG.get_or_init(|| {
-		let source: Value =
-			serde_json::from_slice(CATALOG_BYTES).expect("embedded HIA catalog JSON");
+fn catalog(kind: CatalogKind) -> &'static Catalog {
+	static PYTHON: OnceLock<Catalog> = OnceLock::new();
+	static NATIVE: OnceLock<Catalog> = OnceLock::new();
+	let (cell, bytes) = match kind {
+		CatalogKind::Python => (&PYTHON, CATALOG_BYTES),
+		CatalogKind::NativeWorker => (&NATIVE, NATIVE_WORKER_CATALOG_BYTES),
+	};
+	cell.get_or_init(|| {
+		let source: Value = serde_json::from_slice(bytes).expect("embedded HIA catalog JSON");
 		let mut patterns = BTreeMap::new();
 		let mut tools = BTreeMap::new();
 		for tool in source["tools"].as_array().expect("embedded HIA tool array") {
@@ -57,7 +72,11 @@ fn catalog() -> &'static Catalog {
 				validate_vocabulary(&tool[kind], &mut patterns)
 					.expect("unsupported embedded HIA schema vocabulary");
 			}
+			let mut definition = tool.clone();
+			definition["title"] = json!(name.replace('_', " ").to_uppercase());
 			let schemas = ToolSchemas {
+				definition: serde_json::from_value(definition)
+					.expect("embedded HIA tool definition"),
 				input: Arc::new(
 					tool["inputSchema"]
 						.as_object()
@@ -89,11 +108,22 @@ pub(super) fn sha256(bytes: &[u8]) -> String {
 }
 
 pub(super) fn catalog_sha256() -> String {
-	sha256(CATALOG_BYTES)
+	catalog_sha256_for(CatalogKind::Python)
+}
+
+pub(super) fn catalog_sha256_for(kind: CatalogKind) -> String {
+	sha256(match kind {
+		CatalogKind::Python => CATALOG_BYTES,
+		CatalogKind::NativeWorker => NATIVE_WORKER_CATALOG_BYTES,
+	})
 }
 
 pub(super) fn input_schema(name: &str) -> Arc<JsonObject> {
-	catalog()
+	input_schema_for(CatalogKind::Python, name)
+}
+
+pub(super) fn input_schema_for(kind: CatalogKind, name: &str) -> Arc<JsonObject> {
+	catalog(kind)
 		.tools
 		.get(name)
 		.map(|t| Arc::clone(&t.input))
@@ -101,11 +131,23 @@ pub(super) fn input_schema(name: &str) -> Arc<JsonObject> {
 }
 
 pub(super) fn output_schema(name: &str) -> Arc<JsonObject> {
-	catalog()
+	output_schema_for(CatalogKind::Python, name)
+}
+
+pub(super) fn output_schema_for(kind: CatalogKind, name: &str) -> Arc<JsonObject> {
+	catalog(kind)
 		.tools
 		.get(name)
 		.map(|t| Arc::clone(&t.output))
 		.unwrap_or_else(|| Arc::new(Map::from_iter([("not".into(), json!({}))])))
+}
+
+pub(super) fn tool_definition(kind: CatalogKind, name: &str) -> Result<Tool> {
+	catalog(kind)
+		.tools
+		.get(name)
+		.map(|tool| tool.definition.clone())
+		.context("unregistered HIA tool definition")
 }
 
 fn validate_vocabulary(schema: &Value, patterns: &mut BTreeMap<String, Regex>) -> Result<()> {
@@ -168,7 +210,7 @@ fn matches_type(value: &Value, kind: &str) -> bool {
 	}
 }
 
-fn check(schema: &Value, value: &Value, path: &str, depth: usize) -> Result<()> {
+fn check(catalog: &Catalog, schema: &Value, value: &Value, path: &str, depth: usize) -> Result<()> {
 	if depth > 64 {
 		bail!("HIA schema validation depth exceeded");
 	}
@@ -202,7 +244,7 @@ fn check(schema: &Value, value: &Value, path: &str, depth: usize) -> Result<()> 
 		if let Some(choices) = rule.get(kind).and_then(Value::as_array) {
 			let matched = choices
 				.iter()
-				.filter(|choice| check(choice, value, path, depth + 1).is_ok())
+				.filter(|choice| check(catalog, choice, value, path, depth + 1).is_ok())
 				.count();
 			if (kind == "oneOf" && matched != 1)
 				|| (kind == "anyOf" && matched == 0)
@@ -213,14 +255,14 @@ fn check(schema: &Value, value: &Value, path: &str, depth: usize) -> Result<()> 
 		}
 	}
 	if let Some(forbidden) = rule.get("not") {
-		if check(forbidden, value, path, depth + 1).is_ok() {
+		if check(catalog, forbidden, value, path, depth + 1).is_ok() {
 			bail!("{path}: forbidden field combination");
 		}
 	}
 	if let Some(condition) = rule.get("if") {
-		if check(condition, value, path, depth + 1).is_ok() {
+		if check(catalog, condition, value, path, depth + 1).is_ok() {
 			if let Some(consequence) = rule.get("then") {
-				check(consequence, value, path, depth + 1)?;
+				check(catalog, consequence, value, path, depth + 1)?;
 			}
 		}
 	}
@@ -236,9 +278,15 @@ fn check(schema: &Value, value: &Value, path: &str, depth: usize) -> Result<()> 
 		let properties = rule.get("properties").and_then(Value::as_object);
 		for (key, item) in object {
 			if let Some(subschema) = properties.and_then(|props| props.get(key)) {
-				check(subschema, item, &format!("{path}.{key}"), depth + 1)?;
+				check(
+					catalog,
+					subschema,
+					item,
+					&format!("{path}.{key}"),
+					depth + 1,
+				)?;
 			} else if let Some(other) = rule.get("additionalProperties") {
-				check(other, item, &format!("{path}.{key}"), depth + 1)?;
+				check(catalog, other, item, &format!("{path}.{key}"), depth + 1)?;
 			}
 		}
 	}
@@ -261,13 +309,19 @@ fn check(schema: &Value, value: &Value, path: &str, depth: usize) -> Result<()> 
 		}
 		if let Some(item_schema) = rule.get("items") {
 			for (index, item) in items.iter().enumerate() {
-				check(item_schema, item, &format!("{path}[{index}]"), depth + 1)?;
+				check(
+					catalog,
+					item_schema,
+					item,
+					&format!("{path}[{index}]"),
+					depth + 1,
+				)?;
 			}
 		}
 		if let Some(contains) = rule.get("contains") {
 			if !items
 				.iter()
-				.any(|item| check(contains, item, path, depth + 1).is_ok())
+				.any(|item| check(catalog, contains, item, path, depth + 1).is_ok())
 			{
 				bail!("{path}: required array member is absent");
 			}
@@ -283,7 +337,7 @@ fn check(schema: &Value, value: &Value, path: &str, depth: usize) -> Result<()> 
 			}
 		}
 		if let Some(pattern) = rule.get("pattern").and_then(Value::as_str) {
-			if !catalog()
+			if !catalog
 				.patterns
 				.get(pattern)
 				.is_some_and(|pattern| pattern.is_match(text))
@@ -314,6 +368,10 @@ fn check(schema: &Value, value: &Value, path: &str, depth: usize) -> Result<()> 
 }
 
 pub(super) fn validate_input(tool: &str, arguments: &Value) -> Result<()> {
+	validate_input_for(CatalogKind::Python, tool, arguments)
+}
+
+pub(super) fn validate_input_for(kind: CatalogKind, tool: &str, arguments: &Value) -> Result<()> {
 	if tool == "hia_resource_read" {
 		let fields = arguments
 			.as_object()
@@ -340,8 +398,10 @@ pub(super) fn validate_input(tool: &str, arguments: &Value) -> Result<()> {
 		}
 		return Ok(());
 	}
-	let schema = catalog().tools.get(tool).context("unregistered HIA tool")?;
+	let selected = catalog(kind);
+	let schema = selected.tools.get(tool).context("unregistered HIA tool")?;
 	check(
+		selected,
 		&Value::Object(schema.input.as_ref().clone()),
 		arguments,
 		"arguments",
@@ -356,16 +416,22 @@ pub(super) fn validate_input(tool: &str, arguments: &Value) -> Result<()> {
 }
 
 pub(super) fn validate_output(tool: &str, result: &Value) -> Result<()> {
+	validate_output_for(CatalogKind::Python, tool, result)
+}
+
+pub(super) fn validate_output_for(kind: CatalogKind, tool: &str, result: &Value) -> Result<()> {
 	let name = if tool == "hia_resource_read" {
 		"hia_read"
 	} else {
 		tool
 	};
-	let schema = catalog()
+	let selected = catalog(kind);
+	let schema = selected
 		.tools
 		.get(name)
 		.context("unregistered HIA result")?;
 	check(
+		selected,
 		&Value::Object(schema.output.as_ref().clone()),
 		result,
 		"response",

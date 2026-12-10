@@ -150,6 +150,92 @@ fn a_new_schema_constraint_cannot_be_silently_ignored() {
 }
 
 #[test]
+fn both_fixed_catalogs_publish_their_exact_definitions_without_union_or_fallback() {
+	assert_eq!(
+		catalog_sha256(),
+		"f212956a6578f782767624f1ec123ffa70c394ae77d0f0cdc8d49665773bd88b"
+	);
+	assert_eq!(
+		catalog_sha256_for(CatalogKind::NativeWorker),
+		"b15a2a2a6019c1efc0acf631e73f35d07414237d20d1d75422eeca9c87903846"
+	);
+	for (kind, bytes) in [
+		(CatalogKind::Python, CATALOG_BYTES),
+		(CatalogKind::NativeWorker, NATIVE_WORKER_CATALOG_BYTES),
+	] {
+		let source: Value = serde_json::from_slice(bytes).unwrap();
+		for expected in source["tools"].as_array().unwrap() {
+			let name = expected["name"].as_str().unwrap();
+			let observed = serde_json::to_value(tool_definition(kind, name).unwrap()).unwrap();
+			for key in ["name", "description", "inputSchema", "outputSchema"] {
+				assert_eq!(observed[key], expected[key], "{kind:?} {name} {key}");
+			}
+			assert_eq!(observed["title"], name.replace('_', " ").to_uppercase());
+			for (key, value) in expected["annotations"].as_object().unwrap() {
+				assert_eq!(
+					&observed["annotations"][key], value,
+					"{kind:?} {name} {key}"
+				);
+			}
+		}
+		assert!(tool_definition(kind, "hia_unregistered").is_err());
+	}
+}
+
+#[test]
+fn native_catalog_admits_its_typed_formats_without_changing_default_python_admission() {
+	for format in ["typed-workspace-json.v3", "typed-workspace-json.v6"] {
+		let arguments = json!({"catalog_sha256":"a".repeat(64), "context":profile(),
+			"request_key":"typed-import", "change":{"kind":"import", "format":format,
+			"source":reference()}});
+		validate_input_for(CatalogKind::NativeWorker, "hia_candidate", &arguments).unwrap();
+		assert!(validate_input("hia_candidate", &arguments).is_err());
+	}
+}
+
+#[test]
+fn native_checker_provenance_is_exclusive_and_does_not_advertise_unimplemented_v8_proofs() {
+	let python = scoped_verification_response();
+	validate_output_for(CatalogKind::NativeWorker, "hia_verify", &python).unwrap();
+	let mut native = python.clone();
+	let checker = native["result"]["checks"][0]["checker"]
+		.as_object_mut()
+		.unwrap();
+	checker.remove("python");
+	checker.insert(
+		"native".into(),
+		json!({"profile":"installed-native-v1", "image_sha256":"a".repeat(64)}),
+	);
+	validate_output_for(CatalogKind::NativeWorker, "hia_verify", &native).unwrap();
+	assert!(validate_output("hia_verify", &native).is_err());
+	let mut both = native.clone();
+	both["result"]["checks"][0]["checker"]["python"] =
+		python["result"]["checks"][0]["checker"]["python"].clone();
+	assert!(validate_output_for(CatalogKind::NativeWorker, "hia_verify", &both).is_err());
+	let mut neither = python.clone();
+	neither["result"]["checks"][0]["checker"]
+		.as_object_mut()
+		.unwrap()
+		.remove("python");
+	assert!(validate_output_for(CatalogKind::NativeWorker, "hia_verify", &neither).is_err());
+	for method in [
+		"primitive_v8_scalar_equivalence",
+		"primitive_v8_scalar_call_equivalence",
+	] {
+		let mut hosted = python.clone();
+		hosted["result"]["checks"][0]["checker"]["method"] = json!(method);
+		validate_output("hia_verify", &hosted).unwrap();
+		assert!(validate_output_for(CatalogKind::NativeWorker, "hia_verify", &hosted).is_err());
+		let mut unsupported_native = native.clone();
+		unsupported_native["result"]["checks"][0]["checker"]["method"] = json!(method);
+		assert!(
+			validate_output_for(CatalogKind::NativeWorker, "hia_verify", &unsupported_native)
+				.is_err()
+		);
+	}
+}
+
+#[test]
 fn maximum_escaped_read_page_fits_the_actual_dual_content_wire_limit() {
 	let response = json!({"contract_version":CONTRACT_VERSION, "request_id":"page-1", "status":"completed",
 		"result":{"artifact":reference(), "encoding":"utf8", "content":"\0".repeat(65536), "next_cursor":null}});
