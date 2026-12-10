@@ -16,6 +16,11 @@ from Hepta commit `afe74bb794176287cb87b371ac164e1625a71876`. Its bounded pure
 scalar v8 domain is separate from independent native refinement. Admitting that
 method preserves the required subject, checker installation, native selection,
 assumptions and unproved obligations; it does not extend other proof domains.
+The catalog also admits `primitive_v8_scalar_call_equivalence` from Hepta
+commit `e3fcb662178cbe2f5c49797dd546a1fc81a77543`. This separate profile proves
+bounded acyclic direct calls between pure scalar v8 functions. It preserves
+the existing profile and proof-subject bindings; recursion, borrowing and
+native-byte refinement do not gain coverage from this catalog admission.
 A matching worker installation and its actual worker/backend pins are required
 when selecting this catalog. The checked-in example remains a configuration
 template, and a catalog update does not upgrade an already running service.
