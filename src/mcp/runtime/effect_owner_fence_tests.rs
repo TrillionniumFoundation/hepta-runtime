@@ -450,7 +450,7 @@ fn hia_routes_retain_native_owner_admission_and_never_relaunch_an_existing_bindi
 		.find(".owner_binding.resolve(")
 		.expect("HIA caller authority missing");
 	let validation = common
-		.find("hia_contract::validate_input(")
+		.find("hia_contract::validate_input_for(")
 		.expect("HIA input validation missing");
 	let dispatch = common
 		.find("hia_provider::execute(")

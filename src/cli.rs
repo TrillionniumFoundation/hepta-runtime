@@ -91,6 +91,9 @@ pub enum Commands {
 		#[arg(long)]
 		request: String,
 	},
+	/// Internal sealed native HIA entry inside its original durable job.
+	#[command(hide = true)]
+	HiaNativeWorker(hepta_runtime::mcp::hia_native_worker::HiaNativeWorkerArgs),
 	/// Internal pinned native transport for an existing weight worker job.
 	#[command(hide = true)]
 	WeightClient(hepta_runtime::mcp::weight_native::WeightClientArgs),

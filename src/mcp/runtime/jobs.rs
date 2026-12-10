@@ -4976,3 +4976,7 @@ mod record_comparison_tests;
 #[cfg(all(test, target_os = "linux"))]
 #[path = "jobs_record_read_bench.rs"]
 mod record_read_bench;
+
+#[cfg(test)]
+#[path = "jobs_hia_observation_tests.rs"]
+mod hia_observation_tests;

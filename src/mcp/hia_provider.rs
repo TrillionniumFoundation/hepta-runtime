@@ -18,18 +18,48 @@ use super::hia_contract::{self, sha256, MAX_WORKER_BYTES};
 use super::runtime::config::{runtime_config, valid_name, Platform, RuntimeConfig};
 use super::runtime::jobs::ProcessStartParams;
 
+#[derive(Clone, Copy, Debug, Default, Deserialize, Serialize, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
+pub enum HiaWorkerMode {
+	#[default]
+	Python,
+	NativeWorker,
+}
+
+impl HiaWorkerMode {
+	fn is_python(&self) -> bool {
+		*self == Self::Python
+	}
+}
+
+/// Explicit administrator-owned images; never accepted from a HIA tool caller.
+#[derive(Clone, Debug, Deserialize, Serialize, PartialEq, Eq)]
+#[serde(deny_unknown_fields)]
+pub struct HiaNativeWorkerProfile {
+	pub launcher_executable: String,
+	pub launcher_sha256: String,
+	pub image_path: String,
+	pub image_sha256: String,
+}
+
 #[derive(Clone, Debug, Deserialize, Serialize, PartialEq, Eq)]
 #[serde(deny_unknown_fields)]
 pub struct HiaWorkerProfile {
 	pub host: String,
+	/// Omission preserves the original Python profile's serialized identity.
+	#[serde(default, skip_serializing_if = "HiaWorkerMode::is_python")]
+	pub mode: HiaWorkerMode,
+	#[serde(default, skip_serializing_if = "String::is_empty")]
 	pub python_executable: String,
+	#[serde(default, skip_serializing_if = "Option::is_none")]
+	pub native_worker: Option<HiaNativeWorkerProfile>,
 	/// Trusted installed Hepta source root. No caller-controlled PYTHONPATH is accepted.
 	pub working_directory: String,
 	/// Private store shared by this configured operator authority across sessions.
 	pub state_root: String,
 	#[serde(default)]
 	pub artifact_roots: Vec<String>,
-	/// Exact sorted source inventory returned by the installed worker's manifest command.
+	/// Exact installation identity returned by the selected worker's manifest command.
 	pub worker_sha256: String,
 	pub backend_sha256: String,
 	pub catalog_sha256: String,
@@ -43,6 +73,40 @@ pub struct HiaWorkerProfile {
 	pub timeout_seconds: u64,
 	#[serde(default = "default_memory")]
 	pub memory_max_bytes: u64,
+}
+
+impl HiaWorkerProfile {
+	pub(super) fn catalog_kind(&self) -> hia_contract::CatalogKind {
+		match self.mode {
+			HiaWorkerMode::Python => hia_contract::CatalogKind::Python,
+			HiaWorkerMode::NativeWorker => hia_contract::CatalogKind::NativeWorker,
+		}
+	}
+
+	fn validate_input(&self, tool: &str, arguments: &Value) -> Result<()> {
+		match self.mode {
+			HiaWorkerMode::Python => hia_contract::validate_input(tool, arguments),
+			HiaWorkerMode::NativeWorker => {
+				hia_contract::validate_input_for(self.catalog_kind(), tool, arguments)
+			}
+		}
+	}
+
+	fn validate_output(&self, tool: &str, response: &Value) -> Result<()> {
+		match self.mode {
+			HiaWorkerMode::Python => hia_contract::validate_output(tool, response),
+			HiaWorkerMode::NativeWorker => {
+				hia_contract::validate_output_for(self.catalog_kind(), tool, response)
+			}
+		}
+	}
+}
+
+pub(super) fn configured_catalog() -> hia_contract::CatalogKind {
+	super::runtime::config::maybe_runtime_config()
+		.and_then(|config| config.hia_worker.as_ref())
+		.map(HiaWorkerProfile::catalog_kind)
+		.unwrap_or(hia_contract::CatalogKind::Python)
 }
 
 fn default_timeout() -> u64 {
@@ -77,8 +141,45 @@ pub(super) fn validate_profile(config: &RuntimeConfig) -> Result<()> {
 	{
 		bail!("HIA worker requires exact lowercase SHA256 installation pins");
 	}
-	if profile.catalog_sha256 != hia_contract::catalog_sha256() {
+	let expected_catalog = match profile.mode {
+		HiaWorkerMode::Python => hia_contract::catalog_sha256(),
+		HiaWorkerMode::NativeWorker => hia_contract::catalog_sha256_for(profile.catalog_kind()),
+	};
+	if profile.catalog_sha256 != expected_catalog {
 		bail!("HIA worker catalog differs from the runtime's registered tool contract");
+	}
+	match (&profile.mode, &profile.native_worker) {
+		(HiaWorkerMode::Python, None) if !profile.python_executable.is_empty() => {}
+		(HiaWorkerMode::NativeWorker, Some(native)) if profile.python_executable.is_empty() => {
+			if profile.native_helpers_manifest.is_none()
+				|| profile.native_helpers_sha256.is_none()
+				|| !super::rea_provider::is_sha256(&native.launcher_sha256)
+				|| !super::rea_provider::is_sha256(&native.image_sha256)
+				|| !Path::new(&native.image_path).starts_with(&profile.working_directory)
+				|| Path::new(&native.image_path) == Path::new(&profile.working_directory)
+			{
+				bail!("native HIA worker requires launcher, image, helper and installation pins");
+			}
+			for path in [&native.launcher_executable, &native.image_path] {
+				if !super::rea_provider::absolute_normal_path(path)
+					|| !inside(path, &host.allowed_read_path_prefixes)
+					|| inside(path, &host.protected_path_prefixes)
+					|| Path::new(path).starts_with(&profile.state_root)
+				{
+					bail!("native HIA launcher and image must be permitted installation paths outside state");
+				}
+			}
+			let helpers = profile
+				.native_helpers_manifest
+				.as_deref()
+				.context("native helper manifest absent")?;
+			if !Path::new(helpers).starts_with(&profile.working_directory)
+				|| Path::new(helpers) == Path::new(&profile.working_directory)
+			{
+				bail!("native HIA helper manifest must belong to the selected installation");
+			}
+		}
+		_ => bail!("HIA mode requires exactly its own configured executable route; no fallback"),
 	}
 	match (
 		&profile.native_helpers_manifest,
@@ -103,13 +204,10 @@ pub(super) fn validate_profile(config: &RuntimeConfig) -> Result<()> {
 	{
 		bail!("HIA worker resource limits exceed the admitted profile bounds");
 	}
-	for path in [
-		&profile.python_executable,
-		&profile.working_directory,
-		&profile.state_root,
-	]
-	.into_iter()
-	.chain(&profile.artifact_roots)
+	for path in [&profile.working_directory, &profile.state_root]
+		.into_iter()
+		.chain((profile.mode == HiaWorkerMode::Python).then_some(&profile.python_executable))
+		.chain(&profile.artifact_roots)
 	{
 		if !super::rea_provider::absolute_normal_path(path)
 			|| !inside(path, &host.allowed_read_path_prefixes)
@@ -267,13 +365,13 @@ pub(super) fn prepare_request(
 	workdir: &Path,
 ) -> Result<PreparedRequest> {
 	validate_profile(config)?;
-	hia_contract::validate_input(tool, &arguments)?;
-	let transport_arguments_sha256 = sha256(&canonical(&arguments)?);
 	let profile = config
 		.hia_worker
 		.as_ref()
 		.context("HIA tools are disabled; configure a pinned HIA worker")?
 		.clone();
+	profile.validate_input(tool, &arguments)?;
+	let transport_arguments_sha256 = sha256(&canonical(&arguments)?);
 	if tool != "hia_describe"
 		&& tool != "hia_resource_read"
 		&& arguments["catalog_sha256"] != profile.catalog_sha256
@@ -339,9 +437,50 @@ pub(super) fn prepare_request(
 	if stdin.len() > MAX_WORKER_BYTES {
 		bail!("HIA worker request exceeds 512 KiB");
 	}
+	let executable = match (&profile.mode, &profile.native_worker) {
+		(HiaWorkerMode::Python, None) => profile.python_executable.clone(),
+		(HiaWorkerMode::NativeWorker, Some(native)) => {
+			args = vec![
+				"hia-native-worker".into(),
+				"--expected-launcher-sha256".into(),
+				native.launcher_sha256.clone(),
+				"--image-path".into(),
+				native.image_path.clone(),
+				"--expected-image-sha256".into(),
+				native.image_sha256.clone(),
+				"--installation-root".into(),
+				profile.working_directory.clone(),
+				"--state-root".into(),
+				profile.state_root.clone(),
+				"--expected-worker-sha256".into(),
+				profile.worker_sha256.clone(),
+				"--expected-backend-sha256".into(),
+				profile.backend_sha256.clone(),
+				"--expected-catalog-sha256".into(),
+				profile.catalog_sha256.clone(),
+				"--native-helpers-manifest".into(),
+				profile
+					.native_helpers_manifest
+					.clone()
+					.context("native helpers absent")?,
+				"--expected-native-helpers-sha256".into(),
+				profile
+					.native_helpers_sha256
+					.clone()
+					.context("native helper pin absent")?,
+				"--timeout-seconds".into(),
+				profile.timeout_seconds.to_string(),
+			];
+			for root in &profile.artifact_roots {
+				args.extend(["--artifact-root".into(), root.clone()]);
+			}
+			native.launcher_executable.clone()
+		}
+		_ => bail!("invalid HIA mode after profile admission"),
+	};
 	let params = ProcessStartParams {
 		host: profile.host.clone(),
-		executable: profile.python_executable.clone(),
+		executable,
 		args,
 		cwd: Some(profile.working_directory.clone()),
 		env: BTreeMap::from([
@@ -483,6 +622,14 @@ fn validate_result_bindings(
 			if check["checker"]["installation"] != installation {
 				bail!("HIA proof checker differs from the admitted installation");
 			}
+			if profile.mode == HiaWorkerMode::NativeWorker
+				&& (!check["checker"]["native"].is_object()
+					|| check["checker"].get("python").is_some())
+			{
+				bail!(
+					"native HIA route requires native checker provenance without a Python fallback"
+				);
+			}
 			if check["checker"]["native_selection_sha256"].as_str()
 				!= Some(native_selection_sha256.as_str())
 			{
@@ -574,7 +721,9 @@ fn validate_report(prepared: &PreparedRequest, stdout: &[u8], exit_code: i32) ->
 	) {
 		bail!("HIA worker report did not publish a terminal domain result");
 	}
-	hia_contract::validate_output(&request.tool, &report.response)?;
+	prepared
+		.profile
+		.validate_output(&request.tool, &report.response)?;
 	validate_result_bindings(
 		&request.tool,
 		&request.arguments,
@@ -614,7 +763,9 @@ fn pending(
 		response["error"] = json!({"code":code,"phase":"runtime_observation","message":message,
 			"retry_action":"observe_original","details_artifact":null});
 	}
-	hia_contract::validate_output(&prepared.worker.tool, &response)?;
+	prepared
+		.profile
+		.validate_output(&prepared.worker.tool, &response)?;
 	Ok(response)
 }
 
@@ -661,8 +812,27 @@ fn admission_failure(
 		"error":{"code":if catalog_changed { "HIA_CATALOG_CHANGED" } else { "HIA_ADMISSION_REFUSED" },
 			"phase":"runtime_admission","message":message,
 			"retry_action":if catalog_changed { "refresh_context" } else { "correct_input" },"details_artifact":null}});
-	hia_contract::validate_output(tool, &response)?;
+	if let Some(profile) = &config.hia_worker {
+		profile.validate_output(tool, &response)?;
+	} else {
+		hia_contract::validate_output(tool, &response)?;
+	}
 	Ok(response)
+}
+
+/// Project an original owner observation without claiming a terminal domain effect.
+pub(super) fn pending_without_terminal(prepared: &PreparedRequest, raw: &Value) -> Result<Value> {
+	let original_operation = operation(prepared, raw)?;
+	// A lost or untrusted SSH ACK is retained by the durable owner as
+	// launch_unknown. Neither its record nor its raw outcome is an ACK.
+	let uncertain = raw["status"]["effect_outcome"] == "unknown"
+		|| raw["status"]["outcome"] == "unknown"
+		|| raw["launch"]["outcome"] == "unknown"
+		|| matches!(
+			raw["job"]["launch_state"].as_str(),
+			Some("unknown" | "launch_unknown")
+		);
+	pending(prepared, original_operation, uncertain.then_some(("HIA_OPERATION_UNKNOWN", "The original job has no confirmed terminal outcome. Observe this same tool and request key; do not allocate a replacement.")))
 }
 
 /// Existing bindings never enter an execution path, including after cancellation.
@@ -707,12 +877,7 @@ pub(super) async fn execute(tool: &str, arguments: Value, workdir: &Path) -> Res
 				Err(_) => pending(&prepared, original_operation, Some(("HIA_REPORT_INVALID", "Original worker report is incomplete, mismatched or outside the declared schema. No domain success is admitted; retain and inspect this original job."))),
 			}
 		}
-		Ok(None) => {
-			let uncertain = raw["status"]["effect_outcome"] == "unknown"
-				|| raw["status"]["outcome"] == "unknown"
-				|| raw["job"]["launch_state"] == "unknown";
-			pending(&prepared, original_operation, uncertain.then_some(("HIA_OPERATION_UNKNOWN", "The original job has no confirmed terminal outcome. Observe this same tool and request key; do not allocate a replacement.")))
-		}
+		Ok(None) => pending_without_terminal(&prepared, &raw),
 		Err(error) => observation_unavailable(&prepared, original_operation, &error),
 	}
 }

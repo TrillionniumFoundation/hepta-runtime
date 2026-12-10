@@ -17,14 +17,20 @@ from mcp_tool_contract import ANNOTATIONS, ToolContract, canonical, make_contrac
 
 ROOT = Path(__file__).resolve().parents[1]
 CATALOG_PATH = ROOT / "src/mcp/hia_tool_catalog.json"
+CATALOG_PATHS = {
+    "python": CATALOG_PATH,
+    "native-worker": ROOT / "src/mcp/hia_native_worker_catalog.json",
+}
 TOOL_NAMES = frozenset({
     "hia_describe", "hia_artifact", "hia_read", "hia_context", "hia_inspect",
     "hia_candidate", "hia_verify", "hia_emit", "hia_evaluate", "hia_adopt", "hia_rollback",
 })
 
 
-def registered_tools():
-    catalog = json.loads(CATALOG_PATH.read_bytes())
+def registered_tools(mode="python"):
+    if mode not in CATALOG_PATHS:
+        raise ValueError("Unknown fixed HIA worker mode")
+    catalog = json.loads(CATALOG_PATHS[mode].read_bytes())
     tools = catalog["tools"]
     if len(tools) != len(TOOL_NAMES) or {tool["name"] for tool in tools} != TOOL_NAMES:
         raise ValueError("HIA registry and exact reviewed allowlist differ")
@@ -46,7 +52,7 @@ def native_tools(value):
     return value
 
 
-def verify_native(value):
+def verify_native(value, mode="python"):
     listing = native_tools(value)
     if any(not isinstance(tool, dict) or not isinstance(tool.get("name"), str)
            for tool in listing):
@@ -54,7 +60,7 @@ def verify_native(value):
     actual = [tool for tool in listing if tool["name"].startswith("hia_")]
     if len(actual) != len(TOOL_NAMES) or {tool.get("name") for tool in actual} != TOOL_NAMES:
         raise ValueError("Actual native HIA registration differs from the exact allowlist")
-    expected = {tool["name"]: tool for tool in registered_tools()}
+    expected = {tool["name"]: tool for tool in registered_tools(mode)}
     for tool in actual:
         required = expected[tool["name"]]
         for key in ("name", "title", "description", "inputSchema", "outputSchema"):
@@ -72,10 +78,13 @@ def verify_native(value):
     return actual
 
 
-def freeze():
-    result = make_contract(registered_tools())
+def freeze(mode="python"):
+    result = make_contract(registered_tools(mode))
     result["name"] = "Hepta HIA Agent Native Tools"
     result["execution_backend"] = "Pinned HIA worker through the existing native durable process owner"
+    if mode == "native-worker":
+        result["name"] = "Hepta HIA Whole Native Worker Tools"
+        result["execution_backend"] = "Pinned sealed HIA ELF entry through the existing native durable process owner"
     return result
 
 
@@ -83,17 +92,18 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--native-tools", type=Path, help="Actual tools/list JSON to verify before freezing")
     parser.add_argument("--output", required=True, type=Path)
+    parser.add_argument("--mode", choices=sorted(CATALOG_PATHS), default="python")
     args = parser.parse_args()
     if args.native_tools:
-        verify_native(json.loads(args.native_tools.read_bytes()))
-    contract = freeze()
+        verify_native(json.loads(args.native_tools.read_bytes()), args.mode)
+    contract = freeze(args.mode)
     ToolContract(contract).verify_integrity()
     payload = json.dumps(contract, ensure_ascii=False, indent=2, sort_keys=True).encode() + b"\n"
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_bytes(payload)
     print(json.dumps({"contract_file_sha256": hashlib.sha256(payload).hexdigest(),
                       "contract_catalog_sha256": contract["catalog_sha256"],
-                      "hia_catalog_file_sha256": hashlib.sha256(CATALOG_PATH.read_bytes()).hexdigest(),
+                      "hia_catalog_file_sha256": hashlib.sha256(CATALOG_PATHS[args.mode].read_bytes()).hexdigest(),
                       "tool_count": len(TOOL_NAMES),
                       "actual_native_catalog_verified": args.native_tools is not None}, sort_keys=True))
 

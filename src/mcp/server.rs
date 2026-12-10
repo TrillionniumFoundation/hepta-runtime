@@ -432,12 +432,13 @@ impl OctofsServer {
 					None,
 				)
 			})?;
-		hia_contract::validate_input(tool, &arguments).map_err(|error| {
-			ErrorData::invalid_params(
-				format!("HIA input does not match its advertised contract: {error}"),
-				None,
-			)
-		})?;
+		hia_contract::validate_input_for(hia_provider::configured_catalog(), tool, &arguments)
+			.map_err(|error| {
+				ErrorData::invalid_params(
+					format!("HIA input does not match its advertised contract: {error}"),
+					None,
+				)
+			})?;
 		let request_key = arguments.get("request_key").cloned();
 		let response = hia_provider::execute(tool, arguments, &self.workdir.get_current()).await
 			.map_err(|error| ErrorData::internal_error(
@@ -4259,7 +4260,13 @@ impl ServerHandler for OctofsServer {
 			})
 			.map(|mut tool| {
 				if hia_contract::TOOLS.contains(&tool.name.as_ref()) {
-					return tool;
+					return hia_contract::tool_definition(
+						hia_provider::configured_catalog(),
+						&tool.name,
+					)
+					.map_err(|_| {
+						ErrorData::internal_error("Configured HIA catalog is unavailable", None)
+					});
 				}
 				// Frozen producer schemas are contracts, including nullable variants
 				// and schema-version metadata; they are not schemars generator noise.
@@ -4272,7 +4279,7 @@ impl ServerHandler for OctofsServer {
 						| "rea_export_evidence_bundle"
 						| "rea_import_evidence_bundle"
 				) {
-					return tool;
+					return Ok(tool);
 				}
 				let mut schema = tool.input_schema.as_ref().clone();
 				for value in schema.values_mut() {
@@ -4280,9 +4287,9 @@ impl ServerHandler for OctofsServer {
 				}
 				strip_generator_noise(&mut schema);
 				tool.input_schema = Arc::new(schema);
-				tool
+				Ok(tool)
 			})
-			.collect();
+			.collect::<Result<Vec<_>, ErrorData>>()?;
 		let result = ListToolsResult::with_all_items(tools);
 		if !supports_cache_hints(&context) {
 			return Ok(result);

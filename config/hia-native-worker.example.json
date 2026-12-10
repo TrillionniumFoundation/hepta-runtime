@@ -1,0 +1,22 @@
+{
+  "hia_worker": {
+    "mode": "native_worker",
+    "host": "configured-linux-worker",
+    "working_directory": "/srv/hepta-native/installation",
+    "state_root": "/var/lib/hepta-native-state",
+    "artifact_roots": [],
+    "worker_sha256": "REPLACE_WITH_NATIVE_INSTALLATION_WORKER_SHA256",
+    "backend_sha256": "REPLACE_WITH_NATIVE_INSTALLATION_BACKEND_SHA256",
+    "catalog_sha256": "b15a2a2a6019c1efc0acf631e73f35d07414237d20d1d75422eeca9c87903846",
+    "native_helpers_manifest": "/srv/hepta-native/installation/worker.json",
+    "native_helpers_sha256": "REPLACE_WITH_NATIVE_INSTALLATION_HELPERS_SHA256",
+    "native_worker": {
+      "launcher_executable": "/opt/hepta-runtime/bin/hepta-runtime",
+      "launcher_sha256": "REPLACE_WITH_RUNNING_LAUNCHER_ELF_SHA256",
+      "image_path": "/srv/hepta-native/installation/hia-agent-worker",
+      "image_sha256": "REPLACE_WITH_INSTALLED_ENTRY_ELF_SHA256"
+    },
+    "timeout_seconds": 120,
+    "memory_max_bytes": 1073741824
+  }
+}

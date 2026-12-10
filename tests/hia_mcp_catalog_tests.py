@@ -108,5 +108,32 @@ class ContractIndexTests(unittest.TestCase):
                 ToolContract(value)
 
 
+class NativeWorkerCatalogTests(unittest.TestCase):
+    def test_explicit_native_catalog_is_frozen_separately_and_cannot_alias_python(self):
+        actual = registered_tools("native-worker")
+        self.assertEqual(verify_native(actual, "native-worker"), actual)
+        frozen = json.loads((ROOT / "deploy/contracts/hepta-hia-native-worker-v1.json").read_bytes())
+        self.assertEqual(canonical(freeze("native-worker")), canonical(frozen))
+        ToolContract(frozen).verify_integrity()
+        self.assertNotEqual(frozen["catalog_sha256"], freeze()["catalog_sha256"])
+        for observed, selected in ((actual, "python"), (registered_tools(), "native-worker")):
+            with self.subTest(mode=selected), self.assertRaisesRegex(ValueError, "differs from its reviewed definition"):
+                verify_native(observed, selected)
+
+    def test_native_provenance_and_format_constraints_survive_typed_readback(self):
+        actual = registered_tools("native-worker")
+        verify = next(tool for tool in actual if tool["name"] == "hia_verify")
+        checker = verify["outputSchema"]["properties"]["result"]["properties"]["checks"]["items"]["properties"]["checker"]
+        self.assertEqual(len(checker["oneOf"]), 2)
+        changed = copy.deepcopy(actual)
+        item = next(tool for tool in changed if tool["name"] == "hia_verify")
+        selected = item["outputSchema"]["properties"]["result"]["properties"]["checks"]["items"]["properties"]["checker"]
+        selected["anyOf"] = selected.pop("oneOf")
+        with self.assertRaisesRegex(ValueError, "outputSchema"):
+            verify_native(changed, "native-worker")
+        with self.assertRaisesRegex(ValueError, "fixed HIA worker mode"):
+            registered_tools("caller-selected")
+
+
 if __name__ == "__main__":
     unittest.main()
