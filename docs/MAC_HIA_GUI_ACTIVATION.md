@@ -47,18 +47,24 @@ compatibility is a refusal, not a reason to relax the configuration guard.
 
 ## Reused code and separate helper pin
 
-The helper executes the exact source bytes of two existing 4cd Python modules:
+The helper executes the exact source bytes of the retained 4cd publication
+module and the separately revised tool-contract module:
 
 | Module | SHA-256 |
 | --- | --- |
 | `stage_dc_successor.py` | `80fb34a7d55157032a5a8da007d31f289eb2862746ea16747de7b3cb305f0582` |
-| `mcp_tool_contract.py` | `e2b29f987d3aaa863d7bf6879d0d6a835a807c133c5c355b6a4e69bce9c3e216` |
+| `mcp_tool_contract.py` | `b94224b8f5d0b922a534a98d9234c6ba5ba7cc030b01a284813f468f512fa560` |
 
 It reuses descriptor-relative path walking, trusted publication-parent checks,
 single-link regular-file admission and the whole-tool-contract implementation.
 Existing `.pyc` files are not selected in place of those pinned source bytes.
 The new helper's own SHA is recorded alongside those pins. A changed helper
 invalidates a previously prepared operation plan.
+
+The current contract helper preserves JSON boolean/number distinctions in its
+independent name index and requires an integer tool count. Its changed source
+pin does not carry forward an older transition plan or qualify a production
+activation. Historical source pins and execution receipts remain unchanged.
 
 `helper-identity` only prints those source identities. It is not a native
 runtime build attestation.
