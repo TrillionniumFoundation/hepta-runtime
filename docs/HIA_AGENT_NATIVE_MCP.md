@@ -11,6 +11,15 @@ The source contract is `src/mcp/hia_tool_catalog.json`. `tools/list` preserves i
 input and output schemas, including nullable references and conditional claims.
 Both requests and complete worker reports are checked against that contract.
 
+The catalog admits the explicit `primitive_v8_scalar_equivalence` checker method
+from Hepta commit `afe74bb794176287cb87b371ac164e1625a71876`. Its bounded pure
+scalar v8 domain is separate from independent native refinement. Admitting that
+method preserves the required subject, checker installation, native selection,
+assumptions and unproved obligations; it does not extend other proof domains.
+A matching worker installation and its actual worker/backend pins are required
+when selecting this catalog. The checked-in example remains a configuration
+template, and a catalog update does not upgrade an already running service.
+
 ## Installation and authority
 
 Install the Hepta direct-backend/tool-service candidate on an already configured
@@ -120,7 +129,11 @@ on the configured worker, or the corresponding registered SSH URI. It uses the
 runtime path resolver and refuses foreign hosts, explicit user/port overrides,
 relative controller paths, traversal and paths outside the worker artifact roots.
 The worker captures a bounded stable regular-file snapshot. No caller path is
-used as an executable or output location.
+used as an executable or output location. The runtime independently binds a
+completed UTF-8 capture to the exact submitted byte length and SHA-256. For path
+captures it checks the returned byte count against the requested limit and
+requires the caller's expected digest when supplied. A request-bound worker
+envelope alone cannot substitute for these observable content obligations.
 
 `hia_emit` specifically calls the direct backend. The legacy Hepta CLI `hia emit`
 command is a different command and is not used by this integration. Object

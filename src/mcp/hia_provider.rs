@@ -377,6 +377,40 @@ fn validate_result_bindings(
 		return Ok(());
 	}
 	let result = &response["result"];
+	// A request-bound envelope does not prove that its result committed the
+	// supplied bytes. Check the observable capture obligations independently
+	// before the artifact becomes an authoring input for later tool calls.
+	if tool == "hia_artifact" {
+		let byte_length = result["byte_length"]
+			.as_str()
+			.and_then(|length| length.parse::<u64>().ok())
+			.context("HIA capture result omitted its exact byte length")?;
+		if arguments["source"]["kind"] == "utf8" {
+			let source = arguments["source"]["text"]
+				.as_str()
+				.context("HIA capture request omitted its source text")?
+				.as_bytes();
+			if byte_length != source.len() as u64
+				|| result["artifact"]["sha256"].as_str() != Some(sha256(source).as_str())
+			{
+				bail!("HIA capture result differs from the exact supplied UTF-8 bytes");
+			}
+		} else {
+			// The admitted JSON Schema integer may be written as e.g. 4096.0.
+			// Its bounded maximum is exactly representable as binary64.
+			let maximum = arguments["source"]["max_bytes"]
+				.as_f64()
+				.context("HIA path capture request omitted its byte bound")?;
+			if byte_length as f64 > maximum {
+				bail!("HIA path capture result exceeds its requested byte bound");
+			}
+			if let Some(expected) = arguments["source"]["expected_sha256"].as_str() {
+				if result["artifact"]["sha256"].as_str() != Some(expected) {
+					bail!("HIA path capture result differs from its expected digest");
+				}
+			}
+		}
+	}
 	let fields: &[&str] = match tool {
 		"hia_read" => &["artifact"],
 		"hia_context" => &["compiler_profile", "target_profile"],

@@ -901,3 +901,126 @@ fn scoped_checker_selection_digest_cannot_be_replayed_across_installations() {
 		}
 	}
 }
+
+#[test]
+fn artifact_capture_reports_must_commit_to_the_requested_bytes() {
+	for text in ["", "source", "智能\0\n\""] {
+		let request = prepare_request(
+			&config(),
+			"hia_artifact",
+			artifact_request(text),
+			Path::new("/controller"),
+		)
+		.unwrap();
+		let mut report = rejected_report(&request);
+		report["response"] = json!({
+			"contract_version":hia_contract::CONTRACT_VERSION,
+			"request_id":"captured-1", "status":"completed",
+			"result":{
+				"artifact":{"id":"captured", "sha256":sha256(text.as_bytes()),
+					"uri":"hia://artifacts/captured"},
+				"byte_length":text.len().to_string(),
+				"content_admitted_as_program":false, "execution_authority_granted":false
+			}
+		});
+		validate_report(&request, &serde_json::to_vec(&report).unwrap(), 0).unwrap();
+		for pointer in ["/artifact/sha256", "/byte_length"] {
+			let mut changed = report.clone();
+			*changed["response"]["result"].pointer_mut(pointer).unwrap() =
+				if pointer.ends_with("sha256") {
+					json!("f".repeat(64))
+				} else {
+					json!("1")
+				};
+			hia_contract::validate_output("hia_artifact", &changed["response"]).unwrap();
+			assert!(
+				validate_report(&request, &serde_json::to_vec(&changed).unwrap(), 0).is_err(),
+				"capture result accepted changed {pointer}"
+			);
+		}
+	}
+}
+
+#[test]
+fn path_capture_reports_respect_expected_hash_and_capture_bound() {
+	let mut args = artifact_request("");
+	args["source"] = json!({"kind":"path", "path":"/srv/inputs/source.hia",
+		"expected_sha256":"a".repeat(64), "max_bytes":4});
+	let request =
+		prepare_request(&config(), "hia_artifact", args, Path::new("/controller")).unwrap();
+	let mut report = rejected_report(&request);
+	report["response"] = json!({
+		"contract_version":hia_contract::CONTRACT_VERSION,
+		"request_id":"captured-1", "status":"completed",
+		"result":{
+			"artifact":{"id":"captured", "sha256":"a".repeat(64),
+				"uri":"hia://artifacts/captured"}, "byte_length":"4",
+			"content_admitted_as_program":false, "execution_authority_granted":false
+		}
+	});
+	validate_report(&request, &serde_json::to_vec(&report).unwrap(), 0).unwrap();
+	let mut changed = report.clone();
+	changed["response"]["result"]["artifact"]["sha256"] = json!("b".repeat(64));
+	assert!(validate_report(&request, &serde_json::to_vec(&changed).unwrap(), 0).is_err());
+	let mut changed = report.clone();
+	changed["response"]["result"]["byte_length"] = json!("5");
+	assert!(validate_report(&request, &serde_json::to_vec(&changed).unwrap(), 0).is_err());
+
+	// JSON Schema admits an integral spelling such as 4.0. A missing optional
+	// digest permits any actual content, but never relaxes the capture bound.
+	let mut args = request.worker.arguments.clone();
+	args["source"]["expected_sha256"] = Value::Null;
+	args["source"]["max_bytes"] = json!(4.0);
+	let unpinned =
+		prepare_request(&config(), "hia_artifact", args, Path::new("/controller")).unwrap();
+	let mut unpinned_report = rejected_report(&unpinned);
+	unpinned_report["response"] = report["response"].clone();
+	unpinned_report["response"]["result"]["artifact"]["sha256"] = json!("c".repeat(64));
+	validate_report(&unpinned, &serde_json::to_vec(&unpinned_report).unwrap(), 0).unwrap();
+	unpinned_report["response"]["result"]["byte_length"] = json!("5");
+	assert!(validate_report(&unpinned, &serde_json::to_vec(&unpinned_report).unwrap(), 0).is_err());
+}
+
+#[test]
+fn capture_bounds_include_endpoints_and_refuse_large_result_counts() {
+	for maximum in [1_u64, 8_388_608] {
+		let mut args = artifact_request("");
+		args["source"] = json!({"kind":"path", "path":"/srv/inputs/source.hia",
+			"expected_sha256":null, "max_bytes":maximum});
+		let request =
+			prepare_request(&config(), "hia_artifact", args, Path::new("/controller")).unwrap();
+		let mut report = rejected_report(&request);
+		validate_report(&request, &serde_json::to_vec(&report).unwrap(), 0).unwrap();
+		report["response"] = json!({
+			"contract_version":hia_contract::CONTRACT_VERSION,
+			"request_id":"capture-boundary", "status":"completed",
+			"result":{
+				"artifact":{"id":"captured", "sha256":"a".repeat(64),
+					"uri":"hia://artifacts/captured"}, "byte_length":maximum.to_string(),
+				"content_admitted_as_program":false, "execution_authority_granted":false
+			}
+		});
+		for length in [maximum - 1, maximum] {
+			report["response"]["result"]["byte_length"] = json!(length.to_string());
+			validate_report(&request, &serde_json::to_vec(&report).unwrap(), 0).unwrap();
+		}
+		for length in [maximum + 1, u64::MAX] {
+			report["response"]["result"]["byte_length"] = json!(length.to_string());
+			hia_contract::validate_output("hia_artifact", &report["response"]).unwrap();
+			assert!(validate_report(&request, &serde_json::to_vec(&report).unwrap(), 0).is_err());
+		}
+		let changed = prepare_request(
+			&config(),
+			"hia_artifact",
+			artifact_request("other source"),
+			Path::new("/controller"),
+		)
+		.unwrap();
+		assert!(validate_report(
+			&changed,
+			&serde_json::to_vec(&rejected_report(&request)).unwrap(),
+			0
+		)
+		.is_err());
+	}
+}
