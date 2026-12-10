@@ -104,7 +104,8 @@ def admit_distribution(hepta, distribution, expected_source, expected_distributi
     root = distribution / PREFIX
     manifest_bytes = custody.ordinary_bytes(root / "manifest.json", MIB)
     manifest = custody.native_json(manifest_bytes)
-    if type(manifest) is dict and set(manifest) == derived.BOOT_FIELDS:
+    if type(manifest) is dict and (set(manifest) == derived.BOOT_FIELDS
+                                  or "current_owner_root_derivation" in manifest):
         return derived.admit(hepta, distribution, source, published, source_tree,
                              distribution_tree, manifest_bytes, manifest, custody)
     custody.require(not any(name.startswith(prefix) for name in source_tree)

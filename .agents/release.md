@@ -53,6 +53,15 @@ also remains in history: its only trigger was a push to its retired diagnostic
 branch. Removing these expired entries does not change host services or runner
 configuration.
 
+`repository-hygiene.yml` runs the retained V9/V10 successor contract suites in
+the exact `69b34953bc4fd3bedc2170374a993df08c2fad69` source tree, with their
+original helper pins. It first checks that the corresponding retained scripts,
+contracts and source-custody record in the candidate remain byte-identical.
+This historical run does not qualify the current shared MCP helper. A separate
+step checks the reviewed current helper digest and runs the current HIA catalog,
+full-operator facade, gateway-policy and Mac-activation protocol suites. These
+are offline protocol checks, not installed-service or platform qualification.
+
 ## Common native source qualification
 
 `.github/workflows/hia-common-native-integration.yml` reaches exact candidate

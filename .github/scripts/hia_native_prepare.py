@@ -66,7 +66,43 @@ NATIVE_PUBLIC_MAP_PIN = {'bytes': 103309, 'sha256': 'fb1791459187e1ef200a4cfc418
 # Each public graph is admitted only with its own complete reader/map tuple.
 # The frozen preceding graph remains accepted; independently mixing otherwise
 # reviewed members never supplies a historical admission input.
+# The 06ed registration and these controls each retain an exact complete
+# binding/helper/map tuple; their source domains and original readers agree.
 NATIVE_PUBLIC_PROFILES = {
+    "public-host-processes-registration-06ed5b2": {
+        "binding": {
+            "bytes": 447362,
+            "sha256": "2f775e80d2c0f4c9865fd57a15d029d61176c20e48de58e91330bed4370ae2ed",
+            "git_blob": "a2b6268d50d71af9cccbd5dea53d453943e3a76a"
+        },
+        "helper": {
+            "bytes": 19123,
+            "sha256": "a9d40d22ca0737a3580b04f265a6bceb140761ca9e896c2560714fee9c76b606",
+            "git_blob": "0f2b7e5e6498e4f8bc7d95e0714f2a2acc9a5067"
+        },
+        "map": {
+            "bytes": 230911,
+            "sha256": "0ab56388fad6f5649fc32f305c34357a7024ebc8c65b7ff3871cc017b1ec479d",
+            "git_blob": "308ff756a9a8c5b371f11b1c3cf1e4f607415078"
+        }
+    },
+    "public-host-processes-registration-controls-v1": {
+        "binding": {
+            "bytes": 447362,
+            "sha256": "9fd35057919bff3e21ba1e4bace85440eeafdb53f6a687155caa5d12ac96699e",
+            "git_blob": "debbd40679f3a6ef0d523862f456deae0af630d2"
+        },
+        "helper": {
+            "bytes": 19123,
+            "sha256": "f01ba546d6eb4968355f30570d13df0d2d8c3544f143108af615ab9558b1a729",
+            "git_blob": "02b35f9bc6ea62494f9227f2470d71baf3994af0"
+        },
+        "map": {
+            "bytes": 230911,
+            "sha256": "5cbff6812da1af87904828e7df5608efe83d74178796b217b61b7cbcc35a4825",
+            "git_blob": "82096bc864a3b21e328db5912cba8c6d8f0563cf"
+        }
+    },
     "public-host-processes-current-v1": {
         "binding": {
             "bytes": 447362,
@@ -1448,6 +1484,36 @@ def historical_native_graph(source):
     }
 
 
+def _native_graph_metadata_preflight(source, binding, profile, successor):
+    """Reject impossible retained tuples before their unchanged full readers."""
+    if successor:
+        raw, mode = regular(source, NATIVE_CATALOG_HELPER)
+        require(pin(raw) == NATIVE_CATALOG_HELPER_PIN and mode == 0o644,
+                "complete current catalog source relation changed")
+    for name, expected in json.loads(binding)["sources"].items():
+        actual = (source / name).lstat()
+        require(stat.S_ISREG(actual.st_mode) and actual.st_size == expected["bytes"]
+                and stat.S_IMODE(actual.st_mode) == profile["current_bound_modes"].get(name, 0o644),
+                "complete original public source bytes or mode changed: " + name)
+    files = [path for path in (source / "native").rglob("*") if not path.is_dir()]
+    native = {path.relative_to(source).as_posix() for path in files if path.suffix == ".hepta"}
+    implementations = {path.relative_to(source).as_posix() for path in files
+                       if path.suffix not in NATIVE_DATA_SUFFIXES}
+    prior_native = set(profile["current_native_sources"])
+    require(prior_native <= native, "original native source domain is incomplete")
+    ssh_names = implementations - prior_native - ({NATIVE_CATALOG_MEMBER} if successor else set())
+    domains = [rows for rows in NATIVE_SSH_PROFILES.values() if set(rows) == ssh_names]
+    require(domains, "complete current native domain has unknown or mixed members")
+    observed = {}
+    for name in sorted(ssh_names):
+        actual = (source / name).lstat()
+        require(stat.S_ISREG(actual.st_mode), "complete reviewed SSH native source tuple changed")
+        observed[name] = {"bytes": actual.st_size, "mode": stat.S_IMODE(actual.st_mode)}
+    require(any(observed == {name: {"bytes": row["bytes"], "mode": 0o644}
+                             for name, row in rows.items()} for rows in domains),
+            "complete reviewed SSH native source tuple changed")
+
+
 def _historical_native_graph(source):
     """Supply the complete inode graph to its unchanged historical reader.
 
@@ -1474,6 +1540,21 @@ def _historical_native_graph(source):
         require(pin(helper_raw) == public_profile["helper"] and helper_mode == 0o644
                 and pin(map_raw) == public_profile["map"] and map_mode == 0o644,
                 "complete reviewed public source relation changed")
+        # These fixed-tuple metadata checks can only refuse an input. Survivors
+        # still receive every original full-byte replay, physical projection
+        # and terminal read below; no metadata is retained as acceptance evidence.
+        public_sources = json.loads(binding)["sources"]
+        public_additions = json.loads(map_raw)["additions"]
+        for name, expected in public_sources.items():
+            relative = Path(name)
+            require(not relative.is_absolute() and ".." not in relative.parts
+                    and relative.as_posix() == name, "public source path escaped")
+            actual = (source / relative).lstat()
+            require(stat.S_ISREG(actual.st_mode) and actual.st_size == expected["bytes"],
+                    "complete public source identity differs: " + name)
+            if name in public_additions:
+                require(stat.S_IMODE(actual.st_mode) == public_additions[name]["mode"],
+                        "complete public source identity differs: " + name)
         namespace = {"__name__": "hia_public_extension_historical_input",
                      "__file__": str(source / NATIVE_PUBLIC_HELPER)}
         exec(compile(helper_raw, namespace["__file__"], "exec", dont_inherit=True), namespace)
@@ -1497,6 +1578,10 @@ def _historical_native_graph(source):
             and all(profile[key] is False for key in ("whole_runtime_replaced", "production_activated",
                     "old_stack_removal_qualified", "historical_pass_relabelled")),
             "original inode source boundary changed")
+    # This pass only refuses metadata/domain mismatches. Every survivor still
+    # runs all original full-byte binding replays and terminal source checks.
+    # Equal-length byte changes are never accepted by the metadata observation.
+    _native_graph_metadata_preflight(source, binding, profile, successor)
     restored = {}
     excluded = {}
     helper_identity = None
