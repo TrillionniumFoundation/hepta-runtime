@@ -183,6 +183,51 @@ class PublicControlDataHistoryControls(unittest.TestCase):
 
     def setUp(self):
         original.PublicHiaServiceInputControls.setUp(self)
+        # These controls exercise the retained control-pair reader, whose full
+        # binding predates the new source registration. Restore that complete
+        # tuple only in this private fixture and check every resulting byte.
+        # The current registration has its separate full preparation controls.
+        profile = prepare.NATIVE_PUBLIC_PROFILES["public-host-processes-current-v1"]
+        mapping = json.loads((self.source / prepare.NATIVE_PUBLIC_MAP).read_bytes())
+        binding = json.loads((self.source / prepare.NATIVE_BINDING).read_bytes())
+        for name, row in prepare.PUBLIC_MAIN_CONTROL_RELATION.items():
+            mapping["additions"][name] = row["prior"]
+            binding["sources"][name] = {key: row["prior"][key]
+                                         for key in ("bytes", "sha256")}
+        encode = lambda value: (json.dumps(value, sort_keys=True, indent=2) + "\n").encode()
+        map_raw = encode(mapping)
+        self.assertEqual(prepare.pin(map_raw), profile["map"])
+        helper_path = self.source / prepare.NATIVE_PUBLIC_HELPER
+        helper_raw = helper_path.read_bytes()
+        selected = prepare.NATIVE_PUBLIC_PROFILES[self.public_profile]
+        current_map = {key: selected["map"][key] for key in ("bytes", "sha256")}
+        prior_map = {key: profile["map"][key] for key in ("bytes", "sha256")}
+        current_line = ("MAP_PIN = " + repr(current_map) + "\n").encode()
+        prior_line = ("MAP_PIN = " + repr(prior_map) + "\n").encode()
+        self.assertEqual(helper_raw.count(current_line), 1)
+        helper_raw = helper_raw.replace(current_line, prior_line)
+        self.assertEqual(prepare.pin(helper_raw), profile["helper"])
+        for name, expected in ((prepare.NATIVE_PUBLIC_MAP, profile["map"]),
+                               (prepare.NATIVE_PUBLIC_HELPER, profile["helper"])):
+            binding["sources"][name] = {key: expected[key] for key in ("bytes", "sha256")}
+        binding["public_hia_service_extension"]["source_relation"] = prior_map
+        binding_raw = encode(binding)
+        self.assertEqual(prepare.pin(binding_raw), profile["binding"])
+        control_name = ".github/scripts/test_hia_native_prepare.py"
+        control_raw = (self.source / control_name).read_bytes()
+        added_profiles = (b',\n                                   "public-host-processes-registration-06ed5b2", '
+                          b'"public-host-processes-registration-controls-v1"')
+        if added_profiles in control_raw:
+            self.assertEqual(control_raw.count(added_profiles), 7)
+            control_raw = control_raw.replace(added_profiles, b"")
+        self.assertEqual({**prepare.pin(control_raw), "mode": 0o644},
+                         prepare.PUBLIC_MAIN_CONTROL_RELATION[control_name]["current"])
+        for name, raw in ((prepare.NATIVE_PUBLIC_MAP, map_raw),
+                          (prepare.NATIVE_PUBLIC_HELPER, helper_raw),
+                          (prepare.NATIVE_BINDING, binding_raw), (control_name, control_raw)):
+            path = self.source / name
+            path.write_bytes(raw)
+            path.chmod(0o644)
 
     def test_complete_public_control_pair_keeps_original_binding_and_actual_capture(self):
         before = prepare.snapshot(self.source)

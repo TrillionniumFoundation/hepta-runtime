@@ -66,7 +66,43 @@ NATIVE_PUBLIC_MAP_PIN = {'bytes': 103309, 'sha256': 'fb1791459187e1ef200a4cfc418
 # Each public graph is admitted only with its own complete reader/map tuple.
 # The frozen preceding graph remains accepted; independently mixing otherwise
 # reviewed members never supplies a historical admission input.
+# The 06ed registration and these controls each retain an exact complete
+# binding/helper/map tuple; their source domains and original readers agree.
 NATIVE_PUBLIC_PROFILES = {
+    "public-host-processes-registration-06ed5b2": {
+        "binding": {
+            "bytes": 447362,
+            "sha256": "2f775e80d2c0f4c9865fd57a15d029d61176c20e48de58e91330bed4370ae2ed",
+            "git_blob": "a2b6268d50d71af9cccbd5dea53d453943e3a76a"
+        },
+        "helper": {
+            "bytes": 19123,
+            "sha256": "a9d40d22ca0737a3580b04f265a6bceb140761ca9e896c2560714fee9c76b606",
+            "git_blob": "0f2b7e5e6498e4f8bc7d95e0714f2a2acc9a5067"
+        },
+        "map": {
+            "bytes": 230911,
+            "sha256": "0ab56388fad6f5649fc32f305c34357a7024ebc8c65b7ff3871cc017b1ec479d",
+            "git_blob": "308ff756a9a8c5b371f11b1c3cf1e4f607415078"
+        }
+    },
+    "public-host-processes-registration-controls-v1": {
+        "binding": {
+            "bytes": 447362,
+            "sha256": "9fd35057919bff3e21ba1e4bace85440eeafdb53f6a687155caa5d12ac96699e",
+            "git_blob": "debbd40679f3a6ef0d523862f456deae0af630d2"
+        },
+        "helper": {
+            "bytes": 19123,
+            "sha256": "f01ba546d6eb4968355f30570d13df0d2d8c3544f143108af615ab9558b1a729",
+            "git_blob": "02b35f9bc6ea62494f9227f2470d71baf3994af0"
+        },
+        "map": {
+            "bytes": 230911,
+            "sha256": "5cbff6812da1af87904828e7df5608efe83d74178796b217b61b7cbcc35a4825",
+            "git_blob": "82096bc864a3b21e328db5912cba8c6d8f0563cf"
+        }
+    },
     "public-host-processes-current-v1": {
         "binding": {
             "bytes": 447362,
