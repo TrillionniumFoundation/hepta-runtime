@@ -1484,6 +1484,36 @@ def historical_native_graph(source):
     }
 
 
+def _native_graph_metadata_preflight(source, binding, profile, successor):
+    """Reject impossible retained tuples before their unchanged full readers."""
+    if successor:
+        raw, mode = regular(source, NATIVE_CATALOG_HELPER)
+        require(pin(raw) == NATIVE_CATALOG_HELPER_PIN and mode == 0o644,
+                "complete current catalog source relation changed")
+    for name, expected in json.loads(binding)["sources"].items():
+        actual = (source / name).lstat()
+        require(stat.S_ISREG(actual.st_mode) and actual.st_size == expected["bytes"]
+                and stat.S_IMODE(actual.st_mode) == profile["current_bound_modes"].get(name, 0o644),
+                "complete original public source bytes or mode changed: " + name)
+    files = [path for path in (source / "native").rglob("*") if not path.is_dir()]
+    native = {path.relative_to(source).as_posix() for path in files if path.suffix == ".hepta"}
+    implementations = {path.relative_to(source).as_posix() for path in files
+                       if path.suffix not in NATIVE_DATA_SUFFIXES}
+    prior_native = set(profile["current_native_sources"])
+    require(prior_native <= native, "original native source domain is incomplete")
+    ssh_names = implementations - prior_native - ({NATIVE_CATALOG_MEMBER} if successor else set())
+    domains = [rows for rows in NATIVE_SSH_PROFILES.values() if set(rows) == ssh_names]
+    require(domains, "complete current native domain has unknown or mixed members")
+    observed = {}
+    for name in sorted(ssh_names):
+        actual = (source / name).lstat()
+        require(stat.S_ISREG(actual.st_mode), "complete reviewed SSH native source tuple changed")
+        observed[name] = {"bytes": actual.st_size, "mode": stat.S_IMODE(actual.st_mode)}
+    require(any(observed == {name: {"bytes": row["bytes"], "mode": 0o644}
+                             for name, row in rows.items()} for rows in domains),
+            "complete reviewed SSH native source tuple changed")
+
+
 def _historical_native_graph(source):
     """Supply the complete inode graph to its unchanged historical reader.
 
@@ -1548,6 +1578,10 @@ def _historical_native_graph(source):
             and all(profile[key] is False for key in ("whole_runtime_replaced", "production_activated",
                     "old_stack_removal_qualified", "historical_pass_relabelled")),
             "original inode source boundary changed")
+    # This pass only refuses metadata/domain mismatches. Every survivor still
+    # runs all original full-byte binding replays and terminal source checks.
+    # Equal-length byte changes are never accepted by the metadata observation.
+    _native_graph_metadata_preflight(source, binding, profile, successor)
     restored = {}
     excluded = {}
     helper_identity = None
