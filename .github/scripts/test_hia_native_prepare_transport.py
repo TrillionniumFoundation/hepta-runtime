@@ -188,6 +188,13 @@ class InvocationTransportControls(unittest.TestCase):
             target = self.source / name
             target.parent.mkdir(parents=True, exist_ok=True)
             shutil.copy2(ROOT / name, target)
+        # Keep the transport-only fixture on its complete reviewed three-file
+        # product tuple when the checkout contains the merged twelve-file tuple.
+        retained, _ = self.reader.historical_products(ROOT)
+        self.assertEqual(set(retained), {
+            "src/mcp/mod.rs", "src/mcp/runtime/jobs.rs", "src/mcp/server.rs"})
+        for name, previous in retained.items():
+            (self.source / name).write_bytes(previous)
         subprocess.run(["git", "init", "-q", str(self.source)], check=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
         subprocess.run(["git", "-C", str(self.source), "add", "."], check=True)
         subprocess.run(["git", "-C", str(self.source), "-c", "user.name=Source transport fixture",
