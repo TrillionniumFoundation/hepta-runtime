@@ -332,8 +332,7 @@ def main(argv=None):
                       "allow_execute": True, "allow_write": True, "allow_job_network": True,
                       "allow_detached_fallback": False,
                       "allowed_read_path_prefixes": [str(installation), str(runtime.parent), str(output), "/usr/bin"],
-                      "allowed_write_path_prefixes": [str(output)],
-                      "allowed_cwd_prefixes": [str(installation)]}},
+                      "allowed_write_path_prefixes": [str(output)]}},
                   "hia_worker": {"host": "loopback", "mode": "native_worker",
                       "native_worker": {"launcher_executable": str(runtime),
                           "launcher_sha256": args.expected_runtime_sha256,
@@ -568,12 +567,14 @@ def main(argv=None):
             close_transport()
         except Exception as exc:
             cleanup_errors.append("MCP transport: " + str(exc))
+        listener_errors = []
         if ssh is not None:
-            cleanup_errors.extend(ssh.close())
+            listener_errors = ssh.close()
+            cleanup_errors.extend(listener_errors)
         report["cleanup_errors"] = cleanup_errors
         if cleanup_errors:
             report["status"] = "HOLD"
-        report["private_listener_closed"] = ssh is not None and not cleanup_errors
+        report["private_listener_closed"] = ssh is not None and not listener_errors
         save()
         journal.close()
     print(json.dumps({"status": report["status"], "report": str(output / "report.json"),
