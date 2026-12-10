@@ -1510,6 +1510,21 @@ def _historical_native_graph(source):
         require(pin(helper_raw) == public_profile["helper"] and helper_mode == 0o644
                 and pin(map_raw) == public_profile["map"] and map_mode == 0o644,
                 "complete reviewed public source relation changed")
+        # These fixed-tuple metadata checks can only refuse an input. Survivors
+        # still receive every original full-byte replay, physical projection
+        # and terminal read below; no metadata is retained as acceptance evidence.
+        public_sources = json.loads(binding)["sources"]
+        public_additions = json.loads(map_raw)["additions"]
+        for name, expected in public_sources.items():
+            relative = Path(name)
+            require(not relative.is_absolute() and ".." not in relative.parts
+                    and relative.as_posix() == name, "public source path escaped")
+            actual = (source / relative).lstat()
+            require(stat.S_ISREG(actual.st_mode) and actual.st_size == expected["bytes"],
+                    "complete public source identity differs: " + name)
+            if name in public_additions:
+                require(stat.S_IMODE(actual.st_mode) == public_additions[name]["mode"],
+                        "complete public source identity differs: " + name)
         namespace = {"__name__": "hia_public_extension_historical_input",
                      "__file__": str(source / NATIVE_PUBLIC_HELPER)}
         exec(compile(helper_raw, namespace["__file__"], "exec", dont_inherit=True), namespace)
