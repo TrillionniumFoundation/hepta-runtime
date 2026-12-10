@@ -1,0 +1,116 @@
+name: Read original current graph failure records (7f7f)
+'on':
+  push:
+    branches:
+    - audit/current-graph-failure-observation-20261210-7f7f
+    paths:
+    - .github/workflows/audit-current-graph-failure-7f7f.yml
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: current-graph-failure-observer-7f7f
+  cancel-in-progress: false
+jobs:
+  read-original-records:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+    - name: Read only the fixed failed invocation artifact
+      uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+      with:
+        artifact-ids: '16380852974'
+        run-id: '48486025553'
+        repository: TrillionniumFoundation/hepta-runtime
+        github-token: ${{ github.token }}
+        merge-multiple: true
+        path: ${{ runner.temp }}/current325-failure-original
+    - name: Preserve exact inner failure records and complete tar inventory
+      shell: bash
+      env:
+        AUDIT_DOWNLOAD: ${{ runner.temp }}/current325-failure-original
+        AUDIT_OUTPUT: ${{ runner.temp }}/current325-failure-records
+      run: |
+        python3 - <<'PY'
+        import hashlib
+        import json
+        import os
+        from pathlib import Path
+        import tarfile
+
+        download = Path(os.environ['AUDIT_DOWNLOAD'])
+        output = Path(os.environ['AUDIT_OUTPUT'])
+        output.mkdir(parents=True, exist_ok=False)
+        files = sorted(p for p in download.rglob('*') if p.is_file())
+        if len(files) != 1 or files[0].name != 'current325-build-evidence.tar':
+            raise ValueError('Expected the original single current325-build-evidence.tar')
+        archive = files[0]
+        if archive.is_symlink() or archive.stat().st_size > 8 * 1024**3:
+            raise ValueError('Unexpected artifact type or size')
+        digest = hashlib.sha256()
+        with archive.open('rb') as stream:
+            for block in iter(lambda: stream.read(4 * 1024**2), b''):
+                digest.update(block)
+        prefix = 'current325-build/current-graph/build/public-task-batch-extract/public-hia-current-compiler/'
+        required = ('PROCESS.json', 'construction.stderr', 'construction/RESULT.json')
+        optional = ('construction/public-hia-service-fresh/authors.stderr',
+                    'construction/public-hia-service-fresh/current-audit-intent-inner.stderr',
+                    'construction/public-hia-service-fresh/build.json')
+        selected = {}
+        inventory = []
+        seen = set()
+        with tarfile.open(archive, mode='r:') as source:
+            for member in source:
+                if member.name in seen:
+                    raise ValueError('Duplicate archive member: ' + member.name)
+                seen.add(member.name)
+                if len(seen) > 100000:
+                    raise ValueError('Unexpected archive member count')
+                inventory.append({'path':member.name, 'bytes':member.size,
+                                  'mode':member.mode, 'type':member.type.decode('ascii', 'replace')})
+                if member.name not in {prefix+s for s in required+optional}:
+                    continue
+                if not member.isfile() or member.size > 32 * 1024**2:
+                    raise ValueError('Selected record is not a bounded ordinary file')
+                stream = source.extractfile(member)
+                raw = stream.read(member.size+1)
+                if len(raw) != member.size:
+                    raise ValueError('Incomplete selected record')
+                suffix = member.name[len(prefix):]
+                destination = output / suffix
+                destination.parent.mkdir(parents=True, exist_ok=True)
+                destination.write_bytes(raw)
+                selected[suffix] = {'archive_path':member.name, 'bytes':len(raw),
+                                    'sha256':hashlib.sha256(raw).hexdigest()}
+                print(json.dumps({'record':suffix, 'bytes':len(raw),
+                                  'sha256':selected[suffix]['sha256'],
+                                  'last_12000_decoded_characters':raw.decode('utf-8','replace')[-12000:]}))
+        missing = [name for name in required if name not in selected]
+        record = {'schema':'hepta.audit.original-current-graph-artifact-extraction.v1',
+                  'source_repository':'TrillionniumFoundation/hepta-runtime',
+                  'source_head':'9ca3ceb7a85950d2889a004bd18ee6730d39fc50',
+                  'source_run':48486025553, 'source_job':148987635385,
+                  'source_artifact':16380852974,
+                  'original_zip_api_sha256':'581f85636b4f1552a48aae19cdb76aab97d8975f1b8d427f097c156c5c63f2e5',
+                  'original_zip_hash_is_publisher_metadata':True,
+                  'original_zip_bytes_independently_hashed_by_this_script':False,
+                  'downloaded_tar_bytes':archive.stat().st_size,
+                  'downloaded_tar_sha256':digest.hexdigest(),
+                  'archive_inventory':inventory, 'selected_records':selected,
+                  'missing_required_records':missing,
+                  'missing_optional_records':[name for name in optional if name not in selected],
+                  'no_product_commands_executed':True,
+                  'whole_original_failed_build_reclassified_as_pass':False}
+        (output/'EXTRACTION.json').write_text(json.dumps(record,indent=2)+'\n')
+        if missing:
+            raise ValueError('Required original failure records absent: ' + repr(missing))
+        PY
+    - name: Retain the complete selected records and extraction manifest
+      if: always()
+      uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+      with:
+        name: current325-original-failure-records-9ca-48486025553-7f7f
+        path: ${{ runner.temp }}/current325-failure-records/
+        include-hidden-files: true
+        if-no-files-found: error
+        retention-days: 14
