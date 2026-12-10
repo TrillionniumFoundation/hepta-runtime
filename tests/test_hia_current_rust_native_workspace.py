@@ -42,6 +42,11 @@ def encoded(value):
 
 class CurrentRustNativeWorkspaceTests(unittest.TestCase):
     def setUp(self):
+        previous_umask = os.umask(0o022)
+        self.addCleanup(os.umask, previous_umask)
+        # The real ordinary-file reader admits the caller's owned files. Keep
+        # that UID on hosted runners, whose account need not be UID 1000.
+        self.operator_uid = os.geteuid() or 1000
         self.fixture = workspace_controls.CurrentNativeWorkspaceTests()
         self.fixture.setUp()
         self.addCleanup(self.fixture.doCleanups)
@@ -81,8 +86,6 @@ class CurrentRustNativeWorkspaceTests(unittest.TestCase):
         self.admission = self.children.rust["worker_installation_admission"]
         self.profile = self.children.rust["current_installed_profile"]
         self.parent["worker_installation_admission"] = self.admission
-        previous_umask = os.umask(0o022)
-        self.addCleanup(os.umask, previous_umask)
         self.runs = 0
 
     def run_outer(self, *, selected=True, receipt_change=None, parent_change=None,
@@ -173,7 +176,7 @@ class CurrentRustNativeWorkspaceTests(unittest.TestCase):
         with ExitStack() as stack:
             stack.enter_context(mock.patch.object(self.subject, "load", side_effect=dependency))
             stack.enter_context(mock.patch.object(self.subject.subprocess, "check_output", side_effect=source_bytes))
-            stack.enter_context(mock.patch.object(self.subject.os, "geteuid", return_value=1000))
+            stack.enter_context(mock.patch.object(self.subject.os, "geteuid", return_value=self.operator_uid))
             stack.enter_context(mock.patch.object(workspace, "require_completed", side_effect=validate))
             stack.enter_context(redirect_stdout(io.StringIO()))
             code = self.subject.main(args)
