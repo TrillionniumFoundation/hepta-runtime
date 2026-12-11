@@ -520,6 +520,40 @@ fn generator_noise_is_stripped_but_parameters_named_like_it_survive() {
 	);
 }
 
+/// Compare the actual macro-generated router with the reviewed HIA discovery contract.
+#[test]
+fn registered_hia_tools_match_the_frozen_catalog_exactly() {
+	let catalog: serde_json::Value =
+		serde_json::from_slice(super::hia_contract::CATALOG_BYTES).expect("frozen HIA catalog");
+	let expected = catalog["tools"].as_array().expect("frozen HIA tools");
+	let mut actual = std::collections::BTreeMap::new();
+	for tool in OctofsServer::tool_router()
+		.list_all()
+		.into_iter()
+		.filter(|tool| tool.name.starts_with("hia_"))
+	{
+		let name = tool.name.to_string();
+		let serialized = serde_json::to_value(tool).expect("serialized registered HIA tool");
+		assert!(
+			actual.insert(name.clone(), serialized).is_none(),
+			"duplicate registered HIA tool: {name}"
+		);
+	}
+	assert_eq!(expected.len(), super::hia_contract::TOOLS.len());
+	assert_eq!(actual.len(), expected.len(), "exact registered HIA family");
+	for tool in expected {
+		let name = tool["name"].as_str().expect("frozen HIA tool name");
+		let registered = actual.get(name).expect("registered frozen HIA tool");
+		for field in ["description", "inputSchema", "outputSchema", "annotations"] {
+			assert_eq!(
+				registered.get(field),
+				tool.get(field),
+				"registered HIA {name} {field} differs from its reviewed definition"
+			);
+		}
+	}
+}
+
 /// REA handlers depend on runtime roots/profiles and cannot be exposed without policy.
 #[test]
 fn every_rea_handler_is_runtime_only() {
