@@ -4903,7 +4903,7 @@
     },
     {
       "name": "hia_emit",
-      "description": "Emit machine code with HIA direct code generation only. Use the published canonical lowering or an explicit, supported and checked Agent machine plan. No implicit optimizer, LLVM codegen or external assembler fallback is permitted. Shared output may use a separately identified linker. Reverify actual Core/plan bytes; build success does not claim execution or whole-language refinement. The build receipt retains the actual emitted object artifact and binds it to the final native bytes for independent consumers. Unsupported targets/plans return a diagnostic.",
+      "description": "Emit machine code using the operator-selected HIA producer. The direct producer accepts canonical lowering or an explicit supported checked Agent machine plan. The selfhost producer accepts only explicit primitive v8 scalar canonical object output with its server-pinned compiler; callers cannot choose an executable or compiler pin. No implicit optimizer, LLVM codegen or external assembler fallback is permitted. Shared output may use a separately identified linker. Reverify actual Core/plan bytes; build success does not claim execution or whole-language refinement. The build receipt retains the actual emitted object artifact and binds it to the final native bytes for independent consumers. Unsupported targets/plans return a diagnostic.",
       "inputSchema": {
         "$schema": "https://json-schema.org/draft/2020-12/schema",
         "type": "object",
@@ -5265,7 +5265,11 @@
                 "additionalProperties": false
               },
               "codegen_backend": {
-                "const": "hia-direct"
+                "type": "string",
+                "enum": [
+                  "hia-direct",
+                  "hia-selfhost"
+                ]
               },
               "llvm_codegen_used": {
                 "const": false
@@ -5296,7 +5300,25 @@
               "native_execution_observed",
               "adopted"
             ],
-            "additionalProperties": false
+            "additionalProperties": false,
+            "allOf": [
+              {
+                "if": {
+                  "properties": {
+                    "codegen_backend": {
+                      "const": "hia-selfhost"
+                    }
+                  }
+                },
+                "then": {
+                  "properties": {
+                    "linker_used": {
+                      "const": false
+                    }
+                  }
+                }
+              }
+            ]
           },
           "operation": {
             "type": "object",

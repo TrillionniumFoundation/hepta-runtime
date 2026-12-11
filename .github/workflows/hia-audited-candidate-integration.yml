@@ -3,10 +3,32 @@ name: HIA audited candidate native integration
 on:
   push:
     branches:
+      - main
       - 'audit/hia-audited-candidate-*'
+    paths:
+      # Shared transport, admission, process ownership and output observation
+      # are part of the HIA route even when no hia_* file changes.
+      - 'src/**'
+      - 'Cargo.toml'
+      - 'Cargo.lock'
+      - 'vendor/**'
+      - 'deploy/hia_mcp_catalog.py'
+      - 'deploy/mcp_tool_contract.py'
+      - 'deploy/contracts/hepta-hia-agent-native-v1.json'
+      - 'tests/hia_mcp_catalog_tests.py'
+      - 'tests/hia_native_helper_mcp_integration.py'
+      - 'tests/test_hia_native_helper_mcp_integration.py'
+      - '.github/workflows/hia-audited-candidate-integration.yml'
   pull_request:
     paths:
-      - 'src/mcp/hia_*'
+      - 'src/**'
+      - 'Cargo.toml'
+      - 'Cargo.lock'
+      - 'vendor/**'
+      - 'deploy/hia_mcp_catalog.py'
+      - 'deploy/mcp_tool_contract.py'
+      - 'deploy/contracts/hepta-hia-agent-native-v1.json'
+      - 'tests/hia_mcp_catalog_tests.py'
       - 'tests/hia_native_helper_mcp_integration.py'
       - 'tests/test_hia_native_helper_mcp_integration.py'
       - '.github/workflows/hia-audited-candidate-integration.yml'
@@ -16,9 +38,9 @@ permissions:
   contents: read
 
 env:
-  # New audited-pair lane; the historical common-candidate workflow is unchanged.
+  # Freeze this feature pair; historical results retain their original source pins.
   # The exact producer must still pass all existing Runtime admission checks.
-  HEPTA_SOURCE_SHA: 'fb52a84da2fab2687c1d08077c4a95dc72610e77'
+  HEPTA_SOURCE_SHA: 'd03dc0f22e3e32e91c664d377e284c5fb68640ba'
   CARGO_INCREMENTAL: '0'
   CARGO_PROFILE_DEV_DEBUG: '0'
   CARGO_PROFILE_TEST_DEBUG: '0'
@@ -133,6 +155,7 @@ jobs:
             --expected-hepta-source "$HEPTA_SOURCE_SHA" \
             --cold-report "$RUNNER_TEMP/hia-common-cold.json" \
             --output "$RUNNER_TEMP/hia-common-native" \
+            --selfhost-object-producer \
             --allow-disposable-sshd 2>&1 | tee "$RUNNER_TEMP/hia-common-stage/integration.log"
 
       - name: Preserve original stage outcomes

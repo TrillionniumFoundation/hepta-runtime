@@ -2,9 +2,11 @@
 
 The optional `hia_worker` configuration registers eleven HIA tools in the actual
 Rust MCP router. The worker emits x86-64 machine code and ELF objects through
-Hepta's direct backend. The Agent selects program changes and explicit machine
-plans; the adapter runs no profitability optimizer and offers no compiler or
-assembler fallback.
+an administrator-selected HIA producer. The default is Hepta's direct backend;
+an explicitly pinned standalone selfhost compiler supports a bounded canonical
+object path. The Agent selects program changes and, for the direct producer,
+explicit machine plans. The adapter runs no profitability optimizer and offers
+no implicit compiler or assembler fallback.
 
 The tool family is disabled unless an administrator configures a pinned worker.
 The source contract is `src/mcp/hia_tool_catalog.json`. `tools/list` preserves its
@@ -107,6 +109,55 @@ remain hosted. The first integration selection exercises the
 `HEPTA_HIA_AGENT_IDENTITY_MANIFEST` scalar guard and real emitted workload images;
 it does not claim that the entire worker has become native.
 
+## Explicit selfhost object producer
+
+The optional paired `hia_worker` fields `selfhost_compiler_manifest` and
+`selfhost_compiler_sha256` select the standalone selfhost compiler instead of
+the default direct producer. This selection is separate from the native helper
+bundle: enabling a scalar helper does not select a standalone compiler.
+`config/hia-worker-selfhost.example.json` illustrates the additional fields.
+Omitting both fields keeps the direct producer and omits them from serialized
+profile JSON; an otherwise identical profile retains its identity.
+
+The path must be absolute, permitted by the configured host's read policy,
+outside protected roots and outside the mutable worker state. The lowercase
+digest is SHA-256 of the exact original bytes of the
+`hepta.hia.program-selfhost-compiler.v1` manifest, not a hash of a reserialized
+document or of the compiler ELF. That manifest separately pins its executable,
+source, cold qualification and provenance. The installed worker validates those
+producer requirements; a well-formed configuration pin alone is not qualification.
+
+Query installation identities with exactly the selection used by the runtime:
+
+```sh
+python3 -B -E -s -m hepta.hia_agent_worker \
+  --installation-manifest \
+  --selfhost-compiler-manifest /srv/hepta-install/selfhost-compiler.json \
+  --selfhost-compiler-sha256 ACTUAL_LOWERCASE_MANIFEST_SHA256
+```
+
+Copy the returned worker, backend and catalog identities into the profile.
+`worker_sha256` still identifies the installed source inventory;
+`backend_sha256` also binds the selected producer description, including the
+manifest, executable and source provenance. The runtime includes the path and
+manifest digest in the complete profile and request hashes, and passes both on
+fixed argv. Tool arguments cannot choose a compiler, switch producers or supply
+these installation fields. A changed selection under an existing mutation key
+conflicts with its original owner rather than starting a replacement job.
+
+This first selfhost path admits explicit primitive v8 scalar Core with
+`codegen.kind: "canonical"` and `output_kind: "object"` only. A completed result
+must report `codegen_backend: "hia-selfhost"` and `linker_used: false`; the runtime
+checks that the reported producer matches the configured one. Shared output,
+Agent plans, evaluation and adoption are not part of this selfhost slice.
+Unsupported requests retain a diagnostic instead of a direct-producer fallback.
+The Python worker, JSON protocol, journal and persistence remain hosted.
+
+Object production does not extend the MCP verifier's independent Safe Core
+machine-proof range. That existing entry remains the advertised v1 shared-image
+profile; a selfhost object or a build receipt does not become an independent
+machine proof merely because emission completed.
+
 ## Discovery and use
 
 Call `hia_describe` with `{"section":"manifest"}`. Read its returned resources
@@ -122,8 +173,8 @@ relative controller paths, traversal and paths outside the worker artifact roots
 The worker captures a bounded stable regular-file snapshot. No caller path is
 used as an executable or output location.
 
-`hia_emit` specifically calls the direct backend. The legacy Hepta CLI `hia emit`
-command is a different command and is not used by this integration. Object
+`hia_emit` calls the administrator-selected producer. The legacy Hepta CLI
+`hia emit` command is a different command and is not used by this integration. Object
 emission, optional linking, native evaluation and adoption have distinct receipts.
 Core admission, behavioral equivalence, lowering validation, encoding checks and
 measured benefit remain separate claims. Unsupported proof domains stay explicit.
@@ -202,6 +253,66 @@ candidate native integration` workflow freezes a Hepta commit and the exact
 Runtime commit, retains the original cold and language reports, and builds the
 identity image only from the successful cold B3 compiler. Its cold qualification
 and cleanup budgets remain 180 and 3 seconds.
+
+Both candidate workflows now freeze Hepta at
+`d03dc0f22e3e32e91c664d377e284c5fb68640ba`, whose catalog includes the explicit
+selfhost object producer. The common lane retains its direct/native-helper
+scenario. The `HIA audited candidate native integration` lane additionally passes
+`--selfhost-object-producer` to the same disposable hosted harness. Its Runtime source is the exact
+pull-request head or push commit recorded by the workflow. It runs for relevant
+changes pushed to `main` or the
+audited-candidate branches, and for relevant pull requests. Its path filters
+include all Runtime source and dependency inputs, plus the catalog consumers
+and integration harness. Shared process ownership, transport and output
+observation can change HIA behavior without changing a `hia_*` file; those
+changes must still exercise the actual MCP/SSH/native lifecycle. A successful
+run qualifies the recorded Runtime commit with the frozen Hepta commit. It does
+not qualify the latest Hepta main, update the producer pin, or deploy a worker.
+Changing that pin requires a separately reviewed producer/source pair.
+
+The added selfhost scenario builds the standalone compiler with the admitted B3
+and that run's original matching cold report, then queries its actual installation
+with the same manifest selection used in the Runtime profile. It opens the real
+Rust stdio router and SSH worker with separate private state, reads the selected
+producer's discovery example, and calls context, candidate, Core admission,
+canonical object emission and same-producer encoding verification through MCP.
+It retains the actual object and checks the build.v2 receipt against the compiler
+manifest, executable, cold identity and backend pin. A source-admitted child then
+enters the public `hia build --backend selfhost` CLI with that same manifest and
+requires byte-identical object output. The harness links the exact MCP-returned
+object to a small C caller and executes all 256 u8 inputs of the reviewed discovery
+identity example in a separate process, retaining every expected and actual
+result, the object and executable hashes, and command outputs. Linking belongs
+to this explicit test consumer; the selfhost emit API remains object-only with
+`linker_used: false`. CLI observation is bounded by 45 seconds, with the producer's
+original 30-second build limit unchanged; C linking and execution are bounded by
+20 and 5 seconds. Commands use the admitted source's bounded capture, which
+retains a non-reaped leader until its one process-group cleanup attempt, bounds
+both streams and records any capture or cleanup failure. This is process
+lifetime control, without claiming containment of detached descendants. This
+is a finite ABI execution check, not a performance result
+or independent machine-refinement proof. It does not replace any
+direct/helper scenario or relax the 180+3-second cold budget, 45-minute job limit,
+source checks, hosted-runner restriction or SSH lifecycle. This scenario qualifies
+neither selfhost shared/evaluate/adopt routes nor independent machine refinement.
+
+The previous common pin `914bba13ff5a34ce9e0f8c9a34321254bfa4fb1d` and audited
+pin `bbc149b477c379b207d689437dd18d5567d5c748` remain attached to their historical
+Runtime commits and run records. They cannot qualify the expanded current
+catalog. In particular, [run 48762495491](https://github.com/TrillionniumFoundation/hepta-runtime/actions/runs/48762495491)
+completed successfully on 2026-12-11 for Runtime
+`29321e368e8c8a0a3a4c8c18fdc16f5e4129ec65` and the frozen `bbc149` producer;
+that run did not exercise this new selfhost-object scenario.
+
+Historical [run 48755853186](https://github.com/TrillionniumFoundation/hepta-runtime/actions/runs/48755853186)
+completed successfully on 2026-12-11 with Runtime
+`6c75846f2e60eec0dbd6e2e254d2157ae8bb79cc` and Hepta
+`fb52a84da2fab2687c1d08077c4a95dc72610e77`. That result remains evidence for
+that older frozen pair. The newly selected Hepta revision requires fresh cold,
+language and real MCP/SSH/native qualification against its accompanying exact
+Runtime commit; earlier cold reports or installation observations cannot be
+borrowed across source identities. Updating the pin is not a passing result or
+a production deployment.
 
 The joint harness uses a disposable GitHub-hosted runner, real loopback OpenSSH,
 the existing durable process owner, and actual stdio MCP. It checks exact
