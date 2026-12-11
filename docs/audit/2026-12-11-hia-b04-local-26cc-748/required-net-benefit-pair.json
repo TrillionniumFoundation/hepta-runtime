@@ -1,0 +1,5123 @@
+{
+  "base_check": {
+    "adopted": false,
+    "candidate": {
+      "id": "a-93112d22d1074363a74a07d79f7ea182",
+      "sha256": "1f2f4caaa40ffc40d8f94e67d3aa051b3453a7e8d0424bbaad231259143a5ce9",
+      "uri": "hia://artifacts/85ab70765b9b40088019484a1a929a8d"
+    },
+    "checks": [
+      {
+        "assumptions": [
+          {
+            "id": "identified_checker_execution",
+            "statement": "The identified Python runtime, checker source and hashing implementation execute their specified checks faithfully."
+          }
+        ],
+        "assumptions_artifact": {
+          "id": "a-c0eb3eda3b604b85a658d494c314337f",
+          "sha256": "49a3b9b71af194046a7635ff14c968762c984da79820e04654f2e439b9cce244",
+          "uri": "hia://artifacts/087fbf8c09044fa59669da7de8febfa5"
+        },
+        "checker": {
+          "auxiliary_checker_sha256": null,
+          "installation": {
+            "backend_sha256": "8c953e76e7d05e5d2b0778bd10300d1905178c1f9f156edc0b57917c37dbf76e",
+            "catalog_sha256": "93117a7d1bc48a7626d244f45910c567492e34cb69ce7b4fd626f66985d8f1f4",
+            "worker_sha256": "26dc782a27347c017761496d7c359e8ca5f973165c2cd161274520768926e23d"
+          },
+          "method": "core_admission",
+          "name": "hepta.hia_program.verify_program",
+          "native_selection_sha256": "6604a2c95cdcabf1c136d786b1d10dea92eacea91e53a930d35507608dc785b6",
+          "python": {
+            "implementation": "CPython",
+            "version": "3.14.4"
+          },
+          "solver": null
+        },
+        "claim": "core_admission",
+        "domain": "Exact canonical Core accepted by the installed whole-program checker; no behavioral or native claim",
+        "evidence_artifact": {
+          "id": "a-9f59e079f01c460bb3bfba9139c42dea",
+          "sha256": "ea5bda9625a10ee0d8caa66239c449cd20aebdf13f22207e29e614adb8507574",
+          "uri": "hia://artifacts/0d6a6eca717d4541b55e70573c32fb2c"
+        },
+        "execution_authority_granted": false,
+        "global_safety_proved": false,
+        "profile": {
+          "id": "hia-validation-v1",
+          "sha256": "38b573722001d47f93e81d80d379a0d0f6686fcc36e28593ed92dc6d88d9c100"
+        },
+        "property": {
+          "id": "core_admission",
+          "statement": "The installed whole-program verifier accepts these exact canonical Core bytes; this is an admission predicate, not a language soundness theorem."
+        },
+        "schema": "hepta.hia.agent.proof-result.v1",
+        "status": "proved",
+        "subject": {
+          "base_core_sha256": null,
+          "base_program": null,
+          "candidate": {
+            "id": "a-93112d22d1074363a74a07d79f7ea182",
+            "sha256": "1f2f4caaa40ffc40d8f94e67d3aa051b3453a7e8d0424bbaad231259143a5ce9",
+            "uri": "hia://artifacts/85ab70765b9b40088019484a1a929a8d"
+          },
+          "candidate_core_sha256": "1f2f4caaa40ffc40d8f94e67d3aa051b3453a7e8d0424bbaad231259143a5ce9",
+          "context": {
+            "id": "ctx-ab313f9dd6a64a1ca601ed9f587e6a1b",
+            "sha256": "25725cb59d8b7e3e8ed3189e70a9ddd642e237e837a007c30962d784659a1863"
+          },
+          "kind": "core",
+          "target_profile": {
+            "id": "hia-target-v1",
+            "sha256": "1b899b87637db6848c49d31e6df0b66cde994ee3d2a5a426141bc2468d080dd7"
+          }
+        },
+        "unproved_obligations": [
+          {
+            "id": "checker_soundness",
+            "statement": "No machine-checked soundness proof of the Python checker, its models or optional solver is supplied."
+          },
+          {
+            "id": "whole_language_soundness",
+            "statement": "No safety theorem for the complete HIA language or arbitrary programs is established."
+          },
+          {
+            "id": "core_to_machine_refinement",
+            "statement": "No independent semantic refinement from this Core to actual executed machine instructions is established by this check."
+          },
+          {
+            "id": "abi_ffi_loading",
+            "statement": "Native caller validity, ABI/FFI implementations, loader mapping, symbol interposition and external memory liveness are not proved."
+          },
+          {
+            "id": "native_resources",
+            "statement": "Native stack, heap, wall-time and process resource bounds, including exhaustion behavior, are not proved."
+          },
+          {
+            "id": "termination_outside_profile",
+            "statement": "Termination outside the checker's stated domain is not established."
+          },
+          {
+            "id": "concurrency_and_side_channels",
+            "statement": "Concurrency, signals, hardware faults, timing and side-channel properties are not established."
+          }
+        ],
+        "validator": {
+          "id": "hia-validation-v1",
+          "sha256": "38b573722001d47f93e81d80d379a0d0f6686fcc36e28593ed92dc6d88d9c100"
+        }
+      }
+    ],
+    "subject": {
+      "kind": "core"
+    },
+    "verification_receipt": {
+      "id": "a-33fb1b3ec0f74fbcbd15a1444d6501af",
+      "sha256": "97e25e7b3039c77286cc524af4ca8ccf8b925065b5a4a23c34702ee5f830864b",
+      "uri": "hia://artifacts/e01ed475cec24d7d852551b9e59b9c66"
+    }
+  },
+  "baseline_build": {
+    "adopted": false,
+    "backend_profile": {
+      "id": "hia-backend-v1",
+      "sha256": "a4a57e20b56f753fafb618f53132f450ac1da73d63d0e831787e5da02d36a1b5"
+    },
+    "build_receipt": {
+      "id": "a-0587712540ad415bb0784f9276bb6fab",
+      "sha256": "f38b05aecb0130e02311d41ad019de9df12b01d8e853e01dc2ca34f0f7920d7f",
+      "uri": "hia://artifacts/fc5d1932f25c4a208d38e071bf28def7"
+    },
+    "candidate": {
+      "id": "a-93112d22d1074363a74a07d79f7ea182",
+      "sha256": "1f2f4caaa40ffc40d8f94e67d3aa051b3453a7e8d0424bbaad231259143a5ce9",
+      "uri": "hia://artifacts/85ab70765b9b40088019484a1a929a8d"
+    },
+    "codegen_backend": "hia-selfhost",
+    "external_assembler_used": false,
+    "linker_used": true,
+    "llvm_codegen_used": false,
+    "native_artifact": {
+      "id": "a-18238d1acd4847d5a3def82363258626",
+      "sha256": "cbd5996e879f2cef0f4ecd4affa6360bec7c94d9c4e57d5adad1a3ee271ae7d8",
+      "uri": "hia://artifacts/e0f219d987e54bbf941873a6d6317e58"
+    },
+    "native_execution_observed": false,
+    "selfhost_delivery_profile": "selfhost-scalar-shared-v1",
+    "target_profile": {
+      "id": "hia-target-v1",
+      "sha256": "1b899b87637db6848c49d31e6df0b66cde994ee3d2a5a426141bc2468d080dd7"
+    }
+  },
+  "baseline_program": {
+    "id": "a-93112d22d1074363a74a07d79f7ea182",
+    "sha256": "1f2f4caaa40ffc40d8f94e67d3aa051b3453a7e8d0424bbaad231259143a5ce9",
+    "uri": "hia://artifacts/85ab70765b9b40088019484a1a929a8d"
+  },
+  "candidate_build": {
+    "adopted": false,
+    "backend_profile": {
+      "id": "hia-backend-v1",
+      "sha256": "a4a57e20b56f753fafb618f53132f450ac1da73d63d0e831787e5da02d36a1b5"
+    },
+    "build_receipt": {
+      "id": "a-6d33edb520dc4c6f8ce115eb3860536c",
+      "sha256": "9e9e71b98f9b625eb7cd6b01e23ee16d77a762b418ff584b1028bbbd71a7a1d1",
+      "uri": "hia://artifacts/74eedd31e5fd411e8c2c7c0610dabc81"
+    },
+    "candidate": {
+      "id": "a-7e540cf88c6e455793732df8bec4147f",
+      "sha256": "15b7e8c1950533938b6a977c3e5a5378a814886bb8f21aea2f04cff25397d1a7",
+      "uri": "hia://artifacts/a2e1c0292db44b9c97385a2cfebd87b3"
+    },
+    "codegen_backend": "hia-selfhost",
+    "external_assembler_used": false,
+    "linker_used": true,
+    "llvm_codegen_used": false,
+    "native_artifact": {
+      "id": "a-31c75f88020c4b3cb26b23db4ae49adb",
+      "sha256": "95df02b1ba8b9522ba90c39f1640606958e34477f2cb7d14d5895815054ba0ea",
+      "uri": "hia://artifacts/3df06d6679204f26bfd27e51dd92b44a"
+    },
+    "native_execution_observed": false,
+    "selfhost_delivery_profile": "selfhost-scalar-shared-v1",
+    "target_profile": {
+      "id": "hia-target-v1",
+      "sha256": "1b899b87637db6848c49d31e6df0b66cde994ee3d2a5a426141bc2468d080dd7"
+    }
+  },
+  "candidate_check": {
+    "adopted": false,
+    "candidate": {
+      "id": "a-7e540cf88c6e455793732df8bec4147f",
+      "sha256": "15b7e8c1950533938b6a977c3e5a5378a814886bb8f21aea2f04cff25397d1a7",
+      "uri": "hia://artifacts/a2e1c0292db44b9c97385a2cfebd87b3"
+    },
+    "checks": [
+      {
+        "assumptions": [
+          {
+            "id": "identified_checker_execution",
+            "statement": "The identified Python runtime, checker source and hashing implementation execute their specified checks faithfully."
+          }
+        ],
+        "assumptions_artifact": {
+          "id": "a-6bdb9f771f40446ca9bf05283675b7d7",
+          "sha256": "5beb2c14606d3a1f068cedb519ef74288b1b4b113a913b157217239e95404b7e",
+          "uri": "hia://artifacts/a9c3f7affd764432b209bccbb93d84c5"
+        },
+        "checker": {
+          "auxiliary_checker_sha256": null,
+          "installation": {
+            "backend_sha256": "8c953e76e7d05e5d2b0778bd10300d1905178c1f9f156edc0b57917c37dbf76e",
+            "catalog_sha256": "93117a7d1bc48a7626d244f45910c567492e34cb69ce7b4fd626f66985d8f1f4",
+            "worker_sha256": "26dc782a27347c017761496d7c359e8ca5f973165c2cd161274520768926e23d"
+          },
+          "method": "core_admission",
+          "name": "hepta.hia_program.verify_program",
+          "native_selection_sha256": "6604a2c95cdcabf1c136d786b1d10dea92eacea91e53a930d35507608dc785b6",
+          "python": {
+            "implementation": "CPython",
+            "version": "3.14.4"
+          },
+          "solver": null
+        },
+        "claim": "core_admission",
+        "domain": "Exact canonical Core accepted by the installed whole-program checker; no behavioral or native claim",
+        "evidence_artifact": {
+          "id": "a-092c41f9e4e1405fb90b494a8fafce80",
+          "sha256": "8a65eab13a35654cafd9c486c082cc53f33b5f129583ec144489964b2c13f88b",
+          "uri": "hia://artifacts/a073bba19bda4c2991b2a90b1ce2aa92"
+        },
+        "execution_authority_granted": false,
+        "global_safety_proved": false,
+        "profile": {
+          "id": "hia-validation-v1",
+          "sha256": "38b573722001d47f93e81d80d379a0d0f6686fcc36e28593ed92dc6d88d9c100"
+        },
+        "property": {
+          "id": "core_admission",
+          "statement": "The installed whole-program verifier accepts these exact canonical Core bytes; this is an admission predicate, not a language soundness theorem."
+        },
+        "schema": "hepta.hia.agent.proof-result.v1",
+        "status": "proved",
+        "subject": {
+          "base_core_sha256": "1f2f4caaa40ffc40d8f94e67d3aa051b3453a7e8d0424bbaad231259143a5ce9",
+          "base_program": {
+            "id": "a-93112d22d1074363a74a07d79f7ea182",
+            "sha256": "1f2f4caaa40ffc40d8f94e67d3aa051b3453a7e8d0424bbaad231259143a5ce9",
+            "uri": "hia://artifacts/85ab70765b9b40088019484a1a929a8d"
+          },
+          "candidate": {
+            "id": "a-7e540cf88c6e455793732df8bec4147f",
+            "sha256": "15b7e8c1950533938b6a977c3e5a5378a814886bb8f21aea2f04cff25397d1a7",
+            "uri": "hia://artifacts/a2e1c0292db44b9c97385a2cfebd87b3"
+          },
+          "candidate_core_sha256": "15b7e8c1950533938b6a977c3e5a5378a814886bb8f21aea2f04cff25397d1a7",
+          "context": {
+            "id": "ctx-ab313f9dd6a64a1ca601ed9f587e6a1b",
+            "sha256": "25725cb59d8b7e3e8ed3189e70a9ddd642e237e837a007c30962d784659a1863"
+          },
+          "kind": "core",
+          "target_profile": {
+            "id": "hia-target-v1",
+            "sha256": "1b899b87637db6848c49d31e6df0b66cde994ee3d2a5a426141bc2468d080dd7"
+          }
+        },
+        "unproved_obligations": [
+          {
+            "id": "checker_soundness",
+            "statement": "No machine-checked soundness proof of the Python checker, its models or optional solver is supplied."
+          },
+          {
+            "id": "whole_language_soundness",
+            "statement": "No safety theorem for the complete HIA language or arbitrary programs is established."
+          },
+          {
+            "id": "core_to_machine_refinement",
+            "statement": "No independent semantic refinement from this Core to actual executed machine instructions is established by this check."
+          },
+          {
+            "id": "abi_ffi_loading",
+            "statement": "Native caller validity, ABI/FFI implementations, loader mapping, symbol interposition and external memory liveness are not proved."
+          },
+          {
+            "id": "native_resources",
+            "statement": "Native stack, heap, wall-time and process resource bounds, including exhaustion behavior, are not proved."
+          },
+          {
+            "id": "termination_outside_profile",
+            "statement": "Termination outside the checker's stated domain is not established."
+          },
+          {
+            "id": "concurrency_and_side_channels",
+            "statement": "Concurrency, signals, hardware faults, timing and side-channel properties are not established."
+          }
+        ],
+        "validator": {
+          "id": "hia-validation-v1",
+          "sha256": "38b573722001d47f93e81d80d379a0d0f6686fcc36e28593ed92dc6d88d9c100"
+        }
+      },
+      {
+        "assumptions": [
+          {
+            "id": "identified_checker_execution",
+            "statement": "The identified Python runtime, checker source and hashing implementation execute their specified checks faithfully."
+          },
+          {
+            "id": "same_core_environment",
+            "statement": "Both programs use the same declared Core semantics and external-effect/allocation environment; this does not prove a deployed environment implements that model."
+          },
+          {
+            "id": "complete_finite_domain",
+            "statement": "The input domain is the complete declared-width domain of the checked pure scalar acyclic functions, limited to 12 input bits and 4096 enumerated cases; the reference interpreter defines the observations."
+          }
+        ],
+        "assumptions_artifact": {
+          "id": "a-bb6a2a70d02847328f69cd76b4e7f014",
+          "sha256": "4b57afe93e050a1d87eef5776de2a83d71df423c8b973f530ad904bb6b54d2bd",
+          "uri": "hia://artifacts/c172ac330c894d10807c93ccbaf8904c"
+        },
+        "checker": {
+          "auxiliary_checker_sha256": null,
+          "installation": {
+            "backend_sha256": "8c953e76e7d05e5d2b0778bd10300d1905178c1f9f156edc0b57917c37dbf76e",
+            "catalog_sha256": "93117a7d1bc48a7626d244f45910c567492e34cb69ce7b4fd626f66985d8f1f4",
+            "worker_sha256": "26dc782a27347c017761496d7c359e8ca5f973165c2cd161274520768926e23d"
+          },
+          "method": "finite_domain",
+          "name": "hepta.hia_agent_service.HIAAgentService._behavior_equivalence",
+          "native_selection_sha256": "6604a2c95cdcabf1c136d786b1d10dea92eacea91e53a930d35507608dc785b6",
+          "python": {
+            "implementation": "CPython",
+            "version": "3.14.4"
+          },
+          "solver": null
+        },
+        "claim": "behavior_equivalence",
+        "domain": "Exhaustive complete pure acyclic scalar domain (at most 12 total input bits), including first trap and resource ledger",
+        "evidence_artifact": {
+          "id": "a-e9b9a0ad9a324c53bff84a9a65422fd2",
+          "sha256": "66cb8e5007122f9cf064172b55b9be7ed8d65a97b04cda9d29b56f2dc6d73152",
+          "uri": "hia://artifacts/a68976223c784d35a1a5a0b44644fabd"
+        },
+        "execution_authority_granted": false,
+        "global_safety_proved": false,
+        "profile": {
+          "id": "hia-validation-v1",
+          "sha256": "38b573722001d47f93e81d80d379a0d0f6686fcc36e28593ed92dc6d88d9c100"
+        },
+        "property": {
+          "id": "behavior_equivalence",
+          "statement": "For every input in the declared pure acyclic scalar domain, base and candidate agree on return status, values, first trap and modeled Core resources."
+        },
+        "schema": "hepta.hia.agent.proof-result.v1",
+        "status": "proved",
+        "subject": {
+          "base_core_sha256": "1f2f4caaa40ffc40d8f94e67d3aa051b3453a7e8d0424bbaad231259143a5ce9",
+          "base_program": {
+            "id": "a-93112d22d1074363a74a07d79f7ea182",
+            "sha256": "1f2f4caaa40ffc40d8f94e67d3aa051b3453a7e8d0424bbaad231259143a5ce9",
+            "uri": "hia://artifacts/85ab70765b9b40088019484a1a929a8d"
+          },
+          "candidate": {
+            "id": "a-7e540cf88c6e455793732df8bec4147f",
+            "sha256": "15b7e8c1950533938b6a977c3e5a5378a814886bb8f21aea2f04cff25397d1a7",
+            "uri": "hia://artifacts/a2e1c0292db44b9c97385a2cfebd87b3"
+          },
+          "candidate_core_sha256": "15b7e8c1950533938b6a977c3e5a5378a814886bb8f21aea2f04cff25397d1a7",
+          "context": {
+            "id": "ctx-ab313f9dd6a64a1ca601ed9f587e6a1b",
+            "sha256": "25725cb59d8b7e3e8ed3189e70a9ddd642e237e837a007c30962d784659a1863"
+          },
+          "kind": "core",
+          "target_profile": {
+            "id": "hia-target-v1",
+            "sha256": "1b899b87637db6848c49d31e6df0b66cde994ee3d2a5a426141bc2468d080dd7"
+          }
+        },
+        "unproved_obligations": [
+          {
+            "id": "checker_soundness",
+            "statement": "No machine-checked soundness proof of the Python checker, its models or optional solver is supplied."
+          },
+          {
+            "id": "whole_language_soundness",
+            "statement": "No safety theorem for the complete HIA language or arbitrary programs is established."
+          },
+          {
+            "id": "core_to_machine_refinement",
+            "statement": "No independent semantic refinement from this Core to actual executed machine instructions is established by this check."
+          },
+          {
+            "id": "abi_ffi_loading",
+            "statement": "Native caller validity, ABI/FFI implementations, loader mapping, symbol interposition and external memory liveness are not proved."
+          },
+          {
+            "id": "native_resources",
+            "statement": "Native stack, heap, wall-time and process resource bounds, including exhaustion behavior, are not proved."
+          },
+          {
+            "id": "termination_outside_profile",
+            "statement": "Termination outside the checker's stated domain is not established."
+          },
+          {
+            "id": "concurrency_and_side_channels",
+            "statement": "Concurrency, signals, hardware faults, timing and side-channel properties are not established."
+          }
+        ],
+        "validator": {
+          "id": "hia-validation-v1",
+          "sha256": "38b573722001d47f93e81d80d379a0d0f6686fcc36e28593ed92dc6d88d9c100"
+        }
+      }
+    ],
+    "subject": {
+      "kind": "core"
+    },
+    "verification_receipt": {
+      "id": "a-c37013bf16f74837b6ac3a20adbddbb1",
+      "sha256": "3dcafb490fdecb6415b115cffaa601dc40afe6a7fe4ebaee80813d572b8969c5",
+      "uri": "hia://artifacts/4513789623b14b9cbecd196109f70bbc"
+    }
+  },
+  "candidate_program": {
+    "id": "a-7e540cf88c6e455793732df8bec4147f",
+    "sha256": "15b7e8c1950533938b6a977c3e5a5378a814886bb8f21aea2f04cff25397d1a7",
+    "uri": "hia://artifacts/a2e1c0292db44b9c97385a2cfebd87b3"
+  },
+  "evaluation": {
+    "adopted": false,
+    "baseline_artifact": {
+      "id": "a-18238d1acd4847d5a3def82363258626",
+      "sha256": "cbd5996e879f2cef0f4ecd4affa6360bec7c94d9c4e57d5adad1a3ee271ae7d8",
+      "uri": "hia://artifacts/e0f219d987e54bbf941873a6d6317e58"
+    },
+    "candidate_artifact": {
+      "id": "a-31c75f88020c4b3cb26b23db4ae49adb",
+      "sha256": "95df02b1ba8b9522ba90c39f1640606958e34477f2cb7d14d5895815054ba0ea",
+      "uri": "hia://artifacts/3df06d6679204f26bfd27e51dd92b44a"
+    },
+    "evaluation_receipt": {
+      "id": "a-6a9fab25e9784daab670ee517d8ffa49",
+      "sha256": "7eecf5e00e38b4eb97cb36b7da070f99d22d9fe167e14ff2700ec8b5d5ef7f59",
+      "uri": "hia://artifacts/0ce7d47bc8bb4e9986e6d003408c9a1d"
+    },
+    "full_cost_ledger": {
+      "id": "a-dd972d2e0a2749deacd6b2e2c1a3a4b8",
+      "sha256": "92a0a545b6da1bdf5dc39def47bed0f4717894873ff49144d4335e6a513314e0",
+      "uri": "hia://artifacts/b951d5f5842f48a299e236c519bc246d"
+    },
+    "measurements": {
+      "id": "a-42007e8c09c3448aa32a4a8cd16d2526",
+      "sha256": "8cce063e809aef581fd5d2abd33c0a75378d6ce8ae2b20e127471ec1fc4f629e",
+      "uri": "hia://artifacts/e8dd3609a976423784285cf2ef7bc591"
+    },
+    "outcome": "unchanged",
+    "planned_workload_complete": true,
+    "report_complete": true,
+    "selfhost_execution_profile": "selfhost-scalar-shared-execution-v1",
+    "termination_confirmed": true
+  },
+  "execution_subjects": {
+    "baseline": {
+      "reference": {
+        "id": "a-0b63dc3d19a649b09b8c5fd4909c6df1",
+        "sha256": "a23efa1478ddb41ccd0a5ae827b2d772213f9673c1aa16ce825ccea689bc7740",
+        "uri": "hia://artifacts/8a761c0ad83c41aebf3aac58cbdf8898"
+      },
+      "subject": {
+        "candidate": {
+          "id": "a-93112d22d1074363a74a07d79f7ea182",
+          "sha256": "1f2f4caaa40ffc40d8f94e67d3aa051b3453a7e8d0424bbaad231259143a5ce9",
+          "uri": "hia://artifacts/85ab70765b9b40088019484a1a929a8d"
+        },
+        "codegen": {
+          "kind": "canonical",
+          "lowering_profile": {
+            "id": "hia-lowering-v1",
+            "sha256": "4f02051abf3333eca65c4bbd2d1627332ee8671338248e32b649c1f97efbdbcf"
+          }
+        },
+        "context": {
+          "id": "ctx-ab313f9dd6a64a1ca601ed9f587e6a1b",
+          "sha256": "25725cb59d8b7e3e8ed3189e70a9ddd642e237e837a007c30962d784659a1863"
+        },
+        "core_sha256": "1f2f4caaa40ffc40d8f94e67d3aa051b3453a7e8d0424bbaad231259143a5ce9",
+        "delivery_profile": "selfhost-scalar-shared-v1",
+        "execution_profile": "selfhost-scalar-shared-execution-v1",
+        "final_image_sha256": "cbd5996e879f2cef0f4ecd4affa6360bec7c94d9c4e57d5adad1a3ee271ae7d8",
+        "foreign_buffer_exports": [],
+        "input_sha256": "1f2f4caaa40ffc40d8f94e67d3aa051b3453a7e8d0424bbaad231259143a5ce9",
+        "installation": {
+          "backend_sha256": "8c953e76e7d05e5d2b0778bd10300d1905178c1f9f156edc0b57917c37dbf76e",
+          "catalog_sha256": "93117a7d1bc48a7626d244f45910c567492e34cb69ce7b4fd626f66985d8f1f4",
+          "worker_sha256": "26dc782a27347c017761496d7c359e8ca5f973165c2cd161274520768926e23d"
+        },
+        "machine_plan": null,
+        "native_build": {
+          "artifact_sha256": "cbd5996e879f2cef0f4ecd4affa6360bec7c94d9c4e57d5adad1a3ee271ae7d8",
+          "build_deadline_met": true,
+          "commands": [
+            {
+              "argv": [
+                "/usr/bin/x86_64-linux-gnu-ld.bfd",
+                "--version"
+              ],
+              "process_guard": {
+                "capture_argv": [
+                  "/home/qian-qi/hia-audit-38b4-20261211/audit-venv/bin/python",
+                  "-B",
+                  "-E",
+                  "-s",
+                  "-m",
+                  "hepta.hia_agent_exec",
+                  "1240168",
+                  "/usr/bin/x86_64-linux-gnu-ld.bfd",
+                  "--version"
+                ],
+                "module": "hepta.hia_agent_exec",
+                "profile": "linux-pdeathsig-sigkill-exec-v1",
+                "role": "set parent-death SIGKILL then exec the recorded tool argv in the same PID",
+                "sha256": "05ff21ed82659d6830450e1d000dbbd7f72f5baf65b5d3b0725638fcb864b93b"
+              },
+              "returncode": 0,
+              "status": "completed",
+              "stderr_complete": true,
+              "stderr_hex": "",
+              "stderr_total_bytes": 0,
+              "stdout_complete": true,
+              "stdout_hex": "474e55206c642028474e552042696e7574696c7320666f72205562756e74752920322e34360a436f70797269676874202843292032303236204672656520536f66747761726520466f756e646174696f6e2c20496e632e0a546869732070726f6772616d206973206672656520736f6674776172653b20796f75206d61792072656469737472696275746520697420756e64657220746865207465726d73206f660a74686520474e552047656e6572616c205075626c6963204c6963656e73652076657273696f6e2033206f722028617420796f7572206f7074696f6e292061206c617465722076657273696f6e2e0a546869732070726f6772616d20686173206162736f6c7574656c79206e6f2077617272616e74792e0a",
+              "stdout_total_bytes": 281
+            },
+            {
+              "argv": [
+                "/usr/bin/x86_64-linux-gnu-ld.bfd",
+                "-m",
+                "elf_x86_64",
+                "-shared",
+                "-z",
+                "defs",
+                "-z",
+                "noexecstack",
+                "-z",
+                "relro",
+                "-z",
+                "now",
+                "--build-id=none",
+                "--hash-style=both",
+                "/home/qian-qi/hia-audit-38b4-20261211/evidence/runtime/b04-local-26cc-748-v2.private/worker-state/selfhost-shared-build-v93qbfmt/.hia-selfhost-scalar-cstfsknu/program.o",
+                "-o",
+                "/home/qian-qi/hia-audit-38b4-20261211/evidence/runtime/b04-local-26cc-748-v2.private/worker-state/selfhost-shared-build-v93qbfmt/.hia-selfhost-scalar-cstfsknu/program.so"
+              ],
+              "process_guard": {
+                "capture_argv": [
+                  "/home/qian-qi/hia-audit-38b4-20261211/audit-venv/bin/python",
+                  "-B",
+                  "-E",
+                  "-s",
+                  "-m",
+                  "hepta.hia_agent_exec",
+                  "1240168",
+                  "/usr/bin/x86_64-linux-gnu-ld.bfd",
+                  "-m",
+                  "elf_x86_64",
+                  "-shared",
+                  "-z",
+                  "defs",
+                  "-z",
+                  "noexecstack",
+                  "-z",
+                  "relro",
+                  "-z",
+                  "now",
+                  "--build-id=none",
+                  "--hash-style=both",
+                  "/home/qian-qi/hia-audit-38b4-20261211/evidence/runtime/b04-local-26cc-748-v2.private/worker-state/selfhost-shared-build-v93qbfmt/.hia-selfhost-scalar-cstfsknu/program.o",
+                  "-o",
+                  "/home/qian-qi/hia-audit-38b4-20261211/evidence/runtime/b04-local-26cc-748-v2.private/worker-state/selfhost-shared-build-v93qbfmt/.hia-selfhost-scalar-cstfsknu/program.so"
+                ],
+                "module": "hepta.hia_agent_exec",
+                "profile": "linux-pdeathsig-sigkill-exec-v1",
+                "role": "set parent-death SIGKILL then exec the recorded tool argv in the same PID",
+                "sha256": "05ff21ed82659d6830450e1d000dbbd7f72f5baf65b5d3b0725638fcb864b93b"
+              },
+              "returncode": 0,
+              "status": "completed",
+              "stderr_complete": true,
+              "stderr_hex": "",
+              "stderr_total_bytes": 0,
+              "stdout_complete": true,
+              "stdout_hex": "",
+              "stdout_total_bytes": 0
+            }
+          ],
+          "core_sha256": "1f2f4caaa40ffc40d8f94e67d3aa051b3453a7e8d0424bbaad231259143a5ce9",
+          "delivery_profile": "selfhost-scalar-shared-v1",
+          "foreign_buffer_exports": [],
+          "implementation_sha256": "8c953e76e7d05e5d2b0778bd10300d1905178c1f9f156edc0b57917c37dbf76e",
+          "input_sha256": "1f2f4caaa40ffc40d8f94e67d3aa051b3453a7e8d0424bbaad231259143a5ce9",
+          "kind": "shared",
+          "linked_receipt": {
+            "id": "a-1c1b51de1e8544e8aaa2cb181cc61aa9",
+            "sha256": "fb68ea108270d417952caea83266c3e60de871168524024f16dae6829a96ffc6",
+            "uri": "hia://artifacts/4c2a57f97811450e8101bfe0b0813e2a"
+          },
+          "linked_validation_queries": [
+            {
+              "artifact": {
+                "id": "a-709e355fee354fa1a36af15291d7a85c",
+                "sha256": "088dbc8f1c236bb887dccc6f0ce750250570e9b8aee9c29ead77080eeb59fb6f",
+                "uri": "hia://artifacts/f3cd836ed7454b36ae89e19a267b087c"
+              },
+              "name": "00-caller_contract_nonvacuous.smt2",
+              "sha256": "088dbc8f1c236bb887dccc6f0ce750250570e9b8aee9c29ead77080eeb59fb6f"
+            },
+            {
+              "artifact": {
+                "id": "a-0ed7bd9ba15a4593b49ca0ba65049207",
+                "sha256": "6bd7adeec0b1bcdc7f8ac2641aa29cf8a0eb17f54f6e6b110cf88f2e2a200e83",
+                "uri": "hia://artifacts/0b8ea4125d014b2cb7b0fb9fb7741814"
+              },
+              "name": "01-machine_memory_access_bounds.smt2",
+              "sha256": "6bd7adeec0b1bcdc7f8ac2641aa29cf8a0eb17f54f6e6b110cf88f2e2a200e83"
+            },
+            {
+              "artifact": {
+                "id": "a-0a1562fbf8b540d699ab8098b3336428",
+                "sha256": "53cc93304e7fde798a0a0385a5d73ab84c4a766451fa6d583df9f1561bf252f1",
+                "uri": "hia://artifacts/9c8115b4315547aab81ee35eb1e2a771"
+              },
+              "name": "02-sysv_stack_alignment_and_preservation.smt2",
+              "sha256": "53cc93304e7fde798a0a0385a5d73ab84c4a766451fa6d583df9f1561bf252f1"
+            },
+            {
+              "artifact": {
+                "id": "a-c22b1a04262f494eab241db10c5e0d47",
+                "sha256": "d6ab202aec1f09df5d42809936ac70527d648a8284ebfdbe82bedd572aa02849",
+                "uri": "hia://artifacts/cdf5bf7608954a0693017fcf3fcf5167"
+              },
+              "name": "03-all_inputs_reach_a_terminal_model_outcome.smt2",
+              "sha256": "d6ab202aec1f09df5d42809936ac70527d648a8284ebfdbe82bedd572aa02849"
+            },
+            {
+              "artifact": {
+                "id": "a-5d36f0e8b5cb4deab29eb34f4e37a0fc",
+                "sha256": "e4406e6d654a303c5cff67f2bc9dc816f3417c14c0fbdb35353575725687a1e7",
+                "uri": "hia://artifacts/5618dce64bf34ad3aa85f95b0179137b"
+              },
+              "name": "04-core_to_final_image_return_abort_and_caller_bytes.smt2",
+              "sha256": "e4406e6d654a303c5cff67f2bc9dc816f3417c14c0fbdb35353575725687a1e7"
+            }
+          ],
+          "machine_plan_sha256": null,
+          "object_artifact": {
+            "id": "a-0708b6efee8c49e8aba9d715a716d294",
+            "sha256": "d4a16a41d28250645928407022fc31ab2bb992fe782a07575607d47c28ce9a96",
+            "uri": "hia://artifacts/f7a6b21714d04de6a28690a0c4582c3a"
+          },
+          "object_sha256": "d4a16a41d28250645928407022fc31ab2bb992fe782a07575607d47c28ce9a96",
+          "producer": {
+            "compiler_cold_report_sha256": "cd7cedb102152f5b140f4a92f418d82ed529a7a30bba8cc12411827ad5ea3ded",
+            "compiler_executable_sha256": "f7cb7581a98a26275759566ede2bed3290b6bbf26ff487da2de8cd4b4c1c8b6a",
+            "compiler_manifest_sha256": "7e32bebaec5eec4d672b4035ec65181843c942343289ecd801ede6653a9e6111",
+            "compiler_provenance": {
+              "compiler_sha256": "bfd603dd2b40974d2083b567b4295fb3975938da8435dd636514fc197c485de0",
+              "frontend_sha256": "e82c69bd771f6e2b07353e58fa3ffe2b84de706b61c44719d55b0fac97f93bb6",
+              "packer_sha256": "1dc43e5c146b193a3289d4d3210c429e983c2947b52b298fdf1eded973ea19d3"
+            },
+            "compiler_source_sha256": {
+              "docs/HIA_SELFHOST_CORE_SUPPORT.json": "17b754182118d1feb7bd51a0302d18bccb4772c9b071900740934b6866d12027",
+              "examples/hia_bootstrap/core_json_cli_packer.hepta": "d3c922f86fdfa4cdf80e7ce1c7e8aaef22abb4a25c7a6463493a4661237a012d",
+              "examples/hia_bootstrap/core_json_frontend.hepta": "07aaa374f6b83fd54cc03d4578c31c558842783b2e72a0752aeafe93d8a3e532",
+              "examples/hia_bootstrap/selfhost.hepta": "388b182e42675f11435867dd99520e9452a4ff48e23c0766a3952b662acc7627"
+            },
+            "delivery_profile": "selfhost-scalar-shared-v1",
+            "execution_profile": "selfhost-scalar-shared-execution-v1",
+            "kind": "selfhost",
+            "manifest_schema": "hepta.hia.program-selfhost-compiler.v1",
+            "profile": "hepta.hia.program.selfhost-elf-linux-x86_64.v1",
+            "qualification": "operator_pinned_cold_report_identity_not_independent_replay",
+            "schema": "hepta.hia.agent.compiler-producer.v1",
+            "target": "x86_64-unknown-linux-gnu",
+            "whole_worker_self_hosted": false
+          },
+          "producer_receipt": {
+            "artifact_bytes": 872,
+            "artifact_sha256": "d4a16a41d28250645928407022fc31ab2bb992fe782a07575607d47c28ce9a96",
+            "binary_inventory": {
+              "defined": [
+                "transform"
+              ],
+              "undefined": []
+            },
+            "capture": {
+              "execution": "sealed-memfd-exec",
+              "leader_reaped": true,
+              "returncode": 0,
+              "runtime_executable_dependencies": [],
+              "stderr_bytes": 0,
+              "stderr_complete": true,
+              "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+              "stdin_bytes": 672,
+              "stdin_sha256": "7f9a2e1fa6480cb0fdd09a44bbe1598a00fc0c5c475e971828945f77f60878ca",
+              "stdin_written_bytes": 672,
+              "stdout_bytes": 872,
+              "stdout_complete": true,
+              "stdout_sha256": "d4a16a41d28250645928407022fc31ab2bb992fe782a07575607d47c28ce9a96",
+              "wall_seconds": 0.0013941150391474366
+            },
+            "claims": {
+              "compiler_executed": true,
+              "external_linker_used": false,
+              "fallback_used": false,
+              "generated_program_executed": false,
+              "hosted_cli_and_publication": true,
+              "native_representation_and_codegen": true,
+              "operator_pin_is_correctness_proof": false,
+              "production_activated": false,
+              "python_emitter_used": false,
+              "whole_native_delivery_qualified": false
+            },
+            "compiler_cold_report_sha256": "cd7cedb102152f5b140f4a92f418d82ed529a7a30bba8cc12411827ad5ea3ded",
+            "compiler_executable_sha256": "f7cb7581a98a26275759566ede2bed3290b6bbf26ff487da2de8cd4b4c1c8b6a",
+            "compiler_manifest_sha256": "7e32bebaec5eec4d672b4035ec65181843c942343289ecd801ede6653a9e6111",
+            "compiler_provenance": {
+              "compiler_sha256": "bfd603dd2b40974d2083b567b4295fb3975938da8435dd636514fc197c485de0",
+              "frontend_sha256": "e82c69bd771f6e2b07353e58fa3ffe2b84de706b61c44719d55b0fac97f93bb6",
+              "packer_sha256": "1dc43e5c146b193a3289d4d3210c429e983c2947b52b298fdf1eded973ea19d3"
+            },
+            "compiler_source_sha256": {
+              "docs/HIA_SELFHOST_CORE_SUPPORT.json": "17b754182118d1feb7bd51a0302d18bccb4772c9b071900740934b6866d12027",
+              "examples/hia_bootstrap/core_json_cli_packer.hepta": "d3c922f86fdfa4cdf80e7ce1c7e8aaef22abb4a25c7a6463493a4661237a012d",
+              "examples/hia_bootstrap/core_json_frontend.hepta": "07aaa374f6b83fd54cc03d4578c31c558842783b2e72a0752aeafe93d8a3e532",
+              "examples/hia_bootstrap/selfhost.hepta": "388b182e42675f11435867dd99520e9452a4ff48e23c0766a3952b662acc7627"
+            },
+            "compiler_wire_sha256": "7f9a2e1fa6480cb0fdd09a44bbe1598a00fc0c5c475e971828945f77f60878ca",
+            "core_sha256": "1f2f4caaa40ffc40d8f94e67d3aa051b3453a7e8d0424bbaad231259143a5ce9",
+            "exports": [
+              "transform"
+            ],
+            "input_sha256": "1f2f4caaa40ffc40d8f94e67d3aa051b3453a7e8d0424bbaad231259143a5ce9",
+            "kernel_executable_seals": 15,
+            "kind": "object",
+            "object_sha256": "d4a16a41d28250645928407022fc31ab2bb992fe782a07575607d47c28ce9a96",
+            "ok": true,
+            "profile": "hepta.hia.program.selfhost-elf-linux-x86_64.v1",
+            "schema": "hepta.hia.program.selfhost-native.v1",
+            "status": "native_emitted_not_executed",
+            "target": "x86_64-unknown-linux-gnu"
+          },
+          "schema": "hepta.hia.agent.selfhost-shared-build.v1"
+        },
+        "object_artifact": {
+          "id": "a-0708b6efee8c49e8aba9d715a716d294",
+          "sha256": "d4a16a41d28250645928407022fc31ab2bb992fe782a07575607d47c28ce9a96",
+          "uri": "hia://artifacts/f7a6b21714d04de6a28690a0c4582c3a"
+        },
+        "object_sha256": "d4a16a41d28250645928407022fc31ab2bb992fe782a07575607d47c28ce9a96",
+        "output_kind": "shared",
+        "producer": {
+          "compiler_cold_report_sha256": "cd7cedb102152f5b140f4a92f418d82ed529a7a30bba8cc12411827ad5ea3ded",
+          "compiler_executable_sha256": "f7cb7581a98a26275759566ede2bed3290b6bbf26ff487da2de8cd4b4c1c8b6a",
+          "compiler_manifest_sha256": "7e32bebaec5eec4d672b4035ec65181843c942343289ecd801ede6653a9e6111",
+          "compiler_provenance": {
+            "compiler_sha256": "bfd603dd2b40974d2083b567b4295fb3975938da8435dd636514fc197c485de0",
+            "frontend_sha256": "e82c69bd771f6e2b07353e58fa3ffe2b84de706b61c44719d55b0fac97f93bb6",
+            "packer_sha256": "1dc43e5c146b193a3289d4d3210c429e983c2947b52b298fdf1eded973ea19d3"
+          },
+          "compiler_source_sha256": {
+            "docs/HIA_SELFHOST_CORE_SUPPORT.json": "17b754182118d1feb7bd51a0302d18bccb4772c9b071900740934b6866d12027",
+            "examples/hia_bootstrap/core_json_cli_packer.hepta": "d3c922f86fdfa4cdf80e7ce1c7e8aaef22abb4a25c7a6463493a4661237a012d",
+            "examples/hia_bootstrap/core_json_frontend.hepta": "07aaa374f6b83fd54cc03d4578c31c558842783b2e72a0752aeafe93d8a3e532",
+            "examples/hia_bootstrap/selfhost.hepta": "388b182e42675f11435867dd99520e9452a4ff48e23c0766a3952b662acc7627"
+          },
+          "delivery_profile": "selfhost-scalar-shared-v1",
+          "execution_profile": "selfhost-scalar-shared-execution-v1",
+          "kind": "selfhost",
+          "manifest_schema": "hepta.hia.program-selfhost-compiler.v1",
+          "profile": "hepta.hia.program.selfhost-elf-linux-x86_64.v1",
+          "qualification": "operator_pinned_cold_report_identity_not_independent_replay",
+          "schema": "hepta.hia.agent.compiler-producer.v1",
+          "target": "x86_64-unknown-linux-gnu",
+          "whole_worker_self_hosted": false
+        },
+        "schema": "hepta.hia.agent.selfhost-scalar-execution-subject.v1",
+        "signatures": {
+          "transform": {
+            "params": [
+              "u8"
+            ],
+            "returns": [
+              "u8"
+            ]
+          }
+        }
+      }
+    },
+    "candidate": {
+      "reference": {
+        "id": "a-12987f19402246b1b2c482bd29038fc5",
+        "sha256": "d7326b04efe771b246b6cac6ecf79f4999aada88309cbae5c14ba2f15ef50935",
+        "uri": "hia://artifacts/4d3da0ef5194442c8d0be1abc2827611"
+      },
+      "subject": {
+        "candidate": {
+          "id": "a-7e540cf88c6e455793732df8bec4147f",
+          "sha256": "15b7e8c1950533938b6a977c3e5a5378a814886bb8f21aea2f04cff25397d1a7",
+          "uri": "hia://artifacts/a2e1c0292db44b9c97385a2cfebd87b3"
+        },
+        "codegen": {
+          "kind": "canonical",
+          "lowering_profile": {
+            "id": "hia-lowering-v1",
+            "sha256": "4f02051abf3333eca65c4bbd2d1627332ee8671338248e32b649c1f97efbdbcf"
+          }
+        },
+        "context": {
+          "id": "ctx-ab313f9dd6a64a1ca601ed9f587e6a1b",
+          "sha256": "25725cb59d8b7e3e8ed3189e70a9ddd642e237e837a007c30962d784659a1863"
+        },
+        "core_sha256": "15b7e8c1950533938b6a977c3e5a5378a814886bb8f21aea2f04cff25397d1a7",
+        "delivery_profile": "selfhost-scalar-shared-v1",
+        "execution_profile": "selfhost-scalar-shared-execution-v1",
+        "final_image_sha256": "95df02b1ba8b9522ba90c39f1640606958e34477f2cb7d14d5895815054ba0ea",
+        "foreign_buffer_exports": [],
+        "input_sha256": "15b7e8c1950533938b6a977c3e5a5378a814886bb8f21aea2f04cff25397d1a7",
+        "installation": {
+          "backend_sha256": "8c953e76e7d05e5d2b0778bd10300d1905178c1f9f156edc0b57917c37dbf76e",
+          "catalog_sha256": "93117a7d1bc48a7626d244f45910c567492e34cb69ce7b4fd626f66985d8f1f4",
+          "worker_sha256": "26dc782a27347c017761496d7c359e8ca5f973165c2cd161274520768926e23d"
+        },
+        "machine_plan": null,
+        "native_build": {
+          "artifact_sha256": "95df02b1ba8b9522ba90c39f1640606958e34477f2cb7d14d5895815054ba0ea",
+          "build_deadline_met": true,
+          "commands": [
+            {
+              "argv": [
+                "/usr/bin/x86_64-linux-gnu-ld.bfd",
+                "--version"
+              ],
+              "process_guard": {
+                "capture_argv": [
+                  "/home/qian-qi/hia-audit-38b4-20261211/audit-venv/bin/python",
+                  "-B",
+                  "-E",
+                  "-s",
+                  "-m",
+                  "hepta.hia_agent_exec",
+                  "1240476",
+                  "/usr/bin/x86_64-linux-gnu-ld.bfd",
+                  "--version"
+                ],
+                "module": "hepta.hia_agent_exec",
+                "profile": "linux-pdeathsig-sigkill-exec-v1",
+                "role": "set parent-death SIGKILL then exec the recorded tool argv in the same PID",
+                "sha256": "05ff21ed82659d6830450e1d000dbbd7f72f5baf65b5d3b0725638fcb864b93b"
+              },
+              "returncode": 0,
+              "status": "completed",
+              "stderr_complete": true,
+              "stderr_hex": "",
+              "stderr_total_bytes": 0,
+              "stdout_complete": true,
+              "stdout_hex": "474e55206c642028474e552042696e7574696c7320666f72205562756e74752920322e34360a436f70797269676874202843292032303236204672656520536f66747761726520466f756e646174696f6e2c20496e632e0a546869732070726f6772616d206973206672656520736f6674776172653b20796f75206d61792072656469737472696275746520697420756e64657220746865207465726d73206f660a74686520474e552047656e6572616c205075626c6963204c6963656e73652076657273696f6e2033206f722028617420796f7572206f7074696f6e292061206c617465722076657273696f6e2e0a546869732070726f6772616d20686173206162736f6c7574656c79206e6f2077617272616e74792e0a",
+              "stdout_total_bytes": 281
+            },
+            {
+              "argv": [
+                "/usr/bin/x86_64-linux-gnu-ld.bfd",
+                "-m",
+                "elf_x86_64",
+                "-shared",
+                "-z",
+                "defs",
+                "-z",
+                "noexecstack",
+                "-z",
+                "relro",
+                "-z",
+                "now",
+                "--build-id=none",
+                "--hash-style=both",
+                "/home/qian-qi/hia-audit-38b4-20261211/evidence/runtime/b04-local-26cc-748-v2.private/worker-state/selfhost-shared-build-_flrlxps/.hia-selfhost-scalar-tl3ozdrq/program.o",
+                "-o",
+                "/home/qian-qi/hia-audit-38b4-20261211/evidence/runtime/b04-local-26cc-748-v2.private/worker-state/selfhost-shared-build-_flrlxps/.hia-selfhost-scalar-tl3ozdrq/program.so"
+              ],
+              "process_guard": {
+                "capture_argv": [
+                  "/home/qian-qi/hia-audit-38b4-20261211/audit-venv/bin/python",
+                  "-B",
+                  "-E",
+                  "-s",
+                  "-m",
+                  "hepta.hia_agent_exec",
+                  "1240476",
+                  "/usr/bin/x86_64-linux-gnu-ld.bfd",
+                  "-m",
+                  "elf_x86_64",
+                  "-shared",
+                  "-z",
+                  "defs",
+                  "-z",
+                  "noexecstack",
+                  "-z",
+                  "relro",
+                  "-z",
+                  "now",
+                  "--build-id=none",
+                  "--hash-style=both",
+                  "/home/qian-qi/hia-audit-38b4-20261211/evidence/runtime/b04-local-26cc-748-v2.private/worker-state/selfhost-shared-build-_flrlxps/.hia-selfhost-scalar-tl3ozdrq/program.o",
+                  "-o",
+                  "/home/qian-qi/hia-audit-38b4-20261211/evidence/runtime/b04-local-26cc-748-v2.private/worker-state/selfhost-shared-build-_flrlxps/.hia-selfhost-scalar-tl3ozdrq/program.so"
+                ],
+                "module": "hepta.hia_agent_exec",
+                "profile": "linux-pdeathsig-sigkill-exec-v1",
+                "role": "set parent-death SIGKILL then exec the recorded tool argv in the same PID",
+                "sha256": "05ff21ed82659d6830450e1d000dbbd7f72f5baf65b5d3b0725638fcb864b93b"
+              },
+              "returncode": 0,
+              "status": "completed",
+              "stderr_complete": true,
+              "stderr_hex": "",
+              "stderr_total_bytes": 0,
+              "stdout_complete": true,
+              "stdout_hex": "",
+              "stdout_total_bytes": 0
+            }
+          ],
+          "core_sha256": "15b7e8c1950533938b6a977c3e5a5378a814886bb8f21aea2f04cff25397d1a7",
+          "delivery_profile": "selfhost-scalar-shared-v1",
+          "foreign_buffer_exports": [],
+          "implementation_sha256": "8c953e76e7d05e5d2b0778bd10300d1905178c1f9f156edc0b57917c37dbf76e",
+          "input_sha256": "15b7e8c1950533938b6a977c3e5a5378a814886bb8f21aea2f04cff25397d1a7",
+          "kind": "shared",
+          "linked_receipt": {
+            "id": "a-88ef5d5a7a2c4df682b27ba6602cf6e7",
+            "sha256": "4251515dd4e2d4b870b6bb44c79663ad8474d6d4477f62a6b9508e369b5a0447",
+            "uri": "hia://artifacts/62354e53f27c4e159d7828eb4ef3f97a"
+          },
+          "linked_validation_queries": [
+            {
+              "artifact": {
+                "id": "a-709e355fee354fa1a36af15291d7a85c",
+                "sha256": "088dbc8f1c236bb887dccc6f0ce750250570e9b8aee9c29ead77080eeb59fb6f",
+                "uri": "hia://artifacts/f3cd836ed7454b36ae89e19a267b087c"
+              },
+              "name": "00-caller_contract_nonvacuous.smt2",
+              "sha256": "088dbc8f1c236bb887dccc6f0ce750250570e9b8aee9c29ead77080eeb59fb6f"
+            },
+            {
+              "artifact": {
+                "id": "a-0ed7bd9ba15a4593b49ca0ba65049207",
+                "sha256": "6bd7adeec0b1bcdc7f8ac2641aa29cf8a0eb17f54f6e6b110cf88f2e2a200e83",
+                "uri": "hia://artifacts/0b8ea4125d014b2cb7b0fb9fb7741814"
+              },
+              "name": "01-machine_memory_access_bounds.smt2",
+              "sha256": "6bd7adeec0b1bcdc7f8ac2641aa29cf8a0eb17f54f6e6b110cf88f2e2a200e83"
+            },
+            {
+              "artifact": {
+                "id": "a-0a1562fbf8b540d699ab8098b3336428",
+                "sha256": "53cc93304e7fde798a0a0385a5d73ab84c4a766451fa6d583df9f1561bf252f1",
+                "uri": "hia://artifacts/9c8115b4315547aab81ee35eb1e2a771"
+              },
+              "name": "02-sysv_stack_alignment_and_preservation.smt2",
+              "sha256": "53cc93304e7fde798a0a0385a5d73ab84c4a766451fa6d583df9f1561bf252f1"
+            },
+            {
+              "artifact": {
+                "id": "a-c22b1a04262f494eab241db10c5e0d47",
+                "sha256": "d6ab202aec1f09df5d42809936ac70527d648a8284ebfdbe82bedd572aa02849",
+                "uri": "hia://artifacts/cdf5bf7608954a0693017fcf3fcf5167"
+              },
+              "name": "03-all_inputs_reach_a_terminal_model_outcome.smt2",
+              "sha256": "d6ab202aec1f09df5d42809936ac70527d648a8284ebfdbe82bedd572aa02849"
+            },
+            {
+              "artifact": {
+                "id": "a-5d36f0e8b5cb4deab29eb34f4e37a0fc",
+                "sha256": "e4406e6d654a303c5cff67f2bc9dc816f3417c14c0fbdb35353575725687a1e7",
+                "uri": "hia://artifacts/5618dce64bf34ad3aa85f95b0179137b"
+              },
+              "name": "04-core_to_final_image_return_abort_and_caller_bytes.smt2",
+              "sha256": "e4406e6d654a303c5cff67f2bc9dc816f3417c14c0fbdb35353575725687a1e7"
+            }
+          ],
+          "machine_plan_sha256": null,
+          "object_artifact": {
+            "id": "a-bd41cb3f4e9845ad936827dc69945b48",
+            "sha256": "30da2e11ac918687ec5bfe8b819897369b3b443eb60881aff72143345d96c0d5",
+            "uri": "hia://artifacts/88781712600441a8b38ebaa207a96b5f"
+          },
+          "object_sha256": "30da2e11ac918687ec5bfe8b819897369b3b443eb60881aff72143345d96c0d5",
+          "producer": {
+            "compiler_cold_report_sha256": "cd7cedb102152f5b140f4a92f418d82ed529a7a30bba8cc12411827ad5ea3ded",
+            "compiler_executable_sha256": "f7cb7581a98a26275759566ede2bed3290b6bbf26ff487da2de8cd4b4c1c8b6a",
+            "compiler_manifest_sha256": "7e32bebaec5eec4d672b4035ec65181843c942343289ecd801ede6653a9e6111",
+            "compiler_provenance": {
+              "compiler_sha256": "bfd603dd2b40974d2083b567b4295fb3975938da8435dd636514fc197c485de0",
+              "frontend_sha256": "e82c69bd771f6e2b07353e58fa3ffe2b84de706b61c44719d55b0fac97f93bb6",
+              "packer_sha256": "1dc43e5c146b193a3289d4d3210c429e983c2947b52b298fdf1eded973ea19d3"
+            },
+            "compiler_source_sha256": {
+              "docs/HIA_SELFHOST_CORE_SUPPORT.json": "17b754182118d1feb7bd51a0302d18bccb4772c9b071900740934b6866d12027",
+              "examples/hia_bootstrap/core_json_cli_packer.hepta": "d3c922f86fdfa4cdf80e7ce1c7e8aaef22abb4a25c7a6463493a4661237a012d",
+              "examples/hia_bootstrap/core_json_frontend.hepta": "07aaa374f6b83fd54cc03d4578c31c558842783b2e72a0752aeafe93d8a3e532",
+              "examples/hia_bootstrap/selfhost.hepta": "388b182e42675f11435867dd99520e9452a4ff48e23c0766a3952b662acc7627"
+            },
+            "delivery_profile": "selfhost-scalar-shared-v1",
+            "execution_profile": "selfhost-scalar-shared-execution-v1",
+            "kind": "selfhost",
+            "manifest_schema": "hepta.hia.program-selfhost-compiler.v1",
+            "profile": "hepta.hia.program.selfhost-elf-linux-x86_64.v1",
+            "qualification": "operator_pinned_cold_report_identity_not_independent_replay",
+            "schema": "hepta.hia.agent.compiler-producer.v1",
+            "target": "x86_64-unknown-linux-gnu",
+            "whole_worker_self_hosted": false
+          },
+          "producer_receipt": {
+            "artifact_bytes": 824,
+            "artifact_sha256": "30da2e11ac918687ec5bfe8b819897369b3b443eb60881aff72143345d96c0d5",
+            "binary_inventory": {
+              "defined": [
+                "transform"
+              ],
+              "undefined": []
+            },
+            "capture": {
+              "execution": "sealed-memfd-exec",
+              "leader_reaped": true,
+              "returncode": 0,
+              "runtime_executable_dependencies": [],
+              "stderr_bytes": 0,
+              "stderr_complete": true,
+              "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+              "stdin_bytes": 497,
+              "stdin_sha256": "d4846cb8fbec5175d9fc0225d8d43b8da80cc5303ad823292f4bdc68c3e1de7c",
+              "stdin_written_bytes": 497,
+              "stdout_bytes": 824,
+              "stdout_complete": true,
+              "stdout_sha256": "30da2e11ac918687ec5bfe8b819897369b3b443eb60881aff72143345d96c0d5",
+              "wall_seconds": 0.021708778920583427
+            },
+            "claims": {
+              "compiler_executed": true,
+              "external_linker_used": false,
+              "fallback_used": false,
+              "generated_program_executed": false,
+              "hosted_cli_and_publication": true,
+              "native_representation_and_codegen": true,
+              "operator_pin_is_correctness_proof": false,
+              "production_activated": false,
+              "python_emitter_used": false,
+              "whole_native_delivery_qualified": false
+            },
+            "compiler_cold_report_sha256": "cd7cedb102152f5b140f4a92f418d82ed529a7a30bba8cc12411827ad5ea3ded",
+            "compiler_executable_sha256": "f7cb7581a98a26275759566ede2bed3290b6bbf26ff487da2de8cd4b4c1c8b6a",
+            "compiler_manifest_sha256": "7e32bebaec5eec4d672b4035ec65181843c942343289ecd801ede6653a9e6111",
+            "compiler_provenance": {
+              "compiler_sha256": "bfd603dd2b40974d2083b567b4295fb3975938da8435dd636514fc197c485de0",
+              "frontend_sha256": "e82c69bd771f6e2b07353e58fa3ffe2b84de706b61c44719d55b0fac97f93bb6",
+              "packer_sha256": "1dc43e5c146b193a3289d4d3210c429e983c2947b52b298fdf1eded973ea19d3"
+            },
+            "compiler_source_sha256": {
+              "docs/HIA_SELFHOST_CORE_SUPPORT.json": "17b754182118d1feb7bd51a0302d18bccb4772c9b071900740934b6866d12027",
+              "examples/hia_bootstrap/core_json_cli_packer.hepta": "d3c922f86fdfa4cdf80e7ce1c7e8aaef22abb4a25c7a6463493a4661237a012d",
+              "examples/hia_bootstrap/core_json_frontend.hepta": "07aaa374f6b83fd54cc03d4578c31c558842783b2e72a0752aeafe93d8a3e532",
+              "examples/hia_bootstrap/selfhost.hepta": "388b182e42675f11435867dd99520e9452a4ff48e23c0766a3952b662acc7627"
+            },
+            "compiler_wire_sha256": "d4846cb8fbec5175d9fc0225d8d43b8da80cc5303ad823292f4bdc68c3e1de7c",
+            "core_sha256": "15b7e8c1950533938b6a977c3e5a5378a814886bb8f21aea2f04cff25397d1a7",
+            "exports": [
+              "transform"
+            ],
+            "input_sha256": "15b7e8c1950533938b6a977c3e5a5378a814886bb8f21aea2f04cff25397d1a7",
+            "kernel_executable_seals": 15,
+            "kind": "object",
+            "object_sha256": "30da2e11ac918687ec5bfe8b819897369b3b443eb60881aff72143345d96c0d5",
+            "ok": true,
+            "profile": "hepta.hia.program.selfhost-elf-linux-x86_64.v1",
+            "schema": "hepta.hia.program.selfhost-native.v1",
+            "status": "native_emitted_not_executed",
+            "target": "x86_64-unknown-linux-gnu"
+          },
+          "schema": "hepta.hia.agent.selfhost-shared-build.v1"
+        },
+        "object_artifact": {
+          "id": "a-bd41cb3f4e9845ad936827dc69945b48",
+          "sha256": "30da2e11ac918687ec5bfe8b819897369b3b443eb60881aff72143345d96c0d5",
+          "uri": "hia://artifacts/88781712600441a8b38ebaa207a96b5f"
+        },
+        "object_sha256": "30da2e11ac918687ec5bfe8b819897369b3b443eb60881aff72143345d96c0d5",
+        "output_kind": "shared",
+        "producer": {
+          "compiler_cold_report_sha256": "cd7cedb102152f5b140f4a92f418d82ed529a7a30bba8cc12411827ad5ea3ded",
+          "compiler_executable_sha256": "f7cb7581a98a26275759566ede2bed3290b6bbf26ff487da2de8cd4b4c1c8b6a",
+          "compiler_manifest_sha256": "7e32bebaec5eec4d672b4035ec65181843c942343289ecd801ede6653a9e6111",
+          "compiler_provenance": {
+            "compiler_sha256": "bfd603dd2b40974d2083b567b4295fb3975938da8435dd636514fc197c485de0",
+            "frontend_sha256": "e82c69bd771f6e2b07353e58fa3ffe2b84de706b61c44719d55b0fac97f93bb6",
+            "packer_sha256": "1dc43e5c146b193a3289d4d3210c429e983c2947b52b298fdf1eded973ea19d3"
+          },
+          "compiler_source_sha256": {
+            "docs/HIA_SELFHOST_CORE_SUPPORT.json": "17b754182118d1feb7bd51a0302d18bccb4772c9b071900740934b6866d12027",
+            "examples/hia_bootstrap/core_json_cli_packer.hepta": "d3c922f86fdfa4cdf80e7ce1c7e8aaef22abb4a25c7a6463493a4661237a012d",
+            "examples/hia_bootstrap/core_json_frontend.hepta": "07aaa374f6b83fd54cc03d4578c31c558842783b2e72a0752aeafe93d8a3e532",
+            "examples/hia_bootstrap/selfhost.hepta": "388b182e42675f11435867dd99520e9452a4ff48e23c0766a3952b662acc7627"
+          },
+          "delivery_profile": "selfhost-scalar-shared-v1",
+          "execution_profile": "selfhost-scalar-shared-execution-v1",
+          "kind": "selfhost",
+          "manifest_schema": "hepta.hia.program-selfhost-compiler.v1",
+          "profile": "hepta.hia.program.selfhost-elf-linux-x86_64.v1",
+          "qualification": "operator_pinned_cold_report_identity_not_independent_replay",
+          "schema": "hepta.hia.agent.compiler-producer.v1",
+          "target": "x86_64-unknown-linux-gnu",
+          "whole_worker_self_hosted": false
+        },
+        "schema": "hepta.hia.agent.selfhost-scalar-execution-subject.v1",
+        "signatures": {
+          "transform": {
+            "params": [
+              "u8"
+            ],
+            "returns": [
+              "u8"
+            ]
+          }
+        }
+      }
+    }
+  },
+  "full_cost_ledger": {
+    "adoption_wall_ns": null,
+    "context": {
+      "id": "ctx-ab313f9dd6a64a1ca601ed9f587e6a1b",
+      "sha256": "25725cb59d8b7e3e8ed3189e70a9ddd642e237e837a007c30962d784659a1863"
+    },
+    "context_tool_wall_ns_before_evaluation": "864815095",
+    "entries": [
+      {
+        "context_id": null,
+        "details": {
+          "error": null,
+          "replayed": false
+        },
+        "request_id": "r-ccd0519b64108e64610a497f8c56c60a5ebcbaadcf660771ec17b9dba2e2090c",
+        "sequence": 1,
+        "status": "completed",
+        "tool": "hia_describe",
+        "wall_ns": "32313988"
+      },
+      {
+        "context_id": null,
+        "details": {
+          "error": null,
+          "replayed": false
+        },
+        "request_id": "r-0df6f9a3edda5836453fa565ce45564fe9e5c14baef3c5001e6a58327750a092",
+        "sequence": 2,
+        "status": "completed",
+        "tool": "hia_read",
+        "wall_ns": "22165341"
+      },
+      {
+        "context_id": null,
+        "details": {
+          "error": null,
+          "replayed": false
+        },
+        "request_id": "r-48873104f13725b7942607dfb98016c04361d3470cada0469c49e7fb47a0a227",
+        "sequence": 3,
+        "status": "completed",
+        "tool": "hia_read",
+        "wall_ns": "20925357"
+      },
+      {
+        "context_id": null,
+        "details": {
+          "error": null,
+          "replayed": false
+        },
+        "request_id": "r-185a4ed0018fabb3d552573f133b35e5b5cc5f63d14feecaaf5e9191dfca1190",
+        "sequence": 4,
+        "status": "completed",
+        "tool": "hia_artifact",
+        "wall_ns": "45549108"
+      },
+      {
+        "context_id": null,
+        "details": {
+          "error": null,
+          "replayed": false
+        },
+        "request_id": "r-361ea43029a4b3c46fd0c38700b3ed4fbb97c6f634ee0700ca5ff9f758eb1b93",
+        "sequence": 5,
+        "status": "completed",
+        "tool": "hia_artifact",
+        "wall_ns": "31149285"
+      },
+      {
+        "context_id": null,
+        "details": {
+          "error": null,
+          "replayed": false
+        },
+        "request_id": "r-5ef32acc92664d3218abe077251622e1e854e3fd8323bc1ea5ff20602586c7cb",
+        "sequence": 6,
+        "status": "completed",
+        "tool": "hia_artifact",
+        "wall_ns": "29173877"
+      },
+      {
+        "context_id": null,
+        "details": {
+          "error": null,
+          "replayed": false
+        },
+        "request_id": "r-dad37ff52dabc36cc042f6328f343a416169638b22e9e5db5526ddb00cec5d9f",
+        "sequence": 7,
+        "status": "completed",
+        "tool": "hia_context",
+        "wall_ns": "40596714"
+      },
+      {
+        "context_id": null,
+        "details": {
+          "error": null,
+          "replayed": false
+        },
+        "request_id": "r-b69d648a4ce3dc16ed9abc80fa1a42d2cf3bb105587de6be3cfbb0cc5fc88204",
+        "sequence": 8,
+        "status": "completed",
+        "tool": "hia_artifact",
+        "wall_ns": "84889638"
+      },
+      {
+        "context_id": null,
+        "details": {
+          "error": null,
+          "replayed": false
+        },
+        "request_id": "r-96a95ec013fdb24dc6311ae3bba28de72303bd407e33953fe7b28ee95ba14420",
+        "sequence": 10,
+        "status": "completed",
+        "tool": "hia_artifact",
+        "wall_ns": "40136135"
+      },
+      {
+        "context_id": null,
+        "details": {
+          "error": null,
+          "replayed": false
+        },
+        "request_id": "r-b61bec0632e184159a8f5c328cbf138ea8e08ecf476dfd51a68aa306ebaab963",
+        "sequence": 11,
+        "status": "completed",
+        "tool": "hia_artifact",
+        "wall_ns": "28451539"
+      },
+      {
+        "context_id": null,
+        "details": {
+          "error": null,
+          "replayed": false
+        },
+        "request_id": "r-f693e085174ae64ed39a970846578f85d9c52ddd8d696dac50ba0d1e9212d5a5",
+        "sequence": 12,
+        "status": "completed",
+        "tool": "hia_artifact",
+        "wall_ns": "131100369"
+      },
+      {
+        "context_id": null,
+        "details": {
+          "error": null,
+          "replayed": false
+        },
+        "request_id": "r-805b1cc10fd54de2f4b72dc03d01bbabd223a441977ad9658247edf7f368f9df",
+        "sequence": 13,
+        "status": "completed",
+        "tool": "hia_artifact",
+        "wall_ns": "49150596"
+      },
+      {
+        "context_id": null,
+        "details": {
+          "error": null,
+          "replayed": false
+        },
+        "request_id": "r-ece0c07d0f57935fbb0428fc490e5daae41f36f3097992b1463d5ca47b4536d1",
+        "sequence": 14,
+        "status": "completed",
+        "tool": "hia_context",
+        "wall_ns": "42602370"
+      },
+      {
+        "context_id": null,
+        "details": {
+          "error": null,
+          "replayed": false
+        },
+        "request_id": "r-b4b4a3d14257f8f72ab590c418b4142e05b788b41f1511f7c06479fbdf638ffb",
+        "sequence": 15,
+        "status": "completed",
+        "tool": "hia_artifact",
+        "wall_ns": "43508513"
+      },
+      {
+        "context_id": null,
+        "details": {
+          "error": null,
+          "replayed": false
+        },
+        "request_id": "r-69da0a36511316cc647cda3af3a07bbdd45d4e4ce4c51deed94bff98c9e09935",
+        "sequence": 23,
+        "status": "completed",
+        "tool": "hia_read",
+        "wall_ns": "31128152"
+      },
+      {
+        "context_id": null,
+        "details": {
+          "error": null,
+          "replayed": false
+        },
+        "request_id": "r-c0a8dcdde4b158309a3f69768d67f9ac1dfcae6edcddacbf1e68e972d6fdd028",
+        "sequence": 24,
+        "status": "completed",
+        "tool": "hia_read",
+        "wall_ns": "36611820"
+      },
+      {
+        "context_id": null,
+        "details": {
+          "error": null,
+          "replayed": false
+        },
+        "request_id": "r-d5a74be3f703cac8f44eedaaa5261a0084ba92373d6cd876a4f8c1755c17fd30",
+        "sequence": 25,
+        "status": "completed",
+        "tool": "hia_read",
+        "wall_ns": "34479149"
+      },
+      {
+        "context_id": null,
+        "details": {
+          "error": null,
+          "replayed": false
+        },
+        "request_id": "r-efeddf814c83c9f79c48a75c58aac47724d20f5a462accd2f0899e04592f88be",
+        "sequence": 26,
+        "status": "completed",
+        "tool": "hia_read",
+        "wall_ns": "34636623"
+      },
+      {
+        "context_id": null,
+        "details": {
+          "error": null,
+          "replayed": false
+        },
+        "request_id": "r-921167f3e49f7bb895924fc5114b3d6692847128bcbae558755b767b31ee8b0f",
+        "sequence": 27,
+        "status": "completed",
+        "tool": "hia_read",
+        "wall_ns": "32657388"
+      },
+      {
+        "context_id": null,
+        "details": {
+          "error": null,
+          "replayed": false
+        },
+        "request_id": "r-61bd2a4e79186e6d0f43d71baf3b0780771599605d9ed7affb87f7d0e6eecda3",
+        "sequence": 28,
+        "status": "completed",
+        "tool": "hia_read",
+        "wall_ns": "54483783"
+      },
+      {
+        "context_id": null,
+        "details": {
+          "error": null,
+          "replayed": false
+        },
+        "request_id": "r-1cd6797e54120cc55d6356ec49dfd4bafa844c14210bfdb14eb47ba9fb12e8da",
+        "sequence": 29,
+        "status": "completed",
+        "tool": "hia_read",
+        "wall_ns": "35683579"
+      },
+      {
+        "context_id": null,
+        "details": {
+          "error": null,
+          "replayed": false
+        },
+        "request_id": "r-402c056cd4e133c9c95f1fe0c6580721fe9f8a479ea437d5eb315a2f93f551a0",
+        "sequence": 30,
+        "status": "completed",
+        "tool": "hia_read",
+        "wall_ns": "35316815"
+      },
+      {
+        "context_id": null,
+        "details": {
+          "error": null,
+          "replayed": false
+        },
+        "request_id": "r-26b5faa82734479c4283748dada416467dd2b0c7f78765dc05dc9fc3570f5af9",
+        "sequence": 31,
+        "status": "completed",
+        "tool": "hia_read",
+        "wall_ns": "36861690"
+      },
+      {
+        "context_id": null,
+        "details": {
+          "error": null,
+          "replayed": false
+        },
+        "request_id": "r-fdb4e3d2055645a6c9d6c7659bdc5f3fa4d1f4983cbfba54b4ff0020e4a9a458",
+        "sequence": 32,
+        "status": "completed",
+        "tool": "hia_read",
+        "wall_ns": "31859169"
+      },
+      {
+        "context_id": null,
+        "details": {
+          "error": null,
+          "replayed": false
+        },
+        "request_id": "r-29c649803a457e6693c43f1c0c77b6d8c7ad7e8b87053fdd595df325b6018661",
+        "sequence": 33,
+        "status": "completed",
+        "tool": "hia_read",
+        "wall_ns": "39587481"
+      },
+      {
+        "context_id": null,
+        "details": {
+          "error": null,
+          "replayed": false
+        },
+        "request_id": "r-9382d2d5631f7acafe1b91f838e9f20a1d69a585ed17910492f1385fe8263eca",
+        "sequence": 34,
+        "status": "completed",
+        "tool": "hia_read",
+        "wall_ns": "38862487"
+      },
+      {
+        "context_id": null,
+        "details": {
+          "error": null,
+          "replayed": false
+        },
+        "request_id": "r-1f50d45d310b72208ceda3273b20a73d886d79fa1240eba58306595f7fb94333",
+        "sequence": 35,
+        "status": "completed",
+        "tool": "hia_read",
+        "wall_ns": "39079683"
+      },
+      {
+        "context_id": null,
+        "details": {
+          "error": null,
+          "replayed": false
+        },
+        "request_id": "r-29e76e5f4e6783f5bde1515465154f345fde5039b4f9f1093096fa617c69889a",
+        "sequence": 36,
+        "status": "completed",
+        "tool": "hia_read",
+        "wall_ns": "86109402"
+      },
+      {
+        "context_id": null,
+        "details": {
+          "error": null,
+          "replayed": false
+        },
+        "request_id": "r-5815ceec24c34338e4c7a10a2738385e01a47482ee7d77a790aa264cf5bcd144",
+        "sequence": 37,
+        "status": "completed",
+        "tool": "hia_read",
+        "wall_ns": "30801747"
+      },
+      {
+        "context_id": null,
+        "details": {
+          "error": null,
+          "replayed": false
+        },
+        "request_id": "r-3015ff334b6adc12e965bc5165d35f1b632958ecb376e89a2219f338c1cb7d33",
+        "sequence": 38,
+        "status": "completed",
+        "tool": "hia_read",
+        "wall_ns": "26548835"
+      },
+      {
+        "context_id": null,
+        "details": {
+          "error": null,
+          "replayed": false
+        },
+        "request_id": "r-0099b449ad141acb39526c5765b2c08371977147dd8695e06a7b18b492fae865",
+        "sequence": 39,
+        "status": "completed",
+        "tool": "hia_read",
+        "wall_ns": "20867306"
+      },
+      {
+        "context_id": null,
+        "details": {
+          "error": null,
+          "replayed": false
+        },
+        "request_id": "r-6fdc19e6ad68f9a32e57ff29d9d06dfa82c2bdf1555feeaff42010a2a5a92eef",
+        "sequence": 40,
+        "status": "completed",
+        "tool": "hia_read",
+        "wall_ns": "21818923"
+      },
+      {
+        "context_id": null,
+        "details": {
+          "error": null,
+          "replayed": false
+        },
+        "request_id": "r-cd25526b5c65c74a881cb377bbf154e95dbbf3d1e80af978fdbb6d9731a250b2",
+        "sequence": 41,
+        "status": "completed",
+        "tool": "hia_read",
+        "wall_ns": "21471484"
+      },
+      {
+        "context_id": null,
+        "details": {
+          "error": null,
+          "replayed": false
+        },
+        "request_id": "r-a77e5ce50b1de5b7401a8f49208ff13b0e23420a3351e52ef9db3ec208d5930f",
+        "sequence": 42,
+        "status": "completed",
+        "tool": "hia_read",
+        "wall_ns": "21230795"
+      },
+      {
+        "context_id": null,
+        "details": {
+          "error": null,
+          "replayed": false
+        },
+        "request_id": "r-d8d1373ffa014fbb021fd861dff14b791a222877908d40ccb124bee9471c16f7",
+        "sequence": 43,
+        "status": "completed",
+        "tool": "hia_read",
+        "wall_ns": "20378424"
+      },
+      {
+        "context_id": null,
+        "details": {
+          "error": null,
+          "replayed": false
+        },
+        "request_id": "r-75c35d9fd4470ea4693611912853d8b9c5c3fb917d78d4abbf4fccb92d13ce4b",
+        "sequence": 44,
+        "status": "completed",
+        "tool": "hia_read",
+        "wall_ns": "19753788"
+      },
+      {
+        "context_id": null,
+        "details": {
+          "error": null,
+          "replayed": false
+        },
+        "request_id": "r-81942b8466109316e15154a721b2020fd3d6b7673dc162434da8ff0a60a8b41f",
+        "sequence": 45,
+        "status": "completed",
+        "tool": "hia_read",
+        "wall_ns": "19696841"
+      },
+      {
+        "context_id": null,
+        "details": {
+          "error": null,
+          "replayed": false
+        },
+        "request_id": "r-fe5af67d433c042c227c5bae35a17adbc97eb8fb9cf46efc5f144dce6645955f",
+        "sequence": 46,
+        "status": "completed",
+        "tool": "hia_read",
+        "wall_ns": "21678832"
+      },
+      {
+        "context_id": null,
+        "details": {
+          "error": null,
+          "replayed": false
+        },
+        "request_id": "r-cdfd2450c4f2f49e27d7f0e71748bce0ecc6b4f85c2c4d0fb432e8a677f5abca",
+        "sequence": 48,
+        "status": "completed",
+        "tool": "hia_read",
+        "wall_ns": "23240278"
+      },
+      {
+        "context_id": null,
+        "details": {
+          "error": null,
+          "replayed": false
+        },
+        "request_id": "r-f286c07629f9f188900b3608a28255da455b70cbeec98eeb68cc20b871e16e3f",
+        "sequence": 50,
+        "status": "completed",
+        "tool": "hia_read",
+        "wall_ns": "24050903"
+      },
+      {
+        "context_id": null,
+        "details": {
+          "error": null,
+          "replayed": false
+        },
+        "request_id": "r-3c9606e65017eb4ad6fbb047367afc545e1c6974ea6b0e3f391994f260278675",
+        "sequence": 51,
+        "status": "completed",
+        "tool": "hia_read",
+        "wall_ns": "24288628"
+      },
+      {
+        "context_id": null,
+        "details": {
+          "error": null,
+          "replayed": false
+        },
+        "request_id": "r-b7cc852e38c2cf8bc11aaa56b4cd83b36eb3e9320de01087c03afcd898e29f11",
+        "sequence": 52,
+        "status": "completed",
+        "tool": "hia_artifact",
+        "wall_ns": "23891095"
+      },
+      {
+        "context_id": null,
+        "details": {
+          "error": null,
+          "replayed": false
+        },
+        "request_id": "r-11d508e6a9f4ef0b8fe066c73f67dbb5eacea64d903d8d6e3f019a1fd2304183",
+        "sequence": 53,
+        "status": "completed",
+        "tool": "hia_artifact",
+        "wall_ns": "30496960"
+      },
+      {
+        "context_id": null,
+        "details": {
+          "error": null,
+          "replayed": false
+        },
+        "request_id": "r-f0319b9137f1f96899fe05da28840578f031e9d162e59eb43c887d871dd4a236",
+        "sequence": 54,
+        "status": "completed",
+        "tool": "hia_artifact",
+        "wall_ns": "25201364"
+      },
+      {
+        "context_id": null,
+        "details": {
+          "error": null,
+          "replayed": false
+        },
+        "request_id": "r-3f2cb0b8a5662c124d9ec93a84d790974c4c5fb2dbb427fbfb263c96645bdb12",
+        "sequence": 55,
+        "status": "completed",
+        "tool": "hia_context",
+        "wall_ns": "41104684"
+      },
+      {
+        "context_id": null,
+        "details": {
+          "error": null,
+          "replayed": false
+        },
+        "request_id": "r-9e52b2c8c511796d8a99ff21452c2494d82443fd06b6bcb7db4814d7d577bb7c",
+        "sequence": 56,
+        "status": "completed",
+        "tool": "hia_artifact",
+        "wall_ns": "23509774"
+      },
+      {
+        "context_id": null,
+        "details": {
+          "error": null,
+          "replayed": false
+        },
+        "request_id": "r-d5f0d4a02eea9de3654a703e4a360411ebf6e510520078ab13b5ed23e197fbaa",
+        "sequence": 58,
+        "status": "completed",
+        "tool": "hia_artifact",
+        "wall_ns": "29552236"
+      },
+      {
+        "context_id": null,
+        "details": {
+          "error": null,
+          "replayed": false
+        },
+        "request_id": "r-b185a9acb6b53bcdd0bac8ae297bc286895c12123b4223c3ef7f39db6399ea0e",
+        "sequence": 59,
+        "status": "completed",
+        "tool": "hia_artifact",
+        "wall_ns": "22726591"
+      },
+      {
+        "context_id": null,
+        "details": {
+          "error": null,
+          "replayed": false
+        },
+        "request_id": "r-0747ef509562a8a047e9211f48400556c56c2a3344f257287fa6a2e345c0ca6b",
+        "sequence": 60,
+        "status": "completed",
+        "tool": "hia_artifact",
+        "wall_ns": "56115927"
+      },
+      {
+        "context_id": null,
+        "details": {
+          "error": null,
+          "replayed": false
+        },
+        "request_id": "r-b1fcdb6d452736e6559d5c580dc5800a747908fb236e491315914723568dfd24",
+        "sequence": 61,
+        "status": "completed",
+        "tool": "hia_artifact",
+        "wall_ns": "27030374"
+      },
+      {
+        "context_id": null,
+        "details": {
+          "error": null,
+          "replayed": false
+        },
+        "request_id": "r-ec3ec023e4a53da9db792125c329880607b9d17cceef6378d9b0cafe326e95c6",
+        "sequence": 62,
+        "status": "completed",
+        "tool": "hia_context",
+        "wall_ns": "42285943"
+      },
+      {
+        "context_id": null,
+        "details": {
+          "error": null,
+          "replayed": false
+        },
+        "request_id": "r-5ed2f5bbca7e25ba142d6fbd6e42f7bca3dd6a5f2c60d9945a2fb7cf283b3a88",
+        "sequence": 63,
+        "status": "completed",
+        "tool": "hia_artifact",
+        "wall_ns": "22959186"
+      },
+      {
+        "context_id": "ctx-ab313f9dd6a64a1ca601ed9f587e6a1b",
+        "details": {
+          "error": null,
+          "replayed": false
+        },
+        "request_id": "r-680fbd7f7a023ab5416f8a213e06b150e04e2d7880967a3e27818a18241e1e29",
+        "sequence": 64,
+        "status": "completed",
+        "tool": "hia_candidate",
+        "wall_ns": "30096475"
+      },
+      {
+        "context_id": "ctx-ab313f9dd6a64a1ca601ed9f587e6a1b",
+        "details": {
+          "error": null,
+          "replayed": false
+        },
+        "request_id": "r-56409bd141f9f556f06189d267ab447dd328e6dfd0bfaa6b06e095da7711f633",
+        "sequence": 65,
+        "status": "completed",
+        "tool": "hia_verify",
+        "wall_ns": "36126673"
+      },
+      {
+        "context_id": "ctx-ab313f9dd6a64a1ca601ed9f587e6a1b",
+        "details": {
+          "error": null,
+          "replayed": false
+        },
+        "request_id": "r-911b445474ffa7ae8f4397c91f5bb9d8a73839e4853a5e7403a850b707eea803",
+        "sequence": 66,
+        "status": "completed",
+        "tool": "hia_verify",
+        "wall_ns": "194107098"
+      },
+      {
+        "context_id": "ctx-ab313f9dd6a64a1ca601ed9f587e6a1b",
+        "details": {
+          "error": null,
+          "replayed": false
+        },
+        "request_id": "r-d26a5683531c58bf79672b9f4ea57234ea77f7515c17556b35119547a957b146",
+        "sequence": 67,
+        "status": "completed",
+        "tool": "hia_emit",
+        "wall_ns": "212872588"
+      },
+      {
+        "context_id": "ctx-ab313f9dd6a64a1ca601ed9f587e6a1b",
+        "details": {
+          "error": null,
+          "replayed": false
+        },
+        "request_id": "r-349b330bf3405c54bdb34ff83820b98b4b95132497e8391f71bc1087c5fa19ba",
+        "sequence": 68,
+        "status": "completed",
+        "tool": "hia_emit",
+        "wall_ns": "228376533"
+      },
+      {
+        "context_id": "ctx-ab313f9dd6a64a1ca601ed9f587e6a1b",
+        "details": {
+          "error": null,
+          "replayed": false
+        },
+        "request_id": "r-acff651588f66027c000877def99335a7ddb95277963ad43be3c7d61f4f819a6",
+        "sequence": 69,
+        "status": "completed",
+        "tool": "hia_verify",
+        "wall_ns": "163235728"
+      }
+    ],
+    "entries_truncated": false,
+    "evaluation_wall_ns_through_report": "1365898628",
+    "external_cost_source": "caller-supplied report, independently unmeasured",
+    "external_costs": {
+      "discovery_wall_ns": null,
+      "model_tokens": null,
+      "model_wall_ns": null
+    },
+    "external_costs_complete": false,
+    "failed_attempts_retained": true,
+    "full_search_cost_complete": false,
+    "future_execution_count": "3",
+    "native_child_wall_ns": "645970819",
+    "net_optimization_benefit_proved": false,
+    "schema": "hepta.hia.agent.cost-ledger.v1",
+    "scope": "observed request prefix; unscoped calls cannot be uniquely attributed and adoption/future/model cost may be unknown",
+    "unattributed_discovery_artifact_read_wall_ns": "1849770969"
+  },
+  "receipts": [
+    {
+      "id": "a-c37013bf16f74837b6ac3a20adbddbb1",
+      "sha256": "3dcafb490fdecb6415b115cffaa601dc40afe6a7fe4ebaee80813d572b8969c5",
+      "uri": "hia://artifacts/4513789623b14b9cbecd196109f70bbc"
+    },
+    {
+      "id": "a-bddc76c0191e4db3bbe2226fd42719e1",
+      "sha256": "240fcd1642152cb40db8a708d0a122475f7affc4d4fc7bfbe888209798e03d7f",
+      "uri": "hia://artifacts/97d20d11491147d29758e00dabea109c"
+    }
+  ],
+  "refinement": {
+    "adopted": false,
+    "candidate": {
+      "id": "a-7e540cf88c6e455793732df8bec4147f",
+      "sha256": "15b7e8c1950533938b6a977c3e5a5378a814886bb8f21aea2f04cff25397d1a7",
+      "uri": "hia://artifacts/a2e1c0292db44b9c97385a2cfebd87b3"
+    },
+    "checks": [
+      {
+        "assumptions": [
+          {
+            "id": "identified_checker_execution",
+            "statement": "The identified Python runtime, checker source and hashing implementation execute their specified checks faithfully."
+          },
+          {
+            "id": "selfhost_scalar_assumption_0",
+            "statement": "The caller obeys SysV AMD64, provides a live nonwrapping stack with 16 KiB available below RSP, and uses a conforming return address."
+          },
+          {
+            "id": "selfhost_scalar_assumption_1",
+            "statement": "The conforming loader maps the checked closed zero-import ELF with the inspected permissions; no external call semantics are assumed."
+          },
+          {
+            "id": "selfhost_scalar_assumption_2",
+            "statement": "The independent Python Core/x86/ELF models, canonical Core verifier and the identified Z3 implementation are trusted; their refinement to the complete hardware ISA is not kernel-proved."
+          },
+          {
+            "id": "selfhost_scalar_assumption_3",
+            "statement": "No concurrency, signals, hardware faults, stack exhaustion, timing, side-channel or arbitrary native-caller safety claim is made."
+          },
+          {
+            "id": "agent_selfhost_scalar_projection",
+            "statement": "This explicit delivery profile admits only one pure primitive-v8 u8 parameter/result, one straight-line Core block and the checked zero-import body/wrapper ELF. Evaluation and adoption are unavailable."
+          }
+        ],
+        "assumptions_artifact": {
+          "id": "a-21da1aee679148b48c864367e2d711b8",
+          "sha256": "393ea2956af1408eeb12e2d073500512a9154a69d8c2957bc92b12cecd715231",
+          "uri": "hia://artifacts/c17afc34340443faba68b1d580e1ca2f"
+        },
+        "checker": {
+          "auxiliary_checker_sha256": "615f2865a2b0cd416e50559ab4ecddee17586a482ddd91243aea4b8cb97cdbe6",
+          "installation": {
+            "backend_sha256": "8c953e76e7d05e5d2b0778bd10300d1905178c1f9f156edc0b57917c37dbf76e",
+            "catalog_sha256": "93117a7d1bc48a7626d244f45910c567492e34cb69ce7b4fd626f66985d8f1f4",
+            "worker_sha256": "26dc782a27347c017761496d7c359e8ca5f973165c2cd161274520768926e23d"
+          },
+          "method": "independent_selfhost_scalar_shared_validation",
+          "name": "hepta.hia_safe_core.validate_safe_core_artifact",
+          "native_selection_sha256": "6604a2c95cdcabf1c136d786b1d10dea92eacea91e53a930d35507608dc785b6",
+          "python": {
+            "implementation": "CPython",
+            "version": "3.14.4"
+          },
+          "solver": {
+            "binding_sha256": "47a3218e5e032a0d5b3ea0fdd581a721d1cb64f2ab7b7320549a8e2f41c86f61",
+            "library_sha256": "56d9977b9276bcb8cda9973a14058fcaa9f3bfee14ed57408b9faacd76d4d8f3",
+            "name": "Z3",
+            "version": "4.15.4"
+          }
+        },
+        "claim": "lowering_refinement",
+        "domain": "hia.agent.selfhost-pure-u8-scalar-shared.x86_64.v1: exact retained primitive v8 Core/object/final ELF; one pure u8 argument/result and one straight-line Core block, zero imports/relocations. All-input complete-RAX refinement, modeled stack bounds and SysV preservation under the declared caller, loader, Python-model and solver assumptions.",
+        "evidence_artifact": {
+          "id": "a-306202d28a4141b3badaf520324c0816",
+          "sha256": "825adaa5120c6db27e804a122f57ca87703392c72cee975b31b8ea1db5415789",
+          "uri": "hia://artifacts/5b79e02105cb4ac0853e782c0553f831"
+        },
+        "execution_authority_granted": false,
+        "global_safety_proved": false,
+        "profile": {
+          "id": "hia-validation-v1",
+          "sha256": "38b573722001d47f93e81d80d379a0d0f6686fcc36e28593ed92dc6d88d9c100"
+        },
+        "property": {
+          "id": "lowering_refinement",
+          "statement": "For the exact retained selfhost scalar object and final ELF, the independent Core/x86/ELF models establish complete-RAX results for arbitrary input high bits, modeled memory bounds, SysV saved state and termination within the declared pure u8 body/wrapper profile. No imported-call, execution or adoption authority is granted."
+        },
+        "schema": "hepta.hia.agent.proof-result.v1",
+        "status": "proved",
+        "subject": {
+          "backend_profile": {
+            "id": "hia-backend-v1",
+            "sha256": "a4a57e20b56f753fafb618f53132f450ac1da73d63d0e831787e5da02d36a1b5"
+          },
+          "base_core_sha256": null,
+          "base_program": null,
+          "build_receipt": {
+            "id": "a-6d33edb520dc4c6f8ce115eb3860536c",
+            "sha256": "9e9e71b98f9b625eb7cd6b01e23ee16d77a762b418ff584b1028bbbd71a7a1d1",
+            "uri": "hia://artifacts/74eedd31e5fd411e8c2c7c0610dabc81"
+          },
+          "candidate": {
+            "id": "a-7e540cf88c6e455793732df8bec4147f",
+            "sha256": "15b7e8c1950533938b6a977c3e5a5378a814886bb8f21aea2f04cff25397d1a7",
+            "uri": "hia://artifacts/a2e1c0292db44b9c97385a2cfebd87b3"
+          },
+          "candidate_core_sha256": "15b7e8c1950533938b6a977c3e5a5378a814886bb8f21aea2f04cff25397d1a7",
+          "context": {
+            "id": "ctx-ab313f9dd6a64a1ca601ed9f587e6a1b",
+            "sha256": "25725cb59d8b7e3e8ed3189e70a9ddd642e237e837a007c30962d784659a1863"
+          },
+          "kind": "native_artifact",
+          "native_artifact": {
+            "id": "a-31c75f88020c4b3cb26b23db4ae49adb",
+            "sha256": "95df02b1ba8b9522ba90c39f1640606958e34477f2cb7d14d5895815054ba0ea",
+            "uri": "hia://artifacts/3df06d6679204f26bfd27e51dd92b44a"
+          },
+          "target_profile": {
+            "id": "hia-target-v1",
+            "sha256": "1b899b87637db6848c49d31e6df0b66cde994ee3d2a5a426141bc2468d080dd7"
+          }
+        },
+        "unproved_obligations": [
+          {
+            "id": "checker_soundness",
+            "statement": "No machine-checked soundness proof of the Python checker, its models or optional solver is supplied."
+          },
+          {
+            "id": "whole_language_soundness",
+            "statement": "No safety theorem for the complete HIA language or arbitrary programs is established."
+          },
+          {
+            "id": "termination_outside_profile",
+            "statement": "Termination outside the checker's stated domain is not established."
+          },
+          {
+            "id": "concurrency_and_side_channels",
+            "statement": "Concurrency, signals, hardware faults, timing and side-channel properties are not established."
+          },
+          {
+            "id": "complete_hardware_isa_refinement",
+            "statement": "The independent Python Core/x86/ELF models and Z3 remain assumptions; no kernel-checked complete-ISA refinement is supplied."
+          },
+          {
+            "id": "caller_ffi_loader_validity",
+            "statement": "The model checks full RAX, saved state and stack accesses. Real caller stack liveness, FFI/loader behavior and actual loaded bytes require separate observations."
+          },
+          {
+            "id": "resources_outside_machine_model",
+            "statement": "The caller supplies a live 16 KiB stack. Real exhaustion, process resources, wall time, concurrency and side channels remain outside the model."
+          }
+        ],
+        "validator": {
+          "id": "hia-validation-v1",
+          "sha256": "38b573722001d47f93e81d80d379a0d0f6686fcc36e28593ed92dc6d88d9c100"
+        }
+      }
+    ],
+    "subject": {
+      "backend_profile": {
+        "id": "hia-backend-v1",
+        "sha256": "a4a57e20b56f753fafb618f53132f450ac1da73d63d0e831787e5da02d36a1b5"
+      },
+      "build_receipt": {
+        "id": "a-6d33edb520dc4c6f8ce115eb3860536c",
+        "sha256": "9e9e71b98f9b625eb7cd6b01e23ee16d77a762b418ff584b1028bbbd71a7a1d1",
+        "uri": "hia://artifacts/74eedd31e5fd411e8c2c7c0610dabc81"
+      },
+      "kind": "native_artifact",
+      "native_artifact": {
+        "id": "a-31c75f88020c4b3cb26b23db4ae49adb",
+        "sha256": "95df02b1ba8b9522ba90c39f1640606958e34477f2cb7d14d5895815054ba0ea",
+        "uri": "hia://artifacts/3df06d6679204f26bfd27e51dd92b44a"
+      }
+    },
+    "verification_receipt": {
+      "id": "a-bddc76c0191e4db3bbe2226fd42719e1",
+      "sha256": "240fcd1642152cb40db8a708d0a122475f7affc4d4fc7bfbe888209798e03d7f",
+      "uri": "hia://artifacts/97d20d11491147d29758e00dabea109c"
+    }
+  },
+  "require_net_benefit": true,
+  "workload": {
+    "cases": [
+      {
+        "arguments": [
+          0
+        ],
+        "expected": {
+          "status": "returned",
+          "values": [
+            7
+          ]
+        },
+        "function": "transform"
+      },
+      {
+        "arguments": [
+          1
+        ],
+        "expected": {
+          "status": "returned",
+          "values": [
+            8
+          ]
+        },
+        "function": "transform"
+      },
+      {
+        "arguments": [
+          2
+        ],
+        "expected": {
+          "status": "returned",
+          "values": [
+            9
+          ]
+        },
+        "function": "transform"
+      },
+      {
+        "arguments": [
+          3
+        ],
+        "expected": {
+          "status": "returned",
+          "values": [
+            10
+          ]
+        },
+        "function": "transform"
+      },
+      {
+        "arguments": [
+          4
+        ],
+        "expected": {
+          "status": "returned",
+          "values": [
+            11
+          ]
+        },
+        "function": "transform"
+      },
+      {
+        "arguments": [
+          5
+        ],
+        "expected": {
+          "status": "returned",
+          "values": [
+            12
+          ]
+        },
+        "function": "transform"
+      },
+      {
+        "arguments": [
+          6
+        ],
+        "expected": {
+          "status": "returned",
+          "values": [
+            13
+          ]
+        },
+        "function": "transform"
+      },
+      {
+        "arguments": [
+          7
+        ],
+        "expected": {
+          "status": "returned",
+          "values": [
+            14
+          ]
+        },
+        "function": "transform"
+      },
+      {
+        "arguments": [
+          8
+        ],
+        "expected": {
+          "status": "returned",
+          "values": [
+            15
+          ]
+        },
+        "function": "transform"
+      },
+      {
+        "arguments": [
+          9
+        ],
+        "expected": {
+          "status": "returned",
+          "values": [
+            16
+          ]
+        },
+        "function": "transform"
+      },
+      {
+        "arguments": [
+          10
+        ],
+        "expected": {
+          "status": "returned",
+          "values": [
+            17
+          ]
+        },
+        "function": "transform"
+      },
+      {
+        "arguments": [
+          11
+        ],
+        "expected": {
+          "status": "returned",
+          "values": [
+            18
+          ]
+        },
+        "function": "transform"
+      },
+      {
+        "arguments": [
+          12
+        ],
+        "expected": {
+          "status": "returned",
+          "values": [
+            19
+          ]
+        },
+        "function": "transform"
+      },
+      {
+        "arguments": [
+          13
+        ],
+        "expected": {
+          "status": "returned",
+          "values": [
+            20
+          ]
+        },
+        "function": "transform"
+      },
+      {
+        "arguments": [
+          14
+        ],
+        "expected": {
+          "status": "returned",
+          "values": [
+            21
+          ]
+        },
+        "function": "transform"
+      },
+      {
+        "arguments": [
+          15
+        ],
+        "expected": {
+          "status": "returned",
+          "values": [
+            22
+          ]
+        },
+        "function": "transform"
+      },
+      {
+        "arguments": [
+          16
+        ],
+        "expected": {
+          "status": "returned",
+          "values": [
+            23
+          ]
+        },
+        "function": "transform"
+      },
+      {
+        "arguments": [
+          17
+        ],
+        "expected": {
+          "status": "returned",
+          "values": [
+            24
+          ]
+        },
+        "function": "transform"
+      },
+      {
+        "arguments": [
+          18
+        ],
+        "expected": {
+          "status": "returned",
+          "values": [
+            25
+          ]
+        },
+        "function": "transform"
+      },
+      {
+        "arguments": [
+          19
+        ],
+        "expected": {
+          "status": "returned",
+          "values": [
+            26
+          ]
+        },
+        "function": "transform"
+      },
+      {
+        "arguments": [
+          20
+        ],
+        "expected": {
+          "status": "returned",
+          "values": [
+            27
+          ]
+        },
+        "function": "transform"
+      },
+      {
+        "arguments": [
+          21
+        ],
+        "expected": {
+          "status": "returned",
+          "values": [
+            28
+          ]
+        },
+        "function": "transform"
+      },
+      {
+        "arguments": [
+          22
+        ],
+        "expected": {
+          "status": "returned",
+          "values": [
+            29
+          ]
+        },
+        "function": "transform"
+      },
+      {
+        "arguments": [
+          23
+        ],
+        "expected": {
+          "status": "returned",
+          "values": [
+            30
+          ]
+        },
+        "function": "transform"
+      },
+      {
+        "arguments": [
+          24
+        ],
+        "expected": {
+          "status": "returned",
+          "values": [
+            31
+          ]
+        },
+        "function": "transform"
+      },
+      {
+        "arguments": [
+          25
+        ],
+        "expected": {
+          "status": "returned",
+          "values": [
+            32
+          ]
+        },
+        "function": "transform"
+      },
+      {
+        "arguments": [
+          26
+        ],
+        "expected": {
+          "status": "returned",
+          "values": [
+            33
+          ]
+        },
+        "function": "transform"
+      },
+      {
+        "arguments": [
+          27
+        ],
+        "expected": {
+          "status": "returned",
+          "values": [
+            34
+          ]
+        },
+        "function": "transform"
+      },
+      {
+        "arguments": [
+          28
+        ],
+        "expected": {
+          "status": "returned",
+          "values": [
+            35
+          ]
+        },
+        "function": "transform"
+      },
+      {
+        "arguments": [
+          29
+        ],
+        "expected": {
+          "status": "returned",
+          "values": [
+            36
+          ]
+        },
+        "function": "transform"
+      },
+      {
+        "arguments": [
+          30
+        ],
+        "expected": {
+          "status": "returned",
+          "values": [
+            37
+          ]
+        },
+        "function": "transform"
+      },
+      {
+        "arguments": [
+          31
+        ],
+        "expected": {
+          "status": "returned",
+          "values": [
+            38
+          ]
+        },
+        "function": "transform"
+      },
+      {
+        "arguments": [
+          32
+        ],
+        "expected": {
+          "status": "returned",
+          "values": [
+            39
+          ]
+        },
+        "function": "transform"
+      },
+      {
+        "arguments": [
+          33
+        ],
+        "expected": {
+          "status": "returned",
+          "values": [
+            40
+          ]
+        },
+        "function": "transform"
+      },
+      {
+        "arguments": [
+          34
+        ],
+        "expected": {
+          "status": "returned",
+          "values": [
+            41
+          ]
+        },
+        "function": "transform"
+      },
+      {
+        "arguments": [
+          35
+        ],
+        "expected": {
+          "status": "returned",
+          "values": [
+            42
+          ]
+        },
+        "function": "transform"
+      },
+      {
+        "arguments": [
+          36
+        ],
+        "expected": {
+          "status": "returned",
+          "values": [
+            43
+          ]
+        },
+        "function": "transform"
+      },
+      {
+        "arguments": [
+          37
+        ],
+        "expected": {
+          "status": "returned",
+          "values": [
+            44
+          ]
+        },
+        "function": "transform"
+      },
+      {
+        "arguments": [
+          38
+        ],
+        "expected": {
+          "status": "returned",
+          "values": [
+            45
+          ]
+        },
+        "function": "transform"
+      },
+      {
+        "arguments": [
+          39
+        ],
+        "expected": {
+          "status": "returned",
+          "values": [
+            46
+          ]
+        },
+        "function": "transform"
+      },
+      {
+        "arguments": [
+          40
+        ],
+        "expected": {
+          "status": "returned",
+          "values": [
+            47
+          ]
+        },
+        "function": "transform"
+      },
+      {
+        "arguments": [
+          41
+        ],
+        "expected": {
+          "status": "returned",
+          "values": [
+            48
+          ]
+        },
+        "function": "transform"
+      },
+      {
+        "arguments": [
+          42
+        ],
+        "expected": {
+          "status": "returned",
+          "values": [
+            49
+          ]
+        },
+        "function": "transform"
+      },
+      {
+        "arguments": [
+          43
+        ],
+        "expected": {
+          "status": "returned",
+          "values": [
+            50
+          ]
+        },
+        "function": "transform"
+      },
+      {
+        "arguments": [
+          44
+        ],
+        "expected": {
+          "status": "returned",
+          "values": [
+            51
+          ]
+        },
+        "function": "transform"
+      },
+      {
+        "arguments": [
+          45
+        ],
+        "expected": {
+          "status": "returned",
+          "values": [
+            52
+          ]
+        },
+        "function": "transform"
+      },
+      {
+        "arguments": [
+          46
+        ],
+        "expected": {
+          "status": "returned",
+          "values": [
+            53
+          ]
+        },
+        "function": "transform"
+      },
+      {
+        "arguments": [
+          47
+        ],
+        "expected": {
+          "status": "returned",
+          "values": [
+            54
+          ]
+        },
+        "function": "transform"
+      },
+      {
+        "arguments": [
+          48
+        ],
+        "expected": {
+          "status": "returned",
+          "values": [
+            55
+          ]
+        },
+        "function": "transform"
+      },
+      {
+        "arguments": [
+          49
+        ],
+        "expected": {
+          "status": "returned",
+          "values": [
+            56
+          ]
+        },
+        "function": "transform"
+      },
+      {
+        "arguments": [
+          50
+        ],
+        "expected": {
+          "status": "returned",
+          "values": [
+            57
+          ]
+        },
+        "function": "transform"
+      },
+      {
+        "arguments": [
+          51
+        ],
+        "expected": {
+          "status": "returned",
+          "values": [
+            58
+          ]
+        },
+        "function": "transform"
+      },
+      {
+        "arguments": [
+          52
+        ],
+        "expected": {
+          "status": "returned",
+          "values": [
+            59
+          ]
+        },
+        "function": "transform"
+      },
+      {
+        "arguments": [
+          53
+        ],
+        "expected": {
+          "status": "returned",
+          "values": [
+            60
+          ]
+        },
+        "function": "transform"
+      },
+      {
+        "arguments": [
+          54
+        ],
+        "expected": {
+          "status": "returned",
+          "values": [
+            61
+          ]
+        },
+        "function": "transform"
+      },
+      {
+        "arguments": [
+          55
+        ],
+        "expected": {
+          "status": "returned",
+          "values": [
+            62
+          ]
+        },
+        "function": "transform"
+      },
+      {
+        "arguments": [
+          56
+        ],
+        "expected": {
+          "status": "returned",
+          "values": [
+            63
+          ]
+        },
+        "function": "transform"
+      },
+      {
+        "arguments": [
+          57
+        ],
+        "expected": {
+          "status": "returned",
+          "values": [
+            64
+          ]
+        },
+        "function": "transform"
+      },
+      {
+        "arguments": [
+          58
+        ],
+        "expected": {
+          "status": "returned",
+          "values": [
+            65
+          ]
+        },
+        "function": "transform"
+      },
+      {
+        "arguments": [
+          59
+        ],
+        "expected": {
+          "status": "returned",
+          "values": [
+            66
+          ]
+        },
+        "function": "transform"
+      },
+      {
+        "arguments": [
+          60
+        ],
+        "expected": {
+          "status": "returned",
+          "values": [
+            67
+          ]
+        },
+        "function": "transform"
+      },
+      {
+        "arguments": [
+          61
+        ],
+        "expected": {
+          "status": "returned",
+          "values": [
+            68
+          ]
+        },
+        "function": "transform"
+      },
+      {
+        "arguments": [
+          62
+        ],
+        "expected": {
+          "status": "returned",
+          "values": [
+            69
+          ]
+        },
+        "function": "transform"
+      },
+      {
+        "arguments": [
+          63
+        ],
+        "expected": {
+          "status": "returned",
+          "values": [
+            70
+          ]
+        },
+        "function": "transform"
+      },
+      {
+        "arguments": [
+          64
+        ],
+        "expected": {
+          "status": "returned",
+          "values": [
+            71
+          ]
+        },
+        "function": "transform"
+      },
+      {
+        "arguments": [
+          65
+        ],
+        "expected": {
+          "status": "returned",
+          "values": [
+            72
+          ]
+        },
+        "function": "transform"
+      },
+      {
+        "arguments": [
+          66
+        ],
+        "expected": {
+          "status": "returned",
+          "values": [
+            73
+          ]
+        },
+        "function": "transform"
+      },
+      {
+        "arguments": [
+          67
+        ],
+        "expected": {
+          "status": "returned",
+          "values": [
+            74
+          ]
+        },
+        "function": "transform"
+      },
+      {
+        "arguments": [
+          68
+        ],
+        "expected": {
+          "status": "returned",
+          "values": [
+            75
+          ]
+        },
+        "function": "transform"
+      },
+      {
+        "arguments": [
+          69
+        ],
+        "expected": {
+          "status": "returned",
+          "values": [
+            76
+          ]
+        },
+        "function": "transform"
+      },
+      {
+        "arguments": [
+          70
+        ],
+        "expected": {
+          "status": "returned",
+          "values": [
+            77
+          ]
+        },
+        "function": "transform"
+      },
+      {
+        "arguments": [
+          71
+        ],
+        "expected": {
+          "status": "returned",
+          "values": [
+            78
+          ]
+        },
+        "function": "transform"
+      },
+      {
+        "arguments": [
+          72
+        ],
+        "expected": {
+          "status": "returned",
+          "values": [
+            79
+          ]
+        },
+        "function": "transform"
+      },
+      {
+        "arguments": [
+          73
+        ],
+        "expected": {
+          "status": "returned",
+          "values": [
+            80
+          ]
+        },
+        "function": "transform"
+      },
+      {
+        "arguments": [
+          74
+        ],
+        "expected": {
+          "status": "returned",
+          "values": [
+            81
+          ]
+        },
+        "function": "transform"
+      },
+      {
+        "arguments": [
+          75
+        ],
+        "expected": {
+          "status": "returned",
+          "values": [
+            82
+          ]
+        },
+        "function": "transform"
+      },
+      {
+        "arguments": [
+          76
+        ],
+        "expected": {
+          "status": "returned",
+          "values": [
+            83
+          ]
+        },
+        "function": "transform"
+      },
+      {
+        "arguments": [
+          77
+        ],
+        "expected": {
+          "status": "returned",
+          "values": [
+            84
+          ]
+        },
+        "function": "transform"
+      },
+      {
+        "arguments": [
+          78
+        ],
+        "expected": {
+          "status": "returned",
+          "values": [
+            85
+          ]
+        },
+        "function": "transform"
+      },
+      {
+        "arguments": [
+          79
+        ],
+        "expected": {
+          "status": "returned",
+          "values": [
+            86
+          ]
+        },
+        "function": "transform"
+      },
+      {
+        "arguments": [
+          80
+        ],
+        "expected": {
+          "status": "returned",
+          "values": [
+            87
+          ]
+        },
+        "function": "transform"
+      },
+      {
+        "arguments": [
+          81
+        ],
+        "expected": {
+          "status": "returned",
+          "values": [
+            88
+          ]
+        },
+        "function": "transform"
+      },
+      {
+        "arguments": [
+          82
+        ],
+        "expected": {
+          "status": "returned",
+          "values": [
+            89
+          ]
+        },
+        "function": "transform"
+      },
+      {
+        "arguments": [
+          83
+        ],
+        "expected": {
+          "status": "returned",
+          "values": [
+            90
+          ]
+        },
+        "function": "transform"
+      },
+      {
+        "arguments": [
+          84
+        ],
+        "expected": {
+          "status": "returned",
+          "values": [
+            91
+          ]
+        },
+        "function": "transform"
+      },
+      {
+        "arguments": [
+          85
+        ],
+        "expected": {
+          "status": "returned",
+          "values": [
+            92
+          ]
+        },
+        "function": "transform"
+      },
+      {
+        "arguments": [
+          86
+        ],
+        "expected": {
+          "status": "returned",
+          "values": [
+            93
+          ]
+        },
+        "function": "transform"
+      },
+      {
+        "arguments": [
+          87
+        ],
+        "expected": {
+          "status": "returned",
+          "values": [
+            94
+          ]
+        },
+        "function": "transform"
+      },
+      {
+        "arguments": [
+          88
+        ],
+        "expected": {
+          "status": "returned",
+          "values": [
+            95
+          ]
+        },
+        "function": "transform"
+      },
+      {
+        "arguments": [
+          89
+        ],
+        "expected": {
+          "status": "returned",
+          "values": [
+            96
+          ]
+        },
+        "function": "transform"
+      },
+      {
+        "arguments": [
+          90
+        ],
+        "expected": {
+          "status": "returned",
+          "values": [
+            97
+          ]
+        },
+        "function": "transform"
+      },
+      {
+        "arguments": [
+          91
+        ],
+        "expected": {
+          "status": "returned",
+          "values": [
+            98
+          ]
+        },
+        "function": "transform"
+      },
+      {
+        "arguments": [
+          92
+        ],
+        "expected": {
+          "status": "returned",
+          "values": [
+            99
+          ]
+        },
+        "function": "transform"
+      },
+      {
+        "arguments": [
+          93
+        ],
+        "expected": {
+          "status": "returned",
+          "values": [
+            100
+          ]
+        },
+        "function": "transform"
+      },
+      {
+        "arguments": [
+          94
+        ],
+        "expected": {
+          "status": "returned",
+          "values": [
+            101
+          ]
+        },
+        "function": "transform"
+      },
+      {
+        "arguments": [
+          95
+        ],
+        "expected": {
+          "status": "returned",
+          "values": [
+            102
+          ]
+        },
+        "function": "transform"
+      },
+      {
+        "arguments": [
+          96
+        ],
+        "expected": {
+          "status": "returned",
+          "values": [
+            103
+          ]
+        },
+        "function": "transform"
+      },
+      {
+        "arguments": [
+          97
+        ],
+        "expected": {
+          "status": "returned",
+          "values": [
+            104
+          ]
+        },
+        "function": "transform"
+      },
+      {
+        "arguments": [
+          98
+        ],
+        "expected": {
+          "status": "returned",
+          "values": [
+            105
+          ]
+        },
+        "function": "transform"
+      },
+      {
+        "arguments": [
+          99
+        ],
+        "expected": {
+          "status": "returned",
+          "values": [
+            106
+          ]
+        },
+        "function": "transform"
+      },
+      {
+        "arguments": [
+          100
+        ],
+        "expected": {
+          "status": "returned",
+          "values": [
+            107
+          ]
+        },
+        "function": "transform"
+      },
+      {
+        "arguments": [
+          101
+        ],
+        "expected": {
+          "status": "returned",
+          "values": [
+            108
+          ]
+        },
+        "function": "transform"
+      },
+      {
+        "arguments": [
+          102
+        ],
+        "expected": {
+          "status": "returned",
+          "values": [
+            109
+          ]
+        },
+        "function": "transform"
+      },
+      {
+        "arguments": [
+          103
+        ],
+        "expected": {
+          "status": "returned",
+          "values": [
+            110
+          ]
+        },
+        "function": "transform"
+      },
+      {
+        "arguments": [
+          104
+        ],
+        "expected": {
+          "status": "returned",
+          "values": [
+            111
+          ]
+        },
+        "function": "transform"
+      },
+      {
+        "arguments": [
+          105
+        ],
+        "expected": {
+          "status": "returned",
+          "values": [
+            112
+          ]
+        },
+        "function": "transform"
+      },
+      {
+        "arguments": [
+          106
+        ],
+        "expected": {
+          "status": "returned",
+          "values": [
+            113
+          ]
+        },
+        "function": "transform"
+      },
+      {
+        "arguments": [
+          107
+        ],
+        "expected": {
+          "status": "returned",
+          "values": [
+            114
+          ]
+        },
+        "function": "transform"
+      },
+      {
+        "arguments": [
+          108
+        ],
+        "expected": {
+          "status": "returned",
+          "values": [
+            115
+          ]
+        },
+        "function": "transform"
+      },
+      {
+        "arguments": [
+          109
+        ],
+        "expected": {
+          "status": "returned",
+          "values": [
+            116
+          ]
+        },
+        "function": "transform"
+      },
+      {
+        "arguments": [
+          110
+        ],
+        "expected": {
+          "status": "returned",
+          "values": [
+            117
+          ]
+        },
+        "function": "transform"
+      },
+      {
+        "arguments": [
+          111
+        ],
+        "expected": {
+          "status": "returned",
+          "values": [
+            118
+          ]
+        },
+        "function": "transform"
+      },
+      {
+        "arguments": [
+          112
+        ],
+        "expected": {
+          "status": "returned",
+          "values": [
+            119
+          ]
+        },
+        "function": "transform"
+      },
+      {
+        "arguments": [
+          113
+        ],
+        "expected": {
+          "status": "returned",
+          "values": [
+            120
+          ]
+        },
+        "function": "transform"
+      },
+      {
+        "arguments": [
+          114
+        ],
+        "expected": {
+          "status": "returned",
+          "values": [
+            121
+          ]
+        },
+        "function": "transform"
+      },
+      {
+        "arguments": [
+          115
+        ],
+        "expected": {
+          "status": "returned",
+          "values": [
+            122
+          ]
+        },
+        "function": "transform"
+      },
+      {
+        "arguments": [
+          116
+        ],
+        "expected": {
+          "status": "returned",
+          "values": [
+            123
+          ]
+        },
+        "function": "transform"
+      },
+      {
+        "arguments": [
+          117
+        ],
+        "expected": {
+          "status": "returned",
+          "values": [
+            124
+          ]
+        },
+        "function": "transform"
+      },
+      {
+        "arguments": [
+          118
+        ],
+        "expected": {
+          "status": "returned",
+          "values": [
+            125
+          ]
+        },
+        "function": "transform"
+      },
+      {
+        "arguments": [
+          119
+        ],
+        "expected": {
+          "status": "returned",
+          "values": [
+            126
+          ]
+        },
+        "function": "transform"
+      },
+      {
+        "arguments": [
+          120
+        ],
+        "expected": {
+          "status": "returned",
+          "values": [
+            127
+          ]
+        },
+        "function": "transform"
+      },
+      {
+        "arguments": [
+          121
+        ],
+        "expected": {
+          "status": "returned",
+          "values": [
+            128
+          ]
+        },
+        "function": "transform"
+      },
+      {
+        "arguments": [
+          122
+        ],
+        "expected": {
+          "status": "returned",
+          "values": [
+            129
+          ]
+        },
+        "function": "transform"
+      },
+      {
+        "arguments": [
+          123
+        ],
+        "expected": {
+          "status": "returned",
+          "values": [
+            130
+          ]
+        },
+        "function": "transform"
+      },
+      {
+        "arguments": [
+          124
+        ],
+        "expected": {
+          "status": "returned",
+          "values": [
+            131
+          ]
+        },
+        "function": "transform"
+      },
+      {
+        "arguments": [
+          125
+        ],
+        "expected": {
+          "status": "returned",
+          "values": [
+            132
+          ]
+        },
+        "function": "transform"
+      },
+      {
+        "arguments": [
+          126
+        ],
+        "expected": {
+          "status": "returned",
+          "values": [
+            133
+          ]
+        },
+        "function": "transform"
+      },
+      {
+        "arguments": [
+          127
+        ],
+        "expected": {
+          "status": "returned",
+          "values": [
+            134
+          ]
+        },
+        "function": "transform"
+      },
+      {
+        "arguments": [
+          128
+        ],
+        "expected": {
+          "status": "returned",
+          "values": [
+            135
+          ]
+        },
+        "function": "transform"
+      },
+      {
+        "arguments": [
+          129
+        ],
+        "expected": {
+          "status": "returned",
+          "values": [
+            136
+          ]
+        },
+        "function": "transform"
+      },
+      {
+        "arguments": [
+          130
+        ],
+        "expected": {
+          "status": "returned",
+          "values": [
+            137
+          ]
+        },
+        "function": "transform"
+      },
+      {
+        "arguments": [
+          131
+        ],
+        "expected": {
+          "status": "returned",
+          "values": [
+            138
+          ]
+        },
+        "function": "transform"
+      },
+      {
+        "arguments": [
+          132
+        ],
+        "expected": {
+          "status": "returned",
+          "values": [
+            139
+          ]
+        },
+        "function": "transform"
+      },
+      {
+        "arguments": [
+          133
+        ],
+        "expected": {
+          "status": "returned",
+          "values": [
+            140
+          ]
+        },
+        "function": "transform"
+      },
+      {
+        "arguments": [
+          134
+        ],
+        "expected": {
+          "status": "returned",
+          "values": [
+            141
+          ]
+        },
+        "function": "transform"
+      },
+      {
+        "arguments": [
+          135
+        ],
+        "expected": {
+          "status": "returned",
+          "values": [
+            142
+          ]
+        },
+        "function": "transform"
+      },
+      {
+        "arguments": [
+          136
+        ],
+        "expected": {
+          "status": "returned",
+          "values": [
+            143
+          ]
+        },
+        "function": "transform"
+      },
+      {
+        "arguments": [
+          137
+        ],
+        "expected": {
+          "status": "returned",
+          "values": [
+            144
+          ]
+        },
+        "function": "transform"
+      },
+      {
+        "arguments": [
+          138
+        ],
+        "expected": {
+          "status": "returned",
+          "values": [
+            145
+          ]
+        },
+        "function": "transform"
+      },
+      {
+        "arguments": [
+          139
+        ],
+        "expected": {
+          "status": "returned",
+          "values": [
+            146
+          ]
+        },
+        "function": "transform"
+      },
+      {
+        "arguments": [
+          140
+        ],
+        "expected": {
+          "status": "returned",
+          "values": [
+            147
+          ]
+        },
+        "function": "transform"
+      },
+      {
+        "arguments": [
+          141
+        ],
+        "expected": {
+          "status": "returned",
+          "values": [
+            148
+          ]
+        },
+        "function": "transform"
+      },
+      {
+        "arguments": [
+          142
+        ],
+        "expected": {
+          "status": "returned",
+          "values": [
+            149
+          ]
+        },
+        "function": "transform"
+      },
+      {
+        "arguments": [
+          143
+        ],
+        "expected": {
+          "status": "returned",
+          "values": [
+            150
+          ]
+        },
+        "function": "transform"
+      },
+      {
+        "arguments": [
+          144
+        ],
+        "expected": {
+          "status": "returned",
+          "values": [
+            151
+          ]
+        },
+        "function": "transform"
+      },
+      {
+        "arguments": [
+          145
+        ],
+        "expected": {
+          "status": "returned",
+          "values": [
+            152
+          ]
+        },
+        "function": "transform"
+      },
+      {
+        "arguments": [
+          146
+        ],
+        "expected": {
+          "status": "returned",
+          "values": [
+            153
+          ]
+        },
+        "function": "transform"
+      },
+      {
+        "arguments": [
+          147
+        ],
+        "expected": {
+          "status": "returned",
+          "values": [
+            154
+          ]
+        },
+        "function": "transform"
+      },
+      {
+        "arguments": [
+          148
+        ],
+        "expected": {
+          "status": "returned",
+          "values": [
+            155
+          ]
+        },
+        "function": "transform"
+      },
+      {
+        "arguments": [
+          149
+        ],
+        "expected": {
+          "status": "returned",
+          "values": [
+            156
+          ]
+        },
+        "function": "transform"
+      },
+      {
+        "arguments": [
+          150
+        ],
+        "expected": {
+          "status": "returned",
+          "values": [
+            157
+          ]
+        },
+        "function": "transform"
+      },
+      {
+        "arguments": [
+          151
+        ],
+        "expected": {
+          "status": "returned",
+          "values": [
+            158
+          ]
+        },
+        "function": "transform"
+      },
+      {
+        "arguments": [
+          152
+        ],
+        "expected": {
+          "status": "returned",
+          "values": [
+            159
+          ]
+        },
+        "function": "transform"
+      },
+      {
+        "arguments": [
+          153
+        ],
+        "expected": {
+          "status": "returned",
+          "values": [
+            160
+          ]
+        },
+        "function": "transform"
+      },
+      {
+        "arguments": [
+          154
+        ],
+        "expected": {
+          "status": "returned",
+          "values": [
+            161
+          ]
+        },
+        "function": "transform"
+      },
+      {
+        "arguments": [
+          155
+        ],
+        "expected": {
+          "status": "returned",
+          "values": [
+            162
+          ]
+        },
+        "function": "transform"
+      },
+      {
+        "arguments": [
+          156
+        ],
+        "expected": {
+          "status": "returned",
+          "values": [
+            163
+          ]
+        },
+        "function": "transform"
+      },
+      {
+        "arguments": [
+          157
+        ],
+        "expected": {
+          "status": "returned",
+          "values": [
+            164
+          ]
+        },
+        "function": "transform"
+      },
+      {
+        "arguments": [
+          158
+        ],
+        "expected": {
+          "status": "returned",
+          "values": [
+            165
+          ]
+        },
+        "function": "transform"
+      },
+      {
+        "arguments": [
+          159
+        ],
+        "expected": {
+          "status": "returned",
+          "values": [
+            166
+          ]
+        },
+        "function": "transform"
+      },
+      {
+        "arguments": [
+          160
+        ],
+        "expected": {
+          "status": "returned",
+          "values": [
+            167
+          ]
+        },
+        "function": "transform"
+      },
+      {
+        "arguments": [
+          161
+        ],
+        "expected": {
+          "status": "returned",
+          "values": [
+            168
+          ]
+        },
+        "function": "transform"
+      },
+      {
+        "arguments": [
+          162
+        ],
+        "expected": {
+          "status": "returned",
+          "values": [
+            169
+          ]
+        },
+        "function": "transform"
+      },
+      {
+        "arguments": [
+          163
+        ],
+        "expected": {
+          "status": "returned",
+          "values": [
+            170
+          ]
+        },
+        "function": "transform"
+      },
+      {
+        "arguments": [
+          164
+        ],
+        "expected": {
+          "status": "returned",
+          "values": [
+            171
+          ]
+        },
+        "function": "transform"
+      },
+      {
+        "arguments": [
+          165
+        ],
+        "expected": {
+          "status": "returned",
+          "values": [
+            172
+          ]
+        },
+        "function": "transform"
+      },
+      {
+        "arguments": [
+          166
+        ],
+        "expected": {
+          "status": "returned",
+          "values": [
+            173
+          ]
+        },
+        "function": "transform"
+      },
+      {
+        "arguments": [
+          167
+        ],
+        "expected": {
+          "status": "returned",
+          "values": [
+            174
+          ]
+        },
+        "function": "transform"
+      },
+      {
+        "arguments": [
+          168
+        ],
+        "expected": {
+          "status": "returned",
+          "values": [
+            175
+          ]
+        },
+        "function": "transform"
+      },
+      {
+        "arguments": [
+          169
+        ],
+        "expected": {
+          "status": "returned",
+          "values": [
+            176
+          ]
+        },
+        "function": "transform"
+      },
+      {
+        "arguments": [
+          170
+        ],
+        "expected": {
+          "status": "returned",
+          "values": [
+            177
+          ]
+        },
+        "function": "transform"
+      },
+      {
+        "arguments": [
+          171
+        ],
+        "expected": {
+          "status": "returned",
+          "values": [
+            178
+          ]
+        },
+        "function": "transform"
+      },
+      {
+        "arguments": [
+          172
+        ],
+        "expected": {
+          "status": "returned",
+          "values": [
+            179
+          ]
+        },
+        "function": "transform"
+      },
+      {
+        "arguments": [
+          173
+        ],
+        "expected": {
+          "status": "returned",
+          "values": [
+            180
+          ]
+        },
+        "function": "transform"
+      },
+      {
+        "arguments": [
+          174
+        ],
+        "expected": {
+          "status": "returned",
+          "values": [
+            181
+          ]
+        },
+        "function": "transform"
+      },
+      {
+        "arguments": [
+          175
+        ],
+        "expected": {
+          "status": "returned",
+          "values": [
+            182
+          ]
+        },
+        "function": "transform"
+      },
+      {
+        "arguments": [
+          176
+        ],
+        "expected": {
+          "status": "returned",
+          "values": [
+            183
+          ]
+        },
+        "function": "transform"
+      },
+      {
+        "arguments": [
+          177
+        ],
+        "expected": {
+          "status": "returned",
+          "values": [
+            184
+          ]
+        },
+        "function": "transform"
+      },
+      {
+        "arguments": [
+          178
+        ],
+        "expected": {
+          "status": "returned",
+          "values": [
+            185
+          ]
+        },
+        "function": "transform"
+      },
+      {
+        "arguments": [
+          179
+        ],
+        "expected": {
+          "status": "returned",
+          "values": [
+            186
+          ]
+        },
+        "function": "transform"
+      },
+      {
+        "arguments": [
+          180
+        ],
+        "expected": {
+          "status": "returned",
+          "values": [
+            187
+          ]
+        },
+        "function": "transform"
+      },
+      {
+        "arguments": [
+          181
+        ],
+        "expected": {
+          "status": "returned",
+          "values": [
+            188
+          ]
+        },
+        "function": "transform"
+      },
+      {
+        "arguments": [
+          182
+        ],
+        "expected": {
+          "status": "returned",
+          "values": [
+            189
+          ]
+        },
+        "function": "transform"
+      },
+      {
+        "arguments": [
+          183
+        ],
+        "expected": {
+          "status": "returned",
+          "values": [
+            190
+          ]
+        },
+        "function": "transform"
+      },
+      {
+        "arguments": [
+          184
+        ],
+        "expected": {
+          "status": "returned",
+          "values": [
+            191
+          ]
+        },
+        "function": "transform"
+      },
+      {
+        "arguments": [
+          185
+        ],
+        "expected": {
+          "status": "returned",
+          "values": [
+            192
+          ]
+        },
+        "function": "transform"
+      },
+      {
+        "arguments": [
+          186
+        ],
+        "expected": {
+          "status": "returned",
+          "values": [
+            193
+          ]
+        },
+        "function": "transform"
+      },
+      {
+        "arguments": [
+          187
+        ],
+        "expected": {
+          "status": "returned",
+          "values": [
+            194
+          ]
+        },
+        "function": "transform"
+      },
+      {
+        "arguments": [
+          188
+        ],
+        "expected": {
+          "status": "returned",
+          "values": [
+            195
+          ]
+        },
+        "function": "transform"
+      },
+      {
+        "arguments": [
+          189
+        ],
+        "expected": {
+          "status": "returned",
+          "values": [
+            196
+          ]
+        },
+        "function": "transform"
+      },
+      {
+        "arguments": [
+          190
+        ],
+        "expected": {
+          "status": "returned",
+          "values": [
+            197
+          ]
+        },
+        "function": "transform"
+      },
+      {
+        "arguments": [
+          191
+        ],
+        "expected": {
+          "status": "returned",
+          "values": [
+            198
+          ]
+        },
+        "function": "transform"
+      },
+      {
+        "arguments": [
+          192
+        ],
+        "expected": {
+          "status": "returned",
+          "values": [
+            199
+          ]
+        },
+        "function": "transform"
+      },
+      {
+        "arguments": [
+          193
+        ],
+        "expected": {
+          "status": "returned",
+          "values": [
+            200
+          ]
+        },
+        "function": "transform"
+      },
+      {
+        "arguments": [
+          194
+        ],
+        "expected": {
+          "status": "returned",
+          "values": [
+            201
+          ]
+        },
+        "function": "transform"
+      },
+      {
+        "arguments": [
+          195
+        ],
+        "expected": {
+          "status": "returned",
+          "values": [
+            202
+          ]
+        },
+        "function": "transform"
+      },
+      {
+        "arguments": [
+          196
+        ],
+        "expected": {
+          "status": "returned",
+          "values": [
+            203
+          ]
+        },
+        "function": "transform"
+      },
+      {
+        "arguments": [
+          197
+        ],
+        "expected": {
+          "status": "returned",
+          "values": [
+            204
+          ]
+        },
+        "function": "transform"
+      },
+      {
+        "arguments": [
+          198
+        ],
+        "expected": {
+          "status": "returned",
+          "values": [
+            205
+          ]
+        },
+        "function": "transform"
+      },
+      {
+        "arguments": [
+          199
+        ],
+        "expected": {
+          "status": "returned",
+          "values": [
+            206
+          ]
+        },
+        "function": "transform"
+      },
+      {
+        "arguments": [
+          200
+        ],
+        "expected": {
+          "status": "returned",
+          "values": [
+            207
+          ]
+        },
+        "function": "transform"
+      },
+      {
+        "arguments": [
+          201
+        ],
+        "expected": {
+          "status": "returned",
+          "values": [
+            208
+          ]
+        },
+        "function": "transform"
+      },
+      {
+        "arguments": [
+          202
+        ],
+        "expected": {
+          "status": "returned",
+          "values": [
+            209
+          ]
+        },
+        "function": "transform"
+      },
+      {
+        "arguments": [
+          203
+        ],
+        "expected": {
+          "status": "returned",
+          "values": [
+            210
+          ]
+        },
+        "function": "transform"
+      },
+      {
+        "arguments": [
+          204
+        ],
+        "expected": {
+          "status": "returned",
+          "values": [
+            211
+          ]
+        },
+        "function": "transform"
+      },
+      {
+        "arguments": [
+          205
+        ],
+        "expected": {
+          "status": "returned",
+          "values": [
+            212
+          ]
+        },
+        "function": "transform"
+      },
+      {
+        "arguments": [
+          206
+        ],
+        "expected": {
+          "status": "returned",
+          "values": [
+            213
+          ]
+        },
+        "function": "transform"
+      },
+      {
+        "arguments": [
+          207
+        ],
+        "expected": {
+          "status": "returned",
+          "values": [
+            214
+          ]
+        },
+        "function": "transform"
+      },
+      {
+        "arguments": [
+          208
+        ],
+        "expected": {
+          "status": "returned",
+          "values": [
+            215
+          ]
+        },
+        "function": "transform"
+      },
+      {
+        "arguments": [
+          209
+        ],
+        "expected": {
+          "status": "returned",
+          "values": [
+            216
+          ]
+        },
+        "function": "transform"
+      },
+      {
+        "arguments": [
+          210
+        ],
+        "expected": {
+          "status": "returned",
+          "values": [
+            217
+          ]
+        },
+        "function": "transform"
+      },
+      {
+        "arguments": [
+          211
+        ],
+        "expected": {
+          "status": "returned",
+          "values": [
+            218
+          ]
+        },
+        "function": "transform"
+      },
+      {
+        "arguments": [
+          212
+        ],
+        "expected": {
+          "status": "returned",
+          "values": [
+            219
+          ]
+        },
+        "function": "transform"
+      },
+      {
+        "arguments": [
+          213
+        ],
+        "expected": {
+          "status": "returned",
+          "values": [
+            220
+          ]
+        },
+        "function": "transform"
+      },
+      {
+        "arguments": [
+          214
+        ],
+        "expected": {
+          "status": "returned",
+          "values": [
+            221
+          ]
+        },
+        "function": "transform"
+      },
+      {
+        "arguments": [
+          215
+        ],
+        "expected": {
+          "status": "returned",
+          "values": [
+            222
+          ]
+        },
+        "function": "transform"
+      },
+      {
+        "arguments": [
+          216
+        ],
+        "expected": {
+          "status": "returned",
+          "values": [
+            223
+          ]
+        },
+        "function": "transform"
+      },
+      {
+        "arguments": [
+          217
+        ],
+        "expected": {
+          "status": "returned",
+          "values": [
+            224
+          ]
+        },
+        "function": "transform"
+      },
+      {
+        "arguments": [
+          218
+        ],
+        "expected": {
+          "status": "returned",
+          "values": [
+            225
+          ]
+        },
+        "function": "transform"
+      },
+      {
+        "arguments": [
+          219
+        ],
+        "expected": {
+          "status": "returned",
+          "values": [
+            226
+          ]
+        },
+        "function": "transform"
+      },
+      {
+        "arguments": [
+          220
+        ],
+        "expected": {
+          "status": "returned",
+          "values": [
+            227
+          ]
+        },
+        "function": "transform"
+      },
+      {
+        "arguments": [
+          221
+        ],
+        "expected": {
+          "status": "returned",
+          "values": [
+            228
+          ]
+        },
+        "function": "transform"
+      },
+      {
+        "arguments": [
+          222
+        ],
+        "expected": {
+          "status": "returned",
+          "values": [
+            229
+          ]
+        },
+        "function": "transform"
+      },
+      {
+        "arguments": [
+          223
+        ],
+        "expected": {
+          "status": "returned",
+          "values": [
+            230
+          ]
+        },
+        "function": "transform"
+      },
+      {
+        "arguments": [
+          224
+        ],
+        "expected": {
+          "status": "returned",
+          "values": [
+            231
+          ]
+        },
+        "function": "transform"
+      },
+      {
+        "arguments": [
+          225
+        ],
+        "expected": {
+          "status": "returned",
+          "values": [
+            232
+          ]
+        },
+        "function": "transform"
+      },
+      {
+        "arguments": [
+          226
+        ],
+        "expected": {
+          "status": "returned",
+          "values": [
+            233
+          ]
+        },
+        "function": "transform"
+      },
+      {
+        "arguments": [
+          227
+        ],
+        "expected": {
+          "status": "returned",
+          "values": [
+            234
+          ]
+        },
+        "function": "transform"
+      },
+      {
+        "arguments": [
+          228
+        ],
+        "expected": {
+          "status": "returned",
+          "values": [
+            235
+          ]
+        },
+        "function": "transform"
+      },
+      {
+        "arguments": [
+          229
+        ],
+        "expected": {
+          "status": "returned",
+          "values": [
+            236
+          ]
+        },
+        "function": "transform"
+      },
+      {
+        "arguments": [
+          230
+        ],
+        "expected": {
+          "status": "returned",
+          "values": [
+            237
+          ]
+        },
+        "function": "transform"
+      },
+      {
+        "arguments": [
+          231
+        ],
+        "expected": {
+          "status": "returned",
+          "values": [
+            238
+          ]
+        },
+        "function": "transform"
+      },
+      {
+        "arguments": [
+          232
+        ],
+        "expected": {
+          "status": "returned",
+          "values": [
+            239
+          ]
+        },
+        "function": "transform"
+      },
+      {
+        "arguments": [
+          233
+        ],
+        "expected": {
+          "status": "returned",
+          "values": [
+            240
+          ]
+        },
+        "function": "transform"
+      },
+      {
+        "arguments": [
+          234
+        ],
+        "expected": {
+          "status": "returned",
+          "values": [
+            241
+          ]
+        },
+        "function": "transform"
+      },
+      {
+        "arguments": [
+          235
+        ],
+        "expected": {
+          "status": "returned",
+          "values": [
+            242
+          ]
+        },
+        "function": "transform"
+      },
+      {
+        "arguments": [
+          236
+        ],
+        "expected": {
+          "status": "returned",
+          "values": [
+            243
+          ]
+        },
+        "function": "transform"
+      },
+      {
+        "arguments": [
+          237
+        ],
+        "expected": {
+          "status": "returned",
+          "values": [
+            244
+          ]
+        },
+        "function": "transform"
+      },
+      {
+        "arguments": [
+          238
+        ],
+        "expected": {
+          "status": "returned",
+          "values": [
+            245
+          ]
+        },
+        "function": "transform"
+      },
+      {
+        "arguments": [
+          239
+        ],
+        "expected": {
+          "status": "returned",
+          "values": [
+            246
+          ]
+        },
+        "function": "transform"
+      },
+      {
+        "arguments": [
+          240
+        ],
+        "expected": {
+          "status": "returned",
+          "values": [
+            247
+          ]
+        },
+        "function": "transform"
+      },
+      {
+        "arguments": [
+          241
+        ],
+        "expected": {
+          "status": "returned",
+          "values": [
+            248
+          ]
+        },
+        "function": "transform"
+      },
+      {
+        "arguments": [
+          242
+        ],
+        "expected": {
+          "status": "returned",
+          "values": [
+            249
+          ]
+        },
+        "function": "transform"
+      },
+      {
+        "arguments": [
+          243
+        ],
+        "expected": {
+          "status": "returned",
+          "values": [
+            250
+          ]
+        },
+        "function": "transform"
+      },
+      {
+        "arguments": [
+          244
+        ],
+        "expected": {
+          "status": "returned",
+          "values": [
+            251
+          ]
+        },
+        "function": "transform"
+      },
+      {
+        "arguments": [
+          245
+        ],
+        "expected": {
+          "status": "returned",
+          "values": [
+            252
+          ]
+        },
+        "function": "transform"
+      },
+      {
+        "arguments": [
+          246
+        ],
+        "expected": {
+          "status": "returned",
+          "values": [
+            253
+          ]
+        },
+        "function": "transform"
+      },
+      {
+        "arguments": [
+          247
+        ],
+        "expected": {
+          "status": "returned",
+          "values": [
+            254
+          ]
+        },
+        "function": "transform"
+      },
+      {
+        "arguments": [
+          248
+        ],
+        "expected": {
+          "status": "returned",
+          "values": [
+            255
+          ]
+        },
+        "function": "transform"
+      },
+      {
+        "arguments": [
+          249
+        ],
+        "expected": {
+          "status": "returned",
+          "values": [
+            0
+          ]
+        },
+        "function": "transform"
+      },
+      {
+        "arguments": [
+          250
+        ],
+        "expected": {
+          "status": "returned",
+          "values": [
+            1
+          ]
+        },
+        "function": "transform"
+      },
+      {
+        "arguments": [
+          251
+        ],
+        "expected": {
+          "status": "returned",
+          "values": [
+            2
+          ]
+        },
+        "function": "transform"
+      },
+      {
+        "arguments": [
+          252
+        ],
+        "expected": {
+          "status": "returned",
+          "values": [
+            3
+          ]
+        },
+        "function": "transform"
+      },
+      {
+        "arguments": [
+          253
+        ],
+        "expected": {
+          "status": "returned",
+          "values": [
+            4
+          ]
+        },
+        "function": "transform"
+      },
+      {
+        "arguments": [
+          254
+        ],
+        "expected": {
+          "status": "returned",
+          "values": [
+            5
+          ]
+        },
+        "function": "transform"
+      },
+      {
+        "arguments": [
+          255
+        ],
+        "expected": {
+          "status": "returned",
+          "values": [
+            6
+          ]
+        },
+        "function": "transform"
+      }
+    ],
+    "repetitions": 1,
+    "schema": "hepta.hia.agent.workload.v1",
+    "warmup_iterations": 0
+  }
+}

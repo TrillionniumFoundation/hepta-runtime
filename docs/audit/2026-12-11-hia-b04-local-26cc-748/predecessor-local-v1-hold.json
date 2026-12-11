@@ -1,0 +1,121 @@
+{
+  "checks": {},
+  "cleanup_errors": [],
+  "compiler_binding": {
+    "cold_report": "/home/qian-qi/hia-audit-38b4-20261211/evidence/native-backend/b04-final-7486880f/cold.json",
+    "cold_report_sha256": "cd7cedb102152f5b140f4a92f418d82ed529a7a30bba8cc12411827ad5ea3ded",
+    "compiler_executable": "/home/qian-qi/hia-audit-38b4-20261211/evidence/native-backend/b04-final-7486880f/compiler/hia-core-json",
+    "compiler_executable_sha256": "f7cb7581a98a26275759566ede2bed3290b6bbf26ff487da2de8cd4b4c1c8b6a",
+    "compiler_manifest": "/home/qian-qi/hia-audit-38b4-20261211/evidence/native-backend/b04-final-7486880f/compiler/compiler-manifest.json",
+    "compiler_manifest_sha256": "7e32bebaec5eec4d672b4035ec65181843c942343289ecd801ede6653a9e6111",
+    "compiler_manifest_value": {
+      "cold_report_sha256": "cd7cedb102152f5b140f4a92f418d82ed529a7a30bba8cc12411827ad5ea3ded",
+      "compiler_sha256": "bfd603dd2b40974d2083b567b4295fb3975938da8435dd636514fc197c485de0",
+      "executable_bytes": 919064,
+      "executable_path": "hia-core-json",
+      "executable_sha256": "f7cb7581a98a26275759566ede2bed3290b6bbf26ff487da2de8cd4b4c1c8b6a",
+      "frontend_sha256": "e82c69bd771f6e2b07353e58fa3ffe2b84de706b61c44719d55b0fac97f93bb6",
+      "output_profile": "elf",
+      "packer_sha256": "1dc43e5c146b193a3289d4d3210c429e983c2947b52b298fdf1eded973ea19d3",
+      "profile": "hepta.hia.program.selfhost-elf-linux-x86_64.v1",
+      "schema": "hepta.hia.program-selfhost-compiler.v1",
+      "source_sha256": {
+        "docs/HIA_SELFHOST_CORE_SUPPORT.json": "17b754182118d1feb7bd51a0302d18bccb4772c9b071900740934b6866d12027",
+        "examples/hia_bootstrap/core_json_cli_packer.hepta": "d3c922f86fdfa4cdf80e7ce1c7e8aaef22abb4a25c7a6463493a4661237a012d",
+        "examples/hia_bootstrap/core_json_frontend.hepta": "07aaa374f6b83fd54cc03d4578c31c558842783b2e72a0752aeafe93d8a3e532",
+        "examples/hia_bootstrap/selfhost.hepta": "388b182e42675f11435867dd99520e9452a4ff48e23c0766a3952b662acc7627"
+      },
+      "target": "x86_64-unknown-linux-gnu"
+    },
+    "execution_tests_pending": true,
+    "fresh_source_cold": true,
+    "head": "7486880f39d0b422bf724475ac9d61ed9ebdc82b",
+    "installation": {
+      "backend_sha256": "a6151e88e0565c556ae02b42b11a5447a30cf2f7613fe5e567924ddf34f8f862",
+      "catalog_sha256": "93117a7d1bc48a7626d244f45910c567492e34cb69ce7b4fd626f66985d8f1f4",
+      "worker_sha256": "26dc782a27347c017761496d7c359e8ca5f973165c2cd161274520768926e23d"
+    },
+    "tree": "6f45fc642d03dc3500229b86b32540424cc42929"
+  },
+  "driver_sha256": "46b645e55507a21ef0f3cab09aa1b5047615282c7fff7a209d899bdc38e8a38b",
+  "elapsed_ns": "2130309130",
+  "error": {
+    "message": "selected installation differs from source-bound pins",
+    "traceback": "Traceback (most recent call last):\n  File \"/home/qian-qi/hia-audit-38b4-20261211/evidence/runtime/b04-execution/local-b04-driver-v1.py\", line 162, in <module>\n    h.require(pins==binding[\"installation\"],\"selected installation differs from source-bound pins\")\n    ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/qian-qi/hia-audit-38b4-20261211/runtime-b04-joint-candidate/tests/hia_native_helper_mcp_integration.py\", line 41, in require\n    raise RuntimeError(message)\nRuntimeError: selected installation differs from source-bound pins\n",
+    "type": "RuntimeError"
+  },
+  "hepta_commit": "7486880f39d0b422bf724475ac9d61ed9ebdc82b",
+  "hepta_tree": "6f45fc642d03dc3500229b86b32540424cc42929",
+  "phases": [
+    {
+      "elapsed_ns": "43481",
+      "name": "start"
+    }
+  ],
+  "python_source_imports": [
+    {
+      "files": 1094,
+      "source_sha256": "ad4e4fa22989995bbdaac01c8b92f7c8bfeaa0ecc671092fdb37ad62be7c6446"
+    },
+    {
+      "files": 405,
+      "source_sha256": "7677e395dc5a15fd06f98801962412c36164740177e1de44ce3ed9488b460e2c"
+    }
+  ],
+  "runtime_binary_sha256": "6cfa512fa06c70751d7166c3ffd5976ca6cc6464b2909427287daec4a879cba4",
+  "runtime_local_commit": "43edb0d97556eef5c0596a4d5a7269101ad6f85c",
+  "runtime_public_commit": "26cc5c6bd983fe8ddcf3f8711393aa16fe6a0e98",
+  "runtime_tree": "4737c98962f9c438a36a392256dca39df3825a44",
+  "schema": "hepta.runtime.b04-development-local.v1",
+  "scope": {
+    "development_local": true,
+    "existing_ssh_target": "localhost",
+    "fresh_model_learning_test": false,
+    "net_optimization_benefit_proved": false,
+    "official_github_joint_qualification": false,
+    "production_configuration_modified": false,
+    "ssh_configuration_modified": false,
+    "whole_worker_native": false
+  },
+  "selector_test_source_equality": {
+    "current_local_commit": "43edb0d97556eef5c0596a4d5a7269101ad6f85c",
+    "equal": true,
+    "public_tree": "4737c98962f9c438a36a392256dca39df3825a44",
+    "scope": "same Rust/catalog/build dependency Git objects; not inherited final whole-tree CI",
+    "selected_git_entries": [
+      "100644 blob 23768e4ae7b4ba44d568134e91476b1c82069887\tCargo.lock",
+      "100644 blob af0960b6ad360f26589de66e26cdcabe2fb3266f\tCargo.toml",
+      "040000 tree cbb21fdfaa01484f866afb1b948c49175fe7ae9f\tsrc",
+      "040000 tree 90bbc8b78292e310d2eeccd74e24a417a698e990\tvendor"
+    ],
+    "selector_test_commit": "0c5f3abd724b18c56acff9762b778ef9bf9c34f9"
+  },
+  "sources": {
+    "hepta": {
+      "commit": "7486880f39d0b422bf724475ac9d61ed9ebdc82b",
+      "tree": "6f45fc642d03dc3500229b86b32540424cc42929"
+    },
+    "runtime": {
+      "commit": "43edb0d97556eef5c0596a4d5a7269101ad6f85c",
+      "tree": "4737c98962f9c438a36a392256dca39df3825a44"
+    }
+  },
+  "ssh_existing_endpoint": {
+    "argv": [
+      "ssh",
+      "-o",
+      "BatchMode=yes",
+      "-o",
+      "StrictHostKeyChecking=yes",
+      "-o",
+      "ConnectTimeout=10",
+      "localhost",
+      "/usr/bin/true"
+    ],
+    "returncode": 0,
+    "stderr": "",
+    "stdout": ""
+  },
+  "status": "HOLD",
+  "transport_sessions": []
+}

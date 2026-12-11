@@ -1,0 +1,36 @@
+{
+  "completed_checks": {
+    "actual_MCP_discovery_and_catalog": true,
+    "actual_pair_256_inputs_1024_RAX_probes_each_fresh_image": true,
+    "complete_profile_request_bound_owner_replayed_across_restart": true,
+    "original_SMT_bytes_and_incomplete_external_costs_retained": true
+  },
+  "continuation_did_not_repeat_completed_pair_or_adoption": true,
+  "error": {
+    "message": "MCP tools/call error: {'code': -32603, 'message': 'HIA request unavailable: idempotency key `hia-agent-5598373a557e02efc6bc99ca5fc9f9fe0a403e1caa403505c1b1491734a7b573` is already bound to a different request. Preserve the tool, request key and all arguments; observe the original request after any uncertain effect.', 'data': {'code': 'HIA_OWNER_UNAVAILABLE', 'request_key': 'b04-local-26cc-748-v2/20/call', 'retry_action': 'observe_original', 'tool': 'hia_adopt'}}",
+    "traceback": "Traceback (most recent call last):\n  File \"/home/qian-qi/hia-audit-38b4-20261211/evidence/runtime/b04-execution/local-b04-driver-v2.py\", line 250, in <module>\n    collision=transport.rpc(\"tools/call\",{\"name\":\"hia_adopt\",\"arguments\":changed})\n  File \"/home/qian-qi/hia-audit-38b4-20261211/selfhost-execution-b04-38b4/tools/hia_agent_native_transport.py\", line 159, in rpc\n    raise QualificationFailure(f\"MCP {method} error: {response['error']}\")\ntools.hia_agent_native_transport.QualificationFailure: MCP tools/call error: {'code': -32603, 'message': 'HIA request unavailable: idempotency key `hia-agent-5598373a557e02efc6bc99ca5fc9f9fe0a403e1caa403505c1b1491734a7b573` is already bound to a different request. Preserve the tool, request key and all arguments; observe the original request after any uncertain effect.', 'data': {'code': 'HIA_OWNER_UNAVAILABLE', 'request_key': 'b04-local-26cc-748-v2/20/call', 'retry_action': 'observe_original', 'tool': 'hia_adopt'}}\n",
+    "type": "QualificationFailure"
+  },
+  "installation": {
+    "backend_sha256": "8c953e76e7d05e5d2b0778bd10300d1905178c1f9f156edc0b57917c37dbf76e",
+    "catalog_sha256": "93117a7d1bc48a7626d244f45910c567492e34cb69ce7b4fd626f66985d8f1f4",
+    "worker_sha256": "26dc782a27347c017761496d7c359e8ca5f973165c2cd161274520768926e23d"
+  },
+  "report": {
+    "bytes": 11686259,
+    "path": "/home/qian-qi/hia-audit-38b4-20261211/evidence/runtime/b04-local-26cc-748-v2/report.json",
+    "sha256": "da20fa225375d11be36c2a1fa740497bef97844214c916095e100aa0bf8cffd1",
+    "status": "HOLD"
+  },
+  "sources": {
+    "hepta": {
+      "commit": "7486880f39d0b422bf724475ac9d61ed9ebdc82b",
+      "tree": "6f45fc642d03dc3500229b86b32540424cc42929"
+    },
+    "runtime": {
+      "commit": "43edb0d97556eef5c0596a4d5a7269101ad6f85c",
+      "tree": "4737c98962f9c438a36a392256dca39df3825a44"
+    }
+  },
+  "status": "HOLD"
+}
