@@ -132,7 +132,7 @@ fn validate_vocabulary(schema: &Value, patterns: &mut BTreeMap<String, Regex>) -
 					validate_vocabulary(subschema, patterns)?;
 				}
 			}
-			"additionalProperties" | "items" | "contains" | "not" | "if" | "then" => {
+			"additionalProperties" | "items" | "contains" | "not" | "if" | "then" | "else" => {
 				validate_vocabulary(value, patterns)?;
 			}
 			"oneOf" | "anyOf" | "allOf" => {
@@ -218,10 +218,13 @@ fn check(schema: &Value, value: &Value, path: &str, depth: usize) -> Result<()> 
 		}
 	}
 	if let Some(condition) = rule.get("if") {
-		if check(condition, value, path, depth + 1).is_ok() {
-			if let Some(consequence) = rule.get("then") {
-				check(consequence, value, path, depth + 1)?;
-			}
+		let branch = if check(condition, value, path, depth + 1).is_ok() {
+			"then"
+		} else {
+			"else"
+		};
+		if let Some(consequence) = rule.get(branch) {
+			check(consequence, value, path, depth + 1)?;
 		}
 	}
 	if let Some(object) = value.as_object() {

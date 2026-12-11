@@ -110,6 +110,40 @@ fn emission_cannot_claim_execution_adoption_or_a_hidden_compiler() {
 }
 
 #[test]
+fn shared_delivery_profile_belongs_only_to_linked_selfhost_emission() {
+	for backend in ["hia-direct", "hia-selfhost"] {
+		for linked in [false, true] {
+			let mut response = json!({"contract_version":CONTRACT_VERSION, "request_id":"emit-1",
+				"status":"completed", "result":{
+					"candidate":reference(), "native_artifact":reference(), "build_receipt":reference(),
+					"backend_profile":profile(), "target_profile":profile(), "codegen_backend":backend,
+					"llvm_codegen_used":false, "external_assembler_used":false, "linker_used":linked,
+					"native_execution_observed":false, "adopted":false}});
+			let shared_selfhost = backend == "hia-selfhost" && linked;
+			assert_eq!(
+				validate_output("hia_emit", &response).is_ok(),
+				!shared_selfhost,
+				"missing delivery: {backend}, linked={linked}"
+			);
+			response["result"]["delivery_profile"] =
+				json!("hepta.hia.agent.selfhost-shared-scalar.v1");
+			assert_eq!(
+				validate_output("hia_emit", &response).is_ok(),
+				shared_selfhost,
+				"selected delivery: {backend}, linked={linked}"
+			);
+			for value in [
+				Value::Null,
+				json!("hepta.hia.agent.selfhost-shared-scalar.v2"),
+			] {
+				response["result"]["delivery_profile"] = value;
+				assert!(validate_output("hia_emit", &response).is_err());
+			}
+		}
+	}
+}
+
+#[test]
 fn resource_uris_are_exact_opaque_names_and_pages_are_bounded() {
 	validate_input(
 		"hia_resource_read",
@@ -142,11 +176,50 @@ fn resource_uris_are_exact_opaque_names_and_pages_are_bounded() {
 
 #[test]
 fn a_new_schema_constraint_cannot_be_silently_ignored() {
-	assert!(validate_vocabulary(
-		&json!({"type":"string", "unimplemented_constraint":true}),
-		&mut BTreeMap::new()
-	)
-	.is_err());
+	for schema in [
+		json!({"type":"string", "unimplemented_constraint":true}),
+		json!({"if":true, "then":true, "else":{"unimplemented_constraint":true}}),
+		json!({"if":false, "then":true, "else":{"unimplemented_constraint":true}}),
+	] {
+		assert!(validate_vocabulary(&schema, &mut BTreeMap::new()).is_err());
+	}
+}
+
+#[test]
+fn conditional_schema_validates_only_the_selected_branch() {
+	let schema = json!({"if":{"type":"integer"}, "then":{"minimum":0}, "else":{"const":"outside"}});
+	validate_vocabulary(&schema, &mut BTreeMap::new()).unwrap();
+	for (value, valid) in [
+		(json!(0), true),
+		(json!(-1), false),
+		(json!("outside"), true),
+		(json!("other"), false),
+		(json!(false), false),
+	] {
+		assert_eq!(check(&schema, &value, "$", 0).is_ok(), valid, "{value}");
+	}
+	for condition in [false, true] {
+		let schema = json!({"if":condition, "then":condition, "else":!condition});
+		validate_vocabulary(&schema, &mut BTreeMap::new()).unwrap();
+		check(&schema, &json!({}), "$", 0).unwrap();
+	}
+}
+
+#[test]
+fn absent_conditional_branches_do_not_invent_a_constraint() {
+	for (schema, integer_valid, string_valid) in [
+		(json!({"if":{"type":"integer"}, "then":false}), false, true),
+		(json!({"if":{"type":"integer"}, "else":false}), true, false),
+		(json!({"if":{"type":"integer"}}), true, true),
+		(json!({"then":false, "else":false}), true, true),
+	] {
+		validate_vocabulary(&schema, &mut BTreeMap::new()).unwrap();
+		assert_eq!(check(&schema, &json!(3), "$", 0).is_ok(), integer_valid);
+		assert_eq!(
+			check(&schema, &json!("other"), "$", 0).is_ok(),
+			string_valid
+		);
+	}
 }
 
 #[test]
