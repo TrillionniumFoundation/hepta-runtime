@@ -32,14 +32,22 @@ interpreter, source root, store root or environment. The installation and artifa
 capture roots must fit that host's read policy. The private state root requires
 read/write authorization and must be disjoint from the source installation.
 
-The worker pin is SHA-256 of canonical compact UTF-8 JSON mapping each sorted
-`hepta/**/*.py`, `docs/HIA_AGENT_NATIVE_TOOL_CATALOG.json`,
-`docs/HIA_AGENT_ASSEMBLY.md` and `docs/HIA_PROGRAM.md` relative path to the
-SHA-256 of its bytes. The backend and catalog have separate identities. The
-adapter passes all three expected pins on fixed argv; the worker checks them
-before creating writable service state and reports actual installed hashes.
-This binds the installed Python source. It does not attest the Python executable,
-OS, linker, system libraries or hardware firmware.
+The worker pin is SHA-256 of canonical compact UTF-8 JSON mapping installed
+relative paths to the SHA-256 of their actual bytes. The selected Hepta version's
+`hepta.hia_agent_contract.installation_manifest` is the authority for this
+inventory. It includes the production `hepta/**/*.py` modules, the complete
+`DISCOVERY_FILES` collection, and the explicitly enumerated native-source and
+build-resource collections. Packaged `hepta/_data` assets are included through
+those resource collections, not mistaken for Python modules. The inventory is
+therefore larger than the tool catalog and two introductory language documents;
+do not reconstruct its pin from that older subset or from a Git commit ID.
+
+The backend and catalog have separate identities. The adapter passes all three
+expected pins on fixed argv; the worker checks them before creating writable
+service state and reports actual installed hashes. Native helpers, when selected,
+have the additional bundle identity described below. These pins bind the listed
+source and resource bytes. They do not attest the Python executable, OS, linker,
+system libraries or hardware firmware.
 
 The state root belongs to the configured operator authority and persists across
 its sessions. It is not per-ChatGPT-user isolation. HTTP credentials and native
@@ -319,7 +327,7 @@ identity image only from the successful cold B3 compiler. Its cold qualification
 and cleanup budgets remain 180 and 3 seconds.
 
 Both candidate workflows now freeze Hepta at
-`89028d51093ad1f2aa4010bda62d7ae2c4285cb6`, whose catalog includes the explicit
+`1775befa43cdb540e5083e4201cb906ad9ad28e8`, whose catalog includes the explicit
 object and finite scalar shared producer profiles. The common lane retains its direct/native-helper
 scenario. The `HIA audited candidate native integration` lane additionally passes
 `--selfhost-object-producer` and `--selfhost-scalar-shared-producer` to the same
@@ -360,6 +368,17 @@ or independent machine-refinement proof. It does not replace any
 direct/helper scenario or relax the 180+3-second cold budget, 45-minute job limit,
 source checks, hosted-runner restriction or SSH lifecycle. This scenario qualifies
 neither selfhost shared/evaluate/adopt routes nor independent machine refinement.
+
+Earlier [common run 48862502257](https://github.com/TrillionniumFoundation/hepta-runtime/actions/runs/48862502257)
+and [audited run 48862502129](https://github.com/TrillionniumFoundation/hepta-runtime/actions/runs/48862502129)
+completed successfully on 2026-12-11 for Runtime
+`6774115f7563ec69d32bd4ee0d83eb5119c2ddf0` and Hepta
+`89028d51093ad1f2aa4010bda62d7ae2c4285cb6`. Their original reports retain the
+object control and finite scalar shared observations for that exact pair. The
+current Hepta pin includes separate native CLI and formatting corrections and
+requires fresh cold, language and actual MCP/SSH/native qualification with its
+accompanying Runtime commit. Those earlier results remain source-bound and do
+not qualify this successor or activate a production worker.
 
 The previous common pin `914bba13ff5a34ce9e0f8c9a34321254bfa4fb1d` and audited
 pin `bbc149b477c379b207d689437dd18d5567d5c748` remain attached to their historical
