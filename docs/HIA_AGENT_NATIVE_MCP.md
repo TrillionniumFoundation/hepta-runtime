@@ -255,7 +255,7 @@ identity image only from the successful cold B3 compiler. Its cold qualification
 and cleanup budgets remain 180 and 3 seconds.
 
 Both candidate workflows now freeze Hepta at
-`271b274b99d3255c8ee445fa4a3f7c0955e0b7d9`, whose catalog includes the explicit
+`acdb6e791a2a97f7b31b9b095a696477e4900265`, whose catalog includes the explicit
 selfhost object producer. The common lane retains its direct/native-helper
 scenario. The `HIA audited candidate native integration` lane additionally passes
 `--selfhost-object-producer` to the same disposable hosted harness. Its Runtime source is the exact
