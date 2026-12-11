@@ -69,6 +69,20 @@ class HiaCatalogTests(unittest.TestCase):
             with self.subTest(count=len(actual)), self.assertRaisesRegex(ValueError, "allowlist"):
                 verify_native(actual)
 
+    def test_nonterminal_catalog_page_is_not_a_complete_registration(self):
+        for cursor in ("next-page", "", None):
+            page = {"tools": registered_tools(), "nextCursor": cursor}
+            for captured in (page, {"jsonrpc": "2.0", "id": 1, "result": page}):
+                with self.subTest(cursor=cursor, wrapped="result" in captured):
+                    with self.assertRaisesRegex(ValueError, "Complete tools/list"):
+                        verify_native(captured)
+
+    def test_complete_catalog_without_cursor_preserves_supported_capture_shapes(self):
+        actual = registered_tools()
+        for captured in (actual, {"tools": actual}, {"result": {"tools": actual}}):
+            with self.subTest(capture_type=type(captured).__name__):
+                self.assertEqual(verify_native(captured), actual)
+
     def test_malformed_definitions_and_annotations_fail_as_contract_errors(self):
         for invalid in (None, [], "hia_describe", {"name": 1}):
             with self.subTest(invalid=invalid), self.assertRaises(ValueError):

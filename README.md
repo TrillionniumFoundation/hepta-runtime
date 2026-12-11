@@ -22,6 +22,28 @@ See [repository layout and language boundaries](docs/REPOSITORY_LAYOUT.md) and
 pre-cleanup tree remains in Git, with per-file source commit, path, blob and mode
 records for every retired file.
 
+## HIA language tools for agents
+
+The optional [HIA agent-native integration](docs/HIA_AGENT_NATIVE_MCP.md) exposes
+eleven typed MCP tools through this runtime. Configure a pinned worker using
+[the installation template](config/hia-worker.example.json), then begin with
+`hia_describe` and `{"section":"manifest"}`. The returned definitions, examples,
+backend profiles and proof scopes let an agent discover the installed language
+before authoring code. The tools remain disabled without that configuration.
+
+The agent selects program changes and machine plans; `hia_emit` uses the HIA
+direct machine-code backend without an implicit profitability optimizer, LLVM
+code-generation fallback or external assembler fallback. Verification, emission,
+measurement and adoption have separate receipts and claims. Repeat unchanged
+requests to observe their existing operation after an uncertain response.
+
+The current main-branch provider requires a configured Linux worker and describes
+x86-64 code and ELF output. A client connected from another device does not make
+that device a supported native HIA target. Python still hosts the worker protocol;
+selected native helper images do not establish a wholly native worker or portable
+Android, macOS or Windows execution. See the integration guide for exact source,
+installation and qualification boundaries.
+
 
 ## Concurrent execution
 
