@@ -18,6 +18,8 @@ use super::hia_contract::{self, sha256, MAX_WORKER_BYTES};
 use super::runtime::config::{runtime_config, valid_name, Platform, RuntimeConfig};
 use super::runtime::jobs::ProcessStartParams;
 
+const SELFHOST_SHARED_DELIVERY_PROFILE: &str = "selfhost-scalar-shared-v1";
+
 #[derive(Clone, Debug, Deserialize, Serialize, PartialEq, Eq)]
 #[serde(deny_unknown_fields)]
 pub struct HiaWorkerProfile {
@@ -45,6 +47,9 @@ pub struct HiaWorkerProfile {
 	pub selfhost_compiler_manifest: Option<String>,
 	#[serde(default, skip_serializing_if = "Option::is_none")]
 	pub selfhost_compiler_sha256: Option<String>,
+	/// Explicit finite shared delivery; absence retains the original object profile bytes.
+	#[serde(default, skip_serializing_if = "Option::is_none")]
+	pub selfhost_delivery_profile: Option<String>,
 	#[serde(default = "default_timeout")]
 	pub timeout_seconds: u64,
 	#[serde(default = "default_memory")]
@@ -119,6 +124,13 @@ pub(super) fn validate_profile(config: &RuntimeConfig) -> Result<()> {
 			}
 		}
 		_ => bail!("HIA selfhost compiler manifest and digest must be configured together"),
+	}
+	if let Some(delivery) = &profile.selfhost_delivery_profile {
+		if delivery != SELFHOST_SHARED_DELIVERY_PROFILE
+			|| profile.selfhost_compiler_manifest.is_none()
+		{
+			bail!("HIA shared delivery requires its known explicit profile and paired selfhost compiler pins");
+		}
 	}
 	if !(1..=3600).contains(&profile.timeout_seconds)
 		|| !(64 * 1024 * 1024..=16 * 1024 * 1024 * 1024).contains(&profile.memory_max_bytes)
@@ -367,6 +379,9 @@ pub(super) fn prepare_request(
 			digest.clone(),
 		]);
 	}
+	if let Some(delivery) = &profile.selfhost_delivery_profile {
+		args.extend(["--selfhost-delivery-profile".into(), delivery.clone()]);
+	}
 	args.push("--request-json-stdin".into());
 	let mut stdin = String::from_utf8(canonical(&serde_json::to_value(&worker)?)?)?;
 	stdin.push('\n');
@@ -410,6 +425,13 @@ fn validate_result_bindings(
 	if response["status"] != "completed" {
 		return Ok(());
 	}
+	if profile.selfhost_delivery_profile.as_deref() == Some(SELFHOST_SHARED_DELIVERY_PROFILE)
+		&& matches!(tool, "hia_evaluate" | "hia_adopt")
+	{
+		bail!(
+			"HIA selfhost scalar shared delivery does not admit completed evaluation or adoption"
+		);
+	}
 	let result = &response["result"];
 	let fields: &[&str] = match tool {
 		"hia_read" => &["artifact"],
@@ -428,6 +450,8 @@ fn validate_result_bindings(
 	}
 	if tool == "hia_emit" {
 		let selfhost = profile.selfhost_compiler_manifest.is_some();
+		let shared =
+			profile.selfhost_delivery_profile.as_deref() == Some(SELFHOST_SHARED_DELIVERY_PROFILE);
 		let expected = if selfhost {
 			"hia-selfhost"
 		} else {
@@ -437,9 +461,20 @@ fn validate_result_bindings(
 			bail!("HIA emission changed the administrator-selected producer");
 		}
 		if selfhost
-			&& (arguments["output_kind"] != "object" || arguments["codegen"]["kind"] != "canonical")
+			&& (arguments["output_kind"] != if shared { "shared" } else { "object" }
+				|| arguments["codegen"]["kind"] != "canonical"
+				|| result["linker_used"] != json!(shared))
 		{
-			bail!("HIA selfhost emission is limited to canonical object output");
+			bail!("HIA selfhost emission differs from the selected canonical delivery scope");
+		}
+		match profile.selfhost_delivery_profile.as_deref() {
+			Some(delivery) if result["selfhost_delivery_profile"] != delivery => {
+				bail!("HIA emission lost the selected shared delivery profile");
+			}
+			None if result.get("selfhost_delivery_profile").is_some() => {
+				bail!("HIA emission introduced an unselected shared delivery profile");
+			}
+			_ => {}
 		}
 	}
 	if tool == "hia_verify" {
