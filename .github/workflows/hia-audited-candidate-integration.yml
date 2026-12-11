@@ -40,7 +40,7 @@ permissions:
 env:
   # New audited-pair lane; the historical common-candidate workflow is unchanged.
   # The exact producer must still pass all existing Runtime admission checks.
-  HEPTA_SOURCE_SHA: 'bbc149b477c379b207d689437dd18d5567d5c748'
+  HEPTA_SOURCE_SHA: '2feb5308d4d19c7b7a1babe11ba661d712f8dad3'
   CARGO_INCREMENTAL: '0'
   CARGO_PROFILE_DEV_DEBUG: '0'
   CARGO_PROFILE_TEST_DEBUG: '0'
@@ -157,6 +157,23 @@ jobs:
             --output "$RUNNER_TEMP/hia-common-native" \
             --allow-disposable-sshd 2>&1 | tee "$RUNNER_TEMP/hia-common-stage/integration.log"
 
+      - name: Real stdio MCP selfhost scalar shared emission and independent native calls
+        id: selfhost_shared
+        if: ${{ !cancelled() && steps.build.outcome == 'success' && steps.dependencies.outcome == 'success' && steps.source_controls.outcome == 'success' }}
+        env:
+          RUNTIME_SOURCE_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          set -euo pipefail
+          python -I -B tests/hia_native_helper_mcp_integration.py \
+            --runtime "$GITHUB_WORKSPACE/target/debug/hepta-runtime" \
+            --runtime-source "$GITHUB_WORKSPACE" \
+            --hepta "$GITHUB_WORKSPACE/hia-source" \
+            --expected-runtime-source "$RUNTIME_SOURCE_SHA" \
+            --expected-hepta-source "$HEPTA_SOURCE_SHA" \
+            --cold-report "$RUNNER_TEMP/hia-common-cold.json" \
+            --output "$RUNNER_TEMP/hia-common-selfhost-shared" \
+            --allow-disposable-sshd --selfhost-shared 2>&1 | tee "$RUNNER_TEMP/hia-common-stage/selfhost-shared.log"
+
       - name: Preserve original stage outcomes
         if: always()
         env:
@@ -166,6 +183,7 @@ jobs:
           LANGUAGE_OUTCOME: ${{ steps.language.outcome }}
           INTEGRATION_OUTCOME: ${{ steps.integration.outcome }}
           SOURCE_CONTROLS_OUTCOME: ${{ steps.source_controls.outcome }}
+          SELFHOST_SHARED_OUTCOME: ${{ steps.selfhost_shared.outcome }}
         run: |
           python -B - <<'PY'
           import json, os
@@ -173,7 +191,7 @@ jobs:
           path = Path(os.environ["RUNNER_TEMP"]) / "hia-common-stage"
           path.mkdir(exist_ok=True)
           outcomes = {name.lower(): os.environ[name + "_OUTCOME"] for name in
-                      ("BUILD", "COLD", "LANGUAGE", "INTEGRATION", "SOURCE_CONTROLS")}
+                      ("BUILD", "COLD", "LANGUAGE", "INTEGRATION", "SOURCE_CONTROLS", "SELFHOST_SHARED")}
           report = {"schema": "hepta.runtime.common-candidate-stages.v1",
                     "status": "PASS" if all(value == "success" for value in outcomes.values()) else "HOLD",
                     "runtime_source": os.environ["RUNTIME_SOURCE_SHA"],
@@ -197,6 +215,7 @@ jobs:
             ${{ runner.temp }}/hia-common-language.assertions.json
             ${{ runner.temp }}/hia-common-language.evidence/
             ${{ runner.temp }}/hia-common-native/
+            ${{ runner.temp }}/hia-common-selfhost-shared/
           if-no-files-found: error
           include-hidden-files: true
           retention-days: 14

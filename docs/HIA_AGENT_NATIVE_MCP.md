@@ -2,8 +2,11 @@
 
 The optional `hia_worker` configuration registers eleven HIA tools in the actual
 Rust MCP router. The worker emits x86-64 machine code and ELF objects through
-Hepta's direct backend. The Agent selects program changes and explicit machine
-plans; the adapter runs no profitability optimizer and offers no compiler or
+an administrator-selected HIA producer. The default is Hepta's direct backend;
+an explicitly pinned standalone selfhost compiler supports a bounded canonical
+object path and a separately selected scalar shared-image delivery. The Agent
+selects program changes and, for the direct producer, explicit machine plans.
+The adapter runs no profitability optimizer and offers no implicit compiler or
 assembler fallback.
 
 The tool family is disabled unless an administrator configures a pinned worker.
@@ -29,10 +32,11 @@ interpreter, source root, store root or environment. The installation and artifa
 capture roots must fit that host's read policy. The private state root requires
 read/write authorization and must be disjoint from the source installation.
 
-The worker pin is SHA-256 of canonical compact UTF-8 JSON mapping each sorted
-`hepta/**/*.py`, `docs/HIA_AGENT_NATIVE_TOOL_CATALOG.json`,
-`docs/HIA_AGENT_ASSEMBLY.md` and `docs/HIA_PROGRAM.md` relative path to the
-SHA-256 of its bytes. The backend and catalog have separate identities. The
+The worker pin is SHA-256 of canonical compact UTF-8 JSON mapping the installed
+worker's sorted source/resource inventory to the SHA-256 of each file's bytes.
+Use the inventory returned by the installation manifest; a hand-maintained list
+of Python and discovery files can omit newly required resources. The backend
+and catalog have separate identities. The
 adapter passes all three expected pins on fixed argv; the worker checks them
 before creating writable service state and reports actual installed hashes.
 This binds the installed Python source. It does not attest the Python executable,
@@ -107,6 +111,123 @@ remain hosted. The first integration selection exercises the
 `HEPTA_HIA_AGENT_IDENTITY_MANIFEST` scalar guard and real emitted workload images;
 it does not claim that the entire worker has become native.
 
+## Explicit selfhost object producer
+
+The optional paired `hia_worker` fields `selfhost_compiler_manifest` and
+`selfhost_compiler_sha256` select the standalone selfhost compiler instead of
+the default direct producer. This selection is separate from the native helper
+bundle: enabling a scalar helper does not select a standalone compiler.
+`config/hia-worker-selfhost.example.json` illustrates the additional fields.
+Omitting both fields keeps the direct producer and omits them from serialized
+profile JSON; an otherwise identical profile retains its identity.
+
+The path must be absolute, permitted by the configured host's read policy,
+outside protected roots and outside the mutable worker state. The lowercase
+digest is SHA-256 of the exact original bytes of the
+`hepta.hia.program-selfhost-compiler.v1` manifest, not a hash of a reserialized
+document or of the compiler ELF. That manifest separately pins its executable,
+source, cold qualification and provenance. The installed worker validates those
+producer requirements; a well-formed configuration pin alone is not qualification.
+
+Query installation identities with exactly the selection used by the runtime:
+
+```sh
+python3 -B -E -s -m hepta.hia_agent_worker \
+  --installation-manifest \
+  --selfhost-compiler-manifest /srv/hepta-install/selfhost-compiler.json \
+  --selfhost-compiler-sha256 ACTUAL_LOWERCASE_MANIFEST_SHA256
+```
+
+Copy the returned worker, backend and catalog identities into the profile.
+`worker_sha256` still identifies the installed source inventory;
+`backend_sha256` also binds the selected producer description, including the
+manifest, executable and source provenance. The runtime includes the path and
+manifest digest in the complete profile and request hashes, and passes both on
+fixed argv. Tool arguments cannot choose a compiler, switch producers or supply
+these installation fields. A changed selection under an existing mutation key
+conflicts with its original owner rather than starting a replacement job.
+
+Without a shared delivery selection, this selfhost path admits primitive v8
+scalar Core with `codegen.kind: "canonical"` and `output_kind: "object"` only.
+A completed result must report `codegen_backend: "hia-selfhost"` and
+`linker_used: false`; the runtime also requires the absence of `delivery_profile`
+and checks that the reported producer matches the configured one. Agent plans,
+evaluation and adoption are not part of this selfhost slice. Unsupported
+requests retain a diagnostic instead of a direct-producer fallback. The Python
+worker, JSON protocol, journal and persistence remain hosted.
+
+Object production does not extend the MCP verifier's independent Safe Core
+machine-proof range. That existing entry remains the advertised v1 shared-image
+profile; a selfhost object or a build receipt does not become an independent
+machine proof merely because emission completed.
+
+## Explicit selfhost scalar shared delivery
+
+The standalone object producer can also feed a separately pinned GNU linker for
+`output_kind: "shared"`. Select all three additional administrator fields:
+
+| Field | Value |
+| --- | --- |
+| `selfhost_delivery_profile` | `hepta.hia.agent.selfhost-shared-scalar.v1` |
+| `selfhost_linker` | Absolute path to the installed linker |
+| `selfhost_linker_sha256` | Lowercase SHA-256 of the exact installed linker bytes |
+
+The compiler manifest pair remains required. The triple is all-or-none; an
+unrecognized profile is rejected. The linker must fit the configured host read
+policy and remain outside protected roots and mutable worker state.
+`config/hia-worker-selfhost-shared.example.json` shows the complete selection.
+The runtime places these values on fixed argv and in the full profile and request
+identity. They are not model-call arguments or environment overrides. Changing a
+linker or delivery selection under an existing mutation key conflicts with that
+key's original body.
+
+Obtain the installation identities for this exact selection:
+
+```sh
+python3 -B -E -s -m hepta.hia_agent_worker \
+  --installation-manifest \
+  --selfhost-compiler-manifest /srv/hepta-install/selfhost-compiler.json \
+  --selfhost-compiler-sha256 ACTUAL_LOWERCASE_MANIFEST_SHA256 \
+  --selfhost-delivery-profile hepta.hia.agent.selfhost-shared-scalar.v1 \
+  --selfhost-linker /srv/hepta-install/ld \
+  --selfhost-linker-sha256 ACTUAL_LOWERCASE_LINKER_SHA256
+```
+
+Use the returned backend identity, which binds the selected compiler and shared
+delivery; the object-only backend pin is not interchangeable. The worker checks
+the selected linker bytes before invoking a sealed memory-file snapshot. The
+linker's dynamic loader and system libraries remain external dependencies of
+that executable; pinning the linker file alone does not attest them.
+A completed shared result requires
+`codegen_backend: "hia-selfhost"`, `linker_used: true`, and the exact selected
+`delivery_profile`. A selected shared profile still permits object emission;
+that result retains `linker_used: false` and no `delivery_profile`.
+
+This delivery admits one effect-free primitive v8 scalar function/export with
+an acyclic control-flow graph and the worker's explicit wrapping, nontrapping
+operation allowlist. It retains the standalone compiler's original object and
+links that object into a shared ELF image. The worker replays the complete object
+and linked-image checks for this delivery. Linking is explicit; an external
+assembler, LLVM fallback, or a claim that GNU linking is selfhosted is not added.
+
+Successful emission does not qualify native evaluation, independent machine
+proofs, adoption or rollback for this profile. The runtime refuses completed
+`hia_evaluate`, `hia_adopt` and `hia_rollback` reports under either selfhost
+selection, while preserving honest rejected diagnostics. The worker protocol,
+journal and persistence remain hosted. Broader Core programs, other platforms,
+and selfhost slot lifecycle require their own implementations and qualification.
+
+The audited-candidate CI also runs the existing joint integration driver with
+`--selfhost-shared`. It keeps the original source-only cold report and all source
+admission checks, constructs the selected standalone compiler from that report,
+then calls the actual Rust stdio MCP router through disposable loopback SSH.
+The scenario reads both object and ELF through MCP, checks encoding replay,
+executes the exact returned ELF for all 256 inputs of its u8 fixture through an
+independent C caller, and confirms that service evaluation remains rejected.
+It then restarts the runtime and replays the original emission without another
+job. A wrong linker pin must retain its original failed operation across restart.
+This is a finite fixture qualification; the C caller is test infrastructure.
+
 ## Discovery and use
 
 Call `hia_describe` with `{"section":"manifest"}`. Read its returned resources
@@ -122,8 +243,8 @@ relative controller paths, traversal and paths outside the worker artifact roots
 The worker captures a bounded stable regular-file snapshot. No caller path is
 used as an executable or output location.
 
-`hia_emit` specifically calls the direct backend. The legacy Hepta CLI `hia emit`
-command is a different command and is not used by this integration. Object
+`hia_emit` calls the administrator-selected producer. The legacy Hepta CLI
+`hia emit` command is a different command and is not used by this integration. Object
 emission, optional linking, native evaluation and adoption have distinct receipts.
 Core admission, behavioral equivalence, lowering validation, encoding checks and
 measured benefit remain separate claims. Unsupported proof domains stay explicit.

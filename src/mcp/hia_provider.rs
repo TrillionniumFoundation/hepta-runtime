@@ -18,6 +18,8 @@ use super::hia_contract::{self, sha256, MAX_WORKER_BYTES};
 use super::runtime::config::{runtime_config, valid_name, Platform, RuntimeConfig};
 use super::runtime::jobs::ProcessStartParams;
 
+const SELFHOST_SHARED_SCALAR_PROFILE: &str = "hepta.hia.agent.selfhost-shared-scalar.v1";
+
 #[derive(Clone, Debug, Deserialize, Serialize, PartialEq, Eq)]
 #[serde(deny_unknown_fields)]
 pub struct HiaWorkerProfile {
@@ -39,6 +41,19 @@ pub struct HiaWorkerProfile {
 	pub native_helpers_manifest: Option<String>,
 	#[serde(default, skip_serializing_if = "Option::is_none")]
 	pub native_helpers_sha256: Option<String>,
+	/// Select the standalone selfhost object producer, independently of native helpers.
+	/// The digest pins the exact compiler manifest bytes; that manifest pins its image.
+	#[serde(default, skip_serializing_if = "Option::is_none")]
+	pub selfhost_compiler_manifest: Option<String>,
+	#[serde(default, skip_serializing_if = "Option::is_none")]
+	pub selfhost_compiler_sha256: Option<String>,
+	/// Optional, separately qualified delivery around the selected object producer.
+	#[serde(default, skip_serializing_if = "Option::is_none")]
+	pub selfhost_delivery_profile: Option<String>,
+	#[serde(default, skip_serializing_if = "Option::is_none")]
+	pub selfhost_linker: Option<String>,
+	#[serde(default, skip_serializing_if = "Option::is_none")]
+	pub selfhost_linker_sha256: Option<String>,
 	#[serde(default = "default_timeout")]
 	pub timeout_seconds: u64,
 	#[serde(default = "default_memory")]
@@ -96,6 +111,43 @@ pub(super) fn validate_profile(config: &RuntimeConfig) -> Result<()> {
 			}
 		}
 		_ => bail!("HIA native helper manifest and digest must be configured together"),
+	}
+	match (
+		&profile.selfhost_compiler_manifest,
+		&profile.selfhost_compiler_sha256,
+	) {
+		(None, None) => {}
+		(Some(path), Some(digest)) => {
+			if !super::rea_provider::is_sha256(digest)
+				|| !super::rea_provider::absolute_normal_path(path)
+				|| !inside(path, &host.allowed_read_path_prefixes)
+				|| inside(path, &host.protected_path_prefixes)
+				|| Path::new(path).starts_with(&profile.state_root)
+			{
+				bail!("HIA selfhost compiler requires an exact manifest digest and permitted installation path outside mutable state");
+			}
+		}
+		_ => bail!("HIA selfhost compiler manifest and digest must be configured together"),
+	}
+	match (
+		&profile.selfhost_delivery_profile,
+		&profile.selfhost_linker,
+		&profile.selfhost_linker_sha256,
+	) {
+		(None, None, None) => {}
+		(Some(delivery), Some(path), Some(digest)) => {
+			if profile.selfhost_compiler_manifest.is_none()
+				|| delivery != SELFHOST_SHARED_SCALAR_PROFILE
+				|| !super::rea_provider::is_sha256(digest)
+				|| !super::rea_provider::absolute_normal_path(path)
+				|| !inside(path, &host.allowed_read_path_prefixes)
+				|| inside(path, &host.protected_path_prefixes)
+				|| Path::new(path).starts_with(&profile.state_root)
+			{
+				bail!("HIA selfhost shared delivery requires its selected compiler, exact profile and pinned permitted linker outside mutable state");
+			}
+		}
+		_ => bail!("HIA selfhost delivery profile, linker and digest must be configured together"),
 	}
 	if !(1..=3600).contains(&profile.timeout_seconds)
 		|| !(64 * 1024 * 1024..=16 * 1024 * 1024 * 1024).contains(&profile.memory_max_bytes)
@@ -333,6 +385,31 @@ pub(super) fn prepare_request(
 			digest.clone(),
 		]);
 	}
+	if let (Some(manifest), Some(digest)) = (
+		&profile.selfhost_compiler_manifest,
+		&profile.selfhost_compiler_sha256,
+	) {
+		args.extend([
+			"--selfhost-compiler-manifest".into(),
+			manifest.clone(),
+			"--selfhost-compiler-sha256".into(),
+			digest.clone(),
+		]);
+	}
+	if let (Some(delivery), Some(linker), Some(digest)) = (
+		&profile.selfhost_delivery_profile,
+		&profile.selfhost_linker,
+		&profile.selfhost_linker_sha256,
+	) {
+		args.extend([
+			"--selfhost-delivery-profile".into(),
+			delivery.clone(),
+			"--selfhost-linker".into(),
+			linker.clone(),
+			"--selfhost-linker-sha256".into(),
+			digest.clone(),
+		]);
+	}
 	args.push("--request-json-stdin".into());
 	let mut stdin = String::from_utf8(canonical(&serde_json::to_value(&worker)?)?)?;
 	stdin.push('\n');
@@ -391,6 +468,40 @@ fn validate_result_bindings(
 		if result[field] != arguments[field] {
 			bail!("HIA result is bound to a different {field}");
 		}
+	}
+	if tool == "hia_emit" {
+		let selfhost = profile.selfhost_compiler_manifest.is_some();
+		let expected = if selfhost {
+			"hia-selfhost"
+		} else {
+			"hia-direct"
+		};
+		if result["codegen_backend"] != expected {
+			bail!("HIA emission changed the administrator-selected producer");
+		}
+		if selfhost {
+			if arguments["codegen"]["kind"] != "canonical" {
+				bail!("HIA selfhost emission requires canonical lowering");
+			}
+			match arguments["output_kind"].as_str() {
+				Some("object")
+					if result["linker_used"] == false
+						&& result.get("delivery_profile").is_none() => {}
+				Some("shared")
+					if profile.selfhost_delivery_profile.as_deref()
+						== Some(SELFHOST_SHARED_SCALAR_PROFILE)
+						&& result["delivery_profile"] == SELFHOST_SHARED_SCALAR_PROFILE
+						&& result["linker_used"] == true => {}
+				_ => bail!("HIA emission differs from its configured selfhost delivery scope"),
+			}
+		}
+	}
+	// Successful linking does not qualify native evaluation or slot lifecycle.
+	// Preserve honest rejected/unsupported results through the early return above.
+	if profile.selfhost_compiler_manifest.is_some()
+		&& matches!(tool, "hia_evaluate" | "hia_adopt" | "hia_rollback")
+	{
+		bail!("HIA selfhost evaluation and slot lifecycle require separate qualification");
 	}
 	if tool == "hia_verify" {
 		let claims = arguments["claims"]

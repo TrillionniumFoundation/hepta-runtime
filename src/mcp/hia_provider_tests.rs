@@ -72,7 +72,7 @@ fn absent_native_helper_selection_preserves_legacy_profile_bytes() {
 		.params
 		.args
 		.iter()
-		.any(|arg| arg.contains("native-helpers")));
+		.any(|arg| arg.contains("native-helpers") || arg.contains("selfhost-")));
 	validate_report(
 		&prepared,
 		&serde_json::to_vec(&rejected_report(&prepared)).unwrap(),
@@ -898,6 +898,484 @@ fn scoped_checker_selection_digest_cannot_be_replayed_across_installations() {
 			let error =
 				validate_report(&request, &serde_json::to_vec(&changed).unwrap(), 0).unwrap_err();
 			assert!(error.to_string().contains("proof native selection differs"));
+		}
+	}
+}
+
+fn selfhost_config() -> RuntimeConfig {
+	let mut config = config();
+	let profile = config.hia_worker.as_mut().unwrap();
+	profile.selfhost_compiler_manifest = Some("/srv/hia-install/selfhost-compiler.json".into());
+	profile.selfhost_compiler_sha256 = Some("f".repeat(64));
+	profile.backend_sha256 = "d".repeat(64);
+	config
+}
+
+fn selfhost_shared_config() -> RuntimeConfig {
+	let mut config = selfhost_config();
+	let profile = config.hia_worker.as_mut().unwrap();
+	profile.selfhost_delivery_profile = Some(SELFHOST_SHARED_SCALAR_PROFILE.into());
+	profile.selfhost_linker = Some("/srv/hia-install/ld".into());
+	profile.selfhost_linker_sha256 = Some("9".repeat(64));
+	profile.backend_sha256 = "8".repeat(64);
+	config
+}
+
+#[test]
+fn selfhost_selection_binds_fixed_argv_profile_and_existing_request_owner() {
+	let prepare = |config: &RuntimeConfig| {
+		prepare_request(
+			config,
+			"hia_artifact",
+			artifact_request("input"),
+			Path::new("/controller"),
+		)
+		.unwrap()
+	};
+	let original = prepare(&config());
+	let selected = prepare(&selfhost_config());
+	let repeat = prepare(&selfhost_config());
+	assert_eq!(
+		original.params.idempotency_key,
+		selected.params.idempotency_key
+	);
+	assert_eq!(
+		selected.params.idempotency_key,
+		repeat.params.idempotency_key
+	);
+	assert_eq!(selected.params.stdin, repeat.params.stdin);
+	assert_ne!(
+		original.worker.profile_sha256,
+		selected.worker.profile_sha256
+	);
+	assert_ne!(
+		original.worker.request_sha256,
+		selected.worker.request_sha256
+	);
+	assert_ne!(
+		super::super::runtime::jobs::request_digest(&original.params).unwrap(),
+		super::super::runtime::jobs::request_digest(&selected.params).unwrap()
+	);
+	for (flag, value) in [
+		(
+			"--selfhost-compiler-manifest",
+			"/srv/hia-install/selfhost-compiler.json".to_owned(),
+		),
+		("--selfhost-compiler-sha256", "f".repeat(64)),
+		("--expected-backend-sha256", "d".repeat(64)),
+	] {
+		assert!(selected
+			.params
+			.args
+			.windows(2)
+			.any(|pair| pair[0] == flag && pair[1] == value));
+	}
+	for field in ["manifest", "digest"] {
+		let mut config = selfhost_config();
+		let profile = config.hia_worker.as_mut().unwrap();
+		if field == "manifest" {
+			profile.selfhost_compiler_manifest =
+				Some("/srv/hia-install/other-compiler.json".into());
+		} else {
+			profile.selfhost_compiler_sha256 = Some("c".repeat(64));
+		}
+		let changed = prepare(&config);
+		assert_eq!(
+			selected.params.idempotency_key,
+			changed.params.idempotency_key
+		);
+		assert_ne!(
+			selected.worker.profile_sha256,
+			changed.worker.profile_sha256
+		);
+		assert_ne!(
+			selected.worker.request_sha256,
+			changed.worker.request_sha256
+		);
+	}
+	assert!(!selected
+		.params
+		.env
+		.keys()
+		.any(|key| key.starts_with("HEPTA_HIA_")));
+	for field in ["selfhost_compiler_manifest", "selfhost_compiler_sha256"] {
+		let mut arguments = artifact_request("input");
+		arguments[field] = json!("caller-selected");
+		assert!(prepare_request(
+			&selfhost_config(),
+			"hia_artifact",
+			arguments,
+			Path::new("/controller")
+		)
+		.is_err());
+	}
+	let report = rejected_report(&selected);
+	validate_report(&selected, &serde_json::to_vec(&report).unwrap(), 0).unwrap();
+	for field in ["profile_sha256", "backend_sha256"] {
+		let mut changed = report.clone();
+		changed[field] = rejected_report(&original)[field].clone();
+		assert!(validate_report(&selected, &serde_json::to_vec(&changed).unwrap(), 0).is_err());
+	}
+	assert!(native_config()
+		.hia_worker
+		.unwrap()
+		.selfhost_compiler_manifest
+		.is_none());
+}
+
+#[test]
+fn selfhost_profiles_require_paired_pins_and_disjoint_admitted_paths() {
+	selfhost_config().validate().unwrap();
+	for mutation in [
+		"missing_path",
+		"missing_digest",
+		"invalid_digest",
+		"uppercase_digest",
+		"relative",
+		"traversal",
+		"outside_policy",
+		"protected",
+		"mutable_state",
+	] {
+		let mut config = selfhost_config();
+		let profile = config.hia_worker.as_mut().unwrap();
+		match mutation {
+			"missing_path" => profile.selfhost_compiler_manifest = None,
+			"missing_digest" => profile.selfhost_compiler_sha256 = None,
+			"invalid_digest" => profile.selfhost_compiler_sha256 = Some("f".repeat(63)),
+			"uppercase_digest" => profile.selfhost_compiler_sha256 = Some("F".repeat(64)),
+			"relative" => profile.selfhost_compiler_manifest = Some("compiler.json".into()),
+			"traversal" => {
+				profile.selfhost_compiler_manifest = Some("/srv/../private/compiler.json".into())
+			}
+			"outside_policy" => {
+				profile.selfhost_compiler_manifest = Some("/private/compiler.json".into())
+			}
+			"protected" => config
+				.hosts
+				.get_mut("worker")
+				.unwrap()
+				.protected_path_prefixes
+				.push("/srv/hia-install".into()),
+			"mutable_state" => {
+				profile.selfhost_compiler_manifest = Some("/srv/hia-state/compiler.json".into())
+			}
+			_ => unreachable!(),
+		}
+		assert!(config.validate().is_err(), "{mutation}");
+	}
+}
+
+#[test]
+fn selfhost_shared_delivery_is_pinned_admin_input_under_the_existing_request_owner() {
+	let prepare = |config: &RuntimeConfig| {
+		prepare_request(
+			config,
+			"hia_artifact",
+			artifact_request("input"),
+			Path::new("/controller"),
+		)
+		.unwrap()
+	};
+	let object = prepare(&selfhost_config());
+	let shared = prepare(&selfhost_shared_config());
+	let repeat = prepare(&selfhost_shared_config());
+	assert_eq!(object.params.idempotency_key, shared.params.idempotency_key);
+	assert_eq!(shared.params.idempotency_key, repeat.params.idempotency_key);
+	assert_eq!(shared.params.stdin, repeat.params.stdin);
+	assert_ne!(object.worker.profile_sha256, shared.worker.profile_sha256);
+	assert_ne!(object.worker.request_sha256, shared.worker.request_sha256);
+	assert_ne!(
+		super::super::runtime::jobs::request_digest(&object.params).unwrap(),
+		super::super::runtime::jobs::request_digest(&shared.params).unwrap()
+	);
+	for (flag, value) in [
+		(
+			"--selfhost-delivery-profile",
+			SELFHOST_SHARED_SCALAR_PROFILE.to_owned(),
+		),
+		("--selfhost-linker", "/srv/hia-install/ld".into()),
+		("--selfhost-linker-sha256", "9".repeat(64)),
+	] {
+		assert!(shared
+			.params
+			.args
+			.windows(2)
+			.any(|pair| pair[0] == flag && pair[1] == value));
+		assert!(!object.params.args.iter().any(|arg| arg == flag));
+	}
+	assert!(!shared
+		.params
+		.env
+		.keys()
+		.any(|key| key.starts_with("HEPTA_HIA_")));
+	for change in ["path", "digest"] {
+		let mut config = selfhost_shared_config();
+		let profile = config.hia_worker.as_mut().unwrap();
+		if change == "path" {
+			profile.selfhost_linker = Some("/srv/hia-install/other-ld".into());
+		} else {
+			profile.selfhost_linker_sha256 = Some("7".repeat(64));
+		}
+		let changed = prepare(&config);
+		assert_eq!(
+			shared.params.idempotency_key,
+			changed.params.idempotency_key
+		);
+		assert_ne!(shared.worker.profile_sha256, changed.worker.profile_sha256);
+		assert_ne!(shared.worker.request_sha256, changed.worker.request_sha256);
+		assert!(validate_report(
+			&changed,
+			&serde_json::to_vec(&rejected_report(&shared)).unwrap(),
+			0
+		)
+		.is_err());
+	}
+	for field in [
+		"selfhost_delivery_profile",
+		"selfhost_linker",
+		"selfhost_linker_sha256",
+	] {
+		let mut arguments = artifact_request("input");
+		arguments[field] = json!("caller-selected");
+		assert!(prepare_request(
+			&selfhost_shared_config(),
+			"hia_artifact",
+			arguments,
+			Path::new("/controller")
+		)
+		.is_err());
+	}
+}
+
+#[test]
+fn selfhost_shared_profiles_require_the_complete_triple_compiler_and_admitted_linker() {
+	selfhost_shared_config().validate().unwrap();
+	for retained in 1..7 {
+		let mut config = selfhost_shared_config();
+		let profile = config.hia_worker.as_mut().unwrap();
+		if retained & 1 == 0 {
+			profile.selfhost_delivery_profile = None;
+		}
+		if retained & 2 == 0 {
+			profile.selfhost_linker = None;
+		}
+		if retained & 4 == 0 {
+			profile.selfhost_linker_sha256 = None;
+		}
+		assert!(config.validate().is_err(), "retained fields {retained}");
+	}
+	for mutation in [
+		"no_compiler",
+		"unknown_profile",
+		"empty_profile",
+		"invalid_digest",
+		"uppercase_digest",
+		"relative",
+		"traversal",
+		"outside_policy",
+		"protected",
+		"mutable_state",
+	] {
+		let mut config = selfhost_shared_config();
+		let profile = config.hia_worker.as_mut().unwrap();
+		match mutation {
+			"no_compiler" => {
+				profile.selfhost_compiler_manifest = None;
+				profile.selfhost_compiler_sha256 = None;
+			}
+			"unknown_profile" => {
+				profile.selfhost_delivery_profile =
+					Some("hepta.hia.agent.selfhost-shared-scalar.v2".into())
+			}
+			"empty_profile" => profile.selfhost_delivery_profile = Some(String::new()),
+			"invalid_digest" => profile.selfhost_linker_sha256 = Some("9".repeat(63)),
+			"uppercase_digest" => profile.selfhost_linker_sha256 = Some("A".repeat(64)),
+			"relative" => profile.selfhost_linker = Some("ld".into()),
+			"traversal" => profile.selfhost_linker = Some("/srv/../private/ld".into()),
+			"outside_policy" => profile.selfhost_linker = Some("/private/ld".into()),
+			"protected" => config
+				.hosts
+				.get_mut("worker")
+				.unwrap()
+				.protected_path_prefixes
+				.push("/srv/hia-install".into()),
+			"mutable_state" => profile.selfhost_linker = Some("/srv/hia-state/ld".into()),
+			_ => unreachable!(),
+		}
+		assert!(config.validate().is_err(), "{mutation}");
+	}
+}
+
+fn emission_report(
+	config: &RuntimeConfig,
+	output_kind: &str,
+	codegen: Value,
+) -> (PreparedRequest, Value) {
+	let reference =
+		json!({"id":"candidate", "sha256":"c".repeat(64), "uri":"hia://artifacts/candidate"});
+	let profile = json!({"id":"backend", "sha256":"e".repeat(64)});
+	let request = prepare_request(
+		config,
+		"hia_emit",
+		json!({
+			"catalog_sha256":hia_contract::catalog_sha256(),
+			"context":{"id":"context", "sha256":"a".repeat(64)},
+			"request_key":"emit-object", "candidate":reference, "backend_profile":profile,
+			"output_kind":output_kind, "codegen":codegen, "verification_receipts":[]
+		}),
+		Path::new("/controller"),
+	)
+	.unwrap();
+	let mut report = rejected_report(&request);
+	report["response"] = json!({
+		"contract_version":hia_contract::CONTRACT_VERSION, "request_id":"emission", "status":"completed",
+		"result":{
+			"candidate":reference, "native_artifact":reference, "build_receipt":reference,
+			"backend_profile":profile, "target_profile":profile,
+			"codegen_backend":if request.profile.selfhost_compiler_manifest.is_some() { "hia-selfhost" } else { "hia-direct" },
+			"llvm_codegen_used":false, "external_assembler_used":false, "linker_used":false,
+			"native_execution_observed":false, "adopted":false
+		}
+	});
+	if output_kind == "shared" && request.profile.selfhost_delivery_profile.is_some() {
+		report["response"]["result"]["linker_used"] = json!(true);
+		report["response"]["result"]["delivery_profile"] = json!(SELFHOST_SHARED_SCALAR_PROFILE);
+	}
+	(request, report)
+}
+
+#[test]
+fn completed_emission_binds_the_selected_producer_and_selfhost_object_scope() {
+	let canonical =
+		json!({"kind":"canonical", "lowering_profile":{"id":"lowering", "sha256":"e".repeat(64)}});
+	for config in [config(), selfhost_config()] {
+		let (request, report) = emission_report(&config, "object", canonical.clone());
+		validate_report(&request, &serde_json::to_vec(&report).unwrap(), 0).unwrap();
+		let mut changed = report.clone();
+		changed["response"]["result"]["codegen_backend"] =
+			json!(if request.profile.selfhost_compiler_manifest.is_some() {
+				"hia-direct"
+			} else {
+				"hia-selfhost"
+			});
+		assert!(validate_report(&request, &serde_json::to_vec(&changed).unwrap(), 0).is_err());
+	}
+	let (request, mut linked) = emission_report(&selfhost_config(), "object", canonical.clone());
+	linked["response"]["result"]["linker_used"] = json!(true);
+	assert!(validate_report(&request, &serde_json::to_vec(&linked).unwrap(), 0).is_err());
+	let reference = json!({"id":"plan", "sha256":"c".repeat(64), "uri":"hia://artifacts/plan"});
+	let agent_plan = json!({"kind":"agent_plan", "plan_profile":{"id":"plan", "sha256":"e".repeat(64)},
+		"plan":reference, "verification_receipt":reference});
+	for (output_kind, codegen) in [("shared", canonical), ("object", agent_plan)] {
+		let (request, report) = emission_report(&selfhost_config(), output_kind, codegen);
+		assert!(validate_report(&request, &serde_json::to_vec(&report).unwrap(), 0).is_err());
+		validate_report(
+			&request,
+			&serde_json::to_vec(&rejected_report(&request)).unwrap(),
+			0,
+		)
+		.unwrap();
+	}
+}
+
+#[test]
+fn completed_selfhost_shared_emission_requires_the_exact_selected_delivery() {
+	let canonical =
+		json!({"kind":"canonical", "lowering_profile":{"id":"lowering", "sha256":"e".repeat(64)}});
+	let (request, report) = emission_report(&selfhost_shared_config(), "shared", canonical.clone());
+	validate_report(&request, &serde_json::to_vec(&report).unwrap(), 0).unwrap();
+	for (field, value) in [
+		("delivery_profile", Value::Null),
+		(
+			"delivery_profile",
+			json!("hepta.hia.agent.selfhost-shared-scalar.v2"),
+		),
+		("linker_used", json!(false)),
+		("codegen_backend", json!("hia-direct")),
+	] {
+		let mut changed = report.clone();
+		changed["response"]["result"][field] = value;
+		assert!(
+			validate_report(&request, &serde_json::to_vec(&changed).unwrap(), 0).is_err(),
+			"{field}"
+		);
+	}
+	let mut missing = report.clone();
+	missing["response"]["result"]
+		.as_object_mut()
+		.unwrap()
+		.remove("delivery_profile");
+	assert!(validate_report(&request, &serde_json::to_vec(&missing).unwrap(), 0).is_err());
+	let (object, object_report) =
+		emission_report(&selfhost_shared_config(), "object", canonical.clone());
+	validate_report(&object, &serde_json::to_vec(&object_report).unwrap(), 0).unwrap();
+	let mut changed = object_report;
+	changed["response"]["result"] = report["response"]["result"].clone();
+	hia_contract::validate_output("hia_emit", &changed["response"]).unwrap();
+	assert!(validate_report(&object, &serde_json::to_vec(&changed).unwrap(), 0).is_err());
+	let (unselected, mut unselected_report) =
+		emission_report(&selfhost_config(), "shared", canonical);
+	unselected_report["response"]["result"] = report["response"]["result"].clone();
+	hia_contract::validate_output("hia_emit", &unselected_report["response"]).unwrap();
+	assert!(validate_report(
+		&unselected,
+		&serde_json::to_vec(&unselected_report).unwrap(),
+		0
+	)
+	.is_err());
+	let reference = json!({"id":"plan", "sha256":"c".repeat(64), "uri":"hia://artifacts/plan"});
+	let agent_plan = json!({"kind":"agent_plan", "plan_profile":{"id":"plan", "sha256":"e".repeat(64)},
+		"plan":reference, "verification_receipt":reference});
+	let (planned, planned_report) =
+		emission_report(&selfhost_shared_config(), "shared", agent_plan);
+	assert!(validate_report(&planned, &serde_json::to_vec(&planned_report).unwrap(), 0).is_err());
+	for request in [&unselected, &planned] {
+		validate_report(
+			request,
+			&serde_json::to_vec(&rejected_report(request)).unwrap(),
+			0,
+		)
+		.unwrap();
+	}
+}
+
+#[test]
+fn selfhost_emission_does_not_authorize_completed_evaluation_or_slot_transitions() {
+	let artifact = json!({"id":"image", "sha256":"d".repeat(64), "uri":"hia://artifacts/image"});
+	let evaluation_arguments = json!({
+		"catalog_sha256":hia_contract::catalog_sha256(),
+		"context":{"id":"context", "sha256":"c".repeat(64)}, "request_key":"evaluate",
+		"baseline_artifact":artifact, "candidate_artifact":artifact, "build_receipt":artifact,
+		"verification_receipts":[artifact]
+	});
+	let evaluation_response = json!({
+		"contract_version":hia_contract::CONTRACT_VERSION, "request_id":"evaluation", "status":"completed",
+		"result":{"baseline_artifact":artifact, "candidate_artifact":artifact,
+			"evaluation_receipt":artifact, "report_complete":true, "planned_workload_complete":true,
+			"termination_confirmed":true, "outcome":"unchanged", "measurements":artifact,
+			"full_cost_ledger":artifact, "adopted":false}
+	});
+	for config in [selfhost_config(), selfhost_shared_config()] {
+		for tool in ["hia_evaluate", "hia_adopt", "hia_rollback"] {
+			let (arguments, response) = if tool == "hia_evaluate" {
+				(evaluation_arguments.clone(), evaluation_response.clone())
+			} else {
+				let (request, report) = version_transition_report(tool, "7", "11", "12", "12");
+				(request.worker.arguments, report["response"].clone())
+			};
+			let request =
+				prepare_request(&config, tool, arguments, Path::new("/controller")).unwrap();
+			let mut report = rejected_report(&request);
+			validate_report(&request, &serde_json::to_vec(&report).unwrap(), 0).unwrap();
+			hia_contract::validate_output(tool, &response).unwrap();
+			report["response"] = response;
+			let error =
+				validate_report(&request, &serde_json::to_vec(&report).unwrap(), 0).unwrap_err();
+			assert!(
+				error.to_string().contains("require separate qualification"),
+				"{tool}: {error}"
+			);
 		}
 	}
 }

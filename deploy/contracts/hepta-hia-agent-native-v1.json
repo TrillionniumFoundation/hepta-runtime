@@ -1,5 +1,5 @@
 {
-  "catalog_sha256": "e2d6afe443a9f3e91b7ef36cd3628499548e01b7a56f96dce9081e8f04a9fa2e",
+  "catalog_sha256": "257e2d4ce7db500cf9230625d975283190e02222bae91a3fe13a15efa07442e9",
   "execution_backend": "Pinned HIA worker through the existing native durable process owner",
   "name": "Hepta HIA Agent Native Tools",
   "schema": "hepta-native-tool-contract-v1",
@@ -2360,7 +2360,7 @@
         "openWorldHint": true,
         "readOnlyHint": false
       },
-      "description": "Emit machine code with HIA direct code generation only. Use the published canonical lowering or an explicit, supported and checked Agent machine plan. No implicit optimizer, LLVM codegen or external assembler fallback is permitted. Shared output may use a separately identified linker. Reverify actual Core/plan bytes; build success does not claim execution or whole-language refinement. The build receipt retains the actual emitted object artifact and binds it to the final native bytes for independent consumers. Unsupported targets/plans return a diagnostic.",
+      "description": "Emit machine code using the operator-selected HIA producer. The direct producer accepts canonical lowering or an explicit supported checked Agent machine plan. The selfhost producer accepts explicit primitive v8 scalar canonical object output with its server-pinned compiler. An administrator may additionally enable the pinned pure scalar shared delivery profile; it does not enable evaluation or adoption. Callers cannot choose an executable, compiler pin or linker pin. No implicit optimizer, LLVM codegen or external assembler fallback is permitted. Shared output may use a separately identified linker. Reverify actual Core/plan bytes; build success does not claim execution or whole-language refinement. The build receipt retains the actual emitted object artifact and binds it to the final native bytes for independent consumers. Unsupported targets/plans return a diagnostic.",
       "inputSchema": {
         "$schema": "https://json-schema.org/draft/2020-12/schema",
         "additionalProperties": false,
@@ -2811,6 +2811,32 @@
           },
           "result": {
             "additionalProperties": false,
+            "allOf": [
+              {
+                "else": {
+                  "not": {
+                    "required": [
+                      "delivery_profile"
+                    ]
+                  }
+                },
+                "if": {
+                  "properties": {
+                    "codegen_backend": {
+                      "const": "hia-selfhost"
+                    },
+                    "linker_used": {
+                      "const": true
+                    }
+                  }
+                },
+                "then": {
+                  "required": [
+                    "delivery_profile"
+                  ]
+                }
+              }
+            ],
             "properties": {
               "adopted": {
                 "const": false
@@ -2880,7 +2906,14 @@
                 "type": "object"
               },
               "codegen_backend": {
-                "const": "hia-direct"
+                "enum": [
+                  "hia-direct",
+                  "hia-selfhost"
+                ],
+                "type": "string"
+              },
+              "delivery_profile": {
+                "const": "hepta.hia.agent.selfhost-shared-scalar.v1"
               },
               "external_assembler_used": {
                 "const": false
