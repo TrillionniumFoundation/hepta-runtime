@@ -203,8 +203,10 @@ Runtime commit, retains the original cold and language reports, and builds the
 identity image only from the successful cold B3 compiler. Its cold qualification
 and cleanup budgets remain 180 and 3 seconds.
 
-The separate `HIA audited candidate native integration` workflow retains its
-explicit Hepta commit pin. It runs for relevant changes pushed to `main` or the
+The separate `HIA audited candidate native integration` workflow freezes Hepta
+at `bbc149b477c379b207d689437dd18d5567d5c748`. Its Runtime source is the exact
+pull-request head or push commit recorded by the workflow. It runs for relevant
+changes pushed to `main` or the
 audited-candidate branches, and for relevant pull requests. Its path filters
 include all Runtime source and dependency inputs, plus the catalog consumers
 and integration harness. Shared process ownership, transport and output
@@ -213,6 +215,16 @@ changes must still exercise the actual MCP/SSH/native lifecycle. A successful
 run qualifies the recorded Runtime commit with the frozen Hepta commit. It does
 not qualify the latest Hepta main, update the producer pin, or deploy a worker.
 Changing that pin requires a separately reviewed producer/source pair.
+
+Historical [run 48755853186](https://github.com/TrillionniumFoundation/hepta-runtime/actions/runs/48755853186)
+completed successfully on 2026-12-11 with Runtime
+`6c75846f2e60eec0dbd6e2e254d2157ae8bb79cc` and Hepta
+`fb52a84da2fab2687c1d08077c4a95dc72610e77`. That result remains evidence for
+that older frozen pair. The newly selected Hepta revision requires fresh cold,
+language and real MCP/SSH/native qualification against its accompanying exact
+Runtime commit; earlier cold reports or installation observations cannot be
+borrowed across source identities. Updating the pin is not a passing result or
+a production deployment.
 
 The joint harness uses a disposable GitHub-hosted runner, real loopback OpenSSH,
 the existing durable process owner, and actual stdio MCP. It checks exact
