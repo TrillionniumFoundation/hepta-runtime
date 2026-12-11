@@ -230,6 +230,64 @@ and adoption routes. Its source-bound cold, language, transport and cleanup
 gates remain required. Unit fixtures or earlier object-only qualification do
 not qualify this new source pair.
 
+## Explicit scalar shared execution
+
+The separate administrator field
+`hia_worker.selfhost_execution_profile:
+"selfhost-scalar-shared-execution-v1"` enables bounded execution for the existing
+scalar shared delivery profile. It requires
+`selfhost_delivery_profile: "selfhost-scalar-shared-v1"` and both compiler pins.
+See `config/hia-worker-selfhost-shared-execution.example.json`. Omitting the
+execution field preserves the prior profile bytes and the shared delivery
+profile's refusal of evaluation and adoption. It is never a tool argument or an
+environment-selected default.
+
+Probe the installed worker with the compiler and delivery options shown above,
+plus:
+
+```sh
+--selfhost-execution-profile selfhost-scalar-shared-execution-v1
+```
+
+Use the installation identities returned for this exact selection. The execution
+selection is part of the producer description and backend identity, the complete
+runtime profile and the request digest. The fixed worker argv carries it
+explicitly. The mutation owner remains the tool and request key, so changing the
+selection cannot replace an existing operation under that key.
+
+The admitted language and proof range remains the same pure, one-argument,
+one-result `u8` profile. Each load repeats the independent supplied-byte proof,
+then binds the sealed image to the complete live RX bytes. Calls observe the
+complete RAX result and check the live bytes before and after execution within
+the existing child and native-call budgets. These observations add a bounded
+loaded-image check; they do not establish whole-language soundness, universal
+safety, whole-worker self-hosting or comparative performance.
+
+A completed `hia_evaluate` or `hia_adopt` result must carry the exact
+`selfhost_execution_profile` selected by the administrator. Results for an
+unselected profile must omit that field. Evaluation still retains the complete
+baseline/candidate evidence and does not adopt a candidate. Adoption checks both
+immutable execution subjects, their completed evaluation and the expected
+generation/epoch; adoption itself executes no program. Future lease loads repeat
+the fresh proof and live-image checks. Existing leases and retained rollback
+versions keep their own immutable subjects.
+
+Emission and independent verification retain the existing shared delivery and
+proof method identities. Selecting execution does not convert emission into an
+execution observation or a proof receipt into deployment authority. The hosted
+worker, JSON transport and persistence remain Python-backed. Enabling this source
+feature does not update an installed runtime configuration.
+
+The hosted joint harness selects this additional scenario with
+`--selfhost-scalar-shared-execution`, retaining both its required
+`--selfhost-object-producer` and `--selfhost-scalar-shared-producer` controls.
+It checks the actual selected installation through stdio MCP and SSH, evaluates
+the complete 256-input pair, retains each original execution query, replays the
+same adoption operation, and observes held and future leases across rollback.
+The fixture permits an unchanged artifact-size result and explicitly leaves
+unknown external costs incomplete; it cannot qualify net optimization benefit.
+This scenario requires its own fixed-source cold and transport qualification.
+
 ## Discovery and use
 
 Call `hia_describe` with `{"section":"manifest"}`. Read its returned resources
@@ -327,11 +385,12 @@ identity image only from the successful cold B3 compiler. Its cold qualification
 and cleanup budgets remain 180 and 3 seconds.
 
 Both candidate workflows now freeze Hepta at
-`1775befa43cdb540e5083e4201cb906ad9ad28e8`, whose catalog includes the explicit
-object and finite scalar shared producer profiles. The common lane retains its direct/native-helper
+`7486880f39d0b422bf724475ac9d61ed9ebdc82b`, whose catalog includes explicit
+object, finite scalar shared delivery and separate administrator-selected scalar
+shared execution profiles. The common lane retains its direct/native-helper
 scenario. The `HIA audited candidate native integration` lane additionally passes
-`--selfhost-object-producer` and `--selfhost-scalar-shared-producer` to the same
-disposable hosted harness. Its Runtime source is the exact
+`--selfhost-object-producer`, `--selfhost-scalar-shared-producer` and
+`--selfhost-scalar-shared-execution` to the same disposable hosted harness. Its Runtime source is the exact
 pull-request head or push commit recorded by the workflow. It runs for relevant
 changes pushed to `main` or the
 audited-candidate branches, and for relevant pull requests. Its path filters
@@ -342,6 +401,15 @@ changes must still exercise the actual MCP/SSH/native lifecycle. A successful
 run qualifies the recorded Runtime commit with the frozen Hepta commit. It does
 not qualify the latest Hepta main, update the producer pin, or deploy a worker.
 Changing that pin requires a separately reviewed producer/source pair.
+
+Both lanes also retain the original three runtime catalog controls: accepting
+the reviewed catalog, refusing a missing operation annotation, and refusing
+catalog drift. They execute these fixtures against the original checker from
+`02c390876d4681ddfb90bb9dd6269bbf4e6f6419` and the current Runtime checker,
+retaining both source hashes and the exact common catalog digest. This external
+record complements the frozen Hepta schema report without rewriting its
+design-time `not_run` observation. Actual Rust `tools/list` comparison and
+native execution remain separate checks.
 
 The added selfhost scenario builds the standalone compiler with the admitted B3
 and that run's original matching cold report, then queries its actual installation
@@ -374,11 +442,17 @@ and [audited run 48862502129](https://github.com/TrillionniumFoundation/hepta-ru
 completed successfully on 2026-12-11 for Runtime
 `6774115f7563ec69d32bd4ee0d83eb5119c2ddf0` and Hepta
 `89028d51093ad1f2aa4010bda62d7ae2c4285cb6`. Their original reports retain the
-object control and finite scalar shared observations for that exact pair. The
-current Hepta pin includes separate native CLI and formatting corrections and
-requires fresh cold, language and actual MCP/SSH/native qualification with its
-accompanying Runtime commit. Those earlier results remain source-bound and do
-not qualify this successor or activate a production worker.
+object control and finite scalar shared observations for that exact pair.
+
+The subsequent Runtime `b927111f0c2086d5c7a2ac2ff8b10b9d35732b1f` / Hepta
+`1775befa43cdb540e5083e4201cb906ad9ad28e8` pair completed its common, audited,
+provider and full exact/prospective Runtime gates. Its
+[retained full qualification](https://github.com/TrillionniumFoundation/hepta-runtime/blob/2d84698b51b5204a5db6e778e50c47d5f832e64c/docs/audit/2026-12-11-hia-b927-1775/full-ci.json)
+preserves the exact sources and original job identities. That profile compiled
+and proved scalar shared images while continuing to refuse shared evaluation
+and adoption. The current explicit execution successor requires fresh cold,
+language and actual MCP/SSH/native qualification with its accompanying Runtime
+commit; earlier results do not qualify it or activate a production worker.
 
 The previous common pin `914bba13ff5a34ce9e0f8c9a34321254bfa4fb1d` and audited
 pin `bbc149b477c379b207d689437dd18d5567d5c748` remain attached to their historical

@@ -754,5 +754,178 @@ class SelfhostScalarSharedEvidenceControls(unittest.TestCase):
                 with self.assertRaises(RuntimeError):
                     self.validate()
 
+
+class SelfhostScalarExecutionEvidenceControls(unittest.TestCase):
+    """Synthetic evidence controls only; actual execution is a separate joint gate."""
+
+    def setUp(self):
+        self.cases = [
+            {"function": "transform", "arguments": [9],
+             "expected": {"status": "returned", "values": [16]}},
+            {"function": "transform", "arguments": [255],
+             "expected": {"status": "returned", "values": [6]}}]
+        self.baseline = {"native_artifact": {"id": "baseline", "sha256": "a" * 64,
+                                            "uri": "hia://artifacts/baseline"}}
+        self.candidate = {"native_artifact": {"id": "candidate", "sha256": "b" * 64,
+                                             "uri": "hia://artifacts/candidate"}}
+        self.query_data = {}
+        self.measured = {"native_runs": {
+            "baseline": {"normal": self.run_fixture(self.baseline["native_artifact"], self.cases, 123)},
+            "candidate": {"normal": self.run_fixture(self.candidate["native_artifact"], self.cases, 124)}}}
+        self.evaluation = {"selfhost_execution_profile": integration.SELFHOST_SCALAR_SHARED_EXECUTION,
+            "baseline_artifact": copy.deepcopy(self.baseline["native_artifact"]),
+            "candidate_artifact": copy.deepcopy(self.candidate["native_artifact"]),
+            "report_complete": True, "planned_workload_complete": True,
+            "termination_confirmed": True, "outcome": "unchanged", "adopted": False}
+        self.costs = {"future_execution_count": "3",
+            "external_costs": {"model_tokens": None, "model_wall_ns": None, "discovery_wall_ns": None},
+            "full_search_cost_complete": False, "net_optimization_benefit_proved": False,
+            "native_child_wall_ns": "100"}
+
+    def run_fixture(self, artifact, cases, pid):
+        obligations, queries = [], []
+        for index, (name, expected) in enumerate(integration.SELFHOST_SCALAR_OBLIGATIONS):
+            data = ("synthetic query evidence, never executed: " + artifact["id"] + name).encode()
+            digest = sha256(data).hexdigest()
+            filename = f"{index:02d}-{name}.smt2"
+            obligations.append({"name": name, "expected": expected, "result": expected,
+                                "query_file": filename, "query_sha256": digest})
+            queries.append({"name": filename, "sha256": digest,
+                "artifact": {"id": name, "sha256": digest, "uri": "hia://artifacts/" + name}})
+            self.query_data[digest] = data
+        binding = {"fixture_final_sha256": artifact["sha256"]}
+        loaded = {"image_binding": binding, "exact_sealed_file_bytes_observed": True,
+                  "exact_live_executable_bytes_observed": True, "serialized_evidence_is_authority": False}
+        subject = {"id": artifact["id"] + "-subject", "sha256": "c" * 64,
+                   "uri": "hia://artifacts/" + artifact["id"] + "-subject"}
+        report = {"artifact_sha256": artifact["sha256"],
+            "selfhost_execution_profile": integration.SELFHOST_SCALAR_SHARED_EXECUTION,
+            "execution_subject": subject, "worker_pid": pid,
+            "fresh_execution_process": True, "core_dump_disabled": True,
+            "fresh_supplied_byte_validation": True, "complete": True, "admitted": True,
+            "native_code_executed": True, "original_child_deadline_met": True, "full_rax_observed": True,
+            "successor_process_reuse": False, "retained_receipt_authorizes_execution": False,
+            "memory_observation": "read-only-current-process-descriptor",
+            "planned_cases": len(cases), "completed_cases": len(cases), "warmup": 0, "repetitions": 1,
+            "measured_calls": len(cases), "abi_probe_calls": 4 * len(cases),
+            "loaded_before": copy.deepcopy(loaded), "loaded_after": copy.deepcopy(loaded),
+            "validation": {"ok": True, "complete": True, "status": "smt_validated",
+                "image_binding": binding, "subject": {"final_image_sha256": artifact["sha256"]},
+                "obligations": obligations},
+            "observations": [{"status": "returned", "mismatch": False,
+                "values": case["expected"]["values"], "elapsed_ns": "5",
+                "abi_probe_rax": [str(case["expected"]["values"][0])] * 4} for case in cases],
+            "total_native_ns": str(5 * len(cases))}
+        return {"status": "returned", "termination_confirmed": True, "started": True, "returncode": 0,
+            "selfhost_execution_profile": integration.SELFHOST_SCALAR_SHARED_EXECUTION,
+            "execution_subject": subject, "report": report, "execution_queries": queries}
+
+    def validate(self):
+        return integration.validate_selfhost_scalar_execution_capture(
+            self.evaluation, self.measured, self.costs, baseline=self.baseline,
+            candidate=self.candidate, cases=self.cases, query_data=self.query_data)
+
+    def test_complete_original_pair_preserves_incomplete_cost_scope(self):
+        self.assertEqual(self.validate(), {123, 124})
+
+    def test_same_checks_apply_to_each_future_lease_call(self):
+        case = {"function": "transform", "arguments": [0],
+                "expected": {"status": "returned", "values": [7]}}
+        run = self.run_fixture(self.baseline["native_artifact"], [case], 125)
+        self.assertEqual(integration.validate_selfhost_scalar_execution_run(
+            run, artifact=self.baseline["native_artifact"], cases=[case],
+            query_data=self.query_data), 125)
+        run["report"]["observations"][0]["abi_probe_rax"][1] = str((1 << 32) + 7)
+        with self.assertRaisesRegex(RuntimeError, "full-RAX"):
+            integration.validate_selfhost_scalar_execution_run(
+                run, artifact=self.baseline["native_artifact"], cases=[case], query_data=self.query_data)
+
+    def test_incomplete_rebound_or_full_rax_execution_observations_are_refused(self):
+        for mutation in ("missing_subject", "full_rax", "high_return", "high_probe", "typed_probe", "RX", "sealed",
+                "changed_after", "artifact", "deadline", "receipt_authority", "reused_child",
+                "boolean_exit", "query_bytes", "query_inventory", "refuted_query", "time_total"):
+            with self.subTest(mutation=mutation):
+                self.setUp()
+                run = self.measured["native_runs"]["candidate"]["normal"]
+                report = run["report"]
+                if mutation == "missing_subject":
+                    run.pop("execution_subject")
+                    report.pop("execution_subject")
+                elif mutation == "full_rax":
+                    report["full_rax_observed"] = False
+                elif mutation == "high_return":
+                    report["observations"][0]["values"] = [(1 << 32) + 16]
+                elif mutation == "high_probe":
+                    report["observations"][0]["abi_probe_rax"][0] = str((1 << 32) + 16)
+                elif mutation == "typed_probe":
+                    report["observations"][0]["abi_probe_rax"][0] = 16
+                elif mutation == "RX":
+                    report["loaded_before"]["exact_live_executable_bytes_observed"] = False
+                elif mutation == "sealed":
+                    report["loaded_before"]["exact_sealed_file_bytes_observed"] = False
+                elif mutation == "changed_after":
+                    report["loaded_after"]["image_binding"]["fixture_final_sha256"] = "d" * 64
+                elif mutation == "artifact":
+                    report["artifact_sha256"] = "d" * 64
+                elif mutation == "deadline":
+                    report["original_child_deadline_met"] = False
+                elif mutation == "receipt_authority":
+                    report["retained_receipt_authorizes_execution"] = True
+                elif mutation == "reused_child":
+                    report["worker_pid"] = 123
+                elif mutation == "boolean_exit":
+                    run["returncode"] = False
+                elif mutation == "query_bytes":
+                    self.query_data[run["execution_queries"][0]["sha256"]] = b"changed"
+                elif mutation == "query_inventory":
+                    run["execution_queries"].pop()
+                elif mutation == "refuted_query":
+                    report["validation"]["obligations"][1]["result"] = "sat"
+                else:
+                    report["total_native_ns"] = "9"
+                with self.assertRaises(RuntimeError):
+                    self.validate()
+
+    def test_profile_pair_completion_and_unknown_costs_cannot_be_promoted(self):
+        for mutation in ("missing_profile", "wrong_profile", "baseline", "completion", "adopted",
+                         "slower", "external_cost", "complete_cost", "net_benefit", "child_cost"):
+            with self.subTest(mutation=mutation):
+                self.setUp()
+                if mutation == "missing_profile":
+                    self.evaluation.pop("selfhost_execution_profile")
+                elif mutation == "wrong_profile":
+                    self.evaluation["selfhost_execution_profile"] = "selfhost-scalar-shared-v1"
+                elif mutation == "baseline":
+                    self.evaluation["baseline_artifact"]["sha256"] = "e" * 64
+                elif mutation == "completion":
+                    self.evaluation["planned_workload_complete"] = False
+                elif mutation == "adopted":
+                    self.evaluation["adopted"] = True
+                elif mutation == "slower":
+                    self.evaluation["outcome"] = "slower"
+                elif mutation == "external_cost":
+                    self.costs["external_costs"]["model_tokens"] = "0"
+                elif mutation == "complete_cost":
+                    self.costs["full_search_cost_complete"] = True
+                elif mutation == "net_benefit":
+                    self.costs["net_optimization_benefit_proved"] = True
+                else:
+                    self.costs["native_child_wall_ns"] = "0"
+                with self.assertRaises(RuntimeError):
+                    self.validate()
+
+    def test_execution_cli_keeps_both_original_control_scenarios_required(self):
+        arguments = ["--runtime", "/fixture/runtime", "--runtime-source", "/fixture/runtime-source",
+            "--hepta", "/fixture/hepta", "--expected-runtime-source", "a" * 40,
+            "--expected-hepta-source", "b" * 40, "--cold-report", "/fixture/cold.json",
+            "--output", "/fixture/output", "--selfhost-scalar-shared-execution"]
+        for extra, message in (([], "compile/prove-only shared control"),
+                (["--selfhost-scalar-shared-producer"], "object-only control")):
+            with self.subTest(extra=extra), mock.patch.object(
+                    integration.subprocess, "Popen", side_effect=AssertionError("process started")):
+                with self.assertRaisesRegex(RuntimeError, message):
+                    integration.main(arguments + extra)
+
+
 if __name__ == "__main__":
     unittest.main()
