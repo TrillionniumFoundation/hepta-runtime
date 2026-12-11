@@ -210,8 +210,20 @@ links that object into a shared ELF image. The worker replays the complete objec
 and linked-image checks for this delivery. Linking is explicit; an external
 assembler, LLVM fallback, or a claim that GNU linking is selfhosted is not added.
 
-Successful emission does not qualify native evaluation, independent machine
-proofs, adoption or rollback for this profile. The runtime refuses completed
+Independent machine validation is a separate `hia_verify` request with
+`subject.kind: "native_artifact"` and `claims: ["lowering_refinement"]`.
+The method `independent_selfhost_scalar_machine_validation` names the worker's
+bounded no-import ELF profile: one primitive v8 unsigned/bool acyclic function
+with at most six SysV integer argument words. The worker checks the exact retained
+Core, original object and final shared image with independent Core/x86/ELF models
+and five solver obligations; it does not establish this claim by producer
+reemission. Read the discovered validation profile for its limits, assumptions
+and unproved obligations. A `proved` result keeps both `global_safety_proved`
+and `execution_authority_granted` false. Accepting the method in the catalog
+does not itself qualify a worker installation or a particular proof.
+
+Successful emission or a scoped proof does not qualify native evaluation,
+adoption or rollback for this profile. The runtime refuses completed
 `hia_evaluate`, `hia_adopt` and `hia_rollback` reports under either selfhost
 selection, while preserving honest rejected diagnostics. The worker protocol,
 journal and persistence remain hosted. Broader Core programs, other platforms,
@@ -222,6 +234,8 @@ The audited-candidate CI also runs the existing joint integration driver with
 admission checks, constructs the selected standalone compiler from that report,
 then calls the actual Rust stdio MCP router through disposable loopback SSH.
 The scenario reads both object and ELF through MCP, checks encoding replay,
+requests the separate independent machine proof, retains all five original
+solver-query artifacts and checks the original object/final-image binding,
 executes the exact returned ELF for all 256 inputs of its u8 fixture through an
 independent C caller, and confirms that service evaluation remains rejected.
 It then restarts the runtime and replays the original emission without another
@@ -325,7 +339,7 @@ identity image only from the successful cold B3 compiler. Its cold qualification
 and cleanup budgets remain 180 and 3 seconds.
 
 The separate `HIA audited candidate native integration` workflow freezes Hepta
-at `bbc149b477c379b207d689437dd18d5567d5c748`. Its Runtime source is the exact
+at its literal `HEPTA_SOURCE_SHA`. Its Runtime source is the exact
 pull-request head or push commit recorded by the workflow. It runs for relevant
 changes pushed to `main` or the
 audited-candidate branches, and for relevant pull requests. Its path filters

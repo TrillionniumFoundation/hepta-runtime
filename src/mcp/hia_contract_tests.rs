@@ -255,6 +255,49 @@ fn every_proof_outcome_carries_its_scope_without_global_authority() {
 }
 
 #[test]
+fn selfhost_scalar_machine_proofs_require_exact_method_and_complete_scope() {
+	let mut response = scoped_verification_response();
+	let subject = json!({"kind":"native_artifact", "backend_profile":profile(),
+		"native_artifact":reference(), "build_receipt":reference()});
+	response["result"]["subject"] = subject.clone();
+	for (name, value) in subject.as_object().unwrap() {
+		response["result"]["checks"][0]["subject"][name] = value.clone();
+	}
+	response["result"]["checks"][0]["claim"] = json!("lowering_refinement");
+	response["result"]["checks"][0]["property"]["id"] = json!("lowering_refinement");
+	response["result"]["checks"][0]["checker"]["method"] =
+		json!("independent_selfhost_scalar_machine_validation");
+	for status in ["proved", "refuted", "unknown", "unsupported", "not_run"] {
+		response["result"]["checks"][0]["status"] = json!(status);
+		validate_output("hia_verify", &response).unwrap();
+	}
+	response["result"]["checks"][0]["status"] = json!("proved");
+	for method in [
+		Value::Null,
+		json!(true),
+		json!(1),
+		json!("independent_selfhost_scalar_machine_validation_v2"),
+	] {
+		let mut changed = response.clone();
+		changed["result"]["checks"][0]["checker"]["method"] = method;
+		assert!(validate_output("hia_verify", &changed).is_err());
+	}
+	for field in ["global_safety_proved", "execution_authority_granted"] {
+		let mut changed = response.clone();
+		changed["result"]["checks"][0][field] = json!(true);
+		assert!(validate_output("hia_verify", &changed).is_err(), "{field}");
+	}
+	for field in ["assumptions", "unproved_obligations", "evidence_artifact"] {
+		let mut changed = response.clone();
+		changed["result"]["checks"][0]
+			.as_object_mut()
+			.unwrap()
+			.remove(field);
+		assert!(validate_output("hia_verify", &changed).is_err(), "{field}");
+	}
+}
+
+#[test]
 fn legacy_proofs_and_missing_scope_or_checker_identity_are_rejected() {
 	let valid = scoped_verification_response();
 	validate_output("hia_verify", &valid).unwrap();

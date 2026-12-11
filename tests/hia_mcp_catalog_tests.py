@@ -5,6 +5,7 @@
 Offline protocol controls; no installed service or native execution is claimed.
 """
 import copy
+from hashlib import sha256
 import json
 from pathlib import Path
 import sys
@@ -29,6 +30,23 @@ class HiaCatalogTests(unittest.TestCase):
         frozen = json.loads((ROOT / "deploy/contracts/hepta-hia-agent-native-v1.json").read_bytes())
         self.assertEqual(canonical(freeze()), canonical(frozen))
         ToolContract(frozen).verify_integrity()
+
+    def test_worker_examples_pin_the_exact_embedded_catalog(self):
+        expected = sha256((ROOT / "src/mcp/hia_tool_catalog.json").read_bytes()).hexdigest()
+        for name in ("hia-worker.example.json", "hia-worker-selfhost.example.json",
+                     "hia-worker-selfhost-shared.example.json"):
+            with self.subTest(example=name):
+                worker = json.loads((ROOT / "config" / name).read_bytes())["hia_worker"]
+                self.assertEqual(worker["catalog_sha256"], expected)
+
+    def test_native_listing_cannot_omit_the_selfhost_machine_proof_method(self):
+        actual = registered_tools()
+        verify = next(tool for tool in actual if tool["name"] == "hia_verify")
+        methods = (verify["outputSchema"]["properties"]["result"]["properties"]
+                   ["checks"]["items"]["properties"]["checker"]["properties"]["method"]["enum"])
+        methods.remove("independent_selfhost_scalar_machine_validation")
+        with self.assertRaisesRegex(ValueError, "outputSchema"):
+            verify_native(actual)
 
     def test_schema_boolean_cannot_be_replaced_with_equal_python_integer(self):
         for key in ("inputSchema", "outputSchema"):

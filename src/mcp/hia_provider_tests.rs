@@ -759,51 +759,61 @@ fn scoped_proof_claims_cannot_rebind_request_or_checker_identity() {
 
 #[test]
 fn native_machine_proofs_bind_the_exact_artifact_and_build_receipt() {
-	let (_, report) = scoped_verification_report();
-	let mut response = report["response"].clone();
-	let reference = response["result"]["candidate"].clone();
-	let subject = json!({
-		"kind":"native_artifact",
-		"backend_profile":{"id":"native-backend","sha256":"f".repeat(64)},
-		"native_artifact":reference,
-		"build_receipt":reference
-	});
-	response["result"]["subject"] = subject.clone();
-	let check = &mut response["result"]["checks"][0];
-	for (name, value) in subject.as_object().unwrap() {
-		check["subject"][name] = value.clone();
-	}
-	check["claim"] = json!("lowering_refinement");
-	check["property"]["id"] = json!("lowering_refinement");
-	check["checker"]["method"] = json!("independent_safe_core_machine_validation");
-	let request = prepare_request(
-		&config(),
-		"hia_verify",
-		json!({
-			"catalog_sha256":hia_contract::catalog_sha256(),
-			"context":check["subject"]["context"],
-			"request_key":"native-machine-proof",
-			"candidate":check["subject"]["candidate"],
-			"base_program":null,
-			"validation_profile":check["profile"],
-			"subject":subject,
-			"claims":["lowering_refinement"]
-		}),
-		Path::new("/controller"),
-	)
-	.unwrap();
-	let mut report = rejected_report(&request);
-	report["response"] = response;
-	validate_report(&request, &serde_json::to_vec(&report).unwrap(), 0).unwrap();
-	for name in ["backend_profile", "native_artifact", "build_receipt"] {
-		let mut changed = report.clone();
-		changed["response"]["result"]["checks"][0]["subject"][name]["sha256"] =
-			json!("0".repeat(64));
-		hia_contract::validate_output("hia_verify", &changed["response"]).unwrap();
-		assert!(
-			validate_report(&request, &serde_json::to_vec(&changed).unwrap(), 0).is_err(),
-			"{name}"
-		);
+	for (method, selected_config) in [
+		("independent_safe_core_machine_validation", config()),
+		(
+			"independent_selfhost_scalar_machine_validation",
+			selfhost_shared_config(),
+		),
+	] {
+		let (_, report) = scoped_verification_report();
+		let mut response = report["response"].clone();
+		let reference = response["result"]["candidate"].clone();
+		let subject = json!({
+			"kind":"native_artifact",
+			"backend_profile":{"id":"native-backend","sha256":"f".repeat(64)},
+			"native_artifact":reference,
+			"build_receipt":reference
+		});
+		response["result"]["subject"] = subject.clone();
+		let check = &mut response["result"]["checks"][0];
+		for (name, value) in subject.as_object().unwrap() {
+			check["subject"][name] = value.clone();
+		}
+		check["claim"] = json!("lowering_refinement");
+		check["property"]["id"] = json!("lowering_refinement");
+		check["checker"]["method"] = json!(method);
+		check["checker"]["installation"]["backend_sha256"] =
+			json!(selected_config.hia_worker.as_ref().unwrap().backend_sha256);
+		let request = prepare_request(
+			&selected_config,
+			"hia_verify",
+			json!({
+				"catalog_sha256":hia_contract::catalog_sha256(),
+				"context":check["subject"]["context"],
+				"request_key":"native-machine-proof",
+				"candidate":check["subject"]["candidate"],
+				"base_program":null,
+				"validation_profile":check["profile"],
+				"subject":subject,
+				"claims":["lowering_refinement"]
+			}),
+			Path::new("/controller"),
+		)
+		.unwrap();
+		let mut report = rejected_report(&request);
+		report["response"] = response;
+		validate_report(&request, &serde_json::to_vec(&report).unwrap(), 0).unwrap();
+		for name in ["backend_profile", "native_artifact", "build_receipt"] {
+			let mut changed = report.clone();
+			changed["response"]["result"]["checks"][0]["subject"][name]["sha256"] =
+				json!("0".repeat(64));
+			hia_contract::validate_output("hia_verify", &changed["response"]).unwrap();
+			assert!(
+				validate_report(&request, &serde_json::to_vec(&changed).unwrap(), 0).is_err(),
+				"{name}"
+			);
+		}
 	}
 }
 

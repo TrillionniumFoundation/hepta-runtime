@@ -651,6 +651,85 @@ def selfhost_shared_scenario(session, output, linker_sha256):
             and producer["capture"]["execution"] == "sealed-memfd-exec"
             and link["commands"][0]["executable_image"]["execution"] == "sealed-parent-memfd-exec-v1",
             "shared receipt did not bind the executed compiler, linker, object and ELF")
+    validation_profile = session.read_json(session.manifest["profile_manifests"]["validation"])
+    discovered = validation_profile["independent_native_refinement"]
+    method = "independent_selfhost_scalar_machine_validation"
+    service_profile = "hia.agent.selfhost-scalar.no-import-elf.x86_64.v1"
+    artifact_profile = "hia.safe-core.unsigned-acyclic-selfhost-scalar.no-import-elf.x86_64.v1"
+    require(discovered.get("available") is True and discovered.get("method") == method
+            and discovered.get("profile") == service_profile
+            and discovered.get("artifact_profile") == artifact_profile
+            and discovered.get("execution_authority_granted") is False
+            and discovered.get("limits", {}).get("abi_argument_words") == 6,
+            "MCP discovery omitted the separate bounded selfhost machine proof")
+    proof_subject = {"kind": "native_artifact", "backend_profile": session.backend,
+                     "native_artifact": emitted["native_artifact"],
+                     "build_receipt": emitted["build_receipt"]}
+    machine = session.verify(candidate, subject=proof_subject, claims=["lowering_refinement"])
+    require(len(machine["checks"]) == 1 and machine["subject"] == proof_subject,
+            "MCP machine proof changed the requested claim or native subject")
+    check = machine["checks"][0]
+    require(check["status"] == "proved" and check["claim"] == "lowering_refinement"
+            and check["checker"]["method"] == method
+            and check["checker"]["name"] == "hepta.hia_safe_core.validate_selfhost_scalar_artifact"
+            and check["global_safety_proved"] is False
+            and check["execution_authority_granted"] is False
+            and check["assumptions"] and check["unproved_obligations"]
+            and check["subject"]["candidate"] == candidate
+            and all(check["subject"][key] == value for key, value in proof_subject.items()),
+            "MCP machine proof lost its exact checker, subject or limited authority")
+    proof_evidence = session.read_json(check["evidence_artifact"])
+    raw_proof = proof_evidence["validation"]
+    object_sha = sha256(original_object).hexdigest()
+    image_sha = sha256(image).hexdigest()
+    binding = proof_evidence["artifact_binding"]
+    require(proof_evidence.get("method") == method
+            and proof_evidence.get("profile") == artifact_profile
+            and proof_evidence.get("service_profile") == service_profile
+            and proof_evidence.get("outcome") == "proved"
+            and proof_evidence.get("deadline_met") is True
+            and binding["native_artifact"] == emitted["native_artifact"]
+            and binding["build_receipt"] == emitted["build_receipt"]
+            and binding["object_artifact"] == native["object_artifact"]
+            and binding["object_sha256"] == object_sha
+            and binding["final_image_sha256"] == image_sha
+            and binding["candidate_core_sha256"] == check["subject"]["candidate_core_sha256"],
+            "independent proof evidence does not bind the MCP object's exact final image")
+    require(raw_proof.get("status") == "smt_validated" and raw_proof.get("ok") is True
+            and raw_proof.get("complete") is True and raw_proof.get("profile") == artifact_profile
+            and raw_proof.get("validation_mode") == "independent_supplied_bytes"
+            and raw_proof.get("core_schema") == "hepta.hia.program.v8"
+            and raw_proof["subject"]["object_sha256"] == object_sha
+            and raw_proof["subject"]["final_image_sha256"] == image_sha
+            and raw_proof["image_binding"]["imports"] == []
+            and raw_proof["checker"]["producer_reemission_used"] is False
+            and raw_proof["claims"]["all_input_refinement_in_independent_model"] is True
+            and raw_proof["claims"]["serialized_receipt_authorizes_execution"] is False
+            and raw_proof["claims"]["service_evaluation_or_slot_lifecycle_qualified"] is False
+            and "hia_safe_core_selfhost_elf.py" in proof_evidence["source_identity"],
+            "machine result is not the completed independent no-import ELF validation")
+    obligations = [("caller_contract_nonvacuous", "sat"),
+                   ("machine_memory_access_bounds", "unsat"),
+                   ("sysv_stack_alignment_and_preservation", "unsat"),
+                   ("all_inputs_reach_a_terminal_model_outcome", "unsat"),
+                   ("core_to_final_image_return_abort_and_caller_bytes", "unsat")]
+    rows, queries = raw_proof["obligations"], proof_evidence["queries"]
+    require([(row["name"], row["expected"]) for row in rows] == obligations
+            and [(row["name"], row["result"]) for row in rows] == obligations
+            and len(queries) == len(obligations),
+            "machine proof omitted or changed an original solver obligation")
+    query_output = output / "selfhost-machine-proof-queries"
+    query_output.mkdir()
+    for index, (row, query) in enumerate(zip(rows, queries)):
+        expected_name = f"{index:02d}-{row['name']}.smt2"
+        require(query["name"] == row["query_file"] == expected_name
+                and query["sha256"] == row["query_sha256"],
+                "machine proof query identity differs from its solver obligation")
+        raw_query = session.read(query["artifact"])
+        require(sha256(raw_query).hexdigest() == query["sha256"],
+                "machine proof query does not match the bytes read through MCP")
+        (query_output / expected_name).write_bytes(raw_query)
+    write_json(output / "selfhost-machine-proof-evidence.json", proof_evidence)
     object_only = session.emit(candidate, receipts=[admitted["verification_receipt"]], kind="object")
     require(object_only["codegen_backend"] == "hia-selfhost"
             and object_only["linker_used"] is False and "delivery_profile" not in object_only
@@ -658,7 +737,8 @@ def selfhost_shared_scenario(session, output, linker_sha256):
             "selecting shared delivery changed the standalone object result")
     refused = session.client.call("hia_evaluate", session.arguments(
         baseline_artifact=emitted["native_artifact"], candidate_artifact=emitted["native_artifact"],
-        build_receipt=emitted["build_receipt"], verification_receipts=[checked["verification_receipt"]]),
+        build_receipt=emitted["build_receipt"], verification_receipts=[
+            checked["verification_receipt"], machine["verification_receipt"]]),
         expected_status="rejected")
     require(refused["error"]["code"] == "E_HIA_SELFHOST_LIFECYCLE",
             "shared emission silently enabled unqualified service evaluation")
@@ -686,6 +766,8 @@ def selfhost_shared_scenario(session, output, linker_sha256):
             "independent native shared-image calls failed or the artifact changed")
     return {"producer": "hia-selfhost", "delivery_profile": delivery,
             "candidate": candidate, "emitted": emitted, "encoding": checked,
+            "independent_machine_refinement": machine,
+            "independent_machine_evidence_sha256": digest(output / "selfhost-machine-proof-evidence.json"),
             "object_only": object_only, "evaluation_refusal": refused,
             "shared_sha256": digest(library), "object_sha256": sha256(original_object).hexdigest(),
             "independent_native_calls": {"cases": 256, "function": "transform", "domain": "u8",
@@ -933,6 +1015,8 @@ def main(argv=None):
             report["scenario"] = selfhost_shared_scenario(
                 session, output, producer_selection["selfhost_linker_sha256"])
             report["checks"]["selfhost_shared_emit_replay_and_object_preservation"] = True
+            report["checks"]["selfhost_shared_independent_machine_refinement"] = True
+            report["checks"]["selfhost_shared_five_exact_solver_queries_retained"] = True
             report["checks"]["exact_mcp_shared_artifact_executes_all_u8_inputs"] = True
             report["checks"]["selfhost_service_evaluation_remains_rejected"] = True
         else:
