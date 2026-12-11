@@ -1,0 +1,47 @@
+[
+  {
+    "name": "rustfmt_check",
+    "command": [
+      "/home/qq/.cargo/bin/rustup",
+      "run",
+      "1.95.0",
+      "rustfmt",
+      "--check",
+      "--edition",
+      "2021",
+      "--config",
+      "skip_children=true",
+      "src/weight_laya_basis.rs",
+      "src/weight_laya_adapter.rs",
+      "src/mcp/weight_basis_support.rs",
+      "src/weight_owner.rs",
+      "src/lib.rs",
+      "src/mcp/mod.rs",
+      "/home/qq/HeptaRuntimeTasks/wsp-owner-epoch-main-1231a2d23bdc/qualification/wsp_laya_basis_20261211/tests/basis.rs"
+    ],
+    "exit_code": 0,
+    "elapsed_seconds": 2.048495054244995,
+    "raw_log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "name": "basis_clippy",
+    "command": [
+      "/home/qq/.cargo/bin/cargo",
+      "+1.95.0",
+      "clippy",
+      "--offline",
+      "--locked",
+      "--manifest-path",
+      "/home/qq/HeptaRuntimeTasks/wsp-owner-epoch-main-1231a2d23bdc/qualification/wsp_laya_basis_20261211/Cargo.toml",
+      "--all-targets",
+      "-j",
+      "2",
+      "--",
+      "-D",
+      "warnings"
+    ],
+    "exit_code": 101,
+    "elapsed_seconds": 50.32158708572388,
+    "raw_log_sha256": "6a9065b0030faaa7c4b67149726466b87af1013fbe67c1f91dae6cbc4ceefbae"
+  }
+]

@@ -36,7 +36,7 @@ fn encoded<T: Serialize>(value: &T) -> Result<Vec<u8>> {
 	serde_json::to_vec(value).map_err(io::Error::other)
 }
 
-fn valid_digest(value: &str) -> Result<()> {
+pub(crate) fn valid_digest(value: &str) -> Result<()> {
 	if value.len() != 64
 		|| !value
 			.bytes()
@@ -88,7 +88,7 @@ impl WeightSnapshot {
 		Ok(sha256(&encoded(self)?))
 	}
 
-	fn validate(&self) -> Result<()> {
+	pub(crate) fn validate(&self) -> Result<()> {
 		if self.epoch == 0 {
 			return Err(reject("zero weight epoch"));
 		}

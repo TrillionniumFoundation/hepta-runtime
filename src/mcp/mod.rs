@@ -72,6 +72,8 @@ pub mod runtime;
 pub mod server;
 pub mod weight;
 pub mod weight_artifact;
+#[cfg(target_os = "linux")]
+pub(crate) mod weight_basis_support;
 pub mod weight_bellman;
 pub mod weight_certificate;
 pub mod weight_config;
