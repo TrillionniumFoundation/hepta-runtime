@@ -1,0 +1,277 @@
+diff --git a/docs/HIA_AGENT_NATIVE_MCP.md b/docs/HIA_AGENT_NATIVE_MCP.md
+index 967c8d8..035d997 100644
+--- a/docs/HIA_AGENT_NATIVE_MCP.md
++++ b/docs/HIA_AGENT_NATIVE_MCP.md
+@@ -155,6 +155,18 @@ original operation. Cancellation acknowledgement is not completion. A protocol
+ error before a job identity can be recovered tells the caller to retain the tool,
+ request key and arguments; it does not authorize a replacement execution.
+ 
++When an original status observation fails, its non-authoritative `unknown` status
++includes a versioned `observation_diagnostic` with a closed `source_error_kind`.
++Only existing typed error sources are classified: `deadline_elapsed`,
++`io_not_found`, `io_permission_denied`, `io_timed_out`, `io_other`, or
++`unclassified`. HIA preserves that label in the existing unknown error message.
++No source message, stderr, command, path or arguments are projected. The class
++describes the observer's source error and cannot establish remote job directory
++absence or worker termination. In particular, Python helper exceptions currently
++flattened into error text remain `unclassified`, including a textual
++`FileNotFoundError`. No classification authorizes another launch or changes the
++original request identity, retry policy, terminal checks or catalog contract.
++
+ `resources/read` uses the same owner and typed validation with a private URI lookup
+ operation. A pending resource read returns the original operation in error data;
+ repeat the same URI or use `hia_read`. Resource text is a bounded JSON page with
+diff --git a/src/mcp/hia_provider.rs b/src/mcp/hia_provider.rs
+index 56b1d74..d4fbe70 100644
+--- a/src/mcp/hia_provider.rs
++++ b/src/mcp/hia_provider.rs
+@@ -631,6 +631,17 @@ fn admission_failure(
+ 	Ok(response)
+ }
+ 
++fn unconfirmed_operation_message(status: &Value) -> String {
++	let message = "The original job has no confirmed terminal outcome. Observe this same tool and request key; do not allocate a replacement.";
++	match super::runtime::jobs::observation_source_error_kind(status) {
++		Some(kind) => format!(
++			"{message} Status observation source_error_kind={}; remote_directory_state=unconfirmed.",
++			kind.label()
++		),
++		None => message.to_owned(),
++	}
++}
++
+ /// Existing bindings never enter an execution path, including after cancellation.
+ pub(super) async fn execute(tool: &str, arguments: Value, workdir: &Path) -> Result<Value> {
+ 	let config = runtime_config()?;
+@@ -677,7 +688,12 @@ pub(super) async fn execute(tool: &str, arguments: Value, workdir: &Path) -> Res
+ 			let uncertain = raw["status"]["effect_outcome"] == "unknown"
+ 				|| raw["status"]["outcome"] == "unknown"
+ 				|| raw["job"]["launch_state"] == "unknown";
+-			pending(&prepared, original_operation, uncertain.then_some(("HIA_OPERATION_UNKNOWN", "The original job has no confirmed terminal outcome. Observe this same tool and request key; do not allocate a replacement.")))
++			let message = unconfirmed_operation_message(&raw["status"]);
++			pending(
++				&prepared,
++				original_operation,
++				uncertain.then_some(("HIA_OPERATION_UNKNOWN", &message)),
++			)
+ 		}
+ 		Err(error) => observation_unavailable(&prepared, original_operation, &error),
+ 	}
+diff --git a/src/mcp/hia_provider_tests.rs b/src/mcp/hia_provider_tests.rs
+index 3a0efad..748dd0f 100644
+--- a/src/mcp/hia_provider_tests.rs
++++ b/src/mcp/hia_provider_tests.rs
+@@ -217,6 +217,50 @@ fn terminal_report_must_bind_exactly_the_selected_native_helpers() {
+ 	assert!(validate_report(&legacy, &serde_json::to_vec(&report).unwrap(), 0).is_err());
+ }
+ 
++#[test]
++fn original_unknown_observation_retains_only_the_source_error_classification() {
++	let prepared = prepared();
++	let operation = json!({"host":prepared.params.host,"job_id":"original-job",
++		"request_sha256":prepared.worker.request_sha256,"report_artifact":null});
++	for kind in ["io_not_found", "io_timed_out", "unclassified"] {
++		let status = json!({"outcome":"unknown", "observation_diagnostic":{
++			"schema":"hepta.runtime.status-observation-diagnostic.v1",
++			"source_error_kind":kind, "stderr":"PRIVATE_SOURCE"}});
++		let message = unconfirmed_operation_message(&status);
++		let response = pending(
++			&prepared,
++			operation.clone(),
++			Some(("HIA_OPERATION_UNKNOWN", &message)),
++		)
++		.unwrap();
++		assert_eq!(response["operation"], operation);
++		assert_eq!(response["status"], "unknown");
++		assert_eq!(response["error"]["code"], "HIA_OPERATION_UNKNOWN");
++		assert_eq!(response["error"]["retry_action"], "observe_original");
++		assert_eq!(response["error"]["phase"], "runtime_observation");
++		assert!(message.contains(&format!("source_error_kind={kind}")));
++		assert!(message.contains("remote_directory_state=unconfirmed"));
++		assert!(!response.to_string().contains("PRIVATE_SOURCE"));
++		hia_contract::validate_output(&prepared.worker.tool, &response).unwrap();
++	}
++}
++
++#[test]
++fn original_unknown_observation_preserves_legacy_message_without_a_known_diagnostic() {
++	let legacy = unconfirmed_operation_message(&json!({"outcome":"unknown"}));
++	assert!(!legacy.contains("source_error_kind="));
++	for diagnostic in [
++		json!({"schema":"future-version", "source_error_kind":"io_not_found"}),
++		json!({"schema":"hepta.runtime.status-observation-diagnostic.v1",
++			"source_error_kind":"PRIVATE_SOURCE"}),
++	] {
++		assert_eq!(
++			unconfirmed_operation_message(&json!({"observation_diagnostic":diagnostic})),
++			legacy
++		);
++	}
++}
++
+ #[tokio::test]
+ async fn observation_failure_keeps_original_operation_and_schema_without_transport_secrets() {
+ 	let prepared = prepared();
+diff --git a/src/mcp/runtime/jobs.rs b/src/mcp/runtime/jobs.rs
+index 05f598e..7427cb9 100644
+--- a/src/mcp/runtime/jobs.rs
++++ b/src/mcp/runtime/jobs.rs
+@@ -4080,9 +4080,65 @@ fn reconcile_retry_allowed(record: &JobRecord) -> bool {
+ 		&& matches!(record.launch_state.as_str(), "pending" | "launch_failed")
+ }
+ 
+-fn unavailable_status(job_id: &str) -> Value {
++#[derive(Clone, Copy, Debug, Deserialize, Serialize, PartialEq, Eq)]
++#[serde(rename_all = "snake_case")]
++pub(crate) enum ObservationSourceErrorKind {
++	DeadlineElapsed,
++	IoNotFound,
++	IoPermissionDenied,
++	IoTimedOut,
++	IoOther,
++	Unclassified,
++}
++
++impl ObservationSourceErrorKind {
++	fn from_error(error: &anyhow::Error) -> Self {
++		// A remote helper's stderr is opaque. A typed local I/O error can
++		// describe the observer or transport, not the remote job directory.
++		for source in error.chain() {
++			if source.is::<tokio::time::error::Elapsed>() {
++				return Self::DeadlineElapsed;
++			}
++			if let Some(source) = source.downcast_ref::<std::io::Error>() {
++				return match source.kind() {
++					std::io::ErrorKind::NotFound => Self::IoNotFound,
++					std::io::ErrorKind::PermissionDenied => Self::IoPermissionDenied,
++					std::io::ErrorKind::TimedOut => Self::IoTimedOut,
++					_ => Self::IoOther,
++				};
++			}
++		}
++		Self::Unclassified
++	}
++
++	pub(crate) fn label(self) -> &'static str {
++		match self {
++			Self::DeadlineElapsed => "deadline_elapsed",
++			Self::IoNotFound => "io_not_found",
++			Self::IoPermissionDenied => "io_permission_denied",
++			Self::IoTimedOut => "io_timed_out",
++			Self::IoOther => "io_other",
++			Self::Unclassified => "unclassified",
++		}
++	}
++}
++
++const OBSERVATION_DIAGNOSTIC_SCHEMA: &str = "hepta.runtime.status-observation-diagnostic.v1";
++
++pub(crate) fn observation_source_error_kind(status: &Value) -> Option<ObservationSourceErrorKind> {
++	let diagnostic = status.get("observation_diagnostic")?;
++	if diagnostic["schema"] != OBSERVATION_DIAGNOSTIC_SCHEMA {
++		return None;
++	}
++	// Re-admit only the closed enum before projecting into a HIA message.
++	serde_json::from_value(diagnostic["source_error_kind"].clone()).ok()
++}
++
++fn unavailable_status(job_id: &str, error: &anyhow::Error) -> Value {
+ 	json!({"job_id":job_id,"state":"status_unavailable","outcome":"unknown",
+-        "status_authoritative":false,"automatic_retry":false})
++        "status_authoritative":false,"automatic_retry":false,
++        "observation_diagnostic":{"schema":OBSERVATION_DIAGNOSTIC_SCHEMA,
++            "source_error_kind":ObservationSourceErrorKind::from_error(error)}})
+ }
+ 
+ async fn read_reuse_status<G>(
+@@ -4099,7 +4155,7 @@ async fn read_reuse_status<G>(
+ 	}
+ 	read_status
+ 		.await
+-		.unwrap_or_else(|_| unavailable_status(&record.id))
++		.unwrap_or_else(|error| unavailable_status(&record.id, &error))
+ }
+ 
+ fn retain_cancel_outcome(job_id: &str, outcome: Result<Value>) -> Value {
+diff --git a/src/mcp/runtime/jobs_tests.rs b/src/mcp/runtime/jobs_tests.rs
+index c183a28..2c8747d 100644
+--- a/src/mcp/runtime/jobs_tests.rs
++++ b/src/mcp/runtime/jobs_tests.rs
+@@ -1017,12 +1017,61 @@ fn malformed_or_mismatched_cancel_ack_cannot_claim_a_confirmed_request_or_panic(
+ 
+ #[test]
+ fn unavailable_reuse_status_never_discloses_upstream_diagnostics() {
+-	let status = unavailable_status("same-job-id");
++	let error = anyhow::anyhow!("remote helper stderr: FileNotFoundError /private-job SECRET");
++	let status = unavailable_status("same-job-id", &error);
+ 	assert_eq!(status["job_id"], "same-job-id");
+ 	assert_eq!(status["state"], "status_unavailable");
+ 	assert_eq!(status["status_authoritative"], false);
+ 	assert_eq!(status["automatic_retry"], false);
+ 	assert!(status.get("error").is_none());
++	assert_eq!(
++		observation_source_error_kind(&status),
++		Some(ObservationSourceErrorKind::Unclassified)
++	);
++	assert!(!status.to_string().contains("/private-job"));
++	assert!(!status.to_string().contains("SECRET"));
++}
++
++#[test]
++fn unavailable_reuse_status_projects_typed_sources_without_changing_unknown() {
++	for (source, expected) in [
++		(std::io::ErrorKind::NotFound, "io_not_found"),
++		(std::io::ErrorKind::PermissionDenied, "io_permission_denied"),
++		(std::io::ErrorKind::TimedOut, "io_timed_out"),
++		(std::io::ErrorKind::BrokenPipe, "io_other"),
++	] {
++		let error = anyhow::Error::new(std::io::Error::new(source, "PRIVATE_SOURCE"))
++			.context("PRIVATE_CONTEXT");
++		let status = unavailable_status("same-job-id", &error);
++		assert_eq!(
++			status,
++			json!({
++				"job_id":"same-job-id", "state":"status_unavailable", "outcome":"unknown",
++				"status_authoritative":false, "automatic_retry":false,
++				"observation_diagnostic":{"schema":OBSERVATION_DIAGNOSTIC_SCHEMA,
++					"source_error_kind":expected}
++			})
++		);
++		assert!(!status.to_string().contains("PRIVATE"));
++	}
++}
++
++#[tokio::test]
++async fn unavailable_reuse_status_projects_elapsed_without_claiming_termination() {
++	let source = tokio::time::timeout(Duration::ZERO, std::future::pending::<()>())
++		.await
++		.unwrap_err();
++	let error = anyhow::Error::new(source).context("PRIVATE_CONTEXT");
++	let status = unavailable_status("same-job-id", &error);
++	assert_eq!(
++		observation_source_error_kind(&status),
++		Some(ObservationSourceErrorKind::DeadlineElapsed)
++	);
++	assert_eq!(status["outcome"], "unknown");
++	assert_eq!(status["automatic_retry"], false);
++	assert!(status.get("exit_code").is_none());
++	assert!(status.get("termination_confirmed").is_none());
++	assert!(!status.to_string().contains("PRIVATE"));
+ }
+ 
+ #[test]
+@@ -2013,9 +2062,13 @@ async fn confirmed_reuse_status_wait_releases_same_host_start_lock() {
+ 		if unavailable {
+ 			assert_eq!(status["state"], "status_unavailable");
+ 			assert_eq!(status["automatic_retry"], false);
++			assert_eq!(
++				observation_source_error_kind(&status),
++				Some(ObservationSourceErrorKind::Unclassified)
++			);
+ 			assert!(!status.to_string().contains("private upstream diagnostic"));
+ 		} else {
+-			assert_eq!(status["state"], "exited");
++			assert_eq!(status, json!({"job_id":record.id,"state":"exited"}));
+ 		}
+ 	}
+ }

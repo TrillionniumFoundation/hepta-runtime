@@ -4080,9 +4080,65 @@ fn reconcile_retry_allowed(record: &JobRecord) -> bool {
 		&& matches!(record.launch_state.as_str(), "pending" | "launch_failed")
 }
 
-fn unavailable_status(job_id: &str) -> Value {
+#[derive(Clone, Copy, Debug, Deserialize, Serialize, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
+pub(crate) enum ObservationSourceErrorKind {
+	DeadlineElapsed,
+	IoNotFound,
+	IoPermissionDenied,
+	IoTimedOut,
+	IoOther,
+	Unclassified,
+}
+
+impl ObservationSourceErrorKind {
+	fn from_error(error: &anyhow::Error) -> Self {
+		// A remote helper's stderr is opaque. A typed local I/O error can
+		// describe the observer or transport, not the remote job directory.
+		for source in error.chain() {
+			if source.is::<tokio::time::error::Elapsed>() {
+				return Self::DeadlineElapsed;
+			}
+			if let Some(source) = source.downcast_ref::<std::io::Error>() {
+				return match source.kind() {
+					std::io::ErrorKind::NotFound => Self::IoNotFound,
+					std::io::ErrorKind::PermissionDenied => Self::IoPermissionDenied,
+					std::io::ErrorKind::TimedOut => Self::IoTimedOut,
+					_ => Self::IoOther,
+				};
+			}
+		}
+		Self::Unclassified
+	}
+
+	pub(crate) fn label(self) -> &'static str {
+		match self {
+			Self::DeadlineElapsed => "deadline_elapsed",
+			Self::IoNotFound => "io_not_found",
+			Self::IoPermissionDenied => "io_permission_denied",
+			Self::IoTimedOut => "io_timed_out",
+			Self::IoOther => "io_other",
+			Self::Unclassified => "unclassified",
+		}
+	}
+}
+
+const OBSERVATION_DIAGNOSTIC_SCHEMA: &str = "hepta.runtime.status-observation-diagnostic.v1";
+
+pub(crate) fn observation_source_error_kind(status: &Value) -> Option<ObservationSourceErrorKind> {
+	let diagnostic = status.get("observation_diagnostic")?;
+	if diagnostic["schema"] != OBSERVATION_DIAGNOSTIC_SCHEMA {
+		return None;
+	}
+	// Re-admit only the closed enum before projecting into a HIA message.
+	serde_json::from_value(diagnostic["source_error_kind"].clone()).ok()
+}
+
+fn unavailable_status(job_id: &str, error: &anyhow::Error) -> Value {
 	json!({"job_id":job_id,"state":"status_unavailable","outcome":"unknown",
-        "status_authoritative":false,"automatic_retry":false})
+        "status_authoritative":false,"automatic_retry":false,
+        "observation_diagnostic":{"schema":OBSERVATION_DIAGNOSTIC_SCHEMA,
+            "source_error_kind":ObservationSourceErrorKind::from_error(error)}})
 }
 
 async fn read_reuse_status<G>(
@@ -4099,7 +4155,7 @@ async fn read_reuse_status<G>(
 	}
 	read_status
 		.await
-		.unwrap_or_else(|_| unavailable_status(&record.id))
+		.unwrap_or_else(|error| unavailable_status(&record.id, &error))
 }
 
 fn retain_cancel_outcome(job_id: &str, outcome: Result<Value>) -> Value {

@@ -155,6 +155,18 @@ original operation. Cancellation acknowledgement is not completion. A protocol
 error before a job identity can be recovered tells the caller to retain the tool,
 request key and arguments; it does not authorize a replacement execution.
 
+When an original status observation fails, its non-authoritative `unknown` status
+includes a versioned `observation_diagnostic` with a closed `source_error_kind`.
+Only existing typed error sources are classified: `deadline_elapsed`,
+`io_not_found`, `io_permission_denied`, `io_timed_out`, `io_other`, or
+`unclassified`. HIA preserves that label in the existing unknown error message.
+No source message, stderr, command, path or arguments are projected. The class
+describes the observer's source error and cannot establish remote job directory
+absence or worker termination. In particular, Python helper exceptions currently
+flattened into error text remain `unclassified`, including a textual
+`FileNotFoundError`. No classification authorizes another launch or changes the
+original request identity, retry policy, terminal checks or catalog contract.
+
 `resources/read` uses the same owner and typed validation with a private URI lookup
 operation. A pending resource read returns the original operation in error data;
 repeat the same URI or use `hia_read`. Resource text is a bounded JSON page with

@@ -217,6 +217,50 @@ fn terminal_report_must_bind_exactly_the_selected_native_helpers() {
 	assert!(validate_report(&legacy, &serde_json::to_vec(&report).unwrap(), 0).is_err());
 }
 
+#[test]
+fn original_unknown_observation_retains_only_the_source_error_classification() {
+	let prepared = prepared();
+	let operation = json!({"host":prepared.params.host,"job_id":"original-job",
+		"request_sha256":prepared.worker.request_sha256,"report_artifact":null});
+	for kind in ["io_not_found", "io_timed_out", "unclassified"] {
+		let status = json!({"outcome":"unknown", "observation_diagnostic":{
+			"schema":"hepta.runtime.status-observation-diagnostic.v1",
+			"source_error_kind":kind, "stderr":"PRIVATE_SOURCE"}});
+		let message = unconfirmed_operation_message(&status);
+		let response = pending(
+			&prepared,
+			operation.clone(),
+			Some(("HIA_OPERATION_UNKNOWN", &message)),
+		)
+		.unwrap();
+		assert_eq!(response["operation"], operation);
+		assert_eq!(response["status"], "unknown");
+		assert_eq!(response["error"]["code"], "HIA_OPERATION_UNKNOWN");
+		assert_eq!(response["error"]["retry_action"], "observe_original");
+		assert_eq!(response["error"]["phase"], "runtime_observation");
+		assert!(message.contains(&format!("source_error_kind={kind}")));
+		assert!(message.contains("remote_directory_state=unconfirmed"));
+		assert!(!response.to_string().contains("PRIVATE_SOURCE"));
+		hia_contract::validate_output(&prepared.worker.tool, &response).unwrap();
+	}
+}
+
+#[test]
+fn original_unknown_observation_preserves_legacy_message_without_a_known_diagnostic() {
+	let legacy = unconfirmed_operation_message(&json!({"outcome":"unknown"}));
+	assert!(!legacy.contains("source_error_kind="));
+	for diagnostic in [
+		json!({"schema":"future-version", "source_error_kind":"io_not_found"}),
+		json!({"schema":"hepta.runtime.status-observation-diagnostic.v1",
+			"source_error_kind":"PRIVATE_SOURCE"}),
+	] {
+		assert_eq!(
+			unconfirmed_operation_message(&json!({"observation_diagnostic":diagnostic})),
+			legacy
+		);
+	}
+}
+
 #[tokio::test]
 async fn observation_failure_keeps_original_operation_and_schema_without_transport_secrets() {
 	let prepared = prepared();

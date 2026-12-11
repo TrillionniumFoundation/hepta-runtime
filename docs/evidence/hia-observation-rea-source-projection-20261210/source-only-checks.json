@@ -1,0 +1,79 @@
+{
+  "checks": [
+    {
+      "command": [
+        "python3",
+        "-B",
+        "scripts/rea_compatibility_ledger.py",
+        "check-mapping"
+      ],
+      "duration_seconds": 0.185077,
+      "exit_code": 0,
+      "expectation_met": true,
+      "expected_exit": 0,
+      "name": "after-mapping",
+      "stderr": {
+        "bytes": 0,
+        "path": "after-mapping.stderr.log",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "stdout": {
+        "bytes": 1329,
+        "path": "after-mapping.stdout.log",
+        "sha256": "29da3fd905c5efb998bd1c324431b63b3db13dd4f72f26e7d01c711ce41c1c33"
+      }
+    },
+    {
+      "command": [
+        "python3",
+        "-B",
+        "scripts/rea_compatibility_ledger.py",
+        "check-mapping",
+        "--require-parity"
+      ],
+      "duration_seconds": 0.176838,
+      "exit_code": 3,
+      "expectation_met": true,
+      "expected_exit": 3,
+      "name": "after-strict-parity",
+      "stderr": {
+        "bytes": 0,
+        "path": "after-strict-parity.stderr.log",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "stdout": {
+        "bytes": 1329,
+        "path": "after-strict-parity.stdout.log",
+        "sha256": "29da3fd905c5efb998bd1c324431b63b3db13dd4f72f26e7d01c711ce41c1c33"
+      }
+    },
+    {
+      "command": [
+        "python3",
+        "-B",
+        "tests/rea_compatibility_ledger_tests.py",
+        "-v"
+      ],
+      "duration_seconds": 0.306682,
+      "exit_code": 0,
+      "expectation_met": true,
+      "expected_exit": 0,
+      "name": "ledger-unit-tests",
+      "stderr": {
+        "bytes": 4786,
+        "path": "ledger-unit-tests.stderr.log",
+        "sha256": "f3669d93ec981a38ebdf9c4c84f32cadb7f20313cf345955480537e451a2c378"
+      },
+      "stdout": {
+        "bytes": 0,
+        "path": "ledger-unit-tests.stdout.log",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "tests_run": 29
+    }
+  ],
+  "full_ci_result": "NOT_ESTABLISHED",
+  "native_execution": false,
+  "schema": "hepta.rea.source-projection-checks.v1",
+  "source_only": true
+}
