@@ -42,3 +42,7 @@ pub mod weight_least_squares;
 /// Independent evidence and strict controls can veto research proposals; no implicit authority.
 #[cfg(target_os = "linux")]
 pub mod weight_quality;
+
+/// Reconstruct historical raw probabilities, mean-Q actions and paired utility evidence.
+#[cfg(target_os = "linux")]
+pub mod weight_quality_rows;

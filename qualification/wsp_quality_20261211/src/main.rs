@@ -1,4 +1,5 @@
 //! Negative historical replay. No real receipt or signing key is available here.
+mod row_fixture;
 use hepta_runtime::weight_owner::*;
 use hepta_runtime::weight_quality::*;
 use serde_json::{json, Value};
@@ -42,7 +43,13 @@ fn text(value: &Value) -> String {
 	value.as_str().unwrap().to_owned()
 }
 
-fn day_replay(protocol: &Value, group: &Value, parent: &[u8], candidate: &[u8]) -> Result<Value> {
+fn day_replay(
+	protocol: &Value,
+	group: &Value,
+	parent: &[u8],
+	candidate: &[u8],
+	sources: Option<&row_fixture::Files>,
+) -> Result<Value> {
 	let day = text(&group["day"]);
 	let protocol_sha = digest(protocol);
 	let panel_sha = digest(&json!([
@@ -71,7 +78,10 @@ fn day_replay(protocol: &Value, group: &Value, parent: &[u8], candidate: &[u8]) 
 	successor.model = sha256(candidate);
 	let context = EvaluationContext {
 		dataset: panel_sha.clone(),
-		evaluator_program: text(&protocol["builder_sha256"]),
+		evaluator_program: sources.map_or_else(
+			|| text(&protocol["builder_sha256"]),
+			|f| f.program(&protocol["builder_sha256"]),
+		),
 		metric_schema: digest(&json!([
 			protocol["rule"],
 			protocol["forecast"],
@@ -148,6 +158,12 @@ fn day_replay(protocol: &Value, group: &Value, parent: &[u8], candidate: &[u8]) 
 		arms,
 		paired_utility: BTreeMap::from([("direct1".to_owned(), pairs)]),
 	};
+	let (panel, diagnostics) = if let Some(files) = sources {
+		let (recomputed, summary) = files.replay(protocol, group, &panel)?;
+		(recomputed, Some(summary))
+	} else {
+		(panel, None)
+	};
 	// The bool in the private source is not accepted as evidence. The host
 	// verifier is deliberately unavailable; neither a hash nor the source's
 	// required decision can grant publication permission.
@@ -175,20 +191,24 @@ fn day_replay(protocol: &Value, group: &Value, parent: &[u8], candidate: &[u8]) 
 	assert_eq!(outcome.status, WeightOutcomeKind::Rejected);
 	assert_eq!(owner.outcome(&staged.transaction)?, outcome);
 	assert_eq!(owner.snapshot()?, pinned);
-	Ok(json!({
+	let mut result = json!({
 		"day": day, "label_count": panel.label_slots.len(), "scheduled_slots": scheduled,
 		"control_count": contest.references.len(), "candidate": "direct1",
 		"vetoes": vetoes, "selected": false, "real_independent_receipt": false,
 		"owner_status": "Rejected", "owner_parent_unchanged": true,
 		"owner_transaction_sha256": staged.transaction, "veto_audit_sha256": outcome.evidence,
-	}))
+	});
+	if let Some(summary) = diagnostics {
+		result["row_replay"] = summary;
+	}
+	Ok(result)
 }
 
 fn main() -> Result<()> {
 	let args: Vec<_> = std::env::args_os().skip(1).collect();
-	if args.len() != 2 {
+	if !(2..=3).contains(&args.len()) {
 		return Err(io::Error::other(
-			"usage: quality-gate INPUT.json FIXTURE_DIR",
+			"usage: quality-gate INPUT.json FIXTURE_DIR [FROZEN_ROW_DIR]",
 		));
 	}
 	let source = std::fs::read(&args[0])?;
@@ -206,6 +226,15 @@ fn main() -> Result<()> {
 	let candidate = std::fs::read(fixtures.join("direct1.safetensors"))?;
 	assert_eq!(sha256(&parent), PARENT_SHA);
 	assert_eq!(sha256(&candidate), CANDIDATE_SHA);
+	let sources = args
+		.get(2)
+		.map(|root| row_fixture::Files::read(Path::new(root)))
+		.transpose()?;
+	let schema = if sources.is_some() {
+		"hepta.wsp.quality.negative-owner-rows.v1"
+	} else {
+		"hepta.wsp.quality.negative-owner-replay.v1"
+	};
 	let groups = document["groups"].as_array().unwrap();
 	assert_eq!(groups.len(), 4);
 	let mut results = Vec::new();
@@ -214,12 +243,18 @@ fn main() -> Result<()> {
 		.zip(groups)
 	{
 		assert_eq!(group["day"], day);
-		results.push(day_replay(protocol, group, &parent, &candidate)?);
+		results.push(day_replay(
+			protocol,
+			group,
+			&parent,
+			&candidate,
+			sources.as_ref(),
+		)?);
 	}
 	println!(
 		"{}",
 		serde_json::to_string_pretty(&json!({
-			"schema":"hepta.wsp.quality.negative-owner-replay.v1", "input_sha256":SOURCE_SHA,
+			"schema":schema, "input_sha256":SOURCE_SHA,
 			"adapter_sha256":CANDIDATE_SHA,"base_sha256":BASE_SHA,"parent_sha256":PARENT_SHA,
 			"days":results,"selected":0,"published":0,"real_authorizations":0,
 		}))

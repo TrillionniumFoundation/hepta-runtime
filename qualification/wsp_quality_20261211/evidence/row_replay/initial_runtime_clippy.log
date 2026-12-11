@@ -1,0 +1,12 @@
+    Checking hepta-runtime v0.1.0 (/home/qq/HeptaRuntimeTasks/wsp-owner-epoch-main-1231a2d23bdc)
+error: manual `RangeInclusive::contains` implementation
+   --> src/weight_quality_rows.rs:272:45
+    |
+272 |     let valid_cost = |x: f64| x.is_finite() && x >= 0.0 && x <= 1e6;
+    |                                                ^^^^^^^^^^^^^^^^^^^^ help: use: `(0.0..=1e6).contains(&x)`
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.95.0/index.html#manual_range_contains
+    = note: `-D clippy::manual-range-contains` implied by `-D warnings`
+    = help: to override `-D warnings` add `#[allow(clippy::manual_range_contains)]`
+
+error: could not compile `hepta-runtime` (lib) due to 1 previous error
