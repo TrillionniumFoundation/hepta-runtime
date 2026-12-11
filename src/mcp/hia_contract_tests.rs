@@ -64,6 +64,26 @@ fn equivalence_and_refinement_cannot_omit_their_actual_subjects() {
 }
 
 #[test]
+fn required_verify_fields_are_reported_before_conditional_constraints() {
+	validate_input("hia_verify", &verify_request()).unwrap();
+	for missing in [
+		&["validation_profile", "subject", "claims"][..],
+		&["claims"][..],
+		&["subject"][..],
+	] {
+		let mut request = verify_request();
+		for field in missing {
+			assert!(request.as_object_mut().unwrap().remove(*field).is_some());
+		}
+		let error = validate_input("hia_verify", &request).unwrap_err();
+		assert_eq!(
+			error.to_string(),
+			format!("arguments.{}: required field is absent", missing[0])
+		);
+	}
+}
+
+#[test]
 fn version_numbers_remain_lossless_and_bounded() {
 	let mut request = json!({"catalog_sha256":"a".repeat(64), "context":profile(), "request_key":"adopt-1",
 		"target_slot":"main", "expected_current":{"generation":"18446744073709551615", "epoch":"0"},
@@ -203,6 +223,45 @@ fn conditional_schema_validates_only_the_selected_branch() {
 		validate_vocabulary(&schema, &mut BTreeMap::new()).unwrap();
 		check(&schema, &json!({}), "$", 0).unwrap();
 	}
+}
+
+#[test]
+fn required_diagnostics_preserve_conditional_scope_and_absent_discriminators() {
+	let schema = json!({
+		"if":{"required":["kind"], "properties":{"kind":{"const":"selected"}}},
+		"then":{"required":["payload"], "properties":{"payload":{"const":1}}},
+		"else":{"required":["fallback"], "properties":{"fallback":{"const":true}}}
+	});
+	validate_vocabulary(&schema, &mut BTreeMap::new()).unwrap();
+	for (value, valid) in [
+		(json!({"fallback":true}), true),
+		(json!({}), false),
+		(json!({"kind":"selected", "payload":1}), true),
+		(
+			json!({"kind":"selected", "payload":1, "fallback":false}),
+			true,
+		),
+		(json!({"kind":"selected", "payload":2}), false),
+		(json!({"kind":"selected", "fallback":true}), false),
+		(json!({"kind":"other", "fallback":true, "payload":2}), true),
+		(json!({"kind":"other", "payload":1}), false),
+	] {
+		assert_eq!(check(&schema, &value, "$", 0).is_ok(), valid, "{value}");
+	}
+	let mut no_discriminator_requirement = schema;
+	assert!(no_discriminator_requirement["if"]
+		.as_object_mut()
+		.unwrap()
+		.remove("required")
+		.is_some());
+	assert!(check(
+		&no_discriminator_requirement,
+		&json!({"fallback":true}),
+		"$",
+		0
+	)
+	.is_err());
+	check(&no_discriminator_requirement, &json!({"payload":1}), "$", 0).unwrap();
 }
 
 #[test]

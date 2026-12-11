@@ -198,6 +198,17 @@ fn check(schema: &Value, value: &Value, path: &str, depth: usize) -> Result<()> 
 			bail!("{path}: unsupported value");
 		}
 	}
+	// Report direct missing fields before composition can hide their paths.
+	if let Some(object) = value.as_object() {
+		if let Some(required) = rule.get("required").and_then(Value::as_array) {
+			for key in required {
+				let key = key.as_str().context("invalid embedded required key")?;
+				if !object.contains_key(key) {
+					bail!("{path}.{key}: required field is absent");
+				}
+			}
+		}
+	}
 	for kind in ["oneOf", "anyOf", "allOf"] {
 		if let Some(choices) = rule.get(kind).and_then(Value::as_array) {
 			let matched = choices
@@ -228,14 +239,6 @@ fn check(schema: &Value, value: &Value, path: &str, depth: usize) -> Result<()> 
 		}
 	}
 	if let Some(object) = value.as_object() {
-		if let Some(required) = rule.get("required").and_then(Value::as_array) {
-			for key in required {
-				let key = key.as_str().context("invalid embedded required key")?;
-				if !object.contains_key(key) {
-					bail!("{path}.{key}: required field is absent");
-				}
-			}
-		}
 		let properties = rule.get("properties").and_then(Value::as_object);
 		for (key, item) in object {
 			if let Some(subschema) = properties.and_then(|props| props.get(key)) {
