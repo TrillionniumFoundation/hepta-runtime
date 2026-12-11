@@ -9,6 +9,10 @@
 #[path = "weight_laya_adapter.rs"]
 mod adapter;
 
+/// Exact conditional geometry for a strictly top-1-only historical study.
+#[path = "weight_top1_geometry.rs"]
+pub mod top1_geometry;
+
 use crate::mcp::weight_basis_support::exact_f32_budget;
 use crate::weight_owner::{
 	sha256, valid_digest, EvaluationBinding, EvaluationContext, IsolatedWeightOwner,

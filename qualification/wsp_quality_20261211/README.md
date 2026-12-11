@@ -145,3 +145,78 @@ source. Two new synthetic tests cover common missing-payoff cancellation,
 a positive perturbation below the numerical replay tolerance that reverses
 a strict inequality, and substitutions in logits, actions, labels, scores,
 fit values and observations. Five owner-selection tests also pass.
+
+## Conditional fixed-panel top-1 geometry
+
+`hepta_runtime::weight_laya_basis::top1_geometry::verify_fixed_top1` uses
+the existing rank-one adapter parser and exact integer arithmetic. The
+qualification binary is available as
+`cargo run --locked --bin top1_geometry -- GEOMETRY_DIR RAW_ROW_DIR PARENT.safetensors`.
+The trusted study runner must authenticate the entire plan,
+the pinned parent and base, frozen preprocessing, order of actual input tokens,
+hidden vectors, scores, the 14 guard rows and the arithmetic assumptions.
+This calculation neither attests the hardware nor controls a scheduler.
+
+A training attempt can be ruled out only for a study whose sole success
+criterion is a strict increase in the number of correct top-1 predictions on
+these same labeled rows. The only allowed change is the final A factor,
+yielding a common effective vector d with Euclidean norm at most 4.2.
+The base, the hidden vectors and B are fixed. Each of the 14 raw guard scores
+must move by at most 0.000001 in total. Unknown arithmetic, other edits, a
+mixed objective, altered identities and malformed evidence fail. An
+inconclusive result does not establish that a repair exists. The function
+does not waive an economic, utility, calibration or forward evaluation and
+does not grant model, publication or trade authority.
+
+For a parent winner w and challenger c, let q = h_c − h_w and gap = z_w − z_c.
+Let G be the 14-by-768 guard matrix. Suppose the observed score change differs
+from its affine prediction by at most e on every panel and guard coordinate.
+Then the vector Gd has infinity norm at most 0.000001 + e. For any signed
+lambda, the post-edit parent-over-challenger score gap is bounded below by
+
+```text
+gap − 4.2 ||q − Gᵀlambda||₂ − 0.000001 ||lambda||₁ − (2 + ||lambda||₁) e.
+```
+
+Every binary32 word is decoded directly to an integer in units of 2^-149.
+The supplied signed dual numerators use denominator 2^36. The verifier
+rebuilds the residual and its squared norm. Integer square root plus one
+gives the conservative norm numerator used by the Python proof. The final
+test compares signed integers with a common positive denominator
+2^149 × 2^36 × 1,000,000. Only a strictly positive margin excludes a
+challenger. Only exclusion of the correct class on every currently wrong
+labeled row establishes that a strict top-1 increase is impossible. Other
+classes can still exchange places.
+
+The ideal profile assumes exact affine changes. The conditional native
+profile uses e = 0.015153. Each F32 dot-product term must be used exactly
+once, with no more than 772 correctly rounded operations on a path including
+B and final addition, the same frozen base scalar, no overflow or reduced
+precision, and absolute underflow contribution at most 2^-80 per score.
+The verifier checks parent A norm at most 0.3, 0.0009 < B < 0.001, hidden
+norm at most 76 and absolute parent score at most 5. Its rational backend
+check bounds g = 772 / (2^24 − 772), t = 2^-80,
+C = (5 + (1+g) × 76 × 0.0003 + t)/(1−g), and verifies
+g × (2C + 76 × (4.2 + 0.0006)) + 2t ≤ 0.015153 by cross-multiplication.
+A different numerical backend requires its own evidence.
+
+### Frozen four-day result
+
+The driver checks all ordered labels and parent PRICE bytes against the
+preceding row-replay archive, including the six unlabeled inputs. The first
+32 fit rows are excluded from evaluation. The 58 remaining inputs contain
+52 labels, of which three were originally correct. Candidate dual vectors
+are checked for all 348 winner/challenger pairs. No fitting is performed.
+
+| Score error | Excluded pairs | Fixed winners | Wrong labels blocked | Smallest lower margin on wrong rows |
+| --- | ---: | ---: | ---: | ---: |
+| 0 | 338 / 348 | 49 / 58 | 49 / 49 | 0.14491111483004818 |
+| 0.015153 | 327 / 348 | 41 / 58 | 49 / 49 | 0.04866954352003395 |
+
+The exact integer numerators and denominators are compared to a separate
+Python Fraction recomputation. Evidence under `evidence/top1_geometry`
+contains aggregate reports and input digests. Private activations, logits,
+multipliers, labels and adapter bytes are omitted. A synthetic regression
+checks both signs of a useful dual, a vacuous zero dual, equality, unsupported
+goals and arithmetic, stale model identity, nonfinite inputs, envelope
+violations, incomplete dimensions, tied winners and duplicated challengers.
