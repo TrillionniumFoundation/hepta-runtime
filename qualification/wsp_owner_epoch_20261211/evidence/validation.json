@@ -1,0 +1,96 @@
+{
+  "scope": "isolated adapter owner; no deployment or quality claim",
+  "base_commit": "0cb5f5a35f295d63d4fb070d6fdea6ff9875d02c",
+  "runs": [
+    {
+      "name": "owner_serial_test",
+      "command": [
+        "/home/qq/.cargo/bin/cargo",
+        "+1.95.0",
+        "test",
+        "--offline",
+        "--locked",
+        "--manifest-path",
+        "qualification/wsp_owner_epoch_20261211/Cargo.toml",
+        "--",
+        "--test-threads",
+        "1"
+      ],
+      "exit_code": 0,
+      "seconds": 0.598,
+      "log_sha256": "a5b062a5a636e36b3e1434e050e9a40825dc94f56029dbba14e321d8b6c9f198",
+      "raw_execution_log_sha256": "1cbc97a48249d1adb43bcfe7cf7c25eafaf02de5a1d351bf48b223f2def2bacf"
+    },
+    {
+      "name": "owner_parallel_test",
+      "command": [
+        "/home/qq/.cargo/bin/cargo",
+        "+1.95.0",
+        "test",
+        "--offline",
+        "--locked",
+        "--manifest-path",
+        "qualification/wsp_owner_epoch_20261211/Cargo.toml",
+        "--",
+        "--test-threads",
+        "8"
+      ],
+      "exit_code": 0,
+      "seconds": 0.098,
+      "log_sha256": "16240177a952066be46721ec6a0652417d766eb445f13d7cbe17b2ef8736ce4e",
+      "raw_execution_log_sha256": "65b9764b6c345bcd1597c78f7e0e26b61d58543a21c7d3803422b44be1227be2"
+    },
+    {
+      "name": "owner_clippy",
+      "command": [
+        "/home/qq/.cargo/bin/cargo",
+        "+1.95.0",
+        "clippy",
+        "--offline",
+        "--locked",
+        "--manifest-path",
+        "qualification/wsp_owner_epoch_20261211/Cargo.toml",
+        "--all-targets",
+        "--",
+        "-D",
+        "warnings"
+      ],
+      "exit_code": 0,
+      "seconds": 0.325,
+      "log_sha256": "a795c81fd0af2d1c993c0cef052872308631f509d3c044a0afdd7b0913dc2471",
+      "raw_execution_log_sha256": "a795c81fd0af2d1c993c0cef052872308631f509d3c044a0afdd7b0913dc2471"
+    },
+    {
+      "name": "native_all_features_check",
+      "command": [
+        "/home/qq/.cargo/bin/cargo",
+        "+1.95.0",
+        "check",
+        "--offline",
+        "--locked",
+        "--lib",
+        "--all-features"
+      ],
+      "exit_code": 0,
+      "seconds": 4.993,
+      "log_sha256": "6824c18fae471b645ebbc45ccae28927a16375c3f68ffb65058562b77335ed2c",
+      "raw_execution_log_sha256": "6824c18fae471b645ebbc45ccae28927a16375c3f68ffb65058562b77335ed2c"
+    },
+    {
+      "name": "native_no_default_check",
+      "command": [
+        "/home/qq/.cargo/bin/cargo",
+        "+1.95.0",
+        "check",
+        "--offline",
+        "--locked",
+        "--lib",
+        "--no-default-features"
+      ],
+      "exit_code": 0,
+      "seconds": 4.812,
+      "log_sha256": "580ee5c247a1b9783793d8fbe709f9c6bed3480855024fa17b4b28cac4cdbeab",
+      "raw_execution_log_sha256": "580ee5c247a1b9783793d8fbe709f9c6bed3480855024fa17b4b28cac4cdbeab"
+    }
+  ]
+}

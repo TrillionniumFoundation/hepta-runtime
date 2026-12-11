@@ -25,3 +25,7 @@ pub mod utils;
 
 /// Trusted native process facade; authorization remains with the embedding host.
 pub mod native;
+
+/// Isolated weight publication; the embedding host supplies evaluation authority.
+#[cfg(target_os = "linux")]
+pub mod weight_owner;
