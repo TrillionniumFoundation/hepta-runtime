@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import argparse
 import copy
+from contextlib import ExitStack
 from hashlib import sha1, sha256
 from importlib.machinery import PathFinder
 from importlib.util import module_from_spec
@@ -250,8 +251,11 @@ def admit_cold_compiler(hepta, cold_report):
 def consumer_main(argv):
     parser = argparse.ArgumentParser()
     parser.add_argument("--hepta", type=Path, required=True)
-    parser.add_argument("--bundle", type=Path, required=True)
-    parser.add_argument("--bundle-sha256", required=True)
+    parser.add_argument("--bundle", type=Path)
+    parser.add_argument("--bundle-sha256")
+    parser.add_argument("--selfhost-compiler-manifest", type=Path)
+    parser.add_argument("--selfhost-compiler-sha256")
+    parser.add_argument("--selfhost-scalar-shared-execution", action="store_true")
     parser.add_argument("--state-root", type=Path, required=True)
     parser.add_argument("--artifact-root", type=Path, required=True)
     parser.add_argument("--import-cache", type=Path, required=True)
@@ -260,7 +264,23 @@ def consumer_main(argv):
     sys.path.insert(0, str(args.hepta))
     from hepta.hia_native_helpers import native_helpers_scope
     from hepta.hia_agent_service import HIAAgentService
-    with native_helpers_scope(str(args.bundle), args.bundle_sha256):
+    with ExitStack() as selection:
+        if args.selfhost_scalar_shared_execution:
+            require(args.bundle is None and args.bundle_sha256 is None
+                    and args.selfhost_compiler_manifest is not None
+                    and args.selfhost_compiler_sha256 is not None,
+                    "execution consumer requires only its paired compiler selection")
+            from hepta.hia_compiler_producer import compiler_producer_scope
+            selection.enter_context(compiler_producer_scope(
+                args.selfhost_compiler_manifest, args.selfhost_compiler_sha256,
+                delivery_profile=SELFHOST_SCALAR_SHARED_DELIVERY,
+                execution_profile=SELFHOST_SCALAR_SHARED_EXECUTION))
+        else:
+            require(args.bundle is not None and args.bundle_sha256 is not None
+                    and args.selfhost_compiler_manifest is None
+                    and args.selfhost_compiler_sha256 is None,
+                    "identity consumer requires only its paired native-helper selection")
+            selection.enter_context(native_helpers_scope(str(args.bundle), args.bundle_sha256))
         service = HIAAgentService(args.state_root, artifact_roots=[args.artifact_root])
         try:
             for raw in sys.stdin.buffer:
@@ -275,10 +295,12 @@ def consumer_main(argv):
                                   "lowercase_digest": image.digest("a" * 64),
                                   "uppercase_digest": image.digest("A" * 64),
                                   "installation": service.identities}
+                    elif action == "installation":
+                        result = service.identities
                     elif action == "acquire":
                         result = service.acquire_slot(request["slot"])
                     elif action == "invoke":
-                        result = service.invoke_lease(request["lease"], "transform", [9])
+                        result = service.invoke_lease(request["lease"], "transform", request.get("arguments", [9]))
                     elif action == "release":
                         result = service.release_slot(request["lease"])
                     elif action == "inspect":
@@ -799,6 +821,128 @@ def validate_selfhost_scalar_shared_capture(build, receipt, linked, proof, evide
                     "scalar shared original query inventory or retained bytes differ")
 
 
+SELFHOST_SCALAR_SHARED_EXECUTION = "selfhost-scalar-shared-execution-v1"
+
+
+def validate_selfhost_scalar_execution_run(run, *, artifact, cases, query_data):
+    """Observe one original proof/load/call result; never authorize a future load."""
+    require(run.get("status") == "returned" and run.get("termination_confirmed") is True
+            and run.get("started") is True and type(run.get("returncode")) is int
+            and run["returncode"] == 0
+            and run.get("selfhost_execution_profile") == SELFHOST_SCALAR_SHARED_EXECUTION,
+            "selfhost execution lacks a completed selected-profile child")
+    subject = run.get("execution_subject")
+    require(type(subject) is dict and set(subject) == {"id", "sha256", "uri"}
+            and type(subject.get("id")) is str and bool(subject["id"])
+            and type(subject.get("sha256")) is str and re.fullmatch(r"[0-9a-f]{64}", subject["sha256"])
+            and type(subject.get("uri")) is str and subject["uri"].startswith("hia://artifacts/"),
+            "selfhost execution lost its immutable execution subject")
+    report = run.get("report")
+    require(type(report) is dict
+            and report.get("artifact_sha256") == artifact["sha256"]
+            and report.get("selfhost_execution_profile") == SELFHOST_SCALAR_SHARED_EXECUTION
+            and encoded(report.get("execution_subject")) == encoded(run.get("execution_subject"))
+            and type(report.get("worker_pid")) is int and report["worker_pid"] > 0
+            and all(report.get(key) is True for key in
+                ("fresh_execution_process", "core_dump_disabled", "fresh_supplied_byte_validation",
+                 "complete", "admitted", "native_code_executed", "original_child_deadline_met",
+                 "full_rax_observed"))
+            and report.get("successor_process_reuse") is False
+            and report.get("retained_receipt_authorizes_execution") is False
+            and report.get("memory_observation") == "read-only-current-process-descriptor"
+            and report.get("planned_cases") == report.get("completed_cases") == len(cases)
+            and report.get("warmup") == 0 and report.get("repetitions") == 1
+            and report.get("measured_calls") == len(cases)
+            and report.get("abi_probe_calls") == 4 * len(cases),
+            "selfhost execution lost its exact image, full-RAX or original child observations")
+    before, after = report.get("loaded_before"), report.get("loaded_after")
+    validation = report.get("validation", {})
+    require(type(before) is dict and encoded(before) == encoded(after)
+            and before.get("exact_sealed_file_bytes_observed") is True
+            and before.get("exact_live_executable_bytes_observed") is True
+            and before.get("serialized_evidence_is_authority") is False
+            and encoded(before.get("image_binding")) == encoded(validation.get("image_binding"))
+            and validation.get("ok") is True and validation.get("complete") is True
+            and validation.get("status") == "smt_validated"
+            and validation.get("subject", {}).get("final_image_sha256") == artifact["sha256"],
+            "selfhost execution lost its sealed/live-byte binding to the fresh proof")
+    obligations, queries = validation.get("obligations"), run.get("execution_queries")
+    require(type(obligations) is list and len(obligations) == 5
+            and type(queries) is list and len(queries) == 5,
+            "selfhost execution proof query inventory is incomplete")
+    for index, (row, query, (name, expected)) in enumerate(zip(
+            obligations, queries, SELFHOST_SCALAR_OBLIGATIONS)):
+        require(row.get("name") == name and row.get("expected") == row.get("result") == expected
+                and row.get("query_file") == query.get("name") == f"{index:02d}-{name}.smt2"
+                and row.get("query_sha256") == query.get("sha256") == query.get("artifact", {}).get("sha256")
+                and query["sha256"] in query_data
+                and sha256(query_data[query["sha256"]]).hexdigest() == query["sha256"],
+                "selfhost execution did not retain the original fresh proof queries")
+    rows = report.get("observations")
+    require(type(rows) is list and len(rows) == len(cases),
+            "selfhost execution omitted frozen workload observations")
+    elapsed = 0
+    for case, row in zip(cases, rows):
+        expected = case["expected"]["values"]
+        probes = row.get("abi_probe_rax")
+        require(row.get("status") == "returned" and row.get("mismatch") is False
+                and type(row.get("values")) is list and len(row["values"]) == 1
+                and type(row["values"][0]) is int and 0 <= row["values"][0] < 256
+                and row["values"] == expected and type(probes) is list and len(probes) == 4
+                and all(type(word) is str and re.fullmatch(r"0|[1-9][0-9]*", word)
+                        and int(word) == expected[0] for word in probes)
+                and type(row.get("elapsed_ns")) is str
+                and re.fullmatch(r"0|[1-9][0-9]*", row["elapsed_ns"]),
+                "selfhost execution full-RAX observations differ from the frozen pure-u8 results")
+        elapsed += int(row["elapsed_ns"])
+    require(report.get("total_native_ns") == str(elapsed),
+            "selfhost execution call-time total omitted a measured case")
+    return report["worker_pid"]
+
+
+def retain_execution_query_bytes(directory, query_data):
+    directory.mkdir(exist_ok=True)
+    for claimed, data in sorted(query_data.items()):
+        observed = sha256(data).hexdigest()
+        require(claimed == observed, "execution query bytes differ before evidence retention")
+        destination = directory / (observed + ".smt2")
+        if destination.exists():
+            require(destination.read_bytes() == data, "retained execution query bytes changed")
+        else:
+            with destination.open("xb") as stream:
+                stream.write(data)
+                stream.flush()
+                os.fsync(stream.fileno())
+
+
+def validate_selfhost_scalar_execution_capture(evaluation, measured, costs, *,
+        baseline, candidate, cases, query_data):
+    require(evaluation.get("selfhost_execution_profile") == SELFHOST_SCALAR_SHARED_EXECUTION
+            and encoded(evaluation.get("baseline_artifact")) == encoded(baseline["native_artifact"])
+            and encoded(evaluation.get("candidate_artifact")) == encoded(candidate["native_artifact"])
+            and all(evaluation.get(key) is True for key in
+                ("report_complete", "planned_workload_complete", "termination_confirmed"))
+            and evaluation.get("outcome") in {"improved", "unchanged"}
+            and evaluation.get("adopted") is False,
+            "selfhost evaluation changed its profile, pair or completion scope")
+    require(costs.get("future_execution_count") == "3"
+            and costs.get("external_costs") == {
+                "model_tokens": None, "model_wall_ns": None, "discovery_wall_ns": None}
+            and costs.get("full_search_cost_complete") is False
+            and costs.get("net_optimization_benefit_proved") is False
+            and type(costs.get("native_child_wall_ns")) is str
+            and re.fullmatch(r"[1-9][0-9]*", costs["native_child_wall_ns"]),
+            "selfhost evaluation lost its measured child costs or promoted unknown external costs")
+    pids = set()
+    for label, build in (("baseline", baseline), ("candidate", candidate)):
+        run = measured.get("native_runs", {}).get(label, {}).get("normal", {})
+        pid = validate_selfhost_scalar_execution_run(run,
+            artifact=build["native_artifact"], cases=cases, query_data=query_data)
+        require(pid not in pids, "baseline and candidate did not use distinct execution children")
+        pids.add(pid)
+    return pids
+
+
 def selfhost_identity_expected(core):
     """Fix the consumer ABI and expected values to the reviewed discovery example."""
     params = [{"name": "value", "type": "u8"}]
@@ -951,6 +1095,61 @@ def execute_selfhost_identity_object(core, data, *, object_path, output, private
     return observed
 
 
+REVIEWED_CATALOG_CHECKER_COMMIT = "02c390876d4681ddfb90bb9dd6269bbf4e6f6419"
+REVIEWED_CATALOG_CHECKER_BLOB = "148f2f4eb5407d215c474ad9dbc1c851ecd5700f"
+
+
+def runtime_catalog_crosscheck(runtime_source, catalog_bytes):
+    """Replay the original three design controls with both exact checker sources."""
+    checker_path = "deploy/mcp_tool_contract.py"
+    original = subprocess.run(["git", "-C", str(runtime_source), "show",
+        REVIEWED_CATALOG_CHECKER_COMMIT + ":" + checker_path],
+        check=True, capture_output=True, timeout=10).stdout
+    def blob(data):
+        return sha1(b"blob " + str(len(data)).encode("ascii") + b"\0" + data).hexdigest()
+    require(blob(original) == REVIEWED_CATALOG_CHECKER_BLOB,
+            "original reviewed runtime checker differs from its frozen Git object")
+    current = (runtime_source / checker_path).read_bytes()
+    require(catalog_bytes == (runtime_source / "src/mcp/hia_tool_catalog.json").read_bytes(),
+            "Hepta and Runtime catalog source bytes differ")
+    catalog_value = json.loads(catalog_bytes)
+    tools = catalog_value["tools"]
+    records = {}
+    for label, source, source_commit in (
+            ("original_reviewed", original, REVIEWED_CATALOG_CHECKER_COMMIT),
+            ("current_runtime", current, subprocess.run(
+                ["git", "-C", str(runtime_source), "rev-parse", "HEAD"],
+                check=True, capture_output=True, text=True, timeout=10).stdout.strip())):
+        namespace = {"__name__": "hia_runtime_catalog_crosscheck_" + label}
+        exec(compile(source.decode("utf-8"), source_commit + ":" + checker_path, "exec"), namespace)
+        contract = namespace["ToolContract"](namespace["make_contract"](tools))
+        contract.verify(copy.deepcopy(tools))
+        checks = [{"case": "runtime_catalog.reviewed_checker_accepts_catalog", "passed": True}]
+        missing_annotation = copy.deepcopy(tools)
+        del missing_annotation[0]["annotations"]["openWorldHint"]
+        try:
+            namespace["catalog"](missing_annotation)
+        except ValueError:
+            checks.append({"case": "runtime_catalog.missing_annotation_rejected", "passed": True})
+        else:
+            raise RuntimeError("runtime checker accepted missing annotation")
+        changed = copy.deepcopy(tools)
+        changed[0]["description"] += " fixture drift"
+        try:
+            contract.verify(changed)
+        except ValueError:
+            checks.append({"case": "runtime_catalog.schema_drift_rejected", "passed": True})
+        else:
+            raise RuntimeError("runtime checker accepted catalog drift")
+        records[label] = {"source_commit": source_commit, "source_path": checker_path,
+            "source_sha256": sha256(source).hexdigest(), "git_blob": blob(source),
+            "checks": checks, "status": "passed"}
+    return {"schema": "hepta.runtime.hia-runtime-catalog-crosscheck.v1",
+        "catalog_sha256": sha256(catalog_bytes).hexdigest(), "tool_count": len(tools),
+        "status": "passed", "checkers": records,
+        "scope": "Original three catalog shape/integrity controls, for the reviewed historical and current sources; actual router and native execution observations remain separate."}
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--runtime", type=Path, required=True)
@@ -965,7 +1164,11 @@ def main(argv=None):
                         help="Also qualify the pinned standalone selfhost object path")
     parser.add_argument("--selfhost-scalar-shared-producer", action="store_true",
                         help="Also qualify explicit pure-u8 scalar shared delivery and independent proof")
+    parser.add_argument("--selfhost-scalar-shared-execution", action="store_true",
+                        help="Also qualify explicit scalar shared evaluate/adopt/lease/rollback execution")
     args = parser.parse_args(argv)
+    require(not args.selfhost_scalar_shared_execution or args.selfhost_scalar_shared_producer,
+            "execution qualification retains the original compile/prove-only shared control")
     require(not args.selfhost_scalar_shared_producer or args.selfhost_object_producer,
             "shared qualification retains the original object-only control scenario")
     require(sys.flags.isolated == 1 and sys.dont_write_bytecode is True,
@@ -995,6 +1198,8 @@ def main(argv=None):
     ssh = transport = consumer = client = None
     selfhost_client = None
     selfhost_shared_client = None
+    selfhost_execution_client = None
+    execution_consumer = None
     config_path = None
     cleanup_errors = []
     started = time.monotonic_ns()
@@ -1124,6 +1329,11 @@ def main(argv=None):
         require(frozen_contract == freeze(), "frozen HIA family contract differs from registered tools")
         report["checks"]["actual_tools_list_and_frozen_family_contract_match"] = True
         catalog_path = hepta / "docs/HIA_AGENT_NATIVE_TOOL_CATALOG.json"
+        report["runtime_catalog_crosscheck"] = runtime_catalog_crosscheck(runtime_source, catalog_path.read_bytes())
+        report["runtime_catalog_crosscheck"]["source_pair"] = report["sources"]
+        write_json(output / "runtime-catalog-crosscheck.json", report["runtime_catalog_crosscheck"])
+        report["checks"]["reviewed_and_current_runtime_catalog_original_controls"] = True
+        save()
         expected_tools = {tool["name"] for tool in json.loads(catalog_path.read_bytes())["tools"]}
         require(expected_tools <= {tool["name"] for tool in listing}, "MCP omitted registered HIA tools")
         lease_evidence = {}
@@ -1466,6 +1676,208 @@ def main(argv=None):
             report["checks"]["selfhost_scalar_shared_evaluation_and_adoption_refused"] = True
             save()
 
+
+        if args.selfhost_scalar_shared_execution:
+            close_transport()
+            check_import_sources()
+            execution_command = [*shared_command, "--selfhost-execution-profile",
+                                 SELFHOST_SCALAR_SHARED_EXECUTION]
+            selected = subprocess.run(execution_command, cwd=hepta, env=env,
+                stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=30)
+            (output / "selfhost-execution-installation.stdout.json").write_bytes(selected.stdout)
+            (output / "selfhost-execution-installation.stderr.log").write_bytes(selected.stderr)
+            require(selected.returncode == 0, "worker rejected the explicit shared execution selection")
+            execution_pins = json.loads(selected.stdout)
+            require(set(execution_pins) == {"worker_sha256", "backend_sha256", "catalog_sha256"}
+                    and execution_pins["worker_sha256"] == shared_pins["worker_sha256"]
+                    and execution_pins["catalog_sha256"] == shared_pins["catalog_sha256"]
+                    and execution_pins["backend_sha256"] != shared_pins["backend_sha256"],
+                    "execution selection lost source pins or its separate backend identity")
+            execution_config = copy.deepcopy(shared_config)
+            execution_config["state_dir"] = str(private / "selfhost-execution-controller-state")
+            execution_config["hosts"]["loopback"]["remote_state_dir"] = str(private / "selfhost-execution-owner-state")
+            execution_state = private / "selfhost-execution-worker-state"
+            execution_config["hia_worker"].update(execution_pins, state_root=str(execution_state),
+                selfhost_execution_profile=SELFHOST_SCALAR_SHARED_EXECUTION)
+            execution_config_path = output / "selfhost-execution-runtime-config.json"
+            write_json(execution_config_path, execution_config)
+            transport = open_transport(execution_config_path)
+            verify_native(transport.list_tools())
+            selfhost_execution_client = ToolClient(checked_call, catalog_path=catalog_path,
+                journal=lambda event: record(journal, event))
+            execution = {"installation": execution_pins, "compiler_manifest_sha256": compiler_manifest_sha,
+                "calls": selfhost_execution_client.records,
+                "scope": {"delivery_profile": SELFHOST_SCALAR_SHARED_DELIVERY,
+                    "execution_profile": SELFHOST_SCALAR_SHARED_EXECUTION,
+                    "whole_worker_self_hosted": False, "production_deployed": False,
+                    "net_optimization_benefit_proved": False, "fresh_model_learning_test": False}}
+            report["selfhost_scalar_shared_execution"] = execution
+            execution_session = Session(selfhost_execution_client,
+                prefix=campaign["request_prefix"] + "-scalar-execution")
+            require(execution_session.manifest["installation"] == execution_pins,
+                    "execution MCP discovery lost the exact selected installation")
+            execution_backend = execution_session.read_json(
+                execution_session.manifest["profile_manifests"]["backend"])
+            require(execution_backend.get("delivery_profile") == SELFHOST_SCALAR_SHARED_DELIVERY
+                    and execution_backend.get("execution_profile") == SELFHOST_SCALAR_SHARED_EXECUTION
+                    and execution_backend.get("evaluate_supported") is True
+                    and execution_backend.get("adopt_supported") is True
+                    and execution_backend.get("output_kinds") == ["shared"]
+                    and execution_backend.get("machine_plans") is False,
+                    "execution discovery changed its finite selected scope")
+
+            from tools.hia_agent_native_qualification import add_program, exhaustive_u8_workload
+            workload = exhaustive_u8_workload()
+            execution_session.freeze(workload, budget={"max_total_wall_ms": 120000})
+            before, after = add_program(), add_program(optimized=True)
+            before["schema"] = after["schema"] = "hepta.hia.program.v8"
+            baseline_program = execution_session.import_program(before)
+            cost_policy = execution_session.artifact({"schema": "hepta.hia.agent.cost-policy.v1",
+                "external_costs": {"model_tokens": None, "model_wall_ns": None, "discovery_wall_ns": None},
+                "external_costs_complete": False, "expected_invocations": "3"})
+            execution_session.freeze(workload, baseline=baseline_program,
+                objective={"schema": "hepta.hia.agent.objective.v1", "metric": "artifact_bytes",
+                    "required_claims": ["core_admission", "behavior_equivalence", "lowering_refinement"],
+                    "allow_unchanged": True, "min_improvement_ratio": 0.0, "require_net_benefit": False},
+                budget={"max_total_wall_ms": 120000, "cost_policy": cost_policy})
+            candidate_program = execution_session.import_program(after)
+            baseline_check = execution_session.verify(baseline_program)
+            candidate_check = execution_session.verify(candidate_program, base=baseline_program,
+                claims=["core_admission", "behavior_equivalence"])
+            require(all(row["status"] == "proved" for row in
+                    baseline_check["checks"] + candidate_check["checks"]),
+                    "execution pair did not establish Core admission and behavior equivalence")
+            baseline_build = execution_session.emit(baseline_program,
+                receipts=[baseline_check["verification_receipt"]])
+            candidate_build = execution_session.emit(candidate_program,
+                receipts=[candidate_check["verification_receipt"]])
+            refined = execution_session.verify(candidate_program,
+                subject={"kind": "native_artifact", "backend_profile": execution_session.backend,
+                    "native_artifact": candidate_build["native_artifact"],
+                    "build_receipt": candidate_build["build_receipt"]},
+                claims=["lowering_refinement"])
+            require(len(refined["checks"]) == 1 and refined["checks"][0]["status"] == "proved"
+                    and refined["checks"][0]["checker"]["method"] == SELFHOST_SCALAR_SHARED_METHOD,
+                    "execution candidate lacks its separate final-byte refinement proof")
+            receipts = [candidate_check["verification_receipt"], refined["verification_receipt"]]
+            evaluation = execution_session.evaluate(baseline_build, candidate_build, receipts=receipts)
+            measured = execution_session.read_json(evaluation["measurements"])
+            costs = execution_session.read_json(evaluation["full_cost_ledger"])
+            execution_query_data = {}
+            execution_subjects = {}
+            for label, build in (("baseline", baseline_build), ("candidate", candidate_build)):
+                run = measured["native_runs"][label]["normal"]
+                subject = execution_session.read_json(run["execution_subject"])
+                require(subject.get("execution_profile") == SELFHOST_SCALAR_SHARED_EXECUTION
+                        and subject.get("final_image_sha256") == build["native_artifact"]["sha256"],
+                        "execution subject differs from the immutable evaluated side")
+                execution_subjects[label] = {"reference": run["execution_subject"], "subject": subject}
+                for query in run["execution_queries"]:
+                    execution_query_data[query["sha256"]] = execution_session.read(query["artifact"])
+            execution_pids = validate_selfhost_scalar_execution_capture(evaluation, measured, costs,
+                baseline=baseline_build, candidate=candidate_build, cases=workload["cases"],
+                query_data=execution_query_data)
+            execution_queries_directory = output / "selfhost-execution-queries"
+            retain_execution_query_bytes(execution_queries_directory, execution_query_data)
+            execution.update(discovery=execution_session.discovery, backend=execution_backend,
+                execution_subjects=execution_subjects,
+                execution_query_directory=execution_queries_directory.name,
+                workload=workload, baseline_program=baseline_program, candidate_program=candidate_program,
+                baseline_build=baseline_build, candidate_build=candidate_build,
+                core_and_behavior=candidate_check, refinement=refined, evaluation=evaluation,
+                measurements=measured, full_cost_ledger=costs)
+            report["checks"]["selfhost_execution_pair_actual_MCP_evaluated_all_256_inputs"] = True
+            report["checks"]["selfhost_execution_fresh_proof_full_RX_and_full_RAX_observed"] = True
+            report["checks"]["selfhost_execution_unknown_external_costs_not_promoted"] = True
+            save()
+
+            execution_slot = campaign["target_slot"] + "-scalar-execution"
+            adoption_arguments = execution_session.arguments(target_slot=execution_slot,
+                expected_current={"generation": "0", "epoch": "0"},
+                candidate_artifact=candidate_build["native_artifact"],
+                evaluation_receipt=evaluation["evaluation_receipt"], verification_receipts=receipts)
+            adoption = selfhost_execution_client.result("hia_adopt", adoption_arguments)
+            require(adoption.get("selfhost_execution_profile") == SELFHOST_SCALAR_SHARED_EXECUTION
+                    and adoption["current"] == {"generation": "1", "epoch": "1"}
+                    and adoption["active_artifact"] == candidate_build["native_artifact"],
+                    "execution adoption lost its selected profile or immutable candidate")
+            ids_before_replay = job_ids(transport, journal)
+            require(selfhost_execution_client.result("hia_adopt", adoption_arguments) == adoption
+                    and job_ids(transport, journal) == ids_before_replay,
+                    "execution adoption retry created another operation or changed its original result")
+            consumer_output = output / "selfhost-execution-consumer"
+            consumer_output.mkdir()
+            execution_consumer = Consumer(
+                [sys.executable, "-I", "-B", str(Path(__file__).resolve()), "--consumer",
+                 "--hepta", str(hepta), "--selfhost-compiler-manifest", str(compiler_manifest_path),
+                 "--selfhost-compiler-sha256", compiler_manifest_sha, "--selfhost-scalar-shared-execution",
+                 "--state-root", str(execution_state), "--artifact-root", str(inputs),
+                 "--import-cache", str(private / "execution-consumer-import-cache")],
+                cwd=hepta, env=ssh.env, output=consumer_output, journal=journal)
+            require(execution_consumer.result("installation") == execution_pins,
+                    "execution consumer and MCP worker selected different installations")
+            held = execution_consumer.result("acquire", slot=execution_slot)
+            require(held["generation"] == "1" and held["artifact"] == candidate_build["native_artifact"],
+                    "execution lease did not pin the adopted candidate")
+            lease_observations = []
+
+            def observe_execution_lease(lease, argument):
+                observation = execution_consumer.result("invoke", lease=lease, arguments=[argument])
+                require(observation.get("status") == "returned"
+                        and observation.get("values") == [(argument + 7) & 255]
+                        and observation.get("generation") == lease["generation"]
+                        and observation.get("artifact") == lease["artifact"]
+                        and observation.get("termination_confirmed") is True
+                        and observation.get("selfhost_execution_profile") == SELFHOST_SCALAR_SHARED_EXECUTION,
+                        "execution lease changed its full result, profile or retained generation")
+                receipt = execution_session.read_json(observation["execution_receipt"])
+                require(receipt["schema"] == "hepta.hia.agent.lease-execution.v1"
+                        and receipt["lease"] == lease and receipt["function"] == "transform"
+                        and receipt["arguments"] == [argument],
+                        "lease execution receipt changed its exact invocation subject")
+                outcome = receipt["outcome"]
+                side = "candidate" if lease["artifact"] == candidate_build["native_artifact"] else "baseline"
+                require(outcome.get("execution_subject") == execution_subjects[side]["reference"],
+                        "future lease changed the evaluated immutable execution subject")
+                for query in outcome["execution_queries"]:
+                    execution_query_data[query["sha256"]] = execution_session.read(query["artifact"])
+                pid = validate_selfhost_scalar_execution_run(outcome, artifact=lease["artifact"],
+                    cases=[{"function": "transform", "arguments": [argument],
+                            "expected": {"status": "returned", "values": [(argument + 7) & 255]}}],
+                    query_data=execution_query_data)
+                retain_execution_query_bytes(execution_queries_directory, execution_query_data)
+                require(pid not in execution_pids, "future lease reused an earlier execution child")
+                execution_pids.add(pid)
+                lease_observations.append({"lease": lease, "argument": argument,
+                    "observation": observation, "receipt": receipt})
+
+            observe_execution_lease(held, 255)
+            rollback = selfhost_execution_client.result("hia_rollback", execution_session.arguments(
+                target_slot=execution_slot, expected_current=adoption["current"],
+                retained_generation="0", reason="retain original scalar execution baseline"))
+            require(rollback["current"] == {"generation": "0", "epoch": "2"}
+                    and rollback["active_artifact"] == baseline_build["native_artifact"],
+                    "execution rollback did not retain the original immutable baseline")
+            observe_execution_lease(held, 128)
+            following = execution_consumer.result("acquire", slot=execution_slot)
+            require(following["generation"] == "0" and following["artifact"] == baseline_build["native_artifact"],
+                    "new execution lease did not observe the rolled-back baseline")
+            observe_execution_lease(following, 0)
+            released = [execution_consumer.result("release", lease=lease) for lease in (held, following)]
+            require(all(row["released"] is True for row in released),
+                    "execution lease release was not durable")
+            refused = execution_consumer.call("invoke", lease=held, arguments=[255])
+            require(refused.get("ok") is False and refused.get("error", {}).get("code") == "E_HIA_LEASE",
+                    "released execution lease remained callable")
+            execution.update(adoption=adoption, rollback=rollback,
+                lease_observations=lease_observations, released=released,
+                released_lease_refusal=refused, execution_child_pids=sorted(execution_pids),
+                query_sha256=sorted(execution_query_data))
+            report["checks"]["selfhost_execution_MCP_adoption_replay_keeps_original_owner"] = True
+            report["checks"]["selfhost_execution_held_and_future_leases_survive_rollback"] = True
+            report["checks"]["selfhost_execution_released_lease_refused"] = True
+            save()
+
         report["sources_after"] = {
             "runtime": source_identity(runtime_source, args.expected_runtime_source),
             "hepta": source_identity(hepta, args.expected_hepta_source)}
@@ -1498,7 +1910,8 @@ def main(argv=None):
                     row["response"]["operation"]["job_id"]
                     for row in ((client.records if client is not None else [])
                                 + (selfhost_client.records if selfhost_client is not None else [])
-                                + (selfhost_shared_client.records if selfhost_shared_client is not None else []))
+                                + (selfhost_shared_client.records if selfhost_shared_client is not None else [])
+                                + (selfhost_execution_client.records if selfhost_execution_client is not None else []))
                     if row.get("response", {}).get("status") == "unknown"
                     and isinstance(row.get("response", {}).get("operation"), dict)
                     and row["response"]["operation"].get("host") == "loopback"
@@ -1511,11 +1924,12 @@ def main(argv=None):
                         retain_failed_worker_output(transport, job_id, output, journal))
             except Exception as exc:
                 cleanup_errors.append("original job reconciliation: " + str(exc))
-        if consumer is not None:
-            try:
-                consumer.close()
-            except Exception as exc:
-                cleanup_errors.append("consumer: " + str(exc))
+        for label, active_consumer in (("consumer", consumer), ("execution_consumer", execution_consumer)):
+            if active_consumer is not None:
+                try:
+                    active_consumer.close()
+                except Exception as exc:
+                    cleanup_errors.append(label + ": " + str(exc))
         try:
             close_transport()
         except Exception as exc:
