@@ -40,6 +40,11 @@ def native_tools(value):
     if isinstance(value, dict) and "result" in value:
         value = value["result"]
     if isinstance(value, dict):
+        # An exact family comparison needs the complete observation. A page
+        # can contain all eleven known tools while later pages add HIA routes.
+        # MCP only signals the final page by omitting this opaque cursor.
+        if "nextCursor" in value:
+            raise ValueError("Complete tools/list required; collect every page before verification")
         value = value.get("tools")
     if not isinstance(value, list):
         raise ValueError("An actual tools/list result is required")

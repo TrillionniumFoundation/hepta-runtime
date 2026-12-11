@@ -176,6 +176,12 @@ python3 deploy/hia_mcp_catalog.py \
   --output deploy/contracts/hepta-hia-agent-native-v1.json
 ```
 
+The capture must contain the complete listing. A `tools/list` result carrying
+`nextCursor` is a partial observation and is refused, even if its current page
+contains all eleven expected HIA tools. Collect every page before verification
+and supply the combined tool array; preserve the original responses separately.
+The offline checker does not fetch subsequent pages or establish their custody.
+
 The existing private full-operator facade verifies its entire upstream tool list;
 its deployment must pin the complete catalog of the configured server. The
 HIA-only family contract is not a replacement for that whole-server pin. The
