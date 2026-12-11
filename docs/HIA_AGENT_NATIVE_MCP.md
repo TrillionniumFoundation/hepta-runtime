@@ -31,14 +31,22 @@ interpreter, source root, store root or environment. The installation and artifa
 capture roots must fit that host's read policy. The private state root requires
 read/write authorization and must be disjoint from the source installation.
 
-The worker pin is SHA-256 of canonical compact UTF-8 JSON mapping each sorted
-`hepta/**/*.py`, `docs/HIA_AGENT_NATIVE_TOOL_CATALOG.json`,
-`docs/HIA_AGENT_ASSEMBLY.md` and `docs/HIA_PROGRAM.md` relative path to the
-SHA-256 of its bytes. The backend and catalog have separate identities. The
-adapter passes all three expected pins on fixed argv; the worker checks them
-before creating writable service state and reports actual installed hashes.
-This binds the installed Python source. It does not attest the Python executable,
-OS, linker, system libraries or hardware firmware.
+The worker pin is SHA-256 of canonical compact UTF-8 JSON mapping installed
+relative paths to the SHA-256 of their actual bytes. The selected Hepta version's
+`hepta.hia_agent_contract.installation_manifest` is the authority for this
+inventory. It includes the production `hepta/**/*.py` modules, the complete
+`DISCOVERY_FILES` collection, and the explicitly enumerated native-source and
+build-resource collections. Packaged `hepta/_data` assets are included through
+those resource collections, not mistaken for Python modules. The inventory is
+therefore larger than the tool catalog and two introductory language documents;
+do not reconstruct its pin from that older subset or from a Git commit ID.
+
+The backend and catalog have separate identities. The adapter passes all three
+expected pins on fixed argv; the worker checks them before creating writable
+service state and reports actual installed hashes. Native helpers, when selected,
+have the additional bundle identity described below. These pins bind the listed
+source and resource bytes. They do not attest the Python executable, OS, linker,
+system libraries or hardware firmware.
 
 The state root belongs to the configured operator authority and persists across
 its sessions. It is not per-ChatGPT-user isolation. HTTP credentials and native
