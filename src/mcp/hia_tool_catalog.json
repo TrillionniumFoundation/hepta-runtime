@@ -4455,7 +4455,8 @@
                             "checked_explicit_machine_choices",
                             "canonical_lowering_unsupported",
                             "complete_native_rederivation",
-                            "independent_safe_core_machine_validation"
+                            "independent_safe_core_machine_validation",
+                            "independent_selfhost_scalar_shared_validation"
                           ]
                         },
                         "installation": {
@@ -4903,7 +4904,7 @@
     },
     {
       "name": "hia_emit",
-      "description": "Emit machine code using the operator-selected HIA producer. The direct producer accepts canonical lowering or an explicit supported checked Agent machine plan. The selfhost producer accepts only explicit primitive v8 scalar canonical object output with its server-pinned compiler; callers cannot choose an executable or compiler pin. No implicit optimizer, LLVM codegen or external assembler fallback is permitted. Shared output may use a separately identified linker. Reverify actual Core/plan bytes; build success does not claim execution or whole-language refinement. The build receipt retains the actual emitted object artifact and binds it to the final native bytes for independent consumers. Unsupported targets/plans return a diagnostic.",
+      "description": "Emit machine code using the operator-selected HIA producer. The direct producer accepts canonical lowering or an explicit supported checked Agent machine plan. The selfhost producer defaults to explicit primitive v8 scalar canonical object output with its server-pinned compiler. An administrator may instead select selfhost-scalar-shared-v1: one pure primitive-v8 u8 argument/result and one straight-line block, with zero-import shared linkage and fresh independent supplied-byte proof before publication. That profile does not enable evaluation or adoption. Callers cannot choose an executable, compiler pin or delivery profile. No implicit optimizer, LLVM codegen or external assembler fallback is permitted. Shared output may use a separately identified linker. Reverify actual Core/plan bytes; build success does not claim execution or whole-language refinement. The build receipt retains the actual emitted object artifact and binds it to the final native bytes for independent consumers. Unsupported targets/plans return a diagnostic.",
       "inputSchema": {
         "$schema": "https://json-schema.org/draft/2020-12/schema",
         "type": "object",
@@ -5285,6 +5286,9 @@
               },
               "adopted": {
                 "const": false
+              },
+              "selfhost_delivery_profile": {
+                "const": "selfhost-scalar-shared-v1"
               }
             },
             "required": [
@@ -5311,9 +5315,40 @@
                   }
                 },
                 "then": {
+                  "if": {
+                    "required": [
+                      "selfhost_delivery_profile"
+                    ]
+                  },
+                  "then": {
+                    "properties": {
+                      "linker_used": {
+                        "const": true
+                      }
+                    }
+                  },
+                  "else": {
+                    "properties": {
+                      "linker_used": {
+                        "const": false
+                      }
+                    }
+                  }
+                }
+              },
+              {
+                "if": {
+                  "required": [
+                    "selfhost_delivery_profile"
+                  ]
+                },
+                "then": {
                   "properties": {
+                    "codegen_backend": {
+                      "const": "hia-selfhost"
+                    },
                     "linker_used": {
-                      "const": false
+                      "const": true
                     }
                   }
                 }

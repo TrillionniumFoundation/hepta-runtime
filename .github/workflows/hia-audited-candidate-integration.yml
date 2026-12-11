@@ -40,7 +40,7 @@ permissions:
 env:
   # Freeze this feature pair; historical results retain their original source pins.
   # The exact producer must still pass all existing Runtime admission checks.
-  HEPTA_SOURCE_SHA: 'd03dc0f22e3e32e91c664d377e284c5fb68640ba'
+  HEPTA_SOURCE_SHA: '89028d51093ad1f2aa4010bda62d7ae2c4285cb6'
   CARGO_INCREMENTAL: '0'
   CARGO_PROFILE_DEV_DEBUG: '0'
   CARGO_PROFILE_TEST_DEBUG: '0'
@@ -156,6 +156,7 @@ jobs:
             --cold-report "$RUNNER_TEMP/hia-common-cold.json" \
             --output "$RUNNER_TEMP/hia-common-native" \
             --selfhost-object-producer \
+            --selfhost-scalar-shared-producer \
             --allow-disposable-sshd 2>&1 | tee "$RUNNER_TEMP/hia-common-stage/integration.log"
 
       - name: Preserve original stage outcomes

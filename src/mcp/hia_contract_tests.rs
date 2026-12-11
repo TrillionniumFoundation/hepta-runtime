@@ -307,3 +307,36 @@ fn lowering_plan_and_native_proofs_retain_the_exact_selected_subject() {
 		}
 	}
 }
+
+#[test]
+fn conditional_delivery_validates_only_the_selected_then_or_else_branch() {
+	let schema = json!({
+		"type":"object",
+		"if":{"properties":{"delivery":{"const":"shared"}}, "required":["delivery"]},
+		"then":{"properties":{"linked":{"const":true}}, "required":["linked"]},
+		"else":{"properties":{"linked":{"const":false}}, "required":["linked"]}
+	});
+	validate_vocabulary(&schema, &mut BTreeMap::new()).unwrap();
+	for (value, accepted) in [
+		(json!({"delivery":"shared", "linked":true}), true),
+		(json!({"delivery":"shared", "linked":false}), false),
+		(json!({"delivery":"shared"}), false),
+		(json!({"delivery":"object", "linked":false}), true),
+		(json!({"delivery":"object", "linked":true}), false),
+		(json!({"linked":false}), true),
+		(json!({"linked":true}), false),
+		(json!({}), false),
+	] {
+		assert_eq!(
+			check(&schema, &value, "delivery", 0).is_ok(),
+			accepted,
+			"{value}"
+		);
+	}
+	// A standalone else is inactive under JSON Schema; vocabulary remains checked.
+	let inactive = json!({"else":false});
+	validate_vocabulary(&inactive, &mut BTreeMap::new()).unwrap();
+	check(&inactive, &json!({}), "inactive", 0).unwrap();
+	let malformed = json!({"if":false, "else":{"unreviewedKeyword":true}});
+	assert!(validate_vocabulary(&malformed, &mut BTreeMap::new()).is_err());
+}

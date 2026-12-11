@@ -636,5 +636,123 @@ class FailedWorkerOutputControls(unittest.TestCase):
             self.assertFalse(receipt["streams"]["stdout"]["observation"]["eof"])
 
 
+
+class SelfhostScalarSharedEvidenceControls(unittest.TestCase):
+    """Synthetic binding controls; none of these fixture bytes is executable."""
+
+    def setUp(self):
+        original = SelfhostObjectEvidenceControls()
+        original.setUp()
+        for name in ("data", "manifest_sha", "cold_sha", "manifest", "producer", "pins", "build", "receipt"):
+            setattr(self, name, copy.deepcopy(getattr(original, name)))
+        self.producer["delivery_profile"] = integration.SELFHOST_SCALAR_SHARED_DELIVERY
+        self.pins["backend_sha256"] = sha256(integration.encoded({"producer": self.producer,
+            "worker_source_sha256": self.pins["worker_sha256"]})).hexdigest()
+        self.final = b"synthetic shared observation; never executable"
+        object_ref = copy.deepcopy(self.build["native_artifact"])
+        final_sha = sha256(self.final).hexdigest()
+        final_ref = {"id": "shared", "sha256": final_sha, "uri": "hia://artifacts/shared"}
+        self.build.update(native_artifact=final_ref, linker_used=True,
+            selfhost_delivery_profile=integration.SELFHOST_SCALAR_SHARED_DELIVERY)
+        self.receipt.update(schema="hepta.hia.agent.build.v3", native_artifact=copy.deepcopy(final_ref),
+            producer=copy.deepcopy(self.producer), installation=copy.deepcopy(self.pins),
+            output_kind="shared", delivery_profile=integration.SELFHOST_SCALAR_SHARED_DELIVERY,
+            object_artifact=copy.deepcopy(object_ref))
+        native = self.receipt["native_build"]
+        native.update(schema="hepta.hia.agent.selfhost-shared-build.v1",
+            producer=copy.deepcopy(self.producer), implementation_sha256=self.pins["backend_sha256"],
+            delivery_profile=integration.SELFHOST_SCALAR_SHARED_DELIVERY, build_deadline_met=True,
+            object_artifact=copy.deepcopy(object_ref), object_sha256=object_ref["sha256"], artifact_sha256=final_sha)
+        rows, queries, self.query_data = [], [], {}
+        for index, (name, result) in enumerate(integration.SELFHOST_SCALAR_OBLIGATIONS):
+            data = ("synthetic query bytes " + name).encode()
+            digest = sha256(data).hexdigest()
+            filename = f"{index:02d}-{name}.smt2"
+            rows.append({"name": name, "expected": result, "result": result,
+                         "query_file": filename, "query_sha256": digest})
+            queries.append({"name": filename, "sha256": digest,
+                            "artifact": {"id": name, "sha256": digest, "uri": "hia://artifacts/" + name}})
+            self.query_data[digest] = data
+        validation = {"ok": True, "complete": True, "status": "smt_validated",
+            "validation_mode": "independent_supplied_bytes",
+            "subject": {"object_sha256": object_ref["sha256"], "final_image_sha256": final_sha},
+            "obligations": rows}
+        native["linked_validation_queries"] = copy.deepcopy(queries)
+        self.linked = {"schema": "hepta.hia.selfhost-scalar-shared-build.v1", "ok": True, "kind": "shared",
+            "status": "independently_smt_validated_not_executed", "object_bytes_hex": self.data.hex(),
+            "object_sha256": object_ref["sha256"], "artifact_sha256": final_sha,
+            "producer": copy.deepcopy(self.producer), "producer_receipt": copy.deepcopy(native["producer_receipt"]),
+            "validation": copy.deepcopy(validation),
+            "claims": {"fresh_independent_actual_byte_validation": True, "mcp_profile_enabled": True,
+                "generated_program_executed": False, "actual_loaded_bytes_observed": False,
+                "serialized_receipt_authorizes_execution": False}}
+        self.proof = {"checks": [{"claim": "lowering_refinement", "status": "proved",
+            "checker": {"method": integration.SELFHOST_SCALAR_SHARED_METHOD, "installation": copy.deepcopy(self.pins)},
+            "subject": {"native_artifact": copy.deepcopy(final_ref), "build_receipt": self.build["build_receipt"]},
+            "global_safety_proved": False, "execution_authority_granted": False}]}
+        self.evidence = {"method": integration.SELFHOST_SCALAR_SHARED_METHOD, "outcome": "proved",
+            "deadline_met": True, "delivery_profile": integration.SELFHOST_SCALAR_SHARED_DELIVERY,
+            "artifact_binding": {"native_artifact": copy.deepcopy(final_ref), "build_receipt": self.build["build_receipt"],
+                "object_artifact": copy.deepcopy(object_ref), "object_sha256": object_ref["sha256"],
+                "final_image_sha256": final_sha}, "validation": copy.deepcopy(validation),
+            "queries": copy.deepcopy(queries)}
+
+    def validate(self):
+        integration.validate_selfhost_scalar_shared_capture(self.build, self.receipt, self.linked,
+            self.proof, self.evidence, self.data, self.final, self.query_data, pins=self.pins,
+            producer=self.producer, manifest=self.manifest, manifest_sha256=self.manifest_sha,
+            cold_report_sha256=self.cold_sha)
+
+    def test_complete_observation_binds_both_actual_byte_inputs_and_original_queries(self):
+        self.validate()
+
+    def test_changed_selection_bytes_or_scope_is_refused(self):
+        for mutation in ("compiler", "delivery", "linker", "object", "final", "execution", "proof_method",
+                         "global_claim", "boolean_exit", "deadline", "query_bytes", "query_inventory"):
+            with self.subTest(mutation=mutation):
+                self.setUp()
+                if mutation == "compiler":
+                    self.manifest_sha = "9" * 64
+                elif mutation == "delivery":
+                    self.build["selfhost_delivery_profile"] = "selfhost-shared-v1"
+                elif mutation == "linker":
+                    self.build["linker_used"] = False
+                elif mutation == "object":
+                    self.data += b"changed"
+                elif mutation == "final":
+                    self.final += b"changed"
+                elif mutation == "execution":
+                    self.build["native_execution_observed"] = True
+                elif mutation == "proof_method":
+                    self.proof["checks"][0]["checker"]["method"] = "complete_native_rederivation"
+                elif mutation == "global_claim":
+                    self.proof["checks"][0]["global_safety_proved"] = True
+                elif mutation == "boolean_exit":
+                    self.receipt["native_build"]["producer_receipt"]["capture"]["returncode"] = False
+                elif mutation == "deadline":
+                    self.evidence["deadline_met"] = False
+                elif mutation == "query_bytes":
+                    self.query_data[next(iter(self.query_data))] = b"changed fixture query"
+                else:
+                    self.evidence["queries"].pop()
+                with self.assertRaises(RuntimeError):
+                    self.validate()
+
+    def test_incomplete_or_reordered_finite_obligations_are_refused(self):
+        for mutation in ("incomplete", "unknown", "reordered", "extra"):
+            with self.subTest(mutation=mutation):
+                self.setUp()
+                value = self.evidence["validation"]
+                if mutation == "incomplete":
+                    value["complete"] = False
+                elif mutation == "unknown":
+                    self.proof["checks"][0]["status"] = "unknown"
+                elif mutation == "reordered":
+                    value["obligations"].reverse()
+                else:
+                    value["obligations"].append(copy.deepcopy(value["obligations"][-1]))
+                with self.assertRaises(RuntimeError):
+                    self.validate()
+
 if __name__ == "__main__":
     unittest.main()
