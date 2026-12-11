@@ -34,3 +34,7 @@ pub mod weight_owner;
 
 /// Pure finite-model nested path-utility research profile; no model or tool authority.
 pub mod weight_path_utility;
+
+/// Bounded continuous coefficient planning; no selection or publication authority.
+#[cfg(target_os = "linux")]
+pub mod weight_least_squares;

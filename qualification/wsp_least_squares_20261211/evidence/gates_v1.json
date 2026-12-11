@@ -1,0 +1,125 @@
+[
+  {
+    "name": "format_tests",
+    "command": [
+      "/home/qq/.cargo/bin/rustup",
+      "run",
+      "1.95.0",
+      "rustfmt",
+      "--edition",
+      "2021",
+      "/home/qq/HeptaRuntimeTasks/wsp-owner-epoch-main-1231a2d23bdc/qualification/wsp_least_squares_20261211/tests/solver.rs"
+    ],
+    "exit_code": 0,
+    "elapsed_seconds": 0.13512039184570312
+  },
+  {
+    "name": "solver_test",
+    "command": [
+      "/home/qq/.cargo/bin/cargo",
+      "+1.95.0",
+      "test",
+      "--locked",
+      "--offline",
+      "-j",
+      "2",
+      "--manifest-path",
+      "/home/qq/HeptaRuntimeTasks/wsp-owner-epoch-main-1231a2d23bdc/qualification/wsp_least_squares_20261211/Cargo.toml",
+      "--target-dir",
+      "/home/qq/HeptaRuntimeTasks/wsp-owner-epoch-main-1231a2d23bdc/qualification/wsp_laya_basis_20261211/target"
+    ],
+    "exit_code": 0,
+    "elapsed_seconds": 1.1641218662261963
+  },
+  {
+    "name": "qualification_clippy",
+    "command": [
+      "/home/qq/.cargo/bin/cargo",
+      "+1.95.0",
+      "clippy",
+      "--all-targets",
+      "--locked",
+      "--offline",
+      "-j",
+      "2",
+      "--manifest-path",
+      "/home/qq/HeptaRuntimeTasks/wsp-owner-epoch-main-1231a2d23bdc/qualification/wsp_least_squares_20261211/Cargo.toml",
+      "--target-dir",
+      "/home/qq/HeptaRuntimeTasks/wsp-owner-epoch-main-1231a2d23bdc/qualification/wsp_laya_basis_20261211/target",
+      "--",
+      "-D",
+      "warnings"
+    ],
+    "exit_code": 0,
+    "elapsed_seconds": 41.7565758228302
+  },
+  {
+    "name": "basis_regression",
+    "command": [
+      "/home/qq/.cargo/bin/cargo",
+      "+1.95.0",
+      "test",
+      "--locked",
+      "--offline",
+      "-j",
+      "2",
+      "--manifest-path",
+      "/home/qq/HeptaRuntimeTasks/wsp-owner-epoch-main-1231a2d23bdc/qualification/wsp_laya_basis_20261211/Cargo.toml",
+      "--",
+      "--test-threads=1"
+    ],
+    "exit_code": 0,
+    "elapsed_seconds": 3.8913443088531494
+  },
+  {
+    "name": "native_no_default",
+    "command": [
+      "/home/qq/.cargo/bin/cargo",
+      "+1.95.0",
+      "check",
+      "--lib",
+      "--no-default-features",
+      "--locked",
+      "--offline",
+      "-j",
+      "2"
+    ],
+    "exit_code": 0,
+    "elapsed_seconds": 49.21500062942505
+  },
+  {
+    "name": "native_all_features",
+    "command": [
+      "/home/qq/.cargo/bin/cargo",
+      "+1.95.0",
+      "check",
+      "--lib",
+      "--all-features",
+      "--locked",
+      "--offline",
+      "-j",
+      "2"
+    ],
+    "exit_code": 0,
+    "elapsed_seconds": 39.86603260040283
+  },
+  {
+    "name": "native_clippy",
+    "command": [
+      "/home/qq/.cargo/bin/cargo",
+      "+1.95.0",
+      "clippy",
+      "--lib",
+      "--all-features",
+      "--locked",
+      "--offline",
+      "-j",
+      "2",
+      "--",
+      "-D",
+      "warnings"
+    ],
+    "exit_code": 0,
+    "elapsed_seconds": 23.413862705230713
+  }
+]

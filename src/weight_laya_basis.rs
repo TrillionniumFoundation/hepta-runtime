@@ -22,6 +22,25 @@ pub const LAYA_SHARED_WIDTH: usize = 768;
 pub const LAYA_MAX_BASIS_RANK: usize = 64;
 const MAX_ORTHOGONALITY_ERROR: f64 = 1e-10;
 
+/// Distinguish the sole retryable F32 effective-radius failure without parsing
+/// error text or treating invalid identities or storage limits as rounding.
+#[derive(Debug)]
+struct EffectiveRadiusExceeded;
+
+impl std::fmt::Display for EffectiveRadiusExceeded {
+	fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+		formatter.write_str("represented F32 effective norm exceeds its radius")
+	}
+}
+
+impl std::error::Error for EffectiveRadiusExceeded {}
+
+pub(crate) fn is_effective_radius_rejection(error: &io::Error) -> bool {
+	error
+		.get_ref()
+		.is_some_and(|cause| cause.is::<EffectiveRadiusExceeded>())
+}
+
 fn reject(message: &str) -> io::Error {
 	io::Error::other(message)
 }
@@ -171,6 +190,10 @@ impl ValidatedLayaBasis {
 			digest: expected_sha256.to_owned(),
 			orthogonality_error_upper: error,
 		})
+	}
+
+	pub(crate) fn predecessor(&self) -> &WeightSnapshot {
+		&self.predecessor
 	}
 
 	pub fn rank(&self) -> usize {
@@ -362,7 +385,7 @@ pub fn compile_laya_basis_edit(
 	let (within_effective, exact_squared) = exact_f32_budget(&parsed.a, &after, parameter_radius)
 		.map_err(|e| reject(&e.to_string()))?;
 	if !within_effective {
-		return Err(reject("represented F32 effective norm exceeds its radius"));
+		return Err(io::Error::other(EffectiveRadiusExceeded));
 	}
 	let (within_parameter, _) =
 		exact_f32_budget(&parsed.a, &after, budget.maximum_parameter_delta_l2)
