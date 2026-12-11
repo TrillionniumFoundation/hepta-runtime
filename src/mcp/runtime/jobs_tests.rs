@@ -1017,12 +1017,61 @@ fn malformed_or_mismatched_cancel_ack_cannot_claim_a_confirmed_request_or_panic(
 
 #[test]
 fn unavailable_reuse_status_never_discloses_upstream_diagnostics() {
-	let status = unavailable_status("same-job-id");
+	let error = anyhow::anyhow!("remote helper stderr: FileNotFoundError /private-job SECRET");
+	let status = unavailable_status("same-job-id", &error);
 	assert_eq!(status["job_id"], "same-job-id");
 	assert_eq!(status["state"], "status_unavailable");
 	assert_eq!(status["status_authoritative"], false);
 	assert_eq!(status["automatic_retry"], false);
 	assert!(status.get("error").is_none());
+	assert_eq!(
+		observation_source_error_kind(&status),
+		Some(ObservationSourceErrorKind::Unclassified)
+	);
+	assert!(!status.to_string().contains("/private-job"));
+	assert!(!status.to_string().contains("SECRET"));
+}
+
+#[test]
+fn unavailable_reuse_status_projects_typed_sources_without_changing_unknown() {
+	for (source, expected) in [
+		(std::io::ErrorKind::NotFound, "io_not_found"),
+		(std::io::ErrorKind::PermissionDenied, "io_permission_denied"),
+		(std::io::ErrorKind::TimedOut, "io_timed_out"),
+		(std::io::ErrorKind::BrokenPipe, "io_other"),
+	] {
+		let error = anyhow::Error::new(std::io::Error::new(source, "PRIVATE_SOURCE"))
+			.context("PRIVATE_CONTEXT");
+		let status = unavailable_status("same-job-id", &error);
+		assert_eq!(
+			status,
+			json!({
+				"job_id":"same-job-id", "state":"status_unavailable", "outcome":"unknown",
+				"status_authoritative":false, "automatic_retry":false,
+				"observation_diagnostic":{"schema":OBSERVATION_DIAGNOSTIC_SCHEMA,
+					"source_error_kind":expected}
+			})
+		);
+		assert!(!status.to_string().contains("PRIVATE"));
+	}
+}
+
+#[tokio::test]
+async fn unavailable_reuse_status_projects_elapsed_without_claiming_termination() {
+	let source = tokio::time::timeout(Duration::ZERO, std::future::pending::<()>())
+		.await
+		.unwrap_err();
+	let error = anyhow::Error::new(source).context("PRIVATE_CONTEXT");
+	let status = unavailable_status("same-job-id", &error);
+	assert_eq!(
+		observation_source_error_kind(&status),
+		Some(ObservationSourceErrorKind::DeadlineElapsed)
+	);
+	assert_eq!(status["outcome"], "unknown");
+	assert_eq!(status["automatic_retry"], false);
+	assert!(status.get("exit_code").is_none());
+	assert!(status.get("termination_confirmed").is_none());
+	assert!(!status.to_string().contains("PRIVATE"));
 }
 
 #[test]
@@ -2013,9 +2062,13 @@ async fn confirmed_reuse_status_wait_releases_same_host_start_lock() {
 		if unavailable {
 			assert_eq!(status["state"], "status_unavailable");
 			assert_eq!(status["automatic_retry"], false);
+			assert_eq!(
+				observation_source_error_kind(&status),
+				Some(ObservationSourceErrorKind::Unclassified)
+			);
 			assert!(!status.to_string().contains("private upstream diagnostic"));
 		} else {
-			assert_eq!(status["state"], "exited");
+			assert_eq!(status, json!({"job_id":record.id,"state":"exited"}));
 		}
 	}
 }

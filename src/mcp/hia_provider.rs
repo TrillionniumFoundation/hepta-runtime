@@ -631,6 +631,17 @@ fn admission_failure(
 	Ok(response)
 }
 
+fn unconfirmed_operation_message(status: &Value) -> String {
+	let message = "The original job has no confirmed terminal outcome. Observe this same tool and request key; do not allocate a replacement.";
+	match super::runtime::jobs::observation_source_error_kind(status) {
+		Some(kind) => format!(
+			"{message} Status observation source_error_kind={}; remote_directory_state=unconfirmed.",
+			kind.label()
+		),
+		None => message.to_owned(),
+	}
+}
+
 /// Existing bindings never enter an execution path, including after cancellation.
 pub(super) async fn execute(tool: &str, arguments: Value, workdir: &Path) -> Result<Value> {
 	let config = runtime_config()?;
@@ -677,7 +688,12 @@ pub(super) async fn execute(tool: &str, arguments: Value, workdir: &Path) -> Res
 			let uncertain = raw["status"]["effect_outcome"] == "unknown"
 				|| raw["status"]["outcome"] == "unknown"
 				|| raw["job"]["launch_state"] == "unknown";
-			pending(&prepared, original_operation, uncertain.then_some(("HIA_OPERATION_UNKNOWN", "The original job has no confirmed terminal outcome. Observe this same tool and request key; do not allocate a replacement.")))
+			let message = unconfirmed_operation_message(&raw["status"]);
+			pending(
+				&prepared,
+				original_operation,
+				uncertain.then_some(("HIA_OPERATION_UNKNOWN", &message)),
+			)
 		}
 		Err(error) => observation_unavailable(&prepared, original_operation, &error),
 	}
