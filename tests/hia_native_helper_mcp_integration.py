@@ -609,6 +609,220 @@ def invocation_matches(result, lease):
             "native consumer did not execute the exact retained generation")
 
 
+def validate_selfhost_object_capture(build, receipt, encoding, data, *, pins, producer,
+                                     manifest, manifest_sha256, cold_report_sha256):
+    """Check one tool-returned object observation against its admitted producer."""
+    require(build.get("codegen_backend") == "hia-selfhost"
+            and all(build.get(field) is False for field in (
+                "llvm_codegen_used", "external_assembler_used", "linker_used",
+                "native_execution_observed", "adopted")),
+            "selfhost object emission changed its declared scope")
+    expected = {"compiler_manifest_sha256": manifest_sha256,
+                "compiler_executable_sha256": manifest["executable_sha256"],
+                "compiler_source_sha256": manifest["source_sha256"],
+                "compiler_cold_report_sha256": cold_report_sha256,
+                "compiler_provenance": {key: manifest[key] for key in
+                    ("compiler_sha256", "frontend_sha256", "packer_sha256")}}
+    require(producer.get("kind") == "selfhost"
+            and producer.get("whole_worker_self_hosted") is False
+            and all(producer.get(key) == value for key, value in expected.items())
+            and sha256(encoded({"producer": producer,
+                "worker_source_sha256": pins["worker_sha256"]})).hexdigest() == pins["backend_sha256"],
+            "selfhost discovery differs from the pinned compiler or installed backend")
+    native = receipt.get("native_build", {})
+    raw = native.get("producer_receipt", {})
+    artifact_sha = sha256(data).hexdigest()
+    require(receipt.get("schema") == "hepta.hia.agent.build.v2"
+            and receipt.get("producer") == native.get("producer") == producer
+            and receipt.get("installation") == pins
+            and receipt.get("native_artifact") == build["native_artifact"]
+            and receipt.get("candidate") == build["candidate"]
+            and receipt.get("backend_profile") == build["backend_profile"]
+            and receipt.get("output_kind") == "object"
+            and receipt.get("codegen", {}).get("kind") == "canonical"
+            and native.get("implementation_sha256") == pins["backend_sha256"]
+            and native.get("schema") == "hepta.hia.agent.selfhost-build.v1"
+            and raw.get("schema") == "hepta.hia.program.selfhost-native.v1"
+            and raw.get("ok") is True and raw.get("kind") == "object"
+            and raw.get("status") == "native_emitted_not_executed"
+            and all(raw.get(key) == value for key, value in expected.items())
+            and raw.get("artifact_sha256") == raw.get("object_sha256")
+                == receipt.get("object_sha256") == build["native_artifact"]["sha256"] == artifact_sha
+            and type(raw.get("artifact_bytes")) is int and raw["artifact_bytes"] == len(data),
+            "selfhost build receipt changed its actual object or selected producer")
+    capture = raw.get("capture", {})
+    require(capture.get("execution") == "sealed-memfd-exec"
+            and type(capture.get("returncode")) is int and capture["returncode"] == 0
+            and all(capture.get(key) is True for key in
+                    ("leader_reaped", "stdout_complete", "stderr_complete"))
+            and capture.get("stdout_sha256") == artifact_sha
+            and type(capture.get("stdout_bytes")) is int and capture["stdout_bytes"] == len(data)
+            and type(capture.get("stderr_bytes")) is int and capture["stderr_bytes"] == 0,
+            "selfhost compiler lacks its completed native execution observation")
+    required_claims = {"native_representation_and_codegen": True, "python_emitter_used": False,
+        "external_linker_used": False, "fallback_used": False, "compiler_executed": True,
+        "generated_program_executed": False, "hosted_cli_and_publication": True,
+        "operator_pin_is_correctness_proof": False, "whole_native_delivery_qualified": False,
+        "production_activated": False}
+    require(encoded(raw.get("claims")) == encoded(required_claims),
+            "selfhost producer receipt changed its bounded claims")
+    checks = encoding.get("checks")
+    require(type(checks) is list and len(checks) == 1
+            and checks[0].get("claim") == "encoding_check"
+            and checks[0].get("status") == "proved"
+            and checks[0].get("subject", {}).get("native_artifact") == build["native_artifact"]
+            and checks[0].get("subject", {}).get("build_receipt") == build["build_receipt"]
+            and checks[0].get("checker", {}).get("installation") == pins,
+            "selfhost encoding replay did not prove this installed producer's object")
+
+def selfhost_identity_expected(core):
+    """Fix the consumer ABI and expected values to the reviewed discovery example."""
+    params = [{"name": "value", "type": "u8"}]
+    expected = {"schema": "hepta.hia.program.v8", "module": "discovery_identity",
+        "functions": [{"name": "identity", "params": params, "returns": ["u8"],
+            "effects": [], "entry": "entry", "blocks": [{"id": "entry", "params": params,
+                "ops": [], "term": {"op": "ret", "values": ["value"]}}]}]}
+    require(encoded(core) == encoded(expected),
+            "native consumer requires the reviewed scalar u8 identity discovery example")
+    return bytes(range(256))
+
+def validate_selfhost_identity_execution(core, returncode, stdout, stderr):
+    expected = selfhost_identity_expected(core)
+    require(type(returncode) is int and returncode == 0
+            and stdout == expected.hex().encode("ascii") and stderr == b"",
+            "native consumer did not return every expected u8 identity result")
+
+def selfhost_cli_main(argv):
+    """Enter the public CLI only after admitting the selected source in this child."""
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--hepta", type=Path, required=True)
+    parser.add_argument("--import-cache", type=Path, required=True)
+    parser.add_argument("--source", type=Path, required=True)
+    parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument("--manifest", type=Path, required=True)
+    parser.add_argument("--manifest-sha256", required=True)
+    args = parser.parse_args(argv)
+    prepare_source_imports([args.hepta], args.import_cache)
+    sys.path.insert(0, str(args.hepta))
+    from hepta.cli import hia_main
+    return hia_main(["build", str(args.source), "--backend", "selfhost",
+        "--selfhost-manifest", str(args.manifest), "--selfhost-manifest-sha256",
+        args.manifest_sha256, "-o", str(args.output)])
+
+def retained_selfhost_command(argv, *, directory, label, environment, timeout,
+                              stdout_limit=1024 * 1024):
+    """Retain this single command's result; an incomplete command is never retried."""
+    from hepta import clang_capture
+    event = {"argv": [str(part) for part in argv], "wall_limit_seconds": timeout,
+        "stdout_limit_bytes": stdout_limit, "stderr_limit_bytes": 65536,
+        "capture_source_sha256": digest(clang_capture.__file__),
+        "capture_implementation": "hepta.clang_capture.run_bounded",
+        "capture_scope": "owned_process_group_and_direct_leader",
+        "detached_descendant_containment": False,
+        "status": "STARTED", "returncode": None}
+    write_json(directory / (label + ".json"), event)
+    started = time.monotonic()
+    stdout = stderr = b""
+    try:
+        remaining = timeout - (time.monotonic() - started)
+        require(remaining > 0, "command exhausted its original observation budget before launch")
+        result = clang_capture.run_bounded(event["argv"], cwd=directory, env=environment,
+            timeout=remaining, stdout_limit=stdout_limit, stderr_limit=65536, stdin_limit=0)
+        require(type(result.raw_stdout) is bytes and type(result.raw_stderr) is bytes,
+                "bounded native capture did not retain exact stream bytes")
+        stdout, stderr = result.raw_stdout, result.raw_stderr
+        event.update(returncode=result.returncode, leader_reaped=True,
+                     owned_process_group_cleanup_returned=True)
+        require(time.monotonic() - started <= timeout,
+                "command observation exceeded its original wall-time budget")
+        event["status"] = "COMPLETED"
+        return subprocess.CompletedProcess(event["argv"], result.returncode, stdout, stderr)
+    except BaseException as exc:
+        event.update(status="REJECTED", error={"type": type(exc).__name__,
+            "code": getattr(exc, "code", None), "message": str(exc)})
+        capture = getattr(exc, "capture", None)
+        if capture is not None:
+            stdout, stderr = capture.stdout, capture.stderr
+            event.update(returncode=capture.returncode, stdout_total_bytes=capture.stdout_total_bytes,
+                         stderr_total_bytes=capture.stderr_total_bytes)
+        event["capture_error"] = getattr(exc, "capture_error", None)
+        raise
+    finally:
+        event["wall_seconds"] = time.monotonic() - started
+        for name, data in (("stdout", stdout), ("stderr", stderr)):
+            path = directory / (label + "." + name)
+            path.write_bytes(data)
+            event[name] = {"path": path.name, "bytes": len(data), "sha256": sha256(data).hexdigest()}
+        write_json(directory / (label + ".json"), event)
+
+def execute_selfhost_identity_object(core, data, *, object_path, output, private,
+                                     hepta, manifest_path, manifest_sha256, receipt, environment):
+    """Consume the exact MCP object separately from the object-only emit API."""
+    expected = selfhost_identity_expected(core)
+    require(object_path.read_bytes() == data, "MCP object changed before its native consumer")
+    directory = output / "selfhost-object-consumer"
+    directory.mkdir(mode=0o700)
+    source, cli_object = directory / "identity.core.json", directory / "cli.o"
+    write_json(source, core)
+    cli = retained_selfhost_command([sys.executable, "-I", "-B", str(Path(__file__).resolve()),
+        "--selfhost-cli", "--hepta", hepta, "--import-cache", private / "selfhost-cli-import-cache",
+        "--source", source, "--output", cli_object, "--manifest", manifest_path,
+        "--manifest-sha256", manifest_sha256], directory=directory, label="public-cli",
+        environment=environment, timeout=45)
+    require(cli.returncode == 0 and cli.stderr == b"", "public selfhost CLI failed")
+    cli_receipt = json.loads(cli.stdout)
+    raw = receipt["native_build"]["producer_receipt"]
+    require(cli_object.read_bytes() == data and all(encoded(cli_receipt.get(key)) == encoded(raw.get(key)) for key in (
+                "schema", "ok", "status", "kind", "profile", "target", "core_sha256",
+                "compiler_wire_sha256", "compiler_manifest_sha256", "compiler_executable_sha256",
+                "compiler_source_sha256", "compiler_cold_report_sha256", "compiler_provenance",
+                "artifact_sha256", "artifact_bytes", "object_sha256", "exports", "claims")),
+            "public CLI did not reproduce the MCP object with the same compiler selection")
+    write_json(directory / "public-cli-receipt.json", cli_receipt)
+    caller = directory / "caller.c"
+    caller.write_text("#include <stdint.h>\n#include <stdio.h>\nextern uint8_t identity(uint8_t);\n"
+        "int main(void) { int mismatch=0; for(unsigned x=0; x<256; ++x) {\n"
+        "uint8_t value=identity((uint8_t)x); if(printf(\"%02x\", (unsigned)value)<0) return 2;\n"
+        "if(value!=(uint8_t)x) mismatch=1; } return mismatch; }\n", encoding="utf-8")
+    cc = shutil.which("cc", path=environment.get("PATH"))
+    require(cc is not None, "the hosted native consumer requires the installed C compiler")
+    cc = Path(cc).resolve()
+    cc_sha256 = digest(cc)
+    executable = directory / "caller"
+    linked = retained_selfhost_command([cc, "-std=c11", "-Werror", caller, object_path,
+        "-Wl,-z,defs,-z,noexecstack", "-o", executable], directory=directory, label="link",
+        environment=environment, timeout=20, stdout_limit=65536)
+    require(linked.returncode == 0, "C consumer could not link the exact MCP object")
+    executable_sha256 = digest(executable)
+    ran = retained_selfhost_command([executable], directory=directory, label="execute",
+        environment=environment, timeout=5, stdout_limit=512)
+    try:
+        actual = list(bytes.fromhex(ran.stdout.decode("ascii")))
+    except (UnicodeError, ValueError):
+        actual = None
+    observed = {"status": "OBSERVED", "scope": "reviewed_discovery_identity_all_u8_inputs", "function": "identity",
+        "object_sha256": sha256(data).hexdigest(), "object_bytes": len(data),
+        "cli_object_sha256": digest(cli_object), "cli_receipt": cli_receipt,
+        "compiler_manifest_sha256": manifest_sha256,
+        "harness_c_compiler": {"path": str(cc), "sha256": cc_sha256},
+        "caller_source_sha256": digest(caller), "executable_sha256": executable_sha256,
+        "harness_external_linker_used": True, "selfhost_emit_linker_used": False,
+        "inputs": list(range(256)), "expected_outputs": list(expected),
+        "actual_outputs": actual, "native_returncode": ran.returncode,
+        "stdout_sha256": sha256(ran.stdout).hexdigest(), "stderr_sha256": sha256(ran.stderr).hexdigest(),
+        "expected_cases": 256, "independent_machine_refinement_proved": False,
+        "selfhost_shared_or_evaluate_api_qualified": False}
+    write_json(directory / "observation.json", observed)
+    validate_selfhost_identity_execution(core, ran.returncode, ran.stdout, ran.stderr)
+    require(object_path.read_bytes() == cli_object.read_bytes() == data
+            and digest(manifest_path) == manifest_sha256 and digest(cc) == cc_sha256
+            and digest(executable) == executable_sha256,
+            "native consumer inputs or linked executable changed during execution")
+    observed.update(status="PASS", cases_passed=256)
+    write_json(directory / "observation.json", observed)
+    return observed
+
+
 def selfhost_shared_scenario(session, output, linker_sha256):
     """Exercise the selected producer through tools, then call its exact ELF."""
     from tools.hia_agent_native_qualification import add_program, exhaustive_u8_workload
@@ -786,8 +1000,11 @@ def main(argv=None):
     parser.add_argument("--cold-report", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--allow-disposable-sshd", action="store_true")
-    parser.add_argument("--selfhost-shared", action="store_true",
-                        help="Qualify the explicitly pinned scalar selfhost shared delivery")
+    selection = parser.add_mutually_exclusive_group()
+    selection.add_argument("--selfhost-shared", action="store_true",
+                           help="Qualify the explicitly pinned scalar selfhost shared delivery")
+    selection.add_argument("--selfhost-object-producer", action="store_true",
+                           help="Also qualify the pinned selfhost object producer and its independent consumer")
     args = parser.parse_args(argv)
     require(sys.flags.isolated == 1 and sys.dont_write_bytecode is True,
             "joint qualification requires Python -I -B")
@@ -819,7 +1036,7 @@ def main(argv=None):
             native_calls="independent qualification caller over the exact MCP artifact",
             service_evaluation_qualified=False, service_slot_lifecycle_qualified=False)
     journal = (output / "calls.jsonl").open("xb")
-    ssh = transport = consumer = client = None
+    ssh = transport = consumer = client = selfhost_client = None
     config_path = None
     cleanup_errors = []
     started = time.monotonic_ns()
@@ -1120,6 +1337,104 @@ def main(argv=None):
             "repeat": repeated, "after_restart": after_restart,
             "owner_status": failed_observation, "owner_output": failed_output}
         report["checks"]["wrong_pin_unknown_keeps_original_job_across_restart"] = True
+        if args.selfhost_object_producer:
+            close_transport()
+            check_import_sources()
+            from tools.build_hia_core_json_cli import build as build_selfhost_compiler
+            executable = build_selfhost_compiler(output / "selfhost-compiler", compiler,
+                args.cold_report.resolve(), output_profile="elf")
+            compiler_manifest_path = executable.parent / "compiler-manifest.json"
+            compiler_manifest = json.loads(compiler_manifest_path.read_bytes())
+            compiler_manifest_sha = digest(compiler_manifest_path)
+            require(compiler_manifest["cold_report_sha256"] == report["cold_report_sha256"]
+                    and compiler_manifest["compiler_sha256"] == report["cold_source_binding"]["compiler_sha256"]
+                    and compiler_manifest["executable_sha256"] == digest(executable),
+                    "selfhost compiler was not built from this admitted cold B3")
+            selected_command = [sys.executable, "-B", "-E", "-s", "-m", "hepta.hia_agent_worker",
+                "--installation-manifest", "--selfhost-compiler-manifest", str(compiler_manifest_path),
+                "--selfhost-compiler-sha256", compiler_manifest_sha]
+            selected = subprocess.run(selected_command, cwd=hepta, env=env,
+                stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=30)
+            (output / "selfhost-installation.stdout.json").write_bytes(selected.stdout)
+            (output / "selfhost-installation.stderr.log").write_bytes(selected.stderr)
+            require(selected.returncode == 0, "real worker rejected the cold-built selfhost compiler")
+            selected_pins = json.loads(selected.stdout)
+            require(set(selected_pins) == {"worker_sha256", "backend_sha256", "catalog_sha256"}
+                    and selected_pins["worker_sha256"] == pins["worker_sha256"]
+                    and selected_pins["catalog_sha256"] == pins["catalog_sha256"]
+                    and selected_pins["backend_sha256"] != pins["backend_sha256"],
+                    "selfhost selection lost the common source or separate producer identity")
+            selfhost_config = copy.deepcopy(config)
+            selfhost_config["state_dir"] = str(private / "selfhost-controller-state")
+            selfhost_config["hosts"]["loopback"]["remote_state_dir"] = str(private / "selfhost-owner-state")
+            selfhost_config["hia_worker"].update(selected_pins,
+                state_root=str(private / "selfhost-worker-state"),
+                selfhost_compiler_manifest=str(compiler_manifest_path),
+                selfhost_compiler_sha256=compiler_manifest_sha)
+            selfhost_config["hia_worker"].pop("native_helpers_manifest")
+            selfhost_config["hia_worker"].pop("native_helpers_sha256")
+            selfhost_config_path = output / "selfhost-runtime-config.json"
+            write_json(selfhost_config_path, selfhost_config)
+            transport = open_transport(selfhost_config_path)
+            verify_native(transport.list_tools())
+            selfhost_client = ToolClient(checked_call, catalog_path=catalog_path,
+                journal=lambda event: record(journal, event))
+            selfhost = {"installation": selected_pins, "compiler_manifest_sha256": compiler_manifest_sha,
+                "compiler_manifest": compiler_manifest,
+                "compiler_build": json.loads((executable.parent / "build.json").read_bytes()),
+                "calls": selfhost_client.records,
+                "scope": {"output_kind": "object", "codegen": "canonical",
+                    "independent_machine_refinement_proved": False,
+                    "mcp_shared_evaluate_or_adopt_qualified": False}}
+            report["selfhost_object"] = selfhost
+            selected_session = Session(selfhost_client, prefix=campaign["request_prefix"] + "-selfhost")
+            require(selected_session.manifest["installation"] == selected_pins,
+                    "MCP discovery lost the selfhost installation selection")
+            backend = selected_session.read_json(selected_session.manifest["profile_manifests"]["backend"])
+            require(backend["output_kinds"] == ["object"]
+                    and backend["core_schemas"] == ["hepta.hia.program.v8"]
+                    and backend["object_emission_external_tool"] is True
+                    and backend["object_emission_tool"] == "operator-pinned HIA selfhost compiler"
+                    and backend["external_assembler_used"] is False,
+                    "selfhost discovery advertised a different producer scope")
+            example = selected_session.read_json(selected_session.manifest["resources"]["examples"])
+            require(example["core"]["schema"] == "hepta.hia.program.v8",
+                    "selfhost discovery did not supply an explicit v8 example")
+            selected_session.freeze(example["workload"])
+            candidate = selected_session.import_program(example["core"])
+            admitted = selected_session.verify(candidate)
+            require(len(admitted["checks"]) == 1 and admitted["checks"][0]["claim"] == "core_admission"
+                    and admitted["checks"][0]["status"] == "proved",
+                    "selfhost discovery example did not receive Core admission")
+            emitted = selected_session.emit(candidate,
+                receipts=[admitted["verification_receipt"]], kind="object")
+            encoded_object = selected_session.encoding(candidate, emitted)
+            receipt = selected_session.read_json(emitted["build_receipt"])
+            data = selected_session.read(emitted["native_artifact"])
+            validate_selfhost_object_capture(emitted, receipt, encoded_object, data,
+                pins=selected_pins, producer=backend["producer"], manifest=compiler_manifest,
+                manifest_sha256=compiler_manifest_sha, cold_report_sha256=report["cold_report_sha256"])
+            require(selected_session.read(receipt["object_artifact"]) == data,
+                    "selfhost retained object differs from its emitted artifact")
+            selfhost.update(discovery=selected_session.discovery, backend=backend,
+                example=example, candidate=candidate, core_admission=admitted,
+                emission=emitted, encoding=encoded_object, build_receipt=receipt,
+                object_sha256=sha256(data).hexdigest(), object_bytes=len(data))
+            object_path = output / "selfhost-object.o"
+            object_path.write_bytes(data)
+            report["checks"]["selfhost_cold_B3_installed_through_actual_MCP_and_SSH"] = True
+            report["checks"]["selfhost_object_receipt_and_same_producer_encoding"] = True
+            save()
+            check_import_sources()
+            selfhost["object_consumer"] = execute_selfhost_identity_object(example["core"], data,
+                object_path=object_path, output=output, private=private, hepta=hepta,
+                manifest_path=compiler_manifest_path, manifest_sha256=compiler_manifest_sha,
+                receipt=receipt, environment=env)
+            report["checks"]["selfhost_MCP_object_matches_public_CLI_object"] = True
+            report["checks"]["selfhost_MCP_object_executed_all_256_u8_inputs"] = True
+            save()
+
+
         report["sources_after"] = {
             "runtime": source_identity(runtime_source, args.expected_runtime_source),
             "hepta": source_identity(hepta, args.expected_hepta_source)}
@@ -1150,7 +1465,8 @@ def main(argv=None):
 
                 failed_jobs = {
                     row["response"]["operation"]["job_id"]
-                    for row in (client.records if client is not None else [])
+                    for row in ((client.records if client is not None else [])
+                                + (selfhost_client.records if selfhost_client is not None else []))
                     if row.get("response", {}).get("status") == "unknown"
                     and isinstance(row.get("response", {}).get("operation"), dict)
                     and row["response"]["operation"].get("host") == "loopback"
@@ -1190,5 +1506,7 @@ def main(argv=None):
 if __name__ == "__main__":
     if len(sys.argv) > 1 and sys.argv[1] == "--consumer":
         consumer_main(sys.argv[2:])
+    elif len(sys.argv) > 1 and sys.argv[1] == "--selfhost-cli":
+        raise SystemExit(selfhost_cli_main(sys.argv[2:]))
     else:
         raise SystemExit(main())

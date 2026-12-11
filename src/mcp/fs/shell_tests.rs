@@ -14,6 +14,22 @@
 
 use super::*;
 
+async fn completed_original_shell_output(outcome: ShellOutcome) -> String {
+	let Some(uri) = outcome.resource_uri else {
+		return outcome.text;
+	};
+	let id = super::super::background::job_id_from_uri(&uri).expect("original job id");
+	for _ in 0..250 {
+		let view = super::super::background::read(id).expect("original promoted job is registered");
+		if let super::super::background::JobStatus::Exited(code) = view.status {
+			assert_eq!(code, 0, "original command must succeed: {}", view.output);
+			return view.output;
+		}
+		tokio::time::sleep(Duration::from_millis(20)).await;
+	}
+	panic!("the original promoted child must finish within the existing observation budget");
+}
+
 #[tokio::test]
 async fn test_shell_misuse_always_rejected() {
 	// No modes: misuse is a hard error, nothing executes.
@@ -112,6 +128,12 @@ async fn test_foreground_timeout_promotes_same_command() {
 		"output after promotion is preserved: {:?}",
 		finished.output
 	);
+	let completed = completed_original_shell_output(ShellOutcome {
+		text: String::new(),
+		resource_uri: Some(uri),
+	})
+	.await;
+	assert_eq!(completed, finished.output);
 }
 
 #[test]
@@ -447,6 +469,13 @@ async fn a_scratch_heredoc_and_a_piped_read_run() {
 	);
 	let call =
 		crate::mcp::McpToolCall::test_call("shell", serde_json::json!({ "command": command }));
-	let out = execute_shell_command(&call, None).await.expect("runs");
+	let mut out = execute_shell_command(&call, None).await.expect("runs");
+	// Promotion preserves the original command; inspect its result instead of
+	// mistaking the documented foreground response for the completed output.
+	out.text = completed_original_shell_output(ShellOutcome {
+		text: out.text,
+		resource_uri: out.resource_uri.take(),
+	})
+	.await;
 	assert!(out.text.contains("hello"), "{}", out.text);
 }

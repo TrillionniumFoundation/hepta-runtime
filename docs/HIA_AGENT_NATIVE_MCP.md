@@ -32,15 +32,22 @@ interpreter, source root, store root or environment. The installation and artifa
 capture roots must fit that host's read policy. The private state root requires
 read/write authorization and must be disjoint from the source installation.
 
-The worker pin is SHA-256 of canonical compact UTF-8 JSON mapping the installed
-worker's sorted source/resource inventory to the SHA-256 of each file's bytes.
-Use the inventory returned by the installation manifest; a hand-maintained list
-of Python and discovery files can omit newly required resources. The backend
-and catalog have separate identities. The
-adapter passes all three expected pins on fixed argv; the worker checks them
-before creating writable service state and reports actual installed hashes.
-This binds the installed Python source. It does not attest the Python executable,
-OS, linker, system libraries or hardware firmware.
+The worker pin is SHA-256 of canonical compact UTF-8 JSON mapping installed
+relative paths to the SHA-256 of their actual bytes. The selected Hepta version's
+`hepta.hia_agent_contract.installation_manifest` is the authority for this
+inventory. It includes the production `hepta/**/*.py` modules, the complete
+`DISCOVERY_FILES` collection, and the explicitly enumerated native-source and
+build-resource collections. Packaged `hepta/_data` assets are included through
+those resource collections, not mistaken for Python modules. The inventory is
+therefore larger than the tool catalog and two introductory language documents;
+do not reconstruct its pin from that older subset or from a Git commit ID.
+
+The backend and catalog have separate identities. The adapter passes all three
+expected pins on fixed argv; the worker checks them before creating writable
+service state and reports actual installed hashes. Native helpers, when selected,
+have the additional bundle identity described below. These pins bind the listed
+source and resource bytes. They do not attest the Python executable, OS, linker,
+system libraries or hardware firmware.
 
 The state root belongs to the configured operator authority and persists across
 its sessions. It is not per-ChatGPT-user isolation. HTTP credentials and native
@@ -350,6 +357,50 @@ changes must still exercise the actual MCP/SSH/native lifecycle. A successful
 run qualifies the recorded Runtime commit with the frozen Hepta commit. It does
 not qualify the latest Hepta main, update the producer pin, or deploy a worker.
 Changing that pin requires a separately reviewed producer/source pair.
+
+## Separate object and shared qualification scenarios
+
+The audited-candidate workflow keeps the original direct/native-helper run with
+`--selfhost-object-producer` and a separate `--selfhost-shared` invocation. Each
+has its own output directory, result and retained operation ownership. The two
+selection flags are mutually exclusive; an ambiguous invocation is rejected
+before source admission or any scenario starts. Both workflow pins must identify
+the same reviewed Hepta source. These are finite, source-bound qualification
+paths, not a deployment or a transfer of historical receipts to new source.
+
+The added selfhost scenario builds the standalone compiler with the admitted B3
+and that run's original matching cold report, then queries its actual installation
+with the same manifest selection used in the Runtime profile. It opens the real
+Rust stdio router and SSH worker with separate private state, reads the selected
+producer's discovery example, and calls context, candidate, Core admission,
+canonical object emission and same-producer encoding verification through MCP.
+It retains the actual object and checks the build.v2 receipt against the compiler
+manifest, executable, cold identity and backend pin. A source-admitted child then
+enters the public `hia build --backend selfhost` CLI with that same manifest and
+requires byte-identical object output. The harness links the exact MCP-returned
+object to a small C caller and executes all 256 u8 inputs of the reviewed discovery
+identity example in a separate process, retaining every expected and actual
+result, the object and executable hashes, and command outputs. Linking belongs
+to this explicit test consumer; the selfhost emit API remains object-only with
+`linker_used: false`. CLI observation is bounded by 45 seconds, with the producer's
+original 30-second build limit unchanged; C linking and execution are bounded by
+20 and 5 seconds. Commands use the admitted source's bounded capture, which
+retains a non-reaped leader until its one process-group cleanup attempt, bounds
+both streams and records any capture or cleanup failure. This is process
+lifetime control, without claiming containment of detached descendants. This
+is a finite ABI execution check, not a performance result
+or independent machine-refinement proof. It does not replace any
+direct/helper scenario or relax the 180+3-second cold budget, 45-minute job limit,
+source checks, hosted-runner restriction or SSH lifecycle. This scenario qualifies
+neither selfhost shared/evaluate/adopt routes nor independent machine refinement.
+
+The previous common pin `914bba13ff5a34ce9e0f8c9a34321254bfa4fb1d` and audited
+pin `bbc149b477c379b207d689437dd18d5567d5c748` remain attached to their historical
+Runtime commits and run records. They cannot qualify the expanded current
+catalog. In particular, [run 48762495491](https://github.com/TrillionniumFoundation/hepta-runtime/actions/runs/48762495491)
+completed successfully on 2026-12-11 for Runtime
+`29321e368e8c8a0a3a4c8c18fdc16f5e4129ec65` and the frozen `bbc149` producer;
+that run did not exercise this new selfhost-object scenario.
 
 Historical [run 48755853186](https://github.com/TrillionniumFoundation/hepta-runtime/actions/runs/48755853186)
 completed successfully on 2026-12-11 with Runtime
