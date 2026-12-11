@@ -61,6 +61,16 @@ fn selfhost_config() -> RuntimeConfig {
 	config
 }
 
+fn selfhost_shared_config() -> RuntimeConfig {
+	let mut config = selfhost_config();
+	config
+		.hia_worker
+		.as_mut()
+		.unwrap()
+		.selfhost_delivery_profile = Some(SELFHOST_SHARED_DELIVERY_PROFILE.into());
+	config
+}
+
 #[test]
 fn absent_native_helper_selection_preserves_legacy_profile_bytes() {
 	let profile = config().hia_worker.unwrap();
@@ -81,7 +91,9 @@ fn absent_native_helper_selection_preserves_legacy_profile_bytes() {
 		.params
 		.args
 		.iter()
-		.any(|arg| arg.contains("native-helpers") || arg.contains("selfhost-compiler")));
+		.any(|arg| arg.contains("native-helpers")
+			|| arg.contains("selfhost-compiler")
+			|| arg.contains("selfhost-delivery")));
 	validate_report(
 		&prepared,
 		&serde_json::to_vec(&rejected_report(&prepared)).unwrap(),
@@ -304,7 +316,11 @@ fn selfhost_selection_binds_fixed_argv_profile_and_existing_request_owner() {
 		.env
 		.keys()
 		.any(|key| key.starts_with("HEPTA_HIA_")));
-	for field in ["selfhost_compiler_manifest", "selfhost_compiler_sha256"] {
+	for field in [
+		"selfhost_compiler_manifest",
+		"selfhost_compiler_sha256",
+		"selfhost_delivery_profile",
+	] {
 		let mut arguments = artifact_request("input");
 		arguments[field] = json!("caller-selected");
 		assert!(prepare_request(
@@ -373,6 +389,83 @@ fn selfhost_profiles_require_paired_pins_and_disjoint_admitted_paths() {
 	}
 }
 
+#[test]
+fn shared_delivery_binds_profile_request_and_fixed_worker_argv() {
+	let original_config = selfhost_config();
+	let selected_config = selfhost_shared_config();
+	selected_config.validate().unwrap();
+	let original = prepare_request(
+		&original_config,
+		"hia_describe",
+		json!({"section":"manifest"}),
+		Path::new("/controller"),
+	)
+	.unwrap();
+	let selected = prepare_request(
+		&selected_config,
+		"hia_describe",
+		json!({"section":"manifest"}),
+		Path::new("/controller"),
+	)
+	.unwrap();
+	let mut expected = serde_json::to_value(&original.profile).unwrap();
+	assert!(expected.get("selfhost_delivery_profile").is_none());
+	expected["selfhost_delivery_profile"] = json!(SELFHOST_SHARED_DELIVERY_PROFILE);
+	assert_eq!(serde_json::to_value(&selected.profile).unwrap(), expected);
+	assert_ne!(
+		original.worker.profile_sha256,
+		selected.worker.profile_sha256
+	);
+	assert_ne!(
+		original.worker.request_sha256,
+		selected.worker.request_sha256
+	);
+	assert_eq!(
+		selected
+			.params
+			.args
+			.windows(2)
+			.filter(|pair| pair[0] == "--selfhost-delivery-profile"
+				&& pair[1] == SELFHOST_SHARED_DELIVERY_PROFILE)
+			.count(),
+		1
+	);
+	assert!(!original
+		.params
+		.args
+		.iter()
+		.any(|arg| arg == "--selfhost-delivery-profile"));
+	let report = rejected_report(&selected);
+	validate_report(&selected, &serde_json::to_vec(&report).unwrap(), 0).unwrap();
+	let mut stale = report;
+	stale["profile_sha256"] = json!(original.worker.profile_sha256);
+	assert!(validate_report(&selected, &serde_json::to_vec(&stale).unwrap(), 0).is_err());
+}
+
+#[test]
+fn shared_delivery_refuses_unknown_profiles_and_unpaired_compiler_selection() {
+	for value in ["", "shared", "selfhost-scalar-shared-v2"] {
+		let mut selected = selfhost_shared_config();
+		selected
+			.hia_worker
+			.as_mut()
+			.unwrap()
+			.selfhost_delivery_profile = Some(value.into());
+		assert!(selected.validate().is_err());
+	}
+	let mut unpaired = config();
+	unpaired
+		.hia_worker
+		.as_mut()
+		.unwrap()
+		.selfhost_delivery_profile = Some(SELFHOST_SHARED_DELIVERY_PROFILE.into());
+	assert!(unpaired.validate().is_err());
+	let mut wrong_type =
+		serde_json::to_value(selfhost_shared_config().hia_worker.unwrap()).unwrap();
+	wrong_type["selfhost_delivery_profile"] = json!(true);
+	assert!(serde_json::from_value::<HiaWorkerProfile>(wrong_type).is_err());
+}
+
 fn emission_report(
 	config: &RuntimeConfig,
 	output_kind: &str,
@@ -404,7 +497,64 @@ fn emission_report(
 			"native_execution_observed":false, "adopted":false
 		}
 	});
+	if let Some(delivery) = &request.profile.selfhost_delivery_profile {
+		report["response"]["result"]["selfhost_delivery_profile"] = json!(delivery);
+		report["response"]["result"]["linker_used"] = json!(true);
+	}
 	(request, report)
+}
+
+#[test]
+fn completed_shared_emission_requires_its_selected_profile_and_exact_output_scope() {
+	let canonical =
+		json!({"kind":"canonical", "lowering_profile":{"id":"lowering", "sha256":"e".repeat(64)}});
+	let (request, report) = emission_report(&selfhost_shared_config(), "shared", canonical.clone());
+	validate_report(&request, &serde_json::to_vec(&report).unwrap(), 0).unwrap();
+	for (field, value) in [
+		("selfhost_delivery_profile", Value::Null),
+		("selfhost_delivery_profile", json!("shared")),
+		("linker_used", json!(false)),
+		("codegen_backend", json!("hia-direct")),
+	] {
+		let mut changed = report.clone();
+		changed["response"]["result"][field] = value;
+		assert!(validate_report(&request, &serde_json::to_vec(&changed).unwrap(), 0).is_err());
+	}
+	let mut absent = report.clone();
+	absent["response"]["result"]
+		.as_object_mut()
+		.unwrap()
+		.remove("selfhost_delivery_profile");
+	assert!(validate_report(&request, &serde_json::to_vec(&absent).unwrap(), 0).is_err());
+	let (object_request, object_report) =
+		emission_report(&selfhost_shared_config(), "object", canonical.clone());
+	assert!(validate_report(
+		&object_request,
+		&serde_json::to_vec(&object_report).unwrap(),
+		0
+	)
+	.is_err());
+	let (unselected, mut widened) = emission_report(&selfhost_config(), "shared", canonical);
+	widened["response"]["result"]["selfhost_delivery_profile"] =
+		json!(SELFHOST_SHARED_DELIVERY_PROFILE);
+	widened["response"]["result"]["linker_used"] = json!(true);
+	assert!(validate_report(&unselected, &serde_json::to_vec(&widened).unwrap(), 0).is_err());
+}
+
+#[test]
+fn shared_profile_cannot_accept_completed_evaluation_or_adoption() {
+	let profile = selfhost_shared_config().hia_worker.unwrap();
+	for tool in ["hia_evaluate", "hia_adopt"] {
+		assert!(validate_result_bindings(
+			tool,
+			&json!({}),
+			&json!({"status":"completed", "result":{}}),
+			&profile
+		)
+		.is_err());
+		validate_result_bindings(tool, &json!({}), &json!({"status":"rejected"}), &profile)
+			.unwrap();
+	}
 }
 
 #[test]
