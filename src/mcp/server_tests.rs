@@ -520,6 +520,48 @@ fn generator_noise_is_stripped_but_parameters_named_like_it_survive() {
 	);
 }
 
+/// Inspect the generated Rust routes, not another copy of the JSON catalog.
+#[test]
+fn hia_registered_router_metadata_matches_the_reviewed_catalog() {
+	let reviewed: serde_json::Value =
+		serde_json::from_slice(super::hia_contract::CATALOG_BYTES).unwrap();
+	let registered: Vec<_> = OctofsServer::tool_router()
+		.list_all()
+		.into_iter()
+		.filter(|tool| tool.name.starts_with("hia_"))
+		.map(|tool| serde_json::to_value(tool).unwrap())
+		.collect();
+	let expected = reviewed["tools"].as_array().unwrap();
+	assert_eq!(registered.len(), expected.len());
+	let mut names = std::collections::BTreeSet::new();
+	for tool in &registered {
+		let name = tool["name"].as_str().unwrap();
+		assert!(names.insert(name), "duplicate HIA route {name}");
+		let expected = expected
+			.iter()
+			.find(|item| item["name"] == name)
+			.expect("unreviewed HIA route");
+		assert_eq!(
+			tool["title"],
+			json!(name.replace('_', " ").to_uppercase()),
+			"{name} title"
+		);
+		for key in ["name", "description", "inputSchema", "outputSchema"] {
+			assert_eq!(tool[key], expected[key], "{name} {key}");
+		}
+		let annotations = &tool["annotations"];
+		let expected_annotations = &expected["annotations"];
+		for key in [
+			"readOnlyHint",
+			"destructiveHint",
+			"idempotentHint",
+			"openWorldHint",
+		] {
+			assert_eq!(annotations[key], expected_annotations[key], "{name} {key}");
+		}
+	}
+}
+
 /// REA handlers depend on runtime roots/profiles and cannot be exposed without policy.
 #[test]
 fn every_rea_handler_is_runtime_only() {
