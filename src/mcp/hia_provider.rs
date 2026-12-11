@@ -18,6 +18,40 @@ use super::hia_contract::{self, sha256, MAX_WORKER_BYTES};
 use super::runtime::config::{runtime_config, valid_name, Platform, RuntimeConfig};
 use super::runtime::jobs::ProcessStartParams;
 
+const SELFHOST_SHARED_DELIVERY_PROFILE: &str = "selfhost-scalar-shared-v1";
+
+/// Finite hosted object producers selected by the operator, never by a tool caller.
+#[derive(Clone, Copy, Debug, Deserialize, Serialize, PartialEq, Eq)]
+pub enum HostedScalarObjectProfile {
+	#[serde(rename = "hepta.hia.program.macos-arm64-scalar-object-hosted.v1")]
+	MacosArm64ScalarV1,
+	#[serde(rename = "hepta.hia.program.android-arm64-scalar-object-hosted.v1")]
+	AndroidArm64ScalarV1,
+}
+
+impl HostedScalarObjectProfile {
+	fn as_str(self) -> &'static str {
+		match self {
+			Self::MacosArm64ScalarV1 => "hepta.hia.program.macos-arm64-scalar-object-hosted.v1",
+			Self::AndroidArm64ScalarV1 => "hepta.hia.program.android-arm64-scalar-object-hosted.v1",
+		}
+	}
+
+	fn target_triple(self) -> &'static str {
+		match self {
+			Self::MacosArm64ScalarV1 => "arm64-apple-macos13",
+			Self::AndroidArm64ScalarV1 => "aarch64-linux-android",
+		}
+	}
+
+	fn object_format(self) -> &'static str {
+		match self {
+			Self::MacosArm64ScalarV1 => "MACHO64",
+			Self::AndroidArm64ScalarV1 => "ELF64",
+		}
+	}
+}
+
 #[derive(Clone, Debug, Deserialize, Serialize, PartialEq, Eq)]
 #[serde(deny_unknown_fields)]
 pub struct HiaWorkerProfile {
@@ -45,6 +79,12 @@ pub struct HiaWorkerProfile {
 	pub selfhost_compiler_manifest: Option<String>,
 	#[serde(default, skip_serializing_if = "Option::is_none")]
 	pub selfhost_compiler_sha256: Option<String>,
+	/// Explicit finite shared delivery; absence retains the original object profile bytes.
+	#[serde(default, skip_serializing_if = "Option::is_none")]
+	pub selfhost_delivery_profile: Option<String>,
+	/// Hosted, object-only cross-target delivery. Absence preserves existing identities.
+	#[serde(default, skip_serializing_if = "Option::is_none")]
+	pub hosted_scalar_object_profile: Option<HostedScalarObjectProfile>,
 	#[serde(default = "default_timeout")]
 	pub timeout_seconds: u64,
 	#[serde(default = "default_memory")]
@@ -119,6 +159,22 @@ pub(super) fn validate_profile(config: &RuntimeConfig) -> Result<()> {
 			}
 		}
 		_ => bail!("HIA selfhost compiler manifest and digest must be configured together"),
+	}
+	if let Some(delivery) = &profile.selfhost_delivery_profile {
+		if delivery != SELFHOST_SHARED_DELIVERY_PROFILE
+			|| profile.selfhost_compiler_manifest.is_none()
+		{
+			bail!("HIA shared delivery requires its known explicit profile and paired selfhost compiler pins");
+		}
+	}
+	if profile.hosted_scalar_object_profile.is_some()
+		&& (profile.native_helpers_manifest.is_some()
+			|| profile.native_helpers_sha256.is_some()
+			|| profile.selfhost_compiler_manifest.is_some()
+			|| profile.selfhost_compiler_sha256.is_some()
+			|| profile.selfhost_delivery_profile.is_some())
+	{
+		bail!("HIA hosted scalar object delivery excludes selected native helpers and selfhost producers");
 	}
 	if !(1..=3600).contains(&profile.timeout_seconds)
 		|| !(64 * 1024 * 1024..=16 * 1024 * 1024 * 1024).contains(&profile.memory_max_bytes)
@@ -367,6 +423,15 @@ pub(super) fn prepare_request(
 			digest.clone(),
 		]);
 	}
+	if let Some(delivery) = &profile.selfhost_delivery_profile {
+		args.extend(["--selfhost-delivery-profile".into(), delivery.clone()]);
+	}
+	if let Some(hosted) = profile.hosted_scalar_object_profile {
+		args.extend([
+			"--hosted-scalar-object-profile".into(),
+			hosted.as_str().into(),
+		]);
+	}
 	args.push("--request-json-stdin".into());
 	let mut stdin = String::from_utf8(canonical(&serde_json::to_value(&worker)?)?)?;
 	stdin.push('\n');
@@ -410,6 +475,18 @@ fn validate_result_bindings(
 	if response["status"] != "completed" {
 		return Ok(());
 	}
+	if profile.selfhost_delivery_profile.as_deref() == Some(SELFHOST_SHARED_DELIVERY_PROFILE)
+		&& matches!(tool, "hia_evaluate" | "hia_adopt")
+	{
+		bail!(
+			"HIA selfhost scalar shared delivery does not admit completed evaluation or adoption"
+		);
+	}
+	if profile.hosted_scalar_object_profile.is_some()
+		&& matches!(tool, "hia_evaluate" | "hia_adopt" | "hia_rollback")
+	{
+		bail!("HIA hosted scalar object delivery does not admit completed execution or activation");
+	}
 	let result = &response["result"];
 	let fields: &[&str] = match tool {
 		"hia_read" => &["artifact"],
@@ -428,6 +505,8 @@ fn validate_result_bindings(
 	}
 	if tool == "hia_emit" {
 		let selfhost = profile.selfhost_compiler_manifest.is_some();
+		let shared =
+			profile.selfhost_delivery_profile.as_deref() == Some(SELFHOST_SHARED_DELIVERY_PROFILE);
 		let expected = if selfhost {
 			"hia-selfhost"
 		} else {
@@ -437,15 +516,56 @@ fn validate_result_bindings(
 			bail!("HIA emission changed the administrator-selected producer");
 		}
 		if selfhost
-			&& (arguments["output_kind"] != "object" || arguments["codegen"]["kind"] != "canonical")
+			&& (arguments["output_kind"] != if shared { "shared" } else { "object" }
+				|| arguments["codegen"]["kind"] != "canonical"
+				|| result["linker_used"] != json!(shared))
 		{
-			bail!("HIA selfhost emission is limited to canonical object output");
+			bail!("HIA selfhost emission differs from the selected canonical delivery scope");
+		}
+		match profile.selfhost_delivery_profile.as_deref() {
+			Some(delivery) if result["selfhost_delivery_profile"] != delivery => {
+				bail!("HIA emission lost the selected shared delivery profile");
+			}
+			None if result.get("selfhost_delivery_profile").is_some() => {
+				bail!("HIA emission introduced an unselected shared delivery profile");
+			}
+			_ => {}
+		}
+		if let Some(hosted) = profile.hosted_scalar_object_profile {
+			if result["hosted_scalar_object_profile"] != hosted.as_str()
+				|| result["target_triple"] != hosted.target_triple()
+				|| result["object_format"] != hosted.object_format()
+				|| arguments["output_kind"] != "object"
+				|| arguments["codegen"]["kind"] != "canonical"
+				|| result["linker_used"] != false
+				|| result["native_execution_observed"] != false
+				|| result["adopted"] != false
+			{
+				bail!(
+					"HIA hosted scalar emission differs from its selected object target and scope"
+				);
+			}
+		} else if [
+			"hosted_scalar_object_profile",
+			"target_triple",
+			"object_format",
+		]
+		.iter()
+		.any(|field| result.get(*field).is_some())
+		{
+			bail!("HIA emission introduced an unselected hosted scalar target");
 		}
 	}
 	if tool == "hia_verify" {
 		let claims = arguments["claims"]
 			.as_array()
 			.context("HIA verification request omitted its claims")?;
+		if profile.hosted_scalar_object_profile.is_some()
+			&& (arguments["subject"]["kind"] != "core"
+				|| claims.iter().any(|claim| claim != "core_admission"))
+		{
+			bail!("HIA hosted scalar verification admits only Core admission for a Core subject");
+		}
 		let checks = result["checks"]
 			.as_array()
 			.context("HIA verification result omitted its scoped checks")?;
