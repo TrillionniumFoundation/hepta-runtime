@@ -31,3 +31,6 @@ pub mod weight_laya_basis;
 /// Isolated weight publication; the embedding host supplies evaluation authority.
 #[cfg(target_os = "linux")]
 pub mod weight_owner;
+
+/// Pure finite-model nested path-utility research profile; no model or tool authority.
+pub mod weight_path_utility;

@@ -1,0 +1,69 @@
+[
+  {
+    "name": "format_check",
+    "command": [
+      "/home/qq/.cargo/bin/rustup",
+      "run",
+      "1.95.0",
+      "rustfmt",
+      "--edition",
+      "2021",
+      "--check",
+      "/home/qq/HeptaRuntimeTasks/wsp-owner-epoch-main-1231a2d23bdc/src/weight_path_utility.rs",
+      "/home/qq/HeptaRuntimeTasks/wsp-owner-epoch-main-1231a2d23bdc/qualification/wsp_path_utility_20261211/src/main.rs"
+    ],
+    "exit_code": 0,
+    "elapsed_seconds": 0.47113800048828125
+  },
+  {
+    "name": "native_no_default",
+    "command": [
+      "/home/qq/.cargo/bin/cargo",
+      "+1.95.0",
+      "check",
+      "--lib",
+      "--no-default-features",
+      "--locked",
+      "--offline",
+      "-j",
+      "2"
+    ],
+    "exit_code": 0,
+    "elapsed_seconds": 31.561338186264038
+  },
+  {
+    "name": "native_all_features",
+    "command": [
+      "/home/qq/.cargo/bin/cargo",
+      "+1.95.0",
+      "check",
+      "--lib",
+      "--all-features",
+      "--locked",
+      "--offline",
+      "-j",
+      "2"
+    ],
+    "exit_code": 0,
+    "elapsed_seconds": 30.689775705337524
+  },
+  {
+    "name": "native_clippy",
+    "command": [
+      "/home/qq/.cargo/bin/cargo",
+      "+1.95.0",
+      "clippy",
+      "--lib",
+      "--all-features",
+      "--locked",
+      "--offline",
+      "-j",
+      "2",
+      "--",
+      "-D",
+      "warnings"
+    ],
+    "exit_code": 0,
+    "elapsed_seconds": 28.852458477020264
+  }
+]

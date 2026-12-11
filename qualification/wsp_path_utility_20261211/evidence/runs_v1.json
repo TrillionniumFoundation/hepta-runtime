@@ -1,0 +1,89 @@
+[
+  {
+    "name": "format_v1",
+    "command": [
+      "/home/qq/.cargo/bin/rustup",
+      "run",
+      "1.95.0",
+      "rustfmt",
+      "--edition",
+      "2021",
+      "/home/qq/HeptaRuntimeTasks/wsp-owner-epoch-main-1231a2d23bdc/src/weight_path_utility.rs",
+      "/home/qq/HeptaRuntimeTasks/wsp-owner-epoch-main-1231a2d23bdc/qualification/wsp_path_utility_20261211/src/main.rs"
+    ],
+    "exit_code": 0,
+    "elapsed_seconds": 1.2694001197814941
+  },
+  {
+    "name": "release_test_v1",
+    "command": [
+      "/home/qq/.cargo/bin/cargo",
+      "+1.95.0",
+      "test",
+      "--release",
+      "--offline",
+      "--manifest-path",
+      "/home/qq/HeptaRuntimeTasks/wsp-owner-epoch-main-1231a2d23bdc/qualification/wsp_path_utility_20261211/Cargo.toml",
+      "-j",
+      "2"
+    ],
+    "exit_code": 0,
+    "elapsed_seconds": 11.992008209228516
+  },
+  {
+    "name": "release_build_v1",
+    "command": [
+      "/home/qq/.cargo/bin/cargo",
+      "+1.95.0",
+      "build",
+      "--release",
+      "--locked",
+      "--offline",
+      "--manifest-path",
+      "/home/qq/HeptaRuntimeTasks/wsp-owner-epoch-main-1231a2d23bdc/qualification/wsp_path_utility_20261211/Cargo.toml",
+      "-j",
+      "2",
+      "--bin",
+      "path-utility-vectors"
+    ],
+    "exit_code": 0,
+    "elapsed_seconds": 0.9894018173217773
+  },
+  {
+    "name": "real_panel_v1",
+    "command": [
+      "python3",
+      "/home/qq/HeptaRuntimeTasks/wsp-owner-epoch-main-1231a2d23bdc/qualification/wsp_path_utility_20261211/qualify.py",
+      "--binary",
+      "/home/qq/HeptaRuntimeTasks/wsp-owner-epoch-main-1231a2d23bdc/qualification/wsp_path_utility_20261211/target/release/path-utility-vectors",
+      "--vectors",
+      "/home/qq/HeptaRuntimeTasks/wsp-owner-epoch-main-1231a2d23bdc/qualification/wsp_path_utility_20261211/private/vectors.json",
+      "--private-output",
+      "/home/qq/HeptaRuntimeTasks/wsp-owner-epoch-main-1231a2d23bdc/qualification/wsp_path_utility_20261211/private/rust_replay_v1.json",
+      "--summary",
+      "/home/qq/HeptaRuntimeTasks/wsp-owner-epoch-main-1231a2d23bdc/qualification/wsp_path_utility_20261211/evidence/real_panel_summary_v1.json"
+    ],
+    "exit_code": 0,
+    "elapsed_seconds": 0.5650885105133057
+  },
+  {
+    "name": "qualification_clippy_v1",
+    "command": [
+      "/home/qq/.cargo/bin/cargo",
+      "+1.95.0",
+      "clippy",
+      "--all-targets",
+      "--locked",
+      "--offline",
+      "--manifest-path",
+      "/home/qq/HeptaRuntimeTasks/wsp-owner-epoch-main-1231a2d23bdc/qualification/wsp_path_utility_20261211/Cargo.toml",
+      "-j",
+      "2",
+      "--",
+      "-D",
+      "warnings"
+    ],
+    "exit_code": 0,
+    "elapsed_seconds": 4.44864821434021
+  }
+]

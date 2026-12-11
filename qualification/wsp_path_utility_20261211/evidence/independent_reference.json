@@ -1,0 +1,77 @@
+{
+  "status": "PASS_EXACT_FULL_HISTORY_AND_PREFIX_BELLMAN",
+  "all_action_value_comparisons": 162,
+  "observable_decision_states": 54,
+  "distinct_terminal_reward_paths": 217,
+  "full_history_optimal_value": {
+    "exact": "39217/16384",
+    "value": 2.39361572265625
+  },
+  "augmented_value": {
+    "exact": "39217/16384",
+    "value": 2.39361572265625
+  },
+  "old_policy_actual_path_value": {
+    "exact": "149305/65536",
+    "value": 2.2782135009765625
+  },
+  "old_mean_surrogate_value": {
+    "exact": "154347/65536",
+    "value": 2.3551483154296875
+  },
+  "path_optimal_improvement_over_old_policy": {
+    "exact": "7563/65536",
+    "value": 0.1154022216796875
+  },
+  "global_optimality_scope": "Finite iid state model with known conditional outcomes/costs, fully observed completed rewards, fixed horizon and budget; causal history-dependent policies, not neural weights or actual market dynamics",
+  "method": "Enumerate every action/outcome/state branch in the full reward-history tree with exact backward maximization; no T used in the reference solver",
+  "toy": {
+    "budget": 2,
+    "conditional_probabilities": [
+      [
+        "1/4",
+        "3/4"
+      ],
+      [
+        "3/4",
+        "1/4"
+      ]
+    ],
+    "costs": [
+      "1/4",
+      "1/2"
+    ],
+    "outcomes": 2,
+    "slots": 3,
+    "state_probability": "1/2",
+    "states": 2,
+    "support": [
+      "-2",
+      "6"
+    ]
+  },
+  "root_scalar_comparisons": 1489,
+  "root_toy_action_comparisons": 54,
+  "real_panel_configurations": 4,
+  "max_root_numeric_error": 8.881784197001252e-16,
+  "external_reference_sha256": "d6fc1be69154464acce6b91ba6a1084fbd075ff0d95f275227646a48cdde43c4",
+  "external_reference_source_sha256": {
+    "INDEPENDENT_PATH_UTILITY_PROTOCOL.md": "4fb4c611f61adf3f16d8c999d84ce1d8db3d5b6ae041298dd7fb89bade0c7fb2",
+    "PATH_UTILITY_PLANNER_PROTOCOL.md": "6c7b7ac1ae3deb8596b997b80d99eeae16f425c470c5bfea0232482432c8572f",
+    "analyze_path_utility.py": "08a16867031f209650958b371a1f87dbfe9c0274f22a9eb49650e8c156a09a7d",
+    "independent_path_utility_exact.py": "106d3491ded3b590c4b26b1a06fcd09b6abe8081058cfdc9eb7f84f78776d3fa",
+    "path_utility_planner.py": "6c6c5fed70b3f1fe3b1bf58592d6930ba661ed6462b6aef3ed5e31b7bd986ef7"
+  },
+  "authored_rust_source_sha256": "4c53f6fe7da8162582c959fb0aaa35ccf4da9f091a3af48531d17731294b4754",
+  "private_fixture_manifest": {
+    "bytes": 2742390,
+    "configs": 160,
+    "gzip_sha256": "d1dc3302ab4000efeb585bb96900e4e9a89a79f21731c5bbcb8cf4d4fcfdc8ce",
+    "observed_queries": 3984,
+    "script_sha256": "a3f3f465b79cdc672b1a27c3bde1983490ac6f641169a3dbd1db90162939b3df",
+    "total_observed_scores": 11952,
+    "value_queries": 3200,
+    "vectors_sha256": "ba6cf1fe32d9fbe2494b13edbfc3f624991563349825f2dc3318067898986384"
+  },
+  "what_was_reproduced": "Rust unit tests check the three independent exact root values; the Python audit enumerated all reported paths."
+}
