@@ -255,7 +255,7 @@ identity image only from the successful cold B3 compiler. Its cold qualification
 and cleanup budgets remain 180 and 3 seconds.
 
 Both candidate workflows now freeze Hepta at
-`4e0bce56043f38c9e5bcebd7056f4bf8a5ed5893`, whose catalog includes the explicit
+`271b274b99d3255c8ee445fa4a3f7c0955e0b7d9`, whose catalog includes the explicit
 selfhost object producer. The common lane retains its direct/native-helper
 scenario. The `HIA audited candidate native integration` lane additionally passes
 `--selfhost-object-producer` to the same disposable hosted harness. Its Runtime source is the exact
@@ -277,7 +277,21 @@ Rust stdio router and SSH worker with separate private state, reads the selected
 producer's discovery example, and calls context, candidate, Core admission,
 canonical object emission and same-producer encoding verification through MCP.
 It retains the actual object and checks the build.v2 receipt against the compiler
-manifest, executable, cold identity and backend pin. It does not replace any
+manifest, executable, cold identity and backend pin. A source-admitted child then
+enters the public `hia build --backend selfhost` CLI with that same manifest and
+requires byte-identical object output. The harness links the exact MCP-returned
+object to a small C caller and executes all 256 u8 inputs of the reviewed discovery
+identity example in a separate process, retaining every expected and actual
+result, the object and executable hashes, and command outputs. Linking belongs
+to this explicit test consumer; the selfhost emit API remains object-only with
+`linker_used: false`. CLI observation is bounded by 45 seconds, with the producer's
+original 30-second build limit unchanged; C linking and execution are bounded by
+20 and 5 seconds. Commands use the admitted source's bounded capture, which
+retains a non-reaped leader until its one process-group cleanup attempt, bounds
+both streams and records any capture or cleanup failure. This is process
+lifetime control, without claiming containment of detached descendants. This
+is a finite ABI execution check, not a performance result
+or independent machine-refinement proof. It does not replace any
 direct/helper scenario or relax the 180+3-second cold budget, 45-minute job limit,
 source checks, hosted-runner restriction or SSH lifecycle. This scenario qualifies
 neither selfhost shared/evaluate/adopt routes nor independent machine refinement.

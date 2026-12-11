@@ -14,6 +14,7 @@ import struct
 import subprocess
 import sys
 import tempfile
+from types import ModuleType, SimpleNamespace
 import unittest
 from unittest import mock
 
@@ -479,6 +480,93 @@ class SelfhostObjectEvidenceControls(unittest.TestCase):
                     self.encoding["checks"].append(copy.deepcopy(check))
                 with self.assertRaises(RuntimeError):
                     self.validate()
+
+
+class SelfhostObjectConsumerControls(unittest.TestCase):
+    """Evidence controls only; real object execution belongs to the hosted gate."""
+
+    def setUp(self):
+        params = [{"name": "value", "type": "u8"}]
+        self.core = {"schema": "hepta.hia.program.v8", "module": "discovery_identity",
+            "functions": [{"name": "identity", "params": params, "returns": ["u8"],
+                "effects": [], "entry": "entry", "blocks": [{"id": "entry", "params": params,
+                    "ops": [], "term": {"op": "ret", "values": ["value"]}}]}]}
+
+    def test_consumer_expectations_are_bound_to_the_reviewed_discovery_program(self):
+        self.assertEqual(integration.selfhost_identity_expected(self.core), bytes(range(256)))
+        for field, value in (("schema", "hepta.hia.program.v1"), ("module", "other-example")):
+            changed = copy.deepcopy(self.core)
+            changed[field] = value
+            with self.subTest(field=field), self.assertRaises(RuntimeError):
+                integration.selfhost_identity_expected(changed)
+        changed = copy.deepcopy(self.core)
+        changed["functions"][0]["returns"] = ["u32"]
+        with self.assertRaises(RuntimeError):
+            integration.selfhost_identity_expected(changed)
+
+    def test_native_observation_requires_the_complete_domain_and_exact_exit(self):
+        expected = bytes(range(256)).hex().encode("ascii")
+        integration.validate_selfhost_identity_execution(self.core, 0, expected, b"")
+        for code, stdout, stderr in ((False, expected, b""), (1, expected, b""),
+                (0, expected[:-1], b""), (0, expected[:-1] + b"\x00", b""),
+                (0, expected + b"\x00", b""), (0, expected, b"unexpected diagnostic")):
+            with self.subTest(code=code, size=len(stdout), stderr=stderr), self.assertRaises(RuntimeError):
+                integration.validate_selfhost_identity_execution(self.core, code, stdout, stderr)
+
+    def capture_fixture(self, behavior):
+        temporary = tempfile.TemporaryDirectory()
+        self.addCleanup(temporary.cleanup)
+        directory = Path(temporary.name)
+        capture = SimpleNamespace(__file__=__file__, run_bounded=mock.Mock(side_effect=behavior))
+        module = ModuleType("hepta")
+        module.clang_capture = capture
+        return directory, capture, module
+
+    def test_command_failure_retains_original_capture_without_retry_or_success_claim(self):
+        error = RuntimeError("fixture capture timeout; no process was launched")
+        error.code = "E_CAPTURE_TIMEOUT"
+        error.capture = SimpleNamespace(stdout=b"partial", stderr=b"diagnostic", returncode=None,
+            stdout_total_bytes=19, stderr_total_bytes=10)
+        error.capture_error = "fixture cleanup not confirmed"
+        directory, capture, module = self.capture_fixture(error)
+        with mock.patch.dict(sys.modules, {"hepta": module}), self.assertRaises(RuntimeError):
+            integration.retained_selfhost_command(["never-execute-fixture"], directory=directory,
+                label="failure", environment={}, timeout=5, stdout_limit=512)
+        event = json.loads((directory / "failure.json").read_bytes())
+        self.assertEqual(event["status"], "REJECTED")
+        self.assertEqual(event["returncode"], None)
+        self.assertEqual(event["error"]["code"], "E_CAPTURE_TIMEOUT")
+        self.assertEqual(event["capture_error"], error.capture_error)
+        self.assertEqual(event["stdout_total_bytes"], 19)
+        self.assertEqual((directory / "failure.stdout").read_bytes(), b"partial")
+        self.assertNotIn("leader_reaped", event)
+        self.assertNotIn("owned_process_group_cleanup_returned", event)
+        capture.run_bounded.assert_called_once()
+
+    def test_command_launch_failure_leaves_a_terminal_evidence_status(self):
+        directory, capture, module = self.capture_fixture(OSError("fixture executable absent"))
+        with mock.patch.dict(sys.modules, {"hepta": module}), self.assertRaises(OSError):
+            integration.retained_selfhost_command(["never-execute-fixture"], directory=directory,
+                label="launch", environment={}, timeout=5)
+        event = json.loads((directory / "launch.json").read_bytes())
+        self.assertEqual(event["status"], "REJECTED")
+        self.assertEqual(event["error"]["type"], "OSError")
+        self.assertIsNone(event["returncode"])
+        capture.run_bounded.assert_called_once()
+
+    def test_completed_capture_cannot_rebase_the_original_observation_deadline(self):
+        result = SimpleNamespace(raw_stdout=b"fixture", raw_stderr=b"", returncode=0)
+        directory, capture, module = self.capture_fixture(lambda *args, **kwargs: result)
+        with mock.patch.dict(sys.modules, {"hepta": module}), \
+                mock.patch.object(integration.time, "monotonic", side_effect=[0, 1, 6, 6]), \
+                self.assertRaisesRegex(RuntimeError, "original wall-time budget"):
+            integration.retained_selfhost_command(["never-execute-fixture"], directory=directory,
+                label="late", environment={}, timeout=5)
+        event = json.loads((directory / "late.json").read_bytes())
+        self.assertEqual(capture.run_bounded.call_args.kwargs["timeout"], 4)
+        self.assertEqual(event["status"], "REJECTED")
+        self.assertEqual(event["returncode"], 0)
+        self.assertEqual((directory / "late.stdout").read_bytes(), b"fixture")
 
 
 class FailedWorkerOutputControls(unittest.TestCase):
