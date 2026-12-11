@@ -38,3 +38,7 @@ pub mod weight_path_utility;
 /// Bounded continuous coefficient planning; no selection or publication authority.
 #[cfg(target_os = "linux")]
 pub mod weight_least_squares;
+
+/// Independent evidence and strict controls can veto research proposals; no implicit authority.
+#[cfg(target_os = "linux")]
+pub mod weight_quality;
