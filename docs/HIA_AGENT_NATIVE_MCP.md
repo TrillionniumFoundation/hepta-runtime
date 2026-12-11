@@ -32,16 +32,22 @@ interpreter, source root, store root or environment. The installation and artifa
 capture roots must fit that host's read policy. The private state root requires
 read/write authorization and must be disjoint from the source installation.
 
-The worker pin is SHA-256 of canonical compact UTF-8 JSON mapping the installed
-Python modules, explicit discovery documents and declared native/build assets
-to the SHA-256 of their actual bytes. Hepta's
-`hepta.hia_agent_contract.installation_manifest` and its explicit file inventories
-define that complete closure; the discovery catalog alone is not the worker pin.
-The backend and catalog have separate identities. The
-adapter passes all three expected pins on fixed argv; the worker checks them
-before creating writable service state and reports actual installed hashes.
-This binds the installed Python source. It does not attest the Python executable,
-OS, linker, system libraries or hardware firmware.
+The worker pin is SHA-256 of canonical compact UTF-8 JSON mapping installed
+relative paths to the SHA-256 of their actual bytes. The selected Hepta version's
+`hepta.hia_agent_contract.installation_manifest` is the authority for this
+inventory. It includes the production `hepta/**/*.py` modules, the complete
+`DISCOVERY_FILES` collection, and the explicitly enumerated native-source and
+build-resource collections. Packaged `hepta/_data` assets are included through
+those resource collections, not mistaken for Python modules. The inventory is
+therefore larger than the tool catalog and two introductory language documents;
+do not reconstruct its pin from that older subset or from a Git commit ID.
+
+The backend and catalog have separate identities. The adapter passes all three
+expected pins on fixed argv; the worker checks them before creating writable
+service state and reports actual installed hashes. Native helpers, when selected,
+have the additional bundle identity described below. These pins bind the listed
+source and resource bytes. They do not attest the Python executable, OS, linker,
+system libraries or hardware firmware.
 
 The state root belongs to the configured operator authority and persists across
 its sessions. It is not per-ChatGPT-user isolation. HTTP credentials and native
@@ -319,12 +325,14 @@ Runtime commit, retains the original cold and language reports, and builds the
 identity image only from the successful cold B3 compiler. Its cold qualification
 and cleanup budgets remain 180 and 3 seconds.
 
-Both catalog-consuming workflows in this shared-delivery candidate now pin
-Hepta `5da1e2bb58c2f43c7f7998560949ebcce418a90b`, source tree
-`2e159d25888aa4a1c791d7f86834312670debab3`. This revision supplies the opt-in
-selfhost shared profile and packages its discovery document in the actual
-source distribution and wheel. The frozen catalog SHA256 is
-`c60546de2d9c485c263d8315a6bb7e684a588ae5bfc623c6e8369cca9fe080b3`.
+Both catalog-consuming workflows in this integrated-source candidate now pin
+Hepta `a662e1d5572904ffc9cc2861351a81300c2e35cf`, source tree
+`6a6d25bce5e81493d991bae0416bdd1c8075da76`. This source composes the finite
+Linux/macOS/Android scalar APIs, explicit leaf immediate forms, bounded compiler
+read changes, and opt-in selfhost shared/MCP delivery. The frozen catalog SHA256
+remains `c60546de2d9c485c263d8315a6bb7e684a588ae5bfc623c6e8369cca9fe080b3`.
+Installed worker and backend identities must be recomputed for this full source;
+unchanged catalog bytes do not preserve the prior worker/source qualification.
 The common lane retains the direct/helper scenario; the audited lane additionally
 requires the object and shared scenes described below. The pair requires its own
 recorded cold, language, Rust and actual MCP/SSH results; updating these pins is
@@ -388,9 +396,17 @@ request/profile hashes and complete output streams are retained separately.
 The existing direct/helper lifecycle and object/CLI/256-input consumer remain
 mandatory. No original cold, worker, SSH, job or process-control budget changes.
 
-The shared-profile source/catalog pair uses the immutable pins above and
-requires successful cold/language/real-MCP qualifications. Historical 8f/d03 successes
-do not qualify it. Until those actual hosted results exist, local schema,
+The integrated source/catalog pair uses the immutable pins above and requires
+its own successful cold/language/real-MCP qualifications. The preceding Runtime
+`7cc2e4d94748858628482c96942fafbf91ac9b30` + Hepta
+`5da1e2bb58c2f43c7f7998560949ebcce418a90b` pair passed
+[common run 48860691917](https://github.com/TrillionniumFoundation/hepta-runtime/actions/runs/48860691917)
+and [audited run 48860691818](https://github.com/TrillionniumFoundation/hepta-runtime/actions/runs/48860691818).
+That audited result includes the finite shared delivery and a fresh requested
+five-obligation proof, in addition to its build-time proof and original object
+consumer. It records zero generated shared-program calls and no adoption.
+Those results, and historical 8f/d03 successes, do not qualify the new integrated
+source pair. Until those actual hosted results exist, local schema,
 configuration and synthetic receipt controls establish only their stated source
 and protocol checks, not Rust compilation or an end-to-end MCP execution result.
 
