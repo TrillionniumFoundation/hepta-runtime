@@ -24,6 +24,7 @@ import select
 import shutil
 import socket
 import stat
+import struct
 import subprocess
 import sys
 import time
@@ -832,7 +833,8 @@ def validate_selfhost_shared_capture(emission, build, linked, refinement, eviden
             "build-time and newly requested proofs do not bind the same supplied bytes")
 
 
-def retain_selected_worker_report(transport, config, original, pins, output, journal):
+def retain_selected_worker_report(transport, config, original, pins, output, journal, *,
+                                  directory_name="selfhost-shared-worker-output"):
     """Retain one actual Rust-routed worker identity, without repeating its call."""
     owner_key = "hia-agent-" + sha256(encoded(
         {"tool": original["tool"], "key": original["arguments"]["request_key"]})).hexdigest()
@@ -848,11 +850,11 @@ def retain_selected_worker_report(transport, config, original, pins, output, jou
             and status.get("terminal_publication_confirmed") is True,
             "selected worker lacks its original confirmed terminal observation")
     captured = retain_failed_worker_output(transport, owner["id"], output, journal,
-                                          directory_name="selfhost-shared-worker-output")
+                                          directory_name=directory_name)
     require(captured["status"] == "COMPLETE"
             and captured["streams"]["stderr"]["retained_bytes"] == 0,
             "selected worker report must have complete stdout and empty stderr")
-    worker = json.loads((output / "selfhost-shared-worker-output" /
+    worker = json.loads((output / directory_name /
                          captured["streams"]["stdout"]["path"]).read_bytes())
     profile_sha = sha256(encoded(config["hia_worker"])).hexdigest()
     request = {"schema": "hia-agent-worker-request-v1", "tool": original["tool"],
@@ -863,8 +865,98 @@ def retain_selected_worker_report(transport, config, original, pins, output, jou
             and worker.get("request_sha256") == sha256(encoded(request)).hexdigest()
             and worker.get("tool") == original["tool"] and worker.get("response") == original["response"]
             and all(worker.get(key) == value for key, value in pins.items()),
-            "actual shared worker lost its complete request/profile/source binding")
+            "actual selected worker lost its complete request/profile/source binding")
     return {"owner": owner, "status": status, "capture": captured, "worker": worker}
+
+
+HOSTED_ARM64_OBJECTS = (
+    {"label": "macos", "profile": "hepta.hia.program.macos-arm64-scalar-object-hosted.v1",
+     "target": "arm64-apple-macos13", "format": "MACHO64", "machine": 0x0100000c},
+    {"label": "android", "profile": "hepta.hia.program.android-arm64-scalar-object-hosted.v1",
+     "target": "aarch64-linux-android", "format": "ELF64", "machine": 183},
+)
+
+
+def validate_hosted_arm64_object_capture(build, receipt, data, *, selection, pins, producer,
+                                        core_sha256, input_sha256, source_snapshot_sha256,
+                                        inventory, context, verification_receipt):
+    """Bind actual retained target bytes and receipts; never execute or prove an ARM image."""
+    require(selection in HOSTED_ARM64_OBJECTS and type(data) is bytes and 0 < len(data) <= 65536,
+            "hosted object differs from the closed target or finite byte limit")
+    fields = {"hosted_scalar_object_profile": selection["profile"],
+              "target_triple": selection["target"], "object_format": selection["format"]}
+    require(build.get("codegen_backend") == "hia-direct"
+            and all(build.get(key) is False for key in ("llvm_codegen_used",
+                "external_assembler_used", "linker_used", "native_execution_observed", "adopted")),
+            "hosted object emission changed its non-execution scope")
+    require(producer.get("schema") == "hepta.hia.agent.hosted-scalar-object-producer.v1"
+            and producer.get("kind") == "hosted-scalar-object"
+            and producer.get("profile") == selection["profile"]
+            and producer.get("target") == selection["target"]
+            and producer.get("format") == selection["format"]
+            and producer.get("verification_claims") == ["core_admission"]
+            and all(producer.get(key) is False for key in ("encoding_check_supported",
+                "behavior_equivalence_supported", "lowering_refinement_supported",
+                "evaluate_supported", "adopt_supported", "rollback_supported"))
+            and sha256(encoded({"producer": producer,
+                "worker_source_sha256": pins["worker_sha256"]})).hexdigest() == pins["backend_sha256"],
+            "hosted discovery differs from its installed target and source-bound backend")
+    native = receipt.get("native_build", {})
+    raw = native.get("producer_receipt", {})
+    artifact_sha = sha256(data).hexdigest()
+    require(all(container.get(key) == value for container in (build, receipt, native)
+                for key, value in fields.items())
+            and receipt.get("schema") == "hepta.hia.agent.build.hosted-scalar-object.v1"
+            and receipt.get("producer") == native.get("producer") == producer
+            and receipt.get("installation") == pins
+            and receipt.get("context") == context
+            and receipt.get("verification_receipts") == [verification_receipt]
+            and receipt.get("native_artifact") == build["native_artifact"]
+            and receipt.get("candidate") == build["candidate"]
+            and receipt.get("backend_profile") == build["backend_profile"]
+            and receipt.get("target_profile") == build["target_profile"]
+            and receipt.get("output_kind") == "object"
+            and receipt.get("codegen", {}).get("kind") == "canonical"
+            and receipt.get("machine_plan") is None and receipt.get("foreign_buffer_exports") == []
+            and native.get("schema") == "hepta.hia.agent.hosted-scalar-object-build.v1"
+            and native.get("kind") == "object" and native.get("machine_plan_sha256") is None
+            and native.get("commands") == [] and native.get("foreign_buffer_exports") == []
+            and native.get("target_execution_observed") is False
+            and native.get("implementation_sha256") == pins["backend_sha256"]
+            and receipt.get("core_sha256") == native.get("core_sha256") == raw.get("core_sha256") == core_sha256
+            and native.get("input_sha256") == raw.get("input_sha256") == input_sha256
+            and receipt.get("object_artifact") == native.get("object_artifact")
+            and receipt["object_artifact"]["sha256"] == receipt.get("object_sha256")
+                == native.get("object_sha256") == native.get("artifact_sha256")
+                == raw.get("artifact_sha256") == build["native_artifact"]["sha256"] == artifact_sha,
+            "hosted receipt changed its context, admitted Core, selected target or actual object")
+    label = selection["label"]
+    require(raw.get("schema") == "hepta.hia." + label + "-arm64-scalar-object-build.v1"
+            and raw.get("status") == "hosted_direct_" + label + "_arm64_scalar_object_published"
+            and raw.get("profile") == selection["profile"] and raw.get("target") == selection["target"]
+            and raw.get("format") == selection["format"] and raw.get("kind") == "object"
+            and raw.get("source_snapshot_sha256") == source_snapshot_sha256
+            and type(raw.get("artifact_bytes")) is int and raw["artifact_bytes"] == len(data)
+            and raw.get("publication_receipt") == {"sha256": artifact_sha, "bytes": len(data)}
+            and raw.get("exports") == ["identity"]
+            and raw.get("ok") is True and raw.get("source_files_stable") is True
+            and all(raw.get(key) is False for key in ("llvm_ir_used", "external_assembler_used",
+                "external_linker_used", "fallback_used", "self_hosted", "backend_refinement_proved",
+                "native_execution_established", "loaded_python_correspondence_proved")),
+            "hosted public producer receipt changed its finite claims or byte publication")
+    require(inventory.get("defined") == frozenset({"identity"}) and inventory.get("undefined") == frozenset()
+            and native.get("object_inventory") == {"format": selection["format"],
+                "machine": selection["machine"], "defined": ["identity"], "undefined": []},
+            "actual hosted object imports or exports differ from the admitted scalar example")
+    if selection["format"] == "MACHO64":
+        require(len(data) >= 32 and struct.unpack_from("<I", data)[0] == 0xfeedfacf
+                and struct.unpack_from("<I", data, 4)[0] == selection["machine"]
+                and struct.unpack_from("<I", data, 12)[0] == 1,
+                "actual bytes are not an ARM64 Mach-O relocatable object")
+    else:
+        require(len(data) >= 64 and data[:7] == b"\x7fELF\x02\x01\x01"
+                and struct.unpack_from("<HH", data, 16) == (1, selection["machine"]),
+                "actual bytes are not an AArch64 ELF64 relocatable object")
 
 
 def selfhost_identity_expected(core):
@@ -877,6 +969,13 @@ def selfhost_identity_expected(core):
     require(encoded(core) == encoded(expected),
             "native consumer requires the reviewed scalar u8 identity discovery example")
     return bytes(range(256))
+
+
+def validate_hosted_arm64_proof_rejection(response):
+    require(response.get("status") == "rejected" and "result" not in response
+            and response.get("error", {}).get("code") == "E_HIA_HOSTED_SCALAR_PROFILE"
+            and response.get("error", {}).get("phase") == "verification",
+            "unsupported ARM proof must be refused by its selected profile, not an unrelated failure")
 
 
 def validate_selfhost_identity_execution(core, returncode, stdout, stderr):
@@ -1033,6 +1132,8 @@ def main(argv=None):
                         help="Also qualify the pinned standalone selfhost object path")
     parser.add_argument("--selfhost-scalar-shared", action="store_true",
                         help="Also qualify explicit shared delivery and fresh supplied-byte proof")
+    parser.add_argument("--hosted-arm64-objects", action="store_true",
+                        help="Also qualify both administrator-selected ARM64 object-only MCP paths")
     args = parser.parse_args(argv)
     require(not args.selfhost_scalar_shared or args.selfhost_object_producer,
             "shared qualification requires the original matching-compiler object scenario")
@@ -1063,6 +1164,7 @@ def main(argv=None):
     ssh = transport = consumer = client = None
     selfhost_client = None
     shared_client = None
+    hosted_clients = []
     config_path = None
     cleanup_errors = []
     started = time.monotonic_ns()
@@ -1564,6 +1666,134 @@ def main(argv=None):
             report["checks"]["shared_original_worker_request_and_profile_reports_retained"] = True
             save()
 
+        if args.hosted_arm64_objects:
+            hosted_scenes = []
+            report["hosted_arm64_objects"] = hosted_scenes
+            observed_hosted_backends = {pins["backend_sha256"]}
+            for selection in HOSTED_ARM64_OBJECTS:
+                close_transport()
+                check_import_sources()
+                label = "hosted-arm64-" + selection["label"]
+                directory = output / label
+                directory.mkdir(mode=0o700)
+                scene = {"selection": selection, "status": "STARTED",
+                    "scope": {"output_kind": "object", "codegen": "canonical",
+                        "worker_platform": "linux-x86_64", "target_native_calls": 0,
+                        "target_hardware_observed": False, "independent_machine_proof": False,
+                        "target_linked_or_loaded": False, "activation_attempted": False}}
+                hosted_scenes.append(scene)
+                save()
+                command = [sys.executable, "-B", "-E", "-s", "-m", "hepta.hia_agent_worker",
+                    "--installation-manifest", "--hosted-scalar-object-profile", selection["profile"]]
+                write_json(directory / "installation-command.json", {"argv": command,
+                    "cwd": str(hepta), "timeout_seconds": 30})
+                try:
+                    installation = subprocess.run(command, cwd=hepta, env=env,
+                        stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=30)
+                except subprocess.TimeoutExpired as exc:
+                    (directory / "installation.stdout").write_bytes(exc.stdout or b"")
+                    (directory / "installation.stderr").write_bytes(exc.stderr or b"")
+                    raise
+                (directory / "installation.stdout").write_bytes(installation.stdout)
+                (directory / "installation.stderr").write_bytes(installation.stderr)
+                require(installation.returncode == 0 and installation.stderr == b"",
+                        "real worker refused the selected hosted ARM64 installation")
+                hosted_pins = json.loads(installation.stdout)
+                require(set(hosted_pins) == {"worker_sha256", "backend_sha256", "catalog_sha256"}
+                        and hosted_pins["worker_sha256"] == pins["worker_sha256"]
+                        and hosted_pins["catalog_sha256"] == pins["catalog_sha256"]
+                        and hosted_pins["backend_sha256"] not in observed_hosted_backends,
+                        "hosted target selection lost its distinct source-bound backend")
+                observed_hosted_backends.add(hosted_pins["backend_sha256"])
+                hosted_config = copy.deepcopy(config)
+                hosted_config["state_dir"] = str(private / (label + "-controller-state"))
+                hosted_config["hosts"]["loopback"]["remote_state_dir"] = str(private / (label + "-owner-state"))
+                hosted_config["hia_worker"].pop("native_helpers_manifest")
+                hosted_config["hia_worker"].pop("native_helpers_sha256")
+                hosted_config["hia_worker"].update(hosted_pins,
+                    state_root=str(private / (label + "-worker-state")),
+                    hosted_scalar_object_profile=selection["profile"])
+                hosted_config_path = output / (label + "-runtime-config.json")
+                write_json(hosted_config_path, hosted_config)
+                transport = open_transport(hosted_config_path)
+                hosted_listing = transport.list_tools()
+                verify_native(hosted_listing)
+                hosted_client = ToolClient(checked_call, catalog_path=catalog_path,
+                    journal=lambda event: record(journal, event))
+                hosted_clients.append(hosted_client)
+                scene.update(installation=hosted_pins, tools_list=hosted_listing, calls=hosted_client.records)
+                hosted_session = Session(hosted_client, prefix=campaign["request_prefix"] + "-" + label)
+                require(hosted_session.manifest["installation"] == hosted_pins,
+                        "hosted MCP discovery lost the administrator-selected source pins")
+                backend = hosted_session.read_json(hosted_session.manifest["profile_manifests"]["backend"])
+                target = hosted_session.read_json(hosted_session.manifest["profile_manifests"]["target"])
+                validation = hosted_session.read_json(hosted_session.manifest["profile_manifests"]["validation"])
+                require(backend["profile"] == selection["profile"]
+                        and backend["target"] == target["triple"] == selection["target"]
+                        and backend["object_format"] == selection["format"]
+                        and backend["output_kinds"] == ["object"]
+                        and backend["codegen_kinds"] == ["canonical"]
+                        and backend["core_schemas"] == ["hepta.hia.program.v8"]
+                        and backend["runtime_imports"] == []
+                        and all(backend[key] is False for key in ("machine_plans", "evaluate_supported",
+                            "adopt_supported", "rollback_supported", "object_emission_external_tool"))
+                        and target["target_hardware_observed"] is False
+                        and validation["supported_claims"] == ["core_admission"]
+                        and validation["supported_subjects"] == ["core"]
+                        and validation["independent_native_refinement"]["available"] is False,
+                        "hosted ARM64 discovery changed its object-only or Core-only scope")
+                example = hosted_session.read_json(hosted_session.manifest["resources"]["examples"])
+                selfhost_identity_expected(example["core"])
+                require(example["objective"]["required_claims"] == ["core_admission"],
+                        "hosted example requests an unsupported target proof")
+                frozen = hosted_session.freeze(example["workload"], objective=example["objective"],
+                    budget={"max_total_wall_ms": 60000})
+                candidate = hosted_session.import_program(example["core"])
+                admitted = hosted_session.verify(candidate)
+                require(len(admitted["checks"]) == 1 and admitted["checks"][0]["claim"] == "core_admission"
+                        and admitted["checks"][0]["status"] == "proved",
+                        "hosted discovery example did not receive scoped Core admission")
+                emitted = hosted_session.emit(candidate,
+                    receipts=[admitted["verification_receipt"]], kind="object")
+                emission_call = copy.deepcopy(hosted_client.records[-1])
+                receipt = hosted_session.read_json(emitted["build_receipt"])
+                data = hosted_session.read(emitted["native_artifact"])
+                require(hosted_session.read(receipt["object_artifact"]) == data,
+                        "hosted retained object differs from the actual MCP native artifact")
+                check_import_sources()
+                from hepta.hia_program import verify_program
+                from hepta.hia_arm64_scalar import _source_snapshot
+                from hepta.object_symbols import inspect_object_symbols
+                program = verify_program(example["core"])
+                inventory = inspect_object_symbols(data, selection["format"], selection["machine"])
+                validate_hosted_arm64_object_capture(emitted, receipt, data, selection=selection,
+                    pins=hosted_pins, producer=backend["producer"], core_sha256=program.sha256,
+                    input_sha256=program.input_sha256, source_snapshot_sha256=_source_snapshot(),
+                    inventory=inventory, context=frozen["context"],
+                    verification_receipt=admitted["verification_receipt"])
+                (directory / "object.o").write_bytes(data)
+                write_json(directory / "build-receipt.json", receipt)
+                replay = hosted_client.call("hia_emit", emission_call["arguments"])
+                require(replay == emission_call["response"], "hosted completed replay changed its original response")
+                worker = retain_selected_worker_report(transport, hosted_config, emission_call,
+                    hosted_pins, output, journal, directory_name=label + "-worker-output")
+                denied = hosted_client.call("hia_verify", hosted_session.arguments(candidate=candidate,
+                    base_program=None, validation_profile=hosted_session.profiles["validation"],
+                    subject={"kind": "native_artifact", "backend_profile": hosted_session.backend,
+                        "native_artifact": emitted["native_artifact"], "build_receipt": emitted["build_receipt"]},
+                    claims=["encoding_check"]), expected_status="rejected")
+                validate_hosted_arm64_proof_rejection(denied)
+                scene.update(status="PASS", discovery=hosted_session.discovery, backend=backend,
+                    target=target, validation_profile=validation, example=example, context=frozen,
+                    candidate=candidate, core_admission=admitted, emission=emitted, build_receipt=receipt,
+                    replay=replay, emission_worker=worker, unsupported_encoding_response=denied,
+                    object_sha256=sha256(data).hexdigest(), object_bytes=len(data),
+                    actual_inventory={"defined": sorted(inventory["defined"]),
+                                      "undefined": sorted(inventory["undefined"])})
+                report["checks"][label + "_actual_MCP_SSH_object_and_original_worker"] = True
+                report["checks"][label + "_target_bytes_receipt_replay_and_Core_only_scope"] = True
+                save()
+
         report["sources_after"] = {
             "runtime": source_identity(runtime_source, args.expected_runtime_source),
             "hepta": source_identity(hepta, args.expected_hepta_source)}
@@ -1596,7 +1826,8 @@ def main(argv=None):
                     row["response"]["operation"]["job_id"]
                     for row in ((client.records if client is not None else [])
                                 + (selfhost_client.records if selfhost_client is not None else [])
-                                + (shared_client.records if shared_client is not None else []))
+                                + (shared_client.records if shared_client is not None else [])
+                                + [row for selected_client in hosted_clients for row in selected_client.records])
                     if row.get("response", {}).get("status") == "unknown"
                     and isinstance(row.get("response", {}).get("operation"), dict)
                     and row["response"]["operation"].get("host") == "loopback"

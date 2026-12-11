@@ -4904,7 +4904,7 @@
     },
     {
       "name": "hia_emit",
-      "description": "Emit machine code using the operator-selected HIA producer. The direct producer accepts canonical lowering or an explicit supported checked Agent machine plan. The selfhost producer defaults to explicit primitive v8 scalar canonical object output with its server-pinned compiler. An administrator may instead select selfhost-scalar-shared-v1: one pure primitive-v8 u8 argument/result and one straight-line block, with zero-import shared linkage and fresh independent supplied-byte proof before publication. That profile does not enable evaluation or adoption. Callers cannot choose an executable, compiler pin or delivery profile. No implicit optimizer, LLVM codegen or external assembler fallback is permitted. Shared output may use a separately identified linker. Reverify actual Core/plan bytes; build success does not claim execution or whole-language refinement. The build receipt retains the actual emitted object artifact and binds it to the final native bytes for independent consumers. Unsupported targets/plans return a diagnostic.",
+      "description": "Emit machine code using the operator-selected HIA producer. The direct producer accepts canonical lowering or an explicit supported checked Agent machine plan. The selfhost producer defaults to explicit primitive v8 scalar canonical object output with its server-pinned compiler. An administrator may instead select selfhost-scalar-shared-v1: one pure primitive-v8 u8 argument/result and one straight-line block, with zero-import shared linkage and fresh independent supplied-byte proof before publication. That profile does not enable evaluation or adoption. An administrator may separately select a finite hosted macOS ARM64 or Android ARM64 scalar object producer: primitive v8, one function and block, u8/u32/u64 const and wrapping add/sub/mul, canonical object only. Those profiles provide Core admission only and refuse ARM proof claims, evaluation, adoption and rollback; no target code is executed. Callers cannot choose a target, executable, compiler pin or delivery profile. No implicit optimizer, LLVM codegen or external assembler fallback is permitted. Shared output may use a separately identified linker. Reverify actual Core/plan bytes; build success does not claim execution or whole-language refinement. The build receipt retains the actual emitted object artifact and binds it to the final native bytes for independent consumers. Unsupported targets/plans return a diagnostic.",
       "inputSchema": {
         "$schema": "https://json-schema.org/draft/2020-12/schema",
         "type": "object",
@@ -5289,6 +5289,27 @@
               },
               "selfhost_delivery_profile": {
                 "const": "selfhost-scalar-shared-v1"
+              },
+              "hosted_scalar_object_profile": {
+                "type": "string",
+                "enum": [
+                  "hepta.hia.program.macos-arm64-scalar-object-hosted.v1",
+                  "hepta.hia.program.android-arm64-scalar-object-hosted.v1"
+                ]
+              },
+              "target_triple": {
+                "type": "string",
+                "enum": [
+                  "arm64-apple-macos13",
+                  "aarch64-linux-android"
+                ]
+              },
+              "object_format": {
+                "type": "string",
+                "enum": [
+                  "MACHO64",
+                  "ELF64"
+                ]
               }
             },
             "required": [
@@ -5349,6 +5370,86 @@
                     },
                     "linker_used": {
                       "const": true
+                    }
+                  }
+                }
+              },
+              {
+                "if": {
+                  "anyOf": [
+                    {
+                      "required": [
+                        "hosted_scalar_object_profile"
+                      ]
+                    },
+                    {
+                      "required": [
+                        "target_triple"
+                      ]
+                    },
+                    {
+                      "required": [
+                        "object_format"
+                      ]
+                    }
+                  ]
+                },
+                "then": {
+                  "required": [
+                    "hosted_scalar_object_profile",
+                    "target_triple",
+                    "object_format"
+                  ],
+                  "properties": {
+                    "codegen_backend": {
+                      "const": "hia-direct"
+                    },
+                    "linker_used": {
+                      "const": false
+                    }
+                  }
+                }
+              },
+              {
+                "if": {
+                  "required": [
+                    "hosted_scalar_object_profile"
+                  ],
+                  "properties": {
+                    "hosted_scalar_object_profile": {
+                      "const": "hepta.hia.program.macos-arm64-scalar-object-hosted.v1"
+                    }
+                  }
+                },
+                "then": {
+                  "properties": {
+                    "target_triple": {
+                      "const": "arm64-apple-macos13"
+                    },
+                    "object_format": {
+                      "const": "MACHO64"
+                    }
+                  }
+                }
+              },
+              {
+                "if": {
+                  "required": [
+                    "hosted_scalar_object_profile"
+                  ],
+                  "properties": {
+                    "hosted_scalar_object_profile": {
+                      "const": "hepta.hia.program.android-arm64-scalar-object-hosted.v1"
+                    }
+                  }
+                },
+                "then": {
+                  "properties": {
+                    "target_triple": {
+                      "const": "aarch64-linux-android"
+                    },
+                    "object_format": {
+                      "const": "ELF64"
                     }
                   }
                 }

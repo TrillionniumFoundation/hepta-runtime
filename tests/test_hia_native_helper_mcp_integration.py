@@ -626,6 +626,144 @@ class SelfhostSharedEvidenceControls(unittest.TestCase):
                     self.validate()
 
 
+class HostedARM64ObjectEvidenceControls(unittest.TestCase):
+    """Synthetic capture checks only: no target emitter, compiler, solver or image runs."""
+
+    def test_unsupported_proof_refusal_cannot_be_an_unrelated_context_or_budget_failure(self):
+        response = {"status": "rejected", "error": {
+            "code": "E_HIA_HOSTED_SCALAR_PROFILE", "phase": "verification"}}
+        integration.validate_hosted_arm64_proof_rejection(response)
+        for fields in ({"code": "E_HIA_BUDGET"}, {"code": "E_HIA_CONTEXT_STALE"},
+                       {"phase": "admission"}):
+            changed = copy.deepcopy(response)
+            changed["error"].update(fields)
+            with self.assertRaises(RuntimeError):
+                integration.validate_hosted_arm64_proof_rejection(changed)
+        with self.assertRaises(RuntimeError):
+            integration.validate_hosted_arm64_proof_rejection({**response, "result": {}})
+
+    def fixture(self, selection):
+        self.selection = copy.deepcopy(selection)
+        if selection["format"] == "MACHO64":
+            self.data = struct.pack("<8I", 0xfeedfacf, selection["machine"], 0, 1, 0, 0, 0, 0)
+        else:
+            self.data = b"\x7fELF\x02\x01\x01" + bytes(9) + struct.pack("<HH", 1, 183) + bytes(44)
+        artifact_sha = sha256(self.data).hexdigest()
+        self.producer = {"schema": "hepta.hia.agent.hosted-scalar-object-producer.v1",
+            "kind": "hosted-scalar-object", "profile": selection["profile"],
+            "target": selection["target"], "format": selection["format"],
+            "verification_claims": ["core_admission"], **dict.fromkeys(("encoding_check_supported",
+                "behavior_equivalence_supported", "lowering_refinement_supported",
+                "evaluate_supported", "adopt_supported", "rollback_supported"), False)}
+        self.pins = {"worker_sha256": "1" * 64, "catalog_sha256": "2" * 64,
+            "backend_sha256": sha256(integration.encoded({"producer": self.producer,
+                "worker_source_sha256": "1" * 64})).hexdigest()}
+        self.fields = {"hosted_scalar_object_profile": selection["profile"],
+            "target_triple": selection["target"], "object_format": selection["format"]}
+        self.build = {**self.fields, "candidate": {"fixture": "core"},
+            "native_artifact": {"fixture": "native", "sha256": artifact_sha},
+            "build_receipt": {"fixture": "receipt"}, "backend_profile": {"fixture": "backend"},
+            "target_profile": {"fixture": "target"}, "codegen_backend": "hia-direct",
+            **dict.fromkeys(("llvm_codegen_used", "external_assembler_used", "linker_used",
+                            "native_execution_observed", "adopted"), False)}
+        label = selection["label"]
+        raw = {"schema": "hepta.hia." + label + "-arm64-scalar-object-build.v1",
+            "status": "hosted_direct_" + label + "_arm64_scalar_object_published",
+            "profile": selection["profile"], "target": selection["target"], "format": selection["format"],
+            "kind": "object", "source_snapshot_sha256": "3" * 64, "core_sha256": "4" * 64,
+            "input_sha256": "5" * 64, "artifact_sha256": artifact_sha, "artifact_bytes": len(self.data),
+            "publication_receipt": {"sha256": artifact_sha, "bytes": len(self.data)},
+            "exports": ["identity"], "ok": True, "source_files_stable": True,
+            **dict.fromkeys(("llvm_ir_used", "external_assembler_used", "external_linker_used",
+                "fallback_used", "self_hosted", "backend_refinement_proved",
+                "native_execution_established", "loaded_python_correspondence_proved"), False)}
+        native = {**self.fields, "schema": "hepta.hia.agent.hosted-scalar-object-build.v1",
+            "kind": "object", "producer": self.producer, "producer_receipt": raw,
+            "core_sha256": "4" * 64, "input_sha256": "5" * 64,
+            "implementation_sha256": self.pins["backend_sha256"], "commands": [],
+            "machine_plan_sha256": None, "foreign_buffer_exports": [], "target_execution_observed": False,
+            "object_artifact": {"fixture": "object", "sha256": artifact_sha},
+            "object_sha256": artifact_sha, "artifact_sha256": artifact_sha,
+            "object_inventory": {"format": selection["format"], "machine": selection["machine"],
+                                 "defined": ["identity"], "undefined": []}}
+        self.receipt = {**self.fields, "schema": "hepta.hia.agent.build.hosted-scalar-object.v1",
+            **{key: self.build[key] for key in ("candidate", "native_artifact", "backend_profile", "target_profile")},
+            "producer": self.producer, "installation": self.pins, "context": {"fixture": "context"},
+            "verification_receipts": [{"fixture": "core-admission"}], "output_kind": "object",
+            "codegen": {"kind": "canonical"}, "machine_plan": None, "foreign_buffer_exports": [],
+            "core_sha256": "4" * 64, "object_artifact": native["object_artifact"],
+            "object_sha256": artifact_sha, "native_build": native}
+        self.inventory = {"defined": frozenset({"identity"}), "undefined": frozenset()}
+
+    def validate(self):
+        integration.validate_hosted_arm64_object_capture(self.build, self.receipt, self.data,
+            selection=self.selection, pins=self.pins, producer=self.producer,
+            core_sha256="4" * 64, input_sha256="5" * 64, source_snapshot_sha256="3" * 64,
+            inventory=self.inventory, context={"fixture": "context"},
+            verification_receipt={"fixture": "core-admission"})
+
+    def test_both_explicit_target_capture_shapes_are_accepted_without_execution(self):
+        for selection in integration.HOSTED_ARM64_OBJECTS:
+            with self.subTest(target=selection["target"]):
+                self.fixture(selection)
+                self.validate()
+
+    def test_target_source_context_receipt_or_import_drift_is_refused(self):
+        changes = [lambda: self.build.update(target_triple="x86_64-unknown-linux-gnu"),
+            lambda: self.build.pop("hosted_scalar_object_profile"),
+            lambda: self.receipt["native_build"].update(object_format="ELF32"),
+            lambda: self.receipt.update(context={"fixture": "other-context"}),
+            lambda: self.receipt.update(verification_receipts=[]),
+            lambda: self.receipt.update(installation={**self.pins, "worker_sha256": "6" * 64}),
+            lambda: self.receipt.update(core_sha256="6" * 64),
+            lambda: self.receipt["native_build"].update(input_sha256="6" * 64),
+            lambda: self.receipt["native_build"]["producer_receipt"].update(source_snapshot_sha256="6" * 64),
+            lambda: self.receipt["native_build"]["producer_receipt"].update(artifact_bytes=True),
+            lambda: self.receipt["native_build"]["producer_receipt"].update(publication_receipt={}),
+            lambda: self.inventory.update(undefined=frozenset({"external_function"})),
+            lambda: self.inventory.update(defined=frozenset({"other_export"})),
+            lambda: self.receipt["native_build"]["object_inventory"].update(machine=62),
+            lambda: self.receipt["native_build"].update(commands=[["external-linker"]])]
+        for selection in integration.HOSTED_ARM64_OBJECTS:
+            for index, change in enumerate(changes):
+                with self.subTest(target=selection["target"], mutation=index):
+                    self.fixture(selection)
+                    change()
+                    with self.assertRaises(RuntimeError):
+                        self.validate()
+
+    def test_actual_header_and_non_execution_claims_are_not_receipt_assertions_alone(self):
+        for selection in integration.HOSTED_ARM64_OBJECTS:
+            for change in ("machine", "executable", "proof", "native", "linker", "typed-false"):
+                with self.subTest(target=selection["target"], mutation=change):
+                    self.fixture(selection)
+                    if change in {"machine", "executable"}:
+                        raw = bytearray(self.data)
+                        if selection["format"] == "MACHO64":
+                            struct.pack_into("<I", raw, 4 if change == "machine" else 12,
+                                             0x01000007 if change == "machine" else 2)
+                        else:
+                            struct.pack_into("<H", raw, 18 if change == "machine" else 16,
+                                             62 if change == "machine" else 2)
+                        self.data = bytes(raw)
+                        new_sha = sha256(self.data).hexdigest()
+                        for target, key in ((self.build["native_artifact"], "sha256"),
+                            (self.receipt["object_artifact"], "sha256"), (self.receipt, "object_sha256"),
+                            (self.receipt["native_build"], "object_sha256"),
+                            (self.receipt["native_build"], "artifact_sha256"),
+                            (self.receipt["native_build"]["producer_receipt"], "artifact_sha256"),
+                            (self.receipt["native_build"]["producer_receipt"]["publication_receipt"], "sha256")):
+                            target[key] = new_sha
+                    elif change == "proof":
+                        self.receipt["native_build"]["producer_receipt"]["backend_refinement_proved"] = True
+                    elif change == "native":
+                        self.receipt["native_build"]["target_execution_observed"] = True
+                    else:
+                        self.build["linker_used"] = True if change == "linker" else 0
+                    with self.assertRaises(RuntimeError):
+                        self.validate()
+
+
 class SharedWorkerReportControls(unittest.TestCase):
     """Check retained synthetic owner/report identities without launching a job."""
 

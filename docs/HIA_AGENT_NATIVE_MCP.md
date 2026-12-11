@@ -229,6 +229,60 @@ claims that its generated shared program ran or that loaded bytes were observed.
 The default direct backend and object-only producer retain their own advertised
 verification and execution scopes.
 
+## Explicit hosted ARM64 object profiles
+
+The administrator-only `hia_worker.hosted_scalar_object_profile` selects one
+finite hosted object producer. `config/hia-worker-arm64-object.example.json`
+shows the macOS selection; the Android value uses the same Linux worker and
+transport. The object target is separate from the worker's operating system.
+
+| Administrator profile | Object target | Format |
+| --- | --- | --- |
+| `hepta.hia.program.macos-arm64-scalar-object-hosted.v1` | `arm64-apple-macos13` | `MACHO64` |
+| `hepta.hia.program.android-arm64-scalar-object-hosted.v1` | `aarch64-linux-android` | `ELF64` |
+
+Unknown values are rejected. This field cannot be combined with native-helper
+or selfhost-compiler fields, including a selfhost delivery selection. Omitting
+it preserves the previous default and omits the field from serialized profile
+JSON. Obtain installation identities with the exact intended selection:
+
+```sh
+python3 -B -E -s -m hepta.hia_agent_worker \
+  --installation-manifest \
+  --hosted-scalar-object-profile hepta.hia.program.macos-arm64-scalar-object-hosted.v1
+```
+
+Copy all three returned source/backend/catalog pins into the worker profile.
+The runtime passes the selection on fixed argv and includes it in the profile
+and request hashes. `backend_sha256` binds the selected target's producer
+description and installed source inventory. A tool caller cannot choose or
+override the target, supply an executable, or replace an existing operation
+with a new producer under the same mutation key.
+
+Discovery supplies the primitive-v8 example, target profile, object format,
+closed scalar domain and a Core-admission-only objective. The supported domain
+has one function and one block, up to six unsigned `u8`/`u32`/`u64` parameters,
+one result, and at most 64 constant or wrapping add/subtract/multiply
+operations. `hia_emit` accepts canonical object output. Completed results must
+carry the exact selected `hosted_scalar_object_profile`, `target_triple` and
+`object_format`, report `codegen_backend: "hia-direct"`, and keep linker,
+external-assembler, native-execution and adoption flags false. These fields are
+absent from a completed result when this selection is absent.
+
+The worker's hosted Python emitter produces the target object; no LLVM,
+external assembler, linker, target execution or remote device deployment is
+part of this route. The build receipt binds the admitted Core, actual object
+hash and length, target, source snapshot, symbol inventory and producer pins.
+Those bindings do not constitute an independent machine-code proof.
+
+`hia_verify` accepts only a Core subject and `core_admission` claims in this
+profile. An unsupported subject or any encoding, equivalence or lowering claim
+rejects the whole request without a proof result. Evaluation, adoption and
+rollback are unavailable. Runtime independently refuses a completed response
+that claims those operations or widens the selected scope. Existing bounded
+device-execution evidence for the public platform APIs is separate from
+qualification of this MCP route.
+
 ## Discovery and use
 
 Call `hia_describe` with `{"section":"manifest"}`. Read its returned resources
@@ -325,18 +379,33 @@ Runtime commit, retains the original cold and language reports, and builds the
 identity image only from the successful cold B3 compiler. Its cold qualification
 and cleanup budgets remain 180 and 3 seconds.
 
-Both catalog-consuming workflows in this integrated-source candidate now pin
-Hepta `a662e1d5572904ffc9cc2861351a81300c2e35cf`, source tree
-`6a6d25bce5e81493d991bae0416bdd1c8075da76`. This source composes the finite
-Linux/macOS/Android scalar APIs, explicit leaf immediate forms, bounded compiler
-read changes, and opt-in selfhost shared/MCP delivery. The frozen catalog SHA256
-remains `c60546de2d9c485c263d8315a6bb7e684a588ae5bfc623c6e8369cca9fe080b3`.
-Installed worker and backend identities must be recomputed for this full source;
-unchanged catalog bytes do not preserve the prior worker/source qualification.
-The common lane retains the direct/helper scenario; the audited lane additionally
-requires the object and shared scenes described below. The pair requires its own
-recorded cold, language, Rust and actual MCP/SSH results; updating these pins is
-not an execution result.
+Both catalog-consuming workflows in this ARM object candidate now pin Hepta
+`7b5f60a84152f6385507eef9ecc5b08ccfd4cd12`, source tree
+`f6d01ce28e5b4e6d8bc775a6f7d9592c2f498fc9`. This combines the explicit ARM
+CLI/Core target dispatcher with the administrator-selected hosted ARM64 MCP
+producer. The reviewed catalog SHA256 is
+`cdcb43ca91e21ba1a20e82d3732d2ac3a60228abd03967f92a20a14ee6100876`.
+Installed worker and backend identities must be obtained from this exact source
+and selection; the catalog or a previous installation pin is not a substitute.
+
+The common lane retains the original direct/helper scene. The audited lane
+retains its original selfhost object, actual x86 C consumer and shared-proof
+scenes, and adds `--hosted-arm64-objects`. For each ARM target it uses a separate
+administrator profile and fresh context through actual Rust stdio MCP and SSH:
+discovery, Core admission, canonical object emission, retained object/header/
+symbol/receipt checks, completed-request replay and the original worker report.
+An unsupported encoding request must fail specifically in the selected profile's
+verification policy; a generic context or budget rejection does not qualify it.
+The ARM objects are not linked, loaded, executed or activated. Those scenes do
+not convert the separate x86 consumer calls into ARM execution evidence.
+
+This source pair requires its own unchanged cold, language, Rust and actual
+MCP/SSH gates. Updating source pins, adding the scenes or passing offline capture
+controls does not establish that the joint workflow has run successfully.
+The preceding Runtime `bda8a2f6484a77321b6a6165ea9427bab09ecbc2` candidate
+froze Hepta `a662e1d5572904ffc9cc2861351a81300c2e35cf` with catalog
+`c60546de2d9c485c263d8315a6bb7e684a588ae5bfc623c6e8369cca9fe080b3`;
+its recorded results retain those source identities.
 
 The preceding object-producer candidate at Runtime
 `8f4939d789af000971f9e2bb47bc7e5dd98483ec` froze both workflows at
