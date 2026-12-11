@@ -366,6 +366,121 @@ class SourceImportBindingTests(unittest.TestCase):
 
 
 
+class SelfhostObjectEvidenceControls(unittest.TestCase):
+    """Synthetic receipt checks only; these fixtures never execute native code."""
+
+    def setUp(self):
+        self.data = b"fixture object bytes; never executable"
+        self.manifest_sha = "a" * 64
+        self.cold_sha = "b" * 64
+        self.manifest = {"executable_sha256": "c" * 64,
+            "source_sha256": {"fixture.hepta": "d" * 64},
+            "compiler_sha256": "e" * 64, "frontend_sha256": "f" * 64,
+            "packer_sha256": "0" * 64}
+        self.producer = {"kind": "selfhost", "whole_worker_self_hosted": False,
+            "compiler_manifest_sha256": self.manifest_sha,
+            "compiler_executable_sha256": self.manifest["executable_sha256"],
+            "compiler_source_sha256": self.manifest["source_sha256"],
+            "compiler_cold_report_sha256": self.cold_sha,
+            "compiler_provenance": {key: self.manifest[key] for key in
+                ("compiler_sha256", "frontend_sha256", "packer_sha256")}}
+        self.pins = {"worker_sha256": "1" * 64, "catalog_sha256": "2" * 64}
+        self.pins["backend_sha256"] = sha256(integration.encoded({"producer": self.producer,
+            "worker_source_sha256": self.pins["worker_sha256"]})).hexdigest()
+        artifact_sha = sha256(self.data).hexdigest()
+        ref = {"id": "object", "sha256": artifact_sha, "uri": "hia://artifacts/object"}
+        self.build = {"codegen_backend": "hia-selfhost", "native_artifact": ref,
+            "candidate": {"id": "candidate"}, "backend_profile": {"id": "backend"},
+            "build_receipt": {"id": "build"}, "llvm_codegen_used": False,
+            "external_assembler_used": False, "linker_used": False,
+            "native_execution_observed": False, "adopted": False}
+        raw = {key: copy.deepcopy(value) for key, value in self.producer.items()
+               if key.startswith("compiler_")}
+        raw.update(schema="hepta.hia.program.selfhost-native.v1", ok=True, kind="object",
+            status="native_emitted_not_executed", artifact_sha256=artifact_sha,
+            object_sha256=artifact_sha, artifact_bytes=len(self.data),
+            capture={"execution": "sealed-memfd-exec", "returncode": 0,
+                "leader_reaped": True, "stdout_complete": True, "stderr_complete": True,
+                "stdout_sha256": artifact_sha, "stdout_bytes": len(self.data), "stderr_bytes": 0},
+            claims={"native_representation_and_codegen": True, "python_emitter_used": False,
+                "external_linker_used": False, "fallback_used": False, "compiler_executed": True,
+                "generated_program_executed": False, "hosted_cli_and_publication": True,
+                "operator_pin_is_correctness_proof": False, "whole_native_delivery_qualified": False,
+                "production_activated": False})
+        self.receipt = {"schema": "hepta.hia.agent.build.v2",
+            "producer": copy.deepcopy(self.producer), "installation": copy.deepcopy(self.pins),
+            "native_artifact": copy.deepcopy(ref), "candidate": copy.deepcopy(self.build["candidate"]),
+            "backend_profile": copy.deepcopy(self.build["backend_profile"]),
+            "output_kind": "object", "codegen": {"kind": "canonical"}, "object_sha256": artifact_sha,
+            "native_build": {"schema": "hepta.hia.agent.selfhost-build.v1",
+                "implementation_sha256": self.pins["backend_sha256"],
+                "producer": copy.deepcopy(self.producer), "producer_receipt": raw}}
+        self.encoding = {"checks": [{"claim": "encoding_check", "status": "proved",
+            "subject": {"native_artifact": copy.deepcopy(ref), "build_receipt": {"id": "build"}},
+            "checker": {"installation": copy.deepcopy(self.pins)}}]}
+
+    def validate(self):
+        integration.validate_selfhost_object_capture(self.build, self.receipt, self.encoding, self.data,
+            pins=self.pins, producer=self.producer, manifest=self.manifest,
+            manifest_sha256=self.manifest_sha, cold_report_sha256=self.cold_sha)
+
+    def test_pinned_selfhost_capture_is_accepted_as_bounded_evidence(self):
+        self.validate()
+
+    def test_changed_compiler_source_or_object_is_not_the_selected_observation(self):
+        for mutation in ("manifest", "executable", "cold", "backend", "installation", "object"):
+            with self.subTest(mutation=mutation):
+                self.setUp()
+                if mutation == "manifest":
+                    self.manifest_sha = "3" * 64
+                elif mutation == "executable":
+                    self.manifest["executable_sha256"] = "3" * 64
+                elif mutation == "cold":
+                    self.cold_sha = "3" * 64
+                elif mutation == "backend":
+                    self.pins["backend_sha256"] = "3" * 64
+                elif mutation == "installation":
+                    self.receipt["installation"]["worker_sha256"] = "3" * 64
+                else:
+                    self.data = b"different fixture bytes"
+                with self.assertRaises(RuntimeError):
+                    self.validate()
+
+    def test_incomplete_native_capture_and_stronger_scope_are_refused(self):
+        for mutation in ("incomplete", "boolean_exit", "linker", "fallback", "numeric_claim"):
+            with self.subTest(mutation=mutation):
+                self.setUp()
+                raw = self.receipt["native_build"]["producer_receipt"]
+                if mutation == "incomplete":
+                    raw["capture"]["stdout_complete"] = False
+                elif mutation == "boolean_exit":
+                    raw["capture"]["returncode"] = False
+                elif mutation == "linker":
+                    self.build["linker_used"] = True
+                elif mutation == "fallback":
+                    raw["claims"]["fallback_used"] = True
+                else:
+                    raw["claims"]["python_emitter_used"] = 0
+                with self.assertRaises(RuntimeError):
+                    self.validate()
+
+    def test_unproved_foreign_or_extra_encoding_checks_are_refused(self):
+        for mutation in ("unproved", "foreign_artifact", "foreign_checker", "extra_check"):
+            with self.subTest(mutation=mutation):
+                self.setUp()
+                check = self.encoding["checks"][0]
+                if mutation == "unproved":
+                    check["status"] = "unknown"
+                elif mutation == "foreign_artifact":
+                    check["subject"]["native_artifact"]["sha256"] = "3" * 64
+                elif mutation == "foreign_checker":
+                    check["checker"]["installation"]["backend_sha256"] = "3" * 64
+                else:
+                    self.encoding["checks"].append(copy.deepcopy(check))
+                with self.assertRaises(RuntimeError):
+                    self.validate()
+
+
 class FailedWorkerOutputControls(unittest.TestCase):
     def test_complete_binary_output_is_retained_from_the_same_original_job(self):
         stdout, stderr = bytes((0, 255)) * 9000, b"diagnostic" + bytes((0,))

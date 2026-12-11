@@ -40,7 +40,7 @@ permissions:
 env:
   # New audited-pair lane; the historical common-candidate workflow is unchanged.
   # The exact producer must still pass all existing Runtime admission checks.
-  HEPTA_SOURCE_SHA: 'bbc149b477c379b207d689437dd18d5567d5c748'
+  HEPTA_SOURCE_SHA: '4e0bce56043f38c9e5bcebd7056f4bf8a5ed5893'
   CARGO_INCREMENTAL: '0'
   CARGO_PROFILE_DEV_DEBUG: '0'
   CARGO_PROFILE_TEST_DEBUG: '0'
@@ -155,6 +155,7 @@ jobs:
             --expected-hepta-source "$HEPTA_SOURCE_SHA" \
             --cold-report "$RUNNER_TEMP/hia-common-cold.json" \
             --output "$RUNNER_TEMP/hia-common-native" \
+            --selfhost-object-producer \
             --allow-disposable-sshd 2>&1 | tee "$RUNNER_TEMP/hia-common-stage/integration.log"
 
       - name: Preserve original stage outcomes

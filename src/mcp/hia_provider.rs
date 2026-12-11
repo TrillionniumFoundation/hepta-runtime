@@ -39,6 +39,12 @@ pub struct HiaWorkerProfile {
 	pub native_helpers_manifest: Option<String>,
 	#[serde(default, skip_serializing_if = "Option::is_none")]
 	pub native_helpers_sha256: Option<String>,
+	/// Select the standalone selfhost object producer, independently of native helpers.
+	/// The digest pins the exact compiler manifest bytes; that manifest pins its image.
+	#[serde(default, skip_serializing_if = "Option::is_none")]
+	pub selfhost_compiler_manifest: Option<String>,
+	#[serde(default, skip_serializing_if = "Option::is_none")]
+	pub selfhost_compiler_sha256: Option<String>,
 	#[serde(default = "default_timeout")]
 	pub timeout_seconds: u64,
 	#[serde(default = "default_memory")]
@@ -96,6 +102,23 @@ pub(super) fn validate_profile(config: &RuntimeConfig) -> Result<()> {
 			}
 		}
 		_ => bail!("HIA native helper manifest and digest must be configured together"),
+	}
+	match (
+		&profile.selfhost_compiler_manifest,
+		&profile.selfhost_compiler_sha256,
+	) {
+		(None, None) => {}
+		(Some(path), Some(digest)) => {
+			if !super::rea_provider::is_sha256(digest)
+				|| !super::rea_provider::absolute_normal_path(path)
+				|| !inside(path, &host.allowed_read_path_prefixes)
+				|| inside(path, &host.protected_path_prefixes)
+				|| Path::new(path).starts_with(&profile.state_root)
+			{
+				bail!("HIA selfhost compiler requires an exact manifest digest and permitted installation path outside mutable state");
+			}
+		}
+		_ => bail!("HIA selfhost compiler manifest and digest must be configured together"),
 	}
 	if !(1..=3600).contains(&profile.timeout_seconds)
 		|| !(64 * 1024 * 1024..=16 * 1024 * 1024 * 1024).contains(&profile.memory_max_bytes)
@@ -333,6 +356,17 @@ pub(super) fn prepare_request(
 			digest.clone(),
 		]);
 	}
+	if let (Some(manifest), Some(digest)) = (
+		&profile.selfhost_compiler_manifest,
+		&profile.selfhost_compiler_sha256,
+	) {
+		args.extend([
+			"--selfhost-compiler-manifest".into(),
+			manifest.clone(),
+			"--selfhost-compiler-sha256".into(),
+			digest.clone(),
+		]);
+	}
 	args.push("--request-json-stdin".into());
 	let mut stdin = String::from_utf8(canonical(&serde_json::to_value(&worker)?)?)?;
 	stdin.push('\n');
@@ -390,6 +424,22 @@ fn validate_result_bindings(
 	for field in fields {
 		if result[field] != arguments[field] {
 			bail!("HIA result is bound to a different {field}");
+		}
+	}
+	if tool == "hia_emit" {
+		let selfhost = profile.selfhost_compiler_manifest.is_some();
+		let expected = if selfhost {
+			"hia-selfhost"
+		} else {
+			"hia-direct"
+		};
+		if result["codegen_backend"] != expected {
+			bail!("HIA emission changed the administrator-selected producer");
+		}
+		if selfhost
+			&& (arguments["output_kind"] != "object" || arguments["codegen"]["kind"] != "canonical")
+		{
+			bail!("HIA selfhost emission is limited to canonical object output");
 		}
 	}
 	if tool == "hia_verify" {
