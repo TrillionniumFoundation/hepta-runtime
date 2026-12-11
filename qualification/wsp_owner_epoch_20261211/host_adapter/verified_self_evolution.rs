@@ -1,10 +1,10 @@
 // Copyright 2026 Muvon Un Limited
 // Copyright 2026 TrillionniumFoundation
 // SPDX-License-Identifier: Apache-2.0
-//! Cross-repository host adapter, source-reviewed against private-ci main
-//! ec70fb3a26f3639112c0467bbd89fc0006bdef36. This file is deliberately outside
-//! the runtime crate: its original dependency closure has not been compiled in
-//! this qualification. The host's full frozen-plan verification remains a gate.
+//! Cross-repository host adapter, compiled against real private-ci sources at
+//! ec70fb3a26f3639112c0467bbd89fc0006bdef36 by the sibling qualification
+//! wsp_verified_owner_bridge_20261211. It remains outside the runtime crate.
+//! The host's authenticated full frozen-plan and final-use verification remain gates.
 
 use codex_hepta_intelligence_eval::{
 	VerifiedSelfEvolutionRollbackV1, VerifiedSelfEvolutionSelectionV1,

@@ -1,0 +1,44 @@
+[
+  {
+    "name": "prepare_existing",
+    "command": [
+      "python3",
+      "/home/qq/HeptaRuntimeTasks/wsp-owner-epoch-main-1231a2d23bdc/qualification/wsp_verified_owner_bridge_20261211/prepare_deps.py"
+    ],
+    "exit_code": 0,
+    "elapsed_seconds": 0.03835320472717285
+  },
+  {
+    "name": "bridge_clippy",
+    "command": [
+      "/home/qq/.cargo/bin/cargo",
+      "+1.95.0",
+      "clippy",
+      "--locked",
+      "--offline",
+      "--manifest-path",
+      "/home/qq/HeptaRuntimeTasks/wsp-owner-epoch-main-1231a2d23bdc/qualification/wsp_verified_owner_bridge_20261211/Cargo.toml",
+      "--all-targets",
+      "-j",
+      "2",
+      "--",
+      "-D",
+      "warnings"
+    ],
+    "exit_code": 0,
+    "elapsed_seconds": 0.9122397899627686
+  },
+  {
+    "name": "bridge_fmt_check",
+    "command": [
+      "/home/qq/.cargo/bin/cargo",
+      "+1.95.0",
+      "fmt",
+      "--manifest-path",
+      "/home/qq/HeptaRuntimeTasks/wsp-owner-epoch-main-1231a2d23bdc/qualification/wsp_verified_owner_bridge_20261211/Cargo.toml",
+      "--check"
+    ],
+    "exit_code": 0,
+    "elapsed_seconds": 0.04595494270324707
+  }
+]

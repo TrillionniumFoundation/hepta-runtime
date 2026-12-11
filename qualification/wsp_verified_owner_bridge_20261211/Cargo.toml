@@ -1,0 +1,21 @@
+[package]
+name = "hepta-verified-owner-bridge-qualification"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.95"
+publish = false
+
+[lib]
+path = "../wsp_owner_epoch_20261211/host_adapter/verified_self_evolution.rs"
+
+[dependencies]
+hepta-runtime = { path = "../..", default-features = false }
+codex-hepta-intelligence-eval = { path = "deps/hepta-private-ci/codex-rs/hepta-intelligence-eval" }
+codex-hepta-learning-ledger = { path = "deps/hepta-private-ci/codex-rs/hepta-learning-ledger" }
+codex-hepta-types = { path = "deps/hepta-private-ci/codex-rs/hepta-types" }
+
+[patch.crates-io]
+ruzstd = { path = "../../vendor/ruzstd" }
+
+[dev-dependencies]
+ed25519-dalek = "=3.0.0"

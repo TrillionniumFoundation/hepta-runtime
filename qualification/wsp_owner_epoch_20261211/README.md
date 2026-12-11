@@ -135,8 +135,11 @@ time, and checks model identities, dataset/objective relationships and generatio
 relationships. It uses the verified token digest as evidence, not a caller hash.
 
 That source file is deliberately outside the compiled runtime module. The native
-runtime repository does not depend on the private-ci workspace. Its original
-dependency closure and a host implementation have not been compiled in this run.
+runtime repository does not depend on the private-ci workspace. The original
+qualification did not compile its dependency closure. The later sibling
+`../wsp_verified_owner_bridge_20261211/` now compiles this exact adapter against
+the real pinned crates and exercises genuine signed opaque-token refusal paths.
+It retains the separate host implementation and runtime integration boundary.
 The two mandatory capabilities remain explicit:
 
 - `FullFrozenOwnerPlanVerifier` verifies that the authenticated frozen plan binds
