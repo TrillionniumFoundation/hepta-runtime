@@ -1,0 +1,58 @@
+[
+  {
+    "name": "format",
+    "command": [
+      "/home/qq/.cargo/bin/rustup",
+      "run",
+      "1.95.0",
+      "rustfmt",
+      "--edition",
+      "2021",
+      "--config",
+      "skip_children=true",
+      "src/weight_owner.rs",
+      "src/weight_laya_basis.rs",
+      "qualification/wsp_owner_epoch_20261211/tests/owner.rs",
+      "qualification/wsp_owner_epoch_20261211/tests/base_identity.rs",
+      "qualification/wsp_laya_basis_20261211/tests/basis.rs",
+      "qualification/wsp_owner_epoch_20261211/host_adapter/verified_self_evolution.rs"
+    ],
+    "exit_code": 0,
+    "elapsed_seconds": 0.2596096992492676
+  },
+  {
+    "name": "owner_test",
+    "command": [
+      "/home/qq/.cargo/bin/cargo",
+      "+1.95.0",
+      "test",
+      "--offline",
+      "--locked",
+      "--manifest-path",
+      "qualification/wsp_owner_epoch_20261211/Cargo.toml",
+      "--",
+      "--test-threads=1"
+    ],
+    "exit_code": 0,
+    "elapsed_seconds": 2.090688943862915
+  },
+  {
+    "name": "basis_test",
+    "command": [
+      "/home/qq/.cargo/bin/cargo",
+      "+1.95.0",
+      "test",
+      "--offline",
+      "--locked",
+      "--manifest-path",
+      "qualification/wsp_laya_basis_20261211/Cargo.toml",
+      "-j",
+      "2",
+      "--",
+      "--nocapture",
+      "--test-threads=1"
+    ],
+    "exit_code": 0,
+    "elapsed_seconds": 25.686153650283813
+  }
+]

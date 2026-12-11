@@ -71,3 +71,11 @@ This is a bounded, real adapter compiler and isolated-owner integration. It does
 ## Executed gates
 
 Rust 1.95.0 passed all 9 basis tests, all 8 existing owner regression tests, both runtime library feature checks (all features and no default features), qualification all-target Clippy, native library Clippy, and rustfmt. Both Clippy commands used `-D warnings`. The independent exact-rational check passed for both real edit artifacts. `evidence/validation.json` records exact commands and outcomes; `log_normalization.json` records hashes and suffixes needed to reconstruct raw execution logs from their newline-normalized published forms.
+
+## Frozen-base identity schema v2
+
+The current source requires `WeightBinding.frozen_base`: SHA256 of the complete base artifact, including encoder, scorer, and ACT weights. It is separate from the mutable adapter hash. The host must additionally bind tokenizer/configuration, exact serialization and token/input sequence, and program/numerical environment through the encoder/decoder and frozen evaluation-plan identities. An adapter-only transition cannot change the frozen base.
+
+The actual fixture base identity is `9d628fd971b700382ac6f65920a86f149777b2e748e0c955fb3b19695aa8f204`, covering 643,835,514 bytes. The authorized pocket4 host verified that full-file identity. The owner retains the identity and does not load or store those base bytes. A real loader must still verify its actual base content before using an owner snapshot.
+
+The original published logs in this directory describe schema v1 at their recorded historical commits. They do not validate the new schema. New regression evidence is in `../wsp_frozen_base_identity_20261211/`. Missing `frozen_base` is rejected; there is no implicit upgrade or default base. The genesis domain and basis compilation profile advance to v2, and old owner stores require an explicit host-reviewed migration rather than being reopened under new assumptions.

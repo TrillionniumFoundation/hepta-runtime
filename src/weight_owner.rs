@@ -20,6 +20,7 @@ use std::path::Path;
 
 pub type Result<T> = io::Result<T>;
 pub const MAX_MODEL_BYTES: usize = 64 * 1024 * 1024;
+pub const WEIGHT_OWNER_IDENTITY_SCHEMA: &str = "hepta.isolated-weight-owner.genesis.v2.frozen-base";
 
 pub fn sha256(bytes: &[u8]) -> String {
 	Sha256::digest(bytes)
@@ -52,7 +53,11 @@ pub(crate) fn valid_digest(value: &str) -> Result<()> {
 #[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct WeightBinding {
+	/// SHA256 of the mutable adapter artifact owned here.
 	pub model: String,
+	/// SHA256 of the complete frozen base artifact, independently checked by the host loader.
+	/// This field is mandatory; the owner does not load or store the base bytes.
+	pub frozen_base: String,
 	pub encoder: String,
 	pub state_schema: String,
 	pub decoder: String,
@@ -63,6 +68,7 @@ impl WeightBinding {
 	fn validate(&self) -> Result<()> {
 		for identity in [
 			&self.model,
+			&self.frozen_base,
 			&self.encoder,
 			&self.state_schema,
 			&self.decoder,
@@ -258,7 +264,7 @@ impl IsolatedWeightOwner {
 			epoch: 1,
 			binding,
 			previous: None,
-			transition: sha256(b"hepta.isolated-weight-owner.genesis.v1"),
+			transition: sha256(WEIGHT_OWNER_IDENTITY_SCHEMA.as_bytes()),
 		};
 		store.immutable("genesis.json", &encoded(&snapshot)?)?;
 		store.atomic("current.json", &encoded(&snapshot)?)?;
@@ -322,6 +328,9 @@ impl IsolatedWeightOwner {
 		candidate.validate()?;
 		context.validate()?;
 		valid_digest(&nonce)?;
+		if candidate.frozen_base != expected.binding.frozen_base {
+			return Err(reject("adapter transition cannot replace the frozen base"));
+		}
 		if kind == WeightTransitionKind::Rollback && expected.previous.as_ref() != Some(&candidate)
 		{
 			return Err(reject(
@@ -462,7 +471,7 @@ impl IsolatedWeightOwner {
 			let genesis: WeightSnapshot = self.store.json("genesis.json")?;
 			if snapshot != &genesis
 				|| snapshot.previous.is_some()
-				|| snapshot.transition != sha256(b"hepta.isolated-weight-owner.genesis.v1")
+				|| snapshot.transition != sha256(WEIGHT_OWNER_IDENTITY_SCHEMA.as_bytes())
 			{
 				return Err(reject("genesis manifest mismatch"));
 			}

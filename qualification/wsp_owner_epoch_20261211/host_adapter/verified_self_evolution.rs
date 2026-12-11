@@ -19,11 +19,13 @@ use std::io;
 
 /// This is a trusted host capability, never a deserialized caller claim.
 /// The original signed CrossFoldPlan digest must bind the FULL owner tuple:
-/// model bytes, predecessor epoch/snapshot, encoder, schema, decoder, objective,
+/// adapter bytes, complete frozen base, predecessor epoch/snapshot, encoder, schema, decoder, objective,
 /// dataset, evaluator program, metric schema, cost model and transaction kind.
 /// A host must verify that closure from its authenticated archived plan and
 /// independent evaluation records. Equality with an arbitrary supplied hash
-/// does not implement this trait's contract. Rollback additionally binds the
+/// does not implement this trait's contract. The real host loader must verify the
+/// complete base bytes and tokenizer/config/serialization/program closure before
+/// use; the owner only carries their identities. Rollback additionally binds the
 /// fresh regression evidence and exact rollback generation.
 pub trait FullFrozenOwnerPlanVerifier {
 	fn selection(

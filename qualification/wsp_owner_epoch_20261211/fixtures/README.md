@@ -16,3 +16,8 @@ are fixtures, not scientific quality evidence or production authorization.
 
 The 643,835,514-byte frozen base is not included and exceeds this owner's 64 MiB
 artifact bound. The owner in this qualification publishes adapter artifacts.
+
+Current schema v2 also requires the complete frozen-base digest:
+`9d628fd971b700382ac6f65920a86f149777b2e748e0c955fb3b19695aa8f204`.
+This covers the entire base file, including scorer and ACT weights, not only the encoder.
+The host verification is recorded in the frozen-base qualification; the 643 MB file is not an owner test input or a published artifact.

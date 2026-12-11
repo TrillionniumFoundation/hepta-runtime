@@ -17,7 +17,7 @@ use crate::weight_owner::{
 use serde::{Deserialize, Serialize};
 use std::io;
 
-pub const LAYA_BASIS_PROFILE: &str = "hepta.laya.scorer3.rank1.basis-f64-to-f32.v1";
+pub const LAYA_BASIS_PROFILE: &str = "hepta.laya.scorer3.rank1.basis-f64-to-f32.v2.frozen-base";
 pub const LAYA_SHARED_WIDTH: usize = 768;
 pub const LAYA_MAX_BASIS_RANK: usize = 64;
 const MAX_ORTHOGONALITY_ERROR: f64 = 1e-10;

@@ -27,6 +27,7 @@ fn coefficients(bytes: &[u8]) -> Vec<f64> {
 fn binding(bytes: &[u8]) -> WeightBinding {
 	WeightBinding {
 		model: sha256(bytes),
+		frozen_base: "9d628fd971b700382ac6f65920a86f149777b2e748e0c955fb3b19695aa8f204".into(),
 		encoder: sha256(b"mechanism-fixture-encoder"),
 		state_schema: sha256(b"mechanism-fixture-state"),
 		decoder: sha256(b"mechanism-fixture-decoder"),
@@ -339,4 +340,47 @@ fn actual_latest_paired_act_profile_accepts_an_exact_noop() {
 	let edit = compile_laya_basis_edit(&parent, &basis(&parent), &[0.0; 64], limits).unwrap();
 	assert_eq!(edit.bytes(), LATEST);
 	assert_eq!(edit.receipt().changed_parameter_words, 0);
+}
+
+#[test]
+fn identical_adapter_under_a_different_base_rejects_old_basis_and_compiled_edit() {
+	let (temp, owner, parent) = fixture(PARENT);
+	let old_basis = basis(&parent);
+	let edit =
+		compile_laya_basis_edit(&parent, &old_basis, &coefficients(ALPHA0), budget(0.002)).unwrap();
+	let mut alternate = parent.snapshot.binding.clone();
+	alternate.frozen_base = sha256(b"different-complete-base-test-identity");
+	let other =
+		IsolatedWeightOwner::initialize(&temp.path().join("other"), PARENT, alternate).unwrap();
+	let replacement = other.snapshot().unwrap();
+	assert_eq!(replacement.model, parent.model);
+	assert!(compile_laya_basis_edit(
+		&replacement,
+		&old_basis,
+		&coefficients(ALPHA0),
+		budget(0.002)
+	)
+	.is_err());
+	assert!(edit
+		.prepare(&other, context(), &sha256(b"old-base-edit"))
+		.is_err());
+	let refrozen = compile_laya_basis_edit(
+		&replacement,
+		&basis(&replacement),
+		&coefficients(ALPHA0),
+		budget(0.002),
+	)
+	.unwrap();
+	assert_eq!(refrozen.bytes(), edit.bytes());
+	assert_ne!(refrozen.receipt().predecessor, edit.receipt().predecessor);
+	let nonce = sha256(b"same-intent-nonce");
+	let original_intent = edit.prepare(&owner, context(), &nonce).unwrap();
+	let new_intent = refrozen.prepare(&other, context(), &nonce).unwrap();
+	assert_ne!(original_intent.transaction, new_intent.transaction);
+	let mut legacy = serde_json::to_value(edit.receipt()).unwrap();
+	legacy["candidate"]
+		.as_object_mut()
+		.unwrap()
+		.remove("frozen_base");
+	assert!(serde_json::from_value::<LayaBasisEditReceipt>(legacy).is_err());
 }

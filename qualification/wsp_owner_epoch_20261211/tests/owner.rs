@@ -19,7 +19,8 @@ const CHILD: &[u8] = include_bytes!("../fixtures/latest_adapter.safetensors");
 fn binding(bytes: &[u8]) -> WeightBinding {
 	WeightBinding {
 		model: sha256(bytes),
-		encoder: sha256(b"laya-encoder-9d628fd9"),
+		frozen_base: "9d628fd971b700382ac6f65920a86f149777b2e748e0c955fb3b19695aa8f204".into(),
+		encoder: sha256(b"laya-tokenizer-config-serialization-program-fixture"),
 		state_schema: sha256(b"laya-price-prompt-seven-options"),
 		decoder: sha256(b"laya-raw-scores-f32"),
 		objective: sha256(b"mechanism-qualification-only"),
