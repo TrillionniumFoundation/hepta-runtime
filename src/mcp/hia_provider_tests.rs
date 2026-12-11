@@ -81,7 +81,9 @@ fn absent_native_helper_selection_preserves_legacy_profile_bytes() {
 		.params
 		.args
 		.iter()
-		.any(|arg| arg.contains("native-helpers") || arg.contains("selfhost-compiler")));
+		.any(|arg| arg.contains("native-helpers")
+			|| arg.contains("selfhost-compiler")
+			|| arg.contains("selfhost-delivery")));
 	validate_report(
 		&prepared,
 		&serde_json::to_vec(&rejected_report(&prepared)).unwrap(),
@@ -1123,6 +1125,222 @@ fn scoped_checker_selection_digest_cannot_be_replayed_across_installations() {
 			let error =
 				validate_report(&request, &serde_json::to_vec(&changed).unwrap(), 0).unwrap_err();
 			assert!(error.to_string().contains("proof native selection differs"));
+		}
+	}
+}
+
+fn shared_selfhost_config() -> RuntimeConfig {
+	let mut config = selfhost_config();
+	config
+		.hia_worker
+		.as_mut()
+		.unwrap()
+		.selfhost_delivery_profile = Some(SELFHOST_SCALAR_SHARED_DELIVERY.into());
+	config
+}
+
+#[test]
+fn scalar_shared_selection_is_fixed_and_retains_original_request_owner() {
+	let prepare = |config: &RuntimeConfig| {
+		prepare_request(
+			config,
+			"hia_artifact",
+			artifact_request("input"),
+			Path::new("/controller"),
+		)
+		.unwrap()
+	};
+	let object = prepare(&selfhost_config());
+	let shared = prepare(&shared_selfhost_config());
+	let repeated = prepare(&shared_selfhost_config());
+	assert_eq!(object.params.idempotency_key, shared.params.idempotency_key);
+	assert_eq!(
+		shared.params.idempotency_key,
+		repeated.params.idempotency_key
+	);
+	assert_eq!(shared.params.stdin, repeated.params.stdin);
+	assert_ne!(object.worker.profile_sha256, shared.worker.profile_sha256);
+	assert_ne!(object.worker.request_sha256, shared.worker.request_sha256);
+	assert_ne!(
+		super::super::runtime::jobs::request_digest(&object.params).unwrap(),
+		super::super::runtime::jobs::request_digest(&shared.params).unwrap()
+	);
+	assert!(serde_json::to_value(&object.profile)
+		.unwrap()
+		.get("selfhost_delivery_profile")
+		.is_none());
+	assert_eq!(
+		serde_json::to_value(&shared.profile).unwrap()["selfhost_delivery_profile"],
+		SELFHOST_SCALAR_SHARED_DELIVERY
+	);
+	assert_eq!(
+		shared
+			.params
+			.args
+			.windows(2)
+			.filter(|pair| pair[0] == "--selfhost-delivery-profile"
+				&& pair[1] == SELFHOST_SCALAR_SHARED_DELIVERY)
+			.count(),
+		1
+	);
+	assert!(!object
+		.params
+		.args
+		.iter()
+		.any(|arg| arg == "--selfhost-delivery-profile"));
+	let report = rejected_report(&shared);
+	validate_report(&shared, &serde_json::to_vec(&report).unwrap(), 0).unwrap();
+	let mut changed = report;
+	changed["profile_sha256"] = json!(object.worker.profile_sha256);
+	assert!(validate_report(&shared, &serde_json::to_vec(&changed).unwrap(), 0).is_err());
+	let mut arguments = artifact_request("input");
+	arguments["selfhost_delivery_profile"] = json!(SELFHOST_SCALAR_SHARED_DELIVERY);
+	assert!(prepare_request(
+		&shared_selfhost_config(),
+		"hia_artifact",
+		arguments,
+		Path::new("/controller")
+	)
+	.is_err());
+}
+
+#[test]
+fn scalar_shared_selection_requires_exact_profile_and_paired_compiler() {
+	shared_selfhost_config().validate().unwrap();
+	let mut no_compiler = config();
+	no_compiler
+		.hia_worker
+		.as_mut()
+		.unwrap()
+		.selfhost_delivery_profile = Some(SELFHOST_SCALAR_SHARED_DELIVERY.into());
+	assert!(no_compiler.validate().is_err());
+	for unsupported in ["", "shared", "selfhost-shared-v1"] {
+		let mut changed = selfhost_config();
+		changed
+			.hia_worker
+			.as_mut()
+			.unwrap()
+			.selfhost_delivery_profile = Some(unsupported.into());
+		assert!(changed.validate().is_err());
+	}
+	for field in ["selfhost_compiler_manifest", "selfhost_compiler_sha256"] {
+		let mut changed = serde_json::to_value(shared_selfhost_config()).unwrap();
+		changed["hia_worker"].as_object_mut().unwrap().remove(field);
+		assert!(serde_json::from_value::<RuntimeConfig>(changed)
+			.unwrap()
+			.validate()
+			.is_err());
+	}
+	for invalid in [json!(true), json!(1), json!({})] {
+		let mut changed = serde_json::to_value(shared_selfhost_config()).unwrap();
+		changed["hia_worker"]["selfhost_delivery_profile"] = invalid;
+		assert!(serde_json::from_value::<RuntimeConfig>(changed).is_err());
+	}
+}
+
+#[test]
+fn scalar_shared_emission_preserves_selected_format_and_nonexecution_scope() {
+	let canonical =
+		json!({"kind":"canonical", "lowering_profile":{"id":"lowering", "sha256":"e".repeat(64)}});
+	let (request, mut report) =
+		emission_report(&shared_selfhost_config(), "shared", canonical.clone());
+	report["response"]["result"]["selfhost_delivery_profile"] =
+		json!(SELFHOST_SCALAR_SHARED_DELIVERY);
+	report["response"]["result"]["linker_used"] = json!(true);
+	validate_report(&request, &serde_json::to_vec(&report).unwrap(), 0).unwrap();
+	for (field, invalid) in [
+		("selfhost_delivery_profile", json!(null)),
+		("selfhost_delivery_profile", json!("selfhost-shared-v1")),
+		("linker_used", json!(false)),
+		("codegen_backend", json!("hia-direct")),
+		("native_execution_observed", json!(true)),
+		("adopted", json!(true)),
+	] {
+		let mut changed = report.clone();
+		changed["response"]["result"][field] = invalid;
+		assert!(
+			validate_report(&request, &serde_json::to_vec(&changed).unwrap(), 0).is_err(),
+			"{field}"
+		);
+	}
+	let mut missing = report.clone();
+	missing["response"]["result"]
+		.as_object_mut()
+		.unwrap()
+		.remove("selfhost_delivery_profile");
+	assert!(validate_report(&request, &serde_json::to_vec(&missing).unwrap(), 0).is_err());
+	let (object_request, mut wrong_kind) =
+		emission_report(&shared_selfhost_config(), "object", canonical.clone());
+	wrong_kind["response"]["result"] = report["response"]["result"].clone();
+	assert!(validate_report(
+		&object_request,
+		&serde_json::to_vec(&wrong_kind).unwrap(),
+		0
+	)
+	.is_err());
+	for selected in [config(), selfhost_config()] {
+		let (original, mut changed) = emission_report(&selected, "shared", canonical.clone());
+		changed["response"]["result"] = report["response"]["result"].clone();
+		assert!(validate_report(&original, &serde_json::to_vec(&changed).unwrap(), 0).is_err());
+	}
+	let reference = json!({"id":"plan", "sha256":"c".repeat(64), "uri":"hia://artifacts/plan"});
+	let plan = json!({"kind":"agent_plan", "plan_profile":{"id":"plan", "sha256":"e".repeat(64)},
+		"plan":reference, "verification_receipt":reference});
+	let (planned, mut wrong_plan) = emission_report(&shared_selfhost_config(), "shared", plan);
+	wrong_plan["response"]["result"] = report["response"]["result"].clone();
+	assert!(validate_report(&planned, &serde_json::to_vec(&wrong_plan).unwrap(), 0).is_err());
+	validate_report(
+		&planned,
+		&serde_json::to_vec(&rejected_report(&planned)).unwrap(),
+		0,
+	)
+	.unwrap();
+}
+
+#[test]
+fn scalar_shared_proof_method_is_bound_to_its_selected_delivery() {
+	for selected in [config(), selfhost_config(), shared_selfhost_config()] {
+		let (_, baseline) = scoped_verification_report();
+		let mut response = baseline["response"].clone();
+		let reference = response["result"]["candidate"].clone();
+		let subject = json!({"kind":"native_artifact",
+			"backend_profile":{"id":"shared-backend", "sha256":"f".repeat(64)},
+			"native_artifact":reference, "build_receipt":reference});
+		response["result"]["subject"] = subject.clone();
+		let check = &mut response["result"]["checks"][0];
+		for (name, value) in subject.as_object().unwrap() {
+			check["subject"][name] = value.clone();
+		}
+		check["claim"] = json!("lowering_refinement");
+		check["property"]["id"] = json!("lowering_refinement");
+		check["checker"]["method"] = json!("independent_selfhost_scalar_shared_validation");
+		let profile = selected.hia_worker.as_ref().unwrap();
+		check["checker"]["installation"]["backend_sha256"] = json!(profile.backend_sha256);
+		let arguments = json!({"catalog_sha256":hia_contract::catalog_sha256(),
+			"context":check["subject"]["context"], "request_key":"scalar-shared-proof",
+			"candidate":check["subject"]["candidate"], "base_program":null,
+			"validation_profile":check["profile"], "subject":subject,
+			"claims":["lowering_refinement"]});
+		let request =
+			prepare_request(&selected, "hia_verify", arguments, Path::new("/controller")).unwrap();
+		let mut report = rejected_report(&request);
+		report["response"] = response;
+		hia_contract::validate_output("hia_verify", &report["response"]).unwrap();
+		let admitted = validate_report(&request, &serde_json::to_vec(&report).unwrap(), 0);
+		if profile.selfhost_delivery_profile.is_some() {
+			admitted.unwrap();
+			for method in [
+				"complete_native_rederivation",
+				"independent_safe_core_machine_validation",
+			] {
+				let mut changed = report.clone();
+				changed["response"]["result"]["checks"][0]["checker"]["method"] = json!(method);
+				assert!(
+					validate_report(&request, &serde_json::to_vec(&changed).unwrap(), 0).is_err()
+				);
+			}
+		} else {
+			assert!(admitted.is_err());
 		}
 	}
 }

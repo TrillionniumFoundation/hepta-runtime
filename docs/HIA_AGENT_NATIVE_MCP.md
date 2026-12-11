@@ -4,7 +4,8 @@ The optional `hia_worker` configuration registers eleven HIA tools in the actual
 Rust MCP router. The worker emits x86-64 machine code and ELF objects through
 an administrator-selected HIA producer. The default is Hepta's direct backend;
 an explicitly pinned standalone selfhost compiler supports a bounded canonical
-object path. The Agent selects program changes and, for the direct producer,
+object path. An explicit pure-u8 scalar shared profile adds independent final-byte
+validation before publication. The Agent selects program changes and, for the direct producer,
 explicit machine plans. The adapter runs no profitability optimizer and offers
 no implicit compiler or assembler fallback.
 
@@ -166,6 +167,69 @@ machine-proof range. That existing entry remains the advertised v1 shared-image
 profile; a selfhost object or a build receipt does not become an independent
 machine proof merely because emission completed.
 
+## Explicit scalar shared producer
+
+The optional administrator field
+`hia_worker.selfhost_delivery_profile: "selfhost-scalar-shared-v1"` selects a
+separate finite delivery profile with the same pinned compiler manifest and
+digest. See `config/hia-worker-selfhost-shared.example.json`. This field is
+never a tool argument. The exact value and paired compiler pins are required;
+omitting it preserves the canonical object producer and its serialized profile
+shape. A changed delivery selection changes the profile and request digests
+while retaining the original mutation key and owner conflict rules.
+
+Probe this worker with the same three fixed options the runtime will forward:
+
+```sh
+python3 -B -E -s -m hepta.hia_agent_worker \
+  --installation-manifest \
+  --selfhost-compiler-manifest /srv/hepta-install/selfhost-compiler.json \
+  --selfhost-compiler-sha256 ACTUAL_LOWERCASE_MANIFEST_SHA256 \
+  --selfhost-delivery-profile selfhost-scalar-shared-v1
+```
+
+Use the resulting installation pins for that selection. This profile accepts
+explicit primitive v8 Core with exactly one pure `u8` argument and result,
+one straight-line block and at most 64 operations. It has no imports, borrowed
+entries, foreign exports or Agent machine plans. The native compiler emits the
+actual object; GNU ld links the closed shared image; the independent supplied
+byte checker must complete all five obligations before publication. The whole
+RAX result, including arbitrary input high bits, is within the stated model.
+
+Discovery exposes the selected backend, validation profile, example and
+`selfhost_shared_guide`. The existing `hia_emit` tool accepts canonical
+`shared` output for this selection. Completed results identify
+`codegen_backend: "hia-selfhost"`,
+`selfhost_delivery_profile: "selfhost-scalar-shared-v1"` and
+`linker_used: true`. The runtime binds these fields to its configured selection;
+the result still has `native_execution_observed: false` and `adopted: false`.
+
+The v3 build receipt retains the actual compiler object, final shared image,
+linked receipt and original query artifacts. A subsequent `hia_verify`
+request for `lowering_refinement` on that exact native subject runs a fresh
+independent check with method
+`independent_selfhost_scalar_shared_validation`. Its five retained queries
+cover nonvacuity, modeled memory bounds, SysV state, modeled termination and
+all-input Core-to-final results. The adapter binds this method to the selected
+delivery profile. `encoding_check` remains a separate same-producer comparison.
+An exact retry observes the original result and does not become a fresh proof.
+
+The proof depends on the declared Python Core/x86/ELF model, checker, pinned
+solver, caller and loader assumptions. It establishes no whole-language
+soundness, universal safety, actual loaded-byte observation or whole-worker
+self-hosting. Both `hia_evaluate` and `hia_adopt` refuse for this selection.
+No installed runtime configuration is updated by enabling this source feature.
+
+The existing hosted joint harness adds
+`--selfhost-scalar-shared-producer` alongside its required
+`--selfhost-object-producer` control. It preserves the direct/native-helper
+scenario and the original public CLI/object/256-input consumer scenario. The
+new scenario separately checks real stdio MCP and SSH delivery, the exact
+object/final/query bindings, original proof replay and the closed evaluation
+and adoption routes. Its source-bound cold, language, transport and cleanup
+gates remain required. Unit fixtures or earlier object-only qualification do
+not qualify this new source pair.
+
 ## Discovery and use
 
 Call `hia_describe` with `{"section":"manifest"}`. Read its returned resources
@@ -263,10 +327,11 @@ identity image only from the successful cold B3 compiler. Its cold qualification
 and cleanup budgets remain 180 and 3 seconds.
 
 Both candidate workflows now freeze Hepta at
-`d03dc0f22e3e32e91c664d377e284c5fb68640ba`, whose catalog includes the explicit
-selfhost object producer. The common lane retains its direct/native-helper
+`1775befa43cdb540e5083e4201cb906ad9ad28e8`, whose catalog includes the explicit
+object and finite scalar shared producer profiles. The common lane retains its direct/native-helper
 scenario. The `HIA audited candidate native integration` lane additionally passes
-`--selfhost-object-producer` to the same disposable hosted harness. Its Runtime source is the exact
+`--selfhost-object-producer` and `--selfhost-scalar-shared-producer` to the same
+disposable hosted harness. Its Runtime source is the exact
 pull-request head or push commit recorded by the workflow. It runs for relevant
 changes pushed to `main` or the
 audited-candidate branches, and for relevant pull requests. Its path filters
@@ -291,7 +356,7 @@ requires byte-identical object output. The harness links the exact MCP-returned
 object to a small C caller and executes all 256 u8 inputs of the reviewed discovery
 identity example in a separate process, retaining every expected and actual
 result, the object and executable hashes, and command outputs. Linking belongs
-to this explicit test consumer; the selfhost emit API remains object-only with
+to this explicit test consumer; this selected object profile remains object-only with
 `linker_used: false`. CLI observation is bounded by 45 seconds, with the producer's
 original 30-second build limit unchanged; C linking and execution are bounded by
 20 and 5 seconds. Commands use the admitted source's bounded capture, which
@@ -303,6 +368,17 @@ or independent machine-refinement proof. It does not replace any
 direct/helper scenario or relax the 180+3-second cold budget, 45-minute job limit,
 source checks, hosted-runner restriction or SSH lifecycle. This scenario qualifies
 neither selfhost shared/evaluate/adopt routes nor independent machine refinement.
+
+Earlier [common run 48862502257](https://github.com/TrillionniumFoundation/hepta-runtime/actions/runs/48862502257)
+and [audited run 48862502129](https://github.com/TrillionniumFoundation/hepta-runtime/actions/runs/48862502129)
+completed successfully on 2026-12-11 for Runtime
+`6774115f7563ec69d32bd4ee0d83eb5119c2ddf0` and Hepta
+`89028d51093ad1f2aa4010bda62d7ae2c4285cb6`. Their original reports retain the
+object control and finite scalar shared observations for that exact pair. The
+current Hepta pin includes separate native CLI and formatting corrections and
+requires fresh cold, language and actual MCP/SSH/native qualification with its
+accompanying Runtime commit. Those earlier results remain source-bound and do
+not qualify this successor or activate a production worker.
 
 The previous common pin `914bba13ff5a34ce9e0f8c9a34321254bfa4fb1d` and audited
 pin `bbc149b477c379b207d689437dd18d5567d5c748` remain attached to their historical

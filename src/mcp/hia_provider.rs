@@ -18,6 +18,8 @@ use super::hia_contract::{self, sha256, MAX_WORKER_BYTES};
 use super::runtime::config::{runtime_config, valid_name, Platform, RuntimeConfig};
 use super::runtime::jobs::ProcessStartParams;
 
+const SELFHOST_SCALAR_SHARED_DELIVERY: &str = "selfhost-scalar-shared-v1";
+
 #[derive(Clone, Debug, Deserialize, Serialize, PartialEq, Eq)]
 #[serde(deny_unknown_fields)]
 pub struct HiaWorkerProfile {
@@ -45,6 +47,9 @@ pub struct HiaWorkerProfile {
 	pub selfhost_compiler_manifest: Option<String>,
 	#[serde(default, skip_serializing_if = "Option::is_none")]
 	pub selfhost_compiler_sha256: Option<String>,
+	/// Explicit finite shared delivery; absence preserves the canonical object producer.
+	#[serde(default, skip_serializing_if = "Option::is_none")]
+	pub selfhost_delivery_profile: Option<String>,
 	#[serde(default = "default_timeout")]
 	pub timeout_seconds: u64,
 	#[serde(default = "default_memory")]
@@ -119,6 +124,16 @@ pub(super) fn validate_profile(config: &RuntimeConfig) -> Result<()> {
 			}
 		}
 		_ => bail!("HIA selfhost compiler manifest and digest must be configured together"),
+	}
+	if let Some(delivery) = &profile.selfhost_delivery_profile {
+		if delivery != SELFHOST_SCALAR_SHARED_DELIVERY
+			|| profile.selfhost_compiler_manifest.is_none()
+			|| profile.selfhost_compiler_sha256.is_none()
+		{
+			bail!(
+				"HIA shared delivery requires the admitted scalar profile and paired compiler pins"
+			);
+		}
 	}
 	if !(1..=3600).contains(&profile.timeout_seconds)
 		|| !(64 * 1024 * 1024..=16 * 1024 * 1024 * 1024).contains(&profile.memory_max_bytes)
@@ -367,6 +382,9 @@ pub(super) fn prepare_request(
 			digest.clone(),
 		]);
 	}
+	if let Some(delivery) = &profile.selfhost_delivery_profile {
+		args.extend(["--selfhost-delivery-profile".into(), delivery.clone()]);
+	}
 	args.push("--request-json-stdin".into());
 	let mut stdin = String::from_utf8(canonical(&serde_json::to_value(&worker)?)?)?;
 	stdin.push('\n');
@@ -436,10 +454,24 @@ fn validate_result_bindings(
 		if result["codegen_backend"] != expected {
 			bail!("HIA emission changed the administrator-selected producer");
 		}
-		if selfhost
-			&& (arguments["output_kind"] != "object" || arguments["codegen"]["kind"] != "canonical")
-		{
-			bail!("HIA selfhost emission is limited to canonical object output");
+		let delivery = profile.selfhost_delivery_profile.as_deref();
+		if selfhost {
+			let kind = if delivery.is_some() {
+				"shared"
+			} else {
+				"object"
+			};
+			if arguments["output_kind"] != kind
+				|| arguments["codegen"]["kind"] != "canonical"
+				|| result["linker_used"] != json!(delivery.is_some())
+			{
+				bail!("HIA selfhost emission differs from the selected canonical delivery");
+			}
+		}
+		match delivery {
+			Some(selected) if result["selfhost_delivery_profile"] == selected => {}
+			None if result.get("selfhost_delivery_profile").is_none() => {}
+			_ => bail!("HIA emission changed the administrator-selected delivery profile"),
 		}
 	}
 	if tool == "hia_verify" {
@@ -476,6 +508,19 @@ fn validate_result_bindings(
 			"native_helpers_sha256":profile.native_helpers_sha256
 		}))?);
 		for check in checks {
+			let shared_method =
+				check["checker"]["method"] == "independent_selfhost_scalar_shared_validation";
+			let shared_selected = profile.selfhost_delivery_profile.as_deref()
+				== Some(SELFHOST_SCALAR_SHARED_DELIVERY);
+			if shared_method && !shared_selected
+				|| shared_selected
+					&& check["claim"] == "lowering_refinement"
+					&& check["status"] == "proved"
+					&& subject.get("kind") == Some(&json!("native_artifact"))
+					&& !shared_method
+			{
+				bail!("HIA proof method differs from the selected scalar shared delivery");
+			}
 			for (field, value) in subject {
 				if check["subject"][field] != *value {
 					bail!("HIA proof scope changed its selected {field}");
@@ -505,6 +550,9 @@ fn validate_result_bindings(
 				bail!("HIA proof native selection differs from the admitted installation");
 			}
 		}
+	}
+	if profile.selfhost_delivery_profile.is_some() && matches!(tool, "hia_evaluate" | "hia_adopt") {
+		bail!("HIA scalar shared delivery does not support evaluation or adoption");
 	}
 	if tool == "hia_describe" && result["catalog_sha256"] != profile.catalog_sha256 {
 		bail!("HIA discovery changed the admitted catalog identity");
