@@ -203,6 +203,17 @@ Runtime commit, retains the original cold and language reports, and builds the
 identity image only from the successful cold B3 compiler. Its cold qualification
 and cleanup budgets remain 180 and 3 seconds.
 
+The separate `HIA audited candidate native integration` workflow retains its
+explicit Hepta commit pin. It runs for relevant changes pushed to `main` or the
+audited-candidate branches, and for relevant pull requests. Its path filters
+include all Runtime source and dependency inputs, plus the catalog consumers
+and integration harness. Shared process ownership, transport and output
+observation can change HIA behavior without changing a `hia_*` file; those
+changes must still exercise the actual MCP/SSH/native lifecycle. A successful
+run qualifies the recorded Runtime commit with the frozen Hepta commit. It does
+not qualify the latest Hepta main, update the producer pin, or deploy a worker.
+Changing that pin requires a separately reviewed producer/source pair.
+
 The joint harness uses a disposable GitHub-hosted runner, real loopback OpenSSH,
 the existing durable process owner, and actual stdio MCP. It checks exact
 request/profile/report bindings, the eleven-tool scripted loop, retained native

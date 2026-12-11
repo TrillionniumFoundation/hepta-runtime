@@ -3,10 +3,32 @@ name: HIA audited candidate native integration
 on:
   push:
     branches:
+      - main
       - 'audit/hia-audited-candidate-*'
+    paths:
+      # Shared transport, admission, process ownership and output observation
+      # are part of the HIA route even when no hia_* file changes.
+      - 'src/**'
+      - 'Cargo.toml'
+      - 'Cargo.lock'
+      - 'vendor/**'
+      - 'deploy/hia_mcp_catalog.py'
+      - 'deploy/mcp_tool_contract.py'
+      - 'deploy/contracts/hepta-hia-agent-native-v1.json'
+      - 'tests/hia_mcp_catalog_tests.py'
+      - 'tests/hia_native_helper_mcp_integration.py'
+      - 'tests/test_hia_native_helper_mcp_integration.py'
+      - '.github/workflows/hia-audited-candidate-integration.yml'
   pull_request:
     paths:
-      - 'src/mcp/hia_*'
+      - 'src/**'
+      - 'Cargo.toml'
+      - 'Cargo.lock'
+      - 'vendor/**'
+      - 'deploy/hia_mcp_catalog.py'
+      - 'deploy/mcp_tool_contract.py'
+      - 'deploy/contracts/hepta-hia-agent-native-v1.json'
+      - 'tests/hia_mcp_catalog_tests.py'
       - 'tests/hia_native_helper_mcp_integration.py'
       - 'tests/test_hia_native_helper_mcp_integration.py'
       - '.github/workflows/hia-audited-candidate-integration.yml'
