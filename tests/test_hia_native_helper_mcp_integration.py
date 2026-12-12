@@ -25,6 +25,18 @@ integration = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(integration)
 
 
+class _IsolatedFlags:
+    """Preserve the real interpreter flags while selecting the guard's isolated path."""
+    __slots__ = ("_original",)
+    isolated = 1
+
+    def __init__(self):
+        self._original = integration.sys.flags
+
+    def __getattr__(self, name):
+        return getattr(self._original, name)
+
+
 def written(path, value):
     raw = json.dumps(value, sort_keys=True, separators=(",", ":")).encode()
     path.write_bytes(raw)
@@ -672,7 +684,7 @@ class NarrowQualificationModeControls(unittest.TestCase):
 
     def test_narrow_mode_keeps_the_real_hosted_runner_guard(self):
         with mock.patch.dict(integration.os.environ, {}, clear=True), \
-                mock.patch.object(integration.sys, "flags", SimpleNamespace(isolated=1)), \
+                mock.patch.object(integration.sys, "flags", _IsolatedFlags()), \
                 mock.patch.object(integration.sys, "dont_write_bytecode", True), \
                 mock.patch.object(integration.os, "umask",
                     side_effect=AssertionError("unadmitted scenario reached setup")), \
@@ -956,7 +968,7 @@ class PairedNarrowSelectorControls(unittest.TestCase):
                     self.assertRaisesRegex(RuntimeError, "retains the original object-only control scenario"):
                 integration.main(arguments + [paired] + extra)
         with mock.patch.dict(integration.os.environ, {}, clear=True), \
-                mock.patch.object(integration.sys, "flags", SimpleNamespace(isolated=1)), \
+                mock.patch.object(integration.sys, "flags", _IsolatedFlags()), \
                 mock.patch.object(integration.sys, "dont_write_bytecode", True), \
                 mock.patch.object(integration.os, "umask",
                     side_effect=AssertionError("unadmitted selector reached setup")), \
