@@ -2668,7 +2668,7 @@
     },
     {
       "name": "hia_verify",
-      "description": "Check explicit claims using a discovered validation profile. Results distinguish Core admission, behavioral equivalence and Core-to-machine refinement. Every check carries its exact subject, property, profile, assumptions, checker identity and unproved obligations. Proved is conditional on that scope, never global safety or execution authority. An unsupported proof is not a failed program, and a passing finite test is not a universal proof. The subject explicitly binds canonical lowering, an Agent plan, or emitted native bytes to the exact Core and context target. Plan receipts cannot be reused for another plan. Native lowering_refinement independently checks retained object/final ELF bytes only within the discovered shared-only unsigned scalar acyclic Safe Core profile; outside it the result is unsupported. It never regenerates the proof inputs. Obtain required receipts before emission/adoption; do not substitute model assertions. The finite hosted ARM64 object producers remain Core-admission-only by default. A separately selected administrator proof profile permits one native_artifact lowering_refinement claim for an exact retained unsigned scalar Mach-O/ELF object, using the independent A64/Core model and a fresh bounded public-CLI terminal. Original inputs, owner reports and all five SMT2 obligations remain artifacts. Unknown, unsupported, late or incomplete results cannot prove refinement. ARM encoding/equivalence and execution/adoption remain unavailable.",
+      "description": "Check explicit claims using a discovered validation profile. Results distinguish Core admission, behavioral equivalence and Core-to-machine refinement. Every check carries its exact subject, property, profile, assumptions, checker identity and unproved obligations. Proved is conditional on that scope, never global safety or execution authority. An unsupported proof is not a failed program, and a passing finite test is not a universal proof. The subject explicitly binds canonical lowering, an Agent plan, or emitted native bytes to the exact Core and context target. Plan receipts cannot be reused for another plan. Native lowering_refinement independently checks retained object/final ELF bytes only within the discovered shared-only unsigned scalar acyclic Safe Core profile; outside it the result is unsupported. It never regenerates the proof inputs. Obtain required receipts before emission/adoption; do not substitute model assertions. The finite hosted ARM64 object producers remain Core-admission-only by default. A separately selected administrator proof profile permits one native_artifact lowering_refinement claim for an exact retained unsigned scalar Mach-O/ELF object, using the independent A64/Core model and a fresh bounded public-CLI terminal. Original inputs, owner reports and all five SMT2 obligations remain artifacts. Unknown, unsupported, late or incomplete results cannot prove refinement. A selected HIA ARM64 lowerer/container owner is named in result metadata for both Core admission and object proof; that selection marker does not itself mean an owner was invoked or machine code was proved. ARM encoding/equivalence and execution/adoption remain unavailable.",
       "inputSchema": {
         "$schema": "https://json-schema.org/draft/2020-12/schema",
         "type": "object",
@@ -4690,6 +4690,9 @@
                   "MACHO64",
                   "ELF64"
                 ]
+              },
+              "hosted_scalar_object_owner_profile": {
+                "const": "hepta.hia.program.arm64-scalar-hia-lowering-object.v1"
               }
             },
             "required": [
@@ -4718,7 +4721,37 @@
                       "required": [
                         "object_format"
                       ]
+                    },
+                    {
+                      "required": [
+                        "hosted_scalar_object_owner_profile"
+                      ]
                     }
+                  ]
+                },
+                "then": {
+                  "required": [
+                    "target_triple",
+                    "object_format"
+                  ],
+                  "anyOf": [
+                    {
+                      "required": [
+                        "hosted_scalar_object_proof_profile"
+                      ]
+                    },
+                    {
+                      "required": [
+                        "hosted_scalar_object_owner_profile"
+                      ]
+                    }
+                  ]
+                }
+              },
+              {
+                "if": {
+                  "required": [
+                    "hosted_scalar_object_proof_profile"
                   ]
                 },
                 "then": {
@@ -4763,6 +4796,58 @@
                   "properties": {
                     "object_format": {
                       "const": "ELF64"
+                    }
+                  }
+                }
+              },
+              {
+                "if": {
+                  "required": [
+                    "hosted_scalar_object_owner_profile"
+                  ],
+                  "not": {
+                    "required": [
+                      "hosted_scalar_object_proof_profile"
+                    ]
+                  }
+                },
+                "then": {
+                  "properties": {
+                    "subject": {
+                      "type": "object",
+                      "properties": {
+                        "kind": {
+                          "const": "core"
+                        }
+                      },
+                      "required": [
+                        "kind"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "checks": {
+                      "maxItems": 1,
+                      "items": {
+                        "properties": {
+                          "claim": {
+                            "const": "core_admission"
+                          },
+                          "subject": {
+                            "properties": {
+                              "kind": {
+                                "const": "core"
+                              }
+                            }
+                          },
+                          "checker": {
+                            "properties": {
+                              "method": {
+                                "const": "core_admission"
+                              }
+                            }
+                          }
+                        }
+                      }
                     }
                   }
                 }
@@ -5177,7 +5262,7 @@
     },
     {
       "name": "hia_emit",
-      "description": "Emit machine code using the operator-selected HIA producer. The direct producer accepts canonical lowering or an explicit supported checked Agent machine plan. The selfhost producer defaults to explicit primitive v8 scalar canonical object output with its server-pinned compiler. An administrator may instead select selfhost-scalar-shared-v1: one pure primitive-v8 u8 argument/result and one straight-line block, with zero-import shared linkage and fresh independent supplied-byte proof before publication. That profile alone does not enable evaluation or adoption. A separate operator-selected selfhost-scalar-shared-execution-v1 enables bounded pure-u8 execution with fresh proof and complete live-image binding on every load. An administrator may separately select a finite hosted macOS ARM64 or Android ARM64 scalar object producer: primitive v8, one function and block, u8/u32/u64 const and wrapping add/sub/mul, canonical object only. Those profiles provide Core admission by default. A separately selected administrator ARM supplied-object proof profile enables scoped lowering_refinement through hia_verify after emission; encoding/equivalence, evaluation, adoption and rollback remain unavailable. No ARM target code is executed. Callers cannot choose a target, executable, compiler pin or delivery/execution profile. No implicit optimizer, LLVM codegen or external assembler fallback is permitted. Shared output may use a separately identified linker. Reverify actual Core/plan bytes; build success does not claim execution or whole-language refinement. The build receipt retains the actual emitted object artifact and binds it to the final native bytes for independent consumers. Unsupported targets/plans return a diagnostic.",
+      "description": "Emit machine code using the operator-selected HIA producer. The direct producer accepts canonical lowering or an explicit supported checked Agent machine plan. The selfhost producer defaults to explicit primitive v8 scalar canonical object output with its server-pinned compiler. An administrator may instead select selfhost-scalar-shared-v1: one pure primitive-v8 u8 argument/result and one straight-line block, with zero-import shared linkage and fresh independent supplied-byte proof before publication. That profile alone does not enable evaluation or adoption. A separate operator-selected selfhost-scalar-shared-execution-v1 enables bounded pure-u8 execution with fresh proof and complete live-image binding on every load. An administrator may separately select a finite hosted macOS ARM64 or Android ARM64 scalar object producer: primitive v8, one function and block, u8/u32/u64 const and wrapping add/sub/mul, canonical object only. Those profiles provide Core admission by default. A separately selected administrator ARM supplied-object proof profile enables scoped lowering_refinement through hia_verify after emission; encoding/equivalence, evaluation, adoption and rollback remain unavailable. An additional administrator-only owner selection can use the existing HIA whole-function scalar lowerer and HIA object container on Linux x86-64, with two pinned manifests and one matching compiler identity. Its result is hia-native-arm64 and retains both complete owner identities and the actual public-builder receipt. Selection or execution failure does not fall back to Python emission. No ARM target code is executed. Callers cannot choose a target, executable, compiler pin or delivery/execution profile. No implicit optimizer, LLVM codegen or external assembler fallback is permitted. Shared output may use a separately identified linker. Reverify actual Core/plan bytes; build success does not claim execution or whole-language refinement. The build receipt retains the actual emitted object artifact and binds it to the final native bytes for independent consumers. Unsupported targets/plans return a diagnostic.",
       "inputSchema": {
         "$schema": "https://json-schema.org/draft/2020-12/schema",
         "type": "object",
@@ -5542,7 +5627,8 @@
                 "type": "string",
                 "enum": [
                   "hia-direct",
-                  "hia-selfhost"
+                  "hia-selfhost",
+                  "hia-native-arm64"
                 ]
               },
               "llvm_codegen_used": {
@@ -5572,6 +5658,9 @@
               },
               "hosted_scalar_object_proof_profile": {
                 "const": "hepta.hia.arm64-scalar-supplied-object-semantics.v1"
+              },
+              "hosted_scalar_object_owner_profile": {
+                "const": "hepta.hia.program.arm64-scalar-hia-lowering-object.v1"
               },
               "target_triple": {
                 "type": "string",
@@ -5665,6 +5754,11 @@
                     },
                     {
                       "required": [
+                        "hosted_scalar_object_owner_profile"
+                      ]
+                    },
+                    {
+                      "required": [
                         "target_triple"
                       ]
                     },
@@ -5683,12 +5777,47 @@
                   ],
                   "properties": {
                     "codegen_backend": {
-                      "const": "hia-direct"
+                      "type": "string",
+                      "enum": [
+                        "hia-direct",
+                        "hia-native-arm64"
+                      ]
                     },
                     "linker_used": {
                       "const": false
                     }
                   }
+                }
+              },
+              {
+                "if": {
+                  "required": [
+                    "hosted_scalar_object_owner_profile"
+                  ]
+                },
+                "then": {
+                  "properties": {
+                    "codegen_backend": {
+                      "const": "hia-native-arm64"
+                    }
+                  }
+                }
+              },
+              {
+                "if": {
+                  "properties": {
+                    "codegen_backend": {
+                      "const": "hia-native-arm64"
+                    }
+                  }
+                },
+                "then": {
+                  "required": [
+                    "hosted_scalar_object_owner_profile",
+                    "hosted_scalar_object_profile",
+                    "target_triple",
+                    "object_format"
+                  ]
                 }
               },
               {
