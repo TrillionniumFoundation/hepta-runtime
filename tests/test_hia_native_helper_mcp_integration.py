@@ -1959,5 +1959,378 @@ class NativeARM64OwnerProofCaptureControls(unittest.TestCase):
                 with self.assertRaises(RuntimeError):
                     self.validate()
 
+
+def synthetic_core_arm64_preparation():
+    """Metadata only; no image exists or executes for these source controls."""
+    return {
+        "core_admission_identity": {"manifest_sha256": "a" * 64, "compiler_sha256": "c" * 64},
+        "lowering_identity": {"manifest_sha256": "b" * 64, "compiler_sha256": "c" * 64},
+        "container_identity": {"manifest_sha256": "d" * 64, "compiler_sha256": "c" * 64},
+        "compiler_sha256": "c" * 64,
+    }
+
+
+def synthetic_core_arm64_observation(canonical, preparation):
+    return {"schema": "hepta.hia.core-admission-observation.v1",
+        "observation_scope": "1" * 32, "invocation": 7,
+        "canonical_core_sha256": sha256(canonical).hexdigest(), "canonical_bytes": len(canonical),
+        "native_entry_completed": True, "return_status": 0,
+        "owner_binding": {key: copy.deepcopy(preparation[key]) for key in
+            ("core_admission_identity", "lowering_identity", "container_identity", "compiler_sha256")}}
+
+
+class NativeCoreARM64OwnerComponentControls(unittest.TestCase):
+    """Non-executable component metadata exercises the third owner's custody checks."""
+
+    def setUp(self):
+        NativeARM64OwnerComponentCaptureControls.setUp(self)
+        self.core_directory = self.directory / "core-owner"
+        root = self.core_directory / "core_admission"
+        root.mkdir(parents=True)
+        component = integration.CORE_NATIVE_ARM64_COMPONENT
+        self.sources[component["source"]] = sha256(b"synthetic Core owner source").hexdigest()
+        self.source_inputs["core_admission"] = {"sha256": self.sources[component["source"]], "bytes": 27}
+        for role in ("lowering", "container"):
+            path = self.directory / role / "build.json"
+            build = json.loads(path.read_bytes())
+            build["source_manifest"] = self.sources
+            written(path, build)
+        image = root / "image.bin"
+        image.write_bytes(b"NONEXECUTABLE Core component metadata fixture")
+        manifest = {"schema": component["schema"], "source_sha256": self.sources[component["source"]],
+            "image_path": image.name, "image_sha256": integration.digest(image),
+            "compiler_sha256": self.compiler_sha256}
+        written(root / "manifest.json", manifest)
+        written(root / "build.json", {"schema": component["build_schema"],
+            "status": "NATIVE_CANDIDATE_BUILT", "profile": self.cold_profile,
+            "source_manifest": self.sources, "manifest": manifest, "cold_report_sha256": self.cold_sha256,
+            "native_compile_receipt": {"synthetic_nonexecuted_fixture": True,
+                "status": "returned", "abi_status": 0, "core_u32": image.stat().st_size,
+                "source_unchanged": True, "forbidden_compiler_modules_loaded": [],
+                "input_sha256": manifest["source_sha256"], "input_bytes": 27,
+                "artifact_sha256": self.compiler_sha256, "format": "flat-x86-64",
+                "produced_image": str(image), "produced_bytes": image.stat().st_size,
+                "produced_sha256": manifest["image_sha256"]},
+            "production_activated": False, "all_input_equivalence_proved": False,
+            "whole_stack_rewritten_in_hia": False})
+        self.originals = {path: path.read_bytes() for path in self.directory.rglob("*") if path.is_file()}
+
+    def inspect(self):
+        return integration.inspect_native_core_arm64_owner_components(self.core_directory,
+            base_directory=self.directory, compiler_sha256=self.compiler_sha256,
+            cold_report_sha256=self.cold_sha256, cold_profile=self.cold_profile,
+            source_manifest=self.sources, source_inputs=self.source_inputs)
+
+    def test_three_component_capture_and_seven_operator_fields_remain_nonexecuting(self):
+        with mock.patch.object(integration, "retained_selfhost_command",
+                side_effect=AssertionError("capture must not compile")), \
+                mock.patch.object(integration.subprocess, "run", side_effect=AssertionError("capture must not execute")):
+            captured = self.inspect()
+        self.assertEqual(len(captured["files"]), 9)
+        fields = integration.native_core_arm64_owner_operator_fields(captured)
+        self.assertEqual(len(fields), 7)
+        self.assertEqual(fields["hosted_scalar_object_owner_profile"],
+                         integration.NATIVE_CORE_ARM64_OBJECT_OWNER_PROFILE)
+        self.assertEqual(fields["hosted_scalar_object_core_admission_manifest"],
+                         str(self.core_directory / "core_admission/manifest.json"))
+        argv = integration.native_core_arm64_owner_worker_argv(captured)
+        self.assertEqual(argv[::2], ["--" + key.replace("_", "-") for key in fields])
+        self.assertEqual(argv[1::2], list(fields.values()))
+        self.assertEqual(len(argv), 14)
+        self.assertEqual(len(integration.native_arm64_owner_operator_fields(captured)), 5)
+
+    def test_core_component_cannot_change_source_compiler_or_original_compile_receipt(self):
+        root = self.core_directory / "core_admission"
+        changes = [
+            ("manifest.json", "schema", "hepta.hia.core-admission-native.v2"),
+            ("manifest.json", "compiler_sha256", "e" * 64),
+            ("manifest.json", "source_sha256", "e" * 64),
+            ("manifest.json", "image_path", "../image.bin"),
+            ("build.json", "cold_report_sha256", "e" * 64),
+            ("build.json", "source_manifest", {}),
+            ("build.json", "native_compile_receipt", {}),
+        ]
+        for name, key, value in changes:
+            with self.subTest(file=name, field=key):
+                path = root / name
+                record = json.loads(self.originals[path])
+                record[key] = value
+                written(path, record)
+                try:
+                    with self.assertRaises(RuntimeError):
+                        self.inspect()
+                finally:
+                    path.write_bytes(self.originals[path])
+        image = root / "image.bin"
+        image.write_bytes(self.originals[image] + b"changed")
+        with self.assertRaises(RuntimeError):
+            self.inspect()
+        image.write_bytes(self.originals[image])
+        self.inspect()
+
+
+class NativeCoreARM64AdmissionObservationControls(unittest.TestCase):
+    """Original-observation fixtures are not evidence that a native entry ran."""
+
+    def setUp(self):
+        self.canonical = b"synthetic canonical Core; never executed"
+        self.preparation = synthetic_core_arm64_preparation()
+        self.observation = synthetic_core_arm64_observation(self.canonical, self.preparation)
+
+    def validate(self):
+        return integration.validate_native_core_arm64_admission_observation(
+            self.observation, self.canonical, self.preparation)
+
+    def test_retained_observation_is_read_without_claiming_a_new_entry(self):
+        before = copy.deepcopy(self.observation)
+        with mock.patch.object(integration.subprocess, "run", side_effect=AssertionError("no entry")):
+            result = self.validate()
+        self.assertFalse(result["capture_invoked_owner"])
+        self.assertEqual(self.observation, before)
+        historical = copy.deepcopy(self.observation)
+        self.observation.update(observation_scope="2" * 32, invocation=19)
+        self.validate()
+        self.assertEqual(historical, before)
+
+    def test_wrong_input_partial_owners_failed_entry_or_noninteger_ordinal_is_rejected(self):
+        changes = [
+            lambda: self.observation.update(invocation=True),
+            lambda: self.observation.update(invocation=0),
+            lambda: self.observation.update(invocation=1 << 64),
+            lambda: self.observation.update(return_status=False),
+            lambda: self.observation.update(return_status=1),
+            lambda: self.observation.update(native_entry_completed=False),
+            lambda: self.observation.update(canonical_core_sha256="0" * 64),
+            lambda: self.observation.update(canonical_bytes=True),
+            lambda: self.observation.update(observation_scope="1" * 31),
+            lambda: self.observation.update(extra="not part of the observation"),
+            lambda: self.observation["owner_binding"].pop("core_admission_identity"),
+            lambda: self.observation["owner_binding"]["core_admission_identity"].update(manifest_sha256="0" * 64),
+            lambda: self.preparation["core_admission_identity"].update(compiler_sha256="e" * 64),
+        ]
+        for index, change in enumerate(changes):
+            with self.subTest(mutation=index):
+                self.setUp()
+                change()
+                with self.assertRaises(RuntimeError):
+                    self.validate()
+
+
+class NativeCoreARM64AdmissionCaptureControls(unittest.TestCase):
+    """Typed Core-only envelope fixtures, separate from object proof or execution."""
+
+    def fixture(self, selection, proof=None):
+        self.selection, self.proof = selection, proof
+        self.canonical = b"synthetic canonical Core evidence"
+        self.core_sha, self.input_sha = sha256(self.canonical).hexdigest(), "5" * 64
+        self.candidate, self.context, self.profile = ({"fixture": name} for name in ("candidate", "context", "validation"))
+        self.pins = {"worker_sha256": "1" * 64, "backend_sha256": "2" * 64, "catalog_sha256": "3" * 64}
+        self.preparation = synthetic_core_arm64_preparation()
+        marker = {"hosted_scalar_object_owner_profile": integration.NATIVE_CORE_ARM64_OBJECT_OWNER_PROFILE,
+            "target_triple": selection["target"], "object_format": selection["format"]}
+        if proof is not None:
+            marker["hosted_scalar_object_proof_profile"] = proof
+        self.check = {"claim": "core_admission", "status": "proved",
+            "property": {"id": "core_admission"}, "profile": self.profile, "validator": self.profile,
+            "checker": {"method": "core_admission", "installation": self.pins},
+            "subject": {"kind": "core", "candidate": self.candidate,
+                "candidate_core_sha256": self.core_sha, "context": self.context},
+            "global_safety_proved": False, "execution_authority_granted": False,
+            "evidence_artifact": {"fixture": "evidence"}, "assumptions_artifact": {"fixture": "assumptions"}}
+        self.evidence = {"checker": "hepta.hia_program.verify_program",
+            "core_sha256": self.core_sha, "input_sha256": self.input_sha,
+            "canonical_bytes": str(len(self.canonical)), "core_admission_owner": "HIA",
+            "core_admission_observation": synthetic_core_arm64_observation(self.canonical, self.preparation),
+            "proof_binding": {key: copy.deepcopy(value) for key, value in self.check.items()
+                if key not in {"evidence_artifact", "assumptions_artifact"}}}
+        self.result = {**marker, "candidate": self.candidate, "subject": {"kind": "core"},
+            "checks": [self.check], "adopted": False}
+        self.receipt = {**marker, "schema": "hepta.hia.agent.verification.v1",
+            "candidate": self.candidate, "candidate_core_sha256": self.core_sha,
+            "context": self.context, "installation": self.pins, "subject": {"kind": "core"},
+            "base_program": None, "base_core_sha256": None, "validation_profile": self.profile,
+            "checks": [self.check]}
+
+    def validate(self):
+        return integration.validate_native_core_arm64_admission_capture(self.result, self.receipt, self.evidence,
+            selection=self.selection, pins=self.pins, context=self.context, candidate=self.candidate,
+            validation_profile=self.profile, core_sha256=self.core_sha, input_sha256=self.input_sha,
+            canonical_core_bytes=self.canonical, preparation=self.preparation, proof_profile=self.proof)
+
+    def test_both_targets_retain_core_only_evidence_with_independent_optional_proof_selection(self):
+        for selection in integration.HOSTED_ARM64_OBJECTS:
+            for proof in (None, integration.HOSTED_ARM64_OBJECT_PROOF_PROFILE):
+                self.fixture(selection, proof)
+                with mock.patch.object(integration.subprocess, "run", side_effect=AssertionError("no native proof")):
+                    result = self.validate()
+                self.assertFalse(result["capture_invoked_owner"])
+                self.assertEqual(result["canonical_core_sha256"], self.core_sha)
+
+    def test_core_evidence_cannot_switch_version_input_or_machine_claim(self):
+        changes = [
+            lambda: self.result.update(hosted_scalar_object_owner_profile=integration.NATIVE_ARM64_OBJECT_OWNER_PROFILE),
+            lambda: self.result.update(subject={"kind": "native_artifact"}),
+            lambda: self.receipt.update(candidate_core_sha256="0" * 64),
+            lambda: self.check.update(claim="lowering_refinement"),
+            lambda: self.check["checker"].update(method=integration.HOSTED_ARM64_OBJECT_PROOF_METHOD),
+            lambda: self.check.update(execution_authority_granted=True),
+            lambda: self.evidence.update(core_admission_owner="hosted-python"),
+            lambda: self.evidence.update(input_sha256="0" * 64),
+            lambda: self.evidence["core_admission_observation"].update(native_entry_completed=False),
+            lambda: self.result.update(hosted_scalar_object_proof_profile=integration.HOSTED_ARM64_OBJECT_PROOF_PROFILE),
+        ]
+        for index, change in enumerate(changes):
+            with self.subTest(mutation=index):
+                self.fixture(integration.HOSTED_ARM64_OBJECTS[1])
+                change()
+                with self.assertRaises(RuntimeError):
+                    self.validate()
+
+
+class NativeCoreARM64ObjectCaptureControls(unittest.TestCase):
+    """Synthetic target headers test v2 receipts; these are never executable objects."""
+
+    def fixture(self, selection, proof=None):
+        NativeARM64OwnerObjectCaptureControls.fixture(self, selection, proof)
+        self.proof = proof
+        self.canonical = b"nonexecuted canonical Core object fixture"
+        self.core_sha = sha256(self.canonical).hexdigest()
+        self.preparation["core_admission_identity"] = {
+            "manifest_sha256": "e" * 64, "compiler_sha256": self.preparation["compiler_sha256"]}
+        marker = integration.NATIVE_CORE_ARM64_OBJECT_OWNER_PROFILE
+        for value in (self.build, self.receipt, self.receipt["native_build"]):
+            value["hosted_scalar_object_owner_profile"] = marker
+        self.receipt["schema"] = "hepta.hia.agent.build.native-arm64-object.v2"
+        self.receipt["native_build"]["schema"] = "hepta.hia.agent.native-arm64-object-build.v2"
+        self.producer.update(schema="hepta.hia.agent.native-arm64-object-producer.v2",
+            hosted_scalar_object_owner_profile=marker,
+            source_identity_scope="installed-worker-source-and-three-native-owner-selections.v2",
+            core_admission_identity=copy.deepcopy(self.preparation["core_admission_identity"]))
+        raw = self.receipt["native_build"]["producer_receipt"]
+        raw.update(schema="hepta.hia.arm64-scalar-native-lowering-object-build.v2",
+            status="native_core_lowered_arm64_scalar_object_published", profile=marker,
+            core_admission_owner="HIA", core_json_decoding_owner="hosted-python",
+            core_detached_snapshot_owner="hosted-python", core_target_domain_owner="hosted-python",
+            core_admission_selection="explicit-pinned-worker-composition", native_owner_count=3,
+            selection_implies_admission_execution=False, core_admission_is_machine_refinement=False,
+            core_admission_identity=copy.deepcopy(self.preparation["core_admission_identity"]),
+            core_admission_observation=synthetic_core_arm64_observation(self.canonical, self.preparation))
+        for value in (self.receipt, self.receipt["native_build"], raw):
+            value["core_sha256"] = self.core_sha
+        self.pins["backend_sha256"] = sha256(integration.encoded({"producer": self.producer,
+            "worker_source_sha256": self.pins["worker_sha256"]})).hexdigest()
+        self.receipt["native_build"]["implementation_sha256"] = self.pins["backend_sha256"]
+
+    def validate(self):
+        return integration.validate_native_core_arm64_owner_object_capture(self.build, self.receipt, self.data,
+            selection=self.selection, pins=self.pins, producer=self.producer,
+            core_sha256=self.core_sha, input_sha256="5" * 64, source_snapshot_sha256="3" * 64,
+            inventory=self.inventory, context={"fixture": "context"},
+            verification_receipt={"fixture": "core-admission"}, preparation=self.preparation,
+            text_bytes=self.text, canonical_core_bytes=self.canonical, proof_profile=self.proof)
+
+    def test_three_owner_object_receipt_retains_the_original_admission_without_execution(self):
+        for selection in integration.HOSTED_ARM64_OBJECTS:
+            for proof in (None, integration.HOSTED_ARM64_OBJECT_PROOF_PROFILE):
+                self.fixture(selection, proof)
+                with mock.patch.object(integration.subprocess, "run", side_effect=AssertionError("no target entry")):
+                    self.validate()
+                with self.assertRaises(RuntimeError):
+                    NativeARM64OwnerObjectCaptureControls.validate(self, proof_profile=proof)
+
+    def test_old_admission_other_core_identity_or_broadened_scope_is_rejected(self):
+        for field, value in [("canonical_core_sha256", "0" * 64), ("invocation", True),
+                            ("native_entry_completed", False)]:
+            self.fixture(integration.HOSTED_ARM64_OBJECTS[0])
+            self.receipt["native_build"]["producer_receipt"]["core_admission_observation"][field] = value
+            with self.assertRaises(RuntimeError):
+                self.validate()
+        for field, value in [("core_admission_owner", "hosted-python"),
+                            ("selection_implies_admission_execution", True),
+                            ("core_admission_is_machine_refinement", True), ("native_owner_count", True)]:
+            self.fixture(integration.HOSTED_ARM64_OBJECTS[1])
+            self.receipt["native_build"]["producer_receipt"][field] = value
+            with self.assertRaises(RuntimeError):
+                self.validate()
+        self.fixture(integration.HOSTED_ARM64_OBJECTS[1])
+        self.receipt["native_build"]["producer_receipt"]["core_admission_identity"]["manifest_sha256"] = "0" * 64
+        with self.assertRaises(RuntimeError):
+            self.validate()
+
+
+class NativeCoreARM64ProofCaptureControls(unittest.TestCase):
+    """Synthetic raw proof metadata checks composition bindings, never solver truth."""
+
+    def setUp(self):
+        NativeARM64OwnerProofCaptureControls.setUp(self)
+        self.core_owner = copy.deepcopy(self.native_owner)
+        self.core_owner["core_admission_identity"] = {"manifest_sha256": "e" * 64, "compiler_sha256": "c" * 64}
+        self.canonical = b"synthetic canonical Core proof fixture"
+        core_sha = sha256(self.canonical).hexdigest()
+        marker = integration.NATIVE_CORE_ARM64_OBJECT_OWNER_PROFILE
+        for value in (self.emission, self.result, self.receipt):
+            value["hosted_scalar_object_owner_profile"] = marker
+        self.build.update(schema="hepta.hia.agent.build.native-arm64-object.v2", core_sha256=core_sha)
+        observation = synthetic_core_arm64_observation(self.canonical, self.core_owner)
+        self.build["native_build"]["producer_receipt"] = {
+            "schema": "hepta.hia.arm64-scalar-native-lowering-object-build.v2",
+            "core_admission_identity": copy.deepcopy(self.core_owner["core_admission_identity"]),
+            "core_admission_observation": observation}
+        self.check["subject"]["candidate_core_sha256"] = core_sha
+        self.receipt["candidate_core_sha256"] = core_sha
+        self.evidence["artifact_binding"].update(hosted_scalar_object_owner_profile=marker,
+            candidate_core_sha256=core_sha,
+            core_admission_identity=copy.deepcopy(self.core_owner["core_admission_identity"]),
+            original_core_admission_observation=copy.deepcopy(observation))
+        self.evidence["validation"]["core_sha256"] = core_sha
+        self.validation["core_sha256"] = core_sha
+        self.evidence["proof_binding"] = copy.deepcopy(self.check)
+        worker = json.loads(self.records["owner/worker.json"])
+        worker["validation"]["core_sha256"] = core_sha
+        self.records["owner/worker.json"] = integration.encoded(worker)
+        attempt = json.loads(self.records["owner/attempt.json"])
+        attempt["validation"]["core_sha256"] = core_sha
+        attempt["worker_report"].update(bytes=len(self.records["owner/worker.json"]),
+            sha256=sha256(self.records["owner/worker.json"]).hexdigest())
+        self.records["owner/attempt.json"] = integration.encoded(attempt)
+        stdout = json.loads(self.records["outer.stdout"])
+        stdout["receipt_sha256"] = sha256(self.records["owner/attempt.json"]).hexdigest()
+        self.records["outer.stdout"] = integration.encoded(stdout)
+        self.evidence["raw_artifacts"] = [{"name": name, "bytes": len(raw), "sha256": sha256(raw).hexdigest(),
+            "artifact": {"sha256": sha256(raw).hexdigest()}} for name, raw in self.records.items()]
+
+    def validate(self):
+        return integration.validate_hosted_arm64_proof_capture(self.emission, self.build, self.result,
+            self.receipt, self.evidence, self.records, self.core, self.data,
+            selection=self.selection, pins=self.pins, context=self.context, installed=self.installed,
+            installed_inventory=self.files, checker_sources=self.checker_sources, assumptions=self.assumptions,
+            solver_identity=self.solver, object_binding=self.object_binding,
+            native_core_owner=self.core_owner, canonical_core_bytes=self.canonical)
+
+    def test_five_original_query_records_bind_three_owners_and_the_original_core_observation(self):
+        with mock.patch.object(integration.subprocess, "run", side_effect=AssertionError("no solver")):
+            result = self.validate()
+        self.assertEqual(result["queries"], 5)
+        self.assertFalse(result["solver_reexecuted"])
+        self.assertEqual(result["generated_target_calls"], 0)
+        with self.assertRaises(RuntimeError):
+            NativeARM64OwnerProofCaptureControls.validate(self)
+
+    def test_proof_cannot_relabel_core_observation_or_drop_original_query_finality(self):
+        changes = [
+            lambda: self.evidence["artifact_binding"].pop("core_admission_identity"),
+            lambda: self.evidence["artifact_binding"]["original_core_admission_observation"].update(observation_scope="2" * 32),
+            lambda: self.evidence["artifact_binding"]["original_core_admission_observation"].update(invocation=8),
+            lambda: self.build["native_build"]["producer_receipt"].update(core_admission_identity={}),
+            lambda: self.evidence["owner"].update(terminal_accepted=False),
+            lambda: self.evidence["queries"][0].update(sha256="0" * 64),
+        ]
+        for index, change in enumerate(changes):
+            with self.subTest(mutation=index):
+                self.setUp()
+                change()
+                with self.assertRaises(RuntimeError):
+                    self.validate()
+
 if __name__ == "__main__":
     unittest.main()

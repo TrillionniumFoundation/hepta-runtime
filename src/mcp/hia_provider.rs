@@ -74,12 +74,15 @@ impl HostedScalarObjectProfile {
 pub enum HostedScalarObjectOwnerProfile {
 	#[serde(rename = "hepta.hia.program.arm64-scalar-hia-lowering-object.v1")]
 	NativeLoweringV1,
+	#[serde(rename = "hepta.hia.program.arm64-scalar-hia-lowering-object.v2")]
+	NativeCoreLoweringV2,
 }
 
 impl HostedScalarObjectOwnerProfile {
 	fn as_str(self) -> &'static str {
 		match self {
 			Self::NativeLoweringV1 => "hepta.hia.program.arm64-scalar-hia-lowering-object.v1",
+			Self::NativeCoreLoweringV2 => "hepta.hia.program.arm64-scalar-hia-lowering-object.v2",
 		}
 	}
 }
@@ -148,6 +151,11 @@ pub struct HiaWorkerProfile {
 	pub hosted_scalar_object_container_manifest: Option<String>,
 	#[serde(default, skip_serializing_if = "Option::is_none")]
 	pub hosted_scalar_object_container_manifest_sha256: Option<String>,
+	/// Third owner selected only by the explicit v2 composition; absent for v1 and defaults.
+	#[serde(default, skip_serializing_if = "Option::is_none")]
+	pub hosted_scalar_object_core_admission_manifest: Option<String>,
+	#[serde(default, skip_serializing_if = "Option::is_none")]
+	pub hosted_scalar_object_core_admission_manifest_sha256: Option<String>,
 	/// Explicit object semantics checker; omitted profiles remain Core-only.
 	#[serde(default, skip_serializing_if = "Option::is_none")]
 	pub hosted_scalar_object_proof_profile: Option<HostedScalarObjectProofProfile>,
@@ -256,7 +264,7 @@ pub(super) fn validate_profile(config: &RuntimeConfig) -> Result<()> {
 	{
 		bail!("HIA supplied ARM object proof requires an explicitly selected hosted scalar target");
 	}
-	match (
+	let owner_pairs = match (
 		profile.hosted_scalar_object_owner_profile,
 		profile.hosted_scalar_object_lowering_manifest.as_deref(),
 		profile
@@ -266,24 +274,54 @@ pub(super) fn validate_profile(config: &RuntimeConfig) -> Result<()> {
 		profile
 			.hosted_scalar_object_container_manifest_sha256
 			.as_deref(),
+		profile
+			.hosted_scalar_object_core_admission_manifest
+			.as_deref(),
+		profile
+			.hosted_scalar_object_core_admission_manifest_sha256
+			.as_deref(),
 	) {
-		(None, None, None, None, None) => {}
-		(Some(_), Some(lowering), Some(lowering_sha), Some(container), Some(container_sha)) => {
-			if profile.hosted_scalar_object_profile.is_none() {
-				bail!("HIA native ARM owners require an explicitly selected hosted scalar target");
-			}
-			for (path, digest) in [(lowering, lowering_sha), (container, container_sha)] {
-				if !super::rea_provider::is_sha256(digest)
-					|| !super::rea_provider::absolute_normal_path(path)
-					|| !inside(path, &host.allowed_read_path_prefixes)
-					|| inside(path, &host.protected_path_prefixes)
-					|| Path::new(path).starts_with(&profile.state_root)
-				{
-					bail!("HIA native ARM owners require exact manifest digests and permitted installation paths outside mutable state");
-				}
+		(None, None, None, None, None, None, None) => Vec::new(),
+		(
+			Some(HostedScalarObjectOwnerProfile::NativeLoweringV1),
+			Some(lowering),
+			Some(lowering_sha),
+			Some(container),
+			Some(container_sha),
+			None,
+			None,
+		) => vec![(lowering, lowering_sha), (container, container_sha)],
+		(
+			Some(HostedScalarObjectOwnerProfile::NativeCoreLoweringV2),
+			Some(lowering),
+			Some(lowering_sha),
+			Some(container),
+			Some(container_sha),
+			Some(core),
+			Some(core_sha),
+		) => vec![
+			(lowering, lowering_sha),
+			(container, container_sha),
+			(core, core_sha),
+		],
+		_ => bail!(
+			"HIA native ARM owners require their complete version-specific manifest selection"
+		),
+	};
+	if !owner_pairs.is_empty() {
+		if profile.hosted_scalar_object_profile.is_none() {
+			bail!("HIA native ARM owners require an explicitly selected hosted scalar target");
+		}
+		for (path, digest) in owner_pairs {
+			if !super::rea_provider::is_sha256(digest)
+				|| !super::rea_provider::absolute_normal_path(path)
+				|| !inside(path, &host.allowed_read_path_prefixes)
+				|| inside(path, &host.protected_path_prefixes)
+				|| Path::new(path).starts_with(&profile.state_root)
+			{
+				bail!("HIA native ARM owners require exact manifest digests and permitted installation paths outside mutable state");
 			}
 		}
-		_ => bail!("HIA native ARM owner profile and both manifest/digest pairs must be configured together"),
 	}
 	if !(1..=3600).contains(&profile.timeout_seconds)
 		|| !(64 * 1024 * 1024..=16 * 1024 * 1024 * 1024).contains(&profile.memory_max_bytes)
@@ -571,6 +609,17 @@ pub(super) fn prepare_request(
 			container.clone(),
 			"--hosted-scalar-object-container-manifest-sha256".into(),
 			container_sha.clone(),
+		]);
+	}
+	if let (Some(manifest), Some(digest)) = (
+		&profile.hosted_scalar_object_core_admission_manifest,
+		&profile.hosted_scalar_object_core_admission_manifest_sha256,
+	) {
+		args.extend([
+			"--hosted-scalar-object-core-admission-manifest".into(),
+			manifest.clone(),
+			"--hosted-scalar-object-core-admission-manifest-sha256".into(),
+			digest.clone(),
 		]);
 	}
 	args.push("--request-json-stdin".into());

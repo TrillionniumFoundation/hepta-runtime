@@ -546,6 +546,32 @@ equivalence claims. Its current source and producer pair require their own
 actual Rust and hosted integration results; previous source-pair results
 remain attached to those previous commits.
 
+## Explicit HIA Core admission with ARM64 owners (v2)
+
+The v2 selection composes the existing HIA primitive Core admission image with the whole-function scalar lowerer and object container. It remains an explicit administrator choice. The v1 route and the unselected hosted route retain their original selection rules.
+
+This v2 candidate binds the published Hepta producer `53e90949dc85aa9677ee1631d12d63c6fbf5ef2c` and its source tree `bf2838a1c7eeba0f2cb63c242e08db4f8f38ca7d`. Its Runtime source checks, Rust feature-mode tests and actual installed MCP/SSH results require this new pair's own qualification. A published producer or successful authoring does not establish those results. Earlier v1 results remain attached to their original source identities.
+
+| Owner selection | Required administrator fields |
+| --- | --- |
+| No owner profile | None of the seven owner fields |
+| `hepta.hia.program.arm64-scalar-hia-lowering-object.v1` | Original five fields; both Core admission fields must be absent |
+| `hepta.hia.program.arm64-scalar-hia-lowering-object.v2` | Original five fields plus both Core admission fields |
+
+The two additional fields are `hosted_scalar_object_core_admission_manifest` and `hosted_scalar_object_core_admission_manifest_sha256`. They specify the absolute path and exact raw-file SHA256 of the Core admission manifest. Runtime passes them only on the fixed worker options `--hosted-scalar-object-core-admission-manifest` and `--hosted-scalar-object-core-admission-manifest-sha256`. Their path, digest, protected-root and mutable-state restrictions are the same as those of the other two manifests. Missing or extra version-specific selections are refused.
+
+Select one of the original macOS or Android object profiles as well. The separate supplied-object proof profile remains optional. Helper bundles, standalone selfhost compilers, shared delivery and shared execution remain incompatible with this composition. The eleven public tools and their caller input schemas are unchanged; these seven fields never become tool arguments.
+
+Build the additional component with `tools/build_hia_core_admission.py` from the same matching-source cold report and B3 used by the lowerer and container. All three manifests, source bytes, images and compiler digests must be admitted before any component entry. Query the actual installed worker using the v2 profile and all seven fields, then use that query's worker/backend/catalog pins together. New source or catalog bytes receive new identities; omission of the new optional fields preserves configuration shape rather than an obsolete source digest.
+
+The composition retains hosted JSON decoding, detached input snapshots, finite ARM target-domain checks, packet marshalling, process control and artifact publication. HIA owns primitive Core admission, scalar lowering and container bytes. Selecting v2 or reading discovery does not by itself prove that admission happened. A completed Core verification retains a separate original observation for the exact canonical Core bytes and all three owners, including its scope, ordinal, completed native entry and return status.
+
+Core admission is not machine refinement or execution authority. Object emission uses explicit v2 builder and agent receipt schemas; its original public-builder receipt includes `core_admission_identity` and `core_admission_observation` alongside the two byte owners and common compiler. An explicitly requested supplied-object proof additionally binds that same observation as `original_core_admission_observation` in its artifact binding. These are retained artifact fields, not invented top-level tool-result fields. The top-level owner marker remains `hosted_scalar_object_owner_profile`, with the selected target/format and `hia-native-arm64` emission backend.
+
+Durable service replay returns the original receipt and observation. It may revalidate Core during service initialization or request handling, so a replay does not imply a total native-entry count of zero. It must not relabel old admission as a fresh entry, regenerate object bytes or repeat proof solving. The Runtime same-job replay and fresh worker requests are recorded separately.
+
+The joint harness keeps all existing hosted and v1 scenarios, then adds four v2 scenes: both targets with Core admission alone and both targets with the independent proof selection. It checks pre-request worker inventories, original Core evidence, a second fresh Core worker, exact receipt readback, actual installed object production, and two additional owned proofs with five original queries each. The original two hosted and two v1 proofs remain in the full campaign. A separate 60-second setup cap applies to building the additional Core component; the original component images are reused with complete before/after identity checks. Worker, proof, query, cleanup and workflow caps remain unchanged. Failure is retained as HOLD without replacement requests.
+
 ## Discovery and use
 
 Call `hia_describe` with `{"section":"manifest"}`. Read its returned resources
@@ -642,20 +668,25 @@ Runtime commit, retains the original cold and language reports, and builds the
 identity image only from the successful cold B3 compiler. Its cold qualification
 and cleanup budgets remain 180 and 3 seconds.
 
-Both catalog-consuming workflows in this native ARM owner successor pin
-Hepta `af936a9bdc8000d23e060f89df86020266150925`, source tree
-`874ee8516435b253c809d836eb5f34bcddf62f88`. The explicit five-field owner
-selection adds finite HIA whole-function ARM64 lowering and object-container
-components while retaining the existing target and separate proof selections.
-The exact official catalog SHA256 is
-`ac996eb982166a5330ff93c881ec586cf039e24deca268285cb32f75a70b0116`.
+Both catalog-consuming workflows in this Core/ARM v2 successor pin
+Hepta `53e90949dc85aa9677ee1631d12d63c6fbf5ef2c`, source tree
+`bf2838a1c7eeba0f2cb63c242e08db4f8f38ca7d`. The explicit seven-field v2
+selection composes HIA primitive Core admission, whole-function ARM64 lowering
+and object-container components. The five-field v1 route, existing target
+selection and separate proof selection remain available under their original
+rules. The exact official catalog SHA256 is
+`b4145a959eff56aee36b7c3e03101c4bb98214e2273cbd92ab4e9bace9d03c4a`.
 This new source pair requires its own original Rust and actual MCP/SSH
 qualification; a published pin or source-only controls do not establish it.
 
-This producer successor completes the explicit Core-admission provenance
-inventory for the three transitive ARM owner modules. The preceding native
-owner pair, Runtime `9ba5bb5542ca8f9954659b90fbc1a8b5e280b50f` with Hepta
-`5e52a3f1f43f2de78d9ae132e8f6698a5c136e64`, retains its original results.
+The preceding provenance-repair pair was Runtime
+`e8983d4ce1a803e6eeb1777963f58fc8c3523fa8` with Hepta
+`af936a9bdc8000d23e060f89df86020266150925`, source tree
+`874ee8516435b253c809d836eb5f34bcddf62f88`. It retains its original
+results and the explicit provenance inventory for the three transitive ARM
+owner modules. The earlier native owner pair, Runtime
+`9ba5bb5542ca8f9954659b90fbc1a8b5e280b50f` with Hepta
+`5e52a3f1f43f2de78d9ae132e8f6698a5c136e64`, also retains its original results.
 Broad Runtime CI now also selects stacked pull requests whose base matches
 `feat/**`, with the existing exact-head and prospective-merge gates unchanged.
 
