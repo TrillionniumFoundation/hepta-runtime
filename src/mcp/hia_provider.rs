@@ -19,6 +19,8 @@ use super::runtime::config::{runtime_config, valid_name, Platform, RuntimeConfig
 use super::runtime::jobs::ProcessStartParams;
 
 const SELFHOST_SHARED_DELIVERY_PROFILE: &str = "selfhost-scalar-shared-v1";
+const HOSTED_ARM64_SUPPLIED_OBJECT_METHOD: &str = "arm64-scalar-supplied-object-smt-v1";
+const HOSTED_ARM64_SUPPLIED_OBJECT_CHECKER: &str = "hepta.hia_arm64_object_validation._validate";
 
 /// Finite hosted object producers selected by the operator, never by a tool caller.
 #[derive(Clone, Copy, Debug, Deserialize, Serialize, PartialEq, Eq)]
@@ -48,6 +50,23 @@ impl HostedScalarObjectProfile {
 		match self {
 			Self::MacosArm64ScalarV1 => "MACHO64",
 			Self::AndroidArm64ScalarV1 => "ELF64",
+		}
+	}
+}
+
+/// Optional finite supplied-object semantics, distinct from Core-only delivery.
+#[derive(Clone, Copy, Debug, Deserialize, Serialize, PartialEq, Eq)]
+pub enum HostedScalarObjectProofProfile {
+	#[serde(rename = "hepta.hia.arm64-scalar-supplied-object-semantics.v1")]
+	SuppliedObjectSemanticsV1,
+}
+
+impl HostedScalarObjectProofProfile {
+	fn as_str(self) -> &'static str {
+		match self {
+			Self::SuppliedObjectSemanticsV1 => {
+				"hepta.hia.arm64-scalar-supplied-object-semantics.v1"
+			}
 		}
 	}
 }
@@ -85,6 +104,9 @@ pub struct HiaWorkerProfile {
 	/// Hosted, object-only cross-target delivery. Absence preserves existing identities.
 	#[serde(default, skip_serializing_if = "Option::is_none")]
 	pub hosted_scalar_object_profile: Option<HostedScalarObjectProfile>,
+	/// Explicit object semantics checker; omitted profiles remain Core-only.
+	#[serde(default, skip_serializing_if = "Option::is_none")]
+	pub hosted_scalar_object_proof_profile: Option<HostedScalarObjectProofProfile>,
 	#[serde(default = "default_timeout")]
 	pub timeout_seconds: u64,
 	#[serde(default = "default_memory")]
@@ -163,6 +185,7 @@ pub(super) fn validate_profile(config: &RuntimeConfig) -> Result<()> {
 	if let Some(delivery) = &profile.selfhost_delivery_profile {
 		if delivery != SELFHOST_SHARED_DELIVERY_PROFILE
 			|| profile.selfhost_compiler_manifest.is_none()
+			|| profile.selfhost_compiler_sha256.is_none()
 		{
 			bail!("HIA shared delivery requires its known explicit profile and paired selfhost compiler pins");
 		}
@@ -175,6 +198,11 @@ pub(super) fn validate_profile(config: &RuntimeConfig) -> Result<()> {
 			|| profile.selfhost_delivery_profile.is_some())
 	{
 		bail!("HIA hosted scalar object delivery excludes selected native helpers and selfhost producers");
+	}
+	if profile.hosted_scalar_object_proof_profile.is_some()
+		&& profile.hosted_scalar_object_profile.is_none()
+	{
+		bail!("HIA supplied ARM object proof requires an explicitly selected hosted scalar target");
 	}
 	if !(1..=3600).contains(&profile.timeout_seconds)
 		|| !(64 * 1024 * 1024..=16 * 1024 * 1024 * 1024).contains(&profile.memory_max_bytes)
@@ -432,6 +460,12 @@ pub(super) fn prepare_request(
 			hosted.as_str().into(),
 		]);
 	}
+	if let Some(proof) = profile.hosted_scalar_object_proof_profile {
+		args.extend([
+			"--hosted-scalar-object-proof-profile".into(),
+			proof.as_str().into(),
+		]);
+	}
 	args.push("--request-json-stdin".into());
 	let mut stdin = String::from_utf8(canonical(&serde_json::to_value(&worker)?)?)?;
 	stdin.push('\n');
@@ -488,6 +522,26 @@ fn validate_result_bindings(
 		bail!("HIA hosted scalar object delivery does not admit completed execution or activation");
 	}
 	let result = &response["result"];
+	if matches!(tool, "hia_emit" | "hia_verify") {
+		if let Some(proof) = profile.hosted_scalar_object_proof_profile {
+			let target = profile
+				.hosted_scalar_object_profile
+				.context("HIA supplied ARM object proof lost its selected target")?;
+			if result["hosted_scalar_object_proof_profile"] != proof.as_str()
+				|| result["target_triple"] != target.target_triple()
+				|| result["object_format"] != target.object_format()
+			{
+				bail!("HIA result differs from the selected supplied ARM object proof profile or target");
+			}
+		} else if result.get("hosted_scalar_object_proof_profile").is_some()
+			|| (tool == "hia_verify"
+				&& ["target_triple", "object_format"]
+					.iter()
+					.any(|field| result.get(*field).is_some()))
+		{
+			bail!("HIA result introduced an unselected supplied ARM object proof profile");
+		}
+	}
 	let fields: &[&str] = match tool {
 		"hia_read" => &["artifact"],
 		"hia_context" => &["compiler_profile", "target_profile"],
@@ -560,11 +614,15 @@ fn validate_result_bindings(
 		let claims = arguments["claims"]
 			.as_array()
 			.context("HIA verification request omitted its claims")?;
-		if profile.hosted_scalar_object_profile.is_some()
-			&& (arguments["subject"]["kind"] != "core"
-				|| claims.iter().any(|claim| claim != "core_admission"))
-		{
-			bail!("HIA hosted scalar verification admits only Core admission for a Core subject");
+		let hosted_core = arguments["subject"]["kind"] == "core"
+			&& claims.iter().all(|claim| claim == "core_admission");
+		let hosted_native_proof = profile.hosted_scalar_object_profile.is_some()
+			&& profile.hosted_scalar_object_proof_profile.is_some()
+			&& arguments["subject"]["kind"] == "native_artifact"
+			&& claims.len() == 1
+			&& claims[0] == "lowering_refinement";
+		if profile.hosted_scalar_object_profile.is_some() && !hosted_core && !hosted_native_proof {
+			bail!("HIA hosted scalar verification differs from its explicit Core or supplied-object proof scope");
 		}
 		let checks = result["checks"]
 			.as_array()
@@ -596,6 +654,52 @@ fn validate_result_bindings(
 			"native_helpers_sha256":profile.native_helpers_sha256
 		}))?);
 		for check in checks {
+			let shared_method =
+				check["checker"]["method"] == "independent_selfhost_scalar_shared_validation";
+			let shared_selected = profile.selfhost_delivery_profile.as_deref()
+				== Some(SELFHOST_SHARED_DELIVERY_PROFILE);
+			if shared_method && !shared_selected
+				|| shared_selected
+					&& check["claim"] == "lowering_refinement"
+					&& check["status"] == "proved"
+					&& subject.get("kind") == Some(&json!("native_artifact"))
+					&& !shared_method
+			{
+				bail!("HIA proof method differs from the selected scalar shared delivery");
+			}
+			if (check["checker"]["method"] == HOSTED_ARM64_SUPPLIED_OBJECT_METHOD)
+				!= hosted_native_proof
+			{
+				bail!("HIA supplied ARM object proof method differs from its explicit selection");
+			}
+			if hosted_native_proof
+				&& check["checker"]["name"] != HOSTED_ARM64_SUPPLIED_OBJECT_CHECKER
+			{
+				bail!("HIA supplied ARM object proof changed its identified checker entry");
+			}
+			if profile.hosted_scalar_object_proof_profile.is_some()
+				&& hosted_core
+				&& check["checker"]["method"] != "core_admission"
+			{
+				bail!("HIA selected ARM Core admission changed its checker method");
+			}
+			if hosted_native_proof && matches!(check["status"].as_str(), Some("proved" | "refuted"))
+			{
+				let checker = &check["checker"];
+				let solver = &checker["solver"];
+				if !checker["auxiliary_checker_sha256"]
+					.as_str()
+					.is_some_and(super::rea_provider::is_sha256)
+					|| solver["name"] != "Z3"
+					|| solver["version"] != "4.15.4"
+					|| !["binding_sha256", "library_sha256"].iter().all(|field| {
+						solver[field]
+							.as_str()
+							.is_some_and(super::rea_provider::is_sha256)
+					}) {
+					bail!("HIA supplied ARM object conclusion lacks its exact checker and pinned solver identity");
+				}
+			}
 			for (field, value) in subject {
 				if check["subject"][field] != *value {
 					bail!("HIA proof scope changed its selected {field}");

@@ -218,12 +218,12 @@ fn check(schema: &Value, value: &Value, path: &str, depth: usize) -> Result<()> 
 		}
 	}
 	if let Some(condition) = rule.get("if") {
-		let branch = if check(condition, value, path, depth + 1).is_ok() {
+		let selected = if check(condition, value, path, depth + 1).is_ok() {
 			"then"
 		} else {
 			"else"
 		};
-		if let Some(consequence) = rule.get(branch) {
+		if let Some(consequence) = rule.get(selected) {
 			check(consequence, value, path, depth + 1)?;
 		}
 	}

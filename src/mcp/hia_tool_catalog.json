@@ -2668,7 +2668,7 @@
     },
     {
       "name": "hia_verify",
-      "description": "Check explicit claims using a discovered validation profile. Results distinguish Core admission, behavioral equivalence and Core-to-machine refinement. Every check carries its exact subject, property, profile, assumptions, checker identity and unproved obligations. Proved is conditional on that scope, never global safety or execution authority. An unsupported proof is not a failed program, and a passing finite test is not a universal proof. The subject explicitly binds canonical lowering, an Agent plan, or emitted native bytes to the exact Core and context target. Plan receipts cannot be reused for another plan. Native lowering_refinement independently checks retained object/final ELF bytes only within the discovered shared-only unsigned scalar acyclic Safe Core profile; outside it the result is unsupported. It never regenerates the proof inputs. Obtain required receipts before emission/adoption; do not substitute model assertions.",
+      "description": "Check explicit claims using a discovered validation profile. Results distinguish Core admission, behavioral equivalence and Core-to-machine refinement. Every check carries its exact subject, property, profile, assumptions, checker identity and unproved obligations. Proved is conditional on that scope, never global safety or execution authority. An unsupported proof is not a failed program, and a passing finite test is not a universal proof. The subject explicitly binds canonical lowering, an Agent plan, or emitted native bytes to the exact Core and context target. Plan receipts cannot be reused for another plan. Native lowering_refinement independently checks retained object/final ELF bytes only within the discovered shared-only unsigned scalar acyclic Safe Core profile; outside it the result is unsupported. It never regenerates the proof inputs. Obtain required receipts before emission/adoption; do not substitute model assertions. The finite hosted ARM64 object producers remain Core-admission-only by default. A separately selected administrator proof profile permits one native_artifact lowering_refinement claim for an exact retained unsigned scalar Mach-O/ELF object, using the independent A64/Core model and a fresh bounded public-CLI terminal. Original inputs, owner reports and all five SMT2 obligations remain artifacts. Unknown, unsupported, late or incomplete results cannot prove refinement. ARM encoding/equivalence and execution/adoption remain unavailable.",
       "inputSchema": {
         "$schema": "https://json-schema.org/draft/2020-12/schema",
         "type": "object",
@@ -4456,7 +4456,8 @@
                             "canonical_lowering_unsupported",
                             "complete_native_rederivation",
                             "independent_safe_core_machine_validation",
-                            "independent_selfhost_scalar_shared_validation"
+                            "independent_selfhost_scalar_shared_validation",
+                            "arm64-scalar-supplied-object-smt-v1"
                           ]
                         },
                         "installation": {
@@ -4672,6 +4673,23 @@
               },
               "adopted": {
                 "const": false
+              },
+              "hosted_scalar_object_proof_profile": {
+                "const": "hepta.hia.arm64-scalar-supplied-object-semantics.v1"
+              },
+              "target_triple": {
+                "type": "string",
+                "enum": [
+                  "arm64-apple-macos13",
+                  "aarch64-linux-android"
+                ]
+              },
+              "object_format": {
+                "type": "string",
+                "enum": [
+                  "MACHO64",
+                  "ELF64"
+                ]
               }
             },
             "required": [
@@ -4681,7 +4699,262 @@
               "checks",
               "adopted"
             ],
-            "additionalProperties": false
+            "additionalProperties": false,
+            "allOf": [
+              {
+                "if": {
+                  "anyOf": [
+                    {
+                      "required": [
+                        "hosted_scalar_object_proof_profile"
+                      ]
+                    },
+                    {
+                      "required": [
+                        "target_triple"
+                      ]
+                    },
+                    {
+                      "required": [
+                        "object_format"
+                      ]
+                    }
+                  ]
+                },
+                "then": {
+                  "required": [
+                    "hosted_scalar_object_proof_profile",
+                    "target_triple",
+                    "object_format"
+                  ]
+                }
+              },
+              {
+                "if": {
+                  "required": [
+                    "target_triple"
+                  ],
+                  "properties": {
+                    "target_triple": {
+                      "const": "arm64-apple-macos13"
+                    }
+                  }
+                },
+                "then": {
+                  "properties": {
+                    "object_format": {
+                      "const": "MACHO64"
+                    }
+                  }
+                }
+              },
+              {
+                "if": {
+                  "required": [
+                    "target_triple"
+                  ],
+                  "properties": {
+                    "target_triple": {
+                      "const": "aarch64-linux-android"
+                    }
+                  }
+                },
+                "then": {
+                  "properties": {
+                    "object_format": {
+                      "const": "ELF64"
+                    }
+                  }
+                }
+              },
+              {
+                "if": {
+                  "properties": {
+                    "checks": {
+                      "contains": {
+                        "properties": {
+                          "checker": {
+                            "properties": {
+                              "method": {
+                                "const": "arm64-scalar-supplied-object-smt-v1"
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                },
+                "then": {
+                  "required": [
+                    "hosted_scalar_object_proof_profile",
+                    "target_triple",
+                    "object_format"
+                  ]
+                }
+              },
+              {
+                "if": {
+                  "required": [
+                    "hosted_scalar_object_proof_profile"
+                  ]
+                },
+                "then": {
+                  "properties": {
+                    "subject": {
+                      "oneOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "kind": {
+                              "const": "core"
+                            }
+                          },
+                          "required": [
+                            "kind"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "kind": {
+                              "const": "native_artifact"
+                            },
+                            "backend_profile": {
+                              "type": "object",
+                              "properties": {
+                                "id": {
+                                  "type": "string",
+                                  "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:/-]{0,191}$"
+                                },
+                                "sha256": {
+                                  "type": "string",
+                                  "pattern": "^[0-9a-f]{64}$"
+                                }
+                              },
+                              "required": [
+                                "id",
+                                "sha256"
+                              ],
+                              "additionalProperties": false
+                            },
+                            "native_artifact": {
+                              "type": "object",
+                              "properties": {
+                                "id": {
+                                  "type": "string",
+                                  "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:/-]{0,191}$"
+                                },
+                                "sha256": {
+                                  "type": "string",
+                                  "pattern": "^[0-9a-f]{64}$"
+                                },
+                                "uri": {
+                                  "type": "string",
+                                  "pattern": "^hia://artifacts/[A-Za-z0-9][A-Za-z0-9._~-]{0,191}$"
+                                }
+                              },
+                              "required": [
+                                "id",
+                                "sha256",
+                                "uri"
+                              ],
+                              "additionalProperties": false
+                            },
+                            "build_receipt": {
+                              "type": "object",
+                              "properties": {
+                                "id": {
+                                  "type": "string",
+                                  "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:/-]{0,191}$"
+                                },
+                                "sha256": {
+                                  "type": "string",
+                                  "pattern": "^[0-9a-f]{64}$"
+                                },
+                                "uri": {
+                                  "type": "string",
+                                  "pattern": "^hia://artifacts/[A-Za-z0-9][A-Za-z0-9._~-]{0,191}$"
+                                }
+                              },
+                              "required": [
+                                "id",
+                                "sha256",
+                                "uri"
+                              ],
+                              "additionalProperties": false
+                            }
+                          },
+                          "required": [
+                            "kind",
+                            "backend_profile",
+                            "native_artifact",
+                            "build_receipt"
+                          ],
+                          "additionalProperties": false
+                        }
+                      ]
+                    },
+                    "checks": {
+                      "maxItems": 1,
+                      "items": {
+                        "oneOf": [
+                          {
+                            "properties": {
+                              "claim": {
+                                "const": "core_admission"
+                              },
+                              "subject": {
+                                "properties": {
+                                  "kind": {
+                                    "const": "core"
+                                  }
+                                }
+                              },
+                              "checker": {
+                                "properties": {
+                                  "method": {
+                                    "const": "core_admission"
+                                  }
+                                }
+                              }
+                            }
+                          },
+                          {
+                            "properties": {
+                              "claim": {
+                                "const": "lowering_refinement"
+                              },
+                              "subject": {
+                                "properties": {
+                                  "kind": {
+                                    "const": "native_artifact"
+                                  },
+                                  "base_program": {
+                                    "const": null
+                                  },
+                                  "base_core_sha256": {
+                                    "const": null
+                                  }
+                                }
+                              },
+                              "checker": {
+                                "properties": {
+                                  "method": {
+                                    "const": "arm64-scalar-supplied-object-smt-v1"
+                                  }
+                                }
+                              }
+                            }
+                          }
+                        ]
+                      }
+                    }
+                  }
+                }
+              }
+            ]
           },
           "operation": {
             "type": "object",
@@ -4904,7 +5177,7 @@
     },
     {
       "name": "hia_emit",
-      "description": "Emit machine code using the operator-selected HIA producer. The direct producer accepts canonical lowering or an explicit supported checked Agent machine plan. The selfhost producer defaults to explicit primitive v8 scalar canonical object output with its server-pinned compiler. An administrator may instead select selfhost-scalar-shared-v1: one pure primitive-v8 u8 argument/result and one straight-line block, with zero-import shared linkage and fresh independent supplied-byte proof before publication. That profile does not enable evaluation or adoption. An administrator may separately select a finite hosted macOS ARM64 or Android ARM64 scalar object producer: primitive v8, one function and block, u8/u32/u64 const and wrapping add/sub/mul, canonical object only. Those profiles provide Core admission only and refuse ARM proof claims, evaluation, adoption and rollback; no target code is executed. Callers cannot choose a target, executable, compiler pin or delivery profile. No implicit optimizer, LLVM codegen or external assembler fallback is permitted. Shared output may use a separately identified linker. Reverify actual Core/plan bytes; build success does not claim execution or whole-language refinement. The build receipt retains the actual emitted object artifact and binds it to the final native bytes for independent consumers. Unsupported targets/plans return a diagnostic.",
+      "description": "Emit machine code using the operator-selected HIA producer. The direct producer accepts canonical lowering or an explicit supported checked Agent machine plan. The selfhost producer defaults to explicit primitive v8 scalar canonical object output with its server-pinned compiler. An administrator may instead select selfhost-scalar-shared-v1: one pure primitive-v8 u8 argument/result and one straight-line block, with zero-import shared linkage and fresh independent supplied-byte proof before publication. That profile does not enable evaluation or adoption. An administrator may separately select a finite hosted macOS ARM64 or Android ARM64 scalar object producer: primitive v8, one function and block, u8/u32/u64 const and wrapping add/sub/mul, canonical object only. Those profiles provide Core admission by default. A separately selected administrator ARM supplied-object proof profile enables scoped lowering_refinement through hia_verify after emission; encoding/equivalence, evaluation, adoption and rollback remain unavailable. No target code is executed. Callers cannot choose a target, executable, compiler pin or delivery profile. No implicit optimizer, LLVM codegen or external assembler fallback is permitted. Shared output may use a separately identified linker. Reverify actual Core/plan bytes; build success does not claim execution or whole-language refinement. The build receipt retains the actual emitted object artifact and binds it to the final native bytes for independent consumers. Unsupported targets/plans return a diagnostic.",
       "inputSchema": {
         "$schema": "https://json-schema.org/draft/2020-12/schema",
         "type": "object",
@@ -5297,6 +5570,9 @@
                   "hepta.hia.program.android-arm64-scalar-object-hosted.v1"
                 ]
               },
+              "hosted_scalar_object_proof_profile": {
+                "const": "hepta.hia.arm64-scalar-supplied-object-semantics.v1"
+              },
               "target_triple": {
                 "type": "string",
                 "enum": [
@@ -5380,6 +5656,11 @@
                     {
                       "required": [
                         "hosted_scalar_object_profile"
+                      ]
+                    },
+                    {
+                      "required": [
+                        "hosted_scalar_object_proof_profile"
                       ]
                     },
                     {

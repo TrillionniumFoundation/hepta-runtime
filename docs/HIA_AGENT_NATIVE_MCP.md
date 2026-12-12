@@ -201,7 +201,10 @@ x86-64 ELF with GNU ld, and requires fresh independent supplied-byte validation
 before a completed shared result is published. A completed result must identify
 `codegen_backend: "hia-selfhost"`, `selfhost_delivery_profile` with the exact
 selected value, and `linker_used: true`. The runtime rejects output-kind,
-canonical-codegen, producer or delivery-marker mismatches.
+canonical-codegen, producer or delivery-marker mismatches. It also retains
+the mainline guard binding `independent_selfhost_scalar_shared_validation`
+to the selected shared delivery; a proved native refinement cannot replace
+that method with same-producer re-emission or another machine-proof profile.
 
 The `hepta.hia.agent.build.v3` receipt retains two distinct artifacts: the raw
 compiler object and the final shared ELF. Its original producer receipt binds
@@ -275,13 +278,87 @@ part of this route. The build receipt binds the admitted Core, actual object
 hash and length, target, source snapshot, symbol inventory and producer pins.
 Those bindings do not constitute an independent machine-code proof.
 
-`hia_verify` accepts only a Core subject and `core_admission` claims in this
-profile. An unsupported subject or any encoding, equivalence or lowering claim
+With no separate proof selection, `hia_verify` accepts only a Core subject and
+`core_admission` claims in this profile. An unsupported subject or any encoding, equivalence or lowering claim
 rejects the whole request without a proof result. Evaluation, adoption and
 rollback are unavailable. Runtime independently refuses a completed response
 that claims those operations or widens the selected scope. Existing bounded
 device-execution evidence for the public platform APIs is separate from
 qualification of this MCP route.
+
+## Explicit supplied ARM64 object semantics
+
+An administrator can additionally select
+`hia_worker.hosted_scalar_object_proof_profile` with the single admitted value
+`hepta.hia.arm64-scalar-supplied-object-semantics.v1`. This requires one of the
+two hosted ARM64 object profiles above. Native-helper and selfhost selections
+remain incompatible. Omitting the new field preserves the original Core-only
+configuration and serialized profile bytes. Tool arguments cannot enable it.
+
+Query installation identities with both exact selections, for example:
+
+```sh
+python3 -B -E -s -m hepta.hia_agent_worker \
+  --installation-manifest \
+  --hosted-scalar-object-profile hepta.hia.program.macos-arm64-scalar-object-hosted.v1 \
+  --hosted-scalar-object-proof-profile hepta.hia.arm64-scalar-supplied-object-semantics.v1
+```
+
+Use the returned worker, backend and catalog pins together with those same
+administrator fields. Runtime binds the additional selection to fixed argv,
+the complete profile and request digests, and the durable owner's request
+identity. Mutation keys retain their original meaning: a changed selection
+under an existing key cannot silently start a replacement job.
+
+Emission remains canonical object production without target execution. The
+proof selection does not turn an emission receipt into a semantic proof.
+After emission, request exactly `claims: ["lowering_refinement"]` with a
+`native_artifact` subject containing that object's reference, its original
+`build_receipt`, and the selected backend profile. Core admission remains a
+separate request for a Core subject. Completed emission and verification results
+retain the selected proof-profile marker and exact target/format; verification
+also binds the original candidate, context and supplied artifact references.
+
+The independent check uses `arm64-scalar-supplied-object-smt-v1` and identifies
+`hepta.hia_arm64_object_validation._validate` as its checker entry. Its owned
+process captures the original Core and object bytes, consumes the complete
+supported object/text, and retains five finite model obligations: satisfiable
+caller preconditions, private initialized stack accesses, preserved integer
+callee state and stack pointer, normal return to the restored link register,
+and the complete zero-extended `x0` result. The checker uses identified Z3
+4.15.4. Original query text and source/solver/owner records are separate bounded
+evidence artifacts; compact result references do not replace those originals.
+The query digest field is `smt2_sha256`.
+
+The additional audited integration scenario keeps both original Core-only
+target scenarios, then builds a real source distribution and wheel in a private
+directory. It compares every installed Python module and explicitly declared
+resource with the admitted source, including the packaged public checker CLI.
+Each target uses a fresh Runtime controller, SSH owner and worker state with
+the two exact administrator selections. The scenario retains the original
+outer CLI stdout receipt, inner worker termination, both immutable input
+snapshots and the five complete query artifacts. It compares the same-key proof
+replay with the original response and owner inventory. It neither runs another
+solver for that replay nor executes either target object.
+
+The installed package preparation has one 60-second observation budget; the
+original worker limits, 60-second context and at-most-15-second proof CLI remain
+unchanged. Large original proof files are read in bounded `hia_read` pages and
+saved separately; they are not inserted into a compact Runtime response.
+
+These conclusions depend on the identified Python object, instruction, stack
+and Core models, the solver, and explicit caller/code-mapping assumptions.
+They do not establish a complete hardware ISA theorem, final-image or loaded
+mapping equivalence, FP/SIMD preservation, process safety, or target execution.
+`global_safety_proved` and `execution_authority_granted` remain false. A scoped
+`unknown`, `refuted`, unsupported, late or incomplete result cannot satisfy a
+required proof. Replaying a completed request observes its original artifacts
+and owner; it does not run another solver.
+
+Encoding rederivation, behavioral equivalence, evaluation, adoption and
+rollback remain unavailable in this profile. The new check is restricted to
+the existing finite scalar object domain and does not enable other ARM64
+language, ABI or platform routes.
 
 ## Discovery and use
 
@@ -379,19 +456,24 @@ Runtime commit, retains the original cold and language reports, and builds the
 identity image only from the successful cold B3 compiler. Its cold qualification
 and cleanup budgets remain 180 and 3 seconds.
 
-Both catalog-consuming workflows in this ARM object candidate now pin Hepta
-`7b5f60a84152f6385507eef9ecc5b08ccfd4cd12`, source tree
-`f6d01ce28e5b4e6d8bc775a6f7d9592c2f498fc9`. This combines the explicit ARM
-CLI/Core target dispatcher with the administrator-selected hosted ARM64 MCP
-producer. The reviewed catalog SHA256 is
-`cdcb43ca91e21ba1a20e82d3732d2ac3a60228abd03967f92a20a14ee6100876`.
+Both catalog-consuming workflows in this supplied-object proof candidate pin
+Hepta `7fedbee0f186ea3cc1d67987912697d6ce0f30a2`, source tree
+`6cee6853107fc8fde8bbf4872efe7f1467cf86a3`. The producer retains the finite
+hosted ARM64 object path and adds the explicitly selected installed supplied-byte
+checker. The reviewed catalog SHA256 is
+`76c33091be14559495262e18ce9d215b3f89728f506fbe7d0f284cf5c4599709`.
+The Runtime source integrates main `7f0d5f16ed0a44fd111e906aad73dbc7cf90ec0d`
+with the e142 ARM-object route and this proof selection. Mainline shared delivery,
+method constraints, conditional schemas and original controls remain present.
 Installed worker and backend identities must be obtained from this exact source
 and selection; the catalog or a previous installation pin is not a substitute.
 
 The common lane retains the original direct/helper scene. The audited lane
 retains its original selfhost object, actual x86 C consumer and shared-proof
-scenes, and adds `--hosted-arm64-objects`. For each ARM target it uses a separate
-administrator profile and fresh context through actual Rust stdio MCP and SSH:
+scenes, and keeps both `--hosted-arm64-objects` Core-only scenarios. It also
+passes `--hosted-arm64-object-proofs` for two separate installed-worker proof
+scenarios. Each ARM target uses its own administrator profile and fresh context
+through actual Rust stdio MCP and SSH:
 discovery, Core admission, canonical object emission, retained object/header/
 symbol/receipt checks, completed-request replay and the original worker report.
 An unsupported encoding request must fail specifically in the selected profile's
@@ -402,6 +484,11 @@ not convert the separate x86 consumer calls into ARM execution evidence.
 This source pair requires its own unchanged cold, language, Rust and actual
 MCP/SSH gates. Updating source pins, adding the scenes or passing offline capture
 controls does not establish that the joint workflow has run successfully.
+The preceding Runtime `e14248d69a2fc873c833ac0b774f4368a2d4d5ef` candidate
+froze Hepta `7b5f60a84152f6385507eef9ecc5b08ccfd4cd12` and catalog
+`cdcb43ca91e21ba1a20e82d3732d2ac3a60228abd03967f92a20a14ee6100876`.
+Its original ARM MCP scenes established object production and Core admission;
+that pair did not select the supplied-object semantic proof route.
 The preceding Runtime `bda8a2f6484a77321b6a6165ea9427bab09ecbc2` candidate
 froze Hepta `a662e1d5572904ffc9cc2861351a81300c2e35cf` with catalog
 `c60546de2d9c485c263d8315a6bb7e684a588ae5bfc623c6e8369cca9fe080b3`;
@@ -450,7 +537,8 @@ direct/helper scenario or relax the 180+3-second cold budget, 45-minute job limi
 source checks, hosted-runner restriction or SSH lifecycle. This scenario qualifies
 neither selfhost shared/evaluate/adopt routes nor independent machine refinement.
 
-The additional shared scene passes `--selfhost-scalar-shared` together with the
+The additional shared scene accepts both `--selfhost-scalar-shared` and the
+mainline spelling `--selfhost-scalar-shared-producer`, together with the
 existing object flag. It reuses that run's actual cold-built compiler with a
 separately selected delivery/backend and private state. Through the actual Rust
 stdio router and SSH worker it discovers the restricted profile, freezes a
@@ -460,7 +548,11 @@ original object, final image, both receipt families and all five original querie
 from each validation. The client independently parses the actual object/final
 layout and consumes the requested proof with the selected source's strict scope
 checker; it does not run another solver or call the generated shared function.
-The original emit and requested-proof worker jobs, terminal observations,
+The scene also retains the mainline same-key proof replay, separate
+same-producer encoding observation, and exact evaluation/adoption refusals.
+The replay must leave the durable owner inventory unchanged. Both capture
+oracles inspect the same original bytes and query records; neither starts
+another solver. The original emit and requested-proof worker jobs, terminal observations,
 request/profile hashes and complete output streams are retained separately.
 The existing direct/helper lifecycle and object/CLI/256-input consumer remain
 mandatory. No original cold, worker, SSH, job or process-control budget changes.
@@ -478,6 +570,15 @@ Those results, and historical 8f/d03 successes, do not qualify the new integrate
 source pair. Until those actual hosted results exist, local schema,
 configuration and synthetic receipt controls establish only their stated source
 and protocol checks, not Rust compilation or an end-to-end MCP execution result.
+
+The mainline history also retains [common run 48862502257](https://github.com/TrillionniumFoundation/hepta-runtime/actions/runs/48862502257)
+and [audited run 48862502129](https://github.com/TrillionniumFoundation/hepta-runtime/actions/runs/48862502129),
+completed on 2026-12-11 for Runtime `6774115f7563ec69d32bd4ee0d83eb5119c2ddf0`
+and Hepta `89028d51093ad1f2aa4010bda62d7ae2c4285cb6`. Those reports contain
+their own object and finite scalar shared observations. The later mainline
+pin `1775befa43cdb540e5083e4201cb906ad9ad28e8` and its source-bound gates remain
+part of that separate history. None of these older pairs qualifies the
+current ARM-proof integration or activates a production worker.
 
 The previous common pin `914bba13ff5a34ce9e0f8c9a34321254bfa4fb1d` and audited
 pin `bbc149b477c379b207d689437dd18d5567d5c748` remain attached to their historical
