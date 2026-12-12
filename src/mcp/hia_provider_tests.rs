@@ -112,6 +112,7 @@ fn absent_native_helper_selection_preserves_legacy_profile_bytes() {
 	let profile = config().hia_worker.unwrap();
 	assert!(profile.hosted_scalar_object_profile.is_none());
 	assert!(profile.hosted_scalar_object_proof_profile.is_none());
+	assert!(profile.selfhost_execution_profile.is_none());
 	let original = json!({
 		"host":"worker", "python_executable":"/usr/bin/python3",
 		"working_directory":"/srv/hepta", "state_root":"/srv/hia-state",
@@ -132,6 +133,7 @@ fn absent_native_helper_selection_preserves_legacy_profile_bytes() {
 		.any(|arg| arg.contains("native-helpers")
 			|| arg.contains("selfhost-compiler")
 			|| arg.contains("selfhost-delivery")
+			|| arg.contains("selfhost-execution")
 			|| arg.contains("hosted-scalar-object")));
 	validate_report(
 		&prepared,
@@ -2256,5 +2258,310 @@ fn scalar_shared_proof_method_is_bound_to_its_selected_delivery() {
 		} else {
 			assert!(admitted.is_err());
 		}
+	}
+}
+
+fn selfhost_execution_config() -> RuntimeConfig {
+	let mut config = selfhost_shared_config();
+	config
+		.hia_worker
+		.as_mut()
+		.unwrap()
+		.selfhost_execution_profile = Some(SelfhostExecutionProfile::ScalarSharedV1);
+	config
+}
+
+fn selfhost_execution_operation_report(
+	config: &RuntimeConfig,
+	tool: &str,
+) -> (PreparedRequest, Value) {
+	let artifact = json!({"id":"execution-image", "sha256":"d".repeat(64),
+		"uri":"hia://artifacts/execution-image"});
+	let (arguments, mut result) = match tool {
+		"hia_evaluate" => (
+			json!({"catalog_sha256":hia_contract::catalog_sha256(),
+				"context":{"id":"context", "sha256":"c".repeat(64)},
+				"request_key":"execution-evaluation", "baseline_artifact":artifact,
+				"candidate_artifact":artifact, "build_receipt":artifact,
+				"verification_receipts":[artifact]}),
+			json!({"baseline_artifact":artifact, "candidate_artifact":artifact,
+				"evaluation_receipt":artifact, "report_complete":true,
+				"planned_workload_complete":true, "termination_confirmed":true,
+				"outcome":"unchanged", "measurements":artifact,
+				"full_cost_ledger":artifact, "adopted":false}),
+		),
+		"hia_adopt" => {
+			let (original, report) = version_transition_report(tool, "4", "10", "6", "11");
+			(
+				original.worker.arguments,
+				report["response"]["result"].clone(),
+			)
+		}
+		_ => unreachable!(),
+	};
+	let request = prepare_request(config, tool, arguments, Path::new("/controller")).unwrap();
+	if let Some(execution) = request.profile.selfhost_execution_profile {
+		result["selfhost_execution_profile"] = json!(execution.as_str());
+	}
+	let mut report = rejected_report(&request);
+	report["response"] = json!({"contract_version":hia_contract::CONTRACT_VERSION,
+		"request_id":"selected-execution", "status":"completed", "result":result});
+	(request, report)
+}
+
+#[test]
+fn selfhost_execution_requires_closed_admin_selection_and_existing_shared_pins() {
+	let base = selfhost_shared_config().hia_worker.unwrap();
+	assert!(base.selfhost_execution_profile.is_none());
+	let original = serde_json::to_value(&base).unwrap();
+	assert!(original.get("selfhost_execution_profile").is_none());
+	let selected = selfhost_execution_config();
+	selected.validate().unwrap();
+	let mut expected = original;
+	expected["selfhost_execution_profile"] = json!("selfhost-scalar-shared-execution-v1");
+	assert_eq!(
+		serde_json::to_value(selected.hia_worker.as_ref().unwrap()).unwrap(),
+		expected
+	);
+	for value in [
+		json!(""),
+		json!("shared"),
+		json!("selfhost-scalar-shared-execution-v2"),
+		json!(true),
+		json!(1),
+		json!({}),
+	] {
+		let mut changed = serde_json::to_value(&selected).unwrap();
+		changed["hia_worker"]["selfhost_execution_profile"] = value;
+		assert!(serde_json::from_value::<RuntimeConfig>(changed).is_err());
+	}
+	for field in [
+		"selfhost_compiler_manifest",
+		"selfhost_compiler_sha256",
+		"selfhost_delivery_profile",
+	] {
+		let mut changed = serde_json::to_value(&selected).unwrap();
+		changed["hia_worker"].as_object_mut().unwrap().remove(field);
+		assert!(serde_json::from_value::<RuntimeConfig>(changed)
+			.unwrap()
+			.validate()
+			.is_err());
+	}
+	for (target, _, _, _) in HOSTED_SCALAR_CASES {
+		let mut changed = selected.clone();
+		changed
+			.hia_worker
+			.as_mut()
+			.unwrap()
+			.hosted_scalar_object_profile = Some(target);
+		assert!(changed.validate().is_err());
+	}
+}
+
+#[test]
+fn selfhost_execution_binds_both_request_paths_without_new_mutation_authority() {
+	let prepare = |config: &RuntimeConfig, tool: &str, arguments: Value| {
+		prepare_request(config, tool, arguments, Path::new("/controller")).unwrap()
+	};
+	let base = selfhost_shared_config();
+	let selected = selfhost_execution_config();
+	let original = prepare(&base, "hia_artifact", artifact_request("input"));
+	let mutation = prepare(&selected, "hia_artifact", artifact_request("input"));
+	let repeated = prepare(&selected, "hia_artifact", artifact_request("input"));
+	let query = prepare(&selected, "hia_describe", json!({"section":"manifest"}));
+	let base_query = prepare(&base, "hia_describe", json!({"section":"manifest"}));
+	assert_eq!(mutation.worker.profile_sha256, query.worker.profile_sha256);
+	assert_ne!(
+		mutation.worker.profile_sha256,
+		original.worker.profile_sha256
+	);
+	assert_ne!(
+		mutation.worker.request_sha256,
+		original.worker.request_sha256
+	);
+	assert_eq!(
+		mutation.params.idempotency_key,
+		original.params.idempotency_key
+	);
+	assert_eq!(
+		mutation.params.idempotency_key,
+		repeated.params.idempotency_key
+	);
+	assert_eq!(mutation.params.stdin, repeated.params.stdin);
+	assert_eq!(mutation.params.args, repeated.params.args);
+	assert_ne!(
+		query.params.idempotency_key,
+		base_query.params.idempotency_key
+	);
+	assert_ne!(
+		super::super::runtime::jobs::request_digest(&mutation.params).unwrap(),
+		super::super::runtime::jobs::request_digest(&original.params).unwrap()
+	);
+	assert_eq!(
+		mutation.params.timeout_seconds,
+		original.params.timeout_seconds
+	);
+	assert_eq!(
+		mutation.params.memory_max_bytes,
+		original.params.memory_max_bytes
+	);
+	for request in [&mutation, &query] {
+		assert_eq!(
+			request
+				.params
+				.args
+				.windows(2)
+				.filter(|pair| pair[0] == "--selfhost-execution-profile"
+					&& pair[1] == "selfhost-scalar-shared-execution-v1")
+				.count(),
+			1
+		);
+		let report = rejected_report(request);
+		validate_report(request, &serde_json::to_vec(&report).unwrap(), 0).unwrap();
+	}
+	assert!(!original
+		.params
+		.args
+		.iter()
+		.any(|arg| arg == "--selfhost-execution-profile"));
+	for (tool, arguments) in [
+		("hia_artifact", artifact_request("input")),
+		("hia_describe", json!({"section":"manifest"})),
+	] {
+		for (field, value) in [
+			(
+				"selfhost_execution_profile",
+				json!("selfhost-scalar-shared-execution-v1"),
+			),
+			(
+				"selfhost_compiler_manifest",
+				json!("/srv/caller/compiler.json"),
+			),
+			("selfhost_compiler_sha256", json!("f".repeat(64))),
+		] {
+			let mut changed = arguments.clone();
+			changed[field] = value;
+			assert!(prepare_request(&selected, tool, changed, Path::new("/controller")).is_err());
+		}
+	}
+}
+
+#[test]
+fn completed_selfhost_execution_binds_selected_markers_and_worker_identity() {
+	for tool in ["hia_evaluate", "hia_adopt"] {
+		let (request, report) =
+			selfhost_execution_operation_report(&selfhost_execution_config(), tool);
+		hia_contract::validate_output(tool, &report["response"]).unwrap();
+		validate_report(&request, &serde_json::to_vec(&report).unwrap(), 0).unwrap();
+		for replacement in [
+			Value::Null,
+			json!("shared"),
+			json!("selfhost-scalar-shared-execution-v2"),
+		] {
+			let mut changed = report.clone();
+			changed["response"]["result"]["selfhost_execution_profile"] = replacement;
+			assert!(validate_report(&request, &serde_json::to_vec(&changed).unwrap(), 0).is_err());
+		}
+		let mut absent = report.clone();
+		absent["response"]["result"]
+			.as_object_mut()
+			.unwrap()
+			.remove("selfhost_execution_profile");
+		// Absence is schema-compatible with old profiles, but not with this selected producer.
+		hia_contract::validate_output(tool, &absent["response"]).unwrap();
+		assert!(validate_report(&request, &serde_json::to_vec(&absent).unwrap(), 0).is_err());
+		for field in [
+			"request_sha256",
+			"profile_sha256",
+			"backend_sha256",
+			"catalog_sha256",
+		] {
+			let mut changed = report.clone();
+			changed[field] = json!("0".repeat(64));
+			assert!(validate_report(&request, &serde_json::to_vec(&changed).unwrap(), 0).is_err());
+		}
+		let mut wrong_artifact = report.clone();
+		wrong_artifact["response"]["result"][if tool == "hia_evaluate" {
+			"candidate_artifact"
+		} else {
+			"active_artifact"
+		}]["sha256"] = json!("0".repeat(64));
+		assert!(
+			validate_report(&request, &serde_json::to_vec(&wrong_artifact).unwrap(), 0).is_err()
+		);
+		// An installed rejection remains a rejection, never a completed execution.
+		validate_report(
+			&request,
+			&serde_json::to_vec(&rejected_report(&request)).unwrap(),
+			0,
+		)
+		.unwrap();
+	}
+}
+
+#[test]
+fn unselected_execution_markers_cannot_enable_default_or_arm_execution() {
+	for tool in ["hia_evaluate", "hia_adopt"] {
+		for config in [config(), selfhost_config(), selfhost_shared_config()] {
+			let (request, mut report) = selfhost_execution_operation_report(&config, tool);
+			report["response"]["result"]["selfhost_execution_profile"] =
+				json!("selfhost-scalar-shared-execution-v1");
+			hia_contract::validate_output(tool, &report["response"]).unwrap();
+			assert!(validate_report(&request, &serde_json::to_vec(&report).unwrap(), 0).is_err());
+		}
+		let (request, report) =
+			selfhost_execution_operation_report(&selfhost_shared_config(), tool);
+		assert!(validate_report(&request, &serde_json::to_vec(&report).unwrap(), 0).is_err());
+		for (target, _, _, _) in HOSTED_SCALAR_CASES {
+			let config = hosted_scalar_config(target);
+			let (request, mut report) = selfhost_execution_operation_report(&config, tool);
+			report["response"]["result"]["selfhost_execution_profile"] =
+				json!("selfhost-scalar-shared-execution-v1");
+			assert!(validate_report(&request, &serde_json::to_vec(&report).unwrap(), 0).is_err());
+		}
+	}
+}
+
+#[test]
+fn selected_selfhost_execution_preserves_emit_scope_and_version_compare_and_swap() {
+	let config = selfhost_execution_config();
+	let canonical = json!({"kind":"canonical",
+		"lowering_profile":{"id":"lowering", "sha256":"e".repeat(64)}});
+	let (request, report) = emission_report(&config, "shared", canonical);
+	validate_report(&request, &serde_json::to_vec(&report).unwrap(), 0).unwrap();
+	assert_eq!(
+		report["response"]["result"]["codegen_backend"],
+		"hia-selfhost"
+	);
+	assert_eq!(report["response"]["result"]["linker_used"], true);
+	assert_eq!(
+		report["response"]["result"]["native_execution_observed"],
+		false
+	);
+	assert!(report["response"]["result"]
+		.get("selfhost_execution_profile")
+		.is_none());
+	for (field, value) in [
+		(
+			"selfhost_execution_profile",
+			json!("selfhost-scalar-shared-execution-v1"),
+		),
+		("codegen_backend", json!("hia-direct")),
+		("linker_used", json!(false)),
+		("native_execution_observed", json!(true)),
+	] {
+		let mut changed = report.clone();
+		changed["response"]["result"][field] = value;
+		assert!(validate_report(&request, &serde_json::to_vec(&changed).unwrap(), 0).is_err());
+	}
+	let (request, report) = selfhost_execution_operation_report(&config, "hia_adopt");
+	for (field, value) in [
+		("epoch", json!("10")),
+		("epoch", json!("12")),
+		("generation", json!("4")),
+	] {
+		let mut changed = report.clone();
+		changed["response"]["result"]["current"][field] = value;
+		assert!(validate_report(&request, &serde_json::to_vec(&changed).unwrap(), 0).is_err());
 	}
 }

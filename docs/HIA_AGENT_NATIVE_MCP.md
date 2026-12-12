@@ -4,7 +4,9 @@ The optional `hia_worker` configuration registers eleven HIA tools in the actual
 Rust MCP router. The worker emits x86-64 machine code and ELF objects through
 an administrator-selected HIA producer. The default is Hepta's direct backend;
 an explicitly pinned standalone selfhost compiler supports a bounded canonical
-object path and an additional explicitly selected scalar shared proof profile.
+object path, an explicitly selected scalar shared proof profile, and a separate
+administrator-selected pure-u8 execution profile. Finite hosted ARM64 object
+profiles retain their independent supplied-object proof selection and execution refusals.
 The Agent selects program changes and, for the direct producer,
 explicit machine plans. The adapter runs no profitability optimizer and offers
 no implicit compiler or assembler fallback.
@@ -226,11 +228,76 @@ incomplete or late results do not become proofs.
 
 `encoding_check` is still a separate comparison with re-emission by the same
 producer. Neither that comparison nor the independent refinement receipt grants
-execution authority or proves universal language/checker soundness. This new
-MCP delivery profile rejects evaluation and adoption; a completed response never
+execution authority or proves universal language/checker soundness. This
+MCP delivery profile alone rejects evaluation and adoption; a completed emission never
 claims that its generated shared program ran or that loaded bytes were observed.
 The default direct backend and object-only producer retain their own advertised
 verification and execution scopes.
+
+## Explicit selfhost scalar shared execution
+
+The administrator may additionally set
+`hia_worker.selfhost_execution_profile: "selfhost-scalar-shared-execution-v1"`.
+The closed value requires both selfhost compiler pins and
+`selfhost_delivery_profile: "selfhost-scalar-shared-v1"`. It conflicts with
+hosted ARM64 selection. Omitting it preserves the exact previous configuration
+serialization and the delivery-only refusal of evaluation and adoption.
+
+Query installation identities with precisely the configuration that will run:
+
+```text
+python3 -B -E -s -m hepta.hia_agent_worker \
+  --installation-manifest \
+  --selfhost-compiler-manifest /srv/hepta-install/selfhost-compiler.json \
+  --selfhost-compiler-sha256 ACTUAL_LOWERCASE_MANIFEST_SHA256 \
+  --selfhost-delivery-profile selfhost-scalar-shared-v1 \
+  --selfhost-execution-profile selfhost-scalar-shared-execution-v1
+```
+
+Copy the returned worker, backend and catalog pins into this administrator
+profile. The fixed argv, complete profile hash and request digest bind the
+selection. Callers cannot set an execution profile, a compiler or a target.
+A mutation still belongs to its original tool plus request key; changing the
+administrator configuration does not create a new owner for an uncertain call.
+
+The producer's discovery must state the execution profile and advertise
+evaluation/adoption support. Completed `hia_evaluate` and `hia_adopt` results
+must carry the exact selected `selfhost_execution_profile`; the runtime rejects
+missing, mismatched or unselected markers. Emission still reports
+`native_execution_observed: false`. Its retained build and immutable execution
+subject bind the producer, Core, original object, final image and public ABI.
+
+The finite route remains one pure primitive-v8 u8 argument/result. Each actual
+load requires a fresh supplied-byte proof in its owned child, sealed final-image
+bytes and complete live executable-byte binding before and after calls.
+Full RAX and explicit high-word input probes are observations under that
+declared ABI; they do not prove all platform, solver or checker assumptions.
+Retained receipts never authorize skipping the next load's proof.
+
+A test adoption uses only its own newly created disposable slot and state.
+It still requires the retained evaluation, exact generation/epoch and the
+frozen acceptance criteria. Same-key replay observes the original result;
+an unknown effect is observed under its original job identity. This adapter
+does not deploy a worker or change a production slot automatically.
+
+Unmeasured model/discovery costs remain unknown, and
+`require_net_benefit=true` retains the incomplete-cost refusal. A finite
+qualification may explicitly allow an unchanged artifact-size result and
+disable that net-benefit requirement; such a run measures the declared control
+path rather than establishing an optimization benefit. The original native,
+context, request and cleanup budgets continue to apply.
+
+The audited hosted workflow selects this execution profile in a separate
+`--selfhost-scalar-shared-execution` scene. Its real Rust stdio and SSH route
+freezes a 256-case wrapping-u8 workload, retains both original objects and
+shared images, and checks the original fresh child proofs and complete RAX
+observations. The scene uses its own disposable slot for conditional adoption,
+rollback and three held/following-lease calls, then checks same-key replay
+without a second owner job or effect. Every proof query and before/after live
+executable-byte observation remains an original artifact. Reading that evidence
+does not re-run the solver or generated image. The delivery-only and ARM
+refusals remain separate original scenarios. These declarations describe the
+gate; only the exact source pair's original terminal results qualify a run.
 
 ## Explicit hosted ARM64 object profiles
 
@@ -456,12 +523,16 @@ Runtime commit, retains the original cold and language reports, and builds the
 identity image only from the successful cold B3 compiler. Its cold qualification
 and cleanup budgets remain 180 and 3 seconds.
 
-Both catalog-consuming workflows in this supplied-object proof candidate pin
-Hepta `7fedbee0f186ea3cc1d67987912697d6ce0f30a2`, source tree
-`6cee6853107fc8fde8bbf4872efe7f1467cf86a3`. The producer retains the finite
-hosted ARM64 object path and adds the explicitly selected installed supplied-byte
-checker. The reviewed catalog SHA256 is
-`76c33091be14559495262e18ce9d215b3f89728f506fbe7d0f284cf5c4599709`.
+Both catalog-consuming workflows in this execution-selection successor pin
+Hepta `a7a68d6f06dac75012c8d49970a3984231c27a42`, source tree
+`2d904fd4dfbccc3442c0aeeeb150f291dd03f042`. The combined producer retains the
+finite hosted ARM64 supplied-object proof route and adds the separately selected
+selfhost scalar shared execution route. The official catalog SHA256 is
+`946d9b5fb2fbcd6768c6de1810ce03e879d70717bdef1e8640e37e908c9ff140`.
+The preceding Runtime `84b83a352c0ec92070a2f5594007909313318a18` paired with
+Hepta `7fedbee0f186ea3cc1d67987912697d6ce0f30a2` and catalog
+`76c33091be14559495262e18ce9d215b3f89728f506fbe7d0f284cf5c4599709`;
+its original results remain attached to that earlier pair.
 The Runtime source integrates main `7f0d5f16ed0a44fd111e906aad73dbc7cf90ec0d`
 with the e142 ARM-object route and this proof selection. Mainline shared delivery,
 method constraints, conditional schemas and original controls remain present.

@@ -22,6 +22,21 @@ const SELFHOST_SHARED_DELIVERY_PROFILE: &str = "selfhost-scalar-shared-v1";
 const HOSTED_ARM64_SUPPLIED_OBJECT_METHOD: &str = "arm64-scalar-supplied-object-smt-v1";
 const HOSTED_ARM64_SUPPLIED_OBJECT_CHECKER: &str = "hepta.hia_arm64_object_validation._validate";
 
+/// Explicit selfhost shared execution, selected only by the administrator.
+#[derive(Clone, Copy, Debug, Deserialize, Serialize, PartialEq, Eq)]
+pub enum SelfhostExecutionProfile {
+	#[serde(rename = "selfhost-scalar-shared-execution-v1")]
+	ScalarSharedV1,
+}
+
+impl SelfhostExecutionProfile {
+	fn as_str(self) -> &'static str {
+		match self {
+			Self::ScalarSharedV1 => "selfhost-scalar-shared-execution-v1",
+		}
+	}
+}
+
 /// Finite hosted object producers selected by the operator, never by a tool caller.
 #[derive(Clone, Copy, Debug, Deserialize, Serialize, PartialEq, Eq)]
 pub enum HostedScalarObjectProfile {
@@ -101,6 +116,9 @@ pub struct HiaWorkerProfile {
 	/// Explicit finite shared delivery; absence retains the original object profile bytes.
 	#[serde(default, skip_serializing_if = "Option::is_none")]
 	pub selfhost_delivery_profile: Option<String>,
+	/// Opt-in execution of the selected scalar shared producer; no caller selection.
+	#[serde(default, skip_serializing_if = "Option::is_none")]
+	pub selfhost_execution_profile: Option<SelfhostExecutionProfile>,
 	/// Hosted, object-only cross-target delivery. Absence preserves existing identities.
 	#[serde(default, skip_serializing_if = "Option::is_none")]
 	pub hosted_scalar_object_profile: Option<HostedScalarObjectProfile>,
@@ -190,12 +208,20 @@ pub(super) fn validate_profile(config: &RuntimeConfig) -> Result<()> {
 			bail!("HIA shared delivery requires its known explicit profile and paired selfhost compiler pins");
 		}
 	}
+	if profile.selfhost_execution_profile.is_some()
+		&& (profile.selfhost_delivery_profile.as_deref() != Some(SELFHOST_SHARED_DELIVERY_PROFILE)
+			|| profile.selfhost_compiler_manifest.is_none()
+			|| profile.selfhost_compiler_sha256.is_none())
+	{
+		bail!("HIA selfhost execution requires explicit scalar shared delivery and paired compiler pins");
+	}
 	if profile.hosted_scalar_object_profile.is_some()
 		&& (profile.native_helpers_manifest.is_some()
 			|| profile.native_helpers_sha256.is_some()
 			|| profile.selfhost_compiler_manifest.is_some()
 			|| profile.selfhost_compiler_sha256.is_some()
-			|| profile.selfhost_delivery_profile.is_some())
+			|| profile.selfhost_delivery_profile.is_some()
+			|| profile.selfhost_execution_profile.is_some())
 	{
 		bail!("HIA hosted scalar object delivery excludes selected native helpers and selfhost producers");
 	}
@@ -454,6 +480,12 @@ pub(super) fn prepare_request(
 	if let Some(delivery) = &profile.selfhost_delivery_profile {
 		args.extend(["--selfhost-delivery-profile".into(), delivery.clone()]);
 	}
+	if let Some(execution) = profile.selfhost_execution_profile {
+		args.extend([
+			"--selfhost-execution-profile".into(),
+			execution.as_str().into(),
+		]);
+	}
 	if let Some(hosted) = profile.hosted_scalar_object_profile {
 		args.extend([
 			"--hosted-scalar-object-profile".into(),
@@ -510,6 +542,7 @@ fn validate_result_bindings(
 		return Ok(());
 	}
 	if profile.selfhost_delivery_profile.as_deref() == Some(SELFHOST_SHARED_DELIVERY_PROFILE)
+		&& profile.selfhost_execution_profile.is_none()
 		&& matches!(tool, "hia_evaluate" | "hia_adopt")
 	{
 		bail!(
@@ -522,6 +555,21 @@ fn validate_result_bindings(
 		bail!("HIA hosted scalar object delivery does not admit completed execution or activation");
 	}
 	let result = &response["result"];
+	if matches!(tool, "hia_evaluate" | "hia_adopt") {
+		match profile.selfhost_execution_profile {
+			Some(execution) if result["selfhost_execution_profile"] != execution.as_str() => {
+				bail!(
+					"HIA execution result differs from the administrator-selected selfhost profile"
+				);
+			}
+			None if result.get("selfhost_execution_profile").is_some() => {
+				bail!("HIA result introduced an unselected selfhost execution profile");
+			}
+			_ => {}
+		}
+	} else if result.get("selfhost_execution_profile").is_some() {
+		bail!("HIA result introduced an execution marker outside evaluation or adoption");
+	}
 	if matches!(tool, "hia_emit" | "hia_verify") {
 		if let Some(proof) = profile.hosted_scalar_object_proof_profile {
 			let target = profile
