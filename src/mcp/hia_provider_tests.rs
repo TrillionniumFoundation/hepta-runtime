@@ -1640,7 +1640,7 @@ fn hosted_scalar_proof_method_and_solver_identity_cannot_upgrade_unknown_results
 			] {
 				let mut changed = terminal.clone();
 				changed["response"]["result"]["checks"][0]["checker"]["method"] = json!(method);
-				hia_contract::validate_output("hia_verify", &changed["response"]).unwrap();
+				assert!(hia_contract::validate_output("hia_verify", &changed["response"]).is_err());
 				assert!(
 					validate_report(&request, &serde_json::to_vec(&changed).unwrap(), 0).is_err()
 				);
