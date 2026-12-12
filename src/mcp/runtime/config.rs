@@ -65,6 +65,12 @@ pub struct HostConfig {
 	pub execution_mode: ExecutionMode,
 	/// OpenSSH config alias or user@host target. Never supplied by a tool call.
 	pub ssh_target: String,
+	/// Optional administrator-pinned trust file for direct execution SSH.
+	/// Linux controllers use an immutable snapshot; tool callers cannot override it.
+	#[serde(default, skip_serializing_if = "Option::is_none")]
+	pub ssh_known_hosts_file: Option<String>,
+	#[serde(default, skip_serializing_if = "Option::is_none")]
+	pub ssh_known_hosts_sha256: Option<String>,
 	#[serde(default)]
 	pub platform: Platform,
 	/// Absolute per-host directory holding durable job state and logs.
@@ -175,6 +181,34 @@ fn default_state_dir() -> PathBuf {
 		.join(".local/state/hepta-runtime")
 }
 
+/// Structural policy validation only. The direct SSH owner verifies and snapshots
+/// actual file bytes on every new connection before entering its spawn boundary.
+pub(super) fn validate_execution_ssh_trust(host: &HostConfig) -> Result<()> {
+	match (&host.ssh_known_hosts_file, &host.ssh_known_hosts_sha256) {
+		(None, None) => Ok(()),
+		(Some(path), Some(hash)) => {
+			if !cfg!(target_os = "linux") {
+				bail!("explicit execution SSH trust requires a Linux controller");
+			}
+			if !Path::new(path).is_absolute()
+				|| path.len() > 4096
+				|| path.chars().any(char::is_control)
+				|| Path::new(path)
+					.components()
+					.any(|part| matches!(part, Component::ParentDir | Component::CurDir))
+				|| hash.len() != 64
+				|| !hash
+					.bytes()
+					.all(|byte| byte.is_ascii_digit() || (b'a'..=b'f').contains(&byte))
+			{
+				bail!("invalid execution SSH known-hosts path or SHA256");
+			}
+			Ok(())
+		}
+		_ => bail!("execution SSH known-hosts file and SHA256 must be paired"),
+	}
+}
+
 impl RuntimeConfig {
 	pub fn load(path: &Path) -> Result<Self> {
 		let bytes = std::fs::read(path)
@@ -201,6 +235,8 @@ impl RuntimeConfig {
 			}
 		}
 		for (name, host) in &self.hosts {
+			validate_execution_ssh_trust(host)
+				.with_context(|| format!("invalid execution SSH trust on host `{name}`"))?;
 			match (&host.checkpoint_binary, &host.checkpoint_binary_sha256) {
 				(None, None) => {}
 				(Some(binary), Some(sha)) => {

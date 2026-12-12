@@ -602,3 +602,154 @@ fn controller_state_identity_requires_the_actual_filesystem_owner() {
 	);
 	assert_eq!(std::fs::read_dir(&state).unwrap().count(), 0);
 }
+
+#[test]
+fn execution_ssh_trust_default_is_omitted_and_explicit_none_normalizes_identically() {
+	let original = digest_fixture();
+	let normalized = serde_json::to_vec(&original).unwrap();
+	let value = serde_json::to_value(&original).unwrap();
+	assert!(value["hosts"]["fixture"]
+		.get("ssh_known_hosts_file")
+		.is_none());
+	assert!(value["hosts"]["fixture"]
+		.get("ssh_known_hosts_sha256")
+		.is_none());
+	let mut explicit = value;
+	explicit["hosts"]["fixture"]["ssh_known_hosts_file"] = serde_json::Value::Null;
+	explicit["hosts"]["fixture"]["ssh_known_hosts_sha256"] = serde_json::Value::Null;
+	let decoded: RuntimeConfig = serde_json::from_value(explicit).unwrap();
+	assert_eq!(serde_json::to_vec(&decoded).unwrap(), normalized);
+	assert_eq!(
+		InstalledRuntimeConfig::new(decoded)
+			.policy_digest()
+			.unwrap(),
+		InstalledRuntimeConfig::new(original)
+			.policy_digest()
+			.unwrap()
+	);
+}
+
+#[test]
+fn execution_ssh_trust_is_paired_and_rejects_invalid_fixed_values() {
+	let mut config = digest_fixture();
+	assert!(config.validate().is_ok());
+	config
+		.hosts
+		.get_mut("fixture")
+		.unwrap()
+		.ssh_known_hosts_file = Some("/synthetic/operator-known-hosts".into());
+	assert!(config.validate().is_err());
+	config
+		.hosts
+		.get_mut("fixture")
+		.unwrap()
+		.ssh_known_hosts_sha256 = Some("a".repeat(64));
+	if !cfg!(target_os = "linux") {
+		assert!(config.validate().is_err());
+		return;
+	}
+	assert!(config.validate().is_ok());
+	for path in [
+		"relative",
+		"/tmp/../other",
+		"/tmp/line\nbreak",
+		"/tmp/nul\0byte",
+	] {
+		let mut invalid = config.clone();
+		invalid
+			.hosts
+			.get_mut("fixture")
+			.unwrap()
+			.ssh_known_hosts_file = Some(path.into());
+		assert!(invalid.validate().is_err(), "{path:?}");
+	}
+	for hash in ["".into(), "a".repeat(63), "A".repeat(64), "g".repeat(64)] {
+		let mut invalid = config.clone();
+		invalid
+			.hosts
+			.get_mut("fixture")
+			.unwrap()
+			.ssh_known_hosts_sha256 = Some(hash);
+		assert!(invalid.validate().is_err());
+	}
+	config
+		.hosts
+		.get_mut("fixture")
+		.unwrap()
+		.ssh_known_hosts_file = None;
+	assert!(config.validate().is_err());
+}
+
+#[test]
+fn execution_ssh_trust_is_in_normalized_policy_and_file_configuration_identity() {
+	let directory = tempfile::tempdir().unwrap();
+	let original = digest_fixture();
+	let legacy = InstalledRuntimeConfig::new(original.clone())
+		.policy_digest()
+		.unwrap();
+	let mut selected = original;
+	selected
+		.hosts
+		.get_mut("fixture")
+		.unwrap()
+		.ssh_known_hosts_file = Some("/synthetic/operator-known-hosts".into());
+	selected
+		.hosts
+		.get_mut("fixture")
+		.unwrap()
+		.ssh_known_hosts_sha256 = Some("a".repeat(64));
+	let selected_bytes = serde_json::to_vec(&selected).unwrap();
+	let pinned = InstalledRuntimeConfig::new(selected.clone())
+		.policy_digest()
+		.unwrap();
+	assert_ne!(pinned, legacy);
+	let mut alternate = selected.clone();
+	alternate
+		.hosts
+		.get_mut("fixture")
+		.unwrap()
+		.ssh_known_hosts_file = Some("/synthetic/another-trust-file".into());
+	assert_ne!(
+		InstalledRuntimeConfig::new(alternate)
+			.policy_digest()
+			.unwrap(),
+		pinned
+	);
+	let mut alternate = selected.clone();
+	alternate
+		.hosts
+		.get_mut("fixture")
+		.unwrap()
+		.ssh_known_hosts_sha256 = Some("b".repeat(64));
+	assert_ne!(
+		InstalledRuntimeConfig::new(alternate)
+			.policy_digest()
+			.unwrap(),
+		pinned
+	);
+	#[cfg(target_os = "linux")]
+	{
+		let path = directory.path().join("runtime.json");
+		let raw = format!("{}\n", serde_json::to_string_pretty(&selected).unwrap());
+		std::fs::write(&path, raw.as_bytes()).unwrap();
+		let loaded = LoadedRuntimeConfig::load(&path).unwrap();
+		assert_eq!(serde_json::to_vec(loaded.config()).unwrap(), selected_bytes);
+		let (actual, provenance) = loaded.into_parts();
+		let actual_bytes = serde_json::to_vec(&actual).unwrap();
+		assert_eq!(actual_bytes, selected_bytes);
+		assert_eq!(
+			InstalledRuntimeConfig::new(actual).policy_digest().unwrap(),
+			pinned
+		);
+		let receipt = serde_json::to_value(provenance).unwrap();
+		let expected: String = ring::digest::digest(&ring::digest::SHA256, raw.as_bytes())
+			.as_ref()
+			.iter()
+			.map(|byte| format!("{byte:02x}"))
+			.collect();
+		assert_eq!(receipt["sha256"], expected);
+		assert_eq!(receipt["byte_len"], raw.len());
+	}
+	#[cfg(not(target_os = "linux"))]
+	let _ = (directory, selected_bytes);
+}
