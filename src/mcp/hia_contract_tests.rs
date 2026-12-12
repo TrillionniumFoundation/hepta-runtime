@@ -150,6 +150,98 @@ fn a_new_schema_constraint_cannot_be_silently_ignored() {
 }
 
 #[test]
+fn conditional_boolean_branches_validate_only_the_selected_branch() {
+	for condition in [false, true] {
+		for then_valid in [false, true] {
+			for else_valid in [false, true] {
+				let schema = json!({"if":condition, "then":then_valid, "else":else_valid});
+				validate_vocabulary(&schema, &mut BTreeMap::new()).unwrap();
+				assert_eq!(
+					check(&schema, &json!({}), "value", 0).is_ok(),
+					if condition { then_valid } else { else_valid },
+					"{schema}"
+				);
+			}
+		}
+	}
+}
+
+#[test]
+fn a_missing_selected_conditional_branch_adds_no_constraint() {
+	for schema in [
+		json!({"if":true}),
+		json!({"if":false}),
+		json!({"if":true, "else":false}),
+		json!({"if":false, "then":false}),
+	] {
+		validate_vocabulary(&schema, &mut BTreeMap::new()).unwrap();
+		for value in [json!({}), json!(null), json!(7)] {
+			check(&schema, &value, "value", 0).unwrap();
+		}
+	}
+}
+
+#[test]
+fn conditional_branches_without_if_do_not_constrain_instances() {
+	for branches in [
+		json!({"then":false}),
+		json!({"else":false}),
+		json!({"then":false, "else":false}),
+	] {
+		let mut schema = branches;
+		schema["type"] = json!("integer");
+		validate_vocabulary(&schema, &mut BTreeMap::new()).unwrap();
+		check(&schema, &json!(7), "value", 0).unwrap();
+		assert!(check(&schema, &json!("7"), "value", 0).is_err());
+	}
+}
+
+#[test]
+fn vocabulary_checks_nested_and_unselected_conditional_branches() {
+	for schema in [
+		json!({"if":true, "then":true, "else":{"unimplemented_constraint":true}}),
+		json!({"if":false, "then":{"unimplemented_constraint":true}, "else":true}),
+		json!({"else":{"unimplemented_constraint":true}}),
+		json!({"if":true, "else":{"allOf":[{"if":false, "then":{"unimplemented_constraint":true}}]}}),
+	] {
+		let error = validate_vocabulary(&schema, &mut BTreeMap::new()).unwrap_err();
+		assert!(
+			error.to_string().contains("unimplemented_constraint"),
+			"{error}"
+		);
+	}
+	assert!(validate_vocabulary(
+		&json!({"if":true, "then":true, "else":7}),
+		&mut BTreeMap::new()
+	)
+	.is_err());
+}
+
+#[test]
+fn reviewed_selfhost_emit_conditions_bind_shared_and_object_delivery() {
+	let mut response = json!({"contract_version":CONTRACT_VERSION, "request_id":"emit-conditional-1",
+		"status":"completed", "result":{"candidate":reference(), "native_artifact":reference(),
+		"build_receipt":reference(), "backend_profile":profile(), "target_profile":profile(),
+		"codegen_backend":"hia-selfhost", "llvm_codegen_used":false, "external_assembler_used":false,
+		"linker_used":false, "native_execution_observed":false, "adopted":false}});
+	validate_output("hia_emit", &response).unwrap();
+	response["result"]["linker_used"] = json!(true);
+	assert!(validate_output("hia_emit", &response).is_err());
+	response["result"]["selfhost_delivery_profile"] = json!("selfhost-scalar-shared-v1");
+	validate_output("hia_emit", &response).unwrap();
+	response["result"]["linker_used"] = json!(false);
+	assert!(validate_output("hia_emit", &response).is_err());
+	response["result"]["linker_used"] = json!(true);
+	response["result"]["codegen_backend"] = json!("hia-direct");
+	assert!(validate_output("hia_emit", &response).is_err());
+	response["result"]
+		.as_object_mut()
+		.unwrap()
+		.remove("selfhost_delivery_profile");
+	validate_output("hia_emit", &response).unwrap();
+}
+
+#[test]
 fn maximum_escaped_read_page_fits_the_actual_dual_content_wire_limit() {
 	let response = json!({"contract_version":CONTRACT_VERSION, "request_id":"page-1", "status":"completed",
 		"result":{"artifact":reference(), "encoding":"utf8", "content":"\0".repeat(65536), "next_cursor":null}});
