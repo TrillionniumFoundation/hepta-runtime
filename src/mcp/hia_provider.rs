@@ -19,6 +19,7 @@ use super::runtime::config::{runtime_config, valid_name, Platform, RuntimeConfig
 use super::runtime::jobs::ProcessStartParams;
 
 const SELFHOST_SHARED_SCALAR_PROFILE: &str = "hepta.hia.agent.selfhost-shared-scalar.v1";
+const SELFHOST_NARROW_SHARED_PROFILE: &str = "selfhost-scalar-shared-v1";
 
 #[derive(Clone, Debug, Deserialize, Serialize, PartialEq, Eq)]
 #[serde(deny_unknown_fields)]
@@ -135,6 +136,9 @@ pub(super) fn validate_profile(config: &RuntimeConfig) -> Result<()> {
 		&profile.selfhost_linker_sha256,
 	) {
 		(None, None, None) => {}
+		(Some(delivery), None, None)
+			if delivery == SELFHOST_NARROW_SHARED_PROFILE
+				&& profile.selfhost_compiler_manifest.is_some() => {}
 		(Some(delivery), Some(path), Some(digest)) => {
 			if profile.selfhost_compiler_manifest.is_none()
 				|| delivery != SELFHOST_SHARED_SCALAR_PROFILE
@@ -147,7 +151,7 @@ pub(super) fn validate_profile(config: &RuntimeConfig) -> Result<()> {
 				bail!("HIA selfhost shared delivery requires its selected compiler, exact profile and pinned permitted linker outside mutable state");
 			}
 		}
-		_ => bail!("HIA selfhost delivery profile, linker and digest must be configured together"),
+		_ => bail!("HIA selfhost delivery requires the broad profile/linker/digest triple or the narrow profile alone, with its selected compiler"),
 	}
 	if !(1..=3600).contains(&profile.timeout_seconds)
 		|| !(64 * 1024 * 1024..=16 * 1024 * 1024 * 1024).contains(&profile.memory_max_bytes)
@@ -409,6 +413,11 @@ pub(super) fn prepare_request(
 			"--selfhost-linker-sha256".into(),
 			digest.clone(),
 		]);
+	} else if profile.selfhost_delivery_profile.as_deref() == Some(SELFHOST_NARROW_SHARED_PROFILE) {
+		args.extend([
+			"--selfhost-delivery-profile".into(),
+			SELFHOST_NARROW_SHARED_PROFILE.into(),
+		]);
 	}
 	args.push("--request-json-stdin".into());
 	let mut stdin = String::from_utf8(canonical(&serde_json::to_value(&worker)?)?)?;
@@ -485,12 +494,23 @@ fn validate_result_bindings(
 			}
 			match arguments["output_kind"].as_str() {
 				Some("object")
-					if result["linker_used"] == false
-						&& result.get("delivery_profile").is_none() => {}
+					if profile.selfhost_delivery_profile.as_deref()
+						!= Some(SELFHOST_NARROW_SHARED_PROFILE)
+						&& result["linker_used"] == false
+						&& result.get("delivery_profile").is_none()
+						&& result.get("selfhost_delivery_profile").is_none() => {}
 				Some("shared")
 					if profile.selfhost_delivery_profile.as_deref()
 						== Some(SELFHOST_SHARED_SCALAR_PROFILE)
 						&& result["delivery_profile"] == SELFHOST_SHARED_SCALAR_PROFILE
+						&& result.get("selfhost_delivery_profile").is_none()
+						&& result["linker_used"] == true => {}
+				Some("shared")
+					if profile.selfhost_delivery_profile.as_deref()
+						== Some(SELFHOST_NARROW_SHARED_PROFILE)
+						&& result["selfhost_delivery_profile"]
+							== SELFHOST_NARROW_SHARED_PROFILE
+						&& result.get("delivery_profile").is_none()
 						&& result["linker_used"] == true => {}
 				_ => bail!("HIA emission differs from its configured selfhost delivery scope"),
 			}
@@ -564,6 +584,39 @@ fn validate_result_bindings(
 				!= Some(native_selection_sha256.as_str())
 			{
 				bail!("HIA proof native selection differs from the admitted installation");
+			}
+			let method = check["checker"]["method"].as_str();
+			if method == Some("context_budget_exhausted")
+				&& (check["claim"] != "behavior_equivalence" || check["status"] != "unknown")
+			{
+				bail!("HIA exhausted verification budget cannot establish a proof");
+			}
+			if check["claim"] == "lowering_refinement"
+				&& arguments["subject"]["kind"] == "native_artifact"
+			{
+				// A schema-valid method still must name this selected producer's
+				// independent checker, including unknown/unsupported outcomes.
+				let expected_method = match profile.selfhost_delivery_profile.as_deref() {
+					Some(SELFHOST_SHARED_SCALAR_PROFILE) => {
+						"independent_selfhost_scalar_machine_validation"
+					}
+					Some(SELFHOST_NARROW_SHARED_PROFILE) => {
+						"independent_selfhost_scalar_shared_validation"
+					}
+					None => "independent_safe_core_machine_validation",
+					_ => bail!("HIA proof uses an unrecognized selfhost delivery selection"),
+				};
+				if method != Some(expected_method) {
+					bail!(
+						"HIA machine proof method differs from the administrator-selected producer"
+					);
+				}
+				if profile.selfhost_compiler_manifest.is_some()
+					&& profile.selfhost_delivery_profile.is_none()
+					&& check["status"] != "unsupported"
+				{
+					bail!("HIA selfhost object delivery has no independent machine proof profile");
+				}
 			}
 		}
 	}

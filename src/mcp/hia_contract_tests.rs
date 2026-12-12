@@ -482,3 +482,153 @@ fn lowering_plan_and_native_proofs_retain_the_exact_selected_subject() {
 		}
 	}
 }
+
+#[test]
+fn narrow_and_broad_delivery_markers_are_exclusive_in_the_actual_catalog() {
+	for backend in ["hia-direct", "hia-selfhost"] {
+		for linked in [false, true] {
+			for mask in 0..=3 {
+				let mut response = json!({"contract_version":CONTRACT_VERSION,"request_id":"marker-matrix",
+					"status":"completed","result":{
+						"candidate":reference(),"native_artifact":reference(),"build_receipt":reference(),
+						"backend_profile":profile(),"target_profile":profile(),"codegen_backend":backend,
+						"llvm_codegen_used":false,"external_assembler_used":false,"linker_used":linked,
+						"native_execution_observed":false,"adopted":false}});
+				if mask & 1 != 0 {
+					response["result"]["delivery_profile"] =
+						json!("hepta.hia.agent.selfhost-shared-scalar.v1");
+				}
+				if mask & 2 != 0 {
+					response["result"]["selfhost_delivery_profile"] =
+						json!("selfhost-scalar-shared-v1");
+				}
+				let expected = if backend == "hia-selfhost" && linked {
+					mask == 1 || mask == 2
+				} else {
+					mask == 0
+				};
+				assert_eq!(
+					validate_output("hia_emit", &response).is_ok(),
+					expected,
+					"backend={backend}, linked={linked}, marker mask={mask}"
+				);
+				if mask == 2 {
+					for value in [
+						Value::Null,
+						json!(false),
+						json!(1),
+						json!(""),
+						json!("selfhost-scalar-shared-v2"),
+					] {
+						let mut changed = response.clone();
+						changed["result"]["selfhost_delivery_profile"] = value;
+						assert!(validate_output("hia_emit", &changed).is_err());
+					}
+				}
+			}
+		}
+	}
+}
+
+#[test]
+fn narrow_machine_method_keeps_the_complete_scoped_proof_contract() {
+	let mut response = scoped_verification_response();
+	let subject = json!({"kind":"native_artifact","backend_profile":profile(),
+		"native_artifact":reference(),"build_receipt":reference()});
+	response["result"]["subject"] = subject.clone();
+	for (name, value) in subject.as_object().unwrap() {
+		response["result"]["checks"][0]["subject"][name] = value.clone();
+	}
+	response["result"]["checks"][0]["claim"] = json!("lowering_refinement");
+	response["result"]["checks"][0]["property"]["id"] = json!("lowering_refinement");
+	response["result"]["checks"][0]["checker"]["method"] =
+		json!("independent_selfhost_scalar_shared_validation");
+	for status in ["proved", "refuted", "unknown", "unsupported", "not_run"] {
+		response["result"]["checks"][0]["status"] = json!(status);
+		validate_output("hia_verify", &response).unwrap();
+	}
+	for method in [
+		Value::Null,
+		json!(true),
+		json!(1),
+		json!("independent_selfhost_scalar_shared_validation_v2"),
+	] {
+		let mut changed = response.clone();
+		changed["result"]["checks"][0]["checker"]["method"] = method;
+		assert!(validate_output("hia_verify", &changed).is_err());
+	}
+	for field in [
+		"assumptions",
+		"unproved_obligations",
+		"evidence_artifact",
+		"assumptions_artifact",
+	] {
+		let mut changed = response.clone();
+		assert!(changed["result"]["checks"][0]
+			.as_object_mut()
+			.unwrap()
+			.remove(field)
+			.is_some());
+		assert!(validate_output("hia_verify", &changed).is_err(), "{field}");
+	}
+	for field in ["global_safety_proved", "execution_authority_granted"] {
+		let mut changed = response.clone();
+		changed["result"]["checks"][0][field] = json!(true);
+		assert!(validate_output("hia_verify", &changed).is_err(), "{field}");
+	}
+}
+
+#[test]
+fn delivery_and_compiler_choices_remain_absent_from_agent_emission_arguments() {
+	let request = json!({"catalog_sha256":"a".repeat(64),"context":profile(),"request_key":"emit",
+		"candidate":reference(),"backend_profile":profile(),"output_kind":"shared",
+		"codegen":{"kind":"canonical","lowering_profile":profile()},"verification_receipts":[]});
+	validate_input("hia_emit", &request).unwrap();
+	for field in [
+		"delivery_profile",
+		"selfhost_delivery_profile",
+		"selfhost_compiler_manifest",
+		"selfhost_compiler_sha256",
+		"selfhost_linker",
+		"selfhost_linker_sha256",
+	] {
+		for value in [Value::Null, json!("caller-selected")] {
+			let mut changed = request.clone();
+			changed[field] = value;
+			assert!(validate_input("hia_emit", &changed).is_err(), "{field}");
+		}
+	}
+}
+
+#[test]
+fn conditional_delivery_validates_only_the_selected_then_or_else_branch() {
+	let schema = json!({
+		"type":"object",
+		"if":{"properties":{"delivery":{"const":"shared"}}, "required":["delivery"]},
+		"then":{"properties":{"linked":{"const":true}}, "required":["linked"]},
+		"else":{"properties":{"linked":{"const":false}}, "required":["linked"]}
+	});
+	validate_vocabulary(&schema, &mut BTreeMap::new()).unwrap();
+	for (value, accepted) in [
+		(json!({"delivery":"shared", "linked":true}), true),
+		(json!({"delivery":"shared", "linked":false}), false),
+		(json!({"delivery":"shared"}), false),
+		(json!({"delivery":"object", "linked":false}), true),
+		(json!({"delivery":"object", "linked":true}), false),
+		(json!({"linked":false}), true),
+		(json!({"linked":true}), false),
+		(json!({}), false),
+	] {
+		assert_eq!(
+			check(&schema, &value, "delivery", 0).is_ok(),
+			accepted,
+			"{value}"
+		);
+	}
+	// A standalone else is inactive under JSON Schema; vocabulary remains checked.
+	let inactive = json!({"else":false});
+	validate_vocabulary(&inactive, &mut BTreeMap::new()).unwrap();
+	check(&inactive, &json!({}), "inactive", 0).unwrap();
+	let malformed = json!({"if":false, "else":{"unreviewedKeyword":true}});
+	assert!(validate_vocabulary(&malformed, &mut BTreeMap::new()).is_err());
+}
