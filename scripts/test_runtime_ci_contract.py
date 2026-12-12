@@ -44,6 +44,7 @@ class RuntimeCiContractTests(unittest.TestCase):
             )
             self.assertIsNotNone(match, event)
             self.assertIn("      - main\n", match.group(1), event)
+            self.assertIn("      - 'feat/**'\n", match.group(1), event)
         self.assertNotIn("continue-on-error: true", self.source)
 
     def test_head_is_checkout_bound_before_rust(self):
