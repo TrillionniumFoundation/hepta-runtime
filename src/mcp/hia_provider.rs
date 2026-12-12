@@ -69,13 +69,16 @@ impl HostedScalarObjectProfile {
 	}
 }
 
-/// Explicit HIA whole-function lowering and container owners, selected only by the operator.
+/// Versioned HIA component owners, selected only by the operator.
+/// The v3 raw-intake path is distinct from already hosted dict/Program snapshots.
 #[derive(Clone, Copy, Debug, Deserialize, Serialize, PartialEq, Eq)]
 pub enum HostedScalarObjectOwnerProfile {
 	#[serde(rename = "hepta.hia.program.arm64-scalar-hia-lowering-object.v1")]
 	NativeLoweringV1,
 	#[serde(rename = "hepta.hia.program.arm64-scalar-hia-lowering-object.v2")]
 	NativeCoreLoweringV2,
+	#[serde(rename = "hepta.hia.program.arm64-scalar-hia-lowering-object.v3")]
+	NativeJsonCorePacketLoweringV3,
 }
 
 impl HostedScalarObjectOwnerProfile {
@@ -83,6 +86,9 @@ impl HostedScalarObjectOwnerProfile {
 		match self {
 			Self::NativeLoweringV1 => "hepta.hia.program.arm64-scalar-hia-lowering-object.v1",
 			Self::NativeCoreLoweringV2 => "hepta.hia.program.arm64-scalar-hia-lowering-object.v2",
+			Self::NativeJsonCorePacketLoweringV3 => {
+				"hepta.hia.program.arm64-scalar-hia-lowering-object.v3"
+			}
 		}
 	}
 }
@@ -151,11 +157,26 @@ pub struct HiaWorkerProfile {
 	pub hosted_scalar_object_container_manifest: Option<String>,
 	#[serde(default, skip_serializing_if = "Option::is_none")]
 	pub hosted_scalar_object_container_manifest_sha256: Option<String>,
-	/// Third owner selected only by the explicit v2 composition; absent for v1 and defaults.
+	/// Core owner selected by v2/v3; absent for v1 and defaults.
 	#[serde(default, skip_serializing_if = "Option::is_none")]
 	pub hosted_scalar_object_core_admission_manifest: Option<String>,
 	#[serde(default, skip_serializing_if = "Option::is_none")]
 	pub hosted_scalar_object_core_admission_manifest_sha256: Option<String>,
+	/// v3 selects all three additional pairs; absence preserves default/v1/v2 bytes.
+	/// Raw artifact intake uses JSON owners; emission uses the admitted canonical
+	/// Core with the packet owner. A selected identity is not an entry observation.
+	#[serde(default, skip_serializing_if = "Option::is_none")]
+	pub hosted_scalar_object_json_decode_manifest: Option<String>,
+	#[serde(default, skip_serializing_if = "Option::is_none")]
+	pub hosted_scalar_object_json_decode_manifest_sha256: Option<String>,
+	#[serde(default, skip_serializing_if = "Option::is_none")]
+	pub hosted_scalar_object_json_canonical_manifest: Option<String>,
+	#[serde(default, skip_serializing_if = "Option::is_none")]
+	pub hosted_scalar_object_json_canonical_manifest_sha256: Option<String>,
+	#[serde(default, skip_serializing_if = "Option::is_none")]
+	pub hosted_scalar_object_packet_manifest: Option<String>,
+	#[serde(default, skip_serializing_if = "Option::is_none")]
+	pub hosted_scalar_object_packet_manifest_sha256: Option<String>,
 	/// Explicit object semantics checker; omitted profiles remain Core-only.
 	#[serde(default, skip_serializing_if = "Option::is_none")]
 	pub hosted_scalar_object_proof_profile: Option<HostedScalarObjectProofProfile>,
@@ -280,14 +301,36 @@ pub(super) fn validate_profile(config: &RuntimeConfig) -> Result<()> {
 		profile
 			.hosted_scalar_object_core_admission_manifest_sha256
 			.as_deref(),
+		profile.hosted_scalar_object_json_decode_manifest.as_deref(),
+		profile
+			.hosted_scalar_object_json_decode_manifest_sha256
+			.as_deref(),
+		profile
+			.hosted_scalar_object_json_canonical_manifest
+			.as_deref(),
+		profile
+			.hosted_scalar_object_json_canonical_manifest_sha256
+			.as_deref(),
+		profile.hosted_scalar_object_packet_manifest.as_deref(),
+		profile
+			.hosted_scalar_object_packet_manifest_sha256
+			.as_deref(),
 	) {
-		(None, None, None, None, None, None, None) => Vec::new(),
+		(None, None, None, None, None, None, None, None, None, None, None, None, None) => {
+			Vec::new()
+		}
 		(
 			Some(HostedScalarObjectOwnerProfile::NativeLoweringV1),
 			Some(lowering),
 			Some(lowering_sha),
 			Some(container),
 			Some(container_sha),
+			None,
+			None,
+			None,
+			None,
+			None,
+			None,
 			None,
 			None,
 		) => vec![(lowering, lowering_sha), (container, container_sha)],
@@ -299,10 +342,38 @@ pub(super) fn validate_profile(config: &RuntimeConfig) -> Result<()> {
 			Some(container_sha),
 			Some(core),
 			Some(core_sha),
+			None,
+			None,
+			None,
+			None,
+			None,
+			None,
 		) => vec![
 			(lowering, lowering_sha),
 			(container, container_sha),
 			(core, core_sha),
+		],
+		(
+			Some(HostedScalarObjectOwnerProfile::NativeJsonCorePacketLoweringV3),
+			Some(lowering),
+			Some(lowering_sha),
+			Some(container),
+			Some(container_sha),
+			Some(core),
+			Some(core_sha),
+			Some(decode),
+			Some(decode_sha),
+			Some(canonical),
+			Some(canonical_sha),
+			Some(packet),
+			Some(packet_sha),
+		) => vec![
+			(lowering, lowering_sha),
+			(container, container_sha),
+			(core, core_sha),
+			(decode, decode_sha),
+			(canonical, canonical_sha),
+			(packet, packet_sha),
 		],
 		_ => bail!(
 			"HIA native ARM owners require their complete version-specific manifest selection"
@@ -621,6 +692,32 @@ pub(super) fn prepare_request(
 			"--hosted-scalar-object-core-admission-manifest-sha256".into(),
 			digest.clone(),
 		]);
+	}
+	for (flag, manifest, digest) in [
+		(
+			"hosted-scalar-object-json-decode-manifest",
+			&profile.hosted_scalar_object_json_decode_manifest,
+			&profile.hosted_scalar_object_json_decode_manifest_sha256,
+		),
+		(
+			"hosted-scalar-object-json-canonical-manifest",
+			&profile.hosted_scalar_object_json_canonical_manifest,
+			&profile.hosted_scalar_object_json_canonical_manifest_sha256,
+		),
+		(
+			"hosted-scalar-object-packet-manifest",
+			&profile.hosted_scalar_object_packet_manifest,
+			&profile.hosted_scalar_object_packet_manifest_sha256,
+		),
+	] {
+		if let (Some(manifest), Some(digest)) = (manifest, digest) {
+			args.extend([
+				format!("--{flag}"),
+				manifest.clone(),
+				format!("--{flag}-sha256"),
+				digest.clone(),
+			]);
+		}
 	}
 	args.push("--request-json-stdin".into());
 	let mut stdin = String::from_utf8(canonical(&serde_json::to_value(&worker)?)?)?;

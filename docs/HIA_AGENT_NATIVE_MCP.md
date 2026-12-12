@@ -550,7 +550,7 @@ remain attached to those previous commits.
 
 The v2 selection composes the existing HIA primitive Core admission image with the whole-function scalar lowerer and object container. It remains an explicit administrator choice. The v1 route and the unselected hosted route retain their original selection rules.
 
-This v2 candidate binds the published Hepta producer `53e90949dc85aa9677ee1631d12d63c6fbf5ef2c` and its source tree `bf2838a1c7eeba0f2cb63c242e08db4f8f38ca7d`. Its Runtime source checks, Rust feature-mode tests and actual installed MCP/SSH results require this new pair's own qualification. A published producer or successful authoring does not establish those results. Earlier v1 results remain attached to their original source identities.
+The preceding v2 source pair binds Hepta `53e90949dc85aa9677ee1631d12d63c6fbf5ef2c`, source tree `bf2838a1c7eeba0f2cb63c242e08db4f8f38ca7d`. Its source checks, Rust feature-mode tests and installed MCP/SSH records retain their exact original Runtime and Hepta identities. Those records do not qualify a later v3 pair.
 
 | Owner selection | Required administrator fields |
 | --- | --- |
@@ -571,6 +571,40 @@ Core admission is not machine refinement or execution authority. Object emission
 Durable service replay returns the original receipt and observation. It may revalidate Core during service initialization or request handling, so a replay does not imply a total native-entry count of zero. It must not relabel old admission as a fresh entry, regenerate object bytes or repeat proof solving. The Runtime same-job replay and fresh worker requests are recorded separately.
 
 The joint harness keeps all existing hosted and v1 scenarios, then adds four v2 scenes: both targets with Core admission alone and both targets with the independent proof selection. It checks pre-request worker inventories, original Core evidence, a second fresh Core worker, exact receipt readback, actual installed object production, and two additional owned proofs with five original queries each. The original two hosted and two v1 proofs remain in the full campaign. A separate 60-second setup cap applies to building the additional Core component; the original component images are reused with complete before/after identity checks. Worker, proof, query, cleanup and workflow caps remain unchanged. Failure is retained as HOLD without replacement requests.
+
+## Explicit raw Core JSON and packet owners (v3)
+
+This v3 source candidate starts from published Runtime `93269cf7e158d4dd51125c3cee5929af6e3d32d7`, tree `8f8f47c9442139993cadd224dd5cd00bb90cecc7`, and preserves its explicit SSH trust configuration and the corrected guide lookup. Both catalog-consuming workflows select published Hepta `04874475c36ef4548f99bbb9c6948d3bc3e7c0a5`, tree `146b81935adce50218282855464ccdf1cb8f92ec`. The Runtime catalog copies the official Hepta bytes exactly: SHA256 `1487a2ca985e5b99951cc1e2b4bd900c4ff3a4d8de04e64777d564762472f91a`. Runtime family/source projections and this pair's source, Rust and real-worker qualification remain **pending** until the materialized candidate is frozen and tested. The harness obtains each selected worker/backend identity from that exact installed worker, checks its source/catalog/producer binding and uses it in the administrator configuration; no previous pair's installation hash is substituted. Original 692be/53e and 93269/53e records remain separate.
+
+The closed administrator profile `hepta.hia.program.arm64-scalar-hia-lowering-object.v3` requires thirteen owner-selection fields: `hosted_scalar_object_owner_profile` plus six manifest/digest pairs. Existing lowerer, container and Core admission pairs remain. The three new pairs are:
+
+- `hosted_scalar_object_json_decode_manifest` and `hosted_scalar_object_json_decode_manifest_sha256`.
+- `hosted_scalar_object_json_canonical_manifest` and `hosted_scalar_object_json_canonical_manifest_sha256`.
+- `hosted_scalar_object_packet_manifest` and `hosted_scalar_object_packet_manifest_sha256`.
+
+An existing hosted ARM64 target is also required. Runtime validates complete selection, lowercase SHA256 values and the existing remote installation path policy, then sends identical fixed selections to query and mutation workers. Hepta must validate all six source/image/manifest identities and common compiler before mapping; Runtime itself does not inspect remote images or prove their semantics. All thirteen fields remain absent from the eleven caller schemas.
+
+All six added fields must be present for v3 and absent for default/v1/v2. The original five-field v1 and seven-field v2 configurations stay closed. Omitted fields, including JSON null decoded as an absent option, add no serialization or argv entries. This preserves old identity at fixed installation/catalog pins; a new official catalog is a new installation identity. Helper bundles, selfhost selections, unknown versions and incomplete combinations remain refused.
+
+The two raw-Core-artifact service callers retain the depth-128 outer check and depth-64 Core bound. Intake uses three decoder entries, one canonicalizer and one Core admission entry, with raw/canonical bytes and all six identities retained; packet/lowerer/container entries are zero. Emission admits the current canonical Core and passes those same bytes through one packet entry, one lowerer and one container. Public dict/Program inputs retain hosted snapshot history. Agent envelopes, transport, storage and publication remain hosted.
+
+Public emit/verify metadata reports the selected version, target and format. Actual entry observations remain typed artifacts, not consequences of a marker. The packet SHA is the original producer observation bound by the complete issued build receipt and artifact digest. Retained-result validation does not recover or rehash packet bytes and is not independent packet refinement proof.
+
+Mutation ownership remains tool plus request key. Changing a manifest, digest or version changes request/profile/process identities, not the original owner. Mismatched terminal records are refused. Same-key replay observes the original job and receipt without new intake, packet, lowerer, container or proof entries. Unknown/late/incomplete results remain non-success. The original command limits and 512 KiB worker bound are unchanged.
+
+Core admission grants no machine-proof or execution authority. The separate supplied-object profile still permits only supported native-artifact lowering_refinement with the original five obligations and bounded owner terminal. ARM encoding/equivalence/evaluate/adopt/rollback retain their previous boundaries. This adapter runs no ARM target code.
+
+Six new provider controls and two contract controls cover complete/partial selection, all pins and fixed argv, unchanged mutation owners, schema-valid wrong versions and original Core/proof/execution boundaries. These ordinary transport fixtures are not native/solver results. All old controls and eleven routes remain.
+
+Before qualification, regenerate the Runtime HIA family/source projections from the exact copied catalog and freeze the complete source. Capture actual installed worker/backend pins for every selected profile and preserve their original query responses. Existing v1/v2 scenes do not qualify v3; the new pair needs its own source gate, original Rust gates and real-worker qualification.
+
+The separate `--hosted-arm64-native-json-core-owners` harness flag requires the unchanged v2 flag, which in turn retains v1 and the original hosted Core-only/proof scenes. The draft adds four real Rust stdio-to-SSH scenarios: both targets, each with Core-only and explicitly selected proof delivery. It extends that run's three existing components with only the decoder, canonicalizer and packet images. This additional setup has a separately declared 60-second boundary; it does not enlarge the existing setup, compiler, context, worker or proof limits. All six manifest/image/source identities and public-builder compile receipts must match the same current cold B3.
+
+Each new scenario records a real candidate import from its issued raw artifact, its original diagnostic, then fresh Core verification and object emission. Raw intake observations bind the two actual callers, the depth-128 edit gate and depth-64 Core stages, canonical output and completed counts (decode three, canonicalize one, Core one, zero packet/lowerer/container). These local stage counts do not claim a whole-request native-entry total. A public dict/Program input cannot inherit a raw-artifact history. Actual emission retains its packet/lowerer/container producer receipt. The packet digest remains an original producer observation protected by the complete issued build receipt; no packet is regenerated or independently proved by this capture oracle.
+
+Same-key import, Core verification, emission and proof replay must return the original response with the same durable worker inventory. Fresh Core verification instead retains a distinct original worker and observation, without rewriting the previous success. The two explicitly selected target proof scenarios each issue one fresh supplied-object proof with the original five queries, 15,000 ms and 16 MiB limits. Unknown, late, failed or incomplete originals are preserved and never replaced by a new request. The remaining new scenarios explicitly refuse an unselected proof. No ARM object is linked, loaded, executed or activated.
+
+The eight added Python controls use declared non-executable metadata fixtures and ordinary protocol objects. Their definitions do not establish that a compiler, HIA image, solver or live worker ran. The original 82 controls remain byte-for-byte in the draft; 90 is a definition count pending an actual loader/source gate. The preceding 692be v2 harness also contained a statically confirmed guide-key mismatch: the service registers `native_arm64_owner_guide`, while that harness read `native_core_arm64_owner_guide`. Its one-line correction is retained as a separate reviewed delta, not relabeled as an observed execution failure. The v3 scene uses the real registered key.
 
 ## Discovery and use
 
@@ -668,15 +702,18 @@ Runtime commit, retains the original cold and language reports, and builds the
 identity image only from the successful cold B3 compiler. Its cold qualification
 and cleanup budgets remain 180 and 3 seconds.
 
-Both catalog-consuming workflows in this Core/ARM v2 successor pin
-Hepta `53e90949dc85aa9677ee1631d12d63c6fbf5ef2c`, source tree
-`bf2838a1c7eeba0f2cb63c242e08db4f8f38ca7d`. The explicit seven-field v2
-selection composes HIA primitive Core admission, whole-function ARM64 lowering
-and object-container components. The five-field v1 route, existing target
-selection and separate proof selection remain available under their original
-rules. The exact official catalog SHA256 is
-`b4145a959eff56aee36b7c3e03101c4bb98214e2273cbd92ab4e9bace9d03c4a`.
-This new source pair requires its own original Rust and actual MCP/SSH
+Both catalog-consuming workflows in this six-owner successor pin
+Hepta `04874475c36ef4548f99bbb9c6948d3bc3e7c0a5`, source tree
+`146b81935adce50218282855464ccdf1cb8f92ec`. The audited workflow retains
+all seven earlier opt-in flags and adds only
+`--hosted-arm64-native-json-core-owners`. The explicit thirteen-field v3
+selection composes JSON decoding, JSON canonicalization, primitive Core
+admission, scalar packet representation, whole-function ARM64 lowering and
+object-container components. The v1 and v2 routes, existing target selection
+and separate proof selection retain their original rules. The exact official
+catalog SHA256 is
+`1487a2ca985e5b99951cc1e2b4bd900c4ff3a4d8de04e64777d564762472f91a`.
+This source pair requires its own original Rust and actual MCP/SSH
 qualification; a published pin or source-only controls do not establish it.
 
 The preceding provenance-repair pair was Runtime

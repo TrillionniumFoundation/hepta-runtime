@@ -2332,5 +2332,433 @@ class NativeCoreARM64ProofCaptureControls(unittest.TestCase):
                 with self.assertRaises(RuntimeError):
                     self.validate()
 
+
+
+def synthetic_json_core_arm64_preparation():
+    """Wire metadata only; these identities never designate executable images."""
+    result = synthetic_core_arm64_preparation()
+    for index, role in enumerate(("json_decode", "json_canonical", "packet"), 5):
+        result[role + "_identity"] = {"manifest_sha256": str(index) * 64, "compiler_sha256": "c" * 64}
+    return result
+
+
+def synthetic_json_core_admission(canonical, preparation):
+    result = synthetic_core_arm64_observation(canonical, preparation)
+    result["owner_binding"] = {key: copy.deepcopy(preparation[key]) for key in
+        (*integration.JSON_CORE_NATIVE_ARM64_IDENTITY_ROLES, "compiler_sha256")}
+    return result
+
+
+def synthetic_json_core_intake(raw, canonical, reference, preparation, caller="agent_program"):
+    """A declared fixture of retained fields, never a claim of parser execution."""
+    names = ("edit_decode", "core_submitted_decode", "core_canonicalize",
+             "core_detached_decode", "primitive_core_admission")
+    roles = ("json_decode_identity", "json_decode_identity", "json_canonical_identity",
+             "json_decode_identity", "core_admission_identity")
+    stages = []
+    for index, (name, role) in enumerate(zip(names, roles)):
+        value = raw if index < 3 else canonical
+        stages.append({"stage": name, "owner_role": role, "input_sha256": sha256(value).hexdigest(),
+            "input_bytes": len(value), "max_nodes": 262144 if index < 4 else None,
+            "max_depth": (128 if index == 0 else 64) if index < 4 else None, "api_completed": True,
+            "output_sha256": sha256(canonical).hexdigest() if index == 2 else None,
+            "output_bytes": len(canonical) if index == 2 else None})
+    return {"schema": "hepta.hia.core-json-intake-observation.v1",
+        "owner_profile": integration.NATIVE_JSON_CORE_ARM64_OBJECT_OWNER_PROFILE,
+        "observation_scope": "1" * 32, "invocation": 9, "caller_kind": caller,
+        "original_artifact_reference": copy.deepcopy(reference),
+        "raw_input_sha256": sha256(raw).hexdigest(), "raw_input_bytes": len(raw),
+        "canonical_core_sha256": sha256(canonical).hexdigest(), "canonical_bytes": len(canonical),
+        "stages": stages, "completed_owner_calls_by_role": {"json_decode_identity": 3,
+            "json_canonical_identity": 1, "core_admission_identity": 1,
+            "packet_identity": 0, "lowering_identity": 0, "container_identity": 0},
+        "core_admission_observation": synthetic_json_core_admission(canonical, preparation),
+        "owner_binding": {key: copy.deepcopy(preparation[key]) for key in
+            (*integration.JSON_CORE_NATIVE_ARM64_IDENTITY_ROLES, "compiler_sha256")}}
+
+
+class NativeJsonCoreARM64ComponentControls(unittest.TestCase):
+    """Six non-executable fixture files cover custody; no compiler is invoked."""
+
+    def setUp(self):
+        NativeCoreARM64OwnerComponentControls.setUp(self)
+        self.json_directory = self.directory / "json-core-owner"
+        self.json_directory.mkdir()
+        for component in integration.JSON_CORE_NATIVE_ARM64_COMPONENTS:
+            role = component["role"]
+            source_bytes = ("synthetic six-owner source " + role).encode()
+            self.sources[component["source"]] = sha256(source_bytes).hexdigest()
+            self.source_inputs[role] = {"sha256": self.sources[component["source"]], "bytes": len(source_bytes)}
+            root = self.json_directory / role
+            root.mkdir()
+            image = root / "image.bin"
+            image.write_bytes(("NONEXECUTABLE six-owner fixture " + role).encode())
+            manifest = {"schema": component["schema"], "source_sha256": self.sources[component["source"]],
+                "image_path": image.name, "image_sha256": integration.digest(image),
+                "compiler_sha256": self.compiler_sha256}
+            written(root / "manifest.json", manifest)
+            written(root / "build.json", {"schema": component["build_schema"],
+                "status": "NATIVE_CANDIDATE_BUILT", "profile": self.cold_profile,
+                "source_manifest": self.sources, "manifest": manifest, "cold_report_sha256": self.cold_sha256,
+                "native_compile_receipt": {"synthetic_nonexecuted_fixture": True,
+                    "status": "returned", "abi_status": 0, "core_u32": image.stat().st_size,
+                    "source_unchanged": True, "forbidden_compiler_modules_loaded": [],
+                    "input_sha256": manifest["source_sha256"], "input_bytes": len(source_bytes),
+                    "artifact_sha256": self.compiler_sha256, "format": "flat-x86-64",
+                    "produced_image": str(image), "produced_bytes": image.stat().st_size,
+                    "produced_sha256": manifest["image_sha256"]},
+                "production_activated": False, "all_input_equivalence_proved": False,
+                "whole_stack_rewritten_in_hia": False})
+        for path in self.directory.rglob("build.json"):
+            value = json.loads(path.read_bytes())
+            value["source_manifest"] = copy.deepcopy(self.sources)
+            written(path, value)
+        self.originals = {path: path.read_bytes() for path in self.directory.rglob("*") if path.is_file()}
+
+    def inspect(self):
+        return integration.inspect_native_json_core_arm64_owner_components(self.json_directory,
+            core_directory=self.core_directory, base_directory=self.directory,
+            compiler_sha256=self.compiler_sha256, cold_report_sha256=self.cold_sha256,
+            cold_profile=self.cold_profile, source_manifest=self.sources, source_inputs=self.source_inputs)
+
+    def test_six_original_components_bind_thirteen_fixed_fields_without_execution(self):
+        with mock.patch.object(integration, "retained_selfhost_command",
+                side_effect=AssertionError("metadata must not compile")), \
+                mock.patch.object(integration.subprocess, "run", side_effect=AssertionError("no entry")):
+            result = self.inspect()
+        self.assertEqual(len(result["files"]), 18)
+        fields = integration.native_json_core_arm64_owner_operator_fields(result)
+        self.assertEqual(len(fields), 13)
+        self.assertEqual(fields["hosted_scalar_object_owner_profile"],
+                         integration.NATIVE_JSON_CORE_ARM64_OBJECT_OWNER_PROFILE)
+        self.assertEqual(len(integration.native_core_arm64_owner_operator_fields(result)), 7)
+        self.assertEqual(len(integration.native_arm64_owner_operator_fields(result)), 5)
+        argv = integration.native_json_core_arm64_owner_worker_argv(result)
+        self.assertEqual(argv[::2], ["--" + key.replace("_", "-") for key in fields])
+        self.assertEqual(argv[1::2], list(fields.values()))
+        self.assertEqual(len(argv), 26)
+
+    def test_each_added_component_retains_real_source_image_build_and_compile_binding(self):
+        mutations = [
+            ("manifest.json", lambda row: row.update(compiler_sha256="0" * 64)),
+            ("manifest.json", lambda row: row.update(source_sha256="0" * 64)),
+            ("manifest.json", lambda row: row.update(image_path="../image.bin")),
+            ("build.json", lambda row: row.update(cold_report_sha256="0" * 64)),
+            ("build.json", lambda row: row.update(source_manifest={})),
+            ("build.json", lambda row: row["native_compile_receipt"].update(input_bytes=0)),
+            ("build.json", lambda row: row["native_compile_receipt"].update(produced_sha256="0" * 64)),
+            ("build.json", lambda row: row["native_compile_receipt"].update(produced_image="different")),
+        ]
+        for component in integration.JSON_CORE_NATIVE_ARM64_COMPONENTS:
+            root = self.json_directory / component["role"]
+            for name, mutate in mutations:
+                with self.subTest(role=component["role"], file=name):
+                    path = root / name
+                    value = json.loads(self.originals[path])
+                    mutate(value)
+                    written(path, value)
+                    try:
+                        with self.assertRaises(RuntimeError):
+                            self.inspect()
+                    finally:
+                        path.write_bytes(self.originals[path])
+            image = root / "image.bin"
+            image.write_bytes(self.originals[image] + b"changed")
+            try:
+                with self.assertRaises(RuntimeError):
+                    self.inspect()
+            finally:
+                image.write_bytes(self.originals[image])
+        self.inspect()
+
+
+class NativeJsonCoreARM64IntakeControls(unittest.TestCase):
+    """Synthetic raw/canonical observations do not stand in for live MCP calls."""
+
+    def setUp(self):
+        self.raw = b' { "fixture" : "raw bytes only" } '
+        self.canonical = b'{"fixture":"raw bytes only"}'
+        self.reference = {"id": "fixture-raw", "sha256": sha256(self.raw).hexdigest(),
+                          "uri": "fixture://raw-nonexecuted"}
+        self.preparation = synthetic_json_core_arm64_preparation()
+        self.observation = synthetic_json_core_intake(
+            self.raw, self.canonical, self.reference, self.preparation)
+
+    def validate(self):
+        return integration.validate_native_json_core_intake_observation(
+            self.observation, self.raw, self.canonical, self.reference, self.preparation, caller="agent_program")
+
+    def test_both_raw_callers_bind_actual_bytes_and_zero_packet_lowering_container(self):
+        for caller in ("agent_program", "agent_candidate_import"):
+            observation = synthetic_json_core_intake(
+                self.raw, self.canonical, self.reference, self.preparation, caller)
+            before = copy.deepcopy(observation)
+            with mock.patch.object(integration.subprocess, "run", side_effect=AssertionError("no parser")):
+                result = integration.validate_native_json_core_intake_observation(
+                    observation, self.raw, self.canonical, self.reference, self.preparation, caller=caller)
+            self.assertEqual(observation, before)
+            self.assertFalse(result["capture_invoked_owner"])
+            self.assertFalse(result["parser_refinement_proved"])
+            self.assertEqual(result["completed_owner_calls_by_role"],
+                {"json_decode_identity": 3, "json_canonical_identity": 1, "core_admission_identity": 1,
+                 "packet_identity": 0, "lowering_identity": 0, "container_identity": 0})
+        candidate = {"id": "fixture-candidate", "uri": "fixture://canonical",
+                     "sha256": sha256(self.canonical).hexdigest()}
+        call = {"tool": "hia_candidate",
+            "arguments": {"context": {"fixture": "context"}, "change":
+                {"kind": "import", "format": "core-json", "source": self.reference}},
+            "response": {"status": "completed",
+                "result": {"candidate": candidate, "base_program": None, "core_admitted": True}}}
+        diagnostics = {"schema": "hepta.hia.agent.candidate-diagnostics.v1", "whole_program_checked": True,
+            "core_sha256": sha256(self.canonical).hexdigest(), "input_sha256": sha256(self.raw).hexdigest(),
+            "raw_core_intake_observation": synthetic_json_core_intake(
+                self.raw, self.canonical, self.reference, self.preparation, "agent_candidate_import")}
+        integration.validate_native_json_core_import_capture(call, diagnostics, self.raw, self.canonical,
+            self.preparation, candidate=candidate, context={"fixture": "context"})
+        call["arguments"]["change"]["format"] = "hia-asm.v1"
+        with self.assertRaises(RuntimeError):
+            integration.validate_native_json_core_import_capture(call, diagnostics, self.raw, self.canonical,
+                self.preparation, candidate=candidate, context={"fixture": "context"})
+
+    def test_raw_chain_rejects_stale_bytes_wrong_budgets_stages_versions_and_old_success(self):
+        mutations = [
+            lambda: self.observation.update(owner_profile=integration.NATIVE_CORE_ARM64_OBJECT_OWNER_PROFILE),
+            lambda: self.observation.update(raw_input_sha256="0" * 64),
+            lambda: self.observation.update(canonical_core_sha256="0" * 64),
+            lambda: self.observation.update(caller_kind="public-dict"),
+            lambda: self.observation.update(invocation=True),
+            lambda: self.observation["stages"][0].update(max_depth=64),
+            lambda: self.observation["stages"][1].update(max_depth=128),
+            lambda: self.observation["stages"][2].update(output_sha256="0" * 64),
+            lambda: self.observation["stages"][3].update(input_sha256=sha256(self.raw).hexdigest()),
+            lambda: self.observation["stages"][4].update(api_completed=False),
+            lambda: self.observation["stages"].reverse(),
+            lambda: self.observation["completed_owner_calls_by_role"].update(packet_identity=1),
+            lambda: self.observation["completed_owner_calls_by_role"].update(lowering_identity=True),
+            lambda: self.observation["owner_binding"].pop("json_decode_identity"),
+            lambda: self.observation["core_admission_observation"].update(native_entry_completed=False),
+            lambda: self.observation["core_admission_observation"].update(observation_scope="2" * 32),
+        ]
+        for index, mutate in enumerate(mutations):
+            self.setUp()
+            with self.subTest(mutation=index):
+                mutate()
+                original = copy.deepcopy(self.observation)
+                with self.assertRaises(RuntimeError):
+                    self.validate()
+                self.assertEqual(self.observation, original)
+        self.setUp()
+        with self.assertRaises(RuntimeError):
+            integration.validate_native_json_core_intake_observation(
+                self.observation, {"already": "hosted-dict"}, self.canonical,
+                self.reference, self.preparation, caller="agent_program")
+
+
+
+class NativeJsonCoreARM64AdmissionCaptureControls(unittest.TestCase):
+    """Six-owner Core evidence fixtures never authorize object generation or proof."""
+
+    def fixture(self, selection, proof=None):
+        NativeCoreARM64AdmissionCaptureControls.fixture(self, selection, proof)
+        self.preparation = synthetic_json_core_arm64_preparation()
+        self.raw = self.canonical
+        self.input_sha = sha256(self.raw).hexdigest()
+        self.candidate = {"id": "fixture-Core", "uri": "fixture://Core", "sha256": self.input_sha}
+        marker = integration.NATIVE_JSON_CORE_ARM64_OBJECT_OWNER_PROFILE
+        for value in (self.result, self.receipt):
+            value.update(hosted_scalar_object_owner_profile=marker, candidate=self.candidate)
+        self.check["subject"]["candidate"] = self.candidate
+        self.evidence.update(input_sha256=self.input_sha,
+            core_admission_observation=synthetic_json_core_admission(self.canonical, self.preparation),
+            raw_core_intake_observation=synthetic_json_core_intake(
+                self.raw, self.canonical, self.candidate, self.preparation),
+            proof_binding={key: copy.deepcopy(value) for key, value in self.check.items()
+                if key not in {"evidence_artifact", "assumptions_artifact"}})
+
+    def validate(self):
+        return integration.validate_native_json_core_arm64_admission_capture(
+            self.result, self.receipt, self.evidence, selection=self.selection, pins=self.pins,
+            context=self.context, candidate=self.candidate, validation_profile=self.profile,
+            core_sha256=self.core_sha, input_sha256=self.input_sha, canonical_core_bytes=self.canonical,
+            preparation=self.preparation, raw_core_bytes=self.raw, proof_profile=self.proof)
+
+    def test_core_only_six_owner_capture_preserves_raw_chain_and_rejects_machine_claims(self):
+        for selection in integration.HOSTED_ARM64_OBJECTS:
+            for proof in (None, integration.HOSTED_ARM64_OBJECT_PROOF_PROFILE):
+                self.fixture(selection, proof)
+                with mock.patch.object(integration.subprocess, "run", side_effect=AssertionError("no native entry")):
+                    result = self.validate()
+                self.assertFalse(result["whole_request_native_entry_count_claimed"])
+                self.assertEqual(result["raw_intake"]["completed_owner_calls_by_role"]["packet_identity"], 0)
+        mutations = [
+            lambda: self.result.update(hosted_scalar_object_owner_profile=integration.NATIVE_CORE_ARM64_OBJECT_OWNER_PROFILE),
+            lambda: self.evidence.pop("raw_core_intake_observation"),
+            lambda: self.evidence["raw_core_intake_observation"]["completed_owner_calls_by_role"].update(packet_identity=1),
+            lambda: self.check.update(claim="lowering_refinement"),
+            lambda: self.check.update(execution_authority_granted=True),
+            lambda: self.evidence["core_admission_observation"]["owner_binding"].pop("packet_identity"),
+        ]
+        for index, mutate in enumerate(mutations):
+            self.fixture(integration.HOSTED_ARM64_OBJECTS[0])
+            with self.subTest(mutation=index):
+                mutate()
+                with self.assertRaises(RuntimeError):
+                    self.validate()
+
+
+class NativeJsonCoreARM64ObjectCaptureControls(unittest.TestCase):
+    """Synthetic headers exercise provenance; no packet, object or target is produced."""
+
+    def fixture(self, selection, proof=None):
+        NativeCoreARM64ObjectCaptureControls.fixture(self, selection, proof)
+        extra = synthetic_json_core_arm64_preparation()
+        for role in ("json_decode_identity", "json_canonical_identity", "packet_identity"):
+            self.preparation[role] = extra[role]
+        marker = integration.NATIVE_JSON_CORE_ARM64_OBJECT_OWNER_PROFILE
+        candidate = {"id": "fixture-core", "uri": "fixture://core", "sha256": self.core_sha}
+        for value in (self.build, self.receipt, self.receipt["native_build"]):
+            value["hosted_scalar_object_owner_profile"] = marker
+        self.build["candidate"] = candidate
+        self.receipt.update(schema="hepta.hia.agent.build.native-arm64-object.v3", candidate=candidate,
+            raw_core_intake_observation=synthetic_json_core_intake(
+                self.canonical, self.canonical, candidate, self.preparation))
+        self.receipt["native_build"]["schema"] = "hepta.hia.agent.native-arm64-object-build.v3"
+        self.producer.update(schema="hepta.hia.agent.native-arm64-object-producer.v3",
+            hosted_scalar_object_owner_profile=marker,
+            source_identity_scope="installed-worker-source-and-six-native-owner-selections.v3",
+            **copy.deepcopy(self.preparation))
+        raw = self.receipt["native_build"]["producer_receipt"]
+        raw.update(schema="hepta.hia.arm64-scalar-native-lowering-object-build.v3",
+            status="native_core_json_selected_arm64_scalar_object_published", profile=marker,
+            core_packet_marshalling_owner="HIA",
+            scalar_packet_owner="HIA-original-fields-from-admitted-canonical-Core",
+            host_ffi_buffer_marshalling=True, core_json_decoding_owner="HIA-only-in-raw-artifact-scope",
+            core_canonicalization_owner="HIA-only-in-raw-artifact-scope",
+            core_detached_snapshot_owner="HIA-decode-with-host-value-materialization-in-raw-scope",
+            core_target_domain_owner="hosted-python", public_dict_snapshot_owner="hosted-python",
+            raw_core_intake_selection="explicit-service-artifact-scope",
+            public_object_api_implies_raw_intake=False, owner_selection_implies_execution_or_proof=False,
+            native_owner_count=6, **copy.deepcopy(self.preparation))
+        raw.update(core_admission_observation=synthetic_json_core_admission(self.canonical, self.preparation),
+            packet_input_core_sha256=self.core_sha, packet_input_bytes=len(self.canonical),
+            packet_sha256="9" * 64, packet_bytes=192 + 432)
+        self.pins["backend_sha256"] = sha256(integration.encoded({"producer": self.producer,
+            "worker_source_sha256": self.pins["worker_sha256"]})).hexdigest()
+        self.receipt["native_build"]["implementation_sha256"] = self.pins["backend_sha256"]
+
+    def validate(self):
+        return integration.validate_native_json_core_arm64_owner_object_capture(
+            self.build, self.receipt, self.data, selection=self.selection, pins=self.pins,
+            producer=self.producer, core_sha256=self.core_sha, input_sha256="5" * 64,
+            source_snapshot_sha256="3" * 64, inventory=self.inventory, context={"fixture": "context"},
+            verification_receipt={"fixture": "core-admission"}, preparation=self.preparation,
+            text_bytes=self.text, canonical_core_bytes=self.canonical, raw_core_bytes=self.canonical,
+            proof_profile=self.proof)
+
+    def test_object_captures_original_packet_digest_without_claiming_packet_reconstruction(self):
+        for selection in integration.HOSTED_ARM64_OBJECTS:
+            for proof in (None, integration.HOSTED_ARM64_OBJECT_PROOF_PROFILE):
+                self.fixture(selection, proof)
+                with mock.patch.object(integration.subprocess, "run", side_effect=AssertionError("no producer")):
+                    result = self.validate()
+                self.assertFalse(result["packet_bytes_independently_recovered"])
+                self.assertFalse(result["packet_refinement_proved"])
+                self.assertEqual(result["original_packet_sha256"], "9" * 64)
+        for field, value in [
+                ("packet_input_core_sha256", "0" * 64), ("packet_input_bytes", True),
+                ("packet_sha256", "missing-original-digest"), ("packet_bytes", 30433),
+                ("core_packet_marshalling_owner", "hosted-python"),
+                ("public_object_api_implies_raw_intake", True), ("native_owner_count", 3)]:
+            self.fixture(integration.HOSTED_ARM64_OBJECTS[1])
+            with self.subTest(field=field):
+                self.receipt["native_build"]["producer_receipt"][field] = value
+                with self.assertRaises(RuntimeError):
+                    self.validate()
+        self.fixture(integration.HOSTED_ARM64_OBJECTS[0])
+        self.receipt["raw_core_intake_observation"]["owner_binding"].pop("json_canonical_identity")
+        with self.assertRaises(RuntimeError):
+            self.validate()
+
+
+
+class NativeJsonCoreARM64ProofCaptureControls(unittest.TestCase):
+    """Five-query transport fixtures are not live solver or MCP qualification."""
+
+    def setUp(self):
+        NativeCoreARM64ProofCaptureControls.setUp(self)
+        self.json_core_owner = copy.deepcopy(self.core_owner)
+        extra = synthetic_json_core_arm64_preparation()
+        for role in ("json_decode_identity", "json_canonical_identity", "packet_identity"):
+            self.json_core_owner[role] = extra[role]
+        marker = integration.NATIVE_JSON_CORE_ARM64_OBJECT_OWNER_PROFILE
+        candidate = {"id": "fixture-proof-core", "uri": "fixture://proof-core",
+                     "sha256": sha256(self.core).hexdigest()}
+        for value in (self.emission, self.result, self.receipt):
+            value.update(hosted_scalar_object_owner_profile=marker, candidate=candidate)
+        self.check["subject"]["candidate"] = candidate
+        self.build.update(schema="hepta.hia.agent.build.native-arm64-object.v3",
+            raw_core_intake_observation=synthetic_json_core_intake(
+                self.core, self.canonical, candidate, self.json_core_owner))
+        raw = self.build["native_build"]["producer_receipt"]
+        raw.update(schema="hepta.hia.arm64-scalar-native-lowering-object-build.v3",
+            **copy.deepcopy(self.json_core_owner))
+        raw.update(core_admission_observation=synthetic_json_core_admission(
+                self.canonical, self.json_core_owner),
+            packet_input_core_sha256=sha256(self.canonical).hexdigest(),
+            packet_input_bytes=len(self.canonical), packet_sha256="8" * 64, packet_bytes=624)
+        self.evidence["artifact_binding"].update(
+            candidate=candidate, hosted_scalar_object_owner_profile=marker,
+            **copy.deepcopy(self.json_core_owner))
+        self.evidence["artifact_binding"].update(
+            original_core_admission_observation=copy.deepcopy(raw["core_admission_observation"]),
+            original_packet_sha256=raw["packet_sha256"], original_packet_bytes=raw["packet_bytes"],
+            original_raw_core_intake_observation=copy.deepcopy(self.build["raw_core_intake_observation"]))
+        self.evidence["proof_binding"] = copy.deepcopy(self.check)
+
+    def validate(self):
+        return integration.validate_hosted_arm64_proof_capture(
+            self.emission, self.build, self.result, self.receipt, self.evidence, self.records,
+            self.core, self.data, selection=self.selection, pins=self.pins, context=self.context,
+            installed=self.installed, installed_inventory=self.files, checker_sources=self.checker_sources,
+            assumptions=self.assumptions, solver_identity=self.solver, object_binding=self.object_binding,
+            native_json_core_owner=self.json_core_owner, canonical_core_bytes=self.canonical)
+
+    def test_six_owner_proof_retains_original_queries_raw_input_packet_history_and_finality(self):
+        with mock.patch.object(integration.subprocess, "run", side_effect=AssertionError("no solver")):
+            result = self.validate()
+        self.assertEqual(result["queries"], 5)
+        self.assertFalse(result["solver_reexecuted"])
+        self.assertEqual(result["generated_target_calls"], 0)
+        mutations = [
+            lambda: self.evidence["artifact_binding"].pop("packet_identity"),
+            lambda: self.evidence["artifact_binding"].update(original_packet_sha256="0" * 64),
+            lambda: self.evidence["artifact_binding"]["original_raw_core_intake_observation"].update(invocation=8),
+            lambda: self.build["raw_core_intake_observation"].update(raw_input_sha256="0" * 64),
+            lambda: self.build["native_build"]["producer_receipt"].update(packet_input_bytes=True),
+            lambda: self.evidence["owner"].update(terminal_accepted=False),
+            lambda: self.evidence["queries"][0].update(sha256="0" * 64),
+        ]
+        for index, mutate in enumerate(mutations):
+            self.setUp()
+            with self.subTest(mutation=index):
+                mutate()
+                with self.assertRaises(RuntimeError):
+                    self.validate()
+
+
+class NativeJsonCoreARM64SceneSelectionControls(unittest.TestCase):
+    def test_six_owner_flag_cannot_skip_old_target_or_owner_scenarios(self):
+        arguments = ["--runtime", "/fixture/runtime", "--runtime-source", "/fixture/runtime-source",
+            "--hepta", "/fixture/hepta", "--expected-runtime-source", "1" * 40,
+            "--expected-hepta-source", "2" * 40, "--cold-report", "/fixture/cold.json",
+            "--output", "/fixture/output", "--hosted-arm64-native-json-core-owners"]
+        with mock.patch.object(integration.subprocess, "run", side_effect=AssertionError("no native")):
+            with self.assertRaisesRegex(RuntimeError, "retains every original v2"):
+                integration.main(arguments)
+        source = Path(integration.__file__).read_text()
+        self.assertNotIn('["resources"]["native_core_arm64_owner_guide"]', source)
+        self.assertIn('["resources"]["native_arm64_owner_guide"]', source)
+
+
 if __name__ == "__main__":
     unittest.main()
