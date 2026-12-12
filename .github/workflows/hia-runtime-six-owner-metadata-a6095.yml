@@ -1,0 +1,86 @@
+name: Runtime six owner integration metadata only
+on:
+  push:
+    branches:
+      - audit/runtime-six-owner-metadata-only-a6095
+permissions:
+  contents: read
+concurrency:
+  group: hia-runtime-six-owner-metadata-a6095-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  metadata:
+    if: github.repository == 'TrillionniumFoundation/hepta-runtime'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - name: Checkout only the isolated six-file controller tree
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: TrillionniumFoundation/hepta-runtime
+          ref: ${{ github.sha }}
+          path: controller
+          persist-credentials: false
+          fetch-depth: 1
+      - name: Checkout the exact published Runtime product parent
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: TrillionniumFoundation/hepta-runtime
+          ref: 93269cf7e158d4dd51125c3cee5929af6e3d32d7
+          path: source-93269
+          persist-credentials: false
+          fetch-depth: 1
+      - name: Select independently recorded hosted Python
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: '3.14.10'
+      - name: Select the original Runtime formatter toolchain
+        timeout-minutes: 3
+        run: rustup toolchain install 1.95.0 --profile minimal --component rustfmt
+      - name: Bind source, ordinary capacity and actual metadata tool identities
+        id: prepare
+        timeout-minutes: 2
+        run: python -I -B controller/audit-controller/runtime_six_owner_prepare_v1.py
+      - name: Run Runtime metadata with original 180 second and 3 cleanup limits
+        id: metadata
+        timeout-minutes: 4
+        env:
+          INPUT_SHA: ${{ steps.prepare.outputs.input_sha256 }}
+        run: |
+          task="$RUNNER_TEMP/hepta-runtime-six-owner-metadata-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          /usr/bin/timeout --signal=TERM --kill-after=3s 180s python -I -B "$task/methods/runtime_six_owner_metadata_launcher_v1.py" "$task/frozen-inputs/metadata-input.json" "$INPUT_SHA"
+      - name: Preserve original outcome, raw evidence and thirteen actual source files inline
+        if: always() && steps.prepare.outcome == 'success'
+        timeout-minutes: 2
+        env:
+          INPUT_SHA: ${{ steps.prepare.outputs.input_sha256 }}
+        run: |
+          task="$RUNNER_TEMP/hepta-runtime-six-owner-metadata-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          python -I -B "$task/methods/runtime_six_owner_collect_v1.py" "$task/frozen-inputs/metadata-input.json" "$INPUT_SHA" "${{ steps.metadata.outcome }}"
+      - name: Retain exact bounded metadata inputs, streams and source bytes
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: hia-runtime-six-owner-metadata-${{ github.run_id }}-${{ github.run_attempt }}
+          if-no-files-found: error
+          include-hidden-files: true
+          retention-days: 14
+          compression-level: 1
+          path: |
+            ${{ runner.temp }}/hepta-runtime-six-owner-metadata-${{ github.run_id }}-${{ github.run_attempt }}/evidence/
+            ${{ runner.temp }}/hepta-runtime-six-owner-metadata-${{ github.run_id }}-${{ github.run_attempt }}/frozen-inputs/
+            ${{ runner.temp }}/hepta-runtime-six-owner-metadata-${{ github.run_id }}-${{ github.run_attempt }}/methods/
+            ${{ runner.temp }}/hepta-runtime-six-owner-metadata-${{ github.run_id }}-${{ github.run_attempt }}/metadata-attempt01/evidence/
+            ${{ runner.temp }}/hepta-runtime-six-owner-metadata-${{ github.run_id }}-${{ github.run_attempt }}/metadata-attempt01/Runtime/.github/workflows/hia-audited-candidate-integration.yml
+            ${{ runner.temp }}/hepta-runtime-six-owner-metadata-${{ github.run_id }}-${{ github.run_attempt }}/metadata-attempt01/Runtime/.github/workflows/hia-common-native-integration.yml
+            ${{ runner.temp }}/hepta-runtime-six-owner-metadata-${{ github.run_id }}-${{ github.run_attempt }}/metadata-attempt01/Runtime/deploy/contracts/hepta-hia-agent-native-v1.json
+            ${{ runner.temp }}/hepta-runtime-six-owner-metadata-${{ github.run_id }}-${{ github.run_attempt }}/metadata-attempt01/Runtime/docs/HIA_AGENT_NATIVE_MCP.md
+            ${{ runner.temp }}/hepta-runtime-six-owner-metadata-${{ github.run_id }}-${{ github.run_attempt }}/metadata-attempt01/Runtime/docs/rea-native/compatibility/REA_6_8_0_LEDGER.json
+            ${{ runner.temp }}/hepta-runtime-six-owner-metadata-${{ github.run_id }}-${{ github.run_attempt }}/metadata-attempt01/Runtime/src/mcp/hia_contract_tests.rs
+            ${{ runner.temp }}/hepta-runtime-six-owner-metadata-${{ github.run_id }}-${{ github.run_attempt }}/metadata-attempt01/Runtime/src/mcp/hia_provider.rs
+            ${{ runner.temp }}/hepta-runtime-six-owner-metadata-${{ github.run_id }}-${{ github.run_attempt }}/metadata-attempt01/Runtime/src/mcp/hia_provider_tests.rs
+            ${{ runner.temp }}/hepta-runtime-six-owner-metadata-${{ github.run_id }}-${{ github.run_attempt }}/metadata-attempt01/Runtime/src/mcp/hia_tool_catalog.json
+            ${{ runner.temp }}/hepta-runtime-six-owner-metadata-${{ github.run_id }}-${{ github.run_attempt }}/metadata-attempt01/Runtime/src/mcp/server.rs
+            ${{ runner.temp }}/hepta-runtime-six-owner-metadata-${{ github.run_id }}-${{ github.run_attempt }}/metadata-attempt01/Runtime/src/mcp/server_tests.rs
+            ${{ runner.temp }}/hepta-runtime-six-owner-metadata-${{ github.run_id }}-${{ github.run_attempt }}/metadata-attempt01/Runtime/tests/hia_native_helper_mcp_integration.py
+            ${{ runner.temp }}/hepta-runtime-six-owner-metadata-${{ github.run_id }}-${{ github.run_attempt }}/metadata-attempt01/Runtime/tests/test_hia_native_helper_mcp_integration.py
