@@ -1682,5 +1682,282 @@ class SelfhostExecutionEvidenceControls(unittest.TestCase):
                     check()
 
 
+
+class NativeARM64OwnerComponentCaptureControls(unittest.TestCase):
+    """Synthetic non-executable files test custody consumers, not component qualification."""
+
+    def setUp(self):
+        self.temporary = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temporary.cleanup)
+        self.directory = Path(self.temporary.name).resolve()
+        self.compiler_sha256 = "c" * 64
+        self.cold_sha256 = "d" * 64
+        self.cold_profile = "synthetic-never-executed-cold-profile"
+        self.sources = {component["source"]: sha256(
+            ("synthetic source " + component["role"]).encode()).hexdigest()
+            for component in integration.NATIVE_ARM64_OWNER_COMPONENTS}
+        self.source_inputs = {component["role"]: {"sha256": self.sources[component["source"]], "bytes": 23}
+                              for component in integration.NATIVE_ARM64_OWNER_COMPONENTS}
+        self.originals = {}
+        for component in integration.NATIVE_ARM64_OWNER_COMPONENTS:
+            root = self.directory / component["role"]
+            root.mkdir()
+            image = root / "image.bin"
+            image.write_bytes(("NONEXECUTABLE metadata fixture " + component["role"]).encode())
+            manifest = {"schema": component["schema"], "source_sha256": self.sources[component["source"]],
+                "image_path": image.name, "image_sha256": integration.digest(image),
+                "compiler_sha256": self.compiler_sha256}
+            written(root / "manifest.json", manifest)
+            written(root / "build.json", {"schema": component["build_schema"],
+                "status": "NATIVE_CANDIDATE_BUILT", "profile": self.cold_profile,
+                "source_manifest": self.sources, "manifest": manifest,
+                "cold_report_sha256": self.cold_sha256,
+                "native_compile_receipt": {"synthetic_nonexecuted_fixture": True,
+                    "status": "returned", "abi_status": 0, "core_u32": image.stat().st_size,
+                    "source_unchanged": True, "forbidden_compiler_modules_loaded": [],
+                    "input_sha256": manifest["source_sha256"], "input_bytes": 23,
+                    "artifact_sha256": self.compiler_sha256, "format": "flat-x86-64",
+                    "produced_image": str(image), "produced_bytes": image.stat().st_size,
+                    "produced_sha256": manifest["image_sha256"]},
+                "production_activated": False, "all_input_equivalence_proved": False,
+                "whole_stack_rewritten_in_hia": False})
+            for path in root.iterdir():
+                self.originals[path] = path.read_bytes()
+
+    def inspect(self):
+        return integration.inspect_native_arm64_owner_components(self.directory,
+            compiler_sha256=self.compiler_sha256, cold_report_sha256=self.cold_sha256,
+            cold_profile=self.cold_profile, source_manifest=self.sources, source_inputs=self.source_inputs)
+
+    def test_two_component_capture_and_operator_argv_do_not_execute_fixture_images(self):
+        with mock.patch.object(integration, "retained_selfhost_command",
+                side_effect=AssertionError("metadata capture must not launch a compiler")), \
+                mock.patch.object(integration.subprocess, "run",
+                    side_effect=AssertionError("metadata capture must not execute an image")):
+            captured = self.inspect()
+        self.assertEqual(len(captured["files"]), 6)
+        self.assertEqual(captured["compiler_sha256"], self.compiler_sha256)
+        for role in ("lowering", "container"):
+            identity = captured[role + "_identity"]
+            self.assertEqual(identity["compiler_sha256"], self.compiler_sha256)
+            self.assertEqual(identity["manifest_sha256"], integration.digest(self.directory / role / "manifest.json"))
+        fields = integration.native_arm64_owner_operator_fields(captured)
+        self.assertEqual(list(fields), [
+            "hosted_scalar_object_owner_profile", "hosted_scalar_object_lowering_manifest",
+            "hosted_scalar_object_lowering_manifest_sha256", "hosted_scalar_object_container_manifest",
+            "hosted_scalar_object_container_manifest_sha256"])
+        self.assertEqual(fields["hosted_scalar_object_owner_profile"],
+                         "hepta.hia.program.arm64-scalar-hia-lowering-object.v1")
+        argv = integration.native_arm64_owner_worker_argv(captured)
+        self.assertEqual(argv[::2], ["--" + key.replace("_", "-") for key in fields])
+        self.assertEqual(argv[1::2], list(fields.values()))
+        self.assertEqual(len(argv), 10)
+
+    def test_changed_source_cold_compiler_or_component_bytes_are_refused(self):
+        changes = [
+            ("manifest.json", "compiler_sha256", "e" * 64),
+            ("manifest.json", "source_sha256", "e" * 64),
+            ("manifest.json", "image_sha256", "e" * 64),
+            ("manifest.json", "image_path", "../image.bin"),
+            ("build.json", "profile", "different-profile"),
+            ("build.json", "cold_report_sha256", "e" * 64),
+            ("build.json", "source_manifest", {}),
+            ("build.json", "native_compile_receipt", {}),
+            ("build.json", "production_activated", True),
+            ("build.json", "all_input_equivalence_proved", True),
+        ]
+        for role in ("lowering", "container"):
+            for name, key, value in changes:
+                with self.subTest(role=role, file=name, field=key):
+                    path = self.directory / role / name
+                    document = json.loads(self.originals[path])
+                    document[key] = value
+                    written(path, document)
+                    try:
+                        with self.assertRaises(RuntimeError):
+                            self.inspect()
+                    finally:
+                        path.write_bytes(self.originals[path])
+            for field, value in [("abi_status", False), ("core_u32", True),
+                    ("input_bytes", 24), ("produced_sha256", "e" * 64),
+                    ("artifact_sha256", "e" * 64), ("source_unchanged", 1)]:
+                with self.subTest(role=role, compile_field=field):
+                    path = self.directory / role / "build.json"
+                    document = json.loads(self.originals[path])
+                    document["native_compile_receipt"][field] = value
+                    written(path, document)
+                    try:
+                        with self.assertRaises(RuntimeError):
+                            self.inspect()
+                    finally:
+                        path.write_bytes(self.originals[path])
+            image = self.directory / role / "image.bin"
+            image.write_bytes(self.originals[image] + b"drift")
+            try:
+                with self.assertRaises(RuntimeError):
+                    self.inspect()
+            finally:
+                image.write_bytes(self.originals[image])
+        self.inspect()
+
+
+class NativeARM64OwnerObjectCaptureControls(unittest.TestCase):
+    """Header/receipt fixtures exercise refusal logic; they are never real ARM artifacts."""
+
+    def fixture(self, selection, proof_profile=None):
+        HostedARM64ObjectEvidenceControls.fixture(self, selection)
+        self.preparation = {
+            "lowering_identity": {"manifest_sha256": "a" * 64, "compiler_sha256": "c" * 64},
+            "container_identity": {"manifest_sha256": "b" * 64, "compiler_sha256": "c" * 64},
+            "compiler_sha256": "c" * 64}
+        self.text = b"neverexe"
+        marker = integration.NATIVE_ARM64_OBJECT_OWNER_PROFILE
+        for value in (self.build, self.receipt, self.receipt["native_build"]):
+            value["hosted_scalar_object_owner_profile"] = marker
+        self.build["codegen_backend"] = "hia-native-arm64"
+        self.producer.update(schema="hepta.hia.agent.native-arm64-object-producer.v1",
+            kind="native-arm64-object", hosted_scalar_object_owner_profile=marker,
+            codegen_backend="hia-native-arm64",
+            source_identity_scope="installed-worker-source-and-two-native-owner-selections.v1",
+            **copy.deepcopy(self.preparation))
+        self.receipt["schema"] = "hepta.hia.agent.build.native-arm64-object.v1"
+        self.receipt["native_build"]["schema"] = "hepta.hia.agent.native-arm64-object-build.v1"
+        raw = self.receipt["native_build"]["producer_receipt"]
+        raw.update(schema="hepta.hia.arm64-scalar-native-lowering-object-build.v1",
+            status="native_lowered_arm64_scalar_object_published", profile=marker,
+            host="linux-x86_64-lp64", text_bytes=len(self.text),
+            text_sha256=sha256(self.text).hexdigest(), frame_bytes=32,
+            native_owners_share_compiler_sha256=True,
+            core_admission_owner="hosted-python", core_packet_marshalling_owner="hosted-python",
+            native_host_image_mapping="anonymous-immutable-RX", **copy.deepcopy(self.preparation))
+        raw.update(dict.fromkeys(("instruction_encoding_owner", "object_container_owner",
+            "ssa_name_resolution_owner", "stack_slot_owner", "frame_layout_owner",
+            "instruction_traversal_owner"), "HIA"))
+        raw.update(dict.fromkeys(("native_host_image_sealed", "whole_backend_self_hosted",
+            "arm_hosted_compiler", "target_execution_established", "whole_native_delivery_qualified"), False))
+        if proof_profile is not None:
+            for value in (self.build, self.receipt, self.receipt["native_build"], self.producer):
+                value["hosted_scalar_object_proof_profile"] = proof_profile
+            self.producer.update(verification_claims=["core_admission", "lowering_refinement"],
+                lowering_refinement_supported=True,
+                lowering_refinement_subject="exact retained supplied scalar object only",
+                proof_requires_fresh_owned_cli_terminal=True)
+        self.pins["backend_sha256"] = sha256(integration.encoded({"producer": self.producer,
+            "worker_source_sha256": self.pins["worker_sha256"]})).hexdigest()
+        self.receipt["native_build"]["implementation_sha256"] = self.pins["backend_sha256"]
+
+    def validate(self, proof_profile=None):
+        integration.validate_native_arm64_owner_object_capture(self.build, self.receipt, self.data,
+            selection=self.selection, pins=self.pins, producer=self.producer,
+            core_sha256="4" * 64, input_sha256="5" * 64, source_snapshot_sha256="3" * 64,
+            inventory=self.inventory, context={"fixture": "context"},
+            verification_receipt={"fixture": "core-admission"}, preparation=self.preparation,
+            text_bytes=self.text, proof_profile=proof_profile)
+
+    def test_two_target_receipt_shapes_preserve_optional_proof_without_execution(self):
+        for selection in integration.HOSTED_ARM64_OBJECTS:
+            for proof in (None, integration.HOSTED_ARM64_OBJECT_PROOF_PROFILE):
+                with self.subTest(target=selection["target"], proof=proof):
+                    self.fixture(selection, proof)
+                    with mock.patch.object(integration.subprocess, "run",
+                            side_effect=AssertionError("receipt inspection must not execute")):
+                        self.validate(proof)
+                    with self.assertRaises(RuntimeError):
+                        HostedARM64ObjectEvidenceControls.validate(self, proof_profile=proof)
+
+    def test_owner_identity_text_and_scope_drift_are_refused(self):
+        changes = [
+            lambda: self.build.update(codegen_backend="hia-direct"),
+            lambda: self.build.pop("hosted_scalar_object_owner_profile"),
+            lambda: self.receipt.update(schema="hepta.hia.agent.build.hosted-scalar-object.v1"),
+            lambda: self.receipt["native_build"]["producer_receipt"].update(compiler_sha256="d" * 64),
+            lambda: self.receipt["native_build"]["producer_receipt"]["lowering_identity"].update(manifest_sha256="d" * 64),
+            lambda: self.receipt["native_build"]["producer_receipt"]["container_identity"].update(compiler_sha256="d" * 64),
+            lambda: self.receipt["native_build"]["producer_receipt"].update(text_sha256="d" * 64),
+            lambda: self.receipt["native_build"]["producer_receipt"].update(text_bytes=True),
+            lambda: self.receipt["native_build"]["producer_receipt"].update(frame_bytes=True),
+            lambda: self.receipt["native_build"]["producer_receipt"].update(frame_bytes=576),
+            lambda: self.receipt["native_build"]["producer_receipt"].update(ssa_name_resolution_owner="Python"),
+            lambda: self.receipt["native_build"]["producer_receipt"].update(native_host_image_sealed=True),
+            lambda: self.receipt["native_build"]["producer_receipt"].update(target_execution_established=True),
+            lambda: self.receipt["native_build"].update(target_execution_observed=True),
+            lambda: self.build.update(linker_used=0),
+            lambda: self.inventory.update(undefined=frozenset({"imported"})),
+        ]
+        for selection in integration.HOSTED_ARM64_OBJECTS:
+            for index, change in enumerate(changes):
+                with self.subTest(target=selection["target"], mutation=index):
+                    self.fixture(selection)
+                    change()
+                    with self.assertRaises(RuntimeError):
+                        self.validate()
+
+    def test_core_only_owner_cannot_introduce_or_drop_the_independent_proof_selection(self):
+        for selection in integration.HOSTED_ARM64_OBJECTS:
+            self.fixture(selection)
+            self.validate()
+            self.build["hosted_scalar_object_proof_profile"] = integration.HOSTED_ARM64_OBJECT_PROOF_PROFILE
+            with self.assertRaises(RuntimeError):
+                self.validate()
+            self.fixture(selection, integration.HOSTED_ARM64_OBJECT_PROOF_PROFILE)
+            with self.assertRaises(RuntimeError):
+                self.validate()
+            self.build.pop("hosted_scalar_object_proof_profile")
+            with self.assertRaises(RuntimeError):
+                self.validate(integration.HOSTED_ARM64_OBJECT_PROOF_PROFILE)
+
+
+class NativeARM64OwnerProofCaptureControls(unittest.TestCase):
+    """Synthetic owned-proof records test additional selection binding, not SMT truth."""
+
+    def setUp(self):
+        HostedARM64ProofCaptureControls.setUp(self)
+        self.native_owner = {
+            "lowering_identity": {"manifest_sha256": "a" * 64, "compiler_sha256": "c" * 64},
+            "container_identity": {"manifest_sha256": "b" * 64, "compiler_sha256": "c" * 64},
+            "compiler_sha256": "c" * 64}
+        for value in (self.emission, self.result, self.receipt):
+            value["hosted_scalar_object_owner_profile"] = integration.NATIVE_ARM64_OBJECT_OWNER_PROFILE
+        self.emission["codegen_backend"] = "hia-native-arm64"
+        self.evidence["artifact_binding"].update(
+            hosted_scalar_object_owner_profile=integration.NATIVE_ARM64_OBJECT_OWNER_PROFILE,
+            **copy.deepcopy(self.native_owner))
+
+    def validate(self):
+        return integration.validate_hosted_arm64_proof_capture(
+            self.emission, self.build, self.result, self.receipt, self.evidence, self.records,
+            self.core, self.data, selection=self.selection, pins=self.pins, context=self.context,
+            installed=self.installed, installed_inventory=self.files, checker_sources=self.checker_sources,
+            assumptions=self.assumptions, solver_identity=self.solver, object_binding=self.object_binding,
+            native_owner=self.native_owner)
+
+    def test_native_owner_binding_retains_original_five_queries_without_reexecuting(self):
+        with mock.patch.object(integration.subprocess, "run", side_effect=AssertionError("no solver or target execution")):
+            captured = self.validate()
+        self.assertEqual(captured["queries"], 5)
+        self.assertFalse(captured["solver_reexecuted"])
+        self.assertEqual(captured["generated_target_calls"], 0)
+        with self.assertRaises(RuntimeError):
+            HostedARM64ProofCaptureControls.validate(self)
+
+    def test_proof_owner_marker_cannot_substitute_another_component_or_compiler(self):
+        changes = [
+            lambda: self.result.pop("hosted_scalar_object_owner_profile"),
+            lambda: self.receipt.update(hosted_scalar_object_owner_profile="different-owner"),
+            lambda: self.emission.update(codegen_backend="hia-direct"),
+            lambda: self.evidence["artifact_binding"].pop("hosted_scalar_object_owner_profile"),
+            lambda: self.evidence["artifact_binding"]["lowering_identity"].update(manifest_sha256="d" * 64),
+            lambda: self.evidence["artifact_binding"]["container_identity"].update(compiler_sha256="d" * 64),
+            lambda: self.evidence["artifact_binding"].update(compiler_sha256="d" * 64),
+            lambda: self.evidence["owner"].update(terminal_accepted=False),
+            lambda: self.evidence["queries"][0].update(sha256="d" * 64),
+        ]
+        for index, change in enumerate(changes):
+            with self.subTest(mutation=index):
+                self.setUp()
+                change()
+                with self.assertRaises(RuntimeError):
+                    self.validate()
+
 if __name__ == "__main__":
     unittest.main()

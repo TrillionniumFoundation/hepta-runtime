@@ -335,11 +335,13 @@ has one function and one block, up to six unsigned `u8`/`u32`/`u64` parameters,
 one result, and at most 64 constant or wrapping add/subtract/multiply
 operations. `hia_emit` accepts canonical object output. Completed results must
 carry the exact selected `hosted_scalar_object_profile`, `target_triple` and
-`object_format`, report `codegen_backend: "hia-direct"`, and keep linker,
+`object_format`. With no separate native-owner selection, they report
+`codegen_backend: "hia-direct"` and keep linker,
 external-assembler, native-execution and adoption flags false. These fields are
 absent from a completed result when this selection is absent.
 
-The worker's hosted Python emitter produces the target object; no LLVM,
+With no separate native-owner selection, the worker's hosted Python emitter
+produces the target object; no LLVM,
 external assembler, linker, target execution or remote device deployment is
 part of this route. The build receipt binds the admitted Core, actual object
 hash and length, target, source snapshot, symbol inventory and producer pins.
@@ -426,6 +428,123 @@ Encoding rederivation, behavioral equivalence, evaluation, adoption and
 rollback remain unavailable in this profile. The new check is restricted to
 the existing finite scalar object domain and does not enable other ARM64
 language, ABI or platform routes.
+
+## Explicit HIA ARM64 lowering and object owners
+
+The original hosted ARM64 target selection can additionally use two
+administrator-pinned HIA components: one resolves the finite scalar SSA
+program, assigns its slots and frame, and emits its complete A64 text; the
+other writes the selected relocatable object container. This is a separate
+producer selection. Both components run as Linux x86-64 host images. Neither
+the output target nor the worker becomes an ARM-hosted compiler.
+
+Configure all five fields below together, in addition to one of the two
+`hosted_scalar_object_profile` target selections. Omitting all five preserves
+the existing hosted producer. Partial tuples, unknown owner profiles,
+disallowed installation paths, or malformed digests are rejected.
+
+| Administrator field | Required value |
+| --- | --- |
+| `hosted_scalar_object_owner_profile` | `hepta.hia.program.arm64-scalar-hia-lowering-object.v1` |
+| `hosted_scalar_object_lowering_manifest` | Absolute path to the explicit HIA scalar-lowering manifest |
+| `hosted_scalar_object_lowering_manifest_sha256` | SHA256 of that complete manifest's original bytes |
+| `hosted_scalar_object_container_manifest` | Absolute path to the explicit HIA ARM64 container manifest |
+| `hosted_scalar_object_container_manifest_sha256` | SHA256 of that complete manifest's original bytes |
+
+The original helper, selfhost compiler, shared-delivery and selfhost-execution
+selections remain incompatible with this ARM route. Neither manifest belongs
+inside mutable worker state. The two manifests must name the same compiler
+bytes, and each must pass its existing source, image and manifest checks.
+Equal compiler digests alone do not transfer a cold qualification between
+different source contracts.
+
+Build both components through the corresponding public builders from a
+completed cold run of the exact installed Hepta source. For example, from
+that source checkout:
+
+```sh
+python3 -B tools/build_hia_arm64_scalar_lowering.py \
+  --compiler /private/qualification/B3.image.bin \
+  --cold-report /private/qualification/hia-cold.json \
+  --output /private/installation/arm64-lowering
+
+python3 -B tools/build_hia_arm64_object_container.py \
+  --compiler /private/qualification/B3.image.bin \
+  --cold-report /private/qualification/hia-cold.json \
+  --output /private/installation/arm64-container
+```
+
+Use the resulting manifest paths and exact raw-file digests to query the
+installed worker with the same selection that Runtime will use:
+
+```sh
+python3 -B -E -s -m hepta.hia_agent_worker \
+  --installation-manifest \
+  --hosted-scalar-object-profile hepta.hia.program.macos-arm64-scalar-object-hosted.v1 \
+  --hosted-scalar-object-owner-profile hepta.hia.program.arm64-scalar-hia-lowering-object.v1 \
+  --hosted-scalar-object-lowering-manifest /private/installation/arm64-lowering/manifest.json \
+  --hosted-scalar-object-lowering-manifest-sha256 LOWERING_MANIFEST_SHA256 \
+  --hosted-scalar-object-container-manifest /private/installation/arm64-container/manifest.json \
+  --hosted-scalar-object-container-manifest-sha256 CONTAINER_MANIFEST_SHA256
+```
+
+Replace both uppercase digest placeholders with the actual lowercase SHA256
+values. The Android target uses its existing administrator profile instead
+of the macOS profile. If supplied-object semantics are required, add the
+existing explicit proof-profile field and its fixed worker argument to both
+the configuration and installation query.
+
+Copy the returned worker, backend and catalog pins together. The source
+inventory identifies the installed worker; the selected backend identity
+additionally includes the two component identities and target/profile
+selection. Runtime serializes the complete operator configuration into the
+existing profile/request identity and passes the five fields on fixed argv.
+The original mutation key still identifies the same operation: changing a
+selection cannot silently replace its owner under an existing key. The
+eleven tool names and caller arguments are unchanged. A caller cannot
+provide a component path, choose its compiler, or turn on the owner profile.
+
+A completed selected `hia_emit` result reports
+`codegen_backend: "hia-native-arm64"` and the exact
+`hosted_scalar_object_owner_profile`, `target_triple` and
+`object_format`. The agent's native-owner build receipt retains the
+unaltered public two-owner builder receipt. It binds both complete component
+identities, their common compiler digest, admitted Core, actual text and
+object bytes, source snapshot, target and publication record. A result from
+a configuration without this owner selection must not introduce its marker
+or backend label.
+
+Completed selected `hia_verify` results carry the same owner and target
+markers. A Core-admission marker records which configuration was selected;
+it does not assert that either component was called or that its output has
+been proved. With no separate proof profile, only Core admission is
+available. With the existing supplied-object proof profile, the one native
+claim remains `lowering_refinement` over the exact emitted object and its
+original build receipt. The proof artifact additionally binds the owner
+marker, `lowering_identity`, `container_identity` and
+`compiler_sha256`; its five raw queries and original owned CLI/worker
+termination records remain mandatory. No component is re-emitted merely to
+verify or replay that proof.
+
+The opt-in hosted integration keeps every previous direct, selfhost,
+execution, hosted ARM and supplied-object scenario. It builds the two
+components once from the current cold B3 with a single 60-second preparation
+cap, retaining a three-second cleanup reserve and original compile receipts.
+It reuses the already inspected real sdist/wheel installation. Each target
+is then exercised through the actual Rust stdio router and SSH worker under
+both Core-only and separately selected proof configurations. Completed
+emission and proof replay must preserve the original response and artifact
+identities without adding an owner job. Existing request, memory, context,
+proof, query and workflow budgets remain unchanged.
+
+This route retains hosted Core admission, packet marshalling, worker JSON,
+artifact storage and orchestration. It does not establish a complete
+selfhosted backend, target execution, production activation, a sealed host
+mapping, or a whole-ISA/ABI theorem. ARM evaluation, adoption and rollback
+remain unavailable, and owner selection does not grant encoding or behavior
+equivalence claims. Its current source and producer pair require their own
+actual Rust and hosted integration results; previous source-pair results
+remain attached to those previous commits.
 
 ## Discovery and use
 
@@ -523,12 +642,24 @@ Runtime commit, retains the original cold and language reports, and builds the
 identity image only from the successful cold B3 compiler. Its cold qualification
 and cleanup budgets remain 180 and 3 seconds.
 
-Both catalog-consuming workflows in this execution-selection successor pin
-Hepta `a7a68d6f06dac75012c8d49970a3984231c27a42`, source tree
-`2d904fd4dfbccc3442c0aeeeb150f291dd03f042`. The combined producer retains the
-finite hosted ARM64 supplied-object proof route and adds the separately selected
-selfhost scalar shared execution route. The official catalog SHA256 is
+Both catalog-consuming workflows in this native ARM owner successor pin
+Hepta `5e52a3f1f43f2de78d9ae132e8f6698a5c136e64`, source tree
+`3a85f6bcc36abb387b6e2a6a0a4de52fb92d251d`. The explicit five-field owner
+selection adds finite HIA whole-function ARM64 lowering and object-container
+components while retaining the existing target and separate proof selections.
+The exact official catalog SHA256 is
+`ac996eb982166a5330ff93c881ec586cf039e24deca268285cb32f75a70b0116`.
+This new source pair requires its own original Rust and actual MCP/SSH
+qualification; a published pin or source-only controls do not establish it.
+
+The historical execution-selection pair was Runtime
+`46ee84c1810709fa28b0791a64f13d8303ffe542` with Hepta
+`a7a68d6f06dac75012c8d49970a3984231c27a42`, source tree
+`2d904fd4dfbccc3442c0aeeeb150f291dd03f042`. It retained the finite hosted
+ARM64 supplied-object proof route and separately selected selfhost scalar
+shared execution route, with catalog
 `946d9b5fb2fbcd6768c6de1810ce03e879d70717bdef1e8640e37e908c9ff140`.
+Its original completed qualification remains attached to that exact pair.
 The preceding Runtime `84b83a352c0ec92070a2f5594007909313318a18` paired with
 Hepta `7fedbee0f186ea3cc1d67987912697d6ce0f30a2` and catalog
 `76c33091be14559495262e18ce9d215b3f89728f506fbe7d0f284cf5c4599709`;

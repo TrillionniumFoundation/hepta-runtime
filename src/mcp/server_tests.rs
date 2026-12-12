@@ -1497,3 +1497,58 @@ async fn runtime_weight_semantic_replay_and_rejections_over_real_mcp() {
 		call_runtime_tool_text(&client, "weight_semantic_certificate", composite).await;
 	assert!(!failed, "{text}");
 }
+
+#[test]
+fn hia_registered_native_arm_owner_routes_keep_selection_out_of_caller_arguments() {
+	let registered: Vec<_> = OctofsServer::tool_router()
+		.list_all()
+		.into_iter()
+		.filter(|tool| tool.name.starts_with("hia_"))
+		.map(|tool| serde_json::to_value(tool).unwrap())
+		.collect();
+	assert_eq!(registered.len(), 11);
+	let fields = [
+		"hosted_scalar_object_owner_profile",
+		"hosted_scalar_object_lowering_manifest",
+		"hosted_scalar_object_lowering_manifest_sha256",
+		"hosted_scalar_object_container_manifest",
+		"hosted_scalar_object_container_manifest_sha256",
+	];
+	for tool in &registered {
+		assert_eq!(tool["inputSchema"]["additionalProperties"], false);
+		let inputs = tool["inputSchema"]["properties"].as_object().unwrap();
+		for field in fields {
+			assert!(
+				!inputs.contains_key(field),
+				"{} exposed {field}",
+				tool["name"]
+			);
+		}
+		let outputs = &tool["outputSchema"]["properties"]["result"]["properties"];
+		if matches!(tool["name"].as_str(), Some("hia_emit" | "hia_verify")) {
+			assert_eq!(
+				outputs["hosted_scalar_object_owner_profile"]["const"],
+				"hepta.hia.program.arm64-scalar-hia-lowering-object.v1"
+			);
+			assert!(outputs.get("target_triple").is_some());
+			assert!(outputs.get("object_format").is_some());
+		} else {
+			assert!(
+				outputs.get("hosted_scalar_object_owner_profile").is_none(),
+				"{} published an owner marker outside emit/verify",
+				tool["name"]
+			);
+		}
+	}
+	let emit = registered
+		.iter()
+		.find(|tool| tool["name"] == "hia_emit")
+		.unwrap();
+	let backends = emit["outputSchema"]["properties"]["result"]["properties"]["codegen_backend"]
+		["enum"]
+		.as_array()
+		.unwrap();
+	assert!(backends.iter().any(|backend| backend == "hia-direct"));
+	assert!(backends.iter().any(|backend| backend == "hia-selfhost"));
+	assert!(backends.iter().any(|backend| backend == "hia-native-arm64"));
+}
