@@ -17,6 +17,8 @@ use super::config::HostConfig;
 
 #[path = "ssh_direct.rs"]
 mod direct;
+#[path = "ssh_execution_trust.rs"]
+mod execution_trust;
 pub use direct::Guard as DirectTransportGuard;
 
 pub fn start_direct_transport() -> Result<DirectTransportGuard> {
@@ -413,7 +415,18 @@ pub fn shell_quote(value: &str) -> String {
 	out
 }
 
-pub fn ssh_base(host: &HostConfig) -> Command {
+/// Command and optional immutable administrator trust snapshot. A selected
+/// snapshot is retained by the original direct owner until actual child reaping.
+pub struct PreparedSshCommand {
+	command: Command,
+	trust: Option<execution_trust::Snapshot>,
+}
+
+pub async fn ssh_base(
+	host: &HostConfig,
+	deadline: tokio::time::Instant,
+) -> Result<PreparedSshCommand> {
+	let trust = execution_trust::prepare(host, deadline).await?;
 	let mut command = Command::new("ssh");
 	command
 		.arg("-T")
@@ -424,9 +437,12 @@ pub fn ssh_base(host: &HostConfig) -> Command {
 		.arg("-o")
 		.arg("StrictHostKeyChecking=yes")
 		.arg("-o")
-		.arg("ForwardAgent=no")
-		.arg(&host.ssh_target);
-	command
+		.arg("ForwardAgent=no");
+	if let Some(snapshot) = &trust {
+		snapshot.configure(&mut command);
+	}
+	command.arg(&host.ssh_target);
+	Ok(PreparedSshCommand { command, trust })
 }
 
 async fn read_bounded(mut reader: impl AsyncRead + Unpin) -> Result<Vec<u8>> {
@@ -463,14 +479,21 @@ async fn run_capture_until(
 	stdin_data: &[u8],
 	deadline: tokio::time::Instant,
 ) -> Result<std::process::Output> {
-	let mut command = ssh_base(host);
+	let PreparedSshCommand { mut command, trust } = ssh_base(host, deadline).await?;
 	command
 		.arg(remote_command)
 		.stdin(Stdio::piped())
 		.stdout(Stdio::piped())
 		.stderr(Stdio::piped())
 		.kill_on_drop(true);
-	direct::capture(&host.ssh_target, command, stdin_data, deadline).await
+	if let Some(snapshot) = trust {
+		direct::capture_with_entry(&host.ssh_target, command, stdin_data, deadline, move || {
+			Ok(snapshot)
+		})
+		.await
+	} else {
+		direct::capture(&host.ssh_target, command, stdin_data, deadline).await
+	}
 }
 
 /// Consume the embedding owner's capability in the independent SSH owner,
@@ -487,9 +510,12 @@ where
 	F: FnOnce() -> Result<G> + Send + 'static,
 	G: Send + 'static,
 {
-	let mut command = ssh_base(host);
+	let PreparedSshCommand { mut command, trust } = ssh_base(host, deadline).await?;
 	command.arg(remote_command);
-	capture_prepared(command, &host.ssh_target, stdin_data, deadline, enter).await
+	capture_prepared(command, &host.ssh_target, stdin_data, deadline, move || {
+		Ok((enter()?, trust))
+	})
+	.await
 }
 
 async fn capture_prepared<F, G>(

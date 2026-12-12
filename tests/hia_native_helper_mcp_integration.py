@@ -4247,7 +4247,7 @@ def main(argv=None):
                                 and all(refinement.get(key) is False for key in ("producer_reemission_used",
                                     "target_execution_observed", "execution_authority_granted")),
                                 "native ARM proof discovery changed the original finite owned-CLI contract")
-                    owner_guide = owner_session.read(owner_session.manifest["resources"]["native_core_arm64_owner_guide"])
+                    owner_guide = owner_session.read(owner_session.manifest["resources"]["native_arm64_owner_guide"])
                     require(bool(owner_guide), "selected native ARM owner guide is missing")
                     example = owner_session.read_json(owner_session.manifest["resources"]["examples"])
                     selfhost_identity_expected(example["core"])
