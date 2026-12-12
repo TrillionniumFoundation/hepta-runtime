@@ -18,7 +18,12 @@ use super::hia_contract::{self, sha256, MAX_WORKER_BYTES};
 use super::runtime::config::{runtime_config, valid_name, Platform, RuntimeConfig};
 use super::runtime::jobs::ProcessStartParams;
 
-const SELFHOST_SCALAR_SHARED_DELIVERY: &str = "selfhost-scalar-shared-v1";
+const SELFHOST_SHARED_SCALAR_PROFILE: &str = "hepta.hia.agent.selfhost-shared-scalar.v1";
+const SELFHOST_NARROW_SHARED_PROFILE: &str = "selfhost-scalar-shared-v1";
+const HOSTED_OBJECT_TARGETS: [&str; 2] = [
+	"macos-arm64-scalar-xor-object-hosted-v2",
+	"android-arm64-scalar-xor-object-hosted-v2",
+];
 
 #[derive(Clone, Debug, Deserialize, Serialize, PartialEq, Eq)]
 #[serde(deny_unknown_fields)]
@@ -35,6 +40,10 @@ pub struct HiaWorkerProfile {
 	pub worker_sha256: String,
 	pub backend_sha256: String,
 	pub catalog_sha256: String,
+	/// Administrator-selected cross-target object emission; never an execution profile.
+	/// Omission preserves the existing default producer and durable profile identity.
+	#[serde(default, skip_serializing_if = "Option::is_none")]
+	pub hosted_object_target: Option<String>,
 	/// Optional administrator-selected manifest for pinned native helper images.
 	/// Omitted legacy fields must not change durable profile/request identities.
 	#[serde(default, skip_serializing_if = "Option::is_none")]
@@ -47,9 +56,13 @@ pub struct HiaWorkerProfile {
 	pub selfhost_compiler_manifest: Option<String>,
 	#[serde(default, skip_serializing_if = "Option::is_none")]
 	pub selfhost_compiler_sha256: Option<String>,
-	/// Explicit finite shared delivery; absence preserves the canonical object producer.
+	/// Optional, separately qualified delivery around the selected object producer.
 	#[serde(default, skip_serializing_if = "Option::is_none")]
 	pub selfhost_delivery_profile: Option<String>,
+	#[serde(default, skip_serializing_if = "Option::is_none")]
+	pub selfhost_linker: Option<String>,
+	#[serde(default, skip_serializing_if = "Option::is_none")]
+	pub selfhost_linker_sha256: Option<String>,
 	#[serde(default = "default_timeout")]
 	pub timeout_seconds: u64,
 	#[serde(default = "default_memory")]
@@ -91,6 +104,25 @@ pub(super) fn validate_profile(config: &RuntimeConfig) -> Result<()> {
 	if profile.catalog_sha256 != hia_contract::catalog_sha256() {
 		bail!("HIA worker catalog differs from the runtime's registered tool contract");
 	}
+	if let Some(target) = &profile.hosted_object_target {
+		if !HOSTED_OBJECT_TARGETS.contains(&target.as_str()) {
+			bail!("HIA hosted object target is outside the fixed ARM scalar profile allowlist");
+		}
+		if [
+			&profile.native_helpers_manifest,
+			&profile.native_helpers_sha256,
+			&profile.selfhost_compiler_manifest,
+			&profile.selfhost_compiler_sha256,
+			&profile.selfhost_delivery_profile,
+			&profile.selfhost_linker,
+			&profile.selfhost_linker_sha256,
+		]
+		.into_iter()
+		.any(|selection| selection.is_some())
+		{
+			bail!("HIA hosted object emission cannot be mixed with selfhost or native-helper selections");
+		}
+	}
 	match (
 		&profile.native_helpers_manifest,
 		&profile.native_helpers_sha256,
@@ -125,15 +157,28 @@ pub(super) fn validate_profile(config: &RuntimeConfig) -> Result<()> {
 		}
 		_ => bail!("HIA selfhost compiler manifest and digest must be configured together"),
 	}
-	if let Some(delivery) = &profile.selfhost_delivery_profile {
-		if delivery != SELFHOST_SCALAR_SHARED_DELIVERY
-			|| profile.selfhost_compiler_manifest.is_none()
-			|| profile.selfhost_compiler_sha256.is_none()
-		{
-			bail!(
-				"HIA shared delivery requires the admitted scalar profile and paired compiler pins"
-			);
+	match (
+		&profile.selfhost_delivery_profile,
+		&profile.selfhost_linker,
+		&profile.selfhost_linker_sha256,
+	) {
+		(None, None, None) => {}
+		(Some(delivery), None, None)
+			if delivery == SELFHOST_NARROW_SHARED_PROFILE
+				&& profile.selfhost_compiler_manifest.is_some() => {}
+		(Some(delivery), Some(path), Some(digest)) => {
+			if profile.selfhost_compiler_manifest.is_none()
+				|| delivery != SELFHOST_SHARED_SCALAR_PROFILE
+				|| !super::rea_provider::is_sha256(digest)
+				|| !super::rea_provider::absolute_normal_path(path)
+				|| !inside(path, &host.allowed_read_path_prefixes)
+				|| inside(path, &host.protected_path_prefixes)
+				|| Path::new(path).starts_with(&profile.state_root)
+			{
+				bail!("HIA selfhost shared delivery requires its selected compiler, exact profile and pinned permitted linker outside mutable state");
+			}
 		}
+		_ => bail!("HIA selfhost delivery requires the broad profile/linker/digest triple or the narrow profile alone, with its selected compiler"),
 	}
 	if !(1..=3600).contains(&profile.timeout_seconds)
 		|| !(64 * 1024 * 1024..=16 * 1024 * 1024 * 1024).contains(&profile.memory_max_bytes)
@@ -312,6 +357,22 @@ pub(super) fn prepare_request(
 		.as_ref()
 		.context("HIA tools are disabled; configure a pinned HIA worker")?
 		.clone();
+	if profile.hosted_object_target.is_some() {
+		match tool {
+			"hia_emit"
+				if arguments["output_kind"] != "object"
+					|| arguments["codegen"]["kind"] != "canonical" =>
+			{
+				bail!("HIA hosted ARM emission admits canonical objects only");
+			}
+			"hia_evaluate" | "hia_adopt" | "hia_rollback" => {
+				bail!(
+					"HIA hosted ARM object emission does not enable evaluation or slot lifecycle"
+				);
+			}
+			_ => {}
+		}
+	}
 	if tool != "hia_describe"
 		&& tool != "hia_resource_read"
 		&& arguments["catalog_sha256"] != profile.catalog_sha256
@@ -360,6 +421,9 @@ pub(super) fn prepare_request(
 	for root in &profile.artifact_roots {
 		args.extend(["--artifact-root".into(), root.clone()]);
 	}
+	if let Some(target) = &profile.hosted_object_target {
+		args.extend(["--hosted-object-target".into(), target.clone()]);
+	}
 	if let (Some(manifest), Some(digest)) = (
 		&profile.native_helpers_manifest,
 		&profile.native_helpers_sha256,
@@ -382,8 +446,24 @@ pub(super) fn prepare_request(
 			digest.clone(),
 		]);
 	}
-	if let Some(delivery) = &profile.selfhost_delivery_profile {
-		args.extend(["--selfhost-delivery-profile".into(), delivery.clone()]);
+	if let (Some(delivery), Some(linker), Some(digest)) = (
+		&profile.selfhost_delivery_profile,
+		&profile.selfhost_linker,
+		&profile.selfhost_linker_sha256,
+	) {
+		args.extend([
+			"--selfhost-delivery-profile".into(),
+			delivery.clone(),
+			"--selfhost-linker".into(),
+			linker.clone(),
+			"--selfhost-linker-sha256".into(),
+			digest.clone(),
+		]);
+	} else if profile.selfhost_delivery_profile.as_deref() == Some(SELFHOST_NARROW_SHARED_PROFILE) {
+		args.extend([
+			"--selfhost-delivery-profile".into(),
+			SELFHOST_NARROW_SHARED_PROFILE.into(),
+		]);
 	}
 	args.push("--request-json-stdin".into());
 	let mut stdin = String::from_utf8(canonical(&serde_json::to_value(&worker)?)?)?;
@@ -454,25 +534,54 @@ fn validate_result_bindings(
 		if result["codegen_backend"] != expected {
 			bail!("HIA emission changed the administrator-selected producer");
 		}
-		let delivery = profile.selfhost_delivery_profile.as_deref();
-		if selfhost {
-			let kind = if delivery.is_some() {
-				"shared"
-			} else {
-				"object"
-			};
-			if arguments["output_kind"] != kind
+		if profile.hosted_object_target.is_some()
+			&& (arguments["output_kind"] != "object"
 				|| arguments["codegen"]["kind"] != "canonical"
-				|| result["linker_used"] != json!(delivery.is_some())
-			{
-				bail!("HIA selfhost emission differs from the selected canonical delivery");
+				|| result["linker_used"] != false
+				|| result.get("delivery_profile").is_some()
+				|| result.get("selfhost_delivery_profile").is_some())
+		{
+			bail!("HIA emission escaped its configured hosted ARM object-only scope");
+		}
+		if selfhost {
+			if arguments["codegen"]["kind"] != "canonical" {
+				bail!("HIA selfhost emission requires canonical lowering");
+			}
+			match arguments["output_kind"].as_str() {
+				Some("object")
+					if profile.selfhost_delivery_profile.as_deref()
+						!= Some(SELFHOST_NARROW_SHARED_PROFILE)
+						&& result["linker_used"] == false
+						&& result.get("delivery_profile").is_none()
+						&& result.get("selfhost_delivery_profile").is_none() => {}
+				Some("shared")
+					if profile.selfhost_delivery_profile.as_deref()
+						== Some(SELFHOST_SHARED_SCALAR_PROFILE)
+						&& result["delivery_profile"] == SELFHOST_SHARED_SCALAR_PROFILE
+						&& result.get("selfhost_delivery_profile").is_none()
+						&& result["linker_used"] == true => {}
+				Some("shared")
+					if profile.selfhost_delivery_profile.as_deref()
+						== Some(SELFHOST_NARROW_SHARED_PROFILE)
+						&& result["selfhost_delivery_profile"]
+							== SELFHOST_NARROW_SHARED_PROFILE
+						&& result.get("delivery_profile").is_none()
+						&& result["linker_used"] == true => {}
+				_ => bail!("HIA emission differs from its configured selfhost delivery scope"),
 			}
 		}
-		match delivery {
-			Some(selected) if result["selfhost_delivery_profile"] == selected => {}
-			None if result.get("selfhost_delivery_profile").is_none() => {}
-			_ => bail!("HIA emission changed the administrator-selected delivery profile"),
-		}
+	}
+	// Successful linking does not qualify native evaluation or slot lifecycle.
+	// Preserve honest rejected/unsupported results through the early return above.
+	if profile.hosted_object_target.is_some()
+		&& matches!(tool, "hia_evaluate" | "hia_adopt" | "hia_rollback")
+	{
+		bail!("HIA hosted ARM object emission does not qualify evaluation or slot lifecycle");
+	}
+	if profile.selfhost_compiler_manifest.is_some()
+		&& matches!(tool, "hia_evaluate" | "hia_adopt" | "hia_rollback")
+	{
+		bail!("HIA selfhost evaluation and slot lifecycle require separate qualification");
 	}
 	if tool == "hia_verify" {
 		let claims = arguments["claims"]
@@ -508,19 +617,6 @@ fn validate_result_bindings(
 			"native_helpers_sha256":profile.native_helpers_sha256
 		}))?);
 		for check in checks {
-			let shared_method =
-				check["checker"]["method"] == "independent_selfhost_scalar_shared_validation";
-			let shared_selected = profile.selfhost_delivery_profile.as_deref()
-				== Some(SELFHOST_SCALAR_SHARED_DELIVERY);
-			if shared_method && !shared_selected
-				|| shared_selected
-					&& check["claim"] == "lowering_refinement"
-					&& check["status"] == "proved"
-					&& subject.get("kind") == Some(&json!("native_artifact"))
-					&& !shared_method
-			{
-				bail!("HIA proof method differs from the selected scalar shared delivery");
-			}
 			for (field, value) in subject {
 				if check["subject"][field] != *value {
 					bail!("HIA proof scope changed its selected {field}");
@@ -549,10 +645,53 @@ fn validate_result_bindings(
 			{
 				bail!("HIA proof native selection differs from the admitted installation");
 			}
+			let method = check["checker"]["method"].as_str();
+			if method == Some("context_budget_exhausted")
+				&& (check["claim"] != "behavior_equivalence" || check["status"] != "unknown")
+			{
+				bail!("HIA exhausted verification budget cannot establish a proof");
+			}
+			if profile.hosted_object_target.is_some()
+				&& check["claim"] == "lowering_refinement"
+				&& (check["status"] != "unsupported"
+					|| method != Some("canonical_lowering_unsupported")
+					|| !check["checker"]["solver"].is_null()
+					|| !check["checker"]["auxiliary_checker_sha256"].is_null())
+			{
+				bail!("HIA hosted ARM objects have no independent lowering-refinement profile");
+			}
+			if check["claim"] == "lowering_refinement"
+				&& arguments["subject"]["kind"] == "native_artifact"
+			{
+				// A schema-valid method still must name this selected producer's
+				// independent checker, including unknown/unsupported outcomes.
+				let expected_method = if profile.hosted_object_target.is_some() {
+					"canonical_lowering_unsupported"
+				} else {
+					match profile.selfhost_delivery_profile.as_deref() {
+						Some(SELFHOST_SHARED_SCALAR_PROFILE) => {
+							"independent_selfhost_scalar_machine_validation"
+						}
+						Some(SELFHOST_NARROW_SHARED_PROFILE) => {
+							"independent_selfhost_scalar_shared_validation"
+						}
+						None => "independent_safe_core_machine_validation",
+						_ => bail!("HIA proof uses an unrecognized selfhost delivery selection"),
+					}
+				};
+				if method != Some(expected_method) {
+					bail!(
+						"HIA machine proof method differs from the administrator-selected producer"
+					);
+				}
+				if profile.selfhost_compiler_manifest.is_some()
+					&& profile.selfhost_delivery_profile.is_none()
+					&& check["status"] != "unsupported"
+				{
+					bail!("HIA selfhost object delivery has no independent machine proof profile");
+				}
+			}
 		}
-	}
-	if profile.selfhost_delivery_profile.is_some() && matches!(tool, "hia_evaluate" | "hia_adopt") {
-		bail!("HIA scalar shared delivery does not support evaluation or adoption");
 	}
 	if tool == "hia_describe" && result["catalog_sha256"] != profile.catalog_sha256 {
 		bail!("HIA discovery changed the admitted catalog identity");

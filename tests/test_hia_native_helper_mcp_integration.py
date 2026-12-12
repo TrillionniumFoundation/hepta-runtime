@@ -25,6 +25,18 @@ integration = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(integration)
 
 
+class _IsolatedFlags:
+    """Preserve the real interpreter flags while selecting the guard's isolated path."""
+    __slots__ = ("_original",)
+    isolated = 1
+
+    def __init__(self):
+        self._original = integration.sys.flags
+
+    def __getattr__(self, name):
+        return getattr(self._original, name)
+
+
 def written(path, value):
     raw = json.dumps(value, sort_keys=True, separators=(",", ":")).encode()
     path.write_bytes(raw)
@@ -636,6 +648,196 @@ class FailedWorkerOutputControls(unittest.TestCase):
             self.assertFalse(receipt["streams"]["stdout"]["observation"]["eof"])
 
 
+class QualificationModeSelectionTests(unittest.TestCase):
+    def test_object_and_shared_modes_cannot_silently_shadow_one_another(self):
+        arguments = ["--runtime", "runtime", "--runtime-source", "runtime-source",
+            "--hepta", "hepta", "--expected-runtime-source", "1" * 40,
+            "--expected-hepta-source", "2" * 40, "--cold-report", "cold.json",
+            "--output", "output"]
+        for flags in (("--selfhost-object-producer", "--selfhost-shared"),
+                      ("--selfhost-shared", "--selfhost-object-producer")):
+            with self.subTest(flags=flags), mock.patch("sys.stderr"), \
+                    mock.patch.object(integration, "require",
+                        side_effect=AssertionError("ambiguous modes reached scenario admission")), \
+                    self.assertRaises(SystemExit) as caught:
+                integration.main(arguments + list(flags))
+            self.assertEqual(caught.exception.code, 2)
+
+
+class NarrowQualificationModeControls(unittest.TestCase):
+    def arguments(self):
+        return ["--runtime", "runtime", "--runtime-source", "runtime-source",
+            "--hepta", "hepta", "--expected-runtime-source", "1" * 40,
+            "--expected-hepta-source", "2" * 40, "--cold-report", "cold.json",
+            "--output", "output"]
+
+    def test_narrow_mode_cannot_shadow_either_existing_producer_scenario(self):
+        narrow = "--selfhost-narrow-shared"
+        for other in ("--selfhost-object-producer", "--selfhost-shared"):
+            for flags in ((narrow, other), (other, narrow)):
+                with self.subTest(flags=flags), mock.patch("sys.stderr"), \
+                        mock.patch.object(integration, "require",
+                            side_effect=AssertionError("ambiguous modes reached scenario admission")), \
+                        self.assertRaises(SystemExit) as caught:
+                    integration.main(self.arguments() + list(flags))
+                self.assertEqual(caught.exception.code, 2)
+
+    def test_narrow_mode_keeps_the_real_hosted_runner_guard(self):
+        with mock.patch.dict(integration.os.environ, {}, clear=True), \
+                mock.patch.object(integration.sys, "flags", _IsolatedFlags()), \
+                mock.patch.object(integration.sys, "dont_write_bytecode", True), \
+                mock.patch.object(integration.os, "umask",
+                    side_effect=AssertionError("unadmitted scenario reached setup")), \
+                self.assertRaisesRegex(RuntimeError, "disposable GitHub-hosted runner"):
+            integration.main(self.arguments() + ["--selfhost-narrow-shared", "--allow-disposable-sshd"])
+
+
+class NarrowProofCaptureControls(unittest.TestCase):
+    """Synthetic wire-evidence checks only; these fixtures do not prove machine code."""
+    def setUp(self):
+        self.object_bytes, self.image_bytes = b"inert object fixture", b"inert image fixture"
+        self.object_ref = {"sha256": sha256(self.object_bytes).hexdigest(), "id": "object"}
+        self.image_ref = {"sha256": sha256(self.image_bytes).hexdigest(), "id": "image"}
+        self.candidate = {"sha256": "1" * 64, "id": "candidate"}
+        self.subject = {"kind": "native_artifact", "backend_profile": {"id": "narrow"},
+            "native_artifact": self.image_ref, "build_receipt": {"sha256": "2" * 64, "id": "build"}}
+        self.check = {"status": "proved", "claim": "lowering_refinement",
+            "checker": {"name": "hepta.hia_safe_core.validate_safe_core_artifact",
+                        "method": integration.NARROW_SELFHOST_METHOD},
+            "global_safety_proved": False, "execution_authority_granted": False,
+            "assumptions": ["synthetic assumption"], "unproved_obligations": ["synthetic boundary"],
+            "subject": {**self.subject, "candidate": self.candidate, "candidate_core_sha256": "3" * 64}}
+        binding = {"native_artifact": self.image_ref, "build_receipt": self.subject["build_receipt"],
+            "object_artifact": self.object_ref, "object_sha256": self.object_ref["sha256"],
+            "final_image_sha256": self.image_ref["sha256"], "candidate_core_sha256": "3" * 64,
+            "input_sha256": "4" * 64, "delivery_profile": integration.NARROW_SELFHOST_DELIVERY,
+            "artifact_layout": integration.NARROW_ARTIFACT_LAYOUT, "output_kind": "shared",
+            "foreign_buffer_exports": [], "entry_symbols": ["transform"]}
+        rows, queries = [], []
+        self.query_bytes = {}
+        for index, (name, result) in enumerate(integration.NARROW_PROOF_OBLIGATIONS):
+            filename = f"{index:02d}-{name}.smt2"
+            data = ("; inert query fixture " + name + "\n").encode()
+            digest = sha256(data).hexdigest()
+            self.query_bytes[digest] = data
+            rows.append({"name": name, "expected": result, "result": result,
+                         "query_file": filename, "query_sha256": digest})
+            queries.append({"name": filename, "sha256": digest, "artifact": {"sha256": digest}})
+        raw = {"status": "smt_validated", "ok": True, "complete": True,
+            "profile": integration.NARROW_ARTIFACT_PROFILE,
+            "artifact_input_profile": integration.NARROW_ARTIFACT_PROFILE,
+            "validation_mode": "independent_supplied_bytes", "core_schema": "hepta.hia.program.v8",
+            "subject": {"core_sha256": "3" * 64, "input_sha256": "4" * 64,
+                "object_sha256": self.object_ref["sha256"], "final_image_sha256": self.image_ref["sha256"],
+                "entry_symbol": "transform", "foreign_buffer_exports": [],
+                "artifact_layout": integration.NARROW_ARTIFACT_LAYOUT},
+            "checker": {"producer_reemission_used": False},
+            "claims": {"all_input_refinement_in_independent_model": True,
+                "full_rax_result_normalized_for_arbitrary_argument_high_bits": True,
+                "serialized_receipt_authorizes_execution": False},
+            "image_binding": {"object_sha256": self.object_ref["sha256"],
+                "final_image_sha256": self.image_ref["sha256"], "entry_symbol": "transform",
+                "layout": integration.NARROW_ARTIFACT_LAYOUT, "dynamic_imports": [], "relocations": []},
+            "obligations": rows}
+        self.evidence = {"method": integration.NARROW_SELFHOST_METHOD,
+            "profile": integration.NARROW_ARTIFACT_PROFILE, "service_profile": integration.NARROW_SERVICE_PROFILE,
+            "delivery_profile": integration.NARROW_SELFHOST_DELIVERY, "outcome": "proved", "deadline_met": True,
+            "artifact_binding": binding, "validation": raw, "queries": queries,
+            "source_identity": {"hia_safe_core_selfhost_leaf_elf.py": "5" * 64}}
+
+    def capture(self, check=None, evidence=None, *, object_bytes=None, image_bytes=None):
+        return integration.validate_selfhost_narrow_proof_capture(
+            self.check if check is None else check, self.evidence if evidence is None else evidence,
+            candidate=self.candidate, subject=self.subject, object_artifact=self.object_ref,
+            object_bytes=self.object_bytes if object_bytes is None else object_bytes,
+            image_bytes=self.image_bytes if image_bytes is None else image_bytes)
+
+    def test_complete_scoped_capture_retains_all_five_query_bytes(self):
+        self.capture()
+        with tempfile.TemporaryDirectory() as temporary:
+            directory = Path(temporary) / "queries"
+            session = SimpleNamespace(read=lambda ref: self.query_bytes[ref["sha256"]])
+            integration.retain_narrow_queries(session, self.evidence["validation"],
+                                              self.evidence["queries"], directory)
+            self.assertEqual(sorted(path.name for path in directory.iterdir()),
+                             [row["name"] for row in self.evidence["queries"]])
+            for row in self.evidence["queries"]:
+                self.assertEqual((directory / row["name"]).read_bytes(), self.query_bytes[row["sha256"]])
+
+    def test_foreign_method_profiles_and_non_proved_authority_are_refused(self):
+        for path, value in (
+                (("checker", "method"), "independent_selfhost_scalar_machine_validation"),
+                (("checker", "name"), "producer-replay"), (("status",), "unknown"),
+                (("global_safety_proved",), True), (("execution_authority_granted",), True),
+                (("assumptions",), []), (("unproved_obligations",), [])):
+            changed = copy.deepcopy(self.check)
+            parent = changed if len(path) == 1 else changed[path[0]]
+            parent[path[-1]] = value
+            with self.subTest(path=path), self.assertRaises(RuntimeError):
+                self.capture(check=changed)
+        for field in ("method", "profile", "service_profile", "delivery_profile", "outcome", "deadline_met"):
+            changed = copy.deepcopy(self.evidence)
+            changed[field] = False if field == "deadline_met" else "foreign"
+            with self.subTest(field=field), self.assertRaises(RuntimeError):
+                self.capture(evidence=changed)
+
+    def test_object_final_core_entry_and_layout_binding_cannot_be_substituted(self):
+        for field, value in (("candidate_core_sha256", "f" * 64), ("input_sha256", "f" * 64),
+                ("object_sha256", "f" * 64), ("final_image_sha256", "f" * 64),
+                ("artifact_layout", "foreign"), ("entry_symbols", ["other"]),
+                ("foreign_buffer_exports", [["other", "read"]]), ("output_kind", "object")):
+            changed = copy.deepcopy(self.evidence)
+            changed["artifact_binding"][field] = value
+            with self.subTest(field=field), self.assertRaises(RuntimeError):
+                self.capture(evidence=changed)
+        for field in ("object_bytes", "image_bytes"):
+            with self.subTest(field=field), self.assertRaises(RuntimeError):
+                self.capture(**{field: b"different inert bytes"})
+
+    def test_incomplete_or_reemitted_validation_cannot_pass_the_capture_check(self):
+        for field, value in (("complete", False), ("ok", False), ("core_schema", "hepta.hia.program.v6"),
+                ("validation_mode", "complete_native_rederivation"), ("status", "unknown")):
+            changed = copy.deepcopy(self.evidence)
+            changed["validation"][field] = value
+            with self.subTest(field=field), self.assertRaises(RuntimeError):
+                self.capture(evidence=changed)
+        for field in ("dynamic_imports", "relocations"):
+            changed = copy.deepcopy(self.evidence)
+            changed["validation"]["image_binding"][field] = ["foreign"]
+            with self.subTest(field=field), self.assertRaises(RuntimeError):
+                self.capture(evidence=changed)
+        changed = copy.deepcopy(self.evidence)
+        changed["validation"]["checker"]["producer_reemission_used"] = True
+        with self.assertRaises(RuntimeError):
+            self.capture(evidence=changed)
+
+    def test_query_omission_reordering_result_and_identity_changes_are_refused(self):
+        for mutation in ("missing", "order", "result", "expected", "filename", "digest", "artifact"):
+            changed = copy.deepcopy(self.evidence)
+            if mutation == "missing":
+                changed["queries"].pop()
+            elif mutation == "order":
+                changed["validation"]["obligations"].reverse()
+            elif mutation in {"result", "expected"}:
+                changed["validation"]["obligations"][0][mutation] = "unknown"
+            elif mutation == "filename":
+                changed["queries"][0]["name"] = "../foreign.smt2"
+            elif mutation == "digest":
+                changed["queries"][0]["sha256"] = "0" * 64
+            else:
+                changed["queries"][0]["artifact"]["sha256"] = "0" * 64
+            with self.subTest(mutation=mutation), self.assertRaises(RuntimeError):
+                self.capture(evidence=changed)
+
+    def test_query_readback_requires_the_actual_bytes_from_the_issued_reference(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            directory = Path(temporary) / "queries"
+            session = SimpleNamespace(read=lambda _ref: b"different inert query")
+            with self.assertRaisesRegex(RuntimeError, "query bytes read through MCP"):
+                integration.retain_narrow_queries(session, self.evidence["validation"],
+                                                  self.evidence["queries"], directory)
+            self.assertEqual(list(directory.iterdir()), [])
+
 
 class SelfhostScalarSharedEvidenceControls(unittest.TestCase):
     """Synthetic binding controls; none of these fixture bytes is executable."""
@@ -753,6 +955,26 @@ class SelfhostScalarSharedEvidenceControls(unittest.TestCase):
                     value["obligations"].append(copy.deepcopy(value["obligations"][-1]))
                 with self.assertRaises(RuntimeError):
                     self.validate()
+
+
+class PairedNarrowSelectorControls(unittest.TestCase):
+    def test_main_paired_narrow_selector_keeps_its_object_prerequisite_and_hosted_guard(self):
+        arguments = NarrowQualificationModeControls().arguments()
+        paired = "--selfhost-scalar-shared-producer"
+        for extra in ([], ["--selfhost-shared"], ["--selfhost-narrow-shared"]):
+            with self.subTest(extra=extra), \
+                    mock.patch.object(integration.os, "umask",
+                        side_effect=AssertionError("unadmitted selector reached setup")), \
+                    self.assertRaisesRegex(RuntimeError, "retains the original object-only control scenario"):
+                integration.main(arguments + [paired] + extra)
+        with mock.patch.dict(integration.os.environ, {}, clear=True), \
+                mock.patch.object(integration.sys, "flags", _IsolatedFlags()), \
+                mock.patch.object(integration.sys, "dont_write_bytecode", True), \
+                mock.patch.object(integration.os, "umask",
+                    side_effect=AssertionError("unadmitted selector reached setup")), \
+                self.assertRaisesRegex(RuntimeError, "disposable GitHub-hosted runner"):
+            integration.main(arguments + ["--selfhost-object-producer", paired, "--allow-disposable-sshd"])
+
 
 if __name__ == "__main__":
     unittest.main()

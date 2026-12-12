@@ -1,5 +1,5 @@
 {
-  "catalog_sha256": "e9f14657a5447e6ccee76fb7b09be0fe5393190225001e5a2bfbf7a6a5b10ce4",
+  "catalog_sha256": "e63c4525314dde3e0465eb7b262bfd215e3915f3a6be99494e88bc4980e92315",
   "execution_backend": "Pinned HIA worker through the existing native durable process owner",
   "name": "Hepta HIA Agent Native Tools",
   "schema": "hepta-native-tool-contract-v1",
@@ -2360,7 +2360,7 @@
         "openWorldHint": true,
         "readOnlyHint": false
       },
-      "description": "Emit machine code using the operator-selected HIA producer. The direct producer accepts canonical lowering or an explicit supported checked Agent machine plan. The selfhost producer defaults to explicit primitive v8 scalar canonical object output with its server-pinned compiler. An administrator may instead select selfhost-scalar-shared-v1: one pure primitive-v8 u8 argument/result and one straight-line block, with zero-import shared linkage and fresh independent supplied-byte proof before publication. That profile does not enable evaluation or adoption. Callers cannot choose an executable, compiler pin or delivery profile. No implicit optimizer, LLVM codegen or external assembler fallback is permitted. Shared output may use a separately identified linker. Reverify actual Core/plan bytes; build success does not claim execution or whole-language refinement. The build receipt retains the actual emitted object artifact and binds it to the final native bytes for independent consumers. Unsupported targets/plans return a diagnostic.",
+      "description": "Emit machine code using the operator-selected HIA producer. The direct producer accepts canonical lowering or an explicit supported checked Agent machine plan. The selfhost producer accepts explicit primitive v8 scalar canonical object output with its server-pinned compiler. An administrator may additionally enable the pinned pure scalar shared delivery profile. The separate selfhost-scalar-shared-v1 profile admits one pure primitive-v8 u8 argument/result and one straight-line block, with zero-import shared linkage and fresh independent supplied-byte proof before publication. These profiles do not enable evaluation or adoption. Callers cannot choose an executable, compiler pin, delivery profile or linker pin. No implicit optimizer, LLVM codegen or external assembler fallback is permitted. Shared output may use a separately identified linker. Reverify actual Core/plan bytes; build success does not claim execution or whole-language refinement. The build receipt retains the actual emitted object artifact and binds it to the final native bytes for independent consumers. Unsupported targets/plans return a diagnostic.",
       "inputSchema": {
         "$schema": "https://json-schema.org/draft/2020-12/schema",
         "additionalProperties": false,
@@ -2813,42 +2813,23 @@
             "additionalProperties": false,
             "allOf": [
               {
-                "if": {
-                  "properties": {
-                    "codegen_backend": {
-                      "const": "hia-selfhost"
-                    }
-                  }
-                },
-                "then": {
-                  "else": {
-                    "properties": {
-                      "linker_used": {
-                        "const": false
+                "else": {
+                  "not": {
+                    "anyOf": [
+                      {
+                        "required": [
+                          "delivery_profile"
+                        ]
+                      },
+                      {
+                        "required": [
+                          "selfhost_delivery_profile"
+                        ]
                       }
-                    }
-                  },
-                  "if": {
-                    "required": [
-                      "selfhost_delivery_profile"
                     ]
-                  },
-                  "then": {
-                    "properties": {
-                      "linker_used": {
-                        "const": true
-                      }
-                    }
                   }
-                }
-              },
-              {
-                "if": {
-                  "required": [
-                    "selfhost_delivery_profile"
-                  ]
                 },
-                "then": {
+                "if": {
                   "properties": {
                     "codegen_backend": {
                       "const": "hia-selfhost"
@@ -2857,6 +2838,20 @@
                       "const": true
                     }
                   }
+                },
+                "then": {
+                  "oneOf": [
+                    {
+                      "required": [
+                        "delivery_profile"
+                      ]
+                    },
+                    {
+                      "required": [
+                        "selfhost_delivery_profile"
+                      ]
+                    }
+                  ]
                 }
               }
             ],
@@ -2934,6 +2929,9 @@
                   "hia-selfhost"
                 ],
                 "type": "string"
+              },
+              "delivery_profile": {
+                "const": "hepta.hia.agent.selfhost-shared-scalar.v1"
               },
               "external_assembler_used": {
                 "const": false
@@ -5843,6 +5841,7 @@
                             "canonical_lowering_unsupported",
                             "complete_native_rederivation",
                             "independent_safe_core_machine_validation",
+                            "independent_selfhost_scalar_machine_validation",
                             "independent_selfhost_scalar_shared_validation"
                           ],
                           "type": "string"

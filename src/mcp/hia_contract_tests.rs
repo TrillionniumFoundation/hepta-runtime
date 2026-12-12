@@ -64,6 +64,26 @@ fn equivalence_and_refinement_cannot_omit_their_actual_subjects() {
 }
 
 #[test]
+fn required_verify_fields_are_reported_before_conditional_constraints() {
+	validate_input("hia_verify", &verify_request()).unwrap();
+	for missing in [
+		&["validation_profile", "subject", "claims"][..],
+		&["claims"][..],
+		&["subject"][..],
+	] {
+		let mut request = verify_request();
+		for field in missing {
+			assert!(request.as_object_mut().unwrap().remove(*field).is_some());
+		}
+		let error = validate_input("hia_verify", &request).unwrap_err();
+		assert_eq!(
+			error.to_string(),
+			format!("arguments.{}: required field is absent", missing[0])
+		);
+	}
+}
+
+#[test]
 fn version_numbers_remain_lossless_and_bounded() {
 	let mut request = json!({"catalog_sha256":"a".repeat(64), "context":profile(), "request_key":"adopt-1",
 		"target_slot":"main", "expected_current":{"generation":"18446744073709551615", "epoch":"0"},
@@ -110,6 +130,40 @@ fn emission_cannot_claim_execution_adoption_or_a_hidden_compiler() {
 }
 
 #[test]
+fn shared_delivery_profile_belongs_only_to_linked_selfhost_emission() {
+	for backend in ["hia-direct", "hia-selfhost"] {
+		for linked in [false, true] {
+			let mut response = json!({"contract_version":CONTRACT_VERSION, "request_id":"emit-1",
+				"status":"completed", "result":{
+					"candidate":reference(), "native_artifact":reference(), "build_receipt":reference(),
+					"backend_profile":profile(), "target_profile":profile(), "codegen_backend":backend,
+					"llvm_codegen_used":false, "external_assembler_used":false, "linker_used":linked,
+					"native_execution_observed":false, "adopted":false}});
+			let shared_selfhost = backend == "hia-selfhost" && linked;
+			assert_eq!(
+				validate_output("hia_emit", &response).is_ok(),
+				!shared_selfhost,
+				"missing delivery: {backend}, linked={linked}"
+			);
+			response["result"]["delivery_profile"] =
+				json!("hepta.hia.agent.selfhost-shared-scalar.v1");
+			assert_eq!(
+				validate_output("hia_emit", &response).is_ok(),
+				shared_selfhost,
+				"selected delivery: {backend}, linked={linked}"
+			);
+			for value in [
+				Value::Null,
+				json!("hepta.hia.agent.selfhost-shared-scalar.v2"),
+			] {
+				response["result"]["delivery_profile"] = value;
+				assert!(validate_output("hia_emit", &response).is_err());
+			}
+		}
+	}
+}
+
+#[test]
 fn resource_uris_are_exact_opaque_names_and_pages_are_bounded() {
 	validate_input(
 		"hia_resource_read",
@@ -142,11 +196,89 @@ fn resource_uris_are_exact_opaque_names_and_pages_are_bounded() {
 
 #[test]
 fn a_new_schema_constraint_cannot_be_silently_ignored() {
-	assert!(validate_vocabulary(
-		&json!({"type":"string", "unimplemented_constraint":true}),
-		&mut BTreeMap::new()
+	for schema in [
+		json!({"type":"string", "unimplemented_constraint":true}),
+		json!({"if":true, "then":true, "else":{"unimplemented_constraint":true}}),
+		json!({"if":false, "then":true, "else":{"unimplemented_constraint":true}}),
+	] {
+		assert!(validate_vocabulary(&schema, &mut BTreeMap::new()).is_err());
+	}
+}
+
+#[test]
+fn conditional_schema_validates_only_the_selected_branch() {
+	let schema = json!({"if":{"type":"integer"}, "then":{"minimum":0}, "else":{"const":"outside"}});
+	validate_vocabulary(&schema, &mut BTreeMap::new()).unwrap();
+	for (value, valid) in [
+		(json!(0), true),
+		(json!(-1), false),
+		(json!("outside"), true),
+		(json!("other"), false),
+		(json!(false), false),
+	] {
+		assert_eq!(check(&schema, &value, "$", 0).is_ok(), valid, "{value}");
+	}
+	for condition in [false, true] {
+		let schema = json!({"if":condition, "then":condition, "else":!condition});
+		validate_vocabulary(&schema, &mut BTreeMap::new()).unwrap();
+		check(&schema, &json!({}), "$", 0).unwrap();
+	}
+}
+
+#[test]
+fn required_diagnostics_preserve_conditional_scope_and_absent_discriminators() {
+	let schema = json!({
+		"if":{"required":["kind"], "properties":{"kind":{"const":"selected"}}},
+		"then":{"required":["payload"], "properties":{"payload":{"const":1}}},
+		"else":{"required":["fallback"], "properties":{"fallback":{"const":true}}}
+	});
+	validate_vocabulary(&schema, &mut BTreeMap::new()).unwrap();
+	for (value, valid) in [
+		(json!({"fallback":true}), true),
+		(json!({}), false),
+		(json!({"kind":"selected", "payload":1}), true),
+		(
+			json!({"kind":"selected", "payload":1, "fallback":false}),
+			true,
+		),
+		(json!({"kind":"selected", "payload":2}), false),
+		(json!({"kind":"selected", "fallback":true}), false),
+		(json!({"kind":"other", "fallback":true, "payload":2}), true),
+		(json!({"kind":"other", "payload":1}), false),
+	] {
+		assert_eq!(check(&schema, &value, "$", 0).is_ok(), valid, "{value}");
+	}
+	let mut no_discriminator_requirement = schema;
+	assert!(no_discriminator_requirement["if"]
+		.as_object_mut()
+		.unwrap()
+		.remove("required")
+		.is_some());
+	assert!(check(
+		&no_discriminator_requirement,
+		&json!({"fallback":true}),
+		"$",
+		0
 	)
 	.is_err());
+	check(&no_discriminator_requirement, &json!({"payload":1}), "$", 0).unwrap();
+}
+
+#[test]
+fn absent_conditional_branches_do_not_invent_a_constraint() {
+	for (schema, integer_valid, string_valid) in [
+		(json!({"if":{"type":"integer"}, "then":false}), false, true),
+		(json!({"if":{"type":"integer"}, "else":false}), true, false),
+		(json!({"if":{"type":"integer"}}), true, true),
+		(json!({"then":false, "else":false}), true, true),
+	] {
+		validate_vocabulary(&schema, &mut BTreeMap::new()).unwrap();
+		assert_eq!(check(&schema, &json!(3), "$", 0).is_ok(), integer_valid);
+		assert_eq!(
+			check(&schema, &json!("other"), "$", 0).is_ok(),
+			string_valid
+		);
+	}
 }
 
 #[test]
@@ -178,6 +310,49 @@ fn every_proof_outcome_carries_its_scope_without_global_authority() {
 		validate_output("hia_verify", &response).unwrap();
 		let encoded = wire(response).unwrap();
 		assert!(serde_json::to_vec(&encoded).unwrap().len() < MAX_WORKER_BYTES);
+	}
+}
+
+#[test]
+fn selfhost_scalar_machine_proofs_require_exact_method_and_complete_scope() {
+	let mut response = scoped_verification_response();
+	let subject = json!({"kind":"native_artifact", "backend_profile":profile(),
+		"native_artifact":reference(), "build_receipt":reference()});
+	response["result"]["subject"] = subject.clone();
+	for (name, value) in subject.as_object().unwrap() {
+		response["result"]["checks"][0]["subject"][name] = value.clone();
+	}
+	response["result"]["checks"][0]["claim"] = json!("lowering_refinement");
+	response["result"]["checks"][0]["property"]["id"] = json!("lowering_refinement");
+	response["result"]["checks"][0]["checker"]["method"] =
+		json!("independent_selfhost_scalar_machine_validation");
+	for status in ["proved", "refuted", "unknown", "unsupported", "not_run"] {
+		response["result"]["checks"][0]["status"] = json!(status);
+		validate_output("hia_verify", &response).unwrap();
+	}
+	response["result"]["checks"][0]["status"] = json!("proved");
+	for method in [
+		Value::Null,
+		json!(true),
+		json!(1),
+		json!("independent_selfhost_scalar_machine_validation_v2"),
+	] {
+		let mut changed = response.clone();
+		changed["result"]["checks"][0]["checker"]["method"] = method;
+		assert!(validate_output("hia_verify", &changed).is_err());
+	}
+	for field in ["global_safety_proved", "execution_authority_granted"] {
+		let mut changed = response.clone();
+		changed["result"]["checks"][0][field] = json!(true);
+		assert!(validate_output("hia_verify", &changed).is_err(), "{field}");
+	}
+	for field in ["assumptions", "unproved_obligations", "evidence_artifact"] {
+		let mut changed = response.clone();
+		changed["result"]["checks"][0]
+			.as_object_mut()
+			.unwrap()
+			.remove(field);
+		assert!(validate_output("hia_verify", &changed).is_err(), "{field}");
 	}
 }
 
@@ -304,6 +479,123 @@ fn lowering_plan_and_native_proofs_retain_the_exact_selected_subject() {
 				validate_output("hia_verify", &changed).is_err(),
 				"{kind}/{name}"
 			);
+		}
+	}
+}
+
+#[test]
+fn narrow_and_broad_delivery_markers_are_exclusive_in_the_actual_catalog() {
+	for backend in ["hia-direct", "hia-selfhost"] {
+		for linked in [false, true] {
+			for mask in 0..=3 {
+				let mut response = json!({"contract_version":CONTRACT_VERSION,"request_id":"marker-matrix",
+					"status":"completed","result":{
+						"candidate":reference(),"native_artifact":reference(),"build_receipt":reference(),
+						"backend_profile":profile(),"target_profile":profile(),"codegen_backend":backend,
+						"llvm_codegen_used":false,"external_assembler_used":false,"linker_used":linked,
+						"native_execution_observed":false,"adopted":false}});
+				if mask & 1 != 0 {
+					response["result"]["delivery_profile"] =
+						json!("hepta.hia.agent.selfhost-shared-scalar.v1");
+				}
+				if mask & 2 != 0 {
+					response["result"]["selfhost_delivery_profile"] =
+						json!("selfhost-scalar-shared-v1");
+				}
+				let expected = if backend == "hia-selfhost" && linked {
+					mask == 1 || mask == 2
+				} else {
+					mask == 0
+				};
+				assert_eq!(
+					validate_output("hia_emit", &response).is_ok(),
+					expected,
+					"backend={backend}, linked={linked}, marker mask={mask}"
+				);
+				if mask == 2 {
+					for value in [
+						Value::Null,
+						json!(false),
+						json!(1),
+						json!(""),
+						json!("selfhost-scalar-shared-v2"),
+					] {
+						let mut changed = response.clone();
+						changed["result"]["selfhost_delivery_profile"] = value;
+						assert!(validate_output("hia_emit", &changed).is_err());
+					}
+				}
+			}
+		}
+	}
+}
+
+#[test]
+fn narrow_machine_method_keeps_the_complete_scoped_proof_contract() {
+	let mut response = scoped_verification_response();
+	let subject = json!({"kind":"native_artifact","backend_profile":profile(),
+		"native_artifact":reference(),"build_receipt":reference()});
+	response["result"]["subject"] = subject.clone();
+	for (name, value) in subject.as_object().unwrap() {
+		response["result"]["checks"][0]["subject"][name] = value.clone();
+	}
+	response["result"]["checks"][0]["claim"] = json!("lowering_refinement");
+	response["result"]["checks"][0]["property"]["id"] = json!("lowering_refinement");
+	response["result"]["checks"][0]["checker"]["method"] =
+		json!("independent_selfhost_scalar_shared_validation");
+	for status in ["proved", "refuted", "unknown", "unsupported", "not_run"] {
+		response["result"]["checks"][0]["status"] = json!(status);
+		validate_output("hia_verify", &response).unwrap();
+	}
+	for method in [
+		Value::Null,
+		json!(true),
+		json!(1),
+		json!("independent_selfhost_scalar_shared_validation_v2"),
+	] {
+		let mut changed = response.clone();
+		changed["result"]["checks"][0]["checker"]["method"] = method;
+		assert!(validate_output("hia_verify", &changed).is_err());
+	}
+	for field in [
+		"assumptions",
+		"unproved_obligations",
+		"evidence_artifact",
+		"assumptions_artifact",
+	] {
+		let mut changed = response.clone();
+		assert!(changed["result"]["checks"][0]
+			.as_object_mut()
+			.unwrap()
+			.remove(field)
+			.is_some());
+		assert!(validate_output("hia_verify", &changed).is_err(), "{field}");
+	}
+	for field in ["global_safety_proved", "execution_authority_granted"] {
+		let mut changed = response.clone();
+		changed["result"]["checks"][0][field] = json!(true);
+		assert!(validate_output("hia_verify", &changed).is_err(), "{field}");
+	}
+}
+
+#[test]
+fn delivery_and_compiler_choices_remain_absent_from_agent_emission_arguments() {
+	let request = json!({"catalog_sha256":"a".repeat(64),"context":profile(),"request_key":"emit",
+		"candidate":reference(),"backend_profile":profile(),"output_kind":"shared",
+		"codegen":{"kind":"canonical","lowering_profile":profile()},"verification_receipts":[]});
+	validate_input("hia_emit", &request).unwrap();
+	for field in [
+		"delivery_profile",
+		"selfhost_delivery_profile",
+		"selfhost_compiler_manifest",
+		"selfhost_compiler_sha256",
+		"selfhost_linker",
+		"selfhost_linker_sha256",
+	] {
+		for value in [Value::Null, json!("caller-selected")] {
+			let mut changed = request.clone();
+			changed[field] = value;
+			assert!(validate_input("hia_emit", &changed).is_err(), "{field}");
 		}
 	}
 }

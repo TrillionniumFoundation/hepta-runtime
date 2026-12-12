@@ -5,6 +5,7 @@
 Offline protocol controls; no installed service or native execution is claimed.
 """
 import copy
+from hashlib import sha256
 import json
 from pathlib import Path
 import sys
@@ -29,6 +30,23 @@ class HiaCatalogTests(unittest.TestCase):
         frozen = json.loads((ROOT / "deploy/contracts/hepta-hia-agent-native-v1.json").read_bytes())
         self.assertEqual(canonical(freeze()), canonical(frozen))
         ToolContract(frozen).verify_integrity()
+
+    def test_worker_examples_pin_the_exact_embedded_catalog(self):
+        expected = sha256((ROOT / "src/mcp/hia_tool_catalog.json").read_bytes()).hexdigest()
+        for name in ("hia-worker.example.json", "hia-worker-selfhost.example.json",
+                     "hia-worker-selfhost-shared.example.json"):
+            with self.subTest(example=name):
+                worker = json.loads((ROOT / "config" / name).read_bytes())["hia_worker"]
+                self.assertEqual(worker["catalog_sha256"], expected)
+
+    def test_native_listing_cannot_omit_the_selfhost_machine_proof_method(self):
+        actual = registered_tools()
+        verify = next(tool for tool in actual if tool["name"] == "hia_verify")
+        methods = (verify["outputSchema"]["properties"]["result"]["properties"]
+                   ["checks"]["items"]["properties"]["checker"]["properties"]["method"]["enum"])
+        methods.remove("independent_selfhost_scalar_machine_validation")
+        with self.assertRaisesRegex(ValueError, "outputSchema"):
+            verify_native(actual)
 
     def test_schema_boolean_cannot_be_replaced_with_equal_python_integer(self):
         for key in ("inputSchema", "outputSchema"):
@@ -120,6 +138,38 @@ class ContractIndexTests(unittest.TestCase):
             value["tool_count"] = count
             with self.subTest(count=count), self.assertRaisesRegex(ValueError, "count or integrity"):
                 ToolContract(value)
+
+
+class NarrowSharedCatalogTests(unittest.TestCase):
+    def test_narrow_example_pins_the_catalog_without_linker_authority(self):
+        expected = sha256((ROOT / "src/mcp/hia_tool_catalog.json").read_bytes()).hexdigest()
+        worker = json.loads((ROOT / "config/hia-worker-selfhost-narrow.example.json").read_bytes())["hia_worker"]
+        self.assertEqual(worker["catalog_sha256"], expected)
+        self.assertEqual(worker["selfhost_delivery_profile"], "selfhost-scalar-shared-v1")
+        self.assertIn("selfhost_compiler_manifest", worker)
+        self.assertIn("selfhost_compiler_sha256", worker)
+        self.assertNotIn("selfhost_linker", worker)
+        self.assertNotIn("selfhost_linker_sha256", worker)
+        broad = json.loads((ROOT / "config/hia-worker-selfhost-broad-shared.example.json").read_bytes())["hia_worker"]
+        self.assertEqual(broad["selfhost_delivery_profile"], "hepta.hia.agent.selfhost-shared-scalar.v1")
+        self.assertIn("selfhost_linker", broad)
+        self.assertIn("selfhost_linker_sha256", broad)
+        self.assertNotEqual(worker["backend_sha256"], broad["backend_sha256"])
+
+    def test_native_listing_cannot_omit_the_narrow_proof_method_or_marker_rules(self):
+        actual = registered_tools()
+        verify = next(tool for tool in actual if tool["name"] == "hia_verify")
+        methods = (verify["outputSchema"]["properties"]["result"]["properties"]
+                   ["checks"]["items"]["properties"]["checker"]["properties"]["method"]["enum"])
+        methods.remove("independent_selfhost_scalar_shared_validation")
+        with self.assertRaisesRegex(ValueError, "outputSchema"):
+            verify_native(actual)
+        actual = registered_tools()
+        emit = next(tool for tool in actual if tool["name"] == "hia_emit")
+        result = emit["outputSchema"]["properties"]["result"]
+        del result["properties"]["selfhost_delivery_profile"]
+        with self.assertRaisesRegex(ValueError, "outputSchema"):
+            verify_native(actual)
 
 
 if __name__ == "__main__":

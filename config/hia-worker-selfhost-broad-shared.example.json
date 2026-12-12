@@ -1,0 +1,21 @@
+{
+  "hia_worker": {
+    "host": "configured-linux-worker",
+    "python_executable": "/opt/hepta-venv/bin/python3",
+    "working_directory": "/opt/hepta-source",
+    "state_root": "/var/lib/hepta-hia",
+    "artifact_roots": [
+      "/srv/hepta-inputs"
+    ],
+    "worker_sha256": "REPLACE_WITH_INSTALLATION_MANIFEST_WORKER_SHA256",
+    "backend_sha256": "REPLACE_WITH_SELECTED_SELFHOST_SHARED_INSTALLATION_BACKEND_SHA256",
+    "catalog_sha256": "a8450b49a64060a58f4b2300208afe9b53168bc604948ae46e38f997645a6360",
+    "timeout_seconds": 120,
+    "memory_max_bytes": 1073741824,
+    "selfhost_compiler_manifest": "/srv/hepta-install/selfhost-compiler.json",
+    "selfhost_compiler_sha256": "REPLACE_WITH_EXACT_SELFHOST_COMPILER_MANIFEST_SHA256",
+    "selfhost_delivery_profile": "hepta.hia.agent.selfhost-shared-scalar.v1",
+    "selfhost_linker": "/srv/hepta-install/ld",
+    "selfhost_linker_sha256": "REPLACE_WITH_EXACT_INSTALLED_LINKER_SHA256"
+  }
+}

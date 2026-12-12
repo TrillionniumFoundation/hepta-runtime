@@ -520,44 +520,36 @@ fn generator_noise_is_stripped_but_parameters_named_like_it_survive() {
 	);
 }
 
-/// Inspect the generated Rust routes, not another copy of the JSON catalog.
+/// Compare the actual macro-generated router with the reviewed HIA discovery contract.
 #[test]
-fn hia_registered_router_metadata_matches_the_reviewed_catalog() {
-	let reviewed: serde_json::Value =
-		serde_json::from_slice(super::hia_contract::CATALOG_BYTES).unwrap();
-	let registered: Vec<_> = OctofsServer::tool_router()
+fn registered_hia_tools_match_the_frozen_catalog_exactly() {
+	let catalog: serde_json::Value =
+		serde_json::from_slice(super::hia_contract::CATALOG_BYTES).expect("frozen HIA catalog");
+	let expected = catalog["tools"].as_array().expect("frozen HIA tools");
+	let mut actual = std::collections::BTreeMap::new();
+	for tool in OctofsServer::tool_router()
 		.list_all()
 		.into_iter()
 		.filter(|tool| tool.name.starts_with("hia_"))
-		.map(|tool| serde_json::to_value(tool).unwrap())
-		.collect();
-	let expected = reviewed["tools"].as_array().unwrap();
-	assert_eq!(registered.len(), expected.len());
-	let mut names = std::collections::BTreeSet::new();
-	for tool in &registered {
-		let name = tool["name"].as_str().unwrap();
-		assert!(names.insert(name), "duplicate HIA route {name}");
-		let expected = expected
-			.iter()
-			.find(|item| item["name"] == name)
-			.expect("unreviewed HIA route");
-		assert_eq!(
-			tool["title"],
-			json!(name.replace('_', " ").to_uppercase()),
-			"{name} title"
+	{
+		let name = tool.name.to_string();
+		let serialized = serde_json::to_value(tool).expect("serialized registered HIA tool");
+		assert!(
+			actual.insert(name.clone(), serialized).is_none(),
+			"duplicate registered HIA tool: {name}"
 		);
-		for key in ["name", "description", "inputSchema", "outputSchema"] {
-			assert_eq!(tool[key], expected[key], "{name} {key}");
-		}
-		let annotations = &tool["annotations"];
-		let expected_annotations = &expected["annotations"];
-		for key in [
-			"readOnlyHint",
-			"destructiveHint",
-			"idempotentHint",
-			"openWorldHint",
-		] {
-			assert_eq!(annotations[key], expected_annotations[key], "{name} {key}");
+	}
+	assert_eq!(expected.len(), super::hia_contract::TOOLS.len());
+	assert_eq!(actual.len(), expected.len(), "exact registered HIA family");
+	for tool in expected {
+		let name = tool["name"].as_str().expect("frozen HIA tool name");
+		let registered = actual.get(name).expect("registered frozen HIA tool");
+		for field in ["description", "inputSchema", "outputSchema", "annotations"] {
+			assert_eq!(
+				registered.get(field),
+				tool.get(field),
+				"registered HIA {name} {field} differs from its reviewed definition"
+			);
 		}
 	}
 }
@@ -1455,4 +1447,46 @@ async fn runtime_weight_semantic_replay_and_rejections_over_real_mcp() {
 	let (failed, text) =
 		call_runtime_tool_text(&client, "weight_semantic_certificate", composite).await;
 	assert!(!failed, "{text}");
+}
+
+/// Inspect the generated Rust routes, not another copy of the JSON catalog.
+#[test]
+fn hia_registered_router_metadata_matches_the_reviewed_catalog() {
+	let reviewed: serde_json::Value =
+		serde_json::from_slice(super::hia_contract::CATALOG_BYTES).unwrap();
+	let registered: Vec<_> = OctofsServer::tool_router()
+		.list_all()
+		.into_iter()
+		.filter(|tool| tool.name.starts_with("hia_"))
+		.map(|tool| serde_json::to_value(tool).unwrap())
+		.collect();
+	let expected = reviewed["tools"].as_array().unwrap();
+	assert_eq!(registered.len(), expected.len());
+	let mut names = std::collections::BTreeSet::new();
+	for tool in &registered {
+		let name = tool["name"].as_str().unwrap();
+		assert!(names.insert(name), "duplicate HIA route {name}");
+		let expected = expected
+			.iter()
+			.find(|item| item["name"] == name)
+			.expect("unreviewed HIA route");
+		assert_eq!(
+			tool["title"],
+			json!(name.replace('_', " ").to_uppercase()),
+			"{name} title"
+		);
+		for key in ["name", "description", "inputSchema", "outputSchema"] {
+			assert_eq!(tool[key], expected[key], "{name} {key}");
+		}
+		let annotations = &tool["annotations"];
+		let expected_annotations = &expected["annotations"];
+		for key in [
+			"readOnlyHint",
+			"destructiveHint",
+			"idempotentHint",
+			"openWorldHint",
+		] {
+			assert_eq!(annotations[key], expected_annotations[key], "{name} {key}");
+		}
+	}
 }

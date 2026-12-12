@@ -675,8 +675,6 @@ def validate_selfhost_object_capture(build, receipt, encoding, data, *, pins, pr
             and checks[0].get("checker", {}).get("installation") == pins,
             "selfhost encoding replay did not prove this installed producer's object")
 
-
-
 SELFHOST_SCALAR_SHARED_DELIVERY = "selfhost-scalar-shared-v1"
 SELFHOST_SCALAR_SHARED_METHOD = "independent_selfhost_scalar_shared_validation"
 SELFHOST_SCALAR_OBLIGATIONS = (
@@ -810,13 +808,11 @@ def selfhost_identity_expected(core):
             "native consumer requires the reviewed scalar u8 identity discovery example")
     return bytes(range(256))
 
-
 def validate_selfhost_identity_execution(core, returncode, stdout, stderr):
     expected = selfhost_identity_expected(core)
     require(type(returncode) is int and returncode == 0
             and stdout == expected.hex().encode("ascii") and stderr == b"",
             "native consumer did not return every expected u8 identity result")
-
 
 def selfhost_cli_main(argv):
     """Enter the public CLI only after admitting the selected source in this child."""
@@ -834,7 +830,6 @@ def selfhost_cli_main(argv):
     return hia_main(["build", str(args.source), "--backend", "selfhost",
         "--selfhost-manifest", str(args.manifest), "--selfhost-manifest-sha256",
         args.manifest_sha256, "-o", str(args.output)])
-
 
 def retained_selfhost_command(argv, *, directory, label, environment, timeout,
                               stdout_limit=1024 * 1024):
@@ -881,7 +876,6 @@ def retained_selfhost_command(argv, *, directory, label, environment, timeout,
             path.write_bytes(data)
             event[name] = {"path": path.name, "bytes": len(data), "sha256": sha256(data).hexdigest()}
         write_json(directory / (label + ".json"), event)
-
 
 def execute_selfhost_identity_object(core, data, *, object_path, output, private,
                                      hepta, manifest_path, manifest_sha256, receipt, environment):
@@ -951,6 +945,379 @@ def execute_selfhost_identity_object(core, data, *, object_path, output, private
     return observed
 
 
+def selfhost_shared_scenario(session, output, linker_sha256):
+    """Exercise the selected producer through tools, then call its exact ELF."""
+    from tools.hia_agent_native_qualification import add_program, exhaustive_u8_workload
+    delivery = "hepta.hia.agent.selfhost-shared-scalar.v1"
+    backend = session.read_json(session.manifest["profile_manifests"]["backend"])
+    require(backend.get("profile") == delivery
+            and backend.get("output_kinds") == ["object", "shared"]
+            and backend.get("evaluation_enabled") is False
+            and backend.get("adoption_enabled") is False,
+            "MCP discovery did not identify the selected bounded shared producer")
+    session.freeze(exhaustive_u8_workload())
+    document = add_program()
+    document["schema"] = "hepta.hia.program.v8"
+    candidate = session.import_program(document)
+    admitted = session.verify(candidate)
+    require(admitted["checks"][0]["status"] == "proved", "scalar Core was not admitted")
+    emitted = session.emit(candidate, receipts=[admitted["verification_receipt"]])
+    require(emitted["codegen_backend"] == "hia-selfhost"
+            and emitted.get("delivery_profile") == delivery
+            and emitted["linker_used"] is True
+            and emitted["native_execution_observed"] is False,
+            "Rust MCP result lost the selected producer or delivery boundary")
+    checked = session.encoding(candidate, emitted)
+    require(checked["checks"][0]["status"] == "proved", "shared encoding replay was not proved")
+    evidence = session.read_json(checked["checks"][0]["evidence_artifact"])
+    require(evidence.get("bytes_equal") is True and evidence.get("object_bytes_equal") is True,
+            "MCP encoding replay did not compare both original object and shared ELF")
+    build = session.read_json(emitted["build_receipt"])
+    require(build.get("schema") == "hepta.hia.agent.build.v3", "linked build receipt version changed")
+    native = build["native_build"]
+    require(native.get("schema") == "hepta.hia.agent.selfhost-linked-build.v1",
+            "shared result omitted the linked producer receipt")
+    original_object = session.read(native["object_artifact"])
+    image = session.read(emitted["native_artifact"])
+    producer, link = native["producer_receipt"], native["link_receipt"]
+    require(producer["artifact_sha256"] == sha256(original_object).hexdigest()
+            and link["object_sha256"] == producer["artifact_sha256"]
+            and link["artifact_sha256"] == sha256(image).hexdigest()
+            and link["linker"]["sha256"] == linker_sha256
+            and producer["capture"]["execution"] == "sealed-memfd-exec"
+            and link["commands"][0]["executable_image"]["execution"] == "sealed-parent-memfd-exec-v1",
+            "shared receipt did not bind the executed compiler, linker, object and ELF")
+    validation_profile = session.read_json(session.manifest["profile_manifests"]["validation"])
+    discovered = validation_profile["independent_native_refinement"]
+    method = "independent_selfhost_scalar_machine_validation"
+    service_profile = "hia.agent.selfhost-scalar.no-import-elf.x86_64.v1"
+    artifact_profile = "hia.safe-core.unsigned-acyclic-selfhost-scalar.no-import-elf.x86_64.v1"
+    require(discovered.get("available") is True and discovered.get("method") == method
+            and discovered.get("profile") == service_profile
+            and discovered.get("artifact_profile") == artifact_profile
+            and discovered.get("execution_authority_granted") is False
+            and discovered.get("limits", {}).get("abi_argument_words") == 6,
+            "MCP discovery omitted the separate bounded selfhost machine proof")
+    proof_subject = {"kind": "native_artifact", "backend_profile": session.backend,
+                     "native_artifact": emitted["native_artifact"],
+                     "build_receipt": emitted["build_receipt"]}
+    machine = session.verify(candidate, subject=proof_subject, claims=["lowering_refinement"])
+    require(len(machine["checks"]) == 1 and machine["subject"] == proof_subject,
+            "MCP machine proof changed the requested claim or native subject")
+    check = machine["checks"][0]
+    require(check["status"] == "proved" and check["claim"] == "lowering_refinement"
+            and check["checker"]["method"] == method
+            and check["checker"]["name"] == "hepta.hia_safe_core.validate_selfhost_scalar_artifact"
+            and check["global_safety_proved"] is False
+            and check["execution_authority_granted"] is False
+            and check["assumptions"] and check["unproved_obligations"]
+            and check["subject"]["candidate"] == candidate
+            and all(check["subject"][key] == value for key, value in proof_subject.items()),
+            "MCP machine proof lost its exact checker, subject or limited authority")
+    proof_evidence = session.read_json(check["evidence_artifact"])
+    raw_proof = proof_evidence["validation"]
+    object_sha = sha256(original_object).hexdigest()
+    image_sha = sha256(image).hexdigest()
+    binding = proof_evidence["artifact_binding"]
+    require(proof_evidence.get("method") == method
+            and proof_evidence.get("profile") == artifact_profile
+            and proof_evidence.get("service_profile") == service_profile
+            and proof_evidence.get("outcome") == "proved"
+            and proof_evidence.get("deadline_met") is True
+            and binding["native_artifact"] == emitted["native_artifact"]
+            and binding["build_receipt"] == emitted["build_receipt"]
+            and binding["object_artifact"] == native["object_artifact"]
+            and binding["object_sha256"] == object_sha
+            and binding["final_image_sha256"] == image_sha
+            and binding["candidate_core_sha256"] == check["subject"]["candidate_core_sha256"],
+            "independent proof evidence does not bind the MCP object's exact final image")
+    require(raw_proof.get("status") == "smt_validated" and raw_proof.get("ok") is True
+            and raw_proof.get("complete") is True and raw_proof.get("profile") == artifact_profile
+            and raw_proof.get("validation_mode") == "independent_supplied_bytes"
+            and raw_proof.get("core_schema") == "hepta.hia.program.v8"
+            and raw_proof["subject"]["object_sha256"] == object_sha
+            and raw_proof["subject"]["final_image_sha256"] == image_sha
+            and raw_proof["image_binding"]["imports"] == []
+            and raw_proof["checker"]["producer_reemission_used"] is False
+            and raw_proof["claims"]["all_input_refinement_in_independent_model"] is True
+            and raw_proof["claims"]["serialized_receipt_authorizes_execution"] is False
+            and raw_proof["claims"]["service_evaluation_or_slot_lifecycle_qualified"] is False
+            and "hia_safe_core_selfhost_elf.py" in proof_evidence["source_identity"],
+            "machine result is not the completed independent no-import ELF validation")
+    obligations = [("caller_contract_nonvacuous", "sat"),
+                   ("machine_memory_access_bounds", "unsat"),
+                   ("sysv_stack_alignment_and_preservation", "unsat"),
+                   ("all_inputs_reach_a_terminal_model_outcome", "unsat"),
+                   ("core_to_final_image_return_abort_and_caller_bytes", "unsat")]
+    rows, queries = raw_proof["obligations"], proof_evidence["queries"]
+    require([(row["name"], row["expected"]) for row in rows] == obligations
+            and [(row["name"], row["result"]) for row in rows] == obligations
+            and len(queries) == len(obligations),
+            "machine proof omitted or changed an original solver obligation")
+    query_output = output / "selfhost-machine-proof-queries"
+    query_output.mkdir()
+    for index, (row, query) in enumerate(zip(rows, queries)):
+        expected_name = f"{index:02d}-{row['name']}.smt2"
+        require(query["name"] == row["query_file"] == expected_name
+                and query["sha256"] == row["query_sha256"],
+                "machine proof query identity differs from its solver obligation")
+        raw_query = session.read(query["artifact"])
+        require(sha256(raw_query).hexdigest() == query["sha256"],
+                "machine proof query does not match the bytes read through MCP")
+        (query_output / expected_name).write_bytes(raw_query)
+    write_json(output / "selfhost-machine-proof-evidence.json", proof_evidence)
+    object_only = session.emit(candidate, receipts=[admitted["verification_receipt"]], kind="object")
+    require(object_only["codegen_backend"] == "hia-selfhost"
+            and object_only["linker_used"] is False and "delivery_profile" not in object_only
+            and session.read(object_only["native_artifact"]) == original_object,
+            "selecting shared delivery changed the standalone object result")
+    refused = session.client.call("hia_evaluate", session.arguments(
+        baseline_artifact=emitted["native_artifact"], candidate_artifact=emitted["native_artifact"],
+        build_receipt=emitted["build_receipt"], verification_receipts=[
+            checked["verification_receipt"], machine["verification_receipt"]]),
+        expected_status="rejected")
+    require(refused["error"]["code"] == "E_HIA_SELFHOST_LIFECYCLE",
+            "shared emission silently enabled unqualified service evaluation")
+
+    # The qualification caller is separate from the service's unsupported
+    # evaluation route. It observes the exact artifact returned over MCP.
+    library, source, caller = (output / name for name in ("mcp-shared.so", "shared-caller.c", "shared-caller"))
+    library.write_bytes(image)
+    source.write_text('#include <stdint.h>\n#include <dlfcn.h>\n'
+        'int main(int argc, char **argv) { if(argc!=2) return 2; '
+        'void *library=dlopen(argv[1],RTLD_NOW|RTLD_LOCAL); if(!library) return 3; '
+        'uint8_t (*transform)(uint8_t)=dlsym(library,"transform"); if(!transform) return 4; '
+        'for(unsigned x=0; x<256; ++x) if(transform((uint8_t)x)!=(uint8_t)(x+7)) return 5; '
+        'return dlclose(library)!=0; }\n')
+    compile_argv = ["cc", "-std=c11", "-Werror", str(source), "-ldl", "-o", str(caller)]
+    compiled = subprocess.run(compile_argv, capture_output=True, timeout=30)
+    (output / "shared-caller-build.stdout").write_bytes(compiled.stdout)
+    (output / "shared-caller-build.stderr").write_bytes(compiled.stderr)
+    require(compiled.returncode == 0, "independent shared-image caller did not build")
+    executed = subprocess.run([str(caller), str(library)], capture_output=True, timeout=5)
+    (output / "shared-caller.stdout").write_bytes(executed.stdout)
+    (output / "shared-caller.stderr").write_bytes(executed.stderr)
+    require((executed.returncode, executed.stdout, executed.stderr) == (0, b"", b"")
+            and library.read_bytes() == image,
+            "independent native shared-image calls failed or the artifact changed")
+    return {"producer": "hia-selfhost", "delivery_profile": delivery,
+            "candidate": candidate, "emitted": emitted, "encoding": checked,
+            "independent_machine_refinement": machine,
+            "independent_machine_evidence_sha256": digest(output / "selfhost-machine-proof-evidence.json"),
+            "object_only": object_only, "evaluation_refusal": refused,
+            "shared_sha256": digest(library), "object_sha256": sha256(original_object).hexdigest(),
+            "independent_native_calls": {"cases": 256, "function": "transform", "domain": "u8",
+                "expected": "(x + 7) mod 256", "returncode": executed.returncode,
+                "caller_sha256": digest(caller), "caller_source_sha256": digest(source),
+                "compile_argv": compile_argv, "service_evaluation_qualified": False}}
+
+
+NARROW_SELFHOST_DELIVERY = "selfhost-scalar-shared-v1"
+NARROW_SELFHOST_METHOD = "independent_selfhost_scalar_shared_validation"
+NARROW_SERVICE_PROFILE = "hia.agent.selfhost-pure-u8-scalar-shared.x86_64.v1"
+NARROW_ARTIFACT_PROFILE = "hia.safe-core.pure-u8-selfhost-scalar.supplied-elf.x86_64.v1"
+NARROW_ARTIFACT_LAYOUT = "hia.safe-core.pure-u8-selfhost-scalar.elf.x86_64.v1"
+NARROW_PROOF_OBLIGATIONS = (
+    ("caller_contract_nonvacuous", "sat"),
+    ("machine_memory_access_bounds", "unsat"),
+    ("sysv_stack_alignment_and_preservation", "unsat"),
+    ("all_inputs_reach_a_terminal_model_outcome", "unsat"),
+    ("core_to_final_image_return_abort_and_caller_bytes", "unsat"),
+)
+
+
+def validate_selfhost_narrow_proof_capture(check, evidence, *, candidate, subject,
+                                         object_artifact, object_bytes, image_bytes):
+    """Check bound wire evidence; this is not a substitute for the worker's SMT proof."""
+    object_sha, image_sha = sha256(object_bytes).hexdigest(), sha256(image_bytes).hexdigest()
+    require(check.get("status") == "proved" and check.get("claim") == "lowering_refinement"
+            and check.get("checker", {}).get("method") == NARROW_SELFHOST_METHOD
+            and check["checker"].get("name") == "hepta.hia_safe_core.validate_safe_core_artifact"
+            and check.get("global_safety_proved") is False
+            and check.get("execution_authority_granted") is False
+            and check.get("assumptions") and check.get("unproved_obligations")
+            and check.get("subject", {}).get("candidate") == candidate
+            and all(encoded(check["subject"].get(key)) == encoded(value) for key, value in subject.items()),
+            "narrow MCP proof changed its selected checker, subject or limited authority")
+    binding, raw = evidence.get("artifact_binding", {}), evidence.get("validation", {})
+    require(evidence.get("method") == NARROW_SELFHOST_METHOD
+            and evidence.get("profile") == NARROW_ARTIFACT_PROFILE
+            and evidence.get("service_profile") == NARROW_SERVICE_PROFILE
+            and evidence.get("delivery_profile") == NARROW_SELFHOST_DELIVERY
+            and evidence.get("outcome") == "proved" and evidence.get("deadline_met") is True
+            and binding.get("native_artifact") == subject["native_artifact"]
+            and binding.get("build_receipt") == subject["build_receipt"]
+            and binding.get("object_artifact") == object_artifact
+            and binding.get("object_sha256") == object_artifact["sha256"] == object_sha
+            and binding.get("final_image_sha256") == subject["native_artifact"]["sha256"] == image_sha
+            and binding.get("candidate_core_sha256") == check["subject"]["candidate_core_sha256"]
+            and binding.get("delivery_profile") == NARROW_SELFHOST_DELIVERY
+            and binding.get("artifact_layout") == NARROW_ARTIFACT_LAYOUT
+            and binding.get("output_kind") == "shared" and binding.get("foreign_buffer_exports") == []
+            and binding.get("entry_symbols") == ["transform"],
+            "narrow MCP proof evidence changed the exact Core/object/final delivery binding")
+    require(raw.get("status") == "smt_validated" and raw.get("ok") is True
+            and raw.get("complete") is True and raw.get("profile") == NARROW_ARTIFACT_PROFILE
+            and raw.get("artifact_input_profile") == NARROW_ARTIFACT_PROFILE
+            and raw.get("validation_mode") == "independent_supplied_bytes"
+            and raw.get("core_schema") == "hepta.hia.program.v8"
+            and raw.get("subject") == {"core_sha256": binding["candidate_core_sha256"],
+                "input_sha256": binding["input_sha256"], "object_sha256": object_sha,
+                "final_image_sha256": image_sha, "entry_symbol": "transform",
+                "foreign_buffer_exports": [], "artifact_layout": NARROW_ARTIFACT_LAYOUT}
+            and raw.get("checker", {}).get("producer_reemission_used") is False
+            and raw.get("claims", {}).get("all_input_refinement_in_independent_model") is True
+            and raw["claims"].get("full_rax_result_normalized_for_arbitrary_argument_high_bits") is True
+            and raw["claims"].get("serialized_receipt_authorizes_execution") is False
+            and raw.get("image_binding", {}).get("object_sha256") == object_sha
+            and raw["image_binding"].get("final_image_sha256") == image_sha
+            and raw["image_binding"].get("entry_symbol") == "transform"
+            and raw["image_binding"].get("layout") == NARROW_ARTIFACT_LAYOUT
+            and raw["image_binding"].get("dynamic_imports") == []
+            and raw["image_binding"].get("relocations") == []
+            and "hia_safe_core_selfhost_leaf_elf.py" in evidence.get("source_identity", {}),
+            "narrow MCP result is not the completed independent supplied-byte proof")
+    rows, queries = raw.get("obligations", []), evidence.get("queries", [])
+    require([(row.get("name"), row.get("expected")) for row in rows] == list(NARROW_PROOF_OBLIGATIONS)
+            and [(row.get("name"), row.get("result")) for row in rows] == list(NARROW_PROOF_OBLIGATIONS)
+            and len(queries) == len(NARROW_PROOF_OBLIGATIONS),
+            "narrow MCP proof omitted or changed a required solver obligation")
+    for index, (row, query) in enumerate(zip(rows, queries)):
+        require(row.get("query_file") == query.get("name") == f"{index:02d}-{row['name']}.smt2"
+                and query.get("sha256") == row.get("query_sha256") == query.get("artifact", {}).get("sha256"),
+                "narrow MCP query identity differs from the original obligation")
+
+
+def retain_narrow_queries(session, validation, records, directory):
+    require([(row.get("name"), row.get("result")) for row in validation["obligations"]]
+            == list(NARROW_PROOF_OBLIGATIONS) and len(records) == len(NARROW_PROOF_OBLIGATIONS),
+            "narrow retained query inventory differs from the completed proof")
+    directory.mkdir()
+    for index, (row, record) in enumerate(zip(validation["obligations"], records)):
+        name = f"{index:02d}-{row['name']}.smt2"
+        require(record["name"] == row["query_file"] == name
+                and record["sha256"] == row["query_sha256"],
+                "narrow query changed its original name or digest")
+        data = session.read(record["artifact"])
+        require(sha256(data).hexdigest() == record["sha256"],
+                "narrow query bytes read through MCP differ from the original digest")
+        (directory / name).write_bytes(data)
+
+
+def selfhost_narrow_shared_scenario(session, output, producer_selection, compiler_manifest):
+    """Real MCP narrow delivery and fresh proof; no loading or lifecycle admission."""
+    from tools.hia_agent_native_qualification import add_program, exhaustive_u8_workload
+    require(set(producer_selection) == {"selfhost_compiler_manifest", "selfhost_compiler_sha256",
+            "selfhost_delivery_profile"} and producer_selection["selfhost_delivery_profile"] == NARROW_SELFHOST_DELIVERY,
+            "narrow hosted selection gained linker or caller authority")
+    backend = session.read_json(session.manifest["profile_manifests"]["backend"])
+    require(backend.get("delivery_profile") == NARROW_SELFHOST_DELIVERY
+            and backend.get("output_kinds") == ["shared"] and backend.get("codegen_kinds") == ["canonical"]
+            and backend.get("runtime_imports") == [] and backend.get("max_exports") == 1
+            and backend.get("evaluate_supported") is False and backend.get("adopt_supported") is False
+            and backend.get("fresh_independent_proof_before_publication") is True,
+            "MCP discovery did not retain the narrow canonical shared-only scope")
+    validation = session.read_json(session.manifest["profile_manifests"]["validation"])["independent_native_refinement"]
+    require(validation.get("available") is True and validation.get("method") == NARROW_SELFHOST_METHOD
+            and validation.get("profile") == NARROW_SERVICE_PROFILE
+            and validation.get("artifact_profile") == NARROW_ARTIFACT_PROFILE
+            and validation.get("evaluation_or_adoption_enabled") is False,
+            "MCP discovery omitted the separate narrow proof profile")
+    session.freeze(exhaustive_u8_workload())
+    document = add_program()
+    document["schema"] = "hepta.hia.program.v8"
+    candidate = session.import_program(document)
+    admitted = session.verify(candidate)
+    require(len(admitted["checks"]) == 1 and admitted["checks"][0]["status"] == "proved",
+            "narrow Core was not admitted")
+    emitted = session.emit(candidate, receipts=[admitted["verification_receipt"]])
+    require(emitted.get("codegen_backend") == "hia-selfhost"
+            and emitted.get("selfhost_delivery_profile") == NARROW_SELFHOST_DELIVERY
+            and "delivery_profile" not in emitted and emitted.get("linker_used") is True
+            and emitted.get("native_execution_observed") is False and emitted.get("adopted") is False,
+            "Rust MCP narrow emission changed its marker or authority")
+    build = session.read_json(emitted["build_receipt"])
+    native = build["native_build"]
+    require(build.get("schema") == "hepta.hia.agent.build.v3" and build.get("output_kind") == "shared"
+            and build.get("codegen", {}).get("kind") == "canonical"
+            and native.get("schema") == "hepta.hia.agent.selfhost-shared-build.v1"
+            and native.get("delivery_profile") == NARROW_SELFHOST_DELIVERY
+            and native.get("build_deadline_met") is True,
+            "narrow shared build receipt lost its actual canonical delivery")
+    linked = session.read_json(native["linked_receipt"])
+    original_object, image = session.read(native["object_artifact"]), session.read(emitted["native_artifact"])
+    raw_producer = native["producer_receipt"]
+    require(raw_producer.get("compiler_manifest_sha256") == producer_selection["selfhost_compiler_sha256"]
+            and raw_producer.get("compiler_executable_sha256") == compiler_manifest["executable_sha256"]
+            and raw_producer.get("compiler_cold_report_sha256") == compiler_manifest["cold_report_sha256"]
+            and raw_producer.get("artifact_sha256") == sha256(original_object).hexdigest()
+            and linked.get("producer_receipt") == raw_producer
+            and linked.get("object_bytes_hex") == original_object.hex()
+            and linked.get("artifact_sha256") == sha256(image).hexdigest()
+            and linked.get("claims", {}).get("fresh_independent_actual_byte_validation") is True
+            and linked["claims"].get("generated_program_executed") is False
+            and linked["claims"].get("serialized_receipt_authorizes_execution") is False
+            and linked["claims"].get("mcp_profile_enabled") is True,
+            "narrow emission did not retain its exact cold producer/object/image evidence")
+    encoding = session.encoding(candidate, emitted)
+    require(encoding["checks"][0]["status"] == "proved"
+            and encoding["checks"][0]["checker"]["method"] == "complete_native_rederivation",
+            "narrow encoding replay changed into a semantic proof")
+    encoded_evidence = session.read_json(encoding["checks"][0]["evidence_artifact"])
+    require(encoded_evidence.get("bytes_equal") is True and encoded_evidence.get("object_bytes_equal") is True,
+            "narrow encoding replay did not preserve both actual byte sequences")
+    subject = {"kind": "native_artifact", "backend_profile": session.backend,
+               "native_artifact": emitted["native_artifact"], "build_receipt": emitted["build_receipt"]}
+    machine = session.verify(candidate, subject=subject, claims=["lowering_refinement"])
+    require(len(machine["checks"]) == 1 and machine.get("subject") == subject,
+            "narrow requested machine proof changed its claim or subject")
+    check = machine["checks"][0]
+    evidence = session.read_json(check["evidence_artifact"])
+    validate_selfhost_narrow_proof_capture(check, evidence, candidate=candidate, subject=subject,
+        object_artifact=native["object_artifact"], object_bytes=original_object, image_bytes=image)
+    require(encoded(linked["validation"]["subject"]) == encoded(evidence["validation"]["subject"]),
+            "publication proof and fresh requested proof inspected different byte subjects")
+    retain_narrow_queries(session, linked["validation"], native["linked_validation_queries"], output / "narrow-publication-queries")
+    retain_narrow_queries(session, evidence["validation"], evidence["queries"], output / "narrow-requested-proof-queries")
+    (output / "mcp-narrow.o").write_bytes(original_object)
+    (output / "mcp-narrow.so").write_bytes(image)
+    write_json(output / "narrow-linked-receipt.json", linked)
+    write_json(output / "narrow-requested-proof-evidence.json", evidence)
+    refused = {}
+    canonical = {"kind": "canonical", "lowering_profile": session.profiles["lowering"]}
+    plan = {"kind": "agent_plan", "plan_profile": session.profiles["plan"],
+            "plan": candidate, "verification_receipt": admitted["verification_receipt"]}
+    for label, output_kind, codegen in (("object", "object", canonical), ("agent_plan", "shared", plan)):
+        response = session.client.call("hia_emit", session.arguments(candidate=candidate,
+            backend_profile=session.backend, output_kind=output_kind, codegen=codegen,
+            verification_receipts=[admitted["verification_receipt"]]), expected_status="rejected")
+        require(response["error"]["code"] == "E_HIA_SELFHOST_PROFILE",
+                "narrow MCP allowed a foreign output or lowering selection")
+        refused[label] = response
+    receipts = [encoding["verification_receipt"], machine["verification_receipt"]]
+    lifecycle = {
+        "hia_evaluate": dict(baseline_artifact=emitted["native_artifact"], candidate_artifact=emitted["native_artifact"],
+            build_receipt=emitted["build_receipt"], verification_receipts=receipts),
+        "hia_adopt": dict(target_slot="narrow-disabled", expected_current={"generation": "0", "epoch": "0"},
+            candidate_artifact=emitted["native_artifact"], evaluation_receipt=machine["verification_receipt"], verification_receipts=receipts),
+        "hia_rollback": dict(target_slot="narrow-disabled", expected_current={"generation": "0", "epoch": "0"},
+            retained_generation="0", reason="narrow lifecycle qualification remains closed"),
+    }
+    for tool, arguments in lifecycle.items():
+        response = session.client.call(tool, session.arguments(**arguments), expected_status="rejected")
+        require(response["error"]["code"] == "E_HIA_EXECUTION_PROFILE",
+                "narrow proof enabled an unqualified lifecycle operation")
+        refused[tool] = response
+    return {"producer": "hia-selfhost", "selfhost_delivery_profile": NARROW_SELFHOST_DELIVERY,
+            "candidate": candidate, "emitted": emitted, "encoding": encoding,
+            "independent_machine_refinement": machine, "refusals": refused,
+            "object_sha256": sha256(original_object).hexdigest(), "shared_sha256": sha256(image).hexdigest(),
+            "publication_query_count": 5, "requested_proof_query_count": 5,
+            "independent_machine_evidence_sha256": digest(output / "narrow-requested-proof-evidence.json"),
+            "generated_program_executed": False, "service_evaluation_qualified": False,
+            "service_slot_lifecycle_qualified": False}
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--runtime", type=Path, required=True)
@@ -961,13 +1328,19 @@ def main(argv=None):
     parser.add_argument("--cold-report", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--allow-disposable-sshd", action="store_true")
-    parser.add_argument("--selfhost-object-producer", action="store_true",
-                        help="Also qualify the pinned standalone selfhost object path")
+    selection = parser.add_mutually_exclusive_group()
+    selection.add_argument("--selfhost-shared", action="store_true",
+                           help="Qualify the explicitly pinned scalar selfhost shared delivery")
+    selection.add_argument("--selfhost-object-producer", action="store_true",
+                           help="Also qualify the pinned selfhost object producer and its independent consumer")
+    selection.add_argument("--selfhost-narrow-shared", action="store_true",
+                           help="Qualify the separate pure-u8 shared delivery and fresh proof without loading it")
     parser.add_argument("--selfhost-scalar-shared-producer", action="store_true",
                         help="Also qualify explicit pure-u8 scalar shared delivery and independent proof")
     args = parser.parse_args(argv)
     require(not args.selfhost_scalar_shared_producer or args.selfhost_object_producer,
             "shared qualification retains the original object-only control scenario")
+    shared_mode = args.selfhost_shared or args.selfhost_narrow_shared
     require(sys.flags.isolated == 1 and sys.dont_write_bytecode is True,
             "joint qualification requires Python -I -B")
     require(args.allow_disposable_sshd and os.environ.get("GITHUB_ACTIONS") == "true"
@@ -991,9 +1364,20 @@ def main(argv=None):
                         "whole_worker_native": False,
                         "fresh_model_learning_test": False,
                         "net_optimization_benefit_proved": False}}
+    if args.selfhost_shared:
+        report["schema"] = "hepta.runtime.hia-selfhost-shared-integration.v1"
+        report["scope"].update(producer="hia-selfhost",
+            delivery_profile="hepta.hia.agent.selfhost-shared-scalar.v1",
+            native_calls="independent qualification caller over the exact MCP artifact",
+            service_evaluation_qualified=False, service_slot_lifecycle_qualified=False)
+    elif args.selfhost_narrow_shared:
+        report["schema"] = "hepta.runtime.hia-selfhost-narrow-shared-integration.v1"
+        report["scope"].update(producer="hia-selfhost",
+            selfhost_delivery_profile=NARROW_SELFHOST_DELIVERY,
+            generated_program_executed=False,
+            service_evaluation_qualified=False, service_slot_lifecycle_qualified=False)
     journal = (output / "calls.jsonl").open("xb")
-    ssh = transport = consumer = client = None
-    selfhost_client = None
+    ssh = transport = consumer = client = selfhost_client = None
     selfhost_shared_client = None
     config_path = None
     cleanup_errors = []
@@ -1066,6 +1450,43 @@ def main(argv=None):
         worker_command = [sys.executable, "-B", "-E", "-s", "-m", "hepta.hia_agent_worker",
             "--installation-manifest", "--native-helpers-manifest", str(bundle),
             "--expected-native-helpers-sha256", bundle_sha]
+        producer_selection = {}
+        if args.selfhost_shared:
+            from tools.build_hia_core_json_cli import build as build_compiler
+            executable = build_compiler(output / "selfhost-compiler", compiler,
+                                        args.cold_report.resolve(), output_profile="elf")
+            compiler_manifest = executable.parent / "compiler-manifest.json"
+            linker = shutil.which("ld")
+            require(linker is not None, "the selected shared delivery requires GNU ld")
+            linker = Path(linker).resolve(strict=True)
+            producer_selection = {
+                "selfhost_compiler_manifest": str(compiler_manifest),
+                "selfhost_compiler_sha256": digest(compiler_manifest),
+                "selfhost_delivery_profile": "hepta.hia.agent.selfhost-shared-scalar.v1",
+                "selfhost_linker": str(linker), "selfhost_linker_sha256": digest(linker)}
+            for field, value in producer_selection.items():
+                worker_command.extend(["--" + field.replace("_", "-"), value])
+            report["selfhost_compiler_build"] = json.loads((executable.parent / "build.json").read_bytes())
+            report["producer_selection"] = producer_selection
+        elif args.selfhost_narrow_shared:
+            from tools.build_hia_core_json_cli import build as build_compiler
+            executable = build_compiler(output / "selfhost-compiler", compiler,
+                                        args.cold_report.resolve(), output_profile="elf")
+            compiler_manifest_path = executable.parent / "compiler-manifest.json"
+            narrow_compiler_manifest = json.loads(compiler_manifest_path.read_bytes())
+            require(narrow_compiler_manifest["cold_report_sha256"] == sha256(cold_bytes).hexdigest()
+                    and narrow_compiler_manifest["compiler_sha256"] == report["cold_source_binding"]["compiler_sha256"]
+                    and narrow_compiler_manifest["executable_sha256"] == digest(executable),
+                    "narrow compiler was not built from this admitted cold B3")
+            producer_selection = {
+                "selfhost_compiler_manifest": str(compiler_manifest_path),
+                "selfhost_compiler_sha256": digest(compiler_manifest_path),
+                "selfhost_delivery_profile": NARROW_SELFHOST_DELIVERY}
+            for field, value in producer_selection.items():
+                worker_command.extend(["--" + field.replace("_", "-"), value])
+            report["selfhost_compiler_build"] = json.loads((executable.parent / "build.json").read_bytes())
+            report["producer_selection"] = producer_selection
+            report["selfhost_compiler_manifest"] = narrow_compiler_manifest
         installed = subprocess.run(worker_command, cwd=hepta, env=env,
                                    stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=30)
         (output / "installation.stdout.json").write_bytes(installed.stdout)
@@ -1097,22 +1518,23 @@ def main(argv=None):
             "hia_worker": {"host": "loopback", "python_executable": sys.executable,
                 "working_directory": str(hepta), "state_root": str(state_root),
                 "artifact_roots": [str(inputs)], **pins,
-                "native_helpers_manifest": str(bundle),
+                "native_helpers_manifest": str(bundle), **producer_selection,
                 "timeout_seconds": 120, "memory_max_bytes": 1073741824}}
         config_path = output / "runtime-config.json"
         write_json(config_path, config)
-        consumer = Consumer(
-            [sys.executable, "-I", "-B", str(Path(__file__).resolve()), "--consumer",
-             "--hepta", str(hepta), "--bundle", str(bundle), "--bundle-sha256", bundle_sha,
-             "--state-root", str(state_root), "--artifact-root", str(inputs),
-             "--import-cache", str(private / "consumer-import-cache")],
-            cwd=hepta, env=ssh.env, output=output, journal=journal)
-        probe = consumer.result("probe")
-        require(probe == {"u64_max": 18446744073709551615, "u64_overflow": None,
-                          "lowercase_digest": True, "uppercase_digest": False,
-                          "installation": pins}, "native identity byte guards did not execute as specified")
-        report["native_identity_probe"] = probe
-        report["checks"]["actual_identity_image_accept_and_reject"] = True
+        if not shared_mode:
+            consumer = Consumer(
+                [sys.executable, "-I", "-B", str(Path(__file__).resolve()), "--consumer",
+                 "--hepta", str(hepta), "--bundle", str(bundle), "--bundle-sha256", bundle_sha,
+                 "--state-root", str(state_root), "--artifact-root", str(inputs),
+                 "--import-cache", str(private / "consumer-import-cache")],
+                cwd=hepta, env=ssh.env, output=output, journal=journal)
+            probe = consumer.result("probe")
+            require(probe == {"u64_max": 18446744073709551615, "u64_overflow": None,
+                              "lowercase_digest": True, "uppercase_digest": False,
+                              "installation": pins}, "native identity byte guards did not execute as specified")
+            report["native_identity_probe"] = probe
+            report["checks"]["actual_identity_image_accept_and_reject"] = True
         transport = open_transport(config_path)
         listing = transport.list_tools()
         report["tools_list"] = listing
@@ -1161,19 +1583,37 @@ def main(argv=None):
             save()
             return response
 
-        client = ToolClient(qualified_call, catalog_path=catalog_path,
+        client = ToolClient(checked_call if shared_mode else qualified_call, catalog_path=catalog_path,
                             journal=lambda event: record(journal, event))
         campaign = campaign_binding("native-helper-" + args.expected_runtime_source[:12]
                                     + "-" + args.expected_hepta_source[:12])
         report["campaign"] = campaign
         session = Session(client, prefix=campaign["request_prefix"])
-        report["scenario"] = scripted_loop(session, target_slot=campaign["target_slot"])
-        require(len(lease_evidence) > 0, "scripted qualification did not exercise a consumer lease")
-        report["checks"]["eleven_tool_scripted_loop"] = True
-        report["checks"]["native_lease_survives_rollback_and_release_refuses"] = True
+        if args.selfhost_shared:
+            report["scenario"] = selfhost_shared_scenario(
+                session, output, producer_selection["selfhost_linker_sha256"])
+            report["checks"]["selfhost_shared_emit_replay_and_object_preservation"] = True
+            report["checks"]["selfhost_shared_independent_machine_refinement"] = True
+            report["checks"]["selfhost_shared_five_exact_solver_queries_retained"] = True
+            report["checks"]["exact_mcp_shared_artifact_executes_all_u8_inputs"] = True
+            report["checks"]["selfhost_service_evaluation_remains_rejected"] = True
+        elif args.selfhost_narrow_shared:
+            report["scenario"] = selfhost_narrow_shared_scenario(
+                session, output, producer_selection, narrow_compiler_manifest)
+            report["checks"]["narrow_profile_only_discovery_and_marker"] = True
+            report["checks"]["narrow_canonical_shared_only_admission"] = True
+            report["checks"]["narrow_fresh_independent_machine_refinement"] = True
+            report["checks"]["narrow_both_five_query_sets_retained"] = True
+            report["checks"]["narrow_all_service_lifecycle_operations_remain_rejected"] = True
+        else:
+            report["scenario"] = scripted_loop(session, target_slot=campaign["target_slot"])
+            require(len(lease_evidence) > 0, "scripted qualification did not exercise a consumer lease")
+            report["checks"]["eleven_tool_scripted_loop"] = True
+            report["checks"]["native_lease_survives_rollback_and_release_refuses"] = True
         save()
 
-        original = next(row for row in client.records if row["tool"] == "hia_artifact"
+        replay_tool = "hia_emit" if shared_mode else "hia_artifact"
+        original = next(row for row in client.records if row["tool"] == replay_tool
                         and row.get("response", {}).get("status") == "completed")
         ids_before = job_ids(transport, journal)
         owner_key = "hia-agent-" + sha256(encoded(
@@ -1227,7 +1667,11 @@ def main(argv=None):
 
         close_transport()
         wrong = copy.deepcopy(config)
-        wrong["hia_worker"]["native_helpers_sha256"] = "0" * 64 if bundle_sha != "0" * 64 else "1" * 64
+        pin_field = "selfhost_linker_sha256" if args.selfhost_shared else "native_helpers_sha256"
+        if args.selfhost_narrow_shared:
+            pin_field = "selfhost_compiler_sha256"
+        selected_pin = wrong["hia_worker"][pin_field]
+        wrong["hia_worker"][pin_field] = "0" * 64 if selected_pin != "0" * 64 else "1" * 64
         wrong_path = output / "wrong-native-pin-config.json"
         write_json(wrong_path, wrong)
         transport = open_transport(wrong_path)
@@ -1236,7 +1680,7 @@ def main(argv=None):
         require(unknown.get("status") == "unknown"
                 and unknown.get("error", {}).get("retry_action") == "observe_original"
                 and isinstance(unknown.get("operation", {}).get("job_id"), str),
-                "wrong helper pin must retain an UNKNOWN original operation")
+                "wrong selected pin must retain an UNKNOWN original operation")
         unknown_ids = job_ids(transport, journal)
         repeated = checked_call("hia_describe", wrong_arguments)
         require(repeated.get("operation") == unknown["operation"]
@@ -1264,7 +1708,6 @@ def main(argv=None):
             "repeat": repeated, "after_restart": after_restart,
             "owner_status": failed_observation, "owner_output": failed_output}
         report["checks"]["wrong_pin_unknown_keeps_original_job_across_restart"] = True
-
         if args.selfhost_object_producer:
             close_transport()
             check_import_sources()
