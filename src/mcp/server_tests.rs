@@ -562,6 +562,47 @@ fn hia_registered_router_metadata_matches_the_reviewed_catalog() {
 	}
 }
 
+#[test]
+fn hia_registered_execution_routes_keep_selection_out_of_caller_arguments() {
+	let registered: Vec<_> = OctofsServer::tool_router()
+		.list_all()
+		.into_iter()
+		.filter(|tool| tool.name.starts_with("hia_"))
+		.map(|tool| serde_json::to_value(tool).unwrap())
+		.collect();
+	for tool in &registered {
+		assert_eq!(tool["inputSchema"]["additionalProperties"], false);
+		let properties = tool["inputSchema"]["properties"].as_object().unwrap();
+		for field in [
+			"selfhost_execution_profile",
+			"selfhost_compiler_manifest",
+			"selfhost_compiler_sha256",
+			"selfhost_delivery_profile",
+		] {
+			assert!(
+				!properties.contains_key(field),
+				"{} exposed {field}",
+				tool["name"]
+			);
+		}
+	}
+	for name in ["hia_evaluate", "hia_adopt"] {
+		let tool = registered.iter().find(|tool| tool["name"] == name).unwrap();
+		assert_eq!(
+			tool["outputSchema"]["properties"]["result"]["properties"]
+				["selfhost_execution_profile"]["const"],
+			"selfhost-scalar-shared-execution-v1",
+		);
+	}
+	let emit = registered
+		.iter()
+		.find(|tool| tool["name"] == "hia_emit")
+		.unwrap();
+	assert!(emit["outputSchema"]["properties"]["result"]["properties"]
+		.get("selfhost_execution_profile")
+		.is_none());
+}
+
 /// REA handlers depend on runtime roots/profiles and cannot be exposed without policy.
 #[test]
 fn every_rea_handler_is_runtime_only() {

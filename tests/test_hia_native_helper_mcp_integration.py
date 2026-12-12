@@ -482,6 +482,669 @@ class SelfhostObjectEvidenceControls(unittest.TestCase):
                     self.validate()
 
 
+class SelfhostSharedEvidenceControls(unittest.TestCase):
+    """Synthetic protocol controls, with no ELF parsing, SMT or native execution."""
+
+    def setUp(self):
+        base = SelfhostObjectEvidenceControls()
+        base.setUp()
+        for name in ("manifest_sha", "cold_sha", "manifest", "producer", "pins"):
+            setattr(self, name, copy.deepcopy(getattr(base, name)))
+        self.object = base.data
+        self.final = b"fixture final image; deliberately not an ELF"
+        self.producer["delivery_profile"] = integration.SELFHOST_SHARED_DELIVERY
+        self.pins["backend_sha256"] = sha256(integration.encoded({"producer": self.producer,
+            "worker_source_sha256": self.pins["worker_sha256"]})).hexdigest()
+        self.emission = copy.deepcopy(base.build)
+        object_ref = copy.deepcopy(self.emission["native_artifact"])
+        final_ref = {"id": "shared", "sha256": sha256(self.final).hexdigest(), "uri": "hia://artifacts/shared"}
+        self.emission.update(native_artifact=final_ref, linker_used=True,
+                             selfhost_delivery_profile=integration.SELFHOST_SHARED_DELIVERY)
+        self.build = copy.deepcopy(base.receipt)
+        self.build.update(schema="hepta.hia.agent.build.v3", output_kind="shared",
+            delivery_profile=integration.SELFHOST_SHARED_DELIVERY,
+            producer=copy.deepcopy(self.producer), installation=copy.deepcopy(self.pins),
+            core_sha256="4" * 64, object_artifact=object_ref, native_artifact=final_ref)
+        native = self.build["native_build"]
+        native.update(schema="hepta.hia.agent.selfhost-shared-build.v1", kind="shared",
+            delivery_profile=integration.SELFHOST_SHARED_DELIVERY,
+            implementation_sha256=self.pins["backend_sha256"], producer=copy.deepcopy(self.producer),
+            object_artifact=copy.deepcopy(object_ref), object_sha256=object_ref["sha256"],
+            artifact_sha256=final_ref["sha256"], foreign_buffer_exports=[], machine_plan_sha256=None,
+            build_deadline_met=True)
+        validation = {"ok": True, "complete": True, "status": "smt_validated",
+            "profile": integration.SELFHOST_SHARED_ARTIFACT_PROFILE,
+            "validation_mode": "independent_supplied_bytes", "obligations": [],
+            "subject": {"fixture": "not a real supplied-byte proof"},
+            "image_binding": {"fixture": "not a real ELF observation"}}
+        queries, self.build_queries = [], []
+        for index, (name, expected) in enumerate(integration.SELFHOST_SHARED_OBLIGATIONS):
+            data = f"; non-solving fixture {index}\n".encode()
+            query_sha = sha256(data).hexdigest()
+            filename = f"{index:02d}-{name}.smt2"
+            self.build_queries.append(data)
+            validation["obligations"].append({"name": name, "expected": expected, "result": expected,
+                "query_file": filename, "query_sha256": query_sha})
+            queries.append({"name": filename, "sha256": query_sha,
+                "artifact": {"id": f"query-{index}", "sha256": query_sha}})
+        native["linked_validation_queries"] = copy.deepcopy(queries)
+        self.linked = {"schema": "hepta.hia.selfhost-scalar-shared-build.v1",
+            "ok": True, "kind": "shared", "status": "independently_smt_validated_not_executed",
+            "artifact_layout": integration.SELFHOST_SHARED_LAYOUT,
+            "producer": copy.deepcopy(self.producer), "producer_receipt": copy.deepcopy(native["producer_receipt"]),
+            "object_sha256": object_ref["sha256"], "object_bytes": len(self.object),
+            "object_bytes_hex": self.object.hex(), "artifact_sha256": final_ref["sha256"],
+            "artifact_bytes": len(self.final), "validation": copy.deepcopy(validation),
+            "claims": {"native_compiler_executed": True, "python_emitter_used": False,
+                "fallback_used": False, "external_assembler_used": False, "external_linker_used": True,
+                "fresh_independent_actual_byte_validation": True, "generated_program_executed": False,
+                "actual_loaded_bytes_observed": False, "serialized_receipt_authorizes_execution": False,
+                "whole_worker_self_hosted": False, "whole_language_soundness_proved": False,
+                "loaded_python_correspondence_proved": False, "mcp_profile_enabled": True,
+                "production_activated": False}}
+        subject = {"candidate_core_sha256": self.build["core_sha256"],
+            "native_artifact": copy.deepcopy(final_ref), "build_receipt": copy.deepcopy(self.emission["build_receipt"])}
+        self.refinement = {"checks": [{"claim": "lowering_refinement", "status": "proved",
+            "checker": {"method": integration.SELFHOST_SHARED_METHOD, "installation": copy.deepcopy(self.pins)},
+            "subject": subject, "global_safety_proved": False, "execution_authority_granted": False}]}
+        self.evidence = {"method": integration.SELFHOST_SHARED_METHOD, "outcome": "proved",
+            "delivery_profile": integration.SELFHOST_SHARED_DELIVERY, "deadline_met": True,
+            "artifact_binding": {**copy.deepcopy(subject), "object_artifact": copy.deepcopy(object_ref),
+                "object_sha256": object_ref["sha256"], "final_image_sha256": final_ref["sha256"],
+                "output_kind": "shared", "foreign_buffer_exports": [],
+                "artifact_layout": integration.SELFHOST_SHARED_LAYOUT,
+                "delivery_profile": integration.SELFHOST_SHARED_DELIVERY},
+            "validation": copy.deepcopy(validation), "queries": copy.deepcopy(queries)}
+        self.proof_queries = list(self.build_queries)
+
+    def validate(self):
+        integration.validate_selfhost_shared_capture(self.emission, self.build, self.linked,
+            self.refinement, self.evidence, self.object, self.final, self.build_queries, self.proof_queries,
+            pins=self.pins, producer=self.producer, manifest=self.manifest,
+            manifest_sha256=self.manifest_sha, cold_report_sha256=self.cold_sha)
+
+    def test_separate_object_final_and_query_protocol_bindings_are_accepted(self):
+        self.validate()
+
+    def test_changed_installation_or_unselected_delivery_cannot_qualify(self):
+        changes = [lambda: self.producer.pop("delivery_profile"),
+            lambda: self.emission.pop("selfhost_delivery_profile"),
+            lambda: self.build["installation"].update(backend_sha256="3" * 64),
+            lambda: self.manifest.update(executable_sha256="3" * 64),
+            lambda: self.pins.update(worker_sha256="3" * 64),
+            lambda: setattr(self, "cold_sha", "3" * 64)]
+        for index, change in enumerate(changes):
+            with self.subTest(index=index):
+                self.setUp()
+                change()
+                with self.assertRaises(RuntimeError):
+                    self.validate()
+
+
+    def test_original_object_capture_cannot_be_relabelled_as_final_image(self):
+        changes = [lambda: self.build["native_build"]["producer_receipt"].update(artifact_sha256=sha256(self.final).hexdigest()),
+            lambda: self.linked.update(object_bytes_hex=self.final.hex()),
+            lambda: self.build["native_build"]["producer_receipt"]["capture"].update(stdout_complete=False),
+            lambda: self.build["native_build"]["producer_receipt"]["capture"].update(returncode=False),
+            lambda: setattr(self, "object", self.final), lambda: setattr(self, "final", self.object)]
+        for index, change in enumerate(changes):
+            with self.subTest(index=index):
+                self.setUp()
+                change()
+                with self.assertRaises(RuntimeError):
+                    self.validate()
+
+    def test_encoding_or_unknown_or_global_claim_is_not_fresh_refinement(self):
+        changes = [lambda: self.refinement["checks"][0].update(claim="encoding_check"),
+            lambda: self.refinement["checks"][0].update(status="unknown"),
+            lambda: self.refinement["checks"][0]["checker"].update(method="complete_native_rederivation"),
+            lambda: self.refinement["checks"][0].update(global_safety_proved=True),
+            lambda: self.refinement["checks"][0].update(execution_authority_granted=True),
+            lambda: self.linked["claims"].update(generated_program_executed=True),
+            lambda: self.linked["claims"].update(actual_loaded_bytes_observed=0),
+            lambda: self.evidence.update(deadline_met=False)]
+        for index, change in enumerate(changes):
+            with self.subTest(index=index):
+                self.setUp()
+                change()
+                with self.assertRaises(RuntimeError):
+                    self.validate()
+
+    def test_all_original_queries_and_same_supplied_byte_subject_are_required(self):
+        changes = [lambda: self.proof_queries.pop(), lambda: self.build_queries.reverse(),
+            lambda: self.evidence["queries"][0]["artifact"].update(sha256="3" * 64),
+            lambda: self.evidence["validation"]["obligations"][1].update(result="unknown"),
+            lambda: self.evidence["validation"].update(complete=False),
+            lambda: self.linked["validation"].update(profile="different-profile"),
+            lambda: self.evidence["validation"]["subject"].update(fixture="different input"),
+            lambda: self.evidence["artifact_binding"].update(final_image_sha256="3" * 64)]
+        for index, change in enumerate(changes):
+            with self.subTest(index=index):
+                self.setUp()
+                change()
+                with self.assertRaises(RuntimeError):
+                    self.validate()
+
+
+class HostedARM64ObjectEvidenceControls(unittest.TestCase):
+    """Synthetic capture checks only: no target emitter, compiler, solver or image runs."""
+
+    def test_unsupported_proof_refusal_cannot_be_an_unrelated_context_or_budget_failure(self):
+        response = {"status": "rejected", "error": {
+            "code": "E_HIA_HOSTED_SCALAR_PROFILE", "phase": "verification"}}
+        integration.validate_hosted_arm64_proof_rejection(response)
+        for fields in ({"code": "E_HIA_BUDGET"}, {"code": "E_HIA_CONTEXT_STALE"},
+                       {"phase": "admission"}):
+            changed = copy.deepcopy(response)
+            changed["error"].update(fields)
+            with self.assertRaises(RuntimeError):
+                integration.validate_hosted_arm64_proof_rejection(changed)
+        with self.assertRaises(RuntimeError):
+            integration.validate_hosted_arm64_proof_rejection({**response, "result": {}})
+
+    def fixture(self, selection):
+        self.selection = copy.deepcopy(selection)
+        if selection["format"] == "MACHO64":
+            self.data = struct.pack("<8I", 0xfeedfacf, selection["machine"], 0, 1, 0, 0, 0, 0)
+        else:
+            self.data = b"\x7fELF\x02\x01\x01" + bytes(9) + struct.pack("<HH", 1, 183) + bytes(44)
+        artifact_sha = sha256(self.data).hexdigest()
+        self.producer = {"schema": "hepta.hia.agent.hosted-scalar-object-producer.v1",
+            "kind": "hosted-scalar-object", "profile": selection["profile"],
+            "target": selection["target"], "format": selection["format"],
+            "verification_claims": ["core_admission"], **dict.fromkeys(("encoding_check_supported",
+                "behavior_equivalence_supported", "lowering_refinement_supported",
+                "evaluate_supported", "adopt_supported", "rollback_supported"), False)}
+        self.pins = {"worker_sha256": "1" * 64, "catalog_sha256": "2" * 64,
+            "backend_sha256": sha256(integration.encoded({"producer": self.producer,
+                "worker_source_sha256": "1" * 64})).hexdigest()}
+        self.fields = {"hosted_scalar_object_profile": selection["profile"],
+            "target_triple": selection["target"], "object_format": selection["format"]}
+        self.build = {**self.fields, "candidate": {"fixture": "core"},
+            "native_artifact": {"fixture": "native", "sha256": artifact_sha},
+            "build_receipt": {"fixture": "receipt"}, "backend_profile": {"fixture": "backend"},
+            "target_profile": {"fixture": "target"}, "codegen_backend": "hia-direct",
+            **dict.fromkeys(("llvm_codegen_used", "external_assembler_used", "linker_used",
+                            "native_execution_observed", "adopted"), False)}
+        label = selection["label"]
+        raw = {"schema": "hepta.hia." + label + "-arm64-scalar-object-build.v1",
+            "status": "hosted_direct_" + label + "_arm64_scalar_object_published",
+            "profile": selection["profile"], "target": selection["target"], "format": selection["format"],
+            "kind": "object", "source_snapshot_sha256": "3" * 64, "core_sha256": "4" * 64,
+            "input_sha256": "5" * 64, "artifact_sha256": artifact_sha, "artifact_bytes": len(self.data),
+            "publication_receipt": {"sha256": artifact_sha, "bytes": len(self.data)},
+            "exports": ["identity"], "ok": True, "source_files_stable": True,
+            **dict.fromkeys(("llvm_ir_used", "external_assembler_used", "external_linker_used",
+                "fallback_used", "self_hosted", "backend_refinement_proved",
+                "native_execution_established", "loaded_python_correspondence_proved"), False)}
+        native = {**self.fields, "schema": "hepta.hia.agent.hosted-scalar-object-build.v1",
+            "kind": "object", "producer": self.producer, "producer_receipt": raw,
+            "core_sha256": "4" * 64, "input_sha256": "5" * 64,
+            "implementation_sha256": self.pins["backend_sha256"], "commands": [],
+            "machine_plan_sha256": None, "foreign_buffer_exports": [], "target_execution_observed": False,
+            "object_artifact": {"fixture": "object", "sha256": artifact_sha},
+            "object_sha256": artifact_sha, "artifact_sha256": artifact_sha,
+            "object_inventory": {"format": selection["format"], "machine": selection["machine"],
+                                 "defined": ["identity"], "undefined": []}}
+        self.receipt = {**self.fields, "schema": "hepta.hia.agent.build.hosted-scalar-object.v1",
+            **{key: self.build[key] for key in ("candidate", "native_artifact", "backend_profile", "target_profile")},
+            "producer": self.producer, "installation": self.pins, "context": {"fixture": "context"},
+            "verification_receipts": [{"fixture": "core-admission"}], "output_kind": "object",
+            "codegen": {"kind": "canonical"}, "machine_plan": None, "foreign_buffer_exports": [],
+            "core_sha256": "4" * 64, "object_artifact": native["object_artifact"],
+            "object_sha256": artifact_sha, "native_build": native}
+        self.inventory = {"defined": frozenset({"identity"}), "undefined": frozenset()}
+
+    def validate(self, *, proof_profile=None):
+        integration.validate_hosted_arm64_object_capture(self.build, self.receipt, self.data,
+            selection=self.selection, pins=self.pins, producer=self.producer,
+            core_sha256="4" * 64, input_sha256="5" * 64, source_snapshot_sha256="3" * 64,
+            inventory=self.inventory, context={"fixture": "context"},
+            verification_receipt={"fixture": "core-admission"}, proof_profile=proof_profile)
+
+    def test_both_explicit_target_capture_shapes_are_accepted_without_execution(self):
+        for selection in integration.HOSTED_ARM64_OBJECTS:
+            with self.subTest(target=selection["target"]):
+                self.fixture(selection)
+                self.validate()
+
+    def test_proof_opt_in_is_distinct_from_default_object_admission(self):
+        profile = integration.HOSTED_ARM64_OBJECT_PROOF_PROFILE
+        for selection in integration.HOSTED_ARM64_OBJECTS:
+            with self.subTest(target=selection["target"]):
+                self.fixture(selection)
+                for value in (self.build, self.receipt, self.receipt["native_build"], self.producer):
+                    value["hosted_scalar_object_proof_profile"] = profile
+                self.producer.update(verification_claims=["core_admission", "lowering_refinement"],
+                    lowering_refinement_supported=True,
+                    lowering_refinement_subject="exact retained supplied scalar object only",
+                    proof_requires_fresh_owned_cli_terminal=True)
+                self.pins["backend_sha256"] = sha256(integration.encoded({"producer": self.producer,
+                    "worker_source_sha256": self.pins["worker_sha256"]})).hexdigest()
+                self.receipt["native_build"]["implementation_sha256"] = self.pins["backend_sha256"]
+                self.validate(proof_profile=profile)
+                with self.assertRaises(RuntimeError):
+                    self.validate()
+                self.build.pop("hosted_scalar_object_proof_profile")
+                with self.assertRaises(RuntimeError):
+                    self.validate(proof_profile=profile)
+
+    def test_target_source_context_receipt_or_import_drift_is_refused(self):
+        changes = [lambda: self.build.update(target_triple="x86_64-unknown-linux-gnu"),
+            lambda: self.build.pop("hosted_scalar_object_profile"),
+            lambda: self.receipt["native_build"].update(object_format="ELF32"),
+            lambda: self.receipt.update(context={"fixture": "other-context"}),
+            lambda: self.receipt.update(verification_receipts=[]),
+            lambda: self.receipt.update(installation={**self.pins, "worker_sha256": "6" * 64}),
+            lambda: self.receipt.update(core_sha256="6" * 64),
+            lambda: self.receipt["native_build"].update(input_sha256="6" * 64),
+            lambda: self.receipt["native_build"]["producer_receipt"].update(source_snapshot_sha256="6" * 64),
+            lambda: self.receipt["native_build"]["producer_receipt"].update(artifact_bytes=True),
+            lambda: self.receipt["native_build"]["producer_receipt"].update(publication_receipt={}),
+            lambda: self.inventory.update(undefined=frozenset({"external_function"})),
+            lambda: self.inventory.update(defined=frozenset({"other_export"})),
+            lambda: self.receipt["native_build"]["object_inventory"].update(machine=62),
+            lambda: self.receipt["native_build"].update(commands=[["external-linker"]])]
+        for selection in integration.HOSTED_ARM64_OBJECTS:
+            for index, change in enumerate(changes):
+                with self.subTest(target=selection["target"], mutation=index):
+                    self.fixture(selection)
+                    change()
+                    with self.assertRaises(RuntimeError):
+                        self.validate()
+
+    def test_actual_header_and_non_execution_claims_are_not_receipt_assertions_alone(self):
+        for selection in integration.HOSTED_ARM64_OBJECTS:
+            for change in ("machine", "executable", "proof", "native", "linker", "typed-false"):
+                with self.subTest(target=selection["target"], mutation=change):
+                    self.fixture(selection)
+                    if change in {"machine", "executable"}:
+                        raw = bytearray(self.data)
+                        if selection["format"] == "MACHO64":
+                            struct.pack_into("<I", raw, 4 if change == "machine" else 12,
+                                             0x01000007 if change == "machine" else 2)
+                        else:
+                            struct.pack_into("<H", raw, 18 if change == "machine" else 16,
+                                             62 if change == "machine" else 2)
+                        self.data = bytes(raw)
+                        new_sha = sha256(self.data).hexdigest()
+                        for target, key in ((self.build["native_artifact"], "sha256"),
+                            (self.receipt["object_artifact"], "sha256"), (self.receipt, "object_sha256"),
+                            (self.receipt["native_build"], "object_sha256"),
+                            (self.receipt["native_build"], "artifact_sha256"),
+                            (self.receipt["native_build"]["producer_receipt"], "artifact_sha256"),
+                            (self.receipt["native_build"]["producer_receipt"]["publication_receipt"], "sha256")):
+                            target[key] = new_sha
+                    elif change == "proof":
+                        self.receipt["native_build"]["producer_receipt"]["backend_refinement_proved"] = True
+                    elif change == "native":
+                        self.receipt["native_build"]["target_execution_observed"] = True
+                    else:
+                        self.build["linker_used"] = True if change == "linker" else 0
+                    with self.assertRaises(RuntimeError):
+                        self.validate()
+
+
+class HostedARM64SuppliedQueryControls(unittest.TestCase):
+    """Trivial transport fixtures only; no program proof or solver execution."""
+
+    def setUp(self):
+        self.raw = []
+        rows = []
+        for name, expected in integration.HOSTED_ARM64_OBJECT_OBLIGATIONS:
+            text = "(set-logic QF_BV)\n(assert " + ("true" if expected == "sat" else "false") + ")\n(check-sat)\n"
+            raw = text.encode()
+            self.raw.append(raw)
+            rows.append({"name": name, "expected": expected, "result": expected,
+                "bytes": len(raw), "smt2_sha256": sha256(raw).hexdigest(), "smt2": text})
+        self.validation = {"schema": "hepta.hia.arm64-scalar-object-validation.v1",
+            "profile": integration.HOSTED_ARM64_OBJECT_PROOF_PROFILE,
+            "ok": True, "status": "smt_validated_not_executed", "obligations": rows,
+            "claims": {"core_result_equivalent": True, "bounded_private_stack_only": True,
+                "integer_callee_state_preserved": True, "finite_normal_return": True,
+                "nonvacuous_caller_precondition": True}}
+
+    def test_original_ordered_query_bytes_and_compact_rows_bind_without_solver(self):
+        with mock.patch.object(integration.subprocess, "run", side_effect=AssertionError("no solver or child")):
+            result = integration.validate_hosted_arm64_supplied_queries(self.validation, self.raw)
+            self.assertEqual(result, {"queries": 5, "total_query_bytes": sum(map(len, self.raw)),
+                                      "solver_reexecuted": False})
+            compact = copy.deepcopy(self.validation)
+            for row in compact["obligations"]:
+                row.pop("smt2")
+            self.assertEqual(integration.validate_hosted_arm64_supplied_queries(compact, self.raw), result)
+
+    def test_changed_missing_or_misnamed_original_queries_are_refused(self):
+        for field, value in (("name", "different_obligation"), ("expected", "unknown"),
+                             ("result", "unknown"), ("bytes", True), ("bytes", 1),
+                             ("smt2_sha256", "0" * 64), ("smt2", "different bytes")):
+            with self.subTest(field=field, value=value):
+                changed = copy.deepcopy(self.validation)
+                changed["obligations"][0][field] = value
+                with self.assertRaises(RuntimeError):
+                    integration.validate_hosted_arm64_supplied_queries(changed, self.raw)
+        alias = copy.deepcopy(self.validation)
+        for row in alias["obligations"]:
+            row["query_sha256"] = row.pop("smt2_sha256")
+        with self.assertRaises(RuntimeError):
+            integration.validate_hosted_arm64_supplied_queries(alias, self.raw)
+        for rows in (self.raw[:-1], self.raw + [b"extra"], [b"different"] + self.raw[1:],
+                     [self.raw[0].decode()] + self.raw[1:]):
+            with self.assertRaises(RuntimeError):
+                integration.validate_hosted_arm64_supplied_queries(self.validation, rows)
+
+    def test_incomplete_reordered_or_broadened_model_conclusions_are_refused(self):
+        for field, value in (("ok", 1), ("ok", False), ("status", "unknown"),
+                             ("profile", "different_profile"), ("schema", "other_schema")):
+            changed = copy.deepcopy(self.validation)
+            changed[field] = value
+            with self.assertRaises(RuntimeError):
+                integration.validate_hosted_arm64_supplied_queries(changed, self.raw)
+        for rows in (self.validation["obligations"][:-1], list(reversed(self.validation["obligations"]))):
+            changed = copy.deepcopy(self.validation)
+            changed["obligations"] = rows
+            with self.assertRaises(RuntimeError):
+                integration.validate_hosted_arm64_supplied_queries(changed, self.raw)
+        for value in (1, False, None):
+            changed = copy.deepcopy(self.validation)
+            changed["claims"]["core_result_equivalent"] = value
+            with self.assertRaises(RuntimeError):
+                integration.validate_hosted_arm64_supplied_queries(changed, self.raw)
+        changed = copy.deepcopy(self.validation)
+        changed["claims"]["target_execution_established"] = True
+        with self.assertRaises(RuntimeError):
+            integration.validate_hosted_arm64_supplied_queries(changed, self.raw)
+
+
+class HostedARM64RawProofControls(unittest.TestCase):
+    """Bounded metadata/byte custody only; no CLI, SMT or target execution."""
+
+    def test_raw_pages_are_retained_once_with_exact_complete_identities(self):
+        raw = b"original text\n"
+        ref = {"sha256": sha256(raw).hexdigest()}
+        evidence = {"raw_artifacts": [{"name": name, "bytes": len(raw),
+            "sha256": ref["sha256"], "artifact": ref} for name in ("outer.stdout", "owner/worker.stdout")]}
+        calls = []
+        def read(tool, args):
+            calls.append((tool, args))
+            part = 0 if "cursor" not in args else 1
+            return {"artifact": ref, "encoding": "utf8", "content": raw[:5].decode() if part == 0 else raw[5:].decode(),
+                    "next_cursor": "page-2" if part == 0 else None}
+        session = SimpleNamespace(catalog_sha256="0" * 64, client=SimpleNamespace(result=read))
+        with tempfile.TemporaryDirectory() as folder:
+            directory = Path(folder)
+            retained = integration.retain_hosted_arm64_raw_proof(session, evidence, directory)
+            self.assertEqual(retained, {row["name"]: raw for row in evidence["raw_artifacts"]})
+            self.assertEqual(len(calls), 2)
+            self.assertEqual((directory / "raw/outer.stdout").read_bytes(), raw)
+            self.assertEqual(json.loads((directory / "raw-readback.json").read_bytes())["unique_artifact_reads"], 1)
+
+    def test_bad_raw_sizes_paths_hashes_or_nonadvancing_pages_are_refused(self):
+        raw = b"a"
+        ref = {"sha256": sha256(raw).hexdigest()}
+        row = {"name": "outer.stdout", "bytes": 1, "sha256": ref["sha256"], "artifact": ref}
+        for changed in ({**row, "name": "../outside"}, {**row, "name": "/outside"},
+                        {**row, "bytes": True}, {**row, "bytes": 36 * 1024 * 1024 + 1}):
+            client = SimpleNamespace(result=mock.Mock(side_effect=AssertionError("must reject before reading")))
+            with tempfile.TemporaryDirectory() as folder, self.assertRaises(RuntimeError):
+                integration.retain_hosted_arm64_raw_proof(SimpleNamespace(client=client),
+                    {"raw_artifacts": [changed]}, Path(folder))
+            client.result.assert_not_called()
+        for page in ({"artifact": ref, "encoding": "utf8", "content": "b", "next_cursor": None},
+                     {"artifact": ref, "encoding": "utf8", "content": "", "next_cursor": "again"},
+                     {"artifact": {"sha256": "0" * 64}, "encoding": "utf8", "content": "a", "next_cursor": None}):
+            session = SimpleNamespace(catalog_sha256="0" * 64,
+                                      client=SimpleNamespace(result=lambda *_: page))
+            with tempfile.TemporaryDirectory() as folder, self.assertRaises(RuntimeError):
+                integration.retain_hosted_arm64_raw_proof(session, {"raw_artifacts": [row]}, Path(folder))
+
+    def test_installed_inventory_refuses_import_substitution_files(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            (root / "hepta").mkdir()
+            source = root / "hepta/__init__.py"
+            source.write_bytes(b"# inspected fixture\n")
+            expected = {"hepta/__init__.py": {"bytes": source.stat().st_size, "sha256": integration.digest(source)}}
+            self.assertEqual(integration.hosted_arm64_installed_inventory(root), expected)
+            for name in ("extra.pth", "hepta/cached.pyc"):
+                path = root / name
+                path.write_bytes(b"not admitted")
+                with self.assertRaises(RuntimeError):
+                    integration.hosted_arm64_installed_inventory(root)
+                path.unlink()
+            alias = root / "hepta/alias.py"
+            alias.symlink_to(source)
+            with self.assertRaises(RuntimeError):
+                integration.hosted_arm64_installed_inventory(root)
+
+
+class HostedARM64ProofCaptureControls(unittest.TestCase):
+    """Synthetic owner/worker custody fixtures, never actual program proofs."""
+
+    def setUp(self):
+        seed = HostedARM64SuppliedQueryControls()
+        seed.setUp()
+        self.selection = integration.HOSTED_ARM64_OBJECTS[1]
+        self.core, self.data = b"synthetic Core snapshot", b"synthetic object snapshot"
+        self.context, self.candidate = {"fixture": "context"}, {"fixture": "candidate"}
+        self.pins = {"worker_sha256": "1" * 64, "backend_sha256": "2" * 64, "catalog_sha256": "3" * 64}
+        self.installed = Path("/fixture/installed")
+        modules = ("__init__", "clang_capture", "hia_arm64_object_validation", "hia_arm64_object_format",
+                   "hia_arm64_object_machine", "hia_arm64_object_proof")
+        self.files = {"hepta/" + name + ".py": {"bytes": len(name), "sha256": sha256(name.encode()).hexdigest()}
+                      for name in modules}
+        self.files["hepta/_data/tools/check_hia_arm64_scalar_object.py"] = {"bytes": 3, "sha256": sha256(b"cli").hexdigest()}
+        self.checker_sources = ("hia_arm64_object_validation.py",)
+        self.assumptions = ("Synthetic metadata fixture; not a machine proof.",)
+        self.solver = {"name": "Z3", "version": "4.15.4", "binding_files": {"fixture.py": {"sha256": "4" * 64}},
+                       "library": {"sha256": "5" * 64}}
+        self.object_binding = {"fixture": "object-binding"}
+        fields = {"hosted_scalar_object_proof_profile": integration.HOSTED_ARM64_OBJECT_PROOF_PROFILE,
+                  "target_triple": self.selection["target"], "object_format": self.selection["format"]}
+        self.emission = {**fields, "candidate": self.candidate, "backend_profile": {"fixture": "backend"},
+            "native_artifact": {"sha256": sha256(self.data).hexdigest()}, "build_receipt": {"fixture": "build"}}
+        self.build = {"core_sha256": "6" * 64, "object_artifact": {"fixture": "object"},
+                      "native_build": {"input_sha256": "7" * 64}}
+        subject = {"kind": "native_artifact", **{key: self.emission[key] for key in
+                   ("backend_profile", "native_artifact", "build_receipt")}}
+        checker_files = {name: self.files["hepta/" + name] for name in self.checker_sources}
+        checker_identity = {"files": checker_files, "sha256": sha256(integration.encoded(checker_files)).hexdigest()}
+        cli = str(self.installed / "hepta/_data/tools/check_hia_arm64_scalar_object.py")
+        locations = {"hepta": str(self.installed / "hepta/__init__.py"), **{
+            "hepta." + name: str(self.installed / "hepta" / (name + ".py")) for name in modules[1:5]}}
+        owner_identity = {"tool": self.files["hepta/_data/tools/check_hia_arm64_scalar_object.py"],
+            "process_capture": self.files["hepta/clang_capture.py"],
+            "validation_owner_helpers": self.files["hepta/hia_arm64_object_validation.py"]}
+        identity = {"checker": checker_identity, "owner": owner_identity,
+            "adapter": self.files["hepta/hia_arm64_object_proof.py"], "cli_path": cli, "import_locations": locations}
+        solver = {"name": "Z3", "version": "4.15.4",
+            "binding_sha256": sha256(integration.encoded(self.solver["binding_files"])).hexdigest(),
+            "library_sha256": self.solver["library"]["sha256"]}
+        self.check = {"claim": "lowering_refinement", "status": "proved", "subject": {
+            **subject, "candidate": self.candidate, "candidate_core_sha256": self.build["core_sha256"]},
+            "checker": {"method": integration.HOSTED_ARM64_OBJECT_PROOF_METHOD,
+                "name": integration.HOSTED_ARM64_OBJECT_PROOF_CHECKER, "installation": self.pins,
+                "auxiliary_checker_sha256": sha256(integration.encoded(identity)).hexdigest(), "solver": solver},
+            "global_safety_proved": False, "execution_authority_granted": False}
+        self.validation = copy.deepcopy(seed.validation)
+        scope = {"supplied_object_only": True, **dict.fromkeys(("re_emission_used", "final_image_checked",
+            "loaded_image_checked", "native_execution_observed", "adopted", "whole_isa_proved", "whole_abi_proved",
+            "fp_simd_proved", "lean_kernel_proved", "loaded_python_correspondence_proved", "mcp_arm_proof_enabled"), False)}
+        self.validation.update(target=self.selection["target"], input_sha256=sha256(self.core).hexdigest(),
+            object_sha256=sha256(self.data).hexdigest(), core_sha256=self.build["core_sha256"],
+            object_binding=self.object_binding, assumptions=list(self.assumptions), scope=scope,
+            checker_before=checker_identity, checker_after=checker_identity, solver_before=self.solver, solver_after=self.solver)
+        witness = {"x" + str(i): 0 for i in range(31)}
+        witness.update(sp=4096, x30=4)
+        self.validation["obligations"][0]["witness"] = witness
+        for index, row in enumerate(self.validation["obligations"], 1):
+            row["query_file"] = f"{index:02d}-{row['name']}.smt2"
+        workspace = "/fixture/proof-owner"
+        inputs = {kind: {"bytes": len(raw), "sha256": sha256(raw).hexdigest(), "snapshot": name}
+                  for kind, name, raw in (("source", "source.core.hepta", self.core), ("object", "candidate.o", self.data))}
+        worker = {"schema": "hepta.hia.arm64-scalar-object-worker.v1", "ok": True,
+            "status": "smt_validated_not_executed", "import_locations": locations, "inputs": inputs,
+            "validation": self.validation}
+        self.records = {"owner/worker.json": integration.encoded(worker), "owner/worker.stdout": b"", "owner/worker.stderr": b"",
+            "source.core.hepta": self.core, "owner/source.core.hepta": self.core,
+            "candidate.o": self.data, "owner/candidate.o": self.data, "outer.stderr": b""}
+        process = {"started": True, "launch_state": "completed", "returncode": 0, "leader_reaped": True,
+            "cleanup_confirmed": True, "detached_descendant_containment": False,
+            "argv": [sys.executable, "-B", cli, "--worker"],
+            **{name: {"bytes": 0, "sha256": sha256(b"").hexdigest(), "total_bytes": 0} for name in ("stdout", "stderr")}}
+        attempt = {"schema": "hepta.hia.arm64-scalar-object-check.v1", "ok": True,
+            "status": "smt_validated_not_executed", "target": self.selection["target"], "timeout_ms": 15000,
+            "owner_before": owner_identity, "owner_after": owner_identity, "import_locations": locations,
+            "inputs": inputs, "validation": self.validation, "process": process,
+            "worker_report": {"bytes": len(self.records["owner/worker.json"]),
+                "sha256": sha256(self.records["owner/worker.json"]).hexdigest(), "path": "worker.json"},
+            "finality": {"requires_command_exit_zero": True, "requires_stdout_receipt_sha256_match": True,
+                         "isolated_file_is_execution_authority": False},
+            **dict.fromkeys(("compiler_invoked", "linker_invoked", "native_execution_observed", "adopted",
+                            "final_image_checked", "loaded_image_checked"), False)}
+        self.records["owner/attempt.json"] = integration.encoded(attempt)
+        self.records["outer.stdout"] = integration.encoded({"receipt_sha256": sha256(self.records["owner/attempt.json"]).hexdigest(),
+            "output": workspace + "/owner", "ok": True, "status": "smt_validated_not_executed", "elapsed_seconds": 0.1,
+            "inputs": inputs})
+        request = {"source": workspace + "/source.core.hepta", "object": workspace + "/candidate.o",
+            "output": workspace + "/owner", "target": self.selection["target"], "timeout_ms": 15000,
+            "expected_sha256": {"source": sha256(self.core).hexdigest(), "object": sha256(self.data).hexdigest()}}
+        self.records["owner/request.json"] = integration.encoded(request)
+        argv = [sys.executable, "-B", cli, "--source", request["source"], "--object", request["object"],
+                "--target", request["target"], "--output", request["output"], "--timeout-ms", "15000",
+                "--source-sha256", request["expected_sha256"]["source"], "--object-sha256", request["expected_sha256"]["object"]]
+        queries = []
+        for row, raw in zip(self.validation["obligations"], seed.raw, strict=True):
+            self.records["owner/queries/" + row["query_file"]] = raw
+            queries.append({"name": row["query_file"], "bytes": len(raw), "sha256": sha256(raw).hexdigest(),
+                            "artifact": {"sha256": sha256(raw).hexdigest()}})
+        compact = copy.deepcopy(self.validation)
+        for row in compact["obligations"]:
+            row.pop("smt2")
+        binding = {"candidate": self.candidate, "candidate_core_sha256": self.build["core_sha256"],
+            "input_sha256": sha256(self.core).hexdigest(), "build_input_sha256": self.build["native_build"]["input_sha256"],
+            "native_artifact": self.emission["native_artifact"], "build_receipt": self.emission["build_receipt"],
+            "object_artifact": self.build["object_artifact"], "object_sha256": sha256(self.data).hexdigest(),
+            "output_kind": "object", "foreign_buffer_exports": [], "entry_symbol": "identity", "target": self.selection["target"],
+            "object_format": self.selection["format"], "hosted_scalar_object_profile": self.selection["profile"],
+            "hosted_scalar_object_proof_profile": integration.HOSTED_ARM64_OBJECT_PROOF_PROFILE}
+        self.evidence = {"method": integration.HOSTED_ARM64_OBJECT_PROOF_METHOD,
+            "profile": integration.HOSTED_ARM64_OBJECT_PROOF_PROFILE, "service_profile": "hia.agent.arm64.scalar-supplied-object.v1",
+            "artifact_binding": binding, "outcome": "proved", "deadline_met": True, "retention_complete": True,
+            "source_identity": identity, "checker_sha256": sha256(integration.encoded(identity)).hexdigest(),
+            "solver": solver, "validation": compact, "queries": queries,
+            "raw_artifacts": [{"name": name, "bytes": len(raw), "sha256": sha256(raw).hexdigest(),
+                               "artifact": {"sha256": sha256(raw).hexdigest()}} for name, raw in self.records.items()],
+            "owner": {"started": True, "launch_state": "completed", "terminal_accepted": True, "returncode": 0,
+                "leader_reaped": True, "cleanup_confirmed": True, "workspace_retained": False,
+                "detached_descendant_containment": False, "internal_timeout_ms": 15000, "workspace": workspace, "argv": argv},
+            "proof_binding": copy.deepcopy(self.check)}
+        self.result = {**fields, "candidate": self.candidate, "subject": subject, "adopted": False, "checks": [self.check]}
+        self.receipt = {**fields, "schema": "hepta.hia.agent.verification.v1", "candidate": self.candidate,
+            "candidate_core_sha256": self.build["core_sha256"], "subject": subject, "context": self.context,
+            "installation": self.pins, "base_program": None, "base_core_sha256": None, "checks": [self.check]}
+
+    def validate(self):
+        return integration.validate_hosted_arm64_proof_capture(self.emission, self.build, self.result, self.receipt,
+            self.evidence, self.records, self.core, self.data, selection=self.selection, pins=self.pins, context=self.context,
+            installed=self.installed, installed_inventory=self.files, checker_sources=self.checker_sources,
+            assumptions=self.assumptions, solver_identity=self.solver, object_binding=self.object_binding)
+
+    def test_original_complete_owner_projection_is_checked_without_executing_it(self):
+        with mock.patch.object(integration.subprocess, "run", side_effect=AssertionError("no execution")):
+            result = self.validate()
+        self.assertEqual(result["queries"], 5)
+        self.assertFalse(result["solver_reexecuted"])
+        self.assertEqual(result["generated_target_calls"], 0)
+
+    def test_changed_terminal_installed_source_query_or_target_binding_is_refused(self):
+        changes = [lambda: self.evidence["owner"].update(terminal_accepted=False),
+            lambda: self.evidence["owner"].update(cleanup_confirmed=False),
+            lambda: self.evidence["source_identity"].update(cli_path="/checkout/tools/check.py"),
+            lambda: self.result.update(target_triple="other-target"),
+            lambda: self.evidence["artifact_binding"].update(object_sha256="0" * 64),
+            lambda: self.evidence["validation"]["obligations"][-1].update(result="unknown"),
+            lambda: self.evidence["queries"][0].update(sha256="0" * 64),
+            lambda: self.evidence["validation"]["scope"].update(native_execution_observed=True),
+            lambda: self.records.update({"outer.stdout": b'{"receipt_sha256":"wrong"}'}),
+            lambda: self.records.update({"owner/worker.json": b"{}"}),
+            lambda: self.files["hepta/clang_capture.py"].update(sha256="0" * 64)]
+        for index, change in enumerate(changes):
+            with self.subTest(change=index):
+                self.setUp()
+                change()
+                with self.assertRaises(RuntimeError):
+                    self.validate()
+
+
+class SharedWorkerReportControls(unittest.TestCase):
+    """Check retained synthetic owner/report identities without launching a job."""
+
+    def setUp(self):
+        temporary = tempfile.TemporaryDirectory()
+        self.addCleanup(temporary.cleanup)
+        self.root = Path(temporary.name)
+        self.config = {"state_dir": str(self.root / "controller"), "hia_worker": {
+            "selfhost_delivery_profile": integration.SELFHOST_SHARED_DELIVERY,
+            "selfhost_compiler_manifest": "/fixture/manifest.json", "selfhost_compiler_sha256": "a" * 64}}
+        self.pins = {"worker_sha256": "1" * 64, "backend_sha256": "2" * 64, "catalog_sha256": "3" * 64}
+        self.original = {"tool": "hia_verify", "arguments": {"request_key": "fixture/fresh-proof"},
+                         "response": {"status": "completed", "result": {"fixture": True}}}
+        key = "hia-agent-" + sha256(integration.encoded({"tool": self.original["tool"],
+            "key": self.original["arguments"]["request_key"]})).hexdigest()
+        jobs = self.root / "controller/jobs"
+        jobs.mkdir(parents=True)
+        self.owner = {"id": "fixture-job", "idempotency_key": key}
+        written(jobs / "original.json", self.owner)
+        profile_sha = sha256(integration.encoded(self.config["hia_worker"])).hexdigest()
+        request = {"schema": "hia-agent-worker-request-v1", "tool": self.original["tool"],
+            "arguments": self.original["arguments"], "profile_sha256": profile_sha,
+            "catalog_sha256": self.pins["catalog_sha256"]}
+        self.worker = {"schema": "hia-agent-worker-report-v1", "complete": True,
+            "profile_sha256": profile_sha, "request_sha256": sha256(integration.encoded(request)).hexdigest(),
+            "tool": self.original["tool"], "response": copy.deepcopy(self.original["response"]), **self.pins}
+        directory = self.root / "selfhost-shared-worker-output"
+        directory.mkdir()
+        self.stdout = directory / "fixture-job.stdout"
+        self.capture = {"status": "COMPLETE", "streams": {
+            "stderr": {"retained_bytes": 0}, "stdout": {"path": self.stdout.name}}}
+        self.status = {"job_id": "fixture-job", "state": "succeeded", "exit_code": 0,
+                       "terminal_publication_confirmed": True}
+
+    def retain(self):
+        written(self.stdout, self.worker)
+        with (mock.patch.object(integration, "job_ids", return_value=["fixture-job"]),
+              mock.patch.object(integration, "generic_call", return_value=self.status) as status_call,
+              mock.patch.object(integration, "retain_failed_worker_output", return_value=self.capture) as capture):
+            result = integration.retain_selected_worker_report(None, self.config, self.original,
+                self.pins, self.root, None)
+        self.assertEqual(status_call.call_count, 1)
+        self.assertEqual(status_call.call_args.args[1], "process_status")
+        self.assertEqual(capture.call_args.args[1], "fixture-job")
+        return result
+
+    def test_original_request_profile_and_owner_are_retained_without_replaying(self):
+        self.assertEqual(self.retain()["worker"], self.worker)
+
+    def test_foreign_or_incomplete_report_cannot_be_promoted(self):
+        changes = [lambda: self.worker.update(profile_sha256="4" * 64),
+            lambda: self.worker.update(request_sha256="4" * 64),
+            lambda: self.worker.update(backend_sha256="4" * 64),
+            lambda: self.worker.update(response={"status": "unknown"}),
+            lambda: self.worker.update(complete=False),
+            lambda: self.config["hia_worker"].pop("selfhost_delivery_profile"),
+            lambda: self.status.update(terminal_publication_confirmed=False),
+            lambda: self.status.update(exit_code=False),
+            lambda: self.capture.update(status="BOUNDED_PREFIX"),
+            lambda: self.capture["streams"]["stderr"].update(retained_bytes=1)]
+        for index, change in enumerate(changes):
+            with self.subTest(index=index):
+                self.setUp()
+                change()
+                with self.assertRaises(RuntimeError):
+                    self.retain()
+
+
 class SelfhostObjectConsumerControls(unittest.TestCase):
     """Evidence controls only; real object execution belongs to the hosted gate."""
 
@@ -753,6 +1416,271 @@ class SelfhostScalarSharedEvidenceControls(unittest.TestCase):
                     value["obligations"].append(copy.deepcopy(value["obligations"][-1]))
                 with self.assertRaises(RuntimeError):
                     self.validate()
+
+
+class SelfhostExecutionInstallationControls(unittest.TestCase):
+    """Standard-library result controls; no worker or native image is executed."""
+
+    def test_completed_capture_uses_the_standard_stream_interface(self):
+        pins = {"worker_sha256": "1" * 64, "backend_sha256": "2" * 64,
+                "catalog_sha256": "3" * 64}
+        stdout = json.dumps(pins, sort_keys=True).encode() + b"\n"
+        capture_result = SimpleNamespace(raw_stdout=stdout, raw_stderr=b"", returncode=0)
+        capture = SimpleNamespace(__file__=__file__,
+                                  run_bounded=mock.Mock(return_value=capture_result))
+        module = ModuleType("hepta")
+        module.clang_capture = capture
+        with tempfile.TemporaryDirectory() as temporary:
+            directory = Path(temporary)
+            with mock.patch.dict(sys.modules, {"hepta": module}):
+                result = integration.retained_selfhost_command(
+                    ["never-execute-installation-fixture"], directory=directory,
+                    label="installation", environment={}, timeout=30, stdout_limit=65536)
+            self.assertIs(type(result), subprocess.CompletedProcess)
+            self.assertEqual(result.stdout, stdout)
+            self.assertEqual(result.stderr, b"")
+            self.assertFalse(hasattr(result, "raw_stdout"))
+            self.assertFalse(hasattr(result, "raw_stderr"))
+            self.assertEqual(integration.parse_selfhost_execution_installation(result), pins)
+            event = json.loads((directory / "installation.json").read_bytes())
+            self.assertEqual(event["status"], "COMPLETED")
+            self.assertEqual(event["returncode"], 0)
+            self.assertEqual((directory / "installation.stdout").read_bytes(), stdout)
+            self.assertEqual((directory / "installation.stderr").read_bytes(), b"")
+            capture.run_bounded.assert_called_once()
+
+    def test_execution_installation_rejects_failed_exit_or_diagnostic(self):
+        for code, stderr in ((1, b""), (-9, b""), (0, b"unexpected diagnostic")):
+            with self.subTest(code=code, stderr=stderr):
+                result = subprocess.CompletedProcess(
+                    ["never-execute-installation-fixture"], code, b"{}", stderr)
+                with self.assertRaisesRegex(RuntimeError, "actual worker rejected"):
+                    integration.parse_selfhost_execution_installation(result)
+
+    def test_execution_installation_requires_captured_binary_streams(self):
+        for stdout, stderr in (("{}", b""), (b"{}", ""), (None, b""), (b"{}", None)):
+            with self.subTest(stdout=stdout, stderr=stderr):
+                result = subprocess.CompletedProcess(
+                    ["never-execute-installation-fixture"], 0, stdout, stderr)
+                with self.assertRaisesRegex(RuntimeError, "exact stream bytes"):
+                    integration.parse_selfhost_execution_installation(result)
+
+    def test_execution_installation_preserves_invalid_json_failure(self):
+        result = subprocess.CompletedProcess(
+            ["never-execute-installation-fixture"], 0, b'{"unfinished":', b"")
+        with self.assertRaises(json.JSONDecodeError):
+            integration.parse_selfhost_execution_installation(result)
+
+
+class SelfhostExecutionEvidenceControls(unittest.TestCase):
+    """Non-executable evidence fixtures; no ELF, solver, MCP or native success."""
+
+    def ref(self, label, data=None):
+        raw = label.encode() if data is None else data
+        return {"id": label, "sha256": sha256(raw).hexdigest(), "uri": "hia://fixture/" + label}
+
+    def setUp(self):
+        self.object_data, self.final_data, self.rx = b"fixture-object", b"fixture-final-elf", b"fixture-rx"
+        self.pins = {"worker_sha256": "1" * 64, "backend_sha256": "2" * 64, "catalog_sha256": "3" * 64}
+        self.identity = {"core_sha256": "4" * 64, "input_sha256": "5" * 64}
+        self.source_identity = {"worker_sha256": self.pins["worker_sha256"],
+            "catalog_sha256": self.pins["catalog_sha256"], "checker_source_identity": {"fixture": "not a checker"}}
+        self.subject = {"schema": "hepta.hia.agent.selfhost-scalar-execution-subject.v1",
+            "execution_profile": integration.SELFHOST_EXECUTION_PROFILE,
+            "delivery_profile": integration.SELFHOST_SHARED_DELIVERY, "installation": self.pins.copy(),
+            "producer": {"execution_profile": integration.SELFHOST_EXECUTION_PROFILE,
+                         "delivery_profile": integration.SELFHOST_SHARED_DELIVERY},
+            **self.identity, "object_sha256": sha256(self.object_data).hexdigest(),
+            "object_artifact": self.ref("object", self.object_data),
+            "final_image_sha256": sha256(self.final_data).hexdigest(),
+            "signatures": {"transform": {"params": ["u8"], "returns": ["u8"]}},
+            "output_kind": "shared", "machine_plan": None, "foreign_buffer_exports": [],
+            "context": self.ref("context"), "candidate": self.ref("candidate"),
+            "codegen": {"kind": "canonical"}, "native_build": {"fixture": "not compiler output"}}
+        self.subject_ref = self.ref("subject", integration.encoded(self.subject))
+        self.binding = {"linked_text_file_offset": 128, "entry_offset": 16,
+            "object_sha256": sha256(self.object_data).hexdigest(),
+            "final_image_sha256": sha256(self.final_data).hexdigest(), "fixture": "not an ELF"}
+        self.query_bytes, self.queries, obligations = [], [], []
+        for index, (name, expected) in enumerate(integration.SELFHOST_SHARED_OBLIGATIONS):
+            data = ("; non-executable evidence fixture " + name + "\n").encode()
+            filename = f"{index:02d}-{name}.smt2"
+            self.query_bytes.append(data)
+            self.queries.append({"name": filename, "sha256": sha256(data).hexdigest(),
+                                 "artifact": self.ref("query-" + str(index), data)})
+            obligations.append({"name": name, "expected": expected, "result": expected,
+                                "query_file": filename, "query_sha256": sha256(data).hexdigest()})
+        validation = {"ok": True, "complete": True, "status": "smt_validated",
+            "profile": integration.SELFHOST_SHARED_ARTIFACT_PROFILE,
+            "validation_mode": "independent_supplied_bytes", "obligations": obligations,
+            "subject": {**self.identity, "object_sha256": sha256(self.object_data).hexdigest(),
+                "final_image_sha256": sha256(self.final_data).hexdigest(), "entry_symbol": "transform",
+                "foreign_buffer_exports": [], "artifact_layout": integration.SELFHOST_SHARED_LAYOUT},
+            "image_binding": self.binding.copy()}
+        loaded = {"schema": "hepta.hia.safe-core-loaded-binding.v1", "image_binding": self.binding.copy(),
+            "exact_sealed_file_bytes_observed": True, "exact_live_executable_bytes_observed": True,
+            "serialized_evidence_is_authority": False, "whole_language_soundness_proved": False,
+            "loaded_executable_sha256": sha256(self.rx).hexdigest(),
+            "loaded_executable_bytes": len(self.rx), "entry_file_offset": 144}
+        self.cases = integration.selfhost_execution_expected_cases()
+        self.report = {"schema": "hepta.hia.agent.selfhost-scalar-shared-execution-observation.v1",
+            "artifact_sha256": sha256(self.final_data).hexdigest(), "execution_subject": self.subject_ref,
+            "selfhost_execution_profile": integration.SELFHOST_EXECUTION_PROFILE,
+            "source_identity": copy.deepcopy(self.source_identity), "worker_pid": 123,
+            "fresh_execution_process": True, "successor_process_reuse": False,
+            "core_dump_disabled": True, "memory_observation": "read-only-current-process-descriptor",
+            "fresh_supplied_byte_validation": True, "retained_receipt_authorizes_execution": False,
+            "complete": True, "admitted": True, "native_code_executed": True,
+            "original_child_deadline_met": True, "full_rax_observed": True,
+            "argument_high_bit_patterns": [str(x) for x in integration.SELFHOST_EXECUTION_HIGH_WORDS],
+            "warmup": 0, "repetitions": 1, "planned_cases": 256, "completed_cases": 256,
+            "measured_calls": 256, "abi_probe_calls": 1024, "validation": validation,
+            "loaded_before": copy.deepcopy(loaded), "loaded_after": copy.deepcopy(loaded),
+            "observations": [{"status": "returned", "values": [(x + 7) & 255], "mismatch": False,
+                "abi_probe_rax": [str((x + 7) & 255)] * 4, "elapsed_ns": "1"} for x in range(256)],
+            "total_native_ns": "256"}
+        self.outcome = {"status": "returned", "started": True, "termination_confirmed": True,
+            "returncode": 0, "wall_ns": "1000000",
+            "selfhost_execution_profile": integration.SELFHOST_EXECUTION_PROFILE,
+            "execution_subject": self.subject_ref, "execution_queries": self.queries,
+            "report": self.report, "stderr_sha256": sha256(b"").hexdigest()}
+        self.refresh_stdout()
+
+    def refresh_stdout(self):
+        self.outcome["stdout_sha256"] = sha256(integration.encoded(self.report) + b"\n").hexdigest()
+
+    def validate(self):
+        return integration.validate_selfhost_execution_load(self.outcome, cases=self.cases,
+            subject_ref=self.subject_ref, subject=self.subject, object_data=self.object_data,
+            final_data=self.final_data, program_identity=self.identity, source_identity=self.source_identity,
+            image_binding=self.binding, executable_data=self.rx, queries=self.queries,
+            query_bytes=self.query_bytes, pins=self.pins)
+
+    def test_independent_u8_oracle_covers_exact_domain_and_wrapping_edges(self):
+        cases = integration.selfhost_execution_expected_cases()
+        self.assertEqual([row["arguments"] for row in cases], [[x] for x in range(256)])
+        self.assertEqual([cases[x]["expected"]["values"] for x in (0, 248, 249, 255)],
+                         [[7], [255], [0], [6]])
+        self.assertTrue(all(row["function"] == "transform" for row in cases))
+
+    def test_structural_evidence_consumer_does_not_execute_the_fixture(self):
+        result = self.validate()
+        self.assertEqual((result["cases"], result["measured_calls"], result["abi_probe_calls"]), (256, 256, 1024))
+        self.assertFalse(result["queries_reexecuted_by_reader"])
+        self.assertFalse(result["global_safety_proved"])
+
+    def test_full_rax_dirty_inputs_counts_and_canonical_words_remain_required(self):
+        changes = [
+            lambda: self.report["observations"][0].update(values=[263]),
+            lambda: self.report["observations"][1]["abi_probe_rax"].__setitem__(2, "264"),
+            lambda: self.report["observations"][0]["abi_probe_rax"].__setitem__(0, "07"),
+            lambda: self.report["observations"][0].update(mismatch=True),
+            lambda: self.report["observations"][0].update(values=[True]),
+            lambda: self.report.update(abi_probe_calls=1023),
+            lambda: self.report.update(repetitions=True),
+            lambda: self.report.update(completed_cases=255),
+            lambda: self.report["observations"].pop(),
+            lambda: self.report.update(total_native_ns="257"),
+            lambda: self.report["observations"][0].update(elapsed_ns="-1"),
+            lambda: self.report.update(argument_high_bit_patterns=["0"] * 4),
+            lambda: self.cases[0].update(expected={"status": "returned", "values": [8]}),
+        ]
+        for change in changes:
+            with self.subTest(change=changes.index(change)):
+                self.setUp()
+                change()
+                self.refresh_stdout()
+                with self.assertRaises(RuntimeError):
+                    self.validate()
+
+    def test_subject_source_process_and_original_deadline_cannot_be_rebound(self):
+        changes = [
+            lambda: self.outcome.update(status="budget_exceeded"),
+            lambda: self.outcome.update(returncode=False),
+            lambda: self.outcome.update(termination_confirmed=False),
+            lambda: self.outcome.update(wall_ns="10000000000"),
+            lambda: self.outcome.update(selfhost_execution_profile="other"),
+            lambda: self.report.update(original_child_deadline_met=False),
+            lambda: self.report.update(successor_process_reuse=True),
+            lambda: self.report.update(worker_pid=True),
+            lambda: self.report.update(retained_receipt_authorizes_execution=True),
+            lambda: self.report.update(fresh_supplied_byte_validation=False),
+            lambda: self.report["source_identity"].update(worker_sha256="6" * 64),
+            lambda: self.subject.update(core_sha256="6" * 64),
+            lambda: self.subject.update(final_image_sha256="6" * 64),
+            lambda: self.outcome.update(stderr_sha256=sha256(b"error").hexdigest()),
+        ]
+        for change in changes:
+            with self.subTest(change=changes.index(change)):
+                self.setUp()
+                change()
+                self.refresh_stdout()
+                with self.assertRaises(RuntimeError):
+                    self.validate()
+
+    def test_all_queries_and_whole_loaded_range_are_required(self):
+        changes = [
+            lambda: self.query_bytes.__setitem__(0, b"changed"),
+            lambda: self.queries.pop(),
+            lambda: self.queries.reverse(),
+            lambda: self.report["validation"]["obligations"][1].update(result="unknown"),
+            lambda: self.report["validation"].update(profile="other"),
+            lambda: self.report["loaded_after"].update(loaded_executable_sha256="7" * 64),
+            lambda: self.report["loaded_before"].update(serialized_evidence_is_authority=True),
+            lambda: self.report["loaded_before"].update(exact_live_executable_bytes_observed=False),
+            lambda: self.report["loaded_before"].update(loaded_executable_bytes=len(self.rx) - 1),
+        ]
+        for change in changes:
+            with self.subTest(change=changes.index(change)):
+                self.setUp()
+                change()
+                self.refresh_stdout()
+                with self.assertRaises(RuntimeError):
+                    self.validate()
+
+    def test_evaluation_pair_and_unknown_costs_are_bound_without_profit_claim(self):
+        context, workload = self.ref("context"), self.ref("workload")
+        baseline = {"native_artifact": self.ref("baseline"), "build_receipt": self.ref("baseline-build")}
+        candidate = {"native_artifact": self.ref("candidate"), "build_receipt": self.ref("candidate-build")}
+        subjects = {"baseline": self.ref("baseline-subject"), "candidate": self.ref("candidate-subject")}
+        evaluation = {"selfhost_execution_profile": integration.SELFHOST_EXECUTION_PROFILE,
+            "baseline_artifact": baseline["native_artifact"], "candidate_artifact": candidate["native_artifact"],
+            "report_complete": True, "planned_workload_complete": True, "termination_confirmed": True,
+            "outcome": "unchanged", "adopted": False, "measurements": self.ref("measurements"),
+            "full_cost_ledger": self.ref("costs")}
+        receipt = {"schema": "hepta.hia.agent.evaluation.v1", **copy.deepcopy(evaluation),
+            "context": context, "installation": self.pins, "build_receipt": candidate["build_receipt"],
+            "execution_subjects": subjects, "net_optimization_benefit_proved": False}
+        measurements = {"schema": "hepta.hia.agent.measurements.v1", "context": context,
+            "workload": workload, "baseline_artifact": baseline["native_artifact"],
+            "candidate_artifact": candidate["native_artifact"],
+            "selfhost_execution_profile": integration.SELFHOST_EXECUTION_PROFILE,
+            "execution_subjects": subjects, "metric": "artifact_bytes", "planned_cases": 256,
+            "planned_workload_complete": True, "outcome": "unchanged",
+            "universal_equivalence_or_native_refinement_proved": False}
+        costs = {"context": context, "future_execution_count": "3", "external_costs_complete": False,
+            "external_costs": {"model_tokens": None, "model_wall_ns": None, "discovery_wall_ns": None},
+            "full_search_cost_complete": False, "net_optimization_benefit_proved": False,
+            "native_child_wall_ns": "1000000"}
+        originals = tuple(copy.deepcopy(x) for x in (evaluation, receipt, measurements, costs))
+        def check():
+            integration.validate_selfhost_execution_evaluation(evaluation, receipt, measurements, costs,
+                context=context, workload=workload, baseline=baseline, candidate=candidate,
+                subjects=subjects, pins=self.pins)
+        check()
+        for target, key, value in [
+                (0, "selfhost_execution_profile", "other"), (0, "adopted", True),
+                (0, "outcome", "regressed"), (1, "execution_subjects", {}),
+                (1, "build_receipt", baseline["build_receipt"]), (2, "planned_cases", 255),
+                (2, "universal_equivalence_or_native_refinement_proved", True),
+                (3, "external_costs", {"model_tokens": 0, "model_wall_ns": 0, "discovery_wall_ns": 0}),
+                (3, "external_costs_complete", True), (3, "net_optimization_benefit_proved", True)]:
+            with self.subTest(target=target, key=key):
+                evaluation, receipt, measurements, costs = (copy.deepcopy(x) for x in originals)
+                (evaluation, receipt, measurements, costs)[target][key] = value
+                with self.assertRaises(RuntimeError):
+                    check()
+
 
 if __name__ == "__main__":
     unittest.main()
