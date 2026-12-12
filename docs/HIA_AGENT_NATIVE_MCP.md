@@ -643,14 +643,21 @@ identity image only from the successful cold B3 compiler. Its cold qualification
 and cleanup budgets remain 180 and 3 seconds.
 
 Both catalog-consuming workflows in this native ARM owner successor pin
-Hepta `5e52a3f1f43f2de78d9ae132e8f6698a5c136e64`, source tree
-`3a85f6bcc36abb387b6e2a6a0a4de52fb92d251d`. The explicit five-field owner
+Hepta `af936a9bdc8000d23e060f89df86020266150925`, source tree
+`874ee8516435b253c809d836eb5f34bcddf62f88`. The explicit five-field owner
 selection adds finite HIA whole-function ARM64 lowering and object-container
 components while retaining the existing target and separate proof selections.
 The exact official catalog SHA256 is
 `ac996eb982166a5330ff93c881ec586cf039e24deca268285cb32f75a70b0116`.
 This new source pair requires its own original Rust and actual MCP/SSH
 qualification; a published pin or source-only controls do not establish it.
+
+This producer successor completes the explicit Core-admission provenance
+inventory for the three transitive ARM owner modules. The preceding native
+owner pair, Runtime `9ba5bb5542ca8f9954659b90fbc1a8b5e280b50f` with Hepta
+`5e52a3f1f43f2de78d9ae132e8f6698a5c136e64`, retains its original results.
+Broad Runtime CI now also selects stacked pull requests whose base matches
+`feat/**`, with the existing exact-head and prospective-merge gates unchanged.
 
 The historical execution-selection pair was Runtime
 `46ee84c1810709fa28b0791a64f13d8303ffe542` with Hepta
