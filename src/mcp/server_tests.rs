@@ -1513,6 +1513,8 @@ fn hia_registered_native_arm_owner_routes_keep_selection_out_of_caller_arguments
 		"hosted_scalar_object_lowering_manifest_sha256",
 		"hosted_scalar_object_container_manifest",
 		"hosted_scalar_object_container_manifest_sha256",
+		"hosted_scalar_object_core_admission_manifest",
+		"hosted_scalar_object_core_admission_manifest_sha256",
 	];
 	for tool in &registered {
 		assert_eq!(tool["inputSchema"]["additionalProperties"], false);
@@ -1527,8 +1529,11 @@ fn hia_registered_native_arm_owner_routes_keep_selection_out_of_caller_arguments
 		let outputs = &tool["outputSchema"]["properties"]["result"]["properties"];
 		if matches!(tool["name"].as_str(), Some("hia_emit" | "hia_verify")) {
 			assert_eq!(
-				outputs["hosted_scalar_object_owner_profile"]["const"],
-				"hepta.hia.program.arm64-scalar-hia-lowering-object.v1"
+				outputs["hosted_scalar_object_owner_profile"]["enum"],
+				serde_json::json!([
+					"hepta.hia.program.arm64-scalar-hia-lowering-object.v1",
+					"hepta.hia.program.arm64-scalar-hia-lowering-object.v2"
+				])
 			);
 			assert!(outputs.get("target_triple").is_some());
 			assert!(outputs.get("object_format").is_some());
