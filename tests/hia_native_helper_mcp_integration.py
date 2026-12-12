@@ -1645,6 +1645,15 @@ def retained_selfhost_command(argv, *, directory, label, environment, timeout,
         write_json(directory / (label + ".json"), event)
 
 
+def parse_selfhost_execution_installation(result):
+    """Consume the standard result returned by retained_selfhost_command."""
+    require(type(result.stdout) is bytes and type(result.stderr) is bytes,
+            "execution installation did not retain exact stream bytes")
+    require(result.returncode == 0 and result.stderr == b"",
+            "actual worker rejected its explicit selfhost execution selection")
+    return json.loads(result.stdout)
+
+
 def hosted_arm64_installed_inventory(installed):
     """Bind ordinary installed bytes, including package metadata, without imports."""
     entries = {}
@@ -2494,9 +2503,7 @@ def main(argv=None):
             installed_execution = retained_selfhost_command(execution_command,
                 directory=execution_directory, label="installation", environment=env,
                 timeout=30, stdout_limit=65536, working_directory=hepta)
-            require(installed_execution.returncode == 0 and installed_execution.raw_stderr == b"",
-                    "actual worker rejected its explicit selfhost execution selection")
-            execution_pins = json.loads(installed_execution.raw_stdout)
+            execution_pins = parse_selfhost_execution_installation(installed_execution)
             require(set(execution_pins) == {"worker_sha256", "backend_sha256", "catalog_sha256"}
                     and execution_pins["worker_sha256"] == selected_pins["worker_sha256"]
                     and execution_pins["catalog_sha256"] == selected_pins["catalog_sha256"]

@@ -1418,6 +1418,60 @@ class SelfhostScalarSharedEvidenceControls(unittest.TestCase):
                     self.validate()
 
 
+class SelfhostExecutionInstallationControls(unittest.TestCase):
+    """Standard-library result controls; no worker or native image is executed."""
+
+    def test_completed_capture_uses_the_standard_stream_interface(self):
+        pins = {"worker_sha256": "1" * 64, "backend_sha256": "2" * 64,
+                "catalog_sha256": "3" * 64}
+        stdout = json.dumps(pins, sort_keys=True).encode() + b"\n"
+        capture_result = SimpleNamespace(raw_stdout=stdout, raw_stderr=b"", returncode=0)
+        capture = SimpleNamespace(__file__=__file__,
+                                  run_bounded=mock.Mock(return_value=capture_result))
+        module = ModuleType("hepta")
+        module.clang_capture = capture
+        with tempfile.TemporaryDirectory() as temporary:
+            directory = Path(temporary)
+            with mock.patch.dict(sys.modules, {"hepta": module}):
+                result = integration.retained_selfhost_command(
+                    ["never-execute-installation-fixture"], directory=directory,
+                    label="installation", environment={}, timeout=30, stdout_limit=65536)
+            self.assertIs(type(result), subprocess.CompletedProcess)
+            self.assertEqual(result.stdout, stdout)
+            self.assertEqual(result.stderr, b"")
+            self.assertFalse(hasattr(result, "raw_stdout"))
+            self.assertFalse(hasattr(result, "raw_stderr"))
+            self.assertEqual(integration.parse_selfhost_execution_installation(result), pins)
+            event = json.loads((directory / "installation.json").read_bytes())
+            self.assertEqual(event["status"], "COMPLETED")
+            self.assertEqual(event["returncode"], 0)
+            self.assertEqual((directory / "installation.stdout").read_bytes(), stdout)
+            self.assertEqual((directory / "installation.stderr").read_bytes(), b"")
+            capture.run_bounded.assert_called_once()
+
+    def test_execution_installation_rejects_failed_exit_or_diagnostic(self):
+        for code, stderr in ((1, b""), (-9, b""), (0, b"unexpected diagnostic")):
+            with self.subTest(code=code, stderr=stderr):
+                result = subprocess.CompletedProcess(
+                    ["never-execute-installation-fixture"], code, b"{}", stderr)
+                with self.assertRaisesRegex(RuntimeError, "actual worker rejected"):
+                    integration.parse_selfhost_execution_installation(result)
+
+    def test_execution_installation_requires_captured_binary_streams(self):
+        for stdout, stderr in (("{}", b""), (b"{}", ""), (None, b""), (b"{}", None)):
+            with self.subTest(stdout=stdout, stderr=stderr):
+                result = subprocess.CompletedProcess(
+                    ["never-execute-installation-fixture"], 0, stdout, stderr)
+                with self.assertRaisesRegex(RuntimeError, "exact stream bytes"):
+                    integration.parse_selfhost_execution_installation(result)
+
+    def test_execution_installation_preserves_invalid_json_failure(self):
+        result = subprocess.CompletedProcess(
+            ["never-execute-installation-fixture"], 0, b'{"unfinished":', b"")
+        with self.assertRaises(json.JSONDecodeError):
+            integration.parse_selfhost_execution_installation(result)
+
+
 class SelfhostExecutionEvidenceControls(unittest.TestCase):
     """Non-executable evidence fixtures; no ELF, solver, MCP or native success."""
 
