@@ -1,8 +1,8 @@
 # HIA Agent-native tools in hepta-runtime
 
 The optional `hia_worker` configuration registers eleven HIA tools in the actual
-Rust MCP router. The worker emits x86-64 machine code and ELF objects through
-an administrator-selected HIA producer. The default is Hepta's direct backend;
+Rust MCP router. By default, the worker emits x86-64 machine code and ELF objects
+through an administrator-selected HIA producer. The default is Hepta's direct backend;
 an explicitly pinned standalone selfhost compiler supports a bounded canonical
 object path and a separately selected scalar shared-image delivery. The Agent
 selects program changes and, for the direct producer, explicit machine plans.
@@ -63,6 +63,57 @@ hepta-runtime mcp --runtime-config /path/to/reviewed-runtime.json
 The usual authenticated streamable HTTP transport also exposes the same router.
 No separate HIA scheduler, HTTP server or command endpoint is introduced.
 
+
+## Hosted ARM object emission
+
+An administrator may set the optional `hia_worker.hosted_object_target` field to
+one fixed target for this worker:
+
+| Value | Object target |
+| --- | --- |
+| `macos-arm64-scalar-xor-object-hosted-v2` | Mach-O, `arm64-apple-macos13` |
+| `android-arm64-scalar-xor-object-hosted-v2` | ELF, `aarch64-linux-android` |
+
+The configured worker host remains Linux. These selections cross-emit objects;
+they do not select a remote execution destination or permit generated ARM code
+to run. The target is an administrator field, never a tool argument, executable
+path or environment override. Each worker instance has one selected target.
+The existing eleven-tool catalog and schemas remain unchanged.
+
+Obtain the installation pins from the matching Hepta worker with the same
+selection:
+
+```sh
+python3 -B -E -s -m hepta.hia_agent_worker \
+  --hosted-object-target macos-arm64-scalar-xor-object-hosted-v2 \
+  --installation-manifest
+```
+
+Set that exact target and all returned worker/backend/catalog digests in the
+runtime profile. The selected target and actual installed worker source enter
+the backend identity. Runtime also retains the target in its private profile
+and original request identity. Omitting the field preserves the previous
+default-profile serialization and worker argv; selecting another target does
+not allocate a fresh mutation key for an already used tool/request key.
+
+These profiles accept only canonical object emission through the matching
+hosted XOR v2 producer. Shared output, Agent machine plans and completed
+evaluation/adoption/rollback are refused. The worker additionally refuses
+foreign buffers, target-incompatible inspection, slot/lease execution and
+cross-target completed-result replay. The adapter does not accept a
+lowering-refinement result other than `unsupported` for these targets.
+Core admission or exact object reproduction is not an ARM machine proof.
+
+A hosted object target cannot be combined with any selfhost compiler,
+delivery/linker or native-helper selection, including incomplete selections.
+Unknown and empty target strings are rejected. The original default and
+selfhost producer contracts are unchanged.
+
+Source/provider tests and object emission establish only their stated scopes.
+Actual MCP transport, complete source gates, hardware qualification and
+production installation require their own source-bound observations. Earlier
+Mac/Android hardware results retain their original commit identities; this
+configuration field does not transfer or renew those results.
 
 ## Explicit native helper installation
 

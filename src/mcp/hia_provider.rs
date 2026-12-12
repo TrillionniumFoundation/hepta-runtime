@@ -20,6 +20,10 @@ use super::runtime::jobs::ProcessStartParams;
 
 const SELFHOST_SHARED_SCALAR_PROFILE: &str = "hepta.hia.agent.selfhost-shared-scalar.v1";
 const SELFHOST_NARROW_SHARED_PROFILE: &str = "selfhost-scalar-shared-v1";
+const HOSTED_OBJECT_TARGETS: [&str; 2] = [
+	"macos-arm64-scalar-xor-object-hosted-v2",
+	"android-arm64-scalar-xor-object-hosted-v2",
+];
 
 #[derive(Clone, Debug, Deserialize, Serialize, PartialEq, Eq)]
 #[serde(deny_unknown_fields)]
@@ -36,6 +40,10 @@ pub struct HiaWorkerProfile {
 	pub worker_sha256: String,
 	pub backend_sha256: String,
 	pub catalog_sha256: String,
+	/// Administrator-selected cross-target object emission; never an execution profile.
+	/// Omission preserves the existing default producer and durable profile identity.
+	#[serde(default, skip_serializing_if = "Option::is_none")]
+	pub hosted_object_target: Option<String>,
 	/// Optional administrator-selected manifest for pinned native helper images.
 	/// Omitted legacy fields must not change durable profile/request identities.
 	#[serde(default, skip_serializing_if = "Option::is_none")]
@@ -95,6 +103,25 @@ pub(super) fn validate_profile(config: &RuntimeConfig) -> Result<()> {
 	}
 	if profile.catalog_sha256 != hia_contract::catalog_sha256() {
 		bail!("HIA worker catalog differs from the runtime's registered tool contract");
+	}
+	if let Some(target) = &profile.hosted_object_target {
+		if !HOSTED_OBJECT_TARGETS.contains(&target.as_str()) {
+			bail!("HIA hosted object target is outside the fixed ARM scalar profile allowlist");
+		}
+		if [
+			&profile.native_helpers_manifest,
+			&profile.native_helpers_sha256,
+			&profile.selfhost_compiler_manifest,
+			&profile.selfhost_compiler_sha256,
+			&profile.selfhost_delivery_profile,
+			&profile.selfhost_linker,
+			&profile.selfhost_linker_sha256,
+		]
+		.into_iter()
+		.any(|selection| selection.is_some())
+		{
+			bail!("HIA hosted object emission cannot be mixed with selfhost or native-helper selections");
+		}
 	}
 	match (
 		&profile.native_helpers_manifest,
@@ -330,6 +357,22 @@ pub(super) fn prepare_request(
 		.as_ref()
 		.context("HIA tools are disabled; configure a pinned HIA worker")?
 		.clone();
+	if profile.hosted_object_target.is_some() {
+		match tool {
+			"hia_emit"
+				if arguments["output_kind"] != "object"
+					|| arguments["codegen"]["kind"] != "canonical" =>
+			{
+				bail!("HIA hosted ARM emission admits canonical objects only");
+			}
+			"hia_evaluate" | "hia_adopt" | "hia_rollback" => {
+				bail!(
+					"HIA hosted ARM object emission does not enable evaluation or slot lifecycle"
+				);
+			}
+			_ => {}
+		}
+	}
 	if tool != "hia_describe"
 		&& tool != "hia_resource_read"
 		&& arguments["catalog_sha256"] != profile.catalog_sha256
@@ -377,6 +420,9 @@ pub(super) fn prepare_request(
 	];
 	for root in &profile.artifact_roots {
 		args.extend(["--artifact-root".into(), root.clone()]);
+	}
+	if let Some(target) = &profile.hosted_object_target {
+		args.extend(["--hosted-object-target".into(), target.clone()]);
 	}
 	if let (Some(manifest), Some(digest)) = (
 		&profile.native_helpers_manifest,
@@ -488,6 +534,15 @@ fn validate_result_bindings(
 		if result["codegen_backend"] != expected {
 			bail!("HIA emission changed the administrator-selected producer");
 		}
+		if profile.hosted_object_target.is_some()
+			&& (arguments["output_kind"] != "object"
+				|| arguments["codegen"]["kind"] != "canonical"
+				|| result["linker_used"] != false
+				|| result.get("delivery_profile").is_some()
+				|| result.get("selfhost_delivery_profile").is_some())
+		{
+			bail!("HIA emission escaped its configured hosted ARM object-only scope");
+		}
 		if selfhost {
 			if arguments["codegen"]["kind"] != "canonical" {
 				bail!("HIA selfhost emission requires canonical lowering");
@@ -518,6 +573,11 @@ fn validate_result_bindings(
 	}
 	// Successful linking does not qualify native evaluation or slot lifecycle.
 	// Preserve honest rejected/unsupported results through the early return above.
+	if profile.hosted_object_target.is_some()
+		&& matches!(tool, "hia_evaluate" | "hia_adopt" | "hia_rollback")
+	{
+		bail!("HIA hosted ARM object emission does not qualify evaluation or slot lifecycle");
+	}
 	if profile.selfhost_compiler_manifest.is_some()
 		&& matches!(tool, "hia_evaluate" | "hia_adopt" | "hia_rollback")
 	{
@@ -591,20 +651,33 @@ fn validate_result_bindings(
 			{
 				bail!("HIA exhausted verification budget cannot establish a proof");
 			}
+			if profile.hosted_object_target.is_some()
+				&& check["claim"] == "lowering_refinement"
+				&& (check["status"] != "unsupported"
+					|| method != Some("canonical_lowering_unsupported")
+					|| !check["checker"]["solver"].is_null()
+					|| !check["checker"]["auxiliary_checker_sha256"].is_null())
+			{
+				bail!("HIA hosted ARM objects have no independent lowering-refinement profile");
+			}
 			if check["claim"] == "lowering_refinement"
 				&& arguments["subject"]["kind"] == "native_artifact"
 			{
 				// A schema-valid method still must name this selected producer's
 				// independent checker, including unknown/unsupported outcomes.
-				let expected_method = match profile.selfhost_delivery_profile.as_deref() {
-					Some(SELFHOST_SHARED_SCALAR_PROFILE) => {
-						"independent_selfhost_scalar_machine_validation"
+				let expected_method = if profile.hosted_object_target.is_some() {
+					"canonical_lowering_unsupported"
+				} else {
+					match profile.selfhost_delivery_profile.as_deref() {
+						Some(SELFHOST_SHARED_SCALAR_PROFILE) => {
+							"independent_selfhost_scalar_machine_validation"
+						}
+						Some(SELFHOST_NARROW_SHARED_PROFILE) => {
+							"independent_selfhost_scalar_shared_validation"
+						}
+						None => "independent_safe_core_machine_validation",
+						_ => bail!("HIA proof uses an unrecognized selfhost delivery selection"),
 					}
-					Some(SELFHOST_NARROW_SHARED_PROFILE) => {
-						"independent_selfhost_scalar_shared_validation"
-					}
-					None => "independent_safe_core_machine_validation",
-					_ => bail!("HIA proof uses an unrecognized selfhost delivery selection"),
 				};
 				if method != Some(expected_method) {
 					bail!(
