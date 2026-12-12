@@ -189,9 +189,9 @@ def authored_identity(path):
     raw=path.read_bytes()
     return {"bytes":len(raw),"sha256":sha(raw),"git_blob":git_blob(raw),
         "mode":"100755" if st.st_mode&0o111 else "100644"}
-def index_git(label,*tail):
+def index_git(label,*tail,stdin=None):
     env={**GIT_ENV,"GIT_INDEX_FILE":str(EVIDENCE/"candidate.index")}
-    return command(label,[GIT,"-C",str(ROOT),*tail],cwd=ROOT,env=env)[0]
+    return command(label,[GIT,"-C",str(ROOT),*tail],cwd=ROOT,env=env,stdin=stdin)[0]
 failure=None
 try:
     REPORT["method_before"]=identity(__file__);require(REPORT["method_before"]["sha256"]==args.self_sha256,"method changed")
@@ -411,7 +411,45 @@ try:
     require(sha(indexraw)==REPORT["private_metadata_before"]["index_sha256"],"private live index changed before candidate staging")
     with (EVIDENCE/"candidate.index").open("xb") as stream:stream.write(indexraw);stream.flush();os.fsync(stream.fileno())
     allowed_changes=set(authored)|set(GENERATED)
-    index_git("candidate-add","add","--",*sorted(allowed_changes))
+    require(len(allowed_changes)==13,"candidate staging requires the same thirteen paths")
+    staged_bytes={};index_info_parts=[]
+    for position,rel in enumerate(sorted(allowed_changes),1):
+        require("\0" not in rel and "\t" not in rel,"invalid fixed candidate index path")
+        selected=(REPORT["formatted_authored"][rel] if rel in authored
+            else REPORT["generator_rounds"][-1]["files"][rel])
+        raw=frozen_bytes(ROOT/rel)
+        observed={"bytes":len(raw),"sha256":sha(raw),"git_blob":git_blob(raw),"mode":selected["mode"]}
+        require(selected["mode"] in {"100644","100755"} and observed==selected
+            and authored_identity(ROOT/rel)==selected,"candidate byte identity changed before staging: "+rel)
+        written=git("candidate-object-"+str(position),ROOT,"hash-object","-w","--stdin",stdin=raw).decode("ascii","strict").strip()
+        require(written==observed["git_blob"],"candidate object differs from verified bytes: "+rel)
+        staged_bytes[rel]=observed
+        index_info_parts.append((observed["mode"]+" "+written+"\t"+rel+"\0").encode("utf-8","strict"))
+    index_info_raw=b"".join(index_info_parts)
+    index_info_path=EVIDENCE/"candidate.index-info"
+    with index_info_path.open("xb") as stream:stream.write(index_info_raw);stream.flush();os.fsync(stream.fileno())
+    index_git("candidate-index-info","update-index","-z","--index-info",stdin=index_info_raw)
+    staged_output=index_git("candidate-index-entries","ls-files","--stage","-z","--",*sorted(allowed_changes))
+    require(staged_output.endswith(b"\0"),"candidate index mapping is not NUL terminated")
+    staged_entries={}
+    for row in staged_output[:-1].split(b"\0"):
+        left,raw_path=row.split(b"\t",1);mode,blob,stage=left.decode("ascii","strict").split(" ")
+        rel=raw_path.decode("utf-8","strict")
+        require(rel in staged_bytes and rel not in staged_entries and stage=="0",
+            "candidate index has unexpected, duplicate or nonzero-stage entry")
+        require(mode==staged_bytes[rel]["mode"] and blob==staged_bytes[rel]["git_blob"],
+            "candidate index mapping differs from verified bytes: "+rel)
+        staged_entries[rel]={"mode":mode,"git_blob":blob,"stage":stage}
+    require(set(staged_entries)==allowed_changes and len(staged_entries)==13,
+        "candidate index omitted a verified byte identity")
+    for rel,selected in staged_bytes.items():
+        raw=frozen_bytes(ROOT/rel)
+        require({"bytes":len(raw),"sha256":sha(raw),"git_blob":git_blob(raw),"mode":selected["mode"]}==selected
+            and authored_identity(ROOT/rel)==selected,"candidate bytes changed during index staging: "+rel)
+    REPORT["candidate_index_staging"]={"method":"verified-bytes-hash-object-and-explicit-index-info",
+        "input":{"path":str(index_info_path),"bytes":len(index_info_raw),"sha256":sha(index_info_raw)},
+        "verified_files":staged_bytes,"stage_entries":staged_entries,"paths":len(staged_entries),
+        "worktree_stat_cache_used_for_staging":False,"private_live_index_not_modified":True}
     candidate_tree=index_git("candidate-tree","write-tree").decode().strip()
     require(re.fullmatch(r"[0-9a-f]{40}",candidate_tree),"invalid candidate tree")
     changed=git("candidate-paths",ROOT,"diff","--name-only","-z",TREE,candidate_tree).split(b"\0")

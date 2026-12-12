@@ -4,6 +4,7 @@ import ast,base64,hashlib,json,os,platform,re,shutil,stat,subprocess,sys,time,tr
 from pathlib import Path,PurePosixPath
 BASE="93269cf7e158d4dd51125c3cee5929af6e3d32d7"
 TREE="8f8f47c9442139993cadd224dd5cd00bb90cecc7"
+CONTROLLER_PARENT="b498d8a55d6606508460f396bf56348674404731"
 PRODUCER="04874475c36ef4548f99bbb9c6948d3bc3e7c0a5"
 PRODUCER_TREE="146b81935adce50218282855464ccdf1cb8f92ec"
 PAYLOAD_BLOB="b09ff3183b24a8302dcfe206053bc037d9482ec9"
@@ -102,7 +103,7 @@ def main():
         and manifest["published_parent"]==BASE and manifest["published_parent_tree"]==TREE
         and manifest["producer_commit"]==PRODUCER and manifest["producer_tree"]==PRODUCER_TREE
         and manifest["payload"]=={"blob":PAYLOAD_BLOB,"bytes":PAYLOAD_SIZE,"sha256":PAYLOAD_SHA}
-        and manifest["controller_commit_parent"]==BASE
+        and manifest["controller_commit_parent"]==CONTROLLER_PARENT
         and manifest["controller_complete_tree_built_without_base_tree"] is True,
         "frozen controller declaration differs")
     names={"runtime_six_owner_prepare_v1.py","runtime_six_owner_metadata_v1.py",
@@ -122,7 +123,7 @@ def main():
     require(controller_head==os.environ["GITHUB_SHA"],"original controller checkout differs")
     controller_commit=command([git,"-C",controller_repo,"cat-file","commit","HEAD"],controller_repo,env)
     parents=[line[7:].decode() for line in controller_commit.split(b"\n\n",1)[0].splitlines() if line.startswith(b"parent ")]
-    require(parents==[BASE],"controller requires the fixed parent and no other parent")
+    require(parents==[CONTROLLER_PARENT],"controller requires the fixed parent and no other parent")
     controller_rows=command([git,"-C",controller_repo,"ls-tree","-rz","--full-tree","HEAD"],controller_repo,env)
     controller_paths={}
     for entry in controller_rows.split(b"\0"):
