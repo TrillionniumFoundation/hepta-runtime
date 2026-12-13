@@ -1,0 +1,101 @@
+name: Fixed Runtime 4bc0 selected Rust unit tests
+
+on:
+  push:
+    branches: ['audit/runtime-4bc0-selected-rust-unit-tests-a6095']
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: runtime-4bc0-selected-unit-tests-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  selected_unit_tests:
+    if: ${{ true }} # Root-reviewed fixed input binding_finalized is also true.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env:
+      CARGO_BUILD_JOBS: '1'
+      CARGO_INCREMENTAL: '0'
+      UNIT_INPUT_SHA256: '69decf5502b7f6e25d73707ffe6b0b967a3069d2386061d000507cb6e0c5d571'
+    steps:
+      - name: Checkout exact independent selected-unit controller
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        timeout-minutes: 1
+        with:
+          ref: ${{ github.sha }}
+          path: controller
+          fetch-depth: 1
+          persist-credentials: false
+
+      - name: Checkout exact fixed Runtime 4bc0 product
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        timeout-minutes: 1
+        with:
+          ref: '4bc0f4e2e06e4372abb40f26530fe15b20509ee7'
+          path: product
+          fetch-depth: 1
+          persist-credentials: false
+
+      - name: Select the original Python3.14 observer minor
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        timeout-minutes: 2
+        with:
+          python-version: '3.14'
+
+      - name: Run the fixed 71 unit tests and exact source tools within one owner
+        id: unit_observation
+        timeout-minutes: 51
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          capture="$RUNNER_TEMP/runtime4bc0-unit-tests-capture-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          output="$RUNNER_TEMP/runtime4bc0-unit-tests-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          mkdir -m 700 "$capture"
+          task_started=$SECONDS
+          set +e
+          timeout --signal=TERM --kill-after=3s 3000s \
+            python -I -B "$GITHUB_WORKSPACE/controller/audit-controller/run_unit_tests.py" \
+              --controller "$GITHUB_WORKSPACE/controller" \
+              --source "$GITHUB_WORKSPACE/product" \
+              --output "$output" > "$capture/owner.stdout" 2> "$capture/owner.stderr"
+          task_code=$?
+          set -e
+          task_elapsed=$((SECONDS-task_started))
+          printf '{"schema":"runtime.fixed-rust-selected-unit-outer.v1","original_returncode":%d,"elapsed_wall_seconds_integer":%d,"timeout_seconds":3000,"kill_after_seconds":3,"job_timeout_minutes":60,"run_id":"%s","run_attempt":"%s","controller_commit":"%s","source_commit":"4bc0f4e2e06e4372abb40f26530fe15b20509ee7","source_tree":"a47a59feaaf2c5d3bfb7741cbd5f95649185b26d","qualified":false,"scope":"71 selected Rust unit tests; test bodies, Cargo build scripts and procedural macros execute"}\n' \
+            "$task_code" "$task_elapsed" "$GITHUB_RUN_ID" "$GITHUB_RUN_ATTEMPT" "$GITHUB_SHA" > "$capture/outer.json"
+          stdout_bytes=$(wc -c < "$capture/owner.stdout")
+          stderr_bytes=$(wc -c < "$capture/owner.stderr")
+          if [ "$stdout_bytes" -le 262144 ] && [ "$stderr_bytes" -le 16384 ]; then
+            cat "$capture/owner.stdout"
+            cat "$capture/owner.stderr" >&2
+          else
+            printf '%s\n' 'HIA_RUST_SELECTED_UNIT_OUTPUT_HOLD original files retained without truncation'
+            if [ "$task_code" -eq 0 ]; then
+              task_code=1
+            fi
+          fi
+          printf 'HIA_RUST_SELECTED_UNIT_OUTER '
+          cat "$capture/outer.json"
+          exit "$task_code"
+
+      - name: Retain every started original stream and source tool identities
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        timeout-minutes: 2
+        with:
+          name: runtime4bc0-selected-rust-unit-tests-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/runtime4bc0-unit-tests-${{ github.run_id }}-${{ github.run_attempt }}/*.json
+            ${{ runner.temp }}/runtime4bc0-unit-tests-${{ github.run_id }}-${{ github.run_attempt }}/commands/
+            ${{ runner.temp }}/runtime4bc0-unit-tests-${{ github.run_id }}-${{ github.run_attempt }}/checkpoints/
+            ${{ runner.temp }}/runtime4bc0-unit-tests-${{ github.run_id }}-${{ github.run_attempt }}/test-results/
+            ${{ runner.temp }}/runtime4bc0-unit-tests-capture-${{ github.run_id }}-${{ github.run_attempt }}/
+          if-no-files-found: error
+          include-hidden-files: true
+          retention-days: 14
+          compression-level: 6
