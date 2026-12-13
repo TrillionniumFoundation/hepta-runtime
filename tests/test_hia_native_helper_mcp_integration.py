@@ -1453,6 +1453,97 @@ class HostedARM64RawProofControls(unittest.TestCase):
                 integration.hosted_arm64_installed_inventory(root)
 
 
+class InstalledARM64PackageResourceControls(unittest.TestCase):
+    """Inspect concrete archive bytes; package subprocesses are not executed."""
+
+    def prepare(self, mutation=None):
+        temporary = tempfile.TemporaryDirectory()
+        self.addCleanup(temporary.cleanup)
+        root = Path(temporary.name)
+        hepta, output, private = (root / name for name in ("hepta", "output", "private"))
+        for path in (hepta, output, private):
+            path.mkdir()
+        leaf = "examples/hia_bootstrap/scalar_leaf_native.hepta"
+        resources = {
+            "docs/catalog.json": b'{"fixture":"catalog"}\n',
+            leaf: b"fixture leaf producer source\n",
+            "tools/check_hia_arm64_scalar_object.py": b"# fixture checker\n",
+        }
+        roles = {
+            "DISCOVERY_FILES": ("catalog.json",),
+            "NATIVE_SOURCE_FILES": (), "SOURCE_BUILD_FILES": (), "COMPILER_BUILD_FILES": (),
+            "SCALAR_LEAF_BUILD_FILES": (leaf,),
+            "PUBLICATION_BUILD_FILES": (), "BACKEND_BUILD_FILES": (), "EMITTER_BUILD_FILES": (),
+            "BYTE_WRAPPER_BUILD_FILES": (), "MACHINE_OBJECT_BUILD_FILES": (),
+            "EXECUTION_OBSERVATION_BUILD_FILES": (), "CONTINUATION_BUILD_FILES": (),
+            "OBJECT_VALIDATION_FILES": ("tools/check_hia_arm64_scalar_object.py",),
+        }
+        files = {**resources, "hepta/__init__.py": b"# fixture module\n",
+            "hepta/hia_agent_contract.py": "".join(
+                name + " = " + repr(value) + "\n" for name, value in roles.items()).encode()}
+        rows = []
+        for name, raw in files.items():
+            path = hepta / name
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_bytes(raw)
+            blob = integration.sha1(b"blob " + str(len(raw)).encode() + b"\0" + raw).hexdigest()
+            rows.append(("100644 blob " + blob + "\t" + name).encode())
+        stages = []
+
+        def archive_stage(argv, *, directory, label, environment, timeout, working_directory):
+            stages.append(label)
+            self.assertGreater(timeout, 0)
+            if label == "sdist":
+                destination = Path(argv[argv.index("--dist-dir") + 1])
+                destination.mkdir()
+                with integration.tarfile.open(destination / "fixture.tar.gz", "w:gz") as archive:
+                    for name in files:
+                        archive.add(working_directory / name, arcname="fixture/" + name)
+            elif label == "wheel":
+                destination = Path(argv[argv.index("--wheel-dir") + 1])
+                destination.mkdir()
+                contents = {name: raw for name, raw in files.items() if name.startswith("hepta/")}
+                contents.update({"hepta/_data/" + name: raw for name, raw in resources.items()})
+                selected = "hepta/_data/" + leaf
+                if mutation == "missing":
+                    del contents[selected]
+                elif mutation == "changed":
+                    contents[selected] += b"changed"
+                elif mutation == "extra":
+                    contents[selected + ".extra"] = b"unowned"
+                with integration.zipfile.ZipFile(destination / "fixture.whl", "w") as archive:
+                    for name, raw in contents.items():
+                        archive.writestr(name, raw)
+            elif label == "install":
+                destination = Path(argv[argv.index("--target") + 1])
+                with integration.zipfile.ZipFile(argv[-1]) as archive:
+                    archive.extractall(destination)
+            else:
+                self.fail("unexpected package stage " + label)
+            return subprocess.CompletedProcess(argv, 0, stdout=b"", stderr=b"")
+
+        with mock.patch.object(integration.subprocess, "check_output", return_value=b"\0".join(rows) + b"\0"), \
+                mock.patch.object(integration, "retained_selfhost_command", side_effect=archive_stage):
+            if mutation is None:
+                installed, result = integration.prepare_hosted_arm64_proof_install(hepta, output, private, {})
+                self.assertEqual((installed / "hepta/_data" / leaf).read_bytes(), resources[leaf])
+                self.assertEqual(result["resources"], len(resources))
+                self.assertEqual(stages, ["sdist", "wheel", "install"])
+            else:
+                with self.assertRaisesRegex(RuntimeError, "wheel modules/resources differ"):
+                    integration.prepare_hosted_arm64_proof_install(hepta, output, private, {})
+                self.assertEqual(stages, ["sdist", "wheel"])
+
+    def test_leaf_source_survives_sdist_wheel_and_installed_inventory(self):
+        self.prepare()
+
+    def test_missing_changed_or_extra_leaf_asset_refuses_before_install(self):
+        for mutation in ("missing", "changed", "extra"):
+            with self.subTest(mutation=mutation):
+                self.prepare(mutation)
+
+
+
 class HostedARM64ProofCaptureControls(unittest.TestCase):
     """Synthetic owner/worker custody fixtures, never actual program proofs."""
 
