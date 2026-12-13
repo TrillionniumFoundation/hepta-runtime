@@ -1,0 +1,86 @@
+{
+  "cold_binding": {
+    "compiler_sha256": "bfd603dd2b40974d2083b567b4295fb3975938da8435dd636514fc197c485de0",
+    "nested_report_sha256": "46c45ee2203f03100c2d548f67e2511ca93f63a2f2adce5a0c6de1906c847a7a",
+    "profile": "selfhost-core-linux-x86_64-v92p-native-closed-output-before-exec",
+    "source_manifest_sha256": "897a813656bf0079b53019aede70e708fead3db64f7539050425f35fdf44c0db",
+    "support_contract_sha256": "8ca0b90dc388488bb35200d6395fb5f053a31649c00b95c8c366c8296c4b34fe"
+  },
+  "cold_report_sha256": "b2f74abf5bd9e2e161cc9f55214ba15b38f3608af54e5586a2650e1968dd16f6",
+  "commands": [
+    {
+      "argv": [
+        "git",
+        "clone",
+        "--local",
+        "--no-hardlinks",
+        "--no-checkout",
+        "/home/qian-qi/hia-audit-38b4-20261211/common-closure-20261213-38b4",
+        "/home/qian-qi/hia-audit-38b4-20261211/common-ac8-local-mcp-4fa-38b4"
+      ],
+      "name": "clean-hepta-clone",
+      "returncode": 0,
+      "sha256": "cb53ef98e65cddd5fc5e08a93accd1c17762662cb39c87f4e303108010aacbdf",
+      "wall_ns": 836713786
+    },
+    {
+      "argv": [
+        "git",
+        "checkout",
+        "--detach",
+        "ac8d09cc80808d2e6bbbe22e47b9f6d0f0426db6"
+      ],
+      "name": "clean-hepta-checkout",
+      "returncode": 0,
+      "sha256": "6f60e57b0d401fdead6a1c341161bbc042a0384dc3e031e040396fc6ef3d7051",
+      "wall_ns": 274565925
+    },
+    {
+      "argv": [
+        "/home/qian-qi/hia-audit-38b4-20261211/audit-venv/bin/python",
+        "-B",
+        "-E",
+        "-s",
+        "-m",
+        "hepta.hia_agent_worker",
+        "--installation-manifest",
+        "--selfhost-compiler-manifest",
+        "/home/qian-qi/hia-audit-38b4-20261211/evidence/root-common-ac8/persistent-producer-v1/producer/producer-manifest.json",
+        "--selfhost-compiler-sha256",
+        "635007777dcaa5089b8735c3d13ab563432cce91124bf8f232c9567065c91afa",
+        "--selfhost-delivery-profile",
+        "selfhost-scalar-leaf-v1",
+        "--selfhost-execution-profile",
+        "selfhost-scalar-leaf-execution-v1"
+      ],
+      "name": "clean-hepta-installation",
+      "returncode": 0,
+      "sha256": "d62f3673d19817a0efbbb69730336124de200b63b9ca75a3e0e8a80def0bf827",
+      "wall_ns": 154116378
+    }
+  ],
+  "driver_sha256": "58f7c0f21f2bb71d273e7b288642bf7e15e262d3abdc2dd83b33d5b051e61fc0",
+  "installation": {
+    "backend_sha256": "7e16f6b7f5563055ce0d6ea882e92b827758a914f13da777bec3681e92ac68be",
+    "catalog_sha256": "a2dc2e8b9754ea484c7ec9c3fa3dfb60ba0a45c568cf4f6106183536cdd43807",
+    "worker_sha256": "a1457fb42471f932216a43647a94649d229800ee34a4b088c1ac86a29db743a9"
+  },
+  "new_worktree": "/home/qian-qi/hia-audit-38b4-20261211/common-ac8-local-mcp-4fa-38b4",
+  "old_worktree": "/home/qian-qi/hia-audit-38b4-20261211/common-closure-20261213-38b4",
+  "scope": "separate tracked-files-only checkout at the same Hepta commit; source/cold/installation preflight only",
+  "source_after": {
+    "commit": "ac8d09cc80808d2e6bbbe22e47b9f6d0f0426db6",
+    "tree": "c13edbbf427c654d3bb57204d96d7ae7f738225a"
+  },
+  "sources": {
+    "hepta": {
+      "commit": "ac8d09cc80808d2e6bbbe22e47b9f6d0f0426db6",
+      "tree": "c13edbbf427c654d3bb57204d96d7ae7f738225a"
+    },
+    "runtime": {
+      "commit": "4fa469049b256c6e7be12107d37565fb1c340ab3",
+      "tree": "aa58984770baaf4cb2219499d195400e73eed5a3"
+    }
+  },
+  "status": "PASS"
+}

@@ -1,0 +1,70 @@
+{
+  "schema": "hepta.audit.local-source-admission.v1",
+  "runtime_head": "4fa469049b256c6e7be12107d37565fb1c340ab3",
+  "hepta_head": "ac8d09cc80808d2e6bbbe22e47b9f6d0f0426db6",
+  "original_attempt": {
+    "job_id": "1a26e7d3ffe-10ced-1274e",
+    "status": "HOLD",
+    "report_sha256": "7105b3f3bdfd5fdf2ffeb0bc26fc7dace3906cacadc6ed3514b1cc33410c0850",
+    "authoritative_state": {
+      "at_unix_ms": 1797150033808,
+      "audit_recorded": true,
+      "automatic_retry": false,
+      "cancelled": false,
+      "exit_code": 1,
+      "job_id": "1a26e7d3ffe-10ced-1274e",
+      "launch_nonce": "e6db4e8f8cd4c2905f302823ca0089fb",
+      "log_bytes": {
+        "stderr": {
+          "seen": 0,
+          "stored": 0
+        },
+        "stdout": {
+          "seen": 2026,
+          "stored": 2026
+        }
+      },
+      "log_errors": {
+        "stderr": null,
+        "stdout": null
+      },
+      "log_synced": {
+        "stderr": true,
+        "stdout": true
+      },
+      "log_truncated": {
+        "stderr": false,
+        "stdout": false
+      },
+      "output_complete": true,
+      "output_durable": true,
+      "state": "failed",
+      "terminal_publication_confirmed": true,
+      "terminal_publication_protocol": 1,
+      "timed_out": false
+    },
+    "mcp_connected": false,
+    "worker_jobs_started": 0,
+    "cause": "The original strict Python source/import inventory refused an ambient .pyc file before the first MCP connection. Tracked Git cleanliness alone was not accepted as source-import cleanliness.",
+    "replayed": false
+  },
+  "new_source_preflight": {
+    "job_id": "1a26e82057d-10ced-127fc",
+    "status": "PASS",
+    "report_sha256": "76cd0566c019a7ec07bbaef14f157e96ea2f45efc4fa46ed4afc3b0aaeed14dd",
+    "new_worktree": "/home/qian-qi/hia-audit-38b4-20261211/common-ac8-local-mcp-4fa-38b4",
+    "scope": "Fresh tracked-files-only clone of the same immutable commit; original worktree/cache untouched by this operation. Original cold source closure, B3 and all three installed source/profile pins revalidated unchanged.",
+    "installation": {
+      "backend_sha256": "7e16f6b7f5563055ce0d6ea882e92b827758a914f13da777bec3681e92ac68be",
+      "catalog_sha256": "a2dc2e8b9754ea484c7ec9c3fa3dfb60ba0a45c568cf4f6106183536cdd43807",
+      "worker_sha256": "a1457fb42471f932216a43647a94649d229800ee34a4b088c1ac86a29db743a9"
+    }
+  },
+  "new_local_attempt": {
+    "job_id": "1a26e831674-10ced-12816",
+    "status": "STARTED_NO_TERMINAL_CLAIM",
+    "driver_sha256": "58f7c0f21f2bb71d273e7b288642bf7e15e262d3abdc2dd83b33d5b051e61fc0",
+    "scope": "Only checkout/output/private-state/campaign paths and predecessor evidence changed; source-import guards, profile selection, proof checks and original tool budgets are unchanged. Actual results belong to a later immutable record."
+  },
+  "official_joint_gate": "Unchanged and independent; this snapshot is not an official joint pass."
+}
