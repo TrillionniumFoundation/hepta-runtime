@@ -181,19 +181,41 @@ def arguments(python, mcp, config, config_sha256, neutral, prompt, native):
 
 
 def captured_tools(request, catalog):
+    require(type(catalog) is list and all(type(item) is dict for item in catalog),
+        "registered MCP catalog must be complete")
+    registered = {item["name"]: item for item in catalog}
+    require(len(registered) == len(catalog) == len(TOOLS) and set(registered) == set(TOOLS),
+        "registered MCP catalog changed")
     tools = request.get("tools")
-    require(type(tools) is list and len(tools) == len(TOOLS), "complete eight-tool MCP input is required")
-    expected = {"mcp__hia_maintenance__" + item["name"]: item for item in catalog}
+    require(type(tools) is list, "complete eight-tool MCP input is required")
+    members, prefix, shape = tools, "mcp__hia_maintenance__", "flat"
+    if len(tools) == 1 and type(tools[0]) is dict and tools[0].get("type") == "namespace":
+        namespace = tools[0]
+        require(set(namespace) == {"type", "name", "description", "tools"},
+            "maintenance namespace envelope changed")
+        require(namespace["name"] == "mcp__hia_maintenance"
+            and namespace["description"] == "Tools in the mcp__hia_maintenance namespace.",
+            "maintenance namespace identity or description changed")
+        members, prefix, shape = namespace["tools"], "", "namespace"
+    require(type(members) is list and len(members) == len(TOOLS),
+        "complete eight-tool MCP input is required")
+    expected = {prefix + name: item for name, item in registered.items()}
     observed = {}
-    for item in tools:
+    for item in members:
         require(type(item) is dict and item.get("type") == "function", "unexpected model tool kind")
+        require(set(item) <= {"type", "name", "description", "parameters", "strict"},
+            "unregistered model tool field")
+        require("strict" not in item or type(item["strict"]) is bool,
+            "model tool strict flag must be boolean")
         name = item.get("name")
-        require(name in expected and name not in observed, "foreign or duplicate model tool")
-        require(item.get("parameters") == expected[name]["inputSchema"], "model-visible MCP schema changed")
+        require(type(name) is str and name in expected and name not in observed,
+            "foreign or duplicate model tool")
+        require(encoded(item.get("parameters")) == encoded(expected[name]["inputSchema"]),
+            "model-visible MCP schema changed")
         require(item.get("description") == expected[name]["description"], "model-visible MCP description changed")
         observed[name] = item
     require(set(observed) == set(expected), "model-visible MCP catalog is incomplete")
-    return {"count": len(observed), "sha256": digest(encoded(tools)),
+    return {"count": len(observed), "sha256": digest(encoded(tools)), "shape": shape,
         "parameters_equal_registered_catalog": True}
 
 
