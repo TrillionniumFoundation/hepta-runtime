@@ -5628,6 +5628,20 @@ def main(argv=None):
                     require(emission_replay == emission_call["response"]
                             and emission_jobs_before == emission_jobs_after,
                             "completed native ARM emit replay changed artifacts or launched another worker")
+                    # Check the selected profile within the original context budget,
+                    # before read-only evidence export consumes the remaining time.
+                    subject = {"kind": "native_artifact", "backend_profile": owner_session.backend,
+                        "native_artifact": emitted["native_artifact"], "build_receipt": emitted["build_receipt"]}
+                    denied = owner_client.call("hia_verify", owner_session.arguments(candidate=candidate,
+                        base_program=None, validation_profile=owner_session.profiles["validation"],
+                        subject=subject, claims=["encoding_check"]), expected_status="rejected")
+                    validate_hosted_arm64_proof_rejection(denied)
+                    arguments = owner_session.arguments(candidate=candidate, base_program=None,
+                        validation_profile=owner_session.profiles["validation"], subject=subject,
+                        claims=["lowering_refinement"])
+                    if proof_profile is None:
+                        refused = owner_client.call("hia_verify", arguments, expected_status="rejected")
+                        validate_hosted_arm64_proof_rejection(refused)
                     emission_worker = retain_selected_worker_report(transport, owner_config, emission_call,
                         owner_pins, output, journal, directory_name=label + "-emission-worker")
                     build_receipt = owner_session.read_json(emitted["build_receipt"])
@@ -5652,12 +5666,6 @@ def main(argv=None):
                             and emission_worker["owner"]["id"] not in {
                                 admission_worker["owner"]["id"], fresh_admission_worker["owner"]["id"]},
                             "fresh object builder reused a different worker's old admission observation")
-                    subject = {"kind": "native_artifact", "backend_profile": owner_session.backend,
-                        "native_artifact": emitted["native_artifact"], "build_receipt": emitted["build_receipt"]}
-                    denied = owner_client.call("hia_verify", owner_session.arguments(candidate=candidate,
-                        base_program=None, validation_profile=owner_session.profiles["validation"],
-                        subject=subject, claims=["encoding_check"]), expected_status="rejected")
-                    validate_hosted_arm64_proof_rejection(denied)
                     scene.update(discovery=owner_session.discovery, backend=backend, target=target,
                         validation_profile=validation, example=example, context=frozen, candidate=candidate,
                         core_admission=admitted, emission=emitted, emission_replay=emission_replay,
@@ -5676,12 +5684,7 @@ def main(argv=None):
                     (directory / "candidate.core").write_bytes(core_bytes)
                     write_json(directory / "build-receipt.json", build_receipt)
                     save()
-                    arguments = owner_session.arguments(candidate=candidate, base_program=None,
-                        validation_profile=owner_session.profiles["validation"], subject=subject,
-                        claims=["lowering_refinement"])
                     if proof_profile is None:
-                        refused = owner_client.call("hia_verify", arguments, expected_status="rejected")
-                        validate_hosted_arm64_proof_rejection(refused)
                         scene["unsupported_unselected_refinement_response"] = refused
                     else:
                         response = owner_client.call("hia_verify", arguments, expected_status=None)
