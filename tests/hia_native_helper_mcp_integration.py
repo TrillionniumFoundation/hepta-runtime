@@ -1093,6 +1093,67 @@ def retain_execution_query_bytes(directory, query_data):
                 os.fsync(stream.fileno())
 
 
+def retain_shared_execution_images(directory, session, *, builds, subjects, measured):
+    """Retain the original evaluated bytes after the business lifecycle completes.
+
+    These are immutable observer exports, not a rebuild or execution permission.
+    Their identities must agree with the build, captured subject and fresh proof.
+    """
+    require(set(builds) == set(subjects) == {"baseline", "candidate"},
+            "shared image export requires both original evaluated sides")
+    pending = []
+    for label in ("baseline", "candidate"):
+        build, captured = builds[label], subjects[label]
+        subject = captured["subject"]
+        run = measured["native_runs"][label]["normal"]
+        validation = run["report"]["validation"]
+        native = subject["native_build"]
+        object_ref, final_ref = subject["object_artifact"], build["native_artifact"]
+        require(subject.get("schema") == "hepta.hia.agent.selfhost-scalar-execution-subject.v1"
+                and subject.get("execution_profile") == SELFHOST_SCALAR_SHARED_EXECUTION
+                and subject.get("delivery_profile") == SELFHOST_SCALAR_SHARED_DELIVERY
+                and encoded(subject.get("candidate")) == encoded(build.get("candidate"))
+                and encoded(captured.get("reference")) == encoded(run.get("execution_subject"))
+                and encoded(native.get("object_artifact")) == encoded(object_ref),
+                "shared image export changed its evaluated source or subject")
+        object_sha, final_sha = object_ref.get("sha256"), final_ref.get("sha256")
+        require(all(type(value) is str and re.fullmatch(r"[0-9a-f]{64}", value)
+                    for value in (object_sha, final_sha))
+                and object_sha == subject.get("object_sha256") == native.get("object_sha256")
+                and object_sha == validation.get("subject", {}).get("object_sha256")
+                and object_sha == validation.get("image_binding", {}).get("object_sha256")
+                and final_sha == subject.get("final_image_sha256") == native.get("artifact_sha256")
+                and final_sha == validation.get("subject", {}).get("final_image_sha256")
+                and final_sha == validation.get("image_binding", {}).get("final_image_sha256"),
+                "shared image export differs from the original build and fresh proof")
+        object_data, final_data = session.read(object_ref), session.read(final_ref)
+        require(type(object_data) is bytes and type(final_data) is bytes
+                and sha256(object_data).hexdigest() == object_sha
+                and sha256(final_data).hexdigest() == final_sha,
+                "shared image export did not return the exact original bytes")
+        pending.append((label, object_ref, final_ref, object_data, final_data))
+    directory.mkdir()
+    retained = {}
+    for label, object_ref, final_ref, object_data, final_data in pending:
+        paths = {}
+        for suffix, data in (("object.o", object_data), ("final.so", final_data)):
+            destination = directory / (label + "-" + suffix)
+            with destination.open("xb") as stream:
+                stream.write(data)
+                stream.flush()
+                os.fsync(stream.fileno())
+            require(destination.read_bytes() == data, "shared image changed during retention")
+            paths[suffix] = destination.name
+        retained[label] = {"object_artifact": object_ref, "native_artifact": final_ref,
+            "object_sha256": sha256(object_data).hexdigest(),
+            "final_image_sha256": sha256(final_data).hexdigest(),
+            "object_bytes": len(object_data), "final_image_bytes": len(final_data),
+            "object_file": paths["object.o"], "final_image_file": paths["final.so"]}
+    return {"directory": directory.name, "images": retained,
+        "original_evaluated_bytes": True, "rebuilt": False,
+        "serialized_receipt_authorizes_execution": False}
+
+
 def validate_selfhost_scalar_execution_capture(evaluation, measured, costs, *,
         baseline, candidate, cases, query_data, execution_profile=SELFHOST_SCALAR_SHARED_EXECUTION):
     require(evaluation.get("selfhost_execution_profile") == execution_profile
@@ -2091,6 +2152,16 @@ def main(argv=None):
             report["checks"]["selfhost_execution_MCP_adoption_replay_keeps_original_owner"] = True
             report["checks"]["selfhost_execution_held_and_future_leases_survive_rollback"] = True
             report["checks"]["selfhost_execution_released_lease_refused"] = True
+            save()
+
+            # Keep artifact paging outside the original bounded adoption/rollback
+            # lifecycle. A successful joint report must retain the exact images
+            # observed by its fresh execution children, not a separate demo build.
+            execution["retained_images"] = retain_shared_execution_images(
+                output / "selfhost-execution-images", execution_session,
+                builds={"baseline": baseline_build, "candidate": candidate_build},
+                subjects=execution_subjects, measured=measured)
+            report["checks"]["selfhost_execution_original_object_and_final_bytes_retained"] = True
             save()
 
         if args.selfhost_scalar_leaf_execution:

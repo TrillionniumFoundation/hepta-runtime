@@ -756,6 +756,119 @@ class SelfhostScalarSharedEvidenceControls(unittest.TestCase):
                     self.validate()
 
 
+class SharedExecutionImageRetentionTests(unittest.TestCase):
+    """Synthetic custody controls; no ELF, solver or native payload is executed."""
+
+    def setUp(self):
+        temporary = tempfile.TemporaryDirectory()
+        self.addCleanup(temporary.cleanup)
+        self.directory = Path(temporary.name) / "retained"
+        self.builds, self.subjects, self.data = {}, {}, {}
+        self.measured = {"native_runs": {}}
+        for label in ("baseline", "candidate"):
+            refs = {}
+            for kind in ("object", "final"):
+                raw = ("synthetic original " + label + " " + kind).encode()
+                digest = sha256(raw).hexdigest()
+                self.data[digest] = raw
+                refs[kind] = {"id": label + "-" + kind, "sha256": digest,
+                    "uri": "hia://artifacts/" + label + "-" + kind}
+            core = {"id": label + "-core", "sha256": "a" * 64,
+                "uri": "hia://artifacts/" + label + "-core"}
+            reference = {"id": label + "-subject", "sha256": "b" * 64,
+                "uri": "hia://artifacts/" + label + "-subject"}
+            self.builds[label] = {"native_artifact": refs["final"], "candidate": core}
+            subject = {"schema": "hepta.hia.agent.selfhost-scalar-execution-subject.v1",
+                "execution_profile": integration.SELFHOST_SCALAR_SHARED_EXECUTION,
+                "delivery_profile": integration.SELFHOST_SCALAR_SHARED_DELIVERY,
+                "candidate": copy.deepcopy(core), "object_artifact": refs["object"],
+                "object_sha256": refs["object"]["sha256"],
+                "final_image_sha256": refs["final"]["sha256"],
+                "native_build": {"object_artifact": copy.deepcopy(refs["object"]),
+                    "object_sha256": refs["object"]["sha256"],
+                    "artifact_sha256": refs["final"]["sha256"]}}
+            binding = {"object_sha256": refs["object"]["sha256"],
+                "final_image_sha256": refs["final"]["sha256"]}
+            self.subjects[label] = {"reference": copy.deepcopy(reference), "subject": subject}
+            self.measured["native_runs"][label] = {"normal": {
+                "execution_subject": reference, "report": {"validation": {
+                    "subject": copy.deepcopy(binding), "image_binding": copy.deepcopy(binding)}}}}
+        self.session = SimpleNamespace(read=mock.Mock(side_effect=lambda ref: self.data[ref["sha256"]]))
+
+    def retain(self):
+        return integration.retain_shared_execution_images(self.directory, self.session,
+            builds=self.builds, subjects=self.subjects, measured=self.measured)
+
+    def test_original_pair_is_retained_byte_for_byte_with_no_execution_authority(self):
+        before = copy.deepcopy((self.builds, self.subjects, self.measured))
+        result = self.retain()
+        self.assertEqual((self.builds, self.subjects, self.measured), before)
+        self.assertEqual(self.session.read.call_count, 4)
+        self.assertTrue(result["original_evaluated_bytes"])
+        self.assertFalse(result["rebuilt"])
+        self.assertFalse(result["serialized_receipt_authorizes_execution"])
+        self.assertEqual(len(list(self.directory.iterdir())), 4)
+        for label in ("baseline", "candidate"):
+            retained = result["images"][label]
+            for kind, path_key in (("object", "object_file"), ("final_image", "final_image_file")):
+                digest = retained[kind + "_sha256"]
+                self.assertEqual((self.directory / retained[path_key]).read_bytes(), self.data[digest])
+                self.assertEqual(retained[kind + "_bytes"], len(self.data[digest]))
+
+    def test_changed_original_bytes_are_refused_before_any_export(self):
+        for label in ("baseline", "candidate"):
+            for kind in ("object_artifact", "native_artifact"):
+                with self.subTest(label=label, kind=kind):
+                    reference = (self.subjects[label]["subject"] if kind == "object_artifact"
+                        else self.builds[label])[kind]
+                    digest = reference["sha256"]
+                    original = self.data[digest]
+                    self.data[digest] = original + b" changed"
+                    try:
+                        with self.assertRaisesRegex(RuntimeError, "exact original bytes"):
+                            self.retain()
+                        self.assertFalse(self.directory.exists())
+                    finally:
+                        self.data[digest] = original
+
+    def test_swapped_subjects_sources_and_proof_image_bindings_are_refused(self):
+        original = copy.deepcopy((self.builds, self.subjects, self.measured))
+        for mutation in ("source", "subject", "object_ref", "native_final", "proof_object", "binding_final"):
+            with self.subTest(mutation=mutation):
+                self.builds, self.subjects, self.measured = copy.deepcopy(original)
+                subject = self.subjects["candidate"]["subject"]
+                run = self.measured["native_runs"]["candidate"]["normal"]
+                if mutation == "source":
+                    subject["candidate"] = self.builds["baseline"]["candidate"]
+                elif mutation == "subject":
+                    run["execution_subject"] = self.subjects["baseline"]["reference"]
+                elif mutation == "object_ref":
+                    subject["native_build"]["object_artifact"] = self.subjects["baseline"]["subject"]["object_artifact"]
+                elif mutation == "native_final":
+                    subject["native_build"]["artifact_sha256"] = "f" * 64
+                elif mutation == "proof_object":
+                    run["report"]["validation"]["subject"]["object_sha256"] = "f" * 64
+                else:
+                    run["report"]["validation"]["image_binding"]["final_image_sha256"] = "f" * 64
+                with self.assertRaisesRegex(RuntimeError, "shared image export"):
+                    self.retain()
+                self.assertFalse(self.directory.exists())
+
+    def test_incomplete_pair_and_existing_retention_are_not_promoted_or_overwritten(self):
+        candidate = self.builds.pop("candidate")
+        with self.assertRaisesRegex(RuntimeError, "both original"):
+            self.retain()
+        self.assertFalse(self.directory.exists())
+        self.builds["candidate"] = candidate
+        self.directory.mkdir()
+        original = self.directory / "baseline-object.o"
+        original.write_bytes(b"preserve earlier observation")
+        with self.assertRaises(FileExistsError):
+            self.retain()
+        self.assertEqual(original.read_bytes(), b"preserve earlier observation")
+        self.assertEqual(list(self.directory.iterdir()), [original])
+
+
 class SelfhostScalarExecutionEvidenceControls(unittest.TestCase):
     """Synthetic evidence controls only; actual execution is a separate joint gate."""
 
