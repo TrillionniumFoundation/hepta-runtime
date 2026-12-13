@@ -1,0 +1,19 @@
+[package]
+name = "wsp17"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.95"
+publish = false
+license = "Apache-2.0"
+
+[workspace]
+
+[dependencies]
+anyhow = "1.0.100"
+serde = { version = "1.0.228", features = ["derive"] }
+serde_json = { version = "1.0.145", features = ["float_roundtrip","raw_value"] }
+sha2 = "0.11"
+
+[build-dependencies]
+sha2 = "0.11"
+serde_json = "1.0.145"
