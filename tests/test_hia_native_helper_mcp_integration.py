@@ -10,6 +10,7 @@ import importlib.util
 import json
 from pathlib import Path
 import py_compile
+import sqlite3
 import struct
 import subprocess
 import sys
@@ -1097,6 +1098,67 @@ class NativeScalarLeafExecutionEvidenceControls(unittest.TestCase):
         with mock.patch.object(integration.subprocess, "Popen", side_effect=AssertionError("process started")):
             with self.assertRaisesRegex(RuntimeError, "retains every original"):
                 integration.main(arguments)
+
+
+
+class ContextBudgetObservationTests(unittest.TestCase):
+    def setUp(self):
+        self.temporary = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temporary.cleanup)
+        self.root = Path(self.temporary.name)
+        self.database = self.root / "state.sqlite3"
+        self.context = {"id": "ctx-observed", "sha256": "1" * 64}
+        self.result = {"context": self.context, "context_is_execution_authority": False}
+        self.session = SimpleNamespace(freeze=mock.Mock(return_value=self.result))
+        self.workload = {"fixture": "immutable workload"}
+        self.budget = {"max_total_wall_ms": 120000, "cost_policy": {"sha256": "2" * 64}}
+
+    def database_row(self, *, created="1500", digest=None):
+        connection = sqlite3.connect(self.database)
+        try:
+            connection.execute("CREATE TABLE contexts (id TEXT, sha256 TEXT, created_ns TEXT)")
+            connection.execute("INSERT INTO contexts VALUES (?,?,?)",
+                (self.context["id"], digest or self.context["sha256"], created))
+            connection.commit()
+        finally:
+            connection.close()
+
+    def observe(self):
+        with mock.patch.object(integration.time, "time_ns", side_effect=[1000, 2000]):
+            return integration.freeze_observed_context(self.session, self.workload,
+                state_root=self.root, label="fixture", budget=self.budget)
+
+    def test_exact_context_clock_is_read_only_and_original_budget_is_forwarded(self):
+        self.database_row()
+        before = self.database.read_bytes()
+        original_budget = copy.deepcopy(self.budget)
+        result, timing = self.observe()
+        self.assertEqual(result, self.result)
+        self.session.freeze.assert_called_once_with(self.workload, budget=original_budget)
+        self.assertEqual(self.budget, original_budget)
+        self.assertEqual(self.database.read_bytes(), before)
+        self.assertEqual(timing["context"], self.context)
+        self.assertEqual(timing["context_created_unix_ns"], "1500")
+        self.assertEqual(timing["budget_ms"], 120000)
+        self.assertFalse(timing["observer_is_execution_authority"])
+
+    def test_other_context_digest_cannot_supply_the_budget_origin(self):
+        self.database_row(digest="3" * 64)
+        before = self.database.read_bytes()
+        with self.assertRaisesRegex(RuntimeError, "exact created context"):
+            self.observe()
+        self.assertEqual(self.database.read_bytes(), before)
+
+    def test_missing_store_is_not_created_by_the_observer(self):
+        with self.assertRaises(sqlite3.OperationalError):
+            self.observe()
+        self.assertFalse(self.database.exists())
+        self.assertEqual(list(self.root.iterdir()), [])
+
+    def test_clock_outside_the_original_request_is_refused(self):
+        self.database_row(created="999")
+        with self.assertRaisesRegex(RuntimeError, "outside its observed request"):
+            self.observe()
 
 
 if __name__ == "__main__":

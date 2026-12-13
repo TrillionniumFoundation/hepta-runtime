@@ -24,6 +24,7 @@ import re
 import select
 import shutil
 import socket
+import sqlite3
 import stat
 import subprocess
 import sys
@@ -1276,6 +1277,36 @@ REVIEWED_CATALOG_CHECKER_COMMIT = "02c390876d4681ddfb90bb9dd6269bbf4e6f6419"
 REVIEWED_CATALOG_CHECKER_BLOB = "148f2f4eb5407d215c474ad9dbc1c851ecd5700f"
 
 
+def freeze_observed_context(session, workload, *, state_root, label, **fields):
+    """Observe the unchanged server budget clock without modifying its state.
+
+    This qualifier-only read uses the exact returned context identity. It is
+    evidence, never an execution receipt or a replacement deadline.
+    """
+    dispatched = time.time_ns()
+    result = session.freeze(workload, **fields)
+    observed = time.time_ns()
+    budget_ms = fields.get("budget", {}).get("max_total_wall_ms", 600000)
+    require(type(budget_ms) is int and budget_ms > 0, "context budget must be explicit")
+    database = (Path(state_root) / "state.sqlite3").resolve()
+    connection = sqlite3.connect(database.as_uri() + "?mode=ro", uri=True, timeout=5)
+    try:
+        connection.execute("PRAGMA query_only=ON")
+        row = connection.execute("SELECT created_ns FROM contexts WHERE id=? AND sha256=?",
+            (result["context"]["id"], result["context"]["sha256"])).fetchone()
+    finally:
+        connection.close()
+    require(row is not None, "budget observation lacks the exact created context")
+    created = int(row[0])
+    require(dispatched <= created <= observed,
+            "context creation clock lies outside its observed request")
+    return result, {"label": label, "context": result["context"], "budget_ms": budget_ms,
+        "context_dispatch_unix_ns": str(dispatched), "context_created_unix_ns": str(created),
+        "context_observed_unix_ns": str(observed),
+        "clock_source": "read-only exact-context state.sqlite3 created_ns",
+        "observer_is_execution_authority": False}
+
+
 def runtime_catalog_crosscheck(runtime_source, catalog_bytes):
     """Replay the original three design controls with both exact checker sources."""
     checker_path = "deploy/mcp_tool_contract.py"
@@ -2134,7 +2165,11 @@ def main(argv=None):
                 "value_registers": {"x": "r8", "increment": "r9", "answer": "rdx"}}
             example = {"core": leaf_core, "workload": exhaustive_u8_workload(), "machine_plan": leaf_plan,
                 "discovered_example": discovered_example}
-            leaf_delivery_session.freeze(example["workload"])
+            _, leaf_delivery_timing = freeze_observed_context(
+                leaf_delivery_session, example["workload"],
+                state_root=Path(leaf_delivery_config["hia_worker"]["state_root"]),
+                label="native-leaf-delivery")
+            leaf_delivery["context_timing"] = leaf_delivery_timing
             candidate = leaf_delivery_session.import_program(example["core"])
             admitted = leaf_delivery_session.verify(candidate)
             require(len(admitted["checks"]) == 1 and admitted["checks"][0]["status"] == "proved",
@@ -2246,7 +2281,10 @@ def main(argv=None):
 
             from tools.hia_agent_native_qualification import add_program, exhaustive_u8_workload
             workload = exhaustive_u8_workload()
-            leaf_execution_session.freeze(workload, budget={"max_total_wall_ms": 120000})
+            _, leaf_setup_timing = freeze_observed_context(
+                leaf_execution_session, workload, state_root=leaf_execution_state,
+                label="native-leaf-execution-setup", budget={"max_total_wall_ms": 120000})
+            leaf_execution["context_timing"] = [leaf_setup_timing]
             before = add_program(optimized=True, redundant_additions=1)
             after = add_program(optimized=True)
             before["schema"] = after["schema"] = "hepta.hia.program.v8"
@@ -2254,11 +2292,15 @@ def main(argv=None):
             cost_policy = leaf_execution_session.artifact({"schema": "hepta.hia.agent.cost-policy.v1",
                 "external_costs": {"model_tokens": None, "model_wall_ns": None, "discovery_wall_ns": None},
                 "external_costs_complete": False, "expected_invocations": "3"})
-            leaf_execution_session.freeze(workload, baseline=baseline_program,
+            _, leaf_business_timing = freeze_observed_context(
+                leaf_execution_session, workload, state_root=leaf_execution_state,
+                label="native-leaf-execution-comparison", baseline=baseline_program,
                 objective={"schema": "hepta.hia.agent.objective.v1", "metric": "artifact_bytes",
                     "required_claims": ["core_admission", "behavior_equivalence", "lowering_refinement"],
                     "allow_unchanged": True, "min_improvement_ratio": 0.0, "require_net_benefit": False},
                 budget={"max_total_wall_ms": 120000, "cost_policy": cost_policy})
+            leaf_execution["context_timing"].append(leaf_business_timing)
+            leaf_critical_call_start = len(selfhost_leaf_execution_client.records)
             candidate_program = leaf_execution_session.import_program(after)
             baseline_check = leaf_execution_session.verify(baseline_program)
             candidate_check = leaf_execution_session.verify(candidate_program, base=baseline_program,
@@ -2296,6 +2338,90 @@ def main(argv=None):
                 subject={"kind": "native_artifact", "backend_profile": leaf_execution_session.backend,
                     "native_artifact": baseline_build["native_artifact"],
                     "build_receipt": baseline_build["build_receipt"]}, claims=["lowering_refinement"])
+            evaluation = leaf_execution_session.evaluate(baseline_build, candidate_build, receipts=receipts)
+            leaf_execution_slot = campaign["target_slot"] + "-scalar-leaf-execution"
+            adoption_arguments = leaf_execution_session.arguments(target_slot=leaf_execution_slot,
+                expected_current={"generation": "0", "epoch": "0"},
+                candidate_artifact=candidate_build["native_artifact"],
+                evaluation_receipt=evaluation["evaluation_receipt"], verification_receipts=receipts)
+            leaf_business_timing["adopt_dispatch_unix_ns"] = str(time.time_ns())
+            adoption = selfhost_leaf_execution_client.result("hia_adopt", adoption_arguments)
+            leaf_business_timing["adopt_observed_unix_ns"] = str(time.time_ns())
+            require(adoption.get("selfhost_execution_profile") == SELFHOST_SCALAR_LEAF_EXECUTION
+                    and adoption["current"] == {"generation": "1", "epoch": "1"}
+                    and adoption["active_artifact"] == candidate_build["native_artifact"],
+                    "execution adoption lost its selected profile or immutable candidate")
+            ids_before_replay = job_ids(transport, journal)
+            require(selfhost_leaf_execution_client.result("hia_adopt", adoption_arguments) == adoption
+                    and job_ids(transport, journal) == ids_before_replay,
+                    "execution adoption retry created another operation or changed its original result")
+            consumer_output = output / "selfhost-leaf-execution-consumer"
+            consumer_output.mkdir()
+            leaf_execution_consumer = Consumer(
+                [sys.executable, "-I", "-B", str(Path(__file__).resolve()), "--consumer",
+                 "--hepta", str(hepta), "--selfhost-compiler-manifest", str(leaf_manifest_path),
+                 "--selfhost-compiler-sha256", leaf_manifest_sha, "--selfhost-scalar-leaf-execution",
+                 "--state-root", str(leaf_execution_state), "--artifact-root", str(inputs),
+                 "--import-cache", str(private / "leaf-execution-consumer-import-cache")],
+                cwd=hepta, env=ssh.env, output=consumer_output, journal=journal)
+            require(leaf_execution_consumer.result("installation") == leaf_execution_pins,
+                    "execution consumer and MCP worker selected different installations")
+            held = leaf_execution_consumer.result("acquire", slot=leaf_execution_slot)
+            require(held["generation"] == "1" and held["artifact"] == candidate_build["native_artifact"],
+                    "execution lease did not pin the adopted candidate")
+            lease_observations = []
+
+            def observe_leaf_execution_lease(lease, argument):
+                observation = leaf_execution_consumer.result("invoke", lease=lease, arguments=[argument])
+                require(observation.get("status") == "returned"
+                        and observation.get("values") == [(argument + 7) & 255]
+                        and observation.get("generation") == lease["generation"]
+                        and observation.get("artifact") == lease["artifact"]
+                        and observation.get("termination_confirmed") is True
+                        and observation.get("selfhost_execution_profile") == SELFHOST_SCALAR_LEAF_EXECUTION,
+                        "execution lease changed its full result, profile or retained generation")
+                lease_observations.append({"lease": lease, "argument": argument,
+                    "observation": observation})
+
+            observe_leaf_execution_lease(held, 255)
+            leaf_business_timing["rollback_dispatch_unix_ns"] = str(time.time_ns())
+            rollback = selfhost_leaf_execution_client.result("hia_rollback", leaf_execution_session.arguments(
+                target_slot=leaf_execution_slot, expected_current=adoption["current"],
+                retained_generation="0", reason="retain original scalar execution baseline"))
+            leaf_business_timing["rollback_observed_unix_ns"] = str(time.time_ns())
+            require(rollback["current"] == {"generation": "0", "epoch": "2"}
+                    and rollback["active_artifact"] == baseline_build["native_artifact"],
+                    "execution rollback did not retain the original immutable baseline")
+            observe_leaf_execution_lease(held, 128)
+            following = leaf_execution_consumer.result("acquire", slot=leaf_execution_slot)
+            require(following["generation"] == "0" and following["artifact"] == baseline_build["native_artifact"],
+                    "new execution lease did not observe the rolled-back baseline")
+            observe_leaf_execution_lease(following, 0)
+            released = [leaf_execution_consumer.result("release", lease=lease) for lease in (held, following)]
+            require(all(row["released"] is True for row in released),
+                    "execution lease release was not durable")
+            refused = leaf_execution_consumer.call("invoke", lease=held, arguments=[255])
+            require(refused.get("ok") is False and refused.get("error", {}).get("code") == "E_HIA_LEASE",
+                    "released execution lease remained callable")
+            leaf_business_timing["business_completed_unix_ns"] = str(time.time_ns())
+            leaf_business_timing["critical_client_artifact_reads"] = sum(
+                row["tool"] == "hia_read"
+                for row in selfhost_leaf_execution_client.records[leaf_critical_call_start:])
+            require(leaf_business_timing["critical_client_artifact_reads"] == 0,
+                    "observer artifact pages entered the bounded native-leaf business phase")
+            for stage in ("adopt_dispatch", "adopt_observed", "rollback_dispatch", "rollback_observed"):
+                leaf_business_timing[stage + "_elapsed_ns"] = str(
+                    int(leaf_business_timing[stage + "_unix_ns"])
+                    - int(leaf_business_timing["context_created_unix_ns"]))
+            require(0 <= int(leaf_business_timing["adopt_dispatch_elapsed_ns"]) < 120000 * 1_000_000
+                    and 0 <= int(leaf_business_timing["rollback_dispatch_elapsed_ns"]) < 120000 * 1_000_000,
+                    "native-leaf lifecycle exceeded the unchanged context budget")
+            leaf_execution["business_timing"] = leaf_business_timing
+            save()
+
+            # The real worker has already enforced proof, exact subject pairing,
+            # cost policy, ABI and CAS admission before the business operations.
+            # Export every immutable observer artifact after the bounded lifecycle.
             leaf_publication_queries = {}
             leaf_publication = {}
             for label, build, plan, proof in (
@@ -2323,7 +2449,6 @@ def main(argv=None):
             retain_execution_query_bytes(output / "selfhost-leaf-publication-queries", leaf_publication_queries)
             leaf_execution["publication"] = leaf_publication
             report["checks"]["native_leaf_explicit_plans_and_HIA_object_final_bytes_bound"] = True
-            evaluation = leaf_execution_session.evaluate(baseline_build, candidate_build, receipts=receipts)
             measured = leaf_execution_session.read_json(evaluation["measurements"])
             costs = leaf_execution_session.read_json(evaluation["full_cost_ledger"])
             leaf_execution_query_data = {}
@@ -2359,45 +2484,8 @@ def main(argv=None):
             report["checks"]["native_leaf_execution_unknown_external_costs_not_promoted"] = True
             save()
 
-            leaf_execution_slot = campaign["target_slot"] + "-scalar-leaf-execution"
-            adoption_arguments = leaf_execution_session.arguments(target_slot=leaf_execution_slot,
-                expected_current={"generation": "0", "epoch": "0"},
-                candidate_artifact=candidate_build["native_artifact"],
-                evaluation_receipt=evaluation["evaluation_receipt"], verification_receipts=receipts)
-            adoption = selfhost_leaf_execution_client.result("hia_adopt", adoption_arguments)
-            require(adoption.get("selfhost_execution_profile") == SELFHOST_SCALAR_LEAF_EXECUTION
-                    and adoption["current"] == {"generation": "1", "epoch": "1"}
-                    and adoption["active_artifact"] == candidate_build["native_artifact"],
-                    "execution adoption lost its selected profile or immutable candidate")
-            ids_before_replay = job_ids(transport, journal)
-            require(selfhost_leaf_execution_client.result("hia_adopt", adoption_arguments) == adoption
-                    and job_ids(transport, journal) == ids_before_replay,
-                    "execution adoption retry created another operation or changed its original result")
-            consumer_output = output / "selfhost-leaf-execution-consumer"
-            consumer_output.mkdir()
-            leaf_execution_consumer = Consumer(
-                [sys.executable, "-I", "-B", str(Path(__file__).resolve()), "--consumer",
-                 "--hepta", str(hepta), "--selfhost-compiler-manifest", str(leaf_manifest_path),
-                 "--selfhost-compiler-sha256", leaf_manifest_sha, "--selfhost-scalar-leaf-execution",
-                 "--state-root", str(leaf_execution_state), "--artifact-root", str(inputs),
-                 "--import-cache", str(private / "leaf-execution-consumer-import-cache")],
-                cwd=hepta, env=ssh.env, output=consumer_output, journal=journal)
-            require(leaf_execution_consumer.result("installation") == leaf_execution_pins,
-                    "execution consumer and MCP worker selected different installations")
-            held = leaf_execution_consumer.result("acquire", slot=leaf_execution_slot)
-            require(held["generation"] == "1" and held["artifact"] == candidate_build["native_artifact"],
-                    "execution lease did not pin the adopted candidate")
-            lease_observations = []
-
-            def observe_leaf_execution_lease(lease, argument):
-                observation = leaf_execution_consumer.result("invoke", lease=lease, arguments=[argument])
-                require(observation.get("status") == "returned"
-                        and observation.get("values") == [(argument + 7) & 255]
-                        and observation.get("generation") == lease["generation"]
-                        and observation.get("artifact") == lease["artifact"]
-                        and observation.get("termination_confirmed") is True
-                        and observation.get("selfhost_execution_profile") == SELFHOST_SCALAR_LEAF_EXECUTION,
-                        "execution lease changed its full result, profile or retained generation")
+            def validate_retained_leaf_lease(item):
+                lease, argument, observation = item["lease"], item["argument"], item["observation"]
                 receipt = leaf_execution_session.read_json(observation["execution_receipt"])
                 require(receipt["schema"] == "hepta.hia.agent.lease-execution.v1"
                         and receipt["lease"] == lease and receipt["function"] == "transform"
@@ -2416,27 +2504,11 @@ def main(argv=None):
                 retain_execution_query_bytes(leaf_execution_queries_directory, leaf_execution_query_data)
                 require(pid not in leaf_execution_pids, "future lease reused an earlier execution child")
                 leaf_execution_pids.add(pid)
-                lease_observations.append({"lease": lease, "argument": argument,
-                    "observation": observation, "receipt": receipt})
+                item["receipt"] = receipt
 
-            observe_leaf_execution_lease(held, 255)
-            rollback = selfhost_leaf_execution_client.result("hia_rollback", leaf_execution_session.arguments(
-                target_slot=leaf_execution_slot, expected_current=adoption["current"],
-                retained_generation="0", reason="retain original scalar execution baseline"))
-            require(rollback["current"] == {"generation": "0", "epoch": "2"}
-                    and rollback["active_artifact"] == baseline_build["native_artifact"],
-                    "execution rollback did not retain the original immutable baseline")
-            observe_leaf_execution_lease(held, 128)
-            following = leaf_execution_consumer.result("acquire", slot=leaf_execution_slot)
-            require(following["generation"] == "0" and following["artifact"] == baseline_build["native_artifact"],
-                    "new execution lease did not observe the rolled-back baseline")
-            observe_leaf_execution_lease(following, 0)
-            released = [leaf_execution_consumer.result("release", lease=lease) for lease in (held, following)]
-            require(all(row["released"] is True for row in released),
-                    "execution lease release was not durable")
-            refused = leaf_execution_consumer.call("invoke", lease=held, arguments=[255])
-            require(refused.get("ok") is False and refused.get("error", {}).get("code") == "E_HIA_LEASE",
-                    "released execution lease remained callable")
+            for item in lease_observations:
+                validate_retained_leaf_lease(item)
+            leaf_business_timing["observer_export_completed_unix_ns"] = str(time.time_ns())
             leaf_execution.update(adoption=adoption, rollback=rollback,
                 lease_observations=lease_observations, released=released,
                 released_lease_refusal=refused, execution_child_pids=sorted(leaf_execution_pids),
