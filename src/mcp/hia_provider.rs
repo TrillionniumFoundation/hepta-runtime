@@ -587,13 +587,12 @@ fn validate_result_bindings(
 	let result = &response["result"];
 	if matches!(tool, "hia_emit" | "hia_verify") {
 		match profile.typed_scalar_workspace_profile {
-			Some(typed) => {
+			Some(typed)
 				if result["typed_scalar_workspace_profile"] != typed.as_str()
 					|| result["target_triple"] != "x86_64-unknown-linux-gnu"
-					|| result["object_format"] != "elf"
-				{
-					bail!("HIA result differs from the selected Typed workspace profile or target");
-				}
+					|| result["object_format"] != "elf" =>
+			{
+				bail!("HIA result differs from the selected Typed workspace profile or target");
 			}
 			None if result.get("typed_scalar_workspace_profile").is_some() => {
 				bail!("HIA result introduced an unselected Typed workspace producer");
