@@ -1,0 +1,366 @@
+{
+  "active_weight_writes": 0,
+  "allow_shadow": true,
+  "baseline": {
+    "call": 0,
+    "put": 73,
+    "rows": 509
+  },
+  "candidate_sealed": true,
+  "counterfactuals": {
+    "freeze_entire_calibrator": "incompatible_objectives",
+    "missing_binding": "missing_evidence",
+    "no_seal": "sealed_candidate_required",
+    "permission_absent": "no_shadow_permission",
+    "stronger_floor": "retention_rejected",
+    "tv_too_small_for_any_edit": "incompatible_objectives",
+    "tv_too_small_for_selected": "tv_budget_rejected"
+  },
+  "floor_sixteenths": 13,
+  "original_call_upper": "-39897824414418011/720575940379279360",
+  "posterior_rows": 509,
+  "proxy_code_counts": [
+    147,
+    128,
+    105,
+    129
+  ],
+  "roles": [
+    {
+      "base_max_numerators": [
+        -580582,
+        2601618
+      ],
+      "candidate_max_numerators": [
+        3949596,
+        3213396
+      ],
+      "code": 1,
+      "margin_denominator": 10485760,
+      "min_tv_ticks": 7258,
+      "observables": "decision cost, age, slot, frozen PRICE logits",
+      "operation": "paired_state_trace",
+      "ordered": true,
+      "required": "paired internal states and controlled interventions",
+      "role": "state",
+      "spent_ticks": 113528
+    },
+    {
+      "base_max_numerators": [
+        -580582,
+        2601618
+      ],
+      "candidate_max_numerators": [
+        3949596,
+        3213396
+      ],
+      "code": 2,
+      "margin_denominator": 10485760,
+      "min_tv_ticks": 7258,
+      "observables": "four-valued proxy code",
+      "operation": "ordered_barrier_trace",
+      "ordered": true,
+      "required": "ordered barriers, first crossing and pre/post-reset traces",
+      "role": "first_passage_reset",
+      "spent_ticks": 113528
+    },
+    {
+      "base_max_numerators": [
+        -580582,
+        2601618
+      ],
+      "candidate_max_numerators": [
+        3949596,
+        3213396
+      ],
+      "code": 13,
+      "margin_denominator": 10485760,
+      "min_tv_ticks": 7258,
+      "observables": "bound calibration, price support, decision fee and ordered V",
+      "operation": "authorized_shadow",
+      "ordered": true,
+      "required": "two valid directions and a sealed endpoint",
+      "role": "call_put",
+      "spent_ticks": 113528
+    },
+    {
+      "base_max_numerators": [
+        -580582,
+        2601618
+      ],
+      "candidate_max_numerators": [
+        3949596,
+        3213396
+      ],
+      "code": 3,
+      "margin_denominator": 10485760,
+      "min_tv_ticks": 7258,
+      "observables": "three-way posterior proxy",
+      "operation": "belief_update_trace",
+      "ordered": true,
+      "required": "causal prior, transition law, likelihood and state-aligned update",
+      "role": "belief",
+      "spent_ticks": 113528
+    },
+    {
+      "base_max_numerators": [
+        -580582,
+        2601618
+      ],
+      "candidate_max_numerators": [
+        3949596,
+        3213396
+      ],
+      "code": 4,
+      "margin_denominator": 10485760,
+      "min_tv_ticks": 7258,
+      "observables": "fixed rights table and clipped utility",
+      "operation": "exclude_continuation_only",
+      "ordered": true,
+      "required": "valid residual target for a separate table intervention",
+      "role": "continuation",
+      "spent_ticks": 113528
+    },
+    {
+      "base_max_numerators": [
+        -580582,
+        2601618
+      ],
+      "candidate_max_numerators": [
+        3949596,
+        3213396
+      ],
+      "code": 5,
+      "margin_denominator": 10485760,
+      "min_tv_ticks": 7258,
+      "observables": "four-slot decisions, lagged quotes and fee stress",
+      "operation": "audit_payment_support",
+      "ordered": true,
+      "required": "complete common payment support and a positive robust paired margin",
+      "role": "ndu",
+      "spent_ticks": 113528
+    }
+  ],
+  "sample_sha256": "d48d8d4ebb8eb3ef9a4af42a21b100d02a4b030c57580d836215d797ecea935a",
+  "support": {
+    "anchor_time_counterfactual_recovered": 3,
+    "archive_path_gaps_confirmed": true,
+    "closure": [
+      {
+        "before": 362,
+        "branches": 59,
+        "calls": 38,
+        "must_wait": 113,
+        "puts": 21,
+        "slots": 36
+      },
+      {
+        "before": 36,
+        "branches": 21,
+        "calls": 7,
+        "must_wait": 146,
+        "puts": 14,
+        "slots": 20
+      },
+      {
+        "before": 20,
+        "branches": 21,
+        "calls": 7,
+        "must_wait": 147,
+        "puts": 14,
+        "slots": 20
+      }
+    ],
+    "decision_slots": 14,
+    "delete_two": [
+      {
+        "affected_episodes": 10,
+        "date_masks": 46,
+        "lag_ms": 1,
+        "optimistic_minimum": 7,
+        "subsets": 1024,
+        "unobserved_executions": 10
+      },
+      {
+        "affected_episodes": 10,
+        "date_masks": 46,
+        "lag_ms": 250,
+        "optimistic_minimum": 6,
+        "subsets": 1024,
+        "unobserved_executions": 10
+      },
+      {
+        "affected_episodes": 12,
+        "date_masks": 46,
+        "lag_ms": 1000,
+        "optimistic_minimum": 6,
+        "subsets": 4096,
+        "unobserved_executions": 12
+      }
+    ],
+    "imputation_allowed": false,
+    "integer_certificates": 1110,
+    "next_operation": "seal_on_an_independent_clock_without_payments",
+    "no_delete": [
+      {
+        "available_width": 290373121043,
+        "fee": 0,
+        "gap": 119887067030,
+        "lag": 1,
+        "min_episodes_without_day_deletion": 4,
+        "nonzero_widths": 10
+      },
+      {
+        "available_width": 290750608403,
+        "fee": 0.1,
+        "gap": 101056476112,
+        "lag": 1,
+        "min_episodes_without_day_deletion": 4,
+        "nonzero_widths": 10
+      },
+      {
+        "available_width": 291316839443,
+        "fee": 0.25,
+        "gap": 71667197700,
+        "lag": 1,
+        "min_episodes_without_day_deletion": 3,
+        "nonzero_widths": 10
+      },
+      {
+        "available_width": 292260557843,
+        "fee": 0.5,
+        "gap": 23338015306,
+        "lag": 1,
+        "min_episodes_without_day_deletion": 1,
+        "nonzero_widths": 10
+      },
+      {
+        "available_width": 292260557843,
+        "fee": 0,
+        "gap": 113510658840,
+        "lag": 250,
+        "min_episodes_without_day_deletion": 4,
+        "nonzero_widths": 10
+      },
+      {
+        "available_width": 292638045203,
+        "fee": 0.1,
+        "gap": 94330179345,
+        "lag": 250,
+        "min_episodes_without_day_deletion": 3,
+        "nonzero_widths": 10
+      },
+      {
+        "available_width": 293204276243,
+        "fee": 0.25,
+        "gap": 64976290371,
+        "lag": 250,
+        "min_episodes_without_day_deletion": 3,
+        "nonzero_widths": 10
+      },
+      {
+        "available_width": 294147994643,
+        "fee": 0.5,
+        "gap": 16053142083,
+        "lag": 250,
+        "min_episodes_without_day_deletion": 1,
+        "nonzero_widths": 10
+      },
+      {
+        "available_width": 360639566332,
+        "fee": 0,
+        "gap": 138964944070,
+        "lag": 1000,
+        "min_episodes_without_day_deletion": 5,
+        "nonzero_widths": 12
+      },
+      {
+        "available_width": 361017053693,
+        "fee": 0.1,
+        "gap": 120284317568,
+        "lag": 1000,
+        "min_episodes_without_day_deletion": 4,
+        "nonzero_widths": 12
+      },
+      {
+        "available_width": 361583284732,
+        "fee": 0.25,
+        "gap": 92218918778,
+        "lag": 1000,
+        "min_episodes_without_day_deletion": 3,
+        "nonzero_widths": 12
+      },
+      {
+        "available_width": 362527003132,
+        "fee": 0.5,
+        "gap": 45443254138,
+        "lag": 1000,
+        "min_episodes_without_day_deletion": 2,
+        "nonzero_widths": 12
+      }
+    ],
+    "optimistic_q32": [
+      54308565040,
+      51650039370,
+      48245417956,
+      42571048932,
+      54308514240,
+      51649986811,
+      48245365397,
+      42570996373,
+      56410812404,
+      54141064793,
+      50736443380,
+      45062074356
+    ],
+    "original_upper_q32": [
+      174195630470,
+      152706513882,
+      119912614056,
+      65909062638,
+      167819171480,
+      145980164556,
+      113221654168,
+      58624136856,
+      195375754874,
+      174425380761,
+      142955360558,
+      90505326894
+    ],
+    "request_sha256": "73c9a7d06f6196c4833fd9b76b02072a8deb778752c6088e9b484526e04196ba",
+    "requests": 32,
+    "universal_improvement_excluded": true,
+    "unproved_eliminations": 0
+  },
+  "transaction": {
+    "after": "68b9a1b676305fdebc8e074a35f85ed6c79716fbaa25f3ff3994b51f2d5f1742",
+    "approved": false,
+    "before": "68b9a1b676305fdebc8e074a35f85ed6c79716fbaa25f3ff3994b51f2d5f1742",
+    "behavior": true,
+    "measurement": {
+      "call": 1,
+      "complete": 12,
+      "ep": 200,
+      "gain": 0,
+      "hash": "2ca4b8327bfbefa3db96cf7843f3a902779047baa992424c57d2f67da886e81f",
+      "missing": 0,
+      "observed": 1018,
+      "put": 4,
+      "r_cash": 681360483,
+      "r_gain": -182774181441,
+      "r_ndu": 383360275,
+      "reach": 1000,
+      "robust": 12,
+      "worst": 0,
+      "worst_hi": 7136104258,
+      "worst_lo": 7136104258
+    },
+    "rejection": [
+      "paired_upper_margin",
+      "incomplete_original"
+    ],
+    "strict_native": false,
+    "trial": "6711894283a5adddeeecd1c95851f99b72c6757accdfaa7119e27e776cf6bc1f"
+  },
+  "tv_ticks": 131072
+}
