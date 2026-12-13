@@ -1,0 +1,163 @@
+{
+  "cleanup_reserve_seconds": 10,
+  "commands": [
+    {
+      "command": [
+        "cargo",
+        "nextest",
+        "run",
+        "--locked",
+        "--all-targets",
+        "--all-features",
+        "--test-threads",
+        "1",
+        "--retries",
+        "0",
+        "--no-fail-fast"
+      ],
+      "duration_seconds": 1585.071,
+      "exit_code": 100,
+      "log": "test_all_features.log",
+      "log_bytes": 444469,
+      "log_sha256": "763d5edc139999ea356186cfed9636d050e5f26c5b3134b28b47f28983eb0c41",
+      "name": "test_all_features",
+      "original_summary_lines": [
+        "    Starting 2781 tests across 20 binaries (46 tests skipped)",
+        "     Summary [ 329.229s] 2781 tests run: 2767 passed, 14 failed, 46 skipped"
+      ],
+      "outcome": "nonzero"
+    }
+  ],
+  "current_command": "test_all_features",
+  "debug_profile_overrides_present": false,
+  "elapsed_seconds": 1587.3180474099936,
+  "environment": {
+    "CARGO_BUILD_JOBS": "1",
+    "CARGO_INCREMENTAL": "0",
+    "CARGO_TARGET_DIR": "/home/qian-qi/hia-audit-38b4-20261211/runtime-common-arm-leaf-full-target-40ae-38b4",
+    "CARGO_TERM_COLOR": "never",
+    "GIT_CONFIG_GLOBAL": "/dev/null",
+    "GIT_CONFIG_NOSYSTEM": "1",
+    "GIT_NO_REPLACE_OBJECTS": "1",
+    "RUSTUP_TOOLCHAIN": "1.95.0",
+    "TMPDIR": "/home/qian-qi/hia-audit-38b4-20261211/evidence/runtime/common-arm-leaf-integration-38b4/full-rust-nextest-40ae-v1/tmp"
+  },
+  "error": {
+    "message": "original full Rust command failed: test_all_features",
+    "traceback": "Traceback (most recent call last):\n  File \"/home/qian-qi/hia-audit-38b4-20261211/evidence/runtime/common-arm-leaf-integration-38b4/full-rust-nextest-40ae-v1-driver.py\", line 99, in <module>\n    require(entry[\"outcome\"]==\"pass\",\"original full Rust command failed: \"+label)\n    ~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/qian-qi/hia-audit-38b4-20261211/evidence/runtime/common-arm-leaf-integration-38b4/full-rust-nextest-40ae-v1-driver.py\", line 24, in require\n    if not ok:raise RuntimeError(message)\n              ^^^^^^^^^^^^^^^^^^^^^^^^^^^\nRuntimeError: original full Rust command failed: test_all_features\n",
+    "type": "RuntimeError"
+  },
+  "resources_before": {
+    "available_disk_bytes": 285501833216,
+    "cargo_jobs": 1,
+    "memory_bytes": {
+      "MemAvailable": 15662829568,
+      "MemTotal": 131738951680,
+      "SwapFree": 94208,
+      "SwapTotal": 8589930496
+    },
+    "requested_cpu_quota_percent": 400,
+    "requested_memory_max_bytes": 8589934592
+  },
+  "runner": {
+    "path": "/home/qian-qi/hia-audit-38b4-20261211/audit-rust-tools/bin/cargo-nextest",
+    "sha256": "e5a7a990c08c34dec5184f30fc3cbc21860f0a0dc89d0aa09efd19b53e910aa8",
+    "version": "0.9.137"
+  },
+  "schema": "hepta.audit.runtime-original-rust-test-commands.v1",
+  "scope": {
+    "full_CI_qualified": false,
+    "local_actual_commands": true,
+    "normal_debug_profiles_retained": true,
+    "production_authority": false,
+    "prospective_merge_qualified": false,
+    "retry_count": 0,
+    "test_threads": 1
+  },
+  "source_after": {
+    "files": 5365,
+    "sha256": "c41d26be8b7879ed2d1270ee154b045582cecf2649fea7b3b9fc6a4bcfbbae2a",
+    "unchanged": true
+  },
+  "source_before": {
+    "files": 5365,
+    "object_format": "sha1",
+    "sha256": "c41d26be8b7879ed2d1270ee154b045582cecf2649fea7b3b9fc6a4bcfbbae2a"
+  },
+  "source_commit": "40ae83582389a2879a5c0d8299819a2046021a4e",
+  "source_guard_sha256": "c2d932a528a7dd8c79a825be5aa94b7ea358cda38680a563b9d18a503cc8fa4f",
+  "source_tree": "724c6bfa6ef32a6060a0de22ef32587f5b4b264a",
+  "status": "HOLD",
+  "supervisor_budget_seconds": 9000,
+  "versions": [
+    {
+      "command": [
+        "rustc",
+        "--version"
+      ],
+      "duration_seconds": 0.111,
+      "exit_code": 0,
+      "log": "rustc-version.log",
+      "log_bytes": 36,
+      "log_sha256": "f4d034f5660bb49f22bfcba3f3445be67e25b704c193ff421b53863b4faee148",
+      "name": "rustc",
+      "outcome": "pass"
+    },
+    {
+      "command": [
+        "cargo",
+        "--version"
+      ],
+      "duration_seconds": 0.051,
+      "exit_code": 0,
+      "log": "cargo-version.log",
+      "log_bytes": 36,
+      "log_sha256": "c10ec31b8c6e6e2693cf65fc1971b41edbc3da1ae7db6f9f3f36c4823f8dcab5",
+      "name": "cargo",
+      "outcome": "pass"
+    },
+    {
+      "command": [
+        "cargo",
+        "nextest",
+        "--version"
+      ],
+      "duration_seconds": 0.026,
+      "exit_code": 0,
+      "log": "nextest-version.log",
+      "log_bytes": 171,
+      "log_sha256": "f9bbf8f98ffb4c662e103de86c7afbec7f846fb9eb4b8cb7e5d5e9c05a06ee8e",
+      "name": "nextest",
+      "outcome": "pass"
+    },
+    {
+      "command": [
+        "rg",
+        "--version"
+      ],
+      "duration_seconds": 0.033,
+      "exit_code": 0,
+      "log": "ripgrep-version.log",
+      "log_bytes": 143,
+      "log_sha256": "2f910a4a75f3996e64897acb6fa8af5c0d5ed311339743746d30c8f7c8f82fb8",
+      "name": "ripgrep",
+      "outcome": "pass"
+    },
+    {
+      "command": [
+        "/usr/bin/python3",
+        "-B",
+        "-c",
+        "import jsonschema; print(jsonschema.__version__)"
+      ],
+      "duration_seconds": 0.101,
+      "exit_code": 0,
+      "log": "python-jsonschema-version.log",
+      "log_bytes": 194,
+      "log_sha256": "660851d21bb5255558f453573ce84759e4b1a42c6a55e2270023fb16144f8a9a",
+      "name": "python-jsonschema",
+      "outcome": "pass"
+    }
+  ],
+  "worktree": "/home/qian-qi/hia-audit-38b4-20261211/runtime-common-arm-leaf-full-rust-40ae-38b4"
+}
