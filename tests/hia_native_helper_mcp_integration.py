@@ -1778,22 +1778,8 @@ def typed_workspace_mcp_scene(session, *, selection, snapshots, pins, compiler_s
         verification_receipts=[verification])
     emitted_response = client.call("hia_emit", emit_args)
     emitted = emitted_response["result"]
-    receipt = read_json(emitted["build_receipt"], "build-receipt")
-    inventory = read_json(receipt["raw_build_files"], "raw-build-inventory")
-    expected_names = {"workspace.json", "linked-core.json", "build.json", "linked.elf"}
-    for index in range(2):
-        expected_names.update("module-" + str(index) + suffix for suffix in (".hepta", ".packet.bin", ".o"))
-    require(set(inventory.get("files", {})) == expected_names,
-            "Typed publication omitted or added an original build member")
-    files = {name: read(row["artifact"], "raw-" + name)
-             for name, row in sorted(inventory["files"].items())}
-    actual_build = validate_typed_workspace_capture(emitted, receipt, inventory, files,
-        pins=pins, binding=binding, context=session.context, candidate=candidate, workspace=workspace,
-        workspace_bytes=workspace_bytes, canonical=canonical, verification=verification,
-        entry="entry", modules=examples["workspace"]["modules"], graph=graph,
-        workspace_binding=diagnostic["typed_workspace_binding"])
-    require(read(emitted["native_artifact"], "native-artifact") == files["linked.elf"],
-            "Typed MCP native artifact differs from the retained unexecuted ELF")
+    # Keep context-bound refusals inside the original budget. Complete artifact
+    # readback below has no context authority and must not delay these requests.
     refusals = []
     requests = [
         ("hia_verify", session.arguments(candidate=candidate, base_program=None,
@@ -1816,8 +1802,28 @@ def typed_workspace_mcp_scene(session, *, selection, snapshots, pins, compiler_s
         response = client.call(tool, arguments, expected_status="rejected")
         require(response.get("error", {}).get("code") == "E_HIA_TYPED_WORKSPACE_PROFILE"
                 and "result" not in response,
-                "Typed MCP opened an unsupported machine-proof or execution route")
+                "Typed profile refusal differs: " + json.dumps({
+                    "tool": tool, "expected_status": "rejected", "actual_status": response.get("status"),
+                    "expected_code": "E_HIA_TYPED_WORKSPACE_PROFILE",
+                    "actual_code": response.get("error", {}).get("code"),
+                    "result_present": "result" in response}, sort_keys=True))
         refusals.append({"tool": tool, "arguments": arguments, "response": response})
+    receipt = read_json(emitted["build_receipt"], "build-receipt")
+    inventory = read_json(receipt["raw_build_files"], "raw-build-inventory")
+    expected_names = {"workspace.json", "linked-core.json", "build.json", "linked.elf"}
+    for index in range(2):
+        expected_names.update("module-" + str(index) + suffix for suffix in (".hepta", ".packet.bin", ".o"))
+    require(set(inventory.get("files", {})) == expected_names,
+            "Typed publication omitted or added an original build member")
+    files = {name: read(row["artifact"], "raw-" + name)
+             for name, row in sorted(inventory["files"].items())}
+    actual_build = validate_typed_workspace_capture(emitted, receipt, inventory, files,
+        pins=pins, binding=binding, context=session.context, candidate=candidate, workspace=workspace,
+        workspace_bytes=workspace_bytes, canonical=canonical, verification=verification,
+        entry="entry", modules=examples["workspace"]["modules"], graph=graph,
+        workspace_binding=diagnostic["typed_workspace_binding"])
+    require(read(emitted["native_artifact"], "native-artifact") == files["linked.elf"],
+            "Typed MCP native artifact differs from the retained unexecuted ELF")
     return {"schema": "hepta.runtime.typed-workspace-mcp-observation.v1",
         "installation": pins, "operator_selection": selection, "discovery": session.discovery,
         "manifest": manifest, "backend": backend, "context": session.context,
