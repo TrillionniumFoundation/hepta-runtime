@@ -23,6 +23,82 @@ const SELFHOST_SCALAR_SHARED_EXECUTION: &str = "selfhost-scalar-shared-execution
 const SELFHOST_SCALAR_LEAF_DELIVERY: &str = "selfhost-scalar-leaf-v1";
 const SELFHOST_SCALAR_LEAF_EXECUTION: &str = "selfhost-scalar-leaf-execution-v1";
 
+const HOSTED_ARM64_SUPPLIED_OBJECT_METHOD: &str = "arm64-scalar-supplied-object-smt-v1";
+const HOSTED_ARM64_SUPPLIED_OBJECT_CHECKER: &str = "hepta.hia_arm64_object_validation._validate";
+
+/// Finite hosted object producers selected by the operator, never by a tool caller.
+#[derive(Clone, Copy, Debug, Deserialize, Serialize, PartialEq, Eq)]
+pub enum HostedScalarObjectProfile {
+	#[serde(rename = "hepta.hia.program.macos-arm64-scalar-object-hosted.v1")]
+	MacosArm64ScalarV1,
+	#[serde(rename = "hepta.hia.program.android-arm64-scalar-object-hosted.v1")]
+	AndroidArm64ScalarV1,
+}
+
+impl HostedScalarObjectProfile {
+	fn as_str(self) -> &'static str {
+		match self {
+			Self::MacosArm64ScalarV1 => "hepta.hia.program.macos-arm64-scalar-object-hosted.v1",
+			Self::AndroidArm64ScalarV1 => "hepta.hia.program.android-arm64-scalar-object-hosted.v1",
+		}
+	}
+
+	fn target_triple(self) -> &'static str {
+		match self {
+			Self::MacosArm64ScalarV1 => "arm64-apple-macos13",
+			Self::AndroidArm64ScalarV1 => "aarch64-linux-android",
+		}
+	}
+
+	fn object_format(self) -> &'static str {
+		match self {
+			Self::MacosArm64ScalarV1 => "MACHO64",
+			Self::AndroidArm64ScalarV1 => "ELF64",
+		}
+	}
+}
+
+/// Versioned HIA component owners, selected only by the operator.
+/// The v3 raw-intake path is distinct from already hosted dict/Program snapshots.
+#[derive(Clone, Copy, Debug, Deserialize, Serialize, PartialEq, Eq)]
+pub enum HostedScalarObjectOwnerProfile {
+	#[serde(rename = "hepta.hia.program.arm64-scalar-hia-lowering-object.v1")]
+	NativeLoweringV1,
+	#[serde(rename = "hepta.hia.program.arm64-scalar-hia-lowering-object.v2")]
+	NativeCoreLoweringV2,
+	#[serde(rename = "hepta.hia.program.arm64-scalar-hia-lowering-object.v3")]
+	NativeJsonCorePacketLoweringV3,
+}
+
+impl HostedScalarObjectOwnerProfile {
+	fn as_str(self) -> &'static str {
+		match self {
+			Self::NativeLoweringV1 => "hepta.hia.program.arm64-scalar-hia-lowering-object.v1",
+			Self::NativeCoreLoweringV2 => "hepta.hia.program.arm64-scalar-hia-lowering-object.v2",
+			Self::NativeJsonCorePacketLoweringV3 => {
+				"hepta.hia.program.arm64-scalar-hia-lowering-object.v3"
+			}
+		}
+	}
+}
+
+/// Optional finite supplied-object semantics, distinct from Core-only delivery.
+#[derive(Clone, Copy, Debug, Deserialize, Serialize, PartialEq, Eq)]
+pub enum HostedScalarObjectProofProfile {
+	#[serde(rename = "hepta.hia.arm64-scalar-supplied-object-semantics.v1")]
+	SuppliedObjectSemanticsV1,
+}
+
+impl HostedScalarObjectProofProfile {
+	fn as_str(self) -> &'static str {
+		match self {
+			Self::SuppliedObjectSemanticsV1 => {
+				"hepta.hia.arm64-scalar-supplied-object-semantics.v1"
+			}
+		}
+	}
+}
+
 #[derive(Clone, Debug, Deserialize, Serialize, PartialEq, Eq)]
 #[serde(deny_unknown_fields)]
 pub struct HiaWorkerProfile {
@@ -57,6 +133,43 @@ pub struct HiaWorkerProfile {
 	/// Execution is a separate administrator capability; omission preserves existing identities.
 	#[serde(default, skip_serializing_if = "Option::is_none")]
 	pub selfhost_execution_profile: Option<String>,
+	/// Hosted, object-only cross-target delivery. Absence preserves existing identities.
+	#[serde(default, skip_serializing_if = "Option::is_none")]
+	pub hosted_scalar_object_profile: Option<HostedScalarObjectProfile>,
+	/// Optional HIA native lowering/container pair; omitted fields preserve legacy selection shape.
+	#[serde(default, skip_serializing_if = "Option::is_none")]
+	pub hosted_scalar_object_owner_profile: Option<HostedScalarObjectOwnerProfile>,
+	#[serde(default, skip_serializing_if = "Option::is_none")]
+	pub hosted_scalar_object_lowering_manifest: Option<String>,
+	#[serde(default, skip_serializing_if = "Option::is_none")]
+	pub hosted_scalar_object_lowering_manifest_sha256: Option<String>,
+	#[serde(default, skip_serializing_if = "Option::is_none")]
+	pub hosted_scalar_object_container_manifest: Option<String>,
+	#[serde(default, skip_serializing_if = "Option::is_none")]
+	pub hosted_scalar_object_container_manifest_sha256: Option<String>,
+	/// Core owner selected by v2/v3; absent for v1 and defaults.
+	#[serde(default, skip_serializing_if = "Option::is_none")]
+	pub hosted_scalar_object_core_admission_manifest: Option<String>,
+	#[serde(default, skip_serializing_if = "Option::is_none")]
+	pub hosted_scalar_object_core_admission_manifest_sha256: Option<String>,
+	/// v3 selects all three additional pairs; absence preserves default/v1/v2 bytes.
+	/// Raw artifact intake uses JSON owners; emission uses the admitted canonical
+	/// Core with the packet owner. A selected identity is not an entry observation.
+	#[serde(default, skip_serializing_if = "Option::is_none")]
+	pub hosted_scalar_object_json_decode_manifest: Option<String>,
+	#[serde(default, skip_serializing_if = "Option::is_none")]
+	pub hosted_scalar_object_json_decode_manifest_sha256: Option<String>,
+	#[serde(default, skip_serializing_if = "Option::is_none")]
+	pub hosted_scalar_object_json_canonical_manifest: Option<String>,
+	#[serde(default, skip_serializing_if = "Option::is_none")]
+	pub hosted_scalar_object_json_canonical_manifest_sha256: Option<String>,
+	#[serde(default, skip_serializing_if = "Option::is_none")]
+	pub hosted_scalar_object_packet_manifest: Option<String>,
+	#[serde(default, skip_serializing_if = "Option::is_none")]
+	pub hosted_scalar_object_packet_manifest_sha256: Option<String>,
+	/// Explicit object semantics checker; omitted profiles remain Core-only.
+	#[serde(default, skip_serializing_if = "Option::is_none")]
+	pub hosted_scalar_object_proof_profile: Option<HostedScalarObjectProofProfile>,
 	#[serde(default = "default_timeout")]
 	pub timeout_seconds: u64,
 	#[serde(default = "default_memory")]
@@ -161,6 +274,130 @@ pub(super) fn validate_profile(config: &RuntimeConfig) -> Result<()> {
 			|| profile.selfhost_compiler_sha256.is_none()
 		{
 			bail!("HIA scalar shared execution requires its explicit profile, shared delivery and paired compiler pins");
+		}
+	}
+	if profile.hosted_scalar_object_profile.is_some()
+		&& (profile.native_helpers_manifest.is_some()
+			|| profile.native_helpers_sha256.is_some()
+			|| profile.selfhost_compiler_manifest.is_some()
+			|| profile.selfhost_compiler_sha256.is_some()
+			|| profile.selfhost_delivery_profile.is_some()
+			|| profile.selfhost_execution_profile.is_some())
+	{
+		bail!("HIA hosted scalar object delivery excludes selected native helpers and selfhost producers");
+	}
+	if profile.hosted_scalar_object_proof_profile.is_some()
+		&& profile.hosted_scalar_object_profile.is_none()
+	{
+		bail!("HIA supplied ARM object proof requires an explicitly selected hosted scalar target");
+	}
+	let owner_pairs = match (
+		profile.hosted_scalar_object_owner_profile,
+		profile.hosted_scalar_object_lowering_manifest.as_deref(),
+		profile
+			.hosted_scalar_object_lowering_manifest_sha256
+			.as_deref(),
+		profile.hosted_scalar_object_container_manifest.as_deref(),
+		profile
+			.hosted_scalar_object_container_manifest_sha256
+			.as_deref(),
+		profile
+			.hosted_scalar_object_core_admission_manifest
+			.as_deref(),
+		profile
+			.hosted_scalar_object_core_admission_manifest_sha256
+			.as_deref(),
+		profile.hosted_scalar_object_json_decode_manifest.as_deref(),
+		profile
+			.hosted_scalar_object_json_decode_manifest_sha256
+			.as_deref(),
+		profile
+			.hosted_scalar_object_json_canonical_manifest
+			.as_deref(),
+		profile
+			.hosted_scalar_object_json_canonical_manifest_sha256
+			.as_deref(),
+		profile.hosted_scalar_object_packet_manifest.as_deref(),
+		profile
+			.hosted_scalar_object_packet_manifest_sha256
+			.as_deref(),
+	) {
+		(None, None, None, None, None, None, None, None, None, None, None, None, None) => {
+			Vec::new()
+		}
+		(
+			Some(HostedScalarObjectOwnerProfile::NativeLoweringV1),
+			Some(lowering),
+			Some(lowering_sha),
+			Some(container),
+			Some(container_sha),
+			None,
+			None,
+			None,
+			None,
+			None,
+			None,
+			None,
+			None,
+		) => vec![(lowering, lowering_sha), (container, container_sha)],
+		(
+			Some(HostedScalarObjectOwnerProfile::NativeCoreLoweringV2),
+			Some(lowering),
+			Some(lowering_sha),
+			Some(container),
+			Some(container_sha),
+			Some(core),
+			Some(core_sha),
+			None,
+			None,
+			None,
+			None,
+			None,
+			None,
+		) => vec![
+			(lowering, lowering_sha),
+			(container, container_sha),
+			(core, core_sha),
+		],
+		(
+			Some(HostedScalarObjectOwnerProfile::NativeJsonCorePacketLoweringV3),
+			Some(lowering),
+			Some(lowering_sha),
+			Some(container),
+			Some(container_sha),
+			Some(core),
+			Some(core_sha),
+			Some(decode),
+			Some(decode_sha),
+			Some(canonical),
+			Some(canonical_sha),
+			Some(packet),
+			Some(packet_sha),
+		) => vec![
+			(lowering, lowering_sha),
+			(container, container_sha),
+			(core, core_sha),
+			(decode, decode_sha),
+			(canonical, canonical_sha),
+			(packet, packet_sha),
+		],
+		_ => bail!(
+			"HIA native ARM owners require their complete version-specific manifest selection"
+		),
+	};
+	if !owner_pairs.is_empty() {
+		if profile.hosted_scalar_object_profile.is_none() {
+			bail!("HIA native ARM owners require an explicitly selected hosted scalar target");
+		}
+		for (path, digest) in owner_pairs {
+			if !super::rea_provider::is_sha256(digest)
+				|| !super::rea_provider::absolute_normal_path(path)
+				|| !inside(path, &host.allowed_read_path_prefixes)
+				|| inside(path, &host.protected_path_prefixes)
+				|| Path::new(path).starts_with(&profile.state_root)
+			{
+				bail!("HIA native ARM owners require exact manifest digests and permitted installation paths outside mutable state");
+			}
 		}
 	}
 	if !(1..=3600).contains(&profile.timeout_seconds)
@@ -416,6 +653,75 @@ pub(super) fn prepare_request(
 	if let Some(execution) = &profile.selfhost_execution_profile {
 		args.extend(["--selfhost-execution-profile".into(), execution.clone()]);
 	}
+	if let Some(hosted) = profile.hosted_scalar_object_profile {
+		args.extend([
+			"--hosted-scalar-object-profile".into(),
+			hosted.as_str().into(),
+		]);
+	}
+	if let Some(proof) = profile.hosted_scalar_object_proof_profile {
+		args.extend([
+			"--hosted-scalar-object-proof-profile".into(),
+			proof.as_str().into(),
+		]);
+	}
+	if let (Some(owner), Some(lowering), Some(lowering_sha), Some(container), Some(container_sha)) = (
+		profile.hosted_scalar_object_owner_profile,
+		&profile.hosted_scalar_object_lowering_manifest,
+		&profile.hosted_scalar_object_lowering_manifest_sha256,
+		&profile.hosted_scalar_object_container_manifest,
+		&profile.hosted_scalar_object_container_manifest_sha256,
+	) {
+		args.extend([
+			"--hosted-scalar-object-owner-profile".into(),
+			owner.as_str().into(),
+			"--hosted-scalar-object-lowering-manifest".into(),
+			lowering.clone(),
+			"--hosted-scalar-object-lowering-manifest-sha256".into(),
+			lowering_sha.clone(),
+			"--hosted-scalar-object-container-manifest".into(),
+			container.clone(),
+			"--hosted-scalar-object-container-manifest-sha256".into(),
+			container_sha.clone(),
+		]);
+	}
+	if let (Some(manifest), Some(digest)) = (
+		&profile.hosted_scalar_object_core_admission_manifest,
+		&profile.hosted_scalar_object_core_admission_manifest_sha256,
+	) {
+		args.extend([
+			"--hosted-scalar-object-core-admission-manifest".into(),
+			manifest.clone(),
+			"--hosted-scalar-object-core-admission-manifest-sha256".into(),
+			digest.clone(),
+		]);
+	}
+	for (flag, manifest, digest) in [
+		(
+			"hosted-scalar-object-json-decode-manifest",
+			&profile.hosted_scalar_object_json_decode_manifest,
+			&profile.hosted_scalar_object_json_decode_manifest_sha256,
+		),
+		(
+			"hosted-scalar-object-json-canonical-manifest",
+			&profile.hosted_scalar_object_json_canonical_manifest,
+			&profile.hosted_scalar_object_json_canonical_manifest_sha256,
+		),
+		(
+			"hosted-scalar-object-packet-manifest",
+			&profile.hosted_scalar_object_packet_manifest,
+			&profile.hosted_scalar_object_packet_manifest_sha256,
+		),
+	] {
+		if let (Some(manifest), Some(digest)) = (manifest, digest) {
+			args.extend([
+				format!("--{flag}"),
+				manifest.clone(),
+				format!("--{flag}-sha256"),
+				digest.clone(),
+			]);
+		}
+	}
 	args.push("--request-json-stdin".into());
 	let mut stdin = String::from_utf8(canonical(&serde_json::to_value(&worker)?)?)?;
 	stdin.push('\n');
@@ -459,7 +765,54 @@ fn validate_result_bindings(
 	if response["status"] != "completed" {
 		return Ok(());
 	}
+	if profile.hosted_scalar_object_profile.is_some()
+		&& matches!(tool, "hia_evaluate" | "hia_adopt" | "hia_rollback")
+	{
+		bail!("HIA hosted scalar object delivery does not admit completed execution or activation");
+	}
 	let result = &response["result"];
+	if matches!(tool, "hia_emit" | "hia_verify") {
+		match profile.hosted_scalar_object_owner_profile {
+			Some(owner) => {
+				let target = profile
+					.hosted_scalar_object_profile
+					.context("HIA native ARM owner result lost its selected target")?;
+				if result["hosted_scalar_object_owner_profile"] != owner.as_str()
+					|| result["target_triple"] != target.target_triple()
+					|| result["object_format"] != target.object_format()
+				{
+					bail!("HIA result differs from the selected native ARM owners or target");
+				}
+			}
+			None if result.get("hosted_scalar_object_owner_profile").is_some() => {
+				bail!("HIA result introduced unselected native ARM owners");
+			}
+			_ => {}
+		}
+	} else if result.get("hosted_scalar_object_owner_profile").is_some() {
+		bail!("HIA result introduced a native ARM owner marker outside emission or verification");
+	}
+	if matches!(tool, "hia_emit" | "hia_verify") {
+		if let Some(proof) = profile.hosted_scalar_object_proof_profile {
+			let target = profile
+				.hosted_scalar_object_profile
+				.context("HIA supplied ARM object proof lost its selected target")?;
+			if result["hosted_scalar_object_proof_profile"] != proof.as_str()
+				|| result["target_triple"] != target.target_triple()
+				|| result["object_format"] != target.object_format()
+			{
+				bail!("HIA result differs from the selected supplied ARM object proof profile or target");
+			}
+		} else if result.get("hosted_scalar_object_proof_profile").is_some()
+			|| (tool == "hia_verify"
+				&& profile.hosted_scalar_object_owner_profile.is_none()
+				&& ["target_triple", "object_format"]
+					.iter()
+					.any(|field| result.get(*field).is_some()))
+		{
+			bail!("HIA result introduced an unselected supplied ARM object proof profile");
+		}
+	}
 	let fields: &[&str] = match tool {
 		"hia_read" => &["artifact"],
 		"hia_context" => &["compiler_profile", "target_profile"],
@@ -477,7 +830,9 @@ fn validate_result_bindings(
 	}
 	if tool == "hia_emit" {
 		let selfhost = profile.selfhost_compiler_manifest.is_some();
-		let expected = if selfhost {
+		let expected = if profile.hosted_scalar_object_owner_profile.is_some() {
+			"hia-native-arm64"
+		} else if selfhost {
 			"hia-selfhost"
 		} else {
 			"hia-direct"
@@ -511,11 +866,45 @@ fn validate_result_bindings(
 			None if result.get("selfhost_delivery_profile").is_none() => {}
 			_ => bail!("HIA emission changed the administrator-selected delivery profile"),
 		}
+		if let Some(hosted) = profile.hosted_scalar_object_profile {
+			if result["hosted_scalar_object_profile"] != hosted.as_str()
+				|| result["target_triple"] != hosted.target_triple()
+				|| result["object_format"] != hosted.object_format()
+				|| arguments["output_kind"] != "object"
+				|| arguments["codegen"]["kind"] != "canonical"
+				|| result["linker_used"] != false
+				|| result["native_execution_observed"] != false
+				|| result["adopted"] != false
+			{
+				bail!(
+					"HIA hosted scalar emission differs from its selected object target and scope"
+				);
+			}
+		} else if [
+			"hosted_scalar_object_profile",
+			"target_triple",
+			"object_format",
+		]
+		.iter()
+		.any(|field| result.get(*field).is_some())
+		{
+			bail!("HIA emission introduced an unselected hosted scalar target");
+		}
 	}
 	if tool == "hia_verify" {
 		let claims = arguments["claims"]
 			.as_array()
 			.context("HIA verification request omitted its claims")?;
+		let hosted_core = arguments["subject"]["kind"] == "core"
+			&& claims.iter().all(|claim| claim == "core_admission");
+		let hosted_native_proof = profile.hosted_scalar_object_profile.is_some()
+			&& profile.hosted_scalar_object_proof_profile.is_some()
+			&& arguments["subject"]["kind"] == "native_artifact"
+			&& claims.len() == 1
+			&& claims[0] == "lowering_refinement";
+		if profile.hosted_scalar_object_profile.is_some() && !hosted_core && !hosted_native_proof {
+			bail!("HIA hosted scalar verification differs from its explicit Core or supplied-object proof scope");
+		}
 		let checks = result["checks"]
 			.as_array()
 			.context("HIA verification result omitted its scoped checks")?;
@@ -569,6 +958,39 @@ fn validate_result_bindings(
 					&& method != selected_method
 			{
 				bail!("HIA proof method differs from the selected scalar shared delivery");
+			}
+			if (check["checker"]["method"] == HOSTED_ARM64_SUPPLIED_OBJECT_METHOD)
+				!= hosted_native_proof
+			{
+				bail!("HIA supplied ARM object proof method differs from its explicit selection");
+			}
+			if hosted_native_proof
+				&& check["checker"]["name"] != HOSTED_ARM64_SUPPLIED_OBJECT_CHECKER
+			{
+				bail!("HIA supplied ARM object proof changed its identified checker entry");
+			}
+			if profile.hosted_scalar_object_proof_profile.is_some()
+				&& hosted_core
+				&& check["checker"]["method"] != "core_admission"
+			{
+				bail!("HIA selected ARM Core admission changed its checker method");
+			}
+			if hosted_native_proof && matches!(check["status"].as_str(), Some("proved" | "refuted"))
+			{
+				let checker = &check["checker"];
+				let solver = &checker["solver"];
+				if !checker["auxiliary_checker_sha256"]
+					.as_str()
+					.is_some_and(super::rea_provider::is_sha256)
+					|| solver["name"] != "Z3"
+					|| solver["version"] != "4.15.4"
+					|| !["binding_sha256", "library_sha256"].iter().all(|field| {
+						solver[field]
+							.as_str()
+							.is_some_and(super::rea_provider::is_sha256)
+					}) {
+					bail!("HIA supplied ARM object conclusion lacks its exact checker and pinned solver identity");
+				}
 			}
 			for (field, value) in subject {
 				if check["subject"][field] != *value {

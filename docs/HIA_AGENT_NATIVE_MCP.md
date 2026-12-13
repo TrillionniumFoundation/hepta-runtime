@@ -7,7 +7,9 @@ an explicitly pinned standalone selfhost compiler supports a bounded canonical
 object path. An explicit pure-u8 scalar shared profile adds independent final-byte
 validation before publication. The Agent selects program changes and, for the direct producer,
 explicit machine plans. The adapter runs no profitability optimizer and offers
-no implicit compiler or assembler fallback.
+no implicit compiler or assembler fallback. Separate operator selections add
+finite macOS/Android ARM64 objects, versioned HIA component owners and an
+independent supplied-object proof without target execution.
 
 The tool family is disabled unless an administrator configures a pinned worker.
 The source contract is `src/mcp/hia_tool_catalog.json`. `tools/list` preserves its
@@ -355,6 +357,181 @@ Its GitHub-hosted disposable-runner restriction is unchanged. Source/schema
 registration and synthetic evidence controls are not actual joint execution
 qualification; that evidence belongs to the exact frozen source pair.
 
+## Explicit ARM64 object delivery and native component owners
+
+The administrator can select one finite ARM64 object route with
+`hia_worker.hosted_scalar_object_profile`. The worker still runs on the
+configured Linux host; the selected object target is independent of that
+host's operating system. The example in
+`config/hia-worker-arm64-object.example.json` selects the macOS target.
+
+| Administrator target profile | Object target | Format |
+| --- | --- | --- |
+| `hepta.hia.program.macos-arm64-scalar-object-hosted.v1` | `arm64-apple-macos13` | `MACHO64` |
+| `hepta.hia.program.android-arm64-scalar-object-hosted.v1` | `aarch64-linux-android` | `ELF64` |
+
+This route accepts canonical object emission for the discovered finite
+primitive-v8 domain: one function and block, up to six unsigned `u8`, `u32`
+or `u64` parameters, one result, and at most 64 constant or wrapping
+add/subtract/multiply operations. Read the selected backend, target, validation
+and example resources before constructing a request. The object target and
+component selections never become arguments to the eleven public tools.
+
+Native helpers and every selfhost compiler, leaf, delivery or execution
+selection are incompatible with the ARM route. All new operator fields omit
+themselves from serialized profiles when absent, preserving the previous
+profile shape. They do not change the original SSH configuration or host/path
+policy. Runtime accepts no caller-selected installation, interpreter, component
+manifest or process authority.
+
+### Installation and explicit native owners
+
+Without an owner profile, the selected producer uses its hosted Python
+lowerer and object container. Native owners are an independent operator
+selection through `hosted_scalar_object_owner_profile`:
+
+| Owner profile | Required manifest/digest pairs |
+| --- | --- |
+| Absent | No ARM component fields |
+| `hepta.hia.program.arm64-scalar-hia-lowering-object.v1` | `lowering`, `container` |
+| `hepta.hia.program.arm64-scalar-hia-lowering-object.v2` | `lowering`, `container`, `core_admission` |
+| `hepta.hia.program.arm64-scalar-hia-lowering-object.v3` | `lowering`, `container`, `core_admission`, `json_decode`, `json_canonical`, `packet` |
+
+For each role, the two complete field names are
+`hosted_scalar_object_<role>_manifest` and
+`hosted_scalar_object_<role>_manifest_sha256`. A path names an ordinary installed
+manifest outside mutable worker state and inside the configured host's permitted
+read roots. Its digest is the lowercase SHA256 of the original manifest bytes.
+The version-specific tuple must be complete; extra roles, partial pairs,
+unsupported profiles, protected paths and invalid digests are refused.
+Including the target, optional proof selection and thirteen owner-selection
+fields gives fifteen operator fields. None appears in the caller schemas.
+
+Build components through the exact installed Hepta source's public builders:
+`tools/build_hia_arm64_scalar_lowering.py`,
+`tools/build_hia_arm64_object_container.py`, and, as selected,
+`tools/build_hia_core_admission.py`, `tools/build_hia_json_decode.py`,
+`tools/build_hia_json_canonical.py` and `tools/build_hia_arm64_scalar_packet.py`.
+Use that source's successful cold report and original B3 compiler. Every
+component retains its source, manifest, image and compile receipts; matching
+compiler bytes alone cannot transfer qualification between source versions.
+
+For the hosted target alone, obtain actual installation pins with:
+
+```sh
+python3 -B -E -s -m hepta.hia_agent_worker \
+  --installation-manifest \
+  --hosted-scalar-object-profile hepta.hia.program.macos-arm64-scalar-object-hosted.v1
+```
+
+For a native owner, add its exact `--hosted-scalar-object-owner-profile` and
+every corresponding `--hosted-scalar-object-<role>-manifest` and
+`--hosted-scalar-object-<role>-manifest-sha256` option. Convert underscores in
+the role name to hyphens in argv, for example `core-admission`. If the proof
+profile below is selected, include it in both this query and the Runtime
+configuration. Copy the returned worker, backend and catalog pins together;
+an unselected or differently selected backend pin is not interchangeable.
+The checked-in example's worker/backend fields deliberately require these
+installation observations rather than supplying deployable identities.
+
+Runtime passes the admitted fields on fixed argv and hashes the entire
+operator profile into each request. The durable mutation owner remains the
+canonical `{tool, key}` pair. Changing a producer, target, manifest or payload
+under an existing mutation key therefore cannot silently create a new owner.
+Old completed responses and UNKNOWN operations retain their original identity.
+
+The selected HIA components are Linux x86-64 host images. The lowering image
+resolves the finite scalar SSA program, assigns its slots and frame, and emits
+the complete A64 instruction stream; the container image writes the relocatable
+Mach-O or ELF object. V2 adds primitive Core admission. V3 adds explicit raw JSON
+decode/canonicalization and scalar packet owners. Their scope is distinct from
+the x86-64 scalar leaf producer and its independent LEAF_LAYOUT execution path.
+
+V3 raw intake retains the actual submitted bytes, immutable artifact reference,
+stage order, bounds and completed owner observations. Receiving an already
+hosted dictionary or Program does not prove that raw JSON owners ran. Likewise,
+an owner identity in discovery does not establish an image entry. The public
+build receipt records the actual selected component identities, admitted Core,
+packet/text/object hashes and source/target binding. Core evidence and raw intake
+observations remain separate from machine-refinement and execution claims.
+
+Selected `hia_emit` results use `codegen_backend: "hia-native-arm64"`; the
+unselected hosted producer retains `hia-direct`. Results bind the exact owner
+profile, target and object format. The original selfhost shared and leaf results
+retain `hia-selfhost` and their own delivery/execution markers. Runtime refuses
+cross-profile success markers and unselected proof methods. It also refuses
+completed ARM evaluation, adoption or rollback responses. ARM delivery does not
+link, load, execute or activate the target object.
+
+### Independent supplied-object proof
+
+An administrator can additionally select
+`hosted_scalar_object_proof_profile` with the sole admitted value
+`hepta.hia.arm64-scalar-supplied-object-semantics.v1`. It requires one of the
+two ARM target profiles and works with the hosted producer or a complete
+native-owner selection. Omission retains Core-only verification. To obtain
+installation pins, use the fixed worker argument
+`--hosted-scalar-object-proof-profile` with that exact value.
+
+Core admission uses a Core subject. After emission, the separately selected
+machine proof accepts exactly `claims: ["lowering_refinement"]` and a
+`native_artifact` subject with the actual object, original build receipt and
+selected backend profile. It uses method
+`arm64-scalar-supplied-object-smt-v1` and checker
+`hepta.hia_arm64_object_validation._validate`. The existing shared and leaf
+checker methods remain distinct entries in the same closed catalog.
+
+The proof owns one finite CLI/worker observation, binds the original Core and
+supplied object bytes, and retains five model obligations: satisfiable caller
+preconditions, accesses to owned initialized stack bytes, preserved integer
+callee state and stack pointer, return to the restored link register, and the
+complete zero-extended `x0` result. The selected checker identifies Z3 4.15.4,
+its binding and library, complete query bytes, source inventory and original
+termination. Runtime checks the selection and report binding; it does not run
+another solver to validate a worker response or a completed replay.
+
+The owned proof retains its original 15,000 ms and 16 MiB bounds. Unknown,
+refuted, unsupported, late or incomplete evidence cannot satisfy a required
+proof. Global safety and execution authority remain false. This finite model
+does not establish a complete hardware ISA theorem, linked-image equivalence,
+loaded code mapping, FP/SIMD preservation or ARM target execution.
+
+### Combined qualification
+
+The audited harness retains every existing direct/helper, selfhost object,
+shared proof, shared execution and native leaf execution scenario. Five
+explicit ARM flags add, in order, both hosted Core-only targets, both installed
+supplied-object proofs, and v1/v2/v3 owner scenarios with Core-only and explicit
+proof selections. Each later ARM flag requires the preceding scenarios. The
+workflow retains its original time limit; it does not replace a parent result
+with a combined-source claim.
+
+The harness builds and inspects an actual source distribution and wheel,
+checks the installed implementation and resources against the selected source,
+builds the required component manifests from the same cold B3, and runs the
+actual Rust stdio MCP router and disposable loopback SSH worker. It retains
+original raw proof files, source/component identities, worker inventories,
+same-key replay and refusal controls. Each setup phase, context, worker,
+proof and cleanup retains its own existing bound. No ARM object is executed
+by these integration scenarios.
+
+The x86-64 leaf lifecycle keeps its original 120,000 ms context budget. Only
+independent export of already retained evidence follows its business
+operations; worker admission, exact proof/subject pairing, cost checks and
+slot comparison still precede adoption. All later original proof, RX mapping,
+full-register, lease, replay and release checks remain required before the
+harness can report PASS. The original reviewed `02c390` catalog controls and
+current checker controls remain separate from the actual tools/list and
+native integration gates.
+
+Source controls and prior per-branch observations do not qualify the combined
+Runtime/Hepta pair. Its exact-source and prospective full gates, fresh matching
+cold report, producer manifests and real hosted MCP/SSH results remain attached
+to the new frozen pair and their original job records. Existing production
+workers and earlier queued qualification jobs are not changed by this source
+integration.
+
+
 ## Discovery and use
 
 Call `hia_describe` with `{"section":"manifest"}`. Read its returned resources
@@ -457,8 +634,10 @@ native leaf plan and execution profiles; a later merge commit does not silently
 replace the selected source or producer manifest. The common lane retains its direct/native-helper
 scenario. The `HIA audited candidate native integration` lane additionally passes
 `--selfhost-object-producer`, `--selfhost-scalar-shared-producer`,
-`--selfhost-scalar-shared-execution` and `--selfhost-scalar-leaf-execution` to
-the same disposable hosted harness. Its Runtime source is the exact
+`--selfhost-scalar-shared-execution`, `--selfhost-scalar-leaf-execution`,
+`--hosted-arm64-objects`, `--hosted-arm64-object-proofs`,
+`--hosted-arm64-native-owners`, `--hosted-arm64-native-core-owners` and
+`--hosted-arm64-native-json-core-owners` to the same disposable hosted harness. Its Runtime source is the exact
 pull-request head or push commit recorded by the workflow. It runs for relevant
 changes pushed to `main` or the
 audited-candidate branches, and for relevant pull requests. Its path filters
