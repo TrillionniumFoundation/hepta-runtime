@@ -1,0 +1,18 @@
+[package]
+name = "hepta_runtime"
+version = "0.0.1"
+edition = "2024"
+
+[dependencies]
+sha2 = "=0.11.0"
+anyhow = "=1.0.102"
+
+[lib]
+path = "binding.rs"
+
+[[test]]
+name = "native16"
+path = "native16.rs"
+
+[lints.rust]
+unexpected_cfgs = {level="warn",check-cfg=['cfg(runtime_host)']}
