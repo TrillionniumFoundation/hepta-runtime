@@ -11,7 +11,7 @@
 use anyhow::{bail, Context, Result};
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 
 use super::hia_contract::{self, sha256, MAX_WORKER_BYTES};
@@ -20,6 +20,22 @@ use super::runtime::jobs::ProcessStartParams;
 
 const SELFHOST_SCALAR_SHARED_DELIVERY: &str = "selfhost-scalar-shared-v1";
 const SELFHOST_SCALAR_SHARED_EXECUTION: &str = "selfhost-scalar-shared-execution-v1";
+
+/// Compile-only Typed workspace delivery, explicitly selected by the administrator.
+/// This selection grants neither generated ELF execution nor a machine-code proof.
+#[derive(Clone, Copy, Debug, Deserialize, Serialize, PartialEq, Eq)]
+pub enum TypedScalarWorkspaceProfile {
+	#[serde(rename = "hepta.hia.agent.typed-scalar-workspace-elf.v1")]
+	ThreeOwnerElfV1,
+}
+
+impl TypedScalarWorkspaceProfile {
+	fn as_str(self) -> &'static str {
+		match self {
+			Self::ThreeOwnerElfV1 => "hepta.hia.agent.typed-scalar-workspace-elf.v1",
+		}
+	}
+}
 
 #[derive(Clone, Debug, Deserialize, Serialize, PartialEq, Eq)]
 #[serde(deny_unknown_fields)]
@@ -54,6 +70,22 @@ pub struct HiaWorkerProfile {
 	/// Execution is a separate administrator capability; omission preserves existing identities.
 	#[serde(default, skip_serializing_if = "Option::is_none")]
 	pub selfhost_execution_profile: Option<String>,
+	/// The fixed graph/object/linker composition is seven fields, all present or all absent.
+	/// Omitted fields preserve the old profile and durable request serialization.
+	#[serde(default, skip_serializing_if = "Option::is_none")]
+	pub typed_scalar_workspace_profile: Option<TypedScalarWorkspaceProfile>,
+	#[serde(default, skip_serializing_if = "Option::is_none")]
+	pub typed_scalar_workspace_graph_manifest: Option<String>,
+	#[serde(default, skip_serializing_if = "Option::is_none")]
+	pub typed_scalar_workspace_graph_manifest_sha256: Option<String>,
+	#[serde(default, skip_serializing_if = "Option::is_none")]
+	pub typed_scalar_workspace_object_manifest: Option<String>,
+	#[serde(default, skip_serializing_if = "Option::is_none")]
+	pub typed_scalar_workspace_object_manifest_sha256: Option<String>,
+	#[serde(default, skip_serializing_if = "Option::is_none")]
+	pub typed_scalar_workspace_linker_manifest: Option<String>,
+	#[serde(default, skip_serializing_if = "Option::is_none")]
+	pub typed_scalar_workspace_linker_manifest_sha256: Option<String>,
 	#[serde(default = "default_timeout")]
 	pub timeout_seconds: u64,
 	#[serde(default = "default_memory")]
@@ -146,6 +178,48 @@ pub(super) fn validate_profile(config: &RuntimeConfig) -> Result<()> {
 			|| profile.selfhost_compiler_sha256.is_none()
 		{
 			bail!("HIA scalar shared execution requires its explicit profile, shared delivery and paired compiler pins");
+		}
+	}
+	let typed_pairs = match (
+		profile.typed_scalar_workspace_profile,
+		profile.typed_scalar_workspace_graph_manifest.as_deref(),
+		profile.typed_scalar_workspace_graph_manifest_sha256.as_deref(),
+		profile.typed_scalar_workspace_object_manifest.as_deref(),
+		profile.typed_scalar_workspace_object_manifest_sha256.as_deref(),
+		profile.typed_scalar_workspace_linker_manifest.as_deref(),
+		profile.typed_scalar_workspace_linker_manifest_sha256.as_deref(),
+	) {
+		(None, None, None, None, None, None, None) => Vec::new(),
+		(
+			Some(TypedScalarWorkspaceProfile::ThreeOwnerElfV1),
+			Some(graph), Some(graph_sha), Some(object), Some(object_sha),
+			Some(linker), Some(linker_sha),
+		) => vec![(graph, graph_sha), (object, object_sha), (linker, linker_sha)],
+		_ => bail!("HIA Typed workspace delivery requires all seven fixed administrator fields"),
+	};
+	if !typed_pairs.is_empty() {
+		if profile.native_helpers_manifest.is_some()
+			|| profile.native_helpers_sha256.is_some()
+			|| profile.selfhost_compiler_manifest.is_some()
+			|| profile.selfhost_compiler_sha256.is_some()
+			|| profile.selfhost_delivery_profile.is_some()
+			|| profile.selfhost_execution_profile.is_some()
+		{
+			bail!("HIA Typed workspace delivery excludes other helpers, producers and execution profiles");
+		}
+		let paths: BTreeSet<_> = typed_pairs.iter().map(|(path, _)| *path).collect();
+		if paths.len() != 3 {
+			bail!("HIA Typed workspace owners require three distinct manifest paths");
+		}
+		for (path, digest) in typed_pairs {
+			if !super::rea_provider::is_sha256(digest)
+				|| !super::rea_provider::absolute_normal_path(path)
+				|| !inside(path, &host.allowed_read_path_prefixes)
+				|| inside(path, &host.protected_path_prefixes)
+				|| Path::new(path).starts_with(&profile.state_root)
+			{
+				bail!("HIA Typed workspace owners require exact manifest digests and permitted installation paths outside mutable state");
+			}
 		}
 	}
 	if !(1..=3600).contains(&profile.timeout_seconds)
@@ -401,6 +475,25 @@ pub(super) fn prepare_request(
 	if let Some(execution) = &profile.selfhost_execution_profile {
 		args.extend(["--selfhost-execution-profile".into(), execution.clone()]);
 	}
+	if let Some(typed) = profile.typed_scalar_workspace_profile {
+		args.extend(["--typed-scalar-workspace-profile".into(), typed.as_str().into()]);
+	}
+	for (flag, manifest, digest) in [
+		("typed-scalar-workspace-graph-manifest",
+			&profile.typed_scalar_workspace_graph_manifest,
+			&profile.typed_scalar_workspace_graph_manifest_sha256),
+		("typed-scalar-workspace-object-manifest",
+			&profile.typed_scalar_workspace_object_manifest,
+			&profile.typed_scalar_workspace_object_manifest_sha256),
+		("typed-scalar-workspace-linker-manifest",
+			&profile.typed_scalar_workspace_linker_manifest,
+			&profile.typed_scalar_workspace_linker_manifest_sha256),
+	] {
+		if let (Some(manifest), Some(digest)) = (manifest, digest) {
+			args.extend([format!("--{flag}"), manifest.clone(),
+				format!("--{flag}-sha256"), digest.clone()]);
+		}
+	}
 	args.push("--request-json-stdin".into());
 	let mut stdin = String::from_utf8(canonical(&serde_json::to_value(&worker)?)?)?;
 	stdin.push('\n');
@@ -444,7 +537,48 @@ fn validate_result_bindings(
 	if response["status"] != "completed" {
 		return Ok(());
 	}
+	if profile.typed_scalar_workspace_profile.is_some()
+		&& matches!(tool, "hia_evaluate" | "hia_adopt" | "hia_rollback")
+	{
+		bail!("HIA Typed workspace delivery does not admit completed execution or activation");
+	}
 	let result = &response["result"];
+	if matches!(tool, "hia_emit" | "hia_verify") {
+		match profile.typed_scalar_workspace_profile {
+			Some(typed) => {
+				if result["typed_scalar_workspace_profile"] != typed.as_str()
+					|| result["target_triple"] != "x86_64-unknown-linux-gnu"
+					|| result["object_format"] != "elf"
+				{
+					bail!("HIA result differs from the selected Typed workspace profile or target");
+				}
+			}
+			None if result.get("typed_scalar_workspace_profile").is_some() => {
+				bail!("HIA result introduced an unselected Typed workspace producer");
+			}
+			_ => {}
+		}
+	} else if result.get("typed_scalar_workspace_profile").is_some() {
+		bail!("HIA result introduced a Typed workspace marker outside emission or verification");
+	}
+	if matches!(tool, "hia_emit" | "hia_verify") {
+		// The main-based profile has no ARM producer selection. A broader catalog
+		// cannot grant that authority, or an unselected Typed target, by itself.
+		if [
+			"hosted_scalar_object_profile",
+			"hosted_scalar_object_owner_profile",
+			"hosted_scalar_object_proof_profile",
+		]
+		.iter()
+		.any(|field| result.get(*field).is_some())
+			|| (profile.typed_scalar_workspace_profile.is_none()
+				&& ["target_triple", "object_format"]
+					.iter()
+					.any(|field| result.get(*field).is_some()))
+		{
+			bail!("HIA result introduced an unavailable producer or unselected target");
+		}
+	}
 	let fields: &[&str] = match tool {
 		"hia_read" => &["artifact"],
 		"hia_context" => &["compiler_profile", "target_profile"],
@@ -462,13 +596,32 @@ fn validate_result_bindings(
 	}
 	if tool == "hia_emit" {
 		let selfhost = profile.selfhost_compiler_manifest.is_some();
-		let expected = if selfhost {
+		let expected = if profile.typed_scalar_workspace_profile.is_some() {
+			"hia-native-typed-modules"
+		} else if selfhost {
 			"hia-selfhost"
 		} else {
 			"hia-direct"
 		};
 		if result["codegen_backend"] != expected {
 			bail!("HIA emission changed the administrator-selected producer");
+		}
+		if profile.typed_scalar_workspace_profile.is_some()
+			&& (arguments["output_kind"] != "executable"
+				|| arguments["codegen"]["kind"] != "canonical"
+				|| arguments["verification_receipts"].as_array().is_none_or(|items| items.is_empty())
+				|| result["linker_used"] != true
+				|| result["native_execution_observed"] != false
+				|| result["adopted"] != false
+				|| result["llvm_codegen_used"] != false
+				|| result["external_assembler_used"] != false)
+		{
+			bail!("HIA Typed workspace emission differs from its canonical unexecuted ELF scope");
+		}
+		if profile.typed_scalar_workspace_profile.is_none()
+			&& arguments["output_kind"] == "executable"
+		{
+			bail!("HIA executable delivery requires the explicit Typed workspace producer");
 		}
 		let delivery = profile.selfhost_delivery_profile.as_deref();
 		if selfhost {
@@ -494,6 +647,13 @@ fn validate_result_bindings(
 		let claims = arguments["claims"]
 			.as_array()
 			.context("HIA verification request omitted its claims")?;
+		if profile.typed_scalar_workspace_profile.is_some()
+			&& (arguments["subject"] != json!({"kind":"core"})
+				|| claims.len() != 1 || claims[0] != "core_admission"
+				|| !arguments["base_program"].is_null())
+		{
+			bail!("HIA Typed workspace verification admits only its canonical Core, without machine or equivalence claims");
+		}
 		let checks = result["checks"]
 			.as_array()
 			.context("HIA verification result omitted its scoped checks")?;
@@ -524,6 +684,12 @@ fn validate_result_bindings(
 			"native_helpers_sha256":profile.native_helpers_sha256
 		}))?);
 		for check in checks {
+			if profile.typed_scalar_workspace_profile.is_some()
+				&& (check["claim"] != "core_admission"
+					|| check["checker"]["method"] != "core_admission")
+			{
+				bail!("HIA Typed workspace admission changed its Core-only checker method");
+			}
 			let shared_method =
 				check["checker"]["method"] == "independent_selfhost_scalar_shared_validation";
 			let shared_selected = profile.selfhost_delivery_profile.as_deref()
@@ -588,6 +754,11 @@ fn validate_result_bindings(
 		bail!("HIA resource result changed its exact issued URI");
 	}
 	if tool == "hia_candidate" {
+		let workspace_import = arguments["change"]["kind"] == "import"
+			&& arguments["change"]["format"] == "core-workspace-json.v1";
+		if profile.typed_scalar_workspace_profile.is_some() != workspace_import {
+			bail!("HIA candidate changed the administrator-selected Typed workspace import scope");
+		}
 		let base = if arguments["change"]["kind"] == "patch" {
 			&arguments["change"]["base_program"]
 		} else {
