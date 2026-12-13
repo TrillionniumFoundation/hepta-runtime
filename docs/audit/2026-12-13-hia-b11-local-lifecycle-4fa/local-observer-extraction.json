@@ -1,0 +1,1181 @@
+{
+  "attempts": {
+    "v1": {
+      "bytes": 2280,
+      "checks": {},
+      "compressed_bytes": 831,
+      "compressed_path": "/home/qian-qi/hia-audit-38b4-20261211/evidence/runtime/b11-common-4fa/local-lifecycle-evidence-v1/v1-original-report.json.gz",
+      "compressed_sha256": "702d6bac8f3dedb7485f808d02e93c2f48e994da5903820174191a126936ec40",
+      "driver_sha256": null,
+      "error": {
+        "message": "compiled Python cache or extension shadow in source tree: hepta/__pycache__/hia_program.cpython-314.pyc",
+        "traceback": "Traceback (most recent call last):\n  File \"/home/qian-qi/hia-audit-38b4-20261211/evidence/runtime/b11-common-4fa/local_leaf_driver_v1.py\", line 68, in <module>\n    report[\"sources_before\"]=sources()\n                             ~~~~~~~^^\n  File \"/home/qian-qi/hia-audit-38b4-20261211/evidence/runtime/b11-common-4fa/local_leaf_driver_v1.py\", line 52, in sources\n    \"hepta\":helpers.source_identity(HEPTA,HEPTA_HEAD)}\n            ~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^\n  File \"/home/qian-qi/hia-audit-38b4-20261211/runtime-leaf-common-4fa-38b4/tests/hia_native_helper_mcp_integration.py\", line 162, in source_identity\n    source_import_inventory(root)\n    ~~~~~~~~~~~~~~~~~~~~~~~^^^^^^\n  File \"/home/qian-qi/hia-audit-38b4-20261211/runtime-leaf-common-4fa-38b4/tests/hia_native_helper_mcp_integration.py\", line 114, in source_import_inventory\n    require(path.suffix.lower() not in {\".pyc\", \".pyo\", \".so\", \".pyd\"},\n    ~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n            \"compiled Python cache or extension shadow in source tree: \" + str(path.relative_to(root)))\n            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/qian-qi/hia-audit-38b4-20261211/runtime-leaf-common-4fa-38b4/tests/hia_native_helper_mcp_integration.py\", line 41, in require\n    raise RuntimeError(message)\nRuntimeError: compiled Python cache or extension shadow in source tree: hepta/__pycache__/hia_program.cpython-314.pyc\n",
+        "type": "RuntimeError"
+      },
+      "operation_owner_count": 0,
+      "path": "/home/qian-qi/hia-audit-38b4-20261211/evidence/runtime/b11-common-4fa/local-mcp-v1/report.json",
+      "sha256": "7105b3f3bdfd5fdf2ffeb0bc26fc7dace3906cacadc6ed3514b1cc33410c0850",
+      "source_identity_after": null,
+      "source_identity_before": null,
+      "status": "HOLD",
+      "validators_sha256": null
+    },
+    "v2": {
+      "bytes": 19085687,
+      "checks": {
+        "delivery_real_emit_independent_proof_and_execution_refusal": true,
+        "evaluation_all_u8_fresh_proof_live_RX_full_RAX_and_unknown_costs": true
+      },
+      "compressed_bytes": 1139561,
+      "compressed_path": "/home/qian-qi/hia-audit-38b4-20261211/evidence/runtime/b11-common-4fa/local-lifecycle-evidence-v1/v2-original-report.json.gz",
+      "compressed_sha256": "cd678f9a0d51ecdacc1decfb44f71524ce92cb615c75e5043eabd4ac49bf53e0",
+      "driver_sha256": "58f7c0f21f2bb71d273e7b288642bf7e15e262d3abdc2dd83b33d5b051e61fc0",
+      "error": {
+        "message": "hia_adopt: expected completed, got {\"contract_version\": \"hepta.hia.agent-native.v1\", \"error\": {\"code\": \"E_HIA_BUDGET\", \"details_artifact\": null, \"message\": \"context total wall budget has expired\", \"phase\": \"context\", \"retry_action\": \"correct_input\"}, \"request_id\": \"r-7a97d645c361fc4c90354e51ab6a1dff20ae61f301a822ad135d5bf26266a666\", \"status\": \"rejected\"}",
+        "traceback": "Traceback (most recent call last):\n  File \"/home/qian-qi/hia-audit-38b4-20261211/evidence/runtime/b11-common-4fa/local_leaf_driver_v2.py\", line 265, in <module>\n    adopted=client.result(\"hia_adopt\",adopt_args)\n  File \"/home/qian-qi/hia-audit-38b4-20261211/common-ac8-local-mcp-4fa-38b4/tools/hia_agent_native_qualification.py\", line 162, in result\n    return self.call(tool, arguments)[\"result\"]\n           ~~~~~~~~~^^^^^^^^^^^^^^^^^\n  File \"/home/qian-qi/hia-audit-38b4-20261211/common-ac8-local-mcp-4fa-38b4/tools/hia_agent_native_qualification.py\", line 157, in call\n    raise QualificationFailure(f\"{tool}: expected {expected_status}, got \"\n                               + json.dumps(response, ensure_ascii=False))\ntools.hia_agent_native_transport.QualificationFailure: hia_adopt: expected completed, got {\"contract_version\": \"hepta.hia.agent-native.v1\", \"error\": {\"code\": \"E_HIA_BUDGET\", \"details_artifact\": null, \"message\": \"context total wall budget has expired\", \"phase\": \"context\", \"retry_action\": \"correct_input\"}, \"request_id\": \"r-7a97d645c361fc4c90354e51ab6a1dff20ae61f301a822ad135d5bf26266a666\", \"status\": \"rejected\"}\n",
+        "type": "QualificationFailure"
+      },
+      "operation_owner_count": 86,
+      "path": "/home/qian-qi/hia-audit-38b4-20261211/evidence/runtime/b11-common-4fa/local-mcp-v2/report.json",
+      "sha256": "9afa13be2f580e784a90168a5d291aead785d4e98a2443f467321c9ed4160b88",
+      "source_identity_after": null,
+      "source_identity_before": {
+        "hepta": {
+          "commit": "ac8d09cc80808d2e6bbbe22e47b9f6d0f0426db6",
+          "tree": "c13edbbf427c654d3bb57204d96d7ae7f738225a"
+        },
+        "runtime": {
+          "commit": "4fa469049b256c6e7be12107d37565fb1c340ab3",
+          "tree": "aa58984770baaf4cb2219499d195400e73eed5a3"
+        }
+      },
+      "status": "HOLD",
+      "validators_sha256": "de6e74ac0842bc07c3e37b36f97f01427ed22f454e6a28de5e71b313a98e0f55"
+    },
+    "v3": {
+      "actual_workload_cases": 256,
+      "adoption": {
+        "active_artifact": {
+          "id": "a-619487e812cc4e588dba2f27efe5ee67",
+          "sha256": "6b78fe52b6959f3123d98ebc0767b577dab9b43ab59fb6ce29ee8dd2764b527e",
+          "uri": "hia://artifacts/198c69a6d7f94ab988527cf8b9be7961"
+        },
+        "adoption_receipt": {
+          "id": "a-49b96304ebc047aaa9a2bdfa1e7697c6",
+          "sha256": "c224617421b93118ed366d5c022841b951e6bfa092b6f0c2f260a90c8dac6e9d",
+          "uri": "hia://artifacts/f37cfba4f3454f76af9b9298ea6a6494"
+        },
+        "current": {
+          "epoch": "1",
+          "generation": "1"
+        },
+        "future_calls_only": true,
+        "previous": {
+          "epoch": "0",
+          "generation": "0"
+        },
+        "selfhost_execution_profile": "selfhost-scalar-leaf-execution-v1",
+        "target_slot": "hia-qualification/local-b11-4fa-ac8-v3-38b4/slot/execution"
+      },
+      "business_timing": {
+        "adopt_dispatch_elapsed_ns": "21489059727",
+        "adopt_dispatch_unix_ns": "1797151661736777376",
+        "adopt_observed_elapsed_ns": "23248770401",
+        "adopt_observed_unix_ns": "1797151663496488050",
+        "budget_ms": 120000,
+        "business_completed_unix_ns": "1797151667781257305",
+        "clock_source": "read-only exact-context state.sqlite3 created_ns used by the unchanged worker budget check",
+        "context": {
+          "id": "ctx-d6a7bf1f2534412f900d35d55806955b",
+          "sha256": "4175732d9cb85de29f645746d05b16203281beda8d3d421a7a01c1ea7de9893b"
+        },
+        "context_created_unix_ns": "1797151640247717649",
+        "context_dispatch_unix_ns": "1797151635412354170",
+        "context_observed_unix_ns": "1797151640921598989",
+        "critical_client_artifact_reads": 0,
+        "label": "execution-comparison",
+        "observer_export_completed_unix_ns": "1797151759234977756",
+        "observer_is_execution_authority": false,
+        "rollback_dispatch_elapsed_ns": "25204295000",
+        "rollback_dispatch_unix_ns": "1797151665452012649",
+        "rollback_observed_elapsed_ns": "26519332069",
+        "rollback_observed_unix_ns": "1797151666767049718"
+      },
+      "bytes": 19541735,
+      "checks": {
+        "adopt_same_owner_replay_held_lease_rollback_future_lease_release_refusal": true,
+        "delivery_real_emit_independent_proof_and_execution_refusal": true,
+        "evaluation_all_u8_fresh_proof_live_RX_full_RAX_and_unknown_costs": true
+      },
+      "cold_report_sha256": "b2f74abf5bd9e2e161cc9f55214ba15b38f3608af54e5586a2650e1968dd16f6",
+      "compressed_bytes": 1190120,
+      "compressed_path": "/home/qian-qi/hia-audit-38b4-20261211/evidence/runtime/b11-common-4fa/local-lifecycle-evidence-v1/v3-original-report.json.gz",
+      "compressed_sha256": "4d5e908ba3f06b8728266f504524b9205c084a4ee11c4252452d4497254a6d74",
+      "context_timing": [
+        {
+          "budget_ms": 120000,
+          "clock_source": "read-only exact-context state.sqlite3 created_ns used by the unchanged worker budget check",
+          "context": {
+            "id": "ctx-4aae92cda5cd4d988baec3a0a03604b1",
+            "sha256": "2e3ced56fde6203f435f17c88786c83d25ab3778cc32280eed789ce1ced906a1"
+          },
+          "context_created_unix_ns": "1797151584288626262",
+          "context_dispatch_unix_ns": "1797151579486568895",
+          "context_observed_unix_ns": "1797151584930991389",
+          "label": "delivery",
+          "observer_is_execution_authority": false
+        },
+        {
+          "budget_ms": 120000,
+          "clock_source": "read-only exact-context state.sqlite3 created_ns used by the unchanged worker budget check",
+          "context": {
+            "id": "ctx-269ee494d39b4a6caecc7b83105968cf",
+            "sha256": "b4bacb5be3499f01a75d1996ecc6f4ec55003019069ca7230a2886de0d4e9136"
+          },
+          "context_created_unix_ns": "1797151630250951278",
+          "context_dispatch_unix_ns": "1797151624590897214",
+          "context_observed_unix_ns": "1797151631225248702",
+          "label": "execution-setup",
+          "observer_is_execution_authority": false
+        },
+        {
+          "adopt_dispatch_elapsed_ns": "21489059727",
+          "adopt_dispatch_unix_ns": "1797151661736777376",
+          "adopt_observed_elapsed_ns": "23248770401",
+          "adopt_observed_unix_ns": "1797151663496488050",
+          "budget_ms": 120000,
+          "business_completed_unix_ns": "1797151667781257305",
+          "clock_source": "read-only exact-context state.sqlite3 created_ns used by the unchanged worker budget check",
+          "context": {
+            "id": "ctx-d6a7bf1f2534412f900d35d55806955b",
+            "sha256": "4175732d9cb85de29f645746d05b16203281beda8d3d421a7a01c1ea7de9893b"
+          },
+          "context_created_unix_ns": "1797151640247717649",
+          "context_dispatch_unix_ns": "1797151635412354170",
+          "context_observed_unix_ns": "1797151640921598989",
+          "critical_client_artifact_reads": 0,
+          "label": "execution-comparison",
+          "observer_export_completed_unix_ns": "1797151759234977756",
+          "observer_is_execution_authority": false,
+          "rollback_dispatch_elapsed_ns": "25204295000",
+          "rollback_dispatch_unix_ns": "1797151665452012649",
+          "rollback_observed_elapsed_ns": "26519332069",
+          "rollback_observed_unix_ns": "1797151666767049718"
+        }
+      ],
+      "driver_sha256": "62fccc1cb69776c989443a49136ccb7a8ef5cdd3b2bd4522bbd1b7efbbacab8c",
+      "error": null,
+      "evaluation_summary": {
+        "adopted": false,
+        "baseline_artifact": {
+          "id": "a-9d85a9aff2e94563b8b74464ae7e4631",
+          "sha256": "aa5799edf7a4b02f191fa7da91da3437d6d033cc35791cb539ce36c6e6aaa7d4",
+          "uri": "hia://artifacts/f15af20ef63045c6a4d582f981b7bdd3"
+        },
+        "candidate_artifact": {
+          "id": "a-619487e812cc4e588dba2f27efe5ee67",
+          "sha256": "6b78fe52b6959f3123d98ebc0767b577dab9b43ab59fb6ce29ee8dd2764b527e",
+          "uri": "hia://artifacts/198c69a6d7f94ab988527cf8b9be7961"
+        },
+        "evaluation_receipt": {
+          "id": "a-efe8b8472cd24c3faee66b51b2797806",
+          "sha256": "e3f1cfe1b3bb076b4c808d49a1f20fc7fefbb166a614b412bf42be8be65db208",
+          "uri": "hia://artifacts/9296daf14c334fc587c537a08a94c844"
+        },
+        "outcome": "unchanged",
+        "planned_workload_complete": true,
+        "report_complete": true,
+        "selfhost_execution_profile": "selfhost-scalar-leaf-execution-v1",
+        "termination_confirmed": true
+      },
+      "execution_child_pids": [
+        2150912,
+        2150961,
+        2151715,
+        2152104,
+        2152109
+      ],
+      "execution_query_sha256": [
+        "088dbc8f1c236bb887dccc6f0ce750250570e9b8aee9c29ead77080eeb59fb6f",
+        "6bd7adeec0b1bcdc7f8ac2641aa29cf8a0eb17f54f6e6b110cf88f2e2a200e83",
+        "9781502c59e612ca7d44ee1045ae870f44437f9795552b2e6ec6d8f6144a4170",
+        "d6ab202aec1f09df5d42809936ac70527d648a8284ebfdbe82bedd572aa02849",
+        "e4406e6d654a303c5cff67f2bc9dc816f3417c14c0fbdb35353575725687a1e7"
+      ],
+      "full_cost_ledger": {
+        "adoption_wall_ns": null,
+        "context": {
+          "id": "ctx-d6a7bf1f2534412f900d35d55806955b",
+          "sha256": "4175732d9cb85de29f645746d05b16203281beda8d3d421a7a01c1ea7de9893b"
+        },
+        "context_tool_wall_ns_before_evaluation": "1454714263",
+        "entries": [
+          {
+            "context_id": null,
+            "details": {
+              "error": null,
+              "replayed": false
+            },
+            "request_id": "r-ccd0519b64108e64610a497f8c56c60a5ebcbaadcf660771ec17b9dba2e2090c",
+            "sequence": 1,
+            "status": "completed",
+            "tool": "hia_describe",
+            "wall_ns": "32279029"
+          },
+          {
+            "context_id": null,
+            "details": {
+              "error": null,
+              "replayed": false
+            },
+            "request_id": "r-8eb8d3393cc95c2a823620df932002ffae739dfe05ac81b4a3cc921509febea0",
+            "sequence": 2,
+            "status": "completed",
+            "tool": "hia_read",
+            "wall_ns": "25344022"
+          },
+          {
+            "context_id": null,
+            "details": {
+              "error": null,
+              "replayed": false
+            },
+            "request_id": "r-ff76d140f222c3f950d11d6de7cca10d400c0a38da4f63d2dd2332e4b4fe30ca",
+            "sequence": 3,
+            "status": "completed",
+            "tool": "hia_read",
+            "wall_ns": "25342549"
+          },
+          {
+            "context_id": null,
+            "details": {
+              "error": null,
+              "replayed": false
+            },
+            "request_id": "r-a2e4cf9abb127518d6927f1e0809266037707adfff7ca713287e336101b65857",
+            "sequence": 4,
+            "status": "completed",
+            "tool": "hia_artifact",
+            "wall_ns": "48033304"
+          },
+          {
+            "context_id": null,
+            "details": {
+              "error": null,
+              "replayed": false
+            },
+            "request_id": "r-dff83202744a2c53a36e01e517a4a72923fbc15cbd8c6e0a7f6040aee43bcb9b",
+            "sequence": 5,
+            "status": "completed",
+            "tool": "hia_artifact",
+            "wall_ns": "52209534"
+          },
+          {
+            "context_id": null,
+            "details": {
+              "error": null,
+              "replayed": false
+            },
+            "request_id": "r-f3a82b9216516e3d353a6f8c740a98abf642ef593b55b3248bf43a8da61804ce",
+            "sequence": 6,
+            "status": "completed",
+            "tool": "hia_artifact",
+            "wall_ns": "31389069"
+          },
+          {
+            "context_id": null,
+            "details": {
+              "error": null,
+              "replayed": false
+            },
+            "request_id": "r-8ed862a3af8b01341c1097d1e10c7fbafc9aac8038182adad78f6f13f39b846c",
+            "sequence": 7,
+            "status": "completed",
+            "tool": "hia_context",
+            "wall_ns": "54487570"
+          },
+          {
+            "context_id": null,
+            "details": {
+              "error": null,
+              "replayed": false
+            },
+            "request_id": "r-6c908172f60c389f385a1767d569bf22df47da89c252a5148d64e47d2bf3606a",
+            "sequence": 8,
+            "status": "completed",
+            "tool": "hia_artifact",
+            "wall_ns": "33784287"
+          },
+          {
+            "context_id": null,
+            "details": {
+              "error": null,
+              "replayed": false
+            },
+            "request_id": "r-adca53bdeb6cd8b57e5cdbb534d08a49ba8ad2a0e70a741238ce199ceb6d3b50",
+            "sequence": 10,
+            "status": "completed",
+            "tool": "hia_artifact",
+            "wall_ns": "27730900"
+          },
+          {
+            "context_id": null,
+            "details": {
+              "error": null,
+              "replayed": false
+            },
+            "request_id": "r-b17686de9f6564c3610fb7e55c9b117180bedad18a146fe5ed86019794b22da3",
+            "sequence": 11,
+            "status": "completed",
+            "tool": "hia_artifact",
+            "wall_ns": "25723571"
+          },
+          {
+            "context_id": null,
+            "details": {
+              "error": null,
+              "replayed": false
+            },
+            "request_id": "r-b9a784ff8858f83d800b4a575a087e77502b85ba46220ddaaf077d297240c1bf",
+            "sequence": 12,
+            "status": "completed",
+            "tool": "hia_artifact",
+            "wall_ns": "32542556"
+          },
+          {
+            "context_id": null,
+            "details": {
+              "error": null,
+              "replayed": false
+            },
+            "request_id": "r-23f447ea4e950b19876a499e497b2d8e54d697de799f648cd027cbece8cf719d",
+            "sequence": 13,
+            "status": "completed",
+            "tool": "hia_artifact",
+            "wall_ns": "31734494"
+          },
+          {
+            "context_id": null,
+            "details": {
+              "error": null,
+              "replayed": false
+            },
+            "request_id": "r-180febab8f7faf559b495bc04053ee2e944a40f37e636d2d4860273e9d3ca7be",
+            "sequence": 14,
+            "status": "completed",
+            "tool": "hia_context",
+            "wall_ns": "52368152"
+          },
+          {
+            "context_id": null,
+            "details": {
+              "error": null,
+              "replayed": false
+            },
+            "request_id": "r-91aa66131875e2908f19a7d35dbf81fe0f764f55eb0776925654c6cd713bdbf7",
+            "sequence": 15,
+            "status": "completed",
+            "tool": "hia_artifact",
+            "wall_ns": "33620143"
+          },
+          {
+            "context_id": "ctx-d6a7bf1f2534412f900d35d55806955b",
+            "details": {
+              "error": null,
+              "replayed": false
+            },
+            "request_id": "r-20b894c9739edf57b017f00af269bdfcadf8ebfcbe8351d7e01be67e2a83cb78",
+            "sequence": 16,
+            "status": "completed",
+            "tool": "hia_candidate",
+            "wall_ns": "33211693"
+          },
+          {
+            "context_id": "ctx-d6a7bf1f2534412f900d35d55806955b",
+            "details": {
+              "error": null,
+              "replayed": false
+            },
+            "request_id": "r-193ba8c0cffe2505fe17a69c5fc8fafc782cd54f0d90978d455ca0a7b326a694",
+            "sequence": 17,
+            "status": "completed",
+            "tool": "hia_verify",
+            "wall_ns": "36231937"
+          },
+          {
+            "context_id": "ctx-d6a7bf1f2534412f900d35d55806955b",
+            "details": {
+              "error": null,
+              "replayed": false
+            },
+            "request_id": "r-17cf791c7b3e564a6d94a6eb922c7a09478532faac59d17e11963b10ab266e56",
+            "sequence": 18,
+            "status": "completed",
+            "tool": "hia_verify",
+            "wall_ns": "237291374"
+          },
+          {
+            "context_id": null,
+            "details": {
+              "error": null,
+              "replayed": false
+            },
+            "request_id": "r-e48c1b98cab4523faf55a3338f261b2bc61d3a729cbe07f921fe14a50f2285be",
+            "sequence": 19,
+            "status": "completed",
+            "tool": "hia_artifact",
+            "wall_ns": "34414084"
+          },
+          {
+            "context_id": "ctx-d6a7bf1f2534412f900d35d55806955b",
+            "details": {
+              "error": null,
+              "replayed": false
+            },
+            "request_id": "r-f419d1d2fe280aaa11bd676d30cbb30e3a1d7eb7d66e16ff9fa0b9c2bccc8a8f",
+            "sequence": 20,
+            "status": "completed",
+            "tool": "hia_emit",
+            "wall_ns": "329617456"
+          },
+          {
+            "context_id": "ctx-d6a7bf1f2534412f900d35d55806955b",
+            "details": {
+              "error": null,
+              "replayed": false
+            },
+            "request_id": "r-c74221a82ba99d9964405ee6b34b5cc2320b7b8c275c721771225c269f225dc2",
+            "sequence": 21,
+            "status": "completed",
+            "tool": "hia_verify",
+            "wall_ns": "256236383"
+          },
+          {
+            "context_id": null,
+            "details": {
+              "error": null,
+              "replayed": false
+            },
+            "request_id": "r-6a67815469d94a74908fed3dba462d97a41b49ddc626ec6024ad0e51277d4a20",
+            "sequence": 22,
+            "status": "completed",
+            "tool": "hia_artifact",
+            "wall_ns": "66616700"
+          },
+          {
+            "context_id": "ctx-d6a7bf1f2534412f900d35d55806955b",
+            "details": {
+              "error": null,
+              "replayed": false
+            },
+            "request_id": "r-ac0b319a8c66a81ecef7b739756f509567bd64ec9912aa74d355b007f7b5c131",
+            "sequence": 23,
+            "status": "completed",
+            "tool": "hia_emit",
+            "wall_ns": "328281754"
+          },
+          {
+            "context_id": "ctx-d6a7bf1f2534412f900d35d55806955b",
+            "details": {
+              "error": null,
+              "replayed": false
+            },
+            "request_id": "r-0c95e941d4ff766bac4783a061e66931dab04a06f4af9474bc4ed14c0572a350",
+            "sequence": 24,
+            "status": "completed",
+            "tool": "hia_verify",
+            "wall_ns": "233843666"
+          }
+        ],
+        "entries_truncated": false,
+        "evaluation_wall_ns_through_report": "1638361959",
+        "external_cost_source": "caller-supplied report, independently unmeasured",
+        "external_costs": {
+          "discovery_wall_ns": null,
+          "model_tokens": null,
+          "model_wall_ns": null
+        },
+        "external_costs_complete": false,
+        "failed_attempts_retained": true,
+        "full_search_cost_complete": false,
+        "future_execution_count": "3",
+        "native_child_wall_ns": "717120919",
+        "net_optimization_benefit_proved": false,
+        "schema": "hepta.hia.agent.cost-ledger.v1",
+        "scope": "observed request prefix; unscoped calls cannot be uniquely attributed and adoption/future/model cost may be unknown",
+        "unattributed_discovery_artifact_read_wall_ns": "607619964"
+      },
+      "installation": {
+        "delivery": {
+          "backend_sha256": "0a31f2f388f90f417961ab1eb008e97ba5a1e80dfcd2128a3be306c31bab946d",
+          "catalog_sha256": "a2dc2e8b9754ea484c7ec9c3fa3dfb60ba0a45c568cf4f6106183536cdd43807",
+          "worker_sha256": "a1457fb42471f932216a43647a94649d229800ee34a4b088c1ac86a29db743a9"
+        },
+        "execution": {
+          "backend_sha256": "7e16f6b7f5563055ce0d6ea882e92b827758a914f13da777bec3681e92ac68be",
+          "catalog_sha256": "a2dc2e8b9754ea484c7ec9c3fa3dfb60ba0a45c568cf4f6106183536cdd43807",
+          "worker_sha256": "a1457fb42471f932216a43647a94649d229800ee34a4b088c1ac86a29db743a9"
+        }
+      },
+      "lease_invocations": [
+        {
+          "argument": 255,
+          "artifact": {
+            "id": "a-619487e812cc4e588dba2f27efe5ee67",
+            "sha256": "6b78fe52b6959f3123d98ebc0767b577dab9b43ab59fb6ce29ee8dd2764b527e",
+            "uri": "hia://artifacts/198c69a6d7f94ab988527cf8b9be7961"
+          },
+          "generation": "1",
+          "observation": {
+            "artifact": {
+              "id": "a-619487e812cc4e588dba2f27efe5ee67",
+              "sha256": "6b78fe52b6959f3123d98ebc0767b577dab9b43ab59fb6ce29ee8dd2764b527e",
+              "uri": "hia://artifacts/198c69a6d7f94ab988527cf8b9be7961"
+            },
+            "execution_receipt": {
+              "id": "a-c8298b6d633a433593a659e04ff58263",
+              "sha256": "1ac78943b164cedd427ff0c8e484edd24ed0f65557a03b36accb2ba281840593",
+              "uri": "hia://artifacts/145dd27910ce431e9cdf6cce08d3ccdb"
+            },
+            "generation": "1",
+            "selfhost_execution_profile": "selfhost-scalar-leaf-execution-v1",
+            "status": "returned",
+            "termination_confirmed": true,
+            "values": [
+              6
+            ]
+          }
+        },
+        {
+          "argument": 128,
+          "artifact": {
+            "id": "a-619487e812cc4e588dba2f27efe5ee67",
+            "sha256": "6b78fe52b6959f3123d98ebc0767b577dab9b43ab59fb6ce29ee8dd2764b527e",
+            "uri": "hia://artifacts/198c69a6d7f94ab988527cf8b9be7961"
+          },
+          "generation": "1",
+          "observation": {
+            "artifact": {
+              "id": "a-619487e812cc4e588dba2f27efe5ee67",
+              "sha256": "6b78fe52b6959f3123d98ebc0767b577dab9b43ab59fb6ce29ee8dd2764b527e",
+              "uri": "hia://artifacts/198c69a6d7f94ab988527cf8b9be7961"
+            },
+            "execution_receipt": {
+              "id": "a-e5004afe691444f9929cc8006780f0c2",
+              "sha256": "248c0b3fb92943515017db93bbca7beed37d84db4e0d417b9668a9a84ff7219d",
+              "uri": "hia://artifacts/a4bd440b70ce4f5dabba0c9fbfe0f943"
+            },
+            "generation": "1",
+            "selfhost_execution_profile": "selfhost-scalar-leaf-execution-v1",
+            "status": "returned",
+            "termination_confirmed": true,
+            "values": [
+              135
+            ]
+          }
+        },
+        {
+          "argument": 0,
+          "artifact": {
+            "id": "a-9d85a9aff2e94563b8b74464ae7e4631",
+            "sha256": "aa5799edf7a4b02f191fa7da91da3437d6d033cc35791cb539ce36c6e6aaa7d4",
+            "uri": "hia://artifacts/f15af20ef63045c6a4d582f981b7bdd3"
+          },
+          "generation": "0",
+          "observation": {
+            "artifact": {
+              "id": "a-9d85a9aff2e94563b8b74464ae7e4631",
+              "sha256": "aa5799edf7a4b02f191fa7da91da3437d6d033cc35791cb539ce36c6e6aaa7d4",
+              "uri": "hia://artifacts/f15af20ef63045c6a4d582f981b7bdd3"
+            },
+            "execution_receipt": {
+              "id": "a-e5d387f2105e44d28cbb101be9a820a6",
+              "sha256": "4c0e3bfa8d415085d042f53a3e0c395ba57a13886b177d6292e2869bc0dc5d74",
+              "uri": "hia://artifacts/c7f6aa0c8c2d4b77a814cd0abef8026b"
+            },
+            "generation": "0",
+            "selfhost_execution_profile": "selfhost-scalar-leaf-execution-v1",
+            "status": "returned",
+            "termination_confirmed": true,
+            "values": [
+              7
+            ]
+          }
+        }
+      ],
+      "operation_owner_count": 90,
+      "path": "/home/qian-qi/hia-audit-38b4-20261211/evidence/runtime/b11-common-4fa/local-mcp-v3/report.json",
+      "profile_selectors": {
+        "delivery": "selfhost-scalar-leaf-v1",
+        "execution": "selfhost-scalar-leaf-execution-v1"
+      },
+      "released": [
+        {
+          "artifact_retained": true,
+          "generation": "1",
+          "released": true
+        },
+        {
+          "artifact_retained": true,
+          "generation": "0",
+          "released": true
+        }
+      ],
+      "released_refusal": {
+        "error": {
+          "code": "E_HIA_LEASE",
+          "message": "lease is released, unknown or modified",
+          "type": "AgentRejected"
+        },
+        "ok": false
+      },
+      "rollback": {
+        "active_artifact": {
+          "id": "a-9d85a9aff2e94563b8b74464ae7e4631",
+          "sha256": "aa5799edf7a4b02f191fa7da91da3437d6d033cc35791cb539ce36c6e6aaa7d4",
+          "uri": "hia://artifacts/f15af20ef63045c6a4d582f981b7bdd3"
+        },
+        "current": {
+          "epoch": "2",
+          "generation": "0"
+        },
+        "future_calls_only": true,
+        "past_effects_reversed": false,
+        "previous": {
+          "epoch": "1",
+          "generation": "1"
+        },
+        "rollback_receipt": {
+          "id": "a-430133c89e2e4c79882781d7da568599",
+          "sha256": "791ee92a91cba88339f4c461253597a01ce55ca8687c4d9e55c5a4cd892e6a78",
+          "uri": "hia://artifacts/76b794373c7646baa98c6c3bd63397eb"
+        },
+        "target_slot": "hia-qualification/local-b11-4fa-ac8-v3-38b4/slot/execution"
+      },
+      "run_counts": [
+        {
+          "abi_rax_probes": 1024,
+          "argument_high_bit_patterns": [
+            "0",
+            "256",
+            "9223372036854775808",
+            "18446744073709551360"
+          ],
+          "loaded_after_keys": [
+            "entry_file_offset",
+            "exact_live_executable_bytes_observed",
+            "exact_sealed_file_bytes_observed",
+            "executable_ranges",
+            "image_binding",
+            "loaded_executable_bytes",
+            "loaded_executable_sha256",
+            "loaded_mapping",
+            "native_function_invoked",
+            "schema",
+            "semantic_validation_performed",
+            "serialized_evidence_is_authority",
+            "whole_language_soundness_proved"
+          ],
+          "loaded_before_keys": [
+            "entry_file_offset",
+            "exact_live_executable_bytes_observed",
+            "exact_sealed_file_bytes_observed",
+            "executable_ranges",
+            "image_binding",
+            "loaded_executable_bytes",
+            "loaded_executable_sha256",
+            "loaded_mapping",
+            "native_function_invoked",
+            "schema",
+            "semantic_validation_performed",
+            "serialized_evidence_is_authority",
+            "whole_language_soundness_proved"
+          ],
+          "name": "evaluation/baseline",
+          "obligation_statuses": [
+            null,
+            null,
+            null,
+            null,
+            null
+          ],
+          "obligations": 5,
+          "observations": 256,
+          "report_keys": [
+            "abi_probe_calls",
+            "admitted",
+            "argument_high_bit_patterns",
+            "artifact_sha256",
+            "complete",
+            "completed_cases",
+            "core_dump_disabled",
+            "execution_subject",
+            "fresh_execution_process",
+            "fresh_supplied_byte_validation",
+            "full_rax_observed",
+            "loaded_after",
+            "loaded_before",
+            "measured_calls",
+            "memory_observation",
+            "native_code_executed",
+            "observations",
+            "original_child_deadline_met",
+            "planned_cases",
+            "repetitions",
+            "retained_receipt_authorizes_execution",
+            "schema",
+            "selfhost_execution_profile",
+            "source_identity",
+            "successor_process_reuse",
+            "timing_scope",
+            "total_native_ns",
+            "validation",
+            "warmup",
+            "worker_pid"
+          ],
+          "run_keys": [
+            "execution_queries",
+            "execution_subject",
+            "report",
+            "returncode",
+            "selfhost_execution_profile",
+            "started",
+            "status",
+            "stderr_sha256",
+            "stdout_sha256",
+            "termination_confirmed",
+            "wall_ns"
+          ]
+        },
+        {
+          "abi_rax_probes": 1024,
+          "argument_high_bit_patterns": [
+            "0",
+            "256",
+            "9223372036854775808",
+            "18446744073709551360"
+          ],
+          "loaded_after_keys": [
+            "entry_file_offset",
+            "exact_live_executable_bytes_observed",
+            "exact_sealed_file_bytes_observed",
+            "executable_ranges",
+            "image_binding",
+            "loaded_executable_bytes",
+            "loaded_executable_sha256",
+            "loaded_mapping",
+            "native_function_invoked",
+            "schema",
+            "semantic_validation_performed",
+            "serialized_evidence_is_authority",
+            "whole_language_soundness_proved"
+          ],
+          "loaded_before_keys": [
+            "entry_file_offset",
+            "exact_live_executable_bytes_observed",
+            "exact_sealed_file_bytes_observed",
+            "executable_ranges",
+            "image_binding",
+            "loaded_executable_bytes",
+            "loaded_executable_sha256",
+            "loaded_mapping",
+            "native_function_invoked",
+            "schema",
+            "semantic_validation_performed",
+            "serialized_evidence_is_authority",
+            "whole_language_soundness_proved"
+          ],
+          "name": "evaluation/candidate",
+          "obligation_statuses": [
+            null,
+            null,
+            null,
+            null,
+            null
+          ],
+          "obligations": 5,
+          "observations": 256,
+          "report_keys": [
+            "abi_probe_calls",
+            "admitted",
+            "argument_high_bit_patterns",
+            "artifact_sha256",
+            "complete",
+            "completed_cases",
+            "core_dump_disabled",
+            "execution_subject",
+            "fresh_execution_process",
+            "fresh_supplied_byte_validation",
+            "full_rax_observed",
+            "loaded_after",
+            "loaded_before",
+            "measured_calls",
+            "memory_observation",
+            "native_code_executed",
+            "observations",
+            "original_child_deadline_met",
+            "planned_cases",
+            "repetitions",
+            "retained_receipt_authorizes_execution",
+            "schema",
+            "selfhost_execution_profile",
+            "source_identity",
+            "successor_process_reuse",
+            "timing_scope",
+            "total_native_ns",
+            "validation",
+            "warmup",
+            "worker_pid"
+          ],
+          "run_keys": [
+            "execution_queries",
+            "execution_subject",
+            "report",
+            "returncode",
+            "selfhost_execution_profile",
+            "started",
+            "status",
+            "stderr_sha256",
+            "stdout_sha256",
+            "termination_confirmed",
+            "wall_ns"
+          ]
+        },
+        {
+          "abi_rax_probes": 4,
+          "argument_high_bit_patterns": [
+            "0",
+            "256",
+            "9223372036854775808",
+            "18446744073709551360"
+          ],
+          "loaded_after_keys": [
+            "entry_file_offset",
+            "exact_live_executable_bytes_observed",
+            "exact_sealed_file_bytes_observed",
+            "executable_ranges",
+            "image_binding",
+            "loaded_executable_bytes",
+            "loaded_executable_sha256",
+            "loaded_mapping",
+            "native_function_invoked",
+            "schema",
+            "semantic_validation_performed",
+            "serialized_evidence_is_authority",
+            "whole_language_soundness_proved"
+          ],
+          "loaded_before_keys": [
+            "entry_file_offset",
+            "exact_live_executable_bytes_observed",
+            "exact_sealed_file_bytes_observed",
+            "executable_ranges",
+            "image_binding",
+            "loaded_executable_bytes",
+            "loaded_executable_sha256",
+            "loaded_mapping",
+            "native_function_invoked",
+            "schema",
+            "semantic_validation_performed",
+            "serialized_evidence_is_authority",
+            "whole_language_soundness_proved"
+          ],
+          "name": "lease/0",
+          "obligation_statuses": [
+            null,
+            null,
+            null,
+            null,
+            null
+          ],
+          "obligations": 5,
+          "observations": 1,
+          "report_keys": [
+            "abi_probe_calls",
+            "admitted",
+            "argument_high_bit_patterns",
+            "artifact_sha256",
+            "complete",
+            "completed_cases",
+            "core_dump_disabled",
+            "execution_subject",
+            "fresh_execution_process",
+            "fresh_supplied_byte_validation",
+            "full_rax_observed",
+            "loaded_after",
+            "loaded_before",
+            "measured_calls",
+            "memory_observation",
+            "native_code_executed",
+            "observations",
+            "original_child_deadline_met",
+            "planned_cases",
+            "repetitions",
+            "retained_receipt_authorizes_execution",
+            "schema",
+            "selfhost_execution_profile",
+            "source_identity",
+            "successor_process_reuse",
+            "timing_scope",
+            "total_native_ns",
+            "validation",
+            "warmup",
+            "worker_pid"
+          ],
+          "run_keys": [
+            "execution_queries",
+            "execution_subject",
+            "report",
+            "returncode",
+            "selfhost_execution_profile",
+            "started",
+            "status",
+            "stderr_sha256",
+            "stdout_sha256",
+            "termination_confirmed",
+            "wall_ns"
+          ]
+        },
+        {
+          "abi_rax_probes": 4,
+          "argument_high_bit_patterns": [
+            "0",
+            "256",
+            "9223372036854775808",
+            "18446744073709551360"
+          ],
+          "loaded_after_keys": [
+            "entry_file_offset",
+            "exact_live_executable_bytes_observed",
+            "exact_sealed_file_bytes_observed",
+            "executable_ranges",
+            "image_binding",
+            "loaded_executable_bytes",
+            "loaded_executable_sha256",
+            "loaded_mapping",
+            "native_function_invoked",
+            "schema",
+            "semantic_validation_performed",
+            "serialized_evidence_is_authority",
+            "whole_language_soundness_proved"
+          ],
+          "loaded_before_keys": [
+            "entry_file_offset",
+            "exact_live_executable_bytes_observed",
+            "exact_sealed_file_bytes_observed",
+            "executable_ranges",
+            "image_binding",
+            "loaded_executable_bytes",
+            "loaded_executable_sha256",
+            "loaded_mapping",
+            "native_function_invoked",
+            "schema",
+            "semantic_validation_performed",
+            "serialized_evidence_is_authority",
+            "whole_language_soundness_proved"
+          ],
+          "name": "lease/1",
+          "obligation_statuses": [
+            null,
+            null,
+            null,
+            null,
+            null
+          ],
+          "obligations": 5,
+          "observations": 1,
+          "report_keys": [
+            "abi_probe_calls",
+            "admitted",
+            "argument_high_bit_patterns",
+            "artifact_sha256",
+            "complete",
+            "completed_cases",
+            "core_dump_disabled",
+            "execution_subject",
+            "fresh_execution_process",
+            "fresh_supplied_byte_validation",
+            "full_rax_observed",
+            "loaded_after",
+            "loaded_before",
+            "measured_calls",
+            "memory_observation",
+            "native_code_executed",
+            "observations",
+            "original_child_deadline_met",
+            "planned_cases",
+            "repetitions",
+            "retained_receipt_authorizes_execution",
+            "schema",
+            "selfhost_execution_profile",
+            "source_identity",
+            "successor_process_reuse",
+            "timing_scope",
+            "total_native_ns",
+            "validation",
+            "warmup",
+            "worker_pid"
+          ],
+          "run_keys": [
+            "execution_queries",
+            "execution_subject",
+            "report",
+            "returncode",
+            "selfhost_execution_profile",
+            "started",
+            "status",
+            "stderr_sha256",
+            "stdout_sha256",
+            "termination_confirmed",
+            "wall_ns"
+          ]
+        },
+        {
+          "abi_rax_probes": 4,
+          "argument_high_bit_patterns": [
+            "0",
+            "256",
+            "9223372036854775808",
+            "18446744073709551360"
+          ],
+          "loaded_after_keys": [
+            "entry_file_offset",
+            "exact_live_executable_bytes_observed",
+            "exact_sealed_file_bytes_observed",
+            "executable_ranges",
+            "image_binding",
+            "loaded_executable_bytes",
+            "loaded_executable_sha256",
+            "loaded_mapping",
+            "native_function_invoked",
+            "schema",
+            "semantic_validation_performed",
+            "serialized_evidence_is_authority",
+            "whole_language_soundness_proved"
+          ],
+          "loaded_before_keys": [
+            "entry_file_offset",
+            "exact_live_executable_bytes_observed",
+            "exact_sealed_file_bytes_observed",
+            "executable_ranges",
+            "image_binding",
+            "loaded_executable_bytes",
+            "loaded_executable_sha256",
+            "loaded_mapping",
+            "native_function_invoked",
+            "schema",
+            "semantic_validation_performed",
+            "serialized_evidence_is_authority",
+            "whole_language_soundness_proved"
+          ],
+          "name": "lease/2",
+          "obligation_statuses": [
+            null,
+            null,
+            null,
+            null,
+            null
+          ],
+          "obligations": 5,
+          "observations": 1,
+          "report_keys": [
+            "abi_probe_calls",
+            "admitted",
+            "argument_high_bit_patterns",
+            "artifact_sha256",
+            "complete",
+            "completed_cases",
+            "core_dump_disabled",
+            "execution_subject",
+            "fresh_execution_process",
+            "fresh_supplied_byte_validation",
+            "full_rax_observed",
+            "loaded_after",
+            "loaded_before",
+            "measured_calls",
+            "memory_observation",
+            "native_code_executed",
+            "observations",
+            "original_child_deadline_met",
+            "planned_cases",
+            "repetitions",
+            "retained_receipt_authorizes_execution",
+            "schema",
+            "selfhost_execution_profile",
+            "source_identity",
+            "successor_process_reuse",
+            "timing_scope",
+            "total_native_ns",
+            "validation",
+            "warmup",
+            "worker_pid"
+          ],
+          "run_keys": [
+            "execution_queries",
+            "execution_subject",
+            "report",
+            "returncode",
+            "selfhost_execution_profile",
+            "started",
+            "status",
+            "stderr_sha256",
+            "stdout_sha256",
+            "termination_confirmed",
+            "wall_ns"
+          ]
+        }
+      ],
+      "runtime_binary": {
+        "bytes": 57181992,
+        "path": "/home/qian-qi/hia-audit-38b4-20261211/runtime-leaf-common-4fa-target-38b4/debug/hepta-runtime",
+        "sha256": "33ae2be85762efb58a032969a69ac9bf4973fb172b0a81cab3fe153ce404517f"
+      },
+      "session_call_counts": {
+        "delivery": 32,
+        "execution": 107
+      },
+      "sha256": "382452337a2784255920d7126b4a59a0bee6c529d944dc35fa8f88f3346048a4",
+      "source_identity_after": {
+        "hepta": {
+          "commit": "ac8d09cc80808d2e6bbbe22e47b9f6d0f0426db6",
+          "tree": "c13edbbf427c654d3bb57204d96d7ae7f738225a"
+        },
+        "runtime": {
+          "commit": "4fa469049b256c6e7be12107d37565fb1c340ab3",
+          "tree": "aa58984770baaf4cb2219499d195400e73eed5a3"
+        }
+      },
+      "source_identity_before": {
+        "hepta": {
+          "commit": "ac8d09cc80808d2e6bbbe22e47b9f6d0f0426db6",
+          "tree": "c13edbbf427c654d3bb57204d96d7ae7f738225a"
+        },
+        "runtime": {
+          "commit": "4fa469049b256c6e7be12107d37565fb1c340ab3",
+          "tree": "aa58984770baaf4cb2219499d195400e73eed5a3"
+        }
+      },
+      "source_identity_unchanged": true,
+      "status": "PASS",
+      "validators_sha256": "de6e74ac0842bc07c3e37b36f97f01427ed22f454e6a28de5e71b313a98e0f55"
+    }
+  },
+  "scope": "Read-only extraction of completed original local attempts; no MCP/native/solver invocation and no source edits",
+  "source_successor": {
+    "base": "4fa469049b256c6e7be12107d37565fb1c340ab3",
+    "diff": {
+      "bytes": 23240,
+      "path": "/home/qian-qi/hia-audit-38b4-20261211/evidence/runtime/b11-common-4fa/local-lifecycle-evidence-v1/budget-order-v1.patch",
+      "sha256": "f3a857f598921b0b285fd81523a1248cd0988451b83b6f1db6c93a906d360159"
+    },
+    "files": {
+      "tests/hia_native_helper_mcp_integration.py": "43662205abc9e81fbe66ffed8a0eca3b04dd89637b2d92d800c2b99a7b05ad59",
+      "tests/test_hia_native_helper_mcp_integration.py": "5c1f394dec17ae42171319dbbbcf71b4637775c140302190a56a1bce7ccfb4c9"
+    },
+    "ledger_check": {
+      "output": "{\"by_family\": {\"adb\": {\"qualified_tools\": 0, \"upstream_tools\": 24}, \"android\": {\"qualified_tools\": 0, \"upstream_tools\": 5}, \"apktool\": {\"qualified_tools\": 0, \"upstream_tools\": 2}, \"application\": {\"qualified_tools\": 0, \"upstream_tools\": 18}, \"artifact\": {\"qualified_tools\": 0, \"upstream_tools\": 23}, \"browser\": {\"qualified_tools\": 0, \"upstream_tools\": 12}, \"direct\": {\"qualified_tools\": 0, \"upstream_tools\": 41}, \"electron\": {\"qualified_tools\": 0, \"upstream_tools\": 6}, \"enhanced\": {\"qualified_tools\": 0, \"upstream_tools\": 15}, \"firmware\": {\"qualified_tools\": 0, \"upstream_tools\": 2}, \"flutter\": {\"qualified_tools\": 0, \"upstream_tools\": 2}, \"frida\": {\"qualified_tools\": 0, \"upstream_tools\": 9}, \"javascript-runtime\": {\"qualified_tools\": 0, \"upstream_tools\": 2}, \"jeb\": {\"qualified_tools\": 0, \"upstream_tools\": 4}, \"managed\": {\"qualified_tools\": 0, \"upstream_tools\": 7}, \"native\": {\"qualified_tools\": 0, \"upstream_tools\": 32}, \"pcap\": {\"qualified_tools\": 0, \"upstream_tools\": 2}, \"session\": {\"qualified_tools\": 0, \"upstream_tools\": 23}}, \"families\": 18, \"implementation_counts\": {\"absent\": 187, \"partial_operation\": 23, \"related_facility\": 19}, \"mapping_check\": \"PASS\", \"native_interfaces\": 37, \"open_tools\": 229, \"parity_gate\": \"OPEN\", \"published_tools\": 229, \"qualified_tools\": 0, \"raw_reference_authenticity\": \"NOT_REVERIFIED\"}\n",
+      "returncode": 0,
+      "sha256": "29da3fd905c5efb998bd1c324431b63b3db13dd4f72f26e7d01c711ce41c1c33"
+    }
+  },
+  "status": "PASS"
+}

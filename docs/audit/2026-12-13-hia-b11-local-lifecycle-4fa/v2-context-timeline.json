@@ -1,0 +1,1505 @@
+{
+  "job_record_keys": [
+    "args",
+    "created_unix_ms",
+    "cwd",
+    "env_keys",
+    "executable",
+    "execution_mode",
+    "host",
+    "id",
+    "idempotency_key",
+    "launch_error",
+    "launch_state",
+    "remote_job_dir",
+    "request_digest",
+    "request_fingerprint",
+    "ssh_target",
+    "system_jobctl",
+    "unit"
+  ],
+  "original_checks": {
+    "delivery_real_emit_independent_proof_and_execution_refusal": true,
+    "evaluation_all_u8_fresh_proof_live_RX_full_RAX_and_unknown_costs": true
+  },
+  "original_error": {
+    "message": "hia_adopt: expected completed, got {\"contract_version\": \"hepta.hia.agent-native.v1\", \"error\": {\"code\": \"E_HIA_BUDGET\", \"details_artifact\": null, \"message\": \"context total wall budget has expired\", \"phase\": \"context\", \"retry_action\": \"correct_input\"}, \"request_id\": \"r-7a97d645c361fc4c90354e51ab6a1dff20ae61f301a822ad135d5bf26266a666\", \"status\": \"rejected\"}",
+    "traceback": "Traceback (most recent call last):\n  File \"/home/qian-qi/hia-audit-38b4-20261211/evidence/runtime/b11-common-4fa/local_leaf_driver_v2.py\", line 265, in <module>\n    adopted=client.result(\"hia_adopt\",adopt_args)\n  File \"/home/qian-qi/hia-audit-38b4-20261211/common-ac8-local-mcp-4fa-38b4/tools/hia_agent_native_qualification.py\", line 162, in result\n    return self.call(tool, arguments)[\"result\"]\n           ~~~~~~~~~^^^^^^^^^^^^^^^^^\n  File \"/home/qian-qi/hia-audit-38b4-20261211/common-ac8-local-mcp-4fa-38b4/tools/hia_agent_native_qualification.py\", line 157, in call\n    raise QualificationFailure(f\"{tool}: expected {expected_status}, got \"\n                               + json.dumps(response, ensure_ascii=False))\ntools.hia_agent_native_transport.QualificationFailure: hia_adopt: expected completed, got {\"contract_version\": \"hepta.hia.agent-native.v1\", \"error\": {\"code\": \"E_HIA_BUDGET\", \"details_artifact\": null, \"message\": \"context total wall budget has expired\", \"phase\": \"context\", \"retry_action\": \"correct_input\"}, \"request_id\": \"r-7a97d645c361fc4c90354e51ab6a1dff20ae61f301a822ad135d5bf26266a666\", \"status\": \"rejected\"}\n",
+    "type": "QualificationFailure"
+  },
+  "original_job_count": 86,
+  "original_status": "HOLD",
+  "schema": "hepta.audit.local-v2-context-timeline.v1",
+  "scope": "Read-only analysis of the original fixed report; no new worker/compiler/solver/evaluation/adoption run",
+  "sessions": {
+    "delivery": {
+      "by_tool_after_context": {
+        "hia_adopt": {
+          "calls": 1,
+          "elapsed_ns": 1452580795
+        },
+        "hia_artifact": {
+          "calls": 2,
+          "elapsed_ns": 2761235767
+        },
+        "hia_candidate": {
+          "calls": 1,
+          "elapsed_ns": 1856066249
+        },
+        "hia_emit": {
+          "calls": 1,
+          "elapsed_ns": 1760072744
+        },
+        "hia_evaluate": {
+          "calls": 1,
+          "elapsed_ns": 1550540786
+        },
+        "hia_read": {
+          "calls": 15,
+          "elapsed_ns": 19480811074
+        },
+        "hia_verify": {
+          "calls": 4,
+          "elapsed_ns": 6491498011
+        }
+      },
+      "calls": 32,
+      "comparison_context_arguments": {
+        "baseline_program": null,
+        "budget": {
+          "cost_policy": {
+            "id": "a-77d50f5c07e34e81b5eceb12649eeb31",
+            "sha256": "8432bf9f24bc4ff5281ae068a76234ddd6a41425c013a3d4151471398275d4ca",
+            "uri": "hia://artifacts/74aec36d6c48451ebc98ffd1693ec866"
+          },
+          "max_candidates": 128,
+          "max_memory_bytes": "536870912",
+          "max_model_tokens": 0,
+          "max_native_wall_ms": 10000,
+          "max_total_wall_ms": 120000
+        },
+        "catalog_sha256": "a2dc2e8b9754ea484c7ec9c3fa3dfb60ba0a45c568cf4f6106183536cdd43807",
+        "compiler_profile": {
+          "id": "hia-compiler-v1",
+          "sha256": "73811f259bcb5470bdc1e9e84e35bd9f9227108d516f98502f5142b4a3c94a18"
+        },
+        "objective": {
+          "id": "a-856ef4da360045f6b12551e019d9ff96",
+          "sha256": "76a851b1106ba738de668143f52a71c204550a0cfc56fbaf8f92b05c7aa86c35",
+          "uri": "hia://artifacts/5bddaf7d0e9a4e45a06111d0d89834a9"
+        },
+        "request_key": "hia-qualification/local-b11-4fa-ac8-v2-38b4/requests/delivery/4/call",
+        "target_profile": {
+          "id": "hia-target-v1",
+          "sha256": "1b899b87637db6848c49d31e6df0b66cde994ee3d2a5a426141bc2468d080dd7"
+        },
+        "workload": {
+          "id": "a-d589da0c35b94d4eb0d78efa24c780f7",
+          "sha256": "664010c81d7c60c50ee5d3cdc014df0259ad562de6f8da2d9569c8136e560bd8",
+          "uri": "hia://artifacts/3c7b4c239a54445b8a9f8c0299842f64"
+        }
+      },
+      "comparison_context_call_index": 6,
+      "comparison_context_response": {
+        "contract_version": "hepta.hia.agent-native.v1",
+        "request_id": "r-b8e3b2f4ec2eb502a1ec4ffdd4d16d0491dc874db594048879db238d32a1ae0a",
+        "result": {
+          "compiler_profile": {
+            "id": "hia-compiler-v1",
+            "sha256": "73811f259bcb5470bdc1e9e84e35bd9f9227108d516f98502f5142b4a3c94a18"
+          },
+          "context": {
+            "id": "ctx-1b11fb8473d6483fa583daccf07e8e90",
+            "sha256": "568db7c96dde11fc0c9ab11019e7598d86ed36b6889782b83bcb6d5d538f5656"
+          },
+          "context_is_execution_authority": false,
+          "manifest": {
+            "id": "a-1f51f0044e1e486d82bcfd4883c68332",
+            "sha256": "568db7c96dde11fc0c9ab11019e7598d86ed36b6889782b83bcb6d5d538f5656",
+            "uri": "hia://artifacts/0af28903025344f2bc7bd2635187869c"
+          },
+          "resource_reservation_held": false,
+          "sampled_at": "2026-12-13T08:27:08.074667+00:00",
+          "target_profile": {
+            "id": "hia-target-v1",
+            "sha256": "1b899b87637db6848c49d31e6df0b66cde994ee3d2a5a426141bc2468d080dd7"
+          }
+        },
+        "status": "completed"
+      },
+      "elapsed_after_context_ns": 35352805426,
+      "timeline": [
+        {
+          "after_comparison_context": false,
+          "elapsed_ns": 1970569683,
+          "error_code": null,
+          "index": 0,
+          "status": "completed",
+          "tool": "hia_describe"
+        },
+        {
+          "after_comparison_context": false,
+          "elapsed_ns": 1620054313,
+          "error_code": null,
+          "index": 1,
+          "status": "completed",
+          "tool": "hia_read"
+        },
+        {
+          "after_comparison_context": false,
+          "elapsed_ns": 1514988487,
+          "error_code": null,
+          "index": 2,
+          "status": "completed",
+          "tool": "hia_read"
+        },
+        {
+          "after_comparison_context": false,
+          "elapsed_ns": 1391136177,
+          "error_code": null,
+          "index": 3,
+          "owner": {
+            "created_unix_ms": 1797150423131,
+            "id": "1a26e83385b-1e07aa-4",
+            "idempotency_key": "hia-agent-941cceb2d7e7ff2e742250b5d688782b63c31e874a20f5a1369e759e2a7aa4b8",
+            "launch_state": "launched",
+            "remote_job_dir": "/home/qian-qi/hia-audit-38b4-20261211/evidence/runtime/b11-common-4fa/local-mcp-v2.private/delivery-owner-state/jobs/1a26e83385b-1e07aa-4",
+            "request_digest": "7b7f8a208332cfc4cc8dc170d8395ed3fb5043cffaaadc1d3660f285d9cc656a"
+          },
+          "status": "completed",
+          "tool": "hia_artifact"
+        },
+        {
+          "after_comparison_context": false,
+          "elapsed_ns": 1381828714,
+          "error_code": null,
+          "index": 4,
+          "owner": {
+            "created_unix_ms": 1797150424565,
+            "id": "1a26e833df5-1e07aa-5",
+            "idempotency_key": "hia-agent-ed84265e19e0839e0f9d16e8202406ac40d3587b972da5e4b5e02db8ded403fd",
+            "launch_state": "launched",
+            "remote_job_dir": "/home/qian-qi/hia-audit-38b4-20261211/evidence/runtime/b11-common-4fa/local-mcp-v2.private/delivery-owner-state/jobs/1a26e833df5-1e07aa-5",
+            "request_digest": "e07fea132a252897c89b3778d8b2adc40a8ef9ff47b82b4b8770669b06185293"
+          },
+          "status": "completed",
+          "tool": "hia_artifact"
+        },
+        {
+          "after_comparison_context": false,
+          "elapsed_ns": 1477637573,
+          "error_code": null,
+          "index": 5,
+          "owner": {
+            "created_unix_ms": 1797150425943,
+            "id": "1a26e834357-1e07aa-6",
+            "idempotency_key": "hia-agent-f0fd3388a4516a7daa1b4f0f43922b66b50016bb94b02d26cc4acda084a56df5",
+            "launch_state": "launched",
+            "remote_job_dir": "/home/qian-qi/hia-audit-38b4-20261211/evidence/runtime/b11-common-4fa/local-mcp-v2.private/delivery-owner-state/jobs/1a26e834357-1e07aa-6",
+            "request_digest": "097dae505023d207182df55f7c4f5bb50ffa5e56c8f7ccd90ef0b9b1407ef32c"
+          },
+          "status": "completed",
+          "tool": "hia_artifact"
+        },
+        {
+          "after_comparison_context": false,
+          "elapsed_ns": 1358003661,
+          "error_code": null,
+          "index": 6,
+          "owner": {
+            "created_unix_ms": 1797150427444,
+            "id": "1a26e834934-1e07aa-7",
+            "idempotency_key": "hia-agent-e9413ec1c5cc934e002756a1ef89eefd0c40c08eec4a4855fd080cbc39e90166",
+            "launch_state": "launched",
+            "remote_job_dir": "/home/qian-qi/hia-audit-38b4-20261211/evidence/runtime/b11-common-4fa/local-mcp-v2.private/delivery-owner-state/jobs/1a26e834934-1e07aa-7",
+            "request_digest": "6c87d82b741511870f29bfb9864d983cfd39951723eab2c60f7a3ce013870ae5"
+          },
+          "status": "completed",
+          "tool": "hia_context"
+        },
+        {
+          "after_comparison_context": true,
+          "elapsed_ns": 1472848531,
+          "error_code": null,
+          "index": 7,
+          "owner": {
+            "created_unix_ms": 1797150428818,
+            "id": "1a26e834e92-1e07aa-8",
+            "idempotency_key": "hia-agent-18a4eb523f7741e324f068544933e4208e606c2c3954cc8df9584c9616c30abb",
+            "launch_state": "launched",
+            "remote_job_dir": "/home/qian-qi/hia-audit-38b4-20261211/evidence/runtime/b11-common-4fa/local-mcp-v2.private/delivery-owner-state/jobs/1a26e834e92-1e07aa-8",
+            "request_digest": "1f938e13008baf7eb60e2d736dc65f72f3182b34365d887197a5203e08b6a805"
+          },
+          "status": "completed",
+          "tool": "hia_artifact"
+        },
+        {
+          "after_comparison_context": true,
+          "elapsed_ns": 1856066249,
+          "error_code": null,
+          "index": 8,
+          "owner": {
+            "created_unix_ms": 1797150430319,
+            "id": "1a26e83546f-1e07aa-9",
+            "idempotency_key": "hia-agent-693c7c1c501f7a4c80fe741fd6ada91adfda799e9a1565fcdd15c61feb70b019",
+            "launch_state": "launched",
+            "remote_job_dir": "/home/qian-qi/hia-audit-38b4-20261211/evidence/runtime/b11-common-4fa/local-mcp-v2.private/delivery-owner-state/jobs/1a26e83546f-1e07aa-9",
+            "request_digest": "44eab83e4d27599fea153b57dce22aa56c0e18ddcfb026f337c9f0635ad634de"
+          },
+          "status": "completed",
+          "tool": "hia_candidate"
+        },
+        {
+          "after_comparison_context": true,
+          "elapsed_ns": 1742338293,
+          "error_code": null,
+          "index": 9,
+          "owner": {
+            "created_unix_ms": 1797150432201,
+            "id": "1a26e835bc9-1e07aa-a",
+            "idempotency_key": "hia-agent-38cae8cfc351e014af30a4a85590b9825c8744d7899cb41d622b29c93109691f",
+            "launch_state": "launched",
+            "remote_job_dir": "/home/qian-qi/hia-audit-38b4-20261211/evidence/runtime/b11-common-4fa/local-mcp-v2.private/delivery-owner-state/jobs/1a26e835bc9-1e07aa-a",
+            "request_digest": "53e9feede29f6a5746ece12cf4f1f51190ea9cb292c59455b301de514a767dbb"
+          },
+          "status": "completed",
+          "tool": "hia_verify"
+        },
+        {
+          "after_comparison_context": true,
+          "elapsed_ns": 1288387236,
+          "error_code": null,
+          "index": 10,
+          "owner": {
+            "created_unix_ms": 1797150433905,
+            "id": "1a26e836271-1e07aa-b",
+            "idempotency_key": "hia-agent-0751dcb9c3f2b861343e4dbc256a2c01a418531d6074d97b5760a4830d748fb2",
+            "launch_state": "launched",
+            "remote_job_dir": "/home/qian-qi/hia-audit-38b4-20261211/evidence/runtime/b11-common-4fa/local-mcp-v2.private/delivery-owner-state/jobs/1a26e836271-1e07aa-b",
+            "request_digest": "99ab46aad062d0e4f9570f9869b18976e2ab537cd72aa95bd9ed80a2f9da9710"
+          },
+          "status": "completed",
+          "tool": "hia_artifact"
+        },
+        {
+          "after_comparison_context": true,
+          "elapsed_ns": 1760072744,
+          "error_code": null,
+          "index": 11,
+          "owner": {
+            "created_unix_ms": 1797150435213,
+            "id": "1a26e83678d-1e07aa-c",
+            "idempotency_key": "hia-agent-a0c70d08ed6c7d12d9f5c921c734858a93df8fcbbb609486eb69cb43bb149325",
+            "launch_state": "launched",
+            "remote_job_dir": "/home/qian-qi/hia-audit-38b4-20261211/evidence/runtime/b11-common-4fa/local-mcp-v2.private/delivery-owner-state/jobs/1a26e83678d-1e07aa-c",
+            "request_digest": "142d5df3b1b823f6444f1be8a17b9a5d272f9f82c66afbdbfbe0717fd3f1065e"
+          },
+          "status": "completed",
+          "tool": "hia_emit"
+        },
+        {
+          "after_comparison_context": true,
+          "elapsed_ns": 1729329673,
+          "error_code": null,
+          "index": 12,
+          "owner": {
+            "created_unix_ms": 1797150436984,
+            "id": "1a26e836e78-1e07aa-d",
+            "idempotency_key": "hia-agent-4217c397de14248b7c82ffdd5d0611e28d94c7e09e16e2b741b67f5f5cce1908",
+            "launch_state": "launched",
+            "remote_job_dir": "/home/qian-qi/hia-audit-38b4-20261211/evidence/runtime/b11-common-4fa/local-mcp-v2.private/delivery-owner-state/jobs/1a26e836e78-1e07aa-d",
+            "request_digest": "94da20f6e9401f1d8f6ad19cf7cdacb8157b877f5130dd441c1ee45100683512"
+          },
+          "status": "completed",
+          "tool": "hia_verify"
+        },
+        {
+          "after_comparison_context": true,
+          "elapsed_ns": 835555895,
+          "error_code": null,
+          "index": 13,
+          "owner": {
+            "created_unix_ms": 1797150436984,
+            "id": "1a26e836e78-1e07aa-d",
+            "idempotency_key": "hia-agent-4217c397de14248b7c82ffdd5d0611e28d94c7e09e16e2b741b67f5f5cce1908",
+            "launch_state": "launched",
+            "remote_job_dir": "/home/qian-qi/hia-audit-38b4-20261211/evidence/runtime/b11-common-4fa/local-mcp-v2.private/delivery-owner-state/jobs/1a26e836e78-1e07aa-d",
+            "request_digest": "94da20f6e9401f1d8f6ad19cf7cdacb8157b877f5130dd441c1ee45100683512"
+          },
+          "status": "completed",
+          "tool": "hia_verify"
+        },
+        {
+          "after_comparison_context": true,
+          "elapsed_ns": 1287018444,
+          "error_code": null,
+          "index": 14,
+          "status": "completed",
+          "tool": "hia_read"
+        },
+        {
+          "after_comparison_context": true,
+          "elapsed_ns": 1332657818,
+          "error_code": null,
+          "index": 15,
+          "status": "completed",
+          "tool": "hia_read"
+        },
+        {
+          "after_comparison_context": true,
+          "elapsed_ns": 1519406802,
+          "error_code": null,
+          "index": 16,
+          "status": "completed",
+          "tool": "hia_read"
+        },
+        {
+          "after_comparison_context": true,
+          "elapsed_ns": 1457235904,
+          "error_code": null,
+          "index": 17,
+          "status": "completed",
+          "tool": "hia_read"
+        },
+        {
+          "after_comparison_context": true,
+          "elapsed_ns": 1615395581,
+          "error_code": null,
+          "index": 18,
+          "status": "completed",
+          "tool": "hia_read"
+        },
+        {
+          "after_comparison_context": true,
+          "elapsed_ns": 1560865033,
+          "error_code": null,
+          "index": 19,
+          "status": "completed",
+          "tool": "hia_read"
+        },
+        {
+          "after_comparison_context": true,
+          "elapsed_ns": 1414064292,
+          "error_code": null,
+          "index": 20,
+          "status": "completed",
+          "tool": "hia_read"
+        },
+        {
+          "after_comparison_context": true,
+          "elapsed_ns": 1461089099,
+          "error_code": null,
+          "index": 21,
+          "status": "completed",
+          "tool": "hia_read"
+        },
+        {
+          "after_comparison_context": true,
+          "elapsed_ns": 1695221589,
+          "error_code": null,
+          "index": 22,
+          "status": "completed",
+          "tool": "hia_read"
+        },
+        {
+          "after_comparison_context": true,
+          "elapsed_ns": 1553949568,
+          "error_code": null,
+          "index": 23,
+          "status": "completed",
+          "tool": "hia_read"
+        },
+        {
+          "after_comparison_context": true,
+          "elapsed_ns": 924666640,
+          "error_code": null,
+          "index": 24,
+          "status": "completed",
+          "tool": "hia_read"
+        },
+        {
+          "after_comparison_context": true,
+          "elapsed_ns": 829267969,
+          "error_code": null,
+          "index": 25,
+          "status": "completed",
+          "tool": "hia_read"
+        },
+        {
+          "after_comparison_context": true,
+          "elapsed_ns": 867316236,
+          "error_code": null,
+          "index": 26,
+          "status": "completed",
+          "tool": "hia_read"
+        },
+        {
+          "after_comparison_context": true,
+          "elapsed_ns": 938972196,
+          "error_code": null,
+          "index": 27,
+          "status": "completed",
+          "tool": "hia_read"
+        },
+        {
+          "after_comparison_context": true,
+          "elapsed_ns": 1023683903,
+          "error_code": null,
+          "index": 28,
+          "status": "completed",
+          "tool": "hia_read"
+        },
+        {
+          "after_comparison_context": true,
+          "elapsed_ns": 2184274150,
+          "error_code": null,
+          "index": 29,
+          "owner": {
+            "created_unix_ms": 1797150459283,
+            "id": "1a26e83c593-1e07aa-18",
+            "idempotency_key": "hia-agent-904775f80a30296d71ae42a6618e0d22c0e628fa74ae9061433f249c1e656fc1",
+            "launch_state": "launched",
+            "remote_job_dir": "/home/qian-qi/hia-audit-38b4-20261211/evidence/runtime/b11-common-4fa/local-mcp-v2.private/delivery-owner-state/jobs/1a26e83c593-1e07aa-18",
+            "request_digest": "71cb3854a421a16d60b15bc38ec7021d190f483c39020895a4f8e511e572ca44"
+          },
+          "status": "completed",
+          "tool": "hia_verify"
+        },
+        {
+          "after_comparison_context": true,
+          "elapsed_ns": 1550540786,
+          "error_code": "E_HIA_EXECUTION_PROFILE",
+          "index": 30,
+          "owner": {
+            "created_unix_ms": 1797150461500,
+            "id": "1a26e83ce3c-1e07aa-19",
+            "idempotency_key": "hia-agent-c87ab34133687a02e0711072f258657514f3141972da08e772cb84a38de74615",
+            "launch_state": "launched",
+            "remote_job_dir": "/home/qian-qi/hia-audit-38b4-20261211/evidence/runtime/b11-common-4fa/local-mcp-v2.private/delivery-owner-state/jobs/1a26e83ce3c-1e07aa-19",
+            "request_digest": "f07479e167101307b4d66b3b49cb71fb93b5b1ac1f2f3179e5892cc887256d7e"
+          },
+          "status": "rejected",
+          "tool": "hia_evaluate"
+        },
+        {
+          "after_comparison_context": true,
+          "elapsed_ns": 1452580795,
+          "error_code": "E_HIA_EXECUTION_PROFILE",
+          "index": 31,
+          "owner": {
+            "created_unix_ms": 1797150463031,
+            "id": "1a26e83d437-1e07aa-1a",
+            "idempotency_key": "hia-agent-40368996b31b0c14161235b413f400ad4c6292ce940903af16a70c69f530a0a8",
+            "launch_state": "launched",
+            "remote_job_dir": "/home/qian-qi/hia-audit-38b4-20261211/evidence/runtime/b11-common-4fa/local-mcp-v2.private/delivery-owner-state/jobs/1a26e83d437-1e07aa-1a",
+            "request_digest": "c0a46c8f29f8f71f60063e0b3850636f84168165f3f72f42c8b8251d4ad702a4"
+          },
+          "status": "rejected",
+          "tool": "hia_adopt"
+        }
+      ]
+    },
+    "execution": {
+      "by_tool_after_context": {
+        "hia_adopt": {
+          "calls": 1,
+          "elapsed_ns": 2491354084
+        },
+        "hia_artifact": {
+          "calls": 3,
+          "elapsed_ns": 4412306858
+        },
+        "hia_candidate": {
+          "calls": 1,
+          "elapsed_ns": 1478719171
+        },
+        "hia_emit": {
+          "calls": 2,
+          "elapsed_ns": 3728016848
+        },
+        "hia_evaluate": {
+          "calls": 1,
+          "elapsed_ns": 4256827079
+        },
+        "hia_read": {
+          "calls": 59,
+          "elapsed_ns": 107451879090
+        },
+        "hia_verify": {
+          "calls": 6,
+          "elapsed_ns": 7278844707
+        }
+      },
+      "calls": 87,
+      "comparison_context_arguments": {
+        "baseline_program": {
+          "id": "a-637395a2fe1f432ea9b6201502153052",
+          "sha256": "db02da380243edcb751e382535cb112cf6253ad96cef3bd68e7ae1117e9ebdde",
+          "uri": "hia://artifacts/a6362c94ea8c43f292c42ed6fedba205"
+        },
+        "budget": {
+          "cost_policy": {
+            "id": "a-bd332b81f2684d51ae2b185c20cb7fb2",
+            "sha256": "40333ba853c85bd441b93478dd78a38e539fbd8bbb3b97e6b9b5de6b565971cc",
+            "uri": "hia://artifacts/c02d16e8cb7d43dda8dafa7f6291bf2f"
+          },
+          "max_candidates": 128,
+          "max_memory_bytes": "536870912",
+          "max_model_tokens": 0,
+          "max_native_wall_ms": 10000,
+          "max_total_wall_ms": 120000
+        },
+        "catalog_sha256": "a2dc2e8b9754ea484c7ec9c3fa3dfb60ba0a45c568cf4f6106183536cdd43807",
+        "compiler_profile": {
+          "id": "hia-compiler-v1",
+          "sha256": "c49ed5d05ffeb772a7f8e837ad8ad990297bc083155244e8ab54a586004958aa"
+        },
+        "objective": {
+          "id": "a-c83a2952b1cd402eb29b7fd9b129f6b6",
+          "sha256": "25241a6a24e07377ff02464818fb527ad5e46aabee38abc49bc8d3596ec70214",
+          "uri": "hia://artifacts/b58fa3622b654c8585189db9cf433b34"
+        },
+        "request_key": "hia-qualification/local-b11-4fa-ac8-v2-38b4/requests/execution/11/call",
+        "target_profile": {
+          "id": "hia-target-v1",
+          "sha256": "1b899b87637db6848c49d31e6df0b66cde994ee3d2a5a426141bc2468d080dd7"
+        },
+        "workload": {
+          "id": "a-c16e526cb91342ad86498e2a438ba9ea",
+          "sha256": "664010c81d7c60c50ee5d3cdc014df0259ad562de6f8da2d9569c8136e560bd8",
+          "uri": "hia://artifacts/ffe27b65fb354033bad5a2410ad360b5"
+        }
+      },
+      "comparison_context_call_index": 13,
+      "comparison_context_response": {
+        "contract_version": "hepta.hia.agent-native.v1",
+        "request_id": "r-19016a79f12b6e4b4e338c71abf1b6c212bb7edcd4182bf6b8956e048ac8dd44",
+        "result": {
+          "compiler_profile": {
+            "id": "hia-compiler-v1",
+            "sha256": "c49ed5d05ffeb772a7f8e837ad8ad990297bc083155244e8ab54a586004958aa"
+          },
+          "context": {
+            "id": "ctx-604bb47e92264fba80aed56207355012",
+            "sha256": "bd790c518de2e24a8391d242f9206af90456bc057d9a6954244c4d7e21c7d25f"
+          },
+          "context_is_execution_authority": false,
+          "manifest": {
+            "id": "a-0d94cf8457a34268b680a615f12eee4b",
+            "sha256": "bd790c518de2e24a8391d242f9206af90456bc057d9a6954244c4d7e21c7d25f",
+            "uri": "hia://artifacts/7b0405c700234cef9fb3e5dcfb8040ce"
+          },
+          "resource_reservation_held": false,
+          "sampled_at": "2026-12-13T08:28:05.495408+00:00",
+          "target_profile": {
+            "id": "hia-target-v1",
+            "sha256": "1b899b87637db6848c49d31e6df0b66cde994ee3d2a5a426141bc2468d080dd7"
+          }
+        },
+        "status": "completed"
+      },
+      "elapsed_after_context_ns": 131097947837,
+      "timeline": [
+        {
+          "after_comparison_context": false,
+          "elapsed_ns": 1780269867,
+          "error_code": null,
+          "index": 0,
+          "status": "completed",
+          "tool": "hia_describe"
+        },
+        {
+          "after_comparison_context": false,
+          "elapsed_ns": 1333072296,
+          "error_code": null,
+          "index": 1,
+          "status": "completed",
+          "tool": "hia_read"
+        },
+        {
+          "after_comparison_context": false,
+          "elapsed_ns": 1285931847,
+          "error_code": null,
+          "index": 2,
+          "status": "completed",
+          "tool": "hia_read"
+        },
+        {
+          "after_comparison_context": false,
+          "elapsed_ns": 1537864279,
+          "error_code": null,
+          "index": 3,
+          "owner": {
+            "created_unix_ms": 1797150469353,
+            "id": "1a26e83ece9-1e3373-4",
+            "idempotency_key": "hia-agent-61716ef969b884d21d7c074a73422fad7f4c0410149542ad1df76a8dfef1b1b9",
+            "launch_state": "launched",
+            "remote_job_dir": "/home/qian-qi/hia-audit-38b4-20261211/evidence/runtime/b11-common-4fa/local-mcp-v2.private/execution-owner-state/jobs/1a26e83ece9-1e3373-4",
+            "request_digest": "8ee78948d7d9db48ff7a074bcd222973ee6e60133d0f5550476db141d0338673"
+          },
+          "status": "completed",
+          "tool": "hia_artifact"
+        },
+        {
+          "after_comparison_context": false,
+          "elapsed_ns": 1766408725,
+          "error_code": null,
+          "index": 4,
+          "owner": {
+            "created_unix_ms": 1797150470944,
+            "id": "1a26e83f320-1e3373-5",
+            "idempotency_key": "hia-agent-b80ceddaebbb5f3fad3ed65e617de24f8dc126ebd805670cfe1aa3c3760f7c70",
+            "launch_state": "launched",
+            "remote_job_dir": "/home/qian-qi/hia-audit-38b4-20261211/evidence/runtime/b11-common-4fa/local-mcp-v2.private/execution-owner-state/jobs/1a26e83f320-1e3373-5",
+            "request_digest": "bc1e24d72114717a898bca4445b676ee9aa088c4591a4f630fd494ccd6f8ed67"
+          },
+          "status": "completed",
+          "tool": "hia_artifact"
+        },
+        {
+          "after_comparison_context": false,
+          "elapsed_ns": 1408994082,
+          "error_code": null,
+          "index": 5,
+          "owner": {
+            "created_unix_ms": 1797150472692,
+            "id": "1a26e83f9f4-1e3373-6",
+            "idempotency_key": "hia-agent-2119071579e8a14b7817106ab7b0fbec2dd96735958c4fc8e91521e016f77f72",
+            "launch_state": "launched",
+            "remote_job_dir": "/home/qian-qi/hia-audit-38b4-20261211/evidence/runtime/b11-common-4fa/local-mcp-v2.private/execution-owner-state/jobs/1a26e83f9f4-1e3373-6",
+            "request_digest": "b9e1477a211ec48037eb0e1361044b271ba62fd4dac41fb10c1f9f429f86cca6"
+          },
+          "status": "completed",
+          "tool": "hia_artifact"
+        },
+        {
+          "after_comparison_context": false,
+          "elapsed_ns": 1329725947,
+          "error_code": null,
+          "index": 6,
+          "owner": {
+            "created_unix_ms": 1797150474086,
+            "id": "1a26e83ff66-1e3373-7",
+            "idempotency_key": "hia-agent-df72e3d0c5af4546350488b417bcb7c84da4c90cc2e83d6c1e68f67468dc1900",
+            "launch_state": "launched",
+            "remote_job_dir": "/home/qian-qi/hia-audit-38b4-20261211/evidence/runtime/b11-common-4fa/local-mcp-v2.private/execution-owner-state/jobs/1a26e83ff66-1e3373-7",
+            "request_digest": "fccb182b9e9ec174d4e617f34b88f6fe35aceb0afb3b04477ff6ab1ac7f9068a"
+          },
+          "status": "completed",
+          "tool": "hia_context"
+        },
+        {
+          "after_comparison_context": false,
+          "elapsed_ns": 1274213620,
+          "error_code": null,
+          "index": 7,
+          "owner": {
+            "created_unix_ms": 1797150475416,
+            "id": "1a26e840498-1e3373-8",
+            "idempotency_key": "hia-agent-df60ec5dfd5876160b0296c3fd3ba6cba6a4202a207af150c73f68a0bed9cd93",
+            "launch_state": "launched",
+            "remote_job_dir": "/home/qian-qi/hia-audit-38b4-20261211/evidence/runtime/b11-common-4fa/local-mcp-v2.private/execution-owner-state/jobs/1a26e840498-1e3373-8",
+            "request_digest": "603dcc5f11269cb69b34474bd77c94c5afc71a5fe52c490d44a3cbdcf60a3b0d"
+          },
+          "status": "completed",
+          "tool": "hia_artifact"
+        },
+        {
+          "after_comparison_context": false,
+          "elapsed_ns": 1546266805,
+          "error_code": null,
+          "index": 8,
+          "owner": {
+            "created_unix_ms": 1797150476729,
+            "id": "1a26e8409b9-1e3373-9",
+            "idempotency_key": "hia-agent-fe156e25c4ace3b352c3317e807f2dacb536ff25a5a15bcb9873e7abe07057fd",
+            "launch_state": "launched",
+            "remote_job_dir": "/home/qian-qi/hia-audit-38b4-20261211/evidence/runtime/b11-common-4fa/local-mcp-v2.private/execution-owner-state/jobs/1a26e8409b9-1e3373-9",
+            "request_digest": "984d9e4128ae34fbb9929f4a157adeca9d746ede751e5eaf7fcc83f9e44c0350"
+          },
+          "status": "completed",
+          "tool": "hia_candidate"
+        },
+        {
+          "after_comparison_context": false,
+          "elapsed_ns": 1816437981,
+          "error_code": null,
+          "index": 9,
+          "owner": {
+            "created_unix_ms": 1797150478270,
+            "id": "1a26e840fbe-1e3373-a",
+            "idempotency_key": "hia-agent-1c915210f497763ea78267aa3c81b1a7e29f6d600ce9388803278b3adaec481f",
+            "launch_state": "launched",
+            "remote_job_dir": "/home/qian-qi/hia-audit-38b4-20261211/evidence/runtime/b11-common-4fa/local-mcp-v2.private/execution-owner-state/jobs/1a26e840fbe-1e3373-a",
+            "request_digest": "e22006cf6ae53455aa0fa5afffbf325f9a197e92c1051eac7496b899fa2f6c99"
+          },
+          "status": "completed",
+          "tool": "hia_artifact"
+        },
+        {
+          "after_comparison_context": false,
+          "elapsed_ns": 1841928456,
+          "error_code": null,
+          "index": 10,
+          "owner": {
+            "created_unix_ms": 1797150480103,
+            "id": "1a26e8416e7-1e3373-b",
+            "idempotency_key": "hia-agent-073be2dcc8eb4bc9c45690f1bdbe25415ea5f325d0a5b2709837037d26c95766",
+            "launch_state": "launched",
+            "remote_job_dir": "/home/qian-qi/hia-audit-38b4-20261211/evidence/runtime/b11-common-4fa/local-mcp-v2.private/execution-owner-state/jobs/1a26e8416e7-1e3373-b",
+            "request_digest": "319efc8aa2909d6ec69310d1b9cab7a3ea0cc2316a5d3790035def850aa03b4b"
+          },
+          "status": "completed",
+          "tool": "hia_artifact"
+        },
+        {
+          "after_comparison_context": false,
+          "elapsed_ns": 1502541136,
+          "error_code": null,
+          "index": 11,
+          "owner": {
+            "created_unix_ms": 1797150481943,
+            "id": "1a26e841e17-1e3373-c",
+            "idempotency_key": "hia-agent-77a73b10d70b285ce95e24384381efea27fbf62eeed74d4b5ec78963c9f9871b",
+            "launch_state": "launched",
+            "remote_job_dir": "/home/qian-qi/hia-audit-38b4-20261211/evidence/runtime/b11-common-4fa/local-mcp-v2.private/execution-owner-state/jobs/1a26e841e17-1e3373-c",
+            "request_digest": "6b3635e8da0f889720946470d39bcf6c8affc4194312508fd4a8295cb6543129"
+          },
+          "status": "completed",
+          "tool": "hia_artifact"
+        },
+        {
+          "after_comparison_context": false,
+          "elapsed_ns": 1354472520,
+          "error_code": null,
+          "index": 12,
+          "owner": {
+            "created_unix_ms": 1797150483518,
+            "id": "1a26e84243e-1e3373-d",
+            "idempotency_key": "hia-agent-253dc8b7f219e1d747a3a40e075b488409679d3bf10c7843bb6c40d1b1be0f0c",
+            "launch_state": "launched",
+            "remote_job_dir": "/home/qian-qi/hia-audit-38b4-20261211/evidence/runtime/b11-common-4fa/local-mcp-v2.private/execution-owner-state/jobs/1a26e84243e-1e3373-d",
+            "request_digest": "1e2e88de6bc4564b5e135891afb58ca94bd034164e89ea3aead57d8a95bf19cd"
+          },
+          "status": "completed",
+          "tool": "hia_artifact"
+        },
+        {
+          "after_comparison_context": false,
+          "elapsed_ns": 1361773355,
+          "error_code": null,
+          "index": 13,
+          "owner": {
+            "created_unix_ms": 1797150484859,
+            "id": "1a26e84297b-1e3373-e",
+            "idempotency_key": "hia-agent-750388b6bc426d2e9c1043d961a50e8b0b041b9ee248066504e00877be5485b3",
+            "launch_state": "launched",
+            "remote_job_dir": "/home/qian-qi/hia-audit-38b4-20261211/evidence/runtime/b11-common-4fa/local-mcp-v2.private/execution-owner-state/jobs/1a26e84297b-1e3373-e",
+            "request_digest": "7b282baa58e8c17505acb017737cdda117a3d2ccee31a27161d66f539fb4c128"
+          },
+          "status": "completed",
+          "tool": "hia_context"
+        },
+        {
+          "after_comparison_context": true,
+          "elapsed_ns": 1401834079,
+          "error_code": null,
+          "index": 14,
+          "owner": {
+            "created_unix_ms": 1797150486219,
+            "id": "1a26e842ecb-1e3373-f",
+            "idempotency_key": "hia-agent-351de0bbdb76a0babed195581a628900f6d13df77c4980d575f307dc5e977511",
+            "launch_state": "launched",
+            "remote_job_dir": "/home/qian-qi/hia-audit-38b4-20261211/evidence/runtime/b11-common-4fa/local-mcp-v2.private/execution-owner-state/jobs/1a26e842ecb-1e3373-f",
+            "request_digest": "5da32e42a9bfcc5aebabf08be03075f19943cec836ff6f987ae0026e6feb9333"
+          },
+          "status": "completed",
+          "tool": "hia_artifact"
+        },
+        {
+          "after_comparison_context": true,
+          "elapsed_ns": 1478719171,
+          "error_code": null,
+          "index": 15,
+          "owner": {
+            "created_unix_ms": 1797150487624,
+            "id": "1a26e843448-1e3373-10",
+            "idempotency_key": "hia-agent-37f777be7d2837035dd0e3f5fa364f90e0bdcd916d58cc4cfbcdf86ec0de30eb",
+            "launch_state": "launched",
+            "remote_job_dir": "/home/qian-qi/hia-audit-38b4-20261211/evidence/runtime/b11-common-4fa/local-mcp-v2.private/execution-owner-state/jobs/1a26e843448-1e3373-10",
+            "request_digest": "6027521c7cb01362af809e79a1db8324363b0f00c923ac9c7a948b2b305c0ed2"
+          },
+          "status": "completed",
+          "tool": "hia_candidate"
+        },
+        {
+          "after_comparison_context": true,
+          "elapsed_ns": 1443983721,
+          "error_code": null,
+          "index": 16,
+          "owner": {
+            "created_unix_ms": 1797150489140,
+            "id": "1a26e843a34-1e3373-11",
+            "idempotency_key": "hia-agent-8b7b212eb3a35b4caf95174bdbc66455b5ee3749c68b713ca01f5d9cc6ad1b3e",
+            "launch_state": "launched",
+            "remote_job_dir": "/home/qian-qi/hia-audit-38b4-20261211/evidence/runtime/b11-common-4fa/local-mcp-v2.private/execution-owner-state/jobs/1a26e843a34-1e3373-11",
+            "request_digest": "781cc5c828681aff581c91c4d55f654e213e0dcde0641fd2845120c89afaa54f"
+          },
+          "status": "completed",
+          "tool": "hia_verify"
+        },
+        {
+          "after_comparison_context": true,
+          "elapsed_ns": 1319506565,
+          "error_code": null,
+          "index": 17,
+          "owner": {
+            "created_unix_ms": 1797150490562,
+            "id": "1a26e843fc2-1e3373-12",
+            "idempotency_key": "hia-agent-22b9683b97f929fdf3a55a44fecc89dd2b3a28cd948014390acebf8908f9da71",
+            "launch_state": "launched",
+            "remote_job_dir": "/home/qian-qi/hia-audit-38b4-20261211/evidence/runtime/b11-common-4fa/local-mcp-v2.private/execution-owner-state/jobs/1a26e843fc2-1e3373-12",
+            "request_digest": "fc68dd84b8cb50b844e43c2424587e71432a94e4e03131bae3ca45524c6a7e74"
+          },
+          "status": "completed",
+          "tool": "hia_verify"
+        },
+        {
+          "after_comparison_context": true,
+          "elapsed_ns": 1243436329,
+          "error_code": null,
+          "index": 18,
+          "owner": {
+            "created_unix_ms": 1797150491878,
+            "id": "1a26e8444e6-1e3373-13",
+            "idempotency_key": "hia-agent-0631d8e490b99edb3f5b0e0622e29b9b40375daeaf8ea566022d130d6f3d8c17",
+            "launch_state": "launched",
+            "remote_job_dir": "/home/qian-qi/hia-audit-38b4-20261211/evidence/runtime/b11-common-4fa/local-mcp-v2.private/execution-owner-state/jobs/1a26e8444e6-1e3373-13",
+            "request_digest": "941db3d1b73fc51a5cedd8e3843dddf289c5a38f6cbacc4fef57fc4e5ceda3e3"
+          },
+          "status": "completed",
+          "tool": "hia_artifact"
+        },
+        {
+          "after_comparison_context": true,
+          "elapsed_ns": 1781529098,
+          "error_code": null,
+          "index": 19,
+          "owner": {
+            "created_unix_ms": 1797150493136,
+            "id": "1a26e8449d0-1e3373-14",
+            "idempotency_key": "hia-agent-4a31a3cbf46271ab67d922df0e7bfcd1ab074ea7172ac98bb5d1d0d41120e4e9",
+            "launch_state": "launched",
+            "remote_job_dir": "/home/qian-qi/hia-audit-38b4-20261211/evidence/runtime/b11-common-4fa/local-mcp-v2.private/execution-owner-state/jobs/1a26e8449d0-1e3373-14",
+            "request_digest": "670ce0705d54e677ebae1ae2adcf088311fdc163ab4e08a2823430876c45849b"
+          },
+          "status": "completed",
+          "tool": "hia_emit"
+        },
+        {
+          "after_comparison_context": true,
+          "elapsed_ns": 1352134181,
+          "error_code": null,
+          "index": 20,
+          "owner": {
+            "created_unix_ms": 1797150494912,
+            "id": "1a26e8450c0-1e3373-15",
+            "idempotency_key": "hia-agent-3accffc5fd4f69aa9c75364f2ae54fa813c37e94b2e08eb652c614d1ccbe8cf8",
+            "launch_state": "launched",
+            "remote_job_dir": "/home/qian-qi/hia-audit-38b4-20261211/evidence/runtime/b11-common-4fa/local-mcp-v2.private/execution-owner-state/jobs/1a26e8450c0-1e3373-15",
+            "request_digest": "bb0889ccaf36483822e5add1a25ad55d15af5bcc47ffdda1ce3911bf9ea194c5"
+          },
+          "status": "completed",
+          "tool": "hia_verify"
+        },
+        {
+          "after_comparison_context": true,
+          "elapsed_ns": 924806697,
+          "error_code": null,
+          "index": 21,
+          "owner": {
+            "created_unix_ms": 1797150494912,
+            "id": "1a26e8450c0-1e3373-15",
+            "idempotency_key": "hia-agent-3accffc5fd4f69aa9c75364f2ae54fa813c37e94b2e08eb652c614d1ccbe8cf8",
+            "launch_state": "launched",
+            "remote_job_dir": "/home/qian-qi/hia-audit-38b4-20261211/evidence/runtime/b11-common-4fa/local-mcp-v2.private/execution-owner-state/jobs/1a26e8450c0-1e3373-15",
+            "request_digest": "bb0889ccaf36483822e5add1a25ad55d15af5bcc47ffdda1ce3911bf9ea194c5"
+          },
+          "status": "completed",
+          "tool": "hia_verify"
+        },
+        {
+          "after_comparison_context": true,
+          "elapsed_ns": 1693619145,
+          "error_code": null,
+          "index": 22,
+          "status": "completed",
+          "tool": "hia_read"
+        },
+        {
+          "after_comparison_context": true,
+          "elapsed_ns": 1508170768,
+          "error_code": null,
+          "index": 23,
+          "status": "completed",
+          "tool": "hia_read"
+        },
+        {
+          "after_comparison_context": true,
+          "elapsed_ns": 1516394490,
+          "error_code": null,
+          "index": 24,
+          "status": "completed",
+          "tool": "hia_read"
+        },
+        {
+          "after_comparison_context": true,
+          "elapsed_ns": 1480164594,
+          "error_code": null,
+          "index": 25,
+          "status": "completed",
+          "tool": "hia_read"
+        },
+        {
+          "after_comparison_context": true,
+          "elapsed_ns": 1434510743,
+          "error_code": null,
+          "index": 26,
+          "status": "completed",
+          "tool": "hia_read"
+        },
+        {
+          "after_comparison_context": true,
+          "elapsed_ns": 1351346139,
+          "error_code": null,
+          "index": 27,
+          "status": "completed",
+          "tool": "hia_read"
+        },
+        {
+          "after_comparison_context": true,
+          "elapsed_ns": 1318308893,
+          "error_code": null,
+          "index": 28,
+          "status": "completed",
+          "tool": "hia_read"
+        },
+        {
+          "after_comparison_context": true,
+          "elapsed_ns": 1392252266,
+          "error_code": null,
+          "index": 29,
+          "status": "completed",
+          "tool": "hia_read"
+        },
+        {
+          "after_comparison_context": true,
+          "elapsed_ns": 1503627224,
+          "error_code": null,
+          "index": 30,
+          "status": "completed",
+          "tool": "hia_read"
+        },
+        {
+          "after_comparison_context": true,
+          "elapsed_ns": 1356824321,
+          "error_code": null,
+          "index": 31,
+          "status": "completed",
+          "tool": "hia_read"
+        },
+        {
+          "after_comparison_context": true,
+          "elapsed_ns": 920891699,
+          "error_code": null,
+          "index": 32,
+          "status": "completed",
+          "tool": "hia_read"
+        },
+        {
+          "after_comparison_context": true,
+          "elapsed_ns": 947984940,
+          "error_code": null,
+          "index": 33,
+          "status": "completed",
+          "tool": "hia_read"
+        },
+        {
+          "after_comparison_context": true,
+          "elapsed_ns": 925562385,
+          "error_code": null,
+          "index": 34,
+          "status": "completed",
+          "tool": "hia_read"
+        },
+        {
+          "after_comparison_context": true,
+          "elapsed_ns": 1024423428,
+          "error_code": null,
+          "index": 35,
+          "status": "completed",
+          "tool": "hia_read"
+        },
+        {
+          "after_comparison_context": true,
+          "elapsed_ns": 1083436147,
+          "error_code": null,
+          "index": 36,
+          "status": "completed",
+          "tool": "hia_read"
+        },
+        {
+          "after_comparison_context": true,
+          "elapsed_ns": 1767036450,
+          "error_code": null,
+          "index": 37,
+          "owner": {
+            "created_unix_ms": 1797150516960,
+            "id": "1a26e84a6e0-1e3373-20",
+            "idempotency_key": "hia-agent-1fe8b129bd572ee4ba3dcd66000bbc15677bfd981412bcb31b0af333611a4ccf",
+            "launch_state": "launched",
+            "remote_job_dir": "/home/qian-qi/hia-audit-38b4-20261211/evidence/runtime/b11-common-4fa/local-mcp-v2.private/execution-owner-state/jobs/1a26e84a6e0-1e3373-20",
+            "request_digest": "d34ea35b763513d86c31778aeba783b53011a42dd05fdc499716be1cf666048e"
+          },
+          "status": "completed",
+          "tool": "hia_artifact"
+        },
+        {
+          "after_comparison_context": true,
+          "elapsed_ns": 1946487750,
+          "error_code": null,
+          "index": 38,
+          "owner": {
+            "created_unix_ms": 1797150518766,
+            "id": "1a26e84adee-1e3373-21",
+            "idempotency_key": "hia-agent-d08387fbc78a697ba4b69d0c8fd06a8c36cf1886128e9a5e2869e241699912d4",
+            "launch_state": "launched",
+            "remote_job_dir": "/home/qian-qi/hia-audit-38b4-20261211/evidence/runtime/b11-common-4fa/local-mcp-v2.private/execution-owner-state/jobs/1a26e84adee-1e3373-21",
+            "request_digest": "661d31680b2fc7faeaf503b70e56a79ea3dd2b68441d69bfda8d146217218257"
+          },
+          "status": "completed",
+          "tool": "hia_emit"
+        },
+        {
+          "after_comparison_context": true,
+          "elapsed_ns": 1358551863,
+          "error_code": null,
+          "index": 39,
+          "owner": {
+            "created_unix_ms": 1797150520673,
+            "id": "1a26e84b561-1e3373-22",
+            "idempotency_key": "hia-agent-96d41ce857bd9bccc6aa3944b3a95ca015c1bf27116ee03c12950b9363d0f17b",
+            "launch_state": "launched",
+            "remote_job_dir": "/home/qian-qi/hia-audit-38b4-20261211/evidence/runtime/b11-common-4fa/local-mcp-v2.private/execution-owner-state/jobs/1a26e84b561-1e3373-22",
+            "request_digest": "d301913e2c82061db7b6951abacdfabb0c95377318bde80f1a6cba881d278869"
+          },
+          "status": "completed",
+          "tool": "hia_verify"
+        },
+        {
+          "after_comparison_context": true,
+          "elapsed_ns": 879861680,
+          "error_code": null,
+          "index": 40,
+          "owner": {
+            "created_unix_ms": 1797150520673,
+            "id": "1a26e84b561-1e3373-22",
+            "idempotency_key": "hia-agent-96d41ce857bd9bccc6aa3944b3a95ca015c1bf27116ee03c12950b9363d0f17b",
+            "launch_state": "launched",
+            "remote_job_dir": "/home/qian-qi/hia-audit-38b4-20261211/evidence/runtime/b11-common-4fa/local-mcp-v2.private/execution-owner-state/jobs/1a26e84b561-1e3373-22",
+            "request_digest": "d301913e2c82061db7b6951abacdfabb0c95377318bde80f1a6cba881d278869"
+          },
+          "status": "completed",
+          "tool": "hia_verify"
+        },
+        {
+          "after_comparison_context": true,
+          "elapsed_ns": 1431659264,
+          "error_code": null,
+          "index": 41,
+          "status": "completed",
+          "tool": "hia_read"
+        },
+        {
+          "after_comparison_context": true,
+          "elapsed_ns": 1931235373,
+          "error_code": null,
+          "index": 42,
+          "status": "completed",
+          "tool": "hia_read"
+        },
+        {
+          "after_comparison_context": true,
+          "elapsed_ns": 4671259397,
+          "error_code": null,
+          "index": 43,
+          "status": "completed",
+          "tool": "hia_read"
+        },
+        {
+          "after_comparison_context": true,
+          "elapsed_ns": 5569144946,
+          "error_code": null,
+          "index": 44,
+          "status": "completed",
+          "tool": "hia_read"
+        },
+        {
+          "after_comparison_context": true,
+          "elapsed_ns": 1530092845,
+          "error_code": null,
+          "index": 45,
+          "status": "completed",
+          "tool": "hia_read"
+        },
+        {
+          "after_comparison_context": true,
+          "elapsed_ns": 1015369436,
+          "error_code": null,
+          "index": 46,
+          "status": "completed",
+          "tool": "hia_read"
+        },
+        {
+          "after_comparison_context": true,
+          "elapsed_ns": 1084235633,
+          "error_code": null,
+          "index": 47,
+          "status": "completed",
+          "tool": "hia_read"
+        },
+        {
+          "after_comparison_context": true,
+          "elapsed_ns": 1002843560,
+          "error_code": null,
+          "index": 48,
+          "status": "completed",
+          "tool": "hia_read"
+        },
+        {
+          "after_comparison_context": true,
+          "elapsed_ns": 1064496317,
+          "error_code": null,
+          "index": 49,
+          "status": "completed",
+          "tool": "hia_read"
+        },
+        {
+          "after_comparison_context": true,
+          "elapsed_ns": 1027578232,
+          "error_code": null,
+          "index": 50,
+          "status": "completed",
+          "tool": "hia_read"
+        },
+        {
+          "after_comparison_context": true,
+          "elapsed_ns": 1103602759,
+          "error_code": null,
+          "index": 51,
+          "status": "completed",
+          "tool": "hia_read"
+        },
+        {
+          "after_comparison_context": true,
+          "elapsed_ns": 1012479125,
+          "error_code": null,
+          "index": 52,
+          "status": "completed",
+          "tool": "hia_read"
+        },
+        {
+          "after_comparison_context": true,
+          "elapsed_ns": 1025532108,
+          "error_code": null,
+          "index": 53,
+          "status": "completed",
+          "tool": "hia_read"
+        },
+        {
+          "after_comparison_context": true,
+          "elapsed_ns": 1409191200,
+          "error_code": null,
+          "index": 54,
+          "status": "completed",
+          "tool": "hia_read"
+        },
+        {
+          "after_comparison_context": true,
+          "elapsed_ns": 1654387663,
+          "error_code": null,
+          "index": 55,
+          "status": "completed",
+          "tool": "hia_read"
+        },
+        {
+          "after_comparison_context": true,
+          "elapsed_ns": 4256827079,
+          "error_code": null,
+          "index": 56,
+          "owner": {
+            "created_unix_ms": 1797150549813,
+            "id": "1a26e852735-1e3373-28",
+            "idempotency_key": "hia-agent-28084dd87e69e4188cdf9a2b85d552f237b6698afe7cdff7ad6917d710433fbf",
+            "launch_state": "launched",
+            "remote_job_dir": "/home/qian-qi/hia-audit-38b4-20261211/evidence/runtime/b11-common-4fa/local-mcp-v2.private/execution-owner-state/jobs/1a26e852735-1e3373-28",
+            "request_digest": "aca48b41498ef1253b82e7bcece4662c216c0211aa65b137b0e70a40eaf92292"
+          },
+          "status": "completed",
+          "tool": "hia_evaluate"
+        },
+        {
+          "after_comparison_context": true,
+          "elapsed_ns": 2062889868,
+          "error_code": null,
+          "index": 57,
+          "status": "completed",
+          "tool": "hia_read"
+        },
+        {
+          "after_comparison_context": true,
+          "elapsed_ns": 2017038598,
+          "error_code": null,
+          "index": 58,
+          "status": "completed",
+          "tool": "hia_read"
+        },
+        {
+          "after_comparison_context": true,
+          "elapsed_ns": 2105973633,
+          "error_code": null,
+          "index": 59,
+          "status": "completed",
+          "tool": "hia_read"
+        },
+        {
+          "after_comparison_context": true,
+          "elapsed_ns": 2089068329,
+          "error_code": null,
+          "index": 60,
+          "status": "completed",
+          "tool": "hia_read"
+        },
+        {
+          "after_comparison_context": true,
+          "elapsed_ns": 2510298968,
+          "error_code": null,
+          "index": 61,
+          "status": "completed",
+          "tool": "hia_read"
+        },
+        {
+          "after_comparison_context": true,
+          "elapsed_ns": 2603927654,
+          "error_code": null,
+          "index": 62,
+          "status": "completed",
+          "tool": "hia_read"
+        },
+        {
+          "after_comparison_context": true,
+          "elapsed_ns": 2057392018,
+          "error_code": null,
+          "index": 63,
+          "status": "completed",
+          "tool": "hia_read"
+        },
+        {
+          "after_comparison_context": true,
+          "elapsed_ns": 1876696811,
+          "error_code": null,
+          "index": 64,
+          "status": "completed",
+          "tool": "hia_read"
+        },
+        {
+          "after_comparison_context": true,
+          "elapsed_ns": 2108627789,
+          "error_code": null,
+          "index": 65,
+          "status": "completed",
+          "tool": "hia_read"
+        },
+        {
+          "after_comparison_context": true,
+          "elapsed_ns": 2394459598,
+          "error_code": null,
+          "index": 66,
+          "status": "completed",
+          "tool": "hia_read"
+        },
+        {
+          "after_comparison_context": true,
+          "elapsed_ns": 2501159320,
+          "error_code": null,
+          "index": 67,
+          "status": "completed",
+          "tool": "hia_read"
+        },
+        {
+          "after_comparison_context": true,
+          "elapsed_ns": 2298521926,
+          "error_code": null,
+          "index": 68,
+          "status": "completed",
+          "tool": "hia_read"
+        },
+        {
+          "after_comparison_context": true,
+          "elapsed_ns": 2475362371,
+          "error_code": null,
+          "index": 69,
+          "status": "completed",
+          "tool": "hia_read"
+        },
+        {
+          "after_comparison_context": true,
+          "elapsed_ns": 2277180360,
+          "error_code": null,
+          "index": 70,
+          "status": "completed",
+          "tool": "hia_read"
+        },
+        {
+          "after_comparison_context": true,
+          "elapsed_ns": 2270240434,
+          "error_code": null,
+          "index": 71,
+          "status": "completed",
+          "tool": "hia_read"
+        },
+        {
+          "after_comparison_context": true,
+          "elapsed_ns": 2701655469,
+          "error_code": null,
+          "index": 72,
+          "status": "completed",
+          "tool": "hia_read"
+        },
+        {
+          "after_comparison_context": true,
+          "elapsed_ns": 1803387300,
+          "error_code": null,
+          "index": 73,
+          "status": "completed",
+          "tool": "hia_read"
+        },
+        {
+          "after_comparison_context": true,
+          "elapsed_ns": 2232801242,
+          "error_code": null,
+          "index": 74,
+          "status": "completed",
+          "tool": "hia_read"
+        },
+        {
+          "after_comparison_context": true,
+          "elapsed_ns": 1347503188,
+          "error_code": null,
+          "index": 75,
+          "status": "completed",
+          "tool": "hia_read"
+        },
+        {
+          "after_comparison_context": true,
+          "elapsed_ns": 1773649528,
+          "error_code": null,
+          "index": 76,
+          "status": "completed",
+          "tool": "hia_read"
+        },
+        {
+          "after_comparison_context": true,
+          "elapsed_ns": 4496791960,
+          "error_code": null,
+          "index": 77,
+          "status": "completed",
+          "tool": "hia_read"
+        },
+        {
+          "after_comparison_context": true,
+          "elapsed_ns": 1830565627,
+          "error_code": null,
+          "index": 78,
+          "status": "completed",
+          "tool": "hia_read"
+        },
+        {
+          "after_comparison_context": true,
+          "elapsed_ns": 1756064780,
+          "error_code": null,
+          "index": 79,
+          "status": "completed",
+          "tool": "hia_read"
+        },
+        {
+          "after_comparison_context": true,
+          "elapsed_ns": 2170611260,
+          "error_code": null,
+          "index": 80,
+          "status": "completed",
+          "tool": "hia_read"
+        },
+        {
+          "after_comparison_context": true,
+          "elapsed_ns": 2492020907,
+          "error_code": null,
+          "index": 81,
+          "status": "completed",
+          "tool": "hia_read"
+        },
+        {
+          "after_comparison_context": true,
+          "elapsed_ns": 1536918527,
+          "error_code": null,
+          "index": 82,
+          "status": "completed",
+          "tool": "hia_read"
+        },
+        {
+          "after_comparison_context": true,
+          "elapsed_ns": 1220488258,
+          "error_code": null,
+          "index": 83,
+          "status": "completed",
+          "tool": "hia_read"
+        },
+        {
+          "after_comparison_context": true,
+          "elapsed_ns": 1182142400,
+          "error_code": null,
+          "index": 84,
+          "status": "completed",
+          "tool": "hia_read"
+        },
+        {
+          "after_comparison_context": true,
+          "elapsed_ns": 1267815927,
+          "error_code": null,
+          "index": 85,
+          "status": "completed",
+          "tool": "hia_read"
+        },
+        {
+          "after_comparison_context": true,
+          "elapsed_ns": 2491354084,
+          "error_code": "E_HIA_BUDGET",
+          "index": 86,
+          "owner": {
+            "created_unix_ms": 1797150615868,
+            "id": "1a26e86293c-1e3373-3c",
+            "idempotency_key": "hia-agent-d2ce15ec552dd518483c32d61bbebaf913b8e3d97b60caa1ddba4123dd11957b",
+            "launch_state": "launched",
+            "remote_job_dir": "/home/qian-qi/hia-audit-38b4-20261211/evidence/runtime/b11-common-4fa/local-mcp-v2.private/execution-owner-state/jobs/1a26e86293c-1e3373-3c",
+            "request_digest": "915713294d1ad25b021d559239015c28e5dd1151af8eb752cc86ea33a6a749ee"
+          },
+          "status": "rejected",
+          "tool": "hia_adopt"
+        }
+      ]
+    }
+  },
+  "source_report": "/home/qian-qi/hia-audit-38b4-20261211/evidence/runtime/b11-common-4fa/local-mcp-v2/report.json",
+  "source_report_bytes": 19085687,
+  "source_report_sha256": "9afa13be2f580e784a90168a5d291aead785d4e98a2443f467321c9ed4160b88"
+}
