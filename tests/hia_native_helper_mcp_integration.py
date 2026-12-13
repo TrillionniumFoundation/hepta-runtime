@@ -11,6 +11,11 @@ production deployment, unfamiliar-model learning, or net optimization benefit.
 from __future__ import annotations
 
 import argparse
+import zipfile
+import tarfile
+import struct
+import base64
+import ast
 import copy
 from contextlib import ExitStack
 from hashlib import sha1, sha256
@@ -566,11 +571,12 @@ def generic_call(transport, name, arguments, journal):
 FAILED_WORKER_CAPTURE_BYTES = 512 * 1024
 
 
-def retain_failed_worker_output(transport, job_id, output, journal):
+def retain_failed_worker_output(transport, job_id, output, journal, *,
+                                directory_name="failed-worker-output"):
     """Read the existing operation only; retain binary bytes and original cursors."""
     require(type(job_id) is str and re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.-]{0,191}", job_id),
             "failed worker has an invalid original job identity")
-    directory = output / "failed-worker-output"
+    directory = output / directory_name
     directory.mkdir(mode=0o700, exist_ok=True)
     captured = {name: bytearray() for name in ("stdout", "stderr")}
     observed = {name: None for name in captured}
@@ -1159,7 +1165,7 @@ def selfhost_cli_main(argv):
 
 
 def retained_selfhost_command(argv, *, directory, label, environment, timeout,
-                              stdout_limit=1024 * 1024):
+                              stdout_limit=1024 * 1024, working_directory=None):
     """Retain this single command's result; an incomplete command is never retried."""
     from hepta import clang_capture
     event = {"argv": [str(part) for part in argv], "wall_limit_seconds": timeout,
@@ -1169,13 +1175,16 @@ def retained_selfhost_command(argv, *, directory, label, environment, timeout,
         "capture_scope": "owned_process_group_and_direct_leader",
         "detached_descendant_containment": False,
         "status": "STARTED", "returncode": None}
+    if working_directory is not None:
+        event["working_directory"] = str(working_directory)
     write_json(directory / (label + ".json"), event)
     started = time.monotonic()
     stdout = stderr = b""
     try:
         remaining = timeout - (time.monotonic() - started)
         require(remaining > 0, "command exhausted its original observation budget before launch")
-        result = clang_capture.run_bounded(event["argv"], cwd=directory, env=environment,
+        result = clang_capture.run_bounded(event["argv"],
+            cwd=directory if working_directory is None else working_directory, env=environment,
             timeout=remaining, stdout_limit=stdout_limit, stderr_limit=65536, stdin_limit=0)
         require(type(result.raw_stdout) is bytes and type(result.raw_stderr) is bytes,
                 "bounded native capture did not retain exact stream bytes")
@@ -1358,6 +1367,1799 @@ def runtime_catalog_crosscheck(runtime_source, catalog_bytes):
         "scope": "Original three catalog shape/integrity controls, for the reviewed historical and current sources; actual router and native execution observations remain separate."}
 
 
+def retain_selected_worker_report(transport, config, original, pins, output, journal, *,
+                                  directory_name="selfhost-shared-worker-output"):
+    """Retain one actual Rust-routed worker identity, without repeating its call."""
+    owner_key = "hia-agent-" + sha256(encoded(
+        {"tool": original["tool"], "key": original["arguments"]["request_key"]})).hexdigest()
+    records = [json.loads(path.read_bytes())
+               for path in (Path(config["state_dir"]) / "jobs").glob("*.json")]
+    matching = [row for row in records if row.get("idempotency_key") == owner_key]
+    require(len(matching) == 1, "selected request lacks one original durable owner record")
+    owner = matching[0]
+    require(owner["id"] in job_ids(transport, journal), "selected worker is absent from its owner inventory")
+    status = generic_call(transport, "process_status", {"host": "loopback", "job_id": owner["id"]}, journal)
+    require(status.get("job_id") == owner["id"] and status.get("state") == "succeeded"
+            and type(status.get("exit_code")) is int and status["exit_code"] == 0
+            and status.get("terminal_publication_confirmed") is True,
+            "selected worker lacks its original confirmed terminal observation")
+    captured = retain_failed_worker_output(transport, owner["id"], output, journal,
+                                          directory_name=directory_name)
+    require(captured["status"] == "COMPLETE"
+            and captured["streams"]["stderr"]["retained_bytes"] == 0,
+            "selected worker report must have complete stdout and empty stderr")
+    worker = json.loads((output / directory_name /
+                         captured["streams"]["stdout"]["path"]).read_bytes())
+    profile_sha = sha256(encoded(config["hia_worker"])).hexdigest()
+    request = {"schema": "hia-agent-worker-request-v1", "tool": original["tool"],
+        "arguments": original["arguments"], "profile_sha256": profile_sha,
+        "catalog_sha256": pins["catalog_sha256"]}
+    require(worker.get("schema") == "hia-agent-worker-report-v1" and worker.get("complete") is True
+            and worker.get("profile_sha256") == profile_sha
+            and worker.get("request_sha256") == sha256(encoded(request)).hexdigest()
+            and worker.get("tool") == original["tool"] and worker.get("response") == original["response"]
+            and all(worker.get(key) == value for key, value in pins.items()),
+            "actual selected worker lost its complete request/profile/source binding")
+    return {"owner": owner, "status": status, "capture": captured, "worker": worker}
+
+
+HOSTED_ARM64_OBJECTS = (
+    {"label": "macos", "profile": "hepta.hia.program.macos-arm64-scalar-object-hosted.v1",
+     "target": "arm64-apple-macos13", "format": "MACHO64", "machine": 0x0100000c},
+    {"label": "android", "profile": "hepta.hia.program.android-arm64-scalar-object-hosted.v1",
+     "target": "aarch64-linux-android", "format": "ELF64", "machine": 183},
+)
+
+
+HOSTED_ARM64_OBJECT_PROOF_PROFILE = "hepta.hia.arm64-scalar-supplied-object-semantics.v1"
+
+
+HOSTED_ARM64_OBJECT_PROOF_METHOD = "arm64-scalar-supplied-object-smt-v1"
+
+
+HOSTED_ARM64_OBJECT_PROOF_CHECKER = "hepta.hia_arm64_object_validation._validate"
+
+
+HOSTED_ARM64_OBJECT_OBLIGATIONS = (
+    ("caller_precondition_is_satisfiable", "sat"),
+    ("stack_accesses_within_owned_initialized_frame", "unsat"),
+    ("integer_callee_state_and_sp_preserved", "unsat"),
+    ("complete_straight_line_returns_to_restored_lr", "unsat"),
+    ("full_x0_equals_zero_extended_core_result", "unsat"),
+)
+
+
+def validate_hosted_arm64_supplied_queries(validation, query_contents):
+    """Read back original supplied-object queries; never launch or replay a solver."""
+    require(type(validation) is dict and validation.get("schema") == "hepta.hia.arm64-scalar-object-validation.v1"
+            and validation.get("profile") == HOSTED_ARM64_OBJECT_PROOF_PROFILE
+            and validation.get("ok") is True and validation.get("status") == "smt_validated_not_executed",
+            "supplied ARM object validation lacks its original successful finite conclusion")
+    rows = validation.get("obligations")
+    require(type(rows) is list and len(rows) == 5
+            and type(query_contents) is list and len(query_contents) == 5,
+            "supplied ARM object proof requires all five original ordered obligations")
+    total = 0
+    for row, raw, (name, expected) in zip(rows, query_contents, HOSTED_ARM64_OBJECT_OBLIGATIONS):
+        require(type(row) is dict and row.get("name") == name
+                and row.get("expected") == row.get("result") == expected
+                and type(raw) is bytes and 0 < len(raw) <= 16 * 1024 * 1024
+                and type(row.get("bytes")) is int and row["bytes"] == len(raw)
+                and row.get("smt2_sha256") == sha256(raw).hexdigest(),
+                "retained ARM SMT text, identity or solver conclusion differs")
+        if "smt2" in row:
+            require(type(row["smt2"]) is str and row["smt2"].encode("utf-8") == raw,
+                    "original ARM inline query differs from its separately retained text")
+        total += len(raw)
+    require(total <= 16 * 1024 * 1024, "retained ARM query set exceeds its original aggregate cap")
+    claims = {"core_result_equivalent": True, "bounded_private_stack_only": True,
+        "integer_callee_state_preserved": True, "finite_normal_return": True,
+        "nonvacuous_caller_precondition": True}
+    require(encoded(validation.get("claims")) == encoded(claims),
+            "supplied ARM proof changed its five finite model conclusions")
+    return {"queries": 5, "total_query_bytes": total, "solver_reexecuted": False}
+
+
+def validate_hosted_arm64_proof_capture(emission, build, result, receipt, evidence, records,
+        core_bytes, object_bytes, *, selection, pins, context, installed, installed_inventory,
+        checker_sources, assumptions, solver_identity, object_binding, native_owner=None,
+        native_core_owner=None, canonical_core_bytes=None, native_json_core_owner=None):
+    """Bind an original owned proof and raw queries; never invoke a checker or solver."""
+    fields = {"hosted_scalar_object_proof_profile": HOSTED_ARM64_OBJECT_PROOF_PROFILE,
+              "target_triple": selection["target"], "object_format": selection["format"]}
+    require(sum(value is not None for value in
+                (native_owner, native_core_owner, native_json_core_owner)) <= 1,
+            "supplied-object proof cannot select multiple owner versions")
+    selected_owner = (native_json_core_owner if native_json_core_owner is not None else
+                      native_core_owner if native_core_owner is not None else native_owner)
+    owner_profile = (NATIVE_JSON_CORE_ARM64_OBJECT_OWNER_PROFILE if native_json_core_owner is not None
+                     else NATIVE_CORE_ARM64_OBJECT_OWNER_PROFILE if native_core_owner is not None
+                     else NATIVE_ARM64_OBJECT_OWNER_PROFILE)
+    if selected_owner is None:
+        require(all("hosted_scalar_object_owner_profile" not in container
+                    for container in (emission, result, receipt)),
+                "the original hosted proof path unexpectedly selected a native ARM owner")
+    else:
+        fields["hosted_scalar_object_owner_profile"] = owner_profile
+        require(emission.get("codegen_backend") == "hia-native-arm64",
+                "native-owner supplied proof lost its selected emission backend")
+    subject = {"kind": "native_artifact", "backend_profile": emission["backend_profile"],
+               "native_artifact": emission["native_artifact"], "build_receipt": emission["build_receipt"]}
+    require(all(container.get(key) == value for container in (emission, result, receipt)
+                for key, value in fields.items())
+            and result.get("candidate") == receipt.get("candidate") == emission["candidate"]
+            and result.get("subject") == receipt.get("subject") == subject
+            and result.get("adopted") is False
+            and receipt.get("schema") == "hepta.hia.agent.verification.v1"
+            and receipt.get("context") == context and receipt.get("installation") == pins
+            and receipt.get("candidate_core_sha256") == build["core_sha256"]
+            and receipt.get("base_program") is None and receipt.get("base_core_sha256") is None
+            and encoded(receipt.get("checks")) == encoded(result.get("checks"))
+            and type(result.get("checks")) is list and len(result["checks"]) == 1,
+            "ARM proof result lost its exact selected target, context or native subject")
+    check = result["checks"][0]
+    checker = check.get("checker", {})
+    require(check.get("claim") == "lowering_refinement" and check.get("status") == "proved"
+            and checker.get("method") == HOSTED_ARM64_OBJECT_PROOF_METHOD
+            and checker.get("name") == HOSTED_ARM64_OBJECT_PROOF_CHECKER
+            and checker.get("installation") == pins
+            and check.get("global_safety_proved") is False and check.get("execution_authority_granted") is False
+            and all(check.get("subject", {}).get(key) == value for key, value in subject.items())
+            and check["subject"].get("candidate") == emission["candidate"]
+            and check["subject"].get("candidate_core_sha256") == build["core_sha256"]
+            and evidence.get("proof_binding") == {key: value for key, value in check.items()
+                if key not in {"evidence_artifact", "assumptions_artifact"}},
+            "ARM refinement did not retain its one scoped proof and checker identity")
+    binding = {"candidate": emission["candidate"], "candidate_core_sha256": build["core_sha256"],
+        "input_sha256": sha256(core_bytes).hexdigest(), "build_input_sha256": build["native_build"]["input_sha256"],
+        "native_artifact": emission["native_artifact"], "build_receipt": emission["build_receipt"],
+        "object_artifact": build["object_artifact"], "object_sha256": sha256(object_bytes).hexdigest(),
+        "output_kind": "object", "foreign_buffer_exports": [], "entry_symbol": "identity",
+        "target": selection["target"], "object_format": selection["format"],
+        "hosted_scalar_object_profile": selection["profile"], **{
+            "hosted_scalar_object_proof_profile": HOSTED_ARM64_OBJECT_PROOF_PROFILE}}
+    if selected_owner is not None:
+        binding.update(hosted_scalar_object_owner_profile=owner_profile,
+            lowering_identity=selected_owner["lowering_identity"],
+            container_identity=selected_owner["container_identity"],
+            compiler_sha256=selected_owner["compiler_sha256"])
+    if native_core_owner is not None:
+        raw = build["native_build"]["producer_receipt"]
+        require(build.get("schema") == "hepta.hia.agent.build.native-arm64-object.v2"
+                and raw.get("schema") == "hepta.hia.arm64-scalar-native-lowering-object-build.v2"
+                and type(canonical_core_bytes) is bytes
+                and sha256(canonical_core_bytes).hexdigest() == build["core_sha256"]
+                and raw.get("core_admission_identity") == native_core_owner["core_admission_identity"],
+                "Core-composed proof lacks its original versioned builder and canonical input")
+        validate_native_core_arm64_admission_observation(
+            raw.get("core_admission_observation"), canonical_core_bytes, native_core_owner)
+        binding.update(core_admission_identity=native_core_owner["core_admission_identity"],
+            original_core_admission_observation=raw["core_admission_observation"])
+    if native_json_core_owner is not None:
+        raw = build["native_build"]["producer_receipt"]
+        require(build.get("schema") == "hepta.hia.agent.build.native-arm64-object.v3"
+                and raw.get("schema") == "hepta.hia.arm64-scalar-native-lowering-object-build.v3"
+                and type(canonical_core_bytes) is bytes
+                and sha256(canonical_core_bytes).hexdigest() == build["core_sha256"]
+                and all(raw.get(role) == native_json_core_owner[role]
+                        for role in JSON_CORE_NATIVE_ARM64_IDENTITY_ROLES),
+                "six-owner proof lacks its actual versioned builder, canonical input or selected identities")
+        validate_native_json_core_arm64_admission_observation(
+            raw.get("core_admission_observation"), canonical_core_bytes, native_json_core_owner)
+        validate_native_json_core_intake_observation(
+            build.get("raw_core_intake_observation"), core_bytes, canonical_core_bytes,
+            emission["candidate"], native_json_core_owner, caller="agent_program")
+        require(raw.get("packet_input_core_sha256") == build["core_sha256"]
+                and type(raw.get("packet_input_bytes")) is int
+                and raw["packet_input_bytes"] == len(canonical_core_bytes)
+                and type(raw.get("packet_sha256")) is str
+                and re.fullmatch("[0-9a-f]{64}", raw["packet_sha256"]) is not None
+                and type(raw.get("packet_bytes")) is int and 0 < raw["packet_bytes"] <= 30432,
+                "six-owner proof lost the original producer's canonical-input packet observation")
+        binding.update(core_admission_identity=native_json_core_owner["core_admission_identity"],
+            original_core_admission_observation=raw["core_admission_observation"],
+            json_decode_identity=native_json_core_owner["json_decode_identity"],
+            json_canonical_identity=native_json_core_owner["json_canonical_identity"],
+            packet_identity=native_json_core_owner["packet_identity"],
+            original_packet_sha256=raw["packet_sha256"], original_packet_bytes=raw["packet_bytes"],
+            original_raw_core_intake_observation=build["raw_core_intake_observation"])
+    require(evidence.get("method") == HOSTED_ARM64_OBJECT_PROOF_METHOD
+            and evidence.get("profile") == HOSTED_ARM64_OBJECT_PROOF_PROFILE
+            and evidence.get("service_profile") == "hia.agent.arm64.scalar-supplied-object.v1"
+            and evidence.get("artifact_binding") == binding and evidence.get("outcome") == "proved"
+            and evidence.get("deadline_met") is True and evidence.get("retention_complete") is True,
+            "ARM raw proof evidence changed its supplied Core/object binding or finality")
+    expected_locations = {"hepta": str(installed / "hepta/__init__.py"), **{
+        "hepta." + name: str(installed / "hepta" / (name + ".py")) for name in
+        ("clang_capture", "hia_arm64_object_validation", "hia_arm64_object_format", "hia_arm64_object_machine")}}
+    checker_files = {name: installed_inventory["hepta/" + name] for name in checker_sources}
+    checker_identity = {"files": checker_files, "sha256": sha256(encoded(checker_files)).hexdigest()}
+    cli = installed / "hepta/_data/tools/check_hia_arm64_scalar_object.py"
+    owner_identity = {"tool": installed_inventory["hepta/_data/tools/check_hia_arm64_scalar_object.py"],
+        "process_capture": installed_inventory["hepta/clang_capture.py"],
+        "validation_owner_helpers": installed_inventory["hepta/hia_arm64_object_validation.py"]}
+    identity = {"checker": checker_identity, "owner": owner_identity,
+        "adapter": installed_inventory["hepta/hia_arm64_object_proof.py"],
+        "cli_path": str(cli), "import_locations": expected_locations}
+    require(evidence.get("source_identity") == identity
+            and evidence.get("checker_sha256") == checker.get("auxiliary_checker_sha256")
+                == sha256(encoded(identity)).hexdigest(),
+            "ARM owner/checker source was not the inspected installed package")
+    owner = evidence.get("owner", {})
+    require(owner.get("started") is True and owner.get("launch_state") == "completed"
+            and owner.get("terminal_accepted") is True and owner.get("returncode") == 0
+            and owner.get("leader_reaped") is True and owner.get("cleanup_confirmed") is True
+            and owner.get("workspace_retained") is False
+            and owner.get("detached_descendant_containment") is False
+            and type(owner.get("internal_timeout_ms")) is int and 100 <= owner["internal_timeout_ms"] <= 15000,
+            "ARM outer CLI lacks an original complete terminal and cleanup")
+    workspace = Path(owner["workspace"])
+    argv = [sys.executable, "-B", str(cli), "--source", str(workspace / "source.core.hepta"),
+        "--object", str(workspace / "candidate.o"), "--target", selection["target"],
+        "--output", str(workspace / "owner"), "--timeout-ms", str(owner["internal_timeout_ms"]),
+        "--source-sha256", binding["input_sha256"], "--object-sha256", binding["object_sha256"]]
+    require(owner.get("argv") == argv, "ARM outer invocation differs from its original input and installed CLI")
+    attempt = json.loads(records["owner/attempt.json"])
+    worker = json.loads(records["owner/worker.json"])
+    stdout = json.loads(records["outer.stdout"])
+    request = json.loads(records["owner/request.json"])
+    require(records["outer.stderr"] == b""
+            and stdout.get("receipt_sha256") == sha256(records["owner/attempt.json"]).hexdigest()
+            and stdout.get("output") == str(workspace / "owner") and stdout.get("ok") is True
+            and stdout.get("status") == "smt_validated_not_executed"
+            and type(stdout.get("elapsed_seconds")) in (int, float)
+            and 0 <= stdout["elapsed_seconds"] < owner["internal_timeout_ms"] / 1000
+            and attempt.get("schema") == "hepta.hia.arm64-scalar-object-check.v1"
+            and worker.get("schema") == "hepta.hia.arm64-scalar-object-worker.v1"
+            and attempt.get("ok") is worker.get("ok") is True
+            and attempt.get("status") == worker.get("status") == stdout["status"]
+            and attempt.get("target") == selection["target"]
+            and attempt.get("timeout_ms") == owner["internal_timeout_ms"]
+            and attempt.get("owner_before") == attempt.get("owner_after") == owner_identity
+            and attempt.get("import_locations") == worker.get("import_locations") == expected_locations,
+            "ARM raw public stdout, owner, child or installed imports differ")
+    require(attempt.get("finality") == {"requires_command_exit_zero": True,
+                "requires_stdout_receipt_sha256_match": True, "isolated_file_is_execution_authority": False}
+            and all(attempt.get(key) is False for key in ("compiler_invoked", "linker_invoked",
+                "native_execution_observed", "adopted", "final_image_checked", "loaded_image_checked")),
+            "ARM owned proof exceeded its supplied-object authority")
+    process = attempt.get("process", {})
+    require(process.get("started") is True and process.get("launch_state") == "completed"
+            and process.get("returncode") == 0 and process.get("leader_reaped") is True
+            and process.get("cleanup_confirmed") is True and process.get("detached_descendant_containment") is False
+            and process.get("argv") == [sys.executable, "-B", str(cli), "--worker"]
+            and attempt.get("worker_report") == {"bytes": len(records["owner/worker.json"]),
+                "sha256": sha256(records["owner/worker.json"]).hexdigest(), "path": "worker.json"},
+            "ARM inner worker lacks its complete original owned process record")
+    for name in ("stdout", "stderr"):
+        raw = records["owner/worker." + name]
+        require(process.get(name) == {"bytes": len(raw), "sha256": sha256(raw).hexdigest(), "total_bytes": len(raw)},
+                "ARM original inner process stream differs")
+    require(request.get("source") == str(workspace / "source.core.hepta")
+            and request.get("object") == str(workspace / "candidate.o")
+            and request.get("output") == str(workspace / "owner") and request.get("target") == selection["target"]
+            and request.get("timeout_ms") == owner["internal_timeout_ms"]
+            and request.get("expected_sha256") == {"source": binding["input_sha256"], "object": binding["object_sha256"]},
+            "ARM original child request differs from the actual supplied bytes")
+    for kind, name, raw in (("source", "source.core.hepta", core_bytes), ("object", "candidate.o", object_bytes)):
+        expected = {"bytes": len(raw), "sha256": sha256(raw).hexdigest(), "snapshot": name}
+        require(records[name] == records["owner/" + name] == raw
+                and attempt.get("inputs", {}).get(kind) == worker.get("inputs", {}).get(kind) == expected,
+                "ARM owner and child did not capture the exact emitted bytes")
+    require(stdout.get("inputs") == attempt.get("inputs"), "ARM public stdout lost original input identities")
+    original_validation = attempt.get("validation")
+    require(type(original_validation) is dict and worker.get("validation") == original_validation,
+            "ARM owner and child model reports differ")
+    compact = copy.deepcopy(original_validation)
+    for row in compact.get("obligations", []):
+        row.pop("smt2", None)
+    require(encoded(compact) == encoded(evidence.get("validation")),
+            "ARM compact projection changed more than the inline query text")
+    validation = evidence["validation"]
+    require(validation.get("target") == selection["target"] and validation.get("input_sha256") == binding["input_sha256"]
+            and validation.get("object_sha256") == binding["object_sha256"]
+            and validation.get("core_sha256") == build["core_sha256"]
+            and validation.get("object_binding") == object_binding and validation.get("assumptions") == list(assumptions)
+            and validation.get("checker_before") == validation.get("checker_after") == checker_identity
+            and validation.get("solver_before") == validation.get("solver_after") == solver_identity,
+            "ARM original model or solver does not bind its inspected inputs and implementation")
+    solver = {"name": "Z3", "version": "4.15.4", "binding_sha256": sha256(encoded(solver_identity["binding_files"])).hexdigest(),
+              "library_sha256": solver_identity["library"]["sha256"]}
+    require(solver_identity.get("name") == "Z3" and solver_identity.get("version") == "4.15.4"
+            and evidence.get("solver") == checker.get("solver") == solver,
+            "ARM compact solver projection differs from the original pinned implementation")
+    scope = {"supplied_object_only": True, **dict.fromkeys(("re_emission_used", "final_image_checked",
+        "loaded_image_checked", "native_execution_observed", "adopted", "whole_isa_proved", "whole_abi_proved",
+        "fp_simd_proved", "lean_kernel_proved", "loaded_python_correspondence_proved", "mcp_arm_proof_enabled"), False)}
+    require(encoded(validation.get("scope")) == encoded(scope), "ARM model scope was broadened")
+    queries = evidence.get("queries")
+    require(type(queries) is list and len(queries) == 5, "ARM proof lost original query artifacts")
+    by_name = {row["name"]: row for row in evidence["raw_artifacts"]}
+    raw_queries = []
+    for index, (query, row, original) in enumerate(zip(queries, validation["obligations"],
+                                                     original_validation["obligations"], strict=True), 1):
+        name = f"{index:02d}-{row['name']}.smt2"
+        raw = records["owner/queries/" + name]
+        retained = by_name["owner/queries/" + name]
+        require(set(query) == {"name", "bytes", "sha256", "artifact"}
+                and query["name"] == row.get("query_file") == name
+                and query["artifact"] == retained["artifact"]
+                and query["sha256"] == row.get("smt2_sha256") == sha256(raw).hexdigest()
+                and type(query["bytes"]) is int and query["bytes"] == len(raw)
+                and original.get("smt2", "").encode() == raw,
+                "ARM original SMT file, compact row and public artifact are not identical")
+        raw_queries.append(raw)
+    query_summary = validate_hosted_arm64_supplied_queries(validation, raw_queries)
+    witness = validation["obligations"][0].get("witness", {})
+    require(set(witness) == {"sp", *("x" + str(i) for i in range(31))}
+            and all(type(value) is int and 0 <= value < 1 << 64 for value in witness.values())
+            and 576 <= witness["sp"] <= (1 << 64) - 16 and witness["sp"] % 16 == 0
+            and witness["x30"] != 0 and witness["x30"] % 4 == 0,
+            "ARM caller precondition lacks its complete original witness")
+    return {**query_summary, "outer_cli_terminal_verified": True, "inner_worker_terminal_verified": True,
+        "installed_imports_verified": True, "original_owner_receipt_sha256": stdout["receipt_sha256"],
+        "input_sha256": binding["input_sha256"], "object_sha256": binding["object_sha256"],
+        "generated_target_calls": 0, "global_safety_proved": False, "execution_authority_granted": False}
+
+
+def validate_hosted_arm64_object_capture(build, receipt, data, *, selection, pins, producer,
+                                        core_sha256, input_sha256, source_snapshot_sha256,
+                                        inventory, context, verification_receipt, proof_profile=None):
+    """Bind actual retained target bytes and receipts; never execute or prove an ARM image."""
+    require(selection in HOSTED_ARM64_OBJECTS and type(data) is bytes and 0 < len(data) <= 65536,
+            "hosted object differs from the closed target or finite byte limit")
+    fields = {"hosted_scalar_object_profile": selection["profile"],
+              "target_triple": selection["target"], "object_format": selection["format"]}
+    require(proof_profile in {None, HOSTED_ARM64_OBJECT_PROOF_PROFILE},
+            "unknown explicit ARM object proof selection")
+    if proof_profile is not None:
+        fields["hosted_scalar_object_proof_profile"] = proof_profile
+    require(all(container.get("hosted_scalar_object_proof_profile") == proof_profile
+                for container in (build, receipt, receipt.get("native_build", {}), producer))
+            and (proof_profile is not None or all("hosted_scalar_object_proof_profile" not in container
+                for container in (build, receipt, receipt.get("native_build", {}), producer))),
+            "object emission proof selection differs or appeared in the default profile")
+    require(build.get("codegen_backend") == "hia-direct"
+            and all(build.get(key) is False for key in ("llvm_codegen_used",
+                "external_assembler_used", "linker_used", "native_execution_observed", "adopted")),
+            "hosted object emission changed its non-execution scope")
+    require(producer.get("schema") == "hepta.hia.agent.hosted-scalar-object-producer.v1"
+            and producer.get("kind") == "hosted-scalar-object"
+            and producer.get("profile") == selection["profile"]
+            and producer.get("target") == selection["target"]
+            and producer.get("format") == selection["format"]
+            and producer.get("verification_claims") == (["core_admission"] if proof_profile is None
+                else ["core_admission", "lowering_refinement"])
+            and producer.get("lowering_refinement_supported") is (proof_profile is not None)
+            and all(producer.get(key) is False for key in ("encoding_check_supported",
+                "behavior_equivalence_supported",
+                "evaluate_supported", "adopt_supported", "rollback_supported"))
+            and sha256(encoded({"producer": producer,
+                "worker_source_sha256": pins["worker_sha256"]})).hexdigest() == pins["backend_sha256"],
+            "hosted discovery differs from its installed target and source-bound backend")
+    if proof_profile is not None:
+        require(producer.get("lowering_refinement_subject") == "exact retained supplied scalar object only"
+                and producer.get("proof_requires_fresh_owned_cli_terminal") is True,
+                "ARM proof selection lacks its exact supplied-object and fresh-owner scope")
+    native = receipt.get("native_build", {})
+    raw = native.get("producer_receipt", {})
+    artifact_sha = sha256(data).hexdigest()
+    require(all(container.get(key) == value for container in (build, receipt, native)
+                for key, value in fields.items())
+            and receipt.get("schema") == "hepta.hia.agent.build.hosted-scalar-object.v1"
+            and receipt.get("producer") == native.get("producer") == producer
+            and receipt.get("installation") == pins
+            and receipt.get("context") == context
+            and receipt.get("verification_receipts") == [verification_receipt]
+            and receipt.get("native_artifact") == build["native_artifact"]
+            and receipt.get("candidate") == build["candidate"]
+            and receipt.get("backend_profile") == build["backend_profile"]
+            and receipt.get("target_profile") == build["target_profile"]
+            and receipt.get("output_kind") == "object"
+            and receipt.get("codegen", {}).get("kind") == "canonical"
+            and receipt.get("machine_plan") is None and receipt.get("foreign_buffer_exports") == []
+            and native.get("schema") == "hepta.hia.agent.hosted-scalar-object-build.v1"
+            and native.get("kind") == "object" and native.get("machine_plan_sha256") is None
+            and native.get("commands") == [] and native.get("foreign_buffer_exports") == []
+            and native.get("target_execution_observed") is False
+            and native.get("implementation_sha256") == pins["backend_sha256"]
+            and receipt.get("core_sha256") == native.get("core_sha256") == raw.get("core_sha256") == core_sha256
+            and native.get("input_sha256") == raw.get("input_sha256") == input_sha256
+            and receipt.get("object_artifact") == native.get("object_artifact")
+            and receipt["object_artifact"]["sha256"] == receipt.get("object_sha256")
+                == native.get("object_sha256") == native.get("artifact_sha256")
+                == raw.get("artifact_sha256") == build["native_artifact"]["sha256"] == artifact_sha,
+            "hosted receipt changed its context, admitted Core, selected target or actual object")
+    label = selection["label"]
+    require(raw.get("schema") == "hepta.hia." + label + "-arm64-scalar-object-build.v1"
+            and raw.get("status") == "hosted_direct_" + label + "_arm64_scalar_object_published"
+            and raw.get("profile") == selection["profile"] and raw.get("target") == selection["target"]
+            and raw.get("format") == selection["format"] and raw.get("kind") == "object"
+            and raw.get("source_snapshot_sha256") == source_snapshot_sha256
+            and type(raw.get("artifact_bytes")) is int and raw["artifact_bytes"] == len(data)
+            and raw.get("publication_receipt") == {"sha256": artifact_sha, "bytes": len(data)}
+            and raw.get("exports") == ["identity"]
+            and raw.get("ok") is True and raw.get("source_files_stable") is True
+            and all(raw.get(key) is False for key in ("llvm_ir_used", "external_assembler_used",
+                "external_linker_used", "fallback_used", "self_hosted", "backend_refinement_proved",
+                "native_execution_established", "loaded_python_correspondence_proved")),
+            "hosted public producer receipt changed its finite claims or byte publication")
+    require(inventory.get("defined") == frozenset({"identity"}) and inventory.get("undefined") == frozenset()
+            and native.get("object_inventory") == {"format": selection["format"],
+                "machine": selection["machine"], "defined": ["identity"], "undefined": []},
+            "actual hosted object imports or exports differ from the admitted scalar example")
+    if selection["format"] == "MACHO64":
+        require(len(data) >= 32 and struct.unpack_from("<I", data)[0] == 0xfeedfacf
+                and struct.unpack_from("<I", data, 4)[0] == selection["machine"]
+                and struct.unpack_from("<I", data, 12)[0] == 1,
+                "actual bytes are not an ARM64 Mach-O relocatable object")
+    else:
+        require(len(data) >= 64 and data[:7] == b"\x7fELF\x02\x01\x01"
+                and struct.unpack_from("<HH", data, 16) == (1, selection["machine"]),
+                "actual bytes are not an AArch64 ELF64 relocatable object")
+
+
+def validate_hosted_arm64_proof_rejection(response):
+    require(response.get("status") == "rejected" and "result" not in response
+            and response.get("error", {}).get("code") == "E_HIA_HOSTED_SCALAR_PROFILE"
+            and response.get("error", {}).get("phase") == "verification",
+            "unsupported ARM proof must be refused by its selected profile, not an unrelated failure")
+
+
+def hosted_arm64_installed_inventory(installed):
+    """Bind ordinary installed bytes, including package metadata, without imports."""
+    entries = {}
+    for path in sorted(installed.rglob("*")):
+        require(not path.is_symlink(), "installed proof tree contains a symbolic link")
+        if path.is_dir():
+            continue
+        require(path.is_file() and path.suffix not in {".pyc", ".pyo", ".pth"},
+                "installed proof tree contains a cache or an import-path substitute")
+        raw = path.read_bytes()
+        entries[path.relative_to(installed).as_posix()] = {
+            "bytes": len(raw), "sha256": sha256(raw).hexdigest()}
+    require(bool(entries), "installed proof inventory is empty")
+    return entries
+
+
+def prepare_hosted_arm64_proof_install(hepta, output, private, environment):
+    """Build a real sdist/wheel and bind its installed package to admitted source."""
+    started = time.monotonic()
+    deadline = started + 60
+    evidence = output / "hosted-arm64-proof-install"
+    evidence.mkdir(mode=0o700)
+    scratch = private / "hosted-arm64-proof-install"
+    scratch.mkdir(mode=0o700)
+    source, installed = scratch / "source", scratch / "installed"
+    source.mkdir(mode=0o700)
+    names = subprocess.check_output(["git", "--no-replace-objects", "-C", str(hepta),
+                                     "ls-tree", "-r", "-z", "HEAD"])
+    copied = {}
+    for row in names.split(b"\0"):
+        if not row:
+            continue
+        require(time.monotonic() < deadline, "package preparation exhausted its original deadline")
+        header, name = row.split(b"\t", 1)
+        mode, kind, blob = header.split(b" ")
+        name = name.decode("utf-8")
+        require(kind == b"blob" and mode in {b"100644", b"100755"}
+                and not Path(name).is_absolute() and ".." not in Path(name).parts,
+                "package source must contain ordinary tracked files")
+        original = hepta / name
+        require(not original.is_symlink() and original.is_file(), "package source changed file type")
+        raw = original.read_bytes()
+        require(sha1(b"blob " + str(len(raw)).encode() + b"\0" + raw).hexdigest() == blob.decode(),
+                "package source differs from its admitted Git object")
+        target = source / name
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_bytes(raw)
+        target.chmod(0o755 if mode == b"100755" else 0o644)
+        copied[name] = {"bytes": len(raw), "sha256": sha256(raw).hexdigest()}
+    write_json(evidence / "source-copy.json", copied)
+    collections = ("DISCOVERY_FILES", "NATIVE_SOURCE_FILES", "SOURCE_BUILD_FILES", "COMPILER_BUILD_FILES",
+        "PUBLICATION_BUILD_FILES", "BACKEND_BUILD_FILES", "EMITTER_BUILD_FILES", "BYTE_WRAPPER_BUILD_FILES",
+        "MACHINE_OBJECT_BUILD_FILES", "EXECUTION_OBSERVATION_BUILD_FILES", "CONTINUATION_BUILD_FILES",
+        "OBJECT_VALIDATION_FILES")
+    declarations = {}
+    for node in ast.parse((source / "hepta/hia_agent_contract.py").read_text()).body:
+        if isinstance(node, ast.Assign):
+            for target in node.targets:
+                if isinstance(target, ast.Name) and target.id in collections:
+                    require(target.id not in declarations, "duplicate installed resource declaration")
+                    declarations[target.id] = ast.literal_eval(node.value)
+    require(set(declarations) == set(collections)
+            and all(type(value) is tuple and all(type(name) is str for name in value)
+                    for value in declarations.values()), "installed resource declarations changed shape")
+    resources = ["docs/" + name for name in declarations["DISCOVERY_FILES"]]
+    resources += [name for key in collections[1:] for name in declarations[key]]
+    require(len(resources) == len(set(resources)) and all(name in copied for name in resources)
+            and "tools/check_hia_arm64_scalar_object.py" in resources,
+            "owned ARM CLI is absent from the explicit source resources")
+    modules = {name: identity for name, identity in copied.items()
+               if name.startswith("hepta/") and name.endswith(".py")}
+    expected = {**modules, **{"hepta/_data/" + name: copied[name] for name in resources}}
+    temporary = scratch / "tmp"
+    temporary.mkdir(mode=0o700)
+    env = {**environment, "TMPDIR": str(temporary)}
+
+    def run(label, arguments):
+        remaining = deadline - time.monotonic() - 3
+        require(remaining > 0, "no package command cleanup reserve remains")
+        completed = retained_selfhost_command([sys.executable, "-B", *map(str, arguments)],
+            directory=evidence, label=label, environment=env, timeout=remaining,
+            working_directory=source)
+        require(completed.returncode == 0, "real ARM proof package stage failed: " + label)
+
+    run("sdist", ["setup.py", "sdist", "--dist-dir", evidence / "sdist"])
+    archives = list((evidence / "sdist").glob("*.tar.gz"))
+    require(len(archives) == 1, "package did not publish exactly one source distribution")
+    archive = archives[0]
+    with tarfile.open(archive) as bundle:
+        members = bundle.getmembers()
+        require(all(member.isfile() or member.isdir() for member in members),
+                "source distribution contains a nonordinary member")
+        roots = {Path(member.name).parts[0] for member in members}
+        require(len(roots) == 1, "source distribution has more than one package root")
+        prefix = next(iter(roots)) + "/"
+        for name in (*modules, *resources):
+            raw = bundle.extractfile(prefix + name).read()
+            require({"bytes": len(raw), "sha256": sha256(raw).hexdigest()} == copied[name],
+                    "source distribution omitted or changed an installed input")
+    run("wheel", ["-m", "pip", "wheel", "--no-index", "--no-deps", "--no-build-isolation",
+                   "--wheel-dir", evidence / "wheels", archive])
+    wheels = list((evidence / "wheels").glob("*.whl"))
+    require(len(wheels) == 1, "package did not publish exactly one wheel")
+    wheel = wheels[0]
+    with zipfile.ZipFile(wheel) as bundle:
+        require(bundle.testzip() is None, "wheel CRC differs")
+        actual = {name: {"bytes": len(raw), "sha256": sha256(raw).hexdigest()}
+                  for name in bundle.namelist() if name.startswith("hepta/") and not name.endswith("/")
+                  for raw in (bundle.read(name),)}
+        require(actual == expected, "wheel modules/resources differ from the complete source-owned inventory")
+    run("install", ["-m", "pip", "install", "--no-index", "--no-deps", "--no-compile",
+                     "--target", installed, wheel])
+    inventory = hosted_arm64_installed_inventory(installed)
+    require({name: value for name, value in inventory.items() if name.startswith("hepta/")} == expected,
+            "actual installed package differs from its inspected wheel and selected source")
+    require(time.monotonic() < deadline, "package readback exceeded its original preparation deadline")
+    result = {"schema": "hepta.runtime.arm64-proof-installed-package.v1", "status": "PASS",
+        "source": str(hepta), "installed_root": str(installed), "modules": len(modules),
+        "resources": len(resources), "installed_before": inventory,
+        "sdist": {"file": str(archive.relative_to(output)), "bytes": archive.stat().st_size, "sha256": digest(archive)},
+        "wheel": {"file": str(wheel.relative_to(output)), "bytes": wheel.stat().st_size, "sha256": digest(wheel)},
+        "wall_budget_seconds": 60, "elapsed_seconds": time.monotonic() - started,
+        "generated_code_executed": False, "proof_solver_executed": False}
+    write_json(evidence / "package.json", result)
+    return installed, result
+
+
+def retain_hosted_arm64_raw_proof(session, evidence, directory):
+    """Read bounded raw artifacts through MCP pages, separately from compact JSON."""
+    rows = evidence.get("raw_artifacts")
+    require(type(rows) is list and 1 <= len(rows) <= 64, "ARM proof lacks its bounded original file inventory")
+    records, total, captured = {}, 0, {}
+    for row in rows:
+        require(type(row) is dict and set(row) == {"name", "bytes", "sha256", "artifact"}
+                and type(row["name"]) is str and row["name"] not in records
+                and re.fullmatch(r"[A-Za-z0-9_./-]+", row["name"]) is not None
+                and all(part not in {"", ".", ".."} for part in row["name"].split("/"))
+                and type(row["bytes"]) is int and 0 <= row["bytes"] <= 36 * 1024 * 1024,
+                "ARM raw evidence identity or size is invalid")
+        total += row["bytes"]
+        require(total <= 128 * 1024 * 1024, "ARM raw evidence exceeds its original total limit")
+        reference = row["artifact"]
+        require(reference.get("sha256") == row["sha256"], "ARM raw reference hash differs")
+        cache_key = encoded(reference)
+        if cache_key not in captured:
+            result, cursor, seen = bytearray(), None, set()
+            while True:
+                args = {"catalog_sha256": session.catalog_sha256, "artifact": reference, "max_bytes": 65536}
+                if cursor is not None:
+                    args["cursor"] = cursor
+                page = session.client.result("hia_read", args)
+                require(page["artifact"] == reference, "ARM raw page changed its artifact identity")
+                chunk = (page["content"].encode("utf-8") if page["encoding"] == "utf8"
+                         else base64.b64decode(page["content"], validate=True))
+                result.extend(chunk)
+                require(len(result) <= row["bytes"], "ARM raw pages exceed their declared original length")
+                cursor = page["next_cursor"]
+                if cursor is None:
+                    break
+                require(len(chunk) > 0 and cursor not in seen, "ARM raw pagination did not advance")
+                seen.add(cursor)
+            captured[cache_key] = bytes(result)
+        raw = captured[cache_key]
+        require(len(raw) == row["bytes"] and sha256(raw).hexdigest() == row["sha256"],
+                "complete ARM raw artifact differs from its exact retained identity")
+        path = directory / "raw" / row["name"]
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(raw)
+        records[row["name"]] = raw
+    write_json(directory / "raw-readback.json", {"artifacts": rows, "total_bytes": total,
+        "unique_artifact_reads": len(captured), "solver_reexecuted": False})
+    return records
+
+
+NATIVE_ARM64_OBJECT_OWNER_PROFILE = "hepta.hia.program.arm64-scalar-hia-lowering-object.v1"
+
+
+NATIVE_ARM64_OWNER_COMPONENTS = (
+    {"role": "lowering", "module": "tools.build_hia_arm64_scalar_lowering",
+     "schema": "hepta.hia.arm64-scalar-lowering-native.v1",
+     "build_schema": "hepta.hia.arm64-scalar-lowering-build.v1",
+     "source": "examples/hia_bootstrap/arm64_scalar_lowering.hepta"},
+    {"role": "container", "module": "tools.build_hia_arm64_object_container",
+     "schema": "hepta.hia.arm64-object-container-native.v1",
+     "build_schema": "hepta.hia.arm64-object-container-build.v1",
+     "source": "examples/hia_bootstrap/arm64_object_container.hepta"},
+)
+
+
+def inspect_native_arm64_owner_components(directory, *, compiler_sha256,
+                                          cold_report_sha256, cold_profile, source_manifest, source_inputs):
+    """Read exact public-builder outputs; this helper never loads either image."""
+    identities, inventory = {}, {}
+    for component in NATIVE_ARM64_OWNER_COMPONENTS:
+        role = component["role"]
+        root = directory / role
+        manifest_path = root / "manifest.json"
+        require(not root.is_symlink() and root.is_dir()
+                and not manifest_path.is_symlink() and manifest_path.is_file(),
+                "native ARM owner lacks an ordinary explicit manifest")
+        manifest_raw = manifest_path.read_bytes()
+        require(0 < len(manifest_raw) <= 16384, "native ARM manifest exceeds its original limit")
+        manifest = json.loads(manifest_raw)
+        require(type(manifest) is dict and set(manifest) == {
+                    "schema", "source_sha256", "image_path", "image_sha256", "compiler_sha256"}
+                and manifest["schema"] == component["schema"]
+                and manifest["source_sha256"] == source_manifest[component["source"]]
+                and manifest["compiler_sha256"] == compiler_sha256
+                and type(manifest["image_path"]) is str
+                and Path(manifest["image_path"]).name == manifest["image_path"]
+                and manifest["image_path"] not in {"", ".", ".."},
+                "native ARM manifest changed its source, compiler or relative image selection")
+        image_path = root / manifest["image_path"]
+        require(not image_path.is_symlink() and image_path.is_file()
+                and image_path.resolve() == image_path,
+                "native ARM owner image is not an ordinary file in its private component directory")
+        image_raw = image_path.read_bytes()
+        require(bool(image_raw) and digest(image_path) == manifest["image_sha256"],
+                "native ARM selected image differs from its original manifest")
+        build_path = root / "build.json"
+        require(not build_path.is_symlink() and build_path.is_file(),
+                "native ARM public builder omitted its original receipt")
+        build_raw = build_path.read_bytes()
+        build = json.loads(build_raw)
+        require(type(build) is dict and build.get("schema") == component["build_schema"]
+                and build.get("status") == "NATIVE_CANDIDATE_BUILT"
+                and build.get("manifest") == manifest
+                and build.get("cold_report_sha256") == cold_report_sha256
+                and build.get("profile") == cold_profile
+                and build.get("source_manifest") == source_manifest
+                and type(build.get("native_compile_receipt")) is dict
+                and build["native_compile_receipt"]
+                and build.get("production_activated") is False
+                and build.get("all_input_equivalence_proved") is False
+                and build.get("whole_stack_rewritten_in_hia") is False,
+                "native ARM component was not built by the public matching-source cold builder")
+        compile_receipt = build["native_compile_receipt"]
+        require(compile_receipt.get("status") == "returned"
+                and type(compile_receipt.get("abi_status")) is int and compile_receipt["abi_status"] == 0
+                and type(compile_receipt.get("core_u32")) is int and compile_receipt["core_u32"] == len(image_raw)
+                and compile_receipt.get("source_unchanged") is True
+                and compile_receipt.get("forbidden_compiler_modules_loaded") == []
+                and compile_receipt.get("input_sha256") == source_inputs[role]["sha256"] == manifest["source_sha256"]
+                and type(compile_receipt.get("input_bytes")) is int
+                and compile_receipt["input_bytes"] == source_inputs[role]["bytes"]
+                and compile_receipt.get("artifact_sha256") == compiler_sha256
+                and compile_receipt.get("format") == "flat-x86-64"
+                and compile_receipt.get("produced_image") == str(image_path)
+                and type(compile_receipt.get("produced_bytes")) is int
+                and compile_receipt["produced_bytes"] == len(image_raw)
+                and compile_receipt.get("produced_sha256") == manifest["image_sha256"],
+                "original native component compile receipt differs from its supplied source, compiler or actual image")
+        identities[role + "_identity"] = {
+            "schema": component["schema"], "host": "linux-x86_64-lp64",
+            "manifest_path": str(manifest_path), "manifest_sha256": sha256(manifest_raw).hexdigest(),
+            "source_sha256": manifest["source_sha256"], "image_path": str(image_path),
+            "image_sha256": manifest["image_sha256"], "compiler_sha256": compiler_sha256}
+        for label, path, raw in (("manifest", manifest_path, manifest_raw),
+                                 ("image", image_path, image_raw), ("build", build_path, build_raw)):
+            inventory[role + "/" + label] = {
+                "path": str(path), "bytes": len(raw), "sha256": sha256(raw).hexdigest()}
+    require(identities["lowering_identity"]["compiler_sha256"]
+            == identities["container_identity"]["compiler_sha256"] == compiler_sha256,
+            "the two actual native ARM owners selected different compiler bytes")
+    return {**identities, "compiler_sha256": compiler_sha256, "files": inventory}
+
+
+def prepare_native_arm64_owner_components(hepta, output, compiler, cold_report, environment):
+    """Build both explicit host components once from the admitted current cold B3."""
+    started = time.monotonic()
+    deadline = started + 60
+    directory = output / "hosted-arm64-native-owners"
+    directory.mkdir(mode=0o700)
+    compiler_sha256 = digest(compiler)
+    cold_bytes = cold_report.read_bytes()
+    qualification = json.loads(cold_bytes)
+    source_manifest = qualification["source_manifest"]
+    source_inputs = {component["role"]: {"bytes": (hepta / component["source"]).stat().st_size,
+        "sha256": digest(hepta / component["source"])} for component in NATIVE_ARM64_OWNER_COMPONENTS}
+    require(all(source_inputs[component["role"]]["sha256"] == source_manifest[component["source"]]
+                for component in NATIVE_ARM64_OWNER_COMPONENTS),
+            "selected HIA component source differs from the admitted current-source cold map")
+    code = (
+        "import json,sys; from pathlib import Path; "
+        "sys.path.insert(0,sys.argv[1]); "
+        "from tools.build_hia_arm64_scalar_lowering import build as lower; "
+        "from tools.build_hia_arm64_object_container import build as wrap; "
+        "root,compiler,cold=map(Path,sys.argv[2:]); "
+        "a=lower(root/'lowering',compiler,cold); "
+        "b=wrap(root/'container',compiler,cold); "
+        "print(json.dumps({'lowering_manifest':str(a),'container_manifest':str(b)},sort_keys=True))"
+    )
+    completed = retained_selfhost_command(
+        [sys.executable, "-B", "-I", "-c", code, str(hepta), str(directory),
+         str(compiler), str(cold_report)],
+        directory=directory, label="matching-cold-components", environment=environment,
+        timeout=deadline - time.monotonic() - 3, working_directory=hepta)
+    require(type(completed.stdout) is bytes and type(completed.stderr) is bytes
+            and completed.returncode == 0 and completed.stderr == b"",
+            "actual native ARM component preparation failed; original request is not retried")
+    published = json.loads(completed.stdout)
+    require(published == {role + "_manifest": str(directory / role / "manifest.json")
+                           for role in ("lowering", "container")},
+            "native ARM builders returned different explicit component paths")
+    require(digest(compiler) == compiler_sha256 and cold_report.read_bytes() == cold_bytes,
+            "original matching-cold compiler inputs changed during component construction")
+    inspected = inspect_native_arm64_owner_components(directory, compiler_sha256=compiler_sha256,
+        cold_report_sha256=sha256(cold_bytes).hexdigest(),
+        cold_profile=qualification["profile"], source_manifest=source_manifest, source_inputs=source_inputs)
+    require(time.monotonic() < deadline, "native ARM component preparation exhausted its original 60-second cap")
+    result = {"schema": "hepta.runtime.arm64-native-owner-preparation.v1", "status": "PASS",
+        "owner_profile": NATIVE_ARM64_OBJECT_OWNER_PROFILE, **inspected,
+        "cold_report_sha256": sha256(cold_bytes).hexdigest(), "cold_profile": qualification["profile"],
+        "source_manifest": source_manifest, "source_inputs": source_inputs,
+        "wall_budget_seconds": 60, "elapsed_seconds": time.monotonic() - started,
+        "host_component_compilation_performed": True, "arm_target_execution_performed": False,
+        "proof_solver_executed": False, "production_activated": False}
+    write_json(directory / "preparation.json", result)
+    return directory, result
+
+
+def native_arm64_owner_operator_fields(preparation):
+    """Construct operator-only selection; no model-facing argument is added."""
+    return {
+        "hosted_scalar_object_owner_profile": NATIVE_ARM64_OBJECT_OWNER_PROFILE,
+        "hosted_scalar_object_lowering_manifest": preparation["lowering_identity"]["manifest_path"],
+        "hosted_scalar_object_lowering_manifest_sha256": preparation["lowering_identity"]["manifest_sha256"],
+        "hosted_scalar_object_container_manifest": preparation["container_identity"]["manifest_path"],
+        "hosted_scalar_object_container_manifest_sha256": preparation["container_identity"]["manifest_sha256"],
+    }
+
+
+def native_arm64_owner_worker_argv(preparation):
+    fields = native_arm64_owner_operator_fields(preparation)
+    return [item for key, value in fields.items() for item in ("--" + key.replace("_", "-"), value)]
+
+
+def validate_native_arm64_owner_object_capture(build, receipt, data, *, selection, pins, producer,
+        core_sha256, input_sha256, source_snapshot_sha256, inventory, context, verification_receipt,
+        preparation, text_bytes, proof_profile=None):
+    """Read actual two-owner receipts and target bytes without re-emitting or executing them."""
+    require(selection in HOSTED_ARM64_OBJECTS and type(data) is bytes and 0 < len(data) <= 4096
+            and type(text_bytes) is bytes and 0 < len(text_bytes) <= 2464 and len(text_bytes) % 4 == 0,
+            "native ARM object or parsed text exceeds the closed finite target limits")
+    fields = {"hosted_scalar_object_profile": selection["profile"],
+        "hosted_scalar_object_owner_profile": NATIVE_ARM64_OBJECT_OWNER_PROFILE,
+        "target_triple": selection["target"], "object_format": selection["format"]}
+    require(proof_profile in {None, HOSTED_ARM64_OBJECT_PROOF_PROFILE},
+            "native ARM owner does not grant an implicit proof selection")
+    if proof_profile is not None:
+        fields["hosted_scalar_object_proof_profile"] = proof_profile
+    native = receipt.get("native_build", {})
+    raw = native.get("producer_receipt", {})
+    require(all(container.get("hosted_scalar_object_proof_profile") == proof_profile
+                for container in (build, receipt, native, producer))
+            and (proof_profile is not None or all("hosted_scalar_object_proof_profile" not in container
+                for container in (build, receipt, native, producer))),
+            "native ARM emission changed the independent proof selection or added it to Core-only delivery")
+    require(build.get("codegen_backend") == "hia-native-arm64"
+            and all(build.get(key) is False for key in ("llvm_codegen_used",
+                "external_assembler_used", "linker_used", "native_execution_observed", "adopted")),
+            "native ARM emission changed its target non-execution scope")
+    require(producer.get("schema") == "hepta.hia.agent.native-arm64-object-producer.v1"
+            and producer.get("kind") == "native-arm64-object"
+            and producer.get("profile") == selection["profile"]
+            and producer.get("target") == selection["target"]
+            and producer.get("format") == selection["format"]
+            and producer.get("hosted_scalar_object_owner_profile") == NATIVE_ARM64_OBJECT_OWNER_PROFILE
+            and producer.get("codegen_backend") == "hia-native-arm64"
+            and producer.get("source_identity_scope") == "installed-worker-source-and-two-native-owner-selections.v1"
+            and producer.get("verification_claims") == (["core_admission"] if proof_profile is None
+                else ["core_admission", "lowering_refinement"])
+            and producer.get("lowering_refinement_supported") is (proof_profile is not None)
+            and all(producer.get(key) is False for key in ("encoding_check_supported",
+                "behavior_equivalence_supported", "evaluate_supported", "adopt_supported", "rollback_supported"))
+            and sha256(encoded({"producer": producer,
+                "worker_source_sha256": pins["worker_sha256"]})).hexdigest() == pins["backend_sha256"],
+            "native ARM discovery changed its selected identities, target, source binding or proof scope")
+    if proof_profile is not None:
+        require(producer.get("lowering_refinement_subject") == "exact retained supplied scalar object only"
+                and producer.get("proof_requires_fresh_owned_cli_terminal") is True,
+                "native ARM proof selection lost its original supplied-object and fresh-owner boundary")
+    for key in ("lowering_identity", "container_identity", "compiler_sha256"):
+        require(producer.get(key) == raw.get(key) == preparation[key],
+                "native ARM public builder and selected installation name different " + key)
+    artifact_sha = sha256(data).hexdigest()
+    require(all(container.get(key) == value for container in (build, receipt, native)
+                for key, value in fields.items())
+            and receipt.get("schema") == "hepta.hia.agent.build.native-arm64-object.v1"
+            and receipt.get("producer") == native.get("producer") == producer
+            and receipt.get("installation") == pins and receipt.get("context") == context
+            and receipt.get("verification_receipts") == [verification_receipt]
+            and receipt.get("native_artifact") == build["native_artifact"]
+            and receipt.get("candidate") == build["candidate"]
+            and receipt.get("backend_profile") == build["backend_profile"]
+            and receipt.get("target_profile") == build["target_profile"]
+            and receipt.get("output_kind") == "object"
+            and receipt.get("codegen", {}).get("kind") == "canonical"
+            and receipt.get("machine_plan") is None and receipt.get("foreign_buffer_exports") == []
+            and native.get("schema") == "hepta.hia.agent.native-arm64-object-build.v1"
+            and native.get("kind") == "object" and native.get("machine_plan_sha256") is None
+            and native.get("commands") == [] and native.get("foreign_buffer_exports") == []
+            and native.get("target_execution_observed") is False
+            and native.get("implementation_sha256") == pins["backend_sha256"]
+            and receipt.get("core_sha256") == native.get("core_sha256") == raw.get("core_sha256") == core_sha256
+            and native.get("input_sha256") == raw.get("input_sha256") == input_sha256
+            and receipt.get("object_artifact") == native.get("object_artifact")
+            and receipt["object_artifact"]["sha256"] == receipt.get("object_sha256")
+                == native.get("object_sha256") == native.get("artifact_sha256")
+                == raw.get("artifact_sha256") == build["native_artifact"]["sha256"] == artifact_sha,
+            "native ARM agent receipt changed its selected producer, admitted Core or actual retained object")
+    require(raw.get("schema") == "hepta.hia.arm64-scalar-native-lowering-object-build.v1"
+            and raw.get("status") == "native_lowered_arm64_scalar_object_published"
+            and raw.get("profile") == NATIVE_ARM64_OBJECT_OWNER_PROFILE
+            and raw.get("target") == selection["target"] and raw.get("format") == selection["format"]
+            and raw.get("host") == "linux-x86_64-lp64" and raw.get("kind") == "object"
+            and raw.get("source_snapshot_sha256") == source_snapshot_sha256
+            and type(raw.get("artifact_bytes")) is int and raw["artifact_bytes"] == len(data)
+            and type(raw.get("text_bytes")) is int and raw["text_bytes"] == len(text_bytes)
+            and raw.get("text_sha256") == sha256(text_bytes).hexdigest()
+            and raw.get("publication_receipt") == {"sha256": artifact_sha, "bytes": len(data)}
+            and raw.get("exports") == ["identity"] and raw.get("ok") is True
+            and raw.get("source_files_stable") is True
+            and raw.get("native_owners_share_compiler_sha256") is True
+            and type(raw.get("frame_bytes")) is int and 16 <= raw["frame_bytes"] <= 560
+            and raw["frame_bytes"] % 16 == 0
+            and all(raw.get(key) == "HIA" for key in ("instruction_encoding_owner", "object_container_owner",
+                "ssa_name_resolution_owner", "stack_slot_owner", "frame_layout_owner", "instruction_traversal_owner"))
+            and raw.get("core_admission_owner") == raw.get("core_packet_marshalling_owner") == "hosted-python"
+            and raw.get("native_host_image_mapping") == "anonymous-immutable-RX"
+            and all(raw.get(key) is False for key in ("llvm_ir_used", "external_assembler_used",
+                "external_linker_used", "fallback_used", "native_host_image_sealed",
+                "whole_backend_self_hosted", "arm_hosted_compiler", "backend_refinement_proved",
+                "target_execution_established", "whole_native_delivery_qualified",
+                "loaded_python_correspondence_proved")),
+            "native ARM public receipt broadened ownership, target execution or proof claims")
+    require(inventory.get("defined") == frozenset({"identity"}) and inventory.get("undefined") == frozenset()
+            and native.get("object_inventory") == {"format": selection["format"],
+                "machine": selection["machine"], "defined": ["identity"], "undefined": []},
+            "actual native ARM object imports or exports differ from the admitted scalar example")
+    if selection["format"] == "MACHO64":
+        require(len(data) >= 32 and struct.unpack_from("<I", data)[0] == 0xfeedfacf
+                and struct.unpack_from("<I", data, 4)[0] == selection["machine"]
+                and struct.unpack_from("<I", data, 12)[0] == 1,
+                "native owner bytes are not an ARM64 Mach-O relocatable object")
+    else:
+        require(len(data) >= 64 and data[:7] == b"\x7fELF\x02\x01\x01"
+                and struct.unpack_from("<HH", data, 16) == (1, selection["machine"]),
+                "native owner bytes are not an AArch64 ELF64 relocatable object")
+
+
+NATIVE_CORE_ARM64_OBJECT_OWNER_PROFILE = "hepta.hia.program.arm64-scalar-hia-lowering-object.v2"
+
+
+CORE_NATIVE_ARM64_COMPONENT = {
+    "role": "core_admission", "schema": "hepta.hia.core-admission-native.v1",
+    "build_schema": "hepta.hia.core-admission-build.v1",
+    "source": "examples/hia_bootstrap/core_admission.hepta",
+}
+
+
+def inspect_native_core_arm64_owner_components(directory, *, base_directory, compiler_sha256,
+                                          cold_report_sha256, cold_profile, source_manifest, source_inputs):
+    """Read all three actual builder receipts; never load or execute their images."""
+    base = inspect_native_arm64_owner_components(base_directory, compiler_sha256=compiler_sha256,
+        cold_report_sha256=cold_report_sha256, cold_profile=cold_profile,
+        source_manifest=source_manifest, source_inputs=source_inputs)
+    identities = {key: value for key, value in base.items() if key != "files"}
+    inventory = dict(base["files"])
+    for component in (CORE_NATIVE_ARM64_COMPONENT,):
+        role = component["role"]
+        root = directory / role
+        manifest_path = root / "manifest.json"
+        require(not root.is_symlink() and root.is_dir()
+                and not manifest_path.is_symlink() and manifest_path.is_file(),
+                "native ARM owner lacks an ordinary explicit manifest")
+        manifest_raw = manifest_path.read_bytes()
+        require(0 < len(manifest_raw) <= 16384, "native ARM manifest exceeds its original limit")
+        manifest = json.loads(manifest_raw)
+        require(type(manifest) is dict and set(manifest) == {
+                    "schema", "source_sha256", "image_path", "image_sha256", "compiler_sha256"}
+                and manifest["schema"] == component["schema"]
+                and manifest["source_sha256"] == source_manifest[component["source"]]
+                and manifest["compiler_sha256"] == compiler_sha256
+                and type(manifest["image_path"]) is str
+                and Path(manifest["image_path"]).name == manifest["image_path"]
+                and manifest["image_path"] not in {"", ".", ".."},
+                "native ARM manifest changed its source, compiler or relative image selection")
+        image_path = root / manifest["image_path"]
+        require(not image_path.is_symlink() and image_path.is_file()
+                and image_path.resolve() == image_path,
+                "native ARM owner image is not an ordinary file in its private component directory")
+        image_raw = image_path.read_bytes()
+        require(bool(image_raw) and digest(image_path) == manifest["image_sha256"],
+                "native ARM selected image differs from its original manifest")
+        build_path = root / "build.json"
+        require(not build_path.is_symlink() and build_path.is_file(),
+                "native ARM public builder omitted its original receipt")
+        build_raw = build_path.read_bytes()
+        build = json.loads(build_raw)
+        require(type(build) is dict and build.get("schema") == component["build_schema"]
+                and build.get("status") == "NATIVE_CANDIDATE_BUILT"
+                and build.get("manifest") == manifest
+                and build.get("cold_report_sha256") == cold_report_sha256
+                and build.get("profile") == cold_profile
+                and build.get("source_manifest") == source_manifest
+                and type(build.get("native_compile_receipt")) is dict
+                and build["native_compile_receipt"]
+                and build.get("production_activated") is False
+                and build.get("all_input_equivalence_proved") is False
+                and build.get("whole_stack_rewritten_in_hia") is False,
+                "native ARM component was not built by the public matching-source cold builder")
+        compile_receipt = build["native_compile_receipt"]
+        require(compile_receipt.get("status") == "returned"
+                and type(compile_receipt.get("abi_status")) is int and compile_receipt["abi_status"] == 0
+                and type(compile_receipt.get("core_u32")) is int and compile_receipt["core_u32"] == len(image_raw)
+                and compile_receipt.get("source_unchanged") is True
+                and compile_receipt.get("forbidden_compiler_modules_loaded") == []
+                and compile_receipt.get("input_sha256") == source_inputs[role]["sha256"] == manifest["source_sha256"]
+                and type(compile_receipt.get("input_bytes")) is int
+                and compile_receipt["input_bytes"] == source_inputs[role]["bytes"]
+                and compile_receipt.get("artifact_sha256") == compiler_sha256
+                and compile_receipt.get("format") == "flat-x86-64"
+                and compile_receipt.get("produced_image") == str(image_path)
+                and type(compile_receipt.get("produced_bytes")) is int
+                and compile_receipt["produced_bytes"] == len(image_raw)
+                and compile_receipt.get("produced_sha256") == manifest["image_sha256"],
+                "original native component compile receipt differs from its supplied source, compiler or actual image")
+        identities[role + "_identity"] = {
+            "schema": component["schema"], "host": "linux-x86_64-lp64",
+            "manifest_path": str(manifest_path), "manifest_sha256": sha256(manifest_raw).hexdigest(),
+            "source_sha256": manifest["source_sha256"], "image_path": str(image_path),
+            "image_sha256": manifest["image_sha256"], "compiler_sha256": compiler_sha256}
+        for label, path, raw in (("manifest", manifest_path, manifest_raw),
+                                 ("image", image_path, image_raw), ("build", build_path, build_raw)):
+            inventory[role + "/" + label] = {
+                "path": str(path), "bytes": len(raw), "sha256": sha256(raw).hexdigest()}
+    require(identities["core_admission_identity"]["compiler_sha256"]
+            == identities["lowering_identity"]["compiler_sha256"]
+            == identities["container_identity"]["compiler_sha256"] == compiler_sha256,
+            "the three actual native Core ARM owners selected different compiler bytes")
+    return {**identities, "compiler_sha256": compiler_sha256, "files": inventory}
+
+
+def prepare_native_core_arm64_owner_components(hepta, output, compiler, cold_report, environment, *,
+                                                base_directory, base_preparation):
+    """Build only the additional Core owner; retain the two original matching-cold images."""
+    started = time.monotonic()
+    deadline = started + 60
+    directory = output / "hosted-arm64-native-core-owner"
+    directory.mkdir(mode=0o700)
+    compiler_sha256 = digest(compiler)
+    cold_bytes = cold_report.read_bytes()
+    qualification = json.loads(cold_bytes)
+    source_manifest = qualification["source_manifest"]
+    require(base_preparation["owner_profile"] == NATIVE_ARM64_OBJECT_OWNER_PROFILE
+            and base_preparation["compiler_sha256"] == compiler_sha256
+            and base_preparation["cold_report_sha256"] == sha256(cold_bytes).hexdigest()
+            and base_preparation["cold_profile"] == qualification["profile"]
+            and base_preparation["source_manifest"] == source_manifest,
+            "Core composition must extend the exact current cold and original two-owner preparation")
+    base_before = inspect_native_arm64_owner_components(base_directory,
+        compiler_sha256=compiler_sha256, cold_report_sha256=sha256(cold_bytes).hexdigest(),
+        cold_profile=qualification["profile"], source_manifest=source_manifest,
+        source_inputs=base_preparation["source_inputs"])
+    require(all(base_before[key] == base_preparation[key] for key in base_before),
+            "the original two-owner components changed before Core composition")
+    source_inputs = copy.deepcopy(base_preparation["source_inputs"])
+    source = hepta / CORE_NATIVE_ARM64_COMPONENT["source"]
+    source_inputs["core_admission"] = {"bytes": source.stat().st_size, "sha256": digest(source)}
+    require(source_inputs["core_admission"]["sha256"]
+            == source_manifest[CORE_NATIVE_ARM64_COMPONENT["source"]],
+            "Core admission source differs from the exact current-source cold map")
+    code = (
+        "import json,sys; from pathlib import Path; "
+        "sys.path.insert(0,sys.argv[1]); "
+        "from tools.build_hia_core_admission import build; "
+        "root,compiler,cold=map(Path,sys.argv[2:]); "
+        "path=build(root/'core_admission',compiler,cold); "
+        "print(json.dumps({'core_admission_manifest':str(path)},sort_keys=True))"
+    )
+    completed = retained_selfhost_command(
+        [sys.executable, "-B", "-I", "-c", code, str(hepta), str(directory),
+         str(compiler), str(cold_report)],
+        directory=directory, label="matching-cold-core-admission", environment=environment,
+        timeout=deadline - time.monotonic() - 3, working_directory=hepta)
+    require(type(completed.stdout) is bytes and type(completed.stderr) is bytes
+            and completed.returncode == 0 and completed.stderr == b"",
+            "actual Core component preparation failed; the original request is not retried")
+    require(json.loads(completed.stdout)
+            == {"core_admission_manifest": str(directory / "core_admission/manifest.json")},
+            "the Core builder returned a different explicit component path")
+    require(digest(compiler) == compiler_sha256 and cold_report.read_bytes() == cold_bytes,
+            "the original matching-cold compiler inputs changed during Core construction")
+    inspected = inspect_native_core_arm64_owner_components(directory, base_directory=base_directory,
+        compiler_sha256=compiler_sha256, cold_report_sha256=sha256(cold_bytes).hexdigest(),
+        cold_profile=qualification["profile"], source_manifest=source_manifest, source_inputs=source_inputs)
+    require(all(inspected[key] == base_before[key] for key in
+                ("lowering_identity", "container_identity", "compiler_sha256"))
+            and all(inspected["files"][key] == value for key, value in base_before["files"].items()),
+            "adding the Core component changed an original lowerer/container input")
+    require(time.monotonic() < deadline, "Core component preparation exhausted its declared 60-second cap")
+    result = {"schema": "hepta.runtime.arm64-native-owner-preparation.v2", "status": "PASS",
+        "owner_profile": NATIVE_CORE_ARM64_OBJECT_OWNER_PROFILE, **inspected,
+        "base_directory": str(base_directory),
+        "cold_report_sha256": sha256(cold_bytes).hexdigest(), "cold_profile": qualification["profile"],
+        "source_manifest": source_manifest, "source_inputs": source_inputs,
+        "wall_budget_seconds": 60, "elapsed_seconds": time.monotonic() - started,
+        "additional_host_component_compilation_performed": True,
+        "original_lowering_and_container_rebuilt": False,
+        "arm_target_execution_performed": False, "proof_solver_executed": False,
+        "production_activated": False}
+    write_json(directory / "preparation.json", result)
+    return directory, result
+
+
+def native_core_arm64_owner_operator_fields(preparation):
+    fields = native_arm64_owner_operator_fields(preparation)
+    fields.update(
+        hosted_scalar_object_owner_profile=NATIVE_CORE_ARM64_OBJECT_OWNER_PROFILE,
+        hosted_scalar_object_core_admission_manifest=preparation["core_admission_identity"]["manifest_path"],
+        hosted_scalar_object_core_admission_manifest_sha256=preparation["core_admission_identity"]["manifest_sha256"])
+    return fields
+
+
+def native_core_arm64_owner_worker_argv(preparation):
+    return [item for key, value in native_core_arm64_owner_operator_fields(preparation).items()
+            for item in ("--" + key.replace("_", "-"), value)]
+
+
+def validate_native_core_arm64_admission_observation(observation, canonical_core_bytes, preparation):
+    """Consume an original entry observation; this function never invokes a Core owner."""
+    fields = {"schema", "observation_scope", "invocation", "canonical_core_sha256",
+        "canonical_bytes", "native_entry_completed", "return_status", "owner_binding"}
+    owners = {key: preparation[key] for key in (
+        "core_admission_identity", "lowering_identity", "container_identity", "compiler_sha256")}
+    require(type(observation) is dict and set(observation) == fields
+            and observation["schema"] == "hepta.hia.core-admission-observation.v1"
+            and type(observation["observation_scope"]) is str
+            and re.fullmatch("[0-9a-f]{32}", observation["observation_scope"]) is not None
+            and type(observation["invocation"]) is int and 1 <= observation["invocation"] < 1 << 64
+            and type(canonical_core_bytes) is bytes
+            and observation["canonical_core_sha256"] == sha256(canonical_core_bytes).hexdigest()
+            and type(observation["canonical_bytes"]) is int
+            and observation["canonical_bytes"] == len(canonical_core_bytes)
+            and observation["native_entry_completed"] is True
+            and type(observation["return_status"]) is int and observation["return_status"] == 0
+            and observation["owner_binding"] == owners
+            and all(owners[role]["compiler_sha256"] == owners["compiler_sha256"]
+                    for role in ("core_admission_identity", "lowering_identity", "container_identity")),
+            "native Core admission does not bind a completed original entry, exact canonical bytes and all three owners")
+    return {"observation_scope": observation["observation_scope"], "invocation": observation["invocation"],
+        "canonical_core_sha256": observation["canonical_core_sha256"],
+        "canonical_bytes": observation["canonical_bytes"], "capture_invoked_owner": False}
+
+
+def validate_native_core_arm64_admission_capture(result, receipt, evidence, *, selection, pins,
+        context, candidate, validation_profile, core_sha256, input_sha256, canonical_core_bytes,
+        preparation, proof_profile=None):
+    """Verify Core-only evidence separately from object production or supplied-byte proof."""
+    require(proof_profile in {None, HOSTED_ARM64_OBJECT_PROOF_PROFILE},
+            "Core admission received an unknown independent proof selection")
+    marker = {"hosted_scalar_object_owner_profile": NATIVE_CORE_ARM64_OBJECT_OWNER_PROFILE,
+        "target_triple": selection["target"], "object_format": selection["format"]}
+    if proof_profile is not None:
+        marker["hosted_scalar_object_proof_profile"] = proof_profile
+    require(all(value.get(key) == expected for value in (result, receipt) for key, expected in marker.items())
+            and (proof_profile is not None or all("hosted_scalar_object_proof_profile" not in value
+                                                  for value in (result, receipt)))
+            and result.get("candidate") == receipt.get("candidate") == candidate
+            and result.get("subject") == receipt.get("subject") == {"kind": "core"}
+            and result.get("adopted") is False
+            and receipt.get("schema") == "hepta.hia.agent.verification.v1"
+            and receipt.get("context") == context and receipt.get("installation") == pins
+            and receipt.get("candidate_core_sha256") == core_sha256 == sha256(canonical_core_bytes).hexdigest()
+            and receipt.get("base_program") is None and receipt.get("base_core_sha256") is None
+            and receipt.get("validation_profile") == validation_profile
+            and type(result.get("checks")) is list and len(result["checks"]) == 1
+            and encoded(receipt.get("checks")) == encoded(result["checks"]),
+            "Core composition evidence lost its exact version, target, subject or request binding")
+    check = result["checks"][0]
+    require(check.get("claim") == "core_admission" and check.get("status") == "proved"
+            and check.get("property", {}).get("id") == "core_admission"
+            and check.get("profile") == check.get("validator") == validation_profile
+            and check.get("checker", {}).get("method") == "core_admission"
+            and check["checker"].get("installation") == pins
+            and check.get("subject", {}).get("kind") == "core"
+            and check["subject"].get("candidate") == candidate
+            and check["subject"].get("candidate_core_sha256") == core_sha256
+            and check["subject"].get("context") == context
+            and check.get("global_safety_proved") is False
+            and check.get("execution_authority_granted") is False
+            and evidence.get("checker") == "hepta.hia_program.verify_program"
+            and evidence.get("core_sha256") == core_sha256 and evidence.get("input_sha256") == input_sha256
+            and evidence.get("canonical_bytes") == str(len(canonical_core_bytes))
+            and evidence.get("core_admission_owner") == "HIA"
+            and evidence.get("proof_binding") == {key: value for key, value in check.items()
+                    if key not in {"evidence_artifact", "assumptions_artifact"}},
+            "Core admission evidence broadened its scope or lost its current native observation")
+    return validate_native_core_arm64_admission_observation(
+        evidence.get("core_admission_observation"), canonical_core_bytes, preparation)
+
+
+def validate_native_core_arm64_owner_object_capture(build, receipt, data, *, selection, pins, producer,
+        core_sha256, input_sha256, source_snapshot_sha256, inventory, context, verification_receipt,
+        preparation, text_bytes, canonical_core_bytes, proof_profile=None):
+    """Read actual three-owner receipts and target bytes without re-emitting or executing them."""
+    require(selection in HOSTED_ARM64_OBJECTS and type(data) is bytes and 0 < len(data) <= 4096
+            and type(text_bytes) is bytes and 0 < len(text_bytes) <= 2464 and len(text_bytes) % 4 == 0,
+            "native ARM object or parsed text exceeds the closed finite target limits")
+    fields = {"hosted_scalar_object_profile": selection["profile"],
+        "hosted_scalar_object_owner_profile": NATIVE_CORE_ARM64_OBJECT_OWNER_PROFILE,
+        "target_triple": selection["target"], "object_format": selection["format"]}
+    require(proof_profile in {None, HOSTED_ARM64_OBJECT_PROOF_PROFILE},
+            "native ARM owner does not grant an implicit proof selection")
+    if proof_profile is not None:
+        fields["hosted_scalar_object_proof_profile"] = proof_profile
+    native = receipt.get("native_build", {})
+    raw = native.get("producer_receipt", {})
+    require(all(container.get("hosted_scalar_object_proof_profile") == proof_profile
+                for container in (build, receipt, native, producer))
+            and (proof_profile is not None or all("hosted_scalar_object_proof_profile" not in container
+                for container in (build, receipt, native, producer))),
+            "native ARM emission changed the independent proof selection or added it to Core-only delivery")
+    require(build.get("codegen_backend") == "hia-native-arm64"
+            and all(build.get(key) is False for key in ("llvm_codegen_used",
+                "external_assembler_used", "linker_used", "native_execution_observed", "adopted")),
+            "native ARM emission changed its target non-execution scope")
+    require(producer.get("schema") == "hepta.hia.agent.native-arm64-object-producer.v2"
+            and producer.get("kind") == "native-arm64-object"
+            and producer.get("profile") == selection["profile"]
+            and producer.get("target") == selection["target"]
+            and producer.get("format") == selection["format"]
+            and producer.get("hosted_scalar_object_owner_profile") == NATIVE_CORE_ARM64_OBJECT_OWNER_PROFILE
+            and producer.get("codegen_backend") == "hia-native-arm64"
+            and producer.get("source_identity_scope") == "installed-worker-source-and-three-native-owner-selections.v2"
+            and producer.get("verification_claims") == (["core_admission"] if proof_profile is None
+                else ["core_admission", "lowering_refinement"])
+            and producer.get("lowering_refinement_supported") is (proof_profile is not None)
+            and all(producer.get(key) is False for key in ("encoding_check_supported",
+                "behavior_equivalence_supported", "evaluate_supported", "adopt_supported", "rollback_supported"))
+            and sha256(encoded({"producer": producer,
+                "worker_source_sha256": pins["worker_sha256"]})).hexdigest() == pins["backend_sha256"],
+            "native ARM discovery changed its selected identities, target, source binding or proof scope")
+    if proof_profile is not None:
+        require(producer.get("lowering_refinement_subject") == "exact retained supplied scalar object only"
+                and producer.get("proof_requires_fresh_owned_cli_terminal") is True,
+                "native ARM proof selection lost its original supplied-object and fresh-owner boundary")
+    for key in ("core_admission_identity", "lowering_identity", "container_identity", "compiler_sha256"):
+        require(producer.get(key) == raw.get(key) == preparation[key],
+                "native ARM public builder and selected installation name different " + key)
+    require(type(canonical_core_bytes) is bytes
+            and sha256(canonical_core_bytes).hexdigest() == core_sha256,
+            "Core admission canonical bytes differ from the emitted program identity")
+    validate_native_core_arm64_admission_observation(
+        raw.get("core_admission_observation"), canonical_core_bytes, preparation)
+    artifact_sha = sha256(data).hexdigest()
+    require(all(container.get(key) == value for container in (build, receipt, native)
+                for key, value in fields.items())
+            and receipt.get("schema") == "hepta.hia.agent.build.native-arm64-object.v2"
+            and receipt.get("producer") == native.get("producer") == producer
+            and receipt.get("installation") == pins and receipt.get("context") == context
+            and receipt.get("verification_receipts") == [verification_receipt]
+            and receipt.get("native_artifact") == build["native_artifact"]
+            and receipt.get("candidate") == build["candidate"]
+            and receipt.get("backend_profile") == build["backend_profile"]
+            and receipt.get("target_profile") == build["target_profile"]
+            and receipt.get("output_kind") == "object"
+            and receipt.get("codegen", {}).get("kind") == "canonical"
+            and receipt.get("machine_plan") is None and receipt.get("foreign_buffer_exports") == []
+            and native.get("schema") == "hepta.hia.agent.native-arm64-object-build.v2"
+            and native.get("kind") == "object" and native.get("machine_plan_sha256") is None
+            and native.get("commands") == [] and native.get("foreign_buffer_exports") == []
+            and native.get("target_execution_observed") is False
+            and native.get("implementation_sha256") == pins["backend_sha256"]
+            and receipt.get("core_sha256") == native.get("core_sha256") == raw.get("core_sha256") == core_sha256
+            and native.get("input_sha256") == raw.get("input_sha256") == input_sha256
+            and receipt.get("object_artifact") == native.get("object_artifact")
+            and receipt["object_artifact"]["sha256"] == receipt.get("object_sha256")
+                == native.get("object_sha256") == native.get("artifact_sha256")
+                == raw.get("artifact_sha256") == build["native_artifact"]["sha256"] == artifact_sha,
+            "native ARM agent receipt changed its selected producer, admitted Core or actual retained object")
+    require(raw.get("schema") == "hepta.hia.arm64-scalar-native-lowering-object-build.v2"
+            and raw.get("status") == "native_core_lowered_arm64_scalar_object_published"
+            and raw.get("profile") == NATIVE_CORE_ARM64_OBJECT_OWNER_PROFILE
+            and raw.get("target") == selection["target"] and raw.get("format") == selection["format"]
+            and raw.get("host") == "linux-x86_64-lp64" and raw.get("kind") == "object"
+            and raw.get("source_snapshot_sha256") == source_snapshot_sha256
+            and type(raw.get("artifact_bytes")) is int and raw["artifact_bytes"] == len(data)
+            and type(raw.get("text_bytes")) is int and raw["text_bytes"] == len(text_bytes)
+            and raw.get("text_sha256") == sha256(text_bytes).hexdigest()
+            and raw.get("publication_receipt") == {"sha256": artifact_sha, "bytes": len(data)}
+            and raw.get("exports") == ["identity"] and raw.get("ok") is True
+            and raw.get("source_files_stable") is True
+            and raw.get("native_owners_share_compiler_sha256") is True
+            and type(raw.get("frame_bytes")) is int and 16 <= raw["frame_bytes"] <= 560
+            and raw["frame_bytes"] % 16 == 0
+            and all(raw.get(key) == "HIA" for key in ("instruction_encoding_owner", "object_container_owner",
+                "ssa_name_resolution_owner", "stack_slot_owner", "frame_layout_owner", "instruction_traversal_owner"))
+            and raw.get("core_admission_owner") == "HIA"
+            and raw.get("core_packet_marshalling_owner") == "hosted-python"
+            and all(raw.get(key) == "hosted-python" for key in (
+                "core_json_decoding_owner", "core_detached_snapshot_owner", "core_target_domain_owner"))
+            and raw.get("core_admission_selection") == "explicit-pinned-worker-composition"
+            and type(raw.get("native_owner_count")) is int and raw["native_owner_count"] == 3
+            and raw.get("selection_implies_admission_execution") is False
+            and raw.get("core_admission_is_machine_refinement") is False
+            and raw.get("native_host_image_mapping") == "anonymous-immutable-RX"
+            and all(raw.get(key) is False for key in ("llvm_ir_used", "external_assembler_used",
+                "external_linker_used", "fallback_used", "native_host_image_sealed",
+                "whole_backend_self_hosted", "arm_hosted_compiler", "backend_refinement_proved",
+                "target_execution_established", "whole_native_delivery_qualified",
+                "loaded_python_correspondence_proved")),
+            "native ARM public receipt broadened ownership, target execution or proof claims")
+    require(inventory.get("defined") == frozenset({"identity"}) and inventory.get("undefined") == frozenset()
+            and native.get("object_inventory") == {"format": selection["format"],
+                "machine": selection["machine"], "defined": ["identity"], "undefined": []},
+            "actual native ARM object imports or exports differ from the admitted scalar example")
+    if selection["format"] == "MACHO64":
+        require(len(data) >= 32 and struct.unpack_from("<I", data)[0] == 0xfeedfacf
+                and struct.unpack_from("<I", data, 4)[0] == selection["machine"]
+                and struct.unpack_from("<I", data, 12)[0] == 1,
+                "native owner bytes are not an ARM64 Mach-O relocatable object")
+    else:
+        require(len(data) >= 64 and data[:7] == b"\x7fELF\x02\x01\x01"
+                and struct.unpack_from("<HH", data, 16) == (1, selection["machine"]),
+                "native owner bytes are not an AArch64 ELF64 relocatable object")
+
+
+NATIVE_JSON_CORE_ARM64_OBJECT_OWNER_PROFILE = "hepta.hia.program.arm64-scalar-hia-lowering-object.v3"
+
+
+JSON_CORE_NATIVE_ARM64_COMPONENTS = (
+    {"role": "json_decode", "module": "tools.build_hia_json_decode",
+     "schema": "hepta.hia.json-decode-native.v1", "build_schema": "hepta.hia.json-decode-build.v1",
+     "source": "examples/hia_bootstrap/json_decode.hepta"},
+    {"role": "json_canonical", "module": "tools.build_hia_json_canonical",
+     "schema": "hepta.hia.json-canonical-native.v1", "build_schema": "hepta.hia.json-canonical-build.v1",
+     "source": "examples/hia_bootstrap/json_canonical.hepta"},
+    {"role": "packet", "module": "tools.build_hia_arm64_scalar_packet",
+     "schema": "hepta.hia.arm64-scalar-packet-native.v1",
+     "build_schema": "hepta.hia.arm64-scalar-packet-build.v1",
+     "source": "examples/hia_bootstrap/arm64_scalar_packet.hepta"},
+)
+
+
+JSON_CORE_NATIVE_ARM64_IDENTITY_ROLES = (
+    "core_admission_identity", "lowering_identity", "container_identity",
+    "json_decode_identity", "json_canonical_identity", "packet_identity",
+)
+
+
+def inspect_native_json_core_arm64_owner_components(directory, *, core_directory, base_directory, compiler_sha256,
+                                          cold_report_sha256, cold_profile, source_manifest, source_inputs):
+    """Read all six exact public-builder receipts; never map, invoke or rebuild an image."""
+    base = inspect_native_core_arm64_owner_components(core_directory, base_directory=base_directory,
+        compiler_sha256=compiler_sha256,
+        cold_report_sha256=cold_report_sha256, cold_profile=cold_profile,
+        source_manifest=source_manifest, source_inputs=source_inputs)
+    identities = {key: value for key, value in base.items() if key != "files"}
+    inventory = dict(base["files"])
+    for component in JSON_CORE_NATIVE_ARM64_COMPONENTS:
+        role = component["role"]
+        root = directory / role
+        manifest_path = root / "manifest.json"
+        require(not root.is_symlink() and root.is_dir()
+                and not manifest_path.is_symlink() and manifest_path.is_file(),
+                "native ARM owner lacks an ordinary explicit manifest")
+        manifest_raw = manifest_path.read_bytes()
+        require(0 < len(manifest_raw) <= 16384, "native ARM manifest exceeds its original limit")
+        manifest = json.loads(manifest_raw)
+        require(type(manifest) is dict and set(manifest) == {
+                    "schema", "source_sha256", "image_path", "image_sha256", "compiler_sha256"}
+                and manifest["schema"] == component["schema"]
+                and manifest["source_sha256"] == source_manifest[component["source"]]
+                and manifest["compiler_sha256"] == compiler_sha256
+                and type(manifest["image_path"]) is str
+                and Path(manifest["image_path"]).name == manifest["image_path"]
+                and manifest["image_path"] not in {"", ".", ".."},
+                "native ARM manifest changed its source, compiler or relative image selection")
+        image_path = root / manifest["image_path"]
+        require(not image_path.is_symlink() and image_path.is_file()
+                and image_path.resolve() == image_path,
+                "native ARM owner image is not an ordinary file in its private component directory")
+        image_raw = image_path.read_bytes()
+        require(bool(image_raw) and digest(image_path) == manifest["image_sha256"],
+                "native ARM selected image differs from its original manifest")
+        build_path = root / "build.json"
+        require(not build_path.is_symlink() and build_path.is_file(),
+                "native ARM public builder omitted its original receipt")
+        build_raw = build_path.read_bytes()
+        build = json.loads(build_raw)
+        require(type(build) is dict and build.get("schema") == component["build_schema"]
+                and build.get("status") == "NATIVE_CANDIDATE_BUILT"
+                and build.get("manifest") == manifest
+                and build.get("cold_report_sha256") == cold_report_sha256
+                and build.get("profile") == cold_profile
+                and build.get("source_manifest") == source_manifest
+                and type(build.get("native_compile_receipt")) is dict
+                and build["native_compile_receipt"]
+                and build.get("production_activated") is False
+                and build.get("all_input_equivalence_proved") is False
+                and build.get("whole_stack_rewritten_in_hia") is False,
+                "native ARM component was not built by the public matching-source cold builder")
+        compile_receipt = build["native_compile_receipt"]
+        require(compile_receipt.get("status") == "returned"
+                and type(compile_receipt.get("abi_status")) is int and compile_receipt["abi_status"] == 0
+                and type(compile_receipt.get("core_u32")) is int and compile_receipt["core_u32"] == len(image_raw)
+                and compile_receipt.get("source_unchanged") is True
+                and compile_receipt.get("forbidden_compiler_modules_loaded") == []
+                and compile_receipt.get("input_sha256") == source_inputs[role]["sha256"] == manifest["source_sha256"]
+                and type(compile_receipt.get("input_bytes")) is int
+                and compile_receipt["input_bytes"] == source_inputs[role]["bytes"]
+                and compile_receipt.get("artifact_sha256") == compiler_sha256
+                and compile_receipt.get("format") == "flat-x86-64"
+                and compile_receipt.get("produced_image") == str(image_path)
+                and type(compile_receipt.get("produced_bytes")) is int
+                and compile_receipt["produced_bytes"] == len(image_raw)
+                and compile_receipt.get("produced_sha256") == manifest["image_sha256"],
+                "original native component compile receipt differs from its supplied source, compiler or actual image")
+        identities[role + "_identity"] = {
+            "schema": component["schema"], "host": "linux-x86_64-lp64",
+            "manifest_path": str(manifest_path), "manifest_sha256": sha256(manifest_raw).hexdigest(),
+            "source_sha256": manifest["source_sha256"], "image_path": str(image_path),
+            "image_sha256": manifest["image_sha256"], "compiler_sha256": compiler_sha256}
+        for label, path, raw in (("manifest", manifest_path, manifest_raw),
+                                 ("image", image_path, image_raw), ("build", build_path, build_raw)):
+            inventory[role + "/" + label] = {
+                "path": str(path), "bytes": len(raw), "sha256": sha256(raw).hexdigest()}
+    require(set(identities) == {*JSON_CORE_NATIVE_ARM64_IDENTITY_ROLES, "compiler_sha256"}
+            and all(identities[role]["compiler_sha256"] == compiler_sha256
+                    for role in JSON_CORE_NATIVE_ARM64_IDENTITY_ROLES),
+            "the six actual native Core/packet/ARM owners selected different compiler bytes")
+    return {**identities, "compiler_sha256": compiler_sha256, "files": inventory}
+
+
+def prepare_native_json_core_arm64_owner_components(hepta, output, compiler, cold_report, environment, *,
+                                                     core_directory, base_directory, core_preparation):
+    """Build three additional host components once; keep the earlier three original images.
+
+    This new setup has its own declared 60-second boundary, including capture
+    cleanup. It does not enlarge any older setup, compiler, worker or proof cap.
+    """
+    started = time.monotonic()
+    deadline = started + 60
+    directory = output / "hosted-arm64-native-json-core-owners"
+    directory.mkdir(mode=0o700)
+    compiler_sha256 = digest(compiler)
+    cold_bytes = cold_report.read_bytes()
+    qualification = json.loads(cold_bytes)
+    source_manifest = qualification["source_manifest"]
+    require(core_preparation["owner_profile"] == NATIVE_CORE_ARM64_OBJECT_OWNER_PROFILE
+            and core_preparation["compiler_sha256"] == compiler_sha256
+            and core_preparation["cold_report_sha256"] == sha256(cold_bytes).hexdigest()
+            and core_preparation["cold_profile"] == qualification["profile"]
+            and core_preparation["source_manifest"] == source_manifest,
+            "six-owner preparation must extend the current cold and original three components")
+    core_before = inspect_native_core_arm64_owner_components(core_directory, base_directory=base_directory,
+        compiler_sha256=compiler_sha256, cold_report_sha256=sha256(cold_bytes).hexdigest(),
+        cold_profile=qualification["profile"], source_manifest=source_manifest,
+        source_inputs=core_preparation["source_inputs"])
+    require(all(core_before[key] == core_preparation[key] for key in core_before),
+            "the three original components changed before six-owner setup")
+    source_inputs = copy.deepcopy(core_preparation["source_inputs"])
+    for component in JSON_CORE_NATIVE_ARM64_COMPONENTS:
+        source = hepta / component["source"]
+        source_inputs[component["role"]] = {"bytes": source.stat().st_size, "sha256": digest(source)}
+        require(source_inputs[component["role"]]["sha256"] == source_manifest[component["source"]],
+                "additional component source differs from the current matching-cold closure")
+    code = (
+        "import json,sys; from pathlib import Path; "
+        "sys.path.insert(0,sys.argv[1]); "
+        "from tools.build_hia_json_decode import build as decode; "
+        "from tools.build_hia_json_canonical import build as canonical; "
+        "from tools.build_hia_arm64_scalar_packet import build as packet; "
+        "root,compiler,cold=map(Path,sys.argv[2:]); "
+        "a=decode(root/'json_decode',compiler,cold); "
+        "b=canonical(root/'json_canonical',compiler,cold); "
+        "c=packet(root/'packet',compiler,cold); "
+        "print(json.dumps({'json_decode_manifest':str(a),'json_canonical_manifest':str(b),"
+        "'packet_manifest':str(c)},sort_keys=True))"
+    )
+    completed = retained_selfhost_command(
+        [sys.executable, "-B", "-I", "-c", code, str(hepta), str(directory),
+         str(compiler), str(cold_report)],
+        directory=directory, label="matching-cold-json-packet-components", environment=environment,
+        timeout=deadline - time.monotonic() - 3, working_directory=hepta)
+    require(type(completed.stdout) is bytes and type(completed.stderr) is bytes
+            and completed.returncode == 0 and completed.stderr == b"",
+            "original six-owner component setup did not complete; it is not retried")
+    require(json.loads(completed.stdout) == {component["role"] + "_manifest":
+                str(directory / component["role"] / "manifest.json")
+                for component in JSON_CORE_NATIVE_ARM64_COMPONENTS},
+            "additional public builders returned a different explicit selection")
+    require(digest(compiler) == compiler_sha256 and cold_report.read_bytes() == cold_bytes,
+            "the current compiler or complete cold input changed during additional setup")
+    inspected = inspect_native_json_core_arm64_owner_components(
+        directory, core_directory=core_directory, base_directory=base_directory,
+        compiler_sha256=compiler_sha256, cold_report_sha256=sha256(cold_bytes).hexdigest(),
+        cold_profile=qualification["profile"], source_manifest=source_manifest, source_inputs=source_inputs)
+    require(all(inspected[key] == core_before[key] for key in
+                ("core_admission_identity", "lowering_identity", "container_identity", "compiler_sha256"))
+            and all(inspected["files"][key] == value for key, value in core_before["files"].items())
+            and time.monotonic() < deadline,
+            "additional setup changed an earlier image or exhausted its declared 60-second cap")
+    result = {"schema": "hepta.runtime.arm64-native-owner-preparation.v3", "status": "PASS",
+        "owner_profile": NATIVE_JSON_CORE_ARM64_OBJECT_OWNER_PROFILE, **inspected,
+        "core_directory": str(core_directory), "base_directory": str(base_directory),
+        "cold_report_sha256": sha256(cold_bytes).hexdigest(), "cold_profile": qualification["profile"],
+        "source_manifest": source_manifest, "source_inputs": source_inputs,
+        "wall_budget_seconds": 60, "elapsed_seconds": time.monotonic() - started,
+        "additional_host_components_built": ["json_decode", "json_canonical", "packet"],
+        "original_core_lowering_container_rebuilt": False,
+        "arm_target_execution_performed": False, "proof_solver_executed": False,
+        "production_activated": False}
+    write_json(directory / "preparation.json", result)
+    return directory, result
+
+
+def native_json_core_arm64_owner_operator_fields(preparation):
+    fields = native_core_arm64_owner_operator_fields(preparation)
+    fields["hosted_scalar_object_owner_profile"] = NATIVE_JSON_CORE_ARM64_OBJECT_OWNER_PROFILE
+    for role in ("json_decode", "json_canonical", "packet"):
+        identity = preparation[role + "_identity"]
+        fields["hosted_scalar_object_" + role + "_manifest"] = identity["manifest_path"]
+        fields["hosted_scalar_object_" + role + "_manifest_sha256"] = identity["manifest_sha256"]
+    require(len(fields) == 13, "six-owner configuration lost its closed administrator inventory")
+    return fields
+
+
+def native_json_core_arm64_owner_worker_argv(preparation):
+    return [item for key, value in native_json_core_arm64_owner_operator_fields(preparation).items()
+            for item in ("--" + key.replace("_", "-"), value)]
+
+
+def validate_native_json_core_arm64_admission_observation(observation, canonical_core_bytes, preparation):
+    """Consume an original entry observation; this function never invokes a Core owner."""
+    fields = {"schema", "observation_scope", "invocation", "canonical_core_sha256",
+        "canonical_bytes", "native_entry_completed", "return_status", "owner_binding"}
+    owners = {key: preparation[key] for key in (*JSON_CORE_NATIVE_ARM64_IDENTITY_ROLES, "compiler_sha256")}
+    require(type(observation) is dict and set(observation) == fields
+            and observation["schema"] == "hepta.hia.core-admission-observation.v1"
+            and type(observation["observation_scope"]) is str
+            and re.fullmatch("[0-9a-f]{32}", observation["observation_scope"]) is not None
+            and type(observation["invocation"]) is int and 1 <= observation["invocation"] < 1 << 64
+            and type(canonical_core_bytes) is bytes
+            and observation["canonical_core_sha256"] == sha256(canonical_core_bytes).hexdigest()
+            and type(observation["canonical_bytes"]) is int
+            and observation["canonical_bytes"] == len(canonical_core_bytes)
+            and observation["native_entry_completed"] is True
+            and type(observation["return_status"]) is int and observation["return_status"] == 0
+            and observation["owner_binding"] == owners
+            and all(owners[role]["compiler_sha256"] == owners["compiler_sha256"]
+                    for role in JSON_CORE_NATIVE_ARM64_IDENTITY_ROLES),
+            "native Core admission does not bind a completed original entry, exact canonical bytes and all six owners")
+    return {"observation_scope": observation["observation_scope"], "invocation": observation["invocation"],
+        "canonical_core_sha256": observation["canonical_core_sha256"],
+        "canonical_bytes": observation["canonical_bytes"], "capture_invoked_owner": False}
+
+
+def validate_native_json_core_intake_observation(observation, raw_bytes, canonical_core_bytes,
+                                                artifact_reference, preparation, *, caller):
+    """Read an issued raw-intake observation; no parser, owner or solver is invoked."""
+    fields = {"schema", "owner_profile", "observation_scope", "invocation", "caller_kind",
+        "original_artifact_reference", "raw_input_sha256", "raw_input_bytes",
+        "canonical_core_sha256", "canonical_bytes", "stages", "completed_owner_calls_by_role",
+        "core_admission_observation", "owner_binding"}
+    owners = {key: preparation[key] for key in (*JSON_CORE_NATIVE_ARM64_IDENTITY_ROLES, "compiler_sha256")}
+    require(type(observation) is dict and set(observation) == fields
+            and observation["schema"] == "hepta.hia.core-json-intake-observation.v1"
+            and observation["owner_profile"] == NATIVE_JSON_CORE_ARM64_OBJECT_OWNER_PROFILE
+            and caller in {"agent_program", "agent_candidate_import"}
+            and observation["caller_kind"] == caller
+            and type(raw_bytes) is bytes and 0 < len(raw_bytes) <= 8388608
+            and type(canonical_core_bytes) is bytes and 0 < len(canonical_core_bytes) <= 8388608
+            and type(artifact_reference) is dict and set(artifact_reference) == {"id", "sha256", "uri"}
+            and artifact_reference["sha256"] == sha256(raw_bytes).hexdigest()
+            and observation["original_artifact_reference"] == artifact_reference
+            and observation["raw_input_sha256"] == sha256(raw_bytes).hexdigest()
+            and type(observation["raw_input_bytes"]) is int and observation["raw_input_bytes"] == len(raw_bytes)
+            and observation["canonical_core_sha256"] == sha256(canonical_core_bytes).hexdigest()
+            and type(observation["canonical_bytes"]) is int
+            and observation["canonical_bytes"] == len(canonical_core_bytes)
+            and type(observation["observation_scope"]) is str
+            and re.fullmatch("[0-9a-f]{32}", observation["observation_scope"]) is not None
+            and type(observation["invocation"]) is int and 1 <= observation["invocation"] < 1 << 64
+            and observation["owner_binding"] == owners,
+            "raw Core intake lost its original artifact bytes, caller, canonical output or six-owner selection")
+    counts = {"json_decode_identity": 3, "json_canonical_identity": 1, "core_admission_identity": 1,
+              "packet_identity": 0, "lowering_identity": 0, "container_identity": 0}
+    require(type(observation["completed_owner_calls_by_role"]) is dict
+            and observation["completed_owner_calls_by_role"] == counts
+            and all(type(value) is int for value in observation["completed_owner_calls_by_role"].values()),
+            "raw intake did not record its exact decode/canonical/Core completions and zero byte owners")
+    stages = observation["stages"]
+    require(type(stages) is list and len(stages) == 5,
+            "raw intake omitted an original stage or supplied an extra completion")
+    names = ("edit_decode", "core_submitted_decode", "core_canonicalize",
+             "core_detached_decode", "primitive_core_admission")
+    roles = ("json_decode_identity", "json_decode_identity", "json_canonical_identity",
+             "json_decode_identity", "core_admission_identity")
+    for index, (row, name, role) in enumerate(zip(stages, names, roles, strict=True)):
+        actual = raw_bytes if index < 3 else canonical_core_bytes
+        expected = {"stage": name, "owner_role": role, "input_sha256": sha256(actual).hexdigest(),
+            "input_bytes": len(actual), "max_nodes": 262144 if index < 4 else None,
+            "max_depth": (128 if index == 0 else 64) if index < 4 else None,
+            "api_completed": True,
+            "output_sha256": sha256(canonical_core_bytes).hexdigest() if index == 2 else None,
+            "output_bytes": len(canonical_core_bytes) if index == 2 else None}
+        require(type(row) is dict and row == expected and row.get("api_completed") is True
+                and type(row["input_bytes"]) is int
+                and (index >= 4 or type(row["max_nodes"]) is type(row["max_depth"]) is int)
+                and (index != 2 or type(row["output_bytes"]) is int),
+                "raw intake changed its original byte chain, 128/64 depth limits or native completion order")
+    core = validate_native_json_core_arm64_admission_observation(
+        observation["core_admission_observation"], canonical_core_bytes, preparation)
+    require(core["observation_scope"] == observation["observation_scope"],
+            "raw intake embedded a Core entry from another composition scope")
+    return {"caller_kind": caller, "observation_scope": observation["observation_scope"],
+        "invocation": observation["invocation"], "raw_input_sha256": sha256(raw_bytes).hexdigest(),
+        "canonical_core_sha256": sha256(canonical_core_bytes).hexdigest(),
+        "completed_owner_calls_by_role": copy.deepcopy(counts), "stages": 5,
+        "capture_invoked_owner": False, "parser_refinement_proved": False}
+
+
+def validate_native_json_core_import_capture(original_call, diagnostics, raw_bytes, canonical_core_bytes,
+                                             preparation, *, candidate, context):
+    """Bind the real candidate-import response and its original raw artifact."""
+    arguments = original_call.get("arguments", {})
+    response = original_call.get("response", {})
+    change = arguments.get("change", {})
+    result = response.get("result", {})
+    require(original_call.get("tool") == "hia_candidate" and response.get("status") == "completed"
+            and arguments.get("context") == context
+            and change.get("kind") == "import" and change.get("format") == "core-json"
+            and result.get("candidate") == candidate and result.get("base_program") is None
+            and result.get("core_admitted") is True
+            and type(candidate) is dict and candidate.get("sha256") == sha256(canonical_core_bytes).hexdigest()
+            and diagnostics.get("schema") == "hepta.hia.agent.candidate-diagnostics.v1"
+            and diagnostics.get("whole_program_checked") is True
+            and diagnostics.get("core_sha256") == sha256(canonical_core_bytes).hexdigest()
+            and diagnostics.get("input_sha256") == sha256(raw_bytes).hexdigest(),
+            "actual raw candidate import lost its original request, issued candidate or diagnostics")
+    return validate_native_json_core_intake_observation(
+        diagnostics.get("raw_core_intake_observation"), raw_bytes, canonical_core_bytes,
+        change.get("source"), preparation, caller="agent_candidate_import")
+
+
+def validate_native_json_core_arm64_admission_capture(result, receipt, evidence, *, selection, pins,
+        context, candidate, validation_profile, core_sha256, input_sha256, canonical_core_bytes,
+        preparation, raw_core_bytes, proof_profile=None):
+    """Verify Core-only evidence separately from object production or supplied-byte proof."""
+    require(proof_profile in {None, HOSTED_ARM64_OBJECT_PROOF_PROFILE},
+            "Core admission received an unknown independent proof selection")
+    marker = {"hosted_scalar_object_owner_profile": NATIVE_JSON_CORE_ARM64_OBJECT_OWNER_PROFILE,
+        "target_triple": selection["target"], "object_format": selection["format"]}
+    if proof_profile is not None:
+        marker["hosted_scalar_object_proof_profile"] = proof_profile
+    require(all(value.get(key) == expected for value in (result, receipt) for key, expected in marker.items())
+            and (proof_profile is not None or all("hosted_scalar_object_proof_profile" not in value
+                                                  for value in (result, receipt)))
+            and result.get("candidate") == receipt.get("candidate") == candidate
+            and result.get("subject") == receipt.get("subject") == {"kind": "core"}
+            and result.get("adopted") is False
+            and receipt.get("schema") == "hepta.hia.agent.verification.v1"
+            and receipt.get("context") == context and receipt.get("installation") == pins
+            and receipt.get("candidate_core_sha256") == core_sha256 == sha256(canonical_core_bytes).hexdigest()
+            and receipt.get("base_program") is None and receipt.get("base_core_sha256") is None
+            and receipt.get("validation_profile") == validation_profile
+            and type(result.get("checks")) is list and len(result["checks"]) == 1
+            and encoded(receipt.get("checks")) == encoded(result["checks"]),
+            "Core composition evidence lost its exact version, target, subject or request binding")
+    check = result["checks"][0]
+    require(check.get("claim") == "core_admission" and check.get("status") == "proved"
+            and check.get("property", {}).get("id") == "core_admission"
+            and check.get("profile") == check.get("validator") == validation_profile
+            and check.get("checker", {}).get("method") == "core_admission"
+            and check["checker"].get("installation") == pins
+            and check.get("subject", {}).get("kind") == "core"
+            and check["subject"].get("candidate") == candidate
+            and check["subject"].get("candidate_core_sha256") == core_sha256
+            and check["subject"].get("context") == context
+            and check.get("global_safety_proved") is False
+            and check.get("execution_authority_granted") is False
+            and evidence.get("checker") == "hepta.hia_program.verify_program"
+            and evidence.get("core_sha256") == core_sha256 and evidence.get("input_sha256") == input_sha256
+            and evidence.get("canonical_bytes") == str(len(canonical_core_bytes))
+            and evidence.get("core_admission_owner") == "HIA"
+            and evidence.get("proof_binding") == {key: value for key, value in check.items()
+                    if key not in {"evidence_artifact", "assumptions_artifact"}},
+            "Core admission evidence broadened its scope or lost its current native observation")
+    admitted = validate_native_json_core_arm64_admission_observation(
+        evidence.get("core_admission_observation"), canonical_core_bytes, preparation)
+    intake = validate_native_json_core_intake_observation(
+        evidence.get("raw_core_intake_observation"), raw_core_bytes, canonical_core_bytes,
+        candidate, preparation, caller="agent_program")
+    return {**admitted, "raw_intake": intake,
+        "whole_request_native_entry_count_claimed": False}
+
+
+def validate_native_json_core_arm64_owner_object_capture(build, receipt, data, *, selection, pins, producer,
+        core_sha256, input_sha256, source_snapshot_sha256, inventory, context, verification_receipt,
+        preparation, text_bytes, canonical_core_bytes, raw_core_bytes, proof_profile=None):
+    """Read actual six-owner receipts and target bytes without re-emitting or executing them."""
+    require(selection in HOSTED_ARM64_OBJECTS and type(data) is bytes and 0 < len(data) <= 4096
+            and type(text_bytes) is bytes and 0 < len(text_bytes) <= 2464 and len(text_bytes) % 4 == 0,
+            "native ARM object or parsed text exceeds the closed finite target limits")
+    fields = {"hosted_scalar_object_profile": selection["profile"],
+        "hosted_scalar_object_owner_profile": NATIVE_JSON_CORE_ARM64_OBJECT_OWNER_PROFILE,
+        "target_triple": selection["target"], "object_format": selection["format"]}
+    require(proof_profile in {None, HOSTED_ARM64_OBJECT_PROOF_PROFILE},
+            "native ARM owner does not grant an implicit proof selection")
+    if proof_profile is not None:
+        fields["hosted_scalar_object_proof_profile"] = proof_profile
+    native = receipt.get("native_build", {})
+    raw = native.get("producer_receipt", {})
+    require(all(container.get("hosted_scalar_object_proof_profile") == proof_profile
+                for container in (build, receipt, native, producer))
+            and (proof_profile is not None or all("hosted_scalar_object_proof_profile" not in container
+                for container in (build, receipt, native, producer))),
+            "native ARM emission changed the independent proof selection or added it to Core-only delivery")
+    require(build.get("codegen_backend") == "hia-native-arm64"
+            and all(build.get(key) is False for key in ("llvm_codegen_used",
+                "external_assembler_used", "linker_used", "native_execution_observed", "adopted")),
+            "native ARM emission changed its target non-execution scope")
+    require(producer.get("schema") == "hepta.hia.agent.native-arm64-object-producer.v3"
+            and producer.get("kind") == "native-arm64-object"
+            and producer.get("profile") == selection["profile"]
+            and producer.get("target") == selection["target"]
+            and producer.get("format") == selection["format"]
+            and producer.get("hosted_scalar_object_owner_profile") == NATIVE_JSON_CORE_ARM64_OBJECT_OWNER_PROFILE
+            and producer.get("codegen_backend") == "hia-native-arm64"
+            and producer.get("source_identity_scope") == "installed-worker-source-and-six-native-owner-selections.v3"
+            and producer.get("verification_claims") == (["core_admission"] if proof_profile is None
+                else ["core_admission", "lowering_refinement"])
+            and producer.get("lowering_refinement_supported") is (proof_profile is not None)
+            and all(producer.get(key) is False for key in ("encoding_check_supported",
+                "behavior_equivalence_supported", "evaluate_supported", "adopt_supported", "rollback_supported"))
+            and sha256(encoded({"producer": producer,
+                "worker_source_sha256": pins["worker_sha256"]})).hexdigest() == pins["backend_sha256"],
+            "native ARM discovery changed its selected identities, target, source binding or proof scope")
+    if proof_profile is not None:
+        require(producer.get("lowering_refinement_subject") == "exact retained supplied scalar object only"
+                and producer.get("proof_requires_fresh_owned_cli_terminal") is True,
+                "native ARM proof selection lost its original supplied-object and fresh-owner boundary")
+    for key in (*JSON_CORE_NATIVE_ARM64_IDENTITY_ROLES, "compiler_sha256"):
+        require(producer.get(key) == raw.get(key) == preparation[key],
+                "native ARM public builder and selected installation name different " + key)
+    require(type(canonical_core_bytes) is bytes
+            and sha256(canonical_core_bytes).hexdigest() == core_sha256,
+            "Core admission canonical bytes differ from the emitted program identity")
+    validate_native_json_core_arm64_admission_observation(
+        raw.get("core_admission_observation"), canonical_core_bytes, preparation)
+    artifact_sha = sha256(data).hexdigest()
+    require(all(container.get(key) == value for container in (build, receipt, native)
+                for key, value in fields.items())
+            and receipt.get("schema") == "hepta.hia.agent.build.native-arm64-object.v3"
+            and receipt.get("producer") == native.get("producer") == producer
+            and receipt.get("installation") == pins and receipt.get("context") == context
+            and receipt.get("verification_receipts") == [verification_receipt]
+            and receipt.get("native_artifact") == build["native_artifact"]
+            and receipt.get("candidate") == build["candidate"]
+            and receipt.get("backend_profile") == build["backend_profile"]
+            and receipt.get("target_profile") == build["target_profile"]
+            and receipt.get("output_kind") == "object"
+            and receipt.get("codegen", {}).get("kind") == "canonical"
+            and receipt.get("machine_plan") is None and receipt.get("foreign_buffer_exports") == []
+            and native.get("schema") == "hepta.hia.agent.native-arm64-object-build.v3"
+            and native.get("kind") == "object" and native.get("machine_plan_sha256") is None
+            and native.get("commands") == [] and native.get("foreign_buffer_exports") == []
+            and native.get("target_execution_observed") is False
+            and native.get("implementation_sha256") == pins["backend_sha256"]
+            and receipt.get("core_sha256") == native.get("core_sha256") == raw.get("core_sha256") == core_sha256
+            and native.get("input_sha256") == raw.get("input_sha256") == input_sha256
+            and receipt.get("object_artifact") == native.get("object_artifact")
+            and receipt["object_artifact"]["sha256"] == receipt.get("object_sha256")
+                == native.get("object_sha256") == native.get("artifact_sha256")
+                == raw.get("artifact_sha256") == build["native_artifact"]["sha256"] == artifact_sha,
+            "native ARM agent receipt changed its selected producer, admitted Core or actual retained object")
+    require(raw.get("schema") == "hepta.hia.arm64-scalar-native-lowering-object-build.v3"
+            and raw.get("status") == "native_core_json_selected_arm64_scalar_object_published"
+            and raw.get("profile") == NATIVE_JSON_CORE_ARM64_OBJECT_OWNER_PROFILE
+            and raw.get("target") == selection["target"] and raw.get("format") == selection["format"]
+            and raw.get("host") == "linux-x86_64-lp64" and raw.get("kind") == "object"
+            and raw.get("source_snapshot_sha256") == source_snapshot_sha256
+            and type(raw.get("artifact_bytes")) is int and raw["artifact_bytes"] == len(data)
+            and type(raw.get("text_bytes")) is int and raw["text_bytes"] == len(text_bytes)
+            and raw.get("text_sha256") == sha256(text_bytes).hexdigest()
+            and raw.get("publication_receipt") == {"sha256": artifact_sha, "bytes": len(data)}
+            and raw.get("exports") == ["identity"] and raw.get("ok") is True
+            and raw.get("source_files_stable") is True
+            and raw.get("native_owners_share_compiler_sha256") is True
+            and type(raw.get("frame_bytes")) is int and 16 <= raw["frame_bytes"] <= 560
+            and raw["frame_bytes"] % 16 == 0
+            and all(raw.get(key) == "HIA" for key in ("instruction_encoding_owner", "object_container_owner",
+                "ssa_name_resolution_owner", "stack_slot_owner", "frame_layout_owner", "instruction_traversal_owner"))
+            and raw.get("core_admission_owner") == "HIA"
+            and raw.get("core_packet_marshalling_owner") == "HIA"
+            and raw.get("scalar_packet_owner") == "HIA-original-fields-from-admitted-canonical-Core"
+            and raw.get("host_ffi_buffer_marshalling") is True
+            and raw.get("core_json_decoding_owner") == "HIA-only-in-raw-artifact-scope"
+            and raw.get("core_canonicalization_owner") == "HIA-only-in-raw-artifact-scope"
+            and raw.get("core_detached_snapshot_owner") == "HIA-decode-with-host-value-materialization-in-raw-scope"
+            and raw.get("core_target_domain_owner") == "hosted-python"
+            and raw.get("public_dict_snapshot_owner") == "hosted-python"
+            and raw.get("raw_core_intake_selection") == "explicit-service-artifact-scope"
+            and raw.get("public_object_api_implies_raw_intake") is False
+            and raw.get("owner_selection_implies_execution_or_proof") is False
+            and raw.get("core_admission_selection") == "explicit-pinned-worker-composition"
+            and type(raw.get("native_owner_count")) is int and raw["native_owner_count"] == 6
+            and raw.get("selection_implies_admission_execution") is False
+            and raw.get("core_admission_is_machine_refinement") is False
+            and raw.get("native_host_image_mapping") == "anonymous-immutable-RX"
+            and all(raw.get(key) is False for key in ("llvm_ir_used", "external_assembler_used",
+                "external_linker_used", "fallback_used", "native_host_image_sealed",
+                "whole_backend_self_hosted", "arm_hosted_compiler", "backend_refinement_proved",
+                "target_execution_established", "whole_native_delivery_qualified",
+                "loaded_python_correspondence_proved")),
+            "native ARM public receipt broadened ownership, target execution or proof claims")
+    require(inventory.get("defined") == frozenset({"identity"}) and inventory.get("undefined") == frozenset()
+            and native.get("object_inventory") == {"format": selection["format"],
+                "machine": selection["machine"], "defined": ["identity"], "undefined": []},
+            "actual native ARM object imports or exports differ from the admitted scalar example")
+    if selection["format"] == "MACHO64":
+        require(len(data) >= 32 and struct.unpack_from("<I", data)[0] == 0xfeedfacf
+                and struct.unpack_from("<I", data, 4)[0] == selection["machine"]
+                and struct.unpack_from("<I", data, 12)[0] == 1,
+                "native owner bytes are not an ARM64 Mach-O relocatable object")
+    else:
+        require(len(data) >= 64 and data[:7] == b"\x7fELF\x02\x01\x01"
+                and struct.unpack_from("<HH", data, 16) == (1, selection["machine"]),
+                "native owner bytes are not an AArch64 ELF64 relocatable object")
+
+
+    intake = validate_native_json_core_intake_observation(
+        receipt.get("raw_core_intake_observation"), raw_core_bytes, canonical_core_bytes,
+        build["candidate"], preparation, caller="agent_program")
+    require(raw.get("packet_input_core_sha256") == core_sha256
+            and type(raw.get("packet_input_bytes")) is int
+            and raw["packet_input_bytes"] == len(canonical_core_bytes)
+            and type(raw.get("packet_sha256")) is str
+            and re.fullmatch("[0-9a-f]{64}", raw["packet_sha256"]) is not None
+            and type(raw.get("packet_bytes")) is int and 0 < raw["packet_bytes"] <= 30432,
+            "original packet observation lost its admitted canonical input or bounded output identity")
+    # Packet bytes are not a separately retained artifact in this API. The
+    # complete issued build receipt preserves the original producer's digest.
+    # Do not regenerate a packet to turn that history into independent proof.
+    return {"raw_intake": intake, "packet_input_core_sha256": raw["packet_input_core_sha256"],
+        "original_packet_sha256": raw["packet_sha256"], "original_packet_bytes": raw["packet_bytes"],
+        "packet_digest_source": "original producer observation in the issued complete build receipt",
+        "packet_bytes_independently_recovered": False, "packet_refinement_proved": False,
+        "capture_reemitted_object": False, "capture_invoked_owner": False}
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--runtime", type=Path, required=True)
@@ -1376,6 +3178,16 @@ def main(argv=None):
                         help="Also qualify explicit scalar shared evaluate/adopt/lease/rollback execution")
     parser.add_argument("--selfhost-scalar-leaf-execution", action="store_true",
                         help="Also qualify explicit HIA-owned leaf plans, proof and bounded execution")
+    parser.add_argument("--hosted-arm64-objects", action="store_true",
+                        help="Also qualify both administrator-selected ARM64 object-only MCP paths")
+    parser.add_argument("--hosted-arm64-object-proofs", action="store_true",
+                        help="Also qualify installed, explicitly selected ARM64 supplied-object proofs")
+    parser.add_argument("--hosted-arm64-native-owners", action="store_true",
+                        help="Also qualify explicit HIA scalar lowering/container owners and optional supplied-object proofs")
+    parser.add_argument("--hosted-arm64-native-core-owners", action="store_true",
+                        help="Also qualify explicit v2 HIA Core admission plus the two retained ARM byte owners")
+    parser.add_argument("--hosted-arm64-native-json-core-owners", action="store_true",
+                        help="Also qualify explicit v3 raw JSON/Core/packet plus the three retained native ARM owners")
     args = parser.parse_args(argv)
     require(not args.selfhost_scalar_leaf_execution or args.selfhost_scalar_shared_execution,
             "native leaf qualification retains every original object/shared/execution control")
@@ -1383,6 +3195,14 @@ def main(argv=None):
             "execution qualification retains the original compile/prove-only shared control")
     require(not args.selfhost_scalar_shared_producer or args.selfhost_object_producer,
             "shared qualification retains the original object-only control scenario")
+    require(not args.hosted_arm64_object_proofs or args.hosted_arm64_objects,
+            "ARM object proof qualification requires both original Core-only target scenarios")
+    require(not args.hosted_arm64_native_owners or args.hosted_arm64_object_proofs,
+            "native ARM owner qualification retains all original hosted Core-only and installed proof scenarios")
+    require(not args.hosted_arm64_native_core_owners or args.hosted_arm64_native_owners,
+            "Core composition qualification retains the original v1 two-owner and hosted scenarios")
+    require(not args.hosted_arm64_native_json_core_owners or args.hosted_arm64_native_core_owners,
+            "six-owner qualification retains every original v2, v1 and hosted ARM scenario")
     require(sys.flags.isolated == 1 and sys.dont_write_bytecode is True,
             "joint qualification requires Python -I -B")
     require(args.allow_disposable_sshd and os.environ.get("GITHUB_ACTIONS") == "true"
@@ -1415,6 +3235,7 @@ def main(argv=None):
     selfhost_leaf_client = None
     selfhost_leaf_execution_client = None
     leaf_execution_consumer = None
+    hosted_clients = []
     config_path = None
     cleanup_errors = []
     started = time.monotonic_ns()
@@ -2518,6 +4339,1354 @@ def main(argv=None):
             report["checks"]["native_leaf_execution_released_lease_refused"] = True
             save()
 
+        if args.hosted_arm64_objects:
+            hosted_scenes = []
+            report["hosted_arm64_objects"] = hosted_scenes
+            observed_hosted_backends = {pins["backend_sha256"]}
+            for selection in HOSTED_ARM64_OBJECTS:
+                close_transport()
+                check_import_sources()
+                label = "hosted-arm64-" + selection["label"]
+                directory = output / label
+                directory.mkdir(mode=0o700)
+                scene = {"selection": selection, "status": "STARTED",
+                    "scope": {"output_kind": "object", "codegen": "canonical",
+                        "worker_platform": "linux-x86_64", "target_native_calls": 0,
+                        "target_hardware_observed": False, "independent_machine_proof": False,
+                        "target_linked_or_loaded": False, "activation_attempted": False}}
+                hosted_scenes.append(scene)
+                save()
+                command = [sys.executable, "-B", "-E", "-s", "-m", "hepta.hia_agent_worker",
+                    "--installation-manifest", "--hosted-scalar-object-profile", selection["profile"]]
+                write_json(directory / "installation-command.json", {"argv": command,
+                    "cwd": str(hepta), "timeout_seconds": 30})
+                try:
+                    installation = subprocess.run(command, cwd=hepta, env=env,
+                        stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=30)
+                except subprocess.TimeoutExpired as exc:
+                    (directory / "installation.stdout").write_bytes(exc.stdout or b"")
+                    (directory / "installation.stderr").write_bytes(exc.stderr or b"")
+                    raise
+                (directory / "installation.stdout").write_bytes(installation.stdout)
+                (directory / "installation.stderr").write_bytes(installation.stderr)
+                require(installation.returncode == 0 and installation.stderr == b"",
+                        "real worker refused the selected hosted ARM64 installation")
+                hosted_pins = json.loads(installation.stdout)
+                require(set(hosted_pins) == {"worker_sha256", "backend_sha256", "catalog_sha256"}
+                        and hosted_pins["worker_sha256"] == pins["worker_sha256"]
+                        and hosted_pins["catalog_sha256"] == pins["catalog_sha256"]
+                        and hosted_pins["backend_sha256"] not in observed_hosted_backends,
+                        "hosted target selection lost its distinct source-bound backend")
+                observed_hosted_backends.add(hosted_pins["backend_sha256"])
+                hosted_config = copy.deepcopy(config)
+                hosted_config["state_dir"] = str(private / (label + "-controller-state"))
+                hosted_config["hosts"]["loopback"]["remote_state_dir"] = str(private / (label + "-owner-state"))
+                hosted_config["hia_worker"].pop("native_helpers_manifest")
+                hosted_config["hia_worker"].pop("native_helpers_sha256")
+                hosted_config["hia_worker"].update(hosted_pins,
+                    state_root=str(private / (label + "-worker-state")),
+                    hosted_scalar_object_profile=selection["profile"])
+                hosted_config_path = output / (label + "-runtime-config.json")
+                write_json(hosted_config_path, hosted_config)
+                transport = open_transport(hosted_config_path)
+                hosted_listing = transport.list_tools()
+                verify_native(hosted_listing)
+                hosted_client = ToolClient(checked_call, catalog_path=catalog_path,
+                    journal=lambda event: record(journal, event))
+                hosted_clients.append(hosted_client)
+                scene.update(installation=hosted_pins, tools_list=hosted_listing, calls=hosted_client.records)
+                hosted_session = Session(hosted_client, prefix=campaign["request_prefix"] + "-" + label)
+                require(hosted_session.manifest["installation"] == hosted_pins,
+                        "hosted MCP discovery lost the administrator-selected source pins")
+                backend = hosted_session.read_json(hosted_session.manifest["profile_manifests"]["backend"])
+                target = hosted_session.read_json(hosted_session.manifest["profile_manifests"]["target"])
+                validation = hosted_session.read_json(hosted_session.manifest["profile_manifests"]["validation"])
+                require(backend["profile"] == selection["profile"]
+                        and backend["target"] == target["triple"] == selection["target"]
+                        and backend["object_format"] == selection["format"]
+                        and backend["output_kinds"] == ["object"]
+                        and backend["codegen_kinds"] == ["canonical"]
+                        and backend["core_schemas"] == ["hepta.hia.program.v8"]
+                        and backend["runtime_imports"] == []
+                        and all(backend[key] is False for key in ("machine_plans", "evaluate_supported",
+                            "adopt_supported", "rollback_supported", "object_emission_external_tool"))
+                        and target["target_hardware_observed"] is False
+                        and validation["supported_claims"] == ["core_admission"]
+                        and validation["supported_subjects"] == ["core"]
+                        and validation["independent_native_refinement"]["available"] is False,
+                        "hosted ARM64 discovery changed its object-only or Core-only scope")
+                example = hosted_session.read_json(hosted_session.manifest["resources"]["examples"])
+                selfhost_identity_expected(example["core"])
+                require(example["objective"]["required_claims"] == ["core_admission"],
+                        "hosted example requests an unsupported target proof")
+                frozen = hosted_session.freeze(example["workload"], objective=example["objective"],
+                    budget={"max_total_wall_ms": 60000})
+                candidate = hosted_session.import_program(example["core"])
+                admitted = hosted_session.verify(candidate)
+                require(len(admitted["checks"]) == 1 and admitted["checks"][0]["claim"] == "core_admission"
+                        and admitted["checks"][0]["status"] == "proved",
+                        "hosted discovery example did not receive scoped Core admission")
+                emitted = hosted_session.emit(candidate,
+                    receipts=[admitted["verification_receipt"]], kind="object")
+                emission_call = copy.deepcopy(hosted_client.records[-1])
+                receipt = hosted_session.read_json(emitted["build_receipt"])
+                data = hosted_session.read(emitted["native_artifact"])
+                require(hosted_session.read(receipt["object_artifact"]) == data,
+                        "hosted retained object differs from the actual MCP native artifact")
+                check_import_sources()
+                from hepta.hia_program import verify_program
+                from hepta.hia_arm64_scalar import _source_snapshot
+                from hepta.object_symbols import inspect_object_symbols
+                program = verify_program(example["core"])
+                inventory = inspect_object_symbols(data, selection["format"], selection["machine"])
+                validate_hosted_arm64_object_capture(emitted, receipt, data, selection=selection,
+                    pins=hosted_pins, producer=backend["producer"], core_sha256=program.sha256,
+                    input_sha256=program.input_sha256, source_snapshot_sha256=_source_snapshot(),
+                    inventory=inventory, context=frozen["context"],
+                    verification_receipt=admitted["verification_receipt"])
+                (directory / "object.o").write_bytes(data)
+                write_json(directory / "build-receipt.json", receipt)
+                replay = hosted_client.call("hia_emit", emission_call["arguments"])
+                require(replay == emission_call["response"], "hosted completed replay changed its original response")
+                worker = retain_selected_worker_report(transport, hosted_config, emission_call,
+                    hosted_pins, output, journal, directory_name=label + "-worker-output")
+                denied = hosted_client.call("hia_verify", hosted_session.arguments(candidate=candidate,
+                    base_program=None, validation_profile=hosted_session.profiles["validation"],
+                    subject={"kind": "native_artifact", "backend_profile": hosted_session.backend,
+                        "native_artifact": emitted["native_artifact"], "build_receipt": emitted["build_receipt"]},
+                    claims=["encoding_check"]), expected_status="rejected")
+                validate_hosted_arm64_proof_rejection(denied)
+                scene.update(status="PASS", discovery=hosted_session.discovery, backend=backend,
+                    target=target, validation_profile=validation, example=example, context=frozen,
+                    candidate=candidate, core_admission=admitted, emission=emitted, build_receipt=receipt,
+                    replay=replay, emission_worker=worker, unsupported_encoding_response=denied,
+                    object_sha256=sha256(data).hexdigest(), object_bytes=len(data),
+                    actual_inventory={"defined": sorted(inventory["defined"]),
+                                      "undefined": sorted(inventory["undefined"])})
+                report["checks"][label + "_actual_MCP_SSH_object_and_original_worker"] = True
+                report["checks"][label + "_target_bytes_receipt_replay_and_Core_only_scope"] = True
+                save()
+
+        if args.hosted_arm64_object_proofs:
+            close_transport()
+            check_import_sources()
+            installed_root, package = prepare_hosted_arm64_proof_install(hepta, output, private, env)
+            report["hosted_arm64_proof_package"] = package
+            report["checks"]["hosted_arm64_proof_actual_sdist_wheel_and_installed_source_binding"] = True
+            proof_scenes = []
+            report["hosted_arm64_object_proofs"] = proof_scenes
+            from hepta.hia_arm64_object_validation import CHECKER_SOURCE_FILES, ASSUMPTIONS, Budget, _solver_identity
+            from hepta.hia_arm64_object_format import bind_arm64_scalar_object
+            import z3
+            # This reads the pinned dependency files and version only; fresh
+            # solving belongs exclusively to each actual installed MCP owner.
+            solver_before = _solver_identity(z3, Budget())
+            for selection in HOSTED_ARM64_OBJECTS:
+                close_transport()
+                check_import_sources()
+                require(hosted_arm64_installed_inventory(installed_root) == package["installed_before"],
+                        "installed ARM proof bytes changed before the next target")
+                label = "hosted-arm64-proof-" + selection["label"]
+                directory = output / label
+                directory.mkdir(mode=0o700)
+                scene = {"selection": selection, "proof_profile": HOSTED_ARM64_OBJECT_PROOF_PROFILE,
+                    "status": "STARTED", "scope": {"output_kind": "object", "target_native_calls": 0,
+                        "target_hardware_observed": False, "target_linked_or_loaded": False,
+                        "global_safety_proved": False, "execution_authority_granted": False,
+                        "activation_attempted": False}}
+                proof_scenes.append(scene)
+                save()
+                installation = retained_selfhost_command([sys.executable, "-B", "-E", "-s", "-m",
+                    "hepta.hia_agent_worker", "--installation-manifest",
+                    "--hosted-scalar-object-profile", selection["profile"],
+                    "--hosted-scalar-object-proof-profile", HOSTED_ARM64_OBJECT_PROOF_PROFILE],
+                    directory=directory, label="installation", environment=env, timeout=30,
+                    working_directory=installed_root)
+                require(installation.returncode == 0 and installation.stderr == b"",
+                        "installed worker refused its exact explicit ARM proof selection")
+                proof_pins = json.loads(installation.stdout)
+                require(set(proof_pins) == {"worker_sha256", "backend_sha256", "catalog_sha256"}
+                        and proof_pins["worker_sha256"] == pins["worker_sha256"]
+                        and proof_pins["catalog_sha256"] == pins["catalog_sha256"]
+                        and proof_pins["backend_sha256"] not in observed_hosted_backends,
+                        "installed proof option lost its distinct complete source/backend identity")
+                observed_hosted_backends.add(proof_pins["backend_sha256"])
+                proof_config = copy.deepcopy(config)
+                proof_config["state_dir"] = str(private / (label + "-controller-state"))
+                proof_config["hosts"]["loopback"]["remote_state_dir"] = str(private / (label + "-owner-state"))
+                proof_config["hia_worker"].pop("native_helpers_manifest")
+                proof_config["hia_worker"].pop("native_helpers_sha256")
+                proof_config["hia_worker"].update(proof_pins, working_directory=str(installed_root),
+                    state_root=str(private / (label + "-worker-state")),
+                    hosted_scalar_object_profile=selection["profile"],
+                    hosted_scalar_object_proof_profile=HOSTED_ARM64_OBJECT_PROOF_PROFILE)
+                proof_config_path = output / (label + "-runtime-config.json")
+                write_json(proof_config_path, proof_config)
+                transport = open_transport(proof_config_path)
+                listing = transport.list_tools()
+                verify_native(listing)
+                proof_client = ToolClient(checked_call, catalog_path=catalog_path,
+                    journal=lambda event: record(journal, event))
+                hosted_clients.append(proof_client)
+                scene.update(installation=proof_pins, tools_list=listing, calls=proof_client.records)
+                proof_session = Session(proof_client, prefix=campaign["request_prefix"] + "-" + label)
+                require(proof_session.manifest["installation"] == proof_pins,
+                        "installed proof discovery returned another administrator selection")
+                backend = proof_session.read_json(proof_session.manifest["profile_manifests"]["backend"])
+                target = proof_session.read_json(proof_session.manifest["profile_manifests"]["target"])
+                validation = proof_session.read_json(proof_session.manifest["profile_manifests"]["validation"])
+                refinement = validation.get("independent_native_refinement", {})
+                require(backend["profile"] == selection["profile"]
+                        and backend["target"] == target["triple"] == selection["target"]
+                        and backend["object_format"] == selection["format"]
+                        and backend["output_kinds"] == ["object"] and backend["codegen_kinds"] == ["canonical"]
+                        and backend["core_schemas"] == ["hepta.hia.program.v8"]
+                        and all(backend[key] is False for key in ("machine_plans", "evaluate_supported",
+                            "adopt_supported", "rollback_supported", "object_emission_external_tool"))
+                        and target["target_hardware_observed"] is False
+                        and validation["hosted_scalar_object_proof_profile"] == HOSTED_ARM64_OBJECT_PROOF_PROFILE
+                        and validation["supported_claims"] == ["core_admission", "lowering_refinement"]
+                        and validation["supported_subjects"] == ["core", "native_artifact"]
+                        and refinement.get("available") is True
+                        and refinement.get("method") == HOSTED_ARM64_OBJECT_PROOF_METHOD
+                        and refinement.get("artifact_profile") == HOSTED_ARM64_OBJECT_PROOF_PROFILE
+                        and refinement.get("target") == selection["target"]
+                        and refinement.get("object_format") == selection["format"]
+                        and refinement.get("claims_per_native_request") == ["lowering_refinement"]
+                        and refinement.get("maximum_owned_cli_timeout_ms") == 15000
+                        and refinement.get("raw_owner_and_queries_retained") is True
+                        and all(refinement.get(key) is False for key in ("producer_reemission_used",
+                            "target_execution_observed", "execution_authority_granted")),
+                        "installed ARM discovery broadened the finite explicit supplied-object proof")
+                example = proof_session.read_json(proof_session.manifest["resources"]["examples"])
+                selfhost_identity_expected(example["core"])
+                require(example["objective"]["required_claims"] == ["core_admission"],
+                        "object proof profile must not authorize a target execution objective")
+                frozen = proof_session.freeze(example["workload"], objective=example["objective"],
+                    budget={"max_total_wall_ms": 60000})
+                candidate = proof_session.import_program(example["core"])
+                admitted = proof_session.verify(candidate)
+                require(len(admitted["checks"]) == 1 and admitted["checks"][0]["claim"] == "core_admission"
+                        and admitted["checks"][0]["status"] == "proved",
+                        "explicit proof profile lost scoped Core admission")
+                emitted = proof_session.emit(candidate, receipts=[admitted["verification_receipt"]], kind="object")
+                emission_call = copy.deepcopy(proof_client.records[-1])
+                subject = {"kind": "native_artifact", "backend_profile": proof_session.backend,
+                    "native_artifact": emitted["native_artifact"], "build_receipt": emitted["build_receipt"]}
+                arguments = proof_session.arguments(candidate=candidate, base_program=None,
+                    validation_profile=proof_session.profiles["validation"], subject=subject,
+                    claims=["lowering_refinement"])
+                response = proof_client.call("hia_verify", arguments, expected_status=None)
+                proof_call = copy.deepcopy(proof_client.records[-1])
+                scene["fresh_refinement_response"] = response
+                save()
+                if response.get("status") != "completed":
+                    diagnostic_ref = response.get("error", {}).get("details_artifact")
+                    if isinstance(diagnostic_ref, dict):
+                        diagnostic = proof_session.read_json(diagnostic_ref)
+                        write_json(directory / "original-failure-diagnostic.json", diagnostic)
+                        if isinstance(diagnostic.get("evidence", {}).get("raw_artifacts"), list):
+                            retain_hosted_arm64_raw_proof(proof_session, diagnostic["evidence"], directory)
+                    require(False, "original ARM proof did not complete; retained identity is not retried")
+                proved = response["result"]
+                checks = proved.get("checks")
+                require(type(checks) is list and len(checks) == 1, "ARM proof returned a different check count")
+                if checks[0].get("status") != "proved":
+                    incomplete = proof_session.read_json(checks[0]["evidence_artifact"])
+                    write_json(directory / "original-incomplete-evidence.json", incomplete)
+                    if incomplete.get("raw_artifacts"):
+                        retain_hosted_arm64_raw_proof(proof_session, incomplete, directory)
+                    require(False, "original ARM model result did not prove refinement; no new key is issued")
+                jobs_before = job_ids(transport, journal)
+                replay = proof_client.call("hia_verify", arguments)
+                jobs_after = job_ids(transport, journal)
+                require(replay == response and jobs_before == jobs_after,
+                        "completed ARM proof replay changed its original result or launched another owner")
+                proof_worker = retain_selected_worker_report(transport, proof_config, proof_call,
+                    proof_pins, output, journal, directory_name=label + "-proof-worker")
+                emission_worker = retain_selected_worker_report(transport, proof_config, emission_call,
+                    proof_pins, output, journal, directory_name=label + "-emission-worker")
+                denied = proof_client.call("hia_verify", proof_session.arguments(candidate=candidate,
+                    base_program=None, validation_profile=proof_session.profiles["validation"],
+                    subject=subject, claims=["encoding_check"]), expected_status="rejected")
+                validate_hosted_arm64_proof_rejection(denied)
+                build_receipt = proof_session.read_json(emitted["build_receipt"])
+                verification_receipt = proof_session.read_json(proved["verification_receipt"])
+                proof_evidence = proof_session.read_json(checks[0]["evidence_artifact"])
+                data = proof_session.read(emitted["native_artifact"])
+                core_bytes = proof_session.read(candidate)
+                require(proof_session.read(build_receipt["object_artifact"]) == data,
+                        "installed MCP proof does not retain its actual emitted object")
+                raw = retain_hosted_arm64_raw_proof(proof_session, proof_evidence, directory)
+                program = verify_program(example["core"])
+                inventory = inspect_object_symbols(data, selection["format"], selection["machine"])
+                validate_hosted_arm64_object_capture(emitted, build_receipt, data, selection=selection,
+                    pins=proof_pins, producer=backend["producer"], core_sha256=program.sha256,
+                    input_sha256=program.input_sha256, source_snapshot_sha256=_source_snapshot(),
+                    inventory=inventory, context=frozen["context"], verification_receipt=admitted["verification_receipt"],
+                    proof_profile=HOSTED_ARM64_OBJECT_PROOF_PROFILE)
+                captured = validate_hosted_arm64_proof_capture(emitted, build_receipt, proved,
+                    verification_receipt, proof_evidence, raw, core_bytes, data, selection=selection,
+                    pins=proof_pins, context=frozen["context"], installed=installed_root,
+                    installed_inventory=package["installed_before"], checker_sources=CHECKER_SOURCE_FILES,
+                    assumptions=ASSUMPTIONS, solver_identity=solver_before,
+                    object_binding=bind_arm64_scalar_object(data, "identity", selection["target"]).binding)
+                (directory / "object.o").write_bytes(data)
+                (directory / "candidate.core").write_bytes(core_bytes)
+                write_json(directory / "build-receipt.json", build_receipt)
+                write_json(directory / "verification-receipt.json", verification_receipt)
+                write_json(directory / "verification-evidence.json", proof_evidence)
+                scene.update(status="PASS", discovery=proof_session.discovery, backend=backend, target=target,
+                    validation_profile=validation, example=example, context=frozen, candidate=candidate,
+                    core_admission=admitted, emission=emitted, proof=proved, replay=replay,
+                    replay_owner_inventory_before=jobs_before, replay_owner_inventory_after=jobs_after,
+                    proof_worker=proof_worker, emission_worker=emission_worker, capture=captured,
+                    unsupported_encoding_response=denied, object_sha256=sha256(data).hexdigest(), object_bytes=len(data),
+                    raw_evidence_directory=str((directory / "raw").relative_to(output)))
+                report["checks"][label + "_actual_installed_MCP_SSH_owned_refinement"] = True
+                report["checks"][label + "_original_queries_terminal_and_replay_scope"] = True
+                save()
+            installed_after = hosted_arm64_installed_inventory(installed_root)
+            require(installed_after == package["installed_before"]
+                    and _solver_identity(z3, Budget()) == solver_before,
+                    "installed proof implementation or solver files changed across the actual two-target campaign")
+            package["installed_after"] = installed_after
+            write_json(output / "hosted-arm64-proof-install/package.json", package)
+
+
+        if args.hosted_arm64_native_owners:
+            close_transport()
+            check_import_sources()
+            owner_directory, owner_preparation = prepare_native_arm64_owner_components(
+                hepta, output, compiler, args.cold_report.resolve(), env)
+            report["native_arm64_owner_preparation"] = owner_preparation
+            report["checks"]["native_arm64_two_actual_matching_cold_components"] = True
+            owner_scenes = []
+            report["native_arm64_owner_objects"] = owner_scenes
+            operator_fields = native_arm64_owner_operator_fields(owner_preparation)
+            for proof_profile in (None, HOSTED_ARM64_OBJECT_PROOF_PROFILE):
+                for selection in HOSTED_ARM64_OBJECTS:
+                    close_transport()
+                    check_import_sources()
+                    require(hosted_arm64_installed_inventory(installed_root) == package["installed_before"],
+                            "installed source changed before native ARM owner selection")
+                    owner_before = inspect_native_arm64_owner_components(owner_directory,
+                        compiler_sha256=owner_preparation["compiler_sha256"],
+                        cold_report_sha256=owner_preparation["cold_report_sha256"],
+                        cold_profile=owner_preparation["cold_profile"],
+                        source_manifest=owner_preparation["source_manifest"],
+                        source_inputs=owner_preparation["source_inputs"])
+                    require(all(owner_before[key] == owner_preparation[key] for key in owner_before),
+                            "native ARM component inputs changed before the actual route")
+                    label = "native-arm64-owner-" + ("core-" if proof_profile is None else "proof-") + selection["label"]
+                    directory = output / label
+                    directory.mkdir(mode=0o700)
+                    scene = {"selection": selection, "owner_profile": NATIVE_ARM64_OBJECT_OWNER_PROFILE,
+                        "proof_profile": proof_profile, "status": "STARTED",
+                        "scope": {"output_kind": "object", "codegen": "canonical",
+                            "host_components": "explicit Linux x86-64 HIA lowering and container",
+                            "target_native_calls": 0, "target_hardware_observed": False,
+                            "target_linked_or_loaded": False, "global_safety_proved": False,
+                            "execution_authority_granted": False, "activation_attempted": False}}
+                    owner_scenes.append(scene)
+                    save()
+                    installation_argv = [sys.executable, "-B", "-E", "-s", "-m",
+                        "hepta.hia_agent_worker", "--installation-manifest",
+                        "--hosted-scalar-object-profile", selection["profile"],
+                        *native_arm64_owner_worker_argv(owner_preparation)]
+                    if proof_profile is not None:
+                        installation_argv += ["--hosted-scalar-object-proof-profile", proof_profile]
+                    installation = retained_selfhost_command(installation_argv,
+                        directory=directory, label="installation", environment=env, timeout=30,
+                        working_directory=installed_root)
+                    require(type(installation.stdout) is bytes and type(installation.stderr) is bytes
+                            and installation.returncode == 0 and installation.stderr == b"",
+                            "installed worker refused its exact two-owner ARM selection")
+                    owner_pins = json.loads(installation.stdout)
+                    require(set(owner_pins) == {"worker_sha256", "backend_sha256", "catalog_sha256"}
+                            and owner_pins["worker_sha256"] == pins["worker_sha256"]
+                            and owner_pins["catalog_sha256"] == pins["catalog_sha256"]
+                            and owner_pins["backend_sha256"] not in observed_hosted_backends,
+                            "selected native ARM owner lost its distinct complete installation identity")
+                    observed_hosted_backends.add(owner_pins["backend_sha256"])
+                    owner_config = copy.deepcopy(config)
+                    owner_config["state_dir"] = str(private / (label + "-controller-state"))
+                    owner_config["hosts"]["loopback"]["remote_state_dir"] = str(private / (label + "-owner-state"))
+                    owner_config["hia_worker"].pop("native_helpers_manifest")
+                    owner_config["hia_worker"].pop("native_helpers_sha256")
+                    owner_config["hia_worker"].update(owner_pins, **operator_fields,
+                        working_directory=str(installed_root),
+                        state_root=str(private / (label + "-worker-state")),
+                        hosted_scalar_object_profile=selection["profile"])
+                    if proof_profile is not None:
+                        owner_config["hia_worker"]["hosted_scalar_object_proof_profile"] = proof_profile
+                    owner_config_path = output / (label + "-runtime-config.json")
+                    write_json(owner_config_path, owner_config)
+                    transport = open_transport(owner_config_path)
+                    listing = transport.list_tools()
+                    verify_native(listing)
+                    owner_client = ToolClient(checked_call, catalog_path=catalog_path,
+                        journal=lambda event: record(journal, event))
+                    hosted_clients.append(owner_client)
+                    scene.update(installation=owner_pins, tools_list=listing, calls=owner_client.records)
+                    owner_session = Session(owner_client, prefix=campaign["request_prefix"] + "-" + label)
+                    require(owner_session.manifest["installation"] == owner_pins,
+                            "native ARM discovery changed the administrator-selected installation")
+                    backend = owner_session.read_json(owner_session.manifest["profile_manifests"]["backend"])
+                    target = owner_session.read_json(owner_session.manifest["profile_manifests"]["target"])
+                    lowering = owner_session.read_json(owner_session.manifest["profile_manifests"]["lowering"])
+                    validation = owner_session.read_json(owner_session.manifest["profile_manifests"]["validation"])
+                    refinement = validation.get("independent_native_refinement", {})
+                    require(backend["profile"] == selection["profile"]
+                            and backend["target"] == target["triple"] == selection["target"]
+                            and backend["object_format"] == selection["format"]
+                            and backend["hosted_scalar_object_owner_profile"] == NATIVE_ARM64_OBJECT_OWNER_PROFILE
+                            and backend["host_native_owners"] is True
+                            and backend["native_owner_host"] == "linux-x86_64-lp64"
+                            and lowering["owner_selection_implies_execution_or_proof"] is False
+                            and backend["output_kinds"] == ["object"] and backend["codegen_kinds"] == ["canonical"]
+                            and backend["core_schemas"] == ["hepta.hia.program.v8"]
+                            and backend["runtime_imports"] == []
+                            and all(backend[key] is False for key in ("machine_plans", "evaluate_supported",
+                                "adopt_supported", "rollback_supported", "object_emission_external_tool"))
+                            and target["target_hardware_observed"] is False
+                            and validation["hosted_scalar_object_owner_profile"] == NATIVE_ARM64_OBJECT_OWNER_PROFILE
+                            and validation["selected_owner_is_machine_proof"] is False,
+                            "native ARM discovery broadened target authority or confused owner selection with proof")
+                    expected_claims = ["core_admission"] if proof_profile is None else ["core_admission", "lowering_refinement"]
+                    expected_subjects = ["core"] if proof_profile is None else ["core", "native_artifact"]
+                    require(validation["supported_claims"] == expected_claims
+                            and validation["supported_subjects"] == expected_subjects
+                            and refinement.get("available") is (proof_profile is not None),
+                            "native ARM owner changed the independently selected proof profile")
+                    if proof_profile is None:
+                        require("hosted_scalar_object_proof_profile" not in validation
+                                and "hosted_scalar_object_proof_profile" not in backend["producer"],
+                                "Core-only native owner introduced an unselected proof marker")
+                    else:
+                        require(validation["hosted_scalar_object_proof_profile"] == proof_profile
+                                and refinement.get("method") == HOSTED_ARM64_OBJECT_PROOF_METHOD
+                                and refinement.get("artifact_profile") == proof_profile
+                                and refinement.get("target") == selection["target"]
+                                and refinement.get("object_format") == selection["format"]
+                                and refinement.get("claims_per_native_request") == ["lowering_refinement"]
+                                and refinement.get("maximum_owned_cli_timeout_ms") == 15000
+                                and refinement.get("raw_owner_and_queries_retained") is True
+                                and all(refinement.get(key) is False for key in ("producer_reemission_used",
+                                    "target_execution_observed", "execution_authority_granted")),
+                                "native ARM proof discovery changed the original finite owned-CLI contract")
+                    owner_guide = owner_session.read(owner_session.manifest["resources"]["native_arm64_owner_guide"])
+                    require(bool(owner_guide), "selected native ARM owner guide is missing")
+                    example = owner_session.read_json(owner_session.manifest["resources"]["examples"])
+                    selfhost_identity_expected(example["core"])
+                    require(example["objective"]["required_claims"] == ["core_admission"],
+                            "native ARM example requests an unsupported target execution objective")
+                    frozen = owner_session.freeze(example["workload"], objective=example["objective"],
+                        budget={"max_total_wall_ms": 60000})
+                    candidate = owner_session.import_program(example["core"])
+                    admitted = owner_session.verify(candidate)
+                    marker_fields = {"hosted_scalar_object_owner_profile": NATIVE_ARM64_OBJECT_OWNER_PROFILE,
+                        "target_triple": selection["target"], "object_format": selection["format"]}
+                    if proof_profile is not None:
+                        marker_fields["hosted_scalar_object_proof_profile"] = proof_profile
+                    require(all(admitted.get(key) == value for key, value in marker_fields.items())
+                            and (proof_profile is not None or "hosted_scalar_object_proof_profile" not in admitted)
+                            and len(admitted["checks"]) == 1
+                            and admitted["checks"][0]["claim"] == "core_admission"
+                            and admitted["checks"][0]["status"] == "proved",
+                            "Core admission changed its selected owner marker or claimed machine refinement")
+                    emitted = owner_session.emit(candidate, receipts=[admitted["verification_receipt"]], kind="object")
+                    emission_call = copy.deepcopy(owner_client.records[-1])
+                    emission_jobs_before = job_ids(transport, journal)
+                    emission_replay = owner_client.call("hia_emit", emission_call["arguments"])
+                    emission_jobs_after = job_ids(transport, journal)
+                    require(emission_replay == emission_call["response"]
+                            and emission_jobs_before == emission_jobs_after,
+                            "completed native ARM emit replay changed artifacts or launched another worker")
+                    emission_worker = retain_selected_worker_report(transport, owner_config, emission_call,
+                        owner_pins, output, journal, directory_name=label + "-emission-worker")
+                    build_receipt = owner_session.read_json(emitted["build_receipt"])
+                    data = owner_session.read(emitted["native_artifact"])
+                    core_bytes = owner_session.read(candidate)
+                    require(owner_session.read(build_receipt["object_artifact"]) == data,
+                            "native ARM actual MCP object differs from its retained build artifact")
+                    bound_object = bind_arm64_scalar_object(data, "identity", selection["target"])
+                    program = verify_program(example["core"])
+                    inventory = inspect_object_symbols(data, selection["format"], selection["machine"])
+                    validate_native_arm64_owner_object_capture(emitted, build_receipt, data,
+                        selection=selection, pins=owner_pins, producer=backend["producer"],
+                        core_sha256=program.sha256, input_sha256=program.input_sha256,
+                        source_snapshot_sha256=_source_snapshot(), inventory=inventory,
+                        context=frozen["context"], verification_receipt=admitted["verification_receipt"],
+                        preparation=owner_preparation, text_bytes=bound_object.text, proof_profile=proof_profile)
+                    subject = {"kind": "native_artifact", "backend_profile": owner_session.backend,
+                        "native_artifact": emitted["native_artifact"], "build_receipt": emitted["build_receipt"]}
+                    denied = owner_client.call("hia_verify", owner_session.arguments(candidate=candidate,
+                        base_program=None, validation_profile=owner_session.profiles["validation"],
+                        subject=subject, claims=["encoding_check"]), expected_status="rejected")
+                    validate_hosted_arm64_proof_rejection(denied)
+                    scene.update(discovery=owner_session.discovery, backend=backend, target=target,
+                        validation_profile=validation, example=example, context=frozen, candidate=candidate,
+                        core_admission=admitted, emission=emitted, emission_replay=emission_replay,
+                        emission_replay_owner_inventory_before=emission_jobs_before,
+                        emission_replay_owner_inventory_after=emission_jobs_after,
+                        emission_worker=emission_worker, build_receipt=build_receipt,
+                        unsupported_encoding_response=denied, object_sha256=sha256(data).hexdigest(),
+                        object_bytes=len(data), object_text_sha256=sha256(bound_object.text).hexdigest(),
+                        actual_inventory={"defined": sorted(inventory["defined"]),
+                            "undefined": sorted(inventory["undefined"])})
+                    (directory / "object.o").write_bytes(data)
+                    (directory / "object.text").write_bytes(bound_object.text)
+                    (directory / "candidate.core").write_bytes(core_bytes)
+                    write_json(directory / "build-receipt.json", build_receipt)
+                    save()
+                    arguments = owner_session.arguments(candidate=candidate, base_program=None,
+                        validation_profile=owner_session.profiles["validation"], subject=subject,
+                        claims=["lowering_refinement"])
+                    if proof_profile is None:
+                        refused = owner_client.call("hia_verify", arguments, expected_status="rejected")
+                        validate_hosted_arm64_proof_rejection(refused)
+                        scene["unsupported_unselected_refinement_response"] = refused
+                    else:
+                        response = owner_client.call("hia_verify", arguments, expected_status=None)
+                        proof_call = copy.deepcopy(owner_client.records[-1])
+                        scene["fresh_refinement_response"] = response
+                        save()
+                        if response.get("status") != "completed":
+                            diagnostic_ref = response.get("error", {}).get("details_artifact")
+                            if isinstance(diagnostic_ref, dict):
+                                diagnostic = owner_session.read_json(diagnostic_ref)
+                                write_json(directory / "original-failure-diagnostic.json", diagnostic)
+                                if isinstance(diagnostic.get("evidence", {}).get("raw_artifacts"), list):
+                                    retain_hosted_arm64_raw_proof(owner_session, diagnostic["evidence"], directory)
+                            require(False, "original native-owner ARM proof did not complete; no replacement key is issued")
+                        proved = response["result"]
+                        checks = proved.get("checks")
+                        require(type(checks) is list and len(checks) == 1,
+                                "native-owner ARM proof returned a different finite obligation claim count")
+                        if checks[0].get("status") != "proved":
+                            incomplete = owner_session.read_json(checks[0]["evidence_artifact"])
+                            write_json(directory / "original-incomplete-evidence.json", incomplete)
+                            if incomplete.get("raw_artifacts"):
+                                retain_hosted_arm64_raw_proof(owner_session, incomplete, directory)
+                            require(False, "original native-owner ARM model did not prove refinement; it is not retried")
+                        jobs_before = job_ids(transport, journal)
+                        replay = owner_client.call("hia_verify", arguments)
+                        jobs_after = job_ids(transport, journal)
+                        require(replay == response and jobs_before == jobs_after,
+                                "completed native-owner ARM proof replay changed evidence or launched another owner")
+                        proof_worker = retain_selected_worker_report(transport, owner_config, proof_call,
+                            owner_pins, output, journal, directory_name=label + "-proof-worker")
+                        verification_receipt = owner_session.read_json(proved["verification_receipt"])
+                        proof_evidence = owner_session.read_json(checks[0]["evidence_artifact"])
+                        raw = retain_hosted_arm64_raw_proof(owner_session, proof_evidence, directory)
+                        captured = validate_hosted_arm64_proof_capture(emitted, build_receipt, proved,
+                            verification_receipt, proof_evidence, raw, core_bytes, data, selection=selection,
+                            pins=owner_pins, context=frozen["context"], installed=installed_root,
+                            installed_inventory=package["installed_before"], checker_sources=CHECKER_SOURCE_FILES,
+                            assumptions=ASSUMPTIONS, solver_identity=solver_before,
+                            object_binding=bound_object.binding, native_owner=owner_preparation)
+                        write_json(directory / "verification-receipt.json", verification_receipt)
+                        write_json(directory / "verification-evidence.json", proof_evidence)
+                        scene.update(proof=proved, replay=replay,
+                            replay_owner_inventory_before=jobs_before, replay_owner_inventory_after=jobs_after,
+                            proof_worker=proof_worker, capture=captured,
+                            raw_evidence_directory=str((directory / "raw").relative_to(output)))
+                    check_import_sources()
+                    owner_after = inspect_native_arm64_owner_components(owner_directory,
+                        compiler_sha256=owner_preparation["compiler_sha256"],
+                        cold_report_sha256=owner_preparation["cold_report_sha256"],
+                        cold_profile=owner_preparation["cold_profile"],
+                        source_manifest=owner_preparation["source_manifest"],
+                        source_inputs=owner_preparation["source_inputs"])
+                    require(owner_after == owner_before
+                            and hosted_arm64_installed_inventory(installed_root) == package["installed_before"],
+                            "selected native ARM inputs or complete installed package changed during the actual route")
+                    scene.update(status="PASS", owner_inputs_before=owner_before, owner_inputs_after=owner_after)
+                    report["checks"][label + "_actual_installed_MCP_SSH_two_owner_object"] = True
+                    report["checks"][label + "_selected_identity_original_receipt_and_replay"] = True
+                    report["checks"][label + ("_Core_only_refinement_refused" if proof_profile is None
+                        else "_fresh_owned_supplied_object_proof_and_raw_queries")] = True
+                    save()
+            require(_solver_identity(z3, Budget()) == solver_before,
+                    "solver implementation changed across the new native-owner supplied-object scenes")
+            package["native_owner_campaign_installed_after"] = hosted_arm64_installed_inventory(installed_root)
+            require(package["native_owner_campaign_installed_after"] == package["installed_before"],
+                    "installed package changed after the new native ARM owner scenes")
+            write_json(output / "hosted-arm64-proof-install/package.json", package)
+
+        if args.hosted_arm64_native_core_owners:
+            close_transport()
+            check_import_sources()
+            core_owner_directory, core_owner_preparation = prepare_native_core_arm64_owner_components(
+                hepta, output, compiler, args.cold_report.resolve(), env,
+                base_directory=owner_directory, base_preparation=owner_preparation)
+            report["native_core_arm64_owner_preparation"] = core_owner_preparation
+            report["checks"]["native_core_arm64_three_actual_matching_cold_components"] = True
+            owner_scenes = []
+            report["native_core_arm64_owner_objects"] = owner_scenes
+            operator_fields = native_core_arm64_owner_operator_fields(core_owner_preparation)
+            for proof_profile in (None, HOSTED_ARM64_OBJECT_PROOF_PROFILE):
+                for selection in HOSTED_ARM64_OBJECTS:
+                    close_transport()
+                    check_import_sources()
+                    require(hosted_arm64_installed_inventory(installed_root) == package["installed_before"],
+                            "installed source changed before native ARM owner selection")
+                    owner_before = inspect_native_core_arm64_owner_components(core_owner_directory,
+                        base_directory=owner_directory,
+                        compiler_sha256=core_owner_preparation["compiler_sha256"],
+                        cold_report_sha256=core_owner_preparation["cold_report_sha256"],
+                        cold_profile=core_owner_preparation["cold_profile"],
+                        source_manifest=core_owner_preparation["source_manifest"],
+                        source_inputs=core_owner_preparation["source_inputs"])
+                    require(all(owner_before[key] == core_owner_preparation[key] for key in owner_before),
+                            "native ARM component inputs changed before the actual route")
+                    label = "native-core-arm64-owner-" + ("core-" if proof_profile is None else "proof-") + selection["label"]
+                    directory = output / label
+                    directory.mkdir(mode=0o700)
+                    scene = {"selection": selection, "owner_profile": NATIVE_CORE_ARM64_OBJECT_OWNER_PROFILE,
+                        "proof_profile": proof_profile, "status": "STARTED",
+                        "scope": {"output_kind": "object", "codegen": "canonical",
+                            "host_components": "explicit Linux x86-64 HIA Core admission, lowering and container",
+                            "target_native_calls": 0, "target_hardware_observed": False,
+                            "target_linked_or_loaded": False, "global_safety_proved": False,
+                            "execution_authority_granted": False, "activation_attempted": False}}
+                    owner_scenes.append(scene)
+                    save()
+                    installation_argv = [sys.executable, "-B", "-E", "-s", "-m",
+                        "hepta.hia_agent_worker", "--installation-manifest",
+                        "--hosted-scalar-object-profile", selection["profile"],
+                        *native_core_arm64_owner_worker_argv(core_owner_preparation)]
+                    if proof_profile is not None:
+                        installation_argv += ["--hosted-scalar-object-proof-profile", proof_profile]
+                    installation = retained_selfhost_command(installation_argv,
+                        directory=directory, label="installation", environment=env, timeout=30,
+                        working_directory=installed_root)
+                    require(type(installation.stdout) is bytes and type(installation.stderr) is bytes
+                            and installation.returncode == 0 and installation.stderr == b"",
+                            "installed worker refused its exact three-owner ARM selection")
+                    owner_pins = json.loads(installation.stdout)
+                    require(set(owner_pins) == {"worker_sha256", "backend_sha256", "catalog_sha256"}
+                            and owner_pins["worker_sha256"] == pins["worker_sha256"]
+                            and owner_pins["catalog_sha256"] == pins["catalog_sha256"]
+                            and owner_pins["backend_sha256"] not in observed_hosted_backends,
+                            "selected native ARM owner lost its distinct complete installation identity")
+                    observed_hosted_backends.add(owner_pins["backend_sha256"])
+                    owner_config = copy.deepcopy(config)
+                    owner_config["state_dir"] = str(private / (label + "-controller-state"))
+                    owner_config["hosts"]["loopback"]["remote_state_dir"] = str(private / (label + "-owner-state"))
+                    owner_config["hia_worker"].pop("native_helpers_manifest")
+                    owner_config["hia_worker"].pop("native_helpers_sha256")
+                    owner_config["hia_worker"].update(owner_pins, **operator_fields,
+                        working_directory=str(installed_root),
+                        state_root=str(private / (label + "-worker-state")),
+                        hosted_scalar_object_profile=selection["profile"])
+                    if proof_profile is not None:
+                        owner_config["hia_worker"]["hosted_scalar_object_proof_profile"] = proof_profile
+                    owner_config_path = output / (label + "-runtime-config.json")
+                    write_json(owner_config_path, owner_config)
+                    transport = open_transport(owner_config_path)
+                    listing = transport.list_tools()
+                    verify_native(listing)
+                    owner_client = ToolClient(checked_call, catalog_path=catalog_path,
+                        journal=lambda event: record(journal, event))
+                    hosted_clients.append(owner_client)
+                    scene.update(installation=owner_pins, tools_list=listing, calls=owner_client.records)
+                    owner_session = Session(owner_client, prefix=campaign["request_prefix"] + "-" + label)
+                    require(owner_session.manifest["installation"] == owner_pins,
+                            "native ARM discovery changed the administrator-selected installation")
+                    backend = owner_session.read_json(owner_session.manifest["profile_manifests"]["backend"])
+                    target = owner_session.read_json(owner_session.manifest["profile_manifests"]["target"])
+                    lowering = owner_session.read_json(owner_session.manifest["profile_manifests"]["lowering"])
+                    validation = owner_session.read_json(owner_session.manifest["profile_manifests"]["validation"])
+                    refinement = validation.get("independent_native_refinement", {})
+                    require(backend["profile"] == selection["profile"]
+                            and backend["target"] == target["triple"] == selection["target"]
+                            and backend["object_format"] == selection["format"]
+                            and backend["hosted_scalar_object_owner_profile"] == NATIVE_CORE_ARM64_OBJECT_OWNER_PROFILE
+                            and backend["host_native_owners"] is True
+                            and backend["native_owner_host"] == "linux-x86_64-lp64"
+                            and lowering["owner_selection_implies_execution_or_proof"] is False
+                            and backend["output_kinds"] == ["object"] and backend["codegen_kinds"] == ["canonical"]
+                            and backend["core_schemas"] == ["hepta.hia.program.v8"]
+                            and backend["runtime_imports"] == []
+                            and all(backend[key] is False for key in ("machine_plans", "evaluate_supported",
+                                "adopt_supported", "rollback_supported", "object_emission_external_tool"))
+                            and target["target_hardware_observed"] is False
+                            and validation["hosted_scalar_object_owner_profile"] == NATIVE_CORE_ARM64_OBJECT_OWNER_PROFILE
+                            and validation["selected_owner_is_machine_proof"] is False,
+                            "native ARM discovery broadened target authority or confused owner selection with proof")
+                    require(backend["hosted_admission_and_publication"] is False
+                            and backend["native_core_admission"] is True
+                            and backend["hosted_decoding_marshalling_target_checks_and_publication"] is True
+                            and lowering["owner_selection_implies_admission_execution"] is False
+                            and validation["core_admission_is_machine_refinement"] is False
+                            and backend["producer"]["core_admission_owner"] == "HIA"
+                            and backend["producer"]["native_owner_count"] == 3
+                            and backend["producer"]["selection_implies_admission_execution"] is False,
+                            "Core composition discovery confused selection with an actual admission or machine proof")
+                    expected_claims = ["core_admission"] if proof_profile is None else ["core_admission", "lowering_refinement"]
+                    expected_subjects = ["core"] if proof_profile is None else ["core", "native_artifact"]
+                    require(validation["supported_claims"] == expected_claims
+                            and validation["supported_subjects"] == expected_subjects
+                            and refinement.get("available") is (proof_profile is not None),
+                            "native ARM owner changed the independently selected proof profile")
+                    if proof_profile is None:
+                        require("hosted_scalar_object_proof_profile" not in validation
+                                and "hosted_scalar_object_proof_profile" not in backend["producer"],
+                                "Core-only native owner introduced an unselected proof marker")
+                    else:
+                        require(validation["hosted_scalar_object_proof_profile"] == proof_profile
+                                and refinement.get("method") == HOSTED_ARM64_OBJECT_PROOF_METHOD
+                                and refinement.get("artifact_profile") == proof_profile
+                                and refinement.get("target") == selection["target"]
+                                and refinement.get("object_format") == selection["format"]
+                                and refinement.get("claims_per_native_request") == ["lowering_refinement"]
+                                and refinement.get("maximum_owned_cli_timeout_ms") == 15000
+                                and refinement.get("raw_owner_and_queries_retained") is True
+                                and all(refinement.get(key) is False for key in ("producer_reemission_used",
+                                    "target_execution_observed", "execution_authority_granted")),
+                                "native ARM proof discovery changed the original finite owned-CLI contract")
+                    owner_guide = owner_session.read(owner_session.manifest["resources"]["native_arm64_owner_guide"])
+                    require(bool(owner_guide), "selected native ARM owner guide is missing")
+                    example = owner_session.read_json(owner_session.manifest["resources"]["examples"])
+                    selfhost_identity_expected(example["core"])
+                    require(example["objective"]["required_claims"] == ["core_admission"],
+                            "native ARM example requests an unsupported target execution objective")
+                    frozen = owner_session.freeze(example["workload"], objective=example["objective"],
+                        budget={"max_total_wall_ms": 60000})
+                    candidate = owner_session.import_program(example["core"])
+                    core_stage_start = len(owner_client.records)
+                    core_request_inventory_before = job_ids(transport, journal)
+                    admitted = owner_session.verify(candidate)
+                    admission_call = copy.deepcopy(owner_client.records[-1])
+                    core_request_inventory_after = job_ids(transport, journal)
+                    marker_fields = {"hosted_scalar_object_owner_profile": NATIVE_CORE_ARM64_OBJECT_OWNER_PROFILE,
+                        "target_triple": selection["target"], "object_format": selection["format"]}
+                    if proof_profile is not None:
+                        marker_fields["hosted_scalar_object_proof_profile"] = proof_profile
+                    require(all(admitted.get(key) == value for key, value in marker_fields.items())
+                            and (proof_profile is not None or "hosted_scalar_object_proof_profile" not in admitted)
+                            and len(admitted["checks"]) == 1
+                            and admitted["checks"][0]["claim"] == "core_admission"
+                            and admitted["checks"][0]["status"] == "proved",
+                            "Core admission changed its selected owner marker or claimed machine refinement")
+                    program = verify_program(example["core"])
+                    canonical_core_bytes = program.canonical_bytes
+                    admission_receipt = owner_session.read_json(admitted["verification_receipt"])
+                    admission_evidence = owner_session.read_json(admitted["checks"][0]["evidence_artifact"])
+                    admission_capture = validate_native_core_arm64_admission_capture(
+                        admitted, admission_receipt, admission_evidence, selection=selection, pins=owner_pins,
+                        context=frozen["context"], candidate=candidate,
+                        validation_profile=owner_session.profiles["validation"],
+                        core_sha256=program.sha256, input_sha256=program.input_sha256,
+                        canonical_core_bytes=canonical_core_bytes, preparation=core_owner_preparation,
+                        proof_profile=proof_profile)
+                    core_jobs_before = job_ids(transport, journal)
+                    admission_replay = owner_client.call("hia_verify", admission_call["arguments"])
+                    core_jobs_after = job_ids(transport, journal)
+                    require(admission_replay == admission_call["response"] and core_jobs_before == core_jobs_after,
+                            "same Runtime Core request changed its original observation or owner inventory")
+                    admission_worker = retain_selected_worker_report(transport, owner_config, admission_call,
+                        owner_pins, output, journal, directory_name=label + "-core-worker")
+                    fresh_core_request_inventory_before = job_ids(transport, journal)
+                    fresh_admitted = owner_session.verify(candidate)
+                    fresh_admission_call = copy.deepcopy(owner_client.records[-1])
+                    fresh_core_request_inventory_after = job_ids(transport, journal)
+                    require(fresh_admission_call["arguments"]["request_key"]
+                            != admission_call["arguments"]["request_key"],
+                            "fresh Core admission reused the original request key")
+                    fresh_admission_receipt = owner_session.read_json(fresh_admitted["verification_receipt"])
+                    fresh_admission_evidence = owner_session.read_json(fresh_admitted["checks"][0]["evidence_artifact"])
+                    fresh_admission_capture = validate_native_core_arm64_admission_capture(
+                        fresh_admitted, fresh_admission_receipt, fresh_admission_evidence,
+                        selection=selection, pins=owner_pins, context=frozen["context"], candidate=candidate,
+                        validation_profile=owner_session.profiles["validation"],
+                        core_sha256=program.sha256, input_sha256=program.input_sha256,
+                        canonical_core_bytes=canonical_core_bytes, preparation=core_owner_preparation,
+                        proof_profile=proof_profile)
+                    fresh_admission_worker = retain_selected_worker_report(
+                        transport, owner_config, fresh_admission_call, owner_pins, output, journal,
+                        directory_name=label + "-fresh-core-worker")
+                    require(set(core_request_inventory_after) - set(core_request_inventory_before)
+                            == {admission_worker["owner"]["id"]}
+                            and set(fresh_core_request_inventory_after) - set(fresh_core_request_inventory_before)
+                            == {fresh_admission_worker["owner"]["id"]},
+                            "Core request boundaries do not identify exactly one new original Runtime worker each")
+                    require(fresh_admission_capture["observation_scope"] != admission_capture["observation_scope"]
+                            and fresh_admission_worker["owner"]["id"] != admission_worker["owner"]["id"]
+                            and owner_session.read_json(admitted["verification_receipt"]) == admission_receipt
+                            and owner_session.read_json(admitted["checks"][0]["evidence_artifact"]) == admission_evidence,
+                            "fresh Core verification relabeled or replaced an earlier successful observation")
+                    core_stage_calls = copy.deepcopy(owner_client.records[core_stage_start:])
+                    require(all(row["tool"] not in {"hia_emit", "hia_evaluate", "hia_adopt", "hia_rollback"}
+                                and (row["tool"] != "hia_verify" or
+                                    row["arguments"]["subject"] == {"kind": "core"}
+                                    and row["arguments"]["claims"] == ["core_admission"])
+                                for row in core_stage_calls),
+                            "Core-only stage requested object generation, machine proof or execution")
+                    scene.update(
+                        core_request_inventory_before=core_request_inventory_before,
+                        core_request_inventory_after=core_request_inventory_after,
+                        fresh_core_request_inventory_before=fresh_core_request_inventory_before,
+                        fresh_core_request_inventory_after=fresh_core_request_inventory_after,
+                        core_admission_receipt=admission_receipt,
+                        core_admission_evidence=admission_evidence, core_admission_capture=admission_capture,
+                        core_admission_worker=admission_worker, core_admission_replay=admission_replay,
+                        core_replay_owner_inventory_before=core_jobs_before,
+                        core_replay_owner_inventory_after=core_jobs_after,
+                        fresh_core_admission=fresh_admitted, fresh_core_admission_receipt=fresh_admission_receipt,
+                        fresh_core_admission_evidence=fresh_admission_evidence,
+                        fresh_core_admission_capture=fresh_admission_capture,
+                        fresh_core_admission_worker=fresh_admission_worker,
+                        core_stage_calls=core_stage_calls,
+                        replay_scope="same Runtime owner reuses its terminal; independent worker/service replay may revalidate Core and retains the original admission observation",
+                        total_native_entry_count_claimed=False)
+                    write_json(directory / "core-admission-receipt.json", admission_receipt)
+                    write_json(directory / "core-admission-evidence.json", admission_evidence)
+                    write_json(directory / "fresh-core-admission-receipt.json", fresh_admission_receipt)
+                    write_json(directory / "fresh-core-admission-evidence.json", fresh_admission_evidence)
+                    (directory / "canonical.core").write_bytes(canonical_core_bytes)
+                    save()
+                    emitted = owner_session.emit(candidate, receipts=[admitted["verification_receipt"]], kind="object")
+                    emission_call = copy.deepcopy(owner_client.records[-1])
+                    emission_jobs_before = job_ids(transport, journal)
+                    emission_replay = owner_client.call("hia_emit", emission_call["arguments"])
+                    emission_jobs_after = job_ids(transport, journal)
+                    require(emission_replay == emission_call["response"]
+                            and emission_jobs_before == emission_jobs_after,
+                            "completed native ARM emit replay changed artifacts or launched another worker")
+                    emission_worker = retain_selected_worker_report(transport, owner_config, emission_call,
+                        owner_pins, output, journal, directory_name=label + "-emission-worker")
+                    build_receipt = owner_session.read_json(emitted["build_receipt"])
+                    data = owner_session.read(emitted["native_artifact"])
+                    core_bytes = owner_session.read(candidate)
+                    require(owner_session.read(build_receipt["object_artifact"]) == data,
+                            "native ARM actual MCP object differs from its retained build artifact")
+                    bound_object = bind_arm64_scalar_object(data, "identity", selection["target"])
+                    program = verify_program(example["core"])
+                    inventory = inspect_object_symbols(data, selection["format"], selection["machine"])
+                    validate_native_core_arm64_owner_object_capture(emitted, build_receipt, data,
+                        selection=selection, pins=owner_pins, producer=backend["producer"],
+                        core_sha256=program.sha256, input_sha256=program.input_sha256,
+                        source_snapshot_sha256=_source_snapshot(), inventory=inventory,
+                        context=frozen["context"], verification_receipt=admitted["verification_receipt"],
+                        preparation=core_owner_preparation, text_bytes=bound_object.text,
+                        canonical_core_bytes=canonical_core_bytes, proof_profile=proof_profile)
+                    raw_admission = build_receipt["native_build"]["producer_receipt"]["core_admission_observation"]
+                    require(raw_admission["observation_scope"] not in {
+                                admission_capture["observation_scope"], fresh_admission_capture["observation_scope"]}
+                            and emission_worker["owner"]["id"] not in {
+                                admission_worker["owner"]["id"], fresh_admission_worker["owner"]["id"]},
+                            "fresh object builder reused a different worker's old admission observation")
+                    subject = {"kind": "native_artifact", "backend_profile": owner_session.backend,
+                        "native_artifact": emitted["native_artifact"], "build_receipt": emitted["build_receipt"]}
+                    denied = owner_client.call("hia_verify", owner_session.arguments(candidate=candidate,
+                        base_program=None, validation_profile=owner_session.profiles["validation"],
+                        subject=subject, claims=["encoding_check"]), expected_status="rejected")
+                    validate_hosted_arm64_proof_rejection(denied)
+                    scene.update(discovery=owner_session.discovery, backend=backend, target=target,
+                        validation_profile=validation, example=example, context=frozen, candidate=candidate,
+                        core_admission=admitted, emission=emitted, emission_replay=emission_replay,
+                        emission_replay_owner_inventory_before=emission_jobs_before,
+                        emission_replay_owner_inventory_after=emission_jobs_after,
+                        emission_worker=emission_worker, build_receipt=build_receipt,
+                        unsupported_encoding_response=denied, object_sha256=sha256(data).hexdigest(),
+                        object_bytes=len(data), object_text_sha256=sha256(bound_object.text).hexdigest(),
+                        actual_inventory={"defined": sorted(inventory["defined"]),
+                            "undefined": sorted(inventory["undefined"])})
+                    (directory / "object.o").write_bytes(data)
+                    (directory / "object.text").write_bytes(bound_object.text)
+                    (directory / "candidate.core").write_bytes(core_bytes)
+                    write_json(directory / "build-receipt.json", build_receipt)
+                    save()
+                    arguments = owner_session.arguments(candidate=candidate, base_program=None,
+                        validation_profile=owner_session.profiles["validation"], subject=subject,
+                        claims=["lowering_refinement"])
+                    if proof_profile is None:
+                        refused = owner_client.call("hia_verify", arguments, expected_status="rejected")
+                        validate_hosted_arm64_proof_rejection(refused)
+                        scene["unsupported_unselected_refinement_response"] = refused
+                    else:
+                        response = owner_client.call("hia_verify", arguments, expected_status=None)
+                        proof_call = copy.deepcopy(owner_client.records[-1])
+                        scene["fresh_refinement_response"] = response
+                        save()
+                        if response.get("status") != "completed":
+                            diagnostic_ref = response.get("error", {}).get("details_artifact")
+                            if isinstance(diagnostic_ref, dict):
+                                diagnostic = owner_session.read_json(diagnostic_ref)
+                                write_json(directory / "original-failure-diagnostic.json", diagnostic)
+                                if isinstance(diagnostic.get("evidence", {}).get("raw_artifacts"), list):
+                                    retain_hosted_arm64_raw_proof(owner_session, diagnostic["evidence"], directory)
+                            require(False, "original native-owner ARM proof did not complete; no replacement key is issued")
+                        proved = response["result"]
+                        checks = proved.get("checks")
+                        require(type(checks) is list and len(checks) == 1,
+                                "native-owner ARM proof returned a different finite obligation claim count")
+                        if checks[0].get("status") != "proved":
+                            incomplete = owner_session.read_json(checks[0]["evidence_artifact"])
+                            write_json(directory / "original-incomplete-evidence.json", incomplete)
+                            if incomplete.get("raw_artifacts"):
+                                retain_hosted_arm64_raw_proof(owner_session, incomplete, directory)
+                            require(False, "original native-owner ARM model did not prove refinement; it is not retried")
+                        jobs_before = job_ids(transport, journal)
+                        replay = owner_client.call("hia_verify", arguments)
+                        jobs_after = job_ids(transport, journal)
+                        require(replay == response and jobs_before == jobs_after,
+                                "completed native-owner ARM proof replay changed evidence or launched another owner")
+                        proof_worker = retain_selected_worker_report(transport, owner_config, proof_call,
+                            owner_pins, output, journal, directory_name=label + "-proof-worker")
+                        verification_receipt = owner_session.read_json(proved["verification_receipt"])
+                        proof_evidence = owner_session.read_json(checks[0]["evidence_artifact"])
+                        raw = retain_hosted_arm64_raw_proof(owner_session, proof_evidence, directory)
+                        captured = validate_hosted_arm64_proof_capture(emitted, build_receipt, proved,
+                            verification_receipt, proof_evidence, raw, core_bytes, data, selection=selection,
+                            pins=owner_pins, context=frozen["context"], installed=installed_root,
+                            installed_inventory=package["installed_before"], checker_sources=CHECKER_SOURCE_FILES,
+                            assumptions=ASSUMPTIONS, solver_identity=solver_before,
+                            object_binding=bound_object.binding, native_core_owner=core_owner_preparation,
+                            canonical_core_bytes=canonical_core_bytes)
+                        write_json(directory / "verification-receipt.json", verification_receipt)
+                        write_json(directory / "verification-evidence.json", proof_evidence)
+                        scene.update(proof=proved, replay=replay,
+                            replay_owner_inventory_before=jobs_before, replay_owner_inventory_after=jobs_after,
+                            proof_worker=proof_worker, capture=captured,
+                            raw_evidence_directory=str((directory / "raw").relative_to(output)))
+                    check_import_sources()
+                    owner_after = inspect_native_core_arm64_owner_components(core_owner_directory,
+                        base_directory=owner_directory,
+                        compiler_sha256=core_owner_preparation["compiler_sha256"],
+                        cold_report_sha256=core_owner_preparation["cold_report_sha256"],
+                        cold_profile=core_owner_preparation["cold_profile"],
+                        source_manifest=core_owner_preparation["source_manifest"],
+                        source_inputs=core_owner_preparation["source_inputs"])
+                    require(owner_after == owner_before
+                            and hosted_arm64_installed_inventory(installed_root) == package["installed_before"],
+                            "selected native ARM inputs or complete installed package changed during the actual route")
+                    scene.update(status="PASS", owner_inputs_before=owner_before, owner_inputs_after=owner_after)
+                    report["checks"][label + "_actual_installed_MCP_SSH_three_owner_object"] = True
+                    report["checks"][label + "_selected_identity_original_receipt_and_replay"] = True
+                    report["checks"][label + "_actual_current_Core_entry_and_original_replay"] = True
+                    report["checks"][label + "_fresh_Core_worker_does_not_relabel_prior_observation"] = True
+                    report["checks"][label + ("_Core_only_refinement_refused" if proof_profile is None
+                        else "_fresh_owned_supplied_object_proof_and_raw_queries")] = True
+                    save()
+            require(_solver_identity(z3, Budget()) == solver_before,
+                    "solver implementation changed across the new native-owner supplied-object scenes")
+            package["native_core_owner_campaign_installed_after"] = hosted_arm64_installed_inventory(installed_root)
+            require(package["native_core_owner_campaign_installed_after"] == package["installed_before"],
+                    "installed package changed after the new native ARM owner scenes")
+            write_json(output / "hosted-arm64-proof-install/package.json", package)
+
+        if args.hosted_arm64_native_json_core_owners:
+            close_transport()
+            check_import_sources()
+            json_core_owner_directory, json_core_owner_preparation = prepare_native_json_core_arm64_owner_components(
+                hepta, output, compiler, args.cold_report.resolve(), env,
+                core_directory=core_owner_directory, base_directory=owner_directory,
+                core_preparation=core_owner_preparation)
+            report["native_json_core_arm64_owner_preparation"] = json_core_owner_preparation
+            report["checks"]["native_json_core_arm64_six_actual_matching_cold_components"] = True
+            owner_scenes = []
+            report["native_json_core_arm64_owner_objects"] = owner_scenes
+            operator_fields = native_json_core_arm64_owner_operator_fields(json_core_owner_preparation)
+            for proof_profile in (None, HOSTED_ARM64_OBJECT_PROOF_PROFILE):
+                for selection in HOSTED_ARM64_OBJECTS:
+                    close_transport()
+                    check_import_sources()
+                    require(hosted_arm64_installed_inventory(installed_root) == package["installed_before"],
+                            "installed source changed before native ARM owner selection")
+                    owner_before = inspect_native_json_core_arm64_owner_components(json_core_owner_directory,
+                        core_directory=core_owner_directory, base_directory=owner_directory,
+                        compiler_sha256=json_core_owner_preparation["compiler_sha256"],
+                        cold_report_sha256=json_core_owner_preparation["cold_report_sha256"],
+                        cold_profile=json_core_owner_preparation["cold_profile"],
+                        source_manifest=json_core_owner_preparation["source_manifest"],
+                        source_inputs=json_core_owner_preparation["source_inputs"])
+                    require(all(owner_before[key] == json_core_owner_preparation[key] for key in owner_before),
+                            "native ARM component inputs changed before the actual route")
+                    label = "native-json-core-arm64-owner-" + ("core-" if proof_profile is None else "proof-") + selection["label"]
+                    directory = output / label
+                    directory.mkdir(mode=0o700)
+                    scene = {"selection": selection, "owner_profile": NATIVE_JSON_CORE_ARM64_OBJECT_OWNER_PROFILE,
+                        "proof_profile": proof_profile, "status": "STARTED",
+                        "scope": {"output_kind": "object", "codegen": "canonical",
+                            "host_components": "explicit Linux x86-64 HIA raw JSON decode/canonicalize, Core, packet, lowering and container",
+                            "target_native_calls": 0, "target_hardware_observed": False,
+                            "target_linked_or_loaded": False, "global_safety_proved": False,
+                            "execution_authority_granted": False, "activation_attempted": False}}
+                    owner_scenes.append(scene)
+                    save()
+                    installation_argv = [sys.executable, "-B", "-E", "-s", "-m",
+                        "hepta.hia_agent_worker", "--installation-manifest",
+                        "--hosted-scalar-object-profile", selection["profile"],
+                        *native_json_core_arm64_owner_worker_argv(json_core_owner_preparation)]
+                    if proof_profile is not None:
+                        installation_argv += ["--hosted-scalar-object-proof-profile", proof_profile]
+                    installation = retained_selfhost_command(installation_argv,
+                        directory=directory, label="installation", environment=env, timeout=30,
+                        working_directory=installed_root)
+                    require(type(installation.stdout) is bytes and type(installation.stderr) is bytes
+                            and installation.returncode == 0 and installation.stderr == b"",
+                            "installed worker refused its exact six-owner ARM selection")
+                    owner_pins = json.loads(installation.stdout)
+                    require(set(owner_pins) == {"worker_sha256", "backend_sha256", "catalog_sha256"}
+                            and owner_pins["worker_sha256"] == pins["worker_sha256"]
+                            and owner_pins["catalog_sha256"] == pins["catalog_sha256"]
+                            and owner_pins["backend_sha256"] not in observed_hosted_backends,
+                            "selected native ARM owner lost its distinct complete installation identity")
+                    observed_hosted_backends.add(owner_pins["backend_sha256"])
+                    owner_config = copy.deepcopy(config)
+                    owner_config["state_dir"] = str(private / (label + "-controller-state"))
+                    owner_config["hosts"]["loopback"]["remote_state_dir"] = str(private / (label + "-owner-state"))
+                    owner_config["hia_worker"].pop("native_helpers_manifest")
+                    owner_config["hia_worker"].pop("native_helpers_sha256")
+                    owner_config["hia_worker"].update(owner_pins, **operator_fields,
+                        working_directory=str(installed_root),
+                        state_root=str(private / (label + "-worker-state")),
+                        hosted_scalar_object_profile=selection["profile"])
+                    if proof_profile is not None:
+                        owner_config["hia_worker"]["hosted_scalar_object_proof_profile"] = proof_profile
+                    owner_config_path = output / (label + "-runtime-config.json")
+                    write_json(owner_config_path, owner_config)
+                    transport = open_transport(owner_config_path)
+                    listing = transport.list_tools()
+                    verify_native(listing)
+                    owner_client = ToolClient(checked_call, catalog_path=catalog_path,
+                        journal=lambda event: record(journal, event))
+                    hosted_clients.append(owner_client)
+                    scene.update(installation=owner_pins, tools_list=listing, calls=owner_client.records)
+                    owner_session = Session(owner_client, prefix=campaign["request_prefix"] + "-" + label)
+                    require(owner_session.manifest["installation"] == owner_pins,
+                            "native ARM discovery changed the administrator-selected installation")
+                    backend = owner_session.read_json(owner_session.manifest["profile_manifests"]["backend"])
+                    target = owner_session.read_json(owner_session.manifest["profile_manifests"]["target"])
+                    lowering = owner_session.read_json(owner_session.manifest["profile_manifests"]["lowering"])
+                    validation = owner_session.read_json(owner_session.manifest["profile_manifests"]["validation"])
+                    refinement = validation.get("independent_native_refinement", {})
+                    require(backend["profile"] == selection["profile"]
+                            and backend["target"] == target["triple"] == selection["target"]
+                            and backend["object_format"] == selection["format"]
+                            and backend["hosted_scalar_object_owner_profile"] == NATIVE_JSON_CORE_ARM64_OBJECT_OWNER_PROFILE
+                            and backend["host_native_owners"] is True
+                            and backend["native_owner_host"] == "linux-x86_64-lp64"
+                            and lowering["owner_selection_implies_execution_or_proof"] is False
+                            and backend["output_kinds"] == ["object"] and backend["codegen_kinds"] == ["canonical"]
+                            and backend["core_schemas"] == ["hepta.hia.program.v8"]
+                            and backend["runtime_imports"] == []
+                            and all(backend[key] is False for key in ("machine_plans", "evaluate_supported",
+                                "adopt_supported", "rollback_supported", "object_emission_external_tool"))
+                            and target["target_hardware_observed"] is False
+                            and validation["hosted_scalar_object_owner_profile"] == NATIVE_JSON_CORE_ARM64_OBJECT_OWNER_PROFILE
+                            and validation["selected_owner_is_machine_proof"] is False,
+                            "native ARM discovery broadened target authority or confused owner selection with proof")
+                    require(backend["hosted_admission_and_publication"] is False
+                            and backend["native_core_admission"] is True
+                            and backend["native_raw_core_json_intake"] is True
+                            and backend["native_scalar_packet_from_canonical_core"] is True
+                            and backend["hosted_envelopes_dict_snapshots_ffi_target_checks_and_publication"] is True
+                            and lowering["raw_core_intake_callers"] == ["agent_program", "agent_candidate_import"]
+                            and lowering["raw_core_intake_limits"] == {"bytes": 8388608, "nodes": 262144,
+                                "edit_depth": 128, "core_depth": 64}
+                            and lowering["raw_intake_does_not_inherit_public_dict_history"] is True
+                            and validation["retained_raw_intake_is_not_parser_refinement_proof"] is True
+                            and lowering["owner_selection_implies_admission_execution"] is False
+                            and validation["core_admission_is_machine_refinement"] is False
+                            and backend["producer"]["core_admission_owner"] == "HIA"
+                            and backend["producer"]["native_owner_count"] == 6
+                            and backend["producer"]["selection_implies_admission_execution"] is False,
+                            "Core composition discovery confused selection with an actual admission or machine proof")
+                    expected_claims = ["core_admission"] if proof_profile is None else ["core_admission", "lowering_refinement"]
+                    expected_subjects = ["core"] if proof_profile is None else ["core", "native_artifact"]
+                    require(validation["supported_claims"] == expected_claims
+                            and validation["supported_subjects"] == expected_subjects
+                            and refinement.get("available") is (proof_profile is not None),
+                            "native ARM owner changed the independently selected proof profile")
+                    if proof_profile is None:
+                        require("hosted_scalar_object_proof_profile" not in validation
+                                and "hosted_scalar_object_proof_profile" not in backend["producer"],
+                                "Core-only native owner introduced an unselected proof marker")
+                    else:
+                        require(validation["hosted_scalar_object_proof_profile"] == proof_profile
+                                and refinement.get("method") == HOSTED_ARM64_OBJECT_PROOF_METHOD
+                                and refinement.get("artifact_profile") == proof_profile
+                                and refinement.get("target") == selection["target"]
+                                and refinement.get("object_format") == selection["format"]
+                                and refinement.get("claims_per_native_request") == ["lowering_refinement"]
+                                and refinement.get("maximum_owned_cli_timeout_ms") == 15000
+                                and refinement.get("raw_owner_and_queries_retained") is True
+                                and all(refinement.get(key) is False for key in ("producer_reemission_used",
+                                    "target_execution_observed", "execution_authority_granted")),
+                                "native ARM proof discovery changed the original finite owned-CLI contract")
+                    owner_guide = owner_session.read(owner_session.manifest["resources"]["native_arm64_owner_guide"])
+                    require(bool(owner_guide), "selected native ARM owner guide is missing")
+                    example = owner_session.read_json(owner_session.manifest["resources"]["examples"])
+                    selfhost_identity_expected(example["core"])
+                    require(example["objective"]["required_claims"] == ["core_admission"],
+                            "native ARM example requests an unsupported target execution objective")
+                    frozen = owner_session.freeze(example["workload"], objective=example["objective"],
+                        budget={"max_total_wall_ms": 60000})
+                    candidate = owner_session.import_program(example["core"])
+                    import_call = copy.deepcopy(owner_client.records[-1])
+                    import_jobs_before = job_ids(transport, journal)
+                    import_replay = owner_client.call("hia_candidate", import_call["arguments"])
+                    import_jobs_after = job_ids(transport, journal)
+                    require(import_replay == import_call["response"] and import_jobs_before == import_jobs_after,
+                            "same-key raw import changed the original diagnostic or launched another worker")
+                    import_worker = retain_selected_worker_report(transport, owner_config, import_call,
+                        owner_pins, output, journal, directory_name=label + "-import-worker")
+                    original_import_bytes = owner_session.read(import_call["arguments"]["change"]["source"])
+                    import_diagnostics = owner_session.read_json(import_call["response"]["result"]["diagnostics"])
+                    candidate_raw_bytes = owner_session.read(candidate)
+                    program = verify_program(example["core"])
+                    canonical_core_bytes = program.canonical_bytes
+                    require(candidate_raw_bytes == canonical_core_bytes,
+                            "actual imported candidate differs from the retained canonical example")
+                    import_capture = validate_native_json_core_import_capture(
+                        import_call, import_diagnostics, original_import_bytes, canonical_core_bytes,
+                        json_core_owner_preparation, candidate=candidate, context=frozen["context"])
+                    scene.update(original_import_call=import_call, import_worker=import_worker,
+                        original_import_diagnostics=import_diagnostics, raw_import_capture=import_capture,
+                        raw_import_replay=import_replay, import_replay_owner_inventory_before=import_jobs_before,
+                        import_replay_owner_inventory_after=import_jobs_after,
+                        original_import_sha256=sha256(original_import_bytes).hexdigest(),
+                        candidate_raw_sha256=sha256(candidate_raw_bytes).hexdigest(),
+                        raw_intake_scope="only the current issued raw artifact and native stage completions",
+                        public_dict_input_has_inherited_raw_history=False)
+                    (directory / "original-import.core").write_bytes(original_import_bytes)
+                    write_json(directory / "raw-import-diagnostics.json", import_diagnostics)
+                    save()
+                    core_stage_start = len(owner_client.records)
+                    core_request_inventory_before = job_ids(transport, journal)
+                    admitted = owner_session.verify(candidate)
+                    admission_call = copy.deepcopy(owner_client.records[-1])
+                    core_request_inventory_after = job_ids(transport, journal)
+                    marker_fields = {"hosted_scalar_object_owner_profile": NATIVE_JSON_CORE_ARM64_OBJECT_OWNER_PROFILE,
+                        "target_triple": selection["target"], "object_format": selection["format"]}
+                    if proof_profile is not None:
+                        marker_fields["hosted_scalar_object_proof_profile"] = proof_profile
+                    require(all(admitted.get(key) == value for key, value in marker_fields.items())
+                            and (proof_profile is not None or "hosted_scalar_object_proof_profile" not in admitted)
+                            and len(admitted["checks"]) == 1
+                            and admitted["checks"][0]["claim"] == "core_admission"
+                            and admitted["checks"][0]["status"] == "proved",
+                            "Core admission changed its selected owner marker or claimed machine refinement")
+                    program = verify_program(example["core"])
+                    canonical_core_bytes = program.canonical_bytes
+                    admission_receipt = owner_session.read_json(admitted["verification_receipt"])
+                    admission_evidence = owner_session.read_json(admitted["checks"][0]["evidence_artifact"])
+                    admission_capture = validate_native_json_core_arm64_admission_capture(
+                        admitted, admission_receipt, admission_evidence, selection=selection, pins=owner_pins,
+                        context=frozen["context"], candidate=candidate,
+                        validation_profile=owner_session.profiles["validation"],
+                        core_sha256=program.sha256, input_sha256=program.input_sha256,
+                        canonical_core_bytes=canonical_core_bytes, preparation=json_core_owner_preparation,
+                        raw_core_bytes=candidate_raw_bytes, proof_profile=proof_profile)
+                    core_jobs_before = job_ids(transport, journal)
+                    admission_replay = owner_client.call("hia_verify", admission_call["arguments"])
+                    core_jobs_after = job_ids(transport, journal)
+                    require(admission_replay == admission_call["response"] and core_jobs_before == core_jobs_after,
+                            "same Runtime Core request changed its original observation or owner inventory")
+                    admission_worker = retain_selected_worker_report(transport, owner_config, admission_call,
+                        owner_pins, output, journal, directory_name=label + "-core-worker")
+                    fresh_core_request_inventory_before = job_ids(transport, journal)
+                    fresh_admitted = owner_session.verify(candidate)
+                    fresh_admission_call = copy.deepcopy(owner_client.records[-1])
+                    fresh_core_request_inventory_after = job_ids(transport, journal)
+                    require(fresh_admission_call["arguments"]["request_key"]
+                            != admission_call["arguments"]["request_key"],
+                            "fresh Core admission reused the original request key")
+                    fresh_admission_receipt = owner_session.read_json(fresh_admitted["verification_receipt"])
+                    fresh_admission_evidence = owner_session.read_json(fresh_admitted["checks"][0]["evidence_artifact"])
+                    fresh_admission_capture = validate_native_json_core_arm64_admission_capture(
+                        fresh_admitted, fresh_admission_receipt, fresh_admission_evidence,
+                        selection=selection, pins=owner_pins, context=frozen["context"], candidate=candidate,
+                        validation_profile=owner_session.profiles["validation"],
+                        core_sha256=program.sha256, input_sha256=program.input_sha256,
+                        canonical_core_bytes=canonical_core_bytes, preparation=json_core_owner_preparation,
+                        raw_core_bytes=candidate_raw_bytes, proof_profile=proof_profile)
+                    fresh_admission_worker = retain_selected_worker_report(
+                        transport, owner_config, fresh_admission_call, owner_pins, output, journal,
+                        directory_name=label + "-fresh-core-worker")
+                    require(set(core_request_inventory_after) - set(core_request_inventory_before)
+                            == {admission_worker["owner"]["id"]}
+                            and set(fresh_core_request_inventory_after) - set(fresh_core_request_inventory_before)
+                            == {fresh_admission_worker["owner"]["id"]},
+                            "Core request boundaries do not identify exactly one new original Runtime worker each")
+                    require(fresh_admission_capture["observation_scope"] != admission_capture["observation_scope"]
+                            and fresh_admission_worker["owner"]["id"] != admission_worker["owner"]["id"]
+                            and owner_session.read_json(admitted["verification_receipt"]) == admission_receipt
+                            and owner_session.read_json(admitted["checks"][0]["evidence_artifact"]) == admission_evidence,
+                            "fresh Core verification relabeled or replaced an earlier successful observation")
+                    core_stage_calls = copy.deepcopy(owner_client.records[core_stage_start:])
+                    require(all(row["tool"] not in {"hia_emit", "hia_evaluate", "hia_adopt", "hia_rollback"}
+                                and (row["tool"] != "hia_verify" or
+                                    row["arguments"]["subject"] == {"kind": "core"}
+                                    and row["arguments"]["claims"] == ["core_admission"])
+                                for row in core_stage_calls),
+                            "Core-only stage requested object generation, machine proof or execution")
+                    scene.update(
+                        core_request_inventory_before=core_request_inventory_before,
+                        core_request_inventory_after=core_request_inventory_after,
+                        fresh_core_request_inventory_before=fresh_core_request_inventory_before,
+                        fresh_core_request_inventory_after=fresh_core_request_inventory_after,
+                        core_admission_receipt=admission_receipt,
+                        core_admission_evidence=admission_evidence, core_admission_capture=admission_capture,
+                        core_admission_worker=admission_worker, core_admission_replay=admission_replay,
+                        core_replay_owner_inventory_before=core_jobs_before,
+                        core_replay_owner_inventory_after=core_jobs_after,
+                        fresh_core_admission=fresh_admitted, fresh_core_admission_receipt=fresh_admission_receipt,
+                        fresh_core_admission_evidence=fresh_admission_evidence,
+                        fresh_core_admission_capture=fresh_admission_capture,
+                        fresh_core_admission_worker=fresh_admission_worker,
+                        core_stage_calls=core_stage_calls,
+                        replay_scope="same Runtime owner reuses its terminal; independent worker/service replay may revalidate Core and retains the original admission observation",
+                        total_native_entry_count_claimed=False)
+                    write_json(directory / "core-admission-receipt.json", admission_receipt)
+                    write_json(directory / "core-admission-evidence.json", admission_evidence)
+                    write_json(directory / "fresh-core-admission-receipt.json", fresh_admission_receipt)
+                    write_json(directory / "fresh-core-admission-evidence.json", fresh_admission_evidence)
+                    (directory / "canonical.core").write_bytes(canonical_core_bytes)
+                    save()
+                    emitted = owner_session.emit(candidate, receipts=[admitted["verification_receipt"]], kind="object")
+                    emission_call = copy.deepcopy(owner_client.records[-1])
+                    emission_jobs_before = job_ids(transport, journal)
+                    emission_replay = owner_client.call("hia_emit", emission_call["arguments"])
+                    emission_jobs_after = job_ids(transport, journal)
+                    require(emission_replay == emission_call["response"]
+                            and emission_jobs_before == emission_jobs_after,
+                            "completed native ARM emit replay changed artifacts or launched another worker")
+                    emission_worker = retain_selected_worker_report(transport, owner_config, emission_call,
+                        owner_pins, output, journal, directory_name=label + "-emission-worker")
+                    build_receipt = owner_session.read_json(emitted["build_receipt"])
+                    data = owner_session.read(emitted["native_artifact"])
+                    core_bytes = owner_session.read(candidate)
+                    require(owner_session.read(build_receipt["object_artifact"]) == data,
+                            "native ARM actual MCP object differs from its retained build artifact")
+                    bound_object = bind_arm64_scalar_object(data, "identity", selection["target"])
+                    program = verify_program(example["core"])
+                    inventory = inspect_object_symbols(data, selection["format"], selection["machine"])
+                    object_capture = validate_native_json_core_arm64_owner_object_capture(emitted, build_receipt, data,
+                        selection=selection, pins=owner_pins, producer=backend["producer"],
+                        core_sha256=program.sha256, input_sha256=program.input_sha256,
+                        source_snapshot_sha256=_source_snapshot(), inventory=inventory,
+                        context=frozen["context"], verification_receipt=admitted["verification_receipt"],
+                        preparation=json_core_owner_preparation, text_bytes=bound_object.text,
+                        canonical_core_bytes=canonical_core_bytes, raw_core_bytes=candidate_raw_bytes,
+                        proof_profile=proof_profile)
+                    raw_admission = build_receipt["native_build"]["producer_receipt"]["core_admission_observation"]
+                    require(raw_admission["observation_scope"] not in {
+                                admission_capture["observation_scope"], fresh_admission_capture["observation_scope"]}
+                            and emission_worker["owner"]["id"] not in {
+                                admission_worker["owner"]["id"], fresh_admission_worker["owner"]["id"]},
+                            "fresh object builder reused a different worker's old admission observation")
+                    subject = {"kind": "native_artifact", "backend_profile": owner_session.backend,
+                        "native_artifact": emitted["native_artifact"], "build_receipt": emitted["build_receipt"]}
+                    denied = owner_client.call("hia_verify", owner_session.arguments(candidate=candidate,
+                        base_program=None, validation_profile=owner_session.profiles["validation"],
+                        subject=subject, claims=["encoding_check"]), expected_status="rejected")
+                    validate_hosted_arm64_proof_rejection(denied)
+                    scene.update(discovery=owner_session.discovery, backend=backend, target=target,
+                        validation_profile=validation, example=example, context=frozen, candidate=candidate,
+                        core_admission=admitted, emission=emitted, emission_replay=emission_replay,
+                        emission_replay_owner_inventory_before=emission_jobs_before,
+                        emission_replay_owner_inventory_after=emission_jobs_after,
+                        emission_worker=emission_worker, build_receipt=build_receipt,
+                        object_capture=object_capture,
+                        packet_digest_scope="original producer observation protected by the complete issued build receipt",
+                        independent_packet_bytes_or_refinement_proof=False,
+                        unsupported_encoding_response=denied, object_sha256=sha256(data).hexdigest(),
+                        object_bytes=len(data), object_text_sha256=sha256(bound_object.text).hexdigest(),
+                        actual_inventory={"defined": sorted(inventory["defined"]),
+                            "undefined": sorted(inventory["undefined"])})
+                    (directory / "object.o").write_bytes(data)
+                    (directory / "object.text").write_bytes(bound_object.text)
+                    (directory / "candidate.core").write_bytes(core_bytes)
+                    write_json(directory / "build-receipt.json", build_receipt)
+                    save()
+                    arguments = owner_session.arguments(candidate=candidate, base_program=None,
+                        validation_profile=owner_session.profiles["validation"], subject=subject,
+                        claims=["lowering_refinement"])
+                    if proof_profile is None:
+                        refused = owner_client.call("hia_verify", arguments, expected_status="rejected")
+                        validate_hosted_arm64_proof_rejection(refused)
+                        scene["unsupported_unselected_refinement_response"] = refused
+                    else:
+                        response = owner_client.call("hia_verify", arguments, expected_status=None)
+                        proof_call = copy.deepcopy(owner_client.records[-1])
+                        scene["fresh_refinement_response"] = response
+                        save()
+                        if response.get("status") != "completed":
+                            diagnostic_ref = response.get("error", {}).get("details_artifact")
+                            if isinstance(diagnostic_ref, dict):
+                                diagnostic = owner_session.read_json(diagnostic_ref)
+                                write_json(directory / "original-failure-diagnostic.json", diagnostic)
+                                if isinstance(diagnostic.get("evidence", {}).get("raw_artifacts"), list):
+                                    retain_hosted_arm64_raw_proof(owner_session, diagnostic["evidence"], directory)
+                            require(False, "original native-owner ARM proof did not complete; no replacement key is issued")
+                        proved = response["result"]
+                        checks = proved.get("checks")
+                        require(type(checks) is list and len(checks) == 1,
+                                "native-owner ARM proof returned a different finite obligation claim count")
+                        if checks[0].get("status") != "proved":
+                            incomplete = owner_session.read_json(checks[0]["evidence_artifact"])
+                            write_json(directory / "original-incomplete-evidence.json", incomplete)
+                            if incomplete.get("raw_artifacts"):
+                                retain_hosted_arm64_raw_proof(owner_session, incomplete, directory)
+                            require(False, "original native-owner ARM model did not prove refinement; it is not retried")
+                        jobs_before = job_ids(transport, journal)
+                        replay = owner_client.call("hia_verify", arguments)
+                        jobs_after = job_ids(transport, journal)
+                        require(replay == response and jobs_before == jobs_after,
+                                "completed native-owner ARM proof replay changed evidence or launched another owner")
+                        proof_worker = retain_selected_worker_report(transport, owner_config, proof_call,
+                            owner_pins, output, journal, directory_name=label + "-proof-worker")
+                        verification_receipt = owner_session.read_json(proved["verification_receipt"])
+                        proof_evidence = owner_session.read_json(checks[0]["evidence_artifact"])
+                        raw = retain_hosted_arm64_raw_proof(owner_session, proof_evidence, directory)
+                        captured = validate_hosted_arm64_proof_capture(emitted, build_receipt, proved,
+                            verification_receipt, proof_evidence, raw, core_bytes, data, selection=selection,
+                            pins=owner_pins, context=frozen["context"], installed=installed_root,
+                            installed_inventory=package["installed_before"], checker_sources=CHECKER_SOURCE_FILES,
+                            assumptions=ASSUMPTIONS, solver_identity=solver_before,
+                            object_binding=bound_object.binding, native_json_core_owner=json_core_owner_preparation,
+                            canonical_core_bytes=canonical_core_bytes)
+                        write_json(directory / "verification-receipt.json", verification_receipt)
+                        write_json(directory / "verification-evidence.json", proof_evidence)
+                        scene.update(proof=proved, replay=replay,
+                            replay_owner_inventory_before=jobs_before, replay_owner_inventory_after=jobs_after,
+                            proof_worker=proof_worker, capture=captured,
+                            raw_evidence_directory=str((directory / "raw").relative_to(output)))
+                    check_import_sources()
+                    owner_after = inspect_native_json_core_arm64_owner_components(json_core_owner_directory,
+                        core_directory=core_owner_directory, base_directory=owner_directory,
+                        compiler_sha256=json_core_owner_preparation["compiler_sha256"],
+                        cold_report_sha256=json_core_owner_preparation["cold_report_sha256"],
+                        cold_profile=json_core_owner_preparation["cold_profile"],
+                        source_manifest=json_core_owner_preparation["source_manifest"],
+                        source_inputs=json_core_owner_preparation["source_inputs"])
+                    require(owner_after == owner_before
+                            and hosted_arm64_installed_inventory(installed_root) == package["installed_before"],
+                            "selected native ARM inputs or complete installed package changed during the actual route")
+                    scene.update(status="PASS", owner_inputs_before=owner_before, owner_inputs_after=owner_after)
+                    report["checks"][label + "_actual_installed_MCP_SSH_six_owner_object"] = True
+                    report["checks"][label + "_selected_identity_original_receipt_and_replay"] = True
+                    report["checks"][label + "_actual_current_Core_entry_and_original_replay"] = True
+                    report["checks"][label + "_raw_import_and_program_two_original_caller_chains"] = True
+                    report["checks"][label + "_raw_intake_has_zero_packet_lowering_container_entries"] = True
+                    report["checks"][label + "_packet_receipt_bound_without_independent_packet_proof"] = True
+                    report["checks"][label + "_fresh_Core_worker_does_not_relabel_prior_observation"] = True
+                    report["checks"][label + ("_Core_only_refinement_refused" if proof_profile is None
+                        else "_fresh_owned_supplied_object_proof_and_raw_queries")] = True
+                    save()
+            require(_solver_identity(z3, Budget()) == solver_before,
+                    "solver implementation changed across the new native-owner supplied-object scenes")
+            package["native_json_core_owner_campaign_installed_after"] = hosted_arm64_installed_inventory(installed_root)
+            require(package["native_json_core_owner_campaign_installed_after"] == package["installed_before"],
+                    "installed package changed after the new native ARM owner scenes")
+            write_json(output / "hosted-arm64-proof-install/package.json", package)
+
         report["sources_after"] = {
             "runtime": source_identity(runtime_source, args.expected_runtime_source),
             "hepta": source_identity(hepta, args.expected_hepta_source)}
@@ -2553,7 +5722,8 @@ def main(argv=None):
                                 + (selfhost_shared_client.records if selfhost_shared_client is not None else [])
                                 + (selfhost_execution_client.records if selfhost_execution_client is not None else [])
                                 + (selfhost_leaf_client.records if selfhost_leaf_client is not None else [])
-                                + (selfhost_leaf_execution_client.records if selfhost_leaf_execution_client is not None else []))
+                                + (selfhost_leaf_execution_client.records if selfhost_leaf_execution_client is not None else [])
+                                + [row for selected_client in hosted_clients for row in selected_client.records])
                     if row.get("response", {}).get("status") == "unknown"
                     and isinstance(row.get("response", {}).get("operation"), dict)
                     and row["response"]["operation"].get("host") == "loopback"
