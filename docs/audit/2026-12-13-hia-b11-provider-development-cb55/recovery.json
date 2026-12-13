@@ -1,0 +1,146 @@
+{
+  "scope": "read-only recovery; no test repeated",
+  "worktree": "/home/qian-qi/hia-audit-38b4-20261211/runtime-leaf-mcp-b11-38b4-fenced",
+  "head": "26cc5c6bd983fe8ddcf3f8711393aa16fe6a0e98",
+  "tree": "4737c98962f9c438a36a392256dca39df3825a44",
+  "status": " M src/mcp/hia_provider.rs\n M src/mcp/hia_provider_tests.rs\n",
+  "files": {
+    "src/mcp/hia_provider.rs": {
+      "bytes": 30342,
+      "sha256": "2246e11b4fa153600b95878b0e3c88a04684903b7b89643e0b5aaec20b01731f",
+      "git_blob": "1e81b72164e4378c0dd0617e78f5ad3e21577eb4"
+    },
+    "src/mcp/hia_provider_tests.rs": {
+      "bytes": 67326,
+      "sha256": "efed379bb30907bb55bb64da1dd6658632fd8f9f3ba9f227d01c9594f1be26f9",
+      "git_blob": "aa28bca223ef3d898fbf261d5432e50ec99218b6"
+    }
+  },
+  "original_report_exists": true,
+  "original_status": "PASS_PROVIDER_DEVELOPMENT_ONLY",
+  "original_source_unchanged": true,
+  "current_tracked_bytes_equal_original_test_source": true,
+  "original_source_manifest_sha256": "e4858c170db8af98c6b245c1c5ee64299d24d6499f52f9084f48c268b74125c6",
+  "original_report_sha256": "93c3b9ab51b03c9b38b9baf8edd106eef91056f057011c7e5d6c60579046ac38",
+  "original_commands": [
+    {
+      "args": [
+        "/home/qian-qi/.cargo/bin/cargo",
+        "+1.95.0",
+        "fmt",
+        "--all"
+      ],
+      "log": "/home/qian-qi/hia-audit-38b4-20261211/evidence/runtime/b11-integration/step04-format-v1.log",
+      "log_bytes": 0,
+      "log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "name": "format",
+      "returncode": 0,
+      "wall_ns": 1667763757
+    },
+    {
+      "args": [
+        "/home/qian-qi/.cargo/bin/cargo",
+        "+1.95.0",
+        "fmt",
+        "--all",
+        "--",
+        "--check"
+      ],
+      "log": "/home/qian-qi/hia-audit-38b4-20261211/evidence/runtime/b11-integration/step04-format_check-v1.log",
+      "log_bytes": 0,
+      "log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "name": "format_check",
+      "returncode": 0,
+      "wall_ns": 1416822847
+    },
+    {
+      "args": [
+        "/home/qian-qi/.cargo/bin/cargo",
+        "+1.95.0",
+        "test",
+        "--locked",
+        "--all-features",
+        "hia_",
+        "--",
+        "--nocapture"
+      ],
+      "log": "/home/qian-qi/hia-audit-38b4-20261211/evidence/runtime/b11-integration/step04-hia_all_features-v1.log",
+      "log_bytes": 20066,
+      "log_sha256": "fe2d9b7bdcad848e7b57bc08592e71b69268ae20ea0276bf8c88e59d544f4fc4",
+      "name": "hia_all_features",
+      "returncode": 0,
+      "wall_ns": 735367781422
+    },
+    {
+      "args": [
+        "/home/qian-qi/.cargo/bin/cargo",
+        "+1.95.0",
+        "test",
+        "--locked",
+        "--no-default-features",
+        "hia_",
+        "--",
+        "--nocapture"
+      ],
+      "log": "/home/qian-qi/hia-audit-38b4-20261211/evidence/runtime/b11-integration/step04-hia_no_default-v1.log",
+      "log_bytes": 11283,
+      "log_sha256": "21638fc21d666abc3a9e17c23ec207c1ceb1fdc3c196ec62c64f8d05bf7e5c67",
+      "name": "hia_no_default",
+      "returncode": 0,
+      "wall_ns": 499934422232
+    }
+  ],
+  "original_test_logs": [
+    {
+      "path": "/home/qian-qi/hia-audit-38b4-20261211/evidence/runtime/b11-integration/step04-hia_all_features-v1.log",
+      "exists": true,
+      "bytes": 20066,
+      "sha256": "fe2d9b7bdcad848e7b57bc08592e71b69268ae20ea0276bf8c88e59d544f4fc4",
+      "results": [
+        "test result: ok. 59 passed; 0 failed; 0 ignored; 0 measured; 2620 filtered out; finished in 0.09s",
+        "test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 18 filtered out; finished in 0.00s",
+        "test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 18 filtered out; finished in 0.00s",
+        "test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 53 filtered out; finished in 0.00s",
+        "test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.00s",
+        "test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 2 filtered out; finished in 0.00s",
+        "test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 2 filtered out; finished in 0.00s",
+        "test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.00s",
+        "test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 2 filtered out; finished in 0.00s",
+        "test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+        "test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 2 filtered out; finished in 0.00s",
+        "test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.00s",
+        "test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 4 filtered out; finished in 0.00s",
+        "test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.00s",
+        "test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.00s",
+        "test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 4 filtered out; finished in 0.00s",
+        "test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.00s",
+        "test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 2 filtered out; finished in 0.00s"
+      ]
+    },
+    {
+      "path": "/home/qian-qi/hia-audit-38b4-20261211/evidence/runtime/b11-integration/step04-hia_no_default-v1.log",
+      "exists": true,
+      "bytes": 11283,
+      "sha256": "21638fc21d666abc3a9e17c23ec207c1ceb1fdc3c196ec62c64f8d05bf7e5c67",
+      "results": [
+        "test result: ok. 59 passed; 0 failed; 0 ignored; 0 measured; 2605 filtered out; finished in 0.09s",
+        "test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 18 filtered out; finished in 0.00s",
+        "test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 53 filtered out; finished in 0.00s",
+        "test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+        "test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+        "test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+        "test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+        "test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+        "test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+        "test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+        "test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+        "test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+        "test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+        "test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+        "test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+        "test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+        "test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s"
+      ]
+    }
+  ]
+}
