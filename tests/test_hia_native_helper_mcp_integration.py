@@ -1259,7 +1259,15 @@ class TypedWorkspaceMcpSourceControls(unittest.TestCase):
             "--cold-report", "unused", "--output", "unused", "--allow-disposable-sshd"]
         for field in integration.TYPED_WORKSPACE_FIELDS:
             arguments.extend(["--" + field.replace("_", "-"), self.values[field]])
-        with mock.patch.object(integration.sys, "flags", SimpleNamespace(isolated=1)), \
+        real_flags = integration.sys.flags
+
+        class IsolatedFlags:
+            isolated = 1
+
+            def __getattr__(self, name):
+                return getattr(real_flags, name)
+
+        with mock.patch.object(integration.sys, "flags", IsolatedFlags()), \
                 mock.patch.object(integration.sys, "dont_write_bytecode", True), \
                 mock.patch.dict(integration.os.environ,
                     {"GITHUB_ACTIONS": "false", "RUNNER_ENVIRONMENT": "self-hosted"}, clear=True), \
