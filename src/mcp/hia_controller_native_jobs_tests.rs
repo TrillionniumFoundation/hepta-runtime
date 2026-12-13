@@ -212,3 +212,34 @@ fn legacy_controller_cannot_supply_native_transport_artifacts() {
 	assert!(admitted_image(&release, "HIA_LOCAL_MCP_JOB_SUBMIT_IMAGE").is_none());
 	assert!(admitted_image(&release, "HIA_LOCAL_MCP_JOB_PENDING_IMAGE").is_some());
 }
+
+#[test]
+fn hia_reference_manifest_cannot_select_another_build_catalog() {
+	let mut fixture = Fixture::new(true);
+	let release = fixture.load();
+	assert_eq!(release.catalog, hia_contract::CATALOG_BYTES);
+	let other: &[u8] = if hia_contract::C703_CONTRACT_SELECTED {
+		include_bytes!("hia_tool_catalog.json")
+	} else {
+		include_bytes!("hia_tool_catalog_c703_native_v1.json")
+	};
+	assert_ne!(other, hia_contract::CATALOG_BYTES);
+	std::fs::write(fixture.directory.join(CATALOG), other).unwrap();
+	fixture.pins.insert(CATALOG, hia_contract::sha256(other));
+	let (path, pin) = fixture.manifest(NATIVE_JOB_TRANSPORT_SCHEMA, &fixture.pins);
+	assert!(Release::load(&path, &pin).is_err());
+	// Even semantically equal catalog JSON is not an exact build-selected asset.
+	let mut reformatted = hia_contract::CATALOG_BYTES.to_vec();
+	reformatted.push(b'\n');
+	assert_eq!(
+		serde_json::from_slice::<serde_json::Value>(&reformatted).unwrap(),
+		serde_json::from_slice::<serde_json::Value>(hia_contract::CATALOG_BYTES).unwrap()
+	);
+	std::fs::write(fixture.directory.join(CATALOG), &reformatted).unwrap();
+	fixture
+		.pins
+		.insert(CATALOG, hia_contract::sha256(&reformatted));
+	let (path, pin) = fixture.manifest(NATIVE_JOB_TRANSPORT_SCHEMA, &fixture.pins);
+	assert!(Release::load(&path, &pin).is_err());
+	assert_eq!(release.catalog, hia_contract::CATALOG_BYTES);
+}

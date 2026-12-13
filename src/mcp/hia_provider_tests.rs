@@ -770,3 +770,48 @@ fn scoped_checker_receipts_bind_the_selected_native_helper_installation() {
 		.remove("native_selection_sha256");
 	assert!(validate_report(&request, &serde_json::to_vec(&legacy_proof).unwrap(), 0).is_err());
 }
+
+#[test]
+fn hia_reference_profile_pins_the_compiled_catalog_and_rejects_other_builds() {
+	let selected = config();
+	validate_profile(&selected).unwrap();
+	let other: &[u8] = if hia_contract::C703_CONTRACT_SELECTED {
+		include_bytes!("hia_tool_catalog.json")
+	} else {
+		include_bytes!("hia_tool_catalog_c703_native_v1.json")
+	};
+	let mut changed = selected.clone();
+	changed.hia_worker.as_mut().unwrap().catalog_sha256 = sha256(other);
+	assert!(validate_profile(&changed).is_err());
+	let mut arguments = artifact_request("exact body");
+	arguments["catalog_sha256"] = json!(sha256(other));
+	assert!(prepare_request(
+		&selected,
+		"hia_artifact",
+		arguments,
+		Path::new("/controller")
+	)
+	.is_err());
+}
+
+#[test]
+fn hia_reference_legacy_profile_rejects_unimplemented_admin_selectors() {
+	let profile = serde_json::to_value(config().hia_worker.unwrap()).unwrap();
+	for field in [
+		"selfhost_compiler_manifest",
+		"selfhost_compiler_sha256",
+		"selfhost_delivery_profile",
+		"selfhost_execution_profile",
+		"hosted_scalar_object_profile",
+		"hosted_scalar_object_owner_profile",
+		"hosted_scalar_object_proof_profile",
+		"build_contract_profile",
+	] {
+		let mut changed = profile.clone();
+		changed[field] = json!("unimplemented");
+		assert!(
+			serde_json::from_value::<HiaWorkerProfile>(changed).is_err(),
+			"{field}"
+		);
+	}
+}

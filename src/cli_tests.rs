@@ -70,3 +70,67 @@ fn file_pool_cli_requires_both_config_and_explicit_profile() {
 		Some(PathBuf::from("profile.json"))
 	);
 }
+
+#[test]
+fn hia_controller_cli_requires_both_manifest_pin_and_runtime_configuration() {
+	for options in [
+		vec!["--hia-controller-manifest", "/owned/controller.json"],
+		vec![
+			"--hia-controller-sha256",
+			"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+		],
+		vec![
+			"--hia-controller-manifest",
+			"/owned/controller.json",
+			"--hia-controller-sha256",
+			"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+		],
+		vec![
+			"--runtime-config",
+			"/owned/runtime.json",
+			"--hia-controller-manifest",
+			"/owned/controller.json",
+		],
+		vec![
+			"--runtime-config",
+			"/owned/runtime.json",
+			"--hia-controller-sha256",
+			"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+		],
+	] {
+		let mut arguments = vec!["hepta-runtime", "mcp"];
+		arguments.extend(options);
+		assert_eq!(
+			Cli::try_parse_from(arguments).unwrap_err().kind(),
+			clap::error::ErrorKind::MissingRequiredArgument
+		);
+	}
+	let Cli {
+		command:
+			Commands::Mcp {
+				hia_controller_manifest,
+				hia_controller_sha256,
+				runtime_config,
+				..
+			},
+	} = Cli::try_parse_from([
+		"hepta-runtime",
+		"mcp",
+		"--runtime-config",
+		"/owned/runtime.json",
+		"--hia-controller-manifest",
+		"/owned/controller.json",
+		"--hia-controller-sha256",
+		"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+	])
+	.unwrap()
+	else {
+		panic!("MCP arguments selected an internal helper")
+	};
+	assert_eq!(runtime_config, Some(PathBuf::from("/owned/runtime.json")));
+	assert_eq!(
+		hia_controller_manifest,
+		Some(PathBuf::from("/owned/controller.json"))
+	);
+	assert_eq!(hia_controller_sha256, Some("a".repeat(64)));
+}
