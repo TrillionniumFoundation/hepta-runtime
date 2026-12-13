@@ -4,6 +4,7 @@
 """Source-custody controls for joint qualification; no process or native execution."""
 from __future__ import annotations
 
+import ast
 import copy
 from hashlib import sha256
 import importlib.util
@@ -2844,6 +2845,168 @@ class NativeJsonCoreARM64SceneSelectionControls(unittest.TestCase):
         self.assertNotIn('["resources"]["native_core_arm64_owner_guide"]', source)
         self.assertIn('["resources"]["native_arm64_owner_guide"]', source)
 
+
+
+class NativeJsonCoreARM64BudgetOrderControls(unittest.TestCase):
+    """Execute the real scene's request prefix with recording protocol doubles."""
+
+    class ObservationReached(Exception):
+        pass
+
+    def scene_body(self):
+        tree = ast.parse(Path(integration.__file__).read_text())
+        bodies = [node.body for node in ast.walk(tree) if isinstance(node, ast.For)
+                  and any(isinstance(statement, ast.Assign)
+                          and isinstance(statement.value, ast.Call)
+                          and isinstance(statement.value.func, ast.Name)
+                          and statement.value.func.id == "validate_native_json_core_import_capture"
+                          for statement in node.body)]
+        self.assertEqual(len(bodies), 1)
+        body = bodies[0]
+        start = next(i for i, statement in enumerate(body)
+                     if isinstance(statement, ast.Assign)
+                     and isinstance(statement.value, ast.Call)
+                     and ((isinstance(statement.value.func, ast.Name)
+                           and statement.value.func.id == "freeze_observed_context")
+                          or (isinstance(statement.value.func, ast.Attribute)
+                              and statement.value.func.attr == "freeze")))
+        stop = next(i for i, statement in enumerate(body[start:], start)
+                    if isinstance(statement, ast.Expr)
+                    and isinstance(statement.value, ast.Call)
+                    and isinstance(statement.value.func, ast.Name)
+                    and statement.value.func.id == "check_import_sources")
+        return ast.Module(body=body[start:stop], type_ignores=[])
+
+    def run_requests(self, *, proof, selection, refusal_code="E_HIA_HOSTED_SCALAR_PROFILE"):
+        events, workers, responses, records = [], set(), {}, []
+        context = {"id": "ctx-one", "sha256": "1" * 64}
+        candidate = {"id": "candidate", "sha256": "2" * 64}
+        profile = integration.HOSTED_ARM64_OBJECT_PROOF_PROFILE if proof else None
+        sequence = 0
+
+        def observe(*args, **kwargs):
+            events.append("observe")
+            raise self.ObservationReached()
+
+        def request(tool, arguments, response=None, *, expected_status="completed"):
+            key = arguments["request_key"]
+            if key in responses:
+                self.assertIsNone(response)
+                response = responses[key]
+                events.append(tool + ":replay")
+            else:
+                if response is None:
+                    claim = arguments["claims"][0]
+                    if claim == "encoding_check" or not proof:
+                        response = {"status": "rejected", "error": {
+                            "code": refusal_code, "phase": "verification"}}
+                    else:
+                        response = {"status": "completed", "result": {
+                            "checks": [{"claim": claim, "status": "proved"}],
+                            "verification_receipt": {"id": "proof-receipt"}}}
+                    events.append("hia_verify:" + claim)
+                else:
+                    events.append(tool)
+                responses[key] = copy.deepcopy(response)
+                workers.add("worker-" + key)
+            if expected_status is not None:
+                self.assertEqual(response["status"], expected_status)
+            records.append({"tool": tool, "arguments": copy.deepcopy(arguments),
+                            "response": copy.deepcopy(response)})
+            return copy.deepcopy(response)
+
+        def arguments(**fields):
+            nonlocal sequence
+            sequence += 1
+            return {"request_key": "fixture/" + str(sequence),
+                    "context": context, **fields}
+
+        def freeze(workload, **fields):
+            events.append("freeze")
+            self.assertEqual(fields["budget"], {"max_total_wall_ms": 60000})
+            self.assertEqual(fields["objective"], {"required_claims": ["core_admission"]})
+            return {"context": context}
+
+        def freeze_observed(session, workload, *, state_root, label, **fields):
+            return session.freeze(workload, **fields), {
+                "context_created_unix_ns": "1", "budget_ms": fields["budget"]["max_total_wall_ms"]}
+
+        def import_program(core):
+            request("hia_candidate", arguments(change={"source": {"id": "raw"}}),
+                    {"status": "completed", "result": {"candidate": candidate}})
+            return candidate
+
+        def verify(selected):
+            self.assertEqual(selected, candidate)
+            result = {"hosted_scalar_object_owner_profile":
+                          integration.NATIVE_JSON_CORE_ARM64_OBJECT_OWNER_PROFILE,
+                      "target_triple": selection["target"], "object_format": selection["format"],
+                      "checks": [{"claim": "core_admission", "status": "proved"}],
+                      "verification_receipt": {"id": "core-" + str(sequence)}}
+            if proof:
+                result["hosted_scalar_object_proof_profile"] = profile
+            request("hia_verify", arguments(subject={"kind": "core"}, claims=["core_admission"]),
+                    {"status": "completed", "result": result})
+            return result
+
+        def emit(selected, *, receipts, kind):
+            self.assertEqual(selected, candidate)
+            self.assertEqual(kind, "object")
+            self.assertEqual(receipts, [records[2]["response"]["result"]["verification_receipt"]])
+            result = {"native_artifact": {"id": "object"}, "build_receipt": {"id": "build"}}
+            request("hia_emit", arguments(receipts=receipts, kind=kind),
+                    {"status": "completed", "result": result})
+            return result
+
+        session = SimpleNamespace(freeze=freeze, import_program=import_program,
+            verify=verify, emit=emit, arguments=arguments, read=observe, read_json=observe,
+            profiles={"validation": {"id": "validation"}}, backend={"id": "backend"})
+        client = SimpleNamespace(records=records, call=request)
+        namespace = dict(integration.__dict__)
+        namespace.update(owner_session=session, owner_client=client,
+            owner_config={"hia_worker": {"state_root": "/fixture/state"}},
+            owner_pins={}, scene={}, example={"core": {}, "workload": {},
+                "objective": {"required_claims": ["core_admission"]}},
+            label="recording-six-owner", selection=selection, proof_profile=profile,
+            transport=None, journal=None, output=None, directory=None,
+            job_ids=lambda *unused: sorted(workers), freeze_observed_context=freeze_observed,
+            retain_selected_worker_report=observe, save=observe)
+        code = compile(self.scene_body(), integration.__file__, "exec")
+        try:
+            exec(code, namespace)
+        except self.ObservationReached:
+            return events, namespace
+        except RuntimeError:
+            if refusal_code == "E_HIA_HOSTED_SCALAR_PROFILE":
+                raise
+            return events, namespace
+        self.fail("scene performed neither complete observation nor exact failure refusal")
+
+    def test_original_requests_and_replays_finish_before_client_evidence_exports(self):
+        for selection in integration.HOSTED_ARM64_OBJECTS:
+            for proof in (False, True):
+                with self.subTest(target=selection["target"], proof=proof):
+                    events, values = self.run_requests(proof=proof, selection=selection)
+                    expected = ["freeze", "hia_candidate", "hia_candidate:replay",
+                                "hia_verify", "hia_verify:replay", "hia_verify",
+                                "hia_emit", "hia_emit:replay", "hia_verify:encoding_check",
+                                "hia_verify:lowering_refinement"]
+                    if proof:
+                        expected.append("hia_verify:replay")
+                    self.assertEqual(events, expected + ["observe"])
+                    self.assertEqual(len(values["core_stage_calls"]), 3)
+                    self.assertEqual(values["budget_observation"]["budget_ms"], 60000)
+                    self.assertIn("requests_complete_unix_ns", values["budget_observation"])
+                    self.assertEqual(values["core_jobs_before"], values["core_jobs_after"])
+                    self.assertEqual(values["emission_jobs_before"], values["emission_jobs_after"])
+
+    def test_wrong_budget_refusal_still_stops_the_original_context_without_replacement(self):
+        events, values = self.run_requests(proof=False, selection=integration.HOSTED_ARM64_OBJECTS[0],
+                                          refusal_code="E_HIA_BUDGET")
+        self.assertEqual(events[-1], "hia_verify:encoding_check")
+        self.assertEqual(events.count("freeze"), 1)
+        self.assertNotIn("hia_verify:lowering_refinement", events)
+        self.assertNotIn("requests_complete_unix_ns", values["budget_observation"])
 
 
 if __name__ == "__main__":
