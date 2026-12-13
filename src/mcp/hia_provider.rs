@@ -20,6 +20,8 @@ use super::runtime::jobs::ProcessStartParams;
 
 const SELFHOST_SCALAR_SHARED_DELIVERY: &str = "selfhost-scalar-shared-v1";
 const SELFHOST_SCALAR_SHARED_EXECUTION: &str = "selfhost-scalar-shared-execution-v1";
+const SELFHOST_SCALAR_LEAF_DELIVERY: &str = "selfhost-scalar-leaf-v1";
+const SELFHOST_SCALAR_LEAF_EXECUTION: &str = "selfhost-scalar-leaf-execution-v1";
 
 #[derive(Clone, Debug, Deserialize, Serialize, PartialEq, Eq)]
 #[serde(deny_unknown_fields)]
@@ -42,8 +44,9 @@ pub struct HiaWorkerProfile {
 	pub native_helpers_manifest: Option<String>,
 	#[serde(default, skip_serializing_if = "Option::is_none")]
 	pub native_helpers_sha256: Option<String>,
-	/// Select the standalone selfhost object producer, independently of native helpers.
-	/// The digest pins the exact compiler manifest bytes; that manifest pins its image.
+	/// Select an administrator-pinned producer, independently of native helpers.
+	/// Explicit leaf delivery requires the leaf manifest; other profiles keep the compiler manifest.
+	/// The digest pins the exact manifest bytes; the selected manifest pins its native image.
 	#[serde(default, skip_serializing_if = "Option::is_none")]
 	pub selfhost_compiler_manifest: Option<String>,
 	#[serde(default, skip_serializing_if = "Option::is_none")]
@@ -130,8 +133,10 @@ pub(super) fn validate_profile(config: &RuntimeConfig) -> Result<()> {
 		_ => bail!("HIA selfhost compiler manifest and digest must be configured together"),
 	}
 	if let Some(delivery) = &profile.selfhost_delivery_profile {
-		if delivery != SELFHOST_SCALAR_SHARED_DELIVERY
-			|| profile.selfhost_compiler_manifest.is_none()
+		if !matches!(
+			delivery.as_str(),
+			SELFHOST_SCALAR_SHARED_DELIVERY | SELFHOST_SCALAR_LEAF_DELIVERY
+		) || profile.selfhost_compiler_manifest.is_none()
 			|| profile.selfhost_compiler_sha256.is_none()
 		{
 			bail!(
@@ -140,9 +145,19 @@ pub(super) fn validate_profile(config: &RuntimeConfig) -> Result<()> {
 		}
 	}
 	if let Some(execution) = &profile.selfhost_execution_profile {
-		if execution != SELFHOST_SCALAR_SHARED_EXECUTION
-			|| profile.selfhost_delivery_profile.as_deref() != Some(SELFHOST_SCALAR_SHARED_DELIVERY)
-			|| profile.selfhost_compiler_manifest.is_none()
+		if !matches!(
+			(
+				profile.selfhost_delivery_profile.as_deref(),
+				execution.as_str()
+			),
+			(
+				Some(SELFHOST_SCALAR_SHARED_DELIVERY),
+				SELFHOST_SCALAR_SHARED_EXECUTION
+			) | (
+				Some(SELFHOST_SCALAR_LEAF_DELIVERY),
+				SELFHOST_SCALAR_LEAF_EXECUTION
+			)
+		) || profile.selfhost_compiler_manifest.is_none()
 			|| profile.selfhost_compiler_sha256.is_none()
 		{
 			bail!("HIA scalar shared execution requires its explicit profile, shared delivery and paired compiler pins");
@@ -477,11 +492,18 @@ fn validate_result_bindings(
 			} else {
 				"object"
 			};
+			let codegen = if delivery == Some(SELFHOST_SCALAR_LEAF_DELIVERY) {
+				"explicit_scalar_leaf"
+			} else {
+				"canonical"
+			};
 			if arguments["output_kind"] != kind
-				|| arguments["codegen"]["kind"] != "canonical"
+				|| arguments["codegen"]["kind"] != codegen
 				|| result["linker_used"] != json!(delivery.is_some())
 			{
-				bail!("HIA selfhost emission differs from the selected canonical delivery");
+				bail!(
+					"HIA selfhost emission differs from the selected delivery and codegen profile"
+				);
 			}
 		}
 		match delivery {
@@ -524,16 +546,27 @@ fn validate_result_bindings(
 			"native_helpers_sha256":profile.native_helpers_sha256
 		}))?);
 		for check in checks {
-			let shared_method =
-				check["checker"]["method"] == "independent_selfhost_scalar_shared_validation";
-			let shared_selected = profile.selfhost_delivery_profile.as_deref()
-				== Some(SELFHOST_SCALAR_SHARED_DELIVERY);
-			if shared_method && !shared_selected
-				|| shared_selected
+			let selected_method = match profile.selfhost_delivery_profile.as_deref() {
+				Some(SELFHOST_SCALAR_SHARED_DELIVERY) => {
+					Some("independent_selfhost_scalar_shared_validation")
+				}
+				Some(SELFHOST_SCALAR_LEAF_DELIVERY) => {
+					Some("independent_selfhost_scalar_leaf_validation")
+				}
+				_ => None,
+			};
+			let method = check["checker"]["method"].as_str();
+			let selfhost_method = matches!(
+				method,
+				Some("independent_selfhost_scalar_shared_validation")
+					| Some("independent_selfhost_scalar_leaf_validation")
+			);
+			if selfhost_method && method != selected_method
+				|| selected_method.is_some()
 					&& check["claim"] == "lowering_refinement"
 					&& check["status"] == "proved"
 					&& subject.get("kind") == Some(&json!("native_artifact"))
-					&& !shared_method
+					&& method != selected_method
 			{
 				bail!("HIA proof method differs from the selected scalar shared delivery");
 			}
@@ -569,15 +602,19 @@ fn validate_result_bindings(
 	}
 	if matches!(tool, "hia_evaluate" | "hia_adopt") {
 		match profile.selfhost_execution_profile.as_deref() {
-			Some(SELFHOST_SCALAR_SHARED_EXECUTION)
-				if result["selfhost_execution_profile"] == SELFHOST_SCALAR_SHARED_EXECUTION => {}
+			Some(selected)
+				if matches!(
+					selected,
+					SELFHOST_SCALAR_SHARED_EXECUTION | SELFHOST_SCALAR_LEAF_EXECUTION
+				) && result["selfhost_execution_profile"] == selected => {}
 			None if result.get("selfhost_execution_profile").is_none() => {}
 			_ => bail!("HIA result differs from the administrator-selected execution profile"),
 		}
 		if profile.selfhost_delivery_profile.is_some()
-			&& profile.selfhost_execution_profile.as_deref()
-				!= Some(SELFHOST_SCALAR_SHARED_EXECUTION)
-		{
+			&& !matches!(
+				profile.selfhost_execution_profile.as_deref(),
+				Some(SELFHOST_SCALAR_SHARED_EXECUTION) | Some(SELFHOST_SCALAR_LEAF_EXECUTION)
+			) {
 			bail!("HIA scalar shared delivery does not support evaluation or adoption");
 		}
 	}
