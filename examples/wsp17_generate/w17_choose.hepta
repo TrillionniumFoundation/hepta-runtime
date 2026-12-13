@@ -1,0 +1,118 @@
+hia-asm.v1 hepta.hia.program.v8 wsp_choose17
+fn get64(buf1:readbuf,index2:i64) -> (i64) effects(read,trap) entry(entry)
+block entry(buf1:readbuf,index2:i64)
+  t3:i64 = const() {"value":8}
+  t4:i64 = int.mul.wrap(index2,t3)
+  t5:i64 = const() {"value":7}
+  t6:i64 = int.add.wrap(t4,t5)
+  t7:usize = int.cast(t6) {"mode":"wrap"}
+  t8:u8 = buffer.load(buf1,t7)
+  t9:i64 = const() {"value":0}
+  t10:i64 = const() {"value":256}
+  t11:i64 = int.mul.wrap(t9,t10)
+  t12:i64 = int.cast(t8) {"mode":"wrap"}
+  t13:i64 = int.add.wrap(t11,t12)
+  t14:i64 = const() {"value":6}
+  t15:i64 = int.add.wrap(t4,t14)
+  t16:usize = int.cast(t15) {"mode":"wrap"}
+  t17:u8 = buffer.load(buf1,t16)
+  t18:i64 = const() {"value":256}
+  t19:i64 = int.mul.wrap(t13,t18)
+  t20:i64 = int.cast(t17) {"mode":"wrap"}
+  t21:i64 = int.add.wrap(t19,t20)
+  t22:i64 = const() {"value":5}
+  t23:i64 = int.add.wrap(t4,t22)
+  t24:usize = int.cast(t23) {"mode":"wrap"}
+  t25:u8 = buffer.load(buf1,t24)
+  t26:i64 = const() {"value":256}
+  t27:i64 = int.mul.wrap(t21,t26)
+  t28:i64 = int.cast(t25) {"mode":"wrap"}
+  t29:i64 = int.add.wrap(t27,t28)
+  t30:i64 = const() {"value":4}
+  t31:i64 = int.add.wrap(t4,t30)
+  t32:usize = int.cast(t31) {"mode":"wrap"}
+  t33:u8 = buffer.load(buf1,t32)
+  t34:i64 = const() {"value":256}
+  t35:i64 = int.mul.wrap(t29,t34)
+  t36:i64 = int.cast(t33) {"mode":"wrap"}
+  t37:i64 = int.add.wrap(t35,t36)
+  t38:i64 = const() {"value":3}
+  t39:i64 = int.add.wrap(t4,t38)
+  t40:usize = int.cast(t39) {"mode":"wrap"}
+  t41:u8 = buffer.load(buf1,t40)
+  t42:i64 = const() {"value":256}
+  t43:i64 = int.mul.wrap(t37,t42)
+  t44:i64 = int.cast(t41) {"mode":"wrap"}
+  t45:i64 = int.add.wrap(t43,t44)
+  t46:i64 = const() {"value":2}
+  t47:i64 = int.add.wrap(t4,t46)
+  t48:usize = int.cast(t47) {"mode":"wrap"}
+  t49:u8 = buffer.load(buf1,t48)
+  t50:i64 = const() {"value":256}
+  t51:i64 = int.mul.wrap(t45,t50)
+  t52:i64 = int.cast(t49) {"mode":"wrap"}
+  t53:i64 = int.add.wrap(t51,t52)
+  t54:i64 = const() {"value":1}
+  t55:i64 = int.add.wrap(t4,t54)
+  t56:usize = int.cast(t55) {"mode":"wrap"}
+  t57:u8 = buffer.load(buf1,t56)
+  t58:i64 = const() {"value":256}
+  t59:i64 = int.mul.wrap(t53,t58)
+  t60:i64 = int.cast(t57) {"mode":"wrap"}
+  t61:i64 = int.add.wrap(t59,t60)
+  t62:i64 = const() {"value":0}
+  t63:i64 = int.add.wrap(t4,t62)
+  t64:usize = int.cast(t63) {"mode":"wrap"}
+  t65:u8 = buffer.load(buf1,t64)
+  t66:i64 = const() {"value":256}
+  t67:i64 = int.mul.wrap(t61,t66)
+  t68:i64 = int.cast(t65) {"mode":"wrap"}
+  t69:i64 = int.add.wrap(t67,t68)
+  ret(t69)
+end
+fn w17_choose(scores1:readbuf) -> (u32) effects(read,trap) entry(entry)
+block entry(scores1:readbuf)
+  t2:usize = buffer.len(scores1)
+  t3:i64 = int.cast(t2) {"mode":"wrap"}
+  t4:i64 = const() {"value":8}
+  t5:bool = compare.lt(t3,t4)
+  t6:i64 = const() {"value":512}
+  t7:bool = compare.gt(t3,t6)
+  t8:bool = bool.or(t5,t7)
+  t9:i64 = const() {"value":8}
+  t10:i64 = int.rem.checked(t3,t9)
+  t11:i64 = const() {"value":0}
+  t12:bool = compare.ne(t10,t11)
+  t13:bool = bool.or(t8,t12)
+  t14:i64 = const() {"value":0}
+  t15:i64 = const() {"value":4503599627370496}
+  t16:i64 = const() {"value":-1}
+  branch t13 bad() loop(scores1,t14,t15,t16)
+block loop(scores17:readbuf,i18:i64,low19:i64,pick20:i64)
+  r21:i64 = call(scores17,i18) {"function":"get64"}
+  t22:i64 = const() {"value":0}
+  t23:bool = compare.lt(r21,t22)
+  t24:i64 = const() {"value":1125899906842624}
+  t25:bool = compare.gt(r21,t24)
+  t26:bool = bool.or(t23,t25)
+  t27:i64 = const() {"value":1}
+  t28:i64 = int.add.wrap(i18,t27)
+  t29:bool = compare.lt(low19,r21)
+  t30:i64 = select(t29,low19,r21)
+  t31:bool = compare.lt(r21,low19)
+  t32:i64 = select(t31,i18,pick20)
+  branch t26 bad() next(scores17,t28,t30,t32)
+block next(scores33:readbuf,i34:i64,low35:i64,pick36:i64)
+  t37:usize = buffer.len(scores33)
+  t38:i64 = int.cast(t37) {"mode":"wrap"}
+  t39:i64 = const() {"value":8}
+  t40:i64 = int.div.checked(t38,t39)
+  t41:bool = compare.lt(i34,t40)
+  branch t41 loop(scores33,i34,low35,pick36) endpick(pick36)
+block endpick(k42:i64)
+  t43:u32 = int.cast(k42) {"mode":"wrap"}
+  ret(t43)
+block bad()
+  t44:u32 = const() {"value":255}
+  ret(t44)
+end
