@@ -341,7 +341,6 @@ fn conditional_delivery_validates_only_the_selected_then_or_else_branch() {
 	assert!(validate_vocabulary(&malformed, &mut BTreeMap::new()).is_err());
 }
 
-
 #[test]
 fn typed_workspace_formats_keep_owner_selection_out_of_the_caller_schema() {
 	let candidate = json!({
@@ -413,17 +412,30 @@ fn typed_workspace_result_contract_is_unexecuted_elf_or_core_admission_only() {
 	core["result"]["object_format"] = json!("elf");
 	validate_output("hia_verify", &core).unwrap();
 	for (tool, original) in [("hia_emit", &emit), ("hia_verify", &core)] {
-		for field in ["typed_scalar_workspace_profile", "target_triple", "object_format"] {
+		for field in [
+			"typed_scalar_workspace_profile",
+			"target_triple",
+			"object_format",
+		] {
 			let mut missing = original.clone();
 			missing["result"].as_object_mut().unwrap().remove(field);
 			assert!(validate_output(tool, &missing).is_err(), "{tool} {field}");
 		}
 		for (field, value) in [
-			("typed_scalar_workspace_profile", json!("hepta.hia.agent.typed-scalar-workspace-elf.v2")),
+			(
+				"typed_scalar_workspace_profile",
+				json!("hepta.hia.agent.typed-scalar-workspace-elf.v2"),
+			),
 			("target_triple", json!("aarch64-linux-android")),
 			("object_format", json!("ELF64")),
-			("hosted_scalar_object_owner_profile", json!("hepta.hia.program.arm64-scalar-hia-lowering-object.v3")),
-			("selfhost_delivery_profile", json!("selfhost-scalar-shared-v1")),
+			(
+				"hosted_scalar_object_owner_profile",
+				json!("hepta.hia.program.arm64-scalar-hia-lowering-object.v3"),
+			),
+			(
+				"selfhost_delivery_profile",
+				json!("selfhost-scalar-shared-v1"),
+			),
 		] {
 			let mut changed = original.clone();
 			changed["result"][field] = value;
@@ -442,7 +454,11 @@ fn typed_workspace_result_contract_is_unexecuted_elf_or_core_admission_only() {
 		changed["result"][field] = value;
 		assert!(validate_output("hia_emit", &changed).is_err(), "{field}");
 	}
-	for claim in ["encoding_check", "behavior_equivalence", "lowering_refinement"] {
+	for claim in [
+		"encoding_check",
+		"behavior_equivalence",
+		"lowering_refinement",
+	] {
 		let mut changed = core.clone();
 		changed["result"]["checks"][0]["claim"] = json!(claim);
 		changed["result"]["checks"][0]["property"]["id"] = json!(claim);
@@ -450,6 +466,9 @@ fn typed_workspace_result_contract_is_unexecuted_elf_or_core_admission_only() {
 	}
 	let mut extra = core.clone();
 	let second = extra["result"]["checks"][0].clone();
-	extra["result"]["checks"].as_array_mut().unwrap().push(second);
+	extra["result"]["checks"]
+		.as_array_mut()
+		.unwrap()
+		.push(second);
 	assert!(validate_output("hia_verify", &extra).is_err());
 }

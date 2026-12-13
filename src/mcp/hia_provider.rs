@@ -198,18 +198,32 @@ pub(super) fn validate_profile(config: &RuntimeConfig) -> Result<()> {
 	let typed_pairs = match (
 		profile.typed_scalar_workspace_profile,
 		profile.typed_scalar_workspace_graph_manifest.as_deref(),
-		profile.typed_scalar_workspace_graph_manifest_sha256.as_deref(),
+		profile
+			.typed_scalar_workspace_graph_manifest_sha256
+			.as_deref(),
 		profile.typed_scalar_workspace_object_manifest.as_deref(),
-		profile.typed_scalar_workspace_object_manifest_sha256.as_deref(),
+		profile
+			.typed_scalar_workspace_object_manifest_sha256
+			.as_deref(),
 		profile.typed_scalar_workspace_linker_manifest.as_deref(),
-		profile.typed_scalar_workspace_linker_manifest_sha256.as_deref(),
+		profile
+			.typed_scalar_workspace_linker_manifest_sha256
+			.as_deref(),
 	) {
 		(None, None, None, None, None, None, None) => Vec::new(),
 		(
 			Some(TypedScalarWorkspaceProfile::ThreeOwnerElfV1),
-			Some(graph), Some(graph_sha), Some(object), Some(object_sha),
-			Some(linker), Some(linker_sha),
-		) => vec![(graph, graph_sha), (object, object_sha), (linker, linker_sha)],
+			Some(graph),
+			Some(graph_sha),
+			Some(object),
+			Some(object_sha),
+			Some(linker),
+			Some(linker_sha),
+		) => vec![
+			(graph, graph_sha),
+			(object, object_sha),
+			(linker, linker_sha),
+		],
 		_ => bail!("HIA Typed workspace delivery requires all seven fixed administrator fields"),
 	};
 	if !typed_pairs.is_empty() {
@@ -491,22 +505,35 @@ pub(super) fn prepare_request(
 		args.extend(["--selfhost-execution-profile".into(), execution.clone()]);
 	}
 	if let Some(typed) = profile.typed_scalar_workspace_profile {
-		args.extend(["--typed-scalar-workspace-profile".into(), typed.as_str().into()]);
+		args.extend([
+			"--typed-scalar-workspace-profile".into(),
+			typed.as_str().into(),
+		]);
 	}
 	for (flag, manifest, digest) in [
-		("typed-scalar-workspace-graph-manifest",
+		(
+			"typed-scalar-workspace-graph-manifest",
 			&profile.typed_scalar_workspace_graph_manifest,
-			&profile.typed_scalar_workspace_graph_manifest_sha256),
-		("typed-scalar-workspace-object-manifest",
+			&profile.typed_scalar_workspace_graph_manifest_sha256,
+		),
+		(
+			"typed-scalar-workspace-object-manifest",
 			&profile.typed_scalar_workspace_object_manifest,
-			&profile.typed_scalar_workspace_object_manifest_sha256),
-		("typed-scalar-workspace-linker-manifest",
+			&profile.typed_scalar_workspace_object_manifest_sha256,
+		),
+		(
+			"typed-scalar-workspace-linker-manifest",
 			&profile.typed_scalar_workspace_linker_manifest,
-			&profile.typed_scalar_workspace_linker_manifest_sha256),
+			&profile.typed_scalar_workspace_linker_manifest_sha256,
+		),
 	] {
 		if let (Some(manifest), Some(digest)) = (manifest, digest) {
-			args.extend([format!("--{flag}"), manifest.clone(),
-				format!("--{flag}-sha256"), digest.clone()]);
+			args.extend([
+				format!("--{flag}"),
+				manifest.clone(),
+				format!("--{flag}-sha256"),
+				digest.clone(),
+			]);
 		}
 	}
 	args.push("--request-json-stdin".into());
@@ -624,7 +651,9 @@ fn validate_result_bindings(
 		if profile.typed_scalar_workspace_profile.is_some()
 			&& (arguments["output_kind"] != "executable"
 				|| arguments["codegen"]["kind"] != "canonical"
-				|| arguments["verification_receipts"].as_array().is_none_or(|items| items.is_empty())
+				|| arguments["verification_receipts"]
+					.as_array()
+					.is_none_or(|items| items.is_empty())
 				|| result["linker_used"] != true
 				|| result["native_execution_observed"] != false
 				|| result["adopted"] != false
@@ -671,7 +700,8 @@ fn validate_result_bindings(
 			.context("HIA verification request omitted its claims")?;
 		if profile.typed_scalar_workspace_profile.is_some()
 			&& (arguments["subject"] != json!({"kind":"core"})
-				|| claims.len() != 1 || claims[0] != "core_admission"
+				|| claims.len() != 1
+				|| claims[0] != "core_admission"
 				|| !arguments["base_program"].is_null())
 		{
 			bail!("HIA Typed workspace verification admits only its canonical Core, without machine or equivalence claims");
