@@ -1,15 +1,15 @@
-name: Fixed Runtime643c five compile-only checks
+name: Fixed Runtime fee4c five compile-only checks
 
 on:
   push:
-    branches: ['audit/runtime643c-rust-compile-only-a6095']
+    branches: ['audit/runtime-fee4c-rust-compile-only-a6095']
 
 permissions:
   contents: read
   actions: read
 
 concurrency:
-  group: runtime643c-compile-only-${{ github.ref }}
+  group: runtime-fee4c-compile-only-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
@@ -20,7 +20,7 @@ jobs:
     env:
       CARGO_BUILD_JOBS: '1'
       CARGO_INCREMENTAL: '0'
-      COMPILE_INPUT_SHA256: '4ce307e8aeeacdfa14dc7be030e7a899185e43a9f507b1ace8f4c7fee89acd64'
+      COMPILE_INPUT_SHA256: '78380eef8b0cce9611115fdd57f0b3132e47d33578d9a6ec9d9242daa195f327'
     steps:
       - name: Checkout exact independent compile-only controller
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
@@ -31,11 +31,11 @@ jobs:
           fetch-depth: 1
           persist-credentials: false
 
-      - name: Checkout exact fixed Runtime643c product
+      - name: Checkout exact fixed Runtime fee4c product
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         timeout-minutes: 1
         with:
-          ref: '643cfd372e2907dddd0879d30fd2d705b9a8e45c'
+          ref: 'fee4c1b6407e6c6f7a865ed27e4b23ac8f728823'
           path: product
           fetch-depth: 1
           persist-credentials: false
@@ -66,7 +66,7 @@ jobs:
           task_code=$?
           set -e
           task_elapsed=$((SECONDS-task_started))
-          printf '{"schema":"runtime.fixed-rust-compile-outer.v1","original_returncode":%d,"elapsed_wall_seconds_integer":%d,"timeout_seconds":8400,"kill_after_seconds":3,"job_timeout_minutes":150,"run_id":"%s","run_attempt":"%s","controller_commit":"%s","source_commit":"643cfd372e2907dddd0879d30fd2d705b9a8e45c","source_tree":"09fed482995298bca449d72ff0126bc2d05fa1f4","qualified":false,"scope":"five compile-only checks; Cargo build scripts and procedural macros may execute"}\n' \
+          printf '{"schema":"runtime.fixed-rust-compile-outer.v1","original_returncode":%d,"elapsed_wall_seconds_integer":%d,"timeout_seconds":8400,"kill_after_seconds":3,"job_timeout_minutes":150,"run_id":"%s","run_attempt":"%s","controller_commit":"%s","source_commit":"fee4c1b6407e6c6f7a865ed27e4b23ac8f728823","source_tree":"a38a54af4bcb96dcb4e4670823407d267c0eb3aa","qualified":false,"scope":"five compile-only checks; Cargo build scripts and procedural macros may execute"}\n' \
             "$task_code" "$task_elapsed" "$GITHUB_RUN_ID" "$GITHUB_RUN_ATTEMPT" "$GITHUB_SHA" > "$capture/outer.json"
           stdout_bytes=$(wc -c < "$capture/owner.stdout")
           stderr_bytes=$(wc -c < "$capture/owner.stderr")
