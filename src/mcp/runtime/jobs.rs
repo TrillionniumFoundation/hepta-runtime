@@ -1085,7 +1085,9 @@ fn select_idempotent_record(
 ) -> Result<Option<JobRecord>> {
 	let mut selected = None;
 	for record in records {
-		if record.host == host && record.idempotency_key.as_deref() == Some(key) {
+		if (host.is_empty() || record.host == host)
+			&& record.idempotency_key.as_deref() == Some(key)
+		{
 			// Historical duplicate owners cannot be resolved by selecting the oldest
 			// record. The external effect may already have run from either record.
 			if selected.is_some() {
@@ -1144,7 +1146,7 @@ fn scan_registry_records_observed(
 				return read_record_at_into(&path, expected_id, bytes).map(Some);
 			}
 			let projection = read_borrowed_record_at_into(&path, expected_id, bytes)?;
-			let selected = (projection.host == host
+			let selected = ((host.is_empty() || projection.host == host)
 				&& projection.idempotency_key.as_deref() == Some(key))
 				|| cohort.iter().any(|target| {
 					projection.host == target.identity.0
@@ -1653,6 +1655,37 @@ async fn find_idempotent_async(host: &str, key: &str) -> Result<Option<JobRecord
 	run_registry_lookup(move || find_idempotent(&host, &key)).await
 }
 
+/// Private HIA admission looks for the same mutation owner across every old
+/// host alias before resolving a new release. Empty host is an internal selector;
+/// public process APIs still require an exact configured valid host name.
+pub(crate) async fn hia_owner_present_any_host(key: &str) -> Result<bool> {
+	if !key.starts_with("hia-agent-")
+		|| key.len() != 74
+		|| !crate::mcp::rea_provider::is_sha256(&key[10..])
+	{
+		bail!("invalid original HIA mutation owner key");
+	}
+	let key = key.to_owned();
+	tokio::task::spawn_blocking(move || {
+		with_registry_read(&REGISTRY_ACCESS, || {
+			scan_idempotent_binding_cohort(
+				&jobs_dir()?,
+				"",
+				&key,
+				None,
+				&registry_epoch,
+				RegistryScanObserver {
+					cohort: &mut [],
+					after_scan: |_| {},
+				},
+			)
+			.map(|(record, _)| record.is_some())
+		})
+	})
+	.await
+	.context("original HIA owner lookup unavailable")?
+}
+
 async fn run_start_io<T: Send + 'static>(
 	ownership: impl Send + 'static,
 	operation: impl FnOnce() -> Result<T> + Send + 'static,
@@ -1739,6 +1772,39 @@ async fn publish_pending_record(
 		(guard.clone(), owner.clone()),
 		append_audit,
 		save_record,
+	)
+	.await
+}
+
+async fn publish_pending_selected_record(
+	record: JobRecord,
+	guard: &Option<OwnedStartGuard>,
+	owner: &Arc<super::effect_owner_fence::AdmissionPermit>,
+	selected: Arc<super::hia_release_owner::Admission>,
+) -> Result<JobRecord> {
+	let prepared = prepare_audit(
+		"process_start_intent",
+		&record.host,
+		&record.id,
+		&json!({"phase":"intent","remote_operation_submitted":false}),
+	)
+	.map_err(|_| operation_intent_unavailable())?;
+	let persistence = selected.clone();
+	let handle = tokio::runtime::Handle::current();
+	let host = runtime_config()?.host(&record.host)?.clone();
+	publish_pending_with(
+		record,
+		prepared,
+		(guard.clone(), owner.clone(), selected),
+		append_audit,
+		move |record| {
+			// Keep the physical publisher and all original guards alive across
+			// caller cancellation. No new business owner is allocated by the
+			// fixed helper; its receipt can never authorize process launch.
+			persistence.persist_first_owner(&record.id)?;
+			persistence.bind_and_persist_native_lease(&record.id, &handle, &host)?;
+			save_record(record)
+		},
 	)
 	.await
 }
@@ -2799,6 +2865,8 @@ def pin_workload_cwd():
     return owner
 
 cwd_owner = None
+selected_worker = None
+selected_worker_deadline = None
 try:
     cwd_owner = pin_workload_cwd()
     # No capture threads exist at this point. These two descriptor syscalls
@@ -2806,14 +2874,38 @@ try:
     def inherit_workload_cwd():
         os.fchdir(cwd_owner)
         os.close(cwd_owner)
+        if selected_worker is not None:
+            # The fixed ELF has no interpreter. Resolve its sealed FD at exec,
+            # then close that FD; the native entry consumes the ordinary anchor.
+            fcntl.fcntl(selected_worker.image, fcntl.F_SETFD, fcntl.FD_CLOEXEC)
     engine_scratch = prepare_engine_scratch()
     if engine_scratch is not None:
         env["HEPTA_RUNTIME_ENGINE_SCRATCH"] = json.dumps(engine_scratch["binding"], sort_keys=True)
+    if req.get("hia_worker_release") is not None:
+        selected_worker = prepare_hia_worker_entry(req, env)
+        selected_worker_deadline = selected_worker.deadline
+        atomic("worker-release-entry.json", {
+            "schema": "hepta.hia.worker-release-entry-capture.v1",
+            "job_id": req["job_id"], "request_digest": req["request_digest"],
+            "subject_sha256": selected_worker.subject_sha256,
+            "entry_sha256": selected_worker.entry_sha256,
+            "image_bytes": os.fstat(selected_worker.image).st_size,
+            "image_mode": stat.S_IMODE(os.fstat(selected_worker.image).st_mode),
+            "image_seals": fcntl.fcntl(selected_worker.image, fcntl.F_GET_SEALS),
+            "capture_complete_monotonic": time.monotonic(),
+            "original_deadline_monotonic": selected_worker.deadline,
+        })
+        if cancel_requested:
+            raise RuntimeError("original selected Worker was cancelled before exec")
+    # Receipt fsync is part of the original finite budget. Never cross the
+    # physical exec boundary after persistence has consumed that deadline.
+    if selected_worker_deadline is not None and time.monotonic() >= selected_worker_deadline:
+        raise TimeoutError("original selected Worker deadline expired before exec")
     child = subprocess.Popen(
-        [req["executable"], *req.get("args", [])],
+        [selected_worker.executable if selected_worker is not None else req["executable"], *req.get("args", [])],
         cwd=None,
         preexec_fn=inherit_workload_cwd,
-        pass_fds=(cwd_owner,),
+        pass_fds=(cwd_owner,) + (selected_worker.inherited if selected_worker is not None else ()),
         env=env,
         stdin=stdin_handle,
         stdout=subprocess.PIPE,
@@ -2898,6 +2990,8 @@ except Exception as exc:
     })
     raise SystemExit(127)
 finally:
+    if selected_worker is not None:
+        selected_worker.close()
     if cwd_owner is not None:
         os.close(cwd_owner)
 
@@ -3008,7 +3102,7 @@ except Exception as exc:
     raise SystemExit(125)
 timed_out = False
 timeout = req.get("timeout_seconds")
-deadline = time.monotonic() + float(timeout) if timeout else None
+deadline = selected_worker_deadline if selected_worker_deadline is not None else time.monotonic() + float(timeout) if timeout else None
 stop_deadline, kill_submitted = None, False
 # Preserve both original join budgets while the leader remains unreaped:
 # stdout gets two seconds, then stderr gets two seconds after stdout finishes.
@@ -3309,6 +3403,8 @@ supervisor_rc = 125 if leader_drain_error is not None else rc if output_durable 
 raise SystemExit(int(supervisor_rc) if 0 <= int(supervisor_rc) <= 255 else 1)
 '''
 runner_path = job / "runner.py"
+if req.get("hia_worker_release") is not None:
+    runner = HIA_WORKER_ENTRY_SOURCE + "\n" + runner
 runner = REMOTE_DIRECTORY_SOURCE + "\n" + runner
 stage_file("runner.py", runner.encode("utf-8"), 0o700)
 info = os.fstat(_hepta_directory_pins[-1])
@@ -4137,7 +4233,7 @@ async fn launch_record(
 	guard: &Option<OwnedStartGuard>,
 	owner: &Arc<super::effect_owner_fence::AdmissionPermit>,
 ) -> Result<LaunchOutcome> {
-	launch_record_with_entry(record, params, guard, owner, || Ok(())).await
+	launch_record_with_entry(record, params, guard, owner, None, || Ok(())).await
 }
 
 async fn launch_record_with_entry<F, G>(
@@ -4145,6 +4241,7 @@ async fn launch_record_with_entry<F, G>(
 	params: &ProcessStartParams,
 	guard: &Option<OwnedStartGuard>,
 	owner: &Arc<super::effect_owner_fence::AdmissionPermit>,
+	selected: Option<&Arc<super::hia_release_owner::Admission>>,
 	enter: F,
 ) -> Result<LaunchOutcome>
 where
@@ -4153,7 +4250,7 @@ where
 {
 	let config = runtime_config()?;
 	let host = config.host(&record.host)?;
-	let request = json!({
+	let mut request = json!({
 		"job_id": record.id,
 		"job_dir": record.remote_job_dir,
 		"request_digest": record.request_digest,
@@ -4174,6 +4271,21 @@ where
 		"allow_job_network": host.allow_job_network,
 		"allow_detached_fallback": host.allow_detached_fallback,
 	});
+	if let Some(selected) = selected {
+		if record.system_jobctl || record.execution_mode != ExecutionMode::Operator {
+			bail!("selected Worker image capture is unavailable for this original job lane");
+		}
+		request["hia_worker_release"] = serde_json::to_value(&selected.capture)?;
+	}
+	let launch_code = if selected.is_some() {
+		format!(
+			"HIA_WORKER_ENTRY_SOURCE = {}\n{}",
+			serde_json::to_string(include_str!("hia_worker_entry.py"))?,
+			START_CODE
+		)
+	} else {
+		START_CODE.to_owned()
+	};
 	let launch_result = if record.system_jobctl {
 		run_jobctl_with_entry(
 			host,
@@ -4189,7 +4301,7 @@ where
 	} else {
 		run_python_json_with_entry(
 			host,
-			&private_remote_code(START_CODE)?,
+			&private_remote_code(&launch_code)?,
 			&request,
 			Duration::from_secs(20),
 			enter,
@@ -4199,7 +4311,7 @@ where
 	Ok(preserve_launch_outcome_async(
 		record,
 		launch_result,
-		(guard.clone(), owner.clone()),
+		(guard.clone(), owner.clone(), selected.cloned()),
 		save_record,
 	)
 	.await)
@@ -4261,7 +4373,7 @@ pub async fn observe_request(params: ProcessStartParams) -> Result<Option<String
 }
 
 pub async fn start_job(params: ProcessStartParams) -> Result<String> {
-	start_job_with_policy(params, true, |_| Ok(())).await
+	start_job_with_policy(params, true, |_| Ok(()), None).await
 }
 
 /// Checked native entry never relaunches an existing uncertain binding. Only
@@ -4274,13 +4386,26 @@ where
 	F: FnOnce(&ProcessStartParams) -> Result<G> + Send + 'static,
 	G: Send + 'static,
 {
-	start_job_with_policy(params, false, enter).await
+	start_job_with_policy(params, false, enter, None).await
+}
+
+pub(crate) async fn start_hia_release(
+	params: ProcessStartParams,
+	selected: Arc<super::hia_release_owner::Admission>,
+) -> Result<String> {
+	if serde_json::to_value(&params)? != serde_json::to_value(&selected.prepared.params)?
+		|| selected.authority != super::hia_release_owner::Authority::capture(runtime_config()?)?
+	{
+		bail!("selected Worker admission differs from its frozen original process or authority");
+	}
+	start_job_with_policy(params, false, |_| Ok(()), Some(selected)).await
 }
 
 async fn start_job_with_policy<F, G>(
 	params: ProcessStartParams,
 	allow_reconcile_launch: bool,
 	enter: F,
+	selected: Option<Arc<super::hia_release_owner::Admission>>,
 ) -> Result<String>
 where
 	F: FnOnce(&ProcessStartParams) -> Result<G> + Send + 'static,
@@ -4305,6 +4430,15 @@ where
 			replay_owner.require_new_process_identity(&replay_host, replay_key.as_deref())
 		})
 		.await?;
+	}
+	if selected.is_some() {
+		let key = params
+			.idempotency_key
+			.as_deref()
+			.context("selected Worker key missing")?;
+		if hia_owner_present_any_host(key).await? {
+			bail!("an original native owner already holds this HIA key; never replace it with a new release");
+		}
 	}
 	// Serialize and hash the full binding once, including potentially large stdin.
 	// Both reuse checks and new metadata retain this same complete SHA256 value.
@@ -4392,18 +4526,31 @@ where
 	};
 	// Persist identity before remote launch. Later calls reconcile this same
 	// host, job ID and request binding; never invent a second remote job.
-	let mut record = publish_pending_record(record, &start_guard, &owner_admission).await?;
+	let mut record = match &selected {
+		Some(selected) => {
+			publish_pending_selected_record(
+				record,
+				&start_guard,
+				&owner_admission,
+				selected.clone(),
+			)
+			.await?
+		}
+		None => publish_pending_record(record, &start_guard, &owner_admission).await?,
+	};
 	// The independent SSH owner can outlive this request future. Carry the
 	// exact binding into its final entry; do not consume the grant while queued.
 	// Share the owned binding rather than copying up to 1 MiB of admitted stdin.
 	let params = Arc::new(params);
 	let entry_params = params.clone();
+	let entry_selection = selected.clone();
 	let launch = launch_record_with_entry(
 		&mut record,
 		&params,
 		&start_guard,
 		&owner_admission,
-		move || enter(&entry_params),
+		selected.as_ref(),
+		move || enter(&entry_params).map(|grant| (grant, entry_selection)),
 	)
 	.await?;
 	let mut result = json!({"reused": false, "job": record, "launch": launch.value});

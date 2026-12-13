@@ -465,7 +465,64 @@ fn hia_routes_retain_native_owner_admission_and_never_relaunch_an_existing_bindi
 	}
 	let resource = compact_owner_body(server, "read_resource(");
 	assert!(resource.contains("hia_provider::execute(\"hia_resource_read\","));
-	let provider = compact_owner_body(include_str!("../hia_provider.rs"), "execute(");
+	let provider_source = include_str!("../hia_provider.rs");
+	let dispatcher = compact_owner_body(provider_source, "execute(");
+	let owner_lookup = dispatcher
+		.find("hia_release_owner::acquire(&key,selected).await?")
+		.expect("complete original owner lookup missing");
+	let frozen_observation = dispatcher
+		.find("returnobserve_frozen(owner,tool,&arguments,config).await;")
+		.expect("existing immutable owner must return through observation");
+	let legacy_dispatch = dispatcher
+		.find("returnexecute_legacy(tool,arguments,workdir).await;")
+		.expect("unselected legacy route missing");
+	let selected_dispatch = dispatcher
+		.find("execute_selected(tool,arguments,workdir,config,held).await")
+		.expect("selected route must retain the original owner lock");
+	assert!(owner_lookup < frozen_observation && frozen_observation < legacy_dispatch);
+	assert!(legacy_dispatch < selected_dispatch);
+	for body in [
+		&dispatcher,
+		&compact_owner_body(provider_source, "observe_frozen("),
+	] {
+		assert!(!body.contains("execute_or_observe"));
+		assert!(!body.contains("execute_hia_release("));
+		assert!(!body.contains("start_job("));
+		assert!(!body.contains("Command::new("));
+	}
+	let frozen = compact_owner_body(provider_source, "observe_frozen(");
+	let original_body = frozen
+		.find("owner.observe(tool,arguments,config)?;")
+		.expect("old owner must validate the original body and authority");
+	let original_request = frozen
+		.find("crate::native::observe_request(owner.prepared.params.clone()).await")
+		.expect("frozen observation must use the complete original process request");
+	assert!(original_body < original_request);
+	assert!(frozen.contains("observe_prepared(owner.prepared,raw).await"));
+	let selected = compact_owner_body(provider_source, "execute_selected(");
+	let any_original = selected
+		.find("jobs::hia_owner_present_any_host(&key).await?")
+		.expect("predecessor owner lookup must cover the complete registry");
+	let select = selected
+		.find("super::hia_worker_release::select(config).await")
+		.expect("fixed operator selection missing");
+	let recheck = selected
+		.find("returnobserve_frozen(owner,tool,&arguments,config).await;")
+		.expect("concurrent first owners must recheck the retained original lock");
+	let selected_native = selected
+		.find("crate::native::execute_hia_release(prepared.params.clone(),admission).await")
+		.expect("selected entry must use the guarded original process owner");
+	assert!(any_original < select && select < recheck && recheck < selected_native);
+	assert_eq!(
+		selected
+			.matches("crate::native::execute_hia_release(")
+			.count(),
+		1
+	);
+	assert!(!selected.contains("execute_or_observe"));
+	assert!(!selected.contains("start_job("));
+	assert!(!selected.contains("Command::new("));
+	let provider = compact_owner_body(provider_source, "execute_legacy(");
 	let observe = provider
 		.find("crate::native::observe_request(")
 		.expect("original HIA observation missing");
@@ -492,7 +549,36 @@ fn hia_routes_retain_native_owner_admission_and_never_relaunch_an_existing_bindi
 	assert!(native.contains("require_key(&params)?;jobs::start_job_with_entry(params,enter).await"));
 	let jobs = include_str!("jobs.rs");
 	let entry = compact_owner_body(jobs, "start_job_with_entry<");
-	assert_eq!(entry, "{start_job_with_policy(params,false,enter).await}");
+	assert_eq!(
+		entry,
+		"{start_job_with_policy(params,false,enter,None).await}"
+	);
+	let selected_native =
+		compact_owner_body(include_str!("../../native.rs"), "execute_hia_release(");
+	assert!(selected_native
+		.contains("require_key(&params)?;jobs::start_hia_release(params,admission).await"));
+	let selected_entry = compact_owner_body(jobs, "start_hia_release(");
+	assert!(selected_entry.contains(
+		"serde_json::to_value(&params)?!=serde_json::to_value(&selected.prepared.params)?"
+	));
+	assert!(selected_entry.contains(
+		"selected.authority!=super::hia_release_owner::Authority::capture(runtime_config()?)?"
+	));
+	assert!(selected_entry
+		.contains("start_job_with_policy(params,false,|_|Ok(()),Some(selected)).await"));
+	let publisher = compact_owner_body(jobs, "publish_pending_selected_record(");
+	let private_owner = publisher
+		.find("persistence.persist_first_owner(&record.id)?;")
+		.expect("complete private owner must be durable first");
+	let native_lease = publisher
+		.find("persistence.bind_and_persist_native_lease(&record.id,&handle,&host)?;")
+		.expect("actual original native lease binding must precede public job publication");
+	let public_job = publisher
+		.find("save_record(record)")
+		.expect("original job record publication missing");
+	assert!(private_owner < native_lease && native_lease < public_job);
+	assert!(publisher.contains("(guard.clone(),owner.clone(),selected),append_audit,"));
+	assert!(publisher.contains("publish_pending_with("));
 	let owner = compact_owner_body(jobs, "start_job_with_policy<");
 	let admission = owner
 		.find("let_owner_admission=super::effect_owner_fence::admit_new_effect().await?;")
@@ -510,6 +596,10 @@ fn hia_routes_retain_native_owner_admission_and_never_relaunch_an_existing_bindi
 		.find("launch_record_with_entry(")
 		.expect("physical dispatch missing");
 	assert!(admission < retained && retained < lookup && lookup < durable && durable < launch);
+	let selected_durable = owner
+		.find("publish_pending_selected_record(")
+		.expect("selected physical publisher must share the original owner lane");
+	assert!(lookup < selected_durable && selected_durable < launch);
 	assert!(owner.contains("letretry=allow_reconcile_launch&&reconcile_retry_allowed(&existing);"));
 	assert!(owner[launch..].contains("&start_guard,&owner_admission,"));
 }

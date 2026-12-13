@@ -103,6 +103,16 @@ impl HostedScalarObjectProofProfile {
 #[serde(deny_unknown_fields)]
 pub struct HiaWorkerProfile {
 	pub host: String,
+	/// Operator-only immutable native Worker subject. Never a public tool input.
+	#[serde(default, skip_serializing_if = "Option::is_none")]
+	pub worker_release_manifest: Option<String>,
+	#[serde(default, skip_serializing_if = "Option::is_none")]
+	pub worker_release_sha256: Option<String>,
+	/// Fixed private native lease helper; never selected by a tool caller.
+	#[serde(default, skip_serializing_if = "Option::is_none")]
+	pub worker_release_ledger_config: Option<String>,
+	#[serde(default, skip_serializing_if = "Option::is_none")]
+	pub worker_release_ledger_sha256: Option<String>,
 	pub python_executable: String,
 	/// Trusted installed Hepta source root. No caller-controlled PYTHONPATH is accepted.
 	pub working_directory: String,
@@ -195,9 +205,58 @@ pub(super) fn validate_profile(config: &RuntimeConfig) -> Result<()> {
 		bail!("invalid HIA worker host alias");
 	}
 	let host = config.host(&profile.host)?;
-	if host.platform != Platform::Linux || !host.allow_execute || !host.allow_write {
+	let release_selected =
+		profile.worker_release_manifest.is_some() || profile.worker_release_sha256.is_some();
+	// Old-owner observation does not require permission for a new execution.
+	if host.platform != Platform::Linux
+		|| (!release_selected && (!host.allow_execute || !host.allow_write))
+	{
 		bail!("HIA worker requires an executing, writable configured Linux host");
 	}
+	match (
+		&profile.worker_release_manifest,
+		&profile.worker_release_sha256,
+	) {
+		(None, None) => {}
+		(Some(path), Some(digest)) => {
+			if !super::rea_provider::is_sha256(digest)
+				|| !super::rea_provider::absolute_normal_path(path)
+				|| !inside(path, &host.allowed_read_path_prefixes)
+				|| inside(path, &host.protected_path_prefixes)
+				|| Path::new(path).starts_with(&profile.state_root)
+			{
+				bail!("Worker release selection requires a pinned immutable permitted manifest");
+			}
+			if host.execution_mode != super::runtime::config::ExecutionMode::Operator {
+				bail!(
+					"selected Worker image capture is unavailable in the isolated execution lane"
+				);
+			}
+			let selected = serde_json::to_value(profile)?;
+			if selected
+				.as_object()
+				.context("HIA profile is not an object")?
+				.keys()
+				.any(|key| key.starts_with("selfhost_") || key.starts_with("hosted_scalar_"))
+			{
+				bail!("native Worker release selection does not admit hosted or selfhost component overrides");
+			}
+		}
+		_ => bail!("Worker release manifest and exact digest must be configured together"),
+	}
+	match (&profile.worker_release_ledger_config, &profile.worker_release_ledger_sha256) {
+        (None,None) if !release_selected => {}
+        (Some(path),Some(digest)) if release_selected => {
+            if !super::rea_provider::is_sha256(digest)
+                || !super::rea_provider::absolute_normal_path(path)
+                || !inside(path,&host.allowed_read_path_prefixes)
+                || inside(path,&host.protected_path_prefixes)
+                || Path::new(path).starts_with(&profile.state_root) {
+                bail!("selected Worker requires its pinned fixed private lease helper configuration");
+            }
+        }
+        _ => bail!("Worker release and its complete private ledger helper selection must be configured together"),
+    }
 	if ![
 		&profile.worker_sha256,
 		&profile.backend_sha256,
@@ -475,14 +534,16 @@ struct WorkerReport {
 	response: Value,
 }
 
-pub(super) struct PreparedRequest {
-	pub(super) params: ProcessStartParams,
+#[derive(Clone, Debug, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+pub(crate) struct PreparedRequest {
+	pub(crate) params: ProcessStartParams,
 	worker: WorkerRequest,
-	profile: HiaWorkerProfile,
+	pub(crate) profile: HiaWorkerProfile,
 }
 
 /// Sort every object, independently of serde_json's optional map-order feature.
-fn canonical(value: &Value) -> Result<Vec<u8>> {
+pub(crate) fn canonical(value: &Value) -> Result<Vec<u8>> {
 	fn write(value: &Value, out: &mut Vec<u8>) -> Result<()> {
 		match value {
 			Value::Object(object) => {
@@ -582,6 +643,12 @@ pub(super) fn prepare_request(
 	workdir: &Path,
 ) -> Result<PreparedRequest> {
 	validate_profile(config)?;
+	if let Some(profile) = &config.hia_worker {
+		let host = config.host(&profile.host)?;
+		if !host.allow_execute || !host.allow_write {
+			bail!("new HIA admission requires execution and write permissions");
+		}
+	}
 	hia_contract::validate_input(tool, &arguments)?;
 	let transport_arguments_sha256 = sha256(&canonical(&arguments)?);
 	let profile = config
@@ -619,6 +686,20 @@ pub(super) fn prepare_request(
 		None => json!({"tool":tool,"readonly_request_sha256":request_sha256}),
 	};
 	let key = format!("hia-agent-{}", sha256(&canonical(&identity)?));
+	let params = process_params(&profile, &worker, &transport_arguments_sha256, &key)?;
+	Ok(PreparedRequest {
+		params,
+		worker,
+		profile,
+	})
+}
+
+fn process_params(
+	profile: &HiaWorkerProfile,
+	worker: &WorkerRequest,
+	transport_arguments_sha256: &str,
+	key: &str,
+) -> Result<ProcessStartParams> {
 	let mut args = vec![
 		"-B".into(),
 		"-E".into(),
@@ -740,7 +821,7 @@ pub(super) fn prepare_request(
 	if stdin.len() > MAX_WORKER_BYTES {
 		bail!("HIA worker request exceeds 512 KiB");
 	}
-	let params = ProcessStartParams {
+	Ok(ProcessStartParams {
 		host: profile.host.clone(),
 		executable: profile.python_executable.clone(),
 		args,
@@ -751,21 +832,86 @@ pub(super) fn prepare_request(
 			// normalizes a registered SSH URI before sending it to the worker.
 			(
 				"HIA_TRANSPORT_ARGUMENTS_SHA256".into(),
-				transport_arguments_sha256,
+				transport_arguments_sha256.to_owned(),
 			),
 		]),
 		stdin: Some(stdin),
 		timeout_seconds: Some(profile.timeout_seconds),
-		idempotency_key: Some(key),
+		idempotency_key: Some(key.to_owned()),
 		nice: Some(0),
 		cpu_quota_percent: Some(100),
 		memory_max_bytes: Some(profile.memory_max_bytes),
-	};
-	Ok(PreparedRequest {
-		params,
-		worker,
-		profile,
 	})
+}
+
+pub(crate) fn mutation_owner_key(tool: &str, arguments: &Value) -> Result<Option<String>> {
+	arguments
+		.get("request_key")
+		.and_then(Value::as_str)
+		.map(|key| {
+			Ok(format!(
+				"hia-agent-{}",
+				sha256(&canonical(&json!({"tool":tool,"key":key}))?)
+			))
+		})
+		.transpose()
+}
+
+impl PreparedRequest {
+	pub(crate) fn validate_frozen(&self, tool: &str, original: &Value) -> Result<()> {
+		hia_contract::validate_input(tool, original)?;
+		hia_contract::validate_input(tool, &self.worker.arguments)?;
+		if self.worker.schema != "hia-agent-worker-request-v1"
+			|| self.worker.tool != tool
+			|| self.worker.catalog_sha256 != self.profile.catalog_sha256
+			|| self.profile.catalog_sha256 != hia_contract::catalog_sha256()
+			|| self.worker.profile_sha256
+				!= sha256(&canonical(&serde_json::to_value(&self.profile)?)?)
+		{
+			bail!("frozen HIA request profile or tool differs");
+		}
+		let body = json!({"schema":self.worker.schema,"tool":tool,"arguments":self.worker.arguments,
+            "profile_sha256":self.worker.profile_sha256,"catalog_sha256":self.worker.catalog_sha256});
+		if self.worker.request_sha256 != sha256(&canonical(&body)?) {
+			bail!("frozen HIA request digest differs");
+		}
+		let mut caller = original.clone();
+		let mut worker_arguments = self.worker.arguments.clone();
+		if tool == "hia_artifact"
+			&& caller["source"]["kind"] == "path"
+			&& worker_arguments["source"]["kind"] == "path"
+		{
+			// The admitted path was resolved once. Observation never resolves
+			// or reopens the current caller's path.
+			caller["source"]["path"] = Value::Null;
+			worker_arguments["source"]["path"] = Value::Null;
+		}
+		if canonical(&caller)? != canonical(&worker_arguments)? {
+			bail!("frozen HIA worker body differs from original transport arguments");
+		}
+		let identity = match self
+			.worker
+			.arguments
+			.get("request_key")
+			.and_then(Value::as_str)
+		{
+			Some(key) => json!({"tool":tool,"key":key}),
+			None => json!({"tool":tool,"readonly_request_sha256":self.worker.request_sha256}),
+		};
+		let key = format!("hia-agent-{}", sha256(&canonical(&identity)?));
+		let expected = process_params(
+			&self.profile,
+			&self.worker,
+			&sha256(&canonical(original)?),
+			&key,
+		)?;
+		if canonical(&serde_json::to_value(&expected)?)?
+			!= canonical(&serde_json::to_value(&self.params)?)?
+		{
+			bail!("frozen HIA process differs from its complete original request");
+		}
+		Ok(())
+	}
 }
 
 fn validate_result_bindings(
@@ -1228,7 +1374,7 @@ fn admission_failure(
 }
 
 /// Existing bindings never enter an execution path, including after cancellation.
-pub(super) async fn execute(tool: &str, arguments: Value, workdir: &Path) -> Result<Value> {
+async fn execute_legacy(tool: &str, arguments: Value, workdir: &Path) -> Result<Value> {
 	let config = runtime_config()?;
 	let prepared = match prepare_request(config, tool, arguments.clone(), workdir) {
 		Ok(prepared) => prepared,
@@ -1246,6 +1392,10 @@ pub(super) async fn execute(tool: &str, arguments: Value, workdir: &Path) -> Res
 	};
 	let raw: Value =
 		serde_json::from_str(&raw).context("native owner returned an invalid observation")?;
+	observe_prepared(prepared, raw).await
+}
+
+async fn observe_prepared(prepared: PreparedRequest, raw: Value) -> Result<Value> {
 	let original_operation = operation(&prepared, &raw)?;
 	match crate::native::observe_terminal_output(&prepared.params, MAX_WORKER_BYTES).await {
 		Ok(Some(output)) => {
@@ -1277,6 +1427,121 @@ pub(super) async fn execute(tool: &str, arguments: Value, workdir: &Path) -> Res
 		}
 		Err(error) => observation_unavailable(&prepared, original_operation, &error),
 	}
+}
+
+fn retained_operation(owner: &super::runtime::hia_release_owner::FrozenOwner) -> Value {
+	json!({"host":owner.prepared.params.host,"job_id":owner.job_id,
+           "request_sha256":owner.prepared.worker.request_sha256,"report_artifact":null})
+}
+
+async fn observe_frozen(
+	owner: super::runtime::hia_release_owner::FrozenOwner,
+	tool: &str,
+	arguments: &Value,
+	config: &RuntimeConfig,
+) -> Result<Value> {
+	owner.observe(tool, arguments, config)?;
+	let operation = retained_operation(&owner);
+	match crate::native::observe_request(owner.prepared.params.clone()).await {
+        Ok(Some(raw)) => {
+            let raw: Value = serde_json::from_str(&raw).context("native original-owner observation is invalid")?;
+            if raw["job"]["id"] != owner.job_id {
+                return pending(&owner.prepared, operation, Some(("HIA_OWNER_BINDING_MISMATCH",
+                    "The retained original owner has a different native job identity; do not execute or allocate another owner.")));
+            }
+            observe_prepared(owner.prepared, raw).await
+        }
+        Ok(None) => pending(&owner.prepared, operation, Some(("HIA_ORIGINAL_JOB_UNAVAILABLE",
+            "The complete original binding remains reserved but its native job record is unavailable. Keep this owner and observe it; no replacement execution is permitted."))),
+        Err(error) => observation_unavailable(&owner.prepared, operation, &error),
+    }
+}
+
+async fn execute_selected(
+	tool: &str,
+	arguments: Value,
+	workdir: &Path,
+	config: &RuntimeConfig,
+	mutation_lock: Option<std::sync::Arc<super::runtime::hia_release_owner::OwnerLock>>,
+) -> Result<Value> {
+	use super::runtime::hia_release_owner::{self, Admission, Authority};
+	// A complete existing mutation binding was already checked by execute().
+	// Only a previously unbound request may read the operator's new manifest.
+	if let Some(key) = mutation_owner_key(tool, &arguments)? {
+		if super::runtime::jobs::hia_owner_present_any_host(&key).await? {
+			bail!("an original HIA owner predates the complete release binding; retain that original job and key, not a replacement release");
+		}
+	}
+	let selected = match super::hia_worker_release::select(config).await {
+		Ok(selected) => selected,
+		Err(error) => return admission_failure(tool, &arguments, config, &error.to_string()),
+	};
+	let mut selected_config = config.clone();
+	selected_config.hia_worker = Some(selected.profile);
+	let prepared = match prepare_request(&selected_config, tool, arguments.clone(), workdir) {
+		Ok(prepared) => prepared,
+		Err(error) => return admission_failure(tool, &arguments, config, &error.to_string()),
+	};
+	let key = prepared
+		.params
+		.idempotency_key
+		.as_deref()
+		.context("selected HIA owner key missing")?;
+	let lock = match mutation_lock {
+		Some(lock) => lock,
+		None => hia_release_owner::acquire(key, true)
+			.await?
+			.context("selected HIA owner lock unavailable")?,
+	};
+	if let Some(owner) = lock.read().await? {
+		return observe_frozen(owner, tool, &arguments, config).await;
+	}
+	let admission = std::sync::Arc::new(Admission {
+		lock: lock.clone(),
+		prepared: prepared.clone(),
+		capture: selected.capture,
+		ledger: selected.ledger,
+		authority: Authority::capture(config)?,
+		tool: tool.to_owned(),
+		transport_arguments: arguments.clone(),
+	});
+	let started = crate::native::execute_hia_release(prepared.params.clone(), admission).await;
+	// A partial physical publication keeps the reserved ID. It must never be
+	// reported as a clean pre-admission failure followed by another execution.
+	let owner = lock.read().await?;
+	match (started, owner) {
+		(_, Some(owner)) => observe_frozen(owner, tool, &arguments, config).await,
+		(Ok(_), None) => bail!(
+			"native job publication lost its complete original HIA owner; no replacement execution"
+		),
+		(Err(error), None) => admission_failure(tool, &arguments, config, &error.to_string()),
+	}
+}
+
+/// A selected mutation first consults its durable original owner. A new
+/// operator manifest cannot change the old stdin, profile, host or effect.
+pub(super) async fn execute(tool: &str, arguments: Value, workdir: &Path) -> Result<Value> {
+	let config = runtime_config()?;
+	let selected = config.hia_worker.as_ref().is_some_and(|profile| {
+		profile.worker_release_manifest.is_some() || profile.worker_release_sha256.is_some()
+	});
+	let mutation = mutation_owner_key(tool, &arguments)?;
+	let mut held = None;
+	if let Some(key) = mutation {
+		held = super::runtime::hia_release_owner::acquire(&key, selected).await?;
+		if let Some(lock) = &held {
+			if let Some(owner) = lock.read().await? {
+				return observe_frozen(owner, tool, &arguments, config).await;
+			}
+		}
+	}
+	if !selected {
+		return execute_legacy(tool, arguments, workdir).await;
+	}
+	if let Err(error) = hia_contract::validate_input(tool, &arguments) {
+		return admission_failure(tool, &arguments, config, &error.to_string());
+	}
+	execute_selected(tool, arguments, workdir, config, held).await
 }
 
 #[cfg(test)]

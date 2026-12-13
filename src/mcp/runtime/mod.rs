@@ -13,6 +13,8 @@ pub mod effect_owner_fence;
 pub mod effective_config;
 pub mod execution;
 pub mod health;
+pub(crate) mod hia_release_ledger;
+pub(crate) mod hia_release_owner;
 pub mod inspect;
 pub mod jobs;
 pub mod multi_read;
