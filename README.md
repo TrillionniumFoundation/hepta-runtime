@@ -1,298 +1,43 @@
-# Hepta Runtime
+# Exact published-root parity CLI observation
 
-Rust owns the MCP server, policy checks, native filesystem and artifact operations,
-and durable process lifecycle. Optional document, remote-operator and model routes
-also use Python helpers; Ghidra/JADX routes use Java. Those configured engines are
-part of their routes even though the primary application is a Rust binary.
+This independent controller is activated for one observation after Root and independent static review. An actual result is established only by the original run, job and preserved command evidence. Its only qualification command is:
 
-## Repository guide
-
-| Area | Purpose |
-| --- | --- |
-| `src/`, `Cargo.toml`, `Cargo.lock`, `vendor/ruzstd/` | Current Rust crate, embedded Python/Java helpers and patched decoder |
-| `deploy/`, `config/`, `workers/weight/` | Deployment assets, configuration and optional model worker |
-| `tests/`, `scripts/`, `.github/` | Regressions, independent references and build/release workflows |
-| `tools/cloud-compute/` | Colab/Kaggle orchestration and offline tests |
-| `tools/x230/20261028`, `20261029`, `20261030`, `a27` | CI qualification harnesses and pinned resource sampler |
-| `docs/`, `experiments/`, `qualification/` | Architecture, retained evidence and reproducible research |
-| `archives/` | Exact Git history indexes for retired source copies and campaigns |
-
-See [repository layout and language boundaries](docs/REPOSITORY_LAYOUT.md) and
-[the cleanup audit](docs/audits/repository-cleanup-20261115/README.md). The complete
-pre-cleanup tree remains in Git, with per-file source commit, path, blob and mode
-records for every retired file.
-
-## HIA language tools for agents
-
-The optional [HIA agent-native integration](docs/HIA_AGENT_NATIVE_MCP.md) exposes
-eleven typed MCP tools through this runtime. Configure a pinned worker using
-[the installation template](config/hia-worker.example.json), then begin with
-`hia_describe` and `{"section":"manifest"}`. The returned definitions, examples,
-backend profiles and proof scopes let an agent discover the installed language
-before authoring code. The tools remain disabled without that configuration.
-
-The agent selects program changes and machine plans; `hia_emit` uses the HIA
-direct machine-code backend without an implicit profitability optimizer, LLVM
-code-generation fallback or external assembler fallback. Verification, emission,
-measurement and adoption have separate receipts and claims. Repeat unchanged
-requests to observe their existing operation after an uncertain response.
-
-The current main-branch provider requires a configured Linux worker and describes
-x86-64 code and ELF output. A client connected from another device does not make
-that device a supported native HIA target. Python still hosts the worker protocol;
-selected native helper images do not establish a wholly native worker or portable
-Android, macOS or Windows execution. See the integration guide for exact source,
-installation and qualification boundaries.
-
-
-## Concurrent execution
-
-Independent requests have no Hepta Runtime execution-count ceiling. SSH,
-durable-job I/O, search, document and artifact workers, PTYs, model workers,
-metadata queries and audit synchronization no longer reserve fixed global or
-per-host execution slots. `effective_config` reports
-`limits.concurrent_execution: "unbounded_by_runtime"`.
-
-Same-operation reconciliation, shared-store transactions and original-child
-cleanup still preserve their owners. Data size and retained-history quotas are
-separate from concurrent execution. See [Concurrency policy](docs/CONCURRENCY_POLICY.md)
-for the removed gates, preserved invariants and external transport boundaries.
-
-## Native artifact and weight integration
-
-The [unified REA/runtime integration](docs/rea-native/UNIFIED_RUNTIME.md) combines
-the native runtime owner and R9/R10 concurrency work with large GGUF/safetensors
-directories, bounded tensor reads, ZIP application-container indexes, pinned
-GNU analyzers, JADX and versioned Ghidra providers, native JS/TS AST inspection, bounded
-Rust CDP browser capture, immutable native weight patches and a scoped Rust F32
-Linear forward operator. Each report states its coverage and identity scope.
-Native artifact operations work without a resident Python model or Node REA process.
-Operator-mode durable jobs retain the existing Python launcher and runner.
-Ghidra/JDK and Chrome remain explicit engine dependencies for their routes.
-
-- [Verified native analysis increment and evidence](docs/rea-native/NATIVE_ANALYSIS_INCREMENT_20261104.md)
-- [Static providers and original-job lifecycle](docs/rea-native/STATIC_PROVIDERS.md)
-- [Versioned Ghidra function analysis and decompilation](docs/rea-native/GHIDRA_ANALYSIS.md)
-- [Native JavaScript/TypeScript and Electron AST observations](docs/rea-native/JAVASCRIPT_AST.md)
-- [Local browser capture through the existing job owner](docs/rea-native/LOCAL_BROWSER_CAPTURE.md)
-- [Exact native weight artifacts and restoration](docs/weight-runtime/NATIVE_ARTIFACTS.md)
-- [Native F32 Linear calculation and independent comparison](docs/weight-runtime/NATIVE_LINEAR.md)
-- [Native semantic replay joined to exact continuation certificates](docs/weight-semantic-certificate.md)
-
-The [frozen REA 6.8.0 compatibility ledger](docs/rea-native/compatibility/README.md)
-tracks all 229 upstream tools, their implementation scope and remaining behavior
-gates. CI checks its source bindings and mapping consistency; complete upstream
-behavioral parity remains OPEN.
-
-Use the CI's isolated runner for the full runtime suite:
-`cargo nextest run --locked --all-targets --all-features --test-threads 1 --retries 0 --no-fail-fast`.
-Some historical tests intentionally modify process-global state and require
-separate processes. The pinned toolchain, CI gates, and manual Linux artifact
-packaging are documented in [CI and private release validation](.agents/release.md).
-
-## Weight-space research workbench
-
-The optional `hepta-weight` domain runs a resident CPU model under the existing
-process owner. It supports internal probes, temporary causal interventions,
-bounded numerical analysis and exact typed weight patches. Candidate artifacts
-retain base/backend identity, realized dtype changes and costs.
-
-- [Enable profiles and use the six MCP tools](docs/weight-runtime/RUST_OWNER.md)
-- [Compose probes, SVD and writer-column edits](docs/weight-runtime/ANALYSIS.md)
-- [Python worker protocol and model adapters](workers/weight/PROTOCOL.md)
-- [Implementation qualification and closed defects](docs/weight-runtime/QUALIFICATION.md)
-- [Separate frozen paired evaluation](experiments/weight/evaluation/README.md)
-- [Public MIT Qwen reconstruction and measured mechanism replay](experiments/weight/mit_replay/README.md)
-
-Profiles default to disabled. The research worker does not train, replace an
-active checkpoint, grant production eligibility, or place an order. Confirmation
-outcomes and production selection remain with their existing independent owners.
-
-
-**Current capabilities:** [CHECKPOINT_LIFECYCLE.md](docs/CHECKPOINT_LIFECYCLE.md) describes the native, pinned Linux checkpoint API with bounded thread groups and separate stopped-restore/resume actions. [PROTECTED_AND_COMPLEX_PARITY.md](docs/PROTECTED_AND_COMPLEX_PARITY.md) covers native protected PDFs, explicit certificate anchors, complex workbooks and inode-preserving patches. Earlier failed/withdrawn experiments remain historical evidence, not the status of the current implementation; exact installation is established by its dated receipt.
-Policy-enforced, multi-host MCP runtime for durable process execution, interactive PTYs, read-only hardware/service/network inspection, and exact administrator-approved privileged actions.
-
-This project is derived from [Muvon/octofs](https://github.com/Muvon/octofs) at commit `37b5d3d02be511bae86d91fa980996a5fe257d7b` under Apache-2.0. See the [original Octofs documentation](https://github.com/Muvon/octofs/blob/37b5d3d02be511bae86d91fa980996a5fe257d7b/README.md) for upstream reference and [`docs/HEPTA_RUNTIME.md`](docs/HEPTA_RUNTIME.md) for the fork-specific architecture, policy, deployment, and recovery contract.
-
-## Hepta operator deployment
-
-The optional [two-phase process checkpoint API](docs/CHECKPOINT_LIFECYCLE.md) separates memory restoration from explicitly authorized execution; host capability pins remain opt-in.
-
-See [local handoff, restart and format completion](docs/LOCAL_HANDOFF_AND_FORMATS.md) for the current maintenance and parser capabilities, qualified scopes, and local native CLI.
-
-See [native binary/remote document/page/range tools](docs/NATIVE_TRANSFER.md) for the current local replacement APIs and their explicit preservation limits.
-
-See [the v5 native DC-replacement candidate](docs/DC_FUNCTIONAL_V5_NATIVE_CANDIDATE.md) for bounded multi-file UTF-8 reads, configured-host SSH health and durable cancellable search. The [optimized six-host stage receipt](docs/qualification/dc-functional-v5-release-staged-20261013.json) records a staged artifact, not an installed catalog or full replacement. The installed v4 service and Desktop Commander remain active; [the Work handoff](docs/WORK_HANDOFF_DC_REPLACEMENT_20261013.md) lists caller/resume, model-origin, business and recovery/cutover gates.
-
-Current bounded metadata/configuration candidate: [native v6 audit and configuration](docs/DC_FUNCTIONAL_V6_METADATA_CANDIDATE.md). Installed v4 and Desktop Commander remain unchanged; native receipts do not grant full replacement qualification.
-Bounded request cancellation: [native v6 facade candidate](docs/DC_FUNCTIONAL_V6_FACADE_CANCELLATION.md), with actual six-host native/facade receipts; ChatGPT model-origin and production cutover remain open.
-
-
-
-
-The upstream Octofs packages do **not** install this fork. Build Hepta with `cargo build --release --locked --bin hepta-runtime` and use the configuration and deployment assets in this repository.
-
-For trusted-account shell, external-PID signalling and temporary sudo, see [Operator mode](docs/OPERATOR_MODE.md). For complete operator output archives and target-owned terminals that survive controller restarts, see [Persistent terminals](docs/PERSISTENT_TERMINALS.md). The isolated default remains separate; arbitrary operator execution is not a sandbox.
-
-Follow the exact source/binary qualification receipts under `docs/qualification/`. Source implementation, a parallel installed service, and a completed Desktop Commander cutover are different states. Preserve DC for existing sessions and rescue; cloud/ChatGPT registration is the final, separately authorized step.
-
-## Durable inventory pagination
-
-`process_list_page` observes the complete private job registry before returning
-its first page. Continue the returned opaque cursor with the same host filter;
-page limits are independently selectable from 1 to 128, with a 64 KiB response
-bound. Only the final page has `inventory_complete: true`. Job metadata remains
-an observation; use `process_status` for authoritative live status.
-
-The controller prunes idle snapshots toward a four-entry cache target and
-accounts for at most 32 MiB of owned snapshot payload. The entry-count target
-does not refuse additional active readers. Strict namespace cursors expire five
-minutes after the observation. Captured membership cursors use the independent
-`captured-membership-v1` protocol with a five-minute idle lease. Only consuming a
-successful complete original-byte validation renews that lease, anchored to when
-the validation finished, never the later poll time. Pending polls, completed but
-unclaimed results, failed pages and expired observations cannot extend it. The
-response reports the lease policy, remaining duration, anchor and renewal count.
-Consumption means constructing a successful server response; it does not prove
-that the transport delivered that response to the caller.
-Expired idle entries are removed on subsequent access.
-In-flight entries remain charged until their readers finish. Independent scans
-and render operations have no fixed worker admission ceiling, including cold
-observations not yet published in the cache. A continuation is bound to its original state root,
-host filter and controller-local handle. Expiry, eviction, restart or a detected
-source change requires a fresh first page. A fresh first page always rechecks
-the source; it cannot silently resume an older observation.
-
-Every continuation reads and hashes all original receipt bytes on every host.
-The cache reuses the checked public projection and digest. Filesystem timestamps
-and directory content watches do not prove unchanged content; in particular,
-Linux inotify does not report writes through an existing shared memory mapping.
-Directory names and compact source proofs are admitted against the same 32 MiB
-retained-payload budget as public rows. The count guard is derived from the
-minimum per-record storage, so inventories above 65,536 originals can proceed
-when their actual retained bytes fit. Host filtering reduces retained public
-rows after complete schema validation; every original remains covered by the
-source proof. Continuations share the immutable name table. Strict namespace
-observations check complete membership with one bit per original instead of
-allocating another name table.
-Source work retains its 128 MiB/five-second chunk budget, 4 MiB + 64 KiB per-record
-bound and independent 30-second observation deadline; a refusal returns no
-partial inventory.
-
-An initialized controller holding both original lifetime ownership locks uses
-`captured_membership`: it briefly shares the registry publication gate while
-enumerating the complete member list, then releases the gate before reading
-receipt contents. The response reports the membership capture interval and the
-separate content observation interval, plus the number of original source
-records. New names published after capture are explicitly excluded until a
-fresh first page. A publication replacing any captured member invalidates that
-observation, including changes to private fields or unselected hosts. Root and
-lock-file identities remain pinned and checked; another process cannot gain
-this mode by taking its own unrelated process-local gate.
-Before renewing a lease, the controller briefly shares the publication gate to
-recheck ownership, directory identity and captured-member events, finalize an
-already bounded page, and commit its lease. Large page preparation runs outside
-the gate. Both preparation and this fence use the exact remaining original
-30-second work budget, capped by the original five-second chunk limit. The
-worker measures the remaining budget with its monotonic deadline after completion
-accounting; displayed milliseconds never grant extra time. Waiting for a caller
-to claim a completed result is idle time, and neither consumes that work allowance
-nor renews the lease. The controller does not reread the entire inventory while
-holding the gate. An expired, invalidated,
-evicted or restarted observation is never revived. Renewal does not exempt a
-session from the same idle-entry and retained-payload bounds.
-
-Linux captured observations retain a dedicated directory event stream and
-reject captured-member events, watch loss and overflow; events for later names
-do not alter the frozen cohort. All platforms retain the complete original
-byte hashes, safe-file metadata checks and final named-inode fences. macOS has
-no directory content watcher in this implementation, so supported publications
-also invalidate captured members through the shared writer gate. Neither mode
-claims an atomic content snapshot. External read-only observations and roots
-without current controller ownership keep `strict_namespace` semantics, where
-any membership change requires restarting the observation. These source
-semantics do not establish that a previously installed runtime has been updated.
-
-## Native library builds
-
-The default `remote-fs` feature includes the existing SSH/SFTP filesystem backend.
-The `hepta-runtime` CLI requires this feature, so its default build and host-key
-verification remain unchanged. A trusted native process consumer can depend on
-the library with `default-features = false` to omit `russh` and `russh-sftp`.
-
-Without `remote-fs`, local filesystem access and the existing native durable job
-owner, original-request reconciliation, policy checks, and system-SSH process
-transport remain available. All remote filesystem APIs reject `ssh://` and
-`sftp://` operations, including the runtime's descriptor-relative file helper;
-they do not interpret those URLs as local paths. The `native` API still requires
-the embedding host to validate final-use authorization independently.
-
-`native::execute_or_observe_with_entry` accepts an owned `Send + 'static`
-callback and guard. Move the host's owned capability into the callback; the
-independent transport owner invokes it immediately before the original SSH
-spawn and retains its guard until that original child is reaped, including
-after caller cancellation. Reusing an existing binding only observes it and
-does not consume the callback or submit another launch.
-
-## Development
-
-For this Hepta checkout, use the pinned Rust toolchain and isolated test runner:
-
-```bash
-# Install CI tool versions
-rustup toolchain install 1.95.0 --profile minimal --component rustfmt --component clippy
-cargo +1.95.0 install --locked --version '=0.9.137' cargo-nextest
-
-# Build both runtime binaries
-cargo +1.95.0 build --locked --release
-
-# Run tests
-cargo +1.95.0 nextest run --locked --all-targets --all-features \
-  --test-threads 1 --retries 0 --no-fail-fast
-
-# Lint (zero warnings policy)
-cargo +1.95.0 clippy --locked --all-targets --all-features -- -D warnings
-
-# Format
-cargo +1.95.0 fmt --all
-
-# Run locally
-cargo +1.95.0 run --locked --bin hepta-runtime -- mcp
+```text
+python -B scripts/rea_compatibility_ledger.py check-mapping --require-parity
 ```
 
-### Running Tests
+The executable is the actual Python 3.14 interpreter selected on the original GitHub-hosted runner. Its invocation, resolved file, bytes, SHA-256, mode and version are recorded and compared after execution. The child command has no fixture root and no additional command-line options.
 
-```bash
-# Library configuration without remote filesystem support
-cargo +1.95.0 nextest run --locked --all-targets --no-default-features \
-  --test-threads 1 --retries 0 --no-fail-fast
+## Source and controller identity
 
-# Specific tests, still isolated by process
-cargo +1.95.0 nextest run --locked --all-targets --all-features \
-  --test-threads 1 --retries 0 -E 'test(test_view_file)'
+The product checkout is the actual published commit b5afc92f1fe5ac4168f9db61baadc730791b4341, tree 46cca9c8d36c5464f3c215f4ebd8081786c8c732, sole parent 93269cf7e158d4dd51125c3cee5929af6e3d32d7. It contains 5365 tracked files and 163747206 source bytes.
 
-# Include output from successful tests
-cargo +1.95.0 nextest run --locked --all-targets --all-features \
-  --test-threads 1 --retries 0 --no-fail-fast --success-output immediate
-```
+The complete original source map is retained unchanged: 1490337 bytes, SHA-256 6aa2d0f594a0a80fdfe20564d8c92f1465cd0fa07da7640bc79e7d6cee39b5bb, Git blob 322549fab4b9d15fa75c62cb142197699e9855de. Before and after the one CLI call, the driver reads every source file with same-FD identity checks, reproduces every mode/blob/size/SHA row, and requires the exact original full-map bytes and hash. It also compares the product's HEAD, raw HEAD file, tree, parent, raw index and clean working state.
 
-## Distribution and standalone bridge
+The controller has its own checkout and complete small tree, sole parent b5af, and unique branch audit/runtime-real-parity-cli-a6095. Its source, manifest, original map, spec and workflow are checked against the actual immutable controller Git tree and copied to create-only evidence. Both checkout identities and tool files are rechecked. No product ref or source file is written.
 
-Build from a Git checkout so Cargo uses the checked-in `vendor/ruzstd` decoder
-patch. The supported Linux artifact is produced by the manual private-release
-workflow in [CI and private release validation](.agents/release.md). Ordinary
-registry packaging omits the root patch and nested crate, so its file list is
-not a supported release contract. Historical retirement reduces that file list
-without changing Cargo metadata or the private-release deployment payload.
+The original disabled review is frozen in Git blob d7336a736617bb68acbcf875e1264aa66dbcf4e7. Root activation changes the spec enabled/state fields, this status explanation and their manifest identities. The new isolated ref starts this one observation. Controller commit/run/job identifiers must be read from actual GitHub records, not fabricated in advance.
 
-For a standalone read-only MCP bridge, copy
-[`deploy/readonly-bridge/bridge.py`](deploy/readonly-bridge/bridge.py). The existing
-`deploy/chatgpt_mcp_bridge.py` checkout entry delegates to that implementation.
-Its stdio/HTTP API and the installed standalone service path are unchanged.
+## Exact result and limits
 
-## Contributing, security and license
+A successful observation requires the real subprocess return code 3, empty original stderr, and exactly one original JSON stdout line. The entire parsed object must equal the exact published ledger summary plus mapping_check=PASS, parity_gate=OPEN, raw_reference_authenticity=NOT_REVERIFIED. It must report 229 published/open tools and 0 qualified tools. Raw stdout and stderr remain separate original files with their byte counts and SHA-256; the result marker additionally includes their canonical base64.
 
-See [CONTRIBUTING.md](CONTRIBUTING.md), [SECURITY.md](SECURITY.md) and the
-[Apache-2.0 license](LICENSE). Original Muvon copyright notices remain in derived
-source. Upstream package names, installation commands and badges belong to
-[Octofs at the imported revision](https://github.com/Muvon/octofs/blob/37b5d3d02be511bae86d91fa980996a5fe257d7b/README.md).
+This result confirms the existing refusal boundary. It does not qualify parity, reauthenticate raw reference material, or promote any operation from OPEN.
+
+The original command retains its full 60-second allowance and at most 3 seconds of cleanup. The newly declared outer driver is 120 seconds plus a 3-second hard backstop. It admits the CLI only if the full 60+3 seconds and 15 seconds of final-identity reserve remain. Command exit must be observed strictly before its own deadline. Cleanup time cannot make a late command successful.
+
+Every created subprocess writes directly to separate create-only stdout/stderr files. All exceptions retain those original files and clean the same owned process group within the existing cleanup endpoint. There is no timeout retry, systemctl operation, detached helper or second qualification invocation. These are process-group observations; no subreaper/ECHILD or whole-machine descendant proof is claimed. The external 123-second timeout remains an independent failure backstop. A summary or PASS marker alone never overrides a failed/timed-out GitHub execution step.
+
+The complete task directory is uploaded with always(), including partial evidence if the driver fails. There is no separate parsing/collector step that can discard raw evidence because an intermediate JSON file is partial. The small RESULT/TERMINAL markers support quick readback, while full source maps, controller inputs and every command stream remain in the original artifact. If summary/terminal publication itself fails, the job remains failed and the raw artifact is evidence only.
+
+## Coverage deliberately kept separate
+
+Original b5af jobs already ran catalog 11, joint source 90, REA 29 and mapper exit 0; the root reviewer closes CI 6 from the original broad logs. The passing parity fixture uses a temporary synthetic root, so it does not substitute for this real published-root CLI call.
+
+No 11/90/29/6 suite, mapper exit 0, HIA 95, trust 12, Cargo, native code, MCP, SSH, solver, cold bootstrap, candidate/adopt path or proof is executed here. Source136 v2 remains disabled and is not relabeled as passed.
+
+The prior source-metadata run 49032345468/job 150819060825 retains metadata PASS but collector/job FAIL, cause UNKNOWN, and its external controller-parent erratum. This new observation does not overwrite or reinterpret those originals.
+
+## Acceptance after an actual run
+
+The independent reader must bind the actual run/job/attempt and exact controller commit/tree to this review; both the execution step and artifact upload must succeed. It must retain the original expected exit 3, complete raw streams, unchanged full before/after maps, controller/product/tool identities and terminal deadline. Future execution values must come from original APIs and original bytes. An upload alone is not a qualification result.

@@ -1,0 +1,58 @@
+name: Exact b5af real parity CLI expected refusal
+
+on:
+  push:
+    branches:
+      - audit/runtime-real-parity-cli-a6095
+
+permissions:
+  contents: read
+
+env:
+  PYTHONDONTWRITEBYTECODE: '1'
+
+jobs:
+  parity-cli:
+    name: One published-root require-parity CLI with exit 3 expected
+    if: github.repository == 'TrillionniumFoundation/hepta-runtime'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - name: Checkout this independent immutable controller
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          path: controller
+          fetch-depth: 2
+          persist-credentials: false
+
+      - name: Checkout the exact b5af product separately
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: b5afc92f1fe5ac4168f9db61baadc730791b4341
+          path: runtime-source
+          fetch-depth: 2
+          persist-credentials: false
+
+      - name: Select the original Python 3.14 line
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.14'
+
+      - name: Observe the actual parity CLI once with its original exit
+        id: parity
+        run: |
+          set -euo pipefail
+          umask 022
+          /usr/bin/timeout --signal=KILL 123s \
+            python -I -B controller/audit-controller/parity_cli.py
+
+      - name: Retain complete original inputs, maps and streams
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: hia-runtime-real-parity-cli-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/hia-runtime-real-parity-cli/
+          if-no-files-found: error
+          include-hidden-files: true
+          retention-days: 14

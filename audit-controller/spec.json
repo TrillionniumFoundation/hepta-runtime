@@ -1,0 +1,80 @@
+{
+  "schema": "hepta.audit.runtime-real-parity-cli-spec.v1",
+  "enabled": true,
+  "state": "ACTIVATED_FOR_ONE_PUBLISHED_ROOT_EXPECTED_REFUSAL_OBSERVATION",
+  "scope": "Exactly one published-root CLI require-parity expected-exit3 observation; no Source136 rerun",
+  "controller_parent": "b5afc92f1fe5ac4168f9db61baadc730791b4341",
+  "controller_branch": "audit/runtime-real-parity-cli-a6095",
+  "product": {
+    "commit": "b5afc92f1fe5ac4168f9db61baadc730791b4341",
+    "tree": "46cca9c8d36c5464f3c215f4ebd8081786c8c732",
+    "parent": "93269cf7e158d4dd51125c3cee5929af6e3d32d7",
+    "files": 5365,
+    "source_bytes": 163747206
+  },
+  "source_map": {
+    "bytes": 1490337,
+    "sha256": "6aa2d0f594a0a80fdfe20564d8c92f1465cd0fa07da7640bc79e7d6cee39b5bb",
+    "git_blob": "322549fab4b9d15fa75c62cb142197699e9855de"
+  },
+  "command": [
+    "-B",
+    "scripts/rea_compatibility_ledger.py",
+    "check-mapping",
+    "--require-parity"
+  ],
+  "expected_exit": 3,
+  "expected_output": {
+    "mapping_check": "PASS",
+    "raw_reference_authenticity": "NOT_REVERIFIED",
+    "parity_gate": "OPEN",
+    "published_tools": 229,
+    "open_tools": 229,
+    "qualified_tools": 0,
+    "full_json": "Must equal the exact frozen published ledger.summary plus these three status fields"
+  },
+  "budget": {
+    "new_supervisor_seconds": 120,
+    "original_command_seconds": 60,
+    "original_cleanup_seconds": 3,
+    "final_identity_reserve_seconds": 15,
+    "external_backstop_seconds": 123
+  },
+  "budget_origin": "New 120-second supervisor includes complete source/controller/tool observations and one original 60-second command; original cleanup3 and source final reserve15 retained. Admission requires the full60+3+15 interval. Cleanup is not a successful workload window.",
+  "no_repeated_suites": [
+    "catalog11",
+    "joint-source90",
+    "REA29",
+    "CI6",
+    "mapper-exit0",
+    "HIA95",
+    "trust12"
+  ],
+  "no_Cargo_native_MCP_solver_execution": true,
+  "source136_v2_remains_disabled": true,
+  "coverage_review": {
+    "git_blob": "29d6dc3c444bfc7c4936855c5e5946608458c0bd",
+    "bytes": 42824,
+    "sha256": "2daff392b3f81fafb76d3b2a8b17194e95248ce31f0270be10a16ec44c207df3"
+  },
+  "disabled_source136_v2": {
+    "git_blob": "f5140c223be2d16d97c7074304fed10aec7b3205",
+    "tree": "d28862b024a19e129711614d1c0ed4769ff9f84a",
+    "executed": false
+  },
+  "metadata_history": {
+    "run": 49032345468,
+    "job": 150819060825,
+    "artifact": 16641444481,
+    "metadata": "PASS",
+    "collector": "FAIL",
+    "job_conclusion": "FAIL",
+    "collector_cause": "UNKNOWN",
+    "external_parent_erratum_preserved": true,
+    "no_old_bytes_modified": true
+  },
+  "actual_future_controller_commit": null,
+  "actual_future_run": null,
+  "actual_future_job": null,
+  "qualification_started": false
+}
