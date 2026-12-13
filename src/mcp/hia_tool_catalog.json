@@ -4456,7 +4456,8 @@
                             "canonical_lowering_unsupported",
                             "complete_native_rederivation",
                             "independent_safe_core_machine_validation",
-                            "independent_selfhost_scalar_shared_validation"
+                            "independent_selfhost_scalar_shared_validation",
+                            "independent_selfhost_scalar_leaf_validation"
                           ]
                         },
                         "installation": {
@@ -4904,7 +4905,7 @@
     },
     {
       "name": "hia_emit",
-      "description": "Emit machine code using the operator-selected HIA producer. The direct producer accepts canonical lowering or an explicit supported checked Agent machine plan. The selfhost producer defaults to explicit primitive v8 scalar canonical object output with its server-pinned compiler. An administrator may instead select selfhost-scalar-shared-v1: one pure primitive-v8 u8 argument/result and one straight-line block, with zero-import shared linkage and fresh independent supplied-byte proof before publication. That profile alone does not enable evaluation or adoption. A separate operator-selected selfhost-scalar-shared-execution-v1 enables bounded pure-u8 execution with fresh proof and complete live-image binding on every load. Callers cannot choose an executable, compiler pin or delivery/execution profile. No implicit optimizer, LLVM codegen or external assembler fallback is permitted. Shared output may use a separately identified linker. Reverify actual Core/plan bytes; build success does not claim execution or whole-language refinement. The build receipt retains the actual emitted object artifact and binds it to the final native bytes for independent consumers. Unsupported targets/plans return a diagnostic.",
+      "description": "Emit machine code using the operator-selected HIA producer. The direct producer accepts canonical lowering or an explicit supported checked Agent machine plan. The selfhost producer defaults to explicit primitive v8 scalar canonical object output with its server-pinned compiler. An administrator may instead select selfhost-scalar-shared-v1: one pure primitive-v8 u8 argument/result and one straight-line block, with zero-import shared linkage and fresh independent supplied-byte proof before publication. That profile alone does not enable evaluation or adoption. A separate operator-selected selfhost-scalar-shared-execution-v1 enables bounded pure-u8 execution with fresh proof and complete live-image binding on every load. Callers cannot choose an executable, compiler pin or delivery/execution profile. The separately selected selfhost-scalar-leaf-v1 accepts only explicit_scalar_leaf with a complete v1 register-plan artifact; its HIA generator owns frame admission, encoding and object bytes. Fresh LEAF_LAYOUT final-byte proof is mandatory. selfhost-scalar-leaf-execution-v1 separately enables fresh proof/load execution for that layout. No implicit optimizer, LLVM codegen or external assembler fallback is permitted. Shared output may use a separately identified linker. Reverify actual Core/plan bytes; build success does not claim execution or whole-language refinement. The build receipt retains the actual emitted object artifact and binds it to the final native bytes for independent consumers. Unsupported targets/plans return a diagnostic.",
       "inputSchema": {
         "$schema": "https://json-schema.org/draft/2020-12/schema",
         "type": "object",
@@ -5092,6 +5093,61 @@
                   "plan_profile",
                   "plan",
                   "verification_receipt"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "kind": {
+                    "const": "explicit_scalar_leaf"
+                  },
+                  "plan_profile": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:/-]{0,191}$"
+                      },
+                      "sha256": {
+                        "type": "string",
+                        "pattern": "^[0-9a-f]{64}$"
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "sha256"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "plan": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:/-]{0,191}$"
+                      },
+                      "sha256": {
+                        "type": "string",
+                        "pattern": "^[0-9a-f]{64}$"
+                      },
+                      "uri": {
+                        "type": "string",
+                        "pattern": "^hia://artifacts/[A-Za-z0-9][A-Za-z0-9._~-]{0,191}$"
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "sha256",
+                      "uri"
+                    ],
+                    "additionalProperties": false
+                  }
+                },
+                "required": [
+                  "kind",
+                  "plan_profile",
+                  "plan"
                 ],
                 "additionalProperties": false
               }
@@ -5288,7 +5344,11 @@
                 "const": false
               },
               "selfhost_delivery_profile": {
-                "const": "selfhost-scalar-shared-v1"
+                "type": "string",
+                "enum": [
+                  "selfhost-scalar-shared-v1",
+                  "selfhost-scalar-leaf-v1"
+                ]
               }
             },
             "required": [
@@ -5878,7 +5938,11 @@
                 "const": false
               },
               "selfhost_execution_profile": {
-                "const": "selfhost-scalar-shared-execution-v1"
+                "type": "string",
+                "enum": [
+                  "selfhost-scalar-shared-execution-v1",
+                  "selfhost-scalar-leaf-execution-v1"
+                ]
               }
             },
             "required": [
@@ -6374,7 +6438,11 @@
                 "const": true
               },
               "selfhost_execution_profile": {
-                "const": "selfhost-scalar-shared-execution-v1"
+                "type": "string",
+                "enum": [
+                  "selfhost-scalar-shared-execution-v1",
+                  "selfhost-scalar-leaf-execution-v1"
+                ]
               }
             },
             "required": [

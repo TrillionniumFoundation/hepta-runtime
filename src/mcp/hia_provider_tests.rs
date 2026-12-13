@@ -1782,6 +1782,25 @@ fn scalar_leaf_emission_binding_requires_explicit_leaf_codegen() {
 	report["response"]["result"]["linker_used"] = json!(true);
 	let profile = leaf_selfhost_config(false).hia_worker.unwrap();
 	validate_result_bindings("hia_emit", &arguments, &report["response"], &profile).unwrap();
+	let request = prepare_request(
+		&leaf_selfhost_config(false),
+		"hia_emit",
+		arguments.clone(),
+		Path::new("/controller"),
+	)
+	.unwrap();
+	let mut complete = rejected_report(&request);
+	complete["response"] = report["response"].clone();
+	validate_report(&request, &serde_json::to_vec(&complete).unwrap(), 0).unwrap();
+	let mut premature = arguments.clone();
+	premature["codegen"]["verification_receipt"] = reference.clone();
+	assert!(prepare_request(
+		&leaf_selfhost_config(false),
+		"hia_emit",
+		premature,
+		Path::new("/controller")
+	)
+	.is_err());
 	for codegen in ["canonical", "agent_plan"] {
 		let mut changed = arguments.clone();
 		changed["codegen"]["kind"] = json!(codegen);
@@ -1850,7 +1869,16 @@ fn scalar_leaf_proof_binding_cannot_reuse_the_b04_checker_identity() {
 			"candidate":check["subject"]["candidate"], "base_program":null,
 			"validation_profile":check["profile"], "subject":subject,
 			"claims":["lowering_refinement"]});
-		let result = validate_result_bindings("hia_verify", &arguments, &response, profile);
+		let request = prepare_request(
+			&selected,
+			"hia_verify",
+			arguments.clone(),
+			Path::new("/controller"),
+		)
+		.unwrap();
+		let mut complete = rejected_report(&request);
+		complete["response"] = response.clone();
+		let result = validate_report(&request, &serde_json::to_vec(&complete).unwrap(), 0);
 		if profile.selfhost_delivery_profile.as_deref() == Some(SELFHOST_SCALAR_LEAF_DELIVERY) {
 			result.unwrap();
 			for method in [
@@ -1874,6 +1902,7 @@ fn scalar_leaf_proof_binding_cannot_reuse_the_b04_checker_identity() {
 fn scalar_leaf_execution_binding_requires_the_new_explicit_execution_selection() {
 	for tool in ["hia_evaluate", "hia_adopt"] {
 		let (selected, report) = execution_scope_report(&leaf_selfhost_config(true), tool);
+		validate_report(&selected, &serde_json::to_vec(&report).unwrap(), 0).unwrap();
 		validate_result_bindings(
 			tool,
 			&selected.worker.arguments,

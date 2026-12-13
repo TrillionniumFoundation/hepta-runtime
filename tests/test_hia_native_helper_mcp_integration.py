@@ -927,5 +927,177 @@ class SelfhostScalarExecutionEvidenceControls(unittest.TestCase):
                     integration.main(arguments + extra)
 
 
+
+class NativeScalarLeafEvidenceControls(SelfhostScalarSharedEvidenceControls):
+    """Synthetic receipt/schema controls; these fixture bytes never execute."""
+
+    def setUp(self):
+        super().setUp()
+        self.plan = {"schema": "hepta.hia.scalar-leaf-plan.v1",
+            "profile": "hepta.hia.pure-u8-sysv-leaf.x86_64.v1",
+            "core_sha256": "c" * 64, "value_registers": {"x": "r8"}}
+        plan_sha = sha256(integration.encoded(self.plan)).hexdigest()
+        self.manifest = {"schema": "hepta.hia.native-scalar-leaf-producer.v1",
+            "executable_sha256": "1" * 64, "image_sha256": "2" * 64,
+            "source_sha256": {"fixture": "3" * 64}, "compiler_sha256": "4" * 64,
+            "cold_report_sha256": self.cold_sha}
+        selected = {"producer_manifest_sha256": self.manifest_sha,
+            "producer_executable_sha256": self.manifest["executable_sha256"],
+            "producer_image_sha256": self.manifest["image_sha256"],
+            "producer_source_sha256": self.manifest["source_sha256"],
+            "compiler_sha256": self.manifest["compiler_sha256"],
+            "cold_report_sha256": self.cold_sha}
+        self.producer = {"schema": "hepta.hia.agent.scalar-leaf-producer.v1",
+            "kind": "selfhost", "profile": "hepta.hia.native-pure-u8-leaf-producer.x86_64.v1",
+            "target": "x86_64-unknown-linux-gnu", "manifest_schema": self.manifest["schema"],
+            "delivery_profile": integration.SELFHOST_SCALAR_LEAF_DELIVERY,
+            "whole_worker_self_hosted": False, **selected}
+        self.pins["backend_sha256"] = sha256(integration.encoded({"producer": self.producer,
+            "worker_source_sha256": self.pins["worker_sha256"]})).hexdigest()
+        self.build["selfhost_delivery_profile"] = integration.SELFHOST_SCALAR_LEAF_DELIVERY
+        self.receipt.update(installation=copy.deepcopy(self.pins), producer=copy.deepcopy(self.producer),
+            delivery_profile=integration.SELFHOST_SCALAR_LEAF_DELIVERY, machine_plan=copy.deepcopy(self.plan),
+            codegen={"kind": "explicit_scalar_leaf",
+                "plan": {"id": "plan", "sha256": plan_sha, "uri": "hia://artifacts/plan"}})
+        native = self.receipt["native_build"]
+        native.update(schema="hepta.hia.agent.selfhost-leaf-build.v1", kind="shared",
+            core_sha256=self.plan["core_sha256"], input_sha256="5" * 64,
+            producer=copy.deepcopy(self.producer), implementation_sha256=self.pins["backend_sha256"],
+            delivery_profile=integration.SELFHOST_SCALAR_LEAF_DELIVERY,
+            machine_plan_sha256=plan_sha, foreign_buffer_exports=[])
+
+        raw = {"schema": "hepta.hia.native-scalar-leaf-emission.v1",
+            "status": "native_emitted_not_executed", "profile": self.producer["profile"],
+            "core_sha256": self.plan["core_sha256"], "input_sha256": native["input_sha256"],
+            "machine_plan_sha256": plan_sha, "frame_sha256": "6" * 64,
+            **selected, "object_sha256": sha256(self.data).hexdigest(), "object_bytes": len(self.data),
+            "kernel_executable_seals": 15,
+            "capture": {"execution": "sealed-memfd-exec", "returncode": 0, "leader_reaped": True,
+                "stdout_complete": True, "stderr_complete": True, "stderr_bytes": 0,
+                "stdin_sha256": "6" * 64, "stdin_written_bytes": 64,
+                "stdout_sha256": sha256(self.data).hexdigest(), "stdout_bytes": len(self.data)},
+            "claims": {"native_frame_and_plan_admission": True, "native_instruction_and_elf_bytes": True,
+                "python_emitter_used": False, "external_assembler_used": False, "external_linker_used": False,
+                "fallback_used": False, "compiler_executed": True, "generated_program_executed": False,
+                "independent_final_byte_proof": False, "operator_pin_is_correctness_proof": False,
+                "whole_language_soundness_proved": False, "production_mcp_activated": False}}
+        native["producer_receipt"] = raw
+        self.linked.update(schema="hepta.hia.native-scalar-leaf-shared-build.v1",
+            artifact_layout=integration.SELFHOST_SCALAR_LEAF_LAYOUT,
+            core_sha256=self.plan["core_sha256"], input_sha256=native["input_sha256"],
+            machine_plan_sha256=plan_sha, object_bytes=len(self.data), artifact_bytes=len(self.final),
+            producer=copy.deepcopy(self.producer), producer_receipt=copy.deepcopy(raw))
+        self.linked["claims"].update(explicit_complete_register_plan=True,
+            implicit_profitability_optimizer_used=False, python_emitter_used=False, fallback_used=False,
+            whole_worker_self_hosted=False, whole_language_soundness_proved=False, production_activated=False)
+        check = self.proof["checks"][0]
+        check["checker"].update(method=integration.SELFHOST_SCALAR_LEAF_METHOD,
+            installation=copy.deepcopy(self.pins))
+        self.evidence.update(method=integration.SELFHOST_SCALAR_LEAF_METHOD,
+            delivery_profile=integration.SELFHOST_SCALAR_LEAF_DELIVERY)
+        self.evidence["artifact_binding"].update(machine_plan_sha256=plan_sha,
+            artifact_layout=integration.SELFHOST_SCALAR_LEAF_LAYOUT)
+        for validation in (self.linked["validation"], self.evidence["validation"]):
+            validation["subject"].update(core_sha256=self.plan["core_sha256"],
+                artifact_layout=integration.SELFHOST_SCALAR_LEAF_LAYOUT)
+            validation["image_binding"] = {"layout": integration.SELFHOST_SCALAR_LEAF_LAYOUT}
+
+    def validate(self):
+        integration.validate_selfhost_scalar_leaf_capture(self.build, self.receipt, self.linked,
+            self.proof, self.evidence, self.data, self.final, self.query_data, pins=self.pins,
+            producer=self.producer, manifest=self.manifest, manifest_sha256=self.manifest_sha,
+            cold_report_sha256=self.cold_sha, plan=self.plan)
+
+    def test_explicit_plan_layout_and_native_producer_cannot_be_rebound(self):
+        for mutation in ("plan", "schema", "layout", "producer", "seals", "frame", "missing_digest", "input"):
+            with self.subTest(mutation=mutation):
+                self.setUp()
+                raw = self.receipt["native_build"]["producer_receipt"]
+                if mutation == "plan":
+                    self.plan["value_registers"]["x"] = "r9"
+                elif mutation == "schema":
+                    self.manifest["schema"] = "hepta.hia.program.compiler-manifest.v1"
+                elif mutation == "layout":
+                    self.evidence["validation"]["subject"]["artifact_layout"] = "old-shared-layout"
+                elif mutation == "producer":
+                    raw["claims"]["python_emitter_used"] = True
+                elif mutation == "seals":
+                    raw["kernel_executable_seals"] = 0
+                elif mutation == "frame":
+                    raw["capture"]["stdin_sha256"] = "0" * 64
+                elif mutation == "missing_digest":
+                    raw.pop("frame_sha256")
+                    raw["capture"].pop("stdin_sha256")
+                else:
+                    raw["input_sha256"] = "0" * 64
+                with self.assertRaises(RuntimeError):
+                    self.validate()
+
+
+class NativeScalarLeafExecutionEvidenceControls(unittest.TestCase):
+    """Finite observation consumers; no native program or solver is run here."""
+
+    def setUp(self):
+        fixture = SelfhostScalarExecutionEvidenceControls()
+        fixture.setUp()
+        for name in ("cases", "baseline", "candidate", "query_data", "measured", "evaluation", "costs"):
+            setattr(self, name, copy.deepcopy(getattr(fixture, name)))
+        self.evaluation["selfhost_execution_profile"] = integration.SELFHOST_SCALAR_LEAF_EXECUTION
+        for side in ("baseline", "candidate"):
+            run = self.measured["native_runs"][side]["normal"]
+            run["selfhost_execution_profile"] = integration.SELFHOST_SCALAR_LEAF_EXECUTION
+            report = run["report"]
+            report.update(schema="hepta.hia.agent.selfhost-scalar-leaf-execution-observation.v1",
+                selfhost_execution_profile=integration.SELFHOST_SCALAR_LEAF_EXECUTION,
+                argument_high_bit_patterns=["0", "256", "9223372036854775808", "18446744073709551360"])
+            report["validation"]["subject"]["artifact_layout"] = integration.SELFHOST_SCALAR_LEAF_LAYOUT
+            report["validation"]["image_binding"]["layout"] = integration.SELFHOST_SCALAR_LEAF_LAYOUT
+            for key in ("loaded_before", "loaded_after"):
+                report[key]["image_binding"]["layout"] = integration.SELFHOST_SCALAR_LEAF_LAYOUT
+
+    def validate(self):
+        return integration.validate_selfhost_scalar_execution_capture(self.evaluation,
+            self.measured, self.costs, baseline=self.baseline, candidate=self.candidate,
+            cases=self.cases, query_data=self.query_data,
+            execution_profile=integration.SELFHOST_SCALAR_LEAF_EXECUTION)
+
+    def test_exact_leaf_selection_observes_original_pair_without_promoting_costs(self):
+        self.assertEqual(self.validate(), {123, 124})
+        with self.assertRaises(RuntimeError):
+            integration.validate_selfhost_scalar_execution_capture(self.evaluation,
+                self.measured, self.costs, baseline=self.baseline, candidate=self.candidate,
+                cases=self.cases, query_data=self.query_data)
+
+    def test_shared_layout_schema_or_dirty_high_word_observations_cannot_be_reused(self):
+        for mutation in ("profile", "schema", "layout", "pattern", "probe", "cost"):
+            with self.subTest(mutation=mutation):
+                self.setUp()
+                run = self.measured["native_runs"]["candidate"]["normal"]
+                report = run["report"]
+                if mutation == "profile":
+                    run["selfhost_execution_profile"] = integration.SELFHOST_SCALAR_SHARED_EXECUTION
+                elif mutation == "schema":
+                    report["schema"] = "hepta.hia.agent.selfhost-scalar-shared-execution-observation.v1"
+                elif mutation == "layout":
+                    report["validation"]["subject"]["artifact_layout"] = "old-shared-layout"
+                elif mutation == "pattern":
+                    report["argument_high_bit_patterns"][2] = "0"
+                elif mutation == "probe":
+                    report["observations"][0]["abi_probe_rax"][0] = str((1 << 32) + 16)
+                else:
+                    self.costs["net_optimization_benefit_proved"] = True
+                with self.assertRaises(RuntimeError):
+                    self.validate()
+
+    def test_leaf_cli_retains_all_prior_control_scenarios(self):
+        arguments = ["--runtime", "/fixture/runtime", "--runtime-source", "/fixture/runtime-source",
+            "--hepta", "/fixture/hepta", "--expected-runtime-source", "a" * 40,
+            "--expected-hepta-source", "b" * 40, "--cold-report", "/fixture/cold.json",
+            "--output", "/fixture/output", "--selfhost-scalar-leaf-execution"]
+        with mock.patch.object(integration.subprocess, "Popen", side_effect=AssertionError("process started")):
+            with self.assertRaisesRegex(RuntimeError, "retains every original"):
+                integration.main(arguments)
+
+
 if __name__ == "__main__":
     unittest.main()
