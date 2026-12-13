@@ -1,0 +1,159 @@
+{
+  "TMPDIR": "/home/qian-qi/hia-audit-38b4-20261211/evidence/runtime/b11-joint-v2/tmp-light-controls-v1",
+  "commands": [
+    {
+      "args": [
+        "/home/qian-qi/.cargo/bin/cargo",
+        "+1.95.0",
+        "fmt",
+        "--all"
+      ],
+      "bytes": 0,
+      "log": "/home/qian-qi/hia-audit-38b4-20261211/evidence/runtime/b11-joint-v2/light-v1-format.log",
+      "name": "format",
+      "returncode": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "tail": "",
+      "wall_ns": 1566924191
+    },
+    {
+      "args": [
+        "/home/qian-qi/.cargo/bin/cargo",
+        "+1.95.0",
+        "fmt",
+        "--all",
+        "--",
+        "--check"
+      ],
+      "bytes": 0,
+      "log": "/home/qian-qi/hia-audit-38b4-20261211/evidence/runtime/b11-joint-v2/light-v1-format-check.log",
+      "name": "format-check",
+      "returncode": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "tail": "",
+      "wall_ns": 1366805736
+    },
+    {
+      "args": [
+        "/home/qian-qi/hia-audit-38b4-20261211/audit-venv/bin/python",
+        "-I",
+        "-B",
+        "tests/test_hia_native_helper_mcp_integration.py"
+      ],
+      "bytes": 146,
+      "log": "/home/qian-qi/hia-audit-38b4-20261211/evidence/runtime/b11-joint-v2/light-v1-harness-controls.log",
+      "name": "harness-controls",
+      "returncode": 0,
+      "sha256": "6ce037765a2500f491ebf9fcd74f9534fcd4c71ac8636f793267fcab42669066",
+      "tail": "...............................................\n----------------------------------------------------------------------\nRan 47 tests in 0.462s\n\nOK\n",
+      "wall_ns": 565448348
+    },
+    {
+      "args": [
+        "/home/qian-qi/hia-audit-38b4-20261211/audit-venv/bin/python",
+        "-I",
+        "-B",
+        "tests/hia_mcp_catalog_tests.py"
+      ],
+      "bytes": 110,
+      "log": "/home/qian-qi/hia-audit-38b4-20261211/evidence/runtime/b11-joint-v2/light-v1-catalog-controls.log",
+      "name": "catalog-controls",
+      "returncode": 0,
+      "sha256": "2de6a7c11f779ee6c19d165f6d2ccffaf57f9448dde7f49719987feac3d61bc8",
+      "tail": "...........\n----------------------------------------------------------------------\nRan 11 tests in 0.144s\n\nOK\n",
+      "wall_ns": 214230270
+    }
+  ],
+  "ledger": {
+    "generator": "scripts.rea_compatibility_ledger.assemble_ledger plus check_mapping",
+    "raw_reference_authenticity": "NOT_REVERIFIED",
+    "summary": {
+      "by_family": {
+        "adb": {
+          "qualified_tools": 0,
+          "upstream_tools": 24
+        },
+        "android": {
+          "qualified_tools": 0,
+          "upstream_tools": 5
+        },
+        "apktool": {
+          "qualified_tools": 0,
+          "upstream_tools": 2
+        },
+        "application": {
+          "qualified_tools": 0,
+          "upstream_tools": 18
+        },
+        "artifact": {
+          "qualified_tools": 0,
+          "upstream_tools": 23
+        },
+        "browser": {
+          "qualified_tools": 0,
+          "upstream_tools": 12
+        },
+        "direct": {
+          "qualified_tools": 0,
+          "upstream_tools": 41
+        },
+        "electron": {
+          "qualified_tools": 0,
+          "upstream_tools": 6
+        },
+        "enhanced": {
+          "qualified_tools": 0,
+          "upstream_tools": 15
+        },
+        "firmware": {
+          "qualified_tools": 0,
+          "upstream_tools": 2
+        },
+        "flutter": {
+          "qualified_tools": 0,
+          "upstream_tools": 2
+        },
+        "frida": {
+          "qualified_tools": 0,
+          "upstream_tools": 9
+        },
+        "javascript-runtime": {
+          "qualified_tools": 0,
+          "upstream_tools": 2
+        },
+        "jeb": {
+          "qualified_tools": 0,
+          "upstream_tools": 4
+        },
+        "managed": {
+          "qualified_tools": 0,
+          "upstream_tools": 7
+        },
+        "native": {
+          "qualified_tools": 0,
+          "upstream_tools": 32
+        },
+        "pcap": {
+          "qualified_tools": 0,
+          "upstream_tools": 2
+        },
+        "session": {
+          "qualified_tools": 0,
+          "upstream_tools": 23
+        }
+      },
+      "families": 18,
+      "implementation_counts": {
+        "absent": 187,
+        "partial_operation": 23,
+        "related_facility": 19
+      },
+      "native_interfaces": 37,
+      "open_tools": 229,
+      "published_tools": 229,
+      "qualified_tools": 0
+    }
+  },
+  "scope": "new draft controls only; original 59x2 and B04 jobs not repeated",
+  "status": "PASS"
+}
