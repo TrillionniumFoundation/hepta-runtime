@@ -207,11 +207,17 @@ impl Backend for Host {
 					value[i] += episode(items)?[0];
 				}
 			}
-			for (i, item) in panel.iter_mut().enumerate() {
-				item.lower = item
-					.lower
-					.min(value[i].div_euclid((samples.len() / 4) as i64));
-				item.unknown += missing[i];
+			let offset = usize::from(v8) * 12;
+			for (i, item) in panel[offset..offset + 12].iter_mut().enumerate() {
+				item.lower = value[i].div_euclid((samples.len() / 4) as i64);
+				item.unknown = missing[i];
+				println!(
+					"cell {} {} {} {}",
+					if data == self.dev { "dev" } else { "later" },
+					offset + i,
+					item.lower,
+					item.unknown
+				);
 			}
 			println!(
 				"{} {} {calls} {puts} {} {} {}",

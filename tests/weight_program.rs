@@ -46,6 +46,16 @@ impl Backend for TestHost {
 			unknown: 0,
 			retention_ok: true,
 		});
+		if v == 4 {
+			// The minimum across readouts increases from ten to eleven;
+			// the calibrated counterpart drops from thirteen to eleven.
+			panel[0].lower = 12;
+			panel[12].lower = 11;
+		} else if v == 0 {
+			panel[12].lower = 13;
+		} else {
+			panel[12].lower += 3;
+		}
 		if held && v == 3 {
 			panel[11].lower = 8;
 		}
@@ -160,5 +170,29 @@ fn all_cash_extrema_and_ties() -> Result<()> {
 		episode([Some(0), None, Some(0), Some(0)])?,
 		[-15 * LIMIT / 16, 15 * LIMIT / 16]
 	);
+	Ok(())
+}
+
+#[test]
+fn readout_regression_rejects_before_holdout() -> Result<()> {
+	let h = host();
+	let s = word(0.);
+	assert!(preview(&h, &policy(), &s, &[&word(4.)])?.is_none());
+	assert_eq!((h.writes.get(), h.holdouts.get()), (2, 0));
+	Ok(())
+}
+
+#[test]
+fn reject_sub_ulp_excess_before_writing() -> Result<()> {
+	let h = host();
+	let mut p = policy();
+	p.protected.clear();
+	p.max_l2 = 60.;
+	p.max_writes = 2;
+	let mut trial = word(60.);
+	trial[4..].copy_from_slice(&2f32.powi(-24).to_le_bytes());
+	assert!(preview(&h, &p, &word(0.), &[&trial]).is_err());
+	assert_eq!(h.writes.get(), 0);
+	assert!(preview(&h, &p, &word(0.), &[&word(60.)])?.is_some());
 	Ok(())
 }

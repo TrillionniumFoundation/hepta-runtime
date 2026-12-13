@@ -31,7 +31,7 @@ def build(source, target):
     target.mkdir(parents=True, exist_ok=True)
     receipt = {}
     with compiler(source) as (assemble, machine):
-        for name in ("accum","project","locate","swap","envelope","selector","swap_price"):
+        for name in ("accum","project","locate","swap","envelope","selector","swap_price","dominance"):
             src = (D / "code" / (name+".hepta")).read_bytes()
             lib = target/("libwsp15_"+name+".so")
             result = machine(assemble(src),lib,linker="ld",foreign_buffer_exports=((name,1<<20),))

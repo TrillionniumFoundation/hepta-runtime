@@ -18,6 +18,10 @@
 use anyhow::{ensure, Result};
 use sha2::{Digest, Sha256};
 
+#[path = "energy.rs"]
+mod energy;
+use energy::ExactEnergy;
+
 pub type Id = [u8; 32];
 
 pub fn digest(input: &[u8]) -> Id {
@@ -84,7 +88,9 @@ pub struct Scenario {
 	pub unknown: u32,
 	pub retention_ok: bool,
 }
-pub type Panel = [Scenario; 12];
+/// Pair raw and calibrated results separately before minimizing gain.
+/// Layout is readout, then delay, then additional cost (2 x 3 x 4).
+pub type Panel = [Scenario; 24];
 
 /// Trusted adapters implement this with prelinked HIA kernels. No function
 /// addresses, caller-supplied performance claims, or scripts cross the wire.
@@ -106,7 +112,7 @@ pub struct Preview {
 fn inspect(source: &[u8], image: &[u8], policy: &Policy) -> Result<usize> {
 	ensure!(source.len() == image.len(), "layout mismatch");
 	let mut count = 0;
-	let mut energy = 0.;
+	let mut energy = ExactEnergy::default();
 	for (a, b) in source.chunks_exact(4).zip(image.chunks_exact(4)) {
 		let before = f32::from_le_bytes(a.try_into()?);
 		let after = f32::from_le_bytes(b.try_into()?);
@@ -116,7 +122,7 @@ fn inspect(source: &[u8], image: &[u8], policy: &Policy) -> Result<usize> {
 		);
 		if a != b {
 			count += 1;
-			energy += (f64::from(before) - f64::from(after)).powi(2);
+			energy.add(before, after);
 		}
 	}
 	for &index in &policy.protected {
@@ -125,7 +131,7 @@ fn inspect(source: &[u8], image: &[u8], policy: &Policy) -> Result<usize> {
 		ensure!(source[j..j + 4] == image[j..j + 4], "protected coordinate");
 	}
 	ensure!(
-		count > 0 && count <= policy.max_writes && energy.sqrt() <= policy.max_l2,
+		count > 0 && count <= policy.max_writes && energy.within(policy.max_l2),
 		"edit budget"
 	);
 	Ok(count)

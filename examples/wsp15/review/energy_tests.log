@@ -1,0 +1,22 @@
+energy.rs 786c884c5c9c5418b182ef535cd2b470d4f9587d1e373692a26038d7db2967a0
+energy_tests.rs eb870c134b093928b2701aa6c8775856aa8b39fbb972a89bee87713eabfcc714
+rustfmt --edition 2021 --config hard_tabs=true,max_width=100 --check src/energy.rs 0
+cargo test --offline --lib -- --test-threads=1 0
+running 4 tests
+test energy::energy_tests::differential_mixed_vectors ... ok
+test energy::energy_tests::every_exponent_and_both_mantissa_extremes ... ok
+test energy::energy_tests::invalid_values_cannot_be_repaired_by_later_updates ... ok
+test energy::energy_tests::strict_radius_and_subnormal_residual ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.10s
+
+
+cargo clippy --offline --all-targets -- -D warnings 0
+cargo test --offline --release --lib -- --test-threads=1 0
+running 4 tests
+test energy::energy_tests::differential_mixed_vectors ... ok
+test energy::energy_tests::every_exponent_and_both_mantissa_extremes ... ok
+test energy::energy_tests::invalid_values_cannot_be_repaired_by_later_updates ... ok
+test energy::energy_tests::strict_radius_and_subnormal_residual ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
