@@ -40,7 +40,7 @@ permissions:
 env:
   # Freeze this feature pair; historical results retain their original source pins.
   # The exact producer must still pass all existing Runtime admission checks.
-  HEPTA_SOURCE_SHA: '1775befa43cdb540e5083e4201cb906ad9ad28e8'
+  HEPTA_SOURCE_SHA: '7486880f39d0b422bf724475ac9d61ed9ebdc82b'
   CARGO_INCREMENTAL: '0'
   CARGO_PROFILE_DEV_DEBUG: '0'
   CARGO_PROFILE_TEST_DEBUG: '0'
@@ -65,6 +65,11 @@ jobs:
           ref: ${{ env.HEPTA_SOURCE_SHA }}
           path: hia-source
           persist-credentials: false
+
+      - name: Restore original reviewed catalog checker source
+        run: |
+          set -euo pipefail
+          git fetch --no-tags --depth=1 origin 02c390876d4681ddfb90bb9dd6269bbf4e6f6419
 
       - name: Preserve candidate source identities
         env:
@@ -157,6 +162,7 @@ jobs:
             --output "$RUNNER_TEMP/hia-common-native" \
             --selfhost-object-producer \
             --selfhost-scalar-shared-producer \
+            --selfhost-scalar-shared-execution \
             --allow-disposable-sshd 2>&1 | tee "$RUNNER_TEMP/hia-common-stage/integration.log"
 
       - name: Preserve original stage outcomes

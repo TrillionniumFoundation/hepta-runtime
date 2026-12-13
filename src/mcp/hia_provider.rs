@@ -19,6 +19,7 @@ use super::runtime::config::{runtime_config, valid_name, Platform, RuntimeConfig
 use super::runtime::jobs::ProcessStartParams;
 
 const SELFHOST_SCALAR_SHARED_DELIVERY: &str = "selfhost-scalar-shared-v1";
+const SELFHOST_SCALAR_SHARED_EXECUTION: &str = "selfhost-scalar-shared-execution-v1";
 
 #[derive(Clone, Debug, Deserialize, Serialize, PartialEq, Eq)]
 #[serde(deny_unknown_fields)]
@@ -50,6 +51,9 @@ pub struct HiaWorkerProfile {
 	/// Explicit finite shared delivery; absence preserves the canonical object producer.
 	#[serde(default, skip_serializing_if = "Option::is_none")]
 	pub selfhost_delivery_profile: Option<String>,
+	/// Execution is a separate administrator capability; omission preserves existing identities.
+	#[serde(default, skip_serializing_if = "Option::is_none")]
+	pub selfhost_execution_profile: Option<String>,
 	#[serde(default = "default_timeout")]
 	pub timeout_seconds: u64,
 	#[serde(default = "default_memory")]
@@ -133,6 +137,15 @@ pub(super) fn validate_profile(config: &RuntimeConfig) -> Result<()> {
 			bail!(
 				"HIA shared delivery requires the admitted scalar profile and paired compiler pins"
 			);
+		}
+	}
+	if let Some(execution) = &profile.selfhost_execution_profile {
+		if execution != SELFHOST_SCALAR_SHARED_EXECUTION
+			|| profile.selfhost_delivery_profile.as_deref() != Some(SELFHOST_SCALAR_SHARED_DELIVERY)
+			|| profile.selfhost_compiler_manifest.is_none()
+			|| profile.selfhost_compiler_sha256.is_none()
+		{
+			bail!("HIA scalar shared execution requires its explicit profile, shared delivery and paired compiler pins");
 		}
 	}
 	if !(1..=3600).contains(&profile.timeout_seconds)
@@ -385,6 +398,9 @@ pub(super) fn prepare_request(
 	if let Some(delivery) = &profile.selfhost_delivery_profile {
 		args.extend(["--selfhost-delivery-profile".into(), delivery.clone()]);
 	}
+	if let Some(execution) = &profile.selfhost_execution_profile {
+		args.extend(["--selfhost-execution-profile".into(), execution.clone()]);
+	}
 	args.push("--request-json-stdin".into());
 	let mut stdin = String::from_utf8(canonical(&serde_json::to_value(&worker)?)?)?;
 	stdin.push('\n');
@@ -551,8 +567,19 @@ fn validate_result_bindings(
 			}
 		}
 	}
-	if profile.selfhost_delivery_profile.is_some() && matches!(tool, "hia_evaluate" | "hia_adopt") {
-		bail!("HIA scalar shared delivery does not support evaluation or adoption");
+	if matches!(tool, "hia_evaluate" | "hia_adopt") {
+		match profile.selfhost_execution_profile.as_deref() {
+			Some(SELFHOST_SCALAR_SHARED_EXECUTION)
+				if result["selfhost_execution_profile"] == SELFHOST_SCALAR_SHARED_EXECUTION => {}
+			None if result.get("selfhost_execution_profile").is_none() => {}
+			_ => bail!("HIA result differs from the administrator-selected execution profile"),
+		}
+		if profile.selfhost_delivery_profile.is_some()
+			&& profile.selfhost_execution_profile.as_deref()
+				!= Some(SELFHOST_SCALAR_SHARED_EXECUTION)
+		{
+			bail!("HIA scalar shared delivery does not support evaluation or adoption");
+		}
 	}
 	if tool == "hia_describe" && result["catalog_sha256"] != profile.catalog_sha256 {
 		bail!("HIA discovery changed the admitted catalog identity");

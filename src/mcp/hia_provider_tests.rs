@@ -83,7 +83,8 @@ fn absent_native_helper_selection_preserves_legacy_profile_bytes() {
 		.iter()
 		.any(|arg| arg.contains("native-helpers")
 			|| arg.contains("selfhost-compiler")
-			|| arg.contains("selfhost-delivery")));
+			|| arg.contains("selfhost-delivery")
+			|| arg.contains("selfhost-execution")));
 	validate_report(
 		&prepared,
 		&serde_json::to_vec(&rejected_report(&prepared)).unwrap(),
@@ -1299,7 +1300,12 @@ fn scalar_shared_emission_preserves_selected_format_and_nonexecution_scope() {
 
 #[test]
 fn scalar_shared_proof_method_is_bound_to_its_selected_delivery() {
-	for selected in [config(), selfhost_config(), shared_selfhost_config()] {
+	for selected in [
+		config(),
+		selfhost_config(),
+		shared_selfhost_config(),
+		executing_shared_selfhost_config(),
+	] {
 		let (_, baseline) = scoped_verification_report();
 		let mut response = baseline["response"].clone();
 		let reference = response["result"]["candidate"].clone();
@@ -1343,4 +1349,224 @@ fn scalar_shared_proof_method_is_bound_to_its_selected_delivery() {
 			assert!(admitted.is_err());
 		}
 	}
+}
+
+fn executing_shared_selfhost_config() -> RuntimeConfig {
+	let mut config = shared_selfhost_config();
+	config
+		.hia_worker
+		.as_mut()
+		.unwrap()
+		.selfhost_execution_profile = Some(SELFHOST_SCALAR_SHARED_EXECUTION.into());
+	config
+}
+
+#[test]
+fn scalar_shared_execution_preserves_owner_and_binds_fixed_admin_inputs() {
+	let prepare = |config: &RuntimeConfig| {
+		prepare_request(
+			config,
+			"hia_artifact",
+			artifact_request("input"),
+			Path::new("/controller"),
+		)
+		.unwrap()
+	};
+	let delivery = prepare(&shared_selfhost_config());
+	let execution = prepare(&executing_shared_selfhost_config());
+	let repeated = prepare(&executing_shared_selfhost_config());
+	assert_eq!(
+		delivery.params.idempotency_key,
+		execution.params.idempotency_key
+	);
+	assert_eq!(
+		execution.params.idempotency_key,
+		repeated.params.idempotency_key
+	);
+	assert_eq!(execution.params.stdin, repeated.params.stdin);
+	assert_ne!(
+		delivery.worker.profile_sha256,
+		execution.worker.profile_sha256
+	);
+	assert_ne!(
+		delivery.worker.request_sha256,
+		execution.worker.request_sha256
+	);
+	assert_ne!(
+		super::super::runtime::jobs::request_digest(&delivery.params).unwrap(),
+		super::super::runtime::jobs::request_digest(&execution.params).unwrap()
+	);
+	assert!(serde_json::to_value(&delivery.profile)
+		.unwrap()
+		.get("selfhost_execution_profile")
+		.is_none());
+	assert_eq!(
+		serde_json::to_value(&execution.profile).unwrap()["selfhost_execution_profile"],
+		SELFHOST_SCALAR_SHARED_EXECUTION
+	);
+	assert_eq!(
+		execution
+			.params
+			.args
+			.windows(2)
+			.filter(|pair| pair[0] == "--selfhost-execution-profile"
+				&& pair[1] == SELFHOST_SCALAR_SHARED_EXECUTION)
+			.count(),
+		1
+	);
+	assert!(!delivery
+		.params
+		.args
+		.iter()
+		.any(|arg| arg == "--selfhost-execution-profile"));
+	assert!(!execution
+		.params
+		.env
+		.keys()
+		.any(|key| key.starts_with("HEPTA_HIA_")));
+	let report = rejected_report(&execution);
+	validate_report(&execution, &serde_json::to_vec(&report).unwrap(), 0).unwrap();
+	let mut wrong_profile = report;
+	wrong_profile["profile_sha256"] = json!(delivery.worker.profile_sha256);
+	assert!(validate_report(&execution, &serde_json::to_vec(&wrong_profile).unwrap(), 0).is_err());
+	for field in ["selfhost_execution_profile", "execution_profile"] {
+		let mut arguments = artifact_request("input");
+		arguments[field] = json!(SELFHOST_SCALAR_SHARED_EXECUTION);
+		assert!(prepare_request(
+			&executing_shared_selfhost_config(),
+			"hia_artifact",
+			arguments,
+			Path::new("/controller")
+		)
+		.is_err());
+	}
+}
+
+#[test]
+fn scalar_shared_execution_requires_exact_selection_delivery_and_compiler() {
+	executing_shared_selfhost_config().validate().unwrap();
+	for mut missing_delivery in [config(), selfhost_config()] {
+		missing_delivery
+			.hia_worker
+			.as_mut()
+			.unwrap()
+			.selfhost_execution_profile = Some(SELFHOST_SCALAR_SHARED_EXECUTION.into());
+		assert!(missing_delivery.validate().is_err());
+	}
+	for field in [
+		"selfhost_compiler_manifest",
+		"selfhost_compiler_sha256",
+		"selfhost_delivery_profile",
+	] {
+		let mut changed = serde_json::to_value(executing_shared_selfhost_config()).unwrap();
+		changed["hia_worker"].as_object_mut().unwrap().remove(field);
+		assert!(serde_json::from_value::<RuntimeConfig>(changed)
+			.unwrap()
+			.validate()
+			.is_err());
+	}
+	for unsupported in [
+		"",
+		"shared",
+		"selfhost-scalar-shared-v1",
+		"selfhost-scalar-shared-execution-v2",
+	] {
+		let mut changed = executing_shared_selfhost_config();
+		changed
+			.hia_worker
+			.as_mut()
+			.unwrap()
+			.selfhost_execution_profile = Some(unsupported.into());
+		assert!(changed.validate().is_err());
+	}
+	for invalid in [json!(true), json!(1), json!({})] {
+		let mut changed = serde_json::to_value(executing_shared_selfhost_config()).unwrap();
+		changed["hia_worker"]["selfhost_execution_profile"] = invalid;
+		assert!(serde_json::from_value::<RuntimeConfig>(changed).is_err());
+	}
+}
+
+fn execution_scope_report(config: &RuntimeConfig, tool: &str) -> (PreparedRequest, Value) {
+	let (arguments, result) = if tool == "hia_adopt" {
+		let (original, report) = version_transition_report("hia_adopt", "7", "11", "12", "12");
+		(
+			original.worker.arguments,
+			report["response"]["result"].clone(),
+		)
+	} else {
+		assert_eq!(tool, "hia_evaluate");
+		let artifact = json!({"id":"evaluation-image", "sha256":"d".repeat(64),
+			"uri":"hia://artifacts/evaluation-image"});
+		let arguments = json!({"catalog_sha256":hia_contract::catalog_sha256(),
+			"context":{"id":"context", "sha256":"c".repeat(64)}, "request_key":"evaluate-1",
+			"baseline_artifact":artifact, "candidate_artifact":artifact, "build_receipt":artifact,
+			"verification_receipts":[artifact]});
+		let result = json!({"baseline_artifact":artifact, "candidate_artifact":artifact,
+			"evaluation_receipt":artifact, "report_complete":true, "planned_workload_complete":true,
+			"termination_confirmed":true, "outcome":"unchanged", "measurements":artifact,
+			"full_cost_ledger":artifact, "adopted":false});
+		(arguments, result)
+	};
+	let request = prepare_request(config, tool, arguments, Path::new("/controller")).unwrap();
+	let mut report = rejected_report(&request);
+	report["response"] = json!({"contract_version":hia_contract::CONTRACT_VERSION,
+		"request_id":"execution-scope-1", "status":"completed", "result":result});
+	if let Some(execution) = &request.profile.selfhost_execution_profile {
+		report["response"]["result"]["selfhost_execution_profile"] = json!(execution);
+	}
+	(request, report)
+}
+
+#[test]
+fn scalar_shared_execution_results_require_the_selected_profile_without_legacy_promotion() {
+	for tool in ["hia_evaluate", "hia_adopt"] {
+		let (legacy, report) = execution_scope_report(&config(), tool);
+		validate_report(&legacy, &serde_json::to_vec(&report).unwrap(), 0).unwrap();
+		let mut unexpected = report;
+		unexpected["response"]["result"]["selfhost_execution_profile"] =
+			json!(SELFHOST_SCALAR_SHARED_EXECUTION);
+		hia_contract::validate_output(tool, &unexpected["response"]).unwrap();
+		assert!(validate_report(&legacy, &serde_json::to_vec(&unexpected).unwrap(), 0).is_err());
+
+		let (delivery, denied) = execution_scope_report(&shared_selfhost_config(), tool);
+		let error =
+			validate_report(&delivery, &serde_json::to_vec(&denied).unwrap(), 0).unwrap_err();
+		assert!(error
+			.to_string()
+			.contains("does not support evaluation or adoption"));
+
+		let (execution, admitted) =
+			execution_scope_report(&executing_shared_selfhost_config(), tool);
+		validate_report(&execution, &serde_json::to_vec(&admitted).unwrap(), 0).unwrap();
+		for invalid in [Value::Null, json!("selfhost-scalar-shared-execution-v2")] {
+			let mut changed = admitted.clone();
+			changed["response"]["result"]["selfhost_execution_profile"] = invalid;
+			assert!(
+				validate_report(&execution, &serde_json::to_vec(&changed).unwrap(), 0).is_err()
+			);
+		}
+		let mut missing = admitted;
+		missing["response"]["result"]
+			.as_object_mut()
+			.unwrap()
+			.remove("selfhost_execution_profile");
+		hia_contract::validate_output(tool, &missing["response"]).unwrap();
+		assert!(validate_report(&execution, &serde_json::to_vec(&missing).unwrap(), 0).is_err());
+	}
+}
+
+#[test]
+fn scalar_shared_execution_keeps_artifact_and_epoch_bindings() {
+	let (evaluation, mut report) =
+		execution_scope_report(&executing_shared_selfhost_config(), "hia_evaluate");
+	validate_report(&evaluation, &serde_json::to_vec(&report).unwrap(), 0).unwrap();
+	report["response"]["result"]["baseline_artifact"]["sha256"] = json!("e".repeat(64));
+	let error = validate_report(&evaluation, &serde_json::to_vec(&report).unwrap(), 0).unwrap_err();
+	assert!(error.to_string().contains("different baseline_artifact"));
+	let (adoption, mut report) =
+		execution_scope_report(&executing_shared_selfhost_config(), "hia_adopt");
+	validate_report(&adoption, &serde_json::to_vec(&report).unwrap(), 0).unwrap();
+	report["response"]["result"]["current"]["epoch"] = json!("11");
+	let error = validate_report(&adoption, &serde_json::to_vec(&report).unwrap(), 0).unwrap_err();
+	assert!(error.to_string().contains("expected epoch exactly once"));
 }

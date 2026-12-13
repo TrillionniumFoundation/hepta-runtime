@@ -4904,7 +4904,7 @@
     },
     {
       "name": "hia_emit",
-      "description": "Emit machine code using the operator-selected HIA producer. The direct producer accepts canonical lowering or an explicit supported checked Agent machine plan. The selfhost producer defaults to explicit primitive v8 scalar canonical object output with its server-pinned compiler. An administrator may instead select selfhost-scalar-shared-v1: one pure primitive-v8 u8 argument/result and one straight-line block, with zero-import shared linkage and fresh independent supplied-byte proof before publication. That profile does not enable evaluation or adoption. Callers cannot choose an executable, compiler pin or delivery profile. No implicit optimizer, LLVM codegen or external assembler fallback is permitted. Shared output may use a separately identified linker. Reverify actual Core/plan bytes; build success does not claim execution or whole-language refinement. The build receipt retains the actual emitted object artifact and binds it to the final native bytes for independent consumers. Unsupported targets/plans return a diagnostic.",
+      "description": "Emit machine code using the operator-selected HIA producer. The direct producer accepts canonical lowering or an explicit supported checked Agent machine plan. The selfhost producer defaults to explicit primitive v8 scalar canonical object output with its server-pinned compiler. An administrator may instead select selfhost-scalar-shared-v1: one pure primitive-v8 u8 argument/result and one straight-line block, with zero-import shared linkage and fresh independent supplied-byte proof before publication. That profile alone does not enable evaluation or adoption. A separate operator-selected selfhost-scalar-shared-execution-v1 enables bounded pure-u8 execution with fresh proof and complete live-image binding on every load. Callers cannot choose an executable, compiler pin or delivery/execution profile. No implicit optimizer, LLVM codegen or external assembler fallback is permitted. Shared output may use a separately identified linker. Reverify actual Core/plan bytes; build success does not claim execution or whole-language refinement. The build receipt retains the actual emitted object artifact and binds it to the final native bytes for independent consumers. Unsupported targets/plans return a diagnostic.",
       "inputSchema": {
         "$schema": "https://json-schema.org/draft/2020-12/schema",
         "type": "object",
@@ -5576,7 +5576,7 @@
     },
     {
       "name": "hia_evaluate",
-      "description": "Evaluate one immutable baseline/candidate pair under the retained workload, target, correctness and budget contract. Return the existing host/job identity for long work. Retain failed and slower attempts and all model/tool/build/measurement costs. Observe an unknown operation under its original identity; do not relaunch it with a new key. A measurement report never automatically adopts a candidate.",
+      "description": "Evaluate one immutable baseline/candidate pair under the retained workload, target, correctness and budget contract. Return the existing host/job identity for long work. Retain failed and slower attempts and all model/tool/build/measurement costs. Observe an unknown operation under its original identity; do not relaunch it with a new key. A measurement report never automatically adopts a candidate. The separately selected selfhost-scalar-shared-execution-v1 repeats independent supplied-byte proof before each sealed-image load and observes complete RAX plus the full live RX bytes before and after calls within the original child/native budgets. Unselected selfhost shared delivery continues to refuse evaluation.",
       "inputSchema": {
         "$schema": "https://json-schema.org/draft/2020-12/schema",
         "type": "object",
@@ -5876,6 +5876,9 @@
               },
               "adopted": {
                 "const": false
+              },
+              "selfhost_execution_profile": {
+                "const": "selfhost-scalar-shared-execution-v1"
               }
             },
             "required": [
@@ -6113,7 +6116,7 @@
     },
     {
       "name": "hia_adopt",
-      "description": "Conditionally adopt the Agent-selected retained candidate for future calls. The server checks its own evidence, declared acceptance criteria, current execution authorization and exact expected generation/epoch. A digest or client assertion is not authority. In-flight leases remain valid until retirement. Use the original request identity for recovery; a stale current version requires a fresh decision, not unconditional retry.",
+      "description": "Conditionally adopt the Agent-selected retained candidate for future calls. The server checks its own evidence, declared acceptance criteria, current execution authorization and exact expected generation/epoch. A digest or client assertion is not authority. In-flight leases remain valid until retirement. Use the original request identity for recovery; a stale current version requires a fresh decision, not unconditional retry. The separate selfhost-scalar-shared-execution-v1 selection requires both immutable execution subjects and their completed evaluation evidence; adoption itself executes no program, and every future lease load repeats fresh proof and live-byte binding.",
       "inputSchema": {
         "$schema": "https://json-schema.org/draft/2020-12/schema",
         "type": "object",
@@ -6369,6 +6372,9 @@
               },
               "future_calls_only": {
                 "const": true
+              },
+              "selfhost_execution_profile": {
+                "const": "selfhost-scalar-shared-execution-v1"
               }
             },
             "required": [
